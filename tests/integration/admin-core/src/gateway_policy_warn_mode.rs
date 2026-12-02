@@ -11,12 +11,11 @@
 //! real reservation code, which must still report the breach (the report
 //! needs it) while the mode says it is not a refusal.
 
-use std::sync::Arc;
 
 use systemprompt::ai::repository::{
     AiGatewayPolicyRepository, AiQuotaBucketRepository, GatewayPolicyWrite,
 };
-use systemprompt::database::{Database, DbPool};
+use systemprompt::database::DbPool;
 use systemprompt::gateway::policies::PolicyResolver;
 use systemprompt::gateway::quota::{
     QuotaEstimate, QuotaSubjects, ReserveOutcome, ReserveParams, precheck_and_reserve,
@@ -29,8 +28,8 @@ use systemprompt::manifest::services::{EnforcementMode, QuotaFaultMode};
 use systemprompt::models::attribution::RequestAttribution;
 use systemprompt::traits::CacheEpochs;
 
-use crate::fixtures::unique;
 use template_test_common::TempDb;
+use template_test_common::seed::unique;
 
 fn shipped_policies() -> GatewayPolicyConfig {
     let path = template_test_common::repo_path("services/gateway/policies.yaml");
@@ -39,15 +38,8 @@ fn shipped_policies() -> GatewayPolicyConfig {
     serde_yaml::from_str(&yaml).unwrap_or_else(|e| panic!("parse {}: {e}", path.display()))
 }
 
-fn db_pool(db: &TempDb) -> DbPool {
-    Arc::new(Database::from_pools(
-        Arc::clone(&db.pool),
-        Some(Arc::clone(&db.pool)),
-    ))
-}
-
 async fn ingest_shipped(db: &TempDb) -> DbPool {
-    let pool = db_pool(db);
+    let pool = db.db_pool();
     let cfg = shipped_policies();
     cfg.validate().expect("the shipped file validates");
     assert!(

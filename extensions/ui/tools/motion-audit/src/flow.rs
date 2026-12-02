@@ -1,7 +1,9 @@
 //! A scripted flow: a seed, the view drawing it, a viewport, the acts that
-//! drive it and the transitions the reversal audit interrupts. The acts are
-//! the tour's own steps (an intent applied to the state, a key pressed)
-//! plus a scroll request, which a list flow needs and a key cannot ask for.
+//! drive it and the transitions the reversal audit interrupts.
+//!
+//! The acts are the tour's own steps (an intent applied to the state, a key
+//! pressed) plus a scroll request, which a list flow needs and a key cannot ask
+//! for.
 
 use systemprompt_ui_components::theme::rune::Tx;
 use systemprompt_ui_tour::{Press, Step, View};
@@ -11,6 +13,7 @@ use crate::reverse::{self, Reversal};
 use crate::timing::{self, Timing};
 
 /// One act of a flow.
+#[derive(Debug)]
 pub enum Act<S> {
     Intent(fn(&mut S)),
     Press(Press),
@@ -36,12 +39,14 @@ impl<S> Act<S> {
 
 /// A change of state the reversal audit plays forward and takes back part of
 /// the way through.
+#[derive(Debug)]
 pub struct Reversible<S> {
     pub name: &'static str,
     pub forward: fn(&mut S),
     pub back: fn(&mut S),
 }
 
+#[derive(Debug)]
 pub struct Flow<S: 'static> {
     pub id: &'static str,
     pub purpose: &'static str,

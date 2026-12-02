@@ -121,17 +121,11 @@ pub(crate) const EDGE_OF_HAIRLINE: f32 = 0.5;
 pub(crate) const TEXT_STEP_RATIO: f32 = 1.0625;
 pub(crate) const TEXT_STEP_MIN: i8 = -1;
 pub(crate) const TEXT_STEP_MAX: i8 = 3;
-// Why: decision 18, interface text draws in each platform's own face and the
-// brand face is kept for the wordmark beside the brand mark. Rune queries only
-// named families (a generic such as `system-ui` or `sans-serif` is dropped
-// from the list), so each platform names its face as Rune finds it: Windows by
-// its family names (the Variable face where Windows 11 ships it, Segoe UI
-// before it), Apple platforms as "System Font", which Rune maps to the San
-// Francisco files, and Android as Roboto. Linux has no one system face Rune can
-// ask for, so the desktops' defaults are named in turn: GNOME's (Adwaita Sans,
-// then Cantarell before GNOME 48), Ubuntu's, KDE's and Fedora's (Noto Sans),
-// and DejaVu Sans, which every distribution carries. The web console's
-// families come from the theme declaration and are not affected.
+// Why: Rune queries only named families (it drops a generic such as
+// `system-ui`), so each platform names its own face as Rune finds it: Apple's
+// "System Font" maps to San Francisco. Linux has no one system face, so the
+// desktops' defaults are named in turn: GNOME's (Adwaita Sans, Cantarell before
+// GNOME 48), Ubuntu's, KDE's and Fedora's (Noto Sans), then DejaVu Sans.
 #[cfg(windows)]
 pub const INTERFACE_FAMILIES: &[&str] =
     &["Segoe UI Variable Text", "Segoe UI Variable", "Segoe UI"];

@@ -1,6 +1,9 @@
-//! A diff view on rune-kit's: unified or split, a header per file with its
-//! status and line counts, unchanged regions folded with controls to expand
-//! them, and added, removed and context lines in ui-theme's diff colours.
+//! A diff view on rune-kit's: unified or split,
+//!
+//! a header per file with its status and line counts, unchanged regions folded
+//! with controls to expand them, and added, removed and context lines in
+//! ui-theme's diff colours.
+//!
 //! rune-kit keeps the expansion, selection and scroll in a [`DiffState`] the
 //! caller stores, which is why this component takes accessors to it.
 
@@ -49,7 +52,7 @@ pub fn set_layout(state: &mut DiffState, layout: DiffLayout) {
 pub fn layout(state: &DiffState) -> DiffLayout {
     match state.mode() {
         DiffMode::Split => DiffLayout::Split,
-        _ => DiffLayout::Unified,
+        DiffMode::Unified => DiffLayout::Unified,
     }
 }
 
@@ -100,7 +103,7 @@ impl DiffView {
         let kit = Self::kit(t);
         let get = Rc::new(get);
         let get_mut: header::GetMut<S> = Rc::new(get_mut);
-        let (read, write) = (get.clone(), get_mut.clone());
+        let (read, write) = (Rc::clone(&get), Rc::clone(&get_mut));
         let header = header::Header {
             tokens: t.clone(),
             labels: self.toggle.clone(),

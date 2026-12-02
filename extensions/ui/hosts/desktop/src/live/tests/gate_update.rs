@@ -5,7 +5,7 @@ use systemprompt_models::devices::{AppIdentifier, DevicePlatform};
 use systemprompt_ui_views::components::theme::rune::TextEdit;
 use systemprompt_ui_views::signin::{SignInIntent, SignInProblem, SignInStage};
 
-use super::super::update::RUNNING;
+use super::super::update::floor::RUNNING;
 use super::super::{Effect, Event, LiveApp, gate};
 use super::{app, probed};
 
@@ -83,14 +83,14 @@ fn a_build_below_the_floor_is_offered_the_update_and_installs_it() {
         "no sign-in below the floor"
     );
     gate::apply(&mut app, SignInIntent::OpenUpdate);
-    assert!(matches!(&app.take_effects()[..], [Effect::Update(a)] if a == ADDRESS));
+    assert!(matches!(&app.take_effects()[..], [Effect::FloorUpdate(a)] if a == ADDRESS));
     assert_eq!(stage(&app), Some(SignInStage::Updating { percent: None }));
-    app.on(Event::UpdateProgress(42));
+    app.on(Event::FloorUpdateProgress(42));
     assert_eq!(
         stage(&app),
         Some(SignInStage::Updating { percent: Some(42) })
     );
-    app.on(Event::Updated(Ok(())));
+    app.on(Event::FloorUpdated(Ok(())));
     assert!(matches!(&app.take_effects()[..], [Effect::Quit]));
 }
 
@@ -106,7 +106,7 @@ fn an_update_that_stops_says_why_and_checking_again_probes_the_address() {
     gate::apply(&mut app, SignInIntent::OpenUpdate);
     app.take_effects();
     let reason = "The update could not be downloaded. Check your connection and try again.";
-    app.on(Event::Updated(Err(reason.to_owned())));
+    app.on(Event::FloorUpdated(Err(reason.to_owned())));
     assert_eq!(
         stage(&app),
         Some(SignInStage::Problem(SignInProblem::UpdateFailed {

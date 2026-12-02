@@ -1,0 +1,21 @@
+[
+ {"wait":"signin","timeout":30},
+ {"size":"1000x750"},
+ {"sleep":1.5},
+ {"shot":"01-gate-1000","group":"Login","description":"A fresh profile opens on the sign-in gate, 1000 wide."},
+ {"if":"begin","timeout":5,"then":[{"tap":"begin"}]},
+ {"wait":"address","timeout":10},
+ {"tap":"address"},
+ {"sleep":0.4},
+ {"text":"@INSTANCE@"},
+ {"sleep":0.8},
+ {"shot":"02-instance-typed","group":"Login","description":"The instance address typed into the gate."},
+ {"tap":"submit-address"},
+ {"wait":"signin-step-browser","timeout":30},
+ {"sleep":1},
+ {"shot":"03-browser-step","group":"Login","description":"The instance answered: the gate names it and hands the sign-in to a page in the browser, so the password never passes through the app. Core publishes no device code to the app, so the gate draws none."},
+ {"size":"860x700"},
+ {"sleep":1.2},
+ {"shot":"04-browser-step-860","group":"Login","description":"The browser step at 860 wide."},
+ {"outside":"05-browser-page","group":"Login","description":"The instance's sign-in page that Open the browser leads to, captured outside the app in a headless Chromium (the person signs in there with a passkey)."}
+]

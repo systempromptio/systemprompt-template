@@ -1,11 +1,15 @@
 //! The command palette: a centred overlay on the overlay elevation over a
-//! scrim, listing every intent the app offers under its group, ranked
-//! by subsequence over the label and the group, drawn with virtual rows so a
-//! long list mounts only what shows. The active row carries the accent, the
-//! characters the query matched are emphasised, each binding shows as
-//! keycaps, an empty result says so, and a footer names the keys. Choosing
-//! an entry hands its intent id to the caller. Opening it on a key binding
-//! is the caller's: [`open`] does it from a handler.
+//! scrim,
+//!
+//! listing every intent the app offers under its group, ranked by subsequence
+//! over the label and the group, drawn with virtual rows so a long list mounts
+//! only what shows.
+//!
+//! The active row carries the accent, the characters the query matched are
+//! emphasised, each binding shows as keycaps, an empty result says so, and a
+//! footer names the keys. Choosing an entry hands its intent id to the caller.
+//! Opening it on a key binding is the caller's: [`open`] does it from a
+//! handler.
 
 mod list;
 mod rank;
@@ -26,10 +30,12 @@ use crate::theme::rune::{El, TextEdit, col, el};
 // systemprompt brand's body size.
 const MEASURE: f32 = 46.0;
 
-/// One intent the palette lists. `keybind` is the binding's display text
-/// (`Ctrl+K`) when it has one; `group` heads the row's section and is
-/// searched too. `unavailable` is why the entry cannot run here: the row
-/// is listed muted with that reason and takes no choice (N11).
+/// One intent the palette lists.
+///
+/// `keybind` is the binding's display text (`Ctrl+K`) when it has one; `group`
+/// heads the row's section and is searched too. `unavailable` is why the entry
+/// cannot run here: the row is listed muted with that reason and takes no
+/// choice (N11).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PaletteEntry {
     pub id: String,
@@ -89,7 +95,7 @@ impl PaletteState {
         self.active
     }
 
-    pub fn close(&mut self) {
+    pub const fn close(&mut self) {
         self.open = false;
         self.search.focused = false;
     }
@@ -108,10 +114,16 @@ pub fn open(state: &mut PaletteState) {
 /// Receives the chosen entry's intent id.
 pub type OnIntent<S> = Box<dyn Fn(&mut S, &str)>;
 
-/// What the palette calls: `access` reaches its state in the caller's,
-/// `intent` receives the id of the entry chosen, and `on_close` runs when
-/// the palette is dismissed without a choice (Escape or the scrim), so the
-/// caller can put focus back where it belongs.
+/// What the palette calls:
+///
+/// `access` reaches its state in the caller's, `intent` receives the id of the
+/// entry chosen, and `on_close` runs when the palette is dismissed without a
+/// choice (Escape or the scrim), so the caller can put focus back where it
+/// belongs.
+#[expect(
+    missing_debug_implementations,
+    reason = "Rune elements and callbacks have no Debug"
+)]
 pub struct PaletteEvents<S> {
     pub access: fn(&mut S) -> &mut PaletteState,
     pub intent: OnIntent<S>,
@@ -136,6 +148,7 @@ impl<S> PaletteEvents<S> {
 }
 
 /// The palette's trigger in place and its panel in the overlay layer.
+#[derive(Debug)]
 pub struct CommandPalette<'a> {
     key: String,
     label: String,
@@ -239,7 +252,7 @@ impl<'a> CommandPalette<'a> {
                 })
                 .collect(),
         );
-        let field = list::field(ctx, state, &self.placeholder, ids.clone());
+        let field = list::field(ctx, state, &self.placeholder, Rc::clone(&ids));
         let results = if ids.is_empty() {
             view::empty(t, &self.empty, state.query())
         } else {
@@ -262,7 +275,7 @@ impl<'a> CommandPalette<'a> {
                     .a11y_hidden(),
             )
             .child(results)
-            .child(view::footer(t, &self.hints));
+            .child(footer(t, &self.hints));
         let panel = crate::dialog::shape(t, panel).modal(true, move |s: &mut S| {
             access(s).close();
             on_close(s);

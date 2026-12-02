@@ -9,10 +9,10 @@
 //! here, so a page adds the component with one call and one partial.
 
 use crate::env::AdminEnv;
+use crate::repositories::AdminRepositories;
 
 pub(crate) mod view;
 
-use sqlx::PgPool;
 
 pub(crate) use view::{AppliedView, HashView, PlaneCardView, SyncRecommendation};
 
@@ -21,7 +21,7 @@ use crate::error::AdminResult;
 use crate::handlers::ssr::types::TabLinkView;
 use crate::repositories::sync::plane::{DeclarationSource, SyncPlane};
 use crate::repositories::sync::registry::find_plane;
-use crate::repositories::sync::state::{SyncStateRow, find_sync_state};
+use crate::repositories::sync::state::SyncStateRow;
 
 pub(crate) const SYNC_TAB: &str = "sync";
 
@@ -55,13 +55,13 @@ pub(crate) fn applied_view(
 
 pub(crate) async fn plane_card(
     env: &AdminEnv,
-    pool: &PgPool,
+    repos: &AdminRepositories,
     plane: &dyn SyncPlane,
     from: DeclarationSource<'_>,
     opts: &PlaneCardOpts<'_>,
 ) -> AdminResult<PlaneCardView> {
-    let drift = plane.drift_from(env, pool, from).await?;
-    let state = find_sync_state(pool, plane.id()).await?;
+    let drift = plane.drift_from(env, repos, from).await?;
+    let state = repos.sync.find_sync_state(plane.id()).await?;
     let mut rows = drift.rows;
     if let Some((kind, id)) = opts.entity_filter.split_once('/') {
         rows.retain(|r| r.entity_type == kind && r.entity_id == id);
@@ -102,7 +102,7 @@ pub(crate) async fn plane_card(
 // offered.
 pub(crate) async fn plane_card_by_id(
     env: &AdminEnv,
-    pool: &PgPool,
+    repos: &AdminRepositories,
     plane_id: &str,
     entity_filter: &str,
 ) -> AdminResult<Option<PlaneCardView>> {
@@ -115,7 +115,7 @@ pub(crate) async fn plane_card_by_id(
         show_export: true,
         source_label: None,
     };
-    plane_card(env, pool, plane.as_ref(), DeclarationSource::Disk, &opts)
+    plane_card(env, repos, plane.as_ref(), DeclarationSource::Disk, &opts)
         .await
         .map(Some)
 }

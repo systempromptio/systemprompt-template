@@ -13,9 +13,13 @@ name = "systemprompt_ui_android"
 crate-type = ["cdylib", "rlib"]
 
 [dependencies]
+tracing = { workspace = true }
 systemprompt-ui-components = { workspace = true }
 systemprompt-ui-phone = { workspace = true }
 systemprompt-mobile = { workspace = true, features = ["chat", "runs", "approvals", "inbox", "documents", "preferences"] }
 # Why: the binding library is linked in as a Rust library, so the UniFFI
 # surface the Kotlin calls and the shell share one copy of the shared state.
 systemprompt-mobile-app = { path = "../../../mobile/core" }
+
+[lints]
+workspace = true

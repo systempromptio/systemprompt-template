@@ -12,10 +12,10 @@ use super::SizeClass;
 // with no project shows the folder.
 pub(crate) fn badge(t: &Tokens, project: Option<&str>, size: SizeClass) -> El {
     let k = &t.kit;
-    let side = t.icons.md + t.layout.space.xxs;
+    let extent = t.icons.md + t.layout.space.xxs;
     let tile = el()
         .key("badge")
-        .size(side, side)
+        .size(extent, extent)
         .center()
         .radius(t.layout.control_radius)
         .fill(k.c.layer_02)

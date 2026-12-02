@@ -1,9 +1,11 @@
-//! The flows the audit runs: the hello view the desktop tour checks, a
-//! dialog opened and closed over a page, the two long lists U4 names, a
+//! The flows the audit runs: the hello view the desktop tour checks,
+//!
+//! a dialog opened and closed over a page, the two long lists U4 names, a
 //! 10,000-row transcript and a 5,000-row sidebar, each scrolled a page at a
 //! time, and the frame's and the conversation's flows over the desktop host
-//! (`frame_flows`, `talk_flows`). Every one is held to the only motion
-//! allowed; none exists to show a flight.
+//! (`frame_flows`, `talk_flows`).
+//!
+//! Every one is held to the only motion allowed; none exists to show a flight.
 
 use systemprompt_ui_components::dialog::{ActionKind, Dialog, DialogAction};
 use systemprompt_ui_components::theme::rune::{Cx, El, GrowthSpec, ScrollSpec, Tx, col, text};
@@ -34,16 +36,16 @@ pub static HELLO: Flow<hello::State> = Flow {
 };
 
 /// The dialog flow's state: whether the dialog is open.
-#[derive(Debug, Default)]
+#[derive(Debug, Default, Clone, Copy)]
 pub struct Confirm {
     pub open: bool,
 }
 
-fn open(s: &mut Confirm) {
+const fn open(s: &mut Confirm) {
     s.open = true;
 }
 
-fn close(s: &mut Confirm) {
+const fn close(s: &mut Confirm) {
     s.open = false;
 }
 
@@ -89,11 +91,12 @@ pub static DIALOG: Flow<Confirm> = Flow {
 };
 
 /// A long list's state: how many rows it holds.
-#[derive(Debug)]
+#[derive(Debug, Clone, Copy)]
 pub struct Rows {
     pub count: usize,
 }
 
+#[expect(clippy::needless_pass_by_ref_mut, reason = "a Rune view signature")]
 fn rows(s: &Rows, cx: &mut Cx<Rows>, key: &'static str, height: f32) -> El {
     let t = tokens(cx);
     let list = col()

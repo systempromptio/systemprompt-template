@@ -1,11 +1,11 @@
 //! Top-users leaderboard for the dashboard's usage tab.
 
-use sqlx::PgPool;
 use systemprompt::identifiers::UserId;
 
 use crate::util::time_range::TimeRange;
 
 use super::SiteScope;
+use crate::repositories::AnalyticsRepository;
 
 /// Sort keys the page offers; anything unrecognised falls back to requests.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -57,22 +57,23 @@ pub struct LeaderboardPage {
     pub offset: i64,
 }
 
-pub async fn list_top_users_by_requests(
-    pool: &PgPool,
-    range: TimeRange,
-    scope: &SiteScope,
-    page: LeaderboardPage,
-) -> Result<(Vec<UserUsageRow>, i64), sqlx::Error> {
-    // Why: the sort key is compiled into one static query per variant rather
-    // than interpolated — sqlx macros check each, and a query string never
-    // carries user input.
-    let sort_key: i32 = match page.sort {
-        LeaderboardSort::Requests => 0,
-        LeaderboardSort::Cost => 1,
-        LeaderboardSort::Tokens => 2,
-        LeaderboardSort::LastActive => 3,
-    };
-    let rows = sqlx::query!(
+impl AnalyticsRepository {
+    pub async fn list_top_users_by_requests(
+        &self,
+        range: TimeRange,
+        scope: &SiteScope,
+        page: LeaderboardPage,
+    ) -> Result<(Vec<UserUsageRow>, i64), sqlx::Error> {
+        // Why: the sort key is compiled into one static query per variant rather
+        // than interpolated — sqlx macros check each, and a query string never
+        // carries user input.
+        let sort_key: i32 = match page.sort {
+            LeaderboardSort::Requests => 0,
+            LeaderboardSort::Cost => 1,
+            LeaderboardSort::Tokens => 2,
+            LeaderboardSort::LastActive => 3,
+        };
+        let rows = sqlx::query!(
         r#"
         SELECT
             r.user_id AS "user_id!: UserId",
@@ -106,21 +107,22 @@ pub async fn list_top_users_by_requests(
         page.limit,
         page.offset,
     )
-    .fetch_all(pool)
+    .fetch_all(&self.pool)
     .await?;
 
-    let total = rows.first().map_or(0, |r| r.total_users);
-    let users = rows
-        .into_iter()
-        .map(|r| UserUsageRow {
-            user_id: r.user_id,
-            label: r.label,
-            groups: r.groups,
-            requests: r.requests,
-            tokens: r.tokens,
-            cost_microdollars: r.cost,
-            last_active: r.last_active,
-        })
-        .collect();
-    Ok((users, total))
+        let total = rows.first().map_or(0, |r| r.total_users);
+        let users = rows
+            .into_iter()
+            .map(|r| UserUsageRow {
+                user_id: r.user_id,
+                label: r.label,
+                groups: r.groups,
+                requests: r.requests,
+                tokens: r.tokens,
+                cost_microdollars: r.cost,
+                last_active: r.last_active,
+            })
+            .collect();
+        Ok((users, total))
+    }
 }

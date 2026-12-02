@@ -7,13 +7,12 @@
 //! Each arm exists because some client writes only to that table, so each gets
 //! its own test: losing one turns a working trace link into a 404.
 
-use systemprompt_web_admin::repositories::traces::resolve_trace_session;
 
-use crate::fixtures::{
+use template_test_common::TempDb;
+use template_test_common::seed::{
     DecisionSpec, EventSpec, RequestSpec, insert_decision, insert_event, insert_request,
     insert_session, insert_user, unclaimed_email, unique,
 };
-use template_test_common::TempDb;
 
 #[tokio::test]
 async fn resolve_trace_session_returns_none_for_an_unknown_id() {
@@ -21,7 +20,9 @@ async fn resolve_trace_session_returns_none_for_an_unknown_id() {
         return;
     };
 
-    let resolved = resolve_trace_session(&db.pool, &unique("nothing"))
+    let resolved = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool)
+        .traces
+        .resolve_trace_session(&unique("nothing"))
         .await
         .expect("resolve");
 
@@ -43,7 +44,9 @@ async fn resolve_trace_session_maps_a_trace_id_to_its_session() {
     spec.trace_id = Some(&trace);
     insert_request(&db.pool, &spec).await;
 
-    let resolved = resolve_trace_session(&db.pool, &trace)
+    let resolved = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool)
+        .traces
+        .resolve_trace_session(&trace)
         .await
         .expect("resolve")
         .expect("session found");
@@ -65,7 +68,9 @@ async fn resolve_trace_session_accepts_a_session_known_only_to_governance() {
     )
     .await;
 
-    let resolved = resolve_trace_session(&db.pool, &session)
+    let resolved = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool)
+        .traces
+        .resolve_trace_session(&session)
         .await
         .expect("resolve")
         .expect("session found");
@@ -86,7 +91,9 @@ async fn resolve_trace_session_accepts_a_session_known_only_to_requests() {
     spec.session_id = Some(&session);
     insert_request(&db.pool, &spec).await;
 
-    let resolved = resolve_trace_session(&db.pool, &session)
+    let resolved = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool)
+        .traces
+        .resolve_trace_session(&session)
         .await
         .expect("resolve")
         .expect("session found");
@@ -108,7 +115,9 @@ async fn resolve_trace_session_accepts_a_hook_only_session() {
     )
     .await;
 
-    let resolved = resolve_trace_session(&db.pool, &session)
+    let resolved = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool)
+        .traces
+        .resolve_trace_session(&session)
         .await
         .expect("resolve")
         .expect("session found");

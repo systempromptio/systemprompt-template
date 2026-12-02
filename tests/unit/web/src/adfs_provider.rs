@@ -1,7 +1,7 @@
 //! The `adfs` SSO provider against a local identity provider that signs its
-//! assertion with a fixture key: the AuthnRequest the provider sends is the
-//! one the IdP consumes, and the posted response it verifies is the one the
-//! IdP signed. A tampered response, a response answering another request and
+//! assertion with a fixture key: the `AuthnRequest` the provider sends is the
+//! one the `IdP` consumes, and the posted response it verifies is the one the
+//! `IdP` signed. A tampered response, a response answering another request and
 //! an unsolicited response are refused.
 
 use std::io::Read;
@@ -85,10 +85,32 @@ struct Signed {
 }
 
 fn query(url: &url::Url, name: &str) -> String {
-    url.query_pairs()
-        .find(|(k, _)| k == name)
-        .map(|(_, v)| v.into_owned())
-        .unwrap_or_else(|| panic!("{name} rides the redirect"))
+    url.query_pairs().find(|(k, _)| k == name).map_or_else(
+        || panic!("{name} rides the redirect"),
+        |(_, v)| v.into_owned(),
+    )
+}
+
+fn authn_request_xml(url: &url::Url) -> Vec<u8> {
+    let mut xml = Vec::new();
+    DeflateDecoder::new(
+        STANDARD
+            .decode(query(url, "SAMLRequest"))
+            .expect("base64")
+            .as_slice(),
+    )
+    .read_to_end(&mut xml)
+    .expect("inflate the AuthnRequest");
+    xml
+}
+
+async fn sp_descriptor(provider: &AdfsProvider) -> SpDescriptor {
+    let metadata = provider
+        .metadata()
+        .await
+        .expect("the provider publishes SP metadata")
+        .expect("SP metadata renders");
+    SpDescriptor::from_metadata_xml(metadata.body.as_bytes()).expect("SP metadata parses")
 }
 
 async fn sign_in(provider: &AdfsProvider, idp: &IdentityProvider) -> Signed {
@@ -111,22 +133,8 @@ async fn sign_in(provider: &AdfsProvider, idp: &IdentityProvider) -> Signed {
         relay, redirect.seed.state,
         "the RelayState is the remembered state"
     );
-    let mut xml = Vec::new();
-    DeflateDecoder::new(
-        STANDARD
-            .decode(query(&url, "SAMLRequest"))
-            .expect("base64")
-            .as_slice(),
-    )
-    .read_to_end(&mut xml)
-    .expect("inflate the AuthnRequest");
-
-    let metadata = provider
-        .metadata()
-        .await
-        .expect("the provider publishes SP metadata")
-        .expect("SP metadata renders");
-    let sp = SpDescriptor::from_metadata_xml(metadata.body.as_bytes()).expect("SP metadata parses");
+    let xml = authn_request_xml(&url);
+    let sp = sp_descriptor(provider).await;
     let now = SystemTime::now();
     let parsed = idp
         .consume_authn_request(ConsumeAuthnRequest {

@@ -16,7 +16,8 @@ use crate::governance::{Failure, failed, muted_line, touch_height};
 
 pub const OPENING_KEY: &str = "inbox-opening";
 
-fn back() -> Option<LineAction> {
+#[expect(clippy::unnecessary_wraps, reason = "a hook signature")]
+const fn back() -> Option<LineAction> {
     Some(LineAction {
         key: "opening-back",
         words: strings::BACK_TO_INBOX,
@@ -39,16 +40,17 @@ pub fn opening<S: 'static>(
         NotificationOpening::Unknown => quiet_line(
             t,
             size,
-            "opening-unknown",
-            strings::OPEN_UNKNOWN.to_owned(),
+            ("opening-unknown", strings::OPEN_UNKNOWN.to_owned()),
             back(),
             send,
         ),
         NotificationOpening::Unavailable { destination } => quiet_line(
             t,
             size,
-            "opening-unavailable",
-            strings::open_unavailable(destination),
+            (
+                "opening-unavailable",
+                strings::open_unavailable(destination),
+            ),
             back(),
             send,
         ),
@@ -57,7 +59,7 @@ pub fn opening<S: 'static>(
                 .kind(ButtonKind::Secondary)
                 .size(ButtonSize::Small)
                 .view(t, move |state: &mut S| {
-                    send(state, NotificationIntent::RetryOpening)
+                    send(state, NotificationIntent::RetryOpening);
                 })
                 .min_h(touch_height(t, size));
             failed(
@@ -75,8 +77,8 @@ pub fn opening<S: 'static>(
     col()
         .key(OPENING_KEY)
         .w_full()
+        .min_w(s.none)
         .h_full()
         .py(s.lg)
-        .fill(t.kit.c.layer_01)
         .child(crate::look::column("opening-column", body))
 }

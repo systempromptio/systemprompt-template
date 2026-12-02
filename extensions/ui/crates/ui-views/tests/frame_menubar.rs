@@ -1,20 +1,17 @@
-// The menu bar's one model and the in-app bar drawn from it: every item
+// The menu bar's one model: every item
 // names a command the table holds, enabled and checked follow the window,
 // a left-out control's item goes with it, the Mac and the other platforms
-// set the application's items out differently, and the bar draws its titles,
-// opens a menu with its items keyed, and a choice sends its intent.
+// set the application's items out differently, and the menus step from one
+// to the next.
 
 use systemprompt_screens::store::SessionId;
 use systemprompt_ui_views::components::glyphs as kit_glyphs;
 use systemprompt_ui_views::components::shortcut::Platform;
-use systemprompt_ui_views::components::theme::rune::{Cx, El, col};
 use systemprompt_ui_views::frame::work::WorkIntent;
 use systemprompt_ui_views::frame::{
     Destination, FrameIntent, FrameOffers, History, MenuBarEntry, MenuBarModel, MenuBarState,
-    MenuId, Panels, WindowMenuBar, frame_commands, menu_bar, menu_bar_model,
+    MenuId, Panels, frame_commands, menu_bar_model,
 };
-
-use crate::common::{BRAND, DESKTOP, Host, Run, apply, has, run};
 
 fn destination(id: &str, label: &str, refused: bool) -> Destination {
     Destination {
@@ -63,8 +60,12 @@ fn keys(model: &MenuBarModel, id: MenuId) -> Vec<String> {
 fn every_item_names_a_command_in_the_table() {
     for platform in [Platform::Mac, Platform::Other] {
         let model = bar(platform, FrameOffers::ALL);
-        let items: Vec<_> = model.menus.iter().flat_map(|m| m.items()).collect();
-        assert!(!items.is_empty());
+        let items: Vec<_> = model
+            .menus
+            .iter()
+            .flat_map(systemprompt_ui_views::frame::MenuBarMenu::items)
+            .collect();
+        assert_ne!(items.len(), 0);
         for item in items {
             assert!(
                 frame_commands().iter().any(|c| c.id == item.id),
@@ -108,7 +109,7 @@ fn enabled_and_checked_follow_the_window() {
     );
     assert_eq!(item("menu-ToggleSidebar").checked, Some(true));
     assert_eq!(item("menu-ToggleInspector").checked, Some(false));
-    let close = item("menu-CloseTab");
+    let close = item("menu-CloseSession");
     assert!(
         !close.enabled && close.intent.is_none(),
         "no tab is open to close"
@@ -133,11 +134,11 @@ fn enabled_and_checked_follow_the_window() {
     };
     let model = menu_bar_model(&open, FrameOffers::ALL, Platform::Other);
     let close = model
-        .item("menu-CloseTab")
+        .item("menu-CloseSession")
         .cloned()
         .unwrap_or_else(|| panic!("no close"));
     assert!(close.enabled);
-    assert_eq!(close.intent, Some(FrameIntent::CloseTab(tab.clone())));
+    assert_eq!(close.intent, Some(FrameIntent::CloseSession(tab.clone())));
     assert!(model.item("menu-GoBack").is_some_and(|i| i.enabled));
     assert!(model.item("menu-GoForward").is_some_and(|i| !i.enabled));
 }
@@ -220,75 +221,4 @@ fn the_mac_keeps_the_application_items_in_the_app_menu() {
         "Left from the first wraps to the last"
     );
     assert_eq!(other.step("file", true), Some(MenuId::View));
-}
-
-fn open_slot(host: &mut Host) -> &mut Option<String> {
-    &mut host.session_menu
-}
-
-fn bar_view(host: &Host, _: &mut Cx<Host>) -> El {
-    let t = host.tokens();
-    let ds = listed();
-    let model = menu_bar_model(&state(&ds, None), host.offers, Platform::Other);
-    let mut layer = Vec::new();
-    let bar = WindowMenuBar {
-        model,
-        open: host.session_menu.clone(),
-        access: open_slot,
-        titles: true,
-    };
-    let drawn = menu_bar(t, &bar, host.size, apply, &mut layer);
-    col()
-        .key("root")
-        .w_full()
-        .h_full()
-        .child(drawn)
-        .children(layer)
-}
-
-#[test]
-fn the_bar_draws_its_titles_and_a_menu_lists_its_items() {
-    let host = Host::new(BRAND, false);
-    let mut rt = run(host, bar_view, DESKTOP);
-    for key in [
-        "menubar",
-        "menubar-file",
-        "menubar-view",
-        "menubar-go",
-        "menubar-window",
-        "menubar-help",
-    ] {
-        assert!(has(&rt, key), "the bar draws no {key}");
-    }
-    assert!(
-        !has(&rt, "menubar-app"),
-        "the application menu is the Mac's"
-    );
-    assert!(!has(&rt, "menu-NewSession"), "a closed menu lists nothing");
-    Run::tap(&mut rt, "menubar-file");
-    rt.frame(0.0);
-    assert!(has(&rt, "menu-NewSession") && has(&rt, "menu-CloseTab") && has(&rt, "menu-Quit"));
-    assert!(
-        !has(&rt, "menu-OpenHome"),
-        "only the open menu lists its items"
-    );
-    Run::tap(&mut rt, "menu-CloseTab");
-    rt.frame(0.0);
-    Run::tap(&mut rt, "menu-NewSession");
-    rt.frame(0.0);
-    rt.update(|host, _| {
-        assert!(
-            !host
-                .intents
-                .iter()
-                .any(|i| matches!(i, FrameIntent::CloseTab(_))),
-            "a disabled item is inert"
-        );
-        assert!(
-            host.intents.contains(&FrameIntent::NewSession),
-            "{:?}",
-            host.intents
-        );
-        assert!(host.session_menu.is_none(), "a choice closes the menu");
-    });
 }

@@ -20,15 +20,14 @@ use std::sync::Arc;
 use axum::extract::{Extension, Query, State};
 use axum::response::Response;
 use serde::Deserialize;
-use sqlx::PgPool;
 
 use crate::error::{AdminError, AdminHtmlResult};
 use crate::handlers::ssr::list_view::PageWindow;
 use crate::handlers::ssr::types::{BreadcrumbView, FilterChipView};
+use crate::repositories::AdminRepositories;
 use crate::repositories::devices::pats::CredentialQuery;
 use crate::repositories::devices::sessions::SessionQuery;
 use crate::repositories::devices::stats::FleetStats;
-use crate::repositories::devices::{sessions, stats};
 use crate::templates::AdminTemplateEngine;
 use crate::types::{MarketplaceContext, UserContext};
 
@@ -153,7 +152,7 @@ fn resolve_state(raw: Option<&str>) -> &'static str {
 // Why: the listing columns are decided by the tab, so the page reads one tab's
 // rows and never pays for the other three.
 async fn load_tab_rows(
-    pool: &PgPool,
+    repos: &AdminRepositories,
     tab: Tab,
     query: &DevicesQuery,
     listing: Listing,
@@ -168,7 +167,7 @@ async fn load_tab_rows(
     match tab {
         Tab::Bridges => {
             data::load_sessions(
-                pool,
+                repos,
                 SessionQuery {
                     stale_only: query.stale.as_deref() == Some("1"),
                     sort,
@@ -188,12 +187,12 @@ async fn load_tab_rows(
                 offset,
             };
             if tab == Tab::Pats {
-                credentials::load_pats(pool, credentials, can_manage).await
+                credentials::load_pats(repos, credentials, can_manage).await
             } else {
-                credentials::load_certs(pool, credentials, can_manage).await
+                credentials::load_certs(repos, credentials, can_manage).await
             }
         },
-        Tab::Links => credentials::load_links(pool, sort, dir, PAGE_SIZE, offset).await,
+        Tab::Links => credentials::load_links(repos, sort, dir, PAGE_SIZE, offset).await,
     }
 }
 
@@ -228,7 +227,7 @@ pub(crate) async fn devices_page(
     Extension(user_ctx): Extension<UserContext>,
     Extension(mkt_ctx): Extension<MarketplaceContext>,
     Extension(engine): Extension<AdminTemplateEngine>,
-    State(pool): State<Arc<PgPool>>,
+    State(repos): State<Arc<AdminRepositories>>,
     Query(query): Query<DevicesQuery>,
 ) -> AdminHtmlResult<Response> {
     if !user_ctx.is_console {
@@ -252,15 +251,19 @@ pub(crate) async fn devices_page(
         can_manage: user_ctx.is_admin,
     };
 
-    let fleet = stats::get_fleet_stats(&pool)
+    let fleet = repos
+        .devices
+        .get_fleet_stats()
         .await
         .inspect_err(|e| tracing::warn!(error = %e, "device fleet stats failed"))
         .unwrap_or_default();
-    let versions = sessions::list_version_counts(&pool)
+    let versions = repos
+        .devices
+        .list_version_counts()
         .await
         .inspect_err(|e| tracing::warn!(error = %e, "bridge version histogram failed"))
         .unwrap_or_default();
-    let (groups, users_total) = load_tab_rows(&pool, tab, &query, listing).await;
+    let (groups, users_total) = load_tab_rows(&repos, tab, &query, listing).await;
 
     let shown = groups.len();
     let window = PageWindow::new(

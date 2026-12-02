@@ -38,6 +38,7 @@ async fn seed_second_admin(pool: &PgPool) -> String {
         permission: Permission::User,
         scopes: vec![Permission::User],
         audiences: vec![JwtAudience::Api],
+        roles: vec!["user".to_owned()],
     })
 }
 

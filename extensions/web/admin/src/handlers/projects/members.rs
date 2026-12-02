@@ -12,16 +12,14 @@ use axum::extract::{Extension, Path, State};
 use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
 use serde::Serialize;
-use sqlx::PgPool;
 use systemprompt::identifiers::UserId;
 
 use crate::error::AdminResult;
-use crate::repositories::projects::members as repo;
-use crate::repositories::scope::defaults;
 use crate::types::UserContext;
 use crate::types::projects::{AddProjectMemberRequest, ProjectMemberRow};
 
 use super::require_project;
+use crate::repositories::AdminRepositories;
 
 #[derive(Debug, Serialize)]
 pub(crate) struct ListProjectMembersResponse {
@@ -30,10 +28,10 @@ pub(crate) struct ListProjectMembersResponse {
 }
 
 pub(crate) async fn list_project_members_handler(
-    State(pool): State<Arc<PgPool>>,
+    State(repos): State<Arc<AdminRepositories>>,
     Path(project_id): Path<ProjectId>,
 ) -> AdminResult<Response> {
-    let members = repo::list_project_members(&pool, &project_id).await?;
+    let members = repos.projects.list_project_members(&project_id).await?;
     Ok(Json(ListProjectMembersResponse {
         project_id,
         members,
@@ -42,29 +40,33 @@ pub(crate) async fn list_project_members_handler(
 }
 
 pub(crate) async fn add_project_member_handler(
-    State(pool): State<Arc<PgPool>>,
+    State(repos): State<Arc<AdminRepositories>>,
     Extension(user_ctx): Extension<UserContext>,
     Path(project_id): Path<ProjectId>,
     Json(body): Json<AddProjectMemberRequest>,
 ) -> AdminResult<Response> {
-    require_project(&pool, &project_id).await?;
-    repo::insert_project_member(
-        &pool,
-        &project_id,
-        &body.user_id,
-        &user_ctx.user_id,
-        body.valid_until,
-    )
-    .await?;
-    defaults::recompute_scope_defaults(&pool).await?;
+    require_project(&repos, &project_id).await?;
+    repos
+        .projects
+        .insert_project_member(
+            &project_id,
+            &body.user_id,
+            &user_ctx.user_id,
+            body.valid_until,
+        )
+        .await?;
+    repos.scope.recompute_scope_defaults().await?;
     Ok((StatusCode::CREATED, ()).into_response())
 }
 
 pub(crate) async fn remove_project_member_handler(
-    State(pool): State<Arc<PgPool>>,
+    State(repos): State<Arc<AdminRepositories>>,
     Path((project_id, user_id)): Path<(ProjectId, String)>,
 ) -> AdminResult<Response> {
-    repo::delete_project_member(&pool, &project_id, &UserId::new(user_id)).await?;
-    defaults::recompute_scope_defaults(&pool).await?;
+    repos
+        .projects
+        .delete_project_member(&project_id, &UserId::new(user_id))
+        .await?;
+    repos.scope.recompute_scope_defaults().await?;
     Ok((StatusCode::NO_CONTENT, ()).into_response())
 }

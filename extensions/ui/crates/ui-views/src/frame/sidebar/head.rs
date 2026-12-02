@@ -1,13 +1,13 @@
-//! The sidebar's head: the brand mark and the product's name over the list,
-//! the app menu where the host wires one, with the drawer's close at Compact
-//! (on a desktop window the title bar carries the sidebar's toggle), and Home
-//! under New session.
+//! The compact drawer's head: the brand mark and the product's name, the
+//! app menu where the host wires one, and the drawer's close. On a desktop
+//! window the sidebar has no head row: the brand, the app menu and the
+//! sidebar's toggle are the header row's lead zone. Home under New session.
 
 use systemprompt_ui_components::glyphs;
 use systemprompt_ui_components::icon_button::{IconButtonKind, IconButtonProps};
 use systemprompt_ui_components::surface::brand_mark;
 use systemprompt_ui_components::theme::Tokens;
-use systemprompt_ui_components::theme::rune::{El, icon, row, text};
+use systemprompt_ui_components::theme::rune::{Current, El, icon, row, text};
 use systemprompt_ui_components::theme::rune_kit::shell;
 use systemprompt_ui_components::typography::TextRole;
 
@@ -16,16 +16,19 @@ use super::super::work::WorkIntent;
 use super::super::{Dispatch, FrameIntent, SizeClass, hit_target, row_height, strings, tip};
 use super::leaf_inset;
 
-// Why: the head row: the brand mark at the leaf inset with the product name
-// beside it. The compact drawer has no bar over it, so it ends with the
-// drawer's close, under its own key, since the bar under the drawer keeps
-// its toggle.
+// Why: the drawer's head row: the brand mark at the leaf inset with the
+// product name beside it, ending with the drawer's close, under its own key,
+// since the bar under the drawer keeps its toggle. A docked sidebar sits
+// under the header row, which carries all of it, so it has none.
 pub(super) fn top<S: 'static>(
     t: &Tokens,
     size: SizeClass,
     menu: Option<(&AppMenu<S>, &mut Vec<El>)>,
     send: Dispatch<S>,
-) -> El {
+) -> Option<El> {
+    if !size.is_compact() {
+        return None;
+    }
     let k = &t.kit;
     let s = &t.layout.space;
     let hit = hit_target(t, size);
@@ -52,9 +55,6 @@ pub(super) fn top<S: 'static>(
     if let Some((menu, layer)) = menu {
         head = head.child(app_menu(t, menu, size, send, layer));
     }
-    if !size.is_compact() {
-        return head;
-    }
     let label = strings::CLOSE_SIDEBAR;
     let intent = FrameIntent::Work(WorkIntent::ToggleSidebar);
     let pressed = intent.clone();
@@ -65,7 +65,7 @@ pub(super) fn top<S: 'static>(
         .min_h(hit)
         .expanded(true)
         .focus_ring(s.xxs, -s.xxs, k.c.border_focus);
-    head.child(tip(close, label, &intent))
+    Some(head.child(tip(close, label, &intent)))
 }
 
 // Why: Home is a row like New session above it, its glyph on the session
@@ -77,7 +77,6 @@ pub(super) fn home<S: 'static>(t: &Tokens, here: bool, size: SizeClass, send: Di
         .key("home")
         .role("button")
         .label(strings::HOME)
-        .expanded(here)
         .w_full()
         .min_h(row_height(t, size))
         .pl(leaf_inset(t) - s.xs)
@@ -101,8 +100,12 @@ pub(super) fn home<S: 'static>(t: &Tokens, here: bool, size: SizeClass, send: Di
                 .truncate()
                 .a11y_hidden(),
         );
+    // Why: Home being the page is the current page, not an expanded
+    // control; marked expanded it read as a disclosure and as the opener of
+    // whatever popup lay over it.
     let item = if here {
         item.fill(t.colors.interaction_selected)
+            .current(Current::Page)
     } else {
         item
     };

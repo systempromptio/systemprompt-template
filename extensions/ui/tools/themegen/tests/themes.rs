@@ -2,6 +2,7 @@
 //! resolves in both schemes and clears the contrast pair table (gate G3);
 //! a pair the theme waives is allowed and printed. The css alias table tests
 //! live in `alias`.
+#![expect(clippy::print_stderr, reason = "a test helper fails by panicking")]
 
 mod alias;
 mod dynwork;

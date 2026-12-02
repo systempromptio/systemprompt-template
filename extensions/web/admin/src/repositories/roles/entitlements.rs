@@ -6,8 +6,8 @@
 //! so a role card listing only its allows would overstate how closed the
 //! entity is.
 
-use sqlx::PgPool;
 
+use crate::repositories::RolesRepository;
 use crate::types::access_control::AccessDecision;
 
 /// One entity one role reaches, or is denied.
@@ -20,13 +20,14 @@ pub struct RoleEntitlementRow {
     pub default_included: bool,
 }
 
-pub async fn list_role_entitlements(
-    pool: &PgPool,
-    limit: i64,
-) -> Result<Vec<RoleEntitlementRow>, sqlx::Error> {
-    sqlx::query_as!(
-        RoleEntitlementRow,
-        r#"SELECT
+impl RolesRepository {
+    pub async fn list_role_entitlements(
+        &self,
+        limit: i64,
+    ) -> Result<Vec<RoleEntitlementRow>, sqlx::Error> {
+        sqlx::query_as!(
+            RoleEntitlementRow,
+            r#"SELECT
                 r.rule_value AS "role!",
                 r.entity_type AS "entity_type!",
                 r.entity_id AS "entity_id!",
@@ -38,8 +39,9 @@ pub async fn list_role_entitlements(
            WHERE r.rule_type = 'role'
            ORDER BY r.rule_value, r.entity_type, r.entity_id
            LIMIT $1"#,
-        limit,
-    )
-    .fetch_all(pool)
-    .await
+            limit,
+        )
+        .fetch_all(&self.pool)
+        .await
+    }
 }

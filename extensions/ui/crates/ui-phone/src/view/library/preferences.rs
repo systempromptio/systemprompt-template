@@ -1,167 +1,166 @@
-//! The preferences as grouped sections: Appearance as a segmented choice
-//! of System, Light and Dark; Notifications as a switch; About with the
-//! instance, the version, the app build and the core release; and Sign
-//! out as a danger row that asks once before it signs out.
+//! Settings on the phone: the shared Settings pages every host draws (the
+//! list of pages, then each page's cards and rows), fed from the phone's
+//! state. Each page is pushed on the phone's own stack, so it slides in,
+//! comes back with the edge swipe and the system Back, and its title sits
+//! in the phone's header. The phone offers the account, the colour scheme,
+//! its notification switch and about; signing out asks once.
 
-use systemprompt_ui_components::feedback::Tone as Status;
-use systemprompt_ui_components::grouped::{self, GroupedCard, GroupedRow};
-use systemprompt_ui_components::notice::{Callout, CalloutTone, InlineNotice};
-use systemprompt_ui_components::theme::rune::{El, Haptic, TextStyle, col, row, text};
+use systemprompt_screens::governance::{Ago, InstanceName, SyncLine};
+use systemprompt_ui_components::notice::{Callout, CalloutTone};
+use systemprompt_ui_components::theme::rune::El;
+use systemprompt_ui_views::components::theme::Embedded;
+use systemprompt_ui_views::governance::{GovernanceIntent, LiveLine, PageLoad, PolicySource};
+use systemprompt_ui_views::settings::{
+    AboutFacts, AccountFacts, Notifications, SettingsCatalog, SettingsExtras, SettingsHost,
+    SettingsIntent, SettingsModel, SettingsOffers, SettingsSection, ThemeChoice, settings_list,
+    settings_section,
+};
 
 use super::super::Ctx;
 use super::super::states::grouped_page;
-use crate::model::ThemeWord;
+use crate::model::{Connection, ListPhase, ThemeWord};
+use crate::route::Screen;
 use crate::state::{Intent, PhoneState};
 
-fn segment(c: &Ctx<'_>, theme: ThemeWord, chosen: bool) -> El {
-    let t = c.t;
-    let p = &t.phone;
-    let font = if chosen {
-        TextStyle {
-            weight: t.headings.title.weight,
-            ..t.kit.ty.ui
-        }
-    } else {
-        t.kit.ty.ui
-    };
-    let mut el = row()
-        .key(format!("theme-{}", theme.label().to_lowercase()))
-        .role("radio")
-        .label(theme.label())
-        .checked(chosen)
-        .grow(1.0)
-        .min_h(c.size.hit_target(t))
-        .center()
-        .radius(t.layout.control_radius)
-        .focusable(true)
-        // Why: the track is already the pressed tone, so a press shows as
-        // the raised tone the chosen segment takes.
-        .press_fill(p.raised)
-        .child(text(theme.label()).font(font).color(p.text).a11y_hidden());
-    if chosen {
-        el = el.fill(p.raised).border(t.layout.hairline, p.hairline);
+const SECTIONS: [SettingsSection; 4] = [
+    SettingsSection::Account,
+    SettingsSection::Appearance,
+    SettingsSection::Notifications,
+    SettingsSection::About,
+];
+
+const OFFERS: SettingsOffers<'static> = SettingsOffers {
+    sections: &SECTIONS,
+    brand: false,
+};
+
+const fn choice(theme: ThemeWord) -> ThemeChoice {
+    match theme {
+        ThemeWord::System => ThemeChoice::System,
+        ThemeWord::Light => ThemeChoice::Light,
+        ThemeWord::Dark => ThemeChoice::Dark,
     }
-    systemprompt_ui_components::motion::pressable(t, systemprompt_ui_components::focus::ring(t, el))
-        .on_press_tx(move |s: &mut PhoneState, tx| {
-            if !chosen {
-                tx.haptic(Haptic::Selection);
-            }
-            s.set_theme(theme);
-        })
 }
 
-fn appearance(c: &Ctx<'_>, s: &PhoneState) -> El {
-    let t = c.t;
-    let sp = &t.layout.space;
-    let segments = ThemeWord::ALL
-        .into_iter()
-        .map(|theme| segment(c, theme, s.preferences.theme == theme));
-    col()
-        .key("appearance")
-        .w_full()
-        .padding(sp.xs)
-        .radius(t.kit.radius.md)
-        .fill(t.phone.grouped_card)
-        .child(
-            row()
-                .key("themes")
-                .role("radiogroup")
-                .label("Appearance")
-                .w_full()
-                .padding(sp.xxs)
-                .gap(sp.xxs)
-                .radius(t.layout.control_radius)
-                .fill(t.phone.pressed)
-                .children(segments),
-        )
+const fn word(choice: ThemeChoice) -> ThemeWord {
+    match choice {
+        ThemeChoice::System => ThemeWord::System,
+        ThemeChoice::Light => ThemeWord::Light,
+        ThemeChoice::Dark => ThemeWord::Dark,
+    }
 }
 
-pub fn preferences(c: &Ctx<'_>, s: &PhoneState) -> El {
+#[expect(
+    clippy::needless_pass_by_value,
+    reason = "a callback signature takes it by value"
+)]
+fn apply(s: &mut PhoneState, intent: SettingsIntent) {
+    match intent {
+        SettingsIntent::OpenSection(section) => s.routes.push(Screen::Setting(section)),
+        SettingsIntent::Back => {
+            s.back();
+        },
+        // Why: the phone keeps one instance; switching is signing out and
+        // signing in to another, so both ask the same one question.
+        SettingsIntent::SignOut | SettingsIntent::SwitchInstance => s.sign_out(),
+        SettingsIntent::SetTheme(theme) => s.set_theme(word(theme)),
+        _ => {},
+    }
+}
+
+fn governance(_: &mut PhoneState, _: GovernanceIntent) {}
+
+fn notify(s: &mut PhoneState, on: bool) {
+    s.send(Intent::SetNotifications(on));
+}
+
+const HOST: SettingsHost<PhoneState> = SettingsHost {
+    send: apply,
+    governance,
+    permission: |s| &mut s.settings.draft.permission,
+    pattern: |s| &mut s.settings.draft.pattern,
+    search: |s| &mut s.settings.search,
+};
+
+const fn sync(connection: &Connection) -> SyncLine {
+    match connection {
+        Connection::Online => SyncLine::Synced { ago: Ago::JustNow },
+        Connection::Reconnecting { .. } => SyncLine::Syncing,
+        Connection::Offline | Connection::Stale { .. } => SyncLine::Waiting,
+    }
+}
+
+fn confirm(c: &Ctx<'_>, s: &PhoneState) -> Option<El> {
     let model = &s.preferences;
-    let t = c.t;
-    let on = model.notifications;
-    let notifications = GroupedRow::new("notifications", "Notifications")
-        .label("Notifications")
-        .trailing(grouped::toggle(t, on))
-        .on_press_tx(move |s: &mut PhoneState, tx| {
-            tx.haptic(Haptic::Selection);
-            s.send(Intent::SetNotifications(!on));
-        })
-        .build(t)
-        .role("switch")
-        .checked(on);
-    let mut children = vec![
-        grouped::section_label(t, "appearance-heading", "Appearance"),
-        appearance(c, s),
-        grouped::section_label(t, "notifications-heading", "Notifications"),
-        GroupedCard::new("notifications-card", grouped::inset(t, None))
-            .rows([notifications])
-            .build(t),
-    ];
-    if model.save_failed {
-        children.push(
-            InlineNotice::new(
-                "save-failed",
-                "That setting could not be kept on this phone.",
-            )
-            .size_class(c.size)
-            .build(t),
-        );
-    }
-    let instance = format!("Instance: {}", model.instance);
-    let version = format!("Version: {}", model.version);
-    let build = format!("Build: {}", model.build);
-    let core = format!("Core: {}", model.core_version);
-    children.push(grouped::section_label(t, "about-heading", "About"));
-    children.push(
-        GroupedCard::new("about", grouped::inset(t, None))
-            .rows([
-                GroupedRow::new("about-instance", "Instance")
-                    .meta(model.instance.clone())
-                    .label(instance)
-                    .build(t),
-                GroupedRow::new("about-version", "Version")
-                    .meta(model.version.clone())
-                    .label(version)
-                    .build(t),
-                GroupedRow::new("about-build", "Build")
-                    .meta(model.build.clone())
-                    .label(build)
-                    .build(t),
-                GroupedRow::new("about-core", "Core")
-                    .meta(model.core_version.clone())
-                    .label(core)
-                    .build(t),
-            ])
-            .build(t),
-    );
-    let mut sign_out = GroupedRow::new("sign-out", "Sign out")
-        .title_ink(Status::Danger.colors(t).fg)
-        .label(if model.signing_out {
-            "Signing out"
-        } else {
-            "Sign out"
-        });
-    if !model.signing_out {
-        sign_out = sign_out.on_press(PhoneState::sign_out);
-    }
-    if s.confirm_sign_out && !model.signing_out {
-        children.push(
-            Callout::new(
-                "sign-out-confirm",
-                CalloutTone::Warning,
-                format!("Sign out of {}?", model.instance),
-                "This phone forgets the sign-in; you sign in again to use the instance.",
-            )
-            .next_step("Press Sign out again to sign out, or Back to stay signed in.")
-            .size_class(c.size)
-            .build(t),
-        );
-    }
-    children.push(
-        GroupedCard::new("account-actions", grouped::inset(t, None))
-            .rows([sign_out.build(t).busy(model.signing_out)])
-            .build(t),
-    );
+    (s.confirm_sign_out && !model.signing_out).then(|| {
+        Callout::new(
+            "sign-out-confirm",
+            CalloutTone::Warning,
+            format!("Sign out of {}?", model.instance),
+            "This phone forgets the sign-in; you sign in again to use the instance.",
+        )
+        .next_step("Press Sign out again to sign out, or Back to stay signed in.")
+        .size_class(c.size)
+        .build(c.t)
+    })
+}
+
+pub(crate) fn preferences(c: &Ctx<'_>, s: &PhoneState) -> El {
+    let mut children: Vec<El> = confirm(c, s).into_iter().collect();
+    children.push(settings_list(c.t, &OFFERS, HOST));
     grouped_page(c, s, "preferences", "Settings", children)
+}
+
+pub(crate) fn setting(c: &Ctx<'_>, s: &PhoneState, section: SettingsSection) -> El {
+    let p = &s.preferences;
+    let instance = s.instance.clone().unwrap_or_else(|| p.instance.clone());
+    let account = AccountFacts {
+        line: LiveLine {
+            instance: InstanceName::Host(instance.clone()),
+            sync: sync(&s.connection),
+            policy: PolicySource::Instance,
+            scope: String::new(),
+            last: None,
+        },
+        host: instance,
+        user: s.user.clone(),
+        organisation: None,
+    };
+    let about = AboutFacts {
+        version: p.version.clone(),
+        build: p.build.clone(),
+        core: p.core_version.clone(),
+    };
+    let catalog = SettingsCatalog::default();
+    let model = SettingsModel {
+        offers: OFFERS,
+        section: Some(section),
+        load: if p.phase == ListPhase::Loading {
+            PageLoad::Loading
+        } else {
+            PageLoad::Ready
+        },
+        account: &account,
+        models: &[],
+        default_model: None,
+        rules: &[],
+        catalog: &catalog,
+        draft: &s.settings.draft,
+        theme: choice(p.theme),
+        brand: Embedded::Systemprompt,
+        about: &about,
+        search: &s.settings.search,
+        saves: &s.settings.saves,
+        reduced_motion: c.reduced,
+    };
+    let extras = SettingsExtras {
+        notifications: Some(Notifications {
+            on: p.notifications,
+            set: notify,
+        }),
+        ..SettingsExtras::default()
+    };
+    let mut children: Vec<El> = confirm(c, s).into_iter().collect();
+    children.push(settings_section(c.t, &model, c.size, HOST, &extras));
+    grouped_page(c, s, "setting", section.title(), children)
 }

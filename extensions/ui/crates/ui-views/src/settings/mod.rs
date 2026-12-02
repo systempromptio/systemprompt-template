@@ -1,8 +1,9 @@
-//! Settings, opened from the sidebar foot. At Regular and Wide one page in
-//! the main area (the sections as tabs, the open section); at Compact a
-//! list page whose rows open each section at once, with an edge swipe back.
-//! Every control saves as it changes, shows the save in flight and, on a
-//! refusal, shows the value it went back to with the cause.
+//! Settings, opened from the sidebar foot.
+//!
+//! At Regular and Wide one page in the main area (a sidebar of its pages beside
+//! the open page); at Compact a list page whose rows open each page at once,
+//! with an edge swipe back. Every control saves as it changes, shows the save
+//! in flight and, on a refusal, shows the value it went back to with the cause.
 
 mod about;
 mod account;
@@ -14,8 +15,10 @@ mod bindings;
 mod catalog;
 mod choice;
 mod editor;
+mod layout;
 mod model;
 mod nav;
+mod notifications;
 mod page;
 mod prefs;
 mod push;
@@ -24,6 +27,7 @@ mod save;
 mod servers;
 mod shortcuts;
 mod strings;
+mod updates;
 
 pub use bindings::settings_bindings;
 pub use catalog::{AgentRow, CatalogSource, ServerRow, ServerState, SettingsCatalog, SkillRow};
@@ -33,12 +37,16 @@ pub use model::{
     SettingsOffers,
 };
 pub use nav::{offered, offered_in};
-pub use page::{SECTION_HEADING, SETTINGS_KEY, settings, settings_with};
+pub use notifications::PUSH_KEY;
+pub use page::{
+    SECTION_HEADING, SETTINGS_KEY, settings, settings_list, settings_section, settings_with,
+};
 pub use prefs::{
     ColourTheme, DEFAULT_COLOUR_THEME, DEFAULT_ZOOM, FONT_STEPS, FollowUp, FontFields, MotionPref,
-    Pref, PrefSet, Prefs, PrefsAccess, SettingsExtras, ZOOM_STEPS,
+    Notifications, Pref, PrefSet, Prefs, PrefsAccess, SettingsExtras, ZOOM_STEPS,
 };
 pub use shortcuts::{ShortcutGroup, ShortcutRow, shortcut_groups};
+pub use updates::UpdatesAccess;
 
 use systemprompt_screens::config::Action;
 use systemprompt_ui_components::theme::Embedded;
@@ -55,21 +63,30 @@ pub enum SettingsSection {
     Servers,
     Permissions,
     Appearance,
+    Notifications,
     Shortcuts,
+    Updates,
     About,
 }
 
 impl SettingsSection {
-    pub const ALL: [Self; 8] = [
+    pub const ALL: [Self; 10] = [
         Self::Account,
         Self::Models,
         Self::Agents,
         Self::Servers,
         Self::Permissions,
         Self::Appearance,
+        Self::Notifications,
         Self::Shortcuts,
+        Self::Updates,
         Self::About,
     ];
+
+    #[must_use]
+    pub const fn title(self) -> &'static str {
+        strings::section(self)
+    }
 
     #[must_use]
     pub const fn id(self) -> &'static str {
@@ -80,7 +97,9 @@ impl SettingsSection {
             Self::Servers => "servers",
             Self::Permissions => "permissions",
             Self::Appearance => "appearance",
+            Self::Notifications => "notifications",
             Self::Shortcuts => "shortcuts",
+            Self::Updates => "updates",
             Self::About => "about",
         }
     }
@@ -118,6 +137,7 @@ pub enum SettingsIntent {
 pub type Dispatch<S> = fn(&mut S, SettingsIntent);
 
 /// The host's lenses onto the text it owns and its intent handler.
+#[derive(Debug)]
 pub struct SettingsHost<S> {
     pub send: Dispatch<S>,
     pub governance: crate::governance::Dispatch<S>,

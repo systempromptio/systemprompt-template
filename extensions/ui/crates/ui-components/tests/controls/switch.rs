@@ -42,6 +42,10 @@ fn a_switch_is_named_and_off_by_default() {
 // Why: a toggle is a change of state, and state changes land at once
 // (native bar, N1), with or without reduced motion.
 #[test]
+#[expect(
+    clippy::large_stack_arrays,
+    reason = "a test fixture array, built once"
+)]
 fn a_click_turns_it_on_and_the_thumb_lands_at_once() {
     for mut h in [
         Harness::new(Settings::default(), view, false),

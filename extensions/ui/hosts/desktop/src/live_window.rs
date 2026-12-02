@@ -10,6 +10,14 @@ use crate::start_failure::StartFailure;
 // Why: the platform layer wraps the live app: the display server, the log,
 // the TLS provider and the single instance before anything starts, the
 // native window and renderer, the tray, and the run with its X11 retry.
+#[expect(
+    clippy::needless_pass_by_value,
+    reason = "a callback signature takes it by value"
+)]
+#[expect(
+    clippy::exit,
+    reason = "the X11 relaunch already ran the app; this process exits with its code"
+)]
 pub(crate) fn live(
     theme: &'static UiTheme,
     rune: Vec<String>,
@@ -36,10 +44,11 @@ pub(crate) fn live(
     let menus = systemprompt_ui_desktop::live::menubar::native_items();
     let app = platform::window(app, theme, title_bar(theme), menus);
     let app = platform::window_frame::remember(app, &frames_root);
-    let tray = if own_root {
-        None
+    let (app, tray) = if own_root {
+        (app, None)
     } else {
-        platform::tray(identity, app.handle(), live_app::new_session)
+        let (app, guard) = platform::tray(app, identity, live_app::new_session);
+        (app, Some(guard))
     };
     let ran = platform::run(app, session);
     drop(tray);

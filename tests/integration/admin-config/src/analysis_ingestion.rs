@@ -1,7 +1,7 @@
 //! Ingestion identity boundaries: a delivery cannot change owner or digest,
 //! and a conflicting retry is rejected rather than re-applied.
-use crate::fixtures::{insert_user, unique};
 use template_test_common::TempDb;
+use template_test_common::seed::{insert_user_by_id, unique};
 
 #[tokio::test]
 async fn ingestion_rejects_owner_changes_and_conflicting_retries() {
@@ -11,8 +11,8 @@ async fn ingestion_rejects_owner_changes_and_conflicting_retries() {
     let owner = unique("owner");
     let other = unique("other");
     let session = unique("session");
-    insert_user(&db.pool, &owner).await;
-    insert_user(&db.pool, &other).await;
+    insert_user_by_id(&db.pool, &owner).await;
+    insert_user_by_id(&db.pool, &other).await;
     let sql = "INSERT INTO plugin_usage_events(id,user_id,session_id,plugin_id,event_type,dedup_key,metadata) VALUES($1,$2,$3,'test','SessionStart',$1,jsonb_build_object('_ingestion_digest',$4::text)) ON CONFLICT(dedup_key) WHERE dedup_key IS NOT NULL DO NOTHING";
     let event = unique("event");
     let write = |user: String, digest: String| {

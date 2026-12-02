@@ -4,8 +4,8 @@
 //! Split from `context_detail` so each file stays readable; the caller names
 //! the request ids, exactly as it does for messages.
 
+use crate::repositories::AnalyticsRepository;
 use chrono::{DateTime, Utc};
-use sqlx::PgPool;
 use systemprompt::identifiers::{AiRequestId, AiToolCallId, ArtifactId};
 
 #[derive(Debug, Clone)]
@@ -24,17 +24,18 @@ pub struct ContextToolCallRow {
     pub created_at: DateTime<Utc>,
 }
 
-pub async fn list_tool_calls_for_requests(
-    pool: &PgPool,
-    request_ids: &[String],
-) -> Result<Vec<ContextToolCallRow>, sqlx::Error> {
-    if request_ids.is_empty() {
-        return Ok(Vec::new());
-    }
-    // JSON: per-tool payload columns — see ContextToolCallRow above.
-    sqlx::query_as!(
-        ContextToolCallRow,
-        r#"
+impl AnalyticsRepository {
+    pub async fn list_tool_calls_for_requests(
+        &self,
+        request_ids: &[String],
+    ) -> Result<Vec<ContextToolCallRow>, sqlx::Error> {
+        if request_ids.is_empty() {
+            return Ok(Vec::new());
+        }
+        // JSON: per-tool payload columns — see ContextToolCallRow above.
+        sqlx::query_as!(
+            ContextToolCallRow,
+            r#"
         SELECT
             t.request_id          AS "request_id!: AiRequestId",
             t.tool_name           AS "tool_name!",
@@ -56,8 +57,9 @@ pub async fn list_tool_calls_for_requests(
         WHERE t.request_id = ANY($1)
         ORDER BY r.created_at ASC, t.sequence_number ASC
         "#,
-        request_ids
-    )
-    .fetch_all(pool)
-    .await
+            request_ids
+        )
+        .fetch_all(&self.pool)
+        .await
+    }
 }

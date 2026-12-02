@@ -17,6 +17,8 @@
 //! raw bodies stay on the existing admin/auditor-gated endpoint. Side calls
 //! — cache probes and utility calls — are hidden unless `?side=1`.
 
+use crate::repositories::AdminRepositories;
+
 mod context;
 mod conversation;
 mod export;
@@ -38,14 +40,11 @@ use std::sync::Arc;
 use axum::extract::{Extension, Query, State};
 use axum::response::Response;
 use serde::Deserialize;
-use sqlx::PgPool;
 use systemprompt::identifiers::UserId;
 
 use crate::error::{AdminError, AdminHtmlResult};
 use crate::handlers::ssr::list_view::PageWindow;
-use crate::repositories::analytics::conversations::{
-    HistoryFilter, HistoryItem, HistoryScope, list_history_items,
-};
+use crate::repositories::analytics::conversations::{HistoryFilter, HistoryItem, HistoryScope};
 use crate::templates::AdminTemplateEngine;
 use crate::types::{MarketplaceContext, UserContext};
 
@@ -104,7 +103,7 @@ struct HistorySlice {
 }
 
 async fn fetch_history_slice(
-    pool: &PgPool,
+    repos: &AdminRepositories,
     user_ctx: &UserContext,
     query: &HistoryQuery,
     view: HistoryView,
@@ -114,19 +113,20 @@ async fn fetch_history_slice(
 
     let page = query.page.unwrap_or(0).max(0);
     let (since, until) = HistoryWindow::of(query).bounds();
-    let (items, total) = list_history_items(
-        pool,
-        HistoryFilter {
-            scope_user_ids: scope_ids.as_deref(),
-            search: query.q.as_deref(),
-            include_side_calls: query.show_side(),
-            since,
-            until,
-        },
-        PAGE_SIZE,
-        page * PAGE_SIZE,
-    )
-    .await?;
+    let (items, total) = repos
+        .analytics
+        .list_history_items(
+            HistoryFilter {
+                scope_user_ids: scope_ids.as_deref(),
+                search: query.q.as_deref(),
+                include_side_calls: query.show_side(),
+                since,
+                until,
+            },
+            PAGE_SIZE,
+            page * PAGE_SIZE,
+        )
+        .await?;
     Ok(HistorySlice {
         scope,
         items,
@@ -139,7 +139,7 @@ pub(crate) async fn history_page(
     Extension(user_ctx): Extension<UserContext>,
     Extension(mkt_ctx): Extension<MarketplaceContext>,
     Extension(engine): Extension<AdminTemplateEngine>,
-    State(pool): State<Arc<PgPool>>,
+    State(repos): State<Arc<AdminRepositories>>,
     Query(query): Query<HistoryQuery>,
 ) -> AdminHtmlResult<Response> {
     render_listing(
@@ -147,7 +147,7 @@ pub(crate) async fn history_page(
             user_ctx: &user_ctx,
             mkt_ctx: &mkt_ctx,
             engine: &engine,
-            pool: &pool,
+            repos: &repos,
         },
         &query,
         HistoryView::Own,
@@ -159,7 +159,7 @@ pub(crate) async fn conversations_page(
     Extension(user_ctx): Extension<UserContext>,
     Extension(mkt_ctx): Extension<MarketplaceContext>,
     Extension(engine): Extension<AdminTemplateEngine>,
-    State(pool): State<Arc<PgPool>>,
+    State(repos): State<Arc<AdminRepositories>>,
     Query(query): Query<HistoryQuery>,
 ) -> AdminHtmlResult<Response> {
     render_listing(
@@ -167,7 +167,7 @@ pub(crate) async fn conversations_page(
             user_ctx: &user_ctx,
             mkt_ctx: &mkt_ctx,
             engine: &engine,
-            pool: &pool,
+            repos: &repos,
         },
         &query,
         HistoryView::Org,
@@ -181,7 +181,7 @@ struct ListingRequest<'a> {
     user_ctx: &'a UserContext,
     mkt_ctx: &'a MarketplaceContext,
     engine: &'a AdminTemplateEngine,
-    pool: &'a PgPool,
+    repos: &'a AdminRepositories,
 }
 
 async fn render_listing(
@@ -193,9 +193,9 @@ async fn render_listing(
         user_ctx,
         mkt_ctx,
         engine,
-        pool,
+        repos,
     } = *req;
-    let slice = fetch_history_slice(pool, user_ctx, query, view).await?;
+    let slice = fetch_history_slice(repos, user_ctx, query, view).await?;
 
     let rows: Vec<HistoryRowView> = slice
         .items

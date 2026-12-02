@@ -16,12 +16,10 @@ use systemprompt_web_admin::repositories::access_control::review::{
 use systemprompt_web_admin::repositories::access_control::rules::{
     list_band_rules, list_entity_defaults,
 };
-use systemprompt_web_admin::repositories::access_control::sync::{
-    EntityScope, SyncMode, apply_sync_scoped,
-};
+use systemprompt_web_admin::repositories::access_control::sync::{EntityScope, SyncMode};
 
-use crate::fixtures::{unique, write_services_file};
 use template_test_common::TempDb;
+use template_test_common::seed::{unique, write_services_file};
 
 const RULES: &str = "access-control/rules.yaml";
 
@@ -86,14 +84,11 @@ async fn a_scoped_apply_moves_one_entity_and_the_review_names_the_rest() {
     );
 
     let keys = [format!("mcp_server/{applied}")];
-    let outcome = apply_sync_scoped(
-        &db.pool,
-        &set,
-        SyncMode::Overwrite,
-        EntityScope::Entities(&keys),
-    )
-    .await
-    .expect("scoped apply");
+    let outcome = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool)
+        .access_control
+        .apply_sync_scoped(&set, SyncMode::Overwrite, EntityScope::Entities(&keys))
+        .await
+        .expect("scoped apply");
     assert_eq!(outcome.inserted, 1);
     assert_eq!(outcome.entities_inserted, 1);
     assert_eq!(rule_count(&db.pool, &applied).await, 1);

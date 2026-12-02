@@ -159,7 +159,7 @@ fn compact(c: &Ctx<'_>, s: &PhoneState, screen: &Screen, main: El) -> El {
 }
 
 // Why: The frame around the screen on top of the stack.
-pub fn frame(c: &Ctx<'_>, s: &PhoneState) -> El {
+pub(super) fn frame(c: &Ctx<'_>, s: &PhoneState) -> El {
     let screen = s.routes.top().clone();
     if screen == Screen::SignIn {
         return motion::still_root(signin::sign_in(c, s));

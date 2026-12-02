@@ -8,11 +8,10 @@ use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
-use sqlx::PgPool;
 use systemprompt::identifiers::UserId;
 
 use crate::error::{AdminError, AdminResult};
-use crate::repositories;
+use crate::repositories::AdminRepositories;
 use crate::services::device_service;
 use crate::types::UserContext;
 
@@ -35,11 +34,11 @@ pub(crate) struct IssueApiKeyResponse {
 
 pub(crate) async fn issue_pat(
     Extension(user_ctx): Extension<UserContext>,
-    State(pool): State<Arc<PgPool>>,
+    State(repos): State<Arc<AdminRepositories>>,
     Json(body): Json<IssueApiKeyRequest>,
 ) -> AdminResult<Response> {
     let issued =
-        device_service::issue_pat(&pool, &user_ctx.user_id, &body.name, body.expires_at).await?;
+        device_service::issue_pat(&repos, &user_ctx.user_id, &body.name, body.expires_at).await?;
     Ok(Json(IssueApiKeyResponse {
         id: issued.id,
         name: issued.name,
@@ -53,10 +52,10 @@ pub(crate) async fn issue_pat(
 
 pub(crate) async fn revoke_pat(
     Extension(user_ctx): Extension<UserContext>,
-    State(pool): State<Arc<PgPool>>,
+    State(repos): State<Arc<AdminRepositories>>,
     Path(id): Path<String>,
 ) -> AdminResult<Response> {
-    device_service::revoke_pat(&pool, &user_ctx.user_id, &id).await?;
+    device_service::revoke_pat(&repos, &user_ctx.user_id, &id).await?;
     Ok(StatusCode::NO_CONTENT.into_response())
 }
 
@@ -87,7 +86,7 @@ pub(crate) struct EnrollDeviceResponse {
 
 pub(crate) async fn enroll_device(
     Extension(user_ctx): Extension<UserContext>,
-    State(pool): State<Arc<PgPool>>,
+    State(repos): State<Arc<AdminRepositories>>,
     Json(body): Json<EnrollDeviceRequest>,
 ) -> AdminResult<Response> {
     // Why: `admin`, not `is_console`. Enrolling a device mints a certificate
@@ -98,7 +97,7 @@ pub(crate) async fn enroll_device(
     let target = body.user_id;
     let hostname = body.hostname.unwrap_or_default();
     let enrolled = device_service::enroll_device(
-        &pool,
+        &repos,
         &target,
         device_service::EnrollDeviceInput {
             name: &body.name,
@@ -128,10 +127,10 @@ pub(crate) async fn enroll_device(
 
 pub(crate) async fn revoke_cert(
     Extension(user_ctx): Extension<UserContext>,
-    State(pool): State<Arc<PgPool>>,
+    State(repos): State<Arc<AdminRepositories>>,
     Path(id): Path<String>,
 ) -> AdminResult<Response> {
-    device_service::revoke_device_cert(&pool, &user_ctx.user_id, &id).await?;
+    device_service::revoke_device_cert(&repos, &user_ctx.user_id, &id).await?;
     Ok(StatusCode::NO_CONTENT.into_response())
 }
 
@@ -142,12 +141,12 @@ pub(crate) async fn revoke_cert(
 // because that difference is the whole authorisation story, and burying it in
 // a branch inside the self-service one would hide it.
 pub(crate) async fn admin_revoke_credential(
-    State(pool): State<Arc<PgPool>>,
+    State(repos): State<Arc<AdminRepositories>>,
     Path((kind, id)): Path<(String, String)>,
 ) -> AdminResult<Response> {
     let revoked = match kind.as_str() {
-        "pats" => repositories::devices::pats::revoke_any_api_key(&pool, &id).await,
-        "certs" => repositories::devices::certs::revoke_any_device_cert(&pool, &id).await,
+        "pats" => repos.devices.revoke_any_api_key(&id).await,
+        "certs" => repos.devices.revoke_any_device_cert(&id).await,
         _ => {
             return Err(AdminError::NotFound(format!(
                 "unknown credential kind: {kind}"
@@ -174,7 +173,7 @@ pub(crate) struct SetCertExpiryRequest {
 // admin-gated tier as the fleet revoke. The window is not the revocation:
 // the sweep stamps `revoked_at` once it passes, which is what core reads.
 pub(crate) async fn admin_set_cert_expiry(
-    State(pool): State<Arc<PgPool>>,
+    State(repos): State<Arc<AdminRepositories>>,
     Path(id): Path<String>,
     Json(body): Json<SetCertExpiryRequest>,
 ) -> AdminResult<Response> {
@@ -183,7 +182,9 @@ pub(crate) async fn admin_set_cert_expiry(
             "valid_until must be in the future".to_owned(),
         ));
     }
-    let set = repositories::devices::certs::set_device_cert_validity(&pool, &id, body.valid_until)
+    let set = repos
+        .devices
+        .set_device_cert_validity(&id, body.valid_until)
         .await?;
     if set {
         Ok(StatusCode::NO_CONTENT.into_response())

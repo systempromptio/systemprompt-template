@@ -10,6 +10,7 @@ use systemprompt_ui_phone::model::{
     ScheduleNote, ScheduleRow, SessionRow, Suggestion, Tone,
 };
 use systemprompt_ui_phone::{Destination, PhoneState, Screen};
+use systemprompt_ui_views::settings::SettingsSection;
 
 use crate::support::{
     COMPACT, approval, minutes_ago, now, phone, run_row, signed_in, with_approvals,
@@ -29,7 +30,7 @@ fn session(id: &str, title: &str, tone: Tone, minutes: i64) -> SessionRow {
     }
 }
 
-pub fn home() -> PhoneState {
+pub(crate) fn home() -> PhoneState {
     let (mut state, _) = signed_in(COMPACT);
     state.chat.agents = vec!["builder".to_owned(), "writer".to_owned()];
     state.home.suggestions = vec![
@@ -70,17 +71,17 @@ pub fn home() -> PhoneState {
     state
 }
 
-pub fn drawer() -> PhoneState {
+pub(crate) fn drawer() -> PhoneState {
     let mut state = home();
     state.drawer.open();
     state
 }
 
-pub fn conversation() -> PhoneState {
+pub(crate) fn conversation() -> PhoneState {
     let mut state = home();
     state.routes.reset(Screen::Chat);
     state.chat.open = true;
-    state.chat.agent = "builder".to_owned();
+    "builder".clone_into(&mut state.chat.agent);
     state.chat.phase = ListPhase::Content;
     state.chat.lines = vec![
         ChatLine::Me {
@@ -120,7 +121,7 @@ pub fn conversation() -> PhoneState {
 }
 
 // A finished reply and the mic listening for the next message.
-pub fn listening() -> PhoneState {
+pub(crate) fn listening() -> PhoneState {
     let mut state = conversation();
     state.chat.lines.truncate(4);
     state.chat.streaming = false;
@@ -129,13 +130,13 @@ pub fn listening() -> PhoneState {
     state
 }
 
-pub fn agents() -> PhoneState {
+pub(crate) fn agents() -> PhoneState {
     let mut state = home();
     state.routes.reset(Screen::Chat);
     state
 }
 
-pub fn approvals() -> PhoneState {
+pub(crate) fn approvals() -> PhoneState {
     let mut state = home();
     state.routes.reset(Screen::Approvals);
     state.approvals.decided = vec![DecidedRow {
@@ -150,28 +151,28 @@ pub fn approvals() -> PhoneState {
     state
 }
 
-pub fn request() -> PhoneState {
+pub(crate) fn request() -> PhoneState {
     let mut state = approvals();
     state.routes.push(Screen::Approval("a1".to_owned()));
     state
 }
 
-pub fn runs() -> PhoneState {
+pub(crate) fn runs() -> PhoneState {
     let mut state = home();
     state.routes.reset(Screen::Runs);
     state.runs.phase = ListPhase::Content;
     let mut done = run_row("r2", 90);
-    done.state = "Completed".to_owned();
+    "Completed".clone_into(&mut done.state);
     done.tone = Tone::Good;
     state.runs.rows = vec![run_row("r1", 2), done];
     state.runs.has_more = true;
     state
 }
 
-pub fn run() -> PhoneState {
+pub(crate) fn run() -> PhoneState {
     let mut state = runs();
     state.routes.push(Screen::Run("r1".to_owned()));
-    state.run.id = "r1".to_owned();
+    "r1".clone_into(&mut state.run.id);
     state.run.phase = ListPhase::Content;
     state.run.header = Some(run_row("r1", 2));
     state.run.events = vec![
@@ -191,14 +192,14 @@ pub fn run() -> PhoneState {
     state
 }
 
-pub fn start() -> PhoneState {
+pub(crate) fn start() -> PhoneState {
     let mut state = runs();
     state.open_start();
     state.start_draft.prompt = TextEdit::new("Upgrade the lockfile and run the tests");
     state
 }
 
-pub fn schedule_row(id: &str, name: &str, paused: Option<&str>) -> ScheduleRow {
+pub(crate) fn schedule_row(id: &str, name: &str, paused: Option<&str>) -> ScheduleRow {
     ScheduleRow {
         id: id.to_owned(),
         name: name.to_owned(),
@@ -212,7 +213,7 @@ pub fn schedule_row(id: &str, name: &str, paused: Option<&str>) -> ScheduleRow {
     }
 }
 
-pub fn schedules() -> PhoneState {
+pub(crate) fn schedules() -> PhoneState {
     let mut state = home();
     state.routes.reset(Screen::Schedules);
     state.schedules.phase = ListPhase::Content;
@@ -231,7 +232,7 @@ pub fn schedules() -> PhoneState {
     state
 }
 
-pub fn new_schedule() -> PhoneState {
+pub(crate) fn new_schedule() -> PhoneState {
     let mut state = schedules();
     state.schedules.note = None;
     state.open_schedule_form();
@@ -240,7 +241,7 @@ pub fn new_schedule() -> PhoneState {
     state
 }
 
-pub fn inbox() -> PhoneState {
+pub(crate) fn inbox() -> PhoneState {
     let mut state = home();
     state.routes.reset(Screen::Inbox);
     state.inbox.phase = ListPhase::Content;
@@ -263,7 +264,7 @@ pub fn inbox() -> PhoneState {
     state
 }
 
-pub fn documents() -> PhoneState {
+pub(crate) fn documents() -> PhoneState {
     let mut state = home();
     state.routes.reset(Screen::Documents);
     state.documents.phase = ListPhase::Content;
@@ -284,11 +285,11 @@ pub fn documents() -> PhoneState {
     state
 }
 
-pub fn document() -> PhoneState {
+pub(crate) fn document() -> PhoneState {
     let mut state = documents();
     state.routes.push(Screen::Document("d1".to_owned()));
-    state.document.id = "d1".to_owned();
-    state.document.name = "Roadmap".to_owned();
+    "d1".clone_into(&mut state.document.id);
+    "Roadmap".clone_into(&mut state.document.name);
     state.document.path = Some("Plans/Roadmap.md".to_owned());
     state.document.phase = ListPhase::Content;
     state.document.comments = vec![CommentLine {
@@ -301,26 +302,40 @@ pub fn document() -> PhoneState {
     state
 }
 
-pub fn preferences() -> PhoneState {
+pub(crate) fn preferences() -> PhoneState {
     let mut state = home();
     state.routes.reset(Screen::Preferences);
     state.preferences.phase = ListPhase::Content;
-    state.preferences.instance = "acme.example".to_owned();
-    state.preferences.version = "0.87.0".to_owned();
+    "acme.example".clone_into(&mut state.preferences.instance);
+    "0.87.0".clone_into(&mut state.preferences.version);
     state
 }
 
-pub fn sign_in() -> PhoneState {
+fn setting(section: SettingsSection) -> PhoneState {
+    let mut state = preferences();
+    state.routes.push(Screen::Setting(section));
+    state
+}
+
+pub(crate) fn appearance() -> PhoneState {
+    setting(SettingsSection::Appearance)
+}
+
+pub(crate) fn account() -> PhoneState {
+    setting(SettingsSection::Account)
+}
+
+pub(crate) fn sign_in() -> PhoneState {
     let (mut state, _) = phone(COMPACT);
     state.address = TextEdit::new("");
     state
 }
 
 // A scene builds its state afresh each time it is drawn.
-pub type Scene = fn() -> PhoneState;
+pub(crate) type Scene = fn() -> PhoneState;
 
 // Every scene by name.
-pub const ALL: &[(&str, Scene)] = &[
+pub(crate) const ALL: &[(&str, Scene)] = &[
     ("home", home),
     ("drawer", drawer),
     ("chat", conversation),
@@ -337,5 +352,7 @@ pub const ALL: &[(&str, Scene)] = &[
     ("documents", documents),
     ("document", document),
     ("preferences", preferences),
+    ("appearance", appearance),
+    ("account", account),
     ("signin", sign_in),
 ];

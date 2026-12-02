@@ -1,0 +1,3 @@
+# COPY ... TO STDOUT, VACUUM and pg_catalog lookups over a static table
+# registry: statements the macros cannot express, and none takes input.
+src/jobs/retention/

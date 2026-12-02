@@ -6,7 +6,7 @@ use systemprompt::database::DbPool;
 use systemprompt::traits::{Job, JobContext, JobResult};
 
 use crate::jobs::error::JobError;
-use crate::repositories::analytics::content_rollup::{self, ContentRollupRow, UpsertMetricsParams};
+use crate::repositories::analytics::content_rollup::{ContentRollupRow, UpsertMetricsParams};
 
 #[derive(Debug, Clone, Copy, Default)]
 pub struct ContentAnalyticsAggregationJob;
@@ -17,10 +17,11 @@ impl ContentAnalyticsAggregationJob {
 
         tracing::info!("Content analytics aggregation started");
 
-        let stats = content_rollup::aggregate_engagement_stats(pool).await?;
+        let repos = crate::repositories::AdminRepositories::new(pool);
+        let stats = repos.analytics.aggregate_engagement_stats().await?;
         let total_count = stats.len();
 
-        let (success_count, error_count) = Self::upsert_all_metrics(pool, stats).await;
+        let (success_count, error_count) = Self::upsert_all_metrics(&repos, stats).await;
 
         let duration_ms = u64::try_from(start.elapsed().as_millis()).unwrap_or(u64::MAX);
 
@@ -37,12 +38,15 @@ impl ContentAnalyticsAggregationJob {
             .with_duration(duration_ms))
     }
 
-    async fn upsert_all_metrics(pool: &PgPool, stats: Vec<ContentRollupRow>) -> (u64, u64) {
+    async fn upsert_all_metrics(
+        repos: &crate::repositories::AdminRepositories,
+        stats: Vec<ContentRollupRow>,
+    ) -> (u64, u64) {
         let mut success_count = 0u64;
         let mut error_count = 0u64;
 
         for stat in stats {
-            match Self::upsert_metrics(pool, &stat).await {
+            match Self::upsert_metrics(repos, &stat).await {
                 Ok(()) => {
                     success_count += 1;
                     tracing::debug!(
@@ -65,7 +69,10 @@ impl ContentAnalyticsAggregationJob {
         (success_count, error_count)
     }
 
-    async fn upsert_metrics(pool: &PgPool, stats: &ContentRollupRow) -> Result<(), JobError> {
+    async fn upsert_metrics(
+        repos: &crate::repositories::AdminRepositories,
+        stats: &ContentRollupRow,
+    ) -> Result<(), JobError> {
         let id = format!("cpm_{}", uuid::Uuid::new_v4());
 
         let previous_23d = stats.views_30d - stats.views_7d;
@@ -90,7 +97,7 @@ impl ContentAnalyticsAggregationJob {
             trend_direction,
         };
 
-        content_rollup::upsert_metrics(pool, &params).await?;
+        repos.analytics.upsert_metrics(&params).await?;
         Ok(())
     }
 }

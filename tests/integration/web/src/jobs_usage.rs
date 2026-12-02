@@ -15,7 +15,6 @@
 use std::sync::Arc;
 
 use sqlx::PgPool;
-use systemprompt::database::Database;
 use systemprompt::identifiers::{Actor, UserId};
 use systemprompt::traits::{Job, JobContext};
 
@@ -29,10 +28,7 @@ fn job(name: &str) -> Arc<dyn Job> {
 }
 
 fn context(pool: &Arc<PgPool>) -> JobContext {
-    let database = Arc::new(Database::from_pools(
-        Arc::clone(pool),
-        Some(Arc::clone(pool)),
-    ));
+    let database = template_test_common::db_pool(pool);
     JobContext::new(
         Actor::user(UserId::new("jobs-usage-test")),
         systemprompt::traits::Dependencies::new().with(database),

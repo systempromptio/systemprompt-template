@@ -8,12 +8,12 @@
 
 use chrono::{Duration, Utc};
 use systemprompt::identifiers::SessionId;
-use systemprompt_web_admin::repositories::dashboard::apm_metrics::{
-    calculate_session_apm, update_session_apm,
-};
 
-use crate::fixtures::{SummarySpec, insert_summary, insert_user, unclaimed_email, unique};
+
 use template_test_common::TempDb;
+use template_test_common::seed::{
+    SummarySpec, insert_summary, insert_user, unclaimed_email, unique,
+};
 
 async fn read_apm(
     pool: &sqlx::PgPool,
@@ -34,10 +34,13 @@ async fn calculate_session_apm_is_zero_for_an_unknown_session() {
         return;
     };
 
-    let (apm, eapm) = calculate_session_apm(&db.pool, &SessionId::new(unique("session"))).await;
+    let (apm, eapm) = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool)
+        .dashboard
+        .calculate_session_apm(&SessionId::new(unique("session")))
+        .await;
 
-    assert_eq!(apm, 0.0);
-    assert_eq!(eapm, 0.0);
+    assert!(((apm) - 0.0).abs() < f32::EPSILON);
+    assert!(((eapm) - 0.0).abs() < f32::EPSILON);
     db.cleanup().await;
 }
 
@@ -53,10 +56,16 @@ async fn calculate_session_apm_treats_an_unfinished_session_as_one_minute() {
     spec.prompts = 4;
     insert_summary(&db.pool, &spec).await;
 
-    let (apm, eapm) = calculate_session_apm(&db.pool, &SessionId::new(session)).await;
+    let (apm, eapm) = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool)
+        .dashboard
+        .calculate_session_apm(&SessionId::new(session))
+        .await;
 
-    assert_eq!(apm, 12.0, "no ended_at means the divisor is one minute");
-    assert_eq!(eapm, 12.0);
+    assert!(
+        ((apm) - 12.0).abs() < f32::EPSILON,
+        "no ended_at means the divisor is one minute"
+    );
+    assert!(((eapm) - 12.0).abs() < f32::EPSILON);
     db.cleanup().await;
 }
 
@@ -75,7 +84,10 @@ async fn calculate_session_apm_divides_by_the_elapsed_minutes() {
     spec.prompts = 10;
     insert_summary(&db.pool, &spec).await;
 
-    let (apm, _) = calculate_session_apm(&db.pool, &SessionId::new(session)).await;
+    let (apm, _) = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool)
+        .dashboard
+        .calculate_session_apm(&SessionId::new(session))
+        .await;
 
     assert!(
         (apm - 10.0).abs() < 0.001,
@@ -98,9 +110,15 @@ async fn calculate_session_apm_floors_a_short_session_at_one_minute() {
     spec.tool_uses = 5;
     insert_summary(&db.pool, &spec).await;
 
-    let (apm, _) = calculate_session_apm(&db.pool, &SessionId::new(session)).await;
+    let (apm, _) = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool)
+        .dashboard
+        .calculate_session_apm(&SessionId::new(session))
+        .await;
 
-    assert_eq!(apm, 5.0, "a six-second session is not reported as 50 apm");
+    assert!(
+        ((apm) - 5.0).abs() < f32::EPSILON,
+        "a six-second session is not reported as 50 apm"
+    );
     db.cleanup().await;
 }
 
@@ -117,10 +135,13 @@ async fn calculate_session_apm_subtracts_errors_from_the_effective_rate() {
     spec.errors = 4;
     insert_summary(&db.pool, &spec).await;
 
-    let (apm, eapm) = calculate_session_apm(&db.pool, &SessionId::new(session)).await;
+    let (apm, eapm) = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool)
+        .dashboard
+        .calculate_session_apm(&SessionId::new(session))
+        .await;
 
-    assert_eq!(apm, 12.0);
-    assert_eq!(eapm, 8.0);
+    assert!(((apm) - 12.0).abs() < f32::EPSILON);
+    assert!(((eapm) - 8.0).abs() < f32::EPSILON);
     db.cleanup().await;
 }
 
@@ -136,9 +157,12 @@ async fn calculate_session_apm_never_reports_a_negative_effective_rate() {
     spec.errors = 9;
     insert_summary(&db.pool, &spec).await;
 
-    let (_, eapm) = calculate_session_apm(&db.pool, &SessionId::new(session)).await;
+    let (_, eapm) = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool)
+        .dashboard
+        .calculate_session_apm(&SessionId::new(session))
+        .await;
 
-    assert_eq!(eapm, 0.0);
+    assert!(((eapm) - 0.0).abs() < f32::EPSILON);
     db.cleanup().await;
 }
 
@@ -151,7 +175,10 @@ async fn update_session_apm_writes_the_three_columns_back() {
     let session = unique("session");
     insert_summary(&db.pool, &SummarySpec::open(&session, &user)).await;
 
-    update_session_apm(&db.pool, &SessionId::new(session.clone()), 4.5, 3.25, 7).await;
+    systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool)
+        .dashboard
+        .update_session_apm(&SessionId::new(session.clone()), 4.5, 3.25, 7)
+        .await;
 
     let (apm, eapm, peak) = read_apm(&db.pool, &session).await;
     assert_eq!(apm, Some(4.5));
@@ -166,7 +193,10 @@ async fn update_session_apm_is_a_no_op_for_an_unknown_session() {
         return;
     };
 
-    update_session_apm(&db.pool, &SessionId::new(unique("session")), 1.0, 1.0, 1).await;
+    systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool)
+        .dashboard
+        .update_session_apm(&SessionId::new(unique("session")), 1.0, 1.0, 1)
+        .await;
 
     let count: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM plugin_session_summaries")
         .fetch_one(&*db.pool)
@@ -181,6 +211,7 @@ async fn calculate_and_update_round_trip_through_the_summary_row() {
     let Some(db) = TempDb::create().await else {
         return;
     };
+    let repos = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool);
     let user = insert_user(&db.pool, &unique("user"), &unclaimed_email("apmround")).await;
     let session_id = unique("session");
     let mut spec = SummarySpec::open(&session_id, &user);
@@ -190,11 +221,14 @@ async fn calculate_and_update_round_trip_through_the_summary_row() {
     insert_summary(&db.pool, &spec).await;
     let session = SessionId::new(session_id.clone());
 
-    let (apm, eapm) = calculate_session_apm(&db.pool, &session).await;
-    update_session_apm(&db.pool, &session, apm, eapm, 2).await;
+    let (apm, eapm) = repos.dashboard.calculate_session_apm(&session).await;
+    repos
+        .dashboard
+        .update_session_apm(&session, apm, eapm, 2)
+        .await;
 
-    let (stored_apm, stored_eapm, _) = read_apm(&db.pool, &session_id).await;
+    let (stored_apm, stored_effective, _) = read_apm(&db.pool, &session_id).await;
     assert_eq!(stored_apm, Some(9.0));
-    assert_eq!(stored_eapm, Some(8.0));
+    assert_eq!(stored_effective, Some(8.0));
     db.cleanup().await;
 }

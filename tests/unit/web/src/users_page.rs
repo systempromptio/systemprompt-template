@@ -8,7 +8,7 @@
 
 use systemprompt_web_admin::repositories::users::roster::{RosterFilter, RosterSort};
 
-use crate::support::repo_root;
+use template_test_common::repo_root;
 
 fn template(name: &str) -> String {
     let path = repo_root().join("storage/files/admin/templates").join(name);

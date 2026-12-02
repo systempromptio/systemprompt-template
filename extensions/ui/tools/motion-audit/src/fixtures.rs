@@ -1,8 +1,10 @@
 //! Deliberately broken flows the self-test runs; each must fail the audit:
-//! a list whose rows fade in one after another past Fluent's bound (a
-//! stagger) and a card that flies between two places outside a connected
-//! animation (a shared-element flight). The Fluent table's own breaches
-//! are in `fixtures_fluent`.
+//!
+//! a list whose rows fade in one after another past Fluent's bound (a stagger)
+//! and a card that flies between two places outside a connected animation (a
+//! shared-element flight).
+//!
+//! The Fluent table's own breaches are in `fixtures_fluent`.
 
 use systemprompt_ui_components::theme::current;
 use systemprompt_ui_components::theme::rune::{Cx, El, Transition, col, el, row};
@@ -12,16 +14,16 @@ use systemprompt_ui_tour::cell::COMPACT;
 use crate::flow::{Act, Audit, Flow, Reversible};
 
 /// Whether the broken fixture has been toggled.
-#[derive(Debug, Default)]
+#[derive(Debug, Default, Clone, Copy)]
 pub struct Toggle {
     pub on: bool,
 }
 
-pub(crate) fn on(s: &mut Toggle) {
+pub(crate) const fn on(s: &mut Toggle) {
     s.on = true;
 }
 
-pub(crate) fn off(s: &mut Toggle) {
+pub(crate) const fn off(s: &mut Toggle) {
     s.on = false;
 }
 
@@ -31,7 +33,7 @@ fn staggered(s: &Toggle, cx: &mut Cx<Toggle>) -> El {
     let t = current().tokens(cx.system_dark());
     let mut list = col().key("list").w_full().fill(t.kit.c.page);
     if s.on {
-        list = list.children((0..4_u8).map(|i| {
+        list = list.children((0..4u8).map(|i| {
             el().key(format!("row{i}"))
                 .h(t.layout.row)
                 .w_full()

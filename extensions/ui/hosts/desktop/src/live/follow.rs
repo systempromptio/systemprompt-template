@@ -39,7 +39,7 @@ impl LiveApp {
     // like any other, and the page is that session.
     pub(super) fn started(&mut self, session: Session) {
         self.sessions.upsert(session.clone());
-        self.open_tab(&session.id);
+        self.opened.select(&session.id);
         self.page = Page::Session;
         let mut open = OpenSession::new(session.id.clone());
         open.session = Some(session);

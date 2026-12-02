@@ -6,6 +6,8 @@
 //! `?group=&project=` scope; `?side=1` includes conversations made of side
 //! calls alone, which are hidden by default.
 
+use crate::repositories::AdminRepositories;
+
 mod context;
 pub(crate) mod export;
 mod listing;
@@ -18,14 +20,12 @@ use axum::extract::{Extension, Query, State};
 use axum::response::Response;
 use chrono::{DateTime, Duration, Utc};
 use serde::Deserialize;
-use sqlx::PgPool;
 use systemprompt::identifiers::UserId;
 
 use crate::error::{AdminError, AdminHtmlResult};
 use crate::handlers::ssr::format::{format_cost, format_token_total};
 use crate::handlers::ssr::list_view::PageWindow;
 use crate::handlers::ssr::types::BreadcrumbView;
-use crate::repositories;
 use crate::repositories::analytics::conversation_rows::{
     ConversationFilter, ConversationSort, ConversationTotals,
 };
@@ -134,7 +134,7 @@ pub(super) fn parse_inputs(params: &ContextsListQuery, scope: &SubjectScope) -> 
 }
 
 struct PageBuild<'a> {
-    pool: &'a PgPool,
+    repos: &'a AdminRepositories,
     user_ctx: &'a UserContext,
     request: &'a ScopeRequest,
     inputs: &'a ContextsPageInputs,
@@ -144,7 +144,7 @@ struct PageBuild<'a> {
 
 async fn build_page_context(build: PageBuild<'_>) -> ContextsPageContext {
     let PageBuild {
-        pool,
+        repos,
         user_ctx,
         request,
         inputs,
@@ -160,7 +160,7 @@ async fn build_page_context(build: PageBuild<'_>) -> ContextsPageContext {
     } = listing::listing(inputs, data, params);
     let options = view::filter_options(inputs, data);
     let scope_filter = crate::handlers::ssr::list_view::scope_filter_view(
-        pool,
+        repos,
         user_ctx,
         request,
         BASE_URL,
@@ -219,7 +219,7 @@ pub(crate) async fn skills_contexts_page(
     Extension(user_ctx): Extension<UserContext>,
     Extension(mkt_ctx): Extension<MarketplaceContext>,
     Extension(engine): Extension<AdminTemplateEngine>,
-    State(pool): State<Arc<PgPool>>,
+    State(repos): State<Arc<AdminRepositories>>,
     Query(params): Query<ContextsListQuery>,
 ) -> AdminHtmlResult<Response> {
     if !user_ctx.is_console {
@@ -230,11 +230,11 @@ pub(crate) async fn skills_contexts_page(
         params.group.as_deref(),
         params.project.as_deref(),
     );
-    let scope = repositories::scope::membership::get_subject_scope(&pool, &request).await?;
+    let scope = repos.scope.get_subject_scope(&request).await?;
     let inputs = parse_inputs(&params, &scope);
-    let data = load_page_data(&pool, &inputs, &scope).await?;
+    let data = load_page_data(&repos, &inputs, &scope).await?;
     let payload = build_page_context(PageBuild {
-        pool: &pool,
+        repos: &repos,
         user_ctx: &user_ctx,
         request: &request,
         inputs: &inputs,

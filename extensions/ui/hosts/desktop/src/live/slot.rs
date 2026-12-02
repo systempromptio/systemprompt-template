@@ -1,9 +1,10 @@
-//! The composer's place as a projection of the live state. After every
-//! change the held set the transcript draws its waiting lines from is
-//! written again from the docks, the notices and the review are set or
-//! cleared from what the window knows (the sync, the open session's revert,
-//! a send that failed), and where the docks ask focus to go becomes an
-//! effect. The docks own every pending request; nothing here keeps a copy.
+//! The composer's place as a projection of the live state.
+//!
+//! After every change the held set the transcript draws its waiting lines from
+//! is written again from the docks, the notices and the review are set or
+//! cleared from what the window knows (the sync, the open session's revert, a
+//! send that failed), and where the docks ask focus to go becomes an effect.
+//! The docks own every pending request; nothing here keeps a copy.
 
 use std::collections::BTreeSet;
 
@@ -19,6 +20,7 @@ impl LiveApp {
     // Why: the one place the docks follow the host's state; it runs after
     // every event and every press, and changes nothing when nothing moved.
     pub(super) fn sync_dock(&mut self) {
+        self.sync_instance_down();
         self.sync_sign_in();
         self.sync_offline();
         self.sync_review();

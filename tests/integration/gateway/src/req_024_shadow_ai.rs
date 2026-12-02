@@ -38,7 +38,13 @@ fn a_cataloged_model_is_dispatched() {
     let target = cat
         .resolve(&ModelRequest::new("governed-model"))
         .expect("a catalog model resolves");
-    assert_eq!(target.route.as_ref().map(|r| r.as_str()), Some("governed"));
+    assert_eq!(
+        target
+            .route
+            .as_ref()
+            .map(systemprompt::identifiers::RouteId::as_str),
+        Some("governed")
+    );
 }
 
 #[test]

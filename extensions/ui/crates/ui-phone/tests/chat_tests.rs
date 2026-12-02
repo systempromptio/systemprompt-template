@@ -15,7 +15,7 @@ fn conversation() -> systemprompt_ui_phone::PhoneState {
     let (mut state, _) = signed_in(COMPACT);
     state.routes.reset(Screen::Chat);
     state.chat.open = true;
-    state.chat.agent = "builder".to_owned();
+    "builder".clone_into(&mut state.chat.agent);
     state.chat.phase = ListPhase::Content;
     state.chat.lines = vec![
         ChatLine::Me {

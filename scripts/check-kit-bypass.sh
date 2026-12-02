@@ -1,9 +1,11 @@
 #!/usr/bin/env bash
 # Native bar kit closure: a view draws a field, a type role and a control's
-# fill through ui-components, never around it. In ui-views and ui-phone it
-# fails on
+# fill through ui-components, never around it. In ui-views, ui-phone and the
+# desktop host it fails on
 #   - text-input: rune-kit's TextInput::new( (a field is
 #     text_field::TextFieldProps, which draws the shell);
+#   - text-area: rune-kit's TextArea::new( (a multi-line field is
+#     text_field::TextAreaProps, which draws the same shell);
 #   - font: .font(t.headings. / .font(t.kit.ty. / .font(k.ty. /
 #     .font(kit.ty. (type is a typography role);
 #   - colour: a .fill( or .border( whose argument reads t.kit.c. / k.c. /
@@ -22,7 +24,7 @@ set -euo pipefail
 LC_ALL=C
 export LC_ALL
 
-DIRS='extensions/ui/crates/ui-views/src extensions/ui/crates/ui-phone/src'
+DIRS='extensions/ui/crates/ui-views/src extensions/ui/crates/ui-phone/src extensions/ui/hosts/desktop/src'
 SEED_REASON='predates the kit shell; move it onto the component'
 
 # offenders ROOT: path<TAB>line<TAB>kind<TAB>text for every offending line.
@@ -56,6 +58,7 @@ offenders() {
             {
                 line = $0; sub(/\/\/.*/, "", line)
                 if (line ~ /TextInput::new[(]/) report("text-input")
+                if (line ~ /TextArea::new[(]/) report("text-area")
                 if (line ~ /[.]font[(](t[.]headings[.]|t[.]kit[.]ty[.]|k[.]ty[.]|kit[.]ty[.])/) report("font")
                 if (colour(line)) report("colour")
             }' "$f" || echo "$f: awk failed" >&2
@@ -128,14 +131,17 @@ case_() {
 }
 
 self_test() {
-    local v=extensions/ui/crates/ui-views/src p=extensions/ui/crates/ui-phone/src
-    mkdir -p "$base/$v" "$base/$p" "$base/extensions/ui/crates/ui-components/src"
+    local v=extensions/ui/crates/ui-views/src p=extensions/ui/crates/ui-phone/src h=extensions/ui/hosts/desktop/src
+    mkdir -p "$base/$v" "$base/$p" "$base/$h" "$base/extensions/ui/crates/ui-components/src"
     printf '%s\n' 'text("a").font(typography::body(t))' 'el.fill(text_field::fill(t))' > "$base/$v/a.rs"
-    printf '%s\n' 'let i = TextInput::new(edit);' > "$base/extensions/ui/crates/ui-components/src/f.rs"
+    printf '%s\n' 'let i = TextInput::new(edit);' 'let a = TextArea::new(edit);' > "$base/extensions/ui/crates/ui-components/src/f.rs"
     : > "$base/ex.txt"
     case_ clean pass ':'
     case_ text-input fail "printf 'TextInput::new(edit)\n' >> $v/a.rs"
     case_ text-input-phone fail "printf 'TextInput::new(edit)\n' >> $p/b.rs"
+    case_ text-input-host fail "printf 'TextInput::new(edit)\n' >> $h/c.rs"
+    case_ text-area fail "printf 'TextArea::new(edit)\n' >> $v/a.rs"
+    case_ text-area-host fail "printf 'TextArea::new(edit)\n' >> $h/c.rs"
     case_ heading-font fail "printf 'text(x).font(t.headings.h2)\n' >> $v/a.rs"
     case_ kit-font fail "printf 'text(x).font(k.ty.ui)\n' >> $v/a.rs"
     case_ kit-fill fail "printf 'el.fill(t.kit.c.layer_01)\n' >> $v/a.rs"

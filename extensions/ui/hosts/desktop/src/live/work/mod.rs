@@ -1,12 +1,13 @@
 //! The working pane in the live window: the right-hand column that holds the
-//! subject in hand beside the conversation, and the binding of the open
-//! session to it. [`state`] is what the window holds (the pane's history,
-//! both sides' widths, the open document's proposals, the session's
-//! artifacts and the form drafts), [`intents`] answers the pane's and the
-//! artifact's presses, [`effects`] carries out what needs the services,
-//! [`reduce`] takes in their answers and the store's changes, [`convert`]
-//! turns core's records into the views' models and [`view`] draws the
-//! pane's body and the composer's subject chip.
+//! subject in hand beside the conversation, and the binding of the open session
+//! to it.
+//!
+//! [`state`] is what the window holds (the pane's history, both sides' widths,
+//! the open document's proposals, the session's artifacts and the form drafts),
+//! [`intents`] answers the pane's and the artifact's presses, [`effects`]
+//! carries out what needs the services, [`reduce`] takes in their answers and
+//! the store's changes, [`convert`] turns core's records into the views' models
+//! and [`view`] draws the pane's body and the composer's subject chip.
 //!
 //! The binding the engine holds for the open session always equals the
 //! pane's bound subject: [`follow`] compares the two after every change and
@@ -176,16 +177,10 @@ pub const fn id_of(view: DestinationView) -> &'static str {
     }
 }
 
-// Why: a destination the instance does not admit takes no press, so its
-// chord and its palette entry open nothing.
+// Why: a destination the instance does not offer opens nothing; its press,
+// from whichever way it came, says why instead.
 pub fn open_destination(app: &mut LiveApp, view: DestinationView) {
-    let admitted = match view {
-        DestinationView::Inbox => notifications::admitted(app),
-        DestinationView::Drive => drive::admitted(app),
-        DestinationView::Brain => brain::admitted(app),
-        DestinationView::Governance => governance::admitted(app),
-    };
-    if admitted {
+    if !super::destinations::refuse(app, view) {
         work(app, WorkIntent::Open(WorkSubject::Destination(view)));
     }
 }

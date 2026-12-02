@@ -1,7 +1,7 @@
 //! The sidebar's foot: the destinations the caller admits, in its order,
 //! each an icon and its name in the muted ink (a dot marks one with
-//! something waiting), and under them the account row: the instance and
-//! the sync state in words beside its dot. At
+//! something waiting), and under them the account row: the instance's
+//! control and its name (the sync state is the header row's). At
 //! Compact the destinations are one row of icons, so on a phone's height
 //! the foot takes two lines and the list keeps the rest.
 
@@ -14,14 +14,15 @@ use systemprompt_ui_components::typography::TextRole;
 use super::super::{Dispatch, FrameIntent, SizeClass, hit_target, row_height, strings};
 use super::leaf_inset;
 
-/// One place the sidebar's foot opens: Approvals, Inbox, Schedules, Drive,
-/// Brain or Settings in the product's order. The caller lists every
-/// destination the build has a screen for. `count` is what waits there
-/// (pending approvals, unread messages): a dot in the row and a figure in
-/// its name and tooltip, never in chrome. `unavailable` is why the
-/// instance does not admit it ([`admission_reason`], [`availability_reason`]):
-/// the row stays, muted and not pressable, and says why in its tooltip and
-/// description.
+/// One place the sidebar's foot opens:
+///
+/// Approvals, Inbox, Schedules, Drive, Brain or Settings in the product's
+/// order. The caller lists every destination the build has a screen for.
+/// `count` is what waits there (pending approvals, unread messages): a dot in
+/// the row and a figure in its name and tooltip, never in chrome. `unavailable`
+/// is why the instance does not admit it ([`admission_reason`],
+/// [`availability_reason`]): the row stays, muted and not pressable, and says
+/// why in its tooltip and description.
 #[derive(Debug, Clone)]
 pub struct Destination {
     pub id: String,
@@ -70,7 +71,6 @@ pub(super) fn foot<S: 'static>(
     size: SizeClass,
     send: Dispatch<S>,
 ) -> El {
-    let k = &t.kit;
     let s = &t.layout.space;
     let list = if size.is_compact() {
         row().justify_between()
@@ -85,16 +85,14 @@ pub(super) fn foot<S: 'static>(
         .px(s.xs)
         .focus_group()
         .children(destinations.iter().map(|d| destination(t, d, size, send)));
+    // Why: the list and the foot sit on one material; the gap above the
+    // destinations parts them, where a rule drew a bright line on the glass.
     let mut foot = col()
         .key("sidebar-foot")
         .w_full()
-        .pt(s.xs)
+        .pt(s.sm)
         .pb(s.xs)
         .gap(s.xxs)
-        .border_sides(
-            [t.layout.hairline, s.none, s.none, s.none],
-            k.c.border_muted,
-        )
         .child(list);
     if let Some(account) = account {
         foot = foot.child(account.px(s.xs));

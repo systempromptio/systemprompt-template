@@ -8,10 +8,10 @@ use axum::Json;
 use axum::extract::{Extension, Query, State};
 use axum::response::{IntoResponse, Response};
 use serde::{Deserialize, Serialize};
-use sqlx::PgPool;
 
 use crate::error::AdminResult;
-use crate::repositories::users::queries::{list_distinct_roles, list_users};
+
+use crate::repositories::AdminRepositories;
 use crate::types::UserContext;
 
 #[derive(Debug, Serialize)]
@@ -32,9 +32,9 @@ pub(crate) struct UserSearchResponse {
 }
 
 pub(crate) async fn list_distinct_roles_handler(
-    State(pool): State<Arc<PgPool>>,
+    State(repos): State<Arc<AdminRepositories>>,
 ) -> AdminResult<Response> {
-    let roles = list_distinct_roles(&pool).await?;
+    let roles = repos.users.list_distinct_roles().await?;
     Ok(Json(DistinctRolesResponse { roles }).into_response())
 }
 
@@ -47,13 +47,13 @@ pub(crate) struct UserSearchQuery {
 }
 
 pub(crate) async fn search_users_handler(
-    State(pool): State<Arc<PgPool>>,
+    State(repos): State<Arc<AdminRepositories>>,
     Extension(user_ctx): Extension<UserContext>,
     Query(query): Query<UserSearchQuery>,
 ) -> AdminResult<Response> {
     let request = crate::repositories::scope::ScopeRequest::from_query(&user_ctx, None, None);
-    let scope = crate::repositories::scope::membership::get_subject_scope(&pool, &request).await?;
-    let users = list_users(&pool, &scope).await?;
+    let scope = repos.scope.get_subject_scope(&request).await?;
+    let users = repos.users.list_users(&scope).await?;
     let q = query.q.unwrap_or_default().to_lowercase();
     let limit = query.limit.unwrap_or(10).min(50);
     let users: Vec<UserSearchEntry> = users

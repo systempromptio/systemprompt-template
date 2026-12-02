@@ -1,6 +1,7 @@
-//! `in_viewport`: the node is wholly inside the viewport of the cell it was
+//! The node is wholly inside the viewport of the cell it was
 //! captured in.
 
+use crate::error::RuleViolation;
 use serde::{Deserialize, Serialize};
 
 use super::Check;
@@ -14,20 +15,21 @@ pub struct InViewport {
 }
 
 impl Check for InViewport {
-    fn check(&self, got: &Capture) -> Result<(), String> {
+    fn check(&self, got: &Capture) -> Result<(), RuleViolation> {
         let node = &self.node;
         let r = one(&got.geometry, node)?.rect;
-        let (w, h) = got.viewport;
-        let inside = r[0] >= -TOLERANCE
-            && r[1] >= -TOLERANCE
-            && r[0] + r[2] <= w + TOLERANCE
-            && r[1] + r[3] <= h + TOLERANCE;
+        let [left, top, width, height] = r;
+        let (view_w, view_h) = got.viewport;
+        let inside = left >= -TOLERANCE
+            && top >= -TOLERANCE
+            && left + width <= view_w + TOLERANCE
+            && top + height <= view_h + TOLERANCE;
         if inside {
             return Ok(());
         }
-        Err(format!(
+        Err(RuleViolation::new(format!(
             "layout: {node:?} at {r:?} leaves the {:?} viewport",
             got.viewport
-        ))
+        )))
     }
 }

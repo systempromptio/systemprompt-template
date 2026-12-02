@@ -1,10 +1,11 @@
-//! The working pane's presses: each answered on the state
-//! at once, with what needs the services queued as an effect, as
-//! `live::intents` answers the frame's. A move of the pane ends in
-//! [`super::follow`], which sends the binding and the watch that follow.
+//! The working pane's presses: each answered on the state at once, with what
+//! needs the services queued as an effect, as `live::intents` answers the
+//! frame's.
+//!
+//! A move of the pane ends in [`super::follow`], which sends the binding and
+//! the watch that follow.
 
 use systemprompt_identifiers::DocumentId;
-use systemprompt_ui_views::drive::ProposalState;
 use systemprompt_ui_views::frame::work::{DestinationView, Side, WorkIntent, WorkSubject};
 use systemprompt_ui_views::transcript::RowRef;
 
@@ -75,9 +76,8 @@ fn arrive(app: &mut LiveApp) {
         WorkSubject::Fact { id, .. } => brain::show_fact(app, &RowRef(id)),
         WorkSubject::Notice { id, .. } => notifications::show(app, &RowRef(id)),
         WorkSubject::Destination(view) => read_destination(app, view),
-        WorkSubject::Decision { .. }
-        | WorkSubject::Artifact { .. }
-        | WorkSubject::SessionDetails { .. } => {},
+        WorkSubject::Decision { .. } => governance::show_decision(app),
+        WorkSubject::Artifact { .. } | WorkSubject::SessionDetails { .. } => {},
     }
 }
 
@@ -101,69 +101,6 @@ fn toggle_pane(app: &mut LiveApp) {
         app.work.pane.open(WorkSubject::SessionDetails { session });
     }
     set_pane(app, open);
-}
-
-fn shown_document(app: &LiveApp) -> Option<String> {
-    match app.work.pane.current() {
-        Some(WorkSubject::Document { id, .. }) => Some(id.clone()),
-        _ => None,
-    }
-}
-
-fn resolve(app: &mut LiveApp, document: &str, proposal: &str, accept: bool) {
-    let Some(card) = app
-        .work
-        .proposals
-        .get_mut(document)
-        .and_then(|held| held.cards.iter_mut().find(|c| c.id == proposal))
-    else {
-        return;
-    };
-    if card.state.busy() || matches!(card.state, ProposalState::Conflict { .. }) {
-        return;
-    }
-    card.state = if accept {
-        ProposalState::Accepting
-    } else {
-        ProposalState::Rejecting
-    };
-    app.push(Effect::Work(WorkEffect::ResolveProposal {
-        document: document.to_owned(),
-        proposal: proposal.to_owned(),
-        accept,
-        note: None,
-    }));
-}
-
-// Why: Accept all sends one decision at a time, oldest first, so a later
-// proposal is judged against the document the earlier one left.
-pub(super) fn accept_next(app: &mut LiveApp, document: &str) {
-    let next = app.work.proposals.get_mut(document).and_then(|held| {
-        if held.queue.is_empty() {
-            None
-        } else {
-            Some(held.queue.remove(0))
-        }
-    });
-    if let Some(proposal) = next {
-        resolve(app, document, &proposal, true);
-    }
-}
-
-fn accept_all(app: &mut LiveApp, document: &str) {
-    let Some(held) = app.work.proposals.get_mut(document) else {
-        return;
-    };
-    if held.cards.iter().any(|c| c.state.busy()) {
-        return;
-    }
-    held.queue = held
-        .cards
-        .iter()
-        .filter(|c| matches!(c.state, ProposalState::Open | ProposalState::Failed { .. }))
-        .map(|c| c.id.clone())
-        .collect();
-    accept_next(app, document);
 }
 
 pub fn work(app: &mut LiveApp, intent: WorkIntent) {
@@ -210,17 +147,6 @@ pub fn work(app: &mut LiveApp, intent: WorkIntent) {
             app.work.cleared = false;
             app.push(Effect::FocusInput);
         },
-        WorkIntent::AcceptProposal(proposal) => {
-            if let Some(document) = shown_document(app) {
-                resolve(app, &document, &proposal, true);
-            }
-        },
-        WorkIntent::RejectProposal(proposal) => {
-            if let Some(document) = shown_document(app) {
-                resolve(app, &document, &proposal, false);
-            }
-        },
-        WorkIntent::AcceptAllProposals { document } => accept_all(app, &document),
         WorkIntent::ReloadProposals { document } => {
             if let Some(held) = app.work.proposals.get_mut(&document) {
                 held.queue.clear();

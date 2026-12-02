@@ -1,16 +1,18 @@
 //! N9, a tool's density by size class (section 6 item 7). At Regular and
 //! Wide every pressable row or control and every bar is at most 36 points
 //! tall, so nothing on a pointer is forced to the touch minimum; the model
-//! picker's rows alone are 40. At Compact every focus stop is at least 44
-//! points wide and tall, as the `min_size` expectation rule reads it, but
-//! for a link in prose and a text field, whose height follows what is typed
-//! (rune-kit's TextArea input, request R6).
+//! picker's rows are 40, and a list row that carries a title line and a
+//! meta line (Brain, Governance, Inbox) is at most 68. At Compact every focus
+//! stop is at least 44 points wide and tall, as the `min_size` expectation rule
+//! reads it, but for a link in prose and a text field, whose height follows
+//! what is typed (rune-kit's `TextArea` input, request R6).
 
 use super::TOLERANCE;
 use super::chrome::HEADERS;
 use crate::capture::Capture;
 use crate::cell::COMPACT;
 use crate::drawn::{Drawn, name};
+use crate::error::RuleViolation;
 
 const POINTER_MAX: f32 = 36.0;
 // Why: the model picker's rows, keyed `picker-option-<id>` (ui-views
@@ -18,6 +20,19 @@ const POINTER_MAX: f32 = 36.0;
 // list rows.
 const PICKER_ROW: &str = "picker-option-";
 const PICKER_ROW_MAX: f32 = 40.0;
+// Why: decided 2026-12-01 (F-D31): a pressable list row with a title line
+// and a meta line may be 68 pt on a pointer; only these rows, and only when
+// two text lines are drawn in them, so a one-line row stays at 36. A
+// request option with a description (`option-<call>-<id>`) is one such row.
+const TWO_LINE_ROWS: &[&str] = &[
+    "fact-",
+    "proposal-",
+    "rule-",
+    "decision-",
+    "notice-",
+    "option-",
+];
+const TWO_LINE_MAX: f32 = 68.0;
 const TOUCH_MIN: f32 = 44.0;
 // Why: what a pointer presses as one row or control; text fields are left
 // out, since the composer grows with what is typed.
@@ -27,32 +42,58 @@ const PRESSABLE: &[&str] = &[
 ];
 const BARS: &[&str] = &["banner", "toolbar"];
 
-pub(super) fn limit(d: &Drawn) -> f32 {
-    if d.key.as_deref().is_some_and(|k| k.starts_with(PICKER_ROW)) {
+pub(super) fn limit(all: &[Drawn], at: usize) -> f32 {
+    let key = all[at].key.as_deref().unwrap_or_default();
+    if key.starts_with(PICKER_ROW) {
         PICKER_ROW_MAX
+    } else if TWO_LINE_ROWS.iter().any(|p| key.starts_with(p)) && lines(all, at) >= 2 {
+        TWO_LINE_MAX
     } else {
         POINTER_MAX
     }
 }
 
-pub(super) fn check(got: &Capture) -> Result<(), String> {
+const fn within(all: &[Drawn], mut i: usize, at: usize) -> bool {
+    while let Some(p) = all[i].parent {
+        if p == at {
+            return true;
+        }
+        i = p;
+    }
+    false
+}
+
+// Why: the distinct text lines drawn inside a row, by their tops.
+fn lines(all: &[Drawn], at: usize) -> usize {
+    let mut tops: Vec<f32> = all
+        .iter()
+        .enumerate()
+        .filter(|(i, d)| d.text.is_some() && within(all, *i, at))
+        .map(|(_, d)| d.rect[1])
+        .collect();
+    tops.sort_by(f32::total_cmp);
+    tops.dedup_by(|a, b| (*a - *b).abs() <= TOLERANCE);
+    tops.len()
+}
+
+pub(super) fn check(got: &Capture) -> Result<(), RuleViolation> {
     if got.viewport == COMPACT {
         return crate::rules::touch_minimum(got, TOUCH_MIN);
     }
-    let tall = got.drawn.iter().find(|d| {
+    let all = &got.drawn;
+    let tall = all.iter().enumerate().find(|(i, d)| {
         let pressable = d.focusable && PRESSABLE.contains(&d.role.as_str());
         let bar = BARS.contains(&d.role.as_str())
             || d.key.as_deref().is_some_and(|k| HEADERS.contains(&k));
-        (pressable || bar) && d.rect[3] > limit(d) + TOLERANCE
+        (pressable || bar) && d.rect[3] > limit(all, *i) + TOLERANCE
     });
-    match tall {
-        Some(d) => Err(format!(
+    tall.map_or(Ok(()), |(i, d)| {
+        Err(RuleViolation::new(format!(
             "the {} {:?} is {} points tall on a pointer size class, expected at most {}",
             d.role,
             name(d),
             d.rect[3],
-            limit(d)
-        )),
-        None => Ok(()),
-    }
+            limit(all, i)
+        )))
+    })
 }

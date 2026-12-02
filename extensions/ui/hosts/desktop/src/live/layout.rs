@@ -1,8 +1,8 @@
-//! The person's layout (the conversation's width and which parts of a
-//! message show): its saved form in the window file and the methods that
-//! change it. The palette, the menu bar and Settings > Appearance all
-//! change it through the same methods, so they agree, and each change is
-//! written at once.
+//! The person's layout (the conversation's width and which parts of a message
+//! show): its saved form in the window file and the methods that change it.
+//!
+//! The palette, the menu bar and Settings > Appearance all change it through
+//! the same methods, so they agree, and each change is written at once.
 
 use serde::{Deserialize, Serialize};
 use systemprompt_ui_views::frame::{LayoutPrefs, TimelineWidth};
@@ -26,9 +26,8 @@ pub enum SavedWidth {
     Wide,
 }
 
-/// The layout as the window file writes it; a field an older file lacks
-/// reads as its default, and one this window no longer reads (the tab
-/// layout) is passed over.
+/// The layout as the window file writes it; a missing field reads as its
+/// default and an unknown one is passed over.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct SavedLayout {
@@ -94,6 +93,10 @@ impl LiveApp {
     // Why: a layout or look preference is applied at once and written; a
     // choice this window does not draw is refused under its control with
     // the cause, not held as if it were.
+    #[expect(
+        clippy::needless_pass_by_value,
+        reason = "a callback signature takes it by value"
+    )]
     pub fn set_pref(&mut self, pref: Pref) {
         let key = pref.key();
         let mut next = self.settings.layout;

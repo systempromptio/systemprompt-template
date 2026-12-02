@@ -22,13 +22,13 @@ use std::collections::HashSet;
 
 use chrono::{DateTime, Datelike, Duration, NaiveTime, Utc};
 use serde::Serialize;
-use sqlx::PgPool;
 
 use super::month_window::{
     MONTH_WINDOW_SECONDS, align_window, is_month_window, month_window_seconds,
 };
-use super::rows::{PolicyWrite, list_policies, upsert_policy};
+use super::rows::PolicyWrite;
 use crate::error::AdminResult;
+use crate::repositories::GatewayPoliciesRepository;
 
 #[derive(Debug, Default, Clone, Copy, Serialize)]
 pub struct MonthWindowReport {
@@ -43,33 +43,34 @@ struct BucketKey {
     window_start: DateTime<Utc>,
 }
 
-async fn purge_stale(
-    pool: &PgPool,
-    subject_kind: &str,
-    key: &BucketKey,
-    today_start: DateTime<Utc>,
-) -> Result<u64, sqlx::Error> {
-    let done = sqlx::query!(
-        r"DELETE FROM ai_quota_buckets
+impl GatewayPoliciesRepository {
+    async fn purge_stale(
+        &self,
+        subject_kind: &str,
+        key: &BucketKey,
+        today_start: DateTime<Utc>,
+    ) -> Result<u64, sqlx::Error> {
+        let done = sqlx::query!(
+            r"DELETE FROM ai_quota_buckets
            WHERE subject_kind = $1 AND window_seconds = $2 AND window_start = $3
              AND updated_at < $4",
-        subject_kind,
-        key.window_seconds,
-        key.window_start,
-        today_start
-    )
-    .execute(pool)
-    .await?;
-    Ok(done.rows_affected())
-}
+            subject_kind,
+            key.window_seconds,
+            key.window_start,
+            today_start
+        )
+        .execute(&self.pool)
+        .await?;
+        Ok(done.rows_affected())
+    }
 
-async fn carry_forward(
-    pool: &PgPool,
-    subject_kind: &str,
-    from: &BucketKey,
-    to: &BucketKey,
-) -> Result<u64, sqlx::Error> {
-    let done = sqlx::query!(
+    async fn carry_forward(
+        &self,
+        subject_kind: &str,
+        from: &BucketKey,
+        to: &BucketKey,
+    ) -> Result<u64, sqlx::Error> {
+        let done = sqlx::query!(
         r"INSERT INTO ai_quota_buckets
               (id, subject_kind, subject_id, window_seconds, window_start, shard,
                requests, input_tokens, output_tokens, cost_microdollars, updated_at)
@@ -89,69 +90,67 @@ async fn carry_forward(
         to.window_seconds,
         to.window_start
     )
-    .execute(pool)
+    .execute(&self.pool)
     .await?;
-    Ok(done.rows_affected())
-}
+        Ok(done.rows_affected())
+    }
 
-pub async fn refresh_month_windows(
-    pool: &PgPool,
-    now: DateTime<Utc>,
-) -> AdminResult<MonthWindowReport> {
-    let today = now.date_naive();
-    let target = month_window_seconds(today);
-    // Why: discard-ok: midnight and noon exist on every date
-    let today_start = today.and_time(NaiveTime::default()).and_utc();
-    let yesterday_noon = (today - Duration::days(1))
-        .and_time(NaiveTime::from_hms_opt(12, 0, 0).unwrap_or_default())
-        .and_utc();
-    let same_month = yesterday_noon.month() == now.month();
+    pub async fn refresh_month_windows(
+        &self,
+        now: DateTime<Utc>,
+    ) -> AdminResult<MonthWindowReport> {
+        let today = now.date_naive();
+        let target = month_window_seconds(today);
+        // Why: discard-ok: midnight and noon exist on every date
+        let today_start = today.and_time(NaiveTime::default()).and_utc();
+        let yesterday_noon = (today - Duration::days(1))
+            .and_time(NaiveTime::from_hms_opt(12, 0, 0).unwrap_or_default())
+            .and_utc();
+        let same_month = yesterday_noon.month() == now.month();
 
-    let mut report = MonthWindowReport::default();
-    let mut carried: HashSet<String> = HashSet::new();
-    for row in list_policies(pool).await? {
-        let mut spec = row.spec.clone();
-        let mut changed = 0;
-        for window in &mut spec.quota_windows {
-            if !is_month_window(window.window_seconds) || window.window_seconds == target {
-                continue;
-            }
-            let to = BucketKey {
-                window_seconds: target,
-                window_start: align_window(now, target),
-            };
-            if row.enabled && carried.insert(window.subject.clone()) {
-                report.buckets_purged +=
-                    purge_stale(pool, &window.subject, &to, today_start).await?;
-                // Why: the sentinel is a declaration that was never live, so
-                // there is no bucket behind it to carry; a live value from
-                // last month is a period that has ended.
-                if same_month && window.window_seconds != MONTH_WINDOW_SECONDS {
-                    let from = BucketKey {
-                        window_seconds: window.window_seconds,
-                        window_start: align_window(yesterday_noon, window.window_seconds),
-                    };
-                    report.buckets_carried +=
-                        carry_forward(pool, &window.subject, &from, &to).await?;
+        let mut report = MonthWindowReport::default();
+        let mut carried: HashSet<String> = HashSet::new();
+        for row in self.list_policies().await? {
+            let mut spec = row.spec.clone();
+            let mut changed = 0;
+            for window in &mut spec.quota_windows {
+                if !is_month_window(window.window_seconds) || window.window_seconds == target {
+                    continue;
                 }
+                let to = BucketKey {
+                    window_seconds: target,
+                    window_start: align_window(now, target),
+                };
+                if row.enabled && carried.insert(window.subject.clone()) {
+                    report.buckets_purged +=
+                        self.purge_stale(&window.subject, &to, today_start).await?;
+                    // Why: the sentinel is a declaration that was never live, so
+                    // there is no bucket behind it to carry; a live value from
+                    // last month is a period that has ended.
+                    if same_month && window.window_seconds != MONTH_WINDOW_SECONDS {
+                        let from = BucketKey {
+                            window_seconds: window.window_seconds,
+                            window_start: align_window(yesterday_noon, window.window_seconds),
+                        };
+                        report.buckets_carried +=
+                            self.carry_forward(&window.subject, &from, &to).await?;
+                    }
+                }
+                window.window_seconds = target;
+                changed += 1;
             }
-            window.window_seconds = target;
-            changed += 1;
-        }
-        if changed > 0 {
-            upsert_policy(
-                pool,
-                &PolicyWrite {
+            if changed > 0 {
+                self.upsert_policy(&PolicyWrite {
                     name: &row.name,
                     spec: &spec,
                     enabled: row.enabled,
                     priority: row.priority,
-                },
-            )
-            .await?;
-            report.policies_rewritten += 1;
-            report.windows_rewritten += changed;
+                })
+                .await?;
+                report.policies_rewritten += 1;
+                report.windows_rewritten += changed;
+            }
         }
+        Ok(report)
     }
-    Ok(report)
 }

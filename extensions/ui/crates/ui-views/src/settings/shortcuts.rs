@@ -6,7 +6,6 @@
 //! failing that, by its variant in words. A phone has no keyboard to learn,
 //! so the section is not offered at Compact.
 
-use systemprompt_ui_components::layout::SectionHeader;
 use systemprompt_ui_components::shortcut::{Platform, format};
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::text_field::TextFieldProps;
@@ -15,12 +14,15 @@ use systemprompt_ui_components::theme::rune::{El, col, row};
 use systemprompt_ui_components::typography;
 
 use super::{SettingsHost, SettingsModel, strings};
+use crate::approvals::approvals_bindings;
+use crate::artifact::artifact_bindings;
 use crate::brain::brain_bindings;
 use crate::composer::composer_bindings;
 use crate::drive::drive_bindings;
 use crate::frame::{destination_keys, frame_commands};
 use crate::governance::{governance_bindings, muted_line, touch_height};
 use crate::notifications::notification_bindings;
+use crate::runs::{agents_bindings, cancel_bindings, schedules_bindings, start_bindings};
 use crate::signin::signin_bindings;
 use crate::transcript::{Binding, Reach, RowRef, transcript_bindings};
 
@@ -138,6 +140,12 @@ pub fn shortcut_groups() -> Vec<ShortcutGroup> {
         from_table("Inbox", &notification_bindings()),
         from_table("Settings", &super::settings_bindings()),
         from_table("Sign in", &signin_bindings()),
+        from_table("Approvals", &approvals_bindings()),
+        from_table("Agents", &agents_bindings()),
+        from_table("Start a run", &start_bindings()),
+        from_table("Cancel a run", &cancel_bindings()),
+        from_table("Schedules", &schedules_bindings()),
+        from_table("Artifact", &artifact_bindings()),
     ]
 }
 
@@ -201,17 +209,22 @@ pub(super) fn shortcuts<S: 'static>(
             continue;
         }
         any = true;
-        sheet = sheet.child(
-            col()
-                .key(format!("shortcut-group-{g}"))
-                .role("list")
-                .label(group.title)
-                .w_full()
-                .child(
-                    SectionHeader::new(format!("shortcut-group-{g}-title"), group.title).build(t),
-                )
-                .children(rows),
-        );
+        let list = col()
+            .key(format!("shortcut-group-{g}"))
+            .role("list")
+            .label(group.title)
+            .w_full()
+            .children(super::layout::divided(
+                t,
+                &format!("shortcut-group-{g}"),
+                rows,
+            ));
+        sheet = sheet.child(super::layout::card(
+            t,
+            &format!("shortcuts-{g}"),
+            Some(group.title),
+            vec![list],
+        ));
     }
     if !any {
         sheet = sheet.child(muted_line(t, "shortcuts-empty", strings::NO_MATCH, size));

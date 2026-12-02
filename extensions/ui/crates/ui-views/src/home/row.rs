@@ -9,21 +9,21 @@ use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, el, row, text};
 use systemprompt_ui_components::typography::TextRole;
 
+use super::Listing;
 use crate::frame::strings::{RUNNING, UNTITLED};
 use crate::frame::{
-    Dispatch, FrameIntent, MenuPlace, SessionMenu, SizeClass, badge, menu_trigger, row_height,
+    Dispatch, FrameIntent, MenuAt, MenuPlace, SizeClass, badge, menu_trigger, row_height,
     session_menu_at, toggle_menu,
 };
 
 pub(super) fn session<S: 'static>(
     t: &Tokens,
     entry: &SessionEntry,
-    project: Option<&str>,
-    size: SizeClass,
-    send: Dispatch<S>,
-    menu: Option<SessionMenu<'_, S>>,
+    at: Listing<'_, S>,
+    (size, send): (SizeClass, Dispatch<S>),
     layer: &mut Vec<El>,
 ) -> El {
+    let Listing { project, menu } = at;
     let k = &t.kit;
     let s = &t.layout.space;
     let title = entry.title.as_deref().unwrap_or(UNTITLED);
@@ -83,17 +83,15 @@ pub(super) fn session<S: 'static>(
         let key = MenuPlace::Row.key(&entry.id);
         let trigger = menu_trigger(t, &key, menu, size, true);
         let access = menu.access;
+        let at = MenuAt {
+            place: MenuPlace::Row,
+            id: &entry.id,
+            trigger,
+            lead: Vec::new(),
+        };
         root = root
             .hover_group()
-            .child(session_menu_at(
-                t,
-                (MenuPlace::Row, &entry.id),
-                trigger,
-                Vec::new(),
-                menu,
-                send,
-                layer,
-            ))
+            .child(session_menu_at(t, at, menu, send, layer))
             .on_secondary_press(move |state: &mut S, _, _| toggle_menu(access(state), &key));
     }
     let id = entry.id.clone();

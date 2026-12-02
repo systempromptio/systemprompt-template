@@ -21,6 +21,7 @@ use super::{Dispatch, FrameIntent, SizeClass, hit_target, strings};
 
 /// What the header draws: core's header state and the id of the session
 /// the frame's main area holds (`MainArea::Session`).
+#[derive(Debug)]
 pub struct HeaderParts<'a> {
     pub state: &'a HeaderState,
     pub session: &'a SessionId,
@@ -60,7 +61,7 @@ pub fn session_header<S: 'static>(
                     .kind(ButtonKind::Secondary)
                     .view(t, move |state: &mut S| send(state, FrameIntent::NewSession)),
             ),
-        HeaderState::Ready(header) => ready(t, line, header, parts.session, size, send),
+        HeaderState::Ready(header) => ready(t, line, (header, parts.session), size, send),
     }
 }
 
@@ -77,8 +78,7 @@ fn muted(t: &Tokens, size: SizeClass, words: &'static str) -> El {
 fn ready<S: 'static>(
     t: &Tokens,
     line: El,
-    header: &SessionHeader,
-    session: &SessionId,
+    (header, session): (&SessionHeader, &SessionId),
     size: SizeClass,
     send: Dispatch<S>,
 ) -> El {
@@ -107,7 +107,7 @@ fn ready<S: 'static>(
                 .font(TextRole::BodyStrong.style(t, size))
                 .color(k.c.text_base)
                 .shrink()
-                .min_w(t.layout.space.none)
+                .min_w(title_keeps(t, title, size))
                 .truncate()
                 .help_when_truncated(title),
         ),
@@ -157,9 +157,11 @@ fn ready<S: 'static>(
     line
 }
 
-// Why: a status pill in its tone that narrows when the row runs out of
-// room, its words cut with an ellipsis inside it, so it never pushes past
-// the toolbar's trailing icons and its box is never clipped (N8).
+// Why: a quiet status chip: the tone's dot and its words in the tone's
+// text on its subtle tint, no edge (native bar N5). The title keeps
+// priority: its words narrow first, down to the dot alone, which still
+// names the state in its tooltip, so the chip never cuts the title and
+// never runs under the toolbar's trailing icons (N8).
 fn pill(t: &Tokens, key: &'static str, words: String, tone: Tone, size: SizeClass) -> El {
     let s = &t.layout.space;
     let c = tone.colors(t);
@@ -167,26 +169,46 @@ fn pill(t: &Tokens, key: &'static str, words: String, tone: Tone, size: SizeClas
         .key(key)
         .role("status")
         .label(words.clone())
+        .help(words.clone())
         .px(s.xs)
         .py(s.xxs)
+        .gap(s.xxs)
         .center_y()
         .radius(t.layout.radius_full)
         .fill(c.bg)
-        .border(t.layout.hairline, c.border)
         .shrink()
-        .min_w(s.none)
+        .min_w(s.sm + s.xs + s.xs)
         .child(
-            text(words.clone())
+            StatusDot::new(format!("{key}-dot"), tone, words.clone())
+                .build(t)
+                .a11y_hidden(),
+        )
+        .child(
+            text(words)
                 .key("label")
                 .font(TextRole::Caption.style(t, size))
                 .color(c.fg)
                 .shrink()
                 .min_w(s.none)
                 .truncate()
-                .help_when_truncated(words)
                 .a11y_hidden(),
         )
 }
+
+// Why: the title holds its own width, up to a few hit targets, before it
+// narrows, so the chips beside it give way first; past that it narrows and
+// is cut like any long title. A glyph's advance is at most about six
+// tenths of its size, so the estimate never claims less than it draws.
+fn title_keeps(t: &Tokens, title: &str, size: SizeClass) -> f32 {
+    let font = TextRole::BodyStrong.style(t, size);
+    let n = u16::try_from(title.chars().count()).map_or_else(|_| f32::from(u16::MAX), f32::from);
+    (n * font.size * ADVANCE).min(hit_target(t, size) * TITLE_KEEPS)
+}
+
+const ADVANCE: f32 = 0.6;
+// Why: a short title's width (two or three words at body size) before a
+// long title is cut, so a narrow window still has room for the rest.
+const TITLE_KEEPS: f32 = 4.0;
 
 // Why: the change summary opens the session's details in the working pane:
 // the lines added and removed in the diff's own inks, with the file count in

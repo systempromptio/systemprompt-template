@@ -12,7 +12,6 @@ use std::sync::Arc;
 use axum::extract::{Path, Query, State};
 use axum::response::Response;
 use serde::Serialize;
-use sqlx::PgPool;
 use systemprompt::identifiers::RouteId;
 
 use crate::error::{AdminError, AdminHtmlResult};
@@ -24,6 +23,7 @@ use crate::repositories::config::gateway::get_route_labels_from_services;
 use axum::Extension;
 
 use super::ENTITY_GATEWAY_ROUTE;
+use crate::repositories::AdminRepositories;
 
 pub(super) const ROUTES_URL: &str = "/admin/gateway/routes";
 
@@ -54,7 +54,7 @@ struct GatewayRoutePageData {
 pub(crate) async fn gateway_route_page(
     Extension(env): Extension<AdminEnv>,
     shell: Page,
-    State(pool): State<Arc<PgPool>>,
+    State(repos): State<Arc<AdminRepositories>>,
     Path(route_id): Path<RouteId>,
     Query(query): Query<RouteQuery>,
 ) -> AdminHtmlResult<Response> {
@@ -72,7 +72,7 @@ pub(crate) async fn gateway_route_page(
     let page_url = format!("{ROUTES_URL}/{}", urlencoding::encode(route_id.as_str()));
     let access = build_entity_panel(
         &env,
-        &pool,
+        &repos,
         PanelRequest {
             entity_type: ENTITY_GATEWAY_ROUTE,
             entity_id: route_id.as_str(),

@@ -1,7 +1,8 @@
-//! The live app's side of the frame's intents: the sides and the working
-//! pane, the open sessions, the destinations, back and forward, and the app's
-//! own commands, each answered on the state at once and carried out as an
-//! effect where the window or the services must act.
+//! The live app's side of the frame's intents:
+//!
+//! the sides and the working pane, the open sessions, the destinations, back
+//! and forward, and the app's own commands, each answered on the state at once
+//! and carried out as an effect where the window or the services must act.
 
 use systemprompt_harness::client::screen::governance::Fix;
 use systemprompt_ui_views::components::palette::open as open_palette;
@@ -14,6 +15,10 @@ use super::intents::pressed;
 use super::settings::SETTINGS_ID;
 use super::{Effect, Gate, LiveApp, Page, work};
 
+#[expect(
+    clippy::too_many_lines,
+    reason = "one element tree or match, read top to bottom"
+)]
 pub fn frame(app: &mut LiveApp, intent: FrameIntent) {
     pressed("frame", &intent);
     match intent {
@@ -26,9 +31,9 @@ pub fn frame(app: &mut LiveApp, intent: FrameIntent) {
             app.take_draft();
             app.push(Effect::FocusInput);
         },
-        FrameIntent::SelectSession(id) | FrameIntent::SelectTab(id) => app.select(id),
-        FrameIntent::CloseTab(id) => app.close_tab(&id),
-        FrameIntent::CloseOtherTabs(id) => app.close_other_tabs(&id),
+        FrameIntent::SelectSession(id) => app.select(id),
+        FrameIntent::CloseSession(id) => app.close_session(&id),
+        FrameIntent::CloseOtherSessions(id) => app.close_other_sessions(&id),
         FrameIntent::SessionAction(id, action) => app.session_action(id, action.into()),
         FrameIntent::ConfirmDelete => app.confirm_delete(),
         FrameIntent::CancelDelete => app.cancel_delete(),
@@ -49,8 +54,8 @@ pub fn frame(app: &mut LiveApp, intent: FrameIntent) {
         FrameIntent::Unrevert => app.unrevert(),
         FrameIntent::ConfirmRename => app.confirm_rename(),
         FrameIntent::CancelRename => app.cancel_rename(),
-        FrameIntent::NextTab => app.step_tab(true),
-        FrameIntent::PreviousTab => app.step_tab(false),
+        FrameIntent::NextOpenSession => app.step_open(true),
+        FrameIntent::PrevOpenSession => app.step_open(false),
         FrameIntent::OpenHome => app.page = Page::Home,
         FrameIntent::ToggleExpanded(id) => {
             if !app.expanded.remove(&id) {
@@ -67,13 +72,11 @@ pub fn frame(app: &mut LiveApp, intent: FrameIntent) {
         // Why: waiting out a rate limit or an outage is a retry the person
         // can ask for now.
         FrameIntent::FixSync(Fix::SyncNow | Fix::Wait) => app.retry_sync(),
-        // Why: the status dot is all the bar shows of the sync; the account
-        // line carries its words and its fix.
-        // Why: "Details" asks for the failure in full, which the account
+        // Why: the status control opens the flyout with the sync and the
+        // update; "Details" asks for the failure in full, which the account
         // line gives.
-        FrameIntent::ShowStatus | FrameIntent::FixSync(Fix::AskAdministrator) => {
-            app.show_account();
-        },
+        FrameIntent::ShowStatus => app.toggle_status_flyout(),
+        FrameIntent::FixSync(Fix::AskAdministrator) => app.show_account(),
         // Why: the instance's own page is Settings' account section, with
         // Switch instance and Sign out (NF-27).
         FrameIntent::OpenInstance => app.open_settings(Some(SettingsSection::Account)),
@@ -96,7 +99,7 @@ pub fn frame(app: &mut LiveApp, intent: FrameIntent) {
         FrameIntent::PrevUnseen => app.step_session(false, true),
         FrameIntent::NextUnseen => app.step_session(true, true),
         FrameIntent::SearchSessions => app.search_sessions(),
-        FrameIntent::ReopenClosedTab => app.reopen_closed_tab(),
+        FrameIntent::ReopenClosedSession => app.reopen_closed(),
         FrameIntent::ToggleFullscreen => app.toggle_full_screen(),
         FrameIntent::About => app.about(),
         FrameIntent::ExportLogs => app.reveal_log_folder(),
@@ -104,6 +107,13 @@ pub fn frame(app: &mut LiveApp, intent: FrameIntent) {
         FrameIntent::ZoomIn => app.zoom_in(),
         FrameIntent::ZoomOut => app.zoom_out(),
         FrameIntent::ZoomReset => app.zoom_reset(),
+        FrameIntent::CheckForUpdates
+        | FrameIntent::UpdateDownload
+        | FrameIntent::UpdateCancel
+        | FrameIntent::UpdateRestart
+        | FrameIntent::UpdateLater
+        | FrameIntent::ShowReleaseNotes => app.update_intent(&intent),
+        FrameIntent::SelectLayer(key) => super::layers::select(app, &key),
     }
     // Why: the route an intent reached is recorded at once, so back and
     // forward hold it before the next frame.

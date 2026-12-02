@@ -1,9 +1,10 @@
-//! The Home page a desktop window with tabs opens on its Home button: a
-//! wide search field at the top, then two columns. The narrow one lists the
-//! project (its letter and its name, with Open a folder beside it), the
-//! destinations and the account row; the wide one heads the sessions with
-//! New session at its trailing edge and lists them by day. Search lives
-//! here only. A row's press opens its session in a tab.
+//! The Home page a desktop window with tabs opens on its Home button: a wide
+//! search field at the top, then two columns.
+//!
+//! The narrow one lists the project (its letter and its name, with Open a
+//! folder beside it), the destinations and the account row; the wide one heads
+//! the sessions with New session at its trailing edge and lists them by day.
+//! Search lives here only. A row's press opens its session in a tab.
 
 mod row;
 mod strings;
@@ -23,15 +24,14 @@ use crate::frame::{
     account, account_with_menu, badge, destination_row, empty_line, failed_line, row_height, tip,
 };
 
-// Why: the page's measure and its narrow column, in the theme's 32 pt rows:
-// 1080 pt, the reading column's wide measure, and 240 pt for the projects.
 const PAGE_IN_ROWS: f32 = 33.75;
 const SIDE_IN_ROWS: f32 = 7.5;
 
-/// What the Home page shows beside the session rows: the caller's search
-/// field, the open project's name, the destinations, the account row's
-/// instance and sync, `failed`: why the session list did not load, and the
-/// account menu where the host wires it (its popup goes to the layer).
+/// What the Home page shows beside the session rows.
+#[expect(
+    missing_debug_implementations,
+    reason = "Rune elements and callbacks have no Debug"
+)]
 pub struct HomeParts<'a, S> {
     pub search: Option<El>,
     pub project: Option<&'a str>,
@@ -47,8 +47,7 @@ pub fn home_page<S: 'static>(
     t: &Tokens,
     model: &SidebarModel,
     mut parts: HomeParts<'_, S>,
-    size: SizeClass,
-    send: Dispatch<S>,
+    (size, send): (SizeClass, Dispatch<S>),
     layer: &mut Vec<El>,
 ) -> El {
     let s = &t.layout.space;
@@ -66,8 +65,8 @@ pub fn home_page<S: 'static>(
         .grow(1.0)
         .min_h(s.none)
         .gap(s.xl)
-        .child(side(t, &parts, menu, size, send, layer))
-        .child(sessions(t, model, &parts, size, send, layer));
+        .child(side(t, &parts, menu, (size, send), layer))
+        .child(sessions(t, model, &parts, (size, send), layer));
     let page = col()
         .key("home-column")
         .w(t.layout.row * PAGE_IN_ROWS)
@@ -105,8 +104,7 @@ fn side<S: 'static>(
     t: &Tokens,
     parts: &HomeParts<'_, S>,
     menu: Option<AccountMenu<S>>,
-    size: SizeClass,
-    send: Dispatch<S>,
+    (size, send): (SizeClass, Dispatch<S>),
     layer: &mut Vec<El>,
 ) -> El {
     let k = &t.kit;
@@ -144,21 +142,25 @@ fn side<S: 'static>(
             strings::ADD_PROJECT,
             &FrameIntent::OpenProjectSwitcher,
         ));
-    let places = col()
-        .key("destinations")
-        .role("list")
-        .label(strings::GO_TO)
-        .w_full()
-        .focus_group()
-        .children(
-            parts
-                .destinations
-                .iter()
-                .map(|d| destination_row(t, d, size, send)),
-        );
-    let account = parts.signed_in.then(|| match menu {
-        Some(menu) => account_with_menu(t, size, &parts.status, menu, send, layer),
-        None => account(t, size, &parts.status, send),
+    let places = (!parts.destinations.is_empty()).then(|| {
+        col()
+            .key("destinations")
+            .role("list")
+            .label(strings::GO_TO)
+            .w_full()
+            .focus_group()
+            .children(
+                parts
+                    .destinations
+                    .iter()
+                    .map(|d| destination_row(t, d, size, send)),
+            )
+    });
+    let account = parts.signed_in.then(|| {
+        menu.map_or_else(
+            || account(t, size, &parts.status, send),
+            |menu| account_with_menu(t, &parts.status, menu, (size, send), layer),
+        )
     });
     col()
         .key("home-projects")
@@ -167,7 +169,7 @@ fn side<S: 'static>(
         .gap(s.md)
         .child(heading(t, "home-projects-label", strings::PROJECTS, size))
         .child(project)
-        .child(places)
+        .children(places)
         .child(el().grow(1.0))
         .children(account.map(|a| col().key("account-slot").w_full().pb(s.md).child(a)))
 }
@@ -176,8 +178,7 @@ fn sessions<S: 'static>(
     t: &Tokens,
     model: &SidebarModel,
     parts: &HomeParts<'_, S>,
-    size: SizeClass,
-    send: Dispatch<S>,
+    (size, send): (SizeClass, Dispatch<S>),
     layer: &mut Vec<El>,
 ) -> El {
     let s = &t.layout.space;
@@ -186,7 +187,6 @@ fn sessions<S: 'static>(
         .view(t, move |state: &mut S| send(state, FrameIntent::NewSession))
         .on_press_tx(move |state: &mut S, tx| {
             send(state, FrameIntent::NewSession);
-            // Why: a new session is for typing in; its composer takes focus.
             let ring = tx.focus_visible();
             tx.focus_when_shown(INPUT_KEY, ring);
         });
@@ -206,7 +206,7 @@ fn sessions<S: 'static>(
                 project: parts.project,
                 menu: parts.session_menu,
             };
-            list(t, rows, at, size, send, layer)
+            list(t, rows, at, (size, send), layer)
         },
     };
     col()
@@ -220,32 +220,35 @@ fn sessions<S: 'static>(
         .child(body)
 }
 
-// Why: what each row of the list shares: the project and the session menu.
 struct Listing<'a, S> {
     project: Option<&'a str>,
     menu: Option<SessionMenu<'a, S>>,
 }
 
+impl<S> Clone for Listing<'_, S> {
+    fn clone(&self) -> Self {
+        *self
+    }
+}
+
+impl<S> Copy for Listing<'_, S> {}
+
 fn list<S: 'static>(
     t: &Tokens,
     rows: &[SidebarRow],
     at: Listing<'_, S>,
-    size: SizeClass,
-    send: Dispatch<S>,
+    (size, send): (SizeClass, Dispatch<S>),
     layer: &mut Vec<El>,
 ) -> El {
     let k = &t.kit;
     let s = &t.layout.space;
     let mut days: Vec<(DayBucket, Vec<El>)> = Vec::new();
-    // Why: Fluent's list entrance: on the list's first showing the rows
-    // enter 20 ms apart, at most eight (section 4.1); a row already shown
-    // stays mounted under its key and never enters again.
     let mut index = 0;
     for entry in rows {
         match entry {
             SidebarRow::Header(day) => days.push((*day, Vec::new())),
             SidebarRow::Session(session) if session.depth == 0 => {
-                let drawn = row::session(t, session, at.project, size, send, at.menu, layer);
+                let drawn = row::session(t, session, at, (size, send), layer);
                 let el = motion::staggered(t, drawn, index);
                 index += 1;
                 match days.last_mut() {

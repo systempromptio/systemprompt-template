@@ -9,6 +9,7 @@ use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, LiveRegion, ScrollSpec, col, row, text};
 use systemprompt_ui_components::typography::TextRole;
 
+use super::rows::RowKind;
 use super::state::Load;
 use super::{
     TranscriptHost, TranscriptIntent, TranscriptState, message, row as entry, states, stream_line,
@@ -17,6 +18,12 @@ use super::{
 use crate::governance::stale_line;
 use crate::look;
 use systemprompt_ui_components::size_class::SizeClass;
+
+// Why: viewports of rows kept mounted on each side, and how near the
+// mounted window's end the viewport comes before it moves (Rune's default
+// edge for virtual rows).
+const TAB_OVERSCAN: f32 = 4.0;
+const TAB_EDGE: f32 = 1.75;
 
 pub const TRANSCRIPT_KEY: &str = "transcript";
 
@@ -85,18 +92,25 @@ fn list<S: 'static>(
             // Why: a new message (the person's, or a reply's first part)
             // rises 4 pt as it fades in, once (section 4.1); only the last
             // row can be new, and what streams into it afterwards does not
-            // move.
+            // move. A record, a held call or a meta line is not a message
+            // and lands at once, so a row that follows it never cuts its
+            // fade short.
             move |s: &S, i| {
                 let state = read(s);
                 let row = entry::row(t, state, i, size, send);
-                if i + 1 == state.rows.len() {
+                if i + 1 == state.rows.len() && is_message(state, i) {
                     systemprompt_ui_components::motion::entrance(t, row)
                 } else {
                     row
                 }
             },
         )
-        .virtual_rows_version(state.rows.version);
+        .virtual_rows_version(state.rows.version)
+        // Why: Tab walks the transcript's rows in order, and a row Tab
+        // scrolls to keeps the rows after it mounted, so the next Tab still
+        // reaches them on a short Compact viewport (Rune's default keeps two
+        // viewports, which a tall row can outgrow).
+        .virtual_overscan(TAB_OVERSCAN, TAB_EDGE);
     let viewport = col()
         .key(TRANSCRIPT_KEY)
         .role("log")
@@ -122,6 +136,14 @@ fn list<S: 'static>(
         stack = stack.child(new_below(t, state.unseen, size, send));
     }
     stack
+}
+
+fn is_message(state: &TranscriptState, i: usize) -> bool {
+    state
+        .rows
+        .rows
+        .get(i)
+        .is_some_and(|row| matches!(row.kind, RowKind::User { .. } | RowKind::Assistant { .. }))
 }
 
 // Why: the pending reply sits in the reading column after the last row,

@@ -3,13 +3,13 @@
 //! behind the global search bar.
 
 use chrono::{Duration, Utc};
-use systemprompt_web_admin::repositories::governance::{filter_options, hook_events, resolve};
+use systemprompt_web_admin::repositories::governance::resolve;
 
-use crate::fixtures::{
+use template_test_common::TempDb;
+use template_test_common::seed::{
     DecisionSpec, RequestSpec, insert_decision, insert_request, insert_session, insert_user,
     unclaimed_email, unique, wide_window,
 };
-use template_test_common::TempDb;
 
 #[tokio::test]
 async fn get_filter_options_is_empty_before_any_decision() {
@@ -17,7 +17,9 @@ async fn get_filter_options_is_empty_before_any_decision() {
         return;
     };
 
-    let options = filter_options::get_filter_options(&db.pool, wide_window())
+    let options = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool)
+        .governance
+        .get_filter_options(wide_window())
         .await
         .expect("query succeeds");
 
@@ -46,7 +48,9 @@ async fn get_filter_options_only_offers_facets_present_in_the_window() {
     old.created_at = Utc::now() - Duration::days(3);
     insert_decision(&db.pool, &old).await;
 
-    let options = filter_options::get_filter_options(&db.pool, wide_window())
+    let options = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool)
+        .governance
+        .get_filter_options(wide_window())
         .await
         .expect("query succeeds");
 
@@ -77,7 +81,9 @@ async fn hook_event_counters_read_the_two_hook_tables() {
     )
     .await;
 
-    let pre = hook_events::count_pretool_fired_24h(&db.pool)
+    let pre = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool)
+        .governance
+        .count_pretool_fired_24h()
         .await
         .expect("query succeeds");
 
@@ -97,7 +103,9 @@ async fn recent_hook_events_merges_both_sources_newest_first() {
     decision.created_at = Utc::now() - Duration::minutes(10);
     insert_decision(&db.pool, &decision).await;
 
-    let events = hook_events::recent_hook_events(&db.pool, 50)
+    let events = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool)
+        .governance
+        .recent_hook_events(50)
         .await
         .expect("query succeeds");
 
@@ -121,7 +129,9 @@ async fn resolve_id_returns_none_for_an_unknown_identifier() {
         return;
     };
 
-    let found = resolve::resolve_id(&db.pool, &unique("mystery"))
+    let found = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool)
+        .governance
+        .resolve_id(&unique("mystery"))
         .await
         .expect("lookup succeeds");
 
@@ -138,7 +148,9 @@ async fn resolve_id_recognises_a_request_id() {
     let request = unique("req");
     insert_request(&db.pool, &RequestSpec::completed(&request, &user)).await;
 
-    let found = resolve::resolve_id(&db.pool, &request)
+    let found = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool)
+        .governance
+        .resolve_id(&request)
         .await
         .expect("lookup succeeds")
         .expect("the request resolves");
@@ -161,7 +173,9 @@ async fn resolve_id_falls_through_to_a_governance_only_session() {
     )
     .await;
 
-    let found = resolve::resolve_id(&db.pool, &session)
+    let found = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool)
+        .governance
+        .resolve_id(&session)
         .await
         .expect("lookup succeeds")
         .expect("the session resolves");
@@ -176,6 +190,7 @@ async fn resolve_id_prefers_the_request_over_the_session_that_carries_it() {
     let Some(db) = TempDb::create().await else {
         return;
     };
+    let repos = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool);
     let user = insert_user(&db.pool, &unique("user"), &unclaimed_email("precedence")).await;
     let session = unique("session");
     insert_session(&db.pool, &session, &user).await;
@@ -184,11 +199,15 @@ async fn resolve_id_prefers_the_request_over_the_session_that_carries_it() {
     spec.session_id = Some(&session);
     insert_request(&db.pool, &spec).await;
 
-    let by_request = resolve::resolve_id(&db.pool, &request)
+    let by_request = repos
+        .governance
+        .resolve_id(&request)
         .await
         .expect("lookup succeeds")
         .expect("the request resolves");
-    let by_session = resolve::resolve_id(&db.pool, &session)
+    let by_session = repos
+        .governance
+        .resolve_id(&session)
         .await
         .expect("lookup succeeds")
         .expect("the session resolves");

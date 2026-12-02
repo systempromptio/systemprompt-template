@@ -10,9 +10,9 @@
 //! request it hangs off.
 
 use chrono::{DateTime, Utc};
-use sqlx::PgPool;
 use systemprompt::identifiers::{SessionId, UserId};
 
+use crate::repositories::GovernanceRepository;
 use crate::repositories::scope::SubjectScope;
 use crate::util::time_range::TimeRange;
 
@@ -53,16 +53,17 @@ pub struct FindingFilter {
     pub search: Option<String>,
 }
 
-pub async fn list_safety_findings_paged(
-    pool: &PgPool,
-    range: TimeRange,
-    scope: &SubjectScope,
-    filter: &FindingFilter,
-    slice: super::PageSlice,
-) -> Result<(Vec<SafetyFindingLogRow>, i64), sqlx::Error> {
-    let rows = sqlx::query_as!(
-        SafetyFindingLogRow,
-        r#"SELECT f.id, f.created_at, f.category, f.scanner, f.severity, f.phase,
+impl GovernanceRepository {
+    pub async fn list_safety_findings_paged(
+        &self,
+        range: TimeRange,
+        scope: &SubjectScope,
+        filter: &FindingFilter,
+        slice: super::PageSlice,
+    ) -> Result<(Vec<SafetyFindingLogRow>, i64), sqlx::Error> {
+        let rows = sqlx::query_as!(
+            SafetyFindingLogRow,
+            r#"SELECT f.id, f.created_at, f.category, f.scanner, f.severity, f.phase,
                   f.blocked, f.excerpt, f.ai_request_id,
                   r.user_id AS "user_id: UserId", r.model, r.trace_id,
                   r.session_id AS "session_id: SessionId"
@@ -80,20 +81,20 @@ pub async fn list_safety_findings_paged(
                   OR r.model ILIKE '%' || $6 || '%')
            ORDER BY f.created_at DESC, f.id
            LIMIT $7 OFFSET $8"#,
-        range.from,
-        range.to,
-        scope.as_sql(),
-        filter.category.as_deref(),
-        filter.blocked,
-        filter.search.as_deref(),
-        slice.limit,
-        slice.offset,
-    )
-    .fetch_all(pool)
-    .await?;
+            range.from,
+            range.to,
+            scope.as_sql(),
+            filter.category.as_deref(),
+            filter.blocked,
+            filter.search.as_deref(),
+            slice.limit,
+            slice.offset,
+        )
+        .fetch_all(&self.pool)
+        .await?;
 
-    let total = sqlx::query_scalar!(
-        r#"SELECT COUNT(*)::BIGINT AS "n!"
+        let total = sqlx::query_scalar!(
+            r#"SELECT COUNT(*)::BIGINT AS "n!"
            FROM ai_safety_findings f
            LEFT JOIN ai_requests r ON r.id = f.ai_request_id
            WHERE f.created_at >= $1 AND f.created_at < $2
@@ -106,29 +107,29 @@ pub async fn list_safety_findings_paged(
                   OR f.excerpt ILIKE '%' || $6 || '%'
                   OR r.user_id ILIKE '%' || $6 || '%'
                   OR r.model ILIKE '%' || $6 || '%')"#,
-        range.from,
-        range.to,
-        scope.as_sql(),
-        filter.category.as_deref(),
-        filter.blocked,
-        filter.search.as_deref(),
-    )
-    .fetch_one(pool)
-    .await?;
+            range.from,
+            range.to,
+            scope.as_sql(),
+            filter.category.as_deref(),
+            filter.blocked,
+            filter.search.as_deref(),
+        )
+        .fetch_one(&self.pool)
+        .await?;
 
-    Ok((rows, total))
-}
+        Ok((rows, total))
+    }
 
-// Why: `findings` and `blocked` are deliberately separate measures. Under warn
-// mode a finding in a blocking category is recorded and the call proceeds, so a
-// non-zero findings count beside a zero blocked count is the signal that the
-// plane is absorbing rather than enforcing.
-pub async fn get_safety_stats(
-    pool: &PgPool,
-    range: TimeRange,
-    scope: &SubjectScope,
-) -> Result<SafetyStats, sqlx::Error> {
-    sqlx::query_as!(
+    // Why: `findings` and `blocked` are deliberately separate measures. Under warn
+    // mode a finding in a blocking category is recorded and the call proceeds, so a
+    // non-zero findings count beside a zero blocked count is the signal that the
+    // plane is absorbing rather than enforcing.
+    pub async fn get_safety_stats(
+        &self,
+        range: TimeRange,
+        scope: &SubjectScope,
+    ) -> Result<SafetyStats, sqlx::Error> {
+        sqlx::query_as!(
         SafetyStats,
         r#"SELECT
              COUNT(*)::BIGINT AS "findings!",
@@ -145,29 +146,30 @@ pub async fn get_safety_stats(
         range.to,
         scope.as_sql(),
     )
-    .fetch_one(pool)
+    .fetch_one(&self.pool)
     .await
-}
+    }
 
-// Why: the select is built from what the window actually holds, not from a
-// fixed list — a category nobody tripped is not an option worth offering.
-pub async fn list_finding_categories(
-    pool: &PgPool,
-    range: TimeRange,
-    scope: &SubjectScope,
-) -> Result<Vec<String>, sqlx::Error> {
-    sqlx::query_scalar!(
-        r#"SELECT f.category AS "category!"
+    // Why: the select is built from what the window actually holds, not from a
+    // fixed list — a category nobody tripped is not an option worth offering.
+    pub async fn list_finding_categories(
+        &self,
+        range: TimeRange,
+        scope: &SubjectScope,
+    ) -> Result<Vec<String>, sqlx::Error> {
+        sqlx::query_scalar!(
+            r#"SELECT f.category AS "category!"
            FROM ai_safety_findings f
            LEFT JOIN ai_requests r ON r.id = f.ai_request_id
            WHERE f.created_at >= $1 AND f.created_at < $2
              AND ($3::TEXT[] IS NULL OR r.user_id = ANY($3))
            GROUP BY f.category
            ORDER BY COUNT(*) DESC, f.category"#,
-        range.from,
-        range.to,
-        scope.as_sql(),
-    )
-    .fetch_all(pool)
-    .await
+            range.from,
+            range.to,
+            scope.as_sql(),
+        )
+        .fetch_all(&self.pool)
+        .await
+    }
 }

@@ -28,7 +28,7 @@ pub enum SendPhase {
 
 /// The composer's state. The draft stays when a send fails, so nothing the
 /// person wrote is lost.
-#[derive(Clone, Default, PartialEq)]
+#[derive(Debug, Clone, Default, PartialEq)]
 pub struct ComposerState {
     pub draft: TextEdit,
     pub attachments: Vec<AttachmentInput>,

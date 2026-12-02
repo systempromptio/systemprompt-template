@@ -22,14 +22,13 @@ use axum::extract::{Extension, State};
 use axum::http::HeaderMap;
 use chrono::{DateTime, Utc};
 use serde::Serialize;
-use sqlx::PgPool;
 use systemprompt::identifiers::{SessionId, UserId};
 use systemprompt::models::auth::JwtAudience;
 
 use crate::error::{AdminError, AdminResult};
-use crate::repositories;
 
 use super::users::extract_token_from_headers;
+use crate::repositories::AdminRepositories;
 
 // Why: a device-link token is minted `[bridge, mcp]` and a PAT-backed session
 // is `api`, so all three are accepted; a token for none of them is not a
@@ -95,7 +94,7 @@ const fn unix(ts: DateTime<Utc>) -> i64 {
 }
 
 pub(crate) async fn bridge_whoami_handler(
-    State(pool): State<Arc<PgPool>>,
+    State(repos): State<Arc<AdminRepositories>>,
     Extension(env): Extension<AdminEnv>,
     headers: HeaderMap,
 ) -> AdminResult<Json<BridgeWhoamiResponse>> {
@@ -103,13 +102,17 @@ pub(crate) async fn bridge_whoami_handler(
     let (claims, _) = crate::services::auth::verify_bearer(&env, &token, BRIDGE_AUDIENCES).await?;
 
     let user_id = claims.user_id.clone();
-    let envelope = repositories::users::queries::find_identity_envelope(&pool, &user_id)
+    let envelope = repos
+        .users
+        .find_identity_envelope(&user_id)
         .await?
         .ok_or_else(|| AdminError::NotFound(format!("User not found: {}", user_id.as_str())))?;
 
     // Why: a group read that fails must not fail the sign-in card. The rest of
     // the identity is still true and still worth showing.
-    let adfs_groups = repositories::groups::members::list_source_ad_groups(&pool, &user_id)
+    let adfs_groups = repos
+        .groups
+        .list_source_ad_groups(&user_id)
         .await
         .inspect_err(|e| tracing::warn!(error = %e, "bridge whoami: AD group lookup failed"))
         .unwrap_or_default();
@@ -117,7 +120,7 @@ pub(crate) async fn bridge_whoami_handler(
     let is_admin = crate::types::roles_grant_manage(&envelope.roles);
 
     let connections =
-        crate::services::connector_accounts::get_connections(&pool, &env.services(), &user_id)
+        crate::services::connector_accounts::get_connections(&repos, &env.services(), &user_id)
             .await?;
     Ok(Json(BridgeWhoamiResponse {
         connections,

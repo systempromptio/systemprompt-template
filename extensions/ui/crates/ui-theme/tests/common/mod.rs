@@ -1,6 +1,6 @@
 use systemprompt_ui_theme::Tokens;
 
-pub fn render(tokens: &Tokens) -> String {
+pub(crate) fn render(tokens: &Tokens) -> String {
     let k = &tokens.kit;
     let mut out = String::new();
     let mut put = |name: &str, value: String| {

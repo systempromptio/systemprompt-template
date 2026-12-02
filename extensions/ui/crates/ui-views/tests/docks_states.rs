@@ -24,7 +24,7 @@ fn approve(host: &mut DpHost, call: &str) {
     apply_d(host, DockIntent::Approve(RowRef(call.to_owned())));
 }
 
-fn offline(queued: usize) -> DockNotice {
+const fn offline(queued: usize) -> DockNotice {
     DockNotice::Offline {
         saved_at_ms: Some(0),
         queued,
@@ -328,7 +328,7 @@ fn deciding_confirming_and_refusing_each_raise_a_haptic() {
         ]
     );
     assert!(matches!(DockFeel::Success.haptic(), Haptic::Notify(_)));
-    assert!(host.dock.take_feels().is_empty());
+    assert_eq!(host.dock.take_feels().len(), 0);
 }
 
 #[test]

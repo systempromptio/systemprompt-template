@@ -1,15 +1,17 @@
 //! The pages around a run besides its events (which are the transcript):
+//!
 //! the agents a conversation or a run can start with, a run's outputs, the
-//! sheet that starts a run (agent, mode with why it is unavailable, prompt,
-//! an optional repository, and a refused address), the confirmation that
-//! cancels one, and the schedules that start runs (list, create, pause,
-//! resume, run now, and what the last change did).
+//! sheet that starts a run (agent, mode with why it is unavailable, prompt, an
+//! optional repository, and a refused address), the confirmation that cancels
+//! one, and the schedules that start runs (list, create, pause, resume, run
+//! now, and what the last change did).
 //!
 //! Each page takes a plain model the host reads from its client; a press
 //! hands the host an intent. Text fields are the host's `TextEdit`s, lent
 //! each frame through a lens.
 
 mod agents;
+mod bindings;
 mod outputs;
 mod page;
 mod schedules;
@@ -17,6 +19,7 @@ mod start;
 mod strings;
 
 pub use agents::agents;
+pub use bindings::{agents_bindings, cancel_bindings, schedules_bindings, start_bindings};
 pub use outputs::outputs;
 pub use schedules::{ScheduleFields, schedules};
 pub use start::{StartFields, cancel_card, start_sheet};
@@ -98,7 +101,7 @@ pub struct StartModel {
     pub phase: StartPhase,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Copy)]
 pub enum StartIntent {
     PickAgent(usize),
     Start,

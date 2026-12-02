@@ -1,10 +1,13 @@
-//! Brain as a destination: the facts and the review queue of memory
-//! proposals, drawn from the brain extension's service (core attaches the
-//! applied instance's brain and probes whether it is enabled), with each
-//! decision drawn in flight until the instance answers. Listed in the
-//! sidebar once the instance admits the extension, with the open proposals
-//! as its count; a Brain the instance does not admit is listed disabled
-//! with its reason by [`super::sidebar`]; absent while nothing has said.
+//! Brain as a destination: the facts and the review queue of memory proposals,
+//!
+//! drawn from the brain extension's service (core attaches the applied
+//! instance's brain and probes whether it is enabled), with each decision drawn
+//! in flight until the instance answers.
+//!
+//! Listed in the sidebar once the instance admits the extension, with the open
+//! proposals as its count; a Brain the instance does not admit is listed
+//! disabled with its reason by [`super::sidebar`]; absent while nothing has
+//! said.
 //!
 //! The listing, the inbox and the open fact are core's screen machines
 //! (`FactListing`, `ProposalInbox`, `FactDetail`); this file reduces them
@@ -66,7 +69,7 @@ pub enum BrainEvent {
     Proposals(Result<Vec<BrainProposal>, BrainFailure>),
     Fact {
         id: BrainFactId,
-        fact: Result<BrainFact, BrainFailure>,
+        fact: Box<Result<BrainFact, BrainFailure>>,
         timeline: Result<Vec<FactRevision>, BrainFailure>,
     },
     Decided {
@@ -97,7 +100,7 @@ pub(super) fn row<T: AsRef<str>>(id: T) -> RowRef {
 
 impl BrainState {
     #[must_use]
-    pub fn availability(&self, admitted: bool) -> Availability {
+    pub const fn availability(&self, admitted: bool) -> Availability {
         if !admitted {
             return Availability::Withheld;
         }
@@ -118,7 +121,7 @@ impl BrainState {
             .map(|f| f.id.clone())
     }
 
-    pub(in super::super) fn proposal_id(&self, at: &RowRef) -> Option<BrainProposalId> {
+    pub fn proposal_id(&self, at: &RowRef) -> Option<BrainProposalId> {
         self.inbox
             .open()
             .find(|p| p.id.as_str() == at.0)

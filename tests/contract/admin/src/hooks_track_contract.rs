@@ -30,9 +30,9 @@ use systemprompt::models::auth::{JwtAudience, Permission};
 
 use crate::app::{App, Call};
 use crate::principal::Principal;
-use crate::seed::{self, TokenSpec};
+use crate::tokens::{self, TokenSpec};
 use crate::{globals, principal};
-use template_test_common::TempDb;
+use template_test_common::{TempDb, seed};
 
 // The plugin an event is attributed to is the `plugin_id` the hook URL
 // carries, as the installed hook writes it.
@@ -90,32 +90,47 @@ fn refused(session: &str) -> [(&'static str, String, &'static str); 2] {
     ]
 }
 
-fn cases(session: &str) -> Vec<EventCase> {
-    let ev = |label: &'static str, name: &'static str, rest: &str, recorded_as: &'static str| {
-        EventCase {
-            label,
-            body: format!(
-                r#"{{{},{rest},"event_id":"{session}-{label}"}}"#,
-                common(session, name)
-            ),
-            recorded_as,
-        }
-    };
+fn ev(
+    session: &str,
+    label: &'static str,
+    name: &'static str,
+    rest: &str,
+    recorded_as: &'static str,
+) -> EventCase {
+    EventCase {
+        label,
+        body: format!(
+            r#"{{{},{rest},"event_id":"{session}-{label}"}}"#,
+            common(session, name)
+        ),
+        recorded_as,
+    }
+}
 
+fn cases(session: &str) -> Vec<EventCase> {
+    let mut all = lifecycle_cases(session);
+    all.extend(tool_and_agent_cases(session));
+    all
+}
+
+fn lifecycle_cases(session: &str) -> Vec<EventCase> {
     vec![
         ev(
+            session,
             "session start",
             "SessionStart",
             r#""source":"startup","model":"claude-contract-model""#,
             "SessionStart",
         ),
         ev(
+            session,
             "session end",
             "SessionEnd",
             r#""reason":"clear""#,
             "SessionEnd",
         ),
         ev(
+            session,
             "user prompt",
             "UserPromptSubmit",
             r#""prompt":"Explain the governance chain in one paragraph.""#,
@@ -124,90 +139,110 @@ fn cases(session: &str) -> Vec<EventCase> {
         // Tracking records the pre-tool lifecycle event. Authorization remains
         // a separate decision at /hooks/govern.
         ev(
+            session,
             "pre tool use is tracked",
             "PreToolUse",
             r#""tool_name":"Bash","tool_input":{"command":"ls"},"tool_use_id":"tu-1""#,
             "PreToolUse",
         ),
         ev(
+            session,
             "post tool use",
             "PostToolUse",
             r#""tool_name":"Read","tool_input":{"file_path":"/tmp/x.rs"},"tool_response":{"ok":true},"tool_use_id":"tu-2""#,
             "PostToolUse",
         ),
         ev(
+            session,
             "post tool use failure",
             "PostToolUseFailure",
             r#""tool_name":"Bash","tool_input":{"command":"false"},"tool_use_id":"tu-3","error":"exit status 1","is_interrupt":false"#,
             "PostToolUseFailure",
         ),
         ev(
+            session,
             "permission request",
             "PermissionRequest",
             r#""tool_name":"Write","tool_input":{"file_path":"/etc/hosts"},"permission_suggestions":[{"mode":"allow"}]"#,
             "PermissionRequest",
         ),
         ev(
+            session,
             "stop",
             "Stop",
             r#""stop_hook_active":false,"last_assistant_message":"Done.""#,
             "Stop",
         ),
+    ]
+}
+
+fn tool_and_agent_cases(session: &str) -> Vec<EventCase> {
+    vec![
         ev(
+            session,
             "subagent start",
             "SubagentStart",
             r#""agent_id":"agent-1","agent_type":"Explore""#,
             "SubagentStart",
         ),
         ev(
+            session,
             "subagent stop",
             "SubagentStop",
             r#""agent_id":"agent-1","agent_type":"Explore","stop_hook_active":false,"agent_transcript_path":"/tmp/a.jsonl","last_assistant_message":"Found it.""#,
             "SubagentStop",
         ),
         ev(
+            session,
             "task completed",
             "TaskCompleted",
             r#""task_id":"task-1","task_subject":"Ship the contract suite","teammate_name":"claude","team_name":"contract""#,
             "TaskCompleted",
         ),
         ev(
+            session,
             "teammate idle",
             "TeammateIdle",
             r#""teammate_name":"claude","team_name":"contract""#,
             "TeammateIdle",
         ),
         ev(
+            session,
             "notification",
             "Notification",
             r#""message":"Permission needed","title":"Claude Code","notification_type":"permission""#,
             "Notification",
         ),
         ev(
+            session,
             "config change",
             "ConfigChange",
             r#""source":"settings","file_path":"/tmp/settings.json""#,
             "ConfigChange",
         ),
         ev(
+            session,
             "worktree create",
             "WorktreeCreate",
             r#""name":"feature-x""#,
             "WorktreeCreate",
         ),
         ev(
+            session,
             "worktree remove",
             "WorktreeRemove",
             r#""worktree_path":"/tmp/wt/feature-x""#,
             "WorktreeRemove",
         ),
         ev(
+            session,
             "pre compact",
             "PreCompact",
             r#""trigger":"auto","custom_instructions":"keep the plan""#,
             "PreCompact",
         ),
         ev(
+            session,
             "instructions loaded",
             "InstructionsLoaded",
             r#""file_path":"/tmp/CLAUDE.md","memory_type":"project","load_reason":"startup","globs":["**/*.rs"],"trigger_file_path":null,"parent_file_path":null"#,
@@ -233,7 +268,6 @@ async fn hook_track_accepts_and_records_every_event_kind() {
         return;
     }
     let Some(db) = TempDb::create().await else {
-        eprintln!("no DATABASE_URL — skipping hook-track suite");
         return;
     };
 
@@ -242,7 +276,7 @@ async fn hook_track_accepts_and_records_every_event_kind() {
 
     let user_id = seed::unique("hook-user");
     seed::insert_user(&db.pool, &user_id, &format!("{user_id}@contract.test")).await;
-    let token = seed::mint(&TokenSpec::hook(&user_id));
+    let token = tokens::mint(&TokenSpec::hook(&user_id));
     let session = seed::unique("hook-session");
 
     let mut failures = Vec::new();
@@ -294,29 +328,8 @@ async fn hook_track_accepts_and_records_every_event_kind() {
     );
 }
 
-// The entity detector: which skill, agent, or MCP server an event belongs to.
-//
-// Detection runs off the tool name and the tool input, and the result lands in
-// `session_entity_links`. Asserting on that table rather than the response is
-// the only way to tell a detection that fired from one that returned `None` —
-// both answer `200`.
-#[tokio::test(flavor = "multi_thread")]
-async fn hook_track_links_events_to_the_entity_they_name() {
-    if !globals::init() {
-        return;
-    }
-    let Some(db) = TempDb::create().await else {
-        return;
-    };
-
-    let credentials = principal::provision(&db.pool).await;
-    let app = App::new(&db.pool, credentials);
-    let user_id = seed::unique("entity-user");
-    seed::insert_user(&db.pool, &user_id, &format!("{user_id}@contract.test")).await;
-    let token = seed::mint(&TokenSpec::hook(&user_id));
-
-    // (label, tool payload, expected entity_type, expected entity_name)
-    let expectations: [(&str, String, &str, &str); 6] = [
+fn entity_expectations() -> [(&'static str, String, &'static str, &'static str); 6] {
+    [
         (
             "skill invocation",
             r#""tool_name":"Skill","tool_use_id":"toolu_contract_1","tool_input":{"skill":"development:rust-dev-guide"},"tool_response":{}"#.to_owned(),
@@ -353,7 +366,32 @@ async fn hook_track_links_events_to_the_entity_they_name() {
             "",
             "",
         ),
-    ];
+    ]
+}
+
+// The entity detector: which skill, agent, or MCP server an event belongs to.
+//
+// Detection runs off the tool name and the tool input, and the result lands in
+// `session_entity_links`. Asserting on that table rather than the response is
+// the only way to tell a detection that fired from one that returned `None` —
+// both answer `200`.
+#[tokio::test(flavor = "multi_thread")]
+async fn hook_track_links_events_to_the_entity_they_name() {
+    if !globals::init() {
+        return;
+    }
+    let Some(db) = TempDb::create().await else {
+        return;
+    };
+
+    let credentials = principal::provision(&db.pool).await;
+    let app = App::new(&db.pool, credentials);
+    let user_id = seed::unique("entity-user");
+    seed::insert_user(&db.pool, &user_id, &format!("{user_id}@contract.test")).await;
+    let token = tokens::mint(&TokenSpec::hook(&user_id));
+
+    // (label, tool payload, expected entity_type, expected entity_name)
+    let expectations = entity_expectations();
 
     let mut failures = Vec::new();
     for (label, payload, entity_type, entity_name) in expectations {
@@ -396,6 +434,32 @@ async fn hook_track_links_events_to_the_entity_they_name() {
     );
 }
 
+async fn title_and_daily_rollup(pool: &sqlx::PgPool, session: &str, user_id: &str) {
+    // The first prompt seeds the session title, so the session page has
+    // something to show before any AI summary exists.
+    let title: Option<String> =
+        sqlx::query_scalar("SELECT ai_title FROM plugin_session_summaries WHERE session_id = $1")
+            .bind(session)
+            .fetch_optional(pool)
+            .await
+            .expect("read the session summary")
+            .flatten();
+    assert!(
+        title.is_some_and(|t| !t.is_empty()),
+        "the first UserPromptSubmit must derive a session title"
+    );
+
+    // A daily aggregation row is what the usage dashboards read; without it the
+    // event is recorded but invisible.
+    let daily: i64 =
+        sqlx::query_scalar("SELECT COUNT(*) FROM plugin_usage_daily WHERE user_id = $1")
+            .bind(user_id)
+            .fetch_one(pool)
+            .await
+            .expect("count daily aggregations");
+    assert!(daily > 0, "ingestion must upsert the daily usage rollup");
+}
+
 // The dedup key, the session rollup, and the derived title.
 //
 // These are the three side effects a caller can observe without an AI service
@@ -413,7 +477,7 @@ async fn hook_track_deduplicates_and_rolls_up_the_session() {
     let app = App::new(&db.pool, credentials);
     let user_id = seed::unique("dedup-user");
     seed::insert_user(&db.pool, &user_id, &format!("{user_id}@contract.test")).await;
-    let token = seed::mint(&TokenSpec::hook(&user_id));
+    let token = tokens::mint(&TokenSpec::hook(&user_id));
     let session = seed::unique("dedup-session");
 
     let prompt = format!(
@@ -434,29 +498,7 @@ async fn hook_track_deduplicates_and_rolls_up_the_session() {
         "an identical repost must deduplicate rather than insert a second row"
     );
 
-    // The first prompt seeds the session title, so the session page has
-    // something to show before any AI summary exists.
-    let title: Option<String> =
-        sqlx::query_scalar("SELECT ai_title FROM plugin_session_summaries WHERE session_id = $1")
-            .bind(&session)
-            .fetch_optional(&*db.pool)
-            .await
-            .expect("read the session summary")
-            .flatten();
-    assert!(
-        title.is_some_and(|t| !t.is_empty()),
-        "the first UserPromptSubmit must derive a session title"
-    );
-
-    // A daily aggregation row is what the usage dashboards read; without it the
-    // event is recorded but invisible.
-    let daily: i64 =
-        sqlx::query_scalar("SELECT COUNT(*) FROM plugin_usage_daily WHERE user_id = $1")
-            .bind(&user_id)
-            .fetch_one(&*db.pool)
-            .await
-            .expect("count daily aggregations");
-    assert!(daily > 0, "ingestion must upsert the daily usage rollup");
+    title_and_daily_rollup(&db.pool, &session, &user_id).await;
 
     // `Stop` runs the session analysis and `SessionEnd` closes the summary —
     // the two paths gated on event type.
@@ -481,64 +523,12 @@ async fn hook_track_deduplicates_and_rolls_up_the_session() {
     db.cleanup().await;
 }
 
-// The token gate. Each case is wrong in exactly one way, so a `401` names the
-// check that caught it rather than "some token problem".
-#[tokio::test(flavor = "multi_thread")]
-async fn hook_track_refuses_every_token_that_is_not_a_hook_token() {
-    if !globals::init() {
-        return;
-    }
-    let Some(db) = TempDb::create().await else {
-        return;
-    };
-
-    let credentials = principal::provision(&db.pool).await;
-    let app = App::new(&db.pool, credentials);
-    let subject = seed::unique("reject-user");
-    let body = format!(
-        r#"{{{},"source":"startup","model":"m"}}"#,
-        common("reject-session", "SessionStart")
-    );
-
-    let wrong_audience = seed::mint(&TokenSpec {
-        subject: &subject,
-        audiences: vec![JwtAudience::Api],
-        scopes: vec![Permission::HookTrack],
-    });
-    let wrong_scope = seed::mint(&TokenSpec {
-        subject: &subject,
-        audiences: vec![JwtAudience::Hook],
-        // `hook:govern` is the *other* hook endpoint's scope; a token minted
-        // for the governance gate must not be able to write tracking rows.
-        scopes: vec![Permission::HookGovern],
-    });
-    let hook_token = seed::mint(&TokenSpec::hook(&subject));
-
-    let rejected: [(&str, Option<&str>); 4] = [
-        ("no authorization header", None),
-        ("a token that is not a JWT", Some("not-a-jwt")),
-        ("aud=api instead of aud=hook", Some(&wrong_audience)),
-        ("scope hook:govern, not hook:track", Some(&wrong_scope)),
-    ];
-
-    let mut failures = Vec::new();
-    for (label, token) in rejected {
-        let call = Call {
-            method: "post",
-            path: TRACK,
-            principal: Principal::Anonymous,
-            content_type: Some("application/json"),
-            body: Some(&body),
-        };
-        let (status, _) = match token {
-            Some(t) => app.call_with_bearer(call, t).await,
-            None => app.call(call).await,
-        };
-        if status != StatusCode::UNAUTHORIZED {
-            failures.push(format!("  {label} -> {} (expected 401)", status.as_u16()));
-        }
-    }
-
+async fn malformed_track_requests(
+    app: &App,
+    hook_token: &str,
+    body: &str,
+    failures: &mut Vec<String>,
+) {
     // A valid hook token on a URL that names no plugin is a malformed request,
     // not an authentication failure.
     let (status, _) = app
@@ -548,9 +538,9 @@ async fn hook_track_refuses_every_token_that_is_not_a_hook_token() {
                 path: TRACK_WITHOUT_PLUGIN,
                 principal: Principal::Anonymous,
                 content_type: Some("application/json"),
-                body: Some(&body),
+                body: Some(body),
             },
-            &hook_token,
+            hook_token,
         )
         .await;
     if status != StatusCode::BAD_REQUEST {
@@ -577,6 +567,67 @@ async fn hook_track_refuses_every_token_that_is_not_a_hook_token() {
             status.as_u16()
         ));
     }
+}
+
+// The token gate. Each case is wrong in exactly one way, so a `401` names the
+// check that caught it rather than "some token problem".
+#[tokio::test(flavor = "multi_thread")]
+async fn hook_track_refuses_every_token_that_is_not_a_hook_token() {
+    if !globals::init() {
+        return;
+    }
+    let Some(db) = TempDb::create().await else {
+        return;
+    };
+
+    let credentials = principal::provision(&db.pool).await;
+    let app = App::new(&db.pool, credentials);
+    let subject = seed::unique("reject-user");
+    let body = format!(
+        r#"{{{},"source":"startup","model":"m"}}"#,
+        common("reject-session", "SessionStart")
+    );
+
+    let wrong_audience = tokens::mint(&TokenSpec {
+        subject: &subject,
+        audiences: vec![JwtAudience::Api],
+        scopes: vec![Permission::HookTrack],
+    });
+    let wrong_scope = tokens::mint(&TokenSpec {
+        subject: &subject,
+        audiences: vec![JwtAudience::Hook],
+        // `hook:govern` is the *other* hook endpoint's scope; a token minted
+        // for the governance gate must not be able to write tracking rows.
+        scopes: vec![Permission::HookGovern],
+    });
+    let hook_token = tokens::mint(&TokenSpec::hook(&subject));
+
+    let rejected: [(&str, Option<&str>); 4] = [
+        ("no authorization header", None),
+        ("a token that is not a JWT", Some("not-a-jwt")),
+        ("aud=api instead of aud=hook", Some(&wrong_audience)),
+        ("scope hook:govern, not hook:track", Some(&wrong_scope)),
+    ];
+
+    let mut failures = Vec::new();
+    for (label, token) in rejected {
+        let call = Call {
+            method: "post",
+            path: TRACK,
+            principal: Principal::Anonymous,
+            content_type: Some("application/json"),
+            body: Some(&body),
+        };
+        let (status, _) = match token {
+            Some(t) => app.call_with_bearer(call, t).await,
+            None => app.call(call).await,
+        };
+        if status != StatusCode::UNAUTHORIZED {
+            failures.push(format!("  {label} -> {} (expected 401)", status.as_u16()));
+        }
+    }
+
+    malformed_track_requests(&app, &hook_token, &body, &mut failures).await;
 
     db.cleanup().await;
     assert!(

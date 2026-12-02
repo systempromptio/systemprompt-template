@@ -101,7 +101,7 @@ impl DockState {
         true
     }
 
-    pub(super) fn set_sheet(&mut self, open: bool) -> bool {
+    pub(super) const fn set_sheet(&mut self, open: bool) -> bool {
         if self.sheet.is_open() == open {
             return false;
         }
@@ -116,7 +116,7 @@ impl DockState {
     // Why: the Compact sheet is lowered to its grabber; a request still
     // waits, so the person can raise it again.
     #[must_use]
-    pub fn is_lowered(&self) -> bool {
+    pub const fn is_lowered(&self) -> bool {
         !self.sheet.is_open() && !self.sheet.is_dragging()
     }
 }

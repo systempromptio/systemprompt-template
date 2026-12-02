@@ -4,16 +4,16 @@ use crate::transcript::ApprovalDecision;
 
 use super::RecentOutcome;
 
-pub const APPROVALS: &str = "Approvals";
-pub const LIST: &str = "Approval requests and recent decisions";
-pub const WAITING: &str = "Waiting for you";
-pub const RECENT: &str = "Recent decisions";
-pub const EMPTY: &str = "Nothing is waiting for you and nothing was decided recently.";
-pub const UNAVAILABLE: &str = "Approvals unavailable";
-pub const RETRY: &str = "Retry";
+pub(crate) const APPROVALS: &str = "Approvals";
+pub(crate) const LIST: &str = "Approval requests and recent decisions";
+pub(crate) const WAITING: &str = "Waiting for you";
+pub(crate) const RECENT: &str = "Recent decisions";
+pub(crate) const EMPTY: &str = "Nothing is waiting for you and nothing was decided recently.";
+pub(crate) const UNAVAILABLE: &str = "Approvals unavailable";
+pub(crate) const RETRY: &str = "Retry";
 
 #[must_use]
-pub fn lapses(ms: i64) -> String {
+pub(crate) fn lapses(ms: i64) -> String {
     let minutes = (ms.max(0) + 59_999) / 60_000;
     match minutes {
         0 => "Lapses now".to_owned(),
@@ -32,7 +32,7 @@ const fn decision(decision: ApprovalDecision) -> &'static str {
 }
 
 #[must_use]
-pub fn outcome(outcome: RecentOutcome) -> String {
+pub(crate) fn outcome(outcome: RecentOutcome) -> String {
     match outcome {
         RecentOutcome::Decided(d) => format!("{} by you", decision(d)),
         RecentOutcome::DecidedElsewhere(d) => format!("{} on another device", decision(d)),
@@ -41,6 +41,6 @@ pub fn outcome(outcome: RecentOutcome) -> String {
 }
 
 #[must_use]
-pub fn waiting_label(tool: &str, agent: &str) -> String {
+pub(crate) fn waiting_label(tool: &str, agent: &str) -> String {
     format!("{tool}, asked by {agent}")
 }

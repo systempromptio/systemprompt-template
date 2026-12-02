@@ -1,11 +1,14 @@
-//! The frame's flows, over the desktop host's own state and view: the
-//! sidebar collapsing, the compact drawer opening and released after a drag,
-//! the working pane opening at each size class (pushed at Compact, floating
-//! over the conversation where it cannot dock, docked beside it at Wide), and
-//! a side column resized. A width change is the only motion they may show;
-//! each is reversed part of the way through.
+//! The frame's flows, over the desktop host's own state and view:
+//!
+//! the sidebar collapsing, the compact drawer opening and released after a
+//! drag, the working pane opening at each size class (pushed at Compact,
+//! floating over the conversation where it cannot dock, docked beside it at
+//! Wide), and a side column resized.
+//!
+//! A width change is the only motion they may show; each is reversed part of
+//! the way through.
 
-use systemprompt_ui_desktop::frame_app::{self, FrameApp, TourCell, apply, seed, view};
+use systemprompt_ui_desktop_tour::frame_app::{self, FrameApp, TourCell, apply, seed, view};
 use systemprompt_ui_tour::cell::{COMPACT, WIDE};
 use systemprompt_ui_views::components::theme::{Embedded, UiTheme};
 use systemprompt_ui_views::frame::FrameIntent;
@@ -71,11 +74,11 @@ fn restore_sidebar(s: &mut FrameApp) {
     work(s, WorkIntent::ResizeSidebar(sidebar_default(t)));
 }
 
-fn open_drawer(s: &mut FrameApp) {
+const fn open_drawer(s: &mut FrameApp) {
     s.drawer.open();
 }
 
-fn close_drawer(s: &mut FrameApp) {
+const fn close_drawer(s: &mut FrameApp) {
     s.drawer.close();
 }
 

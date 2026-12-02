@@ -1,5 +1,6 @@
-//! `below`: the node is under the anchor and overlaps it across.
+//! The node is under the anchor and overlaps it across.
 
+use crate::error::RuleViolation;
 use serde::{Deserialize, Serialize};
 
 use super::Check;
@@ -14,25 +15,25 @@ pub struct Below {
 }
 
 impl Check for Below {
-    fn check(&self, got: &Capture) -> Result<(), String> {
+    fn check(&self, got: &Capture) -> Result<(), RuleViolation> {
         let (node, anchor) = (&self.node, &self.anchor);
         let (n, a) = (
             one(&got.geometry, node)?.rect,
             one(&got.geometry, anchor)?.rect,
         );
         if n[0] + n[2] <= a[0] || a[0] + a[2] <= n[0] {
-            return Err(format!(
+            return Err(RuleViolation::new(format!(
                 "layout: {node:?} spans x {} to {}, clear of {anchor:?} at {} to {}",
                 n[0],
                 n[0] + n[2],
                 a[0],
                 a[0] + a[2]
-            ));
+            )));
         }
         if n[1] + TOLERANCE < a[1] + a[3] {
-            return Err(format!(
+            return Err(RuleViolation::new(format!(
                 "layout: {node:?} starts above the bottom of {anchor:?}"
-            ));
+            )));
         }
         Ok(())
     }

@@ -11,11 +11,10 @@ use axum::Json;
 use axum::extract::{Extension, State};
 use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
-use sqlx::PgPool;
 
-use crate::activity::{self, ActivityEntity, NewActivity};
+use crate::activity::{ActivityEntity, NewActivity};
 use crate::error::{AdminError, AdminResult};
-use crate::repositories;
+use crate::repositories::AdminRepositories;
 use crate::types::{CreateUserRequest, UserContext};
 
 // Why: there is no link to hand back — the note tells the operator what to say
@@ -27,18 +26,18 @@ pub(crate) struct CreatedUserResponse {
 }
 
 pub(crate) async fn create_user_handler(
-    State(pool): State<Arc<PgPool>>,
+    State(repos): State<Arc<AdminRepositories>>,
     Extension(user_ctx): Extension<UserContext>,
     Json(body): Json<CreateUserRequest>,
 ) -> AdminResult<Response> {
     if !user_ctx.is_admin {
         return Err(AdminError::Forbidden("Admin access required".to_owned()));
     }
-    let user = repositories::users::mutations::create_user(&pool, &body).await?;
+    let user = repos.users.create_user(&body).await?;
 
     let invite_note = sign_in_note();
 
-    let p = Arc::clone(&pool);
+    let p = Arc::clone(&repos);
     let uid = user_ctx.user_id.clone();
     let new_user_id = user.user_id.clone();
     let name = user
@@ -46,11 +45,14 @@ pub(crate) async fn create_user_handler(
         .clone()
         .unwrap_or_else(|| user.user_id.as_str().to_owned());
     tokio::spawn(async move {
-        activity::record(
-            &p,
-            NewActivity::entity_created(&uid, ActivityEntity::User, new_user_id.as_str(), &name),
-        )
-        .await;
+        p.users
+            .record(NewActivity::entity_created(
+                &uid,
+                ActivityEntity::User,
+                new_user_id.as_str(),
+                &name,
+            ))
+            .await;
     });
     Ok((
         StatusCode::CREATED,

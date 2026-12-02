@@ -14,7 +14,6 @@
 //! for the contract and its one documented gap (the first minute after
 //! the rewrite, while core's policy cache is stale).
 
-use crate::repositories::gateway_policies::month_window_db::refresh_month_windows;
 use sqlx::PgPool;
 use systemprompt::database::DbPool;
 use systemprompt::traits::{Job, JobContext, JobResult};
@@ -26,7 +25,9 @@ pub struct QuotaMonthWindowJob;
 
 impl QuotaMonthWindowJob {
     pub async fn execute_with_pool(pool: &PgPool) -> Result<JobResult, JobError> {
-        let report = refresh_month_windows(pool, chrono::Utc::now())
+        let report = crate::repositories::AdminRepositories::new(pool)
+            .gateway_policies
+            .refresh_month_windows(chrono::Utc::now())
             .await
             .map_err(|e| JobError::other(e.to_string()))?;
         tracing::info!(

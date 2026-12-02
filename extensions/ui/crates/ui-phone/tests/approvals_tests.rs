@@ -105,8 +105,8 @@ fn stale_rows_say_when_and_why() {
     };
     let rt = run(state, COMPACT, false);
     assert!(has(&rt, "approval-a1"));
-    let stale = find(&rt, "stale").label.unwrap_or_default();
-    assert!(stale.contains("Shown from 10 min ago"), "{stale}");
+    let outdated = find(&rt, "stale").label.unwrap_or_default();
+    assert!(outdated.contains("Shown from 10 min ago"), "{outdated}");
 }
 
 #[test]

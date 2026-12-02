@@ -54,19 +54,19 @@ const CELLS: &[Cell] = &[
         });
     }),
     ("timed-out", |h| {
-        h.transcript = fixture::settled(ApprovalOutcome::TimedOut)
+        h.transcript = fixture::settled(ApprovalOutcome::TimedOut);
     }),
     ("not-found", |h| {
-        h.transcript = fixture::settled(ApprovalOutcome::NotFound)
+        h.transcript = fixture::settled(ApprovalOutcome::NotFound);
     }),
     ("policy", |h| h.transcript = fixture::policy()),
     ("offline", |h| h.transcript = offline()),
     ("send-failed", |h| {
-        h.composer.failed("The instance did not answer")
+        h.composer.failed("The instance did not answer");
     }),
     ("empty", |h| h.empty = true),
     ("long-title", |h| {
-        h.title = "Fix the login flow for expired refresh tokens".to_owned()
+        "Fix the login flow for expired refresh tokens".clone_into(&mut h.title);
     }),
     ("drawer", |h| h.drawer.open()),
 ];
@@ -93,7 +93,7 @@ fn every_pressable_meets_the_touch_target_at_compact_in_every_brand() {
                 let t =
                     systemprompt_ui_views::components::theme::UiTheme::embedded(brand).tokens(dark);
                 let check = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-                    assert_targets(&rt, t)
+                    assert_targets(&rt, t);
                 }));
                 assert!(check.is_ok(), "{name} {brand:?} dark={dark}");
             }
@@ -254,10 +254,7 @@ fn content_arriving_moves_nothing_more_than_one_spacing_step() {
     let shape: Vec<ShapeRow> = mounted
         .iter()
         .map(|(i, e)| ShapeRow {
-            kind: match i
-                .map(|i| &state.rows.rows[i].kind)
-                .unwrap_or(&RowKind::Compacted)
-            {
+            kind: match i.map_or(&RowKind::Compacted, |i| &state.rows.rows[i].kind) {
                 RowKind::User { .. } => ShapeKind::User,
                 RowKind::Assistant { .. } => ShapeKind::Reply,
                 RowKind::Tool(_) => ShapeKind::Tool,

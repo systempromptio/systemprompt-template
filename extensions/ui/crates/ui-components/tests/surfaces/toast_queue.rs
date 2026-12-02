@@ -4,7 +4,7 @@ use systemprompt_ui_components::theme::rune::{Cx, El, col};
 use systemprompt_ui_components::theme::rune_kit::root;
 use systemprompt_ui_components::toast::{ToastQueue, ToastSpec};
 
-use crate::{click_named, field, node, runtime, tokens};
+use crate::{click_named, field, node, runtime, scheme_tokens};
 
 #[derive(Default)]
 struct State {
@@ -13,7 +13,7 @@ struct State {
 }
 
 fn view(s: &State, cx: &mut Cx<State>) -> El {
-    let t = tokens(cx);
+    let t = scheme_tokens(cx);
     let region = s.toasts.view(
         t,
         "Notifications",

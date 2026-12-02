@@ -1,15 +1,17 @@
 //! The native host: everything the desktop window needs from the operating
-//! system that is not a view. `cfg(target_os)` appears only in this module
-//! tree; each system has its own file with the same functions.
+//! system that is not a view.
+//!
+//! `cfg(target_os)` appears only in this module tree; each system has its own
+//! file with the same functions.
 //!
 //! Public surface, in the order `main` calls it. A headless run (`--snap`,
 //! `--tree`, `--script`, the in-process tour) calls none of it: ask
 //! [`is_window_run`] first.
 //!
-//! 1. [`is_window_run`]`(rune_args: &[String]) -> bool`: whether these Rune
-//!    flags open a real window. Call before anything below.
-//! 2. [`before_window`]`(identity: &'static Identity, own_root: Option<&Path>)
-//!    -> WindowStart`: before the `App` is built. Picks the display server
+//! 1. `is_window_run(rune_args: &[String]) -> bool`: whether these Rune flags
+//!    open a real window. Call before anything below.
+//! 2. `before_window(identity: &'static Identity, own_root: Option<&Path>) ->
+//!    WindowStart`: before the `App` is built. Picks the display server
 //!    (Wayland, or X11 when Wayland cannot draw pointer shapes or is forced
 //!    off), installs the log file and the rustls crypto provider, names the app
 //!    to the desktop (app id, icon on the window, taskbar, dock and switcher),
@@ -20,7 +22,7 @@
 //!    another process of the app took this launch; exit 0.
 //!    `WindowStart::Primary(session)`: go on, and keep `session` alive until
 //!    [`run`] returns.
-//! 3. [`window`]`(app: App<S>, theme: &'static UiTheme, titlebar: Option<f32>,
+//! 3. `window(app: App<S>, theme: &'static UiTheme, titlebar: Option<f32>,
 //!    menus: Vec<MenuItem<S>>) -> App<S>`: when building the window spec, after
 //!    `App::new`. Native window controls and title-bar behaviour per system,
 //!    the renderer (GPU, or the CPU renderer when no GPU device is found), and
@@ -30,23 +32,23 @@
 //!    clear of `Cx::chrome_insets`, and the native frame stays. `menus` are the
 //!    app's commands for the macOS menu bar; other systems reach them from the
 //!    window's own chords and palette.
-//! 4. [`tray`]`(identity, handle: AppHandle<S>, new_session: fn(&mut S, &mut
-//!    Tx)) -> Option<TrayGuard>`: on the main thread, after [`window`] and
-//!    before [`run`]; keep the returned guard alive until [`run`] returns. The
-//!    tray (Windows, Linux) or menu-bar item (macOS) with Show, New session and
+//! 4. `tray(identity, handle: AppHandle<S>, new_session: fn(&mut S, &mut Tx))
+//!    -> Option<TrayGuard>`: on the main thread, after [`window`] and before
+//!    [`run`]; keep the returned guard alive until [`run`] returns. The tray
+//!    (Windows, Linux) or menu-bar item (macOS) with Show, New session and
 //!    Quit. `None` when the system has no tray; the reason is logged.
-//!    [`show_tray`]`(TrayStatus)` from the window's view keeps its tooltip and
+//!    `show_tray(TrayStatus)` from the window's view keeps its tooltip and
 //!    status line current.
-//! 5. [`run`]`(app: App<S>, session: Session) -> Result<(), String>`: in place
-//!    of `App::run`. A Wayland display that fails at start is retried once over
+//! 5. `run(app: App<S>, session: Session) -> Result<(), String>`: in place of
+//!    `App::run`. A Wayland display that fails at start is retried once over
 //!    X11 in a fresh process.
 //!
-//! Outside the window run: [`info_plist::render`]`(identity) -> String` is
-//! what `harness --info-plist` (`info_plist::FLAG`) prints for the macOS
-//! bundle, and [`before_command`] is what a headless subcommand (`harness
-//! login`, `harness run`) installs instead of [`before_window`]: the log and
-//! the TLS provider, no display, no single instance. The identity is always
-//! `systemprompt_harness_brand::identity()` (the `channel-canary` and
+//! Outside the window run: `info_plist::render(identity) ->
+//! String` is what `harness --info-plist` (`info_plist::FLAG`) prints for
+//! the macOS bundle, and [`before_command`] is what a headless subcommand
+//! (`harness login`, `harness run`) installs instead of [`before_window`]: the
+//! log and the TLS provider, no display, no single instance. The identity is
+//! always `systemprompt_harness_brand::identity()` (the `channel-canary` and
 //! `channel-dev` features pick the channel).
 
 mod cursor;
@@ -92,7 +94,7 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use systemprompt_ui_views::components::theme::UiTheme;
-use systemprompt_ui_views::components::theme::rune::{self, App, AppHandle, MenuItem, Tx};
+use systemprompt_ui_views::components::theme::rune::{self, App, Cx, MenuItem, Tx};
 
 pub use display::Relaunch;
 pub use tray::{Tray, TrayGuard, TrayStatus, show as show_tray};
@@ -123,10 +125,7 @@ pub fn is_window_run(rune_args: &[String]) -> bool {
     !rune::tooling::Args::parse_from(rune_args.to_vec()).headless()
 }
 
-pub fn before_window(
-    identity: &'static Identity,
-    own_root: Option<&std::path::Path>,
-) -> WindowStart {
+pub fn before_window(identity: &'static Identity, own_root: Option<&Path>) -> WindowStart {
     if let Some(code) = display::choose() {
         return WindowStart::Relaunched(code);
     }
@@ -198,6 +197,24 @@ pub fn window<S: 'static>(
     fonts::check_on_first_frame(app, theme)
 }
 
+// Why: whether a system material lies under the window: Windows reports
+// the backdrop the system accepted; macOS has no window-wide backdrop, and
+// its vibrancy is live whenever the window opened transparent, drawn under
+// the frame's root (`NATIVE_MATERIAL`).
+pub fn material_live<S: 'static>(cx: &Cx<S>) -> bool {
+    #[cfg(target_os = "macos")]
+    {
+        let _ = cx;
+        os::material_live()
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        cx.window_backdrop().is_active()
+    }
+}
+
+pub const NATIVE_MATERIAL: bool = cfg!(target_os = "macos");
+
 // Why: Windows draws a window's material only while it is the foreground
 // window and its own flat fallback otherwise; the view follows with the
 // opaque ground, so it needs to know (native bar N5).
@@ -212,11 +229,11 @@ pub fn window_focused() -> bool {
 }
 
 pub fn tray<S: 'static>(
+    app: App<S>,
     identity: &'static Identity,
-    handle: AppHandle<S>,
     new_session: fn(&mut S, &mut Tx),
-) -> Option<TrayGuard> {
-    tray::install(identity, handle, new_session)
+) -> (App<S>, TrayGuard) {
+    tray::install(app, identity, new_session)
 }
 
 pub fn run<S: 'static>(app: App<S>, session: Session) -> Result<(), String> {

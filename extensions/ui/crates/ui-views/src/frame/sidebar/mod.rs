@@ -1,11 +1,11 @@
-//! The sidebar, the one navigation surface on every size: the brand, New
-//! session and Home (compact rows), the open sessions, the search field with
-//! its filter, the project's sessions grouped by day under sticky labels, and
-//! at its foot the labelled destinations and the account row. It sits on the
-//! panel surface and fills the width it is given: at Regular and Wide the
-//! frame's leading column, whose divider resizes it and whose toggle is the
-//! title bar's; at Compact the drawer, headed by the brand and the drawer's
-//! close.
+//! The sidebar, the one navigation surface on every size: New session and
+//! Home (compact rows), the open sessions, the search field with its filter,
+//! the project's sessions grouped by day under sticky labels, and at its
+//! foot the labelled destinations and the account row. It sits on the
+//! window's material and fills the width it is given: at Regular and Wide
+//! the frame's leading column under the header row, which carries the brand,
+//! the app menu, the sync state and its toggle, so it has no head row of its
+//! own; at Compact the drawer, headed by the brand and the drawer's close.
 
 mod empty;
 mod extras;
@@ -25,6 +25,7 @@ pub(crate) use empty::{empty as empty_line, failed as failed_line};
 pub(crate) use foot::destination as destination_row;
 
 use systemprompt_screens::sidebar::{DayBucket, SidebarModel, SidebarRow};
+use systemprompt_ui_components::surface::{self, Material};
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, ScrollSpec, col};
 use systemprompt_ui_components::theme::rune_kit::{ScrollBar, ScrollBarStyle};
@@ -33,11 +34,16 @@ use super::account_menu::{AccountMenu, account_with_menu};
 use super::status::account;
 use super::{Dispatch, SizeClass, TitleBarStatus, strings};
 
-/// What the sidebar shows beside the session list: the destinations at its
-/// foot, the caller's search field and its filter, the account row's
-/// instance and sync state, and `failed`: the cause when the session
-/// list did not load, which replaces the list with one muted line and a
+/// What the sidebar shows beside the session list:
+///
+/// the destinations at its foot, the caller's search field and its filter, the
+/// account row's instance and sync state, and `failed`: the cause when the
+/// session list did not load, which replaces the list with one muted line and a
 /// Retry.
+#[expect(
+    missing_debug_implementations,
+    reason = "Rune elements and callbacks have no Debug"
+)]
 pub struct SidebarParts<'a> {
     pub destinations: &'a [Destination],
     pub search: Option<El>,
@@ -63,64 +69,59 @@ pub fn sidebar<S: 'static>(
     size: SizeClass,
     send: Dispatch<S>,
 ) -> El {
-    sidebar_with(t, model, parts, &ListExtras::default(), size, send)
+    sidebar_with(t, (model, parts), &ListExtras::default(), size, send)
 }
 
 pub fn sidebar_with<S: 'static>(
     t: &Tokens,
-    model: &SidebarModel,
-    parts: SidebarParts<'_>,
+    shown: (&SidebarModel, SidebarParts<'_>),
     more: &ListExtras<S>,
     size: SizeClass,
     send: Dispatch<S>,
 ) -> El {
-    drawn(t, model, parts, more, size, send, None)
+    drawn(t, shown, more, (size, send), None)
 }
 
 // Why: the sidebar with the overlay layer its account menu opens into;
 // the menu is drawn only here, where the popup has a layer to go to.
 pub fn sidebar_layered<S: 'static>(
     t: &Tokens,
-    model: &SidebarModel,
-    parts: SidebarParts<'_>,
+    shown: (&SidebarModel, SidebarParts<'_>),
     more: &ListExtras<S>,
-    size: SizeClass,
-    send: Dispatch<S>,
+    (size, send): (SizeClass, Dispatch<S>),
     layer: &mut Vec<El>,
 ) -> El {
-    drawn(t, model, parts, more, size, send, Some(layer))
+    drawn(t, shown, more, (size, send), Some(layer))
 }
 
 fn drawn<S: 'static>(
     t: &Tokens,
-    model: &SidebarModel,
-    parts: SidebarParts<'_>,
+    shown: (&SidebarModel, SidebarParts<'_>),
     more: &ListExtras<S>,
-    size: SizeClass,
-    send: Dispatch<S>,
+    at: (SizeClass, Dispatch<S>),
     layer: Option<&mut Vec<El>>,
 ) -> El {
+    let open = shown.1.open;
     // Why: the width is the column's or the drawer's; the column's divider
     // draws the rule at its trailing edge, and a closed column draws nothing.
-    col()
+    // The sidebar is chrome: it sits on the window's material, not on an
+    // opaque panel fill of its own.
+    let column = col()
         .key("sidebar")
         .role("navigation")
         .label(strings::SIDEBAR)
-        .expanded(parts.open)
+        .expanded(open)
         .w_full()
         .h_full()
-        .fill(t.kit.c.layer_01)
-        .clip_soft(t.layout.space.none)
-        .children(content(t, model, parts, more, size, send, layer))
+        .clip_soft(t.layout.space.none);
+    surface::material(t, column, Material::Chrome).children(content(t, shown, more, at, layer))
 }
 
 fn content<S: 'static>(
     t: &Tokens,
-    model: &SidebarModel,
-    parts: SidebarParts<'_>,
+    (model, parts): (&SidebarModel, SidebarParts<'_>),
     more: &ListExtras<S>,
-    size: SizeClass,
-    send: Dispatch<S>,
+    (size, send): (SizeClass, Dispatch<S>),
     mut layer: Option<&mut Vec<El>>,
 ) -> Vec<El> {
     let top = head::top(
@@ -133,8 +134,7 @@ fn content<S: 'static>(
         t,
         &more.open,
         more.open_menu.as_ref(),
-        size,
-        send,
+        (size, send),
         layer.as_deref_mut(),
     );
     let account = parts.signed_in.then(|| match (&more.account_menu, layer) {
@@ -143,7 +143,7 @@ fn content<S: 'static>(
                 open: menu.open,
                 access: menu.access,
             };
-            account_with_menu(t, size, &parts.status, menu, send, layer)
+            account_with_menu(t, &parts.status, menu, (size, send), layer)
         },
         _ => account(t, size, &parts.status, send),
     });
@@ -153,26 +153,25 @@ fn content<S: 'static>(
         .grow(1.0)
         .shrink()
         .min_h(t.layout.space.none)
-        .child(match parts.failed {
-            Some(cause) => empty::failed(t, cause, size, send),
-            None => list(t, model, more, size, send),
-        });
-    [
-        top,
-        new::new_session(t, size, send),
-        head::home(t, more.home, size, send),
-    ]
-    .into_iter()
-    .chain(open)
-    .chain([
-        search::search(t, parts.search, parts.filter),
-        // Why: the list's slot takes the free height whatever it holds, so
-        // the destinations and the account row stay at the foot and nothing
-        // moves when sessions arrive.
-        slot,
-        foot::foot(t, parts.destinations, account, size, send),
-    ])
-    .collect()
+        .child(parts.failed.map_or_else(
+            || list(t, model, more, size, send),
+            |cause| empty::failed(t, cause, size, send),
+        ));
+    top.into_iter()
+        .chain([
+            new::new_session(t, size, send),
+            head::home(t, more.home, size, send),
+        ])
+        .chain(open)
+        .chain([
+            search::search(t, parts.search, parts.filter),
+            // Why: the list's slot takes the free height whatever it holds, so
+            // the destinations and the account row stay at the foot and nothing
+            // moves when sessions arrive.
+            slot,
+            foot::foot(t, parts.destinations, account, size, send),
+        ])
+        .collect()
 }
 
 fn list<S: 'static>(
@@ -207,8 +206,11 @@ fn list<S: 'static>(
     // itself, before the scroll bar wraps it, so rows fade into the foot's
     // hairline rather than being cut there. ScrollArea has no fade option yet.
     let s = &t.layout.space;
-    let style = ScrollBarStyle::native(t.colors.scrollbar_thumb, t.colors.scrollbar_thumb_hover);
-    let stale = more
+    // Why: the bar lies over the list's own end edge, inside the sidebar,
+    // rather than in a gutter beside it, which the sidebar's edge would clip.
+    let style =
+        ScrollBarStyle::native(t.colors.scrollbar_thumb, t.colors.scrollbar_thumb_hover).inside();
+    let outdated = more
         .stale
         .as_ref()
         .map(|(at, cause)| extras::stale(t, *at, cause, size));
@@ -224,7 +226,7 @@ fn list<S: 'static>(
         .min_h(s.none)
         .scroll(ScrollSpec::default())
         .scroll_edge_fade(s.lg)
-        .children(stale)
+        .children(outdated)
         .children(
             sections
                 .into_iter()

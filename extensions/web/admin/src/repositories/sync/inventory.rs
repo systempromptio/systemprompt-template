@@ -277,10 +277,6 @@ pub const CONFIG_KINDS: &[ConfigKind] = &[
     ),
 ];
 
-#[must_use]
-pub fn kind_by_id(id: &str) -> Option<&'static ConfigKind> {
-    CONFIG_KINDS.iter().find(|k| k.id == id)
-}
 
 // Why: an exact file first, then the nearest directory that contains the
 // path, so `web/config/groups.yaml` is the groups plane and not "web".
@@ -295,4 +291,9 @@ pub fn kind_for_path(rel: &str) -> Option<&'static ConfigKind> {
         .filter(|k| k.is_dir)
         .filter(|k| rel.starts_with(k.path) && rel[k.path.len()..].starts_with('/'))
         .max_by_key(|k| k.path.len())
+}
+
+#[must_use]
+pub fn kind_by_id(id: &str) -> Option<&'static ConfigKind> {
+    CONFIG_KINDS.iter().find(|k| k.id == id)
 }

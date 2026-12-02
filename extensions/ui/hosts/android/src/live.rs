@@ -1,10 +1,11 @@
-//! The live phone: once the Kotlin side has opened the process's one `App`
-//! and recorded how the shell signs in, the placeholder state is replaced by
-//! one driven by a `systemprompt_ui_phone::Client` over that same `App`,
-//! and the activity's events (the browser sign-in's redirect, a launch
-//! sign-in, a scanned code, dictation, a push token or permission, a
-//! notification's route) are taken from then on, each frame, into the state's
-//! own inputs.
+//! The live phone: once the Kotlin side has opened the process's one `App` and
+//! recorded how the shell signs in,
+//!
+//! the placeholder state is replaced by one driven by a
+//! `systemprompt_ui_phone::Client` over that same `App`, and the activity's
+//! events (the browser sign-in's redirect, a launch sign-in, a scanned code,
+//! dictation, a push token or permission, a notification's route) are taken
+//! from then on, each frame, into the state's own inputs.
 //!
 //! The client is the process's: it owns the one sign-in machine and every
 //! watch. An activity made again (a font scale change, the process kept)
@@ -20,9 +21,7 @@ use std::time::Duration;
 
 use systemprompt_mobile_app::phone::{self as bridge, PhoneEvent};
 use systemprompt_ui_components::theme::rune::{Tx, Waker};
-use systemprompt_ui_phone::{
-    Client, DevicePlatform, DictationReport, DictationStop, PhoneState, PushPermission,
-};
+use systemprompt_ui_phone::{Client, DevicePlatform, PhoneState};
 
 use crate::device::AndroidDevice;
 
@@ -82,6 +81,10 @@ pub fn attach(state: &mut PhoneState, tx: &mut Tx) -> bool {
 
 // Why: the waker of the activity drawing now; the one a destroyed activity
 // left would wake nothing.
+#[expect(
+    clippy::significant_drop_in_scrutinee,
+    reason = "the waker is cloned out before the lock drops"
+)]
 fn wake_with(client: &Client) {
     if let Some(waker) = locked(&WAKER).clone() {
         client.set_waker(waker);
@@ -111,38 +114,16 @@ fn apply(state: &mut PhoneState, event: PhoneEvent) {
         // Why: the scan was closed without a code; the code is typed instead.
         PhoneEvent::PairingCode(None) => state.type_pairing_code(),
         PhoneEvent::CameraRefused => state.pairing_refused(),
-        PhoneEvent::Dictation(report) => state.dictation(dictation(report)),
+        PhoneEvent::Dictation(report) => state.dictation(report),
         PhoneEvent::PushToken(Some(token)) => state.push_token(token),
         PhoneEvent::PushToken(None) => {
-            eprintln!("systemprompt-ui: no push token: this build links no push provider");
+            tracing::info!("no push token: this build links no push provider");
         },
-        PhoneEvent::PushPermission(permission) => state.push_permission(push(permission)),
+        PhoneEvent::PushPermission(permission) => state.push_permission(permission),
         PhoneEvent::OpenRoute(route) => {
             if !state.open_route(&route) {
-                eprintln!("systemprompt-ui: the route {route:?} names nothing open now");
+                tracing::info!(?route, "the route names nothing open now");
             }
         },
-    }
-}
-
-fn dictation(report: bridge::DictationReport) -> DictationReport {
-    match report {
-        bridge::DictationReport::Listening { heard } => DictationReport::Listening { heard },
-        bridge::DictationReport::Heard { words } => DictationReport::Heard { words },
-        bridge::DictationReport::Stopped { reason } => DictationReport::Stopped {
-            reason: match reason {
-                bridge::DictationStop::NothingHeard => DictationStop::NothingHeard,
-                bridge::DictationStop::NotAvailable => DictationStop::NotAvailable,
-                bridge::DictationStop::NoPermission => DictationStop::NoPermission,
-            },
-        },
-    }
-}
-
-const fn push(permission: bridge::PushPermission) -> PushPermission {
-    match permission {
-        bridge::PushPermission::Granted => PushPermission::Granted,
-        bridge::PushPermission::NotAsked => PushPermission::NotAsked,
-        bridge::PushPermission::Denied => PushPermission::Denied,
     }
 }

@@ -134,6 +134,9 @@ another tree has overwritten `target/debug/systemprompt` with stale code.
 | a run of different source is in flight | you are told so, wait for it, then run over the latest tree |
 | nothing in flight | you lead |
 
+`just clippy` and `just doc-check` compile all six workspaces (each into its
+own `target/`) and cost the most; `just lint-gates` compiles nothing.
+
 **Free-disk guard.** Before it starts a compile (and again when it takes the
 lock after waiting), the coordinator refuses if the volume holding `target/`
 (`CARGO_TARGET_DIR` when set) has less than **`BUILD_MIN_FREE_GB`** GB free —
@@ -167,33 +170,55 @@ nothing: every run already compiles).
 ```bash
 just verify             # what gates.yml runs: preflight-static → preflight-lint → test
 just preflight          # verify + coverage floor/ratchet
-just preflight-static   # no compile: fmt, sqlx cache, version/core pins, release self-tests, deploy config, docker entrypoint syntax, lint gates
-just preflight-lint     # clippy -D warnings, rustdoc -D warnings, MSRV
-just preflight-full     # weekly: preflight + deny + audit + machete + hack (both workspaces)
+just preflight-static   # no compile: fmt (every workspace), sqlx cache, pins, release and gate self-tests, deploy config, entrypoint syntax, lint gates
+just preflight-lint     # clippy, rustdoc (every workspace, -D warnings), MSRV
+just preflight-full     # weekly: preflight + deny + audit + machete (every workspace) + hack
+just lint-gates         # every source gate, concurrently
 just e2e-gate           # the browser tier; needs a running stack (`just start`)
 just init-hooks         # once per clone: tracked .githooks/ (pre-commit only)
 ```
 
 Each collector runs every check even after one fails and reports them all.
-`.github/workflows/gates.yml` runs the same tiers independently on every
-`next` push and ordinary PR — static, lint, test (Postgres 18), e2e
-(Playwright), and supply-chain (cargo-deny, whose advisories check is the one
-advisory source, and cargo-machete, both over the root and `tests/`
-workspaces) — and a single **`Gates passed`**
-job that fails unless every tier succeeded; it is the context the `main`
-ruleset should require. Frozen promotion PRs skip the tiers and verify the
-exact next-push proof instead.
 
-`just lint-gates` runs the `gates=()` array in the justfile concurrently
-(trust the array, not a count). Every failure is reported. Two of them,
-`check-fail-open` and `check-discarded-results`, run core's rust-contracts
-scanner from the sibling checkout: locally they skip with a message when
-`../systemprompt-core` is absent (`just core-checkout` clones it at
-CORE_REF); in CI its absence fails them. A deliberate discard carries
-`// Why: discard-ok: <reason>` on the line above it. Known unresolved template
-fields live in `scripts/template-fields-exemptions.txt` and unreferenced
-assets in `scripts/asset-reachability-exemptions.txt`; both fail on stale
-entries, so the lists only shrink.
+**Workspaces.** `scripts/workspaces.txt` lists the six cargo workspaces (root,
+`tests`, `extensions/ui`, `extensions/harness`, `extensions/harness/tests`,
+`extensions/mobile/core`). `scripts/workspace.sh <verb>` runs fmt-check,
+clippy, doc, deny, audit or machete over each, from inside it so its own
+toolchain file applies; `just clippy`, `doc-check`, `deny`, `machete`, the
+pre-commit hook and CI all go through it. `check-lint-tables.sh` holds every
+workspace's lint table to the root's; `check-msrv.sh` holds their MSRVs.
+
+**Source gates.** `just lint-gates` runs two lists concurrently:
+`scripts/gates.txt` (the template's own `scripts/<gate>.sh`) and
+`scripts/core-gates.txt` (core's gate scripts, run from the sibling checkout
+over this tree by `scripts/lib/core-gate.sh`, so the rule is core's text at
+CORE_REF). Locally a missing `../systemprompt-core` skips the core gates with
+a message (`just core-checkout` clones it); in CI it fails them. A template
+gate sources `scripts/lib/gate.sh` (root, file listing, per-package
+allowlists, self-test helpers); `preflight-static` runs the `--self-test` of
+every gate that has one. `check-orphan-sources.sh` fails on a `.rs` under a
+package's `src/` or `tests/` that no target root reaches through `mod`
+declarations.
+
+**Allowlists only shrink.** A gate's exceptions live beside the code, in
+`<package>/gates/<gate>.allow` (paths relative to the package); an entry no
+hit uses fails as stale. Every allowlist and every `scripts/*-exemptions.txt`
+has a ceiling in `scripts/exemption-ceilings.txt`;
+`check-exemption-ratchet.sh` fails a list above or below its ceiling (lower
+it with `--lower`), a list with no ceiling, and a per-package allowlist with
+no entries left (delete it). A deliberate discard carries
+`// Why: discard-ok: <reason>` on the line above it.
+
+**CI.** `.github/workflows/gates.yml` runs on every `next` and `future` push
+and ordinary PR, each tier independent: static (`preflight-static`, so
+`lint-gates` once), lint (clippy, rustdoc, MSRV), lint-apart (clippy and
+rustdoc for `extensions/ui` and `extensions/mobile/core`), test (Postgres
+18), e2e (Playwright) and supply-chain (cargo-deny, the one advisory source,
+and cargo-machete, every workspace). **`Gates passed`** fails unless every
+tier succeeded; it is the one context the `main` ruleset requires. ui.yml,
+harness.yml and mobile.yml build, test and package on their platforms and
+gate nothing `Gates passed` lacks. Frozen promotion PRs skip the tiers and
+verify the exact next-push proof instead.
 
 **Theme source gates.** Four gates keep design values in the theme declaration: `check-colour-literals.sh` (G1, colour literals), `check-raw-metrics.sh` (G4, raw px/rem/dp sizes, radii, shadows), `check-motion-tokens.sh` (G5, durations, easings and springs not naming a `--sp-motion-*` or `ui_theme::Motion` token) and `check-toolkit-closure.sh` (G6, Rune only inside `extensions/ui`; its gpui half is report-only and has nothing left to report since the GPUI shell was deleted). Each runs in `lint-gates`, has a `--self-test` that `preflight-static` runs, and reads `scripts/<name>-exemptions.txt` (`path` or `path:ERE` entries; the lists only shrink, a stale entry fails). The generated token files and `extensions/ui/{themes,generated}/` are allowed by rule. Prose under `extensions/ui` is `README.md` only; reports go in `docs/ui/`.
 

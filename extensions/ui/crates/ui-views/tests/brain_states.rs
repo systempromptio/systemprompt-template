@@ -11,7 +11,7 @@ use systemprompt_ui_views::brain::{
 use systemprompt_ui_views::frame::SizeClass;
 
 use crate::brain_host::{BrainApp, card, view};
-use crate::library_support::{
+use crate::views_support::{
     BRAND, REGULAR, assert_state, assert_still, find, fixture, has, matrix, run, sizes,
 };
 
@@ -121,6 +121,24 @@ fn not_admitted_says_why_in_one_line() {
         .join(" ");
     assert!(
         words.contains("does not admit the Brain") && words.contains("administrator"),
+        "{words}"
+    );
+}
+
+#[test]
+fn turned_off_says_why_and_what_to_do() {
+    let mut app = BrainApp::new(BRAND, false, SizeClass::Regular);
+    app.page.availability = Availability::Disabled;
+    let rt = run(app, view, REGULAR, false);
+    assert!(has(&rt, "brain-off"));
+    let words: String = rt
+        .elements()
+        .into_iter()
+        .filter_map(|e| e.text)
+        .collect::<Vec<_>>()
+        .join(" ");
+    assert!(
+        words.contains("turned off") && words.contains("brain.enabled"),
         "{words}"
     );
 }

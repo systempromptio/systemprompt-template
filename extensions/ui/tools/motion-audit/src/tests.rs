@@ -94,7 +94,7 @@ fn a_flyout_rises_8_points_in_on_normal_and_fades_out_on_fast() {
 fn only_a_dialog_grows_from_098_on_slow() {
     let grow = |n, from: f32| {
         track(n, move |f| {
-            [0.0, 0.0, 100.0, 50.0, f, from + (1.0 - from) * f]
+            [0.0, 0.0, 100.0, 50.0, f, (1.0 - from).mul_add(f, from)]
         })
     };
     assert_eq!(judge(&grow(SLOW, 0.98), true, true, false), None, "slow in");
@@ -121,7 +121,11 @@ fn a_new_message_rises_4_points_once_and_nothing_else_fades_out() {
 
 #[test]
 fn layout_moves_on_the_spring_without_overshoot_and_nothing_flies() {
-    let width = |n| track(n, |f| [0.0, 0.0, 200.0 + 80.0 * f, 600.0, 1.0, 1.0]);
+    let width = |n| {
+        track(n, |f| {
+            [0.0, 0.0, 80.0f32.mul_add(f, 200.0), 600.0, 1.0, 1.0]
+        })
+    };
     assert_eq!(
         judge(&width(SLOW), false, false, false),
         None,
@@ -134,27 +138,31 @@ fn layout_moves_on_the_spring_without_overshoot_and_nothing_flies() {
         } else {
             f / 0.7 * 1.1
         };
-        [0.0, 0.0, 200.0 + 80.0 * over, 600.0, 1.0, 1.0]
+        [0.0, 0.0, 80.0f32.mul_add(over, 200.0), 600.0, 1.0, 1.0]
     });
     assert_eq!(judge(&bounce, false, false, false), Some("bounce"));
     let flight = track(SLOW, |f| {
         [
             300.0 * f,
             400.0 * f,
-            300.0 * f + 80.0,
-            400.0 * f + 20.0,
+            300.0f32.mul_add(f, 80.0),
+            400.0f32.mul_add(f, 20.0),
             1.0,
             1.0,
         ]
     });
     assert_eq!(judge(&flight, false, false, false), Some("flight"));
-    let disclosure = track(SLOW, |f| [0.0, 0.0, 300.0, 28.0 + 120.0 * f, 1.0, 1.0]);
+    let disclosure = track(SLOW, |f| {
+        [0.0, 0.0, 300.0, 120.0f32.mul_add(f, 28.0), 1.0, 1.0]
+    });
     assert_eq!(judge(&disclosure, false, false, false), None);
 }
 
 #[test]
 fn under_reduced_motion_everything_lands_at_once() {
-    let width = track(SLOW, |f| [0.0, 0.0, 200.0 + 80.0 * f, 600.0, 1.0, 1.0]);
+    let width = track(SLOW, |f| {
+        [0.0, 0.0, 80.0f32.mul_add(f, 200.0), 600.0, 1.0, 1.0]
+    });
     assert_eq!(judge(&width, false, false, true), Some("reduced"));
     let fade = track(NORMAL, |f| [0.0, 0.0, 100.0, 50.0, f, 1.0]);
     assert_eq!(judge(&fade, true, false, true), Some("reduced"));
@@ -182,7 +190,7 @@ fn a_measurement_over_its_budget_is_named() {
             mounts_max: 8
         }
     );
-    assert!(b.over(&[("hello", &timing(3.0, 8))]).is_empty());
+    assert_eq!(b.over(&[("hello", &timing(3.0, 8))]).len(), 0);
     assert_eq!(b.over(&[("hello", &timing(5.0, 8))]).len(), 1);
     assert_eq!(b.over(&[("hello", &timing(3.0, 9))]).len(), 1);
     assert_eq!(b.over(&[("chat", &timing(1.0, 1))]).len(), 1, "no budget");

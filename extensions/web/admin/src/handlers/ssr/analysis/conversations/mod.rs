@@ -16,6 +16,7 @@
 //! report sits in a banner under the header.
 
 use crate::env::AdminEnv;
+use crate::repositories::AdminRepositories;
 
 pub(crate) mod charts;
 mod context;
@@ -36,15 +37,13 @@ use std::sync::Arc;
 
 use axum::extract::{Query, State};
 use axum::response::Response;
-use sqlx::PgPool;
 use systemprompt_web_shared::{GroupId, ProjectId};
 
 use crate::error::{AdminError, AdminHtmlResult};
 use crate::handlers::ssr::list_view::scope_filter_view;
 use crate::handlers::ssr::page::Page;
-use crate::repositories;
 use crate::repositories::analysis::conversations::{
-    ConversationAnalysisFilter, ConversationAnalysisPage, load_conversation_analysis_page,
+    ConversationAnalysisFilter, ConversationAnalysisPage,
 };
 use crate::repositories::scope::ScopeRequest;
 use axum::Extension;
@@ -54,23 +53,13 @@ use context::{ConversationsPageInputs, build_context};
 pub(crate) use judge_all::judge_all;
 use query::{BASE_URL, ConversationAnalysisQuery};
 
-pub(crate) async fn page(
-    Extension(env): Extension<AdminEnv>,
-    shell: Page,
-    State(pool): State<Arc<PgPool>>,
-    Query(params): Query<ConversationAnalysisQuery>,
-) -> AdminHtmlResult<Response> {
-    if !shell.user.is_console {
-        return Err(AdminError::Forbidden("Console access required".into()).into());
-    }
-    let request = ScopeRequest::from_query(
-        &shell.user,
-        params.group.as_deref(),
-        params.project.as_deref(),
-    );
-    let scope = repositories::scope::membership::get_subject_scope(&pool, &request).await?;
-    let filter = ConversationAnalysisFilter {
-        subject_ids: scope.as_sql().map(<[String]>::to_vec),
+fn analysis_filter(
+    params: &ConversationAnalysisQuery,
+    request: &ScopeRequest,
+    subject_ids: Option<Vec<String>>,
+) -> ConversationAnalysisFilter {
+    ConversationAnalysisFilter {
+        subject_ids,
         user_id: params.user_id(),
         category: params.category(),
         outcome: params.outcome(),
@@ -86,21 +75,40 @@ pub(crate) async fn page(
         flag: params.flag(),
         context_ids: params.context_ids(),
         include_without_turns: params.show_all(),
-    };
-    let data = load_conversation_analysis_page(
-        &pool,
-        &filter,
-        ConversationAnalysisPage {
-            sort: params.sort(),
-            descending: params.descending(),
-            limit: DEFAULT_PAGE_SIZE,
-            offset: params.page() * DEFAULT_PAGE_SIZE,
-            breakdown: params.breakdown(),
-        },
-    )
-    .await?;
+    }
+}
+
+pub(crate) async fn page(
+    Extension(env): Extension<AdminEnv>,
+    shell: Page,
+    State(repos): State<Arc<AdminRepositories>>,
+    Query(params): Query<ConversationAnalysisQuery>,
+) -> AdminHtmlResult<Response> {
+    if !shell.user.is_console {
+        return Err(AdminError::Forbidden("Console access required".into()).into());
+    }
+    let request = ScopeRequest::from_query(
+        &shell.user,
+        params.group.as_deref(),
+        params.project.as_deref(),
+    );
+    let scope = repos.scope.get_subject_scope(&request).await?;
+    let filter = analysis_filter(&params, &request, scope.as_sql().map(<[String]>::to_vec));
+    let data = repos
+        .analysis
+        .load_conversation_analysis_page(
+            &filter,
+            ConversationAnalysisPage {
+                sort: params.sort(),
+                descending: params.descending(),
+                limit: DEFAULT_PAGE_SIZE,
+                offset: params.page() * DEFAULT_PAGE_SIZE,
+                breakdown: params.breakdown(),
+            },
+        )
+        .await?;
     let scope_filter = scope_filter_view(
-        &pool,
+        &repos,
         &shell.user,
         &request,
         BASE_URL,
@@ -108,7 +116,7 @@ pub(crate) async fn page(
     )
     .await;
     let report_banner = crate::handlers::ssr::analysis::reports::banner::report_banner(
-        &pool,
+        &repos,
         "global",
         None,
         &params.query_string(),

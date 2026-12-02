@@ -1,25 +1,16 @@
 //! Immutable revision storage preserves binary files and rejects cross-owner
 //! links.
 
-use crate::fixtures::{insert_user, unclaimed_email, unique};
 use std::collections::BTreeMap;
-use std::sync::Arc;
-use systemprompt::database::{Database, DbPool};
-use systemprompt::identifiers::{ConsumerInstallationId, SessionId, UserId};
+use systemprompt::identifiers::{ConsumerInstallationId, ResourceRevisionId, SessionId, UserId};
 use systemprompt::marketplace::managed::{
-    AssetDigest, AssetFile, ClientEvidence, ComparisonEvidence, ManagedError, ManagedRepository,
-    NewResource, NewRevision, ResourceKind, RevisionFiles, SnapshotProvenance, SourceSpec,
+    AssetDigest, AssetFile, ClientEvidence, ComparisonEvidence, InstallationReceipt,
+    InstallationReceiptRequest, ManagedError, ManagedRepository, ManagedResolution, NewResource,
+    NewRevision, PublicationAction, PublicationDecision, PublicationRequest, ResourceKind,
+    RevisionFiles, SnapshotProvenance, SourceSpec, TextCandidate,
 };
 use template_test_common::TempDb;
-
-// Why: the managed repository opens its handles from a `DbPool`, so each test
-// wraps its throwaway pool in one.
-fn db_pool(db: &TempDb) -> DbPool {
-    Arc::new(Database::from_pools(
-        Arc::clone(&db.pool),
-        Some(Arc::clone(&db.pool)),
-    ))
-}
+use template_test_common::seed::{insert_user, unclaimed_email, unique};
 
 pub(crate) async fn revision_input(
     repo: &ManagedRepository,
@@ -79,24 +70,18 @@ pub(crate) async fn revision_input(
     }
 }
 
+async fn insert_owner(db: &TempDb, label: &str) -> UserId {
+    insert_user(&db.pool, &unique(label), &unclaimed_email(label)).await
+}
+
 #[tokio::test]
 async fn revision_round_trip_is_immutable_idempotent_and_owner_scoped() {
     let Some(db) = TempDb::create().await else {
         return;
     };
-    let alice = insert_user(
-        &db.pool,
-        &unique("revision-alice"),
-        &unclaimed_email("revision-alice"),
-    )
-    .await;
-    let bob = insert_user(
-        &db.pool,
-        &unique("revision-bob"),
-        &unclaimed_email("revision-bob"),
-    )
-    .await;
-    let repo = ManagedRepository::new(&db_pool(&db));
+    let alice = insert_owner(&db, "revision-alice").await;
+    let bob = insert_owner(&db, "revision-bob").await;
+    let repo = ManagedRepository::new(&db.db_pool());
     let input = revision_input(&repo, &alice, &unique("managed_skill")).await;
     let id = repo
         .create_revision(&alice, &input)
@@ -168,19 +153,9 @@ async fn resources_isolate_source_keys_and_reject_foreign_parents() {
     let Some(db) = TempDb::create().await else {
         return;
     };
-    let alice = insert_user(
-        &db.pool,
-        &unique("source-alice"),
-        &unclaimed_email("source-alice"),
-    )
-    .await;
-    let bob = insert_user(
-        &db.pool,
-        &unique("source-bob"),
-        &unclaimed_email("source-bob"),
-    )
-    .await;
-    let repo = ManagedRepository::new(&db_pool(&db));
+    let alice = insert_owner(&db, "source-alice").await;
+    let bob = insert_owner(&db, "source-bob").await;
+    let repo = ManagedRepository::new(&db.db_pool());
     let key = unique("source_skill");
     let input = revision_input(&repo, &alice, &key).await;
     let id = repo
@@ -219,13 +194,8 @@ async fn importing_the_current_baseline_is_repeatable_and_preserves_source_bytes
     let Some(db) = TempDb::create().await else {
         return;
     };
-    let owner = insert_user(
-        &db.pool,
-        &unique("baseline-owner"),
-        &unclaimed_email("baseline-owner"),
-    )
-    .await;
-    let repo = ManagedRepository::new(&db_pool(&db));
+    let owner = insert_owner(&db, "baseline-owner").await;
+    let repo = ManagedRepository::new(&db.db_pool());
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../services");
     let ids = [
         "admin_ai_usage",
@@ -287,13 +257,8 @@ async fn text_candidates_inherit_assets_and_comparisons_reject_foreign_resources
     let Some(db) = TempDb::create().await else {
         return;
     };
-    let owner = insert_user(
-        &db.pool,
-        &unique("candidate-owner"),
-        &unclaimed_email("candidate-owner"),
-    )
-    .await;
-    let repo = ManagedRepository::new(&db_pool(&db));
+    let owner = insert_owner(&db, "candidate-owner").await;
+    let repo = ManagedRepository::new(&db.db_pool());
     let input = revision_input(&repo, &owner, &unique("candidate_skill")).await;
     let baseline = repo
         .create_revision(&owner, &input)
@@ -359,19 +324,9 @@ async fn bundle_resolves_the_exact_owned_dependency_closure() {
     let Some(db) = TempDb::create().await else {
         return;
     };
-    let owner = insert_user(
-        &db.pool,
-        &unique("bundle-owner"),
-        &unclaimed_email("bundle-owner"),
-    )
-    .await;
-    let foreign = insert_user(
-        &db.pool,
-        &unique("bundle-foreign"),
-        &unclaimed_email("bundle-foreign"),
-    )
-    .await;
-    let repo = ManagedRepository::new(&db_pool(&db));
+    let owner = insert_owner(&db, "bundle-owner").await;
+    let foreign = insert_owner(&db, "bundle-foreign").await;
+    let repo = ManagedRepository::new(&db.db_pool());
     let mut supporting = revision_input(&repo, &owner, &unique("bundle_reference")).await;
     supporting
         .files
@@ -416,21 +371,115 @@ async fn bundle_resolves_the_exact_owned_dependency_closure() {
     ));
 }
 
+async fn improve(
+    repo: &ManagedRepository,
+    owner: &UserId,
+    input: &NewRevision,
+    baseline: &ResourceRevisionId,
+) -> ResourceRevisionId {
+    let candidate = repo
+        .create_text_candidate(
+            owner,
+            baseline,
+            &TextCandidate {
+                path: "SKILL.md".to_owned(),
+                content: "Check, reconcile and cite each claim.".to_owned(),
+                rationale: "Address evidence mismatch".to_owned(),
+            },
+        )
+        .await
+        .unwrap();
+    let unevidenced = PublicationRequest {
+        operation_key: unique("unevidenced-improvement"),
+        comparison_evidence: ComparisonEvidence::default(),
+        limitations: "An improvement without evidence must be rejected".to_owned(),
+        ..publication(
+            input,
+            Some(candidate.clone()),
+            PublicationAction::PublishImprovement,
+            1,
+        )
+    };
+    assert!(
+        repo.review_and_publish(owner, owner, &unevidenced)
+            .await
+            .is_err()
+    );
+    let improvement = repo
+        .review_and_publish(
+            owner,
+            owner,
+            &PublicationRequest {
+                operation_key: unique("publish-improvement"),
+                comparison_evidence: evidence_recorded("review", "independent human"),
+                limitations: "Fixture comparison only".to_owned(),
+                ..publication(
+                    input,
+                    Some(candidate.clone()),
+                    PublicationAction::PublishImprovement,
+                    1,
+                )
+            },
+        )
+        .await
+        .unwrap();
+    assert_eq!(improvement.generation, 2);
+    candidate
+}
+
+async fn stale_rollback_then_withdraw(
+    repo: &ManagedRepository,
+    owner: &UserId,
+    input: &NewRevision,
+    candidate: ResourceRevisionId,
+    key: &str,
+) {
+    let stale = PublicationRequest {
+        operation_key: unique("stale-rollback"),
+        comparison_evidence: evidence_recorded("reason", "stale"),
+        limitations: String::new(),
+        ..publication(input, Some(candidate), PublicationAction::Rollback, 1)
+    };
+    let refused = repo.review_and_publish(owner, owner, &stale).await;
+    assert!(
+        matches!(
+            refused,
+            Err(ManagedError::GenerationMismatch {
+                expected: 1,
+                found: 2
+            })
+        ),
+        "{refused:?}"
+    );
+    let withdrawal = repo
+        .review_and_publish(
+            owner,
+            owner,
+            &PublicationRequest {
+                operation_key: unique("withdraw"),
+                comparison_evidence: evidence_recorded("reason", "upstream_deleted"),
+                limitations: "Disk content must not become authoritative".to_owned(),
+                ..publication(input, None, PublicationAction::Withdraw, 2)
+            },
+        )
+        .await
+        .unwrap();
+    assert_eq!(withdrawal.generation, 3);
+    assert!(matches!(
+        repo.resolve_managed(owner, ResourceKind::Skill, key)
+            .await
+            .unwrap(),
+        ManagedResolution::Withdrawn { generation: 3, .. }
+    ));
+}
+
 #[tokio::test]
 async fn reviewed_publications_are_idempotent_fenced_and_generation_pinned() {
-    use systemprompt::marketplace::managed::{
-        ManagedResolution, PublicationAction, PublicationRequest, TextCandidate,
-    };
     let Some(db) = TempDb::create().await else {
         return;
     };
-    let owner = insert_user(
-        &db.pool,
-        &unique("publication-owner"),
-        &unclaimed_email("publication-owner"),
-    )
-    .await;
-    let repo = ManagedRepository::new(&db_pool(&db));
+    let owner = insert_owner(&db, "publication-owner").await;
+    let repo = ManagedRepository::new(&db.db_pool());
     let key = unique("published_skill");
     let input = revision_input(&repo, &owner, &key).await;
     let baseline = repo.create_revision(&owner, &input).await.unwrap();
@@ -441,14 +490,15 @@ async fn reviewed_publications_are_idempotent_fenced_and_generation_pinned() {
         ManagedResolution::NeverAdopted { .. }
     ));
     let initial_request = PublicationRequest {
-        resource_id: input.resource_id.clone(),
-        revision_id: Some(baseline.clone()),
-        action: PublicationAction::InitialAdoption,
-        expected_generation: 0,
         operation_key: unique("initial-adoption"),
         comparison_evidence: evidence_recorded("kind", "unevaluated_baseline"),
         limitations: "Initial adoption is not an improvement claim".to_owned(),
-        cohort: None,
+        ..publication(
+            &input,
+            Some(baseline.clone()),
+            PublicationAction::InitialAdoption,
+            0,
+        )
     };
     let initial = repo
         .review_and_publish(&owner, &owner, &initial_request)
@@ -469,51 +519,7 @@ async fn reviewed_publications_are_idempotent_fenced_and_generation_pinned() {
         baseline
     );
 
-    let candidate = repo
-        .create_text_candidate(
-            &owner,
-            &baseline,
-            &TextCandidate {
-                path: "SKILL.md".to_owned(),
-                content: "Check, reconcile and cite each claim.".to_owned(),
-                rationale: "Address evidence mismatch".to_owned(),
-            },
-        )
-        .await
-        .unwrap();
-    let unevidenced = PublicationRequest {
-        resource_id: input.resource_id.clone(),
-        revision_id: Some(candidate.clone()),
-        action: PublicationAction::PublishImprovement,
-        expected_generation: 1,
-        operation_key: unique("unevidenced-improvement"),
-        comparison_evidence: ComparisonEvidence::default(),
-        limitations: "An improvement without evidence must be rejected".to_owned(),
-        cohort: None,
-    };
-    assert!(
-        repo.review_and_publish(&owner, &owner, &unevidenced)
-            .await
-            .is_err()
-    );
-    let improvement = repo
-        .review_and_publish(
-            &owner,
-            &owner,
-            &PublicationRequest {
-                resource_id: input.resource_id.clone(),
-                revision_id: Some(candidate.clone()),
-                action: PublicationAction::PublishImprovement,
-                expected_generation: 1,
-                operation_key: unique("publish-improvement"),
-                comparison_evidence: evidence_recorded("review", "independent human"),
-                limitations: "Fixture comparison only".to_owned(),
-                cohort: None,
-            },
-        )
-        .await
-        .unwrap();
-    assert_eq!(improvement.generation, 2);
+    let candidate = improve(&repo, &owner, &input, &baseline).await;
     assert_eq!(
         repo.get_publication_bundle(&owner, &input.resource_id, 1, &initial_digest)
             .await
@@ -533,51 +539,7 @@ async fn reviewed_publications_are_idempotent_fenced_and_generation_pinned() {
         } if revision_id == candidate
     ));
 
-    let stale = PublicationRequest {
-        resource_id: input.resource_id.clone(),
-        revision_id: Some(candidate),
-        action: PublicationAction::Rollback,
-        expected_generation: 1,
-        operation_key: unique("stale-rollback"),
-        comparison_evidence: evidence_recorded("reason", "stale"),
-        limitations: String::new(),
-        cohort: None,
-    };
-    let refused = repo.review_and_publish(&owner, &owner, &stale).await;
-    assert!(
-        matches!(
-            refused,
-            Err(ManagedError::GenerationMismatch {
-                expected: 1,
-                found: 2
-            })
-        ),
-        "{refused:?}"
-    );
-    let withdrawal = repo
-        .review_and_publish(
-            &owner,
-            &owner,
-            &PublicationRequest {
-                resource_id: input.resource_id.clone(),
-                revision_id: None,
-                action: PublicationAction::Withdraw,
-                expected_generation: 2,
-                operation_key: unique("withdraw"),
-                comparison_evidence: evidence_recorded("reason", "upstream_deleted"),
-                limitations: "Disk content must not become authoritative".to_owned(),
-                cohort: None,
-            },
-        )
-        .await
-        .unwrap();
-    assert_eq!(withdrawal.generation, 3);
-    assert!(matches!(
-        repo.resolve_managed(&owner, ResourceKind::Skill, &key)
-            .await
-            .unwrap(),
-        ManagedResolution::Withdrawn { generation: 3, .. }
-    ));
+    stale_rollback_then_withdraw(&repo, &owner, &input, candidate, &key).await;
     let rows = sqlx::query_scalar!(
         r#"SELECT count(*) AS "count!" FROM managed_distribution_outbox WHERE owner_id=$1"#,
         owner.as_str()
@@ -613,47 +575,16 @@ fn installed_files(
     files
 }
 
-#[tokio::test]
-async fn publication_races_corruption_receipts_and_rollback_fail_closed() {
-    use systemprompt::marketplace::managed::{
-        InstallationReceiptRequest, PublicationAction, PublicationRequest, TextCandidate,
-    };
-    let Some(db) = TempDb::create().await else {
-        return;
-    };
-    let owner = insert_user(
-        &db.pool,
-        &unique("lifecycle-owner"),
-        &unclaimed_email("lifecycle-owner"),
-    )
-    .await;
-    let repo = ManagedRepository::new(&db_pool(&db));
-    let input = revision_input(&repo, &owner, &unique("lifecycle-skill")).await;
-    let baseline = repo
-        .create_revision(&owner, &input)
-        .await
-        .expect("baseline");
-    let initial = repo
-        .review_and_publish(
-            &owner,
-            &owner,
-            &PublicationRequest {
-                resource_id: input.resource_id.clone(),
-                revision_id: Some(baseline.clone()),
-                action: PublicationAction::InitialAdoption,
-                expected_generation: 0,
-                operation_key: unique("lifecycle-initial"),
-                comparison_evidence: evidence_recorded("kind", "baseline"),
-                limitations: "Initial adoption".to_owned(),
-                cohort: None,
-            },
-        )
-        .await
-        .expect("initial publication");
+async fn race_two_candidates(
+    repo: &ManagedRepository,
+    owner: &UserId,
+    input: &NewRevision,
+    baseline: &ResourceRevisionId,
+) -> PublicationDecision {
     let candidate_a = repo
         .create_text_candidate(
-            &owner,
-            &baseline,
+            owner,
+            baseline,
             &TextCandidate {
                 path: "SKILL.md".to_owned(),
                 content: "Candidate A".to_owned(),
@@ -664,8 +595,8 @@ async fn publication_races_corruption_receipts_and_rollback_fail_closed() {
         .expect("candidate A");
     let candidate_b = repo
         .create_text_candidate(
-            &owner,
-            &baseline,
+            owner,
+            baseline,
             &TextCandidate {
                 path: "SKILL.md".to_owned(),
                 content: "Candidate B".to_owned(),
@@ -675,27 +606,115 @@ async fn publication_races_corruption_receipts_and_rollback_fail_closed() {
         .await
         .expect("candidate B");
     let request = |revision, key| PublicationRequest {
-        resource_id: input.resource_id.clone(),
-        revision_id: Some(revision),
-        action: PublicationAction::PublishImprovement,
-        expected_generation: 1,
         operation_key: key,
         comparison_evidence: evidence_recorded("review", "concurrent human"),
         limitations: "Concurrent review".to_owned(),
-        cohort: None,
+        ..publication(
+            input,
+            Some(revision),
+            PublicationAction::PublishImprovement,
+            1,
+        )
     };
     let race_a = request(candidate_a.clone(), unique("race-a"));
     let race_b = request(candidate_b.clone(), unique("race-b"));
     let (left, right) = tokio::join!(
-        repo.review_and_publish(&owner, &owner, &race_a),
-        repo.review_and_publish(&owner, &owner, &race_b),
+        repo.review_and_publish(owner, owner, &race_a),
+        repo.review_and_publish(owner, owner, &race_b),
     );
     assert_ne!(
         left.is_ok(),
         right.is_ok(),
         "optimistic generation admits exactly one publication race winner"
     );
-    let selected = left.or(right).expect("race winner");
+    left.or(right).expect("race winner")
+}
+
+async fn verified_receipt(
+    repo: &ManagedRepository,
+    owner: &UserId,
+    input: &NewRevision,
+    selected: &PublicationDecision,
+    selected_digest: AssetDigest,
+) -> InstallationReceipt {
+    let bundle = repo
+        .get_publication_bundle(owner, &input.resource_id, 2, &selected_digest)
+        .await
+        .expect("bundle");
+    let files = installed_files(&bundle);
+    let evidence = ClientEvidence {
+        session_id: SessionId::new("clean-lifecycle-test"),
+        owner_id: owner.clone(),
+        recorded: BTreeMap::new(),
+    };
+    let mut wrong = files.clone();
+    wrong[0].executable = !wrong[0].executable;
+    assert!(
+        repo.record_installation(
+            owner,
+            &InstallationReceiptRequest {
+                installation_id: ConsumerInstallationId::new("bad-mode"),
+                publication_id: selected.publication_id.clone(),
+                resource_id: input.resource_id.clone(),
+                generation: 2,
+                bundle_digest: selected_digest.clone(),
+                files: wrong,
+                client_evidence: evidence.clone(),
+            }
+        )
+        .await
+        .is_err()
+    );
+    let receipt = repo
+        .record_installation(
+            owner,
+            &InstallationReceiptRequest {
+                installation_id: ConsumerInstallationId::new("verified-install"),
+                publication_id: selected.publication_id.clone(),
+                resource_id: input.resource_id.clone(),
+                generation: 2,
+                bundle_digest: selected_digest,
+                files,
+                client_evidence: evidence,
+            },
+        )
+        .await
+        .expect("verified receipt");
+    assert_eq!(receipt.generation, 2);
+    receipt
+}
+
+#[tokio::test]
+async fn publication_races_corruption_receipts_and_rollback_fail_closed() {
+    let Some(db) = TempDb::create().await else {
+        return;
+    };
+    let owner = insert_owner(&db, "lifecycle-owner").await;
+    let repo = ManagedRepository::new(&db.db_pool());
+    let input = revision_input(&repo, &owner, &unique("lifecycle-skill")).await;
+    let baseline = repo
+        .create_revision(&owner, &input)
+        .await
+        .expect("baseline");
+    let initial = repo
+        .review_and_publish(
+            &owner,
+            &owner,
+            &PublicationRequest {
+                operation_key: unique("lifecycle-initial"),
+                comparison_evidence: evidence_recorded("kind", "baseline"),
+                limitations: "Initial adoption".to_owned(),
+                ..publication(
+                    &input,
+                    Some(baseline.clone()),
+                    PublicationAction::InitialAdoption,
+                    0,
+                )
+            },
+        )
+        .await
+        .expect("initial publication");
+    let selected = race_two_candidates(&repo, &owner, &input, &baseline).await;
     let selected_revision = selected.revision_id.clone().expect("selected revision");
     let selected_digest = selected.bundle_digest.clone().expect("selected digest");
     let mut corrupt = repo
@@ -722,64 +741,17 @@ async fn publication_races_corruption_receipts_and_rollback_fail_closed() {
             .await
             .expect("idempotent delivery replay");
     }
-    let bundle = repo
-        .get_publication_bundle(&owner, &input.resource_id, 2, &selected_digest)
-        .await
-        .expect("bundle");
-    let files = installed_files(&bundle);
-    let evidence = ClientEvidence {
-        session_id: SessionId::new("clean-lifecycle-test"),
-        owner_id: owner.clone(),
-        recorded: BTreeMap::new(),
-    };
-    let mut wrong = files.clone();
-    wrong[0].executable = !wrong[0].executable;
-    assert!(
-        repo.record_installation(
-            &owner,
-            &InstallationReceiptRequest {
-                installation_id: ConsumerInstallationId::new("bad-mode"),
-                publication_id: selected.publication_id.clone(),
-                resource_id: input.resource_id.clone(),
-                generation: 2,
-                bundle_digest: selected_digest.clone(),
-                files: wrong,
-                client_evidence: evidence.clone(),
-            }
-        )
-        .await
-        .is_err()
-    );
-    let receipt = repo
-        .record_installation(
-            &owner,
-            &InstallationReceiptRequest {
-                installation_id: ConsumerInstallationId::new("verified-install"),
-                publication_id: selected.publication_id.clone(),
-                resource_id: input.resource_id.clone(),
-                generation: 2,
-                bundle_digest: selected_digest,
-                files,
-                client_evidence: evidence,
-            },
-        )
-        .await
-        .expect("verified receipt");
-    assert_eq!(receipt.generation, 2);
+    let receipt = verified_receipt(&repo, &owner, &input, &selected, selected_digest).await;
 
     let rollback = repo
         .review_and_publish(
             &owner,
             &owner,
             &PublicationRequest {
-                resource_id: input.resource_id.clone(),
-                revision_id: Some(baseline),
-                action: PublicationAction::Rollback,
-                expected_generation: 2,
                 operation_key: unique("rollback"),
                 comparison_evidence: evidence_recorded("receipt_id", receipt.id.as_str()),
                 limitations: "Return to retained baseline".to_owned(),
-                cohort: None,
+                ..publication(&input, Some(baseline), PublicationAction::Rollback, 2)
             },
         )
         .await
@@ -787,6 +759,24 @@ async fn publication_races_corruption_receipts_and_rollback_fail_closed() {
     assert_eq!(rollback.generation, 3);
     assert_ne!(rollback.publication_id, initial.publication_id);
     assert_ne!(rollback.revision_id, Some(selected_revision));
+}
+
+fn publication(
+    input: &NewRevision,
+    revision_id: Option<ResourceRevisionId>,
+    action: PublicationAction,
+    expected_generation: i64,
+) -> PublicationRequest {
+    PublicationRequest {
+        resource_id: input.resource_id.clone(),
+        revision_id,
+        action,
+        expected_generation,
+        operation_key: unique("publication"),
+        comparison_evidence: ComparisonEvidence::default(),
+        limitations: String::new(),
+        cohort: None,
+    }
 }
 
 fn evidence_recorded(key: &str, value: &str) -> ComparisonEvidence {

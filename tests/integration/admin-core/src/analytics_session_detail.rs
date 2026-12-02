@@ -10,13 +10,12 @@
 
 use chrono::{Duration, Utc};
 use systemprompt::identifiers::SessionId;
-use systemprompt_web_admin::repositories::analytics::session_detail as repo;
 
-use crate::fixtures::{
+use template_test_common::TempDb;
+use template_test_common::seed::{
     RequestSpec, SummarySpec, insert_request, insert_session, insert_summary, insert_user,
     new_context_id, set_project, unclaimed_email, unique,
 };
-use template_test_common::TempDb;
 
 #[tokio::test]
 async fn find_session_header_returns_none_for_an_unknown_session() {
@@ -24,7 +23,9 @@ async fn find_session_header_returns_none_for_an_unknown_session() {
         return;
     };
 
-    let header = repo::find_session_header(&db.pool, &SessionId::new(unique("session")))
+    let header = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool)
+        .analytics
+        .find_session_header(&SessionId::new(unique("session")))
         .await
         .expect("query header");
 
@@ -45,7 +46,9 @@ async fn find_session_header_builds_a_header_from_requests_alone() {
     spec.model = "claude-header-model";
     insert_request(&db.pool, &spec).await;
 
-    let header = repo::find_session_header(&db.pool, &SessionId::new(session.clone()))
+    let header = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool)
+        .analytics
+        .find_session_header(&SessionId::new(session.clone()))
         .await
         .expect("query header")
         .expect("header present");
@@ -77,7 +80,9 @@ async fn find_session_header_builds_a_header_from_a_summary_alone() {
     spec.ai_title = Some("Refactor the parser");
     insert_summary(&db.pool, &spec).await;
 
-    let header = repo::find_session_header(&db.pool, &SessionId::new(session.clone()))
+    let header = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool)
+        .analytics
+        .find_session_header(&SessionId::new(session.clone()))
         .await
         .expect("query header")
         .expect("header present");
@@ -101,7 +106,9 @@ async fn find_session_header_falls_back_to_started_at_when_the_session_never_end
     spec.started_at = Some(started);
     insert_summary(&db.pool, &spec).await;
 
-    let header = repo::find_session_header(&db.pool, &SessionId::new(session))
+    let header = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool)
+        .analytics
+        .find_session_header(&SessionId::new(session))
         .await
         .expect("query header")
         .expect("header present");
@@ -130,7 +137,9 @@ async fn find_session_header_prefers_the_summary_over_the_request_rollup() {
     summary.status = Some("completed");
     insert_summary(&db.pool, &summary).await;
 
-    let header = repo::find_session_header(&db.pool, &SessionId::new(session))
+    let header = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool)
+        .analytics
+        .find_session_header(&SessionId::new(session))
         .await
         .expect("query header")
         .expect("header present");
@@ -150,7 +159,9 @@ async fn find_session_header_joins_the_display_name_and_groups() {
     let session = unique("session");
     insert_summary(&db.pool, &SummarySpec::open(&session, &user)).await;
 
-    let header = repo::find_session_header(&db.pool, &SessionId::new(session))
+    let header = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool)
+        .analytics
+        .find_session_header(&SessionId::new(session))
         .await
         .expect("query header")
         .expect("header present");
@@ -169,7 +180,9 @@ async fn get_session_kpis_returns_zeroes_for_a_session_with_no_requests() {
         return;
     };
 
-    let kpis = repo::get_session_kpis(&db.pool, &SessionId::new(unique("session")))
+    let kpis = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool)
+        .analytics
+        .get_session_kpis(&SessionId::new(unique("session")))
         .await
         .expect("query kpis");
 
@@ -198,7 +211,9 @@ async fn get_session_kpis_sums_tokens_cost_and_counts_distinct_children() {
         insert_request(&db.pool, &spec).await;
     }
 
-    let kpis = repo::get_session_kpis(&db.pool, &SessionId::new(session))
+    let kpis = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool)
+        .analytics
+        .get_session_kpis(&SessionId::new(session))
         .await
         .expect("query kpis");
 

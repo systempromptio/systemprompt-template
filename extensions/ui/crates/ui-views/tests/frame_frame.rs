@@ -119,7 +119,7 @@ fn compact_is_a_page_under_a_drawer() {
     );
     assert_eq!(drawer.role, "dialog");
     assert!(
-        (width(&drawer) - PHONE.0 * 0.85).abs() < 0.5,
+        PHONE.0.mul_add(-0.85, width(&drawer)).abs() < 0.5,
         "about 85 percent wide"
     );
     assert!(drawer.rect[0].abs() < 0.5 && scrim.opacity > 0.99);
@@ -357,7 +357,7 @@ fn window_chords_send_their_intents() {
     }
     let mut host = Host::new(BRAND, false);
     assert!(!frame_key(&mut host, &chord('z'), FrameOffers::ALL, apply));
-    assert!(host.intents.is_empty());
+    assert_eq!(host.intents.len(), 0);
 }
 
 #[test]
@@ -373,6 +373,10 @@ fn the_frame_owns_the_palette_chord_while_focus_is_inside() {
 }
 
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "one element tree or match, read top to bottom"
+)]
 fn every_intent_has_a_binding_or_a_palette_entry() {
     let host = Host::new(BRAND, false);
     let id = host.ids[0].clone();
@@ -391,12 +395,11 @@ fn every_intent_has_a_binding_or_a_palette_entry() {
         FrameIntent::ShowStatus,
         FrameIntent::RetrySessions,
         FrameIntent::OpenHome,
-        FrameIntent::SelectTab(id.clone()),
-        FrameIntent::CloseTab(id.clone()),
-        FrameIntent::NextTab,
-        FrameIntent::PreviousTab,
+        FrameIntent::CloseSession(id.clone()),
+        FrameIntent::NextOpenSession,
+        FrameIntent::PrevOpenSession,
         FrameIntent::SignOut,
-        FrameIntent::CloseOtherTabs(id.clone()),
+        FrameIntent::CloseOtherSessions(id.clone()),
         FrameIntent::SessionAction(id, SessionMenuAction::Rename),
         FrameIntent::ConfirmDelete,
         FrameIntent::CancelDelete,
@@ -415,7 +418,7 @@ fn every_intent_has_a_binding_or_a_palette_entry() {
         FrameIntent::PrevUnseen,
         FrameIntent::NextUnseen,
         FrameIntent::SearchSessions,
-        FrameIntent::ReopenClosedTab,
+        FrameIntent::ReopenClosedSession,
         FrameIntent::ToggleFullscreen,
         FrameIntent::About,
         FrameIntent::ExportLogs,
@@ -423,6 +426,13 @@ fn every_intent_has_a_binding_or_a_palette_entry() {
         FrameIntent::ZoomIn,
         FrameIntent::ZoomOut,
         FrameIntent::ZoomReset,
+        FrameIntent::CheckForUpdates,
+        FrameIntent::UpdateDownload,
+        FrameIntent::UpdateCancel,
+        FrameIntent::UpdateRestart,
+        FrameIntent::UpdateLater,
+        FrameIntent::ShowReleaseNotes,
+        FrameIntent::SelectLayer("pane.drive".to_owned()),
     ];
     let table = frame_commands();
     for intent in &all {

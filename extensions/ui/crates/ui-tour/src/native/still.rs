@@ -13,6 +13,7 @@
 
 use crate::capture::Capture;
 use crate::drawn::{Drawn, name};
+use crate::error::RuleViolation;
 
 fn glyphs(all: &[Drawn], i: usize) -> Vec<&str> {
     all.iter()
@@ -33,34 +34,45 @@ pub(super) fn rolling(all: &[Drawn]) -> Option<&Drawn> {
     })
 }
 
-pub(super) fn check(got: &Capture) -> Result<(), String> {
+pub(super) fn check(got: &Capture) -> Result<(), RuleViolation> {
     let w = &got.witness;
     if let Some(flight) = w.matched.first() {
-        return Err(format!(
+        return Err(RuleViolation::new(format!(
             "a shared-element flight from {flight} that is not a connected animation"
-        ));
+        )));
     }
     if let Some(stagger) = w.staggered.first() {
-        return Err(format!("a stagger past Fluent's bound: {stagger}"));
+        return Err(RuleViolation::new(format!(
+            "a stagger past Fluent's bound: {stagger}"
+        )));
     }
     if let Some(off) = w.off_token.first() {
-        return Err(format!("a duration outside the motion tokens: {off}"));
+        return Err(RuleViolation::new(format!(
+            "a duration outside the motion tokens: {off}"
+        )));
     }
     if w.reduced {
         if let Some(flight) = w.connected.first() {
-            return Err(format!(
+            return Err(RuleViolation::new(format!(
                 "a connected flight from {flight} under reduced motion"
-            ));
+            )));
         }
         if let Some(stagger) = w.staggers.first() {
-            return Err(format!("a stagger under reduced motion: {stagger}"));
+            return Err(RuleViolation::new(format!(
+                "a stagger under reduced motion: {stagger}"
+            )));
         }
         if let Some(timed) = w.timed.first() {
-            return Err(format!("{timed} under reduced motion; it lands at once"));
+            return Err(RuleViolation::new(format!(
+                "{timed} under reduced motion; it lands at once"
+            )));
         }
     }
     if let Some(d) = rolling(&got.drawn) {
-        return Err(format!("{:?} is a rolling figure", name(d)));
+        return Err(RuleViolation::new(format!(
+            "{:?} is a rolling figure",
+            name(d)
+        )));
     }
     Ok(())
 }

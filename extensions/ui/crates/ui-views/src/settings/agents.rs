@@ -18,8 +18,7 @@ const AGENT_KEY: &str = "default-agent";
 fn words(
     t: &Tokens,
     key: &str,
-    name: &str,
-    source: CatalogSource,
+    (name, source): (&str, CatalogSource),
     about: &str,
     size: SizeClass,
 ) -> El {
@@ -107,16 +106,19 @@ fn choice<S: 'static>(
         .hover_fill(k.c.hover)
         .on_press(move |st: &mut S| send(st, SettingsIntent::SetDefaultAgent(id.clone())))
         .child(dot)
-        .child(words(t, &key, &a.name, a.source, about(a), size));
+        .child(words(t, &key, (&a.name, a.source), about(a), size));
     k.interactive(item)
         .focus_ring(s.xxs, s.none, k.c.border_focus)
 }
 
+#[expect(
+    clippy::needless_pass_by_value,
+    reason = "a callback signature takes it by value"
+)]
 fn plain(
     t: &Tokens,
     key: String,
-    name: &str,
-    source: CatalogSource,
+    (name, source): (&str, CatalogSource),
     what: &str,
     size: SizeClass,
 ) -> El {
@@ -129,22 +131,11 @@ fn plain(
         .min_h(touch_height(t, size))
         .px(s.sm)
         .center_y()
-        .child(words(t, &key, name, source, what, size))
+        .child(words(t, &key, (name, source), what, size))
 }
 
-fn group(t: &Tokens, key: &str, title: &str, list: El, size: SizeClass) -> El {
-    col()
-        .key(format!("{key}-group"))
-        .w_full()
-        .gap(t.layout.space.xs)
-        .child(
-            typography::body_strong(t, size, title.to_owned())
-                .key(format!("{key}-title"))
-                .role("heading")
-                .level(3)
-                .label(title.to_owned()),
-        )
-        .child(list)
+fn group(t: &Tokens, key: &str, title: &str, list: El, _size: SizeClass) -> El {
+    super::layout::card(t, key, Some(title), vec![list])
 }
 
 fn leading<S: 'static>(
@@ -185,8 +176,7 @@ fn subagents(t: &Tokens, model: &SettingsModel<'_>, size: SizeClass) -> Option<E
             plain(
                 t,
                 format!("agent-{}", a.id.as_str()),
-                &a.name,
-                a.source,
+                (&a.name, a.source),
                 about(a),
                 size,
             )
@@ -220,8 +210,7 @@ fn skills(t: &Tokens, model: &SettingsModel<'_>, size: SizeClass) -> El {
                 plain(
                     t,
                     format!("skill-{}", k.id.as_str()),
-                    &k.name,
-                    k.source,
+                    (&k.name, k.source),
                     &k.description,
                     size,
                 )

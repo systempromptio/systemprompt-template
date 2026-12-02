@@ -12,7 +12,7 @@ fn dot(t: &Tokens, tone: Tone) -> El {
     page(t, StatusDot::new("status", tone, "Connected").build(t))
 }
 
-pub const STORIES: &[Story] = &[
+pub(super) const STORIES: &[Story] = &[
     story!(
         "spinner/default",
         "Spinner",

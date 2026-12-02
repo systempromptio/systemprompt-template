@@ -11,7 +11,7 @@ use systemprompt_ui_views::drive::{
 use systemprompt_ui_views::frame::SizeClass;
 
 use crate::drive_host::{DriveApp, view};
-use crate::library_support::{
+use crate::views_support::{
     BRAND, REGULAR, assert_state, assert_still, find, fixture, has, matrix, run, sizes,
 };
 
@@ -24,7 +24,7 @@ fn pages() -> Vec<DrivePage> {
     let mut stale = fixture::drive(DriveRead::Offline {
         saved: Some("today at 08:40".to_owned()),
     });
-    stale.sync = Default::default();
+    stale.sync = systemprompt_ui_views::drive::SyncProgress::default();
     let mut offline = fixture::drive(DriveRead::Offline { saved: None });
     offline.entries.clear();
     vec![

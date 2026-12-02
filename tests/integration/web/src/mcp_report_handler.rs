@@ -2,13 +2,13 @@
 //! four fixed commands: callers choose only the lookback period, and one
 //! failed source must leave the other deterministic report data available.
 
-use std::path::PathBuf;
-
 use systemprompt::extension::mcp::McpToolHandler;
 use systemprompt::identifiers::{AgentName, ContextId, McpExecutionId, SessionId, TraceId};
 use systemprompt::models::execution::context::RequestContext;
 use systemprompt_mcp_agent::CliLocation;
-use systemprompt_mcp_agent::reports::{ReportHandler, ReportInput, ReportKind};
+use systemprompt_mcp_agent::reports::{Report, ReportInput, ReportKind};
+use systemprompt_mcp_agent::typed::CliTool;
+use template_test_common::fixture::fake_cli;
 
 fn shell_quote(path: &std::path::Path) -> String {
     // `/bin/sh` sees the generated path as syntax. Quote embedded apostrophes
@@ -26,21 +26,6 @@ fn context() -> RequestContext {
     )
 }
 
-fn fake_cli(dir: &tempfile::TempDir, body: &str) -> CliLocation {
-    let path = dir.path().join("systemprompt");
-    std::fs::write(&path, format!("#!/bin/sh\n{body}\n")).expect("write CLI fixture");
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::PermissionsExt as _;
-        std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755))
-            .expect("make fixture executable");
-    }
-    CliLocation {
-        bin: path,
-        workdir: PathBuf::from(dir.path()),
-    }
-}
-
 async fn run(cli: &CliLocation) -> (systemprompt_mcp_agent::reports::ReportOutput, String) {
     run_with_days(cli, 7)
         .await
@@ -51,19 +36,16 @@ async fn run_with_days(
     cli: &CliLocation,
     days: u16,
 ) -> Result<(systemprompt_mcp_agent::reports::ReportOutput, String), rmcp::ErrorData> {
-    ReportHandler {
-        cli,
-        token: "report-test-token",
-    }
-    .handle(
-        ReportInput {
-            report: ReportKind::Costs,
-            days,
-        },
-        &context(),
-        &McpExecutionId::new("report-exec"),
-    )
-    .await
+    CliTool::<Report>::new(cli, "report-test-token")
+        .handle(
+            ReportInput {
+                report: ReportKind::Costs,
+                days,
+            },
+            &context(),
+            &McpExecutionId::new("report-exec"),
+        )
+        .await
 }
 
 #[tokio::test]

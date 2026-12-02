@@ -2,8 +2,6 @@
 //! of the parsed diff the screen models carry, so this crate needs no engine;
 //! the views fill it from that model.
 
-use std::fmt::Write as _;
-
 use crate::theme::rune_kit::diff::{FileDiff, parse};
 
 /// What happened to a file.
@@ -49,9 +47,11 @@ pub struct DiffHunk {
     pub lines: Vec<DiffLine>,
 }
 
-/// Both sides of a file in full. With them the view diffs the texts itself
-/// and folds the unchanged regions with controls to expand them; without
-/// them it shows the hunks as given, with nothing to expand into.
+/// Both sides of a file in full.
+///
+/// With them the view diffs the texts itself and folds the unchanged regions
+/// with controls to expand them; without them it shows the hunks as given, with
+/// nothing to expand into.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct DiffContents {
     pub old: String,
@@ -123,15 +123,13 @@ impl DiffFile {
                 (format!("a/{p}"), "/dev/null".to_owned())
             },
             DiffStatus::Renamed { from } => {
-                // Why: discard-ok: writing into a String cannot fail.
-                let _ = write!(out, "rename from {from}\nrename to {p}\n");
+                out.push_str(&format!("rename from {from}\nrename to {p}\n"));
                 (format!("a/{from}"), format!("b/{p}"))
             },
             DiffStatus::Modified => (format!("a/{p}"), format!("b/{p}")),
         };
         if !self.hunks.is_empty() {
-            // Why: discard-ok: writing into a String cannot fail.
-            let _ = write!(out, "--- {minus}\n+++ {plus}\n");
+            out.push_str(&format!("--- {minus}\n+++ {plus}\n"));
         }
         for hunk in &self.hunks {
             hunk.write(&mut out);
@@ -141,7 +139,7 @@ impl DiffFile {
 }
 
 impl DiffHunk {
-    pub fn new(old_start: u32, new_start: u32) -> Self {
+    pub const fn new(old_start: u32, new_start: u32) -> Self {
         Self {
             old_start,
             new_start,
@@ -166,16 +164,13 @@ impl DiffHunk {
                 start
             }
         };
-        // Why: discard-ok: writing into a String cannot fail.
-        let _ = write!(
-            out,
+        out.push_str(&format!(
             "@@ -{},{old_count} +{},{new_count} @@",
             start(self.old_start, old_count),
             start(self.new_start, new_count)
-        );
+        ));
         if !self.section.is_empty() {
-            // Why: discard-ok: writing into a String cannot fail.
-            let _ = write!(out, " {}", self.section);
+            out.push_str(&format!(" {}", self.section));
         }
         out.push('\n');
         for line in &self.lines {
@@ -184,8 +179,7 @@ impl DiffHunk {
                 DiffLineKind::Added => '+',
                 DiffLineKind::Removed => '-',
             };
-            // Why: discard-ok: writing into a String cannot fail.
-            let _ = writeln!(out, "{mark}{}", line.text);
+            out.push_str(&format!("{mark}{}\n", line.text));
         }
     }
 }

@@ -20,12 +20,16 @@
 //! instance; `slot` the composer's place given to a held request or a failed
 //! send; `layout` the reading preferences; `zoom` the window's zoom and `look`
 //! the follow-up, reduce motion and the withheld font size; `gate_update`
-//! an instance that serves no desktop app and a build below its floor.
+//! an instance that serves no desktop app and a build below its floor;
+//! `update_machine`, `update_intents`, `update_marker`, `whats_new` and
+//! `update_e2e` the desktop update.
 
 mod account;
 mod account_menu;
+mod approvals_drawn;
 mod asks;
 mod brain;
+mod brain_instance;
 mod closed_tabs;
 mod columns;
 mod composer;
@@ -33,23 +37,34 @@ mod details;
 mod docks;
 mod drafts;
 mod drive;
+mod drive_parts;
+mod drive_tree;
 mod edits;
+mod empty_session;
 mod gate_update;
 mod governance;
+mod governance_instance;
+mod header_round;
 mod history;
+mod inbox;
+mod instance_down;
 mod key_trust;
+mod layers;
 mod layout;
 mod links;
 mod look;
 mod menubar;
 mod motion;
 mod navigation_commands;
+mod notice_leads;
 mod notifications;
 mod palette;
+mod pane_drawn;
 mod pickers;
 mod prefs;
 mod project;
 mod projects;
+mod proposals_settled;
 mod publishing;
 mod rules;
 mod session_menu;
@@ -62,10 +77,17 @@ mod stream;
 mod sync_wait;
 mod tabs;
 mod toasts;
+mod update_e2e;
+mod update_intents;
+mod update_machine;
+mod update_marker;
+mod whats_new;
 mod window;
+mod work_artifact_keys;
 mod work_artifacts;
 mod work_pane;
 mod work_proposals;
+mod work_receipts;
 mod zoom;
 
 use systemprompt_device::accounts::{AccountsSnapshot, ProbeResult, ProbedInstance};
@@ -145,7 +167,7 @@ fn a_first_launch_opens_on_the_welcome_with_the_field_empty() {
         app.gate.as_ref().map(|g| &g.stage),
         Some(&SignInStage::Welcome)
     );
-    assert!(app.address.text.is_empty());
+    assert_eq!(app.address.text, "");
     assert_eq!(
         app.default_instance.as_deref(),
         Some("https://systemprompt.io")
@@ -242,7 +264,7 @@ fn a_send_from_home_starts_a_session_and_follows_its_run() {
         id: session(1),
         result: Ok(()),
     });
-    assert!(app.composer.draft.text.is_empty());
+    assert_eq!(app.composer.draft.text, "");
     assert_eq!(app.composer.phase, SendPhase::Streaming);
     app.open = Some(super::OpenSession::new(session(1)));
     app.on(Event::Engine(vec![EngineEvent::Status {

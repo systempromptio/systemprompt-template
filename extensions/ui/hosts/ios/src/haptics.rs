@@ -1,7 +1,8 @@
-//! Haptics Rune asks for (`Tx::haptic`), as the one-byte codes the Swift
-//! shell plays with `UIFeedbackGenerator`s on its own view. Rune leaves
-//! playing them to the host: iOS wants the generator made with the host's view
-//! on the main thread.
+//! Haptics Rune asks for (`Tx::haptic`), as the one-byte codes the Swift shell
+//! plays with `UIFeedbackGenerator`s on its own view.
+//!
+//! Rune leaves playing them to the host: iOS wants the generator made with the
+//! host's view on the main thread.
 
 use systemprompt_ui_components::theme::rune::{Haptic, HapticOutcome, ImpactStrength};
 use systemprompt_ui_phone::HapticKind;
@@ -30,10 +31,6 @@ pub const fn code(haptic: Haptic) -> u8 {
     }
 }
 
-/// The code for a haptic the phone shell asks of the device
-/// (`DevicePlatform::haptic`): a decision that went through is a success, a
-/// denial a warning, a refused action an error, and the step that asks to
-/// confirm a widening a rigid tap.
 pub const fn phone_code(kind: HapticKind) -> u8 {
     match kind {
         HapticKind::Commit => NOTIFY_SUCCESS,

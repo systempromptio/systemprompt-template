@@ -13,11 +13,11 @@ use std::sync::Arc;
 use axum::extract::{Extension, Query, State};
 use axum::response::Response;
 use serde::Deserialize;
-use sqlx::PgPool;
 
 use crate::error::{AdminHtmlResult, AdminResult};
 use crate::handlers::ssr::types as charts;
 use crate::handlers::ssr::types::BreadcrumbView;
+use crate::repositories::AdminRepositories;
 use crate::templates::AdminTemplateEngine;
 use crate::types::{MarketplaceContext, UserContext};
 use crate::util::time_range::TimeRange;
@@ -89,7 +89,7 @@ pub(crate) async fn analytics_requests_page(
     Extension(user_ctx): Extension<UserContext>,
     Extension(mkt_ctx): Extension<MarketplaceContext>,
     Extension(engine): Extension<AdminTemplateEngine>,
-    State(pool): State<Arc<PgPool>>,
+    State(repos): State<Arc<AdminRepositories>>,
     Query(mut query): Query<RequestsQuery>,
 ) -> AdminHtmlResult<Response> {
     if !user_ctx.is_console {
@@ -103,16 +103,16 @@ pub(crate) async fn analytics_requests_page(
         query.group.as_deref(),
         query.project.as_deref(),
     );
-    let scope = crate::repositories::scope::membership::get_subject_scope(&pool, &request).await?;
+    let scope = repos.scope.get_subject_scope(&request).await?;
     let filter = view::filter_from_query(&query, scope);
     let sort = view::sort_from_query(&query);
     let page = query.page.unwrap_or(0).max(0);
     let offset = page * PAGE_SIZE;
 
-    let (range, auto_widened) = data::resolve_range(&pool, &query).await;
+    let (range, auto_widened) = data::resolve_range(&repos, &query).await;
 
     let fetched = data::load_requests_data(
-        &pool,
+        &repos,
         data::RequestsPageQuery {
             tab,
             filter: &filter,
@@ -124,7 +124,7 @@ pub(crate) async fn analytics_requests_page(
     )
     .await;
 
-    let scope_filter = view::scope_filter(&pool, &user_ctx, &request, &query).await;
+    let scope_filter = view::scope_filter(&repos, &user_ctx, &request, &query).await;
     let ctx = page_context(PageInput {
         scope_filter,
         query: &query,
@@ -148,7 +148,7 @@ pub(crate) async fn analytics_requests_page(
 // Why: the export is the table the log shows — same scope, filter and sort —
 // so the dataset reads the page's own query type rather than a second one.
 pub(crate) async fn export_rows(
-    pool: &PgPool,
+    repos: &AdminRepositories,
     user_ctx: &UserContext,
     mut query: RequestsQuery,
     range: TimeRange,
@@ -163,17 +163,17 @@ pub(crate) async fn export_rows(
         query.group.as_deref(),
         query.project.as_deref(),
     );
-    let scope = crate::repositories::scope::membership::get_subject_scope(pool, &request).await?;
+    let scope = repos.scope.get_subject_scope(&request).await?;
     let filter = view::filter_from_query(&query, scope);
     let page = crate::repositories::analytics::requests::RequestPage {
         sort: view::sort_from_query(&query),
         limit,
         offset: 0,
     };
-    Ok(
-        crate::repositories::analytics::requests::list_requests_paged(pool, &filter, range, page)
-            .await?,
-    )
+    Ok(repos
+        .analytics
+        .list_requests_paged(&filter, range, page)
+        .await?)
 }
 
 // Why: with no range in the URL the page shows the window `resolve_range`

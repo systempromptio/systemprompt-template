@@ -2,14 +2,15 @@
 use systemprompt::identifiers::{JobName, ScheduledJobId};
 
 use chrono::{DateTime, Utc};
-use sqlx::PgPool;
 
+use crate::repositories::JobsRepository;
 use crate::types::JobSummary;
 
-pub async fn list_jobs(pool: &PgPool) -> Result<Vec<JobSummary>, sqlx::Error> {
-    sqlx::query_as!(
-        JobSummary,
-        r#"
+impl JobsRepository {
+    pub async fn list_jobs(&self) -> Result<Vec<JobSummary>, sqlx::Error> {
+        sqlx::query_as!(
+            JobSummary,
+            r#"
         SELECT
             id AS "id!: ScheduledJobId",
             job_name AS "job_name!: JobName",
@@ -25,9 +26,24 @@ pub async fn list_jobs(pool: &PgPool) -> Result<Vec<JobSummary>, sqlx::Error> {
         FROM scheduled_jobs
         ORDER BY job_name
         "#,
-    )
-    .fetch_all(pool)
-    .await
+        )
+        .fetch_all(&self.pool)
+        .await
+    }
+
+    pub async fn find_job_run(&self, job_name: &str) -> Result<Option<JobRunSummary>, sqlx::Error> {
+        sqlx::query_as!(
+            JobRunSummary,
+            r"
+        SELECT last_run, next_run, last_status, last_error, last_message
+        FROM scheduled_jobs
+        WHERE job_name = $1
+        ",
+            job_name
+        )
+        .fetch_optional(&self.pool)
+        .await
+    }
 }
 
 /// One scheduled job's last run as `scheduled_jobs` records it, with the
@@ -40,21 +56,4 @@ pub struct JobRunSummary {
     pub last_status: Option<String>,
     pub last_error: Option<String>,
     pub last_message: Option<String>,
-}
-
-pub async fn find_job_run(
-    pool: &PgPool,
-    job_name: &str,
-) -> Result<Option<JobRunSummary>, sqlx::Error> {
-    sqlx::query_as!(
-        JobRunSummary,
-        r"
-        SELECT last_run, next_run, last_status, last_error, last_message
-        FROM scheduled_jobs
-        WHERE job_name = $1
-        ",
-        job_name
-    )
-    .fetch_optional(pool)
-    .await
 }

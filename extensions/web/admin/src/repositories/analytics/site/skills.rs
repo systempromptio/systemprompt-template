@@ -13,11 +13,11 @@
 //! skills is counted under both, so the rows must never be summed. The totals
 //! query deduplicates conversations and requests for the honest window figure.
 
-use sqlx::PgPool;
 
 use crate::util::time_range::TimeRange;
 
 use super::SiteScope;
+use crate::repositories::AnalyticsRepository;
 
 #[derive(Debug, Clone)]
 pub struct SkillStatsRow {
@@ -37,45 +37,73 @@ pub struct SkillStatsRow {
     pub conversation_tokens: i64,
 }
 
-pub async fn list_skill_stats(
-    pool: &PgPool,
-    range: TimeRange,
-    scope: &SiteScope,
-    limit: i64,
-    offset: i64,
-) -> Result<(Vec<SkillStatsRow>, i64), sqlx::Error> {
-    let rows = sqlx::query_file!(
-        "src/repositories/analytics/site/skills.sql",
-        range.from,
-        range.to,
-        scope.scope.as_sql(),
-        scope.user_id_str(),
-        limit,
-        offset,
-    )
-    .fetch_all(pool)
-    .await?;
+impl AnalyticsRepository {
+    pub async fn list_skill_stats(
+        &self,
+        range: TimeRange,
+        scope: &SiteScope,
+        limit: i64,
+        offset: i64,
+    ) -> Result<(Vec<SkillStatsRow>, i64), sqlx::Error> {
+        let rows = sqlx::query_file!(
+            "src/repositories/analytics/site/skills.sql",
+            range.from,
+            range.to,
+            scope.scope.as_sql(),
+            scope.user_id_str(),
+            limit,
+            offset,
+        )
+        .fetch_all(&self.pool)
+        .await?;
 
-    let total = rows.first().map_or(0, |r| r.total);
-    Ok((
-        rows.into_iter()
-            .map(|r| SkillStatsRow {
-                skill: r.skill,
-                resource_id: r.resource_id,
-                invocations: r.invocations,
-                slash_invocations: r.slash,
-                tool_invocations: r.tool,
-                attributed_invocations: r.attributed,
-                distinct_users: r.distinct_users,
-                conversations: r.conversations,
-                requests: r.requests,
-                priced_requests: r.priced_requests,
-                conversation_cost_microdollars: r.cost,
-                conversation_tokens: r.tokens,
-            })
-            .collect(),
-        total,
-    ))
+        let total = rows.first().map_or(0, |r| r.total);
+        Ok((
+            rows.into_iter()
+                .map(|r| SkillStatsRow {
+                    skill: r.skill,
+                    resource_id: r.resource_id,
+                    invocations: r.invocations,
+                    slash_invocations: r.slash,
+                    tool_invocations: r.tool,
+                    attributed_invocations: r.attributed,
+                    distinct_users: r.distinct_users,
+                    conversations: r.conversations,
+                    requests: r.requests,
+                    priced_requests: r.priced_requests,
+                    conversation_cost_microdollars: r.cost,
+                    conversation_tokens: r.tokens,
+                })
+                .collect(),
+            total,
+        ))
+    }
+
+    pub async fn get_skill_totals(
+        &self,
+        range: TimeRange,
+        scope: &SiteScope,
+    ) -> Result<SkillTotals, sqlx::Error> {
+        let row = sqlx::query_file!(
+            "src/repositories/analytics/site/skills_totals.sql",
+            range.from,
+            range.to,
+            scope.scope.as_sql(),
+            scope.user_id_str(),
+        )
+        .fetch_one(&self.pool)
+        .await?;
+
+        Ok(SkillTotals {
+            invocations: row.invocations,
+            attributed_invocations: row.attributed,
+            distinct_skills: row.skills,
+            distinct_users: row.users,
+            conversations: row.conversations,
+            requests: row.requests,
+            conversation_cost_microdollars: row.cost,
+        })
+    }
 }
 
 /// The window's totals across every skill, with conversations and requests
@@ -89,30 +117,4 @@ pub struct SkillTotals {
     pub conversations: i64,
     pub requests: i64,
     pub conversation_cost_microdollars: i64,
-}
-
-pub async fn get_skill_totals(
-    pool: &PgPool,
-    range: TimeRange,
-    scope: &SiteScope,
-) -> Result<SkillTotals, sqlx::Error> {
-    let row = sqlx::query_file!(
-        "src/repositories/analytics/site/skills_totals.sql",
-        range.from,
-        range.to,
-        scope.scope.as_sql(),
-        scope.user_id_str(),
-    )
-    .fetch_one(pool)
-    .await?;
-
-    Ok(SkillTotals {
-        invocations: row.invocations,
-        attributed_invocations: row.attributed,
-        distinct_skills: row.skills,
-        distinct_users: row.users,
-        conversations: row.conversations,
-        requests: row.requests,
-        conversation_cost_microdollars: row.cost,
-    })
 }

@@ -29,6 +29,7 @@ pub const REPLY_KEY: &str = "thread-reply";
 const LOADING_LINES: usize = 2;
 
 /// The host's reply field: the text and where an edit to it goes.
+#[derive(Debug)]
 pub struct ReplyBox<'a, S> {
     pub text: &'a TextEdit,
     pub edit: for<'b> fn(&'b mut S) -> &'b mut TextEdit,

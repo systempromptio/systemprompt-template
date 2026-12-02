@@ -23,8 +23,8 @@ mod key;
 mod steps;
 mod strings;
 
-pub const SIGNIN_KEY: &str = "signin";
-pub const HEADING_KEY: &str = "signin-heading";
+pub(super) const SIGNIN_KEY: &str = "signin";
+pub(super) const HEADING_KEY: &str = "signin-heading";
 // Why: the card's measure at Regular in the theme's tall rows: an address
 // and its error each fit one line.
 const CARD_IN_ROWS: f32 = 11.0;
@@ -96,7 +96,7 @@ fn step(c: &Ctx<'_>, s: &PhoneState) -> Step {
     }
 }
 
-pub fn sign_in(c: &Ctx<'_>, s: &PhoneState) -> El {
+pub(super) fn sign_in(c: &Ctx<'_>, s: &PhoneState) -> El {
     let sp = &c.t.layout.space;
     let Step {
         heading,

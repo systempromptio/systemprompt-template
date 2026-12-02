@@ -5,6 +5,7 @@
 //! the event is persisted so a slow analysis never stalls the caller's hook.
 
 use crate::env::AdminEnv;
+use crate::repositories::AdminRepositories;
 
 pub(crate) mod ai_context;
 pub(crate) mod ai_summary;
@@ -32,7 +33,6 @@ use axum::http::request::Parts;
 use axum::http::{HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Response};
 use sha2::Digest;
-use sqlx::PgPool;
 use std::sync::Arc;
 use systemprompt::ai::AiService;
 use systemprompt::identifiers::{PluginId, SessionId, UserId};
@@ -69,7 +69,7 @@ impl<S: Send + Sync> FromRequestParts<S> for HookServices {
 pub(crate) async fn handle_hook_track(
     services: HookServices,
     Query(track): Query<TrackQuery>,
-    State(pool): State<Arc<PgPool>>,
+    State(repos): State<Arc<AdminRepositories>>,
     headers: HeaderMap,
     // JSON: protocol boundary — the third-party hook envelope, parsed into typed
     // events by `HookEventPayload::from_value` after the raw copy is retained
@@ -99,7 +99,7 @@ pub(crate) async fn handle_hook_track(
     payload.delivery_id().map_err(AdminError::BadRequest)?;
     log_payload_warnings(&payload, &warnings);
 
-    let was_inserted = insert_hook_event(&pool, &user_id, &plugin_id, &payload).await?;
+    let was_inserted = insert_hook_event(&repos, &user_id, &plugin_id, &payload).await?;
     if !was_inserted {
         tracing::trace!(
             plugin_id = %plugin_id,
@@ -110,7 +110,7 @@ pub(crate) async fn handle_hook_track(
     }
 
     dispatch_inserted_event(&DispatchContext {
-        pool: &pool,
+        repos: &repos,
         user_id: &user_id,
         payload: &payload,
         event_hub: &event_hub,
@@ -125,8 +125,7 @@ pub(crate) async fn handle_hook_track(
     {
         execution::spawn_ingest(Arc::clone(ingest), request);
     }
-    crate::repositories::dashboard::usage_aggregations::ingestion::drain_ingestion_outbox(&pool)
-        .await?;
+    repos.dashboard.drain_ingestion_outbox().await?;
     Ok(StatusCode::OK.into_response())
 }
 
@@ -141,7 +140,7 @@ fn log_payload_warnings(payload: &HookEventPayload, warnings: &[String]) {
 }
 
 struct DispatchContext<'a> {
-    pool: &'a PgPool,
+    repos: &'a AdminRepositories,
     user_id: &'a UserId,
     payload: &'a HookEventPayload,
     event_hub: &'a EventHub,
@@ -153,7 +152,7 @@ async fn dispatch_inserted_event(ctx: &DispatchContext<'_>) {
     let content_bytes = helpers::compute_content_bytes(ctx.payload);
     let loc_delta = loc::compute_loc_delta(ctx.payload);
     processing::process_inserted_event(&processing::ProcessInsertedEventParams {
-        pool: ctx.pool,
+        repos: ctx.repos,
         user_id: ctx.user_id,
         session_id: &SessionId::new(ctx.payload.session_id()),
         event_type: ctx.payload.event_name(),
@@ -171,7 +170,7 @@ async fn dispatch_inserted_event(ctx: &DispatchContext<'_>) {
 }
 
 async fn insert_hook_event(
-    pool: &PgPool,
+    repos: &AdminRepositories,
     user_id: &UserId,
     plugin_id: &PluginId,
     payload: &HookEventPayload,
@@ -216,5 +215,8 @@ async fn insert_hook_event(
         loc_removed: loc_delta.removed,
     };
 
-    webhook::insert_plugin_usage_event(pool, &usage_params).await
+    repos
+        .marketplace
+        .insert_plugin_usage_event(&usage_params)
+        .await
 }

@@ -64,7 +64,7 @@ pub fn reading() -> Reading {
 }
 
 // Why: what a row that opens in place needs besides its own part.
-pub struct Ctx<'a, S> {
+pub(crate) struct Ctx<'a, S> {
     pub t: &'a Tokens,
     pub key: &'a str,
     pub open: bool,
@@ -84,8 +84,7 @@ fn is_tool(state: &TranscriptState, i: Option<usize>) -> bool {
 fn with_actions<S: 'static>(
     t: &Tokens,
     state: &TranscriptState,
-    (i, message, user): (usize, &str, bool),
-    streaming: bool,
+    (i, message, user, streaming): (usize, &str, bool, bool),
     body: El,
     send: Dispatch<S>,
 ) -> El {
@@ -108,7 +107,11 @@ fn with_actions<S: 'static>(
     ))
 }
 
-pub fn row<S: 'static>(
+#[expect(
+    clippy::too_many_lines,
+    reason = "one element tree or match, read top to bottom"
+)]
+pub(crate) fn row<S: 'static>(
     t: &Tokens,
     state: &TranscriptState,
     i: usize,
@@ -141,7 +144,7 @@ pub fn row<S: 'static>(
             let user = message::user(&ctx, text, files, (ago, at), fold);
             let blank = text.trim().is_empty();
             (
-                with_actions(t, state, (i, key, true), blank, user, send),
+                with_actions(t, state, (i, key, true, blank), user, send),
                 s.md,
                 s.md,
             )
@@ -164,7 +167,7 @@ pub fn row<S: 'static>(
                 },
             );
             (
-                with_actions(t, state, (i, id, false), *streaming, reply, send),
+                with_actions(t, state, (i, id, false, *streaming), reply, send),
                 s.sm,
                 s.sm,
             )
@@ -203,14 +206,13 @@ pub fn row<S: 'static>(
         RowKind::Held { call } => (held::waiting(t, call, size, send), s.xs, s.xs),
         RowKind::Compacted => (meta::compacted(t, size), s.sm, s.sm),
         RowKind::Error { message, error } => {
-            (meta::error(t, message, error, size, send), s.sm, s.sm)
+            let at = (key, ctx.open);
+            (meta::error(t, at, (message, error), size, send), s.sm, s.sm)
         },
         RowKind::Usage {
             message: id, total, ..
-        } => match meta::usage(t, id, *total, size) {
-            Some(line) => (line, s.none, s.xxs),
-            None => (col(), s.none, s.none),
-        },
+        } => meta::usage(t, id, *total, size)
+            .map_or_else(|| (col(), s.none, s.none), |line| (line, s.none, s.xxs)),
     };
     col()
         .key(key.to_owned())

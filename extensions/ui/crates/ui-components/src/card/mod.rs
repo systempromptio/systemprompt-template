@@ -1,7 +1,9 @@
 //! A raised container on the one surface: a title with an optional icon, a
-//! label, an optional figure, actions and any body. The figure is the card's
-//! headline, set largest in tabular digits, never above the theme's title
-//! step; the title names the card and the label says what the figure counts.
+//! label, an optional figure, actions and any body.
+//!
+//! The figure is the card's headline, set largest in tabular digits, never
+//! above the theme's title step; the title names the card and the label says
+//! what the figure counts.
 
 use crate::feedback::Tone;
 use crate::layout::hairline;
@@ -13,6 +15,10 @@ use crate::theme::rune::{El, Icon, TextStyle, col, el, icon, row, text};
 const TABULAR: &str = "'tnum' 1";
 
 /// A raised group with an accessible name from its title.
+#[expect(
+    missing_debug_implementations,
+    reason = "Rune elements and callbacks have no Debug"
+)]
 pub struct Card {
     key: String,
     title: Option<(String, Option<&'static Icon>)>,
@@ -81,7 +87,7 @@ impl Card {
             .role("group")
             .padding(s.md)
             .gap(s.xs)
-            .fill(crate::surface::fill(t, Elevation::Raised));
+            .fill(fill(t));
         if let Some(tone) = self.tone {
             card = card.child(rule(t, tone));
         }
@@ -145,4 +151,15 @@ fn rule(t: &Tokens, tone: Tone) -> El {
         .radius(t.layout.radius_full)
         .fill(colour)
         .a11y_hidden()
+}
+
+// Why: on the window's material a card is a subtle tint with its hairline,
+// the glass reading through (Fluent's settings card on Mica), never an
+// opaque white box; on an opaque ground it is the raised surface.
+fn fill(t: &Tokens) -> crate::theme::rune::Color {
+    if crate::environment::get().material {
+        crate::button::control_fill(t)
+    } else {
+        crate::surface::fill(t, Elevation::Raised)
+    }
 }

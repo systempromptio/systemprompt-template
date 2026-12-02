@@ -59,6 +59,10 @@ fn retry<S: 'static>(
     held.busy = retrying;
 }
 
+#[expect(
+    clippy::too_many_lines,
+    reason = "one element tree or match, read top to bottom"
+)]
 pub(super) fn held<S: 'static>(
     t: &Tokens,
     notice: &DockNotice,

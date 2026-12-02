@@ -51,20 +51,19 @@ current-generation Anthropic entries are:
 
 | Model | Input / output per million | Context | Max output |
 |---|---|---|---|
+| `claude-fable-5-2` | $8.00 / $40.00 | 1M | 128k |
 | `claude-opus-5-5` | $4.00 / $20.00 | 1M | 128k |
-| `claude-opus-5` | $5.00 / $25.00 | 1M | 128k |
-| `claude-sonnet-5` | $3.00 / $15.00 | 1M | 128k |
+| `claude-sonnet-5-5` | $2.00 / $10.00 | 1M | 128k |
+| `claude-haiku-5-5` | $0.10 / $0.50 | 1M | 128k |
 | `claude-fable-5` | $10.00 / $50.00 | 1M | 128k |
-| `claude-sonnet-4-6` | $3.00 / $15.00 | 1M | 128k |
-| `claude-haiku-4-5` | $1.00 / $5.00 | 200k | 64k |
+| `claude-opus-5` | $5.00 / $25.00 | 1M | 128k |
+| `claude-sonnet-5` | $2.00 / $10.00 | 1M | 128k |
 
-Earlier Claude 4.x Opus and Sonnet ids stay in the catalog at their own prices.
-`claude-haiku-4-5`, `claude-opus-4-5` and `claude-sonnet-4-5` carry their dated ids as
-aliases, so a client pinned to `claude-haiku-4-5-20251001` keeps working.
-`gateway.default_model` is `claude-sonnet-5[1m]`: the `[1m]` suffix is Claude Code's
-1M-context marker, which the bridge seeds into Claude Code and the gateway strips
-before routing, so the request reaches Anthropic as `claude-sonnet-5`. Without it
-Claude Code budgets 200k for every gateway model. Because `allow_unlisted_models`
+The Claude 4.x ids are retired from the catalog, so pickers list only the models
+above. Each is kept as a gateway alias to its 5.5 successor (Haiku to
+`claude-haiku-5-5`, Sonnet to `claude-sonnet-5-5`, Opus to `claude-opus-5-5`), dated
+ids included, so a client pinned to `claude-haiku-4-5-20251001` keeps working and is
+served, and billed, by the successor. `gateway.default_model` is `claude-opus-5-5`. Because `allow_unlisted_models`
 is `false`, a request naming an id that is not in the catalog is refused rather than
 silently forwarded.
 

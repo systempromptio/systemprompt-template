@@ -10,7 +10,7 @@ use systemprompt_harness::client::screen::governance::{
     DecisionRecord, InstanceName, PolicySource, Ruling, SyncLine,
 };
 use systemprompt_ui_views::frame::FrameIntent;
-use systemprompt_ui_views::frame::work::WorkSubject;
+use systemprompt_ui_views::frame::work::{WorkIntent, WorkSubject};
 use systemprompt_ui_views::governance::{self as views, GovernanceIntent, LiveLine, PageLoad};
 use systemprompt_ui_views::transcript::RowRef;
 
@@ -18,7 +18,7 @@ use super::super::destinations::governance::{
     self, GovernanceEffect, GovernanceEvent, GovernanceRead, GovernanceState, ID, ReadFailure,
 };
 use super::super::destinations::page_key;
-use super::super::{Effect, Event, intents};
+use super::super::{Effect, Event, intents, work};
 use super::{session, signed_in};
 
 fn enabled(ids: &[&str]) -> Event {
@@ -63,7 +63,13 @@ fn governance_not_admitted_takes_no_press() {
     app.take_effects();
     intents::frame(&mut app, FrameIntent::OpenDestination(ID.to_owned()));
     assert!(!governance::is_open(&app));
-    assert!(app.take_effects().is_empty());
+    assert!(
+        app.take_effects()
+            .iter()
+            .all(|e| matches!(e, Effect::WakeToasts(_))),
+        "only the toast that says why"
+    );
+    assert_eq!(app.toasts.queue.shown().len(), 1);
 }
 
 #[test]
@@ -82,7 +88,8 @@ fn opening_reads_and_a_failure_before_any_answer_is_drawn_with_retry() {
         &reads[..],
         [Effect::Governance(GovernanceEffect::Read {
             session: None,
-            project: Some(_)
+            project: Some(_),
+            ..
         })]
     ));
     assert_eq!(app.governance.load(Utc::now()), PageLoad::Loading);
@@ -246,4 +253,168 @@ fn a_decision_row_opens_that_decision_in_the_working_pane() {
         app.work.pane.current(),
         Some(WorkSubject::Decision { .. })
     ));
+}
+
+#[test]
+fn a_decision_opened_from_anywhere_reads_on_arrival() {
+    let mut app = signed_in();
+    app.on(enabled(&[ID]));
+    app.take_effects();
+    work::work(
+        &mut app,
+        WorkIntent::Open(WorkSubject::Decision {
+            id: "call_1".to_owned(),
+            title: "bash rm -rf /".to_owned(),
+        }),
+    );
+    assert!(governance::is_open(&app));
+    assert!(
+        app.take_effects()
+            .iter()
+            .any(|e| matches!(e, Effect::Governance(GovernanceEffect::Read { .. }))),
+        "arriving on a decision reads the rules and decisions"
+    );
+    assert_eq!(app.governance.load(Utc::now()), PageLoad::Loading);
+}
+
+#[test]
+fn a_denied_call_is_listed_with_its_rule() {
+    let mut app = signed_in();
+    app.on(enabled(&[ID]));
+    intents::frame(&mut app, FrameIntent::OpenDestination(ID.to_owned()));
+    app.take_effects();
+    let open = session(3);
+    let denied = DecisionRecord {
+        session: open.clone(),
+        call: CallId::try_new("call_9".to_owned()).unwrap_or_else(|e| panic!("{e}")),
+        tool: "bash".to_owned(),
+        subject: "curl evil.example".to_owned(),
+        ruling: Ruling::Deny {
+            reason: "network is blocked".to_owned(),
+        },
+        at: Utc::now(),
+    };
+    app.governance.begin(Some(open.clone()));
+    app.on(Event::Governance(GovernanceEvent::Read {
+        session: Some(open),
+        result: Ok(read(Vec::new(), vec![denied])),
+    }));
+    let model = app
+        .governance
+        .model(DestinationAdmission::Admitted, line(), Utc::now());
+    assert_eq!(model.load, PageLoad::Ready);
+    let listed: Vec<_> = model
+        .decisions
+        .iter()
+        .map(|d| (d.tool.as_str(), d.subject.as_str(), d.rule.action))
+        .collect();
+    assert_eq!(listed, vec![("bash", "curl evil.example", Action::Deny)]);
+}
+
+fn tool_change(
+    call: &str,
+    state: systemprompt_engine::store::ToolState,
+) -> systemprompt_engine::store::Change {
+    use systemprompt_engine::store::{
+        CallId as PartCallId, Change, IdClock, Part, PartBody, UserMessage,
+    };
+    let clock = IdClock::new();
+    let message = UserMessage::new(&clock, session(1), "build", "scripted-model");
+    let body = PartBody::Tool {
+        call_id: PartCallId::try_new(call.to_owned()).unwrap_or_else(|e| panic!("{e}")),
+        tool: "bash".to_owned(),
+        state: Box::new(state),
+    };
+    Change::PartUpdated(Part::new(&clock, session(1), message.id, body))
+}
+
+fn reads(app: &mut super::super::LiveApp) -> usize {
+    app.take_effects()
+        .iter()
+        .filter(|e| matches!(e, Effect::Governance(GovernanceEffect::Read { .. })))
+        .count()
+}
+
+#[test]
+fn a_decided_call_reads_the_open_page_once() {
+    use systemprompt_engine::store::ToolState;
+    let input = || serde_json::json!({ "command": "ls" });
+    let running = || ToolState::Running {
+        input: input(),
+        title: None,
+        metadata: serde_json::Map::default(),
+        started: 0,
+    };
+    let mut app = signed_in();
+    app.on(enabled(&[ID]));
+    governance::follow_decided(&mut app, &[tool_change("call_a", running())]);
+    assert_eq!(reads(&mut app), 0, "a closed page reads nothing");
+
+    intents::frame(&mut app, FrameIntent::OpenDestination(ID.to_owned()));
+    app.take_effects();
+    governance::follow_decided(
+        &mut app,
+        &[tool_change("call_b", ToolState::Pending { input: input() })],
+    );
+    assert_eq!(reads(&mut app), 0, "a call not yet decided reads nothing");
+    governance::follow_decided(
+        &mut app,
+        &[
+            tool_change("call_b", running()),
+            tool_change("call_b", running()),
+        ],
+    );
+    assert_eq!(reads(&mut app), 1, "a decided call reads once");
+    governance::follow_decided(&mut app, &[tool_change("call_b", running())]);
+    assert_eq!(reads(&mut app), 0, "its later updates read nothing");
+    governance::follow_decided(&mut app, &[tool_change("call_c", running())]);
+    assert_eq!(reads(&mut app), 1, "the next decided call reads again");
+}
+
+fn decided(session: systemprompt_engine::store::SessionId, call: &str, ago: i64) -> DecisionRecord {
+    DecisionRecord {
+        session,
+        call: CallId::try_new(call.to_owned()).unwrap_or_else(|e| panic!("{e}")),
+        tool: "read".to_owned(),
+        subject: "blocklist".to_owned(),
+        ruling: Ruling::Allow,
+        at: Utc::now() - chrono::TimeDelta::seconds(ago),
+    }
+}
+
+fn listed_calls(app: &super::super::LiveApp) -> Vec<String> {
+    app.governance
+        .model(DestinationAdmission::Admitted, line(), Utc::now())
+        .decisions
+        .into_iter()
+        .map(|d| d.id.0)
+        .collect()
+}
+
+// Opened from the sidebar with no session, every session's decisions are
+// listed, newest first; with a session open its own come first, then the
+// other sessions', newest first.
+#[test]
+fn decisions_are_listed_across_sessions_with_the_open_one_first() {
+    let log = vec![
+        decided(session(1), "call_a", 30),
+        decided(session(2), "call_b", 10),
+        decided(session(1), "call_c", 20),
+        decided(session(2), "call_d", 40),
+    ];
+    let mut app = signed_in();
+    app.on(enabled(&[ID]));
+    app.governance.begin(None);
+    app.on(Event::Governance(GovernanceEvent::Read {
+        session: None,
+        result: Ok(read(Vec::new(), log.clone())),
+    }));
+    assert_eq!(listed_calls(&app), ["call_b", "call_c", "call_a", "call_d"]);
+    let open = session(1);
+    app.governance.begin(Some(open.clone()));
+    app.on(Event::Governance(GovernanceEvent::Read {
+        session: Some(open),
+        result: Ok(read(Vec::new(), log)),
+    }));
+    assert_eq!(listed_calls(&app), ["call_c", "call_a", "call_b", "call_d"]);
 }

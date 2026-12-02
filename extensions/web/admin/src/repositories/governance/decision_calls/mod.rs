@@ -21,7 +21,6 @@
 
 use chrono::{DateTime, Utc};
 use serde::Deserialize;
-use sqlx::PgPool;
 use sqlx::types::Json;
 use systemprompt::identifiers::UserId;
 
@@ -29,6 +28,7 @@ use crate::repositories::scope::SubjectScope;
 use crate::util::time_range::TimeRange;
 
 use super::decision_log::DecisionFilter;
+use crate::repositories::GovernanceRepository;
 
 /// One policy evaluation within a call, as `jsonb_agg` emits it.
 #[derive(Debug, Clone, Deserialize)]
@@ -66,47 +66,49 @@ pub struct DecisionCallRow {
     pub chain: Json<Vec<ChainEvaluation>>,
 }
 
-// Why: calls in the window, newest first, and how many the filter selected.
-// The filter selects a call that *contains* a matching evaluation and still
-// returns the whole chain, so narrowing to one policy shows the call that
-// policy ran in rather than a fragment of it.
-pub async fn list_decision_calls_paged(
-    pool: &PgPool,
-    range: TimeRange,
-    scope: &SubjectScope,
-    filter: &DecisionFilter,
-    page: super::DecisionPage,
-) -> Result<(Vec<DecisionCallRow>, i64), sqlx::Error> {
-    let rows = sqlx::query_file_as!(
-        DecisionCallRow,
-        "src/repositories/governance/decision_calls/page.sql",
-        range.from,
-        range.to,
-        scope.as_sql(),
-        filter.policy.as_deref(),
-        filter.decision.as_deref(),
-        filter.search.as_deref(),
-        page.sort.key,
-        page.sort.ascending,
-        page.slice.limit,
-        page.slice.offset,
-        filter.attention,
-    )
-    .fetch_all(pool)
-    .await?;
+impl GovernanceRepository {
+    // Why: calls in the window, newest first, and how many the filter selected.
+    // The filter selects a call that *contains* a matching evaluation and still
+    // returns the whole chain, so narrowing to one policy shows the call that
+    // policy ran in rather than a fragment of it.
+    pub async fn list_decision_calls_paged(
+        &self,
+        range: TimeRange,
+        scope: &SubjectScope,
+        filter: &DecisionFilter,
+        page: super::DecisionPage,
+    ) -> Result<(Vec<DecisionCallRow>, i64), sqlx::Error> {
+        let rows = sqlx::query_file_as!(
+            DecisionCallRow,
+            "src/repositories/governance/decision_calls/page.sql",
+            range.from,
+            range.to,
+            scope.as_sql(),
+            filter.policy.as_deref(),
+            filter.decision.as_deref(),
+            filter.search.as_deref(),
+            page.sort.key,
+            page.sort.ascending,
+            page.slice.limit,
+            page.slice.offset,
+            filter.attention,
+        )
+        .fetch_all(&self.pool)
+        .await?;
 
-    let total = sqlx::query_file_scalar!(
-        "src/repositories/governance/decision_calls/count.sql",
-        range.from,
-        range.to,
-        scope.as_sql(),
-        filter.policy.as_deref(),
-        filter.decision.as_deref(),
-        filter.search.as_deref(),
-        filter.attention,
-    )
-    .fetch_one(pool)
-    .await?;
+        let total = sqlx::query_file_scalar!(
+            "src/repositories/governance/decision_calls/count.sql",
+            range.from,
+            range.to,
+            scope.as_sql(),
+            filter.policy.as_deref(),
+            filter.decision.as_deref(),
+            filter.search.as_deref(),
+            filter.attention,
+        )
+        .fetch_one(&self.pool)
+        .await?;
 
-    Ok((rows, total))
+        Ok((rows, total))
+    }
 }

@@ -31,15 +31,15 @@ fn columns() -> Vec<SortColumn> {
     ]
 }
 
-fn beat_secs_ago(seconds: i64) -> Option<chrono::DateTime<chrono::Utc>> {
-    Some(chrono::Utc::now() - chrono::Duration::seconds(seconds))
+fn beat_secs_ago(seconds: i64) -> chrono::DateTime<chrono::Utc> {
+    chrono::Utc::now() - chrono::Duration::seconds(seconds)
 }
 
-fn recent() -> Option<chrono::DateTime<chrono::Utc>> {
+fn recent() -> chrono::DateTime<chrono::Utc> {
     beat_secs_ago(1)
 }
 
-fn stale() -> Option<chrono::DateTime<chrono::Utc>> {
+fn stale() -> chrono::DateTime<chrono::Utc> {
     beat_secs_ago(HEARTBEAT_INTERVAL_SECS * 4)
 }
 
@@ -99,9 +99,9 @@ fn the_filter_is_case_insensitive_and_matches_any_field() {
 // looks, and one switched off on purpose must not be reported as silent.
 #[test]
 fn the_declaration_is_read_before_the_heartbeat() {
-    assert_eq!(status_of(false, true, recent()).0, "Unconfigured");
+    assert_eq!(status_of(false, true, Some(recent())).0, "Unconfigured");
     assert_eq!(status_of(false, false, None).0, "Unconfigured");
-    assert_eq!(status_of(true, false, recent()).0, "Disabled");
+    assert_eq!(status_of(true, false, Some(recent())).0, "Disabled");
     assert_eq!(status_of(true, false, None).0, "Disabled");
 }
 
@@ -109,15 +109,15 @@ fn the_declaration_is_read_before_the_heartbeat() {
 // that rule's own — "No sessions", not a second wording for the same state.
 #[test]
 fn a_declared_and_enabled_server_reports_the_shared_liveness_state() {
-    assert_eq!(status_of(true, true, recent()).0, "Alive");
-    assert_eq!(status_of(true, true, stale()).0, "Stale");
+    assert_eq!(status_of(true, true, Some(recent())).0, "Alive");
+    assert_eq!(status_of(true, true, Some(stale())).0, "Stale");
     assert_eq!(status_of(true, true, None).0, "No sessions");
 }
 
 #[test]
 fn the_status_tone_matches_the_status() {
-    assert_eq!(status_of(true, true, recent()).1, "ok");
-    assert_eq!(status_of(true, true, stale()).1, "warn");
+    assert_eq!(status_of(true, true, Some(recent())).1, "ok");
+    assert_eq!(status_of(true, true, Some(stale())).1, "warn");
     assert_eq!(status_of(false, true, None).1, "warn");
     assert_eq!(status_of(true, false, None).1, "muted");
 }

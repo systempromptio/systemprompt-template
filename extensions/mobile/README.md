@@ -18,10 +18,7 @@ with `core/` (the binding crate, `systemprompt-mobile-app`) linked in. Its
 README is the host's contract.
 
 There is one phone shell, `extensions/ui/crates/ui-phone`, drawn by both the
-Android host and the iOS host (`extensions/ui/hosts/ios`). The Android host
-is moving onto it from the older shell in `extensions/ui/crates/ui-views/src/phone`
-in the current series of changes; until that move is built and run on a
-device, the Android app on `ui-phone` is the target, not a validated state.
+Android host and the iOS host (`extensions/ui/hosts/ios`).
 
 The APK carries **one native library**, `libsystemprompt_ui_android.so`. It
 holds the shell, the views and the whole UniFFI surface, with every feature

@@ -29,11 +29,9 @@ mod transcript;
 use std::sync::Arc;
 
 use crate::env::AdminEnv;
-use crate::repositories::analytics::context_detail::{
-    list_context_requests, list_messages_for_requests,
+use crate::handlers::ssr::transcript_view::{
+    ConversationView, TranscriptOptions, build_conversation, transcript_request_ids,
 };
-use crate::repositories::analytics::context_tool_calls::list_tool_calls_for_requests;
-use crate::test_support::{TranscriptOptions, build_conversation, transcript_request_ids};
 use sqlx::PgPool;
 use systemprompt::database::DbPool;
 use systemprompt::identifiers::Actor;
@@ -57,7 +55,7 @@ pub(crate) const JOB_NAME: &str = "conversation_judge";
 pub struct ConversationJudgeJob;
 
 struct Tick<'a> {
-    pool: &'a PgPool,
+    repos: crate::repositories::AdminRepositories,
     repo: ConversationJudgeRepository,
     classifier: &'a dyn ConversationClassifier,
     params: JudgeParams,
@@ -76,7 +74,7 @@ pub async fn run_with_classifier(
     classifier: &dyn ConversationClassifier,
 ) -> Result<JobResult, JobError> {
     let tick = Tick {
-        pool,
+        repos: crate::repositories::AdminRepositories::new(pool),
         repo: ConversationJudgeRepository::new(pool.clone()),
         classifier,
         params,
@@ -143,6 +141,25 @@ impl ConversationJudgeJob {
         Ok(JobResult::success().with_stats(judged, failed))
     }
 
+    async fn load_view(
+        tick: &Tick<'_>,
+        lease: &AnalysisLease,
+    ) -> Result<ConversationView, JobError> {
+        let analytics = &tick.repos.analytics;
+        let requests = analytics.list_context_requests(&lease.context_id).await?;
+        let ids = transcript_request_ids(&requests);
+        let messages = analytics.list_messages_for_requests(&ids.messages).await?;
+        let tool_calls = analytics
+            .list_tool_calls_for_requests(&ids.tool_calls)
+            .await?;
+        Ok(build_conversation(
+            &messages,
+            &tool_calls,
+            &requests,
+            TranscriptOptions::owner_facing(),
+        ))
+    }
+
     async fn judge_one(tick: &Tick<'_>, lease: &AnalysisLease) -> Result<Step, JobError> {
         let repo = &tick.repo;
         let spend = repo.get_job_spend_today(JOB_NAME).await?;
@@ -155,16 +172,7 @@ impl ConversationJudgeJob {
             return Ok(Step::Failed);
         };
 
-        let requests = list_context_requests(tick.pool, &lease.context_id).await?;
-        let ids = transcript_request_ids(&requests);
-        let messages = list_messages_for_requests(tick.pool, &ids.messages).await?;
-        let tool_calls = list_tool_calls_for_requests(tick.pool, &ids.tool_calls).await?;
-        let view = build_conversation(
-            &messages,
-            &tool_calls,
-            &requests,
-            TranscriptOptions::owner_facing(),
-        );
+        let view = Self::load_view(tick, lease).await?;
 
         let (classification, ai_request_id, input_tokens, output_tokens) = if view.has_content {
             let hooked = repo.list_hooked_skills(&lease.context_id).await?;

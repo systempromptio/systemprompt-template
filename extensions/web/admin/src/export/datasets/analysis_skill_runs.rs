@@ -16,7 +16,7 @@ use crate::handlers::ssr::analysis::parse_skill_key;
 use crate::handlers::ssr::analysis::skill_runs::{
     ReleaseImpact, agent_s, human_wait_s, release_impact, run_success, version_label,
 };
-use crate::repositories::analysis::skills::{SkillRunFilter, SkillRunRow, list_skill_runs};
+use crate::repositories::analysis::skills::{SkillRunFilter, SkillRunRow};
 use crate::types::UserContext;
 
 pub(crate) struct SkillRuns;
@@ -69,7 +69,11 @@ const RUN_CAP: i64 = RUN_READ - 1;
 async fn load_runs(ctx: &ExportContext<'_>) -> AdminResult<(RunScope, Vec<SkillRunRow>)> {
     let scope: RunScope = ctx.query()?;
     let filter = scope.filter()?;
-    let runs = list_skill_runs(ctx.pool, &window(ctx).await?, &filter, RUN_READ).await?;
+    let runs = ctx
+        .repos
+        .analysis
+        .list_skill_runs(&window(ctx).await?, &filter, RUN_READ)
+        .await?;
     Ok((scope, runs))
 }
 

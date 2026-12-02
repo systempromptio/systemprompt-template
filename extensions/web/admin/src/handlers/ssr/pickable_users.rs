@@ -4,18 +4,20 @@
 //! this instance's size; the list is capped so a large directory renders a
 //! page rather than a stall, and the cap is reported by the caller.
 
-use sqlx::PgPool;
 
 use super::types::PickableUserView;
 use crate::repositories;
+use crate::repositories::AdminRepositories;
 
 pub(crate) const PICKABLE_USER_LIMIT: usize = 200;
 
 pub(crate) async fn list_pickable_users(
-    pool: &PgPool,
+    repos: &AdminRepositories,
     selected: Option<&str>,
 ) -> Vec<PickableUserView> {
-    repositories::users::queries::list_users(pool, &repositories::scope::SubjectScope::All)
+    repos
+        .users
+        .list_users(&repositories::scope::SubjectScope::All)
         .await
         .inspect_err(|e| tracing::warn!(error = %e, "person picker: user listing failed"))
         .unwrap_or_default()

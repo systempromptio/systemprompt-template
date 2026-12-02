@@ -8,14 +8,13 @@
 //! the function, so it is pinned in both directions.
 
 use systemprompt::identifiers::SessionId;
-use systemprompt_web_admin::repositories::dashboard::usage_aggregations::{
-    update_session_ai_summary_structured, update_session_metadata, update_session_permission_mode,
-    update_session_title_if_empty,
-};
+
 use systemprompt_web_admin::test_support::SessionAnalysis;
 
-use crate::fixtures::{SummarySpec, insert_summary, insert_user, unclaimed_email, unique};
 use template_test_common::TempDb;
+use template_test_common::seed::{
+    SummarySpec, insert_summary, insert_user, unclaimed_email, unique,
+};
 
 fn analysis() -> SessionAnalysis {
     SessionAnalysis {
@@ -85,14 +84,15 @@ async fn update_session_metadata_writes_every_non_empty_field() {
     };
     let session = seeded_session(&db.pool, "meta").await;
 
-    update_session_metadata(
-        &db.pool,
-        &SessionId::new(session.clone()),
-        "claude-code",
-        "claude-opus-4-5",
-        "acceptEdits",
-    )
-    .await;
+    systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool)
+        .dashboard
+        .update_session_metadata(
+            &SessionId::new(session.clone()),
+            "claude-code",
+            "claude-opus-4-5",
+            "acceptEdits",
+        )
+        .await;
 
     let row = read_metadata(&db.pool, &session).await;
     assert_eq!(row.client_source.as_deref(), Some("claude-code"));
@@ -106,11 +106,18 @@ async fn update_session_metadata_keeps_the_stored_value_when_a_field_is_blank() 
     let Some(db) = TempDb::create().await else {
         return;
     };
+    let repos = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool);
     let session = seeded_session(&db.pool, "metablank").await;
     let id = SessionId::new(session.clone());
-    update_session_metadata(&db.pool, &id, "claude-code", "claude-opus-4-5", "plan").await;
+    repos
+        .dashboard
+        .update_session_metadata(&id, "claude-code", "claude-opus-4-5", "plan")
+        .await;
 
-    update_session_metadata(&db.pool, &id, "", "", "acceptEdits").await;
+    repos
+        .dashboard
+        .update_session_metadata(&id, "", "", "acceptEdits")
+        .await;
 
     let row = read_metadata(&db.pool, &session).await;
     assert_eq!(row.client_source.as_deref(), Some("claude-code"));
@@ -125,14 +132,15 @@ async fn update_session_metadata_is_a_no_op_for_an_unknown_session() {
         return;
     };
 
-    update_session_metadata(
-        &db.pool,
-        &SessionId::new(unique("session")),
-        "claude-code",
-        "m",
-        "plan",
-    )
-    .await;
+    systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool)
+        .dashboard
+        .update_session_metadata(
+            &SessionId::new(unique("session")),
+            "claude-code",
+            "m",
+            "plan",
+        )
+        .await;
 
     let count: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM plugin_session_summaries")
         .fetch_one(&*db.pool)
@@ -147,11 +155,18 @@ async fn update_session_permission_mode_overwrites_unconditionally() {
     let Some(db) = TempDb::create().await else {
         return;
     };
+    let repos = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool);
     let session = seeded_session(&db.pool, "permmode").await;
     let id = SessionId::new(session.clone());
-    update_session_permission_mode(&db.pool, &id, "plan").await;
+    repos
+        .dashboard
+        .update_session_permission_mode(&id, "plan")
+        .await;
 
-    update_session_permission_mode(&db.pool, &id, "bypassPermissions").await;
+    repos
+        .dashboard
+        .update_session_permission_mode(&id, "bypassPermissions")
+        .await;
 
     let row = read_metadata(&db.pool, &session).await;
     assert_eq!(row.permission_mode.as_deref(), Some("bypassPermissions"));
@@ -165,7 +180,10 @@ async fn update_session_title_if_empty_sets_a_title_on_a_fresh_row() {
     };
     let session = seeded_session(&db.pool, "title").await;
 
-    update_session_title_if_empty(&db.pool, &SessionId::new(session.clone()), "First title").await;
+    systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool)
+        .dashboard
+        .update_session_title_if_empty(&SessionId::new(session.clone()), "First title")
+        .await;
 
     assert_eq!(
         read_metadata(&db.pool, &session).await.ai_title.as_deref(),
@@ -179,11 +197,18 @@ async fn update_session_title_if_empty_refuses_to_replace_an_existing_title() {
     let Some(db) = TempDb::create().await else {
         return;
     };
+    let repos = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool);
     let session = seeded_session(&db.pool, "titlekeep").await;
     let id = SessionId::new(session.clone());
-    update_session_title_if_empty(&db.pool, &id, "First title").await;
+    repos
+        .dashboard
+        .update_session_title_if_empty(&id, "First title")
+        .await;
 
-    update_session_title_if_empty(&db.pool, &id, "Second title").await;
+    repos
+        .dashboard
+        .update_session_title_if_empty(&id, "Second title")
+        .await;
 
     assert_eq!(
         read_metadata(&db.pool, &session).await.ai_title.as_deref(),
@@ -203,7 +228,10 @@ async fn update_session_title_if_empty_replaces_a_blank_string_title() {
     spec.ai_title = Some("");
     insert_summary(&db.pool, &spec).await;
 
-    update_session_title_if_empty(&db.pool, &SessionId::new(session.clone()), "Real title").await;
+    systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool)
+        .dashboard
+        .update_session_title_if_empty(&SessionId::new(session.clone()), "Real title")
+        .await;
 
     assert_eq!(
         read_metadata(&db.pool, &session).await.ai_title.as_deref(),
@@ -219,7 +247,9 @@ async fn update_session_ai_summary_structured_writes_the_composed_summary_and_ta
     };
     let session = seeded_session(&db.pool, "aisummary").await;
 
-    update_session_ai_summary_structured(&db.pool, &SessionId::new(session.clone()), &analysis())
+    systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool)
+        .dashboard
+        .update_session_ai_summary_structured(&SessionId::new(session.clone()), &analysis())
         .await;
 
     let row: (
@@ -251,11 +281,18 @@ async fn update_session_ai_summary_structured_overwrites_an_existing_title() {
     let Some(db) = TempDb::create().await else {
         return;
     };
+    let repos = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool);
     let session = seeded_session(&db.pool, "aioverwrite").await;
     let id = SessionId::new(session.clone());
-    update_session_title_if_empty(&db.pool, &id, "Placeholder").await;
+    repos
+        .dashboard
+        .update_session_title_if_empty(&id, "Placeholder")
+        .await;
 
-    update_session_ai_summary_structured(&db.pool, &id, &analysis()).await;
+    repos
+        .dashboard
+        .update_session_ai_summary_structured(&id, &analysis())
+        .await;
 
     assert_eq!(
         read_metadata(&db.pool, &session).await.ai_title.as_deref(),
@@ -270,7 +307,9 @@ async fn update_session_ai_summary_structured_is_a_no_op_for_an_unknown_session(
         return;
     };
 
-    update_session_ai_summary_structured(&db.pool, &SessionId::new(unique("session")), &analysis())
+    systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool)
+        .dashboard
+        .update_session_ai_summary_structured(&SessionId::new(unique("session")), &analysis())
         .await;
 
     let count: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM plugin_session_summaries")

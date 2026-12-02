@@ -1,10 +1,11 @@
-//! The live window, composed only of the theming session's views: the
-//! sign-in gate over the frame until an account is signed in, then the
-//! shell (`shell`: the sidebar, the conversation and the working pane as
-//! three columns at Regular and Wide, the drawer and the pushed pane at
-//! Compact), and the model picker, the palette and the dialogs over all of
-//! it. The host builds their models; it
-//! draws nothing of its own.
+//! The live window, composed only of the theming session's views:
+//!
+//! the sign-in gate over the frame until an account is signed in, then the
+//! shell (`shell`: the sidebar, the conversation and the working pane as three
+//! columns at Regular and Wide, the drawer and the pushed pane at Compact), and
+//! the model picker, the palette and the dialogs over all of it.
+//!
+//! The host builds their models; it draws nothing of its own.
 
 use chrono::{Local, NaiveDate, TimeZone, Utc};
 use systemprompt_harness::client::screen::frame::{FrameModel, Route};
@@ -14,8 +15,8 @@ use systemprompt_harness::client::screen::governance::{
 use systemprompt_harness::client::screen::sidebar::{SidebarInput, SidebarModel, sidebar_model};
 use systemprompt_ui_views::components::drawer::DrawerState;
 use systemprompt_ui_views::components::motion::still_root;
+use systemprompt_ui_views::components::text_field::TextFieldProps;
 use systemprompt_ui_views::components::theme::rune::{Cx, El, KeyEvent, TextEdit, col};
-use systemprompt_ui_views::components::theme::rune_kit::TextInput;
 use systemprompt_ui_views::components::theme::{Tokens, UiTheme, current};
 use systemprompt_ui_views::frame::work::ColumnDrag;
 use systemprompt_ui_views::frame::{
@@ -33,6 +34,7 @@ use super::{LiveApp, destinations, drive, gate, palette, projects, work};
 // `main` hands the platform layer, so the system draws its caption buttons
 // over that one row and no caption of its own above it (NF-23).
 #[must_use]
+#[expect(clippy::unnecessary_wraps, reason = "a hook signature")]
 pub fn title_bar(theme: &'static UiTheme) -> Option<f32> {
     Some(title_bar_height(theme.tokens(false)))
 }
@@ -42,19 +44,19 @@ const SEARCH_HINT: &str = "Search";
 
 // Why: the views take plain lenses; named functions tie each borrow to the
 // state it comes from.
-fn address(s: &mut LiveApp) -> &mut TextEdit {
+const fn address(s: &mut LiveApp) -> &mut TextEdit {
     &mut s.address
 }
 
-fn search_field(s: &mut LiveApp) -> &mut TextEdit {
+const fn search_field(s: &mut LiveApp) -> &mut TextEdit {
     &mut s.search
 }
 
-fn drawer(s: &mut LiveApp) -> &mut DrawerState {
+const fn drawer(s: &mut LiveApp) -> &mut DrawerState {
     &mut s.drawer
 }
 
-fn columns(s: &mut LiveApp) -> &mut ColumnDrag {
+const fn columns(s: &mut LiveApp) -> &mut ColumnDrag {
     &mut s.work.columns
 }
 
@@ -158,16 +160,18 @@ impl LiveApp {
 }
 
 fn search(app: &LiveApp, t: &'static Tokens) -> El {
-    TextInput::new(&app.search)
-        .label(SEARCH)
+    TextFieldProps::new("search-shell", SEARCH)
+        .labelless()
         .placeholder(SEARCH_HINT)
-        .width(None)
         .leading_icon(t.kit.glyph.search)
-        .on_edit(search_field)
-        .build(&t.kit)
-        .key("search-field")
+        .input_key("search-field")
+        .view(t, &app.search, search_field)
 }
 
+#[expect(
+    clippy::too_many_lines,
+    reason = "one element tree or match, read top to bottom"
+)]
 pub fn view(app: &LiveApp, cx: &mut Cx<LiveApp>) -> El {
     super::motion::environment(app, cx);
     set_reading(Reading::from(app.layout()));
@@ -211,6 +215,7 @@ pub fn view(app: &LiveApp, cx: &mut Cx<LiveApp>) -> El {
         signed_in: !needs,
         reduced_motion: cx.is_reduced_motion(),
         width,
+        caption_trailing,
     };
     let mut layer = Vec::new();
     let parts = shell::parts(app, t, size, inputs, &mut layer);
@@ -226,13 +231,14 @@ pub fn view(app: &LiveApp, cx: &mut Cx<LiveApp>) -> El {
         &Route::Session,
         app.current(),
     );
-    let mut parts = finish(app, cx, t, size, parts, [width, caption_trailing]);
+    let mut parts = finish(app, cx, (t, size), parts, [width, caption_trailing]);
     parts.offers = status.offers();
     parts.layout = app.frame_layout();
     let entries = palette::entries(app, parts.offers, &listed);
     palette::layer(app, t, &entries, &mut layer);
     super::session_menu::delete_confirmation(app, t, &mut layer);
     super::edits::view::dialogs(app, t, &mut layer);
+    super::update::view::layer(app, t, &mut layer);
     layer.extend(super::toasts::region(app, t));
     let events = FrameEvents {
         send: intents::frame,
@@ -254,7 +260,9 @@ pub fn view(app: &LiveApp, cx: &mut Cx<LiveApp>) -> El {
         .w_full()
         .h_full()
         .on_key(|app: &mut LiveApp, ev: &KeyEvent, _| {
-            super::menubar::key(app, ev) || destinations::page_key(app, ev)
+            super::menubar::key(app, ev)
+                || app.escape_status_flyout(&ev.key)
+                || destinations::page_key(app, ev)
         })
         .child(frame(t, &model, size, parts, events))
         .children(picker(t, &app.picker, pick, P_HOST))
@@ -267,8 +275,7 @@ pub fn view(app: &LiveApp, cx: &mut Cx<LiveApp>) -> El {
 fn finish(
     app: &LiveApp,
     cx: &Cx<LiveApp>,
-    t: &'static Tokens,
-    size: SizeClass,
+    (t, size): (&'static Tokens, SizeClass),
     mut parts: FrameParts,
     edges: [f32; 2],
 ) -> FrameParts {

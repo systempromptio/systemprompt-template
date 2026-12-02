@@ -31,7 +31,7 @@ fn everything_is_drawn_by_default() {
         assert!(has(&rt, key), "{key} is missing by default");
     }
     let rt = run(Host::new(BRAND, false), sidebar_view, DESKTOP);
-    assert!(has(&rt, "instance") && has(&rt, "sync"));
+    assert!(has(&rt, "instance") && has(&rt, "account-name"));
 }
 
 #[test]
@@ -67,11 +67,11 @@ fn the_instance_and_status_can_be_left_out_of_the_sidebar_foot() {
         host.offers.instance = false;
         let window = if size.is_compact() { PHONE } else { DESKTOP };
         let rt = run(host, sidebar_view, window);
-        assert!(!has(&rt, "instance") && has(&rt, "sync"), "{size:?}");
-        let mut host = Host::new(BRAND, false);
-        host.size = size;
-        host.offers.status = false;
-        let rt = run(host, sidebar_view, window);
+        assert!(
+            !has(&rt, "instance") && !has(&rt, "account-name"),
+            "{size:?}"
+        );
+        let rt = run(Host::new(BRAND, false), sidebar_view, window);
         assert!(has(&rt, "instance") && !has(&rt, "sync"), "{size:?}");
     }
 }
@@ -183,8 +183,11 @@ fn a_left_out_key_review_keeps_the_failure_without_its_control() {
     assert!(!has(&rt, "sync-fix"), "Review key is drawn though left out");
     let mut host = key_changed(false);
     host.open = true;
-    let rt = run(host, sidebar_view, DESKTOP);
-    assert!(has(&rt, "sync") && !has(&rt, "sync-fix"));
+    let rt = run(host, titlebar_view, DESKTOP);
+    assert!(
+        has(&rt, "sync") && !has(&rt, "sync-fix"),
+        "the bar keeps the failure with the sidebar open"
+    );
     let offers = FrameOffers {
         key_review: false,
         ..FrameOffers::ALL

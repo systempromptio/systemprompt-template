@@ -51,7 +51,7 @@ pub(crate) fn failed<S: 'static>(
         .kind(IconButtonKind::Ghost)
         .size(control_size(size))
         .view(t, move |state: &mut S| {
-            send(state, FrameIntent::RetrySessions)
+            send(state, FrameIntent::RetrySessions);
         });
     row()
         .key("sessions-failed")

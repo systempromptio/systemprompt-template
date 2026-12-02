@@ -18,7 +18,7 @@ use systemprompt_ui_views::frame::FrameIntent;
 use systemprompt_ui_views::pickers::{PickerIntent, PickerKind, PickerList};
 use systemprompt_ui_views::transcript::RowRef;
 
-use super::super::attachments::{Checked, ComposerEffect, ComposerEvent, check_attachment};
+use super::super::attachments::{CheckedFile, ComposerEffect, ComposerEvent, check_attachment};
 use super::super::effect::{Listed, Loaded};
 use super::super::offers::{MAX_FILES, project_files};
 use super::super::{Effect, Event, LiveApp, intents};
@@ -31,8 +31,9 @@ fn scratch(name: &str) -> PathBuf {
     dir
 }
 
-fn checked(path: &str, kind: AttachmentKind, bytes: u64) -> Result<Checked, Refusal> {
-    Ok(Checked {
+#[expect(clippy::unnecessary_wraps, reason = "a hook signature")]
+fn checked(path: &str, kind: AttachmentKind, bytes: u64) -> Result<CheckedFile, Refusal> {
+    Ok(CheckedFile {
         path: PathBuf::from(path),
         detail: AttachmentDetail { kind, bytes },
     })
@@ -116,7 +117,7 @@ fn a_paste_reads_the_clipboard_and_a_drop_reads_its_files() {
 #[test]
 fn a_file_that_cannot_go_stays_with_its_reason_and_is_never_sent() {
     let dir = scratch("limits");
-    let refused = check_attachment(dir.clone()).err().map(|r| r.cause);
+    let refused = check_attachment(dir).err().map(|r| r.cause);
     assert_eq!(refused.as_deref(), Some("A folder cannot be attached"));
     let mut app = signed_in();
     heard(
@@ -150,7 +151,7 @@ fn a_file_that_cannot_go_stays_with_its_reason_and_is_never_sent() {
             "Text only does not read images"
         ]
     );
-    assert!(app.composer.attachments.is_empty());
+    assert_eq!(app.composer.attachments.len(), 0);
     intents::composer(
         &mut app,
         ComposerIntent::RemoveAttachment(RowRef("huge.bin".to_owned())),

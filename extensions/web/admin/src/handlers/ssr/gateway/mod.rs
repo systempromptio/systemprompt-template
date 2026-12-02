@@ -16,6 +16,7 @@
 
 use crate::env::AdminEnv;
 use crate::handlers::ssr::page::Page;
+use crate::repositories::AdminRepositories;
 
 mod models;
 mod route_detail;
@@ -26,7 +27,6 @@ use std::sync::Arc;
 
 use axum::extract::{Extension, Query, State};
 use axum::response::Response;
-use sqlx::PgPool;
 
 use crate::error::AdminHtmlResult;
 use crate::handlers::ssr::pickable_users::list_pickable_users;
@@ -151,12 +151,12 @@ fn tab_models(
 pub(crate) async fn gateway_page(
     shell: Page,
     Extension(env): Extension<AdminEnv>,
-    State(pool): State<Arc<PgPool>>,
+    State(repos): State<Arc<AdminRepositories>>,
     Query(query): Query<GatewayQuery>,
 ) -> AdminHtmlResult<Response> {
     console_only(&shell.user)?;
 
-    let (config, load_error) = match super::super::gateway_config_view(&env, &pool).await {
+    let (config, load_error) = match super::super::gateway_config_view(&env, &repos).await {
         Ok(config) => (config, String::new()),
         Err(e) => (GatewayConfigView::default(), e.to_string()),
     };
@@ -170,13 +170,12 @@ pub(crate) async fn gateway_page(
         .inspect_err(|e| tracing::warn!(error = %e, "gateway: route labels unavailable"))
         .unwrap_or_default();
     let surfaces = load_surfaces(&labels);
-    let grants = repositories::users::access_control::count_assignments_by_entity_type(
-        &pool,
-        ENTITY_GATEWAY_ROUTE,
-    )
-    .await
-    .inspect_err(|e| tracing::warn!(error = %e, "gateway: route rule listing failed"))
-    .unwrap_or_default();
+    let grants = repos
+        .users
+        .count_assignments_by_entity_type(ENTITY_GATEWAY_ROUTE)
+        .await
+        .inspect_err(|e| tracing::warn!(error = %e, "gateway: route rule listing failed"))
+        .unwrap_or_default();
     let dispatchable: Vec<String> = resolved.iter().map(|r| r.id.clone()).collect();
 
     let tab = GatewayTab::parse(query.tab.as_deref());
@@ -202,7 +201,7 @@ pub(crate) async fn gateway_page(
         resolved_only: extra,
         providers_count,
         providers: surfaces.providers,
-        probe_users: list_pickable_users(&pool, None).await,
+        probe_users: list_pickable_users(&repos, None).await,
         provider_cards,
         dispatch_count: dispatch.len(),
         dispatch,

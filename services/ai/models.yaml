@@ -1,5 +1,5 @@
 models:
-  claude-haiku-4-5:
+  claude-fable-5-2:
     capabilities:
       vision: true
       streaming: true
@@ -7,13 +7,49 @@ models:
       structured_output: true
       system_prompts: true
     limits:
-      context_window: 200000
-      max_output_tokens: 64000
+      context_window: 1000000
+      max_output_tokens: 128000
     pricing:
-      input_per_million: 1.0
-      output_per_million: 5.0
+      input_per_million: 8.0
+      output_per_million: 40.0
+      cache_read_per_million: 0.2
+      cache_write_per_million: 10.0
+      per_image_cents: null
+    clients:
+    - claude
+  claude-opus-5-5:
+    capabilities:
+      vision: true
+      streaming: true
+      tools: true
+      structured_output: true
+      system_prompts: true
+    limits:
+      context_window: 1000000
+      max_output_tokens: 128000
+    pricing:
+      input_per_million: 4.0
+      output_per_million: 20.0
+      cache_read_per_million: 0.2
+      cache_write_per_million: 5.0
+      per_image_cents: null
+    clients:
+    - claude
+  claude-sonnet-5-5:
+    capabilities:
+      vision: true
+      streaming: true
+      tools: true
+      structured_output: true
+      system_prompts: true
+    limits:
+      context_window: 1000000
+      max_output_tokens: 128000
+    pricing:
+      input_per_million: 2.0
+      output_per_million: 10.0
       cache_read_per_million: 0.1
-      cache_write_per_million: 1.25
+      cache_write_per_million: 2.5
       per_image_cents: null
     clients:
     - claude
@@ -32,6 +68,60 @@ models:
       output_per_million: 0.5
       cache_read_per_million: 0.01
       cache_write_per_million: 0.125
+      per_image_cents: null
+    clients:
+    - claude
+  claude-fable-5:
+    capabilities:
+      vision: true
+      streaming: true
+      tools: true
+      structured_output: true
+      system_prompts: true
+    limits:
+      context_window: 1000000
+      max_output_tokens: 128000
+    pricing:
+      input_per_million: 10.0
+      output_per_million: 50.0
+      cache_read_per_million: 1.0
+      cache_write_per_million: 12.5
+      per_image_cents: null
+    clients:
+    - claude
+  claude-opus-5:
+    capabilities:
+      vision: true
+      streaming: true
+      tools: true
+      structured_output: true
+      system_prompts: true
+    limits:
+      context_window: 1000000
+      max_output_tokens: 128000
+    pricing:
+      input_per_million: 5.0
+      output_per_million: 25.0
+      cache_read_per_million: 0.5
+      cache_write_per_million: 6.25
+      per_image_cents: null
+    clients:
+    - claude
+  claude-sonnet-5:
+    capabilities:
+      vision: true
+      streaming: true
+      tools: true
+      structured_output: true
+      system_prompts: true
+    limits:
+      context_window: 1000000
+      max_output_tokens: 128000
+    pricing:
+      input_per_million: 2.0
+      output_per_million: 10.0
+      cache_read_per_million: 0.2
+      cache_write_per_million: 2.5
       per_image_cents: null
     clients:
     - claude

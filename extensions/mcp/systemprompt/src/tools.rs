@@ -11,6 +11,13 @@ use systemprompt::extension::mcp::{McpOutputSchema, McpToolHandler};
 use systemprompt::identifiers::McpServerId;
 use systemprompt::models::artifacts::CliArtifact;
 
+use crate::cli::CliLocation;
+use crate::reports::Report;
+use crate::typed::{
+    CliCommand, CliTool, ConversationAudit, ConversationList, RequestLog, UsageByUser,
+    UserActivity, Users,
+};
+
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
 pub struct CliInput {
     #[schemars(
@@ -106,18 +113,22 @@ pub fn list_tools(server: &McpServerId) -> Vec<Tool> {
         input_schema: &input_schema(),
         output_schema: &output_schema(),
     })];
-    let location = crate::CliLocation {
+    let location = CliLocation {
         bin: std::path::PathBuf::default(),
         workdir: std::path::PathBuf::default(),
     };
-    let cli = &location;
-    let token = "";
-    tools.push(crate::reports::ReportHandler { cli, token }.tool_definition(server));
-    tools.push(crate::typed::UserActivityHandler { cli, token }.tool_definition(server));
-    tools.push(crate::typed::ConversationListHandler { cli, token }.tool_definition(server));
-    tools.push(crate::typed::UsageByUserHandler { cli, token }.tool_definition(server));
-    tools.push(crate::typed::RequestLogHandler { cli, token }.tool_definition(server));
-    tools.push(crate::typed::ConversationAuditHandler { cli, token }.tool_definition(server));
-    tools.push(crate::typed::UsersHandler { cli, token }.tool_definition(server));
+    tools.extend([
+        definition::<Report>(&location, server),
+        definition::<UserActivity>(&location, server),
+        definition::<ConversationList>(&location, server),
+        definition::<UsageByUser>(&location, server),
+        definition::<RequestLog>(&location, server),
+        definition::<ConversationAudit>(&location, server),
+        definition::<Users>(&location, server),
+    ]);
     tools
+}
+
+fn definition<T: CliCommand>(cli: &CliLocation, server: &McpServerId) -> Tool {
+    CliTool::<T>::new(cli, "").tool_definition(server)
 }

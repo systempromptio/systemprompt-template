@@ -25,27 +25,43 @@
 //! Rune's default fade. Only the element these helpers name re-enables
 //! motion, with `El::animated_changes`, and that re-enables it for what it
 //! holds too, so its content goes through [`still`] to land at once again.
-//! Under reduced motion Rune lands every one of them at once.
+//! Under reduced motion (the host sets it each frame, [`set_reduced`]) each
+//! of them lands what it holds at once, as [`still`] does.
 
 mod finger;
+mod reduce;
 
 pub use finger::{
     Cover, Flick, dim, dim_level, drawer, drift_offset, keyboard, keyboard_spring, nav, nav_offset,
     push, sheet,
 };
+pub use reduce::{reduced, set_reduced};
 
 use crate::theme::Tokens;
-use crate::theme::rune::{Anim, Beat, Curve, El, LoopSpec, Sequence, Spring, Transition, row};
+use crate::theme::rune::{
+    Anim, Beat, Blend, Curve, Easing, El, LoopSpec, Sequence, Spring, Transition, row,
+};
 
 fn enter(t: &Tokens, seconds: f32) -> Anim {
     Anim::from(Curve::tween(seconds, t.motion.decelerate))
 }
 
-// Why: a fade out eases out over `fast`: on Fluent's accelerate curve a
-// fade is still two thirds opaque on its last drawn frame and reads as a
-// cut, so `accelerate` is kept for travel out, which no surface uses.
+// Why: a fade out eases out over `fast` on a cubic ease-out: on the
+// accelerate curve a fade is still two thirds opaque on its last drawn
+// frame and reads as a cut; on Fluent's decelerate it is gone from sight
+// after three frames, shorter than the token; linear is still a fifth
+// opaque on its last frame (the kit's cut-exit). The cubic is in sight for
+// the token and nearly clear on its last frame. An exit that interrupts an
+// entrance starts one segment from where the entrance had got to and runs
+// the whole token (merge), rather than adding to the entrance still
+// running, which cut the exit short.
+const EASE_OUT_CUBIC: Easing = Easing::cubic(0.33, 1.0, 0.68, 1.0);
+
 fn leave(t: &Tokens) -> Anim {
-    Anim::from(Curve::tween(t.motion.fast, t.motion.decelerate))
+    Anim {
+        blend: Blend::Merge,
+        ..Anim::from(Curve::tween(t.motion.fast, EASE_OUT_CUBIC))
+    }
 }
 
 // Why: hover and press are a colour change over Fluent's `fast`, never a
@@ -62,6 +78,9 @@ pub fn pressable(t: &Tokens, el: El) -> El {
 // Why: a scrim only fades: in on `normal`, out on `fast`.
 #[must_use]
 pub fn overlay(t: &Tokens, el: El) -> El {
+    if reduced() {
+        return still(el);
+    }
     el.animated_changes()
         .transition(Transition::opacity())
         .transition_motion(enter(t, t.motion.normal), leave(t))
@@ -72,6 +91,9 @@ pub fn overlay(t: &Tokens, el: El) -> El {
 // no travel on the way out.
 #[must_use]
 pub fn flyout(t: &Tokens, el: El) -> El {
+    if reduced() {
+        return still(el);
+    }
     let rise = Transition::offset(0.0, t.motion.flyout_rise).combined(Transition::opacity());
     el.animated_changes()
         .transition(Transition::asymmetric(rise, Transition::opacity()))
@@ -82,6 +104,9 @@ pub fn flyout(t: &Tokens, el: El) -> El {
 // fades out on `fast`.
 #[must_use]
 pub fn dialog(t: &Tokens, el: El) -> El {
+    if reduced() {
+        return still(el);
+    }
     let grow = Transition::scale(t.motion.dialog_from).combined(Transition::opacity());
     el.animated_changes()
         .transition(Transition::asymmetric(grow, Transition::opacity()))
@@ -92,6 +117,9 @@ pub fn dialog(t: &Tokens, el: El) -> El {
 // as it fades in, once; what streams into it afterwards does not move.
 #[must_use]
 pub fn entrance(t: &Tokens, el: El) -> El {
+    if reduced() {
+        return still(el);
+    }
     let rise = Transition::offset(0.0, t.motion.message_rise).combined(Transition::opacity());
     el.animated_changes()
         .transition(Transition::asymmetric(rise, Transition::none()))
@@ -104,6 +132,9 @@ pub fn entrance(t: &Tokens, el: El) -> El {
 // so a later frame keeps them mounted and nothing enters again.
 #[must_use]
 pub fn staggered(t: &Tokens, el: El, index: usize) -> El {
+    if reduced() {
+        return still(el);
+    }
     let step = index.min(t.motion.stagger_max.saturating_sub(1));
     #[expect(clippy::cast_precision_loss, reason = "at most stagger_max, a handful")]
     let delay = step as f32 * t.motion.stagger_step;
@@ -124,16 +155,13 @@ pub fn connected(t: &Tokens, el: El, place: &str, id: &str) -> El {
         .matched(format!("{CONNECTED}{id}"))
         .matched_motion(enter(t, t.motion.slow))
         .shrink()
-        .min_w(0.0)
+        .min_w(t.layout.space.none)
         .center_y()
         .child(el)
 }
 
-/// The key prefix of every element a connected animation flies between;
-/// the tour's motion rule admits a flight only onto one.
 pub const CONNECTED: &str = "session:";
 
-/// The key prefix of the gate's one flight: the instance a person chose.
 pub const INSTANCE: &str = "instance:";
 
 // Why: the gate's connected animation (section 4.1): the instance a person
@@ -158,6 +186,9 @@ pub fn connected_instance(t: &Tokens, el: El, place: &str, id: &str) -> El {
 // content through [`still`], so nothing inside fades on its own.
 #[must_use]
 pub fn step_swap(t: &Tokens, el: El) -> El {
+    if reduced() {
+        return still(el);
+    }
     el.animated_changes()
         .transition(Transition::opacity())
         .transition_motion(enter(t, t.motion.fast), leave(t))
@@ -213,6 +244,9 @@ pub fn ambient(el: El, still_now: bool) -> El {
 // disclosure its height, not an entrance.
 #[must_use]
 pub fn disclosure(t: &Tokens, el: El) -> El {
+    if reduced() {
+        return still(el);
+    }
     el.animated_changes()
         .token_motion(t.motion.disclosure)
         .transition(Transition::none())

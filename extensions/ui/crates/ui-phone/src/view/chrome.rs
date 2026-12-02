@@ -53,6 +53,7 @@ fn title(screen: &Screen, s: &PhoneState) -> String {
         Screen::Documents => "Documents".to_owned(),
         Screen::Document(_) => s.document.name.clone(),
         Screen::Preferences => "Settings".to_owned(),
+        Screen::Setting(section) => section.title().to_owned(),
     }
 }
 
@@ -120,7 +121,7 @@ fn dot(c: &Ctx<'_>, connection: &Connection) -> El {
 // Why: The ground a screen is drawn on, which the header continues: grouped
 // screens sit on the grouped canvas, the conversation and Home on the plain
 // one.
-pub(super) fn ground(c: &Ctx<'_>, screen: &Screen) -> Color {
+pub(super) const fn ground(c: &Ctx<'_>, screen: &Screen) -> Color {
     let p = &c.t.phone;
     match screen {
         Screen::Home | Screen::Chat => p.canvas,

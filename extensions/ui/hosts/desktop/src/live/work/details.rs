@@ -1,9 +1,10 @@
 //! What the session's details show, the subject the pane opens on when its
-//! toggle opens it empty and the session header's change summary opens: the
-//! open session's facts read from what the window holds (the project, the
-//! model and mode, the tokens and cost the store recorded, the todo list
-//! the session last wrote, the governance line), drawn over the files it
-//! changed by `view`.
+//! toggle opens it empty and the session header's change summary opens:
+//!
+//! the open session's facts read from what the window holds (the project, the
+//! model and mode, the tokens and cost the store recorded, the todo list the
+//! session last wrote, the governance line), drawn over the files it changed by
+//! `view`.
 
 use systemprompt_engine::store::PartBody;
 use systemprompt_harness::client::screen::transcript::{TodoLine, ToolKind, todos};
@@ -55,7 +56,7 @@ impl LiveApp {
         let open = self.open.as_ref()?;
         let messages = open.visible();
         let replies = messages.iter().filter_map(|m| m.message.as_assistant());
-        let (mut tokens, mut cost, mut priced) = (0_u64, 0_i64, false);
+        let (mut tokens, mut cost, mut priced) = (0u64, 0i64, false);
         let mut mode = open.session.as_ref().and_then(|s| s.agent.clone());
         for reply in replies {
             tokens = tokens.saturating_add(reply.usage.total());

@@ -19,10 +19,12 @@ pub(crate) fn pulse(t: &Tokens) -> LoopSpec {
     )
 }
 
-/// The one indeterminate indicator: a third of a ring turning on the
-/// theme's loop period over a faint full ring. Under reduced motion it is
-/// three still dots, which read as waiting without implying travel. Busy in
-/// the tree either way.
+/// The one indeterminate indicator: a third of a ring turning on the theme's
+/// loop period over a faint full ring.
+///
+/// Under reduced motion it is three still dots, which read as waiting without
+/// implying travel. Busy in the tree either way.
+#[derive(Debug)]
 pub struct Spinner {
     label: Option<String>,
     accent: bool,
@@ -178,6 +180,7 @@ fn dots(side: f32, ink: Color) -> El {
 }
 
 /// A thin progress bar: a fraction from 0 to 1, or indeterminate (busy).
+#[derive(Debug)]
 pub struct ProgressBar {
     key: String,
     fraction: Option<f32>,
@@ -218,6 +221,7 @@ impl ProgressBar {
 
 /// A small dot in a tone for a status (connected, syncing, failed). With
 /// `pulse` it breathes on the theme's pulse loop and reads as busy.
+#[derive(Debug)]
 pub struct StatusDot {
     key: String,
     label: String,

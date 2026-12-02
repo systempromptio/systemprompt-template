@@ -56,7 +56,7 @@ fn an_instance_that_admits_none_attaches_nothing_and_shows_no_fact() {
     let mut app = signed_in();
     app.on(Event::Publishing(PublishingEvent::Admitted(false)));
     intents::frame(&mut app, FrameIntent::SelectSession(session(1)));
-    assert!(publishing(&app.take_effects()).is_empty());
+    assert_eq!(publishing(&app.take_effects()).len(), 0);
     heard(&mut app, &session(1), PublishState::Synced);
     assert_eq!(app.record_fact(), None);
     assert!(
@@ -74,7 +74,7 @@ fn opening_a_session_attaches_it_once() {
         vec![PublishingEffect::Attach(session(2))]
     );
     intents::frame(&mut app, FrameIntent::SelectSession(session(2)));
-    assert!(publishing(&app.take_effects()).is_empty());
+    assert_eq!(publishing(&app.take_effects()).len(), 0);
     assert!(app.publishing.is_attached(&session(2)));
 }
 
@@ -83,7 +83,7 @@ fn closing_the_last_tab_of_an_idle_session_drops_it() {
     let mut app = admitted();
     intents::frame(&mut app, FrameIntent::SelectSession(session(3)));
     app.take_effects();
-    app.close_tab(&session(3));
+    app.close_session(&session(3));
     assert_eq!(
         publishing(&app.take_effects()),
         vec![PublishingEffect::Detach(session(3))]
@@ -97,8 +97,8 @@ fn a_running_session_stays_published_after_its_tab_closes() {
     intents::frame(&mut app, FrameIntent::SelectSession(session(4)));
     app.take_effects();
     app.statuses.insert(session(4), RunStatus::Busy);
-    app.close_tab(&session(4));
-    assert!(publishing(&app.take_effects()).is_empty());
+    app.close_session(&session(4));
+    assert_eq!(publishing(&app.take_effects()).len(), 0);
     app.statuses.insert(session(4), RunStatus::Idle);
     assert_eq!(
         publishing(&app.take_effects()),

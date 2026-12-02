@@ -88,7 +88,7 @@ impl DockNotice {
         true
     }
 
-    pub(super) fn settle_retry(&mut self) {
+    pub(super) const fn settle_retry(&mut self) {
         if let Self::Offline { attempt, .. } | Self::SendFailed(SendFailure { attempt, .. }) = self
         {
             *attempt = Attempt::Idle;

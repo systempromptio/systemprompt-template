@@ -139,7 +139,7 @@ impl DataSet for Decisions {
     }
     async fn load(&self, ctx: &ExportContext<'_>) -> AdminResult<Table> {
         let (rows, total) = export_decisions(
-            ctx.pool,
+            ctx.repos,
             ctx.user,
             ctx.query()?,
             time_range(ctx)?,
@@ -173,7 +173,7 @@ impl DataSet for Findings {
     }
     async fn load(&self, ctx: &ExportContext<'_>) -> AdminResult<Table> {
         let (rows, total) = export_findings(
-            ctx.pool,
+            ctx.repos,
             ctx.user,
             ctx.query()?,
             time_range(ctx)?,
@@ -206,7 +206,7 @@ impl DataSet for Secrets {
     }
     async fn load(&self, ctx: &ExportContext<'_>) -> AdminResult<Table> {
         let (rows, total) = secrets_audit::export_rows(
-            ctx.pool,
+            ctx.repos,
             ctx.user,
             ctx.query()?,
             time_range(ctx)?,

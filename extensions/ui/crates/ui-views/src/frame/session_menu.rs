@@ -31,6 +31,7 @@ pub type SessionMenuAccess<S> = fn(&mut S) -> &mut Option<String>;
 
 /// The key of the session menu that is open, and the lens its triggers,
 /// its choices and Escape set.
+#[derive(Debug)]
 pub struct SessionMenu<'a, S> {
     pub open: Option<&'a str>,
     pub access: SessionMenuAccess<S>,
@@ -118,15 +119,32 @@ pub(crate) fn toggle_menu(slot: &mut Option<String>, key: &str) {
 
 // Why: `lead` carries the items a place adds above the session's own (an
 // open session's Close and Close others).
+pub(crate) struct MenuAt<'a> {
+    pub place: MenuPlace,
+    pub id: &'a SessionId,
+    pub trigger: El,
+    pub lead: Vec<MenuItem>,
+}
+
+pub(crate) struct OpenRow<'a> {
+    pub id: &'a SessionId,
+    pub drawn: El,
+    pub others: bool,
+}
+
 pub(crate) fn session_menu_at<S: 'static>(
     t: &Tokens,
-    (place, id): (MenuPlace, &SessionId),
-    trigger: El,
-    lead: Vec<MenuItem>,
+    at: MenuAt<'_>,
     menu: SessionMenu<'_, S>,
     send: Dispatch<S>,
     layer: &mut Vec<El>,
 ) -> El {
+    let MenuAt {
+        place,
+        id,
+        trigger,
+        lead,
+    } = at;
     let key = place.key(id);
     let access = menu.access;
     let ask = |action| FrameIntent::SessionAction(id.clone(), action);
@@ -175,13 +193,16 @@ pub(crate) fn session_menu_at<S: 'static>(
 // above the session's own items.
 pub(crate) fn open_menu<S: 'static>(
     t: &Tokens,
-    id: &SessionId,
-    open: El,
-    others: bool,
+    row: OpenRow<'_>,
     menu: SessionMenu<'_, S>,
     send: Dispatch<S>,
     layer: &mut Vec<El>,
 ) -> El {
+    let OpenRow {
+        id,
+        drawn: open,
+        others,
+    } = row;
     let key = MenuPlace::Open.key(id);
     let access = menu.access;
     let own = key.clone();
@@ -189,7 +210,7 @@ pub(crate) fn open_menu<S: 'static>(
     let mut lead = vec![menu_choice(
         format!("{key}-close"),
         strings::MENU_CLOSE,
-        FrameIntent::CloseTab(id.clone()),
+        FrameIntent::CloseSession(id.clone()),
         access,
         send,
     )];
@@ -197,12 +218,18 @@ pub(crate) fn open_menu<S: 'static>(
         lead.push(menu_choice(
             format!("{key}-close-others"),
             strings::MENU_CLOSE_OTHERS,
-            FrameIntent::CloseOtherTabs(id.clone()),
+            FrameIntent::CloseOtherSessions(id.clone()),
             access,
             send,
         ));
     }
-    session_menu_at(t, (MenuPlace::Open, id), open, lead, menu, send, layer)
+    let at = MenuAt {
+        place: MenuPlace::Open,
+        id,
+        trigger: open,
+        lead,
+    };
+    session_menu_at(t, at, menu, send, layer)
 }
 
 // Why: Cancel takes focus first, as a destructive confirm's does, so a

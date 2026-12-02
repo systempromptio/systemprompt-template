@@ -1,7 +1,8 @@
 //! Admin extension for the Enterprise Demo template.
 //!
 //! Wires the admin dashboard, governance webhooks, bridge plane, and
-//! supporting services onto a shared `PgPool`. Public surface is grouped by
+//! supporting services onto [`repositories::AdminRepositories`], built once
+//! per router over the pool it is given. Public surface is grouped by
 //! concern:
 //!
 //! - [`admin_router`] — the SSR dashboard (auth-gated; admin-only and
@@ -17,6 +18,8 @@
 //! [`repositories`] owns every `sqlx` call; handlers/services never touch
 //! the DB directly. Errors normalise on `error::MarketplaceError` via the
 //! `MarketplaceError` re-export in [`systemprompt_web_shared`].
+
+use crate::repositories::AdminRepositories;
 
 pub mod activity;
 pub mod assets;
@@ -52,8 +55,6 @@ use axum::routing::{get, post};
 use axum::{Extension, Router, middleware as axum_middleware};
 use sqlx::PgPool;
 
-#[cfg(feature = "mcp")]
-pub use handlers::connector_auth::router as connector_api_router;
 pub use handlers::ssr::SignInOptions;
 pub use routes::{AdminSsrShell, admin_ssr_router, bridge_auth_ssr_router};
 pub use services::connector_oauth;
@@ -121,11 +122,12 @@ pub mod test_support {
 }
 
 pub fn hooks_webhook_router(
-    pool: Arc<PgPool>,
+    pool: &PgPool,
     users: Arc<dyn systemprompt::traits::UserProvider>,
 ) -> Router {
     let routes = Router::new()
         .route("/hooks/govern", post(handlers::govern_tool_use))
+        .route("/hooks/decisions", get(handlers::list_governance_decisions))
         .route("/govern/authz", post(handlers::govern_authz))
         .route("/hooks/statusline", post(handlers::track_statusline_event));
     #[cfg(feature = "agents")]
@@ -139,22 +141,22 @@ pub fn hooks_webhook_router(
     routes
         .layer(Extension(event_hub::EventHub::default()))
         .layer(Extension(users))
-        .with_state(pool)
+        .with_state(Arc::new(AdminRepositories::new(pool)))
 }
 
 // Why: the desktop bridge's identity endpoint. Mounted under `/api/public` and
 // authenticated by the caller's own bridge token, not by the admin session
 // cookie — the bridge has no cookie jar.
-pub fn bridge_identity_router(pool: Arc<PgPool>) -> Router {
+pub fn bridge_identity_router(pool: &PgPool) -> Router {
     Router::new()
         .route(
             "/bridge/whoami",
             get(handlers::bridge_whoami::bridge_whoami_handler),
         )
-        .with_state(pool)
+        .with_state(Arc::new(AdminRepositories::new(pool)))
 }
 
-pub fn session_router(pool: Arc<PgPool>, use_https: bool) -> Router {
+pub fn session_router(pool: &PgPool, use_https: bool) -> Router {
     Router::new()
         .route(
             "/auth/session",
@@ -162,21 +164,21 @@ pub fn session_router(pool: Arc<PgPool>, use_https: bool) -> Router {
                 .delete(handlers::session_cookie::clear_session),
         )
         .with_state(handlers::session_cookie::SessionState {
-            pool,
+            repos: Arc::new(AdminRepositories::new(pool)),
             secure: handlers::session_cookie::CookieSecure(use_https),
         })
 }
 
-pub fn share_manifest_router(pool: Arc<PgPool>) -> Router {
+pub fn share_manifest_router(pool: &PgPool) -> Router {
     Router::new()
         .route(
             "/share/manifest/{token}",
             get(handlers::share::public_manifest_handler),
         )
-        .with_state(pool)
+        .with_state(Arc::new(AdminRepositories::new(pool)))
 }
 
-pub fn secrets_router(pool: Arc<PgPool>) -> Router {
+pub fn secrets_router(pool: &PgPool) -> Router {
     Router::new()
         .route(
             "/api/v1/secrets/{plugin_id}/token",
@@ -194,18 +196,20 @@ pub fn secrets_router(pool: Arc<PgPool>) -> Router {
             "/admin/api/secrets/{plugin_id}/rotate",
             post(handlers::secrets::rotate_handler),
         )
-        .with_state(pool)
+        .with_state(Arc::new(AdminRepositories::new(pool)))
 }
 
 pub fn admin_router(
     db: &systemprompt::database::DbPool,
-    read_pool: Arc<PgPool>,
+    read_pool: &PgPool,
     write_pool: &Arc<PgPool>,
     owner: systemprompt::identifiers::UserId,
 ) -> Router {
-    let admin_only = routes::build_admin_only_routes(db, &read_pool, write_pool, owner);
-    let auth_reads = routes::build_auth_read_routes(&read_pool);
-    let self_service = routes::build_self_service_routes(write_pool);
+    let reads = Arc::new(AdminRepositories::new(read_pool));
+    let writes = Arc::new(AdminRepositories::new(write_pool));
+    let admin_only = routes::build_admin_only_routes(db, &reads, &writes, owner);
+    let auth_reads = routes::build_auth_read_routes(&reads);
+    let self_service = routes::build_self_service_routes(&writes);
 
     admin_only
         .merge(auth_reads)
@@ -214,7 +218,12 @@ pub fn admin_router(
             middleware::require_auth_middleware,
         ))
         .layer(axum_middleware::from_fn_with_state(
-            read_pool,
+            reads,
             middleware::user_context_middleware,
         ))
+}
+
+#[cfg(feature = "mcp")]
+pub fn connector_api_router(pool: &PgPool) -> Router {
+    handlers::connector_auth::router(Arc::new(AdminRepositories::new(pool)))
 }

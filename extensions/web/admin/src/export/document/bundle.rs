@@ -3,7 +3,6 @@
 
 use chrono::{DateTime, Utc};
 use serde::Serialize;
-use sqlx::PgPool;
 use systemprompt::identifiers::{ContextId, SessionId, UserId};
 
 use crate::error::AdminResult;
@@ -11,25 +10,18 @@ use crate::handlers::ssr::transcript_view::{
     ConversationView, TranscriptOptions, build_conversation, display_body, transcript_request_ids,
 };
 use crate::repositories::analysis::conversations::ConversationFactRow;
-use crate::repositories::analysis::conversations::detail::find_conversation_facts;
-use crate::repositories::analysis::conversations::hook_events::{
-    ConversationHookEventRow, list_conversation_hook_events,
-};
-use crate::repositories::analysis::conversations::planes::{
-    ConversationTurnRow, list_conversation_decisions, list_conversation_safety_findings,
-    list_conversation_skills, list_conversation_tool_calls, list_conversation_turns,
-};
-use crate::repositories::analytics::context_detail::{
-    ContextHeader, ContextRequestRow, find_context_header, list_context_requests,
-    list_messages_for_requests,
-};
-use crate::repositories::analytics::context_tool_calls::list_tool_calls_for_requests;
+
+use crate::repositories::analysis::conversations::hook_events::ConversationHookEventRow;
+use crate::repositories::analysis::conversations::planes::ConversationTurnRow;
+use crate::repositories::analytics::context_detail::{ContextHeader, ContextRequestRow};
+
 
 use super::view::{
     DecisionDoc, HookEventDoc, MessageDoc, RequestDoc, SafetyDoc, SkillDoc, ToolCallDoc,
     ToolLedgerDoc, decision_doc, hook_event_doc, message_doc, request_doc, safety_doc, skill_doc,
     tool_call_doc, tool_ledger_doc,
 };
+use crate::repositories::AdminRepositories;
 
 pub(crate) const SCHEMA_VERSION: u32 = 1;
 
@@ -83,30 +75,36 @@ fn header_doc(h: &ContextHeader) -> HeaderDoc {
 // already decided the viewer may see this owner's conversations; this only
 // answers "is there a record" (`None`) and assembles it.
 pub(crate) async fn load_conversation_bundle(
-    pool: &PgPool,
+    repos: &AdminRepositories,
     context_id: &ContextId,
     opts: TranscriptOptions,
 ) -> AdminResult<Option<ConversationBundle>> {
-    let Some(header) = find_context_header(pool, context_id).await? else {
+    let Some(header) = repos.analytics.find_context_header(context_id).await? else {
         return Ok(None);
     };
     let client_session = header.client_session_id.as_deref();
     let (facts, requests, turns, ledger, skills, safety) = tokio::try_join!(
-        find_conversation_facts(pool, context_id),
-        list_context_requests(pool, context_id),
-        list_conversation_turns(pool, context_id),
-        list_conversation_tool_calls(pool, context_id, client_session),
-        list_conversation_skills(pool, context_id),
-        list_conversation_safety_findings(pool, context_id),
+        repos.analysis.find_conversation_facts(context_id),
+        repos.analytics.list_context_requests(context_id),
+        repos.analysis.list_conversation_turns(context_id),
+        repos
+            .analysis
+            .list_conversation_tool_calls(context_id, client_session),
+        repos.analysis.list_conversation_skills(context_id),
+        repos.analysis.list_conversation_safety_findings(context_id),
     )?;
     let ids = transcript_request_ids(&requests);
     let (messages, tool_calls) = tokio::try_join!(
-        list_messages_for_requests(pool, &ids.messages),
-        list_tool_calls_for_requests(pool, &ids.tool_calls),
+        repos.analytics.list_messages_for_requests(&ids.messages),
+        repos
+            .analytics
+            .list_tool_calls_for_requests(&ids.tool_calls),
     )?;
     let (decisions, hook_events) = tokio::try_join!(
-        list_conversation_decisions(pool, context_id, client_session),
-        hook_events(pool, client_session),
+        repos
+            .analysis
+            .list_conversation_decisions(context_id, client_session),
+        hook_events(repos, client_session),
     )?;
     let transcript = build_conversation(&messages, &tool_calls, &requests, opts);
     Ok(Some(ConversationBundle {
@@ -137,11 +135,11 @@ pub(crate) async fn load_conversation_bundle(
 }
 
 async fn hook_events(
-    pool: &PgPool,
+    repos: &AdminRepositories,
     client_session: Option<&str>,
 ) -> Result<Vec<ConversationHookEventRow>, sqlx::Error> {
     match client_session {
-        Some(session) => list_conversation_hook_events(pool, session).await,
+        Some(session) => repos.analysis.list_conversation_hook_events(session).await,
         None => Ok(Vec::new()),
     }
 }

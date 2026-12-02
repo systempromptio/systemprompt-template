@@ -3,7 +3,6 @@
 use axum::Json;
 use axum::extract::{Extension, Path, State};
 use axum::response::{IntoResponse, Response};
-use sqlx::PgPool;
 use std::sync::Arc;
 
 use systemprompt::identifiers::AgentId;
@@ -15,22 +14,23 @@ use crate::repositories;
 use crate::types::{AgentDetail, UserContext};
 
 use super::responses::AgentsListResponse;
+use crate::repositories::AdminRepositories;
 
 pub(crate) async fn list_agents_handler(
     Extension(env): Extension<AdminEnv>,
-    State(pool): State<Arc<PgPool>>,
+    State(repos): State<Arc<AdminRepositories>>,
     Extension(user_ctx): Extension<UserContext>,
 ) -> AdminResult<Response> {
     let services_path = shared::get_services_path(&env);
     let agents = repositories::config::agents::list_configured_agents(&services_path)
         .map_err(AdminError::internal)?;
-    let agents = visible_agents(&env, &pool, &user_ctx, agents).await?;
+    let agents = visible_agents(&env, &repos, &user_ctx, agents).await?;
     Ok(Json(AgentsListResponse { agents }).into_response())
 }
 
 pub(crate) async fn get_agent_handler(
     Extension(env): Extension<AdminEnv>,
-    State(pool): State<Arc<PgPool>>,
+    State(repos): State<Arc<AdminRepositories>>,
     Extension(user_ctx): Extension<UserContext>,
     Path(agent_id): Path<String>,
 ) -> AdminResult<Response> {
@@ -38,7 +38,7 @@ pub(crate) async fn get_agent_handler(
     let agent = repositories::config::agents::find_agent(&services_path, &AgentId::new(agent_id))
         .map_err(AdminError::internal)?;
     let agent = match agent {
-        Some(agent) => visible_agents(&env, &pool, &user_ctx, vec![agent])
+        Some(agent) => visible_agents(&env, &repos, &user_ctx, vec![agent])
             .await?
             .pop(),
         None => None,
@@ -49,7 +49,7 @@ pub(crate) async fn get_agent_handler(
 
 async fn visible_agents(
     env: &AdminEnv,
-    pool: &PgPool,
+    repos: &AdminRepositories,
     user_ctx: &UserContext,
     agents: Vec<AgentDetail>,
 ) -> AdminResult<Vec<AgentDetail>> {
@@ -59,7 +59,7 @@ async fn visible_agents(
     if user_ctx.is_admin {
         return Ok(agents);
     }
-    let access = crate::authz::catalog::CatalogAccess::load(env, pool, &user_ctx.user_id).await?;
+    let access = crate::authz::catalog::CatalogAccess::load(env, repos, &user_ctx.user_id).await?;
     let ids = agents
         .iter()
         .filter(|a| a.enabled)

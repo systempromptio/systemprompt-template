@@ -5,18 +5,19 @@
 //! hooks tab renders both rankings, so they are live code in this fork.
 use systemprompt::identifiers::UserId;
 
-use sqlx::PgPool;
 
+use crate::repositories::GovernanceRepository;
 use crate::types::{TopActor, TopPolicy};
 
-pub async fn list_top_actors(
-    pool: &PgPool,
-    window_seconds: i64,
-    limit: i64,
-) -> Result<Vec<TopActor>, sqlx::Error> {
-    sqlx::query_as!(
-        TopActor,
-        r#"SELECT
+impl GovernanceRepository {
+    pub async fn list_top_actors(
+        &self,
+        window_seconds: i64,
+        limit: i64,
+    ) -> Result<Vec<TopActor>, sqlx::Error> {
+        sqlx::query_as!(
+            TopActor,
+            r#"SELECT
             g.user_id::TEXT AS "user_id!: UserId",
             COALESCE(u.display_name, u.full_name, u.name, u.email, g.user_id) AS "display_name!",
             u.email::TEXT AS email,
@@ -31,21 +32,21 @@ pub async fn list_top_actors(
         GROUP BY g.user_id, u.display_name, u.full_name, u.name, u.email
         ORDER BY 4 DESC, 6 DESC
         LIMIT $2"#,
-        window_seconds as f64,
-        limit,
-    )
-    .fetch_all(pool)
-    .await
-}
+            window_seconds as f64,
+            limit,
+        )
+        .fetch_all(&self.pool)
+        .await
+    }
 
-pub async fn list_top_policies(
-    pool: &PgPool,
-    window_seconds: i64,
-    limit: i64,
-) -> Result<Vec<TopPolicy>, sqlx::Error> {
-    sqlx::query_as!(
-        TopPolicy,
-        r#"SELECT
+    pub async fn list_top_policies(
+        &self,
+        window_seconds: i64,
+        limit: i64,
+    ) -> Result<Vec<TopPolicy>, sqlx::Error> {
+        sqlx::query_as!(
+            TopPolicy,
+            r#"SELECT
             policy,
             tool_name,
             COUNT(*)::bigint AS "hits!",
@@ -56,9 +57,10 @@ pub async fn list_top_policies(
         GROUP BY policy, tool_name
         ORDER BY 3 DESC
         LIMIT $2"#,
-        window_seconds as f64,
-        limit,
-    )
-    .fetch_all(pool)
-    .await
+            window_seconds as f64,
+            limit,
+        )
+        .fetch_all(&self.pool)
+        .await
+    }
 }

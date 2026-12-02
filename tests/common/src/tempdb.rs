@@ -23,6 +23,8 @@ use sqlx::{AssertSqlSafe, PgPool};
 use systemprompt::database::{
     Database, DbPool, MigrationConfig, SchemaName, install_admitted_schemas,
 };
+use systemprompt::identifiers::UserId;
+use systemprompt::users::{UserApiKey, UserRepository};
 use url::Url;
 
 use crate::skip::skip_or_panic;
@@ -233,6 +235,14 @@ async fn copy_template(admin: &PgPool, template: &str, db_name: &str) {
     );
 }
 
+#[must_use]
+pub fn db_pool(pool: &Arc<PgPool>) -> DbPool {
+    Arc::new(Database::from_pools(
+        Arc::clone(pool),
+        Some(Arc::clone(pool)),
+    ))
+}
+
 impl TempDb {
     pub async fn create() -> Option<Self> {
         let prefix = &suite_prefix();
@@ -300,7 +310,14 @@ impl TempDb {
 
     #[must_use]
     pub fn db_pool(&self) -> DbPool {
-        Arc::new(Database::from_pools(Arc::clone(&self.pool), None))
+        db_pool(&self.pool)
+    }
+
+    pub async fn api_keys_of(&self, user: &str) -> Vec<UserApiKey> {
+        UserRepository::new(&self.db_pool())
+            .list_api_keys_for_users(&[UserId::new(user)])
+            .await
+            .expect("list api keys")
     }
 
     pub async fn cleanup(self) {

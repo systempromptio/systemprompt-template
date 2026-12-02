@@ -21,8 +21,8 @@ use serde_json::Value;
 
 use crate::app::{App, Call};
 use crate::principal::Principal;
-use crate::{globals, principal, seed};
-use template_test_common::TempDb;
+use crate::{globals, principal};
+use template_test_common::{TempDb, seed};
 
 const REJECTED: &str = "Invalid or revoked token";
 

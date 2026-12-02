@@ -19,15 +19,15 @@ use std::sync::Arc;
 use axum::extract::{Extension, Query, State};
 use axum::response::Response;
 use serde::{Deserialize, Serialize};
-use sqlx::PgPool;
 
 use crate::error::{AdminError, AdminHtmlResult};
 use crate::handlers::ssr::list_view::scope_filter_view;
+use crate::repositories::AdminRepositories;
 use crate::repositories::governance::decision_log::{DecisionFilter, DecisionLogRow, DecisionSort};
 #[cfg(feature = "gateway")]
 use crate::repositories::governance::findings::{FindingFilter, SafetyFindingLogRow};
 use crate::repositories::governance::{DecisionPage, PageSlice};
-use crate::repositories::scope::{ScopeRequest, SubjectScope, membership};
+use crate::repositories::scope::{ScopeRequest, SubjectScope};
 use crate::templates::AdminTemplateEngine;
 use crate::types::{MarketplaceContext, UserContext};
 use crate::util::time_range::{TimeRange, TimeRangeQuery, parse_time_range};
@@ -177,30 +177,30 @@ fn range_of(query: &GovernanceQuery) -> TimeRange {
 }
 
 async fn resolve_scope(
-    pool: &PgPool,
+    repos: &AdminRepositories,
     user_ctx: &UserContext,
     query: &GovernanceQuery,
 ) -> Result<(ScopeRequest, SubjectScope), AdminError> {
     let request =
         ScopeRequest::from_query(user_ctx, query.group.as_deref(), query.project.as_deref());
-    let scope = membership::get_subject_scope(pool, &request).await?;
+    let scope = repos.scope.get_subject_scope(&request).await?;
     Ok((request, scope))
 }
 
 // Why: the exports read the same window, scope and filters the page shows,
 // through the page's own query type — one per plane.
 pub(crate) async fn export_decisions(
-    pool: &PgPool,
+    repos: &AdminRepositories,
     user_ctx: &UserContext,
     query: GovernanceQuery,
     range: TimeRange,
     limit: i64,
 ) -> Result<(Vec<DecisionLogRow>, i64), AdminError> {
     require_console(user_ctx)?;
-    let (_, scope) = resolve_scope(pool, user_ctx, &query).await?;
-    Ok(
-        crate::repositories::governance::decision_log::list_governance_decisions_paged(
-            pool,
+    let (_, scope) = resolve_scope(repos, user_ctx, &query).await?;
+    Ok(repos
+        .governance
+        .list_governance_decisions_paged(
             range,
             &scope,
             &decision_filter(&query),
@@ -209,49 +209,47 @@ pub(crate) async fn export_decisions(
                 slice: PageSlice::first(limit),
             },
         )
-        .await?,
-    )
+        .await?)
 }
 
 #[cfg(feature = "gateway")]
 pub(crate) async fn export_findings(
-    pool: &PgPool,
+    repos: &AdminRepositories,
     user_ctx: &UserContext,
     query: GovernanceQuery,
     range: TimeRange,
     limit: i64,
 ) -> Result<(Vec<SafetyFindingLogRow>, i64), AdminError> {
     require_console(user_ctx)?;
-    let (_, scope) = resolve_scope(pool, user_ctx, &query).await?;
-    Ok(
-        crate::repositories::governance::findings::list_safety_findings_paged(
-            pool,
+    let (_, scope) = resolve_scope(repos, user_ctx, &query).await?;
+    Ok(repos
+        .governance
+        .list_safety_findings_paged(
             range,
             &scope,
             &finding_filter(&query),
             PageSlice::first(limit),
         )
-        .await?,
-    )
+        .await?)
 }
 
 pub(crate) async fn governance_page(
     Extension(user_ctx): Extension<UserContext>,
     Extension(mkt_ctx): Extension<MarketplaceContext>,
     Extension(engine): Extension<AdminTemplateEngine>,
-    State(pool): State<Arc<PgPool>>,
+    State(repos): State<Arc<AdminRepositories>>,
     Query(query): Query<GovernanceQuery>,
 ) -> AdminHtmlResult<Response> {
     require_console(&user_ctx)?;
 
     let tab = GovernanceTab::parse(query.tab.as_deref());
     let range = range_of(&query);
-    let (request, scope) = resolve_scope(&pool, &user_ctx, &query).await?;
+    let (request, scope) = resolve_scope(&repos, &user_ctx, &query).await?;
     let sort = sort_from(&query);
     let page = query.page.unwrap_or(0).max(0);
 
     let loaded = data::load(
-        &pool,
+        &repos,
         data::GovernanceRead {
             tab,
             range,
@@ -267,7 +265,7 @@ pub(crate) async fn governance_page(
     .await;
 
     let scope_filter = scope_filter_view(
-        &pool,
+        &repos,
         &user_ctx,
         &request,
         BASE_URL,

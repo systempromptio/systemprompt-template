@@ -4,14 +4,14 @@ use systemprompt_ui_components::theme::rune::{Cx, El, text};
 
 use systemprompt_ui_components::theme::rune::Key;
 
-use crate::{element, field, focused, key, node, runtime, tokens};
+use crate::{element, field, focused, key, node, runtime, scheme_tokens};
 
 struct State {
     sidebar: PaneState,
 }
 
 fn view(s: &State, cx: &mut Cx<State>) -> El {
-    let t = tokens(cx);
+    let t = scheme_tokens(cx);
     SplitPane::new("split", text("Transcript").key("main"))
         .sidebar(
             &s.sidebar,

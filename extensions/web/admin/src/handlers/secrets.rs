@@ -9,7 +9,6 @@ use axum::Json;
 use axum::extract::{Extension, Path, Query, State};
 use axum::http::HeaderMap;
 use axum::response::{IntoResponse, Response};
-use sqlx::PgPool;
 
 use systemprompt::identifiers::PluginId;
 
@@ -22,6 +21,7 @@ use super::responses::{
     AuditLogEntry, AuditLogListResponse, ResolutionTokenResponse, ResultOkResponse,
     SecretsListResponse,
 };
+use crate::repositories::AdminRepositories;
 
 const RESOLUTION_TOKEN_EXPIRY_SECS: u32 = 300;
 
@@ -31,13 +31,13 @@ pub(crate) struct ResolveQuery {
 }
 
 pub(crate) async fn create_resolution_token_handler(
-    State(pool): State<Arc<PgPool>>,
+    State(repos): State<Arc<AdminRepositories>>,
     Extension(env): Extension<AdminEnv>,
     Path(plugin_id): Path<PluginId>,
     headers: HeaderMap,
 ) -> AdminResult<Response> {
     let user_id = validate_plugin_jwt(&env, &headers).await?;
-    let token = secret_service::create_resolution_token(&pool, &user_id, &plugin_id).await?;
+    let token = secret_service::create_resolution_token(&repos, &user_id, &plugin_id).await?;
     Ok(Json(ResolutionTokenResponse {
         token,
         expires_in: RESOLUTION_TOKEN_EXPIRY_SECS,
@@ -46,24 +46,24 @@ pub(crate) async fn create_resolution_token_handler(
 }
 
 pub(crate) async fn resolve_secrets_handler(
-    State(pool): State<Arc<PgPool>>,
+    State(repos): State<Arc<AdminRepositories>>,
     Extension(env): Extension<AdminEnv>,
     Path(plugin_id): Path<PluginId>,
     Query(params): Query<ResolveQuery>,
 ) -> AdminResult<Response> {
     let secrets =
-        secret_service::resolve_secrets(&pool, env.cipher(), &plugin_id, &params.token).await?;
+        secret_service::resolve_secrets(&repos, env.cipher(), &plugin_id, &params.token).await?;
     Ok(Json(SecretsListResponse { secrets }).into_response())
 }
 
 pub(crate) async fn audit_log_handler(
-    State(pool): State<Arc<PgPool>>,
+    State(repos): State<Arc<AdminRepositories>>,
     Extension(env): Extension<AdminEnv>,
     Path(plugin_id): Path<PluginId>,
     headers: HeaderMap,
 ) -> AdminResult<Response> {
     let session = extract_user_from_cookie(&env, &headers).await?;
-    let entries = secret_service::list_audit_log(&pool, &session.user_id, &plugin_id).await?;
+    let entries = secret_service::list_audit_log(&repos, &session.user_id, &plugin_id).await?;
     let items: Vec<AuditLogEntry> = entries
         .into_iter()
         .map(|row| AuditLogEntry {
@@ -79,12 +79,12 @@ pub(crate) async fn audit_log_handler(
 }
 
 pub(crate) async fn rotate_handler(
-    State(pool): State<Arc<PgPool>>,
+    State(repos): State<Arc<AdminRepositories>>,
     Extension(env): Extension<AdminEnv>,
     Path(plugin_id): Path<PluginId>,
     headers: HeaderMap,
 ) -> AdminResult<Response> {
     let session = extract_user_from_cookie(&env, &headers).await?;
-    secret_service::rotate_user_keys(&pool, env.cipher(), &session.user_id, &plugin_id).await?;
+    secret_service::rotate_user_keys(&repos, env.cipher(), &session.user_id, &plugin_id).await?;
     Ok(Json(ResultOkResponse { result: "ok" }).into_response())
 }

@@ -36,7 +36,7 @@ fn submit(app: &mut LiveApp, submission: &FormSubmission) {
         app.push(Effect::ChooseProject);
         return;
     };
-    let draft = app.work.draft_mut(&submission.artifact_id);
+    let draft = app.work.draft_mut(submission.artifact_id.as_str());
     if draft.submitting() {
         return;
     }
@@ -46,7 +46,7 @@ fn submit(app: &mut LiveApp, submission: &FormSubmission) {
         model: app.model.clone(),
     };
     app.push(Effect::Work(WorkEffect::SubmitForm {
-        artifact: submission.artifact_id.clone(),
+        artifact: submission.artifact_id.as_str().to_owned(),
         session,
         directory,
         outgoing,
@@ -90,9 +90,6 @@ pub fn artifact(app: &mut LiveApp, intent: ArtifactIntent) {
                 app.push(Effect::Copy(text));
             }
         },
-        // Why: the form writes the field into the draft it borrows; the
-        // host keeps nothing more of an edit.
-        ArtifactIntent::EditField { .. } => {},
     }
     follow(app);
 }

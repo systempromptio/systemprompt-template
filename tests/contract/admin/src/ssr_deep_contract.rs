@@ -22,18 +22,18 @@ use systemprompt::identifiers::UserId;
 
 use crate::app::{App, Call};
 use crate::principal::Principal;
-use crate::{globals, principal, seed};
-use template_test_common::TempDb;
+use crate::{globals, principal};
+use template_test_common::{TempDb, seed};
 
 // Everything one seeded activity trail is keyed on. The pages cross-link, so
 // the same session must carry the requests, the decisions, the context, and
 // the hook events for the joins to have anything to join.
 struct Trail {
-    user_id: UserId,
-    session_id: String,
-    context_id: String,
-    trace_id: String,
-    request_id: String,
+    user: UserId,
+    session: String,
+    context: String,
+    trace: String,
+    request: String,
 }
 
 async fn seed_trail(pool: &PgPool) -> Trail {
@@ -57,17 +57,26 @@ async fn seed_trail(pool: &PgPool) -> Trail {
     )
     .await;
 
-    let trace_id = seed::unique("trail-trace");
-    let request_id = seed::unique("trail-request");
+    let trail = Trail {
+        user: user_id,
+        session: session_id,
+        context: context_id,
+        trace: seed::unique("trail-trace"),
+        request: seed::unique("trail-request"),
+    };
+    seed_activity(pool, &trail).await;
+    trail
+}
+
+async fn seed_activity(pool: &PgPool, trail: &Trail) {
     seed::insert_request(
         pool,
         &seed::RequestSpec {
-            id: request_id.clone(),
-            user_id: &user_id,
-            session_id: Some(&session_id),
-            trace_id: Some(&trace_id),
-            context_id: Some(context_id.as_str()),
-            status: "completed",
+            session_id: Some(&trail.session),
+            trace_id: Some(&trail.trace),
+            context_id: Some(trail.context.as_str()),
+            model: "claude-contract-model",
+            ..seed::RequestSpec::completed(&trail.request, &trail.user)
         },
     )
     .await;
@@ -76,12 +85,12 @@ async fn seed_trail(pool: &PgPool) -> Trail {
     seed::insert_request(
         pool,
         &seed::RequestSpec {
-            id: seed::unique("trail-request-failed"),
-            user_id: &user_id,
-            session_id: Some(&session_id),
-            trace_id: Some(&trace_id),
-            context_id: Some(context_id.as_str()),
+            session_id: Some(&trail.session),
+            trace_id: Some(&trail.trace),
+            context_id: Some(trail.context.as_str()),
             status: "failed",
+            model: "claude-contract-model",
+            ..seed::RequestSpec::completed(&seed::unique("trail-request-failed"), &trail.user)
         },
     )
     .await;
@@ -89,117 +98,95 @@ async fn seed_trail(pool: &PgPool) -> Trail {
     seed::insert_decision(
         pool,
         &seed::DecisionSpec {
-            id: seed::unique("trail-allow"),
-            user_id: &user_id,
-            session_id: &session_id,
-            context_id: &context_id,
+            context_id: &trail.context,
             decision: "allow",
             policy: "scope_check",
             tool_name: "Read",
+            ..seed::DecisionSpec::allow(&seed::unique("trail-allow"), &trail.user, &trail.session)
         },
     )
     .await;
     seed::insert_decision(
         pool,
         &seed::DecisionSpec {
-            id: seed::unique("trail-deny"),
-            user_id: &user_id,
-            session_id: &session_id,
-            context_id: &context_id,
+            context_id: &trail.context,
             decision: "deny",
             policy: "blocklist",
             tool_name: "Bash",
+            ..seed::DecisionSpec::allow(&seed::unique("trail-deny"), &trail.user, &trail.session)
         },
     )
     .await;
 
-    seed::insert_summary(pool, &session_id, &user_id, "Contract session").await;
-    seed::insert_event(pool, &user_id, &session_id, "Read").await;
-    seed::insert_event(pool, &user_id, &session_id, "Bash").await;
-
-    Trail {
-        user_id,
-        session_id,
-        context_id,
-        trace_id,
-        request_id,
-    }
+    seed::insert_summary(
+        pool,
+        &seed::SummarySpec {
+            tool_uses: 3,
+            prompts: 2,
+            model: Some("claude-contract-model"),
+            status: Some("active"),
+            ai_title: Some("Contract session"),
+            ..seed::SummarySpec::open(&trail.session, &trail.user)
+        },
+    )
+    .await;
+    seed::insert_event(
+        pool,
+        &seed::EventSpec {
+            tool_name: Some("Read"),
+            ..seed::EventSpec::tool_use(&seed::unique("event"), &trail.user, &trail.session)
+        },
+    )
+    .await;
+    seed::insert_event(
+        pool,
+        &seed::EventSpec {
+            tool_name: Some("Bash"),
+            ..seed::EventSpec::tool_use(&seed::unique("event"), &trail.user, &trail.session)
+        },
+    )
+    .await;
 }
 
-// A detail page for a record that exists renders it; one for a record that
-// does not is a 404 that says so.
-#[tokio::test(flavor = "multi_thread")]
-async fn seeded_detail_pages_render_the_record_and_miss_cleanly() {
-    if !globals::init() {
-        return;
-    }
-    let Some(db) = TempDb::create().await else {
-        eprintln!("no DATABASE_URL — skipping seeded SSR suite");
-        return;
-    };
-
-    let credentials = principal::provision(&db.pool).await;
-    let app = App::new(&db.pool, credentials);
-    let trail = seed_trail(&db.pool).await;
-
-    // (label, path, a substring the rendered page must carry)
-    let found: [(&str, String, String); 6] = [
+fn found_pages(trail: &Trail) -> [(&'static str, String, String); 6] {
+    [
         (
             "the session detail page",
-            format!("/admin/sessions/{}", trail.session_id),
-            trail.session_id.clone(),
+            format!("/admin/sessions/{}", trail.session),
+            trail.session.clone(),
         ),
         (
             "the context detail page",
-            format!("/admin/contexts/{}", trail.context_id),
-            trail.context_id.clone(),
+            format!("/admin/contexts/{}", trail.context),
+            trail.context.clone(),
         ),
         (
             "the trace detail page, addressed by trace id",
-            format!("/admin/traces/{}", trail.trace_id),
+            format!("/admin/traces/{}", trail.trace),
             "Waterfall".to_owned(),
         ),
         // The same page resolves a session id too — a caller holding either
         // half of the pair must land somewhere useful.
         (
             "the trace detail page, addressed by session id",
-            format!("/admin/traces/{}", trail.session_id),
+            format!("/admin/traces/{}", trail.session),
             "Waterfall".to_owned(),
         ),
         (
             "the governance audit chain for a request",
-            format!("/admin/requests/{}", trail.request_id),
+            format!("/admin/requests/{}", trail.request),
             "Policy chain".to_owned(),
         ),
         (
             "the per-user page",
-            format!("/admin/users/{}", trail.user_id.as_str()),
-            trail.user_id.as_str().to_owned(),
+            format!("/admin/users/{}", trail.user.as_str()),
+            trail.user.as_str().to_owned(),
         ),
-    ];
+    ]
+}
 
-    let mut failures = Vec::new();
-    for (label, path, marker) in found {
-        let (status, body) = app.call(Call::get(&path, Principal::Admin)).await;
-        if status != StatusCode::OK {
-            failures.push(format!(
-                "  {label} -> {} (expected 200): {}",
-                status.as_u16(),
-                body.chars().take(240).collect::<String>()
-            ));
-            continue;
-        }
-        if !body.contains(&marker) {
-            failures.push(format!(
-                "  {label} -> 200 but the body never carried {marker:?} — the page rendered \
-                 without the record it was asked for"
-            ));
-        }
-    }
-
-    // The miss half. A detail page for an id in no table owes a 404: a 200 with
-    // an empty shell is indistinguishable from a record that was deleted.
-    let missing: [(&str, String); 5] = [
+fn missing_pages() -> [(&'static str, String); 5] {
+    [
         (
             "a session id in no table",
             "/admin/sessions/no-such-session".to_owned(),
@@ -222,7 +209,49 @@ async fn seeded_detail_pages_render_the_record_and_miss_cleanly() {
             "a request id in no table",
             "/admin/requests/no-such-request".to_owned(),
         ),
-    ];
+    ]
+}
+
+// A detail page for a record that exists renders it; one for a record that
+// does not is a 404 that says so.
+#[tokio::test(flavor = "multi_thread")]
+async fn seeded_detail_pages_render_the_record_and_miss_cleanly() {
+    if !globals::init() {
+        return;
+    }
+    let Some(db) = TempDb::create().await else {
+        return;
+    };
+
+    let credentials = principal::provision(&db.pool).await;
+    let app = App::new(&db.pool, credentials);
+    let trail = seed_trail(&db.pool).await;
+
+    // (label, path, a substring the rendered page must carry)
+    let found = found_pages(&trail);
+
+    let mut failures = Vec::new();
+    for (label, path, marker) in found {
+        let (status, body) = app.call(Call::get(&path, Principal::Admin)).await;
+        if status != StatusCode::OK {
+            failures.push(format!(
+                "  {label} -> {} (expected 200): {}",
+                status.as_u16(),
+                body.chars().take(240).collect::<String>()
+            ));
+            continue;
+        }
+        if !body.contains(&marker) {
+            failures.push(format!(
+                "  {label} -> 200 but the body never carried {marker:?} — the page rendered \
+                 without the record it was asked for"
+            ));
+        }
+    }
+
+    // The miss half. A detail page for an id in no table owes a 404: a 200 with
+    // an empty shell is indistinguishable from a record that was deleted.
+    let missing = missing_pages();
     for (label, path) in missing {
         let (status, body) = app.call(Call::get(&path, Principal::Admin)).await;
         if status != StatusCode::NOT_FOUND {
@@ -237,10 +266,10 @@ async fn seeded_detail_pages_render_the_record_and_miss_cleanly() {
     // The same pages under a non-admin principal are refused rather than
     // rendered — these carry another customer's conversation content.
     for path in [
-        format!("/admin/sessions/{}", trail.session_id),
-        format!("/admin/contexts/{}", trail.context_id),
-        format!("/admin/traces/{}", trail.trace_id),
-        format!("/admin/requests/{}", trail.request_id),
+        format!("/admin/sessions/{}", trail.session),
+        format!("/admin/contexts/{}", trail.context),
+        format!("/admin/traces/{}", trail.trace),
+        format!("/admin/requests/{}", trail.request),
     ] {
         let (status, _) = app.call(Call::get(&path, Principal::NonAdmin)).await;
         if !(status == StatusCode::FORBIDDEN || status.is_redirection()) {
@@ -260,6 +289,72 @@ async fn seeded_detail_pages_render_the_record_and_miss_cleanly() {
     );
 }
 
+fn list_cases(trail: &Trail) -> [(&'static str, String, String, Option<&'static str>); 10] {
+    [
+        (
+            "the trace explorer",
+            "/admin/traces".to_owned(),
+            trail.session.clone(),
+            Some("No traces in the selected window."),
+        ),
+        (
+            "the trace explorer filtered to denials",
+            "/admin/traces?deny_only=true".to_owned(),
+            trail.session.clone(),
+            None,
+        ),
+        (
+            "the trace explorer filtered to errors",
+            "/admin/traces?error_only=true".to_owned(),
+            trail.session.clone(),
+            None,
+        ),
+        (
+            "the trace explorer filtered by policy and decision",
+            "/admin/traces?policy=blocklist&decision=deny".to_owned(),
+            trail.session.clone(),
+            None,
+        ),
+        (
+            "the trace explorer sorted by cost",
+            "/admin/traces?sort=cost&dir=asc".to_owned(),
+            trail.session.clone(),
+            None,
+        ),
+        (
+            "the contexts list",
+            "/admin/contexts".to_owned(),
+            "Contract conversation".to_owned(),
+            Some("No conversation contexts match your filters."),
+        ),
+        (
+            "the contexts list grouped by user",
+            "/admin/contexts?view=users".to_owned(),
+            trail.user.as_str().to_owned(),
+            Some("No users with conversation contexts match your filters."),
+        ),
+        (
+            "the contexts list searched for the seeded name",
+            "/admin/contexts?q=Contract".to_owned(),
+            "Contract conversation".to_owned(),
+            None,
+        ),
+        // The canonical sessions list links each conversation to its reader.
+        (
+            "the sessions list",
+            "/admin/sessions".to_owned(),
+            trail.context.clone(),
+            None,
+        ),
+        (
+            "the roster",
+            "/admin/users".to_owned(),
+            trail.user.as_str().to_owned(),
+            None,
+        ),
+    ]
+}
+
 // The list pages, re-driven now that their lists have rows.
 #[tokio::test(flavor = "multi_thread")]
 async fn seeded_list_pages_render_rows_rather_than_the_empty_state() {
@@ -275,69 +370,7 @@ async fn seeded_list_pages_render_rows_rather_than_the_empty_state() {
     let trail = seed_trail(&db.pool).await;
 
     // (label, path, marker the populated branch emits, marker it must NOT emit)
-    let cases: [(&str, String, String, Option<&str>); 10] = [
-        (
-            "the trace explorer",
-            "/admin/traces".to_owned(),
-            trail.session_id.clone(),
-            Some("No traces in the selected window."),
-        ),
-        (
-            "the trace explorer filtered to denials",
-            "/admin/traces?deny_only=true".to_owned(),
-            trail.session_id.clone(),
-            None,
-        ),
-        (
-            "the trace explorer filtered to errors",
-            "/admin/traces?error_only=true".to_owned(),
-            trail.session_id.clone(),
-            None,
-        ),
-        (
-            "the trace explorer filtered by policy and decision",
-            "/admin/traces?policy=blocklist&decision=deny".to_owned(),
-            trail.session_id.clone(),
-            None,
-        ),
-        (
-            "the trace explorer sorted by cost",
-            "/admin/traces?sort=cost&dir=asc".to_owned(),
-            trail.session_id.clone(),
-            None,
-        ),
-        (
-            "the contexts list",
-            "/admin/contexts".to_owned(),
-            "Contract conversation".to_owned(),
-            Some("No conversation contexts match your filters."),
-        ),
-        (
-            "the contexts list grouped by user",
-            "/admin/contexts?view=users".to_owned(),
-            trail.user_id.as_str().to_owned(),
-            Some("No users with conversation contexts match your filters."),
-        ),
-        (
-            "the contexts list searched for the seeded name",
-            "/admin/contexts?q=Contract".to_owned(),
-            "Contract conversation".to_owned(),
-            None,
-        ),
-        // The canonical sessions list links each conversation to its reader.
-        (
-            "the sessions list",
-            "/admin/sessions".to_owned(),
-            trail.context_id.clone(),
-            None,
-        ),
-        (
-            "the roster",
-            "/admin/users".to_owned(),
-            trail.user_id.as_str().to_owned(),
-            None,
-        ),
-    ];
+    let cases = list_cases(&trail);
 
     let mut failures = Vec::new();
     for (label, path, marker, forbidden) in cases {
@@ -400,7 +433,7 @@ async fn analytics_pages_aggregate_the_seeded_trail() {
         ),
         (
             "the requests log searched for the seeded session",
-            format!("/admin/requests?tab=log&q={}", trail.session_id),
+            format!("/admin/requests?tab=log&q={}", trail.session),
         ),
         (
             "the model breakdown",

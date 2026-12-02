@@ -9,7 +9,7 @@ use crate::drive_host::{DriveApp, view};
 use systemprompt_ui_views::drive::{DriveEntry, DrivePage, DriveRead, EntryKind, EntrySync, When};
 use systemprompt_ui_views::transcript::RowRef;
 
-use crate::library_support::{BRAND, REGULAR, find, has, run, settle};
+use crate::views_support::{BRAND, REGULAR, find, has, run, settle};
 
 // Why: Rune keeps a few viewports of rows mounted; a 800 pt window of the
 // densest rows is under 40, so a few hundred is the ceiling.
@@ -52,7 +52,7 @@ fn five_thousand_rows_scroll_with_a_bounded_mount() {
 }
 
 // A folder of `n` documents, for the scroll bound.
-fn large(n: usize) -> DrivePage {
+pub(crate) fn large(n: usize) -> DrivePage {
     let entries = (0..n)
         .map(|i| DriveEntry {
             id: RowRef(format!("doc-{i}")),

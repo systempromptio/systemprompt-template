@@ -15,11 +15,12 @@ pub const SIZE: (f32, f32) = (720.0, 480.0);
 /// way in every brand and scheme cell of the tour.
 pub type View = fn(&Tokens, &Gallery) -> El;
 
-/// One component in one state. `id` is `<component>/<state>`; `subject` is
-/// the key of the element the story is about, whose every tracked state its
-/// expectation pins; `purpose` says what the story shows and is copied into
-/// the expectation. `tabs` is how many Tab presses reach the state, for
-/// states that only real keyboard focus shows.
+/// One component in one state.
+///
+/// `id` is `<component>/<state>`; `subject` is the key of the element the story
+/// is about, whose every tracked state its expectation pins; `purpose` says
+/// what the story shows and is copied into the expectation. `tabs` is how many
+/// Tab presses reach the state, for states that only real keyboard focus shows.
 #[derive(Debug, Clone, Copy)]
 pub struct Story {
     pub id: &'static str,
@@ -43,6 +44,7 @@ impl Story {
 
 /// The gallery's state: which story is shown, in which brand, and the text
 /// the field stories edit.
+#[derive(Debug)]
 pub struct Gallery {
     pub story: Option<usize>,
     pub brand: Embedded,

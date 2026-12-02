@@ -1,7 +1,8 @@
 //! The working pane: the right-hand column that holds the subject in hand (a
-//! Drive document, an artifact, a diff, a brain fact, a governance decision,
-//! a notice, or a destination's list) beside the conversation, which binds
-//! to it.
+//! Drive document,
+//!
+//! an artifact, a diff, a brain fact, a governance decision, a notice, or a
+//! destination's list) beside the conversation, which binds to it.
 //!
 //! [`model`] is the pane's history and binding as plain data, [`fit`] the
 //! rule that shares the window's width between the sidebar, the
@@ -34,7 +35,10 @@ pub use fit::{
     pane_max,
 };
 pub use model::{DestinationView, WorkPane, WorkSubject};
-pub use pane::work_pane;
+pub use pane::{
+    PANE_DESTINATIONS, ask_control, back_control, close_control, forward_control, work_pane,
+    work_pane_offering,
+};
 pub(super) use pushed::pushed;
 pub use subject_chip::{subject_chip, subject_icon};
 pub use toggles::{PANE_CHORD, SIDEBAR_CHORD, chord, chord_for, pane_toggle, sidebar_toggle};
@@ -53,9 +57,6 @@ pub enum WorkIntent {
     Close,
     ClearBinding,
     AskAbout,
-    AcceptProposal(String),
-    RejectProposal(String),
-    AcceptAllProposals { document: String },
     // Why: a proposal in conflict is reviewed again against the document as
     // it now stands, so its Reload asks the host to read the document anew.
     ReloadProposals { document: String },

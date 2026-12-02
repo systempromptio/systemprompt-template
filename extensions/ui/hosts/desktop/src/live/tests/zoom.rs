@@ -12,6 +12,10 @@ use systemprompt_ui_views::settings::{DEFAULT_ZOOM, SaveState, ZOOM_STEPS};
 use super::super::{Effect, Event, LiveApp, Start, intents, view};
 use super::{account, signed_in};
 
+#[expect(
+    clippy::needless_pass_by_value,
+    reason = "a callback signature takes it by value"
+)]
 fn zoomed(app: &mut LiveApp, intent: FrameIntent, times: usize) -> u16 {
     for _ in 0..times {
         intents::frame(app, intent.clone());

@@ -1,7 +1,7 @@
 //! The Linux desktop entry as text and the rules it is written by: the
 //! Desktop Entry Specification's quoting of the `Exec` key and escaping of
 //! string values, the app id and scheme a file name and a MIME type may
-//! carry, the executable to name when the app runs from an AppImage, and
+//! carry, the executable to name when the app runs from an `AppImage`, and
 //! when the link scheme is claimed. Pure, so every rule is tested without a
 //! desktop session; `linux.rs` does the writing.
 
@@ -115,7 +115,7 @@ pub(super) fn choose_executable(
 pub(super) fn system_data_dirs(value: Option<&OsStr>) -> Vec<PathBuf> {
     let value = value
         .filter(|v| !v.is_empty())
-        .unwrap_or(OsStr::new("/usr/local/share:/usr/share"));
+        .unwrap_or_else(|| OsStr::new("/usr/local/share:/usr/share"));
     std::env::split_paths(value)
         .filter(|p| p.is_absolute())
         .collect()
@@ -134,7 +134,7 @@ pub(super) struct DesktopEntry<'a> {
 }
 
 impl<'a> DesktopEntry<'a> {
-    pub(super) fn of(identity: &'a Identity, executable: &'a str) -> Self {
+    pub(super) const fn of(identity: &'a Identity, executable: &'a str) -> Self {
         Self {
             name: identity.display_name(),
             app_id: identity.app_id(),

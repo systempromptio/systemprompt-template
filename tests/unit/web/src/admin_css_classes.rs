@@ -13,7 +13,8 @@
 //! or generated at runtime by JS, never for a rule that is simply missing.
 
 
-use crate::support::{repo_root, walk};
+use crate::support::walk;
+use template_test_common::repo_root;
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;

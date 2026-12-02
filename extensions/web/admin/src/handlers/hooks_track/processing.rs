@@ -2,22 +2,22 @@
 
 use std::sync::Arc;
 
-use sqlx::PgPool;
 use systemprompt::ai::AiService;
 use systemprompt::identifiers::{SessionId, UserId};
 
 use crate::event_hub::EventHub;
 use crate::numeric;
-use crate::repositories::dashboard::{conversation_analytics, hooks_track, usage_aggregations};
+use crate::repositories::dashboard::{conversation_analytics, usage_aggregations};
 
 use crate::types::webhook::{HookEvent, HookEventPayload};
 use crate::types::{ENTITY_SKILL, EVENT_SESSION_END, EVENT_SESSION_START, EVENT_STOP};
 
 use super::{ai_summary, entity, helpers};
+use crate::repositories::AdminRepositories;
 
 #[derive(Debug, Clone, Copy)]
 pub(super) struct ProcessInsertedEventParams<'a> {
-    pub pool: &'a PgPool,
+    pub repos: &'a AdminRepositories,
     pub user_id: &'a UserId,
     pub session_id: &'a SessionId,
     pub event_type: &'a str,
@@ -33,37 +33,38 @@ pub(super) struct ProcessInsertedEventParams<'a> {
 }
 
 pub(super) async fn process_inserted_event(params: &ProcessInsertedEventParams<'_>) {
-    let pool = params.pool;
+    let repos = params.repos;
     let user_id = params.user_id;
     let session_id = params.session_id;
     let event_type = params.event_type;
     let payload = params.payload;
     let today = chrono::Utc::now().date_naive();
 
-    usage_aggregations::upsert_daily_aggregation(&usage_aggregations::DailyAggregationParams {
-        pool,
-        user_id,
-        date: &today,
-        event_type,
-        tool_name: params.tool_name,
-        content_input_bytes: params.content_input_bytes,
-        content_output_bytes: params.content_output_bytes,
-        loc_added: params.loc_added,
-        loc_removed: params.loc_removed,
-        is_error: matches!(&payload.event, HookEvent::PostToolUseFailure(_)),
-    })
-    .await;
+    repos
+        .dashboard
+        .upsert_daily_aggregation(&usage_aggregations::DailyAggregationParams {
+            user_id,
+            date: &today,
+            event_type,
+            tool_name: params.tool_name,
+            content_input_bytes: params.content_input_bytes,
+            content_output_bytes: params.content_output_bytes,
+            loc_added: params.loc_added,
+            loc_removed: params.loc_removed,
+            is_error: matches!(&payload.event, HookEvent::PostToolUseFailure(_)),
+        })
+        .await;
 
-    super::commits::record_observed_commits(pool, user_id, session_id, payload).await;
+    super::commits::record_observed_commits(repos, user_id, session_id, payload).await;
 
     let has_session = !session_id.as_str().is_empty();
 
     if has_session {
         update_session_tracking(params).await;
-        track_session_entity(pool, user_id, session_id, payload).await;
+        track_session_entity(repos, user_id, session_id, payload).await;
     }
 
-    handle_prompt_title(pool, event_type, session_id, payload).await;
+    handle_prompt_title(repos, event_type, session_id, payload).await;
 
     if event_type == EVENT_STOP && has_session {
         handle_session_analysis(params).await;
@@ -79,39 +80,42 @@ pub(super) async fn process_inserted_event(params: &ProcessInsertedEventParams<'
 
 async fn update_session_tracking(params: &ProcessInsertedEventParams<'_>) {
     let file_path = helpers::extract_file_path(params.payload);
-    usage_aggregations::refresh_session_summary(
-        params.pool,
-        params.session_id,
-        file_path.as_deref(),
-    )
-    .await;
+    params
+        .repos
+        .dashboard
+        .refresh_session_summary(params.session_id, file_path.as_deref())
+        .await;
 
     if params.event_type == EVENT_SESSION_START
         && let HookEvent::SessionStart(ref data) = params.payload.event
     {
-        usage_aggregations::update_session_metadata(
-            params.pool,
-            params.session_id,
-            &data.source,
-            &data.model,
-            &params.payload.common.permission_mode,
-        )
-        .await;
+        params
+            .repos
+            .dashboard
+            .update_session_metadata(
+                params.session_id,
+                &data.source,
+                &data.model,
+                &params.payload.common.permission_mode,
+            )
+            .await;
     }
 
     if !params.payload.common.permission_mode.is_empty() && params.event_type != EVENT_SESSION_START
     {
-        usage_aggregations::update_session_permission_mode(
-            params.pool,
-            params.session_id,
-            &params.payload.common.permission_mode,
-        )
-        .await;
+        params
+            .repos
+            .dashboard
+            .update_session_permission_mode(
+                params.session_id,
+                &params.payload.common.permission_mode,
+            )
+            .await;
     }
 }
 
 async fn track_session_entity(
-    pool: &PgPool,
+    repos: &AdminRepositories,
     user_id: &UserId,
     session_id: &SessionId,
     payload: &HookEventPayload,
@@ -129,24 +133,25 @@ async fn track_session_entity(
     } else {
         None
     };
-    if let Err(e) = conversation_analytics::upsert_session_entity_link(
-        pool,
-        user_id,
-        conversation_analytics::EntityLinkInput {
-            session_id: session_id.as_str(),
-            entity_type,
-            entity_name: &entity_name,
-            entity_id: entity_id.as_deref(),
-        },
-    )
-    .await
+    if let Err(e) = repos
+        .dashboard
+        .upsert_session_entity_link(
+            user_id,
+            conversation_analytics::EntityLinkInput {
+                session_id: session_id.as_str(),
+                entity_type,
+                entity_name: &entity_name,
+                entity_id: entity_id.as_deref(),
+            },
+        )
+        .await
     {
         tracing::warn!(error = %e, "Failed to upsert session entity link");
     }
 }
 
 async fn handle_prompt_title(
-    pool: &PgPool,
+    repos: &AdminRepositories,
     event_type: &str,
     session_id: &SessionId,
     payload: &HookEventPayload,
@@ -158,7 +163,10 @@ async fn handle_prompt_title(
         && !data.prompt.is_empty()
     {
         let initial_title = helpers::derive_title(&data.prompt);
-        usage_aggregations::update_session_title_if_empty(pool, session_id, &initial_title).await;
+        repos
+            .dashboard
+            .update_session_title_if_empty(session_id, &initial_title)
+            .await;
     }
 }
 
@@ -167,7 +175,12 @@ async fn handle_session_analysis(params: &ProcessInsertedEventParams<'_>) {
 }
 
 async fn handle_session_end(params: &ProcessInsertedEventParams<'_>) {
-    if let Err(e) = hooks_track::mark_session_ended(params.pool, params.session_id).await {
+    if let Err(e) = params
+        .repos
+        .dashboard
+        .mark_session_ended(params.session_id)
+        .await
+    {
         tracing::warn!(error = %e, session_id = %params.session_id.as_str(), "mark_session_ended failed");
     }
 }
@@ -182,7 +195,7 @@ async fn run_ai_analysis(params: &ProcessInsertedEventParams<'_>) {
             None
         };
         ai_summary::run_analysis_for_session(ai_summary::RunAnalysisParams {
-            pool: params.pool,
+            repos: params.repos,
             ai_service: ai,
             user_id: params.user_id,
             session_id: params.session_id,
@@ -194,30 +207,32 @@ async fn run_ai_analysis(params: &ProcessInsertedEventParams<'_>) {
 }
 
 async fn handle_apm_and_concurrent(params: &ProcessInsertedEventParams<'_>) {
-    let pool = params.pool;
+    let repos = params.repos;
     let user_id = params.user_id;
     let session_id = params.session_id;
 
-    let (apm, eapm) =
-        crate::repositories::dashboard::apm_metrics::calculate_session_apm(pool, session_id).await;
+    let (apm, eapm) = repos.dashboard.calculate_session_apm(session_id).await;
 
-    let concurrent_raw =
-        match hooks_track::count_concurrent_sessions(pool, user_id, session_id).await {
-            Ok(v) => v,
-            Err(e) => {
-                tracing::error!(
-                    error = %e,
-                    session_id = %session_id.as_str(),
-                    "Failed to count concurrent sessions for APM"
-                );
-                return;
-            },
-        };
+    let concurrent_raw = match repos
+        .dashboard
+        .count_concurrent_sessions(user_id, session_id)
+        .await
+    {
+        Ok(v) => v,
+        Err(e) => {
+            tracing::error!(
+                error = %e,
+                session_id = %session_id.as_str(),
+                "Failed to count concurrent sessions for APM"
+            );
+            return;
+        },
+    };
 
     let concurrent = numeric::saturating_i32(concurrent_raw) + 1;
 
-    crate::repositories::dashboard::apm_metrics::update_session_apm(
-        pool, session_id, apm, eapm, concurrent,
-    )
-    .await;
+    repos
+        .dashboard
+        .update_session_apm(session_id, apm, eapm, concurrent)
+        .await;
 }

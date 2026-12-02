@@ -15,6 +15,10 @@ pub(super) type Guard = tracing_appender::non_blocking::WorkerGuard;
 const SUFFIX: &str = "log";
 const KEEP_FILES: usize = 7;
 
+#[expect(
+    clippy::print_stderr,
+    reason = "no log subscriber exists yet, so standard error is the only sink"
+)]
 pub(super) fn init(identity: &Identity, directory: Option<std::path::PathBuf>) -> Option<Guard> {
     let level = match std::env::var("HARNESS_LOG").ok().as_deref().map(str::trim) {
         Some(v) if v.eq_ignore_ascii_case("trace") => tracing::Level::TRACE,
@@ -65,6 +69,10 @@ pub(super) fn init(identity: &Identity, directory: Option<std::path::PathBuf>) -
     Some(guard)
 }
 
+#[expect(
+    clippy::print_stderr,
+    reason = "no log subscriber of ours exists, so standard error is the only sink"
+)]
 fn install(result: Result<(), Box<dyn std::error::Error + Send + Sync>>) {
     if let Err(error) = result {
         eprintln!("harness: a log subscriber was already installed: {error}");

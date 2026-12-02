@@ -1,8 +1,9 @@
-//! The pointer's shape over each kind of primitive (native bar N7). Rune
-//! already gives most of it: a text field shows the I-beam, selectable text
-//! the I-beam with the hand over its links, a disabled control the arrow, and
-//! a pressable element the arrow unless a view calls `Cx::press_cursor`. The
-//! kit names the shapes it sets itself here, so no view sets a cursor.
+//! The pointer's shape over each kind of primitive (native bar N7).
+//!
+//! Rune already gives most of it: a text field shows the I-beam, selectable
+//! text the I-beam with the hand over its links, a disabled control the arrow,
+//! and a pressable element the arrow unless a view calls `Cx::press_cursor`.
+//! The kit names the shapes it sets itself here, so no view sets a cursor.
 
 use crate::theme::rune::Cursor;
 

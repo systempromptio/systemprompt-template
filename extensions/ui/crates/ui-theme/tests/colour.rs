@@ -57,7 +57,7 @@ fn every_colour_theme_resolves_in_both_schemes_over_every_brand() {
     }
 }
 
-fn pair(fg: Role, bg: Role, kind: PairKind) -> ContrastPair {
+const fn pair(fg: Role, bg: Role, kind: PairKind) -> ContrastPair {
     ContrastPair { fg, bg, kind }
 }
 

@@ -1,22 +1,24 @@
-//! The settings page's layout. Settings replaces the conversation in the
-//! main area. At Regular and Wide it is one centred column: the sections as
-//! a row of tabs, then the open section under its title, so the sidebar
-//! stays the only column of navigation. At Compact the list is a page of
-//! its own and a section replaces it at once; a swipe from the leading edge
-//! goes back. Opening a section moves focus to its heading; going back
-//! returns it to the row the person came from.
+//! The settings page's layout, one anatomy on every host. At Regular and
+//! Wide the page's title over a sidebar of its pages, beside the open page:
+//! its header (title and what it holds) and its cards, in a column of
+//! reading width that scrolls on its own while the sidebar stays. At
+//! Compact the sidebar's rows are a list page of their own and a page
+//! replaces it at once; a swipe from the leading edge goes back. Opening a
+//! page moves focus to its heading; going back returns it to its row.
 
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps};
+use systemprompt_ui_components::layout::hairline;
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::Tokens;
-use systemprompt_ui_components::theme::rune::{El, col};
+use systemprompt_ui_components::theme::rune::{El, ScrollSpec, col, row};
 use systemprompt_ui_components::typography;
 
-use super::nav::{list, offered_in, tabs};
-use super::push::{heading, pushed};
+use super::layout::header;
+use super::nav::{list, offered_in, sidebar};
+use super::push::pushed;
 use super::{
-    SettingsExtras, SettingsHost, SettingsIntent, SettingsModel, SettingsSection, about, account,
-    agents, appearance, rules, servers, shortcuts, strings,
+    SettingsExtras, SettingsHost, SettingsIntent, SettingsModel, SettingsOffers, SettingsSection,
+    about, account, agents, appearance, notifications, rules, servers, shortcuts, strings, updates,
 };
 use crate::governance::{
     ASK_ACCESS, Failure, GovernanceIntent, PageLoad, failed, refused, skeleton_rows, stale_line,
@@ -29,14 +31,18 @@ pub const SECTION_HEADING: &str = "settings-heading";
 
 const SKELETON_ROWS: usize = 5;
 
+// Why: the sidebar holds the longest short name with its glyph at the
+// theme's body size, and a page reads at a prose measure beside it.
+const NAV_WIDTH: f32 = 220.0;
+const PAGE_WIDTH: f32 = 760.0;
+
 pub(super) fn row_key(section: SettingsSection) -> String {
     format!("section-{}", section.id())
 }
 
 pub(super) fn body<S: 'static>(
     t: &Tokens,
-    section: SettingsSection,
-    model: &SettingsModel<'_>,
+    (section, model): (SettingsSection, &SettingsModel<'_>),
     size: SizeClass,
     host: SettingsHost<S>,
     extras: &SettingsExtras<'_, S>,
@@ -50,7 +56,9 @@ pub(super) fn body<S: 'static>(
         SettingsSection::Servers => servers::servers(t, model, size),
         SettingsSection::Permissions => rules::rules(t, model, size, host),
         SettingsSection::Appearance => appearance::appearance_with(t, model, size, host, extras),
+        SettingsSection::Notifications => notifications::notifications(t, size, extras),
         SettingsSection::Shortcuts => shortcuts::shortcuts(t, model, size, host),
+        SettingsSection::Updates => updates::updates(t, size, extras),
         SettingsSection::About => about::about(t, model, size, host),
     };
     match &model.load {
@@ -85,7 +93,7 @@ pub(super) fn body<S: 'static>(
             let button = ButtonProps::new("settings-ask", ASK_ACCESS)
                 .kind(ButtonKind::Secondary)
                 .view(t, move |st: &mut S| {
-                    governance(st, GovernanceIntent::AskForAccess(id.clone()))
+                    governance(st, GovernanceIntent::AskForAccess(id.clone()));
                 })
                 .min_h(touch_height(t, size));
             refused(t, "settings-refused", refusal, size, button)
@@ -98,6 +106,38 @@ pub(super) fn body<S: 'static>(
             .child(stale_line(t, "settings-stale", *since, cause, size))
             .child(content()),
     }
+}
+
+pub fn settings_list<S: 'static>(
+    t: &Tokens,
+    offers: &SettingsOffers<'_>,
+    host: SettingsHost<S>,
+) -> El {
+    list(t, offers, host)
+}
+
+pub fn settings_section<S: 'static>(
+    t: &Tokens,
+    model: &SettingsModel<'_>,
+    size: SizeClass,
+    host: SettingsHost<S>,
+    extras: &SettingsExtras<'_, S>,
+) -> El {
+    let s = &t.layout.space;
+    let section = open_section(model, size)
+        .or_else(|| offered_in(&model.offers, size).first().copied())
+        .unwrap_or(SettingsSection::Account);
+    col()
+        .key(format!("settings-page-{}", section.id()))
+        .w_full()
+        .gap(s.md)
+        .child(
+            typography::meta(t, size, strings::about_section(section))
+                .key(super::layout::DESCRIPTION_KEY)
+                .w_full()
+                .wrap(),
+        )
+        .child(body(t, (section, model), size, host, extras))
 }
 
 // Why: the section the page shows: the one asked for when the host and this
@@ -119,6 +159,10 @@ pub fn settings<S: 'static>(
 
 // Why: the page with what a host adds to it: its preferences draw the
 // Appearance groups; with none the page is as `settings` draws it.
+#[expect(
+    clippy::too_many_lines,
+    reason = "one element tree or match, read top to bottom"
+)]
 pub fn settings_with<S: 'static>(
     t: &Tokens,
     model: &SettingsModel<'_>,
@@ -129,7 +173,6 @@ pub fn settings_with<S: 'static>(
     let s = &t.layout.space;
     let root = col()
         .key(SETTINGS_KEY)
-        .fill(t.kit.c.layer_01)
         .role("main")
         .label(strings::SETTINGS)
         .w_full()
@@ -142,6 +185,9 @@ pub fn settings_with<S: 'static>(
             .label(strings::SETTINGS)
     };
     if size.is_compact() {
+        // Why: a compact page has no header layer and covers the
+        // conversation, so it keeps its own ground.
+        let root = root.fill(t.kit.c.layer_01);
         // Why: the list leaves the tree while a section is open, so only
         // the page takes focus and reading order.
         let open = open_section(model, size);
@@ -168,20 +214,40 @@ pub fn settings_with<S: 'static>(
     let section = open_section(model, size)
         .or_else(|| offered_in(&model.offers, size).first().copied())
         .unwrap_or(SettingsSection::Account);
+    let nav = col()
+        .key("settings-nav")
+        .w(NAV_WIDTH)
+        .h_full()
+        .padding(s.md)
+        .gap(s.md)
+        .border_sides([s.none, hairline(t), s.none, s.none], t.kit.c.border_muted)
+        .child(title())
+        .child(sidebar(t, section, &model.offers, size, host));
     let panel = col()
         .key("settings-section")
         .role("tabpanel")
         .label(strings::section(section))
-        .w_full()
-        .gap(s.md)
-        .child(heading(t, section, size, false))
-        .child(body(t, section, model, size, host, extras));
-    root.py(s.lg).child(crate::look::column(
-        "settings-column",
-        col()
+        .grow(1.0)
+        .min_w(s.none)
+        .h_full()
+        .scroll(ScrollSpec::default())
+        .child(
+            col()
+                .key("settings-column")
+                .w_full()
+                .max_w(PAGE_WIDTH)
+                .px(s.xl)
+                .py(s.xl)
+                .gap(s.lg)
+                .child(header(t, section, size, false))
+                .child(body(t, (section, model), size, host, extras)),
+        );
+    root.child(
+        row()
+            .key("settings-body")
             .w_full()
-            .gap(s.md)
-            .child(tabs(t, section, &model.offers, size, host))
+            .h_full()
+            .child(nav)
             .child(panel),
-    ))
+    )
 }

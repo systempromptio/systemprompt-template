@@ -1,6 +1,7 @@
-//! `not_truncated`: no text, or none inside `within`, was cut or faded by
+//! No text, or none inside `within`, was cut or faded by
 //! truncation on the captured frame.
 
+use crate::error::RuleViolation;
 use serde::{Deserialize, Serialize};
 
 use super::Check;
@@ -15,16 +16,15 @@ pub struct NotTruncated {
 }
 
 impl Check for NotTruncated {
-    fn check(&self, got: &Capture) -> Result<(), String> {
-        match inside(&got.geometry, self.within.as_deref())?
+    fn check(&self, got: &Capture) -> Result<(), RuleViolation> {
+        inside(&got.geometry, self.within.as_deref())?
             .iter()
             .find(|g| g.text_cut)
-        {
-            Some(g) => Err(format!(
-                "layout: the text of {:?} is truncated",
-                g.chain.join("/")
-            )),
-            None => Ok(()),
-        }
+            .map_or(Ok(()), |g| {
+                Err(RuleViolation::new(format!(
+                    "layout: the text of {:?} is truncated",
+                    g.chain.join("/")
+                )))
+            })
     }
 }

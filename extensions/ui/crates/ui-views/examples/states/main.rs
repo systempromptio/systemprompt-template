@@ -1,7 +1,7 @@
 //! The sign-in, settings, governance and inbox views in each of their
 //! states inside the real frame, for headless pictures:
 //!   cargo run -p systemprompt-ui-views --example states -- [--brand graphite]
-//!       --scene <state> --theme light|dark --snap <png> [--size WxH]
+//!       --scene <state> --theme light|dark --snap <png> [--size `WxH`]
 //! The size class follows the width `--size` gives. Every other flag goes
 //! to Rune's tooling parser, as the desktop host does.
 
@@ -37,7 +37,7 @@ fn signin_send(_: &mut Demo, _: SignInIntent) {}
 fn settings_send(_: &mut Demo, _: SettingsIntent) {}
 fn governance_send(_: &mut Demo, _: GovernanceIntent) {}
 fn inbox_send(_: &mut Demo, _: NotificationIntent) {}
-fn open_toast(_: &mut Demo, _: u64) {}
+const fn open_toast(_: &mut Demo, _: u64) {}
 fn transcript_send(_: &mut Demo, _: TranscriptIntent) {}
 fn composer_send(_: &mut Demo, _: ComposerIntent) {}
 
@@ -102,6 +102,10 @@ fn destinations(page: Page) -> Vec<Destination> {
     ]
 }
 
+#[expect(
+    clippy::too_many_lines,
+    reason = "one element tree or match, read top to bottom"
+)]
 fn view(state: &Demo, cx: &mut Cx<Demo>) -> El {
     let t = current().tokens(cx.system_dark());
     let size = CLASS.get().copied().unwrap_or_default();
@@ -141,7 +145,7 @@ fn view(state: &Demo, cx: &mut Cx<Demo>) -> El {
         signed_in,
     };
     let dest = destinations(state.page);
-    let side = SidebarParts {
+    let extent = SidebarParts {
         destinations: &dest,
         search: None,
         filter: None,
@@ -205,8 +209,8 @@ fn view(state: &Demo, cx: &mut Cx<Demo>) -> El {
         session_header(t, &head, size, frame_send)
     });
     let mut parts = FrameParts::new(
-        titlebar(t, &bar, &status, head, size, frame_send),
-        sidebar(t, &rows, side, size, frame_send),
+        titlebar(t, (&bar, &status), head, size, frame_send),
+        sidebar(t, &rows, extent, size, frame_send),
         main,
     );
     if state.page == Page::SignIn {

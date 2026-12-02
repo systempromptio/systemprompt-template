@@ -245,7 +245,7 @@ fn collapsed_holds_nothing_focusable() {
     for (brand, dark) in matrix() {
         let mut host = Host::new(brand, dark);
         host.open = false;
-        let rt = run(host, crate::common::frame_view, DESKTOP);
+        let rt = run(host, frame_view, DESKTOP);
         assert!(!has(&rt, "sidebar") && !has(&rt, "column-sidebar"));
         assert!(
             rt.elements()
@@ -307,16 +307,19 @@ fn compact_takes_the_touch_target_over_a_dense_theme() {
     }
 }
 
-// The sidebar heads itself with the brand mark and the product's name on
-// every size; its toggle is the title bar's on a desktop window, and the
-// compact drawer ends its head with its close at the trailing edge.
+// A docked sidebar has no head row: the brand and its toggle are the
+// header row's. The compact drawer heads itself with the brand mark and the
+// product's name and ends its head with its close at the trailing edge.
 #[test]
-fn the_head_row_carries_the_brand_and_only_the_drawer_a_close() {
+fn only_the_drawer_has_a_head_row_with_the_brand_and_a_close() {
     let rt = run(Host::new(BRAND, false), sidebar_view, DESKTOP);
-    for key in ["sidebar-top", "brand-mark", "product-name"] {
-        assert!(has(&rt, key), "{key} missing from the desktop sidebar");
-    }
-    for gone in ["close-drawer", "toggle-sidebar"] {
+    for gone in [
+        "sidebar-top",
+        "brand-mark",
+        "product-name",
+        "close-drawer",
+        "toggle-sidebar",
+    ] {
         assert!(!has(&rt, gone), "{gone} in the desktop sidebar");
     }
     let mut host = Host::new(BRAND, false);
@@ -376,48 +379,21 @@ fn new_session_is_a_compact_row_with_its_keys_in_the_tooltip() {
     }
 }
 
-// A failure's words give way before its action: the Retry stays whole in
-// the foot and the words end in an ellipsis, the line whole in the tooltip.
+// The sync state is said once, by the header row's status control: the
+// foot's account row is the instance's control with its name in words, so
+// it never reads as a lone icon, and no dot or Retry of its own.
 #[test]
-fn the_foot_keeps_the_sync_action_whole() {
-    for size in [SizeClass::Regular, SizeClass::Wide] {
-        for (brand, dark) in matrix() {
-            let mut host = Host::new(brand, dark);
-            host.size = size;
-            host.sync = crate::common::FAILED;
-            let rt = run(host, sidebar_view, DESKTOP);
-            let fix = find(&rt, "sync-fix");
-            let foot = find(&rt, "account");
-            assert!(
-                fix.rect[0] + width(&fix) <= foot.rect[0] + width(&foot) + 0.5,
-                "{} {size:?}: Retry at {:?} past the foot {:?}",
-                brand.id(),
-                fix.rect,
-                foot.rect
-            );
-            assert!(
-                (fix.visible[2] - width(&fix)).abs() < 0.5,
-                "{} {size:?}: Retry clipped to {:?}",
-                brand.id(),
-                fix.visible
-            );
-            assert!(
-                find(&rt, "sync").help.is_some(),
-                "the whole line is the tooltip"
-            );
-        }
-    }
-}
-
-// The sync state at the foot is a dot with its words, never a lone dot.
-#[test]
-fn the_foot_says_the_sync_state_in_words() {
+fn the_foot_names_the_instance_and_leaves_the_sync_to_the_header() {
     for (brand, dark) in matrix() {
-        let rt = run(Host::new(brand, dark), sidebar_view, DESKTOP);
-        let words = find(&rt, "sync-words");
-        assert_eq!(words.text.as_deref(), Some("Synced 5 min ago"));
-        assert!(words.path.contains("account"), "{}", words.path);
-        assert!(has(&rt, "sync-dot"));
+        let mut host = Host::new(brand, dark);
+        host.sync = crate::common::FAILED;
+        let rt = run(host, sidebar_view, DESKTOP);
+        let name = find(&rt, "account-name");
+        assert_eq!(name.text.as_deref(), Some("Production"));
+        assert!(name.path.contains("account"), "{}", name.path);
+        for gone in ["sync", "sync-dot", "sync-words", "sync-fix"] {
+            assert!(!has(&rt, gone), "the foot draws {gone}");
+        }
     }
 }
 
@@ -462,10 +438,10 @@ fn the_compact_foot_is_one_row_of_icons() {
             .any(|e| e.path.ends_with("destination-approvals/waiting") && !e.exiting),
         "what waits is a dot on the tile"
     );
-    let list = find(&rt, "session-list");
+    let rows = find(&rt, "session-list");
     let foot = find(&rt, "sidebar-foot");
-    assert!(list.rect[1] + height(&list) <= foot.rect[1] + 0.5);
-    assert!(list.scroll_axes[1], "the list scrolls");
+    assert!(rows.rect[1] + height(&rows) <= foot.rect[1] + 0.5);
+    assert!(rows.scroll_axes[1], "the rows scrolls");
 }
 
 // The foot is pinned to the bottom whatever the list holds, so nothing moves
@@ -498,7 +474,8 @@ fn the_foot_stays_at_the_bottom_in_every_list_state() {
 }
 
 // The sticky day label shares the rows' inset: its fill ends where the
-// rows' fills do, inside the sidebar and clear of its trailing hairline.
+// rows' fills do, inside the sidebar by the rows' inset (the rule at the
+// column's trailing edge is the divider's, outside the sidebar).
 #[test]
 fn the_day_label_ends_at_the_rows_edge_inside_the_sidebar() {
     for (brand, dark) in matrix() {
@@ -515,8 +492,8 @@ fn the_day_label_ends_at_the_rows_edge_inside_the_sidebar() {
             "the label {label:?} and the row {row:?} share an inset"
         );
         assert!(
-            end(label) <= end(side) - t.layout.hairline - t.layout.space.xs + 0.5,
-            "the label's fill reaches the hairline: {label:?} in {side:?}"
+            end(label) <= end(side) - t.layout.space.xs + 0.5,
+            "the label's fill reaches the sidebar's edge: {label:?} in {side:?}"
         );
     }
 }

@@ -13,7 +13,7 @@ use std::path::Path;
 use std::sync::Arc;
 
 use systemprompt::config::AppPaths;
-use systemprompt::database::Database;
+use systemprompt::content::ContentHooks;
 use systemprompt::extension::{AssetDefinition, AssetPaths, AssetType};
 use systemprompt::identifiers::{Actor, UserId};
 use systemprompt::manifest::PathResolution;
@@ -148,10 +148,7 @@ impl Harness {
     }
 
     fn context(&self) -> JobContext {
-        let database = Arc::new(Database::from_pools(
-            Arc::clone(&self.db.pool),
-            Some(Arc::clone(&self.db.pool)),
-        ));
+        let database = self.db.db_pool();
         // The context type-erases each slot to `Arc<dyn Any>` and jobs downcast
         // it back to `DbPool` (itself an `Arc<Database>`) and `Arc<AppPaths>` —
         // so each value goes in wrapped in a second `Arc`, or the downcast
@@ -162,6 +159,7 @@ impl Harness {
                 .with(database)
                 .with(Arc::clone(&self.paths))
                 .with(web_settings(self.tmp.path()))
+                .with(Arc::new(ContentHooks::default()))
                 .with(EnvFixture::empty(&self.db.pool).env),
         )
     }
@@ -178,10 +176,7 @@ impl Harness {
     // A context carrying the database but no `AppPaths`: the shape a job sees
     // when the scheduler was wired with half its dependencies.
     fn context_without_paths(&self) -> JobContext {
-        let database = Arc::new(Database::from_pools(
-            Arc::clone(&self.db.pool),
-            Some(Arc::clone(&self.db.pool)),
-        ));
+        let database = self.db.db_pool();
         JobContext::new(
             Actor::user(UserId::new("jobs-context-test")),
             systemprompt::traits::Dependencies::new().with(database),
@@ -570,13 +565,12 @@ async fn bundle_admin_css_fails_when_the_admin_directory_is_absent() {
         return;
     };
 
-    let error = BundleAdminCssJob
+    BundleAdminCssJob
         .execute(&h.context())
         .await
         .expect_err("an unreadable input directory is a failure, not an empty bundle");
 
     assert!(!h.css_dir().join("admin-bundle.css").exists());
-    let _ = error;
     h.cleanup().await;
 }
 
@@ -845,7 +839,7 @@ async fn content_ingestion_fails_when_the_blog_config_does_not_validate() {
         .expect_err("an enabled source pointing at nothing is a configuration error");
 
     assert!(
-        error.to_string().contains("Failed to load blog config"),
+        error.to_string().contains("Blog configuration is invalid"),
         "unexpected error: {error}"
     );
 
@@ -890,7 +884,7 @@ async fn ingested_slugs(h: &Harness) -> Vec<String> {
 }
 
 async fn seed_orphan(h: &Harness, slug: &str) {
-    systemprompt_web_content::repository::ContentRepository::new(Arc::clone(&h.db.pool))
+    systemprompt::content::ContentRepository::new(&h.db.db_pool())
         .create(&crate::fixtures::content_params(
             slug,
             &systemprompt::identifiers::SourceId::new("guides".to_owned()),
@@ -930,9 +924,7 @@ async fn a_required_asset_that_cannot_be_copied_fails_the_copy() {
         AssetDefinition::css(tmp.path().join("absent.css"), "css/absent.css"),
     )];
 
-    let error = systemprompt_web_shared::asset_jobs::copy_all_assets(tmp.path(), assets)
+    systemprompt_web_shared::asset_jobs::copy_all_assets(tmp.path(), assets)
         .await
         .expect_err("a required asset failure stops the copy");
-
-    let _ = error;
 }

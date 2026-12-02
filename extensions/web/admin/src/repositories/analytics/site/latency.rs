@@ -8,11 +8,11 @@
 //! percentiles, so period-over-period comparisons keep their meaning. Untimed
 //! requests (NULL latency) are surfaced, not hidden.
 
-use sqlx::PgPool;
 
 use crate::util::time_range::TimeRange;
 
 use super::SiteScope;
+use crate::repositories::AnalyticsRepository;
 
 // Why: Default boundary between "fast" and "slow", in milliseconds. Matches
 // the 5s bin edge in `analytics::request_stats::LATENCY_BIN_EDGES_MS`.
@@ -40,14 +40,15 @@ pub struct LatencySplit {
     pub p95_ms: f64,
 }
 
-pub async fn get_latency_split(
-    pool: &PgPool,
-    range: TimeRange,
-    scope: &SiteScope,
-    threshold_ms: i32,
-) -> Result<LatencySplit, sqlx::Error> {
-    let row = sqlx::query!(
-        r#"
+impl AnalyticsRepository {
+    pub async fn get_latency_split(
+        &self,
+        range: TimeRange,
+        scope: &SiteScope,
+        threshold_ms: i32,
+    ) -> Result<LatencySplit, sqlx::Error> {
+        let row = sqlx::query!(
+            r#"
         SELECT
             COUNT(*) FILTER (WHERE r.latency_ms < $5)::BIGINT AS "fast!",
             COUNT(*) FILTER (WHERE r.latency_ms >= $5)::BIGINT AS "slow!",
@@ -62,21 +63,22 @@ pub async fn get_latency_split(
           AND ($3::TEXT[] IS NULL OR r.user_id = ANY($3))
           AND ($4::TEXT IS NULL OR r.user_id = $4)
         "#,
-        range.from,
-        range.to,
-        scope.scope.as_sql(),
-        scope.user_id_str(),
-        threshold_ms,
-    )
-    .fetch_one(pool)
-    .await?;
+            range.from,
+            range.to,
+            scope.scope.as_sql(),
+            scope.user_id_str(),
+            threshold_ms,
+        )
+        .fetch_one(&self.pool)
+        .await?;
 
-    Ok(LatencySplit {
-        fast: row.fast,
-        slow: row.slow,
-        untimed: row.untimed,
-        threshold_ms,
-        p50_ms: row.p50,
-        p95_ms: row.p95,
-    })
+        Ok(LatencySplit {
+            fast: row.fast,
+            slow: row.slow,
+            untimed: row.untimed,
+            threshold_ms,
+            p50_ms: row.p50,
+            p95_ms: row.p95,
+        })
+    }
 }

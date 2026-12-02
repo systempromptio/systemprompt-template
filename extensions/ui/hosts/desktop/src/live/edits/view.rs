@@ -1,6 +1,7 @@
 //! What a session's edits add to the window: the diff page the working pane
-//! shows for a changed file, and the revert and rename dialogs in the
-//! window's layer.
+//! shows for a changed file, and the revert and rename dialogs in the window's
+//! layer.
+//!
 //! The reverted session's review takes the composer's place
 //! (`super::super::slot`).
 
@@ -10,7 +11,7 @@ use systemprompt_ui_views::frame::{DiffHost, SizeClass, diff_page, rename_dialog
 
 use super::super::{LiveApp, intents};
 
-fn name_field(s: &mut LiveApp) -> &mut TextEdit {
+const fn name_field(s: &mut LiveApp) -> &mut TextEdit {
     &mut s.edits.name
 }
 
@@ -25,13 +26,6 @@ pub fn page(app: &LiveApp, t: &'static Tokens, size: SizeClass) -> Option<El> {
 
 pub fn dialogs(app: &LiveApp, t: &Tokens, layer: &mut Vec<El>) {
     revert_dialog(t, app.edits.confirm_revert.is_some(), intents::frame, layer);
-    let renaming = app.edits.renaming.is_some();
-    rename_dialog(
-        t,
-        renaming,
-        &app.edits.name,
-        name_field,
-        intents::frame,
-        layer,
-    );
+    let renaming = app.edits.renaming.is_some().then_some(&app.edits.name);
+    rename_dialog(t, renaming, name_field, intents::frame, layer);
 }

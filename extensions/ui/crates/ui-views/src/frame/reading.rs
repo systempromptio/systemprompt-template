@@ -12,7 +12,7 @@ use super::{TimelineWidth, strings};
 // conversation's own column leaves inside its gutters, so a docked sidebar
 // or pane narrows the measure rather than pushing it past the column. At
 // Compact the column is the whole width inside the phone gutter.
-pub(super) fn measure(timeline: TimelineWidth, room: f32) -> f32 {
+pub(super) const fn measure(timeline: TimelineWidth, room: f32) -> f32 {
     timeline.column().min(room.max(0.0))
 }
 
@@ -21,7 +21,7 @@ pub(super) fn measure(timeline: TimelineWidth, room: f32) -> f32 {
 // so text never runs to the material.
 const PHONE_GUTTER: f32 = 16.0;
 
-pub(super) fn phone_gutter(t: &Tokens) -> f32 {
+pub(super) const fn phone_gutter(t: &Tokens) -> f32 {
     t.layout.space.md.max(PHONE_GUTTER)
 }
 
@@ -32,8 +32,7 @@ pub(super) fn phone_gutter(t: &Tokens) -> f32 {
 pub(super) fn reading(
     t: &Tokens,
     home: bool,
-    main: El,
-    composer: Option<El>,
+    (main, composer): (El, Option<El>),
     gutter: f32,
     width: Option<f32>,
 ) -> El {

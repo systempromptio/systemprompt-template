@@ -1,11 +1,12 @@
 //! Headline activity counters for the dashboard.
 
-use sqlx::PgPool;
 
+use crate::repositories::DashboardRepository;
 use crate::types::{ActivityStats, TimeSeriesBucket};
 
-pub async fn get_activity_stats(pool: &PgPool) -> Result<ActivityStats, sqlx::Error> {
-    let row = sqlx::query!(
+impl DashboardRepository {
+    pub async fn get_activity_stats(&self) -> Result<ActivityStats, sqlx::Error> {
+        let row = sqlx::query!(
         r#"SELECT
             COALESCE(COUNT(*) FILTER (WHERE created_at >= CURRENT_DATE), 0)::BIGINT AS "events_today!",
             COALESCE(COUNT(*) FILTER (WHERE created_at >= DATE_TRUNC('week', CURRENT_DATE)), 0)::BIGINT AS "events_this_week!",
@@ -13,49 +14,49 @@ pub async fn get_activity_stats(pool: &PgPool) -> Result<ActivityStats, sqlx::Er
             COALESCE(COUNT(*) FILTER (WHERE category = 'login'), 0)::BIGINT AS "total_logins!"
         FROM user_activity"#,
     )
-    .fetch_one(pool)
+    .fetch_one(&self.pool)
     .await?;
 
-    let mcp_row = sqlx::query!(
-        r#"SELECT
+        let mcp_row = sqlx::query!(
+            r#"SELECT
             COUNT(*)::BIGINT AS "mcp_tool_calls!",
             COALESCE(COUNT(*) FILTER (WHERE status = 'failed'), 0)::BIGINT AS "mcp_errors!"
         FROM mcp_tool_executions"#,
-    )
-    .fetch_one(pool)
-    .await;
+        )
+        .fetch_one(&self.pool)
+        .await;
 
-    let (mcp_tool_calls, mcp_errors) = match mcp_row {
-        Ok(r) => (r.mcp_tool_calls, r.mcp_errors),
-        Err(e) => {
-            tracing::warn!(error = %e, "Failed to query mcp_tool_executions for dashboard stats");
-            (0, 0)
-        },
-    };
+        let (mcp_tool_calls, mcp_errors) = match mcp_row {
+            Ok(r) => (r.mcp_tool_calls, r.mcp_errors),
+            Err(e) => {
+                tracing::warn!(error = %e, "Failed to query mcp_tool_executions for dashboard stats");
+                (0, 0)
+            },
+        };
 
-    Ok(ActivityStats {
-        events_today: row.events_today,
-        events_this_week: row.events_this_week,
-        total_edits: row.total_edits,
-        mcp_tool_calls,
-        mcp_errors,
-        total_logins: row.total_logins,
-    })
-}
+        Ok(ActivityStats {
+            events_today: row.events_today,
+            events_this_week: row.events_this_week,
+            total_edits: row.total_edits,
+            mcp_tool_calls,
+            mcp_errors,
+            total_logins: row.total_logins,
+        })
+    }
 
-pub async fn list_usage_timeseries(
-    pool: &PgPool,
-    interval: &str,
-    bucket_interval: &str,
-) -> Result<Vec<TimeSeriesBucket>, sqlx::Error> {
-    let trunc = if bucket_interval.contains("hour") {
-        "hour"
-    } else {
-        "day"
-    };
-    sqlx::query_as!(
-        TimeSeriesBucket,
-        r#"WITH buckets AS (
+    pub async fn list_usage_timeseries(
+        &self,
+        interval: &str,
+        bucket_interval: &str,
+    ) -> Result<Vec<TimeSeriesBucket>, sqlx::Error> {
+        let trunc = if bucket_interval.contains("hour") {
+            "hour"
+        } else {
+            "day"
+        };
+        sqlx::query_as!(
+            TimeSeriesBucket,
+            r#"WITH buckets AS (
             SELECT generate_series(
                 date_trunc($1, NOW() - $2::text::interval),
                 NOW(),
@@ -99,16 +100,16 @@ pub async fn list_usage_timeseries(
         ) d ON d.bucket = b.bucket
         GROUP BY b.bucket
         ORDER BY b.bucket"#,
-        trunc,
-        interval,
-        bucket_interval,
-    )
-    .fetch_all(pool)
-    .await
-}
+            trunc,
+            interval,
+            bucket_interval,
+        )
+        .fetch_all(&self.pool)
+        .await
+    }
 
-pub async fn get_active_users_24h(pool: &PgPool) -> Result<i64, sqlx::Error> {
-    sqlx::query_scalar!(
+    pub async fn get_active_users_24h(&self) -> Result<i64, sqlx::Error> {
+        sqlx::query_scalar!(
         r#"SELECT COALESCE(COUNT(DISTINCT combined.user_id), 0)::BIGINT as "count!"
         FROM (
             SELECT user_id FROM user_activity WHERE created_at >= NOW() - INTERVAL '24 hours'
@@ -119,6 +120,7 @@ pub async fn get_active_users_24h(pool: &PgPool) -> Result<i64, sqlx::Error> {
         WHERE NOT ('anonymous' = ANY(u.roles))
           AND u.email NOT LIKE '%@anonymous.local'"#,
     )
-    .fetch_one(pool)
+    .fetch_one(&self.pool)
     .await
+    }
 }

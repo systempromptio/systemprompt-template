@@ -86,7 +86,13 @@ fn a_drive_not_admitted_takes_no_press() {
     intents::frame(&mut app, FrameIntent::OpenDestination(ID.to_owned()));
     assert!(!drive::is_open(&app));
     assert!(app.work.pane.is_empty());
-    assert!(app.take_effects().is_empty());
+    assert!(
+        app.take_effects()
+            .iter()
+            .all(|e| matches!(e, Effect::WakeToasts(_))),
+        "only the toast that says why"
+    );
+    assert_eq!(app.toasts.queue.shown().len(), 1);
 }
 
 #[test]
@@ -207,8 +213,7 @@ fn previewed_with(root: DriveComment) -> LiveApp {
         .drive
         .open
         .as_ref()
-        .map(|o| o.id.clone())
-        .unwrap_or_else(|| panic!("a document is open"));
+        .map_or_else(|| panic!("a document is open"), |o| o.id.clone());
     let read = PreviewRead {
         detail: Err(DriveProblem::Withheld),
         text: Err(DriveProblem::Withheld),
@@ -252,8 +257,7 @@ fn first_author(app: &LiveApp) -> String {
     threads
         .first()
         .and_then(|t| t.comments.first())
-        .map(|c| c.author.clone())
-        .unwrap_or_else(|| panic!("a comment is drawn"))
+        .map_or_else(|| panic!("a comment is drawn"), |c| c.author.clone())
 }
 
 #[test]
@@ -286,8 +290,7 @@ fn a_thread_resolves_in_flight_then_refused_then_landed() {
             .drive
             .open
             .as_ref()
-            .map(|o| o.id.clone())
-            .unwrap_or_else(|| panic!("a document is open"));
+            .map_or_else(|| panic!("a document is open"), |o| o.id.clone());
         let thread = comment().id;
         ThreadTarget {
             document: id,
@@ -337,7 +340,7 @@ fn a_reply_goes_out_only_with_words_and_clears_when_it_lands() {
         result: Ok(()),
     }));
     assert!(app.drive.threads.replying.is_none());
-    assert!(app.drive.threads.reply.text.is_empty());
+    assert_eq!(app.drive.threads.reply.text, "");
 }
 
 #[test]

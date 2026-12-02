@@ -1,12 +1,14 @@
 //! The window's toasts: one for each notice that arrives while the
-//! Notifications destination is not open, and one for each action failure
-//! the window would otherwise only log (a send to a session not on screen, a
-//! compact or delete of one, a refused sign-out or an unsaved window file
-//! while Settings is closed). Drawn with the notifications views' toast region
-//! in the window's layer. A Drive sync conflict raises one toast when it first
-//! appears while the Drive is not open. Each leaves at the kit's timeout on the
-//! wall clock the reducer reads, Open goes to its subject, and the close
-//! dismisses it.
+//! Notifications destination is not open,
+//!
+//! and one for each action failure the window would otherwise only log (a send
+//! to a session not on screen, a compact or delete of one, a refused sign-out
+//! or an unsaved window file while Settings is closed).
+//!
+//! Drawn with the notifications views' toast region in the window's layer. A
+//! Drive sync conflict raises one toast when it first appears while the Drive
+//! is not open. Each leaves at the kit's timeout on the wall clock the reducer
+//! reads, Open goes to its subject, and the close dismisses it.
 
 use std::collections::HashSet;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
@@ -18,6 +20,7 @@ use systemprompt_ui_views::components::feedback::Tone;
 use systemprompt_ui_views::components::theme::Tokens;
 use systemprompt_ui_views::components::theme::rune::El;
 use systemprompt_ui_views::components::toast::{ToastQueue, ToastSpec};
+use systemprompt_ui_views::frame::FrameIntent;
 use systemprompt_ui_views::frame::work::DestinationView;
 use systemprompt_ui_views::notifications::{NotificationIntent, Subject, notice_toast, toasts};
 use systemprompt_ui_views::settings::SettingsSection;
@@ -51,6 +54,34 @@ pub enum ToastSubject {
     Session(SessionId),
     Settings(SettingsSection),
     DriveIssues,
+    Update(UpdateAction),
+}
+
+/// What an update toast's action does: restart into the ready update,
+/// download the one found, or check again.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum UpdateAction {
+    Restart,
+    Download,
+    Retry,
+}
+
+impl UpdateAction {
+    const fn intent(self) -> FrameIntent {
+        match self {
+            Self::Restart => FrameIntent::UpdateRestart,
+            Self::Download => FrameIntent::UpdateDownload,
+            Self::Retry => FrameIntent::CheckForUpdates,
+        }
+    }
+
+    const fn label(self) -> &'static str {
+        match self {
+            Self::Restart => super::update::strings::RESTART,
+            Self::Download => super::update::strings::DOWNLOAD,
+            Self::Retry => super::update::strings::TRY_AGAIN,
+        }
+    }
 }
 
 /// The queue the region draws, and each toast's subject by its id.
@@ -86,7 +117,7 @@ fn now_s() -> f64 {
         .map_or(0.0, |d| d.as_secs_f64())
 }
 
-fn queue_of(app: &mut LiveApp) -> &mut ToastQueue {
+const fn queue_of(app: &mut LiveApp) -> &mut ToastQueue {
     &mut app.toasts.queue
 }
 
@@ -111,6 +142,14 @@ impl LiveApp {
             spec = spec.undo(OPEN);
         }
         self.toast_at(spec, subject, now_s());
+    }
+
+    pub(super) fn toast_update(&mut self, spec: ToastSpec, action: Option<UpdateAction>) {
+        let spec = match action {
+            Some(action) => spec.undo(action.label()),
+            None => spec,
+        };
+        self.toast_at(spec, action.map(ToastSubject::Update), now_s());
     }
 
     pub(super) fn toasts_due_at(&mut self, now: f64) {
@@ -226,6 +265,7 @@ pub fn open(app: &mut LiveApp, id: u64) {
             app.drive.issues_open = true;
             work::open_destination(app, DestinationView::Drive);
         },
+        Some(ToastSubject::Update(action)) => super::intents::frame(app, action.intent()),
         None => {},
     }
 }

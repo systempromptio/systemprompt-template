@@ -11,12 +11,10 @@ use serde::Deserialize;
 use crate::error::AdminResult;
 use crate::export::model::{Cell, CellKind, Column, DataSet, ExportContext, Table, Window};
 #[cfg(feature = "gateway")]
-use crate::repositories::groups::usage::{GroupUsageRow, list_groups_with_usage};
+use crate::repositories::groups::usage::GroupUsageRow;
 use crate::repositories::scope::ScopeRequest;
-use crate::repositories::scope::membership::get_subject_scope;
-use crate::repositories::users::roster::{
-    RosterFilter, RosterQuery, RosterRow, RosterSort, list_users_paged,
-};
+
+use crate::repositories::users::roster::{RosterFilter, RosterQuery, RosterRow, RosterSort};
 
 pub(crate) struct Users;
 #[cfg(feature = "gateway")]
@@ -97,7 +95,7 @@ impl DataSet for Users {
     async fn load(&self, ctx: &ExportContext<'_>) -> AdminResult<Table> {
         let q: UsersQuery = ctx.query()?;
         let request = ScopeRequest::from_query(ctx.user, q.group.as_deref(), q.project.as_deref());
-        let scope = get_subject_scope(ctx.pool, &request).await?;
+        let scope = ctx.repos.scope.get_subject_scope(&request).await?;
         let mut query = RosterQuery {
             filter: RosterFilter::parse_filter(q.filter.as_deref()),
             role: q.role.filter(|r| !r.is_empty()),
@@ -108,7 +106,7 @@ impl DataSet for Users {
         };
         let mut rows = Vec::new();
         let total = loop {
-            let (page, total) = list_users_paged(ctx.pool, &scope, &query).await?;
+            let (page, total) = ctx.repos.users.list_users_paged(&scope, &query).await?;
             let last = (page.len() as i64) < PAGE;
             rows.extend(page.iter().map(user_row));
             query.offset += PAGE;
@@ -186,7 +184,7 @@ impl DataSet for Groups {
         // Why: the rollup counts back from now in whole days, so the dialog's
         // day preset is the number of days it spans.
         let days = i32::try_from((window.to - window.from).num_days().max(1)).unwrap_or(30);
-        let rows = list_groups_with_usage(ctx.pool, days).await?;
+        let rows = ctx.repos.groups.list_groups_with_usage(days).await?;
         Ok(Table::complete(rows.iter().map(group_row).collect()))
     }
 }

@@ -1,10 +1,10 @@
 use systemprompt_ui_components::scroll::ScrollArea;
 use systemprompt_ui_components::theme::rune::{Cx, El, col, text};
 
-use crate::{field, node, runtime, tokens};
+use crate::{field, node, runtime, scheme_tokens};
 
 fn view(_: &(), cx: &mut Cx<()>) -> El {
-    let t = tokens(cx);
+    let t = scheme_tokens(cx);
     let rows = (0..80).map(|i| text(format!("row {i}")).key(format!("row-{i}")));
     col().h(t.layout.row_tall * 4.0).child(
         ScrollArea::new("rows")

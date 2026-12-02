@@ -91,7 +91,10 @@ pub(super) fn split(
     let buttons = actions_row(t, id, actions);
     let column = col()
         .key(COLUMN_KEY)
-        .w(r * COLUMN_IN_ROWS)
+        // Why: the measure is a cap, not a width: on a narrow window the
+        // column shrinks with the form rather than running off its edge.
+        .w_full()
+        .max_w(r * COLUMN_IN_ROWS)
         .gap(s.xl)
         .child(content)
         .child(buttons);
@@ -109,7 +112,7 @@ pub(super) fn split(
                 .key("signin-above")
                 .w_full()
                 .h_frac(OPTICAL_CENTRE)
-                .min_h(half + title_bar_height(t) + r * TOP_IN_ROWS),
+                .min_h(r.mul_add(TOP_IN_ROWS, half + title_bar_height(t))),
         )
         .child(column.mt(-half));
     row()

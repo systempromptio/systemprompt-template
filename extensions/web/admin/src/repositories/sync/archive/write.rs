@@ -2,14 +2,14 @@
 
 use std::io::{Cursor, Write};
 
-use sqlx::PgPool;
 use zip::CompressionMethod;
 use zip::write::SimpleFileOptions;
 
-use super::manifest::{ExportedPlane, build_manifest, render_manifest};
+use super::manifest::{ExportedPlane, render_manifest};
 use super::{MANIFEST_FILE, TREE_PREFIX};
 use crate::env::AdminEnv;
 use crate::error::{AdminError, AdminResult};
+use crate::repositories::AdminRepositories;
 use crate::repositories::sync::registry::planes;
 
 /// A finished export, ready to send as an attachment.
@@ -27,7 +27,7 @@ fn zip_error(e: zip::result::ZipError) -> AdminError {
 
 pub async fn build_export_zip(
     env: &AdminEnv,
-    pool: &PgPool,
+    repos: &AdminRepositories,
     actor: &str,
 ) -> AdminResult<ExportZip> {
     let options = SimpleFileOptions::default().compression_method(CompressionMethod::Deflated);
@@ -37,7 +37,7 @@ pub async fn build_export_zip(
     let mut rows = 0usize;
     for plane in &registry {
         // Why: a plane with no file form has nothing to put in the tree.
-        let Some(export) = plane.export(env, pool).await? else {
+        let Some(export) = plane.export(env, repos).await? else {
             continue;
         };
         writer
@@ -52,7 +52,7 @@ pub async fn build_export_zip(
             row_count: export.row_count,
         });
     }
-    let manifest = build_manifest(env, pool, actor, &exported).await?;
+    let manifest = repos.sync.build_manifest(env, actor, &exported).await?;
     writer
         .start_file(MANIFEST_FILE, options)
         .map_err(zip_error)?;

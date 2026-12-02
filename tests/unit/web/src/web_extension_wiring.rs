@@ -4,35 +4,12 @@
 //! order, and the contributed assets are what `just publish` copies.
 
 use std::collections::HashSet;
-use std::path::{Path, PathBuf};
 
 use systemprompt::extension::contribute::ContributionSink;
-use systemprompt::extension::prelude::AssetPaths;
 use systemprompt::extension::{Admitted, Extension};
 use systemprompt_web_extension::WebExtension;
 use systemprompt_web_site::web_assets;
-
-struct FakePaths {
-    storage: PathBuf,
-    dist: PathBuf,
-}
-
-impl AssetPaths for FakePaths {
-    fn storage_files(&self) -> &Path {
-        &self.storage
-    }
-
-    fn web_dist(&self) -> &Path {
-        &self.dist
-    }
-}
-
-fn fake_paths() -> FakePaths {
-    FakePaths {
-        storage: PathBuf::from("/srv/storage/files"),
-        dist: PathBuf::from("/srv/web/dist"),
-    }
-}
+use template_test_common::fixture::FakeAssetPaths;
 
 fn contributed() -> Admitted {
     template_test_common::composition::admitted()
@@ -77,7 +54,7 @@ fn contributed_assets_are_the_site_manifest_plus_the_admin_manifest() {
     let sink = web(&admitted);
     assert!(!sink.assets().is_empty());
 
-    let paths = fake_paths();
+    let paths = FakeAssetPaths::default();
     let required: Vec<_> = sink.assets().iter().flat_map(|f| f(&paths)).collect();
     let site = web_assets(&paths);
 
@@ -86,7 +63,10 @@ fn contributed_assets_are_the_site_manifest_plus_the_admin_manifest() {
         "required assets must add the admin manifest on top of the site one"
     );
 
-    let declared: HashSet<&str> = required.iter().map(|a| a.destination()).collect();
+    let declared: HashSet<&str> = required
+        .iter()
+        .map(systemprompt::extension::AssetDefinition::destination)
+        .collect();
     for asset in &site {
         assert!(
             declared.contains(asset.destination()),

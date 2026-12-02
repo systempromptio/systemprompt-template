@@ -28,9 +28,11 @@ impl DestinationView {
     }
 }
 
-/// The subject in hand. Documents, facts, notices, decisions and artifacts
-/// are named by the id their own store gives them, as plain text: ui-views
-/// has no typed id for them. A change is a session's file by its path.
+/// The subject in hand.
+///
+/// Documents, facts, notices, decisions and artifacts are named by the id their
+/// own store gives them, as plain text: ui-views has no typed id for them. A
+/// change is a session's file by its path.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum WorkSubject {
     Destination(DestinationView),
@@ -129,6 +131,20 @@ impl WorkPane {
     #[must_use]
     pub fn current(&self) -> Option<&WorkSubject> {
         self.stack.get(self.cursor)
+    }
+
+    // Why: a document opened from a tool's receipt is known by id before its
+    // name; once a listing names it, every place it holds in the history
+    // takes that name.
+    pub fn retitle(&mut self, document: &str, name: &str) {
+        for subject in &mut self.stack {
+            if let WorkSubject::Document { id, title } = subject
+                && id == document
+                && title != name
+            {
+                name.clone_into(title);
+            }
+        }
     }
 
     // Why: Empties the pane and forgets its history.

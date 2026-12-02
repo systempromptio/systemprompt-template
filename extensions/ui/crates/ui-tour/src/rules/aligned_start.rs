@@ -1,5 +1,6 @@
-//! `aligned_start`: the node starts at the anchor's left edge.
+//! The node starts at the anchor's left edge.
 
+use crate::error::RuleViolation;
 use serde::{Deserialize, Serialize};
 
 use super::Check;
@@ -14,7 +15,7 @@ pub struct AlignedStart {
 }
 
 impl Check for AlignedStart {
-    fn check(&self, got: &Capture) -> Result<(), String> {
+    fn check(&self, got: &Capture) -> Result<(), RuleViolation> {
         let (node, anchor) = (&self.node, &self.anchor);
         let (n, a) = (
             one(&got.geometry, node)?.rect,
@@ -23,9 +24,9 @@ impl Check for AlignedStart {
         if (n[0] - a[0]).abs() <= TOLERANCE {
             return Ok(());
         }
-        Err(format!(
+        Err(RuleViolation::new(format!(
             "layout: {node:?} starts at x {}, {anchor:?} at x {}",
             n[0], a[0]
-        ))
+        )))
     }
 }

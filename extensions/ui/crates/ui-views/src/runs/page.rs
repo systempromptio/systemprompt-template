@@ -17,7 +17,6 @@ use crate::governance::{
 // Why: the placeholder count fills a phone's first screen of rows.
 const SKELETON_ROWS: usize = 5;
 
-/// What a page is called and what it says when it fails or holds nothing.
 pub(super) struct PageWords<'a> {
     pub key: &'a str,
     pub title: &'a str,
@@ -25,7 +24,6 @@ pub(super) struct PageWords<'a> {
     pub empty: &'a str,
 }
 
-/// How a page's button is drawn: its kind, and whether it is off or busy.
 #[derive(Debug, Clone, Copy)]
 pub(super) struct Look {
     pub kind: ButtonKind,
@@ -45,8 +43,7 @@ impl Look {
 
 pub(super) fn button<S: 'static>(
     t: &Tokens,
-    key: &str,
-    label: &str,
+    (key, label): (&str, &str),
     look: Look,
     size: SizeClass,
     press: impl Fn(&mut S) + 'static,
@@ -79,17 +76,26 @@ fn header(t: &Tokens, words: &PageWords<'_>, size: SizeClass, trailing: Option<E
         .children(trailing)
 }
 
-/// The page: `rows` are drawn when the read holds content, `trailing` sits
-/// at the heading's end, and `retry` is what Try again asks.
+/// What a page holds under its heading: what sits at the heading's end,
+/// what Try again does, and the rows once loaded.
+pub(super) struct PageBody<S> {
+    pub trailing: Option<El>,
+    pub retry: fn(&mut S),
+    pub rows: Vec<El>,
+}
+
 pub(super) fn page<S: 'static>(
     t: &Tokens,
     words: &PageWords<'_>,
     load: &PageLoad,
     size: SizeClass,
-    trailing: Option<El>,
-    retry: fn(&mut S),
-    rows: Vec<El>,
+    held: PageBody<S>,
 ) -> El {
+    let PageBody {
+        trailing,
+        retry,
+        rows,
+    } = held;
     let s = &t.layout.space;
     let retry_key = format!("{}-retry", words.key);
     let content: Vec<El> = match load {
@@ -110,8 +116,7 @@ pub(super) fn page<S: 'static>(
             size,
             button(
                 t,
-                &retry_key,
-                strings::RETRY,
+                (&retry_key, strings::RETRY),
                 Look::of(ButtonKind::Secondary),
                 size,
                 retry,
@@ -161,7 +166,10 @@ fn rows_or_empty(t: &Tokens, words: &PageWords<'_>, size: SizeClass, rows: Vec<E
     rows
 }
 
-/// A two-line row: a title over a line of meta, with what sits at its end.
+#[expect(
+    clippy::needless_pass_by_value,
+    reason = "a callback signature takes it by value"
+)]
 pub(super) fn two_line(
     t: &Tokens,
     key: String,

@@ -14,14 +14,12 @@
 
 use crate::env::AdminEnv;
 
-use sqlx::PgPool;
 use systemprompt::governance::authz::{RuleType, SubjectAttributes};
 use systemprompt::identifiers::UserId;
 
-use super::matrix::{
-    MatrixSection, SectionInput, resolution_inputs, resolve_sections_for, sections_with,
-};
+use super::matrix::{MatrixSection, SectionInput, sections_with};
 use crate::authz::subject_attributes_for;
+use crate::repositories::UsersRepository;
 
 #[derive(Debug, Clone)]
 pub struct MatrixSubject {
@@ -78,30 +76,32 @@ pub async fn user_subject(
     })
 }
 
-// Why: Resolve one subject against the supplied entity sections.
-pub async fn resolve_subject_matrix(
-    env: &AdminEnv,
-    pool: &PgPool,
-    subject: &MatrixSubject,
-    sections: Vec<SectionInput>,
-) -> Result<Vec<MatrixSection>, sqlx::Error> {
-    resolve_sections_for(env, pool, subject, sections).await
-}
+impl UsersRepository {
+    // Why: Resolve one subject against the supplied entity sections.
+    pub async fn resolve_subject_matrix(
+        &self,
+        env: &AdminEnv,
+        subject: &MatrixSubject,
+        sections: Vec<SectionInput>,
+    ) -> Result<Vec<MatrixSection>, sqlx::Error> {
+        self.resolve_sections_for(env, subject, sections).await
+    }
 
-// Why: Resolve many subjects against the same sections, reading the rule table
-// and the entity defaults once for the whole batch. The audience matrix asks
-// the same question of every group and every role, so the single-subject call
-// in a loop would re-read both tables for each row.
-pub async fn resolve_subject_matrices(
-    env: &AdminEnv,
-    pool: &PgPool,
-    subjects: &[MatrixSubject],
-    sections: &[SectionInput],
-) -> Result<Vec<Vec<MatrixSection>>, sqlx::Error> {
-    let inputs = resolution_inputs(env, pool).await?;
-    let dimensions = crate::authz::dimensions(env.subjects())?;
-    Ok(subjects
-        .iter()
-        .map(|subject| sections_with(&inputs, &dimensions, subject, sections.to_vec()))
-        .collect())
+    // Why: Resolve many subjects against the same sections, reading the rule table
+    // and the entity defaults once for the whole batch. The audience matrix asks
+    // the same question of every group and every role, so the single-subject call
+    // in a loop would re-read both tables for each row.
+    pub async fn resolve_subject_matrices(
+        &self,
+        env: &AdminEnv,
+        subjects: &[MatrixSubject],
+        sections: &[SectionInput],
+    ) -> Result<Vec<Vec<MatrixSection>>, sqlx::Error> {
+        let inputs = self.resolution_inputs(env).await?;
+        let dimensions = crate::authz::dimensions(env.subjects())?;
+        Ok(subjects
+            .iter()
+            .map(|subject| sections_with(&inputs, &dimensions, subject, sections.to_vec()))
+            .collect())
+    }
 }

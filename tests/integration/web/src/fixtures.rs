@@ -3,34 +3,23 @@
 //! interesting fields to the caller.
 
 use chrono::{TimeZone, Utc};
+use systemprompt::content::models::CreateContentParams;
 use systemprompt::identifiers::SourceId;
-use systemprompt_web_shared::models::{ContentSeed, CreateContentParams, CreateLinkParams};
 
-pub fn source_id() -> SourceId {
-    SourceId::new("test-source".to_string())
-}
-
-pub fn content_params(slug: &str, source: &SourceId) -> CreateContentParams {
-    CreateContentParams::new(ContentSeed {
-        slug: slug.to_string(),
-        title: format!("Title for {slug}"),
-        description: format!("Description for {slug}"),
-        body: format!("Body for {slug}"),
-        author: "Test Author".to_string(),
-        published_at: Utc
-            .with_ymd_and_hms(2026, 1, 1, 12, 0, 0)
+pub(crate) fn content_params(slug: &str, source: &SourceId) -> CreateContentParams {
+    CreateContentParams::new(
+        slug.to_owned(),
+        format!("Title for {slug}"),
+        format!("Description for {slug}"),
+        format!("Body for {slug}"),
+        source.clone(),
+    )
+    .with_author("Test Author".to_owned())
+    .with_published_at(
+        Utc.with_ymd_and_hms(2026, 1, 1, 12, 0, 0)
             .single()
             .expect("fixed timestamp is unambiguous"),
-        source_id: source.clone(),
-    })
-    .with_keywords("alpha,beta".to_string())
-    .with_version_hash("hash-v1".to_string())
-}
-
-pub fn link_params(short_code: &str) -> CreateLinkParams {
-    CreateLinkParams::new(
-        short_code.to_string(),
-        format!("https://example.com/{short_code}"),
-        "cta",
     )
+    .with_keywords("alpha,beta".to_owned())
+    .with_version_hash("hash-v1".to_owned())
 }

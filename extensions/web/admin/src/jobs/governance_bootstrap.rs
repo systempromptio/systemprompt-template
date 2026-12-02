@@ -37,9 +37,7 @@ use systemprompt::governance::authz::{EntityKind, RegisteredEntities};
 use crate::env::AdminEnv;
 use crate::jobs::error::JobError;
 use crate::repositories::config::gateway::{dispatchable_route_ids, registered_routes};
-use crate::repositories::config::slack_acl::load_slack_apps;
 use crate::repositories::sync::boot::reconcile_all;
-use crate::repositories::sync::sources_db::record_service_sources;
 use systemprompt_web_shared::error::MarketplaceError;
 
 #[derive(Debug, Clone, Copy, Default)]
@@ -88,17 +86,24 @@ async fn execute_inner(ctx: &JobContext) -> Result<JobResult, JobError> {
     let catalog = bootstrap_gateway_entities(db_pool, env).await?;
 
     let pool = db_pool.write_pool();
-    let planes = reconcile_all(env, &pool)
+    let repos = crate::repositories::AdminRepositories::new(&pool);
+    let planes = reconcile_all(env, &repos)
         .await
         .map_err(|e| JobError::from(MarketplaceError::Internal(e.to_string())))?;
 
-    let slack_workspaces = load_slack_apps(env, &pool).await.map_err(JobError::from)?;
+    let slack_workspaces = repos
+        .config
+        .load_slack_apps(env)
+        .await
+        .map_err(JobError::from)?;
 
     // Why: every skill invocation is credited to the marketplace that owns
     // its plugin and the version that marketplace was serving; ownership and
     // versions come from the composition this process booted on, so they are
     // recorded here.
-    let sources = record_service_sources(env, &pool)
+    let sources = repos
+        .sync
+        .record_service_sources(env)
         .await
         .map_err(JobError::from)?;
 

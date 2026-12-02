@@ -14,14 +14,13 @@ use std::sync::Arc;
 use axum::extract::{Extension, Query, State};
 use axum::response::Response;
 use serde::{Deserialize, Serialize};
-use sqlx::PgPool;
 
 use crate::error::{AdminError, AdminHtmlResult, AdminResult};
 use crate::handlers::ssr::list_view::{PageWindow, Pagination, SelectOptionView, TimeRangeContext};
 use crate::handlers::ssr::types::BreadcrumbView;
+use crate::repositories::AdminRepositories;
 use crate::repositories::governance::secret_audit_log::{
-    SecretAuditFilter, SecretAuditRow, SecretAuditStats, get_secret_audit_stats,
-    list_secret_audit_actions, list_secret_audit_paged,
+    SecretAuditFilter, SecretAuditRow, SecretAuditStats,
 };
 use crate::templates::AdminTemplateEngine;
 use crate::types::{MarketplaceContext, UserContext};
@@ -131,7 +130,7 @@ pub(crate) async fn secrets_audit_page(
     Extension(user_ctx): Extension<UserContext>,
     Extension(mkt_ctx): Extension<MarketplaceContext>,
     Extension(engine): Extension<AdminTemplateEngine>,
-    State(pool): State<Arc<PgPool>>,
+    State(repos): State<Arc<AdminRepositories>>,
     Query(query): Query<SecretsQuery>,
 ) -> AdminHtmlResult<Response> {
     require_console(&user_ctx)?;
@@ -140,19 +139,25 @@ pub(crate) async fn secrets_audit_page(
     let filter = filter_of(&query);
     let page = query.page.unwrap_or(0).max(0);
 
-    let stats = get_secret_audit_stats(&pool, range)
+    let stats = repos
+        .governance
+        .get_secret_audit_stats(range)
         .await
         .unwrap_or_else(|e| {
             tracing::warn!(error = %e, "secret audit stats failed");
             SecretAuditStats::default()
         });
-    let (rows, total) = list_secret_audit_paged(&pool, range, &filter, PAGE_SIZE, page * PAGE_SIZE)
+    let (rows, total) = repos
+        .governance
+        .list_secret_audit_paged(range, &filter, PAGE_SIZE, page * PAGE_SIZE)
         .await
         .unwrap_or_else(|e| {
             tracing::warn!(error = %e, "secret audit log failed");
             (Vec::new(), 0)
         });
-    let actions = list_secret_audit_actions(&pool, range)
+    let actions = repos
+        .governance
+        .list_secret_audit_actions(range)
         .await
         .inspect_err(|e| tracing::warn!(error = %e, "secrets audit: action listing failed"))
         .unwrap_or_default();
@@ -204,12 +209,15 @@ pub(crate) async fn secrets_audit_page(
 // Why: the export reads the same window and filter the page shows, through
 // the page's own query type.
 pub(crate) async fn export_rows(
-    pool: &PgPool,
+    repos: &AdminRepositories,
     user_ctx: &UserContext,
     query: SecretsQuery,
     range: TimeRange,
     limit: i64,
 ) -> AdminResult<(Vec<SecretAuditRow>, i64)> {
     require_console(user_ctx)?;
-    Ok(list_secret_audit_paged(pool, range, &filter_of(&query), limit, 0).await?)
+    Ok(repos
+        .governance
+        .list_secret_audit_paged(range, &filter_of(&query), limit, 0)
+        .await?)
 }

@@ -4,12 +4,12 @@ use std::sync::Arc;
 
 use axum::routing::{get, post};
 use axum::{Extension, Router, middleware as axum_middleware};
-use sqlx::PgPool;
 use tower_http::normalize_path::NormalizePathLayer;
 
 use super::super::templates::AdminTemplateEngine;
 use super::super::{handlers, middleware};
 use crate::handlers::ssr::SignInOptions;
+use crate::repositories::AdminRepositories;
 use systemprompt::database::DbPool;
 
 /// What the server-rendered console draws with: its template engine and the
@@ -22,10 +22,11 @@ pub struct AdminSsrShell {
 
 pub fn admin_ssr_router(
     db: &DbPool,
-    pool: Arc<PgPool>,
+    pool: &sqlx::PgPool,
     owner: systemprompt::identifiers::UserId,
     shell: AdminSsrShell,
 ) -> Router {
+    let repos = Arc::new(AdminRepositories::new(pool));
     let AdminSsrShell { engine, sign_in } = shell;
     let inner = overview_routes()
         .merge(people_routes())
@@ -38,7 +39,7 @@ pub fn admin_ssr_router(
     let inner = super::with_managed_state(inner, db, owner)
         .layer(Extension(engine.clone()))
         .layer(axum_middleware::from_fn_with_state(
-            Arc::clone(&pool),
+            Arc::clone(&repos),
             middleware::marketplace_context_middleware,
         ))
         .layer(axum_middleware::from_fn(
@@ -48,15 +49,15 @@ pub fn admin_ssr_router(
             middleware::require_user_middleware,
         ))
         .layer(axum_middleware::from_fn_with_state(
-            Arc::clone(&pool),
+            Arc::clone(&repos),
             middleware::user_context_middleware,
         ))
-        .with_state(Arc::clone(&pool));
+        .with_state(Arc::clone(&repos));
 
-    let combined = public_routes(Arc::clone(&pool))
+    let combined = public_routes(Arc::clone(&repos))
         .layer(Extension(engine))
         .layer(Extension(sign_in))
-        .with_state(pool)
+        .with_state(repos)
         .fallback_service(inner);
 
     Router::new().fallback_service(
@@ -66,11 +67,11 @@ pub fn admin_ssr_router(
     )
 }
 
-fn public_routes(pool: Arc<PgPool>) -> Router<Arc<PgPool>> {
+fn public_routes(repos: Arc<AdminRepositories>) -> Router<Arc<AdminRepositories>> {
     Router::new()
         .route("/login", get(handlers::ssr::login_page))
         .layer(axum_middleware::from_fn_with_state(
-            pool,
+            repos,
             middleware::user_context_middleware,
         ))
 }
@@ -78,7 +79,7 @@ fn public_routes(pool: Arc<PgPool>) -> Router<Arc<PgPool>> {
 // Why: Overview is the console landing page, not a redirect — a signed-in
 // admin lands on the overview itself, and only a non-console viewer is sent on
 // to their profile. The handler makes that call, so `/admin` stays one URL.
-fn overview_routes() -> Router<Arc<PgPool>> {
+fn overview_routes() -> Router<Arc<AdminRepositories>> {
     Router::new().route("/", get(handlers::ssr::overview_page))
 }
 
@@ -86,7 +87,7 @@ fn overview_routes() -> Router<Arc<PgPool>> {
 // entitlement, the projects they are attributed to, and the rules that bind
 // the three together. Access control moved here from the catalog: it grants
 // people access to catalog entries, it is not itself one.
-fn people_routes() -> Router<Arc<PgPool>> {
+fn people_routes() -> Router<Arc<AdminRepositories>> {
     let routes = Router::new()
         .route("/users", get(handlers::ssr::users_page))
         .route(
@@ -123,7 +124,7 @@ fn people_routes() -> Router<Arc<PgPool>> {
 // default tab are read through the gateway member's request log — so they are
 // compiled with that member.
 #[cfg(feature = "gateway")]
-fn group_routes() -> Router<Arc<PgPool>> {
+fn group_routes() -> Router<Arc<AdminRepositories>> {
     Router::new()
         .route("/groups", get(handlers::ssr::groups_page))
         .route("/groups/{group_id}", get(handlers::ssr::group_detail_page))
@@ -133,7 +134,7 @@ fn group_routes() -> Router<Arc<PgPool>> {
 // working", reading the gateway member's requests beside the MCP member's
 // executions and artifacts, so they are compiled with both.
 #[cfg(feature = "mcp")]
-fn project_routes() -> Router<Arc<PgPool>> {
+fn project_routes() -> Router<Arc<AdminRepositories>> {
     Router::new()
         .route("/projects", get(handlers::ssr::projects_page))
         .route(
@@ -149,7 +150,7 @@ fn project_routes() -> Router<Arc<PgPool>> {
 // Why: sidebar group 3 — everything that reads what the AI actually did. They
 // share one scope contract (`?scope=`/`?range=`), which is why they are one
 // group rather than filed under the entity they happen to list.
-fn ai_activity_routes() -> Router<Arc<PgPool>> {
+fn ai_activity_routes() -> Router<Arc<AdminRepositories>> {
     let routes = Router::new().merge(super::ssr_export::routes());
     #[cfg(feature = "gateway")]
     let routes = routes
@@ -161,7 +162,7 @@ fn ai_activity_routes() -> Router<Arc<PgPool>> {
 }
 
 #[cfg(feature = "gateway")]
-fn request_routes() -> Router<Arc<PgPool>> {
+fn request_routes() -> Router<Arc<AdminRepositories>> {
     Router::new()
         .route("/requests", get(handlers::ssr::analytics_requests_page))
         .route(
@@ -171,7 +172,7 @@ fn request_routes() -> Router<Arc<PgPool>> {
 }
 
 #[cfg(feature = "agents")]
-fn agent_activity_routes() -> Router<Arc<PgPool>> {
+fn agent_activity_routes() -> Router<Arc<AdminRepositories>> {
     Router::new()
         .route("/sessions", get(handlers::ssr::sessions_list_page))
         .route(
@@ -207,7 +208,7 @@ fn agent_activity_routes() -> Router<Arc<PgPool>> {
         )
 }
 
-fn account_routes() -> Router<Arc<PgPool>> {
+fn account_routes() -> Router<Arc<AdminRepositories>> {
     let routes = Router::new()
         .route("/profile", get(handlers::ssr::profile_page))
         .route("/settings", get(handlers::ssr::settings_page))
@@ -220,7 +221,7 @@ fn account_routes() -> Router<Arc<PgPool>> {
 }
 
 #[cfg(feature = "agents")]
-fn history_routes() -> Router<Arc<PgPool>> {
+fn history_routes() -> Router<Arc<AdminRepositories>> {
     Router::new()
         // Why: identity-scoped, not admin-gated — the handler resolves what
         // the viewer may see (self, or everything for admins) per request.
@@ -235,13 +236,13 @@ fn history_routes() -> Router<Arc<PgPool>> {
 }
 
 #[cfg(feature = "mcp")]
-fn connector_routes() -> Router<Arc<PgPool>> {
+fn connector_routes() -> Router<Arc<AdminRepositories>> {
     Router::new()
         .route("/connect", get(handlers::ssr::connect_page))
         .route("/connectors", get(handlers::ssr::connectors_page))
 }
 
-fn api_routes() -> Router<Arc<PgPool>> {
+fn api_routes() -> Router<Arc<AdminRepositories>> {
     let routes = Router::new()
         .route("/auth/me", get(middleware::auth_me_handler))
         .route("/api/chain/{id}", get(handlers::ssr::chain_envelope))

@@ -1,7 +1,8 @@
-//! The two halves of the bridge between the window and the tokio side:
-//! what the live state asks the services to do ([`Effect`]) and what comes
-//! back from them ([`Event`]). Both are plain data, so the reducer is
-//! tested without a runtime or a window.
+//! The two halves of the bridge between the window and the tokio side: what the
+//! live state asks the services to do ([`Effect`]) and what comes back from
+//! them ([`Event`]).
+//!
+//! Both are plain data, so the reducer is tested without a runtime or a window.
 
 use std::path::PathBuf;
 use std::time::Duration;
@@ -27,6 +28,7 @@ use super::publishing::{PublishingEffect, PublishingEvent};
 use super::rules::{RulesEffect, RulesEvent};
 use super::settings_agents::{CatalogEffect, CatalogEvent};
 use super::settings_servers::{ServersEffect, ServersEvent};
+use super::update::{UpdateEffect, UpdateEvent};
 use super::work::{WorkEffect, WorkEvent};
 
 use super::Prefs;
@@ -81,12 +83,14 @@ pub enum Effect {
     Servers(ServersEffect),
     // Why: Settings' read of the agents and skills and its default agent's save.
     Catalog(CatalogEffect),
+    // Why: the desktop update's checks, download, install and timer.
+    Update(UpdateEffect),
     // Why: the bound on the first sync after sign-in, by its round.
     SyncWait(u64),
     Probe(String),
     // Why: the app update the instance at this address serves, fetched,
     // verified and handed to the installer.
-    Update(String),
+    FloorUpdate(String),
     SignIn(String),
     CancelSignIn,
     Trust {
@@ -106,6 +110,9 @@ pub enum Effect {
     FocusInput,
     // Why: focus goes to the request that took the composer's place.
     FocusDock,
+    // Why: focus goes to the deny reason's field as its stage opens, by a
+    // press as by a key, so typing lands in it.
+    FocusReason(String),
     Load(SessionId),
     LoadModels,
     // Why: a send from the home page creates the session, then sends to it.
@@ -166,6 +173,7 @@ pub enum Event {
     Rules(RulesEvent),
     Servers(ServersEvent),
     Catalog(CatalogEvent),
+    Update(UpdateEvent),
     // Why: the bound of that round of the first-sync wait has passed.
     SyncWaitElapsed(u64),
     Accounts(AccountsSnapshot),
@@ -181,10 +189,10 @@ pub enum Event {
         clients: DiscoveryClients,
     },
     // Why: the share of the update downloaded so far, in whole percent.
-    UpdateProgress(u8),
+    FloorUpdateProgress(u8),
     // Why: the installer has the update and the app must quit, or why the
     // update stopped.
-    Updated(Result<(), String>),
+    FloorUpdated(Result<(), String>),
     SignInEnded(SignInOutcome),
     Trusted(Result<(), String>),
     Discovered(DestinationsModel),

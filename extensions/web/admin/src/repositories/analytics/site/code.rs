@@ -6,11 +6,11 @@
 //! only for commits made inside tracked sessions). Reads go to the
 //! `admin_usage_daily_rollups` table the `usage_daily_rollup` job maintains.
 
-use sqlx::PgPool;
 
 use crate::util::time_range::TimeRange;
 
 use super::SiteScope;
+use crate::repositories::AnalyticsRepository;
 
 #[derive(Debug, Clone, Copy)]
 pub struct CodeDayBucket {
@@ -35,13 +35,14 @@ pub struct CodeTotals {
     pub ai_edit_operations: i64,
 }
 
-pub async fn list_daily_code_series(
-    pool: &PgPool,
-    range: TimeRange,
-    scope: &SiteScope,
-) -> Result<Vec<CodeDayBucket>, sqlx::Error> {
-    let rows = sqlx::query!(
-        r#"
+impl AnalyticsRepository {
+    pub async fn list_daily_code_series(
+        &self,
+        range: TimeRange,
+        scope: &SiteScope,
+    ) -> Result<Vec<CodeDayBucket>, sqlx::Error> {
+        let rows = sqlx::query!(
+            r#"
         WITH spine AS (
             SELECT generate_series(
                 DATE_TRUNC('day', $1::TIMESTAMPTZ),
@@ -74,34 +75,34 @@ pub async fn list_daily_code_series(
         LEFT JOIN agg a ON a.date = s.date
         ORDER BY s.date
         "#,
-        range.from,
-        range.to,
-        scope.scope.as_sql(),
-        scope.user_id_str(),
-    )
-    .fetch_all(pool)
-    .await?;
+            range.from,
+            range.to,
+            scope.scope.as_sql(),
+            scope.user_id_str(),
+        )
+        .fetch_all(&self.pool)
+        .await?;
 
-    Ok(rows
-        .into_iter()
-        .map(|r| CodeDayBucket {
-            date: r.date,
-            commits: r.commits,
-            commit_insertions: r.insertions,
-            commit_deletions: r.deletions,
-            loc_added_ai: r.loc_added,
-            loc_removed_ai: r.loc_removed,
-        })
-        .collect())
-}
+        Ok(rows
+            .into_iter()
+            .map(|r| CodeDayBucket {
+                date: r.date,
+                commits: r.commits,
+                commit_insertions: r.insertions,
+                commit_deletions: r.deletions,
+                loc_added_ai: r.loc_added,
+                loc_removed_ai: r.loc_removed,
+            })
+            .collect())
+    }
 
-pub async fn get_code_totals(
-    pool: &PgPool,
-    range: TimeRange,
-    scope: &SiteScope,
-) -> Result<CodeTotals, sqlx::Error> {
-    let row = sqlx::query!(
-        r#"
+    pub async fn get_code_totals(
+        &self,
+        range: TimeRange,
+        scope: &SiteScope,
+    ) -> Result<CodeTotals, sqlx::Error> {
+        let row = sqlx::query!(
+            r#"
         SELECT
             COALESCE(SUM(ru.loc_added_ai), 0)::BIGINT AS "loc_added!",
             COALESCE(SUM(ru.loc_removed_ai), 0)::BIGINT AS "loc_removed!",
@@ -113,33 +114,33 @@ pub async fn get_code_totals(
           AND ($3::TEXT[] IS NULL OR ru.user_id = ANY($3))
           AND ($4::TEXT IS NULL OR ru.user_id = $4)
         "#,
-        range.from,
-        range.to,
-        scope.scope.as_sql(),
-        scope.user_id_str(),
-    )
-    .fetch_one(pool)
-    .await?;
+            range.from,
+            range.to,
+            scope.scope.as_sql(),
+            scope.user_id_str(),
+        )
+        .fetch_one(&self.pool)
+        .await?;
 
-    let edits = get_ai_edit_operations(pool, range, scope).await?;
+        let edits = self.get_ai_edit_operations(range, scope).await?;
 
-    Ok(CodeTotals {
-        loc_added_ai: row.loc_added,
-        loc_removed_ai: row.loc_removed,
-        commits: row.commits,
-        commit_insertions: row.insertions,
-        commit_deletions: row.deletions,
-        ai_edit_operations: edits,
-    })
-}
+        Ok(CodeTotals {
+            loc_added_ai: row.loc_added,
+            loc_removed_ai: row.loc_removed,
+            commits: row.commits,
+            commit_insertions: row.insertions,
+            commit_deletions: row.deletions,
+            ai_edit_operations: edits,
+        })
+    }
 
-async fn get_ai_edit_operations(
-    pool: &PgPool,
-    range: TimeRange,
-    scope: &SiteScope,
-) -> Result<i64, sqlx::Error> {
-    sqlx::query_scalar!(
-        r#"
+    async fn get_ai_edit_operations(
+        &self,
+        range: TimeRange,
+        scope: &SiteScope,
+    ) -> Result<i64, sqlx::Error> {
+        sqlx::query_scalar!(
+            r#"
         SELECT COALESCE(SUM(d.event_count), 0)::BIGINT AS "count!"
         FROM plugin_usage_daily d
         WHERE d.date >= ($1::TIMESTAMPTZ)::DATE AND d.date <= ($2::TIMESTAMPTZ)::DATE
@@ -148,11 +149,12 @@ async fn get_ai_edit_operations(
           AND ($3::TEXT[] IS NULL OR d.user_id = ANY($3))
           AND ($4::TEXT IS NULL OR d.user_id = $4)
         "#,
-        range.from,
-        range.to,
-        scope.scope.as_sql(),
-        scope.user_id_str(),
-    )
-    .fetch_one(pool)
-    .await
+            range.from,
+            range.to,
+            scope.scope.as_sql(),
+            scope.user_id_str(),
+        )
+        .fetch_one(&self.pool)
+        .await
+    }
 }

@@ -1,9 +1,10 @@
-//! The composer: a capsule on the raised surface with a hairline outline,
-//! a multi-line field that grows with its text, an agent chip that opens
-//! the agent picker, and one round send control. The control sends when
-//! there is a draft, is idle and disabled when the draft is empty, and
-//! stops a reply while one streams. Its name is in its label alone (native
-//! bar N3); a press is a tone change (N2).
+//! The composer: a capsule on the raised surface with a hairline outline, a
+//! multi-line field that grows with its text, an agent chip that opens the
+//! agent picker, and one round send control.
+//!
+//! The control sends when there is a draft, is idle and disabled when the draft
+//! is empty, and stops a reply while one streams. Its name is in its label
+//! alone (native bar N3); a press is a tone change (N2).
 
 pub mod glyphs;
 
@@ -56,6 +57,7 @@ pub const AGENT_KEY: &str = "composer-agent";
 
 /// What the composer's presses do: `agent` opens the picker, `send`
 /// sends the draft and `stop` stops the reply.
+#[derive(Debug)]
 pub struct ComposerActions<A, B, C> {
     pub agent: A,
     pub send: B,
@@ -63,6 +65,10 @@ pub struct ComposerActions<A, B, C> {
 }
 
 /// What the composer shows. The caller owns the draft and the handlers.
+#[expect(
+    missing_debug_implementations,
+    reason = "Rune elements and callbacks have no Debug"
+)]
 #[derive(Clone)]
 pub struct Composer {
     key: String,
@@ -113,6 +119,10 @@ impl Composer {
         self
     }
 
+    #[expect(
+        clippy::redundant_closure_for_method_calls,
+        reason = "reads as the clone it is"
+    )]
     pub fn view<S: 'static, A, B, C>(
         &self,
         t: &Tokens,
@@ -144,10 +154,10 @@ impl Composer {
         if let Some(agent) = &self.agent {
             controls = controls.child(agent_chip(t, agent, on_agent));
         }
-        let end = match &self.trailing {
-            Some(end) => end.clone(),
-            None => self.send(t, on_send, on_stop),
-        };
+        let end = self
+            .trailing
+            .as_ref()
+            .map_or_else(|| self.send(t, on_send, on_stop), |end| end.clone());
         controls = controls.child(el().grow(1.0)).child(end);
         let capsule = col()
             .key("composer-capsule")

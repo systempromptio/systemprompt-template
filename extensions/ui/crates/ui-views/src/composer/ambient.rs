@@ -66,7 +66,7 @@ fn halo(t: &Tokens) -> El {
 }
 
 #[must_use]
-pub fn watermark(t: &Tokens) -> El {
+pub(crate) fn watermark(t: &Tokens) -> El {
     let c = &t.kit.c;
     col()
         .key(MARK_KEY)

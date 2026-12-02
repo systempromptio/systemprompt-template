@@ -23,6 +23,14 @@ principals='^(admin|user|anon)$'
 checks='^(open|shell|tokens|focus|axe-light|axe-dark|density-(1440|1024|768|390))$'
 dated='^[0-9]{4}-[0-9]{2}-[0-9]{2}$'
 
+# comm_report WHAT PROBLEM : one problem per line of `comm -3` output, whose
+# tab-led lines are manifest entries with no file.
+comm_report() {
+    awk -F'\t' -v what="$1" -v problem="$2" '
+        $1 == "" { print "stale manifest entry: " what " " $2 " has no file"; next }
+        { print what " " $1 " " problem }'
+}
+
 # check ROOT : prints every problem, returns 1 when there is one.
 check() {
     local root="$1" m="$1/playwright/tests/support/console-routes.json" tdir="$1/storage/files/admin/templates"
@@ -35,14 +43,14 @@ check() {
             comm -3 \
                 <(find "$tdir" -maxdepth 1 -name '*.hbs' -exec basename {} .hbs \; | sort) \
                 <(jq -r '(.pages // [])[].template, (.unrouted // [])[].template' "$m" | sort -u) \
-                | sed -E 's/^\t(.*)$/stale manifest entry: template \1 has no file/; t; s/^(.*)$/template \1 has no manifest entry/'
+                | comm_report template 'has no manifest entry'
             jq -r '(.pages // [])[].template, (.unrouted // [])[].template' "$m" | sort | uniq -d \
                 | sed 's/^/template listed more than once: /'
             # Partials on disk against layouts and partials.
             comm -3 \
                 <(cd "$pdir" && find . -name '*.hbs' | sed 's#^\./##' | sort) \
                 <(jq -r '(.layouts // [])[], (.partials // [])[]' "$m" | sort -u) \
-                | sed -E 's/^\t(.*)$/stale manifest entry: partial \1 has no file/; t; s/^(.*)$/partial \1 is declared neither a layout nor a partial/'
+                | comm_report partial 'is declared neither a layout nor a partial'
             jq -r '(.layouts // [])[], (.partials // [])[]' "$m" | sort | uniq -d \
                 | sed 's/^/partial declared more than once: /'
             # Each page entry is complete.

@@ -1,7 +1,7 @@
 //! The native bar's density, radius and focus rules (05-native-feel.md
-//! NF-28, NF-29, NF-32), read from the tokens in every brand and scheme and
-//! from the element list: one control radius on every control, no outline
-//! on a secondary button or a chip, desktop rows and controls 28 to 32
+//! NF-28, NF-29, NF-32), read from the `scheme_tokens` in every brand and
+//! scheme and from the element list: one control radius on every control, no
+//! outline on a secondary button or a chip, desktop rows and controls 28 to 32
 //! points with the 44 point touch minimum on Compact only, and a focus ring
 //! only after keyboard input.
 
@@ -15,7 +15,7 @@ use systemprompt_ui_components::theme::rune::{Cx, El, Key, TextEdit, col, row};
 use systemprompt_ui_components::theme::rune_kit::{ButtonMetrics, ControlSize, glyphs};
 use systemprompt_ui_components::theme::{Embedded, Tokens, UiTheme};
 
-use crate::{click, element, key, runtime, settle, tokens, tokens_static};
+use crate::{click, element, key, runtime, scheme_tokens, settle, tokens_static};
 
 const DESKTOP: std::ops::RangeInclusive<f32> = 28.0..=32.0;
 const TOUCH: f32 = 44.0;
@@ -39,7 +39,7 @@ struct Draft {
 }
 
 fn controls(state: &Draft, cx: &mut Cx<Draft>) -> El {
-    let t = tokens(cx);
+    let t = scheme_tokens(cx);
     col()
         .child(
             row()
@@ -239,11 +239,11 @@ fn no_ring_at_rest_or_after_a_click_and_one_after_tab() {
 fn code_compact(_: &(), cx: &mut Cx<()>) -> El {
     CodeBlock::new("code", "{}")
         .size_class(SizeClass::Compact)
-        .view(tokens(cx), |_: &mut ()| {})
+        .view(scheme_tokens(cx), |(): &mut ()| {})
 }
 
 fn code_regular(_: &(), cx: &mut Cx<()>) -> El {
-    CodeBlock::new("code", "{}").view(tokens(cx), |_: &mut ()| {})
+    CodeBlock::new("code", "{}").view(scheme_tokens(cx), |(): &mut ()| {})
 }
 
 #[test]

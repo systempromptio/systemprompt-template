@@ -1,8 +1,10 @@
-//! Back and forward through the routes the window has shown: Home, a
-//! session (or a new empty one), a destination, or Settings at a section.
-//! [`RouteHistory`] is plain data; the live state records its route after every
-//! handler and every arrival, so a route reached by any path is recorded,
-//! and going back or forward moves through the list without recording.
+//! Back and forward through the routes the window has shown:
+//!
+//! Home, a session (or a new empty one), a destination, or Settings at a
+//! section. [`RouteHistory`] is plain data; the live state records its route
+//! after every handler and every arrival, so a route reached by any path is
+//! recorded, and going back or forward moves through the list without
+//! recording.
 
 use systemprompt_engine::store::SessionId;
 use systemprompt_ui_views::frame::FrameIntent;
@@ -84,17 +86,17 @@ impl RouteHistory {
     }
 
     #[must_use]
-    pub fn current(&self) -> Option<&Route> {
+    pub const fn current(&self) -> Option<&Route> {
         self.current.as_ref()
     }
 
     #[must_use]
-    pub fn behind(&self) -> usize {
+    pub const fn behind(&self) -> usize {
         self.back.len()
     }
 
     #[must_use]
-    pub fn ahead(&self) -> usize {
+    pub const fn ahead(&self) -> usize {
         self.forward.len()
     }
 }
@@ -117,7 +119,7 @@ impl LiveApp {
 
     fn shows(&self, route: &Route) -> bool {
         match route {
-            Route::Session(Some(id)) => self.sessions.contains(id) || self.tabs.contains(id),
+            Route::Session(Some(id)) => self.sessions.contains(id) || self.opened.contains(id),
             Route::Destination(id) => self
                 .destinations()
                 .iter()

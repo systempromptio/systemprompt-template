@@ -16,11 +16,6 @@ impl UiRenderer for AdminRenderer {
     }
 
     fn render(&self, artifact: &Artifact) -> McpDomainResult<UiResource> {
-        // Why: report the deserialisation failure instead of swallowing it.
-        // Falling through to DashboardRenderer looked like a safe default, but
-        // that renderer expects a DashboardArtifact and cannot read a
-        // ReportOutput — so it errored, core dropped the embedded resource, and
-        // the tool returned success with no artifact and nothing to say why.
         let mut failure: Option<serde_json::Error> = None;
         let report = artifact.parts.iter().find_map(|part| {
             let PartContent::Data(data) = &part.content else {

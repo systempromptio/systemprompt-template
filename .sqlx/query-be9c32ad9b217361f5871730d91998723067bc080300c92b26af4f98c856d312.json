@@ -1,0 +1,76 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            SELECT category,\n                   after_reading_this as \"after_reading_this: Json<Vec<String>>\",\n                   related_playbooks as \"related_playbooks: Json<Vec<ContentLinkMetadata>>\",\n                   related_code as \"related_code: Json<Vec<ContentLinkMetadata>>\",\n                   related_docs as \"related_docs: Json<Vec<ContentLinkMetadata>>\"\n            FROM markdown_content_enrichment\n            WHERE content_id = $1\n            ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "category",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "markdown_content_enrichment",
+            "name": "category"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "after_reading_this: Json<Vec<String>>",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "markdown_content_enrichment",
+            "name": "after_reading_this"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "related_playbooks: Json<Vec<ContentLinkMetadata>>",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "markdown_content_enrichment",
+            "name": "related_playbooks"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "related_code: Json<Vec<ContentLinkMetadata>>",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "markdown_content_enrichment",
+            "name": "related_code"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "related_docs: Json<Vec<ContentLinkMetadata>>",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "markdown_content_enrichment",
+            "name": "related_docs"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text"
+      ]
+    },
+    "nullable": [
+      true,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "be9c32ad9b217361f5871730d91998723067bc080300c92b26af4f98c856d312"
+}

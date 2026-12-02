@@ -10,11 +10,11 @@
 //! reported per model rather than summed, because a redirect only means
 //! anything beside the model it landed on.
 
-use sqlx::PgPool;
 
 use crate::util::time_range::TimeRange;
 
 use super::SiteScope;
+use crate::repositories::AnalyticsRepository;
 
 // Why: the statuses that mean the request produced no answer. `success` is a
 // completed request under the MCP-side naming, so excluding it here is what
@@ -42,13 +42,14 @@ pub struct ModelStatsRow {
     pub is_unrouted: bool,
 }
 
-pub async fn list_model_stats(
-    pool: &PgPool,
-    range: TimeRange,
-    scope: &SiteScope,
-) -> Result<Vec<ModelStatsRow>, sqlx::Error> {
-    let rows = sqlx::query!(
-        r#"
+impl AnalyticsRepository {
+    pub async fn list_model_stats(
+        &self,
+        range: TimeRange,
+        scope: &SiteScope,
+    ) -> Result<Vec<ModelStatsRow>, sqlx::Error> {
+        let rows = sqlx::query!(
+            r#"
         SELECT
             COALESCE(r.model, 'unrouted') AS "model!",
             MIN(r.provider) AS provider,
@@ -77,51 +78,42 @@ pub async fn list_model_stats(
         ORDER BY COUNT(*) DESC
         LIMIT 200
         "#,
-        range.from,
-        range.to,
-        scope.scope.as_sql(),
-        scope.user_id_str(),
-        &ERROR_STATUSES.map(str::to_owned)[..],
-    )
-    .fetch_all(pool)
-    .await?;
+            range.from,
+            range.to,
+            scope.scope.as_sql(),
+            scope.user_id_str(),
+            &ERROR_STATUSES.map(str::to_owned)[..],
+        )
+        .fetch_all(&self.pool)
+        .await?;
 
-    Ok(rows
-        .into_iter()
-        .map(|r| ModelStatsRow {
-            model: r.model,
-            provider: r.provider,
-            requests: r.requests,
-            input_tokens: r.input_tokens,
-            output_tokens: r.output_tokens,
-            cache_tokens: r.cache_tokens,
-            reasoning_tokens: r.reasoning_tokens,
-            cost_microdollars: r.cost,
-            p50_latency_ms: r.p50,
-            p95_latency_ms: r.p95,
-            errors: r.errors,
-            redirected: r.redirected,
-            is_unrouted: r.is_unrouted,
-        })
-        .collect())
-}
+        Ok(rows
+            .into_iter()
+            .map(|r| ModelStatsRow {
+                model: r.model,
+                provider: r.provider,
+                requests: r.requests,
+                input_tokens: r.input_tokens,
+                output_tokens: r.output_tokens,
+                cache_tokens: r.cache_tokens,
+                reasoning_tokens: r.reasoning_tokens,
+                cost_microdollars: r.cost,
+                p50_latency_ms: r.p50,
+                p95_latency_ms: r.p95,
+                errors: r.errors,
+                redirected: r.redirected,
+                is_unrouted: r.is_unrouted,
+            })
+            .collect())
+    }
 
-/// Every requested-model → served-model pair the window contains, so the page
-/// can name what a redirect actually did rather than only counting it.
-#[derive(Debug, Clone)]
-pub struct ModelRedirectRow {
-    pub requested_model: String,
-    pub served_model: String,
-    pub requests: i64,
-}
-
-pub async fn list_model_redirects(
-    pool: &PgPool,
-    range: TimeRange,
-    scope: &SiteScope,
-) -> Result<Vec<ModelRedirectRow>, sqlx::Error> {
-    let rows = sqlx::query!(
-        r#"
+    pub async fn list_model_redirects(
+        &self,
+        range: TimeRange,
+        scope: &SiteScope,
+    ) -> Result<Vec<ModelRedirectRow>, sqlx::Error> {
+        let rows = sqlx::query!(
+            r#"
         SELECT
             r.requested_model AS "requested_model!",
             r.model AS "served_model!",
@@ -138,20 +130,30 @@ pub async fn list_model_redirects(
         ORDER BY COUNT(*) DESC
         LIMIT 50
         "#,
-        range.from,
-        range.to,
-        scope.scope.as_sql(),
-        scope.user_id_str(),
-    )
-    .fetch_all(pool)
-    .await?;
+            range.from,
+            range.to,
+            scope.scope.as_sql(),
+            scope.user_id_str(),
+        )
+        .fetch_all(&self.pool)
+        .await?;
 
-    Ok(rows
-        .into_iter()
-        .map(|r| ModelRedirectRow {
-            requested_model: r.requested_model,
-            served_model: r.served_model,
-            requests: r.requests,
-        })
-        .collect())
+        Ok(rows
+            .into_iter()
+            .map(|r| ModelRedirectRow {
+                requested_model: r.requested_model,
+                served_model: r.served_model,
+                requests: r.requests,
+            })
+            .collect())
+    }
+}
+
+/// Every requested-model → served-model pair the window contains, so the page
+/// can name what a redirect actually did rather than only counting it.
+#[derive(Debug, Clone)]
+pub struct ModelRedirectRow {
+    pub requested_model: String,
+    pub served_model: String,
+    pub requests: i64,
 }

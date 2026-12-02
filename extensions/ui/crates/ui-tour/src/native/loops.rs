@@ -8,6 +8,7 @@
 //! is busy but still by design (N1), so busy alone asks for no loop. A loop
 //! is read from the frames (`witness`), since a loop at rest keeps a phase.
 
+use crate::error::RuleViolation;
 use std::collections::BTreeSet;
 
 // Why: the one ambient loop the bar allows (section 4), on the signed-out
@@ -49,7 +50,7 @@ pub(super) fn run_in_flight(all: &[Drawn]) -> bool {
 
 // Why: NF-43, one running indicator in the header: the shimmer replaces
 // the dot where effects run, and the dot stands where they do not.
-pub(super) fn indicator(got: &Capture) -> Result<(), String> {
+pub(super) fn indicator(got: &Capture) -> Result<(), RuleViolation> {
     let all = &got.drawn;
     let header = all.iter().any(|d| keyed(d, HEADER));
     if !header || !run_in_flight(all) {
@@ -63,10 +64,9 @@ pub(super) fn indicator(got: &Capture) -> Result<(), String> {
         (false, true) if effects => Some("draws the run dot where the shimmer runs"),
         _ => None,
     };
-    match wrong {
-        Some(why) => Err(format!("the session header {why}")),
-        None => Ok(()),
-    }
+    wrong.map_or(Ok(()), |why| {
+        Err(RuleViolation::new(format!("the session header {why}")))
+    })
 }
 
 // Why: the ambient moment may be several loops under its one key (the
@@ -87,43 +87,45 @@ fn moment(path: &str) -> Option<&str> {
     None
 }
 
-pub(super) fn check(got: &Capture) -> Result<(), String> {
+pub(super) fn check(got: &Capture) -> Result<(), RuleViolation> {
     indicator(got)?;
     let loops = &got.witness.looping;
     if got.witness.reduced {
-        return match loops.first() {
-            Some(l) => Err(format!("{l:?} loops under reduced motion")),
-            None => Ok(()),
-        };
+        return loops.first().map_or(Ok(()), |l| {
+            Err(RuleViolation::new(format!(
+                "{l:?} loops under reduced motion"
+            )))
+        });
     }
     if !run_in_flight(&got.drawn) {
         let other: Vec<&String> = loops.iter().filter(|l| moment(l).is_none()).collect();
         let washes: BTreeSet<&str> = loops.iter().filter_map(|l| moment(l)).collect();
         if washes.len() > 1 {
-            return Err("more than one ambient wash loops".to_owned());
+            return Err(RuleViolation::new("more than one ambient wash loops"));
         }
-        return match other.first() {
-            Some(l) => Err(format!("{l:?} loops while no run is in flight")),
-            None => Ok(()),
-        };
+        return other.first().map_or(Ok(()), |l| {
+            Err(RuleViolation::new(format!(
+                "{l:?} loops while no run is in flight"
+            )))
+        });
     }
     let shimmers = got.drawn.iter().filter(|d| keyed(d, SHIMMER)).count();
     match (loops.as_slice(), shimmers) {
         ([], 1) | ([_], 0) => Ok(()),
-        (_, n) if n > 1 => Err(format!(
+        (_, n) if n > 1 => Err(RuleViolation::new(format!(
             "{n} shimmers run at once; one running indicator moves"
-        )),
-        ([_, ..], 1) => Err(format!(
+        ))),
+        ([_, ..], 1) => Err(RuleViolation::new(format!(
             "{} loops beside the shimmer; only one running indicator moves",
             loops.join(", ")
+        ))),
+        ([], _) => Err(RuleViolation::new(
+            "a run is in flight and nothing moves; one running indicator loops",
         )),
-        ([], _) => {
-            Err("a run is in flight and nothing moves; one running indicator loops".to_owned())
-        },
-        (many, _) => Err(format!(
+        (many, _) => Err(RuleViolation::new(format!(
             "{} elements loop while a run is in flight ({}); only one running indicator moves",
             many.len(),
             many.join(", ")
-        )),
+        ))),
     }
 }

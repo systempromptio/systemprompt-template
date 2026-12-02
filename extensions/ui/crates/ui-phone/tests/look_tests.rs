@@ -15,7 +15,7 @@ use crate::support::{COMPACT, TOUCH, find, has, run, settle, signed_in, tap, wor
 // non-text ratio (WCAG 1.4.3).
 const LARGE: f32 = 18.0;
 
-fn opaque(c: Color) -> Color {
+const fn opaque(c: Color) -> Color {
     Color { a: 1.0, ..c }
 }
 
@@ -115,8 +115,8 @@ fn an_empty_draft_offers_the_mic_and_a_draft_the_send_control() {
     let tokens = current().tokens(true);
     assert!(!has(&rt, "send"), "an empty draft has nothing to send");
     assert!(find(&rt, "dictate").focusable);
-    assert!(rt.state.sent.is_empty());
-    assert!(platform.haptics().is_empty());
+    assert_eq!(rt.state.sent.len(), 0);
+    assert_eq!(platform.haptics().len(), 0);
     rt.update(|s, _| s.composer = TextEdit::new("Fix the build"));
     rt.frame(1.0 / 60.0);
     assert!(find(&rt, "send").focusable);
@@ -150,7 +150,7 @@ fn my_bubble_is_trailing_and_narrower_than_the_screen() {
         bubble[0] > line[0] + 1.0,
         "the bubble starts after the line's start"
     );
-    assert!(bubble[2] <= COMPACT.0 * 0.8 + 0.5, "{bubble:?}");
+    assert!(bubble[2] <= COMPACT.0.mul_add(0.8, 0.5), "{bubble:?}");
 }
 
 #[test]

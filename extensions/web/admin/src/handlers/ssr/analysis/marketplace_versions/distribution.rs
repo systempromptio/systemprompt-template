@@ -8,7 +8,6 @@ use std::collections::BTreeSet;
 use std::sync::Arc;
 
 use serde::Serialize;
-use sqlx::PgPool;
 use systemprompt::marketplace::managed::{WithdrawalProposal, WithdrawalStatus};
 
 use crate::error::AdminResult;
@@ -17,9 +16,8 @@ use crate::handlers::ssr::analysis::lifecycle::view::{
     receipt_view,
 };
 use crate::repositories::analysis::marketplace_versions::MarketplaceVersionMetricsRow;
-use crate::repositories::analysis::publications::{
-    list_publication_lifecycle, list_resource_coverage,
-};
+
+use crate::repositories::AdminRepositories;
 use crate::routes::managed_state::ManagedState;
 
 #[derive(Debug, Clone, Serialize)]
@@ -68,14 +66,16 @@ fn skill_keys(rows: &[MarketplaceVersionMetricsRow]) -> Option<BTreeSet<String>>
 }
 
 pub(crate) async fn build(
-    pool: &PgPool,
+    repos: &AdminRepositories,
     managed: &Arc<ManagedState>,
     rows: &[MarketplaceVersionMetricsRow],
 ) -> AdminResult<DistributionPage> {
     let scope = skill_keys(rows);
     let in_scope = |key: &str| scope.as_ref().is_none_or(|s| s.contains(&normalise(key)));
 
-    let lifecycle: Vec<_> = list_publication_lifecycle(pool, managed.owner.as_str())
+    let lifecycle: Vec<_> = repos
+        .analysis
+        .list_publication_lifecycle(managed.owner.as_str())
         .await?
         .into_iter()
         .filter(|row| in_scope(&row.resource_key))
@@ -108,7 +108,9 @@ pub(crate) async fn build(
         .filter(|r| resource_ids.contains(r.resource_id.as_str()))
         .map(receipt_view)
         .collect();
-    let coverage: Vec<CoverageView> = list_resource_coverage(pool, managed.owner.as_str())
+    let coverage: Vec<CoverageView> = repos
+        .analysis
+        .list_resource_coverage(managed.owner.as_str())
         .await?
         .into_iter()
         .filter(|c| in_scope(&c.resource_key))

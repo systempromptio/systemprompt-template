@@ -1,9 +1,12 @@
-//! What the binary does before (or instead of) a window: the version line,
-//! the macOS bundle's `Info.plist`, and the headless subcommands
-//! (`harness login --stdin`, `harness run`) that sign in and run a prompt
-//! with no window, over the same data root the live app keeps, so a sign-in
-//! made by `login` is the window's and a `run` session appears in its
-//! session list. Also the parser of the links the app's URL scheme carries.
+//! What the binary does before (or instead of) a window:
+//!
+//! the version line, the macOS bundle's `Info.plist`, and the headless
+//! subcommands (`harness login --stdin`, `harness run`) that sign in and run a
+//! prompt with no window, over the same data root the live app keeps, so a
+//! sign-in made by `login` is the window's and a `run` session appears in its
+//! session list.
+//!
+//! Also the parser of the links the app's URL scheme carries.
 //!
 //! Only the first argument decides: `--version` or `-V`, `--info-plist`, or
 //! `run` / `login` exactly. Anything else, nothing included, is the window

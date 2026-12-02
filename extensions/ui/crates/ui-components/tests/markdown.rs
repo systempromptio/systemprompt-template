@@ -1,5 +1,6 @@
 //! Headless tree tests for markdown: each block kind's role and name, links
 //! as Tab stops that open through Rune's open-url, and the block's label.
+#![expect(clippy::panic, reason = "a test helper fails by panicking")]
 
 // JSON: the accessibility tree is the toolkit's own JSON dump, walked as a
 // tree.
@@ -7,14 +8,10 @@ use serde_json::Value;
 use systemprompt_ui_components::markdown::Markdown;
 use systemprompt_ui_components::pointer;
 use systemprompt_ui_components::theme::rune::{Cx, El, Env, Key, KeyEvent, Runtime, col};
-use systemprompt_ui_components::theme::{Embedded, Tokens, UiTheme};
+use systemprompt_ui_tour::probe::{field, scheme_tokens, walk};
 
 const SIZE: (f32, f32) = (720.0, 540.0);
 const STEP: f64 = 1.0 / 60.0;
-
-fn tokens<S: 'static>(cx: &Cx<S>) -> &'static Tokens {
-    UiTheme::embedded(Embedded::Systemprompt).tokens(cx.system_dark())
-}
 
 fn runtime<S: 'static>(dark: bool, state: S, view: fn(&S, &mut Cx<S>) -> El) -> Runtime<S> {
     let mut rt = Runtime::new(state, view, SIZE, Env::new(dark, 2.0));
@@ -38,20 +35,6 @@ fn tab<S: 'static>(rt: &mut Runtime<S>) -> Option<String> {
         .and_then(|e| e.key)
 }
 
-fn walk<'a>(v: &'a Value, hit: &dyn Fn(&Value) -> bool) -> Option<&'a Value> {
-    if hit(v) {
-        return Some(v);
-    }
-    v.get("children")?
-        .as_array()?
-        .iter()
-        .find_map(|c| walk(c, hit))
-}
-
-fn field<'a>(n: &'a Value, name: &str) -> Option<&'a str> {
-    n.get(name).and_then(Value::as_str)
-}
-
 fn named<'a>(v: &'a Value, name: &str) -> &'a Value {
     walk(v, &|n| field(n, "name") == Some(name))
         .unwrap_or_else(|| panic!("nothing named {name} in {v:#}"))
@@ -65,7 +48,7 @@ struct State {
 }
 
 fn view(_: &State, cx: &mut Cx<State>) -> El {
-    let t = tokens(cx);
+    let t = scheme_tokens(cx);
     col().child(
         Markdown::new("reply", SOURCE)
             .label("Assistant reply")
@@ -118,11 +101,11 @@ fn enter_on_a_link_asks_rune_to_open_it() {
     rt.key(KeyEvent::from(Key::Enter));
     settle(&mut rt);
     assert_eq!(rt.take_url_requests(), ["https://example.com/docs"]);
-    assert!(rt.state.failed.is_empty());
+    assert_eq!(rt.state.failed.len(), 0);
 }
 
 fn selectable(_: &State, cx: &mut Cx<State>) -> El {
-    let t = tokens(cx);
+    let t = scheme_tokens(cx);
     col().child(
         Markdown::new(
             "prose",

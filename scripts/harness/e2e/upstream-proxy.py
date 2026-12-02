@@ -9,6 +9,11 @@ responses included. It listens on 127.0.0.1 only and forwards only to the
 loopback origin it is given.
 
     upstream-proxy.py --target http://127.0.0.1:PORT --log FILE
+    upstream-proxy.py --target-file FILE --log FILE
+With --target-file the origin is read from FILE ({"url": ..., "key": ...}) on
+every request, and the key replaces the x-api-key the server sent: run.sh
+starts the scripted instance after the server, once the document its script
+names exists. Until FILE exists every request is answered 503.
 Prints {"port": N} on its first line once it listens.
 """
 import argparse
@@ -24,15 +29,32 @@ HOP = {"connection", "keep-alive", "transfer-encoding", "te", "trailer", "upgrad
        "proxy-authorization", "proxy-authenticate", "host", "content-length"}
 
 
+def loopback(url):
+    return urllib.parse.urlsplit(url).hostname in ("127.0.0.1", "localhost", "::1")
+
+
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--target", required=True)
+    group = parser.add_mutually_exclusive_group(required=True)
+    group.add_argument("--target")
+    group.add_argument("--target-file")
     parser.add_argument("--log", required=True)
     args = parser.parse_args()
-    target = urllib.parse.urlsplit(args.target)
-    if target.hostname not in ("127.0.0.1", "localhost", "::1"):
+    if args.target and not loopback(args.target):
         sys.exit("upstream-proxy: the target must be a loopback origin")
     lock = threading.Lock()
+
+    def resolve():
+        if args.target:
+            return urllib.parse.urlsplit(args.target), None
+        try:
+            with open(args.target_file) as handle:
+                named = json.load(handle)
+        except (OSError, ValueError):
+            return None, None
+        if not loopback(named.get("url", "")):
+            return None, None
+        return urllib.parse.urlsplit(named["url"]), named.get("key")
 
     class Handler(http.server.BaseHTTPRequestHandler):
         protocol_version = "HTTP/1.1"
@@ -49,6 +71,17 @@ def main():
             except (ValueError, AttributeError):
                 model = None
             headers = {k: v for k, v in self.headers.items() if k.lower() not in HOP}
+            target, key = resolve()
+            if target is None:
+                self.send_response(503)
+                self.send_header("Content-Length", "0")
+                self.send_header("Connection", "close")
+                self.end_headers()
+                self.close_connection = True
+                return
+            if key is not None:
+                headers = {k: v for k, v in headers.items() if k.lower() != "x-api-key"}
+                headers["x-api-key"] = key
             conn = http.client.HTTPConnection(target.hostname, target.port, timeout=120)
             conn.request(self.command, self.path, body=body, headers=headers)
             upstream = conn.getresponse()

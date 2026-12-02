@@ -5,10 +5,11 @@
 mod drive_design;
 mod drive_host;
 mod drive_keys;
+mod drive_pane;
 mod drive_scroll;
 mod drive_states;
-#[allow(
+#[expect(
     dead_code,
-    reason = "shared with the Brain test binary, which uses the rest"
+    reason = "shared with the other view test binaries, which use the rest"
 )]
-mod library_support;
+mod views_support;

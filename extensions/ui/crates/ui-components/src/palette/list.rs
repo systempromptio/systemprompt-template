@@ -16,7 +16,7 @@ const VISIBLE: usize = 9;
 // Why: What the field and the rows share: the tokens (owned, since a virtual
 // row is built later than the view that declares it), the palette's key and
 // name, and the caller's state and intent.
-pub struct Ctx<S> {
+pub(super) struct Ctx<S> {
     pub t: Rc<Tokens>,
     pub key: String,
     pub label: String,
@@ -29,14 +29,14 @@ pub struct Ctx<S> {
 // the active row (wrapping), Return runs it, Escape closes the palette.
 // `ids` pairs each row's id with whether it may run; Return on one that
 // may not leaves the palette open on its reason.
-pub fn field<S: 'static>(
+pub(super) fn field<S: 'static>(
     ctx: &Ctx<S>,
     state: &PaletteState,
     placeholder: &str,
     ids: Rc<Vec<(String, bool)>>,
 ) -> El {
     let t = &ctx.t;
-    let (access, intent, key) = (ctx.access, ctx.intent.clone(), ctx.key.clone());
+    let (access, intent, key) = (ctx.access, Rc::clone(&ctx.intent), ctx.key.clone());
     let on_close = ctx.on_close;
     let input = TextInput::new(&state.search)
         .plain()
@@ -95,13 +95,13 @@ fn line_key(palette: &str, entries: &[PaletteEntry], line: &Line) -> String {
 
 // Why: The list, as tall as its lines up to [`VISIBLE`] and scrolling past
 // that; only the lines in view mount.
-pub fn results<S: 'static>(
+pub(super) fn results<S: 'static>(
     ctx: &Ctx<S>,
     state: &PaletteState,
     entries: &[PaletteEntry],
     lines: Vec<Line>,
 ) -> El {
-    let t = ctx.t.clone();
+    let t = Rc::clone(&ctx.t);
     let s = &t.layout.space;
     let row_h = s.xl;
     let shown = lines.len().min(VISIBLE);
@@ -122,9 +122,10 @@ pub fn results<S: 'static>(
             })
             .collect(),
     );
-    let (keys_of, key_entries, key_palette) = (lines.clone(), entries.clone(), ctx.key.clone());
-    let (access, intent, palette) = (ctx.access, ctx.intent.clone(), ctx.key.clone());
-    let row_t = t.clone();
+    let (keys_of, key_entries, key_palette) =
+        (Rc::clone(&lines), Rc::clone(&entries), ctx.key.clone());
+    let (access, intent, palette) = (ctx.access, Rc::clone(&ctx.intent), ctx.key.clone());
+    let row_t = Rc::clone(&t);
     let rows = col()
         .key(format!("{}-rows", ctx.key))
         .role("listbox")
@@ -142,7 +143,7 @@ pub fn results<S: 'static>(
                 Line::Row(hit) => {
                     let entry = &entries[hit.index];
                     let at = positions[i].unwrap_or_default();
-                    let (id, intent) = (entry.id.clone(), intent.clone());
+                    let (id, intent) = (entry.id.clone(), Rc::clone(&intent));
                     let drawn = view::option(&row_t, entry, &hit.matched, at == active)
                         .key(option_key(&palette, &entry.id));
                     if entry.unavailable.is_some() {

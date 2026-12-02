@@ -16,7 +16,7 @@ const STANDARD_CURVE: u32 = 0;
 impl PhoneState {
     // Why: the keyboard's next animation on a platform that reports its
     // duration and no curve (Android): it follows the standard curve.
-    pub fn set_keyboard_duration(&mut self, duration: f32) {
+    pub const fn set_keyboard_duration(&mut self, duration: f32) {
         self.set_keyboard_motion(duration, STANDARD_CURVE);
     }
 
@@ -121,6 +121,10 @@ impl PhoneState {
     // Why: opens the route a notification or a link names, over its
     // destination so Back lands there. False when it names nothing this
     // phone can open now: signed out, unknown, or not admitted.
+    #[expect(
+        clippy::match_same_arms,
+        reason = "the arms name distinct cases that agree today"
+    )]
     pub fn open_route(&mut self, text: &str) -> bool {
         if self.routes.root() == &Screen::SignIn {
             return false;
@@ -138,7 +142,7 @@ impl PhoneState {
             | Screen::NewSchedule => self.admitted.runs,
             Screen::Inbox => self.admitted.inbox,
             Screen::Documents | Screen::Document(_) => self.admitted.documents,
-            Screen::Preferences => self.admitted.preferences,
+            Screen::Preferences | Screen::Setting(_) => self.admitted.preferences,
             Screen::Chat => self.admitted.chat,
             Screen::Home => true,
             Screen::SignIn => false,

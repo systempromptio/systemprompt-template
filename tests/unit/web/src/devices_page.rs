@@ -6,7 +6,7 @@
 //! control outside its authorisation guard, or a tab that lost the partial
 //! that draws it. Both are one deleted line away and both survive a compile.
 
-use crate::support::repo_root;
+use template_test_common::repo_root;
 
 fn template() -> String {
     let path = repo_root().join("storage/files/admin/templates/devices.hbs");
@@ -17,7 +17,7 @@ fn template() -> String {
 fn every_revoke_control_sits_inside_the_manage_guard() {
     let source = template();
     let mut depth: i32 = 0;
-    let mut guarded = 0_usize;
+    let mut guarded = 0usize;
     for line in source.lines() {
         if line.contains("{{#if can_manage}}")
             || line.contains("{{#if ../can_manage}}")

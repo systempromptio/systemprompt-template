@@ -150,7 +150,7 @@ fn the_spine_chords_reach_their_intents() {
         ("Alt+Shift+Up", FrameIntent::PrevUnseen),
         ("Alt+Shift+Down", FrameIntent::NextUnseen),
         ("Mod+Shift+F", FrameIntent::SearchSessions),
-        ("Mod+Shift+T", FrameIntent::ReopenClosedTab),
+        ("Mod+Shift+T", FrameIntent::ReopenClosedSession),
     ] {
         assert_eq!(chorded(spec), vec![intent], "{spec}");
     }

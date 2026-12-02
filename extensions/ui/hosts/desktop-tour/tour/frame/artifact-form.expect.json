@@ -1,0 +1,422 @@
+{
+  "story": "artifact-form",
+  "purpose": "A form of every field kind with its submit, required fields marked",
+  "nodes": [
+    {
+      "key": "artifact-form",
+      "role": "form",
+      "label": "Seat request",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    },
+    {
+      "key": "titlebar",
+      "role": "banner",
+      "label": "Title bar"
+    },
+    {
+      "key": "toggle-sidebar",
+      "role": "button",
+      "label": "Hide sidebar",
+      "states": {
+        "expanded": true
+      }
+    },
+    {
+      "key": "app-menu",
+      "role": "button",
+      "label": "Menu"
+    },
+    {
+      "key": "project-switcher",
+      "role": "button",
+      "label": "enterprise-demo"
+    },
+    {
+      "key": "header-title-ses_00000000000000000000000001",
+      "role": "heading",
+      "label": "Fix the login flow"
+    },
+    {
+      "key": "changes",
+      "role": "button",
+      "label": "Changes: 2 files, +18 -4"
+    },
+    {
+      "key": "work-back",
+      "role": "button",
+      "label": "Back",
+      "states": {
+        "disabled": true
+      }
+    },
+    {
+      "key": "work-forward",
+      "role": "button",
+      "label": "Forward",
+      "states": {
+        "disabled": true
+      }
+    },
+    {
+      "key": "layer-pane.drive",
+      "role": "button",
+      "label": "Drive"
+    },
+    {
+      "key": "layer-pane.details",
+      "role": "button",
+      "label": "Details"
+    },
+    {
+      "key": "work-ask",
+      "role": "button",
+      "label": "Ask about this"
+    },
+    {
+      "key": "work-close",
+      "role": "button",
+      "label": "Close the working pane"
+    },
+    {
+      "key": "open-palette",
+      "role": "button",
+      "label": "Command palette"
+    },
+    {
+      "key": "sync",
+      "role": "button",
+      "label": "Synced 5 min ago"
+    },
+    {
+      "key": "toggle-pane",
+      "role": "button",
+      "label": "Hide the working pane",
+      "states": {
+        "expanded": true
+      }
+    },
+    {
+      "key": "sidebar",
+      "role": "navigation",
+      "label": "Sidebar",
+      "states": {
+        "expanded": true
+      }
+    },
+    {
+      "key": "new-session",
+      "role": "button",
+      "label": "New session"
+    },
+    {
+      "key": "home",
+      "role": "button",
+      "label": "Home"
+    },
+    {
+      "key": "open-sessions",
+      "role": "list-box",
+      "label": "Open sessions"
+    },
+    {
+      "key": "open-ses_00000000000000000000000001",
+      "role": "list-box-option",
+      "label": "Fix the login flow",
+      "states": {
+        "selected": true
+      }
+    },
+    {
+      "key": "open-close-ses_00000000000000000000000001",
+      "role": "button",
+      "label": "Close session"
+    },
+    {
+      "key": "open-ses_00000000000000000000000003",
+      "role": "list-box-option",
+      "label": "Write the release notes"
+    },
+    {
+      "key": "open-close-ses_00000000000000000000000003",
+      "role": "button",
+      "label": "Close session"
+    },
+    {
+      "key": "search",
+      "role": "search",
+      "label": "Search"
+    },
+    {
+      "key": "search-field/value/input",
+      "role": "text-input",
+      "label": "Search sessions"
+    },
+    {
+      "key": "session-list-scroll-area",
+      "role": "list-box"
+    },
+    {
+      "key": "session-list",
+      "role": "scroll-view",
+      "label": "Session list"
+    },
+    {
+      "key": "day-Today",
+      "role": "heading",
+      "label": "Today"
+    },
+    {
+      "key": "session-ses_00000000000000000000000001",
+      "role": "list-box-option",
+      "label": "Fix the login flow",
+      "states": {
+        "selected": true
+      }
+    },
+    {
+      "key": "expander",
+      "role": "button",
+      "label": "Show subtasks"
+    },
+    {
+      "key": "session-ses_00000000000000000000000003",
+      "role": "list-box-option",
+      "label": "Write the release notes"
+    },
+    {
+      "key": "running",
+      "role": "status",
+      "label": "Running"
+    },
+    {
+      "key": "day-Yesterday",
+      "role": "heading",
+      "label": "Yesterday"
+    },
+    {
+      "key": "session-ses_00000000000000000000000004",
+      "role": "list-box-option",
+      "label": "Draft the migration plan"
+    },
+    {
+      "key": "destinations",
+      "role": "list",
+      "label": "Destinations"
+    },
+    {
+      "key": "destination-approvals",
+      "role": "link",
+      "label": "Approvals, 2"
+    },
+    {
+      "key": "destination-inbox",
+      "role": "link",
+      "label": "Inbox, 5"
+    },
+    {
+      "key": "destination-drive",
+      "role": "link",
+      "label": "Drive"
+    },
+    {
+      "key": "destination-settings",
+      "role": "link",
+      "label": "Settings"
+    },
+    {
+      "key": "account",
+      "role": "toolbar",
+      "label": "Account and instance"
+    },
+    {
+      "key": "instance",
+      "role": "button",
+      "label": "Production"
+    },
+    {
+      "key": "divider-sidebar",
+      "role": "splitter",
+      "label": "Resize the sidebar"
+    },
+    {
+      "key": "main",
+      "role": "main"
+    },
+    {
+      "key": "transcript",
+      "role": "log",
+      "label": "Conversation"
+    },
+    {
+      "key": "toggle-prt_00000000000000000000000005",
+      "role": "button",
+      "label": "Show details: Reasoning"
+    },
+    {
+      "key": "b1",
+      "role": "list"
+    },
+    {
+      "key": "i0",
+      "role": "list-item",
+      "label": "Read the handler."
+    },
+    {
+      "key": "i1",
+      "role": "list-item",
+      "label": "Move the token to the request body."
+    },
+    {
+      "key": "i2",
+      "role": "list-item",
+      "label": "Run the tests."
+    },
+    {
+      "key": "toggle-prt_00000000000000000000000007",
+      "role": "button",
+      "label": "Show details: read src/auth/login.rs"
+    },
+    {
+      "key": "toggle-prt_00000000000000000000000007/tool-state",
+      "role": "image",
+      "label": "Done"
+    },
+    {
+      "key": "toggle-prt_00000000000000000000000008",
+      "role": "button",
+      "label": "Show details: edit src/auth/login.rs"
+    },
+    {
+      "key": "toggle-prt_00000000000000000000000008/tool-state",
+      "role": "image",
+      "label": "Done"
+    },
+    {
+      "key": "toggle-prt_00000000000000000000000009",
+      "role": "button",
+      "label": "Show details: shell cargo test -p auth"
+    },
+    {
+      "key": "toggle-prt_00000000000000000000000009/tool-state",
+      "role": "image",
+      "label": "Done"
+    },
+    {
+      "key": "work-chip",
+      "role": "button",
+      "label": "Working on Seat request"
+    },
+    {
+      "key": "work-chip-clear",
+      "role": "button",
+      "label": "Stop working on Seat request"
+    },
+    {
+      "key": "scroll",
+      "role": "scroll-view"
+    },
+    {
+      "key": "scroll/input",
+      "role": "multiline-text-input",
+      "label": "Message"
+    },
+    {
+      "key": "attach",
+      "role": "button",
+      "label": "Attach files"
+    },
+    {
+      "key": "model-chip",
+      "role": "button",
+      "label": "Model: claude-sonnet, change model"
+    },
+    {
+      "key": "send",
+      "role": "button",
+      "label": "Send",
+      "states": {
+        "disabled": true
+      }
+    },
+    {
+      "key": "divider-pane",
+      "role": "splitter",
+      "label": "Resize the working pane"
+    },
+    {
+      "key": "work-pane",
+      "role": "complementary",
+      "label": "Working pane"
+    },
+    {
+      "key": "artifact",
+      "role": "region",
+      "label": "Seat request"
+    },
+    {
+      "key": "artifact-title",
+      "role": "heading",
+      "label": "Seat request"
+    },
+    {
+      "key": "artifact-scroll",
+      "role": "scroll-view"
+    },
+    {
+      "key": "artifact-form-team-input/value/input",
+      "role": "text-input",
+      "label": "Team name *"
+    },
+    {
+      "key": "artifact-form-seats-input/value/input",
+      "role": "text-input",
+      "label": "Seats *"
+    },
+    {
+      "key": "artifact-form-plan-trigger",
+      "role": "combo-box",
+      "label": "Plan *"
+    },
+    {
+      "key": "artifact-form-notes-input/input",
+      "role": "multiline-text-input",
+      "label": "Notes"
+    },
+    {
+      "key": "artifact-form-terms",
+      "role": "check-box",
+      "label": "Accept the terms *"
+    },
+    {
+      "key": "artifact-submit",
+      "role": "button",
+      "label": "Request seats"
+    }
+  ],
+  "focus": [
+    "toggle-sidebar",
+    "app-menu",
+    "project-switcher",
+    "changes",
+    "layer-pane.drive",
+    "work-ask",
+    "work-close",
+    "open-palette",
+    "sync",
+    "toggle-pane",
+    "new-session",
+    "home",
+    "open-ses_00000000000000000000000001",
+    "input",
+    "session-ses_00000000000000000000000001",
+    "destination-approvals"
+  ]
+}

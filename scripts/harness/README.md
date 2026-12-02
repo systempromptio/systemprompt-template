@@ -27,8 +27,12 @@ and three notices on `instance-updates`. Nobody is told of their own notice, so 
 published by a second account, `harness-announcer`, which holds the admin role only while the
 script runs. The API takes a session token, so each key is exchanged for one at
 `/v1/auth/bridge/pat`, as a signed-in device does. `HARNESS_SEED_SESSION=ses_...` makes one notice about
-that session. A row it already finds by title or name is not seeded again. Brain proposals are
-not seeded: only the brain's analyses create them. A route that answers an error ends the run
+that session. A row it already finds by title or name is not seeded again. No route or CLI
+command creates a Brain proposal; only the `brain_analysis` job drafts them, so when none is open
+the seed enters 50 facts of one kind under a subject of their own and runs the job, whose bloat
+analysis then proposes retiring that kind. `HARNESS_SEED_ONLY` seeds some parts (drive, brain,
+governance, inbox), `HARNESS_SEED_GOV_SESSIONS` names the sessions the governance calls are made
+under, and `HARNESS_SEED_REQUIRE_PROPOSAL=1` fails when no proposal is open afterwards. A route that answers an error ends the run
 naming it; a 404 from `/api/v1/brain` means the profile has the brain off.
 
 ## The walk's segments
@@ -56,6 +60,20 @@ are those `extensions/ui/hosts/desktop/src/live/drive/parts.rs` reports in `stat
 A destination the instance does not admit is drawn disabled with its reason and reported
 as `unavailable-<id>`: its segment captures it and passes. One the instance has said
 nothing about is not listed, and the segment captures that and passes.
+
+A segment sets up what it needs before its window starts. `steps/<segment>.turns.json` holds
+the model turns it sends: walk.sh starts core's scripted instance on them for that segment
+alone and points the server's recording proxy at it (`HARNESS_WALK_UPSTREAM`, the
+`upstream-target.json` that `e2e/run.sh --hold` prints), so a segment never spends another's
+turns and never reaches a real model. `steps/<segment>.setup.sh` seeds through the instance's
+API (`seed-destinations.sh`): the Drive tree for `80-drive` and `85-working-pane`, an open
+Brain proposal for `60-brain`, and governance decisions under the sessions the window last had
+open for `70-governance`. A setup that fails fails its segment.
+
+With `--on-screen` every capture and press first checks that the copy is the foreground window,
+wholly on the desktop and the owner of its pixels, and that its element tree answers; it is
+raised once, and then the capture is refused: no PNG, the step fails "window not in front", and
+the proof marks the segment red with the foreground window's title.
 
 A segment named `*.fresh` starts signed out with no folder. One named `*.own` is signed in
 on a data root of its own with its own key, so what it ends (signing out) leaves the walk's

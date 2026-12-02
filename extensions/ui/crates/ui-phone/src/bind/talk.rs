@@ -75,17 +75,17 @@ pub fn sign_in_stage(snapshot: &SignInSnapshot) -> SignInStage {
         });
     let locked = snapshot.locked_instance.clone();
     match &snapshot.step {
-        SignInStep::EnterAddress => match locked {
-            Some(address) => SignInStage::Managed {
+        SignInStep::EnterAddress => locked.map_or_else(
+            || SignInStage::Address {
+                checking: false,
+                problem: problem(&snapshot.phase),
+            },
+            |address| SignInStage::Managed {
                 address,
                 checking: false,
                 problem: problem(&snapshot.phase),
             },
-            None => SignInStage::Address {
-                checking: false,
-                problem: problem(&snapshot.phase),
-            },
-        },
+        ),
         SignInStep::Discovering { address } => match locked {
             Some(_) => SignInStage::Managed {
                 address: address.clone(),

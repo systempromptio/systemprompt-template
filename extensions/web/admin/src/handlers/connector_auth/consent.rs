@@ -3,9 +3,8 @@
 use super::live_user;
 use crate::env::AdminEnv;
 use crate::error::{AdminError, AdminResult};
-use crate::repositories::users::{
-    connector_accounts as accounts, connector_credentials as credentials,
-};
+use crate::repositories::AdminRepositories;
+use crate::repositories::users::connector_accounts as accounts;
 use crate::services::connector_accounts as service;
 use crate::services::connector_oauth::{self as oauth, Consent, Provider};
 use axum::extract::{Path, Query, State};
@@ -17,7 +16,6 @@ use base64::Engine;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use rand::Rng;
 use serde::Deserialize;
-use sqlx::PgPool;
 use std::sync::Arc;
 
 #[derive(Deserialize)]
@@ -28,12 +26,12 @@ pub(super) struct Start {
 
 pub(super) async fn start(
     Extension(env): Extension<AdminEnv>,
-    State(pool): State<Arc<PgPool>>,
+    State(repos): State<Arc<AdminRepositories>>,
     Path(provider): Path<Provider>,
     headers: HeaderMap,
     Query(params): Query<Start>,
 ) -> AdminResult<Response> {
-    let user = live_user(&env, &pool, &headers, false).await?;
+    let user = live_user(&env, &repos, &headers, false).await?;
     if params
         .expected_user
         .is_some_and(|id| id != user.user_id.as_str())
@@ -42,8 +40,8 @@ pub(super) async fn start(
             "Sign in to the same Systemprompt account as your bridge".into(),
         ));
     }
-    service::require_entitlement(&pool, &env.services(), &user.user_id, provider.clone()).await?;
-    let mut tx = pool.begin().await?;
+    service::require_entitlement(&repos, &env.services(), &user.user_id, provider.clone()).await?;
+    let mut tx = repos.users.begin().await?;
     let account = accounts::get_locked_account(&mut tx, &user.user_id, provider.slug()).await?;
     tx.commit().await?;
     let state = URL_SAFE_NO_PAD.encode(rand::rng().random::<[u8; 32]>());
@@ -61,14 +59,15 @@ pub(super) async fn start(
     grant.session = user.session_id.map(|s| s.to_string());
     grant.generation = account.generation;
     grant.resource_id = params.resource_id.unwrap_or_default();
-    credentials::save_state(
-        &pool,
-        &user.user_id,
-        provider.slug(),
-        &state,
-        &oauth::seal(env.cipher(), &grant)?,
-    )
-    .await?;
+    repos
+        .users
+        .save_state(
+            &user.user_id,
+            provider.slug(),
+            &state,
+            &oauth::seal(env.cipher(), &grant)?,
+        )
+        .await?;
     Ok(([(CACHE_CONTROL, "no-store")], Redirect::to(&url)).into_response())
 }
 
@@ -81,24 +80,26 @@ pub(super) struct Callback {
 
 pub(super) async fn callback(
     Extension(env): Extension<AdminEnv>,
-    State(pool): State<Arc<PgPool>>,
+    State(repos): State<Arc<AdminRepositories>>,
     Path(provider): Path<Provider>,
     headers: HeaderMap,
     Query(params): Query<Callback>,
 ) -> AdminResult<Response> {
-    complete(&env, &pool, provider, &headers, params).await
+    complete(&env, &repos, provider, &headers, params).await
 }
 
 async fn complete(
     env: &AdminEnv,
-    pool: &PgPool,
+    repos: &AdminRepositories,
     provider: Provider,
     headers: &HeaderMap,
     params: Callback,
 ) -> AdminResult<Response> {
-    let user = live_user(env, pool, headers, false).await?;
-    service::require_entitlement(pool, &env.services(), &user.user_id, provider.clone()).await?;
-    let row = credentials::consume_state(pool, &user.user_id, provider.slug(), &params.state)
+    let user = live_user(env, repos, headers, false).await?;
+    service::require_entitlement(repos, &env.services(), &user.user_id, provider.clone()).await?;
+    let row = repos
+        .users
+        .consume_state(&user.user_id, provider.slug(), &params.state)
         .await?
         .ok_or_else(|| {
             AdminError::Unauthorized("Connector consent expired or already consumed".into())
@@ -118,15 +119,15 @@ async fn complete(
     oauth::exchange(env, &mut grant, &code).await?;
     if let Err(error) = oauth::verify::verify(env, &mut grant).await {
         if !matches!(error, AdminError::Unauthorized(_)) {
-            live_user(env, pool, headers, false).await?;
-            super::store_pending_verification(env, pool, &user.user_id, &grant).await?;
+            live_user(env, repos, headers, false).await?;
+            super::store_pending_verification(env, repos, &user.user_id, &grant).await?;
         }
         return Err(error);
     }
     // Why: Recheck revocation after the network exchange, before persisting a
     // grant.
-    live_user(env, pool, headers, false).await?;
-    super::store_verified(env, pool, &user.user_id, &grant).await?;
+    live_user(env, repos, headers, false).await?;
+    super::store_verified(env, repos, &user.user_id, &grant).await?;
     tracing::info!(user_id = %user.user_id, provider = provider.slug(), "connector_connected");
     Ok((
         [(CACHE_CONTROL, "no-store")],
@@ -137,15 +138,15 @@ async fn complete(
 
 pub(super) async fn token(
     Extension(env): Extension<AdminEnv>,
-    State(pool): State<Arc<PgPool>>,
+    State(repos): State<Arc<AdminRepositories>>,
     Path(provider): Path<Provider>,
     headers: HeaderMap,
 ) -> AdminResult<Response> {
     super::require_broker(&env, &headers)?;
-    let user = live_user(&env, &pool, &headers, false).await?;
-    service::require_entitlement(&pool, &env.services(), &user.user_id, provider.clone()).await?;
+    let user = live_user(&env, &repos, &headers, false).await?;
+    service::require_entitlement(&repos, &env.services(), &user.user_id, provider.clone()).await?;
     let access_token =
-        oauth::verified_token(&env, &pool, &user.user_id, provider.clone(), false).await?;
+        oauth::verified_token(&env, &repos, &user.user_id, provider.clone(), false).await?;
     // Why: The descriptor uses an empty scheme: the trusted adapter supplies the
     // complete header so personal Atlassian tokens can use Basic authentication.
     Ok((

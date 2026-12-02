@@ -1,10 +1,11 @@
-//! Shortcut notation: the functions that write a key binding for the
-//! platform. A binding is shown only by a tooltip, a menu and the palette,
-//! never inside a button, a row or another control. It is written once in a
-//! neutral form, keys joined by `+` ("Mod+Shift+P", "Up", "Enter"), where
-//! `Mod` is the platform's command key. On macOS the modifiers are the
-//! command, option, shift and control glyphs; elsewhere they are spelled
-//! (Ctrl, Alt, Shift). Arrows are glyphs everywhere.
+//! Shortcut notation: the functions that write a key binding for the platform.
+//!
+//! A binding is shown only by a tooltip, a menu and the palette, never inside a
+//! button, a row or another control. It is written once in a neutral form, keys
+//! joined by `+` ("Mod+Shift+P", "Up", "Enter"), where `Mod` is the platform's
+//! command key. On macOS the modifiers are the command, option, shift and
+//! control glyphs; elsewhere they are spelled (Ctrl, Alt, Shift). Arrows are
+//! glyphs everywhere.
 
 /// Which notation a binding is written in.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]

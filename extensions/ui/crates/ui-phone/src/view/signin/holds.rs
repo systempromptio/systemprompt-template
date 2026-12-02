@@ -72,19 +72,22 @@ fn update(
     let mut actions = Vec::new();
     // Why: with no update on offer the next step is the administrator's,
     // and checking again is the one thing the phone itself can do.
-    let again_kind = if let Some(location) = location {
-        let location = location.clone();
-        actions.push(button(
-            c,
-            ("update", strings::GET_UPDATE),
-            ButtonKind::Primary,
-            move |s: &mut PhoneState| s.platform().open_url(&location),
-        ));
-        ButtonKind::Secondary
-    } else {
-        body.push(words(c, strings::ASK_FOR_UPDATE.to_owned()).key("update-ask"));
-        ButtonKind::Primary
-    };
+    let again_kind = location.map_or_else(
+        || {
+            body.push(words(c, strings::ASK_FOR_UPDATE.to_owned()).key("update-ask"));
+            ButtonKind::Primary
+        },
+        |location| {
+            let location = location.clone();
+            actions.push(button(
+                c,
+                ("update", strings::GET_UPDATE),
+                ButtonKind::Primary,
+                move |s: &mut PhoneState| s.platform().open_url(&location),
+            ));
+            ButtonKind::Secondary
+        },
+    );
     actions.push(button(
         c,
         ("check-again", strings::CHECK_AGAIN),
@@ -99,6 +102,7 @@ fn update(
     }
 }
 
+#[expect(clippy::if_not_else, reason = "the common case reads first")]
 fn problem(c: &Ctx<'_>, problem: &SignInProblem) -> Step {
     match problem {
         SignInProblem::CleartextRefused { address } => Step {
@@ -140,14 +144,14 @@ fn problem(c: &Ctx<'_>, problem: &SignInProblem) -> Step {
             }
         },
         SignInProblem::Incompatible { missing } => {
-            let mut copy =
-                "This app is too old for the instance. Update the app, then sign in.".to_owned();
-            if !missing.is_empty() {
-                copy = format!(
+            let copy = if !missing.is_empty() {
+                format!(
                     "This app does not have what the instance needs on the phone: {}. Update the app, then sign in.",
                     missing.join(", ")
-                );
-            }
+                )
+            } else {
+                "This app is too old for the instance. Update the app, then sign in.".to_owned()
+            };
             let leave = if missing.is_empty() {
                 back(c, "Use another instance")
             } else {

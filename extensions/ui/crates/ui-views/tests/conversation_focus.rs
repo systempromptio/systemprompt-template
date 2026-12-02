@@ -194,7 +194,7 @@ fn the_phone_controls_and_the_field_are_touch_targets() {
     assert_touch(&rt, "load-earlier");
     let mut host = SessionHost::sized(BRAND, false, PHONE);
     host.transcript = fixture::ready();
-    host.transcript.rows = Default::default();
+    host.transcript.rows = systemprompt_ui_views::transcript::TranscriptRows::default();
     host.transcript.load = Load::Failed {
         cause: "The instance did not answer".to_owned(),
     };

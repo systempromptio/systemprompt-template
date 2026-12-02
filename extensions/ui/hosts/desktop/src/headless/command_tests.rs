@@ -35,7 +35,7 @@ fn the_host_runs_over_the_window_data_root() {
     assert_eq!(host.info.display_name, identity.display_name());
     assert_eq!(host.project_dir, identity.config_dir_name());
     assert!(host.verdicts_enabled);
-    assert_eq!(host.registrations.len(), 1);
+    assert_eq!(host.registrations.len(), WIRED.len());
     let root = host.root(None);
     assert_eq!(root.store_file(), paths.store_file());
     assert_eq!(root.accounts_file(), paths.accounts_file());
@@ -75,12 +75,14 @@ async fn run(
     )
 }
 
-fn block_on<F: std::future::Future>(future: F) -> F::Output {
+fn block_on<F: Future>(future: F) -> F::Output {
     tokio::runtime::Builder::new_current_thread()
         .enable_all()
         .build()
-        .map(|runtime| runtime.block_on(future))
-        .unwrap_or_else(|error| panic!("a test runtime: {error}"))
+        .map_or_else(
+            |error| panic!("a test runtime: {error}"),
+            |runtime| runtime.block_on(future),
+        )
 }
 
 #[test]
@@ -93,7 +95,7 @@ fn login_without_stdin_is_a_usage_error_with_exit_64() {
     ));
     assert_eq!(status, ExitStatus::Usage);
     assert_eq!(status.code(), 64);
-    assert!(output.is_empty());
+    assert_eq!(output, "");
     assert!(errors.contains("login --stdin"), "{errors}");
 }
 

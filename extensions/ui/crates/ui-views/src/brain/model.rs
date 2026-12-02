@@ -24,6 +24,19 @@ pub struct FactRow {
     pub when: When,
 }
 
+/// Where a fact came from, as its row names it: the class of its source
+/// without the ids, which the detail keeps.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum FactOrigin {
+    Entered,
+    Session,
+    Document,
+    Comment,
+    Run,
+    Aggregate,
+    External(String),
+}
+
 /// A filter the list can be narrowed by (a status, a kind), on or off.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct FilterChip {
@@ -62,7 +75,7 @@ pub struct FactOpen {
 /// One memory proposal: what will be remembered, what kind of change it
 /// is, and where it came from.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct ProposalCard {
+pub struct MemoryProposal {
     pub id: RowRef,
     pub remember: String,
     pub kind: String,
@@ -74,7 +87,7 @@ pub struct ProposalCard {
 /// proposals, the decision in flight and how the last one ended.
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct ProposalQueue {
-    pub cards: Load<Vec<ProposalCard>>,
+    pub cards: Load<Vec<MemoryProposal>>,
     pub pending: Option<(RowRef, Decision)>,
     pub outcome: Option<(RowRef, DecisionOutcome)>,
 }

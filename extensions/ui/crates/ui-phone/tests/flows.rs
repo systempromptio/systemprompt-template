@@ -2,6 +2,11 @@
 // trusts the instance's key, lands on home with the admitted features, and
 // then decides an approval and follows a run, all through the shell's
 // presses and the live client, with no unscripted request.
+#![expect(
+    clippy::expect_used,
+    clippy::panic,
+    reason = "a test helper fails by panicking"
+)]
 
 mod support;
 
@@ -84,6 +89,10 @@ fn session() -> (ContextId, SessionScript) {
     (context, script)
 }
 
+#[expect(
+    trivial_casts,
+    reason = "the cast names the fn pointer type Rune stores"
+)]
 fn phone(instance: &ScriptedInstance) -> (Runtime<PhoneState>, Arc<MemoryPlatform>) {
     systemprompt_ui_phone::entry::install_theme();
     let data = std::env::temp_dir().join(format!(
@@ -122,6 +131,10 @@ fn phone(instance: &ScriptedInstance) -> (Runtime<PhoneState>, Arc<MemoryPlatfor
 }
 
 // Frames until `done` holds, at most ten seconds.
+#[expect(
+    clippy::future_not_send,
+    reason = "the test drives its runtime on one thread"
+)]
 async fn until(rt: &mut Runtime<PhoneState>, what: &str, done: impl Fn(&PhoneState) -> bool) {
     for _ in 0..1000 {
         rt.frame(1.0 / 60.0);
@@ -141,7 +154,7 @@ fn browse(url: &str) -> String {
     let rest = url.strip_prefix("http://").expect("a loopback address");
     let (host, path) = rest
         .split_once('/')
-        .map_or((rest, "/".to_owned()), |(h, p)| (h, format!("/{p}")));
+        .map_or_else(|| (rest, "/".to_owned()), |(h, p)| (h, format!("/{p}")));
     let mut stream = TcpStream::connect(host).expect("the instance answers");
     write!(
         stream,
@@ -160,6 +173,10 @@ fn browse(url: &str) -> String {
         .expect("the instance redirects back to the app")
 }
 
+#[expect(
+    clippy::future_not_send,
+    reason = "the test drives its runtime on one thread"
+)]
 async fn sign_in(
     rt: &mut Runtime<PhoneState>,
     platform: &MemoryPlatform,
@@ -167,7 +184,7 @@ async fn sign_in(
 ) {
     let address = instance.base_url().to_owned();
     rt.update(move |s, _| {
-        s.address = TextEdit::new(address.clone());
+        s.address = TextEdit::new(address);
         s.submit_address();
     });
     until(rt, "the sign-in options", |s| {
@@ -177,7 +194,7 @@ async fn sign_in(
     tap(rt, "browser");
     until(rt, "the browser sheet", |_| !platform.opened().is_empty()).await;
     let redirect = browse(&platform.opened()[0]);
-    rt.update(move |s, _| s.browser_returned(redirect.clone()));
+    rt.update(move |s, _| s.browser_returned(redirect));
     until(rt, "the key to trust", |s| {
         matches!(s.signin, SignInStage::Trust { .. })
     })

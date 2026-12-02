@@ -34,9 +34,10 @@ fn with_the_sidebar_hidden_the_bar_carries_toggle_and_sync() {
         titlebar_view,
         DESKTOP,
     );
-    assert!(
-        !has(&rt, "sync"),
-        "the open sidebar's foot carries the sync state"
+    assert_eq!(
+        find(&rt, "sync").label.as_deref(),
+        Some("Synced 5 min ago"),
+        "the bar keeps the status with the sidebar open"
     );
     assert_eq!(find(&rt, "toggle-sidebar").expanded, Some(true));
 }
@@ -75,8 +76,8 @@ fn the_desktop_bar_is_one_compact_row() {
 }
 
 // The sidebar's toggle leads the bar, a step clear of the window's leading
-// buttons, open or closed; the working pane's toggle ends it. The brand is
-// the sidebar's head, not the bar's.
+// buttons, open or closed, with the brand mark after it; the working pane's
+// toggle ends it. The docked sidebar draws no brand of its own.
 #[test]
 fn the_side_toggles_lead_and_end_the_bar() {
     for (brand, dark) in matrix() {
@@ -85,8 +86,8 @@ fn the_side_toggles_lead_and_end_the_bar() {
             host.open = open;
             let t = host.tokens();
             let rt = run(host, titlebar_view, DESKTOP);
-            assert!(!has(&rt, "titlebar-brand") && !has(&rt, "brand-mark"));
             let toggle = find(&rt, "toggle-sidebar");
+            assert!(find(&rt, "brand-mark").rect[0] >= toggle.rect[0] + width(&toggle) - 0.5);
             assert!(
                 toggle.rect[0] >= t.layout.row_tall - 0.5,
                 "{:?}",
@@ -108,13 +109,9 @@ fn the_side_toggles_lead_and_end_the_bar() {
         crate::common::sidebar_view,
         DESKTOP,
     );
-    assert_eq!(
-        find(&rt, "product-name").text.as_deref(),
-        Some("systemprompt")
-    );
     assert!(
-        has(&rt, "brand-mark"),
-        "the sidebar's head carries the brand"
+        !has(&rt, "brand-mark") && !has(&rt, "sidebar-top"),
+        "the docked sidebar has no brand row"
     );
 }
 
@@ -309,9 +306,7 @@ fn compact_bar_is_the_toggle_the_project_and_the_dot() {
                 .as_deref()
                 .is_some_and(|l| l.starts_with("Synced"))
         );
-        assert!(
-            height(&dot) >= crate::common::TOUCH - 0.5 && width(&dot) >= crate::common::TOUCH - 0.5
-        );
+        assert!(height(&dot) >= TOUCH - 0.5 && width(&dot) >= TOUCH - 0.5);
     }
 }
 
@@ -327,10 +322,7 @@ fn the_project_name_is_body_weight_and_the_instance_an_icon() {
             name.text_style.map(|s| s.weight),
             Some(
                 systemprompt_ui_components::typography::TextRole::Body
-                    .style(
-                        t,
-                        systemprompt_ui_components::size_class::SizeClass::Regular
-                    )
+                    .style(t, SizeClass::Regular)
                     .weight
             )
         );

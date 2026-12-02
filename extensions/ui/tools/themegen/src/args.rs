@@ -5,14 +5,14 @@ use std::path::PathBuf;
 
 use crate::error::Error;
 
-pub const USAGE: &str = "usage: themegen [generate|--check|--version] [--theme ID] \
+pub(crate) const USAGE: &str = "usage: themegen [generate|--check|--version] [--theme ID] \
 [--theme-dir DIR] [--out-root DIR] [--web-root DIR]";
 
 // Why: the web and the phones draw one brand; graphite is the desktop's.
 const DEFAULT_THEME: &str = "systemprompt";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Mode {
+pub(crate) enum Mode {
     Generate,
     Check,
     Version,
@@ -20,7 +20,7 @@ pub enum Mode {
 }
 
 #[derive(Debug, Clone)]
-pub struct Args {
+pub(crate) struct Args {
     pub mode: Mode,
     pub theme: String,
     pub theme_dir: PathBuf,
@@ -33,7 +33,7 @@ fn ui_dir() -> PathBuf {
 }
 
 impl Args {
-    pub fn parse(args: impl IntoIterator<Item = String>) -> Result<Self, Error> {
+    pub(crate) fn parse(args: impl IntoIterator<Item = String>) -> Result<Self, Error> {
         let mut mode = Mode::Generate;
         let mut theme = DEFAULT_THEME.to_owned();
         let mut theme_dir = ui_dir().join("themes");

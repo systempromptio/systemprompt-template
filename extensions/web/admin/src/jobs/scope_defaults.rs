@@ -11,7 +11,6 @@ use systemprompt::database::DbPool;
 use systemprompt::traits::{Job, JobContext, JobResult};
 
 use crate::jobs::error::JobError;
-use crate::repositories::scope::defaults;
 
 #[derive(Debug, Clone, Copy, Default)]
 pub struct ScopeDefaultsJob;
@@ -19,7 +18,10 @@ pub struct ScopeDefaultsJob;
 impl ScopeDefaultsJob {
     pub async fn execute_with_pool(pool: &PgPool) -> Result<JobResult, JobError> {
         let start = std::time::Instant::now();
-        let written = defaults::recompute_scope_defaults(pool).await?;
+        let written = crate::repositories::AdminRepositories::new(pool)
+            .scope
+            .recompute_scope_defaults()
+            .await?;
         let duration_ms = u64::try_from(start.elapsed().as_millis()).unwrap_or(u64::MAX);
         tracing::info!(rows = written, duration_ms, "Scope defaults recomputed");
         Ok(JobResult::success()

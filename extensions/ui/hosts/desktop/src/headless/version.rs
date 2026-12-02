@@ -1,7 +1,9 @@
-//! The version request: `harness --version` or `harness -V`, in first place
-//! only, prints the build's display name and version (the old shell's line)
-//! followed by the embedded theme and its digest (gate G9), and exits before
-//! any window opens or a subcommand runs.
+//! The version request:
+//!
+//! `harness --version` or `harness -V`, in first place only, prints the build's
+//! display name and version (the old shell's line) followed by the embedded
+//! theme and its digest (gate G9), and exits before any window opens or a
+//! subcommand runs.
 
 use systemprompt_harness_brand::Identity;
 use systemprompt_ui_views::components::theme::UiTheme;

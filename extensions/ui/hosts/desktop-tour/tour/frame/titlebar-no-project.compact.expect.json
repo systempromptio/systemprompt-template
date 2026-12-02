@@ -1,0 +1,163 @@
+{
+  "story": "titlebar-no-project",
+  "purpose": "The switcher reads No project and offers to open one",
+  "nodes": [
+    {
+      "key": "project-switcher",
+      "role": "button",
+      "label": "No project",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      },
+      "outside_tree": true
+    },
+    {
+      "key": "nav-drawer",
+      "role": "dialog",
+      "label": "Sidebar"
+    },
+    {
+      "key": "sidebar",
+      "role": "navigation",
+      "label": "Sidebar",
+      "states": {
+        "expanded": true
+      }
+    },
+    {
+      "key": "app-menu",
+      "role": "button",
+      "label": "Menu"
+    },
+    {
+      "key": "close-drawer",
+      "role": "button",
+      "label": "Close sidebar",
+      "states": {
+        "expanded": true
+      }
+    },
+    {
+      "key": "new-session",
+      "role": "button",
+      "label": "New session"
+    },
+    {
+      "key": "home",
+      "role": "button",
+      "label": "Home"
+    },
+    {
+      "key": "open-sessions",
+      "role": "list-box",
+      "label": "Open sessions"
+    },
+    {
+      "key": "open-ses_00000000000000000000000001",
+      "role": "list-box-option",
+      "label": "Untitled session"
+    },
+    {
+      "key": "open-close-ses_00000000000000000000000001",
+      "role": "button",
+      "label": "Close session"
+    },
+    {
+      "key": "open-ses_00000000000000000000000003",
+      "role": "list-box-option",
+      "label": "Untitled session"
+    },
+    {
+      "key": "open-close-ses_00000000000000000000000003",
+      "role": "button",
+      "label": "Close session"
+    },
+    {
+      "key": "search",
+      "role": "search",
+      "label": "Search"
+    },
+    {
+      "key": "input",
+      "role": "text-input",
+      "label": "Search sessions"
+    },
+    {
+      "key": "sessions-empty",
+      "role": "status",
+      "label": "No sessions yet"
+    },
+    {
+      "key": "destinations",
+      "role": "list",
+      "label": "Destinations"
+    },
+    {
+      "key": "destination-approvals",
+      "role": "link",
+      "label": "Approvals, 2"
+    },
+    {
+      "key": "destination-inbox",
+      "role": "link",
+      "label": "Inbox, 5"
+    },
+    {
+      "key": "destination-drive",
+      "role": "link",
+      "label": "Drive"
+    },
+    {
+      "key": "destination-settings",
+      "role": "link",
+      "label": "Settings"
+    },
+    {
+      "key": "account",
+      "role": "toolbar",
+      "label": "Account and instance"
+    },
+    {
+      "key": "instance",
+      "role": "button",
+      "label": "Production"
+    }
+  ],
+  "focus": [
+    "close-drawer",
+    "new-session",
+    "home",
+    "open-ses_00000000000000000000000001",
+    "input",
+    "destination-approvals",
+    "instance",
+    "app-menu"
+  ],
+  "layout": [
+    {
+      "rule": "in_viewport",
+      "node": "project-switcher"
+    },
+    {
+      "rule": "no_overflow",
+      "within": "main"
+    },
+    {
+      "rule": "no_overflow",
+      "within": "nav-drawer"
+    },
+    {
+      "rule": "min_size",
+      "min": 44
+    },
+    {
+      "rule": "one_primary"
+    }
+  ]
+}

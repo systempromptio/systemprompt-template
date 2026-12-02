@@ -22,13 +22,13 @@ use axum::extract::{Path, State};
 use axum::response::{IntoResponse, Response};
 use axum::{Extension, Json};
 use serde::Serialize;
-use sqlx::PgPool;
 use systemprompt::identifiers::UserId;
 use systemprompt::traits::ShareTokenSigner;
 
 use crate::error::{AdminError, AdminResult};
 use crate::handlers::shared;
 use crate::repositories;
+use crate::repositories::AdminRepositories;
 use crate::types::UserContext;
 
 // Why: thirty days — long enough that a shared catalog link survives a
@@ -64,7 +64,7 @@ struct ShareTokenResponse {
 pub(crate) async fn issue_share_token_handler(
     Extension(user_ctx): Extension<UserContext>,
     Extension(env): Extension<AdminEnv>,
-    State(pool): State<Arc<PgPool>>,
+    State(repos): State<Arc<AdminRepositories>>,
     Path(target_user_id): Path<String>,
 ) -> AdminResult<Response> {
     // Why: `admin`, not `is_console`. A share token is a signed bearer for
@@ -73,7 +73,9 @@ pub(crate) async fn issue_share_token_handler(
         return Err(AdminError::Forbidden("Admin access required".to_owned()));
     }
     let target_user_id = UserId::new(target_user_id);
-    let version = repositories::users::find_share_token_version(&pool, &target_user_id)
+    let version = repos
+        .users
+        .find_share_token_version(&target_user_id)
         .await?
         .ok_or_else(|| AdminError::NotFound("User not found".to_owned()))?;
     let token = sign(env.share_tokens(), &target_user_id, version)?;
@@ -102,7 +104,7 @@ struct ManifestResponse {
 }
 
 pub(crate) async fn public_manifest_handler(
-    State(pool): State<Arc<PgPool>>,
+    State(repos): State<Arc<AdminRepositories>>,
     Extension(env): Extension<AdminEnv>,
     Path(token): Path<String>,
 ) -> AdminResult<Response> {
@@ -115,8 +117,7 @@ pub(crate) async fn public_manifest_handler(
     // Why: this endpoint is unauthenticated, so a lookup failure of any kind —
     // missing row or database fault — answers the same way. Distinguishing them
     // would tell an anonymous caller which user ids exist.
-    let current_version = match repositories::users::find_share_token_version(&pool, &user_id).await
-    {
+    let current_version = match repos.users.find_share_token_version(&user_id).await {
         Ok(Some(v)) => v,
         Ok(None) => {
             return Err(AdminError::Unauthorized(
@@ -136,7 +137,7 @@ pub(crate) async fn public_manifest_handler(
         ));
     }
 
-    Ok(Json(build_user_manifest(&env, &pool, &user_id).await?).into_response())
+    Ok(Json(build_user_manifest(&env, &repos, &user_id).await?).into_response())
 }
 
 fn opt_desc(desc: String) -> Option<String> {
@@ -187,20 +188,17 @@ fn collect_manifest_sections(
 
 async fn build_user_manifest(
     env: &AdminEnv,
-    pool: &PgPool,
+    repos: &AdminRepositories,
     user_id: &UserId,
 ) -> AdminResult<ManifestResponse> {
     let services_path = shared::get_services_path(env);
     let sections_in = collect_manifest_sections(env, &services_path);
 
-    let matrix = repositories::users::access_control::filter_catalog_for_user(
-        env,
-        pool,
-        user_id,
-        sections_in,
-    )
-    .await?
-    .ok_or_else(|| AdminError::NotFound("User not found".to_owned()))?;
+    let matrix = repos
+        .users
+        .filter_catalog_for_user(env, user_id, sections_in)
+        .await?
+        .ok_or_else(|| AdminError::NotFound("User not found".to_owned()))?;
 
     let sections = matrix
         .sections

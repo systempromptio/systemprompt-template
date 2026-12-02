@@ -5,13 +5,13 @@
 use crate::env::AdminEnv;
 
 use serde::Serialize;
-use sqlx::PgPool;
 
 use crate::error::AdminResult;
 use crate::handlers::ssr::entity_urls::entity_access_url;
 use crate::handlers::ssr::sync_plane::{PlaneCardView, plane_card_by_id};
-use crate::repositories::sync::access_control::{PLANE_ID, declared_now, drift_now};
-use crate::repositories::sync::attention::{ReviewSplit, ReviewedEntity, reviews_for};
+use crate::repositories::AdminRepositories;
+use crate::repositories::sync::access_control::{PLANE_ID, declared_now};
+use crate::repositories::sync::attention::{ReviewSplit, ReviewedEntity};
 
 #[derive(Debug, Serialize)]
 pub(crate) struct ReviewRowView {
@@ -41,21 +41,30 @@ fn rows(list: Vec<ReviewedEntity>) -> Vec<ReviewRowView> {
         .collect()
 }
 
-async fn split(env: &AdminEnv, pool: &PgPool) -> Result<ReviewSplit, String> {
+async fn split(env: &AdminEnv, repos: &AdminRepositories) -> Result<ReviewSplit, String> {
     let declared = declared_now(env).await.map_err(|e| e.to_string())?;
-    let drift = drift_now(pool, &declared)
+    let drift = repos
+        .sync
+        .acl_drift_now(&declared)
         .await
         .map_err(|e| e.to_string())?;
-    reviews_for(pool, &drift).await.map_err(|e| e.to_string())
+    repos
+        .sync
+        .reviews_for(&drift)
+        .await
+        .map_err(|e| e.to_string())
 }
 
-pub(super) async fn access_review(env: &AdminEnv, pool: &PgPool) -> AdminResult<AccessReviewView> {
+pub(super) async fn access_review(
+    env: &AdminEnv,
+    repos: &AdminRepositories,
+) -> AdminResult<AccessReviewView> {
     let mut view = AccessReviewView {
         export_url: format!("/api/public/admin/sync/planes/{PLANE_ID}/export"),
-        plane: plane_card_by_id(env, pool, PLANE_ID, "").await?,
+        plane: plane_card_by_id(env, repos, PLANE_ID, "").await?,
         ..AccessReviewView::default()
     };
-    match split(env, pool).await {
+    match split(env, repos).await {
         Ok(split) => {
             view.not_live_count = split.pending.iter().filter(|r| r.review.not_live).count();
             view.pending_count = split.pending.len();

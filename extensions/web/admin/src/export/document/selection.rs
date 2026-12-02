@@ -4,14 +4,14 @@
 //! the question the page was asked.
 
 use serde::Deserialize;
-use sqlx::PgPool;
 use systemprompt::identifiers::{ContextId, SessionId};
 
 use crate::error::{AdminError, AdminResult};
 use crate::export::model::{ExportContext, ExportWindow, Window};
 use crate::export::window;
 use crate::handlers::ssr::ssr_history::{ExportRequest, HistoryView, export_rows};
-use crate::repositories::analytics::session_detail::list_session_contexts;
+
+use crate::repositories::AdminRepositories;
 use crate::types::UserContext;
 use crate::util::time_range::{TimeRange, TimeRangePreset};
 
@@ -100,7 +100,7 @@ pub(crate) fn source_of(ctx: &ExportContext<'_>) -> AdminResult<TranscriptSource
 }
 
 pub(crate) async fn resolve_selection(
-    pool: &PgPool,
+    repos: &AdminRepositories,
     user: &UserContext,
     ctx: &ExportContext<'_>,
 ) -> AdminResult<Selection> {
@@ -109,16 +109,20 @@ pub(crate) async fn resolve_selection(
         return Ok(ticked(ids));
     }
     if let Some(session) = query.session.as_deref().filter(|s| !s.trim().is_empty()) {
-        return session_contexts(pool, session).await;
+        return session_contexts(repos, session).await;
     }
     let source = source_of(ctx)?;
     let w = window::resolve(source.window(), &ctx.query()?)?;
     let mut selection = match source {
-        TranscriptSource::Sessions => sessions_set(pool, user, ctx, range_of(required(w)?)).await?,
+        TranscriptSource::Sessions => {
+            sessions_set(repos, user, ctx, range_of(required(w)?)).await?
+        },
         #[cfg(feature = "agents")]
-        TranscriptSource::Analysis => analysis_set(pool, user, ctx, range_of(required(w)?)).await?,
-        TranscriptSource::Conversations => history_set(pool, user, ctx, HistoryView::Org).await?,
-        TranscriptSource::History => history_set(pool, user, ctx, HistoryView::Own).await?,
+        TranscriptSource::Analysis => {
+            analysis_set(repos, user, ctx, range_of(required(w)?)).await?
+        },
+        TranscriptSource::Conversations => history_set(repos, user, ctx, HistoryView::Org).await?,
+        TranscriptSource::History => history_set(repos, user, ctx, HistoryView::Own).await?,
     };
     selection.window = w;
     Ok(selection)
@@ -147,9 +151,9 @@ fn ticked(ids: &str) -> Selection {
     }
 }
 
-async fn session_contexts(pool: &PgPool, session: &str) -> AdminResult<Selection> {
+async fn session_contexts(repos: &AdminRepositories, session: &str) -> AdminResult<Selection> {
     let session_id = SessionId::new(session.trim());
-    let rows = list_session_contexts(pool, &session_id).await?;
+    let rows = repos.analytics.list_session_contexts(&session_id).await?;
     let total = i64::try_from(rows.len()).unwrap_or(i64::MAX);
     Ok(Selection {
         context_ids: rows
@@ -174,13 +178,13 @@ const fn range_of(w: ExportWindow) -> TimeRange {
 // Why: a Stop-hook transcript row has no gateway context, so it has no
 // bundle to export and is left out of the set (its count stays in `total`).
 async fn history_set(
-    pool: &PgPool,
+    repos: &AdminRepositories,
     user: &UserContext,
     ctx: &ExportContext<'_>,
     view: HistoryView,
 ) -> AdminResult<Selection> {
     let (rows, total) = export_rows(
-        pool,
+        repos,
         user,
         ExportRequest {
             query: ctx.query()?,
@@ -197,13 +201,13 @@ async fn history_set(
 }
 
 async fn sessions_set(
-    pool: &PgPool,
+    repos: &AdminRepositories,
     user: &UserContext,
     ctx: &ExportContext<'_>,
     range: TimeRange,
 ) -> AdminResult<Selection> {
     let (rows, total) = crate::handlers::ssr::ssr_sessions_list::export::export_rows(
-        pool,
+        repos,
         user,
         ctx.query()?,
         range,
@@ -219,13 +223,13 @@ async fn sessions_set(
 
 #[cfg(feature = "agents")]
 async fn analysis_set(
-    pool: &PgPool,
+    repos: &AdminRepositories,
     user: &UserContext,
     ctx: &ExportContext<'_>,
     range: TimeRange,
 ) -> AdminResult<Selection> {
     let result = crate::handlers::ssr::analysis::conversations::export::export_rows(
-        pool,
+        repos,
         user,
         ctx.query()?,
         range,

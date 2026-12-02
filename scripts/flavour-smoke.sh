@@ -241,7 +241,7 @@ seed_console() {
             | sed 's/\x1b\[[0-9;]*[A-Za-z]//g' | grep -oE 'sp-live-[A-Za-z0-9]+\.[A-Za-z0-9]+' | head -1 || true)"
         code="$(curl -s -o /dev/null -w '%{http_code}' --max-time 30 -H "Authorization: Bearer $key" \
             -H 'Content-Type: application/json' -H 'anthropic-version: 2023-06-01' \
-            -d '{"model":"claude-sonnet-4-5","max_tokens":8,"messages":[{"role":"user","content":"smoke"}]}' \
+            -d '{"model":"claude-sonnet-5-5","max_tokens":8,"messages":[{"role":"user","content":"smoke"}]}' \
             "$base/v1/messages" || true)"
         recorded="$(psql_app -Atc "SELECT count(*) FROM ai_requests WHERE user_id = '$member' AND api_key_id IS NOT NULL" 2>/dev/null || true)"
         if [ -n "$key" ] && [ "${recorded:-0}" -gt 0 ] 2>/dev/null; then

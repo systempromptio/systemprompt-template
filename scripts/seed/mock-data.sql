@@ -84,9 +84,9 @@ FROM (
 ) AS r
 JOIN user_contexts c ON c.context_id = 'mock-seed-ctx-' || (r.g % 160)
 JOIN (VALUES
-    (0, 'anthropic', 'claude-sonnet-5', 3.0, 15.0, 'anthropic.messages'),
+    (0, 'anthropic', 'claude-sonnet-5-5', 2.0, 10.0, 'anthropic.messages'),
     (1, 'anthropic', 'claude-opus-5-5', 4.0, 20.0, 'anthropic.messages'),
-    (2, 'anthropic', 'claude-haiku-4-5', 1.0, 5.0, 'anthropic.messages'),
+    (2, 'anthropic', 'claude-haiku-5-5', 0.1, 0.5, 'anthropic.messages'),
     (3, 'gemini', 'gemini-2.5-pro', 1.25, 10.0, 'anthropic.messages'),
     (4, 'openai', 'gpt-5-mini', 0.25, 2.0, 'openai.chat')
 ) AS m(k, provider, model, in_rate, out_rate, wire) ON m.k = (r.g * 7) % 5;

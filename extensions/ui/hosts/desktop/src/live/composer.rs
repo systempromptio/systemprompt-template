@@ -1,9 +1,10 @@
-//! The composer's work beyond a plain send: the "/" and "@" lists it opens
-//! on the draft field and what a choice writes into the draft, the last
-//! message recalled for editing, the attachments each session's draft keeps
-//! while another is open, and the send itself, which runs a known slash
-//! command through the engine's command path and anything else as a prompt
-//! with its attachments.
+//! The composer's work beyond a plain send:
+//!
+//! the "/" and "@" lists it opens on the draft field and what a choice writes
+//! into the draft, the last message recalled for editing, the attachments each
+//! session's draft keeps while another is open, and the send itself, which runs
+//! a known slash command through the engine's command path and anything else as
+//! a prompt with its attachments.
 //!
 //! The last message comes back as a new draft: the engine can revert a
 //! session to before a message, which would drop every later message, so
@@ -85,15 +86,12 @@ impl LiveApp {
             }
             return;
         };
-        let effect = match kind {
-            PickerKind::Command => {
-                self.composing.commands = None;
-                ComposerEffect::Commands(dir)
-            },
-            _ => {
-                self.composing.files = None;
-                ComposerEffect::Files(dir)
-            },
+        let effect = if kind == PickerKind::Command {
+            self.composing.commands = None;
+            ComposerEffect::Commands(dir)
+        } else {
+            self.composing.files = None;
+            ComposerEffect::Files(dir)
         };
         self.push(Effect::Composer(effect));
     }

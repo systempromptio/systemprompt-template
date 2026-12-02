@@ -1,18 +1,18 @@
-//! The review of the changes proposed to the open document: a header with
-//! how many wait and "Accept all", then one card per proposal with who
-//! proposed it and when, their message, the tracked lines in the diff
-//! colours the changes panel draws, and Accept and Reject. A proposal being
-//! accepted or rejected shows it on its button and takes no second press; a
-//! proposal in conflict with the document says why and offers a reload in
-//! place of its buttons.
+//! The changes proposed to the open document: a header with how many wait,
+//! then one card per proposal with who proposed it and when, their message,
+//! the tracked lines in the diff colours the changes panel draws, and one
+//! action, "Review in the browser", with a line saying the edit is accepted
+//! there, where the person is signed in as themselves.
 
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps, ButtonSize};
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, col, row, text};
 use systemprompt_ui_components::typography::TextRole;
 
+use super::{Dispatch, DriveIntent, strings};
 use crate::frame::SizeClass;
-use crate::frame::work::{WorkDispatch, WorkIntent, strings as words};
+use crate::frame::work::strings as words;
+use crate::transcript::RowRef;
 
 pub use super::proposal_model::{ProposalCard, ProposalLine, ProposalLineKind, ProposalState};
 
@@ -73,95 +73,50 @@ fn line_row(t: &Tokens, index: usize, line: &ProposalLine, size: SizeClass) -> E
     )
 }
 
-fn note(t: &Tokens, key: String, line: String, size: SizeClass) -> El {
-    text(line.clone())
+fn note(t: &Tokens, key: String, line: &'static str, size: SizeClass) -> El {
+    text(line)
         .key(key)
-        .role("status")
-        .label(line)
-        .font(TextRole::Body.style(t, size))
+        .font(TextRole::Meta.style(t, size))
         .color(t.kit.c.text_muted)
         .wrap()
         .w_full()
 }
 
-fn actions<S: 'static>(
+// Why: only a person's own browser session may accept or reject an edit
+// (the app's sign-in is classed as an agent), so the pane offers the one
+// place it can be done and says why, never a button that cannot work.
+fn review<S: 'static>(
     t: &Tokens,
     card: &ProposalCard,
-    size: SizeClass,
-    send: WorkDispatch<S>,
-) -> El {
-    let s = &t.layout.space;
-    let busy = card.state.busy();
-    let (accept_id, reject_id) = (card.id.clone(), card.id.clone());
-    let accept = ButtonProps::new(format!("proposal-accept-{}", card.id), words::ACCEPT)
-        .kind(ButtonKind::Primary)
-        .size(ButtonSize::Small)
-        .busy(card.state == ProposalState::Accepting)
-        .disabled(busy)
-        .view(t, move |state: &mut S| {
-            send(state, WorkIntent::AcceptProposal(accept_id.clone()));
-        })
-        .label(words::accept_from(&card.author));
-    let reject = ButtonProps::new(format!("proposal-reject-{}", card.id), words::REJECT)
-        .kind(ButtonKind::Secondary)
-        .size(ButtonSize::Small)
-        .busy(card.state == ProposalState::Rejecting)
-        .disabled(busy)
-        .view(t, move |state: &mut S| {
-            send(state, WorkIntent::RejectProposal(reject_id.clone()));
-        })
-        .label(words::reject_from(&card.author));
-    let mut actions = col().key("proposal-actions").w_full().gap(s.xs);
-    if let ProposalState::Failed { reason } = &card.state {
-        actions = actions.child(note(
-            t,
-            format!("proposal-failed-{}", card.id),
-            words::reason(words::FAILED, reason),
-            size,
-        ));
-    }
-    actions.child(
-        row()
-            .key("proposal-buttons")
-            .gap(s.xs)
-            .center_y()
-            .child(accept)
-            .child(reject),
-    )
-}
-
-fn conflict<S: 'static>(
-    t: &Tokens,
-    card: &ProposalCard,
-    reason: &str,
     document: &str,
     size: SizeClass,
-    send: WorkDispatch<S>,
+    send: Dispatch<S>,
 ) -> El {
     let s = &t.layout.space;
     let document = document.to_owned();
-    let reload = ButtonProps::new(format!("proposal-reload-{}", card.id), words::RELOAD)
-        .kind(ButtonKind::Secondary)
+    let key = format!("proposal-review-{}", card.id);
+    let open = ButtonProps::new(key, strings::REVIEW_IN_BROWSER)
+        .kind(ButtonKind::Primary)
         .size(ButtonSize::Small)
         .view(t, move |state: &mut S| {
             send(
                 state,
-                WorkIntent::ReloadProposals {
-                    document: document.clone(),
-                },
+                DriveIntent::ReviewInBrowser(RowRef(document.clone())),
             );
-        });
+        })
+        .label(strings::review_from(&card.author))
+        .min_h(crate::look::hit(t, size));
     col()
         .key("proposal-actions")
         .w_full()
         .gap(s.xs)
+        .child(open)
         .child(note(
             t,
-            format!("proposal-conflict-{}", card.id),
-            words::reason(words::CONFLICT, reason),
+            format!("proposal-where-{}", card.id),
+            strings::REVIEW_WHERE,
             size,
         ))
-        .child(reload)
 }
 
 fn card<S: 'static>(
@@ -169,7 +124,7 @@ fn card<S: 'static>(
     card: &ProposalCard,
     document: &str,
     size: SizeClass,
-    send: WorkDispatch<S>,
+    send: Dispatch<S>,
 ) -> El {
     let k = &t.kit;
     let s = &t.layout.space;
@@ -216,11 +171,7 @@ fn card<S: 'static>(
                     .map(|(i, line)| line_row(t, i, line, size)),
             ),
     );
-    let footer = match &card.state {
-        ProposalState::Conflict { reason } => conflict(t, card, reason, document, size, send),
-        _ => actions(t, card, size, send),
-    };
-    el.child(footer)
+    el.child(review(t, card, document, size, send))
 }
 
 // Why: The proposals waiting on `document`, by its id, in the order given.
@@ -230,12 +181,12 @@ pub fn proposals<S: 'static>(
     document: &str,
     cards: &[ProposalCard],
     size: SizeClass,
-    send: WorkDispatch<S>,
+    send: Dispatch<S>,
 ) -> El {
     let k = &t.kit;
     let s = &t.layout.space;
     let n = cards.len();
-    let mut head = row()
+    let head = row()
         .key("proposals-head")
         .w_full()
         .gap(s.sm)
@@ -250,23 +201,6 @@ pub fn proposals<S: 'static>(
                 .grow(1.0)
                 .truncate(),
         );
-    if n >= 2 && !cards.iter().any(|c| c.state.busy()) {
-        let document = document.to_owned();
-        head = head.child(
-            ButtonProps::new("proposal-accept-all", words::ACCEPT_ALL)
-                .kind(ButtonKind::Secondary)
-                .size(ButtonSize::Small)
-                .view(t, move |state: &mut S| {
-                    send(
-                        state,
-                        WorkIntent::AcceptAllProposals {
-                            document: document.clone(),
-                        },
-                    );
-                })
-                .label(words::accept_all(n)),
-        );
-    }
     col()
         .key("proposals")
         .role("group")

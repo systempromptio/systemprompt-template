@@ -1,7 +1,8 @@
-//! A state reached by script: a seed builds the subject's input, then each
-//! step is an intent applied to the state or a key pressed, in order, so a
-//! state a person once had to walk to (a keyboard-only flow, a dialog opened
-//! and closed) is reached headlessly.
+//! A state reached by script: a seed builds the subject's input,
+//!
+//! then each step is an intent applied to the state or a key pressed, in order,
+//! so a state a person once had to walk to (a keyboard-only flow, a dialog
+//! opened and closed) is reached headlessly.
 
 use std::path::Path;
 
@@ -72,6 +73,7 @@ impl Press {
 }
 
 /// One step of a script.
+#[derive(Debug)]
 pub enum Step<S> {
     Intent(fn(&mut S)),
     Press(Press),
@@ -79,6 +81,7 @@ pub enum Step<S> {
 
 /// How a state is built: the seed, the view drawing it, its regular
 /// viewport, and the steps that reach it from the seed.
+#[derive(Debug)]
 pub struct Script<S: 'static> {
     pub seed: fn() -> S,
     pub view: View<S>,

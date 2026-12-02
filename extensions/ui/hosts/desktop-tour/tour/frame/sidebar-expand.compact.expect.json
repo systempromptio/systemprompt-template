@@ -1,0 +1,90 @@
+{
+  "story": "sidebar-expand",
+  "purpose": "Space twice on the toggle: the sidebar collapses and opens with its rows; at Compact the drawer opens and its toggle shuts it",
+  "nodes": [
+    {
+      "key": "toggle-sidebar",
+      "role": "button",
+      "label": "Hide sidebar",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      },
+      "outside_tree": true
+    },
+    {
+      "key": "nav-drawer",
+      "role": "dialog",
+      "label": "Sidebar"
+    },
+    {
+      "key": "sidebar",
+      "role": "navigation",
+      "label": "Sidebar",
+      "states": {
+        "expanded": true
+      }
+    },
+    {
+      "key": "app-menu",
+      "role": "button",
+      "label": "Menu",
+      "states": {
+        "expanded": true
+      }
+    },
+    {
+      "key": "app-menu-list-menu",
+      "role": "menu",
+      "label": "Menu"
+    },
+    {
+      "key": "scroll",
+      "role": "scroll-view"
+    },
+    {
+      "key": "app-menu-search-sessions",
+      "role": "menu-item",
+      "label": "Search sessions"
+    },
+    {
+      "key": "app-menu-about",
+      "role": "menu-item",
+      "label": "About"
+    },
+    {
+      "key": "app-menu-quit",
+      "role": "menu-item",
+      "label": "Quit"
+    }
+  ],
+  "focus": [
+    "app-menu-search-sessions"
+  ],
+  "layout": [
+    {
+      "rule": "in_viewport",
+      "node": "toggle-sidebar"
+    },
+    {
+      "rule": "no_overflow",
+      "within": "main"
+    },
+    {
+      "rule": "min_size",
+      "min": 44
+    },
+    {
+      "rule": "one_primary"
+    },
+    {
+      "rule": "not_truncated",
+      "within": "empty-session"
+    }
+  ]
+}

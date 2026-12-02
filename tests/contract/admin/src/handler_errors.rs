@@ -469,7 +469,6 @@ async fn admin_routes_refuse_malformed_requests_without_faulting() {
         return;
     }
     let Some(db) = TempDb::create().await else {
-        eprintln!("no DATABASE_URL — skipping admin error-path suite");
         return;
     };
 

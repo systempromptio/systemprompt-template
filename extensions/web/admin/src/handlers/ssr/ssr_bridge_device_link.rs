@@ -16,7 +16,6 @@ use axum::extract::{Extension, Form, Query, State};
 use axum::http::StatusCode;
 use axum::response::{Html, IntoResponse, Redirect, Response};
 use serde::{Deserialize, Serialize};
-use sqlx::PgPool;
 use systemprompt_web_shared::html_escape;
 
 use crate::error::{AdminHtmlError, AdminHtmlResult};
@@ -26,6 +25,7 @@ use crate::templates::AdminTemplateEngine;
 use crate::types::UserContext;
 
 use super::ssr_helpers::branding_context;
+use crate::repositories::AdminRepositories;
 use systemprompt_web_shared::BrandingConfig;
 
 #[derive(Debug, Deserialize)]
@@ -98,7 +98,7 @@ pub(crate) async fn device_link_approve(
     Extension(env): Extension<AdminEnv>,
     Extension(user_ctx): Extension<UserContext>,
     Extension(engine): Extension<AdminTemplateEngine>,
-    State(pool): State<Arc<PgPool>>,
+    State(repos): State<Arc<AdminRepositories>>,
     Form(form): Form<DeviceLinkApproveForm>,
 ) -> AdminHtmlResult<Response> {
     if let Some(redirect) = form.redirect.as_deref()
@@ -107,7 +107,7 @@ pub(crate) async fn device_link_approve(
         return Ok(bad_redirect_response(redirect));
     }
 
-    let issued = bridge::issue_exchange_code(&pool, &user_ctx.user_id).await?;
+    let issued = repos.bridge.issue_exchange_code(&user_ctx.user_id).await?;
 
     let Some(redirect) = form.redirect else {
         let expires_in_seconds = (issued.expires_at - chrono::Utc::now())

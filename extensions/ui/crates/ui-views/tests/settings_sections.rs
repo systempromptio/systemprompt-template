@@ -1,5 +1,6 @@
-// Settings' sections at every size class, brand and scheme: the two panes
-// at Regular and Wide and the list at Compact, the rule list and its
+// Settings' sections at every size class, brand and scheme: the sidebar of
+// pages beside the open page at Regular and Wide and the list at Compact,
+// each page under its header with its groups in cards, the rule list and its
 // editor's validation, the shortcut sheet and its search, and each
 // control's save in flight and its rollback.
 
@@ -35,6 +36,16 @@ fn every_section_draws_at_every_size_brand_and_scheme() {
                 let heading = find(&rt, SECTION_HEADING);
                 assert_eq!(heading.role, "heading");
                 assert!(heading.label.is_some(), "{section:?}");
+                assert!(
+                    has(&rt, "settings-description"),
+                    "{section:?} says what the page holds under its title"
+                );
+                assert!(
+                    !keys_with(&rt, "group-").is_empty()
+                        || has(&rt, "servers-empty")
+                        || has(&rt, "models-empty"),
+                    "{section:?} draws its groups in cards"
+                );
                 if size.is_compact() {
                     assert!(
                         has(&rt, "settings-page-header"),
@@ -42,13 +53,11 @@ fn every_section_draws_at_every_size_brand_and_scheme() {
                     );
                 } else {
                     assert!(
-                        !has(&rt, "settings-nav"),
-                        "no second navigation column beside the sidebar"
+                        has(&rt, "settings-nav"),
+                        "the pages are a sidebar beside the open page"
                     );
                     assert_eq!(find(&rt, "settings-sections").role, "tablist");
-                    let row = find(&rt, &format!("section-{}", section.id()));
-                    assert_eq!(row.role, "tab");
-                    assert!(row.item_selected, "{section:?} is the selected tab");
+                    assert_eq!(find(&rt, "settings-section").role, "tabpanel");
                 }
             }
         }
@@ -72,6 +81,23 @@ fn only_the_sections_and_controls_the_host_offers_are_drawn() {
         let rt = run(app, view, window, false);
         assert!(!has(&rt, "section-models") && !has(&rt, "section-about"));
         assert!(has(&rt, "section-account") && has(&rt, "section-appearance"));
+    }
+}
+
+#[test]
+fn the_pages_are_a_sidebar_at_regular_and_a_list_at_compact() {
+    for (size, window) in sizes() {
+        let mut app = SettingsApp::new(BRAND, false, size);
+        app.section = None;
+        let rt = run(app, view, window, false);
+        assert!(has(&rt, "section-account"), "{size:?}");
+        if size.is_compact() {
+            assert_eq!(find(&rt, "settings-sections").role, "list");
+        } else {
+            assert_eq!(find(&rt, "settings-sections").role, "tablist");
+            assert_eq!(find(&rt, "section-account").role, "tab");
+            assert!(has(&rt, "settings-section"));
+        }
     }
 }
 
@@ -138,7 +164,7 @@ fn the_editor_says_what_is_wrong_and_how_to_fix_it_on_the_field() {
             .as_deref()
             .is_some_and(|e| e.contains("such as bash"))
     );
-    assert!(empty.pattern.as_deref().is_some_and(|e| e.contains("*")));
+    assert!(empty.pattern.as_deref().is_some_and(|e| e.contains('*')));
     let spaced = validate(&draft("web fetch", "*"), &rules);
     assert!(
         spaced

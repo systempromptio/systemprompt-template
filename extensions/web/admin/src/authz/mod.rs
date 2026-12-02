@@ -22,6 +22,8 @@
 //! [`contribute_subject_attributes`]; no core change, and no edit to
 //! the resolve call sites, because they all read the registry through
 //! [`subject_attributes_for`] and [`dimensions`].
+
+use crate::repositories::AdminRepositories;
 mod account;
 pub use account::{AccountStanding, account_scope, account_standing};
 pub(crate) mod catalog;
@@ -33,7 +35,6 @@ pub mod project;
 
 use std::sync::Arc;
 
-use sqlx::PgPool;
 use systemprompt::database::DbPool;
 use systemprompt::extension::{Contributions, FactoryError, Resolved};
 use systemprompt::governance::authz::{
@@ -50,18 +51,18 @@ use crate::authz::project::ProjectAttributeProvider;
 pub fn contribute_subject_attributes(c: &mut Contributions<'_>) {
     c.subject_attributes(|r: &Resolved<'_>| {
         let provider: Arc<dyn SubjectAttributeProvider> =
-            Arc::new(GroupAttributeProvider::new(pg_pool(r)?));
+            Arc::new(GroupAttributeProvider::new(repositories(r)?));
         Ok(provider)
     })
     .subject_attributes(|r: &Resolved<'_>| {
         let provider: Arc<dyn SubjectAttributeProvider> =
-            Arc::new(ProjectAttributeProvider::new(pg_pool(r)?));
+            Arc::new(ProjectAttributeProvider::new(repositories(r)?));
         Ok(provider)
     })
     .subject_attributes(|r: &Resolved<'_>| {
         let provider: Arc<dyn SubjectAttributeProvider> =
             Arc::new(ConnectorAttributeProvider::new(
-                pg_pool(r)?,
+                repositories(r)?,
                 r.get::<systemprompt::manifest::services::InstallServicesView>()?,
             ));
         Ok(provider)
@@ -76,8 +77,8 @@ pub fn contribute_subject_attributes(c: &mut Contributions<'_>) {
 // `console:`-prefixed row through a services reconcile.
 pub const CONSOLE_SOURCE: &str = "console:admin";
 
-fn pg_pool(r: &Resolved<'_>) -> Result<Arc<PgPool>, FactoryError> {
-    Ok(r.get::<DbPool>()?.pool())
+fn repositories(r: &Resolved<'_>) -> Result<Arc<AdminRepositories>, FactoryError> {
+    Ok(Arc::new(AdminRepositories::new(&r.get::<DbPool>()?.pool())))
 }
 
 // Why: every dimension the composition registered, core's and this member's,

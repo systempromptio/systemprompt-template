@@ -64,6 +64,7 @@ fn page() -> &'static DiffPage {
     })
 }
 
+#[expect(clippy::unnecessary_wraps, reason = "a hook signature")]
 fn read(_: &Host) -> Option<&DiffPage> {
     Some(page())
 }
@@ -99,7 +100,7 @@ struct Naming {
     intents: Vec<FrameIntent>,
 }
 
-fn naming_field(s: &mut Naming) -> &mut TextEdit {
+const fn naming_field(s: &mut Naming) -> &mut TextEdit {
     &mut s.name
 }
 
@@ -111,8 +112,7 @@ fn rename_view(s: &Naming, _: &mut Cx<Naming>) -> El {
     let mut layer = Vec::new();
     rename_dialog(
         current().tokens(false),
-        true,
-        &s.name,
+        Some(&s.name),
         naming_field,
         naming_send,
         &mut layer,
@@ -197,7 +197,7 @@ fn opening_a_fold_lays_its_lines_out() {
             .iter()
             .any(|r| matches!(r, DiffRow::Folded { .. }))
     );
-    assert!(opened.version != page().version);
+    assert_ne!(opened.version, page().version);
 }
 
 #[test]

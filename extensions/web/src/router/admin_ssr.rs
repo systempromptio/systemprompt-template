@@ -9,9 +9,6 @@ use systemprompt_web_shared::config_loader;
 
 use crate::admin;
 
-// Why: The dashboard and the desktop-bridge sign-in flow, built together
-// because both need the template engine, and either one missing is the same
-// misconfiguration.
 pub(crate) struct SsrRouters {
     pub admin: Router,
     pub bridge_auth: Router,
@@ -31,10 +28,10 @@ pub(crate) fn build(
         .with_branding(branding)
         .with_dashboard(dashboard);
     Some(SsrRouters {
-        bridge_auth: admin::bridge_auth_ssr_router(Arc::clone(&db.read), engine.clone()),
+        bridge_auth: admin::bridge_auth_ssr_router(&db.read, engine.clone()),
         admin: admin::admin_ssr_router(
             &db.db,
-            Arc::clone(&db.read),
+            &db.read,
             db.owner.clone(),
             admin::AdminSsrShell { engine, sign_in },
         ),

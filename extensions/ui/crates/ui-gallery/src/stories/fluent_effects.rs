@@ -80,7 +80,7 @@ fn drop_target(t: &Tokens, on: bool) -> El {
     page(t, effects::drop_target(t, card(t, "composer-field"), true))
 }
 
-pub const STORIES: &[Story] = &[
+pub(super) const STORIES: &[Story] = &[
     story!(
         "effects/shimmer",
         "Effects, shimmer",

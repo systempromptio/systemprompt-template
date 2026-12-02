@@ -1,12 +1,17 @@
-//! The Governance page's presses and its read: Retry, the sync's fix and
-//! the instance applied to the live state, and the read carried out over
-//! the user's and the project's settings files and the governor's log.
+//! The Governance page's presses and its read:
+//!
+//! Retry, the sync's fix and the instance applied to the live state, and the
+//! read carried out over the user's and the project's settings files and the
+//! governor's log.
 
 use chrono::Utc;
+use std::collections::HashSet;
 use std::io::ErrorKind;
 use std::path::Path;
 use systemprompt_engine::config::{Layout, Paths, Rule};
-use systemprompt_harness::client::screen::governance::PolicySource;
+use systemprompt_engine::run::CallId;
+use systemprompt_engine::store::{Change, PartBody, SessionId, ToolState};
+use systemprompt_harness::client::screen::governance::{DecisionRecord, PolicySource};
 use systemprompt_harness::client::screen::settings::parse_file;
 use systemprompt_harness::governance::Governance;
 use systemprompt_ui_views::frame::FrameIntent;
@@ -16,6 +21,10 @@ use systemprompt_ui_views::settings::SettingsSection;
 use systemprompt_ui_views::transcript::RowRef;
 
 use super::super::{Effect, Event, LiveApp, intents, work};
+
+// Why: the most decisions one read asks the instance for; the detail draws a
+// session's recent decisions, not its whole history.
+const DECISIONS_READ: u32 = 100;
 use super::governance::{
     GovernanceEffect, GovernanceEvent, GovernanceRead, ReadFailure, admission, admitted, is_open,
     line,
@@ -24,11 +33,26 @@ use super::governance::{
 fn reread(app: &mut LiveApp) {
     let session = app.current().cloned();
     app.governance.begin(session.clone());
-    let project = app.project.clone();
-    app.push(Effect::Governance(GovernanceEffect::Read {
+    let effect = read_effect(app, session);
+    app.push(effect);
+}
+
+// Why: the read names the window's sessions, root and child, so the
+// user's decisions are listed across them and not the open one's alone.
+#[must_use]
+pub fn read_effect(app: &LiveApp, session: Option<SessionId>) -> Effect {
+    let known = app
+        .sessions
+        .roots()
+        .iter()
+        .flat_map(|root| std::iter::once(root).chain(app.sessions.children(&root.id)))
+        .map(|s| s.id.clone())
+        .collect();
+    Effect::Governance(GovernanceEffect::Read {
         session,
-        project,
-    }));
+        project: app.project.clone(),
+        known,
+    })
 }
 
 // Why: the detail shows the last read for the same session and reads
@@ -38,6 +62,34 @@ pub fn read(app: &mut LiveApp) {
         return;
     }
     reread(app);
+}
+
+// Why: a decision opened in the pane from anywhere (a notice, a link) is
+// drawn from a read, so arriving on one reads the rules and decisions for
+// the open session rather than drawing an empty page.
+pub fn show_decision(app: &mut LiveApp) {
+    read(app);
+}
+
+// Why: a tool part leaving Pending is a call the governor decided; the
+// page (or a decision it opened) reads again once for each batch holding a
+// call not seen decided before, never once per streamed update.
+pub fn follow_decided(app: &mut LiveApp, changes: &[Change]) {
+    let mut fresh = false;
+    for change in changes {
+        if let Change::PartUpdated(part) = change
+            && let PartBody::Tool { call_id, state, .. } = &part.body
+            && !matches!(state.as_ref(), ToolState::Pending { .. })
+        {
+            fresh |= app
+                .governance
+                .decided_calls
+                .insert(call_id.as_str().to_owned());
+        }
+    }
+    if fresh && is_open(app) && admitted(app) {
+        reread(app);
+    }
 }
 
 // Why: an open page admitted again reads the rules afresh; one withdrawn
@@ -131,21 +183,71 @@ fn layers(
     Ok(held)
 }
 
+// Why: the instance's record is the decisions' source of truth, so they
+// outlive a relaunch; the governor's in-memory log adds only what the
+// instance has not recorded yet (a call keyed the same, or decided after the
+// newest row it returned), oldest first as the log keeps them.
+#[must_use]
+pub fn merged(remote: Vec<DecisionRecord>, local: Vec<DecisionRecord>) -> Vec<DecisionRecord> {
+    let newest = remote.iter().map(|r| r.at).max();
+    let mut calls: HashSet<CallId> = HashSet::new();
+    // Why: the instance can answer one call twice (read for two sessions, or
+    // a retried hook); a call is listed once, at its newest decision.
+    let mut remote = remote;
+    remote.sort_by_key(|r| std::cmp::Reverse(r.at));
+    remote.retain(|r| calls.insert(r.call.clone()));
+    let mut all = remote;
+    all.extend(
+        local
+            .into_iter()
+            .filter(|l| !calls.contains(&l.call) && newest.is_none_or(|n| l.at > n)),
+    );
+    all.sort_by_key(|r| r.at);
+    all
+}
+
+async fn decisions(
+    governance: &Governance,
+    open: Option<&SessionId>,
+    known: &[SessionId],
+) -> Vec<DecisionRecord> {
+    let mut sessions = known.to_vec();
+    if let Some(id) = open.filter(|id| !known.contains(id)) {
+        sessions.push(id.clone());
+    }
+    let local: Vec<DecisionRecord> = sessions
+        .iter()
+        .flat_map(|id| governance.decisions(id))
+        .collect();
+    match governance
+        .instance_user_decisions(&sessions, DECISIONS_READ)
+        .await
+    {
+        Ok(remote) => merged(remote, local),
+        Err(error) => {
+            tracing::warn!(%error, "the instance's decisions could not be read; the local log stands");
+            local
+        },
+    }
+}
+
 // Why: the settings files are small and read where they lie; the decisions
-// are the governor's in-memory log.
-pub fn run(
+// are the instance's record merged with the governor's in-memory log.
+pub async fn run(
     governance: &Governance,
     layout: &Layout,
     paths: &Paths,
     effect: GovernanceEffect,
 ) -> Event {
-    let GovernanceEffect::Read { session, project } = effect;
+    let GovernanceEffect::Read {
+        session,
+        project,
+        known,
+    } = effect;
+    let held = decisions(governance, session.as_ref(), &known).await;
     let result = layers(layout, paths, project.as_deref()).map(|layers| GovernanceRead {
         layers,
-        decisions: session
-            .as_ref()
-            .map(|id| governance.decisions(id))
-            .unwrap_or_default(),
+        decisions: held,
         at: Utc::now(),
     });
     Event::Governance(GovernanceEvent::Read { session, result })

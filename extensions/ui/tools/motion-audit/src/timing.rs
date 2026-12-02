@@ -1,9 +1,10 @@
-//! U4, instant response: wall-clock time of every frame that ran a view
-//! commit, the most elements mounted at once, and the cold start from
-//! building the runtime to its first frame with content. Frames run on the
-//! virtual clock; only their cost is read from the wall. A committing frame
-//! is timed whole (commit, layout, paint), so the figure bounds the commit
-//! from above.
+//! U4, instant response: wall-clock time of every frame that ran a view commit,
+//! the most elements mounted at once, and the cold start from building the
+//! runtime to its first frame with content.
+//!
+//! Frames run on the virtual clock; only their cost is read from the wall. A
+//! committing frame is timed whole (commit, layout, paint), so the figure
+//! bounds the commit from above.
 
 use std::time::Instant;
 
@@ -13,7 +14,7 @@ use systemprompt_ui_components::theme::rune::Runtime;
 use crate::drive::{self, DT, PLAY_FRAMES};
 use crate::flow::{Act, Flow};
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, Copy)]
 pub struct Timing {
     pub cold_start_ms: f64,
     pub commits: usize,

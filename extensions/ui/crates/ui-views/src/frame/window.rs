@@ -1,13 +1,15 @@
-//! The window frame. At Regular and Wide the one toolbar row spans the
-//! window at its top and is its caption; under it three columns as the
-//! [`Fit`] shares the window's width: the sidebar on the panel surface, the
-//! conversation on the window's own ground (no card, no inset), holding a
-//! centred reading column with the composer docked at its foot (centred in
-//! the page on the home state), and the working pane, docked or floating
-//! over the conversation. At Compact the sidebar is a drawer and the working
-//! pane a pushed page. Opening, closing and resizing a side changes its
-//! column's width on the panel token; nothing else in the frame moves. Core
-//! models no window geometry: restoring size and position is the host's.
+//! The window frame. At Regular and Wide the one header row spans the
+//! window at its top and is its caption, its three zones over the three
+//! columns; it is the window's only banner: neither the sidebar nor the
+//! working pane draws a header row of its own. Under it the columns as the
+//! [`Fit`] shares the window's width: the sidebar on the window's material,
+//! the conversation as tinted content holding a centred reading column with
+//! the composer docked at its foot (centred in the page on the home state),
+//! and the working pane, docked or floating over the conversation. At
+//! Compact the sidebar is a drawer and the working pane a pushed page.
+//! Opening, closing and resizing a side changes its column's width on the
+//! panel token; nothing else in the frame moves. Core models no window
+//! geometry: restoring size and position is the host's.
 
 use systemprompt_screens::frame::{FrameModel, MainArea};
 use systemprompt_ui_components::drawer::DrawerState;
@@ -26,32 +28,12 @@ use super::work::{
 use super::{Dispatch, FrameIntent, FrameOffers, LayoutPrefs, SizeClass};
 use crate::composer::INPUT_KEY;
 
-/// The frame's parts, each already drawn by its own view. `titlebar` is the
-/// one toolbar row (the session header rides in it), and `main` fills the
-/// reading column over the `composer` dock. `sidebar` is the
-/// [`sidebar`](super::sidebar): the leading column at Regular and Wide, the
-/// drawer at Compact. `pane` is the working pane, already wrapped by
-/// [`work_pane`](super::work::work_pane); `None` when there is nothing to
-/// draw, which closes its column. `gate` replaces the whole window while the
-/// model is gated (sign-in). `safe_area` is the host's `Cx::safe_area()`
-/// (top, right, bottom, left) with the keyboard inset added to the bottom.
-/// `caption_trailing` is what the window's own buttons take at the bar's
-/// trailing edge (`Cx::chrome_insets().trailing`: the Windows caption
-/// buttons; 0 where there are none), which the bar keeps clear of. `width`
-/// is the window's width, which sizes the compact drawer. `fit` is
-/// [`fit`](super::work::fit) over the window's width and the host's side
-/// preferences; `columns` the divider the pointer holds. `drawer` is the
-/// compact sidebar's kit drawer state, held in the host's state and reached
-/// through [`FrameEvents`]; at Compact the host reads the sidebar's openness
-/// from it, since Escape and the scrim close it there. `drawer_edge_drag`
-/// lets a caller on a pushed page keep the leading edge for that page's own
-/// return, `reduced_motion` is `Cx::is_reduced_motion`, and `offers` is the
-/// title bar's [`TitleBarStatus::offers`](super::TitleBarStatus::offers), so
-/// a chord for a left-out control does nothing. `full_page` sets `main` as
-/// a whole page (Home, Settings) beside the sidebar, with no pane. `layer`
-/// holds the overlays the parts opened (the sidebar's menus), drawn over the
-/// whole frame. `head`, the session header, sits over the column on a
-/// hairline; `layout` sets its width.
+/// The frame's parts, each already drawn by its own view; `safe_area` is
+/// the host's `Cx::safe_area()` with the keyboard inset added to the bottom.
+#[expect(
+    missing_debug_implementations,
+    reason = "Rune elements and callbacks have no Debug"
+)]
 pub struct FrameParts {
     pub titlebar: El,
     pub sidebar: El,
@@ -75,8 +57,6 @@ pub struct FrameParts {
 }
 
 impl FrameParts {
-    // Why: until the host sets `fit`, both sides are closed and the
-    // conversation is as wide as the reading measure asks.
     #[must_use]
     pub fn new(titlebar: El, sidebar: El, main: El) -> Self {
         Self {
@@ -107,10 +87,12 @@ impl FrameParts {
     }
 }
 
-/// How the frame reaches the host: `send` takes every frame intent, `work`
-/// every side and working pane intent (the chords, the dividers, the pushed
-/// page's way back), `drawer` the compact drawer's state and `columns` the
-/// [`ColumnDrag`] in the host's state.
+/// How the frame reaches the host:
+///
+/// `send` takes every frame intent, `work` every side and working pane intent
+/// (the chords, the dividers, the pushed page's way back), `drawer` the compact
+/// drawer's state and `columns` the [`ColumnDrag`] in the host's state.
+#[derive(Debug)]
 pub struct FrameEvents<S> {
     pub send: Dispatch<S>,
     pub drawer: DrawerAccess<S>,
@@ -118,6 +100,10 @@ pub struct FrameEvents<S> {
     pub columns: ColumnAccess<S>,
 }
 
+#[expect(
+    clippy::needless_pass_by_value,
+    reason = "a callback signature takes it by value"
+)]
 pub fn frame<K, S: 'static>(
     t: &Tokens,
     model: &FrameModel<K>,
@@ -133,20 +119,18 @@ pub fn frame<K, S: 'static>(
         _ => None,
     };
     let layer = std::mem::take(&mut parts.layer);
-    let root = col()
-        .key("frame")
-        .w_full()
-        .h_full()
-        .pt(top)
-        .pr(right)
-        .pb(bottom)
-        .pl(left)
-        .fill(systemprompt_ui_components::surface::ground(t));
-    // Why: stillness is structural (N1): nothing in the window enters,
-    // leaves or moves unless a kit motion helper re-enables it.
+    let root = systemprompt_ui_components::surface::window_ground(
+        t,
+        col()
+            .key("frame")
+            .w_full()
+            .h_full()
+            .pt(top)
+            .pr(right)
+            .pb(bottom)
+            .pl(left),
+    );
     let root = systemprompt_ui_components::motion::still_root(root);
-    // Why: while the frame is gated (sign-in) the gate is the whole window:
-    // no title bar, sidebar or project text behind it.
     if model.gated
         && let Some(gate) = parts.gate.take()
     {
@@ -160,8 +144,6 @@ pub fn frame<K, S: 'static>(
     };
     root.children(layer)
         .on_key_preview(move |state: &mut S, ev: &KeyEvent, tx: &mut Tx| {
-            // Why: the side toggles' chords are the working pane's own, asked
-            // before the frame's table.
             if let Some(intent) = work_chord(ev, offers) {
                 work(state, intent);
                 return true;
@@ -169,8 +151,6 @@ pub fn frame<K, S: 'static>(
             let Some(intent) = chord_intent(ev, offers, open.as_ref()) else {
                 return false;
             };
-            // Why: a new session is for typing in, so its composer takes focus
-            // wherever the chord was pressed.
             let new = intent == FrameIntent::NewSession;
             send(state, intent);
             if new {
@@ -181,8 +161,6 @@ pub fn frame<K, S: 'static>(
         })
 }
 
-// Why: a page drawn whole (Home, Settings) keeps the sidebar and drops the
-// pane, whose width goes back to the conversation.
 fn without_pane(fit: Fit) -> Fit {
     Fit {
         chat: fit.chat + fit.pane.taken(),
@@ -215,22 +193,16 @@ fn regular<K, S: 'static>(
         layout,
         ..
     } = parts;
-    let pane = pane.filter(|_| !full_page);
     let fit = if pane.is_some() {
         fit
     } else {
         without_pane(fit)
     };
-    // Why: the reading measure is the person's width, never wider than the
-    // conversation's column leaves inside its gutters.
-    let width = measure(layout.timeline, fit.chat - s.lg * 2.0);
-    // Why: a session sits in the reading column at the person's width;
-    // over the window's material the conversation is one layer with a
-    // faintly tinted fill (Terminal, Settings); Home sits on the material.
+    let width = measure(layout.timeline, s.lg.mul_add(-2.0, fit.chat));
     let content = if full_page {
         col().key("page").w_full().h_full().child(main)
     } else {
-        let column = reading(t, home, main, composer, s.lg, Some(width));
+        let column = reading(t, home, (main, composer), s.lg, Some(width));
         systemprompt_ui_components::surface::content(
             t,
             headed(t, session_head, column, s.lg, Some(width)),
@@ -251,7 +223,7 @@ fn regular<K, S: 'static>(
         send: events.work,
         drag: events.columns,
     };
-    let body = columns(t, &c, sidebar, chat, pane.unwrap_or_else(col), on);
+    let body = columns(t, &c, [sidebar, chat, pane.unwrap_or_else(col)], on);
     root.child(caption(t, titlebar, caption_trailing))
         .child(body)
 }
@@ -278,13 +250,11 @@ fn compact<K, S: 'static>(
         drawer: state,
         drawer_edge_drag,
         reduced_motion,
-        full_page,
         head: session_head,
         ..
     } = parts;
-    let pane = pane.filter(|_| !full_page);
     let gutter = phone_gutter(t);
-    let page = col()
+    let column = col()
         .key("main")
         .role("main")
         .w_full()
@@ -292,7 +262,7 @@ fn compact<K, S: 'static>(
         .fill(t.kit.c.bg_base)
         .child(titlebar)
         .children(session_head.map(|h| head(t, h, gutter, None)))
-        .child(reading(t, home, main, composer, gutter, None));
+        .child(reading(t, home, (main, composer), gutter, None));
     let d = Compact {
         state,
         access: events.drawer,
@@ -300,7 +270,7 @@ fn compact<K, S: 'static>(
         edge: drawer_edge_drag && pane.is_none(),
         reduced: reduced_motion,
     };
-    let stack = drawer::compact(t, &d, page, sidebar);
+    let stack = drawer::compact(t, &d, column, sidebar);
     let work = events.work;
     root.child(stack)
         .children(pane.map(|pane| pushed(t, pane, work)))

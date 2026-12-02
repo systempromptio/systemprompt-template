@@ -3,17 +3,11 @@
 //! `SecretMigrationJob`).
 
 use std::collections::BTreeSet;
-use std::sync::Arc;
-
-use systemprompt::traits::Job;
-
-fn extension_jobs() -> Vec<Arc<dyn Job>> {
-    template_test_common::composition::member_jobs("web")
-}
+use template_test_common::composition::member_jobs;
 
 #[test]
 fn all_jobs_registered() {
-    let names: BTreeSet<&'static str> = extension_jobs().iter().map(|j| j.name()).collect();
+    let names: BTreeSet<&'static str> = member_jobs("web").iter().map(|j| j.name()).collect();
     let expected: BTreeSet<&'static str> = [
         "access_expiry",
         "blog_content_ingestion",

@@ -2,6 +2,7 @@
 //! refresh.
 
 use crate::env::AdminEnv;
+use crate::repositories::AdminRepositories;
 
 mod account_state;
 pub mod config;
@@ -28,7 +29,6 @@ pub use config::Provider;
 pub use generic::Consent;
 pub use report::{VerificationReport, VerificationStep};
 use serde::{Deserialize, Serialize};
-use sqlx::PgPool;
 use systemprompt::identifiers::UserId;
 use systemprompt::traits::MemberCipher;
 pub use transport::{authorize, exchange, exchange_with_client, refresh_with_client};
@@ -108,7 +108,7 @@ pub fn open(
 // error-state commits together.
 pub async fn verified_token(
     env: &AdminEnv,
-    pool: &PgPool,
+    repos: &AdminRepositories,
     user: &UserId,
     provider: Provider,
     probe: bool,
@@ -116,7 +116,7 @@ pub async fn verified_token(
     let mut report = VerificationReport::for_provider(provider.slug());
     resolve_token(
         env,
-        pool,
+        repos,
         TokenRequest {
             user,
             provider,
@@ -132,7 +132,7 @@ pub async fn verified_token(
 // configured) propagates as an error.
 pub async fn probe_connection(
     env: &AdminEnv,
-    pool: &PgPool,
+    repos: &AdminRepositories,
     user: &UserId,
     provider: Provider,
 ) -> AdminResult<VerificationReport> {
@@ -142,7 +142,7 @@ pub async fn probe_connection(
         provider,
         probe: true,
     };
-    match resolve_token(env, pool, request, &mut report).await {
+    match resolve_token(env, repos, request, &mut report).await {
         Err(error) if report.steps.is_empty() => Err(error),
         Ok(_) | Err(_) => Ok(report.finish()),
     }
@@ -158,7 +158,7 @@ struct TokenRequest<'a> {
 
 async fn resolve_token(
     env: &AdminEnv,
-    pool: &PgPool,
+    repos: &AdminRepositories,
     request: TokenRequest<'_>,
     report: &mut VerificationReport,
 ) -> AdminResult<String> {
@@ -171,7 +171,7 @@ async fn resolve_token(
     if !provider.configured(&env.services()) {
         return Err(AdminError::Unavailable("Connector not configured".into()));
     }
-    let mut tx = pool.begin().await?;
+    let mut tx = repos.users.begin().await?;
     let mut locked = account_state::LockedAccount {
         user,
         account: accounts::get_locked_account(&mut tx, user, provider.slug()).await?,

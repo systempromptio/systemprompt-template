@@ -13,7 +13,6 @@ use crate::env::AdminEnv;
 
 use std::sync::Arc;
 
-use sqlx::PgPool;
 use systemprompt::database::DbPool;
 use systemprompt::extension::{Contributions, FactoryError, Resolved};
 use systemprompt::governance::authz::{AccessControlRepository, SubjectSourceCell};
@@ -25,11 +24,12 @@ use systemprompt::marketplace::{
 };
 
 use crate::authz::{dimensions, subject_attributes_for};
-use crate::repositories::users::queries::find_user_access_profile;
+use crate::repositories::AdminRepositories;
+
 
 #[derive(Debug)]
 pub struct TemplateMarketplaceFilter {
-    pool: Arc<PgPool>,
+    repos: Arc<AdminRepositories>,
     repo: AccessControlRepository,
     subjects: SubjectSourceCell,
     services: InstallServicesView,
@@ -38,7 +38,7 @@ pub struct TemplateMarketplaceFilter {
 pub fn contribute_marketplace_filter(c: &mut Contributions<'_>) {
     c.slot::<MarketplaceSlot>().filter(|r: &Resolved<'_>| {
         let filter: Arc<dyn MarketplaceFilter> = Arc::new(TemplateMarketplaceFilter::new(
-            r.get::<DbPool>()?.pool(),
+            Arc::new(AdminRepositories::new(&r.get::<DbPool>()?.pool())),
             r.get::<SubjectSourceCell>()?,
             r.get::<InstallServicesView>()?,
         ));
@@ -49,24 +49,24 @@ pub fn contribute_marketplace_filter(c: &mut Contributions<'_>) {
 impl TemplateMarketplaceFilter {
     #[must_use]
     pub fn new(
-        pool: Arc<PgPool>,
+        repos: Arc<AdminRepositories>,
         subjects: SubjectSourceCell,
         services: InstallServicesView,
     ) -> Self {
         Self {
-            repo: AccessControlRepository::from_pool(Arc::clone(&pool)),
-            pool,
+            repo: repos.access_rules.clone(),
+            repos,
             subjects,
             services,
         }
     }
 
-    pub(crate) fn from_env(pool: Arc<PgPool>, env: &AdminEnv) -> Self {
-        Self::new(pool, env.subjects().clone(), env.services_view().clone())
+    pub(crate) fn from_env(repos: Arc<AdminRepositories>, env: &AdminEnv) -> Self {
+        Self::new(repos, env.subjects().clone(), env.services_view().clone())
     }
 
     async fn user_roles(&self, user_id: &UserId) -> Result<Vec<String>, MarketplaceFilterError> {
-        match find_user_access_profile(self.pool.as_ref(), user_id).await {
+        match self.repos.users.find_user_access_profile(user_id).await {
             Ok(Some(profile)) => Ok(profile.roles),
             Ok(None) => Err(MarketplaceFilterError::Backend(Box::new(
                 systemprompt::traits::RepositoryError::not_found("user", user_id),
@@ -106,7 +106,7 @@ impl MarketplaceFilter for TemplateMarketplaceFilter {
         // connection to it is ready — visibly, so a missing server on a bridge
         // is traceable to the sub-condition that failed.
         let connections = crate::services::connector_accounts::get_connections(
-            &self.pool,
+            &self.repos,
             &self.services.config(),
             user_id,
         )

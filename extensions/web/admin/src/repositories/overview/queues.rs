@@ -5,8 +5,8 @@
 //! that something is waiting and where to go; the pages behind them own the
 //! detail.
 
-use sqlx::PgPool;
 
+use crate::repositories::OverviewRepository;
 #[cfg(feature = "gateway")]
 pub use crate::repositories::analytics::site::anomalies::UsageAnomalyRow;
 
@@ -16,27 +16,28 @@ pub use crate::repositories::analytics::site::anomalies::UsageAnomalyRow;
 #[cfg(feature = "gateway")]
 pub const ANOMALY_OPEN_HOURS: i64 = 24;
 
-// Why: expired holds are excluded. The call one was holding has already
-// failed, so counting it would send an admin to approve something that can no
-// longer run.
-pub async fn count_pending_approvals(pool: &PgPool) -> Result<i64, sqlx::Error> {
-    let count = sqlx::query_scalar!(
-        r#"SELECT COUNT(*) AS "count!"
+impl OverviewRepository {
+    // Why: expired holds are excluded. The call one was holding has already
+    // failed, so counting it would send an admin to approve something that can no
+    // longer run.
+    pub async fn count_pending_approvals(&self) -> Result<i64, sqlx::Error> {
+        let count = sqlx::query_scalar!(
+            r#"SELECT COUNT(*) AS "count!"
            FROM approval_requests
            WHERE status = 'pending' AND expires_at > NOW()"#
-    )
-    .fetch_one(pool)
-    .await?;
-    Ok(count)
-}
+        )
+        .fetch_one(&self.pool)
+        .await?;
+        Ok(count)
+    }
 
-#[cfg(feature = "gateway")]
-pub async fn list_open_anomalies(
-    pool: &PgPool,
-    limit: i64,
-) -> Result<Vec<UsageAnomalyRow>, sqlx::Error> {
-    let rows = sqlx::query!(
-        r#"
+    #[cfg(feature = "gateway")]
+    pub async fn list_open_anomalies(
+        &self,
+        limit: i64,
+    ) -> Result<Vec<UsageAnomalyRow>, sqlx::Error> {
+        let rows = sqlx::query!(
+            r#"
         SELECT metric AS "metric!", window_start AS "window_start!",
                observed AS "observed!", baseline AS "baseline!",
                detected_at AS "detected_at!"
@@ -45,22 +46,24 @@ pub async fn list_open_anomalies(
         ORDER BY detected_at DESC
         LIMIT $2
         "#,
-        i32::try_from(ANOMALY_OPEN_HOURS).unwrap_or(24),
-        limit,
-    )
-    .fetch_all(pool)
-    .await?;
-    Ok(rows
-        .into_iter()
-        .map(|r| UsageAnomalyRow {
-            metric: r.metric,
-            window_start: r.window_start,
-            observed: r.observed,
-            baseline: r.baseline,
-            detected_at: r.detected_at,
-        })
-        .collect())
+            i32::try_from(ANOMALY_OPEN_HOURS).unwrap_or(24),
+            limit,
+        )
+        .fetch_all(&self.pool)
+        .await?;
+        Ok(rows
+            .into_iter()
+            .map(|r| UsageAnomalyRow {
+                metric: r.metric,
+                window_start: r.window_start,
+                observed: r.observed,
+                baseline: r.baseline,
+                detected_at: r.detected_at,
+            })
+            .collect())
+    }
 }
+
 
 // Why: the bands the overview's severity badge paints. Twice the baseline is
 // the detector's own idea of an anomaly worth a page, so it is red; a metric

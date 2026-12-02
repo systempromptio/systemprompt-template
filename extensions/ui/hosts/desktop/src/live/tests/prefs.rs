@@ -52,7 +52,7 @@ fn a_missing_file_opens_as_a_first_launch() {
     assert!(app.sidebar_open());
     assert!(app.restore.is_none());
     assert!(app.model.is_none());
-    assert!(app.recent_models.is_empty());
+    assert_eq!(app.recent_models.len(), 0);
 }
 
 #[test]
@@ -73,7 +73,7 @@ fn a_file_from_before_the_recent_models_still_loads() {
     let prefs = Prefs::load(&path);
     assert_eq!(prefs.project, Some(PathBuf::from("/work/acme")));
     assert_eq!(prefs.model.as_deref(), Some("claude-sonnet"));
-    assert!(prefs.recent_models.is_empty());
+    assert_eq!(prefs.recent_models.len(), 0);
     assert_eq!(prefs.layout, SavedLayout::default());
     assert_eq!(LayoutPrefs::from(prefs.layout), LayoutPrefs::default());
 }
@@ -136,6 +136,11 @@ fn what_is_saved_reads_back_whole_and_leaves_no_temporary_file() {
             zoom: 125,
             reduce_motion: super::super::look::SavedMotion::On,
             follow_up: super::super::look::SavedFollowUp::Queue,
+        },
+        update: super::super::update::SavedUpdate {
+            auto_download: false,
+            release_notes: false,
+            last_seen: Some("0.87.0".to_owned()),
         },
     };
     prefs.save(&path).unwrap_or_else(|e| panic!("{e}"));

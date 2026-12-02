@@ -17,9 +17,7 @@ use systemprompt_mcp_agent::tools::{CliInput, CliOutput, input_schema, list_tool
 // unversioned payload shape.
 #[test]
 fn the_cli_the_report_and_the_typed_tools_are_the_whole_surface() {
-    let tools = list_tools(&systemprompt::identifiers::McpServerId::new(
-        systemprompt_mcp_agent::server::TOOLSET_ID,
-    ));
+    let tools = list_tools(&systemprompt::identifiers::McpServerId::new(TOOLSET_ID));
     assert_eq!(
         names(&tools),
         [
@@ -50,9 +48,7 @@ fn names(tools: &[rmcp::model::Tool]) -> Vec<String> {
 
 #[test]
 fn the_tool_carries_a_title_description_output_schema_and_ui_meta() {
-    let tools = list_tools(&systemprompt::identifiers::McpServerId::new(
-        systemprompt_mcp_agent::server::TOOLSET_ID,
-    ));
+    let tools = list_tools(&systemprompt::identifiers::McpServerId::new(TOOLSET_ID));
     let tool = &tools[0];
 
     assert_eq!(tool.title.as_deref(), Some("SystemPrompt CLI"));
@@ -103,9 +99,7 @@ fn command_is_the_single_required_input() {
 
 #[test]
 fn the_listed_input_schema_is_the_one_the_tool_advertises() {
-    let tools = list_tools(&systemprompt::identifiers::McpServerId::new(
-        systemprompt_mcp_agent::server::TOOLSET_ID,
-    ));
+    let tools = list_tools(&systemprompt::identifiers::McpServerId::new(TOOLSET_ID));
     let listed = serde_json::Value::Object((*tools[0].input_schema).clone());
 
     assert_eq!(listed, input_schema());
@@ -141,9 +135,7 @@ fn cli_output_round_trips_the_fields_the_artifact_renders() {
 // enum input shipped as a bare `oneOf` and took the CLI tool down with it.
 #[test]
 fn every_tool_input_schema_is_an_object_at_the_root() {
-    for tool in list_tools(&systemprompt::identifiers::McpServerId::new(
-        systemprompt_mcp_agent::server::TOOLSET_ID,
-    )) {
+    for tool in list_tools(&systemprompt::identifiers::McpServerId::new(TOOLSET_ID)) {
         assert_eq!(
             tool.input_schema.get("type"),
             Some(&serde_json::json!("object")),

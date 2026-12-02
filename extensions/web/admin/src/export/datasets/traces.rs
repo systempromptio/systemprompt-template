@@ -86,7 +86,7 @@ impl DataSet for Traces {
     }
     async fn load(&self, ctx: &ExportContext<'_>) -> AdminResult<Table> {
         let (rows, total) = export_rows(
-            ctx.pool,
+            ctx.repos,
             ctx.user,
             ctx.query()?,
             time_range(ctx)?,

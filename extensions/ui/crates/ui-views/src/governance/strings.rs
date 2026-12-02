@@ -6,28 +6,29 @@ use systemprompt_screens::governance::{Ago, Fix, InstanceName, SyncFailure, Sync
 
 use super::{LastDecision, PolicySource};
 
-pub const LINE: &str = "Governance";
-pub const DETAIL: &str = "Governance for this session";
-pub const RULES: &str = "Rules for this session";
-pub const DECISIONS: &str = "Recent decisions";
-pub const NO_RULES: &str = "No rules of your own; the instance default applies.";
-pub const NO_DECISIONS: &str = "No decisions yet.";
+pub(crate) const LINE: &str = "Governance";
+pub(crate) const DETAIL: &str = "Governance for this session";
+pub(crate) const RULES: &str = "Rules for this session";
+pub(crate) const DECISIONS: &str = "Recent decisions";
+pub(crate) const NO_RULES: &str = "No rules of your own; the instance default applies.";
+pub(crate) const NO_DECISIONS: &str = "No decisions yet.";
 pub const ASK_ACCESS: &str = "Ask for access";
-pub const LOADING: &str = "Loading";
-pub const RETRY: &str = "Try again";
-pub const UNAVAILABLE: &str = "Governance unavailable";
-pub const NEXT_LOAD: &str = "Check the connection, then try again.";
-pub const REFUSED_TITLE: &str = "Blocked by policy";
-pub const NEXT_ASK: &str = "Ask for access and an administrator sees the rule and the scope.";
+pub(crate) const LOADING: &str = "Loading";
+pub(crate) const RETRY: &str = "Try again";
+pub(crate) const UNAVAILABLE: &str = "Governance unavailable";
+pub(crate) const NEXT_LOAD: &str = "Check the connection, then try again.";
+pub(crate) const REFUSED_TITLE: &str = "Blocked by policy";
+pub(crate) const NEXT_ASK: &str =
+    "Ask for access and an administrator sees the rule and the scope.";
 
 #[must_use]
-pub fn covering(scope: &str) -> String {
+pub(crate) fn covering(scope: &str) -> String {
     format!("It covers {scope}.")
 }
-pub const INSTANCE: &str = "Instance";
+pub(crate) const INSTANCE: &str = "Instance";
 
 #[must_use]
-pub fn instance(name: &InstanceName) -> String {
+pub(crate) fn instance(name: &InstanceName) -> String {
     match name {
         InstanceName::Label(label) => label.clone(),
         InstanceName::Host(host) => host.clone(),
@@ -36,7 +37,7 @@ pub fn instance(name: &InstanceName) -> String {
 }
 
 #[must_use]
-pub fn stale(since: Ago, cause: &str) -> String {
+pub(crate) fn stale(since: Ago, cause: &str) -> String {
     format!("Last updated {}. {cause}", ago_words(since))
 }
 
@@ -52,7 +53,7 @@ pub fn ago_words(ago: Ago) -> String {
 }
 
 #[must_use]
-pub const fn failure(kind: SyncFailure) -> &'static str {
+pub(crate) const fn failure(kind: SyncFailure) -> &'static str {
     match kind {
         SyncFailure::Unreachable => "the instance is unreachable",
         SyncFailure::RateLimited => "the instance asked to slow down",
@@ -71,7 +72,7 @@ pub const fn failure(kind: SyncFailure) -> &'static str {
 // Why: the short words the line rolls; the cause of a failure is said in
 // full by the label and the inspector, not squeezed into the line.
 #[must_use]
-pub fn sync(line: SyncLine) -> String {
+pub(crate) fn sync(line: SyncLine) -> String {
     match line {
         SyncLine::SignedOut => "Signed out".to_owned(),
         SyncLine::Inactive => "Not active".to_owned(),
@@ -84,7 +85,7 @@ pub fn sync(line: SyncLine) -> String {
 }
 
 #[must_use]
-pub fn sync_label(line: SyncLine) -> String {
+pub(crate) fn sync_label(line: SyncLine) -> String {
     match line {
         SyncLine::Failed { kind, .. } => format!("{}: {}", sync(line), failure(kind)),
         _ => sync(line),
@@ -112,16 +113,21 @@ pub const fn action_word(action: Action) -> &'static str {
 }
 
 #[must_use]
-pub fn scope(rule: &Rule) -> String {
-    if rule.pattern == "*" {
+pub(crate) fn scope(rule: &Rule) -> String {
+    let pattern = rule.pattern.trim();
+    // Why: a decision recorded without a pattern names the tool alone; the
+    // matching clause with nothing after it read as a broken sentence.
+    if pattern.is_empty() {
+        format!("{} calls", rule.permission)
+    } else if pattern == "*" {
         format!("every {} call", rule.permission)
     } else {
-        format!("{} calls matching {}", rule.permission, rule.pattern)
+        format!("{} calls matching {pattern}", rule.permission)
     }
 }
 
 #[must_use]
-pub fn rule_label(rule: &Rule, source: PolicySource) -> String {
+pub(crate) fn rule_label(rule: &Rule, source: PolicySource) -> String {
     format!(
         "{}: {}, from {}",
         action_word(rule.action),
@@ -131,7 +137,7 @@ pub fn rule_label(rule: &Rule, source: PolicySource) -> String {
 }
 
 #[must_use]
-pub fn decided(action: Action) -> &'static str {
+pub(crate) const fn decided(action: Action) -> &'static str {
     match action {
         Action::Allow => "Allowed",
         Action::Ask => "Asked",
@@ -141,7 +147,7 @@ pub fn decided(action: Action) -> &'static str {
 
 // Why: where a rule is set, as the middle of a sentence.
 #[must_use]
-pub const fn source_phrase(source: PolicySource) -> &'static str {
+pub(crate) const fn source_phrase(source: PolicySource) -> &'static str {
     match source {
         PolicySource::Instance => "the instance policy",
         PolicySource::Organisation => "the organisation policy",
@@ -154,7 +160,7 @@ pub const fn source_phrase(source: PolicySource) -> &'static str {
 // Why: a denial in plain words: what is blocked and where the rule lives,
 // never the rule's raw permission and pattern.
 #[must_use]
-pub fn denial(rule: &Rule, source: PolicySource) -> String {
+pub(crate) fn denial(rule: &Rule, source: PolicySource) -> String {
     format!(
         "A rule in {} blocks {}.",
         source_phrase(source),
@@ -163,7 +169,7 @@ pub fn denial(rule: &Rule, source: PolicySource) -> String {
 }
 
 #[must_use]
-pub fn last_decision(last: &LastDecision) -> String {
+pub(crate) fn last_decision(last: &LastDecision) -> String {
     let verb = match last.action {
         Action::Allow => "allowed",
         Action::Ask => "asked first",
@@ -173,7 +179,7 @@ pub fn last_decision(last: &LastDecision) -> String {
 }
 
 #[must_use]
-pub const fn fix(fix: Fix) -> &'static str {
+pub(crate) const fn fix(fix: Fix) -> &'static str {
     match fix {
         Fix::SyncNow | Fix::Wait => "Sync now",
         Fix::SignIn => "Sign in again",
@@ -184,7 +190,7 @@ pub const fn fix(fix: Fix) -> &'static str {
 
 // Why: an unadmitted destination says why in one line, not a page.
 #[must_use]
-pub const fn not_admitted(admission: DestinationAdmission) -> Option<&'static str> {
+pub(crate) const fn not_admitted(admission: DestinationAdmission) -> Option<&'static str> {
     match admission {
         DestinationAdmission::Admitted | DestinationAdmission::Unstated => None,
         DestinationAdmission::NotAdmitted(NotAdmittedReason::HarnessWithheld) => {
@@ -196,9 +202,31 @@ pub const fn not_admitted(admission: DestinationAdmission) -> Option<&'static st
     }
 }
 
-pub const CMD_FIX: &str = "Fix the sync problem";
-pub const CMD_INSTANCE: &str = "Show the instance";
-pub const CMD_ASK: &str = "Ask for access to the focused decision";
-pub const CMD_RULE: &str = "Open the focused rule";
-pub const CMD_RULES: &str = "Open permission rules";
-pub const CMD_RETRY: &str = "Reload governance";
+pub(crate) const CMD_FIX: &str = "Fix the sync problem";
+pub(crate) const CMD_INSTANCE: &str = "Show the instance";
+pub(crate) const CMD_ASK: &str = "Ask for access to the focused decision";
+pub(crate) const CMD_RULE: &str = "Open the focused rule";
+pub(crate) const CMD_RULES: &str = "Open permission rules";
+pub(crate) const CMD_DECISION: &str = "Open the focused decision";
+pub(crate) const CMD_RETRY: &str = "Reload governance";
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_denial_without_a_pattern_names_the_tool_alone() {
+        let rule = Rule::new("Bash", "", Action::Deny);
+        assert_eq!(
+            denial(&rule, PolicySource::Instance),
+            "A rule in the instance policy blocks Bash calls."
+        );
+        let rule = Rule::new("Bash", "git push*", Action::Deny);
+        assert_eq!(
+            denial(&rule, PolicySource::Instance),
+            "A rule in the instance policy blocks Bash calls matching git push*."
+        );
+        let rule = Rule::new("Read", "*", Action::Deny);
+        assert_eq!(scope(&rule), "every Read call");
+    }
+}

@@ -1,5 +1,6 @@
-//! `focus_trapped`: Tab cycles inside `within` (a modal) and never leaves it.
+//! Tab cycles inside `within` (a modal) and never leaves it.
 
+use crate::error::RuleViolation;
 use serde::{Deserialize, Serialize};
 
 use super::Check;
@@ -12,12 +13,12 @@ pub struct FocusTrapped {
 }
 
 impl Check for FocusTrapped {
-    fn check(&self, got: &Capture) -> Result<(), String> {
+    fn check(&self, got: &Capture) -> Result<(), RuleViolation> {
         let within = &self.within;
         if got.stops.is_empty() {
-            return Err(format!(
+            return Err(RuleViolation::new(format!(
                 "focus: no Tab stop, expected a cycle inside {within:?}"
-            ));
+            )));
         }
         if let Some((i, _)) = got
             .stops
@@ -25,15 +26,15 @@ impl Check for FocusTrapped {
             .enumerate()
             .find(|(_, chain)| !chain.contains(within))
         {
-            return Err(format!(
+            return Err(RuleViolation::new(format!(
                 "focus: Tab stop {:?} is outside {within:?}",
                 got.focus[i]
-            ));
+            )));
         }
         if !got.cycled {
-            return Err(format!(
+            return Err(RuleViolation::new(format!(
                 "focus: Tab never came back round inside {within:?}"
-            ));
+            )));
         }
         Ok(())
     }

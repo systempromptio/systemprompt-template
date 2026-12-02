@@ -37,9 +37,6 @@ const COMMANDS: &[FrameCommand] = commands![
     palette(WorkIntent::Close, strings::CLOSE_PANE, frame_strings::GROUP_VIEW),
     palette(WorkIntent::AskAbout, strings::ASK_ABOUT, frame_strings::GROUP_VIEW),
     palette(WorkIntent::ClearBinding, strings::CMD_CLEAR_BINDING, frame_strings::GROUP_VIEW),
-    chord(WorkIntent::AcceptProposal, strings::ACCEPT, frame_strings::GROUP_VIEW, "enter"),
-    chord(WorkIntent::RejectProposal, strings::REJECT, frame_strings::GROUP_VIEW, "enter"),
-    chord(WorkIntent::AcceptAllProposals, strings::ACCEPT_ALL, frame_strings::GROUP_VIEW, "enter"),
     chord(WorkIntent::ReloadProposals, strings::RELOAD, frame_strings::GROUP_VIEW, "enter"),
 ];
 

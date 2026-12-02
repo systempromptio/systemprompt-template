@@ -3,10 +3,10 @@ use systemprompt_ui_components::feedback::Tone;
 use systemprompt_ui_components::theme::rune::{Cx, El, col, text};
 use systemprompt_ui_components::theme::rune_kit::Button;
 
-use crate::{field, focus_order, node, runtime, tokens};
+use crate::{field, focus_order, node, runtime, scheme_tokens};
 
 fn view(_: &(), cx: &mut Cx<()>) -> El {
-    let t = tokens(cx);
+    let t = scheme_tokens(cx);
     let first = Button::new("Open").build(&t.kit).key("open");
     let second = Button::new("Share").build(&t.kit).key("share");
     col().child(

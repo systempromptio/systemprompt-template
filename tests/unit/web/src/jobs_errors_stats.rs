@@ -9,24 +9,10 @@
 //! `PipelineStats` is the reason a broken stage does not stop the publish
 //! pipeline: failures are recorded and the run continues.
 
-use std::sync::Arc;
-
-use systemprompt::traits::{Job, ProviderError};
+use systemprompt::traits::ProviderError;
 use systemprompt_web_extension::jobs::JobError;
 use systemprompt_web_extension::jobs::internals::PipelineStats;
-
-fn extension_jobs() -> Vec<Arc<dyn Job>> {
-    template_test_common::composition::member_jobs("web")
-}
-
-#[test]
-fn config_and_other_render_differently() {
-    assert_eq!(
-        JobError::config("bad profile").to_string(),
-        "Configuration error: bad profile"
-    );
-    assert_eq!(JobError::other("bad profile").to_string(), "bad profile");
-}
+use template_test_common::composition::member_jobs;
 
 #[test]
 fn missing_context_names_the_value_the_job_wanted() {
@@ -38,10 +24,10 @@ fn missing_context_names_the_value_the_job_wanted() {
 }
 
 #[test]
-fn an_io_error_converts_into_the_infra_variant() {
+fn an_io_error_converts_into_the_io_variant() {
     let io = std::io::Error::new(std::io::ErrorKind::NotFound, "no such file");
     let error = JobError::from(io);
-    assert!(matches!(error, JobError::Infra(_)));
+    assert!(matches!(error, JobError::Io(_)));
     assert!(error.to_string().contains("no such file"));
 }
 
@@ -54,18 +40,10 @@ fn a_format_error_is_a_distinct_variant() {
 }
 
 #[test]
-fn the_pipeline_variant_reports_how_many_sub_jobs_failed() {
-    assert_eq!(
-        JobError::Pipeline { failed: 3 }.to_string(),
-        "Pipeline failed: 3 sub-job(s) reported errors"
-    );
-}
-
-#[test]
 fn every_job_error_reaches_the_scheduler_as_internal() {
-    let provider = ProviderError::from(JobError::config("boom"));
+    let provider = ProviderError::from(JobError::from(std::fmt::Error));
     assert!(matches!(provider, ProviderError::Internal(_)));
-    assert!(provider.to_string().contains("boom"));
+    assert!(provider.to_string().contains("Format error"));
 }
 
 #[test]
@@ -87,7 +65,7 @@ fn successes_and_failures_are_tallied_independently() {
 
 #[test]
 fn job_names_are_unique() {
-    let names: Vec<&str> = extension_jobs().iter().map(|j| j.name()).collect();
+    let names: Vec<&str> = member_jobs("web").iter().map(|j| j.name()).collect();
     let mut unique = names.clone();
     unique.sort_unstable();
     unique.dedup();
@@ -100,7 +78,7 @@ fn job_names_are_unique() {
 
 #[test]
 fn every_cron_scheduled_job_has_six_fields() {
-    for job in extension_jobs() {
+    for job in member_jobs("web") {
         let schedule = job.schedule();
         if schedule.is_empty() {
             assert_eq!(

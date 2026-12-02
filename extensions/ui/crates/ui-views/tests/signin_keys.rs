@@ -1,5 +1,6 @@
 // The sign-in flow by keyboard alone: Tab reaches the primary action and
 // Space takes it, as it takes any button.
+#![expect(clippy::panic, reason = "a test helper fails by panicking")]
 
 use systemprompt_ui_views::components::theme::rune::Key;
 use systemprompt_ui_views::frame::SizeClass;

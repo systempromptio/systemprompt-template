@@ -1,14 +1,15 @@
-//! One type scale by role. A view names what a piece of text is (a page
-//! title, a row's meta line) and never a size: each role takes its size,
-//! weight, family and ink from the theme's type tokens. Headings and titles
-//! are in the display family at the semibold weight, body copy in the UI
-//! family, code and ids in the system mono, and figures in the display family
-//! with tabular digits, and the wordmark beside the brand mark, the one text
-//! in the brand face. The scale is Fluent's ramp: Caption 12, Body 14, Body
-//! Strong 14 semibold, Subtitle 20 for a page title (a page's, a dialog's
-//! and a sign-in step's alike), and nothing larger inside the app; the
-//! splash's pitch is the one display line, outside it; figures (costs, tokens,
-//! times) take tabular digits.
+//! One type scale by role.
+//!
+//! A view names what a piece of text is (a page title, a row's meta line) and
+//! never a size: each role takes its size, weight, family and ink from the
+//! theme's type tokens. Headings and titles are in the display family at the
+//! semibold weight, body copy in the UI family, code and ids in the system
+//! mono, and figures in the display family with tabular digits, and the
+//! wordmark beside the brand mark, the one text in the brand face. The scale is
+//! Fluent's ramp: Caption 12, Body 14, Body Strong 14 semibold, Subtitle 20 for
+//! a page title (a page's, a dialog's and a sign-in step's alike), and nothing
+//! larger inside the app; the splash's pitch is the one display line, outside
+//! it; figures (costs, tokens, times) take tabular digits.
 
 use crate::size_class::SizeClass;
 use crate::theme::Tokens;
@@ -60,12 +61,10 @@ impl TextRole {
             // a section or item title Body Strong (14 semibold), secondary
             // text Caption (12); nothing larger inside the app (N9).
             Self::PageTitle => h.title,
-            Self::SectionTitle => weighted(ty.ui, strong).family(display),
-            Self::ItemTitle => weighted(ty.ui, strong).family(display),
+            Self::SectionTitle | Self::ItemTitle => weighted(ty.ui, strong).family(display),
             Self::Body => ty.ui,
             Self::BodyStrong => weighted(ty.ui, strong),
-            Self::Meta => ty.text_xsmall,
-            Self::Caption => ty.text_xsmall,
+            Self::Meta | Self::Caption => ty.text_xsmall,
             Self::Mono => ty.mono,
             Self::Wordmark => h.wordmark,
             // Why: the one line larger than a page title, the signed-out

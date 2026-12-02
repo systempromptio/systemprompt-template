@@ -22,8 +22,7 @@ fn chip<S: 'static>(
     i: usize,
     name: String,
     words: Option<(String, bool)>,
-    size: SizeClass,
-    send: Dispatch<S>,
+    (size, send): (SizeClass, Dispatch<S>),
 ) -> El {
     let k = &t.kit;
     let label = match &words {
@@ -79,7 +78,7 @@ fn chip<S: 'static>(
         .child(remove)
 }
 
-pub fn attachments<S: 'static>(
+pub(crate) fn attachments<S: 'static>(
     t: &Tokens,
     composer: &ComposerState,
     size: SizeClass,
@@ -107,7 +106,7 @@ pub fn attachments<S: 'static>(
         .children(
             held.chain(refused)
                 .enumerate()
-                .map(|(i, (name, words))| chip(t, i, name, words, size, send)),
+                .map(|(i, (name, words))| chip(t, i, name, words, (size, send))),
         )
 }
 
@@ -117,7 +116,7 @@ pub const MODEL_CHIP_KEY: &str = "model-chip";
 
 // Why: the chip opens the model picker, so it is marked expanded while
 // that picker is open.
-pub fn model<S: 'static>(
+pub(crate) fn model<S: 'static>(
     t: &Tokens,
     composer: &ComposerState,
     size: SizeClass,
@@ -142,7 +141,7 @@ pub fn model<S: 'static>(
         .label(label)
         .expanded(composer.picking_model)
         .focusable(true)
-        .min_h(crate::look::control_height(t, size))
+        .min_h(look::control_height(t, size))
         .px(s.sm)
         .gap(s.xxs)
         .center_y()

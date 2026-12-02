@@ -1,12 +1,15 @@
-//! Governance as a destination: the open session's rules in force, layer by
-//! layer (the user's settings file, then the project's), and the governor's
-//! recent decisions for it, read from the applied instance's governor
-//! (core's `session_governance` reduces both). Listed in the sidebar while
-//! the instance admits the extension; one it does not admit is listed
-//! disabled with its reason by [`super::sidebar`]; absent while nothing has
-//! said. The page is the governance detail, drawn in the working pane
-//! (`work::view`), with a decision opened alone over it.
+//! Governance as a destination: the open session's rules in force,
+//!
+//! layer by layer (the user's settings file, then the project's), and the
+//! governor's recent decisions for it, read from the applied instance's
+//! governor (core's `session_governance` reduces both).
+//!
+//! Listed in the sidebar while the instance admits the extension; one it does
+//! not admit is listed disabled with its reason by [`super::sidebar`]; absent
+//! while nothing has said. The page is the governance detail, drawn in the
+//! working pane (`work::view`), with a decision opened alone over it.
 
+use std::collections::HashSet;
 use std::path::PathBuf;
 
 use chrono::{DateTime, Utc};
@@ -22,12 +25,13 @@ use systemprompt_ui_views::components::glyphs as kit_glyphs;
 use systemprompt_ui_views::frame::Destination;
 use systemprompt_ui_views::frame::work::DestinationView;
 use systemprompt_ui_views::governance::{
-    AppliedRule, GovernanceDetail, GovernorDecision, LastDecision, LiveLine, PageLoad, PolicySource,
+    AppliedRule, GovernanceDetail, LastDecision, LiveLine, PageLoad, PolicySource,
 };
 use systemprompt_ui_views::transcript::RowRef;
 
 use super::super::{LiveApp, work};
-pub use super::governance_intents::{intent, read, run};
+pub use super::governance_intents::{follow_decided, intent, merged, read, run, show_decision};
+use super::governance_list::listed;
 
 pub const ID: &str = "governance";
 const LABEL: &str = "Governance";
@@ -41,6 +45,9 @@ pub enum GovernanceEffect {
     Read {
         session: Option<SessionId>,
         project: Option<PathBuf>,
+        // Why: the window's sessions, so the user's decisions across them
+        // are read, each matched to the session it was taken in.
+        known: Vec<SessionId>,
     },
 }
 
@@ -76,9 +83,12 @@ pub struct GovernanceState {
     pub session: Option<SessionId>,
     pub read: Option<GovernanceRead>,
     pub failed: Option<ReadFailure>,
+    // Why: the tool calls already seen decided, so a call is read for once
+    // however many updates its part streams afterwards.
+    pub decided_calls: HashSet<String>,
 }
 
-const fn source(from: screen::PolicySource) -> PolicySource {
+pub(super) const fn source(from: screen::PolicySource) -> PolicySource {
     match from {
         screen::PolicySource::Instance => PolicySource::Instance,
         screen::PolicySource::Organisation => PolicySource::Organisation,
@@ -97,6 +107,10 @@ impl GovernanceState {
         self.failed = None;
     }
 
+    #[expect(
+        clippy::needless_pass_by_value,
+        reason = "a callback signature takes it by value"
+    )]
     pub(in super::super) fn settle(
         &mut self,
         session: Option<SessionId>,
@@ -181,6 +195,7 @@ impl GovernanceState {
                         })
                 })
                 .collect();
+            detail.decisions = listed(None, &read.decisions, now);
             return detail;
         };
         detail.line.last = held.last.map(|last| LastDecision {
@@ -197,23 +212,12 @@ impl GovernanceState {
                 source: source(a.source),
             })
             .collect();
-        detail.decisions = held
-            .decisions
-            .into_iter()
-            .map(|d| GovernorDecision {
-                id: RowRef(d.id),
-                tool: d.tool,
-                subject: d.subject,
-                rule: d.rule,
-                source: source(d.source),
-                ago: d.ago,
-            })
-            .collect();
+        detail.decisions = listed(self.session.as_ref(), &read.decisions, now);
         detail
     }
 }
 
-pub(crate) fn admission(app: &LiveApp) -> DestinationAdmission {
+pub fn admission(app: &LiveApp) -> DestinationAdmission {
     app.admissions
         .model()
         .entries
@@ -250,7 +254,7 @@ pub fn entry(app: &LiveApp) -> Option<Destination> {
     })
 }
 
-pub(crate) fn line(app: &LiveApp) -> LiveLine {
+pub fn line(app: &LiveApp) -> LiveLine {
     let active = app.active_instance();
     let scope = app.project.as_deref().map_or_else(
         || NO_PROJECT.to_owned(),

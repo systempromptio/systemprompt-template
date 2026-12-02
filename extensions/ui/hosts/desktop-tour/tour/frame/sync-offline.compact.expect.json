@@ -1,0 +1,135 @@
+{
+  "story": "sync-offline",
+  "purpose": "The instance is unreachable: the status says so and offers Retry",
+  "nodes": [
+    {
+      "key": "sync",
+      "role": "button",
+      "label": "Offline since 2 min ago: the instance is unreachable",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    },
+    {
+      "key": "main",
+      "role": "main"
+    },
+    {
+      "key": "titlebar",
+      "role": "banner",
+      "label": "Title bar"
+    },
+    {
+      "key": "toggle-sidebar",
+      "role": "button",
+      "label": "Show sidebar"
+    },
+    {
+      "key": "project-switcher",
+      "role": "button",
+      "label": "enterprise-demo"
+    },
+    {
+      "key": "open-palette",
+      "role": "button",
+      "label": "Command palette"
+    },
+    {
+      "key": "toggle-pane",
+      "role": "button",
+      "label": "Show the working pane"
+    },
+    {
+      "key": "greeting",
+      "role": "heading",
+      "label": "What should we work on?"
+    },
+    {
+      "key": "scroll",
+      "role": "scroll-view"
+    },
+    {
+      "key": "input",
+      "role": "multiline-text-input",
+      "label": "Message"
+    },
+    {
+      "key": "attach",
+      "role": "button",
+      "label": "Attach files"
+    },
+    {
+      "key": "model-chip",
+      "role": "button",
+      "label": "Model: claude-sonnet, change model"
+    },
+    {
+      "key": "send",
+      "role": "button",
+      "label": "Send",
+      "states": {
+        "disabled": true
+      }
+    },
+    {
+      "key": "suggestions",
+      "role": "list",
+      "label": "Suggestions"
+    },
+    {
+      "key": "suggestion-0",
+      "role": "button",
+      "label": "Review the open pull request"
+    },
+    {
+      "key": "suggestion-1",
+      "role": "button",
+      "label": "Explain this project"
+    },
+    {
+      "key": "suggestion-2",
+      "role": "button",
+      "label": "Fix the failing test"
+    }
+  ],
+  "focus": [
+    "toggle-sidebar",
+    "project-switcher",
+    "sync",
+    "open-palette",
+    "toggle-pane",
+    "input",
+    "attach",
+    "model-chip",
+    "suggestion-0",
+    "suggestion-1",
+    "suggestion-2"
+  ],
+  "layout": [
+    {
+      "rule": "in_viewport",
+      "node": "toggle-sidebar"
+    },
+    {
+      "rule": "no_overflow",
+      "within": "main"
+    },
+    {
+      "rule": "min_size",
+      "min": 44
+    },
+    {
+      "rule": "one_primary"
+    },
+    {
+      "rule": "not_truncated",
+      "within": "empty-session"
+    }
+  ]
+}

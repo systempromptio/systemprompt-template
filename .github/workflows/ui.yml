@@ -6,7 +6,8 @@ name: UI
 # (extensions/ui/rust-toolchain.toml) and builds into extensions/ui/target.
 #
 #   Linux, macOS, Windows  the Rune pin gate and the UX gates U4 ratchet, U6
-#                          and U11 (Linux), check, the headless tree
+#                          and U11 (Linux), check (and, on Linux, check with
+#                          every feature), the headless tree
 #                          test, the desktop host built and launched for a few
 #                          seconds, then stopped (Linux under Xvfb)
 #   Linux, snapshot        in the pinned headless image
@@ -27,13 +28,16 @@ name: UI
 #                          U4), whose log ends with the measured budgets in
 #                          budgets.json's shape, to paste when freezing them
 #
+# Clippy, rustdoc and rustfmt over this workspace run in gates.yml (lint-apart
+# and static), so the Gates passed context covers them.
+#
 # Rune is a git dependency on the one rev extensions/ui/rune.lock-rev names,
 # fetched from its public repository. No job reads a secret or stores an
 # artefact.
 
 on:
   push:
-    branches: [future, future-harness]
+    branches: [next, future, future-harness]
   pull_request:
     paths:
       - "extensions/ui/**"
@@ -111,6 +115,10 @@ jobs:
         timeout-minutes: 10
       - name: Check
         run: bash scripts/ui/cargo.sh check
+        timeout-minutes: 45
+      - name: Check with every feature (Linux)
+        if: runner.os == 'Linux'
+        run: bash scripts/ui/cargo.sh check --all-features
         timeout-minutes: 45
       - name: Tests (the headless element-tree test among them)
         run: bash scripts/ui/cargo.sh test

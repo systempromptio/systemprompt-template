@@ -2,7 +2,7 @@ name: Core checkout
 description: >-
   Check out systempromptio/systemprompt-core at bridge/CORE_REF inside the
   workspace and link it as the ../systemprompt-core sibling core's contract
-  scanners (check-fail-open, check-discarded-results) run from. The build
+  gates (scripts/lib/core-gate.sh) run from. The build
   itself resolves core from the git-rev pin, not from this checkout.
 runs:
   using: composite

@@ -1,8 +1,11 @@
-//! The live app: the desktop host's default run mode against a real
-//! instance: the sign-in gate, then the project's sessions, the open
-//! session's transcript as the reply streams in, the composer, the docks,
-//! the pickers and the destinations the instance admits (one it does not is
-//! listed disabled with its reason). Links into the app are `links`.
+//! The live app: the desktop host's default run mode against a real instance:
+//!
+//! the sign-in gate, then the project's sessions, the open session's transcript
+//! as the reply streams in, the composer, the docks, the pickers and the
+//! destinations the instance admits (one it does not is listed disabled with
+//! its reason).
+//!
+//! Links into the app are `links`.
 //!
 //! The state is plain data with a reducer: a press calls an intent handler
 //! (`intents`, `gate`), a result from the tokio side arrives as an
@@ -14,7 +17,6 @@ pub mod app_commands;
 pub mod approvals;
 pub mod attachments;
 pub mod clipboard;
-pub mod closed_tabs;
 pub mod composer;
 pub mod destinations;
 pub mod drafts;
@@ -28,9 +30,11 @@ pub mod follow;
 pub mod frame_intents;
 pub mod gate;
 pub mod history;
+pub mod instance_down;
 pub mod intents;
 pub mod key_trust;
 pub mod launch;
+pub mod layers;
 pub mod layout;
 pub mod links;
 pub mod listing;
@@ -58,6 +62,7 @@ pub mod settings_intents;
 pub mod settings_page;
 pub mod settings_servers;
 pub mod shell;
+mod shell_head;
 pub mod slot;
 pub mod start;
 pub mod stream;
@@ -66,9 +71,6 @@ pub mod tabs;
 #[cfg(test)]
 mod tests;
 pub mod toasts;
-pub mod tour;
-pub mod tour_pages;
-pub mod tour_reading;
 pub mod update;
 pub mod view;
 pub mod work;
@@ -87,6 +89,7 @@ use systemprompt_ui_views::components::palette::PaletteState;
 use systemprompt_ui_views::components::theme::rune::TextEdit;
 use systemprompt_ui_views::composer::ComposerState;
 use systemprompt_ui_views::docks::DockState;
+use systemprompt_ui_views::frame::OpenSessions;
 use systemprompt_ui_views::pickers::PickerState;
 use systemprompt_ui_views::transcript::TranscriptState;
 
@@ -102,6 +105,11 @@ pub use settings::SettingsState;
 pub use start::Start;
 pub use tabs::Page;
 
+#[derive(Debug)]
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "independent flags a host sets one by one"
+)]
 pub struct LiveApp {
     pub gate: Option<Gate>,
     pub address: TextEdit,
@@ -139,8 +147,9 @@ pub struct LiveApp {
     // that holds it arrives.
     pub restore: Option<SessionId>,
     // Why: the open sessions in the order Ctrl+Tab walks them (the
-    // sidebar's head lists them), and the page the centre shows.
-    pub tabs: Vec<SessionId>,
+    // sidebar's head lists them) with those closed lately, and the page the
+    // centre shows.
+    pub opened: OpenSessions,
     pub page: Page,
     pub app_menu: bool,
     // Why: the key of the in-app menu bar's open menu (`file`, `view`, ...).
@@ -178,15 +187,19 @@ pub struct LiveApp {
     pub edits: edits::Edits,
     // Why: the open and running sessions this device publishes.
     pub publishing: publishing::Published,
-    // Why: the routes behind and ahead for Go back and Go forward, and the
-    // tabs closed lately for Reopen closed tab.
+    // Why: the routes behind and ahead for Go back and Go forward.
     pub history: history::RouteHistory,
-    pub closed_tabs: closed_tabs::ClosedTabs,
+    // Why: the desktop update, its flyout and What's New.
+    pub update: update::UpdateState,
     outbox: Vec<Effect>,
 }
 
 impl LiveApp {
     #[must_use]
+    #[expect(
+        clippy::too_many_lines,
+        reason = "one element tree or match, read top to bottom"
+    )]
     pub fn new(start: Start) -> Self {
         let Start {
             accounts,
@@ -194,6 +207,7 @@ impl LiveApp {
             prefs,
             mut drafts,
             default_instance,
+            update,
         } = start;
         let window = prefs.window.clone().unwrap_or_else(prefs::first_window);
         let work = work::WorkState::restore(&prefs);
@@ -206,7 +220,7 @@ impl LiveApp {
             drawer.open();
         }
         let address = gate::first_address(&accounts);
-        let tabs = prefs
+        let opened = prefs
             .tabs
             .iter()
             .filter_map(|id| SessionId::parse(id).ok())
@@ -243,7 +257,7 @@ impl LiveApp {
             trusting: false,
             live: false,
             restore,
-            tabs,
+            opened,
             page: Page::default(),
             app_menu: false,
             menubar: None,
@@ -265,7 +279,7 @@ impl LiveApp {
             edits: edits::Edits::default(),
             publishing: publishing::Published::default(),
             history: history::RouteHistory::default(),
-            closed_tabs: closed_tabs::ClosedTabs::default(),
+            update: update::UpdateState::new(update, prefs.update),
             outbox: Vec::new(),
             accounts: AccountsSnapshot::default(),
         };

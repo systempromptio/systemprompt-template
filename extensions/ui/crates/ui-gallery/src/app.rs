@@ -22,19 +22,22 @@ fn tokens(s: &Gallery, cx: &Cx<Gallery>) -> &'static Tokens {
 // must not leak into the next story drawn on the same thread.
 fn stage(t: &Tokens, s: &Gallery) -> El {
     environment::set(Environment::default());
-    match s.story.and_then(|i| all().get(i)) {
-        Some(story) => (story.view)(t, s),
-        None => page(
-            t,
-            EmptyState::new("no-story", "Choose a story from the list").build(t),
-        ),
-    }
+    s.story.and_then(|i| all().get(i)).map_or_else(
+        || {
+            page(
+                t,
+                EmptyState::new("no-story", "Choose a story from the list").build(t),
+            )
+        },
+        |story| (story.view)(t, s),
+    )
 }
 
 pub fn stage_view(s: &Gallery, cx: &mut Cx<Gallery>) -> El {
     stage(tokens(s, cx), s)
 }
 
+#[expect(clippy::needless_pass_by_ref_mut, reason = "a Rune view signature")]
 pub fn view(s: &Gallery, cx: &mut Cx<Gallery>) -> El {
     let t = tokens(s, cx);
     if !s.browsing {

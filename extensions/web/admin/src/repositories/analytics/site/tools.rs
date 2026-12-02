@@ -6,11 +6,11 @@
 //! is why the percentile ignores NULLs and the page reports how many rows had
 //! no duration rather than treating them as zero.
 
-use sqlx::PgPool;
 
 use crate::util::time_range::TimeRange;
 
 use super::SiteScope;
+use crate::repositories::AnalyticsRepository;
 
 #[derive(Debug, Clone)]
 pub struct ToolStatsRow {
@@ -25,15 +25,16 @@ pub struct ToolStatsRow {
     pub distinct_users: i64,
 }
 
-pub async fn list_tool_stats(
-    pool: &PgPool,
-    range: TimeRange,
-    scope: &SiteScope,
-    limit: i64,
-    offset: i64,
-) -> Result<(Vec<ToolStatsRow>, i64), sqlx::Error> {
-    let rows = sqlx::query!(
-        r#"
+impl AnalyticsRepository {
+    pub async fn list_tool_stats(
+        &self,
+        range: TimeRange,
+        scope: &SiteScope,
+        limit: i64,
+        offset: i64,
+    ) -> Result<(Vec<ToolStatsRow>, i64), sqlx::Error> {
+        let rows = sqlx::query!(
+            r#"
         SELECT
             e.server_name AS "server_name!",
             e.tool_name AS "tool_name!",
@@ -53,53 +54,42 @@ pub async fn list_tool_stats(
         ORDER BY COUNT(*) DESC, e.tool_name
         LIMIT $5 OFFSET $6
         "#,
-        range.from,
-        range.to,
-        scope.scope.as_sql(),
-        scope.user_id_str(),
-        limit,
-        offset,
-    )
-    .fetch_all(pool)
-    .await?;
+            range.from,
+            range.to,
+            scope.scope.as_sql(),
+            scope.user_id_str(),
+            limit,
+            offset,
+        )
+        .fetch_all(&self.pool)
+        .await?;
 
-    let total = rows.first().map_or(0, |r| r.total);
-    Ok((
-        rows.into_iter()
-            .map(|r| ToolStatsRow {
-                server_name: r.server_name,
-                tool_name: r.tool_name,
-                executions: r.executions,
-                succeeded: r.succeeded,
-                failed: r.failed,
-                pending: r.pending,
-                p50_ms: r.p50,
-                p95_ms: r.p95,
-                distinct_users: r.distinct_users,
-            })
-            .collect(),
-        total,
-    ))
-}
+        let total = rows.first().map_or(0, |r| r.total);
+        Ok((
+            rows.into_iter()
+                .map(|r| ToolStatsRow {
+                    server_name: r.server_name,
+                    tool_name: r.tool_name,
+                    executions: r.executions,
+                    succeeded: r.succeeded,
+                    failed: r.failed,
+                    pending: r.pending,
+                    p50_ms: r.p50,
+                    p95_ms: r.p95,
+                    distinct_users: r.distinct_users,
+                })
+                .collect(),
+            total,
+        ))
+    }
 
-/// Server-level totals, so the tab can lead with which servers carry the
-/// traffic before the per-tool table asks the reader to scan.
-#[derive(Debug, Clone)]
-pub struct ToolServerRow {
-    pub server_name: String,
-    pub executions: i64,
-    pub succeeded: i64,
-    pub tools: i64,
-    pub distinct_users: i64,
-}
-
-pub async fn list_tool_servers(
-    pool: &PgPool,
-    range: TimeRange,
-    scope: &SiteScope,
-) -> Result<Vec<ToolServerRow>, sqlx::Error> {
-    let rows = sqlx::query!(
-        r#"
+    pub async fn list_tool_servers(
+        &self,
+        range: TimeRange,
+        scope: &SiteScope,
+    ) -> Result<Vec<ToolServerRow>, sqlx::Error> {
+        let rows = sqlx::query!(
+            r#"
         SELECT
             e.server_name AS "server_name!",
             COUNT(*)::BIGINT AS "executions!",
@@ -114,22 +104,34 @@ pub async fn list_tool_servers(
         ORDER BY COUNT(*) DESC
         LIMIT 25
         "#,
-        range.from,
-        range.to,
-        scope.scope.as_sql(),
-        scope.user_id_str(),
-    )
-    .fetch_all(pool)
-    .await?;
+            range.from,
+            range.to,
+            scope.scope.as_sql(),
+            scope.user_id_str(),
+        )
+        .fetch_all(&self.pool)
+        .await?;
 
-    Ok(rows
-        .into_iter()
-        .map(|r| ToolServerRow {
-            server_name: r.server_name,
-            executions: r.executions,
-            succeeded: r.succeeded,
-            tools: r.tools,
-            distinct_users: r.distinct_users,
-        })
-        .collect())
+        Ok(rows
+            .into_iter()
+            .map(|r| ToolServerRow {
+                server_name: r.server_name,
+                executions: r.executions,
+                succeeded: r.succeeded,
+                tools: r.tools,
+                distinct_users: r.distinct_users,
+            })
+            .collect())
+    }
+}
+
+/// Server-level totals, so the tab can lead with which servers carry the
+/// traffic before the per-tool table asks the reader to scan.
+#[derive(Debug, Clone)]
+pub struct ToolServerRow {
+    pub server_name: String,
+    pub executions: i64,
+    pub succeeded: i64,
+    pub tools: i64,
+    pub distinct_users: i64,
 }

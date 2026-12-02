@@ -48,6 +48,7 @@ impl LiveApp {
         );
         self.settle(effect);
         self.follow_changes();
+        super::destinations::governance::follow_decided(self, changes);
     }
 
     pub(super) fn on_events(&mut self, events: &[EngineEvent]) {

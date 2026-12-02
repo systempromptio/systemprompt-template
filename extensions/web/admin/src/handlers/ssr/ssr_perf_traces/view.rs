@@ -19,6 +19,7 @@ use crate::util::time_range::TimeRange;
 
 use super::context::TraceFilterOptionsView;
 use super::{BASE_URL, TraceListQuery, empty_to_none};
+use crate::repositories::AdminRepositories;
 
 pub(super) const fn sort_col_to_str(c: TraceSortColumn) -> &'static str {
     match c {
@@ -94,7 +95,7 @@ pub(super) struct TraceScopeFilterArgs<'a> {
 }
 
 pub(super) async fn scope_filter(
-    pool: &sqlx::PgPool,
+    repos: &AdminRepositories,
     user_ctx: &UserContext,
     args: &TraceScopeFilterArgs<'_>,
 ) -> ScopeFilterView {
@@ -119,7 +120,7 @@ pub(super) async fn scope_filter(
     ] {
         hidden.push((name.to_owned(), value.unwrap_or_default().to_owned()));
     }
-    scope_filter_view(pool, user_ctx, request, BASE_URL, hidden).await
+    scope_filter_view(repos, user_ctx, request, BASE_URL, hidden).await
 }
 
 pub(super) fn build_chips(query: &TraceListQuery) -> Vec<Chip> {

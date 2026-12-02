@@ -15,10 +15,9 @@ use axum::extract::{Extension, State};
 use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
 use serde::Deserialize;
-use sqlx::PgPool;
 
 use crate::error::{AdminError, AdminResult};
-use crate::repositories;
+use crate::repositories::AdminRepositories;
 use crate::repositories::users::user_settings::UserSettingsInput;
 use crate::types::UserContext;
 
@@ -55,14 +54,15 @@ fn validated(input: &UserSettingsInput) -> Result<(), AdminError> {
 
 pub(crate) async fn update_own_settings_handler(
     Extension(user_ctx): Extension<UserContext>,
-    State(pool): State<Arc<PgPool>>,
+    State(repos): State<Arc<AdminRepositories>>,
     body: Result<Json<UserSettingsInput>, JsonRejection>,
 ) -> AdminResult<Response> {
     let Json(input) = body.map_err(|e| AdminError::BadRequest(e.body_text()))?;
     validated(&input)?;
-    let saved =
-        repositories::users::user_settings::update_user_settings(&pool, &user_ctx.user_id, &input)
-            .await?;
+    let saved = repos
+        .users
+        .update_user_settings(&user_ctx.user_id, &input)
+        .await?;
     Ok(Json(saved).into_response())
 }
 
@@ -85,7 +85,7 @@ pub(crate) struct DeleteAccountRequest {
 // gateway recorded about it.
 pub(crate) async fn delete_own_account_handler(
     Extension(user_ctx): Extension<UserContext>,
-    State(pool): State<Arc<PgPool>>,
+    State(repos): State<Arc<AdminRepositories>>,
     body: Result<Json<DeleteAccountRequest>, JsonRejection>,
 ) -> AdminResult<Response> {
     let Json(request) = body.map_err(|e| {
@@ -102,8 +102,8 @@ pub(crate) async fn delete_own_account_handler(
             "confirm_email does not match the signed-in account.".to_owned(),
         ));
     }
-    repositories::users::user_settings::delete_user_settings(&pool, &user_ctx.user_id).await?;
-    if !repositories::users::mutations::delete_user(&pool, &user_ctx.user_id).await? {
+    repos.users.delete_user_settings(&user_ctx.user_id).await?;
+    if !repos.users.delete_user(&user_ctx.user_id).await? {
         return Err(AdminError::NotFound("No such user.".to_owned()));
     }
     Ok(StatusCode::NO_CONTENT.into_response())

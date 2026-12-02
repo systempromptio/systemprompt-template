@@ -18,8 +18,8 @@ name: Harness
 #            version from extensions/harness/CHANGELOG.md
 #            (scripts/harness/release/README.md)
 #
-# Check, tests, clippy and the UI gates run in the UI workflow (ui.yml) over
-# the same workspace. No job names an instance or a model, and only the
+# Check, tests and the UI gates run in the UI workflow (ui.yml) over the same
+# workspace; clippy and rustdoc in gates.yml (lint-apart). No job names an instance or a model, and only the
 # signing steps read a secret. Each job uploads what it packed as an artefact
 # (app-windows, app-macos, app-linux): release-gateway.yml calls this workflow
 # on a release tag and attaches those artefacts, with SHA256SUMS.app and its
@@ -33,7 +33,7 @@ name: Harness
 
 on:
   push:
-    branches: [future, future-harness]
+    branches: [next, future, future-harness]
     tags: ["harness-v*"]
   pull_request:
     paths:

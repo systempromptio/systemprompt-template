@@ -40,6 +40,7 @@ fn screen_view(c: &Ctx<'_>, s: &PhoneState, screen: &Screen) -> El {
         Screen::Documents => library::documents(c, s),
         Screen::Document(_) => library::document(c, s),
         Screen::Preferences => library::preferences(c, s),
+        Screen::Setting(section) => library::setting(c, s, *section),
     }
 }
 
@@ -56,7 +57,7 @@ fn layer(c: &Ctx<'_>, s: &PhoneState, screen: &Screen) -> El {
 
 // Why: the width a pushed page travels: the viewport's, so it starts and
 // ends just past the trailing edge.
-fn travel(s: &PhoneState) -> f32 {
+const fn travel(s: &PhoneState) -> f32 {
     s.viewport.0.max(1.0)
 }
 

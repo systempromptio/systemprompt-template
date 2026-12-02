@@ -30,7 +30,7 @@ fn server_row(t: &Tokens, model: &SettingsModel<'_>, r: &ServerRow, size: SizeCl
     let key = format!("server-{}", r.id.as_str());
     let words = strings::server_state(&r.state);
     let live = matches!(r.state, ServerState::Connecting) && !model.reduced_motion;
-    let line = row()
+    let stroke = row()
         .key(format!("{key}-line"))
         .w_full()
         .min_h(touch_height(t, size))
@@ -74,7 +74,7 @@ fn server_row(t: &Tokens, model: &SettingsModel<'_>, r: &ServerRow, size: SizeCl
         .label(strings::listed(&r.name, r.source, &said))
         .w_full()
         .px(s.sm)
-        .child(line)
+        .child(stroke)
         .children(cause)
 }
 
@@ -83,11 +83,12 @@ pub(super) fn servers(t: &Tokens, model: &SettingsModel<'_>, size: SizeClass) ->
     if list.is_empty() {
         return muted_line(t, "servers-empty", strings::NO_SERVERS, size);
     }
-    col()
+    let rows = list.iter().map(|r| server_row(t, model, r, size)).collect();
+    let list = col()
         .key("servers")
         .role("list")
         .label(strings::SERVERS)
         .w_full()
-        .gap(t.layout.space.xxs)
-        .children(list.iter().map(|r| server_row(t, model, r, size)))
+        .children(super::layout::divided(t, "servers", rows));
+    super::layout::card(t, "servers", None, vec![list])
 }

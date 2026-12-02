@@ -1,9 +1,10 @@
 //! Settings' MCP servers: the servers the engine runs for the open project,
-//! read from the engine (`Engine::mcp_status`) and named as the instance's
-//! when its governor offers them, else the project's. The engine says when
-//! a server's state changes (`EngineEvent::McpChanged`), and the list is
-//! read again then while the section is open. The engine has no reconnect
-//! or sign-in of its own, so the rows are read only.
+//! read from the engine (`Engine::mcp_status`) and named as the instance's when
+//! its governor offers them, else the project's.
+//!
+//! The engine says when a server's state changes (`EngineEvent::McpChanged`),
+//! and the list is read again then while the section is open. The engine has no
+//! reconnect or sign-in of its own, so the rows are read only.
 
 use std::path::{Path, PathBuf};
 
@@ -168,10 +169,10 @@ impl LiveApp {
             ),
             _ => return None,
         };
-        match failed {
-            Some(cause) => Some(PageLoad::Failed { cause }),
-            None => (!held).then_some(PageLoad::Loading),
-        }
+        failed.map_or_else(
+            || (!held).then_some(PageLoad::Loading),
+            |cause| Some(PageLoad::Failed { cause }),
+        )
     }
 
     #[must_use]

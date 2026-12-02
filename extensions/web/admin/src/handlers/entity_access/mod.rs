@@ -7,6 +7,7 @@
 //! `access_control_rules.entity_type`.
 
 use crate::env::AdminEnv;
+use crate::repositories::AdminRepositories;
 
 mod support;
 mod template;
@@ -18,7 +19,6 @@ use axum::Json;
 use axum::extract::{Extension, Path, Query, State};
 use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
-use sqlx::PgPool;
 use systemprompt::governance::authz::{Access, AccessRule, EntityRef, RuleType, UpsertRuleParams};
 use systemprompt::identifiers::RuleId;
 
@@ -28,7 +28,7 @@ use crate::repositories::config::gateway::registered_routes_from_services;
 use crate::types::UserContext;
 
 use support::{
-    collect_entity_ids, parse_access, parse_subject, record_change, repo, rule_subject,
+    collect_entity_ids, parse_access, parse_subject, record_change, rule_subject,
     validate_entity_type,
 };
 use template::{Tally, TemplateSubject, clear_subject_rules, upsert_subject_rule};
@@ -39,13 +39,13 @@ use types::{
 };
 
 pub(crate) async fn list_entity_access_handler(
-    State(pool): State<Arc<PgPool>>,
+    State(repos): State<Arc<AdminRepositories>>,
     Path((entity_type, entity_id)): Path<(String, String)>,
 ) -> AdminResult<Response> {
     let kind = validate_entity_type(&entity_type)?;
     let entity = EntityRef::from_kind_and_id(kind, &entity_id)
         .map_err(|error| AdminError::Unprocessable(error.to_string()))?;
-    let r = repo(&pool);
+    let r = &repos.access_rules;
     let rules = r
         .list_rules_for_entity(entity.kind(), entity.id_str())
         .await
@@ -65,7 +65,7 @@ pub(crate) async fn list_entity_access_handler(
 }
 
 pub(crate) async fn upsert_entity_rule_handler(
-    State(pool): State<Arc<PgPool>>,
+    State(repos): State<Arc<AdminRepositories>>,
     Extension(user_ctx): Extension<UserContext>,
     Path((entity_type, entity_id)): Path<(String, String)>,
     Json(body): Json<UpsertRuleBody>,
@@ -77,7 +77,7 @@ pub(crate) async fn upsert_entity_rule_handler(
     if body.rule_value.trim().is_empty() {
         return Err(AdminError::BadRequest("rule_value required".to_owned()));
     }
-    let (rule_type, rule_value) = parse_subject(&pool, &body.rule_type, &body.rule_value).await?;
+    let (rule_type, rule_value) = parse_subject(&repos, &body.rule_type, &body.rule_value).await?;
     let access = parse_access(&body.access)
         .ok_or_else(|| AdminError::BadRequest("invalid access".to_owned()))?;
     // Why: a shared band needs a stated reason; a per-person override may go
@@ -92,7 +92,8 @@ pub(crate) async fn upsert_entity_rule_handler(
             "a reason (justification) is required for the {rule_type} rule on '{rule_value}'"
         )));
     }
-    let rule = repo(&pool)
+    let rule = repos
+        .access_rules
         .upsert_rule(UpsertRuleParams {
             entity_type: kind,
             entity_id: &entity_id,
@@ -112,14 +113,12 @@ pub(crate) async fn upsert_entity_rule_handler(
             "valid_until must be in the future".to_owned(),
         ));
     }
-    crate::repositories::access_control::validity::set_rule_validity(
-        pool.as_ref(),
-        rule.id.as_str(),
-        body.valid_until,
-    )
-    .await?;
+    repos
+        .access_control
+        .set_rule_validity(rule.id.as_str(), body.valid_until)
+        .await?;
     record_change(
-        &pool,
+        &repos,
         &user_ctx.user_id,
         RuleChange {
             entity_type: kind.as_str(),
@@ -140,14 +139,15 @@ pub(crate) async fn upsert_entity_rule_handler(
 // Why: the reason is optional here — a subject page removing its own
 // override has nothing to explain — and recorded whenever it is given.
 pub(crate) async fn delete_entity_rule_handler(
-    State(pool): State<Arc<PgPool>>,
+    State(repos): State<Arc<AdminRepositories>>,
     Extension(user_ctx): Extension<UserContext>,
     Path((entity_type, entity_id, rule_id)): Path<(String, String, String)>,
     Query(query): Query<RemoveRuleQuery>,
 ) -> AdminResult<Response> {
     let kind = validate_entity_type(&entity_type)?;
-    let subject = rule_subject(&pool, kind, &entity_id, &rule_id).await;
-    if !repo(&pool)
+    let subject = rule_subject(&repos, kind, &entity_id, &rule_id).await;
+    if !repos
+        .access_rules
         .delete_rule(&RuleId::new(rule_id))
         .await
         .map_err(AdminError::internal)?
@@ -160,7 +160,7 @@ pub(crate) async fn delete_entity_rule_handler(
         .map(str::trim)
         .filter(|r| !r.is_empty());
     record_change(
-        &pool,
+        &repos,
         &user_ctx.user_id,
         RuleChange {
             entity_type: kind.as_str(),
@@ -176,7 +176,7 @@ pub(crate) async fn delete_entity_rule_handler(
 
 pub(crate) async fn set_entity_default_handler(
     Extension(env): Extension<AdminEnv>,
-    State(pool): State<Arc<PgPool>>,
+    State(repos): State<Arc<AdminRepositories>>,
     Path((entity_type, entity_id)): Path<(String, String)>,
     Json(body): Json<DefaultIncludedBody>,
 ) -> AdminResult<Response> {
@@ -184,7 +184,8 @@ pub(crate) async fn set_entity_default_handler(
     registered_routes_from_services(&env).require(kind, &entity_id)?;
     let entity = EntityRef::from_kind_and_id(kind, &entity_id)
         .map_err(|error| AdminError::Unprocessable(error.to_string()))?;
-    repo(&pool)
+    repos
+        .access_rules
         .upsert_entity(
             entity.kind(),
             entity.id_str(),
@@ -205,12 +206,12 @@ pub(crate) async fn set_entity_default_handler(
 // or `services/mcp/*.yaml` (`mcp_server`), not from the database.
 pub(crate) async fn list_all_entity_access_handler(
     Extension(env): Extension<AdminEnv>,
-    State(pool): State<Arc<PgPool>>,
+    State(repos): State<Arc<AdminRepositories>>,
     Query(query): Query<AllAccessQuery>,
 ) -> AdminResult<Response> {
     let kind = validate_entity_type(&query.entity_type)?;
     let entity_ids = collect_entity_ids(&env, &query.entity_type)?;
-    let r = repo(&pool);
+    let r = &repos.access_rules;
     let bulk = r
         .list_rules_bulk(kind, &entity_ids)
         .await
@@ -243,7 +244,7 @@ pub(crate) async fn list_all_entity_access_handler(
 
 pub(crate) async fn apply_template_handler(
     Extension(env): Extension<AdminEnv>,
-    State(pool): State<Arc<PgPool>>,
+    State(repos): State<Arc<AdminRepositories>>,
     Json(body): Json<ApplyTemplateBody>,
 ) -> AdminResult<Response> {
     let kind = validate_entity_type(&body.entity_type)?;
@@ -251,7 +252,7 @@ pub(crate) async fn apply_template_handler(
         return Err(AdminError::BadRequest("subject_value required".to_owned()));
     }
     let (rule_type, rule_value) =
-        parse_subject(&pool, &body.subject_type, &body.subject_value).await?;
+        parse_subject(&repos, &body.subject_type, &body.subject_value).await?;
     if !["allow", "deny", "clear"].contains(&body.action.as_str()) {
         return Err(AdminError::BadRequest(
             "action must be allow|deny|clear".to_owned(),
@@ -270,7 +271,7 @@ pub(crate) async fn apply_template_handler(
     }
 
     let entity_ids = collect_entity_ids(&env, &body.entity_type)?;
-    let r = repo(&pool);
+    let r = &repos.access_rules;
     let subject = TemplateSubject {
         kind,
         rule_type: &rule_type,
@@ -281,14 +282,14 @@ pub(crate) async fn apply_template_handler(
 
     for eid in &entity_ids {
         if body.action == "clear" {
-            tally += clear_subject_rules(&r, &subject, eid).await;
+            tally += clear_subject_rules(r, &subject, eid).await;
         } else {
             let access = if body.action == "deny" {
                 Access::Deny
             } else {
                 Access::Allow
             };
-            tally += upsert_subject_rule(&r, &subject, eid, access).await;
+            tally += upsert_subject_rule(r, &subject, eid, access).await;
         }
     }
 

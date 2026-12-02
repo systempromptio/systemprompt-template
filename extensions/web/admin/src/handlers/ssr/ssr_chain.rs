@@ -9,17 +9,17 @@ use std::sync::Arc;
 use axum::Json;
 use axum::extract::{Extension, Path, State};
 use axum::response::{IntoResponse, Response};
-use sqlx::PgPool;
 
 use crate::error::{AdminError, AdminResult};
-use crate::repositories::governance::chain::find_decision_chain;
+
+use crate::repositories::AdminRepositories;
 use crate::types::UserContext;
 
 // Why: the drawer is a JSON consumer, so this returns [`AdminResult`] rather
 // than the HTML face the surrounding page handlers use.
 pub(crate) async fn chain_envelope(
     Extension(user_ctx): Extension<UserContext>,
-    State(pool): State<Arc<PgPool>>,
+    State(repos): State<Arc<AdminRepositories>>,
     Path(id): Path<String>,
 ) -> AdminResult<Response> {
     // Why: raw evidence is read by id with no owner scope; the
@@ -28,7 +28,9 @@ pub(crate) async fn chain_envelope(
         return Err(AdminError::Forbidden("Admin access required".to_owned()));
     }
 
-    let envelope = find_decision_chain(&pool, &id)
+    let envelope = repos
+        .governance
+        .find_decision_chain(&id)
         .await?
         .ok_or_else(|| AdminError::NotFound(format!("No audit chain for id {id}")))?;
 

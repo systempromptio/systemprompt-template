@@ -8,6 +8,7 @@
 //! on its own detail page, in the shared "Who gets this" panel.
 
 use crate::env::AdminEnv;
+use crate::repositories::AdminRepositories;
 
 mod cards;
 mod data;
@@ -19,7 +20,6 @@ use systemprompt::identifiers::MarketplaceId;
 
 use axum::extract::{Extension, Path, Query, State};
 use axum::response::Response;
-use sqlx::PgPool;
 
 use crate::error::{AdminError, AdminHtmlResult};
 use crate::handlers::shared;
@@ -70,7 +70,7 @@ fn console_only(user_ctx: &UserContext) -> AdminHtmlResult<()> {
 pub(crate) async fn marketplaces_page(
     shell: Page,
     Extension(env): Extension<AdminEnv>,
-    State(pool): State<Arc<PgPool>>,
+    State(repos): State<Arc<AdminRepositories>>,
     Query(query): Query<super::CatalogListQuery>,
 ) -> AdminHtmlResult<Response> {
     let Page {
@@ -80,14 +80,14 @@ pub(crate) async fn marketplaces_page(
     } = shell;
     console_only(&user_ctx)?;
     let path = shared::get_services_path(&env);
-    let manifests = data::load_manifests(&pool, &path).await;
-    let audience = data::audience_matrix(&env, &pool, &manifests, &known_roles()).await;
-    let grants = data::group_grants(&pool).await;
+    let manifests = data::load_manifests(&repos, &path).await;
+    let audience = data::audience_matrix(&env, &repos, &manifests, &known_roles()).await;
+    let grants = data::group_grants(&repos).await;
     let plugin_catalog =
         crate::repositories::marketplace::plugins::list_plugin_catalog(&env, &path)
             .inspect_err(|e| tracing::warn!(error = %e, "marketplaces: plugin catalog failed"))
             .unwrap_or_default();
-    let versions = cards::current_hashes(&pool).await;
+    let versions = cards::current_hashes(&repos).await;
     let marketplaces = cards::card_views(
         &env,
         &cards::CardInputs {
@@ -179,7 +179,7 @@ pub(super) fn skills_of(
 pub(crate) async fn marketplace_detail_page(
     Extension(env): Extension<AdminEnv>,
     shell: Page,
-    State(pool): State<Arc<PgPool>>,
+    State(repos): State<Arc<AdminRepositories>>,
     Path(marketplace_id): Path<MarketplaceId>,
     Query(query): Query<PanelQuery>,
 ) -> AdminHtmlResult<Response> {
@@ -190,7 +190,7 @@ pub(crate) async fn marketplace_detail_page(
     } = shell;
     console_only(&user_ctx)?;
     let path = shared::get_services_path(&env);
-    let manifests = data::load_manifests(&pool, &path).await;
+    let manifests = data::load_manifests(&repos, &path).await;
     let manifest = manifests
         .iter()
         .find(|m| m.id == marketplace_id)
@@ -200,7 +200,7 @@ pub(crate) async fn marketplace_detail_page(
     let page_url = view::marketplace_url(marketplace_id.as_str());
     let access = build_entity_panel(
         &env,
-        &pool,
+        &repos,
         PanelRequest {
             entity_type: data::MARKETPLACE_ENTITY,
             entity_id: marketplace_id.as_str(),

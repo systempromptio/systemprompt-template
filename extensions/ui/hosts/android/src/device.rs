@@ -46,7 +46,7 @@ enum Sealed {}
 #[cfg(target_os = "android")]
 fn open_sealed() -> Option<Sealed> {
     Sealed::open(STORE_KEY)
-        .map_err(|error| eprintln!("systemprompt-ui: no sealed store: {error}"))
+        .inspect_err(|error| tracing::warn!(%error, "no sealed store"))
         .ok()
 }
 
@@ -72,21 +72,33 @@ fn store(sealed: &Sealed, key: &str, value: &str) -> bool {
 #[cfg(target_os = "android")]
 fn delete(sealed: &Sealed, key: &str) {
     if sealed.credentials().delete(STORE_SERVICE, key).is_err() {
-        eprintln!("systemprompt-ui: {key} could not be removed from the sealed store");
+        tracing::warn!(key, "a key could not be removed from the sealed store");
     }
 }
 
 #[cfg(not(target_os = "android"))]
+#[expect(
+    clippy::uninhabited_references,
+    reason = "the off-Android stubs are unreachable by construction"
+)]
 const fn load(sealed: &Sealed, _key: &str) -> Option<String> {
     match *sealed {}
 }
 
 #[cfg(not(target_os = "android"))]
+#[expect(
+    clippy::uninhabited_references,
+    reason = "the off-Android stubs are unreachable by construction"
+)]
 const fn store(sealed: &Sealed, _key: &str, _value: &str) -> bool {
     match *sealed {}
 }
 
 #[cfg(not(target_os = "android"))]
+#[expect(
+    clippy::uninhabited_references,
+    reason = "the off-Android stubs are unreachable by construction"
+)]
 const fn delete(sealed: &Sealed, _key: &str) {
     match *sealed {}
 }
@@ -101,7 +113,7 @@ impl AndroidDevice {
     // Why: the store needs core's platform start-up, which the application
     // class ran before the activity made its view; without it nothing is kept.
     #[must_use]
-    pub fn open() -> Self {
+    pub const fn open() -> Self {
         Self {
             sealed: open_sealed(),
         }
@@ -111,7 +123,7 @@ impl AndroidDevice {
 fn services(ask: &str) -> Option<std::sync::Arc<dyn bridge::PhoneServices>> {
     let services = bridge::services();
     if services.is_none() {
-        eprintln!("systemprompt-ui: no platform services to {ask}");
+        tracing::warn!(ask, "no platform services");
     }
     services
 }
@@ -204,7 +216,7 @@ pub fn flush(tx: &mut Tx) {
     let urls = std::mem::take(&mut *locked(&URLS));
     for url in urls {
         if let Err(error) = tx.open_url(&url) {
-            eprintln!("systemprompt-ui: the address could not be opened: {error:?}");
+            tracing::warn!(?error, "the address could not be opened");
         }
     }
     let haptics = std::mem::take(&mut *locked(&HAPTICS));

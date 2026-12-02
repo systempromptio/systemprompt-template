@@ -1,12 +1,15 @@
 //! macOS: the bundle (`packaging/harness/macos/bundle.sh`) carries the icon,
 //! the bundle identifier and the URL scheme, so the Dock, the switcher and
-//! LaunchServices know the app before it runs. The app keeps running with no
+//! `LaunchServices` know the app before it runs. The app keeps running with no
 //! window open, as Mac apps do: the Dock icon and the menu-bar item bring the
 //! window back.
 
 use std::path::PathBuf;
+use std::sync::atomic::{AtomicBool, Ordering};
 
-use systemprompt_ui_views::components::theme::rune::{self, App, AppIcon, MenuItem, Titlebar};
+use systemprompt_ui_views::components::theme::rune::{
+    self, App, AppIcon, MenuItem, Titlebar, WindowOptions,
+};
 
 use super::Identity;
 
@@ -34,11 +37,35 @@ pub(super) fn before_window(identity: &Identity) {
 // items every Mac app has (Edit: Undo, Redo, Cut, Copy, Paste, Select All;
 // Window: Minimize, Close) with their key equivalents.
 pub(super) fn window<S: 'static>(app: App<S>, titlebar: Option<f32>) -> App<S> {
-    let app = app.standard_menus().keep_running();
+    let app = material(app.standard_menus().keep_running());
     match titlebar {
         Some(height) => app.titlebar(Titlebar::new(height)),
         None => app,
     }
+}
+
+static TRANSPARENT: AtomicBool = AtomicBool::new(false);
+
+// Why: AppKit composites a vibrancy view (NSVisualEffectView) only under a
+// transparent window, and Rune hosts it per element (the frame's root asks
+// for it), so the window only opens transparent. `HARNESS_MATERIAL=none`
+// and the CPU renderer keep it opaque, as on Windows.
+fn material<S: 'static>(app: App<S>) -> App<S> {
+    let is =
+        |name, value: &str| std::env::var(name).is_ok_and(|v| v.trim().eq_ignore_ascii_case(value));
+    if is("HARNESS_RENDERER", "cpu") || is("HARNESS_MATERIAL", "none") {
+        return app;
+    }
+    TRANSPARENT.store(true, Ordering::Relaxed);
+    tracing::info!("the window draws over the sidebar vibrancy material");
+    app.window_options(WindowOptions {
+        transparent: true,
+        ..WindowOptions::default()
+    })
+}
+
+pub(super) fn material_live() -> bool {
+    TRANSPARENT.load(Ordering::Relaxed)
 }
 
 // Why: the app's own commands in the menu bar beside the standard menus,

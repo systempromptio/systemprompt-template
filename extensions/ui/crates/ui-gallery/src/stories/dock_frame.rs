@@ -10,7 +10,7 @@ use systemprompt_ui_components::theme::rune::{El, LiveRegion, text};
 
 use crate::story::{Gallery, Story, page};
 
-fn ignore(_: &mut Gallery) {}
+const fn ignore(_: &mut Gallery) {}
 
 fn body(t: &Tokens) -> El {
     text("Read .env in the project root".to_owned())
@@ -79,7 +79,7 @@ fn frame(t: &Tokens, queued: bool, busy: bool) -> El {
     page(t, f.build(t))
 }
 
-pub const STORIES: &[Story] = &[
+pub(super) const STORIES: &[Story] = &[
     story!(
         "dock-frame/default",
         "Dock frame",

@@ -1,12 +1,13 @@
-//! A first sync that does not land. After sign-in the window waits a bounded
-//! time for the instance to be applied to governance (a sync that ends
-//! `Synced`). When the bound passes first, the sync line says the instance
-//! has not answered, with Retry (which asks for the sync again and waits
-//! again) and the instance's address in the account line it opens; the model
-//! picker says the same instead of an empty list. A sync that lands later
-//! takes the words away, and a key awaiting review is never read as an
-//! instance that has not answered. The bound is kept on the runtime's
-//! timer, so the reducer only hears that a given round's time is up.
+//! A first sync that does not land.
+//!
+//! After sign-in the window waits a bounded time for the instance to be applied
+//! to governance (a sync that ends `Synced`). When the bound passes first, the
+//! sync line says the instance has not answered, with Retry (which asks for the
+//! sync again and waits again) and the instance's address in the account line
+//! it opens; the model picker says the same instead of an empty list. A sync
+//! that lands later takes the words away, and a key awaiting review is never
+//! read as an instance that has not answered. The bound is kept on the
+//! runtime's timer, so the reducer only hears that a given round's time is up.
 
 use std::time::Duration;
 
@@ -20,7 +21,7 @@ pub const BOUND: Duration = Duration::from_secs(20);
 
 /// The wait for the first applied sync: the round a timer belongs to, when
 /// it began, and whether its bound has passed with nothing applied.
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone, Default, Copy)]
 pub struct SyncWait {
     round: u64,
     since: Option<DateTime<Utc>>,
@@ -46,7 +47,7 @@ pub fn unanswered_words(address: &str) -> String {
 
 impl LiveApp {
     #[must_use]
-    pub fn sync_applied(&self) -> bool {
+    pub const fn sync_applied(&self) -> bool {
         matches!(self.sync, Some(SyncStatus::Synced { .. }))
     }
 
@@ -80,7 +81,7 @@ impl LiveApp {
         }
     }
 
-    pub(super) fn sync_heard(&mut self, status: &SyncStatus) {
+    pub(super) const fn sync_heard(&mut self, status: &SyncStatus) {
         if matches!(status, SyncStatus::Synced { .. }) {
             self.sync_wait.overdue = false;
             self.sync_wait.since = None;

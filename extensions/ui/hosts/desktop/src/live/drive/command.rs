@@ -106,13 +106,13 @@ pub fn keys_of(line: &str) -> Vec<KeyEvent> {
             |event| vec![event],
         );
     }
-    match command.key.as_deref().and_then(named) {
-        Some(key) => vec![press(key)],
-        None => {
+    command.key.as_deref().and_then(named).map_or_else(
+        || {
             tracing::warn!(line, "a drive command names no text and no known key");
             Vec::new()
         },
-    }
+        |key| vec![press(key)],
+    )
 }
 
 #[cfg(test)]
@@ -131,8 +131,8 @@ mod tests {
                 ..
             }]
         ));
-        assert!(keys_of(r#"{"key": "Hyper"}"#).is_empty());
-        assert!(keys_of("not json").is_empty());
+        assert_eq!(keys_of(r#"{"key": "Hyper"}"#).len(), 0);
+        assert_eq!(keys_of("not json").len(), 0);
     }
 
     #[test]
@@ -160,8 +160,8 @@ mod tests {
             &keys[..],
             [KeyEvent { key: Key::Enter, mods }] if mods.cmd && mods.shift
         ));
-        assert!(keys_of(r#"{"chord": "Hyper+K"}"#).is_empty());
-        assert!(keys_of(r#"{"chord": "Mod+Nowhere"}"#).is_empty());
-        assert!(keys_of(r#"{"chord": ""}"#).is_empty());
+        assert_eq!(keys_of(r#"{"chord": "Hyper+K"}"#).len(), 0);
+        assert_eq!(keys_of(r#"{"chord": "Mod+Nowhere"}"#).len(), 0);
+        assert_eq!(keys_of(r#"{"chord": ""}"#).len(), 0);
     }
 }

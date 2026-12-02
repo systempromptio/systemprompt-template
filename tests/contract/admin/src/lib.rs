@@ -90,8 +90,6 @@ mod route_source;
 #[cfg(test)]
 mod secrets_contract;
 #[cfg(test)]
-mod seed;
-#[cfg(test)]
 mod self_service_contract;
 #[cfg(test)]
 mod share_contract;

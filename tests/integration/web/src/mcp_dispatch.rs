@@ -12,8 +12,6 @@
 use std::sync::Arc;
 
 use rmcp::model::CallToolRequestParams;
-use sqlx::PgPool;
-use systemprompt::database::Database;
 use systemprompt::governance::policy::secrets::SecretScannerCell;
 use systemprompt::identifiers::{AgentName, ContextId, SessionId, TraceId};
 use systemprompt::mcp::repository::ToolUsageRepository;
@@ -21,14 +19,7 @@ use systemprompt::mcp::services::ui_renderer::UiRendererRegistry;
 use systemprompt::mcp::{ArtifactIngest, McpToolExecutor};
 use systemprompt::models::mcp::ClientProfile;
 
-use template_test_common::TempDb;
-
-fn db_pool(pool: &Arc<PgPool>) -> systemprompt::database::DbPool {
-    Arc::new(Database::from_pools(
-        Arc::clone(pool),
-        Some(Arc::clone(pool)),
-    ))
-}
+use template_test_common::{TempDb, db_pool};
 
 fn ingest(db_pool: &systemprompt::database::DbPool) -> Arc<ArtifactIngest> {
     Arc::new(ArtifactIngest::from_db(
@@ -63,10 +54,9 @@ fn request_context() -> systemprompt::models::execution::context::RequestContext
 }
 
 fn call(tool: &'static str, arguments: serde_json::Value) -> CallToolRequestParams {
-    let object = arguments
-        .as_object()
-        .expect("tool arguments are a JSON object")
-        .clone();
+    let serde_json::Value::Object(object) = arguments else {
+        panic!("tool arguments are a JSON object");
+    };
     CallToolRequestParams::new(tool).with_arguments(object)
 }
 

@@ -5,12 +5,12 @@ use crate::env::AdminEnv;
 
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
-use sqlx::PgPool;
 
 use crate::error::AdminResult;
+use crate::repositories::SyncRepository;
 use crate::repositories::sync::plane::SyncPlane;
 use crate::repositories::sync::sources::build_sources;
-use crate::repositories::sync::state::find_sync_state;
+
 
 pub const MANIFEST_FORMAT: u32 = 1;
 
@@ -54,35 +54,37 @@ impl std::fmt::Debug for ExportedPlane<'_> {
     }
 }
 
-pub async fn build_manifest(
-    env: &AdminEnv,
-    pool: &PgPool,
-    actor: &str,
-    exported: &[ExportedPlane<'_>],
-) -> AdminResult<ArchiveManifest> {
-    let sources = build_sources(env);
-    let mut planes = Vec::with_capacity(exported.len());
-    for e in exported {
-        let state = find_sync_state(pool, e.plane.id()).await?;
-        planes.push(ManifestPlane {
-            id: e.plane.id().to_owned(),
-            file: e.plane.source_file().to_owned(),
-            declared_hash: state.as_ref().map(|s| s.declared_hash.clone()),
-            applied_hash: state.as_ref().and_then(|s| s.applied_hash.clone()),
-            applied_mode: state.as_ref().and_then(|s| s.applied_mode.clone()),
-            applied_at: state.as_ref().and_then(|s| s.applied_at),
-            row_count: e.row_count,
-        });
+impl SyncRepository {
+    pub async fn build_manifest(
+        &self,
+        env: &AdminEnv,
+        actor: &str,
+        exported: &[ExportedPlane<'_>],
+    ) -> AdminResult<ArchiveManifest> {
+        let sources = build_sources(env);
+        let mut planes = Vec::with_capacity(exported.len());
+        for e in exported {
+            let state = self.find_sync_state(e.plane.id()).await?;
+            planes.push(ManifestPlane {
+                id: e.plane.id().to_owned(),
+                file: e.plane.source_file().to_owned(),
+                declared_hash: state.as_ref().map(|s| s.declared_hash.clone()),
+                applied_hash: state.as_ref().and_then(|s| s.applied_hash.clone()),
+                applied_mode: state.as_ref().and_then(|s| s.applied_mode.clone()),
+                applied_at: state.as_ref().and_then(|s| s.applied_at),
+                row_count: e.row_count,
+            });
+        }
+        Ok(ArchiveManifest {
+            format: MANIFEST_FORMAT,
+            release: env!("CARGO_PKG_VERSION").to_owned(),
+            exported_at: Utc::now(),
+            exported_by: actor.to_owned(),
+            base_tree_hash: sources.base.tree_hash,
+            composed_hash: sources.composed_hash,
+            planes,
+        })
     }
-    Ok(ArchiveManifest {
-        format: MANIFEST_FORMAT,
-        release: env!("CARGO_PKG_VERSION").to_owned(),
-        exported_at: Utc::now(),
-        exported_by: actor.to_owned(),
-        base_tree_hash: sources.base.tree_hash,
-        composed_hash: sources.composed_hash,
-        planes,
-    })
 }
 
 pub fn render_manifest(manifest: &ArchiveManifest) -> AdminResult<String> {

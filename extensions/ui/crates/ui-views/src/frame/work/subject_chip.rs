@@ -96,7 +96,7 @@ pub fn subject_chip<S: 'static>(
     .kind(IconButtonKind::Ghost)
     .size(control_size(size))
     .view(t, move |state: &mut S| {
-        send(state, WorkIntent::ClearBinding)
+        send(state, WorkIntent::ClearBinding);
     });
     Some(
         row()

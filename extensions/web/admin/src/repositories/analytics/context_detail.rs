@@ -16,12 +16,12 @@
 //! re-exported here so a caller that reads a context reads it whole.
 
 use chrono::{DateTime, Utc};
-use sqlx::PgPool;
 use systemprompt::identifiers::{
     AiRequestId, AiToolCallId, ContextId, GatewayConversationId, SessionId, TraceId, UserId,
 };
 
-pub use super::context_tool_calls::{ContextToolCallRow, list_tool_calls_for_requests};
+pub use super::context_tool_calls::ContextToolCallRow;
+use crate::repositories::AnalyticsRepository;
 
 // Why: a conversation of any sane size fits well inside this; the cap only
 // exists so a runaway context cannot pull an unbounded result set into memory.
@@ -101,13 +101,14 @@ pub struct ContextMessageRow {
     pub created_at: DateTime<Utc>,
 }
 
-pub async fn find_context_header(
-    pool: &PgPool,
-    context_id: &ContextId,
-) -> Result<Option<ContextHeader>, sqlx::Error> {
-    sqlx::query_as!(
-        ContextHeader,
-        r#"
+impl AnalyticsRepository {
+    pub async fn find_context_header(
+        &self,
+        context_id: &ContextId,
+    ) -> Result<Option<ContextHeader>, sqlx::Error> {
+        sqlx::query_as!(
+            ContextHeader,
+            r#"
         SELECT
             COALESCE(c.context_id, r.context_id)  AS "context_id!: ContextId",
             COALESCE(c.user_id, r.user_id)        AS "user_id?: UserId",
@@ -136,17 +137,17 @@ pub async fn find_context_header(
         WHERE COALESCE(c.context_id, r.context_id) = $1
         LIMIT 1
         "#,
-        context_id.as_str()
-    )
-    .fetch_optional(pool)
-    .await
-}
+            context_id.as_str()
+        )
+        .fetch_optional(&self.pool)
+        .await
+    }
 
-pub async fn get_context_kpis(
-    pool: &PgPool,
-    context_id: &ContextId,
-) -> Result<ContextKpis, sqlx::Error> {
-    let row = sqlx::query!(
+    pub async fn get_context_kpis(
+        &self,
+        context_id: &ContextId,
+    ) -> Result<ContextKpis, sqlx::Error> {
+        let row = sqlx::query!(
         r#"
         SELECT
             COUNT(*)::bigint                                   AS "request_count!",
@@ -178,33 +179,33 @@ pub async fn get_context_kpis(
         "#,
         context_id.as_str()
     )
-    .fetch_one(pool)
+    .fetch_one(&self.pool)
     .await?;
-    Ok(ContextKpis {
-        request_count: row.request_count,
-        trace_count: row.trace_count,
-        error_count: row.error_count,
-        total_input_tokens: row.total_input_tokens,
-        total_cache_read_tokens: row.total_cache_read_tokens,
-        total_cache_creation_tokens: row.total_cache_creation_tokens,
-        total_output_tokens: row.total_output_tokens,
-        total_cost_microdollars: row.total_cost_microdollars,
-        first_request_at: row.first_request_at,
-        last_request_at: row.last_request_at,
-        model: row.model,
-        turn_count: row.turn_count,
-        side_call_count: row.side_call_count,
-        side_call_cost_microdollars: row.side_call_cost_microdollars,
-        tool_call_count: row.tool_call_count,
-        models: row.models,
-    })
-}
+        Ok(ContextKpis {
+            request_count: row.request_count,
+            trace_count: row.trace_count,
+            error_count: row.error_count,
+            total_input_tokens: row.total_input_tokens,
+            total_cache_read_tokens: row.total_cache_read_tokens,
+            total_cache_creation_tokens: row.total_cache_creation_tokens,
+            total_output_tokens: row.total_output_tokens,
+            total_cost_microdollars: row.total_cost_microdollars,
+            first_request_at: row.first_request_at,
+            last_request_at: row.last_request_at,
+            model: row.model,
+            turn_count: row.turn_count,
+            side_call_count: row.side_call_count,
+            side_call_cost_microdollars: row.side_call_cost_microdollars,
+            tool_call_count: row.tool_call_count,
+            models: row.models,
+        })
+    }
 
-pub async fn list_context_requests(
-    pool: &PgPool,
-    context_id: &ContextId,
-) -> Result<Vec<ContextRequestRow>, sqlx::Error> {
-    let mut rows = sqlx::query_as!(
+    pub async fn list_context_requests(
+        &self,
+        context_id: &ContextId,
+    ) -> Result<Vec<ContextRequestRow>, sqlx::Error> {
+        let mut rows = sqlx::query_as!(
         ContextRequestRow,
         r#"
         SELECT
@@ -233,26 +234,26 @@ pub async fn list_context_requests(
         context_id.as_str(),
         REQUEST_CAP
     )
-    .fetch_all(pool)
+    .fetch_all(&self.pool)
     .await?;
-    // Why: the cap has to fall on the OLDEST requests, never the newest. The
-    // transcript is built from the latest request of each thread, so a
-    // cap taken ascending drops exactly the rows the reader needs and the page
-    // renders empty while the KPI tiles still report the real totals.
-    rows.reverse();
-    Ok(rows)
-}
-
-pub async fn list_messages_for_requests(
-    pool: &PgPool,
-    request_ids: &[String],
-) -> Result<Vec<ContextMessageRow>, sqlx::Error> {
-    if request_ids.is_empty() {
-        return Ok(Vec::new());
+        // Why: the cap has to fall on the OLDEST requests, never the newest. The
+        // transcript is built from the latest request of each thread, so a
+        // cap taken ascending drops exactly the rows the reader needs and the page
+        // renders empty while the KPI tiles still report the real totals.
+        rows.reverse();
+        Ok(rows)
     }
-    sqlx::query_as!(
-        ContextMessageRow,
-        r#"
+
+    pub async fn list_messages_for_requests(
+        &self,
+        request_ids: &[String],
+    ) -> Result<Vec<ContextMessageRow>, sqlx::Error> {
+        if request_ids.is_empty() {
+            return Ok(Vec::new());
+        }
+        sqlx::query_as!(
+            ContextMessageRow,
+            r#"
         SELECT
             m.request_id      AS "request_id!: AiRequestId",
             m.role            AS "role!",
@@ -266,8 +267,9 @@ pub async fn list_messages_for_requests(
         WHERE m.request_id = ANY($1)
         ORDER BY r.created_at ASC, m.sequence_number ASC
         "#,
-        request_ids
-    )
-    .fetch_all(pool)
-    .await
+            request_ids
+        )
+        .fetch_all(&self.pool)
+        .await
+    }
 }

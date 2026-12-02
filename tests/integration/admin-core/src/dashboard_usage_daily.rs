@@ -10,13 +10,12 @@
 
 use chrono::Utc;
 use systemprompt::identifiers::UserId;
-use systemprompt_web_admin::repositories::dashboard::usage_aggregations::{
-    DailyAggregationParams, upsert_daily_aggregation,
-};
+use systemprompt_web_admin::repositories::AdminRepositories;
+use systemprompt_web_admin::repositories::dashboard::usage_aggregations::DailyAggregationParams;
 use systemprompt_web_admin::types::{EVENT_POST_TOOL_USE, EVENT_POST_TOOL_USE_FAILURE};
 
-use crate::fixtures::{insert_user, unclaimed_email, unique};
 use template_test_common::TempDb;
+use template_test_common::seed::{insert_user, unclaimed_email, unique};
 
 struct DailyRow {
     event_count: i64,
@@ -44,14 +43,19 @@ async fn read_daily(pool: &sqlx::PgPool, user_id: &UserId) -> Vec<DailyRow> {
     .collect()
 }
 
+async fn upsert(db: &TempDb, params: &DailyAggregationParams<'_>) {
+    AdminRepositories::new(&db.pool)
+        .dashboard
+        .upsert_daily_aggregation(params)
+        .await;
+}
+
 fn daily_params<'a>(
-    pool: &'a sqlx::PgPool,
     user_id: &'a UserId,
     date: &'a chrono::NaiveDate,
     event_type: &'a str,
 ) -> DailyAggregationParams<'a> {
     DailyAggregationParams {
-        pool,
         user_id,
         date,
         event_type,
@@ -72,7 +76,7 @@ async fn upsert_daily_aggregation_inserts_the_first_event_of_the_day() {
     let user = insert_user(&db.pool, &unique("user"), &unclaimed_email("daily")).await;
     let date = Utc::now().date_naive();
 
-    upsert_daily_aggregation(&daily_params(&db.pool, &user, &date, EVENT_POST_TOOL_USE)).await;
+    upsert(&db, &daily_params(&user, &date, EVENT_POST_TOOL_USE)).await;
 
     let rows = read_daily(&db.pool, &user).await;
     assert_eq!(rows.len(), 1);
@@ -92,7 +96,7 @@ async fn upsert_daily_aggregation_accumulates_into_one_row_per_tool_and_day() {
     let date = Utc::now().date_naive();
 
     for _ in 0..3 {
-        upsert_daily_aggregation(&daily_params(&db.pool, &user, &date, EVENT_POST_TOOL_USE)).await;
+        upsert(&db, &daily_params(&user, &date, EVENT_POST_TOOL_USE)).await;
     }
 
     let rows = read_daily(&db.pool, &user).await;
@@ -109,11 +113,11 @@ async fn upsert_daily_aggregation_counts_errors_separately_from_events() {
     };
     let user = insert_user(&db.pool, &unique("user"), &unclaimed_email("dailyerr")).await;
     let date = Utc::now().date_naive();
-    let mut params = daily_params(&db.pool, &user, &date, EVENT_POST_TOOL_USE);
+    let mut params = daily_params(&user, &date, EVENT_POST_TOOL_USE);
     params.is_error = true;
 
-    upsert_daily_aggregation(&params).await;
-    upsert_daily_aggregation(&params).await;
+    upsert(&db, &params).await;
+    upsert(&db, &params).await;
 
     let rows = read_daily(&db.pool, &user).await;
     assert_eq!(rows[0].event_count, 2);
@@ -128,13 +132,13 @@ async fn upsert_daily_aggregation_keeps_a_null_tool_name_on_its_own_row() {
     };
     let user = insert_user(&db.pool, &unique("user"), &unclaimed_email("dailynull")).await;
     let date = Utc::now().date_naive();
-    let with_tool = daily_params(&db.pool, &user, &date, EVENT_POST_TOOL_USE);
+    let with_tool = daily_params(&user, &date, EVENT_POST_TOOL_USE);
     let mut without_tool = with_tool;
     without_tool.tool_name = None;
 
-    upsert_daily_aggregation(&with_tool).await;
-    upsert_daily_aggregation(&without_tool).await;
-    upsert_daily_aggregation(&without_tool).await;
+    upsert(&db, &with_tool).await;
+    upsert(&db, &without_tool).await;
+    upsert(&db, &without_tool).await;
 
     let rows = read_daily(&db.pool, &user).await;
     assert_eq!(rows.len(), 2, "COALESCE(tool_name, '') keys the two apart");
@@ -151,13 +155,11 @@ async fn upsert_daily_aggregation_keeps_separate_rows_per_event_type() {
     let user = insert_user(&db.pool, &unique("user"), &unclaimed_email("dailytypes")).await;
     let date = Utc::now().date_naive();
 
-    upsert_daily_aggregation(&daily_params(&db.pool, &user, &date, EVENT_POST_TOOL_USE)).await;
-    upsert_daily_aggregation(&daily_params(
-        &db.pool,
-        &user,
-        &date,
-        EVENT_POST_TOOL_USE_FAILURE,
-    ))
+    upsert(&db, &daily_params(&user, &date, EVENT_POST_TOOL_USE)).await;
+    upsert(
+        &db,
+        &daily_params(&user, &date, EVENT_POST_TOOL_USE_FAILURE),
+    )
     .await;
 
     assert_eq!(read_daily(&db.pool, &user).await.len(), 2);

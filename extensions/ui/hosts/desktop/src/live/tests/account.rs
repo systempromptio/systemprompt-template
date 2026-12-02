@@ -12,12 +12,12 @@ use super::{session, signed_in};
 fn signing_out_from_the_gate_ends_the_session_and_clears_the_account() {
     let mut app = signed_in();
     app.models_loaded = true;
-    app.tabs.push(session(1));
+    app.opened.select(&session(1));
     app.gate = Some(Gate::at(SignInStage::Welcome));
     gate::apply(&mut app, SignInIntent::SignOut);
     assert!(matches!(&app.take_effects()[..], [Effect::SignOut(_)]));
     app.on(Event::SignedOut(Ok(())));
-    assert!(app.tabs.is_empty());
+    assert_eq!(app.opened.ids(), []);
     assert!(!app.models_loaded);
     assert!(app.open.is_none());
     assert!(!app.live);
@@ -35,7 +35,7 @@ fn the_frame_s_sign_out_ends_the_session_of_the_active_account() {
 #[test]
 fn a_sign_out_that_failed_says_why_and_keeps_the_window() {
     let mut app = signed_in();
-    app.tabs.push(session(1));
+    app.opened.select(&session(1));
     app.on(Event::SignedOut(Err(
         "the credential store is locked".to_owned()
     )));
@@ -43,5 +43,5 @@ fn a_sign_out_that_failed_says_why_and_keeps_the_window() {
         app.settings.failure.as_deref(),
         Some("the credential store is locked")
     );
-    assert_eq!(app.tabs, vec![session(1)]);
+    assert_eq!(app.opened.ids(), [session(1)]);
 }

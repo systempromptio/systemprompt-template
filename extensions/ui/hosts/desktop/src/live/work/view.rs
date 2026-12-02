@@ -1,11 +1,14 @@
-//! The working pane as the shell draws it: the body for the subject shown
-//! (a destination's list, a document's preview under its proposed changes,
-//! an artifact, a change's diff, the session's details, a fact, a decision
-//! or a notice), built from what the window holds by the views the
-//! destinations already draw (a decision and a notice as their
-//! destination's own views over that one item); the pane's chrome around it,
-//! which Escape sends back and then closes; the subject chip over the
-//! composer; and the fit of the window's width.
+//! The working pane as the shell draws it:
+//!
+//! the body for the subject shown (a destination's list, a document's preview
+//! under its proposed changes, an artifact, a change's diff, the session's
+//! details, a fact, a decision or a notice), built from what the window holds
+//! by the views the destinations already draw (a decision and a notice as their
+//! destination's own views over that one item);
+//!
+//! the pane's frame around it, offering the admitted destinations while empty,
+//! which Escape sends back and then closes; the subject chip over the composer;
+//! and the fit of the window's width.
 
 use chrono::{Local, Utc};
 use systemprompt_ui_views::artifact::{ArtifactHost, FormDraft, artifact};
@@ -17,7 +20,7 @@ use systemprompt_ui_views::drive::{
     DriveHost, DrivePage, ReplyBox, drive_page, drive_preview_replying, proposals,
 };
 use systemprompt_ui_views::frame::work::{
-    DestinationView, Fit, WorkSubject, fit, subject_chip, work_pane,
+    DestinationView, Fit, WorkSubject, fit, subject_chip, work_pane_offering,
 };
 use systemprompt_ui_views::frame::{SizeClass, details_panel_with};
 use systemprompt_ui_views::governance::detail;
@@ -27,19 +30,19 @@ use super::super::destinations::{brain, drive, governance, notifications};
 use super::super::{LiveApp, intents as live_intents};
 use super::{forms, intents, strings};
 
-fn drive_read(app: &LiveApp) -> &DrivePage {
+const fn drive_read(app: &LiveApp) -> &DrivePage {
     &app.drive.page
 }
 
-fn drive_search(app: &mut LiveApp) -> &mut TextEdit {
+const fn drive_search(app: &mut LiveApp) -> &mut TextEdit {
     &mut app.drive.search
 }
 
-fn reply_text(app: &mut LiveApp) -> &mut TextEdit {
+const fn reply_text(app: &mut LiveApp) -> &mut TextEdit {
     &mut app.drive.threads.reply
 }
 
-fn brain_search(app: &mut LiveApp) -> &mut TextEdit {
+const fn brain_search(app: &mut LiveApp) -> &mut TextEdit {
     &mut app.brain.search
 }
 
@@ -77,18 +80,26 @@ fn drive_list(app: &LiveApp, t: &'static Tokens, size: SizeClass) -> El {
 
 fn brain_body(app: &LiveApp, t: &'static Tokens, size: SizeClass, fact: bool) -> El {
     let model = app.brain.model(brain::admitted(app), Utc::now());
-    match model.open.as_ref().filter(|_| fact) {
-        Some(open) => fact_detail(t, open, size, brain::intent),
-        None => brain_page(t, &model, &app.brain.search, BRAIN_HOST, size),
-    }
+    model.open.as_ref().filter(|_| fact).map_or_else(
+        || brain_page(t, &model, &app.brain.search, BRAIN_HOST, size),
+        |open| fact_detail(t, open, size, brain::intent),
+    )
 }
 
 fn governance_body(app: &LiveApp, t: &'static Tokens, size: SizeClass) -> El {
-    let model = app.governance.model(
+    let mut model = app.governance.model(
         governance::admission(app),
         governance::line(app),
         Utc::now(),
     );
+    // Why: a group is named by its session's title, as the sidebar names it.
+    for d in &mut model.decisions {
+        d.group = d
+            .group
+            .as_deref()
+            .and_then(|id| systemprompt_engine::store::SessionId::parse(id).ok())
+            .and_then(|id| app.sessions.get(&id).map(|s| s.title.clone()));
+    }
     detail(t, &model, size, governance::intent)
 }
 
@@ -126,10 +137,10 @@ fn notices_body(app: &LiveApp, t: &'static Tokens, size: SizeClass) -> El {
     let model = app
         .notices
         .model(&app.sessions, Utc::now(), Local::now().date_naive());
-    match &model.opening {
-        Some(state) => opening(t, state, size, notifications::intent),
-        None => inbox(t, &model, size, notifications::intent),
-    }
+    model.opening.as_ref().map_or_else(
+        || inbox(t, &model, size, notifications::intent),
+        |state| opening(t, state, size, notifications::intent),
+    )
 }
 
 // Why: the preview, with the changes waiting on the document over it.
@@ -154,7 +165,7 @@ fn document_body(app: &LiveApp, t: &'static Tokens, id: &str, size: SizeClass) -
         .key("work-document")
         .w_full()
         .gap(t.layout.space.sm)
-        .child(proposals(t, id, cards, size, intents::work))
+        .child(proposals(t, id, cards, size, drive::intent))
         .child(preview)
 }
 
@@ -170,7 +181,7 @@ fn artifact_body(
     };
     let empty = FormDraft::default();
     let held = app.work.drafts.get(id).map_or(&empty, |d| &d.draft);
-    artifact(t, view, held, layer, ARTIFACT_HOST, size)
+    artifact(t, (view, held), layer, ARTIFACT_HOST, size)
 }
 
 fn details_body(app: &LiveApp, t: &'static Tokens, size: SizeClass) -> El {
@@ -210,11 +221,18 @@ pub fn pane_body(t: &'static Tokens, app: &LiveApp, size: SizeClass, layer: &mut
 #[must_use]
 pub fn pane(t: &'static Tokens, app: &LiveApp, size: SizeClass, layer: &mut Vec<El>) -> El {
     let body = pane_body(t, app, size, layer);
+    let offered = super::super::layers::admitted_views(app);
     col()
         .key("work-pane-keys")
         .w_full()
         .h_full()
-        .child(work_pane(t, &app.work.pane, body, size, intents::work))
+        .child(work_pane_offering(
+            t,
+            &app.work.pane,
+            body,
+            &offered,
+            (size, intents::work),
+        ))
         .on_key(|s: &mut LiveApp, ev: &KeyEvent, _| {
             if matches!(ev.key, Key::Escape) && !s.work.pane.is_empty() {
                 super::leave(s);

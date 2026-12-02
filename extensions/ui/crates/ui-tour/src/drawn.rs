@@ -1,14 +1,20 @@
-//! Every element a frame draws, keyed or not, with what the native rules
-//! read: its role, its text and the family that drew it, its box, whether it
-//! draws a box of its own, an edge, an outline set off from its fill, its
-//! corner radius, whether it takes focus and shows the keyboard ring, paints
-//! above its siblings or is open. The layout
-//! rules read only keyed elements (`layout::Geometry`); a keycap or a
-//! glyph of a rolling figure has no key, so the native rules read this.
+//! Every element a frame draws, keyed or not, with what the native rules read:
+//!
+//! its role, its text and the family that drew it, its box, whether it draws a
+//! box of its own, an edge, an outline set off from its fill, its corner
+//! radius, whether it takes focus and shows the keyboard ring, paints above its
+//! siblings or is open.
+//!
+//! The layout rules read only keyed elements (`layout::Geometry`); a keycap or
+//! a glyph of a rolling figure has no key, so the native rules read this.
 
 use systemprompt_ui_components::theme::rune::ElementInfo;
 
 #[derive(Debug, Clone, Default, PartialEq)]
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "independent flags a host sets one by one"
+)]
 pub struct Drawn {
     pub path: String,
     pub parent: Option<usize>,

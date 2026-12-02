@@ -119,7 +119,7 @@ fn notice_intent(n: &DockNotice, ev: &KeyEvent) -> Option<DockIntent> {
 
 // Why: a notice or a review lowers at any size so the person keeps
 // writing; anything else lowers only as the Compact sheet does.
-fn lowers(head: &DockRequest, size: SizeClass) -> bool {
+const fn lowers(head: &DockRequest, size: SizeClass) -> bool {
     size.is_compact() || matches!(head, DockRequest::Notice(_) | DockRequest::Review(_))
 }
 
@@ -208,7 +208,7 @@ pub(super) fn on_key<S: 'static>(
     if let Some(DockRequest::Approval(a)) = dock.head()
         && a.phase == ApprovalPhase::GivingReason
     {
-        tx.focus_when_shown(format!("dock-reason-{}", a.call), true);
+        tx.focus_when_shown(format!("dock-reason-{}-input", a.call), true);
         return true;
     }
     let asking = dock.requests().iter().any(|r| !r.in_flight());

@@ -6,35 +6,12 @@
 //! `storage/files/downloads`, which is served straight from storage and must
 //! not be copied.
 
-use std::path::{Path, PathBuf};
-use systemprompt::extension::{AssetPaths, AssetType};
+use std::path::Path;
+use systemprompt::extension::AssetType;
 use systemprompt_web_site::assets::css::css_assets;
 use systemprompt_web_site::assets::js_services::public_js_assets;
 use systemprompt_web_site::web_assets;
-
-struct FakePaths {
-    storage: PathBuf,
-    dist: PathBuf,
-}
-
-impl FakePaths {
-    fn new() -> Self {
-        Self {
-            storage: PathBuf::from("/srv/storage/files"),
-            dist: PathBuf::from("/srv/web/dist"),
-        }
-    }
-}
-
-impl AssetPaths for FakePaths {
-    fn storage_files(&self) -> &Path {
-        &self.storage
-    }
-
-    fn web_dist(&self) -> &Path {
-        &self.dist
-    }
-}
+use template_test_common::fixture::FakeAssetPaths;
 
 #[test]
 fn css_sources_hang_off_the_storage_css_root_and_publish_under_css() {
@@ -79,9 +56,12 @@ fn javascript_sources_hang_off_the_storage_js_root_and_publish_under_js() {
 
 #[test]
 fn the_full_manifest_has_unique_destinations_and_skips_client_downloads() {
-    let assets = web_assets(&FakePaths::new());
+    let assets = web_assets(&FakeAssetPaths::default());
 
-    let mut destinations: Vec<&str> = assets.iter().map(|a| a.destination()).collect();
+    let mut destinations: Vec<&str> = assets
+        .iter()
+        .map(systemprompt::extension::AssetDefinition::destination)
+        .collect();
     destinations.sort_unstable();
     let count = destinations.len();
     destinations.dedup();

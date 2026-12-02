@@ -15,12 +15,10 @@ mod links;
 mod queue;
 mod reads;
 
-pub use digest::{DigestScope, DigestTotals, ReportDigest, get_report_digest, render_digest_text};
+pub use digest::{DigestScope, DigestTotals, ReportDigest, render_digest_text};
 pub use links::evidence_href;
-pub use queue::{
-    NewReport, ReportCompletion, fail_report, insert_report_request, update_report_completion,
-};
-pub use reads::{find_latest_generated_report, find_report, list_reports};
+pub use queue::{NewReport, ReportCompletion};
+
 
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};

@@ -18,13 +18,16 @@ impl IntoMake<Self> for DockIntent {
     }
 }
 
-pub const APPROVE_KEYS: &str = "Enter";
-pub const DENY_KEYS: &str = "D";
-pub const ALWAYS_KEYS: &str = "A";
-pub const REASON_KEYS: &str = "R";
-pub const PREVIOUS_KEYS: &str = "[";
-pub const NEXT_KEYS: &str = "]";
-pub const EXPAND_KEYS: &str = "E";
+pub(crate) const APPROVE_KEYS: &str = "Enter";
+pub(crate) const DENY_KEYS: &str = "D";
+pub(crate) const ALWAYS_KEYS: &str = "A";
+pub(crate) const REASON_KEYS: &str = "R";
+pub(crate) const PREVIOUS_KEYS: &str = "[";
+pub(crate) const NEXT_KEYS: &str = "]";
+pub(crate) const EXPAND_KEYS: &str = "E";
+
+const OFFLINE: NoticeKind = NoticeKind::Offline;
+const SEND_FAILED: NoticeKind = NoticeKind::SendFailed;
 
 #[must_use]
 pub fn dock_bindings() -> Vec<Binding<DockIntent>> {
@@ -54,14 +57,8 @@ pub fn dock_bindings() -> Vec<Binding<DockIntent>> {
         palette(DockIntent::Widen, strings::WIDEN_PALETTE),
         palette(DockIntent::OpenReason, strings::REASON_PALETTE),
         palette(DockIntent::Restore, strings::RESTORE_PALETTE),
-        palette(
-            DockIntent::Retry(NoticeKind::Offline),
-            strings::RETRY_CONNECTION,
-        ),
-        palette(
-            DockIntent::Retry(NoticeKind::SendFailed),
-            strings::RETRY_SEND,
-        ),
+        palette(DockIntent::Retry(OFFLINE), strings::RETRY_CONNECTION),
+        palette(DockIntent::Retry(SEND_FAILED), strings::RETRY_SEND),
         palette(DockIntent::SignIn, strings::SIGN_IN_PALETTE),
         palette(DockIntent::EditDraft, strings::EDIT_DRAFT_PALETTE),
         palette(DockIntent::DiscardDraft, strings::DISCARD_DRAFT),

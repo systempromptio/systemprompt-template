@@ -1,7 +1,8 @@
-//! The live app's side of every press: the frame's, the composer's, the
-//! transcript's, the composer's place's and the picker's intents, each
-//! answered on the state at once and carried to the services as an effect
-//! where the engine must act.
+//! The live app's side of every press:
+//!
+//! the frame's, the composer's, the transcript's, the composer's place's and
+//! the picker's intents, each answered on the state at once and carried to the
+//! services as an effect where the engine must act.
 
 use systemprompt_harness::client::screen::governance::Fix;
 use systemprompt_ui_views::components::theme::rune::TextEdit;
@@ -92,6 +93,10 @@ pub fn composer(app: &mut LiveApp, intent: ComposerIntent) {
     }
 }
 
+#[expect(
+    clippy::needless_pass_by_value,
+    reason = "a callback signature takes it by value"
+)]
 pub fn transcript(app: &mut LiveApp, intent: TranscriptIntent) {
     pressed("transcript", &intent);
     let changed = app.transcript.apply(&intent);
@@ -126,6 +131,9 @@ pub fn dock(app: &mut LiveApp, intent: DockIntent) {
     pressed("dock", &intent);
     let changed = app.dock.apply(&intent);
     match intent {
+        DockIntent::OpenReason(RowRef(call)) if changed => {
+            app.push(Effect::FocusReason(format!("dock-reason-{call}-input")));
+        },
         DockIntent::Answer(RowRef(call)) | DockIntent::Dismiss(RowRef(call)) if changed => {
             app.send_answer(&call);
         },

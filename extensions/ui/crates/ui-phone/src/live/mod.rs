@@ -1,8 +1,9 @@
-//! [`Client`]: the live side of the phone. It owns the
-//! `systemprompt-mobile` composition and the feature surfaces the signed-in
-//! instance admits, registers one change callback per surface, and queues
-//! every snapshot for the UI thread, waking the host. The poll drains the
-//! queue ([`Client::drain`]) and hands it intents ([`Client::act`]), each
+//! [`Client`]: the live side of the phone.
+//!
+//! It owns the `systemprompt-mobile` composition and the feature surfaces the
+//! signed-in instance admits, registers one change callback per surface, and
+//! queues every snapshot for the UI thread, waking the host. The poll drains
+//! the queue ([`Client::drain`]) and hands it intents ([`Client::act`]), each
 //! run as one task on the library's runtime.
 //!
 //! An intent names a row by the string id the view drew; the client parses
@@ -209,6 +210,7 @@ impl Client {
     // Why: a state made again around this client (the activity recreated)
     // starts empty; every surface's current state is queued as its watch
     // would have, sign-in before session so the later one wins.
+    #[expect(clippy::explicit_into_iter_loop, reason = "consumes the queue")]
     pub fn replay(&self) {
         let updates = {
             let s = self.inner.surfaces();
@@ -245,9 +247,9 @@ impl Client {
             );
             updates
         };
-        updates
-            .into_iter()
-            .for_each(|update| self.inner.push(update));
+        for update in updates.into_iter() {
+            self.inner.push(update);
+        }
     }
 
     // Why: queues `intent` behind those already sent and starts the worker when

@@ -3,8 +3,10 @@
 
 use std::sync::Arc;
 
+use systemprompt::content::ContentRepositories;
 use systemprompt::content::contract::ContentSlot;
 use systemprompt::extension::prelude::*;
+use systemprompt_web_content::EnrichmentProcessor;
 use systemprompt_web_shared::config_loader::branding_config;
 use systemprompt_web_site::config_loader;
 use systemprompt_web_site::partials::{
@@ -16,6 +18,7 @@ use systemprompt_web_site::partials_animations::{
     RustMeshAnimationPartialRenderer,
 };
 
+use crate::extension::enrichment_repository;
 use crate::homepage::{HomepagePageDataProvider, HomepagePrerenderer};
 use crate::navigation::NavigationPageDataProvider;
 use crate::{
@@ -67,8 +70,17 @@ pub(crate) fn contribute_content(c: &mut Contributions<'_>) {
         .page_data_provider(|_r: &Resolved<'_>| -> Built<dyn PageDataProvider> {
             Ok(Some(Arc::new(DocsPageDataProvider::new())))
         })
-        .content_data_provider(|_r: &Resolved<'_>| -> Built<dyn ContentDataProvider> {
-            Ok(Some(Arc::new(DocsContentDataProvider::new())))
+        .content_data_provider(|r: &Resolved<'_>| -> Built<dyn ContentDataProvider> {
+            let content = r.get::<Arc<ContentRepositories>>()?.content.clone();
+            Ok(Some(Arc::new(DocsContentDataProvider::new(
+                content,
+                enrichment_repository(r)?,
+            ))))
+        })
+        .frontmatter_processor(|r: &Resolved<'_>| -> Built<dyn FrontmatterProcessor> {
+            Ok(Some(Arc::new(EnrichmentProcessor::new(
+                enrichment_repository(r)?,
+            ))))
         })
         .template_data_extender(|r: &Resolved<'_>| -> Built<dyn TemplateDataExtender> {
             let settings = services(r)?;

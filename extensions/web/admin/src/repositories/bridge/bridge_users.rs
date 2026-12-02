@@ -1,6 +1,6 @@
 //! Lookup of the user behind a bridge credential.
 
-use sqlx::PgPool;
+use crate::repositories::BridgeRepository;
 use systemprompt::identifiers::UserId;
 
 #[derive(Debug, Clone)]
@@ -12,23 +12,25 @@ pub struct BridgeIdentityRow {
     pub roles: Vec<String>,
 }
 
-pub async fn find_bridge_user(
-    pool: &PgPool,
-    user_id: &UserId,
-) -> Result<Option<BridgeIdentityRow>, sqlx::Error> {
-    let row = sqlx::query!(
-        r#"SELECT id, name, email, display_name,
+impl BridgeRepository {
+    pub async fn find_bridge_user(
+        &self,
+        user_id: &UserId,
+    ) -> Result<Option<BridgeIdentityRow>, sqlx::Error> {
+        let row = sqlx::query!(
+            r#"SELECT id, name, email, display_name,
                   COALESCE(roles, '{}') as "roles!: Vec<String>"
            FROM users WHERE id = $1"#,
-        user_id.as_str(),
-    )
-    .fetch_optional(pool)
-    .await?;
-    Ok(row.map(|r| BridgeIdentityRow {
-        id: r.id,
-        name: r.name,
-        email: r.email,
-        display_name: r.display_name,
-        roles: r.roles,
-    }))
+            user_id.as_str(),
+        )
+        .fetch_optional(&self.pool)
+        .await?;
+        Ok(row.map(|r| BridgeIdentityRow {
+            id: r.id,
+            name: r.name,
+            email: r.email,
+            display_name: r.display_name,
+            roles: r.roles,
+        }))
+    }
 }

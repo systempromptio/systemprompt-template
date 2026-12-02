@@ -1,0 +1,274 @@
+{
+  "story": "sidebar-density",
+  "purpose": "Seventeen sessions over three days: rows at the dense height, at least fourteen in view",
+  "nodes": [
+    {
+      "key": "session-list",
+      "role": "scroll-view",
+      "label": "Session list",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    },
+    {
+      "key": "nav-drawer",
+      "role": "dialog",
+      "label": "Sidebar"
+    },
+    {
+      "key": "sidebar",
+      "role": "navigation",
+      "label": "Sidebar",
+      "states": {
+        "expanded": true
+      }
+    },
+    {
+      "key": "app-menu",
+      "role": "button",
+      "label": "Menu"
+    },
+    {
+      "key": "close-drawer",
+      "role": "button",
+      "label": "Close sidebar",
+      "states": {
+        "expanded": true
+      }
+    },
+    {
+      "key": "new-session",
+      "role": "button",
+      "label": "New session"
+    },
+    {
+      "key": "home",
+      "role": "button",
+      "label": "Home"
+    },
+    {
+      "key": "open-sessions",
+      "role": "list-box",
+      "label": "Open sessions"
+    },
+    {
+      "key": "open-ses_00000000000000000000000001",
+      "role": "list-box-option",
+      "label": "Fix the login flow"
+    },
+    {
+      "key": "open-close-ses_00000000000000000000000001",
+      "role": "button",
+      "label": "Close session"
+    },
+    {
+      "key": "open-ses_00000000000000000000000003",
+      "role": "list-box-option",
+      "label": "Review the sync errors"
+    },
+    {
+      "key": "open-close-ses_00000000000000000000000003",
+      "role": "button",
+      "label": "Close session"
+    },
+    {
+      "key": "search",
+      "role": "search",
+      "label": "Search"
+    },
+    {
+      "key": "input",
+      "role": "text-input",
+      "label": "Search sessions"
+    },
+    {
+      "key": "session-list-scroll-area",
+      "role": "list-box"
+    },
+    {
+      "key": "day-Today",
+      "role": "heading",
+      "label": "Today"
+    },
+    {
+      "key": "session-ses_00000000000000000000000001",
+      "role": "list-box-option",
+      "label": "Fix the login flow"
+    },
+    {
+      "key": "expander",
+      "role": "button",
+      "label": "Show subtasks"
+    },
+    {
+      "key": "session-ses_00000000000000000000000002",
+      "role": "list-box-option",
+      "label": "Write the release notes"
+    },
+    {
+      "key": "running",
+      "role": "status",
+      "label": "Running"
+    },
+    {
+      "key": "session-ses_00000000000000000000000003",
+      "role": "list-box-option",
+      "label": "Review the sync errors"
+    },
+    {
+      "key": "session-ses_00000000000000000000000004",
+      "role": "list-box-option",
+      "label": "Plan the phone build"
+    },
+    {
+      "key": "day-Yesterday",
+      "role": "heading",
+      "label": "Yesterday"
+    },
+    {
+      "key": "session-ses_00000000000000000000000005",
+      "role": "list-box-option",
+      "label": "Audit the gateway routes"
+    },
+    {
+      "key": "session-ses_00000000000000000000000006",
+      "role": "list-box-option",
+      "label": "Draft the pricing page"
+    },
+    {
+      "key": "session-ses_00000000000000000000000007",
+      "role": "list-box-option",
+      "label": "Tune the retry policy"
+    },
+    {
+      "key": "session-ses_00000000000000000000000008",
+      "role": "list-box-option",
+      "label": "Migrate the session store"
+    },
+    {
+      "key": "session-ses_00000000000000000000000009",
+      "role": "list-box-option",
+      "label": "Map the approval flow"
+    },
+    {
+      "key": "day-PreviousWeek",
+      "role": "heading",
+      "label": "Previous 7 days"
+    },
+    {
+      "key": "session-ses_0000000000000000000000000a",
+      "role": "list-box-option",
+      "label": "Trim the bundle size"
+    },
+    {
+      "key": "session-ses_0000000000000000000000000b",
+      "role": "list-box-option",
+      "label": "Profile the cold start"
+    },
+    {
+      "key": "session-ses_0000000000000000000000000c",
+      "role": "list-box-option",
+      "label": "Port the theme tokens"
+    },
+    {
+      "key": "session-ses_0000000000000000000000000d",
+      "role": "list-box-option",
+      "label": "Check the contrast ratios"
+    },
+    {
+      "key": "session-ses_0000000000000000000000000e",
+      "role": "list-box-option",
+      "label": "Rename the billing module"
+    },
+    {
+      "key": "session-ses_0000000000000000000000000f",
+      "role": "list-box-option",
+      "label": "Write the upgrade guide"
+    },
+    {
+      "key": "session-ses_00000000000000000000000010",
+      "role": "list-box-option",
+      "label": "Sort the flaky tests"
+    },
+    {
+      "key": "session-ses_00000000000000000000000011",
+      "role": "list-box-option",
+      "label": "Index the audit table"
+    },
+    {
+      "key": "destinations",
+      "role": "list",
+      "label": "Destinations"
+    },
+    {
+      "key": "destination-approvals",
+      "role": "link",
+      "label": "Approvals, 2"
+    },
+    {
+      "key": "destination-inbox",
+      "role": "link",
+      "label": "Inbox, 5"
+    },
+    {
+      "key": "destination-drive",
+      "role": "link",
+      "label": "Drive"
+    },
+    {
+      "key": "destination-settings",
+      "role": "link",
+      "label": "Settings"
+    },
+    {
+      "key": "account",
+      "role": "toolbar",
+      "label": "Account and instance"
+    },
+    {
+      "key": "instance",
+      "role": "button",
+      "label": "Production"
+    }
+  ],
+  "focus": [
+    "close-drawer",
+    "new-session",
+    "home",
+    "open-ses_00000000000000000000000001",
+    "input",
+    "session-ses_00000000000000000000000001",
+    "destination-approvals",
+    "instance",
+    "app-menu"
+  ],
+  "layout": [
+    {
+      "rule": "no_overflow",
+      "within": "main"
+    },
+    {
+      "rule": "no_overflow",
+      "within": "nav-drawer"
+    },
+    {
+      "rule": "min_size",
+      "min": 44
+    },
+    {
+      "rule": "one_primary"
+    },
+    {
+      "rule": "row_height",
+      "list": "section-Today/rows",
+      "min": 44,
+      "max": 52
+    }
+  ]
+}

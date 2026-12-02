@@ -1,16 +1,15 @@
 //! Formats a session's recorded activity into the context block sent to the
 //! model.
 
-use sqlx::PgPool;
 use systemprompt::identifiers::{SessionId, UserId};
 
-use crate::repositories::dashboard::conversation_analytics;
 
 use crate::repositories::dashboard::hooks_track;
 
 use crate::types::ENTITY_SKILL;
 
 use super::session_summary;
+use crate::repositories::AdminRepositories;
 
 fn format_user_messages(messages: &[String]) -> Option<String> {
     if messages.is_empty() {
@@ -89,19 +88,24 @@ fn format_session_timing(t: &hooks_track::SessionTimingRow) -> Option<String> {
 }
 
 pub(crate) async fn gather_analysis_context(
-    pool: &PgPool,
+    repos: &AdminRepositories,
     user_id: &UserId,
     session_id: &SessionId,
 ) -> String {
     let mut parts = Vec::new();
 
-    let user_messages = hooks_track::list_user_messages(pool, session_id, user_id).await;
+    let user_messages = repos
+        .dashboard
+        .list_user_messages(session_id, user_id)
+        .await;
 
     if let Some(msg_part) = format_user_messages(&user_messages) {
         parts.push(msg_part);
     }
 
-    let entity_links = conversation_analytics::list_session_entity_links(pool, session_id)
+    let entity_links = repos
+        .dashboard
+        .list_session_entity_links(session_id)
         .await
         .unwrap_or_else(|e| {
             tracing::warn!(error = %e, "Failed to fetch session entity links");
@@ -118,13 +122,16 @@ pub(crate) async fn gather_analysis_context(
         parts.push(skills_part);
     }
 
-    let metrics = hooks_track::find_session_metrics(pool, session_id).await;
+    let metrics = repos.dashboard.find_session_metrics(session_id).await;
 
     if let Some(m) = metrics {
         parts.extend(format_session_metrics(&m));
     }
 
-    let timing = hooks_track::find_session_timing(pool, session_id, user_id).await;
+    let timing = repos
+        .dashboard
+        .find_session_timing(session_id, user_id)
+        .await;
 
     if let Some(t) = timing
         && let Some(timing_part) = format_session_timing(&t)
@@ -157,7 +164,7 @@ pub fn build_full_context(
 }
 
 pub(crate) async fn resolve_last_message(
-    pool: &PgPool,
+    repos: &AdminRepositories,
     user_id: &UserId,
     session_id: &SessionId,
     direct_message: Option<&str>,
@@ -166,5 +173,5 @@ pub(crate) async fn resolve_last_message(
         return msg.to_owned();
     }
 
-    hooks_track::get_last_message(pool, session_id, user_id).await
+    repos.dashboard.get_last_message(session_id, user_id).await
 }

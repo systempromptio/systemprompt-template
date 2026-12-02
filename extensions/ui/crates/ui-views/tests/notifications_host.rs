@@ -17,7 +17,7 @@ use systemprompt_ui_views::transcript::RowRef;
 
 use crate::views_support::tokens;
 
-pub struct InboxApp {
+pub(crate) struct InboxApp {
     pub brand: Embedded,
     pub dark: bool,
     pub size: SizeClass,
@@ -39,7 +39,7 @@ fn notice(id: &str, title: &str, day: DayBucket, ago: Ago, subject: Subject) -> 
     }
 }
 
-pub fn model(load: PageLoad) -> InboxModel {
+pub(crate) fn model(load: PageLoad) -> InboxModel {
     let session = SessionId::mint(&IdClock::new());
     InboxModel {
         load,
@@ -77,7 +77,7 @@ pub fn model(load: PageLoad) -> InboxModel {
 }
 
 impl InboxApp {
-    pub fn new(brand: Embedded, dark: bool, size: SizeClass) -> Self {
+    pub(crate) fn new(brand: Embedded, dark: bool, size: SizeClass) -> Self {
         Self {
             brand,
             dark,
@@ -89,12 +89,12 @@ impl InboxApp {
         }
     }
 
-    pub fn tokens(&self) -> &'static Tokens {
+    pub(crate) fn tokens(&self) -> &'static Tokens {
         tokens(self.brand, self.dark)
     }
 }
 
-pub fn apply(app: &mut InboxApp, intent: NotificationIntent) {
+pub(crate) fn apply(app: &mut InboxApp, intent: NotificationIntent) {
     if let NotificationIntent::Open(id) = &intent
         && let Some(notice) = app.model.notices.iter().find(|n| n.id == *id)
         && let Subject::Session(session) = &notice.subject
@@ -109,7 +109,7 @@ fn open_toast(app: &mut InboxApp, _: u64) {
         .push(NotificationIntent::Open(RowRef("toast".to_owned())));
 }
 
-pub fn view(app: &InboxApp, _: &mut Cx<InboxApp>) -> El {
+pub(crate) fn view(app: &InboxApp, _: &mut Cx<InboxApp>) -> El {
     let t = app.tokens();
     let page = match &app.opened {
         Some(_) => col()

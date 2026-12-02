@@ -21,6 +21,7 @@ use super::{CancelIntent, CancelModel, StartIntent, StartMode, StartModel, Start
 use crate::governance::{muted_line, touch_height};
 
 /// The sheet's text fields, lent each frame, and where its presses go.
+#[derive(Debug)]
 pub struct StartFields<'a, S> {
     pub prompt: &'a TextEdit,
     pub repository: &'a TextEdit,
@@ -101,6 +102,10 @@ fn outcome<S: 'static>(
     Some(el.live_region(LiveRegion::Polite))
 }
 
+#[expect(
+    clippy::needless_pass_by_value,
+    reason = "a callback signature takes it by value"
+)]
 pub fn start_sheet<S: 'static>(
     t: &Tokens,
     model: &StartModel,
@@ -122,7 +127,7 @@ pub fn start_sheet<S: 'static>(
     } else {
         strings::START_ACTION
     };
-    let start = button(t, "start-run", label, look, size, move |state: &mut S| {
+    let start = button(t, ("start-run", label), look, size, move |state: &mut S| {
         send(state, StartIntent::Start);
     });
     let mut body = col()
@@ -195,8 +200,7 @@ pub fn cancel_card<S: 'static>(
     };
     let keep = button(
         t,
-        "cancel-keep",
-        strings::KEEP,
+        ("cancel-keep", strings::KEEP),
         keep_look,
         size,
         move |state: &mut S| {
@@ -214,8 +218,7 @@ pub fn cancel_card<S: 'static>(
     };
     let confirm = button(
         t,
-        "cancel-confirm",
-        label,
+        ("cancel-confirm", label),
         confirm_look,
         size,
         move |state: &mut S| {

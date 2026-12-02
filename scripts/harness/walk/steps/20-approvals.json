@@ -4,7 +4,7 @@
  {"shot":"01-restored"},
  {"tap":"model-chip"},
  {"wait":"picker-panel"},
- {"tap":"picker-option-claude-haiku-4-5"},
+ {"tap":"picker-option-claude-haiku-5-5"},
  {"gone":"picker-panel"},
  {"tap":"composer-input"},
  {"text":"Read the file settings.env in this folder and tell me what it says."},
@@ -19,7 +19,6 @@
  {"until":"busy","is":false,"timeout":120},
  {"sleep":1},
  {"shot":"03-approved"},
- {"tap":"composer-input"},
  {"text":"Now read local.env as well."},
  {"key":"Enter"},
  {"wait":"deny-reason-*","timeout":90},
@@ -38,12 +37,11 @@
  {"until":"busy","is":false,"timeout":120},
  {"sleep":1},
  {"shot":"05-denied"},
- {"tap":"composer-input"},
  {"text":"Read settings.env once more and repeat its one line."},
  {"key":"Enter"},
  {"if":"approval-always-*","timeout":90,"then":[{"sleep":0.8},{"tap":"approval-always-*"},{"wait":"approve-always-*","timeout":10},{"sleep":0.6},{"shot":"05b-always-question"},{"tap":"approve-always-*"},{"until":"busy","is":false,"timeout":120},{"sleep":1},{"shot":"05c-always-allowed"}],"else":[{"shot":"05b-no-third-approval"},{"until":"busy","is":false,"timeout":120}]},
  {"tap":"home"},
  {"wait":"home-page"},
  {"sleep":0.8},
- {"if":"destination-governance","timeout":5,"then":[{"if":"unavailable-governance","then":[{"shot":"06-governance-unavailable"}],"else":[{"tap":"destination-governance"},{"wait":"work-pane","timeout":15},{"wait":"governance-detail"},{"sleep":1.5},{"if":"decision-*","timeout":5,"then":[{"shot":"06-governance-decisions"}],"else":[{"shot":"06-governance-no-decisions"}]},{"if":"rule-*","timeout":3,"then":[{"shot":"07-governance-rule"}],"else":[{"shot":"07-governance-no-rule"}]},{"tap":"work-close"},{"gone":"work-pane"}]}]}
+ {"if":"destination-governance","timeout":5,"then":[{"if":"unavailable-governance","then":[{"shot":"06-governance-unavailable"}],"else":[{"tap":"destination-governance"},{"wait":"work-pane","timeout":15},{"wait":"governance-detail"},{"sleep":1.5},{"if":"decision-*","timeout":5,"then":[{"shot":"06-governance-decisions"}],"else":[{"shot":"06-governance-no-decisions"}]},{"if":"rule-*","timeout":20,"then":[{"shot":"07-governance-rule"}],"else":[{"shot":"07-governance-no-rule"}]},{"tap":"work-close"},{"gone":"work-pane"}]}]}
 ]

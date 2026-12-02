@@ -14,11 +14,11 @@ use axum::extract::Request;
 use axum::http::{Method, StatusCode};
 use axum::response::{IntoResponse, Response};
 use serde_json::json;
-use sqlx::PgPool;
 use systemprompt::identifiers::Email;
 
 use crate::handlers::extract_token_from_headers;
-use crate::repositories::bridge::{API_KEY_PREFIX, find_api_key_user};
+use crate::repositories::AdminRepositories;
+use crate::repositories::bridge::API_KEY_PREFIX;
 use crate::types::CookieSession;
 
 pub(super) enum PatSession {
@@ -73,7 +73,7 @@ pub(super) struct PatRequest {
     path: String,
 }
 
-pub(super) async fn pat_session(pool: &PgPool, pat: Option<PatRequest>) -> PatSession {
+pub(super) async fn pat_session(repos: &AdminRepositories, pat: Option<PatRequest>) -> PatSession {
     let Some(PatRequest {
         token,
         allowed,
@@ -85,7 +85,7 @@ pub(super) async fn pat_session(pool: &PgPool, pat: Option<PatRequest>) -> PatSe
     if !allowed {
         return rejected("A personal access token is accepted only on GET /admin/export/…");
     }
-    let user = match find_api_key_user(pool, &token).await {
+    let user = match repos.bridge.find_api_key_user(&token).await {
         Ok(Some(user)) => user,
         Ok(None) => return rejected("Unknown, revoked or expired personal access token"),
         Err(e) => {

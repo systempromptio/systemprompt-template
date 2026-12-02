@@ -1,4 +1,4 @@
-//! The tray icon (Windows notification area, Linux StatusNotifierItem) and
+//! The tray icon (Windows notification area, Linux `StatusNotifierItem`) and
 //! the menu-bar item (macOS `NSStatusItem`): Show, New session and Quit,
 //! under a line saying what is under way (sessions running, a session
 //! waiting on approval, unread notifications), which the tooltip carries
@@ -10,13 +10,13 @@
 //! event loop.
 //!
 //! Linux shows the icon where a tray host runs (KDE, most bars; GNOME needs
-//! the AppIndicator extension). Without one the tray is still made and the
+//! the `AppIndicator` extension). Without one the tray is still made and the
 //! icon appears once a host starts.
 
 use std::cell::RefCell;
 
 use systemprompt_ui_views::components::theme::rune::{
-    AppHandle, TrayError, TrayEvent, TrayItem, TraySpec, Tx,
+    App, AppHandle, TrayError, TrayEvent, TrayItem, TraySpec, Tx,
 };
 
 use super::{Identity, icon};
@@ -55,6 +55,7 @@ thread_local! {
 }
 
 /// Keeps the tray alive; dropping it takes the tray down.
+#[derive(Debug)]
 pub struct TrayGuard(());
 
 impl Drop for TrayGuard {
@@ -128,12 +129,33 @@ pub fn show(status: TrayStatus) {
     });
 }
 
+// Why: AppKit makes a status item only once NSApplication holds its window
+// server connection, which Rune opens as the run starts; made earlier, macOS
+// aborts in CGSConnectionByID. So the item is made at the first ready window,
+// once, and the guard returned here takes it down after the run.
 pub(super) fn install<S: 'static>(
+    app: App<S>,
+    identity: &'static Identity,
+    new_session: fn(&mut S, &mut Tx),
+) -> (App<S>, TrayGuard) {
+    let handle = app.handle();
+    let app = app.on_ready(move |_| {
+        let made = INSTALLED.with(|installed| installed.try_borrow().is_ok_and(|i| i.is_some()));
+        if !made {
+            make(identity, handle.clone(), new_session);
+        }
+    });
+    (app, TrayGuard(()))
+}
+
+fn make<S: 'static>(
     identity: &'static Identity,
     handle: AppHandle<S>,
     new_session: fn(&mut S, &mut Tx),
-) -> Option<TrayGuard> {
-    let icon = icon::tray_icon()?;
+) -> bool {
+    let Some(icon) = icon::tray_icon() else {
+        return false;
+    };
     let status = TrayStatus::default();
     let spec = TraySpec::new(identity.app_id(), identity.display_name(), icon)
         .tooltip(tooltip(identity, status))
@@ -151,15 +173,15 @@ pub(super) fn install<S: 'static>(
                     });
                 }
             });
-            Some(TrayGuard(()))
+            true
         },
         Err(TrayError::Unsupported) => {
             tracing::warn!("this system has no tray; the app is reached from its window only");
-            None
+            false
         },
         Err(error) => {
             tracing::error!(%error, "the tray icon was not made");
-            None
+            false
         },
     }
 }

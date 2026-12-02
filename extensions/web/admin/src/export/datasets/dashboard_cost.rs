@@ -5,9 +5,7 @@ use async_trait::async_trait;
 
 use crate::error::AdminResult;
 use crate::export::model::{Cell, CellKind, Column, DataSet, ExportContext, Table, Window};
-use crate::repositories::analytics::site::cost::{
-    list_container_usage, list_provider_cost_by_day, list_provider_costs,
-};
+
 
 use super::dashboard::{live_dataset, plan};
 
@@ -30,7 +28,11 @@ live_dataset!(
     SUPPLIER_COLUMNS,
     |ctx| {
         let p = plan(ctx).await?;
-        let rows = list_provider_costs(ctx.pool, p.range, &p.scope).await?;
+        let rows = ctx
+            .repos
+            .analytics
+            .list_provider_costs(p.range, &p.scope)
+            .await?;
         Ok(Table::complete(
             rows.iter()
                 .map(|r| {
@@ -61,7 +63,11 @@ live_dataset!(
     DAY_COLUMNS,
     |ctx| {
         let p = plan(ctx).await?;
-        let rows = list_provider_cost_by_day(ctx.pool, p.range, &p.scope).await?;
+        let rows = ctx
+            .repos
+            .analytics
+            .list_provider_cost_by_day(p.range, &p.scope)
+            .await?;
         Ok(Table::complete(
             rows.iter()
                 .map(|r| {
@@ -96,8 +102,11 @@ live_dataset!(
     CONTAINER_COLUMNS,
     |ctx| {
         let p = plan(ctx).await?;
-        let rows =
-            list_container_usage(ctx.pool, p.range, &p.scope, p.query.container_axis()).await?;
+        let rows = ctx
+            .repos
+            .analytics
+            .list_container_usage(p.range, &p.scope, p.query.container_axis())
+            .await?;
         Ok(Table::complete(
             rows.iter()
                 .map(|r| {

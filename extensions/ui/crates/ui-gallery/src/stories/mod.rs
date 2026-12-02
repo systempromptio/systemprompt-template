@@ -39,6 +39,7 @@ mod dynwork_fields;
 mod dynwork_panes;
 mod dynwork_text;
 mod feedback;
+mod fields;
 mod fluent_effects;
 mod fluent_motion;
 mod grammar;
@@ -54,6 +55,7 @@ pub fn all() -> &'static [Story] {
     ALL.get_or_init(|| {
         [
             controls::STORIES,
+            fields::STORIES,
             choices::STORIES,
             feedback::STORIES,
             surfaces::STORIES,

@@ -1,10 +1,10 @@
-//! The bridge between the window and the tokio side. The window's state
-//! queues [`Effect`]s; [`settle`] hands them to the runtime, and every
-//! result, store change, engine event and account or sync change comes
-//! back through Rune's `AppHandle::update`, which applies it on the UI
+//! The bridge between the window and the tokio side.
+//!
+//! The window's state queues [`Effect`]s; [`settle`] hands them to the runtime,
+//! and every result, store change, engine event and account or sync change
+//! comes back through Rune's `AppHandle::update`, which applies it on the UI
 //! thread and wakes the window. Feeds are drained in batches at most once a
-//! frame, so a streaming reply costs one update per frame, not one per
-//! token.
+//! frame, so a streaming reply costs one update per frame, not one per token.
 
 use std::sync::OnceLock;
 use std::time::Duration;
@@ -28,6 +28,10 @@ const CHOOSE_PROJECT: &str = "Choose a folder";
 // Why: how long a message's Copy reads Copied.
 const COPIED_FOR: Duration = Duration::from_millis(1500);
 
+#[expect(
+    missing_debug_implementations,
+    reason = "Rune elements and callbacks have no Debug"
+)]
 pub struct ServiceLink {
     pub services: Services,
     pub(super) runtime: Handle,
@@ -36,6 +40,10 @@ pub struct ServiceLink {
 
 static LINK: OnceLock<ServiceLink> = OnceLock::new();
 
+#[expect(
+    clippy::map_err_ignore,
+    reason = "OnceLock::set hands back the rejected value, not a cause"
+)]
 pub fn connect(
     services: Services,
     runtime: Handle,
@@ -94,6 +102,10 @@ impl ServiceLink {
         self.runtime.spawn(async move { self.post(job.await) });
     }
 
+    #[expect(
+        clippy::too_many_lines,
+        reason = "one element tree or match, read top to bottom"
+    )]
     pub fn run(&'static self, effect: Effect) {
         tracing::debug!(effect = ?std::mem::discriminant(&effect), "an effect leaves the window");
         let s = &self.services;
@@ -104,7 +116,7 @@ impl ServiceLink {
             },
             Effect::Brain(effect) => self.spawn(brain::run(s.brain.clone(), effect)),
             Effect::Governance(effect) => self.spawn(async move {
-                governance::run(&s.governance, &s.layout, &s.paths.engine(), effect)
+                governance::run(&s.governance, &s.layout, &s.paths.engine(), effect).await
             }),
             Effect::Drive(effect) => self.spawn(drive::run(
                 s.drive.clone(),
@@ -112,7 +124,7 @@ impl ServiceLink {
                 effect,
             )),
             Effect::Rules(effect) => {
-                self.spawn(async move { rules::run(&s.layout, &s.paths.engine(), effect) })
+                self.spawn(async move { rules::run(&s.layout, &s.paths.engine(), effect) });
             },
             Effect::Servers(effect) => {
                 let offered = settings_servers::offered_names(s.governance.as_ref());
@@ -121,6 +133,7 @@ impl ServiceLink {
             Effect::Catalog(effect) => self.spawn(async move {
                 settings_agents::run(s.engine.clone(), &s.layout, &s.paths.engine(), effect).await
             }),
+            Effect::Update(effect) => super::update::run::run(self, effect),
             Effect::SyncWait(round) => self.spawn(async move {
                 tokio::time::sleep(sync_wait::BOUND).await;
                 Event::SyncWaitElapsed(round)
@@ -128,7 +141,7 @@ impl ServiceLink {
             Effect::Probe(address) => self.spawn(async move {
                 let result = s.accounts.probe(&address).await;
                 let offer = discover(s, &address).await;
-                let clients = super::update::clients(&address).await;
+                let clients = super::update::floor::clients(&address).await;
                 Event::Probed {
                     address,
                     result,
@@ -136,7 +149,7 @@ impl ServiceLink {
                     clients,
                 }
             }),
-            Effect::Update(address) => self.spawn(super::update::run(self, address)),
+            Effect::FloorUpdate(address) => self.spawn(super::update::floor::run(self, address)),
             Effect::Discover(address) => {
                 self.spawn(async move { Event::Discovered(discover(s, &address).await) });
             },
@@ -187,6 +200,9 @@ impl ServiceLink {
             }),
             Effect::FocusDock => self.handle.update(|_: &mut LiveApp, tx: &mut Tx| {
                 tx.focus_when_shown(DOCK_FOCUS, false);
+            }),
+            Effect::FocusReason(key) => self.handle.update(move |_: &mut LiveApp, tx: &mut Tx| {
+                tx.focus_when_shown(key, true);
             }),
             Effect::LoadModels => self.spawn(async move { Event::Models(s.engine.models()) }),
             Effect::Start {

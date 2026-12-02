@@ -10,7 +10,6 @@ use systemprompt::database::DbPool;
 use systemprompt::traits::{Job, JobContext, JobResult};
 
 use crate::jobs::error::JobError;
-use crate::repositories::dashboard::usage_rollups;
 
 // Why: yesterday and today — late-arriving events for the previous UTC day
 // are still folded in on the next run after midnight.
@@ -25,8 +24,10 @@ impl UsageDailyRollupJob {
         sqlx::query!("SELECT drain_ingestion_outbox(10000)")
             .fetch_one(pool)
             .await?;
-        let written =
-            usage_rollups::upsert_daily_rollups_for_window(pool, WINDOW_DAYS_BACK).await?;
+        let written = crate::repositories::AdminRepositories::new(pool)
+            .dashboard
+            .upsert_daily_rollups_for_window(WINDOW_DAYS_BACK)
+            .await?;
         let duration_ms = u64::try_from(start.elapsed().as_millis()).unwrap_or(u64::MAX);
         tracing::info!(rows = written, duration_ms, "Usage daily rollup completed");
         Ok(JobResult::success()

@@ -9,7 +9,7 @@ use systemprompt_ui_views::frame::SizeClass;
 use systemprompt_ui_views::transcript::RowRef;
 
 use crate::drive_host::{DriveApp, view};
-use crate::library_support::{BRAND, REGULAR, focused, has, press, read, run, settle};
+use crate::views_support::{BRAND, REGULAR, focused, has, press, read, run, settle};
 
 fn focus(rt: &mut systemprompt_ui_views::components::theme::rune::Runtime<DriveApp>, key: &str) {
     rt.update(|_, tx| tx.focus(key.to_owned(), true));
@@ -85,6 +85,7 @@ fn every_intent_has_a_key_or_a_palette_entry() {
         DriveIntent::ToggleSyncIssues,
         DriveIntent::Resolve(RowRef("x".to_owned())),
         DriveIntent::OpenInBrowser(RowRef("x".to_owned())),
+        DriveIntent::ReviewInBrowser(RowRef("x".to_owned())),
         DriveIntent::AskForAccess,
     ];
     for want in sample {

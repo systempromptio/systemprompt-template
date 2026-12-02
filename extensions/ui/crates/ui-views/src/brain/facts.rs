@@ -1,6 +1,6 @@
 //! The facts: a search field, the filters as the kit's pressable chips, and
 //! the list, each fact the kit list row's two-line
-//! anatomy: what it says over its kind, subject, source and time in the
+//! anatomy: what it says over its kind, source and time in the
 //! meta role. Opening one shows it in the detail.
 
 use systemprompt_ui_components::chip::{Chip, ChipSize};
@@ -18,7 +18,7 @@ use crate::drive::{ago_words, touch_target};
 use crate::look;
 
 pub const FACTS_KEY: &str = "brain-facts";
-pub const FACT_SEARCH_KEY: &str = "brain-search";
+pub(crate) const FACT_SEARCH_KEY: &str = "brain-search";
 
 #[must_use]
 pub fn fact_key(id: &str) -> String {
@@ -27,7 +27,7 @@ pub fn fact_key(id: &str) -> String {
 
 // Why: a fact reads as two lines (what it says over where it is from): the
 // kit list row's tall height, never under a touch target.
-pub(super) fn two_line(t: &Tokens, size: SizeClass) -> f32 {
+pub(super) const fn two_line(t: &Tokens, size: SizeClass) -> f32 {
     t.layout.row_tall.max(touch_target(t, size))
 }
 
@@ -132,11 +132,7 @@ fn one<S: 'static>(
         .max_lines(2)
         .a11y_hidden()
         .key("statement");
-    let meta = format!(
-        "{}, {}",
-        strings::fact_line(&fact.kind, &fact.subject),
-        strings::from(&fact.source, &ago)
-    );
+    let meta = strings::fact_meta(&fact.kind, &fact.source, &ago);
     let copy = col()
         .grow(1.0)
         .shrink()
@@ -154,11 +150,10 @@ fn one<S: 'static>(
         .role("listitem")
         .label(fact.statement.clone())
         .description(format!(
-            "{}{}, {}, {}",
+            "{}{}, {}",
             if fact.pinned { strings::PINNED } else { "" },
             fact.status,
-            strings::fact_line(&fact.kind, &fact.subject),
-            strings::from(&fact.source, &fact.when.absolute)
+            strings::fact_meta(&fact.kind, &fact.source, &fact.when.absolute)
         ))
         .focus_selected(selected)
         .child(copy);

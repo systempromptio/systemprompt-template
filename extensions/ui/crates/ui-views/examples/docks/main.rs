@@ -1,19 +1,19 @@
 //! The docks and pickers in each of their states, inside the real frame
 //! with the transcript and composer behind them, for headless pictures:
 //!   cargo run -p systemprompt-ui-views --example docks -- [--brand graphite]
-//!       --scene <state> --theme light|dark --snap <png> [--size WxH]
+//!       --scene <state> --theme light|dark --snap <png> [--size `WxH`]
 //! The size class follows the width `--size` gives. Every other flag goes to
 //! Rune's tooling parser, as the desktop host does.
 
 mod data;
 #[path = "../../tests/conv/fixture.rs"]
-#[allow(
+#[expect(
     dead_code,
     reason = "the fixture is shared with the tests, which use the rest"
 )]
 mod fixture;
 #[path = "../frame/state.rs"]
-#[allow(
+#[expect(
     dead_code,
     reason = "the frame example's state, of which this one uses part"
 )]
@@ -73,12 +73,20 @@ fn frame_apply(s: &mut DocksDemo, intent: FrameIntent) {
     frame_state::apply(&mut s.frame, intent);
 }
 
+#[expect(
+    clippy::needless_pass_by_value,
+    reason = "a callback signature takes it by value"
+)]
 fn t_apply(s: &mut DocksDemo, intent: TranscriptIntent) {
     s.transcript.apply(&intent);
 }
 
 fn c_apply(_: &mut DocksDemo, _: ComposerIntent) {}
 
+#[expect(
+    clippy::needless_pass_by_value,
+    reason = "a callback signature takes it by value"
+)]
 fn d_apply(s: &mut DocksDemo, intent: DockIntent) {
     s.dock.apply(&intent);
 }
@@ -111,6 +119,10 @@ const P_HOST: PickerHost<DocksDemo> = PickerHost {
     send: p_apply,
 };
 
+#[expect(
+    clippy::too_many_lines,
+    reason = "one element tree or match, read top to bottom"
+)]
 fn view(state: &DocksDemo, cx: &mut Cx<DocksDemo>) -> El {
     let t = current().tokens(cx.system_dark());
     let size = CLASS.get().copied().unwrap_or_default();
@@ -138,7 +150,7 @@ fn view(state: &DocksDemo, cx: &mut Cx<DocksDemo>) -> El {
         projects: 2,
         signed_in: true,
     };
-    let side = SidebarParts {
+    let extent = SidebarParts {
         destinations: &[],
         search: None,
         filter: None,
@@ -159,8 +171,8 @@ fn view(state: &DocksDemo, cx: &mut Cx<DocksDemo>) -> El {
     };
     let head = session_header(t, &head, size, frame_apply);
     let mut parts = FrameParts::new(
-        titlebar(t, &bar, &status, Some(head), size, frame_apply),
-        sidebar(t, &f.sidebar(), side, size, frame_apply),
+        titlebar(t, (&bar, &status), Some(head), size, frame_apply),
+        sidebar(t, &f.sidebar(), extent, size, frame_apply),
         transcript(t, &state.transcript, T_HOST, size),
     );
     let docked = composer(t, &state.composer, C_HOST, size, Placement::Docked);

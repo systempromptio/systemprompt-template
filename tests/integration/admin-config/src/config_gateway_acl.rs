@@ -3,10 +3,9 @@
 
 use systemprompt::governance::authz::{Access, EntityKind, RuleType};
 use systemprompt::identifiers::RouteId;
-use systemprompt_web_admin::repositories::config::gateway_acl;
 
-use crate::fixtures::{count_rows, insert_acl_entity, unique};
 use template_test_common::TempDb;
+use template_test_common::seed::{count_rows, insert_acl_entity, unique};
 
 fn route_id(prefix: &str) -> RouteId {
     RouteId::new(unique(prefix))
@@ -18,7 +17,9 @@ async fn list_rules_for_route_returns_nothing_for_an_unknown_route() {
         return;
     };
 
-    let rules = gateway_acl::list_rules_for_route(&db.pool, &route_id("route"))
+    let rules = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool)
+        .config
+        .list_rules_for_route(&route_id("route"))
         .await
         .expect("list rules");
 
@@ -32,6 +33,7 @@ async fn upsert_rule_then_list_rules_for_route_round_trips() {
     let Some(db) = TempDb::create().await else {
         return;
     };
+    let repos = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool);
     let route = route_id("route");
     insert_acl_entity(
         &db.pool,
@@ -41,14 +43,17 @@ async fn upsert_rule_then_list_rules_for_route_round_trips() {
     )
     .await;
 
-    let created =
-        gateway_acl::upsert_rule(&db.pool, &route, RuleType::ROLE, "admin", Access::Allow)
-            .await
-            .expect("upsert rule");
+    let created = repos
+        .config
+        .upsert_rule(&route, RuleType::ROLE, "admin", Access::Allow)
+        .await
+        .expect("upsert rule");
     assert_eq!(created.rule_value, "admin");
     assert_eq!(created.access, Access::Allow);
 
-    let rules = gateway_acl::list_rules_for_route(&db.pool, &route)
+    let rules = repos
+        .config
+        .list_rules_for_route(&route)
         .await
         .expect("list rules");
     assert_eq!(rules.len(), 1);
@@ -62,6 +67,7 @@ async fn upsert_rule_updates_access_in_place_rather_than_duplicating() {
     let Some(db) = TempDb::create().await else {
         return;
     };
+    let repos = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool);
     let route = route_id("route");
     insert_acl_entity(
         &db.pool,
@@ -71,16 +77,22 @@ async fn upsert_rule_updates_access_in_place_rather_than_duplicating() {
     )
     .await;
 
-    let first = gateway_acl::upsert_rule(&db.pool, &route, RuleType::ROLE, "admin", Access::Allow)
+    let first = repos
+        .config
+        .upsert_rule(&route, RuleType::ROLE, "admin", Access::Allow)
         .await
         .expect("first upsert");
-    let second = gateway_acl::upsert_rule(&db.pool, &route, RuleType::ROLE, "admin", Access::Deny)
+    let second = repos
+        .config
+        .upsert_rule(&route, RuleType::ROLE, "admin", Access::Deny)
         .await
         .expect("second upsert");
 
     assert_eq!(first.id, second.id, "the unique key is entity + subject");
     assert_eq!(second.access, Access::Deny);
-    let rules = gateway_acl::list_rules_for_route(&db.pool, &route)
+    let rules = repos
+        .config
+        .list_rules_for_route(&route)
         .await
         .expect("list rules");
     assert_eq!(rules.len(), 1);
@@ -94,14 +106,10 @@ async fn upsert_rule_fails_without_a_catalog_entity() {
         return;
     };
 
-    let result = gateway_acl::upsert_rule(
-        &db.pool,
-        &route_id("route"),
-        RuleType::ROLE,
-        "admin",
-        Access::Allow,
-    )
-    .await;
+    let result = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool)
+        .config
+        .upsert_rule(&route_id("route"), RuleType::ROLE, "admin", Access::Allow)
+        .await;
 
     assert!(
         result.is_err(),
@@ -116,6 +124,7 @@ async fn list_rules_bulk_groups_rules_by_route() {
     let Some(db) = TempDb::create().await else {
         return;
     };
+    let repos = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool);
     let route_a = route_id("route-a");
     let route_b = route_id("route-b");
     let route_absent = route_id("route-c");
@@ -128,13 +137,19 @@ async fn list_rules_bulk_groups_rules_by_route() {
         )
         .await;
     }
-    gateway_acl::upsert_rule(&db.pool, &route_a, RuleType::ROLE, "admin", Access::Allow)
+    repos
+        .config
+        .upsert_rule(&route_a, RuleType::ROLE, "admin", Access::Allow)
         .await
         .expect("rule on a");
-    gateway_acl::upsert_rule(&db.pool, &route_a, RuleType::ROLE, "user", Access::Deny)
+    repos
+        .config
+        .upsert_rule(&route_a, RuleType::ROLE, "user", Access::Deny)
         .await
         .expect("second rule on a");
-    gateway_acl::upsert_rule(&db.pool, &route_b, RuleType::ROLE, "admin", Access::Allow)
+    repos
+        .config
+        .upsert_rule(&route_b, RuleType::ROLE, "admin", Access::Allow)
         .await
         .expect("rule on b");
 
@@ -143,9 +158,7 @@ async fn list_rules_bulk_groups_rules_by_route() {
         route_b.as_str().to_owned(),
         route_absent.as_str().to_owned(),
     ];
-    let map = gateway_acl::list_rules_bulk(&db.pool, &ids)
-        .await
-        .expect("bulk list");
+    let map = repos.config.list_rules_bulk(&ids).await.expect("bulk list");
 
     assert_eq!(map.get(route_a.as_str()).map(Vec::len), Some(2));
     assert_eq!(map.get(route_b.as_str()).map(Vec::len), Some(1));
@@ -163,6 +176,7 @@ async fn delete_rule_reports_whether_a_row_was_removed() {
     let Some(db) = TempDb::create().await else {
         return;
     };
+    let repos = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool);
     let route = route_id("route");
     insert_acl_entity(
         &db.pool,
@@ -171,14 +185,20 @@ async fn delete_rule_reports_whether_a_row_was_removed() {
         false,
     )
     .await;
-    let rule = gateway_acl::upsert_rule(&db.pool, &route, RuleType::ROLE, "admin", Access::Allow)
+    let rule = repos
+        .config
+        .upsert_rule(&route, RuleType::ROLE, "admin", Access::Allow)
         .await
         .expect("upsert rule");
 
-    let removed = gateway_acl::delete_rule(&db.pool, rule.id.as_str())
+    let removed = repos
+        .config
+        .delete_rule(rule.id.as_str())
         .await
         .expect("delete rule");
-    let again = gateway_acl::delete_rule(&db.pool, rule.id.as_str())
+    let again = repos
+        .config
+        .delete_rule(rule.id.as_str())
         .await
         .expect("delete again");
 
@@ -203,7 +223,9 @@ async fn find_entity_returns_none_for_an_unregistered_route() {
         return;
     };
 
-    let entity = gateway_acl::find_entity(&db.pool, &route_id("route"))
+    let entity = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool)
+        .config
+        .find_entity(&route_id("route"))
         .await
         .expect("find entity");
 
@@ -226,7 +248,9 @@ async fn find_entity_reads_back_default_included() {
     )
     .await;
 
-    let entity = gateway_acl::find_entity(&db.pool, &route)
+    let entity = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool)
+        .config
+        .find_entity(&route)
         .await
         .expect("find entity")
         .expect("registered entity");

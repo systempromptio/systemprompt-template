@@ -15,7 +15,7 @@ use systemprompt_ui_views::transcript::RowRef;
 
 use crate::views_support::tokens;
 
-pub struct GovernanceApp {
+pub(crate) struct GovernanceApp {
     pub brand: Embedded,
     pub dark: bool,
     pub size: SizeClass,
@@ -24,7 +24,7 @@ pub struct GovernanceApp {
     pub intents: Vec<GovernanceIntent>,
 }
 
-pub fn line(sync: SyncLine) -> LiveLine {
+pub(crate) fn line(sync: SyncLine) -> LiveLine {
     LiveLine {
         instance: InstanceName::Label("Production".to_owned()),
         sync,
@@ -38,7 +38,7 @@ pub fn line(sync: SyncLine) -> LiveLine {
     }
 }
 
-pub fn detail(load: PageLoad) -> GovernanceDetail {
+pub(crate) fn detail(load: PageLoad) -> GovernanceDetail {
     GovernanceDetail {
         admission: DestinationAdmission::Admitted,
         ask: true,
@@ -71,6 +71,7 @@ pub fn detail(load: PageLoad) -> GovernanceDetail {
                 rule: Rule::new("bash", "git *", Action::Allow),
                 source: PolicySource::User,
                 ago: Ago::JustNow,
+                group: None,
             },
             GovernorDecision {
                 id: RowRef("d2".to_owned()),
@@ -79,13 +80,14 @@ pub fn detail(load: PageLoad) -> GovernanceDetail {
                 rule: Rule::new("bash", "rm -rf *", Action::Deny),
                 source: PolicySource::Organisation,
                 ago: Ago::Minutes(4),
+                group: None,
             },
         ],
     }
 }
 
 impl GovernanceApp {
-    pub fn new(brand: Embedded, dark: bool, size: SizeClass) -> Self {
+    pub(crate) fn new(brand: Embedded, dark: bool, size: SizeClass) -> Self {
         Self {
             brand,
             dark,
@@ -96,16 +98,16 @@ impl GovernanceApp {
         }
     }
 
-    pub fn tokens(&self) -> &'static Tokens {
+    pub(crate) fn tokens(&self) -> &'static Tokens {
         tokens(self.brand, self.dark)
     }
 }
 
-pub fn apply(app: &mut GovernanceApp, intent: GovernanceIntent) {
+pub(crate) fn apply(app: &mut GovernanceApp, intent: GovernanceIntent) {
     app.intents.push(intent);
 }
 
-pub fn view(app: &GovernanceApp, _: &mut Cx<GovernanceApp>) -> El {
+pub(crate) fn view(app: &GovernanceApp, _: &mut Cx<GovernanceApp>) -> El {
     let t = app.tokens();
     if app.line_only {
         return col()

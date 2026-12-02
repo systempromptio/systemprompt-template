@@ -1,8 +1,9 @@
 //! The Drive's sync folder: the person chooses it in the system's folder
 //! dialog, the choice is written to the Drive's own preferences, and the
-//! extension's follower starts the sync there only then. Stopping clears
-//! the choice; this host offers the sync no default folder, so with none
-//! chosen the sync stays off.
+//! extension's follower starts the sync there only then.
+//!
+//! Stopping clears the choice; this host offers the sync no default folder, so
+//! with none chosen the sync stays off.
 
 use std::path::{Path, PathBuf};
 
@@ -48,7 +49,6 @@ pub fn stop_sync(app: &mut LiveApp) {
 
 // Why: the dialog's answer as the Drive reads it; a dialog that could not
 // show is a device with nothing to choose a folder with.
-#[must_use]
 pub fn folder_chosen(result: FileDialogResult) -> Result<Option<PathBuf>, DriveProblem> {
     result.map_err(|error| {
         tracing::warn!(%error, "no folder dialog could show for the Drive's sync");

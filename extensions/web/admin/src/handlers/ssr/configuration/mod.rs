@@ -11,6 +11,7 @@
 
 use crate::env::AdminEnv;
 use crate::handlers::ssr::page::Page;
+use crate::repositories::AdminRepositories;
 
 pub(crate) mod retention;
 mod rows;
@@ -21,7 +22,6 @@ use std::sync::Arc;
 use axum::extract::{Extension, Query, State};
 use axum::response::Response;
 use serde::Deserialize;
-use sqlx::PgPool;
 
 use self::retention::RetentionView;
 use self::view::{ConfigKpiView, ConfigRowView, ConfigurationPageData};
@@ -100,7 +100,7 @@ fn kpis(all: &[ConfigRowView]) -> Vec<ConfigKpiView> {
 pub(crate) async fn configuration_page(
     shell: Page,
     Extension(env): Extension<AdminEnv>,
-    State(pool): State<Arc<PgPool>>,
+    State(repos): State<Arc<AdminRepositories>>,
     Query(query): Query<ConfigurationQuery>,
 ) -> AdminHtmlResult<Response> {
     let Page {
@@ -114,10 +114,10 @@ pub(crate) async fn configuration_page(
     let sources = build_sources(&env);
     let active_root = env.active_services_root();
     let baked_root = env.baked_services_root();
-    let all = rows::build_rows(&env, &pool, &active_root, &baked_root, &[]).await?;
+    let all = rows::build_rows(&env, &repos, &active_root, &baked_root, &[]).await?;
     let ai_history_days = env.services().ai.history.retention_days;
     let retention: RetentionView =
-        retention::retention_view(&pool, &env.config().retention, ai_history_days).await?;
+        retention::retention_view(&repos, &env.config().retention, ai_history_days).await?;
 
     let kpis = kpis(&all);
 

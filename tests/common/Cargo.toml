@@ -12,12 +12,15 @@ workspace = true
 systemprompt = { workspace = true, features = ["reference"] }
 systemprompt-template = { path = "../..", default-features = false, features = ["flavour-full"] }
 systemprompt-web-admin = { workspace = true }
+systemprompt-mcp-agent = { workspace = true }
 
 async-trait = { workspace = true }
 chrono = { workspace = true }
 thiserror = "2"
+tracing = "0.1"
 http = "1"
 serde_yaml = { workspace = true }
+serde_json = { workspace = true }
 
 sqlx = { workspace = true }
 tokio = { workspace = true }

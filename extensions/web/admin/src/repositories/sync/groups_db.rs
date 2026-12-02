@@ -7,51 +7,107 @@
 //! has no mode that leaves an existing row alone.
 
 use serde::Serialize;
-use sqlx::PgPool;
 
 use super::groups_drift::{MappingRow, MemberSetRow};
+use crate::repositories::SyncRepository;
 use crate::repositories::config::groups_yaml_types::GroupsDoc;
 
-pub async fn list_member_sets(pool: &PgPool) -> Result<Vec<MemberSetRow>, sqlx::Error> {
-    sqlx::query_as!(
-        MemberSetRow,
-        r#"SELECT 'group' AS "kind!", id AS "id!", name AS "name!", description,
+impl SyncRepository {
+    pub async fn list_member_sets(&self) -> Result<Vec<MemberSetRow>, sqlx::Error> {
+        sqlx::query_as!(
+            MemberSetRow,
+            r#"SELECT 'group' AS "kind!", id AS "id!", name AS "name!", description,
                   source AS "source!", is_system AS "is_system!"
              FROM groups
             UNION ALL
            SELECT 'project', id, name, description, source, false
              FROM projects
             ORDER BY 1, 2"#
-    )
-    .fetch_all(pool)
-    .await
-}
+        )
+        .fetch_all(&self.pool)
+        .await
+    }
 
-pub async fn list_mappings(pool: &PgPool) -> Result<Vec<MappingRow>, sqlx::Error> {
-    sqlx::query_as!(
-        MappingRow,
-        r#"SELECT 'group' AS "kind!", ad_group AS "ad_group!", group_id AS "set_id!",
+    pub async fn list_mappings(&self) -> Result<Vec<MappingRow>, sqlx::Error> {
+        sqlx::query_as!(
+            MappingRow,
+            r#"SELECT 'group' AS "kind!", ad_group AS "ad_group!", group_id AS "set_id!",
                   source AS "source!"
              FROM group_ad_mappings
             UNION ALL
            SELECT 'project', ad_group, project_id, source
              FROM project_ad_mappings
             ORDER BY 1, 3, 2"#
-    )
-    .fetch_all(pool)
-    .await
-}
+        )
+        .fetch_all(&self.pool)
+        .await
+    }
 
-pub async fn count_member_sets(pool: &PgPool) -> Result<i64, sqlx::Error> {
-    sqlx::query_scalar!(
-        r#"SELECT (SELECT COUNT(*) FROM groups WHERE NOT is_system)
+    pub async fn count_member_sets(&self) -> Result<i64, sqlx::Error> {
+        sqlx::query_scalar!(
+            r#"SELECT (SELECT COUNT(*) FROM groups WHERE NOT is_system)
                 + (SELECT COUNT(*) FROM projects)
                 + (SELECT COUNT(*) FROM group_ad_mappings)
                 + (SELECT COUNT(*) FROM project_ad_mappings) AS "count!""#
-    )
-    .fetch_one(pool)
-    .await
+        )
+        .fetch_one(&self.pool)
+        .await
+    }
+
+    // Why: `ON CONFLICT DO NOTHING` throughout — insert-only means a row that
+    // exists is not so much as touched, whatever its name or source says.
+    pub async fn insert_missing(&self, doc: &GroupsDoc) -> Result<InsertOnlyOutcome, sqlx::Error> {
+        let mut out = InsertOnlyOutcome::default();
+        for def in &doc.groups {
+            let done = sqlx::query!(
+                "INSERT INTO groups (id, name, description, source) VALUES ($1, $2, $3, 'yaml')
+             ON CONFLICT (id) DO NOTHING",
+                def.id,
+                def.name,
+                def.description.as_deref()
+            )
+            .execute(&self.pool)
+            .await?;
+            out.sets += usize::try_from(done.rows_affected()).unwrap_or(0);
+            for ad in &def.ad_groups {
+                let done = sqlx::query!(
+                "INSERT INTO group_ad_mappings (ad_group, group_id, source) VALUES ($1, $2, 'yaml')
+                 ON CONFLICT (ad_group, group_id) DO NOTHING",
+                ad,
+                def.id
+            )
+                .execute(&self.pool)
+                .await?;
+                out.mappings += usize::try_from(done.rows_affected()).unwrap_or(0);
+            }
+        }
+        for def in &doc.projects {
+            let done = sqlx::query!(
+                "INSERT INTO projects (id, name, description, source) VALUES ($1, $2, $3, 'yaml')
+             ON CONFLICT (id) DO NOTHING",
+                def.id,
+                def.name,
+                def.description.as_deref()
+            )
+            .execute(&self.pool)
+            .await?;
+            out.sets += usize::try_from(done.rows_affected()).unwrap_or(0);
+            for ad in &def.ad_groups {
+                let done = sqlx::query!(
+                "INSERT INTO project_ad_mappings (ad_group, project_id, source) VALUES ($1, $2, 'yaml')
+                 ON CONFLICT (ad_group, project_id) DO NOTHING",
+                ad,
+                def.id
+            )
+            .execute(&self.pool)
+            .await?;
+                out.mappings += usize::try_from(done.rows_affected()).unwrap_or(0);
+            }
+        }
+        Ok(out)
+    }
 }
+
 
 #[derive(Debug, Default, Clone, Copy)]
 pub struct InsertOnlyOutcome {
@@ -59,61 +115,6 @@ pub struct InsertOnlyOutcome {
     pub mappings: usize,
 }
 
-// Why: `ON CONFLICT DO NOTHING` throughout — insert-only means a row that
-// exists is not so much as touched, whatever its name or source says.
-pub async fn insert_missing(
-    pool: &PgPool,
-    doc: &GroupsDoc,
-) -> Result<InsertOnlyOutcome, sqlx::Error> {
-    let mut out = InsertOnlyOutcome::default();
-    for def in &doc.groups {
-        let done = sqlx::query!(
-            "INSERT INTO groups (id, name, description, source) VALUES ($1, $2, $3, 'yaml')
-             ON CONFLICT (id) DO NOTHING",
-            def.id,
-            def.name,
-            def.description.as_deref()
-        )
-        .execute(pool)
-        .await?;
-        out.sets += usize::try_from(done.rows_affected()).unwrap_or(0);
-        for ad in &def.ad_groups {
-            let done = sqlx::query!(
-                "INSERT INTO group_ad_mappings (ad_group, group_id, source) VALUES ($1, $2, 'yaml')
-                 ON CONFLICT (ad_group, group_id) DO NOTHING",
-                ad,
-                def.id
-            )
-            .execute(pool)
-            .await?;
-            out.mappings += usize::try_from(done.rows_affected()).unwrap_or(0);
-        }
-    }
-    for def in &doc.projects {
-        let done = sqlx::query!(
-            "INSERT INTO projects (id, name, description, source) VALUES ($1, $2, $3, 'yaml')
-             ON CONFLICT (id) DO NOTHING",
-            def.id,
-            def.name,
-            def.description.as_deref()
-        )
-        .execute(pool)
-        .await?;
-        out.sets += usize::try_from(done.rows_affected()).unwrap_or(0);
-        for ad in &def.ad_groups {
-            let done = sqlx::query!(
-                "INSERT INTO project_ad_mappings (ad_group, project_id, source) VALUES ($1, $2, 'yaml')
-                 ON CONFLICT (ad_group, project_id) DO NOTHING",
-                ad,
-                def.id
-            )
-            .execute(pool)
-            .await?;
-            out.mappings += usize::try_from(done.rows_affected()).unwrap_or(0);
-        }
-    }
-    Ok(out)
-}
 
 #[derive(Debug, Serialize)]
 struct ExportSet<'a> {

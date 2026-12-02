@@ -1,7 +1,8 @@
-// The app menu in the sidebar's head and the menu bar's titles in the
-// title bar: at Wide the titles sit right after the sidebar's toggle;
-// narrower they are not drawn and the app menu reaches every menu as a
-// cascading submenu, whose items send their intents and close the app menu.
+// The one app menu in the header row's lead zone, after the sidebar's
+// toggle and the brand mark: no row of menu titles is drawn at any width,
+// and the app menu reaches every menu as a cascading submenu, whose items
+// send their intents and close the app menu. A docked sidebar carries no
+// app menu of its own.
 
 use systemprompt_ui_views::components::shortcut::Platform;
 use systemprompt_ui_views::components::theme::rune::{Cx, El, col};
@@ -13,11 +14,11 @@ use systemprompt_ui_views::frame::{
 
 use crate::common::{BRAND, DESKTOP, Host, Run, WIDE, apply, find, has, run, status};
 
-fn menu(host: &mut Host) -> &mut bool {
+const fn menu(host: &mut Host) -> &mut bool {
     &mut host.menu
 }
 
-fn open_slot(host: &mut Host) -> &mut Option<String> {
+const fn open_slot(host: &mut Host) -> &mut Option<String> {
     &mut host.session_menu
 }
 
@@ -33,32 +34,29 @@ fn bar(host: &Host) -> WindowMenuBar<Host> {
         model: menu_bar_model(&state, host.offers, Platform::Other),
         open: host.session_menu.clone(),
         access: open_slot,
-        titles: matches!(host.size, SizeClass::Wide),
+    }
+}
+
+fn app_menu(host: &Host) -> AppMenu<Host> {
+    AppMenu {
+        open: host.menu,
+        access: menu,
+        reopen_closed: true,
+        bar: Some(bar(host)),
     }
 }
 
 fn chrome_view(host: &Host, _: &mut Cx<Host>) -> El {
     let t = host.tokens();
     let mut layer = Vec::new();
-    let titles = bar(host);
+    let lead = app_menu(host);
     let top = titlebar_with(
         t,
-        &host.titlebar_model(),
-        &status(host),
+        (&host.titlebar_model(), &status(host)),
         None,
-        Some((&titles, &mut layer)),
-        host.size,
-        apply,
+        Some((&lead, &mut layer)),
+        (host.size, apply),
     );
-    let extras = ListExtras {
-        app_menu: Some(AppMenu {
-            open: host.menu,
-            access: menu,
-            reopen_closed: true,
-            bar: Some(bar(host)),
-        }),
-        ..ListExtras::default()
-    };
     let parts = SidebarParts {
         destinations: &host.destinations,
         search: None,
@@ -70,11 +68,9 @@ fn chrome_view(host: &Host, _: &mut Cx<Host>) -> El {
     };
     let side = sidebar_layered(
         t,
-        &host.sidebar_model(),
-        parts,
-        &extras,
-        host.size,
-        apply,
+        (&host.sidebar_model(), parts),
+        &ListExtras::default(),
+        (host.size, apply),
         &mut layer,
     );
     col()
@@ -93,38 +89,40 @@ fn chrome_view(host: &Host, _: &mut Cx<Host>) -> El {
 }
 
 #[test]
-fn at_wide_the_titles_follow_the_sidebar_toggle() {
-    let mut host = Host::new(BRAND, false);
-    host.size = SizeClass::Wide;
-    let rt = run(host, chrome_view, WIDE);
-    let toggle = find(&rt, "toggle-sidebar");
-    let titles = find(&rt, "menubar");
-    let toggle_end = toggle.rect[0] + toggle.rect[2];
-    assert!(
-        titles.rect[0] >= toggle_end - 0.5,
-        "the titles start after the toggle"
-    );
-    assert!(
-        titles.rect[0] - toggle_end < 16.0,
-        "nothing sits between them"
-    );
-    let top = find(&rt, "titlebar");
-    assert!(
-        titles.rect[1] >= top.rect[1] - 0.5 && titles.rect[1] < top.rect[1] + top.rect[3],
-        "the titles sit in the title bar's row"
-    );
-    assert!(
-        has(&rt, "app-menu"),
-        "the sidebar's head keeps the app menu"
-    );
+fn the_lead_zone_holds_the_toggle_the_brand_and_the_menu_in_order() {
+    for (size, window) in [(SizeClass::Regular, DESKTOP), (SizeClass::Wide, WIDE)] {
+        let mut host = Host::new(BRAND, false);
+        host.size = size;
+        let rt = run(host, chrome_view, window);
+        assert!(!has(&rt, "menubar"), "{size:?}: no row of menu titles");
+        let top = find(&rt, "titlebar");
+        let toggle = find(&rt, "toggle-sidebar");
+        let mark = find(&rt, "brand-mark");
+        let trigger = find(&rt, "app-menu");
+        assert!(toggle.rect[0] < mark.rect[0] && mark.rect[0] < trigger.rect[0]);
+        for e in [&mark, &trigger] {
+            assert!(
+                e.rect[1] >= top.rect[1] - 0.5 && e.rect[1] < top.rect[1] + top.rect[3],
+                "{size:?}: {:?} sits outside the header row",
+                e.key
+            );
+        }
+        assert_eq!(
+            rt.elements()
+                .iter()
+                .filter(|e| e.key.as_deref() == Some("app-menu") && !e.exiting)
+                .count(),
+            1,
+            "{size:?}: one app menu in the window"
+        );
+    }
 }
 
 #[test]
-fn narrower_the_app_menu_cascades_every_menu() {
+fn the_app_menu_cascades_every_menu() {
     let mut host = Host::new(BRAND, false);
     host.size = SizeClass::Regular;
     let mut rt = run(host, chrome_view, DESKTOP);
-    assert!(!has(&rt, "menubar"), "the titles are not drawn at Regular");
     Run::tap(&mut rt, "app-menu");
     rt.frame(0.0);
     for key in [

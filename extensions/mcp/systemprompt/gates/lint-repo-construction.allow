@@ -1,0 +1,1 @@
+src/server/mod.rs  # the MCP server's composition root

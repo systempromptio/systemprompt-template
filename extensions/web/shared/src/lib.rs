@@ -16,8 +16,6 @@
 //! - [`ids`] — newtype wrappers around `String` for entity IDs that escape the
 //!   web layer (`MarketplaceId`, `PluginId`, `TraceId`, etc.). For identifiers
 //!   that originate in `systemprompt_identifiers`, prefer those directly.
-//! - [`models`] — content/link/search wire types shared between the content
-//!   extension and the admin dashboard.
 //! - [`BrandingConfig`] — branding fields parsed from
 //!   `services/web/config.yaml`.
 //! - [`html_escape`] — escape helper for template-bound strings.
@@ -31,7 +29,6 @@ pub mod dashboard;
 pub mod error;
 pub mod format;
 pub mod ids;
-pub mod models;
 pub mod pagination;
 pub mod redirect;
 pub mod settings;

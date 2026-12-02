@@ -32,15 +32,21 @@ pub struct Plot {
 
 impl Plot {
     #[must_use]
-    pub fn shape(&self, [w, h]: [f32; 2]) -> Shape {
-        let y = |v: f64| h - self.ticks.share(v) as f32 * h;
+    pub fn shape(&self, [width, height]: [f32; 2]) -> Shape {
+        let y = |v: f64| (self.ticks.share(v) as f32).mul_add(-height, height);
         let mut shape = Shape::new();
         for tick in self.ticks.values() {
             let at = y(tick);
-            shape = shape.line([0.0, at], [w, at], self.hairline, LineCap::Butt, self.grid);
+            shape = shape.line(
+                [0.0, at],
+                [width, at],
+                self.hairline,
+                LineCap::Butt,
+                self.grid,
+            );
         }
         let n = self.categories.len().max(1) as f32;
-        let group = w / n;
+        let group = width / n;
         if self.bars {
             let series = self.values.len().max(1) as f32;
             let bar = group * (1.0 - GROUP_GAP) / series;
@@ -50,7 +56,7 @@ impl Plot {
                     let Some(v) = value.filter(|v| v.is_finite()) else {
                         continue;
                     };
-                    let x = group * i as f32 + group * GROUP_GAP / 2.0 + bar * s as f32;
+                    let x = bar.mul_add(s as f32, group.mul_add(i as f32, group * GROUP_GAP / 2.0));
                     let (top, bottom) = (y(v).min(zero), y(v).max(zero));
                     shape = shape.rect([x, top, bar, bottom - top], self.colors[s]);
                 }

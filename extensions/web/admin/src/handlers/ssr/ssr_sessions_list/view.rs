@@ -19,6 +19,7 @@ use crate::util::time_range::TimeRange;
 
 use super::context::SessionFilterOptionsView;
 use super::{BASE_URL, SessionListQuery};
+use crate::repositories::AdminRepositories;
 
 pub(super) fn preserved_query_string(query: &SessionListQuery, drop: &[&str]) -> String {
     let pairs: [(&str, Option<&str>); 10] = [
@@ -107,7 +108,7 @@ pub(super) struct SessionScopeFilterArgs<'a> {
 }
 
 pub(super) async fn scope_filter(
-    pool: &sqlx::PgPool,
+    repos: &AdminRepositories,
     user_ctx: &UserContext,
     args: &SessionScopeFilterArgs<'_>,
 ) -> ScopeFilterView {
@@ -128,7 +129,7 @@ pub(super) async fn scope_filter(
     ] {
         hidden.push((name.to_owned(), value.unwrap_or_default().to_owned()));
     }
-    scope_filter_view(pool, user_ctx, request, BASE_URL, hidden).await
+    scope_filter_view(repos, user_ctx, request, BASE_URL, hidden).await
 }
 
 pub(super) fn build_chips(query: &SessionListQuery) -> Vec<Chip> {

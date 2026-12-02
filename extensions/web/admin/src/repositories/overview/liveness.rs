@@ -11,8 +11,8 @@
 //! today is not the same claim as a server that has fallen over, and the page
 //! must not make the second claim from the first's evidence.
 
+use crate::repositories::OverviewRepository;
 use chrono::{DateTime, Utc};
-use sqlx::PgPool;
 use systemprompt::identifiers::McpServerId;
 
 // Why: how often a busy MCP session is expected to touch its row. Not a
@@ -84,9 +84,10 @@ pub struct McpHeartbeatRow {
     pub active_sessions: i64,
 }
 
-pub async fn list_mcp_server_liveness(pool: &PgPool) -> Result<Vec<McpHeartbeatRow>, sqlx::Error> {
-    let rows = sqlx::query!(
-        r#"
+impl OverviewRepository {
+    pub async fn list_mcp_server_liveness(&self) -> Result<Vec<McpHeartbeatRow>, sqlx::Error> {
+        let rows = sqlx::query!(
+            r#"
         SELECT s.mcp_server_id AS "server_id!: McpServerId",
                MAX(s.last_activity_at) AS "last_heartbeat?",
                COUNT(*) FILTER (WHERE s.status = 'active')::BIGINT AS "active_sessions!"
@@ -95,15 +96,16 @@ pub async fn list_mcp_server_liveness(pool: &PgPool) -> Result<Vec<McpHeartbeatR
         GROUP BY s.mcp_server_id
         ORDER BY s.mcp_server_id
         "#
-    )
-    .fetch_all(pool)
-    .await?;
-    Ok(rows
-        .into_iter()
-        .map(|row| McpHeartbeatRow {
-            server_id: row.server_id,
-            last_heartbeat: row.last_heartbeat,
-            active_sessions: row.active_sessions,
-        })
-        .collect())
+        )
+        .fetch_all(&self.pool)
+        .await?;
+        Ok(rows
+            .into_iter()
+            .map(|row| McpHeartbeatRow {
+                server_id: row.server_id,
+                last_heartbeat: row.last_heartbeat,
+                active_sessions: row.active_sessions,
+            })
+            .collect())
+    }
 }

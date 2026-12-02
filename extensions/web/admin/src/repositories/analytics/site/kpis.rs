@@ -5,11 +5,11 @@
 //! [`crate::repositories::users::usage`]; the two are pinned together by
 //! `tests/integration/admin-core/src/usage_reconciliation.rs`.
 
-use sqlx::PgPool;
 
 use crate::util::time_range::TimeRange;
 
 use super::SiteScope;
+use crate::repositories::AnalyticsRepository;
 
 #[derive(Debug, Default, Clone, Copy)]
 pub struct SiteKpis {
@@ -40,64 +40,55 @@ pub struct SiteKpis {
     pub prev_weekly_active_users: i64,
 }
 
-// Why: current and previous window are counted in one pass with `FILTER`
-// clauses rather than two round trips, so both totals see exactly the same
-// snapshot of `ai_requests` and a request landing mid-read cannot be counted
-// in one window and missed in the other.
-pub async fn get_site_kpis(
-    pool: &PgPool,
-    range: TimeRange,
-    scope: &SiteScope,
-) -> Result<SiteKpis, sqlx::Error> {
-    // Why: the previous window's edge is computed here, not in SQL, so the
-    // two windows are guaranteed the same width to the microsecond.
-    let prev_from = range.from - (range.to - range.from);
-    let row = sqlx::query_file!(
-        "src/repositories/analytics/site/kpis.sql",
-        range.from,
-        range.to,
-        scope.scope.as_sql(),
-        scope.user_id_str(),
-        prev_from,
-    )
-    .fetch_one(pool)
-    .await?;
+impl AnalyticsRepository {
+    // Why: current and previous window are counted in one pass with `FILTER`
+    // clauses rather than two round trips, so both totals see exactly the same
+    // snapshot of `ai_requests` and a request landing mid-read cannot be counted
+    // in one window and missed in the other.
+    pub async fn get_site_kpis(
+        &self,
+        range: TimeRange,
+        scope: &SiteScope,
+    ) -> Result<SiteKpis, sqlx::Error> {
+        // Why: the previous window's edge is computed here, not in SQL, so the
+        // two windows are guaranteed the same width to the microsecond.
+        let prev_from = range.from - (range.to - range.from);
+        let row = sqlx::query_file!(
+            "src/repositories/analytics/site/kpis.sql",
+            range.from,
+            range.to,
+            scope.scope.as_sql(),
+            scope.user_id_str(),
+            prev_from,
+        )
+        .fetch_one(&self.pool)
+        .await?;
 
-    Ok(SiteKpis {
-        total_requests: row.total,
-        error_count: row.errors,
-        total_cost_microdollars: row.cost,
-        total_tokens: row.tokens,
-        reasoning_tokens: row.reasoning_tokens,
-        output_tokens: row.output_tokens,
-        active_users: row.active_users,
-        weekly_active_users: row.weekly_active_users,
-        prev_total_requests: row.prev_total,
-        prev_error_count: row.prev_errors,
-        prev_total_cost_microdollars: row.prev_cost,
-        prev_total_tokens: row.prev_tokens,
-        prev_active_users: row.prev_active_users,
-        prev_weekly_active_users: row.prev_weekly_active_users,
-    })
-}
+        Ok(SiteKpis {
+            total_requests: row.total,
+            error_count: row.errors,
+            total_cost_microdollars: row.cost,
+            total_tokens: row.tokens,
+            reasoning_tokens: row.reasoning_tokens,
+            output_tokens: row.output_tokens,
+            active_users: row.active_users,
+            weekly_active_users: row.weekly_active_users,
+            prev_total_requests: row.prev_total,
+            prev_error_count: row.prev_errors,
+            prev_total_cost_microdollars: row.prev_cost,
+            prev_total_tokens: row.prev_tokens,
+            prev_active_users: row.prev_active_users,
+            prev_weekly_active_users: row.prev_weekly_active_users,
+        })
+    }
 
-#[derive(Debug, Default, Clone, Copy)]
-pub struct PermissionGrantStats {
-    pub requests: i64,
-    // Why: Each request owns the interval up to its own successor, so a
-    // re-prompted identical call is attributed to its own request rather than
-    // to an earlier one. Still an observable proxy: the hook stream reports
-    // that a tool ran, not that a human clicked allow.
-    pub granted: i64,
-}
-
-pub async fn get_permission_grant_stats(
-    pool: &PgPool,
-    range: TimeRange,
-    scope: &SiteScope,
-) -> Result<PermissionGrantStats, sqlx::Error> {
-    let row = sqlx::query!(
-        r#"
+    pub async fn get_permission_grant_stats(
+        &self,
+        range: TimeRange,
+        scope: &SiteScope,
+    ) -> Result<PermissionGrantStats, sqlx::Error> {
+        let row = sqlx::query!(
+            r#"
         SELECT
             COUNT(*)::BIGINT AS "requests!",
             COUNT(*) FILTER (WHERE EXISTS (
@@ -120,16 +111,27 @@ pub async fn get_permission_grant_stats(
           AND ($3::TEXT[] IS NULL OR p.user_id = ANY($3))
           AND ($4::TEXT IS NULL OR p.user_id = $4)
         "#,
-        range.from,
-        range.to,
-        scope.scope.as_sql(),
-        scope.user_id_str(),
-    )
-    .fetch_one(pool)
-    .await?;
+            range.from,
+            range.to,
+            scope.scope.as_sql(),
+            scope.user_id_str(),
+        )
+        .fetch_one(&self.pool)
+        .await?;
 
-    Ok(PermissionGrantStats {
-        requests: row.requests,
-        granted: row.granted,
-    })
+        Ok(PermissionGrantStats {
+            requests: row.requests,
+            granted: row.granted,
+        })
+    }
+}
+
+#[derive(Debug, Default, Clone, Copy)]
+pub struct PermissionGrantStats {
+    pub requests: i64,
+    // Why: Each request owns the interval up to its own successor, so a
+    // re-prompted identical call is attributed to its own request rather than
+    // to an earlier one. Still an observable proxy: the hook stream reports
+    // that a tool ran, not that a human clicked allow.
+    pub granted: i64,
 }

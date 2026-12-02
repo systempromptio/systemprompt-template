@@ -7,13 +7,13 @@
 //! and still belong in the request, token, and cost totals.
 
 use chrono::{Duration, Utc};
-use systemprompt_web_admin::repositories::users::usage::get_ai_request_summary;
 
-use crate::fixtures::{
+
+use template_test_common::TempDb;
+use template_test_common::seed::{
     LEGACY_CONTEXT_ID, RequestSpec, insert_request, insert_user, new_context_id, unclaimed_email,
     unique,
 };
-use template_test_common::TempDb;
 
 #[tokio::test]
 async fn the_summary_counts_conversations_without_the_legacy_sentinel() {
@@ -30,7 +30,9 @@ async fn the_summary_counts_conversations_without_the_legacy_sentinel() {
         insert_request(&db.pool, &spec).await;
     }
 
-    let summary = get_ai_request_summary(&db.pool, &user)
+    let summary = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool)
+        .users
+        .get_ai_request_summary(&user)
         .await
         .expect("query succeeds");
 
@@ -56,7 +58,9 @@ async fn the_summary_is_lifetime_and_does_not_drop_rows_older_than_the_profile_w
     spec.created_at = Utc::now() - Duration::days(400);
     insert_request(&db.pool, &spec).await;
 
-    let summary = get_ai_request_summary(&db.pool, &user)
+    let summary = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool)
+        .users
+        .get_ai_request_summary(&user)
         .await
         .expect("query succeeds");
 
@@ -79,7 +83,9 @@ async fn failed_requests_are_counted_separately() {
     bad.status = "failed";
     insert_request(&db.pool, &bad).await;
 
-    let summary = get_ai_request_summary(&db.pool, &user)
+    let summary = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool)
+        .users
+        .get_ai_request_summary(&user)
         .await
         .expect("query succeeds");
 
@@ -94,7 +100,9 @@ async fn a_user_with_no_traffic_gets_zeroes_rather_than_an_error() {
     };
     let user = insert_user(&db.pool, &unique("user"), &unclaimed_email("aizero")).await;
 
-    let summary = get_ai_request_summary(&db.pool, &user)
+    let summary = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool)
+        .users
+        .get_ai_request_summary(&user)
         .await
         .expect("query succeeds");
 

@@ -1,7 +1,8 @@
-//! Every word the host adds to the working pane: a document opened from a
-//! receipt before its name is known, the lines drawn where a body has
-//! nothing to show, a form value shown as text, the palette's entries for
-//! the pane, and how long ago a proposal was opened.
+//! Every word the host adds to the working pane:
+//!
+//! a document opened from a receipt before its name is known, the lines drawn
+//! where a body has nothing to show, a form value shown as text, the palette's
+//! entries for the pane, and how long ago a proposal was opened.
 
 use systemprompt_harness::client::screen::governance::Ago;
 
@@ -18,6 +19,7 @@ pub const NO: &str = "no";
 pub const PANE_BACK: &str = "Working pane: Back";
 pub const PANE_FORWARD: &str = "Working pane: Forward";
 pub const PANE_CLOSE: &str = "Working pane: Close";
+pub const DETAILS: &str = "Details";
 
 #[must_use]
 pub fn ago(ago: Ago) -> String {

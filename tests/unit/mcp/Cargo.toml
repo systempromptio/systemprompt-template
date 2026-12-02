@@ -9,7 +9,7 @@ publish = false
 workspace = true
 
 [dependencies]
-systemprompt-mcp-shared = { workspace = true }
+template-test-common = { workspace = true }
 systemprompt-mcp-agent = { workspace = true }
 rmcp = { workspace = true }
 tokio = { workspace = true }

@@ -1,8 +1,8 @@
-//! The Brain page's presses and effects: a fact pushed on the working pane
-//! or closed, a
-//! proposal accepted or rejected, the filters, search, Load more and Retry
-//! applied to the live state, and each effect carried out on the brain
-//! extension's service.
+//! The Brain page's presses and effects:
+//!
+//! a fact pushed on the working pane or closed, a proposal accepted or
+//! rejected, the filters, search, Load more and Retry applied to the live
+//! state, and each effect carried out on the brain extension's service.
 
 use systemprompt_harness::client::screen::brain::{
     BrainFailure, Decision, FactDetail, FactFilter, Load,
@@ -224,11 +224,19 @@ impl LiveApp {
             },
             BrainEvent::Fact { id, fact, timeline } => {
                 if let Some(detail) = self.brain.detail.as_mut().filter(|d| d.id == id) {
-                    detail.fact = Load::settle(fact);
+                    detail.fact = Load::settle(*fact);
                     detail.timeline = Load::settle(timeline);
                 }
             },
-            BrainEvent::Decided { id, result } => self.brain.inbox.finish(&id, result),
+            BrainEvent::Decided { id, result } => {
+                let done = result.is_ok();
+                self.brain.inbox.finish(&id, result);
+                // Why: a decided proposal leaves the instance's queue, so the
+                // queue is read again rather than waiting on the feed.
+                if done {
+                    self.push(Effect::Brain(BrainEffect::Proposals));
+                }
+            },
         }
     }
 }
@@ -254,7 +262,7 @@ pub async fn run(service: BrainService, effect: BrainEffect) -> Event {
         BrainEffect::Fact(id) => {
             let (fact, timeline) = tokio::join!(service.fact(&id), service.timeline(&id));
             BrainEvent::Fact {
-                fact: fact.map_err(|e| failure(&e)),
+                fact: Box::new(fact.map_err(|e| failure(&e))),
                 timeline: timeline.map_err(|e| failure(&e)),
                 id,
             }

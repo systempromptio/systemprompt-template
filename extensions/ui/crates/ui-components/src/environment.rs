@@ -1,10 +1,13 @@
-//! What the window can afford on this frame, set by the host before it
-//! builds the view: whether the window draws over a live system material
-//! (Mica Alt on Windows 11: the backdrop is accepted, the window is
-//! focused and transparency is not reduced) and whether the signature
-//! moments may run (native bar section 4.2: off under reduced motion,
-//! reduced transparency, the CPU renderer and battery saver). The kit's
-//! surfaces and effects read it; a view never does. A run that sets
+//! What the window can afford on this frame, set by the host before it builds
+//! the view:
+//!
+//! whether the window draws over a live system material (Mica Alt on Windows
+//! 11: the backdrop is accepted, the window is focused and transparency is not
+//! reduced) and whether the signature moments may run (native bar section 4.2:
+//! off under reduced motion, reduced transparency, the CPU renderer and battery
+//! saver).
+//!
+//! The kit's surfaces and effects read it; a view never does. A run that sets
 //! nothing (the tour, a headless snap) gets the opaque, still default.
 
 use std::cell::Cell;
@@ -12,13 +15,8 @@ use std::cell::Cell;
 /// One frame's affordances.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct Environment {
-    /// The window clears to transparent over a live system material.
     pub material: bool,
-    /// Translucent surfaces may blur what lies behind them; off under
-    /// reduced transparency and on the CPU renderer, where every surface is
-    /// opaque.
     pub translucent: bool,
-    /// The signature moments of section 4.2 may run.
     pub effects: bool,
 }
 
@@ -27,6 +25,10 @@ impl Environment {
     // renderer: a material only while it is drawn, translucency and effects
     // only where nothing asks for less.
     #[must_use]
+    #[expect(
+        clippy::fn_params_excessive_bools,
+        reason = "one flag per system setting a host reads"
+    )]
     pub const fn from_system(
         backdrop_live: bool,
         focused: bool,
@@ -51,15 +53,26 @@ thread_local! {
     }) };
 }
 
-/// Sets this frame's environment; the host calls it before the view.
 pub fn set(env: Environment) {
     NOW.with(|n| n.set(env));
 }
 
-/// This frame's environment.
 #[must_use]
 pub fn get() -> Environment {
     NOW.with(Cell::get)
+}
+
+thread_local! {
+    static NATIVE: Cell<bool> = const { Cell::new(false) };
+}
+
+pub fn set_native_material(on: bool) {
+    NATIVE.with(|n| n.set(on));
+}
+
+#[must_use]
+pub fn native_material() -> bool {
+    NATIVE.with(Cell::get)
 }
 
 #[cfg(test)]
@@ -72,6 +85,14 @@ mod tests {
         assert!(!env.material && !env.translucent && !env.effects);
         let env = Environment::from_system(true, true, false, false, true);
         assert!(!env.material && !env.translucent && !env.effects);
+    }
+
+    #[test]
+    fn the_host_says_whether_the_frame_asks_for_the_material_itself() {
+        assert!(!native_material());
+        set_native_material(true);
+        assert!(native_material());
+        set_native_material(false);
     }
 
     #[test]

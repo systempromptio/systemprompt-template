@@ -9,11 +9,12 @@
 //! lists and one page of rows from the same filtered set. The Artifacts page
 //! is the same statement with `artifacts_only` set.
 
+use crate::repositories::AnalysisRepository;
+
 mod filter;
 
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
-use sqlx::PgPool;
 use sqlx::types::Json;
 use systemprompt::identifiers::UserId;
 
@@ -201,41 +202,47 @@ pub struct ToolActivityResult {
     pub decisions: Vec<ToolFacet>,
 }
 
-pub async fn load_tool_activity_page(
-    pool: &PgPool,
-    filter: &ToolActivityFilter,
-    page: ToolActivityPage,
-) -> Result<ToolActivityResult, sqlx::Error> {
-    let mut connection = crate::repositories::dashboard_read::begin(pool).await?;
-    let pattern = filter.free_text_pattern();
-    let result = sqlx::query_file!(
-        "src/repositories/analysis/tools/page.sql",
-        filter.since,
-        filter.until,
-        filter.subject_ids.as_deref(),
-        filter.user_id.as_ref().map(UserId::as_str),
-        filter.tool,
-        filter.server,
-        filter.builtin,
-        filter.state.map(ToolState::as_str),
-        filter.decision,
-        filter.context,
-        filter.session,
-        filter.skill,
-        filter.artifact_kind.map(ArtifactKind::as_str),
-        filter.artifacts_only,
-        pattern,
-        filter.ids.as_deref(),
-        page.sort.as_str(),
-        page.descending,
-        page.limit,
-        page.offset,
-        page.breakdown.as_str(),
-        filter.bucket(),
-        filter.client_kind,
-    )
-    .fetch_one(&mut *connection)
-    .await?;
-    connection.commit().await?;
-    Ok(result.payload.0)
+impl AnalysisRepository {
+    pub async fn load_tool_activity_page(
+        &self,
+        filter: &ToolActivityFilter,
+        page: ToolActivityPage,
+    ) -> Result<ToolActivityResult, sqlx::Error> {
+        let mut connection = crate::repositories::DashboardRepository {
+            pool: self.pool.clone(),
+        }
+        .begin()
+        .await?;
+        let pattern = filter.free_text_pattern();
+        let result = sqlx::query_file!(
+            "src/repositories/analysis/tools/page.sql",
+            filter.since,
+            filter.until,
+            filter.subject_ids.as_deref(),
+            filter.user_id.as_ref().map(UserId::as_str),
+            filter.tool,
+            filter.server,
+            filter.builtin,
+            filter.state.map(ToolState::as_str),
+            filter.decision,
+            filter.context,
+            filter.session,
+            filter.skill,
+            filter.artifact_kind.map(ArtifactKind::as_str),
+            filter.artifacts_only,
+            pattern,
+            filter.ids.as_deref(),
+            page.sort.as_str(),
+            page.descending,
+            page.limit,
+            page.offset,
+            page.breakdown.as_str(),
+            filter.bucket(),
+            filter.client_kind,
+        )
+        .fetch_one(&mut *connection)
+        .await?;
+        connection.commit().await?;
+        Ok(result.payload.0)
+    }
 }

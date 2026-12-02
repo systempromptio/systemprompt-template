@@ -11,16 +11,16 @@
 //! rendered page rather than a quiet one.
 
 use serde_json::Value;
-use systemprompt::manifest::services::WebConfig;
 use systemprompt::template_provider::{ExtenderContext, TemplateDataExtender};
 use systemprompt_web_site::extenders::ReleaseVersionExtender;
+use template_test_common::fixture::web_config;
 
 
 // Why: the site crate inherits `version.workspace = true`, so the constant it
 // bakes in is the root manifest's [workspace.package] version — not this
 // crate's, which is 0.0.0 and would make the assertion compare nothing.
 fn workspace_version() -> String {
-    let raw = std::fs::read_to_string(crate::support::repo_root().join("Cargo.toml"))
+    let raw = std::fs::read_to_string(template_test_common::repo_root().join("Cargo.toml"))
         .expect("the root manifest is readable");
     let table = raw
         .split_once("[workspace.package]")
@@ -36,21 +36,12 @@ fn workspace_version() -> String {
 }
 
 
-// Why: WebConfig has no Default, and the extender never reads it, so the
-// deployment's own config is the cheapest value that type-checks — the same
-// source site_org_url_extender.rs uses.
-fn web_config() -> WebConfig {
-    let raw = std::fs::read_to_string(crate::support::repo_root().join("services/web/config.yaml"))
-        .expect("the deployment ships a web config");
-    serde_yaml::from_str(&raw).expect("services/web/config.yaml deserialises into a WebConfig")
-}
-
 fn extend(mut data: Value) -> Value {
     let item = serde_json::json!({});
     let items: Vec<Value> = vec![];
     // ReleaseVersionExtender reads neither the per-source config nor the web
     // config, so these values exercise it fully.
-    let config = Default::default();
+    let config = serde_yaml::Value::Null;
     let web = web_config();
     let erased = systemprompt::traits::Dependencies::new();
     let ctx = ExtenderContext::builder(&item, &items, &config, &web, &erased).build();
@@ -73,19 +64,6 @@ fn the_extender_applies_to_every_template_at_the_same_priority_as_the_url_keys()
         "an empty list means every template, since the footer carries the version site-wide"
     );
     assert_eq!(extender.priority(), 10);
-}
-
-#[test]
-// Why: `default_constructed_unit_structs` wants the bare `ReleaseVersionExtender`,
-// but that is the one rewrite this test cannot take — agreement between the two
-// constructors is the whole assertion, so writing the literal would leave it
-// comparing nothing.
-#[allow(clippy::default_constructed_unit_structs)]
-fn default_and_new_build_the_same_extender() {
-    assert_eq!(
-        ReleaseVersionExtender::default().extender_id(),
-        ReleaseVersionExtender::new().extender_id()
-    );
 }
 
 #[test]

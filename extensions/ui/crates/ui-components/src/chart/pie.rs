@@ -31,7 +31,7 @@ pub fn angles(values: &[f64]) -> Vec<Option<(f32, f32)>> {
 }
 
 fn on_rim(center: [f32; 2], r: f32, a: f32) -> [f32; 2] {
-    [center[0] + r * a.cos(), center[1] + r * a.sin()]
+    [r.mul_add(a.cos(), center[0]), r.mul_add(a.sin(), center[1])]
 }
 
 #[must_use]
@@ -44,8 +44,8 @@ pub fn wedge(center: [f32; 2], r: f32, (from, to): (f32, f32)) -> Path {
     for _ in 0..parts as usize {
         let b = a + step;
         let (p0, p3) = (on_rim(center, r, a), on_rim(center, r, b));
-        let c1 = [p0[0] - k * a.sin(), p0[1] + k * a.cos()];
-        let c2 = [p3[0] + k * b.sin(), p3[1] - k * b.cos()];
+        let c1 = [k.mul_add(-a.sin(), p0[0]), k.mul_add(a.cos(), p0[1])];
+        let c2 = [k.mul_add(b.sin(), p3[0]), k.mul_add(-b.cos(), p3[1])];
         path = path.cubic_to(c1, c2, p3);
         a = b;
     }

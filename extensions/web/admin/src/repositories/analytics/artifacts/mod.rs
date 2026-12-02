@@ -6,8 +6,8 @@
 //! call, the one artifact rule's verdict on it, the scanner findings and the
 //! governance decision keyed to the call.
 
+use crate::repositories::AnalyticsRepository;
 use chrono::{DateTime, Utc};
-use sqlx::PgPool;
 use sqlx::types::Json;
 use systemprompt::identifiers::{ArtifactId, ContextId, McpExecutionId, SessionId, UserId};
 
@@ -107,64 +107,66 @@ struct DetailRecord {
     created_at: DateTime<Utc>,
 }
 
-pub async fn find_artifact(
-    pool: &PgPool,
-    artifact_id: &ArtifactId,
-) -> Result<Option<ArtifactDetail>, sqlx::Error> {
-    let Some(r) = sqlx::query_file_as!(
-        DetailRecord,
-        "src/repositories/analytics/artifacts/detail.sql",
-        artifact_id.as_str()
-    )
-    .fetch_optional(pool)
-    .await?
-    else {
-        return Ok(None);
-    };
-    let findings = sqlx::query_as!(
-        ArtifactFindingRow,
-        r#"SELECT phase, severity, category, scanner, path, excerpt, redacted, created_at
+impl AnalyticsRepository {
+    pub async fn find_artifact(
+        &self,
+        artifact_id: &ArtifactId,
+    ) -> Result<Option<ArtifactDetail>, sqlx::Error> {
+        let Some(r) = sqlx::query_file_as!(
+            DetailRecord,
+            "src/repositories/analytics/artifacts/detail.sql",
+            artifact_id.as_str()
+        )
+        .fetch_optional(&self.pool)
+        .await?
+        else {
+            return Ok(None);
+        };
+        let findings = sqlx::query_as!(
+            ArtifactFindingRow,
+            r#"SELECT phase, severity, category, scanner, path, excerpt, redacted, created_at
            FROM mcp_artifact_findings WHERE artifact_id = $1 ORDER BY created_at"#,
-        artifact_id.as_str()
-    )
-    .fetch_all(pool)
-    .await?;
-    Ok(Some(ArtifactDetail {
-        artifact_id: r.artifact_id,
-        mcp_execution_id: r.mcp_execution_id,
-        ai_tool_call_id: r.ai_tool_call_id,
-        request_id: r.request_id,
-        user_id: r.user_id,
-        user_label: r.user_label,
-        session_id: r.session_id,
-        context_id: r.context_id,
-        trace_id: r.trace_id,
-        tool_name: r.tool_name,
-        server_name: r.server_name,
-        artifact_type: r.artifact_type,
-        artifact_title: r.artifact_title,
-        source: r.source,
-        last_seen_source: r.last_seen_source,
-        correlation: r.correlation,
-        client_kind: r.client_kind,
-        is_structured: r.is_structured,
-        has_ui_resource: r.has_ui_resource,
-        is_error: r.is_error,
-        payload_bytes: r.payload_bytes,
-        payload_sha256: r.payload_sha256,
-        secret_redactions: r.secret_redactions,
-        body: r.body.map(|b| b.0),
-        execution_status: r.execution_status,
-        execution_time_ms: r.execution_time_ms,
-        error_message: r.error_message,
-        intended_at: r.intended_at,
-        artifact_kind: r.artifact_kind,
-        input_summary: r.input_summary,
-        is_builtin: r.is_builtin,
-        governance_decision_id: r.governance_decision_id,
-        governance_decision: r.governance_decision,
-        skill: r.skill,
-        created_at: r.created_at,
-        findings,
-    }))
+            artifact_id.as_str()
+        )
+        .fetch_all(&self.pool)
+        .await?;
+        Ok(Some(ArtifactDetail {
+            artifact_id: r.artifact_id,
+            mcp_execution_id: r.mcp_execution_id,
+            ai_tool_call_id: r.ai_tool_call_id,
+            request_id: r.request_id,
+            user_id: r.user_id,
+            user_label: r.user_label,
+            session_id: r.session_id,
+            context_id: r.context_id,
+            trace_id: r.trace_id,
+            tool_name: r.tool_name,
+            server_name: r.server_name,
+            artifact_type: r.artifact_type,
+            artifact_title: r.artifact_title,
+            source: r.source,
+            last_seen_source: r.last_seen_source,
+            correlation: r.correlation,
+            client_kind: r.client_kind,
+            is_structured: r.is_structured,
+            has_ui_resource: r.has_ui_resource,
+            is_error: r.is_error,
+            payload_bytes: r.payload_bytes,
+            payload_sha256: r.payload_sha256,
+            secret_redactions: r.secret_redactions,
+            body: r.body.map(|b| b.0),
+            execution_status: r.execution_status,
+            execution_time_ms: r.execution_time_ms,
+            error_message: r.error_message,
+            intended_at: r.intended_at,
+            artifact_kind: r.artifact_kind,
+            input_summary: r.input_summary,
+            is_builtin: r.is_builtin,
+            governance_decision_id: r.governance_decision_id,
+            governance_decision: r.governance_decision,
+            skill: r.skill,
+            created_at: r.created_at,
+            findings,
+        }))
+    }
 }

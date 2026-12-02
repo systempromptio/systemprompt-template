@@ -1,11 +1,12 @@
 //! An off-canvas drawer from the leading edge (the sidebar at Compact) or the
-//! trailing edge (the inspector overlay). Its open fraction is one value in
-//! the caller's [`DrawerState`]: the panel's edge and the scrim's opacity
-//! follow it on the panel motion, retargeted rather than restarted, and a
-//! drag moves it with the pointer. Closed and at rest nothing of it is
-//! mounted. While open the panel is a modal: focus is
-//! trapped in it and returns to the opener on close, and Escape or a tap on
-//! the scrim closes it. Under reduced motion it opens and closes at once.
+//! trailing edge (the inspector overlay).
+//!
+//! Its open fraction is one value in the caller's [`DrawerState`]: the panel's
+//! edge and the scrim's opacity follow it on the panel motion, retargeted
+//! rather than restarted, and a drag moves it with the pointer. Closed and at
+//! rest nothing of it is mounted. While open the panel is a modal: focus is
+//! trapped in it and returns to the opener on close, and Escape or a tap on the
+//! scrim closes it. Under reduced motion it opens and closes at once.
 //!
 //! The phone gives it its own surface ([`Drawer::surface`]), a scrim with
 //! the falloff ([`Drawer::dim`]), the `drawer` spring ([`Drawer::curve`]),
@@ -26,6 +27,14 @@ use crate::theme::rune::{Anim, Color, Drag, El, Phase, Transition, col, el};
 // systemprompt brand's body size.
 const MEASURE: f32 = 23.0;
 
+/// The ending of every drawer panel's key; the tour's motion rule times a
+/// panel so keyed on the drawer spring, not on the fade tokens.
+pub const PANEL: &str = "-drawer";
+
+/// The ending of every drawer scrim's key: its opacity follows the panel's
+/// open fraction on the same spring.
+pub const SCRIM: &str = "-scrim";
+
 /// Which window edge the drawer comes from.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Hash)]
 pub enum DrawerSide {
@@ -44,6 +53,10 @@ impl DrawerSide {
 }
 
 /// A drawer's panel and scrim, mounted in the overlay layer.
+#[expect(
+    missing_debug_implementations,
+    reason = "Rune elements and callbacks have no Debug"
+)]
 pub struct Drawer<S> {
     key: String,
     label: String,
@@ -159,6 +172,10 @@ impl<S: 'static> Drawer<S> {
         self.width.unwrap_or(t.kit.ty.ui.size * MEASURE)
     }
 
+    #[expect(
+        clippy::too_many_lines,
+        reason = "one element tree or match, read top to bottom"
+    )]
     pub fn build(self, t: &Tokens, state: &DrawerState, layer: &mut Vec<El>) {
         let s = &t.layout.space;
         let k = &t.kit;
@@ -187,12 +204,11 @@ impl<S: 'static> Drawer<S> {
         if !(state.is_open() || state.is_dragging()) {
             return;
         }
-        let (scrim_fill, scrim_level) = match self.dim {
-            Some(scrim) => (scrim, motion::dim_level(t, f)),
-            None => (k.c.scrim, f),
-        };
+        let (scrim_fill, scrim_level) = self
+            .dim
+            .map_or((k.c.scrim, f), |scrim| (scrim, motion::dim_level(t, f)));
         let scrim = el()
-            .key(format!("{}-scrim", self.key))
+            .key(format!("{}{SCRIM}", self.key))
             .absolute(s.none, s.none)
             .w_full()
             .h_full()
@@ -200,15 +216,22 @@ impl<S: 'static> Drawer<S> {
             .opacity(scrim_level)
             .opacity_motion(curve)
             .a11y_hidden();
-        let scrim = motion::moving(scrim)
-            .transition(Transition::opacity())
-            .transition_motion(curve, exit);
+        // Why: a toggled scrim fades as the kit's overlay does, in on `normal`
+        // and out on `fast` (N1: a timed fade is on a motion token); while a
+        // drag holds it, its level follows the finger.
+        let scrim = if self.reduced || state.is_dragging() {
+            motion::moving(scrim)
+                .transition(Transition::opacity())
+                .transition_motion(curve, exit)
+        } else {
+            motion::overlay(t, scrim)
+        };
         let edge = match self.side {
             DrawerSide::Leading => [s.none, hairline(t), s.none, s.none],
             DrawerSide::Trailing => [s.none, s.none, s.none, hairline(t)],
         };
         let mut panel = col()
-            .key(format!("{}-drawer", self.key))
+            .key(format!("{}{PANEL}", self.key))
             .w(width)
             .h_full()
             .padding(s.md)
@@ -225,8 +248,11 @@ impl<S: 'static> Drawer<S> {
             DrawerSide::Trailing => panel.pin(None, Some(s.none), Some(s.none), Some(s.none)),
         };
         // Why: while mounted the panel's edge and opacity follow the open
-        // fraction (a drag holds it part way); its entrance and exit carry it
-        // the rest of the way to and from past its edge.
+        // fraction (a drag holds it part way) on the drawer's own spring, not
+        // a timed fade (N1); its entrance and exit carry it the rest of the
+        // way to and from past its edge. An opaque slide alone reads to the
+        // motion gate as a pop-in at the edge, so the panel arrives with its
+        // opacity on the same spring as its edge.
         panel = motion::moving(panel)
             .offset((1.0 - f) * width * self.side.sign(), s.none)
             .offset_motion(curve)

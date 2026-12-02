@@ -1,14 +1,10 @@
 //! Public-site traffic analytics.
 
+use crate::repositories::DashboardRepository;
+
 mod kpis;
 mod queries;
 
-pub use queries::{
-    get_realtime_pulse, list_content_performance, list_top_pages_today,
-    list_traffic_country_timeseries,
-};
-
-use sqlx::PgPool;
 
 use crate::types::{
     TopPageDailyBucket, TrafficData, TrafficDevice, TrafficGeo, TrafficSource, TrafficTimeBucket,
@@ -23,41 +19,50 @@ fn range_params(range: &str) -> (&str, &str, &str) {
     }
 }
 
-pub async fn get_traffic_data(pool: &PgPool, range: &str) -> Result<TrafficData, sqlx::Error> {
-    let (interval, prev_interval, bucket) = range_params(range);
+impl DashboardRepository {
+    pub async fn get_traffic_data(&self, range: &str) -> Result<TrafficData, sqlx::Error> {
+        let (interval, prev_interval, bucket) = range_params(range);
 
-    let (kpis, timeseries, sources, geo, devices, top_pages, country_timeseries, top_pages_daily) =
-        tokio::try_join!(
-            kpis::get_traffic_kpis(pool, interval, prev_interval),
-            list_traffic_timeseries(pool, interval, bucket),
-            list_traffic_sources(pool, interval),
-            list_traffic_geo(pool, interval),
-            list_traffic_devices(pool, interval),
-            list_traffic_top_pages(pool, interval),
-            list_traffic_country_timeseries(pool, interval, bucket),
-            list_top_pages_daily(pool),
+        let (
+            kpis,
+            timeseries,
+            sources,
+            geo,
+            devices,
+            top_pages,
+            country_timeseries,
+            top_pages_daily,
+        ) = tokio::try_join!(
+            self.get_traffic_kpis(interval, prev_interval),
+            self.list_traffic_timeseries(interval, bucket),
+            self.list_traffic_sources(interval),
+            self.list_traffic_geo(interval),
+            self.list_traffic_devices(interval),
+            self.list_traffic_top_pages(interval),
+            self.list_traffic_country_timeseries(interval, bucket),
+            self.list_top_pages_daily(),
         )?;
 
-    Ok(TrafficData {
-        kpis,
-        timeseries,
-        sources,
-        geo,
-        devices,
-        top_pages,
-        country_timeseries,
-        top_pages_daily,
-    })
-}
+        Ok(TrafficData {
+            kpis,
+            timeseries,
+            sources,
+            geo,
+            devices,
+            top_pages,
+            country_timeseries,
+            top_pages_daily,
+        })
+    }
 
-async fn list_traffic_timeseries(
-    pool: &PgPool,
-    interval: &str,
-    bucket_size: &str,
-) -> Result<Vec<TrafficTimeBucket>, sqlx::Error> {
-    sqlx::query_as!(
-        TrafficTimeBucket,
-        r#"WITH session_buckets AS (
+    async fn list_traffic_timeseries(
+        &self,
+        interval: &str,
+        bucket_size: &str,
+    ) -> Result<Vec<TrafficTimeBucket>, sqlx::Error> {
+        sqlx::query_as!(
+            TrafficTimeBucket,
+            r#"WITH session_buckets AS (
             SELECT
                 date_trunc($1, started_at) as bucket,
                 COUNT(*) FILTER (
@@ -85,20 +90,20 @@ async fn list_traffic_timeseries(
         FROM session_buckets s
         FULL OUTER JOIN event_buckets e ON s.bucket = e.bucket
         ORDER BY 1"#,
-        bucket_size,
-        interval,
-    )
-    .fetch_all(pool)
-    .await
-}
+            bucket_size,
+            interval,
+        )
+        .fetch_all(&self.pool)
+        .await
+    }
 
-async fn list_traffic_sources(
-    pool: &PgPool,
-    interval: &str,
-) -> Result<Vec<TrafficSource>, sqlx::Error> {
-    sqlx::query_as!(
-        TrafficSource,
-        r#"SELECT
+    async fn list_traffic_sources(
+        &self,
+        interval: &str,
+    ) -> Result<Vec<TrafficSource>, sqlx::Error> {
+        sqlx::query_as!(
+            TrafficSource,
+            r#"SELECT
             CASE
                 WHEN referrer_source IS NULL OR referrer_source = '' THEN 'Direct'
                 WHEN referrer_source IN ('systemprompt.io', 'www.systemprompt.io') THEN 'Direct'
@@ -113,16 +118,16 @@ async fn list_traffic_sources(
         GROUP BY 1
         ORDER BY 2 DESC
         LIMIT 10"#,
-        interval,
-    )
-    .fetch_all(pool)
-    .await
-}
+            interval,
+        )
+        .fetch_all(&self.pool)
+        .await
+    }
 
-async fn list_traffic_geo(pool: &PgPool, interval: &str) -> Result<Vec<TrafficGeo>, sqlx::Error> {
-    sqlx::query_as!(
-        TrafficGeo,
-        r#"SELECT
+    async fn list_traffic_geo(&self, interval: &str) -> Result<Vec<TrafficGeo>, sqlx::Error> {
+        sqlx::query_as!(
+            TrafficGeo,
+            r#"SELECT
             COALESCE(NULLIF(country, ''), 'Unknown') AS "country!",
             COUNT(*)::BIGINT AS "sessions!"
         FROM user_sessions
@@ -133,19 +138,19 @@ async fn list_traffic_geo(pool: &PgPool, interval: &str) -> Result<Vec<TrafficGe
         GROUP BY 1
         ORDER BY 2 DESC
         LIMIT 10"#,
-        interval,
-    )
-    .fetch_all(pool)
-    .await
-}
+            interval,
+        )
+        .fetch_all(&self.pool)
+        .await
+    }
 
-async fn list_traffic_devices(
-    pool: &PgPool,
-    interval: &str,
-) -> Result<Vec<TrafficDevice>, sqlx::Error> {
-    sqlx::query_as!(
-        TrafficDevice,
-        r#"SELECT
+    async fn list_traffic_devices(
+        &self,
+        interval: &str,
+    ) -> Result<Vec<TrafficDevice>, sqlx::Error> {
+        sqlx::query_as!(
+            TrafficDevice,
+            r#"SELECT
             COALESCE(NULLIF(device_type, ''), 'Unknown') AS "device!",
             COUNT(*)::BIGINT AS "sessions!"
         FROM user_sessions
@@ -156,19 +161,19 @@ async fn list_traffic_devices(
         GROUP BY 1
         ORDER BY 2 DESC
         LIMIT 10"#,
-        interval,
-    )
-    .fetch_all(pool)
-    .await
-}
+            interval,
+        )
+        .fetch_all(&self.pool)
+        .await
+    }
 
-async fn list_traffic_top_pages(
-    pool: &PgPool,
-    interval: &str,
-) -> Result<Vec<TrafficTopPage>, sqlx::Error> {
-    sqlx::query_as!(
-        TrafficTopPage,
-        r#"SELECT
+    async fn list_traffic_top_pages(
+        &self,
+        interval: &str,
+    ) -> Result<Vec<TrafficTopPage>, sqlx::Error> {
+        sqlx::query_as!(
+            TrafficTopPage,
+            r#"SELECT
             page_url,
             COUNT(*)::BIGINT AS "events!",
             COUNT(DISTINCT session_id)::BIGINT AS "sessions!",
@@ -179,16 +184,16 @@ async fn list_traffic_top_pages(
         GROUP BY page_url
         ORDER BY 2 DESC
         LIMIT 15"#,
-        interval,
-    )
-    .fetch_all(pool)
-    .await
-}
+            interval,
+        )
+        .fetch_all(&self.pool)
+        .await
+    }
 
-async fn list_top_pages_daily(pool: &PgPool) -> Result<Vec<TopPageDailyBucket>, sqlx::Error> {
-    sqlx::query_as!(
-        TopPageDailyBucket,
-        r#"WITH top_pages AS (
+    async fn list_top_pages_daily(&self) -> Result<Vec<TopPageDailyBucket>, sqlx::Error> {
+        sqlx::query_as!(
+            TopPageDailyBucket,
+            r#"WITH top_pages AS (
             SELECT page_url
             FROM engagement_events
             WHERE created_at >= NOW() - INTERVAL '31 days'
@@ -209,7 +214,8 @@ async fn list_top_pages_daily(pool: &PgPool) -> Result<Vec<TopPageDailyBucket>, 
           AND e.time_on_page_ms > 0
         GROUP BY tp.page_url, e.created_at::date
         ORDER BY tp.page_url, e.created_at::date"#,
-    )
-    .fetch_all(pool)
-    .await
+        )
+        .fetch_all(&self.pool)
+        .await
+    }
 }

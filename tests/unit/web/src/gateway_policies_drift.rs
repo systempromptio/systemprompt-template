@@ -182,7 +182,7 @@ fn the_effective_spec_lets_the_highest_priority_row_win_each_section() {
 
 #[test]
 fn the_committed_file_declares_through_the_same_parser() {
-    let path = crate::support::repo_root().join("services/gateway/policies.yaml");
+    let path = template_test_common::repo_root().join("services/gateway/policies.yaml");
     let yaml = std::fs::read_to_string(&path).expect("policies.yaml is readable");
     let declared = parse_declared_policies(&yaml).expect("the committed file parses");
     assert!(declared.find("default-quotas").is_some());

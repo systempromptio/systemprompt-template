@@ -23,8 +23,11 @@ pub fn governance_bindings() -> Vec<Binding<GovernanceIntent>> {
         palette(GovernanceIntent::OpenInstance, strings::CMD_INSTANCE),
         palette(GovernanceIntent::AskForAccess, strings::CMD_ASK),
         chord(GovernanceIntent::OpenRule, "Enter"),
+        chord(GovernanceIntent::OpenDecision, "Enter"),
+        palette(GovernanceIntent::OpenDecision, strings::CMD_DECISION),
         palette(GovernanceIntent::OpenRule, strings::CMD_RULE),
         palette(GovernanceIntent::OpenRules, strings::CMD_RULES),
+        palette(GovernanceIntent::OpenDecision, "Open this decision"),
         chord(GovernanceIntent::RetryLoad, "Mod+R"),
         palette(GovernanceIntent::RetryLoad, strings::CMD_RETRY),
     ]

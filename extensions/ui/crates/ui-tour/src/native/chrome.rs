@@ -6,6 +6,7 @@
 
 use crate::capture::Capture;
 use crate::drawn::{Drawn, ancestors, children, name};
+use crate::error::RuleViolation;
 
 const CONTROLS: &[&str] = &[
     "button",
@@ -143,28 +144,28 @@ fn in_header(all: &[Drawn], i: usize) -> bool {
         .any(|(_, a)| a.role == "banner" || a.key.as_deref().is_some_and(|k| HEADERS.contains(&k)))
 }
 
-pub(super) fn check(got: &Capture) -> Result<(), String> {
+pub(super) fn check(got: &Capture) -> Result<(), RuleViolation> {
     let all = &got.drawn;
     if let Some((cap, control)) = keycap_in_control(all) {
         let key = children(all, cap)
             .find_map(|(_, d)| d.text.clone())
             .unwrap_or_default();
-        return Err(format!(
+        return Err(RuleViolation::new(format!(
             "a keycap {key:?} is drawn inside the {} {:?}; a binding goes in its tooltip",
             all[control].role,
             name(&all[control])
-        ));
+        )));
     }
     let path = all
         .iter()
         .enumerate()
         .find(|(i, d)| d.text.as_deref().is_some_and(is_path) && in_header(all, *i));
     if let Some((_, d)) = path {
-        return Err(format!(
+        return Err(RuleViolation::new(format!(
             "the header shows the path {:?} ({:?})",
             d.text.as_deref().unwrap_or_default(),
             name(d)
-        ));
+        )));
     }
     Ok(())
 }

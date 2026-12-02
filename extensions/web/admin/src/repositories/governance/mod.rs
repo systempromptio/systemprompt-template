@@ -34,7 +34,6 @@ pub mod counts;
 pub mod decision_calls;
 pub mod decision_log;
 pub mod decisions;
-pub mod effective;
 pub mod filter_options;
 #[cfg(feature = "gateway")]
 pub mod findings;
@@ -43,23 +42,6 @@ pub mod rankings;
 pub mod resolve;
 pub mod secret_audit_log;
 pub mod suggest;
-pub mod warnings;
-
-#[cfg(feature = "governance-ssr")]
-pub use counts::{
-    get_governance_counts, get_governance_counts_windowed, list_per_policy_counts,
-    list_per_policy_counts_windowed,
-};
-#[cfg(feature = "governance-ssr")]
-pub use decisions::list_decisions_for_policy;
-// Why: ungated beside `warnings`. The hooks tab of `/admin/governance` renders
-// both rankings and the recent hook events, so these are the fork's own
-// surface rather than the upstream one the feature compiles out.
-pub use rankings::{list_top_actors, list_top_policies};
-// Why: not behind `governance-ssr` like its neighbours. That feature exists to
-// compile out queries this fork does not serve; the warnings page is a surface
-// this fork does ship, and gating it would leave warn mode with no reader.
-pub use warnings::{WarningGroup, WarningGroupBy, WarningRollupRow, group_warning_rollup};
 
 #[derive(Debug, Clone, Copy, Default)]
 pub struct GovernanceCounts {
@@ -75,4 +57,44 @@ pub struct PerPolicyCounts {
     pub allowed: i64,
     pub denied: i64,
     pub last_at: Option<chrono::DateTime<chrono::Utc>>,
+}
+
+impl crate::repositories::GovernanceRepository {
+    pub async fn record_decision(
+        &self,
+        audit: &systemprompt::governance::policy::DecisionAudit,
+    ) -> Result<(), systemprompt::traits::RepositoryError> {
+        systemprompt::governance::policy::record_decision(&self.pool, audit).await
+    }
+
+    pub async fn insert_governance_decision(
+        &self,
+        record: &systemprompt::governance::authz::GovernanceDecisionRecord<'_>,
+    ) -> Result<(), systemprompt::traits::RepositoryError> {
+        systemprompt::governance::authz::insert_governance_decision(&self.pool, record).await
+    }
+
+    pub async fn list_user_governance_decisions(
+        &self,
+        user_id: &systemprompt::identifiers::UserId,
+        session_id: Option<&systemprompt::identifiers::SessionId>,
+        before: Option<chrono::DateTime<chrono::Utc>>,
+        limit: i64,
+    ) -> Result<
+        Vec<systemprompt::governance::authz::UserGovernanceDecisionRow>,
+        systemprompt::traits::RepositoryError,
+    > {
+        systemprompt::governance::authz::list_user_governance_decisions(
+            &self.pool,
+            user_id,
+            session_id.map(systemprompt::identifiers::SessionId::as_str),
+            before,
+            limit,
+        )
+        .await
+    }
+
+    pub async fn listener(&self) -> Result<sqlx::postgres::PgListener, sqlx::Error> {
+        sqlx::postgres::PgListener::connect_with(&self.pool).await
+    }
 }

@@ -15,10 +15,13 @@ use super::{ComposerIntent, Dispatch, ambient, context, strings};
 use crate::transcript::RowRef;
 use systemprompt_ui_components::size_class::SizeClass;
 
-/// What the desktop's empty session shows around its composer, each part
-/// drawn only when the host knows it. `branch` is `None` for a project that
-/// is not a git repository (drawn as `No Git`); `switch_project` makes the
-/// project chip a button that opens the project switcher.
+/// What the desktop's empty session shows around its composer, each part drawn
+/// only when the host knows it.
+///
+/// `branch` is `None` for a project that is not a git repository (drawn as `No
+/// Git`); `switch_project` makes the project chip a button that opens the
+/// project switcher.
+#[derive(Debug)]
 pub struct EmptyParts<S> {
     pub project: Option<String>,
     pub branch: Option<String>,
@@ -88,7 +91,13 @@ pub fn empty_session<S: 'static>(
     size: SizeClass,
     send: Dispatch<S>,
 ) -> El {
-    empty_session_with(t, suggestions, composer, size, send, &EmptyParts::default())
+    empty_session_with(
+        t,
+        suggestions,
+        composer,
+        (size, send),
+        &EmptyParts::default(),
+    )
 }
 
 // Why: a phone keeps its greeting, composer and suggestions; a desktop has
@@ -98,8 +107,7 @@ pub fn empty_session_with<S: 'static>(
     t: &Tokens,
     ideas: &[String],
     composer: El,
-    size: SizeClass,
-    send: Dispatch<S>,
+    (size, send): (SizeClass, Dispatch<S>),
     parts: &EmptyParts<S>,
 ) -> El {
     let s = &t.layout.space;

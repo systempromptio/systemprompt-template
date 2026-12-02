@@ -13,8 +13,8 @@
 //! it is complete, typed, and restorable with `COPY … FROM`.
 //!
 //! The SQL here is dynamic by nature — `COPY`, `VACUUM` and catalog lookups
-//! over a static table registry — so this module is the one allow-listed
-//! path in `scripts/check-sqlx.sh`; no statement takes user input.
+//! over a static table registry — so this module is the one path in
+//! `gates/lint-sqlx.allow`; no statement takes user input.
 
 mod archive;
 mod daily_report;

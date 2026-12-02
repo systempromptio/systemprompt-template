@@ -15,10 +15,11 @@ pub enum ApprovalDecision {
     Denied,
 }
 
-/// Where a pending request's answer stands. `Widening` shows the rule an
-/// Always answer would add and waits for its confirmation; `GivingReason`
-/// holds the deny-with-reason field open (its draft is
-/// [`PendingApproval::reason`]).
+/// Where a pending request's answer stands.
+///
+/// `Widening` shows the rule an Always answer would add and waits for its
+/// confirmation; `GivingReason` holds the deny-with-reason field open (its
+/// draft is [`PendingApproval::reason`]).
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub enum ApprovalPhase {
     #[default]
@@ -78,10 +79,12 @@ pub enum ApprovalOutcome {
     NotFound,
 }
 
-/// What the instance's approval view says about a request beyond the
-/// gate's question: the agent that asked, the rule that held the call, and
-/// how long until it lapses. The host fills what core carries (the phone
-/// view's agent and expiry); a missing fact is not drawn.
+/// What the instance's approval view says about a request beyond the gate's
+/// question: the agent that asked, the rule that held the call, and how long
+/// until it lapses.
+///
+/// The host fills what core carries (the phone view's agent and expiry); a
+/// missing fact is not drawn.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct ApprovalFacts {
     pub agent: Option<String>,
@@ -148,10 +151,11 @@ impl PendingApproval {
     }
 }
 
-/// A request whose outcome is known, as the transcript records it on its
-/// tool row. `reason` is what the person said when they denied it here
-/// (deny with a reason); the decision itself stays a plain
-/// [`ApprovalDecision::Denied`].
+/// A request whose outcome is known, as the transcript records it on its tool
+/// row.
+///
+/// `reason` is what the person said when they denied it here (deny with a
+/// reason); the decision itself stays a plain [`ApprovalDecision::Denied`].
 #[derive(Debug, Clone, PartialEq)]
 pub struct ApprovalRecord {
     pub call: String,

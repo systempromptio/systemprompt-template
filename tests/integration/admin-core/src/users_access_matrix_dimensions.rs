@@ -1,14 +1,13 @@
 //! `repositories::users::access_control::matrix` — the multi-section shape of
 //! the grid and how it grades rows core's entity vocabulary does not know.
 
-use systemprompt_web_admin::repositories::users::access_control::{
-    filter_catalog_for_user, resolve_user_matrix,
-};
 
-use crate::fixtures::{AclRuleSpec, insert_acl_rule, insert_user, unclaimed_email, unique};
 use crate::users_access_matrix::one_skill;
 use template_test_common::TempDb;
 use template_test_common::env::EnvFixture;
+use template_test_common::seed::{
+    AclRuleSpec, insert_acl_rule, insert_user, unclaimed_email, unique,
+};
 
 #[tokio::test]
 async fn resolve_user_matrix_falls_back_to_the_default_for_an_unrecognised_entity_type() {
@@ -22,7 +21,9 @@ async fn resolve_user_matrix_falls_back_to_the_default_for_an_unrecognised_entit
         vec![(unique("entity"), "A Drive".to_owned(), None)],
     )];
 
-    let matrix = resolve_user_matrix(&EnvFixture::empty(&db.pool).env, &db.pool, &user, sections)
+    let matrix = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool)
+        .users
+        .resolve_user_matrix(&EnvFixture::empty(&db.pool).env, &user, sections)
         .await
         .expect("resolve matrix")
         .expect("user found");
@@ -67,7 +68,9 @@ async fn resolve_user_matrix_grades_every_row_of_every_section() {
         ),
     ];
 
-    let matrix = resolve_user_matrix(&EnvFixture::empty(&db.pool).env, &db.pool, &user, sections)
+    let matrix = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool)
+        .users
+        .resolve_user_matrix(&EnvFixture::empty(&db.pool).env, &user, sections)
         .await
         .expect("resolve matrix")
         .expect("user found");
@@ -99,15 +102,12 @@ async fn filter_catalog_for_user_is_the_same_grading_as_resolve_user_matrix() {
     )
     .await;
 
-    let matrix = filter_catalog_for_user(
-        &EnvFixture::empty(&db.pool).env,
-        &db.pool,
-        &user,
-        one_skill(&skill),
-    )
-    .await
-    .expect("filter catalog")
-    .expect("user found");
+    let matrix = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool)
+        .users
+        .filter_catalog_for_user(&EnvFixture::empty(&db.pool).env, &user, one_skill(&skill))
+        .await
+        .expect("filter catalog")
+        .expect("user found");
 
     assert_eq!(matrix.sections[0].rows[0].effective, "allow");
     assert_eq!(matrix.sections[0].rows[0].source.layer, "user");

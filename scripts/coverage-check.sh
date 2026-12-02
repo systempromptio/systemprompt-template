@@ -35,7 +35,7 @@ fi
 
 # Aggregate per-file llvm-cov summaries into per-crate line coverage. Crate
 # key = path relative to the repo root, truncated to the crate directory
-# (extensions/web/admin, extensions/mcp/shared, bridge, src, ...).
+# (extensions/web/admin, extensions/mcp/systemprompt, src, ...).
 python3 - "$SUMMARY" "$BASELINE" "$TRACKED_BASELINE" <<'PY'
 import json, os, re, sys
 

@@ -10,6 +10,8 @@
 //! describes the rows inside it. Filtering, paging and sorting are bound
 //! parameters chosen by `CASE` arms, never interpolated text.
 
+use crate::repositories::AnalysisRepository;
+
 pub mod detail;
 mod filter;
 pub mod hook_events;
@@ -21,7 +23,6 @@ pub use row::{ContinuationLink, ConversationFactRow};
 
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
-use sqlx::PgPool;
 use sqlx::types::Json;
 use systemprompt::identifiers::{ContextId, UserId};
 use systemprompt_web_shared::{GroupId, ProjectId};
@@ -211,60 +212,66 @@ struct ConversationAnalysisWire {
     clients: Vec<ClientFacet>,
 }
 
-pub async fn load_conversation_analysis_page(
-    pool: &PgPool,
-    filter: &ConversationAnalysisFilter,
-    page: ConversationAnalysisPage,
-) -> Result<ConversationAnalysisResult, sqlx::Error> {
-    let started = std::time::Instant::now();
-    let mut connection = crate::repositories::dashboard_read::begin(pool).await?;
-    let pattern = filter.free_text_pattern();
-    let result = sqlx::query_file!(
-        "src/repositories/analysis/conversations/page.sql",
-        filter.subject_ids.as_deref(),
-        filter.user_id.as_ref().map(UserId::as_str),
-        filter.category,
-        filter.outcome,
-        filter.skill,
-        pattern,
-        filter.since,
-        filter.until,
-        page.sort.as_str(),
-        page.descending,
-        page.limit,
-        page.offset,
-        page.breakdown.as_str(),
-        filter.judged.map(JudgedFilter::as_str),
-        filter.model,
-        filter.client_kind,
-        filter.group_id.as_ref().map(GroupId::as_str),
-        filter.project_id.as_ref().map(ProjectId::as_str),
-        filter.flag.map(FlagFilter::as_str),
-        filter.bucket(),
-        filter.context_ids.as_deref(),
-        filter.include_without_turns,
-    )
-    .fetch_one(&mut *connection)
-    .await?;
-    connection.commit().await?;
-    tracing::debug!(
-        query_ms = started.elapsed().as_secs_f64() * 1000.0,
-        "conversation analysis page loaded"
-    );
-    let ids = result.context_ids;
-    let wire = result.payload.0;
-    Ok(ConversationAnalysisResult {
-        rows: wire
-            .rows
-            .into_iter()
-            .map(|r| decode_row(r, &ids))
-            .collect::<Result<_, _>>()?,
-        totals: wire.totals,
-        series: wire.series,
-        breakdown: wire.breakdown,
-        skills: wire.skills,
-        users: wire.users,
-        models: wire.models,
-        clients: wire.clients,
-    })
+impl AnalysisRepository {
+    pub async fn load_conversation_analysis_page(
+        &self,
+        filter: &ConversationAnalysisFilter,
+        page: ConversationAnalysisPage,
+    ) -> Result<ConversationAnalysisResult, sqlx::Error> {
+        let started = std::time::Instant::now();
+        let mut connection = crate::repositories::DashboardRepository {
+            pool: self.pool.clone(),
+        }
+        .begin()
+        .await?;
+        let pattern = filter.free_text_pattern();
+        let result = sqlx::query_file!(
+            "src/repositories/analysis/conversations/page.sql",
+            filter.subject_ids.as_deref(),
+            filter.user_id.as_ref().map(UserId::as_str),
+            filter.category,
+            filter.outcome,
+            filter.skill,
+            pattern,
+            filter.since,
+            filter.until,
+            page.sort.as_str(),
+            page.descending,
+            page.limit,
+            page.offset,
+            page.breakdown.as_str(),
+            filter.judged.map(JudgedFilter::as_str),
+            filter.model,
+            filter.client_kind,
+            filter.group_id.as_ref().map(GroupId::as_str),
+            filter.project_id.as_ref().map(ProjectId::as_str),
+            filter.flag.map(FlagFilter::as_str),
+            filter.bucket(),
+            filter.context_ids.as_deref(),
+            filter.include_without_turns,
+        )
+        .fetch_one(&mut *connection)
+        .await?;
+        connection.commit().await?;
+        tracing::debug!(
+            query_ms = started.elapsed().as_secs_f64() * 1000.0,
+            "conversation analysis page loaded"
+        );
+        let ids = result.context_ids;
+        let wire = result.payload.0;
+        Ok(ConversationAnalysisResult {
+            rows: wire
+                .rows
+                .into_iter()
+                .map(|r| decode_row(r, &ids))
+                .collect::<Result<_, _>>()?,
+            totals: wire.totals,
+            series: wire.series,
+            breakdown: wire.breakdown,
+            skills: wire.skills,
+            users: wire.users,
+            models: wire.models,
+            clients: wire.clients,
+        })
+    }
 }

@@ -83,7 +83,7 @@ fn toasts(t: &Tokens, region: ToastRegion) -> El {
     root(page(t, col()), [region.build(t)])
 }
 
-pub const STORIES: &[Story] = &[
+pub(super) const STORIES: &[Story] = &[
     story!(
         "dialog/open",
         "Dialog",

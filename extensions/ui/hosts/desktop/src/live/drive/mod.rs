@@ -1,0 +1,183 @@
+//! The driven copy: with `--drive <dir>` the live window tells a test driver
+//! where its named parts are and takes typed keys from it,
+//!
+//! so a script can walk the real window with no person in it
+//! (`scripts/harness/walk`).
+//!
+//! The window writes `<dir>/state.json` whenever what it says changes: the
+//! rectangle, in window points, of each part the walk presses or waits for,
+//! and a few facts of the app's state (a run going, the gate up, the open
+//! destination and Settings section, the overlays, the calls in the dock). It
+//! reads `<dir>/commands.jsonl` as the driver appends to it: `{"text": "..."}`
+//! types into the focused field and `{"key": "Enter"}` presses a named key, and
+//! `{"chord": "Mod+K"}` a key with its modifiers, all through Rune's own key
+//! routing. Presses of the pointer are the driver's: it posts them to this
+//! window as the system would. Nothing here runs without the flag.
+
+use std::io::{Read as _, Seek as _, SeekFrom};
+use std::path::{Path, PathBuf};
+use std::sync::{Mutex, OnceLock};
+use std::time::Duration;
+
+use systemprompt_ui_views::components::theme::rune::{AppHandle, Cx};
+
+use super::LiveApp;
+
+mod command;
+mod part_list;
+mod parts;
+mod row_keys;
+
+pub use command::keys_of;
+#[cfg(test)]
+pub(super) use row_keys::row_keys;
+
+#[derive(Debug, thiserror::Error)]
+pub enum DriveError {
+    #[error("--drive {}: {source}", path.display())]
+    Path {
+        path: PathBuf,
+        #[source]
+        source: std::io::Error,
+    },
+    #[error("the driven copy was started twice")]
+    StartedTwice,
+    #[error("the drive thread did not start: {0}")]
+    Thread(#[source] std::io::Error),
+}
+
+const STATE_FILE: &str = "state.json";
+const COMMANDS_FILE: &str = "commands.jsonl";
+const POLL: Duration = Duration::from_millis(40);
+
+struct Drive {
+    state: PathBuf,
+    last: Mutex<String>,
+    // Why: a state the window could not write (the driver held the file
+    // open as it read it) is written again by the follower thread; the
+    // view may not run again until something else changes, and a row
+    // drawn last would otherwise never be reported.
+    pending: Mutex<Option<String>>,
+}
+
+// Why: the driver never reads half a file: the state is written beside its
+// place and moved over it.
+fn put(drive: &Drive, state: &str) -> bool {
+    let fresh = drive.state.with_extension("json.new");
+    std::fs::write(&fresh, state).is_ok() && std::fs::rename(&fresh, &drive.state).is_ok()
+}
+
+fn retry_pending() {
+    let Some(drive) = DRIVE.get() else {
+        return;
+    };
+    let Ok(mut pending) = drive.pending.lock() else {
+        return;
+    };
+    let Some(state) = pending.take() else {
+        return;
+    };
+    let Ok(mut last) = drive.last.lock() else {
+        *pending = Some(state);
+        return;
+    };
+    if put(drive, &state) {
+        *last = state;
+    } else {
+        *pending = Some(state);
+    }
+}
+
+static DRIVE: OnceLock<Drive> = OnceLock::new();
+
+#[expect(clippy::verbose_file_reads, reason = "reads one file whole")]
+fn follow(commands: &Path, handle: &AppHandle<LiveApp>) {
+    let mut offset = 0u64;
+    let mut pending = String::new();
+    loop {
+        std::thread::sleep(POLL);
+        retry_pending();
+        let Ok(mut file) = std::fs::File::open(commands) else {
+            continue;
+        };
+        if file.seek(SeekFrom::Start(offset)).is_err() {
+            continue;
+        }
+        let mut fresh = String::new();
+        let Ok(read) = file.read_to_string(&mut fresh) else {
+            continue;
+        };
+        offset += read as u64;
+        pending.push_str(&fresh);
+        while let Some(end) = pending.find('\n') {
+            let line: String = pending.drain(..=end).collect();
+            let keys = keys_of(line.trim());
+            if keys.is_empty() {
+                continue;
+            }
+            tracing::debug!(keys = keys.len(), "the driver types");
+            handle.update(move |_, tx| {
+                for key in keys {
+                    tx.send_key(key);
+                }
+            });
+        }
+    }
+}
+
+// Why: the driven copy starts with its directory made and its command file
+// empty, and a thread follows that file for the life of the process.
+#[expect(
+    clippy::map_err_ignore,
+    reason = "OnceLock::set hands back the rejected value, not a cause"
+)]
+pub fn start(dir: &Path, handle: AppHandle<LiveApp>) -> Result<(), DriveError> {
+    std::fs::create_dir_all(dir).map_err(|source| DriveError::Path {
+        path: dir.to_path_buf(),
+        source,
+    })?;
+    let commands = dir.join(COMMANDS_FILE);
+    std::fs::write(&commands, b"").map_err(|source| DriveError::Path {
+        path: commands.clone(),
+        source,
+    })?;
+    DRIVE
+        .set(Drive {
+            state: dir.join(STATE_FILE),
+            last: Mutex::new(String::new()),
+            pending: Mutex::new(None),
+        })
+        .map_err(|_| DriveError::StartedTwice)?;
+    std::thread::Builder::new()
+        .name("harness-drive".to_owned())
+        .spawn(move || follow(&commands, &handle))
+        .map_err(DriveError::Thread)?;
+    Ok(())
+}
+
+// Why: the view writes the state only when it differs from the last one
+// written; without `--drive` this reads nothing and returns at once.
+pub fn observe(app: &LiveApp, cx: &Cx<LiveApp>) {
+    let Some(drive) = DRIVE.get() else {
+        return;
+    };
+    let off = parts::unavailable(app);
+    let rects = parts::drive_rects(app, cx, &off);
+    let state = parts::drive_facts(app, &off, &rects).to_string();
+    let Ok(mut pending) = drive.pending.lock() else {
+        return;
+    };
+    let Ok(mut last) = drive.last.lock() else {
+        return;
+    };
+    if *last == state {
+        *pending = None;
+        return;
+    }
+    if put(drive, &state) {
+        *last = state;
+        *pending = None;
+    } else {
+        *pending = Some(state);
+    }
+}

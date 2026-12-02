@@ -9,6 +9,8 @@
 //! query type, filter, statement, rows and context, narrowed to rows with a
 //! kind, plus a kind facet and the preview affordance per row.
 
+use crate::repositories::AdminRepositories;
+
 mod detail;
 mod preview;
 
@@ -16,7 +18,6 @@ use std::sync::Arc;
 
 use axum::extract::{Query, State};
 use axum::response::Response;
-use sqlx::PgPool;
 
 use crate::error::{AdminError, AdminHtmlResult};
 use crate::handlers::ssr::page::Page;
@@ -28,13 +29,13 @@ pub(crate) use preview::artifact_preview;
 
 pub(crate) async fn artifacts_page(
     shell: Page,
-    State(pool): State<Arc<PgPool>>,
+    State(repos): State<Arc<AdminRepositories>>,
     Query(q): Query<ToolsQuery>,
 ) -> AdminHtmlResult<Response> {
     if !shell.user.is_console {
         return Err(AdminError::Forbidden("Admin access required.".to_owned()).into());
     }
-    let read = read_lens(&pool, &shell.user, Lens::Artifacts, &q).await?;
+    let read = read_lens(&repos, &shell.user, Lens::Artifacts, &q).await?;
     let context = build_context(
         Lens::Artifacts,
         &q,

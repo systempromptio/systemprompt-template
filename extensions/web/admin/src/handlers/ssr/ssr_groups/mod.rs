@@ -18,13 +18,13 @@ use std::sync::Arc;
 use axum::extract::{Extension, Query, State};
 use axum::response::Response;
 use serde::Deserialize;
-use sqlx::PgPool;
 
 use crate::error::{AdminError, AdminHtmlResult};
 use crate::repositories;
 
 use super::sync_plane::{is_sync_tab, plane_card_by_id, sync_tab};
 use super::types::{BreadcrumbView, GroupsPageData, MemberSetChipView, TabLinkView};
+use crate::repositories::AdminRepositories;
 
 mod data;
 mod sorting;
@@ -59,7 +59,7 @@ fn tabs(on_sync: bool) -> Vec<TabLinkView> {
 pub(crate) async fn groups_page(
     shell: Page,
     Extension(env): Extension<AdminEnv>,
-    State(pool): State<Arc<PgPool>>,
+    State(repos): State<Arc<AdminRepositories>>,
     Query(query): Query<GroupsQuery>,
 ) -> AdminHtmlResult<Response> {
     let Page {
@@ -73,7 +73,7 @@ pub(crate) async fn groups_page(
 
     let on_sync = is_sync_tab(query.tab.as_deref());
     let sync = if on_sync {
-        plane_card_by_id(&env, &pool, repositories::sync::groups::PLANE_ID, "").await?
+        plane_card_by_id(&env, &repos, repositories::sync::groups::PLANE_ID, "").await?
     } else {
         None
     };
@@ -84,7 +84,7 @@ pub(crate) async fn groups_page(
     let dir = sorting::direction(query.dir.as_deref());
 
     let source = sorting::source_filter(query.source.as_deref());
-    let mut listing = data::load_listing(&env, &pool, window_days).await;
+    let mut listing = data::load_listing(&env, &repos, window_days).await;
     sorting::apply(&mut listing.rows, sort, dir);
 
     // Why: the tiles are computed before the source filter is applied. They
@@ -136,7 +136,7 @@ pub(crate) async fn groups_page(
         total_groups,
         can_manage: user_ctx.is_admin,
         can_map: user_ctx.is_platform_admin,
-        group_options: group_options(&pool).await,
+        group_options: group_options(&repos).await,
         unkeyed_people: listing.unkeyed_people,
         tabs: tabs(on_sync),
         sync,
@@ -150,8 +150,10 @@ pub(crate) async fn groups_page(
 // Why: the destination select on the header's mapping dialog. Unassigned is
 // excluded: it is where people land when no mapping matched, so a directory
 // group mapped into it would be a contradiction.
-async fn group_options(pool: &PgPool) -> Vec<MemberSetChipView> {
-    repositories::groups::crud::list_groups(pool)
+async fn group_options(repos: &AdminRepositories) -> Vec<MemberSetChipView> {
+    repos
+        .groups
+        .list_groups()
         .await
         .inspect_err(|e| tracing::warn!(error = %e, "group option list failed"))
         .unwrap_or_default()

@@ -155,6 +155,7 @@ impl UiTheme {
         colour::variant(self, id)
     }
 
+    #[expect(clippy::panic, reason = "a build-time invariant")]
     pub fn embedded(brand: Embedded) -> &'static Self {
         static THEMES: [OnceLock<UiTheme>; Embedded::ALL.len()] =
             [const { OnceLock::new() }; Embedded::ALL.len()];

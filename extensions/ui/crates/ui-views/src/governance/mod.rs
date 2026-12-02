@@ -1,9 +1,12 @@
-//! Governance as the person meets it, never as a page to go to: one quiet
-//! live line ([`live_line`]: a status dot, the instance and the sync state)
-//! for the session header, and the inspector's [`detail`] of the rules
-//! in force, the recent decisions and, for each denial, the rule, its scope
-//! and how to ask for access. A refusal by policy is a designed state that
-//! the other view groups reuse, never an error dump.
+//! Governance as the person meets it, never as a page to go to:
+//!
+//! one quiet live line ([`live_line`]: a status dot, the instance and the sync
+//! state) for the session header, and the inspector's [`detail`] of the rules
+//! in force, the recent decisions and, for each denial, the rule, its scope and
+//! how to ask for access.
+//!
+//! A refusal by policy is a designed state that the other view groups reuse,
+//! never an error dump.
 
 mod bindings;
 mod detail;

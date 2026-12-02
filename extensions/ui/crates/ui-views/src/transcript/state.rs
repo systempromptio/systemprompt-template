@@ -64,13 +64,15 @@ pub struct ShapeRow {
     pub height: f32,
 }
 
-/// One open transcript's state. `denial_rules` names, by call, the rule
-/// that held a refused call where the host knows it (core's refusal carries
-/// the reason only); `busy` is true while the session's run is in flight
-/// (core's `RunPhase::Busy`). `records` are settled approvals, drawn on
-/// their calls. `held` names the calls whose request the docks hold: it is
-/// derived, written by the host from its `DockState` on every change, and
-/// never a second owner of a pending request (the docks are the only one).
+/// One open transcript's state.
+///
+/// `denial_rules` names, by call, the rule that held a refused call where the
+/// host knows it (core's refusal carries the reason only); `busy` is true while
+/// the session's run is in flight (core's `RunPhase::Busy`). `records` are
+/// settled approvals, drawn on their calls. `held` names the calls whose
+/// request the docks hold: it is derived, written by the host from its
+/// `DockState` on every change, and never a second owner of a pending request
+/// (the docks are the only one).
 #[derive(Debug, Clone, PartialEq)]
 pub struct TranscriptState {
     pub load: Load,
@@ -146,7 +148,7 @@ impl TranscriptState {
         self.rows = rows;
     }
 
-    pub fn set_following(&mut self, at_end: bool) {
+    pub const fn set_following(&mut self, at_end: bool) {
         self.following = at_end;
         if at_end {
             self.unseen = 0;

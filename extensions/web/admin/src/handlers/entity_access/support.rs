@@ -7,17 +7,16 @@
 
 use crate::env::AdminEnv;
 
-use std::sync::Arc;
 
-use sqlx::PgPool;
-use systemprompt::governance::authz::{Access, AccessControlRepository, EntityKind, RuleType};
+use systemprompt::governance::authz::{Access, EntityKind, RuleType};
 use systemprompt::identifiers::RoleId;
 use systemprompt_web_shared::{GroupId, ProjectId};
 
-use crate::activity::{self, NewActivity, RuleChange};
+use crate::activity::{NewActivity, RuleChange};
 use crate::error::{AdminError, AdminResult};
 use crate::handlers::shared;
 use crate::repositories;
+use crate::repositories::AdminRepositories;
 use crate::repositories::mcp::mcp_servers;
 
 pub(super) fn validate_entity_type(entity_type: &str) -> AdminResult<EntityKind> {
@@ -26,9 +25,6 @@ pub(super) fn validate_entity_type(entity_type: &str) -> AdminResult<EntityKind>
         .map_err(|source| AdminError::invalid("invalid entity_type", source))
 }
 
-pub(super) fn repo(pool: &PgPool) -> AccessControlRepository {
-    AccessControlRepository::from_pool(Arc::new(pool.clone()))
-}
 
 // Why: Resolve a rule subject to the `(rule_type, rule_value)` pair the
 // access-control table stores.
@@ -43,7 +39,7 @@ pub(super) fn repo(pool: &PgPool) -> AccessControlRepository {
 // a role name, a mistyped one would sit in the rules table matching nothing
 // and looking granted.
 pub(super) async fn parse_subject(
-    pool: &PgPool,
+    repos: &AdminRepositories,
     rule_type: &str,
     rule_value: &str,
 ) -> AdminResult<(RuleType, String)> {
@@ -73,7 +69,9 @@ pub(super) async fn parse_subject(
             Ok((RuleType::ROLE, role.as_str().to_owned()))
         },
         "group" => {
-            if repositories::groups::crud::find_group(pool, &GroupId::new(rule_value))
+            if repos
+                .groups
+                .find_group(&GroupId::new(rule_value))
                 .await?
                 .is_none()
             {
@@ -82,7 +80,9 @@ pub(super) async fn parse_subject(
             Ok((RuleType::extension("group")?, rule_value.to_owned()))
         },
         "project" => {
-            if repositories::projects::crud::find_project(pool, &ProjectId::new(rule_value))
+            if repos
+                .projects
+                .find_project(&ProjectId::new(rule_value))
                 .await?
                 .is_none()
             {
@@ -123,12 +123,13 @@ pub(super) fn collect_entity_ids(env: &AdminEnv, entity_type: &str) -> AdminResu
 // Why: the trail names the subject a removal took away, which is only
 // readable before the row is gone. An unreadable listing names the id.
 pub(super) async fn rule_subject(
-    pool: &PgPool,
+    repos: &AdminRepositories,
     kind: EntityKind,
     entity_id: &str,
     rule_id: &str,
 ) -> String {
-    repo(pool)
+    repos
+        .access_rules
         .list_rules_for_entity(kind, entity_id)
         .await
         .inspect_err(|e| tracing::warn!(error = %e, "entity access: rule lookup failed"))
@@ -142,9 +143,12 @@ pub(super) async fn rule_subject(
 }
 
 pub(super) async fn record_change(
-    pool: &PgPool,
+    repos: &AdminRepositories,
     user_id: &systemprompt::identifiers::UserId,
     change: RuleChange<'_>,
 ) {
-    activity::record(pool, NewActivity::access_rule_changed(user_id, change)).await;
+    repos
+        .users
+        .record(NewActivity::access_rule_changed(user_id, change))
+        .await;
 }

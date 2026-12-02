@@ -7,12 +7,9 @@
 //! the `ai_requests.id` values in the chain, so one page load reads them for
 //! every request in the session at once.
 
+use crate::repositories::AdminRepositories;
 use serde::Serialize;
-use sqlx::PgPool;
 
-use crate::repositories::analytics::requests::{
-    list_request_safety_findings, list_request_tool_calls,
-};
 
 #[derive(Debug, Default, Serialize)]
 pub(super) struct EvidenceView {
@@ -54,13 +51,13 @@ pub(super) struct ToolCallView {
 
 // Why: a failed evidence read degrades to an empty section rather than taking
 // the audit page with it — the chain above it is the part an operator came for.
-pub(super) async fn load(pool: &PgPool, request_ids: &[String]) -> EvidenceView {
+pub(super) async fn load(repos: &AdminRepositories, request_ids: &[String]) -> EvidenceView {
     if request_ids.is_empty() {
         return EvidenceView::default();
     }
     let (findings_res, calls_res) = tokio::join!(
-        list_request_safety_findings(pool, request_ids),
-        list_request_tool_calls(pool, request_ids),
+        repos.analytics.list_request_safety_findings(request_ids),
+        repos.analytics.list_request_tool_calls(request_ids),
     );
 
     let findings: Vec<FindingView> = findings_res

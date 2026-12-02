@@ -9,6 +9,7 @@
 //! empty state instead of failing the page it sits on.
 
 use crate::env::AdminEnv;
+use crate::repositories::AdminRepositories;
 
 mod reach;
 mod rules;
@@ -17,16 +18,13 @@ mod why;
 
 use std::collections::HashMap;
 
-use sqlx::PgPool;
 
 pub(crate) use view::EntityAccessView;
 use view::{OptionView, SubjectOptions};
 
 use crate::handlers::ssr::pickable_users::list_pickable_users;
-use crate::repositories;
-use crate::repositories::access_control::rules::{list_entity_defaults, list_ledger_rules};
-use crate::repositories::sync::access_control::{declared_now, drift_now};
-use crate::repositories::sync::attention::{ReviewedEntity, reviews_for};
+use crate::repositories::sync::access_control::declared_now;
+use crate::repositories::sync::attention::ReviewedEntity;
 use crate::types::Role;
 
 pub(crate) const SYNC_URL: &str = "/admin/sync?tab=access";
@@ -44,12 +42,16 @@ pub(crate) struct PanelRequest<'a> {
     pub note: Option<&'static str>,
 }
 
-async fn subject_options(pool: &PgPool) -> SubjectOptions {
-    let groups = repositories::groups::crud::list_group_summaries(pool)
+async fn subject_options(repos: &AdminRepositories) -> SubjectOptions {
+    let groups = repos
+        .groups
+        .list_group_summaries()
         .await
         .inspect_err(|e| tracing::warn!(error = %e, "entity panel: group listing failed"))
         .unwrap_or_default();
-    let projects = repositories::projects::crud::list_project_summaries(pool)
+    let projects = repos
+        .projects
+        .list_project_summaries()
         .await
         .inspect_err(|e| tracing::warn!(error = %e, "entity panel: project listing failed"))
         .unwrap_or_default();
@@ -96,14 +98,20 @@ fn subject_names(options: &SubjectOptions) -> HashMap<(String, String), String> 
 // rules that are enforced are still worth reading while someone fixes it.
 async fn review_for(
     env: &AdminEnv,
-    pool: &PgPool,
+    repos: &AdminRepositories,
     key: &str,
 ) -> Result<Option<ReviewedEntity>, String> {
     let declared = declared_now(env).await.map_err(|e| e.to_string())?;
-    let drift = drift_now(pool, &declared)
+    let drift = repos
+        .sync
+        .acl_drift_now(&declared)
         .await
         .map_err(|e| e.to_string())?;
-    let split = reviews_for(pool, &drift).await.map_err(|e| e.to_string())?;
+    let split = repos
+        .sync
+        .reviews_for(&drift)
+        .await
+        .map_err(|e| e.to_string())?;
     Ok(split
         .pending
         .into_iter()
@@ -113,11 +121,13 @@ async fn review_for(
 
 pub(crate) async fn build_entity_panel(
     env: &AdminEnv,
-    pool: &PgPool,
+    repos: &AdminRepositories,
     req: PanelRequest<'_>,
 ) -> EntityAccessView {
     let key = format!("{}/{}", req.entity_type, req.entity_id);
-    let ledger = list_ledger_rules(pool)
+    let ledger = repos
+        .access_control
+        .list_ledger_rules()
         .await
         .inspect_err(|e| tracing::warn!(error = %e, "entity panel: rule listing failed"))
         .unwrap_or_default();
@@ -125,7 +135,9 @@ pub(crate) async fn build_entity_panel(
         .iter()
         .filter(|r| r.entity_type == req.entity_type && r.entity_id == req.entity_id)
         .collect();
-    let open = list_entity_defaults(pool)
+    let open = repos
+        .access_control
+        .list_entity_defaults()
         .await
         .inspect_err(|e| tracing::warn!(error = %e, "entity panel: default read failed"))
         .unwrap_or_default()
@@ -133,16 +145,16 @@ pub(crate) async fn build_entity_panel(
         .any(|e| {
             e.entity_type == req.entity_type && e.entity_id == req.entity_id && e.default_included
         });
-    let subjects = subject_options(pool).await;
+    let subjects = subject_options(repos).await;
     let mut reaches =
-        reach::resolved_reach(env, pool, (req.entity_type, req.entity_id), &subjects).await;
+        reach::resolved_reach(env, repos, (req.entity_type, req.entity_id), &subjects).await;
     reaches.extend(reach::ruled_reach(&rows));
-    let (review, drift_unreadable) = match review_for(env, pool, &key).await {
+    let (review, drift_unreadable) = match review_for(env, repos, &key).await {
         Ok(review) => (review, None),
         Err(e) => (None, Some(e)),
     };
     let why = match req.why.map(str::trim).filter(|w| !w.is_empty()) {
-        Some(q) => Some(why::why(env, pool, q, (req.entity_type, req.entity_id)).await),
+        Some(q) => Some(why::why(env, repos, q, (req.entity_type, req.entity_id)).await),
         None => None,
     };
     EntityAccessView {
@@ -158,7 +170,7 @@ pub(crate) async fn build_entity_panel(
         review,
         drift_unreadable,
         subjects,
-        people: list_pickable_users(pool, None).await,
+        people: list_pickable_users(repos, None).await,
         can_write: req.can_write,
         note: req.note,
         why,

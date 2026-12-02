@@ -20,7 +20,7 @@ fn review(pinned: Option<&str>) -> SignInStage {
     }
 }
 
-fn both_sizes() -> [(SizeClass, (f32, f32)); 2] {
+const fn both_sizes() -> [(SizeClass, (f32, f32)); 2] {
     [(SizeClass::Compact, COMPACT), (SizeClass::Regular, REGULAR)]
 }
 

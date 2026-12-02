@@ -10,12 +10,6 @@
 //! A person whose expiry took away a manage role loses their live
 //! credentials too, exactly as a demotion in the role editor does.
 
-use crate::repositories::access_control::validity::delete_expired_rules;
-use crate::repositories::devices::certs::revoke_expired_device_certs;
-use crate::repositories::scope::defaults::recompute_scope_defaults_for_user;
-use crate::repositories::scope::expiry::revoke_expired_memberships;
-use crate::repositories::users::revocation::revoke_user_access;
-use crate::repositories::users::roles;
 use crate::types::{ROLES_MANAGE, has_any};
 use sqlx::PgPool;
 use systemprompt::database::DbPool;
@@ -54,7 +48,7 @@ pub fn lost_manage_role(before: &[String], after: &[String]) -> bool {
 impl AccessExpiryJob {
     pub async fn execute_with_pool(pool: &PgPool) -> Result<JobResult, JobError> {
         let start = std::time::Instant::now();
-        let sweep = Self::sweep(pool).await?;
+        let sweep = Self::sweep(&crate::repositories::AdminRepositories::new(pool)).await?;
         let duration_ms = u64::try_from(start.elapsed().as_millis()).unwrap_or(u64::MAX);
         tracing::info!(
             memberships = sweep.memberships,
@@ -70,31 +64,36 @@ impl AccessExpiryJob {
             .with_duration(duration_ms))
     }
 
-    async fn sweep(pool: &PgPool) -> Result<ExpirySweep, JobError> {
+    async fn sweep(
+        repos: &crate::repositories::AdminRepositories,
+    ) -> Result<ExpirySweep, JobError> {
         let mut sweep = ExpirySweep::default();
 
-        let expired = revoke_expired_memberships(pool).await?;
+        let expired = repos.scope.revoke_expired_memberships().await?;
         sweep.memberships = expired.group_rows + expired.project_rows;
         for user in &expired.users {
-            recompute_scope_defaults_for_user(pool, user).await?;
+            repos.scope.recompute_scope_defaults_for_user(user).await?;
         }
 
-        for user in roles::list_users_with_expired_manual_roles(pool).await? {
-            let (before, after) = roles::expire_manual_roles(pool, &user).await?;
+        for user in repos.users.list_users_with_expired_manual_roles().await? {
+            let (before, after) = repos.users.expire_manual_roles(&user).await?;
             sweep.roles_users += 1;
             if lost_manage_role(&before, &after) {
-                Self::revoke(pool, &user).await?;
+                Self::revoke(repos, &user).await?;
                 sweep.access_revoked += 1;
             }
         }
 
-        sweep.rules = delete_expired_rules(pool).await?;
-        sweep.device_certs = revoke_expired_device_certs(pool).await?;
+        sweep.rules = repos.access_control.delete_expired_rules().await?;
+        sweep.device_certs = repos.devices.revoke_expired_device_certs().await?;
         Ok(sweep)
     }
 
-    async fn revoke(pool: &PgPool, user: &UserId) -> Result<(), JobError> {
-        let counts = revoke_user_access(pool, user).await?;
+    async fn revoke(
+        repos: &crate::repositories::AdminRepositories,
+        user: &UserId,
+    ) -> Result<(), JobError> {
+        let counts = repos.users.revoke_user_access(user).await?;
         tracing::warn!(
             user = %user,
             sessions = counts.sessions,

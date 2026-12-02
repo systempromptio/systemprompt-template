@@ -1,35 +1,27 @@
-//! The documentation content enricher and the queries beneath it.
-//!
-//! `DocsContentDataProvider::enrich_content` is the only caller of
-//! `repositories::docs`, and its `ContentDataContext` is publicly
-//! constructible — so driving the provider covers both layers at once,
-//! including the child-listing rules (root vs nested, one level only) that a
-//! query test alone would not pin.
+//! The documentation content enricher over core's content repository and the
+//! web member's enrichment table, including the child-listing rules (root vs
+//! nested, one level only).
 
-use std::sync::Arc;
-
-use systemprompt::database::Database;
+use systemprompt::content::ContentRepository;
+use systemprompt::content::models::{ContentLinkMetadata, CreateContentParams};
 use systemprompt::extension::prelude::{ContentDataContext, ContentDataProvider};
-use systemprompt::identifiers::SourceId;
-use systemprompt_web_content::repository::ContentRepository;
-use systemprompt_web_shared::models::{ContentKind, ContentLinkMetadata, CreateContentParams};
+use systemprompt::identifiers::{ContentId, SourceId};
+use systemprompt_web_content::{ContentEnrichment, EnrichmentRepository};
 use systemprompt_web_site::docs::DocsContentDataProvider;
 
 use crate::fixtures::content_params;
 use template_test_common::TempDb;
 
 fn documentation() -> SourceId {
-    SourceId::new("documentation".to_string())
+    SourceId::new("documentation".to_owned())
 }
 
-fn doc(slug: &str, kind: ContentKind) -> CreateContentParams {
-    let mut params = content_params(slug, &documentation());
-    params.kind = kind;
-    params
+fn doc(slug: &str, kind: &str) -> CreateContentParams {
+    content_params(slug, &documentation()).with_kind(kind.to_owned())
 }
 
 async fn seed(db: &TempDb, params: &CreateContentParams) -> String {
-    ContentRepository::new(Arc::clone(&db.pool))
+    ContentRepository::new(&db.db_pool())
         .create(params)
         .await
         .expect("seed a documentation row")
@@ -38,25 +30,22 @@ async fn seed(db: &TempDb, params: &CreateContentParams) -> String {
         .to_owned()
 }
 
-// The provider reads its pool back out of the context as `Arc<Database>`, so
-// the erased value has to be exactly that type.
-fn database(db: &TempDb) -> Arc<Database> {
-    Arc::new(Database::from_pools(
-        Arc::clone(&db.pool),
-        Some(Arc::clone(&db.pool)),
-    ))
+fn provider(db: &TempDb) -> DocsContentDataProvider {
+    let pool = db.db_pool();
+    DocsContentDataProvider::new(
+        ContentRepository::new(&pool),
+        EnrichmentRepository::new(&pool),
+    )
 }
 
 async fn enrich(
     db: &TempDb,
     content_id: &str,
 ) -> Result<serde_json::Value, systemprompt::traits::ProviderError> {
-    let pool = systemprompt::traits::Dependencies::new().with(database(db));
-    let ctx = ContentDataContext::new(content_id, "documentation", &pool);
+    let deps = systemprompt::traits::Dependencies::new();
+    let ctx = ContentDataContext::new(content_id, "documentation", &deps);
     let mut item = serde_json::json!({ "slug": "seeded" });
-    DocsContentDataProvider::new()
-        .enrich_content(&ctx, &mut item)
-        .await?;
+    provider(db).enrich_content(&ctx, &mut item).await?;
     Ok(item)
 }
 
@@ -76,10 +65,15 @@ fn child_slugs(item: &serde_json::Value) -> Vec<String> {
 
 #[tokio::test]
 async fn the_provider_declares_the_documentation_source_it_enriches() {
-    let provider = DocsContentDataProvider::new();
+    let Some(db) = TempDb::create().await else {
+        return;
+    };
+    let provider = provider(&db);
 
     assert_eq!(provider.provider_id(), "docs-content-enricher");
     assert_eq!(provider.applies_to_sources(), vec!["documentation"]);
+
+    db.cleanup().await;
 }
 
 #[tokio::test]
@@ -87,17 +81,25 @@ async fn enrichment_splices_the_stored_relations_onto_the_item() {
     let Some(db) = TempDb::create().await else {
         return;
     };
-    let params = doc("relations", ContentKind::Docs)
-        .with_after_reading_this(vec!["Run the pipeline".to_owned()])
-        .with_related_playbooks(vec![ContentLinkMetadata {
-            title: "Playbook".to_owned(),
-            url: "/documentation/playbook".to_owned(),
-        }])
-        .with_related_code(vec![ContentLinkMetadata {
-            title: "Source".to_owned(),
-            url: "https://example.test/src".to_owned(),
-        }]);
-    let content_id = seed(&db, &params).await;
+    let content_id = seed(&db, &doc("relations", "docs")).await;
+    EnrichmentRepository::new(&db.db_pool())
+        .upsert(
+            &ContentId::new(&content_id),
+            &ContentEnrichment {
+                after_reading_this: vec!["Run the pipeline".to_owned()],
+                related_playbooks: vec![ContentLinkMetadata {
+                    title: "Playbook".to_owned(),
+                    url: "/documentation/playbook".to_owned(),
+                }],
+                related_code: vec![ContentLinkMetadata {
+                    title: "Source".to_owned(),
+                    url: "https://example.test/src".to_owned(),
+                }],
+                ..ContentEnrichment::default()
+            },
+        )
+        .await
+        .expect("store the relations");
 
     let item = enrich(&db, &content_id).await.expect("enrich the item");
 
@@ -120,7 +122,7 @@ async fn enrichment_defaults_absent_relations_to_empty_arrays() {
     let Some(db) = TempDb::create().await else {
         return;
     };
-    let content_id = seed(&db, &doc("bare", ContentKind::Docs)).await;
+    let content_id = seed(&db, &doc("bare", "docs")).await;
 
     let item = enrich(&db, &content_id).await.expect("enrich the item");
 
@@ -140,9 +142,9 @@ async fn an_index_page_lists_every_top_level_sibling() {
     let Some(db) = TempDb::create().await else {
         return;
     };
-    let index = seed(&db, &doc("index", ContentKind::DocsIndex)).await;
+    let index = seed(&db, &doc("index", "docs-index")).await;
     for slug in ["alpha", "beta", "alpha/nested"] {
-        seed(&db, &doc(slug, ContentKind::Docs)).await;
+        seed(&db, &doc(slug, "docs")).await;
     }
 
     let item = enrich(&db, &index).await.expect("enrich the index page");
@@ -163,7 +165,7 @@ async fn an_index_page_with_no_siblings_lists_nothing() {
     let Some(db) = TempDb::create().await else {
         return;
     };
-    let index = seed(&db, &doc("index", ContentKind::DocsIndex)).await;
+    let index = seed(&db, &doc("index", "docs-index")).await;
 
     let item = enrich(&db, &index).await.expect("enrich the index page");
 
@@ -177,14 +179,14 @@ async fn a_nested_list_page_lists_only_its_immediate_children() {
     let Some(db) = TempDb::create().await else {
         return;
     };
-    let parent = seed(&db, &doc("guides", ContentKind::DocsList)).await;
+    let parent = seed(&db, &doc("guides", "docs-list")).await;
     for slug in [
         "guides/first",
         "guides/second",
         "guides/first/deeper",
         "other/unrelated",
     ] {
-        seed(&db, &doc(slug, ContentKind::Docs)).await;
+        seed(&db, &doc(slug, "docs")).await;
     }
 
     let item = enrich(&db, &parent).await.expect("enrich the list page");
@@ -205,8 +207,8 @@ async fn children_carry_the_documentation_url_built_from_their_slug() {
     let Some(db) = TempDb::create().await else {
         return;
     };
-    let index = seed(&db, &doc("index", ContentKind::DocsIndex)).await;
-    seed(&db, &doc("governance", ContentKind::Docs)).await;
+    let index = seed(&db, &doc("index", "docs-index")).await;
+    seed(&db, &doc("governance", "docs")).await;
 
     let item = enrich(&db, &index).await.expect("enrich the index page");
 
@@ -232,65 +234,6 @@ async fn enrichment_reports_a_content_id_that_matches_no_row() {
         error.to_string().contains("content_does_not_exist"),
         "the error names the id it could not resolve: {error}"
     );
-
-    db.cleanup().await;
-}
-
-#[tokio::test]
-async fn enrichment_reports_a_context_carrying_no_database() {
-    let Some(db) = TempDb::create().await else {
-        return;
-    };
-    let absent = systemprompt::traits::Dependencies::new();
-    let ctx = ContentDataContext::new("content_any", "documentation", &absent);
-    let mut item = serde_json::json!({});
-
-    let error = DocsContentDataProvider::new()
-        .enrich_content(&ctx, &mut item)
-        .await
-        .expect_err("without a pool there is nothing to enrich from");
-
-    assert!(
-        !error.to_string().is_empty(),
-        "the missing pool surfaces as an error rather than an unenriched item"
-    );
-
-    db.cleanup().await;
-}
-
-#[tokio::test]
-async fn get_children_static_is_the_same_listing_the_enricher_uses() {
-    let Some(db) = TempDb::create().await else {
-        return;
-    };
-    seed(&db, &doc("index", ContentKind::DocsIndex)).await;
-    seed(&db, &doc("alpha", ContentKind::Docs)).await;
-
-    let children = DocsContentDataProvider::new()
-        .get_children_static(&db.pool, &documentation(), "")
-        .await;
-
-    assert_eq!(
-        children.len(),
-        1,
-        "an empty slug is treated as the root, exactly as 'index' is"
-    );
-    assert_eq!(children[0].slug, "alpha");
-
-    db.cleanup().await;
-}
-
-#[tokio::test]
-async fn a_source_with_no_documentation_rows_yields_no_children() {
-    let Some(db) = TempDb::create().await else {
-        return;
-    };
-
-    let children = DocsContentDataProvider::new()
-        .get_children_static(&db.pool, &SourceId::new("empty".to_string()), "index")
-        .await;
-
-    assert!(children.is_empty());
 
     db.cleanup().await;
 }

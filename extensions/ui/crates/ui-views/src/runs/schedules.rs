@@ -14,7 +14,7 @@ use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, LiveRegion, TextEdit, col, row};
 use systemprompt_ui_components::typography;
 
-use super::page::{Look, PageWords, button, page, two_line};
+use super::page::{Look, PageBody, PageWords, button, page, two_line};
 use super::{ScheduleItem, ScheduleNote, SchedulesIntent, SchedulesModel, strings};
 
 const WORDS: PageWords<'static> = PageWords {
@@ -25,6 +25,7 @@ const WORDS: PageWords<'static> = PageWords {
 };
 
 /// The form's text fields, lent each frame, and where the page's presses go.
+#[derive(Debug)]
 pub struct ScheduleFields<'a, S> {
     pub name: &'a TextEdit,
     pub prompt: &'a TextEdit,
@@ -71,8 +72,7 @@ fn schedule<S: 'static>(
     let id = item.key.as_str();
     let toggle = button(
         t,
-        &format!("schedule-toggle-{id}"),
-        toggle,
+        (&format!("schedule-toggle-{id}"), toggle),
         look,
         size,
         move |state: &mut S| {
@@ -85,8 +85,7 @@ fn schedule<S: 'static>(
     };
     let fire = button(
         t,
-        &format!("schedule-run-{id}"),
-        strings::RUN_NOW,
+        (&format!("schedule-run-{id}"), strings::RUN_NOW),
         now,
         size,
         move |state: &mut S| {
@@ -130,6 +129,10 @@ fn note(t: &Tokens, note: &ScheduleNote, size: SizeClass) -> El {
         .live_region(LiveRegion::Polite)
 }
 
+#[expect(
+    clippy::too_many_lines,
+    reason = "one element tree or match, read top to bottom"
+)]
 fn form<S: 'static>(
     t: &Tokens,
     model: &SchedulesModel,
@@ -155,8 +158,7 @@ fn form<S: 'static>(
     };
     let create = button(
         t,
-        "schedule-create",
-        label,
+        ("schedule-create", label),
         look,
         size,
         move |state: &mut S| {
@@ -165,8 +167,7 @@ fn form<S: 'static>(
     );
     let close = button(
         t,
-        "schedule-close",
-        strings::CLOSE,
+        ("schedule-close", strings::CLOSE),
         Look::of(ButtonKind::Ghost),
         size,
         move |state: &mut S| {
@@ -247,8 +248,7 @@ pub fn schedules<S: 'static>(
     let new = (!model.form_open).then(|| {
         button(
             t,
-            "schedule-new",
-            strings::NEW_SCHEDULE,
+            ("schedule-new", strings::NEW_SCHEDULE),
             Look::of(ButtonKind::Secondary),
             size,
             move |state: &mut S| {
@@ -270,5 +270,10 @@ pub fn schedules<S: 'static>(
     } else {
         rows
     };
-    page(t, &WORDS, &model.load, size, new, fields.retry, rows)
+    let held = PageBody {
+        trailing: new,
+        retry: fields.retry,
+        rows,
+    };
+    page(t, &WORDS, &model.load, size, held)
 }

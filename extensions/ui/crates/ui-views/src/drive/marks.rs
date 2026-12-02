@@ -25,12 +25,12 @@ pub(super) fn disclosure<S: 'static>(
     send: Dispatch<S>,
 ) -> El {
     let k = &t.kit;
-    let side = if size.is_compact() {
+    let extent = if size.is_compact() {
         target(t, size)
     } else {
         t.icons.md + t.layout.space.xs
     };
-    let slot = el().key("disclosure").size(side, side).center();
+    let slot = el().key("disclosure").size(extent, extent).center();
     if !(entry.kind.is_folder() && entry.has_children) {
         return slot.a11y_hidden();
     }
@@ -63,7 +63,7 @@ pub(super) fn disclosure<S: 'static>(
 // conflict or a failure says so in words in its tone, since a colour alone
 // is no legend. The row's label carries the state for a screen reader.
 pub(super) fn mark(t: &Tokens, sync: &EntrySync, size: SizeClass) -> El {
-    let side = t.layout.space.sm;
+    let extent = t.layout.space.sm;
     let dot = |tone: Tone, pulse: bool| {
         StatusDot::new("sync", tone, strings::sync(sync))
             .pulse(pulse)
@@ -72,7 +72,9 @@ pub(super) fn mark(t: &Tokens, sync: &EntrySync, size: SizeClass) -> El {
             .a11y_hidden()
     };
     match sync {
-        EntrySync::Synced | EntrySync::CloudOnly => el().key("sync").size(side, side).a11y_hidden(),
+        EntrySync::Synced | EntrySync::CloudOnly => {
+            el().key("sync").size(extent, extent).a11y_hidden()
+        },
         EntrySync::Syncing => dot(Tone::Info, true),
         EntrySync::Pending => dot(Tone::Neutral, false),
         EntrySync::Conflict => chip(t, strings::CONFLICT, ChipTone::Warning, size),

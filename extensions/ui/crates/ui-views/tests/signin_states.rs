@@ -2,6 +2,7 @@
 // step, each failure with its cause and next step, the field error tied to
 // the field, the action above the keyboard, and core's machine reduced to
 // a stage (the reduction itself is tested in signin_stages.rs).
+#![expect(clippy::panic, reason = "a test helper fails by panicking")]
 
 use systemprompt_ui_views::components::notice::CONNECTION_STRIP_KEY;
 use systemprompt_ui_views::frame::SizeClass;
@@ -35,7 +36,7 @@ fn problems() -> Vec<SignInProblem> {
     ]
 }
 
-pub fn stages() -> Vec<SignInStage> {
+pub(crate) fn stages() -> Vec<SignInStage> {
     let mut all = vec![
         SignInStage::Welcome,
         SignInStage::Instance {
@@ -191,8 +192,7 @@ fn band<S: 'static>(rt: &systemprompt_ui_views::components::theme::rune::Runtime
                     .as_deref()
                     .is_some_and(|k| k.starts_with("signin-actions-"))
         })
-        .map(|e| e.rect)
-        .unwrap_or_else(|| panic!("no action band"))
+        .map_or_else(|| panic!("no action band"), |e| e.rect)
 }
 
 // Why: no least height and no empty action slots: the column starts at
@@ -381,10 +381,13 @@ fn at_regular_the_column_sits_slightly_above_the_middle() {
         let middle = REGULAR.1 / 2.0;
         let centre = column[1] + column[3] / 2.0;
         assert!(
-            centre < middle && centre > middle - t.layout.row_tall * 4.0,
+            centre < middle && centre > t.layout.row_tall.mul_add(-4.0, middle),
             "the column's centre {centre} against the middle {middle}"
         );
-        assert!(column[1] >= t.layout.row_tall * 2.0 - 0.5, "{column:?}");
+        assert!(
+            column[1] >= t.layout.row_tall.mul_add(2.0, -0.5),
+            "{column:?}"
+        );
         assert!(column[1] + column[3] <= REGULAR.1, "{column:?}");
     }
 }

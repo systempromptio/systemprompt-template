@@ -4,11 +4,11 @@
 
 use chrono::{DateTime, Duration, Utc};
 use serde::Deserialize;
-use sqlx::PgPool;
 
 use crate::error::{AdminError, AdminResult};
+use crate::repositories::AdminRepositories;
 use crate::repositories::analysis::reports::{
-    AnalysisReportRow, DigestScope, NewReport, ReportDigestInputs, get_report_digest,
+    AnalysisReportRow, DigestScope, NewReport, ReportDigestInputs,
 };
 use crate::repositories::scope::ScopeRequest;
 use crate::types::UserContext;
@@ -80,7 +80,7 @@ pub(super) struct ResolvedRequest {
 }
 
 pub(super) async fn resolve(
-    pool: &PgPool,
+    repos: &AdminRepositories,
     user: &UserContext,
     form: &ReportRequestForm,
 ) -> AdminResult<ResolvedRequest> {
@@ -106,8 +106,7 @@ pub(super) async fn resolve(
 
     let request =
         ScopeRequest::from_query(user, lookup(&pairs, "group"), lookup(&pairs, "project"));
-    let subjects =
-        crate::repositories::scope::membership::get_subject_scope(pool, &request).await?;
+    let subjects = repos.scope.get_subject_scope(&request).await?;
     let digest_scope = DigestScope {
         window_start,
         window_end,
@@ -144,15 +143,18 @@ pub(super) struct Queued {
 }
 
 pub(super) async fn queue(
-    pool: &PgPool,
+    repos: &AdminRepositories,
     user: &UserContext,
     resolved: ResolvedRequest,
 ) -> AdminResult<Queued> {
-    let digest = get_report_digest(pool, &resolved.digest_scope).await?;
+    let digest = repos
+        .analysis
+        .get_report_digest(&resolved.digest_scope)
+        .await?;
     let lease_token = uuid::Uuid::new_v4().to_string();
-    let id = crate::repositories::analysis::reports::insert_report_request(
-        pool,
-        NewReport {
+    let id = repos
+        .analysis
+        .insert_report_request(NewReport {
             lease_token: lease_token.clone(),
             scope_kind: resolved.scope_kind,
             scope_id: resolved.scope_id,
@@ -165,9 +167,8 @@ pub(super) async fn queue(
                 filter_query: resolved.filter_query,
                 filter_label: resolved.scope_label,
             },
-        },
-    )
-    .await?;
+        })
+        .await?;
     Ok(Queued { id, lease_token })
 }
 

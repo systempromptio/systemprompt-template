@@ -1,16 +1,16 @@
 //! Everything the single-user detail page renders.
 
-use sqlx::PgPool;
 use systemprompt::identifiers::{Email, SessionId, UserId};
 
-use crate::activity;
+use crate::repositories::UsersRepository;
 use crate::types::{EventTypeCount, ToolUsageCount, UserSession, UserSummary};
 
-pub async fn find_user_detail(
-    pool: &PgPool,
-    user_id: &UserId,
-) -> Result<Option<crate::types::UserDetail>, sqlx::Error> {
-    let row = sqlx::query_as!(
+impl UsersRepository {
+    pub async fn find_user_detail(
+        &self,
+        user_id: &UserId,
+    ) -> Result<Option<crate::types::UserDetail>, sqlx::Error> {
+        let row = sqlx::query_as!(
         UserSummary,
         r#"SELECT
             u.id AS "user_id!: UserId",
@@ -52,96 +52,96 @@ pub async fn find_user_detail(
                  bytes.total_bytes, pe.last_pe"#,
         user_id.as_str(),
     )
-    .fetch_optional(pool)
+    .fetch_optional(&self.pool)
     .await?;
 
-    let Some(summary) = row else {
-        return Ok(None);
-    };
-    #[cfg(any(feature = "gateway", feature = "mcp"))]
-    let summary = {
-        let mut rows = [summary];
-        super::member_activity::merge_member_activity(pool, &mut rows).await?;
-        let [summary] = rows;
-        summary
-    };
+        let Some(summary) = row else {
+            return Ok(None);
+        };
+        #[cfg(any(feature = "gateway", feature = "mcp"))]
+        let summary = {
+            let mut rows = [summary];
+            self.merge_member_activity(&mut rows).await?;
+            let [summary] = rows;
+            summary
+        };
 
-    build_user_detail(pool, user_id, summary).await
-}
+        self.build_user_detail(user_id, summary).await
+    }
 
-async fn build_user_detail(
-    pool: &PgPool,
-    user_id: &UserId,
-    summary: UserSummary,
-) -> Result<Option<crate::types::UserDetail>, sqlx::Error> {
-    let recent_activity = activity::queries::list_user_recent_activity(pool, user_id)
-        .await
-        .unwrap_or_else(|e| {
-            tracing::warn!(user_id = %user_id, error = %e, "Failed to load user activity");
+    async fn build_user_detail(
+        &self,
+        user_id: &UserId,
+        summary: UserSummary,
+    ) -> Result<Option<crate::types::UserDetail>, sqlx::Error> {
+        let recent_activity = self
+            .list_user_recent_activity(user_id)
+            .await
+            .unwrap_or_else(|e| {
+                tracing::warn!(user_id = %user_id, error = %e, "Failed to load user activity");
+                Vec::new()
+            });
+        let activity_summary = self
+            .list_user_activity_summary(user_id)
+            .await
+            .unwrap_or_else(|e| {
+                tracing::warn!(user_id = %user_id, error = %e, "Failed to load activity summary");
+                Vec::new()
+            });
+        let sessions = self.list_user_sessions(user_id).await.unwrap_or_else(|e| {
+            tracing::warn!(user_id = %user_id, error = %e, "Failed to load user sessions");
             Vec::new()
         });
-    let activity_summary = activity::queries::list_user_activity_summary(pool, user_id)
-        .await
-        .unwrap_or_else(|e| {
-            tracing::warn!(user_id = %user_id, error = %e, "Failed to load activity summary");
-            Vec::new()
-        });
-    let sessions = list_user_sessions(pool, user_id).await.unwrap_or_else(|e| {
-        tracing::warn!(user_id = %user_id, error = %e, "Failed to load user sessions");
-        Vec::new()
-    });
-    let event_type_breakdown = list_user_event_type_breakdown(pool, user_id)
+        let event_type_breakdown = self.list_user_event_type_breakdown(user_id)
         .await
         .unwrap_or_else(|e| {
             tracing::warn!(user_id = %user_id, error = %e, "Failed to load event type breakdown");
             Vec::new()
         });
-    let top_tools = list_user_top_tools(pool, user_id)
-        .await
-        .unwrap_or_else(|e| {
+        let top_tools = self.list_user_top_tools(user_id).await.unwrap_or_else(|e| {
             tracing::warn!(user_id = %user_id, error = %e, "Failed to load top tools");
             Vec::new()
         });
 
-    // Why: Ok(None) rather than a fallback date. The summary above proves the
-    // row existed a moment ago, so its absence here means the account was
-    // deleted mid-request; inventing a join date would render a detail page
-    // for an account that is gone.
-    let Some(created_at) = sqlx::query_scalar!(
-        "SELECT created_at FROM users WHERE id = $1",
-        user_id.as_str()
-    )
-    .fetch_optional(pool)
-    .await?
-    else {
-        return Ok(None);
-    };
+        // Why: Ok(None) rather than a fallback date. The summary above proves the
+        // row existed a moment ago, so its absence here means the account was
+        // deleted mid-request; inventing a join date would render a detail page
+        // for an account that is gone.
+        let Some(created_at) = sqlx::query_scalar!(
+            "SELECT created_at FROM users WHERE id = $1",
+            user_id.as_str()
+        )
+        .fetch_optional(&self.pool)
+        .await?
+        else {
+            return Ok(None);
+        };
 
-    Ok(Some(crate::types::UserDetail {
-        user_id: summary.user_id,
-        display_name: summary.display_name,
-        email: summary.email,
-        roles: summary.roles,
-        is_active: summary.is_active,
-        last_active: summary.last_active,
-        total_events: summary.total_events,
-        custom_skills_count: summary.custom_skills_count,
-        preferred_client: summary.preferred_client,
-        created_at,
-        recent_activity,
-        activity_summary,
-        sessions,
-        event_type_breakdown,
-        top_tools,
-    }))
-}
+        Ok(Some(crate::types::UserDetail {
+            user_id: summary.user_id,
+            display_name: summary.display_name,
+            email: summary.email,
+            roles: summary.roles,
+            is_active: summary.is_active,
+            last_active: summary.last_active,
+            total_events: summary.total_events,
+            custom_skills_count: summary.custom_skills_count,
+            preferred_client: summary.preferred_client,
+            created_at,
+            recent_activity,
+            activity_summary,
+            sessions,
+            event_type_breakdown,
+            top_tools,
+        }))
+    }
 
-pub async fn list_user_sessions(
-    pool: &PgPool,
-    user_id: &UserId,
-) -> Result<Vec<UserSession>, sqlx::Error> {
-    let rows = sqlx::query!(
-        r#"SELECT
+    pub async fn list_user_sessions(
+        &self,
+        user_id: &UserId,
+    ) -> Result<Vec<UserSession>, sqlx::Error> {
+        let rows = sqlx::query!(
+            r#"SELECT
             session_id as "session_id!",
             started_at,
             total_events::BIGINT as "total_events!",
@@ -155,52 +155,52 @@ pub async fn list_user_sessions(
         WHERE user_id = $1
         ORDER BY COALESCE(started_at, created_at) DESC
         LIMIT 20"#,
-        user_id.as_str(),
-    )
-    .fetch_all(pool)
-    .await?;
-    Ok(rows
-        .into_iter()
-        .map(|r| UserSession {
-            session_id: SessionId::new(r.session_id),
-            started_at: r.started_at,
-            total_events: r.total_events,
-            tool_uses: r.tool_uses,
-            prompts: r.prompts,
-            errors: r.errors,
-            content_input_bytes: r.content_input_bytes,
-            content_output_bytes: r.content_output_bytes,
-            subagent_spawns: r.subagent_spawns,
-        })
-        .collect())
-}
+            user_id.as_str(),
+        )
+        .fetch_all(&self.pool)
+        .await?;
+        Ok(rows
+            .into_iter()
+            .map(|r| UserSession {
+                session_id: SessionId::new(r.session_id),
+                started_at: r.started_at,
+                total_events: r.total_events,
+                tool_uses: r.tool_uses,
+                prompts: r.prompts,
+                errors: r.errors,
+                content_input_bytes: r.content_input_bytes,
+                content_output_bytes: r.content_output_bytes,
+                subagent_spawns: r.subagent_spawns,
+            })
+            .collect())
+    }
 
-pub async fn list_user_event_type_breakdown(
-    pool: &PgPool,
-    user_id: &UserId,
-) -> Result<Vec<EventTypeCount>, sqlx::Error> {
-    sqlx::query_as!(
-        EventTypeCount,
-        r#"SELECT
+    pub async fn list_user_event_type_breakdown(
+        &self,
+        user_id: &UserId,
+    ) -> Result<Vec<EventTypeCount>, sqlx::Error> {
+        sqlx::query_as!(
+            EventTypeCount,
+            r#"SELECT
             event_type as "event_type!",
             SUM(event_count)::BIGINT as "count!"
         FROM plugin_usage_daily
         WHERE user_id = $1
         GROUP BY event_type
         ORDER BY 2 DESC"#,
-        user_id.as_str(),
-    )
-    .fetch_all(pool)
-    .await
-}
+            user_id.as_str(),
+        )
+        .fetch_all(&self.pool)
+        .await
+    }
 
-pub async fn list_user_top_tools(
-    pool: &PgPool,
-    user_id: &UserId,
-) -> Result<Vec<ToolUsageCount>, sqlx::Error> {
-    sqlx::query_as!(
-        ToolUsageCount,
-        r#"SELECT
+    pub async fn list_user_top_tools(
+        &self,
+        user_id: &UserId,
+    ) -> Result<Vec<ToolUsageCount>, sqlx::Error> {
+        sqlx::query_as!(
+            ToolUsageCount,
+            r#"SELECT
             tool_name as "tool_name!",
             SUM(event_count)::BIGINT as "count!"
         FROM plugin_usage_daily
@@ -208,8 +208,9 @@ pub async fn list_user_top_tools(
         GROUP BY tool_name
         ORDER BY 2 DESC
         LIMIT 10"#,
-        user_id.as_str(),
-    )
-    .fetch_all(pool)
-    .await
+            user_id.as_str(),
+        )
+        .fetch_all(&self.pool)
+        .await
+    }
 }

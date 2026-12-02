@@ -13,13 +13,13 @@ use systemprompt_ui_views::components::button::{ButtonKind, ButtonProps};
 use systemprompt_ui_views::components::size_class::SizeClass;
 use systemprompt_ui_views::components::theme::rune::{App, AppSpec, Cx, El, Tx, col, row};
 use systemprompt_ui_views::components::theme::{UiTheme, current};
-use systemprompt_ui_views::components::typography;
+use systemprompt_ui_views::components::{surface, typography};
 
 use systemprompt_ui_desktop::platform;
 
 // Why: flags that make a run headless, so its failure is read on standard
 // error, not in a window.
-pub const HEADLESS: [&str; 5] = ["--tour", "--list", "--snap", "--tree", "--script"];
+pub(crate) const HEADLESS: [&str; 3] = ["--snap", "--tree", "--script"];
 
 const SIZE: (f32, f32) = (460.0, 220.0);
 const OPEN_LOG: &str = "Open log folder";
@@ -27,7 +27,7 @@ const QUIT: &str = "Quit";
 
 /// Why the window did not start, by the step that failed.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
-pub enum StartFailure {
+pub(crate) enum StartFailure {
     #[error("the launch arguments were not understood ({0})")]
     Arguments(String),
     #[error("its data could not be opened ({0})")]
@@ -42,18 +42,18 @@ impl StartFailure {
     // Why: the event loop is made once per process; after it failed no
     // Rune window can be drawn.
     #[must_use]
-    pub const fn drawable(&self) -> bool {
+    pub(crate) const fn drawable(&self) -> bool {
         !matches!(self, Self::Window(_))
     }
 
     #[must_use]
-    pub fn sentence(&self, product: &str) -> String {
+    pub(crate) fn sentence(&self, product: &str) -> String {
         format!("{product} could not start: {self}.")
     }
 }
 
 #[must_use]
-pub fn log_line(folder: Option<&PathBuf>) -> String {
+pub(crate) fn log_line(folder: Option<&PathBuf>) -> String {
     folder.map_or_else(
         || "No log file could be written; the cause above is all there is.".to_owned(),
         |dir| format!("The log is in {}.", dir.display()),
@@ -112,7 +112,7 @@ fn view(shown: &Shown, cx: &mut Cx<Shown>) -> El {
         .h_full()
         .padding(s.lg)
         .gap(s.md)
-        .fill(t.kit.c.page)
+        .fill(surface::ground(t))
         .child(typography::body(t, size, shown.sentence.clone()).key("start-failure-cause"))
         .child(typography::meta(t, size, log_line(shown.log.as_ref())).key("start-failure-log"))
         .child(actions)
@@ -121,7 +121,7 @@ fn view(shown: &Shown, cx: &mut Cx<Shown>) -> El {
 // Why: every failure is written to the log; a drawable one opens the
 // window, and one that is not, or a window that cannot open, falls back to
 // the system's message box on Windows and to standard error elsewhere.
-pub fn explain(
+pub(crate) fn explain(
     theme: &'static UiTheme,
     failure: &StartFailure,
     own_root: Option<&std::path::Path>,
@@ -159,11 +159,19 @@ pub fn explain(
 
 // Why: a window launch that fails says so where the person looks, then
 // ends the process as a failed start.
-pub fn explained(failure: &StartFailure, own_root: Option<&std::path::Path>) -> ! {
+#[expect(
+    clippy::exit,
+    reason = "a failed start ends the process with its own code"
+)]
+pub(crate) fn explained(failure: &StartFailure, own_root: Option<&std::path::Path>) -> ! {
     explain(current(), failure, own_root);
     std::process::exit(2)
 }
 
+#[expect(
+    clippy::print_stderr,
+    reason = "a start failure reaches a person at a terminal before any log exists"
+)]
 fn native(product: &str, sentence: &str, log: Option<&PathBuf>) {
     let text = format!("{sentence}\n{}", log_line(log));
     eprintln!("{text}");

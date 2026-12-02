@@ -5,8 +5,8 @@
 //! provably consistent with the table under it. Each facet is capped, so a
 //! long tail of one-off model names cannot turn a select into a scroll.
 
-use sqlx::PgPool;
 
+use crate::repositories::AnalyticsRepository;
 use crate::repositories::scope::SubjectScope;
 use crate::util::time_range::TimeRange;
 
@@ -18,14 +18,15 @@ pub struct FacetValue {
     pub count: i64,
 }
 
-pub async fn list_request_facets(
-    pool: &PgPool,
-    range: TimeRange,
-    scope: &SubjectScope,
-) -> Result<Vec<FacetValue>, sqlx::Error> {
-    sqlx::query_as!(
-        FacetValue,
-        r#"WITH windowed AS (
+impl AnalyticsRepository {
+    pub async fn list_request_facets(
+        &self,
+        range: TimeRange,
+        scope: &SubjectScope,
+    ) -> Result<Vec<FacetValue>, sqlx::Error> {
+        sqlx::query_as!(
+            FacetValue,
+            r#"WITH windowed AS (
             SELECT ar.id, ar.model, ar.provider, ar.status
             FROM ai_requests ar
             WHERE ar.created_at >= $1 AND ar.created_at < $2
@@ -51,10 +52,11 @@ pub async fn list_request_facets(
         SELECT kind AS "kind!", value AS "value!", n::bigint AS "count!"
         FROM facets
         ORDER BY kind ASC, n DESC, value ASC"#,
-        range.from,
-        range.to,
-        scope.as_sql(),
-    )
-    .fetch_all(pool)
-    .await
+            range.from,
+            range.to,
+            scope.as_sql(),
+        )
+        .fetch_all(&self.pool)
+        .await
+    }
 }

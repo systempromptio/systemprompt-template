@@ -25,10 +25,13 @@ use chrono::{DateTime, Utc};
 
 use crate::route::Destination;
 
-/// Where a list or a detail is, as every screen draws it: a skeleton with
-/// the content's geometry, an empty state with the next action, the content,
-/// the content with when and why it is stale, or the cause with a retry. A
-/// network fault is `offline`: a state with a retry, not an error.
+/// Where a list or a detail is, as every screen draws it:
+///
+/// a skeleton with the content's geometry, an empty state with the next action,
+/// the content, the content with when and why it is stale, or the cause with a
+/// retry.
+///
+/// A network fault is `offline`: a state with a retry, not an error.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub enum ListPhase {
     #[default]
@@ -72,6 +75,10 @@ pub enum Connection {
 
 /// The features the signed-in instance admits on this phone.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "independent flags a host sets one by one"
+)]
 pub struct Admitted {
     pub chat: bool,
     pub runs: bool,

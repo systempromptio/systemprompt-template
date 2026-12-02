@@ -1,9 +1,11 @@
 //! Settings' permission rules, read from the files the Governance page reads
 //! (the user's settings file, then the project's) and written through the
-//! user's settings file only: Add puts a rule there and Remove takes one of
-//! its rules out, each a save with its in-flight and refused states. A rule
-//! set anywhere else is listed and says why it cannot be removed here. A
-//! write that lands reads the rules again for Settings and for Governance.
+//! user's settings file only:
+//!
+//! Add puts a rule there and Remove takes one of its rules out, each a save
+//! with its in-flight and refused states. A rule set anywhere else is listed
+//! and says why it cannot be removed here. A write that lands reads the rules
+//! again for Settings and for Governance.
 
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
@@ -17,7 +19,6 @@ use systemprompt_ui_views::governance::PolicySource;
 use systemprompt_ui_views::settings::{RuleRow, SaveState, validate};
 use systemprompt_ui_views::transcript::RowRef;
 
-use super::destinations::governance::GovernanceEffect;
 use super::settings::RULE_KEY;
 use super::{Effect, Event, LiveApp};
 
@@ -185,11 +186,8 @@ impl LiveApp {
         }
         let session = self.current().cloned();
         self.governance.begin(session.clone());
-        let project = self.project.clone();
-        self.push(Effect::Governance(GovernanceEffect::Read {
-            session,
-            project,
-        }));
+        let effect = super::destinations::governance_intents::read_effect(self, session);
+        self.push(effect);
     }
 }
 

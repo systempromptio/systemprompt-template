@@ -8,13 +8,12 @@
 
 use chrono::{Duration, Utc};
 use systemprompt::identifiers::{ContextId, SessionId};
-use systemprompt_web_admin::repositories::analytics::session_detail as repo;
 
-use crate::fixtures::{
+use template_test_common::TempDb;
+use template_test_common::seed::{
     RequestSpec, insert_context, insert_request, insert_session, insert_user, new_context_id,
     unclaimed_email, unique,
 };
-use template_test_common::TempDb;
 
 #[tokio::test]
 async fn list_session_contexts_skips_requests_with_no_context() {
@@ -28,7 +27,9 @@ async fn list_session_contexts_skips_requests_with_no_context() {
     bare.session_id = Some(&session);
     insert_request(&db.pool, &bare).await;
 
-    let contexts = repo::list_session_contexts(&db.pool, &SessionId::new(session))
+    let contexts = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool)
+        .analytics
+        .list_session_contexts(&SessionId::new(session))
         .await
         .expect("list contexts");
 
@@ -54,7 +55,9 @@ async fn list_session_contexts_rolls_up_per_context_and_joins_the_name() {
         insert_request(&db.pool, &spec).await;
     }
 
-    let contexts = repo::list_session_contexts(&db.pool, &SessionId::new(session))
+    let contexts = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool)
+        .analytics
+        .list_session_contexts(&SessionId::new(session))
         .await
         .expect("list contexts");
 
@@ -88,7 +91,9 @@ async fn list_session_contexts_orders_the_most_recent_context_first() {
     second.context_id = Some(&newer);
     insert_request(&db.pool, &second).await;
 
-    let contexts = repo::list_session_contexts(&db.pool, &SessionId::new(session))
+    let contexts = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool)
+        .analytics
+        .list_session_contexts(&SessionId::new(session))
         .await
         .expect("list contexts");
 
@@ -117,7 +122,9 @@ async fn list_session_traces_groups_by_trace_and_reports_the_error_count() {
     untraced.session_id = Some(&session);
     insert_request(&db.pool, &untraced).await;
 
-    let traces = repo::list_session_traces(&db.pool, &SessionId::new(session))
+    let traces = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool)
+        .analytics
+        .list_session_traces(&SessionId::new(session))
         .await
         .expect("list traces");
 
@@ -149,7 +156,9 @@ async fn list_session_requests_returns_the_newest_request_first() {
     new.context_id = Some(&context);
     insert_request(&db.pool, &new).await;
 
-    let requests = repo::list_session_requests(&db.pool, &SessionId::new(session))
+    let requests = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool)
+        .analytics
+        .list_session_requests(&SessionId::new(session))
         .await
         .expect("list requests");
 
@@ -171,7 +180,9 @@ async fn list_session_requests_is_empty_for_a_session_with_no_requests() {
         return;
     };
 
-    let requests = repo::list_session_requests(&db.pool, &SessionId::new(unique("session")))
+    let requests = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool)
+        .analytics
+        .list_session_requests(&SessionId::new(unique("session")))
         .await
         .expect("list requests");
 

@@ -1,7 +1,9 @@
 //! Links into the app (`<scheme>://...`, the scheme being the build's own from
 //! `systemprompt_harness_brand`) and the launch request a start's arguments
-//! make. A parser only: the host claims the scheme, and the live app is what
-//! acts on a parsed link.
+//! make.
+//!
+//! A parser only: the host claims the scheme, and the live app is what acts on
+//! a parsed link.
 //!
 //! Links:
 //!

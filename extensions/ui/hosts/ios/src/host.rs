@@ -18,6 +18,10 @@ use crate::text;
 /// Where and how to draw: the layer (a `CAMetalLayer *`), its size in points,
 /// the screen scale, the appearance at launch and the waker Rune calls from
 /// any thread when it wants a frame.
+#[expect(
+    missing_debug_implementations,
+    reason = "Rune elements and callbacks have no Debug"
+)]
 pub struct Config {
     pub layer: *mut std::ffi::c_void,
     pub viewport: (f32, f32),
@@ -52,9 +56,6 @@ pub enum Setting {
     ReducedMotion(bool),
     SafeArea([f32; 4]),
     KeyboardInset(f32),
-    /// The duration and curve of the keyboard animation the next inset
-    /// belongs to. Kept by the host (`Driver::keyboard_motion`) and passed to
-    /// the phone state on its next poll: Rune has no setting for it at the pin.
     KeyboardMotion(KeyboardMotion),
 }
 
@@ -63,7 +64,6 @@ pub trait Driver {
     fn resize(&mut self, viewport: (f32, f32), scale: f32);
     fn input(&mut self, input: Input);
     fn setting(&mut self, setting: Setting);
-    /// The last keyboard animation the shell reported, if any.
     fn keyboard_motion(&self) -> Option<KeyboardMotion>;
     fn focus(&self) -> (&Focus, u32);
     fn field(&self) -> Option<Field>;
@@ -173,12 +173,7 @@ impl<S: 'static> Driver for Host<S> {
     }
 }
 
-/// Mounts `state` with `spec`'s view on `config`'s layer.
-///
-/// # Safety
-/// `config.layer` must be a valid `CAMetalLayer` that outlives the returned
-/// driver, and this must run on the main thread, as every driver call must.
-pub unsafe fn mount<S: 'static>(
+pub(crate) unsafe fn mount<S: 'static>(
     config: Config,
     spec: &AppSpec<S>,
     state: S,
@@ -205,8 +200,6 @@ pub unsafe fn mount<S: 'static>(
     Ok(Box::new(host))
 }
 
-/// Picks the GPU backend for every host from now on and starts compiling
-/// Rune's pipeline on a thread, so the first frame does not wait for it.
 pub fn choose_backend(metal: bool) {
     let backend = if metal {
         GpuBackend::Metal

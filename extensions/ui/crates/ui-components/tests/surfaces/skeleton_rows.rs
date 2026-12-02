@@ -36,7 +36,7 @@ fn real(kind: RowKind, i: usize, t: &systemprompt_ui_components::theme::Tokens) 
 }
 
 fn view(s: &State, cx: &mut Cx<State>) -> El {
-    let t = crate::tokens(cx);
+    let t = crate::scheme_tokens(cx);
     let list = if s.loaded {
         col()
             .key("sessions")

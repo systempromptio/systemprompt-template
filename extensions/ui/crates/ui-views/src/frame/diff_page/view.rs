@@ -18,6 +18,7 @@ use super::{DiffPage, DiffRow, MAX_LINES};
 
 /// How the page reads the host's diff from inside its virtual rows, and
 /// where its presses go.
+#[derive(Debug)]
 pub struct DiffHost<S> {
     pub read: fn(&S) -> Option<&DiffPage>,
     pub send: Dispatch<S>,
@@ -47,7 +48,7 @@ fn bar<S: 'static>(t: &Tokens, page: &DiffPage, send: Dispatch<S>, size: SizeCla
         .size(ButtonSize::Small)
         .glyph(&glyphs::CHEVRON_LEFT)
         .view(t, move |state: &mut S| {
-            send(state, FrameIntent::CloseChange)
+            send(state, FrameIntent::CloseChange);
         });
     row()
         .key("diff-bar")
@@ -161,7 +162,7 @@ fn diff_row<S: 'static>(t: &Tokens, at: &DiffRow, size: SizeClass, send: Dispatc
                     .kind(ButtonKind::Ghost)
                     .size(ButtonSize::Small)
                     .view(t, move |state: &mut S| {
-                        send(state, FrameIntent::ExpandFold(fold))
+                        send(state, FrameIntent::ExpandFold(fold));
                     });
             band(t).child(open)
         },

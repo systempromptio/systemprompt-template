@@ -10,6 +10,7 @@
 //! exists by the time the response does.
 
 use crate::env::AdminEnv;
+use crate::repositories::AdminRepositories;
 
 mod archive;
 mod refresh;
@@ -21,21 +22,20 @@ use axum::extract::{Extension, Path, State};
 use axum::http::{StatusCode, header};
 use axum::response::{IntoResponse, Response};
 use serde::{Deserialize, Serialize};
-use sqlx::PgPool;
 
 pub(crate) use archive::{
     apply_import_handler, discard_import_handler, export_zip_handler, stage_import_handler,
 };
 pub(crate) use refresh::refresh_sources_handler;
 
-use crate::activity::{self, NewActivity, PlaneApply};
+use crate::activity::{NewActivity, PlaneApply};
 use crate::error::{AdminError, AdminResult};
 use crate::repositories::sync::plane::{
     Actor, ApplyBy, ApplyOutcome, EntityScope, PlaneDrift, SyncMode, SyncPlane,
 };
 use crate::repositories::sync::registry::{find_plane, planes};
 use crate::repositories::sync::sources::{SourcesView, build_sources};
-use crate::repositories::sync::state::{SyncStateRow, find_sync_state};
+use crate::repositories::sync::state::SyncStateRow;
 use crate::types::UserContext;
 
 #[derive(Debug, Deserialize)]
@@ -115,11 +115,11 @@ fn plane_or_404(id: &str) -> AdminResult<Box<dyn SyncPlane>> {
 
 pub(crate) async fn plane_status(
     env: &AdminEnv,
-    pool: &PgPool,
+    repos: &AdminRepositories,
     plane: &dyn SyncPlane,
 ) -> AdminResult<PlaneStatus> {
-    let drift = plane.drift(env, pool).await?;
-    let state = find_sync_state(pool, plane.id()).await?;
+    let drift = plane.drift(env, repos).await?;
+    let state = repos.sync.find_sync_state(plane.id()).await?;
     Ok(PlaneStatus {
         id: plane.id(),
         label: plane.label(),
@@ -133,12 +133,12 @@ pub(crate) async fn plane_status(
 
 pub(crate) async fn status_handler(
     Extension(env): Extension<AdminEnv>,
-    State(pool): State<Arc<PgPool>>,
+    State(repos): State<Arc<AdminRepositories>>,
 ) -> AdminResult<Response> {
     let sources = build_sources(&env);
     let mut out = Vec::new();
     for plane in planes() {
-        out.push(plane_status(&env, &pool, plane.as_ref()).await?);
+        out.push(plane_status(&env, &repos, plane.as_ref()).await?);
     }
     Ok(Json(StatusResponse {
         sources,
@@ -149,16 +149,16 @@ pub(crate) async fn status_handler(
 
 pub(crate) async fn drift_handler(
     Extension(env): Extension<AdminEnv>,
-    State(pool): State<Arc<PgPool>>,
+    State(repos): State<Arc<AdminRepositories>>,
     Path(plane): Path<String>,
 ) -> AdminResult<Response> {
     let plane = plane_or_404(&plane)?;
-    Ok(Json(plane.drift(&env, &pool).await?).into_response())
+    Ok(Json(plane.drift(&env, &repos).await?).into_response())
 }
 
 pub(crate) async fn apply_handler(
     Extension(env): Extension<AdminEnv>,
-    State(pool): State<Arc<PgPool>>,
+    State(repos): State<Arc<AdminRepositories>>,
     Extension(user_ctx): Extension<UserContext>,
     Path(plane): Path<String>,
     Json(body): Json<ApplyRequest>,
@@ -169,7 +169,7 @@ pub(crate) async fn apply_handler(
     let outcome = plane
         .apply_scoped(
             &env,
-            &pool,
+            &repos,
             ApplyBy {
                 mode: body.mode,
                 actor: Actor::User(&user_ctx.user_id),
@@ -177,9 +177,9 @@ pub(crate) async fn apply_handler(
             scope,
         )
         .await?;
-    activity::record(
-        &pool,
-        NewActivity::sync_applied(
+    repos
+        .users
+        .record(NewActivity::sync_applied(
             &user_ctx.user_id,
             PlaneApply {
                 plane: plane.id(),
@@ -189,10 +189,9 @@ pub(crate) async fn apply_handler(
                 reason: Some(reason),
             },
             scope,
-        ),
-    )
-    .await;
-    let drift_after = plane.drift(&env, &pool).await?;
+        ))
+        .await;
+    let drift_after = plane.drift(&env, &repos).await?;
     Ok(Json(ApplyResponse {
         plane: plane.id(),
         mode: body.mode,
@@ -206,7 +205,7 @@ pub(crate) async fn apply_handler(
 // decision, and the review holds the entity out of the to-do list for as
 // long as its diff stays the one the decision was taken against.
 pub(crate) async fn keep_handler(
-    State(pool): State<Arc<PgPool>>,
+    State(repos): State<Arc<AdminRepositories>>,
     Extension(user_ctx): Extension<UserContext>,
     Json(body): Json<KeepRequest>,
 ) -> AdminResult<Response> {
@@ -216,37 +215,40 @@ pub(crate) async fn keep_handler(
     }
     let keys = [body.entity.clone()];
     authorise_scope(&user_ctx, &keys)?;
-    activity::record(
-        &pool,
-        NewActivity::sync_kept(&user_ctx.user_id, &body.entity, &body.fingerprint, reason),
-    )
-    .await;
+    repos
+        .users
+        .record(NewActivity::sync_kept(
+            &user_ctx.user_id,
+            &body.entity,
+            &body.fingerprint,
+            reason,
+        ))
+        .await;
     Ok(StatusCode::NO_CONTENT.into_response())
 }
 
 pub(crate) async fn export_handler(
     Extension(env): Extension<AdminEnv>,
-    State(pool): State<Arc<PgPool>>,
+    State(repos): State<Arc<AdminRepositories>>,
     Extension(user_ctx): Extension<UserContext>,
     Path(plane): Path<String>,
 ) -> AdminResult<Response> {
     let plane = plane_or_404(&plane)?;
-    let Some(export) = plane.export(&env, &pool).await? else {
+    let Some(export) = plane.export(&env, &repos).await? else {
         return Err(AdminError::NotFound(format!(
             "plane '{}' has no file form to export",
             plane.id()
         )));
     };
-    activity::record(
-        &pool,
-        NewActivity::sync_exported(
+    repos
+        .users
+        .record(NewActivity::sync_exported(
             &user_ctx.user_id,
             plane.id(),
             plane.label(),
             export.row_count,
-        ),
-    )
-    .await;
+        ))
+        .await;
     let disposition = format!("attachment; filename=\"{}\"", export.filename);
     Ok((
         StatusCode::OK,

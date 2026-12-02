@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
-# Pre-merge gate enforcing the extension-crate layering (ported from core's
-# lint-layers.sh, adapted to this repo's topology):
+# The extension-crate layering. Core's lint-layers.sh judges core's
+# crates/<layer>/ taxonomy and cannot read this tree's, so the template keeps
+# its own rules:
 #
 #   facade (src/) -> aggregator (extensions/web) -> app (site, jobs)
-#     -> domain (admin, content) -> shared (web/shared, mcp/shared)
+#     -> domain (admin, content) -> shared (web/shared)
 #
-# extensions/cli/* and extensions/mcp/* (non-shared) are entry-tier peers of
-# the aggregator. Three properties must hold exactly:
+# extensions/cli/* and extensions/mcp/* are entry-tier peers of the
+# aggregator. Three properties must hold exactly:
 #
 #   1. No dependency points upward through the layer stack.
 #   2. No dependency cycles.
@@ -17,10 +18,8 @@
 # moved between directories is re-classified automatically. Only normal and
 # build dependencies count: dev-dependencies are not part of the shipped graph.
 set -euo pipefail
-
-cd "$(dirname "$0")/.."
-
-command -v python3 >/dev/null || { echo "lint-layers: python3 not found"; exit 1; }
+. "$(dirname "${BASH_SOURCE[0]}")/lib/gate.sh"
+cd "$GATE_ROOT"
 
 cargo metadata --no-deps --format-version 1 | python3 -c '
 import json, re, sys
@@ -29,7 +28,7 @@ from collections import defaultdict
 ORDER = {"shared": 0, "domain": 1, "app": 2, "entry": 3, "facade": 4}
 
 RULES = [
-    (r"/extensions/(web|mcp)/shared/", "shared"),
+    (r"/extensions/web/shared/", "shared"),
     (r"/extensions/web/(admin|content)/", "domain"),
     (r"/extensions/web/(site|jobs)/", "app"),
     (r"/extensions/web/Cargo\.toml$", "entry"),

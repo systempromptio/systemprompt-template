@@ -3,9 +3,9 @@
 //! text is deterministic for a given digest so a regenerated report answers
 //! the same evidence.
 
+use crate::repositories::AnalysisRepository;
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
-use sqlx::PgPool;
 use sqlx::types::Json;
 
 /// What narrows the record for one report.
@@ -150,27 +150,29 @@ pub struct ReportDigest {
     pub clients: Vec<DigestClient>,
 }
 
-pub async fn get_report_digest(
-    pool: &PgPool,
-    scope: &DigestScope,
-) -> Result<ReportDigest, sqlx::Error> {
-    let row = sqlx::query_file!(
-        "src/repositories/analysis/reports/digest.sql",
-        scope.window_start,
-        scope.window_end,
-        scope.subject_ids.as_deref(),
-        scope.marketplace_key,
-        scope.skill,
-        scope.user_key,
-        scope.model,
-        scope.client_kind,
-        scope.category,
-        scope.outcome,
-    )
-    .fetch_one(pool)
-    .await?;
-    let Json(digest) = row.payload;
-    Ok(digest)
+impl AnalysisRepository {
+    pub async fn get_report_digest(
+        &self,
+        scope: &DigestScope,
+    ) -> Result<ReportDigest, sqlx::Error> {
+        let row = sqlx::query_file!(
+            "src/repositories/analysis/reports/digest.sql",
+            scope.window_start,
+            scope.window_end,
+            scope.subject_ids.as_deref(),
+            scope.marketplace_key,
+            scope.skill,
+            scope.user_key,
+            scope.model,
+            scope.client_kind,
+            scope.category,
+            scope.outcome,
+        )
+        .fetch_one(&self.pool)
+        .await?;
+        let Json(digest) = row.payload;
+        Ok(digest)
+    }
 }
 
 use systemprompt_web_shared::format::format_cost as usd;

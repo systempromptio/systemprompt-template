@@ -1,5 +1,8 @@
 //! Every inbox intent on a key or in the command palette, in the table
-//! shape the transcript's uses.
+//! shape the transcript's uses. Asking for access and the push controls are
+//! a table of their own, `push_bindings`, which only a host that draws them
+//! (a phone) lists, so the desktop's palette offers nothing that acts on
+//! nothing.
 
 use super::{NotificationIntent, strings};
 use crate::transcript::{Binding, IntoMake, Make, chord, palette};
@@ -22,17 +25,20 @@ pub fn notification_bindings() -> Vec<Binding<NotificationIntent>> {
         chord(NotificationIntent::Refresh, "Mod+R"),
         palette(NotificationIntent::Refresh, strings::CMD_REFRESH),
         palette(NotificationIntent::LoadMore, strings::CMD_MORE),
-        palette(NotificationIntent::AskForAccess, strings::CMD_ASK),
-        palette(NotificationIntent::AllowPush, strings::CMD_ALLOW_PUSH),
-        palette(
-            NotificationIntent::OpenPushSettings,
-            strings::CMD_PUSH_SETTINGS,
-        ),
-        palette(NotificationIntent::RegisterPush, strings::CMD_REGISTER_PUSH),
-        palette(NotificationIntent::RevokePush, strings::CMD_REVOKE_PUSH),
         palette(NotificationIntent::RetryMark, strings::CMD_RETRY_MARK),
         palette(NotificationIntent::RetryOpening, strings::CMD_RETRY_OPENING),
         chord(NotificationIntent::CloseOpening, "Escape"),
         palette(NotificationIntent::CloseOpening, strings::CMD_CLOSE_OPENING),
+    ]
+}
+
+#[must_use]
+pub fn push_bindings() -> Vec<Binding<NotificationIntent>> {
+    vec![
+        palette(NotificationIntent::AskForAccess, strings::CMD_ASK),
+        palette(NotificationIntent::AllowPush, strings::CMD_ALLOW_PUSH),
+        palette(NotificationIntent::OpenPushSettings, strings::CMD_OS_PUSH),
+        palette(NotificationIntent::RegisterPush, strings::CMD_REGISTER_PUSH),
+        palette(NotificationIntent::RevokePush, strings::CMD_REVOKE_PUSH),
     ]
 }

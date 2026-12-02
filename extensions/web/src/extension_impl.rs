@@ -29,9 +29,6 @@ use crate::extension::WebExtension;
 use crate::router::{DbHandles, WebRuntime, route_set};
 use crate::schemas::{migrations, schema_definitions};
 
-// Why: a generic connector's OAuth client is read from a secret the
-// operator names in its `connector.client_id_secret`; only names under this
-// prefix are declared, so the profile grants them explicitly.
 const CONNECTOR_SECRET_PREFIX: &str = "web_connector_";
 
 const CROSS_TABLES: &[&str] = &[
@@ -120,6 +117,7 @@ impl Extension for WebExtension {
         #[cfg(feature = "mcp")]
         {
             c.conferral(InstallConferral::GitSourceSync);
+            crate::extension::contribute_mcp_access(c);
             systemprompt_web_admin::marketplace_filter::contribute_marketplace_filter(c);
         }
         #[cfg(feature = "content")]

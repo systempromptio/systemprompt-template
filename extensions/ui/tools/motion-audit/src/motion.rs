@@ -1,13 +1,14 @@
-//! N1, Fluent motion only: a flow recorded from its first frame, every
-//! act's frames judged against the only motion allowed (`allowed`), in
-//! full and in reduced motion. Beside the table it fails a shared-element
-//! flight that is not a connected animation (onto a `session:` key) and
-//! more than one connected flight after one act, text revealed word by
-//! word, a list's stagger past Fluent's bound (8 rows 20 ms apart), more
-//! than one running indicator at once, a signature moment (section 4.2)
-//! drawn while the environment says effects are off, and anything still
-//! moving once the flow has gone quiet that is not a loop. Under reduced
-//! motion nothing moves, flies, staggers or draws a signature moment.
+//! N1, Fluent motion only: a flow recorded from its first frame, every act's
+//! frames judged against the only motion allowed (`allowed`), in full and in
+//! reduced motion.
+//!
+//! Beside the table it fails a shared-element flight that is not a connected
+//! animation (onto a `session:` key) and more than one connected flight after
+//! one act, text revealed word by word, a list's stagger past Fluent's bound (8
+//! rows 20 ms apart), more than one running indicator at once, a signature
+//! moment (section 4.2) drawn while the environment says effects are off, and
+//! anything still moving once the flow has gone quiet that is not a loop. Under
+//! reduced motion nothing moves, flies, staggers or draws a signature moment.
 
 use serde::Serialize;
 use systemprompt_ui_components::theme::rune::Runtime;
@@ -39,7 +40,7 @@ pub struct MotionScore {
 }
 
 impl MotionScore {
-    pub fn pass(&self) -> bool {
+    pub const fn pass(&self) -> bool {
         self.issues.is_empty()
     }
 }

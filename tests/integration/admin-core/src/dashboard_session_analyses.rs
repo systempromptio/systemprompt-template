@@ -10,14 +10,14 @@
 use std::collections::HashMap;
 
 use systemprompt::identifiers::{SessionId, UserId};
-use systemprompt_web_admin::repositories::dashboard::session_analyses::insert_session_analysis;
+
 use systemprompt_web_admin::test_support::SessionAnalysis;
 use systemprompt_web_admin::types::session_analysis::{
     BestPracticeItem, EfficiencyMetrics, GoalOutcomeMapping,
 };
 
-use crate::fixtures::{insert_user, unclaimed_email, unique};
 use template_test_common::TempDb;
+use template_test_common::seed::{insert_user, unclaimed_email, unique};
 
 fn minimal() -> SessionAnalysis {
     SessionAnalysis {
@@ -108,13 +108,10 @@ async fn insert_session_analysis_writes_a_minimal_analysis() {
     let user = analysis_user(&db.pool, "analysis").await;
     let session = unique("session");
 
-    insert_session_analysis(
-        &db.pool,
-        &SessionId::new(session.clone()),
-        &user,
-        &minimal(),
-    )
-    .await;
+    systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool)
+        .dashboard
+        .insert_session_analysis(&SessionId::new(session.clone()), &user, &minimal())
+        .await;
 
     let stored = read_analysis(&db.pool, &session).await;
     assert_eq!(stored.title, "Title");
@@ -132,13 +129,10 @@ async fn insert_session_analysis_defaults_a_missing_category_to_other() {
     let user = analysis_user(&db.pool, "category").await;
     let session = unique("session");
 
-    insert_session_analysis(
-        &db.pool,
-        &SessionId::new(session.clone()),
-        &user,
-        &minimal(),
-    )
-    .await;
+    systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool)
+        .dashboard
+        .insert_session_analysis(&SessionId::new(session.clone()), &user, &minimal())
+        .await;
 
     assert_eq!(read_analysis(&db.pool, &session).await.category, "other");
     db.cleanup().await;
@@ -154,7 +148,10 @@ async fn insert_session_analysis_keeps_a_supplied_category() {
     let mut analysis = minimal();
     analysis.category = Some("debugging".to_owned());
 
-    insert_session_analysis(&db.pool, &SessionId::new(session.clone()), &user, &analysis).await;
+    systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool)
+        .dashboard
+        .insert_session_analysis(&SessionId::new(session.clone()), &user, &analysis)
+        .await;
 
     assert_eq!(
         read_analysis(&db.pool, &session).await.category,
@@ -173,7 +170,10 @@ async fn insert_session_analysis_joins_the_tags_with_commas() {
     let mut analysis = minimal();
     analysis.tags = vec!["sql".to_owned(), "perf".to_owned(), "review".to_owned()];
 
-    insert_session_analysis(&db.pool, &SessionId::new(session.clone()), &user, &analysis).await;
+    systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool)
+        .dashboard
+        .insert_session_analysis(&SessionId::new(session.clone()), &user, &analysis)
+        .await;
 
     assert_eq!(
         read_analysis(&db.pool, &session).await.tags,
@@ -192,7 +192,10 @@ async fn insert_session_analysis_composes_the_summary_from_the_goal_and_outcomes
     let mut analysis = minimal();
     analysis.outcomes = vec!["Shipped".to_owned(), "Documented".to_owned()];
 
-    insert_session_analysis(&db.pool, &SessionId::new(session.clone()), &user, &analysis).await;
+    systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool)
+        .dashboard
+        .insert_session_analysis(&SessionId::new(session.clone()), &user, &analysis)
+        .await;
 
     let summary = read_analysis(&db.pool, &session).await.summary;
     assert_eq!(summary, "Goal\n\n- Shipped\n- Documented");
@@ -215,7 +218,10 @@ async fn insert_session_analysis_lifts_the_efficiency_counters_into_their_own_co
         unnecessary_loops: 2,
     });
 
-    insert_session_analysis(&db.pool, &SessionId::new(session.clone()), &user, &analysis).await;
+    systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool)
+        .dashboard
+        .insert_session_analysis(&SessionId::new(session.clone()), &user, &analysis)
+        .await;
 
     let stored = read_analysis(&db.pool, &session).await;
     assert_eq!(stored.corrections_count, 5);
@@ -232,13 +238,10 @@ async fn insert_session_analysis_defaults_the_counters_when_no_metrics_are_suppl
     let user = analysis_user(&db.pool, "noefficiency").await;
     let session = unique("session");
 
-    insert_session_analysis(
-        &db.pool,
-        &SessionId::new(session.clone()),
-        &user,
-        &minimal(),
-    )
-    .await;
+    systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool)
+        .dashboard
+        .insert_session_analysis(&SessionId::new(session.clone()), &user, &minimal())
+        .await;
 
     let stored = read_analysis(&db.pool, &session).await;
     assert_eq!(stored.corrections_count, 0);
@@ -267,7 +270,10 @@ async fn insert_session_analysis_stores_the_json_columns() {
         note: "covered".to_owned(),
     }]);
 
-    insert_session_analysis(&db.pool, &SessionId::new(session.clone()), &user, &analysis).await;
+    systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool)
+        .dashboard
+        .insert_session_analysis(&SessionId::new(session.clone()), &user, &analysis)
+        .await;
 
     let row: (serde_json::Value, serde_json::Value, serde_json::Value) = sqlx::query_as(
         "SELECT skill_scores, goal_outcome_map, best_practices_checklist
@@ -295,7 +301,10 @@ async fn insert_session_analysis_records_the_plan_mode_and_client_surface_flags(
     analysis.plan_mode_used = Some(true);
     analysis.client_surface = Some("cowork".to_owned());
 
-    insert_session_analysis(&db.pool, &SessionId::new(session.clone()), &user, &analysis).await;
+    systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool)
+        .dashboard
+        .insert_session_analysis(&SessionId::new(session.clone()), &user, &analysis)
+        .await;
 
     let stored = read_analysis(&db.pool, &session).await;
     assert!(stored.plan_mode_used);
@@ -308,15 +317,22 @@ async fn insert_session_analysis_upserts_rather_than_duplicating_the_session() {
     let Some(db) = TempDb::create().await else {
         return;
     };
+    let repos = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool);
     let user = analysis_user(&db.pool, "upsert").await;
     let session = unique("session");
     let id = SessionId::new(session.clone());
-    insert_session_analysis(&db.pool, &id, &user, &minimal()).await;
+    repos
+        .dashboard
+        .insert_session_analysis(&id, &user, &minimal())
+        .await;
     let mut second = minimal();
     second.title = "Revised title".to_owned();
     second.quality_score = 91;
 
-    insert_session_analysis(&db.pool, &id, &user, &second).await;
+    repos
+        .dashboard
+        .insert_session_analysis(&id, &user, &second)
+        .await;
 
     let count: i64 =
         sqlx::query_scalar("SELECT COUNT(*) FROM session_analyses WHERE session_id = $1")

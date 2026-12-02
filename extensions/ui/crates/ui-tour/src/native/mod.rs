@@ -1,15 +1,17 @@
-//! The native bar's machine checks (05-native-feel section 6.4), run on
-//! every capture of every cell, not written per expectation: a state that
-//! fails one fails the tour and cannot be listed as known. N1 Fluent motion
-//! on the token set (`still`), one running indicator while busy (`loops`)
-//! and the signature moments only where the environment and section 4.2
-//! allow them (`signature`); N3 chrome recedes (`chrome`); N4 a reading
-//! measure (`measure`, NF-40); N5 the window is the surface and buttons
+//! The native bar's machine checks (05-native-feel section 6.4), run on every
+//! capture of every cell, not written per expectation: a state that fails one
+//! fails the tour and cannot be listed as known.
+//!
+//! N1 Fluent motion on the token set (`still`), one running indicator while
+//! busy (`loops`) and the signature moments only where the environment and
+//! section 4.2 allow them (`signature`); N3 chrome recedes (`chrome`); N4 a
+//! reading measure (`measure`, NF-40); N5 the window is the surface and buttons
 //! are fills (`surface`); N8 popups and rows behave (`popups`); N6 the
 //! platform's interface face draws and the brand face only the wordmark
 //! (`fonts`); N9 a tool's density by size class (`metrics`).
 
 use crate::capture::Capture;
+use crate::error::RuleViolation;
 
 mod chrome;
 mod fonts;
@@ -26,7 +28,7 @@ mod surface;
 pub(crate) const TOLERANCE: f32 = crate::layout::TOLERANCE;
 
 // Why: the first failure is reported, in the order the bar lists them.
-pub fn check(got: &Capture) -> Result<(), String> {
+pub fn check(got: &Capture) -> Result<(), RuleViolation> {
     still::check(got).map_err(under("N1"))?;
     loops::check(got).map_err(under("N1"))?;
     signature::check(got).map_err(under("N1"))?;
@@ -39,8 +41,8 @@ pub fn check(got: &Capture) -> Result<(), String> {
 }
 
 // Why: each failure is named by the bar it breaks, so the tour reads which.
-fn under(bar: &'static str) -> impl Fn(String) -> String {
-    move |cause| format!("{bar}: {cause}")
+fn under(bar: &'static str) -> impl Fn(RuleViolation) -> RuleViolation {
+    move |cause| cause.under(bar)
 }
 
 #[cfg(test)]

@@ -1,9 +1,10 @@
-//! The composer: a floating surface docked at the bottom of the reading
-//! column, above the keyboard and the safe area, holding the draft, its
-//! attachments, the model and the one filled send action. In an empty
-//! session it sits centred under a greeting and is docked from the first
-//! send. On a desktop the empty session sets it under the wordmark and its
-//! one still glow, with a quiet row of context under it.
+//! The composer: a floating surface docked at the bottom of the reading column,
+//! above the keyboard and the safe area, holding the draft, its attachments,
+//! the model and the one filled send action.
+//!
+//! In an empty session it sits centred under a greeting and is docked from the
+//! first send. On a desktop the empty session sets it under the wordmark and
+//! its one still glow, with a quiet row of context under it.
 
 mod ambient;
 mod bindings;
@@ -55,9 +56,10 @@ pub enum ComposerIntent {
 /// How the composer hands an intent to the host's state.
 pub type Dispatch<S> = fn(&mut S, ComposerIntent);
 
-/// Which of the composer's optional controls the host wires. A control
-/// left out is not drawn, takes no space and is not a tab stop, and its key
-/// does nothing. Suggestions are left out by passing none to
+/// Which of the composer's optional controls the host wires.
+///
+/// A control left out is not drawn, takes no space and is not a tab stop, and
+/// its key does nothing. Suggestions are left out by passing none to
 /// [`empty_session`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct ComposerOffers {
@@ -99,6 +101,7 @@ impl Default for ComposerOffers {
 
 /// The host's lens onto its composer state, its intent handler, and the
 /// optional controls it wires.
+#[derive(Debug)]
 pub struct ComposerHost<S> {
     pub state: fn(&mut S) -> &mut ComposerState,
     pub send: Dispatch<S>,

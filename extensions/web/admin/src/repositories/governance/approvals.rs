@@ -14,8 +14,8 @@ use chrono::{DateTime, Utc};
 // An approver authorises exactly the payload that will run, and `args_digest`
 // binds the decision to it — re-rendering them through a typed struct would
 // change what was authorised.
+use crate::repositories::GovernanceRepository;
 use serde_json::Value;
-use sqlx::PgPool;
 use systemprompt::identifiers::{CallId, SessionId, UserId};
 
 /// One held call, as the queue renders it.
@@ -66,13 +66,14 @@ pub struct ApprovalStats {
     pub oldest_pending_minutes: i64,
 }
 
-pub async fn list_approvals_paged(
-    pool: &PgPool,
-    status: Option<&str>,
-    limit: i64,
-    offset: i64,
-) -> Result<(Vec<ApprovalRow>, i64), sqlx::Error> {
-    let rows = sqlx::query_as!(
+impl GovernanceRepository {
+    pub async fn list_approvals_paged(
+        &self,
+        status: Option<&str>,
+        limit: i64,
+        offset: i64,
+    ) -> Result<(Vec<ApprovalRow>, i64), sqlx::Error> {
+        let rows = sqlx::query_as!(
         ApprovalRow,
         r#"SELECT a.call_id AS "call_id: CallId", a.tool_name, a.server_name, a.arguments, a.args_digest,
                   a.requested_by AS "requested_by!: UserId",
@@ -93,11 +94,11 @@ pub async fn list_approvals_paged(
         limit,
         offset,
     )
-    .fetch_all(pool)
+    .fetch_all(&self.pool)
     .await?;
 
-    let total = sqlx::query_scalar!(
-        r#"SELECT COUNT(*)::BIGINT AS "n!"
+        let total = sqlx::query_scalar!(
+            r#"SELECT COUNT(*)::BIGINT AS "n!"
            FROM approval_requests a
            WHERE ($1::TEXT IS NULL
                   OR ($1 = 'pending' AND a.status = 'pending' AND a.expires_at > NOW())
@@ -105,19 +106,19 @@ pub async fn list_approvals_paged(
                       AND (a.status = 'expired'
                            OR (a.status = 'pending' AND a.expires_at <= NOW())))
                   OR ($1 NOT IN ('pending', 'expired') AND a.status = $1))"#,
-        status,
-    )
-    .fetch_one(pool)
-    .await?;
+            status,
+        )
+        .fetch_one(&self.pool)
+        .await?;
 
-    Ok((rows, total))
-}
+        Ok((rows, total))
+    }
 
-pub async fn find_approval(
-    pool: &PgPool,
-    call_id: &CallId,
-) -> Result<Option<ApprovalRow>, sqlx::Error> {
-    sqlx::query_as!(
+    pub async fn find_approval(
+        &self,
+        call_id: &CallId,
+    ) -> Result<Option<ApprovalRow>, sqlx::Error> {
+        sqlx::query_as!(
         ApprovalRow,
         r#"SELECT a.call_id AS "call_id: CallId", a.tool_name, a.server_name, a.arguments, a.args_digest,
                   a.requested_by AS "requested_by!: UserId",
@@ -128,14 +129,14 @@ pub async fn find_approval(
            WHERE a.call_id = $1"#,
         call_id.as_str(),
     )
-    .fetch_optional(pool)
+    .fetch_optional(&self.pool)
     .await
-}
+    }
 
-pub async fn get_approval_stats(pool: &PgPool) -> Result<ApprovalStats, sqlx::Error> {
-    sqlx::query_as!(
-        ApprovalStats,
-        r#"SELECT
+    pub async fn get_approval_stats(&self) -> Result<ApprovalStats, sqlx::Error> {
+        sqlx::query_as!(
+            ApprovalStats,
+            r#"SELECT
              COUNT(*) FILTER (WHERE status = 'pending' AND expires_at > NOW())::BIGINT
                AS "pending!",
              COUNT(*) FILTER (WHERE status = 'approved')::BIGINT AS "approved!",
@@ -148,10 +149,33 @@ pub async fn get_approval_stats(pool: &PgPool) -> Result<ApprovalStats, sqlx::Er
                  FILTER (WHERE status = 'pending' AND expires_at > NOW()))) / 60,
                0)::BIGINT AS "oldest_pending_minutes!"
            FROM approval_requests"#,
-    )
-    .fetch_one(pool)
-    .await
+        )
+        .fetch_one(&self.pool)
+        .await
+    }
+
+    pub async fn update_approval_decision(
+        &self,
+        call_id: &CallId,
+        verdict: ApprovalVerdict<'_>,
+    ) -> Result<u64, sqlx::Error> {
+        let result = sqlx::query!(
+            "UPDATE approval_requests
+            SET status = $2, approver_id = $3, approver_username = $4,
+                decided_at = NOW(), decision_note = $5
+          WHERE call_id = $1 AND status = 'pending'",
+            call_id.as_str(),
+            verdict.status,
+            verdict.approver.as_str(),
+            verdict.approver_username,
+            verdict.note,
+        )
+        .execute(&self.pool)
+        .await?;
+        Ok(result.rows_affected())
+    }
 }
+
 
 // Why: the `status = 'pending'` predicate is the concurrency control. Two
 // approvers looking at the same queue is the normal case, and the second write
@@ -164,25 +188,4 @@ pub struct ApprovalVerdict<'a> {
     pub approver: &'a UserId,
     pub approver_username: &'a str,
     pub note: Option<&'a str>,
-}
-
-pub async fn update_approval_decision(
-    pool: &PgPool,
-    call_id: &CallId,
-    verdict: ApprovalVerdict<'_>,
-) -> Result<u64, sqlx::Error> {
-    let result = sqlx::query!(
-        "UPDATE approval_requests
-            SET status = $2, approver_id = $3, approver_username = $4,
-                decided_at = NOW(), decision_note = $5
-          WHERE call_id = $1 AND status = 'pending'",
-        call_id.as_str(),
-        verdict.status,
-        verdict.approver.as_str(),
-        verdict.approver_username,
-        verdict.note,
-    )
-    .execute(pool)
-    .await?;
-    Ok(result.rows_affected())
 }

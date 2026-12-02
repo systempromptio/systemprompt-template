@@ -1,7 +1,7 @@
 use systemprompt_ui_components::list_row::ListRow;
 use systemprompt_ui_components::theme::rune::{Cx, El, col, text};
 
-use crate::{click, element, field, focus_order, has, node, runtime, tokens};
+use crate::{click, element, field, focus_order, has_state, node, runtime, scheme_tokens};
 
 #[derive(Default)]
 struct State {
@@ -9,7 +9,7 @@ struct State {
 }
 
 fn view(_: &State, cx: &mut Cx<State>) -> El {
-    let t = tokens(cx);
+    let t = scheme_tokens(cx);
     col()
         .role("listbox")
         .label("Sessions")
@@ -42,9 +42,9 @@ fn rows_are_named_options_with_their_states() {
     let plain = node(&tree, "plain");
     assert_eq!(field(plain, "role"), Some("list-box-option"), "{plain:#}");
     assert_eq!(field(plain, "name"), Some("Plain"));
-    assert!(!has(plain, "selected"));
-    assert!(has(node(&tree, "chosen"), "selected"));
-    assert!(has(node(&tree, "off"), "disabled"));
+    assert!(!has_state(plain, "selected"));
+    assert!(has_state(node(&tree, "chosen"), "selected"));
+    assert!(has_state(node(&tree, "off"), "disabled"));
     assert_eq!(
         field(node(&tree, "full"), "description"),
         Some("2 hours ago")

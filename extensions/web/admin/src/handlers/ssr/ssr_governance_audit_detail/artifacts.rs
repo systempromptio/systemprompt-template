@@ -5,12 +5,11 @@
 //! that asked for it.
 
 use serde::Serialize;
-use sqlx::PgPool;
 use systemprompt::identifiers::SessionId;
 
+use crate::repositories::AdminRepositories;
 use crate::repositories::analysis::tools::{
     ToolActivityFilter, ToolActivityPage, ToolActivityRow, ToolBreakdownBy, ToolSort,
-    load_tool_activity_page,
 };
 
 const ARTIFACT_LIMIT: i64 = 50;
@@ -39,7 +38,7 @@ pub(super) struct ArtifactLinkView {
 }
 
 pub(super) async fn load_artifacts(
-    pool: &PgPool,
+    repos: &AdminRepositories,
     session_id: &SessionId,
     primary_request_id: Option<&str>,
 ) -> ArtifactsView {
@@ -55,7 +54,7 @@ pub(super) async fn load_artifacts(
         offset: 0,
         breakdown: ToolBreakdownBy::default(),
     };
-    let rows = match load_tool_activity_page(pool, &filter, page).await {
+    let rows = match repos.analysis.load_tool_activity_page(&filter, page).await {
         Ok(result) => result.rows,
         Err(e) => {
             tracing::warn!(error = %e, "artifact list for the request page failed");

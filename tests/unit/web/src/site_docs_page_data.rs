@@ -11,15 +11,9 @@
 //! doc and a silently blank one.
 
 use systemprompt::extension::prelude::{PageContext, PageDataProvider};
-use systemprompt::manifest::services::WebConfig;
 use systemprompt_web_site::docs::DocsPageDataProvider;
+use template_test_common::fixture::web_config;
 
-
-fn web_config() -> WebConfig {
-    let raw = std::fs::read_to_string(crate::support::repo_root().join("services/web/config.yaml"))
-        .expect("the deployment ships a web config");
-    serde_yaml::from_str(&raw).expect("services/web/config.yaml deserialises into a WebConfig")
-}
 
 fn block_on<T>(future: impl Future<Output = Result<T, systemprompt::traits::ProviderError>>) -> T {
     tokio::runtime::Builder::new_current_thread()

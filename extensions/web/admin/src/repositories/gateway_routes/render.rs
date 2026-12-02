@@ -10,10 +10,10 @@
 use std::path::Path;
 
 use serde_yaml::Value;
-use sqlx::PgPool;
 
-use super::rows::{RouteRow, list_gateway_routes};
+use super::rows::RouteRow;
 use crate::error::{AdminError, AdminResult};
+use crate::repositories::GatewayRoutesRepository;
 use crate::repositories::config::gateway::{replace_routes, route_to_yaml};
 use crate::types::GatewayRouteView;
 
@@ -55,8 +55,10 @@ pub fn render_routes_export(file_yaml: &str, rows: &[RouteRow]) -> Result<String
     Ok(format!("{}{body}", leading_comment_header(file_yaml)))
 }
 
-pub async fn regenerate_gateway_file(pool: &PgPool, gateway_path: &Path) -> AdminResult<usize> {
-    let rows = list_gateway_routes(pool).await?;
-    replace_routes(gateway_path, &views(&rows)).map_err(AdminError::from)?;
-    Ok(rows.len())
+impl GatewayRoutesRepository {
+    pub async fn regenerate_gateway_file(&self, gateway_path: &Path) -> AdminResult<usize> {
+        let rows = self.list_gateway_routes().await?;
+        replace_routes(gateway_path, &views(&rows)).map_err(AdminError::from)?;
+        Ok(rows.len())
+    }
 }

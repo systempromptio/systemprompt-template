@@ -6,13 +6,14 @@
 
 use systemprompt_screens::store::SessionId;
 use systemprompt_ui_components::icon_button::{IconButtonKind, IconButtonProps};
+use systemprompt_ui_components::motion;
 use systemprompt_ui_components::theme::Tokens;
-use systemprompt_ui_components::theme::rune::{El, Key, KeyEvent, col, el, row, text};
+use systemprompt_ui_components::theme::rune::{Anim, El, Key, KeyEvent, col, el, row, text};
 use systemprompt_ui_components::theme::rune_kit::glyphs as kit_glyphs;
 use systemprompt_ui_components::typography::TextRole;
 
 use super::super::badge::badge;
-use super::super::session_menu::{SessionMenu, SessionMenuAccess, open_menu};
+use super::super::session_menu::{OpenRow, SessionMenu, SessionMenuAccess, open_menu};
 use super::super::titlebar::control_size;
 use super::super::{Dispatch, FrameIntent, SizeClass, row_height, strings, tip};
 use super::leaf_inset;
@@ -31,6 +32,7 @@ pub struct OpenSession {
 
 /// The key of the open session's menu that is open, and the lens to it in
 /// the host's state, as [`SessionMenu`] holds them for the other places.
+#[derive(Debug)]
 pub struct OpenMenu<S> {
     pub open: Option<String>,
     pub access: SessionMenuAccess<S>,
@@ -41,8 +43,7 @@ pub(super) fn open_sessions<S: 'static>(
     t: &Tokens,
     list: &[OpenSession],
     menu: Option<&OpenMenu<S>>,
-    size: SizeClass,
-    send: Dispatch<S>,
+    (size, send): (SizeClass, Dispatch<S>),
     mut layer: Option<&mut Vec<El>>,
 ) -> Option<El> {
     if list.is_empty() {
@@ -58,7 +59,12 @@ pub(super) fn open_sessions<S: 'static>(
                 open: menu.open.as_deref(),
                 access: menu.access,
             };
-            drawn = open_menu(t, &entry.id, drawn, others, menu, send, layer);
+            let row = OpenRow {
+                id: &entry.id,
+                drawn,
+                others,
+            };
+            drawn = open_menu(t, row, menu, send, layer);
         }
         rows.push(drawn);
     }
@@ -132,12 +138,12 @@ fn open_row<S: 'static>(t: &Tokens, entry: &OpenSession, size: SizeClass, send: 
         .focus_ring(s.xxs, -s.xxs, k.c.border_focus)
         .on_key(move |state: &mut S, ev: &KeyEvent, _| {
             if matches!(ev.key, Key::Delete | Key::Backspace) {
-                send(state, FrameIntent::CloseTab(keyed.clone()));
+                send(state, FrameIntent::CloseSession(keyed.clone()));
                 return true;
             }
             false
         })
-        .on_press(move |state: &mut S| send(state, FrameIntent::SelectTab(pressed.clone())))
+        .on_press(move |state: &mut S| send(state, FrameIntent::SelectSession(pressed.clone())))
 }
 
 // Why: the close shows on the session in view and while the pointer or
@@ -153,18 +159,24 @@ fn close<S: 'static>(t: &Tokens, id: &SessionId, selected: bool, send: Dispatch<
     .kind(IconButtonKind::Ghost)
     .size(control_size(SizeClass::Regular))
     .view(t, move |state: &mut S| {
-        send(state, FrameIntent::CloseTab(target.clone()));
+        send(state, FrameIntent::CloseSession(target.clone()));
     })
     .focusable(false)
     .hover_alone();
-    let button = if selected {
-        button
+    // Why: a reveal by hover, focus or selection is not an entrance, so the
+    // close lands at once with its row's state rather than fading in after
+    // its siblings.
+    let button = motion::still(if selected {
+        button.opacity_motion(Anim::INSTANT)
     } else {
-        button.group_opacity(0.0, 1.0)
-    };
+        button
+            .group_opacity(0.0, 1.0)
+            .group_motion(Anim::INSTANT, Anim::INSTANT)
+            .opacity_motion(Anim::INSTANT)
+    });
     tip(
         button,
         strings::CLOSE_SESSION,
-        &FrameIntent::CloseTab(id.clone()),
+        &FrameIntent::CloseSession(id.clone()),
     )
 }

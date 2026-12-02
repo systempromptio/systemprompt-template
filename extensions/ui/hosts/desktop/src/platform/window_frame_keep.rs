@@ -53,6 +53,10 @@ fn write(memory: &Memory, kept: &mut Kept) {
     }
 }
 
+#[expect(
+    clippy::significant_drop_tightening,
+    reason = "the guard covers the whole update on purpose"
+)]
 fn writer(memory: &'static Memory) {
     let mut kept = memory.kept.lock().unwrap_or_else(PoisonError::into_inner);
     loop {
@@ -84,6 +88,10 @@ fn arrangement_now() -> (Vec<Screen>, String) {
     (screens, key)
 }
 
+#[expect(
+    clippy::significant_drop_tightening,
+    reason = "the guard covers the whole update on purpose"
+)]
 fn placed<S>(_: &mut S, placement: WindowPlacement, _: &mut Tx) -> bool {
     let (Some(memory), Some(seen)) = (memory(), Saved::from_placement(&placement)) else {
         return false;
@@ -154,7 +162,7 @@ fn check<S: 'static>(window: &WindowHandle, app: &AppHandle<S>, opened: Option<S
     let scale = screens.iter().find(|s| s.primary).map_or(1.0, |s| s.scale);
     match guard(wanted.frame, &screens, FIRST_SIZE) {
         Some(Placement::AsSaved) if Some(wanted) != opened => {
-            move_to(window, app, wanted, wanted.scale)
+            move_to(window, app, wanted, wanted.scale);
         },
         Some(Placement::Centred(frame)) => {
             let centred = Saved {

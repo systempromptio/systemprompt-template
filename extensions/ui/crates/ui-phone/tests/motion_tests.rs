@@ -124,12 +124,12 @@ fn a_push_slides_the_page_in_from_the_trailing_edge_and_a_pop_reverses_it() {
 fn mid_drag_progress_maps_to_the_offset_and_the_dim() {
     let mut rt = on_a_card(false);
     let pulled = 0.3;
-    let x = 2.0 + COMPACT.0 * pulled;
+    let x = COMPACT.0.mul_add(pulled, 2.0);
     drag(&mut rt, &[x * 0.5, x], STEP);
     let t = tokens();
     let top = x_of(&rt, &card());
     assert!(
-        (top - COMPACT.0 * pulled).abs() < 2.0,
+        COMPACT.0.mul_add(-pulled, top).abs() < 2.0,
         "the card follows the finger: {top}"
     );
     let under = x_of(&rt, &Screen::Approvals);
@@ -176,7 +176,7 @@ fn the_drawer_dims_the_page_with_the_falloff_and_snaps_when_a_drag_opens_it() {
     let (state, platform) = signed_in(COMPACT);
     let mut rt = run(state, COMPACT, false);
     let width = COMPACT.0 * 0.85;
-    let x = 2.0 + width * 0.4;
+    let x = width.mul_add(0.4, 2.0);
     let clock = drag(&mut rt, &[x * 0.5, x], STEP);
     let f = rt.state.drawer.fraction();
     let dim = find(&rt, "nav-scrim").opacity;

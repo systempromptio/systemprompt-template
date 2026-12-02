@@ -1,0 +1,158 @@
+#!/usr/bin/env bash
+# A crate queries only the tables its own member's schema declares (core
+# CLAUDE.md § Rust Standards: schema DDL and migrations; core's
+# lint-table-ownership.sh judges core's crates the same way). A table core owns
+# (users, ai_requests, governance_decisions, ...) is read and written through
+# core's services, never by SQL here.
+#
+# For every `sqlx::query*!(` / `sqlx::query*(` / `sqlx::query*::<..>(` whose
+# SQL is a string literal in a production source under extensions/ or src/,
+# every table named after FROM / JOIN / INTO / UPDATE / DELETE FROM must be
+# declared by a CREATE TABLE or CREATE VIEW in the schema/**/*.sql of the
+# member that holds the file: the nearest directory at or above the file's
+# crate that has a schema/ directory (extensions/web owns the schema its
+# admin, content, jobs and site crates query). CTE names, set-returning
+# functions and the Postgres catalogs are not tables. There is no allowlist:
+# the list must end empty.
+#
+#   scripts/lint-table-ownership.sh [--self-test]
+set -uo pipefail
+. "$(dirname "${BASH_SOURCE[0]}")/lib/gate.sh"
+
+if [ "${1:-}" = --self-test ]; then
+    gate_tmp
+    t="$GATE_TMP/tree"
+    gate_plant "$t" extensions/a/Cargo.toml '[package]'
+    gate_plant "$t" extensions/a/schema/owned.sql 'CREATE TABLE IF NOT EXISTS owned_rows (id TEXT);'
+    gate_plant "$t" extensions/a/sub/Cargo.toml '[package]'
+    gate_plant "$t" extensions/a/sub/src/lib.rs 'fn f() { sqlx::query!("SELECT id FROM owned_rows WHERE id = $1", x); }'
+    gate_expect pass "a member's crate reads the member's table" env GATE_ROOT="$t" bash "$0"
+    gate_plant "$t" extensions/a/sub/src/core.rs 'fn g() { sqlx::query_scalar::<_, i64>("SELECT count(*) FROM users"); }'
+    gate_expect fail "a turbofish runtime query of a core table" env GATE_ROOT="$t" bash "$0"
+    gate_plant "$t" extensions/a/sub/src/core.rs 'fn g() { sqlx::query!(r#"UPDATE ai_requests SET x = 1"#); }'
+    gate_expect fail "a write to a core table" env GATE_ROOT="$t" bash "$0"
+    gate_self_test_done lint-table-ownership
+fi
+
+cd "$GATE_ROOT" || exit 2
+set +o pipefail
+gate_files_under extensions src | grep -Ev '(^|/)(tests|target)/' | grep -E '\.(rs|sql)$|(^|/)Cargo\.toml$' \
+  | python3 -B -c '
+import os, re, sys
+from collections import defaultdict
+
+files = [l.strip() for l in sys.stdin if l.strip()]
+crates = {os.path.dirname(f) or "." for f in files if f.endswith("Cargo.toml")}
+schema_dirs = {f.split("/schema/")[0] for f in files if "/schema/" in f and f.endswith(".sql")}
+
+def crate_of(path):
+    d = os.path.dirname(path)
+    while d and d not in crates:
+        d = os.path.dirname(d)
+    return d or "."
+
+def member_of(path):
+    d = crate_of(path)
+    probe = d
+    while probe:
+        if probe in schema_dirs:
+            return probe
+        probe = os.path.dirname(probe)
+    return d
+
+DECL = re.compile(r"\bCREATE\s+(?:OR\s+REPLACE\s+)?(?:UNLOGGED\s+|TEMP(?:ORARY)?\s+|MATERIALIZED\s+)?(?:TABLE|VIEW)\s+(?:IF\s+NOT\s+EXISTS\s+)?(?:[a-z_][a-z0-9_]*\.)?([a-z_][a-z0-9_]*)", re.I)
+declared = defaultdict(set)
+for path in files:
+    if path.endswith(".sql") and "/schema/" in path and "/schema/seeds/" not in path:
+        for name in DECL.findall(open(path, encoding="utf-8", errors="replace").read()):
+            declared[path.split("/schema/")[0]].add(name.lower())
+
+MACRO = re.compile(r"\bsqlx::query(?:_as|_scalar|_as_unchecked|_scalar_unchecked|_unchecked|_with|_as_with|_scalar_with)?(?:!|::<[^()]*>)?\s*\(")
+IDENT_ARG = re.compile(r"\s*(?:[A-Za-z_][A-Za-z0-9_:<>]*)\s*,\s*")
+
+def literal_at(src, i):
+    m = re.match(r"r(#*)\"", src[i:])
+    if m:
+        end = src.find("\"" + m.group(1), i + len(m.group(0)))
+        return None if end < 0 else src[i + len(m.group(0)):end]
+    if i >= len(src) or src[i] != "\"":
+        return None
+    j, out = i + 1, []
+    while j < len(src):
+        c = src[j]
+        if c == "\\":
+            nxt = src[j + 1] if j + 1 < len(src) else ""
+            if nxt == "\n":
+                j += 2
+                while j < len(src) and src[j] in " \t\r\n":
+                    j += 1
+                continue
+            out.append(" " if nxt in "nrt" else nxt)
+            j += 2
+            continue
+        if c == "\"":
+            return "".join(out)
+        out.append(c)
+        j += 1
+    return None
+
+CTE = re.compile(r"(?:\bWITH\s+(?:RECURSIVE\s+)?|,\s*)([a-z_][a-z0-9_]*)\s+AS\s*(?:(?:NOT\s+)?MATERIALIZED\s*)?\(", re.I)
+REF = re.compile(r"(?<!DISTINCT\s)\b(FROM|JOIN|INTO|UPDATE)\s+(?:ONLY\s+)?(?:([a-z_][a-z0-9_]*)\.)?([a-z_][a-z0-9_]*)(?![a-z0-9_.])(\s*\()?", re.I)
+SCALAR_FROM = re.compile(r"\b(?:EXTRACT|SUBSTRING|TRIM|OVERLAY)\s*\([^()]*\)", re.I)
+NOT_TABLES = {"set", "only", "lateral", "skip", "nowait", "select", "values", "of", "where", "returning"}
+DELETE_FROM = re.compile(r"\bDELETE\s+FROM\s+(?:ONLY\s+)?(?:[a-z_][a-z0-9_]*\.)?([a-z_][a-z0-9_]*)", re.I)
+
+def tables_in(sql):
+    sql = SCALAR_FROM.sub(" ", sql)
+    ctes = {n.lower() for n in CTE.findall(sql)}
+    deleted = {n.lower() for n in DELETE_FROM.findall(sql)}
+    found = {}
+    for keyword, schema, name, call in REF.findall(sql):
+        if call and keyword.upper() != "INTO":
+            continue
+        name = name.lower()
+        if name in NOT_TABLES or name in ctes or name.startswith("pg_"):
+            continue
+        if schema.lower() in {"information_schema", "pg_catalog"}:
+            continue
+        written = keyword.upper() in {"INTO", "UPDATE"} or name in deleted
+        found[name] = found.get(name, False) or written
+    return found
+
+offenders = defaultdict(list)
+scanned = 0
+for path in files:
+    if not path.endswith(".rs"):
+        continue
+    member = member_of(path)
+    allowed = declared.get(member, set())
+    src = open(path, encoding="utf-8", errors="replace").read()
+    for m in MACRO.finditer(src):
+        i = m.end()
+        while i < len(src) and src[i] in " \t\r\n":
+            i += 1
+        arg = IDENT_ARG.match(src, i)
+        if arg and literal_at(src, arg.end()) is not None:
+            i = arg.end()
+        sql = literal_at(src, i)
+        if sql is None:
+            continue
+        scanned += 1
+        line = src.count("\n", 0, m.start()) + 1
+        for table, written in sorted(tables_in(sql).items()):
+            if table in allowed:
+                continue
+            owners = sorted(o for o, names in declared.items() if table in names)
+            where = "declared by " + ", ".join(owners) if owners else "declared by no schema here (a core table)"
+            verb = "writes" if written else "reads"
+            offenders[member].append(f"  {path}:{line}: {verb} {table} ({where})")
+
+total = sum(len(v) for v in offenders.values())
+if total:
+    print("lint-table-ownership: a crate may only query the tables its member declares in schema/**/*.sql; core tables go through core services:")
+    for member in sorted(offenders):
+        print(f"{member} ({len(offenders[member])}):")
+        print("\n".join(offenders[member]))
+    sys.exit(1)
+print(f"lint-table-ownership: OK ({scanned} query literals, {len(declared)} schema members)")
+'

@@ -1,6 +1,7 @@
-//! How the live state takes in what the tokio side reports: the accounts
-//! and the sync, the session list, the open session's reads, its store
-//! changes and engine events as the reply streams in, the models, and the
+//! How the live state takes in what the tokio side reports:
+//!
+//! the accounts and the sync, the session list, the open session's reads, its
+//! store changes and engine events as the reply streams in, the models, and the
 //! engine's word on a send or an answer, and what the instance admits.
 
 use systemprompt_device::accounts::AccountsSnapshot;
@@ -13,6 +14,11 @@ use super::publishing::PublishingEffect;
 use super::{Admissions, Effect, Event, Gate, LiveApp, gate, links, work};
 
 impl LiveApp {
+    #[expect(
+        clippy::match_same_arms,
+        clippy::too_many_lines,
+        reason = "one element tree or match, read top to bottom; the arms name distinct cases that agree today"
+    )]
     pub fn on(&mut self, event: Event) {
         match event {
             Event::Work(heard) => work::work_event(self, heard),
@@ -23,6 +29,7 @@ impl LiveApp {
             Event::Rules(heard) => self.on_rules(heard),
             Event::Servers(heard) => self.on_servers(heard),
             Event::Catalog(heard) => self.on_catalog(heard),
+            Event::Update(heard) => self.on_update(heard),
             Event::Composer(heard) => self.on_composer(heard),
             Event::Edits(heard) => self.on_edits(heard),
             Event::Publishing(heard) => self.on_publishing(heard),
@@ -42,8 +49,8 @@ impl LiveApp {
                 offer,
                 clients,
             } => gate::probed(self, &address, result, &offer, &clients),
-            Event::UpdateProgress(percent) => gate::update_progress(self, percent),
-            Event::Updated(result) => gate::updated(self, result),
+            Event::FloorUpdateProgress(percent) => gate::update_progress(self, percent),
+            Event::FloorUpdated(result) => gate::updated(self, result),
             Event::SignInEnded(outcome) => gate::ended(self, outcome),
             Event::Trusted(result) => self.key_trusted(result),
             Event::Discovered(offer) => {
@@ -159,6 +166,7 @@ impl LiveApp {
         }
         self.push(Effect::FocusInput);
         self.begin_sync_wait();
+        self.update_signed_in();
     }
 
     // Why: the list is read again from the open project, its failure
@@ -183,7 +191,7 @@ impl LiveApp {
         };
         self.list_failed = None;
         self.sessions.replace(roots, children);
-        self.tabs.retain(|id| self.sessions.contains(id));
+        self.opened.retain(|id| self.sessions.contains(id));
         if let Some(id) = self.restore.take().filter(|id| self.sessions.contains(id)) {
             self.select(id);
         }

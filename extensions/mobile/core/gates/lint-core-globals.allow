@@ -1,0 +1,6 @@
+# Temporary: the violations present when this gate landed (standards pass,
+# 2026-12). Fix one and delete its line; a line no hit uses fails the gate.
+src/phone/mod.rs:APP — debt: move onto an owner built at the composition root
+src/phone/mod.rs:SIGN_IN_OPTIONS — debt: move onto an owner built at the composition root
+src/phone/services.rs:HUB — debt: move onto an owner built at the composition root
+src/phone/services.rs:SERVICES — debt: move onto an owner built at the composition root

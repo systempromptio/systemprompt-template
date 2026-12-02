@@ -18,8 +18,9 @@ use crate::governance::touch_height;
 // Why: a swipe back counts once the finger has crossed a third of the page.
 const BACK_SHARE: f32 = 0.33;
 
-// Why: pushed at Compact the section's title is the page's title; under the
-// tabs at Regular and Wide it is a section title below the page's.
+// Why: a page's title is set as a page title at every size; pushed at
+// Compact it is the screen's first heading, beside the sidebar's Settings
+// at Regular and Wide it is the second.
 pub(super) fn heading(
     t: &Tokens,
     section: SettingsSection,
@@ -27,11 +28,8 @@ pub(super) fn heading(
     focusable: bool,
 ) -> El {
     let words = strings::section(section);
-    let (styled, level) = if size.is_compact() {
-        (typography::page_title(t, size, words), 1)
-    } else {
-        (typography::section_title(t, size, words), 2)
-    };
+    let level = if size.is_compact() { 1 } else { 2 };
+    let styled = typography::page_title(t, size, words);
     styled
         .key(SECTION_HEADING)
         .role("heading")
@@ -85,7 +83,14 @@ pub(super) fn pushed<S: 'static>(
                 .w_full()
                 .px(s.md)
                 .py(s.md)
-                .child(body(t, section, model, size, host, extras)),
+                .gap(s.md)
+                .child(
+                    typography::meta(t, size, strings::about_section(section))
+                        .key(super::layout::DESCRIPTION_KEY)
+                        .w_full()
+                        .wrap(),
+                )
+                .child(body(t, (section, model), size, host, extras)),
         )
         .on_edge_drag(
             SwipeEdge::Left,

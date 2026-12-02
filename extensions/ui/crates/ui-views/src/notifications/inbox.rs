@@ -81,7 +81,10 @@ fn header<S: 'static>(t: &Tokens, model: &InboxModel, size: SizeClass, send: Dis
                 .role("heading")
                 .label(strings::INBOX)
                 .level(1)
-                .focusable(true),
+                .focusable(true)
+                .truncate()
+                .shrink()
+                .min_w(s.none),
         )
         .children(known.then(|| {
             col()
@@ -97,7 +100,7 @@ fn header<S: 'static>(t: &Tokens, model: &InboxModel, size: SizeClass, send: Dis
                 .kind(IconButtonKind::Ghost)
                 .size(icon_size(size))
                 .view(t, move |state: &mut S| {
-                    send(state, NotificationIntent::MarkAllRead)
+                    send(state, NotificationIntent::MarkAllRead);
                 })
                 .min_w(icon_hit(t, size))
                 .min_h(icon_hit(t, size)),
@@ -221,11 +224,13 @@ pub fn inbox<S: 'static>(t: &Tokens, model: &InboxModel, size: SizeClass, send: 
             .child(stale_line(t, "inbox-stale", *since, cause, size))
             .children(content(t, model, size, send)),
     };
+    // Why: the page is drawn unfilled so it sits on the pane's material, and
+    // may shrink to the pane's narrowest width.
     col()
         .key(INBOX_KEY)
         .w_full()
+        .min_w(s.none)
         .h_full()
         .py(s.lg)
-        .fill(t.kit.c.layer_01)
         .child(crate::look::column("inbox-column", body))
 }

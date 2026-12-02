@@ -6,22 +6,20 @@
 //! See the module note at the bottom of this file for what that leaves
 //! uncovered.
 
-use std::sync::Arc;
-
+use systemprompt::content::ContentRepository;
 use systemprompt::identifiers::{ContentId, SourceId};
 use systemprompt_web_admin::jobs::ContentAnalyticsAggregationJob;
-use systemprompt_web_admin::repositories::analytics::content_rollup::{self, UpsertMetricsParams};
-use systemprompt_web_content::repository::ContentRepository;
+use systemprompt_web_admin::repositories::analytics::content_rollup::UpsertMetricsParams;
 
 use crate::fixtures::content_params;
 use template_test_common::TempDb;
 
 fn blog_source() -> SourceId {
-    SourceId::new("blog".to_string())
+    SourceId::new("blog".to_owned())
 }
 
 async fn seed_article(db: &TempDb, slug: &str) -> ContentId {
-    let repo = ContentRepository::new(Arc::clone(&db.pool));
+    let repo = ContentRepository::new(&db.db_pool());
     repo.create(&content_params(slug, &blog_source()))
         .await
         .expect("create the article the metrics hang off")
@@ -71,9 +69,9 @@ async fn upsert_metrics_inserts_the_first_rollup() {
     };
     let content_id = seed_article(&db, "rollup-insert").await;
 
-    content_rollup::upsert_metrics(
-        &db.pool,
-        &UpsertMetricsParams {
+    systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool)
+        .analytics
+        .upsert_metrics(&UpsertMetricsParams {
             id: "cpm_first",
             content_id: content_id.as_str(),
             total_views: 12,
@@ -82,15 +80,14 @@ async fn upsert_metrics_inserts_the_first_rollup() {
             views_7d: 5,
             views_30d: 11,
             trend_direction: "up",
-        },
-    )
-    .await
-    .expect("insert the first rollup");
+        })
+        .await
+        .expect("insert the first rollup");
 
     let row = metrics_row(&db, &content_id)
         .await
         .expect("the rollup row exists");
-    assert_eq!(row, (12, 5, "up".to_string()));
+    assert_eq!(row, (12, 5, "up".to_owned()));
 
     db.cleanup().await;
 }
@@ -103,9 +100,9 @@ async fn upsert_metrics_updates_in_place_on_the_second_run() {
     let content_id = seed_article(&db, "rollup-update").await;
 
     for (id, total, week, trend) in [("cpm_run_one", 12, 5, "up"), ("cpm_run_two", 30, 2, "down")] {
-        content_rollup::upsert_metrics(
-            &db.pool,
-            &UpsertMetricsParams {
+        systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool)
+            .analytics
+            .upsert_metrics(&UpsertMetricsParams {
                 id,
                 content_id: content_id.as_str(),
                 total_views: total,
@@ -114,10 +111,9 @@ async fn upsert_metrics_updates_in_place_on_the_second_run() {
                 views_7d: week,
                 views_30d: 11,
                 trend_direction: trend,
-            },
-        )
-        .await
-        .expect("upsert the rollup");
+            })
+            .await
+            .expect("upsert the rollup");
     }
 
     assert_eq!(
@@ -130,7 +126,7 @@ async fn upsert_metrics_updates_in_place_on_the_second_run() {
         .expect("the rollup row exists");
     assert_eq!(
         row,
-        (30, 2, "down".to_string()),
+        (30, 2, "down".to_owned()),
         "the second run's values win"
     );
 
@@ -144,7 +140,9 @@ async fn aggregate_engagement_stats_is_empty_with_no_events() {
     };
     seed_article(&db, "unvisited").await;
 
-    let stats = content_rollup::aggregate_engagement_stats(&db.pool)
+    let stats = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool)
+        .analytics
+        .aggregate_engagement_stats()
         .await
         .expect("aggregate with no engagement events");
 
@@ -165,7 +163,9 @@ async fn aggregate_engagement_stats_joins_blog_page_urls_to_their_slug() {
     record_view(&db, "/blog/visited", "sess-a", 4_000).await;
     record_view(&db, "/blog/visited", "sess-b", 6_000).await;
 
-    let stats = content_rollup::aggregate_engagement_stats(&db.pool)
+    let stats = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool)
+        .analytics
+        .aggregate_engagement_stats()
         .await
         .expect("aggregate engagement events");
 
@@ -194,7 +194,9 @@ async fn aggregate_engagement_stats_ignores_urls_that_match_no_content() {
     record_view(&db, "/blog/does-not-exist", "sess-a", 1_000).await;
     record_view(&db, "/some/other/page", "sess-b", 1_000).await;
 
-    let stats = content_rollup::aggregate_engagement_stats(&db.pool)
+    let stats = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool)
+        .analytics
+        .aggregate_engagement_stats()
         .await
         .expect("aggregate engagement events");
 

@@ -149,6 +149,10 @@ fn names(xml: &str) -> Vec<String> {
 }
 
 #[test]
+#[expect(
+    clippy::case_sensitive_file_extension_comparisons,
+    reason = "the generated file names are lower-case"
+)]
 fn every_android_file_and_resource_name_is_lower_snake_and_prefixed() -> Result<(), Error> {
     let valid = |name: &str| {
         name.starts_with("theme_")

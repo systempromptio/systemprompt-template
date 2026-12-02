@@ -9,13 +9,13 @@
 
 use chrono::{Duration, Utc};
 use systemprompt::identifiers::SessionId;
-use systemprompt_web_admin::repositories::traces::list_trace_spans;
 
-use crate::fixtures::{
+
+use template_test_common::TempDb;
+use template_test_common::seed::{
     DecisionSpec, EventSpec, RequestSpec, insert_decision, insert_event, insert_request,
     insert_session, insert_user, unclaimed_email, unique,
 };
-use template_test_common::TempDb;
 
 #[tokio::test]
 async fn list_trace_spans_is_empty_for_a_session_with_no_activity() {
@@ -23,7 +23,9 @@ async fn list_trace_spans_is_empty_for_a_session_with_no_activity() {
         return;
     };
 
-    let spans = list_trace_spans(&db.pool, &SessionId::new(unique("session")))
+    let spans = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool)
+        .traces
+        .list_trace_spans(&SessionId::new(unique("session")))
         .await
         .expect("list spans");
 
@@ -54,7 +56,9 @@ async fn list_trace_spans_unions_the_three_sources_in_start_order() {
     event.created_at = now - Duration::seconds(10);
     insert_event(&db.pool, &event).await;
 
-    let spans = list_trace_spans(&db.pool, &SessionId::new(session))
+    let spans = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool)
+        .traces
+        .list_trace_spans(&SessionId::new(session))
         .await
         .expect("list spans");
 
@@ -77,7 +81,9 @@ async fn list_trace_spans_names_a_governance_span_policy_slash_tool() {
     decision.agent_scope = Some("repo");
     insert_decision(&db.pool, &decision).await;
 
-    let spans = list_trace_spans(&db.pool, &SessionId::new(session))
+    let spans = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool)
+        .traces
+        .list_trace_spans(&SessionId::new(session))
         .await
         .expect("list spans");
 
@@ -101,7 +107,9 @@ async fn list_trace_spans_marks_a_denied_decision() {
     decision.decision = "deny";
     insert_decision(&db.pool, &decision).await;
 
-    let spans = list_trace_spans(&db.pool, &SessionId::new(session))
+    let spans = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool)
+        .traces
+        .list_trace_spans(&SessionId::new(session))
         .await
         .expect("list spans");
 
@@ -122,7 +130,9 @@ async fn list_trace_spans_derives_a_request_duration_from_the_latency_when_it_ne
     request.latency_ms = 1_750;
     insert_request(&db.pool, &request).await;
 
-    let spans = list_trace_spans(&db.pool, &SessionId::new(session))
+    let spans = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool)
+        .traces
+        .list_trace_spans(&SessionId::new(session))
         .await
         .expect("list spans");
 
@@ -153,7 +163,9 @@ async fn list_trace_spans_prefers_completed_at_over_the_recorded_latency() {
     .await
     .expect("set completed_at");
 
-    let spans = list_trace_spans(&db.pool, &SessionId::new(session))
+    let spans = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool)
+        .traces
+        .list_trace_spans(&SessionId::new(session))
         .await
         .expect("list spans");
 
@@ -174,7 +186,9 @@ async fn list_trace_spans_maps_a_failed_request_to_an_error_span() {
     request.status = "failed";
     insert_request(&db.pool, &request).await;
 
-    let spans = list_trace_spans(&db.pool, &SessionId::new(session))
+    let spans = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool)
+        .traces
+        .list_trace_spans(&SessionId::new(session))
         .await
         .expect("list spans");
 
@@ -195,7 +209,9 @@ async fn list_trace_spans_maps_a_pending_request_to_a_pending_span() {
     request.status = "pending";
     insert_request(&db.pool, &request).await;
 
-    let spans = list_trace_spans(&db.pool, &SessionId::new(session))
+    let spans = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool)
+        .traces
+        .list_trace_spans(&SessionId::new(session))
         .await
         .expect("list spans");
 
@@ -215,7 +231,9 @@ async fn list_trace_spans_classifies_a_spawn_event_by_its_event_type() {
     event.tool_name = None;
     insert_event(&db.pool, &event).await;
 
-    let spans = list_trace_spans(&db.pool, &SessionId::new(session))
+    let spans = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool)
+        .traces
+        .list_trace_spans(&SessionId::new(session))
         .await
         .expect("list spans");
 
@@ -238,7 +256,9 @@ async fn list_trace_spans_marks_a_failure_event_as_an_error() {
     event.event_type = "claude_code_PostToolUseFailure";
     insert_event(&db.pool, &event).await;
 
-    let spans = list_trace_spans(&db.pool, &SessionId::new(session))
+    let spans = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool)
+        .traces
+        .list_trace_spans(&SessionId::new(session))
         .await
         .expect("list spans");
 
@@ -268,7 +288,9 @@ async fn list_trace_spans_picks_up_a_decision_recorded_against_the_trace_id() {
     )
     .await;
 
-    let spans = list_trace_spans(&db.pool, &SessionId::new(session))
+    let spans = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool)
+        .traces
+        .list_trace_spans(&SessionId::new(session))
         .await
         .expect("list spans");
 

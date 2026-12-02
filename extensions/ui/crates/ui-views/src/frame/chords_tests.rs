@@ -15,7 +15,7 @@ const SPINE: [FrameIntent; 12] = [
     FrameIntent::PrevUnseen,
     FrameIntent::NextUnseen,
     FrameIntent::SearchSessions,
-    FrameIntent::ReopenClosedTab,
+    FrameIntent::ReopenClosedSession,
     FrameIntent::ToggleFullscreen,
     FrameIntent::About,
     FrameIntent::ExportLogs,

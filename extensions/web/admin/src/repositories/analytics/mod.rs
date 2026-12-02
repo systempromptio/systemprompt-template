@@ -25,10 +25,10 @@ pub mod session_quality;
 pub mod site;
 pub mod tools;
 
-pub use agents::{AgentRow, list_agents};
+pub use agents::AgentRow;
 #[cfg(feature = "agents")]
 pub use conversations::{
     ConversationDetail, ConversationListFilter, ConversationListItem, HistoryScope, RawTurnBody,
-    TranscriptTurn, find_raw_turns, history_scope_for,
+    TranscriptTurn, history_scope_for,
 };
-pub use tools::{ToolRow, list_tools};
+pub use tools::ToolRow;

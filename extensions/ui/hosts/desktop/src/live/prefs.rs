@@ -1,9 +1,11 @@
-//! What the live window saves when it quits and reads when it opens: core's
-//! window restore (size, maximised, the sidebar, the open session as its
+//! What the live window saves when it quits and reads when it opens:
+//!
+//! core's window restore (size, maximised, the sidebar, the open session as its
 //! route), the project the sessions belong to and those opened lately, the
 //! model last chosen, the open sessions, the colour scheme chosen in Settings,
 //! the two sides of the conversation (open, and how wide), the layout
-//! (`layout`) and the look (`look`).
+//! (`layout`), the look (`look`) and the update's choices (`update`).
+//!
 //! A file that is missing or unreadable opens as a first launch.
 
 use std::io;
@@ -18,6 +20,7 @@ use systemprompt_ui_views::settings::ThemeChoice;
 use super::LiveApp;
 use super::layout::SavedLayout;
 use super::look::SavedLook;
+use super::update::SavedUpdate;
 use super::work::WorkRestore;
 
 pub const FIRST_SIZE: (f32, f32) = (1280.0, 800.0);
@@ -46,6 +49,8 @@ pub struct Prefs {
     pub layout: SavedLayout,
     #[serde(default)]
     pub look: SavedLook,
+    #[serde(default)]
+    pub update: SavedUpdate,
 }
 
 /// The colour scheme as the window file writes it; the views' choice type
@@ -80,7 +85,7 @@ impl From<ThemeChoice> for SavedScheme {
 }
 
 #[must_use]
-pub fn first_window() -> WindowRestore {
+pub const fn first_window() -> WindowRestore {
     WindowRestore {
         frame: Rect {
             x: 0.0,
@@ -144,12 +149,18 @@ impl LiveApp {
             model: self.model.clone(),
             recent_models: self.recent_models.clone(),
             recent_projects: self.recent_projects.clone(),
-            tabs: self.tabs.iter().map(|id| id.as_str().to_owned()).collect(),
+            tabs: self
+                .opened
+                .ids()
+                .iter()
+                .map(|id| id.as_str().to_owned())
+                .collect(),
             scheme: self.settings.theme.into(),
             work: Some(self.work.save()),
             inspector: false,
             layout: self.settings.layout.into(),
             look: self.settings.look.into(),
+            update: self.update.saved.clone(),
         }
     }
 }

@@ -1,28 +1,29 @@
 //! `repositories::projects::members` — attribution membership, and the same
 //! two-writer rule groups carry.
 
-use systemprompt_web_admin::repositories::projects::members::{
-    delete_project_member, insert_project_member, list_project_ids_for_user, list_project_members,
-    replace_directory_project_memberships,
-};
 
-use crate::fixtures::{insert_user, unclaimed_email, unique};
 use systemprompt_web_shared::ProjectId;
 use template_test_common::TempDb;
+use template_test_common::seed::{insert_user, unclaimed_email, unique};
 
 #[tokio::test]
 async fn a_manual_member_is_listed_with_its_source() {
     let Some(db) = TempDb::create().await else {
         return;
     };
+    let repos = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool);
     let user = insert_user(&db.pool, &unique("user"), &unclaimed_email("member")).await;
     let admin = insert_user(&db.pool, &unique("admin"), &unclaimed_email("admin")).await;
 
-    insert_project_member(&db.pool, &ProjectId::new("core"), &user, &admin, None)
+    repos
+        .projects
+        .insert_project_member(&ProjectId::new("core"), &user, &admin, None)
         .await
         .expect("add");
 
-    let members = list_project_members(&db.pool, &ProjectId::new("core"))
+    let members = repos
+        .projects
+        .list_project_members(&ProjectId::new("core"))
         .await
         .expect("list");
     let row = members
@@ -31,7 +32,9 @@ async fn a_manual_member_is_listed_with_its_source() {
         .expect("the member is listed");
     assert_eq!(row.sources, vec!["manual".to_owned()]);
     assert_eq!(
-        list_project_ids_for_user(&db.pool, &user)
+        repos
+            .projects
+            .list_project_ids_for_user(&user)
             .await
             .expect("read"),
         vec![ProjectId::new("core")]
@@ -46,6 +49,7 @@ async fn a_directory_sourced_member_cannot_be_removed_by_hand() {
     let Some(db) = TempDb::create().await else {
         return;
     };
+    let repos = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool);
     let user = insert_user(&db.pool, &unique("user"), &unclaimed_email("sso")).await;
     sqlx::query(
         "INSERT INTO project_ad_mappings (ad_group, project_id, source) \
@@ -54,17 +58,23 @@ async fn a_directory_sourced_member_cannot_be_removed_by_hand() {
     .execute(&*db.pool)
     .await
     .expect("map");
-    replace_directory_project_memberships(&db.pool, &user, &["AD-Core".to_owned()])
+    repos
+        .projects
+        .replace_directory_project_memberships(&user, &["AD-Core".to_owned()])
         .await
         .expect("sign-in");
 
-    let err = delete_project_member(&db.pool, &ProjectId::new("core"), &user)
+    let err = repos
+        .projects
+        .delete_project_member(&ProjectId::new("core"), &user)
         .await
         .expect_err("refused");
 
     assert_eq!(err.status().as_u16(), 409);
     assert_eq!(
-        list_project_ids_for_user(&db.pool, &user)
+        repos
+            .projects
+            .list_project_ids_for_user(&user)
             .await
             .expect("read"),
         vec![ProjectId::new("core")],
@@ -80,7 +90,9 @@ async fn removing_a_member_who_is_not_one_is_a_not_found() {
     };
     let user = insert_user(&db.pool, &unique("user"), &unclaimed_email("stranger")).await;
 
-    let err = delete_project_member(&db.pool, &ProjectId::new("core"), &user)
+    let err = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool)
+        .projects
+        .delete_project_member(&ProjectId::new("core"), &user)
         .await
         .expect_err("refused");
 

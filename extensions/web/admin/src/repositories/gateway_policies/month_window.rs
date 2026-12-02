@@ -94,16 +94,6 @@ pub fn align_window(now: DateTime<Utc>, window_seconds: i32) -> DateTime<Utc> {
     Utc.timestamp_opt(aligned, 0).single().unwrap_or(now)
 }
 
-// Why: The `window_seconds` a window should carry in the database on `date`:
-// the day's live value for a monthly window, the value itself otherwise.
-#[must_use]
-pub fn live_window_seconds(window_seconds: i32, date: NaiveDate) -> i32 {
-    if is_month_window(window_seconds) {
-        month_window_seconds(date)
-    } else {
-        window_seconds
-    }
-}
 
 // Why: The declared form of a live value: the sentinel for any monthly window.
 #[must_use]
@@ -163,5 +153,16 @@ pub fn window_label(window_seconds: i32, today: NaiveDate) -> String {
         s if s % DAY_SECONDS == 0 => format!("{} days", s / DAY_SECONDS),
         s if s % 3_600 == 0 => format!("{} hours", s / 3_600),
         s => format!("{s} s"),
+    }
+}
+
+// Why: The `window_seconds` a window should carry in the database on `date`:
+// the day's live value for a monthly window, the value itself otherwise.
+#[must_use]
+pub fn live_window_seconds(window_seconds: i32, date: NaiveDate) -> i32 {
+    if is_month_window(window_seconds) {
+        month_window_seconds(date)
+    } else {
+        window_seconds
     }
 }

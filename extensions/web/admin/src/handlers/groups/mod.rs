@@ -8,6 +8,8 @@
 //! membership, so renaming or deleting it would describe a set the database
 //! computes rather than one an admin controls.
 
+use crate::repositories::AdminRepositories;
+
 pub(crate) mod mappings;
 pub(crate) mod marketplaces;
 pub(crate) mod members;
@@ -21,14 +23,12 @@ use axum::extract::{Path, State};
 use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
 use serde::Serialize;
-use sqlx::PgPool;
 use systemprompt::identifiers::MarketplaceId;
 use systemprompt_web_shared::GroupId;
 
 use crate::error::{AdminError, AdminResult};
-use crate::repositories::groups::{crud, marketplaces as marketplace_repo, members as member_repo};
 use crate::repositories::people_usage::DEFAULT_WINDOW_DAYS;
-use crate::repositories::people_usage::breakdown::{LinkedScopeRow, list_linked_scopes};
+use crate::repositories::people_usage::breakdown::LinkedScopeRow;
 use crate::repositories::scope::{Attribution, ScopeQuery, ScopeTarget};
 use crate::types::groups::{CreateGroupRequest, GroupRecord, GroupSummary, UpdateGroupRequest};
 
@@ -45,29 +45,32 @@ pub(crate) struct GroupDetailResponse {
     pub projects: Vec<LinkedScopeRow>,
 }
 
-pub(crate) async fn list_groups_handler(State(pool): State<Arc<PgPool>>) -> AdminResult<Response> {
-    let groups = crud::list_group_summaries(&pool).await?;
+pub(crate) async fn list_groups_handler(
+    State(repos): State<Arc<AdminRepositories>>,
+) -> AdminResult<Response> {
+    let groups = repos.groups.list_group_summaries().await?;
     Ok(Json(ListGroupsResponse { groups }).into_response())
 }
 
 pub(crate) async fn get_group_handler(
-    State(pool): State<Arc<PgPool>>,
+    State(repos): State<Arc<AdminRepositories>>,
     Path(group_id): Path<GroupId>,
 ) -> AdminResult<Response> {
-    let group = crud::find_group(&pool, &group_id)
+    let group = repos
+        .groups
+        .find_group(&group_id)
         .await?
         .ok_or_else(|| AdminError::NotFound(format!("Group {group_id} not found")))?;
-    let members = member_repo::count_group_members(&pool, &group_id).await?;
-    let marketplace_ids = marketplace_repo::list_group_marketplace_ids(&pool, &group_id).await?;
-    let projects = list_linked_scopes(
-        &pool,
-        &ScopeQuery::new(
+    let members = repos.groups.count_group_members(&group_id).await?;
+    let marketplace_ids = repos.groups.list_group_marketplace_ids(&group_id).await?;
+    let projects = repos
+        .people_usage
+        .list_linked_scopes(&ScopeQuery::new(
             ScopeTarget::Group(&group_id),
             Attribution::Member,
             DEFAULT_WINDOW_DAYS,
-        ),
-    )
-    .await?;
+        ))
+        .await?;
     Ok(Json(GroupDetailResponse {
         group,
         member_count: members,
@@ -78,32 +81,32 @@ pub(crate) async fn get_group_handler(
 }
 
 pub(crate) async fn create_group_handler(
-    State(pool): State<Arc<PgPool>>,
+    State(repos): State<Arc<AdminRepositories>>,
     Json(body): Json<CreateGroupRequest>,
 ) -> AdminResult<Response> {
     validated_id(body.id.as_str())?;
     if body.name.trim().is_empty() {
         return Err(AdminError::BadRequest("name must not be empty".to_owned()));
     }
-    let group = crud::insert_group(&pool, &body, "dashboard").await?;
+    let group = repos.groups.insert_group(&body, "dashboard").await?;
     Ok((StatusCode::CREATED, Json(group)).into_response())
 }
 
 pub(crate) async fn update_group_handler(
-    State(pool): State<Arc<PgPool>>,
+    State(repos): State<Arc<AdminRepositories>>,
     Path(group_id): Path<GroupId>,
     Json(body): Json<UpdateGroupRequest>,
 ) -> AdminResult<Response> {
-    refuse_system_write(&pool, &group_id).await?;
-    let group = crud::update_group(&pool, &group_id, &body).await?;
+    refuse_system_write(&repos, &group_id).await?;
+    let group = repos.groups.update_group(&group_id, &body).await?;
     Ok(Json(group).into_response())
 }
 
 pub(crate) async fn delete_group_handler(
-    State(pool): State<Arc<PgPool>>,
+    State(repos): State<Arc<AdminRepositories>>,
     Path(group_id): Path<GroupId>,
 ) -> AdminResult<Response> {
-    crud::delete_group(&pool, &group_id).await?;
+    repos.groups.delete_group(&group_id).await?;
     Ok((StatusCode::NO_CONTENT, ()).into_response())
 }
 
@@ -132,18 +135,23 @@ pub(crate) fn validated_id(id: &str) -> AdminResult<()> {
 // Why: entitlement is meaningful for `unassigned` — a user the directory
 // placed nowhere still needs a catalogue — so this only asserts the group
 // exists, where [`refuse_system_write`] also refuses the derived one.
-pub(crate) async fn refuse_missing_group(pool: &PgPool, group_id: &GroupId) -> AdminResult<()> {
-    if crud::find_group(pool, group_id).await?.is_none() {
+pub(crate) async fn refuse_missing_group(
+    repos: &AdminRepositories,
+    group_id: &GroupId,
+) -> AdminResult<()> {
+    if repos.groups.find_group(group_id).await?.is_none() {
         return Err(AdminError::NotFound(format!("Group {group_id} not found")));
     }
     Ok(())
 }
 
 pub(crate) async fn refuse_system_write(
-    pool: &PgPool,
+    repos: &AdminRepositories,
     group_id: &GroupId,
 ) -> AdminResult<GroupRecord> {
-    let group = crud::find_group(pool, group_id)
+    let group = repos
+        .groups
+        .find_group(group_id)
         .await?
         .ok_or_else(|| AdminError::NotFound(format!("Group {group_id} not found")))?;
     if group.is_system {

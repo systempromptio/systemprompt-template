@@ -12,6 +12,7 @@ pub mod expect;
 pub mod files;
 pub mod layout;
 pub mod native;
+pub mod probe;
 pub mod rules;
 pub mod script;
 pub mod tree;
@@ -19,7 +20,7 @@ pub mod witness;
 
 pub use capture::{Capture, View};
 pub use cell::{Cell, Motion, SizeClass};
-pub use error::TourError;
+pub use error::{RuleViolation, TourError};
 pub use expect::{Expectation, Subject};
 pub use rules::Rule;
 pub use script::{Press, Script, Step};

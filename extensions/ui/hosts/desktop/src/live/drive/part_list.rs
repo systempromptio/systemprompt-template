@@ -6,10 +6,26 @@
 
 // Why: the parts a walk presses or waits for, by the keys the views give
 // them. A part that is not drawn is left out of the state.
-pub const PARTS: &[&str] = &[
+pub(super) const PARTS: &[&str] = &[
     "window",
     "frame",
     "titlebar",
+    "bar-lead",
+    "bar-centre",
+    "bar-trail",
+    "brand-mark",
+    "page-layers",
+    "pane-layers",
+    "status-update",
+    "status-sync",
+    "update-line",
+    "update-pill",
+    "update-check",
+    "update-download",
+    "update-cancel",
+    "update-restart",
+    "update-later",
+    "update-notes",
     "home",
     "open-sessions",
     "toggle-sidebar",
@@ -35,17 +51,14 @@ pub const PARTS: &[&str] = &[
     "preview-title",
     "pane-page",
     "pane-back",
-    "work-bar",
     "work-back",
     "work-forward",
     "work-close",
     "work-ask",
-    "work-title",
     "work-body",
     "work-chip",
     "work-chip-clear",
     "proposals",
-    "proposal-accept-all",
     "artifact",
     "artifact-submit",
     "artifact-version",
@@ -92,7 +105,6 @@ pub const PARTS: &[&str] = &[
     "palette-empty",
     "details",
     "settings-title",
-    "settings-sections",
     "settings-heading",
     "models",
     "rules",
@@ -119,6 +131,7 @@ pub const PARTS: &[&str] = &[
     "drive",
     "drive-title",
     "drive-search",
+    "drive-sort",
     "drive-tree",
     "drive-sync",
     "drive-sync-folder",
@@ -127,6 +140,14 @@ pub const PARTS: &[&str] = &[
     "preview-body",
     "signin",
     "signin-column",
+    "begin",
+    "signin-step-welcome",
+    "signin-step-instance",
+    "signin-step-browser",
+    "queue-cards",
+    "address",
+    "submit-address",
+    "device-code",
     "app-menu",
     "app-menu-list-menu",
     "app-menu-search-sessions",
@@ -137,8 +158,8 @@ pub const PARTS: &[&str] = &[
 
 // Why: the menu bar's menus, each reported as its title (or its row
 // under the app menu) and its open list, and the items a walk chooses.
-pub const MENUS: [&str; 5] = ["file", "view", "go", "window", "help"];
-pub const MENU_ITEMS: [&str; 7] = [
+pub(super) const MENUS: [&str; 5] = ["file", "view", "go", "window", "help"];
+pub(super) const MENU_ITEMS: [&str; 7] = [
     "menu-About",
     "menu-ToggleSidebar",
     "menu-ToggleInspector",
@@ -148,7 +169,7 @@ pub const MENU_ITEMS: [&str; 7] = [
     "menu-SearchSessions",
 ];
 
-pub const SECTIONS: [&str; 8] = [
+pub(super) const SECTIONS: [&str; 8] = [
     "account",
     "models",
     "agents",
@@ -161,8 +182,10 @@ pub const SECTIONS: [&str; 8] = [
 
 // Why: the palette entries a walk runs, by the ids the palette lists them
 // under.
-pub const PALETTE_ENTRIES: [&str; 8] = [
+pub(super) const PALETTE_ENTRIES: [&str; 10] = [
     "NewSession",
+    "Work:Back",
+    "Work:Forward",
     "ToggleSidebar",
     "ToggleInspector",
     "OpenProjectSwitcher",

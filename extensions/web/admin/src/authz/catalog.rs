@@ -2,7 +2,7 @@
 
 use crate::env::AdminEnv;
 use crate::error::{AdminError, AdminResult};
-use sqlx::PgPool;
+use crate::repositories::AdminRepositories;
 use std::sync::Arc;
 use systemprompt::governance::authz::{
     AccessControlRepository, BulkKeepQuery, ChainSources, EntityKind, ParentChainIndex,
@@ -20,15 +20,21 @@ pub(crate) struct CatalogAccess {
 }
 
 impl CatalogAccess {
-    pub(crate) async fn load(env: &AdminEnv, pool: &PgPool, user: &UserId) -> AdminResult<Self> {
-        let identity = crate::repositories::users::queries::find_identity_envelope(pool, user)
+    pub(crate) async fn load(
+        env: &AdminEnv,
+        repos: &AdminRepositories,
+        user: &UserId,
+    ) -> AdminResult<Self> {
+        let identity = repos
+            .users
+            .find_identity_envelope(user)
             .await?
             .ok_or_else(|| AdminError::Unauthorized("Account unavailable".into()))?;
         if identity.status != "active" {
             return Err(AdminError::Forbidden("Active account required".into()));
         }
         let services = env.services();
-        let repo = AccessControlRepository::from_pool(Arc::new(pool.clone()));
+        let repo = repos.access_rules.clone();
         let attributes = super::subject_attributes_for(env.subjects(), user).await?;
         let dimensions = super::dimensions(env.subjects())?;
         let chains =

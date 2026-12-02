@@ -3,17 +3,19 @@
 //! running it twice must not double anything).
 
 use systemprompt::identifiers::SessionId;
-use systemprompt_web_admin::repositories::dashboard::commits::{NewUserCommit, insert_user_commit};
-use systemprompt_web_admin::repositories::dashboard::usage_rollups;
+use systemprompt_web_admin::repositories::dashboard::commits::NewUserCommit;
 
-use crate::fixtures::{RequestSpec, insert_request, insert_user, unclaimed_email, unique};
 use template_test_common::TempDb;
+use template_test_common::seed::{
+    RequestSpec, insert_request, insert_user, unclaimed_email, unique,
+};
 
 #[tokio::test]
 async fn insert_user_commit_dedupes_on_user_cwd_and_hash() {
     let Some(db) = TempDb::create().await else {
         return;
     };
+    let repos = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool);
     let user = insert_user(&db.pool, &unique("user"), &unclaimed_email("commits")).await;
     let session = SessionId::new(unique("sess"));
     let commit = NewUserCommit {
@@ -28,19 +30,24 @@ async fn insert_user_commit_dedupes_on_user_cwd_and_hash() {
         deletions: Some(0),
     };
 
-    let first = insert_user_commit(&db.pool, &commit).await.expect("insert");
-    let second = insert_user_commit(&db.pool, &commit)
+    let first = repos
+        .dashboard
+        .insert_user_commit(&commit)
+        .await
+        .expect("insert");
+    let second = repos
+        .dashboard
+        .insert_user_commit(&commit)
         .await
         .expect("dup insert");
-    let other_repo = insert_user_commit(
-        &db.pool,
-        &NewUserCommit {
+    let other_repo = repos
+        .dashboard
+        .insert_user_commit(&NewUserCommit {
             cwd: Some("/other-repo"),
             ..commit
-        },
-    )
-    .await
-    .expect("other repo insert");
+        })
+        .await
+        .expect("other repo insert");
 
     assert!(first, "a fresh commit is written");
     assert!(!second, "the same commit in the same repo collapses");
@@ -53,13 +60,14 @@ async fn daily_rollups_recompute_idempotently() {
     let Some(db) = TempDb::create().await else {
         return;
     };
+    let repos = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool);
     let user = insert_user(&db.pool, &unique("user"), &unclaimed_email("rollup")).await;
     let session = SessionId::new(unique("sess"));
 
     insert_request(&db.pool, &RequestSpec::completed(&unique("req"), &user)).await;
-    insert_user_commit(
-        &db.pool,
-        &NewUserCommit {
+    repos
+        .dashboard
+        .insert_user_commit(&NewUserCommit {
             user_id: &user,
             session_id: &session,
             cwd: Some("/repo"),
@@ -69,10 +77,9 @@ async fn daily_rollups_recompute_idempotently() {
             files_changed: Some(2),
             insertions: Some(30),
             deletions: Some(5),
-        },
-    )
-    .await
-    .expect("insert commit");
+        })
+        .await
+        .expect("insert commit");
     sqlx::query(
         "INSERT INTO plugin_usage_daily
             (id, date, user_id, event_type, tool_name, event_count, loc_added, loc_removed)
@@ -84,10 +91,14 @@ async fn daily_rollups_recompute_idempotently() {
     .await
     .expect("seed plugin_usage_daily");
 
-    usage_rollups::upsert_daily_rollups_for_window(&db.pool, 1)
+    repos
+        .dashboard
+        .upsert_daily_rollups_for_window(1)
         .await
         .expect("first rollup");
-    usage_rollups::upsert_daily_rollups_for_window(&db.pool, 1)
+    repos
+        .dashboard
+        .upsert_daily_rollups_for_window(1)
         .await
         .expect("second rollup");
 

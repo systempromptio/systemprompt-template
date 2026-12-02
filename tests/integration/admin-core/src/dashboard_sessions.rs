@@ -2,12 +2,16 @@
 //! hook endpoints depend on, plus the row builders the dashboard suite shares.
 
 use systemprompt::identifiers::SessionId;
-use systemprompt_web_admin::repositories::dashboard::hooks_track;
 
-use crate::fixtures::{EventSpec, insert_event, insert_user, unclaimed_email, unique};
 use template_test_common::TempDb;
+use template_test_common::seed::{EventSpec, insert_event, insert_user, unclaimed_email, unique};
 
-pub async fn insert_mcp_execution(pool: &sqlx::PgPool, user: &str, tool: &str, status: &str) {
+pub(crate) async fn insert_mcp_execution(
+    pool: &sqlx::PgPool,
+    user: &str,
+    tool: &str,
+    status: &str,
+) {
     sqlx::query(
         "INSERT INTO mcp_tool_executions
              (mcp_execution_id, tool_name, server_name, started_at, input, status, user_id)
@@ -44,7 +48,10 @@ async fn find_session_metrics_returns_none_for_an_unknown_session() {
     };
     let session = SessionId::new(unique("session"));
 
-    let metrics = hooks_track::find_session_metrics(&db.pool, &session).await;
+    let metrics = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool)
+        .dashboard
+        .find_session_metrics(&session)
+        .await;
 
     assert!(metrics.is_none());
     db.cleanup().await;
@@ -60,7 +67,9 @@ async fn find_session_metrics_reads_the_summary_row() {
     insert_session_summary(&db.pool, &session_id, user.as_str()).await;
     let session = SessionId::new(session_id);
 
-    let metrics = hooks_track::find_session_metrics(&db.pool, &session)
+    let metrics = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool)
+        .dashboard
+        .find_session_metrics(&session)
         .await
         .expect("the summary exists");
 
@@ -76,12 +85,15 @@ async fn mark_session_ended_closes_an_open_session_once() {
     let Some(db) = TempDb::create().await else {
         return;
     };
+    let repos = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool);
     let user = insert_user(&db.pool, &unique("user"), &unclaimed_email("ending")).await;
     let session_id = unique("session");
     insert_session_summary(&db.pool, &session_id, user.as_str()).await;
     let session = SessionId::new(session_id.clone());
 
-    hooks_track::mark_session_ended(&db.pool, &session)
+    repos
+        .dashboard
+        .mark_session_ended(&session)
         .await
         .expect("the first end succeeds");
     let first: Option<chrono::DateTime<chrono::Utc>> =
@@ -90,7 +102,9 @@ async fn mark_session_ended_closes_an_open_session_once() {
             .fetch_one(&*db.pool)
             .await
             .expect("the summary exists");
-    hooks_track::mark_session_ended(&db.pool, &session)
+    repos
+        .dashboard
+        .mark_session_ended(&session)
         .await
         .expect("a repeat end is not an error");
     let second: Option<chrono::DateTime<chrono::Utc>> =
@@ -125,7 +139,9 @@ async fn list_session_events_returns_this_users_events_in_order() {
     )
     .await;
 
-    let events = hooks_track::list_session_events(&db.pool, &SessionId::new(session), &user)
+    let events = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool)
+        .dashboard
+        .list_session_events(&SessionId::new(session), &user)
         .await
         .expect("query succeeds");
 
@@ -158,7 +174,10 @@ async fn list_user_messages_returns_only_prompt_submissions() {
     )
     .await;
 
-    let messages = hooks_track::list_user_messages(&db.pool, &SessionId::new(session), &user).await;
+    let messages = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool)
+        .dashboard
+        .list_user_messages(&SessionId::new(session), &user)
+        .await;
 
     assert_eq!(messages, vec!["rename the widget".to_owned()]);
     db.cleanup().await;
@@ -177,7 +196,10 @@ async fn get_last_message_is_empty_when_the_session_never_stopped() {
     )
     .await;
 
-    let last = hooks_track::get_last_message(&db.pool, &SessionId::new(session), &user).await;
+    let last = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool)
+        .dashboard
+        .get_last_message(&SessionId::new(session), &user)
+        .await;
 
     assert_eq!(
         last, "",
@@ -203,7 +225,9 @@ async fn find_session_timing_spans_the_users_events() {
     )
     .await;
 
-    let timing = hooks_track::find_session_timing(&db.pool, &SessionId::new(session), &user)
+    let timing = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool)
+        .dashboard
+        .find_session_timing(&SessionId::new(session), &user)
         .await
         .expect("the aggregate always returns a row");
 

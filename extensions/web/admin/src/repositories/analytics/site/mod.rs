@@ -6,9 +6,9 @@
 //! (`ai_requests.traffic = 'evaluation'`) are excluded everywhere: demo traffic
 //! is not a business metric.
 
-use sqlx::PgPool;
 use systemprompt::identifiers::UserId;
 
+use crate::repositories::AdminRepositories;
 use crate::repositories::scope::{Attribution, Scope, SubjectScope};
 
 pub mod anomalies;
@@ -37,11 +37,11 @@ pub mod user_rollups;
 // reported under; a caller asking for `Member` is showing a "who uses what"
 // breakdown and must label it as overlapping.
 pub async fn resolve_site_scope(
-    pool: &PgPool,
+    repos: &AdminRepositories,
     scope: &Scope,
     attribution: Attribution,
 ) -> Result<SiteScope, sqlx::Error> {
-    let resolved = scope.resolve(pool, attribution).await?;
+    let resolved = scope.resolve(repos, attribution).await?;
     Ok(SiteScope {
         scope: resolved,
         user_id: match scope {
