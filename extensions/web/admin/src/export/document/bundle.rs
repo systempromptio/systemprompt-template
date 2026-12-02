@@ -74,7 +74,10 @@ fn header_doc(h: &ContextHeader) -> HeaderDoc {
 // Why: the reads the two detail pages perform, gathered once. The caller has
 // already decided the viewer may see this owner's conversations; this only
 // answers "is there a record" (`None`) and assembles it.
-#[expect(clippy::too_many_lines, reason = "one bundle assembled from the conversation record and its planes")]
+#[expect(
+    clippy::too_many_lines,
+    reason = "one bundle assembled from the conversation record and its planes"
+)]
 pub(crate) async fn load_conversation_bundle(
     repos: &AdminRepositories,
     context_id: &ContextId,

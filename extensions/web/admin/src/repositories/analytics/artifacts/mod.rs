@@ -81,7 +81,10 @@ impl AnalyticsRepository {
             }))
     }
 
-    #[expect(clippy::too_many_lines, reason = "one artifact assembled from five core reads and the tool ledger")]
+    #[expect(
+        clippy::too_many_lines,
+        reason = "one artifact assembled from five core reads and the tool ledger"
+    )]
     pub async fn find_artifact(
         &self,
         artifact_id: &ArtifactId,

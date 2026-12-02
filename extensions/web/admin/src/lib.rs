@@ -63,7 +63,7 @@ pub use routes::{AdminSsrShell, admin_ssr_router, bridge_auth_ssr_router};
 pub use services::connector_oauth;
 pub use sso::adfs::{
     ACS_PATH as ADFS_ACS_PATH, AdfsConfig, AdfsError, AdfsProvider, AssertionClaims,
-    ENTITY_ID_PATH as ADFS_ENTITY_ID_PATH, METADATA_PATH as ADFS_METADATA_PATH, adfs_config
+    ENTITY_ID_PATH as ADFS_ENTITY_ID_PATH, METADATA_PATH as ADFS_METADATA_PATH, adfs_config,
 };
 pub use types::{
     CreateUserRequest, MarketplaceContext, UserContext, UserSummary, UserUsageEvent,

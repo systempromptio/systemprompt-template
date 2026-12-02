@@ -133,7 +133,10 @@ impl AnalyticsRepository {
             .unzip())
     }
 
-    #[expect(clippy::too_many_lines, reason = "one statement plus the owner labels it is decorated with")]
+    #[expect(
+        clippy::too_many_lines,
+        reason = "one statement plus the owner labels it is decorated with"
+    )]
     pub async fn list_history_items(
         &self,
         filter: HistoryFilter<'_>,

@@ -72,7 +72,10 @@ impl ConversationJudgeRepository {
     // Why: queues every quiet conversation with at least one turn that has
     // never been classified, and re-queues classified ones that grew since.
     // Returns how many rows were inserted or flipped back to pending.
-    #[expect(clippy::too_many_lines, reason = "one fold of three request aggregates into the queue insert")]
+    #[expect(
+        clippy::too_many_lines,
+        reason = "one fold of three request aggregates into the queue insert"
+    )]
     pub(super) async fn discover_and_enqueue(
         &self,
         window: DiscoveryWindow,

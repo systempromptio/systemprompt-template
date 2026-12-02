@@ -98,7 +98,10 @@ impl AnalyticsRepository {
         .collect())
     }
 
-    #[expect(clippy::too_many_lines, reason = "one core list narrowed by every filter field core does not take")]
+    #[expect(
+        clippy::too_many_lines,
+        reason = "one core list narrowed by every filter field core does not take"
+    )]
     pub(super) async fn matching_requests(
         &self,
         filter: &RequestFilter,

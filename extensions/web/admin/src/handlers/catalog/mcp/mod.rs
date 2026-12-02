@@ -168,7 +168,10 @@ pub(crate) async fn mcp_servers_page(
     clippy::too_many_arguments,
     reason = "axum extractor list; the router decides the arity, not this signature"
 )]
-#[expect(clippy::too_many_lines, reason = "one page assembled from the server record and its panels")]
+#[expect(
+    clippy::too_many_lines,
+    reason = "one page assembled from the server record and its panels"
+)]
 pub(crate) async fn mcp_detail_page(
     Extension(env): Extension<AdminEnv>,
     Extension(user_ctx): Extension<UserContext>,

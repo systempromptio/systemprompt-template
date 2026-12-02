@@ -14,11 +14,11 @@ use crate::repositories::AnalysisRepository;
 
 pub mod detail;
 mod filter;
-mod judge;
 pub mod hook_events;
+mod judge;
 pub mod planes;
-mod turns;
 mod row;
+mod turns;
 
 use row::decode_row;
 pub use row::{ContinuationLink, ConversationFactRow};

@@ -41,7 +41,6 @@ fn a_project_manager_is_not_an_admin() {
 }
 
 
-
 #[test]
 fn a_project_manager_sees_every_conversation() {
     assert!(roles_grant_full_history(&roles(&[

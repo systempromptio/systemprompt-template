@@ -52,11 +52,7 @@ impl Rollup {
         }
     }
 
-    pub(super) fn latest(
-        slot: &mut Stamped,
-        at: Option<DateTime<Utc>>,
-        value: &str,
-    ) {
+    pub(super) fn latest(slot: &mut Stamped, at: Option<DateTime<Utc>>, value: &str) {
         let (Some(at), false) = (at, value.is_empty()) else {
             return;
         };

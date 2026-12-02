@@ -159,7 +159,10 @@ impl DashboardRepository {
 
     // Why: lint-ok: repository-naming — EventsResponse is a page of rows plus its
     // total.
-    #[expect(clippy::too_many_lines, reason = "the page and its count share one predicate written twice")]
+    #[expect(
+        clippy::too_many_lines,
+        reason = "the page and its count share one predicate written twice"
+    )]
     pub async fn list_events(&self, query: &EventsQuery) -> Result<EventsResponse, RepoError> {
         let term = query
             .search

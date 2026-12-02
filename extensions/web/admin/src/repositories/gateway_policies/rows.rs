@@ -1,8 +1,9 @@
 //! Gateway policies as the console reads and writes them.
 //!
-//! Reads and writes go through core's `AiGatewayPolicyRepository`. `effective_spec` reproduces core's merge
-//! (`PolicyResolver::merge`) so the quota page shows the windows the gateway
-//! is actually enforcing, not one row's view of them.
+//! Reads and writes go through core's `AiGatewayPolicyRepository`.
+//! `effective_spec` reproduces core's merge (`PolicyResolver::merge`) so the
+//! quota page shows the windows the gateway is actually enforcing, not one
+//! row's view of them.
 
 use chrono::{DateTime, Utc};
 use serde::Serialize;

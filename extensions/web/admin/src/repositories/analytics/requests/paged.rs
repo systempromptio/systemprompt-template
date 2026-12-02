@@ -49,7 +49,10 @@ fn order(sort: RequestSortSpec, a: &AiRequestRow, b: &AiRequestRow) -> Ordering 
 }
 
 impl AnalyticsRepository {
-    #[expect(clippy::too_many_lines, reason = "one page decorated with three per-page core reads")]
+    #[expect(
+        clippy::too_many_lines,
+        reason = "one page decorated with three per-page core reads"
+    )]
     pub async fn list_requests_paged(
         &self,
         filter: &RequestFilter,

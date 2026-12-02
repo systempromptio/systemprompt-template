@@ -209,7 +209,10 @@ async fn deleting_an_account_closes_it_and_leaves_the_audit_trail() {
         .fetch_one(&*db.pool)
         .await
         .expect("read status");
-    assert_eq!(status, "deleted", "the account is closed and archived for purge");
+    assert_eq!(
+        status, "deleted",
+        "the account is closed and archived for purge"
+    );
 
     let settings: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM user_settings WHERE user_id = $1")
         .bind(&owner)
