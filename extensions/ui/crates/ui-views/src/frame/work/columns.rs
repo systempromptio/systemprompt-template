@@ -213,6 +213,7 @@ fn divider<S: 'static>(
         .fill(k.c.border_base)
         .a11y_hidden();
     el().key(key)
+        .transition(Transition::none())
         .role("separator")
         .label(label)
         .range_value(f64::from(width), f64::from(r.min), f64::from(r.max))

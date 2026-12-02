@@ -72,7 +72,7 @@ fn toasts(app: &LiveApp) -> Vec<String> {
 fn reloads(effects: &[Effect]) -> bool {
     effects
         .iter()
-        .any(|e| matches!(e, Effect::Drive(DriveEffect::Preview(id)) if id.to_string() == DOCUMENT))
+        .any(|e| matches!(e, Effect::Drive(DriveEffect::Preview(id)) if id == DOCUMENT))
 }
 
 #[test]

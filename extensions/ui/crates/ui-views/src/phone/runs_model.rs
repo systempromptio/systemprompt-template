@@ -74,7 +74,7 @@ pub const fn state_words(state: SessionState) -> &'static str {
         SessionState::Idle => "Idle",
         SessionState::Offline => "Offline",
         SessionState::Completed => "Finished",
-        SessionState::Failed => "Failed",
+        SessionState::Failed => "Failed: open the run to see why",
         SessionState::Cancelled => "Cancelled",
     }
 }

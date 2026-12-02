@@ -1,7 +1,6 @@
 //! Buttons, icon buttons, text fields and checkboxes.
 
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps, ButtonSize};
-use systemprompt_ui_components::checkbox::CheckboxProps;
 use systemprompt_ui_components::icon_button::{IconButtonKind, IconButtonProps};
 use systemprompt_ui_components::text_field::TextFieldProps;
 use systemprompt_ui_components::theme::Tokens;
@@ -44,10 +43,6 @@ fn field(t: &Tokens, props: &TextFieldProps, g: &Gallery, value: Value) -> El {
 
 fn name() -> TextFieldProps {
     TextFieldProps::new("name", "Display name")
-}
-
-fn check(t: &Tokens, props: &CheckboxProps) -> El {
-    page(t, props.view(t, ignore))
 }
 
 pub const STORIES: &[Story] = &[
@@ -270,50 +265,5 @@ pub const STORIES: &[Story] = &[
         "A field holding real keyboard focus with text being typed.",
         1,
         |t, g| field(t, &TextFieldProps::new("email", "Email"), g, Value::Typing)
-    ),
-    story!(
-        "checkbox/unchecked",
-        "Checkbox",
-        "terms",
-        "An unchecked checkbox says unchecked.",
-        |t, _| check(t, &CheckboxProps::new("terms", "Accept the terms", false))
-    ),
-    story!(
-        "checkbox/checked",
-        "Checkbox, checked",
-        "terms",
-        "A checked checkbox says checked.",
-        |t, _| check(t, &CheckboxProps::new("terms", "Accept the terms", true))
-    ),
-    story!(
-        "checkbox/mixed",
-        "Checkbox, mixed",
-        "all",
-        "A parent checkbox over a partial selection says mixed.",
-        |t, _| check(
-            t,
-            &CheckboxProps::new("all", "All projects", false).mixed(true)
-        )
-    ),
-    story!(
-        "checkbox/disabled",
-        "Checkbox, disabled",
-        "locked",
-        "A disabled checked checkbox keeps its value and says disabled.",
-        |t, _| check(
-            t,
-            &CheckboxProps::new("locked", "Locked", true).disabled(true)
-        )
-    ),
-    story!(
-        "checkbox/description",
-        "Checkbox, description",
-        "terms",
-        "A checkbox with a description line under its label.",
-        |t, _| check(
-            t,
-            &CheckboxProps::new("terms", "Accept the terms", false)
-                .description("Required to continue")
-        )
     ),
 ];

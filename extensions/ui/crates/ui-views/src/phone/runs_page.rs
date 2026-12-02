@@ -207,7 +207,13 @@ pub(super) fn dock(
             .map(|f| super::chat::cause(f).to_owned()),
         ..ComposerExtras::default()
     };
-    let steer = composer_with(t, &shell.runs.steer, STEER, (size, Placement::Docked), &more);
+    let steer = composer_with(
+        t,
+        &shell.runs.steer,
+        STEER,
+        (size, Placement::Docked),
+        &more,
+    );
     Some(
         col()
             .key("run-dock")

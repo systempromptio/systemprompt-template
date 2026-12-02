@@ -99,7 +99,10 @@ fn review<S: 'static>(
         .kind(ButtonKind::Primary)
         .size(ButtonSize::Small)
         .view(t, move |state: &mut S| {
-            send(state, DriveIntent::ReviewInBrowser(RowRef(document.clone())));
+            send(
+                state,
+                DriveIntent::ReviewInBrowser(RowRef(document.clone())),
+            );
         })
         .label(strings::review_from(&card.author));
     col()

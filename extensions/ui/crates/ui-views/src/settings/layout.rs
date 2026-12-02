@@ -5,10 +5,10 @@
 //! switch with its words).
 
 use systemprompt_ui_components::card::Card;
-use systemprompt_ui_components::layout::edge;
+use systemprompt_ui_components::layout::muted_rule;
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::Tokens;
-use systemprompt_ui_components::theme::rune::{El, col, el};
+use systemprompt_ui_components::theme::rune::{El, col};
 use systemprompt_ui_components::typography;
 
 use super::push::heading;
@@ -31,11 +31,7 @@ pub(super) fn header(t: &Tokens, section: SettingsSection, size: SizeClass, focu
 }
 
 pub(super) fn rule(t: &Tokens, key: String) -> El {
-    el().key(key)
-        .w_full()
-        .h(edge(t))
-        .fill(t.kit.c.border_muted)
-        .a11y_hidden()
+    muted_rule(t, key)
 }
 
 // Why: rows read as one list inside their card, so a rule at the box

@@ -88,7 +88,13 @@ pub fn empty_session<S: 'static>(
     size: SizeClass,
     send: Dispatch<S>,
 ) -> El {
-    empty_session_with(t, suggestions, composer, (size, send), &EmptyParts::default())
+    empty_session_with(
+        t,
+        suggestions,
+        composer,
+        (size, send),
+        &EmptyParts::default(),
+    )
 }
 
 // Why: a phone keeps its greeting, composer and suggestions; a desktop has

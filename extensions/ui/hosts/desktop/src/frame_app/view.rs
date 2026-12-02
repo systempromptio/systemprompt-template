@@ -95,6 +95,7 @@ fn reading(app: &FrameApp, t: &'static Tokens, size: SizeClass) -> (El, Option<E
 }
 
 pub fn view(app: &FrameApp, cx: &mut Cx<FrameApp>) -> El {
+    systemprompt_ui_views::components::motion::set_reduced(cx.is_reduced_motion());
     let t = app.tokens(cx.system_dark());
     // Why: a window reads its width from the frame's own layout; a tour cell
     // names it, so the first frame already lays out for its size class.

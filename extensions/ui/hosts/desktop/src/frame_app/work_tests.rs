@@ -44,18 +44,6 @@ fn a_document_binds_until_cleared_and_close_empties_the_pane() {
 }
 
 #[test]
-fn an_answered_proposal_leaves_the_review_and_accept_all_clears_it() {
-    let mut app = seed_work::document();
-    let first = app.work.cards(fixtures::DOCUMENT)[0].id.clone();
-    work(&mut app, WorkIntent::AcceptProposal(first));
-    assert_eq!(app.work.cards(fixtures::DOCUMENT).len(), 1);
-    let document = fixtures::DOCUMENT.to_owned();
-    work(&mut app, WorkIntent::AcceptAllProposals { document });
-    assert!(app.work.cards(fixtures::DOCUMENT).is_empty());
-    assert!(app.work.pane.bound().is_some(), "the document stays bound");
-}
-
-#[test]
 fn back_and_forward_walk_the_pane_history() {
     let mut app = seed_work::three_columns();
     let artifact = WorkSubject::Artifact {

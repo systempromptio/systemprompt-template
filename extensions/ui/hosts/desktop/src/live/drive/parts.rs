@@ -168,8 +168,8 @@ pub fn drive_rects(app: &LiveApp, cx: &Cx<LiveApp>, off: &[String]) -> BTreeMap<
     // Why: a proposal's buttons carry its id, which a step presses by stem.
     for held in app.work.proposals.values() {
         for card in &held.cards {
-            read(format!("proposal-accept-{}", card.id));
-            read(format!("proposal-reject-{}", card.id));
+            read(format!("proposal-review-{}", card.id));
+            read(format!("proposal-{}", card.id));
         }
     }
     for model in &app.models {

@@ -36,7 +36,7 @@ fn binds_document(effects: &[Effect], to: &str) -> bool {
         matches!(
             e,
             Effect::Work(WorkEffect::BindWork { context: Some(WorkContext::Document { id, .. }), .. })
-                if id.to_string() == to
+                if id == to
         )
     })
 }

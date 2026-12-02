@@ -27,7 +27,7 @@ pub fn view(_: &State, cx: &mut Cx<State>) -> El {
         .label(GREETING_LABEL)
         // Why: a page title is set at its own size in every size class, so the
         // window's class does not change it.
-        .font(TextRole::PageTitle.style(&tokens, SizeClass::Regular))
+        .font(TextRole::PageTitle.style(tokens, SizeClass::Regular))
         .color(tokens.kit.c.text_base);
     col()
         .w_full()

@@ -33,7 +33,7 @@ pub fn listed(
         .iter()
         .filter(|record| open != Some(&record.session))
         .collect();
-    others.sort_by(|a, b| b.at.cmp(&a.at));
+    others.sort_by_key(|a| std::cmp::Reverse(a.at));
     let mut held = open.map_or_else(Vec::new, |session| {
         session_governance(session, &[], log, now).decisions
     });

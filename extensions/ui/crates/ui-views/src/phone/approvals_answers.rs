@@ -14,9 +14,9 @@ use systemprompt_ui_components::typography::TextRole;
 
 use super::PhoneShell;
 use super::approvals::{ApprovalsSlot, CardIntent, REASON, answer, reason};
+use super::danger::{self, DangerAction};
 use crate::frame::SizeClass;
 use crate::governance::{PageLoad, stale_line};
-use super::danger::{self, DangerAction};
 use crate::look;
 use crate::transcript::{
     ApprovalPhase, ApprovalRecord, PendingApproval, approval_facts_body, approval_record_body,

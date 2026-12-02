@@ -109,8 +109,7 @@ fn drawn<S: 'static>(
         .w_full()
         .h_full()
         .clip_soft(t.layout.space.none);
-    surface::material(t, column, Material::Chrome)
-        .children(content(t, shown, more, at, layer))
+    surface::material(t, column, Material::Chrome).children(content(t, shown, more, at, layer))
 }
 
 fn content<S: 'static>(

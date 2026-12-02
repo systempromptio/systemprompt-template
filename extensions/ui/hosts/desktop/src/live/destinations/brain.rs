@@ -66,7 +66,7 @@ pub enum BrainEvent {
     Proposals(Result<Vec<BrainProposal>, BrainFailure>),
     Fact {
         id: BrainFactId,
-        fact: Result<BrainFact, BrainFailure>,
+        fact: Box<Result<BrainFact, BrainFailure>>,
         timeline: Result<Vec<FactRevision>, BrainFailure>,
     },
     Decided {

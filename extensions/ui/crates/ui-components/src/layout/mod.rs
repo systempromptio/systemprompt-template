@@ -150,3 +150,16 @@ impl Divider {
             .child(rule())
     }
 }
+
+// Why: the light rule that parts rows inside one card, at the box edge's
+// weight in the muted border role, so it never outweighs the card's own
+// outline.
+#[must_use]
+pub fn muted_rule(t: &Tokens, key: String) -> El {
+    crate::theme::rune::el()
+        .key(key)
+        .w_full()
+        .h(edge(t))
+        .fill(t.kit.c.border_muted)
+        .a11y_hidden()
+}

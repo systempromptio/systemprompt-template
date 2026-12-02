@@ -12,6 +12,7 @@ mod browser;
 mod hold;
 mod model;
 mod paths;
+mod problem_step;
 mod splash;
 mod stages;
 mod steps;

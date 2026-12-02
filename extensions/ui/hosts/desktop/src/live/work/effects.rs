@@ -14,7 +14,7 @@ use systemprompt_engine::store::{Artifact, SessionId};
 use systemprompt_harness::client::screen::drive::DriveFailure;
 use systemprompt_harness::client::session::bind_work;
 use systemprompt_harness::members::drive::{DriveHandle, DriveWithheld};
-use systemprompt_identifiers::{DocumentId, DocumentProposalId};
+use systemprompt_identifiers::DocumentId;
 use systemprompt_models::documents::client::{DocumentLiveEvent, DriveProposalDetail};
 use systemprompt_models::work::WorkContext;
 use tokio::task::JoinHandle;
@@ -41,12 +41,6 @@ pub enum WorkEffect {
     WatchDocument(String),
     Unwatch,
     LoadProposals(String),
-    ResolveProposal {
-        document: String,
-        proposal: String,
-        accept: bool,
-        note: Option<String>,
-    },
     LoadArtifacts(SessionId),
     // Why: a submitted form goes to the session as a message of its own,
     // never through the composer, whose draft it must not clear.
@@ -58,26 +52,12 @@ pub enum WorkEffect {
     },
 }
 
-/// Why a decision on a proposal did not land: the document moved on under
-/// it (with the instance's words), or the Drive's answer.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum ResolveProblem {
-    Conflict(String),
-    Failed(DriveProblem),
-}
-
 #[derive(Debug, Clone)]
 pub enum WorkEvent {
     // Why: the open proposals, oldest first, each with the blocks it touches.
     Proposals {
         document: String,
         result: Result<Vec<DriveProposalDetail>, DriveProblem>,
-    },
-    ProposalResolved {
-        document: String,
-        proposal: String,
-        accept: bool,
-        result: Result<(), ResolveProblem>,
     },
     DocumentLive(DocumentLiveEvent),
     Artifacts {
@@ -136,7 +116,17 @@ async fn proposals(
     let drive = client(handle)?;
     let listed = drive.proposals(&id).await.map_err(|e| problem(&e))?;
     let mut details = Vec::new();
-    for proposal in listed.into_iter().filter(|p| p.status == OPEN) {
+    // Why: a proposal settled in the browser stays listed with how it ended;
+    // only an open one needs its blocks read.
+    for proposal in listed {
+        if proposal.status != OPEN {
+            details.push(DriveProposalDetail {
+                proposal,
+                lines: Vec::new(),
+                changes: Vec::new(),
+            });
+            continue;
+        }
         let detail = match drive.proposal(&id, &proposal.id).await {
             Ok(detail) => detail,
             Err(error) => {
@@ -152,28 +142,6 @@ async fn proposals(
     }
     details.sort_by(|a, b| a.proposal.created_at.cmp(&b.proposal.created_at));
     Ok(details)
-}
-
-async fn resolve(
-    handle: &DriveHandle,
-    document: &str,
-    proposal: &str,
-    accept: bool,
-    note: Option<&str>,
-) -> Result<(), ResolveProblem> {
-    let id = document_id(document).map_err(ResolveProblem::Failed)?;
-    let proposal = DocumentProposalId::try_new(proposal.to_owned())
-        .map_err(|_| ResolveProblem::Failed(INVALID))?;
-    let drive = client(handle).map_err(ResolveProblem::Failed)?;
-    let answer = if accept {
-        drive.accept_proposal(&id, &proposal).await
-    } else {
-        drive.reject_proposal(&id, &proposal, note).await
-    };
-    answer.map(drop).map_err(|error| match &error {
-        DriveError::Conflict { .. } => ResolveProblem::Conflict(error.to_string()),
-        _ => ResolveProblem::Failed(problem(&error)),
-    })
 }
 
 async fn watch(link: &'static ServiceLink, drive: DriveClient, id: DocumentId) {
@@ -208,20 +176,6 @@ pub fn run(link: &'static ServiceLink, effect: WorkEffect) {
         WorkEffect::LoadProposals(document) => spawn(link, async move {
             let result = proposals(&s.drive, &document).await;
             WorkEvent::Proposals { document, result }
-        }),
-        WorkEffect::ResolveProposal {
-            document,
-            proposal,
-            accept,
-            note,
-        } => spawn(link, async move {
-            let result = resolve(&s.drive, &document, &proposal, accept, note.as_deref()).await;
-            WorkEvent::ProposalResolved {
-                document,
-                proposal,
-                accept,
-                result,
-            }
         }),
         WorkEffect::LoadArtifacts(session) => spawn(link, async move {
             let result = s.store.artifacts(&session).map_err(|e| e.to_string());

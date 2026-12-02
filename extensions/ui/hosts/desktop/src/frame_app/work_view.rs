@@ -69,7 +69,7 @@ fn document(app: &FrameApp, t: &'static Tokens, id: &str, size: SizeClass) -> El
         .key("work-document")
         .w_full()
         .gap(t.layout.space.sm)
-        .child(proposals(t, id, cards, size, apply_w))
+        .child(proposals(t, id, cards, size, apply_drive))
         .child(page)
 }
 

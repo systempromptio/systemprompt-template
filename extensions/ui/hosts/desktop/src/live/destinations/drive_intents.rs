@@ -60,7 +60,7 @@ pub fn read(app: &mut LiveApp) {
 
 fn folder_in(nodes: &[FolderNode], id: &str) -> Option<DocumentFolderId> {
     nodes.iter().find_map(|n| {
-        if n.id.to_string() == id {
+        if n.id == id {
             Some(n.id.clone())
         } else {
             folder_in(&n.children, id)
@@ -79,10 +79,7 @@ fn document(app: &LiveApp, id: &str) -> Option<DocumentItem> {
         .documents
         .ready()
         .unwrap_or(&app.drive.held);
-    listed
-        .iter()
-        .find(|item| item.id.to_string() == id)
-        .cloned()
+    listed.iter().find(|item| item.id == id).cloned()
 }
 
 fn enter(app: &mut LiveApp, row: &RowRef) {

@@ -143,7 +143,10 @@ fn the_panel_slides_opaque_and_never_fades() {
     let mut rt = runtime(State::default(), view);
     set(&mut rt, DrawerState::open);
     let path = track(&mut rt, "sidebar-drawer", 30);
-    assert!(!path.is_empty() && path.iter().all(Option::is_some), "{path:?}");
+    assert!(
+        !path.is_empty() && path.iter().all(Option::is_some),
+        "{path:?}"
+    );
     assert!(
         path.iter().flatten().all(|(_, op)| (op - 1.0).abs() < 1e-3),
         "the panel faded: {path:?}"

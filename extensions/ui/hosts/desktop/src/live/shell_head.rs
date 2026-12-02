@@ -75,5 +75,11 @@ pub(super) fn extended_header(
         todos: &todos,
         menu: Some(super::session_menu::menu_lens(app)),
     };
-    Some(session_header_with(t, &head, extras, (size, intents::frame), layer))
+    Some(session_header_with(
+        t,
+        &head,
+        extras,
+        (size, intents::frame),
+        layer,
+    ))
 }

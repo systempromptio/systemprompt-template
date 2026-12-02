@@ -206,6 +206,7 @@ pub const CMD_INSTANCE: &str = "Show the instance";
 pub const CMD_ASK: &str = "Ask for access to the focused decision";
 pub const CMD_RULE: &str = "Open the focused rule";
 pub const CMD_RULES: &str = "Open permission rules";
+pub const CMD_DECISION: &str = "Open the focused decision";
 pub const CMD_RETRY: &str = "Reload governance";
 
 #[cfg(test)]

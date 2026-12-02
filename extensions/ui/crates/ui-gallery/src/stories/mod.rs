@@ -32,6 +32,7 @@ macro_rules! story {
 }
 
 mod artifacts;
+mod checks;
 mod choices;
 mod controls;
 mod dock_frame;
@@ -50,6 +51,7 @@ pub fn all() -> &'static [Story] {
     ALL.get_or_init(|| {
         [
             controls::STORIES,
+            checks::STORIES,
             choices::STORIES,
             feedback::STORIES,
             surfaces::STORIES,

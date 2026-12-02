@@ -16,11 +16,10 @@ use systemprompt_models::work::DocumentEditReceipt;
 use systemprompt_ui_views::drive::ProposalState;
 use systemprompt_ui_views::frame::work::WorkSubject;
 
-use super::super::destinations::drive::{DriveEffect, DriveProblem, read as read_drive, words};
+use super::super::destinations::drive::{DriveEffect, DriveProblem, read as read_drive};
 use super::super::edits::proposals::{OPEN, settle};
 use super::super::{Effect, LiveApp, OpenSession};
-use super::effects::ResolveProblem;
-use super::intents::{accept_next, load_proposals, open};
+use super::intents::{load_proposals, open};
 use super::state::ProposalsLoad;
 use super::{WorkEvent, convert, follow, strings};
 
@@ -34,7 +33,7 @@ pub(in super::super) fn title_of(app: &LiveApp, document: &str) -> String {
         .drive
         .open
         .as_ref()
-        .filter(|o| o.id.to_string() == document)
+        .filter(|o| o.id == document)
         .map(|o| o.name.clone());
     let listed = || {
         let items = app
@@ -45,7 +44,7 @@ pub(in super::super) fn title_of(app: &LiveApp, document: &str) -> String {
             .unwrap_or(&app.drive.held);
         items
             .iter()
-            .find(|i| i.id.to_string() == document)
+            .find(|i| i.id == document)
             .map(|i| i.name.clone())
     };
     open.or_else(listed)
@@ -175,7 +174,10 @@ fn proposals_read(
     let listed: Vec<String> = held.cards.iter().map(|c| c.id.clone()).collect();
     held.queue.retain(|id| listed.contains(id));
     held.load = ProposalsLoad::Ready;
-    let gone: Vec<String> = before.into_iter().filter(|id| !listed.contains(id)).collect();
+    let gone: Vec<String> = before
+        .into_iter()
+        .filter(|id| !listed.contains(id))
+        .collect();
     settle(app, &document, &gone, &closed);
 }
 
@@ -187,43 +189,6 @@ pub fn refresh_proposals(app: &mut LiveApp) {
         _ => return,
     };
     load_proposals(app, &shown);
-}
-
-fn resolved(
-    app: &mut LiveApp,
-    document: &str,
-    proposal: &str,
-    accept: bool,
-    result: Result<(), ResolveProblem>,
-) {
-    let Some(held) = app.work.proposals.get_mut(document) else {
-        return;
-    };
-    let next = match result {
-        Ok(()) => {
-            held.cards.retain(|c| c.id != proposal);
-            true
-        },
-        Err(problem) => {
-            let state = match problem {
-                ResolveProblem::Conflict(reason) => ProposalState::Conflict { reason },
-                ResolveProblem::Failed(problem) => ProposalState::Failed {
-                    reason: words(problem).to_owned(),
-                },
-            };
-            if let Some(card) = held.cards.iter_mut().find(|c| c.id == proposal) {
-                card.state = state;
-            }
-            held.queue.clear();
-            false
-        },
-    };
-    if next && accept {
-        reload_preview(app, document);
-    }
-    if next {
-        accept_next(app, document);
-    }
 }
 
 fn live(app: &mut LiveApp, event: &DocumentLiveEvent) {
@@ -245,14 +210,6 @@ fn live(app: &mut LiveApp, event: &DocumentLiveEvent) {
 pub fn work_event(app: &mut LiveApp, event: WorkEvent) {
     match event {
         WorkEvent::Proposals { document, result } => proposals_read(app, document, result),
-        WorkEvent::ProposalResolved {
-            document,
-            proposal,
-            accept,
-            result,
-        } => {
-            resolved(app, &document, &proposal, accept, result);
-        },
         WorkEvent::DocumentLive(event) => live(app, &event),
         WorkEvent::Artifacts { session, result } => {
             if app.current() == Some(&session) {

@@ -61,6 +61,11 @@ fn unfocused_key(app: &mut LiveApp, ev: &KeyEvent, _: &mut Tx) -> bool {
 
 fn poll(app: &mut LiveApp, _: f64, _: &mut Tx) -> bool {
     settle(app);
+    let focused = crate::platform::window_focused();
+    if focused && !app.work.focused {
+        super::work::reduce::refresh_proposals(app);
+    }
+    app.work.focused = focused;
     false
 }
 

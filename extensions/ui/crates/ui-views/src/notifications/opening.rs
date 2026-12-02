@@ -46,7 +46,10 @@ pub fn opening<S: 'static>(
         NotificationOpening::Unavailable { destination } => quiet_line(
             t,
             size,
-            ("opening-unavailable", strings::open_unavailable(destination)),
+            (
+                "opening-unavailable",
+                strings::open_unavailable(destination),
+            ),
             back(),
             send,
         ),

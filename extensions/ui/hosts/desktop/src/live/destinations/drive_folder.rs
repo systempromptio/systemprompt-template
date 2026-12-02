@@ -48,7 +48,6 @@ pub fn stop_sync(app: &mut LiveApp) {
 
 // Why: the dialog's answer as the Drive reads it; a dialog that could not
 // show is a device with nothing to choose a folder with.
-#[must_use]
 pub fn folder_chosen(result: FileDialogResult) -> Result<Option<PathBuf>, DriveProblem> {
     result.map_err(|error| {
         tracing::warn!(%error, "no folder dialog could show for the Drive's sync");

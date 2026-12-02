@@ -155,7 +155,7 @@ fn document_body(app: &LiveApp, t: &'static Tokens, id: &str, size: SizeClass) -
         .key("work-document")
         .w_full()
         .gap(t.layout.space.sm)
-        .child(proposals(t, id, cards, size, intents::work))
+        .child(proposals(t, id, cards, size, drive::intent))
         .child(preview)
 }
 

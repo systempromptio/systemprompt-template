@@ -33,12 +33,7 @@ fn toast(app: &mut LiveApp, tone: Tone, title: &str, document: &str) {
 // Why: `gone` are the cards drawn before this read and missing from its open
 // proposals; `closed` are the read's settled proposals, which name how each
 // one ended.
-pub fn settle(
-    app: &mut LiveApp,
-    document: &str,
-    gone: &[String],
-    closed: &[DriveProposalDetail],
-) {
+pub fn settle(app: &mut LiveApp, document: &str, gone: &[String], closed: &[DriveProposalDetail]) {
     let (mut landed, mut declined, mut unknown) = (false, false, false);
     for id in gone {
         let status = closed

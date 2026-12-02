@@ -81,9 +81,15 @@ fn send_button<S: 'static>(
             .w(height)
             .h(height)
     } else {
-        worded(t, label, (kind, button_size, disabled), size, move |state: &mut S| {
-            send(state, intent.clone());
-        })
+        worded(
+            t,
+            label,
+            (kind, button_size, disabled),
+            size,
+            move |state: &mut S| {
+                send(state, intent.clone());
+            },
+        )
     };
     if disabled {
         return button;
@@ -241,7 +247,13 @@ pub fn composer<S: 'static>(
     size: SizeClass,
     placement: Placement,
 ) -> El {
-    composer_with(t, composer, host, (size, placement), &ComposerExtras::default())
+    composer_with(
+        t,
+        composer,
+        host,
+        (size, placement),
+        &ComposerExtras::default(),
+    )
 }
 
 pub fn composer_with<S: 'static>(

@@ -59,7 +59,6 @@ pub const PARTS: &[&str] = &[
     "work-chip",
     "work-chip-clear",
     "proposals",
-    "proposal-accept-all",
     "artifact",
     "artifact-submit",
     "artifact-version",

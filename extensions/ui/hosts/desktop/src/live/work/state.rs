@@ -112,6 +112,9 @@ pub struct WorkState {
     // Why: the edit receipts already acted on, by their call, so a part
     // the store reports again does not reopen the document.
     pub receipts: HashSet<String>,
+    // Why: whether the window had focus at the last poll, so a return from
+    // the browser (where a proposal is reviewed) re-reads the proposals.
+    pub focused: bool,
 }
 
 impl Default for WorkState {
@@ -165,6 +168,7 @@ impl WorkState {
             sent: None,
             artifacts_for: None,
             receipts: HashSet::new(),
+            focused: true,
         }
     }
 
