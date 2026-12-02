@@ -39,7 +39,7 @@ pub fn ranked(items: &[PickerItem], query: &str) -> Vec<Ranked> {
             } else {
                 item.group.as_str()
             };
-            PaletteEntry::new(item.id.clone(), item.label.clone(), group)
+            PaletteEntry::new(item.id.as_str(), item.label.clone(), group)
         })
         .collect();
     lines(&entries, rank(&entries, query))

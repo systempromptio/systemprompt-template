@@ -1,6 +1,7 @@
 //! What a press does: the local change at once (a push, the drawer, a
 //! confirm step, a haptic) and the intent queued for the client.
 
+use systemprompt_identifiers::{CallId, ContextId};
 use systemprompt_ui_components::theme::rune::TextEdit;
 
 use super::{Intent, PhoneState};
@@ -84,7 +85,7 @@ impl PhoneState {
         }
     }
 
-    pub fn open_approval(&mut self, id: String) {
+    pub fn open_approval(&mut self, id: CallId) {
         self.confirm_widening = None;
         self.routes.push(Screen::Approval(id.clone()));
         self.send(Intent::OpenApproval(id));
@@ -92,12 +93,12 @@ impl PhoneState {
 
     // Why: allow or deny. An allow that widens the sandbox asks once more, with
     // the root it grants named, before it is sent (two actions, X12).
-    pub fn decide(&mut self, id: String, allow: bool) {
+    pub fn decide(&mut self, id: CallId, allow: bool) {
         let widens = self
             .approvals
             .pending_row(&id)
             .is_some_and(|row| row.widening.is_some());
-        if allow && widens && self.confirm_widening.as_deref() != Some(id.as_str()) {
+        if allow && widens && self.confirm_widening.as_ref() != Some(&id) {
             self.confirm_widening = Some(id);
             self.platform.haptic(HapticKind::Snap);
             return;
@@ -111,12 +112,12 @@ impl PhoneState {
         self.send(Intent::Decide { id, allow });
     }
 
-    pub fn allow_for_session(&mut self, id: String) {
+    pub fn allow_for_session(&mut self, id: CallId) {
         self.platform.haptic(HapticKind::Commit);
         self.send(Intent::AllowForSession(id));
     }
 
-    pub fn open_run(&mut self, id: String) {
+    pub fn open_run(&mut self, id: ContextId) {
         self.confirm_cancel = false;
         self.routes.push(Screen::Run(id.clone()));
         self.send(Intent::OpenRun(id));

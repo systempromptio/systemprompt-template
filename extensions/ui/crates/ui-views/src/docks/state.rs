@@ -60,7 +60,7 @@ impl DockState {
 
     pub fn clear_review(&mut self) -> bool {
         let id = self.review().map(|r| r.id.clone());
-        id.is_some_and(|id| self.remove(&id).is_some())
+        id.is_some_and(|id| self.remove(id.as_str()).is_some())
     }
 
     #[must_use]

@@ -5,7 +5,7 @@
 
 use std::sync::Arc;
 
-use systemprompt_identifiers::{AgentName, ScheduledJobId};
+use systemprompt_identifiers::AgentName;
 use systemprompt_mobile::{
     CreateScheduleRequest, MobileError, RepositoryCheckout, RunFilter, RunList, RunSchedules,
     ScheduleCadence, StartRemoteSessionRequest, WorkspaceSource,
@@ -30,10 +30,6 @@ fn schedules(inner: &Inner) -> Result<Arc<RunSchedules>, MobileError> {
         .schedules
         .clone()
         .ok_or(MobileError::NotFound)
-}
-
-fn schedule(id: String) -> Result<ScheduledJobId, MobileError> {
-    ScheduledJobId::try_new(id).map_err(|_unparsable| MobileError::NotFound)
 }
 
 fn agent(name: String) -> Result<AgentName, MobileError> {
@@ -106,9 +102,9 @@ pub(super) async fn act(inner: &Arc<Inner>, intent: Intent) -> Result<(), Mobile
             };
             schedules(inner)?.create(request).await
         },
-        Intent::PauseSchedule(id) => schedules(inner)?.pause(schedule(id)?).await,
-        Intent::ResumeSchedule(id) => schedules(inner)?.resume(schedule(id)?).await,
-        Intent::RunScheduleNow(id) => schedules(inner)?.run_now(schedule(id)?).await,
+        Intent::PauseSchedule(id) => schedules(inner)?.pause(id).await,
+        Intent::ResumeSchedule(id) => schedules(inner)?.resume(id).await,
+        Intent::RunScheduleNow(id) => schedules(inner)?.run_now(id).await,
         _ => Ok(()),
     }
 }

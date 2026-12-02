@@ -8,6 +8,7 @@
 
 use std::time::{SystemTime, UNIX_EPOCH};
 
+use systemprompt_identifiers::DocumentProposalId;
 use systemprompt_models::documents::client::DriveProposalDetail;
 use systemprompt_ui_views::components::feedback::Tone;
 use systemprompt_ui_views::components::toast::ToastSpec;
@@ -34,12 +35,17 @@ fn toast(app: &mut LiveApp, tone: Tone, title: &str, document: &str) {
 // Why: `gone` are the cards drawn before this read and missing from its open
 // proposals; `closed` are the read's settled proposals, which name how each
 // one ended.
-pub fn settle(app: &mut LiveApp, document: &str, gone: &[String], closed: &[DriveProposalDetail]) {
+pub fn settle(
+    app: &mut LiveApp,
+    document: &str,
+    gone: &[DocumentProposalId],
+    closed: &[DriveProposalDetail],
+) {
     let (mut landed, mut declined, mut unknown) = (false, false, false);
     for id in gone {
         let status = closed
             .iter()
-            .find(|d| d.proposal.id.to_string() == *id)
+            .find(|d| d.proposal.id == *id)
             .map(|d| d.proposal.status.as_str());
         match status {
             Some(ACCEPTED) => landed = true,

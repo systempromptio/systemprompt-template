@@ -1,11 +1,6 @@
 // Shared by the phone's headless tests: a phone at a fixed clock with a
 // device in memory, a runtime that polls like the host's, element lookups,
 // taps, and the checks every state takes (labels, touch targets).
-#![expect(
-    clippy::expect_used,
-    clippy::panic,
-    reason = "a test helper fails by panicking"
-)]
 #![allow(
     dead_code,
     unused_imports,
@@ -15,6 +10,7 @@
 use std::sync::Arc;
 
 use chrono::{DateTime, TimeDelta, TimeZone, Utc};
+use systemprompt_identifiers::{CallId, ContextId};
 use systemprompt_ui_phone::components::theme::rune::{Env, Runtime};
 use systemprompt_ui_phone::entry::install_theme;
 use systemprompt_ui_phone::model::{Admitted, ApprovalRow, ListPhase, RunRow, Tone};
@@ -88,7 +84,7 @@ pub(crate) fn tap(rt: &mut Runtime<PhoneState>, key: &str) {
 
 pub(crate) fn approval(id: &str, minutes: i64) -> ApprovalRow {
     ApprovalRow {
-        id: id.to_owned(),
+        id: CallId::new(id),
         tool: "edit".to_owned(),
         agent: "builder".to_owned(),
         summary: "Edit src/lib.rs".to_owned(),
@@ -100,10 +96,14 @@ pub(crate) fn approval(id: &str, minutes: i64) -> ApprovalRow {
     }
 }
 
-pub(crate) fn run_row(id: &str, minutes: i64) -> RunRow {
+pub(crate) fn context(n: u8) -> ContextId {
+    ContextId::try_new(format!("00000000-0000-4000-8000-{n:012}")).expect("a context id")
+}
+
+pub(crate) fn run_row(n: u8, minutes: i64) -> RunRow {
     RunRow {
-        id: id.to_owned(),
-        title: format!("Fix the build {id}"),
+        id: context(n),
+        title: format!("Fix the build {n}"),
         agent: "builder".to_owned(),
         state: "Running".to_owned(),
         tone: Tone::Active,

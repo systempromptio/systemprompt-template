@@ -1,7 +1,7 @@
 //! The chart series palette holds up over every brand and every colour
 //! theme in both schemes: eight colours, each reading against the panel as
 //! a graphic, and no two alike.
-#![expect(clippy::panic, reason = "a test helper fails by panicking")]
+#![cfg(test)]
 
 use systemprompt_ui_theme::rune::Color;
 use systemprompt_ui_theme::{BRAND_COLOURS, CHART_SERIES, Embedded, UiTheme, colour_themes};

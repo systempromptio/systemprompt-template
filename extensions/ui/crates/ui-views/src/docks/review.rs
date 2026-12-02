@@ -13,7 +13,7 @@ use systemprompt_ui_components::typography;
 use super::frame::{Held, act, hint};
 use super::request_review::{PendingReview, ReviewPhase};
 use super::{DockHost, DockIntent, strings};
-use crate::transcript::{RowRef, explain};
+use crate::transcript::explain;
 
 pub(super) fn held<S: 'static>(
     t: &Tokens,
@@ -53,7 +53,7 @@ pub(super) fn held<S: 'static>(
             strings::RESTORE,
             FrameActionKind::Primary,
             host,
-            DockIntent::Restore(RowRef(review.id.clone())),
+            DockIntent::Restore(review.id.clone()),
         )
         .keys("Enter")
         .busy(restoring),

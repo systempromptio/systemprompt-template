@@ -25,6 +25,7 @@ systemprompt-harness-brand = { workspace = true }
 systemprompt-engine = { workspace = true }
 systemprompt-device = { workspace = true }
 systemprompt-models = { workspace = true }
+systemprompt-identifiers = { workspace = true }
 chrono = { workspace = true }
 dirs = { workspace = true }
 serde = { workspace = true }

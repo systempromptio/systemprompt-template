@@ -3,8 +3,6 @@
 // the columns tile the row, focus order, the floating pane's scrim, the
 // dividers' keys and drags, and the title bar's side toggles and chords.
 
-mod work_support;
-
 use systemprompt_ui_views::components::theme::rune::{
     Cx, El, ElementInfo, Env, Key, KeyEvent, Mods, Runtime, col, el, row,
 };

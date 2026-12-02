@@ -1,4 +1,3 @@
-#![expect(clippy::panic, reason = "a test helper fails by panicking")]
 use systemprompt_ui_components::text_field::TextFieldProps;
 use systemprompt_ui_components::theme::rune::{Cx, El, Key, TextEdit, col};
 

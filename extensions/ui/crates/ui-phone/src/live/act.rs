@@ -3,7 +3,7 @@
 use std::sync::Arc;
 
 use systemprompt_harness::client::preferences::ThemeChoice;
-use systemprompt_identifiers::{AgentName, CallId, ContextId, DocumentId, NotificationId};
+use systemprompt_identifiers::{AgentName, ContextId, DocumentId, NotificationId};
 use systemprompt_mobile::{KeyTrust, MobileError, MobilePlatform, SignInPath};
 use systemprompt_models::documents::client::CommentRequest;
 use systemprompt_models::notifications::PushProvider;
@@ -47,11 +47,7 @@ pub(super) fn id<T, E>(parsed: Result<T, E>) -> Result<T, MobileError> {
     parsed.map_err(|_unparsable| MobileError::NotFound)
 }
 
-#[expect(
-    clippy::too_many_lines,
-    reason = "the guard covers the whole update on purpose"
-)]
-async fn run(inner: &Arc<Inner>, intent: Intent) -> Result<(), MobileError> {
+async fn sign_in(inner: &Arc<Inner>, intent: Intent) -> Result<(), MobileError> {
     match intent {
         Intent::SubmitAddress(address) => {
             let sign_in = surface(inner, |s| s.sign_in.as_ref())?;
@@ -91,11 +87,21 @@ async fn run(inner: &Arc<Inner>, intent: Intent) -> Result<(), MobileError> {
                 _ => session.accept_key().await,
             }
         },
+        _ => Ok(()),
+    }
+}
+
+async fn run(inner: &Arc<Inner>, intent: Intent) -> Result<(), MobileError> {
+    match intent {
+        intent @ (Intent::SubmitAddress(_)
+        | Intent::ChooseBrowser
+        | Intent::ChoosePairing
+        | Intent::PairingCode(_)
+        | Intent::BrowserReturned(_)
+        | Intent::SignInBack
+        | Intent::TrustKey) => sign_in(inner, intent).await,
         Intent::Refresh(screen) => refresh(inner, &screen).await,
-        Intent::OpenApproval(call) => {
-            let call = id(CallId::try_new(call))?;
-            surface(inner, |s| s.approvals.as_ref())?.open(call).await
-        },
+        Intent::OpenApproval(call) => surface(inner, |s| s.approvals.as_ref())?.open(call).await,
         Intent::CloseApproval => {
             surface(inner, |s| s.approvals.as_ref())?
                 .release_opened()
@@ -107,13 +113,11 @@ async fn run(inner: &Arc<Inner>, intent: Intent) -> Result<(), MobileError> {
             } else {
                 ApprovalDecision::Deny { feedback: None }
             };
-            let call = id(CallId::try_new(call))?;
             surface(inner, |s| s.approvals.as_ref())?
                 .decide(call, decision)
                 .await
         },
         Intent::AllowForSession(call) => {
-            let call = id(CallId::try_new(call))?;
             surface(inner, |s| s.approvals.as_ref())?
                 .decide(call, ApprovalDecision::AllowForSession)
                 .await
@@ -138,7 +142,6 @@ async fn run(inner: &Arc<Inner>, intent: Intent) -> Result<(), MobileError> {
             follow_conversation(inner, conversation).await
         },
         Intent::OpenChat(context) => {
-            let context = id(ContextId::try_new(context))?;
             let chat = surface(inner, |s| s.chat.as_ref())?;
             let conversation = chat.open(context).await?;
             follow_conversation(inner, conversation).await
@@ -245,8 +248,7 @@ async fn refresh(inner: &Arc<Inner>, screen: &Screen) -> Result<(), MobileError>
     }
 }
 
-async fn open_run(inner: &Arc<Inner>, context: String) -> Result<(), MobileError> {
-    let context = id(ContextId::try_new(context))?;
+async fn open_run(inner: &Arc<Inner>, context: ContextId) -> Result<(), MobileError> {
     let run = surface(inner, |s| s.runs.as_ref())?.open(context).await?;
     let watch = run.watch(Sink::of(inner)).await?;
     let mut surfaces = inner.surfaces();

@@ -2,6 +2,7 @@
 // conversation, the transcript in order with held calls inline, Stop while a
 // reply streams, a failed send keeping the draft.
 
+use systemprompt_identifiers::CallId;
 use systemprompt_ui_phone::components::composer::AGENT_KEY;
 use systemprompt_ui_phone::components::theme::rune::TextEdit;
 use systemprompt_ui_phone::model::{ChatLine, HeldCard, ListPhase, SessionRow, Suggestion, Tone};
@@ -9,7 +10,9 @@ use systemprompt_ui_phone::{
     Destination, DictationReport, DictationStop, HapticKind, Intent, Screen,
 };
 
-use crate::support::{COMPACT, find, has, minutes_ago, now, run, settle, signed_in, tap, words};
+use crate::support::{
+    COMPACT, context, find, has, minutes_ago, now, run, settle, signed_in, tap, words,
+};
 
 fn conversation() -> systemprompt_ui_phone::PhoneState {
     let (mut state, _) = signed_in(COMPACT);
@@ -99,7 +102,7 @@ fn a_held_call_is_decided_inline_without_leaving_the_chat() {
     let (mut state, platform) = signed_in(COMPACT);
     let mut chat = conversation();
     chat.chat.held = vec![HeldCard {
-        id: "c9".to_owned(),
+        id: CallId::new("c9"),
         tool: "deploy".to_owned(),
         summary: "Deploy to staging".to_owned(),
         expires_at: now(),
@@ -109,7 +112,7 @@ fn a_held_call_is_decided_inline_without_leaving_the_chat() {
     let mut rt = run(state, COMPACT, false);
     tap(&mut rt, "held-allow-c9");
     assert!(rt.state.sent.contains(&Intent::Decide {
-        id: "c9".to_owned(),
+        id: CallId::new("c9"),
         allow: true
     }));
     assert_eq!(rt.state.routes.top(), &Screen::Chat, "no navigation");
@@ -173,7 +176,7 @@ fn past_conversations_filter_by_agent_and_page() {
     state.history.phase = ListPhase::Content;
     state.history.more = true;
     state.sessions = vec![SessionRow {
-        id: "ctx-1".to_owned(),
+        id: context(11),
         title: "Fix the build".to_owned(),
         mode: "Chat".to_owned(),
         tone: Tone::Good,
@@ -182,7 +185,7 @@ fn past_conversations_filter_by_agent_and_page() {
         agent: "builder".to_owned(),
     }];
     let mut rt = run(state, COMPACT, false);
-    assert!(has(&rt, "past-ctx-1"));
+    assert!(has(&rt, &format!("past-{}", context(11))));
     tap(&mut rt, "history-writer");
     tap(&mut rt, "history-all");
     tap(&mut rt, "more-history");
@@ -199,9 +202,9 @@ fn past_conversations_filter_by_agent_and_page() {
     assert_eq!(rt.state.sent.last(), Some(&Intent::FilterHistory(None)));
 }
 
-fn past(id: &str, title: &str, agent: &str) -> SessionRow {
+fn past(n: u8, title: &str, agent: &str) -> SessionRow {
     SessionRow {
-        id: id.to_owned(),
+        id: context(n),
         title: title.to_owned(),
         mode: "Chat".to_owned(),
         tone: Tone::Good,
@@ -214,25 +217,25 @@ fn past(id: &str, title: &str, agent: &str) -> SessionRow {
 #[test]
 fn a_past_conversation_names_its_agent_once() {
     assert_eq!(
-        past("a", "Fix the build", "builder").heading(),
+        past(21, "Fix the build", "builder").heading(),
         ("Fix the build", Some("builder"))
     );
-    assert_eq!(past("b", "", "writer").heading(), ("writer", None));
-    assert_eq!(past("c", "writer", "writer").heading(), ("writer", None));
+    assert_eq!(past(22, "", "writer").heading(), ("writer", None));
+    assert_eq!(past(23, "writer", "writer").heading(), ("writer", None));
     let (mut state, _) = signed_in(COMPACT);
     state.routes.reset(Screen::Chat);
     state.chat.agents = vec!["builder".to_owned(), "writer".to_owned()];
     state.history.phase = ListPhase::Content;
     state.sessions = vec![
-        past("ctx-1", "Fix the build", "builder"),
-        past("ctx-2", "Fix the build", "writer"),
-        past("ctx-3", "", "writer"),
+        past(11, "Fix the build", "builder"),
+        past(12, "Fix the build", "writer"),
+        past(13, "", "writer"),
     ];
     let rt = run(state, COMPACT, false);
     let label = |key: &str| find(&rt, key).label.unwrap_or_default();
-    assert!(label("past-ctx-1").starts_with("Fix the build, builder, updated"));
-    assert!(label("past-ctx-2").starts_with("Fix the build, writer, updated"));
-    assert!(label("past-ctx-3").starts_with("writer, updated"));
+    assert!(label(&format!("past-{}", context(11))).starts_with("Fix the build, builder, updated"));
+    assert!(label(&format!("past-{}", context(12))).starts_with("Fix the build, writer, updated"));
+    assert!(label(&format!("past-{}", context(13))).starts_with("writer, updated"));
 }
 
 #[test]

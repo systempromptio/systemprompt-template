@@ -59,10 +59,50 @@ fn retry<S: 'static>(
     held.busy = retrying;
 }
 
-#[expect(
-    clippy::too_many_lines,
-    reason = "one element tree or match, read top to bottom"
-)]
+fn send_failed<S: 'static>(
+    t: &Tokens,
+    failure: &SendFailure,
+    size: SizeClass,
+    host: DockHost<S>,
+    held: &mut Held,
+) {
+    let SendFailure { cause, attempt } = failure;
+    held.body.push(line(
+        t,
+        size,
+        "notice-send-cause",
+        explain(cause, strings::NEXT_SEND),
+    ));
+    retry(
+        NoticeKind::SendFailed,
+        *attempt,
+        strings::RETRY_SEND,
+        host,
+        held,
+    );
+    held.actions.push(
+        act(
+            "notice-edit-draft",
+            strings::EDIT_DRAFT,
+            FrameActionKind::Secondary,
+            host,
+            DockIntent::EditDraft,
+        )
+        .disabled(*attempt == Attempt::Retrying),
+    );
+    held.actions.push(
+        act(
+            "notice-discard",
+            strings::DISCARD,
+            FrameActionKind::Quiet,
+            host,
+            DockIntent::DiscardDraft,
+        )
+        .name(strings::DISCARD_DRAFT)
+        .disabled(*attempt == Attempt::Retrying),
+    );
+}
+
 pub(super) fn held<S: 'static>(
     t: &Tokens,
     notice: &DockNotice,
@@ -125,42 +165,7 @@ pub(super) fn held<S: 'static>(
             );
             held.hints.push(hint("Escape", strings::KEEP_WRITING));
         },
-        DockNotice::SendFailed(SendFailure { cause, attempt }) => {
-            held.body.push(line(
-                t,
-                size,
-                "notice-send-cause",
-                explain(cause, strings::NEXT_SEND),
-            ));
-            retry(
-                NoticeKind::SendFailed,
-                *attempt,
-                strings::RETRY_SEND,
-                host,
-                &mut held,
-            );
-            held.actions.push(
-                act(
-                    "notice-edit-draft",
-                    strings::EDIT_DRAFT,
-                    FrameActionKind::Secondary,
-                    host,
-                    DockIntent::EditDraft,
-                )
-                .disabled(*attempt == Attempt::Retrying),
-            );
-            held.actions.push(
-                act(
-                    "notice-discard",
-                    strings::DISCARD,
-                    FrameActionKind::Quiet,
-                    host,
-                    DockIntent::DiscardDraft,
-                )
-                .name(strings::DISCARD_DRAFT)
-                .disabled(*attempt == Attempt::Retrying),
-            );
-        },
+        DockNotice::SendFailed(failure) => send_failed(t, failure, size, host, &mut held),
     }
     held
 }

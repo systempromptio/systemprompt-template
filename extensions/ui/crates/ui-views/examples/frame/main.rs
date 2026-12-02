@@ -7,6 +7,7 @@
 //! desktop host does.
 
 #[path = "../../tests/conv/fixture.rs"]
+#[expect(clippy::expect_used, reason = "the tests' fixture fails by panicking")]
 mod fixture;
 mod scenes;
 mod state;

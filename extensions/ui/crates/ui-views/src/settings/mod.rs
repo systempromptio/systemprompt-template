@@ -42,8 +42,9 @@ pub use page::{
     SECTION_HEADING, SETTINGS_KEY, settings, settings_list, settings_section, settings_with,
 };
 pub use prefs::{
-    ColourTheme, DEFAULT_COLOUR_THEME, DEFAULT_ZOOM, FONT_STEPS, FollowUp, FontFields, MotionPref,
-    Notifications, Pref, PrefSet, Prefs, PrefsAccess, SettingsExtras, ZOOM_STEPS,
+    ColourTheme, ColourThemeId, DEFAULT_COLOUR_THEME, DEFAULT_ZOOM, FONT_STEPS, FollowUp,
+    FontFields, MotionPref, Notifications, Pref, PrefSet, Prefs, PrefsAccess, SettingsExtras,
+    ZOOM_STEPS,
 };
 pub use shortcuts::{ShortcutGroup, ShortcutRow, shortcut_groups};
 pub use updates::UpdatesAccess;

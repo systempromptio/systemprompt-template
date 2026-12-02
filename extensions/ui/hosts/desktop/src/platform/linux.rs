@@ -14,21 +14,24 @@ use systemprompt_ui_views::components::theme::rune::{App, Titlebar};
 
 use super::desktop_entry::{self, DesktopEntry, EntryError, HandlerDecision, XDG_MIME};
 use super::{Identity, icon};
+use crate::owned_thread::OwnedThread;
 
 pub(super) const fn icon_resource() {}
 
 // Why: Registration reads and writes files and may start `xdg-mime`, so it runs
 // beside the launch instead of in front of the first frame.
-pub(super) fn before_window(identity: &'static Identity) {
-    let spawned = std::thread::Builder::new()
-        .name("harness-desktop-entry".into())
-        .spawn(move || {
-            if let Err(error) = register(identity) {
-                tracing::warn!(%error, "the desktop entry was not written");
-            }
-        });
-    if let Err(error) = spawned {
-        tracing::warn!(%error, "the desktop entry thread did not start");
+pub(super) fn before_window(identity: &'static Identity) -> Option<OwnedThread> {
+    let spawned = OwnedThread::spawn("harness-desktop-entry", move |_| {
+        if let Err(error) = register(identity) {
+            tracing::warn!(%error, "the desktop entry was not written");
+        }
+    });
+    match spawned {
+        Ok(thread) => Some(thread),
+        Err(error) => {
+            tracing::warn!(%error, "the desktop entry thread did not start");
+            None
+        },
     }
 }
 

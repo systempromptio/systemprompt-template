@@ -184,7 +184,7 @@ fn block(text: Option<&String>, kind: ProposalLineKind) -> impl Iterator<Item = 
 #[must_use]
 pub fn card(proposal: &DriveProposal, now: DateTime<Utc>) -> ProposalCard {
     ProposalCard {
-        id: proposal.id.to_string(),
+        id: proposal.id.clone(),
         author: proposal.proposer.clone(),
         agent: proposal.actor_kind == AGENT,
         message: proposal.message.clone(),

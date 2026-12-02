@@ -98,31 +98,30 @@ fn managed(c: &Ctx<'_>, address: &str, checking: bool, problem: Option<&String>)
     }
 }
 
-#[expect(
-    clippy::too_many_lines,
-    reason = "one element tree or match, read top to bottom"
-)]
+fn pairing_code(c: &Ctx<'_>, s: &PhoneState, problem: Option<&String>) -> El {
+    TextFieldProps::new("pairing-code", "Pairing code")
+        .placeholder("KQ7-4MZ")
+        .error(problem.cloned())
+        .view_with(
+            c.t,
+            &s.pairing,
+            |s: &mut PhoneState| &mut s.pairing,
+            |input| input.on_submit(|s: &mut PhoneState, _: &mut Tx| s.submit_pairing()),
+        )
+}
+
+fn type_instead(c: &Ctx<'_>) -> El {
+    button(
+        c,
+        ("type-code", "Type the code instead"),
+        ButtonKind::Secondary,
+        PhoneState::type_pairing_code,
+    )
+}
+
 fn pairing(c: &Ctx<'_>, s: &PhoneState, checking: bool, problem: Option<&String>) -> Step {
     let heading = "Enter the pairing code".to_owned();
-    let typed = || {
-        TextFieldProps::new("pairing-code", "Pairing code")
-            .placeholder("KQ7-4MZ")
-            .error(problem.cloned())
-            .view_with(
-                c.t,
-                &s.pairing,
-                |s: &mut PhoneState| &mut s.pairing,
-                |input| input.on_submit(|s: &mut PhoneState, _: &mut Tx| s.submit_pairing()),
-            )
-    };
-    let type_instead = || {
-        button(
-            c,
-            ("type-code", "Type the code instead"),
-            ButtonKind::Secondary,
-            PhoneState::type_pairing_code,
-        )
-    };
+    let typed = || pairing_code(c, s, problem);
     match s.camera {
         Camera::Rationale => Step {
             heading,
@@ -138,7 +137,7 @@ fn pairing(c: &Ctx<'_>, s: &PhoneState, checking: bool, problem: Option<&String>
                     ButtonKind::Primary,
                     PhoneState::allow_camera,
                 ),
-                type_instead(),
+                type_instead(c),
             ],
         },
         Camera::Scanning => Step {
@@ -150,7 +149,7 @@ fn pairing(c: &Ctx<'_>, s: &PhoneState, checking: bool, problem: Option<&String>
                     .reduced_motion(c.reduced)
                     .build(c.t),
             ],
-            actions: vec![type_instead()],
+            actions: vec![type_instead(c)],
         },
         Camera::Denied => Step {
             heading,

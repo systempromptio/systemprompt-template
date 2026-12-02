@@ -1,7 +1,7 @@
 //! Headless tree tests for the diff view: the file header with its status
 //! and counts, added, removed and context lines, folded regions that expand,
 //! collapsing a file, and the split layout.
-#![expect(clippy::panic, reason = "a test helper fails by panicking")]
+#![cfg(test)]
 
 // JSON: the accessibility tree is the toolkit's own JSON dump, walked as a
 // tree.

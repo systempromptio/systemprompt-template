@@ -94,12 +94,14 @@ fn the_recent_come_first_and_a_query_ranks_and_marks() {
     };
     let lines = ranked(&items, "");
     assert_eq!(lines[0], Ranked::Header("Recent".to_owned()));
-    assert!(matches!(&lines[1], Ranked::Row { item, .. } if items[*item].id == "claude-opus"));
+    assert!(
+        matches!(&lines[1], Ranked::Row { item, .. } if items[*item].id.as_str() == "claude-opus")
+    );
     let lines = ranked(&items, "hku");
     let Some(Ranked::Row { item, matched }) = lines.get(1) else {
         panic!("a hit: {lines:?}")
     };
-    assert_eq!(items[*item].id, "claude-haiku");
+    assert_eq!(items[*item].id.as_str(), "claude-haiku");
     assert_eq!(matched.len(), 3);
 }
 

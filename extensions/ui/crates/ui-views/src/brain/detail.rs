@@ -23,10 +23,37 @@ pub const FACT_HEADING_KEY: &str = "brain-fact-heading";
 
 const BODY_LINES: usize = 3;
 
-#[expect(
-    clippy::too_many_lines,
-    reason = "one element tree or match, read top to bottom"
-)]
+fn fact_body<S: 'static>(t: &Tokens, open: &FactOpen, size: SizeClass, send: Dispatch<S>) -> El {
+    match &open.body {
+        Load::Idle | Load::Loading => col()
+            .key("fact-loading")
+            .role("status")
+            .label(strings::FACT_LOADING)
+            .busy(true)
+            .w_full()
+            .child(
+                Skeleton::new("fact-lines", strings::FACT_LOADING)
+                    .lines(BODY_LINES)
+                    .build(t)
+                    .a11y_hidden(),
+            ),
+        Load::Failed(failure) => {
+            let props = ButtonProps::new("fact-retry", strings::RETRY).kind(ButtonKind::Secondary);
+            let retry = button(t, &props, size, move |st: &mut S| {
+                send(st, BrainIntent::RetryLoad);
+            });
+            let words = StateWords {
+                key: "fact-failed",
+                title: strings::FACT,
+                cause: strings::failure(*failure),
+                next: strings::next(*failure),
+            };
+            failed(t, &words, size, retry)
+        },
+        Load::Ready(body) => ready(t, body, size),
+    }
+}
+
 pub fn fact_detail<S: 'static>(
     t: &Tokens,
     open: &FactOpen,
@@ -64,34 +91,7 @@ pub fn fact_detail<S: 'static>(
                 .view(t, move |state: &mut S| send(state, BrainIntent::CloseFact)),
         );
     }
-    let body = match &open.body {
-        Load::Idle | Load::Loading => col()
-            .key("fact-loading")
-            .role("status")
-            .label(strings::FACT_LOADING)
-            .busy(true)
-            .w_full()
-            .child(
-                Skeleton::new("fact-lines", strings::FACT_LOADING)
-                    .lines(BODY_LINES)
-                    .build(t)
-                    .a11y_hidden(),
-            ),
-        Load::Failed(failure) => {
-            let props = ButtonProps::new("fact-retry", strings::RETRY).kind(ButtonKind::Secondary);
-            let retry = button(t, &props, size, move |st: &mut S| {
-                send(st, BrainIntent::RetryLoad);
-            });
-            let words = StateWords {
-                key: "fact-failed",
-                title: strings::FACT,
-                cause: strings::failure(*failure),
-                next: strings::next(*failure),
-            };
-            failed(t, &words, size, retry)
-        },
-        Load::Ready(body) => ready(t, body, size),
-    };
+    let body = fact_body(t, open, size, send);
     col()
         .key(FACT_DETAIL_KEY)
         .role("document")

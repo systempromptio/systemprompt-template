@@ -159,11 +159,27 @@ pub fn settings<S: 'static>(
 
 // Why: the page with what a host adds to it: its preferences draw the
 // Appearance groups; with none the page is as `settings` draws it.
-#[expect(
-    clippy::too_many_lines,
-    reason = "one element tree or match, read top to bottom"
-)]
-pub fn settings_with<S: 'static>(
+fn settings_root() -> El {
+    col()
+        .key(SETTINGS_KEY)
+        .role("main")
+        .label(strings::SETTINGS)
+        .w_full()
+        .h_full()
+}
+
+fn settings_title(t: &Tokens, size: SizeClass) -> El {
+    typography::page_title(t, size, strings::SETTINGS)
+        .key("settings-title")
+        .role("heading")
+        .level(1)
+        .label(strings::SETTINGS)
+}
+
+// Why: a compact page has no header layer and covers the conversation, so
+// it keeps its own ground; the list leaves the tree while a section is
+// open, so only the page takes focus and reading order.
+fn compact_settings<S: 'static>(
     t: &Tokens,
     model: &SettingsModel<'_>,
     size: SizeClass,
@@ -171,46 +187,42 @@ pub fn settings_with<S: 'static>(
     extras: &SettingsExtras<'_, S>,
 ) -> El {
     let s = &t.layout.space;
-    let root = col()
-        .key(SETTINGS_KEY)
-        .role("main")
-        .label(strings::SETTINGS)
-        .w_full()
-        .h_full();
-    let title = || {
-        typography::page_title(t, size, strings::SETTINGS)
-            .key("settings-title")
-            .role("heading")
-            .level(1)
-            .label(strings::SETTINGS)
-    };
+    let open = open_section(model, size);
+    let list = open.is_none().then(|| {
+        col()
+            .key("settings-list")
+            .w_full()
+            .px(s.md)
+            .py(s.md)
+            .gap(s.md)
+            .child(settings_title(t, size))
+            .child(list(t, &model.offers, host))
+    });
+    let page = open.map(|section| {
+        pushed(t, section, model, host, extras).pin(
+            Some(s.none),
+            Some(s.none),
+            Some(s.none),
+            Some(s.none),
+        )
+    });
+    settings_root()
+        .fill(t.kit.c.layer_01)
+        .children(list)
+        .children(page)
+}
+
+pub fn settings_with<S: 'static>(
+    t: &Tokens,
+    model: &SettingsModel<'_>,
+    size: SizeClass,
+    host: SettingsHost<S>,
+    extras: &SettingsExtras<'_, S>,
+) -> El {
     if size.is_compact() {
-        // Why: a compact page has no header layer and covers the
-        // conversation, so it keeps its own ground.
-        let root = root.fill(t.kit.c.layer_01);
-        // Why: the list leaves the tree while a section is open, so only
-        // the page takes focus and reading order.
-        let open = open_section(model, size);
-        let list = open.is_none().then(|| {
-            col()
-                .key("settings-list")
-                .w_full()
-                .px(s.md)
-                .py(s.md)
-                .gap(s.md)
-                .child(title())
-                .child(list(t, &model.offers, host))
-        });
-        let page = open.map(|section| {
-            pushed(t, section, model, host, extras).pin(
-                Some(s.none),
-                Some(s.none),
-                Some(s.none),
-                Some(s.none),
-            )
-        });
-        return root.children(list).children(page);
+        return compact_settings(t, model, size, host, extras);
     }
+    let s = &t.layout.space;
     let section = open_section(model, size)
         .or_else(|| offered_in(&model.offers, size).first().copied())
         .unwrap_or(SettingsSection::Account);
@@ -221,7 +233,7 @@ pub fn settings_with<S: 'static>(
         .padding(s.md)
         .gap(s.md)
         .border_sides([s.none, hairline(t), s.none, s.none], t.kit.c.border_muted)
-        .child(title())
+        .child(settings_title(t, size))
         .child(sidebar(t, section, &model.offers, size, host));
     let panel = col()
         .key("settings-section")
@@ -242,7 +254,7 @@ pub fn settings_with<S: 'static>(
                 .child(header(t, section, size, false))
                 .child(body(t, (section, model), size, host, extras)),
         );
-    root.child(
+    settings_root().child(
         row()
             .key("settings-body")
             .w_full()

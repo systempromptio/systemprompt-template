@@ -74,6 +74,7 @@ mod tests;
 pub mod toasts;
 pub mod update;
 pub mod view;
+mod view_chrome;
 pub mod work;
 
 use std::collections::{HashMap, HashSet};

@@ -5,20 +5,21 @@
 
 use std::collections::{BTreeSet, HashSet};
 
+use systemprompt_identifiers::CallId;
 use systemprompt_ui_phone::registry::{self, DRAWER, NO_ENTRY};
 use systemprompt_ui_phone::view::TOGGLE_KEY;
 use systemprompt_ui_phone::{Destination, Screen, parse_route};
 
-use crate::support::{COMPACT, find, run, settle, signed_in, tap};
+use crate::support::{COMPACT, context, find, run, settle, signed_in, tap};
 
 fn every_screen() -> Vec<Screen> {
     vec![
         Screen::SignIn,
         Screen::Home,
         Screen::Approvals,
-        Screen::Approval("a1".to_owned()),
+        Screen::Approval(CallId::new("a1")),
         Screen::Runs,
-        Screen::Run("r1".to_owned()),
+        Screen::Run(context(1)),
         Screen::StartRun,
         Screen::Schedules,
         Screen::NewSchedule,

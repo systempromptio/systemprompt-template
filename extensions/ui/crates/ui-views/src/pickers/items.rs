@@ -10,6 +10,7 @@ use systemprompt_screens::run::{CommandInfo, ModelProvider, ModelSpec, Protocol}
 use systemprompt_screens::sidebar::{DayBucket, SidebarModel, SidebarRow};
 
 use super::strings;
+use crate::transcript::RowRef;
 
 /// One line of an item's detail: what it is and its value.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -35,7 +36,7 @@ impl Fact {
 /// it.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct PickerItem {
-    pub id: String,
+    pub id: RowRef,
     pub label: String,
     pub group: String,
     pub hint: Option<String>,
@@ -49,7 +50,7 @@ pub struct PickerItem {
 impl PickerItem {
     pub fn new(id: impl Into<String>, label: impl Into<String>, group: impl Into<String>) -> Self {
         Self {
-            id: id.into(),
+            id: RowRef(id.into()),
             label: label.into(),
             group: group.into(),
             ..Self::default()
@@ -83,7 +84,7 @@ impl PickerItem {
     // Why: the item's place in `recent`, the ids most recently used first.
     #[must_use]
     pub fn recent_in(mut self, recent: &[String]) -> Self {
-        self.recent = recent.iter().position(|id| *id == self.id);
+        self.recent = recent.iter().position(|id| *id == self.id.0);
         self
     }
 }

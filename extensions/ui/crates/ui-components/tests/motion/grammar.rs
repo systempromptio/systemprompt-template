@@ -1,4 +1,3 @@
-#![expect(clippy::expect_used, reason = "a test helper fails by panicking")]
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps};
 use systemprompt_ui_components::chip::{Chip, ChipSize};
 use systemprompt_ui_components::indicators::Spinner;

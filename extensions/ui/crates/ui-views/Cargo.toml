@@ -6,73 +6,13 @@ rust-version.workspace = true
 authors.workspace = true
 license.workspace = true
 publish.workspace = true
-# Why: the frame tests share one host module and build as one binary
-# (tests/frame.rs); auto-discovery would also build each frame_*.rs alone.
+# Why: every view test is a module of one binary (tests/views.rs), so the
+# shared hosts compile once; auto-discovery would build each file alone.
 autotests = false
 
 [[test]]
-name = "hello_tree"
-path = "tests/hello_tree.rs"
-
-[[test]]
-name = "frame"
-path = "tests/frame.rs"
-
-[[test]]
-name = "conversation"
-path = "tests/conversation.rs"
-
-[[test]]
-name = "docks"
-path = "tests/docks_main.rs"
-
-[[test]]
-name = "pickers"
-path = "tests/pickers_main.rs"
-
-[[test]]
-name = "signin"
-path = "tests/signin.rs"
-
-[[test]]
-name = "artifacts"
-path = "tests/artifacts.rs"
-
-[[test]]
-name = "frame_columns"
-path = "tests/frame_columns.rs"
-
-[[test]]
-name = "frame_fit"
-path = "tests/frame_fit.rs"
-
-[[test]]
-name = "work_pane"
-path = "tests/work_pane.rs"
-
-[[test]]
-name = "drive_proposals"
-path = "tests/drive_proposals.rs"
-
-[[test]]
-name = "settings"
-path = "tests/settings.rs"
-
-[[test]]
-name = "governance"
-path = "tests/governance.rs"
-
-[[test]]
-name = "notifications"
-path = "tests/notifications.rs"
-
-[[test]]
-name = "drive"
-path = "tests/drive.rs"
-
-[[test]]
-name = "brain"
-path = "tests/brain.rs"
+name = "views"
+path = "tests/views.rs"
 
 [dependencies]
 systemprompt-ui-components = { workspace = true }

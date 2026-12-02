@@ -2,7 +2,7 @@
 //! built in Rune's in-process runtime, and the assertions read the
 //! accessibility tree (role, name, states) and the element list (focus,
 //! opacity), never pixels.
-#![expect(clippy::panic, reason = "a test helper fails by panicking")]
+#![cfg(test)]
 
 mod surfaces {
     pub(crate) mod card;

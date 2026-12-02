@@ -3,7 +3,6 @@
 // user messages, a prompt the stream also replays live is drawn once, a
 // session that stopped says why, and a chat is listed once although it is
 // also a run.
-#![expect(clippy::expect_used, reason = "a test helper fails by panicking")]
 
 use std::time::SystemTime;
 
@@ -16,7 +15,7 @@ use systemprompt_models::agui::{AgUiEvent, AgUiEventType, MessageRole, RunErrorP
 use systemprompt_ui_phone::bind::conversation;
 use systemprompt_ui_phone::model::{ChatLine, SessionRow, Tone};
 
-use crate::support::{COMPACT, has, now, run, run_row, signed_in};
+use crate::support::{COMPACT, context, has, now, run, run_row, signed_in};
 
 const PROMPT: &str = "What is 17 plus 25?";
 
@@ -182,9 +181,9 @@ fn a_stopped_session_shows_its_callout_with_a_new_chat() {
 #[test]
 fn a_chat_that_is_also_a_run_is_listed_once() {
     let (mut state, _) = signed_in(COMPACT);
-    state.runs.rows = vec![run_row("c1", 2)];
+    state.runs.rows = vec![run_row(3, 2)];
     state.sessions = vec![SessionRow {
-        id: "c1".to_owned(),
+        id: context(3),
         title: "Fix the build".to_owned(),
         mode: "Chat".to_owned(),
         tone: Tone::Good,
@@ -196,7 +195,9 @@ fn a_chat_that_is_also_a_run_is_listed_once() {
     let rows = rt
         .elements()
         .iter()
-        .filter(|e| e.key.as_deref() == Some("recent-c1") && !e.exiting)
+        .filter(|e| {
+            e.key.as_deref() == Some(format!("recent-{}", context(3)).as_str()) && !e.exiting
+        })
         .count();
     assert_eq!(rows, 1);
 }

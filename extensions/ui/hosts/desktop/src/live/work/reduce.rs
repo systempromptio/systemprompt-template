@@ -12,7 +12,7 @@ use std::collections::HashMap;
 
 use chrono::Utc;
 use systemprompt_engine::store::{Artifact, Change, Part, PartBody, ToolState};
-use systemprompt_identifiers::DocumentId;
+use systemprompt_identifiers::{DocumentId, DocumentProposalId};
 use systemprompt_models::documents::client::{DocumentLiveEvent, DriveProposalDetail};
 use systemprompt_models::work::DocumentEditReceipt;
 use systemprompt_ui_views::drive::ProposalState;
@@ -165,9 +165,9 @@ fn proposals_read(
             return;
         },
     };
-    let before: Vec<String> = held.cards.iter().map(|c| c.id.clone()).collect();
+    let before: Vec<DocumentProposalId> = held.cards.iter().map(|c| c.id.clone()).collect();
     let now = Utc::now();
-    let kept: HashMap<String, ProposalState> = held
+    let kept: HashMap<DocumentProposalId, ProposalState> = held
         .cards
         .drain(..)
         .filter(|c| c.state.busy() || matches!(c.state, ProposalState::Conflict { .. }))
@@ -183,10 +183,9 @@ fn proposals_read(
             card
         })
         .collect();
-    let listed: Vec<String> = held.cards.iter().map(|c| c.id.clone()).collect();
-    held.queue.retain(|id| listed.contains(id));
+    let listed: Vec<DocumentProposalId> = held.cards.iter().map(|c| c.id.clone()).collect();
     held.load = ProposalsLoad::Ready;
-    let gone: Vec<String> = before
+    let gone: Vec<DocumentProposalId> = before
         .iter()
         .filter(|id| !listed.contains(id))
         .cloned()

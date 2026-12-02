@@ -4,7 +4,6 @@
 // on its own pushed page (its draft kept when backed out of, popped once
 // saved), what the last change came to, an empty list as one line, stale
 // rows with when they are from, and the binding from the client.
-#![expect(clippy::expect_used, reason = "a test helper fails by panicking")]
 
 use chrono::TimeDelta;
 use systemprompt_identifiers::{AgentName, ScheduledJobId};
@@ -87,9 +86,9 @@ fn pause_resume_and_run_now_are_sent_once_and_run_now_is_felt() {
     tap(&mut rt, "schedule-s2-resume");
     tap(&mut rt, "schedule-s1-run");
     let sent = &rt.state.sent;
-    assert!(sent.contains(&Intent::PauseSchedule("s1".to_owned())));
-    assert!(sent.contains(&Intent::ResumeSchedule("s2".to_owned())));
-    assert!(sent.contains(&Intent::RunScheduleNow("s1".to_owned())));
+    assert!(sent.contains(&Intent::PauseSchedule(ScheduledJobId::new("s1"))));
+    assert!(sent.contains(&Intent::ResumeSchedule(ScheduledJobId::new("s2"))));
+    assert!(sent.contains(&Intent::RunScheduleNow(ScheduledJobId::new("s1"))));
     assert_eq!(platform.haptics(), vec![HapticKind::Commit]);
     rt.update(|s, _| s.schedules.rows[0].changing = true);
     rt.frame(1.0 / 60.0);

@@ -113,10 +113,6 @@ pub(super) fn ident(
         .child(words)
 }
 
-#[expect(
-    clippy::too_many_lines,
-    reason = "one element tree or match, read top to bottom"
-)]
 pub(super) fn entry<S: 'static>(
     t: &Tokens,
     entry: &DriveEntry,
@@ -144,47 +140,7 @@ pub(super) fn entry<S: 'static>(
     root = root.child(disclosure(t, entry, size, send));
     let open = folder && entry.expanded;
     let name = ident(t, &entry.name, entry.kind, (open, false), size).key("ident");
-    let ago = strings::ago(entry.modified.ago_ms);
-    if size.is_compact() {
-        let meta = entry
-            .access
-            .as_ref()
-            .map_or_else(|| ago.clone(), |a| format!("{ago}, {a}"));
-        root = root.child(
-            col()
-                .key("ident-slot")
-                .grow(1.0)
-                .shrink()
-                .min_w(s.none)
-                .child(name)
-                .child(
-                    text(meta)
-                        .key("modified")
-                        .font(look::tabular(TextRole::Meta.style(t, size)))
-                        .color(k.c.text_muted)
-                        .pl(t.icons.md + s.xs)
-                        .truncate()
-                        .a11y_hidden(),
-                ),
-        );
-    } else {
-        root = root.child(
-            row()
-                .key("ident-slot")
-                .grow(1.0)
-                .shrink()
-                .min_w(s.none)
-                .child(name),
-        );
-        root = root.child(
-            text(ago)
-                .key("modified")
-                .font(look::tabular(TextRole::Meta.style(t, size)))
-                .color(k.c.text_muted)
-                .a11y_hidden(),
-        );
-    }
-    root = root.child(mark(t, &entry.sync, size));
+    root = with_ident(t, root, entry, name, size).child(mark(t, &entry.sync, size));
     let keys = entry.clone();
     let target = entry.id.clone();
     let root = k
@@ -204,6 +160,44 @@ pub(super) fn entry<S: 'static>(
             tx.focus_when_shown(PREVIEW_HEADING_KEY, ring);
         }
     })
+}
+
+// Why: at Compact the modified line sits under the name; wider, it is a
+// column of its own.
+fn with_ident(t: &Tokens, root: El, entry: &DriveEntry, name: El, size: SizeClass) -> El {
+    let s = &t.layout.space;
+    let ago = strings::ago(entry.modified.ago_ms);
+    let modified = |words: String| {
+        text(words)
+            .key("modified")
+            .font(look::tabular(TextRole::Meta.style(t, size)))
+            .color(t.kit.c.text_muted)
+            .a11y_hidden()
+    };
+    if size.is_compact() {
+        let meta = entry
+            .access
+            .as_ref()
+            .map_or_else(|| ago.clone(), |a| format!("{ago}, {a}"));
+        return root.child(
+            col()
+                .key("ident-slot")
+                .grow(1.0)
+                .shrink()
+                .min_w(s.none)
+                .child(name)
+                .child(modified(meta).pl(t.icons.md + s.xs).truncate()),
+        );
+    }
+    root.child(
+        row()
+            .key("ident-slot")
+            .grow(1.0)
+            .shrink()
+            .min_w(s.none)
+            .child(name),
+    )
+    .child(modified(ago))
 }
 
 fn describe(entry: &DriveEntry) -> String {

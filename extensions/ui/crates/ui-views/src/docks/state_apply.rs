@@ -162,7 +162,7 @@ impl DockState {
 
     fn restore(&mut self, id: &str) -> bool {
         let review = self.requests.iter_mut().find_map(|r| match r {
-            DockRequest::Review(review) if review.id == id => Some(review),
+            DockRequest::Review(review) if review.id.as_str() == id => Some(review),
             _ => None,
         });
         match review {
