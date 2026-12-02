@@ -142,15 +142,6 @@
       "label": "Show more or less of the waiting request"
     },
     {
-      "key": "dock-held-call_4-scroll",
-      "role": "scroll-view"
-    },
-    {
-      "key": "approval-heading",
-      "role": "heading",
-      "label": "Approval request"
-    },
-    {
       "key": "input",
       "role": "text-input",
       "label": "Reason for denying"

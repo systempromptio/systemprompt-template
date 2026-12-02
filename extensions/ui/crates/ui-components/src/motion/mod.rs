@@ -62,6 +62,13 @@ pub fn pressable(t: &Tokens, el: El) -> El {
         .press_motion(Anim::INSTANT, Anim::INSTANT)
 }
 
+// Why: what a surface that arrives whole (a scrim, a drawer's panel) is
+// mounted and unmounted on: in on `normal`, out on `fast` (N1).
+#[must_use]
+pub fn overlay_curves(t: &Tokens) -> (Anim, Anim) {
+    (enter(t, t.motion.normal), leave(t))
+}
+
 // Why: a scrim only fades: in on `normal`, out on `fast`.
 #[must_use]
 pub fn overlay(t: &Tokens, el: El) -> El {

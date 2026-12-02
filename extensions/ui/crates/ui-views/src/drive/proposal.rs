@@ -104,7 +104,8 @@ fn review<S: 'static>(
                 DriveIntent::ReviewInBrowser(RowRef(document.clone())),
             );
         })
-        .label(strings::review_from(&card.author));
+        .label(strings::review_from(&card.author))
+        .min_h(crate::look::hit(t, size));
     col()
         .key("proposal-actions")
         .w_full()

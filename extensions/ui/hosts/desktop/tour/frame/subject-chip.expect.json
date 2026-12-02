@@ -352,6 +352,56 @@
       "label": "Working pane"
     },
     {
+      "key": "proposals-count",
+      "role": "heading",
+      "label": "2 proposed changes"
+    },
+    {
+      "key": "proposal-prop-summary/proposal-lines",
+      "role": "list",
+      "label": "Changed lines"
+    },
+    {
+      "key": "proposal-prop-summary/proposal-lines/line-0",
+      "role": "list-item",
+      "label": "Unchanged: # Launch plan"
+    },
+    {
+      "key": "proposal-prop-summary/proposal-lines/line-1",
+      "role": "list-item",
+      "label": "Added: The enterprise tier opens to ten customers on 14 August."
+    },
+    {
+      "key": "proposal-review-prop-summary",
+      "role": "button",
+      "label": "Review the change from Planner in the browser"
+    },
+    {
+      "key": "proposal-prop-date/proposal-lines",
+      "role": "list",
+      "label": "Changed lines"
+    },
+    {
+      "key": "proposal-prop-date/proposal-lines/line-0",
+      "role": "list-item",
+      "label": "Unchanged: ## Launch"
+    },
+    {
+      "key": "proposal-prop-date/proposal-lines/line-1",
+      "role": "list-item",
+      "label": "Removed: Ships in Q3."
+    },
+    {
+      "key": "line-2",
+      "role": "list-item",
+      "label": "Added: Ships on 14 August."
+    },
+    {
+      "key": "proposal-review-prop-date",
+      "role": "button",
+      "label": "Review the change from Planner in the browser"
+    },
+    {
       "key": "drive-preview",
       "role": "document",
       "label": "Launch plan.md"

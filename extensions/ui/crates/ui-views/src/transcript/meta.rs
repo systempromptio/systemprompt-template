@@ -137,14 +137,18 @@ pub fn error<S: 'static>(
     if read.retryable {
         let target = RowRef(message.to_owned());
         foot = foot.child(
-            row().w_full().justify_end().child(
-                ButtonProps::new("retry-reply", strings::RETRY)
-                    .kind(ButtonKind::Secondary)
-                    .view(t, move |state: &mut S| {
-                        send(state, TranscriptIntent::Retry(target.clone()));
-                    })
-                    .min_h(look::hit(t, size)),
-            ),
+            row()
+                .grow(1.0)
+                .min_w(t.layout.space.none)
+                .justify_end()
+                .child(
+                    ButtonProps::new("retry-reply", strings::RETRY)
+                        .kind(ButtonKind::Secondary)
+                        .view(t, move |state: &mut S| {
+                            send(state, TranscriptIntent::Retry(target.clone()));
+                        })
+                        .min_h(look::hit(t, size)),
+                ),
         );
     }
     el = el.child(foot);

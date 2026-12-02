@@ -271,6 +271,11 @@
       "label": "Provider unavailable"
     },
     {
+      "key": "reply-error-details",
+      "role": "button",
+      "label": "Details"
+    },
+    {
       "key": "retry-reply",
       "role": "button",
       "label": "Retry"
