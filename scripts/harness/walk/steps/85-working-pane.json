@@ -28,7 +28,7 @@
  {"shot":"02-proposals"},
  {"gone":"proposals","timeout":90},
  {"sleep":1},
- {"shot":"03-accepted","group":"Drive","description":"The summary the agent proposed, accepted in the browser as the person: the proposal is gone from the pane and the line is in the document."},
+ {"shot":"03-accepted","group":"Drive","description":"The summary the agent proposed, accepted in the browser as the person: the proposal is gone from the pane, the document's revisions list the agent's edit and a toast says the proposed edit landed."},
  {"until":"busy","is":false,"timeout":120},
  {"tap":"composer-input"},
  {"text":"Make a table artifact of three regions with their revenue, three rows."},

@@ -42,6 +42,6 @@
  {"shot":"03-proposal","group":"Drive","description":"The agent's drive_propose_edit on this run's document, shown in the pane with its diff and one action, Review in the browser."},
  {"gone":"proposals","timeout":90},
  {"sleep":1.5},
- {"shot":"04-accepted","group":"Drive","description":"The proposal accepted in the browser as the person: the pane read the proposals again, the proposal is gone and the line is in the document."},
+ {"shot":"04-accepted","group":"Drive","description":"The proposal accepted in the browser as the person: the pane read the proposals again, the proposal is gone, the document's revisions list the agent's edit and a toast says the proposed edit landed."},
  {"until":"busy","is":false,"timeout":120}
 ]
