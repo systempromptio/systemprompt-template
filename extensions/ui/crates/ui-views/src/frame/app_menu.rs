@@ -21,6 +21,7 @@ use super::{Dispatch, FrameIntent, SizeClass, commands, nav_strings as nav};
 /// The app menu as the host wires it: whether it is `open` and the lens
 /// to that state, whether a closed session waits to be reopened, and the
 /// menu bar whose menus cascade from it, off a Mac.
+#[derive(Debug)]
 pub struct AppMenu<S> {
     pub open: bool,
     pub access: MenuAccess<S>,

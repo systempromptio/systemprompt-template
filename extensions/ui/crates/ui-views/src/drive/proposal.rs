@@ -130,6 +130,7 @@ fn actions<S: 'static>(
     )
 }
 
+#[expect(clippy::too_many_arguments, reason = "view parameters, to bundle")]
 fn conflict<S: 'static>(
     t: &Tokens,
     card: &ProposalCard,

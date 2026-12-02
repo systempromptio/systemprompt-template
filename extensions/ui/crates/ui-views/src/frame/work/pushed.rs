@@ -27,7 +27,7 @@ pub(in super::super) fn pushed<S: 'static>(t: &Tokens, pane: El, send: WorkDispa
         .pin(Some(s.none), Some(s.none), Some(s.none), Some(s.none))
         .fill(t.kit.c.surface_raised)
         .modal(false, move |state: &mut S| {
-            send(state, WorkIntent::TogglePane)
+            send(state, WorkIntent::TogglePane);
         })
         .on_key(move |state: &mut S, ev: &KeyEvent, _: &mut Tx| {
             if ev.key == Key::BrowserBack {

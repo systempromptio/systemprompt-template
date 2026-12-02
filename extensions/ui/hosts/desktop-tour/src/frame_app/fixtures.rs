@@ -1,8 +1,11 @@
-//! The fixture content the working pane shows: a Drive with one folder and
-//! two documents, the launch plan's preview with two proposed changes
-//! waiting on it, one artifact of each kind, and the open session's
-//! details. Plain data in the ui-views models, so a seed builds its state
-//! without a store.
+//! The fixture content the working pane shows:
+//!
+//! a Drive with one folder and two documents, the launch plan's preview with
+//! two proposed changes waiting on it, one artifact of each kind, and the open
+//! session's details.
+//!
+//! Plain data in the ui-views models, so a seed builds its state without a
+//! store.
 
 use systemprompt_harness::client::screen::governance::{Ago, SyncLine};
 use systemprompt_ui_views::artifact::{

@@ -34,11 +34,16 @@ use super::account_menu::{AccountMenu, account_with_menu};
 use super::status::account;
 use super::{Dispatch, SizeClass, TitleBarStatus, strings};
 
-/// What the sidebar shows beside the session list: the destinations at its
-/// foot, the caller's search field and its filter, the account row's
-/// instance and sync state, and `failed`: the cause when the session
-/// list did not load, which replaces the list with one muted line and a
+/// What the sidebar shows beside the session list:
+///
+/// the destinations at its foot, the caller's search field and its filter, the
+/// account row's instance and sync state, and `failed`: the cause when the
+/// session list did not load, which replaces the list with one muted line and a
 /// Retry.
+#[expect(
+    missing_debug_implementations,
+    reason = "Rune elements and callbacks have no Debug"
+)]
 pub struct SidebarParts<'a> {
     pub destinations: &'a [Destination],
     pub search: Option<El>,
@@ -67,6 +72,7 @@ pub fn sidebar<S: 'static>(
     sidebar_with(t, model, parts, &ListExtras::default(), size, send)
 }
 
+#[expect(clippy::too_many_arguments, reason = "view parameters, to bundle")]
 pub fn sidebar_with<S: 'static>(
     t: &Tokens,
     model: &SidebarModel,
@@ -80,6 +86,7 @@ pub fn sidebar_with<S: 'static>(
 
 // Why: the sidebar with the overlay layer its account menu opens into;
 // the menu is drawn only here, where the popup has a layer to go to.
+#[expect(clippy::too_many_arguments, reason = "view parameters, to bundle")]
 pub fn sidebar_layered<S: 'static>(
     t: &Tokens,
     model: &SidebarModel,
@@ -92,6 +99,7 @@ pub fn sidebar_layered<S: 'static>(
     drawn(t, model, parts, more, size, send, Some(layer))
 }
 
+#[expect(clippy::too_many_arguments, reason = "view parameters, to bundle")]
 fn drawn<S: 'static>(
     t: &Tokens,
     model: &SidebarModel,
@@ -117,6 +125,7 @@ fn drawn<S: 'static>(
         .children(content(t, model, parts, more, size, send, layer))
 }
 
+#[expect(clippy::too_many_arguments, reason = "view parameters, to bundle")]
 fn content<S: 'static>(
     t: &Tokens,
     model: &SidebarModel,
@@ -156,10 +165,10 @@ fn content<S: 'static>(
         .grow(1.0)
         .shrink()
         .min_h(t.layout.space.none)
-        .child(match parts.failed {
-            Some(cause) => empty::failed(t, cause, size, send),
-            None => list(t, model, more, size, send),
-        });
+        .child(parts.failed.map_or_else(
+            || list(t, model, more, size, send),
+            |cause| empty::failed(t, cause, size, send),
+        ));
     top.into_iter()
         .chain([
             new::new_session(t, size, send),
@@ -210,7 +219,7 @@ fn list<S: 'static>(
     // hairline rather than being cut there. ScrollArea has no fade option yet.
     let s = &t.layout.space;
     let style = ScrollBarStyle::native(t.colors.scrollbar_thumb, t.colors.scrollbar_thumb_hover);
-    let stale = more
+    let outdated = more
         .stale
         .as_ref()
         .map(|(at, cause)| extras::stale(t, *at, cause, size));
@@ -226,7 +235,7 @@ fn list<S: 'static>(
         .min_h(s.none)
         .scroll(ScrollSpec::default())
         .scroll_edge_fade(s.lg)
-        .children(stale)
+        .children(outdated)
         .children(
             sections
                 .into_iter()

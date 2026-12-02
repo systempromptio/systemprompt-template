@@ -164,7 +164,7 @@ fn the_editor_says_what_is_wrong_and_how_to_fix_it_on_the_field() {
             .as_deref()
             .is_some_and(|e| e.contains("such as bash"))
     );
-    assert!(empty.pattern.as_deref().is_some_and(|e| e.contains("*")));
+    assert!(empty.pattern.as_deref().is_some_and(|e| e.contains('*')));
     let spaced = validate(&draft("web fetch", "*"), &rules);
     assert!(
         spaced

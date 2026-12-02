@@ -7,7 +7,7 @@
 use super::frame::{self, FRAME};
 use super::{Screen, TourState};
 
-pub const STATES: &[TourState] = &[
+pub(super) const STATES: &[TourState] = &[
     TourState {
         id: "select-session",
         title: "Select a session",

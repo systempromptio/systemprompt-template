@@ -1,6 +1,7 @@
-//! The open session's conversations, one per transcript state: yesterday's
-//! fix with its reasoning, three tools and their results, then today's
-//! follow-up, and from there a reply streaming, a request waiting for
+//! The open session's conversations, one per transcript state:
+//!
+//! yesterday's fix with its reasoning, three tools and their results, then
+//! today's follow-up, and from there a reply streaming, a request waiting for
 //! approval, calls the policy or a rule denied, a reply that failed and an
 //! earlier part of the history not yet loaded.
 

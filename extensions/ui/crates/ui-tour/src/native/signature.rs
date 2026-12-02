@@ -16,6 +16,7 @@
 use super::loops::run_in_flight;
 use crate::capture::Capture;
 use crate::drawn::{Drawn, ancestors};
+use crate::error::RuleViolation;
 
 pub(super) const SHIMMER: &str = "shimmer";
 pub(super) const AMBIENT: &str = "ambient-wash";
@@ -57,7 +58,7 @@ fn moving<'a>(got: &'a Capture, moment: &str) -> Option<&'a String> {
     got.witness.looping.iter().find(|l| l.contains(moment))
 }
 
-fn off(got: &Capture) -> Result<(), String> {
+fn off(got: &Capture) -> Result<(), RuleViolation> {
     let why = if got.witness.reduced {
         "under reduced motion"
     } else {
@@ -70,15 +71,19 @@ fn off(got: &Capture) -> Result<(), String> {
         if m == AMBIENT && under(all, i, WASH_PAGES) {
             continue;
         }
-        return Err(format!("the signature moment {m:?} is drawn {why}"));
+        return Err(RuleViolation::new(format!(
+            "the signature moment {m:?} is drawn {why}"
+        )));
     }
-    match MOMENTS.iter().find_map(|m| moving(got, m)) {
-        Some(l) => Err(format!("{l:?} loops {why}")),
-        None => Ok(()),
-    }
+    MOMENTS
+        .iter()
+        .find_map(|m| moving(got, m))
+        .map_or(Ok(()), |l| {
+            Err(RuleViolation::new(format!("{l:?} loops {why}")))
+        })
 }
 
-fn placed(all: &[Drawn], i: usize, moment: &str, busy: bool) -> Result<(), String> {
+fn placed(all: &[Drawn], i: usize, moment: &str, busy: bool) -> Result<(), RuleViolation> {
     let wrong = match moment {
         SHIMMER if !busy => Some("while no run is in flight"),
         AMBIENT if busy => Some("while a run is in flight"),
@@ -87,13 +92,14 @@ fn placed(all: &[Drawn], i: usize, moment: &str, busy: bool) -> Result<(), Strin
         DROP if !under(all, i, &[COMPOSER]) => Some("off the composer"),
         _ => None,
     };
-    match wrong {
-        Some(why) => Err(format!("the signature moment {moment:?} is drawn {why}")),
-        None => Ok(()),
-    }
+    wrong.map_or(Ok(()), |why| {
+        Err(RuleViolation::new(format!(
+            "the signature moment {moment:?} is drawn {why}"
+        )))
+    })
 }
 
-pub(super) fn check(got: &Capture) -> Result<(), String> {
+pub(super) fn check(got: &Capture) -> Result<(), RuleViolation> {
     if !got.witness.effects || got.witness.reduced {
         return off(got);
     }
@@ -102,13 +108,16 @@ pub(super) fn check(got: &Capture) -> Result<(), String> {
     let found = present(all);
     let shimmers = found.iter().filter(|(_, m)| *m == SHIMMER).count();
     if shimmers > 1 {
-        return Err(format!("{shimmers} shimmers are drawn; one runs per view"));
+        return Err(RuleViolation::new(format!(
+            "{shimmers} shimmers are drawn; one runs per view"
+        )));
     }
     for (i, moment) in found {
         placed(all, i, moment, busy)?;
     }
-    match moving(got, ARRIVAL) {
-        Some(l) => Err(format!("{l:?} still glows after `emphasis`; it glows once")),
-        None => Ok(()),
-    }
+    moving(got, ARRIVAL).map_or(Ok(()), |l| {
+        Err(RuleViolation::new(format!(
+            "{l:?} still glows after `emphasis`; it glows once"
+        )))
+    })
 }

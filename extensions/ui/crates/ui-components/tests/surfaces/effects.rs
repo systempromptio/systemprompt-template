@@ -1,5 +1,5 @@
 //! The signature moments (native bar section 4.2) and Fluent's transient
-//! material, from the scheme_tokens in every brand and scheme and from the
+//! material, from the `scheme_tokens` in every brand and scheme and from the
 //! element list: the wash is soft lights and one loop, gone under a scrim and
 //! with effects off; the arrival glow is gone after `emphasis`; the sheen is
 //! faint in dark; a flyout's material leaves nothing behind it legible.

@@ -5,16 +5,16 @@
 //! switch with its words).
 
 use systemprompt_ui_components::card::Card;
-use systemprompt_ui_components::layout::edge;
+use systemprompt_ui_components::layout::edge_rule;
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::Tokens;
-use systemprompt_ui_components::theme::rune::{El, col, el};
+use systemprompt_ui_components::theme::rune::{El, col};
 use systemprompt_ui_components::typography;
 
 use super::push::heading;
 use super::{SettingsSection, strings};
 
-pub const DESCRIPTION_KEY: &str = "settings-description";
+pub(crate) const DESCRIPTION_KEY: &str = "settings-description";
 
 pub(super) fn header(t: &Tokens, section: SettingsSection, size: SizeClass, focusable: bool) -> El {
     col()
@@ -30,22 +30,11 @@ pub(super) fn header(t: &Tokens, section: SettingsSection, size: SizeClass, focu
         )
 }
 
-pub(super) fn rule(t: &Tokens, key: String) -> El {
-    el().key(key)
-        .w_full()
-        .h(edge(t))
-        .fill(t.kit.c.border_muted)
-        .a11y_hidden()
-}
-
-// Why: rows read as one list inside their card, so a rule at the box
-// edge's weight parts each from the next and none follows the last; the
-// full hairline would outweigh the card's own outline.
 pub(super) fn divided(t: &Tokens, key: &str, rows: Vec<El>) -> Vec<El> {
     let mut out = Vec::with_capacity(rows.len() * 2);
     for (i, r) in rows.into_iter().enumerate() {
         if i > 0 {
-            out.push(rule(t, format!("{key}-rule-{i}")));
+            out.push(edge_rule(t, format!("{key}-rule-{i}")));
         }
         out.push(r);
     }

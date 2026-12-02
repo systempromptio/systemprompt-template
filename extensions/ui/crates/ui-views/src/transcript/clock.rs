@@ -23,7 +23,7 @@ const fn month_name(month: i64) -> &'static str {
 // Why: the absolute time a relative one stands for, in UTC, so a reader of
 // "6 min ago" can ask for the exact moment.
 #[must_use]
-pub fn absolute(ms: i64) -> String {
+pub(crate) fn absolute(ms: i64) -> String {
     let days = ms.div_euclid(86_400_000);
     let minutes = ms.rem_euclid(86_400_000) / 60_000;
     // Why: days since 1970 to a civil date (the proleptic Gregorian

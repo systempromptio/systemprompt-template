@@ -19,8 +19,6 @@ use systemprompt_ui_phone::{Client, DevicePlatform, HapticKind, PhoneState};
 use crate::abi::{SpHost, SpHostConfig, text_in};
 use crate::keyboard::KeyboardMotion;
 
-/// The redirect the instance sends the browser sign-in back to: the app id
-/// as a URL scheme, registered in the app's Info.plist.
 pub const REDIRECT: &str = "io.systemprompt.mobile:/sign-in";
 
 static URLS: Mutex<Vec<String>> = Mutex::new(Vec::new());
@@ -28,14 +26,8 @@ static HAPTICS: Mutex<Vec<u8>> = Mutex::new(Vec::new());
 static KEYBOARD_MOTION: Mutex<Option<KeyboardMotion>> = Mutex::new(None);
 static RETURNS: Mutex<Vec<String>> = Mutex::new(Vec::new());
 
-/// The browser sign-in came back to the app's redirect address; the shell
-/// takes it on its next poll. The Swift shell calls this from the scene's
-/// open-URL callback, then wakes the display link.
-///
-/// # Safety
-/// `url` is a NUL-terminated string or null.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn sp_ui_phone_open_url(url: *const c_char) {
+pub(crate) unsafe extern "C" fn sp_ui_phone_open_url(url: *const c_char) {
     if let Ok(mut returns) = RETURNS.lock() {
         returns.push(text_in(url));
     }
@@ -67,24 +59,18 @@ fn poll(
     polled || any
 }
 
-/// The addresses the shell asked to open since the last call.
 pub fn take_urls() -> Vec<String> {
     URLS.lock()
         .map(|mut urls| std::mem::take(&mut *urls))
         .unwrap_or_default()
 }
 
-/// The keyboard animation the Swift shell reported
-/// (`sp_ui_set_keyboard_motion`), handed to the phone state
-/// (`PhoneState::set_keyboard_motion`) on its next poll, before the inset it
-/// belongs to is laid out.
 pub fn note_keyboard_motion(motion: KeyboardMotion) {
     if let Ok(mut slot) = KEYBOARD_MOTION.lock() {
         *slot = Some(motion);
     }
 }
 
-/// The haptic codes (`crate::haptics`) the shell asked for since the last call.
 pub fn take_haptics() -> Vec<u8> {
     HAPTICS
         .lock()
@@ -92,10 +78,11 @@ pub fn take_haptics() -> Vec<u8> {
         .unwrap_or_default()
 }
 
-/// The iPhone as the phone shell sees it. What the shell keeps through it
-/// is the instance address to restore and the preferences, not a credential
-/// (the mobile core keeps that in the Keychain), so it is a JSON file in the
-/// app's container that survives a restart.
+/// The iPhone as the phone shell sees it.
+///
+/// What the shell keeps through it is the instance address to restore and the
+/// preferences, not a credential (the mobile core keeps that in the Keychain),
+/// so it is a JSON file in the app's container that survives a restart.
 #[derive(Debug, Default)]
 pub struct IosDevice {
     file: Option<std::path::PathBuf>,
@@ -103,7 +90,6 @@ pub struct IosDevice {
 }
 
 impl IosDevice {
-    /// The device keeping its values in `dir/device.json`.
     #[must_use]
     pub fn in_dir(dir: &std::path::Path) -> Self {
         let file = dir.join("device.json");
@@ -194,14 +180,12 @@ fn facts() -> AppFacts {
     }
 }
 
-/// Mounts the phone shell on the shell's layer, its data under `data_dir`;
-/// null on failure (`sp_ui_last_error` says why).
-///
-/// # Safety
-/// As `abi::create`: `config` is valid and its layer outlives the host;
-/// `data_dir` is a NUL-terminated path or null.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn sp_ui_phone_create(
+#[expect(
+    clippy::let_underscore_must_use,
+    reason = "a second install attempt is expected and harmless"
+)]
+pub(crate) unsafe extern "C" fn sp_ui_phone_create(
     config: *const SpHostConfig,
     data_dir: *const c_char,
 ) -> *mut SpHost {
@@ -236,7 +220,7 @@ pub unsafe extern "C" fn sp_ui_phone_create(
             PhoneState::new(viewport, client)
         },
         Err(error) => {
-            eprintln!("systemprompt-ui: the mobile core did not open: {error}");
+            tracing::warn!(%error, "the mobile core did not open");
             PhoneState::offline(viewport, Arc::new(IosDevice::default()))
         },
     };

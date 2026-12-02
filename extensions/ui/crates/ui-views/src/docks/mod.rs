@@ -1,8 +1,10 @@
-//! The composer's place: whatever blocks the conversation (an approval, a
-//! question, the review of a reverted session, a notice) takes the
-//! composer's place instead of floating over the transcript, one at a time
-//! in one order (see `Rank`), with its place in the queue. Every host asks
-//! [`composer_slot`] what stands there.
+//! The composer's place: whatever blocks the conversation (an approval,
+//!
+//! a question, the review of a reverted session, a notice) takes the composer's
+//! place instead of floating over the transcript, one at a time in one order
+//! (see `Rank`), with its place in the queue.
+//!
+//! Every host asks [`composer_slot`] what stands there.
 //!
 //! The host owns a [`DockState`], the only owner of a pending request: the
 //! transcript holds records only. A press or a key never talks to the
@@ -40,8 +42,9 @@ pub use view::{DOCK_FOCUS, DOCK_KEY, slot_view};
 
 use crate::transcript::RowRef;
 
-/// What a press or a key in the composer's place asks the host to do. A
-/// question's option is named by its row (`option_ref`); an approval or a
+/// What a press or a key in the composer's place asks the host to do.
+///
+/// A question's option is named by its row (`option_ref`); an approval or a
 /// question by its call; a review by its id; a notice by its kind.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum DockIntent {
@@ -88,6 +91,7 @@ impl DockIntent {
 pub type Dispatch<S> = fn(&mut S, DockIntent);
 
 /// The host's lens onto its dock state and its intent handler.
+#[derive(Debug)]
 pub struct DockHost<S> {
     pub state: fn(&mut S) -> &mut DockState,
     pub send: Dispatch<S>,

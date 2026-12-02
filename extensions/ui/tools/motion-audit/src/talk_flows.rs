@@ -1,6 +1,8 @@
 //! The conversation's flows, over the desktop host's own state and view: a
 //! streamed reply's rows appended, a tool row disclosed and a held call's
-//! request answered. Each is reversed part of the way through.
+//! request answered.
+//!
+//! Each is reversed part of the way through.
 
 use systemprompt_ui_desktop_tour::frame_app::session::apply_d;
 use systemprompt_ui_desktop_tour::frame_app::{Conversation, FrameApp, seed_talk, talks, view};

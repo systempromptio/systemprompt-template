@@ -1,9 +1,12 @@
-//! A local session's record on the instance, as the window keeps it: whether
-//! the instance admits this device's sessions, which sessions are attached
-//! (every one open in a tab or running) and where each one's upload stands,
-//! read as one fact in the details panel. The tokio side is
-//! `publishing_run`; a control decided on another device reaches the engine
-//! there and comes back through the engine's events like a local answer.
+//! A local session's record on the instance, as the window keeps it:
+//!
+//! whether the instance admits this device's sessions, which sessions are
+//! attached (every one open in a tab or running) and where each one's upload
+//! stands, read as one fact in the details panel.
+//!
+//! The tokio side is `publishing_run`; a control decided on another device
+//! reaches the engine there and comes back through the engine's events like a
+//! local answer.
 
 use std::collections::{HashMap, HashSet};
 

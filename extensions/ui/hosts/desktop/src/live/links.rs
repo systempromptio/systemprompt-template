@@ -1,4 +1,5 @@
 //! Links into the app (`headless::deeplink`) acted on in the live window.
+//!
 //! What the live app has is opened: a directory as the project, a new
 //! session with an optional draft, a saved session, the sign-in at an
 //! address, the model picker, a prompt and a revert, which opens the session
@@ -52,7 +53,7 @@ pub fn apply(app: &mut LiveApp, link: Link, submits: bool) {
         Link::SubmitPrompt { text } => prompt(app, &text, submits),
         Link::ConfirmRevert { session, prompt } => app.revert_link(session, prompt),
         other => {
-            tracing::info!(link = ?other, "a link to something this window does not have was ignored")
+            tracing::info!(link = ?other, "a link to something this window does not have was ignored");
         },
     }
 }

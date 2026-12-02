@@ -208,9 +208,11 @@ pub struct DrivePreview {
     pub threads: PreviewThreads,
 }
 
-/// The folder the sync keeps the Drive in on this device: `path` once the
-/// person chose one, `choosing` while the system's folder dialog is open
-/// or the choice is being saved, and why the last choice did not hold.
+/// The folder the sync keeps the Drive in on this device:
+///
+/// `path` once the person chose one, `choosing` while the system's folder
+/// dialog is open or the choice is being saved, and why the last choice did not
+/// hold.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct SyncFolder {
     pub path: Option<String>,

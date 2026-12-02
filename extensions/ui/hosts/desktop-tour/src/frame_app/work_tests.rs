@@ -51,7 +51,7 @@ fn an_answered_proposal_leaves_the_review_and_accept_all_clears_it() {
     assert_eq!(app.work.cards(fixtures::DOCUMENT).len(), 1);
     let document = fixtures::DOCUMENT.to_owned();
     work(&mut app, WorkIntent::AcceptAllProposals { document });
-    assert!(app.work.cards(fixtures::DOCUMENT).is_empty());
+    assert_eq!(app.work.cards(fixtures::DOCUMENT), []);
     assert!(app.work.pane.bound().is_some(), "the document stays bound");
 }
 
@@ -103,7 +103,7 @@ fn the_open_list_follows_selection_close_and_the_tab_chords() {
     apply(&mut app, FrameIntent::CloseOtherSessions(session_id(3)));
     apply(&mut app, FrameIntent::CloseSession(session_id(3)));
     assert_eq!(app.frame.main, MainArea::Home);
-    assert!(app.opened.ids().is_empty());
+    assert_eq!(app.opened.ids(), []);
 }
 
 #[test]

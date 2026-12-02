@@ -11,7 +11,7 @@ use crate::android_res::{CLOSE, OPEN, xml_header};
 use crate::error::Error;
 use crate::web::Stamp;
 
-pub const ROLES: &[&str] = &[
+pub(crate) const ROLES: &[&str] = &[
     "surface.app",
     "surface.panel",
     "surface.raised",
@@ -33,7 +33,11 @@ pub const ROLES: &[&str] = &[
 // theme_neutral_* colours; the roles above are the names every theme has.
 const RAMP: &str = "warm";
 
-pub fn neutrals_xml(theme: &ResolvedTheme, stamp: &Stamp, dark: bool) -> Result<String, Error> {
+pub(crate) fn neutrals_xml(
+    theme: &ResolvedTheme,
+    stamp: &Stamp,
+    dark: bool,
+) -> Result<String, Error> {
     let scheme = if dark { &theme.dark } else { &theme.light };
     let mut out = xml_header(stamp);
     out.push_str(OPEN);

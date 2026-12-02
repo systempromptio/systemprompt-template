@@ -1,6 +1,7 @@
-//! The sign-in gate: the stage ui-views draws, reduced from the accounts,
-//! the probe of the address typed and the browser sign-in's outcome. Every
-//! failure lands on the stage that names it (N11), and an instance that
+//! The sign-in gate: the stage ui-views draws, reduced from the accounts, the
+//! probe of the address typed and the browser sign-in's outcome.
+//!
+//! Every failure lands on the stage that names it (N11), and an instance that
 //! serves no harness is named at its address, before any credential.
 
 use systemprompt_device::accounts::{AccountsSnapshot, ProbeResult, ProbedInstance};
@@ -15,9 +16,10 @@ use systemprompt_ui_views::transcript::RowRef;
 use super::destinations::withheld;
 use super::{Effect, LiveApp};
 
-/// Where signing in stands, the instance the last probe found, and whether
-/// the gate is over the window because the signed-in instance will not work
-/// (`down`, set by `instance_down`), so it lets go when that instance
+/// Where signing in stands, the instance the last probe found,
+///
+/// and whether the gate is over the window because the signed-in instance will
+/// not work (`down`, set by `instance_down`), so it lets go when that instance
 /// answers again.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Gate {
@@ -123,6 +125,10 @@ fn browser(gate: &Gate, waiting: bool) -> SignInStage {
         })
 }
 
+#[expect(
+    clippy::match_same_arms,
+    reason = "the arms name distinct cases that agree today"
+)]
 pub fn apply(app: &mut LiveApp, intent: SignInIntent) {
     let Some(gate) = app.gate.as_mut() else {
         return;

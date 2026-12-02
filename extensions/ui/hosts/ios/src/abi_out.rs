@@ -1,5 +1,5 @@
 //! The C ABI's queries and settings: focus and the focused field for the
-//! text responder, the accessibility list and its actions for VoiceOver,
+//! text responder, the accessibility list and its actions for `VoiceOver`,
 //! system settings in, and haptics and URL requests out.
 
 use std::ffi::c_char;
@@ -11,7 +11,7 @@ use crate::keyboard::KeyboardMotion;
 
 #[repr(C)]
 #[derive(Debug, Default, Clone, Copy)]
-pub struct SpRect {
+pub(crate) struct SpRect {
     pub x: f32,
     pub y: f32,
     pub width: f32,
@@ -29,22 +29,16 @@ impl From<[f32; 4]> for SpRect {
     }
 }
 
-/// The focused element's key, or null when nothing keyed has focus.
-///
-/// # Safety
-/// `host` is a live host.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn sp_ui_focus_key(host: *mut SpHost) -> *mut c_char {
+pub(crate) unsafe extern "C" fn sp_ui_focus_key(host: *mut SpHost) -> *mut c_char {
     with(host, None, |driver| driver.focus().0.key.clone()).map_or(std::ptr::null_mut(), text_out)
 }
 
-/// The focused field's text (null for none or a secure field) with its
-/// selection in UTF-16 units written to `selection` (two values).
-///
-/// # Safety
-/// `host` is a live host; `selection` is null or writable for two `u32`.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn sp_ui_focused_text(host: *mut SpHost, selection: *mut u32) -> *mut c_char {
+pub(crate) unsafe extern "C" fn sp_ui_focused_text(
+    host: *mut SpHost,
+    selection: *mut u32,
+) -> *mut c_char {
     let Some(field) = with(host, None, |driver| driver.field()) else {
         return std::ptr::null_mut();
     };
@@ -61,13 +55,8 @@ pub unsafe extern "C" fn sp_ui_focused_text(host: *mut SpHost, selection: *mut u
     field.text.map_or(std::ptr::null_mut(), text_out)
 }
 
-/// The focused element's rectangle and caret in view points; false when
-/// nothing has focus. A field without a caret reports a zero caret.
-///
-/// # Safety
-/// `host` is a live host; `field` and `caret` are null or writable.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn sp_ui_focus_rects(
+pub(crate) unsafe extern "C" fn sp_ui_focus_rects(
     host: *mut SpHost,
     field: *mut SpRect,
     caret: *mut SpRect,
@@ -87,13 +76,11 @@ pub unsafe extern "C" fn sp_ui_focus_rects(
     true
 }
 
-/// The accessibility list as JSON (`{"generation", "items"}`), rebuilt now;
-/// `changed` says whether it differs from the last one returned.
-///
-/// # Safety
-/// `host` is a live host; `changed` is null or writable.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn sp_ui_a11y_snapshot(host: *mut SpHost, changed: *mut bool) -> *mut c_char {
+pub(crate) unsafe extern "C" fn sp_ui_a11y_snapshot(
+    host: *mut SpHost,
+    changed: *mut bool,
+) -> *mut c_char {
     let (json, moved) = with(host, (String::from("{}"), false), |driver| {
         driver.accessibility()
     });
@@ -104,14 +91,8 @@ pub unsafe extern "C" fn sp_ui_a11y_snapshot(host: *mut SpHost, changed: *mut bo
     text_out(json)
 }
 
-/// Runs a VoiceOver action on item `index` of the last snapshot: 0 activate,
-/// 1 focus, 2 increment, 3 decrement, 4 set value (`value`), 5 scroll into
-/// view. True when Rune took it; the next frame applies it.
-///
-/// # Safety
-/// `host` is a live host; `value` is null or a NUL-terminated string.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn sp_ui_a11y_action(
+pub(crate) unsafe extern "C" fn sp_ui_a11y_action(
     host: *mut SpHost,
     index: u32,
     action: u8,
@@ -135,26 +116,18 @@ fn setting(host: *mut SpHost, setting: Setting) {
     with(host, (), |driver| driver.setting(setting));
 }
 
-/// # Safety
-/// `host` is a live host.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn sp_ui_set_dark(host: *mut SpHost, dark: bool) {
+pub(crate) unsafe extern "C" fn sp_ui_set_dark(host: *mut SpHost, dark: bool) {
     setting(host, Setting::Dark(dark));
 }
 
-/// # Safety
-/// `host` is a live host.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn sp_ui_set_reduced_motion(host: *mut SpHost, reduced: bool) {
+pub(crate) unsafe extern "C" fn sp_ui_set_reduced_motion(host: *mut SpHost, reduced: bool) {
     setting(host, Setting::ReducedMotion(reduced));
 }
 
-/// The view's safe area in points.
-///
-/// # Safety
-/// `host` is a live host.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn sp_ui_set_safe_area(
+pub(crate) unsafe extern "C" fn sp_ui_set_safe_area(
     host: *mut SpHost,
     top: f32,
     right: f32,
@@ -164,38 +137,25 @@ pub unsafe extern "C" fn sp_ui_set_safe_area(
     setting(host, Setting::SafeArea([top, right, bottom, left]));
 }
 
-/// How far the on-screen keyboard overlaps the view's bottom, in points.
-///
-/// # Safety
-/// `host` is a live host.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn sp_ui_set_keyboard_inset(host: *mut SpHost, points: f32) {
+pub(crate) unsafe extern "C" fn sp_ui_set_keyboard_inset(host: *mut SpHost, points: f32) {
     setting(host, Setting::KeyboardInset(points));
 }
 
-/// The keyboard animation the next inset belongs to, from the keyboard
-/// notification: `duration` in seconds
-/// (`UIKeyboardAnimationDurationUserInfoKey`) and `curve` as
-/// `UIKeyboardAnimationCurveUserInfoKey`'s raw value. The shell calls this
-/// before `sp_ui_set_keyboard_inset`.
-///
-/// # Safety
-/// `host` is a live host.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn sp_ui_set_keyboard_motion(host: *mut SpHost, duration: f64, curve: i64) {
+pub(crate) unsafe extern "C" fn sp_ui_set_keyboard_motion(
+    host: *mut SpHost,
+    duration: f64,
+    curve: i64,
+) {
     setting(
         host,
         Setting::KeyboardMotion(KeyboardMotion::from_uikit(duration, curve)),
     );
 }
 
-/// The last keyboard animation's duration in seconds and its curve's raw
-/// value into `duration` and `curve`; false when none was reported.
-///
-/// # Safety
-/// `host` is a live host; `duration` and `curve` are null or writable.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn sp_ui_keyboard_motion(
+pub(crate) unsafe extern "C" fn sp_ui_keyboard_motion(
     host: *mut SpHost,
     duration: *mut f64,
     curve: *mut i64,
@@ -216,13 +176,12 @@ pub unsafe extern "C" fn sp_ui_keyboard_motion(
     true
 }
 
-/// Moves up to `capacity` haptic codes (`crate::haptics`) into `out`,
-/// oldest first; returns how many.
-///
-/// # Safety
-/// `host` is a live host; `out` is writable for `capacity` bytes.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn sp_ui_take_haptics(host: *mut SpHost, out: *mut u8, capacity: u32) -> u32 {
+pub(crate) unsafe extern "C" fn sp_ui_take_haptics(
+    host: *mut SpHost,
+    out: *mut u8,
+    capacity: u32,
+) -> u32 {
     if out.is_null() {
         return 0;
     }
@@ -233,12 +192,8 @@ pub unsafe extern "C" fn sp_ui_take_haptics(host: *mut SpHost, out: *mut u8, cap
     u32::try_from(n).unwrap_or(0)
 }
 
-/// The URLs Rune asked to open since the last call, one per line, or null.
-///
-/// # Safety
-/// `host` is a live host.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn sp_ui_take_urls(host: *mut SpHost) -> *mut c_char {
+pub(crate) unsafe extern "C" fn sp_ui_take_urls(host: *mut SpHost) -> *mut c_char {
     let urls = with(host, Vec::new(), |driver| driver.take_urls());
     if urls.is_empty() {
         return std::ptr::null_mut();

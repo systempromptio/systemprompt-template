@@ -39,7 +39,10 @@ fn one_loop_runs_while_busy_and_none_when_idle() {
         loops::check(&running(false, &["header/run"], false)).is_err(),
         "idle and moving"
     );
-    assert!(check(&running(false, &["header/run"], false)).is_err_and(|e| e.starts_with("N1")));
+    assert!(
+        check(&running(false, &["header/run"], false))
+            .is_err_and(|e| e.to_string().starts_with("N1"))
+    );
 }
 
 // Why: the ambient wash on the splash and the empty session page is the one
@@ -188,7 +191,7 @@ fn no_signature_moment_is_drawn_with_effects_off_or_reduced_motion() {
     still.witness.looping = vec!["splash/ambient-wash".to_owned()];
     assert!(signature::check(&still).is_err(), "a loop with effects off");
     let glow = page("dock-frame", "arrival-glow", false);
-    assert!(check(&glow).is_err_and(|e| e.starts_with("N1")));
+    assert!(check(&glow).is_err_and(|e| e.to_string().starts_with("N1")));
 }
 
 // Why: the Surfaces figure stands still with effects off or under reduced

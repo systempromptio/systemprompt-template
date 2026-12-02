@@ -28,7 +28,7 @@ use super::{FrameApp, apply, work_view};
 const SEARCH: &str = "Search sessions";
 const SEARCH_HINT: &str = "Search";
 
-fn app_menu(app: &mut FrameApp) -> &mut bool {
+const fn app_menu(app: &mut FrameApp) -> &mut bool {
     &mut app.app_menu
 }
 
@@ -94,6 +94,10 @@ fn reading(app: &FrameApp, t: &'static Tokens, size: SizeClass) -> (El, Option<E
     )
 }
 
+#[expect(
+    clippy::too_many_lines,
+    reason = "one element tree or match, read top to bottom"
+)]
 pub fn view(app: &FrameApp, cx: &mut Cx<FrameApp>) -> El {
     let t = app.tokens(cx.system_dark());
     // Why: a window reads its width from the frame's own layout; a tour cell
@@ -135,7 +139,7 @@ pub fn view(app: &FrameApp, cx: &mut Cx<FrameApp>) -> El {
         .placeholder(SEARCH_HINT)
         .input_key("search-field")
         .view(t, &app.search, |s: &mut FrameApp| &mut s.search);
-    let side = SidebarParts {
+    let extent = SidebarParts {
         destinations: &destinations,
         search: Some(search),
         filter: None,
@@ -151,7 +155,7 @@ pub fn view(app: &FrameApp, cx: &mut Cx<FrameApp>) -> El {
         ..ListExtras::default()
     };
     let mut layer = Vec::new();
-    let drawn = sidebar_layered(t, &app.sidebar, side, &extras, size, apply, &mut layer);
+    let drawn = sidebar_layered(t, &app.sidebar, extent, &extras, size, apply, &mut layer);
     let mut model = app.frame.clone();
     model.sidebar_open = open;
     let (main, docked) = reading(app, t, size);

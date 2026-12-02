@@ -148,6 +148,7 @@ fn a_text_fields_edge_reaches_non_text_contrast_on_every_ground() {
 }
 
 #[test]
+#[expect(clippy::float_cmp, reason = "exact equality is what the test asserts")]
 fn every_surface_takes_one_small_radius_in_every_theme() {
     for (name, t) in every() {
         for notch in [Notch::Small, Notch::Medium, Notch::Large] {

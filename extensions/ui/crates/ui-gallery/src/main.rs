@@ -7,6 +7,11 @@
 //!                         process and check (or rewrite) the expectations
 //!   --out <dir>           where the tour writes trees (default target/tour)
 //!   --expect <dir>        the expectations (default this crate's expect/)
+#![expect(
+    clippy::print_stdout,
+    clippy::print_stderr,
+    reason = "the binary's command-line output and exit code"
+)]
 
 use std::path::PathBuf;
 use std::sync::OnceLock;
@@ -120,6 +125,10 @@ fn init() -> Gallery {
     Gallery::new(story, brand, browsing)
 }
 
+#[expect(
+    clippy::map_err_ignore,
+    reason = "OnceLock::set hands back the rejected value, not a cause"
+)]
 fn open(mut cli: Cli) -> Result<(), String> {
     let scene = cli.scene.as_deref().and_then(find);
     if let Some((_, story)) = scene

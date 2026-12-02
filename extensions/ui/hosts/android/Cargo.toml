@@ -13,6 +13,7 @@ name = "systemprompt_ui_android"
 crate-type = ["cdylib", "rlib"]
 
 [dependencies]
+tracing = { workspace = true }
 systemprompt-ui-components = { workspace = true }
 systemprompt-ui-phone = { workspace = true }
 systemprompt-mobile = { workspace = true, features = ["chat", "runs", "approvals", "inbox", "documents", "preferences"] }

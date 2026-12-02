@@ -6,6 +6,10 @@ use crate::theme::rune::{El, ScrollSpec, col};
 use crate::theme::rune_kit::{ScrollBar, ScrollBarStyle};
 
 /// A scroll viewport that fills the space its parent gives it.
+#[expect(
+    missing_debug_implementations,
+    reason = "Rune elements and callbacks have no Debug"
+)]
 pub struct ScrollArea {
     key: String,
     label: Option<String>,

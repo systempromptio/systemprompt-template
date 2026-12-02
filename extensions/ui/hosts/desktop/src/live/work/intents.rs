@@ -1,7 +1,9 @@
-//! The working pane's presses: each answered on the state
-//! at once, with what needs the services queued as an effect, as
-//! `live::intents` answers the frame's. A move of the pane ends in
-//! [`super::follow`], which sends the binding and the watch that follow.
+//! The working pane's presses: each answered on the state at once, with what
+//! needs the services queued as an effect, as `live::intents` answers the
+//! frame's.
+//!
+//! A move of the pane ends in [`super::follow`], which sends the binding and
+//! the watch that follow.
 
 use systemprompt_identifiers::DocumentId;
 use systemprompt_ui_views::drive::ProposalState;

@@ -25,6 +25,7 @@ pub fn governance_bindings() -> Vec<Binding<GovernanceIntent>> {
         chord(GovernanceIntent::OpenRule, "Enter"),
         palette(GovernanceIntent::OpenRule, strings::CMD_RULE),
         palette(GovernanceIntent::OpenRules, strings::CMD_RULES),
+        palette(GovernanceIntent::OpenDecision, "Open this decision"),
         chord(GovernanceIntent::RetryLoad, "Mod+R"),
         palette(GovernanceIntent::RetryLoad, strings::CMD_RETRY),
     ]

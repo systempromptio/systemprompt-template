@@ -1,8 +1,9 @@
-//! The `Info.plist` of the macOS bundle, rendered from this build's
-//! identity so the bundle and the binary inside it always name the same app,
-//! version and URL scheme. `harness --info-plist` prints it for
-//! `packaging/harness/macos/bundle.sh`; it is plain text on every system so
-//! the bundle can be checked from any host.
+//! The `Info.plist` of the macOS bundle, rendered from this build's identity so
+//! the bundle and the binary inside it always name the same app, version and
+//! URL scheme.
+//!
+//! `harness --info-plist` prints it for `packaging/harness/macos/bundle.sh`; it
+//! is plain text on every system so the bundle can be checked from any host.
 
 use super::Identity;
 

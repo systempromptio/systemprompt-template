@@ -1,10 +1,10 @@
-//! The bridge between the window and the tokio side. The window's state
-//! queues [`Effect`]s; [`settle`] hands them to the runtime, and every
-//! result, store change, engine event and account or sync change comes
-//! back through Rune's `AppHandle::update`, which applies it on the UI
+//! The bridge between the window and the tokio side.
+//!
+//! The window's state queues [`Effect`]s; [`settle`] hands them to the runtime,
+//! and every result, store change, engine event and account or sync change
+//! comes back through Rune's `AppHandle::update`, which applies it on the UI
 //! thread and wakes the window. Feeds are drained in batches at most once a
-//! frame, so a streaming reply costs one update per frame, not one per
-//! token.
+//! frame, so a streaming reply costs one update per frame, not one per token.
 
 use std::sync::OnceLock;
 use std::time::Duration;
@@ -28,6 +28,10 @@ const CHOOSE_PROJECT: &str = "Choose a folder";
 // Why: how long a message's Copy reads Copied.
 const COPIED_FOR: Duration = Duration::from_millis(1500);
 
+#[expect(
+    missing_debug_implementations,
+    reason = "Rune elements and callbacks have no Debug"
+)]
 pub struct ServiceLink {
     pub services: Services,
     pub(super) runtime: Handle,
@@ -36,6 +40,10 @@ pub struct ServiceLink {
 
 static LINK: OnceLock<ServiceLink> = OnceLock::new();
 
+#[expect(
+    clippy::map_err_ignore,
+    reason = "OnceLock::set hands back the rejected value, not a cause"
+)]
 pub fn connect(
     services: Services,
     runtime: Handle,
@@ -94,6 +102,10 @@ impl ServiceLink {
         self.runtime.spawn(async move { self.post(job.await) });
     }
 
+    #[expect(
+        clippy::too_many_lines,
+        reason = "one element tree or match, read top to bottom"
+    )]
     pub fn run(&'static self, effect: Effect) {
         tracing::debug!(effect = ?std::mem::discriminant(&effect), "an effect leaves the window");
         let s = &self.services;
@@ -112,7 +124,7 @@ impl ServiceLink {
                 effect,
             )),
             Effect::Rules(effect) => {
-                self.spawn(async move { rules::run(&s.layout, &s.paths.engine(), effect) })
+                self.spawn(async move { rules::run(&s.layout, &s.paths.engine(), effect) });
             },
             Effect::Servers(effect) => {
                 let offered = settings_servers::offered_names(s.governance.as_ref());

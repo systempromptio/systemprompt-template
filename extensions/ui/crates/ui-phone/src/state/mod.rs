@@ -256,7 +256,7 @@ impl PhoneState {
     // Why: the keyboard's next animation as the host reports it before the
     // inset moves: `duration` in seconds and UIKit's `curve` raw value.
     // Docked bottoms then follow the keyboard on it.
-    pub fn set_keyboard_motion(&mut self, duration: f32, curve: u32) {
+    pub const fn set_keyboard_motion(&mut self, duration: f32, curve: u32) {
         let duration = if duration.is_finite() {
             duration.max(0.0)
         } else {
@@ -275,6 +275,7 @@ impl PhoneState {
         self.client.as_ref()
     }
 
+    #[expect(clippy::needless_pass_by_ref_mut, reason = "a Rune view signature")]
     pub(crate) fn attach_waker(&mut self, waker: Waker) {
         if let Some(client) = &self.client {
             client.set_waker(waker);

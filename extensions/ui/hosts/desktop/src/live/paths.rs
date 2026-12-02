@@ -1,7 +1,8 @@
-//! Every file the live app keeps, under the brand's data root: the session
-//! store and the accounts the old shell kept (same names, so a sign-in made
-//! there carries over), and the window and the unsent drafts this host saves
-//! when it quits.
+//! Every file the live app keeps, under the brand's data root:
+//!
+//! the session store and the accounts the old shell kept (same names, so a
+//! sign-in made there carries over), and the window and the unsent drafts this
+//! host saves when it quits.
 
 use std::io;
 use std::path::PathBuf;

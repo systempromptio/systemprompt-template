@@ -32,7 +32,7 @@ impl LiveApp {
     pub(in super::super) fn on_drive(&mut self, event: DriveEvent) {
         match event {
             DriveEvent::Folders(Ok(folders)) => {
-                self.drive.browse.folders = DriveLoad::Ready(folder_tree(&folders))
+                self.drive.browse.folders = DriveLoad::Ready(folder_tree(&folders));
             },
             DriveEvent::Folders(Err(problem)) => {
                 self.drive.browse.folders = DriveLoad::Failed(failure_of(problem));

@@ -31,6 +31,7 @@ pub type SessionMenuAccess<S> = fn(&mut S) -> &mut Option<String>;
 
 /// The key of the session menu that is open, and the lens its triggers,
 /// its choices and Escape set.
+#[derive(Debug)]
 pub struct SessionMenu<'a, S> {
     pub open: Option<&'a str>,
     pub access: SessionMenuAccess<S>,
@@ -118,6 +119,7 @@ pub(crate) fn toggle_menu(slot: &mut Option<String>, key: &str) {
 
 // Why: `lead` carries the items a place adds above the session's own (an
 // open session's Close and Close others).
+#[expect(clippy::too_many_arguments, reason = "view parameters, to bundle")]
 pub(crate) fn session_menu_at<S: 'static>(
     t: &Tokens,
     (place, id): (MenuPlace, &SessionId),
@@ -173,6 +175,7 @@ pub(crate) fn session_menu_at<S: 'static>(
 // Why: an open session's menu opens on a secondary press over its row in
 // the sidebar, with Close and, beside other open sessions, Close others
 // above the session's own items.
+#[expect(clippy::too_many_arguments, reason = "view parameters, to bundle")]
 pub(crate) fn open_menu<S: 'static>(
     t: &Tokens,
     id: &SessionId,

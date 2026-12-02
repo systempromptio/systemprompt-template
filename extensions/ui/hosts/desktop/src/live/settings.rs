@@ -1,10 +1,12 @@
-//! The Settings destination: the page ui-views draws (`settings`), fed
-//! from the live state. The account and its instance with Switch and Sign
-//! out, the default model (the one the composer sends to), the colour
-//! scheme (applied at once and written to the window file as it changes),
-//! the shortcuts sheet and the build's facts with a copy for a support
-//! request. Settings opens from its row in the destinations and from the
-//! account row's instance button, which lands on the account section.
+//! The Settings destination: the page ui-views draws (`settings`), fed from the
+//! live state.
+//!
+//! The account and its instance with Switch and Sign out, the default model
+//! (the one the composer sends to), the colour scheme (applied at once and
+//! written to the window file as it changes), the shortcuts sheet and the
+//! build's facts with a copy for a support request. Settings opens from its row
+//! in the destinations and from the account row's instance button, which lands
+//! on the account section.
 //!
 //! The permission rules are read from the settings files and written to
 //! the user's (`rules`). What this window cannot do is refused where it is
@@ -52,11 +54,12 @@ pub const OFFERS: SettingsOffers<'static> = SettingsOffers {
 };
 const SIGNED_OUT: &str = "Not signed in";
 
-/// What settings holds between frames: the open section (none at Compact
-/// shows the list), the colour scheme and the one last written, each
-/// control's save, the rule being written, the rules as last read, the
-/// shortcut search, why the last account action failed, and the layout
-/// and the look, each with the one last written.
+/// What settings holds between frames:
+///
+/// the open section (none at Compact shows the list), the colour scheme and the
+/// one last written, each control's save, the rule being written, the rules as
+/// last read, the shortcut search, why the last account action failed, and the
+/// layout and the look, each with the one last written.
 #[derive(Debug, Clone, Default)]
 pub struct SettingsState {
     pub section: Option<SettingsSection>,

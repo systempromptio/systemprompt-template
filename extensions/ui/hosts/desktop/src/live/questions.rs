@@ -1,10 +1,11 @@
-//! The questions' side of the live state: every question the open session
-//! waits on is held by the docks once, with its options, its own-words
-//! field where a question takes one, Answer and Skip. An answer or a skip
-//! this window sent leaves the docks once the engine takes it, and comes
-//! back with its cause when the engine no longer waits; a question answered
-//! or timed out elsewhere leaves the docks. An answer in flight is the
-//! question's phase.
+//! The questions' side of the live state: every question the open session waits
+//! on is held by the docks once, with its options, its own-words field where a
+//! question takes one, Answer and Skip.
+//!
+//! An answer or a skip this window sent leaves the docks once the engine takes
+//! it, and comes back with its cause when the engine no longer waits; a
+//! question answered or timed out elsewhere leaves the docks. An answer in
+//! flight is the question's phase.
 
 use systemprompt_engine::run::{QuestionAsk, QuestionId};
 use systemprompt_ui_views::docks::{AnswerPhase, DockRequest, PendingQuestion};
@@ -20,8 +21,6 @@ fn pending(ask: &QuestionAsk) -> PendingQuestion {
 }
 
 impl LiveApp {
-    // Why: a held question the engine no longer lists, with no answer of
-    // this window's in flight, was settled elsewhere and leaves.
     pub(super) fn dock_questions(&mut self) {
         let Some(open) = self.open.as_ref() else {
             return;
@@ -80,9 +79,6 @@ impl LiveApp {
         });
     }
 
-    // Why: once the engine takes the answer the question is no longer
-    // waited on; it leaves the open session's list too, so the docks are
-    // not asked it again before the engine's own word arrives.
     pub(super) fn answered(&mut self, call: &str, accepted: bool) {
         if !accepted {
             self.dock.refuse(call, ANSWER_LAPSED);

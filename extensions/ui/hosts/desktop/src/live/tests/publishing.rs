@@ -56,7 +56,7 @@ fn an_instance_that_admits_none_attaches_nothing_and_shows_no_fact() {
     let mut app = signed_in();
     app.on(Event::Publishing(PublishingEvent::Admitted(false)));
     intents::frame(&mut app, FrameIntent::SelectSession(session(1)));
-    assert!(publishing(&app.take_effects()).is_empty());
+    assert_eq!(publishing(&app.take_effects()).len(), 0);
     heard(&mut app, &session(1), PublishState::Synced);
     assert_eq!(app.record_fact(), None);
     assert!(
@@ -74,7 +74,7 @@ fn opening_a_session_attaches_it_once() {
         vec![PublishingEffect::Attach(session(2))]
     );
     intents::frame(&mut app, FrameIntent::SelectSession(session(2)));
-    assert!(publishing(&app.take_effects()).is_empty());
+    assert_eq!(publishing(&app.take_effects()).len(), 0);
     assert!(app.publishing.is_attached(&session(2)));
 }
 
@@ -98,7 +98,7 @@ fn a_running_session_stays_published_after_its_tab_closes() {
     app.take_effects();
     app.statuses.insert(session(4), RunStatus::Busy);
     app.close_session(&session(4));
-    assert!(publishing(&app.take_effects()).is_empty());
+    assert_eq!(publishing(&app.take_effects()).len(), 0);
     app.statuses.insert(session(4), RunStatus::Idle);
     assert_eq!(
         publishing(&app.take_effects()),

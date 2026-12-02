@@ -34,9 +34,9 @@ fn label(t: &Tokens, words: &str, size: SizeClass) -> El {
 
 fn badge(t: &Tokens, name: &str, size: SizeClass) -> El {
     let k = &t.kit;
-    let side = t.icons.md;
+    let extent = t.icons.md;
     el().key("project-badge")
-        .size(side, side)
+        .size(extent, extent)
         .center()
         .radius(t.layout.control_radius)
         .fill(k.c.bg_inverse)
@@ -80,6 +80,7 @@ fn project<S: 'static>(t: &Tokens, name: &str, size: SizeClass, open: Option<fn(
 
 // Why: a fact rather than a control: a quiet fill at the control radius
 // with its glyph, so it reads as context beside the pressable project.
+#[expect(clippy::too_many_arguments, reason = "view parameters, to bundle")]
 fn fact(
     t: &Tokens,
     key: &str,
@@ -105,26 +106,34 @@ fn fact(
 }
 
 #[must_use]
-pub fn context<S: 'static>(t: &Tokens, parts: &EmptyParts<S>, size: SizeClass) -> Option<El> {
+pub(crate) fn context<S: 'static>(
+    t: &Tokens,
+    parts: &EmptyParts<S>,
+    size: SizeClass,
+) -> Option<El> {
     let project_name = parts.project.as_deref()?;
-    let branch = match parts.branch.as_deref() {
-        Some(name) => fact(
-            t,
-            "empty-branch",
-            &glyphs::GIT_BRANCH,
-            name,
-            strings::branch(name),
-            size,
-        ),
-        None => fact(
-            t,
-            "empty-branch",
-            &glyphs::MONITOR,
-            strings::NO_GIT,
-            strings::NO_GIT_LABEL.to_owned(),
-            size,
-        ),
-    };
+    let branch = parts.branch.as_deref().map_or_else(
+        || {
+            fact(
+                t,
+                "empty-branch",
+                &glyphs::MONITOR,
+                strings::NO_GIT,
+                strings::NO_GIT_LABEL.to_owned(),
+                size,
+            )
+        },
+        |name| {
+            fact(
+                t,
+                "empty-branch",
+                &glyphs::GIT_BRANCH,
+                name,
+                strings::branch(name),
+                size,
+            )
+        },
+    );
     let agent = parts.agent.as_deref().map(|name| {
         fact(
             t,

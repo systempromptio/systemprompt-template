@@ -100,6 +100,10 @@ fn selecting_a_pane_tab_opens_it_in_the_pane() {
     );
 }
 
+#[expect(
+    clippy::option_option,
+    reason = "the outer None is no layer, the inner None no badge"
+)]
 fn inbox_badge(app: &LiveApp) -> Option<Option<usize>> {
     let t = current().tokens(false);
     layers::pane(app, t, SizeClass::Regular).and_then(|layer| {

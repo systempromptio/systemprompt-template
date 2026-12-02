@@ -1,8 +1,8 @@
-//! The Brain page's presses and effects: a fact pushed on the working pane
-//! or closed, a
-//! proposal accepted or rejected, the filters, search, Load more and Retry
-//! applied to the live state, and each effect carried out on the brain
-//! extension's service.
+//! The Brain page's presses and effects:
+//!
+//! a fact pushed on the working pane or closed, a proposal accepted or
+//! rejected, the filters, search, Load more and Retry applied to the live
+//! state, and each effect carried out on the brain extension's service.
 
 use systemprompt_harness::client::screen::brain::{
     BrainFailure, Decision, FactDetail, FactFilter, Load,

@@ -1,13 +1,17 @@
 //! The desktop shell: the one header row over three columns at Regular and
-//! Wide, its zones lined up with them (the app menu in its lead, the page's
-//! layer in its centre, the working pane's layer in its trail): the
-//! sidebar (the open sessions at its head, Home, the project's
-//! sessions, the destinations and the account), the conversation always in
-//! the centre (the open session's transcript over the docked composer, the
-//! empty session's centred composer, or Home), and the working pane on the
-//! right, as the fit shares out the window's width. Settings is a whole page
-//! beside the sidebar. At Compact the sidebar is a drawer and the pane a
-//! pushed page over the conversation.
+//! Wide.
+//!
+//! The header's zones line up with the columns (the app menu in its lead, the
+//! page's layer in its centre, the working pane's layer in its trail):
+//!
+//! the sidebar (the open sessions at its head, Home, the project's sessions,
+//! the destinations and the account), the conversation always in the centre
+//! (the open session's transcript over the docked composer, the empty session's
+//! centred composer, or Home), and the working pane on the right, as the fit
+//! shares out the window's width.
+//!
+//! Settings is a whole page beside the sidebar. At Compact the sidebar is a
+//! drawer and the pane a pushed page over the conversation.
 
 use systemprompt_harness::client::screen::frame::TitleBarModel;
 use systemprompt_ui_views::components::theme::Tokens;
@@ -27,10 +31,15 @@ use super::shell_head::{bar_fit, extended_header, header, menu};
 use super::update::view::BarParts;
 use super::{LiveApp, Page, session_menu, settings, work};
 
-/// What the view hands the shell: the bar's status, the project's name, the
-/// search field, the destinations, whether an account is signed in, reduced
-/// motion, the window's width, which the fit shares out, and what the
-/// window's own buttons take at the header row's trailing edge.
+/// What the view hands the shell: the bar's status,
+///
+/// the project's name, the search field, the destinations, whether an account
+/// is signed in, reduced motion, the window's width, which the fit shares out,
+/// and what the window's own buttons take at the header row's trailing edge.
+#[expect(
+    missing_debug_implementations,
+    reason = "Rune elements and callbacks have no Debug"
+)]
 pub struct Shell<'a> {
     pub status: TitleBarStatus<'a>,
     pub project: Option<&'a str>,
@@ -49,7 +58,7 @@ fn switch_project(s: &mut LiveApp) {
     );
 }
 
-fn account_menu(s: &mut LiveApp) -> &mut bool {
+const fn account_menu(s: &mut LiveApp) -> &mut bool {
     &mut s.account_menu
 }
 
@@ -166,6 +175,7 @@ fn centre(
 // order Ctrl+Tab walks them, Home marked while it is the page, the search
 // field, the project's sessions, the destinations and the account row,
 // whose menu and the open sessions' menus open into the window's layer.
+#[expect(clippy::too_many_arguments, reason = "view parameters, to bundle")]
 fn sidebar(
     app: &LiveApp,
     t: &'static Tokens,
@@ -187,7 +197,7 @@ fn sidebar(
             .then(|| menu(app, shell.destinations, shell.status.offers())),
         ..ListExtras::default()
     };
-    let side = SidebarParts {
+    let extent = SidebarParts {
         destinations: shell.destinations,
         search: Some(shell.search),
         filter: None,
@@ -199,7 +209,7 @@ fn sidebar(
     sidebar_layered(
         t,
         &app.sidebar_rows(),
-        side,
+        extent,
         &extras,
         size,
         intents::frame,

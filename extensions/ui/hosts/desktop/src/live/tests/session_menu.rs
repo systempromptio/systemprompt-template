@@ -55,7 +55,7 @@ fn delete_waits_for_confirmation_and_can_be_cancelled() {
 #[test]
 fn a_deleted_open_session_leaves_the_list_its_tab_and_the_window() {
     let mut app = listed_and_open();
-    app.composer.draft = systemprompt_ui_views::components::theme::rune::TextEdit::new("unsent");
+    app.composer.draft = rune::TextEdit::new("unsent");
     app.on(Event::Deleted {
         id: session(2),
         result: Ok(true),
@@ -92,13 +92,7 @@ fn a_copy_takes_the_message_own_text_only() {
     let mut app = listed_and_open();
     let clock = IdClock::new();
     let user = UserMessage::new(&clock, session(2), "build", "claude-sonnet");
-    let reply = AssistantMessage::new(
-        &clock,
-        session(2),
-        user.id.clone(),
-        "build",
-        "claude-sonnet",
-    );
+    let reply = AssistantMessage::new(&clock, session(2), user.id, "build", "claude-sonnet");
     let text = |t: &str, synthetic: bool| {
         Part::new(
             &clock,

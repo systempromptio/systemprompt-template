@@ -1,8 +1,10 @@
-//! How the updater moves: a scheduled or manual check, what the check
-//! found, the download's progress and outcome, the install's, and the
-//! marker the last install left. Each step that fails goes back to the phase
-//! it started from with its cause in `error`; a manual check reports its
-//! outcome in a toast while the flyout is closed.
+//! How the updater moves: a scheduled or manual check, what the check found,
+//! the download's progress and outcome, the install's, and the marker the last
+//! install left.
+//!
+//! Each step that fails goes back to the phase it started from with its cause
+//! in `error`; a manual check reports its outcome in a toast while the flyout
+//! is closed.
 
 use chrono::Utc;
 use systemprompt_ui_views::components::feedback::Tone;
@@ -27,7 +29,7 @@ fn available(manifest: &ReleaseManifest) -> UpdatePhase {
 
 impl LiveApp {
     #[must_use]
-    pub fn update_enabled(&self) -> bool {
+    pub const fn update_enabled(&self) -> bool {
         self.update.policy.off.is_none()
     }
 
@@ -214,6 +216,10 @@ impl LiveApp {
         }
     }
 
+    #[expect(
+        clippy::needless_pass_by_value,
+        reason = "a callback signature takes it by value"
+    )]
     fn update_failed(&mut self, title: &str, failure: Failure, action: Option<UpdateAction>) {
         let cause = describe(&failure);
         self.update.error = Some(cause.clone());

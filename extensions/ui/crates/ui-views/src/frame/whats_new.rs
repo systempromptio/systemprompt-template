@@ -19,6 +19,7 @@ pub struct WhatsNew {
 
 /// How the dialog's answers reach the host: Done, Don't show these again,
 /// and a link in the notes the system could not open.
+#[derive(Debug)]
 pub struct WhatsNewHost<S> {
     pub done: fn(&mut S),
     pub mute: fn(&mut S),

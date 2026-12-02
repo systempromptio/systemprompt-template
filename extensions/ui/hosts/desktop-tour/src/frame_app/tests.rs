@@ -172,6 +172,10 @@ fn decision(app: &FrameApp, call: &str) -> Option<ApprovalDecision> {
 }
 
 #[test]
+#[expect(
+    clippy::large_stack_arrays,
+    reason = "a test fixture array, built once"
+)]
 fn the_transcript_never_holds_an_asking_approval() {
     let seeds = [
         seed_talk::approval(),

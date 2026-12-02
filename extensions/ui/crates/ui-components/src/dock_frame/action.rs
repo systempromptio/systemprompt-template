@@ -35,6 +35,10 @@ impl FrameActionKind {
 /// One button of the frame. `busy` disables it and marks it busy while
 /// its answer is in flight; `name` is its accessible name where the label
 /// alone is too short to say what it acts on.
+#[expect(
+    missing_debug_implementations,
+    reason = "Rune elements and callbacks have no Debug"
+)]
 pub struct FrameAction {
     key: String,
     label: String,

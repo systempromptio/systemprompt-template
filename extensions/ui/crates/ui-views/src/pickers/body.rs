@@ -21,12 +21,12 @@ use super::{PickerHost, PickerIntent, PickerItem, PickerKind, PickerList, Ranked
 use crate::transcript::{RowRef, explain};
 
 // Why: how many lines show before the list scrolls, the palette's nine.
-pub const VISIBLE: usize = 9;
+pub(crate) const VISIBLE: usize = 9;
 
 /// What the parts of the body share: the tokens (owned, since a virtual
 /// row is built later than the view that declares it), the picker, whether
 /// it is the model modal, and the host.
-pub struct PickerCtx<S> {
+pub(crate) struct PickerCtx<S> {
     pub t: Rc<Tokens>,
     pub key: String,
     pub kind: PickerKind,
@@ -37,7 +37,7 @@ pub struct PickerCtx<S> {
 
 // Why: a choice closes the picker, hands the host the item, and returns
 // focus to whatever opened it.
-pub fn choose<S>(host: PickerHost<S>, state: &mut S, tx: &mut Tx, id: &str) {
+pub(crate) fn choose<S>(host: PickerHost<S>, state: &mut S, tx: &mut Tx, id: &str) {
     let opener = (host.state)(state).close();
     (host.send)(state, PickerIntent::Choose(RowRef(id.to_owned())));
     if let Some(key) = opener {
@@ -46,7 +46,7 @@ pub fn choose<S>(host: PickerHost<S>, state: &mut S, tx: &mut Tx, id: &str) {
     }
 }
 
-pub fn loading<S>(ctx: &PickerCtx<S>) -> El {
+pub(crate) fn loading<S>(ctx: &PickerCtx<S>) -> El {
     let t = &*ctx.t;
     let s = &t.layout.space;
     let h = line_height(t, ctx.size, ctx.modal);
@@ -92,12 +92,12 @@ const SHORT: f32 = 0.67;
 // retry inside the panel (the frame's strip speaks for the connection); a
 // refusal blocks the choice, so it is a callout with its cause and next
 // step and nothing to retry.
-pub fn problem<S: 'static>(ctx: &PickerCtx<S>, list: &PickerList) -> El {
+pub(crate) fn problem<S: 'static>(ctx: &PickerCtx<S>, list: &PickerList) -> El {
     let t = &*ctx.t;
     let send = ctx.host.send;
     let key = format!("{}-problem", ctx.key);
-    let el = match list {
-        PickerList::Refused { cause } => Callout::new(
+    let el = if let PickerList::Refused { cause } = list {
+        Callout::new(
             key,
             CalloutTone::Warning,
             strings::POLICY_TITLE,
@@ -105,20 +105,19 @@ pub fn problem<S: 'static>(ctx: &PickerCtx<S>, list: &PickerList) -> El {
         )
         .next_step(strings::NEXT_POLICY)
         .size_class(ctx.size)
-        .build(t),
-        _ => {
-            let words = match list {
-                PickerList::Offline => strings::OFFLINE.to_owned(),
-                PickerList::Failed { cause } => explain(cause, strings::NEXT_LOAD),
-                _ => strings::LIST_FAILED.to_owned(),
-            };
-            InlineNotice::new(key, words)
-                .size_class(ctx.size)
-                .action(strings::RETRY, move |s: &mut S| {
-                    send(s, PickerIntent::Retry)
-                })
-                .build(t)
-        },
+        .build(t)
+    } else {
+        let words = match list {
+            PickerList::Offline => strings::OFFLINE.to_owned(),
+            PickerList::Failed { cause } => explain(cause, strings::NEXT_LOAD),
+            _ => strings::LIST_FAILED.to_owned(),
+        };
+        InlineNotice::new(key, words)
+            .size_class(ctx.size)
+            .action(strings::RETRY, move |s: &mut S| {
+                send(s, PickerIntent::Retry);
+            })
+            .build(t)
     };
     col()
         .key(format!("{}-state", ctx.key))
@@ -127,7 +126,7 @@ pub fn problem<S: 'static>(ctx: &PickerCtx<S>, list: &PickerList) -> El {
         .child(el)
 }
 
-pub fn empty<S>(ctx: &PickerCtx<S>, query: &str) -> El {
+pub(crate) fn empty<S>(ctx: &PickerCtx<S>, query: &str) -> El {
     let t = &*ctx.t;
     // Why: one muted line; an empty list names where to fill it, an empty
     // search only that nothing matched.
@@ -148,14 +147,14 @@ pub fn empty<S>(ctx: &PickerCtx<S>, query: &str) -> El {
         .wrap()
 }
 
-pub fn list<S: 'static>(
+pub(crate) fn list<S: 'static>(
     ctx: &PickerCtx<S>,
     items: &[PickerItem],
     lines: Vec<Ranked>,
     active: usize,
     query: &str,
 ) -> El {
-    let t = ctx.t.clone();
+    let t = Rc::clone(&ctx.t);
     let s = &t.layout.space;
     let h = line_height(&t, ctx.size, ctx.modal);
     let shown = lines.len().min(VISIBLE);
@@ -175,10 +174,10 @@ pub fn list<S: 'static>(
             .collect(),
     );
     let lines = Rc::new(lines);
-    let (keys_of, key_items, key_name) = (lines.clone(), items.clone(), ctx.key.clone());
+    let (keys_of, key_items, key_name) = (Rc::clone(&lines), Rc::clone(&items), ctx.key.clone());
     let (host, size, name) = (ctx.host, ctx.size, ctx.key.clone());
     let modal = ctx.modal;
-    let row_t = t.clone();
+    let row_t = Rc::clone(&t);
     let rows = col()
         .key(format!("{}-rows", ctx.key))
         .role("listbox")

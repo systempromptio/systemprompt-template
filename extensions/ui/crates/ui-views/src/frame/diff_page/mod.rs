@@ -42,11 +42,11 @@ pub struct DiffPage {
 
 impl DiffPage {
     #[must_use]
-    pub fn new(path: impl Into<String>, patch: &str, binary: bool) -> Self {
-        let patch = Patch::parse(patch);
+    pub fn new(file: impl Into<String>, text: &str, binary: bool) -> Self {
+        let patch = Patch::parse(text);
         let stat = patch.stat();
         let mut page = Self {
-            path: path.into(),
+            path: file.into(),
             added: stat.added,
             removed: stat.removed,
             binary,

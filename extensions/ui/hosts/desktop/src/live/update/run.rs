@@ -1,8 +1,11 @@
 //! The tokio side of the update: each effect carried out with core's
-//! `systemprompt-update` against the harness feed of the signed-in instance
-//! (or the feed `SYSTEMPROMPT_HARNESS_UPDATE_FEED` names), authenticated with
-//! the instance session's bearer, and its outcome posted to the window. A
-//! download reports its progress as it goes, once per whole percent.
+//! `systemprompt-update` against the harness feed of the signed-in instance (or
+//! the feed `SYSTEMPROMPT_HARNESS_UPDATE_FEED` names),
+//!
+//! authenticated with the instance session's bearer, and its outcome posted to
+//! the window.
+//!
+//! A download reports its progress as it goes, once per whole percent.
 
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicU8, Ordering};
@@ -42,8 +45,6 @@ pub fn failure(error: &UpdateError, app: &str) -> Failure {
     }
 }
 
-/// Where the feed is and how to ask it: the override's address, or the
-/// active account's with its session bearer.
 struct Feed {
     target: UpdateTarget,
     auth: Box<dyn FeedAuth>,
@@ -221,7 +222,6 @@ pub fn run(link: &'static ServiceLink, effect: UpdateEffect) {
     }
 }
 
-/// The launch's reads: the marker the last install left, posted once.
 pub fn start(link: &'static ServiceLink) {
     let root = link.services.paths.root.clone();
     let running = systemprompt_harness_brand::identity().version().to_owned();

@@ -1,11 +1,14 @@
 //! A split layout: the main pane with an optional sidebar and inspector,
+//!
 //! the side panes on a raised layer and the main pane on the page, inset on the
 //! space scale, and divided from the main pane by a hairline whose handle shows
-//! on hover and keyboard focus. The divider is a separator with the pane's
-//! width as its value: a drag, the arrow keys (Shift for a larger step) and a
-//! reader's increment resize the pane; Home resets it. Each pane's width and
-//! openness live in a `PaneState` the caller stores; opening and closing
-//! moves the width on the panel motion, at once under reduced motion.
+//! on hover and keyboard focus.
+//!
+//! The divider is a separator with the pane's width as its value: a drag, the
+//! arrow keys (Shift for a larger step) and a reader's increment resize the
+//! pane; Home resets it. Each pane's width and openness live in a `PaneState`
+//! the caller stores; opening and closing moves the width on the panel motion,
+//! at once under reduced motion.
 
 pub use crate::theme::rune_kit::PaneState;
 
@@ -23,6 +26,10 @@ type Access<S> = Rc<dyn for<'a> Fn(&'a mut S) -> &'a mut PaneState>;
 type Pane = Box<dyn FnOnce(&Tokens) -> (El, El)>;
 
 /// A main pane and the panes beside it.
+#[expect(
+    missing_debug_implementations,
+    reason = "Rune elements and callbacks have no Debug"
+)]
 pub struct SplitPane {
     key: String,
     main: El,
@@ -150,7 +157,7 @@ fn divider<S: 'static>(t: &Tokens, state: &PaneState, access: Access<S>, side: S
     let (key, label) = side.name();
     let fine = s.xs;
     let coarse = s.xl;
-    let (drag, keys, set) = (access.clone(), access.clone(), access);
+    let (drag, keys, set) = (Rc::clone(&access), Rc::clone(&access), access);
     let line = el()
         .w(hairline(t))
         .h_full()
@@ -179,14 +186,14 @@ fn divider<S: 'static>(t: &Tokens, state: &PaneState, access: Access<S>, side: S
             if d.phase == Phase::Down {
                 d.data = pane.width();
             }
-            pane.drag_to(d.data + d.dx * side.sign());
+            pane.drag_to(d.dx.mul_add(side.sign(), d.data));
         })
         .on_key(move |st: &mut S, ev: &KeyEvent, _| {
             let pane = keys(st);
             let step = if ev.mods.shift { coarse } else { fine };
             match ev.key {
-                Key::Left => pane.set_width(pane.width() - step * side.sign()),
-                Key::Right => pane.set_width(pane.width() + step * side.sign()),
+                Key::Left => pane.set_width(f32::mul_add(step, -side.sign(), pane.width())),
+                Key::Right => pane.set_width(f32::mul_add(step, side.sign(), pane.width())),
                 Key::Home => pane.reset_width(),
                 _ => return false,
             }

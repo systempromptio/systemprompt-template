@@ -4,6 +4,7 @@
 // on its own pushed page (its draft kept when backed out of, popped once
 // saved), what the last change came to, an empty list as one line, stale
 // rows with when they are from, and the binding from the client.
+#![expect(clippy::expect_used, reason = "a test helper fails by panicking")]
 
 use chrono::TimeDelta;
 use systemprompt_identifiers::{AgentName, ScheduledJobId};
@@ -215,8 +216,8 @@ fn stale_schedules_keep_their_rows_with_a_refresh() {
     };
     let rt = run(state, COMPACT, false);
     assert!(has(&rt, "stale") && has(&rt, "schedule-s1"));
-    let stale = words(&rt);
-    assert!(stale.contains("Shown from 10 min ago"), "{stale}");
+    let outdated = words(&rt);
+    assert!(outdated.contains("Shown from 10 min ago"), "{outdated}");
 }
 
 fn summary(state: ScheduleState) -> ScheduleSummary {

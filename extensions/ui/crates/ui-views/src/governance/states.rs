@@ -51,7 +51,7 @@ const TOUCH: f32 = 44.0;
 pub fn two_line_height(t: &Tokens, size: SizeClass) -> f32 {
     let body = TextRole::Body.style(t, size).line_height;
     let meta = TextRole::Meta.style(t, size).line_height;
-    let lines = body + meta + t.layout.space.xxs * 2.0;
+    let lines = t.layout.space.xxs.mul_add(2.0, body + meta);
     lines.max(touch_height(t, size))
 }
 
@@ -67,7 +67,7 @@ pub const fn icon_size(size: SizeClass) -> ButtonSize {
 }
 
 #[must_use]
-pub fn icon_hit(t: &Tokens, size: SizeClass) -> f32 {
+pub const fn icon_hit(t: &Tokens, size: SizeClass) -> f32 {
     if size.is_compact() {
         touch_height(t, size)
     } else {
@@ -76,7 +76,7 @@ pub fn icon_hit(t: &Tokens, size: SizeClass) -> f32 {
 }
 
 #[must_use]
-pub fn touch_height(t: &Tokens, size: SizeClass) -> f32 {
+pub const fn touch_height(t: &Tokens, size: SizeClass) -> f32 {
     if size.is_compact() {
         size.row_height(t).max(TOUCH)
     } else {
@@ -141,6 +141,7 @@ fn with_action(callout: El, action: El) -> El {
 }
 
 /// A read that failed: the callout's key, its title and the cause.
+#[derive(Debug)]
 pub struct Failure<'a> {
     pub key: &'a str,
     pub title: &'a str,

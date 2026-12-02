@@ -21,7 +21,7 @@ use systemprompt_ui_views::transcript::RowRef;
 
 const MIN: i64 = 60_000;
 
-pub struct Node {
+pub(crate) struct Node {
     pub id: &'static str,
     pub parent: Option<&'static str>,
     pub name: &'static str,
@@ -31,13 +31,13 @@ pub struct Node {
     pub sync: fn() -> EntrySync,
 }
 
-fn synced() -> EntrySync {
+const fn synced() -> EntrySync {
     EntrySync::Synced
 }
-fn syncing() -> EntrySync {
+const fn syncing() -> EntrySync {
     EntrySync::Syncing
 }
-fn conflict() -> EntrySync {
+const fn conflict() -> EntrySync {
     EntrySync::Conflict
 }
 fn failed() -> EntrySync {
@@ -45,11 +45,11 @@ fn failed() -> EntrySync {
         cause: "The file is open in another program".to_owned(),
     }
 }
-fn cloud() -> EntrySync {
+const fn cloud() -> EntrySync {
     EntrySync::CloudOnly
 }
 
-pub const NODES: &[Node] = &[
+pub(crate) const NODES: &[Node] = &[
     Node {
         id: "contracts",
         parent: None,
@@ -156,7 +156,7 @@ pub const NODES: &[Node] = &[
 const NOW_MINUTE: i64 = 10 * 60;
 const MONTHS: [(&str, i64); 3] = [("November", 30), ("October", 31), ("September", 30)];
 
-pub fn when(ago: i64) -> When {
+pub(crate) fn when(ago: i64) -> When {
     let total = NOW_MINUTE - ago / MIN;
     let mut back = -total.div_euclid(24 * 60);
     let minute = total.rem_euclid(24 * 60);
@@ -204,17 +204,17 @@ fn push(parent: Option<&str>, depth: u32, open: &HashSet<String>, out: &mut Vec<
     }
 }
 
-pub fn entries(open: &HashSet<String>) -> Vec<DriveEntry> {
+pub(crate) fn entries(open: &HashSet<String>) -> Vec<DriveEntry> {
     let mut out = Vec::new();
     push(None, 0, open, &mut out);
     out
 }
 
-pub fn opened(ids: &[&str]) -> HashSet<String> {
+pub(crate) fn opened(ids: &[&str]) -> HashSet<String> {
     ids.iter().map(|id| (*id).to_owned()).collect()
 }
 
-pub fn sync() -> SyncProgress {
+pub(crate) fn sync() -> SyncProgress {
     SyncProgress {
         running: true,
         items: 12,
@@ -234,7 +234,7 @@ pub fn sync() -> SyncProgress {
     }
 }
 
-pub fn drive(read: DriveRead) -> DrivePage {
+pub(crate) fn drive(read: DriveRead) -> DrivePage {
     let open = opened(&["contracts"]);
     DrivePage {
         read,
@@ -259,7 +259,7 @@ pub fn drive(read: DriveRead) -> DrivePage {
     }
 }
 
-pub fn preview(id: &str, body: PreviewBody) -> DrivePreview {
+pub(crate) fn preview(id: &str, body: PreviewBody) -> DrivePreview {
     let node = NODES.iter().find(|n| n.id == id).unwrap_or(&NODES[1]);
     DrivePreview {
         id: RowRef(node.id.to_owned()),
@@ -296,14 +296,14 @@ pub fn preview(id: &str, body: PreviewBody) -> DrivePreview {
     }
 }
 
-pub fn markdown() -> PreviewBody {
+pub(crate) fn markdown() -> PreviewBody {
     PreviewBody::Markdown {
         source: "# Master services agreement\n\nThis agreement sets out how the supplier delivers the services and how the customer pays for them.\n\n## Term\n\nThe agreement runs for **24 months** from the start date and renews for twelve months at a time unless either side gives ninety days' notice.\n\n## Fees\n\n- Platform fee, billed annually\n- Usage above the commitment, billed monthly in arrears".to_owned(),
         truncated: false,
     }
 }
 
-pub fn facts() -> Vec<FactRow> {
+pub(crate) fn facts() -> Vec<FactRow> {
     let f = |id: &str,
              statement: &str,
              kind: &str,
@@ -360,7 +360,7 @@ pub fn facts() -> Vec<FactRow> {
     ]
 }
 
-pub fn filters() -> Vec<FilterChip> {
+pub(crate) fn filters() -> Vec<FilterChip> {
     ["Confirmed", "Disputed", "Pinned", "Stale"]
         .iter()
         .enumerate()
@@ -372,7 +372,7 @@ pub fn filters() -> Vec<FilterChip> {
         .collect()
 }
 
-pub fn cards() -> Vec<MemoryProposal> {
+pub(crate) fn cards() -> Vec<MemoryProposal> {
     let c = |id: &str, remember: &str, kind: &str, source: &str, ago: i64| MemoryProposal {
         id: RowRef(id.to_owned()),
         remember: remember.to_owned(),
@@ -398,7 +398,7 @@ pub fn cards() -> Vec<MemoryProposal> {
     ]
 }
 
-pub fn brain(facts: Load<Vec<FactRow>>) -> BrainPage {
+pub(crate) fn brain(facts: Load<Vec<FactRow>>) -> BrainPage {
     BrainPage {
         availability: Availability::Ready,
         link: BrainLink::Online,
@@ -413,7 +413,7 @@ pub fn brain(facts: Load<Vec<FactRow>>) -> BrainPage {
     }
 }
 
-pub fn fact_open(id: &str, body: Load<FactBody>) -> FactOpen {
+pub(crate) fn fact_open(id: &str, body: Load<FactBody>) -> FactOpen {
     let facts = facts();
     let fact = facts
         .iter()
@@ -426,7 +426,7 @@ pub fn fact_open(id: &str, body: Load<FactBody>) -> FactOpen {
     }
 }
 
-pub fn fact_body() -> FactBody {
+pub(crate) fn fact_body() -> FactBody {
     FactBody {
         statement: "Acme renews on the enterprise tier each March, with the price fixed for the first year.".to_owned(),
         source: "The renewal call on 12 November, confirmed by Dana Whitfield".to_owned(),
@@ -446,7 +446,7 @@ pub fn fact_body() -> FactBody {
 // The sidebar's destinations in the one order every group's example draws:
 // Approvals, Inbox, Schedules, Drive, Brain, Settings, with `selected` the
 // page shown.
-pub fn destinations(selected: &str) -> Vec<Destination> {
+pub(crate) fn destinations(selected: &str) -> Vec<Destination> {
     let d = |id: &str, label: &str, icon, count| Destination {
         id: id.to_owned(),
         label: label.to_owned(),

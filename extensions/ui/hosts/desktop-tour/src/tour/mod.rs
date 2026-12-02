@@ -1,5 +1,6 @@
-//! The desktop state tour: every registered screen state driven from its
-//! seed and script in Rune's in-process runtime over the matrix (scheme,
+//! The desktop state tour: every registered screen state driven from its seed
+//! and script in Rune's in-process runtime over the matrix (scheme,
+//!
 //! brand, motion, size class) and checked against
 //! `tour/<group>/<id>.expect.json` (gate G7 for screens).
 
@@ -56,16 +57,19 @@ pub enum Scheme {
 
 /// Which screen a state draws, with the script that reaches it. One variant
 /// per screen state type, so each keeps its own typed seed.
+#[derive(Debug, Clone, Copy)]
 pub enum Screen {
-    Hello(&'static Script<hello::State>),
+    Hello(&'static Script<State>),
     Frame(&'static Script<FrameApp>),
 }
 
-/// One state of the tour. `id` is the old tour's slug where the state
-/// ports a row of `states.txt`, and `row` that row's number; `group` is
-/// the directory under `tour/` holding its expectation; `screen` names the
-/// screen in `tour/SCREENS.tsv`; `subject` is the key of the element the
-/// state is about and `purpose` what it shows.
+/// One state of the tour.
+///
+/// `id` is the old tour's slug where the state ports a row of `states.txt`, and
+/// `row` that row's number; `group` is the directory under `tour/` holding its
+/// expectation; `screen` names the screen in `tour/SCREENS.tsv`; `subject` is
+/// the key of the element the state is about and `purpose` what it shows.
+#[derive(Debug, Clone, Copy)]
 pub struct TourState {
     pub id: &'static str,
     pub row: Option<&'static str>,

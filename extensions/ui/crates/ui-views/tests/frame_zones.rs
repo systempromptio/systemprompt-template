@@ -79,7 +79,7 @@ fn layered(host: &Host, _: &mut Cx<Host>) -> El {
         ],
         ..HeaderLayers::default()
     };
-    let pane = HeaderLayers {
+    let pane_rect = HeaderLayers {
         tabs: vec![
             LayerTab::new("pane.inbox", "Inbox")
                 .badge(Some(3))
@@ -88,7 +88,7 @@ fn layered(host: &Host, _: &mut Cx<Host>) -> El {
         ],
         ..HeaderLayers::default()
     };
-    bar(host, Some((page, pane)))
+    bar(host, Some((page, pane_rect)))
 }
 
 fn host(sidebar: bool, pane: bool) -> Host {

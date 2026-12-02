@@ -73,17 +73,17 @@ fn a_loose_flight_or_a_long_stagger_fails_n1() {
     got.witness
         .matched
         .push("row/title to header/title".to_owned());
-    assert!(check(&got).is_err_and(|e| e.starts_with("N1")));
+    assert!(check(&got).is_err_and(|e| e.to_string().starts_with("N1")));
     let mut got = capture(Vec::new());
     got.witness
         .staggered
         .push("list enters over 20 frames".to_owned());
-    assert!(check(&got).is_err_and(|e| e.starts_with("N1")));
+    assert!(check(&got).is_err_and(|e| e.to_string().starts_with("N1")));
     let mut got = capture(Vec::new());
     got.witness
         .off_token
         .push("\"panel\" enters over 217 ms, not a motion token".to_owned());
-    assert!(check(&got).is_err_and(|e| e.starts_with("N1")));
+    assert!(check(&got).is_err_and(|e| e.to_string().starts_with("N1")));
 }
 
 #[test]
@@ -97,7 +97,7 @@ fn a_connected_flight_and_a_short_stagger_pass_unless_motion_is_reduced() {
         .push("list enters over 8 frames".to_owned());
     assert!(check(&got).is_ok());
     got.witness.reduced = true;
-    assert!(check(&got).is_err_and(|e| e.starts_with("N1")));
+    assert!(check(&got).is_err_and(|e| e.to_string().starts_with("N1")));
 }
 
 #[test]
@@ -116,14 +116,14 @@ fn a_rolling_figure_fails_n1() {
     };
     assert!(still::rolling(&roll(true)).is_some());
     assert!(still::rolling(&roll(false)).is_none());
-    assert!(check(&capture(roll(true))).is_err_and(|e| e.starts_with("N1")));
+    assert!(check(&capture(roll(true))).is_err_and(|e| e.to_string().starts_with("N1")));
 }
 
 #[test]
 fn a_keycap_inside_a_button_fails_n3_and_passes_in_a_menu() {
     let inside = button_with_caps(true);
     assert!(chrome::keycap_in_control(&inside).is_some());
-    assert!(check(&capture(inside)).is_err_and(|e| e.starts_with("N3")));
+    assert!(check(&capture(inside)).is_err_and(|e| e.to_string().starts_with("N3")));
     let mut menu = button_with_caps(true);
     menu[1].role = "menuitem".to_owned();
     menu.insert(1, d("page/menu", Some(0), "menu", [0.0, 0.0, 200.0, 100.0]));
@@ -150,7 +150,7 @@ fn a_path_in_the_header_fails_n3() {
             [8.0, 8.0, 200.0, 16.0],
         ),
     ];
-    assert!(check(&capture(header)).is_err_and(|e| e.starts_with("N3")));
+    assert!(check(&capture(header)).is_err_and(|e| e.to_string().starts_with("N3")));
 }
 
 fn picker(second_top: f32, name_top: f32) -> Vec<Drawn> {
@@ -248,9 +248,13 @@ fn interface_text_outside_the_platform_stack_fails_n6() {
         ]
     };
     assert!(fonts::check(&capture(page("greeting", platform))).is_ok());
-    assert!(check(&capture(page("greeting", "Open Sans"))).is_err_and(|e| e.starts_with("N6")));
+    assert!(
+        check(&capture(page("greeting", "Open Sans")))
+            .is_err_and(|e| e.to_string().starts_with("N6"))
+    );
     assert!(fonts::check(&capture(page("product-name", "Open Sans"))).is_ok());
     assert!(
-        check(&capture(page("product-name", "Comic Neue"))).is_err_and(|e| e.starts_with("N6"))
+        check(&capture(page("product-name", "Comic Neue")))
+            .is_err_and(|e| e.to_string().starts_with("N6"))
     );
 }

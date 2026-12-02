@@ -6,12 +6,12 @@ use systemprompt_ui_components::theme::rune_kit::root;
 use crate::{by_role, field, focused, has_state, key, node, runtime, scheme_tokens, settle};
 
 #[derive(Default)]
-pub struct DrawerHost {
+pub(crate) struct DrawerHost {
     pub drawer: DrawerState,
     pub side: DrawerSide,
 }
 
-pub fn view(s: &DrawerHost, cx: &mut Cx<DrawerHost>) -> El {
+pub(crate) fn view(s: &DrawerHost, cx: &mut Cx<DrawerHost>) -> El {
     let t = scheme_tokens(cx);
     let opener =
         ButtonProps::new("opener", "Sessions").view(t, |s: &mut DrawerHost| s.drawer.toggle());

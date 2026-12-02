@@ -48,7 +48,7 @@ fn with_proposals(ids: &[&str]) -> LiveApp {
     work(&mut app, WorkIntent::Open(document()));
     let details = ids
         .iter()
-        .zip(1_u32..)
+        .zip(1u32..)
         .map(|(id, minute)| detail(id, minute))
         .collect();
     work_event(
@@ -157,7 +157,7 @@ fn an_accept_is_busy_then_clears_on_success() {
     assert_eq!(state_of(&app, P1), Some(ProposalState::Accepting));
     assert_eq!(resolves(&app.take_effects()), [P1]);
     work(&mut app, WorkIntent::AcceptProposal(P1.to_owned()));
-    assert!(resolves(&app.take_effects()).is_empty());
+    assert_eq!(resolves(&app.take_effects()).len(), 0);
     answer(&mut app, P1, Ok(()));
     assert_eq!(state_of(&app, P1), None);
     assert!(
@@ -202,7 +202,7 @@ fn accept_all_goes_oldest_first_and_stops_at_a_conflict() {
         P2,
         Err(ResolveProblem::Conflict("stale base".to_owned())),
     );
-    assert!(resolves(&app.take_effects()).is_empty());
+    assert_eq!(resolves(&app.take_effects()).len(), 0);
     assert!(matches!(
         state_of(&app, P2),
         Some(ProposalState::Conflict { .. })

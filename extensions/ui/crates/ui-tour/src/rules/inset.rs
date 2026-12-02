@@ -1,6 +1,7 @@
-//! `inset`: the node is at least `min` points inside each side edge of its
+//! The node is at least `min` points inside each side edge of its
 //! container.
 
+use crate::error::RuleViolation;
 use serde::{Deserialize, Serialize};
 
 use super::Check;
@@ -16,7 +17,7 @@ pub struct Inset {
 }
 
 impl Check for Inset {
-    fn check(&self, got: &Capture) -> Result<(), String> {
+    fn check(&self, got: &Capture) -> Result<(), RuleViolation> {
         let (node, container) = (&self.node, &self.container);
         let (n, c) = (
             one(&got.geometry, node)?.rect,
@@ -25,9 +26,9 @@ impl Check for Inset {
         let min = f32::from(self.min);
         let (left, right) = (n[0] - c[0], c[0] + c[2] - (n[0] + n[2]));
         if left + TOLERANCE < min || right + TOLERANCE < min {
-            return Err(format!(
+            return Err(RuleViolation::new(format!(
                 "layout: {node:?} is {left} and {right} points inside {container:?}, expected {min}"
-            ));
+            )));
         }
         Ok(())
     }

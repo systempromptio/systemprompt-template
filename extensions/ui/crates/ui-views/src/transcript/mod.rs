@@ -1,9 +1,12 @@
-//! The transcript drawn from core's session model: the conversation in a
-//! centred reading column, streamed replies, reasoning, tool calls that open
-//! in place, errors with their way forward, and the loading, failed and
-//! offline states. A request waiting on the person is never drawn here: it
-//! takes the composer's place (see `crate::docks`), its call carries a quiet
-//! waiting line that leads to it, and once settled the call keeps a record.
+//! The transcript drawn from core's session model:
+//!
+//! the conversation in a centred reading column, streamed replies, reasoning,
+//! tool calls that open in place, errors with their way forward, and the
+//! loading, failed and offline states.
+//!
+//! A request waiting on the person is never drawn here: it takes the composer's
+//! place (see `crate::docks`), its call carries a quiet waiting line that leads
+//! to it, and once settled the call keeps a record.
 //!
 //! The host owns a [`TranscriptState`] (core's rows plus what the reader has
 //! opened) and lends the view a [`TranscriptHost`]: how to read it, how to
@@ -77,6 +80,7 @@ pub type Dispatch<S> = fn(&mut S, TranscriptIntent);
 
 /// The host's lenses onto its transcript state and its intent handler. Plain
 /// functions, so the list's row builders can hold them without borrowing.
+#[derive(Debug)]
 pub struct TranscriptHost<S> {
     pub read: fn(&S) -> &TranscriptState,
     pub write: fn(&mut S) -> &mut TranscriptState,

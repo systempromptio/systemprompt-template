@@ -3,8 +3,8 @@
 
 use crate::android::{ANDROID, Source};
 
-pub const TEXT: f64 = 4.5;
-pub const EDGE: f64 = 3.0;
+pub(crate) const TEXT: f64 = 4.5;
+pub(crate) const EDGE: f64 = 3.0;
 const PAIRS: &[(&str, &str, f64)] = &[
     ("on_primary", "primary", TEXT),
     ("on_primary_container", "primary_container", TEXT),
@@ -34,7 +34,7 @@ const PAIRS: &[(&str, &str, f64)] = &[
 
 const STATUSES: &[&str] = &["running", "waiting", "succeeded", "failed", "denied"];
 
-pub fn drawn_pairs() -> Vec<(String, String, f64)> {
+pub(crate) fn drawn_pairs() -> Vec<(String, String, f64)> {
     let mut pairs: Vec<(String, String, f64)> = PAIRS
         .iter()
         .map(|(fg, bg, min)| ((*fg).to_owned(), (*bg).to_owned(), *min))
@@ -54,7 +54,7 @@ pub fn drawn_pairs() -> Vec<(String, String, f64)> {
     pairs
 }
 
-pub fn role_of(name: &str) -> Option<&'static str> {
+pub(crate) fn role_of(name: &str) -> Option<&'static str> {
     ANDROID
         .iter()
         .find(|(row, _)| *row == name)

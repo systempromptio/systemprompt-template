@@ -32,7 +32,6 @@ pub fn notification_bindings() -> Vec<Binding<NotificationIntent>> {
     ]
 }
 
-/// The access and push commands, for a host that draws the push controls.
 #[must_use]
 pub fn push_bindings() -> Vec<Binding<NotificationIntent>> {
     vec![

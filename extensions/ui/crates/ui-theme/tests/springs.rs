@@ -1,5 +1,6 @@
 //! Every named spring of both themes bakes to the same CSS easing in core's
 //! sampler and in Rune's, sample for sample within 1e-3.
+#![expect(clippy::expect_used, reason = "a test helper fails by panicking")]
 
 use systemprompt_ui_theme::rune::Spring;
 use systemprompt_ui_theme::source::{SpringName, spring_css_linear};

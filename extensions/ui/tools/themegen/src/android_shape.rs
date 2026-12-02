@@ -15,6 +15,7 @@ fn dp(value: f64) -> String {
     format!("{}dp", num(value))
 }
 
+#[expect(clippy::float_cmp, reason = "exact equality is what the test asserts")]
 fn radius(out: &mut String, name: &str, corners: &Corners) {
     let [first, ..] = corners.0;
     if corners.0.iter().all(|r| *r == first) {
@@ -26,7 +27,7 @@ fn radius(out: &mut String, name: &str, corners: &Corners) {
     }
 }
 
-pub fn shape_xml(theme: &ResolvedTheme, stamp: &Stamp) -> String {
+pub(crate) fn shape_xml(theme: &ResolvedTheme, stamp: &Stamp) -> String {
     let mut out = xml_header(stamp);
     out.push_str(OPEN);
     for step in RadiusStep::ALL {
@@ -52,7 +53,7 @@ pub fn shape_xml(theme: &ResolvedTheme, stamp: &Stamp) -> String {
     out
 }
 
-pub fn space_xml(theme: &ResolvedTheme, stamp: &Stamp) -> String {
+pub(crate) fn space_xml(theme: &ResolvedTheme, stamp: &Stamp) -> String {
     let mut out = xml_header(stamp);
     out.push_str(OPEN);
     for step in SpaceStep::ALL {

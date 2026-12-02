@@ -1,10 +1,11 @@
-//! The live window, composed only of the theming session's views: the
-//! sign-in gate over the frame until an account is signed in, then the
-//! shell (`shell`: the sidebar, the conversation and the working pane as
-//! three columns at Regular and Wide, the drawer and the pushed pane at
-//! Compact), and the model picker, the palette and the dialogs over all of
-//! it. The host builds their models; it
-//! draws nothing of its own.
+//! The live window, composed only of the theming session's views:
+//!
+//! the sign-in gate over the frame until an account is signed in, then the
+//! shell (`shell`: the sidebar, the conversation and the working pane as three
+//! columns at Regular and Wide, the drawer and the pushed pane at Compact), and
+//! the model picker, the palette and the dialogs over all of it.
+//!
+//! The host builds their models; it draws nothing of its own.
 
 use chrono::{Local, NaiveDate, TimeZone, Utc};
 use systemprompt_harness::client::screen::frame::{FrameModel, Route};
@@ -33,6 +34,7 @@ use super::{LiveApp, destinations, drive, gate, palette, projects, work};
 // `main` hands the platform layer, so the system draws its caption buttons
 // over that one row and no caption of its own above it (NF-23).
 #[must_use]
+#[expect(clippy::unnecessary_wraps, reason = "a hook signature")]
 pub fn title_bar(theme: &'static UiTheme) -> Option<f32> {
     Some(title_bar_height(theme.tokens(false)))
 }
@@ -42,19 +44,19 @@ const SEARCH_HINT: &str = "Search";
 
 // Why: the views take plain lenses; named functions tie each borrow to the
 // state it comes from.
-fn address(s: &mut LiveApp) -> &mut TextEdit {
+const fn address(s: &mut LiveApp) -> &mut TextEdit {
     &mut s.address
 }
 
-fn search_field(s: &mut LiveApp) -> &mut TextEdit {
+const fn search_field(s: &mut LiveApp) -> &mut TextEdit {
     &mut s.search
 }
 
-fn drawer(s: &mut LiveApp) -> &mut DrawerState {
+const fn drawer(s: &mut LiveApp) -> &mut DrawerState {
     &mut s.drawer
 }
 
-fn columns(s: &mut LiveApp) -> &mut ColumnDrag {
+const fn columns(s: &mut LiveApp) -> &mut ColumnDrag {
     &mut s.work.columns
 }
 
@@ -166,6 +168,10 @@ fn search(app: &LiveApp, t: &'static Tokens) -> El {
         .view(t, &app.search, search_field)
 }
 
+#[expect(
+    clippy::too_many_lines,
+    reason = "one element tree or match, read top to bottom"
+)]
 pub fn view(app: &LiveApp, cx: &mut Cx<LiveApp>) -> El {
     super::motion::environment(app, cx);
     set_reading(Reading::from(app.layout()));
@@ -264,6 +270,7 @@ pub fn view(app: &LiveApp, cx: &mut Cx<LiveApp>) -> El {
 // Why: what every shell shares: the sign-in gate over it, the drawers' states,
 // motion, the safe area and the caption. `edges` is the window's width and what
 // its own buttons take at the trailing edge.
+#[expect(clippy::too_many_arguments, reason = "view parameters, to bundle")]
 fn finish(
     app: &LiveApp,
     cx: &Cx<LiveApp>,

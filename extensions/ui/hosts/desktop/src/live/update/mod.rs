@@ -1,15 +1,15 @@
-//! The window's side of the desktop update, over core's
-//! `systemprompt-update`: what the updater holds ([`UpdateState`]), what it
-//! asks the tokio side to do ([`UpdateEffect`]) and what comes back
-//! ([`UpdateEvent`]). As OpenCode's updater does, it checks shortly after
-//! sign-in and every ten minutes, downloads a found update by itself when
-//! the setting allows, keeps a verified download ready across a restart,
-//! and hands off to the installer (Windows) or installs and relaunches
-//! (macOS, Linux) on Restart to update. A failed step goes back to the last
-//! good phase with its cause shown. A build that cannot update itself is
-//! Disabled with the reason (`policy`). The result an installer leaves
-//! for the next launch is read once (`marker`), which raises the toast and
-//! What's New.
+//! The window's side of the desktop update, over core's `systemprompt-update`:
+//! what the updater holds ([`UpdateState`]), what it asks the tokio side to do
+//! ([`UpdateEffect`]) and what comes back ([`UpdateEvent`]).
+//!
+//! As `OpenCode`'s updater does, it checks shortly after sign-in and every ten
+//! minutes, downloads a found update by itself when the setting allows, keeps a
+//! verified download ready across a restart, and hands off to the installer
+//! (Windows) or installs and relaunches (macOS, Linux) on Restart to update. A
+//! failed step goes back to the last good phase with its cause shown. A build
+//! that cannot update itself is Disabled with the reason (`policy`). The result
+//! an installer leaves for the next launch is read once (`marker`), which
+//! raises the toast and What's New.
 
 pub mod actions;
 pub mod machine;
@@ -110,10 +110,11 @@ pub enum UpdateEvent {
     Installed(Result<(), Failure>),
 }
 
-/// The updater as the window holds it: core's phase and the release it
-/// names, the verified download, the last check, the last step's failure,
-/// the flyout, Later, a manual check in flight, the download's cancel, the
-/// What's New dialog and the saved choices.
+/// The updater as the window holds it:
+///
+/// core's phase and the release it names, the verified download, the last
+/// check, the last step's failure, the flyout, Later, a manual check in flight,
+/// the download's cancel, the What's New dialog and the saved choices.
 #[derive(Debug, Clone)]
 pub struct UpdateState {
     pub policy: UpdatePolicy,

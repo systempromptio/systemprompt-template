@@ -24,16 +24,16 @@ use super::states_inbox::{inbox_empty, inbox_read, inbox_unread};
 use super::states_session::{create_replayed, governance_decision, governance_denial};
 use super::{Observed, Scene, settled, signed_in};
 
-pub const FOLDER: &str = "5a6b7c8d-9e0f-4a1b-8c2d-3e4f5a6b7c8d";
-pub const NESTED: &str = "6b7c8d9e-0f1a-4b2c-8d3e-4f5a6b7c8d9e";
-pub const DOCUMENT: &str = "7d1c2b3a-4e5f-4a6b-8c7d-9e0f1a2b3c4d";
-pub const PROPOSAL: &str = "0b6f2d4e-1a3c-4e5f-8a7b-9c0d1e2f3a4b";
+pub(super) const FOLDER: &str = "5a6b7c8d-9e0f-4a1b-8c2d-3e4f5a6b7c8d";
+pub(super) const NESTED: &str = "6b7c8d9e-0f1a-4b2c-8d3e-4f5a6b7c8d9e";
+pub(super) const DOCUMENT: &str = "7d1c2b3a-4e5f-4a6b-8c7d-9e0f1a2b3c4d";
+pub(super) const PROPOSAL: &str = "0b6f2d4e-1a3c-4e5f-8a7b-9c0d1e2f3a4b";
 pub(super) const REVISION: &str = "1c2d3e4f-5a6b-4c7d-8e9f-0a1b2c3d4e5f";
 const OWNER: &str = "2d3e4f5a-6b7c-4d8e-9f0a-1b2c3d4e5f6a";
 const WHEN: &str = "2026-01-01T00:00:00Z";
 const PLAN: &str = "# Launch plan\n\nThe launch moved to Thursday.\n";
 
-pub const SCENES: &[Scene] = &[
+pub(super) const SCENES: &[Scene] = &[
     Scene {
         name: "drive empty",
         build: drive_empty,

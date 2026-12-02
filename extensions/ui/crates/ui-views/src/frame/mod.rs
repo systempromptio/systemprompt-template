@@ -1,7 +1,8 @@
-//! The window frame drawn from core's screen models: the one toolbar row
-//! (which carries the session header and the two side toggles), the sidebar
-//! of sessions and destinations, the working pane, and the frame that lays
-//! them out as three columns at Regular and Wide.
+//! The window frame drawn from core's screen models:
+//!
+//! the one toolbar row (which carries the session header and the two side
+//! toggles), the sidebar of sessions and destinations, the working pane, and
+//! the frame that lays them out as three columns at Regular and Wide.
 //!
 //! Each part is a pure function from tokens, a core model and a size class to
 //! an element. A press or a key never changes state here: it hands the host a
@@ -191,9 +192,10 @@ pub(crate) fn tip(el: El, name: &str, intent: &FrameIntent) -> El {
     crate::look::tip(el, name, keys)
 }
 
-/// Which of the frame's optional controls the host wires. A control left
-/// out is not drawn, takes no space, is not a tab stop, and neither its
-/// chord nor its palette entry reaches the host. Read from a
+/// Which of the frame's optional controls the host wires.
+///
+/// A control left out is not drawn, takes no space, is not a tab stop, and
+/// neither its chord nor its palette entry reaches the host. Read from a
 /// [`TitleBarStatus`] with [`TitleBarStatus::offers`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[expect(

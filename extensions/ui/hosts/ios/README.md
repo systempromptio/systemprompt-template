@@ -20,5 +20,4 @@ The text, focus, accessibility, keyboard-motion and haptic-code logic works
 without a layer and is tested headless on every target (`src/tests.rs`,
 `src/keyboard_tests.rs`). The app is built by
 `extensions/mobile/shared/build-ios.sh` (`just mobile-ios`,
-`just mobile-ios-test`); see `docs/ui/ios-app.md`. The gate spike's result is
-in `docs/ui/ios-spike.md`.
+`just mobile-ios-test`); see `docs/ui/ios-app.md`.

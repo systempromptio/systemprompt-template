@@ -18,7 +18,7 @@ use crate::drive::{ago_words, touch_target};
 use crate::look;
 
 pub const FACTS_KEY: &str = "brain-facts";
-pub const FACT_SEARCH_KEY: &str = "brain-search";
+pub(crate) const FACT_SEARCH_KEY: &str = "brain-search";
 
 #[must_use]
 pub fn fact_key(id: &str) -> String {
@@ -27,7 +27,7 @@ pub fn fact_key(id: &str) -> String {
 
 // Why: a fact reads as two lines (what it says over where it is from): the
 // kit list row's tall height, never under a touch target.
-pub(super) fn two_line(t: &Tokens, size: SizeClass) -> f32 {
+pub(super) const fn two_line(t: &Tokens, size: SizeClass) -> f32 {
     t.layout.row_tall.max(touch_target(t, size))
 }
 

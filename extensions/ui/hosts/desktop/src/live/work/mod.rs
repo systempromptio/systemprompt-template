@@ -1,12 +1,13 @@
 //! The working pane in the live window: the right-hand column that holds the
-//! subject in hand beside the conversation, and the binding of the open
-//! session to it. [`state`] is what the window holds (the pane's history,
-//! both sides' widths, the open document's proposals, the session's
-//! artifacts and the form drafts), [`intents`] answers the pane's and the
-//! artifact's presses, [`effects`] carries out what needs the services,
-//! [`reduce`] takes in their answers and the store's changes, [`convert`]
-//! turns core's records into the views' models and [`view`] draws the
-//! pane's body and the composer's subject chip.
+//! subject in hand beside the conversation, and the binding of the open session
+//! to it.
+//!
+//! [`state`] is what the window holds (the pane's history, both sides' widths,
+//! the open document's proposals, the session's artifacts and the form drafts),
+//! [`intents`] answers the pane's and the artifact's presses, [`effects`]
+//! carries out what needs the services, [`reduce`] takes in their answers and
+//! the store's changes, [`convert`] turns core's records into the views' models
+//! and [`view`] draws the pane's body and the composer's subject chip.
 //!
 //! The binding the engine holds for the open session always equals the
 //! pane's bound subject: [`follow`] compares the two after every change and

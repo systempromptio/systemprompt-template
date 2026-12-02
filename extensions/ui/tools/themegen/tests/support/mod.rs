@@ -7,19 +7,19 @@ use std::path::{Path, PathBuf};
 
 use systemprompt_theme::ThemeDecl;
 
-pub fn themes_dir() -> PathBuf {
+pub(crate) fn themes_dir() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../../themes")
 }
 
-pub fn repo_root() -> PathBuf {
+pub(crate) fn repo_root() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../..")
 }
 
-pub fn read(path: &Path) -> Result<String, String> {
+pub(crate) fn read(path: &Path) -> Result<String, String> {
     fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))
 }
 
-pub fn load_theme(id: &str) -> Result<ThemeDecl, String> {
+pub(crate) fn load_theme(id: &str) -> Result<ThemeDecl, String> {
     let path = themes_dir().join(id).join("theme.json");
     serde_json::from_str(&read(&path)?).map_err(|e| format!("{}: {e}", path.display()))
 }
@@ -27,7 +27,7 @@ pub fn load_theme(id: &str) -> Result<ThemeDecl, String> {
 // Why: Layout constants are not theme data (z-index layers, breakpoints,
 // density, widths, the header height); the hand-written layout file
 // keeps them, so neither the alias table nor the site parity covers them.
-pub fn is_layout_constant(name: &str) -> bool {
+pub(crate) fn is_layout_constant(name: &str) -> bool {
     const FIXED: [&str; 8] = [
         "--sp-card-border-width",
         "--sp-container-max",
@@ -45,7 +45,7 @@ pub fn is_layout_constant(name: &str) -> bool {
 }
 
 // Why: One `--sp-*` declaration and the selectors (and at-rules) around it.
-pub struct Declaration {
+pub(crate) struct Declaration {
     pub context: String,
     pub name: String,
     pub value: String,
@@ -86,7 +86,7 @@ fn push_declaration(stack: &[String], text: &str, out: &mut Vec<Declaration>) {
 }
 
 // Why: Every `--sp-*` declaration in a stylesheet, in source order.
-pub fn declarations(text: &str) -> Vec<Declaration> {
+pub(crate) fn declarations(text: &str) -> Vec<Declaration> {
     let text = strip_comments(text);
     let mut stack = Vec::new();
     let mut buffer = String::new();
@@ -113,7 +113,11 @@ pub fn declarations(text: &str) -> Vec<Declaration> {
 }
 
 // Why: The template's token stylesheets: the sets the alias table must cover.
-pub fn template_token_files() -> Result<Vec<PathBuf>, String> {
+#[expect(
+    clippy::case_sensitive_file_extension_comparisons,
+    reason = "the generated file names are lower-case"
+)]
+pub(crate) fn template_token_files() -> Result<Vec<PathBuf>, String> {
     let css = repo_root().join("storage/files/css");
     let mut files: Vec<PathBuf> = ["tokens.css", "variables.css", "page-tokens.css"]
         .iter()
@@ -137,7 +141,7 @@ pub fn template_token_files() -> Result<Vec<PathBuf>, String> {
 }
 
 // Why: The site's token stylesheets, copied into `tests/site`, in load order.
-pub fn site_token_files() -> Vec<PathBuf> {
+pub(crate) fn site_token_files() -> Vec<PathBuf> {
     let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/site");
     [
         "tokens-primitives.css",
@@ -152,13 +156,13 @@ pub fn site_token_files() -> Vec<PathBuf> {
 
 // Why: The site's custom properties: the `:root` value and, where the site
 // overrides it, the `[data-theme="dark"]` value. A later file wins.
-pub struct SiteTokens {
+pub(crate) struct SiteTokens {
     pub root: BTreeMap<String, String>,
     pub dark: BTreeMap<String, String>,
 }
 
 impl SiteTokens {
-    pub fn load() -> Result<Self, String> {
+    pub(crate) fn load() -> Result<Self, String> {
         let mut root = BTreeMap::new();
         let mut dark = BTreeMap::new();
         for path in site_token_files() {
@@ -174,7 +178,7 @@ impl SiteTokens {
         Ok(Self { root, dark })
     }
 
-    pub fn names(&self) -> impl Iterator<Item = &String> {
+    pub(crate) fn names(&self) -> impl Iterator<Item = &String> {
         self.root.keys().chain(
             self.dark
                 .keys()
@@ -192,7 +196,7 @@ impl SiteTokens {
 
     // Why: The value with every `var()` and `light-dark()` replaced, as the
     // browser computes it in one scheme.
-    pub fn computed(&self, name: &str, dark: bool) -> Result<String, String> {
+    pub(crate) fn computed(&self, name: &str, dark: bool) -> Result<String, String> {
         let mut text = self
             .lookup(name, dark)
             .ok_or_else(|| format!("{name} is not a site token"))?

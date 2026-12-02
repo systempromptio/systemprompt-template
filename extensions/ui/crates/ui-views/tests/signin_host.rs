@@ -12,7 +12,7 @@ use systemprompt_ui_views::transcript::RowRef;
 
 use crate::views_support::tokens;
 
-pub struct SignInHost {
+pub(crate) struct SignInHost {
     pub brand: Embedded,
     pub dark: bool,
     pub size: SizeClass,
@@ -25,7 +25,7 @@ pub struct SignInHost {
 }
 
 impl SignInHost {
-    pub fn new(brand: Embedded, dark: bool, size: SizeClass) -> Self {
+    pub(crate) fn new(brand: Embedded, dark: bool, size: SizeClass) -> Self {
         Self {
             brand,
             dark,
@@ -43,12 +43,12 @@ impl SignInHost {
         }
     }
 
-    pub fn tokens(&self) -> &'static Tokens {
+    pub(crate) fn tokens(&self) -> &'static Tokens {
         tokens(self.brand, self.dark)
     }
 }
 
-pub fn apply(host: &mut SignInHost, intent: SignInIntent) {
+pub(crate) fn apply(host: &mut SignInHost, intent: SignInIntent) {
     match intent {
         SignInIntent::Begin => {
             host.stage = SignInStage::Instance {
@@ -62,11 +62,11 @@ pub fn apply(host: &mut SignInHost, intent: SignInIntent) {
     host.intents.push(intent);
 }
 
-fn address(host: &mut SignInHost) -> &mut TextEdit {
+const fn address(host: &mut SignInHost) -> &mut TextEdit {
     &mut host.address
 }
 
-pub fn view(host: &SignInHost, _: &mut Cx<SignInHost>) -> El {
+pub(crate) fn view(host: &SignInHost, _: &mut Cx<SignInHost>) -> El {
     let t = host.tokens();
     if host.signed_in {
         return col().key("app").w_full().h_full();

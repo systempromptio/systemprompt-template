@@ -1,8 +1,10 @@
-//! The desktop host's frame state: core's frame, title bar, sidebar and
-//! header models with the sync line and the active instance, and the reducer
-//! that applies a [`FrameIntent`] to them as the harness would, with the
-//! working pane's state beside it. The views only draw it; every press
-//! comes back here through [`apply`].
+//! The desktop host's frame state:
+//!
+//! core's frame, title bar, sidebar and header models with the sync line and
+//! the active instance, and the reducer that applies a [`FrameIntent`] to them
+//! as the harness would, with the working pane's state beside it.
+//!
+//! The views only draw it; every press comes back here through [`apply`].
 
 pub mod fixtures;
 pub mod history;
@@ -52,15 +54,16 @@ pub struct Known {
     pub header: SessionHeader,
 }
 
-/// The frame's state. `brand`, `size` and `width` come from the tour cell;
-/// a window leaves them unset and draws with the installed theme at the
-/// width it is given. On a compact window the sidebar is the `drawer`.
-/// `open` is the open sessions in the order the sidebar lists them, and
-/// `work` the two sides and the working pane.
-/// `talk` is the open session's conversation, or the home page's composer.
-/// `list_failed` is why the session list did not load, when it did not.
-/// `app_menu` is whether the header row's app menu is open.
-#[derive(Clone)]
+/// The frame's state.
+///
+/// `brand`, `size` and `width` come from the tour cell; a window leaves them
+/// unset and draws with the installed theme at the width it is given. On a
+/// compact window the sidebar is the `drawer`. `open` is the open sessions in
+/// the order the sidebar lists them, and `work` the two sides and the working
+/// pane. `talk` is the open session's conversation, or the home page's
+/// composer. `list_failed` is why the session list did not load, when it did
+/// not. `app_menu` is whether the header row's app menu is open.
+#[derive(Debug, Clone)]
 pub struct FrameApp {
     pub brand: Option<Embedded>,
     pub frame: FrameModel<()>,
@@ -120,7 +123,7 @@ impl FrameApp {
         self.sessions[i].entry.id.clone()
     }
 
-    pub fn current(&self) -> Option<&SessionId> {
+    pub const fn current(&self) -> Option<&SessionId> {
         match &self.frame.main {
             MainArea::Session(id) => Some(id),
             _ => None,
@@ -173,7 +176,7 @@ impl FrameApp {
         }
     }
 
-    fn set_open(&mut self, open: bool) {
+    const fn set_open(&mut self, open: bool) {
         self.frame.sidebar_open = open;
         self.titlebar.sidebar_open = open;
         self.work.sidebar.open = open;
@@ -188,6 +191,11 @@ impl FrameApp {
     }
 }
 
+#[expect(
+    clippy::match_same_arms,
+    clippy::too_many_lines,
+    reason = "the arms name distinct cases that agree today; one element tree or match, read top to bottom"
+)]
 pub fn apply(app: &mut FrameApp, intent: FrameIntent) {
     match intent {
         FrameIntent::Work(intent) => work::apply_w(app, intent),

@@ -1,9 +1,11 @@
-//! A modal dialog on the overlay surface: title, description, body and
-//! footer actions. Rune's modal stack traps focus while it is open, closes it
-//! on Escape and returns focus to where it was; whether it is open is the
-//! caller's. The panel hugs its content on the space scale. A destructive
-//! confirm is a filled danger button and focus opens on Cancel; any other
-//! dialog opens on its primary action.
+//! A modal dialog on the overlay surface: title, description, body and footer
+//! actions.
+//!
+//! Rune's modal stack traps focus while it is open, closes it on Escape and
+//! returns focus to where it was; whether it is open is the caller's. The panel
+//! hugs its content on the space scale. A destructive confirm is a filled
+//! danger button and focus opens on Cancel; any other dialog opens on its
+//! primary action.
 
 use crate::motion;
 use crate::size_class::SizeClass;
@@ -26,6 +28,10 @@ const MEASURE: f32 = 34.0;
 
 /// Everything a dialog shows. Its content mounts in the overlay layer the
 /// caller passes to [`crate::theme::rune_kit::root`].
+#[expect(
+    missing_debug_implementations,
+    reason = "Rune elements and callbacks have no Debug"
+)]
 pub struct Dialog {
     key: String,
     title: String,
@@ -171,7 +177,7 @@ impl Dialog {
 // Why: a dialog, the palette and a toast are transient surfaces: Fluent's
 // Acrylic, the overlay radius and the overlay shadow (surface::material).
 pub(crate) fn shape(t: &Tokens, el: El) -> El {
-    crate::surface::material(t, el, crate::surface::Material::Dialog)
+    surface::material(t, el, surface::Material::Dialog)
 }
 
 fn header(t: &Tokens, d: &Dialog, press: Option<Attach<El>>) -> El {

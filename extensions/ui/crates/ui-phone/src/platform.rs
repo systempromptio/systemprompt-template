@@ -1,8 +1,10 @@
-//! What the phone needs from the device, implemented by each host: secure
-//! storage (the Keychain on iOS, the Keystore on Android), the push token, a
-//! camera scan for a pairing code, opening an address, and haptics. A request
-//! that answers later (a push token, a scanned code, a browser redirect) comes
-//! back through the matching [`crate::PhoneState`] call.
+//! What the phone needs from the device, implemented by each host:
+//!
+//! secure storage (the Keychain on iOS, the Keystore on Android), the push
+//! token, a camera scan for a pairing code, opening an address, and haptics.
+//!
+//! A request that answers later (a push token, a scanned code, a browser
+//! redirect) comes back through the matching [`crate::PhoneState`] call.
 //!
 //! Dictation, the notification permission and the system's notification
 //! settings have default bodies that do nothing, so a host that offers none

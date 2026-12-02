@@ -243,7 +243,7 @@ fn folders_open_and_go_back_and_more_documents_follow() {
             Intent::OpenFolder(None)
         ]
     );
-    assert!(rt.state.folders.is_empty());
+    assert_eq!(rt.state.folders.len(), 0);
 }
 
 #[test]
@@ -274,8 +274,7 @@ fn a_document_shows_its_body_and_settles_its_comments() {
         drawn
             .iter()
             .find(|e| !e.exiting && e.text.as_deref() == Some(words))
-            .map(|e| e.rect[0])
-            .unwrap_or_else(|| panic!("no text {words}"))
+            .map_or_else(|| panic!("no text {words}"), |e| e.rect[0])
     };
     assert!(
         (left("Resolve") - left("Looks good")).abs() < 0.5,

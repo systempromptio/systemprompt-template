@@ -32,6 +32,10 @@ pub(super) struct Segment<'a, V> {
     pub pref: fn(V) -> Pref,
 }
 
+#[expect(
+    clippy::needless_pass_by_value,
+    reason = "a callback signature takes it by value"
+)]
 pub(super) fn segmented<S: 'static, V: Copy + PartialEq>(
     t: &Tokens,
     model: &SettingsModel<'_>,

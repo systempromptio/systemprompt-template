@@ -75,12 +75,14 @@ async fn run(
     )
 }
 
-fn block_on<F: std::future::Future>(future: F) -> F::Output {
+fn block_on<F: Future>(future: F) -> F::Output {
     tokio::runtime::Builder::new_current_thread()
         .enable_all()
         .build()
-        .map(|runtime| runtime.block_on(future))
-        .unwrap_or_else(|error| panic!("a test runtime: {error}"))
+        .map_or_else(
+            |error| panic!("a test runtime: {error}"),
+            |runtime| runtime.block_on(future),
+        )
 }
 
 #[test]
@@ -93,7 +95,7 @@ fn login_without_stdin_is_a_usage_error_with_exit_64() {
     ));
     assert_eq!(status, ExitStatus::Usage);
     assert_eq!(status.code(), 64);
-    assert!(output.is_empty());
+    assert_eq!(output, "");
     assert!(errors.contains("login --stdin"), "{errors}");
 }
 

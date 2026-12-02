@@ -12,7 +12,7 @@ use systemprompt_ui_views::frame::SizeClass;
 use crate::views_support::fixture::{self, entries, markdown, opened};
 use crate::views_support::tokens;
 
-pub struct DriveApp {
+pub(crate) struct DriveApp {
     pub brand: Embedded,
     pub dark: bool,
     pub size: SizeClass,
@@ -23,7 +23,7 @@ pub struct DriveApp {
 }
 
 impl DriveApp {
-    pub fn new(brand: Embedded, dark: bool, size: SizeClass) -> Self {
+    pub(crate) fn new(brand: Embedded, dark: bool, size: SizeClass) -> Self {
         Self {
             brand,
             dark,
@@ -35,7 +35,7 @@ impl DriveApp {
         }
     }
 
-    pub fn tokens(&self) -> &'static Tokens {
+    pub(crate) fn tokens(&self) -> &'static Tokens {
         tokens(self.brand, self.dark)
     }
 }
@@ -50,7 +50,7 @@ fn toggle(app: &mut DriveApp, id: &str) {
     app.page.version += 1;
 }
 
-pub fn apply(app: &mut DriveApp, intent: DriveIntent) {
+pub(crate) fn apply(app: &mut DriveApp, intent: DriveIntent) {
     app.intents.push(intent.clone());
     match intent {
         DriveIntent::ToggleFolder(id) => toggle(app, id.as_str()),
@@ -74,7 +74,7 @@ pub fn apply(app: &mut DriveApp, intent: DriveIntent) {
     }
 }
 
-pub const HOST: DriveHost<DriveApp> = DriveHost {
+pub(crate) const HOST: DriveHost<DriveApp> = DriveHost {
     read: |a| &a.page,
     search: |a| &mut a.search,
     send: apply,
@@ -84,7 +84,7 @@ pub const HOST: DriveHost<DriveApp> = DriveHost {
 // inspector does at Wide, so the row and the preview header are in one
 // tree. The slot is always there, so the page keeps its width
 // (the frame's own pane motion is the frame's tests' to check).
-pub fn view(app: &DriveApp, _: &mut Cx<DriveApp>) -> El {
+pub(crate) fn view(app: &DriveApp, _: &mut Cx<DriveApp>) -> El {
     let t = app.tokens();
     let width = if app.size.is_compact() { 0.0 } else { 360.0 };
     let slot = row().key("inspector-slot").w(width).h_full();

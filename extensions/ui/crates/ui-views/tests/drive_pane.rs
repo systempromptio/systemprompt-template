@@ -1,6 +1,7 @@
 // The Drive in the 320 pt working pane: folders first, each open folder's
 // documents nested under it one level in, a shut folder's not drawn, and
 // every row, name and toolbar inside the pane's width.
+#![expect(clippy::panic, reason = "a test helper fails by panicking")]
 
 use systemprompt_ui_views::components::theme::rune::{Cx, El, ElementInfo, Runtime, col};
 use systemprompt_ui_views::drive::{drive_page, entry_key};

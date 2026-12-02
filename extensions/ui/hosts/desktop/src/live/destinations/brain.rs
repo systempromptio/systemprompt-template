@@ -1,10 +1,13 @@
-//! Brain as a destination: the facts and the review queue of memory
-//! proposals, drawn from the brain extension's service (core attaches the
-//! applied instance's brain and probes whether it is enabled), with each
-//! decision drawn in flight until the instance answers. Listed in the
-//! sidebar once the instance admits the extension, with the open proposals
-//! as its count; a Brain the instance does not admit is listed disabled
-//! with its reason by [`super::sidebar`]; absent while nothing has said.
+//! Brain as a destination: the facts and the review queue of memory proposals,
+//!
+//! drawn from the brain extension's service (core attaches the applied
+//! instance's brain and probes whether it is enabled), with each decision drawn
+//! in flight until the instance answers.
+//!
+//! Listed in the sidebar once the instance admits the extension, with the open
+//! proposals as its count; a Brain the instance does not admit is listed
+//! disabled with its reason by [`super::sidebar`]; absent while nothing has
+//! said.
 //!
 //! The listing, the inbox and the open fact are core's screen machines
 //! (`FactListing`, `ProposalInbox`, `FactDetail`); this file reduces them
@@ -57,6 +60,10 @@ pub enum BrainEffect {
 /// What comes back: the service's feed, and the instance's answer to a
 /// read or a decision, reduced to what the person can act on.
 #[derive(Debug, Clone)]
+#[expect(
+    clippy::large_enum_variant,
+    reason = "the event is moved once into the reducer"
+)]
 pub enum BrainEvent {
     Feed(BrainFeed),
     Facts {
@@ -97,7 +104,7 @@ pub(super) fn row<T: AsRef<str>>(id: T) -> RowRef {
 
 impl BrainState {
     #[must_use]
-    pub fn availability(&self, admitted: bool) -> Availability {
+    pub const fn availability(&self, admitted: bool) -> Availability {
         if !admitted {
             return Availability::Withheld;
         }

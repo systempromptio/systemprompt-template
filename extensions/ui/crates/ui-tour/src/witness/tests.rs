@@ -46,12 +46,12 @@ fn a_phase_that_moves_on_the_last_frame_is_a_running_loop() {
 #[test]
 fn a_loop_at_rest_or_gone_is_not_running() {
     let rest: Vec<Vec<Seen>> = (0..10).map(|_| vec![phased("dot", Some(1.0))]).collect();
-    assert!(loops(&rest).is_empty());
+    assert_eq!(loops(&rest).len(), 0);
     let mut ended: Vec<Vec<Seen>> = (0..5u8)
         .map(|i| vec![phased("dot", Some(f64::from(i) / 10.0))])
         .collect();
     ended.extend((0..5).map(|_| vec![phased("title", None)]));
-    assert!(loops(&ended).is_empty());
+    assert_eq!(loops(&ended).len(), 0);
 }
 
 fn run(frames: &[Vec<Seen>]) -> Vec<String> {
@@ -91,11 +91,11 @@ fn a_stagger_within_fluents_bound_is_admitted_and_one_past_it_is_not() {
         w
     };
     let near = w(8);
-    assert!(staggered(&near).is_empty());
+    assert_eq!(staggered(&near).len(), 0);
     assert_eq!(staggers(&near).len(), 1);
     let far = w(20);
     assert_eq!(staggered(&far).len(), 1);
-    assert!(staggers(&far).is_empty());
+    assert_eq!(staggers(&far).len(), 0);
 }
 
 fn fade(frames: u8) -> Watch {
@@ -147,21 +147,21 @@ fn a_still_mount_and_a_loop_are_not_timed() {
     for _ in 0..5 {
         record(&mut w, &[seen("title", 1.0, false)]);
     }
-    assert!(w.fades.timed(&BTreeSet::new()).is_empty());
+    assert_eq!(w.fades.timed(&BTreeSet::new()).len(), 0);
     let mut looped = BTreeSet::new();
     looped.insert("row/panel".to_owned());
-    assert!(fade(13).fades.timed(&looped).is_empty());
+    assert_eq!(fade(13).fades.timed(&looped).len(), 0);
 }
 
 #[test]
 fn a_pulse_beside_still_siblings_is_not_a_stagger() {
     let frames: Vec<Vec<Seen>> = (0..60u8)
         .map(|i| {
-            let pulse = 0.4 + 0.6 * (f32::from(i) / 59.0);
+            let pulse = 0.6f32.mul_add(f32::from(i) / 59.0, 0.4);
             vec![seen("title", 1.0, false), seen("running", pulse, true)]
         })
         .collect();
-    assert!(run(&frames).is_empty());
+    assert_eq!(run(&frames).len(), 0);
 }
 
 #[test]
@@ -170,7 +170,7 @@ fn a_path_that_once_looped_stays_out_when_its_mark_changes() {
         .map(|_| vec![seen("subject", 1.0, false), seen("state", 0.4, true)])
         .collect();
     frames.extend((0..5).map(|_| vec![seen("subject", 1.0, false), seen("state", 1.0, false)]));
-    assert!(run(&frames).is_empty());
+    assert_eq!(run(&frames).len(), 0);
 }
 
 #[test]
@@ -180,7 +180,7 @@ fn a_remount_is_judged_with_what_mounted_beside_it() {
         vec![seen("page", 1.0, false)],
     ];
     frames.extend((0..5).map(|_| vec![seen("page", 1.0, false), seen("panel", 1.0, false)]));
-    assert!(run(&frames).is_empty());
+    assert_eq!(run(&frames).len(), 0);
 }
 
 // Why: the gate's chosen instance flies as a session's title does; any

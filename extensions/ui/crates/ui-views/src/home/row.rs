@@ -15,6 +15,11 @@ use crate::frame::{
     session_menu_at, toggle_menu,
 };
 
+#[expect(
+    clippy::too_many_arguments,
+    clippy::too_many_lines,
+    reason = "view parameters, to bundle; one element tree or match, read top to bottom"
+)]
 pub(super) fn session<S: 'static>(
     t: &Tokens,
     entry: &SessionEntry,

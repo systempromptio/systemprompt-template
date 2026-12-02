@@ -15,20 +15,20 @@ use systemprompt_ui_views::transcript::{
 
 use super::session::held_calls;
 
-// Why: midday, so a message a day and a half old falls on the day before
-// yesterday by both the calendar and the clock.
 pub const NOW: i64 = 1_764_504_000_000;
 pub const MODEL: &str = "claude-sonnet";
 const AGENT: &str = "build";
 const MINUTE: i64 = 60_000;
 const DAY: i64 = 86_400_000;
 
+#[expect(clippy::panic, reason = "a build-time invariant")]
 fn fixed<T, E: std::fmt::Display>(parse: fn(&str) -> Result<T, E>, prefix: &str, n: u64) -> T {
     parse(&format!("{prefix}_{n:026x}")).unwrap_or_else(|e| panic!("{e}"))
 }
 
 /// One reply as the engine stores it: its parts, whether it finished, the
 /// error it ended on and the tokens it used.
+#[derive(Debug)]
 pub struct Answer {
     pub parts: Vec<PartBody>,
     pub done: bool,
@@ -58,6 +58,7 @@ impl Answer {
 
 /// A session's stored messages, the docks holding the requests waiting on
 /// it and the records of those already settled.
+#[derive(Debug)]
 pub struct History {
     session: SessionId,
     at: i64,
@@ -83,7 +84,7 @@ impl History {
         }
     }
 
-    fn next(&mut self) -> u64 {
+    const fn next(&mut self) -> u64 {
         self.ids += 1;
         self.ids
     }
@@ -128,12 +129,12 @@ impl History {
         self
     }
 
+    #[expect(clippy::panic, reason = "a build-time invariant")]
     pub fn reply(&mut self, answer: Answer) -> &mut Self {
-        let parent = self
-            .messages
-            .last()
-            .map(|m| m.message.id().clone())
-            .unwrap_or_else(|| panic!("a reply needs a prompt"));
+        let parent = self.messages.last().map_or_else(
+            || panic!("a reply needs a prompt"),
+            |m| m.message.id().clone(),
+        );
         let n = self.next();
         let id = fixed(MessageId::parse, MessageId::PREFIX, n);
         let created = self.at;
@@ -167,13 +168,12 @@ impl History {
         self
     }
 
+    #[expect(clippy::panic, reason = "a build-time invariant")]
     pub fn call(&mut self) -> CallId {
         self.calls += 1;
         CallId::try_new(format!("call_{}", self.calls)).unwrap_or_else(|e| panic!("{e}"))
     }
 
-    // Why: a permission ask goes to the docks, the only owner of a pending
-    // request; `always` is the root an Always answer would widen to.
     pub fn ask(&mut self, call: &CallId, title: &str, pattern: &str, always: &[&str]) -> &mut Self {
         let request = PermissionRequest {
             permission: "read".to_owned(),
@@ -222,8 +222,6 @@ pub fn reasoning(s: &str) -> PartBody {
     }
 }
 
-// Why: a tool's input as the model sent it, an object of strings in core's
-// own map type.
 pub fn obj(pairs: &[(&str, &str)]) -> JsonMap {
     pairs
         .iter()
@@ -251,8 +249,6 @@ pub fn done(input: JsonMap, output: &str, title: &str, metadata: JsonMap, ms: i6
     }
 }
 
-// Why: who stopped the call is core's marker on the stored part: the
-// instance's policy or a permission rule, with its reason.
 pub fn denied_by(by: &str, input: JsonMap, reason: &str) -> ToolState {
     ToolState::Error {
         input: input.into(),

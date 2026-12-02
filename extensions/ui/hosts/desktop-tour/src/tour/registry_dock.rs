@@ -5,7 +5,7 @@
 use super::conversation::TALK;
 use super::{Screen, TourState, dock};
 
-pub const STATES: &[TourState] = &[
+pub(super) const STATES: &[TourState] = &[
     TourState {
         id: "approval-widening",
         screen: "dock",

@@ -98,6 +98,10 @@ fn managed(c: &Ctx<'_>, address: &str, checking: bool, problem: Option<&String>)
     }
 }
 
+#[expect(
+    clippy::too_many_lines,
+    reason = "one element tree or match, read top to bottom"
+)]
 fn pairing(c: &Ctx<'_>, s: &PhoneState, checking: bool, problem: Option<&String>) -> Step {
     let heading = "Enter the pairing code".to_owned();
     let typed = || {

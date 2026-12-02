@@ -132,9 +132,10 @@ pub struct RunsModel {
     pub started: Option<StartOutcome>,
 }
 
-/// The start form, as typed, kept while its page is backed out of. `asked`
-/// holds from the press until the instance answers; `address_fault` is a
-/// repository address the phone refused to send because it carries a
+/// The start form, as typed, kept while its page is backed out of.
+///
+/// `asked` holds from the press until the instance answers; `address_fault` is
+/// a repository address the phone refused to send because it carries a
 /// credential.
 #[derive(Clone)]
 pub struct StartDraft {

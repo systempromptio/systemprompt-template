@@ -161,7 +161,7 @@ fn instance<S: 'static>(
             .busy(checking)
             .disabled(checking)
             .view(t, move |state: &mut S| {
-                send(state, SignInIntent::SubmitAddress)
+                send(state, SignInIntent::SubmitAddress);
             })
             .min_h(touch_height(t, size)),
     );

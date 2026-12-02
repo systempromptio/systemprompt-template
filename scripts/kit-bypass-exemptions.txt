@@ -49,4 +49,4 @@ extensions/ui/crates/ui-views/src/settings/push.rs:colour: predates the kit shel
 extensions/ui/crates/ui-views/src/signin/splash.rs:colour: predates the kit shell; move it onto the component
 extensions/ui/crates/ui-views/src/signin/steps.rs:colour: predates the kit shell; move it onto the component
 extensions/ui/crates/ui-views/src/signin/view.rs:colour: predates the kit shell; move it onto the component
-extensions/ui/crates/ui-views/src/transcript/message.rs:colour: predates the kit shell; move it onto the component
+extensions/ui/crates/ui-views/src/transcript/message/mod.rs:colour: predates the kit shell; move it onto the component

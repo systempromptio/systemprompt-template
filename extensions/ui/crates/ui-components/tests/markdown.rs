@@ -1,5 +1,6 @@
 //! Headless tree tests for markdown: each block kind's role and name, links
 //! as Tab stops that open through Rune's open-url, and the block's label.
+#![expect(clippy::panic, reason = "a test helper fails by panicking")]
 
 // JSON: the accessibility tree is the toolkit's own JSON dump, walked as a
 // tree.
@@ -100,7 +101,7 @@ fn enter_on_a_link_asks_rune_to_open_it() {
     rt.key(KeyEvent::from(Key::Enter));
     settle(&mut rt);
     assert_eq!(rt.take_url_requests(), ["https://example.com/docs"]);
-    assert!(rt.state.failed.is_empty());
+    assert_eq!(rt.state.failed.len(), 0);
 }
 
 fn selectable(_: &State, cx: &mut Cx<State>) -> El {

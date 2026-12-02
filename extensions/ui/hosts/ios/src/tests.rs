@@ -34,9 +34,6 @@ fn tap(rt: &mut Runtime<State>, key: &str) {
     rt.frame(1.0 / 60.0);
 }
 
-/// rune-kit keys the editable node inside `TextInput` `input`, under the
-/// key the spike gives the control (`note-input`); the tree reports the inner
-/// one.
 const FIELD_NODE_KEY: &str = "input";
 
 fn focus_field(rt: &mut Runtime<State>) {

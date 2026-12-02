@@ -11,7 +11,7 @@ use crate::theme::rune::TextEdit;
 use super::{FieldKind, FieldValue, FormField, FormWords};
 
 /// A form's draft values, owned by the caller and lent to the form each frame.
-#[derive(Clone, Default)]
+#[derive(Debug, Clone, Default)]
 pub struct FormDraft {
     edits: BTreeMap<String, TextEdit>,
     choices: BTreeMap<String, String>,
@@ -78,7 +78,7 @@ impl FormDraft {
     }
 
     #[must_use]
-    pub fn errors(&self) -> &BTreeMap<String, String> {
+    pub const fn errors(&self) -> &BTreeMap<String, String> {
         &self.errors
     }
 
@@ -88,7 +88,7 @@ impl FormDraft {
     }
 
     // Why: the host clears it once the submit it raised has landed or failed.
-    pub fn set_submitting(&mut self, submitting: bool) {
+    pub const fn set_submitting(&mut self, submitting: bool) {
         self.submitting = submitting;
     }
 
@@ -113,6 +113,10 @@ impl FormDraft {
         self.errors.is_empty().then_some(values)
     }
 
+    #[expect(
+        clippy::match_same_arms,
+        reason = "the arms name distinct cases that agree today"
+    )]
     fn value(&self, field: &FormField, words: &FormWords) -> Result<FieldValue, String> {
         let required = || {
             if field.required {
@@ -135,10 +139,9 @@ impl FormDraft {
                 .filter(|n| n.is_finite())
                 .map(FieldValue::Number)
                 .ok_or_else(|| words.not_a_number.clone()),
-            FieldKind::Select { .. } => match self.choice(&field.key) {
-                Some(choice) => Ok(FieldValue::Text(choice.to_owned())),
-                None => required(),
-            },
+            FieldKind::Select { .. } => self
+                .choice(&field.key)
+                .map_or_else(required, |choice| Ok(FieldValue::Text(choice.to_owned()))),
             FieldKind::Checkbox if field.required && !self.checked(&field.key) => {
                 Err(words.required.clone())
             },

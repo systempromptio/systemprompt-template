@@ -53,6 +53,10 @@ impl LayerTab {
 /// A zone's layer: `lead` controls, then the tabs, then `trail` controls,
 /// in reading order. The lead and trail controls are built by their owner
 /// with their own presses; the header only places them.
+#[expect(
+    missing_debug_implementations,
+    reason = "Rune elements and callbacks have no Debug"
+)]
 #[derive(Default)]
 pub struct HeaderLayers {
     pub tabs: Vec<LayerTab>,
@@ -60,9 +64,6 @@ pub struct HeaderLayers {
     pub trail: Vec<El>,
 }
 
-/// The key prefix of a Settings section tab (`settings.<section id>`).
 pub const SETTINGS_LAYER: &str = "settings.";
-/// The key prefix of a working pane tab (`pane.<destination id>`, and
-/// [`PANE_DETAILS`]).
 pub const PANE_LAYER: &str = "pane.";
 pub const PANE_DETAILS: &str = "pane.details";

@@ -167,7 +167,7 @@ fn one<S: 'static>(
         })
 }
 
-fn intent(decision: Decision, id: RowRef) -> BrainIntent {
+const fn intent(decision: Decision, id: RowRef) -> BrainIntent {
     match decision {
         Decision::Approve => BrainIntent::Accept(id),
         Decision::Reject => BrainIntent::Reject(id),

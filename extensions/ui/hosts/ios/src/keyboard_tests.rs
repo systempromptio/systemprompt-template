@@ -1,4 +1,4 @@
-//! The keyboard's motion as UIKit reports it, and the haptic codes the
+//! The keyboard's motion as `UIKit` reports it, and the haptic codes the
 //! Swift shell plays.
 
 use systemprompt_ui_phone::HapticKind;

@@ -27,10 +27,12 @@ impl Fact {
     }
 }
 
-/// One choice. `recent` is its place among the recently used (0 the
-/// latest), `current` marks what is chosen now, `hint` is the
-/// second line its row shows, `tag` a short mark beside the name, and
-/// `tags` the model modal's quiet marks after it.
+/// One choice.
+///
+/// `recent` is its place among the recently used (0 the latest), `current`
+/// marks what is chosen now, `hint` is the second line its row shows, `tag` a
+/// short mark beside the name, and `tags` the model modal's quiet marks after
+/// it.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct PickerItem {
     pub id: String,
@@ -194,7 +196,7 @@ pub fn project_items(
         .map(|p| {
             let dir = p.directory.display().to_string();
             PickerItem::new(dir.clone(), p.name.clone(), strings::PROJECTS)
-                .hint(dir.clone())
+                .hint(dir)
                 .current(current == Some(p.name.as_str()))
                 .recent_in(recent)
         })

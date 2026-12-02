@@ -4,39 +4,39 @@ use systemprompt_screens::sidebar::DayBucket;
 
 use super::PickerKind;
 
-pub const RECENT: &str = "Recent";
-pub const MESSAGES: &str = "Messages API";
-pub const CHAT_COMPLETIONS: &str = "Chat Completions API";
-pub const CONTEXT: &str = "Context window";
-pub const OUTPUT: &str = "Longest reply";
-pub const PROTOCOL: &str = "Protocol";
-pub const READS: &str = "Reads";
-pub const AGENTS: &str = "Agents";
-pub const PROJECTS: &str = "Projects";
-pub const FILES: &str = "Files";
-pub const BUILT_IN: &str = "Built in";
-pub const CUSTOM: &str = "This project";
-pub const UNTITLED: &str = "Untitled session";
-pub const RUNNING: &str = "Running now";
-pub const CURRENT: &str = "Current";
-pub const MODEL_TITLE: &str = "Select model";
-pub const CLOSE: &str = "Close";
-pub const FREE: &str = "Free";
-pub const REASONING: &str = "Reasoning";
-pub const VISION: &str = "Vision";
-pub const OTHER: &str = "Other";
-pub const DETAILS: &str = "Details";
-pub const RETRY: &str = "Try again";
-pub const OFFLINE: &str = "You are offline. The list loads when the connection returns.";
-pub const POLICY_TITLE: &str = "Blocked by policy";
-pub const NEXT_LOAD: &str = "Check the connection, then try again.";
-pub const NEXT_POLICY: &str = "Ask an administrator for access.";
-pub const LIST_FAILED: &str = "List unavailable";
+pub(crate) const RECENT: &str = "Recent";
+pub(crate) const MESSAGES: &str = "Messages API";
+pub(crate) const CHAT_COMPLETIONS: &str = "Chat Completions API";
+pub(crate) const CONTEXT: &str = "Context window";
+pub(crate) const OUTPUT: &str = "Longest reply";
+pub(crate) const PROTOCOL: &str = "Protocol";
+pub(crate) const READS: &str = "Reads";
+pub(crate) const AGENTS: &str = "Agents";
+pub(crate) const PROJECTS: &str = "Projects";
+pub(crate) const FILES: &str = "Files";
+pub(crate) const BUILT_IN: &str = "Built in";
+pub(crate) const CUSTOM: &str = "This project";
+pub(crate) const UNTITLED: &str = "Untitled session";
+pub(crate) const RUNNING: &str = "Running now";
+pub(crate) const CURRENT: &str = "Current";
+pub(crate) const MODEL_TITLE: &str = "Select model";
+pub(crate) const CLOSE: &str = "Close";
+pub(crate) const FREE: &str = "Free";
+pub(crate) const REASONING: &str = "Reasoning";
+pub(crate) const VISION: &str = "Vision";
+pub(crate) const OTHER: &str = "Other";
+pub(crate) const DETAILS: &str = "Details";
+pub(crate) const RETRY: &str = "Try again";
+pub(crate) const OFFLINE: &str = "You are offline. The list loads when the connection returns.";
+pub(crate) const POLICY_TITLE: &str = "Blocked by policy";
+pub(crate) const NEXT_LOAD: &str = "Check the connection, then try again.";
+pub(crate) const NEXT_POLICY: &str = "Ask an administrator for access.";
+pub(crate) const LIST_FAILED: &str = "List unavailable";
 
 // Why: a provider's display name: the known catalog ids by their brand,
 // then the name the instance gives, then the id title-cased.
 #[must_use]
-pub fn provider(id: &str, name: Option<&str>) -> String {
+pub(crate) fn provider(id: &str, name: Option<&str>) -> String {
     match id.to_ascii_lowercase().as_str() {
         "anthropic" => "Anthropic".to_owned(),
         "openai" => "OpenAI".to_owned(),
@@ -59,17 +59,17 @@ fn title_case(id: &str) -> String {
 }
 
 #[must_use]
-pub fn thousand(n: u32) -> String {
+pub(crate) fn thousand(n: u32) -> String {
     format!("{n}k tokens")
 }
 
 #[must_use]
-pub fn million(n: u32) -> String {
+pub(crate) fn million(n: u32) -> String {
     format!("{n}M tokens")
 }
 
 #[must_use]
-pub const fn reads(images: bool, reasoning: bool) -> &'static str {
+pub(crate) const fn reads(images: bool, reasoning: bool) -> &'static str {
     match (images, reasoning) {
         (true, true) => "Text and images, with reasoning",
         (true, false) => "Text and images",
@@ -79,7 +79,7 @@ pub const fn reads(images: bool, reasoning: bool) -> &'static str {
 }
 
 #[must_use]
-pub const fn day(bucket: DayBucket) -> &'static str {
+pub(crate) const fn day(bucket: DayBucket) -> &'static str {
     match bucket {
         DayBucket::Today => "Today",
         DayBucket::Yesterday => "Yesterday",
@@ -92,7 +92,7 @@ pub const fn day(bucket: DayBucket) -> &'static str {
 // Why: the panel's name, the search field's placeholder, the loading
 // label, and the empty list's title and next step, per picker.
 #[must_use]
-pub const fn name(kind: PickerKind) -> &'static str {
+pub(crate) const fn name(kind: PickerKind) -> &'static str {
     match kind {
         PickerKind::Model => "Model picker",
         PickerKind::Mode => "Mode picker",
@@ -105,7 +105,7 @@ pub const fn name(kind: PickerKind) -> &'static str {
 }
 
 #[must_use]
-pub const fn placeholder(kind: PickerKind) -> &'static str {
+pub(crate) const fn placeholder(kind: PickerKind) -> &'static str {
     match kind {
         PickerKind::Model => "Search models",
         PickerKind::Mode => "Search modes",
@@ -118,7 +118,7 @@ pub const fn placeholder(kind: PickerKind) -> &'static str {
 }
 
 #[must_use]
-pub const fn loading(kind: PickerKind) -> &'static str {
+pub(crate) const fn loading(kind: PickerKind) -> &'static str {
     match kind {
         PickerKind::Model => "Loading models",
         PickerKind::Mode => "Loading modes",
@@ -131,7 +131,7 @@ pub const fn loading(kind: PickerKind) -> &'static str {
 }
 
 #[must_use]
-pub const fn empty(kind: PickerKind) -> (&'static str, &'static str) {
+pub(crate) const fn empty(kind: PickerKind) -> (&'static str, &'static str) {
     match kind {
         PickerKind::Model => (
             "No models yet",
@@ -162,6 +162,6 @@ pub const fn empty(kind: PickerKind) -> (&'static str, &'static str) {
 }
 
 #[must_use]
-pub fn no_match(query: &str) -> String {
+pub(crate) fn no_match(query: &str) -> String {
     format!("No match for \u{201c}{}\u{201d}", query.trim())
 }

@@ -54,7 +54,7 @@ fn every_state_draws_in_every_cell() {
         (
             "failed",
             |h| {
-                h.transcript.rows = Default::default();
+                h.transcript.rows = systemprompt_ui_views::transcript::TranscriptRows::default();
                 h.transcript.load = Load::Failed {
                     cause: "The instance did not answer".to_owned(),
                 };
@@ -64,7 +64,7 @@ fn every_state_draws_in_every_cell() {
         (
             "offline",
             |h| {
-                h.transcript.rows = Default::default();
+                h.transcript.rows = systemprompt_ui_views::transcript::TranscriptRows::default();
                 h.transcript.load = Load::Offline;
             },
             "offline",

@@ -36,7 +36,7 @@ pub fn fault_words(fault: &FeatureFault) -> String {
 }
 
 #[must_use]
-pub const fn is_network(fault: &FeatureFault) -> bool {
+pub(super) const fn is_network(fault: &FeatureFault) -> bool {
     matches!(fault, FeatureFault::Network { .. })
 }
 

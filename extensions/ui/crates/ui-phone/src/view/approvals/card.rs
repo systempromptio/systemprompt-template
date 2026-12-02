@@ -46,7 +46,7 @@ fn actions(c: &Ctx<'_>, s: &PhoneState, item: &ApprovalRow) -> Vec<El> {
             .busy(item.deciding)
             .disabled(item.deciding)
             .view(c.t, move |s: &mut PhoneState| {
-                s.decide(allow_id.clone(), true)
+                s.decide(allow_id.clone(), true);
             }),
         c,
     ));
@@ -56,7 +56,7 @@ fn actions(c: &Ctx<'_>, s: &PhoneState, item: &ApprovalRow) -> Vec<El> {
                 .size(super::super::control(c.size))
                 .disabled(item.deciding)
                 .view(c.t, move |s: &mut PhoneState| {
-                    s.allow_for_session(session_id.clone())
+                    s.allow_for_session(session_id.clone());
                 }),
             c,
         ));
@@ -67,7 +67,7 @@ fn actions(c: &Ctx<'_>, s: &PhoneState, item: &ApprovalRow) -> Vec<El> {
             .kind(ButtonKind::Secondary)
             .disabled(item.deciding)
             .view(c.t, move |s: &mut PhoneState| {
-                s.decide(deny_id.clone(), false)
+                s.decide(deny_id.clone(), false);
             }),
         c,
     ));
@@ -190,7 +190,7 @@ fn resolved(c: &Ctx<'_>, item: &DecidedRow) -> El {
     )
 }
 
-pub fn card(c: &Ctx<'_>, s: &PhoneState, id: &str) -> El {
+pub(crate) fn card(c: &Ctx<'_>, s: &PhoneState, id: &str) -> El {
     let model = &s.approvals;
     let mut children = Vec::new();
     if let Some(item) = model.pending_row(id) {

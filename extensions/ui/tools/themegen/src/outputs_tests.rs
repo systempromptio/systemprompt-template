@@ -53,6 +53,10 @@ fn every_web_file_carries_the_digest_header() -> Result<(), Error> {
 }
 
 #[test]
+#[expect(
+    clippy::let_underscore_must_use,
+    reason = "a second install attempt is expected and harmless"
+)]
 fn check_reports_a_hand_edit_and_a_missing_file() -> Result<(), Error> {
     let dir = std::env::temp_dir().join(format!("themegen-check-{}", std::process::id()));
     let files = vec![
@@ -66,7 +70,7 @@ fn check_reports_a_hand_edit_and_a_missing_file() -> Result<(), Error> {
         },
     ];
     write_all(&files[..1])?;
-    assert!(check_all(&files[..1])?.is_empty());
+    assert_eq!(check_all(&files[..1])?.len(), 0);
     fs::write(dir.join("a.css"), "one\nTWO\n").map_err(|source| Error::Io {
         path: dir.clone(),
         source,

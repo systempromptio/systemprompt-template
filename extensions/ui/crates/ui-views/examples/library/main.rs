@@ -1,7 +1,7 @@
 //! The Drive and Brain pages in each of their states inside the real
 //! frame, for headless pictures:
 //!   cargo run -p systemprompt-ui-views --example library -- [--brand graphite]
-//!       --scene <state> --theme light|dark --snap <png> [--size WxH]
+//!       --scene <state> --theme light|dark --snap <png> [--size `WxH`]
 //! The size class follows the width `--size` gives. Every other flag goes
 //! to Rune's tooling parser, as the desktop host does.
 
@@ -53,6 +53,10 @@ const BRAIN: BrainHost<LibraryDemo> = BrainHost {
     send: brain_send,
 };
 
+#[expect(
+    clippy::too_many_lines,
+    reason = "one element tree or match, read top to bottom"
+)]
 fn view(state: &LibraryDemo, cx: &mut Cx<LibraryDemo>) -> El {
     let t = current().tokens(cx.system_dark());
     let size = CLASS.get().copied().unwrap_or_default();
@@ -90,7 +94,7 @@ fn view(state: &LibraryDemo, cx: &mut Cx<LibraryDemo>) -> El {
         LibraryPage::Drive => "drive",
         LibraryPage::Brain => "brain",
     });
-    let side = SidebarParts {
+    let extent = SidebarParts {
         destinations: &dest,
         search: None,
         filter: None,
@@ -119,7 +123,7 @@ fn view(state: &LibraryDemo, cx: &mut Cx<LibraryDemo>) -> El {
     };
     let mut parts = FrameParts::new(
         titlebar(t, &bar, &status, None, size, frame_send),
-        sidebar(t, &state.frame.sidebar(), side, size, frame_send),
+        sidebar(t, &state.frame.sidebar(), extent, size, frame_send),
         main,
     );
     let mut held = WorkPane::new();

@@ -1,11 +1,14 @@
-//! The window's frame across launches, kept for each arrangement of
-//! displays in `<data root>/state/desktop-window-frames.json`: where the
-//! window was, its size, and whether it was maximised (zoomed on macOS) or
-//! full screen. A frame comes back only where most of it lands on a display
-//! connected now; otherwise the window opens at its first size centred on
-//! the main display. Rects are in the desktop's own space: global points
-//! from the top left on macOS, desktop pixels on Windows and X11 (Wayland
-//! keeps window positions to itself, so Rune reports none there).
+//! The window's frame across launches, kept for each arrangement of displays in
+//! `<data root>/state/desktop-window-frames.json`:
+//!
+//! where the window was, its size, and whether it was maximised (zoomed on
+//! macOS) or full screen.
+//!
+//! A frame comes back only where most of it lands on a display connected now;
+//! otherwise the window opens at its first size centred on the main display.
+//! Rects are in the desktop's own space: global points from the top left on
+//! macOS, desktop pixels on Windows and X11 (Wayland keeps window positions to
+//! itself, so Rune reports none there).
 
 use serde::{Deserialize, Serialize};
 use systemprompt_ui_views::components::theme::rune::{Display, WindowPlacement};
@@ -179,6 +182,10 @@ impl Saved {
     }
 }
 
+#[expect(
+    clippy::many_single_char_names,
+    reason = "a rectangle reads as x, y, w and h"
+)]
 fn from_placement_in(p: &WindowPlacement, points: bool) -> Option<Saved> {
     if p.minimized {
         return None;

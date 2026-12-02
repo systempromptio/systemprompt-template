@@ -14,11 +14,11 @@ use systemprompt_ui_views::frame::{
 
 use crate::common::{BRAND, DESKTOP, Host, Run, WIDE, apply, find, has, run, status};
 
-fn menu(host: &mut Host) -> &mut bool {
+const fn menu(host: &mut Host) -> &mut bool {
     &mut host.menu
 }
 
-fn open_slot(host: &mut Host) -> &mut Option<String> {
+const fn open_slot(host: &mut Host) -> &mut Option<String> {
     &mut host.session_menu
 }
 

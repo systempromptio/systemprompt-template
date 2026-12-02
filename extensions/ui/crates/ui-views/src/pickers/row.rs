@@ -13,7 +13,7 @@ use systemprompt_ui_components::typography::{self, TextRole};
 use super::{PickerItem, strings};
 
 #[must_use]
-pub fn option_key(picker: &str, id: &str) -> String {
+pub(crate) fn option_key(picker: &str, id: &str) -> String {
     format!("{picker}-option-{id}")
 }
 
@@ -22,20 +22,24 @@ pub fn option_key(picker: &str, id: &str) -> String {
 // less than the label's line with a step above and below, so a larger font
 // grows every row (the list is virtual and needs one height) rather than
 // drawing one row's text over the next.
-pub fn row_height(t: &Tokens, size: SizeClass) -> f32 {
+pub(crate) fn row_height(t: &Tokens, size: SizeClass) -> f32 {
     let base = if size.is_compact() {
         crate::frame::hit_target(t, size)
     } else {
         t.layout.space.xl
     };
-    let line = TextRole::Body.style(t, size).line_height + t.layout.space.xxs * 2.0;
+    let line = t
+        .layout
+        .space
+        .xxs
+        .mul_add(2.0, TextRole::Body.style(t, size).line_height);
     base.max(line)
 }
 
 // Why: the model modal's row at Regular and Wide is the roomier 40 pt
 // (the space scale's double-extra-large step), so a name and its tags
 // breathe; every other picker keeps the palette's dense row.
-pub fn line_height(t: &Tokens, size: SizeClass, modal: bool) -> f32 {
+pub(crate) fn line_height(t: &Tokens, size: SizeClass, modal: bool) -> f32 {
     let dense = row_height(t, size);
     if modal {
         dense.max(t.layout.space.xxl)
@@ -48,6 +52,7 @@ pub fn line_height(t: &Tokens, size: SizeClass, modal: bool) -> f32 {
 const CUT: &str = "\u{2026}/";
 
 /// A path as a row shows it, and where each of its characters went.
+#[derive(Debug)]
 pub struct Cut {
     pub shown: String,
     head: usize,
@@ -115,7 +120,7 @@ fn label(t: &Tokens, size: SizeClass, words: &str, matched: &[usize]) -> El {
         }))
 }
 
-pub fn item_row(t: &Tokens, item: &PickerItem, matched: &[usize], size: SizeClass) -> El {
+pub(crate) fn item_row(t: &Tokens, item: &PickerItem, matched: &[usize], size: SizeClass) -> El {
     let k = &t.kit;
     let s = &t.layout.space;
     let mut r = row()
@@ -155,7 +160,7 @@ pub fn item_row(t: &Tokens, item: &PickerItem, matched: &[usize], size: SizeClas
 // quiet meta text on the same line, and a check on the current model in a
 // slot every row keeps, so nothing shifts as it moves. The keyboard's
 // active row is the fill (activate), the chosen one the check.
-pub fn model_row(t: &Tokens, item: &PickerItem, matched: &[usize], size: SizeClass) -> El {
+pub(crate) fn model_row(t: &Tokens, item: &PickerItem, matched: &[usize], size: SizeClass) -> El {
     let k = &t.kit;
     let s = &t.layout.space;
     let mark = if item.current {
@@ -199,7 +204,7 @@ pub fn model_row(t: &Tokens, item: &PickerItem, matched: &[usize], size: SizeCla
         .child(mark)
 }
 
-pub fn option_row(
+pub(crate) fn option_row(
     t: &Tokens,
     item: &PickerItem,
     matched: &[usize],
@@ -215,11 +220,11 @@ pub fn option_row(
 
 // Why: the one selection style (N5), as the sidebar's selected row: the
 // quiet selection fill, no edge rule, and the listbox's selected option.
-pub fn activate(t: &Tokens, r: El) -> El {
+pub(crate) fn activate(t: &Tokens, r: El) -> El {
     r.focus_selected(true).fill(t.colors.interaction_selected)
 }
 
-pub fn header(t: &Tokens, group: &str, size: SizeClass, modal: bool) -> El {
+pub(crate) fn header(t: &Tokens, group: &str, size: SizeClass, modal: bool) -> El {
     let s = &t.layout.space;
     systemprompt_ui_components::theme::rune::col()
         .w_full()

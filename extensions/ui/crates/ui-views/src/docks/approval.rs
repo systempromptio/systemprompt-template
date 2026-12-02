@@ -258,7 +258,7 @@ pub(super) fn held<S: 'static>(
     held.body.push(approval_facts_body(t, a, size));
     match &a.phase {
         ApprovalPhase::Widening | ApprovalPhase::ApprovingAlways => {
-            widening(t, size, a, host, &mut held)
+            widening(t, size, a, host, &mut held);
         },
         ApprovalPhase::GivingReason => giving_reason(t, a, host, &mut held),
         _ => asking(a, host, &mut held),

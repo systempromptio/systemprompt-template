@@ -1,5 +1,6 @@
-//! Seeds for the frame's tour states, built from core's screen models: one
-//! project of four sessions (a parent with a subagent's child, a running
+//! Seeds for the frame's tour states, built from core's screen models:
+//!
+//! one project of four sessions (a parent with a subagent's child, a running
 //! session and one from yesterday) and the states the frame can be found in.
 
 use std::path::PathBuf;
@@ -28,6 +29,7 @@ const LONG: &str = "Move every billing webhook onto the signed delivery queue an
 
 // Why: ids are fixed so a state's keys (session-<id>) are the same on every
 // run; each is a valid session id, its prefix and 26 hex digits.
+#[expect(clippy::panic, reason = "a build-time invariant")]
 pub fn session_id(n: u64) -> SessionId {
     SessionId::parse(&format!("ses_{n:026x}")).unwrap_or_else(|e| panic!("{e}"))
 }

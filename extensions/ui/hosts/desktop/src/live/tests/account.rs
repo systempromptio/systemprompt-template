@@ -17,7 +17,7 @@ fn signing_out_from_the_gate_ends_the_session_and_clears_the_account() {
     gate::apply(&mut app, SignInIntent::SignOut);
     assert!(matches!(&app.take_effects()[..], [Effect::SignOut(_)]));
     app.on(Event::SignedOut(Ok(())));
-    assert!(app.opened.ids().is_empty());
+    assert_eq!(app.opened.ids(), []);
     assert!(!app.models_loaded);
     assert!(app.open.is_none());
     assert!(!app.live);

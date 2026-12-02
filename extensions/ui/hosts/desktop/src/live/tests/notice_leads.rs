@@ -27,6 +27,10 @@ use super::{session, signed_in};
 
 const FACT: &str = "m_5b2e8c1d-3f4a-4b6c-9d7e-0a1b2c3d4e5f";
 
+#[expect(
+    clippy::needless_pass_by_value,
+    reason = "a callback signature takes it by value"
+)]
 fn notice(subjects: serde_json::Value, document: Option<&str>) -> Notification {
     let at = "2026-11-30T09:00:00Z";
     serde_json::from_value(serde_json::json!({

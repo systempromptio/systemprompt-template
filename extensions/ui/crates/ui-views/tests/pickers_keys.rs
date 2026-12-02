@@ -17,7 +17,7 @@ use crate::dp::{
     BRAND, DESKTOP, DpHost, MODEL_CHIP, PHONE, focus_path, focused, press, run_at, settle,
 };
 
-pub fn type_text(rt: &mut Runtime<DpHost>, words: &str) {
+pub(crate) fn type_text(rt: &mut Runtime<DpHost>, words: &str) {
     press(rt, Key::Text(words.to_owned()));
 }
 

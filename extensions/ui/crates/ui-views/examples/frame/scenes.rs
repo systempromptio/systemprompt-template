@@ -48,12 +48,20 @@ pub(crate) fn frame_apply(s: &mut FrameExample, intent: FrameIntent) {
     apply(&mut s.frame, intent);
 }
 
+#[expect(
+    clippy::needless_pass_by_value,
+    reason = "a callback signature takes it by value"
+)]
 pub(crate) fn t_apply(s: &mut FrameExample, intent: TranscriptIntent) {
     s.transcript.apply(&intent);
 }
 
 // Why: a send from the empty session opens the untitled session, which
 // carries the composer to the dock.
+#[expect(
+    clippy::needless_pass_by_value,
+    reason = "a callback signature takes it by value"
+)]
 pub(crate) fn c_apply(s: &mut FrameExample, intent: ComposerIntent) {
     if intent == ComposerIntent::Send && s.composer.can_send() {
         if s.frame.selected.is_none() {
@@ -96,7 +104,7 @@ fn offline() -> TranscriptState {
     state
 }
 
-fn sync_failed(kind: SyncFailure, ago: Ago) -> SyncLine {
+const fn sync_failed(kind: SyncFailure, ago: Ago) -> SyncLine {
     SyncLine::Failed { kind, ago }
 }
 
@@ -114,10 +122,10 @@ pub(crate) const SCENES: &[Scene] = &[
         s.frame.header = Some(HeaderState::Missing);
     }),
     ("sessions-loading", |s| {
-        s.frame.empty = Some(EmptyList::Loading)
+        s.frame.empty = Some(EmptyList::Loading);
     }),
     ("no-sessions", |s| {
-        s.frame.empty = Some(EmptyList::NoSessions)
+        s.frame.empty = Some(EmptyList::NoSessions);
     }),
     ("no-matches", |s| s.frame.empty = Some(EmptyList::NoMatches)),
     ("collapsed", |s| {
@@ -134,7 +142,7 @@ pub(crate) const SCENES: &[Scene] = &[
     ("long-names", |s| {
         s.frame.titles[0] = Some(LONG.to_owned());
         if let Some(project) = s.frame.project.as_mut() {
-            project.name = "a-project-with-a-very-long-name-indeed".to_owned();
+            "a-project-with-a-very-long-name-indeed".clone_into(&mut project.name);
             project.directory = PathBuf::from(format!(
                 "/home/someone/{}/enterprise-demo",
                 "nested/".repeat(12)
@@ -189,7 +197,7 @@ pub(crate) const SCENES: &[Scene] = &[
         );
     }),
     ("approval-timed-out", |s| {
-        settled(s, ApprovalOutcome::TimedOut)
+        settled(s, ApprovalOutcome::TimedOut);
     }),
     ("policy", |s| session(s, fixture::policy())),
     ("error", |s| {
@@ -210,14 +218,14 @@ pub(crate) const SCENES: &[Scene] = &[
     }),
     ("tool-open", |s| {
         let mut state = fixture::ready();
-        let keys: Vec<String> = state
+        let keys = state
             .rows
             .rows
             .iter()
             .filter(|r| matches!(r.kind, RowKind::Tool(_)))
             .map(|r| r.key.clone())
-            .collect();
-        state.expanded.extend(keys.into_iter().skip(1));
+            .skip(1);
+        state.expanded.extend(keys);
         session(s, state);
     }),
     ("new-below", |s| {

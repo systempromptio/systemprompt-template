@@ -4,16 +4,17 @@
 //! the gate, assertions read the presented rects to check that an overlay
 //! reversed halfway travels back from where it was, that exits play to the
 //! end, and that reduced motion fades without travel.
+#![expect(clippy::panic, reason = "a test helper fails by panicking")]
 
 mod motion {
-    pub mod drawer;
-    pub mod enable;
-    pub mod finger;
-    pub mod grammar;
-    pub mod overlays;
-    pub mod press;
-    pub mod reduced;
-    pub mod reflow;
+    pub(crate) mod drawer;
+    pub(crate) mod enable;
+    pub(crate) mod finger;
+    pub(crate) mod grammar;
+    pub(crate) mod overlays;
+    pub(crate) mod press;
+    pub(crate) mod reduced;
+    pub(crate) mod reflow;
 }
 
 use systemprompt_ui_components::theme::rune::motion_gate::{Recording, Run};

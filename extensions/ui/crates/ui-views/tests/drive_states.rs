@@ -24,7 +24,7 @@ fn pages() -> Vec<DrivePage> {
     let mut stale = fixture::drive(DriveRead::Offline {
         saved: Some("today at 08:40".to_owned()),
     });
-    stale.sync = Default::default();
+    stale.sync = systemprompt_ui_views::drive::SyncProgress::default();
     let mut offline = fixture::drive(DriveRead::Offline { saved: None });
     offline.entries.clear();
     vec![

@@ -64,7 +64,7 @@ fn marks(t: &Tokens) -> El {
     page(t, line)
 }
 
-pub const STORIES: &[Story] = &[
+pub(super) const STORIES: &[Story] = &[
     story!(
         "spinner/sizes",
         "Spinner, sizes",

@@ -7,6 +7,7 @@
 use super::TOLERANCE;
 use crate::capture::Capture;
 use crate::drawn::{Drawn, ancestors, name};
+use crate::error::RuleViolation;
 
 // Why: the share of the window a card must cover to be the main surface
 // rather than a card in the content.
@@ -43,19 +44,19 @@ pub(super) fn outlined_button(got: &Capture) -> Option<&Drawn> {
         .find(|d| d.role == "button" && d.outlined && !d.focus_ring)
 }
 
-pub(super) fn check(got: &Capture) -> Result<(), String> {
+pub(super) fn check(got: &Capture) -> Result<(), RuleViolation> {
     if let Some(d) = main_card(got) {
-        return Err(format!(
+        return Err(RuleViolation::new(format!(
             "{:?} is a bordered card of radius {} around the content; the content is the window ground",
             name(d),
             d.radius
-        ));
+        )));
     }
     if let Some(d) = outlined_button(got) {
-        return Err(format!(
+        return Err(RuleViolation::new(format!(
             "the button {:?} draws an outline; a secondary button is a fill with no border",
             name(d)
-        ));
+        )));
     }
     Ok(())
 }

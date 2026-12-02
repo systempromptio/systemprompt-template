@@ -22,8 +22,6 @@ use super::titlebar_controls::{palette, project};
 use super::work::{ColumnDrag, Fit, Shown, Side, WorkIntent, pane_toggle, sidebar_toggle};
 use super::{Dispatch, FrameIntent, SizeClass, header_strings as words, strings};
 
-/// How wide each zone is drawn: `lead` and `centre` fixed where their
-/// columns are docked, `trail` the pane's width where only it is known.
 #[derive(Debug, Clone, Copy, Default)]
 pub(super) struct ZoneWidths {
     pub lead: Option<f32>,

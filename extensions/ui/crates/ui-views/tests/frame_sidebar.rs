@@ -245,7 +245,7 @@ fn collapsed_holds_nothing_focusable() {
     for (brand, dark) in matrix() {
         let mut host = Host::new(brand, dark);
         host.open = false;
-        let rt = run(host, crate::common::frame_view, DESKTOP);
+        let rt = run(host, frame_view, DESKTOP);
         assert!(!has(&rt, "sidebar") && !has(&rt, "column-sidebar"));
         assert!(
             rt.elements()
@@ -438,10 +438,10 @@ fn the_compact_foot_is_one_row_of_icons() {
             .any(|e| e.path.ends_with("destination-approvals/waiting") && !e.exiting),
         "what waits is a dot on the tile"
     );
-    let list = find(&rt, "session-list");
+    let rows = find(&rt, "session-list");
     let foot = find(&rt, "sidebar-foot");
-    assert!(list.rect[1] + height(&list) <= foot.rect[1] + 0.5);
-    assert!(list.scroll_axes[1], "the list scrolls");
+    assert!(rows.rect[1] + height(&rows) <= foot.rect[1] + 0.5);
+    assert!(rows.scroll_axes[1], "the rows scrolls");
 }
 
 // The foot is pinned to the bottom whatever the list holds, so nothing moves

@@ -50,13 +50,13 @@ fn shaped(t: &Tokens, size: SizeClass, i: usize, shape: ShapeRow) -> El {
         ShapeKind::User => col().w_full().items_end().child(
             col()
                 .w_frac(BUBBLE_SHARE)
-                .h((shape.height - s.md * 2.0).max(s.none))
+                .h(s.md.mul_add(-2.0, shape.height).max(s.none))
                 .fill(look::quiet_fill(t))
                 .corners(corners(t, Notch::Small)),
         ),
         ShapeKind::Reply => {
             let line = TextRole::Body.style(t, size).line_height;
-            let room = shape.height - s.sm * 2.0;
+            let room = s.sm.mul_add(-2.0, shape.height);
             // Why: the whole lines the row held, to the nearest line, at
             // least one and at most a screenful.
             let lines = (1..=MAX_LINES)
@@ -86,7 +86,7 @@ fn shaped(t: &Tokens, size: SizeClass, i: usize, shape: ShapeRow) -> El {
         .child(body)
 }
 
-pub fn loading(t: &Tokens, state: &TranscriptState, size: SizeClass) -> El {
+pub(crate) fn loading(t: &Tokens, state: &TranscriptState, size: SizeClass) -> El {
     let s = &t.layout.space;
     if !state.shape.is_empty() {
         return col()
@@ -151,11 +151,16 @@ pub fn loading(t: &Tokens, state: &TranscriptState, size: SizeClass) -> El {
         )
 }
 
-pub fn failed<S: 'static>(t: &Tokens, cause: &str, size: SizeClass, send: Dispatch<S>) -> El {
+pub(crate) fn failed<S: 'static>(
+    t: &Tokens,
+    cause: &str,
+    size: SizeClass,
+    send: Dispatch<S>,
+) -> El {
     let retry = ButtonProps::new("retry-load", strings::RETRY_LOAD)
         .kind(ButtonKind::Secondary)
         .view(t, move |state: &mut S| {
-            send(state, TranscriptIntent::RetryLoad)
+            send(state, TranscriptIntent::RetryLoad);
         })
         .min_h(look::hit(t, size));
     let words = format!(

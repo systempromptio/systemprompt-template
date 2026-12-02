@@ -1,5 +1,5 @@
-//! iOS host: a Rune runtime on a UIKit view's Metal layer, with touch, the
-//! on-screen keyboard and VoiceOver bridged from the Swift shell.
+//! iOS host: a Rune runtime on a `UIKit` view's Metal layer, with touch, the
+//! on-screen keyboard and `VoiceOver` bridged from the Swift shell.
 //!
 //! The Swift shell (the iOS app, `extensions/mobile/ios`) owns the `UIView`,
 //! its `CAMetalLayer`, the display link, the text responders and the
@@ -13,6 +13,13 @@
 //! `text`, `focus`, `a11y` and `keyboard` work without a layer, so they
 //! build and are tested on every target; `host` and `abi` need the Metal
 //! layer and build on Apple targets only.
+// Why: the Swift shell reaches this crate only through a C ABI: `extern "C"`
+// entry points with `#[unsafe(no_mangle)]` reading the shell's raw pointers,
+// an FFI boundary Rust cannot express safely. Each block names its SAFETY.
+#![cfg_attr(
+    target_vendor = "apple",
+    expect(unsafe_code, reason = "the Swift shell's C ABI is an FFI boundary")
+)]
 
 pub mod a11y;
 #[cfg(target_vendor = "apple")]

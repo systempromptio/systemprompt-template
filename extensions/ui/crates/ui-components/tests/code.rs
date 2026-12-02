@@ -1,5 +1,6 @@
 //! Headless tree tests for the code block: role, name, the copy button's
 //! states, the copy itself and focus, read from the accessibility tree.
+#![expect(clippy::panic, reason = "a test helper fails by panicking")]
 
 // JSON: the accessibility tree is the toolkit's own JSON dump, walked as a
 // tree.
@@ -155,12 +156,12 @@ fn wraps(_: &(), cx: &mut Cx<()>) -> El {
         .child(
             CodeBlock::new("wrapped", LONG)
                 .wrap(true)
-                .view(t, |_: &mut ()| {}),
+                .view(t, |(): &mut ()| {}),
         )
         .child(
             CodeBlock::new("unwrapped", LONG)
                 .wrap(false)
-                .view(t, |_: &mut ()| {}),
+                .view(t, |(): &mut ()| {}),
         )
 }
 
@@ -189,6 +190,7 @@ fn a_wrapped_block_fits_its_width_and_an_unwrapped_one_scrolls_sideways() {
         "an unwrapped line takes rows"
     );
     let tree = rt.accessibility_json();
+    #[expect(clippy::items_after_statements, reason = "a helper local to one test")]
     fn count(v: &Value) -> usize {
         let own = usize::from(field(v, "role") == Some("scroll-view"));
         own + v

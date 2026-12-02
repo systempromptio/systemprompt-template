@@ -10,6 +10,14 @@ use crate::start_failure::StartFailure;
 // Why: the platform layer wraps the live app: the display server, the log,
 // the TLS provider and the single instance before anything starts, the
 // native window and renderer, the tray, and the run with its X11 retry.
+#[expect(
+    clippy::needless_pass_by_value,
+    reason = "a callback signature takes it by value"
+)]
+#[expect(
+    clippy::exit,
+    reason = "the X11 relaunch already ran the app; this process exits with its code"
+)]
 pub(crate) fn live(
     theme: &'static UiTheme,
     rune: Vec<String>,

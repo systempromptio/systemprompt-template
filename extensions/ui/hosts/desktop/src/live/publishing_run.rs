@@ -1,9 +1,11 @@
-//! The tokio side of a local session's record on the instance: the device's
-//! sessions started once the engine and the accounts exist, admission read
-//! again when the window asks (a sign-in, a sign-out, an applied sync), one
-//! `SessionPublishing` held per attached session and each one's state
-//! posted to the window as it changes. Controls from the instance are
-//! applied by core straight to the engine.
+//! The tokio side of a local session's record on the instance:
+//!
+//! the device's sessions started once the engine and the accounts exist,
+//! admission read again when the window asks (a sign-in, a sign-out, an applied
+//! sync), one `SessionPublishing` held per attached session and each one's
+//! state posted to the window as it changes.
+//!
+//! Controls from the instance are applied by core straight to the engine.
 
 use std::collections::HashMap;
 use std::path::PathBuf;
@@ -58,6 +60,10 @@ impl Held {
     }
 }
 
+#[expect(
+    missing_debug_implementations,
+    reason = "Rune elements and callbacks have no Debug"
+)]
 pub struct DevicePublishing {
     parts: DeviceSessionsParts,
     config: (Paths, Layout),
@@ -146,6 +152,10 @@ impl DevicePublishing {
         }))
     }
 
+    #[expect(
+        clippy::significant_drop_tightening,
+        reason = "the guard covers the whole update on purpose"
+    )]
     async fn attach(
         &self,
         link: &'static ServiceLink,

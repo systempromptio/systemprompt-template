@@ -15,10 +15,11 @@ pub(super) use super::chords::{chord_intent, work_chord};
 pub(super) use super::destination_keys::destination_key;
 use super::work::{self, WorkIntent};
 
-/// One intent as the palette and the keyboard reach it. `keybind` is a
-/// chord in the kit's neutral notation (`Mod+K`: Cmd on macOS, Ctrl elsewhere);
-/// an intent that carries a value (a session, a fix) is bound to the key that
-/// acts on the focused row or on the failure in view.
+/// One intent as the palette and the keyboard reach it.
+///
+/// `keybind` is a chord in the kit's neutral notation (`Mod+K`: Cmd on macOS,
+/// Ctrl elsewhere); an intent that carries a value (a session, a fix) is bound
+/// to the key that acts on the focused row or on the failure in view.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct FrameCommand {
     pub id: &'static str,

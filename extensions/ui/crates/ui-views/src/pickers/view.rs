@@ -38,9 +38,12 @@ const SCRIM_SHARE: f32 = 0.5;
 
 pub const PICKER_KEY: &str = "picker";
 
-/// What a picker draws from besides its state: the list as the host has
-/// it, the size class, the window's width, and the inset a Compact sheet
-/// stands on (the keyboard, or the safe area when the keyboard is down).
+/// What a picker draws from besides its state:
+///
+/// the list as the host has it, the size class, the window's width, and the
+/// inset a Compact sheet stands on (the keyboard, or the safe area when the
+/// keyboard is down).
+#[derive(Debug)]
 pub struct PickerParts<'a> {
     pub list: &'a PickerList,
     pub size: SizeClass,
@@ -168,6 +171,11 @@ fn skin<S: 'static>(ctx: &PickerCtx<S>, panel: El, modal: bool, travel: f32) -> 
 
 // Why: the open picker's layer, a scrim and the panel, for the caller to
 // put over the window; nothing when no picker is open.
+#[expect(
+    clippy::needless_pass_by_value,
+    clippy::too_many_lines,
+    reason = "a callback signature takes it by value; one element tree or match, read top to bottom"
+)]
 pub fn picker<S: 'static>(
     t: &Tokens,
     state: &PickerState,

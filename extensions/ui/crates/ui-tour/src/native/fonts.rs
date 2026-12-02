@@ -10,6 +10,7 @@
 //! installed. The kit's mono face is Rune's platform monospaced slot by the
 //! theme's design, so a family named as monospaced passes too.
 
+use crate::error::RuleViolation;
 use systemprompt_ui_components::theme::{Embedded, INTERFACE_FAMILIES, UiTheme, current};
 
 use crate::capture::Capture;
@@ -90,7 +91,7 @@ fn is_wordmark(d: &Drawn) -> bool {
     d.key.as_deref() == Some(WORDMARK_KEY)
 }
 
-pub(super) fn check(got: &Capture) -> Result<(), String> {
+pub(super) fn check(got: &Capture) -> Result<(), RuleViolation> {
     let allowed = allowed();
     let wrong = got.drawn.iter().find(|d| {
         d.text.as_deref().is_some_and(|t| !t.trim().is_empty())
@@ -99,16 +100,16 @@ pub(super) fn check(got: &Capture) -> Result<(), String> {
                 .is_some_and(|f| !judge(f, is_wordmark(d), &allowed))
     });
     match wrong {
-        Some(d) if is_wordmark(d) => Err(format!(
+        Some(d) if is_wordmark(d) => Err(RuleViolation::new(format!(
             "the wordmark {:?} is drawn in {:?}, not the brand face",
             name(d),
             d.family.as_deref().unwrap_or_default()
-        )),
-        Some(d) => Err(format!(
+        ))),
+        Some(d) => Err(RuleViolation::new(format!(
             "{:?} is drawn in {:?}, not the platform's interface face {INTERFACE_FAMILIES:?}",
             name(d),
             d.family.as_deref().unwrap_or_default()
-        )),
+        ))),
         None => Ok(()),
     }
 }

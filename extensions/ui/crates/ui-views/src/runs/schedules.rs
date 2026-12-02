@@ -25,6 +25,7 @@ const WORDS: PageWords<'static> = PageWords {
 };
 
 /// The form's text fields, lent each frame, and where the page's presses go.
+#[derive(Debug)]
 pub struct ScheduleFields<'a, S> {
     pub name: &'a TextEdit,
     pub prompt: &'a TextEdit,
@@ -130,6 +131,10 @@ fn note(t: &Tokens, note: &ScheduleNote, size: SizeClass) -> El {
         .live_region(LiveRegion::Polite)
 }
 
+#[expect(
+    clippy::too_many_lines,
+    reason = "one element tree or match, read top to bottom"
+)]
 fn form<S: 'static>(
     t: &Tokens,
     model: &SchedulesModel,

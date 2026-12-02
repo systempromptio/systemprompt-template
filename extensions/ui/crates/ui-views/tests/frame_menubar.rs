@@ -60,8 +60,12 @@ fn keys(model: &MenuBarModel, id: MenuId) -> Vec<String> {
 fn every_item_names_a_command_in_the_table() {
     for platform in [Platform::Mac, Platform::Other] {
         let model = bar(platform, FrameOffers::ALL);
-        let items: Vec<_> = model.menus.iter().flat_map(|m| m.items()).collect();
-        assert!(!items.is_empty());
+        let items: Vec<_> = model
+            .menus
+            .iter()
+            .flat_map(systemprompt_ui_views::frame::MenuBarMenu::items)
+            .collect();
+        assert_ne!(items.len(), 0);
         for item in items {
             assert!(
                 frame_commands().iter().any(|c| c.id == item.id),

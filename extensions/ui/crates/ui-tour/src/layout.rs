@@ -1,15 +1,20 @@
 //! Where a subject's keyed parts are drawn, and how a layout rule names one
 //! of them. The rules themselves are in `rules`.
 
+use crate::error::RuleViolation;
+
 // Why: layout rounds to device pixels at scale 2, so edges agree to half a
 // point.
 pub const TOLERANCE: f32 = 0.5;
 
-/// What the tour records of one keyed element: the keys of its keyed
-/// ancestors and its own, its box `[x, y, w, h]` in points, the part of it
-/// its ancestors' clips leave visible and, for text, its font size and
-/// whether truncation cut it. `scrolls_x` marks a sideways scroll viewport
-/// and `accent` a fill in the theme's accent colour.
+/// What the tour records of one keyed element:
+///
+/// the keys of its keyed ancestors and its own, its box `[x, y, w, h]` in
+/// points, the part of it its ancestors' clips leave visible and, for text, its
+/// font size and whether truncation cut it.
+///
+/// `scrolls_x` marks a sideways scroll viewport and `accent` a fill in the
+/// theme's accent colour.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Geometry {
     pub chain: Vec<String>,
@@ -31,7 +36,7 @@ fn ends_with(chain: &[String], parts: &[&str]) -> bool {
 
 // Why: named as a tree node is: the whole key first, else the run of keyed
 // ancestors the name gives, and it must pick out exactly one element.
-pub fn one<'a>(geometry: &'a [Geometry], name: &str) -> Result<&'a Geometry, String> {
+pub fn one<'a>(geometry: &'a [Geometry], name: &str) -> Result<&'a Geometry, RuleViolation> {
     let whole: Vec<&Geometry> = geometry
         .iter()
         .filter(|g| g.chain.last().is_some_and(|k| k == name))
@@ -47,8 +52,12 @@ pub fn one<'a>(geometry: &'a [Geometry], name: &str) -> Result<&'a Geometry, Str
     };
     match hits.as_slice() {
         [g] => Ok(g),
-        [] => Err(format!("layout: no element named {name:?}")),
-        _ => Err(format!("layout: {name:?} names more than one element")),
+        [] => Err(RuleViolation::new(format!(
+            "layout: no element named {name:?}"
+        ))),
+        _ => Err(RuleViolation::new(format!(
+            "layout: {name:?} names more than one element"
+        ))),
     }
 }
 
@@ -57,7 +66,7 @@ pub fn one<'a>(geometry: &'a [Geometry], name: &str) -> Result<&'a Geometry, Str
 pub fn inside<'a>(
     geometry: &'a [Geometry],
     within: Option<&str>,
-) -> Result<Vec<&'a Geometry>, String> {
+) -> Result<Vec<&'a Geometry>, RuleViolation> {
     let Some(name) = within else {
         return Ok(geometry.iter().collect());
     };
@@ -69,7 +78,10 @@ pub fn inside<'a>(
 }
 
 // Why: a row is a keyed child of the list itself, not any keyed descendant.
-pub fn children<'a>(geometry: &'a [Geometry], list: &str) -> Result<Vec<&'a Geometry>, String> {
+pub fn children<'a>(
+    geometry: &'a [Geometry],
+    list: &str,
+) -> Result<Vec<&'a Geometry>, RuleViolation> {
     let outer = &one(geometry, list)?.chain;
     Ok(geometry
         .iter()
@@ -77,8 +89,8 @@ pub fn children<'a>(geometry: &'a [Geometry], list: &str) -> Result<Vec<&'a Geom
         .collect())
 }
 
-pub fn size(geometry: &[Geometry], key: &str) -> Result<f32, String> {
+pub fn size(geometry: &[Geometry], key: &str) -> Result<f32, RuleViolation> {
     one(geometry, key)?
         .text_size
-        .ok_or_else(|| format!("layout: {key:?} holds no text"))
+        .ok_or_else(|| RuleViolation::new(format!("layout: {key:?} holds no text")))
 }

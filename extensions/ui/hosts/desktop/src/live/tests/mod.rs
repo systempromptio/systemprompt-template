@@ -156,7 +156,7 @@ fn a_first_launch_opens_on_the_welcome_with_the_field_empty() {
         app.gate.as_ref().map(|g| &g.stage),
         Some(&SignInStage::Welcome)
     );
-    assert!(app.address.text.is_empty());
+    assert_eq!(app.address.text, "");
     assert_eq!(
         app.default_instance.as_deref(),
         Some("https://systemprompt.io")
@@ -251,7 +251,7 @@ fn a_send_from_home_starts_a_session_and_follows_its_run() {
         id: session(1),
         result: Ok(()),
     });
-    assert!(app.composer.draft.text.is_empty());
+    assert_eq!(app.composer.draft.text, "");
     assert_eq!(app.composer.phase, SendPhase::Streaming);
     app.open = Some(super::OpenSession::new(session(1)));
     app.on(Event::Engine(vec![EngineEvent::Status {

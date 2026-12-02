@@ -56,10 +56,11 @@ impl UpdateLine {
     }
 }
 
-/// The update as the bar, the flyout and Settings read it. `error` is the
-/// last step's failure, shown beside the phase it went back to; `snoozed`
-/// is Later pressed on a ready update, which leaves the bar's pill out until
-/// the next launch.
+/// The update as the bar, the flyout and Settings read it.
+///
+/// `error` is the last step's failure, shown beside the phase it went back to;
+/// `snoozed` is Later pressed on a ready update, which leaves the bar's pill
+/// out until the next launch.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct UpdateView {
     pub current: String,
@@ -72,6 +73,10 @@ pub struct UpdateView {
 
 /// What the title bar's status control draws.
 #[derive(Debug, Clone, Copy, PartialEq)]
+#[expect(
+    variant_size_differences,
+    reason = "the event is moved once into the reducer"
+)]
 pub enum StatusMark {
     Dot(Tone),
     Progress { fraction: f32, percent: u8 },
@@ -111,7 +116,7 @@ impl StatusMark {
 }
 
 #[must_use]
-pub const fn sync_tone(line: SyncLine) -> Tone {
+pub(crate) const fn sync_tone(line: SyncLine) -> Tone {
     match line {
         SyncLine::Synced { .. } => Tone::Success,
         SyncLine::Syncing | SyncLine::Waiting => Tone::Info,

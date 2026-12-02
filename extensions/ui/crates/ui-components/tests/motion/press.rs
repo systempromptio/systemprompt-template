@@ -1,3 +1,4 @@
+#![expect(clippy::expect_used, reason = "a test helper fails by panicking")]
 use systemprompt_ui_components::button::ButtonProps;
 use systemprompt_ui_components::list_row::ListRow;
 use systemprompt_ui_components::theme::rune::motion_gate::{self, AllowRow, Job, Run};

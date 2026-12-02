@@ -170,8 +170,10 @@ fn first_card(app: &LiveApp) -> systemprompt_ui_views::transcript::RowRef {
         .cards
         .ready()
         .and_then(|cards| cards.first())
-        .map(|card| card.id.clone())
-        .unwrap_or_else(|| panic!("a pending proposal is listed"))
+        .map_or_else(
+            || panic!("a pending proposal is listed"),
+            |card| card.id.clone(),
+        )
 }
 
 #[test]

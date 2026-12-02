@@ -1,10 +1,12 @@
-//! Whether this build updates itself, decided from what the host knows: a
-//! debug build never does; a release build does when it runs from where its
-//! package puts it (beside the uninstaller the Windows installer writes,
-//! inside a macOS `.app` bundle, beside the `.desktop` file of the Linux
-//! tarball). `SYSTEMPROMPT_HARNESS_UPDATE=1` turns it on for any build (a
-//! test or the walk), `=0` off; `SYSTEMPROMPT_HARNESS_UPDATE_FEED` names
-//! the feed's base address in place of the signed-in instance's.
+//! Whether this build updates itself, decided from what the host knows:
+//!
+//! a debug build never does; a release build does when it runs from where its
+//! package puts it (beside the uninstaller the Windows installer writes, inside
+//! a macOS `.app` bundle, beside the `.desktop` file of the Linux tarball).
+//!
+//! `SYSTEMPROMPT_HARNESS_UPDATE=1` turns it on for any build (a test or the
+//! walk), `=0` off; `SYSTEMPROMPT_HARNESS_UPDATE_FEED` names the feed's base
+//! address in place of the signed-in instance's.
 
 use std::path::Path;
 
@@ -102,7 +104,11 @@ pub fn packaged(exe: &Path) -> bool {
 }
 
 #[must_use]
-pub fn decide(
+#[expect(
+    clippy::match_same_arms,
+    reason = "the arms name distinct cases that agree today"
+)]
+pub const fn decide(
     forced: Option<bool>,
     debug: bool,
     supported: bool,
@@ -118,7 +124,6 @@ pub fn decide(
     }
 }
 
-/// The policy of this process, read once at launch.
 #[must_use]
 pub fn of(identity: &Identity) -> UpdatePolicy {
     // Why: discard-ok: an unset override leaves the build's own answer.

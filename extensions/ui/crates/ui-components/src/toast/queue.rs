@@ -146,12 +146,12 @@ impl ToastQueue {
     }
 
     #[must_use]
-    pub fn len(&self) -> usize {
+    pub const fn len(&self) -> usize {
         self.items.len()
     }
 
     #[must_use]
-    pub fn is_empty(&self) -> bool {
+    pub const fn is_empty(&self) -> bool {
         self.items.is_empty()
     }
 
@@ -184,7 +184,7 @@ impl ToastQueue {
                 toast = toast.description(description.clone());
             }
             if let Some(undo) = &q.spec.undo {
-                let undo_fn = on_undo.clone();
+                let undo_fn = Rc::clone(&on_undo);
                 toast = toast.action(undo.clone(), move |s: &mut S, _| undo_fn(s, id));
             }
             region = region.toast(toast.build(t));
@@ -208,7 +208,7 @@ mod tests {
         let a = q.push(spec("a"), 0.0);
         let b = q.push(spec("b"), 0.5);
         assert_eq!(q.next_deadline(), Some(2.0));
-        assert!(q.expire(1.9).is_empty());
+        assert_eq!(q.expire(1.9).len(), 0);
         assert_eq!(q.expire(2.0), vec![a]);
         assert_eq!(q.shown()[0].id, b);
         assert_eq!(

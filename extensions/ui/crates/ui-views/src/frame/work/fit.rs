@@ -43,7 +43,7 @@ pub const HAIRLINE: f32 = 1.0;
 // [`PANE_MAX`], and never under [`PANE_MIN`].
 #[must_use]
 pub fn pane_max(window: f32) -> f32 {
-    (window / 2.0).min(PANE_MAX).max(PANE_MIN)
+    (window / 2.0).clamp(PANE_MIN, PANE_MAX)
 }
 
 /// What the person last asked of a side: whether it is open, and how wide.
@@ -86,7 +86,7 @@ pub struct Fit {
     pub chat: f32,
 }
 
-fn clamped(width: f32, min: f32, max: f32) -> f32 {
+const fn clamped(width: f32, min: f32, max: f32) -> f32 {
     if width.is_finite() {
         width.round().clamp(min, max)
     } else {

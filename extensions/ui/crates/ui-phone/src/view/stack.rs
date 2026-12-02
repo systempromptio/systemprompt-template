@@ -57,7 +57,7 @@ fn layer(c: &Ctx<'_>, s: &PhoneState, screen: &Screen) -> El {
 
 // Why: the width a pushed page travels: the viewport's, so it starts and
 // ends just past the trailing edge.
-fn travel(s: &PhoneState) -> f32 {
+const fn travel(s: &PhoneState) -> f32 {
     s.viewport.0.max(1.0)
 }
 

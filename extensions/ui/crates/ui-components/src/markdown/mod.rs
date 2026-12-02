@@ -1,8 +1,10 @@
-//! Markdown on rune-kit's markdown widget, styled from ui-theme: headings one
-//! or two steps over the body in the display family's weight, never a page
-//! headline inside a reply, body copy at the relaxed leading, code fences in
-//! the syntax colours, diff fences in the diff colours. Links are Tab stops and
-//! open through Rune's open-url.
+//! Markdown on rune-kit's markdown widget, styled from ui-theme:
+//!
+//! headings one or two steps over the body in the display family's weight,
+//! never a page headline inside a reply, body copy at the relaxed leading, code
+//! fences in the syntax colours, diff fences in the diff colours.
+//!
+//! Links are Tab stops and open through Rune's open-url.
 
 use crate::code::syntax_theme;
 use crate::theme::Tokens;

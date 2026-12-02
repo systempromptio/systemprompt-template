@@ -13,20 +13,20 @@ const fn ch(c: char) -> Step<FrameApp> {
     Step::Press(Press::Char(c))
 }
 
-pub const WIDENING: Script<FrameApp> = at(seed_dock::widening, DESKTOP, &[]);
-pub const REASON: Script<FrameApp> = at(seed_dock::reason, DESKTOP, &[]);
-pub const QUEUE: Script<FrameApp> = at(seed_dock::queue, DESKTOP, &[]);
-pub const EXPANDED: Script<FrameApp> = at(seed_dock::expanded, DESKTOP, &[]);
-pub const QUESTION: Script<FrameApp> = at(seed_dock::question, DESKTOP, &[]);
-pub const SIGN_IN: Script<FrameApp> = at(seed_dock::sign_in, DESKTOP, &[]);
-pub const OFFLINE: Script<FrameApp> = at(seed_talk::offline, DESKTOP, &[]);
-pub const OFFLINE_LOWERED: Script<FrameApp> = at(seed_dock::offline_lowered, DESKTOP, &[]);
-pub const SEND_FAILED: Script<FrameApp> = at(seed_dock::send_failed_notice, DESKTOP, &[]);
-pub const REVIEW: Script<FrameApp> = at(seed_dock::review, DESKTOP, &[]);
+pub(super) const WIDENING: Script<FrameApp> = at(seed_dock::widening, DESKTOP, &[]);
+pub(super) const REASON: Script<FrameApp> = at(seed_dock::reason, DESKTOP, &[]);
+pub(super) const QUEUE: Script<FrameApp> = at(seed_dock::queue, DESKTOP, &[]);
+pub(super) const EXPANDED: Script<FrameApp> = at(seed_dock::expanded, DESKTOP, &[]);
+pub(super) const QUESTION: Script<FrameApp> = at(seed_dock::question, DESKTOP, &[]);
+pub(super) const SIGN_IN: Script<FrameApp> = at(seed_dock::sign_in, DESKTOP, &[]);
+pub(super) const OFFLINE: Script<FrameApp> = at(seed_talk::offline, DESKTOP, &[]);
+pub(super) const OFFLINE_LOWERED: Script<FrameApp> = at(seed_dock::offline_lowered, DESKTOP, &[]);
+pub(super) const SEND_FAILED: Script<FrameApp> = at(seed_dock::send_failed_notice, DESKTOP, &[]);
+pub(super) const REVIEW: Script<FrameApp> = at(seed_dock::review, DESKTOP, &[]);
 
 // Why: R opens the reason stage; two Tabs pass the expand toggle to the
 // field, the reason is typed and Enter in the field denies with it.
-pub const DENY_REASON: Script<FrameApp> = at(
+pub(super) const DENY_REASON: Script<FrameApp> = at(
     seed_talk::approval,
     DESKTOP,
     &[
@@ -55,7 +55,7 @@ pub const DENY_REASON: Script<FrameApp> = at(
 
 // Why: Escape backs out of a stage or lowers a Compact sheet; with the
 // request asking it never answers it, so the request is still held.
-pub const ESCAPE_KEEPS: Script<FrameApp> = at(
+pub(super) const ESCAPE_KEEPS: Script<FrameApp> = at(
     seed_talk::approval,
     DESKTOP,
     &[BACK, BACK, BACK, BACK, BACK, Step::Press(Press::Escape)],
@@ -63,7 +63,7 @@ pub const ESCAPE_KEEPS: Script<FrameApp> = at(
 
 // Why: the queue's region is reached past its three actions, the expand
 // toggle and Previous and Next; ] twice and [ once leave the second held.
-pub const QUEUE_STEP: Script<FrameApp> = at(
+pub(super) const QUEUE_STEP: Script<FrameApp> = at(
     seed_dock::queue,
     DESKTOP,
     &[

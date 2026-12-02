@@ -54,7 +54,7 @@ fn every_kind_and_size(_: &(), cx: &mut Cx<()>) -> El {
                 ButtonProps::new(format!("b{k}{s}"), format!("Button {k} {s}"))
                     .kind(kind)
                     .size(size)
-                    .view(t, |_: &mut ()| {}),
+                    .view(t, |(): &mut ()| {}),
             );
         }
     }

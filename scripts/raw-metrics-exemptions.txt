@@ -10,7 +10,6 @@
 # Later waves move each file onto tokens and delete its line.
 
 extensions/mobile/android/app/src/main/res/drawable/ic_launcher_foreground.xml
-extensions/mobile/android/design/src/main/kotlin/io/systemprompt/mobile/design/LayoutTokens.kt
 storage/files/css/admin/02-reset.css
 storage/files/css/admin/03-shell-footer.css
 storage/files/css/admin/03-shell-header.css

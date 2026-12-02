@@ -1,9 +1,10 @@
 //! What this frame can afford (native bar N5, section 4.2), and the walk's
-//! reduced-motion override. `HARNESS_REDUCE_MOTION=1` (the walk's
-//! `--reduce-motion`) is read once, logged as the renderer choice is, and
-//! held over the system's Reduce Motion and the person's choice through
-//! Rune's per-commit `Cx::reduced_motion` (`look`), so every view and the
-//! environment read it.
+//! reduced-motion override.
+//!
+//! `HARNESS_REDUCE_MOTION=1` (the walk's `--reduce-motion`) is read once,
+//! logged as the renderer choice is, and held over the system's Reduce Motion
+//! and the person's choice through Rune's per-commit `Cx::reduced_motion`
+//! (`look`), so every view and the environment read it.
 
 use std::sync::OnceLock;
 

@@ -104,6 +104,7 @@ fn send_button<S: 'static>(
     })
 }
 
+#[expect(clippy::too_many_arguments, reason = "view parameters, to bundle")]
 fn worded<S: 'static>(
     t: &Tokens,
     label: &str,
@@ -135,6 +136,10 @@ fn meter(t: &Tokens, tokens: u64, size: SizeClass) -> El {
         .truncate()
 }
 
+#[expect(
+    clippy::too_many_lines,
+    reason = "one element tree or match, read top to bottom"
+)]
 fn surface<S: 'static>(
     t: &Tokens,
     composer: &ComposerState,
@@ -262,6 +267,7 @@ pub fn composer<S: 'static>(
     )
 }
 
+#[expect(clippy::too_many_arguments, reason = "view parameters, to bundle")]
 pub fn composer_with<S: 'static>(
     t: &Tokens,
     composer: &ComposerState,

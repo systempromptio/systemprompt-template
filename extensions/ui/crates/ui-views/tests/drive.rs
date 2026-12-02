@@ -8,7 +8,7 @@ mod drive_keys;
 mod drive_pane;
 mod drive_scroll;
 mod drive_states;
-#[allow(
+#[expect(
     dead_code,
     reason = "shared with the other view test binaries, which use the rest"
 )]

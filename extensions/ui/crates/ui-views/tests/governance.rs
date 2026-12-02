@@ -4,7 +4,7 @@
 
 mod governance_host;
 mod governance_states;
-#[allow(
+#[expect(
     dead_code,
     reason = "shared with the other view test binaries, which use the rest"
 )]

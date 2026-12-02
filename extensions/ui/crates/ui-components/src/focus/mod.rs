@@ -1,7 +1,9 @@
 //! The one focus ring: a ring in the focus colour, as wide as the theme's
 //! stroke and set off the control by the same width, so the surface colour
-//! shows between them. Every interactive kit component draws it under
-//! focus-visible (keyboard focus) and no other ring.
+//! shows between them.
+//!
+//! Every interactive kit component draws it under focus-visible (keyboard
+//! focus) and no other ring.
 
 use crate::contrast::{self, ratio};
 use crate::theme::Tokens;

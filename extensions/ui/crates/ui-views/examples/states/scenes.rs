@@ -93,7 +93,7 @@ fn problem(s: &mut Demo, p: SignInProblem) {
     signin(s, SignInStage::Problem(p));
 }
 
-fn settings(s: &mut Demo, section: SettingsSection) {
+const fn settings(s: &mut Demo, section: SettingsSection) {
     s.page = Page::Settings;
     s.section = Some(section);
 }
@@ -119,7 +119,7 @@ pub(crate) const SCENES: &[Scene] = &[
                 checking: false,
                 problem: None,
             },
-        )
+        );
     }),
     ("signin-instance-error", |s| {
         s.address = TextEdit::new("acme.example");
@@ -139,7 +139,7 @@ pub(crate) const SCENES: &[Scene] = &[
                 waiting: false,
                 code: None,
             },
-        )
+        );
     }),
     ("signin-waiting", |s| {
         signin(
@@ -149,7 +149,7 @@ pub(crate) const SCENES: &[Scene] = &[
                 waiting: true,
                 code: Some("KQ7-4MZ".to_owned()),
             },
-        )
+        );
     }),
     ("signin-success", |s| {
         signin(
@@ -157,7 +157,7 @@ pub(crate) const SCENES: &[Scene] = &[
             SignInStage::Success {
                 instance: "Production".to_owned(),
             },
-        )
+        );
     }),
     ("signin-unreachable", |s| {
         problem(
@@ -165,28 +165,28 @@ pub(crate) const SCENES: &[Scene] = &[
             SignInProblem::Unreachable {
                 address: "acme.systemprompt.io".to_owned(),
             },
-        )
+        );
     }),
     ("signin-refused", |s| problem(s, SignInProblem::Refused)),
     ("signin-expired", |s| problem(s, SignInProblem::CodeExpired)),
     ("signin-offline", |s| problem(s, SignInProblem::Offline)),
     ("signin-insecure", |s| problem(s, SignInProblem::Insecure)),
     ("signin-no-host", |s| {
-        problem(s, SignInProblem::NoHarnessHost)
+        problem(s, SignInProblem::NoHarnessHost);
     }),
     ("signin-not-enabled", |s| {
-        problem(s, SignInProblem::NotEnabled)
+        problem(s, SignInProblem::NotEnabled);
     }),
     ("settings-list", |s| {
         s.page = Page::Settings;
         s.section = None;
     }),
     ("settings-account", |s| {
-        settings(s, SettingsSection::Account)
+        settings(s, SettingsSection::Account);
     }),
     ("settings-models", |s| settings(s, SettingsSection::Models)),
     ("settings-rules", |s| {
-        settings(s, SettingsSection::Permissions)
+        settings(s, SettingsSection::Permissions);
     }),
     ("settings-rules-error", |s| {
         settings(s, SettingsSection::Permissions);
@@ -208,7 +208,7 @@ pub(crate) const SCENES: &[Scene] = &[
         );
     }),
     ("settings-shortcuts", |s| {
-        settings(s, SettingsSection::Shortcuts)
+        settings(s, SettingsSection::Shortcuts);
     }),
     ("settings-about", |s| settings(s, SettingsSection::About)),
     ("settings-loading", |s| {
@@ -236,14 +236,14 @@ pub(crate) const SCENES: &[Scene] = &[
             PageLoad::Failed {
                 cause: "The audit log did not answer".to_owned(),
             },
-        )
+        );
     }),
     ("governance-offline", |s| governance(s, PageLoad::Offline)),
     ("governance-refused", |s| {
         governance(
             s,
             PageLoad::Refused(data::refusal("audit", "the audit log of every session")),
-        )
+        );
     }),
     ("inbox-ready", |s| inbox(s, PageLoad::Ready)),
     ("inbox-loading", |s| inbox(s, PageLoad::Loading)),
@@ -259,14 +259,14 @@ pub(crate) const SCENES: &[Scene] = &[
             PageLoad::Failed {
                 cause: "The inbox did not answer".to_owned(),
             },
-        )
+        );
     }),
     ("inbox-offline", |s| inbox(s, PageLoad::Offline)),
     ("inbox-refused", |s| {
         inbox(
             s,
             PageLoad::Refused(data::refusal("inbox", "notifications on this device")),
-        )
+        );
     }),
     ("inbox-toast", |s| {
         inbox(s, PageLoad::Ready);

@@ -31,6 +31,7 @@ fn scratch(name: &str) -> PathBuf {
     dir
 }
 
+#[expect(clippy::unnecessary_wraps, reason = "a hook signature")]
 fn checked(path: &str, kind: AttachmentKind, bytes: u64) -> Result<CheckedFile, Refusal> {
     Ok(CheckedFile {
         path: PathBuf::from(path),
@@ -116,7 +117,7 @@ fn a_paste_reads_the_clipboard_and_a_drop_reads_its_files() {
 #[test]
 fn a_file_that_cannot_go_stays_with_its_reason_and_is_never_sent() {
     let dir = scratch("limits");
-    let refused = check_attachment(dir.clone()).err().map(|r| r.cause);
+    let refused = check_attachment(dir).err().map(|r| r.cause);
     assert_eq!(refused.as_deref(), Some("A folder cannot be attached"));
     let mut app = signed_in();
     heard(
@@ -150,7 +151,7 @@ fn a_file_that_cannot_go_stays_with_its_reason_and_is_never_sent() {
             "Text only does not read images"
         ]
     );
-    assert!(app.composer.attachments.is_empty());
+    assert_eq!(app.composer.attachments.len(), 0);
     intents::composer(
         &mut app,
         ComposerIntent::RemoveAttachment(RowRef("huge.bin".to_owned())),

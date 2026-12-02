@@ -15,12 +15,12 @@ use super::row::height;
 use super::{Dispatch, DriveIntent, strings};
 use crate::transcript::RowRef;
 
-pub const CRUMBS_KEY: &str = "drive-path";
-pub const FOLDED_KEY: &str = "crumb-folded";
+pub(crate) const CRUMBS_KEY: &str = "drive-path";
+pub(crate) const FOLDED_KEY: &str = "crumb-folded";
 
 // Why: the root is a crumb of its own with no id in the model; the host
 // reads this one as the Drive's root.
-pub const ROOT_ID: &str = "root";
+pub(crate) const ROOT_ID: &str = "root";
 
 // Why: how many crumbs show whole before the middle folds: at Compact the
 // root and the current folder; elsewhere the root, the first folder, the

@@ -27,7 +27,7 @@ use crate::model::{HeldCard, ListPhase};
 use crate::route::Screen;
 use crate::state::{Intent, PhoneState};
 
-pub const COMPOSER_KEY: &str = "composer";
+pub(super) const COMPOSER_KEY: &str = "composer";
 
 pub(super) fn composer(c: &Ctx<'_>, s: &PhoneState, home: bool) -> El {
     let sp = &c.t.layout.space;
@@ -94,6 +94,10 @@ pub(super) fn composer(c: &Ctx<'_>, s: &PhoneState, home: bool) -> El {
     super::keyboard_lift(dock, c)
 }
 
+#[expect(
+    clippy::too_many_lines,
+    reason = "one element tree or match, read top to bottom"
+)]
 fn held(c: &Ctx<'_>, s: &PhoneState, card: &HeldCard) -> El {
     let t = c.t;
     let p = &t.phone;
@@ -204,7 +208,7 @@ fn agents(c: &Ctx<'_>, s: &PhoneState) -> El {
     page(c, s, "agents", "Agents", children)
 }
 
-pub fn chat(c: &Ctx<'_>, s: &PhoneState) -> El {
+pub(super) fn chat(c: &Ctx<'_>, s: &PhoneState) -> El {
     let model = &s.chat;
     if !model.open {
         return agents(c, s);

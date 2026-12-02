@@ -10,7 +10,7 @@ use super::body::PickerCtx;
 use super::strings;
 use super::view::dismiss;
 
-pub fn head<S: 'static>(ctx: &PickerCtx<S>) -> El {
+pub(crate) fn head<S: 'static>(ctx: &PickerCtx<S>) -> El {
     let t = &*ctx.t;
     let s = &t.layout.space;
     let host = ctx.host;

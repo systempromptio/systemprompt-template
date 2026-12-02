@@ -1,6 +1,8 @@
-//! The update as the window draws it: the view model the title bar, the
-//! status flyout and Settings read, the bar with the status control and its
-//! flyout, Settings' Updates access, and the What's New dialog.
+//! The update as the window draws it:
+//!
+//! the view model the title bar, the status flyout and Settings read, the bar
+//! with the status control and its flyout, Settings' Updates access, and the
+//! What's New dialog.
 
 use systemprompt_harness::client::screen::frame::TitleBarModel;
 use systemprompt_ui_views::components::theme::Tokens;
@@ -16,11 +18,16 @@ use systemprompt_update::UpdatePhase;
 use super::super::{LiveApp, intents};
 use super::Disabled;
 
-/// The header row's inputs beside the update: its model, the status, the
-/// session header, the app menu, the page's and the working pane's layers,
-/// the columns' fit its zones line up with and the divider the pointer
-/// holds, what the window's own buttons take at the trailing edge, and
-/// whether motion is reduced.
+/// The header row's inputs beside the update:
+///
+/// its model, the status, the session header, the app menu, the page's and the
+/// working pane's layers, the columns' fit its zones line up with and the
+/// divider the pointer holds, what the window's own buttons take at the
+/// trailing edge, and whether motion is reduced.
+#[expect(
+    missing_debug_implementations,
+    reason = "Rune elements and callbacks have no Debug"
+)]
 pub struct BarParts<'a> {
     pub model: &'a TitleBarModel,
     pub status: &'a TitleBarStatus<'a>,
@@ -83,7 +90,7 @@ impl LiveApp {
     }
 }
 
-fn close(app: &mut LiveApp) {
+const fn close(app: &mut LiveApp) {
     app.close_status_flyout();
 }
 

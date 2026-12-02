@@ -32,7 +32,7 @@ const fn label(destination: Destination) -> &'static str {
 }
 
 #[must_use]
-pub fn glyph(destination: Destination) -> &'static Icon {
+pub(super) fn glyph(destination: Destination) -> &'static Icon {
     match destination {
         Destination::Approvals => &sp_glyphs::SHIELD_CHECK,
         Destination::Inbox => &sp_glyphs::INBOX,
@@ -44,7 +44,7 @@ pub fn glyph(destination: Destination) -> &'static Icon {
 }
 
 #[must_use]
-pub fn count(s: &PhoneState, destination: Destination) -> usize {
+pub(super) const fn count(s: &PhoneState, destination: Destination) -> usize {
     match destination {
         Destination::Approvals => s.approvals.pending.len(),
         Destination::Inbox => s.inbox.unread as usize,
@@ -71,7 +71,7 @@ fn day(now: DateTime<Utc>, at: DateTime<Utc>) -> &'static str {
 // `Remote` session, so it is listed by both; it is shown once, as the
 // conversation, which opens its transcript.
 #[must_use]
-pub fn sessions(s: &PhoneState) -> Vec<SessionRow> {
+pub(super) fn sessions(s: &PhoneState) -> Vec<SessionRow> {
     let chats = |id: &str| s.sessions.iter().any(|chat| chat.id == id);
     let runs = s
         .runs
@@ -93,7 +93,7 @@ pub fn sessions(s: &PhoneState) -> Vec<SessionRow> {
 }
 
 #[must_use]
-pub fn glyph_box(c: &Ctx<'_>, glyph: &'static Icon) -> El {
+pub(super) fn glyph_box(c: &Ctx<'_>, glyph: &'static Icon) -> El {
     let side = Avatar::default_side(c.t);
     el().size(side, side)
         .center()
@@ -111,7 +111,7 @@ const fn state_words(tone: Tone) -> Option<&'static str> {
     }
 }
 
-pub fn session_mark(c: &Ctx<'_>, tone: Tone, pulse: bool) -> Option<El> {
+pub(super) fn session_mark(c: &Ctx<'_>, tone: Tone, pulse: bool) -> Option<El> {
     let t = c.t;
     let words = state_words(tone)?;
     let (color, pulse) = match tone {
@@ -123,7 +123,7 @@ pub fn session_mark(c: &Ctx<'_>, tone: Tone, pulse: bool) -> Option<El> {
 }
 
 #[must_use]
-pub fn is_current(s: &PhoneState, row: &SessionRow) -> bool {
+pub(super) fn is_current(s: &PhoneState, row: &SessionRow) -> bool {
     match s.routes.top() {
         Screen::Run(id) => row.run && *id == row.id,
         Screen::Chat => !row.run && s.chat.session.as_deref() == Some(row.id.as_str()),
@@ -131,7 +131,13 @@ pub fn is_current(s: &PhoneState, row: &SessionRow) -> bool {
     }
 }
 
-pub fn session_row(c: &Ctx<'_>, s: &PhoneState, prefix: &str, row: SessionRow, pulse: bool) -> El {
+pub(super) fn session_row(
+    c: &Ctx<'_>,
+    s: &PhoneState,
+    prefix: &str,
+    row: SessionRow,
+    pulse: bool,
+) -> El {
     let (title, agent) = row.heading();
     let words = match agent {
         Some(agent) => format!(
@@ -202,7 +208,7 @@ fn destination_row(c: &Ctx<'_>, s: &PhoneState, destination: Destination) -> El 
         .build(c.t)
 }
 
-pub fn nav(c: &Ctx<'_>, s: &PhoneState) -> Vec<El> {
+pub(super) fn nav(c: &Ctx<'_>, s: &PhoneState) -> Vec<El> {
     let t = c.t;
     let sp = &t.layout.space;
     let mut list = ScrollArea::new("sessions").label("Sessions");

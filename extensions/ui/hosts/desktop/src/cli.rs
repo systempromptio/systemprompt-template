@@ -9,7 +9,7 @@ use systemprompt_ui_views::components::theme::Embedded;
 use systemprompt_ui_desktop::platform;
 
 #[derive(Debug, PartialEq, Eq)]
-pub struct Cli {
+pub(crate) struct Cli {
     pub brand: Embedded,
     pub data_root: Option<PathBuf>,
     pub drive: Option<PathBuf>,
@@ -25,7 +25,7 @@ fn brand(name: &str) -> Result<Embedded, String> {
 
 impl Cli {
     #[must_use]
-    pub fn live(&self) -> bool {
+    pub(crate) fn live(&self) -> bool {
         !self
             .rune
             .iter()
@@ -34,7 +34,7 @@ impl Cli {
     }
 }
 
-pub fn parse(args: impl IntoIterator<Item = String>) -> Result<Cli, String> {
+pub(crate) fn parse(args: impl IntoIterator<Item = String>) -> Result<Cli, String> {
     let mut cli = Cli {
         brand: Embedded::Systemprompt,
         data_root: None,

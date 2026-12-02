@@ -1,7 +1,8 @@
-//! The open session's state the conversation views draw: the transcript,
-//! the composer, the docks holding what waits in the composer's place and
-//! the suggestions the home page offers, with the host's side of every
-//! transcript, composer and dock intent.
+//! The open session's state the conversation views draw:
+//!
+//! the transcript, the composer, the docks holding what waits in the composer's
+//! place and the suggestions the home page offers, with the host's side of
+//! every transcript, composer and dock intent.
 
 use std::collections::BTreeSet;
 
@@ -32,12 +33,14 @@ const SUGGESTIONS: [&str; 3] = [
 // project lists.
 const FIRST_SEND: u64 = 5;
 
-/// The conversation in the reading column. `dock` is the only owner of a
-/// pending request, drawn in the composer's place; the transcript holds the
-/// records and the held set derived from it. `messages` are the stored
-/// messages the rows are built from, kept so the rows can be built again
-/// when a request settles; a conversation seeded from rows alone has none.
-#[derive(Clone)]
+/// The conversation in the reading column.
+///
+/// `dock` is the only owner of a pending request, drawn in the composer's
+/// place; the transcript holds the records and the held set derived from it.
+/// `messages` are the stored messages the rows are built from, kept so the rows
+/// can be built again when a request settles; a conversation seeded from rows
+/// alone has none.
+#[derive(Debug, Clone)]
 pub struct Conversation {
     pub transcript: TranscriptState,
     pub composer: ComposerState,
@@ -133,21 +136,25 @@ pub fn idle() -> ComposerState {
     }
 }
 
-fn read(app: &FrameApp) -> &TranscriptState {
+const fn read(app: &FrameApp) -> &TranscriptState {
     &app.talk.transcript
 }
 
-fn write(app: &mut FrameApp) -> &mut TranscriptState {
+const fn write(app: &mut FrameApp) -> &mut TranscriptState {
     &mut app.talk.transcript
 }
 
-fn draft(app: &mut FrameApp) -> &mut ComposerState {
+const fn draft(app: &mut FrameApp) -> &mut ComposerState {
     &mut app.talk.composer
 }
 
 // Why: the view's own state answers the press (a row opened, the end
 // followed); the waiting line on a held call brings its request forward in
 // the composer's place. The harness would carry the rest.
+#[expect(
+    clippy::needless_pass_by_value,
+    reason = "a callback signature takes it by value"
+)]
 pub fn apply_t(app: &mut FrameApp, intent: TranscriptIntent) {
     if let TranscriptIntent::FocusHeld(row) = &intent {
         apply_d(app, DockIntent::BringForward(row.clone()));
@@ -158,6 +165,10 @@ pub fn apply_t(app: &mut FrameApp, intent: TranscriptIntent) {
 
 // Why: the docks draw the press at once (an answer in flight, a stage, the
 // queue stepped); the server's confirmation is a step of its own.
+#[expect(
+    clippy::needless_pass_by_value,
+    reason = "a callback signature takes it by value"
+)]
 pub fn apply_d(app: &mut FrameApp, intent: DockIntent) {
     app.talk.dock.apply(&intent);
     if intent == DockIntent::DiscardDraft {

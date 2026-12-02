@@ -22,6 +22,7 @@ pub type MenuAccess<S> = fn(&mut S) -> &mut bool;
 
 /// Whether the account menu is open, and the lens to the flag in the
 /// host's state that its trigger, its choices and Escape set.
+#[derive(Debug)]
 pub struct AccountMenu<S> {
     pub open: bool,
     pub access: MenuAccess<S>,
@@ -43,6 +44,11 @@ fn choice<S: 'static>(
 // Why: Settings opens the account section, as the instance control did;
 // Switch instance is the sign-in at the instance step, as Settings' own
 // Switch instance is.
+#[expect(
+    clippy::needless_pass_by_value,
+    clippy::too_many_arguments,
+    reason = "a callback signature takes it by value; view parameters, to bundle"
+)]
 pub(crate) fn account_with_menu<S: 'static>(
     t: &Tokens,
     size: SizeClass,

@@ -51,7 +51,7 @@ fn a_link_to_a_missing_directory_opens_nothing() {
         false,
     );
     assert_eq!(app.project, Some(PathBuf::from("/work/acme")));
-    assert!(app.composer.draft.text.is_empty());
+    assert_eq!(app.composer.draft.text, "");
     assert!(app.take_effects().is_empty());
 }
 
@@ -217,7 +217,7 @@ fn a_launch_takes_its_directory_and_links_and_leaves_rune_its_flags() {
         "dark".to_owned(),
     ];
     let (request, rune) = launch_request("app", args);
-    assert_eq!(request.directory, Some(std::path::PathBuf::from(&dir)));
+    assert_eq!(request.directory, Some(PathBuf::from(&dir)));
     assert_eq!(request.links, vec!["app://session?id=x".to_owned()]);
     assert_eq!(
         rune,

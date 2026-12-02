@@ -21,7 +21,7 @@ use super::{Dispatch, DriveIntent, strings};
 use crate::look;
 use crate::transcript::explain;
 
-pub const PREVIEW_KEY: &str = "drive-preview";
+pub(crate) const PREVIEW_KEY: &str = "drive-preview";
 pub const PREVIEW_HEADING_KEY: &str = "drive-preview-heading";
 
 // Why: the skeleton's lines stand for the first paragraph a document most
@@ -134,7 +134,7 @@ fn header<S: 'static>(
             IconButtonProps::new("preview-close", &glyphs::CLOSE, strings::CLOSE_PREVIEW)
                 .kind(IconButtonKind::Ghost)
                 .view(t, move |state: &mut S| {
-                    send(state, DriveIntent::ClosePreview)
+                    send(state, DriveIntent::ClosePreview);
                 }),
         );
     }

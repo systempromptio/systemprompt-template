@@ -1,12 +1,14 @@
-//! The live window's tour (NF-39, `--tour live`): the services built as
-//! `launch::open` builds them, on a data root a scripted copy signed in
-//! (`harness login --stdin --data-root`), with no window, tray or single
-//! instance. What the services report (the account, the sync, what the
-//! instance admits, the project's sessions and the models) is read once;
-//! each scene replays it through the live reducer, adds the part the
-//! services cannot produce without a model (a reply mid-stream, an approval
-//! asked), and its element tree is held to the native bar's rules in every
-//! scheme and motion of the brand.
+//! The live window's tour (NF-39, `--tour live`):
+//!
+//! the services built as `launch::open` builds them, on a data root a scripted
+//! copy signed in (`harness login --stdin --data-root`), with no window, tray
+//! or single instance.
+//!
+//! What the services report (the account, the sync, what the instance admits,
+//! the project's sessions and the models) is read once; each scene replays it
+//! through the live reducer, adds the part the services cannot produce without
+//! a model (a reply mid-stream, an approval asked), and its element tree is
+//! held to the native bar's rules in every scheme and motion of the brand.
 
 mod hold;
 mod pages;
@@ -65,6 +67,7 @@ pub struct Observed {
 }
 
 /// One state of the live window, built from what the services reported.
+#[derive(Debug, Clone, Copy)]
 pub struct Scene {
     pub name: &'static str,
     pub build: fn(&Observed) -> Result<LiveApp, String>,

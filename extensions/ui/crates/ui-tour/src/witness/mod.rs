@@ -1,15 +1,16 @@
-//! What a state's frames showed while it was reached: `El::matched`
-//! handovers (a connected animation's, onto an element keyed
+//! What a state's frames showed while it was reached:
+//!
+//! `El::matched` handovers (a connected animation's, onto an element keyed
 //! `session:...` or `instance:...`, apart from any other), siblings mounted
 //! together that finished entering on different frames (an `enter_delay`
 //! stagger, within Fluent's bound or past it), every timed entrance and exit
 //! with whether its duration is one of the motion tokens (`timing`), the loops
 //! still cycling on the last frame (the running indicator of section 4), and
 //! the environment the view was drawn in (material, translucency, effects). A
-//! settled capture shows none of the motion, so every frame the tour
-//! settles is watched. The watch lives with the thread, since a cell runs
-//! start to capture on one thread and the callers of `settle` and `press`
-//! pass no state of their own.
+//! settled capture shows none of the motion, so every frame the tour settles is
+//! watched. The watch lives with the thread, since a cell runs start to capture
+//! on one thread and the callers of `settle` and `press` pass no state of their
+//! own.
 
 use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet};
@@ -70,11 +71,12 @@ thread_local! {
     static WATCH: RefCell<Watch> = RefCell::new(Watch::default());
 }
 
-/// What the frames since the cell started showed: flights and staggers N1
-/// forbids (`matched`, `staggered`), durations outside the motion tokens
-/// (`off_token`), the motion it admits only when motion is not reduced
-/// (`connected`, `staggers`, `timed`), the elements whose own loop moved
-/// on the last frame, whether the cell ran under reduced motion, and the
+/// What the frames since the cell started showed:
+///
+/// flights and staggers N1 forbids (`matched`, `staggered`), durations outside
+/// the motion tokens (`off_token`), the motion it admits only when motion is
+/// not reduced (`connected`, `staggers`, `timed`), the elements whose own loop
+/// moved on the last frame, whether the cell ran under reduced motion, and the
 /// environment of its last frame (`effects`, `translucent`).
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Witness {

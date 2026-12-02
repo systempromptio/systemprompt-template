@@ -188,6 +188,7 @@ fn the_title_has_a_title_weight_at_body_size() {
 // indicator: the header draws no run dot beside the title, and no strip
 // under it.
 #[test]
+#[expect(clippy::needless_collect, reason = "the collected list is read twice")]
 fn a_busy_run_draws_no_dot_beside_the_title() {
     systemprompt_ui_components::environment::set(
         systemprompt_ui_components::environment::Environment {

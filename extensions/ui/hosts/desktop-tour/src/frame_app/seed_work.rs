@@ -1,7 +1,9 @@
-//! Seeds for the working pane and the three columns: the sidebar, the
-//! conversation and the pane in each combination of open sides, the pane
-//! empty, the Drive's list, the launch plan under its proposed changes, one
-//! artifact of each kind, the session's details and the subject chip.
+//! Seeds for the working pane and the three columns:
+//!
+//! the sidebar, the conversation and the pane in each combination of open
+//! sides, the pane empty, the Drive's list, the launch plan under its proposed
+//! changes, one artifact of each kind, the session's details and the subject
+//! chip.
 
 use systemprompt_ui_views::frame::FrameIntent;
 use systemprompt_ui_views::frame::work::{WorkIntent, WorkSubject};

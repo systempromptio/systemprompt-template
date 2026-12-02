@@ -1,18 +1,18 @@
 //! The pickers: scoped command palettes for a model, a mode, an agent, a
-//! project, a session, a file to mention and a slash command. Each is the
-//! command palette's panel on the overlay elevation, anchored to the
-//! control that opened it (the search field) at Regular and Wide and a
-//! bottom sheet at Compact; the model picker is a centred Acrylic dialog over
-//! a scrim at Regular and Wide, with a head, its models grouped by provider
-//! and a detail card beside the active row where there is room, ranked by the
-//! kit's subsequence ranking with the matched characters emphasised,
-//! grouped, the most recent first while the query is empty. It has the
-//! states a list needs: skeleton rows in the final geometry while loading,
-//! an empty list or an empty search as one muted line, a failed or
-//! offline list as one line with a retry, a policy refusal with its cause,
-//! and at Wide a detail column for the active row (the model modal's is a
-//! card beside it). A file's path leads its
-//! row, so two files of one name are told apart.
+//! project, a session, a file to mention and a slash command.
+//!
+//! Each is the command palette's panel on the overlay elevation, anchored to
+//! the control that opened it (the search field) at Regular and Wide and a
+//! bottom sheet at Compact; the model picker is a centred Acrylic dialog over a
+//! scrim at Regular and Wide, with a head, its models grouped by provider and a
+//! detail card beside the active row where there is room, ranked by the kit's
+//! subsequence ranking with the matched characters emphasised, grouped, the
+//! most recent first while the query is empty. It has the states a list needs:
+//! skeleton rows in the final geometry while loading, an empty list or an empty
+//! search as one muted line, a failed or offline list as one line with a retry,
+//! a policy refusal with its cause, and at Wide a detail column for the active
+//! row (the model modal's is a card beside it). A file's path leads its row, so
+//! two files of one name are told apart.
 //!
 //! The host owns a [`PickerState`] and the list it shows; a choice hands
 //! it a [`PickerIntent`].
@@ -67,6 +67,7 @@ pub enum PickerIntent {
 pub type Dispatch<S> = fn(&mut S, PickerIntent);
 
 /// The host's lens onto its picker state and its intent handler.
+#[derive(Debug)]
 pub struct PickerHost<S> {
     pub state: fn(&mut S) -> &mut PickerState,
     pub send: Dispatch<S>,

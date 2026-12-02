@@ -32,9 +32,10 @@
 # expiry date. The table is inert: cargo ignores metadata. To make an entry
 # live, add the same crate to [patch.crates-io] as well.
 #
-# rustfmt.toml, clippy.toml and deny.toml are the template's: rustfmt, clippy
-# and cargo-deny each find them by walking up from this directory. The
-# toolchain is this directory's own rust-toolchain.toml.
+# rustfmt.toml and deny.toml are the template's: rustfmt and cargo-deny find
+# them by walking up from this directory. clippy.toml is this directory's own
+# copy of the template's (clippy reads only the nearest one), and so is the
+# toolchain, rust-toolchain.toml.
 [workspace]
 members = [
     "crates/ui-theme",

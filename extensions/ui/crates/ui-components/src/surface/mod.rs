@@ -1,12 +1,13 @@
 //! The one surface language: a neutral page, one raised fill with a hairline
 //! edge and no shadow, and the floating and overlay layers popups sit on.
+//!
 //! Every surface takes its corners from the theme's shapes, which give one
 //! small radius on every corner; the notched corner (three large corners, a
-//! small top right) is the brand mark's, and a theme turns it back on for
-//! every surface by pointing its `surface` corner set at a notched one.
-//! Cards, toasts, the dialog and the palette use it. A popup's shadow is the
-//! toolkit's analytic one, which follows each corner's radius. Every corner
-//! is continuous (Fluent's, native bar N5).
+//! small top right) is the brand mark's, and a theme turns it back on for every
+//! surface by pointing its `surface` corner set at a notched one. Cards,
+//! toasts, the dialog and the palette use it. A popup's shadow is the toolkit's
+//! analytic one, which follows each corner's radius. Every corner is continuous
+//! (Fluent's, native bar N5).
 //!
 //! [`material`] is Fluent's material for what is not content: chrome sits
 //! on the window's own material, and a transient surface (a flyout, a
@@ -47,7 +48,7 @@ impl Elevation {
     // Why: floating and overlay surfaces take the fill rune-kit's own
     // popovers and dialogs use; the theme's float colour is the inverse
     // surface (a tooltip's), which would put dark text on dark.
-    fn fill(self, k: &Kit) -> Color {
+    const fn fill(self, k: &Kit) -> Color {
         match self {
             Self::Raised => k.c.surface_raised,
             Self::Flat | Self::Floating | Self::Overlay => k.c.layer_01,
@@ -80,6 +81,10 @@ pub const fn corners(t: &Tokens, notch: Notch) -> [f32; 4] {
 }
 
 /// A box on the elevation scale, holding any children.
+#[expect(
+    missing_debug_implementations,
+    reason = "Rune elements and callbacks have no Debug"
+)]
 pub struct Surface {
     key: String,
     elevation: Elevation,
@@ -157,14 +162,15 @@ pub fn shape(t: &Tokens, el: El, elevation: Elevation, notch: Notch) -> El {
 // Why: The fill a surface at `elevation` takes, for a part drawn outside
 // [`Surface`] that must match one.
 #[must_use]
-pub fn fill(t: &Tokens, elevation: Elevation) -> Color {
+pub const fn fill(t: &Tokens, elevation: Elevation) -> Color {
     elevation.fill(&t.kit)
 }
 
-/// What kind of surface a [`material`] is: `Chrome` (the tab strip, Home's
-/// left column) sits on the window's material; `Flyout` (a menu, a
-/// popover, a tooltip, the palette) and `Dialog` (the model picker, the
-/// permission request) are transient surfaces.
+/// What kind of surface a [`material`] is:
+///
+/// `Chrome` (the tab strip, Home's left column) sits on the window's material;
+/// `Flyout` (a menu, a popover, a tooltip, the palette) and `Dialog` (the model
+/// picker, the permission request) are transient surfaces.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Material {
     Chrome,

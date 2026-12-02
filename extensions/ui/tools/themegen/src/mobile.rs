@@ -65,7 +65,7 @@ fn digest_swift(stamp: &Stamp) -> String {
     )
 }
 
-pub fn mobile_files(
+pub(crate) fn mobile_files(
     theme: &ResolvedTheme,
     theme_root: &Path,
     stamp: &Stamp,

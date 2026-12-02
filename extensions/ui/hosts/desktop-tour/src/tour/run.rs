@@ -1,10 +1,12 @@
-//! Runs the desktop tour: every state (or those of the named groups) over
-//! its cells, on as many threads as asked, each thread with its own Rune
-//! runtime per cell. The trees are written under the output directory, each
-//! cell is checked against the expectation its cell keeps, listed known
-//! failures are checked on their own, and stale expectations and stale
-//! known failures are reported. Results are gathered in registry order, so
-//! the output is the same whatever the thread count.
+//! Runs the desktop tour: every state (or those of the named groups) over its
+//! cells, on as many threads as asked, each thread with its own Rune runtime
+//! per cell.
+//!
+//! The trees are written under the output directory, each cell is checked
+//! against the expectation its cell keeps, listed known failures are checked on
+//! their own, and stale expectations and stale known failures are reported.
+//! Results are gathered in registry order, so the output is the same whatever
+//! the thread count.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
@@ -26,6 +28,7 @@ pub enum Mode {
 
 /// What to run: the mode, where trees go, where expectations live, the
 /// groups to run (all when empty) and the worker threads.
+#[derive(Debug)]
 pub struct Plan<'a> {
     pub mode: Mode,
     pub out: &'a Path,
@@ -59,14 +62,14 @@ fn expectation(
             subject: state.subject,
             purpose: state.purpose,
         };
-        let mut made = Expectation::from_capture(&subject, first)?;
+        let mut output = Expectation::from_capture(&subject, first)?;
         // Why: layout and focus rules are written by hand, so an update
         // keeps them.
         if let Ok(old) = Expectation::load(path) {
-            made.layout = old.layout;
+            output.layout = old.layout;
         }
-        made.save(path)?;
-        return Ok(made);
+        output.save(path)?;
+        return Ok(output);
     }
     Expectation::load(path)
 }
@@ -98,7 +101,7 @@ fn check_cell(
     if let Err(e) = tree.check(got) {
         out.known_failed
             .extend(unevaluated(&want.layout, expect_id, listed));
-        return vec![e];
+        return vec![e.to_string()];
     }
     let mut failed = Vec::new();
     for rule in &want.layout {
@@ -182,6 +185,7 @@ fn chosen(groups: &[String]) -> Vec<&'static TourState> {
         .collect()
 }
 
+#[expect(clippy::panic, reason = "a build-time invariant")]
 fn parallel(
     plan: &Plan<'_>,
     run: &[&'static TourState],
@@ -206,7 +210,7 @@ fn parallel(
         }
     });
     done.into_inner()
-        .unwrap_or_else(|e| e.into_inner())
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
         .into_iter()
         .map(Option::unwrap_or_default)
         .collect()
@@ -285,6 +289,6 @@ mod ledger_tests {
         let kept = unevaluated(&rules, "frame/a", &listed);
         assert_eq!(kept.len(), 1);
         assert_eq!(kept[0].rule, "min_size");
-        assert!(unevaluated(&rules, "frame/b", &listed).is_empty());
+        assert_eq!(unevaluated(&rules, "frame/b", &listed).len(), 0);
     }
 }

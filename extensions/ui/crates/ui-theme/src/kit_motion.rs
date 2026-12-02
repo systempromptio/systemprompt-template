@@ -12,7 +12,7 @@ use crate::fixed::{
 };
 use crate::reader::Reader;
 
-fn curve(p: [f32; 4]) -> Easing {
+const fn curve(p: [f32; 4]) -> Easing {
     Easing::cubic(p[0], p[1], p[2], p[3])
 }
 

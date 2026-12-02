@@ -1,7 +1,8 @@
-//! The update's presses: the frame's update intents from the status
-//! flyout, the palette, the menu bar and Settings; the two Settings
-//! switches, each saved with the window's preferences; the status flyout
-//! opened and closed; and What's New's answers.
+//! The update's presses: the frame's update intents from the status flyout, the
+//! palette, the menu bar and Settings;
+//!
+//! the two Settings switches, each saved with the window's preferences; the
+//! status flyout opened and closed; and What's New's answers.
 
 use systemprompt_ui_views::frame::{FrameIntent, WhatsNew};
 use systemprompt_update::UpdatePhase;
@@ -30,7 +31,7 @@ impl LiveApp {
         }
     }
 
-    pub(in super::super) fn toggle_status_flyout(&mut self) {
+    pub(in super::super) const fn toggle_status_flyout(&mut self) {
         self.update.flyout = !self.update.flyout;
     }
 
@@ -82,7 +83,7 @@ impl LiveApp {
         self.push(Effect::SavePrefs(self.prefs()));
     }
 
-    pub fn close_status_flyout(&mut self) {
+    pub const fn close_status_flyout(&mut self) {
         self.update.flyout = false;
     }
 

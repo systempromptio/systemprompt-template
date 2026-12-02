@@ -1,14 +1,16 @@
-//! A data table for an artifact the agent made: a header row, then one row
-//! per record, inside a horizontal scroll viewport when the columns are wider
-//! than the pane. The header sticks to the top of the nearest vertical scroll
-//! viewport around the table (Rune's sticky top skips the horizontal one), so
-//! it stays in view while a long table scrolls under it. Figures are end
-//! aligned in tabular digits, rows alternate between the surface and the
-//! first layer, a caption under the table counts the rows, and a table with
-//! no rows says so in one line under its header. Rune-kit's `Table` is not
-//! used: it reads its rows from the caller's state through accessors and
-//! needs a bounded viewport to virtualise, and an artifact's rows are a
-//! short, owned list drawn in the pane's own scroll.
+//! A data table for an artifact the agent made: a header row, then one row per
+//! record, inside a horizontal scroll viewport when the columns are wider than
+//! the pane.
+//!
+//! The header sticks to the top of the nearest vertical scroll viewport around
+//! the table (Rune's sticky top skips the horizontal one), so it stays in view
+//! while a long table scrolls under it. Figures are end aligned in tabular
+//! digits, rows alternate between the surface and the first layer, a caption
+//! under the table counts the rows, and a table with no rows says so in one
+//! line under its header. Rune-kit's `Table` is not used: it reads its rows
+//! from the caller's state through accessors and needs a bounded viewport to
+//! virtualise, and an artifact's rows are a short, owned list drawn in the
+//! pane's own scroll.
 
 use crate::empty_state::EmptyState;
 use crate::size_class::SizeClass;
@@ -244,7 +246,11 @@ fn width(t: &Tokens, column: &TableColumn, rows: &[Vec<String>], at: usize) -> f
         .unwrap_or(0);
     let size = TextRole::Body.style(t, SizeClass::Regular).size;
     let text = longest as f32 * size * ADVANCE;
-    (text + t.layout.space.sm * 2.0).clamp(COLUMN_MIN, COLUMN_MAX)
+    t.layout
+        .space
+        .sm
+        .mul_add(2.0, text)
+        .clamp(COLUMN_MIN, COLUMN_MAX)
 }
 
 #[must_use]

@@ -15,13 +15,13 @@ use crate::web::{Stamp, layout_names_json, web_files};
 /// A file themegen owns and the exact bytes it should hold: text for the
 /// token files, the copied font and licence files as they are.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Output {
+pub(crate) struct Output {
     pub path: PathBuf,
     pub contents: Vec<u8>,
 }
 
 #[derive(Debug, Clone)]
-pub struct OutputSet {
+pub(crate) struct OutputSet {
     pub files: Vec<Output>,
     pub unplaced: Vec<String>,
 }
@@ -45,7 +45,7 @@ fn load(path: &Path) -> Result<(ThemeDecl, ResolvedTheme), Error> {
     Ok((decl, theme))
 }
 
-pub fn theme_digests(dir: &Path) -> Result<Vec<(String, String)>, Error> {
+pub(crate) fn theme_digests(dir: &Path) -> Result<Vec<(String, String)>, Error> {
     let entries = fs::read_dir(dir).map_err(|source| Error::Io {
         path: dir.to_owned(),
         source,
@@ -68,7 +68,7 @@ pub fn theme_digests(dir: &Path) -> Result<Vec<(String, String)>, Error> {
         .collect()
 }
 
-pub fn generate(args: &Args) -> Result<OutputSet, Error> {
+pub(crate) fn generate(args: &Args) -> Result<OutputSet, Error> {
     let path = args.theme_dir.join(&args.theme).join("theme.json");
     if !path.is_file() {
         return Err(Error::NoTheme {
@@ -117,7 +117,7 @@ pub fn generate(args: &Args) -> Result<OutputSet, Error> {
     Ok(OutputSet { files, unplaced })
 }
 
-pub fn write_all(files: &[Output]) -> Result<(), Error> {
+pub(crate) fn write_all(files: &[Output]) -> Result<(), Error> {
     for output in files {
         if let Some(parent) = output.path.parent() {
             fs::create_dir_all(parent).map_err(|source| Error::Io {
@@ -133,7 +133,7 @@ pub fn write_all(files: &[Output]) -> Result<(), Error> {
     Ok(())
 }
 
-pub fn first_difference(want: &str, have: &str) -> usize {
+pub(crate) fn first_difference(want: &str, have: &str) -> usize {
     let mut want_lines = want.split_inclusive('\n');
     let mut have_lines = have.split_inclusive('\n');
     let mut line = 1;
@@ -146,7 +146,7 @@ pub fn first_difference(want: &str, have: &str) -> usize {
     }
 }
 
-pub fn check_all(files: &[Output]) -> Result<Vec<String>, Error> {
+pub(crate) fn check_all(files: &[Output]) -> Result<Vec<String>, Error> {
     let mut found = Vec::new();
     for output in files {
         let shown = output.path.display();

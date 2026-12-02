@@ -18,7 +18,6 @@ use crate::error::ThemeError;
 use crate::strings;
 use crate::theme::{UiTheme, base};
 
-/// The id of the brand's own colours, the first entry of [`colour_themes`].
 pub const BRAND_COLOURS: &str = "brand";
 
 /// One choice in the colour theme list.
@@ -64,6 +63,10 @@ fn known(id: &str) -> Result<(&'static str, &'static str), ThemeError> {
         .ok_or_else(|| ThemeError::UnknownColourTheme(id.to_owned()))
 }
 
+#[expect(
+    clippy::significant_drop_tightening,
+    reason = "the guard covers the whole update on purpose"
+)]
 pub(crate) fn variant(base: &'static UiTheme, id: &str) -> Result<&'static UiTheme, ThemeError> {
     let (id, json) = known(id)?;
     let mut built = BUILT.lock().unwrap_or_else(PoisonError::into_inner);

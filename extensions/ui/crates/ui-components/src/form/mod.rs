@@ -1,12 +1,14 @@
-//! A form the agent asked the person to fill in: one control per field
-//! (a text field, a multiline field, a number field, a select or a
-//! checkbox), each composed from the kit's own control, a mark on the
-//! required ones, and a submit button. Submit checks every field and shows
-//! an error under each that fails (a required field left empty, a number
-//! that does not parse); when none does it hands the typed values to the
-//! caller and the form is disabled until the caller clears the submit. The
-//! draft lives in the caller's state as a [`FormDraft`], reached through an
-//! access function.
+//! A form the agent asked the person to fill in:
+//!
+//! one control per field (a text field, a multiline field, a number field, a
+//! select or a checkbox), each composed from the kit's own control, a mark on
+//! the required ones, and a submit button.
+//!
+//! Submit checks every field and shows an error under each that fails (a
+//! required field left empty, a number that does not parse); when none does it
+//! hands the typed values to the caller and the form is disabled until the
+//! caller clears the submit. The draft lives in the caller's state as a
+//! [`FormDraft`], reached through an access function.
 
 mod draft;
 mod fields;
@@ -67,6 +69,10 @@ pub type OnSubmit<S> = Rc<dyn Fn(&mut S, Vec<(String, FieldValue)>)>;
 pub type OnChange<S> = Rc<dyn Fn(&mut S, &str, FieldValue)>;
 
 /// The handlers a form calls.
+#[expect(
+    missing_debug_implementations,
+    reason = "Rune elements and callbacks have no Debug"
+)]
 pub struct FormEvents<S> {
     pub access: Access<S>,
     pub submit: OnSubmit<S>,

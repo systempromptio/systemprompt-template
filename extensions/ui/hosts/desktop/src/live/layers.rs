@@ -1,11 +1,12 @@
-//! The header's page layer as the live window fills it. Settings keeps its
-//! pages in its own sidebar, so the header has no centre layer. The pane
-//! layer, while the working pane is open, is a tab for each destination the
-//! instance admits (the inbox carrying its unread count) and Details for the
-//! open session, the current subject's tab selected, led by Back and Forward
-//! and trailed by "Ask about this" and Close. A tab's press comes back as a key
-//! that [`select`] resolves through the path the sidebar's destinations already
-//! take.
+//! The header's page layer as the live window fills it.
+//!
+//! Settings keeps its pages in its own sidebar, so the header has no centre
+//! layer. The pane layer, while the working pane is open, is a tab for each
+//! destination the instance admits (the inbox carrying its unread count) and
+//! Details for the open session, the current subject's tab selected, led by
+//! Back and Forward and trailed by "Ask about this" and Close. A tab's press
+//! comes back as a key that [`select`] resolves through the path the sidebar's
+//! destinations already take.
 
 use systemprompt_ui_views::components::glyphs as kit_glyphs;
 use systemprompt_ui_views::components::theme::Tokens;

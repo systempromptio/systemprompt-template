@@ -22,7 +22,7 @@
 # --walk-captures reads a finished walk's captures (walk.sh writes them under
 # <win root>/captures/<commit>/) instead of running walk.sh; without it the walk
 # runs (WSL with a Windows checkout only) with --walk-args passed through.
-# --live-data-root also runs the live window's tour (harness --tour live) on a
+# --live-data-root also runs the live window's tour (harness-tour --tour live) on a
 # data root a copy signed in to. A shot a segment takes at its top level is
 # expected; one inside an "if" branch is not, since only one branch runs.
 set -euo pipefail
@@ -94,7 +94,7 @@ step() {
 if [ "$tour" -eq 1 ]; then
     step states-check bash scripts/ui/tour.sh --states-check
     step states-pixels bash scripts/ui/tour.sh --states-pixels
-    bin="${CARGO_TARGET_DIR:-$ui/target}/tour/harness"
+    bin="${CARGO_TARGET_DIR:-$ui/target}/tour/harness-tour"
     pixels="$ui/target/tour/states"
     if [ -x "$bin" ]; then
         (cd "$ui" && "$bin" --list) >"$out/logs/states-list.log" 2>&1 || true

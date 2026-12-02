@@ -1,8 +1,9 @@
-//! Settings, opened from the sidebar foot. At Regular and Wide one page in
-//! the main area (a sidebar of its pages beside the open page); at Compact
-//! a list page whose rows open each page at once, with an edge swipe back.
-//! Every control saves as it changes, shows the save in flight and, on a
-//! refusal, shows the value it went back to with the cause.
+//! Settings, opened from the sidebar foot.
+//!
+//! At Regular and Wide one page in the main area (a sidebar of its pages beside
+//! the open page); at Compact a list page whose rows open each page at once,
+//! with an edge swipe back. Every control saves as it changes, shows the save
+//! in flight and, on a refusal, shows the value it went back to with the cause.
 
 mod about;
 mod account;
@@ -82,7 +83,6 @@ impl SettingsSection {
         Self::About,
     ];
 
-    /// The page's name in full, as its heading says it.
     #[must_use]
     pub const fn title(self) -> &'static str {
         strings::section(self)
@@ -137,6 +137,7 @@ pub enum SettingsIntent {
 pub type Dispatch<S> = fn(&mut S, SettingsIntent);
 
 /// The host's lenses onto the text it owns and its intent handler.
+#[derive(Debug)]
 pub struct SettingsHost<S> {
     pub send: Dispatch<S>,
     pub governance: crate::governance::Dispatch<S>,

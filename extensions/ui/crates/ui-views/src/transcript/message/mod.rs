@@ -18,7 +18,7 @@ use systemprompt_ui_components::typography::TextRole;
 
 mod fold;
 
-pub use fold::Fold;
+pub(crate) use fold::Fold;
 
 use super::row::Ctx;
 use super::{RowRef, TranscriptIntent, strings};
@@ -29,7 +29,11 @@ use systemprompt_ui_components::size_class::SizeClass;
 // so the two voices read apart at a glance.
 const BUBBLE_SHARE: f32 = 0.8;
 
-pub fn user<S: 'static>(
+#[expect(
+    clippy::needless_pass_by_value,
+    reason = "a callback signature takes it by value"
+)]
+pub(crate) fn user<S: 'static>(
     ctx: &Ctx<'_, S>,
     text_body: &str,
     files: &[String],
@@ -109,7 +113,7 @@ pub fn user<S: 'static>(
 
 /// An assistant reply as a row draws it: its key, the message id its hover
 /// group shares, the markdown so far and whether it is still streaming.
-pub struct AssistantReply<'a> {
+pub(crate) struct AssistantReply<'a> {
     pub key: &'a str,
     pub message: &'a str,
     pub source: &'a str,
@@ -117,7 +121,11 @@ pub struct AssistantReply<'a> {
     pub agent: Option<&'a str>,
 }
 
-pub fn assistant<S: 'static>(t: &Tokens, size: SizeClass, reply: AssistantReply<'_>) -> El {
+#[expect(
+    clippy::needless_pass_by_value,
+    reason = "a callback signature takes it by value"
+)]
+pub(crate) fn assistant<S: 'static>(t: &Tokens, size: SizeClass, reply: AssistantReply<'_>) -> El {
     let AssistantReply {
         key,
         message,
@@ -179,7 +187,7 @@ fn working(t: &Tokens, size: SizeClass, key: &'static str) -> El {
 
 // Why: The assistant's place in the transcript from the moment a run is busy
 // until its first part arrives, so the reader never faces dead air.
-pub fn pending(t: &Tokens, size: SizeClass) -> El {
+pub(crate) fn pending(t: &Tokens, size: SizeClass) -> El {
     col()
         .key(PENDING_KEY)
         .role("group")
@@ -190,9 +198,9 @@ pub fn pending(t: &Tokens, size: SizeClass) -> El {
         .child(working(t, size, "pending-line"))
 }
 
-pub const PENDING_KEY: &str = "reply-pending";
+pub(crate) const PENDING_KEY: &str = "reply-pending";
 
-pub fn reasoning<S: 'static>(ctx: &Ctx<'_, S>, source: &str, streaming: bool) -> El {
+pub(crate) fn reasoning<S: 'static>(ctx: &Ctx<'_, S>, source: &str, streaming: bool) -> El {
     let Ctx {
         t,
         key,
@@ -249,5 +257,5 @@ pub fn reasoning<S: 'static>(ctx: &Ctx<'_, S>, source: &str, streaming: bool) ->
                 .pb(s.xs),
         ));
     }
-    crate::look::fold(t, el.clip_soft(s.none))
+    look::fold(t, el.clip_soft(s.none))
 }

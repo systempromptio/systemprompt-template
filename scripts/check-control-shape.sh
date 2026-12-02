@@ -37,7 +37,6 @@ extensions/ui/crates/ui-components/src/tabs/
 extensions/ui/crates/ui-components/src/checkbox/
 extensions/ui/crates/ui-components/src/radio/
 extensions/ui/crates/ui-views/src/composer/chips.rs
-extensions/ui/crates/ui-views/src/composer/dock.rs
 extensions/ui/crates/ui-views/src/frame/sidebar/row.rs
 extensions/ui/crates/ui-views/src/frame/sidebar/new.rs
 extensions/ui/crates/ui-views/src/frame/titlebar.rs

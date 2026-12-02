@@ -25,17 +25,17 @@
 #   scripts/ui/tour.sh --sheet       the systemprompt light and dark PNG of every story under
 #                                    target/tour/sheet/, listed in sheet/index.tsv
 # The desktop state tour, the same gate for screens: every state registered in
-# extensions/ui/hosts/desktop/src/tour/registry*.rs over scheme, brand, motion (full,
+# extensions/ui/hosts/desktop-tour/src/tour/registry*.rs over scheme, brand, motion (full,
 # reduced) and size class (regular, compact 390x844, wide 1440x900). Output under
-# target/tour/states/. The host is built with the "tour" profile (optimised, debug
+# target/tour/states/. The `harness-tour` binary (hosts/desktop-tour) is built with the "tour" profile (optimised, debug
 # assertions on) and walks the cells on every core, one Rune runtime per cell, so the
 # whole check takes about a minute; the output does not depend on the thread count.
 # Every state cell keeps the same native rules, which cannot be listed as known.
-# Known failures listed in hosts/desktop/tour/KNOWN.tsv are checked on their own and
+# Known failures listed in hosts/desktop-tour/tour/KNOWN.tsv are checked on their own and
 # fail the run once they hold (scripts/check-tour-ledger.sh checks the list's shape).
 #   scripts/ui/tour.sh --states-check [GROUP...]   check every state cell, or only the
 #                                    named groups' (frame, conversation, flows, hello),
-#                                    against hosts/desktop/tour/<group>/<id>.expect.json
+#                                    against hosts/desktop-tour/tour/<group>/<id>.expect.json
 #   scripts/ui/tour.sh --states-update [GROUP...]  rewrite them from the reference cell,
 #                                    keeping the hand-written rules, then check every cell
 #   scripts/ui/tour.sh --states-pixels [ID...]  PNG and element tree per state, brand,
@@ -58,11 +58,9 @@ tree() {
     bash "$cargo_sh" gallery --tour "$1" --out "$out"
 }
 
-# Why: cargo.sh has no build verb for the host, so it is built here from inside
-# extensions/ui, where rustup picks the UI toolchain, with the tour profile.
 desktop() {
-    (cd "$ui" && cargo build --locked --profile tour -p systemprompt-ui-desktop >&2)
-    echo "${CARGO_TARGET_DIR:-$ui/target}/tour/harness"
+    bash "$cargo_sh" build-tour >&2
+    echo "${CARGO_TARGET_DIR:-$ui/target}/tour/harness-tour"
 }
 
 # states MODE [GROUP...]: the in-process tour, on every core unless TOUR_JOBS says.

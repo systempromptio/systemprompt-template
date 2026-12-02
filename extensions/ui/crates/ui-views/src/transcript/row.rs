@@ -64,7 +64,7 @@ pub fn reading() -> Reading {
 }
 
 // Why: what a row that opens in place needs besides its own part.
-pub struct Ctx<'a, S> {
+pub(crate) struct Ctx<'a, S> {
     pub t: &'a Tokens,
     pub key: &'a str,
     pub open: bool,
@@ -81,6 +81,7 @@ fn is_tool(state: &TranscriptState, i: Option<usize>) -> bool {
 // the message, once under it: a reply's under its last text. A streaming
 // reply has nothing settled to act on yet. A user message can be reverted
 // to while no run is going, which the engine refuses otherwise.
+#[expect(clippy::too_many_arguments, reason = "view parameters, to bundle")]
 fn with_actions<S: 'static>(
     t: &Tokens,
     state: &TranscriptState,
@@ -108,7 +109,11 @@ fn with_actions<S: 'static>(
     ))
 }
 
-pub fn row<S: 'static>(
+#[expect(
+    clippy::too_many_lines,
+    reason = "one element tree or match, read top to bottom"
+)]
+pub(crate) fn row<S: 'static>(
     t: &Tokens,
     state: &TranscriptState,
     i: usize,
@@ -207,10 +212,8 @@ pub fn row<S: 'static>(
         },
         RowKind::Usage {
             message: id, total, ..
-        } => match meta::usage(t, id, *total, size) {
-            Some(line) => (line, s.none, s.xxs),
-            None => (col(), s.none, s.none),
-        },
+        } => meta::usage(t, id, *total, size)
+            .map_or_else(|| (col(), s.none, s.none), |line| (line, s.none, s.xxs)),
     };
     col()
         .key(key.to_owned())

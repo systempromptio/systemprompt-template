@@ -24,7 +24,7 @@ fn more(t: &Tokens) -> IconButtonProps {
     IconButtonProps::new("more", t.kit.glyph.chevron_down, "More actions").shortcut("Mod+K")
 }
 
-pub const STORIES: &[Story] = &[
+pub(super) const STORIES: &[Story] = &[
     story!(
         "button/default",
         "Button",

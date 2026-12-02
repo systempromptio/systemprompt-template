@@ -1,6 +1,6 @@
 //! The bundled fonts: each face whose first family has files under the
 //! theme's fonts/ directory gets its .ttf files copied to font/ under
-//! lower_snake names, a font-family resource, and its licence in raw/.
+//! `lower_snake` names, a font-family resource, and its licence in raw/.
 
 use std::collections::BTreeMap;
 use std::fs;
@@ -55,7 +55,7 @@ fn family_xml(stamp: &Stamp, faces: &[(String, u16, Vec<u8>)]) -> String {
     out
 }
 
-pub fn font_files(
+pub(crate) fn font_files(
     theme: &ResolvedTheme,
     theme_root: &Path,
     stamp: &Stamp,

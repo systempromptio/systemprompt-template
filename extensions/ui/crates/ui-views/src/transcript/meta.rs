@@ -18,7 +18,7 @@ use super::{Dispatch, RowRef, TranscriptIntent, strings};
 use crate::look;
 use systemprompt_ui_components::size_class::SizeClass;
 
-pub fn day(t: &Tokens, label: &str) -> El {
+pub(crate) fn day(t: &Tokens, label: &str) -> El {
     col()
         .role("separator")
         .label(label.to_owned())
@@ -27,7 +27,7 @@ pub fn day(t: &Tokens, label: &str) -> El {
         .child(Divider::horizontal().label(label.to_owned()).build(t))
 }
 
-pub fn usage(t: &Tokens, message: &str, total: u64, size: SizeClass) -> Option<El> {
+pub(crate) fn usage(t: &Tokens, message: &str, total: u64, size: SizeClass) -> Option<El> {
     if size.is_compact() {
         return None;
     }
@@ -58,18 +58,23 @@ pub fn usage(t: &Tokens, message: &str, total: u64, size: SizeClass) -> Option<E
     Some(line)
 }
 
-pub fn earlier<S: 'static>(t: &Tokens, more: usize, size: SizeClass, send: Dispatch<S>) -> El {
+pub(crate) fn earlier<S: 'static>(
+    t: &Tokens,
+    more: usize,
+    size: SizeClass,
+    send: Dispatch<S>,
+) -> El {
     row().w_full().justify_center().child(
         ButtonProps::new("load-earlier", strings::earlier(more))
             .kind(ButtonKind::Ghost)
             .view(t, move |state: &mut S| {
-                send(state, TranscriptIntent::LoadEarlier)
+                send(state, TranscriptIntent::LoadEarlier);
             })
             .min_h(look::hit(t, size)),
     )
 }
 
-pub fn compacted(t: &Tokens, size: SizeClass) -> El {
+pub(crate) fn compacted(t: &Tokens, size: SizeClass) -> El {
     let k = &t.kit;
     row()
         .role("note")
@@ -91,7 +96,7 @@ pub fn compacted(t: &Tokens, size: SizeClass) -> El {
         )
 }
 
-pub fn error<S: 'static>(
+pub(crate) fn error<S: 'static>(
     t: &Tokens,
     message: &str,
     error: &MessageError,

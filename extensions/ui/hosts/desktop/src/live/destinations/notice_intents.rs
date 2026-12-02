@@ -1,8 +1,9 @@
-//! The inbox's presses and effects: a notice opened (its session in the
-//! centre, its document, fact or decision in the working pane, else its
-//! row's detail) or marked, Mark all read, Retry, Load more and the opening
-//! applied to the live state, and each effect carried out on the
-//! notifications extension's handle.
+//! The inbox's presses and effects:
+//!
+//! a notice opened (its session in the centre, its document, fact or decision
+//! in the working pane, else its row's detail) or marked, Mark all read, Retry,
+//! Load more and the opening applied to the live state, and each effect carried
+//! out on the notifications extension's handle.
 
 use systemprompt_harness::client::screen::brain::FactDetail;
 use systemprompt_harness::members::notifications::{Inbox, Notification, NotificationsHandle};
@@ -139,8 +140,6 @@ pub fn intent(app: &mut LiveApp, intent: NotificationIntent) {
     match intent {
         NotificationIntent::Open(row) => match app.notices.find(&row).cloned() {
             Some(notice) => open_notice(app, &row, &notice),
-            // Why: a notice the feed no longer holds opens its detail, which
-            // says so, rather than nothing.
             None => work::work(
                 app,
                 WorkIntent::Open(WorkSubject::Notice {

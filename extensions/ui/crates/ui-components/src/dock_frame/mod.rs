@@ -1,11 +1,13 @@
-//! The frame a request stands in when it takes the composer's place: a
-//! title row (with the request's place in the queue and the expand toggle),
-//! a body whose height is capped and scrolls, one row of actions with
-//! exactly one primary, and a quiet line naming the keys that answer it.
-//! It is drawn on the composer's own surface (the floating fill, the
-//! control radius, a hairline edge), so it reads as the composer's place
-//! and not as a card over the conversation. It knows no domain types: the
-//! caller names every word and every press.
+//! The frame a request stands in when it takes the composer's place:
+//!
+//! a title row (with the request's place in the queue and the expand toggle), a
+//! body whose height is capped and scrolls, one row of actions with exactly one
+//! primary, and a quiet line naming the keys that answer it.
+//!
+//! It is drawn on the composer's own surface (the floating fill, the control
+//! radius, a hairline edge), so it reads as the composer's place and not as a
+//! card over the conversation. It knows no domain types: the caller names every
+//! word and every press.
 //!
 //! Motion (Fluent, `05-native-feel.md` section 4): what the frame holds
 //! cross-fades in place when the held request changes
@@ -34,6 +36,10 @@ pub const FRAME_KEY: &str = "dock-frame";
 
 /// The request's place in the queue (`at` from 1) and the controls that
 /// step through it, drawn only when more than one waits.
+#[expect(
+    missing_debug_implementations,
+    reason = "Rune elements and callbacks have no Debug"
+)]
 pub struct FrameQueue {
     pub at: usize,
     pub of: usize,
@@ -43,6 +49,7 @@ pub struct FrameQueue {
 }
 
 /// A key, in the kit's neutral notation, and what it does.
+#[derive(Debug)]
 pub struct KeyHint {
     pub keys: &'static str,
     pub does: String,
@@ -50,12 +57,20 @@ pub struct KeyHint {
 
 /// Whether the body is expanded past its cap, and the control that toggles
 /// it.
+#[expect(
+    missing_debug_implementations,
+    reason = "Rune elements and callbacks have no Debug"
+)]
 pub struct FrameExpand {
     pub expanded: bool,
     pub toggle: FrameAction,
 }
 
 /// Everything a dock frame shows.
+#[expect(
+    missing_debug_implementations,
+    reason = "Rune elements and callbacks have no Debug"
+)]
 pub struct DockFrame {
     key: String,
     title: String,

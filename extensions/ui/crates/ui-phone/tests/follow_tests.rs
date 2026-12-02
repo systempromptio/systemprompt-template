@@ -2,6 +2,7 @@
 // its card, the decider's name on a decision, the build and core release in
 // About, a managed key mismatch read as a failed sync, and the key review in
 // the desktop's words with fingerprints grouped in fours.
+#![expect(clippy::expect_used, reason = "a test helper fails by panicking")]
 
 use chrono::TimeDelta;
 use systemprompt_harness::client::approvals::{DecidedApproval, Recording};

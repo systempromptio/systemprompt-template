@@ -1,9 +1,11 @@
-//! What the live window saves when it quits and reads when it opens: core's
-//! window restore (size, maximised, the sidebar, the open session as its
+//! What the live window saves when it quits and reads when it opens:
+//!
+//! core's window restore (size, maximised, the sidebar, the open session as its
 //! route), the project the sessions belong to and those opened lately, the
 //! model last chosen, the open sessions, the colour scheme chosen in Settings,
 //! the two sides of the conversation (open, and how wide), the layout
 //! (`layout`), the look (`look`) and the update's choices (`update`).
+//!
 //! A file that is missing or unreadable opens as a first launch.
 
 use std::io;
@@ -83,7 +85,7 @@ impl From<ThemeChoice> for SavedScheme {
 }
 
 #[must_use]
-pub fn first_window() -> WindowRestore {
+pub const fn first_window() -> WindowRestore {
     WindowRestore {
         frame: Rect {
             x: 0.0,

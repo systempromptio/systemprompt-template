@@ -177,7 +177,7 @@ fn outputs(c: &Ctx<'_>, s: &PhoneState) -> Vec<El> {
     ]
 }
 
-pub fn detail(c: &Ctx<'_>, s: &PhoneState) -> El {
+pub(crate) fn detail(c: &Ctx<'_>, s: &PhoneState) -> El {
     let model = &s.run;
     let mut children = Vec::new();
     children.extend(header(c, s));

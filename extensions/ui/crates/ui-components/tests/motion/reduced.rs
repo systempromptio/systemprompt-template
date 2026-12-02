@@ -6,6 +6,7 @@ use crate::{STEP, info, runtime, tap};
 const REDUCED_FADE_FRAMES: usize = 11;
 
 #[test]
+#[expect(clippy::float_cmp, reason = "exact equality is what the test asserts")]
 fn under_reduced_motion_every_overlay_fades_in_place_within_150_ms() {
     for (which, name, surface) in ALL {
         let mut rt = runtime(State { which, open: false }, view);

@@ -7,6 +7,11 @@
 //!   systemprompt-ui-motion-audit --self-test
 //!       run the broken fixtures, each of which must fail; exit 1 if one
 //!       passes
+#![expect(
+    clippy::print_stdout,
+    clippy::print_stderr,
+    reason = "the binary's command-line output and exit code"
+)]
 
 use std::path::PathBuf;
 use std::process::ExitCode;

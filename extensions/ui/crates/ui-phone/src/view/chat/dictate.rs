@@ -13,12 +13,12 @@ use systemprompt_ui_components::{focus, grouped, motion};
 use super::super::Ctx;
 use crate::state::PhoneState;
 
-pub const DICTATE_KEY: &str = "dictate";
-pub const LISTENING_KEY: &str = "dictation-listening";
+pub(super) const DICTATE_KEY: &str = "dictate";
+pub(super) const LISTENING_KEY: &str = "dictation-listening";
 
 // Why: iOS Messages and Android's keyboard bar show the mic in send's place
 // only while the draft is empty; a reply in flight shows Stop instead.
-pub(super) fn shown(listening: bool, state: SendState) -> bool {
+pub(super) const fn shown(listening: bool, state: SendState) -> bool {
     match state {
         SendState::Empty => true,
         SendState::Ready => listening,

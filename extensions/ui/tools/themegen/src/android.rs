@@ -12,7 +12,7 @@ use crate::web::Stamp;
 
 /// Where one Android colour comes from in the theme.
 #[derive(Debug, Clone, Copy)]
-pub enum Source {
+pub(crate) enum Source {
     Role(&'static str),
     Extra(&'static str),
     // Why: a solid stand-in for a translucent role (the scrim).
@@ -32,7 +32,7 @@ const APP: Source = Source::Role("surface.app");
 // theme role of its own is derived here and only here: the status containers
 // composite the tone's translucent bg over surface.app, the scrim drops the
 // overlay's alpha, and denied (no status tone) uses the purple extras.
-pub const ANDROID: &[(&str, Source)] = &[
+pub(crate) const ANDROID: &[(&str, Source)] = &[
     ("primary", Source::Role("accent.fill")),
     ("on_primary", Source::Role("text.on_accent")),
     ("primary_container", Source::Role("accent.subtle")),
@@ -128,7 +128,7 @@ const DENIED: Source = Source::Scheme {
 };
 
 impl Source {
-    pub fn resolve(self, theme: &ResolvedTheme, dark: bool) -> Result<Rgba, Error> {
+    pub(crate) fn resolve(self, theme: &ResolvedTheme, dark: bool) -> Result<Rgba, Error> {
         Ok(match self {
             Self::Role(name) => {
                 let role = Role::from_str(name).map_err(Error::Role)?;
@@ -171,7 +171,7 @@ impl Source {
     }
 }
 
-pub fn android_hex(colour: Rgba) -> String {
+pub(crate) fn android_hex(colour: Rgba) -> String {
     let [r, g, b] = colour.bytes();
     if colour.is_opaque() {
         format!("#{r:02X}{g:02X}{b:02X}")
@@ -181,7 +181,11 @@ pub fn android_hex(colour: Rgba) -> String {
     }
 }
 
-pub fn colours_xml(theme: &ResolvedTheme, stamp: &Stamp, dark: bool) -> Result<String, Error> {
+pub(crate) fn colours_xml(
+    theme: &ResolvedTheme,
+    stamp: &Stamp,
+    dark: bool,
+) -> Result<String, Error> {
     let mut out = xml_header(stamp);
     // Why: the theme declares every colour role and the app uses a few, as
     // with every other generated resource file.
@@ -202,7 +206,7 @@ pub fn colours_xml(theme: &ResolvedTheme, stamp: &Stamp, dark: bool) -> Result<S
 
 // Why: nothing in the app reads the digest; it is there for gate G9 and the
 // design module's digest test, so lint must not call it unused.
-pub fn digest_xml(stamp: &Stamp) -> String {
+pub(crate) fn digest_xml(stamp: &Stamp) -> String {
     format!(
         "{}<resources xmlns:tools=\"http://schemas.android.com/tools\">\n    <string name=\"theme_digest\" translatable=\"false\" tools:ignore=\"UnusedResources\">{}</string>\n</resources>\n",
         xml_header(stamp),
@@ -213,7 +217,7 @@ pub fn digest_xml(stamp: &Stamp) -> String {
 // Why: the design module's contrast test accepts a pair below AA only where
 // the theme waives it. Only the theme's waivers for a pair the phone draws
 // are written, so a waiver kept for another surface never reaches the phone.
-pub fn waivers_xml(theme: &ResolvedTheme, stamp: &Stamp, dark: bool) -> String {
+pub(crate) fn waivers_xml(theme: &ResolvedTheme, stamp: &Stamp, dark: bool) -> String {
     let drawn: Vec<(&str, &str)> = drawn_pairs()
         .iter()
         .filter_map(|(fg, bg, _)| Some((role_of(fg)?, role_of(bg)?)))

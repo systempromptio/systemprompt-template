@@ -1,13 +1,15 @@
-//! The extension destinations (Drive, Brain, Governance) as the instance
-//! admits them: the discovery offer, overridden by the manifest's extension
-//! list for this host once a sync applies one, as core's
-//! `destinations_model` reads them. One the instance states it does not
-//! admit is listed here disabled with its reason (N11); one it admits is
-//! listed by its own module ([`drive`], [`brain`], [`governance`]), each
-//! drawn in the working pane, and an unstated one is absent (N13).
-//! Notifications, which the manifest alone admits, is in [`notifications`].
-//! A press on a destination the instance does not offer raises a toast
-//! with its reason ([`refuse`]).
+//! The extension destinations (Drive, Brain, Governance) as the instance admits
+//! them:
+//!
+//! the discovery offer, overridden by the manifest's extension list for this
+//! host once a sync applies one, as core's `destinations_model` reads them.
+//!
+//! One the instance states it does not admit is listed here disabled with its
+//! reason (N11); one it admits is listed by its own module ([`drive`],
+//! [`brain`], [`governance`]), each drawn in the working pane, and an unstated
+//! one is absent (N13). Notifications, which the manifest alone admits, is in
+//! [`notifications`]. A press on a destination the instance does not offer
+//! raises a toast with its reason ([`refuse`]).
 
 pub mod brain;
 pub mod brain_intents;

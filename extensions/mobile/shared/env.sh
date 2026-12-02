@@ -117,8 +117,7 @@ mobile_native_android() {
     case "$profile" in
         # Why: debug assertions in wgpu-types turn on wgpu's InstanceFlags::DEBUG,
         # wgpu-hal then names every Vulkan object, and the emulator's Vulkan
-        # driver crashes doing it (docs/ui/android-spike.md); every other crate
-        # keeps its debug assertions.
+        # driver crashes doing it; every other crate keeps its debug assertions.
         dev) flags+=(--config 'profile.dev.package.wgpu-types.debug-assertions=false') ;;
         phone) flags+=(--profile phone) ;;
         *) mobile_fail "MOBILE_RUST_PROFILE is '$profile'; it is dev or phone" ;;

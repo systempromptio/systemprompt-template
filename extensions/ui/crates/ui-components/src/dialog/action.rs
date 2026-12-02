@@ -29,6 +29,10 @@ impl ActionKind {
 
 /// A footer button of a dialog. `busy` disables it and marks it busy while
 /// the action runs.
+#[expect(
+    missing_debug_implementations,
+    reason = "Rune elements and callbacks have no Debug"
+)]
 pub struct DialogAction {
     key: String,
     label: String,

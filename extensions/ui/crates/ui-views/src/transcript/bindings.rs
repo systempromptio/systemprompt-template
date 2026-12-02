@@ -12,6 +12,10 @@ pub enum Reach {
 }
 
 /// An intent as a table holds it: whole, or made from the row it acts on.
+#[expect(
+    missing_debug_implementations,
+    reason = "Rune elements and callbacks have no Debug"
+)]
 pub enum Make<I> {
     Plain(I),
     Targeted(Box<dyn Fn(RowRef) -> I>),
@@ -35,6 +39,10 @@ impl IntoMake<Self> for TranscriptIntent {
 }
 
 /// One entry of an intent table.
+#[expect(
+    missing_debug_implementations,
+    reason = "Rune elements and callbacks have no Debug"
+)]
 pub struct Binding<I> {
     pub make: Make<I>,
     pub reach: Reach,
@@ -76,5 +84,7 @@ pub fn transcript_bindings() -> Vec<Binding<TranscriptIntent>> {
         palette(TranscriptIntent::JumpToEnd, "Jump to the latest message"),
         palette(TranscriptIntent::LoadEarlier, "Load earlier messages"),
         palette(TranscriptIntent::RetryLoad, "Reload the conversation"),
+        palette(TranscriptIntent::CopyMessage, "Copy this message"),
+        palette(TranscriptIntent::RevertTo, "Revert to before this message"),
     ]
 }

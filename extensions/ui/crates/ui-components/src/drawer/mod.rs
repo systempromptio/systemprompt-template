@@ -1,11 +1,12 @@
 //! An off-canvas drawer from the leading edge (the sidebar at Compact) or the
-//! trailing edge (the inspector overlay). Its open fraction is one value in
-//! the caller's [`DrawerState`]: the panel's edge and the scrim's opacity
-//! follow it on the panel motion, retargeted rather than restarted, and a
-//! drag moves it with the pointer. Closed and at rest nothing of it is
-//! mounted. While open the panel is a modal: focus is
-//! trapped in it and returns to the opener on close, and Escape or a tap on
-//! the scrim closes it. Under reduced motion it opens and closes at once.
+//! trailing edge (the inspector overlay).
+//!
+//! Its open fraction is one value in the caller's [`DrawerState`]: the panel's
+//! edge and the scrim's opacity follow it on the panel motion, retargeted
+//! rather than restarted, and a drag moves it with the pointer. Closed and at
+//! rest nothing of it is mounted. While open the panel is a modal: focus is
+//! trapped in it and returns to the opener on close, and Escape or a tap on the
+//! scrim closes it. Under reduced motion it opens and closes at once.
 //!
 //! The phone gives it its own surface ([`Drawer::surface`]), a scrim with
 //! the falloff ([`Drawer::dim`]), the `drawer` spring ([`Drawer::curve`]),
@@ -44,6 +45,10 @@ impl DrawerSide {
 }
 
 /// A drawer's panel and scrim, mounted in the overlay layer.
+#[expect(
+    missing_debug_implementations,
+    reason = "Rune elements and callbacks have no Debug"
+)]
 pub struct Drawer<S> {
     key: String,
     label: String,
@@ -159,6 +164,10 @@ impl<S: 'static> Drawer<S> {
         self.width.unwrap_or(t.kit.ty.ui.size * MEASURE)
     }
 
+    #[expect(
+        clippy::too_many_lines,
+        reason = "one element tree or match, read top to bottom"
+    )]
     pub fn build(self, t: &Tokens, state: &DrawerState, layer: &mut Vec<El>) {
         let s = &t.layout.space;
         let k = &t.kit;
@@ -187,10 +196,9 @@ impl<S: 'static> Drawer<S> {
         if !(state.is_open() || state.is_dragging()) {
             return;
         }
-        let (scrim_fill, scrim_level) = match self.dim {
-            Some(scrim) => (scrim, motion::dim_level(t, f)),
-            None => (k.c.scrim, f),
-        };
+        let (scrim_fill, scrim_level) = self
+            .dim
+            .map_or((k.c.scrim, f), |scrim| (scrim, motion::dim_level(t, f)));
         let scrim = el()
             .key(format!("{}-scrim", self.key))
             .absolute(s.none, s.none)

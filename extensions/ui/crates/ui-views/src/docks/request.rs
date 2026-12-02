@@ -72,7 +72,7 @@ impl PendingQuestion {
     }
 
     #[must_use]
-    pub fn is_last(&self) -> bool {
+    pub const fn is_last(&self) -> bool {
         self.at + 1 >= self.questions.len()
     }
 

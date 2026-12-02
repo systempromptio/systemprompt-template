@@ -45,7 +45,7 @@ fn the_persons_message_is_a_quiet_fill_at_the_trailing_edge() {
                 (bubble.rect[0] + bubble.rect[2] - (list[0] + list[2])).abs() < EPS,
                 "{size:?}: not at the trailing edge"
             );
-            assert!(bubble.rect[2] <= list[2] * 0.8 + EPS);
+            assert!(bubble.rect[2] <= list[2].mul_add(0.8, EPS));
         }
         for ago in keyed(&rt, "user-ago") {
             let want = if compact { 1.0 } else { 0.0 };
@@ -301,7 +301,7 @@ fn a_long_message_folds_under_show_more_and_opens_in_place() {
 
     let mut host = long_message();
     host.transcript = rows;
-    let key = toggle.key.clone().unwrap_or_default();
+    let key = toggle.key.unwrap_or_default();
     crate::conv::apply_t(&mut host, TranscriptIntent::ToggleRow(RowRef(key)));
     let mut rt = run_at(host, DESKTOP);
     for _ in 0..60 {

@@ -30,7 +30,7 @@ fn send(bar: &mut Bar, intent: FrameIntent) {
     bar.intents.push(intent);
 }
 
-fn close(bar: &mut Bar) {
+const fn close(bar: &mut Bar) {
     bar.flyout = false;
 }
 
@@ -99,7 +99,7 @@ const fn view_fn() -> fn(&Bar, &mut Cx<Bar>) -> El {
 
 fn sent(rt: &mut Runtime<Bar>) -> Vec<FrameIntent> {
     let mut out = Vec::new();
-    rt.update(|bar, _| out = bar.intents.clone());
+    rt.update(|bar, _| out.clone_from(&bar.intents));
     out
 }
 

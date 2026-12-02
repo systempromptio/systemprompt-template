@@ -88,7 +88,7 @@ impl LiveApp {
         }
     }
 
-    pub(super) fn set_sidebar(&mut self, open: bool) {
+    pub(super) const fn set_sidebar(&mut self, open: bool) {
         self.window.sidebar.open = open;
         if open {
             self.drawer.open();

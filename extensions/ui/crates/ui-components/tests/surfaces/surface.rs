@@ -33,6 +33,7 @@ fn a_labelled_surface_is_a_named_group_and_the_mark_is_decoration() {
 }
 
 #[test]
+#[expect(clippy::float_cmp, reason = "exact equality is what the test asserts")]
 fn every_surface_has_one_radius_and_only_the_mark_is_notched() {
     let t = crate::tokens_static();
     let card = corners(t, Notch::Medium);

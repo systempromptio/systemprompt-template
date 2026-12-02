@@ -1,11 +1,13 @@
 //! A single-line text field: the kit's own shell around rune-kit's plain
 //! `TextInput`, under rune-kit's `Field` for the visible label, the hint and
-//! the error that replaces it. The shell is what makes a field read as a
-//! field on every ground (NF-49): a control fill, a hairline edge that
-//! reaches the non-text contrast with a heavier bottom edge, and a ring just
-//! inside the box in the focus colour while focus is within, in the danger
-//! colour while invalid. Typing, selection and composition are Rune's own
-//! field; the caller owns the `TextEdit` and lends it each frame.
+//! the error that replaces it.
+//!
+//! The shell is what makes a field read as a field on every ground (NF-49): a
+//! control fill, a hairline edge that reaches the non-text contrast with a
+//! heavier bottom edge, and a ring just inside the box in the focus colour
+//! while focus is within, in the danger colour while invalid. Typing, selection
+//! and composition are Rune's own field; the caller owns the `TextEdit` and
+//! lends it each frame.
 
 mod area;
 
@@ -210,9 +212,6 @@ fn shell(t: &Tokens, key: String, input: El, invalid: bool, shown: State) -> El 
     }
 }
 
-/// The field's edge on a container that is one field with more than its
-/// text (the composer: the draft with its toolbar): the edge colour with its
-/// heavier bottom, and the focus ring inside the box while focus is within.
 #[must_use]
 pub fn field_edge(t: &Tokens, el: El) -> El {
     let l = &t.layout;

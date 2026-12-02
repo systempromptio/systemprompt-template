@@ -17,6 +17,12 @@
 //!   --data-root <dir> the signed-in data root `--tour live` reads
 //! Every other flag goes to Rune's tooling parser (--snap, --tree, --settle,
 //! --size, --theme, --script).
+#![expect(
+    clippy::print_stdout,
+    clippy::print_stderr,
+    clippy::exit,
+    reason = "the binary's command-line output and exit code"
+)]
 
 mod cli;
 
@@ -84,6 +90,10 @@ fn presses<S>(id: &str, script: &Script<S>, rune: &mut Vec<String>) -> Result<()
     Ok(())
 }
 
+#[expect(
+    clippy::needless_pass_by_value,
+    reason = "a callback signature takes it by value"
+)]
 fn launch<S: 'static>(theme: &'static UiTheme, rune: Vec<String>, spec: AppSpec<S>) {
     App::new(AppSpec {
         fonts: theme.fonts(),
@@ -94,6 +104,10 @@ fn launch<S: 'static>(theme: &'static UiTheme, rune: Vec<String>, spec: AppSpec<
     .run();
 }
 
+#[expect(
+    clippy::map_err_ignore,
+    reason = "OnceLock::set hands back the rejected value, not a cause"
+)]
 fn open(state: &TourState, brand: Embedded, mut rune: Vec<String>) -> Result<(), String> {
     let theme = UiTheme::embedded(brand);
     install(theme);

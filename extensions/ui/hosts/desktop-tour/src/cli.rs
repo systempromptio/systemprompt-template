@@ -7,7 +7,7 @@ use systemprompt_ui_desktop_tour::tour::{self};
 use systemprompt_ui_views::components::theme::Embedded;
 
 #[derive(Debug, PartialEq, Eq)]
-pub enum Run {
+pub(crate) enum Run {
     State(String),
     List,
     Tour(Mode),
@@ -15,7 +15,7 @@ pub enum Run {
 }
 
 #[derive(Debug, PartialEq, Eq)]
-pub struct Cli {
+pub(crate) struct Cli {
     pub run: Run,
     pub brand: Embedded,
     pub out: PathBuf,
@@ -39,7 +39,7 @@ fn jobs(n: &str) -> Result<usize, String> {
         .ok_or_else(|| format!("--jobs {n:?}: expected a whole number above 0"))
 }
 
-pub fn parse(args: impl IntoIterator<Item = String>) -> Result<Cli, String> {
+pub(crate) fn parse(args: impl IntoIterator<Item = String>) -> Result<Cli, String> {
     let mut run = None;
     let mut tour_mode = None;
     let mut data_root = None;

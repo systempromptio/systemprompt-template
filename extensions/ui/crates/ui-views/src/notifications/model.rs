@@ -71,12 +71,13 @@ pub enum NotificationOpening {
     Failed { cause: String },
 }
 
-/// The inbox page's model: the read's state, the rows newest first, the
-/// unread count (`capped` when the instance counts no further, said only in
-/// the count's label) and whether older rows remain. `marks` names the
-/// rows whose mark is not settled, `action_failed` the cause of the last
-/// mark the instance refused, `push` the banner (none where the host has
-/// no push) and `opening` a notification being opened by its id.
+/// The inbox page's model: the read's state, the rows newest first, the unread
+/// count (`capped` when the instance counts no further, said only in the
+/// count's label) and whether older rows remain.
+///
+/// `marks` names the rows whose mark is not settled, `action_failed` the cause
+/// of the last mark the instance refused, `push` the banner (none where the
+/// host has no push) and `opening` a notification being opened by its id.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct InboxModel {
     pub load: PageLoad,

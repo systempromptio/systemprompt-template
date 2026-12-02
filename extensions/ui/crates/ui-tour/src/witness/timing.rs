@@ -18,7 +18,6 @@ const FULL: f32 = 0.9999;
 const TOLERANCE_S: f32 = FRAME_S;
 const MS: f32 = 1000.0;
 
-/// Whether a timed change brought an element in or took it out.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum Way {
     Enter,

@@ -1,8 +1,11 @@
-//! Driving a subject in Rune's in-process runtime and capturing what a
-//! reader finds: the accessibility tree with the busy flags, the keyed
-//! elements and where they are drawn, the Tab order and where focus is,
-//! with every drawn element and what the frames that reached the state
-//! showed, for the native rules. No GPU is needed.
+//! Driving a subject in Rune's in-process runtime and capturing what a reader
+//! finds:
+//!
+//! the accessibility tree with the busy flags, the keyed elements and where
+//! they are drawn, the Tab order and where focus is, with every drawn element
+//! and what the frames that reached the state showed, for the native rules.
+//!
+//! No GPU is needed.
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -26,12 +29,15 @@ const MAX_STOPS: usize = 16;
 /// A screen or story drawn from its state alone.
 pub type View<S> = fn(&S, &mut Cx<S>) -> El;
 
-/// What one subject looks like to a reader in one cell. `focus` is the Tab
-/// order walked after the capture and `stops` the keyed chain of each stop;
-/// `cycled` is true when the walk came back to a stop it had visited.
-/// `focused` is where focus was before the walk, and `history` where it was
-/// after each step of the subject's script. `drawn` is every element, keyed
-/// or not, and `witness` what the frames that reached the state showed.
+/// What one subject looks like to a reader in one cell.
+///
+/// `focus` is the Tab order walked after the capture and `stops` the keyed
+/// chain of each stop; `cycled` is true when the walk came back to a stop it
+/// had visited. `focused` is where focus was before the walk, and `history`
+/// where it was after each step of the subject's script. `drawn` is every
+/// element, keyed or not, and `witness` what the frames that reached the state
+/// showed.
+#[derive(Debug)]
 pub struct Capture {
     pub tree: Value,
     pub busy: BTreeSet<String>,
@@ -140,6 +146,7 @@ pub fn focused<S: 'static>(rt: &Runtime<S>) -> Option<String> {
 // Why: the accent fill of every embedded brand and the installed theme in
 // both schemes, so the one_primary rule finds an accent-filled element
 // whichever brand drew it.
+#[expect(clippy::needless_collect, reason = "the collected list is read twice")]
 fn accents() -> Vec<Color> {
     let mut themes: Vec<&'static UiTheme> =
         Embedded::ALL.into_iter().map(UiTheme::embedded).collect();

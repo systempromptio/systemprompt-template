@@ -1,13 +1,15 @@
-//! Names for the keyed nodes of an accessibility tree. A key Rune repeats
-//! inside components (a dialog's `close`, a listbox's `option0`) names no
-//! one node on a page that holds two of them, so a node is named by the
-//! shortest run of keyed ancestors, joined with `/`, that no other node
-//! ends with: `confirm-dialog/close` beside `saved/close`.
+//! Names for the keyed nodes of an accessibility tree.
+//!
+//! A key Rune repeats inside components (a dialog's `close`, a listbox's
+//! `option0`) names no one node on a page that holds two of them, so a node is
+//! named by the shortest run of keyed ancestors, joined with `/`, that no other
+//! node ends with: `confirm-dialog/close` beside `saved/close`.
 
 // JSON: the accessibility tree is the toolkit's own JSON dump, walked here.
 use serde_json::Value;
 
 /// One keyed node and the keys of its keyed ancestors, outermost first.
+#[derive(Debug)]
 pub struct Keyed<'a> {
     pub chain: Vec<&'a str>,
     pub node: &'a Value,

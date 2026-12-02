@@ -1,9 +1,10 @@
-//! The open sessions and the page the centre shows. A session opened from
-//! the sidebar, Home, a link or a send joins the open sessions the sidebar
-//! lists at its head (`OpenSessions`, the frame's model); closing the one in
-//! view moves to its neighbour, or Home when it was the last. A new session
-//! is not listed until its first send starts it. Core's route has no Home,
-//! so the page is the host's.
+//! The open sessions and the page the centre shows.
+//!
+//! A session opened from the sidebar, Home, a link or a send joins the open
+//! sessions the sidebar lists at its head (`OpenSessions`, the frame's model);
+//! closing the one in view moves to its neighbour, or Home when it was the
+//! last. A new session is not listed until its first send starts it. Core's
+//! route has no Home, so the page is the host's.
 
 use systemprompt_engine::run::RunStatus;
 use systemprompt_engine::store::SessionId;
@@ -64,7 +65,7 @@ impl LiveApp {
     }
 
     #[must_use]
-    pub fn can_reopen(&self) -> bool {
+    pub const fn can_reopen(&self) -> bool {
         self.opened.can_reopen()
     }
 

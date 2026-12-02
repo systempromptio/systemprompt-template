@@ -1,10 +1,11 @@
 //! A labelled push button on rune-kit's `Button`: four kinds, three sizes, and
 //! a busy state that keeps the label, draws a spinner beside it and drops the
-//! press until the work ends. Every kind has a visible shape on every
-//! container and none draws an outline (native bar N5): secondary is a fill
-//! that stands off the window ground and a card, ghost is text that fills on
-//! hover and rings on keyboard focus, danger is white on a danger fill. Every
-//! kind draws the one control radius.
+//! press until the work ends.
+//!
+//! Every kind has a visible shape on every container and none draws an outline
+//! (native bar N5): secondary is a fill that stands off the window ground and a
+//! card, ghost is text that fills on hover and rings on keyboard focus, danger
+//! is white on a danger fill. Every kind draws the one control radius.
 
 use systemprompt_ui_theme::Tokens;
 use systemprompt_ui_theme::rune::{Color, El, Icon, TextStyle, Transition, el, icon, row, text};

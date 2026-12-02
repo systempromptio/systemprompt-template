@@ -1,6 +1,6 @@
 //! macOS: the bundle (`packaging/harness/macos/bundle.sh`) carries the icon,
 //! the bundle identifier and the URL scheme, so the Dock, the switcher and
-//! LaunchServices know the app before it runs. The app keeps running with no
+//! `LaunchServices` know the app before it runs. The app keeps running with no
 //! window open, as Mac apps do: the Dock icon and the menu-bar item bring the
 //! window back.
 

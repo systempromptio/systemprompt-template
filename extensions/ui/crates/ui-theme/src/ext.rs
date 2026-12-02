@@ -53,15 +53,17 @@ pub struct ExtraColors {
     pub info_on_solid: Color,
 }
 
-/// The native bar's motion (`05-native-feel.md` section 4), Fluent's: the
-/// WinUI durations `fast`, `normal`, `slow` and `emphasis` in seconds,
+/// The native bar's motion (`05-native-feel.md` section 4), Fluent's:
+///
+/// the `WinUI` durations `fast`, `normal`, `slow` and `emphasis` in seconds,
 /// the `decelerate` (entering) and `accelerate` (leaving) curves, the
-/// critically damped `layout` spring (a tab's width, a disclosure, a
-/// panel), a first showing's stagger, and the rise and scale an overlay and a
-/// new message travel. `overlay_in` and `overlay_out` are a flyout's in and
-/// out; `panel`, `disclosure` and `reflow` the layout spring. Views name
-/// one of these; they never build a spring or a duration of their own
-/// (gate G5).
+/// critically damped `layout` spring (a tab's width, a disclosure, a panel), a
+/// first showing's stagger, and the rise and scale an overlay and a new message
+/// travel.
+///
+/// `overlay_in` and `overlay_out` are a flyout's in and out; `panel`,
+/// `disclosure` and `reflow` the layout spring. Views name one of these; they
+/// never build a spring or a duration of their own (gate G5).
 ///
 /// The phone's profile (section 7.1): `nav` a pushed page's slide, `drawer`
 /// the drawer's travel, `sheet` a bottom sheet's, all without bounce and
@@ -106,9 +108,6 @@ pub struct Motion {
 }
 
 impl Motion {
-    /// The curve a docked bottom follows the keyboard on: the host's
-    /// `duration` and UIKit `curve` when it reported them, else the
-    /// `keyboard` default on the keyboard's own curve.
     #[must_use]
     pub fn keyboard_curve(&self, reported: Option<(f32, u32)>) -> Curve {
         let (duration, curve) = reported.unwrap_or((self.keyboard, KEYBOARD_OWN));
@@ -122,10 +121,6 @@ impl Motion {
         Curve::tween(duration.max(0.0), easing)
     }
 
-    /// The spring a docked bottom's layout follows the keyboard on: Rune's
-    /// layout changes run on springs, so the keyboard's timed curve is met by
-    /// a no-bounce spring of the same duration (the keyboard's own curve is
-    /// itself a spring).
     #[must_use]
     pub fn keyboard_spring(&self, reported: Option<(f32, u32)>) -> Spring {
         let duration = reported.map_or(self.keyboard, |(duration, _)| duration);
@@ -143,12 +138,13 @@ impl Motion {
 const KEYBOARD_OWN: u32 = 7;
 const KEYBOARD_EASING: Easing = Easing::cubic(0.38, 0.7, 0.125, 1.0);
 
-/// Fluent's materials for one scheme (native bar N5): `ground` is what the
-/// window clears to over Mica Alt (transparent), `surface` the conversation
-/// layer's translucent fill over it, `overlay_tint` how much of a
-/// transient surface's fill stays over the blur behind it, `overlay_blur`
-/// that blur's sigma in points, and `overlay_radius` a flyout's and a
-/// dialog's corner.
+/// Fluent's materials for one scheme (native bar N5):
+///
+/// `ground` is what the window clears to over Mica Alt (transparent), `surface`
+/// the conversation layer's translucent fill over it, `overlay_tint` how much
+/// of a transient surface's fill stays over the blur behind it, `overlay_blur`
+/// that blur's sigma in points, and `overlay_radius` a flyout's and a dialog's
+/// corner.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Materials {
     pub ground: Color,
@@ -158,11 +154,12 @@ pub struct Materials {
     pub overlay_radius: f32,
 }
 
-/// The signature moments for one scheme (native bar section 4.2): the
-/// thinking shimmer's sheen colour, strength, period in seconds and band in
-/// points; the ambient wash's three colours and its strength at a light's
-/// centre; the arrival glow's colour, strength and reach in points; the
-/// strength at its centre of the still glow behind the wordmark.
+/// The signature moments for one scheme (native bar section 4.2): the thinking
+/// shimmer's sheen colour, strength, period in seconds and band in points;
+///
+/// the ambient wash's three colours and its strength at a light's centre; the
+/// arrival glow's colour, strength and reach in points; the strength at its
+/// centre of the still glow behind the wordmark.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Effects {
     pub sheen: Color,
@@ -241,9 +238,11 @@ pub struct Rows {
     pub hit: f32,
 }
 
-/// The one metrics source for density: `desktop` is Regular and Wide, 28
-/// to 32 points; `compact` is a phone, where the 44 point touch minimum
-/// applies. Views and the proof read heights from here, never a literal.
+/// The one metrics source for density:
+///
+/// `desktop` is Regular and Wide, 28 to 32 points; `compact` is a phone, where
+/// the 44 point touch minimum applies. Views and the proof read heights from
+/// here, never a literal.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Density {
     pub desktop: Rows,

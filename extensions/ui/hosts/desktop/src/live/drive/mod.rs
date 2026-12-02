@@ -1,6 +1,8 @@
 //! The driven copy: with `--drive <dir>` the live window tells a test driver
-//! where its named parts are and takes typed keys from it, so a script can
-//! walk the real window with no person in it (`scripts/harness/walk`).
+//! where its named parts are and takes typed keys from it,
+//!
+//! so a script can walk the real window with no person in it
+//! (`scripts/harness/walk`).
 //!
 //! The window writes `<dir>/state.json` whenever what it says changes: the
 //! rectangle, in window points, of each part the walk presses or waits for,
@@ -52,8 +54,9 @@ struct Drive {
 
 static DRIVE: OnceLock<Drive> = OnceLock::new();
 
+#[expect(clippy::verbose_file_reads, reason = "reads one file whole")]
 fn follow(commands: &Path, handle: &AppHandle<LiveApp>) {
-    let mut offset = 0_u64;
+    let mut offset = 0u64;
     let mut pending = String::new();
     loop {
         std::thread::sleep(POLL);
@@ -87,6 +90,10 @@ fn follow(commands: &Path, handle: &AppHandle<LiveApp>) {
 
 // Why: the driven copy starts with its directory made and its command file
 // empty, and a thread follows that file for the life of the process.
+#[expect(
+    clippy::map_err_ignore,
+    reason = "OnceLock::set hands back the rejected value, not a cause"
+)]
 pub fn start(dir: &Path, handle: AppHandle<LiveApp>) -> Result<(), DriveError> {
     std::fs::create_dir_all(dir).map_err(|source| DriveError::Path {
         path: dir.to_path_buf(),

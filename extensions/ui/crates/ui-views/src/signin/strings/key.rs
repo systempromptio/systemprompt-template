@@ -1,10 +1,10 @@
 //! The words of the key review: the first key's cancel and a fingerprint
 //! grouped in fours so it can be read aloud and checked by eye.
 
-pub const CANCEL: &str = "Cancel";
+pub(crate) const CANCEL: &str = "Cancel";
 
 #[must_use]
-pub fn grouped(fingerprint: &str) -> String {
+pub(crate) fn grouped(fingerprint: &str) -> String {
     let (scheme, hex) = fingerprint.split_once(':').unwrap_or(("", fingerprint));
     let chars: Vec<char> = hex.chars().collect();
     let groups: Vec<String> = chars

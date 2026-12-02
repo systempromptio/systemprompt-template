@@ -23,7 +23,7 @@ fn listed() -> systemprompt_ui_phone::PhoneState {
 fn opened() -> systemprompt_ui_phone::PhoneState {
     let mut state = listed();
     state.routes.push(Screen::Run("r1".to_owned()));
-    state.run.id = "r1".to_owned();
+    "r1".clone_into(&mut state.run.id);
     state.run.phase = ListPhase::Content;
     state.run.header = Some(run_row("r1", 2));
     state.run.events = vec![
@@ -116,8 +116,7 @@ fn cancel_is_quiet_apart_from_send_asks_once_then_shows_in_flight() {
 #[test]
 fn steering_sends_the_typed_text() {
     let mut state = opened();
-    state.steer =
-        systemprompt_ui_phone::components::theme::rune::TextEdit::new("also run the tests");
+    state.steer = TextEdit::new("also run the tests");
     let mut rt = run(state, COMPACT, false);
     tap(&mut rt, "steer-send");
     assert!(

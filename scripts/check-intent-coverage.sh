@@ -7,7 +7,8 @@
 #   chord(GroupIntent::Variant, "Cmd+K")      a keybinding
 #   palette(GroupIntent::Variant, "Open ...")  a command palette entry
 # A variant named by neither fails, naming the enum, the variant and the file
-# that declares it. Tuple and struct variants count by name.
+# that declares it. Tuple and struct variants count by name, and so does a
+# snake_case constructor of the same name (DockIntent::deny for Deny { .. }).
 #   scripts/check-intent-coverage.sh              check the repository
 #   scripts/check-intent-coverage.sh --self-test  run the gate over fixtures
 set -euo pipefail
@@ -48,9 +49,11 @@ variants() {
 bound() {
     local dir="$1/$views"
     [ -d "$dir" ] || return 0
-    find "$dir" -name '*.rs' -type f -exec cat {} + | sed 's#//.*##' \
-        | grep -oE '(chord|palette)\([[:space:]]*[A-Za-z0-9_]+Intent::[A-Z][A-Za-z0-9_]*' \
-        | sed -E 's/^(chord|palette)\([[:space:]]*//' | sort -u || true
+    find "$dir" -name '*.rs' -type f -exec cat {} + | sed 's#//.*##' | tr '\n' ' ' \
+        | grep -oE '(chord|palette)\([[:space:]]*[A-Za-z0-9_]+Intent::[A-Za-z][A-Za-z0-9_]*' \
+        | sed -E 's/^(chord|palette)\([[:space:]]*//' \
+        | awk -F'::' '{ n = split($2, p, "_"); v = ""; for (i = 1; i <= n; i++) v = v toupper(substr(p[i], 1, 1)) substr(p[i], 2); print $1 "::" v }' \
+        | sort -u || true
 }
 
 check() {
@@ -93,6 +96,7 @@ self_test() {
     case_ unbound-intent fail "printf '$enum' > chat.rs; printf '    chord(ChatIntent::Send, \"Enter\"),\n    chord(ChatIntent::Stop, \"Escape\"),\n' > keys.rs"
     case_ comment-is-not-a-binding fail "printf '$enum' > chat.rs; printf '// palette(ChatIntent::Rename, x)\n    chord(ChatIntent::Send, \"Enter\"),\n    chord(ChatIntent::Stop, \"Escape\"),\n' > keys.rs"
     case_ other-enum-ignored pass "printf 'pub enum Tab {\n    One,\n}\n' > tabs.rs"
+    case_ constructor-counts pass "printf 'pub enum DockIntent {\n    Deny { row: u32 },\n}\n' > dock.rs; printf '    chord(DockIntent::deny, \"D\"),\n' > keys.rs"
     case_ nested-enum-variants pass "printf 'pub enum NavIntent {\n    Open(Target),\n}\n' > nav.rs; printf '    palette(NavIntent::Open, \"Open\"),\n' > keys.rs"
 }
 

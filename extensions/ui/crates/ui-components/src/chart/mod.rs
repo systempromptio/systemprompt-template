@@ -1,11 +1,12 @@
 //! A chart of an artifact's series, drawn with Rune's own shapes: bars and
 //! lines over a value axis with round-number ticks and gridlines, or a pie.
-//! The plot is laid out at the pane's width and redrawn from its laid-out
-//! size, so it follows the pane. Series take the theme's series colours in
-//! order; more than one series, or a pie's slices, get a legend. The plot is
-//! one image to a reader, labelled with a text summary that lists every
-//! value. A chart with no values says so in one line; a lone point draws as
-//! a dot or a single bar.
+//!
+//! The plot is laid out at the pane's width and redrawn from its laid-out size,
+//! so it follows the pane. Series take the theme's series colours in order;
+//! more than one series, or a pie's slices, get a legend. The plot is one image
+//! to a reader, labelled with a text summary that lists every value. A chart
+//! with no values says so in one line; a lone point draws as a dot or a single
+//! bar.
 
 mod pie;
 mod plot;
@@ -64,7 +65,7 @@ pub struct Chart {
 // Why: the colour of series `i`: the theme's chart palette in order,
 // repeating from the first past the last.
 #[must_use]
-pub fn series_color(t: &Tokens, i: usize) -> Color {
+pub const fn series_color(t: &Tokens, i: usize) -> Color {
     t.chart.at(i)
 }
 

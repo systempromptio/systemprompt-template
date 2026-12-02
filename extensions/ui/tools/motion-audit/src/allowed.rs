@@ -44,6 +44,7 @@ pub enum Kind {
 
 /// One element's frames after an act, `None` where it is not mounted;
 /// whether it belongs to an overlay, and to a dialog among them.
+#[derive(Debug)]
 pub struct Window<'a> {
     pub track: &'a [Option<Pose>],
     pub overlay: bool,
@@ -104,7 +105,7 @@ fn seen(track: &[Option<Pose>]) -> Seen {
         least_scale: None,
         bounce: None,
     };
-    let mut sign = [0.0_f32; 4];
+    let mut sign = [0.0f32; 4];
     for j in 1..track.len() {
         if let Some(p) = track[j].filter(|p| p[OPACITY] > 0.0)
             && (p[SCALE] - 1.0).abs() > SEEN_SCALE
@@ -179,7 +180,7 @@ pub fn judge(w: &Window<'_>, panel_moving: bool) -> Option<Breach> {
     let s = seen(w.track);
     let kind = kind(w);
     if w.reduced && kind != Kind::Still {
-        let j = s.last_fade.or(last_moved(&s)).unwrap_or_default();
+        let j = s.last_fade.or_else(|| last_moved(&s)).unwrap_or_default();
         let why = "moves under reduced motion; it lands at once".to_owned();
         return Some(("reduced", j, why));
     }

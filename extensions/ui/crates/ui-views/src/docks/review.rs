@@ -24,7 +24,7 @@ pub(super) fn held<S: 'static>(
     let mut held = Held::new(strings::REVIEW_TITLE);
     let restoring = review.in_flight();
     held.busy = restoring;
-    held.lead = review.message.clone();
+    held.lead.clone_from(&review.message);
     held.body.push(
         typography::body(t, size, strings::REVERTED)
             .key("review-note")

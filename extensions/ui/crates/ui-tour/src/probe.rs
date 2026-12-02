@@ -1,8 +1,11 @@
-//! Reading a runtime the way a test does: an element by key, whether one is
-//! drawn, the checks every state takes (labels, focus in reading order,
-//! touch targets, nothing moving on the first frame), the brand's tokens,
-//! and the accessibility tree's nodes and their states. Beside `capture`,
-//! which drives a subject; this only reads one.
+//! Reading a runtime the way a test does:
+//!
+//! an element by key, whether one is drawn, the checks every state takes
+//! (labels, focus in reading order, touch targets, nothing moving on the first
+//! frame), the brand's tokens, and the accessibility tree's nodes and their
+//! states.
+//!
+//! Beside `capture`, which drives a subject; this only reads one.
 
 // JSON: the accessibility tree is the toolkit's own JSON dump.
 use serde_json::Value;
@@ -28,6 +31,7 @@ pub fn matrix() -> impl Iterator<Item = (Embedded, bool)> {
 }
 
 #[must_use]
+#[expect(clippy::panic, reason = "a build-time invariant")]
 pub fn find<S: 'static>(rt: &Runtime<S>, key: &str) -> ElementInfo {
     rt.elements()
         .into_iter()

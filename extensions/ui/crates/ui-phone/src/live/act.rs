@@ -47,6 +47,11 @@ pub(super) fn id<T, E>(parsed: Result<T, E>) -> Result<T, MobileError> {
     parsed.map_err(|_unparsable| MobileError::NotFound)
 }
 
+#[expect(
+    clippy::significant_drop_tightening,
+    clippy::too_many_lines,
+    reason = "one element tree or match, read top to bottom; the guard covers the whole update on purpose"
+)]
 async fn run(inner: &Arc<Inner>, intent: Intent) -> Result<(), MobileError> {
     match intent {
         Intent::SubmitAddress(address) => {
@@ -239,6 +244,10 @@ async fn refresh(inner: &Arc<Inner>, screen: &Screen) -> Result<(), MobileError>
     }
 }
 
+#[expect(
+    clippy::significant_drop_tightening,
+    reason = "the guard covers the whole update on purpose"
+)]
 async fn open_run(inner: &Arc<Inner>, context: String) -> Result<(), MobileError> {
     let context = id(ContextId::try_new(context))?;
     let run = surface(inner, |s| s.runs.as_ref())?.open(context).await?;
@@ -251,6 +260,10 @@ async fn open_run(inner: &Arc<Inner>, context: String) -> Result<(), MobileError
     Ok(())
 }
 
+#[expect(
+    clippy::significant_drop_tightening,
+    reason = "the guard covers the whole update on purpose"
+)]
 async fn follow_conversation(
     inner: &Arc<Inner>,
     conversation: Arc<systemprompt_mobile::ChatConversation>,

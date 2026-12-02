@@ -1,6 +1,6 @@
 // Shared by the frame tests: a small host that holds the core models, applies
 // the intents a press sends, and draws one part of the frame or all of it.
-
+#![expect(clippy::panic, reason = "a test helper fails by panicking")]
 #![allow(unused_imports, reason = "each frame test uses its own part")]
 
 use std::path::PathBuf;
@@ -25,24 +25,28 @@ use systemprompt_ui_views::frame::{
     SizeClass, TitleBarStatus, admission_reason, frame, session_header, sidebar, titlebar,
 };
 
-pub use systemprompt_ui_tour::probe::{
+pub(crate) use systemprompt_ui_tour::probe::{
     TOUCH, assert_focus_in_visual_order, assert_labelled, assert_still, find, has, matrix,
 };
 use systemprompt_ui_tour::probe::{has_state, keyed_node};
-pub use systemprompt_ui_views::components::theme::rune::motion_gate::Run;
+pub(crate) use systemprompt_ui_views::components::theme::rune::motion_gate::Run;
 
-pub const BRAND: Embedded = Embedded::Systemprompt;
-pub const DESKTOP: (f32, f32) = (1280.0, 800.0);
-pub const PHONE: (f32, f32) = (390.0, 800.0);
+pub(crate) const BRAND: Embedded = Embedded::Systemprompt;
+pub(crate) const DESKTOP: (f32, f32) = (1280.0, 800.0);
+pub(crate) const PHONE: (f32, f32) = (390.0, 800.0);
 const HOME: &str = "Home";
 const SIGN_IN: &str = "Sign in";
 const PANE: &str = "Working pane";
 const COMPOSER: &str = "Composer";
-pub const WIDE: (f32, f32) = (1440.0, 900.0);
-pub const LONG: &str =
+pub(crate) const WIDE: (f32, f32) = (1440.0, 900.0);
+pub(crate) const LONG: &str =
     "A session title long enough that no sidebar or header could ever show all of it on one line";
 
-pub struct Host {
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "independent flags a host sets one by one"
+)]
+pub(crate) struct Host {
     pub brand: Embedded,
     pub dark: bool,
     pub size: SizeClass,
@@ -79,7 +83,7 @@ pub struct Host {
 }
 
 impl Host {
-    pub fn new(brand: Embedded, dark: bool) -> Self {
+    pub(crate) fn new(brand: Embedded, dark: bool) -> Self {
         let clock = IdClock::new();
         let ids: Vec<SessionId> = (0..3).map(|_| SessionId::mint(&clock)).collect();
         Self {
@@ -158,7 +162,7 @@ impl Host {
     }
 
     // A project with `n` sessions, every one titled, split across two days.
-    pub fn with_sessions(brand: Embedded, dark: bool, n: usize) -> Self {
+    pub(crate) fn with_sessions(brand: Embedded, dark: bool, n: usize) -> Self {
         let mut host = Self::new(brand, dark);
         let clock = IdClock::new();
         host.ids = (0..n).map(|_| SessionId::mint(&clock)).collect();
@@ -169,11 +173,11 @@ impl Host {
         host
     }
 
-    pub fn tokens(&self) -> &'static Tokens {
+    pub(crate) fn tokens(&self) -> &'static Tokens {
         UiTheme::embedded(self.brand).tokens(self.dark)
     }
 
-    pub fn ready(&self, i: usize) -> HeaderState {
+    pub(crate) fn ready(&self, i: usize) -> HeaderState {
         HeaderState::Ready(SessionHeader {
             title: self.titles[i].clone(),
             run: if self.busy[i] {
@@ -192,7 +196,7 @@ impl Host {
         })
     }
 
-    pub fn sidebar_model(&self) -> SidebarModel {
+    pub(crate) fn sidebar_model(&self) -> SidebarModel {
         if let Some(why) = self.empty {
             return SidebarModel::Empty(why);
         }
@@ -231,7 +235,7 @@ impl Host {
         SidebarModel::Rows(rows)
     }
 
-    pub fn titlebar_model(&self) -> TitleBarModel {
+    pub(crate) fn titlebar_model(&self) -> TitleBarModel {
         TitleBarModel {
             sidebar_open: self.open,
             project: self.project.clone(),
@@ -240,7 +244,7 @@ impl Host {
         }
     }
 
-    pub fn frame_model(&self) -> FrameModel<()> {
+    pub(crate) fn frame_model(&self) -> FrameModel<()> {
         FrameModel {
             gated: self.gated,
             sidebar_open: self.drawer.map_or(self.open, |d| d.is_open()),
@@ -261,17 +265,17 @@ fn state(open: bool) -> DrawerState {
 
 // The drawers start from the host's flags and, once touched, are their own
 // state: Escape and the scrim close them without an intent.
-pub fn drawer(host: &mut Host) -> &mut DrawerState {
+pub(crate) fn drawer(host: &mut Host) -> &mut DrawerState {
     let open = host.open;
     host.drawer.get_or_insert_with(|| state(open))
 }
 
-pub fn columns(host: &mut Host) -> &mut ColumnDrag {
+pub(crate) const fn columns(host: &mut Host) -> &mut ColumnDrag {
     &mut host.columns
 }
 
 // The host's side of an intent: what the real host does through the harness.
-pub fn apply(host: &mut Host, intent: FrameIntent) {
+pub(crate) fn apply(host: &mut Host, intent: FrameIntent) {
     match &intent {
         FrameIntent::Work(WorkIntent::ToggleSidebar) => {
             drawer(host).toggle();
@@ -295,12 +299,12 @@ pub fn apply(host: &mut Host, intent: FrameIntent) {
 
 // The frame's side and pane intents land in the same record, as the frame
 // intent that carries them.
-pub fn work(host: &mut Host, intent: WorkIntent) {
+pub(crate) fn work(host: &mut Host, intent: WorkIntent) {
     apply(host, FrameIntent::Work(intent));
 }
 
 // The window's width at the host's size class, as the runs draw it.
-pub const fn window(size: SizeClass) -> f32 {
+pub(crate) const fn window(size: SizeClass) -> f32 {
     match size {
         SizeClass::Compact => PHONE.0,
         SizeClass::Regular => DESKTOP.0,
@@ -308,7 +312,7 @@ pub const fn window(size: SizeClass) -> f32 {
     }
 }
 
-pub fn status(host: &Host) -> TitleBarStatus<'_> {
+pub(crate) fn status(host: &Host) -> TitleBarStatus<'_> {
     let o = host.offers;
     TitleBarStatus {
         instance: o.instance.then_some(&host.instance),
@@ -331,7 +335,7 @@ fn open_header(host: &Host) -> Option<El> {
     Some(session_header(host.tokens(), &head, host.size, apply))
 }
 
-pub fn titlebar_view(host: &Host, _: &mut Cx<Host>) -> El {
+pub(crate) fn titlebar_view(host: &Host, _: &mut Cx<Host>) -> El {
     titlebar(
         host.tokens(),
         &host.titlebar_model(),
@@ -361,7 +365,7 @@ fn sidebar_part(host: &Host) -> El {
     )
 }
 
-pub fn sidebar_view(host: &Host, _: &mut Cx<Host>) -> El {
+pub(crate) fn sidebar_view(host: &Host, _: &mut Cx<Host>) -> El {
     let drawn = sidebar_part(host);
     // The sidebar fills the width it is given: the drawer at Compact, its
     // column at the default width on a desktop window.
@@ -378,7 +382,7 @@ pub fn sidebar_view(host: &Host, _: &mut Cx<Host>) -> El {
     )
 }
 
-pub fn header_view(host: &Host, _: &mut Cx<Host>) -> El {
+pub(crate) fn header_view(host: &Host, _: &mut Cx<Host>) -> El {
     let state = host.header.clone().unwrap_or(HeaderState::Loading);
     let parts = HeaderParts {
         state: &state,
@@ -387,7 +391,7 @@ pub fn header_view(host: &Host, _: &mut Cx<Host>) -> El {
     session_header(host.tokens(), &parts, host.size, apply)
 }
 
-pub fn frame_view(host: &Host, cx: &mut Cx<Host>) -> El {
+pub(crate) fn frame_view(host: &Host, cx: &mut Cx<Host>) -> El {
     let t = host.tokens();
     let main = col().key("home").child(text(HOME));
     let mut parts = FrameParts::new(titlebar_view(host, cx), sidebar_part(host), main);
@@ -431,9 +435,9 @@ pub fn frame_view(host: &Host, cx: &mut Cx<Host>) -> El {
     frame(t, &host.frame_model(), host.size, parts, events)
 }
 
-pub type View = fn(&Host, &mut Cx<Host>) -> El;
+pub(crate) type View = fn(&Host, &mut Cx<Host>) -> El;
 
-pub fn run(host: Host, view: View, size: (f32, f32)) -> Runtime<Host> {
+pub(crate) fn run(host: Host, view: View, size: (f32, f32)) -> Runtime<Host> {
     let dark = host.dark;
     let mut rt = Runtime::new(host, view, size, Env::new(dark, 2.0));
     rt.frame(0.0);
@@ -441,29 +445,29 @@ pub fn run(host: Host, view: View, size: (f32, f32)) -> Runtime<Host> {
 }
 
 // The element whose tree path ends with `suffix`, for keys that repeat.
-pub fn at(rt: &Runtime<Host>, suffix: &str) -> ElementInfo {
+pub(crate) fn at(rt: &Runtime<Host>, suffix: &str) -> ElementInfo {
     rt.elements()
         .into_iter()
         .find(|e| e.path.ends_with(suffix) && !e.exiting)
         .unwrap_or_else(|| panic!("no element at {suffix}"))
 }
 
-pub fn height(e: &ElementInfo) -> f32 {
+pub(crate) const fn height(e: &ElementInfo) -> f32 {
     e.rect[3]
 }
 
-pub fn width(e: &ElementInfo) -> f32 {
+pub(crate) const fn width(e: &ElementInfo) -> f32 {
     e.rect[2]
 }
 
-pub const FAILED: SyncLine = SyncLine::Failed {
+pub(crate) const FAILED: SyncLine = SyncLine::Failed {
     kind: SyncFailure::Unreachable,
     ago: Ago::JustNow,
 };
 
 // Whether the node keyed `key` in the accessibility tree is checked:
 // `None` when it carries neither state.
-pub fn checked(rt: &Runtime<Host>, key: &str) -> Option<bool> {
+pub(crate) fn checked(rt: &Runtime<Host>, key: &str) -> Option<bool> {
     let tree = rt.accessibility_json();
     let node = keyed_node(&tree, key).unwrap_or_else(|| panic!("no node keyed {key}"));
     if has_state(node, "checked") {

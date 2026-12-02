@@ -11,6 +11,7 @@ pub type MenuBarAccess<S> = fn(&mut S) -> &mut Option<String>;
 /// The menu bar as the window carries it: its menus cascading from the app
 /// menu in the header row's lead zone. `open` is the open menu's key,
 /// reached through `access`.
+#[derive(Debug)]
 pub struct WindowMenuBar<S> {
     pub model: MenuBarModel,
     pub open: Option<String>,

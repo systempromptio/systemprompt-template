@@ -15,6 +15,7 @@ use crate::governance::{muted_line, touch_height};
 
 const AGENT_KEY: &str = "default-agent";
 
+#[expect(clippy::too_many_arguments, reason = "view parameters, to bundle")]
 fn words(
     t: &Tokens,
     key: &str,
@@ -112,6 +113,11 @@ fn choice<S: 'static>(
         .focus_ring(s.xxs, s.none, k.c.border_focus)
 }
 
+#[expect(
+    clippy::needless_pass_by_value,
+    clippy::too_many_arguments,
+    reason = "a callback signature takes it by value; view parameters, to bundle"
+)]
 fn plain(
     t: &Tokens,
     key: String,

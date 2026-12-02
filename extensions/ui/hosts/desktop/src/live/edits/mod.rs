@@ -1,13 +1,14 @@
-//! A session's edits through the engine. Its changed files, read with
-//! `Engine::diff` whenever the store's diff summary for the open session
-//! moves, are listed in the details panel, each opening its diff as a page.
-//! A settled user message can be reverted to after a confirmation; while
-//! the session stays reverted its review takes the composer's place and
-//! offers Restore (`Engine::unrevert`), and the engine makes the revert final
-//! on the next prompt. The revert link (`headless::deeplink`) takes the same
-//! path. A session is renamed through `Store::set_title`; the engine's
-//! generated title only fills a title that is still empty, so a person's name
-//! stands.
+//! A session's edits through the engine.
+//!
+//! Its changed files, read with `Engine::diff` whenever the store's diff
+//! summary for the open session moves, are listed in the details panel, each
+//! opening its diff as a page. A settled user message can be reverted to after
+//! a confirmation; while the session stays reverted its review takes the
+//! composer's place and offers Restore (`Engine::unrevert`), and the engine
+//! makes the revert final on the next prompt. The revert link
+//! (`headless::deeplink`) takes the same path. A session is renamed through
+//! `Store::set_title`; the engine's generated title only fills a title that is
+//! still empty, so a person's name stands.
 
 pub mod run;
 pub mod view;
@@ -25,7 +26,7 @@ pub use run::{EditKind, EditsEffect, EditsEvent};
 
 /// The open session's changed files and diff page, the revert and rename
 /// waiting on the person, and a revert link waiting on its session's read.
-#[derive(Default)]
+#[derive(Debug, Default)]
 pub struct Edits {
     pub changes: Option<(SessionId, Vec<FileDiff>)>,
     read_for: Option<(SessionId, DiffSummary)>,
@@ -213,13 +214,11 @@ impl LiveApp {
             .filter(|m| m.message.as_user().is_some_and(|user| !user.system))
             .map(|m| m.message.id())
             .collect();
-        let at = match prompt {
-            Some(n) => prompts.get(n.get() - 1),
-            None => prompts.last(),
-        };
-        match at.copied().cloned() {
-            Some(message) => self.edits.confirm_revert = Some((id, message)),
-            None => tracing::info!("a revert link named a prompt the session does not have"),
+        let at = prompt.map_or_else(|| prompts.last(), |n| prompts.get(n.get() - 1));
+        if let Some(message) = at.copied().cloned() {
+            self.edits.confirm_revert = Some((id, message));
+        } else {
+            tracing::info!("a revert link named a prompt the session does not have");
         }
     }
 

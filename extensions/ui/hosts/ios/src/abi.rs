@@ -1,8 +1,9 @@
-//! The C ABI the Swift shell calls: lifecycle, frames and input. Every
-//! function runs on the main thread; a host pointer comes from a `*_create`
-//! entry (`sp_ui_spike_create`, or another app's) and goes back through
-//! `sp_ui_host_free`. Strings in are NUL-terminated UTF-8; strings out are
-//! freed with `sp_ui_string_free`. Text input is in `abi_text`; queries and
+//! The C ABI the Swift shell calls: lifecycle, frames and input.
+//!
+//! Every function runs on the main thread; a host pointer comes from a
+//! `*_create` entry (`sp_ui_spike_create`, or another app's) and goes back
+//! through `sp_ui_host_free`. Strings in are NUL-terminated UTF-8; strings out
+//! are freed with `sp_ui_string_free`. Text input is in `abi_text`; queries and
 //! settings are in `abi_out`.
 
 use std::cell::RefCell;
@@ -14,11 +15,16 @@ use systemprompt_ui_components::theme::rune::{AppSpec, TouchPhase, Waker};
 use crate::host::{self, Config, Driver, Input};
 
 /// An app mounted on a layer, behind the pointer the shell holds.
+#[expect(
+    missing_debug_implementations,
+    reason = "Rune elements and callbacks have no Debug"
+)]
 pub struct SpHost {
     pub(crate) driver: Box<dyn Driver>,
 }
 
 #[repr(C)]
+#[derive(Debug)]
 pub struct SpHostConfig {
     pub layer: *mut c_void,
     pub width: f32,
@@ -31,11 +37,10 @@ pub struct SpHostConfig {
 
 /// One frame's outcome and the focus the shell follows.
 #[repr(C)]
-#[derive(Debug, Default)]
+#[derive(Debug, Default, Clone, Copy)]
 pub struct SpFrame {
     pub drew: bool,
     pub animating: bool,
-    /// Seconds to the next timer wake, or a negative number for none.
     pub wake_after: f64,
     pub cpu_us: u64,
     pub focus_generation: u32,
@@ -78,18 +83,15 @@ pub(crate) fn text_in(text: *const c_char) -> String {
         .into_owned()
 }
 
+#[expect(
+    clippy::needless_pass_by_value,
+    reason = "a callback signature takes it by value"
+)]
 pub(crate) fn text_out(text: String) -> *mut c_char {
     CString::new(text.replace('\0', "")).map_or(std::ptr::null_mut(), CString::into_raw)
 }
 
-/// Mounts `state` with `spec`'s view on the layer `config` names; null on
-/// failure, with the reason in `sp_ui_last_error`. An app's own create entry
-/// is this with its spec and state.
-///
-/// # Safety
-/// `config` must point to a valid `SpHostConfig` whose `layer` is a
-/// `CAMetalLayer` outliving the host, on the main thread.
-pub unsafe fn create<S: 'static>(
+pub(crate) unsafe fn create<S: 'static>(
     config: *const SpHostConfig,
     spec: &AppSpec<S>,
     state: S,
@@ -125,14 +127,11 @@ pub unsafe fn create<S: 'static>(
     }
 }
 
-/// Chooses the GPU backend (Rune's native Metal when `metal`, else wgpu)
-/// and prewarms it; call once at launch, before the first create.
 #[unsafe(no_mangle)]
 pub extern "C" fn sp_ui_prewarm(metal: bool) {
     host::choose_backend(metal);
 }
 
-/// Why the last create on this thread failed, or null.
 #[unsafe(no_mangle)]
 pub extern "C" fn sp_ui_last_error() -> *mut c_char {
     LAST_ERROR
@@ -140,20 +139,16 @@ pub extern "C" fn sp_ui_last_error() -> *mut c_char {
         .map_or(std::ptr::null_mut(), text_out)
 }
 
-/// # Safety
-/// `text` must come from this library and not be freed twice.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn sp_ui_string_free(text: *mut c_char) {
+pub(crate) unsafe extern "C" fn sp_ui_string_free(text: *mut c_char) {
     if !text.is_null() {
         // SAFETY: `text` came from `CString::into_raw` in `text_out`.
         drop(unsafe { CString::from_raw(text) });
     }
 }
 
-/// # Safety
-/// `host` must come from a create entry and not be used afterwards.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn sp_ui_host_free(host: *mut SpHost) {
+pub(crate) unsafe extern "C" fn sp_ui_host_free(host: *mut SpHost) {
     if !host.is_null() {
         // SAFETY: `host` came from `Box::into_raw` in `create`.
         drop(unsafe { Box::from_raw(host) });
@@ -169,12 +164,8 @@ pub(crate) fn with<R>(host: *mut SpHost, fallback: R, f: impl FnOnce(&mut dyn Dr
     }
 }
 
-/// Steps and presents one frame and reports it into `out`.
-///
-/// # Safety
-/// `host` is a live host; `out` points to writable memory for an `SpFrame`.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn sp_ui_frame(host: *mut SpHost, out: *mut SpFrame) {
+pub(crate) unsafe extern "C" fn sp_ui_frame(host: *mut SpHost, out: *mut SpFrame) {
     let report = with(host, SpFrame::default(), |driver| {
         let (frame, moved) = driver.frame();
         let (focus, generation) = driver.focus();
@@ -197,10 +188,13 @@ pub unsafe extern "C" fn sp_ui_frame(host: *mut SpHost, out: *mut SpFrame) {
     }
 }
 
-/// # Safety
-/// `host` is a live host.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn sp_ui_resize(host: *mut SpHost, width: f32, height: f32, scale: f32) {
+pub(crate) unsafe extern "C" fn sp_ui_resize(
+    host: *mut SpHost,
+    width: f32,
+    height: f32,
+    scale: f32,
+) {
     with(host, (), |driver| driver.resize((width, height), scale));
 }
 
@@ -216,10 +210,8 @@ pub struct SpTouch {
     pub time: f64,
 }
 
-/// # Safety
-/// `host` is a live host; `touch` points to a valid `SpTouch`.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn sp_ui_touch(host: *mut SpHost, touch: *const SpTouch) {
+pub(crate) unsafe extern "C" fn sp_ui_touch(host: *mut SpHost, touch: *const SpTouch) {
     // SAFETY: the caller passes a valid touch or null.
     let Some(touch) = (unsafe { touch.as_ref() }).copied() else {
         return;

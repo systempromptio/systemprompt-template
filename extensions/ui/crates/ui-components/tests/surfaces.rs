@@ -2,30 +2,31 @@
 //! built in Rune's in-process runtime, and the assertions read the
 //! accessibility tree (role, name, states) and the element list (focus,
 //! opacity), never pixels.
+#![expect(clippy::panic, reason = "a test helper fails by panicking")]
 
 mod surfaces {
-    pub mod card;
-    pub mod craft;
-    pub mod dialog;
-    pub mod drawer;
-    pub mod effects;
-    pub mod empty_state;
-    pub mod grammar;
-    pub mod indicators;
-    pub mod layout;
-    pub mod list_row;
-    pub mod menu;
-    pub mod native;
-    pub mod palette;
-    pub mod popover;
-    pub mod scroll;
-    pub mod skeleton;
-    pub mod skeleton_rows;
-    pub mod split;
-    pub mod surface;
-    pub mod toast;
-    pub mod toast_queue;
-    pub mod tooltip;
+    pub(crate) mod card;
+    pub(crate) mod craft;
+    pub(crate) mod dialog;
+    pub(crate) mod drawer;
+    pub(crate) mod effects;
+    pub(crate) mod empty_state;
+    pub(crate) mod grammar;
+    pub(crate) mod indicators;
+    pub(crate) mod layout;
+    pub(crate) mod list_row;
+    pub(crate) mod menu;
+    pub(crate) mod native;
+    pub(crate) mod palette;
+    pub(crate) mod popover;
+    pub(crate) mod scroll;
+    pub(crate) mod skeleton;
+    pub(crate) mod skeleton_rows;
+    pub(crate) mod split;
+    pub(crate) mod surface;
+    pub(crate) mod toast;
+    pub(crate) mod toast_queue;
+    pub(crate) mod tooltip;
 }
 
 // JSON: the accessibility tree is the toolkit's JSON dump, walked as a tree.

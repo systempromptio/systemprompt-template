@@ -88,7 +88,7 @@ fn row_keys(app: &LiveApp) -> Vec<String> {
 }
 
 #[must_use]
-pub fn unavailable(app: &LiveApp) -> Vec<String> {
+pub(super) fn unavailable(app: &LiveApp) -> Vec<String> {
     let mut off: Vec<String> = app
         .destinations()
         .into_iter()
@@ -104,7 +104,15 @@ pub fn unavailable(app: &LiveApp) -> Vec<String> {
 // as `unavailable-<id>`, which a segment waits on to capture the reason
 // and pass instead of pressing a control that takes no press; the newest
 // open session is reported again as `tab-last`.
-pub fn drive_rects(app: &LiveApp, cx: &Cx<LiveApp>, off: &[String]) -> BTreeMap<String, [f32; 4]> {
+#[expect(
+    clippy::too_many_lines,
+    reason = "one element tree or match, read top to bottom"
+)]
+pub(super) fn drive_rects(
+    app: &LiveApp,
+    cx: &Cx<LiveApp>,
+    off: &[String],
+) -> BTreeMap<String, [f32; 4]> {
     let mut rects: BTreeMap<String, [f32; 4]> = BTreeMap::new();
     // Why: a section is the header's layer tab at Regular and Wide and a
     // row of the in-page list at Compact; whichever is drawn is reported
@@ -204,7 +212,7 @@ pub fn drive_rects(app: &LiveApp, cx: &Cx<LiveApp>, off: &[String]) -> BTreeMap<
 // JSON: the state file is read by key from the walk's script, which has no
 // Rust type to share.
 #[must_use]
-pub fn drive_facts(
+pub(super) fn drive_facts(
     app: &LiveApp,
     off: &[String],
     rects: &BTreeMap<String, [f32; 4]>,
@@ -220,9 +228,9 @@ pub fn drive_facts(
         "open": app.open.is_some(),
         "page": format!("{:?}", app.page),
         "destination": destination,
-        "section": app.settings.section.map(|s| s.id()),
+        "section": app.settings.section.map(systemprompt_ui_views::settings::SettingsSection::id),
         "theme": format!("{:?}", app.settings.theme),
-        "tabs": app.opened.ids().iter().map(|id| id.as_str()).collect::<Vec<_>>(),
+        "tabs": app.opened.ids().iter().map(systemprompt_identifiers::engine::SessionId::as_str).collect::<Vec<_>>(),
         "gate": app.gate.is_some(),
         "picker": app.picker.kind().is_some(),
         "overlay": app.picker.kind().map(|kind| format!("{kind:?}")),
@@ -253,11 +261,11 @@ mod tests {
     #[test]
     fn a_destination_the_instance_does_not_admit_is_reported_unavailable() {
         let mut app = signed_in();
-        assert!(unavailable(&app).is_empty());
+        assert_eq!(unavailable(&app).len(), 0);
         app.on(Event::Enabled(Some(vec!["drive".to_owned()])));
         assert_eq!(unavailable(&app), ["brain", "governance", "notifications"]);
         app.on(Event::Accounts(account(AccountStatus::SignedOut)));
-        assert!(unavailable(&app).is_empty());
+        assert_eq!(unavailable(&app).len(), 0);
     }
 
     #[test]

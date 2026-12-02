@@ -1,8 +1,9 @@
-//! Core's records as the working pane's models and back: a stored artifact
-//! as the pane's artifact view (every body kind field by field), a submitted
-//! form as core's typed form submission, a proposal with the blocks it
-//! touches as a proposal card, and the pane's bound subject as the work
-//! context the engine binds the session to.
+//! Core's records as the working pane's models and back:
+//!
+//! a stored artifact as the pane's artifact view (every body kind field by
+//! field), a submitted form as core's typed form submission, a proposal with
+//! the blocks it touches as a proposal card, and the pane's bound subject as
+//! the work context the engine binds the session to.
 
 use chrono::{DateTime, Utc};
 use systemprompt_engine::store::{self as stored, Artifact};
@@ -46,7 +47,7 @@ fn stored_cell(cell: &Cell) -> stored::Cell {
 #[must_use]
 pub fn form_submission(submission: &FormSubmission) -> stored::FormSubmission {
     stored::FormSubmission {
-        artifact_id: stored::ArtifactId::new(submission.artifact_id.clone()),
+        artifact_id: submission.artifact_id.clone(),
         version: submission.version,
         values: submission
             .values

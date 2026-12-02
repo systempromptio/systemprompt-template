@@ -1,6 +1,7 @@
 //! Headless tree tests for the diff view: the file header with its status
 //! and counts, added, removed and context lines, folded regions that expand,
 //! collapsing a file, and the split layout.
+#![expect(clippy::panic, reason = "a test helper fails by panicking")]
 
 // JSON: the accessibility tree is the toolkit's own JSON dump, walked as a
 // tree.
@@ -56,6 +57,7 @@ struct State {
     diff: Diff,
 }
 
+#[expect(clippy::format_collect, reason = "test input text")]
 fn files() -> Vec<DiffFile> {
     let old: String = (1..=40).map(|i| format!("line {i}\n")).collect();
     let new = old.replace("line 20\n", "line twenty\n");

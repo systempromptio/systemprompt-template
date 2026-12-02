@@ -99,7 +99,7 @@ fn a_drag_from_the_leading_edge_opens_the_drawer_at_a_root() {
     let y = 400.0;
     rt.touch(1, TouchPhase::Started, 4.0, y, 0.0);
     for step in 1..=10 {
-        let x = 4.0 + 28.0 * step as f32;
+        let x = 28.0f32.mul_add(step as f32, 4.0);
         rt.touch(1, TouchPhase::Moved, x, y, 0.016 * f64::from(step));
         rt.frame(0.016);
     }

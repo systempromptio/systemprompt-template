@@ -1,5 +1,5 @@
-//! The visual roles the pictures are judged on, read from the scheme_tokens and
-//! the element list in every brand and scheme: shapes that read, inks that
+//! The visual roles the pictures are judged on, read from the `scheme_tokens`
+//! and the element list in every brand and scheme: shapes that read, inks that
 //! contrast, and hierarchy on the type scale.
 
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps, danger_fill, secondary_fill};
@@ -92,7 +92,7 @@ fn card(_: &(), cx: &mut Cx<()>) -> El {
             .action(
                 ButtonProps::new("open", "Open")
                     .kind(ButtonKind::Secondary)
-                    .view(t, |_: &mut ()| {}),
+                    .view(t, |(): &mut ()| {}),
             )
             .build(t),
     )

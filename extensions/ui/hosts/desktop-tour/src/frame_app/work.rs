@@ -1,7 +1,10 @@
-//! The working pane's state in the fixture host: what each side was last
-//! asked to be (open, and how wide), which side opened last, the divider
-//! the pointer holds, the pane's history, and the fixture's Drive, document
-//! proposals and artifacts the pane draws, with the form last submitted.
+//! The working pane's state in the fixture host:
+//!
+//! what each side was last asked to be (open, and how wide), which side opened
+//! last, the divider the pointer holds, the pane's history, and the fixture's
+//! Drive, document proposals and artifacts the pane draws, with the form last
+//! submitted.
+//!
 //! [`apply_w`] changes it from a [`WorkIntent`] as the live host would.
 
 use std::collections::BTreeMap;
@@ -20,7 +23,7 @@ use super::FrameApp;
 
 pub const SIDEBAR_WIDTH: f32 = 280.0;
 
-#[derive(Clone)]
+#[derive(Debug, Clone)]
 pub struct Work {
     pub pane: WorkPane,
     pub sidebar: SideWant,
@@ -74,7 +77,7 @@ impl Work {
         self.proposals.get(document).map_or(&[][..], Vec::as_slice)
     }
 
-    fn show(&mut self) {
+    const fn show(&mut self) {
         if !self.side.open {
             self.side.open = true;
             self.last_opened = Side::Pane;
@@ -88,7 +91,7 @@ impl Work {
     }
 }
 
-fn clamped(width: f32, min: f32, max: f32) -> f32 {
+const fn clamped(width: f32, min: f32, max: f32) -> f32 {
     if width.is_finite() {
         width.round().clamp(min, max)
     } else {

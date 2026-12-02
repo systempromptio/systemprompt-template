@@ -32,7 +32,7 @@ fn check(t: &Tokens, props: &CheckboxProps) -> El {
     page(t, props.view(t, ignore))
 }
 
-pub const STORIES: &[Story] = &[
+pub(super) const STORIES: &[Story] = &[
     story!(
         "text-field/default",
         "Text field",

@@ -95,7 +95,7 @@ fn speeds(frames: usize, after: usize) -> Vec<f32> {
 // opening's top speed alone.
 #[test]
 fn a_reversal_carries_the_panels_speed() {
-    let first = speeds(30, 0).iter().fold(0.0_f32, |m, v| m.max(v.abs()));
+    let first = speeds(30, 0).iter().fold(0.0f32, |m, v| m.max(v.abs()));
     for frames in [3, 5, 7] {
         let v = speeds(frames, 6);
         let (before, after) = (v[frames - 2], v[frames - 1]);

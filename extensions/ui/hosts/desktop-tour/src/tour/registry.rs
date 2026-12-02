@@ -6,7 +6,7 @@
 use super::frame::{self, FRAME};
 use super::{HELLO, Scheme, Screen, TourState};
 
-pub const STATES: &[TourState] = &[
+pub(super) const STATES: &[TourState] = &[
     TourState {
         id: "hello",
         row: None,

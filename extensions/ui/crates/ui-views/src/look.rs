@@ -21,7 +21,7 @@ const TABULAR: &str = "'tnum' 1";
 const SEPARATE: f32 = 1.1;
 
 #[must_use]
-pub fn tabular(style: TextStyle) -> TextStyle {
+pub(crate) const fn tabular(style: TextStyle) -> TextStyle {
     TextStyle {
         features: TABULAR,
         ..style
@@ -31,7 +31,7 @@ pub fn tabular(style: TextStyle) -> TextStyle {
 // Why: the neutral raised fill under the person's message and a run of tool
 // rows: the first layer that stands off the main surface in this scheme.
 #[must_use]
-pub fn quiet_fill(t: &Tokens) -> Color {
+pub(crate) fn quiet_fill(t: &Tokens) -> Color {
     let c = &t.kit.c;
     contrast::first_reaching(
         &[c.layer_02, c.layer_03],
@@ -43,7 +43,7 @@ pub fn quiet_fill(t: &Tokens) -> Color {
 // Why: the smallest side of anything pressable: the frame's rule, which
 // floors a compact width at 44 pt whatever density the brand declares.
 #[must_use]
-pub fn hit(t: &Tokens, size: SizeClass) -> f32 {
+pub(crate) const fn hit(t: &Tokens, size: SizeClass) -> f32 {
     crate::frame::hit_target(t, size)
 }
 
@@ -51,7 +51,7 @@ pub fn hit(t: &Tokens, size: SizeClass) -> f32 {
 // on a desktop (the row sits under a text field, not in a toolbar) and the
 // touch target on a phone.
 #[must_use]
-pub fn control_height(t: &Tokens, size: SizeClass) -> f32 {
+pub(crate) fn control_height(t: &Tokens, size: SizeClass) -> f32 {
     if size.is_compact() {
         hit(t, size)
     } else {
@@ -67,7 +67,7 @@ pub fn control_height(t: &Tokens, size: SizeClass) -> f32 {
 // Why: a control's name and its keys live in its tooltip, never inside the
 // control (native bar N3); `binding` is in the kit's neutral notation.
 #[must_use]
-pub fn tip(el: El, name: impl Into<String>, binding: Option<&str>) -> El {
+pub(crate) fn tip(el: El, name: impl Into<String>, binding: Option<&str>) -> El {
     let el = el.help(name);
     match binding {
         Some(spec) => el.help_keys(shortcut::keys(spec, Platform::current())),
@@ -79,7 +79,7 @@ pub fn tip(el: El, name: impl Into<String>, binding: Option<&str>) -> El {
 // text to append with no per-token motion: no feather, no word fade, and the
 // theme's landing spring, shorter than one frame.
 #[must_use]
-pub fn still_growth(t: &Tokens) -> GrowthSpec {
+pub(crate) const fn still_growth(t: &Tokens) -> GrowthSpec {
     GrowthSpec {
         spring: t.motion.landing,
         edge: edge::NO_MASK,
@@ -90,13 +90,13 @@ pub fn still_growth(t: &Tokens) -> GrowthSpec {
 // block) changes height on the disclosure token; nothing else in a view
 // moves.
 #[must_use]
-pub fn fold(t: &Tokens, el: El) -> El {
+pub(crate) fn fold(t: &Tokens, el: El) -> El {
     systemprompt_ui_components::motion::disclosure(t, el)
 }
 
 // Why: a page's column: the frame owns the reading measure, so a page in
 // the main area fills the column the frame gives it.
 #[must_use]
-pub fn column(key: &str, body: El) -> El {
+pub(crate) fn column(key: &str, body: El) -> El {
     col().key(key.to_owned()).w_full().child(body)
 }

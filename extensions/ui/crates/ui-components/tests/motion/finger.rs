@@ -18,7 +18,7 @@ fn a_flick_reads_its_speed_from_the_last_two_clocked_samples() {
     );
     f.sample(1.1, 0.3);
     assert!((f.velocity() - 1.0).abs() < 1e-3, "{}", f.velocity());
-    assert!(f.completes(LOOKAHEAD) == (0.3 + LOOKAHEAD > 0.5));
+    assert_eq!(f.completes(LOOKAHEAD), (0.3 + LOOKAHEAD > 0.5));
     f.sample(1.11, 0.3);
     assert!(
         (f.velocity() - 1.0).abs() < 1e-3,
@@ -72,7 +72,7 @@ fn a_clocked_drawer_release_reads_velocity_and_reports_a_change() {
 #[test]
 fn the_dim_follows_the_falloff() {
     let t = UiTheme::embedded(Embedded::Systemprompt).tokens(true);
-    for p in [0.0_f32, 0.25, 0.5, 1.0] {
+    for p in [0.0f32, 0.25, 0.5, 1.0] {
         let want = p.powf(t.motion.dim_falloff);
         assert!((motion::dim_level(t, p) - want).abs() < 1e-6);
     }
@@ -81,5 +81,11 @@ fn the_dim_follows_the_falloff() {
         "early in a drag the dim is lighter"
     );
     assert!((motion::nav_offset(0.25, 400.0) - 300.0).abs() < 1e-3);
-    assert!((motion::drift_offset(t, 1.0, 400.0) + t.motion.drift * 400.0).abs() < 1e-3);
+    assert!(
+        t.motion
+            .drift
+            .mul_add(400.0, motion::drift_offset(t, 1.0, 400.0))
+            .abs()
+            < 1e-3
+    );
 }

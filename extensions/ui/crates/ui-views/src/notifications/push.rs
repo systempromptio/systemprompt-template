@@ -19,6 +19,7 @@ pub(super) struct LineAction {
     pub intent: NotificationIntent,
 }
 
+#[expect(clippy::too_many_arguments, reason = "view parameters, to bundle")]
 pub(super) fn quiet_line<S: 'static>(
     t: &Tokens,
     size: SizeClass,
@@ -64,6 +65,7 @@ pub(super) fn quiet_line<S: 'static>(
     line
 }
 
+#[expect(clippy::unnecessary_wraps, reason = "a hook signature")]
 const fn act(
     key: &'static str,
     words: &'static str,

@@ -2,6 +2,11 @@
 //! token files, the Android colour resources, the iOS colour catalogue and the
 //! theme JSON schema), and with `--check` proves the files on disk match a
 //! fresh generation byte for byte (gate G2).
+#![expect(
+    clippy::print_stdout,
+    clippy::print_stderr,
+    reason = "the binary's command-line output and exit code"
+)]
 
 mod android;
 mod android_fonts;

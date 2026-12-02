@@ -1,6 +1,8 @@
-//! The Governance page's presses and its read: Retry, the sync's fix and
-//! the instance applied to the live state, and the read carried out over
-//! the user's and the project's settings files and the governor's log.
+//! The Governance page's presses and its read:
+//!
+//! Retry, the sync's fix and the instance applied to the live state, and the
+//! read carried out over the user's and the project's settings files and the
+//! governor's log.
 
 use chrono::Utc;
 use std::collections::HashSet;

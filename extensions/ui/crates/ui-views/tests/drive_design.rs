@@ -3,6 +3,7 @@
 // folds to one line that opens, the path gives way by whole crumbs with
 // the current folder whole, rows take the kit row's heights, and the
 // preview keeps a reading measure.
+#![expect(clippy::panic, reason = "a test helper fails by panicking")]
 
 use systemprompt_ui_views::drive::{DriveRead, PREVIEW_MEASURE, PreviewBody, entry_key};
 use systemprompt_ui_views::frame::SizeClass;

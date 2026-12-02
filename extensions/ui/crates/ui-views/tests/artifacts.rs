@@ -3,6 +3,7 @@
 // alignment and row count; the chart's summary that lists every value; the
 // list's done marks; and the form, whose submit is held back by required
 // and number checks reported per field, and otherwise sends typed values.
+#![expect(clippy::panic, reason = "a test helper fails by panicking")]
 
 use systemprompt_ui_tour::probe::{find, has, tokens};
 use systemprompt_ui_views::artifact::{
@@ -24,7 +25,7 @@ struct App {
     intents: Vec<ArtifactIntent>,
 }
 
-fn draft(app: &mut App) -> &mut FormDraft {
+const fn draft(app: &mut App) -> &mut FormDraft {
     &mut app.draft
 }
 
@@ -289,13 +290,7 @@ fn a_valid_form_submits_typed_values() {
     rt.state.draft.set_choice("plan", "Team");
     rt.frame(STEP);
     click(&mut rt, "artifact-form-agree");
-    assert_eq!(
-        rt.state.intents.last(),
-        Some(&ArtifactIntent::EditField {
-            key: "agree".to_owned(),
-            value: Cell::Bool(true),
-        })
-    );
+    assert!(rt.state.draft.checked("agree"));
     click(&mut rt, SUBMIT_KEY);
     let value = |key: &str, value: Cell| FormValue {
         key: key.to_owned(),

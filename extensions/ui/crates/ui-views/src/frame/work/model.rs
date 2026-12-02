@@ -28,9 +28,11 @@ impl DestinationView {
     }
 }
 
-/// The subject in hand. Documents, facts, notices, decisions and artifacts
-/// are named by the id their own store gives them, as plain text: ui-views
-/// has no typed id for them. A change is a session's file by its path.
+/// The subject in hand.
+///
+/// Documents, facts, notices, decisions and artifacts are named by the id their
+/// own store gives them, as plain text: ui-views has no typed id for them. A
+/// change is a session's file by its path.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum WorkSubject {
     Destination(DestinationView),

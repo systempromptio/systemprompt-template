@@ -14,7 +14,7 @@ use systemprompt_ui_components::theme::rune::{El, LiveRegion, col};
 
 mod card;
 
-pub use card::card;
+pub(super) use card::card;
 
 use super::Ctx;
 use super::states::{Empty, carded, grouped_page};
@@ -83,7 +83,7 @@ fn decided_row(c: &Ctx<'_>, item: &DecidedRow) -> El {
     entry.build(c.t)
 }
 
-pub fn queue(c: &Ctx<'_>, s: &PhoneState) -> El {
+pub(super) fn queue(c: &Ctx<'_>, s: &PhoneState) -> El {
     let model = &s.approvals;
     let rows = model
         .pending

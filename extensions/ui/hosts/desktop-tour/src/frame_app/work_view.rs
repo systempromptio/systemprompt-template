@@ -27,15 +27,15 @@ const NOTHING: &str = "Nothing to show here in this preview";
 const DETAILS: &str = "Details";
 const DRIVE_ID: &str = "drive";
 
-fn drive_read(app: &FrameApp) -> &DrivePage {
+const fn drive_read(app: &FrameApp) -> &DrivePage {
     &app.work.drive
 }
 
-fn drive_search(app: &mut FrameApp) -> &mut TextEdit {
+const fn drive_search(app: &mut FrameApp) -> &mut TextEdit {
     &mut app.work.drive_search
 }
 
-fn draft(app: &mut FrameApp) -> &mut FormDraft {
+const fn draft(app: &mut FrameApp) -> &mut FormDraft {
     &mut app.work.draft
 }
 
@@ -100,7 +100,7 @@ fn body(app: &FrameApp, t: &'static Tokens, size: SizeClass, layer: &mut Vec<El>
 // Why: the pane with its chrome while its side is open, for the frame's
 // right-hand column or, at Compact, its pushed page.
 #[must_use]
-pub fn pane(
+pub(super) fn pane(
     app: &FrameApp,
     t: &'static Tokens,
     size: SizeClass,
@@ -117,7 +117,7 @@ pub fn pane(
 // Drive (the one list the fixture holds) and the open session's Details,
 // the subject shown selected, with the pane's own controls around them.
 #[must_use]
-pub fn layers(app: &FrameApp, t: &Tokens, size: SizeClass) -> Option<HeaderLayers> {
+pub(super) fn layers(app: &FrameApp, t: &Tokens, size: SizeClass) -> Option<HeaderLayers> {
     if !app.work.side.open {
         return None;
     }
@@ -157,7 +157,7 @@ pub fn layers(app: &FrameApp, t: &Tokens, size: SizeClass) -> Option<HeaderLayer
 
 // Why: a pane tab is the sidebar's destination press, Details the open
 // session's details.
-pub fn select(app: &mut FrameApp, key: &str) {
+pub(super) fn select(app: &mut FrameApp, key: &str) {
     if key == PANE_DETAILS {
         if let Some(session) = app.current().cloned() {
             apply_w(
@@ -175,7 +175,7 @@ pub fn select(app: &mut FrameApp, key: &str) {
 // Why: the line over the composer naming the bound subject; none once the
 // person cleared the binding.
 #[must_use]
-pub fn chip(app: &FrameApp, t: &Tokens, size: SizeClass) -> Option<El> {
+pub(super) fn chip(app: &FrameApp, t: &Tokens, size: SizeClass) -> Option<El> {
     if app.work.cleared {
         return None;
     }
@@ -185,7 +185,7 @@ pub fn chip(app: &FrameApp, t: &Tokens, size: SizeClass) -> Option<El> {
 // Why: the sidebar's openness is the frame's; its width and the pane's are
 // what the person last asked for.
 #[must_use]
-pub fn fitted(app: &FrameApp, width: f32, sidebar: bool) -> Fit {
+pub(super) fn fitted(app: &FrameApp, width: f32, sidebar: bool) -> Fit {
     let side = SideWant {
         open: sidebar,
         ..app.work.sidebar

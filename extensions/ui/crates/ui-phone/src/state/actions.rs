@@ -8,6 +8,7 @@ use crate::model::{SessionRow, ThemeWord};
 use crate::platform::HapticKind;
 use crate::route::{Destination, Screen};
 
+#[expect(clippy::needless_pass_by_ref_mut, reason = "a Rune view signature")]
 fn take_text(edit: &mut TextEdit) -> Option<String> {
     let text = edit.text.trim().to_owned();
     if text.is_empty() { None } else { Some(text) }
@@ -44,7 +45,7 @@ impl PhoneState {
         true
     }
 
-    pub fn toggle_drawer(&mut self) {
+    pub const fn toggle_drawer(&mut self) {
         self.drawer.toggle();
     }
 

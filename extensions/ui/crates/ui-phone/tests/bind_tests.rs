@@ -1,5 +1,6 @@
 // The bindings: client snapshots to view models, built from contract values
 // the way the client reports them.
+#![expect(clippy::expect_used, reason = "a test helper fails by panicking")]
 
 use std::time::{Duration, SystemTime};
 
@@ -67,7 +68,7 @@ fn an_approval_in_flight_and_a_refused_decision_reach_the_model() {
 
 #[test]
 fn phases_map_to_what_a_screen_draws_and_a_network_fault_is_offline() {
-    let since = SystemTime::UNIX_EPOCH + Duration::from_secs(1_800_000_000);
+    let since = SystemTime::UNIX_EPOCH + Duration::from_hours(500_000);
     let network = FeatureFault::Network {
         failure: TransportFailure::Connect,
     };
@@ -246,7 +247,7 @@ fn the_push_line_follows_the_permission_and_the_registration() {
 #[test]
 fn a_run_streams_its_events_in_words() {
     let context = ContextId::generate();
-    let at = SystemTime::UNIX_EPOCH + Duration::from_secs(1_800_000_000);
+    let at = SystemTime::UNIX_EPOCH + Duration::from_hours(500_000);
     let snapshot = RunDetailSnapshot {
         phase: FeaturePhase::Content,
         context_id: context.clone(),

@@ -64,7 +64,7 @@ fn label(t: &Tokens, entry: &str, matched: &[usize], off: bool) -> El {
 // Why: One entry's row, the theme's dense row height (U7). The active row
 // takes the accent's subtle fill and a rule of the brand orange down its
 // leading edge.
-pub fn option(t: &Tokens, entry: &PaletteEntry, matched: &[usize], active: bool) -> El {
+pub(super) fn option(t: &Tokens, entry: &PaletteEntry, matched: &[usize], active: bool) -> El {
     let k = &t.kit;
     let s = &t.layout.space;
     let mut r = row()
@@ -103,11 +103,11 @@ pub fn option(t: &Tokens, entry: &PaletteEntry, matched: &[usize], active: bool)
 
 // Why: what a reader hears after the label: the group, the binding and,
 // for a row that cannot run here, why.
-pub fn description(entry: &PaletteEntry) -> String {
-    let said = match &entry.keybind {
-        Some(bind) => format!("{} \u{b7} {bind}", entry.group),
-        None => entry.group.clone(),
-    };
+pub(super) fn description(entry: &PaletteEntry) -> String {
+    let said = entry.keybind.as_ref().map_or_else(
+        || entry.group.clone(),
+        |bind| format!("{} \u{b7} {bind}", entry.group),
+    );
     match &entry.unavailable {
         Some(why) => format!("{said} \u{b7} {why}"),
         None => said,
@@ -116,7 +116,7 @@ pub fn description(entry: &PaletteEntry) -> String {
 
 // Why: A group's header: the small size in the muted ink, sitting at the
 // bottom of a row-high line so it reads with the rows under it.
-pub fn header(t: &Tokens, group: &str) -> El {
+pub(super) fn header(t: &Tokens, group: &str) -> El {
     let k = &t.kit;
     let s = &t.layout.space;
     col()
@@ -134,7 +134,7 @@ pub fn header(t: &Tokens, group: &str) -> El {
 }
 
 // Why: The empty state: what was searched and that nothing matched it.
-pub fn empty(t: &Tokens, message: &str, query: &str) -> El {
+pub(super) fn empty(t: &Tokens, message: &str, query: &str) -> El {
     let k = &t.kit;
     let s = &t.layout.space;
     col()

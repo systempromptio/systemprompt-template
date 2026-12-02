@@ -124,6 +124,7 @@ impl Default for SettingsOffers<'_> {
 }
 
 /// Everything the settings page draws from.
+#[derive(Debug)]
 pub struct SettingsModel<'a> {
     pub offers: SettingsOffers<'a>,
     pub section: Option<SettingsSection>,

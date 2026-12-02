@@ -3,6 +3,7 @@
 // user messages, a prompt the stream also replays live is drawn once, a
 // session that stopped says why, and a chat is listed once although it is
 // also a run.
+#![expect(clippy::expect_used, reason = "a test helper fails by panicking")]
 
 use std::time::SystemTime;
 

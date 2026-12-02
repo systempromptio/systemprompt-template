@@ -43,7 +43,11 @@
 //! console beside the window. The headless commands still write to a pipe or
 //! a redirected file; an interactive console shows nothing, and the log file
 //! carries what standard error would.
-
+#![expect(
+    clippy::print_stdout,
+    clippy::print_stderr,
+    reason = "the binary's command-line output and exit code"
+)]
 #![cfg_attr(windows, windows_subsystem = "windows")]
 
 mod cli;

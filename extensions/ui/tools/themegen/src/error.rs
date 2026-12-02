@@ -6,7 +6,7 @@ use std::path::PathBuf;
 use systemprompt_theme::{ResolveError, UnknownRole};
 
 #[derive(Debug)]
-pub enum Error {
+pub(crate) enum Error {
     Usage(String),
     Io {
         path: PathBuf,

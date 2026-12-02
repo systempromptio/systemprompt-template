@@ -17,6 +17,10 @@ use super::frame::{Held, act, hint};
 use super::{AnswerPhase, DockHost, DockIntent, PendingQuestion, option_ref, strings};
 use crate::transcript::RowRef;
 
+#[expect(
+    clippy::many_single_char_names,
+    reason = "a rectangle reads as x, y, w and h"
+)]
 fn option_row<S: 'static>(
     t: &Tokens,
     q: &PendingQuestion,
@@ -47,7 +51,10 @@ fn option_row<S: 'static>(
                 .a11y_hidden(),
         );
     }
-    let first = i == 0 && q.chosen.get(q.at).is_none_or(|set| set.is_empty());
+    let first = i == 0
+        && q.chosen
+            .get(q.at)
+            .is_none_or(std::collections::BTreeSet::is_empty);
     let mut r = row()
         .key(row_ref.0.clone())
         .role(if single { "radio" } else { "checkbox" })

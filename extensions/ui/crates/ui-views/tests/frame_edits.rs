@@ -64,6 +64,7 @@ fn page() -> &'static DiffPage {
     })
 }
 
+#[expect(clippy::unnecessary_wraps, reason = "a hook signature")]
 fn read(_: &Host) -> Option<&DiffPage> {
     Some(page())
 }
@@ -99,7 +100,7 @@ struct Naming {
     intents: Vec<FrameIntent>,
 }
 
-fn naming_field(s: &mut Naming) -> &mut TextEdit {
+const fn naming_field(s: &mut Naming) -> &mut TextEdit {
     &mut s.name
 }
 
@@ -197,7 +198,7 @@ fn opening_a_fold_lays_its_lines_out() {
             .iter()
             .any(|r| matches!(r, DiffRow::Folded { .. }))
     );
-    assert!(opened.version != page().version);
+    assert_ne!(opened.version, page().version);
 }
 
 #[test]

@@ -36,7 +36,7 @@ pub(super) fn confirm(app: &mut FrameApp) {
 
 // Why: a script has no wheel; the viewport reports the reader leaving the
 // end as this, and the run then delivers more rows.
-fn scroll_up(app: &mut FrameApp) {
+const fn scroll_up(app: &mut FrameApp) {
     app.talk.transcript.set_following(false);
 }
 
@@ -44,48 +44,48 @@ fn rows_arrive(app: &mut FrameApp) {
     app.talk.transcript.set_rows(talks::streamed_on().rows);
 }
 
-pub const READY: Script<FrameApp> = at(seed_talk::ready, DESKTOP, &[]);
-pub const LOADING: Script<FrameApp> = at(seed_talk::loading, DESKTOP, &[]);
-pub const STREAMING: Script<FrameApp> = at(seed_talk::streaming, DESKTOP, &[]);
+pub(super) const READY: Script<FrameApp> = at(seed_talk::ready, DESKTOP, &[]);
+pub(super) const LOADING: Script<FrameApp> = at(seed_talk::loading, DESKTOP, &[]);
+pub(super) const STREAMING: Script<FrameApp> = at(seed_talk::streaming, DESKTOP, &[]);
 // Why: a cold open lands at the end and follows it, so the reader leaves
 // it first and the run delivers rows after.
-pub const NEW_BELOW: Script<FrameApp> = at(
+pub(super) const NEW_BELOW: Script<FrameApp> = at(
     seed_talk::streaming,
     DESKTOP,
     &[Step::Intent(scroll_up), Step::Intent(rows_arrive)],
 );
-pub const TOOL_OPEN: Script<FrameApp> = at(seed_talk::tool_open, DESKTOP, &[]);
-pub const APPROVAL: Script<FrameApp> = at(seed_talk::approval, DESKTOP, &[]);
-pub const APPROVING: Script<FrameApp> = at(seed_talk::approving, DESKTOP, &[]);
-pub const CONFIRMED: Script<FrameApp> = at(seed_talk::approval_confirmed, DESKTOP, &[]);
-pub const REFUSED: Script<FrameApp> = at(seed_talk::approval_refused, DESKTOP, &[]);
-pub const POLICY: Script<FrameApp> = at(seed_talk::policy, DESKTOP, &[]);
-pub const RULE: Script<FrameApp> = at(seed_talk::rule, DESKTOP, &[]);
-pub const ERROR: Script<FrameApp> = at(seed_talk::error, DESKTOP, &[]);
-pub const FAILED: Script<FrameApp> = at(seed_talk::failed, DESKTOP, &[]);
-pub const SEND_FAILED: Script<FrameApp> = at(seed_talk::send_failed, DESKTOP, &[]);
-pub const OFFLINE: Script<FrameApp> = at(seed_talk::offline, DESKTOP, &[]);
-pub const PARTIAL: Script<FrameApp> = at(seed_talk::partial, DESKTOP, &[]);
-pub const EMPTY: Script<FrameApp> = at(seed::project, DESKTOP, &[]);
-pub const ATTACHMENTS: Script<FrameApp> = at(seed_talk::attachments, DESKTOP, &[]);
-pub const COMPACTED: Script<FrameApp> = at(seed_talk::compacted, DESKTOP, &[]);
-pub const REVERTED: Script<FrameApp> = at(seed_talk::reverted, DESKTOP, &[]);
-pub const LONG: Script<FrameApp> = at(seed_talk::long, DESKTOP, &[]);
-pub const MARKDOWN: Script<FrameApp> = at(seed_talk::markdown, DESKTOP, &[]);
-pub const PLAN: Script<FrameApp> = at(seed_talk::plan, DESKTOP, &[]);
-pub const LONG_PROMPT: Script<FrameApp> = at(seed_talk::long_prompt, NARROW, &[]);
+pub(super) const TOOL_OPEN: Script<FrameApp> = at(seed_talk::tool_open, DESKTOP, &[]);
+pub(super) const APPROVAL: Script<FrameApp> = at(seed_talk::approval, DESKTOP, &[]);
+pub(super) const APPROVING: Script<FrameApp> = at(seed_talk::approving, DESKTOP, &[]);
+pub(super) const CONFIRMED: Script<FrameApp> = at(seed_talk::approval_confirmed, DESKTOP, &[]);
+pub(super) const REFUSED: Script<FrameApp> = at(seed_talk::approval_refused, DESKTOP, &[]);
+pub(super) const POLICY: Script<FrameApp> = at(seed_talk::policy, DESKTOP, &[]);
+pub(super) const RULE: Script<FrameApp> = at(seed_talk::rule, DESKTOP, &[]);
+pub(super) const ERROR: Script<FrameApp> = at(seed_talk::error, DESKTOP, &[]);
+pub(super) const FAILED: Script<FrameApp> = at(seed_talk::failed, DESKTOP, &[]);
+pub(super) const SEND_FAILED: Script<FrameApp> = at(seed_talk::send_failed, DESKTOP, &[]);
+pub(super) const OFFLINE: Script<FrameApp> = at(seed_talk::offline, DESKTOP, &[]);
+pub(super) const PARTIAL: Script<FrameApp> = at(seed_talk::partial, DESKTOP, &[]);
+pub(super) const EMPTY: Script<FrameApp> = at(seed::project, DESKTOP, &[]);
+pub(super) const ATTACHMENTS: Script<FrameApp> = at(seed_talk::attachments, DESKTOP, &[]);
+pub(super) const COMPACTED: Script<FrameApp> = at(seed_talk::compacted, DESKTOP, &[]);
+pub(super) const REVERTED: Script<FrameApp> = at(seed_talk::reverted, DESKTOP, &[]);
+pub(super) const LONG: Script<FrameApp> = at(seed_talk::long, DESKTOP, &[]);
+pub(super) const MARKDOWN: Script<FrameApp> = at(seed_talk::markdown, DESKTOP, &[]);
+pub(super) const PLAN: Script<FrameApp> = at(seed_talk::plan, DESKTOP, &[]);
+pub(super) const LONG_PROMPT: Script<FrameApp> = at(seed_talk::long_prompt, NARROW, &[]);
 
 // Why: each flow names its keys in order; the actions a person takes are
 // the presses that act (Enter, Space, a typed key, a shortcut), and the
 // flow tests hold them to the step budgets. The request stands where the
 // composer was, last in the Tab order: five Shift+Tabs pass its three
 // actions and its expand toggle to the region, whose keys answer it.
-pub const APPROVE_KEY: Script<FrameApp> = at(
+pub(super) const APPROVE_KEY: Script<FrameApp> = at(
     seed_talk::approval,
     DESKTOP,
     &[BACK, BACK, BACK, BACK, BACK, ENTER, Step::Intent(confirm)],
 );
-pub const DENY_KEY: Script<FrameApp> = at(
+pub(super) const DENY_KEY: Script<FrameApp> = at(
     seed_talk::approval,
     DESKTOP,
     &[
@@ -98,12 +98,12 @@ pub const DENY_KEY: Script<FrameApp> = at(
         Step::Intent(confirm),
     ],
 );
-pub const TOOL_TOGGLE: Script<FrameApp> = at(
+pub(super) const TOOL_TOGGLE: Script<FrameApp> = at(
     seed_talk::ready,
     DESKTOP,
     &[BACK, BACK, BACK, BACK, BACK, SPACE, SPACE],
 );
-pub const SCROLL_RETURN: Script<FrameApp> = at(
+pub(super) const SCROLL_RETURN: Script<FrameApp> = at(
     seed_talk::streaming,
     DESKTOP,
     &[
@@ -117,16 +117,16 @@ pub const SCROLL_RETURN: Script<FrameApp> = at(
         ENTER,
     ],
 );
-pub const NEW_SESSION_KEY: Script<FrameApp> = at(
+pub(super) const NEW_SESSION_KEY: Script<FrameApp> = at(
     seed_talk::ready,
     DESKTOP,
     &[TAB, Step::Press(Press::Command('n'))],
 );
-pub const TAB_SESSION: Script<FrameApp> = at(seed_talk::ready, DESKTOP, &[]);
+pub(super) const TAB_SESSION: Script<FrameApp> = at(seed_talk::ready, DESKTOP, &[]);
 
 // Why: the fields every conversation state shares; each registry entry
 // names the rest and takes these with `..TALK`.
-pub const TALK: TourState = TourState {
+pub(super) const TALK: TourState = TourState {
     id: "",
     row: None,
     group: "conversation",

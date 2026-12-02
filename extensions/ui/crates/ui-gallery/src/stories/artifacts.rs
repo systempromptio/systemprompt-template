@@ -113,7 +113,7 @@ fn field(key: &str, label: &str, kind: FieldKind, required: bool, hint: Option<&
     }
 }
 
-fn draft(g: &mut Gallery) -> &mut FormDraft {
+const fn draft(g: &mut Gallery) -> &mut FormDraft {
     &mut g.form
 }
 
@@ -196,7 +196,7 @@ fn list(t: &Tokens) -> El {
     )
 }
 
-pub const STORIES: &[Story] = &[
+pub(super) const STORIES: &[Story] = &[
     story!(
         "table/regions",
         "Data table",

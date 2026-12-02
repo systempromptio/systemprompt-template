@@ -17,14 +17,14 @@ pub(super) const FOLD_IN_LINES: u16 = 12;
 const MEASURE_IN_CHARS: usize = 64;
 
 /// Whether a person's message is folded: long, folding on, and not opened.
-pub struct Fold {
+pub(crate) struct Fold {
     pub key: String,
     pub long: bool,
     pub open: bool,
 }
 
 impl Fold {
-    pub fn of(state: &TranscriptState, key: &str, body: &str, on: bool) -> Self {
+    pub(crate) fn of(state: &TranscriptState, key: &str, body: &str, on: bool) -> Self {
         let key = format!("{key}-more");
         let lines: usize = body
             .lines()

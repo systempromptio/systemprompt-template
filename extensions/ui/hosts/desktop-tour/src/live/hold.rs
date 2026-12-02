@@ -37,9 +37,8 @@ fn one_cell(observed: &Observed, scenes: &[Scene], at: Cell) -> Vec<String> {
     broken
 }
 
-/// Each of `scenes` in every cell of `brand`; what breaks the native bar,
-/// named by scene and cell. Empty when everything holds.
 #[must_use]
+#[expect(clippy::needless_collect, reason = "the collected list is read twice")]
 pub fn hold_scenes(observed: &Observed, brand: Embedded, scenes: &[Scene]) -> Vec<String> {
     thread::scope(|scope| {
         let workers: Vec<_> = cells(brand)
@@ -62,7 +61,6 @@ pub fn hold_scenes(observed: &Observed, brand: Embedded, scenes: &[Scene]) -> Ve
     })
 }
 
-/// Every scene, the session's and the destinations', in every cell.
 #[must_use]
 pub fn hold(observed: &Observed, brand: Embedded) -> Vec<String> {
     let mut broken = hold_scenes(observed, brand, super::SCENES);

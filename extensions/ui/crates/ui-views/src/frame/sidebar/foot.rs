@@ -14,14 +14,15 @@ use systemprompt_ui_components::typography::TextRole;
 use super::super::{Dispatch, FrameIntent, SizeClass, hit_target, row_height, strings};
 use super::leaf_inset;
 
-/// One place the sidebar's foot opens: Approvals, Inbox, Schedules, Drive,
-/// Brain or Settings in the product's order. The caller lists every
-/// destination the build has a screen for. `count` is what waits there
-/// (pending approvals, unread messages): a dot in the row and a figure in
-/// its name and tooltip, never in chrome. `unavailable` is why the
-/// instance does not admit it ([`admission_reason`], [`availability_reason`]):
-/// the row stays, muted and not pressable, and says why in its tooltip and
-/// description.
+/// One place the sidebar's foot opens:
+///
+/// Approvals, Inbox, Schedules, Drive, Brain or Settings in the product's
+/// order. The caller lists every destination the build has a screen for.
+/// `count` is what waits there (pending approvals, unread messages): a dot in
+/// the row and a figure in its name and tooltip, never in chrome. `unavailable`
+/// is why the instance does not admit it ([`admission_reason`],
+/// [`availability_reason`]): the row stays, muted and not pressable, and says
+/// why in its tooltip and description.
 #[derive(Debug, Clone)]
 pub struct Destination {
     pub id: String,

@@ -5,6 +5,7 @@
 // line at control height; and Send's disabled skin.
 
 use systemprompt_ui_views::components::environment::{self, Environment};
+use systemprompt_ui_views::components::text_field;
 use systemprompt_ui_views::components::theme::rune::{ElementInfo, Key, KeyEvent, Mods, Runtime};
 use systemprompt_ui_views::composer::{HALO_KEY, INPUT_KEY, MARK_KEY};
 use systemprompt_ui_views::frame::{COMFORTABLE_COLUMN, SizeClass, TimelineWidth};
@@ -80,7 +81,7 @@ fn the_frame_owns_the_one_measure() {
     let rt = run_at(host, PHONE);
     let list = find(&rt, "transcript-rows");
     assert!(
-        (list.rect[2] - (PHONE.0 - 2.0 * gutter)).abs() < EPS,
+        (list.rect[2] - 2.0f32.mul_add(-gutter, PHONE.0)).abs() < EPS,
         "compact list {} wide",
         list.rect[2]
     );
@@ -283,7 +284,7 @@ fn picking_a_session_in_the_compact_drawer_moves_focus_to_its_composer() {
     for _ in 0..60 {
         rt.frame(1.0 / 60.0);
     }
-    rt.update(move |_, tx| tx.focus(key.clone(), true));
+    rt.update(move |_, tx| tx.focus(key, true));
     rt.frame(0.0);
     rt.key(KeyEvent {
         key: Key::Enter,
@@ -340,7 +341,7 @@ fn the_composer_has_a_hairline_edge_at_the_surface_radius() {
     for (brand, dark, size) in matrix() {
         let host = SessionHost::sized(brand, dark, size);
         let t = host.tokens();
-        let (radius, base) = (t.layout.surface_radius, t.kit.c.border_base);
+        let (radius, edge) = (t.layout.surface_radius, text_field::edge(t));
         let rt = run_at(host, size);
         let surface = find(&rt, "composer-surface");
         assert!(
@@ -350,8 +351,8 @@ fn the_composer_has_a_hairline_edge_at_the_surface_radius() {
         );
         assert_eq!(
             surface.border_color,
-            Some(base),
-            "{size:?}: focus colour at rest"
+            Some(edge),
+            "{size:?}: the kit field's edge at rest"
         );
     }
 }

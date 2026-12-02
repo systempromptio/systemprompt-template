@@ -1,7 +1,8 @@
-//! The live app's side of the frame's intents: the sides and the working
-//! pane, the open sessions, the destinations, back and forward, and the app's
-//! own commands, each answered on the state at once and carried out as an
-//! effect where the window or the services must act.
+//! The live app's side of the frame's intents:
+//!
+//! the sides and the working pane, the open sessions, the destinations, back
+//! and forward, and the app's own commands, each answered on the state at once
+//! and carried out as an effect where the window or the services must act.
 
 use systemprompt_harness::client::screen::governance::Fix;
 use systemprompt_ui_views::components::palette::open as open_palette;
@@ -14,6 +15,10 @@ use super::intents::pressed;
 use super::settings::SETTINGS_ID;
 use super::{Effect, Gate, LiveApp, Page, work};
 
+#[expect(
+    clippy::too_many_lines,
+    reason = "one element tree or match, read top to bottom"
+)]
 pub fn frame(app: &mut LiveApp, intent: FrameIntent) {
     pressed("frame", &intent);
     match intent {

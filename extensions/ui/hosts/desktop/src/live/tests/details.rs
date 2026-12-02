@@ -87,6 +87,6 @@ fn the_facts_are_read_from_the_open_session() {
     assert_eq!(facts.mode.as_deref(), Some("build"));
     assert_eq!(facts.tokens, Some(1234));
     assert_eq!(facts.cost_microdollars, Some(2500));
-    assert!(facts.todos.is_empty());
+    assert_eq!(facts.todos.len(), 0);
     assert_eq!(facts.governance, app.sync_line());
 }

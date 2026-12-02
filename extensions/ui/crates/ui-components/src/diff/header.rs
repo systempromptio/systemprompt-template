@@ -35,7 +35,7 @@ const fn status_word(status: FileStatus) -> Option<&'static str> {
         FileStatus::Deleted => Some("Deleted"),
         FileStatus::Renamed => Some("Renamed"),
         FileStatus::Copied => Some("Copied"),
-        _ => None,
+        FileStatus::Modified => None,
     }
 }
 
@@ -50,7 +50,7 @@ pub(super) struct Header<S> {
 impl<S: 'static> Header<S> {
     pub(super) fn build(&self, st: &DiffState, file: usize, collapsed: bool) -> El {
         let (t, labels) = (&self.tokens, &self.labels);
-        let get_mut = self.get_mut.clone();
+        let get_mut = Rc::clone(&self.get_mut);
         let k = &t.kit;
         let s = &t.layout.space;
         let Some(diff) = st.files().get(file) else {

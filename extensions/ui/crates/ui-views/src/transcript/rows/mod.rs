@@ -17,11 +17,12 @@ mod kinds;
 
 pub use kinds::{Row, RowKind, ToolRow};
 
-/// What the rows are built from. `records` are the settled approvals, each
-/// drawn after its call; `held` the calls whose request the docks hold
-/// (the host passes the set it writes to `TranscriptState::held`), each
-/// drawn as a waiting line on its call, or on a row of its own when the
-/// call has no row yet.
+/// What the rows are built from.
+///
+/// `records` are the settled approvals, each drawn after its call; `held` the
+/// calls whose request the docks hold (the host passes the set it writes to
+/// `TranscriptState::held`), each drawn as a waiting line on its call, or on a
+/// row of its own when the call has no row yet.
 #[derive(Debug, Clone, Copy)]
 pub struct Source<'a> {
     pub messages: &'a [MessageWithParts],
@@ -58,12 +59,12 @@ impl TranscriptRows {
     }
 
     #[must_use]
-    pub fn len(&self) -> usize {
+    pub const fn len(&self) -> usize {
         self.rows.len()
     }
 
     #[must_use]
-    pub fn is_empty(&self) -> bool {
+    pub const fn is_empty(&self) -> bool {
         self.rows.is_empty()
     }
 

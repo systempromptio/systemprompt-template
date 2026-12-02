@@ -31,12 +31,14 @@ pub struct OpenSession {
 
 /// The key of the open session's menu that is open, and the lens to it in
 /// the host's state, as [`SessionMenu`] holds them for the other places.
+#[derive(Debug)]
 pub struct OpenMenu<S> {
     pub open: Option<String>,
     pub access: SessionMenuAccess<S>,
 }
 
 // Why: no section is drawn while nothing is open, so the list keeps its room.
+#[expect(clippy::too_many_arguments, reason = "view parameters, to bundle")]
 pub(super) fn open_sessions<S: 'static>(
     t: &Tokens,
     list: &[OpenSession],

@@ -1,6 +1,6 @@
 # Temporary: the violations present when this gate landed (standards pass,
 # 2026-12). Fix one and delete its line; a line no hit uses fails the gate.
-src/live/drive.rs:DRIVE — debt: move onto an owner built at the composition root
+src/live/drive/mod.rs:DRIVE — debt: move onto an owner built at the composition root
 src/live/launch.rs:START — debt: move onto an owner built at the composition root
 src/live/motion.rs:FORCED — debt: move onto an owner built at the composition root
 src/live/runner.rs:LINK — debt: move onto an owner built at the composition root

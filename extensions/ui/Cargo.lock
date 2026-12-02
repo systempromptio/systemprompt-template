@@ -5907,6 +5907,7 @@ dependencies = [
  "systemprompt-mobile-app",
  "systemprompt-ui-components",
  "systemprompt-ui-phone",
+ "tracing",
 ]
 
 [[package]]
@@ -5996,6 +5997,7 @@ dependencies = [
  "systemprompt-mobile",
  "systemprompt-ui-components",
  "systemprompt-ui-phone",
+ "tracing",
  "tracing-subscriber",
 ]
 
@@ -6066,6 +6068,7 @@ name = "systemprompt-ui-views"
 version = "0.87.0"
 dependencies = [
  "serde_json",
+ "systemprompt-identifiers",
  "systemprompt-screens",
  "systemprompt-ui-components",
  "systemprompt-ui-tour",

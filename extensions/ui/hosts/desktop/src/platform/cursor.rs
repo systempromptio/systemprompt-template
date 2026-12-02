@@ -1,6 +1,6 @@
 //! NF-05: pointer shapes when the system has no cursor theme.
 //!
-//! On Linux a Wayland client draws its own pointer from an XCursor theme
+//! On Linux a Wayland client draws its own pointer from an `XCursor` theme
 //! unless the compositor offers `wp_cursor_shape_v1`; with neither (a bare
 //! WSL image has no theme) the pointer has no shape at all. An X11 server
 //! always has its core cursor font, so the host's fallback is to run over X11

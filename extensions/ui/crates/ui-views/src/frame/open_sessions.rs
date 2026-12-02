@@ -33,12 +33,12 @@ impl OpenSessions {
     }
 
     #[must_use]
-    pub fn can_reopen(&self) -> bool {
+    pub const fn can_reopen(&self) -> bool {
         !self.closed.is_empty()
     }
 
     #[must_use]
-    pub fn closed_len(&self) -> usize {
+    pub const fn closed_len(&self) -> usize {
         self.closed.len()
     }
 

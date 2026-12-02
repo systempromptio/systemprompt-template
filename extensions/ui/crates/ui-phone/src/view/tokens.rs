@@ -15,7 +15,7 @@ type Kept = (usize, u32, &'static Tokens);
 static KEPT: Mutex<Vec<Kept>> = Mutex::new(Vec::new());
 
 #[must_use]
-pub fn with_hairline(base: &'static Tokens, scale: f32) -> &'static Tokens {
+pub(super) fn with_hairline(base: &'static Tokens, scale: f32) -> &'static Tokens {
     let scale = if scale.is_finite() && scale > 0.0 {
         scale
     } else {

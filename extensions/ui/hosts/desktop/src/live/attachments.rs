@@ -1,10 +1,12 @@
-//! Files on the draft: chosen in the system's file dialog (Mod+U), a copied
-//! image pasted into the draft, or files dropped anywhere on the window,
-//! which glows the composer's edge while the drag is over it. Each file is
-//! read off the UI thread for its kind and size and joins the draft as the
-//! engine takes it, a path it reads when the message is sent. A file the
-//! engine or the model cannot take stays on the draft with the reason in
-//! one line and is never sent: a folder, an unreadable file, one over the
+//! Files on the draft: chosen in the system's file dialog (Mod+U),
+//!
+//! a copied image pasted into the draft, or files dropped anywhere on the
+//! window, which glows the composer's edge while the drag is over it.
+//!
+//! Each file is read off the UI thread for its kind and size and joins the
+//! draft as the engine takes it, a path it reads when the message is sent. A
+//! file the engine or the model cannot take stays on the draft with the reason
+//! in one line and is never sent: a folder, an unreadable file, one over the
 //! engine's attachment limit, an image for a model that reads none.
 
 use std::path::{Path, PathBuf};

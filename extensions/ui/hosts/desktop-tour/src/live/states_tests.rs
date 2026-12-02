@@ -1,7 +1,7 @@
 //! The live tour's destination states over a reading made by hand: each
 //! reaches the state it names (the Drive empty, as a tree and with a
 //! document open; a proposal waiting and accepted; a denial read and a
-//! decision open; the pane empty; a replayed drive_create opening its
+//! decision open; the pane empty; a replayed `drive_create` opening its
 //! document), a destination the instance does not admit stops its state,
 //! and every state keeps the native rules in the brand's cells.
 
@@ -76,10 +76,10 @@ fn every_destination_state_is_registered() {
 fn the_drive_reads_empty_then_as_a_tree_then_with_a_document_open() {
     let empty = scene("drive empty");
     assert_eq!(empty.drive.page.read, DriveRead::Ready);
-    assert!(empty.drive.page.entries.is_empty());
+    assert_eq!(empty.drive.page.entries.len(), 0);
     let tree = scene("drive tree");
     assert_eq!(tree.drive.page.read, DriveRead::Ready);
-    assert!(!tree.drive.page.entries.is_empty());
+    assert_ne!(tree.drive.page.entries.len(), 0);
     let open = scene("drive document");
     assert!(shows_document(&open));
     assert!(open.drive.page.preview.is_some());
@@ -177,8 +177,7 @@ fn an_approval_notice_about_a_held_decision_leads_to_it() {
     let id = model
         .decisions
         .first()
-        .map(|d| d.id.0.clone())
-        .unwrap_or_else(|| panic!("a decision was read"));
+        .map_or_else(|| panic!("a decision was read"), |d| d.id.0.clone());
     let notice: systemprompt_harness::members::notifications::Notification =
         serde_json::from_value(serde_json::json!({
             "id": "00000000-0000-4000-8000-000000000009",

@@ -1,8 +1,11 @@
-//! The live app: the desktop host's default run mode against a real
-//! instance: the sign-in gate, then the project's sessions, the open
-//! session's transcript as the reply streams in, the composer, the docks,
-//! the pickers and the destinations the instance admits (one it does not is
-//! listed disabled with its reason). Links into the app are `links`.
+//! The live app: the desktop host's default run mode against a real instance:
+//!
+//! the sign-in gate, then the project's sessions, the open session's transcript
+//! as the reply streams in, the composer, the docks, the pickers and the
+//! destinations the instance admits (one it does not is listed disabled with
+//! its reason).
+//!
+//! Links into the app are `links`.
 //!
 //! The state is plain data with a reducer: a press calls an intent handler
 //! (`intents`, `gate`), a result from the tokio side arrives as an
@@ -102,6 +105,11 @@ pub use settings::SettingsState;
 pub use start::Start;
 pub use tabs::Page;
 
+#[derive(Debug)]
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "independent flags a host sets one by one"
+)]
 pub struct LiveApp {
     pub gate: Option<Gate>,
     pub address: TextEdit,
@@ -188,6 +196,10 @@ pub struct LiveApp {
 
 impl LiveApp {
     #[must_use]
+    #[expect(
+        clippy::too_many_lines,
+        reason = "one element tree or match, read top to bottom"
+    )]
     pub fn new(start: Start) -> Self {
         let Start {
             accounts,

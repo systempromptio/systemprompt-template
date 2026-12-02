@@ -5,7 +5,7 @@ mod brain_design;
 mod brain_host;
 mod brain_keys;
 mod brain_states;
-#[allow(
+#[expect(
     dead_code,
     reason = "shared with the other view test binaries, which use the rest"
 )]

@@ -6,7 +6,7 @@
 use super::conversation::{self, TALK};
 use super::{Screen, TourState};
 
-pub const STATES: &[TourState] = &[
+pub(super) const STATES: &[TourState] = &[
     TourState {
         id: "approve-by-key",
         group: "flows",

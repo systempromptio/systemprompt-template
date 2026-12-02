@@ -1,11 +1,14 @@
-//! Settings' agents and skills: the agents and skills the engine finds for
-//! the open project (`Engine::agents`, `Engine::skills`), each named as the
-//! project's when its file sits in the project, built in when the engine
-//! ships it, else the instance's (the manifest is applied to the user's
-//! configuration). The default agent is the settings' `default_agent`, or
-//! the engine's first leading agent while none is set; choosing another
-//! writes it to the user's settings file, a save with its in-flight and
-//! refused states, and reads the list again once it lands.
+//! Settings' agents and skills: the agents and skills the engine finds for the
+//! open project (`Engine::agents`,
+//!
+//! `Engine::skills`), each named as the project's when its file sits in the
+//! project, built in when the engine ships it, else the instance's (the
+//! manifest is applied to the user's configuration).
+//!
+//! The default agent is the settings' `default_agent`, or the engine's first
+//! leading agent while none is set; choosing another writes it to the user's
+//! settings file, a save with its in-flight and refused states, and reads the
+//! list again once it lands.
 
 use std::path::{Path, PathBuf};
 

@@ -21,6 +21,7 @@ use super::{Dispatch, FrameIntent, SizeClass, hit_target, strings};
 
 /// What the header draws: core's header state and the id of the session
 /// the frame's main area holds (`MainArea::Session`).
+#[derive(Debug)]
 pub struct HeaderParts<'a> {
     pub state: &'a HeaderState,
     pub session: &'a SessionId,
@@ -74,6 +75,7 @@ fn muted(t: &Tokens, size: SizeClass, words: &'static str) -> El {
         .truncate()
 }
 
+#[expect(clippy::too_many_arguments, reason = "view parameters, to bundle")]
 fn ready<S: 'static>(
     t: &Tokens,
     line: El,

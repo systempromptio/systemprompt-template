@@ -144,7 +144,7 @@ fn closing_the_open_tab_moves_to_its_neighbour_then_home() {
     intents::frame(&mut app, FrameIntent::CloseSession(session(1)));
     assert_eq!(app.current(), Some(&session(3)));
     intents::frame(&mut app, FrameIntent::CloseSession(session(3)));
-    assert!(app.opened.ids().is_empty());
+    assert_eq!(app.opened.ids(), []);
     assert!(app.open.is_none());
     assert_eq!(app.page, Page::Home);
 }
@@ -182,7 +182,7 @@ fn the_tab_chords_step_through_the_tabs_and_wrap() {
 fn a_new_session_has_no_tab_until_it_starts() {
     let mut app = listed();
     intents::frame(&mut app, FrameIntent::NewSession);
-    assert!(app.opened.ids().is_empty());
+    assert_eq!(app.opened.ids(), []);
     assert_eq!(app.page, Page::Session);
     app.on(Event::Started(Ok(row(4, 40))));
     assert_eq!(app.opened.ids(), [session(4)]);

@@ -6,7 +6,6 @@ use super::commands::{command, destination_key};
 use super::menubar::{MenuBarItem, MenuBarState};
 use super::{Destination, FrameIntent, FrameOffers};
 
-/// One line of a menu's table before it is resolved against the state.
 #[derive(Debug, Clone, Copy)]
 pub(super) enum MenuRow {
     Cmd(&'static str, &'static str),
@@ -18,9 +17,6 @@ pub(super) enum MenuRow {
 const SETTINGS_ID: &str = "settings";
 const OPEN_DESTINATION: &str = "OpenDestination";
 
-/// What a command can do now: send its intent, wait for a target (Close
-/// tab with no tab open, listed but disabled), or nothing at all, as an id
-/// this window has no intent for, which leaves its item out.
 enum Reach {
     Ready(FrameIntent),
     Waiting,
@@ -96,8 +92,6 @@ fn destination_item(d: &Destination) -> Option<MenuBarItem> {
     })
 }
 
-/// The row's lines: `None` for a separator, each item it lists, nothing
-/// for an item left out.
 pub(super) fn resolve(
     row: MenuRow,
     state: &MenuBarState<'_>,

@@ -47,26 +47,28 @@ fn select_first(app: &mut FrameApp) {
     apply(app, FrameIntent::SelectSession(id));
 }
 
-pub const EMPTY_PROJECT: Script<FrameApp> = at(seed::empty_project, DESKTOP, &[]);
-pub const SESSIONS_LOADING: Script<FrameApp> = at(seed::sessions_loading, DESKTOP, &[]);
-pub const NO_MATCHES: Script<FrameApp> = at(seed::no_matches, DESKTOP, &[]);
-pub const COLLAPSED: Script<FrameApp> = at(seed::collapsed, DESKTOP, &[]);
-pub const LONG_NAMES: Script<FrameApp> = at(seed::long_names, DESKTOP, &[]);
-pub const OFF_DISPLAY: Script<FrameApp> = at(seed::opened, SHORT_DISPLAY, &[]);
-pub const RESTORE_FRAME: Script<FrameApp> = at(seed::opened, RESTORED, &[]);
-pub const SECOND_START: Script<FrameApp> = at(seed::opened, DESKTOP, &[Step::Press(Press::Tab)]);
-pub const NESTED_HEADER: Script<FrameApp> = at(seed::nested_header, NARROW, &[]);
-pub const HEADER_LOADING: Script<FrameApp> = at(seed::header_loading, DESKTOP, &[]);
-pub const HEADER_MISSING: Script<FrameApp> = at(seed::header_missing, DESKTOP, &[]);
-pub const HEADER_READY: Script<FrameApp> = at(seed::opened, DESKTOP, &[]);
-pub const TITLEBAR: Script<FrameApp> = at(seed::project, DESKTOP, &[]);
-pub const SYNCING: Script<FrameApp> = at(seed::syncing, DESKTOP, &[]);
-pub const NO_PROJECT: Script<FrameApp> = at(seed::no_project, DESKTOP, &[]);
-pub const SYNC_FAILED: Script<FrameApp> = at(seed::sync_failed, DESKTOP, &[]);
-pub const SYNC_OFFLINE: Script<FrameApp> = at(seed::sync_offline, DESKTOP, &[]);
-pub const SYNC_REFUSED: Script<FrameApp> = at(seed::sync_refused, DESKTOP, &[]);
-pub const SELECT: Script<FrameApp> = at(seed::keyboard, DESKTOP, &[Step::Intent(select_first)]);
-pub const TAB_ORDER: Script<FrameApp> = at(seed::keyboard, DESKTOP, &[]);
+pub(super) const EMPTY_PROJECT: Script<FrameApp> = at(seed::empty_project, DESKTOP, &[]);
+pub(super) const SESSIONS_LOADING: Script<FrameApp> = at(seed::sessions_loading, DESKTOP, &[]);
+pub(super) const NO_MATCHES: Script<FrameApp> = at(seed::no_matches, DESKTOP, &[]);
+pub(super) const COLLAPSED: Script<FrameApp> = at(seed::collapsed, DESKTOP, &[]);
+pub(super) const LONG_NAMES: Script<FrameApp> = at(seed::long_names, DESKTOP, &[]);
+pub(super) const OFF_DISPLAY: Script<FrameApp> = at(seed::opened, SHORT_DISPLAY, &[]);
+pub(super) const RESTORE_FRAME: Script<FrameApp> = at(seed::opened, RESTORED, &[]);
+pub(super) const SECOND_START: Script<FrameApp> =
+    at(seed::opened, DESKTOP, &[Step::Press(Press::Tab)]);
+pub(super) const NESTED_HEADER: Script<FrameApp> = at(seed::nested_header, NARROW, &[]);
+pub(super) const HEADER_LOADING: Script<FrameApp> = at(seed::header_loading, DESKTOP, &[]);
+pub(super) const HEADER_MISSING: Script<FrameApp> = at(seed::header_missing, DESKTOP, &[]);
+pub(super) const HEADER_READY: Script<FrameApp> = at(seed::opened, DESKTOP, &[]);
+pub(super) const TITLEBAR: Script<FrameApp> = at(seed::project, DESKTOP, &[]);
+pub(super) const SYNCING: Script<FrameApp> = at(seed::syncing, DESKTOP, &[]);
+pub(super) const NO_PROJECT: Script<FrameApp> = at(seed::no_project, DESKTOP, &[]);
+pub(super) const SYNC_FAILED: Script<FrameApp> = at(seed::sync_failed, DESKTOP, &[]);
+pub(super) const SYNC_OFFLINE: Script<FrameApp> = at(seed::sync_offline, DESKTOP, &[]);
+pub(super) const SYNC_REFUSED: Script<FrameApp> = at(seed::sync_refused, DESKTOP, &[]);
+pub(super) const SELECT: Script<FrameApp> =
+    at(seed::keyboard, DESKTOP, &[Step::Intent(select_first)]);
+pub(super) const TAB_ORDER: Script<FrameApp> = at(seed::keyboard, DESKTOP, &[]);
 const SPACE: Step<FrameApp> = Step::Press(Press::Space);
 const DOWN: Step<FrameApp> = Step::Press(Press::Down);
 const ENTER: Step<FrameApp> = Step::Press(Press::Enter);
@@ -76,58 +78,58 @@ const ENTER: Step<FrameApp> = Step::Press(Press::Enter);
 // Why: the header row's lead, centre and trail stops (toggle, app menu,
 // project, palette, status, pane toggle) come first, then New session, Home,
 // the open session's tab and the draft, and the eleventh stop is the list.
-pub const ROWS: Script<FrameApp> = at(
+pub(super) const ROWS: Script<FrameApp> = at(
     seed::keyboard_list,
     DESKTOP,
     &[
         TAB, TAB, TAB, TAB, TAB, TAB, TAB, TAB, TAB, TAB, TAB, DOWN, DOWN,
     ],
 );
-pub const SPACE_SELECTS: Script<FrameApp> = at(
+pub(super) const SPACE_SELECTS: Script<FrameApp> = at(
     seed::keyboard,
     DESKTOP,
     &[
         TAB, TAB, TAB, TAB, TAB, TAB, TAB, TAB, TAB, TAB, TAB, DOWN, DOWN, ENTER,
     ],
 );
-pub const COLLAPSE_KEY: Script<FrameApp> = at(seed::keyboard, DESKTOP, &[TAB, SPACE]);
+pub(super) const COLLAPSE_KEY: Script<FrameApp> = at(seed::keyboard, DESKTOP, &[TAB, SPACE]);
 // Why: the title bar's toggle is the sidebar toggle in both states, so focus
 // stays on it and a second Space opens the sidebar again.
-pub const EXPAND_AGAIN: Script<FrameApp> = at(seed::keyboard, DESKTOP, &[TAB, SPACE, SPACE]);
-pub const DRAWER_OPEN: Script<FrameApp> = at(seed::keyboard, DESKTOP, &[TAB, SPACE]);
-pub const DRAWER_CLOSED: Script<FrameApp> = at(
+pub(super) const EXPAND_AGAIN: Script<FrameApp> = at(seed::keyboard, DESKTOP, &[TAB, SPACE, SPACE]);
+pub(super) const DRAWER_OPEN: Script<FrameApp> = at(seed::keyboard, DESKTOP, &[TAB, SPACE]);
+pub(super) const DRAWER_CLOSED: Script<FrameApp> = at(
     seed::keyboard,
     DESKTOP,
     &[TAB, SPACE, Step::Press(Press::Escape)],
 );
-pub const EDGE_DRAG: Script<FrameApp> = at(
+pub(super) const EDGE_DRAG: Script<FrameApp> = at(
     seed::project,
     DESKTOP,
     &[Step::Intent(drag_in), Step::Intent(release)],
 );
-pub const THREE_COLUMNS: Script<FrameApp> = at(seed_work::three_columns, DESKTOP, &[]);
-pub const SIDEBAR_ONLY: Script<FrameApp> = at(seed_work::sidebar_only, DESKTOP, &[]);
-pub const PANE_ONLY: Script<FrameApp> = at(seed_work::pane_only, DESKTOP, &[]);
-pub const PANE_EMPTY: Script<FrameApp> = at(seed_work::pane_empty, DESKTOP, &[]);
-pub const PANE_OVERLAY: Script<FrameApp> = at(seed_work::document, PANE_NARROW, &[]);
-pub const PANE_PUSHED: Script<FrameApp> = at(seed_work::details, DESKTOP, &[]);
-pub const PROPOSALS: Script<FrameApp> = at(seed_work::document, DESKTOP, &[]);
-pub const SUBJECT_CHIP: Script<FrameApp> = at(seed_work::chip, DESKTOP, &[]);
-pub const ARTIFACT_TABLE: Script<FrameApp> = at(seed_work::artifact_table, DESKTOP, &[]);
-pub const ARTIFACT_CHART: Script<FrameApp> = at(seed_work::artifact_chart, DESKTOP, &[]);
-pub const ARTIFACT_LIST: Script<FrameApp> = at(seed_work::artifact_list, DESKTOP, &[]);
-pub const ARTIFACT_TEXT: Script<FrameApp> = at(seed_work::artifact_text, DESKTOP, &[]);
-pub const ARTIFACT_FORM: Script<FrameApp> = at(seed_work::artifact_form, DESKTOP, &[]);
-pub const COLLAPSED_READING: Script<FrameApp> = at(seed::collapsed_reading, DESKTOP, &[]);
-pub const HOME: Script<FrameApp> = at(seed::project, DESKTOP, &[]);
-pub const DESTINATIONS: Script<FrameApp> = at(seed::listed, DESKTOP, &[]);
+pub(super) const THREE_COLUMNS: Script<FrameApp> = at(seed_work::three_columns, DESKTOP, &[]);
+pub(super) const SIDEBAR_ONLY: Script<FrameApp> = at(seed_work::sidebar_only, DESKTOP, &[]);
+pub(super) const PANE_ONLY: Script<FrameApp> = at(seed_work::pane_only, DESKTOP, &[]);
+pub(super) const PANE_EMPTY: Script<FrameApp> = at(seed_work::pane_empty, DESKTOP, &[]);
+pub(super) const PANE_OVERLAY: Script<FrameApp> = at(seed_work::document, PANE_NARROW, &[]);
+pub(super) const PANE_PUSHED: Script<FrameApp> = at(seed_work::details, DESKTOP, &[]);
+pub(super) const PROPOSALS: Script<FrameApp> = at(seed_work::document, DESKTOP, &[]);
+pub(super) const SUBJECT_CHIP: Script<FrameApp> = at(seed_work::chip, DESKTOP, &[]);
+pub(super) const ARTIFACT_TABLE: Script<FrameApp> = at(seed_work::artifact_table, DESKTOP, &[]);
+pub(super) const ARTIFACT_CHART: Script<FrameApp> = at(seed_work::artifact_chart, DESKTOP, &[]);
+pub(super) const ARTIFACT_LIST: Script<FrameApp> = at(seed_work::artifact_list, DESKTOP, &[]);
+pub(super) const ARTIFACT_TEXT: Script<FrameApp> = at(seed_work::artifact_text, DESKTOP, &[]);
+pub(super) const ARTIFACT_FORM: Script<FrameApp> = at(seed_work::artifact_form, DESKTOP, &[]);
+pub(super) const COLLAPSED_READING: Script<FrameApp> = at(seed::collapsed_reading, DESKTOP, &[]);
+pub(super) const HOME: Script<FrameApp> = at(seed::project, DESKTOP, &[]);
+pub(super) const DESTINATIONS: Script<FrameApp> = at(seed::listed, DESKTOP, &[]);
 // Why: the density bar names a 1280 by 800 window, a Wide one by core's
 // classes, so its regular cell is drawn at that size.
-pub const DENSITY: Script<FrameApp> = at(seed_list::many, (1280.0, 800.0), &[]);
+pub(super) const DENSITY: Script<FrameApp> = at(seed_list::many, (1280.0, 800.0), &[]);
 
 // Why: the fields every frame state shares; each registry entry names the
 // rest and takes these with `..FRAME`.
-pub const FRAME: TourState = TourState {
+pub(super) const FRAME: TourState = TourState {
     id: "",
     row: None,
     group: "frame",

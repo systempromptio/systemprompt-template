@@ -21,13 +21,13 @@ use crate::story::{Gallery, Story, ignore, page, page_with};
 
 const LONG_SOURCE: &str = "fn main() {\n    let greeting = \"a line long enough that a narrow block wraps it rather than scrolling sideways\";\n    println!(\"{greeting}\");\n}";
 
-pub fn palette_open() -> PaletteState {
+pub(crate) fn palette_open() -> PaletteState {
     let mut state = PaletteState::default();
     palette::open(&mut state);
     state
 }
 
-pub fn toasts_seeded() -> ToastQueue {
+pub(crate) fn toasts_seeded() -> ToastQueue {
     let mut q = ToastQueue::default();
     q.push(
         ToastSpec::new(Tone::Success, "Session archived")
@@ -40,7 +40,7 @@ pub fn toasts_seeded() -> ToastQueue {
 }
 
 // Why: the gallery's sidebar at the shell's default width.
-pub fn pane() -> PaneState {
+pub(crate) fn pane() -> PaneState {
     PaneState::new(240.0)
 }
 
@@ -186,7 +186,7 @@ fn drawer(t: &Tokens, side: DrawerSide) -> El {
     page_with(t, body(t, "Transcript", "main"), layer)
 }
 
-pub const STORIES: &[Story] = &[
+pub(crate) const STORIES: &[Story] = &[
     story!(
         "surface/elevations",
         "Surface",

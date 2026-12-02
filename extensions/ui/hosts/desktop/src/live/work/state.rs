@@ -1,9 +1,10 @@
-//! What the window holds of the working pane: the pane's history, what the
-//! person last asked of each side (open, and how wide), which side they
-//! opened last, the divider the pointer holds, the open documents' proposals as
-//! cards with their load, the open session's artifacts, a draft per form
-//! artifact, the binding last sent to the engine and the document whose live
-//! channel is followed.
+//! What the window holds of the working pane:
+//!
+//! the pane's history, what the person last asked of each side (open, and how
+//! wide), which side they opened last, the divider the pointer holds, the open
+//! documents' proposals as cards with their load, the open session's artifacts,
+//! a draft per form artifact, the binding last sent to the engine and the
+//! document whose live channel is followed.
 //!
 //! The widths and the open flags are saved with the window as a
 //! [`WorkRestore`]; a window file from before the pane carries only the
@@ -56,7 +57,7 @@ impl Default for DocumentProposals {
 
 /// A form artifact's draft, and the fields it was drafted against: a later
 /// version whose fields differ drops it.
-#[derive(Clone)]
+#[derive(Debug, Clone)]
 pub struct Drafted {
     pub fields: Vec<FormField>,
     pub draft: FormDraft,
@@ -90,7 +91,7 @@ impl Default for WorkRestore {
     }
 }
 
-#[derive(Clone)]
+#[derive(Debug, Clone)]
 pub struct WorkState {
     pub pane: WorkPane,
     pub sidebar: SideWant,
@@ -121,7 +122,7 @@ impl Default for WorkState {
 }
 
 #[must_use]
-pub fn sidebar_width(width: f32) -> f32 {
+pub const fn sidebar_width(width: f32) -> f32 {
     if width.is_finite() {
         width.round().clamp(SIDEBAR_MIN, SIDEBAR_MAX)
     } else {
@@ -130,7 +131,7 @@ pub fn sidebar_width(width: f32) -> f32 {
 }
 
 #[must_use]
-pub fn pane_width(width: f32) -> f32 {
+pub const fn pane_width(width: f32) -> f32 {
     if width.is_finite() {
         width.round().clamp(PANE_MIN, PANE_MAX)
     } else {

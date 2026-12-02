@@ -11,11 +11,12 @@ use systemprompt_ui_components::theme::rune::TextEdit;
 use super::stages::{PairingFault, PairingStep, SignInPath, SignOutNotice, SyncHold};
 use crate::transcript::RowRef;
 
-/// What the window reserves: at its bottom edge the on-screen keyboard and
-/// the system's safe area, and at its top trailing corner the width of the
-/// system's caption buttons, all in points. Sign-in sits outside the frame,
-/// so it lifts its own surface clear of them and draws its own caption.
-/// `reduced_motion` holds the splash's wash still.
+/// What the window reserves: at its bottom edge the on-screen keyboard and the
+/// system's safe area, and at its top trailing corner the width of the system's
+/// caption buttons, all in points.
+///
+/// Sign-in sits outside the frame, so it lifts its own surface clear of them
+/// and draws its own caption. `reduced_motion` holds the splash's wash still.
 #[derive(Debug, Clone, Copy, Default, PartialEq)]
 pub struct Insets {
     pub keyboard: f32,
@@ -131,6 +132,7 @@ pub struct KnownInstance {
 /// Everything the flow draws from: the stage, the address field the host
 /// owns, the brand's default instance if it has one, the instances it
 /// knows and the insets the primary action clears.
+#[derive(Debug)]
 pub struct SignInModel<'a> {
     pub stage: SignInStage,
     pub address: &'a TextEdit,

@@ -1,10 +1,12 @@
 //! How the working pane takes in what the services and the store report:
-//! the open session's artifacts as they are written and removed (a new one
-//! from the running turn opens in the pane), a document edit's receipt
-//! (its proposals read again and the document shown), the proposals read,
-//! a decision's answer, and the open document's live channel. Every Drive
-//! tool that names a document leaves a receipt: the document opens in the
-//! pane and the Drive's list is read again.
+//!
+//! the open session's artifacts as they are written and removed (a new one from
+//! the running turn opens in the pane), a document edit's receipt (its
+//! proposals read again and the document shown), the proposals read, a
+//! decision's answer, and the open document's live channel.
+//!
+//! Every Drive tool that names a document leaves a receipt: the document opens
+//! in the pane and the Drive's list is read again.
 
 use std::collections::HashMap;
 
@@ -33,7 +35,7 @@ fn title_of(app: &LiveApp, document: &str) -> String {
         .drive
         .open
         .as_ref()
-        .filter(|o| o.id.to_string() == document)
+        .filter(|o| o.id == document)
         .map(|o| o.name.clone());
     let listed = || {
         let items = app
@@ -44,7 +46,7 @@ fn title_of(app: &LiveApp, document: &str) -> String {
             .unwrap_or(&app.drive.held);
         items
             .iter()
-            .find(|i| i.id.to_string() == document)
+            .find(|i| i.id == document)
             .map(|i| i.name.clone())
     };
     open.or_else(listed)
@@ -248,7 +250,7 @@ pub fn work_event(app: &mut LiveApp, event: WorkEvent) {
                         }
                     },
                     Err(cause) => {
-                        tracing::warn!(%cause, "the session's artifacts could not be read")
+                        tracing::warn!(%cause, "the session's artifacts could not be read");
                     },
                 }
             }

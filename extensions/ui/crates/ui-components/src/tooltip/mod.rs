@@ -7,6 +7,10 @@ use crate::theme::rune::{El, row};
 use crate::theme::rune_kit::Tooltip as KitTooltip;
 
 /// A tooltip: the trigger in place and the tip in the overlay layer.
+#[expect(
+    missing_debug_implementations,
+    reason = "Rune elements and callbacks have no Debug"
+)]
 pub struct Tooltip {
     key: String,
     trigger: El,

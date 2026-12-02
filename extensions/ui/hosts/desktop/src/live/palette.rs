@@ -1,10 +1,12 @@
-//! The command palette: the kit's palette over the window, listing the
-//! frame's commands as the bar offers them (the two side toggles among
-//! them), one entry per destination (one the instance refuses listed with
+//! The command palette: the kit's palette over the window,
+//!
+//! listing the frame's commands as the bar offers them (the two side toggles
+//! among them), one entry per destination (one the instance refuses listed with
 //! its reason, taking no choice), the working pane's Back, Forward and Close
-//! while it holds a subject, the sessions in the list, each Settings
-//! section, the model and project pickers, the colour scheme, signing out
-//! and quitting. A choice runs the same handler its own control does.
+//! while it holds a subject, the sessions in the list, each Settings section,
+//! the model and project pickers, the colour scheme, signing out and quitting.
+//!
+//! A choice runs the same handler its own control does.
 
 use systemprompt_engine::store::SessionId;
 use systemprompt_ui_views::components::palette::{
@@ -52,7 +54,7 @@ const SECTIONS: [(SettingsSection, &str); 9] = [
     (SettingsSection::About, "Settings: About"),
 ];
 
-fn state(s: &mut LiveApp) -> &mut PaletteState {
+const fn state(s: &mut LiveApp) -> &mut PaletteState {
     &mut s.palette
 }
 

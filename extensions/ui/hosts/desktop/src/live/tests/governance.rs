@@ -324,7 +324,7 @@ fn tool_change(
         tool: "bash".to_owned(),
         state: Box::new(state),
     };
-    Change::PartUpdated(Part::new(&clock, session(1), message.id.clone(), body))
+    Change::PartUpdated(Part::new(&clock, session(1), message.id, body))
 }
 
 fn reads(app: &mut super::super::LiveApp) -> usize {
@@ -341,7 +341,7 @@ fn a_decided_call_reads_the_open_page_once() {
     let running = || ToolState::Running {
         input: input(),
         title: None,
-        metadata: Default::default(),
+        metadata: serde_json::Map::default(),
         started: 0,
     };
     let mut app = signed_in();

@@ -8,7 +8,7 @@ use systemprompt_ui_views::docks::PendingQuestion;
 
 use crate::dp::{DpHost, fixture};
 
-pub fn request(title: &str, pattern: &str, always: &[&str]) -> PermissionRequest {
+pub(crate) fn request(title: &str, pattern: &str, always: &[&str]) -> PermissionRequest {
     PermissionRequest {
         permission: "read".to_owned(),
         patterns: vec![pattern.to_owned()],
@@ -18,7 +18,7 @@ pub fn request(title: &str, pattern: &str, always: &[&str]) -> PermissionRequest
     }
 }
 
-pub fn question(call: &str, multiple: bool) -> PendingQuestion {
+pub(crate) fn question(call: &str, multiple: bool) -> PendingQuestion {
     let opt = |label: &str, description: &str| QuestionOption {
         label: label.to_owned(),
         description: description.to_owned(),
@@ -43,7 +43,7 @@ pub fn question(call: &str, multiple: bool) -> PendingQuestion {
 impl DpHost {
     // A session waiting on one approval: the transcript holds its rows and
     // the dock holds the request.
-    pub fn approval(brand: Embedded, dark: bool, size: (f32, f32)) -> (Self, String) {
+    pub(crate) fn approval(brand: Embedded, dark: bool, size: (f32, f32)) -> (Self, String) {
         let (convo, state) = fixture::approval();
         let pending = &convo.approvals[0];
         let mut request = pending.request.clone();

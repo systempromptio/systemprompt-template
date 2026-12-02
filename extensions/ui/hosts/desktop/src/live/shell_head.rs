@@ -12,7 +12,7 @@ use systemprompt_ui_views::frame::{
 
 use super::{LiveApp, intents};
 
-fn app_menu(s: &mut LiveApp) -> &mut bool {
+const fn app_menu(s: &mut LiveApp) -> &mut bool {
     &mut s.app_menu
 }
 

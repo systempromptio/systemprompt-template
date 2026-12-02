@@ -1,12 +1,13 @@
-//! The session menu's actions, carried through the engine: rename a
-//! session (`edits`), compact its history, and delete a session, which waits
-//! for the person's confirmation first. A deleted session leaves the list, its
-//! tab, its draft and the window if it was open. A failure on the open session
-//! is named in the composer; one on another session is a toast that opens it.
-//! The menu is the views' (a Home row, the session header, an open
-//! session's row in the sidebar); which
-//! one is open is `session_menu`, and the confirmation is drawn from
-//! `confirm_delete` by [`delete_confirmation`].
+//! The session menu's actions, carried through the engine: rename a session
+//! (`edits`), compact its history, and delete a session, which waits for the
+//! person's confirmation first.
+//!
+//! A deleted session leaves the list, its tab, its draft and the window if it
+//! was open. A failure on the open session is named in the composer; one on
+//! another session is a toast that opens it. The menu is the views' (a Home
+//! row, the session header, an open session's row in the sidebar); which one is
+//! open is `session_menu`, and the confirmation is drawn from `confirm_delete`
+//! by [`delete_confirmation`].
 
 use systemprompt_engine::store::SessionId;
 use systemprompt_ui_views::components::theme::Tokens;
@@ -32,7 +33,7 @@ impl From<SessionMenuAction> for SessionAction {
     }
 }
 
-fn menu_slot(app: &mut LiveApp) -> &mut Option<String> {
+const fn menu_slot(app: &mut LiveApp) -> &mut Option<String> {
     &mut app.session_menu
 }
 

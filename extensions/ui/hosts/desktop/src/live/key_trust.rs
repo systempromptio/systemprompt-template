@@ -1,10 +1,11 @@
-//! The manifest signing key's review. Nothing is trusted on first use: the
-//! sync applies no instance whose key the person has not trusted, so the
-//! first key an instance offers is put to them on the gate at once, with its
-//! address and fingerprint, to trust or cancel (which signs out). A changed
-//! key waits behind the title bar's review control, which opens the same
-//! step with the trusted and the offered fingerprints side by side. Only the
-//! fingerprint shown is ever pinned.
+//! The manifest signing key's review.
+//!
+//! Nothing is trusted on first use: the sync applies no instance whose key the
+//! person has not trusted, so the first key an instance offers is put to them
+//! on the gate at once, with its address and fingerprint, to trust or cancel
+//! (which signs out). A changed key waits behind the title bar's review
+//! control, which opens the same step with the trusted and the offered
+//! fingerprints side by side. Only the fingerprint shown is ever pinned.
 
 use systemprompt_device::accounts::AccountsSnapshot;
 use systemprompt_device::protocol::ids::AccountId;

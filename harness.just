@@ -49,7 +49,7 @@ harness-e2e *ARGS:
 
 # Hold the live window (home, mid-reply, model picker, approval, sign-in) to the native bar over a data root `harness login --stdin --data-root` signed in; no window, exits 1 on a violation
 harness-tour-live DATA_ROOT *ARGS:
-    bash scripts/ui/cargo.sh hello --tour live --data-root {{DATA_ROOT}} {{ARGS}}
+    bash scripts/ui/cargo.sh tour --tour live --data-root {{DATA_ROOT}} {{ARGS}}
 
 # Run the suites, the package and the desktop state tour on this machine into an untracked evidence/<host>-<timestamp>/ folder; uploads nothing
 harness-evidence *ARGS:

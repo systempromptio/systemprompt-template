@@ -124,16 +124,13 @@ pub fn connected(t: &Tokens, el: El, place: &str, id: &str) -> El {
         .matched(format!("{CONNECTED}{id}"))
         .matched_motion(enter(t, t.motion.slow))
         .shrink()
-        .min_w(0.0)
+        .min_w(t.layout.space.none)
         .center_y()
         .child(el)
 }
 
-/// The key prefix of every element a connected animation flies between;
-/// the tour's motion rule admits a flight only onto one.
 pub const CONNECTED: &str = "session:";
 
-/// The key prefix of the gate's one flight: the instance a person chose.
 pub const INSTANCE: &str = "instance:";
 
 // Why: the gate's connected animation (section 4.1): the instance a person

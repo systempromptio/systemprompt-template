@@ -12,16 +12,16 @@ use std::path::Path;
 
 use systemprompt_ui_tour::Rule;
 
-pub const FILE: &str = "KNOWN.tsv";
+pub(super) const FILE: &str = "KNOWN.tsv";
 
 // Why: the name a listed Tab order takes in the rule column.
-pub const FOCUS_ORDER: &str = "focus_order";
+pub(super) const FOCUS_ORDER: &str = "focus_order";
 
 /// One listed failure: the expectation (`<group>/<id>[.<size>]`) and the
 /// rule within it, by kind and the node it names (`min_size`,
 /// `not_truncated@greeting`).
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
-pub struct ListedFailure {
+pub(super) struct ListedFailure {
     pub expect: String,
     pub rule: String,
 }
@@ -29,7 +29,7 @@ pub struct ListedFailure {
 // Why: a rule is named by its kind and the node or container it names, in
 // the order scripts/check-tour-ledger.sh reads them from the JSON: within,
 // list, node, opener.
-pub fn rule_id(rule: &Rule) -> String {
+pub(super) fn rule_id(rule: &Rule) -> String {
     let (kind, target): (&str, Option<&str>) = match rule {
         Rule::AlignedStart(r) => ("aligned_start", Some(&r.node)),
         Rule::Below(r) => ("below", Some(&r.node)),
@@ -51,7 +51,7 @@ pub fn rule_id(rule: &Rule) -> String {
 
 // Why: a missing list is an empty one; a malformed line is the ledger
 // gate's to report, so the tour reads only the two fields it needs.
-pub fn load(dir: &Path) -> BTreeMap<ListedFailure, String> {
+pub(super) fn load(dir: &Path) -> BTreeMap<ListedFailure, String> {
     let Ok(text) = fs::read_to_string(dir.join(FILE)) else {
         return BTreeMap::new();
     };

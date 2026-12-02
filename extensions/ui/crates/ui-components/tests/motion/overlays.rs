@@ -11,7 +11,7 @@ use systemprompt_ui_components::tooltip::Tooltip;
 use crate::{edge_step, info, press_key, record, runtime, scheme_tokens, tap, track};
 
 #[derive(Default, Clone, Copy, PartialEq, Eq, Debug)]
-pub enum Which {
+pub(crate) enum Which {
     #[default]
     Dialog,
     Popover,
@@ -21,12 +21,12 @@ pub enum Which {
 }
 
 #[derive(Default)]
-pub struct State {
+pub(crate) struct State {
     pub which: Which,
     pub open: bool,
 }
 
-pub const ALL: [(Which, &str, &str); 5] = [
+pub(crate) const ALL: [(Which, &str, &str); 5] = [
     (Which::Dialog, "dialog", "confirm-dialog"),
     (Which::Popover, "popover", "info-content"),
     (Which::Menu, "menu", "actions-menu"),
@@ -34,7 +34,7 @@ pub const ALL: [(Which, &str, &str); 5] = [
     (Which::Select, "select", "model-content"),
 ];
 
-pub fn view(s: &State, cx: &mut Cx<State>) -> El {
+pub(crate) fn view(s: &State, cx: &mut Cx<State>) -> El {
     let t = scheme_tokens(cx);
     let trigger = ButtonProps::new("opener", "Open").view(t, |s: &mut State| s.open = !s.open);
     let mut layer = Vec::new();
@@ -77,14 +77,17 @@ pub fn view(s: &State, cx: &mut Cx<State>) -> El {
 
 // Why: a select opens from its own trigger, every other overlay from the
 // shared opener button.
-pub const fn opener(which: Which) -> &'static str {
+pub(crate) const fn opener(which: Which) -> &'static str {
     match which {
         Which::Select => "model-trigger",
         _ => "opener",
     }
 }
 
-pub fn close(rt: &mut systemprompt_ui_components::theme::rune::Runtime<State>, which: Which) {
+pub(crate) fn close(
+    rt: &mut systemprompt_ui_components::theme::rune::Runtime<State>,
+    which: Which,
+) {
     match which {
         Which::Tooltip | Which::Popover => tap(rt, opener(which)),
         _ => press_key(rt, Key::Escape),
