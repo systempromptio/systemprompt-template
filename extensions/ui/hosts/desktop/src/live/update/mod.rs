@@ -12,6 +12,7 @@
 //! raises the toast and What's New.
 
 pub mod actions;
+pub mod floor;
 pub mod machine;
 pub mod marker;
 pub mod policy;

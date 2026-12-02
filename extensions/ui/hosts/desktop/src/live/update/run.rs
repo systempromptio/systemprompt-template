@@ -24,8 +24,8 @@ use super::policy::{FEED_VAR, feed_channel};
 use super::{Checked, Disabled, Failure, UpdateEffect, UpdateEvent};
 
 // Why: the name the release's program file has in every package.
-const BINARY: &str = "harness";
-const UPDATES_DIR: &str = "updates";
+pub(super) const BINARY: &str = "harness";
+pub(super) const UPDATES_DIR: &str = "updates";
 const TOKEN_MARGIN: Duration = Duration::from_secs(60);
 
 fn post(link: &'static ServiceLink, event: UpdateEvent) {

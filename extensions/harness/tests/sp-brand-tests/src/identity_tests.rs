@@ -31,9 +31,18 @@ fn only_a_dev_build_names_a_default_instance() {
     let dev = option_env!("SYSTEMPROMPT_HARNESS_DEV_INSTANCE").unwrap_or("http://localhost:8080");
     for brand in Brand::ALL {
         assert_eq!(brand.default_instance(), None);
-        assert_eq!(Identity::of(brand, Channel::Internal).default_instance(), None);
-        assert_eq!(Identity::of(brand, Channel::Canary).default_instance(), None);
-        assert_eq!(Identity::of(brand, Channel::Dev).default_instance(), Some(dev));
+        assert_eq!(
+            Identity::of(brand, Channel::Internal).default_instance(),
+            None
+        );
+        assert_eq!(
+            Identity::of(brand, Channel::Canary).default_instance(),
+            None
+        );
+        assert_eq!(
+            Identity::of(brand, Channel::Dev).default_instance(),
+            Some(dev)
+        );
     }
 }
 

@@ -12,6 +12,7 @@
 pub enum Embedded {
     Systemprompt,
     Graphite,
+    Dynwork,
 }
 
 pub(crate) struct Faces {
@@ -33,18 +34,30 @@ const SYSTEMPROMPT: Faces = Faces {
     families: &[("OpenSans", "Open Sans"), ("Inter", "Inter")],
 };
 
+const DYNWORK: Faces = Faces {
+    files: &[
+        include_bytes!("../../../themes/dynwork/fonts/ReadexPro/ReadexPro.ttf"),
+        include_bytes!("../../../themes/dynwork/fonts/JetBrainsMono/JetBrainsMono.ttf"),
+    ],
+    families: &[
+        ("Readex Pro", "Readex Pro"),
+        ("JetBrains Mono", "JetBrains Mono"),
+    ],
+};
+
 const NONE: Faces = Faces {
     files: &[],
     families: &[],
 };
 
 impl Embedded {
-    pub const ALL: [Self; 2] = [Self::Systemprompt, Self::Graphite];
+    pub const ALL: [Self; 3] = [Self::Systemprompt, Self::Graphite, Self::Dynwork];
 
     pub const fn id(self) -> &'static str {
         match self {
             Self::Systemprompt => "systemprompt",
             Self::Graphite => "graphite",
+            Self::Dynwork => "dynwork",
         }
     }
 
@@ -56,6 +69,7 @@ impl Embedded {
         match self {
             Self::Systemprompt => include_str!("../../../themes/systemprompt/theme.json"),
             Self::Graphite => include_str!("../../../themes/graphite/theme.json"),
+            Self::Dynwork => include_str!("../../../themes/dynwork/theme.json"),
         }
     }
 
@@ -71,6 +85,7 @@ impl Embedded {
         match self {
             Self::Systemprompt => &SYSTEMPROMPT,
             Self::Graphite => &NONE,
+            Self::Dynwork => &DYNWORK,
         }
     }
 }

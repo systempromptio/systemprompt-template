@@ -1,0 +1,48 @@
+{
+  "story": "multiselect/disabled",
+  "purpose": "A disabled group keeps its picks and takes no focus.",
+  "nodes": [
+    {
+      "key": "channels",
+      "role": "group",
+      "label": "Channels",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    },
+    {
+      "key": "channels-mail",
+      "role": "switch",
+      "label": "Email",
+      "states": {
+        "disabled": true,
+        "checked": true
+      }
+    },
+    {
+      "key": "channels-chat",
+      "role": "switch",
+      "label": "Chat",
+      "states": {
+        "disabled": true,
+        "checked": true
+      }
+    },
+    {
+      "key": "channels-sms",
+      "role": "switch",
+      "label": "Text message",
+      "states": {
+        "disabled": true,
+        "checked": true
+      }
+    }
+  ],
+  "focus": []
+}

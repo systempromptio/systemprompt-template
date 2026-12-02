@@ -38,6 +38,8 @@ systemprompt-harness-brand = { workspace = true }
 # the reqwest client they run on.
 systemprompt-update = { workspace = true }
 reqwest = { version = "0.13", default-features = false }
+# Why: the discovery document read at the probe, for the instance's version floor.
+systemprompt-client = { workspace = true }
 
 # Why: the system's folder dialog, for choosing the project. The views
 # re-export Rune; the host names it only to turn this feature on.

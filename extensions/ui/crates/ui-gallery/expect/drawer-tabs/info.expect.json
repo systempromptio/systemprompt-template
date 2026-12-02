@@ -1,0 +1,70 @@
+{
+  "story": "drawer-tabs/info",
+  "purpose": "Beside the document, the drawer's tabs over the Info body.",
+  "nodes": [
+    {
+      "key": "drawer",
+      "role": "group",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    },
+    {
+      "key": "main-pane",
+      "role": "main"
+    },
+    {
+      "key": "inspector-divider",
+      "role": "splitter",
+      "label": "Resize inspector"
+    },
+    {
+      "key": "inspector",
+      "role": "region",
+      "label": "Inspector"
+    },
+    {
+      "key": "drawer-tabs",
+      "role": "tab-list",
+      "label": "Document detail views"
+    },
+    {
+      "key": "segment0",
+      "role": "tab",
+      "label": "Info",
+      "states": {
+        "selected": true
+      }
+    },
+    {
+      "key": "segment1",
+      "role": "tab",
+      "label": "Comments"
+    },
+    {
+      "key": "segment2",
+      "role": "tab",
+      "label": "Versions"
+    },
+    {
+      "key": "segment3",
+      "role": "tab",
+      "label": "Proposals"
+    },
+    {
+      "key": "segment4",
+      "role": "tab",
+      "label": "Linked chats"
+    }
+  ],
+  "focus": [
+    "inspector-divider",
+    "segment0"
+  ]
+}

@@ -30,6 +30,7 @@ pub mod feeds;
 pub mod follow;
 pub mod frame_intents;
 pub mod gate;
+pub mod gate_floor;
 pub mod history;
 pub mod instance_down;
 pub mod intents;

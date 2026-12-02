@@ -1,0 +1,21 @@
+{
+  "story": "card-grid/empty",
+  "purpose": "No cards: a line says so.",
+  "nodes": [
+    {
+      "key": "cards",
+      "role": "list",
+      "label": "Documents",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    }
+  ],
+  "focus": []
+}

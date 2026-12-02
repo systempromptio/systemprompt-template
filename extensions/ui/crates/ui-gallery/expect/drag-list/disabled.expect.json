@@ -1,0 +1,53 @@
+{
+  "story": "drag-list/disabled",
+  "purpose": "A disabled list cannot be reordered.",
+  "nodes": [
+    {
+      "key": "steps",
+      "role": "list",
+      "label": "Steps",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    },
+    {
+      "key": "steps-item-step-0",
+      "role": "list-item",
+      "label": "Draft",
+      "states": {
+        "disabled": true
+      }
+    },
+    {
+      "key": "steps-item-step-1",
+      "role": "list-item",
+      "label": "Review",
+      "states": {
+        "disabled": true
+      }
+    },
+    {
+      "key": "steps-item-step-2",
+      "role": "list-item",
+      "label": "Approve",
+      "states": {
+        "disabled": true
+      }
+    },
+    {
+      "key": "steps-item-step-3",
+      "role": "list-item",
+      "label": "Publish",
+      "states": {
+        "disabled": true
+      }
+    }
+  ],
+  "focus": []
+}
