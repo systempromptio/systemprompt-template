@@ -19,6 +19,7 @@ path = "src/main.rs"
 systemprompt-ui-desktop = { path = "../desktop" }
 systemprompt-ui-tour = { workspace = true }
 systemprompt-ui-views = { workspace = true }
+thiserror = { workspace = true }
 systemprompt-harness = { workspace = true, features = ["composition", "client-screens"] }
 systemprompt-harness-brand = { workspace = true }
 systemprompt-engine = { workspace = true }

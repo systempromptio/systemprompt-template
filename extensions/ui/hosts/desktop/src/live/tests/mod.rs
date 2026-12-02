@@ -103,8 +103,13 @@ use systemprompt_ui_views::signin::{AddressProblem, SignInIntent, SignInProblem,
 use systemprompt_ui_views::transcript::RowRef;
 
 use super::effect::Loaded;
+use super::error::LiveError;
 use super::work::WorkEffect;
 use super::{Effect, Event, LiveApp, Start, gate, intents};
+
+pub(super) fn failed(cause: &str) -> LiveError {
+    LiveError::from(std::io::Error::other(cause.to_owned()))
+}
 
 pub(super) fn account(status: AccountStatus) -> AccountsSnapshot {
     let id = AccountId::new("acct-1");
@@ -273,9 +278,9 @@ fn a_failed_send_keeps_the_draft_and_names_the_cause() {
     let mut app = signed_in();
     app.composer.draft = TextEdit::new("Hello");
     intents::composer(&mut app, ComposerIntent::Send);
-    app.on(Event::Started(Err(
-        "the instance refused the session".to_owned()
-    )));
+    app.on(Event::Started(Err(failed(
+        "the instance refused the session",
+    ))));
     assert_eq!(app.composer.draft.text, "Hello");
     assert!(
         matches!(&app.composer.phase, SendPhase::Failed { cause } if cause.contains("refused"))

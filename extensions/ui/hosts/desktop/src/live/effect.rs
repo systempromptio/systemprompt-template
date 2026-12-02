@@ -23,6 +23,7 @@ use super::destinations::drive::{DriveEffect, DriveEvent};
 use super::destinations::governance::{GovernanceEffect, GovernanceEvent};
 use super::destinations::notifications::{NoticeEffect, NoticeEvent};
 use super::edits::{EditsEffect, EditsEvent};
+use super::error::LiveError;
 use super::publishing::{PublishingEffect, PublishingEvent};
 use super::rules::{RulesEffect, RulesEvent};
 use super::settings_agents::{CatalogEffect, CatalogEvent};
@@ -182,28 +183,28 @@ pub enum Event {
         offer: DestinationsModel,
     },
     SignInEnded(SignInOutcome),
-    Trusted(Result<(), String>),
+    Trusted(Result<(), LiveError>),
     Discovered(DestinationsModel),
     // Why: the manifest's extension list for this host, as the sync applied
     // it; `None` while no manifest states one.
     Enabled(Option<Vec<String>>),
-    Sessions(Result<Listed, String>),
+    Sessions(Result<Listed, LiveError>),
     // Why: the folder dialog's answer: a folder, `None` when the person
     // closed it, or why no dialog could show.
-    ProjectChosen(Result<Option<PathBuf>, String>),
+    ProjectChosen(Result<Option<PathBuf>, LiveError>),
     Loaded {
         id: SessionId,
-        result: Result<Loaded, String>,
+        result: Result<Loaded, LiveError>,
     },
     Changes(Vec<Change>),
     Engine(Vec<EngineEvent>),
     // Why: a feed fell behind and dropped items; what is open is read again.
     Lagged,
     Models(Vec<ModelSpec>),
-    Started(Result<Session, String>),
+    Started(Result<Session, LiveError>),
     Sent {
         id: SessionId,
-        result: Result<(), String>,
+        result: Result<(), LiveError>,
     },
     Replied {
         call: String,
@@ -215,17 +216,17 @@ pub enum Event {
     },
     Compacted {
         id: SessionId,
-        result: Result<(), String>,
+        result: Result<(), LiveError>,
     },
     // Why: `Ok(false)` when the store held no such session.
     Deleted {
         id: SessionId,
-        result: Result<bool, String>,
+        result: Result<bool, LiveError>,
     },
-    SignedOut(Result<(), String>),
-    PrefsSaved(Result<(), String>),
+    SignedOut(Result<(), LiveError>),
+    PrefsSaved(Result<(), LiveError>),
     ToastsDue,
     CopiedElapsed(String),
     // Why: why the log folder did not open, if it did not.
-    LogsRevealed(Result<(), String>),
+    LogsRevealed(Result<(), LiveError>),
 }

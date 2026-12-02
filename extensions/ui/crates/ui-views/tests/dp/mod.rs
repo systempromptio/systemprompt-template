@@ -152,7 +152,7 @@ pub(crate) fn sync_held(host: &mut DpHost) {
 // composer's place and focuses it.
 #[expect(
     clippy::needless_pass_by_value,
-    reason = "a callback signature takes it by value"
+    reason = "the views' Dispatch fn pointer hands the intent over by value"
 )]
 fn apply_t(host: &mut DpHost, intent: TranscriptIntent) {
     if let TranscriptIntent::FocusHeld(row) = &intent {
@@ -223,15 +223,9 @@ pub(crate) fn dp_view(host: &DpHost, _: &mut Cx<DpHost>) -> El {
         .children(picker(t, &host.picker, parts, P_HOST))
 }
 
-pub(crate) type View = fn(&DpHost, &mut Cx<DpHost>) -> El;
-
-#[expect(
-    trivial_casts,
-    reason = "the cast names the fn pointer type Rune stores"
-)]
 pub(crate) fn run_at(host: DpHost, size: (f32, f32)) -> Runtime<DpHost> {
     let dark = host.dark;
-    let mut rt = Runtime::new(host, dp_view as View, size, Env::new(dark, 1.0));
+    let mut rt = Runtime::new(host, dp_view, size, Env::new(dark, 1.0));
     rt.frame(0.0);
     rt
 }

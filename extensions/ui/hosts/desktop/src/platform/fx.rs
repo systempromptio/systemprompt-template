@@ -59,7 +59,6 @@ struct Cache {
     fx: FxRenderer,
 }
 
-/// The host's compositor; install it with `App::compositor`.
 #[derive(Default)]
 pub(super) struct Effects {
     cache: Option<Cache>,

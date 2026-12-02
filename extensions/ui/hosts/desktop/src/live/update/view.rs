@@ -18,16 +18,14 @@ use systemprompt_update::UpdatePhase;
 use super::super::{LiveApp, intents};
 use super::Disabled;
 
+systemprompt_ui_views::components::opaque_debug!(BarParts<'_>);
+
 /// The header row's inputs beside the update:
 ///
 /// its model, the status, the session header, the app menu, the page's and the
 /// working pane's layers, the columns' fit its zones line up with and the
 /// divider the pointer holds, what the window's own buttons take at the
 /// trailing edge, and whether motion is reduced.
-#[expect(
-    missing_debug_implementations,
-    reason = "Rune elements and callbacks have no Debug"
-)]
 pub struct BarParts<'a> {
     pub model: &'a TitleBarModel,
     pub status: &'a TitleBarStatus<'a>,

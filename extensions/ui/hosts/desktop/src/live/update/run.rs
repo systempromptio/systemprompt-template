@@ -71,7 +71,7 @@ async fn feed(link: &'static ServiceLink) -> Result<Feed, Failure> {
                 .credentials(&account)
                 .jwt(Freshness::ValidFor(TOKEN_MARGIN))
                 .await
-                .map_err(|e| Failure::Message(e.to_string()))?;
+                .map_err(|e| Failure::shown(&e))?;
             Box::new(BearerAuth::new(jwt.expose()))
         },
         None => Box::new(Anonymous),
@@ -92,7 +92,7 @@ fn http() -> Result<reqwest::Client, Failure> {
     reqwest::Client::builder()
         .user_agent(format!("{BINARY}/{}", identity.version()))
         .build()
-        .map_err(|e| Failure::Message(e.to_string()))
+        .map_err(|e| Failure::shown(&e))
 }
 
 // Why: a download verified on an earlier run is still on disk under the

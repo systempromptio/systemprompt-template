@@ -25,17 +25,15 @@
 //! Rune's default fade. Only the element these helpers name re-enables
 //! motion, with `El::animated_changes`, and that re-enables it for what it
 //! holds too, so its content goes through [`still`] to land at once again.
-//! Under reduced motion (the host sets it each frame, [`set_reduced`]) each
+//! Under reduced motion (the host sets it each frame in the environment) each
 //! of them lands what it holds at once, as [`still`] does.
 
 mod finger;
-mod reduce;
 
 pub use finger::{
     Cover, Flick, dim, dim_level, drawer, drift_offset, keyboard, keyboard_spring, nav, nav_offset,
     push, sheet,
 };
-pub use reduce::{reduced, set_reduced};
 
 use crate::theme::Tokens;
 use crate::theme::rune::{Anim, Beat, Curve, El, LoopSpec, Sequence, Spring, Transition, row};
@@ -255,4 +253,8 @@ pub fn still(el: El) -> El {
 #[must_use]
 pub fn still_root(el: El) -> El {
     el.instant_changes()
+}
+
+fn reduced() -> bool {
+    crate::environment::get().reduced_motion
 }

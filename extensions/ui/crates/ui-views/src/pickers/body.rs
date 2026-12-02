@@ -23,9 +23,6 @@ use crate::transcript::{RowRef, explain};
 // Why: how many lines show before the list scrolls, the palette's nine.
 pub(crate) const VISIBLE: usize = 9;
 
-/// What the parts of the body share: the tokens (owned, since a virtual
-/// row is built later than the view that declares it), the picker, whether
-/// it is the model modal, and the host.
 pub(crate) struct PickerCtx<S> {
     pub t: Rc<Tokens>,
     pub key: String,

@@ -52,7 +52,7 @@ const fn word(choice: ThemeChoice) -> ThemeWord {
 
 #[expect(
     clippy::needless_pass_by_value,
-    reason = "a callback signature takes it by value"
+    reason = "the views' Dispatch fn pointer hands the intent over by value"
 )]
 fn apply(s: &mut PhoneState, intent: SettingsIntent) {
     match intent {

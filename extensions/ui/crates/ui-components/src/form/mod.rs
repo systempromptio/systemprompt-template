@@ -6,9 +6,9 @@
 //!
 //! Submit checks every field and shows an error under each that fails (a
 //! required field left empty, a number that does not parse); when none does it
-//! hands the typed values to the caller and the form is disabled until the
-//! caller clears the submit. The draft lives in the caller's state as a
-//! [`FormDraft`], reached through an access function.
+//! hands the typed values to the caller, and the form is disabled while the
+//! caller marks the draft submitting. The draft lives in the caller's state as
+//! a [`FormDraft`], reached through an access function.
 
 mod draft;
 mod fields;
@@ -68,11 +68,9 @@ pub type OnSubmit<S> = Rc<dyn Fn(&mut S, Vec<(String, FieldValue)>)>;
 /// Hears a select's choice or a checkbox's toggle as it happens.
 pub type OnChange<S> = Rc<dyn Fn(&mut S, &str, FieldValue)>;
 
+crate::opaque_debug!(FormEvents<S>; S);
+
 /// The handlers a form calls.
-#[expect(
-    missing_debug_implementations,
-    reason = "Rune elements and callbacks have no Debug"
-)]
 pub struct FormEvents<S> {
     pub access: Access<S>,
     pub submit: OnSubmit<S>,
@@ -171,7 +169,6 @@ impl FormView {
                 let Some(values) = draft.validate(&specs, &words) else {
                     return;
                 };
-                draft.set_submitting(true);
                 values
             };
             submit(state, values);

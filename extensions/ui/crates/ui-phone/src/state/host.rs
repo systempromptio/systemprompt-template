@@ -121,10 +121,6 @@ impl PhoneState {
     // Why: opens the route a notification or a link names, over its
     // destination so Back lands there. False when it names nothing this
     // phone can open now: signed out, unknown, or not admitted.
-    #[expect(
-        clippy::match_same_arms,
-        reason = "the arms name distinct cases that agree today"
-    )]
     pub fn open_route(&mut self, text: &str) -> bool {
         if self.routes.root() == &Screen::SignIn {
             return false;
@@ -133,8 +129,7 @@ impl PhoneState {
             return false;
         };
         let admitted = match &root {
-            Screen::Approvals => self.admitted.approvals,
-            Screen::Approval(_) => self.admitted.approvals,
+            Screen::Approvals | Screen::Approval(_) => self.admitted.approvals,
             Screen::Runs
             | Screen::Run(_)
             | Screen::StartRun

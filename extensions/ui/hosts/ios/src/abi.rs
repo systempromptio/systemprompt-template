@@ -14,11 +14,9 @@ use systemprompt_ui_components::theme::rune::{AppSpec, TouchPhase, Waker};
 
 use crate::host::{self, Config, Driver, Input};
 
+systemprompt_ui_components::opaque_debug!(SpHost);
+
 /// An app mounted on a layer, behind the pointer the shell holds.
-#[expect(
-    missing_debug_implementations,
-    reason = "Rune elements and callbacks have no Debug"
-)]
 pub struct SpHost {
     pub(crate) driver: Box<dyn Driver>,
 }
@@ -83,11 +81,7 @@ pub(crate) fn text_in(text: *const c_char) -> String {
         .into_owned()
 }
 
-#[expect(
-    clippy::needless_pass_by_value,
-    reason = "a callback signature takes it by value"
-)]
-pub(crate) fn text_out(text: String) -> *mut c_char {
+pub(crate) fn text_out(text: &str) -> *mut c_char {
     CString::new(text.replace('\0', "")).map_or(std::ptr::null_mut(), CString::into_raw)
 }
 
@@ -136,7 +130,7 @@ pub extern "C" fn sp_ui_prewarm(metal: bool) {
 pub extern "C" fn sp_ui_last_error() -> *mut c_char {
     LAST_ERROR
         .with(|slot| slot.borrow_mut().take())
-        .map_or(std::ptr::null_mut(), text_out)
+        .map_or(std::ptr::null_mut(), |error| text_out(&error))
 }
 
 #[unsafe(no_mangle)]

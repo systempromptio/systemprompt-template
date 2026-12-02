@@ -15,7 +15,11 @@ use systemprompt_ui_views::components::theme::rune::{App, AppSpec, Cx, El, Tx, c
 use systemprompt_ui_views::components::theme::{UiTheme, current};
 use systemprompt_ui_views::components::{surface, typography};
 
-use systemprompt_ui_desktop::platform;
+use systemprompt_ui_desktop::live::drive::DriveError;
+use systemprompt_ui_desktop::live::launch::LaunchError;
+use systemprompt_ui_desktop::platform::{self, WindowError};
+
+use crate::cli::CliError;
 
 // Why: flags that make a run headless, so its failure is read on standard
 // error, not in a window.
@@ -25,17 +29,16 @@ const SIZE: (f32, f32) = (460.0, 220.0);
 const OPEN_LOG: &str = "Open log folder";
 const QUIT: &str = "Quit";
 
-/// Why the window did not start, by the step that failed.
-#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
+#[derive(Debug, thiserror::Error)]
 pub(crate) enum StartFailure {
     #[error("the launch arguments were not understood ({0})")]
-    Arguments(String),
+    Arguments(#[source] CliError),
     #[error("its data could not be opened ({0})")]
-    Data(String),
+    Data(#[source] LaunchError),
     #[error("the test driver could not start ({0})")]
-    Driver(String),
+    Driver(#[source] DriveError),
     #[error("the window could not be opened ({0})")]
-    Window(String),
+    Window(#[source] WindowError),
 }
 
 impl StartFailure {
@@ -190,15 +193,14 @@ mod tests {
 
     #[test]
     fn each_failure_reads_as_one_sentence_and_only_the_window_is_undrawable() {
-        let data = StartFailure::Data("the store is locked".to_owned());
+        let data = StartFailure::Data(LaunchError::Twice);
         assert_eq!(
             data.sentence("Harness"),
-            "Harness could not start: its data could not be opened (the store is locked)."
+            "Harness could not start: its data could not be opened (the live app was opened twice)."
         );
         assert!(data.drawable());
-        assert!(StartFailure::Arguments("--brand x".to_owned()).drawable());
-        assert!(StartFailure::Driver("no dir".to_owned()).drawable());
-        assert!(!StartFailure::Window("no display".to_owned()).drawable());
+        assert!(StartFailure::Arguments(CliError::Needs("--brand".to_owned())).drawable());
+        assert!(!StartFailure::Window(WindowError::Rune("no display".to_owned())).drawable());
         assert!(log_line(Some(&PathBuf::from("/logs"))).contains("/logs"));
         assert!(log_line(None).starts_with("No log file"));
     }

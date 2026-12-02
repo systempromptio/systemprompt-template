@@ -90,7 +90,6 @@ fn retry_pending() {
 
 static DRIVE: OnceLock<Drive> = OnceLock::new();
 
-#[expect(clippy::verbose_file_reads, reason = "reads one file whole")]
 fn follow(commands: &Path, handle: &AppHandle<LiveApp>) {
     let mut offset = 0u64;
     let mut pending = String::new();
@@ -104,6 +103,10 @@ fn follow(commands: &Path, handle: &AppHandle<LiveApp>) {
             continue;
         }
         let mut fresh = String::new();
+        #[expect(
+            clippy::verbose_file_reads,
+            reason = "the read starts at the offset the seek moved to, which fs::read_to_string cannot"
+        )]
         let Ok(read) = file.read_to_string(&mut fresh) else {
             continue;
         };
@@ -127,10 +130,6 @@ fn follow(commands: &Path, handle: &AppHandle<LiveApp>) {
 
 // Why: the driven copy starts with its directory made and its command file
 // empty, and a thread follows that file for the life of the process.
-#[expect(
-    clippy::map_err_ignore,
-    reason = "OnceLock::set hands back the rejected value, not a cause"
-)]
 pub fn start(dir: &Path, handle: AppHandle<LiveApp>) -> Result<(), DriveError> {
     std::fs::create_dir_all(dir).map_err(|source| DriveError::Path {
         path: dir.to_path_buf(),
@@ -141,13 +140,14 @@ pub fn start(dir: &Path, handle: AppHandle<LiveApp>) -> Result<(), DriveError> {
         path: commands.clone(),
         source,
     })?;
-    DRIVE
-        .set(Drive {
-            state: dir.join(STATE_FILE),
-            last: Mutex::new(String::new()),
-            pending: Mutex::new(None),
-        })
-        .map_err(|_| DriveError::StartedTwice)?;
+    let drive = Drive {
+        state: dir.join(STATE_FILE),
+        last: Mutex::new(String::new()),
+        pending: Mutex::new(None),
+    };
+    if DRIVE.set(drive).is_err() {
+        return Err(DriveError::StartedTwice);
+    }
     std::thread::Builder::new()
         .name("harness-drive".to_owned())
         .spawn(move || follow(&commands, &handle))

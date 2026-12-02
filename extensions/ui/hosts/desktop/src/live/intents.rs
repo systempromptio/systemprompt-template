@@ -95,7 +95,7 @@ pub fn composer(app: &mut LiveApp, intent: ComposerIntent) {
 
 #[expect(
     clippy::needless_pass_by_value,
-    reason = "a callback signature takes it by value"
+    reason = "the views' Dispatch fn pointer hands the intent over by value"
 )]
 pub fn transcript(app: &mut LiveApp, intent: TranscriptIntent) {
     pressed("transcript", &intent);

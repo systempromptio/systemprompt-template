@@ -15,7 +15,7 @@ use super::super::settings::{
     BRAND_FIXED, BRAND_KEY, OFFERS, SCHEME_KEY, SETTINGS_ID, about_facts, apply, installed_brand,
 };
 use super::super::{Effect, Event, LiveApp, Page, Prefs, Start, intents};
-use super::{account, signed_in};
+use super::{account, failed, signed_in};
 
 fn opened() -> LiveApp {
     let mut app = signed_in();
@@ -56,9 +56,9 @@ fn the_instance_button_opens_the_account_and_sign_out_reaches_the_accounts() {
     assert_eq!(app.account_facts().host, "https://acme.example");
     apply(&mut app, SettingsIntent::SignOut);
     assert!(matches!(&app.take_effects()[..], [Effect::SignOut(id)] if id.as_str() == "acct-1"));
-    app.on(Event::SignedOut(Err(
-        "the credential store is locked".to_owned()
-    )));
+    app.on(Event::SignedOut(Err(failed(
+        "the credential store is locked",
+    ))));
     assert!(
         app.settings
             .failure
@@ -100,7 +100,7 @@ fn a_scheme_that_could_not_be_written_goes_back_with_its_cause() {
     apply(&mut app, SettingsIntent::SetTheme(ThemeChoice::Light));
     assert!(!app.dark(true));
     app.take_effects();
-    app.on(Event::PrefsSaved(Err("the disk is full".to_owned())));
+    app.on(Event::PrefsSaved(Err(failed("the disk is full"))));
     assert_eq!(app.settings.theme, ThemeChoice::System);
     assert!(
         matches!(app.settings.saves.get(SCHEME_KEY), SaveState::Refused { cause } if cause.contains("full"))

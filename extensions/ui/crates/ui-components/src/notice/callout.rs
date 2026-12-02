@@ -27,11 +27,9 @@ impl CalloutTone {
     }
 }
 
+crate::opaque_debug!(Callout);
+
 /// A title, the cause, the next step and one action, in a toned box.
-#[expect(
-    missing_debug_implementations,
-    reason = "Rune elements and callbacks have no Debug"
-)]
 pub struct Callout {
     key: String,
     tone: CalloutTone,

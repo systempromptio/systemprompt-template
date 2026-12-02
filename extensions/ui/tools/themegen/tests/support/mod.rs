@@ -113,10 +113,6 @@ pub(crate) fn declarations(text: &str) -> Vec<Declaration> {
 }
 
 // Why: The template's token stylesheets: the sets the alias table must cover.
-#[expect(
-    clippy::case_sensitive_file_extension_comparisons,
-    reason = "the generated file names are lower-case"
-)]
 pub(crate) fn template_token_files() -> Result<Vec<PathBuf>, String> {
     let css = repo_root().join("storage/files/css");
     let mut files: Vec<PathBuf> = ["tokens.css", "variables.css", "page-tokens.css"]
@@ -130,7 +126,8 @@ pub(crate) fn template_token_files() -> Result<Vec<PathBuf>, String> {
         let is_token = path
             .file_name()
             .and_then(|name| name.to_str())
-            .is_some_and(|name| name.starts_with("01-tokens-") && name.ends_with(".css"));
+            .is_some_and(|name| name.starts_with("01-tokens-"))
+            && path.extension().is_some_and(|e| e == "css");
         if is_token {
             admin_files.push(path);
         }

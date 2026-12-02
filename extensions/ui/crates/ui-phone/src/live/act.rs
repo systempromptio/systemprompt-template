@@ -48,9 +48,8 @@ pub(super) fn id<T, E>(parsed: Result<T, E>) -> Result<T, MobileError> {
 }
 
 #[expect(
-    clippy::significant_drop_tightening,
     clippy::too_many_lines,
-    reason = "one element tree or match, read top to bottom; the guard covers the whole update on purpose"
+    reason = "the guard covers the whole update on purpose"
 )]
 async fn run(inner: &Arc<Inner>, intent: Intent) -> Result<(), MobileError> {
     match intent {
@@ -123,7 +122,9 @@ async fn run(inner: &Arc<Inner>, intent: Intent) -> Result<(), MobileError> {
         Intent::CloseRun => {
             let mut surfaces = inner.surfaces();
             surfaces.run = None;
-            if let Some(watch) = surfaces.detail_watches.run.take() {
+            let watch = surfaces.detail_watches.run.take();
+            drop(surfaces);
+            if let Some(watch) = watch {
                 watch.cancel();
             }
             Ok(())
@@ -244,26 +245,20 @@ async fn refresh(inner: &Arc<Inner>, screen: &Screen) -> Result<(), MobileError>
     }
 }
 
-#[expect(
-    clippy::significant_drop_tightening,
-    reason = "the guard covers the whole update on purpose"
-)]
 async fn open_run(inner: &Arc<Inner>, context: String) -> Result<(), MobileError> {
     let context = id(ContextId::try_new(context))?;
     let run = surface(inner, |s| s.runs.as_ref())?.open(context).await?;
     let watch = run.watch(Sink::of(inner)).await?;
     let mut surfaces = inner.surfaces();
     surfaces.run = Some(run);
-    if let Some(old) = surfaces.detail_watches.run.replace(watch) {
+    let old = surfaces.detail_watches.run.replace(watch);
+    drop(surfaces);
+    if let Some(old) = old {
         old.cancel();
     }
     Ok(())
 }
 
-#[expect(
-    clippy::significant_drop_tightening,
-    reason = "the guard covers the whole update on purpose"
-)]
 async fn follow_conversation(
     inner: &Arc<Inner>,
     conversation: Arc<systemprompt_mobile::ChatConversation>,
@@ -271,7 +266,9 @@ async fn follow_conversation(
     let watch = conversation.watch(Sink::of(inner)).await?;
     let mut surfaces = inner.surfaces();
     surfaces.conversation = Some(conversation);
-    if let Some(old) = surfaces.detail_watches.conversation.replace(watch) {
+    let old = surfaces.detail_watches.conversation.replace(watch);
+    drop(surfaces);
+    if let Some(old) = old {
         old.cancel();
     }
     Ok(())

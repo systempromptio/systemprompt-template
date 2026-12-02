@@ -12,6 +12,7 @@ use systemprompt_ui_views::frame::work::{DestinationView, WorkIntent, WorkSubjec
 use systemprompt_ui_views::notifications::{NoticeMark, NotificationIntent};
 use systemprompt_ui_views::transcript::RowRef;
 
+use super::super::error::LiveError;
 use super::super::{Effect, Event, LiveApp, work};
 use super::brain::BrainEffect;
 use super::notice_rows::{Lead, lead};
@@ -198,7 +199,7 @@ impl LiveApp {
                 }
             },
             NoticeEvent::Older(Err(cause)) => {
-                self.notices.action_failed = Some(cause);
+                self.notices.action_failed = Some(cause.to_string());
                 self.notices.retry = Some(Retry::Older);
             },
         }
@@ -219,11 +220,11 @@ pub async fn run(handle: NotificationsHandle, effect: NoticeEffect) -> Event {
             };
             NoticeEvent::Marked {
                 row,
-                result: result.map_err(|e| e.to_string()),
+                result: result.map_err(LiveError::from),
             }
         },
         NoticeEffect::LoadOlder => {
-            NoticeEvent::Older(handle.load_older().await.map_err(|e| e.to_string()))
+            NoticeEvent::Older(handle.load_older().await.map_err(LiveError::from))
         },
     };
     Event::Notifications(heard)

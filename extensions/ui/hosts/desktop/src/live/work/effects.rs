@@ -26,6 +26,7 @@ use super::super::Event;
 use super::super::composer::deliver;
 use super::super::destinations::drive::DriveProblem;
 use super::super::effect::Outgoing;
+use super::super::error::LiveError;
 use super::super::runner::ServiceLink;
 
 // Why: the status the Drive gives a proposal that still waits on a person.
@@ -65,7 +66,7 @@ pub enum WorkEvent {
     DocumentLive(DocumentLiveEvent),
     Artifacts {
         session: SessionId,
-        result: Result<Vec<Artifact>, String>,
+        result: Result<Vec<Artifact>, LiveError>,
     },
     ArtifactChanged(Artifact),
     ArtifactRemoved {
@@ -74,7 +75,7 @@ pub enum WorkEvent {
     },
     FormSent {
         artifact: String,
-        result: Result<(), String>,
+        result: Result<(), LiveError>,
     },
 }
 
@@ -107,12 +108,8 @@ fn problem(error: &DriveError) -> DriveProblem {
     DriveProblem::Failed(DriveFailure::from(error))
 }
 
-#[expect(
-    clippy::map_err_ignore,
-    reason = "OnceLock::set hands back the rejected value, not a cause"
-)]
 fn document_id(document: &str) -> Result<DocumentId, DriveProblem> {
-    DocumentId::try_new(document.to_owned()).map_err(|_| INVALID)
+    DocumentId::try_new(document.to_owned()).map_err(|_invalid| INVALID)
 }
 
 async fn proposals(
@@ -185,7 +182,7 @@ pub fn run(link: &'static ServiceLink, effect: WorkEffect) {
             WorkEvent::Proposals { document, result }
         }),
         WorkEffect::LoadArtifacts(session) => spawn(link, async move {
-            let result = s.store.artifacts(&session).map_err(|e| e.to_string());
+            let result = s.store.artifacts(&session).map_err(LiveError::from);
             WorkEvent::Artifacts { session, result }
         }),
         WorkEffect::SubmitForm {

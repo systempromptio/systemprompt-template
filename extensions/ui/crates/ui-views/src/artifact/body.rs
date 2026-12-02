@@ -63,42 +63,52 @@ pub(super) fn body<S: 'static>(
         ArtifactBody::Form {
             fields,
             submit_label,
-        } => {
-            let words = FormWords {
-                submit: strings::SUBMIT.to_owned(),
-                required: strings::REQUIRED.to_owned(),
-                not_a_number: strings::NOT_A_NUMBER.to_owned(),
-            };
-            FormView::new(key, title, words)
-                .fields(fields.iter().map(field).collect())
-                .submit_label(submit_label.clone())
-                .submit_key(SUBMIT_KEY)
-                .view(t, draft, layer, events(view, host))
-        },
+        } => FormView::new(key, title, form_words())
+            .fields(fields.iter().map(field).collect())
+            .submit_label(submit_label.clone())
+            .submit_key(SUBMIT_KEY)
+            .view(t, draft, layer, events(host)),
     }
 }
 
-fn events<S: 'static>(view: &ArtifactView, host: ArtifactHost<S>) -> FormEvents<S> {
+fn form_words() -> FormWords {
+    FormWords {
+        submit: strings::SUBMIT.to_owned(),
+        required: strings::REQUIRED.to_owned(),
+        not_a_number: strings::NOT_A_NUMBER.to_owned(),
+    }
+}
+
+fn events<S: 'static>(host: ArtifactHost<S>) -> FormEvents<S> {
     let ArtifactHost { draft, send } = host;
-    let (id, version) = (view.id.clone(), view.version);
     FormEvents {
         access: draft,
-        submit: Rc::new(move |state: &mut S, values: Vec<(String, FieldValue)>| {
-            let submission = FormSubmission {
-                artifact_id: ArtifactId::new(id.clone()),
-                version,
-                values: values
-                    .into_iter()
-                    .map(|(key, value)| FormValue {
-                        key,
-                        value: cell(value),
-                    })
-                    .collect(),
-            };
-            send(state, ArtifactIntent::Submit(submission));
-        }),
+        submit: Rc::new(move |state: &mut S, _| send(state, ArtifactIntent::Submit)),
         change: None,
     }
+}
+
+#[must_use]
+pub fn submission(view: &ArtifactView, draft: &mut FormDraft) -> Option<FormSubmission> {
+    let ArtifactBody::Form { fields, .. } = &view.body else {
+        return None;
+    };
+    if draft.submitting() {
+        return None;
+    }
+    let specs: Vec<form::FormField> = fields.iter().map(field).collect();
+    let values = draft.validate(&specs, &form_words())?;
+    Some(FormSubmission {
+        artifact_id: ArtifactId::new(view.id.clone()),
+        version: view.version,
+        values: values
+            .into_iter()
+            .map(|(key, value)| FormValue {
+                key,
+                value: cell(value),
+            })
+            .collect(),
+    })
 }
 
 // Why: a cell as the table shows it: a figure in the table's number form,

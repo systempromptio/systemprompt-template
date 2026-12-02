@@ -32,7 +32,15 @@ struct Args {
     self_test: bool,
 }
 
-fn args() -> Result<Args, String> {
+#[derive(Debug, thiserror::Error)]
+enum ArgsError {
+    #[error("{0} needs a value")]
+    Needs(String),
+    #[error("unknown argument {0}")]
+    Unknown(String),
+}
+
+fn args() -> Result<Args, ArgsError> {
     let mut a = Args {
         out: None,
         budgets: None,
@@ -41,13 +49,13 @@ fn args() -> Result<Args, String> {
     };
     let mut it = env::args().skip(1);
     while let Some(arg) = it.next() {
-        let mut value = || it.next().ok_or_else(|| format!("{arg} needs a value"));
+        let mut value = || it.next().ok_or_else(|| ArgsError::Needs(arg.clone()));
         match arg.as_str() {
             "--out" => a.out = Some(PathBuf::from(value()?)),
             "--budgets" => a.budgets = Some(PathBuf::from(value()?)),
             "--flow" => a.only.push(value()?),
             "--self-test" => a.self_test = true,
-            _ => return Err(format!("unknown argument {arg}")),
+            _ => return Err(ArgsError::Unknown(arg)),
         }
     }
     Ok(a)

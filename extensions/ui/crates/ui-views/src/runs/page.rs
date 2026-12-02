@@ -166,20 +166,10 @@ fn rows_or_empty(t: &Tokens, words: &PageWords<'_>, size: SizeClass, rows: Vec<E
     rows
 }
 
-#[expect(
-    clippy::needless_pass_by_value,
-    reason = "a callback signature takes it by value"
-)]
-pub(super) fn two_line(
-    t: &Tokens,
-    key: String,
-    title: String,
-    meta: String,
-    size: SizeClass,
-) -> El {
+pub(super) fn two_line(t: &Tokens, key: &str, title: String, meta: String, size: SizeClass) -> El {
     let s = &t.layout.space;
     row()
-        .key(key.clone())
+        .key(key.to_owned())
         .w_full()
         .min_h(two_line_height(t, size))
         .px(s.sm)

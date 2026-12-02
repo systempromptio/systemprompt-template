@@ -25,11 +25,9 @@ use crate::theme::rune::{Drag, El, Key, KeyEvent, Phase, col, el, row};
 type Access<S> = Rc<dyn for<'a> Fn(&'a mut S) -> &'a mut PaneState>;
 type Pane = Box<dyn FnOnce(&Tokens) -> (El, El)>;
 
+crate::opaque_debug!(SplitPane);
+
 /// A main pane and the panes beside it.
-#[expect(
-    missing_debug_implementations,
-    reason = "Rune elements and callbacks have no Debug"
-)]
 pub struct SplitPane {
     key: String,
     main: El,

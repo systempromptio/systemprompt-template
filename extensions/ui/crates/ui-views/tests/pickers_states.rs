@@ -43,6 +43,7 @@ fn ready_lists_every_model_in_a_dialog() {
             material: false,
             translucent: true,
             effects: false,
+            reduced_motion: false,
         },
     );
     for (brand, dark, size) in matrix() {

@@ -80,11 +80,9 @@ pub const fn corners(t: &Tokens, notch: Notch) -> [f32; 4] {
     }
 }
 
+crate::opaque_debug!(Surface);
+
 /// A box on the elevation scale, holding any children.
-#[expect(
-    missing_debug_implementations,
-    reason = "Rune elements and callbacks have no Debug"
-)]
 pub struct Surface {
     key: String,
     elevation: Elevation,

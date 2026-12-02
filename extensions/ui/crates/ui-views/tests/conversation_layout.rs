@@ -182,6 +182,7 @@ fn where_effects_run_the_home_page_still_holds_nothing_that_loops() {
         material: false,
         translucent: true,
         effects: true,
+        reduced_motion: false,
     });
     let mut host = SessionHost::sized(BRAND, false, DESKTOP);
     host.empty = true;

@@ -10,14 +10,14 @@ use systemprompt_ui_views::signin::SignInStage;
 use systemprompt_ui_views::transcript::Load;
 
 use super::effect::{Listed, Loaded};
+use super::error::LiveError;
 use super::publishing::PublishingEffect;
 use super::{Admissions, Effect, Event, Gate, LiveApp, gate, links, work};
 
 impl LiveApp {
     #[expect(
-        clippy::match_same_arms,
         clippy::too_many_lines,
-        reason = "one element tree or match, read top to bottom; the arms name distinct cases that agree today"
+        reason = "the arms name distinct cases that agree today"
     )]
     pub fn on(&mut self, event: Event) {
         match event {
@@ -66,7 +66,9 @@ impl LiveApp {
                 }
             },
             Event::ProjectChosen(Ok(None)) => {},
-            Event::ProjectChosen(Err(cause)) => self.composer.failed(cause),
+            Event::ProjectChosen(Err(cause)) | Event::Started(Err(cause)) => {
+                self.composer.failed(cause.to_string());
+            },
             Event::Loaded { id, result } => {
                 if self.current() == Some(&id) {
                     self.loaded(result);
@@ -103,11 +105,10 @@ impl LiveApp {
                 self.models = models;
             },
             Event::Started(Ok(session)) => self.started(session),
-            Event::Started(Err(cause)) => self.composer.failed(cause),
             Event::Sent {
                 id,
                 result: Err(cause),
-            } => self.send_failed(&id, cause),
+            } => self.send_failed(&id, cause.to_string()),
             Event::Sent { result: Ok(()), .. } => self.composer.accepted(),
             Event::Replied { call, accepted } => self.replied(&call, accepted),
             Event::Answered { call, accepted } => self.answered(&call, accepted),
@@ -177,12 +178,12 @@ impl LiveApp {
         }
     }
 
-    fn listed(&mut self, result: Result<Listed, String>) {
+    fn listed(&mut self, result: Result<Listed, LiveError>) {
         self.listing = false;
         let Listed { roots, children } = match result {
             Ok(listed) => listed,
             Err(cause) => {
-                self.list_failed = Some(cause);
+                self.list_failed = Some(cause.to_string());
                 return;
             },
         };
@@ -194,7 +195,7 @@ impl LiveApp {
         }
     }
 
-    fn loaded(&mut self, result: Result<Loaded, String>) {
+    fn loaded(&mut self, result: Result<Loaded, LiveError>) {
         let Some(open) = self.open.as_mut() else {
             return;
         };
@@ -209,7 +210,9 @@ impl LiveApp {
             },
             Err(cause) => {
                 open.reading = false;
-                self.transcript.load = Load::Failed { cause };
+                self.transcript.load = Load::Failed {
+                    cause: cause.to_string(),
+                };
             },
         }
     }

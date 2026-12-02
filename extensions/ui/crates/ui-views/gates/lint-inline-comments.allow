@@ -1,11 +1,3 @@
 # Temporary: the violations present when this gate landed (standards pass,
 # 2026-12). Fix one and delete its line; a line no hit uses fails the gate.
-src/frame/layers.rs
-src/frame/menubar.rs
-src/frame/menubar_items.rs
-src/frame/titlebar_zones.rs
-src/frame/work/pane.rs
-src/notifications/bindings.rs
 src/runs/page.rs
-src/settings/mod.rs
-src/settings/page.rs

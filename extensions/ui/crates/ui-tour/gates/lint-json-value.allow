@@ -1,5 +1,4 @@
-# Temporary: the violations present when this gate landed (standards pass,
-# 2026-12). Fix one and delete its line; a line no hit uses fails the gate.
+# JSON: the accessibility tree is Rune's own JSON dump; these walk and record it.
 src/capture.rs
 src/expect.rs
 src/files.rs

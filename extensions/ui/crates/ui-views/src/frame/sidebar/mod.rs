@@ -34,16 +34,14 @@ use super::account_menu::{AccountMenu, account_with_menu};
 use super::status::account;
 use super::{Dispatch, SizeClass, TitleBarStatus, strings};
 
+systemprompt_ui_components::opaque_debug!(SidebarParts<'_>);
+
 /// What the sidebar shows beside the session list:
 ///
 /// the destinations at its foot, the caller's search field and its filter, the
 /// account row's instance and sync state, and `failed`: the cause when the
 /// session list did not load, which replaces the list with one muted line and a
 /// Retry.
-#[expect(
-    missing_debug_implementations,
-    reason = "Rune elements and callbacks have no Debug"
-)]
 pub struct SidebarParts<'a> {
     pub destinations: &'a [Destination],
     pub search: Option<El>,

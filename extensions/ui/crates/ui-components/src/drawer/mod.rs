@@ -44,11 +44,9 @@ impl DrawerSide {
     }
 }
 
+crate::opaque_debug!(Drawer<S>; S);
+
 /// A drawer's panel and scrim, mounted in the overlay layer.
-#[expect(
-    missing_debug_implementations,
-    reason = "Rune elements and callbacks have no Debug"
-)]
 pub struct Drawer<S> {
     key: String,
     label: String,

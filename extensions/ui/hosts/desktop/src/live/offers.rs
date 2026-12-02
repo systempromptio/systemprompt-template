@@ -12,6 +12,7 @@ use systemprompt_ui_views::composer::ComposerOffers;
 use systemprompt_ui_views::pickers::{PickerKind, PickerList, command_items, file_items};
 
 use super::LiveApp;
+use super::error::LiveError;
 
 pub const OFFERS: ComposerOffers = ComposerOffers::ALL;
 
@@ -29,18 +30,15 @@ const SKIPPED: &[&str] = &[
     "build",
 ];
 
-pub const NO_PROJECT: &str = "Choose a project folder first";
-
 // Why: blocking; run on the runtime's blocking pool. Paths are relative to
 // `root`, as the engine resolves an attachment against the session's folder.
-pub fn project_files(root: &Path) -> Result<Vec<PathBuf>, String> {
+pub fn project_files(root: &Path) -> Result<Vec<PathBuf>, LiveError> {
     let mut found = Vec::new();
     let mut waiting = VecDeque::from([PathBuf::new()]);
     while let Some(relative) = waiting.pop_front() {
-        let entries = std::fs::read_dir(root.join(&relative)).map_err(|e| e.to_string());
-        let entries = match entries {
+        let entries = match std::fs::read_dir(root.join(&relative)) {
             Ok(entries) => entries,
-            Err(cause) if relative.as_os_str().is_empty() => return Err(cause),
+            Err(cause) if relative.as_os_str().is_empty() => return Err(cause.into()),
             Err(_) => continue,
         };
         let mut names: Vec<(PathBuf, bool)> = entries
@@ -94,7 +92,7 @@ impl LiveApp {
             None => PickerList::Loading,
             Some(Ok(items)) => PickerList::Ready(items),
             Some(Err(cause)) => PickerList::Failed {
-                cause: cause.clone(),
+                cause: cause.to_string(),
             },
         })
     }

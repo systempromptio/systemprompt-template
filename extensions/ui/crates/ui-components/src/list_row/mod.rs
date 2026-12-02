@@ -15,12 +15,10 @@ use crate::typography::TextRole;
 
 type Attach<T> = Box<dyn FnOnce(T) -> T>;
 
+crate::opaque_debug!(ListRow);
+
 /// A list row. With a press handler and not disabled it is a tab stop that
 /// Enter and Space activate.
-#[expect(
-    missing_debug_implementations,
-    reason = "Rune elements and callbacks have no Debug"
-)]
 pub struct ListRow {
     key: String,
     title: String,

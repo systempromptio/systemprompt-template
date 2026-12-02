@@ -146,10 +146,13 @@ fn the_session_decisions_are_drawn_newest_first_and_another_session_is_dropped()
         },
         at: Utc::now(),
     };
-    state.settle(Some(session(2)), Ok(read(Vec::new(), vec![denied.clone()])));
+    state.settle(
+        Some(&session(2)),
+        Ok(read(Vec::new(), vec![denied.clone()])),
+    );
     assert_eq!(state.load(Utc::now()), PageLoad::Loading);
     state.settle(
-        Some(open),
+        Some(&open),
         Ok(read(
             vec![Rule::new("read", "*", Action::Allow)],
             vec![denied],
@@ -232,7 +235,7 @@ fn a_decision_row_opens_that_decision_in_the_working_pane() {
     };
     app.governance.begin(Some(open.clone()));
     app.governance
-        .settle(Some(open), Ok(read(Vec::new(), vec![denied])));
+        .settle(Some(&open), Ok(read(Vec::new(), vec![denied])));
     let model = app
         .governance
         .model(DestinationAdmission::Admitted, line(), Utc::now());

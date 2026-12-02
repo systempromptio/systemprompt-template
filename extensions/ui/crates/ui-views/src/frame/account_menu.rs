@@ -28,6 +28,14 @@ pub struct AccountMenu<S> {
     pub access: MenuAccess<S>,
 }
 
+impl<S> Clone for AccountMenu<S> {
+    fn clone(&self) -> Self {
+        *self
+    }
+}
+
+impl<S> Copy for AccountMenu<S> {}
+
 fn choice<S: 'static>(
     key: &str,
     label: &str,
@@ -44,10 +52,6 @@ fn choice<S: 'static>(
 // Why: Settings opens the account section, as the instance control did;
 // Switch instance is the sign-in at the instance step, as Settings' own
 // Switch instance is.
-#[expect(
-    clippy::needless_pass_by_value,
-    reason = "a callback signature takes it by value"
-)]
 pub(crate) fn account_with_menu<S: 'static>(
     t: &Tokens,
     status: &TitleBarStatus<'_>,

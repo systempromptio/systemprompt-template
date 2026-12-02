@@ -100,19 +100,17 @@ fn selecting_a_pane_tab_opens_it_in_the_pane() {
     );
 }
 
-#[expect(
-    clippy::option_option,
-    reason = "the outer None is no layer, the inner None no badge"
-)]
-fn inbox_badge(app: &LiveApp) -> Option<Option<usize>> {
+fn inbox_badge(app: &LiveApp) -> Option<usize> {
     let t = current().tokens(false);
-    layers::pane(app, t, SizeClass::Regular).and_then(|layer| {
-        layer
-            .tabs
-            .into_iter()
-            .find(|tab| tab.key == "pane.notifications")
-            .map(|tab| tab.badge)
-    })
+    layers::pane(app, t, SizeClass::Regular)
+        .and_then(|layer| {
+            layer
+                .tabs
+                .into_iter()
+                .find(|tab| tab.key == "pane.notifications")
+        })
+        .unwrap_or_else(|| panic!("the pane has no inbox tab"))
+        .badge
 }
 
 #[test]
@@ -122,8 +120,8 @@ fn the_inbox_tab_badge_is_the_unread_count_and_absent_at_zero() {
     let two = vec![fed(1, false), fed(2, false)];
     app.on(Event::Notifications(NoticeEvent::Inbox(inbox_of(two))));
     assert_eq!(unread_count(&app), 2);
-    assert_eq!(inbox_badge(&app), Some(Some(2)));
+    assert_eq!(inbox_badge(&app), Some(2));
     let read = vec![fed(1, true), fed(2, true)];
     app.on(Event::Notifications(NoticeEvent::Inbox(inbox_of(read))));
-    assert_eq!(inbox_badge(&app), Some(None));
+    assert_eq!(inbox_badge(&app), None);
 }

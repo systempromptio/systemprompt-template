@@ -42,9 +42,11 @@ pub(crate) fn diff(t: &Tokens, g: &Gallery) -> El {
     )
 }
 
-#[expect(clippy::format_collect, reason = "test input text")]
 fn modified() -> DiffFile {
-    let old: String = (1..=40).map(|i| format!("line {i}\n")).collect();
+    let old: String = (1..=40).fold(String::new(), |mut all, i| {
+        all.push_str(&format!("line {i}\n"));
+        all
+    });
     let new = old.replace("line 20\n", "line twenty\n");
     DiffFile::new("src/a.rs", DiffStatus::Modified).contents(old, new)
 }

@@ -11,11 +11,9 @@ pub enum Reach {
     Palette(&'static str),
 }
 
+systemprompt_ui_components::opaque_debug!(Make<I>; I);
+
 /// An intent as a table holds it: whole, or made from the row it acts on.
-#[expect(
-    missing_debug_implementations,
-    reason = "Rune elements and callbacks have no Debug"
-)]
 pub enum Make<I> {
     Plain(I),
     Targeted(Box<dyn Fn(RowRef) -> I>),
@@ -38,11 +36,9 @@ impl IntoMake<Self> for TranscriptIntent {
     }
 }
 
+systemprompt_ui_components::opaque_debug!(Binding<I>; I);
+
 /// One entry of an intent table.
-#[expect(
-    missing_debug_implementations,
-    reason = "Rune elements and callbacks have no Debug"
-)]
 pub struct Binding<I> {
     pub make: Make<I>,
     pub reach: Reach,

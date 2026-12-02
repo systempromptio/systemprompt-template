@@ -30,7 +30,7 @@ pub enum Mode {
 const fn subject(story: &Story) -> Subject<'static> {
     Subject {
         id: story.id,
-        subject: story.subject,
+        element: story.subject,
         purpose: story.purpose,
     }
 }

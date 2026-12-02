@@ -11,11 +11,9 @@ use crate::theme::rune_kit::{Menu as KitMenu, MenuEntry as KitMenuEntry, MenuIte
 
 type Attach<T> = Box<dyn FnOnce(T) -> T>;
 
+crate::opaque_debug!(MenuItem);
+
 /// A command in a [`Menu`]. `checked` makes it a checkable item.
-#[expect(
-    missing_debug_implementations,
-    reason = "Rune elements and callbacks have no Debug"
-)]
 pub struct MenuItem {
     key: String,
     label: String,
@@ -174,12 +172,10 @@ impl MenuItem {
     }
 }
 
+crate::opaque_debug!(MenuEntry);
+
 /// One line of a [`Menu`]. A separator carries its own key so a reader
 /// and a test can find it.
-#[expect(
-    missing_debug_implementations,
-    reason = "Rune elements and callbacks have no Debug"
-)]
 pub enum MenuEntry {
     Item(Box<MenuItem>),
     Separator(String),
@@ -194,11 +190,9 @@ impl MenuEntry {
     }
 }
 
+crate::opaque_debug!(Menu);
+
 /// A trigger and the commands it opens.
-#[expect(
-    missing_debug_implementations,
-    reason = "Rune elements and callbacks have no Debug"
-)]
 pub struct Menu {
     key: String,
     label: String,

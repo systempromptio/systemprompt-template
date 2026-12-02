@@ -6,14 +6,12 @@ use crate::error::Error;
 
 const SOURCE: &str = include_str!("placement.list");
 
-/// One web token file and the names it lists, in order.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct WebFile {
     pub path: String,
     pub names: Vec<String>,
 }
 
-/// A layout constant and the file that defines it today.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct LayoutName {
     pub name: String,

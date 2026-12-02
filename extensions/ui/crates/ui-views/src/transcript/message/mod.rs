@@ -29,16 +29,12 @@ use systemprompt_ui_components::size_class::SizeClass;
 // so the two voices read apart at a glance.
 const BUBBLE_SHARE: f32 = 0.8;
 
-#[expect(
-    clippy::needless_pass_by_value,
-    reason = "a callback signature takes it by value"
-)]
 pub(crate) fn user<S: 'static>(
     ctx: &Ctx<'_, S>,
     text_body: &str,
     files: &[String],
     (ago, at): (&str, &str),
-    fold: Fold,
+    fold: &Fold,
 ) -> El {
     let Ctx { t, size, .. } = *ctx;
     let k = &t.kit;
@@ -67,7 +63,7 @@ pub(crate) fn user<S: 'static>(
                     .clip_fade(s.none, s.none, s.none, s.lg);
             }
             bubble = bubble.child(look::fold(t, window)).child(
-                systemprompt_ui_components::motion::still(fold::more(ctx, &fold)),
+                systemprompt_ui_components::motion::still(fold::more(ctx, fold)),
             );
         } else {
             bubble = bubble.child(words);
@@ -111,8 +107,7 @@ pub(crate) fn user<S: 'static>(
         )
 }
 
-/// An assistant reply as a row draws it: its key, the message id its hover
-/// group shares, the markdown so far and whether it is still streaming.
+#[derive(Clone, Copy)]
 pub(crate) struct AssistantReply<'a> {
     pub key: &'a str,
     pub message: &'a str,
@@ -121,10 +116,6 @@ pub(crate) struct AssistantReply<'a> {
     pub agent: Option<&'a str>,
 }
 
-#[expect(
-    clippy::needless_pass_by_value,
-    reason = "a callback signature takes it by value"
-)]
 pub(crate) fn assistant<S: 'static>(t: &Tokens, size: SizeClass, reply: AssistantReply<'_>) -> El {
     let AssistantReply {
         key,

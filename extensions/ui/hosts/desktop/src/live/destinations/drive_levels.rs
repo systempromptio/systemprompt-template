@@ -1,8 +1,8 @@
 //! The Drive's folder tree, read one level at a time.
 //!
-//! The instance lists the folders under one parent per read, so a folder opened reads its own
-//! subfolders and documents, and a reload reads the root and every open
-//! folder again, keeping what is open open.
+//! The instance lists the folders under one parent per read, so a folder opened
+//! reads its own subfolders and documents, and a reload reads the root and
+//! every open folder again, keeping what is open open.
 
 use std::collections::{HashMap, HashSet};
 

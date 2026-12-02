@@ -20,7 +20,7 @@ use super::super::toasts::{
 };
 use super::super::{Effect, Event, LiveApp, intents};
 use super::sessions::row;
-use super::{session, signed_in};
+use super::{failed, session, signed_in};
 
 fn two_open() -> LiveApp {
     let mut app = signed_in();
@@ -45,7 +45,7 @@ fn a_send_that_failed_off_screen_is_a_toast_that_opens_its_session() {
     let mut app = two_open();
     app.on(Event::Sent {
         id: session(1),
-        result: Err("the engine stopped".to_owned()),
+        result: Err(failed("the engine stopped")),
     });
     let (id, title) = first_toast(&app);
     assert_eq!(title, SEND_FAILED);
@@ -68,7 +68,7 @@ fn a_send_that_failed_on_the_open_session_stays_in_the_composers_place() {
     let mut app = two_open();
     app.on(Event::Sent {
         id: session(2),
-        result: Err("the engine stopped".to_owned()),
+        result: Err(failed("the engine stopped")),
     });
     // Why: the failure takes the composer's place as its notice (F-D29).
     assert!(matches!(
@@ -84,7 +84,7 @@ fn a_delete_that_failed_off_screen_is_a_toast() {
     let mut app = two_open();
     app.on(Event::Deleted {
         id: session(1),
-        result: Err("locked".to_owned()),
+        result: Err(failed("locked")),
     });
     let (id, title) = first_toast(&app);
     assert_eq!(title, DELETE_FAILED);
@@ -97,9 +97,9 @@ fn a_delete_that_failed_off_screen_is_a_toast() {
 #[test]
 fn a_refused_sign_out_away_from_settings_opens_the_account_section() {
     let mut app = signed_in();
-    app.on(Event::SignedOut(Err(
-        "the credential store is locked".to_owned()
-    )));
+    app.on(Event::SignedOut(Err(failed(
+        "the credential store is locked",
+    ))));
     let (id, title) = first_toast(&app);
     assert_eq!(title, SIGN_OUT_FAILED);
     toasts::open(&mut app, id);
@@ -110,7 +110,7 @@ fn a_refused_sign_out_away_from_settings_opens_the_account_section() {
 #[test]
 fn a_toast_leaves_at_its_timeout() {
     let mut app = signed_in();
-    app.on(Event::SignedOut(Err("locked".to_owned())));
+    app.on(Event::SignedOut(Err(failed("locked"))));
     let deadline = app
         .toasts
         .queue

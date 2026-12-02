@@ -9,7 +9,7 @@ use systemprompt_ui_tour::probe::{find, has, tokens};
 use systemprompt_ui_views::artifact::{
     ARTIFACT_KEY, ArtifactBody, ArtifactHost, ArtifactIntent, ArtifactKind, ArtifactView, Cell,
     ChartKind, FieldKind, FormDraft, FormField, FormValue, ListItem, Point, SUBMIT_KEY, Series,
-    TableColumn, VERSION_KEY, artifact, body_key,
+    TableColumn, VERSION_KEY, artifact, body_key, submission,
 };
 use systemprompt_ui_views::components::theme::Embedded;
 use systemprompt_ui_views::components::theme::rune::{Cx, El, ElementInfo, Env, Runtime};
@@ -295,8 +295,10 @@ fn a_valid_form_submits_typed_values() {
         key: key.to_owned(),
         value,
     };
-    let Some(ArtifactIntent::Submit(sent)) = rt.state.intents.last() else {
-        panic!("no submit in {:?}", rt.state.intents);
+    assert_eq!(rt.state.intents.last(), Some(&ArtifactIntent::Submit));
+    let state = &mut rt.state;
+    let Some(sent) = submission(&state.view, &mut state.draft) else {
+        panic!("the draft does not validate: {:?}", state.draft.errors());
     };
     assert_eq!((sent.artifact_id.as_str(), sent.version), ("art_1", 3));
     assert_eq!(
@@ -309,7 +311,6 @@ fn a_valid_form_submits_typed_values() {
             value("agree", Cell::Bool(true)),
         ]
     );
-    assert!(rt.state.draft.submitting());
     assert_eq!(label(&rt, SUBMIT_KEY), "Request seats");
 }
 

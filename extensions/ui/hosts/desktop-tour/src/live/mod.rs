@@ -10,6 +10,7 @@
 //! a model (a reply mid-stream, an approval asked), and its element tree is
 //! held to the native bar's rules in every scheme and motion of the brand.
 
+mod error;
 mod hold;
 mod pages;
 mod reading;
@@ -44,8 +45,8 @@ use pages::{
     notifications_page, settings_page,
 };
 
+pub use error::SceneError;
 pub use hold::{hold, hold_scenes};
-use reading::NOT_SIGNED_IN;
 pub use reading::observe;
 
 const FALLBACK_MODEL: &str = "claude-sonnet";
@@ -70,7 +71,7 @@ pub struct Observed {
 #[derive(Debug, Clone, Copy)]
 pub struct Scene {
     pub name: &'static str,
-    pub build: fn(&Observed) -> Result<LiveApp, String>,
+    pub build: fn(&Observed) -> Result<LiveApp, SceneError>,
 }
 
 pub const SCENES: &[Scene] = &[
@@ -144,10 +145,10 @@ pub(super) fn settled(mut app: LiveApp) -> LiveApp {
     app
 }
 
-pub(super) fn signed_in(o: &Observed) -> Result<LiveApp, String> {
+pub(super) fn signed_in(o: &Observed) -> Result<LiveApp, SceneError> {
     let mut app = start(o, o.accounts.clone());
     if app.gate.is_some() {
-        return Err(NOT_SIGNED_IN.to_owned());
+        return Err(SceneError::NotSignedIn);
     }
     if let Some(status) = &o.sync {
         app.on(Event::Sync(status.clone()));
@@ -159,7 +160,7 @@ pub(super) fn signed_in(o: &Observed) -> Result<LiveApp, String> {
     Ok(settled(app))
 }
 
-fn opened(o: &Observed, permissions: Vec<PermissionAsk>) -> Result<LiveApp, String> {
+fn opened(o: &Observed, permissions: Vec<PermissionAsk>) -> Result<LiveApp, SceneError> {
     let mut app = signed_in(o)?;
     let id = o.session.id.clone();
     intents::frame(&mut app, FrameIntent::SelectSession(id.clone()));
@@ -175,7 +176,7 @@ fn opened(o: &Observed, permissions: Vec<PermissionAsk>) -> Result<LiveApp, Stri
         result: Ok(loaded),
     });
     if app.current() != Some(&id) {
-        return Err(format!("the session {} did not open", id.as_str()));
+        return Err(SceneError::NotOpened(id));
     }
     Ok(settled(app))
 }
@@ -184,7 +185,7 @@ fn model_id(o: &Observed) -> &str {
     o.models.first().map_or(FALLBACK_MODEL, |m| m.id.as_str())
 }
 
-fn home(o: &Observed) -> Result<LiveApp, String> {
+fn home(o: &Observed) -> Result<LiveApp, SceneError> {
     let mut app = signed_in(o)?;
     intents::frame(&mut app, FrameIntent::OpenHome);
     Ok(settled(app))
@@ -192,7 +193,7 @@ fn home(o: &Observed) -> Result<LiveApp, String> {
 
 // Why: a prompt, the start of its answer and the run still going, as the
 // store and the engine report them while a reply streams in.
-fn replying(o: &Observed) -> Result<LiveApp, String> {
+fn replying(o: &Observed) -> Result<LiveApp, SceneError> {
     let mut app = opened(o, Vec::new())?;
     let id = o.session.id.clone();
     let model = model_id(o);
@@ -221,20 +222,20 @@ fn replying(o: &Observed) -> Result<LiveApp, String> {
     Ok(settled(app))
 }
 
-fn picker(o: &Observed) -> Result<LiveApp, String> {
+fn picker(o: &Observed) -> Result<LiveApp, SceneError> {
     let mut app = signed_in(o)?;
     intents::composer(&mut app, ComposerIntent::PickModel);
     if !app.picker.is_open() {
-        return Err("the model picker did not open".to_owned());
+        return Err(SceneError::Unmet("the model picker did not open"));
     }
     Ok(settled(app))
 }
 
-fn ask(id: &SessionId) -> Result<PermissionAsk, String> {
+fn ask(id: &SessionId) -> Result<PermissionAsk, SceneError> {
     Ok(PermissionAsk {
-        id: PermissionId::parse(&format!("per_{:026x}", 1)).map_err(|e| e.to_string())?,
+        id: PermissionId::parse(&format!("per_{:026x}", 1))?,
         session: id.clone(),
-        call_id: CallId::try_new("call_tour".to_owned()).map_err(|e| e.to_string())?,
+        call_id: CallId::try_new("call_tour".to_owned())?,
         tool: "bash".to_owned(),
         permission: "bash".to_owned(),
         patterns: vec!["git push".to_owned()],
@@ -247,19 +248,19 @@ fn ask(id: &SessionId) -> Result<PermissionAsk, String> {
     })
 }
 
-fn approval(o: &Observed) -> Result<LiveApp, String> {
+fn approval(o: &Observed) -> Result<LiveApp, SceneError> {
     let app = opened(o, vec![ask(&o.session.id)?])?;
     if app.dock.head().is_none() {
-        return Err("the approval did not reach the dock".to_owned());
+        return Err(SceneError::Unmet("the approval did not reach the dock"));
     }
     Ok(app)
 }
 
 // Why: the first run's gate, before any account is saved.
-fn sign_in(o: &Observed) -> Result<LiveApp, String> {
+fn sign_in(o: &Observed) -> Result<LiveApp, SceneError> {
     let app = start(o, AccountsSnapshot::default());
     if app.gate.is_none() {
-        return Err("the sign-in gate did not show".to_owned());
+        return Err(SceneError::Unmet("the sign-in gate did not show"));
     }
     Ok(settled(app))
 }

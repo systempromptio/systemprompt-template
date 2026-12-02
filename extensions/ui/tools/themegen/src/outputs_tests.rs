@@ -53,10 +53,6 @@ fn every_web_file_carries_the_digest_header() -> Result<(), Error> {
 }
 
 #[test]
-#[expect(
-    clippy::let_underscore_must_use,
-    reason = "a second install attempt is expected and harmless"
-)]
 fn check_reports_a_hand_edit_and_a_missing_file() -> Result<(), Error> {
     let dir = std::env::temp_dir().join(format!("themegen-check-{}", std::process::id()));
     let files = vec![
@@ -77,7 +73,7 @@ fn check_reports_a_hand_edit_and_a_missing_file() -> Result<(), Error> {
     })?;
     let found = check_all(&files)?;
     // Why: discard-ok: a leftover temp directory does not change the result.
-    let _ = fs::remove_dir_all(&dir);
+    let _left = fs::remove_dir_all(&dir);
     assert_eq!(found.len(), 2, "{found:?}");
     assert!(found[0].contains("a.css") && found[0].contains("line 2"));
     assert!(found[1].contains("b.css: missing"));

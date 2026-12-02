@@ -188,13 +188,13 @@ fn the_title_has_a_title_weight_at_body_size() {
 // indicator: the header draws no run dot beside the title, and no strip
 // under it.
 #[test]
-#[expect(clippy::needless_collect, reason = "the collected list is read twice")]
 fn a_busy_run_draws_no_dot_beside_the_title() {
     systemprompt_ui_components::environment::set(
         systemprompt_ui_components::environment::Environment {
             material: false,
             translucent: true,
             effects: true,
+            reduced_motion: false,
         },
     );
     let mut host = Host::new(BRAND, false);
@@ -203,12 +203,11 @@ fn a_busy_run_draws_no_dot_beside_the_title() {
     let mut rt = run(host, header_view, DESKTOP);
     rt.frame(0.25);
     assert!(!has(&rt, "run"), "a dot beside the title");
-    let loops: Vec<_> = rt
+    let looping = rt
         .elements()
         .into_iter()
-        .filter(|e| e.loop_phase.is_some() && !e.exiting && e.key.as_deref() != Some("shimmer"))
-        .collect();
-    assert!(loops.is_empty(), "only the shimmer may loop");
+        .any(|e| e.loop_phase.is_some() && !e.exiting && e.key.as_deref() != Some("shimmer"));
+    assert!(!looping, "only the shimmer may loop");
     let header = find(&rt, "session-header");
     assert_eq!(header.fill.a, 0.0, "the header sits on the ground");
     systemprompt_ui_components::environment::set(

@@ -172,22 +172,18 @@ fn decision(app: &FrameApp, call: &str) -> Option<ApprovalDecision> {
 }
 
 #[test]
-#[expect(
-    clippy::large_stack_arrays,
-    reason = "a test fixture array, built once"
-)]
 fn the_transcript_never_holds_an_asking_approval() {
-    let seeds = [
-        seed_talk::approval(),
-        seed_talk::approving(),
-        seed_talk::approval_refused(),
-        seed_dock::widening(),
-        seed_dock::reason(),
-        seed_dock::queue(),
-        seed_dock::expanded(),
-        seed_dock::question(),
+    let seeds: [fn() -> FrameApp; 8] = [
+        seed_talk::approval,
+        seed_talk::approving,
+        seed_talk::approval_refused,
+        seed_dock::widening,
+        seed_dock::reason,
+        seed_dock::queue,
+        seed_dock::expanded,
+        seed_dock::question,
     ];
-    for app in seeds {
+    for app in seeds.map(|seed| seed()) {
         let held = held_calls(&app.talk.dock);
         assert!(!held.is_empty(), "the docks hold the request");
         assert_eq!(app.talk.transcript.held, held);

@@ -36,14 +36,10 @@ pub(crate) fn minutes_ago(minutes: i64) -> DateTime<Utc> {
     now() - TimeDelta::minutes(minutes)
 }
 
-#[expect(
-    trivial_casts,
-    reason = "the cast names the fn pointer type Rune stores"
-)]
 pub(crate) fn phone(size: (f32, f32)) -> (PhoneState, Arc<MemoryPlatform>) {
     install_theme();
     let platform = Arc::new(MemoryPlatform::default());
-    let state = PhoneState::offline(size, Arc::clone(&platform) as _).at(now());
+    let state = PhoneState::offline(size, Arc::<MemoryPlatform>::clone(&platform)).at(now());
     (state, platform)
 }
 

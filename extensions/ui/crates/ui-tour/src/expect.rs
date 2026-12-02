@@ -114,13 +114,9 @@ pub struct Expectation {
 /// What an expectation is written about: the id, the key of the element it
 /// is about, whose every tracked state it pins, and what it shows.
 #[derive(Debug, Clone, Copy)]
-#[expect(
-    clippy::struct_field_names,
-    reason = "the subject field is the element the state is about"
-)]
 pub struct Subject<'a> {
     pub id: &'a str,
-    pub subject: &'a str,
+    pub element: &'a str,
     pub purpose: &'a str,
 }
 
@@ -172,10 +168,10 @@ impl Expectation {
     // pins what it is about and what it is not; other nodes carry only the flags
     // that are on, and nodes that only lay out are left out.
     pub fn from_capture(story: &Subject<'_>, got: &Capture) -> Result<Self, TourError> {
-        let (subject, in_tree) = find(got, story.subject)
-            .ok_or_else(|| TourError::NoSubject(story.subject.to_owned()))?;
+        let (subject, in_tree) = find(got, story.element)
+            .ok_or_else(|| TourError::NoSubject(story.element.to_owned()))?;
         let mut nodes = vec![describe(
-            story.subject.to_owned(),
+            story.element.to_owned(),
             (&subject, in_tree),
             &FLAGS,
             &got.busy,

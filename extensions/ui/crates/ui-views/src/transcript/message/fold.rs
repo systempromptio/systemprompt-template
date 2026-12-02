@@ -16,7 +16,6 @@ pub(super) const FOLD_IN_LINES: u16 = 12;
 // its lines at the bubble's usual measure in characters.
 const MEASURE_IN_CHARS: usize = 64;
 
-/// Whether a person's message is folded: long, folding on, and not opened.
 pub(crate) struct Fold {
     pub key: String,
     pub long: bool,

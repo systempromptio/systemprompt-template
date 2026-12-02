@@ -149,10 +149,6 @@ fn names(xml: &str) -> Vec<String> {
 }
 
 #[test]
-#[expect(
-    clippy::case_sensitive_file_extension_comparisons,
-    reason = "the generated file names are lower-case"
-)]
 fn every_android_file_and_resource_name_is_lower_snake_and_prefixed() -> Result<(), Error> {
     let valid = |name: &str| {
         name.starts_with("theme_")
@@ -172,7 +168,7 @@ fn every_android_file_and_resource_name_is_lower_snake_and_prefixed() -> Result<
             if !path.contains("/values") {
                 assert!(valid(stem), "{path}");
             }
-            if path.ends_with(".xml") {
+            if Path::new(path).extension().is_some_and(|e| e == "xml") {
                 for name in names(&String::from_utf8_lossy(bytes)) {
                     assert!(valid(&name), "{path}: {name}");
                 }

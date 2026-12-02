@@ -47,7 +47,7 @@ impl SessionListener for Sink {
         self.push(Update::Session(state));
         if admitted && let Some(inner) = self.0.upgrade() {
             let opening = Arc::clone(&inner);
-            spawn(&inner, async move { open::features(opening).await });
+            spawn(&inner, async move { open::features(&opening) });
         }
     }
 }

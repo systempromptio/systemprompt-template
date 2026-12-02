@@ -7,6 +7,7 @@
 //! and the working pane on the right, shared out by the fit rule.
 
 use systemprompt_harness::client::screen::frame::MainArea;
+use systemprompt_ui_views::components::environment::{self, Environment};
 use systemprompt_ui_views::components::glyphs as kit_glyphs;
 use systemprompt_ui_views::components::text_field::TextFieldProps;
 use systemprompt_ui_views::components::theme::Tokens;
@@ -99,7 +100,10 @@ fn reading(app: &FrameApp, t: &'static Tokens, size: SizeClass) -> (El, Option<E
     reason = "one element tree or match, read top to bottom"
 )]
 pub fn view(app: &FrameApp, cx: &mut Cx<FrameApp>) -> El {
-    systemprompt_ui_views::components::motion::set_reduced(cx.is_reduced_motion());
+    environment::set(Environment {
+        reduced_motion: cx.is_reduced_motion(),
+        ..environment::get()
+    });
     let t = app.tokens(cx.system_dark());
     // Why: a window reads its width from the frame's own layout; a tour cell
     // names it, so the first frame already lays out for its size class.

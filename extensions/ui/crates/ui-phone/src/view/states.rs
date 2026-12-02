@@ -18,7 +18,6 @@ use crate::state::{Intent, PhoneState};
 // Why: Enough skeleton rows to fill a phone's first screen of rows.
 const SKELETON_ROWS: usize = 6;
 
-/// An empty state's words.
 pub(super) struct Empty {
     pub what: &'static str,
     pub title: &'static str,

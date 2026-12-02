@@ -51,3 +51,14 @@ pub mod tooltip;
 pub mod typography;
 
 pub use systemprompt_ui_theme as theme;
+
+#[macro_export]
+macro_rules! opaque_debug {
+    ($ty:ident $(<$($g:tt),+>)? $(; $($p:ident),+)?) => {
+        impl $(<$($p),+>)? ::core::fmt::Debug for $ty $(<$($g),+>)? {
+            fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+                f.debug_struct(stringify!($ty)).finish_non_exhaustive()
+            }
+        }
+    };
+}
