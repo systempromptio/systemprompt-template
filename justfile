@@ -198,9 +198,9 @@ test:
 lint-silent-skips:
     bash scripts/lint-silent-skips.sh
 
-# Every source gate: the template's own (scripts/*.sh, the gates array below)
-# and core's, run from the sibling checkout over this tree
-# (scripts/core-gates.txt through scripts/lib/core-gate.sh).
+# Every source gate: the template's own (scripts/gates.txt) and core's, run
+# from the sibling checkout over this tree (scripts/core-gates.txt through
+# scripts/lib/core-gate.sh).
 lint-gates:
     @scripts/build-coordinator.sh run lint-gates "" -- {{just_executable()}} _lint-gates-uncoordinated
 
@@ -209,64 +209,13 @@ lint-gates:
 _lint-gates-uncoordinated:
     #!/usr/bin/env bash
     set -uo pipefail
-    gates=(
-        lint-table-ownership.sh
-        check-handler-pool.sh
-        check-library-bans.sh
-        check-lint-tables.sh
-        check-exemption-ratchet.sh
-        check-principals.sh
-        check-dead-pub.sh
-        lint-schema.sh
-        check-migration-numbers.sh
-        lint-layers.sh
-        check-http-errors.sh
-        lint-silent-skips.sh
-        lint-raw-ids.sh
-        check-glob-reexports.sh
-        check-comments.sh
-        check-duplicate-types.sh
-        check-field-copy-from.sh
-        check-repository-naming.sh
-        check-admin-template-links.sh
-        check-admin-template-assets.sh
-        check-spec-shape.sh
-        check-template-fields.sh
-        check-file-headers.sh
-        check-file-size.sh
-        lint-repo-hygiene.sh
-        check-asset-reachability.sh
-        check-workspace-deps.sh
-        check-dockerfile-paths.sh
-        check-flavours.sh
-        check-dropped-schema.sh
-        validate-services.sh
-        check-release-tag.sh
-        check-core-ref.sh
-        check-rune-pin.sh
-        check-colour-literals.sh
-        check-raw-metrics.sh
-        check-control-shape.sh
-        check-kit-bypass.sh
-        check-motion-tokens.sh
-        check-console-routes.sh
-        check-themegen.sh
-        check-theme-digest.sh
-        check-toolkit-closure.sh
-        check-tour-ledger.sh
-        check-ui-budgets.sh
-        check-intent-coverage.sh
-        check-ui-strings.sh
-        coverage-badge.sh
-        check-docs-version.sh
-        check-schema-baseline.sh
-    )
+    mapfile -t gates < <(grep -vE '^[[:space:]]*(#|$)' scripts/gates.txt)
     mapfile -t core_gates < <(bash scripts/lib/core-gate.sh --list)
     logdir=$(mktemp -d)
     trap 'rm -rf "$logdir"' EXIT
     pids=()
     for gate in "${gates[@]}"; do
-        bash "scripts/$gate" >"$logdir/$gate.log" 2>&1 &
+        bash "scripts/$gate.sh" >"$logdir/$gate.log" 2>&1 &
         pids+=("$!:$gate")
     done
     for gate in "${core_gates[@]}"; do
@@ -326,14 +275,10 @@ preflight-static:
     check "release proof self-test" bash tests/scripts/release-proof.sh
     check "release merge self-test" bash tests/scripts/release-merge.sh
     check "release helper self-test" bash tests/scripts/release-helper.sh
-    for gate in core-gate lint-table-ownership check-handler-pool check-library-bans check-lint-tables \
-        check-exemption-ratchet check-principals check-dead-pub check-duplicate-types lint-silent-skips \
-        lint-repo-hygiene check-colour-literals check-raw-metrics check-motion-tokens check-console-routes \
-        check-themegen check-theme-digest check-toolkit-closure check-ui-budgets check-intent-coverage check-ui-strings; do
-        script="scripts/$gate.sh"
-        [ "$gate" = core-gate ] && script=scripts/lib/core-gate.sh
-        check "$gate self-test" bash "$script" --self-test
-    done
+    check "core-gate self-test" bash scripts/lib/core-gate.sh --self-test
+    while read -r gate; do
+        grep -q -- '--self-test' "scripts/$gate.sh" && check "$gate self-test" bash "scripts/$gate.sh" --self-test < /dev/null
+    done < <(grep -vE '^[[:space:]]*(#|$)' scripts/gates.txt)
     check "mobile parity self-test" python3 scripts/mobile/parity.py --self-test
     check "deploy config" python3 scripts/check-deploy-config.py
     check "docker entrypoint" sh -n docker/entrypoint.sh
@@ -363,9 +308,9 @@ doc-check:
 _doc-check-uncoordinated:
     bash scripts/workspace.sh doc
 
-# Both workspaces must build on the declared minimum supported Rust version,
-# and must declare the same one. The number is read from the manifests, never
-# hardcoded — see scripts/check-msrv.sh for why that matters.
+# The root workspace builds on its declared minimum supported Rust version, and
+# every workspace declares the one it must. The number is read from the
+# manifests, never hardcoded (scripts/check-msrv.sh).
 msrv-check:
     @scripts/build-coordinator.sh run msrv-check "" -- bash scripts/check-msrv.sh
 

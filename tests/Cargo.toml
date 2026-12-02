@@ -23,6 +23,7 @@ resolver = "2"
 
 [workspace.package]
 edition = "2024"
+rust-version = "1.96"
 version = "0.0.0"
 license = "MIT"
 publish = false
