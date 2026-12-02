@@ -31,12 +31,7 @@ pub(crate) const GOVERNANCE: &str = "Governance";
 pub(crate) const SESSION_DETAILS: &str = "Session details";
 
 pub(crate) const PROPOSALS: &str = "Proposed changes";
-pub(crate) const ACCEPT: &str = "Accept";
-pub(crate) const REJECT: &str = "Reject";
-pub(crate) const ACCEPT_ALL: &str = "Accept all";
 pub(crate) const RELOAD: &str = "Reload";
-pub(crate) const CONFLICT: &str = "The document changed since this was proposed";
-pub(crate) const FAILED: &str = "This change did not apply";
 pub(crate) const CHANGED_LINES: &str = "Changed lines";
 
 #[must_use]
@@ -63,11 +58,6 @@ pub(crate) fn proposed_changes(n: usize) -> String {
     }
 }
 
-#[must_use]
-pub(crate) fn accept_all(n: usize) -> String {
-    format!("Accept all {n} proposed changes")
-}
-
 // Why: who proposed a change, and when; an agent says so, so a reader
 // tells an agent's edit from a person's.
 #[must_use]
@@ -82,21 +72,6 @@ pub(crate) fn author(name: &str, agent: bool, opened: &str) -> String {
 #[must_use]
 pub(crate) fn change_from(name: &str) -> String {
     format!("Change proposed by {name}")
-}
-
-#[must_use]
-pub(crate) fn accept_from(name: &str) -> String {
-    format!("Accept the change from {name}")
-}
-
-#[must_use]
-pub(crate) fn reject_from(name: &str) -> String {
-    format!("Reject the change from {name}")
-}
-
-#[must_use]
-pub(crate) fn reason(lead: &str, why: &str) -> String {
-    format!("{lead}: {why}")
 }
 
 #[must_use]

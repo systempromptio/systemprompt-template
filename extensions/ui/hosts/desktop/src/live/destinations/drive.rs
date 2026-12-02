@@ -24,7 +24,7 @@ use systemprompt_harness::client::screen::destinations::{
 use systemprompt_harness::client::screen::drive::{
     Browse, CommentThread, DriveFailure, PreviewText, SortKey,
 };
-use systemprompt_identifiers::DocumentId;
+use systemprompt_identifiers::{DocumentFolderId, DocumentId};
 use systemprompt_models::documents::client::{
     DriveDetail, DriveFolder, DriveListing, DriveRevision,
 };
@@ -38,6 +38,7 @@ use super::super::{LiveApp, work};
 use super::drive_folder::FolderState;
 pub use super::drive_folder::{CHOOSE_FOLDER, folder_chosen};
 pub use super::drive_intents::{intent, read};
+use super::drive_levels::{LevelRead, Levels};
 pub use super::drive_run::run;
 use super::drive_threads::{ThreadTarget, ThreadsState};
 
@@ -60,6 +61,9 @@ pub enum DriveProblem {
 #[derive(Debug, Clone)]
 pub enum DriveEffect {
     Folders,
+    // Why: the folders and documents directly in one folder; the instance
+    // lists one level per read.
+    Level(DocumentFolderId),
     // Why: `generation` is the browse's read it answers, so an answer to a
     // superseded read is dropped.
     Documents { generation: u64, query: ListQuery },
@@ -91,6 +95,10 @@ pub struct PreviewRead {
 #[derive(Debug, Clone)]
 pub enum DriveEvent {
     Folders(Result<Vec<DriveFolder>, DriveProblem>),
+    Level {
+        folder: DocumentFolderId,
+        read: Box<LevelRead>,
+    },
     Documents {
         generation: u64,
         result: Result<DriveListing, DriveProblem>,
@@ -133,6 +141,8 @@ pub struct DriveState {
     pub issues_open: bool,
     pub folder: FolderState,
     pub threads: ThreadsState,
+    // Why: every folder level read so far, the tree's source.
+    pub levels: Levels,
     // Why: the documents of the last listing that answered, and when, drawn
     // marked stale after a later read failed.
     pub held: Vec<DocumentItem>,

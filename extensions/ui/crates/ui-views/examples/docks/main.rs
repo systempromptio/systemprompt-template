@@ -171,7 +171,7 @@ fn view(state: &DocksDemo, cx: &mut Cx<DocksDemo>) -> El {
     };
     let head = session_header(t, &head, size, frame_apply);
     let mut parts = FrameParts::new(
-        titlebar(t, &bar, &status, Some(head), size, frame_apply),
+        titlebar(t, (&bar, &status), Some(head), size, frame_apply),
         sidebar(t, &f.sidebar(), extent, size, frame_apply),
         transcript(t, &state.transcript, T_HOST, size),
     );

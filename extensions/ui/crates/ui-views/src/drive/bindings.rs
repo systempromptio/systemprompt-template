@@ -10,6 +10,9 @@ impl IntoMake<Self> for DriveIntent {
     }
 }
 
+const REVIEW: &str = "Review the proposed changes in the browser";
+const CHOOSE_FOLDER: &str = "Choose the Drive's sync folder";
+
 #[must_use]
 pub fn drive_bindings() -> Vec<Binding<DriveIntent>> {
     vec![
@@ -28,11 +31,9 @@ pub fn drive_bindings() -> Vec<Binding<DriveIntent>> {
         palette(DriveIntent::ToggleSyncIssues, "Show the sync problems"),
         palette(DriveIntent::Resolve, "Resolve this sync conflict"),
         chord(DriveIntent::OpenInBrowser, "Mod+Alt+O"),
+        palette(DriveIntent::ReviewInBrowser, REVIEW),
         palette(DriveIntent::AskForAccess, "Ask for access to the Drive"),
-        palette(
-            DriveIntent::ChooseSyncFolder,
-            "Choose the Drive's sync folder",
-        ),
+        palette(DriveIntent::ChooseSyncFolder, CHOOSE_FOLDER),
         palette(DriveIntent::StopSync, "Stop syncing the Drive"),
         chord(DriveIntent::ReplyTo, "Mod+Alt+R"),
         palette(DriveIntent::ReplyTo, "Reply to this thread"),

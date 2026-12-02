@@ -27,7 +27,7 @@ pub(crate) const NO_AGENT: &str = "Choose an agent first.";
 pub(crate) const ADDRESS_FAULT: &str = "That repository address carries a credential, so it was not sent. Remove the user name and password.";
 pub(crate) const STARTED: &str = "Started";
 pub(crate) const OPEN_RUN: &str = "Open the run";
-pub(crate) const CANCEL_TITLE: &str = "Cancel this run";
+pub(crate) const CANCEL_TITLE: &str = "Cancel the run";
 pub(crate) const CANCEL_BODY: &str =
     "It stops now and cannot be resumed. What it did so far is kept.";
 pub(crate) const KEEP: &str = "Keep running";

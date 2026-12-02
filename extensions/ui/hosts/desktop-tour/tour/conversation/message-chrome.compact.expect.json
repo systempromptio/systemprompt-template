@@ -105,6 +105,11 @@
       "label": "Provider unavailable"
     },
     {
+      "key": "reply-error-details",
+      "role": "button",
+      "label": "Details"
+    },
+    {
       "key": "retry-reply",
       "role": "button",
       "label": "Retry"
@@ -145,6 +150,7 @@
     "toggle-prt_00000000000000000000000007",
     "toggle-prt_00000000000000000000000008",
     "toggle-prt_00000000000000000000000009",
+    "reply-error-details",
     "retry-reply",
     "input",
     "attach",

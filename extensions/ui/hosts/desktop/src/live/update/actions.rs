@@ -4,6 +4,7 @@
 //! the two Settings switches, each saved with the window's preferences; the
 //! status flyout opened and closed; and What's New's answers.
 
+use systemprompt_ui_views::components::theme::rune::Key;
 use systemprompt_ui_views::frame::{FrameIntent, WhatsNew};
 use systemprompt_update::UpdatePhase;
 
@@ -85,6 +86,17 @@ impl LiveApp {
 
     pub const fn close_status_flyout(&mut self) {
         self.update.flyout = false;
+    }
+
+    // Why: the flyout's own controls give way under the press that changed
+    // them (Check for updates becomes Restart), so focus can be outside it;
+    // Escape anywhere in the window still closes it, as a Windows flyout does.
+    pub fn escape_status_flyout(&mut self, key: &Key) -> bool {
+        if *key != Key::Escape || !self.update.flyout {
+            return false;
+        }
+        self.update.flyout = false;
+        true
     }
 
     pub fn whats_new_done(&mut self) {

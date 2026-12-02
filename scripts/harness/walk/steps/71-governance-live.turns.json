@@ -1,0 +1,45 @@
+{
+ "turns": [
+  {
+   "expect": {
+    "tool_results": []
+   },
+   "respond": [
+    {
+     "text": "Running the echo."
+    },
+    {
+     "tool_call": {
+      "id": "walk-secret-@RUN@",
+      "name": "shell",
+      "input": {
+       "command": "echo AKIAIOSFODNN7EXAMPLE"
+      }
+     }
+    }
+   ],
+   "stop": "tool_use",
+   "usage": {
+    "input": 100,
+    "output": 20
+   }
+  },
+  {
+   "expect": {
+    "tool_results": [
+     "walk-secret-@RUN@"
+    ]
+   },
+   "respond": [
+    {
+     "text": "Governance stopped that call: the command carried a credential."
+    }
+   ],
+   "stop": "end",
+   "usage": {
+    "input": 100,
+    "output": 20
+   }
+  }
+ ]
+}

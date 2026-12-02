@@ -88,7 +88,8 @@ fn opening_reads_and_a_failure_before_any_answer_is_drawn_with_retry() {
         &reads[..],
         [Effect::Governance(GovernanceEffect::Read {
             session: None,
-            project: Some(_)
+            project: Some(_),
+            ..
         })]
     ));
     assert_eq!(app.governance.load(Utc::now()), PageLoad::Loading);
@@ -368,4 +369,52 @@ fn a_decided_call_reads_the_open_page_once() {
     assert_eq!(reads(&mut app), 0, "its later updates read nothing");
     governance::follow_decided(&mut app, &[tool_change("call_c", running())]);
     assert_eq!(reads(&mut app), 1, "the next decided call reads again");
+}
+
+fn decided(session: systemprompt_engine::store::SessionId, call: &str, ago: i64) -> DecisionRecord {
+    DecisionRecord {
+        session,
+        call: CallId::try_new(call.to_owned()).unwrap_or_else(|e| panic!("{e}")),
+        tool: "read".to_owned(),
+        subject: "blocklist".to_owned(),
+        ruling: Ruling::Allow,
+        at: Utc::now() - chrono::TimeDelta::seconds(ago),
+    }
+}
+
+fn listed_calls(app: &super::super::LiveApp) -> Vec<String> {
+    app.governance
+        .model(DestinationAdmission::Admitted, line(), Utc::now())
+        .decisions
+        .into_iter()
+        .map(|d| d.id.0)
+        .collect()
+}
+
+// Opened from the sidebar with no session, every session's decisions are
+// listed, newest first; with a session open its own come first, then the
+// other sessions', newest first.
+#[test]
+fn decisions_are_listed_across_sessions_with_the_open_one_first() {
+    let log = vec![
+        decided(session(1), "call_a", 30),
+        decided(session(2), "call_b", 10),
+        decided(session(1), "call_c", 20),
+        decided(session(2), "call_d", 40),
+    ];
+    let mut app = signed_in();
+    app.on(enabled(&[ID]));
+    app.governance.begin(None);
+    app.on(Event::Governance(GovernanceEvent::Read {
+        session: None,
+        result: Ok(read(Vec::new(), log.clone())),
+    }));
+    assert_eq!(listed_calls(&app), ["call_b", "call_c", "call_a", "call_d"]);
+    let open = session(1);
+    app.governance.begin(Some(open.clone()));
+    app.on(Event::Governance(GovernanceEvent::Read {
+        session: Some(open),
+        result: Ok(read(Vec::new(), log)),
+    }));
+    assert_eq!(listed_calls(&app), ["call_c", "call_a", "call_b", "call_d"]);
 }

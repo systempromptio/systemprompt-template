@@ -11,6 +11,7 @@ mod surfaces {
     pub(crate) mod drawer;
     pub(crate) mod effects;
     pub(crate) mod empty_state;
+    pub(crate) mod glass;
     pub(crate) mod grammar;
     pub(crate) mod indicators;
     pub(crate) mod layout;

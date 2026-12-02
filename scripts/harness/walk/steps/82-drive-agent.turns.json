@@ -1,0 +1,96 @@
+{
+ "turns": [
+  {
+   "expect": {
+    "tool_results": []
+   },
+   "respond": [
+    {
+     "text": "Creating the document."
+    },
+    {
+     "tool_call": {
+      "id": "walk-create-@RUN@",
+      "name": "drive_create",
+      "input": {
+       "name": "Walk @RUN@.md",
+       "kind": "markdown",
+       "folder_id": "@WALK_FOLDER@"
+      }
+     }
+    }
+   ],
+   "stop": "tool_use",
+   "usage": {
+    "input": 100,
+    "output": 20
+   }
+  },
+  {
+   "expect": {
+    "tool_results": [
+     "walk-create-@RUN@"
+    ]
+   },
+   "respond": [
+    {
+     "text": "Walk @RUN@.md is in your Drive."
+    }
+   ],
+   "stop": "end",
+   "usage": {
+    "input": 100,
+    "output": 20
+   }
+  },
+  {
+   "expect": {
+    "tool_results": []
+   },
+   "respond": [
+    {
+     "text": "Proposing a closing line."
+    },
+    {
+     "tool_call": {
+      "id": "walk-propose-@RUN@",
+      "name": "drive_propose_edit",
+      "input": {
+       "document_id": "@TARGET_DOCUMENT@",
+       "base_revision": "@TARGET_REVISION@",
+       "ops": [
+        {
+         "op": "append_markdown",
+         "markdown": "Proposed by the walk's agent."
+        }
+       ],
+       "message": "Add a closing line"
+      }
+     }
+    }
+   ],
+   "stop": "tool_use",
+   "usage": {
+    "input": 100,
+    "output": 30
+   }
+  },
+  {
+   "expect": {
+    "tool_results": [
+     "walk-propose-@RUN@"
+    ]
+   },
+   "respond": [
+    {
+     "text": "The closing line is proposed in the working pane for you to accept."
+    }
+   ],
+   "stop": "end",
+   "usage": {
+    "input": 100,
+    "output": 20
+   }
+  }
+ ]
+}

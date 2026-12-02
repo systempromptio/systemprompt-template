@@ -71,7 +71,6 @@ pub(super) fn foot<S: 'static>(
     size: SizeClass,
     send: Dispatch<S>,
 ) -> El {
-    let k = &t.kit;
     let s = &t.layout.space;
     let list = if size.is_compact() {
         row().justify_between()
@@ -86,16 +85,14 @@ pub(super) fn foot<S: 'static>(
         .px(s.xs)
         .focus_group()
         .children(destinations.iter().map(|d| destination(t, d, size, send)));
+    // Why: the list and the foot sit on one material; the gap above the
+    // destinations parts them, where a rule drew a bright line on the glass.
     let mut foot = col()
         .key("sidebar-foot")
         .w_full()
-        .pt(s.xs)
+        .pt(s.sm)
         .pb(s.xs)
         .gap(s.xxs)
-        .border_sides(
-            [t.layout.hairline, s.none, s.none, s.none],
-            k.c.border_muted,
-        )
         .child(list);
     if let Some(account) = account {
         foot = foot.child(account.px(s.xs));

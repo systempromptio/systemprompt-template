@@ -1,5 +1,7 @@
 //! What a button kind draws: the kit variant it rides on, its label ink and
-//! the fill that gives it a shape on any container.
+//! the fill that gives it a shape on any container: the secondary fill that
+//! separates a control from an opaque ground, the subtle control fill that
+//! replaces it over the window's material, and the danger fill white reads on.
 
 use systemprompt_ui_theme::Tokens;
 use systemprompt_ui_theme::rune::{Color, El, text};
@@ -40,7 +42,7 @@ pub(crate) fn skin(t: &Tokens, kind: ButtonKind, el: El) -> El {
         // Why: no kind draws a border, so a button turning from one kind to
         // another cross-fades fill and ink on one token and nothing appears.
         ButtonKind::Primary => el,
-        ButtonKind::Secondary => el.fill(secondary_fill(t)),
+        ButtonKind::Secondary => el.fill(control_fill(t)),
         ButtonKind::Ghost => el.hover(c.pressed).focus_fill(c.hover),
         ButtonKind::Danger => el.fill(danger_fill(t)),
     }
@@ -77,6 +79,22 @@ pub fn danger_fill(t: &Tokens) -> Color {
     contrast::deepen(fill, c.white, c.black, contrast::TEXT)
 }
 
+// Why: Fluent's subtle control fill over the material: the text colour at a
+// few percent, so a secondary control darkens the glass in light and lifts
+// it in dark and the texture shows through, never an opaque white box. On
+// an opaque ground it is the secondary fill, which must stand off it alone.
+#[must_use]
+pub fn control_fill(t: &Tokens) -> Color {
+    if crate::environment::get().material {
+        t.kit.c.text_base.alpha(SUBTLE_FILL)
+    } else {
+        secondary_fill(t)
+    }
+}
+
 // Why: the least luminance ratio at which two flat fills read as two
 // surfaces side by side.
 const SEPARATE: f32 = 1.1;
+
+// Why: Fluent's subtle fill strength, a tint the material reads through.
+const SUBTLE_FILL: f32 = 0.06;

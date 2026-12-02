@@ -25,12 +25,13 @@ use systemprompt_ui_views::components::glyphs as kit_glyphs;
 use systemprompt_ui_views::frame::Destination;
 use systemprompt_ui_views::frame::work::DestinationView;
 use systemprompt_ui_views::governance::{
-    AppliedRule, GovernanceDetail, GovernorDecision, LastDecision, LiveLine, PageLoad, PolicySource,
+    AppliedRule, GovernanceDetail, LastDecision, LiveLine, PageLoad, PolicySource,
 };
 use systemprompt_ui_views::transcript::RowRef;
 
 use super::super::{LiveApp, work};
 pub use super::governance_intents::{follow_decided, intent, merged, read, run, show_decision};
+use super::governance_list::listed;
 
 pub const ID: &str = "governance";
 const LABEL: &str = "Governance";
@@ -44,6 +45,9 @@ pub enum GovernanceEffect {
     Read {
         session: Option<SessionId>,
         project: Option<PathBuf>,
+        // Why: the window's sessions, so the user's decisions across them
+        // are read, each matched to the session it was taken in.
+        known: Vec<SessionId>,
     },
 }
 
@@ -84,7 +88,7 @@ pub struct GovernanceState {
     pub decided_calls: HashSet<String>,
 }
 
-const fn source(from: screen::PolicySource) -> PolicySource {
+pub(super) const fn source(from: screen::PolicySource) -> PolicySource {
     match from {
         screen::PolicySource::Instance => PolicySource::Instance,
         screen::PolicySource::Organisation => PolicySource::Organisation,
@@ -191,6 +195,7 @@ impl GovernanceState {
                         })
                 })
                 .collect();
+            detail.decisions = listed(None, &read.decisions, now);
             return detail;
         };
         detail.line.last = held.last.map(|last| LastDecision {
@@ -207,18 +212,7 @@ impl GovernanceState {
                 source: source(a.source),
             })
             .collect();
-        detail.decisions = held
-            .decisions
-            .into_iter()
-            .map(|d| GovernorDecision {
-                id: RowRef(d.id),
-                tool: d.tool,
-                subject: d.subject,
-                rule: d.rule,
-                source: source(d.source),
-                ago: d.ago,
-            })
-            .collect();
+        detail.decisions = listed(self.session.as_ref(), &read.decisions, now);
         detail
     }
 }

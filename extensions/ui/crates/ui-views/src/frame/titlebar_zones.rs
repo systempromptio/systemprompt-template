@@ -14,19 +14,20 @@ use systemprompt_ui_components::theme::rune::{El, col, el, row};
 
 use super::app_menu::{AppMenu, app_menu};
 use super::layers::HeaderLayers;
-use super::layers_view::{PANE_LAYERS_KEY, layers};
+use super::layers_view::{LayerFit, PANE_LAYERS_KEY, layers, tabs_width};
 use super::status::{retry, status_button};
 use super::status_bar::{UpdateBar, slot};
 use super::titlebar::TitleBarStatus;
 use super::titlebar_controls::{palette, project};
 use super::work::{ColumnDrag, Fit, Shown, Side, WorkIntent, pane_toggle, sidebar_toggle};
-use super::{Dispatch, FrameIntent, SizeClass, header_strings as words, strings};
+use super::{Dispatch, FrameIntent, SizeClass, header_strings as words, hit_target, strings};
 
 #[derive(Debug, Clone, Copy, Default)]
 pub(super) struct ZoneWidths {
     pub lead: Option<f32>,
     pub centre: Option<f32>,
     pub trail: Option<f32>,
+    pub pane: Option<f32>,
 }
 
 // Why: a held divider moves its column before the release raises its
@@ -58,12 +59,12 @@ pub(super) fn widths(fit: Option<Fit>, caption_trailing: f32) -> ZoneWidths {
     let docked = |side: Shown| matches!(side, Shown::Docked(_)).then(|| side.taken());
     let lead = docked(fit.sidebar);
     let pane = docked(fit.pane);
+    let room = pane.map(|w| (w - caption_trailing).max(0.0));
     ZoneWidths {
         lead,
         centre: lead.and(pane).map(|_| fit.chat),
-        trail: pane
-            .filter(|_| lead.is_none())
-            .map(|w| (w - caption_trailing).max(0.0)),
+        trail: room.filter(|_| lead.is_none()),
+        pane: room,
     }
 }
 
@@ -134,9 +135,9 @@ pub(super) fn centre<S: 'static>(
     centre.child(match (page, header) {
         (Some(page), _) => held(layers(
             t,
-            "page-layers",
-            words::PAGE_LAYERS,
+            ("page-layers", words::PAGE_LAYERS),
             page,
+            LayerFit::ROOMY,
             (size, send),
         )),
         (None, Some(header)) => held(header),
@@ -168,6 +169,58 @@ pub(super) fn status_controls<S: 'static>(
     out
 }
 
+// Why: the centre keeps room for about this many hit targets (the project
+// chip, the session title and its menu) before the trail may use the rest.
+const CENTRE_KEEPS: f32 = 10.0;
+
+// Why: the pane's tabs come first in the trail: every admitted tab is
+// drawn whole, glyph alone with its name in its tooltip when the zone is
+// tight; Back and Forward lead them only when they fit beside, and the
+// selected tab keeps its words only when everything fits. `fixed` counts the
+// zone's own controls after the layer (search, status, the pane toggle).
+fn pane_fit(
+    t: &Tokens,
+    pane: &HeaderLayers,
+    (fixed, room, centre): (usize, Option<f32>, Option<f32>),
+    size: SizeClass,
+) -> LayerFit {
+    let Some(room) = room else {
+        return LayerFit::ROOMY;
+    };
+    let s = &t.layout.space;
+    let hit = hit_target(t, size);
+    // Why: the trail reaches over the centre's free space, so what the
+    // centre does not need for its project chip, title and session menu is
+    // the pane layer's too.
+    let spare = centre.map_or(s.none, |c| hit.mul_add(-CENTRE_KEEPS, c).max(s.none));
+    let room = room + spare;
+    let controls: f32 = (0..pane.trail.len() + fixed).map(|_| hit + s.xs).sum();
+    let history: f32 = pane.lead.iter().map(|_| hit + s.xxs).sum();
+    let room = room - s.xs;
+    let need = |fit: LayerFit| {
+        let lead = if fit.history { history } else { s.none };
+        tabs_width(t, &pane.tabs, fit, size) + controls + lead
+    };
+    let tight = LayerFit {
+        history: false,
+        label_selected: false,
+    };
+    [
+        LayerFit::ROOMY,
+        LayerFit {
+            history: true,
+            label_selected: false,
+        },
+    ]
+    .into_iter()
+    .find(|fit| need(*fit) <= room)
+    .unwrap_or(tight)
+}
+
+// Why: the trail zone keeps its controls' whole width: where the pane is
+// narrower than they need, the zone reaches left over the centre's free
+// space (the centre shrinks, the trail never does), so no tab is cut or
+// drawn under Close, search, the status or the pane toggle.
 pub(super) fn trail<S: 'static>(
     t: &Tokens,
     (model, status): (&TitleBarModel, &TitleBarStatus<'_>),
@@ -175,20 +228,23 @@ pub(super) fn trail<S: 'static>(
     (size, send): (SizeClass, Dispatch<S>),
     layer: &mut Vec<El>,
 ) -> El {
-    let s = &t.layout.space;
     let work = move |state: &mut S, intent: WorkIntent| send(state, FrameIntent::Work(intent));
     let mut trail = zone(t, "bar-trail", words::TRAIL_ZONE);
     trail = match (widths.centre, widths.trail) {
-        (Some(_), _) => trail.grow(1.0).shrink().min_w(s.none),
+        (Some(_), _) => trail.grow(1.0),
         (None, Some(w)) => trail.min_w(w),
         (None, None) => trail,
     };
+    let controls = status_controls(t, (model, status), update, (size, send), layer);
+    let fixed =
+        controls.len() + usize::from(status.palette.is_some()) + usize::from(status.pane.is_some());
     if let Some(pane) = pane {
+        let fit = pane_fit(t, &pane, (fixed, widths.pane, widths.centre), size);
         trail = trail.child(layers(
             t,
-            PANE_LAYERS_KEY,
-            words::PANE_LAYERS,
+            (PANE_LAYERS_KEY, words::PANE_LAYERS),
             pane,
+            fit,
             (size, send),
         ));
     }
@@ -196,13 +252,7 @@ pub(super) fn trail<S: 'static>(
     if let Some(open) = status.palette {
         trail = trail.child(palette(t, open, size, send));
     }
-    trail = trail.children(status_controls(
-        t,
-        (model, status),
-        update,
-        (size, send),
-        layer,
-    ));
+    trail = trail.children(controls);
     if let Some(open) = status.pane {
         trail = trail.child(pane_toggle(t, open, size, work));
     }

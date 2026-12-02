@@ -1,0 +1,19 @@
+{
+ "turns": [
+  {
+   "expect": {
+    "tool_results": []
+   },
+   "respond": [
+    {
+     "text": "TCP congestion control keeps a sender from flooding the network. The sender holds a congestion window, the amount of unacknowledged data it may have in flight, and grows or shrinks it from what the acknowledgements tell it.\n\nA connection starts in slow start: the window begins small and doubles every round trip until it reaches a threshold or a loss is seen. Past the threshold, congestion avoidance grows the window by about one segment per round trip. A loss, seen as a timeout or as three duplicate acknowledgements, is read as congestion: the threshold drops to half the window, and the window falls back so the sender slows down. Fast retransmit resends the missing segment at once on duplicate acknowledgements, and fast recovery keeps data flowing while it is repaired.\n\nThe main algorithms:\n\n- Tahoe: slow start, congestion avoidance and fast retransmit\n- Reno: adds fast recovery\n- NewReno: recovers from several losses in one window\n- CUBIC: grows the window as a cubic function of time since the last loss; the Linux default\n- BBR: models bandwidth and round-trip time instead of reacting to loss"
+    }
+   ],
+   "stop": "end",
+   "usage": {
+    "input": 120,
+    "output": 260
+   }
+  }
+ ]
+}

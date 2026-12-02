@@ -52,12 +52,10 @@ fn chrome_view(host: &Host, _: &mut Cx<Host>) -> El {
     let lead = app_menu(host);
     let top = titlebar_with(
         t,
-        &host.titlebar_model(),
-        &status(host),
+        (&host.titlebar_model(), &status(host)),
         None,
         Some((&lead, &mut layer)),
-        host.size,
-        apply,
+        (host.size, apply),
     );
     let parts = SidebarParts {
         destinations: &host.destinations,
@@ -70,11 +68,9 @@ fn chrome_view(host: &Host, _: &mut Cx<Host>) -> El {
     };
     let side = sidebar_layered(
         t,
-        &host.sidebar_model(),
-        parts,
+        (&host.sidebar_model(), parts),
         &ListExtras::default(),
-        host.size,
-        apply,
+        (host.size, apply),
         &mut layer,
     );
     col()

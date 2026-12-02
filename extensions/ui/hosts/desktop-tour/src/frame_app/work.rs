@@ -83,12 +83,6 @@ impl Work {
             self.last_opened = Side::Pane;
         }
     }
-
-    fn drop_card(&mut self, id: &str) {
-        for cards in self.proposals.values_mut() {
-            cards.retain(|c| c.id != id);
-        }
-    }
 }
 
 const fn clamped(width: f32, min: f32, max: f32) -> f32 {
@@ -144,12 +138,6 @@ pub fn apply_w(app: &mut FrameApp, intent: WorkIntent) {
         },
         WorkIntent::ClearBinding => work.cleared = true,
         WorkIntent::AskAbout => work.cleared = false,
-        // Why: the fixture's instance takes every answer at once, so an
-        // answered proposal leaves the review.
-        WorkIntent::AcceptProposal(id) | WorkIntent::RejectProposal(id) => work.drop_card(&id),
-        WorkIntent::AcceptAllProposals { document } => {
-            work.proposals.remove(&document);
-        },
         WorkIntent::ReloadProposals { document } => {
             if let Some(cards) = work.proposals.get_mut(&document) {
                 for card in cards.iter_mut() {

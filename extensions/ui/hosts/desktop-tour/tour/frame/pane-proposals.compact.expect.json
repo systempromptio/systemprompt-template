@@ -1,11 +1,10 @@
 {
   "story": "pane-proposals",
-  "purpose": "Two open proposals over the launch plan's preview, each with Accept and Reject, and Accept all over them",
+  "purpose": "Two open proposals over the launch plan's preview, each reviewed in the browser by one action",
   "nodes": [
     {
-      "key": "proposal-accept-all",
-      "role": "button",
-      "label": "Accept all 2 proposed changes",
+      "key": "proposal-actions",
+      "role": "group",
       "states": {
         "disabled": false,
         "checked": false,
@@ -14,7 +13,8 @@
         "expanded": false,
         "invalid": false,
         "busy": false
-      }
+      },
+      "outside_tree": true
     },
     {
       "key": "pane-page",
@@ -83,14 +83,9 @@
       "label": "Added: The enterprise tier opens to ten customers on 14 August."
     },
     {
-      "key": "proposal-accept-prop-summary",
+      "key": "proposal-review-prop-summary",
       "role": "button",
-      "label": "Accept the change from Planner"
-    },
-    {
-      "key": "proposal-reject-prop-summary",
-      "role": "button",
-      "label": "Reject the change from Planner"
+      "label": "Review the change from Planner in the browser"
     },
     {
       "key": "proposal-prop-date/proposal-lines",
@@ -113,14 +108,9 @@
       "label": "Added: Ships on 14 August."
     },
     {
-      "key": "proposal-accept-prop-date",
+      "key": "proposal-review-prop-date",
       "role": "button",
-      "label": "Accept the change from Planner"
-    },
-    {
-      "key": "proposal-reject-prop-date",
-      "role": "button",
-      "label": "Reject the change from Planner"
+      "label": "Review the change from Planner in the browser"
     },
     {
       "key": "drive-preview",
@@ -179,11 +169,8 @@
   "focus": [
     "work-ask",
     "work-close",
-    "proposal-accept-all",
-    "proposal-accept-prop-summary",
-    "proposal-reject-prop-summary",
-    "proposal-accept-prop-date",
-    "proposal-reject-prop-date",
+    "proposal-review-prop-summary",
+    "proposal-review-prop-date",
     "drive-preview-heading",
     "preview-open",
     "pane-back"

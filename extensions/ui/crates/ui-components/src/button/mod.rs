@@ -16,10 +16,12 @@ use crate::indicators::{Spinner, SpinnerSize};
 use crate::size_class::SizeClass;
 
 mod fill;
+mod glyph;
 
 use fill::ink;
-pub use fill::{danger_fill, secondary_fill};
+pub use fill::{control_fill, danger_fill, secondary_fill};
 pub(crate) use fill::{kit_button, skin};
+pub use glyph::Glyph;
 
 /// How much a button stands out among its neighbours.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
@@ -65,34 +67,6 @@ pub struct ButtonProps {
     default_action: bool,
     help: Option<String>,
     keys: Vec<String>,
-}
-
-/// A button's leading glyph, compared by identity: one static per glyph.
-#[derive(Clone, Copy)]
-pub struct Glyph(&'static Icon);
-
-impl Glyph {
-    pub(crate) const fn new(icon: &'static Icon) -> Self {
-        Self(icon)
-    }
-
-    pub(crate) const fn icon(self) -> &'static Icon {
-        self.0
-    }
-}
-
-impl PartialEq for Glyph {
-    fn eq(&self, other: &Self) -> bool {
-        std::ptr::eq(self.0, other.0)
-    }
-}
-
-impl Eq for Glyph {}
-
-impl std::fmt::Debug for Glyph {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.write_str(self.0.name)
-    }
 }
 
 impl ButtonProps {

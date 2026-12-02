@@ -18,10 +18,10 @@ use systemprompt_models::work::DocumentEditReceipt;
 use systemprompt_ui_views::drive::ProposalState;
 use systemprompt_ui_views::frame::work::WorkSubject;
 
-use super::super::destinations::drive::{DriveEffect, DriveProblem, read as read_drive, words};
+use super::super::destinations::drive::{DriveEffect, DriveProblem, read as read_drive};
+use super::super::edits::proposals::{OPEN, settle};
 use super::super::{Effect, LiveApp, OpenSession};
-use super::effects::ResolveProblem;
-use super::intents::{accept_next, load_proposals, open};
+use super::intents::{load_proposals, open};
 use super::state::ProposalsLoad;
 use super::{WorkEvent, convert, follow, strings};
 
@@ -30,7 +30,7 @@ use super::{WorkEvent, convert, follow, strings};
 pub const PROPOSE_EDIT: &str = "drive_propose_edit";
 pub const DRIVE_TOOL: &str = "drive_";
 
-fn title_of(app: &LiveApp, document: &str) -> String {
+pub(in super::super) fn title_of(app: &LiveApp, document: &str) -> String {
     let open = app
         .drive
         .open
@@ -53,7 +53,7 @@ fn title_of(app: &LiveApp, document: &str) -> String {
         .unwrap_or_else(|| strings::DOCUMENT.to_owned())
 }
 
-fn reload_preview(app: &mut LiveApp, document: &str) {
+pub(in super::super) fn reload_preview(app: &mut LiveApp, document: &str) {
     let Some(id) = app.drive.open.as_ref().map(|o| o.id.clone()) else {
         return;
     };
@@ -78,7 +78,7 @@ fn artifact_changed(app: &mut LiveApp, artifact: &Artifact) {
 
 // JSON: a completed tool's metadata is the store's map; the receipt is the
 // typed struct the Drive tool wrote into it.
-fn receipt_of(part: &Part) -> Option<(String, DocumentEditReceipt)> {
+fn receipt_of(part: &Part) -> Option<(String, DocumentEditReceipt, Option<String>)> {
     let PartBody::Tool {
         call_id,
         tool,
@@ -90,15 +90,23 @@ fn receipt_of(part: &Part) -> Option<(String, DocumentEditReceipt)> {
     if !tool.starts_with(DRIVE_TOOL) {
         return None;
     }
-    let ToolState::Completed { metadata, .. } = state.as_ref() else {
+    let ToolState::Completed {
+        metadata, input, ..
+    } = state.as_ref()
+    else {
         return None;
     };
     let receipt = serde_json::from_value(serde_json::Value::Object(metadata.clone())).ok()?;
-    Some((call_id.to_string(), receipt))
+    // JSON: drive_create names the document it makes in its input's "name".
+    let named = input
+        .get("name")
+        .and_then(serde_json::Value::as_str)
+        .map(str::to_owned);
+    Some((call_id.to_string(), receipt, named))
 }
 
 fn edit_receipt(app: &mut LiveApp, part: &Part) {
-    let Some((call, receipt)) = receipt_of(part) else {
+    let Some((call, receipt, named)) = receipt_of(part) else {
         return;
     };
     if !app.work.receipts.insert(call) {
@@ -114,7 +122,9 @@ fn edit_receipt(app: &mut LiveApp, part: &Part) {
         }
         return;
     }
-    let title = title_of(app, &document);
+    // Why: a document the turn just made is not listed yet; the tool's own
+    // input names it, so the pane titles it at once.
+    let title = named.unwrap_or_else(|| title_of(app, &document));
     open(
         app,
         WorkSubject::Document {
@@ -139,21 +149,23 @@ pub fn on_change(app: &mut LiveApp, change: &Change) {
     follow(app);
 }
 
-// Why: a card in flight or in conflict keeps its state across a read, and
-// an Accept all keeps only the proposals still listed.
+// Why: a card in flight or in conflict keeps its state across a read, an
+// Accept all keeps only the proposals still listed, and a card that is not
+// open was settled in the browser ([`settle`]).
 fn proposals_read(
     app: &mut LiveApp,
-    document: String,
+    document: &str,
     result: Result<Vec<DriveProposalDetail>, DriveProblem>,
 ) {
-    let held = app.work.proposals.entry(document).or_default();
-    let details = match result {
-        Ok(details) => details,
+    let held = app.work.proposals.entry(document.to_owned()).or_default();
+    let (details, closed): (Vec<_>, Vec<_>) = match result {
+        Ok(details) => details.into_iter().partition(|d| d.proposal.status == OPEN),
         Err(problem) => {
             held.load = ProposalsLoad::Failed(problem);
             return;
         },
     };
+    let before: Vec<String> = held.cards.iter().map(|c| c.id.clone()).collect();
     let now = Utc::now();
     let kept: HashMap<String, ProposalState> = held
         .cards
@@ -174,43 +186,22 @@ fn proposals_read(
     let listed: Vec<String> = held.cards.iter().map(|c| c.id.clone()).collect();
     held.queue.retain(|id| listed.contains(id));
     held.load = ProposalsLoad::Ready;
+    let gone: Vec<String> = before
+        .iter()
+        .filter(|id| !listed.contains(id))
+        .cloned()
+        .collect();
+    settle(app, document, &gone, &closed);
 }
 
-fn resolved(
-    app: &mut LiveApp,
-    document: &str,
-    proposal: &str,
-    accept: bool,
-    result: Result<(), ResolveProblem>,
-) {
-    let Some(held) = app.work.proposals.get_mut(document) else {
-        return;
+// Why: the person accepts an edit in the browser, so the shown document's
+// proposals are read again when the window comes back to the front.
+pub fn refresh_proposals(app: &mut LiveApp) {
+    let shown = match app.work.pane.current() {
+        Some(WorkSubject::Document { id, .. }) if app.work.side.open => id.clone(),
+        _ => return,
     };
-    let next = match result {
-        Ok(()) => {
-            held.cards.retain(|c| c.id != proposal);
-            true
-        },
-        Err(problem) => {
-            let state = match problem {
-                ResolveProblem::Conflict(reason) => ProposalState::Conflict { reason },
-                ResolveProblem::Failed(problem) => ProposalState::Failed {
-                    reason: words(problem).to_owned(),
-                },
-            };
-            if let Some(card) = held.cards.iter_mut().find(|c| c.id == proposal) {
-                card.state = state;
-            }
-            held.queue.clear();
-            false
-        },
-    };
-    if next && accept {
-        reload_preview(app, document);
-    }
-    if next {
-        accept_next(app, document);
-    }
+    load_proposals(app, &shown);
 }
 
 fn live(app: &mut LiveApp, event: &DocumentLiveEvent) {
@@ -231,15 +222,7 @@ fn live(app: &mut LiveApp, event: &DocumentLiveEvent) {
 
 pub fn work_event(app: &mut LiveApp, event: WorkEvent) {
     match event {
-        WorkEvent::Proposals { document, result } => proposals_read(app, document, result),
-        WorkEvent::ProposalResolved {
-            document,
-            proposal,
-            accept,
-            result,
-        } => {
-            resolved(app, &document, &proposal, accept, result);
-        },
+        WorkEvent::Proposals { document, result } => proposals_read(app, &document, result),
         WorkEvent::DocumentLive(event) => live(app, &event),
         WorkEvent::Artifacts { session, result } => {
             if app.current() == Some(&session) {

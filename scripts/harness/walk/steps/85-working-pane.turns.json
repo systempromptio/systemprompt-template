@@ -1,0 +1,190 @@
+{
+ "turns": [
+  {
+   "expect": {
+    "tool_results": []
+   },
+   "respond": [
+    {
+     "text": "Proposing a summary line under the title."
+    },
+    {
+     "tool_call": {
+      "id": "walk-propose-@RUN@",
+      "name": "drive_propose_edit",
+      "input": {
+       "ops": [
+        {
+         "op": "insert_after",
+         "node": {
+          "find": "Launch plan"
+         },
+         "text": "Summary: the launch is planned for Thursday."
+        }
+       ],
+       "message": "Add a one-line summary at the top"
+      }
+     }
+    }
+   ],
+   "stop": "tool_use",
+   "usage": {
+    "input": 100,
+    "output": 20
+   }
+  },
+  {
+   "expect": {
+    "tool_results": [
+     "walk-propose-@RUN@"
+    ]
+   },
+   "respond": [
+    {
+     "text": "The summary is proposed in the working pane for you to accept."
+    }
+   ],
+   "stop": "end",
+   "usage": {
+    "input": 100,
+    "output": 20
+   }
+  },
+  {
+   "expect": {
+    "tool_results": []
+   },
+   "respond": [
+    {
+     "text": "Making the table."
+    },
+    {
+     "tool_call": {
+      "id": "walk-table-@RUN@",
+      "name": "artifact_create",
+      "input": {
+       "title": "Revenue by region",
+       "body": {
+        "type": "table",
+        "columns": [
+         {
+          "key": "region",
+          "label": "Region",
+          "numeric": false
+         },
+         {
+          "key": "revenue",
+          "label": "Revenue (m)",
+          "numeric": true
+         }
+        ],
+        "rows": [
+         [
+          "EMEA",
+          12.5
+         ],
+         [
+          "Americas",
+          18.2
+         ],
+         [
+          "APAC",
+          9.7
+         ]
+        ]
+       }
+      }
+     }
+    }
+   ],
+   "stop": "tool_use",
+   "usage": {
+    "input": 100,
+    "output": 20
+   }
+  },
+  {
+   "expect": {
+    "tool_results": [
+     "walk-table-@RUN@"
+    ]
+   },
+   "respond": [
+    {
+     "text": "The table is in the working pane."
+    }
+   ],
+   "stop": "end",
+   "usage": {
+    "input": 100,
+    "output": 20
+   }
+  },
+  {
+   "expect": {
+    "tool_results": []
+   },
+   "respond": [
+    {
+     "text": "Drawing it as a bar chart."
+    },
+    {
+     "tool_call": {
+      "id": "walk-chart-@RUN@",
+      "name": "artifact_create",
+      "input": {
+       "title": "Revenue by region",
+       "body": {
+        "type": "chart",
+        "kind": "bar",
+        "x_label": "Region",
+        "y_label": "Revenue (m)",
+        "series": [
+         {
+          "name": "Revenue",
+          "points": [
+           {
+            "label": "EMEA",
+            "value": 12.5
+           },
+           {
+            "label": "Americas",
+            "value": 18.2
+           },
+           {
+            "label": "APAC",
+            "value": 9.7
+           }
+          ]
+         }
+        ]
+       }
+      }
+     }
+    }
+   ],
+   "stop": "tool_use",
+   "usage": {
+    "input": 100,
+    "output": 20
+   }
+  },
+  {
+   "expect": {
+    "tool_results": [
+     "walk-chart-@RUN@"
+    ]
+   },
+   "respond": [
+    {
+     "text": "The chart is in the working pane."
+    }
+   ],
+   "stop": "end",
+   "usage": {
+    "input": 100,
+    "output": 20
+   }
+  }
+ ]
+}

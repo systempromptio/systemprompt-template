@@ -15,7 +15,30 @@
 #                                [--reduce-motion]
 # Environment: HARNESS_WALK_WIN (default /mnt/c/Users/ejb50/harness-evidence),
 # HARNESS_WALK_INSTANCE (default http://localhost:8080), HARNESS_WALK_PROFILE
-# (default full), HARNESS_WALK_ADMIN (a user id; default the instance's first admin).
+# (default full), HARNESS_WALK_ADMIN (a user id; default the instance's first admin),
+# HARNESS_WALK_UPSTREAM (the upstream-target.json of a server whose model is
+# the scripted instance, as e2e/run.sh --hold prints it) and
+# HARNESS_WALK_SCRIPTED_INSTANCE (that instance's binary; default
+# target-core/debug/systemprompt-scripted-instance).
+#
+# A segment sets up what it needs itself, before its window starts:
+#   steps/<segment>.turns.json  the model turns it sends, served by a scripted
+#       instance started for that segment alone (HARNESS_WALK_UPSTREAM is
+#       repointed at it and back); @RUN@ becomes this run's tag, so tool call
+#       ids are new each run. Without HARNESS_WALK_UPSTREAM the segment is
+#       refused: its sends need a scripted model, not a real one.
+#   steps/<segment>.setup.sh    run with the instance, server, user, data root
+#       and captures in the environment; a non-zero exit fails the segment.
+#       WALK_RUN (and HARNESS_SEED_RUN) is the run's tag; NAME=VALUE lines the
+#       setup writes to WALK_VARS become @NAME@ in the segment's steps and
+#       turns, as @RUN@ and @INSTANCE@ do in every segment.
+#   steps/<segment>.check.sh    run after the segment's window (and its .after
+#       window) with the same environment plus WALK_SINCE (UTC, when the
+#       segment's setup began) and WALK_LOG_MARKS (the size of each of the
+#       app's logs then, "size<TAB>path" lines); a non-zero exit fails the
+#       segment, its reason the last line of events.txt.
+# Segments run in file order; *.fresh, *.own and *.handoff are explained
+# where the data root is picked below.
 set -euo pipefail
 
 here="$(cd "$(dirname "$0")" && pwd)"
@@ -62,7 +85,7 @@ pwsh() {
 }
 w() { wslpath -w "$1"; }
 
-[ -z "$(git -C "$repo" status --porcelain -- extensions scripts/harness packaging)" ] \
+[ "$build" -eq 0 ] || [ -z "$(git -C "$repo" status --porcelain -- extensions scripts/harness packaging)" ] \
     || { echo "walk.sh: uncommitted changes under extensions/, scripts/harness or packaging/; the walk builds a commit" >&2; exit 2; }
 head="$(git -C "$repo" rev-parse HEAD)"
 short="$(git -C "$repo" rev-parse --short=8 HEAD)"
@@ -111,7 +134,11 @@ cp -R "$repo/scripts/harness/e2e/workspace" "$root/workspace"
 printf 'MODE=walk\n' >"$root/workspace/settings.env"
 printf 'REGION=local\n' >"$root/workspace/local.env"
 
-echo "==> signing the copy in at $instance"
+# Why: one tag names this run's tool calls, documents and notices, so a
+# rerun meets fresh rows instead of the ones an earlier run left read,
+# replied to or accepted.
+run_tag="$(date +%s)-$$"
+echo "==> run $run_tag; signing the copy in at $instance"
 server="$repo/target/flavour-$profile/debug/systemprompt"
 export SYSTEMPROMPT_PROFILE="$repo/.systemprompt/profiles/$profile/profile.yaml"
 user="${HARNESS_WALK_ADMIN:-}"
@@ -166,31 +193,196 @@ guard() {
     exit 3
 }
 
-[ -n "$steps" ] || steps="$(cd "$here/steps" && ls *.json | sed 's/\.json$//' | tr '\n' ' ')"
+upstream="${HARNESS_WALK_UPSTREAM:-}"
+scripted="${HARNESS_WALK_SCRIPTED_INSTANCE:-$repo/target-core/debug/systemprompt-scripted-instance}"
+model_pid=""
+held=""
+# subst FROM TO [VARS]: FROM with @RUN@ made this run's tag, @INSTANCE@ the
+# instance's address, and each @NAME@
+# made the value a segment's setup wrote as NAME=VALUE into VARS.
+subst() {
+    python3 -I - "$1" "$2" "$run_tag" "${3:-}" "$instance" <<'PY'
+import os, sys
+source, out, tag, varfile, instance = sys.argv[1:6]
+text = open(source, encoding="utf-8").read().replace("@RUN@", tag).replace("@INSTANCE@", instance)
+if varfile and os.path.exists(varfile):
+    for line in open(varfile, encoding="utf-8"):
+        name, sep, value = line.rstrip("\n").partition("=")
+        if sep and name:
+            text = text.replace("@%s@" % name, value)
+open(out, "w", encoding="utf-8").write(text)
+PY
+}
+fifo=""
+# Why: the proxy rereads its target on every request, so a segment's own
+# scripted model is put in front for that segment and the previous target
+# is put back after it.
+model_start() {
+    local step="$1" turns="$here/steps/$1.turns.json" line url key
+    [ -f "$turns" ] || return 0
+    if [ -z "$upstream" ]; then
+        echo "walk.sh: $step sends to the model and needs a scripted one (HARNESS_WALK_UPSTREAM); refused" >&2
+        return 1
+    fi
+    [ -x "$scripted" ] || { echo "walk.sh: no scripted instance at $scripted" >&2; return 1; }
+    subst "$turns" "$root/$step.turns.json" "$root/$step.vars"
+    # Why: the captures root is on a Windows drive, where a fifo cannot be made.
+    fifo="$(mktemp -u "${TMPDIR:-/tmp}/walk-model.XXXXXX")"
+    mkfifo "$fifo"
+    "$scripted" --port 0 --script "$root/$step.turns.json" --messages-model claude-e2e-scripted \
+        --title-reply "harness walk" >"$fifo" 2>"$root/$step.model.log" &
+    model_pid=$!
+    exec 5<"$fifo"
+    read -r line <&5 || { echo "walk.sh: the scripted instance for $step printed nothing ($root/$step.model.log)" >&2; return 1; }
+    url="$(printf '%s' "$line" | sed -nE 's/.*"base_url":"([^"]+)".*/\1/p')"
+    key="$(printf '%s' "$line" | sed -nE 's/.*"pat":"([^"]+)".*/\1/p')"
+    [ -n "$url" ] && [ -n "$key" ] || { echo "walk.sh: the scripted instance for $step named no origin" >&2; return 1; }
+    held="$root/$step.upstream-was.json"
+    cp "$upstream" "$held" 2>/dev/null || : >"$held"
+    printf '{"url": "%s", "key": "%s"}\n' "$url" "$key" >"$upstream.new"
+    mv "$upstream.new" "$upstream"
+    echo "    scripted model for $step at $url ($(grep -c '"respond"' "$root/$step.turns.json") turns)"
+}
+model_stop() {
+    if [ -n "$model_pid" ]; then kill "$model_pid" 2>/dev/null || true; wait "$model_pid" 2>/dev/null || true; fi
+    # Why: an exec with a redirection keeps it for the whole shell; braced,
+    # only the close is silenced, so later errors still reach the log.
+    { exec 5<&-; } 2>/dev/null || true
+    [ -z "$fifo" ] || rm -f "$fifo"
+    model_pid=""
+    if [ -n "$held" ]; then
+        if [ -s "$held" ]; then mv "$held" "$upstream"; else rm -f "$held"; fi
+        held=""
+    fi
+}
+feed_pid=""
+feed_url=""
+# Why: a segment that presses update-check needs a newer release to find; a
+# stand-in feed (fake-feed.py) serves one, so the walk never reaches the
+# real release channel.
+feed_start() {
+    grep -q '"update-check"' "$here/steps/$1.json" || return 0
+    [ -z "$feed_pid" ] || return 0
+    local port=8899
+    python3 -I "$here/fake-feed.py" --port "$port" --bind 127.0.0.1 >"$root/feed.log" 2>&1 &
+    feed_pid=$!
+    sleep 1
+    kill -0 "$feed_pid" 2>/dev/null || { echo "walk.sh: the stand-in feed did not start ($root/feed.log)" >&2; return 1; }
+    feed_url="http://127.0.0.1:$port"
+}
+stop_all() {
+    model_stop
+    if [ -n "$feed_pid" ]; then kill "$feed_pid" 2>/dev/null || true; fi
+}
+trap stop_all EXIT
+# marks DATA OUT: the size of each of the app's logs under DATA now, so a
+# check reads only what the segment wrote.
+marks() {
+    local log
+    : >"$2"
+    for log in "$1"/logs/*; do
+        [ -f "$log" ] || continue
+        printf '%s\t%s\n' "$(wc -c <"$log" | tr -d ' ')" "$log" >>"$2"
+    done
+}
+check() {
+    local step="$1" data="$2" since="$3" script="$here/steps/$1.check.sh" why
+    [ -f "$script" ] || return 0
+    if HARNESS_WALK_INSTANCE="$instance" HARNESS_WALK_PROFILE="$profile" HARNESS_WALK_ADMIN="$user" \
+        WALK_DATA="$data" WALK_CAPTURES="$captures" WALK_SERVER="$server" WALK_RUN="$run_tag" \
+        WALK_SINCE="$since" WALK_LOG_MARKS="$root/$step.logmarks" \
+        bash "$script" >"$root/$step.check.log" 2>&1; then
+        sed 's/^/    check: /' "$root/$step.check.log"
+        return 0
+    fi
+    why="$(tail -n 1 "$root/$step.check.log")"
+    echo "walk.sh: the check of $step failed: $why ($root/$step.check.log)" >&2
+    printf '0.000 FAIL check: %s\n' "${why:-the check failed}" >>"$captures/$step/events.txt"
+    return 1
+}
+setup() {
+    local step="$1" data="$2" script="$here/steps/$1.setup.sh"
+    rm -f "$root/$step.vars"
+    [ -f "$script" ] || return 0
+    HARNESS_WALK_INSTANCE="$instance" HARNESS_WALK_PROFILE="$profile" HARNESS_WALK_ADMIN="$user" \
+        WALK_DATA="$data" WALK_CAPTURES="$captures" WALK_SERVER="$server" \
+        WALK_RUN="$run_tag" HARNESS_SEED_RUN="$run_tag" WALK_VARS="$root/$step.vars" \
+        bash "$script" >"$root/$step.setup.log" 2>&1 \
+        || { echo "walk.sh: the setup of $step failed ($root/$step.setup.log)" >&2; tail -n 5 "$root/$step.setup.log" >&2; return 1; }
+    sed 's/^/    setup: /' "$root/$step.setup.log"
+}
+
+[ -n "$steps" ] || steps="$(cd "$here/steps" && ls *.json | grep -v -e '\.turns\.json$' -e '\.after\.json$' | sed 's/\.json$//' | tr '\n' ' ')"
 failed=0
-for step in $steps; do
-    echo "==> $step"
-    cp "$here/steps/$step.json" "$root/$step.json"
-    # Why: a segment named *.fresh starts from a data root nobody signed in
-    # to and no folder: the first run.
-    # A segment named *.own runs signed in on a data root of its own, so
-    # what it ends (signing out) leaves the other segments signed in.
-    data="$root/data"
-    case "$step" in
-        *.fresh) data="$root/fresh-data"; rm -rf "$data"; mkdir -p "$data" ;;
-        *.own) data="$root/own-$step"; rm -rf "$data"; mkdir -p "$data"; sign_in "$data" "$step" ;;
-    esac
-    args=(-File "$(w "$here/walk.ps1")" -Exe "$(w "$exe")" -DataRoot "$(w "$data")" -Out "$(w "$captures/$step")"
+# window STEP DATA OUT: one window over STEP's steps (already in $root), its
+# captures into OUT.
+window() {
+    local step="$1" data="$2" out="$3"
+    local args=(-File "$(w "$here/walk.ps1")" -Exe "$(w "$exe")" -DataRoot "$(w "$data")" -Out "$(w "$out")"
         -Script "$(w "$root/$step.json")")
-    case "$step" in *.fresh) ;; *) args+=(-Workspace "$(w "$root/workspace")") ;; esac
+    case "$step" in *.fresh | *.handoff) ;; *) args+=(-Workspace "$(w "$root/workspace")") ;; esac
     [ -z "$theme" ] || args+=(-Theme "$theme")
     [ -z "$renderer" ] || args+=(-Renderer "$renderer")
     [ -z "$material" ] || args+=(-Material "$material")
     [ -z "$onscreen" ] || args+=("$onscreen")
     [ -z "$clear" ] || args+=("$clear")
     [ -z "$calm" ] || args+=("$calm")
-    pwsh "${args[@]}" || failed=$((failed + 1))
-    tr -d '\r' <"$captures/$step/events.txt" 2>/dev/null | sed 's/^/    /' || true
+    if grep -q '"update-check"' "$root/$step.json"; then args+=(-UpdateFeed "$feed_url"); fi
+    mkdir -p "$out"
+    local rc=0
+    pwsh "${args[@]}" || rc=$?
+    tr -d '\r' <"$out/events.txt" 2>/dev/null | sed 's/^/    /' || true
+    if grep -q ' refused ' "$out/events.txt" 2>/dev/null; then
+        echo "    $step: a capture was refused (window not in front); its PNGs are not evidence"
+    fi
+    return "$rc"
+}
+for step in $steps; do
+    echo "==> $step"
+    # Why: a segment named *.fresh starts from a data root nobody signed in
+    # to and no folder: the first run.
+    # A segment named *.own runs signed in on a data root of its own, so
+    # what it ends (signing out) leaves the other segments signed in.
+    # A segment named *.handoff starts like *.fresh, is then signed in on
+    # that same data root, and runs <segment>.after.json in a second window
+    # (captures <segment>.after/): the gate to the app on one profile.
+    data="$root/data"
+    case "$step" in
+        *.fresh | *.handoff) data="$root/fresh-$step"; rm -rf "$data"; mkdir -p "$data" ;;
+        *.own) data="$root/own-$step"; rm -rf "$data"; mkdir -p "$data"; sign_in "$data" "$step" ;;
+    esac
+    mkdir -p "$captures/$step"
+    if ! feed_start "$step"; then
+        printf '0.000 FAIL setup: the stand-in release feed did not start\n' >"$captures/$step/events.txt"
+        failed=$((failed + 1))
+        continue
+    fi
+    began="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+    marks "$data" "$root/$step.logmarks"
+    if ! setup "$step" "$data" || ! model_start "$step"; then
+        model_stop
+        printf '0.000 FAIL setup: the segment could not set up what it needs (see the walk log)\n' >"$captures/$step/events.txt"
+        failed=$((failed + 1))
+        continue
+    fi
+    subst "$here/steps/$step.json" "$root/$step.json" "$root/$step.vars"
+    window "$step" "$data" "$captures/$step" || failed=$((failed + 1))
+    case "$step" in
+        *.handoff)
+            after="$step.after"
+            mkdir -p "$captures/$after"
+            if [ ! -f "$here/steps/$after.json" ]; then
+                printf '0.000 FAIL setup: no steps/%s.json\n' "$after" >"$captures/$after/events.txt"
+                failed=$((failed + 1))
+            else
+                sign_in "$data" "$step"
+                subst "$here/steps/$after.json" "$root/$after.json" "$root/$step.vars"
+                window "$after" "$data" "$captures/$after" || failed=$((failed + 1))
+            fi
+            ;;
+    esac
+    model_stop
+    check "$step" "$data" "$began" || failed=$((failed + 1))
     guard
 done
 mkdir -p "$captures/log"

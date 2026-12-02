@@ -133,15 +133,12 @@ fn column(t: &Tokens, key: &'static str, width: f32, motion: Spring, content: El
 #[must_use]
 #[expect(
     clippy::needless_pass_by_value,
-    clippy::too_many_arguments,
-    reason = "a callback signature takes it by value; view parameters, to bundle"
+    reason = "a callback signature takes it by value"
 )]
 pub fn columns<S: 'static>(
     t: &Tokens,
     c: &Columns,
-    sidebar: El,
-    chat: El,
-    pane: El,
+    [sidebar, chat, pane]: [El; 3],
     events: ColumnEvents<S>,
 ) -> El {
     let s = &t.layout.space;
@@ -205,12 +202,15 @@ fn divider<S: 'static>(
         Side::Sidebar => ("divider-sidebar", strings::RESIZE_SIDEBAR, 1.0),
         Side::Pane => ("divider-pane", strings::RESIZE_PANE, -1.0),
     };
-    let line = el()
-        .w(HAIRLINE)
-        .h_full()
-        .fill(k.c.border_base)
-        .a11y_hidden();
-    el().key(key)
+    // Why: the divider arrives with its column and lands at once; only the
+    // column's width moves (N1).
+    let line = still(
+        el().w(HAIRLINE)
+            .h_full()
+            .fill(k.c.border_base)
+            .a11y_hidden(),
+    );
+    still(el().key(key))
         .role("separator")
         .label(label)
         .range_value(f64::from(width), f64::from(r.min), f64::from(r.max))

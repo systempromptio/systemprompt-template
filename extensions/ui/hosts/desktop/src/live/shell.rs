@@ -63,8 +63,8 @@ const fn account_menu(s: &mut LiveApp) -> &mut bool {
 }
 
 // Why: what the centre column holds: its page, the composer's place
-// docked under it, and whether the page is drawn whole (Home, Settings),
-// with no pane beside it.
+// docked under it, and whether the page is drawn whole (Home, Settings)
+// rather than in the reading column.
 struct Centre {
     main: El,
     composer: Option<El>,
@@ -99,8 +99,7 @@ fn reading(
             t,
             &chips,
             C_HOST,
-            size,
-            Placement::Docked,
+            (size, Placement::Docked),
             &app.composer_extras(),
         );
         // Why: whatever blocks the conversation takes the composer's place.
@@ -112,10 +111,12 @@ fn reading(
         t,
         &chips,
         C_HOST,
-        size,
-        Placement::Centred,
+        (size, Placement::Centred),
         &app.composer_extras(),
     );
+    // Why: a subject bound from the pane before any session is open still
+    // goes with the first send, so the empty page's composer names it too.
+    let centred = composer_place(app, t, size, centred);
     // Why: the empty page names where a send would go: the project.
     let parts = EmptyParts {
         project: shell.project.map(str::to_owned),
@@ -123,7 +124,7 @@ fn reading(
         ..EmptyParts::default()
     };
     (
-        empty_session_with(t, &[], centred, size, intents::composer, &parts),
+        empty_session_with(t, &[], centred, (size, intents::composer), &parts),
         None,
     )
 }
@@ -149,14 +150,20 @@ fn centre(
         let page = HomeParts {
             search: None,
             project: shell.project,
-            destinations: shell.destinations,
+            // Why: the sidebar lists the destinations while it is open, so
+            // Home's own column drops them rather than list them twice.
+            destinations: if app.work.sidebar.open {
+                &[]
+            } else {
+                shell.destinations
+            },
             status: shell.status,
             signed_in: shell.signed_in,
             failed: app.list_failed.as_deref(),
             account_menu: None,
             session_menu: Some(session_menu::menu_lens(app)),
         };
-        let main = home_page(t, &app.sidebar_rows(), page, size, intents::frame, layer);
+        let main = home_page(t, &app.sidebar_rows(), page, (size, intents::frame), layer);
         return Centre {
             main,
             composer: None,
@@ -175,11 +182,9 @@ fn centre(
 // order Ctrl+Tab walks them, Home marked while it is the page, the search
 // field, the project's sessions, the destinations and the account row,
 // whose menu and the open sessions' menus open into the window's layer.
-#[expect(clippy::too_many_arguments, reason = "view parameters, to bundle")]
 fn sidebar(
     app: &LiveApp,
-    t: &'static Tokens,
-    size: SizeClass,
+    (t, size): (&'static Tokens, SizeClass),
     shell: Shell<'_>,
     open: bool,
     layer: &mut Vec<El>,
@@ -208,19 +213,17 @@ fn sidebar(
     };
     sidebar_layered(
         t,
-        &app.sidebar_rows(),
-        extent,
+        (&app.sidebar_rows(), extent),
         &extras,
-        size,
-        intents::frame,
+        (size, intents::frame),
         layer,
     )
 }
 
 // Why: one set of parts for every size; the frame lays them out as three
 // columns at Regular and Wide, and as the drawer and the pushed page at
-// Compact. The pane is drawn while the person has it open; the fit hides it
-// on a window too narrow and the frame drops it beside a whole page.
+// Compact. The pane is drawn while the person has it open, on Home too; the
+// fit hides it on a window too narrow and Settings draws none.
 pub(super) fn parts(
     app: &LiveApp,
     t: &'static Tokens,
@@ -258,16 +261,19 @@ pub(super) fn parts(
     let caption_trailing = shell.caption_trailing;
     let lead = (!compact).then(|| menu(app, shell.destinations, status.offers()));
     let reduced_motion = shell.reduced_motion;
-    let drawn = sidebar(app, t, size, shell, open, layer);
+    let drawn = sidebar(app, (t, size), shell, open, layer);
     let fit = work::view::fitted(app, width);
+    // Why: Settings alone is drawn with no pane (F-D30); Home keeps the
+    // pane beside it, so the header's pane toggle opens it there too.
+    let pane_beside = app.work.side.open && !app.settings_open();
     let parts = BarParts {
         model: &bar,
         status: &status,
         header: head,
         menu: lead.as_ref(),
         centre: None,
-        pane: super::layers::pane(app, t, size).filter(|_| !whole),
-        fit: (!compact).then(|| bar_fit(fit, whole || !app.work.side.open)),
+        pane: super::layers::pane(app, t, size),
+        fit: (!compact).then(|| bar_fit(fit, !pane_beside)),
         drag: app.work.columns,
         caption_trailing,
         reduced_motion,
@@ -276,7 +282,7 @@ pub(super) fn parts(
     let mut parts = FrameParts::new(top, drawn, main);
     parts.composer = composer;
     parts.full_page = whole;
-    parts.pane = (app.work.side.open && !whole).then(|| work::view::pane(t, app, size, layer));
+    parts.pane = pane_beside.then(|| work::view::pane(t, app, size, layer));
     parts.fit = fit;
     parts.columns = app.work.columns;
     parts

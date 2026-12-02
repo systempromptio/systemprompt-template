@@ -135,12 +135,26 @@ fn the_focus_ring_reaches_non_text_contrast_on_every_surface() {
     }
 }
 
-// NF-49: a field reads as a field on every ground it sits on.
+// NF-48: a field at rest wears the subtle stroke, not a heavy outline.
 #[test]
-fn a_text_fields_edge_reaches_non_text_contrast_on_every_ground() {
+fn a_resting_text_fields_edge_is_the_subtle_stroke() {
     for (name, t) in every() {
-        let ink = text_field::edge(t);
-        for ground in text_field::grounds(t) {
+        assert_eq!(text_field::edge(t), t.kit.c.border_muted, "{name}");
+        assert!(
+            t.layout.edge <= t.layout.hairline,
+            "{name}: the sides are no heavier than the bottom"
+        );
+    }
+}
+
+// NF-49: a focused field reads as a field on every ground it sits on: its
+// focus indicator, the bottom edge, reaches 3:1 on each.
+#[test]
+fn a_focused_text_fields_indicator_reaches_non_text_contrast_on_every_ground() {
+    for (name, t) in every() {
+        let ink = text_field::indicator(t);
+        let c = &t.kit.c;
+        for ground in [c.page, c.bg_base, c.layer_01, text_field::fill(t)] {
             let r = ratio(ink, ground);
             assert!(r >= contrast::NON_TEXT, "{name}: {r}");
         }

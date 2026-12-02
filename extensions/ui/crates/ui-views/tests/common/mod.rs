@@ -338,8 +338,7 @@ fn open_header(host: &Host) -> Option<El> {
 pub(crate) fn titlebar_view(host: &Host, _: &mut Cx<Host>) -> El {
     titlebar(
         host.tokens(),
-        &host.titlebar_model(),
-        &status(host),
+        (&host.titlebar_model(), &status(host)),
         open_header(host),
         host.size,
         apply,

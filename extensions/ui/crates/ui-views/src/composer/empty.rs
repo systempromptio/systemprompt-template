@@ -91,19 +91,23 @@ pub fn empty_session<S: 'static>(
     size: SizeClass,
     send: Dispatch<S>,
 ) -> El {
-    empty_session_with(t, suggestions, composer, size, send, &EmptyParts::default())
+    empty_session_with(
+        t,
+        suggestions,
+        composer,
+        (size, send),
+        &EmptyParts::default(),
+    )
 }
 
 // Why: a phone keeps its greeting, composer and suggestions; a desktop has
 // the room for the wordmark, which stands in for the greeting, and for the
 // context row.
-#[expect(clippy::too_many_arguments, reason = "view parameters, to bundle")]
 pub fn empty_session_with<S: 'static>(
     t: &Tokens,
     ideas: &[String],
     composer: El,
-    size: SizeClass,
-    send: Dispatch<S>,
+    (size, send): (SizeClass, Dispatch<S>),
     parts: &EmptyParts<S>,
 ) -> El {
     let s = &t.layout.space;

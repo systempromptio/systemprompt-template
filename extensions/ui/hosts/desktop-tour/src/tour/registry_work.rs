@@ -67,8 +67,8 @@ pub(super) const STATES: &[TourState] = &[
         id: "pane-proposals",
         screen: "work-pane",
         title: "A document under its proposed changes",
-        subject: "proposal-accept-all",
-        purpose: "Two open proposals over the launch plan's preview, each with Accept and Reject, and Accept all over them",
+        subject: "proposal-actions",
+        purpose: "Two open proposals over the launch plan's preview, each reviewed in the browser by one action",
         script: Screen::Frame(&frame::PROPOSALS),
         ..FRAME
     },

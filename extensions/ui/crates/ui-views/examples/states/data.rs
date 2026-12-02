@@ -154,6 +154,7 @@ pub(crate) fn governance(load: PageLoad) -> GovernanceDetail {
         rule,
         source,
         ago,
+        group: None,
     };
     GovernanceDetail {
         admission: DestinationAdmission::Admitted,

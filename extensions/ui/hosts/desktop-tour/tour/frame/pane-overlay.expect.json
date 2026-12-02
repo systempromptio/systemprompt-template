@@ -27,11 +27,6 @@
       "label": "2 proposed changes"
     },
     {
-      "key": "proposal-accept-all",
-      "role": "button",
-      "label": "Accept all 2 proposed changes"
-    },
-    {
       "key": "proposal-prop-summary/proposal-lines",
       "role": "list",
       "label": "Changed lines"
@@ -47,14 +42,9 @@
       "label": "Added: The enterprise tier opens to ten customers on 14 August."
     },
     {
-      "key": "proposal-accept-prop-summary",
+      "key": "proposal-review-prop-summary",
       "role": "button",
-      "label": "Accept the change from Planner"
-    },
-    {
-      "key": "proposal-reject-prop-summary",
-      "role": "button",
-      "label": "Reject the change from Planner"
+      "label": "Review the change from Planner in the browser"
     },
     {
       "key": "proposal-prop-date/proposal-lines",
@@ -77,14 +67,9 @@
       "label": "Added: Ships on 14 August."
     },
     {
-      "key": "proposal-accept-prop-date",
+      "key": "proposal-review-prop-date",
       "role": "button",
-      "label": "Accept the change from Planner"
-    },
-    {
-      "key": "proposal-reject-prop-date",
-      "role": "button",
-      "label": "Reject the change from Planner"
+      "label": "Review the change from Planner in the browser"
     },
     {
       "key": "drive-preview",
@@ -146,13 +131,10 @@
     }
   ],
   "focus": [
-    "proposal-accept-prop-summary",
-    "proposal-reject-prop-summary",
-    "proposal-accept-prop-date",
-    "proposal-reject-prop-date",
+    "proposal-review-prop-date",
     "drive-preview-heading",
     "preview-close",
     "preview-open",
-    "proposal-accept-all"
+    "proposal-review-prop-summary"
   ]
 }

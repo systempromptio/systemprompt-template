@@ -11,7 +11,7 @@
 use systemprompt_ui_views::components::glyphs as kit_glyphs;
 use systemprompt_ui_views::components::theme::Tokens;
 use systemprompt_ui_views::components::theme::rune::Icon;
-use systemprompt_ui_views::components::theme::rune_kit::{glyphs, shell};
+use systemprompt_ui_views::components::theme::rune_kit::glyphs;
 use systemprompt_ui_views::frame::work::{
     DestinationView, PANE_DESTINATIONS, WorkIntent, WorkSubject, ask_control, back_control,
     close_control, forward_control,
@@ -68,7 +68,7 @@ fn pane_tabs(app: &LiveApp) -> Vec<LayerTab> {
     if details || app.current().is_some() {
         tabs.push(
             LayerTab::new(PANE_DETAILS, strings::DETAILS)
-                .glyph(&shell::INSPECTOR)
+                .glyph(&kit_glyphs::MONITOR)
                 .selected(details),
         );
     }

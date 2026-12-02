@@ -80,11 +80,9 @@ fn project<S: 'static>(t: &Tokens, name: &str, size: SizeClass, open: Option<fn(
 
 // Why: a fact rather than a control: a quiet fill at the control radius
 // with its glyph, so it reads as context beside the pressable project.
-#[expect(clippy::too_many_arguments, reason = "view parameters, to bundle")]
 fn fact(
     t: &Tokens,
-    key: &str,
-    glyph: &'static Icon,
+    (key, glyph): (&str, &'static Icon),
     words: &str,
     said: String,
     size: SizeClass,
@@ -116,8 +114,7 @@ pub(crate) fn context<S: 'static>(
         || {
             fact(
                 t,
-                "empty-branch",
-                &glyphs::MONITOR,
+                ("empty-branch", &glyphs::MONITOR),
                 strings::NO_GIT,
                 strings::NO_GIT_LABEL.to_owned(),
                 size,
@@ -126,8 +123,7 @@ pub(crate) fn context<S: 'static>(
         |name| {
             fact(
                 t,
-                "empty-branch",
-                &glyphs::GIT_BRANCH,
+                ("empty-branch", &glyphs::GIT_BRANCH),
                 name,
                 strings::branch(name),
                 size,
@@ -137,8 +133,7 @@ pub(crate) fn context<S: 'static>(
     let agent = parts.agent.as_deref().map(|name| {
         fact(
             t,
-            "empty-agent",
-            &glyphs::AGENT,
+            ("empty-agent", &glyphs::AGENT),
             name,
             strings::agent(name),
             size,

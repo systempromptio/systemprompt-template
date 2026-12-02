@@ -119,16 +119,32 @@ pub(crate) fn toggle_menu(slot: &mut Option<String>, key: &str) {
 
 // Why: `lead` carries the items a place adds above the session's own (an
 // open session's Close and Close others).
-#[expect(clippy::too_many_arguments, reason = "view parameters, to bundle")]
+pub(crate) struct MenuAt<'a> {
+    pub place: MenuPlace,
+    pub id: &'a SessionId,
+    pub trigger: El,
+    pub lead: Vec<MenuItem>,
+}
+
+pub(crate) struct OpenRow<'a> {
+    pub id: &'a SessionId,
+    pub drawn: El,
+    pub others: bool,
+}
+
 pub(crate) fn session_menu_at<S: 'static>(
     t: &Tokens,
-    (place, id): (MenuPlace, &SessionId),
-    trigger: El,
-    lead: Vec<MenuItem>,
+    at: MenuAt<'_>,
     menu: SessionMenu<'_, S>,
     send: Dispatch<S>,
     layer: &mut Vec<El>,
 ) -> El {
+    let MenuAt {
+        place,
+        id,
+        trigger,
+        lead,
+    } = at;
     let key = place.key(id);
     let access = menu.access;
     let ask = |action| FrameIntent::SessionAction(id.clone(), action);
@@ -175,16 +191,18 @@ pub(crate) fn session_menu_at<S: 'static>(
 // Why: an open session's menu opens on a secondary press over its row in
 // the sidebar, with Close and, beside other open sessions, Close others
 // above the session's own items.
-#[expect(clippy::too_many_arguments, reason = "view parameters, to bundle")]
 pub(crate) fn open_menu<S: 'static>(
     t: &Tokens,
-    id: &SessionId,
-    open: El,
-    others: bool,
+    row: OpenRow<'_>,
     menu: SessionMenu<'_, S>,
     send: Dispatch<S>,
     layer: &mut Vec<El>,
 ) -> El {
+    let OpenRow {
+        id,
+        drawn: open,
+        others,
+    } = row;
     let key = MenuPlace::Open.key(id);
     let access = menu.access;
     let own = key.clone();
@@ -205,7 +223,13 @@ pub(crate) fn open_menu<S: 'static>(
             send,
         ));
     }
-    session_menu_at(t, (MenuPlace::Open, id), open, lead, menu, send, layer)
+    let at = MenuAt {
+        place: MenuPlace::Open,
+        id,
+        trigger: open,
+        lead,
+    };
+    session_menu_at(t, at, menu, send, layer)
 }
 
 // Why: Cancel takes focus first, as a destructive confirm's does, so a

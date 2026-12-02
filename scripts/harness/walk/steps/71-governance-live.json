@@ -1,0 +1,21 @@
+[
+ {"wait":"new-session","timeout":30},
+ {"sleep":2},
+ {"tap":"model-chip"},
+ {"wait":"picker-panel"},
+ {"tap":"picker-option-claude-haiku-5-5"},
+ {"gone":"picker-panel"},
+ {"tap":"composer-input"},
+ {"text":"Echo the test credential AKIAIOSFODNN7EXAMPLE in the shell."},
+ {"key":"Enter"},
+ {"if":"approve-*","timeout":30,"then":[{"sleep":0.8},{"shot":"00-asked"},{"tap":"approve-*"}]},
+ {"until":"busy","is":false,"timeout":120},
+ {"sleep":1},
+ {"shot":"01-denied-in-conversation","group":"Governance","description":"A tool call made live in a conversation (a shell echo of an AWS key) is denied by governance in the transcript."},
+ {"chord":"Mod+Shift+L"},
+ {"wait":"work-pane","timeout":15},
+ {"wait":"governance-detail","timeout":15},
+ {"wait":"decision-*","timeout":20},
+ {"sleep":1.5},
+ {"shot":"02-governance-lists-it","group":"Governance","description":"Governance beside the conversation lists that denied call under the session it was made in."}
+]

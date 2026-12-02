@@ -19,6 +19,9 @@ pub(super) struct Held {
     pub actions: Vec<FrameAction>,
     pub hints: Vec<KeyHint>,
     pub busy: bool,
+    // Why: a stage whose body is a field the person types in is drawn whole,
+    // never inside the capped scroll where the field can sit out of view.
+    pub uncapped: bool,
 }
 
 impl Held {
@@ -30,6 +33,7 @@ impl Held {
             actions: Vec::new(),
             hints: Vec::new(),
             busy: false,
+            uncapped: false,
         }
     }
 }

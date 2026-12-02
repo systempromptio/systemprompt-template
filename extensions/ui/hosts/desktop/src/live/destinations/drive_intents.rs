@@ -8,7 +8,7 @@ use chrono::Utc;
 use systemprompt_drive::view::DocumentItem;
 use systemprompt_harness::client::screen::destinations::DestinationAdmission;
 use systemprompt_harness::client::screen::drive::{FolderNode, local_path};
-use systemprompt_identifiers::DocumentFolderId;
+use systemprompt_identifiers::{DocumentFolderId, DocumentId};
 use systemprompt_ui_views::drive::DriveIntent;
 use systemprompt_ui_views::frame::work::{WorkIntent, WorkSubject};
 use systemprompt_ui_views::transcript::RowRef;
@@ -16,6 +16,7 @@ use systemprompt_ui_views::transcript::RowRef;
 use super::super::{Effect, LiveApp, work};
 use super::drive::{DriveEffect, admission, admitted, is_open, key_of, sort_of};
 use super::drive_folder::{choose_folder, stop_sync};
+use super::drive_levels::{read_level, read_open_levels};
 use super::drive_model::{Picked, build, picked};
 use super::drive_threads::{cancel_reply, reply_to, resolve_thread, send_reply};
 use super::governance_intents::follow_admission;
@@ -53,6 +54,7 @@ pub fn read(app: &mut LiveApp) {
         return;
     }
     app.push(Effect::Drive(DriveEffect::Folders));
+    read_open_levels(app);
     reload(app);
     app.rebuild_drive();
 }
@@ -95,6 +97,7 @@ fn enter(app: &mut LiveApp, row: &RowRef) {
                 return;
             };
             app.drive.browse.expanded.insert(id.clone());
+            read_level(app, &id);
             app.drive.browse.folder = Some(id);
             reload(app);
         },
@@ -121,6 +124,7 @@ fn toggle(app: &mut LiveApp, row: &RowRef) {
     };
     app.drive.browse.toggle_folder(&id);
     if app.drive.browse.expanded.contains(&id) {
+        read_level(app, &id);
         app.drive.browse.folder = Some(id);
         reload(app);
     } else if app.drive.browse.folder.as_ref() == Some(&id) {
@@ -140,6 +144,7 @@ fn more(app: &mut LiveApp) {
 
 fn retry(app: &mut LiveApp) {
     app.push(Effect::Drive(DriveEffect::Folders));
+    read_open_levels(app);
     reload(app);
     if let Some(open) = app.drive.open.as_mut() {
         open.read = None;
@@ -197,6 +202,14 @@ pub fn intent(app: &mut LiveApp, intent: DriveIntent) {
                 Some(Picked::Root | Picked::Folder(_)) | None => None,
             };
             app.push(Effect::Drive(DriveEffect::OpenInBrowser(id)));
+        },
+        // Why: a proposed edit is accepted by a person's own browser session,
+        // never the app's agent-classed sign-in, so its review opens the
+        // document's page on the instance, which lists its proposals.
+        DriveIntent::ReviewInBrowser(row) => {
+            if let Ok(id) = DocumentId::try_new(row.0) {
+                app.push(Effect::Drive(DriveEffect::OpenInBrowser(Some(id))));
+            }
         },
         // Why: the instance offers no access request route, so the page
         // draws no Ask for access and no key reaches it (N13).

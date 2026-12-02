@@ -108,6 +108,8 @@ fn header<S: 'static>(
         .level(1)
         .label(preview.name.clone())
         .focusable(true)
+        .min_h(look::hit(t, size))
+        .center_y()
         .focus_ring(
             systemprompt_ui_components::focus::width(t),
             s.none,

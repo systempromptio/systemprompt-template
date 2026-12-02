@@ -56,11 +56,10 @@ pub fn document() -> FrameApp {
     subject(opened(), doc)
 }
 
-// Why: Accept all has settled both proposals; the document stays in the
-// pane and the conversation stays bound to it, named over the composer.
+// Why: the document stays in the pane and the conversation stays bound
+// to it, named over the composer.
 pub fn chip() -> FrameApp {
-    let id = fixtures::DOCUMENT.to_owned();
-    work(document(), WorkIntent::AcceptAllProposals { document: id })
+    document()
 }
 
 fn artifact(id: &str) -> FrameApp {

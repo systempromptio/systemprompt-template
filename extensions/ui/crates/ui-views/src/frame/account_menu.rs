@@ -46,15 +46,13 @@ fn choice<S: 'static>(
 // Switch instance is.
 #[expect(
     clippy::needless_pass_by_value,
-    clippy::too_many_arguments,
-    reason = "a callback signature takes it by value; view parameters, to bundle"
+    reason = "a callback signature takes it by value"
 )]
 pub(crate) fn account_with_menu<S: 'static>(
     t: &Tokens,
-    size: SizeClass,
     status: &TitleBarStatus<'_>,
     menu: AccountMenu<S>,
-    send: Dispatch<S>,
+    (size, send): (SizeClass, Dispatch<S>),
     layer: &mut Vec<El>,
 ) -> El {
     let access = menu.access;

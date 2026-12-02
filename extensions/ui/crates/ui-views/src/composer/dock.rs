@@ -18,7 +18,7 @@ use systemprompt_ui_components::{effects, glyphs, text_field};
 use super::extras::{self, ComposerExtras};
 use super::{ComposerHost, ComposerIntent, ComposerState, SendPhase, chips, input, strings};
 use crate::look;
-use crate::transcript::explain;
+use crate::transcript::not_sent;
 use systemprompt_ui_components::notice::InlineNotice;
 use systemprompt_ui_components::size_class::SizeClass;
 
@@ -84,9 +84,7 @@ fn send_button<S: 'static>(
         worded(
             t,
             label,
-            kind,
-            button_size,
-            disabled,
+            (kind, button_size, disabled),
             size,
             move |state: &mut S| {
                 send(state, intent.clone());
@@ -104,13 +102,10 @@ fn send_button<S: 'static>(
     })
 }
 
-#[expect(clippy::too_many_arguments, reason = "view parameters, to bundle")]
 fn worded<S: 'static>(
     t: &Tokens,
     label: &str,
-    kind: ButtonKind,
-    button_size: ButtonSize,
-    disabled: bool,
+    (kind, button_size, disabled): (ButtonKind, ButtonSize, bool),
     size: SizeClass,
     press: impl Fn(&mut S) + 'static,
 ) -> El {
@@ -169,18 +164,13 @@ fn surface<S: 'static>(
     if let SendPhase::Failed { cause } = &composer.phase {
         // Why: a failed send is recoverable (the draft stays), so it is the
         // quiet inline alert on the composer, not a heavy banner.
+        // Why: the line says what happened and that the draft is kept; the
+        // machine detail is the reply notice's, behind its Details.
         el = el.child(
-            InlineNotice::new(
-                "send-failed",
-                format!(
-                    "{}: {}",
-                    strings::NOT_SENT,
-                    explain(cause, strings::NEXT_SEND)
-                ),
-            )
-            .size_class(size)
-            .build(t)
-            .live_region(LiveRegion::Assertive),
+            InlineNotice::new("send-failed", not_sent(cause))
+                .size_class(size)
+                .build(t)
+                .live_region(LiveRegion::Assertive),
         );
     }
     // Why: a stop or retry that did nothing, and a reply the person
@@ -243,10 +233,14 @@ fn surface<S: 'static>(
     let el = el
         .child(input::input(t, composer, size, host))
         .child(footer);
-    // Why: the surface is the one field the draft and its toolbar make: it
-    // wears the kit field's edge and focus ring at the surface radius, and
-    // the draft inside it draws no box of its own.
-    let el = text_field::field_edge(t, el.radius(t.layout.surface_radius));
+    // Why: the surface is the one soft field the draft and its toolbar
+    // make: the content layer's fill over a live material, the kit field's
+    // hairline at the surface radius and the keyboard's ring alone (a click
+    // draws none); the draft inside it draws no box of its own.
+    let el = surface::content(t, el)
+        .radius(t.layout.surface_radius)
+        .continuous_corners();
+    let el = text_field::field_edge(t, el);
     effects::drop_target(t, el, more.dropping)
 }
 
@@ -261,19 +255,16 @@ pub fn composer<S: 'static>(
         t,
         composer,
         host,
-        size,
-        placement,
+        (size, placement),
         &ComposerExtras::default(),
     )
 }
 
-#[expect(clippy::too_many_arguments, reason = "view parameters, to bundle")]
 pub fn composer_with<S: 'static>(
     t: &Tokens,
     composer: &ComposerState,
     host: ComposerHost<S>,
-    size: SizeClass,
-    placement: Placement,
+    (size, placement): (SizeClass, Placement),
     more: &ComposerExtras,
 ) -> El {
     let body = surface(t, composer, size, host, more);

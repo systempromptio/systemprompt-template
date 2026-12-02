@@ -6,7 +6,7 @@ use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, col};
 use systemprompt_ui_components::typography;
 
-use super::page::{PageWords, page};
+use super::page::{PageBody, PageWords, page};
 use super::{OutputsModel, strings};
 use crate::governance::ago_words;
 use crate::look;
@@ -54,5 +54,10 @@ pub fn outputs<S: 'static>(
                 )
         })
         .collect();
-    page(t, &WORDS, &model.load, size, None, retry, rows)
+    let held = PageBody {
+        trailing: None,
+        retry,
+        rows,
+    };
+    page(t, &WORDS, &model.load, size, held)
 }

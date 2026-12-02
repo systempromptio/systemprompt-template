@@ -60,10 +60,6 @@ pub enum BrainEffect {
 /// What comes back: the service's feed, and the instance's answer to a
 /// read or a decision, reduced to what the person can act on.
 #[derive(Debug, Clone)]
-#[expect(
-    clippy::large_enum_variant,
-    reason = "the event is moved once into the reducer"
-)]
 pub enum BrainEvent {
     Feed(BrainFeed),
     Facts {
@@ -73,7 +69,7 @@ pub enum BrainEvent {
     Proposals(Result<Vec<BrainProposal>, BrainFailure>),
     Fact {
         id: BrainFactId,
-        fact: Result<BrainFact, BrainFailure>,
+        fact: Box<Result<BrainFact, BrainFailure>>,
         timeline: Result<Vec<FactRevision>, BrainFailure>,
     },
     Decided {

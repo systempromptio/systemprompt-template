@@ -275,3 +275,27 @@ fn an_unadmitted_instance_says_why_in_one_line() {
         assert!(!has(&rt, "governance-rules") && !has(&rt, "governance-decisions"));
     }
 }
+
+// The detail's section headings and its rows start at one inset, so a
+// heading, a rule's chip and a decision's chip line up in the pane.
+#[test]
+fn headings_and_rows_share_the_panes_inset() {
+    for (size, window) in sizes() {
+        let rt = run(GovernanceApp::new(BRAND, false, size), view, window, false);
+        let header = find(&rt, "governance-rules-title");
+        let title = rt
+            .elements()
+            .into_iter()
+            .find(|e| e.key.as_deref() == Some("title") && e.path.starts_with(&header.path))
+            .unwrap_or_else(|| panic!("{size:?}: the rules heading has no title"));
+        for key in ["rule-a1-action", "decision-d2-action"] {
+            let chip = find(&rt, key);
+            assert!(
+                (chip.rect[0] - title.rect[0]).abs() < 0.5,
+                "{size:?}: {key} starts at {} but the heading at {}",
+                chip.rect[0],
+                title.rect[0]
+            );
+        }
+    }
+}

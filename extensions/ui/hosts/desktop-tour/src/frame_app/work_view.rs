@@ -8,9 +8,10 @@
 
 use systemprompt_ui_views::artifact::{ArtifactHost, FormDraft, artifact};
 use systemprompt_ui_views::components::empty_state::EmptyState;
+use systemprompt_ui_views::components::glyphs as own_glyphs;
 use systemprompt_ui_views::components::theme::Tokens;
 use systemprompt_ui_views::components::theme::rune::{El, TextEdit, col};
-use systemprompt_ui_views::components::theme::rune_kit::{glyphs, shell};
+use systemprompt_ui_views::components::theme::rune_kit::glyphs;
 use systemprompt_ui_views::drive::{DriveHost, DrivePage, drive_page, drive_preview, proposals};
 use systemprompt_ui_views::frame::work::{
     DestinationView, Fit, SideWant, WorkIntent, WorkSubject, ask_control, back_control,
@@ -68,7 +69,7 @@ fn document(app: &FrameApp, t: &'static Tokens, id: &str, size: SizeClass) -> El
         .key("work-document")
         .w_full()
         .gap(t.layout.space.sm)
-        .child(proposals(t, id, cards, size, apply_w))
+        .child(proposals(t, id, cards, size, apply_drive))
         .child(page)
 }
 
@@ -83,7 +84,7 @@ fn body(app: &FrameApp, t: &'static Tokens, size: SizeClass, layer: &mut Vec<El>
         WorkSubject::Document { id, .. } => document(app, t, id, size),
         WorkSubject::Artifact { id, .. } => app.work.artifact(id).map_or_else(
             || nothing(t),
-            |view| artifact(t, view, &app.work.draft, layer, ARTIFACT_HOST, size),
+            |view| artifact(t, (view, &app.work.draft), layer, ARTIFACT_HOST, size),
         ),
         WorkSubject::SessionDetails { .. } => {
             let project = app.titlebar.project.as_ref().map(|p| p.name.clone());
@@ -139,7 +140,7 @@ pub(super) fn layers(app: &FrameApp, t: &Tokens, size: SizeClass) -> Option<Head
     if details || app.current().is_some() {
         tabs.push(
             LayerTab::new(PANE_DETAILS, DETAILS)
-                .glyph(&shell::INSPECTOR)
+                .glyph(&own_glyphs::MONITOR)
                 .selected(details),
         );
     }
