@@ -581,17 +581,14 @@ status="$(curl -sS -o "$work/session.json" -w '%{http_code}' -X POST \
 token="$(python3 -I -c 'import json, sys; print(json.load(open(sys.argv[1]))["token"])' "$work/session.json")"
 
 # Why: a run tag makes the notices the run's own, so each run finds them
-# unread whatever an earlier run marked read; the tag rides as a "walk_run"
-# subject, which the inbox does not draw, so the titles read as a person's.
-run_subject=""
-[ -z "$run" ] || run_subject="{\"kind\": \"walk_run\", \"id\": $(str "$run")}"
+# unread whatever an earlier run marked read. It rides at the end of the
+# body, so the titles read as a person's; a subject of an unknown kind is
+# withheld from every recipient, who cannot be shown to read it.
 notice() {
     local title="$1" text="$2" subjects="$3" attention="$4"
-    if [ -n "$run_subject" ]; then
-        subjects="$(python3 -I -c 'import json, sys; print(json.dumps(json.loads(sys.argv[1]) + [json.loads(sys.argv[2])]))' "$subjects" "$run_subject")"
-    fi
+    [ -z "$run" ] || text="$text (walk $run)"
     cp "$work/feed.json" "$work/body"
-    if [ "$(json 'any(n["title"] == arg[0] and (not arg[1] or any(s.get("kind") == "walk_run" and s.get("id") == arg[1] for s in n.get("subjects") or [])) for n in doc["notifications"])' "$title" "$run")" = "True" ]; then
+    if [ "$(json 'any(n["title"] == arg[0] and (not arg[1] or arg[1] in (n.get("body") or "")) for n in doc["notifications"])' "$title" "$run")" = "True" ]; then
         row found "notice $title"
         return
     fi
