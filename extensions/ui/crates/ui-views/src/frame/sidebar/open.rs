@@ -6,8 +6,9 @@
 
 use systemprompt_screens::store::SessionId;
 use systemprompt_ui_components::icon_button::{IconButtonKind, IconButtonProps};
+use systemprompt_ui_components::motion;
 use systemprompt_ui_components::theme::Tokens;
-use systemprompt_ui_components::theme::rune::{El, Key, KeyEvent, col, el, row, text};
+use systemprompt_ui_components::theme::rune::{Anim, El, Key, KeyEvent, col, el, row, text};
 use systemprompt_ui_components::theme::rune_kit::glyphs as kit_glyphs;
 use systemprompt_ui_components::typography::TextRole;
 
@@ -161,11 +162,17 @@ fn close<S: 'static>(t: &Tokens, id: &SessionId, selected: bool, send: Dispatch<
     })
     .focusable(false)
     .hover_alone();
-    let button = if selected {
-        button
+    // Why: a reveal by hover, focus or selection is not an entrance, so the
+    // close lands at once with its row's state rather than fading in after
+    // its siblings.
+    let button = motion::still(if selected {
+        button.opacity_motion(Anim::INSTANT)
     } else {
-        button.group_opacity(0.0, 1.0)
-    };
+        button
+            .group_opacity(0.0, 1.0)
+            .group_motion(Anim::INSTANT, Anim::INSTANT)
+            .opacity_motion(Anim::INSTANT)
+    });
     tip(
         button,
         strings::CLOSE_SESSION,

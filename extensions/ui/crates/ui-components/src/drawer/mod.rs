@@ -26,6 +26,14 @@ use crate::theme::rune::{Anim, Color, Drag, El, Phase, Transition, col, el};
 // systemprompt brand's body size.
 const MEASURE: f32 = 23.0;
 
+/// The ending of every drawer panel's key; the tour's motion rule times a
+/// panel so keyed on the drawer spring, not on the fade tokens.
+pub const PANEL: &str = "-drawer";
+
+/// The ending of every drawer scrim's key: its opacity follows the panel's
+/// open fraction on the same spring.
+pub const SCRIM: &str = "-scrim";
+
 /// Which window edge the drawer comes from.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Hash)]
 pub enum DrawerSide {
@@ -192,7 +200,7 @@ impl<S: 'static> Drawer<S> {
             None => (k.c.scrim, f),
         };
         let scrim = el()
-            .key(format!("{}-scrim", self.key))
+            .key(format!("{}{SCRIM}", self.key))
             .absolute(s.none, s.none)
             .w_full()
             .h_full()
@@ -215,7 +223,7 @@ impl<S: 'static> Drawer<S> {
             DrawerSide::Trailing => [s.none, s.none, s.none, hairline(t)],
         };
         let mut panel = col()
-            .key(format!("{}-drawer", self.key))
+            .key(format!("{}{PANEL}", self.key))
             .w(width)
             .h_full()
             .padding(s.md)

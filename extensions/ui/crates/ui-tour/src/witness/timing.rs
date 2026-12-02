@@ -6,6 +6,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use systemprompt_ui_components::theme::current;
+use systemprompt_ui_components::theme::rune::Spring;
 
 // Why: the tour's frame step (`capture::STEP`), in seconds.
 const FRAME_S: f32 = 1.0 / 60.0;
@@ -17,6 +18,11 @@ const FULL: f32 = 0.9999;
 // change lands between two frames and its end rounds to one.
 const TOLERANCE_S: f32 = FRAME_S;
 const MS: f32 = 1000.0;
+// Why: a spring lands once it is within a thousandth of its target, where
+// Rune's store puts it at rest; from there to full it never draws again.
+const SPRUNG: f32 = 0.999;
+// Why: ten seconds of frames; no spring token takes longer to settle.
+const SPRING_CAP: usize = 600;
 
 /// Whether a timed change brought an element in or took it out.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -89,6 +95,45 @@ impl Fades {
     }
 }
 
+// Why: the frames the drawer spring takes from rest to full, read the way a
+// fade is read (first frame shown to first frame at full).
+pub(super) fn spring_frames(spring: Spring) -> usize {
+    let mut frame = 1;
+    while frame < SPRING_CAP {
+        let (at, _) = spring.sample(0.0, 0.0, 1.0, seconds(frame));
+        if at >= SPRUNG {
+            break;
+        }
+        frame += 1;
+    }
+    frame
+}
+
+// Why: a panel arriving on its spring takes at least the spring's own run
+// from rest to full; a drag that holds it part way only makes the run
+// longer, and a timed fade shorter than the spring is not the spring. A
+// panel leaving on it takes at most that run: it may leave from part way
+// (closed before it had opened) and is gone once it fades from sight, but
+// nothing holds it, so an exit longer than the spring is not the spring.
+pub(super) fn on_spring(frames: usize, way: Way, spring: Spring) -> bool {
+    let run = spring_frames(spring);
+    match way {
+        Way::Enter => frames + 1 >= run,
+        Way::Exit => frames <= run + 1,
+    }
+}
+
+// Why: an arrival on the drawer longer than the spring's own run was held
+// by a person's drag, which follows the finger under reduced motion too; it
+// is direct manipulation, not motion the setting turns off.
+pub(super) fn held(t: &Timed, sprung: &BTreeSet<String>, spring: Spring) -> bool {
+    t.way == Way::Enter && sprung.contains(&t.path) && t.frames > spring_frames(spring) + 1
+}
+
+pub(super) fn drawer_spring() -> Spring {
+    current().tokens(false).motion.drawer
+}
+
 pub(super) fn tokens() -> [f32; 4] {
     let m = &current().tokens(false).motion;
     [m.fast, m.normal, m.slow, m.emphasis]
@@ -111,10 +156,22 @@ pub(super) fn describe(t: &Timed) -> String {
     format!("{:?} {way} over {:.0} ms", t.path, seconds(t.frames) * MS)
 }
 
-pub(super) fn off_token(timed: &[Timed], tokens: &[f32]) -> Vec<String> {
+pub(super) fn off_token(
+    timed: &[Timed],
+    tokens: &[f32],
+    sprung: &BTreeSet<String>,
+    spring: Spring,
+) -> Vec<String> {
     timed
         .iter()
-        .filter(|t| !on_token(t.frames, tokens))
+        .filter(|t| {
+            let on = on_token(t.frames, tokens);
+            if sprung.contains(&t.path) {
+                !(on || on_spring(t.frames, t.way, spring))
+            } else {
+                !on
+            }
+        })
         .map(|t| format!("{}, not a motion token", describe(t)))
         .collect()
 }
