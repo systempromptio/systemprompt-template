@@ -191,28 +191,25 @@ impl<S: 'static> Drawer<S> {
             Some(scrim) => (scrim, motion::dim_level(t, f)),
             None => (k.c.scrim, f),
         };
-        // Why: a drag sets how dark the scrim is in its fill, not by fading
-        // the element: a finger-held level is not a timed fade (N1).
         let scrim = el()
             .key(format!("{}-scrim", self.key))
             .absolute(s.none, s.none)
             .w_full()
             .h_full()
-            .fill(scrim_fill.alpha(scrim_fill.a * scrim_level))
+            .fill(scrim_fill)
+            .opacity(scrim_level)
+            .opacity_motion(curve)
             .a11y_hidden();
-        // Why: a toggled scrim and panel fade as the kit's overlay does, in on
-        // `normal` and out on `fast` (N1: a timed fade is on a motion token);
-        // a drag mounts them under the finger at once.
-        let (arrive, depart) = if self.reduced {
-            (Anim::INSTANT, Anim::INSTANT)
-        } else if state.is_dragging() {
-            (Anim::INSTANT, motion::overlay_curves(t).1)
+        // Why: a toggled scrim fades as the kit's overlay does, in on `normal`
+        // and out on `fast` (N1: a timed fade is on a motion token); while a
+        // drag holds it, its level follows the finger.
+        let scrim = if self.reduced || state.is_dragging() {
+            motion::moving(scrim)
+                .transition(Transition::opacity())
+                .transition_motion(curve, exit)
         } else {
-            motion::overlay_curves(t)
+            motion::overlay(t, scrim)
         };
-        let scrim = motion::moving(scrim)
-            .transition(Transition::opacity())
-            .transition_motion(arrive, depart);
         let edge = match self.side {
             DrawerSide::Leading => [s.none, hairline(t), s.none, s.none],
             DrawerSide::Trailing => [s.none, s.none, s.none, hairline(t)],
@@ -234,19 +231,22 @@ impl<S: 'static> Drawer<S> {
             DrawerSide::Leading => panel.pin(Some(s.none), Some(s.none), None, Some(s.none)),
             DrawerSide::Trailing => panel.pin(None, Some(s.none), Some(s.none), Some(s.none)),
         };
-        // Why: while mounted the panel's edge follows the open fraction (a
-        // drag holds it part way) on the drawer's spring. A toggled panel
-        // arrives and leaves whole with the scrim, sliding from its edge as
-        // it fades, on the overlay's tokens (N1); one a drag brought in is
-        // already under the finger, so it lands at once.
+        // Why: while mounted the panel's edge and opacity follow the open
+        // fraction (a drag holds it part way) on the drawer's own spring, not
+        // a timed fade (N1); its entrance and exit carry it the rest of the
+        // way to and from past its edge. An opaque slide alone reads to the
+        // motion gate as a pop-in at the edge, so the panel arrives with its
+        // opacity on the same spring as its edge.
         panel = motion::moving(panel)
             .offset((1.0 - f) * width * self.side.sign(), s.none)
             .offset_motion(curve)
+            .opacity(f)
+            .opacity_motion(curve)
             .transition(
                 Transition::offset(width * self.side.sign(), s.none)
                     .combined(Transition::opacity()),
             )
-            .transition_motion(arrive, depart);
+            .transition_motion(curve, exit);
         let side = self.side;
         if let Some(access) = access {
             panel = panel.on_drag(move |st: &mut S, d: &mut Drag, tx| {
