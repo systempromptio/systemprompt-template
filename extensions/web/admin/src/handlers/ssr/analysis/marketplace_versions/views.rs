@@ -3,7 +3,6 @@
 
 use std::sync::Arc;
 
-use sqlx::PgPool;
 use systemprompt::identifiers::MarketplaceId;
 
 use super::{Tab, VersionsQuery, clean_hash, compare, distribution, evaluation, history};
@@ -11,7 +10,8 @@ use crate::error::AdminResult;
 use crate::repositories::analysis::marketplace_versions::{
     MarketplaceVersionMetricsRow, VersionCompletionRow, VersionWindow,
 };
-use crate::repositories::analysis::plugin_eval::{list_plugin_eval_runs, list_plugin_eval_tools};
+
+use crate::repositories::AdminRepositories;
 use crate::routes::managed_state::ManagedState;
 
 pub(super) struct TabInput<'a> {
@@ -31,7 +31,7 @@ pub(super) struct TabViews {
 }
 
 pub(super) async fn tab_views(
-    pool: &PgPool,
+    repos: &AdminRepositories,
     managed: &Arc<ManagedState>,
     input: TabInput<'_>,
     query: VersionsQuery,
@@ -43,8 +43,14 @@ pub(super) async fn tab_views(
             evaluation: Some(evaluation::build(
                 input.history,
                 (
-                    &list_plugin_eval_runs(pool, input.window, input.marketplace_id).await?,
-                    &list_plugin_eval_tools(pool, input.window, input.marketplace_id).await?,
+                    &repos
+                        .analysis
+                        .list_plugin_eval_runs(input.window, input.marketplace_id)
+                        .await?,
+                    &repos
+                        .analysis
+                        .list_plugin_eval_tools(input.window, input.marketplace_id)
+                        .await?,
                 ),
                 wanted,
             )),
@@ -53,7 +59,7 @@ pub(super) async fn tab_views(
         Tab::Compare => TabViews {
             compare: Some(
                 compare::build(
-                    pool,
+                    repos,
                     input.window,
                     compare::Recorded {
                         rows: input.rows,
@@ -66,7 +72,7 @@ pub(super) async fn tab_views(
             ..TabViews::default()
         },
         Tab::Distribution => TabViews {
-            distribution: Some(distribution::build(pool, managed, input.rows).await?),
+            distribution: Some(distribution::build(repos, managed, input.rows).await?),
             ..TabViews::default()
         },
     })

@@ -9,6 +9,8 @@
 //! context, narrowed to rows with an artifact kind — so the two never
 //! disagree about what a tool call or an artifact is.
 
+use crate::repositories::AdminRepositories;
+
 mod context;
 mod figures;
 pub(crate) mod help;
@@ -21,16 +23,12 @@ use std::sync::Arc;
 
 use axum::extract::{Query, State};
 use axum::response::Response;
-use sqlx::PgPool;
 
 use crate::error::{AdminError, AdminHtmlResult, AdminResult};
 use crate::handlers::ssr::list_view::{ScopeFilterView, scope_filter_view};
 use crate::handlers::ssr::page::Page;
 use crate::handlers::ssr::types::BreadcrumbView;
-use crate::repositories;
-use crate::repositories::analysis::tools::{
-    ToolActivityPage, ToolActivityResult, load_tool_activity_page,
-};
+use crate::repositories::analysis::tools::{ToolActivityPage, ToolActivityResult};
 use crate::repositories::scope::ScopeRequest;
 use crate::types::UserContext;
 use crate::util::time_range::TimeRange;
@@ -48,29 +46,30 @@ pub(crate) struct LensRead {
 }
 
 pub(crate) async fn read_lens(
-    pool: &PgPool,
+    repos: &AdminRepositories,
     user: &UserContext,
     lens: Lens,
     q: &ToolsQuery,
 ) -> AdminResult<LensRead> {
     let range = q.range();
     let request = ScopeRequest::from_query(user, q.group.as_deref(), q.project.as_deref());
-    let scope = repositories::scope::membership::get_subject_scope(pool, &request).await?;
+    let scope = repos.scope.get_subject_scope(&request).await?;
     let filter = q.filter(lens, range, scope.as_sql());
-    let data = load_tool_activity_page(
-        pool,
-        &filter,
-        ToolActivityPage {
-            sort: q.sort(),
-            descending: q.descending(),
-            limit: DEFAULT_PAGE_SIZE,
-            offset: q.page() * DEFAULT_PAGE_SIZE,
-            breakdown: q.breakdown(lens),
-        },
-    )
-    .await?;
+    let data = repos
+        .analysis
+        .load_tool_activity_page(
+            &filter,
+            ToolActivityPage {
+                sort: q.sort(),
+                descending: q.descending(),
+                limit: DEFAULT_PAGE_SIZE,
+                offset: q.page() * DEFAULT_PAGE_SIZE,
+                breakdown: q.breakdown(lens),
+            },
+        )
+        .await?;
     let scope_filter = scope_filter_view(
-        pool,
+        repos,
         user,
         &request,
         lens.base_url(),
@@ -86,13 +85,13 @@ pub(crate) async fn read_lens(
 
 pub(crate) async fn tools_page(
     shell: Page,
-    State(pool): State<Arc<PgPool>>,
+    State(repos): State<Arc<AdminRepositories>>,
     Query(q): Query<ToolsQuery>,
 ) -> AdminHtmlResult<Response> {
     if !shell.user.is_console {
         return Err(AdminError::Forbidden("Console access required".into()).into());
     }
-    let read = read_lens(&pool, &shell.user, Lens::Tools, &q).await?;
+    let read = read_lens(&repos, &shell.user, Lens::Tools, &q).await?;
     let context = build_context(
         Lens::Tools,
         &q,
@@ -123,25 +122,26 @@ pub(crate) async fn tools_page(
 // filters — through the page's own query type, with `ids=` narrowing to a
 // selection when the dialog was opened from the bulk bar.
 pub(crate) async fn export_rows(
-    pool: &PgPool,
+    repos: &AdminRepositories,
     user: &UserContext,
     lens: Lens,
     q: ToolsQuery,
     (range, limit): (TimeRange, i64),
 ) -> AdminResult<ToolActivityResult> {
     let request = ScopeRequest::from_query(user, q.group.as_deref(), q.project.as_deref());
-    let scope = repositories::scope::membership::get_subject_scope(pool, &request).await?;
+    let scope = repos.scope.get_subject_scope(&request).await?;
     let filter = q.filter(lens, range, scope.as_sql());
-    Ok(load_tool_activity_page(
-        pool,
-        &filter,
-        ToolActivityPage {
-            sort: q.sort(),
-            descending: q.descending(),
-            limit,
-            offset: 0,
-            breakdown: q.breakdown(lens),
-        },
-    )
-    .await?)
+    Ok(repos
+        .analysis
+        .load_tool_activity_page(
+            &filter,
+            ToolActivityPage {
+                sort: q.sort(),
+                descending: q.descending(),
+                limit,
+                offset: 0,
+                breakdown: q.breakdown(lens),
+            },
+        )
+        .await?)
 }

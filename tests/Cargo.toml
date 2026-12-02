@@ -13,7 +13,6 @@ members = [
     "unit/mcp",
     "unit/web",
     "integration/admin-config",
-    "integration/mcp",
     "integration/web",
     "integration/admin-core",
     "integration/schema-upgrade",
@@ -24,6 +23,7 @@ resolver = "2"
 
 [workspace.package]
 edition = "2024"
+rust-version = "1.96"
 version = "0.0.0"
 license = "MIT"
 publish = false
@@ -133,7 +133,6 @@ single_use_lifetimes = "warn"
 [workspace.dependencies]
 template-test-common = { path = "common" }
 # Local extension crates under test (paths relative to tests/).
-systemprompt-mcp-shared = { path = "../extensions/mcp/shared" }
 systemprompt-mcp-agent = { path = "../extensions/mcp/systemprompt" }
 systemprompt-web-shared = { path = "../extensions/web/shared" }
 systemprompt-web-admin = { path = "../extensions/web/admin" }

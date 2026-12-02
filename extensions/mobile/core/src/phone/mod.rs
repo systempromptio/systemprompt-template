@@ -1,5 +1,6 @@
-//! What the Android activity and the Rune shell share in one process: the
-//! one [`App`], the [`SignInOptions`] the shell signs in with, the platform
+//! What the Android activity and the Rune shell share in one process.
+//!
+//! The one [`App`], the [`SignInOptions`] the shell signs in with, the platform
 //! services the activity implements and the events it delivers. Kotlin opens
 //! the app and records the options here (the application class, the
 //! activity's start); the Rune host reads both and runs the process's one

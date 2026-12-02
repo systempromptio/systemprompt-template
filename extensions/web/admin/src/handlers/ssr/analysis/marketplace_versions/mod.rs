@@ -9,6 +9,8 @@
 //! Distribution (what the publication pipeline delivered to devices for this
 //! marketplace's skills). A version is its hash; no counter is shown anywhere.
 
+use crate::repositories::AdminRepositories;
+
 mod access;
 mod compare;
 pub(crate) mod diff;
@@ -24,7 +26,6 @@ use axum::extract::{Extension, Path, Query, State};
 use axum::response::Response;
 use chrono::{Duration, Utc};
 use serde::{Deserialize, Serialize};
-use sqlx::PgPool;
 use systemprompt::identifiers::MarketplaceId;
 
 use crate::error::{AdminError, AdminHtmlResult, AdminResult};
@@ -32,10 +33,7 @@ use crate::handlers::ssr::analysis_urls::ANALYSIS_VERSIONS_URL;
 use crate::handlers::ssr::page::Page;
 use crate::handlers::ssr::render_typed_page;
 use crate::handlers::ssr::types::BreadcrumbView;
-use crate::repositories::analysis::marketplace_versions::{
-    VersionWindow, list_marketplace_completion_rollups, list_marketplace_rollups,
-    list_version_completion,
-};
+use crate::repositories::analysis::marketplace_versions::VersionWindow;
 use crate::routes::managed_state::ManagedState;
 
 use access::readable_versions;
@@ -125,17 +123,19 @@ struct LandingPage {
 
 pub(crate) async fn landing_page(
     shell: Page,
-    State(pool): State<Arc<PgPool>>,
+    State(repos): State<Arc<AdminRepositories>>,
     Query(query): Query<VersionsQuery>,
 ) -> AdminHtmlResult<Response> {
     require_versions_reader(&shell.user)?;
     let (days, window) = window(query.days)?;
-    let rows: Vec<_> = list_marketplace_rollups(&pool, window)
+    let rows: Vec<_> = repos
+        .analysis
+        .list_marketplace_rollups(window)
         .await?
         .into_iter()
         .filter(|r| may_read_marketplace(&shell.user, &r.marketplace_id))
         .collect();
-    let scores = list_marketplace_completion_rollups(&pool).await?;
+    let scores = repos.analysis.list_marketplace_completion_rollups().await?;
     let current = rows.iter().filter(|r| r.content_hash.is_some()).count();
     let data = LandingPage {
         page: "analysis-versions",
@@ -211,7 +211,7 @@ struct DetailPage {
 pub(crate) async fn detail_page(
     shell: Page,
     Extension(managed): Extension<Arc<ManagedState>>,
-    State(pool): State<Arc<PgPool>>,
+    State(repos): State<Arc<AdminRepositories>>,
     Path(marketplace_id): Path<String>,
     Query(query): Query<VersionsQuery>,
 ) -> AdminHtmlResult<Response> {
@@ -222,15 +222,18 @@ pub(crate) async fn detail_page(
     let marketplace_id = MarketplaceId::new(marketplace_id);
     let (days, window) = window(query.days)?;
     let tab = Tab::parse(query.tab.as_deref())?;
-    let rows = readable_versions(&pool, window, &marketplace_id, &shell.user).await?;
-    let scores = list_version_completion(&pool, Some(&marketplace_id)).await?;
+    let rows = readable_versions(&repos, window, &marketplace_id, &shell.user).await?;
+    let scores = repos
+        .analysis
+        .list_version_completion(Some(&marketplace_id))
+        .await?;
     let history = history::views(&rows, &scores);
     let name = history
         .iter()
         .find_map(|v| v.name.clone())
         .unwrap_or_else(|| marketplace_id.as_str().to_owned());
     let views = views::tab_views(
-        &pool,
+        &repos,
         &managed,
         views::TabInput {
             tab,

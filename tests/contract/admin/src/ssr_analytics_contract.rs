@@ -80,7 +80,6 @@ async fn the_per_user_analytics_page_renders_that_person_over_several_windows() 
         return;
     }
     let Some(db) = TempDb::create().await else {
-        eprintln!("no DATABASE_URL — skipping the analytics SSR suite");
         return;
     };
 

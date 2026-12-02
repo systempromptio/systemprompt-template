@@ -8,24 +8,17 @@ use systemprompt::users::{UserRepository, UserService};
 
 use super::pools::DbHandles;
 use crate::admin;
-#[cfg(feature = "content")]
-use crate::extension::WebExtension;
 
 pub(crate) fn build(db: &DbHandles, settings: &crate::WebSettings) -> Router {
-    let admin_api = admin::admin_router(&db.db, Arc::clone(&db.read), &db.write, db.owner.clone());
+    let admin_api = admin::admin_router(&db.db, &db.read, &db.write, db.owner.clone());
     let users: Arc<dyn systemprompt::traits::UserProvider> =
         Arc::new(UserService::new(Arc::new(UserRepository::new(&db.db))));
-    let webhook_api = admin::hooks_webhook_router(Arc::clone(&db.write), users);
-    let secrets_api = admin::secrets_router(Arc::clone(&db.write));
-    let bridge_identity = admin::bridge_identity_router(Arc::clone(&db.read));
-    let router = admin::session_router(Arc::clone(&db.read), settings.use_https);
-    #[cfg(feature = "content")]
-    let router = router.merge(crate::api::router(
-        Arc::clone(&db.read),
-        WebExtension::blog_config(settings),
-    ));
+    let webhook_api = admin::hooks_webhook_router(&db.write, users);
+    let secrets_api = admin::secrets_router(&db.write);
+    let bridge_identity = admin::bridge_identity_router(&db.read);
+    let router = admin::session_router(&db.read, settings.use_https);
     #[cfg(feature = "mcp")]
-    let router = router.merge(admin::connector_api_router(Arc::clone(&db.write)));
+    let router = router.merge(admin::connector_api_router(&db.write));
     router
         .merge(bridge_identity)
         .merge(webhook_api)
@@ -34,5 +27,5 @@ pub(crate) fn build(db: &DbHandles, settings: &crate::WebSettings) -> Router {
 }
 
 pub(crate) fn share(db: &DbHandles) -> Router {
-    admin::share_manifest_router(Arc::clone(&db.read))
+    admin::share_manifest_router(&db.read)
 }

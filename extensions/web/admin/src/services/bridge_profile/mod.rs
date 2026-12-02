@@ -5,13 +5,13 @@
 //! render the same data from the same source.
 
 use crate::env::AdminEnv;
+use crate::repositories::AdminRepositories;
 
 mod assemble;
 
 use std::sync::Arc;
 
 use serde::Serialize;
-use sqlx::PgPool;
 use systemprompt::identifiers::{MarketplaceId, TenantId, UserId};
 
 use crate::types::UserContext;
@@ -145,12 +145,14 @@ pub(crate) struct BridgeProfilePageData {
 // majority of views that never connect anything. Issuing is an explicit act,
 // so a code exists because someone asked for one.
 pub(crate) async fn issue_bridge_connect(
-    pool: &PgPool,
+    repos: &AdminRepositories,
     user_ctx: &UserContext,
     gateway: Option<&str>,
 ) -> Option<BridgeConnectBlock> {
     let gateway = gateway?.to_owned();
-    let issued = crate::repositories::bridge::issue_exchange_code(pool, &user_ctx.user_id)
+    let issued = repos
+        .bridge
+        .issue_exchange_code(&user_ctx.user_id)
         .await
         .map_err(|e| {
             tracing::warn!(
@@ -189,19 +191,21 @@ pub(crate) async fn issue_bridge_connect(
 // than a page-level error.
 pub(crate) async fn build_bridge_profile_data(
     env: &AdminEnv,
-    pool: Arc<PgPool>,
+    repos: Arc<AdminRepositories>,
     user_ctx: &UserContext,
 ) -> crate::error::AdminResult<BridgeProfilePageData> {
     let user_id = user_ctx.user_id.clone();
 
-    let display_name = load_bridge_user(&pool, &user_id)
+    let display_name = load_bridge_user(&repos, &user_id)
         .await
         .and_then(|u| u.display_name);
 
     // Why: the field existed and was always `None`, so the profile page said
     // nothing about how the account authenticates. A federated mapping is the
     // answer: its presence *is* the provider.
-    let provider = crate::repositories::users::queries::find_identity_envelope(&pool, &user_id)
+    let provider = repos
+        .users
+        .find_identity_envelope(&user_id)
         .await
         .inspect_err(|e| tracing::warn!(error = %e, "profile: identity provider lookup failed"))
         .ok()
@@ -227,9 +231,9 @@ pub(crate) async fn build_bridge_profile_data(
     };
 
     #[cfg(feature = "gateway")]
-    let usage = load_usage(&pool, &user_id).await;
+    let usage = load_usage(&repos, &user_id).await;
     let mut agents = build_agents_block(env);
-    let access = crate::authz::catalog::CatalogAccess::load(env, &pool, &user_id).await?;
+    let access = crate::authz::catalog::CatalogAccess::load(env, &repos, &user_id).await?;
     let ids = agents
         .items
         .iter()
@@ -244,10 +248,10 @@ pub(crate) async fn build_bridge_profile_data(
         .retain(|a| a.enabled && allowed.contains(&a.id));
     agents.total = agents.items.len() as i64;
     agents.enabled = agents.total;
-    let marketplaces = build_marketplaces(env, &pool, &user_id, user_ctx.roles.clone()).await?;
+    let marketplaces = build_marketplaces(env, &repos, &user_id, user_ctx.roles.clone()).await?;
 
     let connections =
-        Some(super::connector_accounts::get_connections(&pool, &env.services(), &user_id).await?);
+        Some(super::connector_accounts::get_connections(&repos, &env.services(), &user_id).await?);
     Ok(BridgeProfilePageData {
         connections,
         marketplaces_count: marketplaces.len(),

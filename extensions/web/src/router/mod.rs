@@ -48,10 +48,6 @@ const PUBLIC_API: &str = "/api/public";
 const PUBLIC_API_PREFIXES: &[&str] = &[
     "/api/public/admin",
     "/api/public/auth/session",
-    #[cfg(feature = "content")]
-    "/api/public/links",
-    #[cfg(feature = "content")]
-    "/api/public/search",
     "/api/public/hooks",
     "/api/public/govern",
     "/api/public/account",
@@ -122,10 +118,6 @@ impl WebRuntime {
         let rebase: fn(Request<Body>) -> Request<Body> = match prefix {
             "/api/public/admin" => |r| rebase(r, "/admin"),
             "/api/public/auth/session" => |r| rebase(r, "/auth/session"),
-            #[cfg(feature = "content")]
-            "/api/public/links" => |r| rebase(r, "/links"),
-            #[cfg(feature = "content")]
-            "/api/public/search" => |r| rebase(r, "/search"),
             "/api/public/hooks" => |r| rebase(r, "/hooks"),
             "/api/public/govern" => |r| rebase(r, "/govern"),
             "/api/public/account" => |r| rebase(r, "/account"),

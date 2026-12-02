@@ -12,6 +12,7 @@
 
 use crate::env::AdminEnv;
 use crate::handlers::ssr::page::Page;
+use crate::repositories::AdminRepositories;
 
 mod data;
 mod entitlements_view;
@@ -22,7 +23,6 @@ use std::sync::Arc;
 
 use axum::extract::{Extension, Query, State};
 use axum::response::Response;
-use sqlx::PgPool;
 
 use crate::error::{AdminError, AdminHtmlResult};
 use crate::handlers::access_control::build_matrix_sections;
@@ -62,7 +62,7 @@ fn tabs(on_entitlements: bool, members: usize, entitlements: usize) -> Vec<TabLi
 pub(crate) async fn roles_page(
     shell: Page,
     Extension(env): Extension<AdminEnv>,
-    State(pool): State<Arc<PgPool>>,
+    State(repos): State<Arc<AdminRepositories>>,
     Query(query): Query<RolesQuery>,
 ) -> AdminHtmlResult<Response> {
     let Page {
@@ -75,11 +75,15 @@ pub(crate) async fn roles_page(
     }
 
     let known: Vec<String> = Role::ALL.iter().map(|r| r.as_str().to_owned()).collect();
-    let member_rows = members::list_role_holders(&pool, &known, data::MEMBER_CAP)
+    let member_rows = repos
+        .roles
+        .list_role_holders(&known, data::MEMBER_CAP)
         .await
         .inspect_err(|e| tracing::warn!(error = %e, "roles: member listing failed"))
         .unwrap_or_default();
-    let entitlement_rows = entitlements::list_role_entitlements(&pool, data::ENTITLEMENT_CAP)
+    let entitlement_rows = repos
+        .roles
+        .list_role_entitlements(data::ENTITLEMENT_CAP)
         .await
         .inspect_err(|e| tracing::warn!(error = %e, "roles: entitlement listing failed"))
         .unwrap_or_default();

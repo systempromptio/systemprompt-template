@@ -13,6 +13,28 @@ use crate::principal::Principal;
 use crate::{globals, principal};
 use template_test_common::{TempDb, seed};
 
+async fn declare_fixture_marketplace(pool: &PgPool) {
+    // Why: the adoption table lists the marketplaces a services sync recorded
+    // in `service_owned_ids`, and a contract database never runs a sync.
+    sqlx::query(
+        "INSERT INTO service_sources (name, kind, provenance)
+         VALUES ('contract-base', 'base', 'contract fixture')
+         ON CONFLICT (name) DO NOTHING",
+    )
+    .execute(pool)
+    .await
+    .expect("record the fixture services source");
+    sqlx::query(
+        "INSERT INTO service_owned_ids (kind, id, source, marketplace_id)
+         VALUES ('marketplace', 'demo-marketplace', 'contract-base', NULL),
+                ('plugin', 'demo', 'contract-base', 'demo-marketplace')
+         ON CONFLICT (kind, id) DO NOTHING",
+    )
+    .execute(pool)
+    .await
+    .expect("declare the fixture marketplace");
+}
+
 async fn seed_analysis(pool: &PgPool) -> (String, String, String) {
     let user = seed::insert_user(
         pool,
@@ -81,50 +103,12 @@ async fn seed_analysis(pool: &PgPool) -> (String, String, String) {
     .execute(pool)
     .await
     .expect("insert skill invocation");
-    // Why: the adoption table lists the marketplaces a services sync recorded
-    // in `service_owned_ids`, and a contract database never runs a sync.
-    sqlx::query(
-        "INSERT INTO service_sources (name, kind, provenance)
-         VALUES ('contract-base', 'base', 'contract fixture')
-         ON CONFLICT (name) DO NOTHING",
-    )
-    .execute(pool)
-    .await
-    .expect("record the fixture services source");
-    sqlx::query(
-        "INSERT INTO service_owned_ids (kind, id, source, marketplace_id)
-         VALUES ('marketplace', 'demo-marketplace', 'contract-base', NULL),
-                ('plugin', 'demo', 'contract-base', 'demo-marketplace')
-         ON CONFLICT (kind, id) DO NOTHING",
-    )
-    .execute(pool)
-    .await
-    .expect("declare the fixture marketplace");
+    declare_fixture_marketplace(pool).await;
+
     (user.as_str().to_owned(), context, request_id)
 }
 
-#[tokio::test(flavor = "multi_thread")]
-async fn populated_analysis_pages_render_facts_and_skill_totals() {
-    if !globals::init() {
-        return;
-    }
-    let Some(db) = TempDb::create().await else {
-        return;
-    };
-    let credentials = principal::provision(&db.pool).await;
-    let app = App::new(&db.pool, credentials);
-    let (_user, context, request_id) = seed_analysis(&db.pool).await;
-
-    let (status, body) = app
-        .call(Call::get("/admin/analysis/conversations", Principal::Admin))
-        .await;
-    assert_eq!(status, StatusCode::OK, "conversation body: {body}");
-    assert!(body.contains(&context), "conversation context is rendered");
-    assert!(
-        body.contains("Contract analysis"),
-        "judge title is rendered"
-    );
-
+async fn skills_tabs_render(app: &App) {
     let (status, body) = app
         .call(Call::get("/admin/analysis/skills", Principal::Admin))
         .await;
@@ -182,6 +166,31 @@ async fn populated_analysis_pages_render_facts_and_skill_totals() {
         ))
         .await;
     assert_eq!(status, StatusCode::BAD_REQUEST, "an unknown tab is refused");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn populated_analysis_pages_render_facts_and_skill_totals() {
+    if !globals::init() {
+        return;
+    }
+    let Some(db) = TempDb::create().await else {
+        return;
+    };
+    let credentials = principal::provision(&db.pool).await;
+    let app = App::new(&db.pool, credentials);
+    let (_user, context, request_id) = seed_analysis(&db.pool).await;
+
+    let (status, body) = app
+        .call(Call::get("/admin/analysis/conversations", Principal::Admin))
+        .await;
+    assert_eq!(status, StatusCode::OK, "conversation body: {body}");
+    assert!(body.contains(&context), "conversation context is rendered");
+    assert!(
+        body.contains("Contract analysis"),
+        "judge title is rendered"
+    );
+
+    skills_tabs_render(&app).await;
 
     let (status, body) = app
         .call(Call::get(

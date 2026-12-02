@@ -7,8 +7,8 @@
 //! - [`list_request_timeseries`] — 24-bucket traffic / error / cost series.
 
 use serde::Serialize;
-use sqlx::PgPool;
 
+use crate::repositories::AnalyticsRepository;
 use crate::repositories::scope::SubjectScope;
 use crate::util::time_range::TimeRange;
 
@@ -29,13 +29,14 @@ pub struct RequestStats {
     pub denied_session_rate: f64,
 }
 
-pub async fn get_request_stats(
-    pool: &PgPool,
-    range: TimeRange,
-    scope: &SubjectScope,
-) -> Result<RequestStats, sqlx::Error> {
-    let row = sqlx::query!(
-        r#"WITH
+impl AnalyticsRepository {
+    pub async fn get_request_stats(
+        &self,
+        range: TimeRange,
+        scope: &SubjectScope,
+    ) -> Result<RequestStats, sqlx::Error> {
+        let row = sqlx::query!(
+            r#"WITH
             requests AS (
                 SELECT id, status, latency_ms, cost_microdollars, session_id, created_at
                 FROM ai_requests
@@ -65,61 +66,54 @@ pub async fn get_request_stats(
             COUNT(DISTINCT session_id) FILTER (WHERE session_id IS NOT NULL)::bigint
                 AS "distinct_sessions!"
         FROM requests"#,
-        range.from,
-        range.to,
-        scope.as_sql(),
-    )
-    .fetch_one(pool)
-    .await?;
+            range.from,
+            range.to,
+            scope.as_sql(),
+        )
+        .fetch_one(&self.pool)
+        .await?;
 
-    let elapsed_minutes = (range.to - range.from).num_seconds() as f64 / 60.0;
-    let requests_per_minute = if elapsed_minutes > 0.0 {
-        row.total as f64 / elapsed_minutes
-    } else {
-        0.0
-    };
-    let error_rate = if row.total > 0 {
-        row.error_count as f64 / row.total as f64
-    } else {
-        0.0
-    };
-    let denied_session_rate = if row.distinct_sessions > 0 {
-        row.denied_sessions as f64 / row.distinct_sessions as f64
-    } else {
-        0.0
-    };
+        let elapsed_minutes = (range.to - range.from).num_seconds() as f64 / 60.0;
+        let requests_per_minute = if elapsed_minutes > 0.0 {
+            row.total as f64 / elapsed_minutes
+        } else {
+            0.0
+        };
+        let error_rate = if row.total > 0 {
+            row.error_count as f64 / row.total as f64
+        } else {
+            0.0
+        };
+        let denied_session_rate = if row.distinct_sessions > 0 {
+            row.denied_sessions as f64 / row.distinct_sessions as f64
+        } else {
+            0.0
+        };
 
-    Ok(RequestStats {
-        total: row.total,
-        error_count: row.error_count,
-        requests_per_minute,
-        p50_latency_ms: row.p50,
-        p95_latency_ms: row.p95,
-        p99_latency_ms: row.p99,
-        total_cost_microdollars: row.total_cost,
-        error_rate,
-        denied_session_count: row.denied_sessions,
-        denied_session_rate,
-    })
-}
+        Ok(RequestStats {
+            total: row.total,
+            error_count: row.error_count,
+            requests_per_minute,
+            p50_latency_ms: row.p50,
+            p95_latency_ms: row.p95,
+            p99_latency_ms: row.p99,
+            total_cost_microdollars: row.total_cost,
+            error_rate,
+            denied_session_count: row.denied_sessions,
+            denied_session_rate,
+        })
+    }
 
-#[derive(Debug, Clone, Serialize)]
-pub struct LatencyBucket {
-    pub label: String,
-    pub upper_bound_ms: Option<f64>,
-    pub count: i64,
-}
+    pub async fn list_latency_histogram(
+        &self,
+        range: TimeRange,
+        scope: &SubjectScope,
+    ) -> Result<Vec<LatencyBucket>, sqlx::Error> {
+        let edges = &LATENCY_BIN_EDGES_MS;
+        let edges_pg: Vec<f64> = edges.to_vec();
 
-pub async fn list_latency_histogram(
-    pool: &PgPool,
-    range: TimeRange,
-    scope: &SubjectScope,
-) -> Result<Vec<LatencyBucket>, sqlx::Error> {
-    let edges = &LATENCY_BIN_EDGES_MS;
-    let edges_pg: Vec<f64> = edges.to_vec();
-
-    let rows = sqlx::query!(
-        r#"SELECT
+        let rows = sqlx::query!(
+            r#"SELECT
             width_bucket(latency_ms::float8, $1::float8[]) AS "bucket!",
             COUNT(*)::bigint AS "count!"
           FROM ai_requests
@@ -128,65 +122,46 @@ pub async fn list_latency_histogram(
              AND ($4::TEXT[] IS NULL OR ai_requests.user_id = ANY($4))
           GROUP BY 1
           ORDER BY 1"#,
-        &edges_pg,
-        range.from,
-        range.to,
-        scope.as_sql(),
-    )
-    .fetch_all(pool)
-    .await?;
+            &edges_pg,
+            range.from,
+            range.to,
+            scope.as_sql(),
+        )
+        .fetch_all(&self.pool)
+        .await?;
 
-    let mut by_bucket: std::collections::HashMap<i32, i64> = std::collections::HashMap::new();
-    for r in rows {
-        by_bucket.insert(r.bucket, r.count);
-    }
+        let mut by_bucket: std::collections::HashMap<i32, i64> = std::collections::HashMap::new();
+        for r in rows {
+            by_bucket.insert(r.bucket, r.count);
+        }
 
-    let mut out = Vec::with_capacity(edges.len() + 1);
-    for (i, &edge) in edges.iter().enumerate() {
-        let bucket = (i + 1) as i32;
-        let prev = if i == 0 { 0.0 } else { edges[i - 1] };
-        let label = format!("{}–{}", format_ms(prev), format_ms(edge));
+        let mut out = Vec::with_capacity(edges.len() + 1);
+        for (i, &edge) in edges.iter().enumerate() {
+            let bucket = (i + 1) as i32;
+            let prev = if i == 0 { 0.0 } else { edges[i - 1] };
+            let label = format!("{}–{}", format_ms(prev), format_ms(edge));
+            out.push(LatencyBucket {
+                label,
+                upper_bound_ms: Some(edge),
+                count: by_bucket.get(&bucket).copied().unwrap_or(0),
+            });
+        }
+        let last_bucket = (edges.len() + 1) as i32;
         out.push(LatencyBucket {
-            label,
-            upper_bound_ms: Some(edge),
-            count: by_bucket.get(&bucket).copied().unwrap_or(0),
+            label: format!("{}+", format_ms(edges[edges.len() - 1])),
+            upper_bound_ms: None,
+            count: by_bucket.get(&last_bucket).copied().unwrap_or(0),
         });
+        Ok(out)
     }
-    let last_bucket = (edges.len() + 1) as i32;
-    out.push(LatencyBucket {
-        label: format!("{}+", format_ms(edges[edges.len() - 1])),
-        upper_bound_ms: None,
-        count: by_bucket.get(&last_bucket).copied().unwrap_or(0),
-    });
-    Ok(out)
-}
 
-fn format_ms(v: f64) -> String {
-    if v >= 1000.0 {
-        format!("{}s", v as i64 / 1000)
-    } else {
-        format!("{}ms", v as i64)
-    }
-}
-
-#[derive(Debug, Clone, Copy, Serialize)]
-pub struct TimeBucket {
-    pub bucket_index: i32,
-    pub bucket_start: chrono::DateTime<chrono::Utc>,
-    pub requests: i64,
-    pub errors: i64,
-    pub cost_microdollars: i64,
-}
-
-const TIME_BUCKETS: i32 = 24;
-
-pub async fn list_request_timeseries(
-    pool: &PgPool,
-    range: TimeRange,
-    scope: &SubjectScope,
-) -> Result<Vec<TimeBucket>, sqlx::Error> {
-    let rows = sqlx::query!(
-        r#"WITH params AS (
+    pub async fn list_request_timeseries(
+        &self,
+        range: TimeRange,
+        scope: &SubjectScope,
+    ) -> Result<Vec<TimeBucket>, sqlx::Error> {
+        let rows = sqlx::query!(
+            r#"WITH params AS (
             SELECT $1::timestamptz AS lo,
                    $2::timestamptz AS hi,
                    $3::int          AS n
@@ -235,22 +210,65 @@ pub async fn list_request_timeseries(
         LEFT JOIN summed s ON s.bucket_index = e.i + 1
         WHERE e.i < (SELECT n FROM params)
         ORDER BY e.i"#,
-        range.from,
-        range.to,
-        TIME_BUCKETS,
-        scope.as_sql(),
-    )
-    .fetch_all(pool)
-    .await?;
+            range.from,
+            range.to,
+            TIME_BUCKETS,
+            scope.as_sql(),
+        )
+        .fetch_all(&self.pool)
+        .await?;
 
-    Ok(rows
-        .into_iter()
-        .map(|r| TimeBucket {
-            bucket_index: r.bucket_index,
-            bucket_start: r.bucket_start,
-            requests: r.requests,
-            errors: r.errors,
-            cost_microdollars: r.cost,
-        })
-        .collect())
+        Ok(rows
+            .into_iter()
+            .map(|r| TimeBucket {
+                bucket_index: r.bucket_index,
+                bucket_start: r.bucket_start,
+                requests: r.requests,
+                errors: r.errors,
+                cost_microdollars: r.cost,
+            })
+            .collect())
+    }
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct LatencyBucket {
+    pub label: String,
+    pub upper_bound_ms: Option<f64>,
+    pub count: i64,
+}
+
+
+fn format_ms(v: f64) -> String {
+    if v >= 1000.0 {
+        format!("{}s", v as i64 / 1000)
+    } else {
+        format!("{}ms", v as i64)
+    }
+}
+
+#[derive(Debug, Clone, Copy, Serialize)]
+pub struct TimeBucket {
+    pub bucket_index: i32,
+    pub bucket_start: chrono::DateTime<chrono::Utc>,
+    pub requests: i64,
+    pub errors: i64,
+    pub cost_microdollars: i64,
+}
+
+const TIME_BUCKETS: i32 = 24;
+
+impl AnalyticsRepository {
+    #[cfg(feature = "gateway")]
+    pub async fn count_requests_in_range(&self, range: TimeRange) -> Result<i64, sqlx::Error> {
+        sqlx::query_scalar!(
+            r#"SELECT COUNT(*)::bigint AS "count!"
+           FROM ai_requests
+           WHERE created_at >= $1 AND created_at < $2"#,
+            range.from,
+            range.to,
+        )
+        .fetch_one(&self.pool)
+        .await
+    }
 }

@@ -1,12 +1,11 @@
 //! Scheduled job listing for the admin handlers.
 
-use sqlx::PgPool;
 
 use crate::error::AdminResult;
-use crate::repositories;
+use crate::repositories::AdminRepositories;
 use crate::types::JobSummary;
 
-pub(crate) async fn list_jobs(pool: &PgPool) -> AdminResult<Vec<JobSummary>> {
-    let jobs = repositories::jobs::list_jobs(pool).await?;
+pub(crate) async fn list_jobs(repos: &AdminRepositories) -> AdminResult<Vec<JobSummary>> {
+    let jobs = repos.jobs.list_jobs().await?;
     Ok(jobs)
 }

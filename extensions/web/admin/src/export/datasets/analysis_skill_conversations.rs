@@ -8,7 +8,7 @@ use super::analysis_skills::window;
 use crate::error::{AdminError, AdminResult};
 use crate::export::model::{Cell, CellKind, Column, DataSet, ExportContext, Table, Window};
 use crate::handlers::ssr::analysis::parse_skill_key;
-use crate::repositories::analysis::skills::{SkillConversationRow, list_skill_conversations_paged};
+use crate::repositories::analysis::skills::SkillConversationRow;
 use crate::types::UserContext;
 
 pub(crate) struct SkillConversations;
@@ -110,14 +110,11 @@ impl DataSet for SkillConversations {
             .as_deref()
             .ok_or_else(|| AdminError::BadRequest("A skill is required".into()))?;
         let skill = parse_skill_key(skill)?;
-        let (rows, total) = list_skill_conversations_paged(
-            ctx.pool,
-            &window(ctx).await?,
-            &skill.skill,
-            ctx.limit,
-            0,
-        )
-        .await?;
+        let (rows, total) = ctx
+            .repos
+            .analysis
+            .list_skill_conversations_paged(&window(ctx).await?, &skill.skill, ctx.limit, 0)
+            .await?;
         Ok(Table {
             rows: rows.iter().map(conversation_row).collect(),
             total,

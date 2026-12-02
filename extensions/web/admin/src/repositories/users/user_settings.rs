@@ -1,8 +1,8 @@
 //! Per-user settings records.
 
+use crate::repositories::UsersRepository;
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
-use sqlx::PgPool;
 use systemprompt::identifiers::UserId;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -32,14 +32,15 @@ fn default_timezone() -> String {
     "UTC".to_owned()
 }
 
-pub async fn find_user_settings(
-    pool: &PgPool,
-    user_id: &UserId,
-) -> Result<Option<UserSettingsRow>, sqlx::Error> {
-    let id = user_id.as_str();
-    sqlx::query_as!(
-        UserSettingsRow,
-        r#"SELECT
+impl UsersRepository {
+    pub async fn find_user_settings(
+        &self,
+        user_id: &UserId,
+    ) -> Result<Option<UserSettingsRow>, sqlx::Error> {
+        let id = user_id.as_str();
+        sqlx::query_as!(
+            UserSettingsRow,
+            r#"SELECT
              user_id AS "user_id!: UserId",
              display_name,
              avatar_url,
@@ -47,23 +48,23 @@ pub async fn find_user_settings(
              created_at,
              updated_at
            FROM user_settings WHERE user_id = $1"#,
-        id,
-    )
-    .fetch_optional(pool)
-    .await
-}
+            id,
+        )
+        .fetch_optional(&self.pool)
+        .await
+    }
 
-// Why: an upsert rather than an update. The row is created lazily — a person
-// who has never saved has no `user_settings` row at all, which is why the page
-// renders defaults — so the first save has nothing to update.
-pub async fn update_user_settings(
-    pool: &PgPool,
-    user_id: &UserId,
-    settings: &UserSettingsInput,
-) -> Result<UserSettingsRow, sqlx::Error> {
-    sqlx::query_as!(
-        UserSettingsRow,
-        r#"INSERT INTO user_settings (user_id, display_name, avatar_url, timezone, updated_at)
+    // Why: an upsert rather than an update. The row is created lazily — a person
+    // who has never saved has no `user_settings` row at all, which is why the page
+    // renders defaults — so the first save has nothing to update.
+    pub async fn update_user_settings(
+        &self,
+        user_id: &UserId,
+        settings: &UserSettingsInput,
+    ) -> Result<UserSettingsRow, sqlx::Error> {
+        sqlx::query_as!(
+            UserSettingsRow,
+            r#"INSERT INTO user_settings (user_id, display_name, avatar_url, timezone, updated_at)
            VALUES ($1, $2, $3, $4, NOW())
            ON CONFLICT (user_id) DO UPDATE
              SET display_name = EXCLUDED.display_name,
@@ -77,23 +78,24 @@ pub async fn update_user_settings(
              timezone,
              created_at,
              updated_at"#,
-        user_id.as_str(),
-        settings.display_name.as_deref(),
-        settings.avatar_url.as_deref(),
-        settings.timezone.as_str(),
-    )
-    .fetch_one(pool)
-    .await
-}
+            user_id.as_str(),
+            settings.display_name.as_deref(),
+            settings.avatar_url.as_deref(),
+            settings.timezone.as_str(),
+        )
+        .fetch_one(&self.pool)
+        .await
+    }
 
-// Why: `user_settings.user_id` carries no foreign key to `users`, so deleting
-// an account leaves this row behind unless it is removed explicitly.
-pub async fn delete_user_settings(pool: &PgPool, user_id: &UserId) -> Result<(), sqlx::Error> {
-    sqlx::query!(
-        "DELETE FROM user_settings WHERE user_id = $1",
-        user_id.as_str()
-    )
-    .execute(pool)
-    .await
-    .map(|_| ())
+    // Why: `user_settings.user_id` carries no foreign key to `users`, so deleting
+    // an account leaves this row behind unless it is removed explicitly.
+    pub async fn delete_user_settings(&self, user_id: &UserId) -> Result<(), sqlx::Error> {
+        sqlx::query!(
+            "DELETE FROM user_settings WHERE user_id = $1",
+            user_id.as_str()
+        )
+        .execute(&self.pool)
+        .await
+        .map(|_| ())
+    }
 }

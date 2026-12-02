@@ -15,9 +15,9 @@ use async_trait::async_trait;
 use axum::http::Uri;
 use chrono::{DateTime, Utc};
 use serde::de::DeserializeOwned;
-use sqlx::PgPool;
 
 use crate::error::{AdminError, AdminResult};
+use crate::repositories::AdminRepositories;
 use crate::types::UserContext;
 
 pub(crate) const HARD_CAP: i64 = 50_000;
@@ -224,7 +224,7 @@ pub(crate) struct ExportWindow {
 }
 
 pub(crate) struct ExportContext<'a> {
-    pub pool: &'a PgPool,
+    pub repos: &'a AdminRepositories,
     pub user: &'a UserContext,
     pub window: Option<ExportWindow>,
     pub limit: i64,
@@ -232,9 +232,9 @@ pub(crate) struct ExportContext<'a> {
 }
 
 impl<'a> ExportContext<'a> {
-    pub(crate) const fn new(pool: &'a PgPool, user: &'a UserContext, uri: Uri) -> Self {
+    pub(crate) const fn new(repos: &'a AdminRepositories, user: &'a UserContext, uri: Uri) -> Self {
         Self {
-            pool,
+            repos,
             user,
             window: None,
             limit: HARD_CAP,

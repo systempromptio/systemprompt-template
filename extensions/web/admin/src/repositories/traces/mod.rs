@@ -16,10 +16,8 @@ mod resolve;
 mod spans;
 mod stats;
 
-pub use list::{TracePage, list_traces};
-pub use resolve::resolve_trace_session;
-pub use spans::list_trace_spans;
-pub use stats::get_trace_stats;
+pub use list::TracePage;
+
 
 #[derive(Debug, Clone, Serialize)]
 pub struct TraceSummary {

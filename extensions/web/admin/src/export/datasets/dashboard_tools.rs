@@ -5,8 +5,7 @@ use async_trait::async_trait;
 
 use crate::error::AdminResult;
 use crate::export::model::{Cell, CellKind, Column, DataSet, ExportContext, Table, Window};
-use crate::repositories::analytics::site::skills::list_skill_stats;
-use crate::repositories::analytics::site::tools::{list_tool_servers, list_tool_stats};
+
 
 use super::dashboard::{live_dataset, plan};
 
@@ -45,7 +44,11 @@ live_dataset!(
     SKILL_COLUMNS,
     |ctx| {
         let p = plan(ctx).await?;
-        let (rows, total) = list_skill_stats(ctx.pool, p.range, &p.scope, ctx.limit, 0).await?;
+        let (rows, total) = ctx
+            .repos
+            .analytics
+            .list_skill_stats(p.range, &p.scope, ctx.limit, 0)
+            .await?;
         Ok(Table {
             rows: rows
                 .iter()
@@ -91,7 +94,11 @@ live_dataset!(
     TOOL_COLUMNS,
     |ctx| {
         let p = plan(ctx).await?;
-        let (rows, total) = list_tool_stats(ctx.pool, p.range, &p.scope, ctx.limit, 0).await?;
+        let (rows, total) = ctx
+            .repos
+            .analytics
+            .list_tool_stats(p.range, &p.scope, ctx.limit, 0)
+            .await?;
         Ok(Table {
             rows: rows
                 .iter()
@@ -130,7 +137,11 @@ live_dataset!(
     SERVER_COLUMNS,
     |ctx| {
         let p = plan(ctx).await?;
-        let rows = list_tool_servers(ctx.pool, p.range, &p.scope).await?;
+        let rows = ctx
+            .repos
+            .analytics
+            .list_tool_servers(p.range, &p.scope)
+            .await?;
         Ok(Table::complete(
             rows.iter()
                 .map(|r| {

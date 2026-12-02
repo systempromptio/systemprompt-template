@@ -158,18 +158,22 @@ pub fn subject_cell(pool: &Arc<PgPool>, services: &InstallServicesView) -> Subje
         entry(
             "web",
             StandingTag::Install,
-            Arc::new(GroupAttributeProvider::new(Arc::clone(pool))),
+            Arc::new(GroupAttributeProvider::new(Arc::new(
+                systemprompt_web_admin::repositories::AdminRepositories::new(pool),
+            ))),
         ),
         entry(
             "web",
             StandingTag::Install,
-            Arc::new(ProjectAttributeProvider::new(Arc::clone(pool))),
+            Arc::new(ProjectAttributeProvider::new(Arc::new(
+                systemprompt_web_admin::repositories::AdminRepositories::new(pool),
+            ))),
         ),
         entry(
             "web",
             StandingTag::Install,
             Arc::new(ConnectorAttributeProvider::new(
-                Arc::clone(pool),
+                Arc::new(systemprompt_web_admin::repositories::AdminRepositories::new(pool)),
                 services.clone(),
             )),
         ),

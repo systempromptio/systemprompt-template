@@ -13,7 +13,6 @@
 use crate::env::AdminEnv;
 
 use async_trait::async_trait;
-use sqlx::PgPool;
 
 use super::access_control::applied_from;
 use super::declaration::read_or_text;
@@ -21,17 +20,16 @@ use super::plane::{
     ActionCounts, ApplyBy, ApplyOutcome, DeclarationSource, DriftKpi, DriftRow, Export, PlaneDrift,
     SyncMode, SyncPlane, resolution,
 };
-use super::state::{Applied, record_applied, record_declared};
+use super::state::Applied;
 use crate::error::{AdminError, AdminResult};
 use crate::repositories::gateway_policies::declared::{
     DeclaredPolicies, POLICIES_FILE, parse_declared_policies,
 };
 use crate::repositories::gateway_policies::drift::{PolicyDrift, compute_policy_drift};
 use crate::repositories::gateway_policies::export::render_policies_export;
-use crate::repositories::gateway_policies::month_window_db::refresh_month_windows;
-use crate::repositories::gateway_policies::rows::{
-    PolicyWrite, count_policies, delete_policy, list_policies, upsert_policy,
-};
+
+use crate::repositories::AdminRepositories;
+use crate::repositories::gateway_policies::rows::PolicyWrite;
 
 pub const PLANE_ID: &str = "gateway_policies";
 
@@ -125,17 +123,17 @@ impl SyncPlane for GatewayPoliciesPlane {
         "gateway_policies"
     }
 
-    async fn drift(&self, env: &AdminEnv, pool: &PgPool) -> AdminResult<PlaneDrift> {
-        self.drift_from(env, pool, DeclarationSource::Disk).await
+    async fn drift(&self, env: &AdminEnv, repos: &AdminRepositories) -> AdminResult<PlaneDrift> {
+        self.drift_from(env, repos, DeclarationSource::Disk).await
     }
 
     async fn drift_from(
         &self,
         env: &AdminEnv,
-        pool: &PgPool,
+        repos: &AdminRepositories,
         from: DeclarationSource<'_>,
     ) -> AdminResult<PlaneDrift> {
-        let in_db = usize::try_from(count_policies(pool).await?).unwrap_or(0);
+        let in_db = usize::try_from(repos.gateway_policies.count_policies().await?).unwrap_or(0);
         let declared = match declared_policies_from(env, from) {
             Ok(d) => d,
             Err(e) => {
@@ -148,9 +146,9 @@ impl SyncPlane for GatewayPoliciesPlane {
         };
         let declared_hash = declared.declared_hash();
         if from.is_disk() {
-            record_declared(pool, PLANE_ID, &declared_hash).await?;
+            repos.sync.record_declared(PLANE_ID, &declared_hash).await?;
         }
-        let drift = compute_policy_drift(&declared, &list_policies(pool).await?);
+        let drift = compute_policy_drift(&declared, &repos.gateway_policies.list_policies().await?);
         Ok(PlaneDrift {
             declared_hash,
             declared_count: declared.entries.len(),
@@ -192,39 +190,38 @@ impl SyncPlane for GatewayPoliciesPlane {
     async fn apply(
         &self,
         env: &AdminEnv,
-        pool: &PgPool,
+        repos: &AdminRepositories,
         by: ApplyBy<'_>,
     ) -> AdminResult<ApplyOutcome> {
-        self.apply_from(env, pool, by, DeclarationSource::Disk)
+        self.apply_from(env, repos, by, DeclarationSource::Disk)
             .await
     }
 
     async fn apply_from(
         &self,
         env: &AdminEnv,
-        pool: &PgPool,
+        repos: &AdminRepositories,
         by: ApplyBy<'_>,
         from: DeclarationSource<'_>,
     ) -> AdminResult<ApplyOutcome> {
         let ApplyBy { mode, actor } = by;
         let declared = declared_policies_from(env, from)?;
-        let existing = list_policies(pool).await?;
+        let existing = repos.gateway_policies.list_policies().await?;
         let mut outcome = ApplyOutcome::default();
         for entry in &declared.entries {
             let present = existing.iter().any(|r| r.name == entry.name);
             if present && mode == SyncMode::InsertOnly {
                 continue;
             }
-            upsert_policy(
-                pool,
-                &PolicyWrite {
+            repos
+                .gateway_policies
+                .upsert_policy(&PolicyWrite {
                     name: &entry.name,
                     spec: &entry.spec,
                     enabled: entry.enabled,
                     priority: entry.priority,
-                },
-            )
-            .await?;
+                })
+                .await?;
             if present {
                 outcome.updated += 1;
             } else {
@@ -235,27 +232,34 @@ impl SyncPlane for GatewayPoliciesPlane {
             for r in &existing {
                 if declared.find(&r.name).is_none() {
                     outcome.deleted +=
-                        usize::try_from(delete_policy(pool, &r.name).await?).unwrap_or(0);
+                        usize::try_from(repos.gateway_policies.delete_policy(&r.name).await?)
+                            .unwrap_or(0);
                 }
             }
         }
-        refresh_month_windows(pool, chrono::Utc::now()).await?;
-        record_applied(
-            pool,
-            &Applied {
+        repos
+            .gateway_policies
+            .refresh_month_windows(chrono::Utc::now())
+            .await?;
+        repos
+            .sync
+            .record_applied(&Applied {
                 plane: PLANE_ID,
                 declared_hash: &declared.declared_hash(),
                 mode: actor.recorded_mode(mode),
                 actor: actor.as_str(),
                 from: applied_from(env),
-            },
-        )
-        .await?;
+            })
+            .await?;
         Ok(outcome)
     }
 
-    async fn export(&self, _env: &AdminEnv, pool: &PgPool) -> AdminResult<Option<Export>> {
-        let rows = list_policies(pool).await?;
+    async fn export(
+        &self,
+        _env: &AdminEnv,
+        repos: &AdminRepositories,
+    ) -> AdminResult<Option<Export>> {
+        let rows = repos.gateway_policies.list_policies().await?;
         Ok(Some(Export {
             filename: "policies.yaml",
             content_type: "application/yaml; charset=utf-8",

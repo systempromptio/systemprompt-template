@@ -16,4 +16,4 @@ pub mod traffic;
 pub mod usage_aggregations;
 pub mod usage_rollups;
 
-pub use overview::{DashboardWindows, get_dashboard_data, list_events};
+pub use overview::DashboardWindows;

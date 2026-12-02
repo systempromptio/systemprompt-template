@@ -11,23 +11,26 @@ use std::sync::OnceLock;
 
 use systemprompt::manifest::services::ServicesConfig;
 
-pub use template_test_common::paths::repo_root;
+pub(crate) use template_test_common::paths::repo_root;
 
 const GATEWAY: &str = include_str!("../fixtures/services/ai/gateway.yaml");
 
-pub fn init() -> bool {
-    let _ = tracing_subscriber::fmt()
-        .with_max_level(tracing_subscriber::filter::LevelFilter::ERROR)
-        .with_test_writer()
-        .try_init();
+pub(crate) fn init() -> bool {
+    static SUBSCRIBER: std::sync::Once = std::sync::Once::new();
+    SUBSCRIBER.call_once(|| {
+        tracing_subscriber::fmt()
+            .with_max_level(tracing_subscriber::filter::LevelFilter::ERROR)
+            .with_test_writer()
+            .init();
+    });
     true
 }
 
-pub fn services() -> ServicesConfig {
+pub(crate) fn services() -> ServicesConfig {
     template_test_common::env::services_config(GATEWAY)
 }
 
-pub fn services_root() -> &'static Path {
+pub(crate) fn services_root() -> &'static Path {
     static ROOT: OnceLock<PathBuf> = OnceLock::new();
     ROOT.get_or_init(|| {
         let dir = repo_root().join(format!(

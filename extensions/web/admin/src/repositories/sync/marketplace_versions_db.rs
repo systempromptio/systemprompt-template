@@ -9,12 +9,12 @@
 
 use chrono::{DateTime, Utc};
 use serde::Serialize;
-use sqlx::PgPool;
 use sqlx::types::Json;
 use systemprompt::identifiers::MarketplaceId;
 use systemprompt_web_shared::error::MarketplaceError;
 
 use super::marketplace_hash::{MarketplaceManifest, MarketplaceVersion};
+use crate::repositories::SyncRepository;
 
 #[derive(Debug, Default, Clone, Copy)]
 pub struct VersionsRecorded {
@@ -37,35 +37,36 @@ pub struct MarketplaceVersionRow {
     pub origin: String,
 }
 
-pub async fn record_marketplace_versions(
-    pool: &PgPool,
-    versions: &[MarketplaceVersion],
-) -> Result<VersionsRecorded, MarketplaceError> {
-    let mut tx = pool.begin().await?;
-    let ids: Vec<String> = versions
-        .iter()
-        .map(|v| v.marketplace_id.as_str().to_owned())
-        .collect();
-    sqlx::query!(
-        "UPDATE marketplace_versions SET effective_until = now()
-         WHERE effective_until IS NULL AND NOT (marketplace_id = ANY($1::text[]))",
-        &ids,
-    )
-    .execute(&mut *tx)
-    .await?;
-
-    let mut new_versions = 0usize;
-    for v in versions {
-        let closed = sqlx::query!(
+impl SyncRepository {
+    pub async fn record_marketplace_versions(
+        &self,
+        versions: &[MarketplaceVersion],
+    ) -> Result<VersionsRecorded, MarketplaceError> {
+        let mut tx = self.pool.begin().await?;
+        let ids: Vec<String> = versions
+            .iter()
+            .map(|v| v.marketplace_id.as_str().to_owned())
+            .collect();
+        sqlx::query!(
             "UPDATE marketplace_versions SET effective_until = now()
-             WHERE marketplace_id = $1 AND effective_until IS NULL AND content_hash <> $2",
-            v.marketplace_id.as_str(),
-            v.content_hash,
+         WHERE effective_until IS NULL AND NOT (marketplace_id = ANY($1::text[]))",
+            &ids,
         )
         .execute(&mut *tx)
-        .await?
-        .rows_affected();
-        let fresh = sqlx::query_scalar!(
+        .await?;
+
+        let mut new_versions = 0usize;
+        for v in versions {
+            let closed = sqlx::query!(
+                "UPDATE marketplace_versions SET effective_until = now()
+             WHERE marketplace_id = $1 AND effective_until IS NULL AND content_hash <> $2",
+                v.marketplace_id.as_str(),
+                v.content_hash,
+            )
+            .execute(&mut *tx)
+            .await?
+            .rows_affected();
+            let fresh = sqlx::query_scalar!(
             r#"INSERT INTO marketplace_versions
                  (marketplace_id, content_hash, source, source_hash, manifest, plugin_count, skill_count)
                VALUES ($1, $2, $3, $4, $5, $6, $7)
@@ -85,27 +86,28 @@ pub async fn record_marketplace_versions(
         )
         .fetch_one(&mut *tx)
         .await?;
-        if fresh || closed > 0 {
-            new_versions += 1;
+            if fresh || closed > 0 {
+                new_versions += 1;
+            }
         }
+        tx.commit().await?;
+        Ok(VersionsRecorded {
+            marketplaces: versions.len(),
+            new_versions,
+        })
     }
-    tx.commit().await?;
-    Ok(VersionsRecorded {
-        marketplaces: versions.len(),
-        new_versions,
-    })
-}
 
-pub async fn list_current_marketplace_versions(
-    pool: &PgPool,
-) -> Result<Vec<MarketplaceVersionRow>, sqlx::Error> {
-    sqlx::query_as!(
+    pub async fn list_current_marketplace_versions(
+        &self,
+    ) -> Result<Vec<MarketplaceVersionRow>, sqlx::Error> {
+        sqlx::query_as!(
         MarketplaceVersionRow,
         r#"SELECT marketplace_id AS "marketplace_id: MarketplaceId", content_hash, source, source_hash,
                   manifest AS "manifest: Json<MarketplaceManifest>", plugin_count, skill_count,
                   first_seen_at, last_seen_at, effective_until, origin
            FROM marketplace_versions WHERE effective_until IS NULL ORDER BY marketplace_id"#
     )
-    .fetch_all(pool)
+    .fetch_all(&self.pool)
     .await
+    }
 }

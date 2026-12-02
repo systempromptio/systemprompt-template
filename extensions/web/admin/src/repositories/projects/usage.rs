@@ -14,9 +14,9 @@
 //! Claude Code, Codex and desktop sessions, and the rollup names the busiest.
 
 use serde::Serialize;
-use sqlx::PgPool;
 use systemprompt_web_shared::ProjectId;
 
+use crate::repositories::ProjectsRepository;
 use crate::repositories::scope::{Attribution, ScopeKind};
 
 // Why: the listing reads every project in one pass and orders in Rust, so the
@@ -48,12 +48,13 @@ pub struct ProjectRollup {
     pub artifacts: i64,
 }
 
-pub async fn list_project_rollups(
-    pool: &PgPool,
-    window_days: i32,
-    limit: i64,
-) -> Result<Vec<ProjectRollup>, sqlx::Error> {
-    crate::scoped_query!(@as ProjectRollup,
+impl ProjectsRepository {
+    pub async fn list_project_rollups(
+        &self,
+        window_days: i32,
+        limit: i64,
+    ) -> Result<Vec<ProjectRollup>, sqlx::Error> {
+        crate::scoped_query!(@as ProjectRollup,
         r#"SELECT p.id AS "id!: ProjectId",
                   p.name AS "name!",
                   p.description AS "description?",
@@ -121,6 +122,7 @@ pub async fn list_project_rollups(
         window_days,
         limit
     )
-    .fetch_all(pool)
+    .fetch_all(&self.pool)
     .await
+    }
 }

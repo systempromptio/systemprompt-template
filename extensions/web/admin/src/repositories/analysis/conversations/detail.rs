@@ -5,25 +5,149 @@
 //! safety) are in `planes`. The manual judge request lives here too.
 
 use chrono::{DateTime, Utc};
-use sqlx::PgPool;
 use systemprompt::identifiers::{ContextId, SessionId, UserId};
 use systemprompt_web_shared::{GroupId, ProjectId};
 
 use super::{ContinuationLink, ConversationFactRow};
+use crate::repositories::AnalysisRepository;
 
-// Why: re-derives the fact row for one context; `false` when the context has
-// no conversation requests (nothing to show).
-pub async fn refresh_conversation_facts(
-    pool: &PgPool,
-    context_id: &ContextId,
-) -> Result<bool, sqlx::Error> {
-    let written = sqlx::query_scalar!(
-        r#"SELECT refresh_conversation_facts(ARRAY[$1::text]) AS "written!""#,
+impl AnalysisRepository {
+    // Why: re-derives the fact row for one context; `false` when the context has
+    // no conversation requests (nothing to show).
+    pub async fn refresh_conversation_facts(
+        &self,
+        context_id: &ContextId,
+    ) -> Result<bool, sqlx::Error> {
+        let written = sqlx::query_scalar!(
+            r#"SELECT refresh_conversation_facts(ARRAY[$1::text]) AS "written!""#,
+            context_id.as_str()
+        )
+        .fetch_one(&self.pool)
+        .await?;
+        Ok(written > 0)
+    }
+
+    pub async fn find_conversation_facts(
+        &self,
+        context_id: &ContextId,
+    ) -> Result<Option<ConversationFactRow>, sqlx::Error> {
+        // Why: `f` is the driving relation, but PostgreSQL's outer-join plan can
+        // make SQLx infer its non-null columns as nullable. These `!` aliases
+        // mirror the `conversation_facts` schema; they change only compile-time
+        // decoding, not the query's runtime join semantics.
+        let row = sqlx::query_as!(
+        FactRecord,
+        r#"SELECT f.context_id AS "context_id!: ContextId", f.user_id AS "user_id!: UserId",
+                  u.display_name, f.session_id AS "session_id?: SessionId", f.client_session_id,
+                  f.group_id AS "group_id?: GroupId", f.project_id AS "project_id?: ProjectId",
+                  g.name AS group_name, p.name AS project_name,
+                  f.client_kind AS "client_kind!", f.client_attestation AS "client_attestation!",
+                  f.wire_protocol AS "wire_protocol!", f.model, f.provider,
+                  f.models AS "models!", f.providers AS "providers!",
+                  f.request_count AS "request_count!", f.turn_count AS "turn_count!",
+                  f.side_call_count AS "side_call_count!",
+                  f.side_call_cost_microdollars AS "side_call_cost_microdollars!",
+                  f.error_count AS "error_count!", f.rejected_count AS "rejected_count!",
+                  f.streaming_count AS "streaming_count!", f.input_tokens AS "input_tokens!",
+                  f.output_tokens AS "output_tokens!",
+                  f.cache_read_tokens AS "cache_read_tokens!",
+                  f.cache_creation_tokens AS "cache_creation_tokens!",
+                  f.reasoning_tokens AS "reasoning_tokens!",
+                  f.cost_microdollars AS "cost_microdollars!", f.p50_latency_ms, f.p95_latency_ms,
+                  f.max_latency_ms, f.tool_calls_intended AS "tool_calls_intended!",
+                  f.tool_calls_executed AS "tool_calls_executed!",
+                  f.tool_calls_failed AS "tool_calls_failed!",
+                  f.artifact_count AS "artifact_count!", f.artifact_files AS "artifact_files!",
+                  f.artifact_cards AS "artifact_cards!", f.safety_findings AS "safety_findings!",
+                  f.safety_blocked AS "safety_blocked!", f.gov_allow AS "gov_allow!",
+                  f.gov_warn AS "gov_warn!", f.gov_deny AS "gov_deny!",
+                  f.prompt_count AS "prompt_count!", f.hook_event_count AS "hook_event_count!",
+                  f.hook_status, f.skill_invocations AS "skill_invocations!",
+                  f.skills AS "skills!", f.first_at AS "first_at!", f.last_at AS "last_at!",
+                  f.duration_seconds AS "duration_seconds!",
+                  a.status AS "judge_status?", a.title AS "judge_title?", a.category AS "category?",
+                  a.summary AS "summary?", a.tags AS "tags?", a.skills_used AS "skills_used?",
+                  a.outcome AS "outcome?", a.completion AS "completion?",
+                  a.completion_rationale AS "completion_rationale?", a.confidence AS "confidence?",
+                  a.classified_at AS "classified_at?", a.model AS "judge_model?",
+                  a.cost_microdollars AS "judge_cost_microdollars?",
+                  (COALESCE(a.input_tokens, 0) + COALESCE(a.output_tokens, 0))::bigint AS "judge_tokens?",
+                  a.trigger AS "judge_trigger?",
+                  conversation_title(f.context_id, f.client_session_id) AS "title!"
+           FROM conversation_facts f
+           LEFT JOIN conversation_analyses a ON a.context_id = f.context_id
+           LEFT JOIN users u ON u.id = f.user_id
+           LEFT JOIN groups g ON g.id = f.group_id
+           LEFT JOIN projects p ON p.id = f.project_id
+           WHERE f.context_id = $1"#,
         context_id.as_str()
     )
-    .fetch_one(pool)
+    .fetch_optional(&self.pool)
     .await?;
-    Ok(written > 0)
+        Ok(row.map(ConversationFactRow::from))
+    }
+
+    // Why: queues one conversation for the judge as a manual request; `false`
+    // when the context has no conversation requests to judge.
+    pub async fn insert_manual_judgement(
+        &self,
+        context_id: &ContextId,
+        requested_by: &UserId,
+    ) -> Result<bool, sqlx::Error> {
+        let user_id = sqlx::query_scalar!(
+            r#"SELECT f.user_id AS "user_id!" FROM conversation_facts f WHERE f.context_id = $1"#,
+            context_id.as_str()
+        )
+        .fetch_optional(&self.pool)
+        .await?;
+        let Some(user_id) = user_id else {
+            return Ok(false);
+        };
+        sqlx::query!(
+        r#"INSERT INTO conversation_analyses (context_id, user_id, status, trigger, requested_by)
+           VALUES ($1, $2, 'pending', 'manual', $3)
+           ON CONFLICT (context_id) DO UPDATE
+               SET status = 'pending', attempts = 0, next_attempt = clock_timestamp(),
+                   lease_token = NULL, lease_until = NULL, trigger = 'manual',
+                   requested_by = EXCLUDED.requested_by, updated_at = clock_timestamp()"#,
+        context_id.as_str(),
+        user_id,
+        requested_by.as_str()
+    )
+    .execute(&self.pool)
+    .await?;
+        Ok(true)
+    }
+
+    // Why: queues many conversations at once for the judge — the bulk bar's
+    // "Judge selected" and the toolbar's "Judge all unjudged in view". Returns
+    // how many rows were queued; contexts without a fact row are skipped.
+    pub async fn insert_manual_judgements(
+        &self,
+        context_ids: &[String],
+        requested_by: &UserId,
+    ) -> Result<i64, sqlx::Error> {
+        if context_ids.is_empty() {
+            return Ok(0);
+        }
+        let queued = sqlx::query_scalar!(
+        r#"WITH queued AS (
+               INSERT INTO conversation_analyses (context_id, user_id, status, trigger, requested_by)
+               SELECT f.context_id, f.user_id, 'pending', 'manual', $2
+               FROM conversation_facts f WHERE f.context_id = ANY($1)
+               ON CONFLICT (context_id) DO UPDATE
+                   SET status = 'pending', attempts = 0, next_attempt = clock_timestamp(),
+                       lease_token = NULL, lease_until = NULL, trigger = 'manual',
+                       requested_by = EXCLUDED.requested_by, updated_at = clock_timestamp()
+               RETURNING 1)
+           SELECT COUNT(*)::bigint AS "queued!" FROM queued"#,
+        context_ids,
+        requested_by.as_str()
+    )
+    .fetch_one(&self.pool)
+    .await?;
+        Ok(queued)
+    }
 }
 
 // Why: the fact row's columns, named so the mapping below is a plain `From`
@@ -174,126 +298,4 @@ impl From<FactRecord> for ConversationFactRow {
             continuation: ContinuationLink::default(),
         }
     }
-}
-
-pub async fn find_conversation_facts(
-    pool: &PgPool,
-    context_id: &ContextId,
-) -> Result<Option<ConversationFactRow>, sqlx::Error> {
-    // Why: `f` is the driving relation, but PostgreSQL's outer-join plan can
-    // make SQLx infer its non-null columns as nullable. These `!` aliases
-    // mirror the `conversation_facts` schema; they change only compile-time
-    // decoding, not the query's runtime join semantics.
-    let row = sqlx::query_as!(
-        FactRecord,
-        r#"SELECT f.context_id AS "context_id!: ContextId", f.user_id AS "user_id!: UserId",
-                  u.display_name, f.session_id AS "session_id?: SessionId", f.client_session_id,
-                  f.group_id AS "group_id?: GroupId", f.project_id AS "project_id?: ProjectId",
-                  g.name AS group_name, p.name AS project_name,
-                  f.client_kind AS "client_kind!", f.client_attestation AS "client_attestation!",
-                  f.wire_protocol AS "wire_protocol!", f.model, f.provider,
-                  f.models AS "models!", f.providers AS "providers!",
-                  f.request_count AS "request_count!", f.turn_count AS "turn_count!",
-                  f.side_call_count AS "side_call_count!",
-                  f.side_call_cost_microdollars AS "side_call_cost_microdollars!",
-                  f.error_count AS "error_count!", f.rejected_count AS "rejected_count!",
-                  f.streaming_count AS "streaming_count!", f.input_tokens AS "input_tokens!",
-                  f.output_tokens AS "output_tokens!",
-                  f.cache_read_tokens AS "cache_read_tokens!",
-                  f.cache_creation_tokens AS "cache_creation_tokens!",
-                  f.reasoning_tokens AS "reasoning_tokens!",
-                  f.cost_microdollars AS "cost_microdollars!", f.p50_latency_ms, f.p95_latency_ms,
-                  f.max_latency_ms, f.tool_calls_intended AS "tool_calls_intended!",
-                  f.tool_calls_executed AS "tool_calls_executed!",
-                  f.tool_calls_failed AS "tool_calls_failed!",
-                  f.artifact_count AS "artifact_count!", f.artifact_files AS "artifact_files!",
-                  f.artifact_cards AS "artifact_cards!", f.safety_findings AS "safety_findings!",
-                  f.safety_blocked AS "safety_blocked!", f.gov_allow AS "gov_allow!",
-                  f.gov_warn AS "gov_warn!", f.gov_deny AS "gov_deny!",
-                  f.prompt_count AS "prompt_count!", f.hook_event_count AS "hook_event_count!",
-                  f.hook_status, f.skill_invocations AS "skill_invocations!",
-                  f.skills AS "skills!", f.first_at AS "first_at!", f.last_at AS "last_at!",
-                  f.duration_seconds AS "duration_seconds!",
-                  a.status AS "judge_status?", a.title AS "judge_title?", a.category AS "category?",
-                  a.summary AS "summary?", a.tags AS "tags?", a.skills_used AS "skills_used?",
-                  a.outcome AS "outcome?", a.completion AS "completion?",
-                  a.completion_rationale AS "completion_rationale?", a.confidence AS "confidence?",
-                  a.classified_at AS "classified_at?", a.model AS "judge_model?",
-                  a.cost_microdollars AS "judge_cost_microdollars?",
-                  (COALESCE(a.input_tokens, 0) + COALESCE(a.output_tokens, 0))::bigint AS "judge_tokens?",
-                  a.trigger AS "judge_trigger?",
-                  conversation_title(f.context_id, f.client_session_id) AS "title!"
-           FROM conversation_facts f
-           LEFT JOIN conversation_analyses a ON a.context_id = f.context_id
-           LEFT JOIN users u ON u.id = f.user_id
-           LEFT JOIN groups g ON g.id = f.group_id
-           LEFT JOIN projects p ON p.id = f.project_id
-           WHERE f.context_id = $1"#,
-        context_id.as_str()
-    )
-    .fetch_optional(pool)
-    .await?;
-    Ok(row.map(ConversationFactRow::from))
-}
-
-// Why: queues one conversation for the judge as a manual request; `false`
-// when the context has no conversation requests to judge.
-pub async fn insert_manual_judgement(
-    pool: &PgPool,
-    context_id: &ContextId,
-    requested_by: &UserId,
-) -> Result<bool, sqlx::Error> {
-    let user_id = sqlx::query_scalar!(
-        r#"SELECT f.user_id AS "user_id!" FROM conversation_facts f WHERE f.context_id = $1"#,
-        context_id.as_str()
-    )
-    .fetch_optional(pool)
-    .await?;
-    let Some(user_id) = user_id else {
-        return Ok(false);
-    };
-    sqlx::query!(
-        r#"INSERT INTO conversation_analyses (context_id, user_id, status, trigger, requested_by)
-           VALUES ($1, $2, 'pending', 'manual', $3)
-           ON CONFLICT (context_id) DO UPDATE
-               SET status = 'pending', attempts = 0, next_attempt = clock_timestamp(),
-                   lease_token = NULL, lease_until = NULL, trigger = 'manual',
-                   requested_by = EXCLUDED.requested_by, updated_at = clock_timestamp()"#,
-        context_id.as_str(),
-        user_id,
-        requested_by.as_str()
-    )
-    .execute(pool)
-    .await?;
-    Ok(true)
-}
-
-// Why: queues many conversations at once for the judge — the bulk bar's
-// "Judge selected" and the toolbar's "Judge all unjudged in view". Returns
-// how many rows were queued; contexts without a fact row are skipped.
-pub async fn insert_manual_judgements(
-    pool: &PgPool,
-    context_ids: &[String],
-    requested_by: &UserId,
-) -> Result<i64, sqlx::Error> {
-    if context_ids.is_empty() {
-        return Ok(0);
-    }
-    let queued = sqlx::query_scalar!(
-        r#"WITH queued AS (
-               INSERT INTO conversation_analyses (context_id, user_id, status, trigger, requested_by)
-               SELECT f.context_id, f.user_id, 'pending', 'manual', $2
-               FROM conversation_facts f WHERE f.context_id = ANY($1)
-               ON CONFLICT (context_id) DO UPDATE
-                   SET status = 'pending', attempts = 0, next_attempt = clock_timestamp(),
-                       lease_token = NULL, lease_until = NULL, trigger = 'manual',
-                       requested_by = EXCLUDED.requested_by, updated_at = clock_timestamp()
-               RETURNING 1)
-           SELECT COUNT(*)::bigint AS "queued!" FROM queued"#,
-        context_ids,
-        requested_by.as_str()
-    )
-    .fetch_one(pool)
-    .await?;
-    Ok(queued)
 }

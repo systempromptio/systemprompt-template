@@ -7,24 +7,19 @@
 mod context;
 mod data;
 
-use crate::error::AdminError;
 use std::sync::Arc;
 
 use axum::extract::{Path, Query, State};
 use axum::response::Response;
 use serde::Deserialize;
-use sqlx::PgPool;
 use systemprompt::identifiers::ContextId;
 
-use crate::error::AdminHtmlResult;
-use crate::handlers::ssr::transcript_view::transcript_request_ids;
-use crate::repositories::analytics::context_detail::{
-    find_context_header, get_context_kpis, list_context_requests, list_messages_for_requests,
-};
-use crate::repositories::analytics::context_tool_calls::list_tool_calls_for_requests;
-use crate::repositories::scope::may_view;
-
+use crate::error::{AdminError, AdminHtmlResult};
 use crate::handlers::ssr::page::Page;
+use crate::handlers::ssr::transcript_view::transcript_request_ids;
+use crate::repositories::AdminRepositories;
+use crate::repositories::analytics::context_detail::ContextHeader;
+use crate::types::UserContext;
 use data::{DetailInputs, build_detail_data, default_kpis, resolve_tab};
 
 #[derive(Debug, Deserialize)]
@@ -34,7 +29,7 @@ pub(crate) struct ContextTabQuery {
 
 pub(crate) async fn context_detail_page(
     shell: Page,
-    State(pool): State<Arc<PgPool>>,
+    State(repos): State<Arc<AdminRepositories>>,
     Path(context_id): Path<String>,
     Query(query): Query<ContextTabQuery>,
 ) -> AdminHtmlResult<Response> {
@@ -44,35 +39,14 @@ pub(crate) async fn context_detail_page(
     if !shell.user.is_console {
         return Err(AdminError::Forbidden("Admin access required.".to_owned()).into());
     }
-    // Why: `ContextId::new` panics on anything that is not a UUID, and this
-    // segment comes straight off the URL.
-    let Ok(context_id) = ContextId::try_new(context_id.trim()) else {
-        return Err(AdminError::NotFound(
-            "No conversation, AI request, or message rows match that context id.".to_owned(),
-        )
-        .into());
-    };
-
-    let header = find_context_header(&pool, &context_id).await?;
-    // Why: 404, not 403, for an owner outside the caller's view — the same
-    // answer as a missing id, so the URL is no oracle for other people's ids.
-    let visible = match &header {
-        Some(h) => may_view(&pool, &shell.user, h.user_id.as_ref()).await?,
-        None => false,
-    };
-    let Some(header) = header.filter(|_| visible) else {
-        return Err(AdminError::NotFound(
-            "No conversation, AI request, or message rows match that context id.".to_owned(),
-        )
-        .into());
-    };
+    let (context_id, header) = find_visible_header(&repos, &shell.user, &context_id).await?;
 
     // Why: two phases, because the bodies are fetched by request id — see the
     // repository module head. The request list names the handful of requests
     // the transcript is built from.
     let (kpis_res, requests_res) = tokio::join!(
-        get_context_kpis(&pool, &context_id),
-        list_context_requests(&pool, &context_id),
+        repos.analytics.get_context_kpis(&context_id),
+        repos.analytics.list_context_requests(&context_id),
     );
 
     let kpis = kpis_res.unwrap_or_else(|e| {
@@ -86,8 +60,10 @@ pub(crate) async fn context_detail_page(
 
     let ids = transcript_request_ids(&requests);
     let (messages_res, tool_calls_res) = tokio::join!(
-        list_messages_for_requests(&pool, &ids.messages),
-        list_tool_calls_for_requests(&pool, &ids.tool_calls),
+        repos.analytics.list_messages_for_requests(&ids.messages),
+        repos
+            .analytics
+            .list_tool_calls_for_requests(&ids.tool_calls),
     );
     let messages = messages_res.unwrap_or_else(|e| {
         tracing::warn!(error = %e, "list_messages_for_requests failed");
@@ -105,16 +81,14 @@ pub(crate) async fn context_detail_page(
     // gateway-only context has no hook events, so the panel is legitimately
     // empty rather than missing.
     let entity_links = match header.session_id.as_ref() {
-        Some(session_id) => {
-            crate::repositories::dashboard::conversation_analytics::list_session_entity_links(
-                &pool, session_id,
-            )
+        Some(session_id) => repos
+            .dashboard
+            .list_session_entity_links(session_id)
             .await
             .unwrap_or_else(|e| {
                 tracing::warn!(error = %e, "list_session_entity_links failed");
                 Vec::new()
-            })
-        },
+            }),
         None => Vec::new(),
     };
 
@@ -137,4 +111,26 @@ pub(crate) async fn context_detail_page(
         &shell.user,
         &shell.marketplace,
     ))
+}
+
+const NOT_FOUND: &str = "No conversation, AI request, or message rows match that context id.";
+
+// Why: 404, not 403, for an owner outside the caller's view — the same answer
+// as a missing id, so the URL is no oracle for other people's ids.
+async fn find_visible_header(
+    repos: &AdminRepositories,
+    user: &UserContext,
+    raw_id: &str,
+) -> AdminHtmlResult<(ContextId, ContextHeader)> {
+    let not_found = || AdminError::NotFound(NOT_FOUND.to_owned()).into();
+    let Ok(context_id) = ContextId::try_new(raw_id.trim()) else {
+        return Err(not_found());
+    };
+    let Some(header) = repos.analytics.find_context_header(&context_id).await? else {
+        return Err(not_found());
+    };
+    if !repos.scope.may_view(user, header.user_id.as_ref()).await? {
+        return Err(not_found());
+    }
+    Ok((context_id, header))
 }

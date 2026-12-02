@@ -8,9 +8,9 @@
 //! did.
 
 use serde::Serialize;
-use sqlx::PgPool;
 
-use crate::repositories::analytics::requests::{RequestSchemaRow, find_request_schemas};
+use crate::repositories::AdminRepositories;
+use crate::repositories::analytics::requests::RequestSchemaRow;
 use crate::types::tool_schema_diff::{
     ToolSchemaPair, WireTool, gemini_rules_apply, pair_tools, wire_tools,
 };
@@ -53,8 +53,12 @@ pub(super) struct ToolPairView {
 
 // Why: a failed read degrades to an unavailable section rather than taking
 // the audit page with it.
-pub(super) async fn load_schemas(pool: &PgPool, ai_request_id: &str, provider: &str) -> SchemaView {
-    match find_request_schemas(pool, ai_request_id).await {
+pub(super) async fn load_schemas(
+    repos: &AdminRepositories,
+    ai_request_id: &str,
+    provider: &str,
+) -> SchemaView {
+    match repos.analytics.find_request_schemas(ai_request_id).await {
         Ok(Some(row)) => schema_view(&row, provider),
         Ok(None) => SchemaView::default(),
         Err(e) => {

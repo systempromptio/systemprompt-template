@@ -20,11 +20,11 @@ use axum::extract::{Extension, Path, State};
 use axum::http::{HeaderMap, StatusCode, header};
 use axum::response::{IntoResponse, Response};
 use serde::{Deserialize, Serialize};
-use sqlx::PgPool;
 
-use crate::activity::{self, NewActivity, PlaneApply};
+use crate::activity::{NewActivity, PlaneApply};
 use crate::error::{AdminError, AdminResult};
 use crate::handlers::shared::require_write_origin;
+use crate::repositories::AdminRepositories;
 use crate::repositories::sync::archive::read::{classify, unpack_zip};
 use crate::repositories::sync::archive::staging::{StagedArchive, StagingStore};
 use crate::repositories::sync::archive::write::build_export_zip;
@@ -40,15 +40,18 @@ fn preview_url(stage_id: &str) -> String {
 
 pub(crate) async fn export_zip_handler(
     Extension(env): Extension<AdminEnv>,
-    State(pool): State<Arc<PgPool>>,
+    State(repos): State<Arc<AdminRepositories>>,
     Extension(user_ctx): Extension<UserContext>,
 ) -> AdminResult<Response> {
-    let zip = build_export_zip(&env, &pool, user_ctx.user_id.as_str()).await?;
-    activity::record(
-        &pool,
-        NewActivity::configuration_exported(&user_ctx.user_id, zip.planes, zip.rows),
-    )
-    .await;
+    let zip = build_export_zip(&env, &repos, user_ctx.user_id.as_str()).await?;
+    repos
+        .users
+        .record(NewActivity::configuration_exported(
+            &user_ctx.user_id,
+            zip.planes,
+            zip.rows,
+        ))
+        .await;
     let disposition = format!("attachment; filename=\"{}\"", zip.filename);
     Ok((
         StatusCode::OK,
@@ -140,7 +143,7 @@ fn stage_or_404(store: &StagingStore, id: &str) -> AdminResult<StagedArchive> {
 
 pub(crate) async fn apply_import_handler(
     caller: Caller,
-    State(pool): State<Arc<PgPool>>,
+    State(repos): State<Arc<AdminRepositories>>,
     Path(stage_id): Path<String>,
     headers: HeaderMap,
     Json(body): Json<ImportApplyRequest>,
@@ -175,7 +178,7 @@ pub(crate) async fn apply_import_handler(
         let outcome = plane
             .apply_from(
                 &env,
-                &pool,
+                &repos,
                 ApplyBy {
                     mode: body.mode,
                     actor: Actor::User(&user_ctx.user_id),
@@ -183,9 +186,9 @@ pub(crate) async fn apply_import_handler(
                 from,
             )
             .await?;
-        activity::record(
-            &pool,
-            NewActivity::configuration_imported(
+        repos
+            .users
+            .record(NewActivity::configuration_imported(
                 &user_ctx.user_id,
                 &stage_id,
                 PlaneApply {
@@ -195,12 +198,11 @@ pub(crate) async fn apply_import_handler(
                     outcome: &outcome,
                     reason: None,
                 },
-            ),
-        )
-        .await;
+            ))
+            .await;
         // Why: after the apply the honest picture is the disk declaration
         // against the database — that is what the next page load shows.
-        let drift_after = plane.drift(&env, &pool).await?;
+        let drift_after = plane.drift(&env, &repos).await?;
         stage_closed = store.drop_plane(&stage_id, id);
         applied.push(ImportApplied {
             plane: plane.id(),

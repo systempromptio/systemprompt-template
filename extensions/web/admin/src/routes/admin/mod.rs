@@ -17,11 +17,11 @@ use std::sync::Arc;
 use axum::extract::DefaultBodyLimit;
 use axum::routing::{delete, get, patch, post, put};
 use axum::{Router, middleware as axum_middleware};
-use sqlx::PgPool;
 
 use super::super::types::{ROLES_CONSOLE, ROLES_MANAGE, ROLES_PLATFORM};
 use super::super::{handlers, middleware};
 use super::admin_groups;
+use crate::repositories::AdminRepositories;
 use crate::repositories::sync::archive::MAX_UPLOAD_BYTES;
 use systemprompt::database::DbPool;
 
@@ -30,8 +30,8 @@ use read::build_admin_read_routes_inner;
 
 pub(crate) fn build_admin_only_routes(
     db: &DbPool,
-    read_pool: &Arc<PgPool>,
-    write_pool: &Arc<PgPool>,
+    read_pool: &Arc<AdminRepositories>,
+    write_pool: &Arc<AdminRepositories>,
     owner: systemprompt::identifiers::UserId,
 ) -> Router {
     // Why: the split is the `project_manager` boundary. Reads are the admin
@@ -63,7 +63,7 @@ pub(crate) fn build_admin_only_routes(
 
 // Why: the access-control writes are their own table — every route here edits
 // a rule row, and none of them is reachable without the console role.
-fn build_access_control_write_routes() -> Router<Arc<PgPool>> {
+fn build_access_control_write_routes() -> Router<Arc<AdminRepositories>> {
     Router::new()
         .route(
             "/access-control/entity/{entity_type}/{entity_id}",
@@ -95,7 +95,7 @@ fn build_access_control_write_routes() -> Router<Arc<PgPool>> {
 // marketplace participant tier to narrow it to — and the archive import
 // beside the plane apply, since a staged archive can rewrite every plane at
 // once.
-fn build_sync_write_routes() -> Router<Arc<PgPool>> {
+fn build_sync_write_routes() -> Router<Arc<AdminRepositories>> {
     Router::new()
         // Why: the upload is the raw zip as the body; the limit is the
         // archive cap, not the router's default.
@@ -126,7 +126,7 @@ fn build_sync_write_routes() -> Router<Arc<PgPool>> {
         )
 }
 
-fn build_admin_write_routes(write_pool: &Arc<PgPool>) -> Router {
+fn build_admin_write_routes(write_pool: &Arc<AdminRepositories>) -> Router {
     let routes = Router::new()
         .route(
             "/users",
@@ -176,7 +176,7 @@ fn build_admin_write_routes(write_pool: &Arc<PgPool>) -> Router {
 }
 
 #[cfg(feature = "gateway")]
-fn gateway_write_routes() -> Router<Arc<PgPool>> {
+fn gateway_write_routes() -> Router<Arc<AdminRepositories>> {
     Router::new()
         .route("/gateway", patch(handlers::update_gateway_settings_handler))
         .route(
@@ -195,7 +195,7 @@ fn gateway_write_routes() -> Router<Arc<PgPool>> {
 }
 
 #[cfg(feature = "mcp")]
-fn connector_write_routes() -> Router<Arc<PgPool>> {
+fn connector_write_routes() -> Router<Arc<AdminRepositories>> {
     Router::new().route(
         "/connectors/{provider}/reprovision",
         post(handlers::connector_reprovision::reprovision_connector_handler),
@@ -205,7 +205,7 @@ fn connector_write_routes() -> Router<Arc<PgPool>> {
 // Why: the platform tier is empty of ordinary routes on purpose. It carries
 // only the directory-shaped controls, which are the AD mappings; everything
 // else an admin may drive belongs one tier down.
-fn build_admin_platform_routes(write_pool: &Arc<PgPool>) -> Router {
+fn build_admin_platform_routes(write_pool: &Arc<AdminRepositories>) -> Router {
     Router::new()
         .merge(admin_groups::group_platform_routes())
         .merge(admin_groups::project_platform_routes())
@@ -218,7 +218,7 @@ fn build_admin_platform_routes(write_pool: &Arc<PgPool>) -> Router {
 // membership is not settable here: the directory-sourced half is the AD
 // group, re-projected at every sign-in, and the manual half has its own
 // routes.
-fn build_management_write_routes() -> Router<Arc<PgPool>> {
+fn build_management_write_routes() -> Router<Arc<AdminRepositories>> {
     Router::new()
         .route(
             "/management/devices",
@@ -242,7 +242,7 @@ fn build_management_write_routes() -> Router<Arc<PgPool>> {
 // Why: two routes rather than one taking a verdict in the body. The verb is the
 // entire payload of an approval decision, and a route per verb means a typo
 // cannot reach a 200 — it 404s at the router before any row is touched.
-fn build_approval_write_routes() -> Router<Arc<PgPool>> {
+fn build_approval_write_routes() -> Router<Arc<AdminRepositories>> {
     Router::new()
         .route(
             "/approvals/{call_id}/approve",
@@ -261,7 +261,7 @@ fn build_approval_write_routes() -> Router<Arc<PgPool>> {
 // role would mean the settings form worked for nobody but administrators.
 // They need the write pool, which is why they are not in
 // `build_auth_read_routes`.
-pub(crate) fn build_self_service_routes(write_pool: &Arc<PgPool>) -> Router {
+pub(crate) fn build_self_service_routes(write_pool: &Arc<AdminRepositories>) -> Router {
     Router::new()
         .route(
             "/user/settings",
@@ -274,7 +274,7 @@ pub(crate) fn build_self_service_routes(write_pool: &Arc<PgPool>) -> Router {
         .with_state(Arc::clone(write_pool))
 }
 
-pub(crate) fn build_auth_read_routes(read_pool: &Arc<PgPool>) -> Router {
+pub(crate) fn build_auth_read_routes(read_pool: &Arc<AdminRepositories>) -> Router {
     let routes = Router::new();
     #[cfg(feature = "mcp")]
     let routes = routes.merge(plugin_read_routes());
@@ -284,7 +284,7 @@ pub(crate) fn build_auth_read_routes(read_pool: &Arc<PgPool>) -> Router {
 }
 
 #[cfg(feature = "mcp")]
-fn plugin_read_routes() -> Router<Arc<PgPool>> {
+fn plugin_read_routes() -> Router<Arc<AdminRepositories>> {
     Router::new()
         .route("/plugins", get(handlers::list_plugins_handler))
         .route(
@@ -294,7 +294,7 @@ fn plugin_read_routes() -> Router<Arc<PgPool>> {
 }
 
 #[cfg(feature = "agents")]
-fn agent_read_routes() -> Router<Arc<PgPool>> {
+fn agent_read_routes() -> Router<Arc<AdminRepositories>> {
     Router::new()
         .route("/agents", get(handlers::list_agents_handler))
         .route("/agents/{agent_id}", get(handlers::get_agent_handler))

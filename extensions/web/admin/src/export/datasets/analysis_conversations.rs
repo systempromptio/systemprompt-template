@@ -238,7 +238,7 @@ impl DataSet for ClassifiedConversations {
     }
     async fn load(&self, ctx: &ExportContext<'_>) -> AdminResult<Table> {
         let data = export_rows(
-            ctx.pool,
+            ctx.repos,
             ctx.user,
             ctx.query()?,
             time_range(ctx)?,
@@ -275,7 +275,7 @@ impl DataSet for Breakdown {
         user.is_console
     }
     async fn load(&self, ctx: &ExportContext<'_>) -> AdminResult<Table> {
-        let data = export_rows(ctx.pool, ctx.user, ctx.query()?, time_range(ctx)?, 1).await?;
+        let data = export_rows(ctx.repos, ctx.user, ctx.query()?, time_range(ctx)?, 1).await?;
         Ok(Table::complete(
             data.breakdown.iter().map(bucket_row).collect(),
         ))

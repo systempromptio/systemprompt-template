@@ -115,7 +115,7 @@ fn bucket_row(b: &ToolBucketRow) -> Vec<Cell> {
 
 async fn rows(ctx: &ExportContext<'_>, lens: Lens) -> AdminResult<Table> {
     let data = export_rows(
-        ctx.pool,
+        ctx.repos,
         ctx.user,
         lens,
         ctx.query()?,
@@ -134,7 +134,7 @@ async fn rows(ctx: &ExportContext<'_>, lens: Lens) -> AdminResult<Table> {
 
 async fn buckets(ctx: &ExportContext<'_>, lens: Lens) -> AdminResult<Table> {
     let data = export_rows(
-        ctx.pool,
+        ctx.repos,
         ctx.user,
         lens,
         ctx.query()?,

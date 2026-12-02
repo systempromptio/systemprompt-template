@@ -11,14 +11,14 @@ use axum::Router;
 use axum::routing::get;
 #[cfg(feature = "gateway")]
 use axum::routing::post;
-use sqlx::PgPool;
 
 use crate::handlers;
+use crate::repositories::AdminRepositories;
 
 // Why: sidebar group 5 — the installable units declared in `services/*.yaml`,
 // flattened out of the old `/catalog/` prefix, plus the gateway that routes
 // model traffic to the providers behind them.
-pub(super) fn routes() -> Router<Arc<PgPool>> {
+pub(super) fn routes() -> Router<Arc<AdminRepositories>> {
     let routes = Router::new()
         // Why: the Platform group's home — every kind of configuration the
         // instance loads, where it comes from and whether the database
@@ -52,7 +52,7 @@ pub(super) fn routes() -> Router<Arc<PgPool>> {
 }
 
 #[cfg(feature = "mcp")]
-fn catalog_routes() -> Router<Arc<PgPool>> {
+fn catalog_routes() -> Router<Arc<AdminRepositories>> {
     Router::new()
         .route("/mcp", get(handlers::catalog::mcp::mcp_servers_page))
         .route(
@@ -80,7 +80,7 @@ fn catalog_routes() -> Router<Arc<PgPool>> {
 }
 
 #[cfg(feature = "gateway")]
-fn gateway_routes() -> Router<Arc<PgPool>> {
+fn gateway_routes() -> Router<Arc<AdminRepositories>> {
     Router::new()
         .route("/gateway", get(handlers::ssr::gateway_page))
         .route(

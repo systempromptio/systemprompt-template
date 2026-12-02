@@ -1,7 +1,8 @@
 //! Encrypted hosted MCP grants and single-use, user-bound consent state.
 
+use crate::repositories::UsersRepository;
 use chrono::{DateTime, Utc};
-use sqlx::{PgPool, Postgres, Transaction};
+use sqlx::{Postgres, Transaction};
 use systemprompt::identifiers::UserId;
 
 #[derive(Debug)]
@@ -73,50 +74,53 @@ pub async fn delete(
     Ok(())
 }
 
-pub async fn save_state(
-    pool: &PgPool,
-    user: &UserId,
-    provider: &str,
-    state: &str,
-    grant: &EncryptedGrant,
-) -> Result<(), sqlx::Error> {
-    // Why: Expired consent attempts hold encrypted transient client credentials.
-    sqlx::query!("DELETE FROM mcp_connector_oauth_states WHERE expires_at <= NOW()")
-        .execute(pool)
-        .await?;
-    sqlx::query!(
-        "INSERT INTO mcp_connector_oauth_states (state, user_id, provider, ciphertext, nonce) \
+impl UsersRepository {
+    pub async fn save_state(
+        &self,
+        user: &UserId,
+        provider: &str,
+        state: &str,
+        grant: &EncryptedGrant,
+    ) -> Result<(), sqlx::Error> {
+        // Why: Expired consent attempts hold encrypted transient client credentials.
+        sqlx::query!("DELETE FROM mcp_connector_oauth_states WHERE expires_at <= NOW()")
+            .execute(&self.pool)
+            .await?;
+        sqlx::query!(
+            "INSERT INTO mcp_connector_oauth_states (state, user_id, provider, ciphertext, nonce) \
          VALUES ($1, $2, $3, $4, $5)",
-        state,
-        user.as_str(),
-        provider,
-        &grant.ciphertext,
-        &grant.nonce,
-    )
-    .execute(pool)
-    .await?;
-    Ok(())
-}
+            state,
+            user.as_str(),
+            provider,
+            &grant.ciphertext,
+            &grant.nonce,
+        )
+        .execute(&self.pool)
+        .await?;
+        Ok(())
+    }
 
-pub async fn consume_state(
-    pool: &PgPool,
-    user: &UserId,
-    provider: &str,
-    state: &str,
-) -> Result<Option<EncryptedGrant>, sqlx::Error> {
-    // Why: DELETE RETURNING makes callback replay impossible across processes.
-    sqlx::query_as!(
-        EncryptedGrant,
-        "DELETE FROM mcp_connector_oauth_states \
+    pub async fn consume_state(
+        &self,
+        user: &UserId,
+        provider: &str,
+        state: &str,
+    ) -> Result<Option<EncryptedGrant>, sqlx::Error> {
+        // Why: DELETE RETURNING makes callback replay impossible across processes.
+        sqlx::query_as!(
+            EncryptedGrant,
+            "DELETE FROM mcp_connector_oauth_states \
          WHERE state = $1 AND user_id = $2 AND provider = $3 AND expires_at > NOW() \
          RETURNING ciphertext, nonce",
-        state,
-        user.as_str(),
-        provider,
-    )
-    .fetch_optional(pool)
-    .await
+            state,
+            user.as_str(),
+            provider,
+        )
+        .fetch_optional(&self.pool)
+        .await
+    }
 }
+
 
 pub async fn delete_all_for_provider(
     tx: &mut Transaction<'_, Postgres>,

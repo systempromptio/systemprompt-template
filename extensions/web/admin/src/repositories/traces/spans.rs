@@ -2,10 +2,10 @@
 //! gateway-request, and tool-event tables.
 
 use serde::Serialize;
-use sqlx::PgPool;
 use systemprompt::identifiers::SessionId;
 
 use super::{Span, SpanKind, SpanStatus};
+use crate::repositories::TracesRepository;
 
 #[derive(Debug, Serialize)]
 struct GovernanceSpanRaw<'a> {
@@ -30,12 +30,13 @@ struct EventSpanRaw<'a> {
     tool_name: Option<&'a str>,
 }
 
-async fn list_governance_spans(
-    pool: &PgPool,
-    session_id: &SessionId,
-) -> Result<Vec<Span>, sqlx::Error> {
-    let decisions = sqlx::query!(
-        r#"SELECT
+impl TracesRepository {
+    async fn list_governance_spans(
+        &self,
+        session_id: &SessionId,
+    ) -> Result<Vec<Span>, sqlx::Error> {
+        let decisions = sqlx::query!(
+            r#"SELECT
             id              AS "id!",
             tool_name       AS "tool_name!",
             policy          AS "policy!",
@@ -50,56 +51,53 @@ async fn list_governance_spans(
                SELECT DISTINCT trace_id FROM ai_requests
                WHERE session_id = $1 AND trace_id IS NOT NULL)
         ORDER BY created_at ASC"#,
-        session_id.as_str(),
-    )
-    .fetch_all(pool)
-    .await?;
+            session_id.as_str(),
+        )
+        .fetch_all(&self.pool)
+        .await?;
 
-    Ok(decisions
-        .into_iter()
-        .map(|d| {
-            let started = d.created_at;
-            let status = if d.decision == "deny" {
-                SpanStatus::Deny
-            } else {
-                SpanStatus::Ok
-            };
-            Span {
-                id: d.id.clone(),
-                kind: SpanKind::Governance,
-                name: format!("{} / {}", d.policy, d.tool_name),
-                started_at: started,
-                ended_at: started,
-                duration_ms: 0,
-                status,
-                identity_label: Some(format_identity(
-                    Some(d.user_id.as_str()),
-                    d.agent_id.as_deref(),
-                    d.agent_scope.as_deref(),
-                )),
-                provider: None,
-                model: None,
-                cost_microdollars: None,
-                latency_ms: None,
-                // Why: discard-ok: serialising a derived struct of plain fields cannot fail.
-                raw: serde_json::to_value(GovernanceSpanRaw {
-                    policy: &d.policy,
-                    decision: &d.decision,
-                    tool_name: &d.tool_name,
-                    agent_id: d.agent_id.as_deref(),
-                })
-                .unwrap_or_default(),
-            }
-        })
-        .collect())
-}
+        Ok(decisions
+            .into_iter()
+            .map(|d| {
+                let started = d.created_at;
+                let status = if d.decision == "deny" {
+                    SpanStatus::Deny
+                } else {
+                    SpanStatus::Ok
+                };
+                Span {
+                    id: d.id.clone(),
+                    kind: SpanKind::Governance,
+                    name: format!("{} / {}", d.policy, d.tool_name),
+                    started_at: started,
+                    ended_at: started,
+                    duration_ms: 0,
+                    status,
+                    identity_label: Some(format_identity(
+                        Some(d.user_id.as_str()),
+                        d.agent_id.as_deref(),
+                        d.agent_scope.as_deref(),
+                    )),
+                    provider: None,
+                    model: None,
+                    cost_microdollars: None,
+                    latency_ms: None,
+                    // Why: discard-ok: serialising a derived struct of plain fields cannot fail.
+                    raw: serde_json::to_value(GovernanceSpanRaw {
+                        policy: &d.policy,
+                        decision: &d.decision,
+                        tool_name: &d.tool_name,
+                        agent_id: d.agent_id.as_deref(),
+                    })
+                    .unwrap_or_default(),
+                }
+            })
+            .collect())
+    }
 
-async fn list_request_spans(
-    pool: &PgPool,
-    session_id: &SessionId,
-) -> Result<Vec<Span>, sqlx::Error> {
-    let requests = sqlx::query!(
-        r#"SELECT
+    async fn list_request_spans(&self, session_id: &SessionId) -> Result<Vec<Span>, sqlx::Error> {
+        let requests = sqlx::query!(
+            r#"SELECT
             id              AS "id!",
             request_id      AS "request_id!",
             provider,
@@ -113,60 +111,62 @@ async fn list_request_spans(
         FROM ai_requests
         WHERE session_id = $1
         ORDER BY created_at ASC"#,
-        session_id.as_str(),
-    )
-    .fetch_all(pool)
-    .await?;
+            session_id.as_str(),
+        )
+        .fetch_all(&self.pool)
+        .await?;
 
-    Ok(requests
-        .into_iter()
-        .map(|r| {
-            let started = r.created_at;
-            let ended = r.completed_at.unwrap_or_else(|| {
-                started
-                    + chrono::Duration::milliseconds(i64::from(r.latency_ms.unwrap_or(0)).max(0))
-            });
-            let dur = (ended - started).num_milliseconds().max(0);
-            let status = match r.status.as_str() {
-                "ok" | "success" | "completed" => SpanStatus::Ok,
-                "pending" => SpanStatus::Pending,
-                "rejected" => SpanStatus::Rejected,
-                _ => SpanStatus::Error,
-            };
-            let name = match (r.provider.as_deref(), r.model.as_deref()) {
-                (Some(p), Some(m)) => format!("{p}/{m}"),
-                _ => "—".to_owned(),
-            };
-            Span {
-                id: r.id.clone(),
-                kind: SpanKind::Model,
-                name,
-                started_at: started,
-                ended_at: ended,
-                duration_ms: dur,
-                status,
-                identity_label: Some(format_identity(Some(r.user_id.as_str()), None, None)),
-                provider: r.provider.clone(),
-                model: r.model.clone(),
-                cost_microdollars: Some(r.cost_microdollars),
-                latency_ms: r.latency_ms.map(i64::from),
-                // Why: discard-ok: serialising a derived struct of plain fields cannot fail.
-                raw: serde_json::to_value(RequestSpanRaw {
-                    request_id: &r.request_id,
-                    provider: r.provider.as_deref(),
-                    model: r.model.as_deref(),
-                    status: &r.status,
-                    latency_ms: r.latency_ms,
-                })
-                .unwrap_or_default(),
-            }
-        })
-        .collect())
-}
+        Ok(requests
+            .into_iter()
+            .map(|r| {
+                let started = r.created_at;
+                let ended = r.completed_at.unwrap_or_else(|| {
+                    started
+                        + chrono::Duration::milliseconds(
+                            i64::from(r.latency_ms.unwrap_or(0)).max(0),
+                        )
+                });
+                let dur = (ended - started).num_milliseconds().max(0);
+                let status = match r.status.as_str() {
+                    "ok" | "success" | "completed" => SpanStatus::Ok,
+                    "pending" => SpanStatus::Pending,
+                    "rejected" => SpanStatus::Rejected,
+                    _ => SpanStatus::Error,
+                };
+                let name = match (r.provider.as_deref(), r.model.as_deref()) {
+                    (Some(p), Some(m)) => format!("{p}/{m}"),
+                    _ => "—".to_owned(),
+                };
+                Span {
+                    id: r.id.clone(),
+                    kind: SpanKind::Model,
+                    name,
+                    started_at: started,
+                    ended_at: ended,
+                    duration_ms: dur,
+                    status,
+                    identity_label: Some(format_identity(Some(r.user_id.as_str()), None, None)),
+                    provider: r.provider.clone(),
+                    model: r.model.clone(),
+                    cost_microdollars: Some(r.cost_microdollars),
+                    latency_ms: r.latency_ms.map(i64::from),
+                    // Why: discard-ok: serialising a derived struct of plain fields cannot fail.
+                    raw: serde_json::to_value(RequestSpanRaw {
+                        request_id: &r.request_id,
+                        provider: r.provider.as_deref(),
+                        model: r.model.as_deref(),
+                        status: &r.status,
+                        latency_ms: r.latency_ms,
+                    })
+                    .unwrap_or_default(),
+                }
+            })
+            .collect())
+    }
 
-async fn list_event_spans(pool: &PgPool, session_id: &SessionId) -> Result<Vec<Span>, sqlx::Error> {
-    let events = sqlx::query!(
-        r#"SELECT
+    async fn list_event_spans(&self, session_id: &SessionId) -> Result<Vec<Span>, sqlx::Error> {
+        let events = sqlx::query!(
+            r#"SELECT
             id              AS "id!",
             event_type      AS "event_type!",
             tool_name,
@@ -175,60 +175,59 @@ async fn list_event_spans(pool: &PgPool, session_id: &SessionId) -> Result<Vec<S
         FROM plugin_usage_events
         WHERE session_id = $1
         ORDER BY created_at ASC"#,
-        session_id.as_str(),
-    )
-    .fetch_all(pool)
-    .await?;
+            session_id.as_str(),
+        )
+        .fetch_all(&self.pool)
+        .await?;
 
-    Ok(events
-        .into_iter()
-        .map(|e| {
-            let started = e.created_at;
-            let kind = if e.event_type.contains("Spawn") {
-                SpanKind::Spawn
-            } else {
-                SpanKind::Tool
-            };
-            let name = e.tool_name.clone().unwrap_or_else(|| e.event_type.clone());
-            let status = if e.event_type.contains("Failure") || e.event_type.contains("Error") {
-                SpanStatus::Error
-            } else {
-                SpanStatus::Ok
-            };
-            Span {
-                id: e.id.clone(),
-                kind,
-                name,
-                started_at: started,
-                ended_at: started,
-                duration_ms: 0,
-                status,
-                identity_label: Some(format_identity(Some(e.user_id.as_str()), None, None)),
-                provider: None,
-                model: None,
-                cost_microdollars: None,
-                latency_ms: None,
-                // Why: discard-ok: serialising a derived struct of plain fields cannot fail.
-                raw: serde_json::to_value(EventSpanRaw {
-                    event_type: &e.event_type,
-                    tool_name: e.tool_name.as_deref(),
-                })
-                .unwrap_or_default(),
-            }
-        })
-        .collect())
+        Ok(events
+            .into_iter()
+            .map(|e| {
+                let started = e.created_at;
+                let kind = if e.event_type.contains("Spawn") {
+                    SpanKind::Spawn
+                } else {
+                    SpanKind::Tool
+                };
+                let name = e.tool_name.clone().unwrap_or_else(|| e.event_type.clone());
+                let status = if e.event_type.contains("Failure") || e.event_type.contains("Error") {
+                    SpanStatus::Error
+                } else {
+                    SpanStatus::Ok
+                };
+                Span {
+                    id: e.id.clone(),
+                    kind,
+                    name,
+                    started_at: started,
+                    ended_at: started,
+                    duration_ms: 0,
+                    status,
+                    identity_label: Some(format_identity(Some(e.user_id.as_str()), None, None)),
+                    provider: None,
+                    model: None,
+                    cost_microdollars: None,
+                    latency_ms: None,
+                    // Why: discard-ok: serialising a derived struct of plain fields cannot fail.
+                    raw: serde_json::to_value(EventSpanRaw {
+                        event_type: &e.event_type,
+                        tool_name: e.tool_name.as_deref(),
+                    })
+                    .unwrap_or_default(),
+                }
+            })
+            .collect())
+    }
+
+    pub async fn list_trace_spans(&self, session_id: &SessionId) -> Result<Vec<Span>, sqlx::Error> {
+        let mut spans = self.list_governance_spans(session_id).await?;
+        spans.extend(self.list_request_spans(session_id).await?);
+        spans.extend(self.list_event_spans(session_id).await?);
+        spans.sort_by_key(|s| s.started_at);
+        Ok(spans)
+    }
 }
 
-pub async fn list_trace_spans(
-    pool: &PgPool,
-    session_id: &SessionId,
-) -> Result<Vec<Span>, sqlx::Error> {
-    let mut spans = list_governance_spans(pool, session_id).await?;
-    spans.extend(list_request_spans(pool, session_id).await?);
-    spans.extend(list_event_spans(pool, session_id).await?);
-    spans.sort_by_key(|s| s.started_at);
-    Ok(spans)
-}
 
 fn format_identity(user: Option<&str>, agent: Option<&str>, scope: Option<&str>) -> String {
     let user_part = user.unwrap_or("?");

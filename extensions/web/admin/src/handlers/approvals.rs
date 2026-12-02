@@ -19,12 +19,10 @@ use axum::extract::{Extension, Path, Query, State};
 use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
 use serde::{Deserialize, Serialize};
-use sqlx::PgPool;
 
 use crate::error::{AdminError, AdminResult};
-use crate::repositories::governance::approvals::{
-    ApprovalVerdict, find_approval, update_approval_decision,
-};
+use crate::repositories::AdminRepositories;
+use crate::repositories::governance::approvals::ApprovalVerdict;
 use crate::types::UserContext;
 
 const NOTE_LIMIT: usize = 500;
@@ -44,25 +42,25 @@ pub(crate) struct DecisionResponse {
 
 pub(crate) async fn approve_handler(
     user_ctx: Extension<UserContext>,
-    pool: State<Arc<PgPool>>,
+    repos: State<Arc<AdminRepositories>>,
     call_id: Path<CallId>,
     query: Query<DecideQuery>,
 ) -> AdminResult<Response> {
-    decide(user_ctx, pool, call_id, query, "approved").await
+    decide(user_ctx, repos, call_id, query, "approved").await
 }
 
 pub(crate) async fn deny_handler(
     user_ctx: Extension<UserContext>,
-    pool: State<Arc<PgPool>>,
+    repos: State<Arc<AdminRepositories>>,
     call_id: Path<CallId>,
     query: Query<DecideQuery>,
 ) -> AdminResult<Response> {
-    decide(user_ctx, pool, call_id, query, "denied").await
+    decide(user_ctx, repos, call_id, query, "denied").await
 }
 
 async fn decide(
     Extension(user_ctx): Extension<UserContext>,
-    State(pool): State<Arc<PgPool>>,
+    State(repos): State<Arc<AdminRepositories>>,
     Path(call_id): Path<CallId>,
     Query(query): Query<DecideQuery>,
     status: &'static str,
@@ -71,7 +69,7 @@ async fn decide(
         return Err(AdminError::Forbidden("Admin access required".to_owned()));
     }
 
-    let Some(row) = find_approval(&pool, &call_id).await? else {
+    let Some(row) = repos.governance.find_approval(&call_id).await? else {
         return Err(AdminError::NotFound(format!(
             "No approval request {call_id}"
         )));
@@ -90,17 +88,18 @@ async fn decide(
         .filter(|n| !n.is_empty())
         .map(|n| n.chars().take(NOTE_LIMIT).collect::<String>());
 
-    let changed = update_approval_decision(
-        &pool,
-        &call_id,
-        ApprovalVerdict {
-            status,
-            approver: &user_ctx.user_id,
-            approver_username: &user_ctx.username,
-            note: note.as_deref(),
-        },
-    )
-    .await?;
+    let changed = repos
+        .governance
+        .update_approval_decision(
+            &call_id,
+            ApprovalVerdict {
+                status,
+                approver: &user_ctx.user_id,
+                approver_username: &user_ctx.username,
+                note: note.as_deref(),
+            },
+        )
+        .await?;
 
     // Why: zero rows means another approver decided it between the read above
     // and this write. The loser is told so rather than being shown a success

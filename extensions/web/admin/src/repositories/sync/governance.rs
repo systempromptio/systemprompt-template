@@ -13,14 +13,13 @@
 use crate::env::AdminEnv;
 
 use async_trait::async_trait;
-use sqlx::PgPool;
 
 use super::access_control::applied_from;
 use super::plane::{
     ActionCounts, ApplyBy, ApplyOutcome, DriftKpi, DriftRow, Export, PlaneDrift, SyncMode,
     SyncPlane, resolution,
 };
-use super::state::{Applied, record_applied, record_declared};
+use super::state::Applied;
 use crate::error::AdminResult;
 use crate::repositories::governance_chain::declared::{
     DeclaredChain, GOVERNANCE_FILE, declared_chain_now,
@@ -28,10 +27,8 @@ use crate::repositories::governance_chain::declared::{
 use crate::repositories::governance_chain::export::{
     ChainDrift, compute_chain_drift, render_chain_export, summarise_stage,
 };
-use crate::repositories::governance_chain::rows::{
-    SOURCE_CODE, count_chain_policies, delete_chain_policy, find_chain_settings,
-    list_chain_policies, staged_chain, upsert_chain_policy, upsert_chain_settings,
-};
+use crate::repositories::governance_chain::rows::{SOURCE_CODE, staged_chain};
+use crate::repositories::{AdminRepositories, SyncRepository};
 
 pub const PLANE_ID: &str = "governance";
 
@@ -108,10 +105,20 @@ fn rows(drift: &ChainDrift, declared: &DeclaredChain, staged: &DeclaredChain) ->
     out
 }
 
-async fn staged_now(pool: &PgPool) -> AdminResult<DeclaredChain> {
-    let settings = find_chain_settings(pool).await?;
-    let rows = list_chain_policies(pool).await?;
-    Ok(staged_chain(settings.as_ref(), &rows))
+impl SyncRepository {
+    async fn staged_now(&self) -> AdminResult<DeclaredChain> {
+        let settings = crate::repositories::GovernanceChainRepository {
+            pool: self.pool.clone(),
+        }
+        .find_chain_settings()
+        .await?;
+        let rows = crate::repositories::GovernanceChainRepository {
+            pool: self.pool.clone(),
+        }
+        .list_chain_policies()
+        .await?;
+        Ok(staged_chain(settings.as_ref(), &rows))
+    }
 }
 
 #[async_trait]
@@ -136,8 +143,9 @@ impl SyncPlane for GovernancePlane {
         Some(RUNTIME_NOTE)
     }
 
-    async fn drift(&self, env: &AdminEnv, pool: &PgPool) -> AdminResult<PlaneDrift> {
-        let in_db = usize::try_from(count_chain_policies(pool).await?).unwrap_or(0);
+    async fn drift(&self, env: &AdminEnv, repos: &AdminRepositories) -> AdminResult<PlaneDrift> {
+        let in_db =
+            usize::try_from(repos.governance_chain.count_chain_policies().await?).unwrap_or(0);
         let declared = match declared_chain_now(env) {
             Ok(d) => d,
             Err(e) => {
@@ -149,8 +157,8 @@ impl SyncPlane for GovernancePlane {
             },
         };
         let declared_hash = declared.declared_hash();
-        record_declared(pool, PLANE_ID, &declared_hash).await?;
-        let staged = staged_now(pool).await?;
+        repos.sync.record_declared(PLANE_ID, &declared_hash).await?;
+        let staged = repos.sync.staged_now().await?;
         let drift = compute_chain_drift(&declared, &staged);
         let differ = drift.total() - drift.missing_in_db.len() - drift.only_in_db.len();
         Ok(PlaneDrift {
@@ -194,15 +202,24 @@ impl SyncPlane for GovernancePlane {
     async fn apply(
         &self,
         env: &AdminEnv,
-        pool: &PgPool,
+        repos: &AdminRepositories,
         by: ApplyBy<'_>,
     ) -> AdminResult<ApplyOutcome> {
         let ApplyBy { mode, actor } = by;
         let declared = declared_chain_now(env)?;
-        let existing = list_chain_policies(pool).await?;
+        let existing = repos.governance_chain.list_chain_policies().await?;
         let mut outcome = ApplyOutcome::default();
-        if mode == SyncMode::Overwrite || find_chain_settings(pool).await?.is_none() {
-            upsert_chain_settings(pool, declared.enabled, &declared.mode).await?;
+        if mode == SyncMode::Overwrite
+            || repos
+                .governance_chain
+                .find_chain_settings()
+                .await?
+                .is_none()
+        {
+            repos
+                .governance_chain
+                .upsert_chain_settings(declared.enabled, &declared.mode)
+                .await?;
         }
         for (i, p) in declared.policies.iter().enumerate() {
             let present = existing.iter().any(|r| r.policy_id == p.id);
@@ -214,7 +231,10 @@ impl SyncPlane for GovernancePlane {
                 SyncMode::InsertOnly => existing.len() + i,
             };
             let position = i32::try_from(position).unwrap_or(i32::MAX);
-            upsert_chain_policy(pool, p, position, SOURCE_CODE).await?;
+            repos
+                .governance_chain
+                .upsert_chain_policy(p, position, SOURCE_CODE)
+                .await?;
             if present {
                 outcome.updated += 1;
             } else {
@@ -224,28 +244,35 @@ impl SyncPlane for GovernancePlane {
         if mode == SyncMode::Overwrite {
             for r in &existing {
                 if declared.find(&r.policy_id).is_none() {
-                    outcome.deleted +=
-                        usize::try_from(delete_chain_policy(pool, &r.policy_id).await?)
-                            .unwrap_or(0);
+                    outcome.deleted += usize::try_from(
+                        repos
+                            .governance_chain
+                            .delete_chain_policy(&r.policy_id)
+                            .await?,
+                    )
+                    .unwrap_or(0);
                 }
             }
         }
-        record_applied(
-            pool,
-            &Applied {
+        repos
+            .sync
+            .record_applied(&Applied {
                 plane: PLANE_ID,
                 declared_hash: &declared.declared_hash(),
                 mode: actor.recorded_mode(mode),
                 actor: actor.as_str(),
                 from: applied_from(env),
-            },
-        )
-        .await?;
+            })
+            .await?;
         Ok(outcome)
     }
 
-    async fn export(&self, _env: &AdminEnv, pool: &PgPool) -> AdminResult<Option<Export>> {
-        let staged = staged_now(pool).await?;
+    async fn export(
+        &self,
+        _env: &AdminEnv,
+        repos: &AdminRepositories,
+    ) -> AdminResult<Option<Export>> {
+        let staged = repos.sync.staged_now().await?;
         Ok(Some(Export {
             filename: "config.yaml",
             content_type: "application/yaml; charset=utf-8",

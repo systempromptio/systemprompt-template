@@ -14,8 +14,8 @@
 //! legacy status nobody writes any more cannot silently inflate the error
 //! rate, which excluding a list of "healthy" statuses does.
 
-use sqlx::PgPool;
 
+use crate::repositories::OverviewRepository;
 use crate::util::time_range::TimeRange;
 
 /// Both windows of the KPI strip. `prev_*` covers `[from - width, from)`.
@@ -60,36 +60,35 @@ const fn rate_tenths(part: i64, whole: i64) -> i64 {
     (part * 1000) / whole
 }
 
-pub async fn get_overview_kpis(
-    pool: &PgPool,
-    range: TimeRange,
-) -> Result<OverviewKpis, sqlx::Error> {
-    // Why: the previous window's edge is computed here rather than in SQL so
-    // the two windows are the same width to the microsecond.
-    let prev_from = range.from - (range.to - range.from);
-    let row = sqlx::query_file!(
-        "src/repositories/overview/kpis.sql",
-        range.from,
-        range.to,
-        prev_from,
-    )
-    .fetch_one(pool)
-    .await?;
+impl OverviewRepository {
+    pub async fn get_overview_kpis(&self, range: TimeRange) -> Result<OverviewKpis, sqlx::Error> {
+        // Why: the previous window's edge is computed here rather than in SQL so
+        // the two windows are the same width to the microsecond.
+        let prev_from = range.from - (range.to - range.from);
+        let row = sqlx::query_file!(
+            "src/repositories/overview/kpis.sql",
+            range.from,
+            range.to,
+            prev_from,
+        )
+        .fetch_one(&self.pool)
+        .await?;
 
-    Ok(OverviewKpis {
-        requests: row.requests,
-        prev_requests: row.prev_requests,
-        cost_microdollars: row.cost,
-        prev_cost_microdollars: row.prev_cost,
-        active_users: row.active_users,
-        prev_active_users: row.prev_active_users,
-        p50_latency_ms: row.p50,
-        prev_p50_latency_ms: row.prev_p50,
-        p95_latency_ms: row.p95,
-        prev_p95_latency_ms: row.prev_p95,
-        errors: row.errors,
-        prev_errors: row.prev_errors,
-        denied: row.denied,
-        prev_denied: row.prev_denied,
-    })
+        Ok(OverviewKpis {
+            requests: row.requests,
+            prev_requests: row.prev_requests,
+            cost_microdollars: row.cost,
+            prev_cost_microdollars: row.prev_cost,
+            active_users: row.active_users,
+            prev_active_users: row.prev_active_users,
+            p50_latency_ms: row.p50,
+            prev_p50_latency_ms: row.prev_p50,
+            p95_latency_ms: row.p95,
+            prev_p95_latency_ms: row.prev_p95,
+            errors: row.errors,
+            prev_errors: row.prev_errors,
+            denied: row.denied,
+            prev_denied: row.prev_denied,
+        })
+    }
 }

@@ -1,9 +1,8 @@
 //! Builds the human-readable summary text and tags for a finished session.
 
-use sqlx::PgPool;
 use systemprompt::identifiers::{SessionId, UserId};
 
-use crate::repositories::dashboard::hooks_track;
+use crate::repositories::AdminRepositories;
 
 #[derive(Debug)]
 pub struct GeneratedSessionSummary {
@@ -12,11 +11,13 @@ pub struct GeneratedSessionSummary {
 }
 
 pub(crate) async fn generate_session_summary(
-    pool: &PgPool,
+    repos: &AdminRepositories,
     user_id: &UserId,
     session_id: &SessionId,
 ) -> Option<GeneratedSessionSummary> {
-    let rows = hooks_track::list_session_events(pool, session_id, user_id)
+    let rows = repos
+        .dashboard
+        .list_session_events(session_id, user_id)
         .await
         .ok()?;
 

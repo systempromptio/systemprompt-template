@@ -16,7 +16,6 @@ use axum::extract::{Extension, OriginalUri, Path, State};
 use axum::http::header;
 use axum::response::Response;
 use serde::{Deserialize, Serialize};
-use sqlx::PgPool;
 use systemprompt::identifiers::ContextId;
 
 use super::bundle::{ConversationBundle, load_conversation_bundle};
@@ -25,9 +24,10 @@ use super::selection::{MAX_CONVERSATIONS, TranscriptSource, resolve_selection, s
 use crate::error::{AdminError, AdminResult};
 use crate::export::model::ExportContext;
 use crate::handlers::ssr::transcript_view::TranscriptOptions;
-use crate::repositories::analytics::context_detail::find_context_header;
+
 use crate::repositories::analytics::conversations::history_scope_for;
-use crate::repositories::scope::visibility::may_view;
+
+use crate::repositories::AdminRepositories;
 use crate::types::UserContext;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
@@ -57,13 +57,17 @@ fn options_for(user: &UserContext) -> TranscriptOptions {
     }
 }
 
-async fn visible(pool: &PgPool, user: &UserContext, context_id: &ContextId) -> AdminResult<bool> {
-    let Some(header) = find_context_header(pool, context_id).await? else {
+async fn visible(
+    repos: &AdminRepositories,
+    user: &UserContext,
+    context_id: &ContextId,
+) -> AdminResult<bool> {
+    let Some(header) = repos.analytics.find_context_header(context_id).await? else {
         return Ok(false);
     };
     let owner = header.user_id.as_ref();
     if user.is_console {
-        return Ok(may_view(pool, user, owner).await?);
+        return Ok(repos.scope.may_view(user, owner).await?);
     }
     Ok(owner.is_some_and(|o| history_scope_for(user).may_view(o)))
 }
@@ -81,20 +85,20 @@ fn attachment(content_type: &str, filename: &str, body: String) -> Response {
 
 pub(crate) async fn export_conversation(
     Extension(user): Extension<UserContext>,
-    State(pool): State<Arc<PgPool>>,
+    State(repos): State<Arc<AdminRepositories>>,
     Path(context_id): Path<String>,
     OriginalUri(uri): OriginalUri,
 ) -> AdminResult<Response> {
     let Ok(context_id) = ContextId::try_new(context_id.trim()) else {
         return Err(not_found());
     };
-    if !visible(&pool, &user, &context_id).await? {
+    if !visible(&repos, &user, &context_id).await? {
         return Err(not_found());
     }
     let query = axum::extract::Query::<DocumentQuery>::try_from_uri(&uri)
         .map(|q| q.0)
         .map_err(|e| AdminError::BadRequest(e.body_text()))?;
-    let bundle = load_conversation_bundle(&pool, &context_id, options_for(&user))
+    let bundle = load_conversation_bundle(&repos, &context_id, options_for(&user))
         .await?
         .ok_or_else(not_found)?;
     let short = context_id.as_str().get(..8).unwrap_or_default();
@@ -125,21 +129,21 @@ fn may_export_set(user: &UserContext, ctx: &ExportContext<'_>) -> AdminResult<()
 
 pub(crate) async fn export_conversations(
     Extension(user): Extension<UserContext>,
-    State(pool): State<Arc<PgPool>>,
+    State(repos): State<Arc<AdminRepositories>>,
     OriginalUri(uri): OriginalUri,
 ) -> AdminResult<Response> {
-    let ctx = ExportContext::new(&pool, &user, uri);
+    let ctx = ExportContext::new(&repos, &user, uri);
     may_export_set(&user, &ctx)?;
-    let selection = resolve_selection(&pool, &user, &ctx).await?;
+    let selection = resolve_selection(&repos, &user, &ctx).await?;
     let opts = options_for(&user);
     let mut body = String::new();
     let mut skipped = 0usize;
     for context_id in &selection.context_ids {
-        if !visible(&pool, &user, context_id).await? {
+        if !visible(&repos, &user, context_id).await? {
             skipped += 1;
             continue;
         }
-        if let Some(bundle) = load_conversation_bundle(&pool, context_id, opts).await? {
+        if let Some(bundle) = load_conversation_bundle(&repos, context_id, opts).await? {
             push_line(&mut body, &bundle)?;
         }
     }
@@ -185,12 +189,12 @@ pub(crate) struct TranscriptsPreview {
 // file will hold, whether the 500 ceiling bit, and the window it resolved.
 pub(crate) async fn export_conversations_preview(
     Extension(user): Extension<UserContext>,
-    State(pool): State<Arc<PgPool>>,
+    State(repos): State<Arc<AdminRepositories>>,
     OriginalUri(uri): OriginalUri,
 ) -> AdminResult<Json<TranscriptsPreview>> {
-    let ctx = ExportContext::new(&pool, &user, uri);
+    let ctx = ExportContext::new(&repos, &user, uri);
     may_export_set(&user, &ctx)?;
-    let selection = resolve_selection(&pool, &user, &ctx).await?;
+    let selection = resolve_selection(&repos, &user, &ctx).await?;
     Ok(Json(TranscriptsPreview {
         rows: selection.total.min(MAX_CONVERSATIONS),
         columns: 0,

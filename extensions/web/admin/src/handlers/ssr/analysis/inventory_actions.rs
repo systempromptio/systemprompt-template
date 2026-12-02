@@ -11,6 +11,7 @@ use crate::env::AdminEnv;
 use crate::handlers::ssr::page::Caller;
 
 use crate::error::{AdminError, AdminHtmlResult};
+use crate::repositories::AdminRepositories;
 use crate::routes::managed_state::ManagedState;
 use crate::types::UserContext;
 use axum::Extension;
@@ -18,7 +19,6 @@ use axum::extract::{Form, Path, State};
 use axum::http::HeaderMap;
 use axum::response::Redirect;
 use serde::Deserialize;
-use sqlx::PgPool;
 use std::sync::Arc;
 use systemprompt::identifiers::{InventoryEntryId, ManagedResourceId};
 use systemprompt::marketplace::inventory::InventoryService;
@@ -53,7 +53,7 @@ pub(crate) async fn sync_inventory(
     Extension(env): Extension<AdminEnv>,
     Extension(user): Extension<UserContext>,
     Extension(state): Extension<Arc<ManagedState>>,
-    State(pool): State<Arc<PgPool>>,
+    State(repos): State<Arc<AdminRepositories>>,
     headers: HeaderMap,
 ) -> AdminHtmlResult<Redirect> {
     if !user.is_admin {
@@ -62,7 +62,9 @@ pub(crate) async fn sync_inventory(
     crate::handlers::shared::require_write_origin(&env, &headers)?;
     // Why: a sync is also when a marketplace's bytes may have moved, so the
     // version record is refreshed here and not only at boot.
-    crate::repositories::sync::sources_db::record_service_sources(&env, &pool)
+    repos
+        .sync
+        .record_service_sources(&env)
         .await
         .map_err(AdminError::internal)?;
     refresh(&env, &state).await?;

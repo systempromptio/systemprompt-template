@@ -3,6 +3,7 @@
 use super::live_user;
 use crate::env::AdminEnv;
 use crate::error::{AdminError, AdminResult};
+use crate::repositories::AdminRepositories;
 use crate::repositories::users::{
     connector_accounts as accounts, connector_credentials as credentials,
 };
@@ -17,30 +18,29 @@ use base64::Engine;
 use base64::engine::general_purpose::STANDARD;
 use chrono::Utc;
 use serde::Deserialize;
-use sqlx::PgPool;
 use std::sync::Arc;
 
 pub(super) async fn list(
     Extension(env): Extension<AdminEnv>,
-    State(pool): State<Arc<PgPool>>,
+    State(repos): State<Arc<AdminRepositories>>,
     headers: HeaderMap,
 ) -> AdminResult<Response> {
-    let user = live_user(&env, &pool, &headers, false).await?;
+    let user = live_user(&env, &repos, &headers, false).await?;
     Ok((
         [(CACHE_CONTROL, "no-store")],
-        Json(service::get_connections(&pool, &env.services(), &user.user_id).await?),
+        Json(service::get_connections(&repos, &env.services(), &user.user_id).await?),
     )
         .into_response())
 }
 
 pub(super) async fn disconnect(
     Extension(env): Extension<AdminEnv>,
-    State(pool): State<Arc<PgPool>>,
+    State(repos): State<Arc<AdminRepositories>>,
     Path(provider): Path<Provider>,
     headers: HeaderMap,
 ) -> AdminResult<Response> {
-    let user = live_user(&env, &pool, &headers, true).await?;
-    let mut tx = pool.begin().await?;
+    let user = live_user(&env, &repos, &headers, true).await?;
+    let mut tx = repos.users.begin().await?;
     let mut row = accounts::get_locked_account(&mut tx, &user.user_id, provider.slug()).await?;
     credentials::delete(&mut tx, &user.user_id, provider.slug()).await?;
     accounts::delete_pending(&mut tx, &user.user_id, provider.slug()).await?;
@@ -58,26 +58,26 @@ pub(super) async fn disconnect(
     tracing::info!(user_id = %user.user_id, provider = provider.slug(), "connector_disconnected");
     Ok((
         [(CACHE_CONTROL, "no-store")],
-        Json(service::get_connections(&pool, &env.services(), &user.user_id).await?),
+        Json(service::get_connections(&repos, &env.services(), &user.user_id).await?),
     )
         .into_response())
 }
 
 pub(super) async fn test(
     Extension(env): Extension<AdminEnv>,
-    State(pool): State<Arc<PgPool>>,
+    State(repos): State<Arc<AdminRepositories>>,
     Path(provider): Path<Provider>,
     headers: HeaderMap,
 ) -> AdminResult<Response> {
-    let user = live_user(&env, &pool, &headers, true).await?;
-    service::require_entitlement(&pool, &env.services(), &user.user_id, provider.clone()).await?;
+    let user = live_user(&env, &repos, &headers, true).await?;
+    service::require_entitlement(&repos, &env.services(), &user.user_id, provider.clone()).await?;
     let report = if provider.is_session_attested(&env.services()) {
-        service::probe_session_connection(&env, &pool, &user.user_id, &provider).await?
+        service::probe_session_connection(&env, &repos, &user.user_id, &provider).await?
     } else {
-        oauth::probe_connection(&env, &pool, &user.user_id, provider.clone()).await?
+        oauth::probe_connection(&env, &repos, &user.user_id, provider.clone()).await?
     };
     tracing::info!(user_id = %user.user_id, provider = provider.slug(), ok = report.ok, "connector_probed");
-    let mut snapshot = service::get_connections(&pool, &env.services(), &user.user_id).await?;
+    let mut snapshot = service::get_connections(&repos, &env.services(), &user.user_id).await?;
     snapshot.verification = Some(report);
     Ok(([(CACHE_CONTROL, "no-store")], Json(snapshot)).into_response())
 }
@@ -92,13 +92,13 @@ pub(super) struct ManualToken {
 
 pub(super) async fn manual(
     Extension(env): Extension<AdminEnv>,
-    State(pool): State<Arc<PgPool>>,
+    State(repos): State<Arc<AdminRepositories>>,
     Path(provider): Path<Provider>,
     headers: HeaderMap,
     Json(input): Json<ManualToken>,
 ) -> AdminResult<Response> {
-    let user = live_user(&env, &pool, &headers, true).await?;
-    service::require_entitlement(&pool, &env.services(), &user.user_id, provider.clone()).await?;
+    let user = live_user(&env, &repos, &headers, true).await?;
+    service::require_entitlement(&repos, &env.services(), &user.user_id, provider.clone()).await?;
     if !provider.configured(&env.services())
         || !matches!(provider, Provider::Atlassian | Provider::Github)
     {
@@ -123,7 +123,7 @@ pub(super) async fn manual(
     } else {
         ("Bearer", input.token)
     };
-    let mut tx = pool.begin().await?;
+    let mut tx = repos.users.begin().await?;
     let row = accounts::get_locked_account(&mut tx, &user.user_id, provider.slug()).await?;
     let generation = row.generation;
     tx.commit().await?;
@@ -150,11 +150,11 @@ pub(super) async fn manual(
         authorization_scheme: authorization_scheme.into(),
     };
     oauth::verify::verify(&env, &mut grant).await?;
-    super::store_verified(&env, &pool, &user.user_id, &grant).await?;
+    super::store_verified(&env, &repos, &user.user_id, &grant).await?;
     tracing::info!(user_id = %user.user_id, provider = provider.slug(), "connector_personal_token_verified");
     Ok((
         [(CACHE_CONTROL, "no-store")],
-        Json(service::get_connections(&pool, &env.services(), &user.user_id).await?),
+        Json(service::get_connections(&repos, &env.services(), &user.user_id).await?),
     )
         .into_response())
 }

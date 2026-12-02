@@ -7,13 +7,11 @@ use systemprompt::identifiers::{AgentName, ContextId, SessionId, TraceId, UserId
 use systemprompt::models::auth::{AuthenticatedUser, UserType};
 use systemprompt::models::execution::context::RequestContext;
 
-use crate::repositories::dashboard::session_analyses;
-
-use crate::repositories::dashboard::usage_aggregations;
 
 pub(crate) use super::ai_summary_types::*;
 
 use super::{ai_context, session_summary};
+use crate::repositories::AdminRepositories;
 
 const SYSTEM_PROMPT: &str = "\
 You are analysing a Claude Code session to understand what the user wanted, whether they got it, how efficiently they worked, and how they can improve.
@@ -189,7 +187,7 @@ pub(crate) async fn generate_session_analysis(
 }
 
 pub(crate) struct RunAnalysisParams<'a> {
-    pub pool: &'a sqlx::PgPool,
+    pub repos: &'a AdminRepositories,
     pub ai_service: &'a Arc<AiService>,
     pub user_id: &'a UserId,
     pub session_id: &'a SessionId,
@@ -200,7 +198,7 @@ pub(crate) struct RunAnalysisParams<'a> {
 pub(crate) async fn run_analysis_for_session(
     params: RunAnalysisParams<'_>,
 ) -> Option<SessionAnalysis> {
-    let pool = params.pool;
+    let repos = params.repos;
     let ai_service = params.ai_service;
     let user_id = params.user_id;
     let session_id = params.session_id;
@@ -208,12 +206,12 @@ pub(crate) async fn run_analysis_for_session(
     let direct_message = params.direct_message;
 
     let ctx = build_request_context(user_id, session_id, jwt_token);
-    let analysis_context = ai_context::gather_analysis_context(pool, user_id, session_id).await;
-    let events_ctx = session_summary::generate_session_summary(pool, user_id, session_id).await;
+    let analysis_context = ai_context::gather_analysis_context(repos, user_id, session_id).await;
+    let events_ctx = session_summary::generate_session_summary(repos, user_id, session_id).await;
 
     let full_context = ai_context::build_full_context(&analysis_context, events_ctx.as_ref());
     let last_msg =
-        ai_context::resolve_last_message(pool, user_id, session_id, direct_message).await;
+        ai_context::resolve_last_message(repos, user_id, session_id, direct_message).await;
 
     let msg = if last_msg.is_empty() {
         "Session completed."
@@ -222,8 +220,14 @@ pub(crate) async fn run_analysis_for_session(
     };
 
     if let Some(analysis) = generate_session_analysis(ai_service, &ctx, msg, &full_context).await {
-        session_analyses::insert_session_analysis(pool, session_id, user_id, &analysis).await;
-        usage_aggregations::update_session_ai_summary_structured(pool, session_id, &analysis).await;
+        repos
+            .dashboard
+            .insert_session_analysis(session_id, user_id, &analysis)
+            .await;
+        repos
+            .dashboard
+            .update_session_ai_summary_structured(session_id, &analysis)
+            .await;
         Some(analysis)
     } else {
         tracing::warn!(

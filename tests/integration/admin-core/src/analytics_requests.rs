@@ -6,8 +6,6 @@
 
 use systemprompt_web_admin::repositories::analytics::requests::{
     RequestFilter, RequestPage, RequestSortColumn, RequestSortSpec, SortDir,
-    list_requests_by_model, list_requests_by_provider, list_requests_by_status,
-    list_requests_paged,
 };
 use systemprompt_web_admin::repositories::scope::SubjectScope;
 
@@ -31,10 +29,11 @@ async fn list_requests_paged_finds_nothing_in_an_empty_window() {
         return;
     };
 
-    let (rows, total) =
-        list_requests_paged(&db.pool, &RequestFilter::default(), narrow_window(), page())
-            .await
-            .expect("query succeeds");
+    let (rows, total) = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool)
+        .analytics
+        .list_requests_paged(&RequestFilter::default(), narrow_window(), page())
+        .await
+        .expect("query succeeds");
 
     assert!(rows.is_empty());
     assert_eq!(
@@ -56,10 +55,11 @@ async fn list_requests_paged_returns_the_row_it_was_given() {
     spec.latency_ms = 640;
     insert_request(&db.pool, &spec).await;
 
-    let (rows, total) =
-        list_requests_paged(&db.pool, &RequestFilter::default(), narrow_window(), page())
-            .await
-            .expect("query succeeds");
+    let (rows, total) = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool)
+        .analytics
+        .list_requests_paged(&RequestFilter::default(), narrow_window(), page())
+        .await
+        .expect("query succeeds");
 
     assert_eq!(total, 1);
     assert_eq!(rows.len(), 1);
@@ -96,10 +96,11 @@ async fn a_request_rejected_before_routing_does_not_blank_the_page() {
     .await
     .expect("insert the rejected request");
 
-    let (rows, total) =
-        list_requests_paged(&db.pool, &RequestFilter::default(), narrow_window(), page())
-            .await
-            .expect("the page must decode with a provider-less row in it");
+    let (rows, total) = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool)
+        .analytics
+        .list_requests_paged(&RequestFilter::default(), narrow_window(), page())
+        .await
+        .expect("the page must decode with a provider-less row in it");
 
     assert_eq!(total, 2);
     assert_eq!(rows.len(), 2);
@@ -121,10 +122,11 @@ async fn list_requests_paged_labels_the_row_with_the_users_display_name() {
     let user = insert_user(&db.pool, &unique("user"), &email).await;
     insert_request(&db.pool, &RequestSpec::completed(&unique("req"), &user)).await;
 
-    let (rows, _) =
-        list_requests_paged(&db.pool, &RequestFilter::default(), narrow_window(), page())
-            .await
-            .expect("query succeeds");
+    let (rows, _) = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool)
+        .analytics
+        .list_requests_paged(&RequestFilter::default(), narrow_window(), page())
+        .await
+        .expect("query succeeds");
 
     assert_eq!(
         rows[0].user_label.as_deref(),
@@ -148,7 +150,9 @@ async fn list_requests_paged_filters_by_user() {
         ..RequestFilter::default()
     };
 
-    let (rows, total) = list_requests_paged(&db.pool, &filter, narrow_window(), page())
+    let (rows, total) = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool)
+        .analytics
+        .list_requests_paged(&filter, narrow_window(), page())
         .await
         .expect("query succeeds");
 
@@ -162,6 +166,7 @@ async fn list_requests_paged_filters_by_model_and_provider() {
     let Some(db) = TempDb::create().await else {
         return;
     };
+    let repos = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool);
     let user = insert_user(&db.pool, &unique("user"), &unclaimed_email("filters")).await;
     let wanted = unique("req");
     let mut hit = RequestSpec::completed(&wanted, &user);
@@ -178,10 +183,14 @@ async fn list_requests_paged_filters_by_model_and_provider() {
         provider: Some("wanted-provider".to_owned()),
         ..RequestFilter::default()
     };
-    let (model_rows, _) = list_requests_paged(&db.pool, &by_model, narrow_window(), page())
+    let (model_rows, _) = repos
+        .analytics
+        .list_requests_paged(&by_model, narrow_window(), page())
         .await
         .expect("query succeeds");
-    let (provider_rows, _) = list_requests_paged(&db.pool, &by_provider, narrow_window(), page())
+    let (provider_rows, _) = repos
+        .analytics
+        .list_requests_paged(&by_provider, narrow_window(), page())
         .await
         .expect("query succeeds");
 
@@ -215,7 +224,9 @@ async fn list_requests_paged_search_matches_the_error_message() {
         ..RequestFilter::default()
     };
 
-    let (rows, _) = list_requests_paged(&db.pool, &filter, narrow_window(), page())
+    let (rows, _) = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool)
+        .analytics
+        .list_requests_paged(&filter, narrow_window(), page())
         .await
         .expect("query succeeds");
 
@@ -236,7 +247,9 @@ async fn list_requests_paged_treats_an_empty_search_as_no_filter() {
         ..RequestFilter::default()
     };
 
-    let (rows, _) = list_requests_paged(&db.pool, &filter, narrow_window(), page())
+    let (rows, _) = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool)
+        .analytics
+        .list_requests_paged(&filter, narrow_window(), page())
         .await
         .expect("query succeeds");
 
@@ -249,6 +262,7 @@ async fn list_requests_paged_sorts_by_cost_in_both_directions() {
     let Some(db) = TempDb::create().await else {
         return;
     };
+    let repos = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool);
     let user = insert_user(&db.pool, &unique("user"), &unclaimed_email("sorted")).await;
     let cheap = unique("req");
     let dear = unique("req");
@@ -274,22 +288,16 @@ async fn list_requests_paged_sorts_by_cost_in_both_directions() {
         },
         ..descending
     };
-    let (desc_rows, _) = list_requests_paged(
-        &db.pool,
-        &RequestFilter::default(),
-        narrow_window(),
-        descending,
-    )
-    .await
-    .expect("query succeeds");
-    let (asc_rows, _) = list_requests_paged(
-        &db.pool,
-        &RequestFilter::default(),
-        narrow_window(),
-        ascending,
-    )
-    .await
-    .expect("query succeeds");
+    let (desc_rows, _) = repos
+        .analytics
+        .list_requests_paged(&RequestFilter::default(), narrow_window(), descending)
+        .await
+        .expect("query succeeds");
+    let (asc_rows, _) = repos
+        .analytics
+        .list_requests_paged(&RequestFilter::default(), narrow_window(), ascending)
+        .await
+        .expect("query succeeds");
 
     assert_eq!(desc_rows[0].id, dear);
     assert_eq!(asc_rows[0].id, cheap);
@@ -311,14 +319,11 @@ async fn list_requests_paged_reports_the_unpaged_total_alongside_the_page() {
         offset: 1,
     };
 
-    let (rows, total) = list_requests_paged(
-        &db.pool,
-        &RequestFilter::default(),
-        narrow_window(),
-        one_at_a_time,
-    )
-    .await
-    .expect("query succeeds");
+    let (rows, total) = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool)
+        .analytics
+        .list_requests_paged(&RequestFilter::default(), narrow_window(), one_at_a_time)
+        .await
+        .expect("query succeeds");
 
     assert_eq!(rows.len(), 1, "the page is the limit");
     assert_eq!(total, 3, "the total is the whole filtered set");
@@ -356,10 +361,11 @@ async fn list_requests_paged_counts_governance_and_tool_activity_per_row() {
     .await
     .expect("insert ai request tool call");
 
-    let (rows, _) =
-        list_requests_paged(&db.pool, &RequestFilter::default(), narrow_window(), page())
-            .await
-            .expect("query succeeds");
+    let (rows, _) = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool)
+        .analytics
+        .list_requests_paged(&RequestFilter::default(), narrow_window(), page())
+        .await
+        .expect("query succeeds");
 
     assert_eq!(rows[0].decision_count, 2);
     assert_eq!(rows[0].deny_count, 1);
@@ -379,7 +385,9 @@ async fn list_requests_by_model_rolls_up_the_windows_traffic() {
         insert_request(&db.pool, &spec).await;
     }
 
-    let rows = list_requests_by_model(&db.pool, narrow_window(), &SubjectScope::All)
+    let rows = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool)
+        .analytics
+        .list_requests_by_model(narrow_window(), &SubjectScope::All)
         .await
         .expect("query succeeds");
 
@@ -400,6 +408,7 @@ async fn list_requests_by_provider_and_status_agree_on_what_an_error_is() {
     let Some(db) = TempDb::create().await else {
         return;
     };
+    let repos = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool);
     let user = insert_user(&db.pool, &unique("user"), &unclaimed_email("errors")).await;
     let mut failed = RequestSpec::completed(&unique("req"), &user);
     failed.provider = "flaky-provider";
@@ -409,10 +418,14 @@ async fn list_requests_by_provider_and_status_agree_on_what_an_error_is() {
     fine.provider = "flaky-provider";
     insert_request(&db.pool, &fine).await;
 
-    let by_provider = list_requests_by_provider(&db.pool, narrow_window(), &SubjectScope::All)
+    let by_provider = repos
+        .analytics
+        .list_requests_by_provider(narrow_window(), &SubjectScope::All)
         .await
         .expect("query succeeds");
-    let by_status = list_requests_by_status(&db.pool, narrow_window(), &SubjectScope::All)
+    let by_status = repos
+        .analytics
+        .list_requests_by_status(narrow_window(), &SubjectScope::All)
         .await
         .expect("query succeeds");
 
@@ -454,7 +467,9 @@ async fn list_requests_paged_narrows_to_one_project() {
         ..RequestFilter::default()
     };
 
-    let (rows, total) = list_requests_paged(&db.pool, &filter, narrow_window(), page())
+    let (rows, total) = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool)
+        .analytics
+        .list_requests_paged(&filter, narrow_window(), page())
         .await
         .expect("query succeeds");
 
@@ -476,7 +491,9 @@ async fn list_requests_paged_nothing_scope_returns_zero_rows() {
         ..RequestFilter::default()
     };
 
-    let (rows, total) = list_requests_paged(&db.pool, &filter, narrow_window(), page())
+    let (rows, total) = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool)
+        .analytics
+        .list_requests_paged(&filter, narrow_window(), page())
         .await
         .expect("query succeeds");
 
@@ -501,13 +518,11 @@ async fn list_requests_by_model_narrows_to_one_project() {
     spec.model = "split-model";
     insert_request(&db.pool, &spec).await;
 
-    let rows = list_requests_by_model(
-        &db.pool,
-        narrow_window(),
-        &project_scope(&db.pool, "core").await,
-    )
-    .await
-    .expect("query succeeds");
+    let rows = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool)
+        .analytics
+        .list_requests_by_model(narrow_window(), &project_scope(&db.pool, "core").await)
+        .await
+        .expect("query succeeds");
 
     let row = rows
         .iter()

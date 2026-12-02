@@ -12,8 +12,8 @@
 //! produced gateway traffic. Every read matches `session_id OR
 //! client_session_id`, so one page answers whichever id the link carried.
 
+use crate::repositories::AnalyticsRepository;
 use chrono::{DateTime, Utc};
-use sqlx::PgPool;
 use systemprompt::identifiers::{AiRequestId, ContextId, PluginId, SessionId, TraceId, UserId};
 
 #[derive(Debug, Clone)]
@@ -80,13 +80,14 @@ pub struct SessionRequestRow {
     pub created_at: DateTime<Utc>,
 }
 
-pub async fn find_session_header(
-    pool: &PgPool,
-    session_id: &SessionId,
-) -> Result<Option<SessionHeader>, sqlx::Error> {
-    sqlx::query_as!(
-        SessionHeader,
-        r#"
+impl AnalyticsRepository {
+    pub async fn find_session_header(
+        &self,
+        session_id: &SessionId,
+    ) -> Result<Option<SessionHeader>, sqlx::Error> {
+        sqlx::query_as!(
+            SessionHeader,
+            r#"
         SELECT
             $1::text                             AS "session_id!: SessionId",
             COALESCE(s.user_id, r.user_id)       AS "user_id?: UserId",
@@ -119,18 +120,18 @@ pub async fn find_session_header(
         WHERE r.request_count > 0 OR s.session_id IS NOT NULL
         LIMIT 1
         "#,
-        session_id.as_str()
-    )
-    .fetch_optional(pool)
-    .await
-}
+            session_id.as_str()
+        )
+        .fetch_optional(&self.pool)
+        .await
+    }
 
-pub async fn get_session_kpis(
-    pool: &PgPool,
-    session_id: &SessionId,
-) -> Result<SessionKpis, sqlx::Error> {
-    let row = sqlx::query!(
-        r#"
+    pub async fn get_session_kpis(
+        &self,
+        session_id: &SessionId,
+    ) -> Result<SessionKpis, sqlx::Error> {
+        let row = sqlx::query!(
+            r#"
         SELECT
             COUNT(*)::bigint                                   AS "request_count!",
             COUNT(DISTINCT context_id)::bigint                 AS "context_count!",
@@ -142,29 +143,29 @@ pub async fn get_session_kpis(
         FROM ai_requests
         WHERE session_id = $1 OR client_session_id = $1
         "#,
-        session_id.as_str()
-    )
-    .fetch_one(pool)
-    .await?;
-    Ok(SessionKpis {
-        request_count: row.request_count,
-        context_count: row.context_count,
-        trace_count: row.trace_count,
-        error_count: row.error_count,
-        total_input_tokens: row.total_input_tokens,
-        total_output_tokens: row.total_output_tokens,
-        total_cost_microdollars: row.total_cost_microdollars,
-    })
-}
+            session_id.as_str()
+        )
+        .fetch_one(&self.pool)
+        .await?;
+        Ok(SessionKpis {
+            request_count: row.request_count,
+            context_count: row.context_count,
+            trace_count: row.trace_count,
+            error_count: row.error_count,
+            total_input_tokens: row.total_input_tokens,
+            total_output_tokens: row.total_output_tokens,
+            total_cost_microdollars: row.total_cost_microdollars,
+        })
+    }
 
-pub async fn list_session_contexts(
-    pool: &PgPool,
-    session_id: &SessionId,
-) -> Result<Vec<SessionContextRow>, sqlx::Error> {
-    let legacy = ContextId::legacy_context_row();
-    sqlx::query_as!(
-        SessionContextRow,
-        r#"
+    pub async fn list_session_contexts(
+        &self,
+        session_id: &SessionId,
+    ) -> Result<Vec<SessionContextRow>, sqlx::Error> {
+        let legacy = ContextId::legacy_context_row();
+        sqlx::query_as!(
+            SessionContextRow,
+            r#"
         SELECT
             r.context_id                         AS "context_id!: ContextId",
             c.name                               AS "name?",
@@ -189,20 +190,20 @@ pub async fn list_session_contexts(
         ORDER BY MAX(r.created_at) DESC
         LIMIT 200
         "#,
-        session_id.as_str(),
-        legacy.as_str()
-    )
-    .fetch_all(pool)
-    .await
-}
+            session_id.as_str(),
+            legacy.as_str()
+        )
+        .fetch_all(&self.pool)
+        .await
+    }
 
-pub async fn list_session_traces(
-    pool: &PgPool,
-    session_id: &SessionId,
-) -> Result<Vec<SessionTraceRow>, sqlx::Error> {
-    sqlx::query_as!(
-        SessionTraceRow,
-        r#"
+    pub async fn list_session_traces(
+        &self,
+        session_id: &SessionId,
+    ) -> Result<Vec<SessionTraceRow>, sqlx::Error> {
+        sqlx::query_as!(
+            SessionTraceRow,
+            r#"
         SELECT
             trace_id                                            AS "trace_id!: TraceId",
             COUNT(*)::bigint                                    AS "request_count!",
@@ -215,20 +216,20 @@ pub async fn list_session_traces(
         ORDER BY MIN(created_at) DESC
         LIMIT 200
         "#,
-        session_id.as_str()
-    )
-    .fetch_all(pool)
-    .await
-}
+            session_id.as_str()
+        )
+        .fetch_all(&self.pool)
+        .await
+    }
 
-pub async fn list_session_requests(
-    pool: &PgPool,
-    session_id: &SessionId,
-) -> Result<Vec<SessionRequestRow>, sqlx::Error> {
-    let legacy = ContextId::legacy_context_row();
-    sqlx::query_as!(
-        SessionRequestRow,
-        r#"
+    pub async fn list_session_requests(
+        &self,
+        session_id: &SessionId,
+    ) -> Result<Vec<SessionRequestRow>, sqlx::Error> {
+        let legacy = ContextId::legacy_context_row();
+        sqlx::query_as!(
+            SessionRequestRow,
+            r#"
         SELECT
             id                                  AS "id!: AiRequestId",
             NULLIF(context_id, $2)              AS "context_id?: ContextId",
@@ -243,9 +244,10 @@ pub async fn list_session_requests(
         ORDER BY created_at DESC
         LIMIT 200
         "#,
-        session_id.as_str(),
-        legacy.as_str()
-    )
-    .fetch_all(pool)
-    .await
+            session_id.as_str(),
+            legacy.as_str()
+        )
+        .fetch_all(&self.pool)
+        .await
+    }
 }

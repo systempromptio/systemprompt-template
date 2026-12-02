@@ -13,6 +13,7 @@
 
 use crate::env::AdminEnv;
 use crate::handlers::ssr::page::Page;
+use crate::repositories::AdminRepositories;
 
 mod audience;
 mod audience_filter;
@@ -28,18 +29,15 @@ use std::sync::Arc;
 
 use axum::extract::{Extension, Query, State};
 use axum::response::{IntoResponse, Redirect, Response};
-use sqlx::PgPool;
 
 use crate::error::{AdminError, AdminHtmlResult};
 use crate::handlers::access_control::build_matrix_sections;
 use crate::handlers::shared;
 use crate::handlers::ssr::types::{BreadcrumbView, TabLinkView};
 use crate::repositories::access_control::drift::DriftReport;
-use crate::repositories::access_control::rules::{
-    LedgerRuleRow, RULE_CAP, count_open_entities, list_ledger_rules,
-};
+use crate::repositories::access_control::rules::{LedgerRuleRow, RULE_CAP};
 use crate::repositories::config::gateway::{RouteLabels, compiled_route_labels};
-use crate::repositories::sync::access_control::{declared_now, drift_now};
+use crate::repositories::sync::access_control::declared_now;
 use crate::repositories::sync::attention::access_attention;
 
 use entities::{AcQuery, BASE_URL, DOCS_URL, EntitiesInput, SYNC_URL};
@@ -118,10 +116,10 @@ fn route_labels(env: &AdminEnv) -> RouteLabels {
 // fixes the declaration.
 async fn declared_drift(
     env: &AdminEnv,
-    pool: &PgPool,
+    repos: &AdminRepositories,
 ) -> (Option<DriftReport>, usize, Option<String>) {
     match declared_now(env).await {
-        Ok(declared) => match drift_now(pool, &declared).await {
+        Ok(declared) => match repos.sync.acl_drift_now(&declared).await {
             Ok(drift) => (Some(drift), declared.rule_count(), None),
             Err(e) => (None, declared.rule_count(), Some(e.to_string())),
         },
@@ -139,7 +137,7 @@ pub(super) struct TabInputs<'a> {
 
 async fn tab_body(
     env: &AdminEnv,
-    pool: &PgPool,
+    repos: &AdminRepositories,
     services_path: &std::path::Path,
     tab: AcTab,
     inputs: TabInputs<'_>,
@@ -148,16 +146,16 @@ async fn tab_body(
     let mut body = TabBody::default();
     match tab {
         AcTab::Audience => {
-            let audience = audience::audience(pool).await;
+            let audience = audience::audience(repos).await;
             body.audiences = audience.columns.len();
             let sections = build_matrix_sections(env, services_path);
-            body.audience = audience::grid(env, pool, audience, &sections, inputs).await;
+            body.audience = audience::grid(env, repos, audience, &sections, inputs).await;
         },
         AcTab::Person => {
-            body.person = Some(person::build(pool, query.q.as_deref()).await);
+            body.person = Some(person::build(repos, query.q.as_deref()).await);
         },
         AcTab::Rules => {
-            body.audiences = audience::audience(pool).await.columns.len();
+            body.audiences = audience::audience(repos).await.columns.len();
         },
     }
     Ok(body)
@@ -180,7 +178,7 @@ fn moved_link(query: &AcQuery) -> Option<Response> {
 pub(crate) async fn access_control_page(
     shell: Page,
     Extension(env): Extension<AdminEnv>,
-    State(pool): State<Arc<PgPool>>,
+    State(repos): State<Arc<AdminRepositories>>,
     Query(query): Query<AcQuery>,
 ) -> AdminHtmlResult<Response> {
     if !shell.user.is_console {
@@ -192,19 +190,21 @@ pub(crate) async fn access_control_page(
     let tab = AcTab::parse(query.tab.as_deref());
     let services_path = shared::get_services_path(&env);
 
-    let stats = data::load_stats(&pool).await;
-    let ledger_rows = list_ledger_rules(&pool)
+    let stats = data::load_stats(&repos).await;
+    let ledger_rows = repos
+        .access_control
+        .list_ledger_rules()
         .await
         .inspect_err(|e| tracing::warn!(error = %e, "access-control: rule listing failed"))
         .unwrap_or_default();
-    let open_entities = count_open_entities(&pool).await?;
+    let open_entities = repos.access_control.count_open_entities().await?;
 
-    let (drift, declared_count, declared_unreadable) = declared_drift(&env, &pool).await;
+    let (drift, declared_count, declared_unreadable) = declared_drift(&env, &repos).await;
     let inputs = TabInputs {
         query: &query,
         ledger: &ledger_rows,
     };
-    let body = tab_body(&env, &pool, &services_path, tab, inputs).await?;
+    let body = tab_body(&env, &repos, &services_path, tab, inputs).await?;
     let labels = route_labels(&env);
 
     let capped = i64::try_from(ledger_rows.len()).unwrap_or(i64::MAX) >= RULE_CAP;

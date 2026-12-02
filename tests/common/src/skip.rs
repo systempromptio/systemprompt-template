@@ -16,6 +16,10 @@ pub fn skip_or_panic(what: &str, reason: &str) -> bool {
         "missing test prerequisite in CI: {what} -- {reason}. A skipped test in CI is a failed \
          test: provision the prerequisite or delete the test."
     );
-    eprintln!("SKIP {what} -- {reason}");
+    tracing::warn!(
+        prerequisite = what,
+        reason,
+        "skipping: missing test prerequisite"
+    );
     false
 }

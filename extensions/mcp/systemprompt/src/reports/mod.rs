@@ -23,7 +23,7 @@ mod platform;
 mod renderer;
 mod shape;
 
-pub use handler::ReportHandler;
+pub use handler::Report;
 pub use platform::{normalize_cli, with_dollar_siblings};
 pub use renderer::{AdminRenderer, admin_artifact_shell};
 pub use shape::{ReportInput, ReportKind, ReportOutput, ReportTable, SourceStatus};

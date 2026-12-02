@@ -2,8 +2,8 @@
 //!
 //! Each module owns the data model for a section of the marketing/docs site
 //! and exposes a `*PageDataProvider` that the core SSR runtime calls when
-//! rendering. Queries are confined to `repositories`, which reads the
-//! `markdown_content` tables populated by the content ingestion job.
+//! rendering. Content is read through core's content repositories and the
+//! web member's enrichment repository, never by SQL here.
 //!
 //! - [`homepage`], [`docs`] — section providers.
 //! - [`navigation`] — header / footer nav config consumed by every page.
@@ -23,7 +23,6 @@ pub mod homepage;
 pub mod navigation;
 pub mod partials;
 pub mod partials_animations;
-mod repositories;
 pub mod skills_page;
 
 pub use assets::web_assets;

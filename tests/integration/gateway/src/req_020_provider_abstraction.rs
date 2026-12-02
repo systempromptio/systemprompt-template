@@ -69,7 +69,13 @@ fn a_route_pinning_another_deployment_substitutes_the_provider_without_touching_
         .resolve(&ModelRequest::new("claude-large").with_request(&request))
         .expect("the request still resolves");
     assert_eq!(target.requested, "claude-large");
-    assert_eq!(target.route.as_ref().map(|r| r.as_str()), Some("redirect"));
+    assert_eq!(
+        target
+            .route
+            .as_ref()
+            .map(systemprompt::identifiers::RouteId::as_str),
+        Some("redirect")
+    );
     let primary = target.primary().expect("the chain has a primary hop");
     assert_eq!(
         primary.provider.as_str(),

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Check both workspaces against the MSRV they declare — and check that they
-# declare the same one.
+# Check the root workspace on the MSRV it declares, and that every workspace
+# declares the MSRV it must (the root's, or the harness toolchain's channel).
 #
 # The number is READ from the manifests, never written here. A hardcoded
 # toolchain in this script would silently stop matching the day someone edits
@@ -20,10 +20,6 @@ read_msrv() {
 }
 
 root_msrv=$(read_msrv Cargo.toml)
-# Why: the bridge is a second, standalone workspace where it exists at all. The
-# template has none, so its absence is normal rather than a misconfiguration.
-bridge_msrv=""
-[ -f bridge/Cargo.toml ] && bridge_msrv=$(read_msrv bridge/Cargo.toml)
 
 if [ -z "$root_msrv" ]; then
     echo "error: no rust-version in Cargo.toml" >&2
@@ -44,23 +40,17 @@ case "$harness_channel" in
         exit 1
         ;;
 esac
-# Why: the phone apps' binding library is a separate workspace built by the
-# same toolchain file, so its declared MSRV must be the root's. Only the
-# number is compared: the crate is built for the phone targets by the Mobile
-# workflow, not here.
-mobile_msrv=$(read_msrv extensions/mobile/core/Cargo.toml)
-if [ "$root_msrv" != "$mobile_msrv" ]; then
-    echo "error: the root and mobile binding workspaces declare different MSRVs — they must agree:" >&2
-    echo "  Cargo.toml:                        $root_msrv" >&2
-    echo "  extensions/mobile/core/Cargo.toml: ${mobile_msrv:-none}" >&2
-    exit 1
-fi
-if [ -n "$bridge_msrv" ] && [ "$root_msrv" != "$bridge_msrv" ]; then
-    echo "error: the two workspaces declare different MSRVs — they must agree:" >&2
-    echo "  Cargo.toml:        $root_msrv" >&2
-    echo "  bridge/Cargo.toml: $bridge_msrv" >&2
-    exit 1
-fi
+# Why: the phone binding library and the tests workspace build with the root
+# toolchain file, so each declares the root's MSRV. Only the number is
+# compared: the binding crate builds for the phone targets in the Mobile
+# workflow, and the tests compile in the test tier.
+for manifest in extensions/mobile/core/Cargo.toml tests/Cargo.toml; do
+    msrv=$(read_msrv "$manifest")
+    if [ "$root_msrv" != "$msrv" ]; then
+        echo "error: $manifest declares MSRV ${msrv:-none}; it must be the root's $root_msrv" >&2
+        exit 1
+    fi
+done
 
 clippy_msrv=$(grep -m1 '^msrv = ' clippy.toml | sed 's/.*"\(.*\)".*/\1/')
 if [ "$clippy_msrv" != "$root_msrv" ]; then
@@ -85,7 +75,7 @@ case "$actual" in
         ;;
 esac
 
-echo "MSRV $root_msrv — checking both workspaces with $actual"
+echo "MSRV $root_msrv — checking the root workspace with $actual"
 # Why: the root package refuses to compile without one flavour feature
 # (src/lib.rs compile_error!), so it is checked with a flavour and the other
 # members with their own defaults.
@@ -94,8 +84,4 @@ RUSTUP_TOOLCHAIN="$toolchain" SQLX_OFFLINE=true \
     cargo check --workspace --exclude systemprompt-template --quiet
 RUSTUP_TOOLCHAIN="$toolchain" SQLX_OFFLINE=true \
     cargo check -p systemprompt-template --no-default-features --features "$flavour_features" --quiet
-if [ -n "$bridge_msrv" ]; then
-    RUSTUP_TOOLCHAIN="$toolchain" SQLX_OFFLINE=true \
-        cargo check --manifest-path bridge/Cargo.toml --workspace --quiet
-fi
 echo "MSRV OK on $root_msrv."

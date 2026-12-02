@@ -1,15 +1,29 @@
-//! The `WebExtension` composition member and the configuration it loads from
-//! the profile's services tree.
+//! The `WebExtension` composition member.
 //!
 //! Config loading lives in `systemprompt_web_site::config_loader` (public-site
 //! sections) and `systemprompt_web_shared::config_loader` (console), beside the
 //! types it deserialises; every read takes the services directory from the
-//! member's [`WebSettings`], so nothing is cached process-wide.
+//! member's [`crate::WebSettings`], so nothing is cached process-wide.
 
+#[cfg(feature = "mcp")]
 use std::sync::Arc;
 
-use crate::WebSettings;
-use crate::config::BlogConfigValidated;
+#[cfg(any(feature = "content", feature = "mcp"))]
+use systemprompt::database::DbPool;
+#[cfg(feature = "mcp")]
+use systemprompt::extension::Contributions;
+#[cfg(feature = "mcp")]
+use systemprompt::extension::mcp::{AccessRecorderSlot, SharedMcpAccessRecorder};
+#[cfg(feature = "mcp")]
+use systemprompt::extension::prelude::FactoryError;
+#[cfg(feature = "content")]
+use systemprompt::extension::prelude::MissingDependency;
+#[cfg(any(feature = "content", feature = "mcp"))]
+use systemprompt::extension::prelude::Resolved;
+#[cfg(feature = "mcp")]
+use systemprompt::users::UserRepository;
+#[cfg(feature = "content")]
+use systemprompt_web_content::EnrichmentRepository;
 
 /// The template's web member: schemas, jobs, content providers, governance
 /// providers and the web-root route set.
@@ -23,21 +37,24 @@ impl WebExtension {
     pub const fn new() -> Self {
         Self
     }
+}
 
-    // Why: a load failure is logged and treated as "no config", so link
-    // generation and the content APIs run unconfigured rather than failing
-    // boot.
-    #[must_use]
-    pub fn blog_config(settings: &WebSettings) -> Option<Arc<BlogConfigValidated>> {
-        match BlogConfigValidated::load_for_services(&settings.services_path) {
-            Ok(config) => config,
-            Err(errors) => {
-                tracing::error!(
-                    error = %errors,
-                    "Blog config error: link generation and content APIs will run unconfigured"
-                );
-                None
-            },
-        }
-    }
+#[cfg(feature = "content")]
+pub(crate) fn enrichment_repository(
+    r: &Resolved<'_>,
+) -> Result<EnrichmentRepository, MissingDependency> {
+    Ok(EnrichmentRepository::new(&r.get::<DbPool>()?))
+}
+
+#[cfg(feature = "mcp")]
+pub(crate) fn contribute_mcp_access(c: &mut Contributions<'_>) {
+    c.slot::<AccessRecorderSlot>().recorder(
+        |r: &Resolved<'_>| -> Result<SharedMcpAccessRecorder, FactoryError> {
+            let db = r.get::<DbPool>()?;
+            Ok(Arc::new(crate::mcp_access::ActivityRecorder::new(
+                UserRepository::new(&db),
+                &db.write_pool(),
+            )))
+        },
+    );
 }

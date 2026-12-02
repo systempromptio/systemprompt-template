@@ -9,6 +9,7 @@
 
 use crate::env::AdminEnv;
 use crate::handlers::ssr::page::Console;
+use crate::repositories::AdminRepositories;
 
 pub(crate) mod banner;
 mod form;
@@ -20,7 +21,6 @@ use std::sync::Arc;
 use axum::extract::{Extension, Form, Path, State};
 use axum::http::HeaderMap;
 use axum::response::{Redirect, Response};
-use sqlx::PgPool;
 use systemprompt::ai::AiService;
 
 use crate::error::{AdminError, AdminHtmlResult, AdminResult};
@@ -31,9 +31,7 @@ use crate::handlers::ssr::list_view::SelectOptionView;
 use crate::handlers::ssr::page::Page;
 use crate::handlers::ssr::types::BreadcrumbView;
 use crate::repositories::analysis::inventory_index::InventoryIndex;
-use crate::repositories::analysis::reports::{
-    AnalysisReportRow, find_report, list_reports, render_digest_text,
-};
+use crate::repositories::analysis::reports::{AnalysisReportRow, render_digest_text};
 use crate::services::analysis_report::{ReportJob, generate_report};
 
 use form::{ReportRequestForm, queue, regenerate_form, resolve};
@@ -82,10 +80,10 @@ fn require_console(shell: &Page) -> Result<(), AdminError> {
 pub(crate) async fn page(
     Extension(env): Extension<AdminEnv>,
     shell: Page,
-    State(pool): State<Arc<PgPool>>,
+    State(repos): State<Arc<AdminRepositories>>,
 ) -> AdminHtmlResult<Response> {
     require_console(&shell)?;
-    let rows = list_reports(&pool, HISTORY_LIMIT).await?;
+    let rows = repos.analysis.list_reports(HISTORY_LIMIT).await?;
     let index = InventoryIndex::build(&env, &crate::handlers::shared::get_services_path(&env));
     let context = ReportsPageContext {
         page: "analysis-reports",
@@ -204,25 +202,27 @@ fn report_context(row: &AnalysisReportRow) -> ReportPageContext {
     }
 }
 
-async fn load_report(pool: &PgPool, id: &str) -> Result<AnalysisReportRow, AdminError> {
+async fn load_report(repos: &AdminRepositories, id: &str) -> Result<AnalysisReportRow, AdminError> {
     let id = id.trim();
     if id.is_empty() || id.len() > 64 {
         return Err(AdminError::BadRequest(
             "A report id is required.".to_owned(),
         ));
     }
-    find_report(pool, id)
+    repos
+        .analysis
+        .find_report(id)
         .await?
         .ok_or_else(|| AdminError::NotFound("No report matches that id.".to_owned()))
 }
 
 pub(crate) async fn report_page(
     shell: Page,
-    State(pool): State<Arc<PgPool>>,
+    State(repos): State<Arc<AdminRepositories>>,
     Path(id): Path<String>,
 ) -> AdminHtmlResult<Response> {
     require_console(&shell)?;
-    let row = load_report(&pool, &id).await?;
+    let row = load_report(&repos, &id).await?;
     let context = report_context(&row);
     Ok(crate::handlers::ssr::render_typed_page(
         &shell.engine,
@@ -238,17 +238,17 @@ pub(crate) async fn report_page(
 // widget polls `/status` until the model has answered.
 async fn start(
     env: &AdminEnv,
-    pool: &Arc<PgPool>,
+    repos: &Arc<AdminRepositories>,
     ai: Option<Arc<AiService>>,
     shell: &Page,
     form: &ReportRequestForm,
 ) -> AdminResult<String> {
-    let resolved = resolve(pool, &shell.user, form).await?;
-    let queued = queue(pool, &shell.user, resolved).await?;
-    let row = load_report(pool, &queued.id).await?;
+    let resolved = resolve(repos, &shell.user, form).await?;
+    let queued = queue(repos, &shell.user, resolved).await?;
+    let row = load_report(repos, &queued.id).await?;
     tokio::spawn(generate_report(
         env.clone(),
-        Arc::clone(pool),
+        Arc::clone(repos),
         ai,
         ReportJob {
             requested_by: shell.user.user_id.clone(),
@@ -268,7 +268,7 @@ fn report_redirect(id: &str) -> Redirect {
 // computed at this moment, so the report answers the record as it stood.
 pub(crate) async fn create(
     console: Console,
-    State(pool): State<Arc<PgPool>>,
+    State(repos): State<Arc<AdminRepositories>>,
     Extension(ai): Extension<Option<Arc<AiService>>>,
     headers: HeaderMap,
     Form(form): Form<ReportRequestForm>,
@@ -276,13 +276,13 @@ pub(crate) async fn create(
     let Console { env, page: shell } = console;
     require_console(&shell)?;
     crate::handlers::shared::require_write_origin(&env, &headers)?;
-    let id = start(&env, &pool, ai, &shell, &form).await?;
+    let id = start(&env, &repos, ai, &shell, &form).await?;
     Ok(report_redirect(&id))
 }
 
 pub(crate) async fn regenerate(
     console: Console,
-    State(pool): State<Arc<PgPool>>,
+    State(repos): State<Arc<AdminRepositories>>,
     Extension(ai): Extension<Option<Arc<AiService>>>,
     Path(id): Path<String>,
     headers: HeaderMap,
@@ -290,7 +290,7 @@ pub(crate) async fn regenerate(
     let Console { env, page: shell } = console;
     require_console(&shell)?;
     crate::handlers::shared::require_write_origin(&env, &headers)?;
-    let row = load_report(&pool, &id).await?;
-    let new_id = start(&env, &pool, ai, &shell, &regenerate_form(&row)).await?;
+    let row = load_report(&repos, &id).await?;
+    let new_id = start(&env, &repos, ai, &shell, &regenerate_form(&row)).await?;
     Ok(report_redirect(&new_id))
 }

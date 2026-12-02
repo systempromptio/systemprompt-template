@@ -3,10 +3,10 @@
 //! everything else from `conversation_facts` through the harness session.
 
 use chrono::NaiveDate;
-use sqlx::PgPool;
 use systemprompt::identifiers::UserId;
 
 use super::SkillWindow;
+use crate::repositories::AnalysisRepository;
 
 /// One day of a skill's record.
 #[derive(Debug, Clone, Copy)]
@@ -23,35 +23,71 @@ pub struct SkillDayRow {
     pub completion_avg: Option<f64>,
 }
 
-pub async fn list_skill_daily(
-    pool: &PgPool,
-    window: &SkillWindow,
-    skill: &str,
-) -> Result<Vec<SkillDayRow>, sqlx::Error> {
-    let rows = sqlx::query_file!(
-        "src/repositories/analysis/skills/daily.sql",
-        window.start,
-        window.end,
-        skill,
-        window.subject_ids.as_deref(),
-    )
-    .fetch_all(pool)
-    .await?;
-    Ok(rows
-        .into_iter()
-        .map(|r| SkillDayRow {
-            day: r.day,
-            invocations: r.invocations,
-            users: r.users,
-            sessions: r.sessions,
-            conversations: r.conversations,
-            tokens: r.tokens,
-            cost_microdollars: r.cost_microdollars,
-            errors: r.errors,
-            p95_latency_ms: r.p95_latency_ms,
-            completion_avg: r.completion_avg,
-        })
-        .collect())
+impl AnalysisRepository {
+    pub async fn list_skill_daily(
+        &self,
+        window: &SkillWindow,
+        skill: &str,
+    ) -> Result<Vec<SkillDayRow>, sqlx::Error> {
+        let rows = sqlx::query_file!(
+            "src/repositories/analysis/skills/daily.sql",
+            window.start,
+            window.end,
+            skill,
+            window.subject_ids.as_deref(),
+        )
+        .fetch_all(&self.pool)
+        .await?;
+        Ok(rows
+            .into_iter()
+            .map(|r| SkillDayRow {
+                day: r.day,
+                invocations: r.invocations,
+                users: r.users,
+                sessions: r.sessions,
+                conversations: r.conversations,
+                tokens: r.tokens,
+                cost_microdollars: r.cost_microdollars,
+                errors: r.errors,
+                p95_latency_ms: r.p95_latency_ms,
+                completion_avg: r.completion_avg,
+            })
+            .collect())
+    }
+
+    pub async fn list_skill_breakdown(
+        &self,
+        window: &SkillWindow,
+        skill: &str,
+        by: SkillBreakdownBy,
+    ) -> Result<Vec<SkillBucketRow>, sqlx::Error> {
+        let rows = sqlx::query_file!(
+            "src/repositories/analysis/skills/breakdown.sql",
+            window.start,
+            window.end,
+            skill,
+            window.subject_ids.as_deref(),
+            by.as_str(),
+        )
+        .fetch_all(&self.pool)
+        .await?;
+        Ok(rows
+            .into_iter()
+            .map(|r| SkillBucketRow {
+                label: r.label,
+                user_id: r.user_id,
+                invocations: r.invocations,
+                users: r.users,
+                conversations: r.conversations,
+                tokens: r.tokens,
+                cost_microdollars: r.cost_microdollars,
+                errors: r.errors,
+                p95_latency_ms: r.p95_latency_ms,
+                judged: r.judged,
+                completion_avg: r.completion_avg,
+            })
+            .collect())
+    }
 }
 
 /// The dimension a skill's invocations are split by on its detail page.
@@ -118,38 +154,4 @@ pub struct SkillBucketRow {
     pub p95_latency_ms: Option<f64>,
     pub judged: i64,
     pub completion_avg: Option<f64>,
-}
-
-pub async fn list_skill_breakdown(
-    pool: &PgPool,
-    window: &SkillWindow,
-    skill: &str,
-    by: SkillBreakdownBy,
-) -> Result<Vec<SkillBucketRow>, sqlx::Error> {
-    let rows = sqlx::query_file!(
-        "src/repositories/analysis/skills/breakdown.sql",
-        window.start,
-        window.end,
-        skill,
-        window.subject_ids.as_deref(),
-        by.as_str(),
-    )
-    .fetch_all(pool)
-    .await?;
-    Ok(rows
-        .into_iter()
-        .map(|r| SkillBucketRow {
-            label: r.label,
-            user_id: r.user_id,
-            invocations: r.invocations,
-            users: r.users,
-            conversations: r.conversations,
-            tokens: r.tokens,
-            cost_microdollars: r.cost_microdollars,
-            errors: r.errors,
-            p95_latency_ms: r.p95_latency_ms,
-            judged: r.judged,
-            completion_avg: r.completion_avg,
-        })
-        .collect())
 }

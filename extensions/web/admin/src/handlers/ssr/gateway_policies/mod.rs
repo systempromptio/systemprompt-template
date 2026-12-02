@@ -10,6 +10,7 @@
 //! `gateway_policies` plane until it is exported or overwritten.
 
 use crate::env::AdminEnv;
+use crate::repositories::AdminRepositories;
 
 mod view;
 
@@ -19,20 +20,17 @@ use axum::extract::{Form, Query, State};
 use axum::http::HeaderMap;
 use axum::response::{Redirect, Response};
 use serde::Deserialize;
-use sqlx::PgPool;
 
 use self::view::{GatewayPoliciesPageData, InForce, new_policy_view, policy_view};
-use crate::activity::{self, NewActivity};
+use crate::activity::NewActivity;
 use crate::error::{AdminError, AdminHtmlResult};
 use crate::handlers::shared::require_write_origin;
 use crate::handlers::ssr::page::Page;
 use crate::handlers::ssr::sync_plane::{is_sync_tab, plane_card_by_id, sync_tab};
 use crate::handlers::ssr::types::{BreadcrumbView, TabLinkView};
 use crate::repositories::gateway_policies::form::parse_policy_form;
-use crate::repositories::gateway_policies::month_window_db::refresh_month_windows;
-use crate::repositories::gateway_policies::rows::{
-    PolicyWrite, delete_policy, list_policies, upsert_policy,
-};
+
+use crate::repositories::gateway_policies::rows::PolicyWrite;
 use axum::Extension;
 
 pub(crate) const BASE_URL: &str = "/admin/gateway/policies";
@@ -100,7 +98,7 @@ fn winners(
 pub(crate) async fn gateway_policies_page(
     Extension(env): Extension<AdminEnv>,
     page: Page,
-    State(pool): State<Arc<PgPool>>,
+    State(repos): State<Arc<AdminRepositories>>,
     Query(query): Query<PoliciesQuery>,
 ) -> AdminHtmlResult<Response> {
     require_console(&page)?;
@@ -108,7 +106,7 @@ pub(crate) async fn gateway_policies_page(
     let sync = if on_sync {
         plane_card_by_id(
             &env,
-            &pool,
+            &repos,
             crate::repositories::sync::gateway_policies::PLANE_ID,
             "",
         )
@@ -116,7 +114,11 @@ pub(crate) async fn gateway_policies_page(
     } else {
         None
     };
-    let rows = list_policies(&pool).await.map_err(AdminError::Database)?;
+    let rows = repos
+        .gateway_policies
+        .list_policies()
+        .await
+        .map_err(AdminError::Database)?;
     let today = chrono::Utc::now().date_naive();
     let (win_w, win_s) = winners(&rows);
     let policies = rows
@@ -171,7 +173,7 @@ fn back_with(param: &str, value: &str) -> Redirect {
 pub(crate) async fn save_gateway_policy(
     Extension(env): Extension<AdminEnv>,
     page: Page,
-    State(pool): State<Arc<PgPool>>,
+    State(repos): State<Arc<AdminRepositories>>,
     headers: HeaderMap,
     Form(fields): Form<Vec<(String, String)>>,
 ) -> AdminHtmlResult<Redirect> {
@@ -180,24 +182,29 @@ pub(crate) async fn save_gateway_policy(
         Ok(p) => p,
         Err(e) => return Ok(back_with("error", &e.to_string())),
     };
-    upsert_policy(
-        &pool,
-        &PolicyWrite {
+    repos
+        .gateway_policies
+        .upsert_policy(&PolicyWrite {
             name: &parsed.name,
             spec: &parsed.spec,
             enabled: parsed.enabled,
             priority: parsed.priority,
-        },
-    )
-    .await?;
+        })
+        .await?;
     // Why: a monthly window is saved with its sentinel; the rewrite makes it
     // live on today's value now rather than at the next daily run.
-    refresh_month_windows(&pool, chrono::Utc::now()).await?;
-    activity::record(
-        &pool,
-        NewActivity::gateway_policy_saved(&page.user.user_id, &parsed.name, false),
-    )
-    .await;
+    repos
+        .gateway_policies
+        .refresh_month_windows(chrono::Utc::now())
+        .await?;
+    repos
+        .users
+        .record(NewActivity::gateway_policy_saved(
+            &page.user.user_id,
+            &parsed.name,
+            false,
+        ))
+        .await;
     Ok(back_with("saved", &parsed.name))
 }
 
@@ -210,7 +217,7 @@ pub(crate) struct DeleteForm {
 pub(crate) async fn delete_gateway_policy(
     Extension(env): Extension<AdminEnv>,
     page: Page,
-    State(pool): State<Arc<PgPool>>,
+    State(repos): State<Arc<AdminRepositories>>,
     headers: HeaderMap,
     Form(form): Form<DeleteForm>,
 ) -> AdminHtmlResult<Redirect> {
@@ -219,16 +226,21 @@ pub(crate) async fn delete_gateway_policy(
     if name.is_empty() {
         return Ok(back_with("error", "a policy name is required to delete"));
     }
-    let deleted = delete_policy(&pool, name)
+    let deleted = repos
+        .gateway_policies
+        .delete_policy(name)
         .await
         .map_err(AdminError::Database)?;
     if deleted == 0 {
         return Ok(back_with("error", &format!("no policy named '{name}'")));
     }
-    activity::record(
-        &pool,
-        NewActivity::gateway_policy_saved(&page.user.user_id, name, true),
-    )
-    .await;
+    repos
+        .users
+        .record(NewActivity::gateway_policy_saved(
+            &page.user.user_id,
+            name,
+            true,
+        ))
+        .await;
     Ok(back_with("saved", name))
 }

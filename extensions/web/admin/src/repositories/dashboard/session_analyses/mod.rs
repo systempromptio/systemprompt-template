@@ -1,10 +1,10 @@
 //! Stored AI analyses of completed sessions.
 
-use sqlx::PgPool;
 use sqlx::types::Json;
 use systemprompt::identifiers::{SessionId, UserId};
 
 use crate::handlers::hooks_track::ai_summary::SessionAnalysis;
+use crate::repositories::DashboardRepository;
 use crate::types::session_analysis::{
     BestPracticeItem, EfficiencyMetrics, GoalOutcomeMapping, SkillScores,
 };
@@ -96,42 +96,38 @@ fn prepare_upsert_params(analysis: &SessionAnalysis) -> UpsertParams {
     }
 }
 
-pub async fn insert_session_analysis(
-    pool: &PgPool,
-    session_id: &SessionId,
-    user_id: &UserId,
-    analysis: &SessionAnalysis,
-) {
-    let p = prepare_upsert_params(analysis);
+impl DashboardRepository {
+    pub async fn insert_session_analysis(
+        &self,
+        session_id: &SessionId,
+        user_id: &UserId,
+        analysis: &SessionAnalysis,
+    ) {
+        let p = prepare_upsert_params(analysis);
 
-    tracing::debug!(
-        session_id = %session_id,
-        quality_score = analysis.quality_score,
-        goal_achieved = %analysis.goal_achieved,
-        "Inserting session analysis"
-    );
+        tracing::debug!(
+            session_id = %session_id,
+            quality_score = analysis.quality_score,
+            goal_achieved = %analysis.goal_achieved,
+            "Inserting session analysis"
+        );
 
-    let ids = UpsertAnalysisIds {
-        session_id: session_id.as_str(),
-        user_id: user_id.as_str(),
-    };
-    if let Err(e) = run_upsert_query(pool, &ids, &p).await {
-        tracing::warn!(error = %e, "Failed to insert session analysis");
+        let ids = UpsertAnalysisIds {
+            session_id: session_id.as_str(),
+            user_id: user_id.as_str(),
+        };
+        if let Err(e) = self.run_upsert_query(&ids, &p).await {
+            tracing::warn!(error = %e, "Failed to insert session analysis");
+        }
     }
-}
 
-struct UpsertAnalysisIds<'a> {
-    session_id: &'a str,
-    user_id: &'a str,
-}
-
-async fn run_upsert_query(
-    pool: &PgPool,
-    ids: &UpsertAnalysisIds<'_>,
-    p: &UpsertParams,
-) -> Result<(), sqlx::Error> {
-    let query = sqlx::query!(
-        r"INSERT INTO session_analyses
+    async fn run_upsert_query(
+        &self,
+        ids: &UpsertAnalysisIds<'_>,
+        p: &UpsertParams,
+    ) -> Result<(), sqlx::Error> {
+        let query = sqlx::query!(
+            r"INSERT INTO session_analyses
             (session_id, user_id, title, description, summary, tags,
              goal_achieved, quality_score, outcome, error_analysis,
              skill_assessment, recommendations, skill_scores,
@@ -165,31 +161,37 @@ async fn run_upsert_query(
             plan_mode_used = EXCLUDED.plan_mode_used,
             client_surface = EXCLUDED.client_surface,
             updated_at = NOW()",
-        ids.session_id,
-        ids.user_id,
-        p.title,
-        p.description,
-        p.summary,
-        p.tags,
-        p.goal_achieved,
-        p.quality_score,
-        p.outcome,
-        p.error_analysis,
-        p.skill_assessment,
-        p.recommendations,
-        p.skill_scores_json as _,
-        p.category,
-        p.goal_outcome_map_json as _,
-        p.efficiency_metrics_json as _,
-        p.best_practices_json as _,
-        p.improvement_hints,
-        p.corrections_count,
-        p.duration_minutes,
-        p.total_turns,
-        p.automation_ratio,
-        p.plan_mode_used,
-        p.client_surface,
-    );
-    query.execute(pool).await?;
-    Ok(())
+            ids.session_id,
+            ids.user_id,
+            p.title,
+            p.description,
+            p.summary,
+            p.tags,
+            p.goal_achieved,
+            p.quality_score,
+            p.outcome,
+            p.error_analysis,
+            p.skill_assessment,
+            p.recommendations,
+            p.skill_scores_json as _,
+            p.category,
+            p.goal_outcome_map_json as _,
+            p.efficiency_metrics_json as _,
+            p.best_practices_json as _,
+            p.improvement_hints,
+            p.corrections_count,
+            p.duration_minutes,
+            p.total_turns,
+            p.automation_ratio,
+            p.plan_mode_used,
+            p.client_surface,
+        );
+        query.execute(&self.pool).await?;
+        Ok(())
+    }
+}
+
+struct UpsertAnalysisIds<'a> {
+    session_id: &'a str,
+    user_id: &'a str,
 }

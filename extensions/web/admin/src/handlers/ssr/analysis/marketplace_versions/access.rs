@@ -1,11 +1,11 @@
 //! Who may read which marketplace's version history.
 
-use sqlx::PgPool;
 use systemprompt::identifiers::MarketplaceId;
 
 use crate::error::{AdminError, AdminHtmlResult, AdminResult};
+use crate::repositories::AdminRepositories;
 use crate::repositories::analysis::marketplace_versions::{
-    MarketplaceVersionMetricsRow, VersionWindow, list_marketplace_version_metrics,
+    MarketplaceVersionMetricsRow, VersionWindow,
 };
 use crate::types::UserContext;
 
@@ -35,13 +35,16 @@ pub(crate) const fn may_read_marketplace(
 // Why: a marketplace the caller may not read gets the same not-found as one
 // that was never recorded, so the URL says nothing about which exist.
 pub(super) async fn readable_versions(
-    pool: &PgPool,
+    repos: &AdminRepositories,
     window: VersionWindow,
     marketplace_id: &MarketplaceId,
     user: &UserContext,
 ) -> AdminHtmlResult<Vec<MarketplaceVersionMetricsRow>> {
     let rows = if may_read_marketplace(user, marketplace_id) {
-        list_marketplace_version_metrics(pool, window, marketplace_id).await?
+        repos
+            .analysis
+            .list_marketplace_version_metrics(window, marketplace_id)
+            .await?
     } else {
         Vec::new()
     };

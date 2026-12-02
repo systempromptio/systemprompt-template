@@ -13,12 +13,11 @@
 
 use std::collections::HashMap;
 
-use sqlx::PgPool;
 
-use crate::repositories::people_usage::totals::list_scope_totals;
 use crate::repositories::scope::membership::UNATTRIBUTED;
 
 // Why: the id the remainder row carries, so a caller can split it out by name.
+use crate::repositories::GroupsRepository;
 pub use crate::repositories::scope::membership::UNATTRIBUTED as UNATTRIBUTED_ROW;
 use crate::repositories::scope::{Attribution, ScopeKind};
 
@@ -45,71 +44,75 @@ pub struct GroupUsageRow {
     pub top_model_requests: i64,
 }
 
-// Why: Every group, plus the remainder that belongs to none of them, as one
-// list.
-//
-// The remainder is a row rather than a second return value because that is
-// what it is: under exclusive attribution these rows partition the instance,
-// and the one carrying `UNATTRIBUTED_ROW` completes the partition. Returning
-// it separately would invite a caller to render the groups and drop it, which
-// is precisely how a listing stops adding up.
-pub async fn list_groups_with_usage(
-    pool: &PgPool,
-    window_days: i32,
-) -> Result<Vec<GroupUsageRow>, sqlx::Error> {
-    let totals = list_scope_totals(pool, ScopeKind::Group, Attribution::Exclusive, window_days)
+impl GroupsRepository {
+    // Why: Every group, plus the remainder that belongs to none of them, as one
+    // list.
+    //
+    // The remainder is a row rather than a second return value because that is
+    // what it is: under exclusive attribution these rows partition the instance,
+    // and the one carrying `UNATTRIBUTED_ROW` completes the partition. Returning
+    // it separately would invite a caller to render the groups and drop it, which
+    // is precisely how a listing stops adding up.
+    pub async fn list_groups_with_usage(
+        &self,
+        window_days: i32,
+    ) -> Result<Vec<GroupUsageRow>, sqlx::Error> {
+        let totals = crate::repositories::PeopleUsageRepository {
+            pool: self.pool.clone(),
+        }
+        .list_scope_totals(ScopeKind::Group, Attribution::Exclusive, window_days)
         .await?
         .into_iter()
         .map(|row| (row.scope_id.clone(), row))
         .collect::<HashMap<_, _>>();
 
-    let meta = list_group_metadata(pool, window_days).await?;
+        let meta = self.list_group_metadata(window_days).await?;
 
-    let mut rows: Vec<GroupUsageRow> = meta
-        .into_iter()
-        .map(|mut row| {
-            if let Some(total) = totals.get(&row.id) {
-                row.requests = total.requests;
-                row.tokens = total.tokens;
-                row.cost_microdollars = total.cost_microdollars;
-            }
-            row
-        })
-        .collect();
+        let mut rows: Vec<GroupUsageRow> = meta
+            .into_iter()
+            .map(|mut row| {
+                if let Some(total) = totals.get(&row.id) {
+                    row.requests = total.requests;
+                    row.tokens = total.tokens;
+                    row.cost_microdollars = total.cost_microdollars;
+                }
+                row
+            })
+            .collect();
 
-    let remainder = totals.get(UNATTRIBUTED);
-    rows.push(GroupUsageRow {
-        id: UNATTRIBUTED.to_owned(),
-        name: "Unattributed".to_owned(),
-        description: None,
-        is_system: true,
-        source: "system".to_owned(),
-        member_count: 0,
-        project_count: 0,
-        active_members: 0,
-        requests: remainder.map_or(0, |t| t.requests),
-        tokens: remainder.map_or(0, |t| t.tokens),
-        cost_microdollars: remainder.map_or(0, |t| t.cost_microdollars),
-        top_model: None,
-        top_model_requests: 0,
-    });
-    Ok(rows)
-}
+        let remainder = totals.get(UNATTRIBUTED);
+        rows.push(GroupUsageRow {
+            id: UNATTRIBUTED.to_owned(),
+            name: "Unattributed".to_owned(),
+            description: None,
+            is_system: true,
+            source: "system".to_owned(),
+            member_count: 0,
+            project_count: 0,
+            active_members: 0,
+            requests: remainder.map_or(0, |t| t.requests),
+            tokens: remainder.map_or(0, |t| t.tokens),
+            cost_microdollars: remainder.map_or(0, |t| t.cost_microdollars),
+            top_model: None,
+            top_model_requests: 0,
+        });
+        Ok(rows)
+    }
 
-// Why: two attributions, one row, on purpose.
-//
-// `member_count` and `project_count` read `user_groups`, which is full
-// membership — a person in two groups is in both, because that is what "who is
-// in this group" means. `active_members` and the busiest model read the
-// exclusive membership instead, so that they describe the same traffic as the
-// spend columns beside them; counting a two-group person as active in both
-// would put a number next to a cost that excludes them.
-async fn list_group_metadata(
-    pool: &PgPool,
-    window_days: i32,
-) -> Result<Vec<GroupUsageRow>, sqlx::Error> {
-    let rows = crate::scoped_query!(
-        r#", win AS (
+    // Why: two attributions, one row, on purpose.
+    //
+    // `member_count` and `project_count` read `user_groups`, which is full
+    // membership — a person in two groups is in both, because that is what "who is
+    // in this group" means. `active_members` and the busiest model read the
+    // exclusive membership instead, so that they describe the same traffic as the
+    // spend columns beside them; counting a two-group person as active in both
+    // would put a number next to a cost that excludes them.
+    async fn list_group_metadata(
+        &self,
+        window_days: i32,
+    ) -> Result<Vec<GroupUsageRow>, sqlx::Error> {
+        let rows = crate::scoped_query!(
+            r#", win AS (
                SELECT w.user_id, w.model
                FROM ai_requests w
                WHERE w.created_at >= NOW() - make_interval(days => $3)
@@ -155,30 +158,31 @@ async fn list_group_metadata(
            LEFT JOIN model_rank ON model_rank.scope_id = g.id AND model_rank.rn = 1
            ORDER BY g.is_system, g.name
            LIMIT $4"#,
-        ScopeKind::Group.as_str(),
-        Attribution::Exclusive.is_exclusive(),
-        window_days,
-        MAX_GROUPS
-    )
-    .fetch_all(pool)
-    .await?;
+            ScopeKind::Group.as_str(),
+            Attribution::Exclusive.is_exclusive(),
+            window_days,
+            MAX_GROUPS
+        )
+        .fetch_all(&self.pool)
+        .await?;
 
-    Ok(rows
-        .into_iter()
-        .map(|row| GroupUsageRow {
-            id: row.id,
-            name: row.name,
-            description: row.description,
-            is_system: row.is_system,
-            source: row.source,
-            member_count: row.member_count,
-            project_count: row.project_count,
-            active_members: row.active_members,
-            requests: 0,
-            tokens: 0,
-            cost_microdollars: 0,
-            top_model: row.top_model,
-            top_model_requests: row.top_model_requests,
-        })
-        .collect())
+        Ok(rows
+            .into_iter()
+            .map(|row| GroupUsageRow {
+                id: row.id,
+                name: row.name,
+                description: row.description,
+                is_system: row.is_system,
+                source: row.source,
+                member_count: row.member_count,
+                project_count: row.project_count,
+                active_members: row.active_members,
+                requests: 0,
+                tokens: 0,
+                cost_microdollars: 0,
+                top_model: row.top_model,
+                top_model_requests: row.top_model_requests,
+            })
+            .collect())
+    }
 }

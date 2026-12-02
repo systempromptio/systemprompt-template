@@ -14,10 +14,10 @@
 //! reshaped by its own arguments is the only form in which that is safe.
 
 use chrono::{DateTime, Utc};
-use sqlx::PgPool;
 use systemprompt::identifiers::UserId;
 
 use super::STALE_AFTER_DAYS;
+use crate::repositories::DevicesRepository;
 
 #[derive(Debug, Clone)]
 pub struct BridgeUserSessionsRow {
@@ -60,14 +60,15 @@ fn stale_days() -> i32 {
     i32::try_from(STALE_AFTER_DAYS).unwrap_or(7)
 }
 
-pub async fn list_bridge_users_paged(
-    pool: &PgPool,
-    query: SessionQuery<'_>,
-) -> Result<(Vec<BridgeUserSessionsRow>, i64), sqlx::Error> {
-    let days = stale_days();
-    let rows = sqlx::query_as!(
-        BridgeUserSessionsRow,
-        r#"SELECT b.user_id AS "user_id!: UserId", u.name AS "user_name!",
+impl DevicesRepository {
+    pub async fn list_bridge_users_paged(
+        &self,
+        query: SessionQuery<'_>,
+    ) -> Result<(Vec<BridgeUserSessionsRow>, i64), sqlx::Error> {
+        let days = stale_days();
+        let rows = sqlx::query_as!(
+            BridgeUserSessionsRow,
+            r#"SELECT b.user_id AS "user_id!: UserId", u.name AS "user_name!",
                   COUNT(DISTINCT b.hostname) AS "hosts!",
                   COUNT(*) AS "sessions!",
                   MAX(b.bridge_version) AS "latest_version!",
@@ -103,43 +104,43 @@ pub async fn list_bridge_users_paged(
                    THEN MAX(b.bridge_version) END ASC,
               b.user_id
             LIMIT $5 OFFSET $6"#,
-        days,
-        query.stale_only,
-        query.sort,
-        query.dir,
-        query.limit,
-        query.offset,
-    )
-    .fetch_all(pool)
-    .await?;
+            days,
+            query.stale_only,
+            query.sort,
+            query.dir,
+            query.limit,
+            query.offset,
+        )
+        .fetch_all(&self.pool)
+        .await?;
 
-    let total = sqlx::query_scalar!(
-        r#"SELECT COUNT(DISTINCT b.user_id) AS "total!"
+        let total = sqlx::query_scalar!(
+            r#"SELECT COUNT(DISTINCT b.user_id) AS "total!"
              FROM bridge_sessions b
             WHERE NOT $2::BOOLEAN
                OR b.last_heartbeat_at < NOW() - make_interval(days => $1)"#,
-        days,
-        query.stale_only,
-    )
-    .fetch_one(pool)
-    .await?;
+            days,
+            query.stale_only,
+        )
+        .fetch_one(&self.pool)
+        .await?;
 
-    Ok((rows, total))
-}
+        Ok((rows, total))
+    }
 
-// Why: one row per machine, not per session. The machine's identity is the
-// most recent session's (version, OS, heartbeat), because that is the state
-// the bridge is in now; the totals are summed over every session, because a
-// restart does not un-forward the requests that went before it.
-pub async fn list_bridge_hosts_for_users(
-    pool: &PgPool,
-    user_ids: &[String],
-    stale_only: bool,
-) -> Result<Vec<BridgeHostRow>, sqlx::Error> {
-    let days = stale_days();
-    sqlx::query_as!(
-        BridgeHostRow,
-        r#"SELECT h.user_id AS "user_id!: UserId", h.hostname AS "hostname!",
+    // Why: one row per machine, not per session. The machine's identity is the
+    // most recent session's (version, OS, heartbeat), because that is the state
+    // the bridge is in now; the totals are summed over every session, because a
+    // restart does not un-forward the requests that went before it.
+    pub async fn list_bridge_hosts_for_users(
+        &self,
+        user_ids: &[String],
+        stale_only: bool,
+    ) -> Result<Vec<BridgeHostRow>, sqlx::Error> {
+        let days = stale_days();
+        sqlx::query_as!(
+            BridgeHostRow,
+            r#"SELECT h.user_id AS "user_id!: UserId", h.hostname AS "hostname!",
                   l.os AS "os!", l.bridge_version AS "bridge_version!",
                   l.started_at AS "started_at!",
                   l.last_heartbeat_at AS "last_heartbeat_at!",
@@ -163,35 +164,37 @@ pub async fn list_bridge_hosts_for_users(
                             ORDER BY b.last_heartbeat_at DESC
                             LIMIT 1) l ON TRUE
             ORDER BY h.user_id, l.last_heartbeat_at DESC, h.hostname"#,
-        days,
-        user_ids,
-        stale_only,
-    )
-    .fetch_all(pool)
-    .await
-}
+            days,
+            user_ids,
+            stale_only,
+        )
+        .fetch_all(&self.pool)
+        .await
+    }
 
-#[derive(Debug, Clone)]
-pub struct VersionCount {
-    pub bridge_version: String,
-    pub devices: i64,
-}
-
-// Why: the histogram counts machines, not sessions, for the same reason the
-// table does — a laptop restarted three times is one machine to upgrade. It
-// is capped because it is a shape, not an inventory: a fleet mid-rollout has
-// two or three versions that matter and a long tail nobody has touched.
-pub async fn list_version_counts(pool: &PgPool) -> Result<Vec<VersionCount>, sqlx::Error> {
-    sqlx::query_as!(
-        VersionCount,
-        r#"SELECT bridge_version AS "bridge_version!", COUNT(*) AS "devices!"
+    // Why: the histogram counts machines, not sessions, for the same reason the
+    // table does — a laptop restarted three times is one machine to upgrade. It
+    // is capped because it is a shape, not an inventory: a fleet mid-rollout has
+    // two or three versions that matter and a long tail nobody has touched.
+    pub async fn list_version_counts(&self) -> Result<Vec<VersionCount>, sqlx::Error> {
+        sqlx::query_as!(
+            VersionCount,
+            r#"SELECT bridge_version AS "bridge_version!", COUNT(*) AS "devices!"
              FROM (SELECT DISTINCT ON (user_id, hostname) bridge_version
                      FROM bridge_sessions
                     ORDER BY user_id, hostname, last_heartbeat_at DESC) latest
             GROUP BY bridge_version
             ORDER BY COUNT(*) DESC, bridge_version DESC
             LIMIT 12"#
-    )
-    .fetch_all(pool)
-    .await
+        )
+        .fetch_all(&self.pool)
+        .await
+    }
+}
+
+
+#[derive(Debug, Clone)]
+pub struct VersionCount {
+    pub bridge_version: String,
+    pub devices: i64,
 }

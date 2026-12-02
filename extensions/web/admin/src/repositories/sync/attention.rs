@@ -9,9 +9,9 @@
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 use serde::Serialize;
-use sqlx::PgPool;
 
-use super::history::{KeptReview, list_kept_reviews};
+use super::history::KeptReview;
+use crate::repositories::SyncRepository;
 use crate::repositories::access_control::drift::DriftReport;
 use crate::repositories::access_control::review::{EntityReview, review_entities};
 
@@ -76,9 +76,11 @@ pub fn split_reviews(reviews: Vec<EntityReview>, kept: &[KeptReview]) -> ReviewS
     split
 }
 
-pub async fn reviews_for(pool: &PgPool, drift: &DriftReport) -> Result<ReviewSplit, sqlx::Error> {
-    let kept = list_kept_reviews(pool).await?;
-    let split = split_reviews(review_entities(drift), &kept);
-    record_access_attention(split.pending.len());
-    Ok(split)
+impl SyncRepository {
+    pub async fn reviews_for(&self, drift: &DriftReport) -> Result<ReviewSplit, sqlx::Error> {
+        let kept = self.list_kept_reviews().await?;
+        let split = split_reviews(review_entities(drift), &kept);
+        record_access_attention(split.pending.len());
+        Ok(split)
+    }
 }

@@ -8,12 +8,12 @@
 //! migration, so these tests own the whole result set.
 
 use chrono::{Duration, Utc};
-use systemprompt_web_admin::repositories::analytics::content_rollup::aggregate_engagement_stats;
+
 
 use template_test_common::TempDb;
 use template_test_common::seed::unique;
 
-pub async fn insert_content(pool: &sqlx::PgPool, id: &str, slug: &str, source_id: &str) {
+pub(crate) async fn insert_content(pool: &sqlx::PgPool, id: &str, slug: &str, source_id: &str) {
     sqlx::query(
         "INSERT INTO markdown_content
              (id, slug, title, description, body, author, published_at, keywords,
@@ -75,7 +75,9 @@ async fn aggregate_engagement_stats_is_empty_with_no_events() {
         return;
     };
 
-    let rows = aggregate_engagement_stats(&db.pool)
+    let rows = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool)
+        .analytics
+        .aggregate_engagement_stats()
         .await
         .expect("aggregate");
 
@@ -90,7 +92,9 @@ async fn aggregate_engagement_stats_matches_blog_urls() {
     };
     let id = seed_one(&db.pool, "blog", "/blog/").await;
 
-    let rows = aggregate_engagement_stats(&db.pool)
+    let rows = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool)
+        .analytics
+        .aggregate_engagement_stats()
         .await
         .expect("aggregate");
 
@@ -107,7 +111,9 @@ async fn aggregate_engagement_stats_matches_documentation_urls() {
     };
     let id = seed_one(&db.pool, "documentation", "/documentation/").await;
 
-    let rows = aggregate_engagement_stats(&db.pool)
+    let rows = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool)
+        .analytics
+        .aggregate_engagement_stats()
         .await
         .expect("aggregate");
 
@@ -123,7 +129,9 @@ async fn aggregate_engagement_stats_matches_playbook_urls() {
     };
     let id = seed_one(&db.pool, "playbooks", "/playbooks/").await;
 
-    let rows = aggregate_engagement_stats(&db.pool)
+    let rows = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool)
+        .analytics
+        .aggregate_engagement_stats()
         .await
         .expect("aggregate");
 
@@ -139,7 +147,9 @@ async fn aggregate_engagement_stats_matches_legal_urls() {
     };
     let id = seed_one(&db.pool, "legal", "/legal/").await;
 
-    let rows = aggregate_engagement_stats(&db.pool)
+    let rows = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool)
+        .analytics
+        .aggregate_engagement_stats()
         .await
         .expect("aggregate");
 
@@ -166,7 +176,9 @@ async fn aggregate_engagement_stats_ignores_a_url_whose_prefix_is_not_a_content_
     )
     .await;
 
-    let rows = aggregate_engagement_stats(&db.pool)
+    let rows = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool)
+        .analytics
+        .aggregate_engagement_stats()
         .await
         .expect("aggregate");
 
@@ -208,7 +220,9 @@ async fn aggregate_engagement_stats_counts_unique_visitors_and_windows_separatel
     )
     .await;
 
-    let rows = aggregate_engagement_stats(&db.pool)
+    let rows = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool)
+        .analytics
+        .aggregate_engagement_stats()
         .await
         .expect("aggregate");
 
@@ -245,7 +259,9 @@ async fn aggregate_engagement_stats_excludes_zero_duration_hits_from_the_view_co
     )
     .await;
 
-    let rows = aggregate_engagement_stats(&db.pool)
+    let rows = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool)
+        .analytics
+        .aggregate_engagement_stats()
         .await
         .expect("aggregate");
 

@@ -8,9 +8,7 @@
 //! the sentinel is excluded from the conversation count alone.
 
 use chrono::{Duration, Utc};
-use systemprompt_web_admin::repositories::users::usage::{
-    CONVERSATION_WINDOW_DAYS, get_conversation_summary, list_top_models,
-};
+use systemprompt_web_admin::repositories::users::usage::CONVERSATION_WINDOW_DAYS;
 
 use template_test_common::TempDb;
 use template_test_common::seed::{
@@ -36,7 +34,9 @@ async fn legacy_context_requests_count_as_requests_but_not_as_conversations() {
     legacy.context_id = Some(LEGACY_CONTEXT_ID);
     insert_request(&db.pool, &legacy).await;
 
-    let summary = get_conversation_summary(&db.pool, &user)
+    let summary = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool)
+        .users
+        .get_conversation_summary(&user)
         .await
         .expect("query succeeds");
 
@@ -59,7 +59,9 @@ async fn the_recent_list_never_links_to_the_legacy_sentinel() {
     legacy.context_id = Some(LEGACY_CONTEXT_ID);
     insert_request(&db.pool, &legacy).await;
 
-    let summary = get_conversation_summary(&db.pool, &user)
+    let summary = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool)
+        .users
+        .get_conversation_summary(&user)
         .await
         .expect("query succeeds");
 
@@ -81,7 +83,9 @@ async fn the_summary_covers_only_its_declared_window() {
     old.created_at = Utc::now() - Duration::days(i64::from(CONVERSATION_WINDOW_DAYS) + 5);
     insert_request(&db.pool, &old).await;
 
-    let summary = get_conversation_summary(&db.pool, &user)
+    let summary = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool)
+        .users
+        .get_conversation_summary(&user)
         .await
         .expect("query succeeds");
 
@@ -94,6 +98,7 @@ async fn top_models_with_no_window_covers_traffic_the_windowed_call_drops() {
     let Some(db) = TempDb::create().await else {
         return;
     };
+    let repos = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool);
     let user = insert_user(&db.pool, &unique("user"), &unclaimed_email("convmod")).await;
     let context = new_context_id();
     let mut old = RequestSpec::completed(&unique("req"), &user);
@@ -101,10 +106,14 @@ async fn top_models_with_no_window_covers_traffic_the_windowed_call_drops() {
     old.created_at = Utc::now() - Duration::days(i64::from(CONVERSATION_WINDOW_DAYS) + 5);
     insert_request(&db.pool, &old).await;
 
-    let windowed = list_top_models(&db.pool, &user, Some(CONVERSATION_WINDOW_DAYS), 5)
+    let windowed = repos
+        .users
+        .list_top_models(&user, Some(CONVERSATION_WINDOW_DAYS), 5)
         .await
         .expect("query succeeds");
-    let lifetime = list_top_models(&db.pool, &user, None, 5)
+    let lifetime = repos
+        .users
+        .list_top_models(&user, None, 5)
         .await
         .expect("query succeeds");
 

@@ -7,7 +7,7 @@ name: UI
 #
 #   Linux, macOS, Windows  the Rune pin gate and the UX gates U4 ratchet, U6
 #                          and U11 (Linux), check (and, on Linux, check with
-#                          every feature, clippy and rustfmt), the headless tree
+#                          every feature), the headless tree
 #                          test, the desktop host built and launched for a few
 #                          seconds, then stopped (Linux under Xvfb)
 #   Linux, snapshot        in the pinned headless image
@@ -27,6 +27,9 @@ name: UI
 #                          self-test and its run over every flow (U1, U2,
 #                          U4), whose log ends with the measured budgets in
 #                          budgets.json's shape, to paste when freezing them
+#
+# Clippy, rustdoc and rustfmt over this workspace run in gates.yml (lint-apart
+# and static), so the Gates passed context covers them.
 #
 # Rune is a git dependency on the one rev extensions/ui/rune.lock-rev names,
 # fetched from its public repository. No job reads a secret or stores an
@@ -117,14 +120,6 @@ jobs:
         if: runner.os == 'Linux'
         run: bash scripts/ui/cargo.sh check --all-features
         timeout-minutes: 45
-      - name: Clippy, warnings as errors (Linux)
-        if: runner.os == 'Linux'
-        run: bash scripts/ui/cargo.sh clippy
-        timeout-minutes: 45
-      - name: Format, under the template's nightly (Linux)
-        if: runner.os == 'Linux'
-        run: rustup toolchain install && bash scripts/ui/cargo.sh fmt-check
-        timeout-minutes: 10
       - name: Tests (the headless element-tree test among them)
         run: bash scripts/ui/cargo.sh test
         timeout-minutes: 30

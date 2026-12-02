@@ -6,7 +6,6 @@ use axum::Json;
 use axum::extract::{Extension, State};
 use axum::response::{IntoResponse, Response};
 use serde::Serialize;
-use sqlx::PgPool;
 #[cfg(feature = "agents")]
 use systemprompt::identifiers::ContextId;
 
@@ -16,6 +15,7 @@ use crate::error::{AdminError, AdminHtmlResult, AdminResult};
 use crate::handlers::ssr::format::{format_cost, relative_time};
 use crate::handlers::ssr::ssr_helpers::render_typed_page;
 use crate::handlers::ssr::types::BreadcrumbView;
+use crate::repositories::AdminRepositories;
 #[cfg(feature = "agents")]
 use crate::repositories::users::usage::{ConversationSummary, RecentConversation};
 use crate::services::bridge_profile::{self, BridgeProfilePageData};
@@ -107,9 +107,9 @@ pub(crate) async fn profile_page(
     Extension(user_ctx): Extension<UserContext>,
     Extension(mkt_ctx): Extension<MarketplaceContext>,
     Extension(engine): Extension<AdminTemplateEngine>,
-    State(pool): State<Arc<PgPool>>,
+    State(repos): State<Arc<AdminRepositories>>,
 ) -> AdminHtmlResult<Response> {
-    let data = bridge_profile::build_bridge_profile_data(&env, pool, &user_ctx).await?;
+    let data = bridge_profile::build_bridge_profile_data(&env, repos, &user_ctx).await?;
     let view = ProfilePageView {
         #[cfg(feature = "gateway")]
         models_count: data.usage.top_models.len(),
@@ -133,10 +133,10 @@ pub(crate) async fn profile_page(
 pub(crate) async fn issue_bridge_code(
     Extension(env): Extension<AdminEnv>,
     Extension(user_ctx): Extension<UserContext>,
-    State(pool): State<Arc<PgPool>>,
+    State(repos): State<Arc<AdminRepositories>>,
 ) -> AdminResult<Response> {
     let (_, gateway_url) = bridge_profile::read_config_strings(&env);
-    let block = bridge_profile::issue_bridge_connect(&pool, &user_ctx, gateway_url.as_deref())
+    let block = bridge_profile::issue_bridge_connect(&repos, &user_ctx, gateway_url.as_deref())
         .await
         // Why: Unavailable, not Internal — the usual cause is no configured
         // gateway URL, a deployment state rather than a server fault, and the

@@ -13,7 +13,7 @@ fn extend(mut data: serde_json::Value) -> serde_json::Value {
     let items: Vec<serde_json::Value> = vec![];
     // OrgUrlExtender never reads the per-source config, so an empty mapping
     // exercises it fully.
-    let config = Default::default();
+    let config = serde_yaml::Value::Null;
     let erased = systemprompt::traits::Dependencies::new();
     let ctx = ExtenderContext::builder(&item, &items, &config, &web, &erased).build();
 

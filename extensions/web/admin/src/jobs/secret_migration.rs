@@ -46,10 +46,13 @@ async fn execute_inner(ctx: &JobContext) -> Result<JobResult, JobError> {
     let db = ctx.get::<DbPool>()?;
 
     let pool = db.pool();
+    let repos = crate::repositories::AdminRepositories::new(&pool);
 
     let actor_user = &ctx.actor().user_id;
 
-    let rows = secret_migration::list_unencrypted_secrets(pool.as_ref())
+    let rows = repos
+        .secrets
+        .list_unencrypted_secrets()
         .await
         .map_err(MarketplaceError::from)?;
 
@@ -60,7 +63,8 @@ async fn execute_inner(ctx: &JobContext) -> Result<JobResult, JobError> {
             .with_duration(duration_ms));
     }
 
-    let (success_count, error_count) = migrate_secrets(&pool, &rows, cipher, actor_user).await;
+    let (success_count, error_count) =
+        migrate_secrets(&pool, &repos, &rows, cipher, actor_user).await;
 
     let duration_ms = u64::try_from(start.elapsed().as_millis()).unwrap_or(u64::MAX);
 
@@ -79,6 +83,7 @@ async fn execute_inner(ctx: &JobContext) -> Result<JobResult, JobError> {
 
 async fn migrate_secrets(
     pool: &std::sync::Arc<sqlx::PgPool>,
+    repos: &crate::repositories::AdminRepositories,
     rows: &[secret_migration::UnencryptedSecret],
     cipher: &dyn MemberCipher,
     actor: &UserId,
@@ -87,7 +92,7 @@ async fn migrate_secrets(
     let mut error_count = 0u64;
 
     for row in rows {
-        let result = encrypt_and_store_secret(pool, row, cipher, actor).await;
+        let result = encrypt_and_store_secret(pool, repos, row, cipher, actor).await;
 
         match result {
             Ok(()) => {
@@ -106,6 +111,7 @@ async fn migrate_secrets(
 
 async fn encrypt_and_store_secret(
     pool: &std::sync::Arc<sqlx::PgPool>,
+    repos: &crate::repositories::AdminRepositories,
     row: &secret_migration::UnencryptedSecret,
     cipher: &dyn MemberCipher,
     actor: &UserId,
@@ -115,20 +121,17 @@ async fn encrypt_and_store_secret(
     let nonce = secret_crypto::generate_nonce();
     let encrypted = secret_crypto::encrypt(&dek, &nonce, row.var_value.as_bytes())?;
 
-    let key_version = secret_migration::get_key_version(pool.as_ref(), &row.user_id).await;
+    let key_version = repos.secrets.get_key_version(&row.user_id).await;
 
-    secret_migration::update_encrypted_value(
-        pool.as_ref(),
-        &row.id,
-        &encrypted,
-        nonce.as_slice(),
-        key_version,
-    )
-    .await?;
+    repos
+        .secrets
+        .update_encrypted_value(&row.id, &encrypted, nonce.as_slice(), key_version)
+        .await?;
 
-    if let Err(e) =
-        secret_migration::insert_migration_audit(pool.as_ref(), &row.user_id, &row.var_name, actor)
-            .await
+    if let Err(e) = repos
+        .secrets
+        .insert_migration_audit(&row.user_id, &row.var_name, actor)
+        .await
     {
         tracing::warn!(error = %e, user_id = %row.user_id, var_name = %row.var_name, "failed to record secret migration audit");
     }

@@ -4,12 +4,12 @@ use std::sync::Arc;
 
 use axum::Router;
 use axum::routing::get;
-use sqlx::PgPool;
 
 use crate::handlers;
+use crate::repositories::AdminRepositories;
 use crate::routes::admin_groups;
 
-pub(super) fn build_admin_read_routes_inner(read_pool: &Arc<PgPool>) -> Router {
+pub(super) fn build_admin_read_routes_inner(read_pool: &Arc<AdminRepositories>) -> Router {
     let routes = Router::new()
         .route("/dashboard", get(handlers::dashboard_handler))
         .route("/users", get(handlers::list_users_handler))
@@ -71,7 +71,7 @@ pub(super) fn build_admin_read_routes_inner(read_pool: &Arc<PgPool>) -> Router {
 }
 
 #[cfg(feature = "gateway")]
-fn gateway_read_routes() -> Router<Arc<PgPool>> {
+fn gateway_read_routes() -> Router<Arc<AdminRepositories>> {
     Router::new()
         .route("/gateway", get(handlers::get_gateway_handler))
         .route(

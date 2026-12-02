@@ -1,17 +1,18 @@
 //! Session and engagement KPI shapes for the traffic page.
 
-use sqlx::PgPool;
 
+use crate::repositories::DashboardRepository;
 use crate::types::TrafficKpis;
 
-pub(super) async fn get_traffic_kpis(
-    pool: &PgPool,
-    interval: &str,
-    prev_interval: &str,
-) -> Result<TrafficKpis, sqlx::Error> {
-    let sessions = sqlx::query_as!(
-        SessionKpis,
-        r#"SELECT
+impl DashboardRepository {
+    pub(super) async fn get_traffic_kpis(
+        &self,
+        interval: &str,
+        prev_interval: &str,
+    ) -> Result<TrafficKpis, sqlx::Error> {
+        let sessions = sqlx::query_as!(
+            SessionKpis,
+            r#"SELECT
             COUNT(*) FILTER (
                 WHERE started_at >= NOW() - $1::text::interval
                 AND NOT is_bot AND NOT is_scanner
@@ -27,13 +28,13 @@ pub(super) async fn get_traffic_kpis(
             )::BIGINT AS "previous_sessions!"
         FROM user_sessions
         WHERE started_at >= NOW() - $2::text::interval"#,
-        interval,
-        prev_interval,
-    )
-    .fetch_one(pool)
-    .await?;
+            interval,
+            prev_interval,
+        )
+        .fetch_one(&self.pool)
+        .await?;
 
-    let engagement = sqlx::query_as!(
+        let engagement = sqlx::query_as!(
         EngagementKpis,
         r#"SELECT
             COUNT(*) FILTER (WHERE created_at >= NOW() - $1::text::interval AND time_on_page_ms > 0)::BIGINT AS "current_page_views!",
@@ -50,21 +51,22 @@ pub(super) async fn get_traffic_kpis(
         interval,
         prev_interval,
     )
-    .fetch_one(pool)
+    .fetch_one(&self.pool)
     .await?;
 
-    Ok(TrafficKpis {
-        sessions_current: sessions.current_sessions,
-        sessions_previous: sessions.previous_sessions,
-        page_views_current: engagement.current_page_views,
-        page_views_previous: engagement.previous_page_views,
-        avg_time_ms_current: engagement.current_avg_time_ms,
-        avg_time_ms_previous: engagement.previous_avg_time_ms,
-        avg_scroll_current: engagement.current_avg_scroll,
-        avg_scroll_previous: engagement.previous_avg_scroll,
-        unique_visitors_current: engagement.current_unique_visitors,
-        unique_visitors_previous: engagement.previous_unique_visitors,
-    })
+        Ok(TrafficKpis {
+            sessions_current: sessions.current_sessions,
+            sessions_previous: sessions.previous_sessions,
+            page_views_current: engagement.current_page_views,
+            page_views_previous: engagement.previous_page_views,
+            avg_time_ms_current: engagement.current_avg_time_ms,
+            avg_time_ms_previous: engagement.previous_avg_time_ms,
+            avg_scroll_current: engagement.current_avg_scroll,
+            avg_scroll_previous: engagement.previous_avg_scroll,
+            unique_visitors_current: engagement.current_unique_visitors,
+            unique_visitors_previous: engagement.previous_unique_visitors,
+        })
+    }
 }
 
 #[derive(Debug, sqlx::FromRow)]

@@ -6,10 +6,7 @@ use serde::Deserialize;
 
 use crate::error::AdminResult;
 use crate::export::model::{Cell, CellKind, Column, DataSet, ExportContext, Table, Window};
-use crate::repositories;
-use crate::repositories::analysis::skills::{
-    SkillFactRow, SkillListFilter, SkillWindow, list_skill_facts,
-};
+use crate::repositories::analysis::skills::{SkillFactRow, SkillListFilter, SkillWindow};
 use crate::repositories::scope::ScopeRequest;
 use crate::types::UserContext;
 use systemprompt::identifiers::{MarketplaceId, PluginId};
@@ -62,7 +59,7 @@ pub(super) async fn window(ctx: &ExportContext<'_>) -> AdminResult<SkillWindow> 
     let w = ctx.window()?;
     let q: ScopeQuery = ctx.query()?;
     let request = ScopeRequest::from_query(ctx.user, q.group.as_deref(), q.project.as_deref());
-    let scope = repositories::scope::membership::get_subject_scope(ctx.pool, &request).await?;
+    let scope = ctx.repos.scope.get_subject_scope(&request).await?;
     Ok(SkillWindow {
         start: w.from,
         end: w.to,
@@ -187,20 +184,22 @@ impl DataSet for Skills {
     }
     async fn load(&self, ctx: &ExportContext<'_>) -> AdminResult<Table> {
         let picked: SkillIdsQuery = ctx.query()?;
-        let rows = list_skill_facts(
-            ctx.pool,
-            &window(ctx).await?,
-            &SkillListFilter {
-                limit: ctx.limit,
-                skills: picked.skills(),
-                marketplace_id: trimmed(picked.marketplace.as_deref()).map(MarketplaceId::new),
-                client_kind: trimmed(picked.client.as_deref()),
-                search: trimmed(picked.search.as_deref())
-                    .or_else(|| trimmed(picked.skill.as_deref())),
-                ..SkillListFilter::default()
-            },
-        )
-        .await?;
+        let rows = ctx
+            .repos
+            .analysis
+            .list_skill_facts(
+                &window(ctx).await?,
+                &SkillListFilter {
+                    limit: ctx.limit,
+                    skills: picked.skills(),
+                    marketplace_id: trimmed(picked.marketplace.as_deref()).map(MarketplaceId::new),
+                    client_kind: trimmed(picked.client.as_deref()),
+                    search: trimmed(picked.search.as_deref())
+                        .or_else(|| trimmed(picked.skill.as_deref())),
+                    ..SkillListFilter::default()
+                },
+            )
+            .await?;
         let total = rows.first().map_or(0, |r| r.total);
         Ok(Table {
             rows: rows.iter().map(skill_row).collect(),

@@ -1,6 +1,5 @@
 //! `repositories::jobs` — the scheduled-job rows the governance pages show.
 
-use systemprompt_web_admin::repositories::jobs::list_jobs;
 
 use template_test_common::TempDb;
 use template_test_common::seed::unique;
@@ -28,7 +27,11 @@ async fn list_jobs_returns_the_registered_jobs_by_name() {
     insert_job(&db.pool, "zzz_last_job", true).await;
     insert_job(&db.pool, "aaa_first_job", true).await;
 
-    let jobs = list_jobs(&db.pool).await.expect("list jobs");
+    let jobs = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool)
+        .jobs
+        .list_jobs()
+        .await
+        .expect("list jobs");
 
     let names: Vec<&str> = jobs.iter().map(|j| j.job_name.as_str()).collect();
     let first = names
@@ -52,7 +55,11 @@ async fn list_jobs_carries_the_last_run_outcome() {
     let name = unique("job_name");
     insert_job(&db.pool, &name, true).await;
 
-    let jobs = list_jobs(&db.pool).await.expect("list jobs");
+    let jobs = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool)
+        .jobs
+        .list_jobs()
+        .await
+        .expect("list jobs");
 
     let job = jobs
         .iter()
@@ -76,7 +83,11 @@ async fn list_jobs_includes_disabled_jobs() {
     let name = unique("job_name");
     insert_job(&db.pool, &name, false).await;
 
-    let jobs = list_jobs(&db.pool).await.expect("list jobs");
+    let jobs = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool)
+        .jobs
+        .list_jobs()
+        .await
+        .expect("list jobs");
 
     let job = jobs
         .iter()
@@ -103,7 +114,11 @@ async fn list_jobs_reports_a_failure_message() {
     .await
     .expect("record a failure");
 
-    let jobs = list_jobs(&db.pool).await.expect("list jobs");
+    let jobs = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool)
+        .jobs
+        .list_jobs()
+        .await
+        .expect("list jobs");
 
     let job = jobs
         .iter()

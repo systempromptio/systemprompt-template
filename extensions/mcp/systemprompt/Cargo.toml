@@ -30,7 +30,6 @@ tracing.workspace = true
 shell-words.workspace = true
 chrono.workspace = true
 
-systemprompt-mcp-shared.workspace = true
 
 [lints]
 workspace = true

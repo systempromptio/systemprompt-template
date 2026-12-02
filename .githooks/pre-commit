@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Tracked pre-commit hook. Enable with `just init-hooks` (sets core.hooksPath).
 #
-# Fast checks only (<5s): the core-pin guard, formatting of staged Rust
-# files, and the two cheapest source gates. The full gate is `just verify`;
-# CI (gates.yml) re-runs it on every push to next.
+# Fast checks only: the core-pin guard, formatting of every workspace when a
+# Rust file is staged, and the two cheapest source gates. The full gate is
+# `just verify`; CI (gates.yml) re-runs it on every push to next and future.
 set -euo pipefail
 
 # ── Guardrail: core is committed as git dependencies on one rev
@@ -38,22 +38,11 @@ if (( ${#violations[@]} > 0 )); then
   exit 1
 fi
 
-# ── Formatting (whole-tree fmt check is still fast), every workspace.
-if git diff --cached --name-only | grep -q '\.rs$'; then
-  if ! cargo fmt --all -- --check >/dev/null 2>&1 \
-     || ! cargo fmt --manifest-path tests/Cargo.toml --all -- --check >/dev/null 2>&1 \
-     || ! cargo fmt --manifest-path extensions/mobile/core/Cargo.toml --all -- --check >/dev/null 2>&1; then
-    echo "✗ pre-commit blocked: cargo fmt --check fails. Run 'cargo fmt --all' (and with --manifest-path tests/Cargo.toml and extensions/mobile/core/Cargo.toml)." >&2
-    exit 1
-  fi
-  # The brand's two workspaces, only when one of their files is staged: they
-  # are formatted by the template's rustfmt but resolved from inside
-  # extensions/harness, which scripts/harness/cargo.sh does.
-  if git diff --cached --name-only | grep -q '^extensions/harness/.*\.rs$' \
-     && ! bash scripts/harness/cargo.sh fmt-check >/dev/null 2>&1; then
-    echo "✗ pre-commit blocked: the brand workspaces are not formatted. Run: bash scripts/harness/cargo.sh fmt-check" >&2
-    exit 1
-  fi
+# ── Formatting of every workspace in scripts/workspaces.txt.
+if git diff --cached --name-only | grep -q '\.rs$' \
+   && ! bash scripts/workspace.sh fmt-check >/dev/null 2>&1; then
+  echo "✗ pre-commit blocked: a workspace is not formatted. Run: bash scripts/workspace.sh fmt-check" >&2
+  exit 1
 fi
 
 # ── Cheapest source gates.

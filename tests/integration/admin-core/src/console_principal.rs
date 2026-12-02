@@ -96,15 +96,15 @@ async fn console(db: &TempDb) -> Router {
             ));
     let ssr = admin::admin_ssr_router(
         &database,
-        Arc::clone(&db.pool),
+        &db.pool,
         operator.clone(),
         admin::AdminSsrShell {
             engine,
             sign_in: admin::SignInOptions::default(),
         },
     );
-    let api = admin::admin_router(&database, Arc::clone(&db.pool), &db.pool, operator);
-    let session = admin::session_router(Arc::clone(&db.pool), true);
+    let api = admin::admin_router(&database, &db.pool, &db.pool, operator);
+    let session = admin::session_router(&db.pool, true);
     Router::new()
         .nest_service("/admin", ssr)
         .nest("/api", api)

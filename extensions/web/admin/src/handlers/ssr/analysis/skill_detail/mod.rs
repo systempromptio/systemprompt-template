@@ -11,6 +11,7 @@
 //! identity the hook events carry.
 
 use crate::env::AdminEnv;
+use crate::repositories::AdminRepositories;
 
 mod context;
 mod figures;
@@ -23,18 +24,13 @@ use axum::extract::{Path, Query, State};
 use axum::response::Response;
 use chrono::{Duration, Utc};
 use serde::Deserialize;
-use sqlx::PgPool;
 use systemprompt::identifiers::PluginId;
 
 use crate::error::{AdminError, AdminHtmlResult};
 use crate::handlers::ssr::analysis_urls::analysis_skill_url;
 use crate::handlers::ssr::page::Page;
-use crate::repositories;
-use crate::repositories::analysis::inventory_index::{InventoryIndex, get_marketplace_audience};
-use crate::repositories::analysis::skills::{
-    SkillBreakdownBy, SkillRunFilter, SkillWindow, find_skill_facts, list_skill_breakdown,
-    list_skill_conversations_paged, list_skill_daily, list_skill_runs,
-};
+use crate::repositories::analysis::inventory_index::InventoryIndex;
+use crate::repositories::analysis::skills::{SkillBreakdownBy, SkillRunFilter, SkillWindow};
 use crate::repositories::scope::ScopeRequest;
 use axum::Extension;
 
@@ -149,7 +145,7 @@ impl SkillDetailQuery {
 pub(crate) async fn skill_page(
     Extension(env): Extension<AdminEnv>,
     shell: Page,
-    State(pool): State<Arc<PgPool>>,
+    State(repos): State<Arc<AdminRepositories>>,
     Path(skill): Path<String>,
     Query(query): Query<SkillDetailQuery>,
 ) -> AdminHtmlResult<Response> {
@@ -162,7 +158,7 @@ pub(crate) async fn skill_page(
         query.group.as_deref(),
         query.project.as_deref(),
     );
-    let scope = repositories::scope::membership::get_subject_scope(&pool, &request).await?;
+    let scope = repos.scope.get_subject_scope(&request).await?;
     let end = Utc::now();
     let window = SkillWindow {
         start: end - Duration::days(query.days()),
@@ -175,18 +171,23 @@ pub(crate) async fn skill_page(
         skill: Some(skill.skill.clone()),
     };
     let (facts, daily, breakdown, conversations, audience, runs) = tokio::join!(
-        find_skill_facts(&pool, &window, &skill.skill),
-        list_skill_daily(&pool, &window, &skill.skill),
-        list_skill_breakdown(&pool, &window, &skill.skill, query.by()),
-        list_skill_conversations_paged(
-            &pool,
+        repos.analysis.find_skill_facts(&window, &skill.skill),
+        repos.analysis.list_skill_daily(&window, &skill.skill),
+        repos
+            .analysis
+            .list_skill_breakdown(&window, &skill.skill, query.by()),
+        repos.analysis.list_skill_conversations_paged(
             &window,
             &skill.skill,
             PAGE_SIZE,
             query.page() * PAGE_SIZE
         ),
-        get_marketplace_audience(&env, &pool, &index.marketplaces),
-        list_skill_runs(&pool, &window, &run_filter, RUNS_READ),
+        repos
+            .analysis
+            .get_marketplace_audience(&env, &index.marketplaces),
+        repos
+            .analysis
+            .list_skill_runs(&window, &run_filter, RUNS_READ),
     );
     let (facts, daily, breakdown, (conversations, total), audience, runs) =
         (facts?, daily?, breakdown?, conversations?, audience?, runs?);

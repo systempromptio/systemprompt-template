@@ -5,7 +5,12 @@
 //! registry, access auditing, and turning CLI output into a [`CliArtifact`].
 
 use crate::cli;
+use crate::reports::Report;
 use crate::tools::CliInput;
+use crate::typed::{
+    CliCommand, CliTool, ConversationAudit, ConversationList, RequestLog, UsageByUser,
+    UserActivity, Users,
+};
 use rmcp::ErrorData as McpError;
 use rmcp::model::{CallToolRequestParams, CallToolResult};
 use std::sync::Arc;
@@ -127,8 +132,6 @@ async fn run_typed<H: McpToolHandler>(
     execute(ctx.executor, handler, ctx.request, ctx.caller, ctx.client).await
 }
 
-// Why: the typed tools share one constructor shape; matching them here
-// keeps `dispatch_tool` a flat name table.
 async fn dispatch_typed(
     ctx: &Dispatch<'_>,
     tool_name: &str,
@@ -136,23 +139,21 @@ async fn dispatch_typed(
 ) -> Option<Result<CallToolResult, McpError>> {
     let cli = ctx.cli;
     Some(match tool_name {
-        "user_activity" => run_typed(ctx, &crate::typed::UserActivityHandler { cli, token }).await,
-        "conversation_list" => {
-            run_typed(ctx, &crate::typed::ConversationListHandler { cli, token }).await
+        UserActivity::NAME => run_typed(ctx, &CliTool::<UserActivity>::new(cli, token)).await,
+        ConversationList::NAME => {
+            run_typed(ctx, &CliTool::<ConversationList>::new(cli, token)).await
         },
-        "usage_by_user" => run_typed(ctx, &crate::typed::UsageByUserHandler { cli, token }).await,
-        "request_log" => run_typed(ctx, &crate::typed::RequestLogHandler { cli, token }).await,
-        "conversation_audit" => {
-            run_typed(ctx, &crate::typed::ConversationAuditHandler { cli, token }).await
+        UsageByUser::NAME => run_typed(ctx, &CliTool::<UsageByUser>::new(cli, token)).await,
+        RequestLog::NAME => run_typed(ctx, &CliTool::<RequestLog>::new(cli, token)).await,
+        ConversationAudit::NAME => {
+            run_typed(ctx, &CliTool::<ConversationAudit>::new(cli, token)).await
         },
-        "users" => run_typed(ctx, &crate::typed::UsersHandler { cli, token }).await,
+        Users::NAME => run_typed(ctx, &CliTool::<Users>::new(cli, token)).await,
+        Report::NAME => run_typed(ctx, &CliTool::<Report>::new(cli, token)).await,
         _ => return None,
     })
 }
 
-// Why: Exposed (behind `#[doc(hidden)]`) so the external test workspace can
-// assert the unknown-tool arm without an rmcp `Peer`, which only exists once a
-// transport is serving. Not part of the public API.
 #[doc(hidden)]
 pub async fn dispatch_tool(
     ctx: &Dispatch<'_>,
@@ -163,16 +164,6 @@ pub async fn dispatch_tool(
         return result;
     }
     match tool_name {
-        "admin_report" => {
-            run_typed(
-                ctx,
-                &crate::reports::ReportHandler {
-                    cli: ctx.cli,
-                    token: auth_token,
-                },
-            )
-            .await
-        },
         "systemprompt" => {
             let handler = SystempromptToolHandler {
                 auth_token: auth_token.to_owned(),

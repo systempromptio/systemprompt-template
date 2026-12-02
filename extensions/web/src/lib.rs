@@ -12,21 +12,20 @@
 //! The split between siblings is the layering boundary:
 //!
 //! - `admin` — SSR dashboard, governance webhooks, access-token plane.
-//! - `content` — content ingestion, repositories, search, link analytics.
+//! - `content` — the enrichment core's content domain does not model.
 //! - `jobs` — `publish_pipeline` and its content sub-jobs (ingestion,
 //!   prerender, llms.txt, robots.txt).
 //! - `shared` — config schemas and loaders, error types, branding, ID newtypes,
 //!   the console asset jobs and the session-cookie endpoint.
 //! - `site` — public homepage / docs content providers.
 
-// Why: The admin template engine needs the same branding the server builds it
-// with; the HTTP contract suite would otherwise render every page against a
-// different context than production.
 pub use systemprompt_web_shared::config_loader::branding_config;
 pub mod extension;
 #[cfg(feature = "content")]
 mod extension_content;
 mod extension_impl;
+#[cfg(feature = "mcp")]
+mod mcp_access;
 mod router;
 #[doc(hidden)]
 pub mod schemas;
@@ -34,12 +33,10 @@ mod sign_in;
 
 pub use systemprompt_web_admin as admin;
 #[cfg(feature = "content")]
-pub use systemprompt_web_content::{api, repository, services};
-#[cfg(feature = "content")]
 pub use systemprompt_web_jobs as jobs;
 pub use systemprompt_web_shared as shared;
 pub use systemprompt_web_shared::{
-    BrandingConfig, WebSettings, config, config_errors, error, html_escape, models,
+    BrandingConfig, WebSettings, config, config_errors, error, html_escape,
 };
 #[cfg(feature = "content")]
 pub use systemprompt_web_site::{
@@ -62,13 +59,6 @@ pub use homepage::{
     HowItWorksStep, IntegrationBrand, IntegrationsConfig, PricingConfig, PricingTier,
     TechnicalConfig, TechnicalStandard, UseCase, UseCasesConfig, ValueProp,
 };
-pub use models::{
-    CampaignLink, CampaignPerformance, Content, ContentJourneyNode, ContentKind,
-    ContentLinkMetadata, ContentMetadata, CreateContentParams, CreateLinkParams, DestinationType,
-    IngestionOptions, IngestionReport, LinkClick, LinkPerformance, LinkType, PaperMetadata,
-    PaperSection, RecordClickParams, SearchFilters, SearchRequest, SearchResponse, SearchResult,
-    Tag, TrackClickParams, UtmParams,
-};
 #[cfg(feature = "content")]
 pub use navigation::{
     HeaderNavConfig, NavCta, NavItem, NavLink, NavSection, NavigationPageDataProvider,
@@ -80,13 +70,3 @@ pub use skills_page::{SkillEntry, SkillsPageConfig, SkillsPagePrerenderer};
 pub use extenders::{OrgUrlExtender, ReleaseVersionExtender};
 #[cfg(feature = "content")]
 pub use jobs::ContentIngestionJob;
-#[cfg(feature = "content")]
-pub use repository::{
-    ContentRepository, LinkAnalyticsRepository, LinkRepository, SearchRepository,
-    UpdateContentParams, UpdateContentParamsBuilder, UpdateContentSeed,
-};
-#[cfg(feature = "content")]
-pub use services::{
-    ContentService, IngestionService, LinkAnalyticsService, LinkGenerationService, LinkService,
-    SearchService, ValidationService,
-};

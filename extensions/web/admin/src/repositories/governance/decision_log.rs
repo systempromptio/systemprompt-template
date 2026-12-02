@@ -12,9 +12,9 @@
 //! checked at compile time.
 
 use chrono::{DateTime, Utc};
-use sqlx::PgPool;
 use systemprompt::identifiers::{CallId, SessionId, UserId};
 
+use crate::repositories::GovernanceRepository;
 use crate::repositories::scope::SubjectScope;
 use crate::util::time_range::TimeRange;
 
@@ -81,14 +81,15 @@ impl Default for DecisionSort {
     }
 }
 
-pub async fn list_governance_decisions_paged(
-    pool: &PgPool,
-    range: TimeRange,
-    scope: &SubjectScope,
-    filter: &DecisionFilter,
-    page: super::DecisionPage,
-) -> Result<(Vec<DecisionLogRow>, i64), sqlx::Error> {
-    let rows = sqlx::query_as!(
+impl GovernanceRepository {
+    pub async fn list_governance_decisions_paged(
+        &self,
+        range: TimeRange,
+        scope: &SubjectScope,
+        filter: &DecisionFilter,
+        page: super::DecisionPage,
+    ) -> Result<(Vec<DecisionLogRow>, i64), sqlx::Error> {
+        let rows = sqlx::query_as!(
         DecisionLogRow,
         r#"SELECT g.id, g.created_at, g.decision, g.policy, g.tool_name,
                   g.user_id AS "user_id!: UserId", g.agent_scope, g.reason, g.trace_id,
@@ -129,10 +130,10 @@ pub async fn list_governance_decisions_paged(
         page.slice.offset,
         filter.attention,
     )
-    .fetch_all(pool)
+    .fetch_all(&self.pool)
     .await?;
 
-    let total = sqlx::query_scalar!(
+        let total = sqlx::query_scalar!(
         r#"SELECT COUNT(*)::BIGINT AS "n!"
            FROM governance_decisions g
            WHERE g.created_at >= $1 AND g.created_at < $2
@@ -152,22 +153,22 @@ pub async fn list_governance_decisions_paged(
         filter.search.as_deref(),
         filter.attention,
     )
-    .fetch_one(pool)
+    .fetch_one(&self.pool)
     .await?;
 
-    Ok((rows, total))
-}
+        Ok((rows, total))
+    }
 
-// Why: the four per-policy counts are the four synchronous chain stages, named
-// as the policy writes them. They are counted here rather than derived from the
-// page of rows because a page is fifty rows and the deny rate is a property of
-// the window.
-pub async fn get_decision_stats(
-    pool: &PgPool,
-    range: TimeRange,
-    scope: &SubjectScope,
-) -> Result<DecisionStats, sqlx::Error> {
-    sqlx::query_as!(
+    // Why: the four per-policy counts are the four synchronous chain stages, named
+    // as the policy writes them. They are counted here rather than derived from the
+    // page of rows because a page is fifty rows and the deny rate is a property of
+    // the window.
+    pub async fn get_decision_stats(
+        &self,
+        range: TimeRange,
+        scope: &SubjectScope,
+    ) -> Result<DecisionStats, sqlx::Error> {
+        sqlx::query_as!(
         DecisionStats,
         r#"SELECT
              COUNT(*)::BIGINT AS "evaluated!",
@@ -194,32 +195,23 @@ pub async fn get_decision_stats(
         range.to,
         scope.as_sql(),
     )
-    .fetch_one(pool)
+    .fetch_one(&self.pool)
     .await
-}
+    }
 
-/// One policy's showing in the window, for the chip strip.
-#[derive(Debug, Clone)]
-pub struct PolicyCount {
-    pub policy: String,
-    pub total: i64,
-    pub denied: i64,
-    pub warned: i64,
-}
-
-// Why: the chip strip used to name the four synchronous chain stages and count
-// only those, so on an instance whose traffic is authz and gateway decisions it
-// showed four zeroes beside a full log. Counting what the window actually holds
-// means a chip appears because a policy fired, and a producer nobody knew about
-// announces itself instead of hiding behind an em-dash.
-pub async fn list_decision_policy_counts(
-    pool: &PgPool,
-    range: TimeRange,
-    scope: &SubjectScope,
-) -> Result<Vec<PolicyCount>, sqlx::Error> {
-    sqlx::query_as!(
-        PolicyCount,
-        r#"SELECT policy AS "policy!",
+    // Why: the chip strip used to name the four synchronous chain stages and count
+    // only those, so on an instance whose traffic is authz and gateway decisions it
+    // showed four zeroes beside a full log. Counting what the window actually holds
+    // means a chip appears because a policy fired, and a producer nobody knew about
+    // announces itself instead of hiding behind an em-dash.
+    pub async fn list_decision_policy_counts(
+        &self,
+        range: TimeRange,
+        scope: &SubjectScope,
+    ) -> Result<Vec<PolicyCount>, sqlx::Error> {
+        sqlx::query_as!(
+            PolicyCount,
+            r#"SELECT policy AS "policy!",
                   COUNT(*)::BIGINT AS "total!",
                   COUNT(*) FILTER (WHERE decision = 'deny')::BIGINT AS "denied!",
                   COUNT(*) FILTER (WHERE decision = 'warn')::BIGINT AS "warned!"
@@ -229,32 +221,43 @@ pub async fn list_decision_policy_counts(
            GROUP BY policy
            ORDER BY COUNT(*) FILTER (WHERE decision IN ('deny', 'warn')) DESC,
                     COUNT(*) DESC, policy"#,
-        range.from,
-        range.to,
-        scope.as_sql(),
-    )
-    .fetch_all(pool)
-    .await
-}
+            range.from,
+            range.to,
+            scope.as_sql(),
+        )
+        .fetch_all(&self.pool)
+        .await
+    }
 
-// Why: built from the window rather than from a fixed list, so a policy
-// that stops firing stops being offered as a filter.
-pub async fn list_decision_policies(
-    pool: &PgPool,
-    range: TimeRange,
-    scope: &SubjectScope,
-) -> Result<Vec<String>, sqlx::Error> {
-    sqlx::query_scalar!(
-        r#"SELECT policy AS "policy!"
+    // Why: built from the window rather than from a fixed list, so a policy
+    // that stops firing stops being offered as a filter.
+    pub async fn list_decision_policies(
+        &self,
+        range: TimeRange,
+        scope: &SubjectScope,
+    ) -> Result<Vec<String>, sqlx::Error> {
+        sqlx::query_scalar!(
+            r#"SELECT policy AS "policy!"
            FROM governance_decisions
            WHERE created_at >= $1 AND created_at < $2
              AND ($3::TEXT[] IS NULL OR user_id = ANY($3))
            GROUP BY policy
            ORDER BY COUNT(*) DESC, policy"#,
-        range.from,
-        range.to,
-        scope.as_sql(),
-    )
-    .fetch_all(pool)
-    .await
+            range.from,
+            range.to,
+            scope.as_sql(),
+        )
+        .fetch_all(&self.pool)
+        .await
+    }
+}
+
+
+/// One policy's showing in the window, for the chip strip.
+#[derive(Debug, Clone)]
+pub struct PolicyCount {
+    pub policy: String,
+    pub total: i64,
+    pub denied: i64,
+    pub warned: i64,
 }

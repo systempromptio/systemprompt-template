@@ -12,11 +12,10 @@ use axum::extract::{Path, State};
 use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
 use serde::Serialize;
-use sqlx::PgPool;
 use systemprompt_web_shared::GroupId;
 
 use crate::error::{AdminError, AdminResult};
-use crate::repositories::groups::{crud, mappings as repo};
+use crate::repositories::AdminRepositories;
 use crate::types::groups::{AddAdMappingRequest, GroupAdMappingRow};
 
 #[derive(Debug, Serialize)]
@@ -26,39 +25,45 @@ pub(crate) struct ListAdMappingsResponse {
 }
 
 pub(crate) async fn list_group_ad_mappings_handler(
-    State(pool): State<Arc<PgPool>>,
+    State(repos): State<Arc<AdminRepositories>>,
     Path(group_id): Path<GroupId>,
 ) -> AdminResult<Response> {
-    let mappings = repo::list_group_ad_mappings(&pool, &group_id).await?;
+    let mappings = repos.groups.list_group_ad_mappings(&group_id).await?;
     Ok(Json(ListAdMappingsResponse { group_id, mappings }).into_response())
 }
 
 pub(crate) async fn add_group_ad_mapping_handler(
-    State(pool): State<Arc<PgPool>>,
+    State(repos): State<Arc<AdminRepositories>>,
     Path(group_id): Path<GroupId>,
     Json(body): Json<AddAdMappingRequest>,
 ) -> AdminResult<Response> {
-    require_group(&pool, &group_id).await?;
+    require_group(&repos, &group_id).await?;
     let ad_group = body.ad_group.trim();
     if ad_group.is_empty() {
         return Err(AdminError::BadRequest(
             "ad_group must not be empty".to_owned(),
         ));
     }
-    repo::insert_group_ad_mapping(&pool, &group_id, ad_group, "dashboard").await?;
+    repos
+        .groups
+        .insert_group_ad_mapping(&group_id, ad_group, "dashboard")
+        .await?;
     Ok((StatusCode::CREATED, ()).into_response())
 }
 
 pub(crate) async fn delete_group_ad_mapping_handler(
-    State(pool): State<Arc<PgPool>>,
+    State(repos): State<Arc<AdminRepositories>>,
     Path((group_id, ad_group)): Path<(GroupId, String)>,
 ) -> AdminResult<Response> {
-    repo::delete_group_ad_mapping(&pool, &group_id, &ad_group).await?;
+    repos
+        .groups
+        .delete_group_ad_mapping(&group_id, &ad_group)
+        .await?;
     Ok((StatusCode::NO_CONTENT, ()).into_response())
 }
 
-async fn require_group(pool: &PgPool, group_id: &GroupId) -> AdminResult<()> {
-    if crud::find_group(pool, group_id).await?.is_none() {
+async fn require_group(repos: &AdminRepositories, group_id: &GroupId) -> AdminResult<()> {
+    if repos.groups.find_group(group_id).await?.is_none() {
         return Err(AdminError::NotFound(format!("Group {group_id} not found")));
     }
     Ok(())

@@ -4,12 +4,10 @@
 use chrono::{Duration, Utc};
 use systemprompt_web_admin::repositories::analysis::conversations::{
     BreakdownBy, ConversationAnalysisFilter, ConversationAnalysisPage, FactSort,
-    load_conversation_analysis_page,
 };
 use systemprompt_web_admin::repositories::analysis::reports::{
     Assessment, DigestScope, NewReport, ReportCompletion, ReportDigest, ReportDigestInputs,
-    ReportFindings, fail_report, find_report, get_report_digest, insert_report_request,
-    render_digest_text, update_report_completion,
+    ReportFindings, render_digest_text,
 };
 
 use template_test_common::TempDb;
@@ -52,33 +50,64 @@ async fn insert_fact(db: &TempDb, fact: Fact<'_>) {
     .expect("insert conversation fact");
 }
 
+fn global_report(requested_by: &str, now: chrono::DateTime<Utc>, lease_token: String) -> NewReport {
+    NewReport {
+        scope_kind: "global".into(),
+        scope_id: None,
+        scope_label: None,
+        window_start: now - Duration::days(1),
+        window_end: now,
+        requested_by: requested_by.to_owned(),
+        inputs: ReportDigestInputs {
+            digest: ReportDigest::default(),
+            filter_query: None,
+            filter_label: None,
+        },
+        lease_token,
+    }
+}
+
+async fn stale_failure_is_ignored(
+    repos: &systemprompt_web_admin::repositories::AdminRepositories,
+    requester: &str,
+    now: chrono::DateTime<Utc>,
+) {
+    let failed_id = repos
+        .analysis
+        .insert_report_request(global_report(requester, now, unique("active-lease")))
+        .await
+        .expect("queue second report");
+    repos
+        .analysis
+        .fail_report(&failed_id, "wrong-lease", "must not win")
+        .await
+        .expect("stale failure is harmless");
+    assert_eq!(
+        repos
+            .analysis
+            .find_report(&failed_id)
+            .await
+            .expect("read pending")
+            .expect("queued")
+            .status,
+        "pending"
+    );
+}
+
 #[tokio::test]
 async fn report_completion_and_failure_are_fenced_by_the_active_lease() {
     let Some(db) = TempDb::create().await else {
         return;
     };
+    let repos = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool);
     let requester = insert_user(&db.pool, &unique("report-owner"), &unclaimed_email("owner")).await;
     let now = Utc::now();
     let lease = unique("lease");
-    let report_id = insert_report_request(
-        &db.pool,
-        NewReport {
-            scope_kind: "global".into(),
-            scope_id: None,
-            scope_label: None,
-            window_start: now - Duration::days(1),
-            window_end: now,
-            requested_by: requester.to_string(),
-            inputs: ReportDigestInputs {
-                digest: ReportDigest::default(),
-                filter_query: None,
-                filter_label: None,
-            },
-            lease_token: lease.clone(),
-        },
-    )
-    .await
-    .expect("queue report");
+    let report_id = repos
+        .analysis
+        .insert_report_request(global_report(requester.as_str(), now, lease.clone()))
+        .await
+        .expect("queue report");
     let findings = ReportFindings {
         headline: "No material issues".into(),
         assessment: Assessment::Ok,
@@ -97,14 +126,16 @@ async fn report_completion_and_failure_are_fenced_by_the_active_lease() {
     };
 
     assert!(
-        update_report_completion(&db.pool, completion)
+        repos
+            .analysis
+            .update_report_completion(completion)
             .await
             .expect("complete leased report")
     );
     assert!(
-        !update_report_completion(
-            &db.pool,
-            ReportCompletion {
+        !repos
+            .analysis
+            .update_report_completion(ReportCompletion {
                 id: &report_id,
                 lease_token: &lease,
                 findings: &findings,
@@ -113,12 +144,13 @@ async fn report_completion_and_failure_are_fenced_by_the_active_lease() {
                 ai_request_id: None,
                 input_tokens: None,
                 output_tokens: None,
-            },
-        )
-        .await
-        .expect("stale completion is harmless")
+            })
+            .await
+            .expect("stale completion is harmless")
     );
-    let completed = find_report(&db.pool, &report_id)
+    let completed = repos
+        .analysis
+        .find_report(&report_id)
         .await
         .expect("read report")
         .expect("stored report");
@@ -130,37 +162,57 @@ async fn report_completion_and_failure_are_fenced_by_the_active_lease() {
     );
     assert!(completed.lease_token.is_none());
 
-    let failed_id = insert_report_request(
-        &db.pool,
-        NewReport {
-            scope_kind: "global".into(),
-            scope_id: None,
-            scope_label: None,
-            window_start: now - Duration::days(1),
-            window_end: now,
-            requested_by: requester.to_string(),
-            inputs: ReportDigestInputs {
-                digest: ReportDigest::default(),
-                filter_query: None,
-                filter_label: None,
-            },
-            lease_token: unique("active-lease"),
+    stale_failure_is_ignored(&repos, requester.as_str(), now).await;
+
+    db.cleanup().await;
+}
+
+// One fact in scope, one for another person, and one outside the window.
+async fn seed_digest_facts(
+    db: &TempDb,
+    selected: &str,
+    other: &str,
+    now: chrono::DateTime<Utc>,
+) -> String {
+    let selected_context = uuid::Uuid::new_v4().to_string();
+
+    insert_fact(
+        db,
+        Fact {
+            context_id: &selected_context,
+            user_id: selected,
+            model: "selected-model",
+            client_kind: "claude-code",
+            at: now,
+            cost: 5_000_000,
         },
     )
-    .await
-    .expect("queue second report");
-    fail_report(&db.pool, &failed_id, "wrong-lease", "must not win")
-        .await
-        .expect("stale failure is harmless");
-    assert_eq!(
-        find_report(&db.pool, &failed_id)
-            .await
-            .expect("read pending")
-            .expect("queued")
-            .status,
-        "pending"
-    );
-    db.cleanup().await;
+    .await;
+    insert_fact(
+        db,
+        Fact {
+            context_id: &uuid::Uuid::new_v4().to_string(),
+            user_id: other,
+            model: "noise-model",
+            client_kind: "other-client",
+            at: now,
+            cost: 9_000_000,
+        },
+    )
+    .await;
+    insert_fact(
+        db,
+        Fact {
+            context_id: &uuid::Uuid::new_v4().to_string(),
+            user_id: selected,
+            model: "old-model",
+            client_kind: "claude-code",
+            at: now - Duration::days(2),
+            cost: 7_000_000,
+        },
+    )
+    .await;
+    selected_context
 }
 
 #[tokio::test]
@@ -171,44 +223,7 @@ async fn report_digest_scopes_aggregates_and_model_evidence_to_one_person() {
     let selected = insert_user(&db.pool, &unique("report-user"), &unclaimed_email("report")).await;
     let other = insert_user(&db.pool, &unique("report-other"), &unclaimed_email("other")).await;
     let now = Utc::now();
-    let selected_context = uuid::Uuid::new_v4().to_string();
-
-    insert_fact(
-        &db,
-        Fact {
-            context_id: &selected_context,
-            user_id: selected.as_str(),
-            model: "selected-model",
-            client_kind: "claude-code",
-            at: now,
-            cost: 5_000_000,
-        },
-    )
-    .await;
-    insert_fact(
-        &db,
-        Fact {
-            context_id: &uuid::Uuid::new_v4().to_string(),
-            user_id: other.as_str(),
-            model: "noise-model",
-            client_kind: "other-client",
-            at: now,
-            cost: 9_000_000,
-        },
-    )
-    .await;
-    insert_fact(
-        &db,
-        Fact {
-            context_id: &uuid::Uuid::new_v4().to_string(),
-            user_id: selected.as_str(),
-            model: "old-model",
-            client_kind: "claude-code",
-            at: now - Duration::days(2),
-            cost: 7_000_000,
-        },
-    )
-    .await;
+    let selected_context = seed_digest_facts(&db, selected.as_str(), other.as_str(), now).await;
     sqlx::query(
         "INSERT INTO conversation_analyses
              (context_id, user_id, status, title, summary, category, outcome, completion,
@@ -222,17 +237,16 @@ async fn report_digest_scopes_aggregates_and_model_evidence_to_one_person() {
     .await
     .expect("insert judgement");
 
-    let digest = get_report_digest(
-        &db.pool,
-        &DigestScope {
+    let digest = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool)
+        .analysis
+        .get_report_digest(&DigestScope {
             window_start: now - Duration::hours(1),
             window_end: now + Duration::hours(1),
             user_key: Some(selected.to_string()),
             ..DigestScope::default()
-        },
-    )
-    .await
-    .expect("load scoped digest");
+        })
+        .await
+        .expect("load scoped digest");
 
     assert_eq!(digest.totals.conversations, 1);
     assert_eq!(digest.totals.people, 1);
@@ -303,24 +317,25 @@ async fn conversation_analysis_page_keeps_rows_totals_facets_and_breakdown_in_on
     )
     .await;
 
-    let result = load_conversation_analysis_page(
-        &db.pool,
-        &ConversationAnalysisFilter {
-            user_id: Some(selected.clone()),
-            since: Some(now - Duration::hours(1)),
-            until: Some(now + Duration::hours(1)),
-            ..ConversationAnalysisFilter::default()
-        },
-        ConversationAnalysisPage {
-            sort: FactSort::Cost,
-            descending: true,
-            limit: 20,
-            offset: 0,
-            breakdown: BreakdownBy::Model,
-        },
-    )
-    .await
-    .expect("load scoped analysis page");
+    let result = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool)
+        .analysis
+        .load_conversation_analysis_page(
+            &ConversationAnalysisFilter {
+                user_id: Some(selected.clone()),
+                since: Some(now - Duration::hours(1)),
+                until: Some(now + Duration::hours(1)),
+                ..ConversationAnalysisFilter::default()
+            },
+            ConversationAnalysisPage {
+                sort: FactSort::Cost,
+                descending: true,
+                limit: 20,
+                offset: 0,
+                breakdown: BreakdownBy::Model,
+            },
+        )
+        .await
+        .expect("load scoped analysis page");
 
     assert_eq!(result.rows.len(), 1);
     assert_eq!(result.rows[0].context_id.to_string(), selected_context);

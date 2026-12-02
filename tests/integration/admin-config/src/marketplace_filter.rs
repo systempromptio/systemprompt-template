@@ -87,7 +87,7 @@ impl Harness {
         let db = TempDb::create().await?;
         let fixture = EnvFixture::empty(&db.pool);
         let filter: Arc<dyn MarketplaceFilter> = Arc::new(TemplateMarketplaceFilter::new(
-            Arc::clone(&db.pool),
+            Arc::new(systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool)),
             fixture.env.subjects().clone(),
             fixture.env.services_view().clone(),
         ));

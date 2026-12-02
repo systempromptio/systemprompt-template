@@ -12,23 +12,20 @@
 use crate::env::AdminEnv;
 
 use async_trait::async_trait;
-use sqlx::PgPool;
 
 use super::access_control::applied_from;
 use super::declaration::read_or_text;
-use super::groups_db::{
-    count_member_sets, insert_missing, list_mappings, list_member_sets, parse_groups_doc,
-    render_groups_export,
-};
+use super::groups_db::{parse_groups_doc, render_groups_export};
 use super::groups_drift::{GroupsDrift, compute_groups_drift, declared_count, declared_hash};
 use super::plane::{
     ActionCounts, ApplyBy, ApplyOutcome, DeclarationSource, DriftKpi, Export, PlaneDrift, SyncMode,
     SyncPlane,
 };
-use super::state::{Applied, record_applied, record_declared};
+use super::state::Applied;
 use crate::error::{AdminError, AdminResult};
-use crate::repositories::config::groups_yaml_loader::{GROUPS_FILE, apply_groups_doc};
+use crate::repositories::config::groups_yaml_loader::GROUPS_FILE;
 use crate::repositories::config::groups_yaml_types::GroupsDoc;
+use crate::repositories::{AdminRepositories, SyncRepository};
 
 pub const PLANE_ID: &str = "groups";
 
@@ -43,10 +40,12 @@ fn declared_groups_from(env: &AdminEnv, from: DeclarationSource<'_>) -> AdminRes
     parse_groups_doc(&yaml).map_err(|e| AdminError::invalid("groups.yaml could not be parsed", e))
 }
 
-async fn drift_now(pool: &PgPool, doc: &GroupsDoc) -> AdminResult<GroupsDrift> {
-    let sets = list_member_sets(pool).await?;
-    let mappings = list_mappings(pool).await?;
-    Ok(compute_groups_drift(doc, &sets, &mappings))
+impl SyncRepository {
+    async fn groups_drift_now(&self, doc: &GroupsDoc) -> AdminResult<GroupsDrift> {
+        let sets = self.list_member_sets().await?;
+        let mappings = self.list_mappings().await?;
+        Ok(compute_groups_drift(doc, &sets, &mappings))
+    }
 }
 
 #[async_trait]
@@ -71,17 +70,17 @@ impl SyncPlane for GroupsPlane {
         "groups"
     }
 
-    async fn drift(&self, env: &AdminEnv, pool: &PgPool) -> AdminResult<PlaneDrift> {
-        self.drift_from(env, pool, DeclarationSource::Disk).await
+    async fn drift(&self, env: &AdminEnv, repos: &AdminRepositories) -> AdminResult<PlaneDrift> {
+        self.drift_from(env, repos, DeclarationSource::Disk).await
     }
 
     async fn drift_from(
         &self,
         env: &AdminEnv,
-        pool: &PgPool,
+        repos: &AdminRepositories,
         from: DeclarationSource<'_>,
     ) -> AdminResult<PlaneDrift> {
-        let in_db = usize::try_from(count_member_sets(pool).await?).unwrap_or(0);
+        let in_db = usize::try_from(repos.sync.count_member_sets().await?).unwrap_or(0);
         let doc = match declared_groups_from(env, from) {
             Ok(d) => d,
             Err(e) => {
@@ -94,9 +93,9 @@ impl SyncPlane for GroupsPlane {
         };
         let hash = declared_hash(&doc);
         if from.is_disk() {
-            record_declared(pool, PLANE_ID, &hash).await?;
+            repos.sync.record_declared(PLANE_ID, &hash).await?;
         }
-        let drift = drift_now(pool, &doc).await?;
+        let drift = repos.sync.groups_drift_now(&doc).await?;
         Ok(PlaneDrift {
             declared_hash: hash,
             declared_count: declared_count(&doc),
@@ -144,33 +143,33 @@ impl SyncPlane for GroupsPlane {
     async fn apply(
         &self,
         env: &AdminEnv,
-        pool: &PgPool,
+        repos: &AdminRepositories,
         by: ApplyBy<'_>,
     ) -> AdminResult<ApplyOutcome> {
-        self.apply_from(env, pool, by, DeclarationSource::Disk)
+        self.apply_from(env, repos, by, DeclarationSource::Disk)
             .await
     }
 
     async fn apply_from(
         &self,
         env: &AdminEnv,
-        pool: &PgPool,
+        repos: &AdminRepositories,
         by: ApplyBy<'_>,
         from: DeclarationSource<'_>,
     ) -> AdminResult<ApplyOutcome> {
         let ApplyBy { mode, actor } = by;
         let doc = declared_groups_from(env, from)?;
-        let before = drift_now(pool, &doc).await?;
+        let before = repos.sync.groups_drift_now(&doc).await?;
         let outcome = match mode {
             SyncMode::InsertOnly => {
-                let done = insert_missing(pool, &doc).await?;
+                let done = repos.sync.insert_missing(&doc).await?;
                 ApplyOutcome {
                     inserted: done.sets + done.mappings,
                     ..ApplyOutcome::default()
                 }
             },
             SyncMode::Overwrite => {
-                apply_groups_doc(pool, &doc).await?;
+                repos.config.apply_groups_doc(&doc).await?;
                 ApplyOutcome {
                     inserted: before.missing_sets + before.missing_mappings,
                     updated: before.changed_sets,
@@ -179,23 +178,26 @@ impl SyncPlane for GroupsPlane {
                 }
             },
         };
-        record_applied(
-            pool,
-            &Applied {
+        repos
+            .sync
+            .record_applied(&Applied {
                 plane: PLANE_ID,
                 declared_hash: &declared_hash(&doc),
                 mode: actor.recorded_mode(mode),
                 actor: actor.as_str(),
                 from: applied_from(env),
-            },
-        )
-        .await?;
+            })
+            .await?;
         Ok(outcome)
     }
 
-    async fn export(&self, _env: &AdminEnv, pool: &PgPool) -> AdminResult<Option<Export>> {
-        let sets = list_member_sets(pool).await?;
-        let mappings = list_mappings(pool).await?;
+    async fn export(
+        &self,
+        _env: &AdminEnv,
+        repos: &AdminRepositories,
+    ) -> AdminResult<Option<Export>> {
+        let sets = repos.sync.list_member_sets().await?;
+        let mappings = repos.sync.list_mappings().await?;
         Ok(Some(Export {
             filename: "groups.yaml",
             content_type: "application/yaml; charset=utf-8",

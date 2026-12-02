@@ -13,10 +13,9 @@ pub(crate) use systemprompt_web_shared::pagination::PageWindow;
 use serde::Serialize;
 use std::collections::BTreeMap;
 
-use sqlx::PgPool;
 
+use crate::repositories::AdminRepositories;
 use crate::repositories::scope::ScopeRequest;
-use crate::repositories::{groups, projects};
 use crate::types::UserContext;
 
 // Why: what a page of anything holds on this console, as one constant rather
@@ -54,7 +53,7 @@ pub(crate) struct ScopeFilterView {
 // created in the dashboard appears on all of them at once. A failed read
 // degrades to the "all" option alone rather than failing the page.
 pub(crate) async fn scope_filter_view(
-    pool: &PgPool,
+    repos: &AdminRepositories,
     user_ctx: &UserContext,
     scope: &ScopeRequest,
     base_url: &str,
@@ -63,10 +62,8 @@ pub(crate) async fn scope_filter_view(
     if !user_ctx.is_console {
         return ScopeFilterView::default();
     }
-    let (group_rows, project_rows) = tokio::join!(
-        groups::crud::list_groups(pool),
-        projects::crud::list_projects(pool)
-    );
+    let (group_rows, project_rows) =
+        tokio::join!(repos.groups.list_groups(), repos.projects.list_projects());
     let groups = group_rows
         .unwrap_or_default()
         .into_iter()

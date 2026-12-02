@@ -9,29 +9,28 @@
 //!   admin granted by hand, and revokes every credential minted while a
 //!   write-tier role was held when the directory takes it away.
 
-use std::sync::Arc;
-
 use async_trait::async_trait;
-use sqlx::PgPool;
 use systemprompt::identifiers::UserId;
 use systemprompt::oauth_issuance::sso::RoleResolver;
 use systemprompt::traits::sso::{AuthEventSink, SsoError, SsoLoginRefused, SsoLoginSuccess};
 
-use crate::repositories::users::{revocation, roles};
-use crate::repositories::{groups, projects};
 
 use super::adfs;
+use crate::repositories::AdminRepositories;
+use sqlx::PgPool;
 
 /// Sign-in side effects of an AD FS outcome.
 #[derive(Debug)]
 pub struct DirectorySignInSink {
-    pool: Arc<PgPool>,
+    repos: AdminRepositories,
 }
 
 impl DirectorySignInSink {
     #[must_use]
-    pub const fn new(pool: Arc<PgPool>) -> Self {
-        Self { pool }
+    pub fn new(pool: &PgPool) -> Self {
+        Self {
+            repos: AdminRepositories::new(pool),
+        }
     }
 }
 
@@ -42,18 +41,19 @@ impl AuthEventSink for DirectorySignInSink {
             return;
         }
         let groups = &event.identity.groups;
-        if let Err(e) =
-            groups::members::replace_directory_group_memberships(&self.pool, event.user_id, groups)
-                .await
+        if let Err(e) = self
+            .repos
+            .groups
+            .replace_directory_group_memberships(event.user_id, groups)
+            .await
         {
             tracing::warn!(error = %e, user_id = %event.user_id, "Failed to persist ADFS group memberships");
         }
-        if let Err(e) = projects::members::replace_directory_project_memberships(
-            &self.pool,
-            event.user_id,
-            groups,
-        )
-        .await
+        if let Err(e) = self
+            .repos
+            .projects
+            .replace_directory_project_memberships(event.user_id, groups)
+            .await
         {
             tracing::warn!(error = %e, user_id = %event.user_id, "Failed to persist ADFS project memberships");
         }
@@ -71,7 +71,7 @@ impl AuthEventSink for DirectorySignInSink {
         let Some(email) = event.email else {
             return;
         };
-        match revocation::revoke_access_by_email(&self.pool, email).await {
+        match self.repos.users.revoke_access_by_email(email).await {
             Ok(Some((user_id, counts))) if !counts.is_empty() => tracing::warn!(
                 %user_id,
                 reason = event.reason,
@@ -92,13 +92,15 @@ impl AuthEventSink for DirectorySignInSink {
 /// The directory half of a user's roles, joined with the manual half.
 #[derive(Debug)]
 pub struct DirectoryRoleResolver {
-    pool: Arc<PgPool>,
+    repos: AdminRepositories,
 }
 
 impl DirectoryRoleResolver {
     #[must_use]
-    pub const fn new(pool: Arc<PgPool>) -> Self {
-        Self { pool }
+    pub fn new(pool: &PgPool) -> Self {
+        Self {
+            repos: AdminRepositories::new(pool),
+        }
     }
 }
 
@@ -109,11 +111,14 @@ impl RoleResolver for DirectoryRoleResolver {
         user_id: &UserId,
         directory_roles: &[String],
     ) -> Result<Vec<String>, SsoError> {
-        let projected = roles::project_directory_roles(&self.pool, user_id, directory_roles)
+        let projected = self
+            .repos
+            .users
+            .project_directory_roles(user_id, directory_roles)
             .await
             .map_err(SsoError::internal)?;
         if projected.lost_manage {
-            match revocation::revoke_user_access(&self.pool, user_id).await {
+            match self.repos.users.revoke_user_access(user_id).await {
                 Ok(counts) => tracing::warn!(
                     %user_id,
                     sessions = counts.sessions,

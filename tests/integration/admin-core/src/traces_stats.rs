@@ -1,7 +1,6 @@
 //! `repositories::traces::{stats, spans}` — the percentile strip over the same
 //! window as the list, and resolving an opaque id to a session.
 
-use systemprompt_web_admin::repositories::traces::{get_trace_stats, resolve_trace_session};
 
 use template_test_common::TempDb;
 use template_test_common::seed::{
@@ -15,7 +14,9 @@ async fn get_trace_stats_is_zero_in_an_empty_window() {
         return;
     };
 
-    let stats = get_trace_stats(&db.pool, narrow_window(), None)
+    let stats = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool)
+        .traces
+        .get_trace_stats(narrow_window(), None)
         .await
         .expect("query succeeds");
 
@@ -43,7 +44,9 @@ async fn get_trace_stats_takes_percentiles_from_request_bearing_traces_only() {
     )
     .await;
 
-    let stats = get_trace_stats(&db.pool, narrow_window(), None)
+    let stats = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool)
+        .traces
+        .get_trace_stats(narrow_window(), None)
         .await
         .expect("query succeeds");
 
@@ -74,7 +77,9 @@ async fn get_trace_stats_counts_errors_and_denials_per_session() {
     denial.decision = "deny";
     insert_decision(&db.pool, &denial).await;
 
-    let stats = get_trace_stats(&db.pool, narrow_window(), None)
+    let stats = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool)
+        .traces
+        .get_trace_stats(narrow_window(), None)
         .await
         .expect("query succeeds");
 
@@ -89,7 +94,9 @@ async fn resolve_trace_session_returns_none_for_an_unknown_id() {
         return;
     };
 
-    let resolved = resolve_trace_session(&db.pool, &unique("mystery"))
+    let resolved = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool)
+        .traces
+        .resolve_trace_session(&unique("mystery"))
         .await
         .expect("lookup succeeds");
 
@@ -111,7 +118,9 @@ async fn resolve_trace_session_maps_a_trace_id_onto_its_session() {
     request.trace_id = Some(&trace);
     insert_request(&db.pool, &request).await;
 
-    let resolved = resolve_trace_session(&db.pool, &trace)
+    let resolved = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool)
+        .traces
+        .resolve_trace_session(&trace)
         .await
         .expect("lookup succeeds")
         .expect("the trace id maps to a session");
@@ -133,7 +142,9 @@ async fn resolve_trace_session_accepts_a_governance_only_session_id() {
     )
     .await;
 
-    let resolved = resolve_trace_session(&db.pool, &session)
+    let resolved = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool)
+        .traces
+        .resolve_trace_session(&session)
         .await
         .expect("lookup succeeds")
         .expect("a session with only governance rows still resolves");

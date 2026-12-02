@@ -8,43 +8,36 @@
 //! failing the page — so each of those paths is pinned here.
 
 use std::fs;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 use systemprompt_web_admin::repositories::mcp::mcp_servers::list_mcp_servers;
-
-use template_test_common::seed::unique;
+use tempfile::TempDir;
 
 // A services directory that removes itself when the test ends.
 struct ServicesDir {
-    root: PathBuf,
+    root: TempDir,
 }
 
 impl ServicesDir {
     fn new() -> Self {
-        let root = std::env::temp_dir().join(unique("admin-mcp"));
-        fs::create_dir_all(root.join("mcp")).expect("create services/mcp");
-        Self { root }
+        let dir = Self::bare();
+        fs::create_dir_all(dir.path().join("mcp")).expect("create services/mcp");
+        dir
     }
 
     // A services directory with no `mcp/` subdirectory at all.
     fn bare() -> Self {
-        let root = std::env::temp_dir().join(unique("admin-mcp"));
-        fs::create_dir_all(&root).expect("create services root");
-        Self { root }
+        Self {
+            root: TempDir::new().expect("create services root"),
+        }
     }
 
     fn write(&self, file_name: &str, body: &str) {
-        fs::write(self.root.join("mcp").join(file_name), body).expect("write mcp yaml");
+        fs::write(self.path().join("mcp").join(file_name), body).expect("write mcp yaml");
     }
 
     fn path(&self) -> &Path {
-        &self.root
-    }
-}
-
-impl Drop for ServicesDir {
-    fn drop(&mut self) {
-        let _ = fs::remove_dir_all(&self.root);
+        self.root.path()
     }
 }
 

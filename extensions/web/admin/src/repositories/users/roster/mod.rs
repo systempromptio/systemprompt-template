@@ -18,15 +18,16 @@
 //! covers, so the filter matches that derived id as well as a genuinely empty
 //! membership.
 
+use crate::repositories::UsersRepository;
+
 mod stats;
 
 #[cfg(feature = "gateway")]
 pub use stats::RosterSpend;
-pub use stats::{RosterStats, get_roster_stats};
+pub use stats::RosterStats;
 
 use chrono::{DateTime, Utc};
 use serde::Serialize;
-use sqlx::PgPool;
 use systemprompt::identifiers::{ContextId, Email, UserId};
 
 use crate::repositories::scope::SubjectScope;
@@ -157,108 +158,114 @@ pub struct RosterQuery {
     pub offset: i64,
 }
 
-// Why: The window function carries the filtered total on every row, so the
-// count and the page come from one scan of one predicate — there is no second
-// statement to drift out of step with the first.
-pub async fn list_users_paged(
-    pool: &PgPool,
-    scope: &SubjectScope,
-    query: &RosterQuery,
-) -> Result<(Vec<RosterRow>, i64), sqlx::Error> {
-    let mut transaction = crate::repositories::dashboard_read::begin(pool).await?;
-    #[cfg(feature = "gateway")]
-    let rows = sqlx::query_file!(
-        "src/repositories/users/roster/page_gateway.sql",
-        scope.as_sql(),
-        WINDOW_DAYS,
-        query.filter.as_str(),
-        query.role.as_deref(),
-        query.search.as_deref(),
-        query.sort.column,
-        query.sort.descending,
-        query.limit,
-        query.offset,
-    )
-    .fetch_all(&mut *transaction)
-    .await?;
-    #[cfg(not(feature = "gateway"))]
-    let rows = sqlx::query_file!(
-        "src/repositories/users/roster/page.sql",
-        scope.as_sql(),
-        query.filter.as_str(),
-        query.role.as_deref(),
-        query.search.as_deref(),
-        query.sort.column,
-        query.sort.descending,
-        query.limit,
-        query.offset,
-    )
-    .fetch_all(&mut *transaction)
-    .await?;
+impl UsersRepository {
+    // Why: The window function carries the filtered total on every row, so the
+    // count and the page come from one scan of one predicate — there is no second
+    // statement to drift out of step with the first.
+    pub async fn list_users_paged(
+        &self,
+        scope: &SubjectScope,
+        query: &RosterQuery,
+    ) -> Result<(Vec<RosterRow>, i64), sqlx::Error> {
+        let mut transaction = crate::repositories::DashboardRepository {
+            pool: self.pool.clone(),
+        }
+        .begin()
+        .await?;
+        #[cfg(feature = "gateway")]
+        let rows = sqlx::query_file!(
+            "src/repositories/users/roster/page_gateway.sql",
+            scope.as_sql(),
+            WINDOW_DAYS,
+            query.filter.as_str(),
+            query.role.as_deref(),
+            query.search.as_deref(),
+            query.sort.column,
+            query.sort.descending,
+            query.limit,
+            query.offset,
+        )
+        .fetch_all(&mut *transaction)
+        .await?;
+        #[cfg(not(feature = "gateway"))]
+        let rows = sqlx::query_file!(
+            "src/repositories/users/roster/page.sql",
+            scope.as_sql(),
+            query.filter.as_str(),
+            query.role.as_deref(),
+            query.search.as_deref(),
+            query.sort.column,
+            query.sort.descending,
+            query.limit,
+            query.offset,
+        )
+        .fetch_all(&mut *transaction)
+        .await?;
 
-    transaction.commit().await?;
-    let total = if let Some(row) = rows.first() {
-        row.total_rows
-    } else if query.offset > 0 {
-        stats::count_filtered_users(pool, scope, query).await?
-    } else {
-        0
-    };
-    let roster: Vec<RosterRow> = rows
-        .into_iter()
-        .map(|row| RosterRow {
-            user_id: row.user_id,
-            display_name: row.display_name,
-            email: row.email,
-            roles: row.roles,
-            group_ids: row.group_ids,
-            project_ids: row.project_ids,
-            is_active: row.is_active,
-            created_at: row.created_at,
-            last_active: row.last_active,
-            last_active_source: row.last_active_source,
-            last_context_id: None,
-            #[cfg(feature = "gateway")]
-            requests: row.requests,
-            #[cfg(feature = "gateway")]
-            tokens: row.tokens,
-            #[cfg(feature = "gateway")]
-            cost_microdollars: row.cost_microdollars,
-        })
-        .collect();
+        transaction.commit().await?;
+        let total = if let Some(row) = rows.first() {
+            row.total_rows
+        } else if query.offset > 0 {
+            self.count_filtered_users(scope, query).await?
+        } else {
+            0
+        };
+        let roster: Vec<RosterRow> = rows
+            .into_iter()
+            .map(|row| RosterRow {
+                user_id: row.user_id,
+                display_name: row.display_name,
+                email: row.email,
+                roles: row.roles,
+                group_ids: row.group_ids,
+                project_ids: row.project_ids,
+                is_active: row.is_active,
+                created_at: row.created_at,
+                last_active: row.last_active,
+                last_active_source: row.last_active_source,
+                last_context_id: None,
+                #[cfg(feature = "gateway")]
+                requests: row.requests,
+                #[cfg(feature = "gateway")]
+                tokens: row.tokens,
+                #[cfg(feature = "gateway")]
+                cost_microdollars: row.cost_microdollars,
+            })
+            .collect();
+        #[cfg(feature = "agents")]
+        let roster = self.with_last_contexts(roster).await?;
+        Ok((roster, total))
+    }
+
+    // Why: the conversation of each row's latest turn lives in the agents
+    // member's conversation record, so a build without agents leaves it unset.
     #[cfg(feature = "agents")]
-    let roster = with_last_contexts(pool, roster).await?;
-    Ok((roster, total))
-}
-
-// Why: the conversation of each row's latest turn lives in the agents
-// member's conversation record, so a build without agents leaves it unset.
-#[cfg(feature = "agents")]
-async fn with_last_contexts(
-    pool: &PgPool,
-    mut roster: Vec<RosterRow>,
-) -> Result<Vec<RosterRow>, sqlx::Error> {
-    let ids: Vec<String> = roster
-        .iter()
-        .map(|r| r.user_id.as_str().to_owned())
-        .collect();
-    let rows = sqlx::query!(
+    async fn with_last_contexts(
+        &self,
+        mut roster: Vec<RosterRow>,
+    ) -> Result<Vec<RosterRow>, sqlx::Error> {
+        let ids: Vec<String> = roster
+            .iter()
+            .map(|r| r.user_id.as_str().to_owned())
+            .collect();
+        let rows = sqlx::query!(
         r#"SELECT DISTINCT ON (cr.user_id) cr.user_id AS "user_id!", cr.context_id AS "context_id!"
            FROM conversation_requests cr
            WHERE cr.user_id = ANY($1) AND cr.effective_kind = 'turn'
            ORDER BY cr.user_id, cr.created_at DESC, cr.id DESC"#,
         &ids,
     )
-    .fetch_all(pool)
+    .fetch_all(&self.pool)
     .await?;
-    let latest: std::collections::HashMap<String, String> = rows
-        .into_iter()
-        .map(|r| (r.user_id, r.context_id))
-        .collect();
-    for row in &mut roster {
-        row.last_context_id = latest
-            .get(row.user_id.as_str())
-            .and_then(|c| ContextId::try_new(c.as_str()).ok());
+        let latest: std::collections::HashMap<String, String> = rows
+            .into_iter()
+            .map(|r| (r.user_id, r.context_id))
+            .collect();
+        for row in &mut roster {
+            row.last_context_id = latest
+                .get(row.user_id.as_str())
+                .and_then(|c| ContextId::try_new(c.as_str()).ok());
+        }
+        Ok(roster)
     }
-    Ok(roster)
 }

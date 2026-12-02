@@ -1,7 +1,7 @@
 //! Resolves access scope and roles from the account's current status and
 //! stored roles.
 
-use sqlx::PgPool;
+use crate::repositories::AdminRepositories;
 use systemprompt::governance::policy::AccessScope;
 use systemprompt::identifiers::UserId;
 
@@ -12,10 +12,12 @@ pub struct AccountStanding {
 }
 
 pub async fn account_standing(
-    pool: &PgPool,
+    repos: &AdminRepositories,
     user_id: &UserId,
 ) -> Result<AccountStanding, sqlx::Error> {
-    let identity = crate::repositories::users::queries::find_identity_envelope(pool, user_id)
+    let identity = repos
+        .users
+        .find_identity_envelope(user_id)
         .await?
         .ok_or(sqlx::Error::RowNotFound)?;
     if identity.status != "active" {
@@ -35,8 +37,11 @@ pub async fn account_standing(
     })
 }
 
-pub async fn account_scope(pool: &PgPool, user_id: &UserId) -> Result<AccessScope, sqlx::Error> {
-    account_standing(pool, user_id)
+pub async fn account_scope(
+    repos: &AdminRepositories,
+    user_id: &UserId,
+) -> Result<AccessScope, sqlx::Error> {
+    account_standing(repos, user_id)
         .await
         .map(|standing| standing.scope)
 }

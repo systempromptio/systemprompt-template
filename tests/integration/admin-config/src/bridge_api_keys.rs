@@ -2,10 +2,8 @@
 //! and revocation.
 
 use chrono::{Duration, Utc};
+use systemprompt_web_admin::repositories::bridge::BridgeRepoError;
 use systemprompt_web_admin::repositories::bridge::api_keys::API_KEY_PREFIX;
-use systemprompt_web_admin::repositories::bridge::{
-    BridgeRepoError, issue_api_key, list_api_keys_for_user, revoke_api_key,
-};
 
 use systemprompt::identifiers::UserId;
 use template_test_common::TempDb;
@@ -19,7 +17,9 @@ async fn issue_api_key_returns_a_secret_that_extends_its_prefix() {
     let user = unique("u");
     insert_user_by_id(&db.pool, &user).await;
 
-    let issued = issue_api_key(&db.pool, &UserId::new(&user), "laptop", None)
+    let issued = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool)
+        .bridge
+        .issue_api_key(&UserId::new(&user), "laptop", None)
         .await
         .expect("issue key");
 
@@ -39,7 +39,9 @@ async fn issue_api_key_stores_only_a_hash_of_the_secret() {
     let user = unique("u");
     insert_user_by_id(&db.pool, &user).await;
 
-    let issued = issue_api_key(&db.pool, &UserId::new(&user), "laptop", None)
+    let issued = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool)
+        .bridge
+        .issue_api_key(&UserId::new(&user), "laptop", None)
         .await
         .expect("issue key");
 
@@ -59,13 +61,19 @@ async fn issue_api_key_trims_the_name_and_rejects_a_blank_one() {
     let Some(db) = TempDb::create().await else {
         return;
     };
+    let repos = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool);
     let user = unique("u");
     insert_user_by_id(&db.pool, &user).await;
 
-    let issued = issue_api_key(&db.pool, &UserId::new(&user), "  laptop  ", None)
+    let issued = repos
+        .bridge
+        .issue_api_key(&UserId::new(&user), "  laptop  ", None)
         .await
         .expect("issue key");
-    let blank = issue_api_key(&db.pool, &UserId::new(&user), "   ", None).await;
+    let blank = repos
+        .bridge
+        .issue_api_key(&UserId::new(&user), "   ", None)
+        .await;
 
     assert_eq!(issued.name, "laptop");
     assert!(matches!(blank, Err(BridgeRepoError::Validation(_))));
@@ -82,7 +90,9 @@ async fn issue_api_key_records_an_expiry_when_one_is_given() {
     insert_user_by_id(&db.pool, &user).await;
     let expires = Utc::now() + Duration::days(30);
 
-    let issued = issue_api_key(&db.pool, &UserId::new(&user), "laptop", Some(expires))
+    let issued = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool)
+        .bridge
+        .issue_api_key(&UserId::new(&user), "laptop", Some(expires))
         .await
         .expect("issue key");
 
@@ -97,7 +107,10 @@ async fn issue_api_key_fails_for_a_user_who_does_not_exist() {
         return;
     };
 
-    let result = issue_api_key(&db.pool, &UserId::new(&unique("ghost")), "laptop", None).await;
+    let result = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool)
+        .bridge
+        .issue_api_key(&UserId::new(unique("ghost")), "laptop", None)
+        .await;
 
     assert!(matches!(result, Err(BridgeRepoError::Database(_))));
 
@@ -109,13 +122,18 @@ async fn issued_keys_are_distinct_across_calls() {
     let Some(db) = TempDb::create().await else {
         return;
     };
+    let repos = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool);
     let user = unique("u");
     insert_user_by_id(&db.pool, &user).await;
 
-    let first = issue_api_key(&db.pool, &UserId::new(&user), "one", None)
+    let first = repos
+        .bridge
+        .issue_api_key(&UserId::new(&user), "one", None)
         .await
         .expect("issue first key");
-    let second = issue_api_key(&db.pool, &UserId::new(&user), "two", None)
+    let second = repos
+        .bridge
+        .issue_api_key(&UserId::new(&user), "two", None)
         .await
         .expect("issue second key");
 
@@ -127,16 +145,14 @@ async fn issued_keys_are_distinct_across_calls() {
 }
 
 #[tokio::test]
-async fn list_api_keys_for_user_is_empty_before_any_are_issued() {
+async fn api_keys_are_empty_before_any_are_issued() {
     let Some(db) = TempDb::create().await else {
         return;
     };
     let user = unique("u");
     insert_user_by_id(&db.pool, &user).await;
 
-    let rows = list_api_keys_for_user(&db.pool, &UserId::new(&user))
-        .await
-        .expect("list keys");
+    let rows = db.api_keys_of(&user).await;
 
     assert!(rows.is_empty());
 
@@ -144,27 +160,30 @@ async fn list_api_keys_for_user_is_empty_before_any_are_issued() {
 }
 
 #[tokio::test]
-async fn list_api_keys_for_user_is_scoped_to_that_user() {
+async fn api_keys_are_scoped_to_that_user() {
     let Some(db) = TempDb::create().await else {
         return;
     };
+    let repos = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool);
     let mine = unique("u");
     let theirs = unique("u");
     insert_user_by_id(&db.pool, &mine).await;
     insert_user_by_id(&db.pool, &theirs).await;
-    issue_api_key(&db.pool, &UserId::new(&theirs), "theirs", None)
+    repos
+        .bridge
+        .issue_api_key(&UserId::new(&theirs), "theirs", None)
         .await
         .expect("issue their key");
-    let own = issue_api_key(&db.pool, &UserId::new(&mine), "mine", None)
+    let own = repos
+        .bridge
+        .issue_api_key(&UserId::new(&mine), "mine", None)
         .await
         .expect("issue my key");
 
-    let rows = list_api_keys_for_user(&db.pool, &UserId::new(&mine))
-        .await
-        .expect("list keys");
+    let rows = db.api_keys_of(&mine).await;
 
     assert_eq!(rows.len(), 1);
-    assert_eq!(rows[0].id, own.id);
+    assert_eq!(rows[0].id.as_str(), own.id);
     assert!(rows[0].revoked_at.is_none());
     assert!(rows[0].last_used_at.is_none());
 
@@ -176,24 +195,29 @@ async fn revoke_api_key_reports_whether_it_changed_anything() {
     let Some(db) = TempDb::create().await else {
         return;
     };
+    let repos = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool);
     let user = unique("u");
     insert_user_by_id(&db.pool, &user).await;
-    let issued = issue_api_key(&db.pool, &UserId::new(&user), "laptop", None)
+    let issued = repos
+        .bridge
+        .issue_api_key(&UserId::new(&user), "laptop", None)
         .await
         .expect("issue key");
 
-    let first = revoke_api_key(&db.pool, &UserId::new(&user), &issued.id)
+    let first = repos
+        .bridge
+        .revoke_api_key(&UserId::new(&user), &issued.id)
         .await
         .expect("revoke");
-    let second = revoke_api_key(&db.pool, &UserId::new(&user), &issued.id)
+    let second = repos
+        .bridge
+        .revoke_api_key(&UserId::new(&user), &issued.id)
         .await
         .expect("revoke again");
 
     assert!(first);
     assert!(!second, "an already-revoked key is not revoked twice");
-    let rows = list_api_keys_for_user(&db.pool, &UserId::new(&user))
-        .await
-        .expect("list keys");
+    let rows = db.api_keys_of(&user).await;
     assert!(rows[0].revoked_at.is_some());
 
     db.cleanup().await;
@@ -204,15 +228,20 @@ async fn revoke_api_key_will_not_revoke_someone_elses_key() {
     let Some(db) = TempDb::create().await else {
         return;
     };
+    let repos = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool);
     let owner = unique("u");
     let stranger = unique("u");
     insert_user_by_id(&db.pool, &owner).await;
     insert_user_by_id(&db.pool, &stranger).await;
-    let issued = issue_api_key(&db.pool, &UserId::new(&owner), "laptop", None)
+    let issued = repos
+        .bridge
+        .issue_api_key(&UserId::new(&owner), "laptop", None)
         .await
         .expect("issue key");
 
-    let revoked = revoke_api_key(&db.pool, &UserId::new(&stranger), &issued.id)
+    let revoked = repos
+        .bridge
+        .revoke_api_key(&UserId::new(&stranger), &issued.id)
         .await
         .expect("attempt revoke");
 

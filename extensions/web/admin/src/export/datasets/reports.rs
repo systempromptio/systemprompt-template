@@ -11,7 +11,7 @@ use serde::Deserialize;
 
 use crate::error::AdminResult;
 use crate::export::model::{Cell, CellKind, Column, DataSet, ExportContext, Table, Window};
-use crate::repositories::reports::{customer, internal};
+use crate::repositories::reports::internal;
 use crate::repositories::scope::{ScopeRequest, SubjectScope};
 use crate::util::month_range::{MonthQuery, MonthRange, parse_month_range};
 
@@ -37,8 +37,7 @@ async fn scoped(ctx: &ExportContext<'_>) -> AdminResult<Scoped> {
     let query: ReportQuery = ctx.query()?;
     let request =
         ScopeRequest::from_query(ctx.user, query.group.as_deref(), query.project.as_deref());
-    let scope =
-        crate::repositories::scope::membership::get_subject_scope(ctx.pool, &request).await?;
+    let scope = ctx.repos.scope.get_subject_scope(&request).await?;
     Ok(Scoped {
         month: parse_month_range(&MonthQuery { month: query.month }),
         scope,
@@ -100,9 +99,11 @@ dataset!(
     USER_COLUMNS,
     |ctx| {
         let s = scoped(ctx).await?;
-        let rows =
-            customer::list_customer_month_users(ctx.pool, &s.scope, s.month.from, s.month.to)
-                .await?;
+        let rows = ctx
+            .repos
+            .reports
+            .list_customer_month_users(&s.scope, s.month.from, s.month.to)
+            .await?;
         Ok(Table::complete(
             rows.iter()
                 .map(|r| {
@@ -141,9 +142,11 @@ dataset!(
     PROJECT_COLUMNS,
     |ctx| {
         let s = scoped(ctx).await?;
-        let rows =
-            customer::list_customer_month_projects(ctx.pool, &s.scope, s.month.from, s.month.to)
-                .await?;
+        let rows = ctx
+            .repos
+            .reports
+            .list_customer_month_projects(&s.scope, s.month.from, s.month.to)
+            .await?;
         Ok(Table::complete(
             rows.iter()
                 .map(|r| {
@@ -181,9 +184,11 @@ dataset!(
     MODEL_COLUMNS,
     |ctx| {
         let s = scoped(ctx).await?;
-        let rows =
-            customer::list_customer_month_models(ctx.pool, &s.scope, s.month.from, s.month.to)
-                .await?;
+        let rows = ctx
+            .repos
+            .reports
+            .list_customer_month_models(&s.scope, s.month.from, s.month.to)
+            .await?;
         Ok(Table::complete(
             rows.iter()
                 .map(|r| {
@@ -234,7 +239,10 @@ dataset!(
     |ctx| {
         let m = month(ctx)?;
         Ok(supplier_rows(
-            &internal::list_provider_month_costs(ctx.pool, m.from, m.to).await?,
+            &ctx.repos
+                .reports
+                .list_provider_month_costs(m.from, m.to)
+                .await?,
         ))
     }
 );
@@ -248,7 +256,10 @@ dataset!(
     |ctx| {
         let m = month(ctx)?;
         Ok(supplier_rows(
-            &internal::list_model_month_costs(ctx.pool, m.from, m.to).await?,
+            &ctx.repos
+                .reports
+                .list_model_month_costs(m.from, m.to)
+                .await?,
         ))
     }
 );

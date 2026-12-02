@@ -6,6 +6,7 @@ use crate::env::AdminEnv;
 
 use systemprompt::identifiers::McpServerId;
 
+use crate::repositories::AdminRepositories;
 use crate::repositories::marketplace::plugin_loader;
 use crate::repositories::marketplace::plugin_resolvers::{
     resolve_plugin_agents, resolve_plugin_skills,
@@ -72,7 +73,7 @@ pub fn list_plugins_for_roles_full(
 
 pub async fn list_plugins_for_user(
     env: &AdminEnv,
-    pool: &sqlx::PgPool,
+    repos: &AdminRepositories,
     services_path: &Path,
     user: &systemprompt::identifiers::UserId,
 ) -> Result<Vec<PluginOverview>, crate::error::AdminError> {
@@ -80,7 +81,7 @@ pub async fn list_plugins_for_user(
     let mut plugins = list_plugins_for_roles_full(env, services_path, &["admin".to_owned()])
         .map_err(crate::error::AdminError::internal)?;
     plugins.retain(|p| p.enabled);
-    let access = crate::authz::catalog::CatalogAccess::load(env, pool, user).await?;
+    let access = crate::authz::catalog::CatalogAccess::load(env, repos, user).await?;
     let ids = plugins.iter().map(|p| p.id.clone()).collect::<Vec<_>>();
     let permitted = access.allowed(EntityKind::Plugin, &ids).await?;
     plugins.retain(|p| permitted.contains(&p.id));

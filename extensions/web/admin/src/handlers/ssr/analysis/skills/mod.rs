@@ -12,6 +12,7 @@
 //! Only the active tab's data is read.
 
 use crate::env::AdminEnv;
+use crate::repositories::AdminRepositories;
 
 mod activity;
 mod adoption;
@@ -26,17 +27,13 @@ use axum::extract::{Query, State};
 use axum::response::Response;
 use chrono::{Duration, Utc};
 use serde::Deserialize;
-use sqlx::PgPool;
 use systemprompt::identifiers::MarketplaceId;
 
 use crate::error::{AdminError, AdminHtmlResult, AdminResult};
 use crate::handlers::ssr::analysis_urls::ANALYSIS_SKILLS_URL;
 use crate::handlers::ssr::page::Page;
-use crate::repositories;
-use crate::repositories::analysis::inventory_index::{InventoryIndex, get_marketplace_audience};
-use crate::repositories::analysis::skills::{
-    SkillListFilter, SkillSort, SkillWindow, list_marketplace_adoption, list_skill_facts,
-};
+use crate::repositories::analysis::inventory_index::InventoryIndex;
+use crate::repositories::analysis::skills::{SkillListFilter, SkillSort, SkillWindow};
 use crate::repositories::scope::ScopeRequest;
 use axum::Extension;
 
@@ -206,12 +203,27 @@ impl SkillsQuery {
             format!("{ANALYSIS_SKILLS_URL}?{qs}")
         }
     }
+
+    fn list_filter(&self, tab: SkillsTab) -> SkillListFilter {
+        let on_skills = tab == SkillsTab::Skills;
+        SkillListFilter {
+            marketplace_id: self.marketplace().map(MarketplaceId::new),
+            search: on_skills.then(|| self.search()).flatten(),
+            client_kind: on_skills
+                .then(|| Self::trimmed(self.client.as_deref()))
+                .flatten(),
+            sort: self.sort(),
+            limit: ROW_LIMIT,
+            offset: 0,
+            skills: None,
+        }
+    }
 }
 
 pub(crate) async fn page(
     Extension(env): Extension<AdminEnv>,
     shell: Page,
-    State(pool): State<Arc<PgPool>>,
+    State(repos): State<Arc<AdminRepositories>>,
     Query(query): Query<SkillsQuery>,
 ) -> AdminHtmlResult<Response> {
     if !shell.user.is_console {
@@ -223,39 +235,31 @@ pub(crate) async fn page(
         query.group.as_deref(),
         query.project.as_deref(),
     );
-    let scope = repositories::scope::membership::get_subject_scope(&pool, &request).await?;
+    let scope = repos.scope.get_subject_scope(&request).await?;
     let end = Utc::now();
     let window = SkillWindow {
         start: end - Duration::days(query.days()),
         end,
         subject_ids: scope.as_sql().map(<[String]>::to_vec),
     };
-    let filter = SkillListFilter {
-        marketplace_id: query.marketplace().map(MarketplaceId::new),
-        search: (tab == SkillsTab::Skills).then(|| query.search()).flatten(),
-        client_kind: (tab == SkillsTab::Skills)
-            .then(|| SkillsQuery::trimmed(query.client.as_deref()))
-            .flatten(),
-        sort: query.sort(),
-        limit: ROW_LIMIT,
-        offset: 0,
-        skills: None,
-    };
+    let filter = query.list_filter(tab);
     let index = InventoryIndex::build(&env, &crate::handlers::shared::get_services_path(&env));
     let (rows, adoption, audience) = tokio::join!(
-        list_skill_facts(&pool, &window, &filter),
+        repos.analysis.list_skill_facts(&window, &filter),
         async {
             if tab == SkillsTab::Overview {
-                list_marketplace_adoption(&pool, &window).await
+                repos.analysis.list_marketplace_adoption(&window).await
             } else {
                 Ok(Vec::new())
             }
         },
-        get_marketplace_audience(&env, &pool, &index.marketplaces),
+        repos
+            .analysis
+            .get_marketplace_audience(&env, &index.marketplaces),
     );
     let (rows, adoption, audience) = (rows?, adoption?, audience?);
     let report_banner = crate::handlers::ssr::analysis::reports::banner::report_banner(
-        &pool,
+        &repos,
         "global",
         None,
         query

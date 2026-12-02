@@ -11,8 +11,8 @@
 //! tokens of the holders on that page. One person with four tokens is one
 //! row that opens, not four rows that repeat a name.
 
+use crate::repositories::DevicesRepository;
 use chrono::{DateTime, Utc};
-use sqlx::PgPool;
 use systemprompt::identifiers::UserId;
 
 #[derive(Debug, Clone)]
@@ -49,13 +49,14 @@ pub struct CredentialQuery<'a> {
     pub offset: i64,
 }
 
-pub async fn list_api_key_users_paged(
-    pool: &PgPool,
-    query: CredentialQuery<'_>,
-) -> Result<(Vec<ApiKeyUserRow>, i64), sqlx::Error> {
-    let rows = sqlx::query_as!(
-        ApiKeyUserRow,
-        r#"SELECT k.user_id AS "user_id!: UserId", u.name AS "user_name!",
+impl DevicesRepository {
+    pub async fn list_api_key_users_paged(
+        &self,
+        query: CredentialQuery<'_>,
+    ) -> Result<(Vec<ApiKeyUserRow>, i64), sqlx::Error> {
+        let rows = sqlx::query_as!(
+            ApiKeyUserRow,
+            r#"SELECT k.user_id AS "user_id!: UserId", u.name AS "user_name!",
                   COUNT(*) AS "total!",
                   COUNT(*) FILTER (WHERE k.revoked_at IS NULL
                                      AND (k.expires_at IS NULL OR k.expires_at > NOW()))
@@ -83,37 +84,37 @@ pub async fn list_api_key_users_paged(
               END ASC NULLS LAST,
               k.user_id
             LIMIT $4 OFFSET $5"#,
-        query.state,
-        query.sort,
-        query.dir,
-        query.limit,
-        query.offset,
-    )
-    .fetch_all(pool)
-    .await?;
+            query.state,
+            query.sort,
+            query.dir,
+            query.limit,
+            query.offset,
+        )
+        .fetch_all(&self.pool)
+        .await?;
 
-    let total = sqlx::query_scalar!(
-        r#"SELECT COUNT(DISTINCT k.user_id) AS "total!"
+        let total = sqlx::query_scalar!(
+            r#"SELECT COUNT(DISTINCT k.user_id) AS "total!"
              FROM user_api_keys k
             WHERE ($1::TEXT = 'all')
                OR ($1::TEXT = 'active' AND k.revoked_at IS NULL)
                OR ($1::TEXT = 'revoked' AND k.revoked_at IS NOT NULL)"#,
-        query.state,
-    )
-    .fetch_one(pool)
-    .await?;
+            query.state,
+        )
+        .fetch_one(&self.pool)
+        .await?;
 
-    Ok((rows, total))
-}
+        Ok((rows, total))
+    }
 
-pub async fn list_api_keys_for_users(
-    pool: &PgPool,
-    user_ids: &[String],
-    state: &str,
-) -> Result<Vec<FleetApiKeyRow>, sqlx::Error> {
-    sqlx::query_as!(
-        FleetApiKeyRow,
-        r#"SELECT k.id AS "id!", k.user_id AS "user_id!: UserId", k.name AS "name!",
+    pub async fn list_api_keys_for_users(
+        &self,
+        user_ids: &[String],
+        state: &str,
+    ) -> Result<Vec<FleetApiKeyRow>, sqlx::Error> {
+        sqlx::query_as!(
+            FleetApiKeyRow,
+            r#"SELECT k.id AS "id!", k.user_id AS "user_id!: UserId", k.name AS "name!",
                   k.key_prefix AS "key_prefix!", k.created_at AS "created_at!",
                   k.last_used_at, k.expires_at, k.revoked_at
              FROM user_api_keys k
@@ -122,25 +123,26 @@ pub async fn list_api_keys_for_users(
                    OR ($2::TEXT = 'active' AND k.revoked_at IS NULL)
                    OR ($2::TEXT = 'revoked' AND k.revoked_at IS NOT NULL))
             ORDER BY k.user_id, k.created_at DESC, k.id"#,
-        user_ids,
-        state,
-    )
-    .fetch_all(pool)
-    .await
-}
+            user_ids,
+            state,
+        )
+        .fetch_all(&self.pool)
+        .await
+    }
 
-// Why: an admin revoking someone else's token is a different act from a user
-// revoking their own, and it is a different statement: there is no `user_id`
-// in the predicate. The route that reaches it is gated on the admin roles,
-// which is where that authority is granted and the only place it is.
-pub async fn revoke_any_api_key(pool: &PgPool, id: &str) -> Result<bool, sqlx::Error> {
-    let result = sqlx::query!(
-        r#"UPDATE user_api_keys
+    // Why: an admin revoking someone else's token is a different act from a user
+    // revoking their own, and it is a different statement: there is no `user_id`
+    // in the predicate. The route that reaches it is gated on the admin roles,
+    // which is where that authority is granted and the only place it is.
+    pub async fn revoke_any_api_key(&self, id: &str) -> Result<bool, sqlx::Error> {
+        let result = sqlx::query!(
+            r#"UPDATE user_api_keys
               SET revoked_at = CURRENT_TIMESTAMP
             WHERE id = $1 AND revoked_at IS NULL"#,
-        id,
-    )
-    .execute(pool)
-    .await?;
-    Ok(result.rows_affected() > 0)
+            id,
+        )
+        .execute(&self.pool)
+        .await?;
+        Ok(result.rows_affected() > 0)
+    }
 }

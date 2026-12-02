@@ -6,6 +6,7 @@
 //! for. Usage is the account's spend and activity, beside who they are.
 
 use crate::env::AdminEnv;
+use crate::repositories::AdminRepositories;
 
 mod access_connections;
 mod access_overview;
@@ -22,7 +23,6 @@ use std::sync::Arc;
 use axum::extract::{Extension, Path, Query, State};
 use axum::response::Response;
 use serde::Deserialize;
-use sqlx::PgPool;
 use systemprompt::identifiers::UserId;
 
 use crate::error::{AdminError, AdminHtmlResult};
@@ -65,7 +65,7 @@ pub(crate) async fn user_detail_page(
     Extension(user_ctx): Extension<UserContext>,
     Extension(mkt_ctx): Extension<MarketplaceContext>,
     Extension(engine): Extension<AdminTemplateEngine>,
-    State(pool): State<Arc<PgPool>>,
+    State(repos): State<Arc<AdminRepositories>>,
     Path(user_id_raw): Path<String>,
     Query(query): Query<DetailQuery>,
 ) -> AdminHtmlResult<Response> {
@@ -80,15 +80,14 @@ pub(crate) async fn user_detail_page(
     // Why: `Err` and `Ok(None)` must not collapse: this value alone decides
     // whether the page 404s, so a failed query would tell an admin the account
     // had been deleted. Only a genuine absence is a not-found.
-    let Some(detail) = repositories::users::queries::find_user_detail(&pool, &user_id).await?
-    else {
+    let Some(detail) = repos.users.find_user_detail(&user_id).await? else {
         return Err(AdminError::NotFound("No such user.".to_owned()).into());
     };
 
     let tab = resolve_tab(query.tab.as_deref());
     let page = query.page.unwrap_or(0).max(0);
 
-    let headline = load::load_headline(&pool, &user_id).await;
+    let headline = load::load_headline(&repos, &user_id).await;
     let group_ids = headline
         .profile
         .as_ref()
@@ -133,7 +132,7 @@ pub(crate) async fn user_detail_page(
     let data = Box::pin(fill::fill_tab(
         &env,
         fill::TabRead {
-            pool: &pool,
+            repos: &repos,
             user_id: &user_id,
             detail: &detail,
             tab,

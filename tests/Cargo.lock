@@ -57,6 +57,7 @@ dependencies = [
  "systemprompt",
  "systemprompt-web-admin",
  "systemprompt-web-shared",
+ "tempfile",
  "template-test-common",
  "tokio",
  "tower",
@@ -3905,17 +3906,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "mcp-integration-tests"
-version = "0.0.0"
-dependencies = [
- "sqlx",
- "systemprompt",
- "systemprompt-mcp-shared",
- "template-test-common",
- "tokio",
-]
-
-[[package]]
 name = "mcp-unit-tests"
 version = "0.0.0"
 dependencies = [
@@ -3925,7 +3915,6 @@ dependencies = [
  "serde_json",
  "systemprompt",
  "systemprompt-mcp-agent",
- "systemprompt-mcp-shared",
  "tempfile",
  "template-test-common",
  "tokio",
@@ -8365,7 +8354,6 @@ dependencies = [
  "serde_json",
  "shell-words",
  "systemprompt",
- "systemprompt-mcp-shared",
  "thiserror 2.0.21",
  "tokio",
  "tracing",
@@ -8429,16 +8417,6 @@ dependencies = [
  "systemprompt-traits",
  "thiserror 2.0.21",
  "tokio",
- "tracing",
-]
-
-[[package]]
-name = "systemprompt-mcp-shared"
-version = "0.70.0"
-dependencies = [
- "serde",
- "sqlx",
- "systemprompt",
  "tracing",
 ]
 
@@ -8966,26 +8944,20 @@ dependencies = [
 name = "systemprompt-web-content"
 version = "0.70.0"
 dependencies = [
- "axum",
+ "async-trait",
  "chrono",
- "rand 0.9.5",
  "serde",
- "serde_yaml_ng",
- "sha2 0.10.9",
  "sqlx",
  "systemprompt",
- "systemprompt-web-shared",
- "tracing",
- "url",
- "uuid",
- "walkdir",
 ]
 
 [[package]]
 name = "systemprompt-web-extension"
 version = "0.70.0"
 dependencies = [
+ "async-trait",
  "axum",
+ "serde_json",
  "systemprompt",
  "systemprompt-extension",
  "systemprompt-web-admin",
@@ -9003,14 +8975,15 @@ name = "systemprompt-web-jobs"
 version = "0.70.0"
 dependencies = [
  "async-trait",
+ "serde",
  "serde_yaml_ng",
  "sqlx",
  "systemprompt",
- "systemprompt-web-content",
  "systemprompt-web-shared",
  "thiserror 2.0.21",
  "tokio",
  "tracing",
+ "walkdir",
 ]
 
 [[package]]
@@ -9019,7 +8992,6 @@ version = "0.70.0"
 dependencies = [
  "async-trait",
  "axum",
- "chrono",
  "serde",
  "serde_json",
  "serde_yaml_ng",
@@ -9029,7 +9001,6 @@ dependencies = [
  "tokio",
  "tracing",
  "url",
- "urlencoding",
 ]
 
 [[package]]
@@ -9043,6 +9014,7 @@ dependencies = [
  "serde_yaml_ng",
  "sqlx",
  "systemprompt",
+ "systemprompt-web-content",
  "systemprompt-web-shared",
  "thiserror 2.0.21",
  "tracing",
@@ -9128,6 +9100,7 @@ dependencies = [
  "systemprompt-web-admin",
  "thiserror 2.0.21",
  "tokio",
+ "tracing",
  "url",
  "uuid",
 ]
@@ -9907,9 +9880,7 @@ name = "web-integration-tests"
 version = "0.0.0"
 dependencies = [
  "async-trait",
- "axum",
  "chrono",
- "http-body-util",
  "rmcp",
  "serde_json",
  "sqlx",
@@ -9923,7 +9894,6 @@ dependencies = [
  "tempfile",
  "template-test-common",
  "tokio",
- "tower",
  "uuid",
 ]
 

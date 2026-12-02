@@ -7,17 +7,16 @@
 //! with every subject dimension in the ladder. A denial is 403: no amount of
 //! retrying buys a model the caller is not entitled to.
 
-use sqlx::PgPool;
 use systemprompt::extension::{GatewayDenyReason, GatewayGuardRequest, GatewayRequestGuard};
 use systemprompt::governance::authz::{
-    AccessControlRepository, AuthzError, ChainSources, Decision, DecisionFacts, EntityKind,
-    ParentChainIndex, ResolveBase, SubjectSourceCell,
+    AuthzError, ChainSources, Decision, DecisionFacts, EntityKind, ParentChainIndex, ResolveBase,
+    SubjectSourceCell,
 };
 use systemprompt::identifiers::{RouteId, UserId};
 use systemprompt::traits::DatabaseHandle;
 
 use crate::authz;
-use crate::repositories::config::gateway_acl;
+use crate::repositories::AdminRepositories;
 
 #[derive(Debug, Clone)]
 pub struct RouteEntitlementGuard {
@@ -49,10 +48,10 @@ impl GatewayRequestGuard for RouteEntitlementGuard {
                 "Authorization database unavailable",
             ));
         };
-        let pool = database.pool();
+        let repos = AdminRepositories::new(&database.pool());
         let user_id = UserId::new(request.user_id.to_owned());
         let route_id = RouteId::new(route_id);
-        let decision = resolve_route(pool.as_ref(), &self.subjects, &route_id, request, &user_id)
+        let decision = resolve_route(&repos, &self.subjects, &route_id, request, &user_id)
             .await
             .map_err(|error| {
                 tracing::error!(%error, %user_id, %route_id, "authorization_unavailable");
@@ -81,21 +80,28 @@ impl GatewayRequestGuard for RouteEntitlementGuard {
 // core's parent chain with the requested model and provider as facts, never
 // against the route's own rows alone.
 async fn resolve_route(
-    pool: &PgPool,
+    repos: &AdminRepositories,
     subjects: &SubjectSourceCell,
     route_id: &RouteId,
     request: &GatewayGuardRequest<'_>,
     user_id: &UserId,
 ) -> Result<Decision, RouteDecisionError> {
-    let entity = gateway_acl::find_entity(pool, route_id)
+    let entity = repos
+        .config
+        .find_entity(route_id)
         .await
         .inspect_err(|e| tracing::warn!(error = %e, %route_id, "route entity lookup failed"))?;
-    let rules = gateway_acl::list_rules_for_route(pool, route_id)
+    let rules = repos
+        .config
+        .list_rules_for_route(route_id)
         .await
         .inspect_err(|e| tracing::warn!(error = %e, %route_id, "route rule lookup failed"))?;
-    let repo = AccessControlRepository::from_pool(std::sync::Arc::new(pool.clone()));
-    let index = ParentChainIndex::load(&repo, std::sync::Arc::new(ChainSources::default())).await?;
-    let user_roles = load_roles(pool, user_id).await?;
+    let index = ParentChainIndex::load(
+        &repos.access_rules,
+        std::sync::Arc::new(ChainSources::default()),
+    )
+    .await?;
+    let user_roles = load_roles(repos, user_id).await?;
     let attributes = authz::subject_attributes_for(subjects, user_id).await?;
     let dimensions = authz::dimensions(subjects)?;
 
@@ -126,8 +132,13 @@ enum RouteDecisionError {
     ParentChain(#[from] AuthzError),
 }
 
-async fn load_roles(pool: &PgPool, user_id: &UserId) -> Result<Vec<String>, sqlx::Error> {
-    let identity = crate::repositories::users::queries::find_identity_envelope(pool, user_id)
+async fn load_roles(
+    repos: &AdminRepositories,
+    user_id: &UserId,
+) -> Result<Vec<String>, sqlx::Error> {
+    let identity = repos
+        .users
+        .find_identity_envelope(user_id)
         .await?
         .ok_or(sqlx::Error::RowNotFound)?;
     if identity.status != "active" {

@@ -2,6 +2,7 @@
 //! record an audit row before returning the `PreToolUse` decision.
 
 use crate::env::AdminEnv;
+use crate::repositories::AdminRepositories;
 
 mod authn;
 mod denial;
@@ -15,17 +16,15 @@ use axum::extract::{Query, State};
 use axum::http::HeaderMap;
 use axum::response::{IntoResponse, Response};
 use axum::{Extension, Json};
-use sqlx::PgPool;
 use systemprompt::governance::authz::Decision;
 use systemprompt::governance::policy::{
     AccessScope, AgentScope, AuditOrigin, AuditTarget, DecisionAudit, GovernanceEngine,
-    GovernedInput, GovernedTarget, PolicyRequest, PrincipalSnapshot, record_decision,
+    GovernedInput, GovernedTarget, PolicyRequest, PrincipalSnapshot,
 };
 use systemprompt::identifiers::{CallId, ClientId, PluginId, SessionId, UserId};
 use systemprompt::traits::ConfigWatch;
 
 use crate::authz::AccountStanding;
-use crate::repositories::dashboard::usage_aggregations::ingestion;
 use crate::types::webhook::{GovernQuery, HookEventPayload};
 
 use super::types::AuthDenialParams;
@@ -65,11 +64,11 @@ fn response_event(payload: &HookEventPayload) -> &'static str {
 // Why: the access scope must resolve to a live account before the chain
 // runs; an unavailable answer is a denial, never a default.
 async fn resolve_access_scope(
-    pool: &PgPool,
+    repos: &AdminRepositories,
     user_id: &UserId,
     denial: &AuthDenialParams<'_>,
 ) -> Result<AccountStanding, &'static str> {
-    match crate::authz::account_standing(pool, user_id).await {
+    match crate::authz::account_standing(repos, user_id).await {
         Ok(
             standing @ AccountStanding {
                 scope: AccessScope::Admin | AccessScope::User,
@@ -98,7 +97,7 @@ struct Governed<'a> {
 // Why: one POST is one call, and this hook is the only point that sees it —
 // an out-of-process agent has no second enforcement point to inherit from.
 async fn evaluate_and_record(
-    pool: &PgPool,
+    repos: &AdminRepositories,
     engine: &GovernanceEngine,
     governed: Governed<'_>,
 ) -> Result<Decision, &'static str> {
@@ -143,10 +142,14 @@ async fn evaluate_and_record(
         )),
         trace_id: Some(systemprompt::identifiers::TraceId::generate()),
     };
-    record_decision(pool, &audit).await.map_err(|error| {
-        tracing::error!(%error, "Governance audit unavailable; denying execution");
-        "Governance audit unavailable"
-    })?;
+    repos
+        .governance
+        .record_decision(&audit)
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, "Governance audit unavailable; denying execution");
+            "Governance audit unavailable"
+        })?;
     Ok(evaluation.decision)
 }
 
@@ -155,7 +158,7 @@ async fn evaluate_and_record(
     reason = "axum extractor list; the router decides the arity, not this signature"
 )]
 pub(crate) async fn govern_tool_use(
-    State(pool): State<Arc<PgPool>>,
+    State(repos): State<Arc<AdminRepositories>>,
     Extension(users): Extension<Arc<dyn systemprompt::traits::UserProvider>>,
     Extension(governance): Extension<ConfigWatch<GovernanceEngine>>,
     Extension(env): Extension<AdminEnv>,
@@ -177,7 +180,7 @@ pub(crate) async fn govern_tool_use(
     let session_id = SessionId::new(payload.session_id());
     let plugin_id = query.plugin_id.as_ref();
     let denial_params = AuthDenialParams {
-        pool: &pool,
+        repos: &repos,
         session_id: &session_id,
         tool_name: target.as_str(),
         hook_event_name: response_event,
@@ -193,8 +196,10 @@ pub(crate) async fn govern_tool_use(
     if let Err(reason) = payload.validate_ingestion() {
         return build_response(&deny_for_auth_failure(&reason), response_event);
     }
-    if let Err(error) =
-        ingestion::assert_ingestion_owner(&pool, &session_id, &principal.user_id).await
+    if let Err(error) = repos
+        .dashboard
+        .assert_ingestion_owner(&session_id, &principal.user_id)
+        .await
     {
         tracing::error!(%error, "Hook identity binding failed");
         return build_response(
@@ -202,7 +207,7 @@ pub(crate) async fn govern_tool_use(
             response_event,
         );
     }
-    let standing = match resolve_access_scope(&pool, &principal.user_id, &denial_params).await {
+    let standing = match resolve_access_scope(&repos, &principal.user_id, &denial_params).await {
         Ok(standing) => standing,
         Err(reason) => return build_response(&deny_for_auth_failure(reason), response_event),
     };
@@ -218,7 +223,7 @@ pub(crate) async fn govern_tool_use(
         plugin_id,
     };
     let engine = governance.get();
-    match evaluate_and_record(&pool, &engine, governed).await {
+    match evaluate_and_record(&repos, &engine, governed).await {
         Ok(decision) => build_response(&decision, response_event),
         Err(reason) => build_response(&deny_for_auth_failure(reason), response_event),
     }

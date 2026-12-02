@@ -12,16 +12,14 @@ use std::collections::{HashMap, HashSet};
 use std::path::Path;
 
 use serde::Serialize;
-use sqlx::PgPool;
 use systemprompt::identifiers::UserId;
 
+use crate::repositories::AnalysisRepository;
 use crate::repositories::marketplace::manifests::{
     MarketplaceConfigSummary, list_marketplace_configs,
 };
 use crate::repositories::marketplace::plugin_maps::{EntityPluginMap, build_entity_plugin_maps};
-use crate::repositories::users::access_control::{
-    MatrixSubject, SectionInput, resolve_subject_matrices, user_subject,
-};
+use crate::repositories::users::access_control::{MatrixSubject, SectionInput, user_subject};
 
 const MARKETPLACE_ENTITY: &str = "marketplace";
 #[derive(Debug, Clone, Serialize)]
@@ -136,7 +134,7 @@ impl MarketplaceAudience {
     }
 }
 
-#[derive(Debug, sqlx::FromRow)]
+#[derive(Debug)]
 struct MembershipRow {
     user_id: UserId,
     roles: Vec<String>,
@@ -146,49 +144,56 @@ struct MembershipRow {
 // user at once against the pool; the audience is read per page render.
 const AUDIENCE_CONCURRENCY: usize = 8;
 
-// Why: audience is every signed-in person resolved as the subject the
-// enforcement point sees — own roles plus every registered dimension
-// (groups, projects, connectors, linked Salesforce identities) — so a count
-// here and a decision at the gateway cannot disagree. A marketplace opened by
-// a connected server reaches exactly the people holding that connection;
-// group and role bands alone would count it as reaching nobody.
-pub async fn get_marketplace_audience(
-    env: &AdminEnv,
-    pool: &PgPool,
-    manifests: &[MarketplaceConfigSummary],
-) -> Result<MarketplaceAudience, sqlx::Error> {
-    let members = sqlx::query_as::<_, MembershipRow>(
-        "SELECT id AS user_id, roles FROM users WHERE NOT ('anonymous' = ANY(roles)) ORDER BY id",
-    )
-    .fetch_all(pool)
+impl AnalysisRepository {
+    // Why: audience is every signed-in person resolved as the subject the
+    // enforcement point sees — own roles plus every registered dimension
+    // (groups, projects, connectors, linked Salesforce identities) — so a count
+    // here and a decision at the gateway cannot disagree. A marketplace opened by
+    // a connected server reaches exactly the people holding that connection;
+    // group and role bands alone would count it as reaching nobody.
+    pub async fn get_marketplace_audience(
+        &self,
+        env: &AdminEnv,
+        manifests: &[MarketplaceConfigSummary],
+    ) -> Result<MarketplaceAudience, sqlx::Error> {
+        let members = sqlx::query_as!(
+            MembershipRow,
+            r#"SELECT id AS "user_id!: UserId", roles AS "roles!: Vec<String>" FROM users WHERE NOT ('anonymous' = ANY(roles)) ORDER BY id"#
+        )
+    .fetch_all(&self.pool)
     .await?;
-    let subjects = gather_subjects(env, members).await?;
-    let sections: Vec<SectionInput> = vec![(
-        MARKETPLACE_ENTITY.to_owned(),
-        "Marketplaces".to_owned(),
-        manifests
+        let subjects = gather_subjects(env, members).await?;
+        let sections: Vec<SectionInput> = vec![(
+            MARKETPLACE_ENTITY.to_owned(),
+            "Marketplaces".to_owned(),
+            manifests
+                .iter()
+                .map(|m| (m.id.as_str().to_owned(), m.name.clone(), None))
+                .collect(),
+        )];
+        let resolved = crate::repositories::UsersRepository {
+            pool: self.pool.clone(),
+        }
+        .resolve_subject_matrices(env, &subjects, &sections)
+        .await?;
+        let mut users_by_marketplace: HashMap<String, HashSet<UserId>> = manifests
             .iter()
-            .map(|m| (m.id.as_str().to_owned(), m.name.clone(), None))
-            .collect(),
-    )];
-    let resolved = resolve_subject_matrices(env, pool, &subjects, &sections).await?;
-    let mut users_by_marketplace: HashMap<String, HashSet<UserId>> = manifests
-        .iter()
-        .map(|m| (m.id.as_str().to_owned(), HashSet::new()))
-        .collect();
-    for (subject, sections) in subjects.iter().zip(resolved) {
-        for row in sections.into_iter().flat_map(|s| s.rows) {
-            if row.effective == "allow" {
-                users_by_marketplace
-                    .entry(row.entity_id)
-                    .or_default()
-                    .insert(subject.id.clone());
+            .map(|m| (m.id.as_str().to_owned(), HashSet::new()))
+            .collect();
+        for (subject, sections) in subjects.iter().zip(resolved) {
+            for row in sections.into_iter().flat_map(|s| s.rows) {
+                if row.effective == "allow" {
+                    users_by_marketplace
+                        .entry(row.entity_id)
+                        .or_default()
+                        .insert(subject.id.clone());
+                }
             }
         }
+        Ok(MarketplaceAudience {
+            users_by_marketplace,
+        })
     }
-    Ok(MarketplaceAudience {
-        users_by_marketplace,
-    })
 }
 
 async fn gather_subjects(

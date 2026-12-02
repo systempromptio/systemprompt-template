@@ -17,11 +17,5 @@
 mod executions;
 mod liveness;
 
-pub use executions::{
-    McpExecutionRow, McpServerActivity, McpToolStat, list_mcp_executions_paged,
-    list_mcp_server_activity, list_mcp_tool_stats,
-};
-pub use liveness::{
-    McpSessionPrincipalCount, McpSessionRow, list_mcp_session_principal_counts,
-    list_mcp_sessions_for_server,
-};
+pub use executions::{McpExecutionRow, McpServerActivity, McpToolStat};
+pub use liveness::{McpSessionPrincipalCount, McpSessionRow};

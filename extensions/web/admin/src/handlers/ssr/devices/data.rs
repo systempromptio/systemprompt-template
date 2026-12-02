@@ -10,15 +10,13 @@
 //! tables was slow is worse than one that says a tab is empty.
 
 use chrono::{DateTime, Utc};
-use sqlx::PgPool;
 use systemprompt::identifiers::UserId;
 
 use crate::handlers::ssr::format::{format_token_total, short_num};
-use crate::repositories::devices::sessions::{
-    self, BridgeHostRow, BridgeUserSessionsRow, SessionQuery,
-};
+use crate::repositories::devices::sessions::{BridgeHostRow, BridgeUserSessionsRow, SessionQuery};
 
 use super::context::{BridgeHostRowView, CellView, UserGroupView};
+use crate::repositories::AdminRepositories;
 
 pub(super) const DATE: &str = "sp-table__cell--date";
 pub(super) const NUM: &str = "sp-table__cell--num sp-u-num";
@@ -106,15 +104,19 @@ pub(super) const fn rollup_state(active: i64, any_revoked: bool) -> (&'static st
 }
 
 pub(super) async fn load_sessions(
-    pool: &PgPool,
+    repos: &AdminRepositories,
     query: SessionQuery<'_>,
 ) -> (Vec<UserGroupView>, i64) {
-    let (users, total) = sessions::list_bridge_users_paged(pool, query)
+    let (users, total) = repos
+        .devices
+        .list_bridge_users_paged(query)
         .await
         .inspect_err(|e| tracing::warn!(error = %e, "bridge user listing failed"))
         .unwrap_or_default();
     let user_ids = ids(users.iter().map(|u| u.user_id.clone()));
-    let hosts = sessions::list_bridge_hosts_for_users(pool, &user_ids, query.stale_only)
+    let hosts = repos
+        .devices
+        .list_bridge_hosts_for_users(&user_ids, query.stale_only)
         .await
         .inspect_err(|e| tracing::warn!(error = %e, "bridge host listing failed"))
         .unwrap_or_default();

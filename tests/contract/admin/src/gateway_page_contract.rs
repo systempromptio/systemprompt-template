@@ -22,7 +22,6 @@ async fn the_gateway_page_renders_the_routing_table() {
         return;
     }
     let Some(db) = TempDb::create().await else {
-        eprintln!("no DATABASE_URL — skipping gateway page suite");
         return;
     };
 

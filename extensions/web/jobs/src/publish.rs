@@ -122,9 +122,7 @@ impl PublishPipelineJob {
                 hooks: &hooks,
                 state: ctx.dependencies(),
             };
-            prerender_content(Arc::clone(&db_pool), content_repo, env)
-                .await
-                .map_err(|e| JobError::other(e.to_string()))?;
+            prerender_content(Arc::clone(&db_pool), content_repo, env).await?;
             let content_repo = systemprompt::content::ContentRepository::new(&db_pool);
             let env = PrerenderEnv {
                 settings,
@@ -132,9 +130,7 @@ impl PublishPipelineJob {
                 hooks: &hooks,
                 state: ctx.dependencies(),
             };
-            prerender_pages(db_pool, content_repo, env)
-                .await
-                .map_err(|e| JobError::other(e.to_string()))
+            Ok::<_, JobError>(prerender_pages(db_pool, content_repo, env).await?)
         }
         .await;
         match outcome {

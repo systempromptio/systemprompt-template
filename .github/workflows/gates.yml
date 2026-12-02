@@ -118,8 +118,8 @@ jobs:
     env:
       RUSTFLAGS: "-D warnings"
       # Clippy and rustdoc run over every workspace in scripts/workspaces.txt;
-      # these two are linted by their own workflows (ui.yml on the Rune
-      # toolchain, mobile.yml for the Android targets).
+      # these two run in lint-apart, on the toolchains and system libraries
+      # they need, beside this job.
       WORKSPACES_EXCLUDE: "extensions/ui extensions/mobile/core"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -149,6 +149,45 @@ jobs:
           save-if: ${{ github.event_name != 'pull_request' }}
       - run: just preflight-lint
         timeout-minutes: 50
+
+  # The two workspaces the lint tier leaves out: the UI workspace on the Rune
+  # toolchain its own rust-toolchain.toml pins (with the window system headers
+  # its crates link), and the phone binding crate on the host target
+  # (mobile.yml lints it again for an Android target, JNI module included).
+  lint-apart:
+    if: github.event_name != 'pull_request' || github.base_ref != 'main' || !startsWith(github.head_ref, 'promote/') || github.event.pull_request.head.repo.full_name != github.repository
+    name: Lint (clippy, rustdoc; UI and mobile binding workspaces)
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      RUSTFLAGS: "-D warnings"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref || github.sha }}
+      - uses: ./.github/actions/reclaim-disk
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends clang mold pkg-config libssl-dev \
+            libxkbcommon-dev libwayland-dev libx11-dev libfontconfig1-dev libdbus-1-dev
+        timeout-minutes: 5
+      - run: rustup toolchain install || rustup show
+        working-directory: extensions/ui
+        timeout-minutes: 10
+      - run: rustup show
+        timeout-minutes: 5
+      - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
+        with:
+          key: lint-apart
+          cache-on-failure: true
+          save-if: ${{ github.event_name != 'pull_request' }}
+          workspaces: |
+            extensions/ui -> target
+            extensions/mobile/core -> target
+      - run: bash scripts/workspace.sh clippy extensions/ui extensions/mobile/core
+        timeout-minutes: 45
+      - run: bash scripts/workspace.sh doc extensions/ui extensions/mobile/core
+        timeout-minutes: 30
 
   test:
     if: github.event_name != 'pull_request' || github.base_ref != 'main' || !startsWith(github.head_ref, 'promote/') || github.event.pull_request.head.repo.full_name != github.repository
@@ -328,11 +367,15 @@ jobs:
 
   # One stable context for the `main` ruleset: it fails unless every gate
   # above succeeded, so a skipped or cancelled job can never pass as "not
-  # failed". Branch protection names this job, never the tiers.
+  # failed". Branch protection names this job, never the tiers. Formatting of
+  # all six workspaces is in static, clippy and rustdoc in lint and
+  # lint-apart, cargo-deny and cargo-machete in supply-chain; ui.yml,
+  # harness.yml and mobile.yml build, test and package, and gate nothing
+  # this job does not.
   gates-passed:
     name: Gates passed
     runs-on: ubuntu-latest
-    needs: [promotion, static, lint, test, e2e, supply-chain]
+    needs: [promotion, static, lint, lint-apart, test, e2e, supply-chain]
     timeout-minutes: 5
     if: always()
     steps:
@@ -340,7 +383,7 @@ jobs:
           NEEDS_JSON: ${{ toJSON(needs) }}
           IS_PROMOTION: ${{ github.event_name == 'pull_request' && github.base_ref == 'main' && startsWith(github.head_ref, 'promote/') && github.event.pull_request.head.repo.full_name == github.repository }}
         run: |
-          tiers='["static","lint","test","e2e","supply-chain"]'
+          tiers='["static","lint","lint-apart","test","e2e","supply-chain"]'
           if [ "$IS_PROMOTION" = true ]; then
             jq -e --argjson t "$tiers" '.promotion.result == "success" and ([.[$t[]].result] | all(. == "skipped"))' <<<"$NEEDS_JSON" >/dev/null
           else

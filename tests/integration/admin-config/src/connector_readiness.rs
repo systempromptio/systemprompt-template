@@ -52,7 +52,7 @@ impl Harness {
         let root = tempfile::tempdir().expect("services fixture");
         let fixture = EnvFixture::new(&db.pool, services_config(SERVICES), root.path());
         let filter: Arc<dyn MarketplaceFilter> = Arc::new(TemplateMarketplaceFilter::new(
-            Arc::clone(&db.pool),
+            Arc::new(systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool)),
             fixture.env.subjects().clone(),
             fixture.env.services_view().clone(),
         ));
@@ -112,13 +112,17 @@ impl Harness {
     }
 
     async fn connection(&self, user: &UserId, provider: &str) -> Connection {
-        get_connections(&self.db.pool, &self.fixture.env.services(), user)
-            .await
-            .expect("connections")
-            .connections
-            .into_iter()
-            .find(|c| c.provider == provider)
-            .unwrap_or_else(|| panic!("{provider} is listed"))
+        get_connections(
+            &systemprompt_web_admin::repositories::AdminRepositories::new(&self.db.pool),
+            &self.fixture.env.services(),
+            user,
+        )
+        .await
+        .expect("connections")
+        .connections
+        .into_iter()
+        .find(|c| c.provider == provider)
+        .unwrap_or_else(|| panic!("{provider} is listed"))
     }
 
     async fn connector_band(&self, user: &UserId) -> Vec<String> {

@@ -5,7 +5,9 @@
 # are neither blank nor comments). The gate fails when a list has more entries
 # than its ceiling, has no ceiling, or has fewer: a list that shrank lowers its
 # ceiling in the same change (--lower rewrites every ceiling down to its
-# count; it never raises one). A ceiling whose list is gone fails too.
+# count; it never raises one). A ceiling whose list is gone fails too, and so
+# does a per-package allowlist with no entries left: delete the file and its
+# ceiling.
 #
 #   scripts/check-exemption-ratchet.sh [--lower | --self-test]
 set -uo pipefail
@@ -28,6 +30,10 @@ if [ "${1:-}" = --self-test ]; then
     gate_expect pass "the lowered ceiling holds" env GATE_ROOT="$t" bash "$0"
     gate_plant "$t" scripts/b-exemptions.txt 'new'
     gate_expect fail "a list with no ceiling" env GATE_ROOT="$t" bash "$0"
+    rm "$t/scripts/b-exemptions.txt"
+    gate_plant "$t" pkg/gates/lint-x.allow '# nothing left'
+    gate_plant "$t" "$CEILINGS" 'scripts/a-exemptions.txt 1' 'pkg/gates/lint-x.allow 0'
+    gate_expect fail "an emptied per-package allowlist" env GATE_ROOT="$t" bash "$0"
     gate_self_test_done check-exemption-ratchet
 fi
 
@@ -62,7 +68,10 @@ for f in "${lists[@]}"; do
     seen["$f"]=1
     n="$(count "$f")"
     max="${ceiling[$f]:-}"
-    if [ -z "$max" ]; then
+    if [ "$n" -eq 0 ] && [[ "$f" == gates/*.allow || "$f" == */gates/*.allow ]]; then
+        echo "check-exemption-ratchet: $f has no entries left; delete it and its line in $CEILINGS"
+        fail=1
+    elif [ -z "$max" ]; then
         echo "check-exemption-ratchet: $f has no ceiling in $CEILINGS (add: $f $n, and justify it in review)"
         fail=1
     elif [ "$n" -gt "$max" ]; then

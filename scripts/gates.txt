@@ -1,0 +1,55 @@
+# The template's own source gates, one per line (scripts/<name>.sh). `just
+# lint-gates` runs every one concurrently, with core's gates
+# (scripts/core-gates.txt through scripts/lib/core-gate.sh), and reports every
+# failure; preflight-static also runs the --self-test of each that has one.
+lint-table-ownership
+check-handler-pool
+check-library-bans
+check-lint-tables
+check-exemption-ratchet
+check-principals
+check-dead-pub
+lint-schema
+check-migration-numbers
+lint-layers
+check-http-errors
+lint-silent-skips
+lint-raw-ids
+check-glob-reexports
+check-comments
+check-duplicate-types
+check-field-copy-from
+check-repository-naming
+check-admin-template-links
+check-admin-template-assets
+check-spec-shape
+check-template-fields
+check-file-headers
+check-file-size
+check-orphan-sources
+lint-repo-hygiene
+check-asset-reachability
+check-workspace-deps
+check-dockerfile-paths
+check-flavours
+check-dropped-schema
+validate-services
+check-release-tag
+check-core-ref
+check-rune-pin
+check-colour-literals
+check-raw-metrics
+check-control-shape
+check-kit-bypass
+check-motion-tokens
+check-console-routes
+check-themegen
+check-theme-digest
+check-toolkit-closure
+check-tour-ledger
+check-ui-budgets
+check-intent-coverage
+check-ui-strings
+coverage-badge
+check-docs-version
+check-schema-baseline

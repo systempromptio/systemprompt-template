@@ -17,7 +17,6 @@ use axum::Json;
 use axum::extract::{Extension, Path, State};
 use axum::response::{IntoResponse, Response};
 use serde::Serialize;
-use sqlx::PgPool;
 
 use systemprompt::governance::authz::EntityRef;
 use systemprompt::governance::authz::resolver::ResolveInput;
@@ -29,6 +28,7 @@ use crate::repositories;
 use crate::repositories::config::acl_detect;
 use crate::repositories::config::gateway_acl::{self, Decision};
 
+use crate::repositories::AdminRepositories;
 use crate::types::{GatewayRouteView, UserContext};
 
 #[derive(Debug, Serialize)]
@@ -46,7 +46,7 @@ pub(crate) struct CatalogResponse {
 }
 
 pub(crate) async fn for_user_handler(
-    State(pool): State<Arc<PgPool>>,
+    State(repos): State<Arc<AdminRepositories>>,
     Extension(env): Extension<AdminEnv>,
     Extension(user_ctx): Extension<UserContext>,
     Path(user_id): Path<String>,
@@ -61,18 +61,20 @@ pub(crate) async fn for_user_handler(
     let routes = repositories::config::gateway::client_facing_routes_from_services(&env)
         .map_err(AdminError::internal)?;
 
-    let user_roles = repositories::users::queries::find_user_access_profile(&pool, &user_id)
+    let user_roles = repos
+        .users
+        .find_user_access_profile(&user_id)
         .await?
         .ok_or_else(|| AdminError::NotFound("User not found".to_owned()))?
         .roles;
 
-    let routes = collect_allowed_routes(&env, &pool, &routes, &user_id, &user_roles).await?;
+    let routes = collect_allowed_routes(&env, &repos, &routes, &user_id, &user_roles).await?;
     Ok(Json(CatalogResponse { user_id, routes }).into_response())
 }
 
 async fn collect_allowed_routes(
     env: &AdminEnv,
-    pool: &PgPool,
+    repos: &AdminRepositories,
     routes: &[GatewayRouteView],
     user_id: &UserId,
     user_roles: &[String],
@@ -82,8 +84,10 @@ async fn collect_allowed_routes(
     let mut allowed = Vec::with_capacity(routes.len());
     for route in routes {
         let route_id = RouteId::new(route.id.clone());
-        let rules = gateway_acl::list_rules_for_route(pool, &route_id).await?;
-        let default_included = gateway_acl::find_entity(pool, &route_id)
+        let rules = repos.config.list_rules_for_route(&route_id).await?;
+        let default_included = repos
+            .config
+            .find_entity(&route_id)
             .await
             .unwrap_or_else(|e| {
                 tracing::error!(error = %e, %route_id, "Failed to load catalog entity");
@@ -138,7 +142,7 @@ pub(crate) struct DetectResponse {
 // denied combinations only appear once someone runs it.
 pub(crate) async fn detect_handler(
     Extension(env): Extension<AdminEnv>,
-    State(pool): State<Arc<PgPool>>,
+    State(repos): State<Arc<AdminRepositories>>,
     Extension(user_ctx): Extension<UserContext>,
     axum::extract::Query(query): axum::extract::Query<DetectQuery>,
 ) -> AdminResult<Response> {
@@ -149,7 +153,7 @@ pub(crate) async fn detect_handler(
     }
     let routes = repositories::config::gateway::dispatchable_routes_from_services(&env)
         .map_err(AdminError::internal)?;
-    let emitted = detect_after_the_fact(&env, &pool, &routes, query.since_minutes).await?;
+    let emitted = detect_after_the_fact(&env, &repos, &routes, query.since_minutes).await?;
     Ok(Json(DetectResponse {
         emitted,
         since_minutes: query.since_minutes,
@@ -167,11 +171,14 @@ struct AclDetectAudit<'a> {
 
 pub(crate) async fn detect_after_the_fact(
     env: &AdminEnv,
-    pool: &PgPool,
+    repos: &AdminRepositories,
     routes: &[GatewayRouteView],
     since_minutes: i64,
 ) -> Result<usize, sqlx::Error> {
-    let rows = acl_detect::list_recent_unrejected_requests(pool, since_minutes).await?;
+    let rows = repos
+        .config
+        .list_recent_unrejected_requests(since_minutes)
+        .await?;
     let dimensions = dimensions(env.subjects())?;
 
     let mut emitted = 0usize;
@@ -180,16 +187,16 @@ pub(crate) async fn detect_after_the_fact(
         else {
             continue;
         };
-        let Some(profile) =
-            repositories::users::queries::find_user_access_profile(pool, &row.user_id).await?
-        else {
+        let Some(profile) = repos.users.find_user_access_profile(&row.user_id).await? else {
             continue;
         };
         let user_roles = profile.roles;
         let attributes = subject_attributes_for(env.subjects(), &UserId::new(&row.user_id)).await?;
         let route_id = RouteId::new(route.id.clone());
-        let rules = gateway_acl::list_rules_for_route(pool, &route_id).await?;
-        let default_included = gateway_acl::find_entity(pool, &route_id)
+        let rules = repos.config.list_rules_for_route(&route_id).await?;
+        let default_included = repos
+            .config
+            .find_entity(&route_id)
             .await?
             .map(|e| e.default_included);
         let entity = EntityRef::GatewayRoute(route_id);
@@ -220,9 +227,9 @@ pub(crate) async fn detect_after_the_fact(
                 reason: &reason,
             })
             .map_err(|error| sqlx::Error::Encode(Box::new(error)))?;
-            acl_detect::insert_gateway_acl_decision(
-                pool,
-                acl_detect::GatewayAclDecision {
+            repos
+                .config
+                .insert_gateway_acl_decision(acl_detect::GatewayAclDecision {
                     decision_id: &decision_id,
                     user_id: row.user_id.as_str(),
                     session_id: &session_id,
@@ -235,9 +242,8 @@ pub(crate) async fn detect_after_the_fact(
                     decision: "deny",
                     reason: &reason_str,
                     evaluated_rules: &evaluated,
-                },
-            )
-            .await?;
+                })
+                .await?;
             emitted += 1;
         }
     }

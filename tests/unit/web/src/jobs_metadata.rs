@@ -7,7 +7,6 @@
 //! description is what an operator reads in the CLI listing, so an empty one
 //! is a job nobody can identify.
 
-use systemprompt::traits::Job;
 use template_test_common::composition::member_jobs;
 
 #[test]

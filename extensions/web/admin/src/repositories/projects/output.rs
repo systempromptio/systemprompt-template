@@ -7,8 +7,8 @@
 //! halves read membership, the same attribution the projects listing uses.
 
 use serde::Serialize;
-use sqlx::PgPool;
 
+use crate::repositories::ProjectsRepository;
 use crate::repositories::scope::ScopeQuery;
 
 /// One coding agent as the project used it.
@@ -33,11 +33,12 @@ pub struct ProjectArtifactRow {
     pub last_created_at: chrono::DateTime<chrono::Utc>,
 }
 
-pub async fn list_project_agents(
-    pool: &PgPool,
-    q: &ScopeQuery<'_>,
-) -> Result<Vec<ProjectAgentRow>, sqlx::Error> {
-    let rows = crate::scoped_query!(
+impl ProjectsRepository {
+    pub async fn list_project_agents(
+        &self,
+        q: &ScopeQuery<'_>,
+    ) -> Result<Vec<ProjectAgentRow>, sqlx::Error> {
+        let rows = crate::scoped_query!(
         r#"SELECT x.client_kind AS "client_kind!",
                   COUNT(x.id)::BIGINT AS "requests!",
                   COUNT(DISTINCT x.user_id)::BIGINT AS "users!",
@@ -55,28 +56,28 @@ pub async fn list_project_agents(
         q.id(),
         q.window_days
     )
-    .fetch_all(pool)
+    .fetch_all(&self.pool)
     .await?;
-    Ok(rows
-        .into_iter()
-        .map(|row| ProjectAgentRow {
-            client_kind: row.client_kind,
-            requests: row.requests,
-            users: row.users,
-            tokens: row.tokens,
-            cost_microdollars: row.cost_microdollars,
-            models: row.models,
-        })
-        .collect())
-}
+        Ok(rows
+            .into_iter()
+            .map(|row| ProjectAgentRow {
+                client_kind: row.client_kind,
+                requests: row.requests,
+                users: row.users,
+                tokens: row.tokens,
+                cost_microdollars: row.cost_microdollars,
+                models: row.models,
+            })
+            .collect())
+    }
 
-pub async fn list_project_artifacts(
-    pool: &PgPool,
-    q: &ScopeQuery<'_>,
-    limit: i64,
-) -> Result<Vec<ProjectArtifactRow>, sqlx::Error> {
-    let rows = crate::scoped_query!(
-        r#"SELECT x.server_name AS "server_name!",
+    pub async fn list_project_artifacts(
+        &self,
+        q: &ScopeQuery<'_>,
+        limit: i64,
+    ) -> Result<Vec<ProjectArtifactRow>, sqlx::Error> {
+        let rows = crate::scoped_query!(
+            r#"SELECT x.server_name AS "server_name!",
                   x.artifact_type AS "artifact_type!",
                   COUNT(*)::BIGINT AS "artifacts!",
                   COUNT(*) FILTER (WHERE x.is_error)::BIGINT AS "errors!",
@@ -89,23 +90,24 @@ pub async fn list_project_artifacts(
            GROUP BY x.server_name, x.artifact_type
            ORDER BY COUNT(*) DESC, x.server_name, x.artifact_type
            LIMIT $5"#,
-        q.kind().as_str(),
-        q.attribution.is_exclusive(),
-        q.id(),
-        q.window_days,
-        limit
-    )
-    .fetch_all(pool)
-    .await?;
-    Ok(rows
-        .into_iter()
-        .map(|row| ProjectArtifactRow {
-            server_name: row.server_name,
-            artifact_type: row.artifact_type,
-            artifacts: row.artifacts,
-            errors: row.errors,
-            users: row.users,
-            last_created_at: row.last_created_at,
-        })
-        .collect())
+            q.kind().as_str(),
+            q.attribution.is_exclusive(),
+            q.id(),
+            q.window_days,
+            limit
+        )
+        .fetch_all(&self.pool)
+        .await?;
+        Ok(rows
+            .into_iter()
+            .map(|row| ProjectArtifactRow {
+                server_name: row.server_name,
+                artifact_type: row.artifact_type,
+                artifacts: row.artifacts,
+                errors: row.errors,
+                users: row.users,
+                last_created_at: row.last_created_at,
+            })
+            .collect())
+    }
 }

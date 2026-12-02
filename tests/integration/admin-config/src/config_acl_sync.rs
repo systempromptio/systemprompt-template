@@ -21,7 +21,7 @@ use systemprompt_web_admin::repositories::access_control::export::{Owners, rende
 use systemprompt_web_admin::repositories::access_control::rules::{
     list_band_rules, list_entity_defaults,
 };
-use systemprompt_web_admin::repositories::access_control::sync::{SyncMode, apply_sync};
+use systemprompt_web_admin::repositories::access_control::sync::SyncMode;
 use systemprompt_web_admin::repositories::config::rules_yaml_loader::parse_rules_doc;
 
 use template_test_common::TempDb;
@@ -82,7 +82,9 @@ async fn insert_only_adds_the_missing_and_leaves_everything_else() {
     insert_rule(&db.pool, &server, "group", "uk", CONSOLE_SOURCE).await;
 
     let set = declared(dir.path()).await;
-    let outcome = apply_sync(&db.pool, &set, SyncMode::InsertOnly)
+    let outcome = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool)
+        .access_control
+        .apply_sync(&set, SyncMode::InsertOnly)
         .await
         .expect("insert only");
     assert_eq!(outcome.inserted, 2);
@@ -135,7 +137,9 @@ async fn overwrite_corrects_and_deletes_governed_rows_but_spares_user_and_undecl
     .expect("open the entity");
 
     let set = declared(dir.path()).await;
-    let outcome = apply_sync(&db.pool, &set, SyncMode::Overwrite)
+    let outcome = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool)
+        .access_control
+        .apply_sync(&set, SyncMode::Overwrite)
         .await
         .expect("overwrite");
     assert_eq!(outcome.inserted, 2);
@@ -191,7 +195,9 @@ async fn overwrite_retires_rows_code_wrote_on_an_entity_it_dropped_and_its_defau
     .expect("stamp the entity as the file's");
 
     let set = declared(dir.path()).await;
-    let outcome = apply_sync(&db.pool, &set, SyncMode::Overwrite)
+    let outcome = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool)
+        .access_control
+        .apply_sync(&set, SyncMode::Overwrite)
         .await
         .expect("overwrite");
     assert_eq!(
@@ -222,7 +228,9 @@ async fn export_round_trips_through_the_loader() {
     let server = unique("srv");
     write_services_file(dir.path(), RULES, &rules_yaml(&server, "india-devs, uk"));
     let set = declared(dir.path()).await;
-    apply_sync(&db.pool, &set, SyncMode::Overwrite)
+    systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool)
+        .access_control
+        .apply_sync(&set, SyncMode::Overwrite)
         .await
         .expect("seed");
 
@@ -255,56 +263,53 @@ async fn export_round_trips_through_the_loader() {
     db.cleanup().await;
 }
 
+async fn state(
+    sync: &systemprompt_web_admin::repositories::SyncRepository,
+    plane: &str,
+) -> systemprompt_web_admin::repositories::sync::state::SyncStateRow {
+    sync.find_sync_state(plane)
+        .await
+        .expect("read sync state")
+        .expect("the plane has a sync state row")
+}
+
 #[tokio::test]
 async fn sync_state_records_the_seed_and_every_apply() {
-    use systemprompt_web_admin::repositories::sync::state::{
-        Applied, AppliedFrom, BOOT_ACTOR, find_sync_state, record_applied, record_declared,
-    };
+    use systemprompt_web_admin::repositories::sync::state::{Applied, AppliedFrom, BOOT_ACTOR};
     let Some(db) = TempDb::create().await else {
         return;
     };
+    let sync = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool).sync;
     let plane = unique("plane");
 
-    record_declared(&db.pool, &plane, "aaaa")
+    sync.record_declared(&plane, "aaaa")
         .await
         .expect("declared");
-    let row = find_sync_state(&db.pool, &plane)
-        .await
-        .expect("read")
-        .expect("row exists");
+    let row = state(&sync, &plane).await;
     assert_eq!(row.declared_hash, "aaaa");
     assert!(
         row.applied_hash.is_none(),
         "a read never counts as an apply"
     );
 
-    record_applied(
-        &db.pool,
-        &Applied {
-            plane: &plane,
-            declared_hash: "aaaa",
-            mode: None,
-            actor: BOOT_ACTOR,
-            from: AppliedFrom::default(),
-        },
-    )
+    sync.record_applied(&Applied {
+        plane: &plane,
+        declared_hash: "aaaa",
+        mode: None,
+        actor: BOOT_ACTOR,
+        from: AppliedFrom::default(),
+    })
     .await
     .expect("seed");
-    let row = find_sync_state(&db.pool, &plane)
-        .await
-        .expect("read")
-        .expect("row");
+    let row = state(&sync, &plane).await;
     assert_eq!(row.applied_mode.as_deref(), Some("seed"));
     assert_eq!(row.applied_by.as_deref(), Some(BOOT_ACTOR));
     assert_eq!(row.applied_hash.as_deref(), Some("aaaa"));
 
-    record_declared(&db.pool, &plane, "bbbb")
+    sync.record_declared(&plane, "bbbb")
         .await
         .expect("declared moved");
-    let row = find_sync_state(&db.pool, &plane)
-        .await
-        .expect("read")
-        .expect("row");
+    let row = state(&sync, &plane).await;
     assert_eq!(row.declared_hash, "bbbb");
     assert_eq!(
         row.applied_hash.as_deref(),
@@ -312,25 +317,19 @@ async fn sync_state_records_the_seed_and_every_apply() {
         "the apply is untouched by a read"
     );
 
-    record_applied(
-        &db.pool,
-        &Applied {
-            plane: &plane,
-            declared_hash: "bbbb",
-            mode: Some(SyncMode::Overwrite),
-            actor: "ed",
-            from: AppliedFrom {
-                base_tree_hash: Some("tree".to_owned()),
-                composed_hash: None,
-            },
+    sync.record_applied(&Applied {
+        plane: &plane,
+        declared_hash: "bbbb",
+        mode: Some(SyncMode::Overwrite),
+        actor: "ed",
+        from: AppliedFrom {
+            base_tree_hash: Some("tree".to_owned()),
+            composed_hash: None,
         },
-    )
+    })
     .await
     .expect("apply");
-    let row = find_sync_state(&db.pool, &plane)
-        .await
-        .expect("read")
-        .expect("row");
+    let row = state(&sync, &plane).await;
     assert_eq!(row.applied_mode.as_deref(), Some("overwrite"));
     assert_eq!(row.applied_by.as_deref(), Some("ed"));
     assert_eq!(row.base_tree_hash.as_deref(), Some("tree"));

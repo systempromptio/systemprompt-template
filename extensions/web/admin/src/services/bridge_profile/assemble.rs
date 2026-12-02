@@ -7,20 +7,23 @@
 
 use crate::env::AdminEnv;
 
-use sqlx::PgPool;
 use systemprompt::identifiers::{TenantId, UserId};
 use uuid::Uuid;
 
-use crate::repositories::bridge::{BridgeIdentityRow, find_bridge_user};
+use crate::repositories::bridge::BridgeIdentityRow;
 #[cfg(feature = "gateway")]
 use crate::repositories::users::usage as usage_repo;
 
 #[cfg(feature = "gateway")]
 use super::ProfileUsage;
 use super::{AgentItem, AgentsBlock, BridgeProfileBlock, ProfileMarketplaceView};
+use crate::repositories::AdminRepositories;
 
-pub(super) async fn load_bridge_user(pool: &PgPool, user_id: &UserId) -> Option<BridgeIdentityRow> {
-    find_bridge_user(pool, user_id)
+pub(super) async fn load_bridge_user(
+    repos: &AdminRepositories,
+    user_id: &UserId,
+) -> Option<BridgeIdentityRow> {
+    repos.bridge.find_bridge_user(user_id)
         .await
         .inspect_err(|e| {
             tracing::warn!(error = %e, user_id = %user_id, "bridge_profile: find_bridge_user failed");
@@ -30,9 +33,11 @@ pub(super) async fn load_bridge_user(pool: &PgPool, user_id: &UserId) -> Option<
 }
 
 #[cfg(feature = "gateway")]
-pub(super) async fn load_usage(pool: &PgPool, user_id: &UserId) -> ProfileUsage {
+pub(super) async fn load_usage(repos: &AdminRepositories, user_id: &UserId) -> ProfileUsage {
     let window = |days: i32| async move {
-        usage_repo::get_usage_window(pool, user_id, days)
+        repos
+            .users
+            .get_usage_window(user_id, days)
             .await
             .inspect_err(
                 |e| tracing::warn!(error = %e, days, "bridge profile: usage window failed"),
@@ -40,14 +45,18 @@ pub(super) async fn load_usage(pool: &PgPool, user_id: &UserId) -> ProfileUsage 
             .unwrap_or_default()
     };
     let top_models = async {
-        usage_repo::list_top_models(pool, user_id, Some(usage_repo::CONVERSATION_WINDOW_DAYS), 5)
+        repos
+            .users
+            .list_top_models(user_id, Some(usage_repo::CONVERSATION_WINDOW_DAYS), 5)
             .await
             .inspect_err(|e| tracing::warn!(error = %e, "bridge profile: top skills failed"))
             .unwrap_or_default()
     };
     #[cfg(feature = "agents")]
     let conversations = async {
-        usage_repo::get_conversation_summary(pool, user_id)
+        repos
+            .users
+            .get_conversation_summary(user_id)
             .await
             .inspect_err(
                 |e| tracing::warn!(error = %e, "bridge profile: conversation summary failed"),
@@ -169,7 +178,7 @@ pub(super) fn build_agents_block(env: &AdminEnv) -> AgentsBlock {
 // marketplace and whose per-user rule denies it must see it absent here.
 pub(super) async fn build_marketplaces(
     env: &AdminEnv,
-    pool: &PgPool,
+    repos: &AdminRepositories,
     user_id: &UserId,
     roles: Vec<String>,
 ) -> crate::error::AdminResult<Vec<ProfileMarketplaceView>> {
@@ -191,10 +200,10 @@ pub(super) async fn build_marketplaces(
 
     let subject =
         crate::repositories::users::access_control::user_subject(env, user_id, roles).await?;
-    let resolved = crate::repositories::users::access_control::resolve_subject_matrix(
-        env, pool, &subject, sections,
-    )
-    .await?;
+    let resolved = repos
+        .users
+        .resolve_subject_matrix(env, &subject, sections)
+        .await?;
 
     let Some(section) = resolved.into_iter().next() else {
         return Ok(Vec::new());

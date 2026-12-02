@@ -38,7 +38,7 @@ pub async fn sweep(admin: &PgPool) {
         {
             Ok(names) => names,
             Err(e) => {
-                eprintln!("could not list throwaway databases to sweep: {e}");
+                tracing::warn!(error = %e, "could not list throwaway databases to sweep");
                 return; // skip-ok: an orphan that cannot be listed is collected next run
             },
         };
@@ -55,7 +55,7 @@ pub async fn sweep(admin: &PgPool) {
         .execute(admin)
         .await
         {
-            eprintln!("could not drop orphaned throwaway database {name}: {e}");
+            tracing::warn!(error = %e, database = %name, "could not drop orphaned throwaway database");
         }
     }
 }

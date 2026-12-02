@@ -6,10 +6,11 @@
 //! reported to the caller so the page can say the listing is short.
 
 use chrono::{DateTime, Utc};
-use sqlx::{PgExecutor, PgPool};
+use sqlx::PgExecutor;
 use systemprompt::governance::authz::Access;
 
 use super::drift::{BandRuleRow, EntityDefaultRow};
+use crate::repositories::AclRepository;
 use crate::types::access_control::AccessDecision;
 
 // Why: Every rule the page will ever render in one read.
@@ -45,10 +46,11 @@ pub struct LedgerRuleRow {
     pub valid_until: Option<DateTime<Utc>>,
 }
 
-pub async fn list_ledger_rules(pool: &PgPool) -> Result<Vec<LedgerRuleRow>, sqlx::Error> {
-    sqlx::query_as!(
-        LedgerRuleRow,
-        r#"SELECT
+impl AclRepository {
+    pub async fn list_ledger_rules(&self) -> Result<Vec<LedgerRuleRow>, sqlx::Error> {
+        sqlx::query_as!(
+            LedgerRuleRow,
+            r#"SELECT
                 r.id AS "id!",
                 r.entity_type AS "entity_type!",
                 r.entity_id AS "entity_id!",
@@ -66,22 +68,39 @@ pub async fn list_ledger_rules(pool: &PgPool) -> Result<Vec<LedgerRuleRow>, sqlx
            LEFT JOIN access_control_rule_validity v ON v.rule_id = r.id
            ORDER BY r.entity_type, r.entity_id, r.rule_type, r.rule_value
            LIMIT $1"#,
-        RULE_CAP,
-    )
-    .fetch_all(pool)
-    .await
-}
+            RULE_CAP,
+        )
+        .fetch_all(&self.pool)
+        .await
+    }
 
-// Why: Entities that grant everyone whatever no rule denies.
-pub async fn count_open_entities(pool: &PgPool) -> Result<i64, sqlx::Error> {
-    sqlx::query_scalar!(
-        r#"SELECT COUNT(*)::BIGINT AS "count!"
+    // Why: Entities that grant everyone whatever no rule denies.
+    pub async fn count_open_entities(&self) -> Result<i64, sqlx::Error> {
+        sqlx::query_scalar!(
+            r#"SELECT COUNT(*)::BIGINT AS "count!"
            FROM access_control_entities
            WHERE default_included = true"#,
-    )
-    .fetch_one(pool)
-    .await
+        )
+        .fetch_one(&self.pool)
+        .await
+    }
+
+    // Why: Whether the seed has anything to seed. Per-person overrides do not
+    // count: a fresh install with one user override is still an unseeded install.
+    pub async fn count_band_rules(&self) -> Result<i64, sqlx::Error> {
+        let external = externally_projected();
+        sqlx::query_scalar!(
+            r#"SELECT COUNT(*)::BIGINT AS "count!"
+           FROM access_control_rules
+           WHERE rule_type <> 'user'
+             AND entity_type <> ALL($1::TEXT[])"#,
+            &external,
+        )
+        .fetch_one(&self.pool)
+        .await
+    }
 }
+
 
 // Why: Every non-user rule, uncapped: the drift engine must see the whole
 // table or a missing row looks like a deletion. Generic over the executor so
@@ -132,17 +151,12 @@ pub async fn list_entity_defaults<'e, E: PgExecutor<'e>>(
     .await
 }
 
-// Why: Whether the seed has anything to seed. Per-person overrides do not
-// count: a fresh install with one user override is still an unseeded install.
-pub async fn count_band_rules(pool: &PgPool) -> Result<i64, sqlx::Error> {
-    let external = externally_projected();
-    sqlx::query_scalar!(
-        r#"SELECT COUNT(*)::BIGINT AS "count!"
-           FROM access_control_rules
-           WHERE rule_type <> 'user'
-             AND entity_type <> ALL($1::TEXT[])"#,
-        &external,
-    )
-    .fetch_one(pool)
-    .await
+impl AclRepository {
+    pub async fn list_band_rules(&self) -> Result<Vec<BandRuleRow>, sqlx::Error> {
+        list_band_rules(&self.pool).await
+    }
+
+    pub async fn list_entity_defaults(&self) -> Result<Vec<EntityDefaultRow>, sqlx::Error> {
+        list_entity_defaults(&self.pool).await
+    }
 }

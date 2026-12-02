@@ -22,16 +22,12 @@ mod kpis;
 mod paged;
 mod schemas;
 
-pub use breakdown::{
-    BreakdownRow, list_requests_by_model, list_requests_by_provider, list_requests_by_status,
-};
-pub use detail::{
-    RequestToolCallRow, SafetyFindingRow, list_request_safety_findings, list_request_tool_calls,
-};
-pub use facets::{FacetValue, list_request_facets};
-pub use kpis::{RequestKpis, get_request_kpis};
-pub use paged::{RequestPage, list_requests_paged};
-pub use schemas::{RequestSchemaRow, find_request_schemas};
+pub use breakdown::BreakdownRow;
+pub use detail::{RequestToolCallRow, SafetyFindingRow};
+pub use facets::FacetValue;
+pub use kpis::RequestKpis;
+pub use paged::RequestPage;
+pub use schemas::RequestSchemaRow;
 
 #[derive(Debug, Clone)]
 pub struct RequestFilter {

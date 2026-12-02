@@ -9,9 +9,7 @@
 
 use chrono::{Duration, Utc};
 use systemprompt_web_admin::repositories::analytics::site::SiteScope;
-use systemprompt_web_admin::repositories::analytics::site::code::{
-    get_code_totals, list_daily_code_series,
-};
+
 use systemprompt_web_admin::repositories::scope::{Attribution, SubjectScope};
 use systemprompt_web_admin::util::time_range::{TimeRange, TimeRangePreset};
 
@@ -124,7 +122,9 @@ async fn get_code_totals_sums_both_measurement_frames_separately() {
     )
     .await;
 
-    let totals = get_code_totals(&db.pool, window(7), &scope_for(&user))
+    let totals = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool)
+        .analytics
+        .get_code_totals(window(7), &scope_for(&user))
         .await
         .expect("the totals read succeeds");
 
@@ -160,7 +160,9 @@ async fn a_rollup_outside_the_window_is_not_counted() {
     )
     .await;
 
-    let totals = get_code_totals(&db.pool, window(7), &scope_for(&user))
+    let totals = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool)
+        .analytics
+        .get_code_totals(window(7), &scope_for(&user))
         .await
         .expect("the totals read succeeds");
 
@@ -183,7 +185,9 @@ async fn only_applied_edit_tools_count_as_ai_edit_operations() {
     insert_edit_events(&db.pool, &user, "Read", "PostToolUse", 100).await;
     insert_edit_events(&db.pool, &user, "Edit", "PreToolUse", 100).await;
 
-    let totals = get_code_totals(&db.pool, window(1), &scope_for(&user))
+    let totals = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool)
+        .analytics
+        .get_code_totals(window(1), &scope_for(&user))
         .await
         .expect("the totals read succeeds");
 
@@ -197,6 +201,7 @@ async fn another_users_work_is_excluded_by_the_scope() {
     let Some(db) = TempDb::create().await else {
         return;
     };
+    let repos = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool);
     let mine = insert_user(&db.pool, &unique("user"), &unclaimed_email("mine")).await;
     let theirs = insert_user(&db.pool, &unique("user"), &unclaimed_email("theirs")).await;
     for user in [&mine, &theirs] {
@@ -215,10 +220,14 @@ async fn another_users_work_is_excluded_by_the_scope() {
         .await;
     }
 
-    let scoped = get_code_totals(&db.pool, window(7), &scope_for(&mine))
+    let scoped = repos
+        .analytics
+        .get_code_totals(window(7), &scope_for(&mine))
         .await
         .expect("the scoped read succeeds");
-    let everyone = get_code_totals(&db.pool, window(7), &SiteScope::new(SubjectScope::All))
+    let everyone = repos
+        .analytics
+        .get_code_totals(window(7), &SiteScope::new(SubjectScope::All))
         .await
         .expect("the unscoped read succeeds");
 
@@ -248,7 +257,9 @@ async fn the_daily_series_fills_a_day_with_no_rollup_with_zeroes() {
     )
     .await;
 
-    let series = list_daily_code_series(&db.pool, window(3), &scope_for(&user))
+    let series = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool)
+        .analytics
+        .list_daily_code_series(window(3), &scope_for(&user))
         .await
         .expect("the series read succeeds");
 

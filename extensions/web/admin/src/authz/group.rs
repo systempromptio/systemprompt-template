@@ -1,7 +1,6 @@
 //! Current database-backed group attributes for authorization.
 
 use async_trait::async_trait;
-use sqlx::PgPool;
 use std::sync::Arc;
 use systemprompt::governance::authz::{RuleType, SubjectAttributeProvider, SubjectDimension};
 use systemprompt::identifiers::UserId;
@@ -9,6 +8,7 @@ use systemprompt::traits::authz::SubjectAttributeError;
 use systemprompt_web_shared::GroupId;
 
 use crate::authz::primary::lead_with_primary;
+use crate::repositories::AdminRepositories;
 
 const GROUP_SLUG: &str = "group";
 
@@ -40,13 +40,13 @@ pub async fn invalidate(_user_id: &UserId) {}
 
 #[derive(Debug)]
 pub struct GroupAttributeProvider {
-    pool: Arc<PgPool>,
+    repos: Arc<AdminRepositories>,
 }
 
 impl GroupAttributeProvider {
     #[must_use]
-    pub const fn new(pool: Arc<PgPool>) -> Self {
-        Self { pool }
+    pub const fn new(repos: Arc<AdminRepositories>) -> Self {
+        Self { repos }
     }
 }
 
@@ -59,18 +59,22 @@ impl SubjectAttributeProvider for GroupAttributeProvider {
     // Why: the primary group leads so the quota bucket and the cost
     // attribution key are the same group — see `authz::primary`.
     async fn values_for(&self, user_id: &UserId) -> Result<Vec<String>, SubjectAttributeError> {
-        let ids: Vec<String> =
-            crate::repositories::groups::members::list_group_ids_for_user(&self.pool, user_id)
-                .await
-                .map_err(|e| SubjectAttributeError::Lookup(Box::new(e)))?
-                .into_iter()
-                .map(|id| id.as_str().to_owned())
-                .collect();
-        let primary =
-            crate::repositories::scope::defaults::find_scope_defaults(&self.pool, user_id)
-                .await
-                .map_err(|e| SubjectAttributeError::Lookup(Box::new(e)))?
-                .and_then(|d| d.primary_group_id);
+        let ids: Vec<String> = self
+            .repos
+            .groups
+            .list_group_ids_for_user(user_id)
+            .await
+            .map_err(|e| SubjectAttributeError::Lookup(Box::new(e)))?
+            .into_iter()
+            .map(|id| id.as_str().to_owned())
+            .collect();
+        let primary = self
+            .repos
+            .scope
+            .find_scope_defaults(user_id)
+            .await
+            .map_err(|e| SubjectAttributeError::Lookup(Box::new(e)))?
+            .and_then(|d| d.primary_group_id);
         Ok(lead_with_primary(
             primary.as_ref().map(GroupId::as_str),
             ids,

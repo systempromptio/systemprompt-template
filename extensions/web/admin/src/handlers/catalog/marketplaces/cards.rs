@@ -5,7 +5,6 @@ use crate::env::AdminEnv;
 
 use std::collections::HashMap;
 
-use sqlx::PgPool;
 use systemprompt::identifiers::MarketplaceId;
 use systemprompt_web_shared::GroupId;
 
@@ -13,13 +12,16 @@ use super::skills_of;
 use super::view::{AudienceMatrixView, MarketplaceCardView, marketplace_url};
 use crate::handlers::ssr::sync_plane::HashView;
 use crate::repositories::marketplace::manifests::MarketplaceConfigSummary;
-use crate::repositories::sync::marketplace_versions_db::list_current_marketplace_versions;
+
+use crate::repositories::AdminRepositories;
 use crate::repositories::sync::provenance::{OwnedKind, owned_by};
 use crate::repositories::sync::sources::build_sources;
 
-pub(super) async fn current_hashes(pool: &PgPool) -> HashMap<String, String> {
+pub(super) async fn current_hashes(repos: &AdminRepositories) -> HashMap<String, String> {
     // Why: discard-ok: a missing versions table leaves every card with no hash
-    list_current_marketplace_versions(pool)
+    repos
+        .sync
+        .list_current_marketplace_versions()
         .await
         .inspect_err(|e| tracing::warn!(error = %e, "marketplaces: versions unreadable"))
         .unwrap_or_default()

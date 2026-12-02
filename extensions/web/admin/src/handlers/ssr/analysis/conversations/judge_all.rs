@@ -14,21 +14,19 @@ use axum::extract::{Form, Query, State};
 use axum::http::{HeaderMap, Uri};
 use axum::response::Redirect;
 use serde::Deserialize;
-use sqlx::PgPool;
 use systemprompt_web_shared::{GroupId, ProjectId};
 
 use crate::error::{AdminError, AdminHtmlResult};
 use crate::handlers::ssr::page::Page;
-use crate::repositories;
-use crate::repositories::analysis::conversations::detail::insert_manual_judgements;
+
 use crate::repositories::analysis::conversations::{
     ConversationAnalysisFilter, ConversationAnalysisPage, JudgedFilter,
-    load_conversation_analysis_page,
 };
 use crate::repositories::scope::ScopeRequest;
 use axum::Extension;
 
 use super::query::{BASE_URL, ConversationAnalysisQuery};
+use crate::repositories::AdminRepositories;
 
 pub(crate) const JUDGE_ALL_URL: &str = "/admin/analysis/conversations/judge";
 
@@ -74,7 +72,7 @@ fn params_from(form: &JudgeAllForm) -> Result<ConversationAnalysisQuery, AdminEr
 pub(crate) async fn judge_all(
     Extension(env): Extension<AdminEnv>,
     shell: Page,
-    State(pool): State<Arc<PgPool>>,
+    State(repos): State<Arc<AdminRepositories>>,
     headers: HeaderMap,
     Form(form): Form<JudgeAllForm>,
 ) -> AdminHtmlResult<Redirect> {
@@ -88,7 +86,7 @@ pub(crate) async fn judge_all(
         params.group.as_deref(),
         params.project.as_deref(),
     );
-    let scope = repositories::scope::membership::get_subject_scope(&pool, &request).await?;
+    let scope = repos.scope.get_subject_scope(&request).await?;
     let selected = params.context_ids();
     let filter = ConversationAnalysisFilter {
         subject_ids: scope.as_sql().map(<[String]>::to_vec),
@@ -114,24 +112,28 @@ pub(crate) async fn judge_all(
         context_ids: selected,
         include_without_turns: false,
     };
-    let data = load_conversation_analysis_page(
-        &pool,
-        &filter,
-        ConversationAnalysisPage {
-            sort: params.sort(),
-            descending: params.descending(),
-            limit: MAX_PER_CLICK,
-            offset: 0,
-            breakdown: params.breakdown(),
-        },
-    )
-    .await?;
+    let data = repos
+        .analysis
+        .load_conversation_analysis_page(
+            &filter,
+            ConversationAnalysisPage {
+                sort: params.sort(),
+                descending: params.descending(),
+                limit: MAX_PER_CLICK,
+                offset: 0,
+                breakdown: params.breakdown(),
+            },
+        )
+        .await?;
     let ids: Vec<String> = data
         .rows
         .iter()
         .map(|r| r.context_id.as_str().to_owned())
         .collect();
-    let queued = insert_manual_judgements(&pool, &ids, &shell.user.user_id).await?;
+    let queued = repos
+        .analysis
+        .insert_manual_judgements(&ids, &shell.user.user_id)
+        .await?;
     tracing::info!(
         queued,
         requested_by = %shell.user.user_id,

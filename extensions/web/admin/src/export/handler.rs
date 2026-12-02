@@ -12,12 +12,12 @@ use axum::Json;
 use axum::extract::{Extension, OriginalUri, Path, State};
 use axum::response::Response;
 use serde::{Deserialize, Serialize};
-use sqlx::PgPool;
 
 use super::format::Format;
 use super::model::{Column, DataSet, ExportContext, Table};
 use super::{registry, window};
 use crate::error::{AdminError, AdminResult};
+use crate::repositories::AdminRepositories;
 use crate::types::UserContext;
 
 #[derive(Debug, Default, Deserialize)]
@@ -47,7 +47,7 @@ struct Prepared<'a> {
 fn prepare<'a>(
     id: &str,
     uri: &axum::http::Uri,
-    pool: &'a PgPool,
+    repos: &'a AdminRepositories,
     user: &'a UserContext,
 ) -> AdminResult<Prepared<'a>> {
     let dataset =
@@ -55,7 +55,7 @@ fn prepare<'a>(
     if !dataset.allows(user) {
         return Err(AdminError::Forbidden("Admin access required.".to_owned()));
     }
-    let mut ctx = ExportContext::new(pool, user, uri.clone());
+    let mut ctx = ExportContext::new(repos, user, uri.clone());
     ctx.window = window::resolve(dataset.window(), &ctx.query::<window::WindowQuery>()?)?;
     ctx.limit = dataset.cap();
     let query: ExportQuery = ctx.query()?;
@@ -111,11 +111,11 @@ fn project(all: &'static [Column], chosen: &[Column], table: Table) -> Table {
 
 pub(crate) async fn export_file(
     Extension(user): Extension<UserContext>,
-    State(pool): State<Arc<PgPool>>,
+    State(repos): State<Arc<AdminRepositories>>,
     Path(id): Path<String>,
     OriginalUri(uri): OriginalUri,
 ) -> AdminResult<Response> {
-    file_response(&id, &uri, &pool, &user).await
+    file_response(&id, &uri, &repos, &user).await
 }
 
 // Why: the file half without the extractors, so the per-page CSV URLs that
@@ -123,10 +123,10 @@ pub(crate) async fn export_file(
 pub(crate) async fn file_response(
     id: &str,
     uri: &axum::http::Uri,
-    pool: &PgPool,
+    repos: &AdminRepositories,
     user: &UserContext,
 ) -> AdminResult<Response> {
-    let prepared = prepare(id, uri, pool, user)?;
+    let prepared = prepare(id, uri, repos, user)?;
     let format = prepared
         .ctx
         .query::<ExportQuery>()?
@@ -140,11 +140,11 @@ pub(crate) async fn file_response(
 
 pub(crate) async fn export_preview(
     Extension(user): Extension<UserContext>,
-    State(pool): State<Arc<PgPool>>,
+    State(repos): State<Arc<AdminRepositories>>,
     Path(id): Path<String>,
     OriginalUri(uri): OriginalUri,
 ) -> AdminResult<Json<ExportPreview>> {
-    let mut prepared = prepare(&id, &uri, &pool, &user)?;
+    let mut prepared = prepare(&id, &uri, &repos, &user)?;
     // Why: one row is enough — every loader reports the filter's total beside
     // whatever slice it returns, and a preview must not pay for the file. A
     // loader that cannot count without loading ignores the limit instead.

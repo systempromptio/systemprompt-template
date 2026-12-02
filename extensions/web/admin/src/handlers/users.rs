@@ -6,18 +6,18 @@ use axum::Json;
 use axum::extract::{Extension, Path, Query, State};
 use axum::http::{HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Response};
-use sqlx::PgPool;
 use systemprompt::models::auth::JwtAudience;
 
 use systemprompt::identifiers::{Email, UserId};
 
-use crate::activity::{self, ActivityEntity, NewActivity};
+use crate::activity::{ActivityEntity, NewActivity};
 use crate::env::AdminEnv;
 use crate::error::{AdminError, AdminResult};
 use crate::repositories;
 use crate::types::{EventsQuery, UpdateUserRequest, UserContext, UsersQuery};
 
 use super::responses::{EventsListResponse, UsersListResponse};
+use crate::repositories::AdminRepositories;
 
 pub(crate) async fn extract_user_from_cookie(
     env: &AdminEnv,
@@ -106,22 +106,23 @@ pub(crate) fn extract_token_from_headers(headers: &HeaderMap) -> Result<String, 
     Ok(token.to_owned())
 }
 
-pub(crate) async fn dashboard_handler(State(pool): State<Arc<PgPool>>) -> AdminResult<Response> {
-    let data = repositories::dashboard::get_dashboard_data(
-        &pool,
-        repositories::dashboard::DashboardWindows {
+pub(crate) async fn dashboard_handler(
+    State(repos): State<Arc<AdminRepositories>>,
+) -> AdminResult<Response> {
+    let data = repos
+        .dashboard
+        .get_dashboard_data(repositories::dashboard::DashboardWindows {
             chart_interval: "7 days",
             chart_bucket: "4 hours",
             traffic_range: "today",
             content_range: "7d",
-        },
-    )
-    .await?;
+        })
+        .await?;
     Ok(Json(data).into_response())
 }
 
 pub(crate) async fn list_users_handler(
-    State(pool): State<Arc<PgPool>>,
+    State(repos): State<Arc<AdminRepositories>>,
     Extension(user_ctx): Extension<UserContext>,
     Query(query): Query<UsersQuery>,
 ) -> AdminResult<Response> {
@@ -130,33 +131,35 @@ pub(crate) async fn list_users_handler(
         query.group.as_deref(),
         query.project.as_deref(),
     );
-    let scope = repositories::scope::membership::get_subject_scope(&pool, &request).await?;
-    let users = repositories::users::queries::list_users(&pool, &scope).await?;
+    let scope = repos.scope.get_subject_scope(&request).await?;
+    let users = repos.users.list_users(&scope).await?;
     Ok(Json(UsersListResponse { users }).into_response())
 }
 
 pub(crate) async fn user_detail_handler(
-    State(pool): State<Arc<PgPool>>,
+    State(repos): State<Arc<AdminRepositories>>,
     Path(user_id_raw): Path<String>,
 ) -> AdminResult<Response> {
     let user_id = UserId::new(user_id_raw);
-    let detail = repositories::users::queries::find_user_detail(&pool, &user_id)
+    let detail = repos
+        .users
+        .find_user_detail(&user_id)
         .await?
         .ok_or_else(|| AdminError::NotFound("User not found".to_owned()))?;
     Ok(Json(detail).into_response())
 }
 
 pub(crate) async fn user_usage_handler(
-    State(pool): State<Arc<PgPool>>,
+    State(repos): State<Arc<AdminRepositories>>,
     Path(user_id_raw): Path<String>,
 ) -> AdminResult<Response> {
     let user_id = UserId::new(user_id_raw);
-    let events = repositories::users::queries::list_user_usage(&pool, &user_id).await?;
+    let events = repos.users.list_user_usage(&user_id).await?;
     Ok(Json(EventsListResponse { events }).into_response())
 }
 
 pub(crate) async fn update_user_handler(
-    State(pool): State<Arc<PgPool>>,
+    State(repos): State<Arc<AdminRepositories>>,
     Extension(user_ctx): Extension<UserContext>,
     Path(user_id_raw): Path<String>,
     Json(body): Json<UpdateUserRequest>,
@@ -165,10 +168,12 @@ pub(crate) async fn update_user_handler(
     if !user_ctx.is_admin {
         return Err(AdminError::Forbidden("Admin access required".to_owned()));
     }
-    let user = repositories::users::mutations::update_user(&pool, &user_id, &body)
+    let user = repos
+        .users
+        .update_user(&user_id, &body)
         .await?
         .ok_or_else(|| AdminError::NotFound("User not found".to_owned()))?;
-    let p = Arc::clone(&pool);
+    let p = Arc::clone(&repos);
     let uid = user_ctx.user_id.clone();
     let target_user_id = user.user_id.clone();
     let name = user
@@ -176,17 +181,20 @@ pub(crate) async fn update_user_handler(
         .clone()
         .unwrap_or_else(|| user.user_id.as_str().to_owned());
     tokio::spawn(async move {
-        activity::record(
-            &p,
-            NewActivity::entity_updated(&uid, ActivityEntity::User, target_user_id.as_str(), &name),
-        )
-        .await;
+        p.users
+            .record(NewActivity::entity_updated(
+                &uid,
+                ActivityEntity::User,
+                target_user_id.as_str(),
+                &name,
+            ))
+            .await;
     });
     Ok(Json(user).into_response())
 }
 
 pub(crate) async fn delete_user_handler(
-    State(pool): State<Arc<PgPool>>,
+    State(repos): State<Arc<AdminRepositories>>,
     Extension(user_ctx): Extension<UserContext>,
     Path(user_id_raw): Path<String>,
 ) -> AdminResult<Response> {
@@ -194,31 +202,29 @@ pub(crate) async fn delete_user_handler(
     if !user_ctx.is_admin {
         return Err(AdminError::Forbidden("Admin access required".to_owned()));
     }
-    if !repositories::users::mutations::delete_user(&pool, &user_id).await? {
+    if !repos.users.delete_user(&user_id).await? {
         return Err(AdminError::NotFound("User not found".to_owned()));
     }
-    let p = Arc::clone(&pool);
+    let p = Arc::clone(&repos);
     let uid = user_ctx.user_id.clone();
     let target = user_id.clone();
     tokio::spawn(async move {
-        activity::record(
-            &p,
-            NewActivity::entity_deleted(
+        p.users
+            .record(NewActivity::entity_deleted(
                 &uid,
                 ActivityEntity::User,
                 target.as_str(),
                 target.as_str(),
-            ),
-        )
-        .await;
+            ))
+            .await;
     });
     Ok(StatusCode::NO_CONTENT.into_response())
 }
 
 pub(crate) async fn list_events_handler(
-    State(pool): State<Arc<PgPool>>,
+    State(repos): State<Arc<AdminRepositories>>,
     Query(query): Query<EventsQuery>,
 ) -> AdminResult<Response> {
-    let response = repositories::dashboard::list_events(&pool, &query).await?;
+    let response = repos.dashboard.list_events(&query).await?;
     Ok(Json(response).into_response())
 }

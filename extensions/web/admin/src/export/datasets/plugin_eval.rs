@@ -12,9 +12,7 @@ use crate::error::{AdminError, AdminResult};
 use crate::export::model::{Cell, CellKind, Column, DataSet, ExportContext, Table, Window};
 use crate::handlers::ssr::analysis::marketplace_versions::may_read_marketplace;
 use crate::repositories::analysis::marketplace_versions::VersionWindow;
-use crate::repositories::analysis::plugin_eval::{
-    PluginEvalRow, PluginEvalToolRow, list_plugin_eval_runs, list_plugin_eval_tools,
-};
+use crate::repositories::analysis::plugin_eval::{PluginEvalRow, PluginEvalToolRow};
 use crate::types::UserContext;
 
 pub(crate) struct PluginEval;
@@ -133,7 +131,11 @@ impl DataSet for PluginEval {
     }
     async fn load(&self, ctx: &ExportContext<'_>) -> AdminResult<Table> {
         let (id, window) = target(ctx)?;
-        let rows = list_plugin_eval_runs(ctx.pool, window, &id).await?;
+        let rows = ctx
+            .repos
+            .analysis
+            .list_plugin_eval_runs(window, &id)
+            .await?;
         Ok(Table::complete(rows.iter().map(row).collect()))
     }
 }
@@ -218,7 +220,11 @@ impl DataSet for PluginEvalTools {
     }
     async fn load(&self, ctx: &ExportContext<'_>) -> AdminResult<Table> {
         let (id, window) = target(ctx)?;
-        let rows = list_plugin_eval_tools(ctx.pool, window, &id).await?;
+        let rows = ctx
+            .repos
+            .analysis
+            .list_plugin_eval_tools(window, &id)
+            .await?;
         Ok(Table::complete(rows.iter().map(tool_row).collect()))
     }
 }

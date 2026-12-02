@@ -12,7 +12,7 @@
 //! away. One transaction, so a partial teardown cannot leave a live bridge PAT
 //! behind a dead session.
 
-use sqlx::PgPool;
+use crate::repositories::UsersRepository;
 use systemprompt::identifiers::UserId;
 
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
@@ -33,102 +33,101 @@ impl RevokedCounts {
     }
 }
 
-// Why: the unconsumed exchange codes go too. A code minted moments before the
-// group was pulled is a bridge link waiting to happen, and it is the one
-// credential here that a revoked user could still redeem into a fresh PAT.
-pub async fn revoke_user_access(
-    pool: &PgPool,
-    user_id: &UserId,
-) -> Result<RevokedCounts, sqlx::Error> {
-    let mut tx = pool.begin().await?;
-    let uid = user_id.as_str();
+impl UsersRepository {
+    // Why: the unconsumed exchange codes go too. A code minted moments before the
+    // group was pulled is a bridge link waiting to happen, and it is the one
+    // credential here that a revoked user could still redeem into a fresh PAT.
+    pub async fn revoke_user_access(&self, user_id: &UserId) -> Result<RevokedCounts, sqlx::Error> {
+        let mut tx = self.pool.begin().await?;
+        let uid = user_id.as_str();
 
-    let sessions = sqlx::query!(
-        "UPDATE user_sessions SET revoked_at = NOW(), ended_at = COALESCE(ended_at, NOW())
+        let sessions = sqlx::query!(
+            "UPDATE user_sessions SET revoked_at = NOW(), ended_at = COALESCE(ended_at, NOW())
          WHERE user_id = $1 AND revoked_at IS NULL",
-        uid,
-    )
-    .execute(&mut *tx)
-    .await?
-    .rows_affected();
+            uid,
+        )
+        .execute(&mut *tx)
+        .await?
+        .rows_affected();
 
-    let api_keys = sqlx::query!(
-        "UPDATE user_api_keys SET revoked_at = CURRENT_TIMESTAMP
+        let api_keys = sqlx::query!(
+            "UPDATE user_api_keys SET revoked_at = CURRENT_TIMESTAMP
          WHERE user_id = $1 AND revoked_at IS NULL",
-        uid,
-    )
-    .execute(&mut *tx)
-    .await?
-    .rows_affected();
+            uid,
+        )
+        .execute(&mut *tx)
+        .await?
+        .rows_affected();
 
-    let device_certs = sqlx::query!(
-        "UPDATE user_device_certs SET revoked_at = CURRENT_TIMESTAMP
+        let device_certs = sqlx::query!(
+            "UPDATE user_device_certs SET revoked_at = CURRENT_TIMESTAMP
          WHERE user_id = $1 AND revoked_at IS NULL",
-        uid,
-    )
-    .execute(&mut *tx)
-    .await?
-    .rows_affected();
+            uid,
+        )
+        .execute(&mut *tx)
+        .await?
+        .rows_affected();
 
-    let exchange_codes = sqlx::query!(
-        "UPDATE bridge_exchange_codes SET consumed_at = NOW()
+        let exchange_codes = sqlx::query!(
+            "UPDATE bridge_exchange_codes SET consumed_at = NOW()
          WHERE user_id = $1 AND consumed_at IS NULL AND expires_at > NOW()",
-        uid,
-    )
-    .execute(&mut *tx)
-    .await?
-    .rows_affected();
+            uid,
+        )
+        .execute(&mut *tx)
+        .await?
+        .rows_affected();
 
-    // Why: Revoke downstream grants in the same transaction as device sessions.
-    // Advancing generations also invalidates consent callbacks already in flight.
-    sqlx::query!(
-        "UPDATE mcp_connector_accounts SET status = 'not_connected', auth_method = NULL,
+        // Why: Revoke downstream grants in the same transaction as device sessions.
+        // Advancing generations also invalidates consent callbacks already in flight.
+        sqlx::query!(
+            "UPDATE mcp_connector_accounts SET status = 'not_connected', auth_method = NULL,
         error_code = 'user_revoked', generation = generation + 1,
         revision = nextval('mcp_connector_revision') WHERE user_id = $1",
-        uid
-    )
-    .execute(&mut *tx)
-    .await?;
-    sqlx::query!(
-        "DELETE FROM mcp_connector_credentials WHERE user_id = $1",
-        uid
-    )
-    .execute(&mut *tx)
-    .await?;
-    sqlx::query!(
-        "DELETE FROM mcp_connector_oauth_states WHERE user_id = $1",
-        uid
-    )
-    .execute(&mut *tx)
-    .await?;
+            uid
+        )
+        .execute(&mut *tx)
+        .await?;
+        sqlx::query!(
+            "DELETE FROM mcp_connector_credentials WHERE user_id = $1",
+            uid
+        )
+        .execute(&mut *tx)
+        .await?;
+        sqlx::query!(
+            "DELETE FROM mcp_connector_oauth_states WHERE user_id = $1",
+            uid
+        )
+        .execute(&mut *tx)
+        .await?;
 
-    tx.commit().await?;
+        tx.commit().await?;
 
-    Ok(RevokedCounts {
-        sessions,
-        api_keys,
-        device_certs,
-        exchange_codes,
-    })
-}
+        Ok(RevokedCounts {
+            sessions,
+            api_keys,
+            device_certs,
+            exchange_codes,
+        })
+    }
 
-// Why: the group gate fails before an identity is resolved, so the only handle
-// on the person being turned away is the address the assertion carried. An
-// inactive row is skipped: `revoke_user_access` is about live credentials, and
-// a closed account's were taken when it closed.
-pub async fn revoke_access_by_email(
-    pool: &PgPool,
-    email: &str,
-) -> Result<Option<(UserId, RevokedCounts)>, sqlx::Error> {
-    let Some(row) = sqlx::query!(
+    // Why: the group gate fails before an identity is resolved, so the only handle
+    // on the person being turned away is the address the assertion carried. An
+    // inactive row is skipped: `revoke_user_access` is about live credentials, and
+    // a closed account's were taken when it closed.
+    pub async fn revoke_access_by_email(
+        &self,
+        email: &str,
+    ) -> Result<Option<(UserId, RevokedCounts)>, sqlx::Error> {
+        let Some(row) = sqlx::query!(
         r#"SELECT id AS "id: UserId" FROM users WHERE LOWER(email) = LOWER($1) AND status = 'active'"#,
         email
     )
-    .fetch_optional(pool)
+    .fetch_optional(&self.pool)
     .await?
     else {
         return Ok(None);
     };
-    let counts = revoke_user_access(pool, &row.id).await?;
-    Ok(Some((row.id, counts)))
+        let counts = self.revoke_user_access(&row.id).await?;
+        Ok(Some((row.id, counts)))
+    }
 }

@@ -2,16 +2,16 @@
 
 use super::connector_oauth::{Provider, VerificationReport};
 use crate::error::{AdminError, AdminResult};
-use crate::repositories::users::{connector_accounts as repo, queries};
+use crate::repositories::users::connector_accounts as repo;
 use chrono::Utc;
 use serde::Serialize;
-use sqlx::PgPool;
 use systemprompt::identifiers::UserId;
 use systemprompt::manifest::services::ServicesConfig;
 use systemprompt::models::auth::Permission;
 
 #[cfg(feature = "mcp")]
 pub(crate) use super::connector_probe::probe_session_connection;
+use crate::repositories::AdminRepositories;
 
 #[derive(Debug, Clone, Serialize)]
 pub struct Connection {
@@ -62,8 +62,13 @@ pub(super) fn scopes_granted(roles: &[String], scopes: &[Permission]) -> bool {
     })
 }
 
-pub(super) async fn load_entitlement(pool: &PgPool, user: &UserId) -> AdminResult<Entitlement> {
-    let identity = queries::find_identity_envelope(pool, user)
+pub(super) async fn load_entitlement(
+    repos: &AdminRepositories,
+    user: &UserId,
+) -> AdminResult<Entitlement> {
+    let identity = repos
+        .users
+        .find_identity_envelope(user)
         .await?
         .ok_or_else(|| AdminError::Unauthorized("Account unavailable".into()))?;
     Ok(Entitlement {
@@ -94,12 +99,12 @@ fn not_entitled_message(services: &ServicesConfig, provider: &Provider) -> &'sta
 
 #[cfg(feature = "mcp")]
 pub(crate) async fn require_entitlement(
-    pool: &PgPool,
+    repos: &AdminRepositories,
     services: &ServicesConfig,
     user: &UserId,
     provider: Provider,
 ) -> AdminResult<()> {
-    let entitlement = load_entitlement(pool, user).await?;
+    let entitlement = load_entitlement(repos, user).await?;
     if !entitlement.active {
         return Err(AdminError::Forbidden(
             "An active account is required to connect providers".into(),
@@ -218,12 +223,12 @@ fn describe(
 }
 
 pub async fn get_connections(
-    pool: &PgPool,
+    repos: &AdminRepositories,
     services: &ServicesConfig,
     user: &UserId,
 ) -> AdminResult<ConnectionSnapshot> {
-    let rows = repo::list_accounts(pool, user).await?;
-    let entitlement = load_entitlement(pool, user).await?;
+    let rows = repos.users.list_accounts(user).await?;
+    let entitlement = load_entitlement(repos, user).await?;
     let mut ids = services
         .mcp_servers
         .iter()

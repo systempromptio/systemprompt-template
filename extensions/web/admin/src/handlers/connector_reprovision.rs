@@ -16,9 +16,9 @@ use axum::Json;
 use axum::extract::{Extension, Path, State};
 use axum::response::{IntoResponse, Response};
 use serde::Serialize;
-use sqlx::PgPool;
 
 use crate::error::{AdminError, AdminResult};
+use crate::repositories::AdminRepositories;
 use crate::repositories::users::{connector_accounts, connector_credentials};
 use crate::services::connector_oauth::Provider;
 use crate::types::UserContext;
@@ -36,7 +36,7 @@ pub(crate) struct ReprovisionResponse {
 pub(crate) async fn reprovision_connector_handler(
     Extension(env): Extension<AdminEnv>,
     Extension(user_ctx): Extension<UserContext>,
-    State(pool): State<Arc<PgPool>>,
+    State(repos): State<Arc<AdminRepositories>>,
     Path(provider): Path<String>,
 ) -> AdminResult<Response> {
     if !user_ctx.is_admin {
@@ -49,7 +49,7 @@ pub(crate) async fn reprovision_connector_handler(
         ));
     }
 
-    let mut tx = pool.begin().await?;
+    let mut tx = repos.users.begin().await?;
     let accounts_reset =
         connector_accounts::reprovision_provider(&mut tx, provider.slug(), PROVIDER_REPROVISIONED)
             .await?;

@@ -8,6 +8,7 @@
 //! its windows and last run are shown on `/admin/configuration`.
 
 use crate::env::AdminEnv;
+use crate::repositories::AdminRepositories;
 
 mod view;
 
@@ -17,15 +18,12 @@ use axum::extract::{Extension, Path, State};
 use axum::http::header;
 use axum::response::{IntoResponse, Response};
 use serde::Serialize;
-use sqlx::PgPool;
 
 use self::view::{ArchivePeriodView, LifecycleFindingView, MeasureView, build_view};
 use super::configuration::retention::{RetentionView, retention_view};
 use crate::error::{AdminError, AdminHtmlResult};
 use crate::handlers::ssr::types::BreadcrumbView;
-use crate::repositories::lifecycle::{
-    find_latest_health_report, list_latest_retention_runs, list_retention_archives,
-};
+
 use crate::templates::AdminTemplateEngine;
 use crate::types::{MarketplaceContext, UserContext};
 
@@ -51,7 +49,7 @@ struct LifecyclePageData {
 }
 
 pub(crate) async fn lifecycle_page(
-    State(pool): State<Arc<PgPool>>,
+    State(repos): State<Arc<AdminRepositories>>,
     Extension(env): Extension<AdminEnv>,
     Extension(user_ctx): Extension<UserContext>,
     Extension(mkt_ctx): Extension<MarketplaceContext>,
@@ -61,10 +59,10 @@ pub(crate) async fn lifecycle_page(
         return Err(AdminError::Forbidden("Admin access required.".to_owned()).into());
     }
     let ai_history_days = env.services().ai.history.retention_days;
-    let retention = retention_view(&pool, &env.config().retention, ai_history_days).await?;
-    let measures = list_latest_retention_runs(&pool).await?;
-    let archives = list_retention_archives(&pool).await?;
-    let health = find_latest_health_report(&pool).await?;
+    let retention = retention_view(&repos, &env.config().retention, ai_history_days).await?;
+    let measures = repos.lifecycle.list_latest_retention_runs().await?;
+    let archives = repos.lifecycle.list_retention_archives().await?;
+    let health = repos.lifecycle.find_latest_health_report().await?;
     let view = build_view(&measures, &archives, health.as_ref());
     let page = LifecyclePageData {
         page: "lifecycle",

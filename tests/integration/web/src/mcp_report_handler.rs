@@ -6,7 +6,8 @@ use systemprompt::extension::mcp::McpToolHandler;
 use systemprompt::identifiers::{AgentName, ContextId, McpExecutionId, SessionId, TraceId};
 use systemprompt::models::execution::context::RequestContext;
 use systemprompt_mcp_agent::CliLocation;
-use systemprompt_mcp_agent::reports::{ReportHandler, ReportInput, ReportKind};
+use systemprompt_mcp_agent::reports::{Report, ReportInput, ReportKind};
+use systemprompt_mcp_agent::typed::CliTool;
 use template_test_common::fixture::fake_cli;
 
 fn shell_quote(path: &std::path::Path) -> String {
@@ -35,19 +36,16 @@ async fn run_with_days(
     cli: &CliLocation,
     days: u16,
 ) -> Result<(systemprompt_mcp_agent::reports::ReportOutput, String), rmcp::ErrorData> {
-    ReportHandler {
-        cli,
-        token: "report-test-token",
-    }
-    .handle(
-        ReportInput {
-            report: ReportKind::Costs,
-            days,
-        },
-        &context(),
-        &McpExecutionId::new("report-exec"),
-    )
-    .await
+    CliTool::<Report>::new(cli, "report-test-token")
+        .handle(
+            ReportInput {
+                report: ReportKind::Costs,
+                days,
+            },
+            &context(),
+            &McpExecutionId::new("report-exec"),
+        )
+        .await
 }
 
 #[tokio::test]

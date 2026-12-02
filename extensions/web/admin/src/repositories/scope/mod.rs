@@ -12,16 +12,17 @@
 //! query is built on, and [`defaults`] owns the primary group and project that
 //! exclusive attribution reads.
 
+use crate::repositories::AdminRepositories;
+
 pub mod defaults;
 pub mod expiry;
 pub mod membership;
 pub mod visibility;
 
-use sqlx::PgPool;
 use systemprompt::identifiers::UserId;
 use systemprompt_web_shared::{GroupId, ProjectId};
 
-pub use visibility::{ScopeRequest, SubjectScope, Visibility, may_view};
+pub use visibility::{ScopeRequest, SubjectScope, Visibility};
 
 /// Which container a usage query names.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -86,12 +87,12 @@ impl Scope {
 
     pub async fn resolve(
         &self,
-        pool: &PgPool,
+        repos: &AdminRepositories,
         attribution: Attribution,
     ) -> Result<SubjectScope, sqlx::Error> {
         match self.target() {
             Some(target) => {
-                let ids = membership::list_scope_user_ids(pool, target, attribution).await?;
+                let ids = repos.scope.list_scope_user_ids(target, attribution).await?;
                 Ok(SubjectScope::Users(
                     ids.into_iter()
                         .map(|user_id| user_id.as_str().to_owned())

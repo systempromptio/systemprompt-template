@@ -3,7 +3,6 @@
 //! `SecretMigrationJob`).
 
 use std::collections::BTreeSet;
-use systemprompt::traits::Job;
 use template_test_common::composition::member_jobs;
 
 #[test]

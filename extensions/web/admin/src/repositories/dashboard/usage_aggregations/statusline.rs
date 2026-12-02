@@ -4,7 +4,7 @@
 //! previous snapshot (set, not increment) — both here and on the
 //! `plugin_session_summaries` token columns.
 
-use sqlx::PgPool;
+use crate::repositories::DashboardRepository;
 use systemprompt::identifiers::{SessionId, UserId};
 
 #[derive(Debug, Clone, Copy)]
@@ -20,11 +20,12 @@ pub struct SessionCostSnapshot<'a> {
     pub cache_read_input_tokens: Option<i64>,
 }
 
-pub async fn upsert_session_cost_snapshot(
-    pool: &PgPool,
-    params: &SessionCostSnapshot<'_>,
-) -> Result<(), sqlx::Error> {
-    sqlx::query!(
+impl DashboardRepository {
+    pub async fn upsert_session_cost_snapshot(
+        &self,
+        params: &SessionCostSnapshot<'_>,
+    ) -> Result<(), sqlx::Error> {
+        sqlx::query!(
         "INSERT INTO session_cost_snapshots
             (session_id, user_id, model, total_cost_microdollars,
              context_window_size, input_tokens, output_tokens,
@@ -53,32 +54,33 @@ pub async fn upsert_session_cost_snapshot(
         params.cache_creation_input_tokens,
         params.cache_read_input_tokens,
     )
-    .execute(pool)
+    .execute(&self.pool)
     .await?;
-    Ok(())
-}
+        Ok(())
+    }
 
-// Why: Backfill the session summary's never-populated token columns from the
-// statusline's cumulative report. No-op when the summary row doesn't exist
-// yet — the hook path owns row creation.
-pub async fn set_session_summary_tokens(
-    pool: &PgPool,
-    snapshot: &SessionCostSnapshot<'_>,
-) -> Result<(), sqlx::Error> {
-    sqlx::query!(
-        "UPDATE plugin_session_summaries SET
+    // Why: Backfill the session summary's never-populated token columns from the
+    // statusline's cumulative report. No-op when the summary row doesn't exist
+    // yet — the hook path owns row creation.
+    pub async fn set_session_summary_tokens(
+        &self,
+        snapshot: &SessionCostSnapshot<'_>,
+    ) -> Result<(), sqlx::Error> {
+        sqlx::query!(
+            "UPDATE plugin_session_summaries SET
             total_input_tokens = COALESCE($2, total_input_tokens),
             total_output_tokens = COALESCE($3, total_output_tokens),
             model = COALESCE(NULLIF($4, ''), model),
             updated_at = NOW()
          WHERE session_id = $1 AND user_id = $5",
-        snapshot.session_id.as_str(),
-        snapshot.input_tokens,
-        snapshot.output_tokens,
-        snapshot.model,
-        snapshot.user_id.as_str(),
-    )
-    .execute(pool)
-    .await?;
-    Ok(())
+            snapshot.session_id.as_str(),
+            snapshot.input_tokens,
+            snapshot.output_tokens,
+            snapshot.model,
+            snapshot.user_id.as_str(),
+        )
+        .execute(&self.pool)
+        .await?;
+        Ok(())
+    }
 }

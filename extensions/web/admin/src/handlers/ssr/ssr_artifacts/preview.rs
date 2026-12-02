@@ -14,7 +14,6 @@ use std::sync::Arc;
 use axum::extract::{Path, State};
 use axum::http::{HeaderValue, header};
 use axum::response::{Html, IntoResponse, Response};
-use sqlx::PgPool;
 use systemprompt::extension::FrameOptionsOverride;
 use systemprompt::identifiers::{ArtifactId, ContextId, TaskId};
 use systemprompt::manifest::profile::FrameOptions;
@@ -22,18 +21,21 @@ use systemprompt::models::a2a::{Artifact, ArtifactMetadata, Part};
 
 use crate::error::{AdminError, AdminHtmlResult};
 use crate::handlers::ssr::page::Page;
-use crate::repositories::analytics::artifacts::find_artifact;
+use crate::repositories::AdminRepositories;
+
 
 pub(crate) async fn artifact_preview(
     shell: Page,
     axum::Extension(env): axum::Extension<AdminEnv>,
-    State(pool): State<Arc<PgPool>>,
+    State(repos): State<Arc<AdminRepositories>>,
     Path(artifact_id): Path<ArtifactId>,
 ) -> AdminHtmlResult<Response> {
     if !shell.user.is_console {
         return Err(AdminError::Forbidden("Admin access required.".to_owned()).into());
     }
-    let detail = find_artifact(&pool, &artifact_id)
+    let detail = repos
+        .analytics
+        .find_artifact(&artifact_id)
         .await
         .map_err(AdminError::from)?
         .ok_or_else(|| AdminError::NotFound(format!("Artifact {artifact_id} not found")))?;

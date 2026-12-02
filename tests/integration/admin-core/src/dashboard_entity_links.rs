@@ -8,9 +8,7 @@
 //! increments.
 
 use systemprompt::identifiers::SessionId;
-use systemprompt_web_admin::repositories::dashboard::conversation_analytics::{
-    EntityLinkInput, list_session_entity_links, upsert_session_entity_link,
-};
+use systemprompt_web_admin::repositories::dashboard::conversation_analytics::EntityLinkInput;
 
 use template_test_common::TempDb;
 use template_test_common::seed::{insert_user, unclaimed_email, unique};
@@ -34,7 +32,9 @@ async fn list_session_entity_links_is_empty_for_an_unknown_session() {
         return;
     };
 
-    let links = list_session_entity_links(&db.pool, &SessionId::new(unique("session")))
+    let links = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool)
+        .dashboard
+        .list_session_entity_links(&SessionId::new(unique("session")))
         .await
         .expect("list links");
 
@@ -47,14 +47,19 @@ async fn upsert_session_entity_link_records_a_new_link_with_a_count_of_one() {
     let Some(db) = TempDb::create().await else {
         return;
     };
+    let repos = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool);
     let user = insert_user(&db.pool, &unique("user"), &unclaimed_email("links")).await;
     let session = unique("session");
 
-    upsert_session_entity_link(&db.pool, &user, link(&session, "file", "src/main.rs"))
+    repos
+        .dashboard
+        .upsert_session_entity_link(&user, link(&session, "file", "src/main.rs"))
         .await
         .expect("upsert link");
 
-    let links = list_session_entity_links(&db.pool, &SessionId::new(session))
+    let links = repos
+        .dashboard
+        .list_session_entity_links(&SessionId::new(session))
         .await
         .expect("list links");
     assert_eq!(links.len(), 1);
@@ -69,16 +74,21 @@ async fn upsert_session_entity_link_increments_a_repeat_mention() {
     let Some(db) = TempDb::create().await else {
         return;
     };
+    let repos = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool);
     let user = insert_user(&db.pool, &unique("user"), &unclaimed_email("linkrepeat")).await;
     let session = unique("session");
 
     for _ in 0..3 {
-        upsert_session_entity_link(&db.pool, &user, link(&session, "tool", "Bash"))
+        repos
+            .dashboard
+            .upsert_session_entity_link(&user, link(&session, "tool", "Bash"))
             .await
             .expect("upsert link");
     }
 
-    let links = list_session_entity_links(&db.pool, &SessionId::new(session))
+    let links = repos
+        .dashboard
+        .list_session_entity_links(&SessionId::new(session))
         .await
         .expect("list links");
     assert_eq!(links.len(), 1);
@@ -91,18 +101,25 @@ async fn upsert_session_entity_link_keeps_a_later_entity_id_and_never_clears_it(
     let Some(db) = TempDb::create().await else {
         return;
     };
+    let repos = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool);
     let user = insert_user(&db.pool, &unique("user"), &unclaimed_email("linkid")).await;
     let session = unique("session");
-    upsert_session_entity_link(&db.pool, &user, link(&session, "mcp_server", "docs"))
+    repos
+        .dashboard
+        .upsert_session_entity_link(&user, link(&session, "mcp_server", "docs"))
         .await
         .expect("upsert link");
 
     let mut with_id = link(&session, "mcp_server", "docs");
     with_id.entity_id = Some("srv-42");
-    upsert_session_entity_link(&db.pool, &user, with_id)
+    repos
+        .dashboard
+        .upsert_session_entity_link(&user, with_id)
         .await
         .expect("upsert link with id");
-    upsert_session_entity_link(&db.pool, &user, link(&session, "mcp_server", "docs"))
+    repos
+        .dashboard
+        .upsert_session_entity_link(&user, link(&session, "mcp_server", "docs"))
         .await
         .expect("upsert link without id");
 
@@ -121,20 +138,27 @@ async fn list_session_entity_links_orders_the_most_used_entity_first() {
     let Some(db) = TempDb::create().await else {
         return;
     };
+    let repos = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool);
     let user = insert_user(&db.pool, &unique("user"), &unclaimed_email("linkorder")).await;
     let session = unique("session");
     for _ in 0..2 {
-        upsert_session_entity_link(&db.pool, &user, link(&session, "tool", "Read"))
+        repos
+            .dashboard
+            .upsert_session_entity_link(&user, link(&session, "tool", "Read"))
             .await
             .expect("upsert link");
     }
     for _ in 0..5 {
-        upsert_session_entity_link(&db.pool, &user, link(&session, "tool", "Bash"))
+        repos
+            .dashboard
+            .upsert_session_entity_link(&user, link(&session, "tool", "Bash"))
             .await
             .expect("upsert link");
     }
 
-    let links = list_session_entity_links(&db.pool, &SessionId::new(session))
+    let links = repos
+        .dashboard
+        .list_session_entity_links(&SessionId::new(session))
         .await
         .expect("list links");
 
@@ -148,18 +172,25 @@ async fn upsert_session_entity_link_keeps_two_users_on_separate_rows() {
     let Some(db) = TempDb::create().await else {
         return;
     };
+    let repos = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool);
     let first = insert_user(&db.pool, &unique("user"), &unclaimed_email("linkuser1")).await;
     let second = insert_user(&db.pool, &unique("user"), &unclaimed_email("linkuser2")).await;
     let session = unique("session");
 
-    upsert_session_entity_link(&db.pool, &first, link(&session, "tool", "Bash"))
+    repos
+        .dashboard
+        .upsert_session_entity_link(&first, link(&session, "tool", "Bash"))
         .await
         .expect("upsert first");
-    upsert_session_entity_link(&db.pool, &second, link(&session, "tool", "Bash"))
+    repos
+        .dashboard
+        .upsert_session_entity_link(&second, link(&session, "tool", "Bash"))
         .await
         .expect("upsert second");
 
-    let links = list_session_entity_links(&db.pool, &SessionId::new(session))
+    let links = repos
+        .dashboard
+        .list_session_entity_links(&SessionId::new(session))
         .await
         .expect("list links");
     assert_eq!(links.len(), 2, "the conflict key includes user_id");

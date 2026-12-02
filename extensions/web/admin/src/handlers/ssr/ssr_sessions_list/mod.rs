@@ -15,7 +15,6 @@ use std::sync::Arc;
 use axum::extract::{Extension, Query, State};
 use axum::response::Response;
 use serde::Deserialize;
-use sqlx::PgPool;
 use systemprompt::identifiers::UserId;
 
 use crate::error::{AdminError, AdminHtmlResult};
@@ -25,10 +24,11 @@ use crate::handlers::ssr::list_view::PageWindow;
 use crate::handlers::ssr::types::BreadcrumbView;
 use crate::repositories::analytics::conversation_rows::{
     ConversationFilter, ConversationPage, ConversationPageMode, ConversationPageResult,
-    ConversationSort, ConversationTotals, get_conversation_totals, load_conversation_page,
+    ConversationSort, ConversationTotals,
 };
-use crate::repositories::analytics::session_detail::find_session_header;
-use crate::repositories::governance::filter_options::{FilterOptions, get_filter_options};
+
+use crate::repositories::AdminRepositories;
+use crate::repositories::governance::filter_options::FilterOptions;
 use crate::repositories::scope::{ScopeRequest, SubjectScope};
 use crate::templates::AdminTemplateEngine;
 use crate::types::{MarketplaceContext, UserContext};
@@ -64,7 +64,7 @@ pub(crate) async fn sessions_list_page(
     Extension(user_ctx): Extension<UserContext>,
     Extension(mkt_ctx): Extension<MarketplaceContext>,
     Extension(engine): Extension<AdminTemplateEngine>,
-    State(pool): State<Arc<PgPool>>,
+    State(repos): State<Arc<AdminRepositories>>,
     Query(query): Query<SessionListQuery>,
 ) -> AdminHtmlResult<Response> {
     if !user_ctx.is_console {
@@ -80,11 +80,10 @@ pub(crate) async fn sessions_list_page(
 
     let request =
         ScopeRequest::from_query(&user_ctx, query.group.as_deref(), query.project.as_deref());
-    let subjects =
-        crate::repositories::scope::membership::get_subject_scope(&pool, &request).await?;
+    let subjects = repos.scope.get_subject_scope(&request).await?;
 
     let ctx = load_sessions_data(
-        &pool,
+        &repos,
         &user_ctx,
         SessionScope {
             request: &request,
@@ -125,7 +124,7 @@ struct LoadedSessions {
 // Why: the windowed totals apply the range themselves, to this window and
 // the one before it, so the filter they take carries no bounds of its own.
 async fn load_sessions(
-    pool: &PgPool,
+    repos: &AdminRepositories,
     scope: &SessionScope<'_>,
     query: &SessionListQuery,
     window: SessionWindow,
@@ -156,9 +155,13 @@ async fn load_sessions(
     };
 
     let (list_res, totals_res, options_res) = tokio::join!(
-        load_conversation_page(pool, &filter, conversation_page, ConversationPageMode::All),
-        get_conversation_totals(pool, &totals_filter),
-        get_filter_options(pool, range),
+        repos.analytics.load_conversation_page(
+            &filter,
+            conversation_page,
+            ConversationPageMode::All
+        ),
+        repos.analytics.get_conversation_totals(&totals_filter),
+        repos.governance.get_filter_options(range),
     );
     LoadedSessions {
         result: list_res.unwrap_or_else(|e| {
@@ -179,14 +182,14 @@ async fn load_sessions(
 }
 
 async fn load_sessions_data(
-    pool: &PgPool,
+    repos: &AdminRepositories,
     user_ctx: &UserContext,
     scope: SessionScope<'_>,
     query: &SessionListQuery,
     window: SessionWindow,
 ) -> SessionsListPageContext {
     let SessionWindow { range, page } = window;
-    let loaded = load_sessions(pool, &scope, query, window).await;
+    let loaded = load_sessions(repos, &scope, query, window).await;
     let items = loaded.result.conversations;
     let current = loaded.result.totals;
     let total = current.conversations;
@@ -218,7 +221,7 @@ async fn load_sessions_data(
             BreadcrumbView::link("AI activity", "/admin/analytics"),
             BreadcrumbView::current("Sessions"),
         ],
-        current: current_session_view(pool, user_ctx).await,
+        current: current_session_view(repos, user_ctx).await,
         time_range: view::time_range_context(range, &preset),
         filter_ribbon: FilterRibbon {
             base_url: BASE_URL,
@@ -230,7 +233,7 @@ async fn load_sessions_data(
             chips: view::build_chips(query),
         },
         scope_filter: view::scope_filter(
-            pool,
+            repos,
             user_ctx,
             &view::SessionScopeFilterArgs {
                 request: scope.request,
@@ -270,10 +273,15 @@ fn preset_str(query: &SessionListQuery, range: TimeRange) -> String {
 
 // Why: a browser session that has made no AI request has no session page, so
 // it is named without a link rather than linked to a 404.
-async fn current_session_view(pool: &PgPool, user_ctx: &UserContext) -> CurrentSessionView {
+async fn current_session_view(
+    repos: &AdminRepositories,
+    user_ctx: &UserContext,
+) -> CurrentSessionView {
     let session_id = user_ctx.session_id.clone();
     let recorded = match &session_id {
-        Some(id) => find_session_header(pool, id)
+        Some(id) => repos
+            .analytics
+            .find_session_header(id)
             .await
             .inspect_err(|e| tracing::warn!(error = %e, "find_session_header failed"))
             .ok()

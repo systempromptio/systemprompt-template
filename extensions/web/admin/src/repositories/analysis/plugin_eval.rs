@@ -11,9 +11,9 @@
 //! anything.
 use chrono::{DateTime, Utc};
 use serde::Serialize;
-use sqlx::PgPool;
 use systemprompt::identifiers::{ContextId, MarketplaceId, PluginId};
 
+use crate::repositories::AnalysisRepository;
 use crate::repositories::analysis::marketplace_versions::VersionWindow;
 
 /// One conversation × skill under the marketplace version that served it.
@@ -73,34 +73,36 @@ pub struct PluginEvalToolRow {
     pub repeated_calls: i64,
 }
 
-pub async fn list_plugin_eval_runs(
-    pool: &PgPool,
-    window: VersionWindow,
-    marketplace_id: &MarketplaceId,
-) -> Result<Vec<PluginEvalRow>, sqlx::Error> {
-    sqlx::query_file_as!(
-        PluginEvalRow,
-        "src/repositories/analysis/plugin_eval.sql",
-        window.start,
-        window.end,
-        marketplace_id.as_str(),
-    )
-    .fetch_all(pool)
-    .await
-}
+impl AnalysisRepository {
+    pub async fn list_plugin_eval_runs(
+        &self,
+        window: VersionWindow,
+        marketplace_id: &MarketplaceId,
+    ) -> Result<Vec<PluginEvalRow>, sqlx::Error> {
+        sqlx::query_file_as!(
+            PluginEvalRow,
+            "src/repositories/analysis/plugin_eval.sql",
+            window.start,
+            window.end,
+            marketplace_id.as_str(),
+        )
+        .fetch_all(&self.pool)
+        .await
+    }
 
-pub async fn list_plugin_eval_tools(
-    pool: &PgPool,
-    window: VersionWindow,
-    marketplace_id: &MarketplaceId,
-) -> Result<Vec<PluginEvalToolRow>, sqlx::Error> {
-    sqlx::query_file_as!(
-        PluginEvalToolRow,
-        "src/repositories/analysis/plugin_eval_tools.sql",
-        window.start,
-        window.end,
-        marketplace_id.as_str(),
-    )
-    .fetch_all(pool)
-    .await
+    pub async fn list_plugin_eval_tools(
+        &self,
+        window: VersionWindow,
+        marketplace_id: &MarketplaceId,
+    ) -> Result<Vec<PluginEvalToolRow>, sqlx::Error> {
+        sqlx::query_file_as!(
+            PluginEvalToolRow,
+            "src/repositories/analysis/plugin_eval_tools.sql",
+            window.start,
+            window.end,
+            marketplace_id.as_str(),
+        )
+        .fetch_all(&self.pool)
+        .await
+    }
 }

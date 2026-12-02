@@ -8,7 +8,6 @@ use crate::env::AdminEnv;
 use std::sync::Arc;
 
 use serde::Serialize;
-use sqlx::PgPool;
 use systemprompt::identifiers::UserId;
 #[cfg(feature = "mcp")]
 use systemprompt::marketplace::{AssembleRequest, ManifestService, MarketplaceCache};
@@ -16,10 +15,10 @@ use systemprompt::marketplace::{AssembleRequest, ManifestService, MarketplaceCac
 #[cfg(feature = "mcp")]
 use crate::marketplace_filter::TemplateMarketplaceFilter;
 use crate::repositories::users::access_control::UserMatrix;
-use crate::repositories::users::queries;
 use crate::services::connector_accounts;
 
 use super::access_connections::{connection_view, needs_attention};
+use crate::repositories::AdminRepositories;
 
 #[derive(Debug, Default, Serialize)]
 pub(crate) struct AccessOverview {
@@ -136,12 +135,16 @@ impl AccessOverview {
     }
 }
 
-pub(super) async fn load(env: &AdminEnv, pool: &PgPool, user_id: &UserId) -> AccessOverview {
+pub(super) async fn load(
+    env: &AdminEnv,
+    repos: &AdminRepositories,
+    user_id: &UserId,
+) -> AccessOverview {
     let services = env.services();
     let (catalog, connections, runtime) = tokio::join!(
-        catalog_content(env, pool, user_id),
-        connector_accounts::get_connections(pool, &services, user_id),
-        queries::get_user_runtime_detail(pool, user_id),
+        catalog_content(env, repos, user_id),
+        connector_accounts::get_connections(repos, &services, user_id),
+        repos.users.get_user_runtime_detail(user_id),
     );
     let mut view = AccessOverview::default();
     match catalog {
@@ -193,16 +196,16 @@ pub(super) async fn load(env: &AdminEnv, pool: &PgPool, user_id: &UserId) -> Acc
 #[cfg(feature = "mcp")]
 async fn catalog_content(
     env: &AdminEnv,
-    pool: &PgPool,
+    repos: &AdminRepositories,
     user_id: &UserId,
 ) -> Option<Result<Vec<WorkspaceView>, String>> {
-    Some(included_content(env, pool, user_id).await)
+    Some(included_content(env, repos, user_id).await)
 }
 
 #[cfg(not(feature = "mcp"))]
 fn catalog_content(
     _env: &AdminEnv,
-    _pool: &PgPool,
+    _pool: &AdminRepositories,
     _user_id: &UserId,
 ) -> std::future::Ready<Option<Result<Vec<WorkspaceView>, String>>> {
     std::future::ready(None)
@@ -211,13 +214,13 @@ fn catalog_content(
 #[cfg(feature = "mcp")]
 async fn included_content(
     env: &AdminEnv,
-    pool: &PgPool,
+    repos: &AdminRepositories,
     user_id: &UserId,
 ) -> Result<Vec<WorkspaceView>, String> {
     let services = env.services();
     let root = crate::handlers::shared::get_services_path(env);
     let url = env.config().api_external_url.clone();
-    let filter = TemplateMarketplaceFilter::from_env(Arc::new(pool.clone()), env);
+    let filter = TemplateMarketplaceFilter::from_env(Arc::new(repos.clone()), env);
     let cache = MarketplaceCache::default();
     let candidate = ManifestService::assemble_candidate(
         &AssembleRequest {

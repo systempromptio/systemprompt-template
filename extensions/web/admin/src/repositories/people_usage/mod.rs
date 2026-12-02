@@ -11,6 +11,8 @@
 //! `tokens` is the provider's own count when it reported one; the four
 //! component columns are the fallback for rows written before it existed.
 
+use crate::repositories::PeopleUsageRepository;
+
 pub mod breakdown;
 #[cfg(feature = "gateway")]
 pub mod totals;
@@ -22,8 +24,6 @@ use std::collections::HashMap;
 use chrono::{DateTime, NaiveDate, Utc};
 #[cfg(feature = "gateway")]
 use serde::Serialize;
-#[cfg(feature = "gateway")]
-use sqlx::PgPool;
 #[cfg(feature = "gateway")]
 use systemprompt::identifiers::UserId;
 
@@ -70,12 +70,10 @@ pub struct DailyRequests {
     pub cost_microdollars: i64,
 }
 
-#[cfg(feature = "gateway")]
-pub async fn get_scope_usage(
-    pool: &PgPool,
-    q: &ScopeQuery<'_>,
-) -> Result<ScopeUsageRow, sqlx::Error> {
-    let row = crate::scoped_query!(
+impl PeopleUsageRepository {
+    #[cfg(feature = "gateway")]
+    pub async fn get_scope_usage(&self, q: &ScopeQuery<'_>) -> Result<ScopeUsageRow, sqlx::Error> {
+        let row = crate::scoped_query!(
         r#"SELECT COUNT(r.id)::BIGINT AS "requests!",
                   COUNT(DISTINCT r.user_id)::BIGINT AS "active_members!",
                   COALESCE(SUM(COALESCE(r.tokens_used, COALESCE(r.input_tokens, 0) + COALESCE(r.output_tokens, 0) + COALESCE(r.cache_read_tokens, 0) + COALESCE(r.cache_creation_tokens, 0))), 0)::BIGINT AS "tokens!",
@@ -92,25 +90,25 @@ pub async fn get_scope_usage(
         q.id(),
         q.window_days
     )
-    .fetch_one(pool)
+    .fetch_one(&self.pool)
     .await?;
-    Ok(ScopeUsageRow {
-        scope_id: q.id().to_owned(),
-        active_members: row.active_members,
-        requests: row.requests,
-        tokens: row.tokens,
-        tokens_in: row.tokens_in,
-        tokens_out: row.tokens_out,
-        cost_microdollars: row.cost_microdollars,
-    })
-}
+        Ok(ScopeUsageRow {
+            scope_id: q.id().to_owned(),
+            active_members: row.active_members,
+            requests: row.requests,
+            tokens: row.tokens,
+            tokens_in: row.tokens_in,
+            tokens_out: row.tokens_out,
+            cost_microdollars: row.cost_microdollars,
+        })
+    }
 
-#[cfg(feature = "gateway")]
-pub async fn list_member_usage(
-    pool: &PgPool,
-    q: &ScopeQuery<'_>,
-) -> Result<HashMap<String, MemberUsageRow>, sqlx::Error> {
-    let rows = crate::scoped_query!(
+    #[cfg(feature = "gateway")]
+    pub async fn list_member_usage(
+        &self,
+        q: &ScopeQuery<'_>,
+    ) -> Result<HashMap<String, MemberUsageRow>, sqlx::Error> {
+        let rows = crate::scoped_query!(
         r#"SELECT m.user_id AS "user_id!: UserId",
                   COUNT(r.id)::BIGINT AS "requests!",
                   COALESCE(SUM(COALESCE(r.input_tokens, 0) + COALESCE(r.output_tokens, 0)), 0)::BIGINT AS "tokens!",
@@ -127,32 +125,32 @@ pub async fn list_member_usage(
         q.id(),
         q.window_days
     )
-    .fetch_all(pool)
+    .fetch_all(&self.pool)
     .await?;
-    Ok(rows
-        .into_iter()
-        .map(|row| {
-            (
-                row.user_id.as_str().to_owned(),
-                MemberUsageRow {
-                    user_id: row.user_id,
-                    requests: row.requests,
-                    tokens: row.tokens,
-                    cost_microdollars: row.cost_microdollars,
-                    last_active: row.last_active,
-                },
-            )
-        })
-        .collect())
-}
+        Ok(rows
+            .into_iter()
+            .map(|row| {
+                (
+                    row.user_id.as_str().to_owned(),
+                    MemberUsageRow {
+                        user_id: row.user_id,
+                        requests: row.requests,
+                        tokens: row.tokens,
+                        cost_microdollars: row.cost_microdollars,
+                        last_active: row.last_active,
+                    },
+                )
+            })
+            .collect())
+    }
 
-#[cfg(feature = "gateway")]
-pub async fn list_daily_requests(
-    pool: &PgPool,
-    q: &ScopeQuery<'_>,
-) -> Result<Vec<DailyRequests>, sqlx::Error> {
-    let rows = crate::scoped_query!(
-        r#", days AS (
+    #[cfg(feature = "gateway")]
+    pub async fn list_daily_requests(
+        &self,
+        q: &ScopeQuery<'_>,
+    ) -> Result<Vec<DailyRequests>, sqlx::Error> {
+        let rows = crate::scoped_query!(
+            r#", days AS (
                SELECT generate_series(
                    (NOW() - make_interval(days => $4 - 1))::date,
                    NOW()::date,
@@ -173,19 +171,20 @@ pub async fn list_daily_requests(
                   COALESCE(counts.cost_microdollars, 0)::BIGINT AS "cost_microdollars!"
            FROM days LEFT JOIN counts ON counts.day = days.day
            ORDER BY days.day"#,
-        q.kind().as_str(),
-        q.attribution.is_exclusive(),
-        q.id(),
-        q.window_days
-    )
-    .fetch_all(pool)
-    .await?;
-    Ok(rows
-        .into_iter()
-        .map(|row| DailyRequests {
-            day: row.day,
-            requests: row.requests,
-            cost_microdollars: row.cost_microdollars,
-        })
-        .collect())
+            q.kind().as_str(),
+            q.attribution.is_exclusive(),
+            q.id(),
+            q.window_days
+        )
+        .fetch_all(&self.pool)
+        .await?;
+        Ok(rows
+            .into_iter()
+            .map(|row| DailyRequests {
+                day: row.day,
+                requests: row.requests,
+                cost_microdollars: row.cost_microdollars,
+            })
+            .collect())
+    }
 }

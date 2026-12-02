@@ -11,6 +11,3 @@ src/gateway_routes_editor.rs
 src/jobs_repo.rs
 src/marketplace_filter.rs
 src/secrets_migration.rs
-src/marketplace_usage.rs
-src/secrets_keys.rs
-src/secrets_resolve.rs

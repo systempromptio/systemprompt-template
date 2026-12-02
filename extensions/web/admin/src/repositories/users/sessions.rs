@@ -14,8 +14,8 @@
 //! request counts, cost, and traffic attribution, and the analytics rollups
 //! read it. Ending a session must not rewrite history.
 
+use crate::repositories::UsersRepository;
 use chrono::{DateTime, Utc};
-use sqlx::PgPool;
 use systemprompt::identifiers::{SessionId, UserId};
 
 #[derive(Debug, Clone, serde::Serialize)]
@@ -33,15 +33,16 @@ pub struct SigninSessionRow {
     pub request_count: i32,
 }
 
-// Why: Every session recorded for a user, newest first — revoked ones included,
-// so the page can show that an action took effect rather than a row vanishing.
-pub async fn list_signin_sessions(
-    pool: &PgPool,
-    user_id: &UserId,
-) -> Result<Vec<SigninSessionRow>, sqlx::Error> {
-    sqlx::query_as!(
-        SigninSessionRow,
-        r#"SELECT
+impl UsersRepository {
+    // Why: Every session recorded for a user, newest first — revoked ones included,
+    // so the page can show that an action took effect rather than a row vanishing.
+    pub async fn list_signin_sessions(
+        &self,
+        user_id: &UserId,
+    ) -> Result<Vec<SigninSessionRow>, sqlx::Error> {
+        sqlx::query_as!(
+            SigninSessionRow,
+            r#"SELECT
                s.session_id AS "session_id!: SessionId",
                s.started_at,
                s.last_activity_at,
@@ -55,45 +56,43 @@ pub async fn list_signin_sessions(
            WHERE s.user_id = $1
            ORDER BY s.last_activity_at DESC
            LIMIT 200"#,
-        user_id.as_str(),
-    )
-    .fetch_all(pool)
-    .await
-}
+            user_id.as_str(),
+        )
+        .fetch_all(&self.pool)
+        .await
+    }
 
-// Why: Revoke one session. Returns whether a row moved — a session already
-// revoked, or belonging to another user, reports `false` rather than erroring,
-// so the handler can answer 404 without a second lookup.
-//
-// The `user_id` predicate is not redundant with the primary key: it is what
-// stops a session id lifted from one user's page ending another user's
-// session.
-pub async fn revoke_signin_session(
-    pool: &PgPool,
-    user_id: &UserId,
-    session_id: &SessionId,
-) -> Result<bool, sqlx::Error> {
-    let result = sqlx::query!(
-        "UPDATE user_sessions SET revoked_at = NOW(), ended_at = COALESCE(ended_at, NOW())
+    // Why: Revoke one session. Returns whether a row moved — a session already
+    // revoked, or belonging to another user, reports `false` rather than erroring,
+    // so the handler can answer 404 without a second lookup.
+    //
+    // The `user_id` predicate is not redundant with the primary key: it is what
+    // stops a session id lifted from one user's page ending another user's
+    // session.
+    pub async fn revoke_signin_session(
+        &self,
+        user_id: &UserId,
+        session_id: &SessionId,
+    ) -> Result<bool, sqlx::Error> {
+        let result = sqlx::query!(
+            "UPDATE user_sessions SET revoked_at = NOW(), ended_at = COALESCE(ended_at, NOW())
          WHERE session_id = $1 AND user_id = $2 AND revoked_at IS NULL",
-        session_id.as_str(),
-        user_id.as_str(),
-    )
-    .execute(pool)
-    .await?;
-    Ok(result.rows_affected() > 0)
-}
+            session_id.as_str(),
+            user_id.as_str(),
+        )
+        .execute(&self.pool)
+        .await?;
+        Ok(result.rows_affected() > 0)
+    }
 
-pub async fn revoke_all_signin_sessions(
-    pool: &PgPool,
-    user_id: &UserId,
-) -> Result<u64, sqlx::Error> {
-    let result = sqlx::query!(
-        "UPDATE user_sessions SET revoked_at = NOW(), ended_at = COALESCE(ended_at, NOW())
+    pub async fn revoke_all_signin_sessions(&self, user_id: &UserId) -> Result<u64, sqlx::Error> {
+        let result = sqlx::query!(
+            "UPDATE user_sessions SET revoked_at = NOW(), ended_at = COALESCE(ended_at, NOW())
          WHERE user_id = $1 AND revoked_at IS NULL",
-        user_id.as_str(),
-    )
-    .execute(pool)
-    .await?;
-    Ok(result.rows_affected())
+            user_id.as_str(),
+        )
+        .execute(&self.pool)
+        .await?;
+        Ok(result.rows_affected())
+    }
 }

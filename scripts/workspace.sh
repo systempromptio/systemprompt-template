@@ -40,7 +40,7 @@ run_root() {
     local features
     features="$(python3 "$root/scripts/flavour.py" features "$flavour")" || return 1
     case "$verb" in
-        clippy) cargo clippy -p systemprompt-template --all-targets --locked --no-default-features --features "$features" -- -D warnings ;;
+        clippy) cargo clippy -p systemprompt-template --all-targets --keep-going --locked --no-default-features --features "$features" -- -D warnings ;;
         doc)
             RUSTDOCFLAGS="-D warnings" cargo doc --workspace --exclude systemprompt-template --no-deps --locked &&
                 RUSTDOCFLAGS="-D warnings" cargo doc -p systemprompt-template --no-default-features --features "$features" --no-deps --locked
@@ -63,7 +63,7 @@ run() {
                 if [ "$ws" = . ]; then
                     run_root
                 elif [ "$verb" = clippy ]; then
-                    cargo clippy --workspace --all-targets --locked -- -D warnings
+                    cargo clippy --workspace --all-targets --keep-going --locked -- -D warnings
                 else
                     RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps --locked
                 fi

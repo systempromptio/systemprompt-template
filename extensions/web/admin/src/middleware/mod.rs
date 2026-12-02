@@ -10,6 +10,7 @@
 //! the same role set.
 
 use crate::env::AdminEnv;
+use crate::repositories::AdminRepositories;
 
 mod gates;
 mod pat;
@@ -27,7 +28,6 @@ use axum::http::StatusCode;
 use axum::middleware::Next;
 use axum::response::{IntoResponse, Response};
 use serde::Serialize;
-use sqlx::PgPool;
 use systemprompt::identifiers::{Email, UserId};
 
 use super::handlers::extract_user_from_cookie;
@@ -49,7 +49,7 @@ struct AuthMeResponse {
 pub(crate) use super::marketplace_context::marketplace_context_middleware;
 
 pub(crate) async fn user_context_middleware(
-    State(pool): State<Arc<PgPool>>,
+    State(repos): State<Arc<AdminRepositories>>,
     Extension(env): Extension<AdminEnv>,
     mut request: Request,
     next: Next,
@@ -61,7 +61,7 @@ pub(crate) async fn user_context_middleware(
         .flatten();
     let session = match cookie {
         Ok(s) => s,
-        Err(reason) => match pat::pat_session(&pool, pat).await {
+        Err(reason) => match pat::pat_session(&repos, pat).await {
             pat::PatSession::Accepted(s) => s,
             pat::PatSession::Rejected(response) => return response,
             pat::PatSession::NotApplicable => {
@@ -71,7 +71,7 @@ pub(crate) async fn user_context_middleware(
         },
     };
 
-    let account = find_access_profile(&pool, &session.user_id).await;
+    let account = find_access_profile(&repos, &session.user_id).await;
     let user_id = session.user_id.clone();
     match UserContext::signed_in(session, account) {
         Ok(ctx) => {
@@ -85,10 +85,12 @@ pub(crate) async fn user_context_middleware(
 }
 
 async fn find_access_profile(
-    pool: &PgPool,
+    repos: &AdminRepositories,
     user_id: &UserId,
 ) -> Option<super::repositories::users::queries::UserAccessProfile> {
-    super::repositories::users::queries::find_user_access_profile(pool, user_id)
+    repos
+        .users
+        .find_user_access_profile(user_id)
         .await
         .inspect_err(
             |e| tracing::warn!(error = %e, user_id = %user_id, "Failed to fetch user roles"),

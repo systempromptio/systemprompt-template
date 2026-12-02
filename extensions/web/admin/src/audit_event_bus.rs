@@ -11,8 +11,7 @@
 
 use std::sync::{Arc, OnceLock};
 
-use sqlx::PgPool;
-use sqlx::postgres::PgListener;
+use crate::repositories::AdminRepositories;
 use tokio::sync::broadcast;
 
 const CHANNEL_NAME: &str = "audit_events";
@@ -34,19 +33,19 @@ static BUS: OnceLock<AuditEventBus> = OnceLock::new();
 // Why: If the listener fails to start (e.g. the `audit_events` channel doesn't
 // exist yet because the migration hasn't run), the bus is still returned and
 // SSE subscribers receive an empty stream — keep-alives but no payloads.
-pub fn get_or_init(pool: Arc<PgPool>) -> AuditEventBus {
+pub fn get_or_init(repos: Arc<AdminRepositories>) -> AuditEventBus {
     BUS.get_or_init(|| {
         let (sender, _) = broadcast::channel::<String>(BROADCAST_CAPACITY);
-        spawn_listener(pool, sender.clone());
+        spawn_listener(repos, sender.clone());
         AuditEventBus { sender }
     })
     .clone()
 }
 
-fn spawn_listener(pool: Arc<PgPool>, sender: broadcast::Sender<String>) {
+fn spawn_listener(repos: Arc<AdminRepositories>, sender: broadcast::Sender<String>) {
     tokio::spawn(async move {
         loop {
-            match PgListener::connect_with(&pool).await {
+            match repos.governance.listener().await {
                 Ok(mut listener) => {
                     if let Err(e) = listener.listen(CHANNEL_NAME).await {
                         tracing::warn!(

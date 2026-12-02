@@ -6,6 +6,38 @@ use crate::{globals, principal};
 use axum::http::StatusCode;
 use template_test_common::TempDb;
 
+async fn evidence_stays_hidden(app: &App) {
+    // A conversation outside the caller's view answers exactly as a missing
+    // one does, so the URL is no oracle for other people's context ids.
+    let (evidence, body) = app
+        .call(Call::get(
+            "/admin/contexts/00000000-0000-4000-8000-000000000000",
+            Principal::ProjectManager,
+        ))
+        .await;
+    assert_eq!(
+        evidence,
+        StatusCode::NOT_FOUND,
+        "a context outside the view is indistinguishable from a missing one"
+    );
+    assert!(
+        body.contains("No conversation, AI request, or message rows match that context id."),
+        "the refusal is the not-found answer: {body}"
+    );
+    for path in [
+        "/admin/requests/unknown",
+        "/admin/api/chain/unknown",
+        "/admin/api/conversations/unknown/raw",
+    ] {
+        let (evidence, _) = app.call(Call::get(path, Principal::ProjectManager)).await;
+        assert_eq!(
+            evidence,
+            StatusCode::FORBIDDEN,
+            "console access cannot reveal raw evidence: {path}"
+        );
+    }
+}
+
 #[tokio::test]
 async fn console_reader_cannot_revoke_sessions_or_post_to_admin_pages() {
     if !globals::init() {
@@ -65,35 +97,8 @@ async fn console_reader_cannot_revoke_sessions_or_post_to_admin_pages() {
         StatusCode::FORBIDDEN,
         "console access must not authorize administrative mutations"
     );
-    // A conversation outside the caller's view answers exactly as a missing
-    // one does, so the URL is no oracle for other people's context ids.
-    let (evidence, body) = app
-        .call(Call::get(
-            "/admin/contexts/00000000-0000-4000-8000-000000000000",
-            Principal::ProjectManager,
-        ))
-        .await;
-    assert_eq!(
-        evidence,
-        StatusCode::NOT_FOUND,
-        "a context outside the view is indistinguishable from a missing one"
-    );
-    assert!(
-        body.contains("No conversation, AI request, or message rows match that context id."),
-        "the refusal is the not-found answer: {body}"
-    );
-    for path in [
-        "/admin/requests/unknown",
-        "/admin/api/chain/unknown",
-        "/admin/api/conversations/unknown/raw",
-    ] {
-        let (evidence, _) = app.call(Call::get(path, Principal::ProjectManager)).await;
-        assert_eq!(
-            evidence,
-            StatusCode::FORBIDDEN,
-            "console access cannot reveal raw evidence: {path}"
-        );
-    }
+    evidence_stays_hidden(&app).await;
+
     db.cleanup().await;
 }
 

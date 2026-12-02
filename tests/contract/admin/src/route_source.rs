@@ -34,7 +34,7 @@ const METHODS: [&str; 5] = ["get", "post", "put", "patch", "delete"];
 
 // A single method/path pair the router serves.
 #[derive(Clone, PartialEq, Eq, PartialOrd, Ord, Debug)]
-pub struct MountedRoute {
+pub(crate) struct MountedRoute {
     pub method: String,
     // The path as mounted, path parameters still in `{brace}` form.
     pub template: String,
@@ -47,7 +47,7 @@ impl MountedRoute {
     // table. That is the interesting case rather than a limitation: a route
     // asked for an id it cannot find owes the caller a 404, and one that
     // answers 500 instead is the exact defect this suite is here to catch.
-    pub fn request_path(&self) -> String {
+    pub(crate) fn request_path(&self) -> String {
         self.template
             .split('/')
             .map(|seg| {
@@ -61,7 +61,7 @@ impl MountedRoute {
             .join("/")
     }
 
-    pub fn key(&self) -> String {
+    pub(crate) fn key(&self) -> String {
         format!("{} {}", self.method.to_uppercase(), self.template)
     }
 }
@@ -69,7 +69,7 @@ impl MountedRoute {
 // Well-formed, and deliberately absent from every table.
 const UNKNOWN_ID: &str = "00000000-0000-4000-8000-000000000000";
 
-pub fn mounted_routes() -> Vec<MountedRoute> {
+pub(crate) fn mounted_routes() -> Vec<MountedRoute> {
     let mut routes = Vec::new();
     for (src, prefix) in [
         (ADMIN_API_SRC, ADMIN_API_PREFIX),

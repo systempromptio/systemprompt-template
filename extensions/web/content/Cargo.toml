@@ -4,26 +4,17 @@ version.workspace = true
 license.workspace = true
 edition.workspace = true
 authors.workspace = true
-description = "Content pipeline extension for the systemprompt.io template: Markdown ingestion, content sources, and governed publishing."
+description = "Content enrichment for the systemprompt.io template: the frontmatter fields core's content domain does not model, stored beside each ingested page."
 repository.workspace = true
 homepage.workspace = true
 publish = false
 
 [dependencies]
-systemprompt-web-shared = { workspace = true }
-# Audit: uses only identifiers, models — `core` (default) is sufficient.
-systemprompt = { workspace = true, features = ["database"] }
+systemprompt = { workspace = true, features = ["database", "content"] }
 sqlx = { workspace = true }
-axum = { workspace = true }
-serde = { workspace = true }
 chrono = { workspace = true }
-uuid = { workspace = true }
-tracing = { workspace = true }
-sha2 = { workspace = true }
-url = { workspace = true }
-walkdir = { workspace = true }
-serde_yaml = { workspace = true }
-rand = { workspace = true }
+serde = { workspace = true }
+async-trait = { workspace = true }
 
 [lints]
 workspace = true

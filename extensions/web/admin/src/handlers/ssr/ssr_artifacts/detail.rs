@@ -6,7 +6,6 @@ use std::sync::Arc;
 use axum::extract::{Path, State};
 use axum::response::Response;
 use serde::Serialize;
-use sqlx::PgPool;
 use systemprompt::identifiers::{ArtifactId, SessionId, UserId};
 
 use crate::error::{AdminError, AdminHtmlResult};
@@ -21,9 +20,8 @@ use crate::handlers::ssr::ssr_tools::help::artifacts_help;
 use crate::handlers::ssr::ssr_tools::rows::{kind_icon, kind_label};
 use crate::handlers::ssr::types::BreadcrumbView;
 use crate::hook_host::stored_source_label;
-use crate::repositories::analytics::artifacts::{
-    ArtifactDetail, ArtifactFindingRow, find_artifact,
-};
+use crate::repositories::AdminRepositories;
+use crate::repositories::analytics::artifacts::{ArtifactDetail, ArtifactFindingRow};
 
 #[derive(Debug, Serialize)]
 struct ArtifactDetailContext {
@@ -112,13 +110,15 @@ struct FindingView {
 
 pub(crate) async fn artifact_detail_page(
     shell: Page,
-    State(pool): State<Arc<PgPool>>,
+    State(repos): State<Arc<AdminRepositories>>,
     Path(artifact_id): Path<ArtifactId>,
 ) -> AdminHtmlResult<Response> {
     if !shell.user.is_console {
         return Err(AdminError::Forbidden("Admin access required.".to_owned()).into());
     }
-    let detail = find_artifact(&pool, &artifact_id)
+    let detail = repos
+        .analytics
+        .find_artifact(&artifact_id)
         .await
         .map_err(AdminError::from)?
         .ok_or_else(|| AdminError::NotFound(format!("Artifact {artifact_id} not found")))?;

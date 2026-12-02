@@ -9,13 +9,10 @@
 use std::collections::HashMap;
 
 use chrono::Utc;
-use sqlx::PgPool;
 use systemprompt_web_shared::ProjectId;
 
 use crate::repositories::people_usage::DEFAULT_WINDOW_DAYS;
-use crate::repositories::projects::output::{
-    ProjectAgentRow, ProjectArtifactRow, list_project_agents, list_project_artifacts,
-};
+use crate::repositories::projects::output::{ProjectAgentRow, ProjectArtifactRow};
 use crate::repositories::scope::{Attribution, ScopeQuery, ScopeTarget};
 use crate::types::UserContext;
 use crate::types::projects::ProjectRow;
@@ -29,6 +26,7 @@ use super::super::types::{
 use super::detail::{DetailData, ProjectUsageData, member_views};
 use super::detail_view::{daily_charts, kpis, session_row, skill_rows, tool_rows};
 use super::{BASE_URL, WINDOW_LABEL};
+use crate::repositories::AdminRepositories;
 
 // Why: the artifact table is bounded like every other section; a project
 // that produced more kinds than this has outgrown a one-page report.
@@ -39,15 +37,15 @@ pub(super) struct ReportData {
     pub(super) artifacts: Vec<ProjectArtifactRow>,
 }
 
-pub(super) async fn load(pool: &PgPool, project_id: &ProjectId) -> ReportData {
+pub(super) async fn load(repos: &AdminRepositories, project_id: &ProjectId) -> ReportData {
     let q = ScopeQuery::new(
         ScopeTarget::Project(project_id),
         Attribution::Exclusive,
         DEFAULT_WINDOW_DAYS,
     );
     let (agents, artifacts) = tokio::join!(
-        list_project_agents(pool, &q),
-        list_project_artifacts(pool, &q, ARTIFACT_LIMIT),
+        repos.projects.list_project_agents(&q),
+        repos.projects.list_project_artifacts(&q, ARTIFACT_LIMIT),
     );
     ReportData {
         agents: or_default("project agents", agents),

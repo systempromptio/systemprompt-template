@@ -3,6 +3,3 @@
 src/adfs.rs
 src/config/mod.rs
 src/format.rs
-src/models/builders/link.rs
-src/models/builders/link_click.rs
-src/models/content.rs

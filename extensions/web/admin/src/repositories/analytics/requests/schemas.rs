@@ -8,8 +8,8 @@
 
 // JSON: both arrays are protocol-boundary tool schemas in a provider's own
 // wire shape; there is no one typed form they all share.
+use crate::repositories::AnalyticsRepository;
 use serde_json::Value;
-use sqlx::PgPool;
 
 /// What `ai_request_payloads` keeps of one request's schemas.
 #[derive(Debug, Clone)]
@@ -24,21 +24,23 @@ pub struct RequestSchemaRow {
     pub request_truncated: bool,
 }
 
-pub async fn find_request_schemas(
-    pool: &PgPool,
-    ai_request_id: &str,
-) -> Result<Option<RequestSchemaRow>, sqlx::Error> {
-    sqlx::query_as!(
-        RequestSchemaRow,
-        r#"SELECT o.tools AS offered_tools, q.tools AS prepared_tools,
+impl AnalyticsRepository {
+    pub async fn find_request_schemas(
+        &self,
+        ai_request_id: &str,
+    ) -> Result<Option<RequestSchemaRow>, sqlx::Error> {
+        sqlx::query_as!(
+            RequestSchemaRow,
+            r#"SELECT o.tools AS offered_tools, q.tools AS prepared_tools,
                   p.request_body_sha256, p.prepared_body_sha256,
                   p.request_bytes, p.request_truncated AS "request_truncated!"
            FROM ai_request_payloads p
            LEFT JOIN ai_tool_catalogs o ON o.sha256 = p.offered_tools_sha256
            LEFT JOIN ai_tool_catalogs q ON q.sha256 = p.prepared_tools_sha256
            WHERE p.ai_request_id = $1"#,
-        ai_request_id
-    )
-    .fetch_optional(pool)
-    .await
+            ai_request_id
+        )
+        .fetch_optional(&self.pool)
+        .await
+    }
 }
