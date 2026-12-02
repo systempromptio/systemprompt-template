@@ -5,9 +5,12 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use chrono::Utc;
-use systemprompt_harness::members::routines::{PlanFileError, read_plan_front, write_plan_front};
+use systemprompt_harness::members::routines::{
+    DecisionAnswer, DecisionFile, PlanFileError, answer_decision, read_decisions, read_plan_front,
+    set_phase_status, write_plan_front,
+};
 use systemprompt_routines::plans::{
-    PLANS_DIR, PhaseStatus, PlanChangeError, PlanFront, split_front,
+    DecisionHow, PLANS_DIR, PhaseStatus, PlanChangeError, PlanFront, split_front,
 };
 
 use super::{PlanChange, PlansEffect, PlansEvent};
@@ -33,6 +36,7 @@ pub struct PlanRead {
     pub front: PlanFront,
     pub goal: String,
     pub phases: Vec<PhaseRead>,
+    pub decisions: Vec<DecisionFile>,
 }
 
 /// One phase as its front states it.
@@ -92,6 +96,7 @@ pub(super) fn read_plan(dir: &Path) -> Result<PlanRead, PlansFault> {
         front,
         goal: goal.trim().to_owned(),
         phases,
+        decisions: read_decisions(dir),
     })
 }
 
@@ -104,15 +109,43 @@ pub fn list_plans(work: &Path) -> Vec<PlanRead> {
         .collect()
 }
 
-fn change(dir: &Path, change: PlanChange) -> Result<PlanRead, PlansFault> {
+fn change_front(dir: &Path, change: &PlanChange) -> Result<(), PlansFault> {
     let (mut front, body) = read_plan_front(dir)?;
     match change {
         PlanChange::Activate => front.activate(BY, &Utc::now().to_rfc3339())?,
         PlanChange::Pause => front.pause()?,
         PlanChange::Resume => front.resume()?,
         PlanChange::Cancel => front.cancel()?,
+        PlanChange::Answer { .. } | PlanChange::Phase { .. } => return Ok(()),
     }
     write_plan_front(dir, &front, &body)?;
+    Ok(())
+}
+
+fn change(dir: &Path, change: &PlanChange) -> Result<PlanRead, PlansFault> {
+    match change {
+        PlanChange::Answer {
+            file,
+            answer,
+            picked,
+        } => {
+            let at = Utc::now().to_rfc3339();
+            let how = if *picked {
+                DecisionHow::Option
+            } else {
+                DecisionHow::Text
+            };
+            let answer = DecisionAnswer {
+                answer,
+                by: BY,
+                at: &at,
+                how,
+            };
+            answer_decision(dir, file, answer)?;
+        },
+        PlanChange::Phase { id, status } => set_phase_status(dir, id, *status)?,
+        front => change_front(dir, front)?,
+    }
     read_plan(dir)
 }
 
@@ -120,7 +153,7 @@ pub fn carry(effect: PlansEffect) -> PlansEvent {
     match effect {
         PlansEffect::List(work) => PlansEvent::Listed(Ok(list_plans(&work))),
         PlansEffect::Change { dir, change: what } => {
-            PlansEvent::Changed(change(&dir, what).map(Box::new).map_err(Arc::new))
+            PlansEvent::Changed(change(&dir, &what).map(Box::new).map_err(Arc::new))
         },
     }
 }

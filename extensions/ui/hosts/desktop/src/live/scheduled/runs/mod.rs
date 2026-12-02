@@ -13,7 +13,9 @@
 mod desk;
 mod map;
 pub mod proposals;
+mod proposals_definition;
 mod proposals_map;
+mod scope;
 mod service;
 
 use std::sync::Arc;
@@ -25,6 +27,7 @@ use systemprompt_ui_views::scheduled::runs::RunAction;
 
 pub use desk::RunsDesk;
 pub use map::{facts_of, row_of, state_of};
+pub use scope::RunsRoutine;
 pub use service::RunsService;
 
 // Why: `DynWork` polls the farm every few seconds while a run it shows is
@@ -66,5 +69,7 @@ pub enum RunsEvent {
         action: RunAction,
         result: Result<Option<RunId>, Arc<FarmError>>,
     },
+    // Why: the press had no farm to go to: no instance is applied yet.
+    NotConnected(Option<RunAction>),
     Due,
 }

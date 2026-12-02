@@ -20,6 +20,7 @@ pub fn scheduled_detail_bindings(locale: Locale) -> Vec<Binding<ScheduledIntent>
         chord(ScheduledIntent::OpenRun, "Enter"),
         palette(ScheduledIntent::OpenRun, say(W::CmdOpenRun)),
         palette(ScheduledIntent::AllRuns, say(W::CmdAllRuns)),
+        palette(ScheduledIntent::MoveHere, say(W::CmdMoveHere)),
         palette(ScheduledIntent::AskDelete, say(W::CmdDelete)),
         palette(ScheduledIntent::ConfirmDelete, say(W::CmdConfirmDelete)),
         palette(ScheduledIntent::CancelDelete, say(W::CmdCancelDelete)),

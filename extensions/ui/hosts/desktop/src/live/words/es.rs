@@ -35,5 +35,13 @@ pub(super) const fn text(key: HostWords) -> &'static str {
         HostWords::Restart => "Reiniciar",
         HostWords::Download => "Descargar",
         HostWords::TryAgain => "Reintentar",
+        HostWords::UpToDate => "Tienes la última versión",
+        HostWords::UpdateCheckFailed => "La comprobación de actualizaciones no terminó",
+        HostWords::UpdateDownloadFailed => "La actualización no se descargó",
+        HostWords::UpdateInstallFailed => "La actualización no se instaló",
+        HostWords::VersionCurrent => "La versión {{version}} de esta aplicación es la actual.",
+        HostWords::VersionReady => "La versión {{version}} está lista",
+        HostWords::VersionAvailable => "La versión {{version}} está disponible",
+        HostWords::UpdatedTo => "Actualizado a {{version}}",
     }
 }

@@ -71,7 +71,7 @@ fn step_presses(step: &PlanStep, standing: PlanStanding) -> Vec<(&'static str, W
 fn step_row<S: 'static>(
     t: &Tokens,
     step: &PlanStep,
-    (standing, busy): (PlanStanding, bool),
+    (standing, busy, runner): (PlanStanding, bool, bool),
     (size, l): (SizeClass, Locale),
     send: Send<S>,
 ) -> El {
@@ -136,10 +136,11 @@ fn step_row<S: 'static>(
             .flex_wrap()
             .justify_end()
             .children(presses.into_iter().map(|(name, word, kind, intent)| {
+                let off = busy || (!runner && intent.needs_runner());
                 press(
                     t,
                     (&format!("plan-step-{id}-{name}"), word.text(l), kind),
-                    (busy, false),
+                    (off, false),
                     size,
                     (send, intent),
                 )
@@ -150,7 +151,7 @@ fn step_row<S: 'static>(
 pub(super) fn steps<S: 'static>(
     t: &Tokens,
     list: &[PlanStep],
-    (standing, busy): (PlanStanding, bool),
+    facts: (PlanStanding, bool, bool),
     (size, l): (SizeClass, Locale),
     send: Send<S>,
 ) -> El {
@@ -162,6 +163,6 @@ pub(super) fn steps<S: 'static>(
         .gap(t.layout.space.sm)
         .children(
             list.iter()
-                .map(|step| step_row(t, step, (standing, busy), (size, l), send)),
+                .map(|step| step_row(t, step, facts, (size, l), send)),
         )
 }

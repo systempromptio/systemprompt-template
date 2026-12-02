@@ -135,6 +135,9 @@ pub struct RoutineRow {
     pub last: Option<LastRun>,
     pub next: Option<Until>,
     pub unread: bool,
+    // Why: a local task another device runs, or none does, which this
+    // computer may take over.
+    pub elsewhere: bool,
 }
 
 /// Where the list's or the detail's read stands.

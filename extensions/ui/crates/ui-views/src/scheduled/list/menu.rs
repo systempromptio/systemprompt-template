@@ -1,5 +1,6 @@
-//! A row's menu (run now, pause or resume, duplicate, delete) behind its
-//! More button, and the confirm a delete asks before anything goes.
+//! A row's menu (run now, move to this computer for a task another device
+//! runs, pause or resume, duplicate, delete) behind its More button, and the
+//! confirm a delete asks before anything goes.
 
 use systemprompt_ui_components::dialog::{ActionKind, Dialog, DialogAction};
 use systemprompt_ui_components::glyphs;
@@ -64,7 +65,7 @@ pub(crate) fn row_menu<S: 'static>(
             RoutineState::Finished | RoutineState::Error
         ))
     };
-    Menu::new(format!("{key}-menu"), label, trigger)
+    let mut menu = Menu::new(format!("{key}-menu"), label, trigger)
         .open(open)
         .on_close(move |s: &mut S| send(s, ScheduledIntent::CloseMenu))
         .item(item(
@@ -72,8 +73,16 @@ pub(crate) fn row_menu<S: 'static>(
             word(l, W::RunNow),
             ScheduledIntent::RunNow(r.id.clone()),
             send,
-        ))
-        .item(toggle)
+        ));
+    if r.elsewhere {
+        menu = menu.item(item(
+            format!("{key}-move-here"),
+            word(l, W::MoveHere),
+            ScheduledIntent::MoveHere(r.id.clone()),
+            send,
+        ));
+    }
+    menu.item(toggle)
         .item(item(
             format!("{key}-duplicate"),
             word(l, W::Duplicate),

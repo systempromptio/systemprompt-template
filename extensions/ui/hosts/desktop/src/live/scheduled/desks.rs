@@ -1,12 +1,14 @@
 //! Runs, routine proposals and plans joined to Scheduled's page.
 //!
 //! The runs panel and a run's viewer poll the farm through one
-//! [`RunsService`], built the first time the applied instance reaches the
-//! farm; the proposal cards follow the routines extension's proposal desk, and
-//! an accepted card's routine goes to the store like any other edit; the plans
-//! panel and its dock read the plan files under the open project.
+//! [`RunsService`], built again each time the applied instance changes; a
+//! press with no instance applied is answered as not connected. The proposal
+//! cards follow the routines extension's proposal desk, and an accepted card
+//! is carried out (an edit to the store, a run started, the task settings
+//! kept, the credentials pane opened); the plans panel and its dock read the
+//! plan files under the open project.
 
-use std::sync::OnceLock;
+use std::sync::Mutex;
 
 use chrono::Utc;
 use systemprompt_routines::model::RunId;
@@ -20,10 +22,13 @@ use systemprompt_ui_views::transcript::RowRef;
 use super::super::runner::{ServiceLink, link};
 use super::super::services::Services;
 use super::super::{Effect, Event, LiveApp};
+use super::effect::{ScheduledEffect, ScheduledProblem};
 use super::plans::{PlansDesk, PlansEffect, PlansEvent, carry};
-use super::runs::proposals::ProposalCards;
-use super::runs::{POLL_IDLE, RunsDesk, RunsEffect, RunsEvent, RunsService};
-use super::{ScheduledPage, intents};
+use super::runs::proposals::{ProposalCards, ProposalOutcome};
+use super::runs::{POLL_IDLE, RunsDesk, RunsEffect, RunsEvent, RunsRoutine, RunsService};
+use super::words::ScheduledHostWords as W;
+use super::{ScheduledPage, forms, intents};
+use systemprompt_ui_views::scheduled::runs::RunAction;
 
 /// The runs views, the proposal cards and the plans as this window holds them.
 #[derive(Debug, Default)]
@@ -56,19 +61,41 @@ pub enum DesksEvent {
     Heard(Vec<DeskEvent>),
 }
 
-// Why: one farm watch for the window's life, made once an instance is
-// applied; until then a poll waits and asks again.
-static RUNS: OnceLock<RunsService> = OnceLock::new();
+// Why: one farm watch per applied instance, kept with the instance it was
+// made for; until one is applied a poll waits and asks again.
+static RUNS: Mutex<Option<(u64, RunsService)>> = Mutex::new(None);
 
 fn runs_service(s: &Services) -> Option<RunsService> {
-    if let Some(service) = RUNS.get() {
-        return Some(service.clone());
+    let instance = s.routines.instance();
+    let made = RUNS
+        .lock()
+        .ok()?
+        .as_ref()
+        .filter(|(made, _)| *made == instance)
+        .map(|(_, service)| service.clone());
+    if made.is_some() {
+        return made;
     }
-    let farm = s.routines.farm().ok()?;
-    Some(
-        RUNS.get_or_init(|| RunsService::new(farm, Utc::now()))
-            .clone(),
-    )
+    let fresh = s
+        .routines
+        .farm()
+        .ok()
+        .map(|farm| RunsService::new(farm, Utc::now()));
+    *RUNS.lock().ok()? = fresh.clone().map(|service| (instance, service));
+    fresh
+}
+
+// Why: a press the viewer waits on, answered at once when no farm is there.
+const fn not_connected(effect: &RunsEffect) -> Option<RunsEvent> {
+    let action = match effect {
+        RunsEffect::Read(_) => None,
+        RunsEffect::Cancel(_) => Some(RunAction::Cancel),
+        RunsEffect::Rerun(_) => Some(RunAction::Rerun),
+        RunsEffect::Answer { .. } => Some(RunAction::Answer),
+        RunsEffect::Reply { .. } => Some(RunAction::Reply),
+        RunsEffect::Poll | RunsEffect::Wake(_) | RunsEffect::OpenChat(_) => return None,
+    };
+    Some(RunsEvent::NotConnected(action))
 }
 
 fn push_runs(app: &mut LiveApp, effects: Vec<RunsEffect>) {
@@ -120,7 +147,11 @@ pub fn run(link: &'static ServiceLink, effect: DesksEffect) {
                 });
             },
             None if matches!(effect, RunsEffect::Poll) => due_after(link, POLL_IDLE),
-            None => {},
+            None => {
+                if let Some(event) = not_connected(&effect) {
+                    link.post(Event::Desks(DesksEvent::Runs(event)));
+                }
+            },
         },
         DesksEffect::Plans(effect) => {
             link.runtime.spawn(async move {
@@ -134,7 +165,7 @@ pub fn run(link: &'static ServiceLink, effect: DesksEffect) {
 }
 
 // Why: the runs panel, for one routine when named, polled from here on.
-pub fn show_runs(app: &mut LiveApp, routine: Option<String>) {
+pub fn show_runs(app: &mut LiveApp, routine: Option<RunsRoutine>) {
     app.scheduled.page = ScheduledPage::Runs;
     app.desks.runs.show_routine(routine, Utc::now());
     let out = app.desks.runs.start();
@@ -185,8 +216,23 @@ pub fn proposal(app: &mut LiveApp, intent: RoutineProposalIntent) {
         return;
     };
     let desk = link.services.routines.desk();
-    if let Some(edit) = app.desks.cards.on_intent(desk, intent, fresh) {
-        intents::send_edit(app, edit, None);
+    let now = Utc::now().timestamp_millis();
+    match app.desks.cards.on_intent(desk, intent, (fresh, now)) {
+        Some(ProposalOutcome::Edit(edit)) => {
+            intents::send_edit(app, *edit, None);
+        },
+        Some(ProposalOutcome::Run(id)) => intents::run_now(app, &RowRef(id.to_string())),
+        Some(ProposalOutcome::Settings(settings)) => {
+            if let Err(error) = link.services.routines.set_task_settings(settings) {
+                forms::toast(app, W::NotChanged, ScheduledProblem::from(&error));
+            }
+        },
+        Some(ProposalOutcome::Credentials) => {
+            app.scheduled.page = ScheduledPage::Credentials;
+            app.scheduled.credentials.locale = app.locale;
+            app.push(Effect::Scheduled(ScheduledEffect::Credentials));
+        },
+        None => {},
     }
 }
 
@@ -198,5 +244,6 @@ pub fn plans_panel(app: &mut LiveApp, intent: PlansPanelIntent) {
 
 pub fn plan_dock(app: &mut LiveApp, intent: PlanDockIntent) {
     super::super::intents::pressed("plan-dock", &intent);
-    app.desks.plans.on_dock(intent);
+    let out = app.desks.plans.on_dock(intent);
+    push_plans(app, out);
 }

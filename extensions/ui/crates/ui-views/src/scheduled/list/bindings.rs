@@ -65,6 +65,7 @@ pub fn scheduled_list_bindings(locale: Locale) -> Vec<Binding<ScheduledIntent>> 
         palette(ScheduledIntent::Pause, say(W::CmdPause)),
         palette(ScheduledIntent::Resume, say(W::CmdResume)),
         palette(ScheduledIntent::Duplicate, say(W::CmdDuplicate)),
+        palette(ScheduledIntent::MoveHere, say(W::CmdMoveHere)),
         chord(ScheduledIntent::AskDelete, "Delete"),
         palette(ScheduledIntent::AskDelete, say(W::CmdDelete)),
         palette(ScheduledIntent::ConfirmDelete, say(W::CmdConfirmDelete)),

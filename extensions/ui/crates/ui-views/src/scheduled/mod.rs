@@ -54,6 +54,7 @@ pub enum ScheduledIntent {
     ToggleEnabled(RowRef),
     OpenRun(RowRef),
     AllRuns(RowRef),
+    MoveHere(RowRef),
 }
 
 /// How a Scheduled view hands an intent to the host's state.

@@ -209,7 +209,25 @@ pub struct PlansPanelModel {
     pub tab: PlanTab,
     pub busy: bool,
     pub fault: Option<String>,
+    // Why: whether the host has a plan runner; without one, running a phase
+    // and revising a plan are drawn as not offered, with the reason.
+    pub runner: bool,
     pub locale: Locale,
+}
+
+impl PlansPanelIntent {
+    #[must_use]
+    pub const fn needs_runner(&self) -> bool {
+        matches!(
+            self,
+            Self::Revise
+                | Self::RunAll
+                | Self::RunNext
+                | Self::RunStep(_)
+                | Self::RetryStep(_)
+                | Self::ApproveStep(_)
+        )
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

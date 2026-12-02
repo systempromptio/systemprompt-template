@@ -1,19 +1,11 @@
-//! A routines chat request as the dock's card, and a proposal as a routine.
+//! A routines chat request as the dock's card.
 
-use std::collections::BTreeMap;
-
-use systemprompt_routines::model::{
-    ChatProposal, ChatRepeat, ChatRequest, ChatRequestKind, RoutineDefinition, RoutineInstructions,
-    RoutineSchedule,
-};
+use systemprompt_routines::model::{ChatProposal, ChatRequest, ChatRequestKind};
 use systemprompt_ui_views::components::locale::Locale;
 use systemprompt_ui_views::scheduled::proposals::{
     ProposalChange, ProposalField, ProposalKind, ProposalStage, ProposalValue, RoutineProposal,
 };
 use systemprompt_ui_views::transcript::RowRef;
-
-// Why: what a proposal leaves unsaid runs where the device's clock says.
-const ZONE: &str = "UTC";
 
 #[must_use]
 pub(super) const fn kind_of(kind: ChatRequestKind) -> Option<ProposalKind> {
@@ -85,61 +77,4 @@ pub(super) fn card_of(request: &ChatRequest, locale: Locale) -> Option<RoutinePr
         stage: ProposalStage::Asking,
         locale,
     })
-}
-
-fn schedule_of(proposal: &ChatProposal) -> Option<RoutineSchedule> {
-    let cron = match proposal.repeat {
-        ChatRepeat::Cron => proposal.cron.clone().flatten()?,
-        ChatRepeat::Manual => return None,
-        ChatRepeat::Daily | ChatRepeat::Weekdays | ChatRepeat::Weekly | ChatRepeat::Monthly => {
-            let time = proposal.time.clone().flatten().unwrap_or_default();
-            let (hour, minute) = time.split_once(':').unwrap_or(("9", "0"));
-            let days = match proposal.repeat {
-                ChatRepeat::Weekdays => "* * 1-5",
-                ChatRepeat::Weekly => "* * 1",
-                ChatRepeat::Monthly => "1 * *",
-                _ => "* * *",
-            };
-            format!("{} {} {days}", minute.trim(), hour.trim())
-        },
-    };
-    Some(RoutineSchedule {
-        cron,
-        timezone: proposal
-            .timezone
-            .clone()
-            .flatten()
-            .unwrap_or_else(|| ZONE.to_owned()),
-        starts: None,
-        ends: None,
-        max: None,
-    })
-}
-
-// Why: the name and instructions the person may have edited on the card
-// win over the agent's; the rest of the proposal is not carried yet.
-#[must_use]
-pub(super) fn definition_of(
-    proposal: &ChatProposal,
-    name: Option<String>,
-    instructions: Option<String>,
-) -> RoutineDefinition {
-    let text = instructions
-        .or_else(|| proposal.instructions.clone().flatten())
-        .unwrap_or_default();
-    RoutineDefinition {
-        name: name.unwrap_or_else(|| proposal.name.clone()),
-        instructions: RoutineInstructions::Prompt { text },
-        agent: None,
-        model: None,
-        schedule: schedule_of(proposal),
-        enabled: true,
-        options: BTreeMap::new(),
-        template: None,
-        once: None,
-        event: None,
-        check: None,
-        retry: None,
-        extra: BTreeMap::new(),
-    }
 }

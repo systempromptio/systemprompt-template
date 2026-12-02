@@ -14,7 +14,7 @@ use systemprompt_update::{ReleaseManifest, UpdatePhase};
 use systemprompt_ui_views::components::locale::{Catalogue, Locale};
 
 use super::super::toasts::words::HostWords;
-use super::super::update::{SavedUpdate, UpdateEffect, strings};
+use super::super::update::{SavedUpdate, UpdateEffect};
 use super::super::{Effect, intents, toasts};
 use super::update_machine::{
     NEWER, app_with, checking, current, enabled, found, manifest, policy, ready, update_effects,
@@ -31,7 +31,7 @@ fn a_manual_check_asks_afresh_and_reports_its_outcome_while_the_flyout_is_closed
     app.on(current());
     let shown = app.toasts.queue.shown();
     assert_eq!(shown.len(), 1);
-    assert_eq!(shown[0].spec.title, strings::UP_TO_DATE);
+    assert_eq!(shown[0].spec.title, HostWords::UpToDate.text(Locale::En));
 
     let mut app = enabled();
     intents::frame(&mut app, FrameIntent::ShowStatus);
@@ -53,7 +53,10 @@ fn a_manual_check_that_ends_ready_offers_restart_in_its_toast() {
     app.on(found(Some(PathBuf::from("/cache/updates/update-0.87.1"))));
     let id = {
         let shown = app.toasts.queue.shown();
-        assert_eq!(shown[0].spec.title, strings::ready(NEWER));
+        assert_eq!(
+            shown[0].spec.title,
+            HostWords::VersionReady.say(Locale::En, &[("version", NEWER)])
+        );
         assert_eq!(
             shown[0].spec.undo.as_deref(),
             Some(HostWords::Restart.text(Locale::En))

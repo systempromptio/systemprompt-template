@@ -1,6 +1,7 @@
 //! One scheduled task's page.
 //!
-//! Back to the list, its name and status chip, Run now, Edit and Delete, the
+//! Back to the list, its name and status chip, Run now, Move to this
+//! computer for a task another device runs, Edit and Delete, the
 //! enable switch, its facts, its recent runs and the history of its changes.
 //! Wide sets the facts beside the activity.
 
@@ -81,6 +82,15 @@ fn header<S: 'static>(t: &Tokens, model: &ScheduledDetail, cx: Cx, send: Dispatc
                     at,
                     send,
                 ))
+                .children(r.elsewhere.then(|| {
+                    button(
+                        t,
+                        ("move-here", W::MoveHere, ButtonKind::Secondary),
+                        ScheduledIntent::MoveHere(id()),
+                        at,
+                        send,
+                    )
+                }))
                 .child(button(
                     t,
                     ("edit", W::Edit, ButtonKind::Secondary),

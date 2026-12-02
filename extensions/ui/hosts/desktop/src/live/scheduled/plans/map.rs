@@ -1,9 +1,12 @@
 //! A plan read from its folder as the panel's summary and detail.
 
-use systemprompt_routines::plans::{PhaseStatus, PlanFacts, PlanLevel, PlanState, plan_state};
+use systemprompt_harness::members::routines::DecisionFile;
+use systemprompt_routines::plans::{
+    DecisionFront, DecisionStatus, PhaseStatus, PlanFacts, PlanLevel, PlanState, plan_state,
+};
 use systemprompt_ui_views::plans::{
-    PlanCheck, PlanDetail, PlanExecutor, PlanLevel as Level, PlanStanding, PlanStep,
-    PlanStepStatus, PlanSummary,
+    PlanCheck, PlanDecision, PlanDecisionStatus, PlanDetail, PlanDockQuestion, PlanExecutor,
+    PlanLevel as Level, PlanOption, PlanStanding, PlanStep, PlanStepStatus, PlanSummary,
 };
 use systemprompt_ui_views::transcript::RowRef;
 
@@ -55,11 +58,16 @@ pub fn summary_of(read: &PlanRead) -> PlanSummary {
         .iter()
         .map(|p| (p.id.clone(), p.status))
         .collect();
+    let decisions: Vec<DecisionFront> = read.decisions.iter().map(|d| d.front.clone()).collect();
     let state = plan_state(PlanFacts {
         front: &read.front,
         phases: &phases,
-        decisions: &[],
+        decisions: &decisions,
     });
+    let pending = decisions
+        .iter()
+        .filter(|d| d.status == DecisionStatus::Pending)
+        .count();
     let blocked = read
         .phases
         .iter()
@@ -71,7 +79,7 @@ pub fn summary_of(read: &PlanRead) -> PlanSummary {
         standing: standing_of(state),
         done: u32::try_from(phases.iter().filter(|(_, s)| s.ended()).count()).unwrap_or(u32::MAX),
         total: u32::try_from(phases.len()).unwrap_or(u32::MAX),
-        to_decide: 0,
+        to_decide: u32::try_from(pending).unwrap_or(u32::MAX),
         blocked,
     }
 }
@@ -105,7 +113,58 @@ pub fn detail_of(read: &PlanRead) -> PlanDetail {
         },
         by_ai: read.front.created_by != "user",
         steps,
-        decisions: Vec::new(),
+        decisions: read.decisions.iter().map(decision_of).collect(),
         activity: Vec::new(),
+    }
+}
+
+const fn decision_status(status: DecisionStatus) -> PlanDecisionStatus {
+    match status {
+        DecisionStatus::Pending => PlanDecisionStatus::Pending,
+        DecisionStatus::Answered => PlanDecisionStatus::Answered,
+        DecisionStatus::Decided => PlanDecisionStatus::Decided,
+        DecisionStatus::Validated => PlanDecisionStatus::Validated,
+        DecisionStatus::Superseded => PlanDecisionStatus::Superseded,
+    }
+}
+
+fn options_of(front: &DecisionFront) -> Vec<PlanOption> {
+    front
+        .options
+        .iter()
+        .map(|option| PlanOption {
+            label: option.label.clone(),
+            detail: option.detail.clone(),
+        })
+        .collect()
+}
+
+#[must_use]
+pub(super) fn decision_of(file: &DecisionFile) -> PlanDecision {
+    let front = &file.front;
+    PlanDecision {
+        id: RowRef(file.file.clone()),
+        question: front.question.clone(),
+        status: decision_status(front.status),
+        options: options_of(front),
+        to: front.to.clone(),
+        blocks: front.blocks.clone(),
+        answer: front.answer.clone(),
+    }
+}
+
+// Why: the dock asks the plan's pending decisions one at a time, keyed by
+// the plan's folder and the decision's file.
+#[must_use]
+pub(super) fn asked_of(read: &PlanRead, file: &DecisionFile) -> PlanDockQuestion {
+    let front = &file.front;
+    PlanDockQuestion {
+        key: RowRef(format!("{}/{}", key_of(read).0, file.file)),
+        plan: read.front.title.clone(),
+        question: front.question.clone(),
+        to: front.to.clone(),
+        blocks: front.blocks.clone(),
+        options: options_of(front),
+        file: format!("decisions/{}", file.file),
     }
 }

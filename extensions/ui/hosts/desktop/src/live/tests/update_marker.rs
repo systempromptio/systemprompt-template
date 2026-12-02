@@ -94,7 +94,10 @@ fn an_installed_marker_says_updated_and_a_failed_one_offers_try_again() {
     }))));
     let shown = app.toasts.queue.shown();
     assert_eq!(shown.len(), 1);
-    assert_eq!(shown[0].spec.title, strings::updated(RUNNING));
+    assert_eq!(
+        shown[0].spec.title,
+        HostWords::UpdatedTo.say(Locale::En, &[("version", RUNNING)])
+    );
 
     let mut app = app_with(SavedUpdate::default(), policy());
     app.take_effects();

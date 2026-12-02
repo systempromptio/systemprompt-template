@@ -4,8 +4,8 @@
 
 use serde_json::{Map, Value};
 use systemprompt_routines::farm::FarmLaunch;
-use systemprompt_routines::model::RoutineId;
-use systemprompt_routines::store::LocalEdit;
+use systemprompt_routines::model::{DeviceId, RoutineId};
+use systemprompt_routines::store::{DeviceOwner, LocalEdit};
 use systemprompt_ui_views::components::locale::Catalogue;
 use systemprompt_ui_views::scheduled::ScheduledIntent;
 use systemprompt_ui_views::scheduled::list::visible;
@@ -15,14 +15,24 @@ use systemprompt_ui_views::transcript::RowRef;
 use super::super::{Effect, LiveApp, Page};
 use super::effect::{ScheduledEffect, ScheduledProblem};
 use super::rows::{instructions_text, place};
+use super::runs::RunsRoutine;
 use super::words::ScheduledHostWords as W;
 use super::{ID, ScheduledOptimism, ScheduledPage, ScheduledPending, forms};
 
-// Why: the run a launch belongs to, echoed back on the farm's task.
-const ROUTINE_KEY: &str = "routine";
+// Why: the routine a launch belongs to, echoed back on the farm's task.
+const ROUTINE_KEY: &str = "routineId";
 
 pub(super) fn fresh_id() -> Option<RoutineId> {
     RoutineId::try_new(format!("rtn_{}", uuid::Uuid::new_v4().simple())).ok()
+}
+
+// Why: this device as a local routine's owner: its relay id and its name.
+pub(super) fn here(accounts: &systemprompt_device::accounts::Accounts) -> Option<DeviceOwner> {
+    let device = DeviceId::try_new(accounts.install_id().into_inner()).ok()?;
+    Some(DeviceOwner {
+        device,
+        name: accounts.device_name().to_owned(),
+    })
 }
 
 pub(super) fn id_of(at: &RowRef) -> Option<RoutineId> {
@@ -40,6 +50,9 @@ pub(super) fn read(app: &mut LiveApp) {
 // Why: Scheduled takes the centre, read again each time it is opened.
 pub fn open(app: &mut LiveApp) {
     app.page = Page::Destination(ID.to_owned());
+    if app.scheduled.here.is_none() {
+        app.scheduled.here = super::super::runner::link().and_then(|l| here(&l.services.accounts));
+    }
     app.scheduled.locale = app.locale;
     app.scheduled.credentials.locale = app.locale;
     read(app);
@@ -103,12 +116,23 @@ fn duplicate(app: &mut LiveApp, at: &RowRef) {
     send_edit(app, LocalEdit::Duplicate { from, id, name }, None);
 }
 
-fn run_now(app: &mut LiveApp, at: &RowRef) {
+fn move_here(app: &mut LiveApp, at: &RowRef) {
+    let (Some(id), Some(owner)) = (id_of(at), app.scheduled.here.clone()) else {
+        forms::toast(app, W::NotChanged, ScheduledProblem::Detached);
+        return;
+    };
+    send_edit(app, LocalEdit::MoveHere { id, owner }, None);
+}
+
+pub(super) fn run_now(app: &mut LiveApp, at: &RowRef) {
     let Some(stored) = app.scheduled.stored(at).cloned() else {
         return;
     };
     if place(&stored) == RoutinePlace::Local {
-        forms::toast(app, W::NotRun, ScheduledProblem::LocalRun);
+        app.scheduled.launching = Some(stored.id.clone());
+        app.push(Effect::Scheduled(ScheduledEffect::RunHere {
+            id: stored.id,
+        }));
         return;
     }
     let definition = &stored.definition;
@@ -202,9 +226,10 @@ fn row_intent(app: &mut LiveApp, intent: ScheduledIntent) {
         ScheduledIntent::Edit(at) => forms::open_edit(app, &at),
         ScheduledIntent::Open(at) => app.scheduled.page = ScheduledPage::Detail(at),
         ScheduledIntent::AllRuns(at) => {
-            let name = app.scheduled.stored(&at).map(|s| s.definition.name.clone());
-            super::desks::show_runs(app, name);
+            let routine = id_of(&at).map(|id| RunsRoutine::of(app.scheduled.store.as_ref(), id));
+            super::desks::show_runs(app, routine);
         },
+        ScheduledIntent::MoveHere(at) => move_here(app, &at),
         _ => {},
     }
 }

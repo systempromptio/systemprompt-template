@@ -1,7 +1,8 @@
 //! One plan open in the panel: Back, its title and standing, its level and
 //! who proposed it, the banner its standing calls for, the presses the
 //! standing allows (Activate and Ask for changes on a draft; Run all, Run
-//! the next phase, Pause and Cancel once active), then the tabs.
+//! the next phase, Pause and Cancel once active), then the tabs. With no
+//! plan runner, running and revising are drawn as not offered, with why.
 
 use systemprompt_ui_components::button::ButtonKind;
 use systemprompt_ui_components::locale::{Catalogue, Locale};
@@ -166,6 +167,14 @@ pub(super) fn open_plan<S: 'static>(
         );
     }
     let presses = plan_presses(plan.summary.standing);
+    let unoffered = !model.runner && presses.iter().any(|(.., intent)| intent.needs_runner());
+    if unoffered {
+        out.push(
+            InlineNotice::new("plan-no-runner", W::NoRunner.text(l))
+                .size_class(size)
+                .build(t),
+        );
+    }
     if !presses.is_empty() {
         out.push(
             row()
@@ -175,10 +184,11 @@ pub(super) fn open_plan<S: 'static>(
                 .flex_wrap()
                 .justify_end()
                 .children(presses.into_iter().map(|(name, word, kind, intent)| {
+                    let off = !model.runner && intent.needs_runner();
                     press(
                         t,
                         (&format!("plan-{name}"), word.text(l), kind),
-                        (false, busy),
+                        (off, busy),
                         size,
                         (send, intent),
                     )
@@ -190,7 +200,7 @@ pub(super) fn open_plan<S: 'static>(
         PlanTab::Phases => steps(
             t,
             &plan.steps,
-            (plan.summary.standing, busy),
+            (plan.summary.standing, busy, model.runner),
             (size, l),
             send,
         ),

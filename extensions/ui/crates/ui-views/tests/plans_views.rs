@@ -195,6 +195,7 @@ fn plans_a_draft_is_activated_or_sent_back_for_changes() {
     let model = PlansPanelModel {
         load: PageLoad::Ready,
         open: Some(detail(PlanStanding::Draft)),
+        runner: true,
         ..PlansPanelModel::default()
     };
     let mut rt = run(panel_app(SizeClass::Regular, model), panel, REGULAR, false);
@@ -214,6 +215,7 @@ fn plans_each_phase_offers_what_its_status_allows() {
     let model = PlansPanelModel {
         load: PageLoad::Ready,
         open: Some(detail(PlanStanding::Blocked)),
+        runner: true,
         ..PlansPanelModel::default()
     };
     let mut rt = run(panel_app(SizeClass::Regular, model), panel, REGULAR, false);
@@ -233,6 +235,27 @@ fn plans_each_phase_offers_what_its_status_allows() {
                 PlansPanelIntent::MarkDone(RowRef("s03".to_owned())),
                 PlansPanelIntent::RunAll,
             ]
+        );
+    });
+}
+
+#[test]
+fn plans_without_a_runner_running_is_not_offered_and_says_why() {
+    let model = PlansPanelModel {
+        load: PageLoad::Ready,
+        open: Some(detail(PlanStanding::Blocked)),
+        ..PlansPanelModel::default()
+    };
+    let mut rt = run(panel_app(SizeClass::Regular, model), panel, REGULAR, false);
+    assert!(has(&rt, "plan-no-runner"), "the reason is drawn");
+    tap(&mut rt, "plan-step-s02-retry");
+    tap(&mut rt, "plan-all");
+    tap(&mut rt, "plan-step-s03-done");
+    rt.update(|app, _| {
+        assert_eq!(
+            app.sent,
+            vec![PlansPanelIntent::MarkDone(RowRef("s03".to_owned()))],
+            "only what needs no runner goes"
         );
     });
 }

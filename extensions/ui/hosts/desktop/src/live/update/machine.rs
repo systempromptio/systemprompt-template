@@ -13,11 +13,12 @@ use systemprompt_ui_views::frame::WhatsNew;
 use systemprompt_update::{ReleaseManifest, UpdatePhase};
 
 use super::super::toasts::UpdateAction;
+use super::super::toasts::words::HostWords;
 use super::super::{Effect, LiveApp};
 use super::{
     CHECK_EVERY, Checked, Disabled, FIRST_CHECK, Failure, Marker, UpdateEffect, UpdateEvent,
-    strings,
 };
+use systemprompt_ui_views::components::locale::Catalogue;
 
 fn available(manifest: &ReleaseManifest) -> UpdatePhase {
     UpdatePhase::Available {
@@ -60,7 +61,7 @@ impl LiveApp {
                 let why = self.update.policy.off.map_or("", Disabled::reason);
                 self.update_toast(
                     Tone::Info,
-                    strings::CHECK_FAILED,
+                    HostWords::UpdateCheckFailed.text(self.locale),
                     Some(why.to_owned()),
                     None,
                 );
@@ -119,7 +120,7 @@ impl LiveApp {
             UpdateEvent::Installed(Err(failure)) => {
                 self.update.phase = self.update.settled.clone();
                 self.update_failed(
-                    strings::INSTALL_FAILED,
+                    HostWords::UpdateInstallFailed.text(self.locale),
                     &failure,
                     Some(UpdateAction::Restart),
                 );
@@ -140,7 +141,7 @@ impl LiveApp {
                     settled => settled.clone(),
                 };
                 return self.update_failed(
-                    strings::CHECK_FAILED,
+                    HostWords::UpdateCheckFailed.text(self.locale),
                     &failure,
                     Some(UpdateAction::Retry),
                 );
@@ -164,13 +165,17 @@ impl LiveApp {
                 self.start_download();
             },
             UpdatePhase::Available { .. } => {
-                let words = strings::available(&version);
+                let words =
+                    HostWords::VersionAvailable.say(self.locale, &[("version", version.as_str())]);
                 self.manual_outcome(&words, None, Some(UpdateAction::Download));
             },
             UpdatePhase::Ready { .. } => self.ready_outcome(&version),
             _ => {
-                let current = strings::current(&self.update.policy.version);
-                self.manual_outcome(strings::UP_TO_DATE, Some(current), None);
+                let current = HostWords::VersionCurrent.say(
+                    self.locale,
+                    &[("version", self.update.policy.version.as_str())],
+                );
+                self.manual_outcome(HostWords::UpToDate.text(self.locale), Some(current), None);
             },
         }
     }
@@ -195,7 +200,7 @@ impl LiveApp {
             Err(failure) => {
                 self.update.phase = available(&manifest);
                 self.update_failed(
-                    strings::DOWNLOAD_FAILED,
+                    HostWords::UpdateDownloadFailed.text(self.locale),
                     &failure,
                     Some(UpdateAction::Download),
                 );
@@ -204,7 +209,7 @@ impl LiveApp {
     }
 
     fn ready_outcome(&mut self, version: &str) {
-        let words = strings::ready(version);
+        let words = HostWords::VersionReady.say(self.locale, &[("version", version)]);
         self.manual_outcome(&words, None, Some(UpdateAction::Restart));
     }
 
@@ -245,7 +250,8 @@ impl LiveApp {
         let first = self.update.saved.last_seen.as_deref() != Some(running.as_str());
         if let Some(marker) = marker {
             if marker.ok {
-                let words = strings::updated(&marker.version);
+                let words =
+                    HostWords::UpdatedTo.say(self.locale, &[("version", marker.version.as_str())]);
                 self.update_toast(Tone::Success, &words, None, None);
                 if first && self.update.saved.release_notes {
                     self.update.whats_new = marker.notes.map(|notes| WhatsNew {
@@ -261,7 +267,7 @@ impl LiveApp {
                 self.update.settled = self.update.phase.clone();
                 self.update_toast(
                     Tone::Danger,
-                    strings::INSTALL_FAILED,
+                    HostWords::UpdateInstallFailed.text(self.locale),
                     Some(cause),
                     Some(UpdateAction::Retry),
                 );

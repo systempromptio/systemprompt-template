@@ -24,7 +24,7 @@ mod words;
 
 use chrono::Utc;
 use systemprompt_routines::model::{RoutineCredential, RoutineId};
-use systemprompt_routines::store::{StoredRoutine, StoredRoutines};
+use systemprompt_routines::store::{DeviceOwner, StoredRoutine, StoredRoutines};
 use systemprompt_ui_views::components::glyphs as kit_glyphs;
 use systemprompt_ui_views::components::locale::{Catalogue, Locale};
 use systemprompt_ui_views::components::multiselect::Pick;
@@ -113,6 +113,8 @@ pub struct ScheduledState {
     pub cloud: CloudFarm,
     pub optimism: Vec<ScheduledOptimism>,
     pub launching: Option<RoutineId>,
+    // Why: this device as an owner, for Move to this computer.
+    pub here: Option<DeviceOwner>,
     // Why: the time the next runs are counted from, in milliseconds; moved
     // on by each read and each tick.
     pub now: i64,
@@ -145,6 +147,7 @@ impl Default for ScheduledState {
             cloud: CloudFarm::default(),
             optimism: Vec::new(),
             launching: None,
+            here: None,
             now: Utc::now().timestamp_millis(),
             watching: false,
             tickets: 0,

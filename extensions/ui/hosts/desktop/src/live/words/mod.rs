@@ -41,6 +41,14 @@ systemprompt_ui_views::components::catalogue_keys! {
         Restart,
         Download,
         TryAgain,
+        UpToDate,
+        UpdateCheckFailed,
+        UpdateDownloadFailed,
+        UpdateInstallFailed,
+        VersionCurrent,
+        VersionReady,
+        VersionAvailable,
+        UpdatedTo,
     }
 }
 

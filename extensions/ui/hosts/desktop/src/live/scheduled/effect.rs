@@ -38,6 +38,10 @@ pub enum ScheduledEffect {
         id: RoutineId,
         launch: Box<FarmLaunch>,
     },
+    // Why: a local routine's run, begun now by the runner on this device.
+    RunHere {
+        id: RoutineId,
+    },
     Credentials,
     SaveCredential(CredentialSave),
     Revoke(String),
@@ -96,8 +100,9 @@ impl From<&RoutinesHandleError> for ScheduledProblem {
     fn from(error: &RoutinesHandleError) -> Self {
         match error {
             RoutinesHandleError::Withheld => Self::Withheld,
-            RoutinesHandleError::Detached => Self::Detached,
-            RoutinesHandleError::Store(RoutinesError::UnknownRoutine(_)) => Self::Gone,
+            RoutinesHandleError::Detached | RoutinesHandleError::NoEngine => Self::Detached,
+            RoutinesHandleError::NoQuestion
+            | RoutinesHandleError::Store(RoutinesError::UnknownRoutine(_)) => Self::Gone,
             RoutinesHandleError::Store(_)
             | RoutinesHandleError::Settings(_)
             | RoutinesHandleError::Encode(_) => Self::Store,
@@ -248,6 +253,13 @@ pub async fn run(handle: RoutinesHandle, accounts: Accounts, effect: ScheduledEf
             id,
             launch: request,
         } => launch(&handle, id, &request).await,
+        ScheduledEffect::RunHere { id } => {
+            let result = handle.run_now(&id, now_ms()).await;
+            ScheduledEvent::Launched {
+                id,
+                result: result.map(|_| ()).map_err(|e| (&e).into()),
+            }
+        },
         ScheduledEffect::Credentials => credentials(&handle).await,
         ScheduledEffect::SaveCredential(save) => save_credential(&handle, &save).await,
         ScheduledEffect::Revoke(name) => revoke(&handle, &name).await,

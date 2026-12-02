@@ -14,6 +14,9 @@ use super::PlanWords;
 pub(super) const fn text(key: PlanWords) -> &'static str {
     match key {
         PlanWords::Title => "Plans",
+        PlanWords::NoRunner => {
+            "Running phases and revising a plan need the plan runner, which this app does not have yet. Answer decisions and mark phases here."
+        },
         PlanWords::Unavailable => "Plans could not be read right now.",
         PlanWords::Empty => "No plans in this conversation yet.",
         PlanWords::Back => "Back",

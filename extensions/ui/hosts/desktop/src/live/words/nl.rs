@@ -35,5 +35,13 @@ pub(super) const fn text(key: HostWords) -> &'static str {
         HostWords::Restart => "Opnieuw starten",
         HostWords::Download => "Downloaden",
         HostWords::TryAgain => "Opnieuw proberen",
+        HostWords::UpToDate => "Je bent bijgewerkt",
+        HostWords::UpdateCheckFailed => "De controle op updates is niet voltooid",
+        HostWords::UpdateDownloadFailed => "De update is niet gedownload",
+        HostWords::UpdateInstallFailed => "De update is niet geïnstalleerd",
+        HostWords::VersionCurrent => "Versie {{version}} van deze app is actueel.",
+        HostWords::VersionReady => "Versie {{version}} is klaar",
+        HostWords::VersionAvailable => "Versie {{version}} is beschikbaar",
+        HostWords::UpdatedTo => "Bijgewerkt naar {{version}}",
     }
 }

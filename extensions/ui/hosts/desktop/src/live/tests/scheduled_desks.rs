@@ -1,6 +1,6 @@
 //! Scheduled's runs, run and plans pages joined to the window: the list
 //! leads to the runs panel and to the plans, a routine gone from the store
-//! shows every run, polling starts once, a run opens in the viewer and Back
+//! shows no runs, polling starts once, a run opens in the viewer and Back
 //! returns to the panel; every page and the list draw.
 
 use systemprompt_ui_tour::capture;
@@ -59,14 +59,22 @@ fn the_runs_panel_opens_from_the_list_and_starts_polling_once() {
 }
 
 #[test]
-fn a_routine_no_longer_stored_shows_every_run() {
+fn a_routine_no_longer_stored_shows_no_runs() {
     let mut app = opened();
     intent(
         &mut app,
         ScheduledIntent::AllRuns(RowRef("rtn_gone".to_owned())),
     );
     assert_eq!(app.scheduled.page, ScheduledPage::Runs);
-    assert_eq!(app.desks.runs.panel.scope, RunsScope::Every);
+    assert_eq!(app.desks.runs.panel.scope, RunsScope::Routine);
+    assert!(
+        app.desks
+            .runs
+            .routine
+            .as_ref()
+            .is_some_and(|routine| !routine.kept)
+    );
+    assert_eq!(app.desks.runs.panel.runs, Vec::new());
 }
 
 #[test]

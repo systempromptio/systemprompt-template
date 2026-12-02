@@ -227,6 +227,9 @@ impl Services {
             lsp_client_name: Some(HOST.to_owned()),
         })
         .map_err(StartError::Engine)?;
+        // Why: the routines runner begins each due local run's session on
+        // this engine, as the person's own prompt would be.
+        routines.attach_engine(Arc::new(engine.clone()));
         // Why: the sync hands each applied instance to every wired
         // extension's appliers; the enablement they publish is the
         // manifest's extension list, which the sidebar's destinations and

@@ -5,15 +5,16 @@ use std::collections::BTreeMap;
 use chrono::{DateTime, Utc};
 use systemprompt_routines::farm::{FarmRunEventKind, FarmTask};
 use systemprompt_routines::model::RunId;
-use systemprompt_ui_views::components::locale::Locale;
+use systemprompt_ui_views::components::locale::{Catalogue, Locale};
 use systemprompt_ui_views::components::theme::rune::TextEdit;
 use systemprompt_ui_views::governance::PageLoad;
 use systemprompt_ui_views::scheduled::runs::{
-    RunAction, RunViewIntent, RunViewModel, RunsPanelIntent, RunsPanelModel, RunsScope,
+    RunAction, RunViewIntent, RunViewModel, RunsPanelIntent, RunsPanelModel,
 };
 
-use super::map::{facts_of, row_of};
-use super::{POLL_IDLE, POLL_LIVE, RunRead, RunsEffect, RunsEvent};
+use super::super::words::ScheduledHostWords as W;
+use super::map::facts_of;
+use super::{POLL_IDLE, POLL_LIVE, RunRead, RunsEffect, RunsEvent, RunsRoutine};
 
 /// The run viewer and the runs panel with every farm task seen.
 #[derive(Debug, Default)]
@@ -23,6 +24,7 @@ pub struct RunsDesk {
     pub reply: TextEdit,
     pub tasks: BTreeMap<RunId, FarmTask>,
     pub open: Option<RunId>,
+    pub routine: Option<RunsRoutine>,
     read: Option<RunRead>,
     polling: bool,
     // Why: one timer at a time, however many polls answer.
@@ -56,16 +58,6 @@ impl RunsDesk {
         vec![RunsEffect::Read(id)]
     }
 
-    pub fn show_routine(&mut self, routine: Option<String>, now: DateTime<Utc>) {
-        self.panel.scope = if routine.is_some() {
-            RunsScope::Routine
-        } else {
-            RunsScope::Every
-        };
-        self.panel.routine = routine;
-        self.list(now);
-    }
-
     fn open_task(&self) -> Option<&FarmTask> {
         self.open.as_ref().and_then(|id| self.tasks.get(id))
     }
@@ -77,6 +69,12 @@ impl RunsDesk {
     }
 
     pub fn on_view(&mut self, intent: RunViewIntent) -> Vec<RunsEffect> {
+        if intent == RunViewIntent::Retry
+            && let Some(id) = self.open.clone()
+        {
+            self.view.load = PageLoad::Loading;
+            return vec![RunsEffect::Read(id)];
+        }
         let Some(task) = self.open_task().cloned() else {
             return Vec::new();
         };
@@ -106,8 +104,7 @@ impl RunsDesk {
                 .session_ref
                 .map(|chat| vec![RunsEffect::OpenChat(chat)])
                 .unwrap_or_default(),
-            RunViewIntent::Retry => vec![RunsEffect::Read(id)],
-            RunViewIntent::AskAccess => Vec::new(),
+            RunViewIntent::Retry | RunViewIntent::AskAccess => Vec::new(),
         }
     }
 
@@ -161,27 +158,6 @@ impl RunsDesk {
         }
     }
 
-    fn list(&mut self, now: DateTime<Utc>) {
-        let panel = &self.panel;
-        let mut tasks: Vec<&FarmTask> = self.tasks.values().collect();
-        tasks.sort_by_key(|task| std::cmp::Reverse(task.created_at.or(task.started_at)));
-        let rows: Vec<_> = tasks
-            .into_iter()
-            .map(|task| row_of(task, now))
-            .filter(|row| panel.filter.admits(row.state))
-            .filter(|row| match (panel.scope, &panel.routine) {
-                (RunsScope::Routine, Some(routine)) => row.routine.as_ref() == Some(routine),
-                _ => true,
-            })
-            .collect();
-        self.panel.load = if rows.is_empty() {
-            PageLoad::Empty
-        } else {
-            PageLoad::Ready
-        };
-        self.panel.runs = rows;
-    }
-
     fn next_poll(&mut self) -> Vec<RunsEffect> {
         if !self.polling || self.waking {
             return Vec::new();
@@ -231,10 +207,24 @@ impl RunsDesk {
                 action,
                 result,
             } => self.done(&task, action, result),
+            RunsEvent::NotConnected(action) => {
+                self.not_connected(action);
+                Vec::new()
+            },
             RunsEvent::Due => {
                 self.waking = false;
                 vec![RunsEffect::Poll]
             },
+        }
+    }
+
+    // Why: named, with Retry, in place of a busy viewer that never settles.
+    fn not_connected(&mut self, action: Option<RunAction>) {
+        let cause = W::NotConnected.text(self.view.locale).to_owned();
+        self.view.busy = None;
+        match action {
+            None => self.view.load = PageLoad::Failed { cause },
+            Some(_) => self.view.fault = Some(cause),
         }
     }
 

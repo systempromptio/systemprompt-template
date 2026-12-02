@@ -225,7 +225,7 @@ contract	dynwork-desktop@conversation-plans:dynwork/packages/server-plugin/src/p
 source	dynwork-desktop@conversation-plans:dynwork/packages/gui/src/plans/actions.ts	plans	4	todo	
 source	dynwork-desktop@conversation-plans:dynwork/packages/gui/src/plans/changes.tsx	plans	4	todo	
 source	dynwork-desktop@conversation-plans:dynwork/packages/gui/src/plans/controls.tsx	plans	4	todo	
-source	dynwork-desktop@conversation-plans:dynwork/packages/gui/src/plans/dock.tsx	plans	4	todo	
+source	dynwork-desktop@conversation-plans:dynwork/packages/gui/src/plans/dock.tsx	plans	4	done	extensions/ui/crates/ui-views/src/plans/dock.rs extensions/ui/hosts/desktop/src/live/scheduled/plans/desk.rs
 source	dynwork-desktop@conversation-plans:dynwork/packages/gui/src/plans/look.ts	plans	4	done	extensions/ui/crates/ui-views/src/plans/look.rs
 source	dynwork-desktop@conversation-plans:dynwork/packages/gui/src/plans/messages.ts	plans	4	todo	
 source	dynwork-desktop@conversation-plans:dynwork/packages/gui/src/plans/model-select.tsx	plans	4	todo	
@@ -327,7 +327,7 @@ source	dynwork-desktop@main:dynwork/packages/server-plugin/src/routines/farm/cre
 source	dynwork-desktop@main:dynwork/packages/server-plugin/src/routines/farm/errors.ts	scheduled	4	todo	
 source	dynwork-desktop@main:dynwork/packages/server-plugin/src/routines/farm/fields.ts	scheduled	4	todo	
 source	dynwork-desktop@main:dynwork/packages/server-plugin/src/routines/local/backend.ts	scheduled	4	todo	
-source	dynwork-desktop@main:dynwork/packages/server-plugin/src/routines/local/clock.ts	scheduled	4	todo	
+source	dynwork-desktop@main:dynwork/packages/server-plugin/src/routines/local/clock.ts	scheduled	4	done	core:crates/app/routines/src/clock core:crates/app/harness/src/members/routines/clock.rs core:crates/app/harness/src/members/routines/runner.rs
 source	dynwork-desktop@main:dynwork/packages/server-plugin/src/routines/local/command.ts	scheduled	4	todo	
 source	dynwork-desktop@main:dynwork/packages/server-plugin/src/routines/local/events.ts	scheduled	4	todo	
 source	dynwork-desktop@main:dynwork/packages/server-plugin/src/routines/local/store.ts	scheduled	4	todo	

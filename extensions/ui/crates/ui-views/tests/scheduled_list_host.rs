@@ -53,6 +53,7 @@ pub(crate) fn routine(id: &str, name: &str, state: RoutineState) -> RoutineRow {
         }),
         next: Some(Until::Hours(3)),
         unread: false,
+        elsewhere: false,
     }
 }
 

@@ -90,6 +90,22 @@ pub(super) fn place(stored: &StoredRoutine) -> RoutinePlace {
     }
 }
 
+// Why: DynWork offers Move to this computer on a local task another device
+// runs, or none does.
+fn elsewhere(state: &ScheduledState, stored: &StoredRoutine) -> bool {
+    if place(stored) != RoutinePlace::Local {
+        return false;
+    }
+    match &stored.owner {
+        None => false,
+        Some(None) => true,
+        Some(Some(owner)) => state
+            .here
+            .as_ref()
+            .is_none_or(|here| here.device != owner.device),
+    }
+}
+
 fn row(state: &ScheduledState, store: &StoredRoutines, stored: &StoredRoutine) -> RoutineRow {
     let now = state.now;
     let pending = state.pending_of(&stored.id);
@@ -116,6 +132,7 @@ fn row(state: &ScheduledState, store: &StoredRoutines, stored: &StoredRoutine) -
         }),
         next: next_run(&definition, now).map(|at| Until::from_seconds(seconds(now, at))),
         unread: latest.is_some_and(|run| run.state.finished() && !run.viewed),
+        elsewhere: elsewhere(state, stored),
     }
 }
 

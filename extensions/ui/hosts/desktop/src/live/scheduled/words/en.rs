@@ -64,5 +64,8 @@ pub(super) const fn text(key: ScheduledHostWords) -> &'static str {
         ScheduledHostWords::Copy => "{{name}} (copy)",
         ScheduledHostWords::ShowRuns => "Runs",
         ScheduledHostWords::ShowPlans => "Plans",
+        ScheduledHostWords::NotConnected => {
+            "Not connected to Cloud. Sign in to an instance, then retry."
+        },
     }
 }

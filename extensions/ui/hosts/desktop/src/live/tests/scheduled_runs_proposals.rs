@@ -13,7 +13,7 @@ use systemprompt_ui_views::transcript::RowRef;
 use tokio::runtime::Builder;
 use tokio::task::JoinHandle;
 
-use super::super::scheduled::runs::proposals::ProposalCards;
+use super::super::scheduled::runs::proposals::{ProposalCards, ProposalOutcome};
 
 fn request(id: &str) -> ChatRequest {
     let raw = serde_json::json!({
@@ -75,11 +75,13 @@ fn a_proposal_arrives_and_is_accepted_into_the_store() {
         let edit = cards.on_intent(
             &desk,
             RoutineProposalIntent::Accept(card.id.clone()),
-            fresh(),
+            (fresh(), 0),
         );
-        let edit = edit.unwrap_or_else(|| panic!("an accepted proposal is a store edit"));
+        let Some(ProposalOutcome::Edit(edit)) = edit else {
+            panic!("an accepted proposal is a store edit");
+        };
         let mut store = StoredRoutines::default();
-        apply_edit(&mut store, edit, 0, None).unwrap_or_else(|e| panic!("{e}"));
+        apply_edit(&mut store, *edit, 0, None).unwrap_or_else(|e| panic!("{e}"));
         assert_eq!(store.routines.len(), 1);
         let said = answer
             .await
@@ -100,14 +102,20 @@ fn an_edited_proposal_is_accepted_with_the_edited_fields() {
         let answer = asked(&desk, "req-2");
         arrived(&desk, &mut cards).await;
         let row = RowRef("req-2".to_owned());
-        cards.on_intent(&desk, RoutineProposalIntent::Edit(row.clone()), fresh());
+        cards.on_intent(
+            &desk,
+            RoutineProposalIntent::Edit(row.clone()),
+            (fresh(), 0),
+        );
         assert_eq!(cards.name.text, "Morning digest");
         cards.name = TextEdit::new("Evening digest");
         cards.instructions = TextEdit::new("Only unread mail");
-        let edit = cards.on_intent(&desk, RoutineProposalIntent::Accept(row), fresh());
+        let edit = cards.on_intent(&desk, RoutineProposalIntent::Accept(row), (fresh(), 0));
         let mut store = StoredRoutines::default();
-        let edit = edit.unwrap_or_else(|| panic!("a store edit"));
-        apply_edit(&mut store, edit, 0, None).unwrap_or_else(|e| panic!("{e}"));
+        let Some(ProposalOutcome::Edit(edit)) = edit else {
+            panic!("a store edit");
+        };
+        apply_edit(&mut store, *edit, 0, None).unwrap_or_else(|e| panic!("{e}"));
         let definition = &store.routines[0].definition;
         assert_eq!(definition.name, "Evening digest");
         assert!(matches!(
@@ -135,11 +143,11 @@ fn a_proposal_is_rejected_with_its_reason() {
         cards.on_intent(
             &desk,
             RoutineProposalIntent::OpenReject(row.clone()),
-            fresh(),
+            (fresh(), 0),
         );
         assert_eq!(cards.cards[0].stage, ProposalStage::Rejecting);
         cards.reason = TextEdit::new("Too early in the day");
-        let edit = cards.on_intent(&desk, RoutineProposalIntent::reject(row), fresh());
+        let edit = cards.on_intent(&desk, RoutineProposalIntent::reject(row), (fresh(), 0));
         assert!(edit.is_none(), "a rejection touches no store");
         let said = answer
             .await
