@@ -91,3 +91,12 @@ fn the_composer_line_keeps_the_draft_and_drops_the_detail() {
     assert!(plain.starts_with("Message not sent"), "{plain}");
     assert!(!plain.contains("instance"), "{plain}");
 }
+
+#[test]
+fn a_secret_scan_refusal_reads_as_a_sentence() {
+    let raw = "[GOVERNANCE] secret detected: AWS Access Key at tool_input.command (fingerprint:21e4...[REDACTED])";
+    assert_eq!(
+        super::error_strings::policy_reason(raw),
+        "Secret scan found an AWS access key in the command."
+    );
+}

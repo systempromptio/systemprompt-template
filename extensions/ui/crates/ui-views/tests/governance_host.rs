@@ -71,6 +71,7 @@ pub fn detail(load: PageLoad) -> GovernanceDetail {
                 rule: Rule::new("bash", "git *", Action::Allow),
                 source: PolicySource::User,
                 ago: Ago::JustNow,
+                group: None,
             },
             GovernorDecision {
                 id: RowRef("d2".to_owned()),
@@ -79,6 +80,7 @@ pub fn detail(load: PageLoad) -> GovernanceDetail {
                 rule: Rule::new("bash", "rm -rf *", Action::Deny),
                 source: PolicySource::Organisation,
                 ago: Ago::Minutes(4),
+                group: None,
             },
         ],
     }

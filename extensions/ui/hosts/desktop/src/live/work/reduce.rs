@@ -76,7 +76,7 @@ fn artifact_changed(app: &mut LiveApp, artifact: &Artifact) {
 
 // JSON: a completed tool's metadata is the store's map; the receipt is the
 // typed struct the Drive tool wrote into it.
-fn receipt_of(part: &Part) -> Option<(String, DocumentEditReceipt)> {
+fn receipt_of(part: &Part) -> Option<(String, DocumentEditReceipt, Option<String>)> {
     let PartBody::Tool {
         call_id,
         tool,
@@ -88,15 +88,23 @@ fn receipt_of(part: &Part) -> Option<(String, DocumentEditReceipt)> {
     if !tool.starts_with(DRIVE_TOOL) {
         return None;
     }
-    let ToolState::Completed { metadata, .. } = state.as_ref() else {
+    let ToolState::Completed {
+        metadata, input, ..
+    } = state.as_ref()
+    else {
         return None;
     };
     let receipt = serde_json::from_value(serde_json::Value::Object(metadata.clone())).ok()?;
-    Some((call_id.to_string(), receipt))
+    // JSON: drive_create names the document it makes in its input's "name".
+    let named = input
+        .get("name")
+        .and_then(serde_json::Value::as_str)
+        .map(str::to_owned);
+    Some((call_id.to_string(), receipt, named))
 }
 
 fn edit_receipt(app: &mut LiveApp, part: &Part) {
-    let Some((call, receipt)) = receipt_of(part) else {
+    let Some((call, receipt, named)) = receipt_of(part) else {
         return;
     };
     if !app.work.receipts.insert(call) {
@@ -112,7 +120,9 @@ fn edit_receipt(app: &mut LiveApp, part: &Part) {
         }
         return;
     }
-    let title = title_of(app, &document);
+    // Why: a document the turn just made is not listed yet; the tool's own
+    // input names it, so the pane titles it at once.
+    let title = named.unwrap_or_else(|| title_of(app, &document));
     open(
         app,
         WorkSubject::Document {

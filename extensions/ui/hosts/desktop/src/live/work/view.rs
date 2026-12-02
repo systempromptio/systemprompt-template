@@ -85,11 +85,19 @@ fn brain_body(app: &LiveApp, t: &'static Tokens, size: SizeClass, fact: bool) ->
 }
 
 fn governance_body(app: &LiveApp, t: &'static Tokens, size: SizeClass) -> El {
-    let model = app.governance.model(
+    let mut model = app.governance.model(
         governance::admission(app),
         governance::line(app),
         Utc::now(),
     );
+    // Why: a group is named by its session's title, as the sidebar names it.
+    for d in &mut model.decisions {
+        d.group = d
+            .group
+            .as_deref()
+            .and_then(|id| systemprompt_engine::store::SessionId::parse(id).ok())
+            .and_then(|id| app.sessions.get(&id).map(|s| s.title.clone()));
+    }
     detail(t, &model, size, governance::intent)
 }
 

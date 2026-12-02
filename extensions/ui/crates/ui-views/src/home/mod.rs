@@ -142,18 +142,20 @@ fn side<S: 'static>(
             strings::ADD_PROJECT,
             &FrameIntent::OpenProjectSwitcher,
         ));
-    let places = col()
-        .key("destinations")
-        .role("list")
-        .label(strings::GO_TO)
-        .w_full()
-        .focus_group()
-        .children(
-            parts
-                .destinations
-                .iter()
-                .map(|d| destination_row(t, d, size, send)),
-        );
+    let places = (!parts.destinations.is_empty()).then(|| {
+        col()
+            .key("destinations")
+            .role("list")
+            .label(strings::GO_TO)
+            .w_full()
+            .focus_group()
+            .children(
+                parts
+                    .destinations
+                    .iter()
+                    .map(|d| destination_row(t, d, size, send)),
+            )
+    });
     let account = parts.signed_in.then(|| match menu {
         Some(menu) => account_with_menu(t, &parts.status, menu, (size, send), layer),
         None => account(t, size, &parts.status, send),
@@ -165,7 +167,7 @@ fn side<S: 'static>(
         .gap(s.md)
         .child(heading(t, "home-projects-label", strings::PROJECTS, size))
         .child(project)
-        .child(places)
+        .children(places)
         .child(el().grow(1.0))
         .children(account.map(|a| col().key("account-slot").w_full().pb(s.md).child(a)))
 }

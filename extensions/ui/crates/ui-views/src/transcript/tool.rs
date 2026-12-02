@@ -39,7 +39,10 @@ fn outcome(phase: &Phase) -> Option<(Tone, &'static str, String)> {
         Outcome::PolicyDenied(why) => (
             Tone::Warning,
             strings::POLICY_TITLE,
-            strings::explain(why, strings::NEXT_POLICY),
+            strings::explain(
+                super::error_strings::policy_reason(why),
+                strings::NEXT_POLICY,
+            ),
         ),
         Outcome::RuleDenied(why) => (
             Tone::Warning,

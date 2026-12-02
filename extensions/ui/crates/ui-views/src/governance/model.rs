@@ -60,6 +60,9 @@ pub struct GovernorDecision {
     pub rule: Rule,
     pub source: PolicySource,
     pub ago: Ago,
+    // Why: the conversation the call was made in, named over the first row
+    // of its group so the same call in two sessions reads as two.
+    pub group: Option<String>,
 }
 
 /// A refusal by policy: the rule that refused, the scope it covers and

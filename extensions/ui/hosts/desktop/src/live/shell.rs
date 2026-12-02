@@ -141,7 +141,13 @@ fn centre(
         let page = HomeParts {
             search: None,
             project: shell.project,
-            destinations: shell.destinations,
+            // Why: the sidebar lists the destinations while it is open, so
+            // Home's own column drops them rather than list them twice.
+            destinations: if app.work.sidebar.open {
+                &[]
+            } else {
+                shell.destinations
+            },
             status: shell.status,
             signed_in: shell.signed_in,
             failed: app.list_failed.as_deref(),

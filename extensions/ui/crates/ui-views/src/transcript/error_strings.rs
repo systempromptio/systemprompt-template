@@ -110,3 +110,48 @@ pub fn not_sent(cause: &str) -> String {
     };
     format!("{head}. {NEXT_SEND}")
 }
+
+// Why: the gateway's secret-scan refusal names the kind of secret and where
+// it was found; the person reads it as one sentence, and the fingerprint
+// stays in the call's own output behind its disclosure.
+const SECRET_MARK: &str = "secret detected:";
+
+/// A policy refusal's reason in words: a secret scan says what it found
+/// and where; any other reason loses its machine prefix and its bracketed
+/// tail.
+#[must_use]
+pub fn policy_reason(why: &str) -> String {
+    let plain = why.trim_start_matches("[GOVERNANCE]").trim();
+    if let Some(at) = plain.find(SECRET_MARK) {
+        let found = plain[at + SECRET_MARK.len()..].trim();
+        let (kind, rest) = found.split_once(" at ").unwrap_or((found, ""));
+        let place = rest
+            .split_whitespace()
+            .next()
+            .and_then(|path| path.rsplit('.').next())
+            .unwrap_or("");
+        // Why: an acronym (AWS) keeps its capitals; the rest reads in lower case.
+        let kind = kind
+            .split_whitespace()
+            .map(|w| {
+                if w.chars().all(|c| c.is_ascii_uppercase()) {
+                    w.to_owned()
+                } else {
+                    w.to_lowercase()
+                }
+            })
+            .collect::<Vec<_>>()
+            .join(" ");
+        let article = if kind.starts_with(['a', 'e', 'i', 'o', 'u', 'A', 'E', 'I', 'O', 'U']) {
+            "an"
+        } else {
+            "a"
+        };
+        return if place.is_empty() {
+            format!("Secret scan found {article} {kind}.")
+        } else {
+            format!("Secret scan found {article} {kind} in the {place}.")
+        };
+    }
+    plain.split(" (").next().unwrap_or(plain).trim().to_owned()
+}
