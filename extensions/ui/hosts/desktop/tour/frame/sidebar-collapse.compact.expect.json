@@ -51,10 +51,7 @@
     {
       "key": "home",
       "role": "button",
-      "label": "Home",
-      "states": {
-        "expanded": true
-      }
+      "label": "Home"
     },
     {
       "key": "open-sessions",

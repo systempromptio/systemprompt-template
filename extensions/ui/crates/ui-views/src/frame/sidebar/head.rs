@@ -7,7 +7,7 @@ use systemprompt_ui_components::glyphs;
 use systemprompt_ui_components::icon_button::{IconButtonKind, IconButtonProps};
 use systemprompt_ui_components::surface::brand_mark;
 use systemprompt_ui_components::theme::Tokens;
-use systemprompt_ui_components::theme::rune::{El, icon, row, text};
+use systemprompt_ui_components::theme::rune::{Current, El, icon, row, text};
 use systemprompt_ui_components::theme::rune_kit::shell;
 use systemprompt_ui_components::typography::TextRole;
 
@@ -77,7 +77,6 @@ pub(super) fn home<S: 'static>(t: &Tokens, here: bool, size: SizeClass, send: Di
         .key("home")
         .role("button")
         .label(strings::HOME)
-        .expanded(here)
         .w_full()
         .min_h(row_height(t, size))
         .pl(leaf_inset(t) - s.xs)
@@ -101,8 +100,12 @@ pub(super) fn home<S: 'static>(t: &Tokens, here: bool, size: SizeClass, send: Di
                 .truncate()
                 .a11y_hidden(),
         );
+    // Why: Home being the page is the current page, not an expanded
+    // control; marked expanded it read as a disclosure and as the opener of
+    // whatever popup lay over it.
     let item = if here {
         item.fill(t.colors.interaction_selected)
+            .current(Current::Page)
     } else {
         item
     };

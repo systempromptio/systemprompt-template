@@ -16,7 +16,7 @@ use super::account_menu::MenuAccess;
 use super::app_menu_tree::cascade;
 use super::menubar_view::WindowMenuBar;
 use super::titlebar::{control_size, sized};
-use super::{Dispatch, FrameIntent, SizeClass, commands, nav_strings as nav};
+use super::{Dispatch, FrameIntent, SizeClass, commands, hit_target, nav_strings as nav};
 
 /// The app menu as the host wires it: whether it is `open` and the lens
 /// to that state, whether a closed session waits to be reopened, and the
@@ -73,6 +73,7 @@ pub(super) fn app_menu<S: 'static>(
     let mut list = Menu::new("app-menu-list", nav::APP_MENU, sized(trigger, t, size))
         .open(menu.open)
         .on_close(move |state: &mut S| *access(state) = false)
+        .row_height(size.is_compact().then(|| hit_target(t, size)))
         .item(item(
             (
                 "app-menu-search-sessions",

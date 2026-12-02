@@ -19,6 +19,12 @@ use crate::governance::stale_line;
 use crate::look;
 use systemprompt_ui_components::size_class::SizeClass;
 
+// Why: viewports of rows kept mounted on each side, and how near the
+// mounted window's end the viewport comes before it moves (Rune's default
+// edge for virtual rows).
+const TAB_OVERSCAN: f32 = 4.0;
+const TAB_EDGE: f32 = 1.75;
+
 pub const TRANSCRIPT_KEY: &str = "transcript";
 
 // Why: a first guess at an unvisited row's height, in tall rows; Rune
@@ -99,7 +105,12 @@ fn list<S: 'static>(
                 }
             },
         )
-        .virtual_rows_version(state.rows.version);
+        .virtual_rows_version(state.rows.version)
+        // Why: Tab walks the transcript's rows in order, and a row Tab
+        // scrolls to keeps the rows after it mounted, so the next Tab still
+        // reaches them on a short Compact viewport (Rune's default keeps two
+        // viewports, which a tall row can outgrow).
+        .virtual_overscan(TAB_OVERSCAN, TAB_EDGE);
     let viewport = col()
         .key(TRANSCRIPT_KEY)
         .role("log")
