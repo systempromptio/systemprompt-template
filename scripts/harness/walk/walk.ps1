@@ -46,6 +46,9 @@
 #                                            cannot be done the beat is noted open
 #                                            ("open WHY: ...", no error.png) and
 #                                            the segment goes on instead of failing
+#   {"outside": "NAME"}                     a capture the segment's setup took
+#                                            outside the app (a browser page)
+#   {"not_offered": "FLOW"}                  a flow the app does not offer
 #   {"beyond": "WHAT"}                       a beat out of the walk's reach (a
 #                                            page outside the window); noted only
 # Every tap reveals its part first and refuses to press a part whose
@@ -530,6 +533,8 @@ function Run($list) {
             }
         }
         elseif ($verbs -contains "beyond") { Note "beyond $($step.beyond): out of the walk's reach" }
+        elseif ($verbs -contains "outside") { Note "outside $($step.outside): captured outside the app by the segment's setup" }
+        elseif ($verbs -contains "not_offered") { Note "not offered: $($step.not_offered)" }
         elseif ($verbs -contains "if") {
             $key = $step.if
             $branch = if (Drawn $key (Limit $step 0)) { "then" } else { "else" }

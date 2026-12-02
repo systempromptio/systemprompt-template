@@ -17,5 +17,5 @@
  {"size":"860x700"},
  {"sleep":1.2},
  {"shot":"04-browser-step-860","group":"Login","description":"The browser step at 860 wide."},
- {"beyond":"the browser page","group":"Login","description":"The instance's sign-in page in the browser, which Open the browser starts: the walk drives the app's window alone and opens no browser, so its key stands in for this page."}
+ {"outside":"05-browser-page","group":"Login","description":"The instance's sign-in page that Open the browser leads to, captured outside the app in a headless Chromium (the person signs in there with a passkey)."}
 ]

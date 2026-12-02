@@ -131,6 +131,7 @@ pub const PARTS: &[&str] = &[
     "drive",
     "drive-title",
     "drive-search",
+    "drive-sort",
     "drive-tree",
     "drive-sync",
     "drive-sync-folder",

@@ -257,6 +257,24 @@ export SYSTEMPROMPT_PROFILE="$profile_file"
 # no in-process authz hook and core refuses extension mode without one.
 "$server_bin" admin config governance set --mode webhook --timeout-ms 10000 >"$logs/governance-set.log" 2>&1 \
     || { echo "run.sh: setting the governance hook timeout failed ($logs/governance-set.log)" >&2; exit 1; }
+# Why: only a person may review a proposed edit, and the walk signs in as
+# one (scripts/harness/person-login.py): a person_ui client of the staged
+# flavour's own, public and loopback-only, mints that person's UI session.
+mkdir -p "$services_dir/identity"
+cat >"$services_dir/identity/harness-walk-person.yaml" <<YAML
+oauth_clients:
+  - client_id: harness-walk-person
+    name: Harness walk person
+    owner: $admin_email
+    redirect_uris:
+      - http://127.0.0.1/harness-walk
+    grant_types:
+      - authorization_code
+      - refresh_token
+    scopes:
+      - user
+    person_ui: true
+YAML
 "$server_bin" admin config apply --reason "harness e2e" >"$logs/config-apply.log" 2>&1 \
     || { echo "run.sh: config apply failed ($logs/config-apply.log)" >&2; exit 1; }
 
