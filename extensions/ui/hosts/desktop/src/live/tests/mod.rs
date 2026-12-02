@@ -81,6 +81,7 @@ mod update_machine;
 mod update_marker;
 mod whats_new;
 mod window;
+mod work_artifact_keys;
 mod work_artifacts;
 mod work_pane;
 mod work_proposals;

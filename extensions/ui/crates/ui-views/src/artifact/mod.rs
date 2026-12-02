@@ -6,10 +6,15 @@
 //! [`ArtifactIntent`].
 
 mod body;
+mod keys;
 mod model;
 mod strings;
 mod view;
 
+pub use keys::{
+    ArtifactBinding, ArtifactPane, CLEAR_FIELD_CHORD, COPY_TABLE_CHORD, MakeArtifact, SUBMIT_CHORD,
+    artifact_bindings,
+};
 pub use model::{
     ArtifactBody, ArtifactKind, ArtifactView, Cell, ChartKind, FieldKind, FormField,
     FormSubmission, FormValue, ListItem, Point, Series, TableColumn,

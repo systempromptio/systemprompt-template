@@ -63,17 +63,23 @@ pub(super) fn body<S: 'static>(
             fields,
             submit_label,
         } => {
-            let words = FormWords {
-                submit: strings::SUBMIT.to_owned(),
-                required: strings::REQUIRED.to_owned(),
-                not_a_number: strings::NOT_A_NUMBER.to_owned(),
-            };
+            let words = form_words();
             FormView::new(key, title, words)
                 .fields(fields.iter().map(field).collect())
                 .submit_label(submit_label.clone())
                 .submit_key(SUBMIT_KEY)
                 .view(t, draft, layer, events(view, host))
         },
+    }
+}
+
+// Why: the words a form shows that are not the agent's, for the form and
+// for a submit by key, which checks the fields as the button does.
+pub(super) fn form_words() -> FormWords {
+    FormWords {
+        submit: strings::SUBMIT.to_owned(),
+        required: strings::REQUIRED.to_owned(),
+        not_a_number: strings::NOT_A_NUMBER.to_owned(),
     }
 }
 
@@ -122,7 +128,7 @@ fn words(cell: &Cell) -> String {
     }
 }
 
-fn cell(value: FieldValue) -> Cell {
+pub(super) fn cell(value: FieldValue) -> Cell {
     match value {
         FieldValue::Text(words) => Cell::Text(words),
         FieldValue::Number(n) => Cell::Number(n),
@@ -165,7 +171,7 @@ fn line(s: &Series) -> ChartSeries {
     }
 }
 
-fn field(f: &FormField) -> form::FormField {
+pub(super) fn field(f: &FormField) -> form::FormField {
     form::FormField {
         key: f.key.clone(),
         label: f.label.clone(),
