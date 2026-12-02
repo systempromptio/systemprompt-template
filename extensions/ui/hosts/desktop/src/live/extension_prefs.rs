@@ -40,8 +40,8 @@ impl ExtensionPrefs {
 
     fn save(&self, values: &Stored) {
         let written = serde_json::to_vec_pretty(values)
-            .map_err(|e| e.to_string())
-            .and_then(|bytes| std::fs::write(&self.file, bytes).map_err(|e| e.to_string()));
+            .map_err(std::io::Error::from)
+            .and_then(|bytes| std::fs::write(&self.file, bytes));
         if let Err(error) = written {
             tracing::warn!(%error, file = %self.file.display(), "extension preferences not saved");
         }

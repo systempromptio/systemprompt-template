@@ -1,9 +1,3 @@
 # Temporary: the violations present when this gate landed (standards pass,
 # 2026-12). Fix one and delete its line; a line no hit uses fails the gate.
-src/ambient.rs
-src/drawer/state.rs
-src/effects.rs
-src/environment.rs
-src/motion/finger.rs
-src/motion/mod.rs
 src/text_field/mod.rs

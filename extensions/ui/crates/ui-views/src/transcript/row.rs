@@ -141,7 +141,7 @@ pub(crate) fn row<S: 'static>(
             at,
         } => {
             let fold = message::Fold::of(state, key, text, read.collapse_long);
-            let user = message::user(&ctx, text, files, (ago, at), fold);
+            let user = message::user(&ctx, text, files, (ago, at), &fold);
             let blank = text.trim().is_empty();
             (
                 with_actions(t, state, (i, key, true, blank), user, send),

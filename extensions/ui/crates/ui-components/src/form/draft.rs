@@ -10,6 +10,12 @@ use crate::theme::rune::TextEdit;
 
 use super::{FieldKind, FieldValue, FormField, FormWords};
 
+#[derive(Debug, Clone, Copy)]
+enum Invalid {
+    Required,
+    NotANumber,
+}
+
 /// A form's draft values, owned by the caller and lent to the form each frame.
 #[derive(Debug, Clone, Default)]
 pub struct FormDraft {
@@ -103,9 +109,13 @@ impl FormDraft {
         self.errors.clear();
         let mut values = Vec::with_capacity(fields.len());
         for field in fields {
-            match self.value(field, words) {
+            match self.value(field) {
                 Ok(value) => values.push((field.key.clone(), value)),
-                Err(error) => {
+                Err(invalid) => {
+                    let error = match invalid {
+                        Invalid::Required => words.required.clone(),
+                        Invalid::NotANumber => words.not_a_number.clone(),
+                    };
                     self.errors.insert(field.key.clone(), error);
                 },
             }
@@ -113,14 +123,10 @@ impl FormDraft {
         self.errors.is_empty().then_some(values)
     }
 
-    #[expect(
-        clippy::match_same_arms,
-        reason = "the arms name distinct cases that agree today"
-    )]
-    fn value(&self, field: &FormField, words: &FormWords) -> Result<FieldValue, String> {
+    fn value(&self, field: &FormField) -> Result<FieldValue, Invalid> {
         let required = || {
             if field.required {
-                Err(words.required.clone())
+                Err(Invalid::Required)
             } else {
                 Ok(FieldValue::Empty)
             }
@@ -130,20 +136,21 @@ impl FormDraft {
             .map(|e| e.text.trim().to_owned())
             .unwrap_or_default();
         match &field.kind {
-            FieldKind::Text | FieldKind::Multiline if typed.is_empty() => required(),
+            FieldKind::Text | FieldKind::Multiline | FieldKind::Number if typed.is_empty() => {
+                required()
+            },
             FieldKind::Text | FieldKind::Multiline => Ok(FieldValue::Text(typed)),
-            FieldKind::Number if typed.is_empty() => required(),
             FieldKind::Number => typed
                 .parse::<f64>()
                 .ok()
                 .filter(|n| n.is_finite())
                 .map(FieldValue::Number)
-                .ok_or_else(|| words.not_a_number.clone()),
+                .ok_or(Invalid::NotANumber),
             FieldKind::Select { .. } => self
                 .choice(&field.key)
                 .map_or_else(required, |choice| Ok(FieldValue::Text(choice.to_owned()))),
             FieldKind::Checkbox if field.required && !self.checked(&field.key) => {
-                Err(words.required.clone())
+                Err(Invalid::Required)
             },
             FieldKind::Checkbox => Ok(FieldValue::Bool(self.checked(&field.key))),
         }

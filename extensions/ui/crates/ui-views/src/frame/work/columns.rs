@@ -87,6 +87,14 @@ pub struct ColumnEvents<S> {
     pub drag: ColumnAccess<S>,
 }
 
+impl<S> Clone for ColumnEvents<S> {
+    fn clone(&self) -> Self {
+        *self
+    }
+}
+
+impl<S> Copy for ColumnEvents<S> {}
+
 #[derive(Clone, Copy)]
 struct Range {
     min: f32,
@@ -131,10 +139,6 @@ fn column(t: &Tokens, key: &'static str, width: f32, motion: Spring, content: El
 }
 
 #[must_use]
-#[expect(
-    clippy::needless_pass_by_value,
-    reason = "a callback signature takes it by value"
-)]
 pub fn columns<S: 'static>(
     t: &Tokens,
     c: &Columns,

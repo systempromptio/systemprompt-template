@@ -5976,6 +5976,7 @@ dependencies = [
  "systemprompt-ui-desktop",
  "systemprompt-ui-tour",
  "systemprompt-ui-views",
+ "thiserror 2.0.21",
  "tokio",
 ]
 
@@ -5987,6 +5988,7 @@ dependencies = [
  "serde_json",
  "systemprompt-ui-components",
  "systemprompt-ui-tour",
+ "thiserror 2.0.21",
 ]
 
 [[package]]

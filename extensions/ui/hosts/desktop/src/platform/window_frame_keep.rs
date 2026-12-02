@@ -55,7 +55,7 @@ fn write(memory: &Memory, kept: &mut Kept) {
 
 #[expect(
     clippy::significant_drop_tightening,
-    reason = "the guard covers the whole update on purpose"
+    reason = "a Condvar wait takes the guard back each round, so it is held across the loop"
 )]
 fn writer(memory: &'static Memory) {
     let mut kept = memory.kept.lock().unwrap_or_else(PoisonError::into_inner);
@@ -90,7 +90,7 @@ fn arrangement_now() -> (Vec<Screen>, String) {
 
 #[expect(
     clippy::significant_drop_tightening,
-    reason = "the guard covers the whole update on purpose"
+    reason = "the record and its notify happen under one guard, so the writer never sees half a change"
 )]
 fn placed<S>(_: &mut S, placement: WindowPlacement, _: &mut Tx) -> bool {
     let (Some(memory), Some(seen)) = (memory(), Saved::from_placement(&placement)) else {

@@ -45,13 +45,6 @@ pub fn echo_line(s: &State) -> String {
     format!("Typed: {} | Sent {} times", s.note.text, s.presses)
 }
 
-#[cfg_attr(
-    not(test),
-    expect(
-        clippy::needless_pass_by_ref_mut,
-        reason = "Rune's view signature takes the context mutably"
-    )
-)]
 pub fn view(s: &State, cx: &mut Cx<State>) -> El {
     let tokens = current().tokens(cx.system_dark());
     let kit = &tokens.kit;

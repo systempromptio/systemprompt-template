@@ -141,7 +141,9 @@ pub fn open_decision(app: &mut LiveApp, id: &RowRef) {
 impl LiveApp {
     pub(in super::super) fn on_governance(&mut self, event: GovernanceEvent) {
         match event {
-            GovernanceEvent::Read { session, result } => self.governance.settle(session, result),
+            GovernanceEvent::Read { session, result } => {
+                self.governance.settle(session.as_ref(), result);
+            },
         }
     }
 }

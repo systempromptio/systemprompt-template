@@ -1,3 +1,2 @@
-# Temporary: the violations present when this gate landed (standards pass,
-# 2026-12). Fix one and delete its line; a line no hit uses fails the gate.
-src/motion.rs  # debt: a profile or config field, or a sanctioned boot variable or platform probe named here
+# The activity hands reduced motion over as a variable before the library loads.
+src/motion.rs  # OS probe: the activity's reduced-motion setting, set before the native library starts

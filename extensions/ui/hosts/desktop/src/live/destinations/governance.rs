@@ -107,16 +107,12 @@ impl GovernanceState {
         self.failed = None;
     }
 
-    #[expect(
-        clippy::needless_pass_by_value,
-        reason = "a callback signature takes it by value"
-    )]
     pub(in super::super) fn settle(
         &mut self,
-        session: Option<SessionId>,
+        session: Option<&SessionId>,
         result: Result<GovernanceRead, ReadFailure>,
     ) {
-        if session != self.session {
+        if session != self.session.as_ref() {
             return;
         }
         match result {

@@ -189,14 +189,17 @@ fn a_wrapped_block_fits_its_width_and_an_unwrapped_one_scrolls_sideways() {
         line[3] < rect(&rt, "wrapped-source")[3],
         "an unwrapped line takes rows"
     );
-    let tree = rt.accessibility_json();
-    #[expect(clippy::items_after_statements, reason = "a helper local to one test")]
-    fn count(v: &Value) -> usize {
-        let own = usize::from(field(v, "role") == Some("scroll-view"));
-        own + v
-            .get("children")
-            .and_then(Value::as_array)
-            .map_or(0, |c| c.iter().map(count).sum())
-    }
-    assert_eq!(count(&tree), 1, "only the unwrapped block scrolls");
+    assert_eq!(
+        scroll_views(&rt.accessibility_json()),
+        1,
+        "only the unwrapped block scrolls"
+    );
+}
+
+fn scroll_views(v: &Value) -> usize {
+    let own = usize::from(field(v, "role") == Some("scroll-view"));
+    own + v
+        .get("children")
+        .and_then(Value::as_array)
+        .map_or(0, |c| c.iter().map(scroll_views).sum())
 }

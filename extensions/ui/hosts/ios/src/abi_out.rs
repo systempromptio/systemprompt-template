@@ -31,7 +31,8 @@ impl From<[f32; 4]> for SpRect {
 
 #[unsafe(no_mangle)]
 pub(crate) unsafe extern "C" fn sp_ui_focus_key(host: *mut SpHost) -> *mut c_char {
-    with(host, None, |driver| driver.focus().0.key.clone()).map_or(std::ptr::null_mut(), text_out)
+    with(host, None, |driver| driver.focus().0.key.clone())
+        .map_or(std::ptr::null_mut(), |key| text_out(&key))
 }
 
 #[unsafe(no_mangle)]
@@ -52,7 +53,9 @@ pub(crate) unsafe extern "C" fn sp_ui_focused_text(
             selection.add(1).write(end);
         }
     }
-    field.text.map_or(std::ptr::null_mut(), text_out)
+    field
+        .text
+        .map_or(std::ptr::null_mut(), |text| text_out(&text))
 }
 
 #[unsafe(no_mangle)]
@@ -88,7 +91,7 @@ pub(crate) unsafe extern "C" fn sp_ui_a11y_snapshot(
     if let Some(out) = unsafe { changed.as_mut() } {
         *out = moved;
     }
-    text_out(json)
+    text_out(&json)
 }
 
 #[unsafe(no_mangle)]
@@ -198,5 +201,5 @@ pub(crate) unsafe extern "C" fn sp_ui_take_urls(host: *mut SpHost) -> *mut c_cha
     if urls.is_empty() {
         return std::ptr::null_mut();
     }
-    text_out(urls.join("\n"))
+    text_out(&urls.join("\n"))
 }

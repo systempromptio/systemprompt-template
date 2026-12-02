@@ -25,21 +25,44 @@ pub(crate) struct Cli {
     pub rune: Vec<String>,
 }
 
-fn brand(name: &str) -> Result<Embedded, String> {
-    Embedded::from_id(name).ok_or_else(|| {
-        let known: Vec<&str> = Embedded::ALL.iter().map(|b| b.id()).collect();
-        format!("--brand {name:?}: expected one of {}", known.join(", "))
-    })
+#[derive(Debug, PartialEq, Eq, thiserror::Error)]
+pub(crate) enum CliError {
+    #[error("--brand {0:?}: expected one of {known}", known = known_brands())]
+    Brand(String),
+    #[error("--jobs {0:?}: expected a whole number above 0")]
+    Jobs(String),
+    #[error("{0} needs a value")]
+    Needs(String),
+    #[error("--tour live needs --data-root <dir>, a data root a scripted copy signed in")]
+    NoDataRoot,
+    #[error("--tour {0:?}: expected check, update or live")]
+    Mode(String),
+    #[error("name --state <id>, --list or --tour <mode>")]
+    NoRun,
+    #[error("--state {0:?}: no such state (--list names them)")]
+    NoState(String),
 }
 
-fn jobs(n: &str) -> Result<usize, String> {
+fn known_brands() -> String {
+    Embedded::ALL
+        .iter()
+        .map(|b| b.id())
+        .collect::<Vec<_>>()
+        .join(", ")
+}
+
+fn brand(name: &str) -> Result<Embedded, CliError> {
+    Embedded::from_id(name).ok_or_else(|| CliError::Brand(name.to_owned()))
+}
+
+fn jobs(n: &str) -> Result<usize, CliError> {
     n.parse::<usize>()
         .ok()
         .filter(|n| *n > 0)
-        .ok_or_else(|| format!("--jobs {n:?}: expected a whole number above 0"))
+        .ok_or_else(|| CliError::Jobs(n.to_owned()))
 }
 
-pub(crate) fn parse(args: impl IntoIterator<Item = String>) -> Result<Cli, String> {
+pub(crate) fn parse(args: impl IntoIterator<Item = String>) -> Result<Cli, CliError> {
     let mut run = None;
     let mut tour_mode = None;
     let mut data_root = None;
@@ -58,7 +81,7 @@ pub(crate) fn parse(args: impl IntoIterator<Item = String>) -> Result<Cli, Strin
             cli.brand = brand(name)?;
             continue;
         }
-        let mut value = || args.next().ok_or_else(|| format!("{arg} needs a value"));
+        let mut value = || args.next().ok_or_else(|| CliError::Needs(arg.clone()));
         match arg.as_str() {
             "--brand" => cli.brand = brand(&value()?)?,
             "--state" => run = Some(Run::State(value()?)),
@@ -75,18 +98,13 @@ pub(crate) fn parse(args: impl IntoIterator<Item = String>) -> Result<Cli, Strin
     cli.run = match (tour_mode.as_deref(), run) {
         (Some("check"), _) => Run::Tour(Mode::Check),
         (Some("update"), _) => Run::Tour(Mode::Update),
-        (Some("live"), _) => Run::TourLive(data_root.ok_or_else(|| {
-            "--tour live needs --data-root <dir>, a data root a scripted copy signed in".to_owned()
-        })?),
-        (Some(other), _) => {
-            return Err(format!("--tour {other:?}: expected check, update or live"));
-        },
+        (Some("live"), _) => Run::TourLive(data_root.ok_or(CliError::NoDataRoot)?),
+        (Some(other), _) => return Err(CliError::Mode(other.to_owned())),
         (None, Some(run)) => run,
-        (None, None) => return Err("name --state <id>, --list or --tour <mode>".to_owned()),
+        (None, None) => return Err(CliError::NoRun),
     };
     if let Run::State(id) = &cli.run {
-        tour::find(id)
-            .ok_or_else(|| format!("--state {id:?}: no such state (--list names them)"))?;
+        tour::find(id).ok_or_else(|| CliError::NoState(id.clone()))?;
     }
     Ok(cli)
 }

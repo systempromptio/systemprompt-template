@@ -16,7 +16,7 @@ use super::super::clipboard::message_text;
 use super::super::effect::{Listed, Loaded};
 use super::super::{Effect, Event, LiveApp, Page, SessionAction, intents, session_menu};
 use super::sessions::row;
-use super::{session, signed_in};
+use super::{failed, session, signed_in};
 
 fn listed_and_open() -> LiveApp {
     let mut app = signed_in();
@@ -77,12 +77,12 @@ fn a_failure_on_the_open_session_is_named_in_the_composer() {
     let mut app = listed_and_open();
     app.on(Event::Compacted {
         id: session(2),
-        result: Err("the run is busy".to_owned()),
+        result: Err(failed("the run is busy")),
     });
     assert!(matches!(&app.composer.phase, SendPhase::Failed { cause } if cause.contains("busy")));
     app.on(Event::Deleted {
         id: session(1),
-        result: Err("locked".to_owned()),
+        result: Err(failed("locked")),
     });
     assert!(app.sessions.contains(&session(1)));
 }

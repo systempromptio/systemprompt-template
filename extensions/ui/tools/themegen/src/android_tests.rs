@@ -49,10 +49,6 @@ fn every_row_resolves_opaque_in_both_schemes() {
 }
 
 #[test]
-#[expect(
-    clippy::match_same_arms,
-    reason = "the arms name distinct cases that agree today"
-)]
 fn every_drawn_pair_meets_wcag_aa_or_its_waiver() {
     let theme = shipped();
     let mut failures = Vec::new();
@@ -67,11 +63,10 @@ fn every_drawn_pair_meets_wcag_aa_or_its_waiver() {
                 Some(floor) if ratio < floor => failures.push(format!(
                     "dark {dark}: {fg} on {bg} is {ratio:.2}, under its waiver floor {floor}"
                 )),
-                Some(_) => {},
                 None if ratio < min => failures.push(format!(
                     "dark {dark}: {fg} on {bg} is {ratio:.2}, needs {min} and the theme waives nothing"
                 )),
-                None => {},
+                Some(_) | None => {},
             }
         }
     }

@@ -24,6 +24,7 @@ const TRANSLUCENT: Environment = Environment {
     material: true,
     translucent: true,
     effects: false,
+    reduced_motion: false,
 };
 
 fn line(t: &Tokens, copy: &str, key: &str) -> El {

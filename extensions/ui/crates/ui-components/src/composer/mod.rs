@@ -64,11 +64,9 @@ pub struct ComposerActions<A, B, C> {
     pub stop: C,
 }
 
+crate::opaque_debug!(Composer);
+
 /// What the composer shows. The caller owns the draft and the handlers.
-#[expect(
-    missing_debug_implementations,
-    reason = "Rune elements and callbacks have no Debug"
-)]
 #[derive(Clone)]
 pub struct Composer {
     key: String,
@@ -119,10 +117,6 @@ impl Composer {
         self
     }
 
-    #[expect(
-        clippy::redundant_closure_for_method_calls,
-        reason = "reads as the clone it is"
-    )]
     pub fn view<S: 'static, A, B, C>(
         &self,
         t: &Tokens,
@@ -157,7 +151,7 @@ impl Composer {
         let end = self
             .trailing
             .as_ref()
-            .map_or_else(|| self.send(t, on_send, on_stop), |end| end.clone());
+            .map_or_else(|| self.send(t, on_send, on_stop), Clone::clone);
         controls = controls.child(el().grow(1.0)).child(end);
         let capsule = col()
             .key("composer-capsule")

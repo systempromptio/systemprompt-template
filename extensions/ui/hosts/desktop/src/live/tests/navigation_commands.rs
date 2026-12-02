@@ -14,7 +14,7 @@ use super::super::drive::keys_of;
 use super::super::effect::Listed;
 use super::super::{Effect, Event, LiveApp, intents};
 use super::sessions::row;
-use super::{session, signed_in};
+use super::{failed, session, signed_in};
 
 // Why: the list orders by the last update, newest first: 3, 2, 1.
 fn listed() -> LiveApp {
@@ -126,7 +126,7 @@ fn the_app_commands_ask_the_window_for_their_effects() {
 #[test]
 fn a_log_folder_that_did_not_open_says_so() {
     let mut app = listed();
-    app.on(Event::LogsRevealed(Err("no file manager".to_owned())));
+    app.on(Event::LogsRevealed(Err(failed("no file manager"))));
     let shown = app.toasts.queue.shown();
     assert_eq!(shown.len(), 1);
     assert_eq!(shown[0].spec.title, LOGS_NOT_SHOWN);

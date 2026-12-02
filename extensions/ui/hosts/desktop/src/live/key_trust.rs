@@ -12,6 +12,7 @@ use systemprompt_device::protocol::ids::AccountId;
 use systemprompt_device::view::KeyOffer;
 use systemprompt_ui_views::signin::{SignInStage, SyncHold};
 
+use super::error::LiveError;
 use super::{Effect, Gate, LiveApp};
 
 #[must_use]
@@ -100,7 +101,7 @@ impl LiveApp {
 
     // Why: a key that could not be kept is said on the gate with Retry,
     // which asks again from the review.
-    pub(super) fn key_trusted(&mut self, result: Result<(), String>) {
+    pub(super) fn key_trusted(&mut self, result: Result<(), LiveError>) {
         self.trusting = false;
         match result {
             Ok(()) => self.retry_sync(),

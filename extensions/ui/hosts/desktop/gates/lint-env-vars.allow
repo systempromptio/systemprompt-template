@@ -1,14 +1,13 @@
-# Temporary: the violations present when this gate landed (standards pass,
-# 2026-12). Fix one and delete its line; a line no hit uses fails the gate.
-src/headless/command.rs  # debt: a profile or config field, or a sanctioned boot variable or platform probe named here
-src/live/motion.rs  # debt: a profile or config field, or a sanctioned boot variable or platform probe named here
-src/live/services.rs  # debt: a profile or config field, or a sanctioned boot variable or platform probe named here
-src/live/update/policy.rs  # debt: a profile or config field, or a sanctioned boot variable or platform probe named here
-src/live/update/run.rs  # debt: a profile or config field, or a sanctioned boot variable or platform probe named here
-src/platform/cursor.rs  # debt: a profile or config field, or a sanctioned boot variable or platform probe named here
-src/platform/display.rs  # debt: a profile or config field, or a sanctioned boot variable or platform probe named here
-src/platform/linux.rs  # debt: a profile or config field, or a sanctioned boot variable or platform probe named here
-src/platform/logging.rs  # debt: a profile or config field, or a sanctioned boot variable or platform probe named here
-src/platform/macos.rs  # debt: a profile or config field, or a sanctioned boot variable or platform probe named here
-src/platform/render.rs  # debt: a profile or config field, or a sanctioned boot variable or platform probe named here
-src/platform/windows.rs  # debt: a profile or config field, or a sanctioned boot variable or platform probe named here
+# OS probes and the launch switches the walk and the release scripts set.
+src/headless/command.rs  # OS probe: PATH and PATHEXT, the tool search path the engine runs commands with
+src/live/motion.rs  # launch switch: HARNESS_REDUCE_MOTION, set by the scripted walk before the window exists
+src/live/services.rs  # OS probe: PATH and PATHEXT, the tool search path the engine runs commands with
+src/live/update/policy.rs  # launch switch: the update override a packager or the e2e test sets
+src/live/update/run.rs  # launch switch: the update feed the e2e test points the window at
+src/platform/cursor.rs  # OS probe: the desktop session's cursor theme and size
+src/platform/display.rs  # OS probe: the display server, and the X11 relaunch marker this process set
+src/platform/linux.rs  # OS probe: HOME, the XDG directories and the AppImage paths
+src/platform/logging.rs  # boot switch: HARNESS_LOG, read before any configuration exists
+src/platform/macos.rs  # OS probe: HOME and the system's appearance overrides
+src/platform/render.rs  # boot switch: the renderer override, read before the window exists
+src/platform/windows.rs  # OS probe: LOCALAPPDATA and the Windows version variables

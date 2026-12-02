@@ -23,6 +23,7 @@ const EFFECTS: Environment = Environment {
     material: true,
     translucent: true,
     effects: true,
+    reduced_motion: false,
 };
 
 fn env(on: bool) {

@@ -20,6 +20,14 @@ pub struct HeaderExtras<'a, S> {
     pub menu: Option<SessionMenu<'a, S>>,
 }
 
+impl<S> Clone for HeaderExtras<'_, S> {
+    fn clone(&self) -> Self {
+        *self
+    }
+}
+
+impl<S> Copy for HeaderExtras<'_, S> {}
+
 // Why: a cancelled item is out of the plan, so it counts toward
 // neither side of "n of m".
 fn todo_progress_line(t: &Tokens, todos: &[TodoLine], size: SizeClass) -> Option<El> {
@@ -78,10 +86,6 @@ fn todo_progress_line(t: &Tokens, todos: &[TodoLine], size: SizeClass) -> Option
 // Why: the extras follow a ready session only; a loading or missing one
 // has neither a plan nor anything to act on. The menu's popup goes to
 // `layer`.
-#[expect(
-    clippy::needless_pass_by_value,
-    reason = "a callback signature takes it by value"
-)]
 pub fn session_header_with<S: 'static>(
     t: &Tokens,
     parts: &HeaderParts<'_>,

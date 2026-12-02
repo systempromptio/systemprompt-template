@@ -79,7 +79,7 @@ pub fn fact_detail<S: 'static>(
             ),
         Load::Failed(failure) => {
             let props = ButtonProps::new("fact-retry", strings::RETRY).kind(ButtonKind::Secondary);
-            let retry = button(t, props, size, move |st: &mut S| {
+            let retry = button(t, &props, size, move |st: &mut S| {
                 send(st, BrainIntent::RetryLoad);
             });
             let words = StateWords {

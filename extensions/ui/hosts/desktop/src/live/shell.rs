@@ -31,15 +31,13 @@ use super::shell_head::{bar_fit, extended_header, header, menu};
 use super::update::view::BarParts;
 use super::{LiveApp, Page, session_menu, settings, work};
 
+systemprompt_ui_views::components::opaque_debug!(Shell<'_>);
+
 /// What the view hands the shell: the bar's status,
 ///
 /// the project's name, the search field, the destinations, whether an account
 /// is signed in, reduced motion, the window's width, which the fit shares out,
 /// and what the window's own buttons take at the header row's trailing edge.
-#[expect(
-    missing_debug_implementations,
-    reason = "Rune elements and callbacks have no Debug"
-)]
 pub struct Shell<'a> {
     pub status: TitleBarStatus<'a>,
     pub project: Option<&'a str>,

@@ -17,7 +17,7 @@ use systemprompt_ui_views::transcript::RowRef;
 use super::super::prefs::FIRST_SIZE;
 use super::super::{Effect, Event, LiveApp, intents, view};
 use super::sessions::row;
-use super::{session, signed_in};
+use super::{failed as cause, session, signed_in};
 
 const DRAFT: &str = "Keep this";
 
@@ -112,7 +112,7 @@ fn failed() -> LiveApp {
     assert!(matches!(&app.take_effects()[..], [Effect::Send { .. }]));
     app.on(Event::Sent {
         id: session(3),
-        result: Err("the instance refused it".to_owned()),
+        result: Err(cause("the instance refused it")),
     });
     app
 }

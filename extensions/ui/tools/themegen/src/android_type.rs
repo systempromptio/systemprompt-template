@@ -7,7 +7,6 @@ use systemprompt_theme::{FontRole, LeadingStep, ResolvedTheme, TypeStep, WeightS
 use crate::android_res::{CLOSE, OPEN, dimen, num, xml_header};
 use crate::web::Stamp;
 
-/// The font a text style is set in (ruling F-D9).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Face {
     Body,
@@ -162,13 +161,13 @@ pub(crate) fn type_xml(theme: &ResolvedTheme, stamp: &Stamp) -> String {
         dimen(
             &mut out,
             &format!("{name}_size"),
-            format!("{}sp", num(size)),
+            &format!("{}sp", num(size)),
         );
         let line = size * *ty.leading.get(*leading);
         dimen(
             &mut out,
             &format!("{name}_line_height"),
-            format!("{}sp", num(line)),
+            &format!("{}sp", num(line)),
         );
         integer(
             &mut out,
@@ -189,7 +188,7 @@ pub(crate) fn type_xml(theme: &ResolvedTheme, stamp: &Stamp) -> String {
                 "type_extra_{}_size",
                 crate::android_res::snake(name.as_str())
             ),
-            format!("{}sp", num(size.max())),
+            &format!("{}sp", num(size.max())),
         );
     }
     for step in WeightStep::ALL {

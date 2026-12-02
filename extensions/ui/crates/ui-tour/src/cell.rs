@@ -18,11 +18,13 @@ pub const OPAQUE: Environment = Environment {
     material: false,
     translucent: false,
     effects: false,
+    reduced_motion: false,
 };
 pub const EFFECTS: Environment = Environment {
     material: true,
     translucent: true,
     effects: true,
+    reduced_motion: false,
 };
 pub const ENVIRONMENTS: [(&str, Environment); 2] = [("opaque", OPAQUE), ("effects", EFFECTS)];
 

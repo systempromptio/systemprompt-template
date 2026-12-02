@@ -114,16 +114,14 @@ pub fn open(state: &mut PaletteState) {
 /// Receives the chosen entry's intent id.
 pub type OnIntent<S> = Box<dyn Fn(&mut S, &str)>;
 
+crate::opaque_debug!(PaletteEvents<S>; S);
+
 /// What the palette calls:
 ///
 /// `access` reaches its state in the caller's, `intent` receives the id of the
 /// entry chosen, and `on_close` runs when the palette is dismissed without a
 /// choice (Escape or the scrim), so the caller can put focus back where it
 /// belongs.
-#[expect(
-    missing_debug_implementations,
-    reason = "Rune elements and callbacks have no Debug"
-)]
 pub struct PaletteEvents<S> {
     pub access: fn(&mut S) -> &mut PaletteState,
     pub intent: OnIntent<S>,

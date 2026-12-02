@@ -75,7 +75,7 @@ fn frame_apply(s: &mut DocksDemo, intent: FrameIntent) {
 
 #[expect(
     clippy::needless_pass_by_value,
-    reason = "a callback signature takes it by value"
+    reason = "the views' Dispatch fn pointer hands the intent over by value"
 )]
 fn t_apply(s: &mut DocksDemo, intent: TranscriptIntent) {
     s.transcript.apply(&intent);
@@ -85,7 +85,7 @@ fn c_apply(_: &mut DocksDemo, _: ComposerIntent) {}
 
 #[expect(
     clippy::needless_pass_by_value,
-    reason = "a callback signature takes it by value"
+    reason = "the views' Dispatch fn pointer hands the intent over by value"
 )]
 fn d_apply(s: &mut DocksDemo, intent: DockIntent) {
     s.dock.apply(&intent);

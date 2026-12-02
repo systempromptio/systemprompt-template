@@ -38,9 +38,12 @@ fn one_cell(observed: &Observed, scenes: &[Scene], at: Cell) -> Vec<String> {
 }
 
 #[must_use]
-#[expect(clippy::needless_collect, reason = "the collected list is read twice")]
 pub fn hold_scenes(observed: &Observed, brand: Embedded, scenes: &[Scene]) -> Vec<String> {
     thread::scope(|scope| {
+        #[expect(
+            clippy::needless_collect,
+            reason = "every cell's thread starts before the first join, so the cells run at once"
+        )]
         let workers: Vec<_> = cells(brand)
             .into_iter()
             .map(|at| {

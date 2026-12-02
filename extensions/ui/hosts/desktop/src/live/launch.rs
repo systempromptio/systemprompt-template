@@ -17,7 +17,7 @@ use crate::headless::deeplink::{self, LaunchRequest, is_link};
 
 use super::paths::LivePaths;
 use super::runner::{self, ServiceLink, settle};
-use super::services::Services;
+use super::services::{Services, StartError};
 use super::{Drafts, LiveApp, Prefs, Start, destinations, intents, links, view};
 
 const RUNTIME_THREAD: &str = "harness-runtime";
@@ -26,6 +26,17 @@ const RUNTIME_DRAIN: Duration = Duration::from_secs(2);
 #[derive(Debug, thiserror::Error)]
 #[error("the async runtime did not start: {0}")]
 pub struct RuntimeStartError(#[from] std::io::Error);
+
+/// Why the live window could not be opened.
+#[derive(Debug, thiserror::Error)]
+pub enum LaunchError {
+    #[error(transparent)]
+    Runtime(#[from] RuntimeStartError),
+    #[error(transparent)]
+    Services(#[from] StartError),
+    #[error("the live app was opened twice")]
+    Twice,
+}
 
 pub fn start_runtime(thread_name: &str) -> Result<Runtime, RuntimeStartError> {
     Ok(tokio::runtime::Builder::new_multi_thread()
@@ -155,11 +166,9 @@ pub fn first_project(
         .or_else(|| saved.filter(|p| p.is_dir() && p.as_path() != home))
 }
 
+systemprompt_ui_views::components::opaque_debug!(Stopper);
+
 /// What stops the services once the window has gone.
-#[expect(
-    missing_debug_implementations,
-    reason = "Rune elements and callbacks have no Debug"
-)]
 pub struct Stopper {
     runtime: Runtime,
     link: &'static ServiceLink,
@@ -176,19 +185,15 @@ impl Stopper {
 // layer's `before_window` does). Rune's open-URL hook delivers the launch
 // links from the arguments, a later launch and macOS itself, so they are not
 // acted on here.
-#[expect(
-    clippy::map_err_ignore,
-    reason = "OnceLock::set hands back the rejected value, not a cause"
-)]
 pub fn open(
     theme: &'static UiTheme,
     rune: Vec<String>,
     request: &LaunchRequest,
     data_root: Option<PathBuf>,
     inactive: bool,
-) -> Result<(App<LiveApp>, Stopper), String> {
+) -> Result<(App<LiveApp>, Stopper), LaunchError> {
     let identity = systemprompt_harness_brand::identity();
-    let runtime = start_runtime(RUNTIME_THREAD).map_err(|e| e.to_string())?;
+    let runtime = start_runtime(RUNTIME_THREAD)?;
     let home = dirs::home_dir().unwrap_or_else(|| identity.data_root());
     let paths = LivePaths::under(
         data_root.unwrap_or_else(|| identity.data_root()),
@@ -196,7 +201,7 @@ pub fn open(
     );
     let services = {
         let _entered = runtime.enter();
-        Services::start(identity, paths).map_err(|e| e.to_string())?
+        Services::start(identity, paths)?
     };
     let prefs = Prefs::load(&services.paths.window_file());
     let start = Start {
@@ -211,9 +216,9 @@ pub fn open(
         drafts: Drafts::load(&services.paths.drafts_file()),
         update: super::update::policy::of(identity),
     };
-    START
-        .set(start)
-        .map_err(|_| "the live app was opened twice".to_owned())?;
+    if START.set(start).is_err() {
+        return Err(LaunchError::Twice);
+    }
     let spec = AppSpec::new(identity.display_name(), prefs.size(), init, view::view);
     let app = App::new(AppSpec {
         fonts: theme.fonts(),

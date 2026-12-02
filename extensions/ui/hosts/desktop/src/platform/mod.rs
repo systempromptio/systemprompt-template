@@ -39,8 +39,8 @@
 //!    Quit. `None` when the system has no tray; the reason is logged.
 //!    `show_tray(TrayStatus)` from the window's view keeps its tooltip and
 //!    status line current.
-//! 5. `run(app: App<S>, session: Session) -> Result<(), String>`: in place of
-//!    `App::run`. A Wayland display that fails at start is retried once over
+//! 5. `run(app: App<S>, session: Session) -> Result<(), WindowError>`: in place
+//!    of `App::run`. A Wayland display that fails at start is retried once over
 //!    X11 in a fresh process.
 //!
 //! Outside the window run: `info_plist::render(identity) ->
@@ -236,7 +236,16 @@ pub fn tray<S: 'static>(
     tray::install(app, identity, new_session)
 }
 
-pub fn run<S: 'static>(app: App<S>, session: Session) -> Result<(), String> {
+/// Why the window's event loop did not run, in Rune's words.
+#[derive(Debug, thiserror::Error)]
+pub enum WindowError {
+    #[error("{0}")]
+    Rune(String),
+    #[error("{message}; over X11 the app exited with {code}")]
+    Relaunched { message: String, code: i32 },
+}
+
+pub fn run<S: 'static>(app: App<S>, session: Session) -> Result<(), WindowError> {
     let result = app.try_run();
     // Why: a relaunch over X11 claims the single instance itself, so this
     // process lets go of it first.
@@ -244,8 +253,11 @@ pub fn run<S: 'static>(app: App<S>, session: Session) -> Result<(), String> {
     let result = match result {
         Err(error) => match display::after_failure(&error) {
             Relaunch::Done(0) => Ok(()),
-            Relaunch::Done(code) => Err(format!("{error}; over X11 the app exited with {code}")),
-            Relaunch::NotTried => Err(error),
+            Relaunch::Done(code) => Err(WindowError::Relaunched {
+                message: error,
+                code,
+            }),
+            Relaunch::NotTried => Err(WindowError::Rune(error)),
         },
         Ok(()) => Ok(()),
     };

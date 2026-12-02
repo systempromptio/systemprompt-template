@@ -10,7 +10,6 @@ use crate::android_res::xml_header;
 use crate::error::Error;
 use crate::web::Stamp;
 
-/// Where one Android colour comes from in the theme.
 #[derive(Debug, Clone, Copy)]
 pub(crate) enum Source {
     Role(&'static str),

@@ -16,11 +16,24 @@ pub(crate) struct Cli {
     pub rune: Vec<String>,
 }
 
-fn brand(name: &str) -> Result<Embedded, String> {
-    Embedded::from_id(name).ok_or_else(|| {
-        let known: Vec<&str> = Embedded::ALL.iter().map(|b| b.id()).collect();
-        format!("--brand {name:?}: expected one of {}", known.join(", "))
-    })
+#[derive(Debug, PartialEq, Eq, thiserror::Error)]
+pub(crate) enum CliError {
+    #[error("--brand {0:?}: expected one of {known}", known = known_brands())]
+    Brand(String),
+    #[error("{0} needs a value")]
+    Needs(String),
+}
+
+fn known_brands() -> String {
+    Embedded::ALL
+        .iter()
+        .map(|b| b.id())
+        .collect::<Vec<_>>()
+        .join(", ")
+}
+
+fn brand(name: &str) -> Result<Embedded, CliError> {
+    Embedded::from_id(name).ok_or_else(|| CliError::Brand(name.to_owned()))
 }
 
 impl Cli {
@@ -34,7 +47,7 @@ impl Cli {
     }
 }
 
-pub(crate) fn parse(args: impl IntoIterator<Item = String>) -> Result<Cli, String> {
+pub(crate) fn parse(args: impl IntoIterator<Item = String>) -> Result<Cli, CliError> {
     let mut cli = Cli {
         brand: Embedded::Systemprompt,
         data_root: None,
@@ -47,7 +60,7 @@ pub(crate) fn parse(args: impl IntoIterator<Item = String>) -> Result<Cli, Strin
             cli.brand = brand(name)?;
             continue;
         }
-        let mut value = || args.next().ok_or_else(|| format!("{arg} needs a value"));
+        let mut value = || args.next().ok_or_else(|| CliError::Needs(arg.clone()));
         match arg.as_str() {
             "--brand" => cli.brand = brand(&value()?)?,
             "--data-root" => cli.data_root = Some(PathBuf::from(value()?)),

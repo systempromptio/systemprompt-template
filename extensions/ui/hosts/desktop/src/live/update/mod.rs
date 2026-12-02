@@ -66,6 +66,14 @@ pub enum Failure {
     Message(String),
 }
 
+impl Failure {
+    // Why: the update pane shows a cause as its words; the step is retried,
+    // never inspected.
+    pub(super) fn shown(cause: &dyn std::error::Error) -> Self {
+        Self::Message(cause.to_string())
+    }
+}
+
 /// A finished check: where the running build stands, the newest release,
 /// and the verified download already on disk for it, if any.
 #[derive(Debug, Clone)]

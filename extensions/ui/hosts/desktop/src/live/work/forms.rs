@@ -4,7 +4,7 @@
 
 use systemprompt_engine::run::Delivery;
 use systemprompt_harness::client::screen::composer::Submission;
-use systemprompt_ui_views::artifact::{ArtifactBody, ArtifactIntent, Cell, FormSubmission};
+use systemprompt_ui_views::artifact::{ArtifactBody, ArtifactIntent, Cell, submission};
 use systemprompt_ui_views::frame::work::WorkSubject;
 
 use super::super::effect::Outgoing;
@@ -22,7 +22,13 @@ fn shown(cell: &Cell) -> String {
     }
 }
 
-fn submit(app: &mut LiveApp, submission: &FormSubmission) {
+fn submit(app: &mut LiveApp) {
+    let Some(WorkSubject::Artifact { id, .. }) = app.work.pane.current().cloned() else {
+        return;
+    };
+    let Some(view) = app.work.artifacts.get(&id).cloned() else {
+        return;
+    };
     let Some(session) = app.current().cloned() else {
         return;
     };
@@ -36,17 +42,17 @@ fn submit(app: &mut LiveApp, submission: &FormSubmission) {
         app.push(Effect::ChooseProject);
         return;
     };
-    let draft = app.work.draft_mut(submission.artifact_id.as_str());
-    if draft.submitting() {
+    let draft = app.work.draft_mut(&id);
+    let Some(form) = submission(&view, draft) else {
         return;
-    }
+    };
     draft.set_submitting(true);
     let outgoing = Outgoing {
-        submission: Submission::form(convert::form_submission(submission), Delivery::default()),
+        submission: Submission::form(convert::form_submission(&form), Delivery::default()),
         model: app.model.clone(),
     };
     app.push(Effect::Work(WorkEffect::SubmitForm {
-        artifact: submission.artifact_id.as_str().to_owned(),
+        artifact: id,
         session,
         directory,
         outgoing,
@@ -84,7 +90,7 @@ fn table_text(app: &LiveApp) -> Option<String> {
 pub fn artifact(app: &mut LiveApp, intent: ArtifactIntent) {
     tracing::debug!(surface = "artifact", intent = ?std::mem::discriminant(&intent), "a press reaches the host");
     match intent {
-        ArtifactIntent::Submit(submission) => submit(app, &submission),
+        ArtifactIntent::Submit => submit(app),
         ArtifactIntent::CopyTable => {
             if let Some(text) = table_text(app) {
                 app.push(Effect::Copy(text));

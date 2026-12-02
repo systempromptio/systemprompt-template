@@ -18,7 +18,7 @@ use systemprompt_ui_views::transcript::{Binding, Reach, RowRef};
 use super::super::destinations::notifications::{self, ID, NoticeEffect, NoticeEvent, Retry};
 use super::super::destinations::{self};
 use super::super::{Effect, Event, Page, intents};
-use super::signed_in;
+use super::{failed, signed_in};
 
 fn enabled(ids: &[&str]) -> Event {
     Event::Enabled(Some(ids.iter().map(|id| (*id).to_owned()).collect()))
@@ -94,7 +94,7 @@ fn a_refused_mark_is_drawn_refused_and_retry_sends_it_again() {
     app.notices.marks.push((row.clone(), NoticeMark::Marking));
     app.on(Event::Notifications(NoticeEvent::Marked {
         row: Some(row.clone()),
-        result: Err("the instance refused the mark".to_owned()),
+        result: Err(failed("the instance refused the mark")),
     }));
     assert_eq!(app.notices.mark(&row), NoticeMark::Refused);
     assert!(
@@ -183,9 +183,9 @@ fn the_inbox_keys_act_only_while_it_is_open() {
 #[test]
 fn a_failed_read_of_older_notices_is_drawn_and_retry_reads_again() {
     let mut app = signed_in();
-    app.on(Event::Notifications(NoticeEvent::Older(Err(
-        "the instance could not be reached".to_owned(),
-    ))));
+    app.on(Event::Notifications(NoticeEvent::Older(Err(failed(
+        "the instance could not be reached",
+    )))));
     assert!(
         app.notices
             .action_failed

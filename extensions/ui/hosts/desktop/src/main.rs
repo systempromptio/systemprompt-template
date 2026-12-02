@@ -68,7 +68,7 @@ fn open(cli: Cli) -> Result<(), StartFailure> {
     let theme = UiTheme::embedded(cli.brand);
     install(theme);
     if cli.live() {
-        return live_window::live(theme, cli.rune, cli.data_root, cli.drive);
+        return live_window::live(theme, cli.rune, cli.data_root, cli.drive.as_deref());
     }
     App::new(AppSpec {
         fonts: theme.fonts(),
@@ -82,7 +82,7 @@ fn open(cli: Cli) -> Result<(), StartFailure> {
 }
 
 fn main() {
-    let fail = |error: String| -> ! {
+    let fail = |error: &dyn std::fmt::Display| -> ! {
         eprintln!("{error}");
         std::process::exit(2)
     };
@@ -92,7 +92,7 @@ fn main() {
             std::process::exit(i32::from(headless::execute(command).code()))
         },
         Invocation::Version => {
-            let cli = cli::parse(args.into_iter().skip(1)).unwrap_or_else(|e| fail(e));
+            let cli = cli::parse(args.into_iter().skip(1)).unwrap_or_else(|e| fail(&e));
             let theme = UiTheme::embedded(cli.brand);
             println!(
                 "{}",
@@ -112,7 +112,7 @@ fn main() {
     let headless = args.iter().any(|a| HEADLESS.contains(&a.as_str()));
     let cli = match cli::parse(args) {
         Ok(cli) => cli,
-        Err(e) if headless => fail(e),
+        Err(e) if headless => fail(&e),
         Err(e) => {
             let _log = platform::before_command(systemprompt_harness_brand::identity());
             explained(&StartFailure::Arguments(e), None)
@@ -120,11 +120,9 @@ fn main() {
     };
     let window_run = !headless && platform::is_window_run(&cli.rune);
     let own_root = cli.data_root.clone();
-    let done = match open(cli) {
+    match open(cli) {
         Err(failure) if window_run => explained(&failure, own_root.as_deref()),
-        done => done.map_err(|failure| failure.to_string()),
-    };
-    if let Err(e) = done {
-        fail(e);
+        Err(failure) => fail(&failure),
+        Ok(()) => {},
     }
 }

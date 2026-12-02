@@ -9,6 +9,7 @@ use systemprompt_harness::client::screen::sidebar::{SidebarModel, SidebarRow};
 use systemprompt_ui_views::pickers::{PickerKind, PickerList, session_items};
 use systemprompt_ui_views::settings::SettingsSection;
 
+use super::error::LiveError;
 use super::paths::LivePaths;
 use super::{Effect, LiveApp, Page};
 
@@ -16,7 +17,6 @@ use super::{Effect, LiveApp, Page};
 // picker closes.
 pub const SEARCH_OPENER: &str = "search-field";
 pub const LOGS_NOT_SHOWN: &str = "The log folder did not open";
-const NO_LOG_FOLDER: &str = "This system names no folder for the app's logs";
 
 // Why: the next row from `current` in the list's order, wrapping as
 // OpenCode does; with `active_only` only a row with activity is taken.
@@ -61,12 +61,11 @@ fn session_rows(model: &SidebarModel) -> Vec<(SessionId, bool)> {
 // Why: the folder the window's log is written to, as `before_window`
 // placed it: under the data root the app was started on with
 // `--data-root`, else the system's place for the brand's logs.
-pub fn reveal_logs(paths: &LivePaths) -> Result<(), String> {
+pub fn reveal_logs(paths: &LivePaths) -> Result<(), LiveError> {
     let identity = systemprompt_harness_brand::identity();
     let own = (paths.root != identity.data_root()).then_some(paths.root.as_path());
-    let folder =
-        crate::platform::log_folder(identity, own).ok_or_else(|| NO_LOG_FOLDER.to_owned())?;
-    open::that_detached(&folder).map_err(|e| e.to_string())
+    let folder = crate::platform::log_folder(identity, own).ok_or(LiveError::NoLogFolder)?;
+    Ok(open::that_detached(&folder)?)
 }
 
 impl LiveApp {
@@ -112,9 +111,9 @@ impl LiveApp {
         self.open_settings(Some(SettingsSection::About));
     }
 
-    pub(super) fn logs_revealed(&mut self, result: Result<(), String>) {
+    pub(super) fn logs_revealed(&mut self, result: Result<(), LiveError>) {
         if let Err(cause) = result {
-            self.toast_failure(LOGS_NOT_SHOWN, cause, None);
+            self.toast_failure(LOGS_NOT_SHOWN, cause.to_string(), None);
         }
     }
 

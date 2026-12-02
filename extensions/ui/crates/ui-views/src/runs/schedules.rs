@@ -101,7 +101,7 @@ fn schedule<S: 'static>(
         .w_full()
         .child(two_line(
             t,
-            format!("schedule-row-{id}"),
+            &format!("schedule-row-{id}"),
             item.name.clone(),
             words,
             size,

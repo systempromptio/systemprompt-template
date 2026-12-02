@@ -13,17 +13,17 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use systemprompt_device::accounts::{
-    Accounts, AccountsConfig, Browser, BrowserError, computer_name,
+    Accounts, AccountsConfig, AccountsError, Browser, BrowserError, computer_name,
 };
-use systemprompt_device::client::HttpClient;
+use systemprompt_device::client::{HttpClient, HttpClientError};
 use systemprompt_device::protocol::ids::InstallId;
 use systemprompt_engine::config::Layout;
-use systemprompt_engine::llm::HttpTransport;
+use systemprompt_engine::llm::{HttpTransport, TransportError};
 use systemprompt_engine::mcp::ClientInfo;
-use systemprompt_engine::run::{Engine, EngineOptions, Governor};
-use systemprompt_engine::store::Store;
+use systemprompt_engine::run::{Engine, EngineError, EngineOptions, Governor};
+use systemprompt_engine::store::{Store, StoreError};
 use systemprompt_harness::extension::{
-    Enablement, ExtensionSettings, Handles, HostInfo, SettingsAccess, SpContext,
+    Enablement, ExtensionError, ExtensionSettings, Handles, HostInfo, SettingsAccess, SpContext,
     SpExtensionRegistration, SpExtensions, SpPaths,
 };
 use systemprompt_harness::governance::{Governance, GovernanceExtension};
@@ -32,7 +32,7 @@ use systemprompt_harness::members::drive::{DriveExtension, DriveHandle};
 use systemprompt_harness::members::notifications::{NotificationsExtension, NotificationsHandle};
 use systemprompt_harness::members::work::{WorkBindings, WorkExtension};
 use systemprompt_harness::projection::Applier;
-use systemprompt_harness::sync::{SyncDeps, SyncEngine};
+use systemprompt_harness::sync::{SyncDeps, SyncEngine, SyncError};
 use systemprompt_harness_brand::Identity;
 use systemprompt_traits::{BackgroundTasks, CancellationToken};
 use url::Url;
@@ -76,25 +76,25 @@ pub enum StartError {
         source: std::io::Error,
     },
     #[error("the session store could not be opened: {0}")]
-    Store(String),
+    Store(#[source] StoreError),
     #[error("the instance HTTP client could not be built: {0}")]
-    Http(String),
+    Http(#[source] HttpClientError),
     #[error("the saved accounts could not be opened: {0}")]
-    Accounts(String),
+    Accounts(#[source] AccountsError),
     #[error("the model HTTP client could not be built: {0}")]
-    Transport(String),
+    Transport(#[source] TransportError),
     #[error("the linked extensions could not be assembled: {0}")]
-    Extensions(String),
+    Extensions(#[source] ExtensionError),
+    #[error("the linked extensions could not be assembled: the {0} extension shared nothing")]
+    Unshared(&'static str),
     #[error("the engine could not be started: {0}")]
-    Engine(String),
+    Engine(#[source] EngineError),
     #[error("the live sync could not be started: {0}")]
-    Sync(String),
+    Sync(#[source] SyncError),
 }
 
-#[expect(
-    missing_debug_implementations,
-    reason = "Rune elements and callbacks have no Debug"
-)]
+systemprompt_ui_views::components::opaque_debug!(Services);
+
 pub struct Services {
     pub paths: LivePaths,
     pub http: HttpClient,
@@ -132,10 +132,9 @@ impl Services {
             project_dir: identity.config_dir_name().to_owned(),
             ..Layout::default()
         };
-        let store =
-            Store::open(paths.store_file()).map_err(|e| StartError::Store(e.to_string()))?;
+        let store = Store::open(paths.store_file()).map_err(StartError::Store)?;
         let user_agent = format!("{HOST}/{}", identity.version());
-        let http = HttpClient::new(&user_agent).map_err(|e| StartError::Http(e.to_string()))?;
+        let http = HttpClient::new(&user_agent).map_err(StartError::Http)?;
         let accounts = Accounts::open(AccountsConfig {
             http: http.clone(),
             sealer: systemprompt_device::secure::platform_sealer(identity.app_id()),
@@ -145,7 +144,7 @@ impl Services {
             browser: Arc::new(SystemBrowser),
             device_name: identity.device_label(&computer_name()),
         })
-        .map_err(|e| StartError::Accounts(e.to_string()))?;
+        .map_err(StartError::Accounts)?;
         let cancel = CancellationToken::new();
         let governance = Governance::new(&cancel);
         let governor: Arc<dyn Governor> = Arc::<Governance>::clone(&governance);
@@ -176,42 +175,34 @@ impl Services {
             handles,
             enablement: Enablement::new(),
         };
-        let extensions = SpExtensions::from_registrations(&WIRED)
-            .map_err(|e| StartError::Extensions(e.to_string()))?;
+        let extensions =
+            SpExtensions::from_registrations(&WIRED).map_err(StartError::Extensions)?;
         extensions.provide(&context);
         let notifications = context
             .handles
             .get::<NotificationsHandle>()
             .map(|handle| NotificationsHandle::clone(&handle))
-            .ok_or_else(|| {
-                StartError::Extensions("the notifications extension shared no handle".to_owned())
-            })?;
+            .ok_or(StartError::Unshared("notifications"))?;
         let brain = context
             .handles
             .get::<BrainService>()
             .map(|service| BrainService::clone(&service))
-            .ok_or_else(|| {
-                StartError::Extensions("the brain extension shared no service".to_owned())
-            })?;
+            .ok_or(StartError::Unshared("brain"))?;
         let drive = context
             .handles
             .get::<DriveHandle>()
             .map(|handle| DriveHandle::clone(&handle))
-            .ok_or_else(|| {
-                StartError::Extensions("the Drive extension shared no handle".to_owned())
-            })?;
+            .ok_or(StartError::Unshared("Drive"))?;
         let work = context
             .handles
             .get::<WorkBindings>()
             .map(|bindings| WorkBindings::clone(&bindings))
-            .ok_or_else(|| {
-                StartError::Extensions("the work extension shared no bindings".to_owned())
-            })?;
+            .ok_or(StartError::Unshared("work"))?;
         let drive_settings = context.settings_for(&DriveExtension::ID);
         let engine_extensions = extensions
             .engine_set(&context)
-            .map_err(|e| StartError::Extensions(e.to_string()))?;
-        let transport = HttpTransport::new().map_err(|e| StartError::Transport(e.to_string()))?;
+            .map_err(StartError::Extensions)?;
+        let transport = HttpTransport::new().map_err(StartError::Transport)?;
         let mut client_info = ClientInfo::new(HOST, identity.version());
         client_info.title = Some(identity.display_name().to_owned());
         let engine = Engine::new(EngineOptions {
@@ -226,7 +217,7 @@ impl Services {
             extensions: engine_extensions,
             lsp_client_name: Some(HOST.to_owned()),
         })
-        .map_err(|e| StartError::Engine(e.to_string()))?;
+        .map_err(StartError::Engine)?;
         // Why: the sync hands each applied instance to every wired
         // extension's appliers; the enablement they publish is the
         // manifest's extension list, which the sidebar's destinations and
@@ -241,7 +232,7 @@ impl Services {
             release_version: identity.version().to_owned(),
             cancel: cancel.child_token(),
         })
-        .map_err(|e| StartError::Sync(e.to_string()))?;
+        .map_err(StartError::Sync)?;
         context.handles.insert(Arc::new(sync.clone()));
         let tasks = BackgroundTasks::new();
         extension_services::spawn_all(&tasks, &extensions, &context);

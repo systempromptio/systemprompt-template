@@ -24,7 +24,7 @@ use super::super::effect::{Listed, Loaded};
 use super::super::links::apply;
 use super::super::{Effect, Event, LiveApp, edits, intents};
 use super::sessions::row;
-use super::{session, signed_in};
+use super::{failed, session, signed_in};
 
 const PATCH: &str = "diff --git a/src/lib.rs b/src/lib.rs\n--- a/src/lib.rs\n+++ b/src/lib.rs\n@@ -1,3 +1,3 @@\n fn main() {\n-    old();\n+    new();\n }\n";
 
@@ -272,7 +272,7 @@ fn a_failed_edit_on_the_open_session_is_named_in_the_composer() {
     let failed = EditsEvent::Done {
         id: session(2),
         kind: EditKind::Revert,
-        result: Err("the run is busy".to_owned()),
+        result: Err(failed("the run is busy")),
     };
     app.on(Event::Edits(failed));
     assert!(

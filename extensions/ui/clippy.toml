@@ -1,12 +1,8 @@
-# Clippy configuration for the native UI workspace: the template's clippy.toml
-# (clippy reads only the nearest file, so it is repeated here) with this
-# workspace's MSRV, and test code allowed to panic, since the UI's tests live
-# inside its crates rather than in a separate tests workspace with its own
-# lint table.
+# The template's clippy.toml (clippy reads only the nearest file) plus the
+# test allowances: the UI's tests live inside its crates.
 
 # Avoid false positives for common patterns
 avoid-breaking-exported-api = false
-msrv = "1.99"
 
 # COGNITIVE COMPLEXITY - Keep code simple and maintainable
 cognitive-complexity-threshold = 30

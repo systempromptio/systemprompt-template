@@ -15,7 +15,7 @@ use systemprompt_ui_views::frame::FrameIntent;
 use systemprompt_ui_views::signin::{SignInIntent, SignInStage, SyncHold};
 
 use super::super::{Effect, Event, gate, intents};
-use super::{account, app, signed_in};
+use super::{account, app, failed, signed_in};
 
 const OLD: &str = "sha256:00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff";
 const NEW: &str = "sha256:ffeeddccbbaa99887766554433221100ffeeddccbbaa99887766554433221100";
@@ -148,7 +148,7 @@ fn a_key_that_could_not_be_kept_is_retried_from_its_review() {
     app.on(Event::Accounts(offered(None)));
     gate::apply(&mut app, SignInIntent::TrustKey);
     app.take_effects();
-    app.on(Event::Trusted(Err("the secure store is locked".to_owned())));
+    app.on(Event::Trusted(Err(failed("the secure store is locked"))));
     let held = SignInStage::Sync {
         instance: ADDRESS.to_owned(),
         hold: SyncHold::PinUnwritable,

@@ -29,15 +29,31 @@ mod cli;
 use std::sync::OnceLock;
 
 use systemprompt_ui_desktop_tour::frame_app::{self, FrameApp, TourCell};
-use systemprompt_ui_desktop_tour::live as live_tour;
+use systemprompt_ui_desktop_tour::live::{self as live_tour, SceneError};
 use systemprompt_ui_desktop_tour::tour::run::Mode;
 use systemprompt_ui_desktop_tour::tour::{self, Screen, TourState};
-use systemprompt_ui_tour::Script;
+use systemprompt_ui_tour::{Script, TourError};
 use systemprompt_ui_views::components::theme::rune::{App, AppSpec};
 use systemprompt_ui_views::components::theme::{Embedded, UiTheme, install};
 use systemprompt_ui_views::hello::{self, State, TITLE};
 
-use crate::cli::{Cli, Run, parse};
+use crate::cli::{Cli, CliError, Run, parse};
+
+#[derive(Debug, thiserror::Error)]
+enum RunError {
+    #[error(transparent)]
+    Cli(#[from] CliError),
+    #[error("--state {0:?}: an intent follows a key press, so only the in-process tour reaches it")]
+    PressFirst(String),
+    #[error("the state's key presses could not be written: {0}")]
+    Presses(#[from] TourError),
+    #[error("launched twice")]
+    Twice,
+    #[error("ui-tour: {failed} failed assertions over {cells} state cells")]
+    Failed { failed: usize, cells: usize },
+    #[error(transparent)]
+    Live(#[from] SceneError),
+}
 
 static HELLO: OnceLock<&'static Script<State>> = OnceLock::new();
 static FRAME: OnceLock<&'static Script<FrameApp>> = OnceLock::new();
@@ -72,11 +88,9 @@ fn window_width(rune: &[String], regular: f32) -> f32 {
 
 // Why: a state's key presses reach a window as a Rune input script, so the
 // PNG shows what the in-process tour checked; its intents ran in init.
-fn presses<S>(id: &str, script: &Script<S>, rune: &mut Vec<String>) -> Result<(), String> {
+fn presses<S>(id: &str, script: &Script<S>, rune: &mut Vec<String>) -> Result<(), RunError> {
     if !script.window_ready() {
-        return Err(format!(
-            "--state {id:?}: an intent follows a key press, so only the in-process tour reaches it"
-        ));
+        return Err(RunError::PressFirst(id.to_owned()));
     }
     if !script.has_presses() || rune.iter().any(|a| a == "--script") {
         return Ok(());
@@ -85,42 +99,34 @@ fn presses<S>(id: &str, script: &Script<S>, rune: &mut Vec<String>) -> Result<()
         "systemprompt-ui-desktop-{id}-{}.json",
         std::process::id()
     ));
-    script.write_presses(&path).map_err(|e| e.to_string())?;
+    script.write_presses(&path)?;
     rune.extend(["--script".to_owned(), path.display().to_string()]);
     Ok(())
 }
 
-#[expect(
-    clippy::needless_pass_by_value,
-    reason = "a callback signature takes it by value"
-)]
-fn launch<S: 'static>(theme: &'static UiTheme, rune: Vec<String>, spec: AppSpec<S>) {
+fn launch<S: 'static>(theme: &'static UiTheme, rune: Vec<String>, spec: &AppSpec<S>) {
     App::new(AppSpec {
         fonts: theme.fonts(),
         families: theme.families(),
-        ..spec
+        ..*spec
     })
     .args(rune)
     .run();
 }
 
-#[expect(
-    clippy::map_err_ignore,
-    reason = "OnceLock::set hands back the rejected value, not a cause"
-)]
-fn open(state: &TourState, brand: Embedded, mut rune: Vec<String>) -> Result<(), String> {
+fn open(state: &TourState, brand: Embedded, mut rune: Vec<String>) -> Result<(), RunError> {
     let theme = UiTheme::embedded(brand);
     install(theme);
     let size = state.regular();
     match state.script {
         Screen::Hello(script) => {
             presses(state.id, script, &mut rune)?;
-            HELLO.set(script).map_err(|_| "launched twice".to_owned())?;
+            HELLO.set(script).map_err(|_twice| RunError::Twice)?;
             let spec = AppSpec::new(TITLE, size, hello_init, hello::view);
             launch(
                 theme,
                 rune,
-                AppSpec {
+                &AppSpec {
                     scenes: hello::SCENES,
                     ..spec
                 },
@@ -128,23 +134,23 @@ fn open(state: &TourState, brand: Embedded, mut rune: Vec<String>) -> Result<(),
         },
         Screen::Frame(script) => {
             presses(state.id, script, &mut rune)?;
-            FRAME.set(script).map_err(|_| "launched twice".to_owned())?;
+            FRAME.set(script).map_err(|_twice| RunError::Twice)?;
             CELL.set(TourCell {
                 brand,
                 width: window_width(&rune, size.0),
             })
-            .map_err(|_| "launched twice".to_owned())?;
+            .map_err(|_twice| RunError::Twice)?;
             launch(
                 theme,
                 rune,
-                AppSpec::new(TITLE, size, frame_init, frame_app::view),
+                &AppSpec::new(TITLE, size, frame_init, frame_app::view),
             );
         },
     }
     Ok(())
 }
 
-fn tour_run(cli: &Cli, mode: Mode) -> Result<(), String> {
+fn tour_run(cli: &Cli, mode: Mode) -> Result<(), RunError> {
     let plan = tour::run::Plan {
         mode,
         out: &cli.out,
@@ -157,10 +163,10 @@ fn tour_run(cli: &Cli, mode: Mode) -> Result<(), String> {
         eprintln!("ui-tour: FAIL {failure}");
     }
     if !failures.is_empty() {
-        return Err(format!(
-            "ui-tour: {} failed assertions over {cells} state cells",
-            failures.len()
-        ));
+        return Err(RunError::Failed {
+            failed: failures.len(),
+            cells,
+        });
     }
     let states = tour::states()
         .filter(|s| cli.groups.is_empty() || cli.groups.iter().any(|g| g == s.group))
@@ -170,7 +176,7 @@ fn tour_run(cli: &Cli, mode: Mode) -> Result<(), String> {
 }
 
 // Why: a violation exits 1, apart from a run that could not start (2).
-fn tour_live(root: &std::path::Path, brand: Embedded) -> Result<(), String> {
+fn tour_live(root: &std::path::Path, brand: Embedded) -> Result<(), RunError> {
     install(UiTheme::embedded(brand));
     let observed = live_tour::observe(root)?;
     let broken = live_tour::hold(&observed, brand);
@@ -193,25 +199,27 @@ fn tour_live(root: &std::path::Path, brand: Embedded) -> Result<(), String> {
 }
 
 fn main() {
-    let done = parse(std::env::args().skip(1)).and_then(|cli| match &cli.run {
-        Run::List => {
-            for s in tour::states() {
-                let (w, h) = s.regular();
-                let row = s.row.unwrap_or("-");
-                println!(
-                    "{}\t{}\t{row}\t{w}x{h}\t{}\t{}",
-                    s.id, s.group, s.screen, s.title
-                );
-            }
-            Ok(())
-        },
-        Run::Tour(mode) => tour_run(&cli, *mode),
-        Run::TourLive(root) => tour_live(root, cli.brand),
-        Run::State(id) => match tour::find(id) {
-            Some(state) => open(state, cli.brand, cli.rune),
-            None => Err(format!("--state {id:?}: no such state")),
-        },
-    });
+    let done = parse(std::env::args().skip(1))
+        .map_err(RunError::from)
+        .and_then(|cli| match &cli.run {
+            Run::List => {
+                for s in tour::states() {
+                    let (w, h) = s.regular();
+                    let row = s.row.unwrap_or("-");
+                    println!(
+                        "{}\t{}\t{row}\t{w}x{h}\t{}\t{}",
+                        s.id, s.group, s.screen, s.title
+                    );
+                }
+                Ok(())
+            },
+            Run::Tour(mode) => tour_run(&cli, *mode),
+            Run::TourLive(root) => tour_live(root, cli.brand),
+            Run::State(id) => match tour::find(id) {
+                Some(state) => open(state, cli.brand, cli.rune),
+                None => Err(CliError::NoState(id.clone()).into()),
+            },
+        });
     if let Err(e) = done {
         eprintln!("{e}");
         std::process::exit(2);

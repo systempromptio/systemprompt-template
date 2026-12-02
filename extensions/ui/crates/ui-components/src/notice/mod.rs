@@ -40,11 +40,9 @@ pub(crate) fn action<S: 'static>(
     })
 }
 
+crate::opaque_debug!(InlineNotice);
+
 /// One muted line, with an optional action, for a part that failed.
-#[expect(
-    missing_debug_implementations,
-    reason = "Rune elements and callbacks have no Debug"
-)]
 pub struct InlineNotice {
     key: String,
     message: String,
@@ -104,11 +102,9 @@ impl InlineNotice {
 // Why: one strip per screen; the fixed key makes a second a duplicate.
 pub const CONNECTION_STRIP_KEY: &str = "connection-strip";
 
+crate::opaque_debug!(ConnectionStrip);
+
 /// The amber band for an instance that is offline or unreachable.
-#[expect(
-    missing_debug_implementations,
-    reason = "Rune elements and callbacks have no Debug"
-)]
 pub struct ConnectionStrip {
     message: String,
     saved: Option<String>,

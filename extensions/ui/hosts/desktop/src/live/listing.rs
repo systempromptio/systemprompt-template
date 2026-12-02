@@ -9,12 +9,13 @@ use systemprompt_engine::store::{SessionId, StoreError};
 use systemprompt_harness::client::screen::destinations::{DestinationsModel, destinations_model};
 
 use super::effect::Listed;
+use super::error::LiveError;
 use super::services::Services;
 
 // Why: the roots the engine lists, and each one's subagent sessions read
 // from the store off the runtime's threads.
-pub async fn list(s: &Services, directory: &Path) -> Result<Listed, String> {
-    let roots = s.engine.list(directory).await.map_err(|e| e.to_string())?;
+pub async fn list(s: &Services, directory: &Path) -> Result<Listed, LiveError> {
+    let roots = s.engine.list(directory).await?;
     let store = s.store.clone();
     let parents: Vec<SessionId> = roots.iter().map(|root| root.id.clone()).collect();
     let children = tokio::task::spawn_blocking(move || {
@@ -24,9 +25,7 @@ pub async fn list(s: &Services, directory: &Path) -> Result<Listed, String> {
         }
         Ok::<_, StoreError>(all)
     })
-    .await
-    .map_err(|e| e.to_string())?
-    .map_err(|e| e.to_string())?;
+    .await??;
     Ok(Listed { roots, children })
 }
 

@@ -181,17 +181,13 @@ fn facts() -> AppFacts {
 }
 
 #[unsafe(no_mangle)]
-#[expect(
-    clippy::let_underscore_must_use,
-    reason = "a second install attempt is expected and harmless"
-)]
 pub(crate) unsafe extern "C" fn sp_ui_phone_create(
     config: *const SpHostConfig,
     data_dir: *const c_char,
 ) -> *mut SpHost {
-    // The mobile core reports why a call failed through tracing; the
-    // simulator and Xcode show stderr.
-    let _ = tracing_subscriber::fmt()
+    // Why: discard-ok: a second install finds one in place; the mobile core
+    // reports why a call failed through tracing, which Xcode shows on stderr.
+    let _installed = tracing_subscriber::fmt()
         .with_writer(std::io::stderr)
         .with_ansi(false)
         .try_init();

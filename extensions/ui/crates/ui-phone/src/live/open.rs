@@ -44,11 +44,7 @@ pub(super) async fn session(inner: Arc<Inner>) -> Result<(), MobileError> {
     Ok(())
 }
 
-#[expect(
-    clippy::unused_async,
-    reason = "the open functions share one async signature"
-)]
-pub(super) async fn features(inner: Arc<Inner>) -> Result<(), MobileError> {
+pub(super) fn features(inner: &Arc<Inner>) -> Result<(), MobileError> {
     let session = {
         let mut surfaces = inner.surfaces();
         if surfaces.features_open {
@@ -61,12 +57,12 @@ pub(super) async fn features(inner: Arc<Inner>) -> Result<(), MobileError> {
     // Why: each surface opens as its own task so a slow refresh on one never
     // holds the rows of another; no surface reads another's while opening.
     if let Some(session) = session {
-        let task = Arc::clone(&inner);
-        super::spawn(&inner, async move { home(&task, &session).await });
+        let task = Arc::clone(inner);
+        super::spawn(inner, async move { home(&task, &session).await });
     }
     for feature in admission.admitted {
-        let task = Arc::clone(&inner);
-        super::spawn(&inner, async move { feature_surface(&task, feature).await });
+        let task = Arc::clone(inner);
+        super::spawn(inner, async move { feature_surface(&task, feature).await });
     }
     Ok(())
 }

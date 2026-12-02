@@ -124,10 +124,6 @@ pub(super) fn browser(gate: &Gate, waiting: bool) -> SignInStage {
         })
 }
 
-#[expect(
-    clippy::match_same_arms,
-    reason = "the arms name distinct cases that agree today"
-)]
 fn back(app: &mut LiveApp) {
     let Some(gate) = app.gate.as_mut() else {
         return;
@@ -143,26 +139,23 @@ fn back(app: &mut LiveApp) {
         | SignInStage::BelowMinimum { .. } => {
             gate.stage = instance_step(false, None);
         },
-        // Why: the installer may already hold the update; the window
-        // waits for it rather than step back over it.
-        SignInStage::Updating { .. } => {},
         SignInStage::Instance { .. } => gate.stage = SignInStage::Welcome,
-        SignInStage::Welcome | SignInStage::Success { .. } => {},
         // Why: a key review is answered by trusting the key or signing
-        // out, never stepped back from (`key_trust`).
-        SignInStage::KeyTrust { .. } | SignInStage::Sync { .. } => {},
-        // Why: the phone's steps; the desktop's gate never holds one.
-        SignInStage::Restoring { .. }
+        // out, never stepped back from (`key_trust`); an update in flight
+        // may already be with the installer, so the window waits for it; the
+        // rest are the phone's steps, which the desktop's gate never holds.
+        SignInStage::Welcome
+        | SignInStage::Success { .. }
+        | SignInStage::KeyTrust { .. }
+        | SignInStage::Sync { .. }
+        | SignInStage::Updating { .. }
+        | SignInStage::Restoring { .. }
         | SignInStage::Managed { .. }
         | SignInStage::Options { .. }
         | SignInStage::Pairing { .. } => {},
     }
 }
 
-#[expect(
-    clippy::match_same_arms,
-    reason = "the arms name distinct cases that agree today"
-)]
 pub fn apply(app: &mut LiveApp, intent: SignInIntent) {
     let Some(gate) = app.gate.as_mut() else {
         return;
@@ -226,13 +219,13 @@ pub fn apply(app: &mut LiveApp, intent: SignInIntent) {
                 app.follow_key_offer();
             }
         },
-        // Why: the browser sign-in shows no code to copy.
-        SignInIntent::CopyCode => {},
         SignInIntent::SignOut => app.sign_out(),
         SignInIntent::TrustKey => app.trust_key(),
-        // Why: the phone's intents; the desktop draws none of their steps.
         SignInIntent::OpenUpdate => open_update(app),
-        SignInIntent::ChooseBrowser
+        // Why: the browser sign-in shows no code to copy, and the rest are
+        // the phone's intents, whose steps the desktop never draws.
+        SignInIntent::CopyCode
+        | SignInIntent::ChooseBrowser
         | SignInIntent::ChoosePasskey
         | SignInIntent::ChoosePairing
         | SignInIntent::ScanCode

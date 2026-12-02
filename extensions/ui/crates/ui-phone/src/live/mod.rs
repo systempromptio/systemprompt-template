@@ -210,7 +210,6 @@ impl Client {
     // Why: a state made again around this client (the activity recreated)
     // starts empty; every surface's current state is queued as its watch
     // would have, sign-in before session so the later one wins.
-    #[expect(clippy::explicit_into_iter_loop, reason = "consumes the queue")]
     pub fn replay(&self) {
         let updates = {
             let s = self.inner.surfaces();
@@ -247,7 +246,7 @@ impl Client {
             );
             updates
         };
-        for update in updates.into_iter() {
+        for update in updates {
             self.inner.push(update);
         }
     }

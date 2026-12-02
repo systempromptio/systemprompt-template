@@ -38,12 +38,7 @@ fn button(
     )
 }
 
-#[expect(
-    clippy::branches_sharing_code,
-    clippy::redundant_closure_for_method_calls,
-    clippy::too_many_lines,
-    reason = "one element tree or match, read top to bottom; each branch builds its own button; reads as the clone it is"
-)]
+#[expect(clippy::too_many_lines, reason = "reads as the clone it is")]
 fn schedule_row(c: &Ctx<'_>, schedule: &ScheduleRow) -> El {
     let t = c.t;
     let when = match (&schedule.paused, schedule.next_at) {
@@ -64,7 +59,7 @@ fn schedule_row(c: &Ctx<'_>, schedule: &ScheduleRow) -> El {
     let mut entry = GroupedRow::new(format!("schedule-{}", schedule.id), schedule.name.clone())
         .subtitle(schedule.paused.as_ref().map_or_else(
             || format!("{} · {}", schedule.every, schedule.agent),
-            |paused| paused.clone(),
+            Clone::clone,
         ))
         .label(words);
     entry = match (&schedule.paused, schedule.next_at) {
@@ -79,26 +74,25 @@ fn schedule_row(c: &Ctx<'_>, schedule: &ScheduleRow) -> El {
         (None, None) => entry,
     };
     let (id, busy) = (schedule.id.clone(), schedule.changing);
+    let toggled = id.clone();
     let toggle = if schedule.paused.is_some() {
-        let id = id.clone();
         button(
             c,
             format!("schedule-{}-resume", schedule.id),
             "Resume",
             busy,
             move |s: &mut PhoneState| {
-                s.resume_schedule(id.clone());
+                s.resume_schedule(toggled.clone());
             },
         )
     } else {
-        let id = id.clone();
         button(
             c,
             format!("schedule-{}-pause", schedule.id),
             "Pause",
             busy,
             move |s: &mut PhoneState| {
-                s.pause_schedule(id.clone());
+                s.pause_schedule(toggled.clone());
             },
         )
     };

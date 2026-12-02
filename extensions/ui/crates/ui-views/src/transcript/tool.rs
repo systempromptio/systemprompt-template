@@ -22,7 +22,6 @@ use super::rows::ToolRow;
 use super::{RowRef, TranscriptIntent, body, strings};
 use crate::look;
 
-/// Where a row sits in its run of consecutive tool calls.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) struct Run {
     pub first: bool,

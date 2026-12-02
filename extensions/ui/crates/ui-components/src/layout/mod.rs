@@ -23,12 +23,10 @@ pub fn edge_rule(t: &Tokens, key: impl Into<String>) -> El {
         .a11y_hidden()
 }
 
+crate::opaque_debug!(SectionHeader);
+
 /// A small heading above a group of rows, with an optional count and a
 /// trailing element (an action, say).
-#[expect(
-    missing_debug_implementations,
-    reason = "Rune elements and callbacks have no Debug"
-)]
 pub struct SectionHeader {
     key: String,
     title: String,

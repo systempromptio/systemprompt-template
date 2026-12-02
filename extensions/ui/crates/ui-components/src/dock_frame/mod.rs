@@ -34,12 +34,10 @@ use crate::{effects, motion};
 // the request, so a new request cross-fades in under the same surface.
 pub const FRAME_KEY: &str = "dock-frame";
 
+crate::opaque_debug!(FrameQueue);
+
 /// The request's place in the queue (`at` from 1) and the controls that
 /// step through it, drawn only when more than one waits.
-#[expect(
-    missing_debug_implementations,
-    reason = "Rune elements and callbacks have no Debug"
-)]
 pub struct FrameQueue {
     pub at: usize,
     pub of: usize,
@@ -55,22 +53,18 @@ pub struct KeyHint {
     pub does: String,
 }
 
+crate::opaque_debug!(FrameExpand);
+
 /// Whether the body is expanded past its cap, and the control that toggles
 /// it.
-#[expect(
-    missing_debug_implementations,
-    reason = "Rune elements and callbacks have no Debug"
-)]
 pub struct FrameExpand {
     pub expanded: bool,
     pub toggle: FrameAction,
 }
 
+crate::opaque_debug!(DockFrame);
+
 /// Everything a dock frame shows.
-#[expect(
-    missing_debug_implementations,
-    reason = "Rune elements and callbacks have no Debug"
-)]
 pub struct DockFrame {
     key: String,
     title: String,
