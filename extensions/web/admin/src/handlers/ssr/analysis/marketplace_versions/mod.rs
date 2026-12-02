@@ -13,7 +13,7 @@ use crate::repositories::AdminRepositories;
 
 mod access;
 mod compare;
-pub(crate) mod diff;
+pub mod diff;
 mod distribution;
 mod evaluation;
 mod history;

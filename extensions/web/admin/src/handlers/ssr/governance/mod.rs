@@ -114,13 +114,6 @@ pub(super) struct TabLink {
 // Why: a read surface, so the console predicate applies — a project manager
 // reads the governance posture they are accountable for without holding the
 // admin role. Their scope narrows the rows; it does not gate the page.
-fn require_console(user_ctx: &UserContext) -> Result<(), AdminError> {
-    if user_ctx.is_console {
-        return Ok(());
-    }
-    Err(AdminError::Forbidden("Admin access required.".to_owned()))
-}
-
 fn sort_from(query: &GovernanceQuery) -> DecisionSort {
     let key = match query.sort.as_deref() {
         Some("policy") => "policy",
@@ -196,7 +189,7 @@ pub(crate) async fn export_decisions(
     range: TimeRange,
     limit: i64,
 ) -> Result<(Vec<DecisionLogRow>, i64), AdminError> {
-    require_console(user_ctx)?;
+    user_ctx.require_console()?;
     let (_, scope) = resolve_scope(repos, user_ctx, &query).await?;
     Ok(repos
         .governance
@@ -220,7 +213,7 @@ pub(crate) async fn export_findings(
     range: TimeRange,
     limit: i64,
 ) -> Result<(Vec<SafetyFindingLogRow>, i64), AdminError> {
-    require_console(user_ctx)?;
+    user_ctx.require_console()?;
     let (_, scope) = resolve_scope(repos, user_ctx, &query).await?;
     Ok(repos
         .governance
@@ -240,7 +233,7 @@ pub(crate) async fn governance_page(
     State(repos): State<Arc<AdminRepositories>>,
     Query(query): Query<GovernanceQuery>,
 ) -> AdminHtmlResult<Response> {
-    require_console(&user_ctx)?;
+    user_ctx.require_console()?;
 
     let tab = GovernanceTab::parse(query.tab.as_deref());
     let range = range_of(&query);

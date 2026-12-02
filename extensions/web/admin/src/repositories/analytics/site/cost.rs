@@ -14,8 +14,11 @@
 
 use crate::util::time_range::TimeRange;
 
+use systemprompt::ai::repository::AiRequestDimension;
+use systemprompt::models::analytics::TimeBucket;
+
 use super::SiteScope;
-use crate::repositories::AnalyticsRepository;
+use crate::repositories::{AnalyticsRepository, RepoError};
 
 #[derive(Debug, Clone)]
 pub struct CostDayRow {
@@ -30,79 +33,51 @@ impl AnalyticsRepository {
         &self,
         range: TimeRange,
         scope: &SiteScope,
-    ) -> Result<Vec<CostDayRow>, sqlx::Error> {
-        let rows = sqlx::query!(
-            r#"
-        SELECT
-            (r.created_at AT TIME ZONE 'UTC')::DATE AS "day!",
-            COALESCE(r.provider, 'unrouted') AS "provider!",
-            COUNT(*)::BIGINT AS "requests!",
-            COALESCE(SUM(r.cost_microdollars), 0)::BIGINT AS "cost!"
-        FROM ai_requests r
-        WHERE r.created_at >= $1 AND r.created_at < $2
-          AND r.traffic = 'production'
-          AND ($3::TEXT[] IS NULL OR r.user_id = ANY($3))
-          AND ($4::TEXT IS NULL OR r.user_id = $4)
-        GROUP BY 1, 2
-        ORDER BY 1, 2
-        LIMIT 2000
-        "#,
-            range.from,
-            range.to,
-            scope.scope.as_sql(),
-            scope.user_id_str(),
-        )
-        .fetch_all(&self.pool)
-        .await?;
-
-        Ok(rows
+    ) -> Result<Vec<CostDayRow>, RepoError> {
+        let mut rows: Vec<CostDayRow> = self
+            .core
+            .requests
+            .series(
+                &scope.request_filter(range),
+                TimeBucket::Day,
+                Some(AiRequestDimension::Provider),
+            )
+            .await?
             .into_iter()
-            .map(|r| CostDayRow {
-                day: r.day,
-                provider: r.provider,
-                requests: r.requests,
-                cost_microdollars: r.cost,
+            .filter(|p| p.requests > 0)
+            .map(|p| CostDayRow {
+                day: p.bucket_start.date_naive(),
+                provider: p.key,
+                requests: p.requests,
+                cost_microdollars: p.cost_microdollars,
             })
-            .collect())
+            .collect();
+        rows.sort_by(|a, b| a.day.cmp(&b.day).then_with(|| a.provider.cmp(&b.provider)));
+        rows.truncate(2000);
+        Ok(rows)
     }
 
     pub async fn list_provider_costs(
         &self,
         range: TimeRange,
         scope: &SiteScope,
-    ) -> Result<Vec<SupplierCostRow>, sqlx::Error> {
-        let rows = sqlx::query!(
-            r#"
-        SELECT
-            COALESCE(r.provider, 'unrouted') AS "label!",
-            COUNT(*)::BIGINT AS "requests!",
-            COALESCE(SUM(COALESCE(r.input_tokens, 0) + COALESCE(r.output_tokens, 0)), 0)::BIGINT
-                AS "tokens!",
-            COALESCE(SUM(r.cost_microdollars), 0)::BIGINT AS "cost!"
-        FROM ai_requests r
-        WHERE r.created_at >= $1 AND r.created_at < $2
-          AND r.traffic = 'production'
-          AND ($3::TEXT[] IS NULL OR r.user_id = ANY($3))
-          AND ($4::TEXT IS NULL OR r.user_id = $4)
-        GROUP BY 1
-        ORDER BY SUM(r.cost_microdollars) DESC NULLS LAST
-        LIMIT 50
-        "#,
-            range.from,
-            range.to,
-            scope.scope.as_sql(),
-            scope.user_id_str(),
-        )
-        .fetch_all(&self.pool)
-        .await?;
-
-        Ok(rows
+    ) -> Result<Vec<SupplierCostRow>, RepoError> {
+        Ok(self
+            .core
+            .requests
+            .aggregate(
+                &scope.request_filter(range),
+                Some(AiRequestDimension::Provider),
+                None,
+                50,
+            )
+            .await?
             .into_iter()
-            .map(|r| SupplierCostRow {
-                label: r.label,
-                requests: r.requests,
-                tokens: r.tokens,
-                cost_microdollars: r.cost,
+            .map(|g| SupplierCostRow {
+                label: g.key,
+                requests: g.requests,
+                tokens: g.input_tokens + g.output_tokens,
+                cost_microdollars: g.cost_microdollars,
             })
             .collect())
     }
@@ -112,7 +87,7 @@ impl AnalyticsRepository {
         range: TimeRange,
         scope: &SiteScope,
         axis: ContainerAxis,
-    ) -> Result<Vec<ContainerUsageRow>, sqlx::Error> {
+    ) -> Result<Vec<ContainerUsageRow>, RepoError> {
         let rows = sqlx::query!(
             r#"
         SELECT

@@ -11,7 +11,7 @@ use std::collections::HashMap;
 
 use systemprompt::identifiers::{SessionId, UserId};
 
-use systemprompt_web_admin::test_support::SessionAnalysis;
+use systemprompt_web_admin::handlers::hooks_track::ai_summary_types::SessionAnalysis;
 use systemprompt_web_admin::types::session_analysis::{
     BestPracticeItem, EfficiencyMetrics, GoalOutcomeMapping,
 };

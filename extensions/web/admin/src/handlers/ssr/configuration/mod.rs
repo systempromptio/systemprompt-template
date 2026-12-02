@@ -25,7 +25,7 @@ use serde::Deserialize;
 
 use self::retention::RetentionView;
 use self::view::{ConfigKpiView, ConfigRowView, ConfigurationPageData};
-use crate::error::{AdminError, AdminHtmlResult};
+use crate::error::AdminHtmlResult;
 use crate::handlers::ssr::ssr_sync::{DOCS_URL, EXPORT_ZIP_URL};
 use crate::handlers::ssr::sync_plane::HashView;
 use crate::handlers::ssr::types::{BreadcrumbView, TabLinkView};
@@ -108,9 +108,7 @@ pub(crate) async fn configuration_page(
         user: user_ctx,
         marketplace: mkt_ctx,
     } = shell;
-    if !user_ctx.is_console {
-        return Err(AdminError::Forbidden("Admin access required.".to_owned()).into());
-    }
+    user_ctx.require_console()?;
     let sources = build_sources(&env);
     let active_root = env.active_services_root();
     let baked_root = env.baked_services_root();

@@ -1,0 +1,26 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT device_id AS \"device_id!\" FROM user_device_cert_validity\n                WHERE valid_until <= CURRENT_TIMESTAMP",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "device_id!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "user_device_cert_validity",
+            "name": "device_id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "55835dd327fe29c73b59aa0cd514c236abc8f41ec6ce991fee4b8073b214be6c"
+}

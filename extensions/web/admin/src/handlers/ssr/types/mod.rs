@@ -22,7 +22,7 @@ mod settings;
 mod sparkline;
 #[cfg(feature = "gateway")]
 mod svg_line;
-pub(crate) mod table;
+pub mod table;
 mod tabs;
 mod users;
 

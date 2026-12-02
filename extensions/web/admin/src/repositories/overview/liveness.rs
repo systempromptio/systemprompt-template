@@ -1,7 +1,7 @@
 //! Which MCP servers are alive, read from the session heartbeat.
 //!
 //! An MCP server does not report its own health; the sessions it holds do.
-//! `mcp_sessions.last_activity_at` moves whenever a client talks to a server,
+//! A session's last activity moves whenever a client talks to a server,
 //! so the most recent activity across a server's sessions is the closest thing
 //! to a heartbeat the instance has.
 //!
@@ -11,7 +11,7 @@
 //! today is not the same claim as a server that has fallen over, and the page
 //! must not make the second claim from the first's evidence.
 
-use crate::repositories::OverviewRepository;
+use crate::repositories::{OverviewRepository, RepoError};
 use chrono::{DateTime, Utc};
 use systemprompt::identifiers::McpServerId;
 
@@ -85,25 +85,16 @@ pub struct McpHeartbeatRow {
 }
 
 impl OverviewRepository {
-    pub async fn list_mcp_server_liveness(&self) -> Result<Vec<McpHeartbeatRow>, sqlx::Error> {
-        let rows = sqlx::query!(
-            r#"
-        SELECT s.mcp_server_id AS "server_id!: McpServerId",
-               MAX(s.last_activity_at) AS "last_heartbeat?",
-               COUNT(*) FILTER (WHERE s.status = 'active')::BIGINT AS "active_sessions!"
-        FROM mcp_sessions s
-        WHERE s.mcp_server_id IS NOT NULL
-        GROUP BY s.mcp_server_id
-        ORDER BY s.mcp_server_id
-        "#
-        )
-        .fetch_all(&self.pool)
-        .await?;
-        Ok(rows
+    pub async fn list_mcp_server_liveness(&self) -> Result<Vec<McpHeartbeatRow>, RepoError> {
+        Ok(self
+            .core
+            .mcp_sessions
+            .list_server_session_counts()
+            .await?
             .into_iter()
             .map(|row| McpHeartbeatRow {
                 server_id: row.server_id,
-                last_heartbeat: row.last_heartbeat,
+                last_heartbeat: row.last_activity_at,
                 active_sessions: row.active_sessions,
             })
             .collect())

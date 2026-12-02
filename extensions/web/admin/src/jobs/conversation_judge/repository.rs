@@ -2,9 +2,17 @@
 //! the reads a judge call needs. Discovery lives in `discovery.rs`. Every
 //! statement is bound; the job never interpolates.
 
+use std::sync::Arc;
+
 use chrono::{DateTime, Utc};
 use sqlx::PgPool;
-use systemprompt::identifiers::ContextId;
+use systemprompt::ai::repository::{
+    AiRequestAnalyticsRepository, AiRequestFilter, AiRequestRepository,
+};
+use systemprompt::database::Database;
+use systemprompt::identifiers::{ActorKindTag, ContextId};
+
+use crate::repositories::RepoError;
 
 use super::judge::Classification;
 use crate::jobs::JobError;
@@ -55,12 +63,28 @@ pub(super) struct SourceMeta {
 #[derive(Debug, Clone)]
 pub(super) struct ConversationJudgeRepository {
     pub(super) pool: PgPool,
+    pub(super) requests: AiRequestAnalyticsRepository,
+    pub(super) ai_requests: AiRequestRepository,
 }
 
 impl ConversationJudgeRepository {
-    pub(super) const fn new(pool: PgPool) -> Self {
-        Self { pool }
+    pub(super) fn new(pool: PgPool) -> Self {
+        let db = Arc::new(Database::from_pools(Arc::new(pool.clone()), None));
+        Self {
+            requests: AiRequestAnalyticsRepository::new(&db),
+            ai_requests: AiRequestRepository::new(&db),
+            pool,
+        }
     }
+
+    pub(super) fn context_filter(context_id: &ContextId) -> AiRequestFilter {
+        AiRequestFilter {
+            context_id: Some(context_id.clone()),
+            exclude_actor_kind: Some(ActorKindTag::Job),
+            ..AiRequestFilter::default()
+        }
+    }
+
 
     // Why: `manual_only` is the run with the profile's automatic switch off —
     // only rows a person asked for from the console are read.
@@ -111,8 +135,9 @@ impl ConversationJudgeRepository {
     ) -> Result<(), JobError> {
         let c = done.classification;
         // Why: the judge call's cost is settled by the gateway after the
-        // response returns, so it is read from ai_requests at write time and
-        // again by `update_judge_costs` on the next tick.
+        // response returns, so it is read at write time and again by
+        // `update_judge_costs` on the next tick.
+        let cost = self.request_cost(done.ai_request_id).await?;
         sqlx::query!(
             r#"UPDATE conversation_analyses
                SET status = 'classified', category = $3, summary = $4, tags = $5, skills_used = $6,
@@ -120,7 +145,7 @@ impl ConversationJudgeRepository {
                    source_request_count = $12, source_last_at = $13,
                    title = $14, completion = $15, completion_rationale = $16,
                    input_tokens = $17, output_tokens = $18, trigger = $19,
-                   cost_microdollars = (SELECT r.cost_microdollars FROM ai_requests r WHERE r.id = $11),
+                   cost_microdollars = $20,
                    classified_at = clock_timestamp(), lease_token = NULL, lease_until = NULL,
                    last_error = NULL, updated_at = clock_timestamp()
                WHERE context_id = $1 AND lease_token = $2"#,
@@ -142,7 +167,8 @@ impl ConversationJudgeRepository {
             c.completion_rationale,
             done.input_tokens,
             done.output_tokens,
-            done.trigger
+            done.trigger,
+            cost
         )
         .execute(&self.pool)
         .await?;
@@ -190,49 +216,21 @@ impl ConversationJudgeRepository {
         Ok(())
     }
 
-    // Why: settlement lands after the verdict row is written; this catches up
-    // the judge's own spend so the page can show what the label cost.
-    pub(super) async fn update_judge_costs(&self) -> Result<u64, JobError> {
-        let result = sqlx::query!(
-            r#"UPDATE conversation_analyses a
-               SET cost_microdollars = r.cost_microdollars
-               FROM ai_requests r
-               WHERE r.id = a.ai_request_id
-                 AND a.cost_microdollars IS DISTINCT FROM r.cost_microdollars
-                 AND a.classified_at >= now() - interval '1 day'"#
-        )
-        .execute(&self.pool)
-        .await?;
-        Ok(result.rows_affected())
-    }
-
-    // Why: what this job has spent on judge calls since UTC midnight.
-    pub(super) async fn get_job_spend_today(&self, job_name: &str) -> Result<i64, JobError> {
-        let spend = sqlx::query_scalar!(
-            r#"SELECT COALESCE(SUM(cost_microdollars), 0)::bigint AS "spend!"
-               FROM ai_requests
-               WHERE actor_kind = 'job' AND actor_id = $1
-                 AND created_at >= date_trunc('day', now() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC'"#,
-            job_name
-        )
-        .fetch_one(&self.pool)
-        .await?;
-        Ok(spend)
-    }
 
     // Why: `None` when the conversation has no non-job requests left to read.
     pub(super) async fn find_source_meta(
         &self,
         context_id: &ContextId,
     ) -> Result<Option<SourceMeta>, JobError> {
+        let fingerprint = self
+            .requests
+            .totals(&Self::context_filter(context_id))
+            .await
+            .map_err(RepoError::from)?;
         let row = sqlx::query!(
             r#"SELECT m.client_kind AS "client_kind!", m.model, m.turn_count AS "turn_count!",
                       m.tool_call_count AS "tool_call_count!", m.error_count AS "error_count!",
-                      m.first_at, m.last_at,
-                      (SELECT COUNT(*)::bigint FROM ai_requests ar
-                        WHERE ar.context_id = $1 AND ar.actor_kind <> 'job') AS "request_count!",
-                      (SELECT MAX(ar.created_at) FROM ai_requests ar
-                        WHERE ar.context_id = $1 AND ar.actor_kind <> 'job') AS "last_request_at"
+                      m.first_at, m.last_at
                FROM conversation_metrics_for(ARRAY[$1::text]) m"#,
             context_id.as_str()
         )
@@ -247,8 +245,8 @@ impl ConversationJudgeRepository {
             first_at: r.first_at,
             last_at: r.last_at,
             fingerprint: SourceFingerprint {
-                request_count: r.request_count,
-                last_at: r.last_request_at,
+                request_count: fingerprint.requests,
+                last_at: fingerprint.last_at,
             },
         }))
     }
@@ -259,15 +257,24 @@ impl ConversationJudgeRepository {
         &self,
         context_id: &ContextId,
     ) -> Result<Vec<String>, JobError> {
+        let filter = AiRequestFilter {
+            context_id: Some(context_id.clone()),
+            ..AiRequestFilter::default()
+        };
+        let Some(client_session) = self
+            .requests
+            .list(&filter, 1000, 0)
+            .await
+            .map_err(RepoError::from)?
+            .into_iter()
+            .find_map(|r| r.client_session_id)
+        else {
+            return Ok(Vec::new());
+        };
         let rows = sqlx::query_scalar!(
-            r#"SELECT s.skill AS "skill!"
-               FROM conversation_skill_uses s
-               WHERE s.client_session_id = (
-                   SELECT ar.client_session_id FROM ai_requests ar
-                   WHERE ar.context_id = $1 AND ar.client_session_id IS NOT NULL
-                   ORDER BY ar.created_at DESC LIMIT 1)
-               ORDER BY s.first_at"#,
-            context_id.as_str()
+            r#"SELECT skill AS "skill!" FROM conversation_skill_uses
+                WHERE client_session_id = $1 ORDER BY first_at"#,
+            client_session.as_str()
         )
         .fetch_all(&self.pool)
         .await?;

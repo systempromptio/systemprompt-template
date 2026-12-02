@@ -3,6 +3,7 @@
 //! inferred from a heartbeat.
 
 use crate::env::AdminEnv;
+use crate::error::{AdminError, AdminResult};
 
 #[cfg(feature = "mcp")]
 use std::sync::Arc;
@@ -198,7 +199,7 @@ async fn catalog_content(
     env: &AdminEnv,
     repos: &AdminRepositories,
     user_id: &UserId,
-) -> Option<Result<Vec<WorkspaceView>, String>> {
+) -> Option<AdminResult<Vec<WorkspaceView>>> {
     Some(included_content(env, repos, user_id).await)
 }
 
@@ -207,7 +208,7 @@ fn catalog_content(
     _env: &AdminEnv,
     _pool: &AdminRepositories,
     _user_id: &UserId,
-) -> std::future::Ready<Option<Result<Vec<WorkspaceView>, String>>> {
+) -> std::future::Ready<Option<AdminResult<Vec<WorkspaceView>>>> {
     std::future::ready(None)
 }
 
@@ -216,7 +217,7 @@ async fn included_content(
     env: &AdminEnv,
     repos: &AdminRepositories,
     user_id: &UserId,
-) -> Result<Vec<WorkspaceView>, String> {
+) -> AdminResult<Vec<WorkspaceView>> {
     let services = env.services();
     let root = crate::handlers::shared::get_services_path(env);
     let url = env.config().api_external_url.clone();
@@ -233,7 +234,7 @@ async fn included_content(
         &url,
     )
     .await
-    .map_err(|e| e.to_string())?;
+    .map_err(AdminError::internal)?;
     let (entries, _) = candidate.into_manifest_parts();
     let mut workspaces = Vec::new();
     for marketplace in entries.marketplaces {

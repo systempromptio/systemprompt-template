@@ -7,10 +7,12 @@
 //! server-side text filter, and the MCP status a declaration plus a heartbeat
 //! resolve to.
 
-use systemprompt_web_admin::repositories::overview::liveness::HEARTBEAT_INTERVAL_SECS;
-use systemprompt_web_admin::test_support::{
-    SortColumn, direction, matches, preserved_search, sort_headers, status_of,
+use systemprompt_web_admin::handlers::catalog::mcp::status_of;
+use systemprompt_web_admin::handlers::catalog::sorting::{
+    direction, matches, preserved_search, sort_headers,
 };
+use systemprompt_web_admin::handlers::ssr::types::table::SortColumn;
+use systemprompt_web_admin::repositories::overview::liveness::HEARTBEAT_INTERVAL_SECS;
 
 fn columns() -> Vec<SortColumn> {
     vec![

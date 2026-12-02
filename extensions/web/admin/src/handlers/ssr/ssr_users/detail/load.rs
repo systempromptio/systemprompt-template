@@ -238,7 +238,7 @@ async fn load_conversation_usage(repos: &AdminRepositories, user_id: &UserId) ->
     }
 }
 
-fn warn_empty<T>(res: Result<Vec<T>, sqlx::Error>, what: &'static str) -> Vec<T> {
+fn warn_empty<T, E: std::fmt::Display>(res: Result<Vec<T>, E>, what: &'static str) -> Vec<T> {
     res.inspect_err(|e| tracing::warn!(error = %e, panel = what, "user detail: panel unavailable"))
         .unwrap_or_default()
 }

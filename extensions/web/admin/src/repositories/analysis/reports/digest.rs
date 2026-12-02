@@ -175,7 +175,7 @@ impl AnalysisRepository {
     }
 }
 
-use systemprompt_web_shared::format::format_cost as usd;
+use crate::format::format_cost as usd;
 
 fn score(avg: Option<f64>) -> String {
     avg.map_or_else(|| "n/a".to_owned(), |v| format!("{v:.0}"))

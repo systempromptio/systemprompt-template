@@ -3,7 +3,8 @@
 //! person was "signed into automatically".
 
 use systemprompt::manifest::services::ServicesConfig;
-use systemprompt_web_admin::test_support::{Connection, connector_card};
+use systemprompt_web_admin::handlers::ssr::ssr_connectors_cards::card as connector_card;
+use systemprompt_web_admin::services::connector_accounts::Connection;
 
 fn control_plane(entitled: bool) -> Connection {
     Connection {

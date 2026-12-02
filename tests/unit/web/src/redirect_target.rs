@@ -1,7 +1,7 @@
 //! A sign-in `redirect` is a path on this origin and nothing else: a form a
 //! browser would resolve to another host is refused, never rewritten.
 
-use systemprompt_web_shared::redirect::same_origin_path;
+use systemprompt_web_admin::redirect::same_origin_path;
 
 #[test]
 fn a_path_on_this_origin_is_kept_with_its_query_and_fragment() {

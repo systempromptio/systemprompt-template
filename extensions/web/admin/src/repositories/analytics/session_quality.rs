@@ -6,7 +6,7 @@
 //! holds: everything else on that page counts what happened, not whether it
 //! worked.
 
-use crate::repositories::AnalyticsRepository;
+use crate::repositories::{AnalyticsRepository, RepoError};
 use chrono::{DateTime, Utc};
 use systemprompt::identifiers::{SessionId, UserId};
 
@@ -45,7 +45,7 @@ impl AnalyticsRepository {
     pub async fn find_session_analysis(
         &self,
         session_id: &SessionId,
-    ) -> Result<Option<SessionAnalysisSummary>, sqlx::Error> {
+    ) -> Result<Option<SessionAnalysisSummary>, RepoError> {
         let row = sqlx::query!(
             r#"SELECT
                title             AS "title!",
@@ -98,24 +98,29 @@ impl AnalyticsRepository {
     pub async fn list_session_ratings(
         &self,
         session_id: &SessionId,
-    ) -> Result<Vec<SessionRatingRow>, sqlx::Error> {
-        sqlx::query_as!(
+    ) -> Result<Vec<SessionRatingRow>, RepoError> {
+        let mut rows = sqlx::query_as!(
             SessionRatingRow,
             r#"SELECT
-               r.user_id      AS "user_id!: UserId",
-               u.display_name AS "display_name?",
-               r.rating       AS "rating!",
-               r.outcome      AS "outcome!",
-               r.notes        AS "notes!",
-               r.created_at   AS "created_at!"
-           FROM session_ratings r
-           LEFT JOIN users u ON u.id = r.user_id
-           WHERE r.session_id = $1
-           ORDER BY r.created_at DESC
+               user_id      AS "user_id!: UserId",
+               NULL::TEXT   AS "display_name?",
+               rating       AS "rating!",
+               outcome      AS "outcome!",
+               notes        AS "notes!",
+               created_at   AS "created_at!"
+           FROM session_ratings
+           WHERE session_id = $1
+           ORDER BY created_at DESC
            LIMIT 50"#,
             session_id.as_str(),
         )
         .fetch_all(&self.pool)
-        .await
+        .await?;
+        let ids: Vec<UserId> = rows.iter().map(|r| r.user_id.clone()).collect();
+        let users = self.core.users_by_id(&ids).await?;
+        for row in &mut rows {
+            row.display_name = users.get(&row.user_id).and_then(|u| u.display_name.clone());
+        }
+        Ok(rows)
     }
 }

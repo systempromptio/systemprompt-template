@@ -10,8 +10,9 @@
 //! `repositories::overview::liveness::liveness_state`, and the MCP pages call
 //! it with the heartbeat that module reads. One rule, one interval, two pages.
 
-use crate::repositories::McpRepository;
+use crate::repositories::{McpRepository, RepoError};
 use systemprompt::identifiers::{McpServerId, SessionId, UserId};
+use systemprompt::mcp::repository::McpSessionStatus;
 
 #[derive(Debug, Clone)]
 pub struct McpSessionPrincipalCount {
@@ -26,23 +27,12 @@ impl McpRepository {
     // server nothing has authenticated through.
     pub async fn list_mcp_session_principal_counts(
         &self,
-    ) -> Result<Vec<McpSessionPrincipalCount>, sqlx::Error> {
-        let rows = sqlx::query!(
-            r#"SELECT
-             s.mcp_server_id AS "server_id!: McpServerId",
-             COUNT(*) FILTER (
-                 WHERE s.user_id IS NOT NULL AND s.status = 'active' AND s.expires_at > NOW()
-             )::BIGINT AS "bound_sessions!",
-             COUNT(DISTINCT s.user_id)::BIGINT AS "distinct_users!"
-           FROM mcp_sessions s
-          WHERE s.mcp_server_id IS NOT NULL
-          GROUP BY s.mcp_server_id
-          ORDER BY s.mcp_server_id"#
-        )
-        .fetch_all(&self.pool)
-        .await?;
-
-        Ok(rows
+    ) -> Result<Vec<McpSessionPrincipalCount>, RepoError> {
+        Ok(self
+            .core
+            .mcp_sessions
+            .list_server_session_counts()
+            .await?
             .into_iter()
             .map(|r| McpSessionPrincipalCount {
                 server_id: r.server_id,
@@ -52,30 +42,31 @@ impl McpRepository {
             .collect())
     }
 
-    // Why: The most recently active sessions attached to one server.
     pub async fn list_mcp_sessions_for_server(
         &self,
         server_id: &McpServerId,
         limit: i64,
-    ) -> Result<Vec<McpSessionRow>, sqlx::Error> {
-        sqlx::query_as!(
-            McpSessionRow,
-            r#"SELECT
-             s.session_id AS "session_id!: SessionId",
-             s.user_id AS "user_id?: UserId",
-             s.status AS "status!",
-             s.created_at AS "created_at!",
-             s.last_activity_at AS "last_activity_at!",
-             s.expires_at AS "expires_at!"
-           FROM mcp_sessions s
-          WHERE s.mcp_server_id = $1
-          ORDER BY s.last_activity_at DESC
-          LIMIT $2"#,
-            server_id.as_str(),
-            limit
-        )
-        .fetch_all(&self.pool)
-        .await
+    ) -> Result<Vec<McpSessionRow>, RepoError> {
+        Ok(self
+            .core
+            .mcp_sessions
+            .list_for_server(server_id, limit)
+            .await?
+            .into_iter()
+            .map(|s| McpSessionRow {
+                session_id: s.session_id,
+                user_id: s.user_id,
+                status: match s.status {
+                    McpSessionStatus::Active => "active",
+                    McpSessionStatus::Closed => "closed",
+                    McpSessionStatus::Expired => "expired",
+                }
+                .to_owned(),
+                created_at: s.created_at,
+                last_activity_at: s.last_activity_at,
+                expires_at: s.expires_at,
+            })
+            .collect())
     }
 }
 

@@ -11,7 +11,8 @@ use systemprompt_web_admin::authz::connector::connector_rule_type;
 use systemprompt_web_admin::authz::subject_attributes_for;
 use systemprompt_web_admin::marketplace_filter::TemplateMarketplaceFilter;
 use systemprompt_web_admin::repositories::users::connector_accounts as accounts;
-use systemprompt_web_admin::test_support::{Connection, NotReady, get_connections};
+use systemprompt_web_admin::services::connector_accounts::{Connection, get_connections};
+use systemprompt_web_admin::services::connector_readiness::NotReady;
 
 use template_test_common::TempDb;
 use template_test_common::env::{EnvFixture, services_config};

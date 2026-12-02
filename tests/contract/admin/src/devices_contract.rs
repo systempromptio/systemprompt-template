@@ -317,7 +317,7 @@ async fn revoking_a_certificate_that_is_not_yours_is_a_404() {
         ))
         .await;
     assert_eq!(status, StatusCode::NOT_FOUND, "unknown cert: {body}");
-    assert_eq!(parse(&body)["error"], "cert not found");
+    assert_eq!(parse(&body)["message"], "cert not found");
 
     db.cleanup().await;
 }

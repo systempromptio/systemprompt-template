@@ -29,9 +29,7 @@ pub(crate) async fn decide_withdrawal(
     headers: HeaderMap,
     Form(form): Form<WithdrawalForm>,
 ) -> AdminHtmlResult<impl IntoResponse> {
-    if !user.is_admin {
-        return Err(AdminError::Forbidden("Administrator review required".to_owned()).into());
-    }
+    user.require_admin()?;
     require_write_origin(&env, &headers)?;
     managed
         .repository
@@ -64,9 +62,7 @@ pub(crate) async fn review(
     headers: HeaderMap,
     Form(form): Form<ReviewForm>,
 ) -> AdminHtmlResult<impl IntoResponse> {
-    if !user.is_admin {
-        return Err(AdminError::Forbidden("Administrator review required".to_owned()).into());
-    }
+    user.require_admin()?;
     require_write_origin(&env, &headers)?;
     let action = match form.action.as_str() {
         "initial_adoption" => PublicationAction::InitialAdoption,

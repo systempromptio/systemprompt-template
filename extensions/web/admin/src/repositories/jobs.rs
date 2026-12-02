@@ -1,48 +1,48 @@
 //! Scheduled job records surfaced on the governance pages.
-use systemprompt::identifiers::{JobName, ScheduledJobId};
+use systemprompt::identifiers::JobName;
 
 use chrono::{DateTime, Utc};
 
-use crate::repositories::JobsRepository;
+use crate::repositories::{JobsRepository, RepoError};
 use crate::types::JobSummary;
 
 impl JobsRepository {
-    pub async fn list_jobs(&self) -> Result<Vec<JobSummary>, sqlx::Error> {
-        sqlx::query_as!(
-            JobSummary,
-            r#"
-        SELECT
-            id AS "id!: ScheduledJobId",
-            job_name AS "job_name!: JobName",
-            schedule,
-            enabled,
-            last_run,
-            next_run,
-            last_status,
-            last_error,
-            run_count,
-            created_at,
-            updated_at
-        FROM scheduled_jobs
-        ORDER BY job_name
-        "#,
-        )
-        .fetch_all(&self.pool)
-        .await
+    pub async fn list_jobs(&self) -> Result<Vec<JobSummary>, RepoError> {
+        Ok(self
+            .core
+            .jobs
+            .list_jobs()
+            .await?
+            .into_iter()
+            .map(|j| JobSummary {
+                id: j.id,
+                job_name: j.job_name,
+                schedule: j.schedule,
+                enabled: j.enabled,
+                last_run: j.last_run,
+                next_run: j.next_run,
+                last_status: j.last_status,
+                last_error: j.last_error,
+                run_count: j.run_count,
+                created_at: j.created_at,
+                updated_at: j.updated_at,
+            })
+            .collect())
     }
 
-    pub async fn find_job_run(&self, job_name: &str) -> Result<Option<JobRunSummary>, sqlx::Error> {
-        sqlx::query_as!(
-            JobRunSummary,
-            r"
-        SELECT last_run, next_run, last_status, last_error, last_message
-        FROM scheduled_jobs
-        WHERE job_name = $1
-        ",
-            job_name
-        )
-        .fetch_optional(&self.pool)
-        .await
+    pub async fn find_job_run(&self, job_name: &str) -> Result<Option<JobRunSummary>, RepoError> {
+        Ok(self
+            .core
+            .jobs
+            .find_job(&JobName::new(job_name))
+            .await?
+            .map(|j| JobRunSummary {
+                last_run: j.last_run,
+                next_run: j.next_run,
+                last_status: j.last_status,
+                last_error: j.last_error,
+                last_message: j.last_message,
+            }))
     }
 }
 

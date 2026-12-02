@@ -181,7 +181,7 @@ Every console table carries one **Export** button. Without JavaScript it downloa
 
 The file is served from `GET /admin/export/{dataset}` with the page's own filters in the query string, plus `format=`, `columns=` and the window (`preset=`/`from=`/`to=`, `days=` or `month=YYYY-MM`, per table); `GET /admin/export/{dataset}/preview` answers the counts. A personal access token (`Authorization: Bearer sp-live-…`) is accepted on these two routes in place of a browser session, so CI can pull figures without a console login; it reads exactly what its owner could export and is refused everywhere else. "My conversations" (`history`) is the one table every signed-in person may export; the rest need a console seat.
 
-The older per-page CSV URLs (`/admin/requests.csv`, `/admin/analytics/cost.csv`, `/admin/governance/warnings.csv`, `/admin/governance/secrets.csv`, `/admin/reports/customer.csv`, `/admin/reports/internal.csv`) still answer, served by the same export handler, so scheduled finance pulls keep working.
+The older per-page CSV URLs (`/admin/requests.csv`, `/admin/analytics/cost.csv`, `/admin/governance/warnings.csv`, `/admin/governance/secrets.csv`, `/admin/reports/customer.csv`, `/admin/reports/internal.csv`) are gone. Point a scheduled pull at the dataset that replaced each one, with `format=csv`: `requests`, `analytics-cost-containers` (or `analytics-cost-providers` for the internal view), `governance-decisions`, `governance-secrets`, `report-customer-users` (`-projects`, `-models`) and `report-internal-providers` (`-models`).
 
 ---
 

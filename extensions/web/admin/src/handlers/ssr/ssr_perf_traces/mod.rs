@@ -4,7 +4,6 @@
 //! shared time-range + identity-filter-ribbon URL contract. Each row links to
 //! the per-trace waterfall at `/admin/traces/{session_id}`.
 
-use crate::error::AdminError;
 use std::sync::Arc;
 
 use axum::extract::{Extension, Query, State};
@@ -62,9 +61,7 @@ pub(crate) async fn perf_traces_page(
     State(repos): State<Arc<AdminRepositories>>,
     Query(query): Query<TraceListQuery>,
 ) -> AdminHtmlResult<Response> {
-    if !user_ctx.is_console {
-        return Err(AdminError::Forbidden("Admin access required.".to_owned()).into());
-    }
+    user_ctx.require_console()?;
 
     let range = parse_time_range(&TimeRangeQuery {
         from: query.from.clone(),

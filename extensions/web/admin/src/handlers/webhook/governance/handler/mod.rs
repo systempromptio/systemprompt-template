@@ -187,6 +187,7 @@ pub(crate) async fn govern_tool_use(
         plugin_id,
         users: &users,
         headers: &headers,
+        tasks: env.tasks(),
     };
 
     let principal = match authenticate_request(&env, &headers, &denial_params).await {

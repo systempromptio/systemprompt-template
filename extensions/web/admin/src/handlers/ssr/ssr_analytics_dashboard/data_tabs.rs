@@ -155,7 +155,7 @@ pub(super) async fn load_cost(repos: &AdminRepositories, plan: &TabPlan<'_>) -> 
     }
 }
 
-fn unwrap_paged<T>(res: Result<(Vec<T>, i64), sqlx::Error>, what: &'static str) -> (Vec<T>, i64) {
+fn unwrap_paged<T, E: std::fmt::Display>(res: Result<(Vec<T>, i64), E>, what: &'static str) -> (Vec<T>, i64) {
     res.unwrap_or_else(|e| {
         tracing::warn!(error = %e, query = what, "paged dashboard query failed");
         (Vec::new(), 0)

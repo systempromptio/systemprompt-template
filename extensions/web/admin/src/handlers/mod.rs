@@ -7,7 +7,7 @@ pub(crate) mod access_control;
 pub(crate) mod approvals;
 pub(crate) mod bridge_whoami;
 #[cfg(feature = "mcp")]
-pub(crate) mod catalog;
+pub mod catalog;
 #[cfg(feature = "mcp")]
 pub(crate) mod connector_reprovision;
 pub(crate) mod devices;
@@ -19,7 +19,7 @@ pub(crate) mod gateway_access;
 pub(crate) mod gateway_catalog;
 pub(crate) mod groups;
 #[cfg(feature = "agents")]
-pub(crate) mod hooks_track;
+pub mod hooks_track;
 mod jobs;
 #[cfg(feature = "mcp")]
 pub(crate) mod managed_resources;
@@ -38,7 +38,7 @@ pub(crate) mod self_service;
 pub(crate) mod session_cookie;
 pub(crate) mod share;
 pub(crate) mod shared;
-pub(crate) mod ssr;
+pub mod ssr;
 pub(crate) mod sync;
 mod user_sessions;
 mod users;

@@ -13,7 +13,7 @@ use helpers_logic::{
     AddHelper, EqHelper, GtHelper, NavActiveHelper, NavStateHelper, NotHelper, SubHelper,
 };
 
-pub fn register_helpers(hbs: &mut handlebars::Handlebars<'static>) {
+pub fn register_helpers(hbs: &mut handlebars::Handlebars<'static>, css_manifest: &std::path::Path) {
     hbs.register_helper("formatDate", Box::new(FormatDateHelper));
     hbs.register_helper("formatNumber", Box::new(FormatNumberHelper));
     hbs.register_helper("relativeTime", Box::new(RelativeTimeHelper));
@@ -26,7 +26,10 @@ pub fn register_helpers(hbs: &mut handlebars::Handlebars<'static>) {
     hbs.register_helper("toUpperCase", Box::new(ToUpperCaseHelper));
     hbs.register_helper("default", Box::new(DefaultHelper));
     hbs.register_helper("governanceColor", Box::new(GovernanceColorHelper));
-    hbs.register_helper("css_version", Box::new(CssVersionHelper));
+    hbs.register_helper(
+        "css_version",
+        Box::new(CssVersionHelper::from_manifest(css_manifest)),
+    );
     hbs.register_helper("navState", Box::new(NavStateHelper));
     hbs.register_helper("eq", Box::new(EqHelper));
     hbs.register_helper("gt", Box::new(GtHelper));

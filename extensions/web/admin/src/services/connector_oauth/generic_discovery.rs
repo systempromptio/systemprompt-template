@@ -107,17 +107,17 @@ pub(super) async fn bounded_json<T: serde::de::DeserializeOwned>(
     while let Some(chunk) = response
         .chunk()
         .await
-        .map_err(|_redacted_error| AdminError::Upstream("OAuth response interrupted".into()))?
+        .map_err(|_redacted_error| AdminError::Unavailable("OAuth response interrupted".into()))?
     {
         if bytes.len() + chunk.len() > 65_536 {
-            return Err(AdminError::Upstream(
+            return Err(AdminError::Unavailable(
                 "OAuth metadata exceeds size limit".into(),
             ));
         }
         bytes.extend_from_slice(&chunk);
     }
     serde_json::from_slice(&bytes)
-        .map_err(|_redacted_error| AdminError::Upstream("Invalid OAuth metadata".into()))
+        .map_err(|_redacted_error| AdminError::Unavailable("Invalid OAuth metadata".into()))
 }
 
 pub(super) async fn metadata(

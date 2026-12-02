@@ -13,14 +13,14 @@ impl ProjectsRepository {
     pub async fn list_project_members(
         &self,
         project_id: &ProjectId,
-    ) -> Result<Vec<ProjectMemberRow>, sqlx::Error> {
-        sqlx::query_as!(
+    ) -> Result<Vec<ProjectMemberRow>, crate::repositories::RepoError> {
+        let mut rows = sqlx::query_as!(
             ProjectMemberRow,
             r#"
         SELECT
             pm.user_id AS "user_id!: UserId",
-            u.display_name AS "display_name?",
-            u.email AS "email?",
+            NULL::TEXT AS "display_name?",
+            NULL::TEXT AS "email?",
             ARRAY_AGG(DISTINCT pm.source) AS "sources!",
             COALESCE(
                 ARRAY_AGG(DISTINCT pm.source_ad_group)
@@ -29,17 +29,26 @@ impl ProjectsRepository {
             ) AS "source_ad_groups!",
             MIN(pm.valid_until) FILTER (WHERE pm.source = 'manual') AS "valid_until?"
         FROM project_members pm
-        JOIN users u ON u.id = pm.user_id
         WHERE pm.project_id = $1
           AND pm.revoked_at IS NULL AND pm.valid_from <= CURRENT_TIMESTAMP
           AND (pm.valid_until IS NULL OR pm.valid_until > CURRENT_TIMESTAMP)
-        GROUP BY pm.user_id, u.display_name, u.email
-        ORDER BY u.display_name NULLS LAST, pm.user_id
+        GROUP BY pm.user_id
         "#,
             project_id.as_str()
         )
         .fetch_all(&self.pool)
-        .await
+        .await?;
+        crate::repositories::attach_member_identity(
+            &self.core,
+            &mut rows,
+            |r| &r.user_id,
+            |r, u| {
+                r.display_name.clone_from(&u.display_name);
+                r.email = Some(u.email.clone());
+            },
+        )
+        .await?;
+        Ok(rows)
     }
 
     pub async fn list_project_ids_for_user(
@@ -134,7 +143,7 @@ impl ProjectsRepository {
         &self,
         user_id: &UserId,
         ad_groups: &[String],
-    ) -> Result<(), sqlx::Error> {
+    ) -> Result<(), crate::repositories::RepoError> {
         let mut tx = self.pool.begin().await?;
         sqlx::query!(
             "DELETE FROM project_members WHERE user_id = $1 AND source = 'adfs'",
@@ -154,6 +163,7 @@ impl ProjectsRepository {
         tx.commit().await?;
         crate::repositories::ScopeRepository {
             pool: self.pool.clone(),
+            core: std::sync::Arc::clone(&self.core),
         }
         .recompute_scope_defaults_for_user(user_id)
         .await?;

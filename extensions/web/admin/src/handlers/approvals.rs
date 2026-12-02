@@ -7,9 +7,11 @@
 //! because the verb is the whole payload and a mistyped `{"status":"aprove"}`
 //! should not be able to reach a 200.
 //!
-//! The write is conditional on the row still being pending, so two approvers
-//! racing the same queue produce one decision and one 409. Overwriting the
-//! first would be the single worst failure this table exists to prevent.
+//! The write is conditional on the row still being pending and unexpired, so
+//! two approvers racing the same queue produce one decision and one 409, and
+//! a hold past its deadline answers 409 `already expired`. Overwriting the
+//! first decision would be the single worst failure this table exists to
+//! prevent.
 
 use std::sync::Arc;
 use systemprompt::identifiers::CallId;
@@ -65,21 +67,7 @@ async fn decide(
     Query(query): Query<DecideQuery>,
     status: &'static str,
 ) -> AdminResult<Response> {
-    if !user_ctx.is_admin {
-        return Err(AdminError::Forbidden("Admin access required".to_owned()));
-    }
-
-    let Some(row) = repos.governance.find_approval(&call_id).await? else {
-        return Err(AdminError::NotFound(format!(
-            "No approval request {call_id}"
-        )));
-    };
-    if !row.is_actionable() {
-        return Err(AdminError::Conflict(format!(
-            "Request {call_id} is already {}",
-            row.effective_status()
-        )));
-    }
+    user_ctx.require_admin()?;
 
     let note = query
         .note
@@ -101,12 +89,15 @@ async fn decide(
         )
         .await?;
 
-    // Why: zero rows means another approver decided it between the read above
-    // and this write. The loser is told so rather than being shown a success
-    // for a decision that is not theirs.
     if changed == 0 {
+        let row = repos
+            .governance
+            .find_approval(&call_id)
+            .await?
+            .ok_or_else(|| AdminError::NotFound(format!("No approval request {call_id}")))?;
         return Err(AdminError::Conflict(format!(
-            "Request {call_id} was decided by someone else"
+            "Request {call_id} is already {}",
+            row.effective_status()
         )));
     }
 

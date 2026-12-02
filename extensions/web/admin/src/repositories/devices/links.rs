@@ -12,9 +12,13 @@
 //! bridge that never linked. They are read per person, because a code has no
 //! identity of its own: five rows for one name say nothing five times.
 
-use crate::repositories::DevicesRepository;
+use std::collections::HashMap;
+
 use chrono::{DateTime, Utc};
 use systemprompt::identifiers::UserId;
+
+use super::{sort_page, user_ids};
+use crate::repositories::{DevicesRepository, RepoError};
 
 #[derive(Debug, Clone)]
 pub struct PendingLinkRow {
@@ -41,64 +45,67 @@ impl DevicesRepository {
         dir: &str,
         limit: i64,
         offset: i64,
-    ) -> Result<(Vec<LinkUserRow>, i64), sqlx::Error> {
-        let rows = sqlx::query_as!(
-            LinkUserRow,
-            r#"SELECT c.user_id AS "user_id!: UserId", u.name AS "user_name!",
-                  COUNT(*) AS "total!",
-                  COUNT(*) FILTER (WHERE c.expires_at >= NOW()) AS "pending!",
-                  MAX(c.created_at) AS "newest_created_at!",
-                  MAX(c.expires_at) AS "latest_expires_at!"
-             FROM bridge_exchange_codes c
-             JOIN users u ON u.id = c.user_id
-            WHERE c.consumed_at IS NULL
-            GROUP BY c.user_id, u.name
-            ORDER BY
-              CASE WHEN $2::TEXT = 'desc' THEN
-                CASE $1::TEXT WHEN 'expires' THEN EXTRACT(EPOCH FROM MAX(c.expires_at))
-                        ELSE EXTRACT(EPOCH FROM MAX(c.created_at)) END
-              END DESC NULLS LAST,
-              CASE WHEN $2::TEXT = 'asc' THEN
-                CASE $1::TEXT WHEN 'expires' THEN EXTRACT(EPOCH FROM MAX(c.expires_at))
-                        ELSE EXTRACT(EPOCH FROM MAX(c.created_at)) END
-              END ASC NULLS LAST,
-              c.user_id
-            LIMIT $3 OFFSET $4"#,
-            sort,
-            dir,
-            limit,
-            offset,
-        )
-        .fetch_all(&self.pool)
-        .await?;
-
-        let total = sqlx::query_scalar!(
-            r#"SELECT COUNT(DISTINCT user_id) AS "total!"
-             FROM bridge_exchange_codes
-            WHERE consumed_at IS NULL"#
-        )
-        .fetch_one(&self.pool)
-        .await?;
-
-        Ok((rows, total))
+    ) -> Result<(Vec<LinkUserRow>, i64), RepoError> {
+        let now = Utc::now();
+        let mut by_user: HashMap<UserId, (i64, i64, DateTime<Utc>, DateTime<Utc>)> = HashMap::new();
+        for code in self.core.oauth.list_pending_exchange_codes(None).await? {
+            let entry =
+                by_user
+                    .entry(code.user_id)
+                    .or_insert((0, 0, code.created_at, code.expires_at));
+            entry.0 += 1;
+            entry.1 += i64::from(code.expires_at >= now);
+            entry.2 = entry.2.max(code.created_at);
+            entry.3 = entry.3.max(code.expires_at);
+        }
+        let ids: Vec<UserId> = by_user.keys().cloned().collect();
+        let names = self.core.user_names(&ids).await?;
+        let rows: Vec<LinkUserRow> = by_user
+            .into_iter()
+            .filter_map(|(user_id, (total, pending, newest, latest))| {
+                Some(LinkUserRow {
+                    user_name: names.get(&user_id)?.clone(),
+                    user_id,
+                    total,
+                    pending,
+                    newest_created_at: newest,
+                    latest_expires_at: latest,
+                })
+            })
+            .collect();
+        let key = |r: &LinkUserRow| {
+            Some(if sort == "expires" {
+                r.latest_expires_at
+            } else {
+                r.newest_created_at
+            })
+        };
+        Ok(sort_page(
+            rows,
+            key,
+            |r| &r.user_id,
+            dir != "asc",
+            (limit, offset),
+        ))
     }
 
     pub async fn list_pending_links_for_users(
         &self,
-        user_ids: &[String],
-    ) -> Result<Vec<PendingLinkRow>, sqlx::Error> {
-        sqlx::query_as!(
-            PendingLinkRow,
-            r#"SELECT c.user_id AS "user_id!: UserId", c.created_at AS "created_at!",
-                  c.expires_at AS "expires_at!",
-                  (c.expires_at < NOW()) AS "is_expired!"
-             FROM bridge_exchange_codes c
-            WHERE c.consumed_at IS NULL
-              AND c.user_id = ANY($1::TEXT[])
-            ORDER BY c.user_id, c.created_at DESC, c.code_hash"#,
-            user_ids,
-        )
-        .fetch_all(&self.pool)
-        .await
+        user_ids_in: &[String],
+    ) -> Result<Vec<PendingLinkRow>, RepoError> {
+        let now = Utc::now();
+        Ok(self
+            .core
+            .oauth
+            .list_pending_exchange_codes(Some(&user_ids(user_ids_in)))
+            .await?
+            .into_iter()
+            .map(|c| PendingLinkRow {
+                is_expired: c.expires_at < now,
+                user_id: c.user_id,
+                created_at: c.created_at,
+                expires_at: c.expires_at,
+            })
+            .collect())
     }
 }

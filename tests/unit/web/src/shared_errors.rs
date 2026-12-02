@@ -4,7 +4,7 @@
 //! infrastructure failure into one opaque internal error.
 
 use systemprompt::traits::ExtensionError;
-use systemprompt_web_shared::error::{BlogError, InfraError, MarketplaceError};
+use systemprompt_web_shared::error::{InfraError, MarketplaceError};
 
 fn io_error() -> std::io::Error {
     std::io::Error::new(std::io::ErrorKind::NotFound, "missing file")
@@ -85,40 +85,4 @@ fn marketplace_error_is_retryable_only_through_a_retryable_infra_cause() {
     assert!(MarketplaceError::from(io_error()).is_retryable());
     assert!(!MarketplaceError::from(json_error()).is_retryable());
     assert!(!MarketplaceError::Internal("boom".to_owned()).is_retryable());
-}
-
-#[test]
-fn blog_error_codes_and_statuses_split_not_found_from_invalid() {
-    assert_eq!(
-        BlogError::DatabaseNotPostgres.code(),
-        "DATABASE_NOT_POSTGRES"
-    );
-    assert_eq!(BlogError::DatabaseNotPostgres.status().as_u16(), 500);
-    assert_eq!(
-        BlogError::ContentNotFound("slug".to_owned()).code(),
-        "CONTENT_NOT_FOUND"
-    );
-    assert_eq!(
-        BlogError::LinkNotFound("abc".to_owned()).status().as_u16(),
-        404
-    );
-    assert_eq!(
-        BlogError::InvalidRequest("nope".to_owned())
-            .status()
-            .as_u16(),
-        400
-    );
-    assert_eq!(
-        BlogError::Validation("nope".to_owned()).code(),
-        "VALIDATION_ERROR"
-    );
-    assert_eq!(BlogError::Parse("nope".to_owned()).status().as_u16(), 400);
-}
-
-#[test]
-fn blog_error_retryability_follows_its_infra_cause() {
-    assert!(BlogError::from(io_error()).is_retryable());
-    assert!(!BlogError::from(json_error()).is_retryable());
-    assert!(!BlogError::DatabaseNotPostgres.is_retryable());
-    assert_eq!(BlogError::from(json_error()).code(), "JSON_ERROR");
 }

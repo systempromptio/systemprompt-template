@@ -13,7 +13,7 @@ use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
 
 use crate::activity::{ActivityEntity, NewActivity};
-use crate::error::{AdminError, AdminResult};
+use crate::error::AdminResult;
 use crate::repositories::AdminRepositories;
 use crate::types::{CreateUserRequest, UserContext};
 
@@ -30,30 +30,24 @@ pub(crate) async fn create_user_handler(
     Extension(user_ctx): Extension<UserContext>,
     Json(body): Json<CreateUserRequest>,
 ) -> AdminResult<Response> {
-    if !user_ctx.is_admin {
-        return Err(AdminError::Forbidden("Admin access required".to_owned()));
-    }
+    user_ctx.require_admin()?;
     let user = repos.users.create_user(&body).await?;
 
     let invite_note = sign_in_note();
 
-    let p = Arc::clone(&repos);
-    let uid = user_ctx.user_id.clone();
-    let new_user_id = user.user_id.clone();
     let name = user
         .display_name
-        .clone()
-        .unwrap_or_else(|| user.user_id.as_str().to_owned());
-    tokio::spawn(async move {
-        p.users
-            .record(NewActivity::entity_created(
-                &uid,
-                ActivityEntity::User,
-                new_user_id.as_str(),
-                &name,
-            ))
-            .await;
-    });
+        .as_deref()
+        .unwrap_or_else(|| user.user_id.as_str());
+    repos
+        .users
+        .record(NewActivity::entity_created(
+            &user_ctx.user_id,
+            ActivityEntity::User,
+            user.user_id.as_str(),
+            name,
+        ))
+        .await;
     Ok((
         StatusCode::CREATED,
         Json(CreatedUserResponse { user, invite_note }),

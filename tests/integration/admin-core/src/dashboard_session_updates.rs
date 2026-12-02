@@ -9,7 +9,7 @@
 
 use systemprompt::identifiers::SessionId;
 
-use systemprompt_web_admin::test_support::SessionAnalysis;
+use systemprompt_web_admin::handlers::hooks_track::ai_summary_types::SessionAnalysis;
 
 use template_test_common::TempDb;
 use template_test_common::seed::{

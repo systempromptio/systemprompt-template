@@ -72,9 +72,7 @@ pub(crate) async fn page(
     State(repos): State<Arc<AdminRepositories>>,
     Path(context_id): Path<String>,
 ) -> AdminHtmlResult<Response> {
-    if !shell.user.is_console {
-        return Err(AdminError::Forbidden("Console access required".into()).into());
-    }
+    shell.user.require_console()?;
     let context_id = parse_context(&context_id)?;
     let facts = load_visible(&repos, &shell.user, &context_id).await?;
     let session = facts.client_session_id.as_deref();
@@ -130,9 +128,7 @@ pub(crate) async fn judge_now(
     Form(form): Form<JudgeNowForm>,
 ) -> AdminHtmlResult<Redirect> {
     let Console { env, page: shell } = console;
-    if !shell.user.is_console {
-        return Err(AdminError::Forbidden("Console access required".into()).into());
-    }
+    shell.user.require_console()?;
     crate::handlers::shared::require_write_origin(&env, &headers)?;
     let context_id = parse_context(&context_id)?;
     load_visible(&repos, &shell.user, &context_id).await?;

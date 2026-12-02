@@ -1,6 +1,7 @@
-//! What changed between two marketplace versions, read from their stored
-//! manifests alone: plugins and skills added, removed or changed by digest.
-//! Nothing here touches a tree or the database, so a diff between any two
+//! What changed between two marketplace versions.
+//!
+//! Read from their stored manifests alone: plugins and skills added, removed
+//! or changed by digest. Nothing here touches a tree or the database, so a diff between any two
 //! recorded versions is always available and always the same.
 
 use std::collections::BTreeMap;

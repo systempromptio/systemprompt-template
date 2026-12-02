@@ -52,7 +52,7 @@ fn windows_summary(spec: &GatewayPolicySpec) -> String {
                 parts.push(format!("{n} req"));
             }
             if let Some(n) = w.max_cost_microdollars {
-                parts.push(systemprompt_web_shared::format::format_cost(n));
+                parts.push(crate::format::format_cost(n));
             }
             parts.join(" ")
         })

@@ -280,11 +280,11 @@ async fn the_report_exports_answer_with_a_csv_body() {
 
     let mut failures = Vec::new();
     for path in [
-        "/admin/reports/customer.csv",
-        "/admin/reports/customer.csv?preset=30d",
-        "/admin/reports/internal.csv",
-        "/admin/analytics/cost.csv?audience=internal&preset=30d",
-        "/admin/analytics/cost.csv?audience=customer&axis=project&preset=30d",
+        "/admin/export/report-customer-users?format=csv",
+        "/admin/export/report-customer-projects?format=csv&preset=30d",
+        "/admin/export/report-internal-providers?format=csv",
+        "/admin/export/analytics-cost-providers?format=csv&preset=30d",
+        "/admin/export/analytics-cost-containers?format=csv&axis=project&preset=30d",
     ] {
         let (status, body) = app.call(Call::get(path, Principal::Admin)).await;
         if status != StatusCode::OK {

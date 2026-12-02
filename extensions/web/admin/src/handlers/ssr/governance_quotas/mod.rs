@@ -109,9 +109,7 @@ pub(crate) async fn governance_quotas_page(
     page: Page,
     State(repos): State<Arc<AdminRepositories>>,
 ) -> AdminHtmlResult<Response> {
-    if !page.user.is_console {
-        return Err(AdminError::Forbidden("Admin access required.".to_owned()).into());
-    }
+    page.user.require_console()?;
     let now = chrono::Utc::now();
     let today = now.date_naive();
     let rows = repos

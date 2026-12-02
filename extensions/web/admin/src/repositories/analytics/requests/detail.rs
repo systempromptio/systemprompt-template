@@ -6,9 +6,9 @@
 //! land in `ai_safety_findings` whether or not they blocked anything. The
 //! tool-call list is the third: what the model actually asked to run.
 
-use crate::repositories::AnalyticsRepository;
+use crate::repositories::{AnalyticsRepository, RepoError};
 use chrono::{DateTime, Utc};
-use systemprompt::identifiers::ArtifactId;
+use systemprompt::identifiers::{AiRequestId, ArtifactId};
 
 /// One scanner hit against a request, in either direction.
 #[derive(Debug, Clone)]
@@ -57,32 +57,41 @@ impl AnalyticsRepository {
     }
 
     // Why: a call the ledger has no row for is one the model asked for and nothing
-    // executed — `intended`. The ledger is the MCP member's table, so a build
-    // without that member reads every call that way.
+    // executed — `intended`. The ledger is the MCP member's, so a build without
+    // that member reads every call that way.
     pub async fn list_request_tool_calls(
         &self,
         ai_request_ids: &[String],
-    ) -> Result<Vec<RequestToolCallRow>, sqlx::Error> {
-        let intents = sqlx::query!(
-            r#"SELECT t.id AS "id!", t.tool_name AS "tool_name!",
-                  t.sequence_number AS "sequence_number!", t.created_at AS "created_at!"
-           FROM ai_request_tool_calls t
-           WHERE t.request_id = ANY($1)
-           ORDER BY t.created_at ASC, t.sequence_number ASC
-           LIMIT 200"#,
-            ai_request_ids
-        )
-        .fetch_all(&self.pool)
-        .await?;
-        #[cfg(feature = "mcp")]
-        let ledger = self
-            .get_ledger_entries(&intents.iter().map(|i| i.id.clone()).collect::<Vec<_>>())
+    ) -> Result<Vec<RequestToolCallRow>, RepoError> {
+        let ids: Vec<AiRequestId> = ai_request_ids.iter().map(AiRequestId::new).collect();
+        let mut intents = self
+            .core
+            .ai_requests
+            .list_tool_calls_for_requests(&ids)
             .await?;
+        intents.sort_by(|a, b| {
+            a.created_at
+                .cmp(&b.created_at)
+                .then(a.sequence_number.cmp(&b.sequence_number))
+        });
+        intents.truncate(200);
+        #[cfg(feature = "mcp")]
+        let ledger: std::collections::HashMap<
+            String,
+            systemprompt::mcp::repository::ToolCallLedgerEntry,
+        > = self
+            .core
+            .ledger
+            .list_for_intents(&intents.iter().map(|i| i.id.clone()).collect::<Vec<_>>())
+            .await?
+            .into_iter()
+            .map(|e| (e.intent_id.clone(), e))
+            .collect();
         Ok(intents
             .into_iter()
             .map(|i| {
                 let row = RequestToolCallRow {
-                    tool_name: i.tool_name,
+                    tool_name: i.tool_name.to_string(),
                     sequence_number: i.sequence_number,
                     mcp_execution_id: None,
                     artifact_id: None,
@@ -94,7 +103,7 @@ impl AnalyticsRepository {
                 #[cfg(feature = "mcp")]
                 let row = match ledger.get(&i.id) {
                     Some(entry) => RequestToolCallRow {
-                        mcp_execution_id: entry.mcp_execution_id.clone(),
+                        mcp_execution_id: entry.mcp_execution_id.as_ref().map(ToString::to_string),
                         artifact_id: entry.artifact_id.clone(),
                         state: entry.state.clone(),
                         execution_status: entry.execution_status.clone(),
@@ -107,47 +116,4 @@ impl AnalyticsRepository {
             })
             .collect())
     }
-
-    #[cfg(feature = "mcp")]
-    async fn get_ledger_entries(
-        &self,
-        intent_ids: &[String],
-    ) -> Result<std::collections::HashMap<String, LedgerEntry>, sqlx::Error> {
-        let rows = sqlx::query!(
-            r#"SELECT l.intent_id AS "intent_id!", l.mcp_execution_id,
-                  l.artifact_id AS "artifact_id: ArtifactId",
-                  l.state AS "state!", l.execution_status,
-                  COALESCE(l.is_structured, FALSE) AS "is_structured!"
-           FROM tool_call_ledger l
-           WHERE l.intent_id = ANY($1)"#,
-            intent_ids
-        )
-        .fetch_all(&self.pool)
-        .await?;
-        Ok(rows
-            .into_iter()
-            .map(|r| {
-                (
-                    r.intent_id,
-                    LedgerEntry {
-                        mcp_execution_id: r.mcp_execution_id,
-                        artifact_id: r.artifact_id,
-                        state: r.state,
-                        execution_status: r.execution_status,
-                        is_structured: r.is_structured,
-                    },
-                )
-            })
-            .collect())
-    }
-}
-
-
-#[cfg(feature = "mcp")]
-struct LedgerEntry {
-    mcp_execution_id: Option<String>,
-    artifact_id: Option<ArtifactId>,
-    state: String,
-    execution_status: Option<String>,
-    is_structured: bool,
 }

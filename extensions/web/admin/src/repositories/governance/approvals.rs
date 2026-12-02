@@ -14,9 +14,33 @@ use chrono::{DateTime, Utc};
 // An approver authorises exactly the payload that will run, and `args_digest`
 // binds the decision to it — re-rendering them through a typed struct would
 // change what was authorised.
-use crate::repositories::GovernanceRepository;
+use crate::repositories::{GovernanceRepository, RepoError};
 use serde_json::Value;
+use systemprompt::governance::policy::approval::{ApprovalRequest, ApprovalStatus};
 use systemprompt::identifiers::{CallId, SessionId, UserId};
+
+impl From<ApprovalRequest> for ApprovalRow {
+    fn from(a: ApprovalRequest) -> Self {
+        Self {
+            call_id: a.call_id,
+            tool_name: a.tool_name.to_string(),
+            server_name: a.server_name.to_string(),
+            arguments: a.arguments,
+            args_digest: a.args_digest,
+            requested_by: a.requested_by,
+            session_id: a.session_id,
+            trace_id: a.trace_id.map(|t| t.to_string()),
+            rule: a.rule,
+            status: a.status.as_str().to_owned(),
+            approver_id: a.approver_id.map(|u| u.to_string()),
+            approver_username: a.approver_username,
+            decided_at: a.decided_at,
+            decision_note: a.decision_note,
+            expires_at: a.expires_at,
+            created_at: a.created_at,
+        }
+    }
+}
 
 /// One held call, as the queue renders it.
 #[derive(Debug, Clone)]
@@ -114,23 +138,13 @@ impl GovernanceRepository {
         Ok((rows, total))
     }
 
-    pub async fn find_approval(
-        &self,
-        call_id: &CallId,
-    ) -> Result<Option<ApprovalRow>, sqlx::Error> {
-        sqlx::query_as!(
-        ApprovalRow,
-        r#"SELECT a.call_id AS "call_id: CallId", a.tool_name, a.server_name, a.arguments, a.args_digest,
-                  a.requested_by AS "requested_by!: UserId",
-                  a.session_id AS "session_id: SessionId", a.trace_id,
-                  a.rule, a.status, a.approver_id, a.approver_username, a.decided_at,
-                  a.decision_note, a.expires_at, a.created_at
-           FROM approval_requests a
-           WHERE a.call_id = $1"#,
-        call_id.as_str(),
-    )
-    .fetch_optional(&self.pool)
-    .await
+    pub async fn find_approval(&self, call_id: &CallId) -> Result<Option<ApprovalRow>, RepoError> {
+        Ok(self
+            .core
+            .approvals
+            .find(call_id)
+            .await?
+            .map(ApprovalRow::from))
     }
 
     pub async fn get_approval_stats(&self) -> Result<ApprovalStats, sqlx::Error> {
@@ -158,21 +172,26 @@ impl GovernanceRepository {
         &self,
         call_id: &CallId,
         verdict: ApprovalVerdict<'_>,
-    ) -> Result<u64, sqlx::Error> {
-        let result = sqlx::query!(
-            "UPDATE approval_requests
-            SET status = $2, approver_id = $3, approver_username = $4,
-                decided_at = NOW(), decision_note = $5
-          WHERE call_id = $1 AND status = 'pending'",
-            call_id.as_str(),
-            verdict.status,
-            verdict.approver.as_str(),
-            verdict.approver_username,
-            verdict.note,
-        )
-        .execute(&self.pool)
-        .await?;
-        Ok(result.rows_affected())
+    ) -> Result<u64, RepoError> {
+        let status = match verdict.status {
+            "approved" => ApprovalStatus::Approved,
+            "allowed_for_session" => ApprovalStatus::AllowedForSession,
+            _ => ApprovalStatus::Denied,
+        };
+        let resolved = self
+            .core
+            .approvals
+            .resolve(
+                call_id,
+                &systemprompt::governance::policy::approval::ApprovalVerdict {
+                    status,
+                    approver_id: verdict.approver,
+                    approver_username: verdict.approver_username,
+                    note: verdict.note,
+                },
+            )
+            .await?;
+        Ok(u64::from(resolved.is_some()))
     }
 }
 

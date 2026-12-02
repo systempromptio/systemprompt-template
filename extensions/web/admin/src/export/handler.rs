@@ -118,9 +118,7 @@ pub(crate) async fn export_file(
     file_response(&id, &uri, &repos, &user).await
 }
 
-// Why: the file half without the extractors, so the per-page CSV URLs that
-// predate this surface (`export::legacy`) serve the same bytes.
-pub(crate) async fn file_response(
+async fn file_response(
     id: &str,
     uri: &axum::http::Uri,
     repos: &AdminRepositories,

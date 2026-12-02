@@ -31,6 +31,9 @@ pub enum JobError {
 
     #[error("{0}")]
     Other(String),
+
+    #[error("job step failed")]
+    Internal(#[source] Box<dyn std::error::Error + Send + Sync>),
 }
 
 impl From<JobError> for ProviderError {
@@ -66,5 +69,9 @@ impl From<serde_json::Error> for JobError {
 impl JobError {
     pub fn other(msg: impl Into<String>) -> Self {
         Self::Other(msg.into())
+    }
+
+    pub fn internal<E: Into<Box<dyn std::error::Error + Send + Sync>>>(error: E) -> Self {
+        Self::Internal(error.into())
     }
 }

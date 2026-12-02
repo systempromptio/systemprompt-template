@@ -77,7 +77,7 @@ async fn issuing_a_share_token_is_admin_only() {
         .await;
     assert_eq!(status, StatusCode::FORBIDDEN, "non-admin: {body}");
     assert_eq!(
-        parse(&body)["error"],
+        parse(&body)["message"],
         "Role required: platform_admin, admin"
     );
 
@@ -118,7 +118,7 @@ async fn issuing_for_a_user_with_no_profile_row_is_a_404() {
         ))
         .await;
     assert_eq!(status, StatusCode::NOT_FOUND, "unknown user: {body}");
-    assert_eq!(parse(&body)["error"], "User not found");
+    assert_eq!(parse(&body)["message"], "User not found");
 
     db.cleanup().await;
 }
@@ -211,7 +211,7 @@ async fn rotating_the_version_revokes_an_issued_token() {
     // that only ever tampers with the MAC.
     let (status, body) = app.call(Call::get(&url, Principal::Anonymous)).await;
     assert_eq!(status, StatusCode::UNAUTHORIZED, "after rotation: {body}");
-    assert_eq!(parse(&body)["error"], "Token has been revoked");
+    assert_eq!(parse(&body)["message"], "Token has been revoked");
 
     // A token minted at the new version works again.
     let (fresh, fresh_url) = issue(&app, &user_id_str).await;
@@ -261,7 +261,7 @@ async fn a_tampered_token_is_refused() {
         StatusCode::UNAUTHORIZED,
         "flipped signature: {body}"
     );
-    assert_eq!(parse(&body)["error"], REJECTED);
+    assert_eq!(parse(&body)["message"], REJECTED);
 
     // Same signature over a different payload. A token whose signature carried
     // over to another subject or version would be the worst possible failure
@@ -271,7 +271,7 @@ async fn a_tampered_token_is_refused() {
         .call(Call::get(&manifest_path(&swapped), Principal::Anonymous))
         .await;
     assert_eq!(status, StatusCode::UNAUTHORIZED, "altered payload: {body}");
-    assert_eq!(parse(&body)["error"], REJECTED);
+    assert_eq!(parse(&body)["message"], REJECTED);
 
     db.cleanup().await;
 }
@@ -314,7 +314,7 @@ async fn malformed_tokens_are_refused_the_same_way() {
             .call(Call::get(&manifest_path(&token), Principal::Anonymous))
             .await;
         assert_eq!(status, StatusCode::UNAUTHORIZED, "{label}: {body}");
-        assert_eq!(parse(&body)["error"], REJECTED, "{label}");
+        assert_eq!(parse(&body)["message"], REJECTED, "{label}");
     }
 
     db.cleanup().await;
@@ -353,7 +353,7 @@ async fn a_well_formed_token_for_an_unknown_user_is_refused_as_a_forgery() {
 
     let (status, body) = app.call(Call::get(&url, Principal::Anonymous)).await;
     assert_eq!(status, StatusCode::UNAUTHORIZED, "vanished profile: {body}");
-    assert_eq!(parse(&body)["error"], REJECTED);
+    assert_eq!(parse(&body)["message"], REJECTED);
 
     db.cleanup().await;
 }

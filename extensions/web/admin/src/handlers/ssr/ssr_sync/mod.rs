@@ -30,7 +30,7 @@ use axum::response::Response;
 use serde::Deserialize;
 
 use self::view::{ExportPlaneView, SyncHistoryView, SyncPageData};
-use crate::error::{AdminError, AdminHtmlResult};
+use crate::error::AdminHtmlResult;
 use crate::handlers::ssr::sync_plane::HashView;
 use crate::handlers::ssr::types::{BreadcrumbView, TabLinkView};
 use crate::repositories::sync::archive::staging::STAGE_TTL_MINUTES;
@@ -104,9 +104,7 @@ pub(crate) async fn sync_page(
         user: user_ctx,
         marketplace: mkt_ctx,
     } = shell;
-    if !user_ctx.is_console {
-        return Err(AdminError::Forbidden("Console access required.".to_owned()).into());
-    }
+    user_ctx.require_console()?;
     let sources = build_sources(&env);
     let history = repos
         .sync

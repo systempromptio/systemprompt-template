@@ -29,7 +29,7 @@ impl QuotaMonthWindowJob {
             .gateway_policies
             .refresh_month_windows(chrono::Utc::now())
             .await
-            .map_err(|e| JobError::other(e.to_string()))?;
+            .map_err(JobError::internal)?;
         tracing::info!(
             policies_rewritten = report.policies_rewritten,
             windows_rewritten = report.windows_rewritten,

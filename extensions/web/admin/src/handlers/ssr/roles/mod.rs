@@ -24,7 +24,7 @@ use std::sync::Arc;
 use axum::extract::{Extension, Query, State};
 use axum::response::Response;
 
-use crate::error::{AdminError, AdminHtmlResult};
+use crate::error::AdminHtmlResult;
 use crate::handlers::access_control::build_matrix_sections;
 use crate::handlers::shared;
 use crate::handlers::ssr::list_view::PageWindow;
@@ -70,9 +70,7 @@ pub(crate) async fn roles_page(
         user: user_ctx,
         marketplace: mkt_ctx,
     } = shell;
-    if !user_ctx.is_console {
-        return Err(AdminError::Forbidden("Admin access required.".to_owned()).into());
-    }
+    user_ctx.require_console()?;
 
     let known: Vec<String> = Role::ALL.iter().map(|r| r.as_str().to_owned()).collect();
     let member_rows = repos

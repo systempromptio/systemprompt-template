@@ -37,9 +37,7 @@ pub(crate) async fn bind(
     Form(form): Form<BindForm>,
 ) -> AdminHtmlResult<Redirect> {
     let Caller { env, user } = caller;
-    if !user.is_admin {
-        return Err(AdminError::Forbidden("Administrator access required".to_owned()).into());
-    }
+    user.require_admin()?;
     crate::handlers::shared::require_write_origin(&env, &headers)?;
     state
         .repository
@@ -56,9 +54,7 @@ pub(crate) async fn sync_inventory(
     State(repos): State<Arc<AdminRepositories>>,
     headers: HeaderMap,
 ) -> AdminHtmlResult<Redirect> {
-    if !user.is_admin {
-        return Err(AdminError::Forbidden("Administrator access required".to_owned()).into());
-    }
+    user.require_admin()?;
     crate::handlers::shared::require_write_origin(&env, &headers)?;
     // Why: a sync is also when a marketplace's bytes may have moved, so the
     // version record is refreshed here and not only at boot.

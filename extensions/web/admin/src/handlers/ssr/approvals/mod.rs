@@ -16,7 +16,7 @@ use axum::extract::{Extension, Query, State};
 use axum::response::Response;
 use serde::{Deserialize, Serialize};
 
-use crate::error::{AdminError, AdminHtmlResult};
+use crate::error::AdminHtmlResult;
 use crate::handlers::ssr::list_view::{PageWindow, Pagination, SelectOptionView};
 use crate::handlers::ssr::types::BreadcrumbView;
 use crate::repositories::AdminRepositories;
@@ -78,9 +78,7 @@ pub(crate) async fn approvals_page(
     State(repos): State<Arc<AdminRepositories>>,
     Query(query): Query<ApprovalsQuery>,
 ) -> AdminHtmlResult<Response> {
-    if !user_ctx.is_console {
-        return Err(AdminError::Forbidden("Admin access required.".to_owned()).into());
-    }
+    user_ctx.require_console()?;
 
     let status_filter = query
         .status

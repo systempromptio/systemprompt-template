@@ -1,27 +1,54 @@
 //! Public-site traffic analytics.
 
-use crate::repositories::DashboardRepository;
+use std::collections::{BTreeMap, HashMap};
+
+use chrono::{DateTime, Duration, Utc};
+use systemprompt::analytics::repository::{EngagementFilter, SessionDimension};
+use systemprompt::models::analytics::TimeBucket;
+
+use crate::repositories::{DashboardRepository, RepoError};
 
 mod kpis;
 mod queries;
-
 
 use crate::types::{
     TopPageDailyBucket, TrafficData, TrafficDevice, TrafficGeo, TrafficSource, TrafficTimeBucket,
     TrafficTopPage,
 };
 
-fn range_params(range: &str) -> (&str, &str, &str) {
+// Why: the referrers that are this site itself, counted as direct visits.
+const OWN_DOMAINS: [&str; 2] = ["systemprompt.io", "www.systemprompt.io"];
+
+fn range_params(range: &str) -> (Duration, Duration, TimeBucket) {
     match range {
-        "7d" => ("7 days", "14 days", "day"),
-        "30d" => ("30 days", "60 days", "day"),
-        _ => ("24 hours", "48 hours", "hour"),
+        "7d" => (Duration::days(7), Duration::days(14), TimeBucket::Day),
+        "30d" => (Duration::days(30), Duration::days(60), TimeBucket::Day),
+        _ => (Duration::hours(24), Duration::hours(48), TimeBucket::Hour),
+    }
+}
+
+fn since_now(span: Duration) -> EngagementFilter {
+    let until = Utc::now();
+    EngagementFilter {
+        since: until - span,
+        until,
+        page_urls: None,
+    }
+}
+
+fn unknown_if_empty(key: String) -> String {
+    if key.is_empty() {
+        "Unknown".to_owned()
+    } else {
+        key
     }
 }
 
 impl DashboardRepository {
-    pub async fn get_traffic_data(&self, range: &str) -> Result<TrafficData, sqlx::Error> {
-        let (interval, prev_interval, bucket) = range_params(range);
+    pub async fn get_traffic_data(&self, range: &str) -> Result<TrafficData, RepoError> {
+        let (span, prev_span, bucket) = range_params(range);
+        let now = Utc::now();
+        let (since, previous_since) = (now - span, now - prev_span);
 
         let (
             kpis,
@@ -33,13 +60,13 @@ impl DashboardRepository {
             country_timeseries,
             top_pages_daily,
         ) = tokio::try_join!(
-            self.get_traffic_kpis(interval, prev_interval),
-            self.list_traffic_timeseries(interval, bucket),
-            self.list_traffic_sources(interval),
-            self.list_traffic_geo(interval),
-            self.list_traffic_devices(interval),
-            self.list_traffic_top_pages(interval),
-            self.list_traffic_country_timeseries(interval, bucket),
+            self.get_traffic_kpis(since, previous_since),
+            self.list_traffic_timeseries(since, bucket),
+            self.list_traffic_sources(since),
+            self.list_traffic_geo(since),
+            self.list_traffic_devices(since),
+            self.list_traffic_top_pages(span),
+            self.list_traffic_country_timeseries(since, bucket),
             self.list_top_pages_daily(),
         )?;
 
@@ -57,165 +84,160 @@ impl DashboardRepository {
 
     async fn list_traffic_timeseries(
         &self,
-        interval: &str,
-        bucket_size: &str,
-    ) -> Result<Vec<TrafficTimeBucket>, sqlx::Error> {
-        sqlx::query_as!(
-            TrafficTimeBucket,
-            r#"WITH session_buckets AS (
-            SELECT
-                date_trunc($1, started_at) as bucket,
-                COUNT(*) FILTER (
-                    WHERE NOT is_bot AND NOT is_scanner
-                    AND NOT COALESCE(is_behavioral_bot, false)
-                    AND request_count > 0
-                )::BIGINT as sessions
-            FROM user_sessions
-            WHERE started_at >= NOW() - $2::text::interval
-            GROUP BY 1
-        ),
-        event_buckets AS (
-            SELECT
-                date_trunc($1, created_at) as bucket,
-                COUNT(*)::BIGINT as page_views
-            FROM engagement_events
-            WHERE created_at >= NOW() - $2::text::interval
-              AND time_on_page_ms > 0
-            GROUP BY 1
-        )
-        SELECT
-            COALESCE(s.bucket, e.bucket) AS "bucket!",
-            COALESCE(s.sessions, 0)::BIGINT AS "sessions!",
-            COALESCE(e.page_views, 0)::BIGINT AS "page_views!"
-        FROM session_buckets s
-        FULL OUTER JOIN event_buckets e ON s.bucket = e.bucket
-        ORDER BY 1"#,
-            bucket_size,
-            interval,
-        )
-        .fetch_all(&self.pool)
-        .await
+        since: DateTime<Utc>,
+        bucket: TimeBucket,
+    ) -> Result<Vec<TrafficTimeBucket>, RepoError> {
+        let now = Utc::now();
+        let mut buckets: BTreeMap<DateTime<Utc>, (i64, i64)> = BTreeMap::new();
+        for point in self
+            .core
+            .overview
+            .session_series(since, now, bucket, None)
+            .await?
+        {
+            buckets.entry(point.bucket_start).or_default().0 += point.sessions;
+        }
+        let engagement = EngagementFilter {
+            since,
+            until: now,
+            page_urls: None,
+        };
+        for point in self
+            .core
+            .engagement
+            .series(&engagement, bucket, false)
+            .await?
+        {
+            buckets.entry(point.bucket_start).or_default().1 += point.page_views;
+        }
+        Ok(buckets
+            .into_iter()
+            .map(|(bucket, (sessions, page_views))| TrafficTimeBucket {
+                bucket,
+                sessions,
+                page_views,
+            })
+            .collect())
+    }
+
+    async fn sessions_by(
+        &self,
+        since: DateTime<Utc>,
+        by: SessionDimension,
+    ) -> Result<Vec<(String, i64)>, RepoError> {
+        Ok(self
+            .core
+            .overview
+            .session_aggregate(since, Utc::now(), Some(by), 100_000)
+            .await?
+            .into_iter()
+            .map(|c| (c.key, c.sessions))
+            .collect())
     }
 
     async fn list_traffic_sources(
         &self,
-        interval: &str,
-    ) -> Result<Vec<TrafficSource>, sqlx::Error> {
-        sqlx::query_as!(
-            TrafficSource,
-            r#"SELECT
-            CASE
-                WHEN referrer_source IS NULL OR referrer_source = '' THEN 'Direct'
-                WHEN referrer_source IN ('systemprompt.io', 'www.systemprompt.io') THEN 'Direct'
-                ELSE referrer_source
-            END AS "source!",
-            COUNT(*)::BIGINT AS "sessions!"
-        FROM user_sessions
-        WHERE started_at >= NOW() - $1::text::interval
-          AND NOT is_bot AND NOT is_scanner
-          AND NOT COALESCE(is_behavioral_bot, false)
-          AND request_count > 0
-        GROUP BY 1
-        ORDER BY 2 DESC
-        LIMIT 10"#,
-            interval,
-        )
-        .fetch_all(&self.pool)
-        .await
+        since: DateTime<Utc>,
+    ) -> Result<Vec<TrafficSource>, RepoError> {
+        let mut by_source: HashMap<String, i64> = HashMap::new();
+        for (key, sessions) in self.sessions_by(since, SessionDimension::Source).await? {
+            let source = if key.is_empty() || OWN_DOMAINS.contains(&key.as_str()) {
+                "Direct".to_owned()
+            } else {
+                key
+            };
+            *by_source.entry(source).or_default() += sessions;
+        }
+        let mut rows: Vec<TrafficSource> = by_source
+            .into_iter()
+            .map(|(source, sessions)| TrafficSource { source, sessions })
+            .collect();
+        rows.sort_by_key(|r| std::cmp::Reverse(r.sessions));
+        rows.truncate(10);
+        Ok(rows)
     }
 
-    async fn list_traffic_geo(&self, interval: &str) -> Result<Vec<TrafficGeo>, sqlx::Error> {
-        sqlx::query_as!(
-            TrafficGeo,
-            r#"SELECT
-            COALESCE(NULLIF(country, ''), 'Unknown') AS "country!",
-            COUNT(*)::BIGINT AS "sessions!"
-        FROM user_sessions
-        WHERE started_at >= NOW() - $1::text::interval
-          AND NOT is_bot AND NOT is_scanner
-          AND NOT COALESCE(is_behavioral_bot, false)
-          AND request_count > 0
-        GROUP BY 1
-        ORDER BY 2 DESC
-        LIMIT 10"#,
-            interval,
-        )
-        .fetch_all(&self.pool)
-        .await
+    async fn list_traffic_geo(&self, since: DateTime<Utc>) -> Result<Vec<TrafficGeo>, RepoError> {
+        let mut rows: Vec<TrafficGeo> = self
+            .sessions_by(since, SessionDimension::Country)
+            .await?
+            .into_iter()
+            .map(|(country, sessions)| TrafficGeo {
+                country: unknown_if_empty(country),
+                sessions,
+            })
+            .collect();
+        rows.sort_by_key(|r| std::cmp::Reverse(r.sessions));
+        rows.truncate(10);
+        Ok(rows)
     }
 
     async fn list_traffic_devices(
         &self,
-        interval: &str,
-    ) -> Result<Vec<TrafficDevice>, sqlx::Error> {
-        sqlx::query_as!(
-            TrafficDevice,
-            r#"SELECT
-            COALESCE(NULLIF(device_type, ''), 'Unknown') AS "device!",
-            COUNT(*)::BIGINT AS "sessions!"
-        FROM user_sessions
-        WHERE started_at >= NOW() - $1::text::interval
-          AND NOT is_bot AND NOT is_scanner
-          AND NOT COALESCE(is_behavioral_bot, false)
-          AND request_count > 0
-        GROUP BY 1
-        ORDER BY 2 DESC
-        LIMIT 10"#,
-            interval,
-        )
-        .fetch_all(&self.pool)
-        .await
+        since: DateTime<Utc>,
+    ) -> Result<Vec<TrafficDevice>, RepoError> {
+        let mut rows: Vec<TrafficDevice> = self
+            .sessions_by(since, SessionDimension::Device)
+            .await?
+            .into_iter()
+            .map(|(device, sessions)| TrafficDevice {
+                device: unknown_if_empty(device),
+                sessions,
+            })
+            .collect();
+        rows.sort_by_key(|r| std::cmp::Reverse(r.sessions));
+        rows.truncate(10);
+        Ok(rows)
     }
 
     async fn list_traffic_top_pages(
         &self,
-        interval: &str,
-    ) -> Result<Vec<TrafficTopPage>, sqlx::Error> {
-        sqlx::query_as!(
-            TrafficTopPage,
-            r#"SELECT
-            page_url,
-            COUNT(*)::BIGINT AS "events!",
-            COUNT(DISTINCT session_id)::BIGINT AS "sessions!",
-            COALESCE(AVG(LEAST(time_on_page_ms, 600000)), 0)::DOUBLE PRECISION AS "avg_time_ms!"
-        FROM engagement_events
-        WHERE created_at >= NOW() - $1::text::interval
-          AND time_on_page_ms > 0
-        GROUP BY page_url
-        ORDER BY 2 DESC
-        LIMIT 15"#,
-            interval,
-        )
-        .fetch_all(&self.pool)
-        .await
+        span: Duration,
+    ) -> Result<Vec<TrafficTopPage>, RepoError> {
+        Ok(self
+            .core
+            .engagement
+            .pages(&since_now(span), 15)
+            .await?
+            .into_iter()
+            .map(|p| TrafficTopPage {
+                page_url: p.page_url,
+                events: p.page_views,
+                sessions: p.sessions,
+                avg_time_ms: p.avg_time_ms,
+            })
+            .collect())
     }
 
-    async fn list_top_pages_daily(&self) -> Result<Vec<TopPageDailyBucket>, sqlx::Error> {
-        sqlx::query_as!(
-            TopPageDailyBucket,
-            r#"WITH top_pages AS (
-            SELECT page_url
-            FROM engagement_events
-            WHERE created_at >= NOW() - INTERVAL '31 days'
-              AND time_on_page_ms > 0
-            GROUP BY page_url
-            ORDER BY COUNT(*) DESC
-            LIMIT 10
-        )
-        SELECT
-            tp.page_url AS "page_url!",
-            e.created_at::date AS "day!",
-            COUNT(*)::BIGINT AS "views!",
-            COUNT(DISTINCT e.session_id)::BIGINT AS "sessions!",
-            COALESCE(AVG(LEAST(e.time_on_page_ms, 600000)), 0)::DOUBLE PRECISION AS "avg_time_ms!"
-        FROM top_pages tp
-        JOIN engagement_events e ON e.page_url = tp.page_url
-        WHERE e.created_at >= NOW() - INTERVAL '31 days'
-          AND e.time_on_page_ms > 0
-        GROUP BY tp.page_url, e.created_at::date
-        ORDER BY tp.page_url, e.created_at::date"#,
-        )
-        .fetch_all(&self.pool)
-        .await
+    async fn list_top_pages_daily(&self) -> Result<Vec<TopPageDailyBucket>, RepoError> {
+        let window = since_now(Duration::days(31));
+        let urls: Vec<String> = self
+            .core
+            .engagement
+            .pages(&window, 10)
+            .await?
+            .into_iter()
+            .map(|p| p.page_url)
+            .collect();
+        let filter = EngagementFilter {
+            page_urls: Some(urls),
+            ..window
+        };
+        let mut rows: Vec<TopPageDailyBucket> = self
+            .core
+            .engagement
+            .series(&filter, TimeBucket::Day, true)
+            .await?
+            .into_iter()
+            .map(|p| TopPageDailyBucket {
+                page_url: p.page_url,
+                day: p.bucket_start.date_naive(),
+                views: p.page_views,
+                sessions: p.sessions,
+                avg_time_ms: p.avg_time_ms,
+            })
+            .collect();
+        rows.sort_by(|a, b| a.page_url.cmp(&b.page_url).then(a.day.cmp(&b.day)));
+        Ok(rows)
     }
 }

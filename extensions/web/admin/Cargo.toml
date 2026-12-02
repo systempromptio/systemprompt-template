@@ -13,7 +13,7 @@ publish = false
 semver = "1"
 # Foundation
 systemprompt-web-shared = { workspace = true }
-systemprompt = { workspace = true, features = ["api", "security", "config", "loader"] }
+systemprompt = { workspace = true, features = ["api", "security", "config", "loader", "ai", "analytics", "content", "events", "mcp-servers", "marketplace"] }
 
 # Database
 sqlx = { workspace = true }
@@ -68,15 +68,11 @@ urlencoding = { workspace = true }
 async-trait = { workspace = true }
 
 [features]
-# The ssr_governance surface lives upstream in systemprompt-template; this fork
-# does not ship it. The feature keeps the shared repository files identical
-# across both trees while compiling their dead-in-this-fork queries out.
-governance-ssr = []
 # Console page groups a flavour may leave out. The base console (identity,
 # governance, access control, sync, overview, usage analytics) is always built.
 gateway = ["systemprompt/ai"]
 mcp = ["gateway", "systemprompt/mcp-servers", "systemprompt/marketplace"]
-agents = ["mcp"]
+agents = ["mcp", "systemprompt/agents"]
 content = []
 
 [lints]

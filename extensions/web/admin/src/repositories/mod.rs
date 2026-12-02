@@ -6,6 +6,11 @@ use std::sync::Arc;
 use sqlx::PgPool;
 use systemprompt::governance::authz::AccessControlRepository;
 
+pub(crate) use crate::repository::attach_member_identity;
+#[cfg(feature = "gateway")]
+pub(crate) use crate::repository::usage_30d_by_scope;
+pub use crate::repository::{CoreRepositories, RepoError, display_name};
+
 pub mod access_control;
 pub mod analysis;
 pub mod analytics;
@@ -14,7 +19,6 @@ pub mod config;
 pub mod dashboard;
 pub(crate) mod dashboard_read;
 pub mod devices;
-pub mod external_agents;
 #[cfg(feature = "gateway")]
 pub mod gateway_policies;
 pub mod gateway_routes;
@@ -77,173 +81,212 @@ pub struct AdminRepositories {
 }
 
 impl AdminRepositories {
+    #[expect(
+        clippy::too_many_lines,
+        reason = "one field initialiser per admin repository"
+    )]
     pub fn new(pool: &PgPool) -> Self {
+        let core = Arc::new(CoreRepositories::new(pool));
         Self {
-            access_rules: AccessControlRepository::from_pool(Arc::new(pool.clone())),
-            access_control: AclRepository { pool: pool.clone() },
-            analysis: AnalysisRepository { pool: pool.clone() },
-            analytics: AnalyticsRepository { pool: pool.clone() },
-            bridge: BridgeRepository { pool: pool.clone() },
+            access_rules: core.access.clone(),
+            access_control: AclRepository {
+                pool: pool.clone(),
+                core: Arc::clone(&core),
+            },
+            analysis: AnalysisRepository {
+                pool: pool.clone(),
+                core: Arc::clone(&core),
+            },
+            analytics: AnalyticsRepository {
+                pool: pool.clone(),
+                core: Arc::clone(&core),
+            },
+            bridge: BridgeRepository {
+                pool: pool.clone(),
+                core: Arc::clone(&core),
+            },
             config: ConfigRepository { pool: pool.clone() },
-            dashboard: DashboardRepository { pool: pool.clone() },
-            devices: DevicesRepository { pool: pool.clone() },
+            dashboard: DashboardRepository {
+                pool: pool.clone(),
+                core: Arc::clone(&core),
+            },
+            devices: DevicesRepository {
+                pool: pool.clone(),
+                core: Arc::clone(&core),
+            },
             #[cfg(feature = "gateway")]
             gateway_policies: GatewayPoliciesRepository { pool: pool.clone() },
             gateway_routes: GatewayRoutesRepository { pool: pool.clone() },
-            governance: GovernanceRepository { pool: pool.clone() },
+            governance: GovernanceRepository {
+                pool: pool.clone(),
+                core: Arc::clone(&core),
+            },
             governance_chain: GovernanceChainRepository { pool: pool.clone() },
-            groups: GroupsRepository { pool: pool.clone() },
-            jobs: JobsRepository { pool: pool.clone() },
+            groups: GroupsRepository {
+                pool: pool.clone(),
+                core: Arc::clone(&core),
+            },
+            jobs: JobsRepository {
+                core: Arc::clone(&core),
+            },
             lifecycle: LifecycleRepository { pool: pool.clone() },
             marketplace: MarketplaceRepository { pool: pool.clone() },
             #[cfg(feature = "mcp")]
-            mcp: McpRepository { pool: pool.clone() },
-            overview: OverviewRepository { pool: pool.clone() },
+            mcp: McpRepository {
+                core: Arc::clone(&core),
+            },
+            overview: OverviewRepository {
+                pool: pool.clone(),
+                core: Arc::clone(&core),
+            },
             people_usage: PeopleUsageRepository { pool: pool.clone() },
-            projects: ProjectsRepository { pool: pool.clone() },
+            projects: ProjectsRepository {
+                pool: pool.clone(),
+                core: Arc::clone(&core),
+            },
             #[cfg(feature = "gateway")]
             reports: ReportsRepository { pool: pool.clone() },
-            roles: RolesRepository { pool: pool.clone() },
-            scope: ScopeRepository { pool: pool.clone() },
+            roles: RolesRepository {
+                pool: pool.clone(),
+                core: Arc::clone(&core),
+            },
+            scope: ScopeRepository {
+                pool: pool.clone(),
+                core: Arc::clone(&core),
+            },
             secrets: SecretsRepository { pool: pool.clone() },
-            sync: SyncRepository { pool: pool.clone() },
+            sync: SyncRepository {
+                pool: pool.clone(),
+                core: Arc::clone(&core),
+            },
             #[cfg(feature = "gateway")]
             traces: TracesRepository { pool: pool.clone() },
-            users: UsersRepository { pool: pool.clone() },
+            users: UsersRepository {
+                pool: pool.clone(),
+                core: Arc::clone(&core),
+            },
         }
     }
 }
-
 #[derive(Clone, Debug)]
 pub struct AclRepository {
     pool: PgPool,
+    core: Arc<CoreRepositories>,
 }
-
 #[derive(Clone, Debug)]
 pub struct AnalysisRepository {
     pool: PgPool,
+    core: Arc<CoreRepositories>,
 }
-
 #[derive(Clone, Debug)]
 pub struct AnalyticsRepository {
     pool: PgPool,
+    core: Arc<CoreRepositories>,
 }
-
 #[derive(Clone, Debug)]
 pub struct BridgeRepository {
     pool: PgPool,
+    core: Arc<CoreRepositories>,
 }
-
 #[derive(Clone, Debug)]
 pub struct ConfigRepository {
     pool: PgPool,
 }
-
 #[derive(Clone, Debug)]
 pub struct DashboardRepository {
     pool: PgPool,
+    core: Arc<CoreRepositories>,
 }
-
 #[derive(Clone, Debug)]
 pub struct DevicesRepository {
     pool: PgPool,
+    core: Arc<CoreRepositories>,
 }
-
 #[cfg(feature = "gateway")]
 #[derive(Clone, Debug)]
 pub struct GatewayPoliciesRepository {
     pool: PgPool,
 }
-
 #[derive(Clone, Debug)]
 pub struct GatewayRoutesRepository {
     pool: PgPool,
 }
-
 #[derive(Clone, Debug)]
 pub struct GovernanceRepository {
     pool: PgPool,
+    core: Arc<CoreRepositories>,
 }
-
 #[derive(Clone, Debug)]
 pub struct GovernanceChainRepository {
     pool: PgPool,
 }
-
 #[derive(Clone, Debug)]
 pub struct GroupsRepository {
     pool: PgPool,
+    core: Arc<CoreRepositories>,
 }
-
 #[derive(Clone, Debug)]
 pub struct JobsRepository {
-    pool: PgPool,
+    core: Arc<CoreRepositories>,
 }
-
 #[derive(Clone, Debug)]
 pub struct LifecycleRepository {
     pool: PgPool,
 }
-
 #[derive(Clone, Debug)]
 pub struct MarketplaceRepository {
     pool: PgPool,
 }
-
 #[cfg(feature = "mcp")]
 #[derive(Clone, Debug)]
 pub struct McpRepository {
-    pool: PgPool,
+    core: Arc<CoreRepositories>,
 }
-
 #[derive(Clone, Debug)]
 pub struct OverviewRepository {
     pool: PgPool,
+    core: Arc<CoreRepositories>,
 }
-
 #[derive(Clone, Debug)]
 pub struct PeopleUsageRepository {
     pool: PgPool,
 }
-
 #[derive(Clone, Debug)]
 pub struct ProjectsRepository {
     pool: PgPool,
+    core: Arc<CoreRepositories>,
 }
-
 #[cfg(feature = "gateway")]
 #[derive(Clone, Debug)]
 pub struct ReportsRepository {
     pool: PgPool,
 }
-
 #[derive(Clone, Debug)]
 pub struct RolesRepository {
     pool: PgPool,
+    core: Arc<CoreRepositories>,
 }
-
 #[derive(Clone, Debug)]
 pub struct ScopeRepository {
     pool: PgPool,
+    core: Arc<CoreRepositories>,
 }
-
 #[derive(Clone, Debug)]
 pub struct SecretsRepository {
     pool: PgPool,
 }
-
 #[derive(Clone, Debug)]
 pub struct SyncRepository {
     pool: PgPool,
+    core: Arc<CoreRepositories>,
 }
-
 #[cfg(feature = "gateway")]
 #[derive(Clone, Debug)]
 pub struct TracesRepository {
     pool: PgPool,
 }
-
 #[derive(Clone, Debug)]
 pub struct UsersRepository {
     pool: PgPool,
+    core: Arc<CoreRepositories>,
 }

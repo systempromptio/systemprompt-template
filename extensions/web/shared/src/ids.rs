@@ -7,12 +7,8 @@
 //! column shape stay a bare string, and `query_as!` can bind and decode it
 //! with `AS "col!: GroupId"`.
 
-use serde::{Deserialize, Serialize};
-use std::fmt;
-
 pub use systemprompt::identifiers::{MarketplaceId, PluginId, TraceId, UserId};
 
-#[macro_export]
 macro_rules! web_define_id {
     ($name:ident) => {
         #[derive(
@@ -60,18 +56,6 @@ macro_rules! web_define_id {
             }
         }
 
-        impl From<String> for $name {
-            fn from(value: String) -> Self {
-                Self(value)
-            }
-        }
-
-        impl From<&str> for $name {
-            fn from(value: &str) -> Self {
-                Self(value.to_owned())
-            }
-        }
-
         impl From<$name> for String {
             fn from(value: $name) -> Self {
                 value.0
@@ -88,90 +72,3 @@ macro_rules! web_define_id {
 
 web_define_id!(GroupId);
 web_define_id!(ProjectId);
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, Default)]
-#[serde(rename_all = "lowercase")]
-pub enum RankTier {
-    #[default]
-    Bronze,
-    Silver,
-    Gold,
-    Platinum,
-    Diamond,
-}
-
-impl RankTier {
-    #[must_use]
-    pub const fn as_str(&self) -> &'static str {
-        match self {
-            Self::Bronze => "bronze",
-            Self::Silver => "silver",
-            Self::Gold => "gold",
-            Self::Platinum => "platinum",
-            Self::Diamond => "diamond",
-        }
-    }
-}
-
-impl fmt::Display for RankTier {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str(self.as_str())
-    }
-}
-
-impl std::str::FromStr for RankTier {
-    type Err = String;
-
-    fn from_str(s: &str) -> Result<Self, Self::Err> {
-        match s.to_ascii_lowercase().as_str() {
-            "bronze" => Ok(Self::Bronze),
-            "silver" => Ok(Self::Silver),
-            "gold" => Ok(Self::Gold),
-            "platinum" => Ok(Self::Platinum),
-            "diamond" => Ok(Self::Diamond),
-            other => Err(format!("Unknown rank tier: {other}")),
-        }
-    }
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, Default)]
-#[serde(rename_all = "lowercase")]
-pub enum TierLevel {
-    #[default]
-    Free,
-    Pro,
-    Team,
-    Enterprise,
-}
-
-impl TierLevel {
-    #[must_use]
-    pub const fn as_str(&self) -> &'static str {
-        match self {
-            Self::Free => "Free",
-            Self::Pro => "Pro",
-            Self::Team => "Team",
-            Self::Enterprise => "Enterprise",
-        }
-    }
-}
-
-impl fmt::Display for TierLevel {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str(self.as_str())
-    }
-}
-
-impl std::str::FromStr for TierLevel {
-    type Err = String;
-
-    fn from_str(s: &str) -> Result<Self, Self::Err> {
-        match s.to_ascii_lowercase().as_str() {
-            "free" => Ok(Self::Free),
-            "pro" => Ok(Self::Pro),
-            "team" => Ok(Self::Team),
-            "enterprise" => Ok(Self::Enterprise),
-            other => Err(format!("Unknown tier level: {other}")),
-        }
-    }
-}

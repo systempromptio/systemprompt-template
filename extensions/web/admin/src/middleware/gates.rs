@@ -6,11 +6,10 @@
 //! these decide whether the request is allowed to reach one at all.
 
 use axum::extract::{Request, State};
-use axum::http::StatusCode;
 use axum::middleware::Next;
 use axum::response::{IntoResponse, Response};
 
-use crate::handlers::shared::ErrorBody;
+use crate::error::AdminError;
 use crate::types::{Role, UserContext, has_any};
 
 // Why: `nest_service` strips its prefix from `request.uri()`, so a layer
@@ -56,13 +55,7 @@ pub(crate) async fn require_auth_middleware(request: Request, next: Next) -> Res
     let user_ctx = request.extensions().get::<UserContext>().cloned();
     match user_ctx {
         Some(ctx) if !ctx.user_id.as_str().is_empty() => next.run(request).await,
-        _ => (
-            StatusCode::UNAUTHORIZED,
-            axum::Json(ErrorBody {
-                error: "Authentication required".to_owned(),
-            }),
-        )
-            .into_response(),
+        _ => AdminError::Unauthorized("Authentication required".to_owned()).into_response(),
     }
 }
 
@@ -85,13 +78,7 @@ pub(crate) async fn require_roles_middleware(
         .map(|r| r.as_str())
         .collect::<Vec<_>>()
         .join(", ");
-    (
-        StatusCode::FORBIDDEN,
-        axum::Json(ErrorBody {
-            error: format!("Role required: {names}"),
-        }),
-    )
-        .into_response()
+    AdminError::Forbidden(format!("Role required: {names}")).into_response()
 }
 
 // Why: anonymous users are deliberately not handled here —

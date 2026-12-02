@@ -19,7 +19,7 @@ use axum::extract::{Extension, Query, State};
 use axum::response::Response;
 use serde::Deserialize;
 
-use crate::error::{AdminError, AdminHtmlResult};
+use crate::error::AdminHtmlResult;
 use crate::repositories;
 
 use super::sync_plane::{is_sync_tab, plane_card_by_id, sync_tab};
@@ -67,9 +67,7 @@ pub(crate) async fn groups_page(
         user: user_ctx,
         marketplace: mkt_ctx,
     } = shell;
-    if !user_ctx.is_console {
-        return Err(AdminError::Forbidden("Admin access required.".to_owned()).into());
-    }
+    user_ctx.require_console()?;
 
     let on_sync = is_sync_tab(query.tab.as_deref());
     let sync = if on_sync {

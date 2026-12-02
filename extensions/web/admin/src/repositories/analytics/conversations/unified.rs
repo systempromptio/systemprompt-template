@@ -102,11 +102,7 @@ impl AnalyticsRepository {
         let pattern = query.map(|q| format!("%{}%", q.replace('\\', "\\\\").replace('%', "\\%")));
         let legacy = ContextId::legacy_context_row();
 
-        let mut transaction = crate::repositories::DashboardRepository {
-            pool: self.pool.clone(),
-        }
-        .begin()
-        .await?;
+        let mut transaction = crate::repositories::dashboard_read::begin(&self.pool).await?;
         let row = sqlx::query_file!(
             "src/repositories/analytics/conversations/history_page.sql",
             query,

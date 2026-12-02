@@ -61,7 +61,7 @@ mod ssr_group_detail;
 mod ssr_groups;
 pub(crate) mod ssr_helpers;
 #[cfg(feature = "agents")]
-pub(crate) mod ssr_history;
+pub mod ssr_history;
 #[cfg(feature = "agents")]
 mod ssr_perf_trace_detail;
 #[cfg(feature = "agents")]
@@ -85,8 +85,8 @@ pub(crate) mod ssr_tools;
 mod ssr_users;
 pub(crate) mod sync_plane;
 #[cfg(feature = "agents")]
-pub(crate) mod transcript_view;
-pub(crate) mod types;
+pub mod transcript_view;
+pub mod types;
 
 pub(crate) use approvals::approvals_page;
 pub(crate) use devices::devices_page;
@@ -186,7 +186,7 @@ pub(crate) async fn login_page(
     let redirect_encoded = params
         .redirect
         .as_deref()
-        .and_then(systemprompt_web_shared::redirect::same_origin_path)
+        .and_then(crate::redirect::same_origin_path)
         .map(|target| urlencoding::encode(&target).into_owned());
 
     let ctx = LoginContext {
@@ -198,7 +198,7 @@ pub(crate) async fn login_page(
     Ok(Html(html).into_response())
 }
 
-pub(crate) mod analysis;
+pub mod analysis;
 mod configuration;
 #[cfg(feature = "agents")]
 pub(crate) mod ssr_artifacts;
@@ -207,7 +207,7 @@ mod ssr_connect;
 #[cfg(feature = "mcp")]
 mod ssr_connectors;
 #[cfg(feature = "mcp")]
-pub(crate) mod ssr_connectors_cards;
+pub mod ssr_connectors_cards;
 mod ssr_lifecycle;
 mod ssr_observability;
 pub(crate) use configuration::configuration_page;

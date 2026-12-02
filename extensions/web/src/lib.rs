@@ -27,7 +27,6 @@ mod extension_impl;
 #[cfg(feature = "mcp")]
 mod mcp_access;
 mod router;
-#[doc(hidden)]
 pub mod schemas;
 mod sign_in;
 
@@ -49,7 +48,6 @@ pub use config::{
 };
 #[cfg(feature = "content")]
 pub use docs::{ChildDoc, DocsContentDataProvider, DocsPageDataProvider};
-pub use error::BlogError;
 pub use extension::WebExtension;
 #[cfg(feature = "content")]
 pub use homepage::{

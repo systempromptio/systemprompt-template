@@ -7,7 +7,7 @@
 //! the rows it decided itself: an operator's `manual` row survives every run,
 //! and is the only way to override the rule.
 
-use crate::repositories::ScopeRepository;
+use crate::repositories::{RepoError, ScopeRepository};
 use serde::{Deserialize, Serialize};
 use systemprompt::identifiers::UserId;
 use systemprompt_web_shared::{GroupId, ProjectId};
@@ -70,7 +70,7 @@ impl ScopeRepository {
         })
     }
 
-    pub async fn recompute_scope_defaults(&self) -> Result<u64, sqlx::Error> {
+    pub async fn recompute_scope_defaults(&self) -> Result<u64, RepoError> {
         self.recompute(None).await
     }
 
@@ -80,11 +80,20 @@ impl ScopeRepository {
     pub async fn recompute_scope_defaults_for_user(
         &self,
         user_id: &UserId,
-    ) -> Result<u64, sqlx::Error> {
+    ) -> Result<u64, RepoError> {
         self.recompute(Some(user_id)).await
     }
 
-    async fn recompute(&self, user_id: Option<&UserId>) -> Result<u64, sqlx::Error> {
+    async fn recompute(&self, user_id: Option<&UserId>) -> Result<u64, RepoError> {
+        let people: Vec<String> = self
+            .core
+            .users
+            .list_all()
+            .await?
+            .into_iter()
+            .filter(|u| user_id.is_none_or(|id| *id == u.id))
+            .map(|u| u.id.to_string())
+            .collect();
         let written = sqlx::query!(
             r"INSERT INTO user_scope_defaults
               (user_id, primary_group_id, primary_project_id, source, updated_at)
@@ -112,15 +121,13 @@ impl ScopeRepository {
                             pm.project_id
                    LIMIT 1),
                  'auto', NOW()
-          FROM users u
-          WHERE NOT ('anonymous' = ANY(u.roles))
-            AND ($1::TEXT IS NULL OR u.id = $1)
+          FROM UNNEST($1::TEXT[]) AS u(id)
           ON CONFLICT (user_id) DO UPDATE SET
               primary_group_id = EXCLUDED.primary_group_id,
               primary_project_id = EXCLUDED.primary_project_id,
               updated_at = NOW()
           WHERE user_scope_defaults.source = 'auto'",
-            user_id.map(UserId::as_str)
+            &people
         )
         .execute(&self.pool)
         .await?
@@ -130,16 +137,24 @@ impl ScopeRepository {
 }
 
 impl ScopeRepository {
-    pub async fn count_unkeyed_people(&self) -> Result<i64, sqlx::Error> {
-        sqlx::query_scalar!(
+    pub async fn count_unkeyed_people(&self) -> Result<i64, RepoError> {
+        let people: Vec<String> = self
+            .core
+            .users
+            .list_all()
+            .await?
+            .into_iter()
+            .map(|u| u.id.to_string())
+            .collect();
+        Ok(sqlx::query_scalar!(
             r#"SELECT COUNT(*)::BIGINT AS "count!"
-           FROM users u
-           WHERE NOT ('anonymous' = ANY(u.roles))
-             AND NOT EXISTS (
+           FROM UNNEST($1::TEXT[]) AS u(id)
+           WHERE NOT EXISTS (
                  SELECT 1 FROM user_scope_defaults d
-                 WHERE d.user_id = u.id AND d.primary_group_id IS NOT NULL)"#
+                 WHERE d.user_id = u.id AND d.primary_group_id IS NOT NULL)"#,
+            &people
         )
         .fetch_one(&self.pool)
-        .await
+        .await?)
     }
 }

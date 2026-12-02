@@ -15,7 +15,7 @@ use axum::extract::{Extension, Query, State};
 use axum::response::Response;
 use serde::{Deserialize, Serialize};
 
-use crate::error::{AdminError, AdminHtmlResult, AdminResult};
+use crate::error::{AdminHtmlResult, AdminResult};
 use crate::handlers::ssr::list_view::{PageWindow, Pagination, SelectOptionView, TimeRangeContext};
 use crate::handlers::ssr::types::BreadcrumbView;
 use crate::repositories::AdminRepositories;
@@ -62,13 +62,6 @@ struct SecretsPageContext {
     clear_url: &'static str,
     has_filters: bool,
     base_url: &'static str,
-}
-
-fn require_console(user_ctx: &UserContext) -> Result<(), AdminError> {
-    if user_ctx.is_console {
-        return Ok(());
-    }
-    Err(AdminError::Forbidden("Admin access required.".to_owned()))
 }
 
 fn range_of(query: &SecretsQuery) -> TimeRange {
@@ -133,7 +126,7 @@ pub(crate) async fn secrets_audit_page(
     State(repos): State<Arc<AdminRepositories>>,
     Query(query): Query<SecretsQuery>,
 ) -> AdminHtmlResult<Response> {
-    require_console(&user_ctx)?;
+    user_ctx.require_console()?;
 
     let range = range_of(&query);
     let filter = filter_of(&query);
@@ -215,7 +208,7 @@ pub(crate) async fn export_rows(
     range: TimeRange,
     limit: i64,
 ) -> AdminResult<(Vec<SecretAuditRow>, i64)> {
-    require_console(user_ctx)?;
+    user_ctx.require_console()?;
     Ok(repos
         .governance
         .list_secret_audit_paged(range, &filter_of(&query), limit, 0)

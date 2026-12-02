@@ -72,11 +72,7 @@ fn authorise_scope<'a>(
     user_ctx: &UserContext,
     entities: &'a [String],
 ) -> AdminResult<EntityScope<'a>> {
-    if !user_ctx.is_console {
-        return Err(AdminError::Forbidden(
-            "Applying a sync needs an administrator".to_owned(),
-        ));
-    }
+    user_ctx.require_console()?;
     Ok(if entities.is_empty() {
         EntityScope::All
     } else {

@@ -14,7 +14,7 @@ pub struct AccountStanding {
 pub async fn account_standing(
     repos: &AdminRepositories,
     user_id: &UserId,
-) -> Result<AccountStanding, sqlx::Error> {
+) -> Result<AccountStanding, crate::repositories::RepoError> {
     let identity = repos
         .users
         .find_identity_envelope(user_id)
@@ -40,7 +40,7 @@ pub async fn account_standing(
 pub async fn account_scope(
     repos: &AdminRepositories,
     user_id: &UserId,
-) -> Result<AccessScope, sqlx::Error> {
+) -> Result<AccessScope, crate::repositories::RepoError> {
     account_standing(repos, user_id)
         .await
         .map(|standing| standing.scope)

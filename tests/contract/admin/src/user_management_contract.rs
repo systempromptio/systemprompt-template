@@ -121,7 +121,7 @@ async fn creating_a_user_hands_back_no_link_and_says_so() {
             "post",
             "/api/public/admin/users",
             Principal::Admin,
-            r#"{"user_id":"claimed-newcomer","display_name":"Newcomer","email":"newcomer@claimed.test","roles":["user"]}"#,
+            r#"{"display_name":"Newcomer","email":"newcomer@claimed.test","roles":["user"]}"#,
         ))
         .await;
     assert_eq!(status, StatusCode::CREATED, "body: {body}");
@@ -140,8 +140,10 @@ async fn creating_a_user_hands_back_no_link_and_says_so() {
     // Why: placement is the directory's to assign. An operator-created row
     // joins no group here and is placed at the person's first SSO sign-in,
     // until when the view derives them into `unassigned`.
+    let user_id = created["user"]["user_id"].as_str().expect("created user id");
     let groups: Vec<String> =
-        sqlx::query_scalar("SELECT group_id FROM user_groups WHERE user_id = 'claimed-newcomer'")
+        sqlx::query_scalar("SELECT group_id FROM user_groups WHERE user_id = $1")
+            .bind(user_id)
             .fetch_all(&*db.pool)
             .await
             .expect("read the derived membership");

@@ -6,7 +6,9 @@ use systemprompt::database::DbPool;
 use systemprompt::traits::{Job, JobContext, JobResult};
 
 use crate::jobs::error::JobError;
-use crate::repositories::analytics::content_rollup::{ContentRollupRow, UpsertMetricsParams};
+use systemprompt::content::repository::ContentPerformanceUpdate;
+
+use crate::repositories::analytics::content_rollup::ContentRollupRow;
 
 #[derive(Debug, Clone, Copy, Default)]
 pub struct ContentAnalyticsAggregationJob;
@@ -73,8 +75,6 @@ impl ContentAnalyticsAggregationJob {
         repos: &crate::repositories::AdminRepositories,
         stats: &ContentRollupRow,
     ) -> Result<(), JobError> {
-        let id = format!("cpm_{}", uuid::Uuid::new_v4());
-
         let previous_23d = stats.views_30d - stats.views_7d;
         let avg_previous_week = f64::from(i32::try_from(previous_23d).unwrap_or(0)) / 3.0;
         let views_7d_f64 = f64::from(i32::try_from(stats.views_7d).unwrap_or(0));
@@ -86,18 +86,17 @@ impl ContentAnalyticsAggregationJob {
             "stable"
         };
 
-        let params = UpsertMetricsParams {
-            id: &id,
-            content_id: stats.content_id.as_str(),
+        let update = ContentPerformanceUpdate {
+            content_id: stats.content_id.clone(),
             total_views: i32::try_from(stats.total_views).unwrap_or(i32::MAX),
             unique_visitors: i32::try_from(stats.unique_visitors).unwrap_or(i32::MAX),
-            avg_time_seconds: stats.avg_time_seconds,
-            views_7d: i32::try_from(stats.views_7d).unwrap_or(i32::MAX),
-            views_30d: i32::try_from(stats.views_30d).unwrap_or(i32::MAX),
-            trend_direction,
+            avg_time_on_page_seconds: stats.avg_time_seconds,
+            views_last_7_days: i32::try_from(stats.views_7d).unwrap_or(i32::MAX),
+            views_last_30_days: i32::try_from(stats.views_30d).unwrap_or(i32::MAX),
+            trend_direction: Some(trend_direction.to_owned()),
         };
 
-        repos.analytics.upsert_metrics(&params).await?;
+        repos.analytics.upsert_metrics(&update).await?;
         Ok(())
     }
 }

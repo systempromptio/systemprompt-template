@@ -127,7 +127,6 @@ pub struct UserTier {
 
 #[derive(Debug, Deserialize)]
 pub struct CreateUserRequest {
-    pub user_id: UserId,
     pub display_name: String,
     pub email: Email,
     #[serde(default)]

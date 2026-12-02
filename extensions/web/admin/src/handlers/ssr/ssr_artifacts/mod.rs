@@ -19,7 +19,7 @@ use std::sync::Arc;
 use axum::extract::{Query, State};
 use axum::response::Response;
 
-use crate::error::{AdminError, AdminHtmlResult};
+use crate::error::AdminHtmlResult;
 use crate::handlers::ssr::page::Page;
 use crate::handlers::ssr::ssr_tools::{Frame, Lens, ToolsQuery, build_context, help, read_lens};
 use crate::handlers::ssr::types::BreadcrumbView;
@@ -32,9 +32,7 @@ pub(crate) async fn artifacts_page(
     State(repos): State<Arc<AdminRepositories>>,
     Query(q): Query<ToolsQuery>,
 ) -> AdminHtmlResult<Response> {
-    if !shell.user.is_console {
-        return Err(AdminError::Forbidden("Admin access required.".to_owned()).into());
-    }
+    shell.user.require_console()?;
     let read = read_lens(&repos, &shell.user, Lens::Artifacts, &q).await?;
     let context = build_context(
         Lens::Artifacts,

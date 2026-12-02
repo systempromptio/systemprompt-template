@@ -2,81 +2,58 @@
 //!
 //! The base listing and detail reads cover what every build installs: plugin
 //! events, console activity and the bytes rollup. The gateway member's
-//! requests and the MCP member's tool executions are tables only the builds
-//! that link those members install, so their latest timestamp (and the
-//! gateway's request count) are read here, keyed by the user ids the base read
-//! returned, and folded into the same rows.
+//! requests and the MCP member's tool executions are read from core, keyed by
+//! the user ids the base read returned, and folded into the same rows.
 
-use std::collections::HashMap;
+use systemprompt::identifiers::UserId;
 
-use chrono::{DateTime, Utc};
-
-use crate::repositories::UsersRepository;
+use crate::repositories::{RepoError, UsersRepository};
 use crate::types::UserSummary;
 
 impl UsersRepository {
     pub(super) async fn merge_member_activity(
         &self,
         rows: &mut [UserSummary],
-    ) -> Result<(), sqlx::Error> {
-        let ids: Vec<String> = rows.iter().map(|r| r.user_id.as_str().to_owned()).collect();
+    ) -> Result<(), RepoError> {
+        let ids: Vec<UserId> = rows.iter().map(|r| r.user_id.clone()).collect();
+        let limit = i64::try_from(ids.len()).unwrap_or(i64::MAX);
         #[cfg(feature = "gateway")]
         {
-            let requests = self.latest_requests(&ids).await?;
+            use systemprompt::ai::repository::{AiRequestDimension, AiRequestFilter};
+            let filter = AiRequestFilter {
+                user_ids: Some(ids.clone()),
+                ..AiRequestFilter::default()
+            };
+            let requests = self
+                .core
+                .requests
+                .aggregate(&filter, Some(AiRequestDimension::User), None, limit)
+                .await?;
             for row in rows.iter_mut() {
-                if let Some((last, count)) = requests.get(row.user_id.as_str()) {
-                    row.last_active = row.last_active.max(Some(*last));
-                    row.total_events += count;
+                if let Some(agg) = requests.iter().find(|a| a.key == row.user_id.as_str()) {
+                    row.last_active = row.last_active.max(agg.last_at);
+                    row.total_events += agg.requests;
                 }
             }
         }
         #[cfg(feature = "mcp")]
         {
-            let executions = self.latest_executions(&ids).await?;
+            use systemprompt::mcp::repository::{ToolExecutionDimension, ToolExecutionFilter};
+            let filter = ToolExecutionFilter {
+                user_ids: Some(ids),
+                ..ToolExecutionFilter::default()
+            };
+            let executions = self
+                .core
+                .tools
+                .aggregate(&filter, Some(ToolExecutionDimension::User), None, limit)
+                .await?;
             for row in rows.iter_mut() {
-                if let Some(last) = executions.get(row.user_id.as_str()) {
-                    row.last_active = row.last_active.max(Some(*last));
+                if let Some(agg) = executions.iter().find(|a| a.key == row.user_id.as_str()) {
+                    row.last_active = row.last_active.max(agg.last_at);
                 }
             }
         }
         Ok(())
-    }
-
-    #[cfg(feature = "gateway")]
-    async fn latest_requests(
-        &self,
-        ids: &[String],
-    ) -> Result<HashMap<String, (DateTime<Utc>, i64)>, sqlx::Error> {
-        let rows = sqlx::query!(
-            r#"SELECT user_id AS "user_id!", MAX(created_at) AS "last_request!",
-                  COUNT(*)::BIGINT AS "request_count!"
-           FROM ai_requests
-           WHERE user_id = ANY($1)
-           GROUP BY user_id"#,
-            ids,
-        )
-        .fetch_all(&self.pool)
-        .await?;
-        Ok(rows
-            .into_iter()
-            .map(|r| (r.user_id, (r.last_request, r.request_count)))
-            .collect())
-    }
-
-    #[cfg(feature = "mcp")]
-    async fn latest_executions(
-        &self,
-        ids: &[String],
-    ) -> Result<HashMap<String, DateTime<Utc>>, sqlx::Error> {
-        let rows = sqlx::query!(
-            r#"SELECT user_id AS "user_id!", MAX(created_at) AS "last_mcp!"
-           FROM mcp_tool_executions
-           WHERE user_id = ANY($1)
-           GROUP BY user_id"#,
-            ids,
-        )
-        .fetch_all(&self.pool)
-        .await?;
-        Ok(rows.into_iter().map(|r| (r.user_id, r.last_mcp)).collect())
     }
 }

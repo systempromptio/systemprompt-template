@@ -44,7 +44,7 @@ const TOP_ANOMALIES: i64 = 5;
 pub(super) type Loaded<T> = Result<T, sqlx::Error>;
 
 pub(super) struct OverviewData {
-    pub pending_approvals: Loaded<i64>,
+    pub pending_approvals: Result<i64, crate::repositories::RepoError>,
     #[cfg(feature = "gateway")]
     pub usage: OverviewUsageData,
 }
@@ -57,7 +57,7 @@ pub(super) struct OverviewUsageData {
     pub anomalies: Loaded<Vec<UsageAnomalyRow>>,
     pub projects: Loaded<Vec<ScopeCostRow>>,
     pub groups: Loaded<Vec<ScopeCostRow>>,
-    pub models: Loaded<Vec<ModelStatsRow>>,
+    pub models: Result<Vec<ModelStatsRow>, crate::repositories::RepoError>,
 }
 
 #[cfg(feature = "gateway")]

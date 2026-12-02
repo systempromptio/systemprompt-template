@@ -55,9 +55,7 @@ pub(crate) async fn lifecycle_page(
     Extension(mkt_ctx): Extension<MarketplaceContext>,
     Extension(engine): Extension<AdminTemplateEngine>,
 ) -> AdminHtmlResult<Response> {
-    if !user_ctx.is_console {
-        return Err(AdminError::Forbidden("Admin access required.".to_owned()).into());
-    }
+    user_ctx.require_console()?;
     let ai_history_days = env.services().ai.history.retention_days;
     let retention = retention_view(&repos, &env.config().retention, ai_history_days).await?;
     let measures = repos.lifecycle.list_latest_retention_runs().await?;
@@ -104,9 +102,7 @@ pub(crate) async fn lifecycle_archive_download(
     Extension(env): Extension<AdminEnv>,
     Path((tier, period, file)): Path<(String, String, String)>,
 ) -> AdminHtmlResult<Response> {
-    if !user_ctx.is_console {
-        return Err(AdminError::Forbidden("Admin access required.".to_owned()).into());
-    }
+    user_ctx.require_console()?;
     if !view::valid_tier(&tier) || !view::valid_period(&period) || !view::valid_file(&file) {
         return Err(AdminError::NotFound("No such archive".to_owned()).into());
     }

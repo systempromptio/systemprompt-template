@@ -1,9 +1,5 @@
 //! Server-rendered governance pages: the decisions, the approvals queue, the
 //! secrets trail and the quota ceilings.
-//!
-//! Split from `ssr.rs` on size alone; the sidebar group and the handlers are
-//! unchanged. The two `.csv` URLs are the pre-export-dialog links, kept
-//! mounted so a bookmarked download still answers.
 
 use std::sync::Arc;
 
@@ -21,10 +17,6 @@ pub(super) fn routes() -> Router<Arc<AdminRepositories>> {
     let routes = Router::new()
         .route("/governance", get(handlers::ssr::governance_page))
         .route(
-            "/governance/warnings.csv",
-            get(crate::export::legacy::governance_csv),
-        )
-        .route(
             "/governance/decisions/{decision_id}",
             get(handlers::ssr::governance_audit_detail_page),
         )
@@ -32,10 +24,6 @@ pub(super) fn routes() -> Router<Arc<AdminRepositories>> {
         .route(
             "/governance/secrets",
             get(handlers::ssr::secrets_audit_page),
-        )
-        .route(
-            "/governance/secrets.csv",
-            get(crate::export::legacy::secrets_csv),
         );
     // Why: usage against ceiling per subject — the read side of the quota
     // windows the gateway policy editor writes.

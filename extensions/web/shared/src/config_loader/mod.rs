@@ -76,7 +76,6 @@ pub fn dashboard_config(services: &Path) -> Result<DashboardConfig, ConfigError>
     parse_section(value, FILE)
 }
 
-#[doc(hidden)]
 pub fn log_and_discard_err<T>(loaded: Result<Option<T>, ConfigError>, msg: &str) -> Option<T> {
     match loaded {
         Ok(val) => val,

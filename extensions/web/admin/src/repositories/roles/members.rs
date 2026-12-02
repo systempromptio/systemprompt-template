@@ -5,8 +5,11 @@
 //! `user_manual_roles` row was granted by hand and can be revoked on the roles
 //! page, and one without comes from the directory and cannot.
 
-use crate::repositories::RolesRepository;
+use std::collections::HashMap;
+
+use crate::repositories::{RepoError, RolesRepository, display_name};
 use systemprompt::identifiers::{Email, UserId};
+use systemprompt::users::UserStatus;
 
 /// One person and the roles they hold.
 #[derive(Debug, Clone)]
@@ -31,85 +34,96 @@ impl RolesRepository {
         &self,
         roles: &[String],
         limit: i64,
-    ) -> Result<Vec<RoleHolderRow>, sqlx::Error> {
-        let rows = sqlx::query!(
-            r#"SELECT
-                u.id AS "user_id!: UserId",
-                COALESCE(u.display_name, u.full_name, u.name) AS display_name,
-                u.email AS "email?: Email",
-                (u.status = 'active') AS "is_active!",
-                r.roles AS "roles!: Vec<String>",
-                r.manual_roles AS "manual_roles!: Vec<String>"
-           FROM users u
-           CROSS JOIN LATERAL (
-                SELECT ARRAY_AGG(x ORDER BY x) AS roles,
-                       ARRAY_REMOVE(
-                           ARRAY_AGG(CASE WHEN m.user_id IS NOT NULL THEN x END ORDER BY x),
-                           NULL
-                       ) AS manual_roles
-                  FROM UNNEST(u.roles) AS x
-                  LEFT JOIN user_manual_roles m ON m.user_id = u.id AND m.role = x
-                 WHERE x = ANY($1::TEXT[])
-           ) r
-           WHERE r.roles IS NOT NULL
-           ORDER BY LOWER(COALESCE(u.email, u.id))
-           LIMIT $2"#,
-            roles,
-            limit,
+    ) -> Result<Vec<RoleHolderRow>, RepoError> {
+        let mut holders: Vec<_> = self
+            .core
+            .users
+            .list_all()
+            .await?
+            .into_iter()
+            .filter(|u| u.roles.iter().any(|r| roles.contains(r)))
+            .collect();
+        holders.sort_by_key(|u| u.email.to_lowercase());
+        holders.truncate(usize::try_from(limit).unwrap_or(0));
+        let ids: Vec<String> = holders.iter().map(|u| u.id.to_string()).collect();
+        let manual: HashMap<String, Vec<String>> = sqlx::query!(
+            r#"SELECT user_id AS "user_id!", array_agg(role ORDER BY role) AS "roles!: Vec<String>"
+                 FROM user_manual_roles WHERE user_id = ANY($1) GROUP BY user_id"#,
+            &ids,
         )
         .fetch_all(&self.pool)
-        .await?;
-        #[cfg(feature = "gateway")]
-        let spend = self
-            .get_spend_30d(
-                &rows
-                    .iter()
-                    .map(|r| r.user_id.as_str().to_owned())
-                    .collect::<Vec<_>>(),
-            )
-            .await?;
-        Ok(rows
+        .await?
+        .into_iter()
+        .map(|r| (r.user_id, r.roles))
+        .collect();
+        let rows: Vec<RoleHolderRow> = holders
             .into_iter()
-            .map(|r| {
-                #[cfg(feature = "gateway")]
-                let (requests_30d, cost_30d_microdollars) =
-                    spend.get(r.user_id.as_str()).copied().unwrap_or_default();
+            .map(|u| {
+                let mut held: Vec<String> = u
+                    .roles
+                    .iter()
+                    .filter(|r| roles.contains(r))
+                    .cloned()
+                    .collect();
+                held.sort();
+                let manual_roles = manual
+                    .get(u.id.as_str())
+                    .map(|m| held.iter().filter(|r| m.contains(r)).cloned().collect())
+                    .unwrap_or_default();
                 RoleHolderRow {
-                    user_id: r.user_id,
-                    display_name: r.display_name,
-                    email: r.email,
-                    is_active: r.is_active,
-                    roles: r.roles,
-                    manual_roles: r.manual_roles,
+                    display_name: Some(display_name(&u)),
+                    email: Email::try_new(u.email.clone()).ok(),
+                    is_active: u.status == UserStatus::Active,
+                    user_id: u.id,
+                    roles: held,
+                    manual_roles,
                     #[cfg(feature = "gateway")]
-                    requests_30d,
+                    requests_30d: 0,
                     #[cfg(feature = "gateway")]
-                    cost_30d_microdollars,
+                    cost_30d_microdollars: 0,
                 }
             })
-            .collect())
+            .collect();
+        #[cfg(feature = "gateway")]
+        let rows = {
+            let spend = self
+                .list_spend_30d(&rows.iter().map(|r| r.user_id.clone()).collect::<Vec<_>>())
+                .await?;
+            rows.into_iter()
+                .map(|r| {
+                    let (requests_30d, cost_30d_microdollars) =
+                        spend.get(r.user_id.as_str()).copied().unwrap_or_default();
+                    RoleHolderRow {
+                        requests_30d,
+                        cost_30d_microdollars,
+                        ..r
+                    }
+                })
+                .collect()
+        };
+        Ok(rows)
     }
 
     // Why: the gateway member's thirty-day requests and cost per holder, keyed by
     // the ids the holder read returned. A holder with no request has spent nothing.
     #[cfg(feature = "gateway")]
-    async fn get_spend_30d(
+    async fn list_spend_30d(
         &self,
-        ids: &[String],
-    ) -> Result<std::collections::HashMap<String, (i64, i64)>, sqlx::Error> {
-        let rows = sqlx::query!(
-            r#"SELECT user_id AS "user_id!", COUNT(*)::BIGINT AS "requests!",
-                  COALESCE(SUM(cost_microdollars), 0)::BIGINT AS "cost!"
-           FROM ai_requests
-           WHERE user_id = ANY($1) AND created_at >= NOW() - INTERVAL '30 days'
-           GROUP BY user_id"#,
-            ids,
-        )
-        .fetch_all(&self.pool)
-        .await?;
-        Ok(rows
+        ids: &[UserId],
+    ) -> Result<HashMap<String, (i64, i64)>, RepoError> {
+        use systemprompt::ai::repository::{AiRequestDimension, AiRequestFilter};
+        let filter = AiRequestFilter {
+            since: Some(chrono::Utc::now() - chrono::Duration::days(30)),
+            user_ids: Some(ids.to_vec()),
+            ..AiRequestFilter::default()
+        };
+        Ok(self
+            .core
+            .requests
+            .aggregate(&filter, Some(AiRequestDimension::User), None, 100_000)
+            .await?
             .into_iter()
-            .map(|r| (r.user_id, (r.requests, r.cost)))
+            .map(|g| (g.key, (g.requests, g.cost_microdollars)))
             .collect())
     }
 }

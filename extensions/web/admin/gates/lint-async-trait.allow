@@ -1,5 +1,3 @@
 # Temporary: the violations present when this gate landed (standards pass,
 # 2026-12). Fix one and delete its line; a line no hit uses fails the gate.
-src/export/model.rs
-src/jobs/conversation_judge/classifier.rs
 src/repositories/sync/plane.rs

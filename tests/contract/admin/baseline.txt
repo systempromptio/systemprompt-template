@@ -30,7 +30,6 @@ GET    /admin/analysis/skills/{skill}                        anonymous=307 non-a
 GET    /admin/analysis/versions                              anonymous=307 non-admin=303 admin=200
 GET    /admin/analysis/versions/{marketplace_id}             anonymous=307 non-admin=303 admin=404
 GET    /admin/analytics                                      anonymous=307 non-admin=303 admin=200
-GET    /admin/analytics/cost.csv                             anonymous=307 non-admin=303 admin=200
 GET    /admin/api/chain/{id}                                 anonymous=307 non-admin=403 admin=404
 GET    /admin/api/conversations/{session_id}/raw             anonymous=307 non-admin=403 admin=404
 GET    /admin/api/history/search                             anonymous=307 non-admin=200 admin=200
@@ -59,8 +58,6 @@ GET    /admin/governance/approvals                           anonymous=307 non-a
 GET    /admin/governance/decisions/{decision_id}             anonymous=307 non-admin=303 admin=404
 GET    /admin/governance/quotas                              anonymous=307 non-admin=303 admin=200
 GET    /admin/governance/secrets                             anonymous=307 non-admin=303 admin=200
-GET    /admin/governance/secrets.csv                         anonymous=307 non-admin=303 admin=200
-GET    /admin/governance/warnings.csv                        anonymous=307 non-admin=303 admin=200
 GET    /admin/groups                                         anonymous=307 non-admin=303 admin=200
 GET    /admin/groups/{group_id}                              anonymous=307 non-admin=303 admin=404
 GET    /admin/history                                        anonymous=307 non-admin=200 admin=200
@@ -78,10 +75,7 @@ GET    /admin/profile                                        anonymous=307 non-a
 GET    /admin/projects                                       anonymous=307 non-admin=303 admin=200
 GET    /admin/projects/{project_id}                          anonymous=307 non-admin=303 admin=404
 GET    /admin/projects/{project_id}/report                   anonymous=307 non-admin=303 admin=404
-GET    /admin/reports/customer.csv                           anonymous=307 non-admin=303 admin=200
-GET    /admin/reports/internal.csv                           anonymous=307 non-admin=303 admin=200
 GET    /admin/requests                                       anonymous=307 non-admin=303 admin=200
-GET    /admin/requests.csv                                   anonymous=307 non-admin=303 admin=200
 GET    /admin/requests/{request_id}                          anonymous=307 non-admin=303 admin=404
 GET    /admin/roles                                          anonymous=307 non-admin=303 admin=200
 GET    /admin/sessions                                       anonymous=307 non-admin=303 admin=200

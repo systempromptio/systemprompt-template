@@ -25,7 +25,7 @@ pub(crate) const DIRECTORY_SOURCE: &str = "adfs";
 // Why: the pages render a partial screen rather than an error page when one
 // rollup fails, so every read here collapses to its empty shape and says so
 // in the log.
-pub(crate) fn or_default<T: Default>(what: &'static str, result: Result<T, sqlx::Error>) -> T {
+pub(crate) fn or_default<T: Default, E: std::fmt::Display>(what: &'static str, result: Result<T, E>) -> T {
     result
         .inspect_err(|e| tracing::warn!(error = %e, what, "people usage query failed"))
         .unwrap_or_default()

@@ -36,7 +36,7 @@ impl PluginUsageRetentionJob {
         .fetch_one(&mut *tx)
         .await?;
         tx.commit().await?;
-        let deleted = u64::try_from(deleted).map_err(|error| JobError::other(error.to_string()))?;
+        let deleted = u64::try_from(deleted).map_err(JobError::internal)?;
         Ok(JobResult::success().with_stats(deleted, 0))
     }
 }

@@ -102,6 +102,15 @@ impl SubjectScope {
             Self::Users(ids) => Some(ids.as_slice()),
         }
     }
+
+    #[must_use]
+    pub fn user_ids(&self) -> Option<Vec<systemprompt::identifiers::UserId>> {
+        self.as_sql().map(|ids| {
+            ids.iter()
+                .map(systemprompt::identifiers::UserId::new)
+                .collect()
+        })
+    }
 }
 
 impl ScopeRepository {
@@ -114,7 +123,7 @@ impl ScopeRepository {
         &self,
         user_ctx: &UserContext,
         owner: Option<&systemprompt::identifiers::UserId>,
-    ) -> Result<bool, sqlx::Error> {
+    ) -> Result<bool, crate::repositories::RepoError> {
         if user_ctx.is_console {
             return Ok(true);
         }

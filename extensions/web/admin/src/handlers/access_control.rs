@@ -63,20 +63,15 @@ pub(crate) async fn update_entity_rules_handler(
         .await?;
 
     if entity_type == "gateway_route" {
-        let uid = user_ctx.user_id.clone();
-        let eid = entity_id.clone();
-        let pool_arc = Arc::clone(&repos);
-        tokio::spawn(async move {
-            pool_arc
-                .users
-                .record(NewActivity::entity_updated(
-                    &uid,
-                    ActivityEntity::GatewayRoute,
-                    &eid,
-                    &eid,
-                ))
-                .await;
-        });
+        repos
+            .users
+            .record(NewActivity::entity_updated(
+                &user_ctx.user_id,
+                ActivityEntity::GatewayRoute,
+                &entity_id,
+                &entity_id,
+            ))
+            .await;
     }
     Ok(Json(RulesResponse { rules }).into_response())
 }

@@ -1,6 +1,6 @@
 //! Lookup of the user behind a bridge credential.
 
-use crate::repositories::BridgeRepository;
+use crate::repositories::{BridgeRepository, RepoError};
 use systemprompt::identifiers::UserId;
 
 #[derive(Debug, Clone)]
@@ -16,21 +16,18 @@ impl BridgeRepository {
     pub async fn find_bridge_user(
         &self,
         user_id: &UserId,
-    ) -> Result<Option<BridgeIdentityRow>, sqlx::Error> {
-        let row = sqlx::query!(
-            r#"SELECT id, name, email, display_name,
-                  COALESCE(roles, '{}') as "roles!: Vec<String>"
-           FROM users WHERE id = $1"#,
-            user_id.as_str(),
-        )
-        .fetch_optional(&self.pool)
-        .await?;
-        Ok(row.map(|r| BridgeIdentityRow {
-            id: r.id,
-            name: r.name,
-            email: r.email,
-            display_name: r.display_name,
-            roles: r.roles,
-        }))
+    ) -> Result<Option<BridgeIdentityRow>, RepoError> {
+        Ok(self
+            .core
+            .users
+            .find_by_id(user_id)
+            .await?
+            .map(|u| BridgeIdentityRow {
+                id: u.id.to_string(),
+                name: u.name,
+                email: u.email,
+                display_name: u.display_name,
+                roles: u.roles,
+            }))
     }
 }

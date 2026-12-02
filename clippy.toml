@@ -52,3 +52,9 @@ stack-size-threshold = 512000
 
 # STRUCT BOOLS - Allow reasonable number of bools in CLI args and config structs
 max-struct-bools = 5
+
+# TESTS - a failing test panics
+allow-unwrap-in-tests = true
+allow-expect-in-tests = true
+allow-panic-in-tests = true
+allow-print-in-tests = true

@@ -104,9 +104,7 @@ pub(crate) async fn import_preview_page(
     State(repos): State<Arc<AdminRepositories>>,
     Path(stage_id): Path<String>,
 ) -> AdminHtmlResult<Response> {
-    if !shell.user.is_console {
-        return Err(AdminError::Forbidden("Admin access required.".to_owned()).into());
-    }
+    shell.user.require_console()?;
     let Some(stage) = StagingStore::global().get(&stage_id) else {
         return Err(AdminError::NotFound(
             "No staged import with that id — it may have expired.".to_owned(),
