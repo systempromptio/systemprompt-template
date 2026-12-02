@@ -18,7 +18,6 @@
  {"gone":"work-bar","timeout":1},
  {"sleep":1.5},
  {"shot":"01-document"},
- {"tap":"composer-input"},
  {"text":"Add a one-line summary at the top of this document."},
  {"key":"Enter"},
  {"if":"approve-*","timeout":8,"then":[{"tap":"approve-*"}]},
