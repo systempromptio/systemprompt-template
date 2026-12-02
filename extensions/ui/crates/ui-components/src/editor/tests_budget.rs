@@ -17,6 +17,14 @@ use crate::size_class::SizeClass;
 use crate::theme::rune::{Cx, El, Env, Key, Mods, Runtime, TextEdit, col, text_input};
 use crate::typography::TextRole;
 
+
+// Why: the budget numbers are the test's evidence, written where --nocapture shows them.
+macro_rules! report {
+    ($($arg:tt)*) => {{
+        use std::io::Write as _;
+        writeln!(std::io::stdout().lock(), $($arg)*).expect("stdout is writable");
+    }};
+}
 const BUDGET_MS: f64 = 8.0;
 const SAMPLES: usize = 120;
 
@@ -24,7 +32,7 @@ fn summary(name: &str, mut ms: Vec<f64>) -> f64 {
     ms.sort_by(f64::total_cmp);
     let at = |q: f64| ms[((ms.len() as f64 * q).ceil() as usize).clamp(1, ms.len()) - 1];
     let p95 = at(0.95);
-    println!(
+    report!(
         "{name}: n={} p50={:.3}ms p95={:.3}ms max={:.3}ms",
         ms.len(),
         at(0.5),
@@ -77,7 +85,7 @@ fn a_keystroke_in_the_middle_of_fifty_pages_is_inside_the_budget() {
         ms.push(took);
     }
     assert_eq!(rt.state.doc.caret.block, 751);
-    println!("elements mounted: {mounted}");
+    report!("elements mounted: {mounted}");
     let p95 = summary("keystroke", ms);
     let mut enter = Vec::new();
     for _ in 0..SAMPLES / 4 {
@@ -165,7 +173,7 @@ fn the_whole_document_in_one_rune_field_measured_for_comparison() {
         ms.push(took);
     }
     assert_eq!(rt.state.text.len(), before + SAMPLES / 4);
-    println!(
+    report!(
         "one field: {} bytes, elements mounted: {}",
         before,
         rt.elements().len()
