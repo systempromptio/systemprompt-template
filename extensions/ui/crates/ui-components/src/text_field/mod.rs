@@ -2,13 +2,14 @@
 //! `TextInput`, under rune-kit's `Field` for the visible label, the hint and
 //! the error that replaces it.
 //!
-//! The shell is what makes a field read as a field on every ground (NF-49): the subtle control fill (translucent over
-//! the window's material) and, at rest, a hairline in the subtle stroke with
-//! a heavier bottom edge, as a Fluent text box has. While the field holds
-//! focus its bottom edge is the focus colour, which carries the non-text
-//! contrast (the danger colour while invalid); the focus ring around the box
-//! is drawn for keyboard focus alone. Typing, selection and composition are
-//! Rune's own field; the caller owns the `TextEdit` and lends it each frame.
+//! The shell is what makes a field read as a field on every ground (NF-49): the
+//! subtle control fill (translucent over the window's material) and, at rest, a
+//! hairline in the subtle stroke with a heavier bottom edge, as a Fluent text
+//! box has. While the field holds focus its bottom edge is the focus colour,
+//! which carries the non-text contrast (the danger colour while invalid); the
+//! focus ring around the box is drawn for keyboard focus alone. Typing,
+//! selection and composition are Rune's own field; the caller owns the
+//! `TextEdit` and lends it each frame.
 
 mod area;
 

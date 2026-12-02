@@ -125,8 +125,8 @@ pub(super) fn on_spring(frames: usize, way: Way, spring: Spring) -> bool {
 // Why: an arrival on the drawer longer than the spring's own run was held
 // by a person's drag, which follows the finger under reduced motion too; it
 // is direct manipulation, not motion the setting turns off.
-pub(super) fn held(t: &Timed, sprung: &BTreeSet<String>, spring: Spring) -> bool {
-    t.way == Way::Enter && sprung.contains(&t.path) && t.frames > spring_frames(spring) + 1
+pub(super) fn held(t: &Timed, on_drawer: &BTreeSet<String>, spring: Spring) -> bool {
+    t.way == Way::Enter && on_drawer.contains(&t.path) && t.frames > spring_frames(spring) + 1
 }
 
 pub(super) fn drawer_spring() -> Spring {
@@ -158,14 +158,14 @@ pub(super) fn describe(t: &Timed) -> String {
 pub(super) fn off_token(
     timed: &[Timed],
     tokens: &[f32],
-    sprung: &BTreeSet<String>,
+    on_drawer: &BTreeSet<String>,
     spring: Spring,
 ) -> Vec<String> {
     timed
         .iter()
         .filter(|t| {
             let on = on_token(t.frames, tokens);
-            if sprung.contains(&t.path) {
+            if on_drawer.contains(&t.path) {
                 !(on || on_spring(t.frames, t.way, spring))
             } else {
                 !on

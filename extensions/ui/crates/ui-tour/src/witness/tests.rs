@@ -211,7 +211,7 @@ fn reveal(bound: bool, close: f32) -> Vec<Seen> {
 fn a_control_revealed_by_hover_or_focus_is_not_a_stagger() {
     let mut frames: Vec<Vec<Seen>> = (0..90).map(|_| reveal(false, 0.0)).collect();
     frames.push(reveal(true, 1.0));
-    assert!(run(&frames).is_empty());
+    assert_eq!(run(&frames), Vec::<String>::new());
 }
 
 #[test]
@@ -244,16 +244,19 @@ fn a_drawer_on_its_spring_passes_and_on_an_arbitrary_duration_fails() {
         "closed part way open"
     );
     assert!(!on_spring(settle * 3, Way::Exit, spring));
-    let mut sprung = BTreeSet::new();
-    sprung.insert("row/nav-drawer".to_owned());
+    let mut on_drawer = BTreeSet::new();
+    on_drawer.insert("row/nav-drawer".to_owned());
     let timed = |frames| Timed {
         path: "row/nav-drawer".to_owned(),
         way: Way::Enter,
         frames,
     };
     let t = tokens();
-    assert!(off_token(&[timed(settle)], &t, &sprung, spring).is_empty());
-    assert_eq!(off_token(&[timed(9)], &t, &sprung, spring).len(), 1);
+    assert_eq!(
+        off_token(&[timed(settle)], &t, &on_drawer, spring),
+        Vec::<String>::new()
+    );
+    assert_eq!(off_token(&[timed(9)], &t, &on_drawer, spring).len(), 1);
     assert_eq!(
         off_token(&[timed(settle)], &t, &BTreeSet::new(), spring).len(),
         1,
@@ -265,29 +268,25 @@ fn a_drawer_on_its_spring_passes_and_on_an_arbitrary_duration_fails() {
 fn only_a_drag_held_drawer_arrival_is_left_out_under_reduced_motion() {
     let spring = drawer_spring();
     let settle = spring_frames(spring);
-    let mut sprung = BTreeSet::new();
-    sprung.insert("row/nav-drawer".to_owned());
+    let mut on_drawer = BTreeSet::new();
+    on_drawer.insert("row/nav-drawer".to_owned());
     let at = |frames, way| Timed {
         path: "row/nav-drawer".to_owned(),
         way,
         frames,
     };
-    assert!(super::timing::held(
+    assert!(timing::held(
         &at(settle * 3, Way::Enter),
-        &sprung,
+        &on_drawer,
         spring
     ));
-    assert!(!super::timing::held(
-        &at(settle, Way::Enter),
-        &sprung,
-        spring
-    ));
-    assert!(!super::timing::held(
+    assert!(!timing::held(&at(settle, Way::Enter), &on_drawer, spring));
+    assert!(!timing::held(
         &at(settle * 3, Way::Exit),
-        &sprung,
+        &on_drawer,
         spring
     ));
-    assert!(!super::timing::held(
+    assert!(!timing::held(
         &at(settle * 3, Way::Enter),
         &BTreeSet::new(),
         spring

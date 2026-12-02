@@ -50,7 +50,7 @@ struct Watch {
     last: BTreeMap<String, usize>,
     looped: BTreeSet<String>,
     revealed: BTreeSet<String>,
-    sprung: BTreeSet<String>,
+    on_drawer: BTreeSet<String>,
     matched: Vec<String>,
     connected: Vec<String>,
     phase: BTreeMap<String, f64>,
@@ -165,8 +165,8 @@ fn record(w: &mut Watch, seen: &[Seen]) {
                 .or_else(|| k.strip_suffix(drawer::SCRIM))
                 .is_some_and(|prefix| drawers.contains(&prefix))
         });
-        if own || w.sprung.contains(&e.parent) {
-            w.sprung.insert(e.path.clone());
+        if own || w.on_drawer.contains(&e.parent) {
+            w.on_drawer.insert(e.path.clone());
         }
     }
     for e in seen.iter().filter(|e| e.exiting) {
@@ -282,10 +282,10 @@ pub fn take() -> Witness {
             connected: w.connected.clone(),
             staggered: staggered(&w),
             staggers: staggers(&w),
-            off_token: timing::off_token(&timed, &tokens, &w.sprung, timing::drawer_spring()),
+            off_token: timing::off_token(&timed, &tokens, &w.on_drawer, timing::drawer_spring()),
             timed: timed
                 .iter()
-                .filter(|t| !timing::held(t, &w.sprung, timing::drawer_spring()))
+                .filter(|t| !timing::held(t, &w.on_drawer, timing::drawer_spring()))
                 .map(timing::describe)
                 .collect(),
             looping: looping(&w),

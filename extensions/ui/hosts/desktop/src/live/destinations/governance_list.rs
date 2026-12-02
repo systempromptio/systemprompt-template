@@ -1,9 +1,10 @@
 //! The decisions the Governance page lists.
 //!
-//! The open session's come first, newest first, then the user's decisions in the window's other sessions,
-//! newest first; with no session open, every session's, newest first. Each
-//! row names its session as its group, and one tool reported in two casings
-//! is listed under the casing it was first seen in.
+//! The open session's come first, newest first, then the user's decisions in
+//! the window's other sessions, newest first; with no session open, every
+//! session's, newest first. Each row names its session as its group, and one
+//! tool reported in two casings is listed under the casing it was first seen
+//! in.
 
 use std::collections::HashMap;
 
