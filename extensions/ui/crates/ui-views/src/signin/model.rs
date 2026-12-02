@@ -46,6 +46,9 @@ pub enum SignInProblem {
     Unexpected,
     CleartextRefused { address: String },
     CertificateRefused { address: String },
+    // Why: the app update stopped before the installer had it; `reason` is
+    // the updater's own sentence, which names its next step.
+    UpdateFailed { reason: String },
 }
 
 /// The step on screen.
@@ -76,6 +79,11 @@ pub enum SignInStage {
         running: String,
         floor: String,
         update: bool,
+    },
+    // Why: the update the instance serves is downloading and being checked;
+    // `percent` is `None` until the first bytes arrive.
+    Updating {
+        percent: Option<u8>,
     },
     Options {
         instance: String,
@@ -112,6 +120,7 @@ impl SignInStage {
             Self::Restoring { .. } => "restoring",
             Self::Managed { .. } => "managed",
             Self::BelowMinimum { .. } => "below-minimum",
+            Self::Updating { .. } => "updating",
             Self::Options { .. } => "options",
             Self::Pairing { .. } => "pairing",
             Self::KeyTrust { .. } => "key-trust",

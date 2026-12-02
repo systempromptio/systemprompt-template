@@ -335,6 +335,7 @@ pub(super) fn step<S: 'static>(
             floor,
             update,
         } => super::hold::below_minimum(c, running, floor, *update),
+        SignInStage::Updating { percent } => super::hold::updating(c, *percent),
         SignInStage::Options {
             instance,
             paths,

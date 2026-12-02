@@ -35,6 +35,10 @@ systemprompt-identifiers = { workspace = true }
 # Why: the Drive client's read view and its sync status, named by the Drive destination.
 systemprompt-drive = { workspace = true }
 systemprompt-harness-brand = { workspace = true }
+# Why: the discovery document read at the probe, for the instance's version floor.
+systemprompt-client = { workspace = true }
+# Why: the update a build below the floor fetches, verifies and installs.
+systemprompt-update = { workspace = true }
 
 # Why: the system's folder dialog, for choosing the project. The views
 # re-export Rune; the host names it only to turn this feature on.

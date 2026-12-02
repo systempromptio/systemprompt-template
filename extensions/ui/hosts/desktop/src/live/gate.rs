@@ -6,6 +6,8 @@
 use systemprompt_device::accounts::{AccountsSnapshot, ProbeResult, ProbedInstance};
 use systemprompt_device::view::{SignInFailure, SignInOutcome};
 use systemprompt_harness::client::screen::destinations::DestinationsModel;
+use systemprompt_models::bridge::clients::DiscoveryClients;
+use systemprompt_models::bridge::instance::WindowStatus;
 use systemprompt_ui_views::components::theme::rune::TextEdit;
 use systemprompt_ui_views::signin::{
     AddressProblem, KnownInstance, SignInIntent, SignInProblem, SignInStage,
@@ -13,6 +15,7 @@ use systemprompt_ui_views::signin::{
 use systemprompt_ui_views::transcript::RowRef;
 
 use super::destinations::withheld;
+use super::update::{RUNNING, platform};
 use super::{Effect, LiveApp};
 
 /// Where signing in stands, and the instance the last probe found.
@@ -127,6 +130,13 @@ pub fn apply(app: &mut LiveApp, intent: SignInIntent) {
                 submit(app);
             }
         },
+        // Why: below the floor the instance would refuse the sign-in, so the
+        // browser opens only once the build meets it.
+        SignInIntent::OpenBrowser
+            if matches!(
+                gate.stage,
+                SignInStage::BelowMinimum { .. } | SignInStage::Updating { .. }
+            ) => {},
         SignInIntent::OpenBrowser => {
             if let Some(url) = gate.probed.as_ref().map(|p| p.url.clone()) {
                 let stage = browser(gate, true);
@@ -140,9 +150,14 @@ pub fn apply(app: &mut LiveApp, intent: SignInIntent) {
                 gate.stage = stage;
                 app.push(Effect::CancelSignIn);
             },
-            SignInStage::Browser { .. } | SignInStage::Problem(_) => {
+            SignInStage::Browser { .. }
+            | SignInStage::Problem(_)
+            | SignInStage::BelowMinimum { .. } => {
                 gate.stage = instance_step(false, None);
             },
+            // Why: the installer may already hold the update; the window
+            // waits for it rather than step back over it.
+            SignInStage::Updating { .. } => {},
             SignInStage::Instance { .. } => gate.stage = SignInStage::Welcome,
             SignInStage::Welcome | SignInStage::Success { .. } => {},
             // Why: a key review is answered by trusting the key or signing
@@ -151,7 +166,6 @@ pub fn apply(app: &mut LiveApp, intent: SignInIntent) {
             // Why: the phone's steps; the desktop's gate never holds one.
             SignInStage::Restoring { .. }
             | SignInStage::Managed { .. }
-            | SignInStage::BelowMinimum { .. }
             | SignInStage::Options { .. }
             | SignInStage::Pairing { .. } => {},
         },
@@ -159,6 +173,17 @@ pub fn apply(app: &mut LiveApp, intent: SignInIntent) {
         // review; a refusal at the address (no harness served) goes back to
         // the address; any other retries the browser step.
         SignInIntent::Retry if matches!(gate.stage, SignInStage::Sync { .. }) => app.review_key(),
+        // Why: a floor is cured on the instance, so checking again probes the
+        // address again rather than open a browser it would refuse.
+        SignInIntent::Retry
+            if matches!(
+                gate.stage,
+                SignInStage::BelowMinimum { .. }
+                    | SignInStage::Problem(SignInProblem::UpdateFailed { .. })
+            ) =>
+        {
+            submit(app);
+        },
         SignInIntent::Retry => {
             let stage = if gate.probed.is_some() {
                 browser(gate, false)
@@ -179,17 +204,51 @@ pub fn apply(app: &mut LiveApp, intent: SignInIntent) {
         SignInIntent::SignOut => app.sign_out(),
         SignInIntent::TrustKey => app.trust_key(),
         // Why: the phone's intents; the desktop draws none of their steps.
+        SignInIntent::OpenUpdate => {
+            let address = match &gate.stage {
+                SignInStage::BelowMinimum { update: true, .. } => {
+                    gate.probed.as_ref().map(|p| p.url.clone())
+                },
+                _ => None,
+            };
+            if let Some(address) = address {
+                gate.stage = SignInStage::Updating { percent: None };
+                app.push(Effect::Update(address));
+            }
+        },
         SignInIntent::ChooseBrowser
         | SignInIntent::ChoosePasskey
         | SignInIntent::ChoosePairing
         | SignInIntent::ScanCode
         | SignInIntent::TypeCode
-        | SignInIntent::SubmitCode
-        | SignInIntent::OpenUpdate => {},
+        | SignInIntent::SubmitCode => {},
     }
 }
 
-pub fn probed(app: &mut LiveApp, address: &str, result: ProbeResult, offer: &DestinationsModel) {
+// Why: the step a build below the instance's floor stops at, with whether
+// the instance serves this platform's app to update to. `None` when the
+// instance states no floor for this platform or this build meets it.
+#[must_use]
+pub fn below_floor(clients: &DiscoveryClients, running: &str) -> Option<SignInStage> {
+    let platform = platform()?;
+    let floors = clients.version_floors();
+    if floors.status(platform, running) != WindowStatus::Below {
+        return None;
+    }
+    Some(SignInStage::BelowMinimum {
+        running: running.to_owned(),
+        floor: floors.floor(platform)?.to_string(),
+        update: clients.desktop(platform).is_some(),
+    })
+}
+
+pub fn probed(
+    app: &mut LiveApp,
+    address: &str,
+    result: ProbeResult,
+    offer: &DestinationsModel,
+    clients: &DiscoveryClients,
+) {
     let Some(gate) = app.gate.as_mut() else {
         return;
     };
@@ -200,11 +259,11 @@ pub fn probed(app: &mut LiveApp, address: &str, result: ProbeResult, offer: &Des
         ProbeResult::Instance(_) if withheld(offer) => {
             SignInStage::Problem(SignInProblem::NoHarnessHost)
         },
-        ProbeResult::Instance(found) if found.browser => {
+        ProbeResult::Instance(found) => {
             gate.probed = Some(found);
-            browser(gate, false)
+            below_floor(clients, RUNNING).unwrap_or_else(|| browser(gate, false))
         },
-        ProbeResult::Instance(_) => SignInStage::Problem(SignInProblem::Incompatible),
+        ProbeResult::HarnessHostWithheld => SignInStage::Problem(SignInProblem::NoHarnessHost),
         ProbeResult::Unreachable => SignInStage::Problem(SignInProblem::Unreachable {
             address: address.to_owned(),
         }),
@@ -213,6 +272,35 @@ pub fn probed(app: &mut LiveApp, address: &str, result: ProbeResult, offer: &Des
         },
     };
     gate.stage = stage;
+}
+
+pub fn update_progress(app: &mut LiveApp, percent: u8) {
+    if let Some(gate) = app.gate.as_mut()
+        && matches!(gate.stage, SignInStage::Updating { .. })
+    {
+        gate.stage = SignInStage::Updating {
+            percent: Some(percent),
+        };
+    }
+}
+
+// Why: once the installer has the update the app quits, so the installer can
+// replace it and start the new build; an update that stopped says so where
+// the update was asked for.
+pub fn updated(app: &mut LiveApp, result: Result<(), String>) {
+    let Some(gate) = app.gate.as_mut() else {
+        return;
+    };
+    if !matches!(gate.stage, SignInStage::Updating { .. }) {
+        return;
+    }
+    match result {
+        Ok(()) => app.push(Effect::Quit),
+        Err(reason) => {
+            tracing::warn!(%reason, "the update did not install");
+            gate.stage = SignInStage::Problem(SignInProblem::UpdateFailed { reason });
+        },
+    }
 }
 
 fn failure(failure: SignInFailure, address: String) -> SignInProblem {

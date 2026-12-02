@@ -91,8 +91,8 @@ pub fn problem(problem: &SignInProblem) -> (&'static str, String, &'static str) 
         ),
         SignInProblem::Incompatible => (
             "Update needed",
-            "The instance needs a newer version of this app".to_owned(),
-            "Install the update your administrator offers, then sign in.",
+            "This app is older than the instance supports".to_owned(),
+            "Install the newest version of this app, then sign in.",
         ),
         SignInProblem::RateLimited => (
             "Too many attempts",
@@ -129,6 +129,11 @@ pub fn problem(problem: &SignInProblem) -> (&'static str, String, &'static str) 
             format!("{address} presented a certificate this device does not trust"),
             "Check the address, or ask your administrator about the instance's certificate.",
         ),
+        SignInProblem::UpdateFailed { reason } => (
+            "Update stopped",
+            reason.trim_end_matches('.').to_owned(),
+            "If it stops again, ask your administrator for the update.",
+        ),
     }
 }
 
@@ -157,6 +162,7 @@ pub const RESTORING: &str = "Signing you back in";
 pub const OPENING: &str = "Opening the sign-in";
 pub const UPDATE: &str = "Get the update";
 pub const UPDATE_TITLE: &str = "Update this app to sign in";
+pub const UPDATING: &str = "Updating this app";
 pub const THIS_APP: &str = "This app";
 pub const INSTANCE_ACCEPTS: &str = "Instance accepts";
 pub const CHECK_AGAIN: &str = "Check again";
@@ -205,6 +211,20 @@ pub fn options(instance: &str) -> String {
 #[must_use]
 pub fn restoring(instance: &str) -> String {
     format!("Restoring your session with {instance}.")
+}
+
+// Why: the app restarts on its own once the installer has the update, so
+// the step says so rather than offer a button.
+#[must_use]
+pub fn updating(percent: Option<u8>) -> String {
+    match percent {
+        None => "Fetching the update from your instance. The app restarts on its own.".to_owned(),
+        Some(percent) => {
+            format!(
+                "Downloading and checking the update ({percent}%). The app restarts on its own."
+            )
+        },
+    }
 }
 
 #[must_use]

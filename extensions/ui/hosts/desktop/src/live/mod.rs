@@ -69,6 +69,7 @@ pub mod toasts;
 pub mod tour;
 pub mod tour_pages;
 pub mod tour_reading;
+pub mod update;
 pub mod view;
 pub mod work;
 

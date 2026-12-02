@@ -128,12 +128,15 @@ impl ServiceLink {
             Effect::Probe(address) => self.spawn(async move {
                 let result = s.accounts.probe(&address).await;
                 let offer = discover(s, &address).await;
+                let clients = super::update::clients(&address).await;
                 Event::Probed {
                     address,
                     result,
                     offer,
+                    clients,
                 }
             }),
+            Effect::Update(address) => self.spawn(super::update::run(self, address)),
             Effect::Discover(address) => {
                 self.spawn(async move { Event::Discovered(discover(s, &address).await) });
             },

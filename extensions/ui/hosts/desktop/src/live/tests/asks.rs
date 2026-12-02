@@ -11,6 +11,7 @@ use systemprompt_engine::store::{DiffSummary, JsonMap, ProjectId, Session, Sessi
 use systemprompt_harness::client::screen::destinations::{
     DestinationAdmission, DestinationsModel, ExtensionDestination, NotAdmittedReason,
 };
+use systemprompt_models::bridge::clients::DiscoveryClients;
 use systemprompt_ui_views::components::theme::rune::TextEdit;
 use systemprompt_ui_views::docks::{DockIntent, DockRequest, option_ref};
 use systemprompt_ui_views::frame::FrameIntent;
@@ -56,6 +57,7 @@ fn an_instance_that_serves_no_harness_is_named_before_any_credential() {
         address: "https://acme.example".to_owned(),
         result: ProbeResult::Instance(probed("https://acme.example")),
         offer: withheld,
+        clients: DiscoveryClients::default(),
     });
     let stage = app.gate.as_ref().map(|g| g.stage.clone());
     assert_eq!(

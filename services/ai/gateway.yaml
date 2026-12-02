@@ -6,17 +6,7 @@ gateway:
     alias:
       requested: claude-haiku-4-5-20251001
       model: claude-haiku-4-5
-  - id: claude-opus-4-5-20251101-alias
-    label: claude-opus-4-5-20251101 (alias of claude-opus-4-5)
-    alias:
-      requested: claude-opus-4-5-20251101
-      model: claude-opus-4-5
-  - id: claude-sonnet-4-5-20250929-alias
-    label: claude-sonnet-4-5-20250929 (alias of claude-sonnet-4-5)
-    alias:
-      requested: claude-sonnet-4-5-20250929
-      model: claude-sonnet-4-5
-  default_model: claude-sonnet-5
+  default_model: claude-haiku-5-5
   quota_fault_mode: closed
   automatic_prompt_caching: true
   auth_scheme: bearer
@@ -34,3 +24,19 @@ gateway:
     branding:
       display_name: Enterprise Demo
       sign_in_hint: Sign in with your Enterprise Demo account
+    # The desktop app this instance serves, one installer per platform staged
+    # by the image (or `packaging/harness`) under storage/clients/desktop/.
+    # Add `min_version` to refuse older builds; they are offered this one.
+    clients:
+      windows:
+        app_id: io.systemprompt.harness
+        artifact_dir: storage/clients/desktop/windows
+        version: 0.87.0
+      macos:
+        app_id: io.systemprompt.harness
+        artifact_dir: storage/clients/desktop/macos
+        version: 0.87.0
+      linux:
+        app_id: io.systemprompt.harness
+        artifact_dir: storage/clients/desktop/linux
+        version: 0.87.0

@@ -19,7 +19,8 @@
 //! reduced-motion override; `publishing` a local session's record on the
 //! instance; `slot` the composer's place given to a held request or a failed
 //! send; `layout` the reading preferences; `zoom` the window's zoom and `look`
-//! the follow-up, reduce motion and the withheld font size.
+//! the follow-up, reduce motion and the withheld font size; `gate_update`
+//! an instance that serves no desktop app and a build below its floor.
 
 mod account;
 mod account_menu;
@@ -33,6 +34,7 @@ mod docks;
 mod drafts;
 mod drive;
 mod edits;
+mod gate_update;
 mod governance;
 mod history;
 mod key_trust;
@@ -74,6 +76,7 @@ use systemprompt_engine::run::{
 };
 use systemprompt_engine::store::SessionId;
 use systemprompt_harness::client::screen::destinations::DestinationsModel;
+use systemprompt_models::bridge::clients::DiscoveryClients;
 use systemprompt_ui_views::components::theme::rune::TextEdit;
 use systemprompt_ui_views::composer::{ComposerIntent, SendPhase};
 use systemprompt_ui_views::docks::DockIntent;
@@ -131,7 +134,6 @@ pub(super) fn probed(address: &str) -> ProbedInstance {
         label: "Acme".to_owned(),
         version: None,
         modes: Vec::new(),
-        browser: true,
         sign_in_hint: None,
     }
 }
@@ -181,6 +183,7 @@ fn signing_in_names_each_failure_and_ends_signed_in() {
         address: "https://acme.example".to_owned(),
         result: ProbeResult::Unreachable,
         offer: DestinationsModel::unstated(),
+        clients: DiscoveryClients::default(),
     });
     let unreachable = SignInStage::Problem(SignInProblem::Unreachable {
         address: "https://acme.example".to_owned(),
@@ -196,6 +199,7 @@ fn signing_in_names_each_failure_and_ends_signed_in() {
         address: found.url.clone(),
         result: ProbeResult::Instance(found),
         offer: DestinationsModel::unstated(),
+        clients: DiscoveryClients::default(),
     });
     gate::apply(&mut app, SignInIntent::OpenBrowser);
     assert!(matches!(&app.take_effects()[..], [Effect::SignIn(_)]));

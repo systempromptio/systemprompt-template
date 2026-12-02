@@ -40,7 +40,10 @@ impl LiveApp {
                 address,
                 result,
                 offer,
-            } => gate::probed(self, &address, result, &offer),
+                clients,
+            } => gate::probed(self, &address, result, &offer, &clients),
+            Event::UpdateProgress(percent) => gate::update_progress(self, percent),
+            Event::Updated(result) => gate::updated(self, result),
             Event::SignInEnded(outcome) => gate::ended(self, outcome),
             Event::Trusted(result) => self.key_trusted(result),
             Event::Discovered(offer) => {

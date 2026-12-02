@@ -15,6 +15,7 @@ use systemprompt_engine::run::{
 use systemprompt_engine::store::{Change, MessageWithParts, Session, SessionId};
 use systemprompt_harness::client::screen::composer::Submission;
 use systemprompt_harness::client::screen::destinations::DestinationsModel;
+use systemprompt_models::bridge::clients::DiscoveryClients;
 
 use super::attachments::{ComposerEffect, ComposerEvent};
 use super::destinations::brain::{BrainEffect, BrainEvent};
@@ -83,6 +84,9 @@ pub enum Effect {
     // Why: the bound on the first sync after sign-in, by its round.
     SyncWait(u64),
     Probe(String),
+    // Why: the app update the instance at this address serves, fetched,
+    // verified and handed to the installer.
+    Update(String),
     SignIn(String),
     CancelSignIn,
     Trust {
@@ -167,12 +171,20 @@ pub enum Event {
     Accounts(AccountsSnapshot),
     Sync(SyncStatus),
     // Why: `offer` is the address's discovery read as destinations, so an
-    // instance that serves no harness is named before any credential.
+    // instance that serves no harness is named before any credential;
+    // `clients` is its apps section, so a build below its floor is named
+    // before any credential too.
     Probed {
         address: String,
         result: ProbeResult,
         offer: DestinationsModel,
+        clients: DiscoveryClients,
     },
+    // Why: the share of the update downloaded so far, in whole percent.
+    UpdateProgress(u8),
+    // Why: the installer has the update and the app must quit, or why the
+    // update stopped.
+    Updated(Result<(), String>),
     SignInEnded(SignInOutcome),
     Trusted(Result<(), String>),
     Discovered(DestinationsModel),

@@ -1,8 +1,8 @@
 //! The steps that hold the person on the gate while the phone is busy or
 //! waits on them outside a sign-in: a saved session restoring, an app below
 //! the instance's minimum version (the two versions side by side, with the
-//! update offer or who to ask for it), the manifest key
-//! to trust (and a changed key, both fingerprints shown), and the first
+//! update offer or who to ask for it), that update downloading, the manifest
+//! key to trust (and a changed key, both fingerprints shown), and the first
 //! sync with each way it can stop.
 
 use systemprompt_ui_components::button::ButtonKind;
@@ -58,6 +58,19 @@ pub(super) fn restoring<S>(c: StepCx<'_, S>, instance: &str) -> Step {
     Step {
         heading: heading.to_owned(),
         body: vec![progress(c, "restoring", heading, said)],
+        actions: Vec::new(),
+    }
+}
+
+pub(super) fn updating<S>(c: StepCx<'_, S>, percent: Option<u8>) -> Step {
+    Step {
+        heading: strings::UPDATING.to_owned(),
+        body: vec![progress(
+            c,
+            "updating",
+            strings::UPDATING,
+            strings::updating(percent),
+        )],
         actions: Vec::new(),
     }
 }
