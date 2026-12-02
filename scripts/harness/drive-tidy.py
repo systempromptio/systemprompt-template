@@ -104,8 +104,12 @@ def main():
             if earlier is None:
                 earlier = ensure_folder(base, token, args.earlier, folder)
             status, _ = call(base, token, "PATCH", route, {"folder_id": earlier})
+            # Why: a bearer token is an agent to the documents service, which
+            # may neither trash nor move what a person owns; the run's own
+            # folder still holds this run's documents, the old ones stay put.
             if status // 100 != 2:
-                sys.exit("moving %s answered %d" % (document["name"], status))
+                print("left %s in place (move answered %d)" % (document["name"], status), file=sys.stderr)
+                continue
             print("moved %s to %s" % (document["name"], args.earlier), file=sys.stderr)
     print(folder)
 
