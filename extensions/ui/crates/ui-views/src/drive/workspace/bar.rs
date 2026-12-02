@@ -250,32 +250,35 @@ pub(super) fn bar<S: 'static>(
     if let Some(faces) = presence(t, doc, size) {
         top = top.child(faces);
     }
-    let mut under = row()
+    // Why: the toolbar keeps one line at every width; the reason Share is
+    // held back is a line of its own under it, outside the toolbar.
+    let under = row()
         .key("workspace-actions")
         .role("toolbar")
         .label(W::Bar.text(locale))
         .w_full()
         .gap(s.sm)
+        .center_y()
         .child(toggles(t, doc, size, send))
         .child(el().grow(1.0));
-    if !doc.can_share {
-        under = under.child(
-            typography::meta(t, size, W::ShareLevel.text(locale))
-                .key("workspace-share-reason")
-                .shrink()
-                .wrap(),
-        );
-    }
-    col()
+    let mut bar = col()
         .key(BAR_KEY)
         .w_full()
         .px(s.md)
         .py(s.sm)
         .gap(s.sm)
         .child(top)
-        .child(under)
-        .child(switch.map_or_else(
-            || mode::<S>(t, locale, size),
-            |sw| live_mode(t, locale, size, &sw),
-        ))
+        .child(under);
+    if !doc.can_share {
+        bar = bar.child(
+            typography::meta(t, size, W::ShareLevel.text(locale))
+                .key("workspace-share-reason")
+                .w_full()
+                .wrap(),
+        );
+    }
+    bar.child(switch.map_or_else(
+        || mode::<S>(t, locale, size),
+        |sw| live_mode(t, locale, size, &sw),
+    ))
 }

@@ -11,7 +11,7 @@ use systemprompt_ui_views::editor::collab::{
 
 use super::{JoinRefusal, PushFailure};
 
-pub(super) const fn level(level: AccessLevel) -> CollabAccess {
+pub(crate) const fn level(level: AccessLevel) -> CollabAccess {
     match level {
         AccessLevel::View => CollabAccess::View,
         AccessLevel::Comment => CollabAccess::Comment,
@@ -53,7 +53,7 @@ pub(super) fn push_failure(refusal: &CollabRefusal) -> PushFailure {
 }
 
 // Why: awareness is the roster's, not the session's; it answers none.
-pub(super) fn signal(event: CollabLiveEvent) -> Option<CollabLiveSignal> {
+pub(crate) fn signal(event: CollabLiveEvent) -> Option<CollabLiveSignal> {
     Some(match event {
         CollabLiveEvent::Ready { .. } => CollabLiveSignal::Opened,
         CollabLiveEvent::Update {

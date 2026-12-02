@@ -1,6 +1,8 @@
 //! One live document's replica and the collab session that carries its
 //! updates, shared by the workbook and the deck.
 
+use std::collections::VecDeque;
+
 use systemprompt_drive::collab::{LiveModelError, LiveReplica};
 use systemprompt_ui_views::editor::collab::{
     CollabEffect, CollabEvent, CollabJoinAnswer, CollabMode, CollabSession,
@@ -80,27 +82,33 @@ impl LiveCopy {
     }
 
     // Why: an import and a reset touch the replica here; every other effect
-    // is the transport's.
+    // is the transport's. A reset writes the held updates over the fresh
+    // snapshot and hands each back to the session as local, so the edits
+    // made before the rejoin leave again, in the order they were made.
     pub fn hear(&mut self, now: u64, event: CollabEvent) -> Result<LiveCopyStep, LiveCopyError> {
         let mut step = LiveCopyStep::default();
-        for effect in self.session.apply(now, event) {
-            match effect {
-                CollabEffect::Import(update) => {
-                    if let Some(replica) = self.replica.as_mut() {
-                        replica.apply_update(&update)?;
+        let mut pending = VecDeque::from([event]);
+        while let Some(event) = pending.pop_front() {
+            for effect in self.session.apply(now, event) {
+                match effect {
+                    CollabEffect::Import(update) => {
+                        if let Some(replica) = self.replica.as_mut() {
+                            replica.apply_update(&update)?;
+                            step.changed = true;
+                        }
+                    },
+                    CollabEffect::Reset { carry } => {
+                        let peer = self.replica.as_ref().map_or(0, LiveReplica::peer);
+                        let mut fresh = LiveReplica::open(&self.snapshot, peer)?;
+                        for update in carry {
+                            fresh.apply_update(&update)?;
+                            pending.push_back(CollabEvent::Local(update));
+                        }
+                        self.replica = Some(fresh);
                         step.changed = true;
-                    }
-                },
-                CollabEffect::Reset { carry } => {
-                    let peer = self.replica.as_ref().map_or(0, LiveReplica::peer);
-                    let mut fresh = LiveReplica::open(&self.snapshot, peer)?;
-                    for update in &carry {
-                        fresh.apply_update(update)?;
-                    }
-                    self.replica = Some(fresh);
-                    step.changed = true;
-                },
-                other => step.effects.push(other),
+                    },
+                    other => step.effects.push(other),
+                }
             }
         }
         Ok(step)

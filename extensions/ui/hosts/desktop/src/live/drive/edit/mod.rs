@@ -16,7 +16,9 @@ mod draw;
 mod follow;
 mod intents;
 mod live;
+mod menus;
 mod run;
+mod transport;
 mod wire;
 
 use std::time::Duration;
@@ -36,6 +38,8 @@ pub use follow::flush;
 pub use intents::{collab_intent, editor_intent, mode_intent};
 pub use live::LiveEdit;
 pub use run::{on_event, run};
+pub(crate) use transport::{Leaving, carry};
+pub(crate) use wire::{level, signal};
 
 // Why: the kit keys its rows and field by this id.
 const EDITOR_ID: &str = "drive-doc";
@@ -117,6 +121,18 @@ pub enum EditEvent {
     },
 }
 
+impl EditEvent {
+    #[must_use]
+    pub const fn document(&self) -> &DocumentId {
+        match self {
+            Self::Joined { id, .. }
+            | Self::Pushed { id, .. }
+            | Self::Live { id, .. }
+            | Self::Due { id, .. } => id,
+        }
+    }
+}
+
 /// The editor, its chrome and the live session of the open document.
 pub struct DocEdit {
     pub editor: BlockEditor,
@@ -128,6 +144,8 @@ pub struct DocEdit {
     // Why: the document the reader switched to Read on; it is not joined
     // again until they choose Edit.
     pub reading: Option<DocumentId>,
+    // Why: the word before the caret when the menus last followed it.
+    word: String,
 }
 
 systemprompt_ui_views::components::opaque_debug!(DocEdit);
@@ -142,6 +160,7 @@ impl Default for DocEdit {
             address: TextEdit::default(),
             live: None,
             reading: None,
+            word: String::new(),
         }
     }
 }

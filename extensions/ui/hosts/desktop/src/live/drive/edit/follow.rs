@@ -7,12 +7,13 @@ use std::time::Duration;
 
 use systemprompt_identifiers::{DocumentId, UserId};
 use systemprompt_models::documents::{AccessLevel, AwarenessCursor};
+use systemprompt_ui_views::components::editor::EditOp;
 use systemprompt_ui_views::editor::collab::CollabEvent;
 
 use super::super::super::{Effect, LiveApp};
 use super::apply::feed;
 use super::live::{LiveEdit, Unsent};
-use super::{EditEffect, chrome};
+use super::{EditEffect, chrome, menus};
 
 // Why: the formats the live rich-text model holds; sheets, decks, HTML
 // pages, PDFs and images have editors of their own or none.
@@ -93,12 +94,9 @@ pub(super) fn follow(app: &mut LiveApp) {
     }
 }
 
-fn local(app: &mut LiveApp) {
+pub(super) fn local(app: &mut LiveApp) {
     let edit = &mut app.drive.ui.edit;
-    let Some(live) = edit.live.as_mut() else {
-        return;
-    };
-    let Some(source) = live.source.as_mut() else {
+    let Some(source) = edit.live.as_mut().and_then(|l| l.source.as_mut()) else {
         return;
     };
     let ops = edit.editor.take_ops();
@@ -108,6 +106,18 @@ fn local(app: &mut LiveApp) {
     if let Err(error) = source.apply(&ops) {
         tracing::warn!(%error, "an edit did not reach the live replica");
     }
+    sent(app, ops);
+}
+
+// Why: what the replica took since the last update leaves as one, held
+// with the edits that made it so a rejoin can make them again.
+pub(super) fn sent(app: &mut LiveApp, ops: Vec<EditOp>) {
+    let Some(live) = app.drive.ui.edit.live.as_mut() else {
+        return;
+    };
+    let Some(source) = live.source.as_mut() else {
+        return;
+    };
     match source.take_update() {
         Ok(Some(update)) => {
             live.unsent.push_back(Unsent {
@@ -197,6 +207,7 @@ pub(super) fn caret_due(app: &mut LiveApp) {
 pub fn flush(app: &mut LiveApp) {
     follow(app);
     local(app);
+    menus::follow_menus(app);
     caret(app);
     let locale = app.locale;
     chrome::fill(&mut app.drive.ui.edit, locale);

@@ -12,6 +12,7 @@ use super::super::super::LiveApp;
 use super::apply::feed;
 use super::chrome::{kind_of, mark_of, source_blocks};
 use super::follow::{follow, leave};
+use super::menus;
 
 // Why: a new table is the web toolbar's, three by three with a header row.
 const TABLE: (usize, usize) = (3, 3);
@@ -29,7 +30,7 @@ const fn insertion(what: Insertion) -> EditCommand {
 
 // Why: the popover shows over the middle of the window; the selection's own
 // place is the view's, not the reducer's.
-fn middle(app: &LiveApp) -> Anchor {
+pub(super) fn middle(app: &LiveApp) -> Anchor {
     let frame = app.window.frame;
     Anchor {
         x: frame.width / 2.0,
@@ -94,9 +95,13 @@ const fn command(intent: &EditorIntent) -> Option<EditCommand> {
 
 pub fn editor_intent(app: &mut LiveApp, intent: EditorIntent) {
     tracing::debug!(surface = "drive-editor", intent = ?std::mem::discriminant(&intent), "a press reaches the host");
+    let slash_pick = intent == EditorIntent::MenuPick && app.drive.ui.edit.chrome.slash.is_some();
     let Some(intent) = app.drive.ui.edit.chrome.take(intent) else {
         return;
     };
+    if slash_pick {
+        menus::strip_slash(app);
+    }
     let run = match intent {
         EditorIntent::EditLink => {
             edit_link(app);
@@ -115,10 +120,12 @@ pub fn editor_intent(app: &mut LiveApp, intent: EditorIntent) {
             feed(app, CollabEvent::RetryNow);
             None
         },
-        // Why: the kit has no mention insertion nor a header-row command
-        // yet; the press is heard and nothing changes.
-        EditorIntent::PickPerson(_) | EditorIntent::ToggleHeaderRow => {
-            tracing::debug!("the editor kit has no command for this press yet");
+        EditorIntent::PickPerson(person) => {
+            menus::mention(app, &person);
+            None
+        },
+        EditorIntent::ToggleHeaderRow => {
+            menus::header_row(app);
             None
         },
         other => command(&other),

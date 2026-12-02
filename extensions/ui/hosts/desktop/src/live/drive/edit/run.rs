@@ -89,13 +89,15 @@ fn heard(app: &mut LiveApp, event: Option<systemprompt_drive::client::CollabLive
 }
 
 pub fn on_event(app: &mut LiveApp, event: EditEvent) {
-    let id = match &event {
-        EditEvent::Joined { id, .. }
-        | EditEvent::Pushed { id, .. }
-        | EditEvent::Live { id, .. }
-        | EditEvent::Due { id, .. } => id.clone(),
-    };
-    if app.drive.ui.edit.live.as_ref().is_none_or(|l| l.id != id) {
+    if app
+        .drive
+        .ui
+        .edit
+        .live
+        .as_ref()
+        .is_none_or(|l| &l.id != event.document())
+    {
+        super::super::ui::desk_heard(app, event);
         return;
     }
     match event {

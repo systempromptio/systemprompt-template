@@ -18,6 +18,7 @@ use systemprompt_ui_views::transcript::RowRef;
 use super::super::super::{Effect, LiveApp, platform_requests};
 use super::super::sheet::{self as live_sheet, SheetDesk, SheetOut, SheetSeat, clock};
 use super::super::slides::{self as live_slides, DeckDesk, DeckOut, DeckSeat};
+use super::desk_live;
 use super::run::DriveUiEffect;
 use super::slots::{thumb_key, thumb_slot};
 use super::workspace::{DocFace, face, is_pdf};
@@ -28,7 +29,7 @@ use crate::platform::pdf::pages::{PdfJob, PdfShown, PdfSource};
 pub struct Desks {
     pub sheet: Option<SheetDesk>,
     pub deck: Option<DeckDesk>,
-    open: Option<(DocumentId, DocFace)>,
+    pub(super) open: Option<(DocumentId, DocFace)>,
 }
 
 // Why: a desk holds one window's replica and session; a copy starts empty
@@ -48,9 +49,7 @@ impl SheetSeat for LiveApp {
         match out {
             SheetOut::Copy(text) => self.push(Effect::DriveUi(DriveUiEffect::Copy(text))),
             SheetOut::ReadClipboard => self.push(Effect::DriveUi(DriveUiEffect::Paste)),
-            // Why: the workbook's collab transport is not joined yet; it
-            // stays on its local copy.
-            SheetOut::Collab(effect) => tracing::debug!(?effect, "workbook collab not carried"),
+            SheetOut::Collab(effect) => desk_live::send(self, effect),
         }
     }
 }
@@ -71,9 +70,12 @@ impl DeckSeat for LiveApp {
     }
 
     fn deck_out(&mut self, out: DeckOut) {
-        // Why: the deck's collab transport and the picture upload are not
-        // joined yet.
-        tracing::debug!(?out, "deck request not carried");
+        match out {
+            DeckOut::Collab(effect) => desk_live::send(self, effect),
+            // Why: picking and uploading a slide's picture is not joined
+            // yet; the request is dropped.
+            DeckOut::PickImage { slide } => tracing::debug!(%slide, "slide picture not carried"),
+        }
     }
 
     fn present(&mut self, on: bool) {
@@ -205,6 +207,7 @@ pub fn follow(app: &mut LiveApp) {
     follow_thumbs(app);
     let id = app.drive.open.as_ref().map(|o| o.id.clone());
     follow_pdf(app, id.as_ref());
+    desk_live::follow_present(app);
     let now = id.map(|id| {
         let at = face(app, &id);
         (id, at)
@@ -212,6 +215,7 @@ pub fn follow(app: &mut LiveApp) {
     if now == app.drive.ui.desks.open {
         return;
     }
+    desk_live::leave(app);
     let desks = &mut app.drive.ui.desks;
     desks.sheet = None;
     desks.deck = None;

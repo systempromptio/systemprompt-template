@@ -1,13 +1,14 @@
 //! Carets between the editor and the replica: this reader's caret as a
 //! Loro cursor token to announce, the replica swapped under the same keys
-//! after a fresh join, and the others' carets placed in a block's text.
+//! after a fresh join, the others' carets placed in a block's text, and a
+//! table's header row switched.
 
 use systemprompt_drive::collab::LiveReplica;
 use systemprompt_identifiers::DocumentNodeId;
 use systemprompt_ui_components::editor::{BlockKey, EditBlock};
 
 use super::convert::chars;
-use super::{LiveSource, Node};
+use super::{LiveSource, LiveSourceError, Node};
 use crate::editor::collab::{CollabMark, CollabPeer, remote_marks};
 
 fn bytes(text: &str, chars: usize) -> usize {
@@ -29,6 +30,22 @@ impl LiveSource {
             Node::Row { cells, .. } => cells.get(cell).cloned().flatten(),
             Node::Table(_) => None,
         }
+    }
+
+    // Why: the table the row keyed `row` sits in shows its first row as a
+    // header, or stops; answers whether the key named a table's row.
+    pub fn toggle_header_row(&mut self, row: BlockKey) -> Result<bool, LiveSourceError> {
+        let table = match self.book.borrow().nodes.get(&row) {
+            Some(Node::Row { table, .. }) => table.clone(),
+            _ => return Ok(false),
+        };
+        let shown = self
+            .replica
+            .read_block(&table)
+            .and_then(|b| b.table)
+            .is_some_and(|t| t.header_rows > 0);
+        self.replica.set_header_rows(&table, u32::from(!shown))?;
+        Ok(true)
     }
 
     // Why: the caret at a byte offset of a block's cell, as the node it sits

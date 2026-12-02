@@ -10,6 +10,7 @@
 mod browser;
 mod browser_intents;
 mod centre;
+mod desk_live;
 mod desks;
 mod draw;
 mod keys;
@@ -42,6 +43,7 @@ use systemprompt_ui_views::transcript::RowRef;
 use super::super::LiveApp;
 
 pub use centre::{document_centre, document_side};
+pub(crate) use desk_live::on_event as desk_heard;
 pub use desks::{Desks, follow as follow_desks};
 pub use draw::{document_body, drive_list};
 pub use keys::page_key;

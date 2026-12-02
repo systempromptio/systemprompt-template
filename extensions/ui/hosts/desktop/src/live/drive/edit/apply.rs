@@ -2,10 +2,10 @@
 //! window's state, the client calls among them pushed for the runner.
 
 use std::collections::VecDeque;
-use std::time::Duration;
 
 use systemprompt_drive::client::CollabJoinMode;
 use systemprompt_drive::collab::LiveReplica;
+use systemprompt_identifiers::DocumentEditSessionId;
 use systemprompt_models::documents::{AwarenessMode, AwarenessState};
 use systemprompt_ui_views::components::editor::{BlockEditor, SourceChange};
 use systemprompt_ui_views::editor::LiveSource;
@@ -14,7 +14,8 @@ use systemprompt_ui_views::editor::collab::{
 };
 
 use super::super::super::{Effect, LiveApp};
-use super::live::{LiveEdit, Unsent};
+use super::live::Unsent;
+use super::transport::{self, Leaving};
 use super::{DocEdit, EDITOR_ID, EditEffect, chrome};
 
 // Why: core names a caret's colour by tone; this reader's own is drawn by
@@ -37,9 +38,12 @@ const fn presence(mode: PresenceMode) -> AwarenessMode {
     }
 }
 
-pub(super) fn awareness(live: &LiveEdit, mode: PresenceMode) -> AwarenessState {
+pub(super) fn awareness(
+    session: Option<&DocumentEditSessionId>,
+    mode: PresenceMode,
+) -> AwarenessState {
     AwarenessState {
-        session_id: live.session.session().cloned(),
+        session_id: session.cloned(),
         color: CARET_TONE.to_owned(),
         mode: presence(mode),
         cursor: None,
@@ -90,40 +94,22 @@ fn act(
     let Some(live) = edit.live.as_mut() else {
         return;
     };
-    let id = live.id.clone();
     match effect {
-        CollabEffect::Join(mode) => out.push(EditEffect::Join {
-            id,
-            mode: join_mode(mode),
-        }),
-        CollabEffect::OpenLive => out.push(EditEffect::OpenLive(id)),
-        CollabEffect::CloseLive => out.push(EditEffect::CloseLive(id)),
-        CollabEffect::Push { session, update } => {
+        CollabEffect::Import(update) => import(edit, &update, pending),
+        CollabEffect::Reset { carry } => reset(edit, &carry, pending),
+        other => {
             let version = live
                 .source
                 .as_ref()
                 .map(|s| s.replica().version())
                 .unwrap_or_default();
-            out.push(EditEffect::Push {
-                id,
-                session,
+            let leaving = Leaving {
+                session: live.session.session(),
                 version,
-                update,
-            });
+                now,
+            };
+            out.extend(transport::carry(&live.id, other, leaving));
         },
-        CollabEffect::Import(update) => import(edit, &update, pending),
-        CollabEffect::Reset { carry } => reset(edit, &carry, pending),
-        CollabEffect::Announce(mode) => out.push(EditEffect::Awareness {
-            state: awareness(live, mode),
-            id,
-        }),
-        CollabEffect::Leave(session) => out.push(EditEffect::Leave { id, session }),
-        CollabEffect::Wake(at) => out.push(EditEffect::Wake {
-            id,
-            at,
-            after: Duration::from_millis(at.saturating_sub(now)),
-            probe: false,
-        }),
     }
 }
 
