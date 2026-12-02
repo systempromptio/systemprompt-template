@@ -11,14 +11,14 @@ publish = false
 
 [dependencies]
 systemprompt-web-shared = { workspace = true }
-systemprompt-web-content = { workspace = true }
-# Audit: uses config, content, database, extension, generator, identifiers, traits.
 systemprompt = { workspace = true, features = ["config", "database", "content"] }
 sqlx = { workspace = true }
 tokio = { workspace = true }
 async-trait = { workspace = true }
 tracing = { workspace = true }
+serde = { workspace = true }
 serde_yaml = { workspace = true }
+walkdir = { workspace = true }
 thiserror = { workspace = true }
 
 [lints]

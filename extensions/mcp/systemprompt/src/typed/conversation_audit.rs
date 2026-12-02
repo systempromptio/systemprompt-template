@@ -1,7 +1,6 @@
-//! `conversation_audit`: one request's audit record with a bounded page of
-//! its transcript.
+//! One conversation's audit card from the CLI, folded into a typed object.
 
-use super::{ConversationAuditInput, flag_value, page_limit, read_value};
+use super::{CliCommand, ConversationAuditInput, flag_value, page_limit, read_value};
 use crate::cli::CliLocation;
 use rmcp::ErrorData;
 use schemars::JsonSchema;
@@ -9,15 +8,10 @@ use serde::{Deserialize, Serialize};
 // JSON: the audit card's fields are the CLI's own values.
 use serde_json::Value;
 use std::collections::BTreeMap;
-use systemprompt::extension::mcp::{McpOutputSchema, McpToolHandler};
-use systemprompt::identifiers::McpExecutionId;
-use systemprompt::models::execution::context::RequestContext;
+use systemprompt::extension::mcp::McpOutputSchema;
 
 #[derive(Debug, Clone, Copy)]
-pub struct ConversationAuditHandler<'a> {
-    pub cli: &'a CliLocation,
-    pub token: &'a str,
-}
+pub struct ConversationAudit;
 
 /// The audit card folded back into an object, plus what to ask for next.
 #[derive(Debug, Clone, Deserialize, Serialize, JsonSchema)]
@@ -25,8 +19,6 @@ pub struct AuditOutput {
     pub command: String,
     pub fields: BTreeMap<String, Value>,
     pub has_more: bool,
-    // Why: the next `offset` to request when `has_more`, the current one
-    // otherwise, so the caller never has to add `limit` itself.
     pub next_offset: u16,
     pub hint: String,
 }
@@ -60,9 +52,6 @@ pub fn command(input: &ConversationAuditInput) -> Result<String, ErrorData> {
     Ok(command)
 }
 
-// Why: `--max-content 0` is the whole transcript body, which for one long
-// agent turn is hundreds of KB; with the page cap a full page stays near
-// 50 KB, which a model can read.
 pub(super) const MAX_BODY_CHARS: u16 = 2000;
 pub(super) const MAX_AUDIT_PAGE: u16 = 25;
 
@@ -78,26 +67,18 @@ fn body_chars(requested: u16) -> u16 {
     }
 }
 
-impl McpToolHandler for ConversationAuditHandler<'_> {
+impl CliCommand for ConversationAudit {
     type Input = ConversationAuditInput;
     type Output = AuditOutput;
-    fn tool_name(&self) -> &'static str {
-        "conversation_audit"
-    }
-    fn description(&self) -> &'static str {
-        "Read one AI request's audit record: user, model served vs requested, tokens, cost, latency, and a paged, length-bounded slice of its messages (and tool calls on request). `message_count` and `tool_call_count` are the totals; `messages` holds `limit` rows from `offset`, each body cut to `max_chars`. Use small pages to judge prompt quality without loading a whole transcript. Takes a `request_id` from `request_log`."
-    }
-    fn read_only(&self) -> bool {
-        true
-    }
-    async fn handle(
-        &self,
+    const NAME: &'static str = "conversation_audit";
+    const DESCRIPTION: &'static str = "Read one AI request's audit record: user, model served vs requested, tokens, cost, latency, and a paged, length-bounded slice of its messages (and tool calls on request). `message_count` and `tool_call_count` are the totals; `messages` holds `limit` rows from `offset`, each body cut to `max_chars`. Use small pages to judge prompt quality without loading a whole transcript. Takes a `request_id` from `request_log`.";
+    async fn run(
         input: ConversationAuditInput,
-        _context: &RequestContext,
-        _execution: &McpExecutionId,
+        cli: &CliLocation,
+        token: &str,
     ) -> Result<(AuditOutput, String), ErrorData> {
         let command = command(&input)?;
-        let value = read_value(self.cli, self.token, &command).await?;
+        let value = read_value(cli, token, &command).await?;
         if value.get("lines").is_some() {
             return Err(crate::reports::invalid(format!(
                 "No AI request found for `{}`",

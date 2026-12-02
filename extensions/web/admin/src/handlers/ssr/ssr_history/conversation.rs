@@ -15,7 +15,6 @@ use std::sync::Arc;
 use axum::extract::{Path, State};
 use axum::response::Response;
 use serde::Serialize;
-use sqlx::PgPool;
 use systemprompt::identifiers::ContextId;
 
 use crate::error::{AdminError, AdminHtmlResult};
@@ -28,10 +27,9 @@ use crate::handlers::ssr::page::Page;
 use crate::handlers::ssr::transcript_view::{
     ConversationView, TranscriptOptions, build_conversation, transcript_request_ids,
 };
-use crate::repositories::analytics::context_detail::{
-    find_context_header, get_context_kpis, list_context_requests, list_messages_for_requests,
-};
-use crate::repositories::analytics::context_tool_calls::list_tool_calls_for_requests;
+
+
+use crate::repositories::AdminRepositories;
 use crate::repositories::analytics::conversations::history_scope_for;
 
 #[derive(Debug, Serialize)]
@@ -54,7 +52,7 @@ fn not_found() -> AdminError {
 
 pub(crate) async fn history_conversation_page(
     shell: Page,
-    State(pool): State<Arc<PgPool>>,
+    State(repos): State<Arc<AdminRepositories>>,
     Path(context_id): Path<String>,
 ) -> AdminHtmlResult<Response> {
     // Why: `ContextId::new` panics on anything that is not a UUID, and this
@@ -63,7 +61,7 @@ pub(crate) async fn history_conversation_page(
         return Err(not_found().into());
     };
 
-    let Some(header) = find_context_header(&pool, &context_id).await? else {
+    let Some(header) = repos.analytics.find_context_header(&context_id).await? else {
         return Err(not_found().into());
     };
 
@@ -85,16 +83,18 @@ pub(crate) async fn history_conversation_page(
     // from; asking for a context's bodies wholesale needs a cap, and any cap
     // on it drops the newest rows — which is exactly the transcript.
     let (kpis_res, requests_res) = tokio::join!(
-        get_context_kpis(&pool, &context_id),
-        list_context_requests(&pool, &context_id),
+        repos.analytics.get_context_kpis(&context_id),
+        repos.analytics.list_context_requests(&context_id),
     );
     let kpis = kpis_res?;
     let requests = requests_res?;
 
     let ids = transcript_request_ids(&requests);
     let (messages_res, tool_calls_res) = tokio::join!(
-        list_messages_for_requests(&pool, &ids.messages),
-        list_tool_calls_for_requests(&pool, &ids.tool_calls),
+        repos.analytics.list_messages_for_requests(&ids.messages),
+        repos
+            .analytics
+            .list_tool_calls_for_requests(&ids.tool_calls),
     );
     let messages = messages_res?;
     // Why: same reasoning as the admin reader — a transcript that silently

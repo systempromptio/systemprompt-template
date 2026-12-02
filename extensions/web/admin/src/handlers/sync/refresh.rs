@@ -16,11 +16,11 @@ use axum::extract::{Extension, State};
 use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
 use serde::{Deserialize, Serialize};
-use sqlx::PgPool;
 use systemprompt::api::ServicesRefresh;
 
-use crate::activity::{self, NewActivity};
+use crate::activity::NewActivity;
 use crate::error::{AdminError, AdminResult};
+use crate::repositories::AdminRepositories;
 use crate::types::UserContext;
 
 #[derive(Debug, Serialize, Deserialize)]
@@ -39,7 +39,7 @@ pub(crate) struct CoreRefreshResponse {
 }
 
 pub(crate) async fn refresh_sources_handler(
-    State(pool): State<Arc<PgPool>>,
+    State(repos): State<Arc<AdminRepositories>>,
     Extension(user_ctx): Extension<UserContext>,
     Extension(refresh): Extension<ServicesRefresh>,
 ) -> AdminResult<Response> {
@@ -65,10 +65,13 @@ pub(crate) async fn refresh_sources_handler(
         restart_recommended: result.restart_recommended,
         restarting: result.restarting,
     };
-    activity::record(
-        &pool,
-        NewActivity::sources_refreshed(&user_ctx.user_id, parsed.changed, parsed.reconciled),
-    )
-    .await;
+    repos
+        .users
+        .record(NewActivity::sources_refreshed(
+            &user_ctx.user_id,
+            parsed.changed,
+            parsed.reconciled,
+        ))
+        .await;
     Ok(Json(parsed).into_response())
 }

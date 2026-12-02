@@ -16,12 +16,13 @@ use serde_json::json;
 use sqlx::PgPool;
 use systemprompt::identifiers::UserId;
 use systemprompt_web_admin::activity::{
-    ActivityAction, ActivityCategory, ActivityEntity, ActivityEntityRef, NewActivity, record,
+    ActivityAction, ActivityCategory, ActivityEntity, ActivityEntityRef, NewActivity,
 };
 
 use template_test_common::TempDb;
 use template_test_common::seed::{insert_user, unclaimed_email, unique};
 
+#[derive(Clone, Copy)]
 struct Event<'a> {
     user_id: &'a UserId,
     category: ActivityCategory,
@@ -54,45 +55,42 @@ async fn rows_for(pool: &PgPool, user_id: &UserId) -> i64 {
 }
 
 async fn use_tool(pool: &PgPool, user_id: &UserId, tool: Option<&str>) {
-    record(
-        pool,
-        new_activity(Event {
+    systemprompt_web_admin::repositories::AdminRepositories::new(pool)
+        .users
+        .record(new_activity(Event {
             user_id,
             category: ActivityCategory::ToolUsage,
             action: ActivityAction::Used,
             entity: Some((ActivityEntity::Tool, None, tool)),
             description: "Used a tool",
-        }),
-    )
-    .await;
+        }))
+        .await;
 }
 
 async fn reject_mcp(pool: &PgPool, user_id: &UserId, server: Option<&str>) {
-    record(
-        pool,
-        new_activity(Event {
+    systemprompt_web_admin::repositories::AdminRepositories::new(pool)
+        .users
+        .record(new_activity(Event {
             user_id,
             category: ActivityCategory::McpAccess,
             action: ActivityAction::Rejected,
             entity: Some((ActivityEntity::McpServer, None, server)),
             description: "Access denied",
-        }),
-    )
-    .await;
+        }))
+        .await;
 }
 
 async fn start_session(pool: &PgPool, user_id: &UserId, session_id: Option<&str>) {
-    record(
-        pool,
-        new_activity(Event {
+    systemprompt_web_admin::repositories::AdminRepositories::new(pool)
+        .users
+        .record(new_activity(Event {
             user_id,
             category: ActivityCategory::Session,
             action: ActivityAction::Started,
             entity: Some((ActivityEntity::Session, session_id, None)),
             description: "Session started",
-        }),
-    )
-    .await;
+        }))
+        .await;
 }
 
 async fn seed_user(pool: &PgPool, label: &str) -> UserId {
@@ -106,17 +104,16 @@ async fn a_recorded_event_lands_with_its_entity_and_metadata() {
     };
     let user = seed_user(&db.pool, "activity-write").await;
 
-    record(
-        &db.pool,
-        new_activity(Event {
+    systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool)
+        .users
+        .record(new_activity(Event {
             user_id: &user,
             category: ActivityCategory::MarketplaceEdit,
             action: ActivityAction::Updated,
             entity: Some((ActivityEntity::Plugin, Some("plug-1"), Some("Billing"))),
             description: "Updated the billing plugin",
-        }),
-    )
-    .await;
+        }))
+        .await;
 
     let row = sqlx::query_as::<
         _,
@@ -154,17 +151,16 @@ async fn an_event_with_no_entity_writes_null_entity_columns() {
     };
     let user = seed_user(&db.pool, "activity-bare").await;
 
-    record(
-        &db.pool,
-        new_activity(Event {
+    systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool)
+        .users
+        .record(new_activity(Event {
             user_id: &user,
             category: ActivityCategory::Prompt,
             action: ActivityAction::Submitted,
             entity: None,
             description: "Submitted a prompt",
-        }),
-    )
-    .await;
+        }))
+        .await;
 
     let row = sqlx::query_as::<_, (Option<String>, Option<String>, Option<String>)>(
         "SELECT entity_type, entity_id, entity_name FROM user_activity WHERE user_id = $1",
@@ -189,17 +185,16 @@ async fn uncollapsed_categories_write_every_repeat() {
     // `prompt` has no suppression rule. Three identical submissions must
     // produce three rows — suppression must not be the default.
     for _ in 0..3 {
-        record(
-            &db.pool,
-            new_activity(Event {
+        systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool)
+            .users
+            .record(new_activity(Event {
                 user_id: &user,
                 category: ActivityCategory::Prompt,
                 action: ActivityAction::Submitted,
                 entity: None,
                 description: "Submitted a prompt",
-            }),
-        )
-        .await;
+            }))
+            .await;
     }
 
     assert_eq!(rows_for(&db.pool, &user).await, 3);
@@ -212,37 +207,36 @@ async fn repeat_logins_within_the_hour_collapse_to_one_row() {
     let Some(db) = TempDb::create().await else {
         return;
     };
+    let repos = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool);
     let user = seed_user(&db.pool, "activity-login").await;
     let other = seed_user(&db.pool, "activity-login-other").await;
 
     for _ in 0..3 {
-        record(
-            &db.pool,
-            new_activity(Event {
+        repos
+            .users
+            .record(new_activity(Event {
                 user_id: &user,
                 category: ActivityCategory::Login,
                 action: ActivityAction::LoggedIn,
                 entity: None,
                 description: "Signed in",
-            }),
-        )
-        .await;
+            }))
+            .await;
     }
     assert_eq!(rows_for(&db.pool, &user).await, 1, "one row per hour");
 
     // The rule keys on the user: a second person signing in is a distinct
     // event, not a duplicate of the first.
-    record(
-        &db.pool,
-        new_activity(Event {
+    repos
+        .users
+        .record(new_activity(Event {
             user_id: &other,
             category: ActivityCategory::Login,
             action: ActivityAction::LoggedIn,
             entity: None,
             description: "Signed in",
-        }),
-    )
-    .await;
+        }))
+        .await;
     assert_eq!(rows_for(&db.pool, &other).await, 1);
 
     // Aging the existing row past the window re-opens it.
@@ -254,17 +248,16 @@ async fn repeat_logins_within_the_hour_collapse_to_one_row() {
     .await
     .expect("age the login row");
 
-    record(
-        &db.pool,
-        new_activity(Event {
+    repos
+        .users
+        .record(new_activity(Event {
             user_id: &user,
             category: ActivityCategory::Login,
             action: ActivityAction::LoggedIn,
             entity: None,
             description: "Signed in",
-        }),
-    )
-    .await;
+        }))
+        .await;
     assert_eq!(
         rows_for(&db.pool, &user).await,
         2,
@@ -385,17 +378,16 @@ async fn a_session_ending_is_not_governed_by_the_start_rule() {
     let session = unique("session");
 
     for action in [ActivityAction::Started, ActivityAction::Ended] {
-        record(
-            &db.pool,
-            new_activity(Event {
+        systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool)
+            .users
+            .record(new_activity(Event {
                 user_id: &user,
                 category: ActivityCategory::Session,
                 action,
                 entity: Some((ActivityEntity::Session, Some(&session), None)),
                 description: "Session lifecycle",
-            }),
-        )
-        .await;
+            }))
+            .await;
     }
 
     // The rule matches `("session", "started")` exactly. An end sharing the

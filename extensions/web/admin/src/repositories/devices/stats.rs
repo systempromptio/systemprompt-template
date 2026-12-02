@@ -13,9 +13,9 @@
 //! history table behind this one to join to, so a delta here would be a number
 //! that looks comparable and is not.
 
-use sqlx::PgPool;
 
 use super::STALE_AFTER_DAYS;
+use crate::repositories::DevicesRepository;
 
 #[derive(Debug, Clone, Copy, Default)]
 pub struct FleetStats {
@@ -31,22 +31,23 @@ pub struct FleetStats {
     pub links_expired: i64,
 }
 
-pub async fn get_fleet_stats(pool: &PgPool) -> Result<FleetStats, sqlx::Error> {
-    let days = i32::try_from(STALE_AFTER_DAYS).unwrap_or(7);
-    let bridges = sqlx::query!(
-        r#"SELECT COUNT(*) AS "total!",
+impl DevicesRepository {
+    pub async fn get_fleet_stats(&self) -> Result<FleetStats, sqlx::Error> {
+        let days = i32::try_from(STALE_AFTER_DAYS).unwrap_or(7);
+        let bridges = sqlx::query!(
+            r#"SELECT COUNT(*) AS "total!",
                   COUNT(*) FILTER (
                       WHERE last_heartbeat_at >= NOW() - make_interval(days => $1)
                   ) AS "active!",
                   COUNT(DISTINCT bridge_version) AS "versions!"
              FROM bridge_sessions"#,
-        days,
-    )
-    .fetch_one(pool)
-    .await?;
+            days,
+        )
+        .fetch_one(&self.pool)
+        .await?;
 
-    let creds = sqlx::query!(
-        r#"SELECT
+        let creds = sqlx::query!(
+            r#"SELECT
              (SELECT COUNT(*) FROM user_api_keys) AS "pats_total!",
              (SELECT COUNT(*) FROM user_api_keys WHERE revoked_at IS NULL)
                  AS "pats_active!",
@@ -58,20 +59,21 @@ pub async fn get_fleet_stats(pool: &PgPool) -> Result<FleetStats, sqlx::Error> {
              (SELECT COUNT(*) FROM bridge_exchange_codes
                WHERE consumed_at IS NULL AND expires_at < NOW())
                  AS "links_expired!""#
-    )
-    .fetch_one(pool)
-    .await?;
+        )
+        .fetch_one(&self.pool)
+        .await?;
 
-    Ok(FleetStats {
-        bridges_total: bridges.total,
-        bridges_active: bridges.active,
-        bridges_stale: bridges.total - bridges.active,
-        versions: bridges.versions,
-        pats_active: creds.pats_active,
-        pats_total: creds.pats_total,
-        certs_active: creds.certs_active,
-        certs_total: creds.certs_total,
-        links_pending: creds.links_pending,
-        links_expired: creds.links_expired,
-    })
+        Ok(FleetStats {
+            bridges_total: bridges.total,
+            bridges_active: bridges.active,
+            bridges_stale: bridges.total - bridges.active,
+            versions: bridges.versions,
+            pats_active: creds.pats_active,
+            pats_total: creds.pats_total,
+            certs_active: creds.certs_active,
+            certs_total: creds.certs_total,
+            links_pending: creds.links_pending,
+            links_expired: creds.links_expired,
+        })
+    }
 }

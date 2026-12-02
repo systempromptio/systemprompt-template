@@ -6,7 +6,6 @@
 //! long the tail is. That cut, and the `Unknown` label a blank country gets,
 //! are the two behaviours worth pinning.
 
-use systemprompt_web_admin::repositories::dashboard::traffic::list_traffic_country_timeseries;
 
 use crate::dashboard_traffic_queries::{SessionSpec, insert_traffic_session};
 use template_test_common::TempDb;
@@ -17,7 +16,9 @@ async fn list_traffic_country_timeseries_is_empty_with_no_sessions() {
         return;
     };
 
-    let buckets = list_traffic_country_timeseries(&db.pool, "24 hours", "hour")
+    let buckets = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool)
+        .dashboard
+        .list_traffic_country_timeseries("24 hours", "hour")
         .await
         .expect("country timeseries");
 
@@ -39,7 +40,9 @@ async fn list_traffic_country_timeseries_labels_a_blank_country_unknown() {
     )
     .await;
 
-    let buckets = list_traffic_country_timeseries(&db.pool, "24 hours", "hour")
+    let buckets = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool)
+        .dashboard
+        .list_traffic_country_timeseries("24 hours", "hour")
         .await
         .expect("country timeseries");
 
@@ -77,7 +80,9 @@ async fn list_traffic_country_timeseries_folds_everything_past_the_top_ten_into_
     )
     .await;
 
-    let buckets = list_traffic_country_timeseries(&db.pool, "24 hours", "hour")
+    let buckets = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool)
+        .dashboard
+        .list_traffic_country_timeseries("24 hours", "hour")
         .await
         .expect("country timeseries");
 

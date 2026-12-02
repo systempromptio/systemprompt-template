@@ -8,7 +8,6 @@ members = [
     "extensions/web/site",
     "extensions/web/jobs",
     "extensions/mcp/systemprompt",
-    "extensions/mcp/shared",
 ]
 # The test workspace under tests/ is a separate workspace so it never compiles
 # when these extension crates are consumed as dependencies. Run it explicitly:
@@ -40,8 +39,8 @@ documentation = "https://systemprompt.io/documentation"
 # ============================================
 # CORE FACADE (single dependency for all systemprompt-core)
 # ============================================
-systemprompt = { version = "0.87.0", git = "https://github.com/systempromptio/systemprompt-core", rev = "2b50ef9668e33d53284b26126091fdd540bf17d4", default-features = false, features = ["core"] }
-systemprompt-extension = { version = "0.87.0", git = "https://github.com/systempromptio/systemprompt-core", rev = "2b50ef9668e33d53284b26126091fdd540bf17d4" }
+systemprompt = { version = "0.87.0", git = "https://github.com/systempromptio/systemprompt-core", rev = "d19fba228b2afedc2cc9ed4b78f1edcc4205f040", default-features = false, features = ["core"] }
+systemprompt-extension = { version = "0.87.0", git = "https://github.com/systempromptio/systemprompt-core", rev = "d19fba228b2afedc2cc9ed4b78f1edcc4205f040" }
 
 # ============================================
 # LOCAL EXTENSIONS
@@ -52,7 +51,6 @@ systemprompt-web-admin = { path = "extensions/web/admin" }
 systemprompt-web-content = { path = "extensions/web/content" }
 systemprompt-web-site = { path = "extensions/web/site" }
 systemprompt-web-jobs = { path = "extensions/web/jobs" }
-systemprompt-mcp-shared = { path = "extensions/mcp/shared" }
 serde_jcs = "0.1"
 
 # Core runtime dependencies

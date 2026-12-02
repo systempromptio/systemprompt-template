@@ -9,15 +9,15 @@ use std::sync::Arc;
 
 use axum::Router;
 use axum::routing::get;
-use sqlx::PgPool;
 
 use crate::handlers;
+use crate::repositories::AdminRepositories;
 
 // Why: sidebar group 4. These read a posture rather than listing an entity.
 // The three are one group because they are the three things a policy can do to
 // a call — decide it, hold it for a person, or record a credential it touched —
 // and an operator tuning one reads the other two.
-pub(super) fn routes() -> Router<Arc<PgPool>> {
+pub(super) fn routes() -> Router<Arc<AdminRepositories>> {
     let routes = Router::new()
         .route("/governance", get(handlers::ssr::governance_page))
         .route(

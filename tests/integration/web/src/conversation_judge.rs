@@ -134,17 +134,12 @@ async fn seed_turn(pool: &sqlx::PgPool, id: &str, with_message: bool) -> String 
     context_id
 }
 
-#[tokio::test]
-async fn cap_releases_every_claimed_eligible_conversation_without_inference() {
-    let Some(db) = TempDb::create().await else {
-        return;
-    };
-    seed_user(&db.pool).await;
-    let eligible_one = seed_turn(&db.pool, "judge-eligible-one", false).await;
-    let eligible_two = seed_turn(&db.pool, "judge-eligible-two", false).await;
+// A synthetic-traffic turn, a job's turn and a utility request: none is a
+// conversation the judge may queue.
+async fn seed_ineligible(pool: &sqlx::PgPool) -> (String, String, String) {
     let synthetic = uuid::Uuid::new_v4().to_string();
     seed_request(
-        &db.pool,
+        pool,
         SeededRequest {
             id: "judge-synthetic",
             context_id: &synthetic,
@@ -156,7 +151,7 @@ async fn cap_releases_every_claimed_eligible_conversation_without_inference() {
     .await;
     let job = uuid::Uuid::new_v4().to_string();
     seed_request(
-        &db.pool,
+        pool,
         SeededRequest {
             id: "judge-job",
             context_id: &job,
@@ -168,7 +163,7 @@ async fn cap_releases_every_claimed_eligible_conversation_without_inference() {
     .await;
     let utility = uuid::Uuid::new_v4().to_string();
     seed_request(
-        &db.pool,
+        pool,
         SeededRequest {
             id: "judge-utility",
             context_id: &utility,
@@ -178,6 +173,18 @@ async fn cap_releases_every_claimed_eligible_conversation_without_inference() {
         },
     )
     .await;
+    (synthetic, job, utility)
+}
+
+#[tokio::test]
+async fn cap_releases_every_claimed_eligible_conversation_without_inference() {
+    let Some(db) = TempDb::create().await else {
+        return;
+    };
+    seed_user(&db.pool).await;
+    let eligible_one = seed_turn(&db.pool, "judge-eligible-one", false).await;
+    let eligible_two = seed_turn(&db.pool, "judge-eligible-two", false).await;
+    let (synthetic, job, utility) = seed_ineligible(&db.pool).await;
     let classifier = StubClassifier {
         calls: AtomicUsize::new(0),
         transcript: Mutex::new(None),

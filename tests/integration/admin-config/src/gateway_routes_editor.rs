@@ -3,10 +3,7 @@
 
 use std::collections::BTreeMap;
 
-use systemprompt_web_admin::repositories::gateway_routes::editor::{
-    create_route_entry, delete_route_at, reorder_route_positions, update_route_at,
-};
-use systemprompt_web_admin::repositories::gateway_routes::rows::list_gateway_routes;
+
 use systemprompt_web_admin::types::{GatewayRouteView, RouteFallbackView};
 
 use template_test_common::TempDb;
@@ -36,6 +33,8 @@ async fn route_editor_preserves_hidden_policy_blocks_and_regenerates_dispatch_or
     let Some(db) = TempDb::create().await else {
         return;
     };
+    let routes =
+        systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool).gateway_routes;
     // The extension seed is not part of this editor scenario; a clean route
     // list makes the positional API assertions describe the rows we own.
     sqlx::query("DELETE FROM gateway_routes")
@@ -47,7 +46,8 @@ async fn route_editor_preserves_hidden_policy_blocks_and_regenerates_dispatch_or
     std::fs::write(&gateway, "gateway:\n  enabled: true\n  routes: []\n").expect("gateway fixture");
 
     assert_eq!(
-        create_route_entry(&db.pool, &gateway, &route("primary", "claude-*"))
+        routes
+            .create_route_entry(&gateway, &route("primary", "claude-*"))
             .await
             .expect("create primary"),
         0
@@ -59,17 +59,20 @@ async fn route_editor_preserves_hidden_policy_blocks_and_regenerates_dispatch_or
     partial.requires = None;
     partial.fallbacks.clear();
     partial.extra_headers.clear();
-    update_route_at(&db.pool, &gateway, 0, &partial)
+    routes
+        .update_route_at(&gateway, 0, &partial)
         .await
         .expect("save partial form route");
 
-    create_route_entry(&db.pool, &gateway, &route("secondary", "gpt-*"))
+    routes
+        .create_route_entry(&gateway, &route("secondary", "gpt-*"))
         .await
         .expect("create secondary");
-    reorder_route_positions(&db.pool, &gateway, &[1, 0])
+    routes
+        .reorder_route_positions(&gateway, &[1, 0])
         .await
         .expect("reorder routes");
-    let rows = list_gateway_routes(&db.pool).await.expect("read routes");
+    let rows = routes.list_gateway_routes().await.expect("read routes");
     assert_eq!(
         rows.iter().map(|r| r.route.id.as_str()).collect::<Vec<_>>(),
         ["secondary", "primary"]
@@ -93,10 +96,12 @@ async fn route_editor_preserves_hidden_policy_blocks_and_regenerates_dispatch_or
             < rendered.find("primary").expect("primary yaml")
     );
 
-    delete_route_at(&db.pool, &gateway, 0)
+    routes
+        .delete_route_at(&gateway, 0)
         .await
         .expect("delete first route");
-    let remaining = list_gateway_routes(&db.pool)
+    let remaining = routes
+        .list_gateway_routes()
         .await
         .expect("read remaining route");
     assert_eq!(remaining.len(), 1);

@@ -12,17 +12,15 @@ use axum::extract::{Extension, Path, State};
 use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
 use serde::Serialize;
-use sqlx::PgPool;
 use systemprompt::identifiers::UserId;
 use systemprompt_web_shared::GroupId;
 
 use crate::error::AdminResult;
-use crate::repositories::groups::members as repo;
-use crate::repositories::scope::defaults;
 use crate::types::UserContext;
 use crate::types::groups::{AddGroupMemberRequest, GroupMemberRow};
 
 use super::refuse_system_write;
+use crate::repositories::AdminRepositories;
 
 #[derive(Debug, Serialize)]
 pub(crate) struct ListGroupMembersResponse {
@@ -31,38 +29,42 @@ pub(crate) struct ListGroupMembersResponse {
 }
 
 pub(crate) async fn list_group_members_handler(
-    State(pool): State<Arc<PgPool>>,
+    State(repos): State<Arc<AdminRepositories>>,
     Path(group_id): Path<GroupId>,
 ) -> AdminResult<Response> {
-    let members = repo::list_group_members(&pool, &group_id).await?;
+    let members = repos.groups.list_group_members(&group_id).await?;
     Ok(Json(ListGroupMembersResponse { group_id, members }).into_response())
 }
 
 pub(crate) async fn add_group_member_handler(
-    State(pool): State<Arc<PgPool>>,
+    State(repos): State<Arc<AdminRepositories>>,
     Extension(user_ctx): Extension<UserContext>,
     Path(group_id): Path<GroupId>,
     Json(body): Json<AddGroupMemberRequest>,
 ) -> AdminResult<Response> {
-    refuse_system_write(&pool, &group_id).await?;
-    repo::insert_group_member(
-        &pool,
-        &group_id,
-        &body.user_id,
-        &user_ctx.user_id,
-        body.valid_until,
-    )
-    .await?;
-    defaults::recompute_scope_defaults(&pool).await?;
+    refuse_system_write(&repos, &group_id).await?;
+    repos
+        .groups
+        .insert_group_member(
+            &group_id,
+            &body.user_id,
+            &user_ctx.user_id,
+            body.valid_until,
+        )
+        .await?;
+    repos.scope.recompute_scope_defaults().await?;
     Ok((StatusCode::CREATED, ()).into_response())
 }
 
 pub(crate) async fn remove_group_member_handler(
-    State(pool): State<Arc<PgPool>>,
+    State(repos): State<Arc<AdminRepositories>>,
     Path((group_id, user_id)): Path<(GroupId, String)>,
 ) -> AdminResult<Response> {
-    refuse_system_write(&pool, &group_id).await?;
-    repo::delete_group_member(&pool, &group_id, &UserId::new(user_id)).await?;
-    defaults::recompute_scope_defaults(&pool).await?;
+    refuse_system_write(&repos, &group_id).await?;
+    repos
+        .groups
+        .delete_group_member(&group_id, &UserId::new(user_id))
+        .await?;
+    repos.scope.recompute_scope_defaults().await?;
     Ok((StatusCode::NO_CONTENT, ()).into_response())
 }

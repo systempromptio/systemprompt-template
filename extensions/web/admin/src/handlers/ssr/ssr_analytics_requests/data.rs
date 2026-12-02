@@ -7,27 +7,21 @@
 
 use std::sync::Arc;
 
-use sqlx::PgPool;
 
-use crate::repositories::analytics::request_stats::{
-    LatencyBucket, RequestStats, TimeBucket, get_request_stats, list_latency_histogram,
-    list_request_timeseries,
-};
+use crate::repositories::analytics::request_stats::{LatencyBucket, RequestStats, TimeBucket};
 use crate::repositories::analytics::requests::{
     BreakdownRow, FacetValue, RequestFilter, RequestKpis, RequestPage, RequestRow, RequestSortSpec,
-    get_request_kpis, list_request_facets, list_requests_by_model, list_requests_by_provider,
-    list_requests_by_status, list_requests_paged,
 };
 use crate::util::time_range::{
-    TimeRange, TimeRangePreset, TimeRangeQuery, count_requests_in_range, parse_time_range,
-    preset_to_range,
+    TimeRange, TimeRangePreset, TimeRangeQuery, parse_time_range, preset_to_range,
 };
 
 use super::RequestsQuery;
 use super::context::RequestsTab;
+use crate::repositories::AdminRepositories;
 
 pub(super) async fn resolve_range(
-    pool: &PgPool,
+    repos: &AdminRepositories,
     query: &RequestsQuery,
 ) -> (TimeRange, Option<&'static str>) {
     let user_picked_range = query.preset.is_some() || (query.from.is_some() && query.to.is_some());
@@ -49,7 +43,11 @@ pub(super) async fn resolve_range(
         ("30d", TimeRangePreset::Days30),
     ] {
         let candidate = preset_to_range(preset);
-        let count = count_requests_in_range(pool, candidate).await.unwrap_or(0);
+        let count = repos
+            .analytics
+            .count_requests_in_range(candidate)
+            .await
+            .unwrap_or(0);
         if count > 0 {
             chosen = candidate;
             widened = if label == "24h" { None } else { Some(label) };
@@ -88,7 +86,7 @@ pub(super) struct RequestsPageQuery<'a> {
 // list, the tiles and the filter facets always run; the charts and the rollups
 // only run for the tab that shows them.
 pub(super) async fn load_requests_data(
-    pool: &Arc<PgPool>,
+    repos: &Arc<AdminRepositories>,
     query: RequestsPageQuery<'_>,
 ) -> RequestsData {
     let RequestsPageQuery {
@@ -106,10 +104,10 @@ pub(super) async fn load_requests_data(
     };
 
     let (paged, stats_res, kpis_res, facets_res) = tokio::join!(
-        list_requests_paged(pool, filter, range, page),
-        get_request_stats(pool, range, &filter.scope),
-        get_request_kpis(pool, filter, range),
-        list_request_facets(pool, range, &filter.scope),
+        repos.analytics.list_requests_paged(filter, range, page),
+        repos.analytics.get_request_stats(range, &filter.scope),
+        repos.analytics.get_request_kpis(filter, range),
+        repos.analytics.list_request_facets(range, &filter.scope),
     );
 
     let rows_unavailable = paged.is_err();
@@ -136,35 +134,7 @@ pub(super) async fn load_requests_data(
         ..RequestsData::default()
     };
 
-    match tab {
-        RequestsTab::Overview => {
-            let (hist_res, series_res) = tokio::join!(
-                list_latency_histogram(pool, range, &filter.scope),
-                list_request_timeseries(pool, range, &filter.scope),
-            );
-            data.hist = unwrap_or_empty(hist_res, "list_latency_histogram");
-            data.series = unwrap_or_empty(series_res, "list_request_timeseries");
-        },
-        RequestsTab::Models => {
-            data.breakdown = unwrap_or_empty(
-                list_requests_by_model(pool, range, &filter.scope).await,
-                "list_requests_by_model",
-            );
-        },
-        RequestsTab::Providers => {
-            data.breakdown = unwrap_or_empty(
-                list_requests_by_provider(pool, range, &filter.scope).await,
-                "list_requests_by_provider",
-            );
-        },
-        RequestsTab::Status => {
-            data.breakdown = unwrap_or_empty(
-                list_requests_by_status(pool, range, &filter.scope).await,
-                "list_requests_by_status",
-            );
-        },
-        RequestsTab::Log => {},
-    }
+    load_tab_data(repos, tab, filter, range, &mut data).await;
 
     data
 }
@@ -174,4 +144,53 @@ fn unwrap_or_empty<T>(res: Result<Vec<T>, sqlx::Error>, what: &'static str) -> V
         tracing::warn!(error = %e, query = what, "requests page query failed");
         Vec::new()
     })
+}
+
+async fn load_tab_data(
+    repos: &AdminRepositories,
+    tab: RequestsTab,
+    filter: &RequestFilter,
+    range: TimeRange,
+    data: &mut RequestsData,
+) {
+    match tab {
+        RequestsTab::Overview => {
+            let (hist_res, series_res) = tokio::join!(
+                repos.analytics.list_latency_histogram(range, &filter.scope),
+                repos
+                    .analytics
+                    .list_request_timeseries(range, &filter.scope),
+            );
+            data.hist = unwrap_or_empty(hist_res, "list_latency_histogram");
+            data.series = unwrap_or_empty(series_res, "list_request_timeseries");
+        },
+        RequestsTab::Models => {
+            data.breakdown = unwrap_or_empty(
+                repos
+                    .analytics
+                    .list_requests_by_model(range, &filter.scope)
+                    .await,
+                "list_requests_by_model",
+            );
+        },
+        RequestsTab::Providers => {
+            data.breakdown = unwrap_or_empty(
+                repos
+                    .analytics
+                    .list_requests_by_provider(range, &filter.scope)
+                    .await,
+                "list_requests_by_provider",
+            );
+        },
+        RequestsTab::Status => {
+            data.breakdown = unwrap_or_empty(
+                repos
+                    .analytics
+                    .list_requests_by_status(range, &filter.scope)
+                    .await,
+                "list_requests_by_status",
+            );
+        },
+        RequestsTab::Log => {},
+    }
 }

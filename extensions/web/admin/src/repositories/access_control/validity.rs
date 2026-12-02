@@ -6,8 +6,9 @@
 //! time. Everything that writes a rule — the console upsert, the
 //! `rules.yaml` sync — records its window here in the same transaction.
 
+use crate::repositories::AclRepository;
 use chrono::{DateTime, Utc};
-use sqlx::{PgExecutor, PgPool};
+use sqlx::PgExecutor;
 
 // Why: `None` removes the window, so a rule edited back to open-ended does not
 // keep an old expiry the sweep would still act on.
@@ -41,16 +42,28 @@ pub async fn set_rule_validity<'e, E: PgExecutor<'e>>(
     Ok(())
 }
 
-// Why: the sweep's half. Deleting the rule cascades the validity row away,
-// and `updated_at` on the survivors is untouched — core's parent-chain cache
-// keys on COUNT + MAX(updated_at), and the count moving is enough.
-pub async fn delete_expired_rules(pool: &PgPool) -> Result<u64, sqlx::Error> {
-    let result = sqlx::query!(
-        "DELETE FROM access_control_rules r
+impl AclRepository {
+    // Why: the sweep's half. Deleting the rule cascades the validity row away,
+    // and `updated_at` on the survivors is untouched — core's parent-chain cache
+    // keys on COUNT + MAX(updated_at), and the count moving is enough.
+    pub async fn delete_expired_rules(&self) -> Result<u64, sqlx::Error> {
+        let result = sqlx::query!(
+            "DELETE FROM access_control_rules r
           USING access_control_rule_validity v
           WHERE v.rule_id = r.id AND v.valid_until <= CURRENT_TIMESTAMP"
-    )
-    .execute(pool)
-    .await?;
-    Ok(result.rows_affected())
+        )
+        .execute(&self.pool)
+        .await?;
+        Ok(result.rows_affected())
+    }
+}
+
+impl AclRepository {
+    pub async fn set_rule_validity(
+        &self,
+        rule_id: &str,
+        valid_until: Option<DateTime<Utc>>,
+    ) -> Result<(), sqlx::Error> {
+        set_rule_validity(&self.pool, rule_id, valid_until).await
+    }
 }

@@ -4,15 +4,15 @@
 
 use crate::env::AdminEnv;
 
-use sqlx::PgPool;
 
 use super::view;
 use crate::handlers::ssr::entity_panel::{EntityAccessView, PanelRequest, build_entity_panel};
+use crate::repositories::AdminRepositories;
 use crate::types::{ENTITY_PLUGIN, ENTITY_SKILL, UserContext};
 
 pub(crate) async fn panel(
     env: &AdminEnv,
-    pool: &PgPool,
+    repos: &AdminRepositories,
     user_ctx: &UserContext,
     entity: (&str, &str),
     why: Option<&str>,
@@ -24,7 +24,7 @@ pub(crate) async fn panel(
     };
     build_entity_panel(
         env,
-        pool,
+        repos,
         PanelRequest {
             entity_type: entity.0,
             entity_id: entity.1,

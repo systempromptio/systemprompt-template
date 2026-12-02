@@ -8,29 +8,21 @@
 //! page: a governance surface that 500s because one rollup timed out tells an
 //! operator nothing, and the tab they came for is usually still readable.
 
-use sqlx::PgPool;
 
-use crate::repositories::governance::decision_calls::{DecisionCallRow, list_decision_calls_paged};
+use crate::repositories::governance::decision_calls::DecisionCallRow;
 use crate::repositories::governance::decision_log::{
-    DecisionFilter, DecisionSort, DecisionStats, PolicyCount, get_decision_stats,
-    list_decision_policies, list_decision_policy_counts,
+    DecisionFilter, DecisionSort, DecisionStats, PolicyCount,
 };
 #[cfg(feature = "gateway")]
-use crate::repositories::governance::findings::{
-    FindingFilter, SafetyFindingLogRow, SafetyStats, get_safety_stats, list_finding_categories,
-    list_safety_findings_paged,
-};
-use crate::repositories::governance::hook_events::{
-    RecentHookEvent, count_posttool_fired_24h, count_pretool_fired_24h, recent_hook_events,
-};
-use crate::repositories::governance::{
-    DecisionPage, PageSlice, list_top_actors, list_top_policies,
-};
+use crate::repositories::governance::findings::{FindingFilter, SafetyFindingLogRow, SafetyStats};
+use crate::repositories::governance::hook_events::RecentHookEvent;
+use crate::repositories::governance::{DecisionPage, PageSlice};
 use crate::repositories::scope::SubjectScope;
 use crate::types::{TopActor, TopPolicy};
 use crate::util::time_range::TimeRange;
 
 use super::GovernanceTab;
+use crate::repositories::AdminRepositories;
 
 const RANK_LIMIT: i64 = 10;
 const HOOK_LIMIT: i64 = 50;
@@ -90,7 +82,7 @@ impl GovernanceRead<'_> {
 // when the window is clean, because a band that is empty every day is a band
 // nobody reads.
 async fn load_attention(
-    pool: &PgPool,
+    repos: &AdminRepositories,
     read: &GovernanceRead<'_>,
     attention_calls: i64,
 ) -> Vec<DecisionCallRow> {
@@ -104,17 +96,18 @@ async fn load_attention(
         attention: true,
         ..read.decision_filter.clone()
     };
-    match list_decision_calls_paged(
-        pool,
-        read.range,
-        read.scope,
-        &filter,
-        DecisionPage {
-            sort: read.sort,
-            slice: PageSlice::first(ATTENTION_LIMIT),
-        },
-    )
-    .await
+    match repos
+        .governance
+        .list_decision_calls_paged(
+            read.range,
+            read.scope,
+            &filter,
+            DecisionPage {
+                sort: read.sort,
+                slice: PageSlice::first(ATTENTION_LIMIT),
+            },
+        )
+        .await
     {
         Ok((rows, _)) => rows,
         Err(e) => {
@@ -125,73 +118,80 @@ async fn load_attention(
 }
 
 async fn load_decisions(
-    pool: &PgPool,
+    repos: &AdminRepositories,
     read: &GovernanceRead<'_>,
     calls: i64,
 ) -> (Vec<DecisionCallRow>, i64) {
     if read.tab != GovernanceTab::Decisions {
         return (Vec::new(), calls);
     }
-    list_decision_calls_paged(
-        pool,
-        read.range,
-        read.scope,
-        read.decision_filter,
-        DecisionPage {
-            sort: read.sort,
-            slice: read.slice(),
-        },
-    )
-    .await
-    .unwrap_or_else(|e| {
-        tracing::warn!(error = %e, "governance decision log failed");
-        (Vec::new(), 0)
-    })
-}
-
-pub(super) async fn load(pool: &PgPool, read: GovernanceRead<'_>) -> GovernanceData {
-    let stats = get_decision_stats(pool, read.range, read.scope)
-        .await
-        .unwrap_or_else(|e| warn_default("governance decision stats", &e));
-    #[cfg(feature = "gateway")]
-    let safety = get_safety_stats(pool, read.range, read.scope)
-        .await
-        .unwrap_or_else(|e| warn_default("safety finding stats", &e));
-    let policies = list_decision_policies(pool, read.range, read.scope)
-        .await
-        .unwrap_or_else(|e| warn_default("decision policies", &e));
-    #[cfg(feature = "gateway")]
-    let categories = list_finding_categories(pool, read.range, read.scope)
-        .await
-        .unwrap_or_else(|e| warn_default("finding categories", &e));
-    let policy_counts = list_decision_policy_counts(pool, read.range, read.scope)
-        .await
-        .unwrap_or_else(|e| warn_default("decision policy counts", &e));
-
-    let (decisions, decision_total) = load_decisions(pool, &read, stats.calls).await;
-
-    #[cfg(feature = "gateway")]
-    let (findings, finding_total) = if read.tab == GovernanceTab::Safety {
-        list_safety_findings_paged(
-            pool,
+    repos
+        .governance
+        .list_decision_calls_paged(
             read.range,
             read.scope,
-            read.finding_filter,
-            read.slice(),
+            read.decision_filter,
+            DecisionPage {
+                sort: read.sort,
+                slice: read.slice(),
+            },
         )
         .await
         .unwrap_or_else(|e| {
-            tracing::warn!(error = %e, "safety finding log failed");
+            tracing::warn!(error = %e, "governance decision log failed");
             (Vec::new(), 0)
         })
+}
+
+pub(super) async fn load(repos: &AdminRepositories, read: GovernanceRead<'_>) -> GovernanceData {
+    let stats = repos
+        .governance
+        .get_decision_stats(read.range, read.scope)
+        .await
+        .unwrap_or_else(|e| warn_default("governance decision stats", &e));
+    #[cfg(feature = "gateway")]
+    let safety = repos
+        .governance
+        .get_safety_stats(read.range, read.scope)
+        .await
+        .unwrap_or_else(|e| warn_default("safety finding stats", &e));
+    let policies = repos
+        .governance
+        .list_decision_policies(read.range, read.scope)
+        .await
+        .unwrap_or_else(|e| warn_default("decision policies", &e));
+    #[cfg(feature = "gateway")]
+    let categories = repos
+        .governance
+        .list_finding_categories(read.range, read.scope)
+        .await
+        .unwrap_or_else(|e| warn_default("finding categories", &e));
+    let policy_counts = repos
+        .governance
+        .list_decision_policy_counts(read.range, read.scope)
+        .await
+        .unwrap_or_else(|e| warn_default("decision policy counts", &e));
+
+    let (decisions, decision_total) = load_decisions(repos, &read, stats.calls).await;
+
+    #[cfg(feature = "gateway")]
+    let (findings, finding_total) = if read.tab == GovernanceTab::Safety {
+        repos
+            .governance
+            .list_safety_findings_paged(read.range, read.scope, read.finding_filter, read.slice())
+            .await
+            .unwrap_or_else(|e| {
+                tracing::warn!(error = %e, "safety finding log failed");
+                (Vec::new(), 0)
+            })
     } else {
         (Vec::new(), safety.findings)
     };
 
-    let attention = load_attention(pool, &read, stats.attention_calls).await;
+    let attention = load_attention(repos, &read, stats.attention_calls).await;
 
     let window_seconds = (read.range.to - read.range.from).num_seconds().max(1);
-    let hooks = load_hooks(pool, read.tab, window_seconds).await;
+    let hooks = load_hooks(repos, read.tab, window_seconds).await;
 
     GovernanceData {
         stats,
@@ -228,21 +228,25 @@ struct HookData {
 // Why: five reads nothing else on the page needs, so they run only when the
 // hooks tab asked for them. Loading them on every tab would put the rankings'
 // two GROUP BYs on the critical path of the decisions log.
-async fn load_hooks(pool: &PgPool, tab: GovernanceTab, window_seconds: i64) -> HookData {
+async fn load_hooks(
+    repos: &AdminRepositories,
+    tab: GovernanceTab,
+    window_seconds: i64,
+) -> HookData {
     if tab != GovernanceTab::Hooks {
         return HookData::default();
     }
     HookData {
-        events: recent_hook_events(pool, HOOK_LIMIT)
+        events: repos.governance.recent_hook_events(HOOK_LIMIT)
             .await
             .inspect_err(|e| tracing::warn!(error = %e, surface = "recent hook events", "governance read failed"))
             .unwrap_or_default(),
-        pretool_24h: count_pretool_fired_24h(pool).await.unwrap_or(0),
-        posttool_24h: count_posttool_fired_24h(pool).await.unwrap_or(0),
-        top_policies: list_top_policies(pool, window_seconds, RANK_LIMIT)
+        pretool_24h: repos.governance.count_pretool_fired_24h().await.unwrap_or(0),
+        posttool_24h: repos.governance.count_posttool_fired_24h().await.unwrap_or(0),
+        top_policies: repos.governance.list_top_policies(window_seconds, RANK_LIMIT)
             .await
             .unwrap_or_else(|e| warn_default("top policies", &e)),
-        top_actors: list_top_actors(pool, window_seconds, RANK_LIMIT)
+        top_actors: repos.governance.list_top_actors(window_seconds, RANK_LIMIT)
             .await
             .unwrap_or_else(|e| warn_default("top actors", &e)),
     }

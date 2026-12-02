@@ -8,11 +8,11 @@ use std::sync::Arc;
 
 use axum::Router;
 use axum::routing::get;
-use sqlx::PgPool;
 
 use crate::export;
+use crate::repositories::AdminRepositories;
 
-pub(super) fn routes() -> Router<Arc<PgPool>> {
+pub(super) fn routes() -> Router<Arc<AdminRepositories>> {
     let routes = Router::new()
         .route("/export/{dataset}", get(export::handler::export_file))
         .route(
@@ -26,7 +26,7 @@ pub(super) fn routes() -> Router<Arc<PgPool>> {
 }
 
 #[cfg(feature = "agents")]
-fn transcript_routes() -> Router<Arc<PgPool>> {
+fn transcript_routes() -> Router<Arc<AdminRepositories>> {
     Router::new()
         // Why: static segments win over `{dataset}`, so the transcript
         // routes sit beside the table route; no dataset may be named
@@ -52,7 +52,7 @@ fn transcript_routes() -> Router<Arc<PgPool>> {
 // always matches the view the operator was looking at, and the month-end
 // pack's *pages* are gone but its CSVs are still a data endpoint. The two
 // governance CSVs sit with the governance routes.
-fn legacy_routes() -> Router<Arc<PgPool>> {
+fn legacy_routes() -> Router<Arc<AdminRepositories>> {
     Router::new()
         .route("/analytics/cost.csv", get(export::legacy::cost_csv))
         .route("/requests.csv", get(export::legacy::requests_csv))

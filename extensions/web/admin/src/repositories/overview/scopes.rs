@@ -10,8 +10,8 @@
 //! no primary container covers. Dropping it would make the leaderboard quietly
 //! disagree with the cost KPI.
 
-use sqlx::PgPool;
 
+use crate::repositories::OverviewRepository;
 use crate::repositories::scope::membership::UNATTRIBUTED;
 use crate::repositories::scope::{Attribution, ScopeKind};
 use crate::util::time_range::TimeRange;
@@ -32,17 +32,18 @@ impl ScopeCostRow {
     }
 }
 
-pub async fn list_top_scopes_by_cost(
-    pool: &PgPool,
-    kind: ScopeKind,
-    range: TimeRange,
-    limit: i64,
-) -> Result<Vec<ScopeCostRow>, sqlx::Error> {
-    // Why: the flag is derived outside the statement so the attribution mode
-    // is named once, in code, rather than buried in a macro argument list.
-    let exclusive = Attribution::Exclusive.is_exclusive();
-    let rows = crate::scoped_query!(
-        r#"SELECT COALESCE(m.scope_id, $3) AS "scope_id!",
+impl OverviewRepository {
+    pub async fn list_top_scopes_by_cost(
+        &self,
+        kind: ScopeKind,
+        range: TimeRange,
+        limit: i64,
+    ) -> Result<Vec<ScopeCostRow>, sqlx::Error> {
+        // Why: the flag is derived outside the statement so the attribution mode
+        // is named once, in code, rather than buried in a macro argument list.
+        let exclusive = Attribution::Exclusive.is_exclusive();
+        let rows = crate::scoped_query!(
+            r#"SELECT COALESCE(m.scope_id, $3) AS "scope_id!",
                   COALESCE(g.name, p.name, m.scope_id, $3) AS "label!",
                   COUNT(*)::BIGINT AS "requests!",
                   COALESCE(SUM(r.cost_microdollars), 0)::BIGINT AS "cost_microdollars!"
@@ -57,22 +58,23 @@ pub async fn list_top_scopes_by_cost(
            GROUP BY 1, 2
            ORDER BY 4 DESC, 3 DESC, 1
            LIMIT $6"#,
-        kind.as_str(),
-        exclusive,
-        UNATTRIBUTED,
-        range.from,
-        range.to,
-        limit
-    )
-    .fetch_all(pool)
-    .await?;
-    Ok(rows
-        .into_iter()
-        .map(|row| ScopeCostRow {
-            scope_id: row.scope_id,
-            label: row.label,
-            requests: row.requests,
-            cost_microdollars: row.cost_microdollars,
-        })
-        .collect())
+            kind.as_str(),
+            exclusive,
+            UNATTRIBUTED,
+            range.from,
+            range.to,
+            limit
+        )
+        .fetch_all(&self.pool)
+        .await?;
+        Ok(rows
+            .into_iter()
+            .map(|row| ScopeCostRow {
+                scope_id: row.scope_id,
+                label: row.label,
+                requests: row.requests,
+                cost_microdollars: row.cost_microdollars,
+            })
+            .collect())
+    }
 }

@@ -62,8 +62,6 @@ pub fn schema_definitions() -> Vec<SchemaDefinition> {
         SchemaDefinition::sql_only(include_str!("../schema/27_conversation_requests.sql")),
         SchemaDefinition::sql_only(include_str!("../schema/41_time_bound_access.sql")),
         SchemaDefinition::sql_only(include_str!("../schema/42_gateway_routes.sql")),
-        // Why: 46 before 45 — conversation_facts' refresh reads the
-        // `tool_activity` view that 46 defines.
         #[cfg(feature = "mcp")]
         SchemaDefinition::sql_only(include_str!("../schema/46_tool_artifacts.sql")),
         #[cfg(feature = "agents")]

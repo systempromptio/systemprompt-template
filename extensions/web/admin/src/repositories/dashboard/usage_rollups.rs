@@ -12,30 +12,31 @@
 //! sums back to the instance total instead of double-counting anyone who
 //! belongs to two.
 
-use sqlx::PgPool;
+use crate::repositories::DashboardRepository;
 use systemprompt_web_shared::error::MarketplaceError;
 
-// Why: Recompute rollup rows for every UTC day in the trailing window
-// (`days_back = 1` covers yesterday and today). Returns rows written.
-pub async fn upsert_daily_rollups_for_window(
-    pool: &PgPool,
-    days_back: i32,
-) -> Result<u64, MarketplaceError> {
-    let mut written = 0u64;
-    written += rollup_hook_counters(pool, days_back).await?;
-    written += rollup_sessions(pool, days_back).await?;
-    written += rollup_commits(pool, days_back).await?;
-    #[cfg(feature = "gateway")]
-    {
-        written += rollup_gateway_requests(pool, days_back).await?;
+impl DashboardRepository {
+    // Why: Recompute rollup rows for every UTC day in the trailing window
+    // (`days_back = 1` covers yesterday and today). Returns rows written.
+    pub async fn upsert_daily_rollups_for_window(
+        &self,
+        days_back: i32,
+    ) -> Result<u64, MarketplaceError> {
+        let mut written = 0u64;
+        written += self.rollup_hook_counters(days_back).await?;
+        written += self.rollup_sessions(days_back).await?;
+        written += self.rollup_commits(days_back).await?;
+        #[cfg(feature = "gateway")]
+        {
+            written += self.rollup_gateway_requests(days_back).await?;
+        }
+        written += self.rollup_attribution(days_back).await?;
+        Ok(written)
     }
-    written += rollup_attribution(pool, days_back).await?;
-    Ok(written)
-}
 
-async fn rollup_hook_counters(pool: &PgPool, days_back: i32) -> Result<u64, MarketplaceError> {
-    Ok(sqlx::query!(
-        r#"
+    async fn rollup_hook_counters(&self, days_back: i32) -> Result<u64, MarketplaceError> {
+        Ok(sqlx::query!(
+            r#"
         INSERT INTO admin_usage_daily_rollups
             (user_id, date, prompts, tool_uses, errors, loc_added_ai, loc_removed_ai)
         SELECT
@@ -58,16 +59,16 @@ async fn rollup_hook_counters(pool: &PgPool, days_back: i32) -> Result<u64, Mark
             loc_removed_ai = EXCLUDED.loc_removed_ai,
             updated_at = NOW()
         "#,
-        days_back,
-    )
-    .execute(pool)
-    .await?
-    .rows_affected())
-}
+            days_back,
+        )
+        .execute(&self.pool)
+        .await?
+        .rows_affected())
+    }
 
-async fn rollup_sessions(pool: &PgPool, days_back: i32) -> Result<u64, MarketplaceError> {
-    Ok(sqlx::query!(
-        r#"
+    async fn rollup_sessions(&self, days_back: i32) -> Result<u64, MarketplaceError> {
+        Ok(sqlx::query!(
+            r#"
         INSERT INTO admin_usage_daily_rollups (user_id, date, sessions_count)
         SELECT
             user_id,
@@ -81,15 +82,15 @@ async fn rollup_sessions(pool: &PgPool, days_back: i32) -> Result<u64, Marketpla
             sessions_count = EXCLUDED.sessions_count,
             updated_at = NOW()
         "#,
-        days_back,
-    )
-    .execute(pool)
-    .await?
-    .rows_affected())
-}
+            days_back,
+        )
+        .execute(&self.pool)
+        .await?
+        .rows_affected())
+    }
 
-async fn rollup_commits(pool: &PgPool, days_back: i32) -> Result<u64, MarketplaceError> {
-    Ok(sqlx::query!(
+    async fn rollup_commits(&self, days_back: i32) -> Result<u64, MarketplaceError> {
+        Ok(sqlx::query!(
         r#"
         INSERT INTO admin_usage_daily_rollups
             (user_id, date, commits_count, commit_insertions, commit_deletions)
@@ -110,15 +111,15 @@ async fn rollup_commits(pool: &PgPool, days_back: i32) -> Result<u64, Marketplac
         "#,
         days_back,
     )
-    .execute(pool)
+    .execute(&self.pool)
     .await?
     .rows_affected())
-}
+    }
 
-#[cfg(feature = "gateway")]
-async fn rollup_gateway_requests(pool: &PgPool, days_back: i32) -> Result<u64, MarketplaceError> {
-    Ok(sqlx::query!(
-        r#"
+    #[cfg(feature = "gateway")]
+    async fn rollup_gateway_requests(&self, days_back: i32) -> Result<u64, MarketplaceError> {
+        Ok(sqlx::query!(
+            r#"
         INSERT INTO admin_usage_daily_rollups
             (user_id, date, ai_requests_count, input_tokens, output_tokens, cost_microdollars)
         SELECT
@@ -139,16 +140,16 @@ async fn rollup_gateway_requests(pool: &PgPool, days_back: i32) -> Result<u64, M
             cost_microdollars = EXCLUDED.cost_microdollars,
             updated_at = NOW()
         "#,
-        days_back,
-    )
-    .execute(pool)
-    .await?
-    .rows_affected())
-}
+            days_back,
+        )
+        .execute(&self.pool)
+        .await?
+        .rows_affected())
+    }
 
-async fn rollup_attribution(pool: &PgPool, days_back: i32) -> Result<u64, MarketplaceError> {
-    Ok(sqlx::query!(
-        r"
+    async fn rollup_attribution(&self, days_back: i32) -> Result<u64, MarketplaceError> {
+        Ok(sqlx::query!(
+            r"
         UPDATE admin_usage_daily_rollups r
         SET group_id = d.primary_group_id,
             project_id = d.primary_project_id,
@@ -159,9 +160,10 @@ async fn rollup_attribution(pool: &PgPool, days_back: i32) -> Result<u64, Market
           AND (r.group_id IS DISTINCT FROM d.primary_group_id
                OR r.project_id IS DISTINCT FROM d.primary_project_id)
         ",
-        days_back,
-    )
-    .execute(pool)
-    .await?
-    .rows_affected())
+            days_back,
+        )
+        .execute(&self.pool)
+        .await?
+        .rows_affected())
+    }
 }

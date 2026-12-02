@@ -12,6 +12,7 @@ async fn consent_is_single_use_and_bound_to_the_user_and_provider() {
     let Some(db) = TempDb::create().await else {
         return;
     };
+    let repos = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool);
     let alice = unique("connector-alice");
     let bob = unique("connector-bob");
     insert_user_by_id(&db.pool, &alice).await;
@@ -20,35 +21,39 @@ async fn consent_is_single_use_and_bound_to_the_user_and_provider() {
         ciphertext: vec![7; 32],
         nonce: vec![1; 12],
     };
-    repo::save_state(
-        &db.pool,
-        &UserId::new(&alice),
-        "github",
-        "test-consent",
-        &grant,
-    )
-    .await
-    .unwrap();
+    repos
+        .users
+        .save_state(&UserId::new(&alice), "github", "test-consent", &grant)
+        .await
+        .unwrap();
     assert!(
-        repo::consume_state(&db.pool, &UserId::new(&bob), "github", "test-consent")
+        repos
+            .users
+            .consume_state(&UserId::new(&bob), "github", "test-consent")
             .await
             .unwrap()
             .is_none()
     );
     assert!(
-        repo::consume_state(&db.pool, &UserId::new(&alice), "atlassian", "test-consent")
+        repos
+            .users
+            .consume_state(&UserId::new(&alice), "atlassian", "test-consent")
             .await
             .unwrap()
             .is_none()
     );
     assert!(
-        repo::consume_state(&db.pool, &UserId::new(&alice), "github", "test-consent")
+        repos
+            .users
+            .consume_state(&UserId::new(&alice), "github", "test-consent")
             .await
             .unwrap()
             .is_some()
     );
     assert!(
-        repo::consume_state(&db.pool, &UserId::new(&alice), "github", "test-consent")
+        repos
+            .users
+            .consume_state(&UserId::new(&alice), "github", "test-consent")
             .await
             .unwrap()
             .is_none()
@@ -87,6 +92,7 @@ async fn account_revisions_survive_disconnect_and_are_isolated_per_user() {
     let Some(db) = TempDb::create().await else {
         return;
     };
+    let repos = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool);
     let alice = unique("connection-state-alice");
     let bob = unique("connection-state-bob");
     insert_user_by_id(&db.pool, &alice).await;
@@ -103,10 +109,12 @@ async fn account_revisions_survive_disconnect_and_are_isolated_per_user() {
         .await
         .unwrap();
     tx.commit().await.unwrap();
-    let connected = accounts::list_accounts(&db.pool, &user).await.unwrap();
+    let connected = repos.users.list_accounts(&user).await.unwrap();
     assert!(connected[0].revision > initial);
     assert!(
-        accounts::list_accounts(&db.pool, &UserId::new(&bob))
+        repos
+            .users
+            .list_accounts(&UserId::new(&bob))
             .await
             .unwrap()
             .is_empty()
@@ -121,7 +129,7 @@ async fn account_revisions_survive_disconnect_and_are_isolated_per_user() {
         .await
         .unwrap();
     tx.commit().await.unwrap();
-    let disconnected = accounts::list_accounts(&db.pool, &user).await.unwrap();
+    let disconnected = repos.users.list_accounts(&user).await.unwrap();
     assert_eq!(disconnected[0].generation, 1);
     assert!(disconnected[0].revision > connected[0].revision);
     db.cleanup().await;
@@ -169,10 +177,10 @@ async fn refresh_and_disconnect_serialize_on_the_account_generation() {
 
 #[tokio::test]
 async fn connector_login_ignores_analytics_end_but_rejects_revocation_and_expiry() {
-    use systemprompt_web_admin::repositories::users::connector_accounts as accounts;
     let Some(db) = TempDb::create().await else {
         return;
     };
+    let repos = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool);
     let alice = unique("connector-session");
     let bob = unique("connector-other");
     insert_user_by_id(&db.pool, &alice).await;
@@ -180,12 +188,16 @@ async fn connector_login_ignores_analytics_end_but_rejects_revocation_and_expiry
     sqlx::query("INSERT INTO user_sessions (session_id, user_id, ended_at, expires_at) VALUES ($1,$2,NOW(),NOW()+INTERVAL '1 hour')")
         .bind(&alice).bind(&alice).execute(&*db.pool).await.unwrap();
     assert!(
-        accounts::is_live_session(&db.pool, &UserId::new(&alice), &alice)
+        repos
+            .users
+            .is_live_session(&UserId::new(&alice), &alice)
             .await
             .unwrap()
     );
     assert!(
-        !accounts::is_live_session(&db.pool, &UserId::new(&bob), &alice)
+        !repos
+            .users
+            .is_live_session(&UserId::new(&bob), &alice)
             .await
             .unwrap()
     );
@@ -195,14 +207,18 @@ async fn connector_login_ignores_analytics_end_but_rejects_revocation_and_expiry
         .await
         .unwrap();
     assert!(
-        !accounts::is_live_session(&db.pool, &UserId::new(&alice), &alice)
+        !repos
+            .users
+            .is_live_session(&UserId::new(&alice), &alice)
             .await
             .unwrap()
     );
     sqlx::query("UPDATE user_sessions SET revoked_at=NULL, expires_at=NOW()-INTERVAL '1 second' WHERE session_id=$1")
         .bind(&alice).execute(&*db.pool).await.unwrap();
     assert!(
-        !accounts::is_live_session(&db.pool, &UserId::new(&alice), &alice)
+        !repos
+            .users
+            .is_live_session(&UserId::new(&alice), &alice)
             .await
             .unwrap()
     );
@@ -215,6 +231,7 @@ async fn configured_provider_ids_preserve_accounts_and_single_use_consent() {
     let Some(db) = TempDb::create().await else {
         return;
     };
+    let repos = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool);
     let id = unique("generic-connector");
     insert_user_by_id(&db.pool, &id).await;
     let user = UserId::new(&id);
@@ -235,30 +252,32 @@ async fn configured_provider_ids_preserve_accounts_and_single_use_consent() {
             .unwrap();
     }
     tx.commit().await.unwrap();
-    assert_eq!(
-        accounts::list_accounts(&db.pool, &user)
-            .await
-            .unwrap()
-            .len(),
-        2
-    );
-    repo::save_state(&db.pool, &user, "fourth-mcp", "generic-state", &grant)
+    assert_eq!(repos.users.list_accounts(&user).await.unwrap().len(), 2);
+    repos
+        .users
+        .save_state(&user, "fourth-mcp", "generic-state", &grant)
         .await
         .unwrap();
     assert!(
-        repo::consume_state(&db.pool, &user, "github", "generic-state")
+        repos
+            .users
+            .consume_state(&user, "github", "generic-state")
             .await
             .unwrap()
             .is_none()
     );
     assert!(
-        repo::consume_state(&db.pool, &user, "fourth-mcp", "generic-state")
+        repos
+            .users
+            .consume_state(&user, "fourth-mcp", "generic-state")
             .await
             .unwrap()
             .is_some()
     );
     assert!(
-        repo::consume_state(&db.pool, &user, "fourth-mcp", "generic-state")
+        repos
+            .users
+            .consume_state(&user, "fourth-mcp", "generic-state")
             .await
             .unwrap()
             .is_none()
@@ -273,6 +292,7 @@ async fn active_account_scope_uses_current_roles_and_rejects_inactive_accounts()
     let Some(db) = TempDb::create().await else {
         return;
     };
+    let repos = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool);
     for role in [
         "admin",
         "platform_admin",
@@ -289,7 +309,7 @@ async fn active_account_scope_uses_current_roles_and_rejects_inactive_accounts()
             AccessScope::User
         };
         assert_eq!(
-            account_scope(&db.pool, &UserId::new(&id)).await.unwrap(),
+            account_scope(&repos, &UserId::new(&id)).await.unwrap(),
             expected
         );
         sqlx::query("UPDATE users SET roles = ARRAY[]::TEXT[] WHERE id = $1")
@@ -298,7 +318,7 @@ async fn active_account_scope_uses_current_roles_and_rejects_inactive_accounts()
             .await
             .unwrap();
         assert_eq!(
-            account_scope(&db.pool, &UserId::new(&id)).await.unwrap(),
+            account_scope(&repos, &UserId::new(&id)).await.unwrap(),
             AccessScope::User
         );
         sqlx::query("UPDATE users SET status = 'inactive' WHERE id = $1")
@@ -307,12 +327,12 @@ async fn active_account_scope_uses_current_roles_and_rejects_inactive_accounts()
             .await
             .unwrap();
         assert_eq!(
-            account_scope(&db.pool, &UserId::new(&id)).await.unwrap(),
+            account_scope(&repos, &UserId::new(&id)).await.unwrap(),
             AccessScope::Unknown
         );
     }
     assert!(
-        account_scope(&db.pool, &UserId::new(&unique("missing")))
+        account_scope(&repos, &UserId::new(unique("missing")))
             .await
             .is_err()
     );

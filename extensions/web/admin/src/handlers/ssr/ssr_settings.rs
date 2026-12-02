@@ -3,20 +3,19 @@
 use std::sync::Arc;
 
 use crate::error::AdminHtmlResult;
-use crate::repositories;
 use crate::templates::AdminTemplateEngine;
 use crate::types::{MarketplaceContext, UserContext};
 use axum::extract::{Extension, State};
 use axum::response::Response;
-use sqlx::PgPool;
 
 use super::types::{BreadcrumbView, SettingsPageData, SettingsView};
+use crate::repositories::AdminRepositories;
 
 pub(crate) async fn settings_page(
     Extension(user_ctx): Extension<UserContext>,
     Extension(mkt_ctx): Extension<MarketplaceContext>,
     Extension(engine): Extension<AdminTemplateEngine>,
-    State(pool): State<Arc<PgPool>>,
+    State(repos): State<Arc<AdminRepositories>>,
 ) -> AdminHtmlResult<Response> {
     // Why: this one propagates rather than degrading: the form below is bound to
     // these values and `collectFormData()` reads every field back out and PUTs
@@ -25,8 +24,7 @@ pub(crate) async fn settings_page(
     // writes those defaults over the real row. It is also the only query on the
     // page, so there is nothing else on screen to look wrong and cue doubt, and
     // nothing is lost by failing.
-    let settings =
-        repositories::users::user_settings::find_user_settings(&pool, &user_ctx.user_id).await?;
+    let settings = repos.users.find_user_settings(&user_ctx.user_id).await?;
 
     let settings_view = settings.as_ref().map_or_else(
         || SettingsView {

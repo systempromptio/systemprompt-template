@@ -35,8 +35,8 @@ const fn eight_hundred() -> u16 {
     800
 }
 
-/// Spend, requests, tokens and distinct conversations per user.
 #[derive(Debug, Clone, Deserialize, Serialize, JsonSchema)]
+#[schemars(description = "Spend, requests, tokens and distinct conversations per user.")]
 #[serde(deny_unknown_fields)]
 pub struct UsageByUserInput {
     #[schemars(
@@ -52,9 +52,10 @@ pub struct UsageByUserInput {
     pub limit: u16,
 }
 
-/// Individual AI requests, newest first, filterable by user and pageable by
-/// cursor.
 #[derive(Debug, Clone, Deserialize, Serialize, JsonSchema)]
+#[schemars(
+    description = "Individual AI requests, newest first, filterable by user and pageable by cursor."
+)]
 #[serde(deny_unknown_fields)]
 pub struct RequestLogInput {
     #[schemars(
@@ -86,9 +87,10 @@ pub struct RequestLogInput {
     pub cursor: String,
 }
 
-/// One request's audit record: identity, model, tokens, cost, and a bounded
-/// page of its conversation.
 #[derive(Debug, Clone, Deserialize, Serialize, JsonSchema)]
+#[schemars(
+    description = "One request's audit record: identity, model, tokens, cost, and a bounded page of its conversation."
+)]
 #[serde(deny_unknown_fields)]
 pub struct ConversationAuditInput {
     #[schemars(
@@ -118,8 +120,8 @@ const fn twenty_five() -> u16 {
     25
 }
 
-/// One row per person: conversations, active days, skills and titles.
 #[derive(Debug, Clone, Deserialize, Serialize, JsonSchema)]
+#[schemars(description = "One row per person: conversations, active days, skills and titles.")]
 #[serde(deny_unknown_fields)]
 pub struct UserActivityInput {
     #[schemars(
@@ -140,8 +142,8 @@ pub struct UserActivityInput {
     pub limit: u16,
 }
 
-/// Conversations newest first, filterable by person and skill.
 #[derive(Debug, Clone, Deserialize, Serialize, JsonSchema)]
+#[schemars(description = "Conversations newest first, filterable by person and skill.")]
 #[serde(deny_unknown_fields)]
 pub struct ConversationListInput {
     #[schemars(
@@ -170,8 +172,8 @@ pub struct ConversationListInput {
     pub offset: u16,
 }
 
-/// Registered users with role and status, offset-paged.
 #[derive(Debug, Clone, Deserialize, Serialize, JsonSchema)]
+#[schemars(description = "Registered users with role and status, offset-paged.")]
 #[serde(deny_unknown_fields)]
 pub struct UsersInput {
     #[schemars(description = "Rows per page. 1-100; defaults to 50.")]

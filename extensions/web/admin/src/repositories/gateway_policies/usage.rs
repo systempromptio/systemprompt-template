@@ -8,10 +8,10 @@
 
 use chrono::{DateTime, Utc};
 use serde::Serialize;
-use sqlx::PgPool;
 use systemprompt::gateway::QuotaWindow;
 
 use super::month_window::align_window;
+use crate::repositories::GatewayPoliciesRepository;
 
 #[derive(Debug, Clone, Serialize)]
 pub struct SubjectUsage {
@@ -33,17 +33,18 @@ pub struct WindowUsage {
     pub subjects: Vec<SubjectUsage>,
 }
 
-pub async fn get_window_usage(
-    pool: &PgPool,
-    window: &QuotaWindow,
-    now: DateTime<Utc>,
-) -> Result<WindowUsage, sqlx::Error> {
-    let window_start = align_window(now, window.window_seconds);
-    let window_end =
-        window_start + chrono::Duration::seconds(i64::from(window.window_seconds.max(1)));
-    let subjects = sqlx::query_as!(
-        SubjectUsage,
-        r#"SELECT subject_kind, subject_id,
+impl GatewayPoliciesRepository {
+    pub async fn get_window_usage(
+        &self,
+        window: &QuotaWindow,
+        now: DateTime<Utc>,
+    ) -> Result<WindowUsage, sqlx::Error> {
+        let window_start = align_window(now, window.window_seconds);
+        let window_end =
+            window_start + chrono::Duration::seconds(i64::from(window.window_seconds.max(1)));
+        let subjects = sqlx::query_as!(
+            SubjectUsage,
+            r#"SELECT subject_kind, subject_id,
                  SUM(requests)::BIGINT AS "requests!",
                  SUM(input_tokens)::BIGINT AS "input_tokens!",
                  SUM(output_tokens)::BIGINT AS "output_tokens!",
@@ -54,18 +55,19 @@ pub async fn get_window_usage(
            GROUP BY subject_kind, subject_id
            ORDER BY SUM(cost_microdollars) DESC, SUM(requests) DESC, subject_id ASC
            LIMIT 500"#,
-        window.subject,
-        window.window_seconds,
-        window_start
-    )
-    .fetch_all(pool)
-    .await?;
-    Ok(WindowUsage {
-        window: window.clone(),
-        window_start,
-        window_end,
-        subjects,
-    })
+            window.subject,
+            window.window_seconds,
+            window_start
+        )
+        .fetch_all(&self.pool)
+        .await?;
+        Ok(WindowUsage {
+            window: window.clone(),
+            window_start,
+            window_end,
+            subjects,
+        })
+    }
 }
 
 /// How far a bucket is into its ceilings: the largest fraction across the

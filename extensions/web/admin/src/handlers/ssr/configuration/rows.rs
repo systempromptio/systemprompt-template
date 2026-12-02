@@ -5,11 +5,11 @@ use crate::env::AdminEnv;
 
 use std::path::Path;
 
-use sqlx::PgPool;
 
 use super::view::ConfigRowView;
 use crate::error::AdminResult;
 use crate::handlers::ssr::sync_plane::{HashView, PlaneCardView, SYNC_TAB, plane_card_by_id};
+use crate::repositories::AdminRepositories;
 use crate::repositories::sync::inventory::{CONFIG_KINDS, ConfigKind};
 use crate::repositories::sync::provenance::{BundleFiles, source_for_path};
 use crate::repositories::sync::registry::planes;
@@ -112,7 +112,7 @@ fn served_row(
 // Why: every row, projected kinds first, in inventory order.
 pub(super) async fn build_rows(
     env: &AdminEnv,
-    pool: &PgPool,
+    repos: &AdminRepositories,
     active_root: &Path,
     baked_root: &Path,
     bundles: &[BundleFiles],
@@ -124,7 +124,7 @@ pub(super) async fn build_rows(
         // knows the kind exists. A registered plane the inventory does not
         // list is added below so a new plane shows up with no page change.
         if let Some(plane_id) = kind.plane {
-            if let Some(card) = plane_card_by_id(env, pool, plane_id, "").await? {
+            if let Some(card) = plane_card_by_id(env, repos, plane_id, "").await? {
                 rows.push(projected_row(kind, &card));
             }
             continue;
@@ -135,7 +135,7 @@ pub(super) async fn build_rows(
         if CONFIG_KINDS.iter().any(|k| k.plane == Some(plane.id())) {
             continue;
         }
-        if let Some(card) = plane_card_by_id(env, pool, plane.id(), "").await? {
+        if let Some(card) = plane_card_by_id(env, repos, plane.id(), "").await? {
             let kind = ConfigKind {
                 id: plane.id(),
                 label: plane.label(),

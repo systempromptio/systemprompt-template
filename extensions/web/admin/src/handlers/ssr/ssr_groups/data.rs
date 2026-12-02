@@ -10,15 +10,15 @@ use crate::env::AdminEnv;
 
 use std::collections::HashMap;
 
-use sqlx::PgPool;
 
 use crate::repositories;
-use crate::repositories::groups::usage::{GroupUsageRow, UNATTRIBUTED_ROW, list_groups_with_usage};
+use crate::repositories::groups::usage::{GroupUsageRow, UNATTRIBUTED_ROW};
 use crate::services::marketplaces::load_marketplaces;
 
 use super::super::people_view::{share, short_model};
 use super::super::types::{GroupRowView, MemberSetChipView, UnattributedRowView};
 use super::UNASSIGNED_GROUP;
+use crate::repositories::AdminRepositories;
 
 pub(super) struct Listing {
     pub rows: Vec<GroupRowView>,
@@ -26,8 +26,14 @@ pub(super) struct Listing {
     pub unkeyed_people: i64,
 }
 
-pub(super) async fn load_listing(env: &AdminEnv, pool: &PgPool, window_days: i32) -> Listing {
-    let loaded: Vec<GroupUsageRow> = list_groups_with_usage(pool, window_days)
+pub(super) async fn load_listing(
+    env: &AdminEnv,
+    repos: &AdminRepositories,
+    window_days: i32,
+) -> Listing {
+    let loaded: Vec<GroupUsageRow> = repos
+        .groups
+        .list_groups_with_usage(window_days)
         .await
         .inspect_err(|e| tracing::warn!(error = %e, "group usage listing failed"))
         .unwrap_or_default();
@@ -39,8 +45,8 @@ pub(super) async fn load_listing(env: &AdminEnv, pool: &PgPool, window_days: i32
         loaded.into_iter().partition(|g| g.id == UNATTRIBUTED_ROW);
     let remainder = remainder.into_iter().next();
 
-    let marketplaces = load_group_marketplaces(env, pool, &groups).await;
-    let unkeyed_people = count_unkeyed_people(pool).await;
+    let marketplaces = load_group_marketplaces(env, repos, &groups).await;
+    let unkeyed_people = count_unkeyed_people(repos).await;
     let remainder_requests = remainder.as_ref().map_or(0, |r| r.requests);
     let instance_requests: i64 =
         groups.iter().map(|g| g.requests).sum::<i64>() + remainder_requests;
@@ -130,19 +136,13 @@ fn source_display(label: &str) -> &'static str {
 // unattributed bucket and every group looks cheaper than it is. The number is
 // on the page because the fix — recomputing the keys — is a button beside it,
 // and an operator cannot know to press it from a total that merely looks low.
-async fn count_unkeyed_people(pool: &PgPool) -> i64 {
-    sqlx::query_scalar!(
-        r#"SELECT COUNT(*)::BIGINT AS "count!"
-           FROM users u
-           WHERE NOT ('anonymous' = ANY(u.roles))
-             AND NOT EXISTS (
-                 SELECT 1 FROM user_scope_defaults d
-                 WHERE d.user_id = u.id AND d.primary_group_id IS NOT NULL)"#
-    )
-    .fetch_one(pool)
-    .await
-    .inspect_err(|e| tracing::warn!(error = %e, "unkeyed people count failed"))
-    .unwrap_or_default()
+async fn count_unkeyed_people(repos: &AdminRepositories) -> i64 {
+    repos
+        .scope
+        .count_unkeyed_people()
+        .await
+        .inspect_err(|e| tracing::warn!(error = %e, "unkeyed people count failed"))
+        .unwrap_or_default()
 }
 
 // Why: Every group's allowed marketplaces, resolved one subject at a time.
@@ -151,7 +151,7 @@ async fn count_unkeyed_people(pool: &PgPool) -> i64 {
 // per group would turn a page render into one filesystem walk per row.
 async fn load_group_marketplaces(
     env: &AdminEnv,
-    pool: &PgPool,
+    repos: &AdminRepositories,
     groups: &[GroupUsageRow],
 ) -> HashMap<String, Vec<MemberSetChipView>> {
     let section: Vec<(String, String, Option<String>)> = load_marketplaces(env)
@@ -167,12 +167,12 @@ async fn load_group_marketplaces(
         .map(|g| repositories::users::access_control::group_subject(&g.id))
         .collect();
     let sections = vec![("marketplace".to_owned(), "Marketplaces".to_owned(), section)];
-    let matrices = repositories::users::access_control::resolve_subject_matrices(
-        env, pool, &subjects, &sections,
-    )
-    .await
-    .inspect_err(|e| tracing::warn!(error = %e, "group marketplace resolve failed"))
-    .unwrap_or_default();
+    let matrices = repos
+        .users
+        .resolve_subject_matrices(env, &subjects, &sections)
+        .await
+        .inspect_err(|e| tracing::warn!(error = %e, "group marketplace resolve failed"))
+        .unwrap_or_default();
     groups
         .iter()
         .zip(matrices)

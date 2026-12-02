@@ -12,22 +12,18 @@
 //! `daily`, the conversations and marketplace adoption in `usage`, the
 //! timed runs and their workflow phases in `runs`.
 
+use crate::repositories::AnalysisRepository;
+
 mod daily;
 mod runs;
 mod usage;
 
 use chrono::{DateTime, NaiveDate, Utc};
-use sqlx::PgPool;
 use systemprompt::identifiers::{MarketplaceId, PluginId};
 
-pub use daily::{
-    SkillBreakdownBy, SkillBucketRow, SkillDayRow, list_skill_breakdown, list_skill_daily,
-};
-pub use runs::{SkillRunFilter, SkillRunRow, list_skill_runs};
-pub use usage::{
-    MarketplaceAdoptionRow, SkillConversationRow, list_marketplace_adoption,
-    list_skill_conversations_paged,
-};
+pub use daily::{SkillBreakdownBy, SkillBucketRow, SkillDayRow};
+pub use runs::{SkillRunFilter, SkillRunRow};
+pub use usage::{MarketplaceAdoptionRow, SkillConversationRow};
 
 /// The window and scope every skills query takes.
 #[derive(Debug, Clone)]
@@ -151,82 +147,89 @@ pub struct SkillFactRow {
     pub total: i64,
 }
 
-pub async fn list_skill_facts(
-    pool: &PgPool,
-    window: &SkillWindow,
-    filter: &SkillListFilter,
-) -> Result<Vec<SkillFactRow>, sqlx::Error> {
-    let mut connection = crate::repositories::dashboard_read::begin(pool).await?;
-    let rows = sqlx::query_file!(
-        "src/repositories/analysis/skills/page.sql",
-        window.start,
-        window.end,
-        window.subject_ids.as_deref(),
-        filter.marketplace_id.as_ref().map(MarketplaceId::as_str),
-        filter.search_pattern(),
-        filter.client_kind,
-        filter.sort.as_str(),
-        filter.limit.clamp(1, 1000),
-        filter.offset.max(0),
-        filter.skills.as_deref(),
-    )
-    .fetch_all(&mut *connection)
-    .await?;
-    connection.commit().await?;
-    Ok(rows
-        .into_iter()
-        .map(|r| SkillFactRow {
-            skill: r.skill,
-            plugin_id: r.plugin_id,
-            marketplace_id: r.marketplace_id,
-            invocations: r.invocations,
-            slash: r.slash,
-            tool: r.tool,
-            attributed: r.attributed,
-            users: r.users,
-            sessions: r.sessions,
-            first_used: r.first_used,
-            last_used: r.last_used,
-            conversations: r.conversations,
-            requests: r.requests,
-            turns: r.turns,
-            input_tokens: r.input_tokens,
-            output_tokens: r.output_tokens,
-            cache_tokens: r.cache_tokens,
-            cost_microdollars: r.cost_microdollars,
-            errors: r.errors,
-            denied: r.denied,
-            tool_calls: r.tool_calls,
-            tool_calls_failed: r.tool_calls_failed,
-            artifacts: r.artifacts,
-            p95_latency_ms: r.p95_latency_ms,
-            judged: r.judged,
-            completion_avg: r.completion_avg,
-            achieved: r.achieved,
-            models: r.models,
-            clients: r.clients,
-            installs: r.installs,
-            install_hosts: r.install_hosts,
-            spark_days: r.spark_days,
-            spark_counts: r.spark_counts,
-            total: r.total,
-        })
-        .collect())
-}
+impl AnalysisRepository {
+    pub async fn list_skill_facts(
+        &self,
+        window: &SkillWindow,
+        filter: &SkillListFilter,
+    ) -> Result<Vec<SkillFactRow>, sqlx::Error> {
+        let mut connection = crate::repositories::DashboardRepository {
+            pool: self.pool.clone(),
+        }
+        .begin()
+        .await?;
+        let rows = sqlx::query_file!(
+            "src/repositories/analysis/skills/page.sql",
+            window.start,
+            window.end,
+            window.subject_ids.as_deref(),
+            filter.marketplace_id.as_ref().map(MarketplaceId::as_str),
+            filter.search_pattern(),
+            filter.client_kind,
+            filter.sort.as_str(),
+            filter.limit.clamp(1, 1000),
+            filter.offset.max(0),
+            filter.skills.as_deref(),
+        )
+        .fetch_all(&mut *connection)
+        .await?;
+        connection.commit().await?;
+        Ok(rows
+            .into_iter()
+            .map(|r| SkillFactRow {
+                skill: r.skill,
+                plugin_id: r.plugin_id,
+                marketplace_id: r.marketplace_id,
+                invocations: r.invocations,
+                slash: r.slash,
+                tool: r.tool,
+                attributed: r.attributed,
+                users: r.users,
+                sessions: r.sessions,
+                first_used: r.first_used,
+                last_used: r.last_used,
+                conversations: r.conversations,
+                requests: r.requests,
+                turns: r.turns,
+                input_tokens: r.input_tokens,
+                output_tokens: r.output_tokens,
+                cache_tokens: r.cache_tokens,
+                cost_microdollars: r.cost_microdollars,
+                errors: r.errors,
+                denied: r.denied,
+                tool_calls: r.tool_calls,
+                tool_calls_failed: r.tool_calls_failed,
+                artifacts: r.artifacts,
+                p95_latency_ms: r.p95_latency_ms,
+                judged: r.judged,
+                completion_avg: r.completion_avg,
+                achieved: r.achieved,
+                models: r.models,
+                clients: r.clients,
+                installs: r.installs,
+                install_hosts: r.install_hosts,
+                spark_days: r.spark_days,
+                spark_counts: r.spark_counts,
+                total: r.total,
+            })
+            .collect())
+    }
 
-// Why: one skill's row, or `None` when it was not invoked in the window.
-pub async fn find_skill_facts(
-    pool: &PgPool,
-    window: &SkillWindow,
-    skill: &str,
-) -> Result<Option<SkillFactRow>, sqlx::Error> {
-    let filter = SkillListFilter {
-        search: Some(skill.to_owned()),
-        limit: 20,
-        ..SkillListFilter::default()
-    };
-    Ok(list_skill_facts(pool, window, &filter)
-        .await?
-        .into_iter()
-        .find(|r| r.skill == skill))
+    // Why: one skill's row, or `None` when it was not invoked in the window.
+    pub async fn find_skill_facts(
+        &self,
+        window: &SkillWindow,
+        skill: &str,
+    ) -> Result<Option<SkillFactRow>, sqlx::Error> {
+        let filter = SkillListFilter {
+            search: Some(skill.to_owned()),
+            limit: 20,
+            ..SkillListFilter::default()
+        };
+        Ok(self
+            .list_skill_facts(window, &filter)
+            .await?
+            .into_iter()
+            .find(|r| r.skill == skill))
+    }
 }

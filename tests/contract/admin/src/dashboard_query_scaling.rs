@@ -44,7 +44,7 @@ async fn contexts_defaults_to_thirty_days_and_all_time_preserves_old_conversatio
 // This includes authentication, SQL, template rendering and body collection;
 // it excludes a TCP socket and the standalone binary's outer middleware.
 #[tokio::test(flavor = "multi_thread", worker_threads = 10)]
-#[ignore = "requires a seeded disposable DASHBOARD_BENCH_DATABASE_URL; run in release mode"]
+#[ignore = "requires a seeded disposable DASHBOARD_BENCH_DATABASE_URL; run in release mode; writes tests/target/dashboard-http-bench.txt"]
 async fn benchmark_dashboard_http() {
     use std::sync::Arc;
     use std::time::Instant;
@@ -61,6 +61,7 @@ async fn benchmark_dashboard_http() {
     );
     let credentials = principal::provision(&pool).await;
     let app = Arc::new(App::new(&pool, credentials));
+    let mut report = String::new();
     for path in [
         "/admin/contexts?view=all",
         "/admin/contexts",
@@ -93,10 +94,15 @@ async fn benchmark_dashboard_http() {
             samples.extend(result.unwrap());
         }
         samples.sort_by(f64::total_cmp);
-        println!(
-            "DASHBOARD_HTTP {path} p50_ms={:.2} p95_ms={:.2} readers=10 samples=30",
+        report.push_str(&format!(
+            "DASHBOARD_HTTP {path} p50_ms={:.2} p95_ms={:.2} readers=10 samples=30\n",
             samples[15], samples[28]
-        );
+        ));
     }
+    std::fs::write(
+        template_test_common::paths::repo_root().join("tests/target/dashboard-http-bench.txt"),
+        report,
+    )
+    .expect("write the benchmark report");
     pool.close().await;
 }

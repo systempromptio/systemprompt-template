@@ -17,6 +17,7 @@ use super::context::{RequestListRowView, TimeRangeView};
 use super::summary::group_digits;
 use super::urls::preserved_query_string;
 use super::{BASE_URL, RequestsQuery};
+use crate::repositories::AdminRepositories;
 
 const EM_DASH: &str = "\u{2014}";
 
@@ -40,7 +41,7 @@ pub(crate) fn filter_from_query(query: &RequestsQuery, scope: SubjectScope) -> R
 }
 
 pub(super) async fn scope_filter(
-    pool: &sqlx::PgPool,
+    repos: &AdminRepositories,
     user_ctx: &UserContext,
     request: &ScopeRequest,
     query: &RequestsQuery,
@@ -56,7 +57,7 @@ pub(super) async fn scope_filter(
     .into_iter()
     .map(|(k, v)| (k.to_owned(), v.unwrap_or_default().to_owned()))
     .collect();
-    scope_filter_view(pool, user_ctx, request, BASE_URL, hidden).await
+    scope_filter_view(repos, user_ctx, request, BASE_URL, hidden).await
 }
 
 fn empty_to_none(v: Option<&String>) -> Option<String> {

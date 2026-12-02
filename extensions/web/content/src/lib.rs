@@ -1,17 +1,14 @@
-//! Content domain for the web extension.
+//! The template's enrichment of core's content domain.
 //!
-//! Owns content ingestion, persistence, link analytics, and search. Layered
-//! the standard way:
-//!
-//! - [`repository`] — every `sqlx` call lives here. Returns rich types
-//!   (`Content`, `LinkPerformance`, `SearchResult`, etc.) defined in
-//!   `systemprompt_web_shared::models`.
-//! - [`services`] — business logic that composes repositories with file IO
-//!   (ingestion from the filesystem, search ranking, link-generation,
-//!   validation). Handlers and jobs call services, not the repository directly.
-//! - [`api`] — handler-shaped helpers that adapt service output to the admin
-//!   HTTP layer.
+//! Core owns `markdown_content`, its ingestion, links and search
+//! (`systemprompt::content`). This crate keeps only the frontmatter fields the
+//! public documentation pages render and core does not model
+//! (`after_reading_this`, `related_*`, a free-text `category`), in the web
+//! member's `markdown_content_enrichment` table: [`EnrichmentProcessor`] writes
+//! them during core's ingestion and [`EnrichmentRepository`] reads them back.
 
-pub mod api;
-pub mod repository;
-pub mod services;
+mod processor;
+mod repository;
+
+pub use processor::EnrichmentProcessor;
+pub use repository::{ContentEnrichment, EnrichmentRepository};

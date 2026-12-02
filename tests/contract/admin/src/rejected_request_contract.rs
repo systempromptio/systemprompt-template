@@ -21,11 +21,11 @@ use crate::{globals, principal};
 use template_test_common::{TempDb, seed};
 
 struct RejectedTrail {
-    user_id: UserId,
-    session_id: String,
-    context_id: String,
-    trace_id: String,
-    request_id: String,
+    user: UserId,
+    session: String,
+    context: String,
+    trace: String,
+    request: String,
 }
 
 async fn seed_rejected_trail(pool: &PgPool) -> RejectedTrail {
@@ -74,11 +74,11 @@ async fn seed_rejected_trail(pool: &PgPool) -> RejectedTrail {
     .await;
 
     RejectedTrail {
-        user_id,
-        session_id,
-        context_id,
-        trace_id,
-        request_id,
+        user: user_id,
+        session: session_id,
+        context: context_id,
+        trace: trace_id,
+        request: request_id,
     }
 }
 
@@ -88,7 +88,6 @@ async fn a_rejected_request_renders_everywhere_it_is_read() {
         return;
     }
     let Some(db) = TempDb::create().await else {
-        eprintln!("no DATABASE_URL — skipping rejected-request suite");
         return;
     };
 
@@ -99,29 +98,29 @@ async fn a_rejected_request_renders_everywhere_it_is_read() {
     let paths: [(&str, String); 8] = [
         (
             "the trace detail page, addressed by trace id",
-            format!("/admin/traces/{}", trail.trace_id),
+            format!("/admin/traces/{}", trail.trace),
         ),
         (
             "the trace detail page, addressed by session id",
-            format!("/admin/traces/{}", trail.session_id),
+            format!("/admin/traces/{}", trail.session),
         ),
         ("the trace list", "/admin/traces".to_owned()),
         (
             "the session detail page",
-            format!("/admin/sessions/{}", trail.session_id),
+            format!("/admin/sessions/{}", trail.session),
         ),
         (
             "the context detail page",
-            format!("/admin/contexts/{}", trail.context_id),
+            format!("/admin/contexts/{}", trail.context),
         ),
         (
             "the governance audit chain",
-            format!("/admin/requests/{}", trail.request_id),
+            format!("/admin/requests/{}", trail.request),
         ),
         ("the request log", "/admin/requests".to_owned()),
         (
             "the per-user usage endpoint",
-            format!("{ADMIN_API_PREFIX}/users/{}/usage", trail.user_id.as_str()),
+            format!("{ADMIN_API_PREFIX}/users/{}/usage", trail.user.as_str()),
         ),
     ];
 
@@ -151,7 +150,6 @@ async fn the_trace_waterfall_marks_the_refused_span() {
         return;
     }
     let Some(db) = TempDb::create().await else {
-        eprintln!("no DATABASE_URL — skipping rejected-request suite");
         return;
     };
 
@@ -161,7 +159,7 @@ async fn the_trace_waterfall_marks_the_refused_span() {
 
     let (status, body) = app
         .call(Call::get(
-            &format!("/admin/traces/{}", trail.trace_id),
+            &format!("/admin/traces/{}", trail.trace),
             Principal::Admin,
         ))
         .await;

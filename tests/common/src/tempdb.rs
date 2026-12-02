@@ -23,6 +23,8 @@ use sqlx::{AssertSqlSafe, PgPool};
 use systemprompt::database::{
     Database, DbPool, MigrationConfig, SchemaName, install_admitted_schemas,
 };
+use systemprompt::identifiers::UserId;
+use systemprompt::users::{UserApiKey, UserRepository};
 use url::Url;
 
 use crate::skip::skip_or_panic;
@@ -309,6 +311,13 @@ impl TempDb {
     #[must_use]
     pub fn db_pool(&self) -> DbPool {
         db_pool(&self.pool)
+    }
+
+    pub async fn api_keys_of(&self, user: &str) -> Vec<UserApiKey> {
+        UserRepository::new(&self.db_pool())
+            .list_api_keys_for_users(&[UserId::new(user)])
+            .await
+            .expect("list api keys")
     }
 
     pub async fn cleanup(self) {

@@ -11,9 +11,9 @@ use std::collections::HashMap;
 use systemprompt::identifiers::PluginId;
 
 use serde::Serialize;
-use sqlx::PgPool;
 
 use crate::handlers::ssr::entity_panel::EntityAccessView;
+use crate::repositories::AdminRepositories;
 
 #[derive(Debug, Clone, Serialize)]
 pub(super) struct LinkedEntity {
@@ -171,10 +171,12 @@ pub(super) fn mcp_url(id: &str) -> String {
 }
 
 pub(super) async fn assignment_counts_by_type(
-    pool: &PgPool,
+    repos: &AdminRepositories,
     entity_type: &str,
 ) -> HashMap<String, i64> {
-    crate::repositories::users::access_control::count_assignments_by_entity_type(pool, entity_type)
+    repos
+        .users
+        .count_assignments_by_entity_type(entity_type)
         .await
         .unwrap_or_else(|e| {
             tracing::warn!(error = %e, entity_type, "Failed to load assignment counts");

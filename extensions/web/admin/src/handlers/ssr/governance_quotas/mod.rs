@@ -12,16 +12,17 @@ use std::sync::Arc;
 use axum::extract::State;
 use axum::response::Response;
 use serde::Serialize;
-use sqlx::PgPool;
+use systemprompt::gateway::QuotaWindow;
 
 use crate::error::{AdminError, AdminHtmlResult};
 use crate::handlers::ssr::format::relative_time;
 use crate::handlers::ssr::page::Page;
 use crate::handlers::ssr::people_view::format_usd;
 use crate::handlers::ssr::types::BreadcrumbView;
+use crate::repositories::AdminRepositories;
 use crate::repositories::gateway_policies::month_window::{is_month_window, window_label};
-use crate::repositories::gateway_policies::rows::{effective_spec, list_policies};
-use crate::repositories::gateway_policies::usage::{get_window_usage, headroom};
+use crate::repositories::gateway_policies::rows::effective_spec;
+use crate::repositories::gateway_policies::usage::{SubjectUsage, headroom};
 
 #[derive(Debug, Serialize)]
 struct SubjectRow {
@@ -86,43 +87,51 @@ const fn tone(percent: u32, breached: bool) -> &'static str {
     }
 }
 
+fn subject_row(window: &QuotaWindow, u: &SubjectUsage) -> SubjectRow {
+    let h = headroom(window, u);
+    SubjectRow {
+        subject_url: subject_url(&u.subject_kind, &u.subject_id),
+        subject_id: u.subject_id.clone(),
+        requests: u.requests,
+        input_tokens: u.input_tokens,
+        output_tokens: u.output_tokens,
+        cost: format_usd(u.cost_microdollars),
+        percent: h.percent,
+        bar_percent: h.percent.min(100),
+        ceiling: h.ceiling,
+        tone: tone(h.percent, h.breached),
+        breached: h.breached,
+        updated: relative_time(u.updated_at),
+    }
+}
+
 pub(crate) async fn governance_quotas_page(
     page: Page,
-    State(pool): State<Arc<PgPool>>,
+    State(repos): State<Arc<AdminRepositories>>,
 ) -> AdminHtmlResult<Response> {
     if !page.user.is_console {
         return Err(AdminError::Forbidden("Admin access required.".to_owned()).into());
     }
     let now = chrono::Utc::now();
     let today = now.date_naive();
-    let rows = list_policies(&pool).await.map_err(AdminError::Database)?;
+    let rows = repos
+        .gateway_policies
+        .list_policies()
+        .await
+        .map_err(AdminError::Database)?;
     let spec = effective_spec(&rows);
 
     let mut windows = Vec::with_capacity(spec.quota_windows.len());
     for window in &spec.quota_windows {
-        let usage = get_window_usage(&pool, window, now)
+        let usage = repos
+            .gateway_policies
+            .get_window_usage(window, now)
             .await
             .map_err(AdminError::Database)?;
         let rows: Vec<SubjectRow> = usage
             .subjects
             .iter()
-            .map(|u| {
-                let h = headroom(window, u);
-                SubjectRow {
-                    subject_url: subject_url(&u.subject_kind, &u.subject_id),
-                    subject_id: u.subject_id.clone(),
-                    requests: u.requests,
-                    input_tokens: u.input_tokens,
-                    output_tokens: u.output_tokens,
-                    cost: format_usd(u.cost_microdollars),
-                    percent: h.percent,
-                    bar_percent: h.percent.min(100),
-                    ceiling: h.ceiling,
-                    tone: tone(h.percent, h.breached),
-                    breached: h.breached,
-                    updated: relative_time(u.updated_at),
-                }
-            })
+            .map(|u| subject_row(window, u))
             .collect();
         windows.push(WindowCard {
             subject_kind: window.subject.clone(),

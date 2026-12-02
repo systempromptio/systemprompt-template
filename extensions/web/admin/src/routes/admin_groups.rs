@@ -10,11 +10,11 @@ use std::sync::Arc;
 
 use axum::Router;
 use axum::routing::{delete, get, post, put};
-use sqlx::PgPool;
 
 use super::super::handlers::{groups, projects};
+use crate::repositories::AdminRepositories;
 
-pub(crate) fn group_read_routes() -> Router<Arc<PgPool>> {
+pub(crate) fn group_read_routes() -> Router<Arc<AdminRepositories>> {
     let routes = Router::new()
         .route("/groups", get(groups::list_groups_handler))
         .route("/groups/{group_id}", get(groups::get_group_handler))
@@ -38,7 +38,7 @@ pub(crate) fn group_read_routes() -> Router<Arc<PgPool>> {
     routes
 }
 
-pub(crate) fn group_write_routes() -> Router<Arc<PgPool>> {
+pub(crate) fn group_write_routes() -> Router<Arc<AdminRepositories>> {
     Router::new()
         .route("/groups", post(groups::create_group_handler))
         .route(
@@ -59,7 +59,7 @@ pub(crate) fn group_write_routes() -> Router<Arc<PgPool>> {
         )
 }
 
-pub(crate) fn group_platform_routes() -> Router<Arc<PgPool>> {
+pub(crate) fn group_platform_routes() -> Router<Arc<AdminRepositories>> {
     Router::new()
         .route(
             "/groups/{group_id}/ad-mappings",
@@ -71,7 +71,7 @@ pub(crate) fn group_platform_routes() -> Router<Arc<PgPool>> {
         )
 }
 
-pub(crate) fn project_read_routes() -> Router<Arc<PgPool>> {
+pub(crate) fn project_read_routes() -> Router<Arc<AdminRepositories>> {
     let routes = Router::new()
         .route("/projects", get(projects::list_projects_handler))
         .route("/projects/{project_id}", get(projects::get_project_handler))
@@ -91,7 +91,7 @@ pub(crate) fn project_read_routes() -> Router<Arc<PgPool>> {
     routes
 }
 
-pub(crate) fn project_write_routes() -> Router<Arc<PgPool>> {
+pub(crate) fn project_write_routes() -> Router<Arc<AdminRepositories>> {
     Router::new()
         .route("/projects", post(projects::create_project_handler))
         .route(
@@ -108,7 +108,7 @@ pub(crate) fn project_write_routes() -> Router<Arc<PgPool>> {
         )
 }
 
-pub(crate) fn project_platform_routes() -> Router<Arc<PgPool>> {
+pub(crate) fn project_platform_routes() -> Router<Arc<AdminRepositories>> {
     Router::new()
         .route(
             "/projects/{project_id}/ad-mappings",

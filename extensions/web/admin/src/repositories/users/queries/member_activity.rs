@@ -10,71 +10,73 @@
 use std::collections::HashMap;
 
 use chrono::{DateTime, Utc};
-use sqlx::PgPool;
 
+use crate::repositories::UsersRepository;
 use crate::types::UserSummary;
 
-pub(super) async fn merge_member_activity(
-    pool: &PgPool,
-    rows: &mut [UserSummary],
-) -> Result<(), sqlx::Error> {
-    let ids: Vec<String> = rows.iter().map(|r| r.user_id.as_str().to_owned()).collect();
-    #[cfg(feature = "gateway")]
-    {
-        let requests = latest_requests(pool, &ids).await?;
-        for row in rows.iter_mut() {
-            if let Some((last, count)) = requests.get(row.user_id.as_str()) {
-                row.last_active = row.last_active.max(Some(*last));
-                row.total_events += count;
+impl UsersRepository {
+    pub(super) async fn merge_member_activity(
+        &self,
+        rows: &mut [UserSummary],
+    ) -> Result<(), sqlx::Error> {
+        let ids: Vec<String> = rows.iter().map(|r| r.user_id.as_str().to_owned()).collect();
+        #[cfg(feature = "gateway")]
+        {
+            let requests = self.latest_requests(&ids).await?;
+            for row in rows.iter_mut() {
+                if let Some((last, count)) = requests.get(row.user_id.as_str()) {
+                    row.last_active = row.last_active.max(Some(*last));
+                    row.total_events += count;
+                }
             }
         }
-    }
-    #[cfg(feature = "mcp")]
-    {
-        let executions = latest_executions(pool, &ids).await?;
-        for row in rows.iter_mut() {
-            if let Some(last) = executions.get(row.user_id.as_str()) {
-                row.last_active = row.last_active.max(Some(*last));
+        #[cfg(feature = "mcp")]
+        {
+            let executions = self.latest_executions(&ids).await?;
+            for row in rows.iter_mut() {
+                if let Some(last) = executions.get(row.user_id.as_str()) {
+                    row.last_active = row.last_active.max(Some(*last));
+                }
             }
         }
+        Ok(())
     }
-    Ok(())
-}
 
-#[cfg(feature = "gateway")]
-async fn latest_requests(
-    pool: &PgPool,
-    ids: &[String],
-) -> Result<HashMap<String, (DateTime<Utc>, i64)>, sqlx::Error> {
-    let rows = sqlx::query!(
-        r#"SELECT user_id AS "user_id!", MAX(created_at) AS "last_request!",
+    #[cfg(feature = "gateway")]
+    async fn latest_requests(
+        &self,
+        ids: &[String],
+    ) -> Result<HashMap<String, (DateTime<Utc>, i64)>, sqlx::Error> {
+        let rows = sqlx::query!(
+            r#"SELECT user_id AS "user_id!", MAX(created_at) AS "last_request!",
                   COUNT(*)::BIGINT AS "request_count!"
            FROM ai_requests
            WHERE user_id = ANY($1)
            GROUP BY user_id"#,
-        ids,
-    )
-    .fetch_all(pool)
-    .await?;
-    Ok(rows
-        .into_iter()
-        .map(|r| (r.user_id, (r.last_request, r.request_count)))
-        .collect())
-}
+            ids,
+        )
+        .fetch_all(&self.pool)
+        .await?;
+        Ok(rows
+            .into_iter()
+            .map(|r| (r.user_id, (r.last_request, r.request_count)))
+            .collect())
+    }
 
-#[cfg(feature = "mcp")]
-async fn latest_executions(
-    pool: &PgPool,
-    ids: &[String],
-) -> Result<HashMap<String, DateTime<Utc>>, sqlx::Error> {
-    let rows = sqlx::query!(
-        r#"SELECT user_id AS "user_id!", MAX(created_at) AS "last_mcp!"
+    #[cfg(feature = "mcp")]
+    async fn latest_executions(
+        &self,
+        ids: &[String],
+    ) -> Result<HashMap<String, DateTime<Utc>>, sqlx::Error> {
+        let rows = sqlx::query!(
+            r#"SELECT user_id AS "user_id!", MAX(created_at) AS "last_mcp!"
            FROM mcp_tool_executions
            WHERE user_id = ANY($1)
            GROUP BY user_id"#,
-        ids,
-    )
-    .fetch_all(pool)
-    .await?;
-    Ok(rows.into_iter().map(|r| (r.user_id, r.last_mcp)).collect())
+            ids,
+        )
+        .fetch_all(&self.pool)
+        .await?;
+        Ok(rows.into_iter().map(|r| (r.user_id, r.last_mcp)).collect())
+    }
 }

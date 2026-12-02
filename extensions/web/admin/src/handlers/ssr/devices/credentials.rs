@@ -8,29 +8,33 @@
 //! drift apart on what a date or a status looks like.
 
 use chrono::Utc;
-use sqlx::PgPool;
 
-use crate::repositories::devices::certs::{self, CertUserRow, FleetCertRow};
-use crate::repositories::devices::links::{self, LinkUserRow, PendingLinkRow};
-use crate::repositories::devices::pats::{self, ApiKeyUserRow, CredentialQuery, FleetApiKeyRow};
+use crate::repositories::devices::certs::{CertUserRow, FleetCertRow};
+use crate::repositories::devices::links::{LinkUserRow, PendingLinkRow};
+use crate::repositories::devices::pats::{ApiKeyUserRow, CredentialQuery, FleetApiKeyRow};
 
 use super::context::{ApiKeyRowView, CertRowView, LinkRowView, UserGroupView};
 use super::data::{
     DATE, cell, credential_state, credential_summary, group, ids, maybe_stamp, plural,
     rollup_state, stamp,
 };
+use crate::repositories::AdminRepositories;
 
 pub(super) async fn load_pats(
-    pool: &PgPool,
+    repos: &AdminRepositories,
     query: CredentialQuery<'_>,
     can_manage: bool,
 ) -> (Vec<UserGroupView>, i64) {
-    let (users, total) = pats::list_api_key_users_paged(pool, query)
+    let (users, total) = repos
+        .devices
+        .list_api_key_users_paged(query)
         .await
         .inspect_err(|e| tracing::warn!(error = %e, "access token holder listing failed"))
         .unwrap_or_default();
     let user_ids = ids(users.iter().map(|u| u.user_id.clone()));
-    let keys = pats::list_api_keys_for_users(pool, &user_ids, query.state)
+    let keys = repos
+        .devices
+        .list_api_keys_for_users(&user_ids, query.state)
         .await
         .inspect_err(|e| tracing::warn!(error = %e, "access token listing failed"))
         .unwrap_or_default();
@@ -81,16 +85,20 @@ fn pat_row(row: &FleetApiKeyRow, can_manage: bool) -> ApiKeyRowView {
 }
 
 pub(super) async fn load_certs(
-    pool: &PgPool,
+    repos: &AdminRepositories,
     query: CredentialQuery<'_>,
     can_manage: bool,
 ) -> (Vec<UserGroupView>, i64) {
-    let (users, total) = certs::list_device_cert_users_paged(pool, query)
+    let (users, total) = repos
+        .devices
+        .list_device_cert_users_paged(query)
         .await
         .inspect_err(|e| tracing::warn!(error = %e, "device certificate holder listing failed"))
         .unwrap_or_default();
     let user_ids = ids(users.iter().map(|u| u.user_id.clone()));
-    let rows = certs::list_device_certs_for_users(pool, &user_ids, query.state)
+    let rows = repos
+        .devices
+        .list_device_certs_for_users(&user_ids, query.state)
         .await
         .inspect_err(|e| tracing::warn!(error = %e, "device certificate listing failed"))
         .unwrap_or_default();
@@ -134,18 +142,22 @@ fn cert_row(row: &FleetCertRow, can_manage: bool) -> CertRowView {
 }
 
 pub(super) async fn load_links(
-    pool: &PgPool,
+    repos: &AdminRepositories,
     sort: &str,
     dir: &str,
     limit: i64,
     offset: i64,
 ) -> (Vec<UserGroupView>, i64) {
-    let (users, total) = links::list_pending_link_users_paged(pool, sort, dir, limit, offset)
+    let (users, total) = repos
+        .devices
+        .list_pending_link_users_paged(sort, dir, limit, offset)
         .await
         .inspect_err(|e| tracing::warn!(error = %e, "pending link holder listing failed"))
         .unwrap_or_default();
     let user_ids = ids(users.iter().map(|u| u.user_id.clone()));
-    let rows = links::list_pending_links_for_users(pool, &user_ids)
+    let rows = repos
+        .devices
+        .list_pending_links_for_users(&user_ids)
         .await
         .inspect_err(|e| tracing::warn!(error = %e, "pending link listing failed"))
         .unwrap_or_default();

@@ -7,7 +7,6 @@ use axum::Json;
 use axum::extract::{Extension, Query, State};
 use axum::response::{IntoResponse, Response};
 use serde::Serialize;
-use sqlx::PgPool;
 use systemprompt::identifiers::{ContextId, SessionId, UserId};
 
 use crate::error::AdminResult;
@@ -16,6 +15,7 @@ use crate::types::UserContext;
 
 use super::view::detail_url;
 use super::{HistoryQuery, HistoryView, PAGE_SIZE, fetch_history_slice};
+use crate::repositories::AdminRepositories;
 
 #[derive(Debug, Serialize)]
 struct HistorySearchItem {
@@ -48,10 +48,10 @@ struct HistorySearchEnvelope {
 
 pub(crate) async fn history_search(
     Extension(user_ctx): Extension<UserContext>,
-    State(pool): State<Arc<PgPool>>,
+    State(repos): State<Arc<AdminRepositories>>,
     Query(query): Query<HistoryQuery>,
 ) -> AdminResult<Response> {
-    let slice = fetch_history_slice(&pool, &user_ctx, &query, HistoryView::Own).await?;
+    let slice = fetch_history_slice(&repos, &user_ctx, &query, HistoryView::Own).await?;
     let items = slice
         .items
         .into_iter()

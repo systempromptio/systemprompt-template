@@ -8,14 +8,11 @@
 //! `request_count > 0`) is restated in every one of these queries rather than
 //! being read from `v_clean_traffic`, so it is pinned per query.
 
-use systemprompt_web_admin::repositories::dashboard::traffic::{
-    get_realtime_pulse, list_top_pages_today,
-};
 
 use template_test_common::TempDb;
 use template_test_common::seed::unique;
 
-pub struct SessionSpec<'a> {
+pub(crate) struct SessionSpec<'a> {
     pub country: &'a str,
     pub is_bot: bool,
     pub is_scanner: bool,
@@ -35,7 +32,7 @@ impl Default for SessionSpec<'_> {
     }
 }
 
-pub async fn insert_traffic_session(pool: &sqlx::PgPool, spec: &SessionSpec<'_>) {
+pub(crate) async fn insert_traffic_session(pool: &sqlx::PgPool, spec: &SessionSpec<'_>) {
     sqlx::query(
         "INSERT INTO user_sessions
              (session_id, started_at, country, is_bot, is_scanner, is_behavioral_bot,
@@ -53,7 +50,7 @@ pub async fn insert_traffic_session(pool: &sqlx::PgPool, spec: &SessionSpec<'_>)
     .expect("insert traffic session");
 }
 
-pub async fn insert_view(
+pub(crate) async fn insert_view(
     pool: &sqlx::PgPool,
     page_url: &str,
     session_id: &str,
@@ -73,7 +70,7 @@ pub async fn insert_view(
     .expect("insert engagement event");
 }
 
-pub async fn insert_view_yesterday(pool: &sqlx::PgPool, page_url: &str) {
+pub(crate) async fn insert_view_yesterday(pool: &sqlx::PgPool, page_url: &str) {
     sqlx::query(
         "INSERT INTO engagement_events
              (id, session_id, user_id, page_url, time_on_page_ms, created_at)
@@ -87,7 +84,7 @@ pub async fn insert_view_yesterday(pool: &sqlx::PgPool, page_url: &str) {
     .expect("insert yesterday engagement event");
 }
 
-pub async fn insert_content_metrics(
+pub(crate) async fn insert_content_metrics(
     pool: &sqlx::PgPool,
     title: &str,
     views_7d: i32,
@@ -128,7 +125,11 @@ async fn get_realtime_pulse_is_all_zero_on_a_fresh_database() {
         return;
     };
 
-    let pulse = get_realtime_pulse(&db.pool).await.expect("pulse");
+    let pulse = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool)
+        .dashboard
+        .get_realtime_pulse()
+        .await
+        .expect("pulse");
 
     assert_eq!(pulse.sessions_this_hour, 0);
     assert_eq!(pulse.page_views_this_hour, 0);
@@ -175,7 +176,11 @@ async fn get_realtime_pulse_counts_only_human_sessions_with_requests() {
     )
     .await;
 
-    let pulse = get_realtime_pulse(&db.pool).await.expect("pulse");
+    let pulse = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool)
+        .dashboard
+        .get_realtime_pulse()
+        .await
+        .expect("pulse");
 
     assert_eq!(pulse.sessions_this_hour, 1);
     db.cleanup().await;
@@ -192,7 +197,11 @@ async fn get_realtime_pulse_counts_page_views_and_distinct_visitors() {
     insert_view(&db.pool, "/blog/a", &unique("sess"), 5_000).await;
     insert_view(&db.pool, "/blog/c", &unique("sess"), 0).await;
 
-    let pulse = get_realtime_pulse(&db.pool).await.expect("pulse");
+    let pulse = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool)
+        .dashboard
+        .get_realtime_pulse()
+        .await
+        .expect("pulse");
 
     assert_eq!(
         pulse.page_views_this_hour, 3,
@@ -211,7 +220,11 @@ async fn list_top_pages_today_is_empty_with_no_events() {
         return;
     };
 
-    let pages = list_top_pages_today(&db.pool).await.expect("top pages");
+    let pages = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool)
+        .dashboard
+        .list_top_pages_today()
+        .await
+        .expect("top pages");
 
     assert!(pages.is_empty());
     db.cleanup().await;
@@ -228,7 +241,11 @@ async fn list_top_pages_today_returns_the_three_busiest_pages() {
         }
     }
 
-    let pages = list_top_pages_today(&db.pool).await.expect("top pages");
+    let pages = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool)
+        .dashboard
+        .list_top_pages_today()
+        .await
+        .expect("top pages");
 
     let urls: Vec<&str> = pages.iter().map(|p| p.page_url.as_str()).collect();
     assert_eq!(urls, ["/a", "/b", "/c"]);
@@ -244,7 +261,11 @@ async fn list_top_pages_today_caps_the_average_dwell_time_at_ten_minutes() {
     };
     insert_view(&db.pool, "/slow", &unique("sess"), 3_600_000).await;
 
-    let pages = list_top_pages_today(&db.pool).await.expect("top pages");
+    let pages = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool)
+        .dashboard
+        .list_top_pages_today()
+        .await
+        .expect("top pages");
 
     assert!(
         (pages[0].avg_time_ms - 600_000.0).abs() < 1.0,

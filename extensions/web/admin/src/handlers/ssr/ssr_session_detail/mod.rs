@@ -4,6 +4,8 @@
 //! requests) for one `session_id`, mirroring `analytics sessions stats` plus
 //! `analytics conversations list` with cross-links to the other entity pages.
 
+use crate::repositories::AdminRepositories;
+
 mod context;
 mod quality;
 
@@ -12,7 +14,6 @@ use std::sync::Arc;
 
 use axum::extract::{Extension, Path, State};
 use axum::response::Response;
-use sqlx::PgPool;
 use systemprompt::identifiers::SessionId;
 
 use crate::error::AdminHtmlResult;
@@ -20,12 +21,8 @@ use crate::handlers::ssr::entity_urls::{context_detail_url, request_detail_url, 
 use crate::handlers::ssr::format::{format_cost, format_duration_ms, local_time, short_id};
 use crate::repositories::analytics::session_detail::{
     SessionContextRow, SessionHeader, SessionKpis, SessionRequestRow, SessionTraceRow,
-    find_session_header, get_session_kpis, list_session_contexts, list_session_requests,
-    list_session_traces,
 };
-use crate::repositories::analytics::session_quality::{
-    SessionAnalysisSummary, SessionRatingRow, find_session_analysis, list_session_ratings,
-};
+use crate::repositories::analytics::session_quality::{SessionAnalysisSummary, SessionRatingRow};
 use crate::templates::AdminTemplateEngine;
 use crate::types::{MarketplaceContext, UserContext};
 
@@ -46,14 +43,14 @@ struct SessionRead {
 
 // Why: every section is best-effort once the header has resolved — a panel
 // that cannot load renders empty rather than taking the page down.
-async fn load_session(pool: &PgPool, session_id: &SessionId) -> SessionRead {
+async fn load_session(repos: &AdminRepositories, session_id: &SessionId) -> SessionRead {
     let (kpis, contexts, traces, requests, analysis, ratings) = tokio::join!(
-        get_session_kpis(pool, session_id),
-        list_session_contexts(pool, session_id),
-        list_session_traces(pool, session_id),
-        list_session_requests(pool, session_id),
-        find_session_analysis(pool, session_id),
-        list_session_ratings(pool, session_id),
+        repos.analytics.get_session_kpis(session_id),
+        repos.analytics.list_session_contexts(session_id),
+        repos.analytics.list_session_traces(session_id),
+        repos.analytics.list_session_requests(session_id),
+        repos.analytics.find_session_analysis(session_id),
+        repos.analytics.list_session_ratings(session_id),
     );
     SessionRead {
         kpis: kpis
@@ -81,7 +78,7 @@ pub(crate) async fn session_detail_page(
     Extension(user_ctx): Extension<UserContext>,
     Extension(mkt_ctx): Extension<MarketplaceContext>,
     Extension(engine): Extension<AdminTemplateEngine>,
-    State(pool): State<Arc<PgPool>>,
+    State(repos): State<Arc<AdminRepositories>>,
     Path(session_id): Path<String>,
 ) -> AdminHtmlResult<Response> {
     if !user_ctx.is_console {
@@ -92,7 +89,7 @@ pub(crate) async fn session_detail_page(
     let header = if session_id.as_str().is_empty() {
         None
     } else {
-        find_session_header(&pool, &session_id).await?
+        repos.analytics.find_session_header(&session_id).await?
     };
     let Some(header) = header else {
         return Err(AdminError::NotFound(
@@ -101,7 +98,7 @@ pub(crate) async fn session_detail_page(
         .into());
     };
 
-    let read = load_session(&pool, &session_id).await;
+    let read = load_session(&repos, &session_id).await;
     let rating_average = quality::rating_average(&read.ratings);
     let rating_views: Vec<_> = read.ratings.iter().map(quality::rating_view).collect();
 

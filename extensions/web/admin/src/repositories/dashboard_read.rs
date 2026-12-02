@@ -3,14 +3,17 @@
 //! At one million requests, LLVM JIT compilation alone cost ~2 seconds for
 //! the conversation page. Disable it only inside these read transactions;
 //! pooled connections revert to their original setting on commit/rollback.
-use sqlx::{PgPool, Postgres, Transaction};
+use crate::repositories::DashboardRepository;
+use sqlx::{Postgres, Transaction};
 
-pub(crate) async fn begin(pool: &PgPool) -> Result<Transaction<'static, Postgres>, sqlx::Error> {
-    let mut transaction = pool.begin().await?;
-    sqlx::query!("SET LOCAL jit = off")
-        .execute(&mut *transaction)
-        .await?;
-    Ok(transaction)
+impl DashboardRepository {
+    pub(crate) async fn begin(&self) -> Result<Transaction<'static, Postgres>, sqlx::Error> {
+        let mut transaction = self.pool.begin().await?;
+        sqlx::query!("SET LOCAL jit = off")
+            .execute(&mut *transaction)
+            .await?;
+        Ok(transaction)
+    }
 }
 
 // Why: resolve a JSON row's key to the ID decoded by SQLx in the same

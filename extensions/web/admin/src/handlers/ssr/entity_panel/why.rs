@@ -7,16 +7,18 @@
 
 use crate::env::AdminEnv;
 
-use sqlx::PgPool;
 use systemprompt::identifiers::UserId;
 
 use super::view::{WhyBandView, WhyView};
 use crate::repositories;
-use crate::repositories::users::access_control::explain::{Explanation, explain_for_user};
+use crate::repositories::AdminRepositories;
+use crate::repositories::users::access_control::explain::Explanation;
 
-async fn find_person(pool: &PgPool, query: &str) -> Option<(UserId, String)> {
+async fn find_person(repos: &AdminRepositories, query: &str) -> Option<(UserId, String)> {
     let wanted = query.trim().to_lowercase();
-    repositories::users::queries::list_users(pool, &repositories::scope::SubjectScope::All)
+    repos
+        .users
+        .list_users(&repositories::scope::SubjectScope::All)
         .await
         .inspect_err(|e| tracing::warn!(error = %e, "entity panel: user listing failed"))
         .unwrap_or_default()
@@ -72,7 +74,7 @@ fn bands_of(explanation: &Explanation) -> Vec<WhyBandView> {
 
 pub(super) async fn why(
     env: &AdminEnv,
-    pool: &PgPool,
+    repos: &AdminRepositories,
     query: &str,
     entity: (&str, &str),
 ) -> WhyView {
@@ -85,10 +87,12 @@ pub(super) async fn why(
         detail: String::new(),
         bands: Vec::new(),
     };
-    let Some((user_id, label)) = find_person(pool, query).await else {
+    let Some((user_id, label)) = find_person(repos, query).await else {
         return view;
     };
-    let explained = explain_for_user(env, pool, &user_id, entity.0, entity.1)
+    let explained = repos
+        .users
+        .explain_for_user(env, &user_id, entity.0, entity.1)
         .await
         .inspect_err(|e| tracing::warn!(error = %e, "entity panel: explanation failed"))
         .ok()

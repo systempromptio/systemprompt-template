@@ -192,7 +192,7 @@ async fn a_retired_refresh_token_is_an_authentication_failure_not_an_outage() {
 
 #[tokio::test]
 async fn a_4xx_without_an_oauth_error_body_still_retires_the_grant() {
-    let (url, mock) = endpoint_with_status(400, "Bad Request", r#"{}"#).await;
+    let (url, mock) = endpoint_with_status(400, "Bad Request", r"{}").await;
     let error = refresh_at(&env(), &mut grant(), &url).await.unwrap_err();
     assert_eq!(error.status(), axum::http::StatusCode::UNAUTHORIZED);
     mock.await.unwrap();
@@ -377,35 +377,62 @@ async fn gateway_does_not_allow_a_request_when_its_policy_database_is_unavailabl
     assert!(guard.check(&database, &unresolved).await.is_ok());
 }
 
-#[tokio::test]
-async fn fourth_configured_connector_completes_oauth_and_mcp_verification() {
-    use std::io::{BufRead, BufReader};
-    use std::process::{Command, Stdio};
-    use systemprompt_web_admin::connector_oauth::{exchange_with_client, generic, verify};
-    struct Server(std::process::Child);
-    impl Drop for Server {
-        fn drop(&mut self) {
-            let _ = self.0.kill();
-            let _ = self.0.wait();
-        }
-    }
-    let root = tempfile::tempdir().unwrap();
-    let script =
-        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/oauth/server.py");
-    let mut server = Server(
-        Command::new("python3")
+// The fixture OAuth authorization server and MCP endpoint, killed on drop.
+struct OauthServer {
+    child: std::process::Child,
+    root: tempfile::TempDir,
+    origin: String,
+}
+
+impl OauthServer {
+    fn start() -> Self {
+        use std::io::{BufRead, BufReader};
+        use std::process::{Command, Stdio};
+        let root = tempfile::tempdir().unwrap();
+        let script =
+            std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/oauth/server.py");
+        let mut child = Command::new("python3")
             .arg("-u")
             .arg(script)
             .arg(root.path())
             .stdout(Stdio::piped())
             .spawn()
-            .unwrap(),
-    );
-    let mut origin = String::new();
-    BufReader::new(server.0.stdout.take().unwrap())
-        .read_line(&mut origin)
-        .unwrap();
-    let origin = origin.trim();
+            .unwrap();
+        let mut origin = String::new();
+        BufReader::new(child.stdout.take().unwrap())
+            .read_line(&mut origin)
+            .unwrap();
+        Self {
+            child,
+            root,
+            origin: origin.trim().to_owned(),
+        }
+    }
+
+    fn client(&self) -> reqwest::Client {
+        let pem = std::fs::read(self.root.path().join("ca.pem")).unwrap();
+        reqwest::Client::builder()
+            .add_root_certificate(reqwest::Certificate::from_pem(&pem).unwrap())
+            .redirect(reqwest::redirect::Policy::none())
+            .timeout(std::time::Duration::from_secs(10))
+            .build()
+            .unwrap()
+    }
+}
+
+impl Drop for OauthServer {
+    fn drop(&mut self) {
+        self.child.kill().ok();
+        self.child.wait().ok();
+    }
+}
+
+#[tokio::test]
+async fn fourth_configured_connector_completes_oauth_and_mcp_verification() {
+    use systemprompt_web_admin::connector_oauth::{exchange_with_client, generic, verify};
+    let server = OauthServer::start();
+    let root = &server.root;
+    let origin = server.origin.as_str();
     assert!(origin.starts_with("https://localhost:"));
     let yaml = format!(
         "mcp_servers:\n  fourth-mcp:\n    type: external\n    endpoint: {origin}/mcp\n    enabled: true\n    display_in_web: false\n    oauth: {{required: false, scopes: [user], audience: mcp, client_id: null}}\n    connector: {{adapter: generic, scopes: [tools:read]}}\n"
@@ -413,14 +440,7 @@ async fn fourth_configured_connector_completes_oauth_and_mcp_verification() {
     let fixture = EnvFixture::new(&closed_pool(), services_config(&yaml), root.path());
     let env = fixture.env;
     let services = env.services();
-    let ca = reqwest::Certificate::from_pem(&std::fs::read(root.path().join("ca.pem")).unwrap())
-        .unwrap();
-    let http = reqwest::Client::builder()
-        .add_root_certificate(ca)
-        .redirect(reqwest::redirect::Policy::none())
-        .timeout(std::time::Duration::from_secs(10))
-        .build()
-        .unwrap();
+    let http = server.client();
     let provider = Provider::try_from("fourth-mcp".to_owned()).unwrap();
     assert!(provider.configured(&services) && provider.requires_auth(&services));
     let callback = "https://dashboard.example.test/api/public/connectors/fourth-mcp/callback";
@@ -494,47 +514,17 @@ fn issuer_comparison_ignores_a_single_trailing_slash_and_nothing_else() {
 
 #[tokio::test]
 async fn offline_params_connector_sends_its_authorization_params_and_reads_userinfo() {
-    use std::io::{BufRead, BufReader};
-    use std::process::{Command, Stdio};
     use systemprompt_web_admin::connector_oauth::{exchange_with_client, generic, verify};
-    struct Server(std::process::Child);
-    impl Drop for Server {
-        fn drop(&mut self) {
-            let _ = self.0.kill();
-            let _ = self.0.wait();
-        }
-    }
-    let root = tempfile::tempdir().unwrap();
-    let script =
-        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/oauth/server.py");
-    let mut server = Server(
-        Command::new("python3")
-            .arg("-u")
-            .arg(script)
-            .arg(root.path())
-            .stdout(Stdio::piped())
-            .spawn()
-            .unwrap(),
-    );
-    let mut origin = String::new();
-    BufReader::new(server.0.stdout.take().unwrap())
-        .read_line(&mut origin)
-        .unwrap();
-    let origin = origin.trim();
+    let server = OauthServer::start();
+    let root = &server.root;
+    let origin = server.origin.as_str();
     let yaml = format!(
         "mcp_servers:\n  drive_knowledge:\n    type: external\n    endpoint: {origin}/mcp\n    enabled: true\n    display_in_web: false\n    oauth: {{required: false, scopes: [user], audience: mcp, client_id: null}}\n    connector:\n      adapter: generic\n      display_name: Drive knowledge\n      scopes: [openid, email, tools:read]\n      authorization_params: {{access_type: offline, prompt: consent}}\n      identity: userinfo\n"
     );
     let fixture = EnvFixture::new(&closed_pool(), services_config(&yaml), root.path());
     let env = fixture.env;
     let services = env.services();
-    let ca = reqwest::Certificate::from_pem(&std::fs::read(root.path().join("ca.pem")).unwrap())
-        .unwrap();
-    let http = reqwest::Client::builder()
-        .add_root_certificate(ca)
-        .redirect(reqwest::redirect::Policy::none())
-        .timeout(std::time::Duration::from_secs(10))
-        .build()
-        .unwrap();
+    let http = server.client();
     let provider = Provider::try_from("drive_knowledge".to_owned()).unwrap();
     assert_eq!(provider.display_name(&services), "Drive knowledge");
     let callback = "https://dashboard.example.test/api/public/connectors/drive_knowledge/callback";

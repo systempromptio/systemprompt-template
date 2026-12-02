@@ -14,6 +14,7 @@ use systemprompt::models::auth::{JwtAudience, JwtUserContext, Permission, Reques
 use systemprompt::models::execution::context::{ContextExtractionError, RequestContext};
 use systemprompt::traits::AuthUser;
 
+#[derive(Debug)]
 pub struct Grant<'a> {
     pub subject: &'a str,
     pub email: &'a str,
@@ -113,12 +114,13 @@ impl RequestAuthenticator for StubAuthenticator {
         token: &JwtToken,
         audiences: &[JwtAudience],
     ) -> Result<(JwtUserContext, AuthUser), ContextExtractionError> {
-        let tokens = self.tokens.lock().expect("the token table is not poisoned");
-        let issued = tokens.get(token.as_str()).ok_or_else(|| refused(token))?;
-        if !issued.audiences.iter().any(|aud| audiences.contains(aud)) {
-            return Err(refused(token));
-        }
-        Ok((issued.context.clone(), issued.user.clone()))
+        self.tokens
+            .lock()
+            .expect("the token table is not poisoned")
+            .get(token.as_str())
+            .filter(|issued| issued.audiences.iter().any(|aud| audiences.contains(aud)))
+            .map(|issued| (issued.context.clone(), issued.user.clone()))
+            .ok_or_else(|| refused(token))
     }
 
     async fn decode_for_gateway(

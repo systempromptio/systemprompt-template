@@ -5,15 +5,14 @@
 use std::collections::BTreeMap;
 
 use serde::Serialize;
-use sqlx::PgPool;
 use systemprompt::identifiers::{PluginId, SkillId};
 
 use super::diff::{Change, diff};
 use super::history::{VersionView, cost, latency, short, views};
 use crate::error::{AdminError, AdminResult};
+use crate::repositories::AdminRepositories;
 use crate::repositories::analysis::marketplace_versions::{
     MarketplaceVersionMetricsRow, MarketplaceVersionSkillRow, VersionCompletionRow, VersionWindow,
-    list_marketplace_version_skills,
 };
 
 #[derive(Debug, Clone, Default, Serialize)]
@@ -153,7 +152,7 @@ pub(crate) struct Recorded<'a> {
 }
 
 pub(crate) async fn build(
-    pool: &PgPool,
+    repos: &AdminRepositories,
     window: VersionWindow,
     recorded: Recorded<'_>,
     hashes: (Option<String>, Option<String>),
@@ -161,8 +160,10 @@ pub(crate) async fn build(
     let Recorded { rows, scores } = recorded;
     let (a, b) = pick(rows, hashes)?;
     let wanted = [a.content_hash.clone(), b.content_hash.clone()];
-    let skill_rows =
-        list_marketplace_version_skills(pool, window, &a.marketplace_id, &wanted).await?;
+    let skill_rows = repos
+        .analysis
+        .list_marketplace_version_skills(window, &a.marketplace_id, &wanted)
+        .await?;
     let by_key: ByKey<'_> = skill_rows
         .iter()
         .map(|r| {

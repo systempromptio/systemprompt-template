@@ -12,7 +12,6 @@ use chrono::Utc;
 
 use systemprompt_web_admin::repositories::analysis::tools::{
     ToolActivityFilter, ToolActivityPage, ToolBreakdownBy, ToolSort, ToolState,
-    load_tool_activity_page,
 };
 
 use template_test_common::TempDb;
@@ -52,7 +51,9 @@ async fn an_intent_without_an_execution_decodes_as_not_failed() {
     .await
     .expect("insert tool intent");
 
-    let data = load_tool_activity_page(&db.pool, &ToolActivityFilter::default(), page())
+    let data = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool)
+        .analysis
+        .load_tool_activity_page(&ToolActivityFilter::default(), page())
         .await
         .expect("the tools page decodes a row whose execution never landed");
 
@@ -88,16 +89,17 @@ async fn the_failed_filter_still_selects_a_failed_execution() {
     .await
     .expect("insert failed execution");
 
-    let only_failed = load_tool_activity_page(
-        &db.pool,
-        &ToolActivityFilter {
-            state: Some(ToolState::Failed),
-            ..ToolActivityFilter::default()
-        },
-        page(),
-    )
-    .await
-    .expect("load tools page filtered to failures");
+    let only_failed = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool)
+        .analysis
+        .load_tool_activity_page(
+            &ToolActivityFilter {
+                state: Some(ToolState::Failed),
+                ..ToolActivityFilter::default()
+            },
+            page(),
+        )
+        .await
+        .expect("load tools page filtered to failures");
 
     let row = only_failed
         .rows

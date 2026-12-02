@@ -15,16 +15,14 @@ use systemprompt::identifiers::{AgentId, SessionId, TraceId, UserId};
 use axum::extract::{Path, State};
 use axum::response::Response;
 use serde::Serialize;
-use sqlx::PgPool;
 
 use crate::dashboard::link_to;
 use crate::error::AdminHtmlResult;
 use crate::handlers::ssr::entity_urls::{session_detail_url, trace_detail_url};
 use crate::handlers::ssr::page::Page;
 use crate::handlers::ssr::types::BreadcrumbView;
-use crate::repositories::governance::chain::{
-    ChainEnvelope, DecisionStage, TranscriptEnvelope, find_decision_chain,
-};
+use crate::repositories::AdminRepositories;
+use crate::repositories::governance::chain::{ChainEnvelope, DecisionStage, TranscriptEnvelope};
 
 #[cfg(feature = "agents")]
 mod artifacts;
@@ -94,7 +92,7 @@ struct Denial {
 
 pub(crate) async fn governance_audit_detail_page(
     shell: Page,
-    State(pool): State<Arc<PgPool>>,
+    State(repos): State<Arc<AdminRepositories>>,
     Path(id): Path<String>,
 ) -> AdminHtmlResult<Response> {
     // Why: raw evidence is read by id with no owner scope; the
@@ -102,7 +100,7 @@ pub(crate) async fn governance_audit_detail_page(
     if !crate::types::roles_grant_evidence(&shell.user.roles) {
         return Err(AdminError::Forbidden("Admin access required.".to_owned()).into());
     }
-    let Some(envelope) = find_decision_chain(&pool, &id).await? else {
+    let Some(envelope) = repos.governance.find_decision_chain(&id).await? else {
         return Err(AdminError::NotFound("No audit chain found for that id.".to_owned()).into());
     };
 
@@ -115,7 +113,7 @@ pub(crate) async fn governance_audit_detail_page(
         );
         let failure = primary.map(|r| (r.status.clone(), r.error_message.clone()));
         (
-            request::load_request_panels(&pool, &envelope, primary).await,
+            request::load_request_panels(&repos, &envelope, primary).await,
             title,
             failure,
         )

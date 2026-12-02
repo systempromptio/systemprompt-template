@@ -5,13 +5,13 @@ use axum::http::StatusCode;
 use tower::ServiceExt;
 
 impl App {
-    pub async fn response_headers(&self, call: Call<'_>) -> (StatusCode, ResponseHeaders) {
+    pub(crate) async fn response_headers(&self, call: Call<'_>) -> (StatusCode, ResponseHeaders) {
         self.response_headers_with(call, &[]).await
     }
 
     // Status plus the `Location` a redirect-driven flow is specified in terms
     // of: `call` reads the body, which is empty on a redirect.
-    pub async fn response_headers_with(
+    pub(crate) async fn response_headers_with(
         &self,
         call: Call<'_>,
         extra_headers: &[(&str, &str)],
@@ -34,6 +34,6 @@ impl App {
 }
 
 // Headers carrying the outcome of a browser login or redirect.
-pub struct ResponseHeaders {
+pub(crate) struct ResponseHeaders {
     pub location: Option<String>,
 }

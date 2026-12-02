@@ -5,7 +5,7 @@
 //! the middleware needs all of it to build a `UserContext`, and the callers
 //! that only want roles pay nothing extra for the arrays.
 
-use sqlx::PgPool;
+use crate::repositories::UsersRepository;
 use systemprompt::identifiers::UserId;
 
 #[derive(Debug, Clone)]
@@ -15,13 +15,14 @@ pub struct UserAccessProfile {
     pub project_ids: Vec<String>,
 }
 
-pub async fn find_user_access_profile(
-    pool: &PgPool,
-    user_id: &UserId,
-) -> Result<Option<UserAccessProfile>, sqlx::Error> {
-    sqlx::query_as!(
-        UserAccessProfile,
-        r#"
+impl UsersRepository {
+    pub async fn find_user_access_profile(
+        &self,
+        user_id: &UserId,
+    ) -> Result<Option<UserAccessProfile>, sqlx::Error> {
+        sqlx::query_as!(
+            UserAccessProfile,
+            r#"
         SELECT
             u.roles AS "roles!: Vec<String>",
             COALESCE(
@@ -37,8 +38,9 @@ pub async fn find_user_access_profile(
         FROM users u
         WHERE u.id = $1
         "#,
-        user_id.as_str()
-    )
-    .fetch_optional(pool)
-    .await
+            user_id.as_str()
+        )
+        .fetch_optional(&self.pool)
+        .await
+    }
 }

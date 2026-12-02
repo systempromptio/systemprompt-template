@@ -8,15 +8,15 @@
 use crate::env::AdminEnv;
 
 use super::types::{MarketplaceContext, UserContext};
+use crate::repositories::AdminRepositories;
 use axum::Extension;
 use axum::extract::{Request, State};
 use axum::middleware::Next;
 use axum::response::{IntoResponse, Response};
-use sqlx::PgPool;
 use std::sync::Arc;
 
 pub(crate) async fn marketplace_context_middleware(
-    State(pool): State<Arc<PgPool>>,
+    State(repos): State<Arc<AdminRepositories>>,
     Extension(user_ctx): Extension<UserContext>,
     Extension(env): Extension<AdminEnv>,
     mut request: Request,
@@ -26,7 +26,7 @@ pub(crate) async fn marketplace_context_middleware(
         let path = crate::handlers::shared::get_services_path(&env);
         let plugins = crate::repositories::marketplace::plugins::list_plugins_for_user(
             &env,
-            &pool,
+            &repos,
             &path,
             &user_ctx.user_id,
         )

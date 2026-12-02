@@ -8,16 +8,16 @@
 //! locale records the commit without stats or not at all. Runs on the full
 //! in-memory payload, before `sanitize_metadata` truncates the stored copy.
 
-use sqlx::PgPool;
 use systemprompt::identifiers::{SessionId, UserId};
 
 use crate::repositories::dashboard::commits as commits_repo;
 use crate::types::webhook::{HookEvent, HookEventPayload, ToolInputSummary};
 
 use super::helpers::truncate;
+use crate::repositories::AdminRepositories;
 
 pub(super) async fn record_observed_commits(
-    pool: &PgPool,
+    repos: &AdminRepositories,
     user_id: &UserId,
     session_id: &SessionId,
     payload: &HookEventPayload,
@@ -37,9 +37,9 @@ pub(super) async fn record_observed_commits(
     let stdout = response_stdout(&d.response);
     for parsed in parse_commit_stdout(&stdout) {
         let message = truncate(&parsed.message, 200);
-        let result = commits_repo::insert_user_commit(
-            pool,
-            &commits_repo::NewUserCommit {
+        let result = repos
+            .dashboard
+            .insert_user_commit(&commits_repo::NewUserCommit {
                 user_id,
                 session_id,
                 cwd: payload.cwd(),
@@ -49,9 +49,8 @@ pub(super) async fn record_observed_commits(
                 files_changed: parsed.files_changed,
                 insertions: parsed.insertions,
                 deletions: parsed.deletions,
-            },
-        )
-        .await;
+            })
+            .await;
         if let Err(e) = result {
             tracing::warn!(error = %e, "Failed to record observed commit");
         }

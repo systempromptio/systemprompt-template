@@ -11,14 +11,14 @@ use std::sync::Arc;
 use axum::extract::{Extension, Path, State};
 use axum::response::Response;
 use serde::Serialize;
-use sqlx::PgPool;
 use systemprompt::identifiers::SessionId;
 
 use crate::error::{AdminError, AdminHtmlResult};
 use crate::handlers::ssr::entity_urls::session_detail_url;
 use crate::handlers::ssr::format::{format_cost, format_duration_ms, local_time, short_id};
 use crate::handlers::ssr::types::BreadcrumbView;
-use crate::repositories::traces::{Span, SpanStatus, list_trace_spans, resolve_trace_session};
+use crate::repositories::AdminRepositories;
+use crate::repositories::traces::{Span, SpanStatus};
 use crate::templates::AdminTemplateEngine;
 use crate::types::{MarketplaceContext, UserContext};
 
@@ -75,14 +75,14 @@ pub(crate) async fn perf_trace_detail_page(
     Extension(user_ctx): Extension<UserContext>,
     Extension(mkt_ctx): Extension<MarketplaceContext>,
     Extension(engine): Extension<AdminTemplateEngine>,
-    State(pool): State<Arc<PgPool>>,
+    State(repos): State<Arc<AdminRepositories>>,
     Path(id): Path<String>,
 ) -> AdminHtmlResult<Response> {
     if !user_ctx.is_console {
         return Err(AdminError::Forbidden("Admin access required.".to_owned()).into());
     }
 
-    let Some(session_id) = resolve_trace_session(&pool, &id).await? else {
+    let Some(session_id) = repos.traces.resolve_trace_session(&id).await? else {
         return Err(AdminError::NotFound(
             "No spans found for that session or trace id.".to_owned(),
         )
@@ -95,7 +95,7 @@ pub(crate) async fn perf_trace_detail_page(
     // trace id" — asserting as fact something this handler disproved one
     // statement earlier, and sending an investigator away believing the trace
     // was purged.
-    let spans = list_trace_spans(&pool, &session_id).await?;
+    let spans = repos.traces.list_trace_spans(&session_id).await?;
 
     if spans.is_empty() {
         return Err(AdminError::NotFound(

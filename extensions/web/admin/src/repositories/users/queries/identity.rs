@@ -6,8 +6,8 @@
 //! `user_groups` and `user_projects` views — and the bridge shows them on one
 //! card, so they are fetched as one query rather than four round trips.
 
+use crate::repositories::UsersRepository;
 use chrono::{DateTime, Utc};
-use sqlx::PgPool;
 use systemprompt::identifiers::UserId;
 
 /// Everything known about a caller's identity, except the AD group names the
@@ -54,18 +54,19 @@ struct EnvelopeRow {
     last_seen_at: Option<DateTime<Utc>>,
 }
 
-// Why: A user may hold several federated mappings (one per IdP). The bridge
-// asks which identity this session came from, and the closest honest answer
-// from a row alone is the most recently used one — hence ORDER BY
-// last_seen_at DESC and a LATERAL join rather than a plain LEFT JOIN, which
-// would multiply the result row per mapping.
-pub async fn find_identity_envelope(
-    pool: &PgPool,
-    user_id: &UserId,
-) -> Result<Option<IdentityEnvelope>, sqlx::Error> {
-    let row = sqlx::query_as!(
-        EnvelopeRow,
-        r#"
+impl UsersRepository {
+    // Why: A user may hold several federated mappings (one per IdP). The bridge
+    // asks which identity this session came from, and the closest honest answer
+    // from a row alone is the most recently used one — hence ORDER BY
+    // last_seen_at DESC and a LATERAL join rather than a plain LEFT JOIN, which
+    // would multiply the result row per mapping.
+    pub async fn find_identity_envelope(
+        &self,
+        user_id: &UserId,
+    ) -> Result<Option<IdentityEnvelope>, sqlx::Error> {
+        let row = sqlx::query_as!(
+            EnvelopeRow,
+            r#"
         SELECT
             u.id AS "id!",
             u.name AS "username!",
@@ -95,25 +96,26 @@ pub async fn find_identity_envelope(
         ) fed ON TRUE
         WHERE u.id = $1
         "#,
-        user_id.as_str()
-    )
-    .fetch_optional(pool)
-    .await?;
+            user_id.as_str()
+        )
+        .fetch_optional(&self.pool)
+        .await?;
 
-    Ok(row.map(|r| IdentityEnvelope {
-        user_id: UserId::new(r.id),
-        username: r.username,
-        email: r.email,
-        display_name: r.display_name,
-        status: r.status,
-        email_verified: r.email_verified,
-        roles: r.roles,
-        group_ids: r.group_ids,
-        project_ids: r.project_ids,
-        created_at: r.created_at,
-        idp_issuer: r.idp_issuer,
-        external_sub: r.external_sub,
-        linked_at: r.linked_at,
-        last_seen_at: r.last_seen_at,
-    }))
+        Ok(row.map(|r| IdentityEnvelope {
+            user_id: UserId::new(r.id),
+            username: r.username,
+            email: r.email,
+            display_name: r.display_name,
+            status: r.status,
+            email_verified: r.email_verified,
+            roles: r.roles,
+            group_ids: r.group_ids,
+            project_ids: r.project_ids,
+            created_at: r.created_at,
+            idp_issuer: r.idp_issuer,
+            external_sub: r.external_sub,
+            linked_at: r.linked_at,
+            last_seen_at: r.last_seen_at,
+        }))
+    }
 }

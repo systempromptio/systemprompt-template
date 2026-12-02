@@ -6,8 +6,8 @@
 //! holds: everything else on that page counts what happened, not whether it
 //! worked.
 
+use crate::repositories::AnalyticsRepository;
 use chrono::{DateTime, Utc};
-use sqlx::PgPool;
 use systemprompt::identifiers::{SessionId, UserId};
 
 /// The stored AI verdict on one session. Absent until the hooks pipeline has
@@ -41,12 +41,13 @@ pub struct SessionRatingRow {
     pub created_at: DateTime<Utc>,
 }
 
-pub async fn find_session_analysis(
-    pool: &PgPool,
-    session_id: &SessionId,
-) -> Result<Option<SessionAnalysisSummary>, sqlx::Error> {
-    let row = sqlx::query!(
-        r#"SELECT
+impl AnalyticsRepository {
+    pub async fn find_session_analysis(
+        &self,
+        session_id: &SessionId,
+    ) -> Result<Option<SessionAnalysisSummary>, sqlx::Error> {
+        let row = sqlx::query!(
+            r#"SELECT
                title             AS "title!",
                summary           AS "summary!",
                category          AS "category!",
@@ -63,44 +64,44 @@ pub async fn find_session_analysis(
                updated_at        AS "updated_at!"
            FROM session_analyses
            WHERE session_id = $1"#,
-        session_id.as_str(),
-    )
-    .fetch_optional(pool)
-    .await?;
+            session_id.as_str(),
+        )
+        .fetch_optional(&self.pool)
+        .await?;
 
-    Ok(row.map(|r| SessionAnalysisSummary {
-        title: r.title,
-        summary: r.summary,
-        category: r.category,
-        outcome: r.outcome,
-        goal_achieved: r.goal_achieved,
-        quality_score: r.quality_score,
-        // Why: stored as one comma-joined string by the hooks writer; empty
-        // segments would render as blank chips, so they are dropped here.
-        tags: r
-            .tags
-            .split(',')
-            .map(str::trim)
-            .filter(|t| !t.is_empty())
-            .map(str::to_owned)
-            .collect(),
-        recommendations: r.recommendations,
-        improvement_hints: r.improvement_hints,
-        error_analysis: r.error_analysis,
-        corrections_count: r.corrections_count,
-        session_duration_minutes: r.session_duration_minutes,
-        total_turns: r.total_turns,
-        updated_at: r.updated_at,
-    }))
-}
+        Ok(row.map(|r| SessionAnalysisSummary {
+            title: r.title,
+            summary: r.summary,
+            category: r.category,
+            outcome: r.outcome,
+            goal_achieved: r.goal_achieved,
+            quality_score: r.quality_score,
+            // Why: stored as one comma-joined string by the hooks writer; empty
+            // segments would render as blank chips, so they are dropped here.
+            tags: r
+                .tags
+                .split(',')
+                .map(str::trim)
+                .filter(|t| !t.is_empty())
+                .map(str::to_owned)
+                .collect(),
+            recommendations: r.recommendations,
+            improvement_hints: r.improvement_hints,
+            error_analysis: r.error_analysis,
+            corrections_count: r.corrections_count,
+            session_duration_minutes: r.session_duration_minutes,
+            total_turns: r.total_turns,
+            updated_at: r.updated_at,
+        }))
+    }
 
-pub async fn list_session_ratings(
-    pool: &PgPool,
-    session_id: &SessionId,
-) -> Result<Vec<SessionRatingRow>, sqlx::Error> {
-    sqlx::query_as!(
-        SessionRatingRow,
-        r#"SELECT
+    pub async fn list_session_ratings(
+        &self,
+        session_id: &SessionId,
+    ) -> Result<Vec<SessionRatingRow>, sqlx::Error> {
+        sqlx::query_as!(
+            SessionRatingRow,
+            r#"SELECT
                r.user_id      AS "user_id!: UserId",
                u.display_name AS "display_name?",
                r.rating       AS "rating!",
@@ -112,8 +113,9 @@ pub async fn list_session_ratings(
            WHERE r.session_id = $1
            ORDER BY r.created_at DESC
            LIMIT 50"#,
-        session_id.as_str(),
-    )
-    .fetch_all(pool)
-    .await
+            session_id.as_str(),
+        )
+        .fetch_all(&self.pool)
+        .await
+    }
 }

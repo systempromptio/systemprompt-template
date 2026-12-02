@@ -1,11 +1,10 @@
 //! The typed users tool must preserve the CLI's special role-filter pagination
 //! rule so callers never follow a cursor that cannot return another page.
 
-
 use systemprompt::extension::mcp::McpToolHandler;
 use systemprompt::identifiers::{AgentName, ContextId, McpExecutionId, SessionId, TraceId};
 use systemprompt::models::execution::context::RequestContext;
-use systemprompt_mcp_agent::typed::{UsersHandler, UsersInput};
+use systemprompt_mcp_agent::typed::{CliTool, Users, UsersInput};
 use template_test_common::fixture::fake_cli;
 
 fn context() -> RequestContext {
@@ -25,10 +24,7 @@ const USERS_CLI: &str =
 async fn users_handler_emits_an_offset_cursor_for_a_full_unfiltered_page() {
     let dir = tempfile::tempdir().expect("tempdir");
     let cli = fake_cli(&dir, USERS_CLI);
-    let handler = UsersHandler {
-        cli: &cli,
-        token: "test-token",
-    };
+    let handler = CliTool::<Users>::new(&cli, "test-token");
 
     let (page, summary) = handler
         .handle(
@@ -59,10 +55,7 @@ async fn users_handler_emits_an_offset_cursor_for_a_full_unfiltered_page() {
 async fn users_handler_does_not_offer_a_cursor_for_role_filtered_results() {
     let dir = tempfile::tempdir().expect("tempdir");
     let cli = fake_cli(&dir, USERS_CLI);
-    let handler = UsersHandler {
-        cli: &cli,
-        token: "test-token",
-    };
+    let handler = CliTool::<Users>::new(&cli, "test-token");
 
     let (page, summary) = handler
         .handle(

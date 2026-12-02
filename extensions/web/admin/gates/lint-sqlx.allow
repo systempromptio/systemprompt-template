@@ -1,6 +1,3 @@
 # COPY ... TO STDOUT, VACUUM and pg_catalog lookups over a static table
 # registry: statements the macros cannot express, and none takes input.
 src/jobs/retention/
-# Temporary: the violations present when this gate landed (standards pass,
-# 2026-12). Fix one and delete its line; a line no hit uses fails the gate.
-src/repositories/analysis/inventory_index.rs

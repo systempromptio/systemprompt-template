@@ -1,12 +1,13 @@
 //! Assorted dashboard panels: timelines, leaderboards, and error listings.
 
-use sqlx::PgPool;
 use systemprompt::identifiers::{Email, UserId};
 
+use crate::repositories::DashboardRepository;
 use crate::types::{HourlyActivity, SkillCount, ToolSuccessRate, TopUser};
 
-pub async fn list_top_users(pool: &PgPool) -> Result<Vec<TopUser>, sqlx::Error> {
-    sqlx::query_as!(
+impl DashboardRepository {
+    pub async fn list_top_users(&self) -> Result<Vec<TopUser>, sqlx::Error> {
+        sqlx::query_as!(
         TopUser,
         r#"SELECT
             combined.user_id as "user_id!: UserId",
@@ -47,26 +48,26 @@ pub async fn list_top_users(pool: &PgPool) -> Result<Vec<TopUser>, sqlx::Error> 
         ORDER BY (COALESCE(combined.edits, 0) + COALESCE(mcp.mcp_calls, 0)) DESC, logins DESC
         LIMIT 10"#,
     )
-    .fetch_all(pool)
+    .fetch_all(&self.pool)
     .await
-}
+    }
 
-pub async fn list_popular_skills(pool: &PgPool) -> Result<Vec<SkillCount>, sqlx::Error> {
-    sqlx::query_as!(
-        SkillCount,
-        r#"SELECT COALESCE(m.tool_name, 'unknown') AS "tool_name!", COUNT(*)::BIGINT AS "count!"
+    pub async fn list_popular_skills(&self) -> Result<Vec<SkillCount>, sqlx::Error> {
+        sqlx::query_as!(
+            SkillCount,
+            r#"SELECT COALESCE(m.tool_name, 'unknown') AS "tool_name!", COUNT(*)::BIGINT AS "count!"
         FROM mcp_tool_executions m
         WHERE m.tool_name IS NOT NULL
         GROUP BY m.tool_name ORDER BY 2 DESC LIMIT 10"#,
-    )
-    .fetch_all(pool)
-    .await
-}
+        )
+        .fetch_all(&self.pool)
+        .await
+    }
 
-pub async fn list_hourly_activity(pool: &PgPool) -> Result<Vec<HourlyActivity>, sqlx::Error> {
-    sqlx::query_as!(
-        HourlyActivity,
-        r#"SELECT hour as "hour!", SUM(cnt)::BIGINT AS "count!" FROM (
+    pub async fn list_hourly_activity(&self) -> Result<Vec<HourlyActivity>, sqlx::Error> {
+        sqlx::query_as!(
+            HourlyActivity,
+            r#"SELECT hour as "hour!", SUM(cnt)::BIGINT AS "count!" FROM (
             (SELECT EXTRACT(HOUR FROM a.created_at)::INT AS hour, COUNT(*)::BIGINT AS cnt
             FROM user_activity a
             WHERE a.created_at >= NOW() - INTERVAL '24 hours'
@@ -78,17 +79,17 @@ pub async fn list_hourly_activity(pool: &PgPool) -> Result<Vec<HourlyActivity>, 
             GROUP BY hour)
         ) combined
         GROUP BY hour ORDER BY hour"#,
-    )
-    .fetch_all(pool)
-    .await
-}
+        )
+        .fetch_all(&self.pool)
+        .await
+    }
 
-pub async fn list_recent_mcp_errors(
-    pool: &PgPool,
-) -> Result<Vec<crate::types::RecentMcpError>, sqlx::Error> {
-    let rows = sqlx::query_as!(
-        McpErrorRow,
-        r#"SELECT
+    pub async fn list_recent_mcp_errors(
+        &self,
+    ) -> Result<Vec<crate::types::RecentMcpError>, sqlx::Error> {
+        let rows = sqlx::query_as!(
+            McpErrorRow,
+            r#"SELECT
             tool_name AS "tool_name!",
             created_at AS "created_at!"
         FROM mcp_tool_executions
@@ -96,27 +97,21 @@ pub async fn list_recent_mcp_errors(
           AND created_at >= NOW() - INTERVAL '24 hours'
         ORDER BY created_at DESC
         LIMIT 5"#,
-    )
-    .fetch_all(pool)
-    .await?;
+        )
+        .fetch_all(&self.pool)
+        .await?;
 
-    Ok(rows
-        .into_iter()
-        .map(|r| crate::types::RecentMcpError {
-            tool_name: r.tool_name,
-            created_at: r.created_at,
-        })
-        .collect())
-}
+        Ok(rows
+            .into_iter()
+            .map(|r| crate::types::RecentMcpError {
+                tool_name: r.tool_name,
+                created_at: r.created_at,
+            })
+            .collect())
+    }
 
-#[derive(Debug, sqlx::FromRow)]
-struct McpErrorRow {
-    tool_name: String,
-    created_at: chrono::DateTime<chrono::Utc>,
-}
-
-pub async fn list_tool_success_rates(pool: &PgPool) -> Result<Vec<ToolSuccessRate>, sqlx::Error> {
-    sqlx::query_as!(
+    pub async fn list_tool_success_rates(&self) -> Result<Vec<ToolSuccessRate>, sqlx::Error> {
+        sqlx::query_as!(
         ToolSuccessRate,
         r#"SELECT
             COALESCE(m.tool_name, 'unknown') AS "tool_name!",
@@ -129,6 +124,14 @@ pub async fn list_tool_success_rates(pool: &PgPool) -> Result<Vec<ToolSuccessRat
         HAVING COUNT(*) >= 3
         ORDER BY 5 ASC, 2 DESC LIMIT 15"#,
     )
-    .fetch_all(pool)
+    .fetch_all(&self.pool)
     .await
+    }
+}
+
+
+#[derive(Debug, sqlx::FromRow)]
+struct McpErrorRow {
+    tool_name: String,
+    created_at: chrono::DateTime<chrono::Utc>,
 }

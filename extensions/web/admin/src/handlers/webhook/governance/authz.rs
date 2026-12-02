@@ -20,7 +20,6 @@ use axum::Json;
 use axum::extract::State;
 use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
-use sqlx::PgPool;
 use std::borrow::Cow;
 use systemprompt::identifiers::Actor;
 
@@ -30,10 +29,10 @@ use systemprompt::governance::authz::{
 };
 
 use crate::authz::{dimensions, subject_attributes_for};
+use crate::repositories::AdminRepositories;
 use axum::Extension;
 use systemprompt::governance::authz::{
     DecisionFacts, GovernanceDecisionRecord, SubjectAttributes, SubjectDimension,
-    insert_governance_decision,
 };
 
 const POLICY_NAME: &str = "authz";
@@ -50,7 +49,7 @@ fn unavailable() -> Response {
     .into_response()
 }
 
-async fn audit_unavailable(pool: &PgPool, req: &AuthzRequest) {
+async fn audit_unavailable(repos: &AdminRepositories, req: &AuthzRequest) {
     tracing::error!(user_id = %req.user_id, trace_id = %req.trace_id, entity = %req.entity, "authorization_unavailable");
     let decision = Decision::Deny {
         reason: DenyReason::PolicyViolation {
@@ -58,7 +57,7 @@ async fn audit_unavailable(pool: &PgPool, req: &AuthzRequest) {
             detail: Cow::Borrowed("Authorization temporarily unavailable; retry later"),
         },
     };
-    audit_decision(pool, req, &[], None, &decision).await;
+    audit_decision(repos, req, &[], None, &decision).await;
 }
 
 async fn parent_index(
@@ -95,7 +94,7 @@ async fn load_rules(
 }
 
 async fn audit_decision(
-    pool: &PgPool,
+    repos: &AdminRepositories,
     req: &AuthzRequest,
     rules: &[AccessRule],
     entity: Option<&EntityRow>,
@@ -171,7 +170,7 @@ async fn audit_decision(
         context_id: &context_id,
         task_id: req.task_id.as_ref(),
     };
-    if let Err(e) = insert_governance_decision(pool, &record).await {
+    if let Err(e) = repos.governance.insert_governance_decision(&record).await {
         tracing::error!(error = %e, "Failed to record authz decision");
     }
 }
@@ -186,7 +185,11 @@ struct Subject {
 // change or a revocation binds on the next call instead of waiting for the
 // caller's token to refresh. Any part that cannot be resolved withholds the
 // whole subject, and the caller fails closed.
-async fn resolve_subject(env: &AdminEnv, pool: &PgPool, req: &AuthzRequest) -> Option<Subject> {
+async fn resolve_subject(
+    env: &AdminEnv,
+    repos: &AdminRepositories,
+    req: &AuthzRequest,
+) -> Option<Subject> {
     let dimensions = dimensions(env.subjects())
         .inspect_err(|error| {
             tracing::error!(%error, trace_id = %req.trace_id, "authorization_unavailable: dimensions");
@@ -198,7 +201,9 @@ async fn resolve_subject(env: &AdminEnv, pool: &PgPool, req: &AuthzRequest) -> O
             tracing::error!(%error, user_id = %req.user_id, trace_id = %req.trace_id, "authorization_unavailable: attributes");
         })
         .ok()?;
-    let identity = crate::repositories::users::queries::find_identity_envelope(pool, &req.user_id)
+    let identity = repos
+        .users
+        .find_identity_envelope(&req.user_id)
         .await
         .ok()
         .flatten()
@@ -211,32 +216,32 @@ async fn resolve_subject(env: &AdminEnv, pool: &PgPool, req: &AuthzRequest) -> O
 }
 
 pub(crate) async fn govern_authz(
-    State(pool): State<Arc<PgPool>>,
+    State(repos): State<Arc<AdminRepositories>>,
     Extension(env): Extension<AdminEnv>,
     Json(mut req): Json<AuthzRequest>,
 ) -> Response {
     // Why: lint-ok: http-error — a hook answers 200 with a decision; an error
     // status reads as "hook unavailable" and lets the call through
-    let repo = AccessControlRepository::from_pool(Arc::clone(&pool));
+    let repo = &repos.access_rules;
 
-    let (rules, entity) = match load_rules(&repo, &req).await {
+    let (rules, entity) = match load_rules(repo, &req).await {
         Ok(v) => v,
         Err(resp) => {
-            audit_unavailable(&pool, &req).await;
+            audit_unavailable(&repos, &req).await;
             return resp;
         },
     };
 
-    let chains = match parent_index(&env, &repo).await {
+    let chains = match parent_index(&env, repo).await {
         Ok(chains) => chains,
         Err(response) => {
-            audit_unavailable(&pool, &req).await;
+            audit_unavailable(&repos, &req).await;
             return response;
         },
     };
 
-    let Some(subject) = resolve_subject(&env, &pool, &req).await else {
-        audit_unavailable(&pool, &req).await;
+    let Some(subject) = resolve_subject(&env, &repos, &req).await else {
+        audit_unavailable(&repos, &req).await;
         return unavailable();
     };
     let Subject {
@@ -263,7 +268,7 @@ pub(crate) async fn govern_authz(
         },
     );
 
-    audit_decision(&pool, &req, &rules, entity.as_ref(), &decision).await;
+    audit_decision(&repos, &req, &rules, entity.as_ref(), &decision).await;
 
     let resp = match decision {
         // Why: warn permits, so it joins the allow arm. This plane has no warn

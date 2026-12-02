@@ -4,7 +4,7 @@ use std::sync::Arc;
 
 use axum::http::{HeaderMap, header};
 use systemprompt::governance::policy::{
-    AuditOrigin, AuditTarget, ChainEntryOutcome, ChainEntryResult, DecisionAudit, record_decision,
+    AuditOrigin, AuditTarget, ChainEntryOutcome, ChainEntryResult, DecisionAudit,
 };
 use systemprompt::identifiers::CallId;
 use systemprompt::traits::SessionAnalytics;
@@ -29,7 +29,7 @@ fn header_str(headers: &HeaderMap, name: header::HeaderName) -> Option<String> {
 // window is process shutdown only, the denial itself was still enforced, and
 // failures are logged under `governance.audit.write_failed`.
 pub(super) fn spawn_auth_denial(params: &AuthDenialParams<'_>, reason: &str) {
-    let pool = Arc::<sqlx::Pool<sqlx::Postgres>>::clone(params.pool);
+    let repos = Arc::clone(params.repos);
     let reason = reason.to_owned();
     let session_id = params.session_id.clone();
     let tool_name = params.tool_name.to_owned();
@@ -89,7 +89,7 @@ pub(super) fn spawn_auth_denial(params: &AuthDenialParams<'_>, reason: &str) {
             context_id: None,
             trace_id: None,
         };
-        if let Err(e) = record_decision(&pool, &audit).await {
+        if let Err(e) = repos.governance.record_decision(&audit).await {
             tracing::error!(
                 target: "governance.audit.write_failed",
                 error = %e,

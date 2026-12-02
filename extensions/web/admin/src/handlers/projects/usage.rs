@@ -12,19 +12,15 @@ use axum::Json;
 use axum::extract::{Path, Query, State};
 use axum::response::{IntoResponse, Response};
 use serde::Serialize;
-use sqlx::PgPool;
 
 use crate::error::AdminResult;
-use crate::repositories::people_usage::breakdown::{
-    ModelUsageRow, SkillUsageRow, list_scope_top_models, list_scope_top_skills,
-};
-use crate::repositories::people_usage::{
-    DailyRequests, LEADERBOARD_LIMIT, get_scope_usage, list_daily_requests,
-};
+use crate::repositories::people_usage::breakdown::{ModelUsageRow, SkillUsageRow};
+use crate::repositories::people_usage::{DailyRequests, LEADERBOARD_LIMIT};
 use crate::repositories::scope::{Attribution, ScopeQuery, ScopeTarget};
 use crate::types::groups::GroupUsageSummary;
 
 use super::super::groups::usage::{UsageQuery, window_days};
+use crate::repositories::AdminRepositories;
 
 #[derive(Debug, Serialize)]
 pub(crate) struct ProjectUsageResponse {
@@ -37,33 +33,41 @@ pub(crate) struct ProjectUsageResponse {
 }
 
 pub(crate) async fn get_project_usage_handler(
-    State(pool): State<Arc<PgPool>>,
+    State(repos): State<Arc<AdminRepositories>>,
     Path(project_id): Path<ProjectId>,
     Query(query): Query<UsageQuery>,
 ) -> AdminResult<Response> {
     let (range, days) = window_days(query.range.as_deref());
-    let usage = get_scope_usage(
-        &pool,
-        &ScopeQuery::new(ScopeTarget::Project(&project_id), Attribution::Member, days),
-    )
-    .await?;
-    let top_models = list_scope_top_models(
-        &pool,
-        &ScopeQuery::new(ScopeTarget::Project(&project_id), Attribution::Member, days),
-        LEADERBOARD_LIMIT,
-    )
-    .await?;
-    let top_skills = list_scope_top_skills(
-        &pool,
-        &ScopeQuery::new(ScopeTarget::Project(&project_id), Attribution::Member, days),
-        LEADERBOARD_LIMIT,
-    )
-    .await?;
-    let daily = list_daily_requests(
-        &pool,
-        &ScopeQuery::new(ScopeTarget::Project(&project_id), Attribution::Member, days),
-    )
-    .await?;
+    let usage = repos
+        .people_usage
+        .get_scope_usage(&ScopeQuery::new(
+            ScopeTarget::Project(&project_id),
+            Attribution::Member,
+            days,
+        ))
+        .await?;
+    let top_models = repos
+        .people_usage
+        .list_scope_top_models(
+            &ScopeQuery::new(ScopeTarget::Project(&project_id), Attribution::Member, days),
+            LEADERBOARD_LIMIT,
+        )
+        .await?;
+    let top_skills = repos
+        .people_usage
+        .list_scope_top_skills(
+            &ScopeQuery::new(ScopeTarget::Project(&project_id), Attribution::Member, days),
+            LEADERBOARD_LIMIT,
+        )
+        .await?;
+    let daily = repos
+        .people_usage
+        .list_daily_requests(&ScopeQuery::new(
+            ScopeTarget::Project(&project_id),
+            Attribution::Member,
+            days,
+        ))
+        .await?;
     Ok(Json(ProjectUsageResponse {
         project_id,
         range,

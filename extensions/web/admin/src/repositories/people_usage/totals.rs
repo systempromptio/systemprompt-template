@@ -9,8 +9,8 @@
 //! worth reading.
 
 use serde::Serialize;
-use sqlx::PgPool;
 
+use crate::repositories::PeopleUsageRepository;
 use crate::repositories::scope::membership::UNATTRIBUTED;
 use crate::repositories::scope::{Attribution, ScopeKind};
 
@@ -23,13 +23,14 @@ pub struct ScopeTotalRow {
     pub cost_microdollars: i64,
 }
 
-pub async fn list_scope_totals(
-    pool: &PgPool,
-    kind: ScopeKind,
-    attribution: Attribution,
-    window_days: i32,
-) -> Result<Vec<ScopeTotalRow>, sqlx::Error> {
-    let rows = crate::scoped_query!(
+impl PeopleUsageRepository {
+    pub async fn list_scope_totals(
+        &self,
+        kind: ScopeKind,
+        attribution: Attribution,
+        window_days: i32,
+    ) -> Result<Vec<ScopeTotalRow>, sqlx::Error> {
+        let rows = crate::scoped_query!(
         r#"SELECT COALESCE(m.scope_id, $3) AS "scope_id!",
                   COUNT(*)::BIGINT AS "requests!",
                   COALESCE(SUM(COALESCE(r.input_tokens, 0) + COALESCE(r.output_tokens, 0)), 0)::BIGINT AS "tokens!",
@@ -45,15 +46,16 @@ pub async fn list_scope_totals(
         UNATTRIBUTED,
         window_days
     )
-    .fetch_all(pool)
+    .fetch_all(&self.pool)
     .await?;
-    Ok(rows
-        .into_iter()
-        .map(|row| ScopeTotalRow {
-            scope_id: row.scope_id,
-            requests: row.requests,
-            tokens: row.tokens,
-            cost_microdollars: row.cost_microdollars,
-        })
-        .collect())
+        Ok(rows
+            .into_iter()
+            .map(|row| ScopeTotalRow {
+                scope_id: row.scope_id,
+                requests: row.requests,
+                tokens: row.tokens,
+                cost_microdollars: row.cost_microdollars,
+            })
+            .collect())
+    }
 }

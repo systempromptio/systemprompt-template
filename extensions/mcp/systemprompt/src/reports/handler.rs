@@ -2,36 +2,23 @@
 
 use super::{ReportInput, ReportOutput};
 use crate::cli::CliLocation;
+use crate::typed::CliCommand;
 use rmcp::ErrorData;
-use systemprompt::extension::mcp::McpToolHandler;
-use systemprompt::identifiers::McpExecutionId;
-use systemprompt::models::execution::context::RequestContext;
 
 #[derive(Debug, Clone, Copy)]
-pub struct ReportHandler<'a> {
-    pub cli: &'a CliLocation,
-    pub token: &'a str,
-}
+pub struct Report;
 
-impl McpToolHandler for ReportHandler<'_> {
+impl CliCommand for Report {
     type Input = ReportInput;
     type Output = ReportOutput;
-    fn tool_name(&self) -> &'static str {
-        "admin_report"
-    }
-    fn description(&self) -> &'static str {
-        "Read this platform's own AI usage and cost: spend, models, trends and sessions over a chosen window, with source coverage and an interactive dashboard. Reads the audit tables through the CLI; performs no administrative change. Jira and Confluence are NOT read here — use the atlassian server directly for those."
-    }
-    fn read_only(&self) -> bool {
-        true
-    }
-    async fn handle(
-        &self,
+    const NAME: &'static str = "admin_report";
+    const DESCRIPTION: &'static str = "Read this platform's own AI usage and cost: spend, models, trends and sessions over a chosen window, with source coverage and an interactive dashboard. Reads the audit tables through the CLI; performs no administrative change. Jira and Confluence are NOT read here — use the atlassian server directly for those.";
+    async fn run(
         input: ReportInput,
-        _context: &RequestContext,
-        _execution: &McpExecutionId,
+        cli: &CliLocation,
+        token: &str,
     ) -> Result<(ReportOutput, String), ErrorData> {
-        let output = super::platform::run(&input, self.cli, self.token).await?;
+        let output = super::platform::run(&input, cli, token).await?;
         let summary = format!(
             "{} — {}. {}",
             output.title,

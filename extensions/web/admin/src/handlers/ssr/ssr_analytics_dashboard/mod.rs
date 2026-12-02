@@ -25,9 +25,9 @@ use systemprompt_web_shared::{GroupId, ProjectId};
 use axum::extract::{Extension, Query, State};
 use axum::response::Response;
 use serde::Deserialize;
-use sqlx::PgPool;
 
 use crate::error::{AdminError, AdminHtmlResult};
+use crate::repositories::AdminRepositories;
 use crate::repositories::analytics::site::cost::ContainerAxis;
 use crate::repositories::analytics::site::leaderboards::LeaderboardSort;
 use crate::repositories::analytics::site::resolve_site_scope;
@@ -134,7 +134,7 @@ pub(crate) async fn analytics_dashboard_page(
     Extension(user_ctx): Extension<UserContext>,
     Extension(mkt_ctx): Extension<MarketplaceContext>,
     Extension(engine): Extension<AdminTemplateEngine>,
-    State(pool): State<Arc<PgPool>>,
+    State(repos): State<Arc<AdminRepositories>>,
     Query(query): Query<AnalyticsDashboardQuery>,
 ) -> AdminHtmlResult<Response> {
     if !user_ctx.is_console {
@@ -149,11 +149,11 @@ pub(crate) async fn analytics_dashboard_page(
 
     let request =
         ScopeRequest::from_query(&user_ctx, query.group.as_deref(), query.project.as_deref());
-    let scope = resolve_site_scope(&pool, &query.scope(), query.attribution()).await?;
+    let scope = resolve_site_scope(&repos, &query.scope(), query.attribution()).await?;
     let slo_ms = crate::repositories::analytics::site::latency::resolve_slo_ms(query.slo_ms);
 
     let fetched = data::load_dashboard_data(
-        &pool,
+        &repos,
         data::DashboardQueryPlan {
             tab,
             scope: &scope,
@@ -168,7 +168,7 @@ pub(crate) async fn analytics_dashboard_page(
     )
     .await;
 
-    let filters = filters::build_filters(&pool, &user_ctx, &query, &request, bucket).await;
+    let filters = filters::build_filters(&repos, &user_ctx, &query, &request, bucket).await;
     let ctx = page_context(PageInput {
         query: &query,
         tab,

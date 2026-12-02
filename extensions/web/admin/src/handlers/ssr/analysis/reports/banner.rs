@@ -4,12 +4,12 @@
 //! that queues a report over exactly the page's current filters.
 
 use serde::Serialize;
-use sqlx::PgPool;
 
 use crate::handlers::ssr::format::relative_time;
-use crate::repositories::analysis::reports::find_latest_generated_report;
+
 
 use super::REPORTS_URL;
+use crate::repositories::AdminRepositories;
 
 #[derive(Debug, Serialize)]
 pub(crate) struct ReportBannerView {
@@ -53,14 +53,18 @@ impl ReportBannerView {
 // Why: a failed read degrades to the empty banner — the page's own data is
 // what the reader came for, and the report strip must never take it down.
 pub(crate) async fn report_banner(
-    pool: &PgPool,
+    repos: &AdminRepositories,
     scope_kind: &str,
     scope_id: Option<&str>,
     page_query: &str,
     label: &str,
 ) -> ReportBannerView {
     let mut view = ReportBannerView::empty(scope_kind, scope_id, page_query, label);
-    let latest = match find_latest_generated_report(pool, scope_kind, scope_id).await {
+    let latest = match repos
+        .analysis
+        .find_latest_generated_report(scope_kind, scope_id)
+        .await
+    {
         Ok(latest) => latest,
         Err(error) => {
             tracing::warn!(%error, "latest analysis report unavailable for banner");

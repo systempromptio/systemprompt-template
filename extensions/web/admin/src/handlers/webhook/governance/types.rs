@@ -9,7 +9,7 @@ use axum::http::HeaderMap;
 use serde::Serialize;
 use std::sync::Arc;
 
-use sqlx::PgPool;
+use crate::repositories::AdminRepositories;
 use systemprompt::governance::authz::{Decision, DecisionTag};
 use systemprompt::identifiers::{PluginId, SessionId};
 
@@ -66,7 +66,7 @@ pub(super) struct HookSpecificOutput {
 }
 
 pub(super) struct AuthDenialParams<'a> {
-    pub pool: &'a Arc<PgPool>,
+    pub repos: &'a Arc<AdminRepositories>,
     pub session_id: &'a SessionId,
     pub tool_name: &'a str,
     // Why: Echoed into the response envelope so a `UserPromptSubmit` caller is not

@@ -1,11 +1,11 @@
 //! Device enrolment and personal access token lifecycle.
 
 use chrono::{DateTime, Utc};
-use sqlx::PgPool;
 use systemprompt::identifiers::UserId;
 
 use crate::error::{AdminError, AdminResult};
-use crate::repositories::bridge::{self, EnrollDeviceParams, EnrolledDevice, IssuedApiKey};
+use crate::repositories::AdminRepositories;
+use crate::repositories::bridge::{EnrollDeviceParams, EnrolledDevice, IssuedApiKey};
 
 pub(crate) struct EnrollDeviceInput<'a> {
     pub name: &'a str,
@@ -15,36 +15,44 @@ pub(crate) struct EnrollDeviceInput<'a> {
 }
 
 pub(crate) async fn enroll_device(
-    pool: &PgPool,
+    repos: &AdminRepositories,
     user_id: &UserId,
     req: EnrollDeviceInput<'_>,
 ) -> AdminResult<EnrolledDevice> {
-    let enrolled = bridge::enroll_device(
-        pool,
-        user_id,
-        EnrollDeviceParams {
-            name: req.name,
-            platform: req.platform,
-            hostname: req.hostname,
-            expires_at: req.expires_at,
-        },
-    )
-    .await?;
+    let enrolled = repos
+        .bridge
+        .enroll_device(
+            user_id,
+            EnrollDeviceParams {
+                name: req.name,
+                platform: req.platform,
+                hostname: req.hostname,
+                expires_at: req.expires_at,
+            },
+        )
+        .await?;
     Ok(enrolled)
 }
 
 pub(crate) async fn issue_pat(
-    pool: &PgPool,
+    repos: &AdminRepositories,
     user_id: &UserId,
     name: &str,
     expires_at: Option<DateTime<Utc>>,
 ) -> AdminResult<IssuedApiKey> {
-    let issued = bridge::issue_api_key(pool, user_id, name, expires_at).await?;
+    let issued = repos
+        .bridge
+        .issue_api_key(user_id, name, expires_at)
+        .await?;
     Ok(issued)
 }
 
-pub(crate) async fn revoke_pat(pool: &PgPool, user_id: &UserId, id: &str) -> AdminResult<()> {
-    let revoked = bridge::revoke_api_key(pool, user_id, id).await?;
+pub(crate) async fn revoke_pat(
+    repos: &AdminRepositories,
+    user_id: &UserId,
+    id: &str,
+) -> AdminResult<()> {
+    let revoked = repos.bridge.revoke_api_key(user_id, id).await?;
     if !revoked {
         return Err(AdminError::NotFound("PAT not found".to_owned()));
     }
@@ -52,11 +60,11 @@ pub(crate) async fn revoke_pat(pool: &PgPool, user_id: &UserId, id: &str) -> Adm
 }
 
 pub(crate) async fn revoke_device_cert(
-    pool: &PgPool,
+    repos: &AdminRepositories,
     user_id: &UserId,
     id: &str,
 ) -> AdminResult<()> {
-    let revoked = bridge::revoke_device_cert(pool, user_id, id).await?;
+    let revoked = repos.bridge.revoke_device_cert(user_id, id).await?;
     if !revoked {
         return Err(AdminError::NotFound("cert not found".to_owned()));
     }

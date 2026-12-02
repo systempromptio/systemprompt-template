@@ -92,7 +92,7 @@ fn the_full_claude_code_document_maps_field_for_field() {
                       "total_lines_added": 156, "total_lines_removed": 23 },
             "context_window": {
                 "total_input_tokens": 5000, "total_output_tokens": 400,
-                "context_window_size": 200000,
+                "context_window_size": 200_000,
                 "current_usage": { "input_tokens": 1200, "output_tokens": 300,
                                    "cache_creation_input_tokens": 0,
                                    "cache_read_input_tokens": 900 }

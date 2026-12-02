@@ -23,7 +23,6 @@ src/repositories/config/slack_acl.rs
 src/repositories/gateway_policies/declared.rs
 src/repositories/gateway_routes/declared.rs
 src/repositories/gateway_routes/render.rs
-src/repositories/governance/effective.rs
 src/repositories/governance_chain/declared.rs
 src/repositories/secrets/secret_crypto.rs
 src/repositories/secrets/secret_keys.rs

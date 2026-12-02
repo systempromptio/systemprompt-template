@@ -5,10 +5,9 @@
 //! one static statement that cannot be reordered by a query parameter is worth
 //! more than saving a sort over a few hundred rows.
 
-use sqlx::PgPool;
 
-use crate::repositories::people_usage::{DEFAULT_WINDOW_DAYS, totals};
-use crate::repositories::projects::usage::{LISTING_CAP, ProjectRollup, list_project_rollups};
+use crate::repositories::people_usage::DEFAULT_WINDOW_DAYS;
+use crate::repositories::projects::usage::{LISTING_CAP, ProjectRollup};
 use crate::repositories::scope::membership::UNATTRIBUTED;
 use crate::repositories::scope::{Attribution, ScopeKind};
 
@@ -17,6 +16,7 @@ use super::super::people_view::{format_usd, or_default, short_model};
 use super::super::types::{BreadcrumbView, ProjectKpiView, ProjectListRowView, ProjectsPageData};
 use super::sort::{page_url, sort_headers, sort_key, sort_rows};
 use super::{PAGE_SIZE, PageCounts, WINDOW_LABEL, pagination, pct};
+use crate::repositories::AdminRepositories;
 
 // Why: what the query string may ask of the listing.
 #[derive(Debug, Clone, serde::Deserialize)]
@@ -28,15 +28,18 @@ pub(crate) struct ListQuery {
 }
 
 pub(super) async fn page_data(
-    pool: &PgPool,
+    repos: &AdminRepositories,
     query: &ListQuery,
     can_manage: bool,
 ) -> ProjectsPageData {
     let all = or_default(
         "project rollups",
-        list_project_rollups(pool, DEFAULT_WINDOW_DAYS, LISTING_CAP).await,
+        repos
+            .projects
+            .list_project_rollups(DEFAULT_WINDOW_DAYS, LISTING_CAP)
+            .await,
     );
-    let unattributed = unattributed_requests(pool).await;
+    let unattributed = unattributed_requests(repos).await;
     let kpis = kpis(&all, unattributed);
     let truncated = all.len() as i64 >= LISTING_CAP;
 
@@ -94,16 +97,17 @@ pub(super) async fn page_data(
     }
 }
 
-async fn unattributed_requests(pool: &PgPool) -> i64 {
+async fn unattributed_requests(repos: &AdminRepositories) -> i64 {
     or_default(
         "project scope totals",
-        totals::list_scope_totals(
-            pool,
-            ScopeKind::Project,
-            Attribution::Exclusive,
-            DEFAULT_WINDOW_DAYS,
-        )
-        .await,
+        repos
+            .people_usage
+            .list_scope_totals(
+                ScopeKind::Project,
+                Attribution::Exclusive,
+                DEFAULT_WINDOW_DAYS,
+            )
+            .await,
     )
     .into_iter()
     .find(|row| row.scope_id == UNATTRIBUTED)

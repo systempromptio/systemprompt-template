@@ -7,16 +7,14 @@
 use std::sync::Arc;
 use systemprompt::identifiers::McpServerId;
 
-use sqlx::PgPool;
-use systemprompt::governance::authz::{AccessControlRepository, EntityKind};
+use systemprompt::governance::authz::EntityKind;
 
 use crate::handlers::ssr::list_view::{PageWindow, Pagination};
-use crate::repositories;
-use crate::repositories::mcp::runtime;
 use crate::types::ENTITY_MCP_SERVER;
 
 use super::rows::{BASE_URL, WINDOW_HOURS};
 use super::{detail, view};
+use crate::repositories::AdminRepositories;
 
 const EXECUTIONS_PAGE_SIZE: i64 = 50;
 const TOOL_LIMIT: i64 = 50;
@@ -58,38 +56,42 @@ pub(super) struct DetailSections {
 // section that will not load renders its own empty state rather than taking
 // the page down with it.
 pub(super) async fn detail_sections(
-    pool: &Arc<PgPool>,
+    repos: &Arc<AdminRepositories>,
     mcp_id: &McpServerId,
     page_index: i64,
 ) -> DetailSections {
-    let (executions, executions_total) = runtime::list_mcp_executions_paged(
-        pool,
-        mcp_id.as_str(),
-        EXECUTIONS_PAGE_SIZE,
-        page_index * EXECUTIONS_PAGE_SIZE,
-    )
-    .await
-    .inspect_err(|e| tracing::warn!(error = %e, "mcp: execution log read failed"))
-    .unwrap_or_default();
+    let (executions, executions_total) = repos
+        .mcp
+        .list_mcp_executions_paged(
+            mcp_id.as_str(),
+            EXECUTIONS_PAGE_SIZE,
+            page_index * EXECUTIONS_PAGE_SIZE,
+        )
+        .await
+        .inspect_err(|e| tracing::warn!(error = %e, "mcp: execution log read failed"))
+        .unwrap_or_default();
     let shown = i64::try_from(executions.len()).unwrap_or(0);
 
-    let tools = runtime::list_mcp_tool_stats(pool, mcp_id.as_str(), WINDOW_HOURS, TOOL_LIMIT)
+    let tools = repos
+        .mcp
+        .list_mcp_tool_stats(mcp_id.as_str(), WINDOW_HOURS, TOOL_LIMIT)
         .await
         .inspect_err(|e| tracing::warn!(error = %e, "mcp: tool stats read failed"))
         .unwrap_or_default();
-    let sessions = runtime::list_mcp_sessions_for_server(pool, mcp_id, SESSION_LIMIT)
+    let sessions = repos
+        .mcp
+        .list_mcp_sessions_for_server(mcp_id, SESSION_LIMIT)
         .await
         .inspect_err(|e| tracing::warn!(error = %e, "mcp: session read failed"))
         .unwrap_or_default();
-    let rules = repositories::users::access_control::list_rules_for_entity(
-        pool,
-        ENTITY_MCP_SERVER,
-        mcp_id.as_str(),
-    )
-    .await
-    .inspect_err(|e| tracing::warn!(error = %e, "mcp: grant read failed"))
-    .unwrap_or_default();
-    let default_included = AccessControlRepository::from_pool(Arc::clone(pool))
+    let rules = repos
+        .users
+        .list_rules_for_entity(ENTITY_MCP_SERVER, mcp_id.as_str())
+        .await
+        .inspect_err(|e| tracing::warn!(error = %e, "mcp: grant read failed"))
+        .unwrap_or_default();
+    let default_included = repos
+        .access_rules
         .get_entity(EntityKind::McpServer, mcp_id.as_str())
         .await
         .inspect_err(|e| tracing::warn!(error = %e, "mcp: entity access read failed"))

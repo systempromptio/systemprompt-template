@@ -7,13 +7,13 @@ use crate::repositories::analytics::site::series::SeriesBucket;
 use crate::repositories::scope::ScopeRequest;
 use crate::types::UserContext;
 
-use sqlx::PgPool;
 
 use super::context::{DashboardTab, FiltersView};
 use super::{AnalyticsDashboardQuery, BASE_URL, urls};
+use crate::repositories::AdminRepositories;
 
 pub(super) async fn build_filters(
-    pool: &PgPool,
+    repos: &AdminRepositories,
     user_ctx: &UserContext,
     query: &AnalyticsDashboardQuery,
     request: &ScopeRequest,
@@ -42,7 +42,7 @@ pub(super) async fn build_filters(
     ];
 
     FiltersView {
-        scope: scope_filter_view(pool, user_ctx, request, BASE_URL, hidden).await,
+        scope: scope_filter_view(repos, user_ctx, request, BASE_URL, hidden).await,
         bucket_links: urls::bucket_links(query, bucket == SeriesBucket::Week),
     }
 }

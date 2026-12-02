@@ -3,51 +3,52 @@
 //! Content performance is served from the precomputed rollup for the ranges the
 //! aggregation job materialises, and computed live for any other range.
 
-use sqlx::PgPool;
 
+use crate::repositories::DashboardRepository;
 use crate::types::{
     ContentPerformanceRow, RealtimePulse, TRAFFIC_RANGE_30D, TRAFFIC_RANGE_YESTERDAY,
     TrafficCountryBucket, TrafficTopPage,
 };
 
-pub async fn get_realtime_pulse(pool: &PgPool) -> Result<RealtimePulse, sqlx::Error> {
-    let sessions_this_hour: i64 = sqlx::query_scalar!(
-        r#"SELECT COUNT(*)::BIGINT AS "count!"
+impl DashboardRepository {
+    pub async fn get_realtime_pulse(&self) -> Result<RealtimePulse, sqlx::Error> {
+        let sessions_this_hour: i64 = sqlx::query_scalar!(
+            r#"SELECT COUNT(*)::BIGINT AS "count!"
         FROM user_sessions
         WHERE started_at >= date_trunc('hour', NOW())
           AND NOT is_bot AND NOT is_scanner
           AND NOT COALESCE(is_behavioral_bot, false)
           AND request_count > 0"#
-    )
-    .fetch_one(pool)
-    .await?;
+        )
+        .fetch_one(&self.pool)
+        .await?;
 
-    let page_views_this_hour: i64 = sqlx::query_scalar!(
-        r#"SELECT COUNT(*)::BIGINT AS "count!"
+        let page_views_this_hour: i64 = sqlx::query_scalar!(
+            r#"SELECT COUNT(*)::BIGINT AS "count!"
         FROM engagement_events
         WHERE created_at >= date_trunc('hour', NOW())
           AND time_on_page_ms > 0"#
-    )
-    .fetch_one(pool)
-    .await?;
+        )
+        .fetch_one(&self.pool)
+        .await?;
 
-    let unique_visitors_today: i64 = sqlx::query_scalar!(
-        r#"SELECT COUNT(DISTINCT session_id)::BIGINT AS "count!"
+        let unique_visitors_today: i64 = sqlx::query_scalar!(
+            r#"SELECT COUNT(DISTINCT session_id)::BIGINT AS "count!"
         FROM engagement_events
         WHERE created_at >= CURRENT_DATE"#
-    )
-    .fetch_one(pool)
-    .await?;
+        )
+        .fetch_one(&self.pool)
+        .await?;
 
-    Ok(RealtimePulse {
-        sessions_this_hour,
-        page_views_this_hour,
-        unique_visitors_today,
-    })
-}
+        Ok(RealtimePulse {
+            sessions_this_hour,
+            page_views_this_hour,
+            unique_visitors_today,
+        })
+    }
 
-pub async fn list_top_pages_today(pool: &PgPool) -> Result<Vec<TrafficTopPage>, sqlx::Error> {
-    sqlx::query_as!(
+    pub async fn list_top_pages_today(&self) -> Result<Vec<TrafficTopPage>, sqlx::Error> {
+        sqlx::query_as!(
         TrafficTopPage,
         r#"SELECT
             page_url,
@@ -61,16 +62,16 @@ pub async fn list_top_pages_today(pool: &PgPool) -> Result<Vec<TrafficTopPage>, 
         ORDER BY 2 DESC
         LIMIT 3"#,
     )
-    .fetch_all(pool)
+    .fetch_all(&self.pool)
     .await
-}
+    }
 
-pub async fn list_traffic_country_timeseries(
-    pool: &PgPool,
-    interval: &str,
-    bucket_size: &str,
-) -> Result<Vec<TrafficCountryBucket>, sqlx::Error> {
-    sqlx::query_as!(
+    pub async fn list_traffic_country_timeseries(
+        &self,
+        interval: &str,
+        bucket_size: &str,
+    ) -> Result<Vec<TrafficCountryBucket>, sqlx::Error> {
+        sqlx::query_as!(
         TrafficCountryBucket,
         r#"WITH top_countries AS (
             SELECT COALESCE(NULLIF(country, ''), 'Unknown') AS c
@@ -98,26 +99,29 @@ pub async fn list_traffic_country_timeseries(
         interval,
         bucket_size,
     )
-    .fetch_all(pool)
+    .fetch_all(&self.pool)
     .await
-}
-
-pub async fn list_content_performance(
-    pool: &PgPool,
-    content_range: &str,
-) -> Result<Vec<ContentPerformanceRow>, sqlx::Error> {
-    match content_range {
-        "7d" | "30d" => list_content_performance_precomputed(pool, content_range).await,
-        _ => list_content_performance_live(pool, content_range).await,
     }
-}
 
-async fn list_content_performance_precomputed(
-    pool: &PgPool,
-    content_range: &str,
-) -> Result<Vec<ContentPerformanceRow>, sqlx::Error> {
-    let use_30d = content_range == TRAFFIC_RANGE_30D;
-    let rows = sqlx::query_as!(
+    pub async fn list_content_performance(
+        &self,
+        content_range: &str,
+    ) -> Result<Vec<ContentPerformanceRow>, sqlx::Error> {
+        match content_range {
+            "7d" | "30d" => {
+                self.list_content_performance_precomputed(content_range)
+                    .await
+            },
+            _ => self.list_content_performance_live(content_range).await,
+        }
+    }
+
+    async fn list_content_performance_precomputed(
+        &self,
+        content_range: &str,
+    ) -> Result<Vec<ContentPerformanceRow>, sqlx::Error> {
+        let use_30d = content_range == TRAFFIC_RANGE_30D;
+        let rows = sqlx::query_as!(
         ContentPerfPrecomputed,
         r#"SELECT
             COALESCE(mc.title, cpm.content_id) AS "title!",
@@ -131,32 +135,32 @@ async fn list_content_performance_precomputed(
         LIMIT 10"#,
         use_30d,
     )
-    .fetch_all(pool)
+    .fetch_all(&self.pool)
     .await?;
 
-    Ok(rows
-        .into_iter()
-        .map(|r| ContentPerformanceRow {
-            title: r.title,
-            views: r.views,
-            trend: r.trend,
-            avg_time_seconds: r.avg_time_seconds,
-        })
-        .collect())
-}
+        Ok(rows
+            .into_iter()
+            .map(|r| ContentPerformanceRow {
+                title: r.title,
+                views: r.views,
+                trend: r.trend,
+                avg_time_seconds: r.avg_time_seconds,
+            })
+            .collect())
+    }
 
-async fn list_content_performance_live(
-    pool: &PgPool,
-    content_range: &str,
-) -> Result<Vec<ContentPerformanceRow>, sqlx::Error> {
-    let interval = match content_range {
-        "1h" => "1 hour",
-        "yesterday" => "48 hours",
-        _ => "24 hours",
-    };
-    let is_yesterday = content_range == TRAFFIC_RANGE_YESTERDAY;
+    async fn list_content_performance_live(
+        &self,
+        content_range: &str,
+    ) -> Result<Vec<ContentPerformanceRow>, sqlx::Error> {
+        let interval = match content_range {
+            "1h" => "1 hour",
+            "yesterday" => "48 hours",
+            _ => "24 hours",
+        };
+        let is_yesterday = content_range == TRAFFIC_RANGE_YESTERDAY;
 
-    let rows = sqlx::query_as!(
+        let rows = sqlx::query_as!(
         ContentPerfLive,
         r#"SELECT
             COALESCE(mc.title, ee.page_url) AS "title!",
@@ -176,19 +180,21 @@ async fn list_content_performance_live(
         interval,
         is_yesterday,
     )
-    .fetch_all(pool)
+    .fetch_all(&self.pool)
     .await?;
 
-    Ok(rows
-        .into_iter()
-        .map(|r| ContentPerformanceRow {
-            title: r.title,
-            views: r.views,
-            trend: None,
-            avg_time_seconds: r.avg_time_seconds,
-        })
-        .collect())
+        Ok(rows
+            .into_iter()
+            .map(|r| ContentPerformanceRow {
+                title: r.title,
+                views: r.views,
+                trend: None,
+                avg_time_seconds: r.avg_time_seconds,
+            })
+            .collect())
+    }
 }
+
 
 #[derive(Debug, sqlx::FromRow)]
 struct ContentPerfPrecomputed {

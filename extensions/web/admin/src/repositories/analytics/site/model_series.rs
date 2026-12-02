@@ -6,12 +6,12 @@
 //! back sparse (no zero-filling here) — the view pivots them onto the same
 //! bucket spine as the fetched usage series, which is authoritative.
 
-use sqlx::PgPool;
 
 use crate::util::time_range::TimeRange;
 
 use super::SiteScope;
 use super::series::SeriesBucket;
+use crate::repositories::AnalyticsRepository;
 
 #[derive(Debug, Clone)]
 pub struct ModelCostBucket {
@@ -21,15 +21,16 @@ pub struct ModelCostBucket {
     pub requests: i64,
 }
 
-pub async fn list_model_cost_series(
-    pool: &PgPool,
-    range: TimeRange,
-    scope: &SiteScope,
-    bucket: SeriesBucket,
-) -> Result<Vec<ModelCostBucket>, sqlx::Error> {
-    let unit = bucket.as_str();
-    let rows = sqlx::query!(
-        r#"
+impl AnalyticsRepository {
+    pub async fn list_model_cost_series(
+        &self,
+        range: TimeRange,
+        scope: &SiteScope,
+        bucket: SeriesBucket,
+    ) -> Result<Vec<ModelCostBucket>, sqlx::Error> {
+        let unit = bucket.as_str();
+        let rows = sqlx::query!(
+            r#"
         WITH ranked AS (
             SELECT r.model
             FROM ai_requests r
@@ -55,22 +56,23 @@ pub async fn list_model_cost_series(
         GROUP BY 1, 2
         ORDER BY 1, 2
         "#,
-        range.from,
-        range.to,
-        scope.scope.as_sql(),
-        scope.user_id_str(),
-        unit,
-    )
-    .fetch_all(pool)
-    .await?;
+            range.from,
+            range.to,
+            scope.scope.as_sql(),
+            scope.user_id_str(),
+            unit,
+        )
+        .fetch_all(&self.pool)
+        .await?;
 
-    Ok(rows
-        .into_iter()
-        .map(|r| ModelCostBucket {
-            bucket_start: r.bucket_start,
-            model: r.model,
-            cost_microdollars: r.cost,
-            requests: r.requests,
-        })
-        .collect())
+        Ok(rows
+            .into_iter()
+            .map(|r| ModelCostBucket {
+                bucket_start: r.bucket_start,
+                model: r.model,
+                cost_microdollars: r.cost,
+                requests: r.requests,
+            })
+            .collect())
+    }
 }

@@ -226,3 +226,24 @@ pub(crate) fn mapping_rows(
     })
     .collect()
 }
+
+pub(crate) async fn addable_user_options(
+    repos: &crate::repositories::AdminRepositories,
+    existing: &HashSet<&str>,
+) -> Vec<crate::handlers::ssr::types::UserOptionView> {
+    repos
+        .users
+        .list_addable_users()
+        .await
+        .inspect_err(|e| tracing::warn!(error = %e, "addable user list failed"))
+        .unwrap_or_default()
+        .into_iter()
+        .filter(|row| !existing.contains(row.id.as_str()))
+        .map(|row| crate::handlers::ssr::types::UserOptionView {
+            label: row
+                .name
+                .map_or_else(|| row.email.clone(), |n| format!("{n} ({})", row.email)),
+            user_id: UserId::new(row.id),
+        })
+        .collect()
+}

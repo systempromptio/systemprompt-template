@@ -9,6 +9,8 @@
 //! bookmarkable, the browser back button works, and the `?filter=unassigned`
 //! link the retired Unassigned page redirects to is just another chip.
 
+use crate::repositories::AdminRepositories;
+
 mod columns;
 mod context;
 mod view;
@@ -19,7 +21,6 @@ use std::sync::Arc;
 use axum::extract::{Extension, Query, State};
 use axum::response::Response;
 use serde::Deserialize;
-use sqlx::PgPool;
 
 use crate::error::{AdminError, AdminHtmlResult, AdminResult};
 use crate::handlers::ssr::list_view::PageWindow;
@@ -109,7 +110,7 @@ struct RosterRead {
 // Why: the page, the headline numbers, the role facet and the two name maps
 // are independent reads; one round of latency rather than five.
 async fn load_roster(
-    pool: &PgPool,
+    repos: &AdminRepositories,
     scope: &repositories::scope::SubjectScope,
     url: &RosterUrlState,
 ) -> AdminResult<RosterRead> {
@@ -122,10 +123,10 @@ async fn load_roster(
         offset: url.page.saturating_mul(DEFAULT_PAGE_SIZE),
     };
     let (page_res, stats_res, roles_res, (group_names, project_names)) = tokio::join!(
-        repositories::users::roster::list_users_paged(pool, scope, &query),
-        repositories::users::roster::get_roster_stats(pool, scope),
-        repositories::users::queries::list_distinct_roles(pool),
-        load_scope_names(pool),
+        repos.users.list_users_paged(scope, &query),
+        repos.users.get_roster_stats(scope),
+        repos.users.list_distinct_roles(),
+        load_scope_names(repos),
     );
     let (rows, total) =
         page_res.inspect_err(|e| tracing::warn!(error = %e, "roster page query failed"))?;
@@ -148,7 +149,7 @@ pub(crate) async fn users_page(
     Extension(user_ctx): Extension<UserContext>,
     Extension(mkt_ctx): Extension<MarketplaceContext>,
     Extension(engine): Extension<AdminTemplateEngine>,
-    State(pool): State<Arc<PgPool>>,
+    State(repos): State<Arc<AdminRepositories>>,
     Query(params): Query<RosterQueryParams>,
 ) -> AdminHtmlResult<Response> {
     if !user_ctx.is_console {
@@ -166,8 +167,8 @@ pub(crate) async fn users_page(
     };
 
     let request = ScopeRequest::from_query(&user_ctx, url.group.as_deref(), url.project.as_deref());
-    let scope = repositories::scope::membership::get_subject_scope(&pool, &request).await?;
-    let read = load_roster(&pool, &scope, &url).await?;
+    let scope = repos.scope.get_subject_scope(&request).await?;
+    let read = load_roster(&repos, &scope, &url).await?;
 
     let shown = i64::try_from(read.rows.len()).unwrap_or(DEFAULT_PAGE_SIZE);
     let window = PageWindow::new(url.page, DEFAULT_PAGE_SIZE, read.total, shown, "users");
@@ -264,11 +265,11 @@ fn role_options(roles: &[String], selected: Option<&str>) -> Vec<RoleOptionView>
 // Why: chips carry names, the URL carries ids. Both maps travel with the page
 // rather than being denormalised onto every row. A failed read degrades to
 // showing the id, which is still a working link.
-async fn load_scope_names(pool: &PgPool) -> (BTreeMap<String, String>, BTreeMap<String, String>) {
-    let (groups, projects) = tokio::join!(
-        repositories::groups::crud::list_groups(pool),
-        repositories::projects::crud::list_projects(pool),
-    );
+async fn load_scope_names(
+    repos: &AdminRepositories,
+) -> (BTreeMap<String, String>, BTreeMap<String, String>) {
+    let (groups, projects) =
+        tokio::join!(repos.groups.list_groups(), repos.projects.list_projects(),);
     (
         groups
             .unwrap_or_default()

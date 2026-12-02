@@ -9,10 +9,8 @@ use std::sync::Arc;
 
 use systemprompt::governance::authz::SubjectAttributeProvider;
 use systemprompt_web_admin::authz::group::GroupAttributeProvider;
-use systemprompt_web_admin::repositories::groups::members::{
-    list_group_ids_for_user, list_group_members,
-};
-use systemprompt_web_admin::repositories::scope::expiry::revoke_expired_memberships;
+
+
 use systemprompt_web_shared::GroupId;
 
 use template_test_common::TempDb;
@@ -37,11 +35,12 @@ async fn an_expired_membership_is_invisible_to_the_resolver() {
     let Some(db) = TempDb::create().await else {
         return;
     };
+    let repos = Arc::new(systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool));
     let user = insert_user(&db.pool, &unique("user"), &unclaimed_email("expiry")).await;
     let group = unique("grp");
     insert_group(&db.pool, &group, "Commerce").await;
     insert_group_member(&db.pool, &group, &user, "manual").await;
-    let provider = GroupAttributeProvider::new(Arc::new((*db.pool).clone()));
+    let provider = GroupAttributeProvider::new(Arc::clone(&repos));
     assert_eq!(
         provider.values_for(&user).await.expect("resolves"),
         vec![group.clone()]
@@ -55,14 +54,18 @@ async fn an_expired_membership_is_invisible_to_the_resolver() {
         "the window closed, so the person falls back to unassigned at once"
     );
     assert!(
-        list_group_ids_for_user(&db.pool, &user)
+        repos
+            .groups
+            .list_group_ids_for_user(&user)
             .await
             .expect("group ids")
             .iter()
             .all(|g| g.as_str() != group)
     );
     assert!(
-        list_group_members(&db.pool, &GroupId::new(group.clone()))
+        repos
+            .groups
+            .list_group_members(&GroupId::new(group.clone()))
             .await
             .expect("members")
             .is_empty(),
@@ -76,13 +79,18 @@ async fn the_sweep_stamps_the_expired_row_revoked_and_names_the_person() {
     let Some(db) = TempDb::create().await else {
         return;
     };
+    let repos = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool);
     let user = insert_user(&db.pool, &unique("user"), &unclaimed_email("sweep")).await;
     let group = unique("grp");
     insert_group(&db.pool, &group, "Commerce").await;
     insert_group_member(&db.pool, &group, &user, "manual").await;
     expire(&db.pool, &group, user.as_str()).await;
 
-    let swept = revoke_expired_memberships(&db.pool).await.expect("sweep");
+    let swept = repos
+        .scope
+        .revoke_expired_memberships()
+        .await
+        .expect("sweep");
 
     assert!(swept.users.contains(&user));
     let revoked: bool = sqlx::query_scalar(
@@ -95,7 +103,11 @@ async fn the_sweep_stamps_the_expired_row_revoked_and_names_the_person() {
     .expect("row survives as the audit trail");
     assert!(revoked);
 
-    let again = revoke_expired_memberships(&db.pool).await.expect("sweep");
+    let again = repos
+        .scope
+        .revoke_expired_memberships()
+        .await
+        .expect("sweep");
     assert!(
         !again.users.contains(&user),
         "a revoked row is not revoked twice"

@@ -6,12 +6,12 @@
 //! joined from `session_ratings`, which a person fills in by hand and most
 //! sessions never carry.
 
-use sqlx::PgPool;
 use systemprompt::identifiers::{SessionId, UserId};
 
 use crate::util::time_range::TimeRange;
 
 use super::SiteScope;
+use crate::repositories::AnalyticsRepository;
 
 #[derive(Debug, Clone)]
 pub struct SessionCostRow {
@@ -28,15 +28,16 @@ pub struct SessionCostRow {
     pub updated_at: chrono::DateTime<chrono::Utc>,
 }
 
-pub async fn list_session_costs_paged(
-    pool: &PgPool,
-    range: TimeRange,
-    scope: &SiteScope,
-    limit: i64,
-    offset: i64,
-) -> Result<(Vec<SessionCostRow>, i64), sqlx::Error> {
-    let rows = sqlx::query!(
-        r#"
+impl AnalyticsRepository {
+    pub async fn list_session_costs_paged(
+        &self,
+        range: TimeRange,
+        scope: &SiteScope,
+        limit: i64,
+        offset: i64,
+    ) -> Result<(Vec<SessionCostRow>, i64), sqlx::Error> {
+        let rows = sqlx::query!(
+            r#"
         SELECT
             s.session_id AS "session_id!: SessionId",
             s.user_id AS "user_id!: UserId",
@@ -58,35 +59,69 @@ pub async fn list_session_costs_paged(
         ORDER BY COALESCE(s.total_cost_microdollars, 0) DESC, s.updated_at DESC
         LIMIT $5 OFFSET $6
         "#,
-        range.from,
-        range.to,
-        scope.scope.as_sql(),
-        scope.user_id_str(),
-        limit,
-        offset,
-    )
-    .fetch_all(pool)
-    .await?;
+            range.from,
+            range.to,
+            scope.scope.as_sql(),
+            scope.user_id_str(),
+            limit,
+            offset,
+        )
+        .fetch_all(&self.pool)
+        .await?;
 
-    let total = rows.first().map_or(0, |r| r.total);
-    Ok((
-        rows.into_iter()
-            .map(|r| SessionCostRow {
-                session_id: r.session_id,
-                user_id: r.user_id,
-                model: r.model,
-                total_cost_microdollars: r.cost,
-                context_window_size: r.context,
-                input_tokens: r.input_tokens,
-                output_tokens: r.output_tokens,
-                cache_read_tokens: r.cache_read,
-                rating: r.rating,
-                outcome: r.outcome,
-                updated_at: r.updated_at,
-            })
-            .collect(),
-        total,
-    ))
+        let total = rows.first().map_or(0, |r| r.total);
+        Ok((
+            rows.into_iter()
+                .map(|r| SessionCostRow {
+                    session_id: r.session_id,
+                    user_id: r.user_id,
+                    model: r.model,
+                    total_cost_microdollars: r.cost,
+                    context_window_size: r.context,
+                    input_tokens: r.input_tokens,
+                    output_tokens: r.output_tokens,
+                    cache_read_tokens: r.cache_read,
+                    rating: r.rating,
+                    outcome: r.outcome,
+                    updated_at: r.updated_at,
+                })
+                .collect(),
+            total,
+        ))
+    }
+
+    pub async fn get_session_rating_stats(
+        &self,
+        range: TimeRange,
+        scope: &SiteScope,
+    ) -> Result<SessionRatingStats, sqlx::Error> {
+        let row = sqlx::query!(
+            r#"
+        SELECT
+            COUNT(*)::BIGINT AS "rated!",
+            AVG(r.rating::DOUBLE PRECISION) AS avg_rating,
+            COUNT(*) FILTER (WHERE r.rating >= 4)::BIGINT AS "good!",
+            COUNT(*) FILTER (WHERE r.rating <= 2)::BIGINT AS "poor!"
+        FROM session_ratings r
+        WHERE r.created_at >= $1 AND r.created_at < $2
+          AND ($3::TEXT[] IS NULL OR r.user_id = ANY($3))
+          AND ($4::TEXT IS NULL OR r.user_id = $4)
+        "#,
+            range.from,
+            range.to,
+            scope.scope.as_sql(),
+            scope.user_id_str(),
+        )
+        .fetch_one(&self.pool)
+        .await?;
+
+        Ok(SessionRatingStats {
+            rated: row.rated,
+            avg_rating: row.avg_rating,
+            good: row.good,
+            poor: row.poor,
+        })
+    }
 }
 
 /// How sessions were rated in the window.
@@ -100,37 +135,4 @@ pub struct SessionRatingStats {
     pub avg_rating: Option<f64>,
     pub good: i64,
     pub poor: i64,
-}
-
-pub async fn get_session_rating_stats(
-    pool: &PgPool,
-    range: TimeRange,
-    scope: &SiteScope,
-) -> Result<SessionRatingStats, sqlx::Error> {
-    let row = sqlx::query!(
-        r#"
-        SELECT
-            COUNT(*)::BIGINT AS "rated!",
-            AVG(r.rating::DOUBLE PRECISION) AS avg_rating,
-            COUNT(*) FILTER (WHERE r.rating >= 4)::BIGINT AS "good!",
-            COUNT(*) FILTER (WHERE r.rating <= 2)::BIGINT AS "poor!"
-        FROM session_ratings r
-        WHERE r.created_at >= $1 AND r.created_at < $2
-          AND ($3::TEXT[] IS NULL OR r.user_id = ANY($3))
-          AND ($4::TEXT IS NULL OR r.user_id = $4)
-        "#,
-        range.from,
-        range.to,
-        scope.scope.as_sql(),
-        scope.user_id_str(),
-    )
-    .fetch_one(pool)
-    .await?;
-
-    Ok(SessionRatingStats {
-        rated: row.rated,
-        avg_rating: row.avg_rating,
-        good: row.good,
-        poor: row.poor,
-    })
 }

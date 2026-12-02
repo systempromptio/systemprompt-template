@@ -11,9 +11,9 @@
 //! governance readers rather than inside the crypto module.
 
 use chrono::{DateTime, Utc};
-use sqlx::PgPool;
 use systemprompt::identifiers::{PluginId, UserId};
 
+use crate::repositories::GovernanceRepository;
 use crate::util::time_range::TimeRange;
 
 /// One recorded action against one secret.
@@ -47,14 +47,15 @@ pub struct SecretAuditFilter {
     pub search: Option<String>,
 }
 
-pub async fn list_secret_audit_paged(
-    pool: &PgPool,
-    range: TimeRange,
-    filter: &SecretAuditFilter,
-    limit: i64,
-    offset: i64,
-) -> Result<(Vec<SecretAuditRow>, i64), sqlx::Error> {
-    let rows = sqlx::query_as!(
+impl GovernanceRepository {
+    pub async fn list_secret_audit_paged(
+        &self,
+        range: TimeRange,
+        filter: &SecretAuditFilter,
+        limit: i64,
+        offset: i64,
+    ) -> Result<(Vec<SecretAuditRow>, i64), sqlx::Error> {
+        let rows = sqlx::query_as!(
         SecretAuditRow,
         r#"SELECT s.id, s.created_at, s.action, s.var_name, s.plugin_id AS "plugin_id: PluginId",
                   s.user_id AS "user_id!: UserId", s.actor_id AS "actor_id!: UserId",
@@ -76,11 +77,11 @@ pub async fn list_secret_audit_paged(
         limit,
         offset,
     )
-    .fetch_all(pool)
+    .fetch_all(&self.pool)
     .await?;
 
-    let total = sqlx::query_scalar!(
-        r#"SELECT COUNT(*)::BIGINT AS "n!"
+        let total = sqlx::query_scalar!(
+            r#"SELECT COUNT(*)::BIGINT AS "n!"
            FROM secret_audit_log s
            WHERE s.created_at >= $1 AND s.created_at < $2
              AND ($3::TEXT IS NULL OR s.action = $3)
@@ -89,27 +90,27 @@ pub async fn list_secret_audit_paged(
                   OR s.plugin_id ILIKE '%' || $4 || '%'
                   OR s.user_id ILIKE '%' || $4 || '%'
                   OR s.actor_id ILIKE '%' || $4 || '%')"#,
-        range.from,
-        range.to,
-        filter.action.as_deref(),
-        filter.search.as_deref(),
-    )
-    .fetch_one(pool)
-    .await?;
+            range.from,
+            range.to,
+            filter.action.as_deref(),
+            filter.search.as_deref(),
+        )
+        .fetch_one(&self.pool)
+        .await?;
 
-    Ok((rows, total))
-}
+        Ok((rows, total))
+    }
 
-// Why: `third_party` counts the rows where the actor is not the owner. It is
-// the one number on the page that cannot be read off the table at a glance and
-// the one an auditor asks for first.
-pub async fn get_secret_audit_stats(
-    pool: &PgPool,
-    range: TimeRange,
-) -> Result<SecretAuditStats, sqlx::Error> {
-    sqlx::query_as!(
-        SecretAuditStats,
-        r#"SELECT
+    // Why: `third_party` counts the rows where the actor is not the owner. It is
+    // the one number on the page that cannot be read off the table at a glance and
+    // the one an auditor asks for first.
+    pub async fn get_secret_audit_stats(
+        &self,
+        range: TimeRange,
+    ) -> Result<SecretAuditStats, sqlx::Error> {
+        sqlx::query_as!(
+            SecretAuditStats,
+            r#"SELECT
              COUNT(*)::BIGINT AS "entries!",
              COUNT(DISTINCT var_name)::BIGINT AS "variables!",
              COUNT(DISTINCT actor_id)::BIGINT AS "actors!",
@@ -118,28 +119,29 @@ pub async fn get_secret_audit_stats(
              COUNT(*) FILTER (WHERE actor_id <> user_id)::BIGINT AS "third_party!"
            FROM secret_audit_log
            WHERE created_at >= $1 AND created_at < $2"#,
-        range.from,
-        range.to,
-    )
-    .fetch_one(pool)
-    .await
-}
+            range.from,
+            range.to,
+        )
+        .fetch_one(&self.pool)
+        .await
+    }
 
-// Why: as with the categories above, the select lists the actions this
-// window recorded rather than every action the column may hold.
-pub async fn list_secret_audit_actions(
-    pool: &PgPool,
-    range: TimeRange,
-) -> Result<Vec<String>, sqlx::Error> {
-    sqlx::query_scalar!(
-        r#"SELECT action AS "action!"
+    // Why: as with the categories above, the select lists the actions this
+    // window recorded rather than every action the column may hold.
+    pub async fn list_secret_audit_actions(
+        &self,
+        range: TimeRange,
+    ) -> Result<Vec<String>, sqlx::Error> {
+        sqlx::query_scalar!(
+            r#"SELECT action AS "action!"
            FROM secret_audit_log
            WHERE created_at >= $1 AND created_at < $2
            GROUP BY action
            ORDER BY COUNT(*) DESC, action"#,
-        range.from,
-        range.to,
-    )
-    .fetch_all(pool)
-    .await
+            range.from,
+            range.to,
+        )
+        .fetch_all(&self.pool)
+        .await
+    }
 }

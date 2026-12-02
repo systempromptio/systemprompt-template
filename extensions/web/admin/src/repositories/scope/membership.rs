@@ -14,10 +14,10 @@
 //! and belongs to the unattributed bucket, which every instance-wide
 //! breakdown reports rather than drops.
 
-use sqlx::PgPool;
 use systemprompt::identifiers::UserId;
 
 use super::{Attribution, ScopeTarget};
+use crate::repositories::ScopeRepository;
 
 // Why: the id every instance-wide breakdown files traffic under when it
 // attributes to nobody — a rejected request with no user, a non-user actor, or
@@ -59,46 +59,47 @@ macro_rules! scoped_query {
     };
 }
 
-pub async fn list_scope_user_ids(
-    pool: &PgPool,
-    target: ScopeTarget<'_>,
-    attribution: Attribution,
-) -> Result<Vec<UserId>, sqlx::Error> {
-    let rows = scoped_query!(
-        r#"SELECT m.user_id AS "user_id!: UserId" FROM membership m WHERE m.scope_id = $3"#,
-        target.kind().as_str(),
-        attribution.is_exclusive(),
-        target.id()
-    )
-    .fetch_all(pool)
-    .await?;
-    Ok(rows.into_iter().map(|row| row.user_id).collect())
-}
-
-pub async fn get_subject_scope(
-    pool: &PgPool,
-    request: &super::ScopeRequest,
-) -> Result<super::SubjectScope, sqlx::Error> {
-    let started = std::time::Instant::now();
-    let result = resolve_subject_scope(pool, request).await;
-    tracing::debug!(
-        scope_ms = started.elapsed().as_secs_f64() * 1000.0,
-        "dashboard scope resolved"
-    );
-    result
-}
-
-async fn resolve_subject_scope(
-    pool: &PgPool,
-    request: &super::ScopeRequest,
-) -> Result<super::SubjectScope, sqlx::Error> {
-    let groups = request.group_filter();
-    if groups.is_none() && request.project.is_none() {
-        return Ok(super::SubjectScope::All);
+impl ScopeRepository {
+    pub async fn list_scope_user_ids(
+        &self,
+        target: ScopeTarget<'_>,
+        attribution: Attribution,
+    ) -> Result<Vec<UserId>, sqlx::Error> {
+        let rows = scoped_query!(
+            r#"SELECT m.user_id AS "user_id!: UserId" FROM membership m WHERE m.scope_id = $3"#,
+            target.kind().as_str(),
+            attribution.is_exclusive(),
+            target.id()
+        )
+        .fetch_all(&self.pool)
+        .await?;
+        Ok(rows.into_iter().map(|row| row.user_id).collect())
     }
 
-    let ids = sqlx::query_scalar!(
-        r#"SELECT u.id AS "id!"
+    pub async fn get_subject_scope(
+        &self,
+        request: &super::ScopeRequest,
+    ) -> Result<super::SubjectScope, sqlx::Error> {
+        let started = std::time::Instant::now();
+        let result = self.resolve_subject_scope(request).await;
+        tracing::debug!(
+            scope_ms = started.elapsed().as_secs_f64() * 1000.0,
+            "dashboard scope resolved"
+        );
+        result
+    }
+
+    async fn resolve_subject_scope(
+        &self,
+        request: &super::ScopeRequest,
+    ) -> Result<super::SubjectScope, sqlx::Error> {
+        let groups = request.group_filter();
+        if groups.is_none() && request.project.is_none() {
+            return Ok(super::SubjectScope::All);
+        }
+
+        let ids = sqlx::query_scalar!(
+            r#"SELECT u.id AS "id!"
            FROM users u
            WHERE ($1::TEXT[] IS NULL OR EXISTS (
                      SELECT 1 FROM user_groups ug
@@ -106,11 +107,12 @@ async fn resolve_subject_scope(
              AND ($2::TEXT IS NULL OR EXISTS (
                      SELECT 1 FROM project_members pm
                      WHERE pm.user_id = u.id AND pm.project_id = $2))"#,
-        groups.as_deref(),
-        request.project.as_deref()
-    )
-    .fetch_all(pool)
-    .await?;
+            groups.as_deref(),
+            request.project.as_deref()
+        )
+        .fetch_all(&self.pool)
+        .await?;
 
-    Ok(super::SubjectScope::Users(ids))
+        Ok(super::SubjectScope::Users(ids))
+    }
 }

@@ -14,24 +14,21 @@
 use crate::env::AdminEnv;
 
 use async_trait::async_trait;
-use sqlx::PgPool;
 
 use super::access_control::applied_from;
 use super::plane::{
     ActionCounts, Actor, ApplyBy, ApplyOutcome, DriftKpi, DriftRow, Export, PlaneDrift, SyncMode,
     SyncPlane, resolution,
 };
-use super::state::{Applied, record_applied, record_declared};
+use super::state::Applied;
 use crate::error::AdminResult;
 use crate::repositories::gateway_routes::declared::{
     DeclaredRoutes, GATEWAY_FILE, declared_routes_now, gateway_file_path,
 };
 use crate::repositories::gateway_routes::drift::{RouteDrift, compute_route_drift};
-use crate::repositories::gateway_routes::render::{regenerate_gateway_file, render_routes_export};
-use crate::repositories::gateway_routes::rows::{
-    RouteWrite, SOURCE_CODE, count_gateway_routes, delete_gateway_route, list_gateway_routes,
-    upsert_gateway_route,
-};
+use crate::repositories::gateway_routes::render::render_routes_export;
+use crate::repositories::gateway_routes::rows::{RouteWrite, SOURCE_CODE};
+use crate::repositories::{AdminRepositories, SyncRepository};
 
 pub const PLANE_ID: &str = "gateway_routes";
 
@@ -119,50 +116,62 @@ fn rows(drift: &RouteDrift) -> Vec<DriftRow> {
     out
 }
 
-async fn write_declared(
-    pool: &PgPool,
-    declared: &DeclaredRoutes,
-    mode: SyncMode,
-) -> AdminResult<ApplyOutcome> {
-    let existing = list_gateway_routes(pool).await?;
-    let mut outcome = ApplyOutcome::default();
-    for (i, d) in declared.routes.iter().enumerate() {
-        let present = existing.iter().any(|r| r.route.id == d.route.id);
-        if present && mode == SyncMode::InsertOnly {
-            continue;
+impl SyncRepository {
+    async fn write_declared(
+        &self,
+        declared: &DeclaredRoutes,
+        mode: SyncMode,
+    ) -> AdminResult<ApplyOutcome> {
+        let existing = crate::repositories::GatewayRoutesRepository {
+            pool: self.pool.clone(),
         }
-        // Why: insert-only appends after the rows already there — the file's
-        // order is only imposed by an overwrite, which is the mode that
-        // promises the table equals the file.
-        let position = match mode {
-            SyncMode::Overwrite => i,
-            SyncMode::InsertOnly => existing.len() + i,
-        };
-        upsert_gateway_route(
-            pool,
-            &RouteWrite {
+        .list_gateway_routes()
+        .await?;
+        let mut outcome = ApplyOutcome::default();
+        for (i, d) in declared.routes.iter().enumerate() {
+            let present = existing.iter().any(|r| r.route.id == d.route.id);
+            if present && mode == SyncMode::InsertOnly {
+                continue;
+            }
+            // Why: insert-only appends after the rows already there — the file's
+            // order is only imposed by an overwrite, which is the mode that
+            // promises the table equals the file.
+            let position = match mode {
+                SyncMode::Overwrite => i,
+                SyncMode::InsertOnly => existing.len() + i,
+            };
+            crate::repositories::GatewayRoutesRepository {
+                pool: self.pool.clone(),
+            }
+            .upsert_gateway_route(&RouteWrite {
                 route: &d.route,
                 position: i32::try_from(position).unwrap_or(i32::MAX),
                 explicit_id: d.explicit_id,
                 source: SOURCE_CODE,
-            },
-        )
-        .await?;
-        if present {
-            outcome.updated += 1;
-        } else {
-            outcome.inserted += 1;
-        }
-    }
-    if mode == SyncMode::Overwrite {
-        for r in &existing {
-            if declared.find(&r.route.id).is_none() {
-                outcome.deleted +=
-                    usize::try_from(delete_gateway_route(pool, &r.route.id).await?).unwrap_or(0);
+            })
+            .await?;
+            if present {
+                outcome.updated += 1;
+            } else {
+                outcome.inserted += 1;
             }
         }
+        if mode == SyncMode::Overwrite {
+            for r in &existing {
+                if declared.find(&r.route.id).is_none() {
+                    outcome.deleted += usize::try_from(
+                        crate::repositories::GatewayRoutesRepository {
+                            pool: self.pool.clone(),
+                        }
+                        .delete_gateway_route(&r.route.id)
+                        .await?,
+                    )
+                    .unwrap_or(0);
+                }
+            }
+        }
+        Ok(outcome)
     }
-    Ok(outcome)
 }
 
 #[async_trait]
@@ -187,8 +196,9 @@ impl SyncPlane for GatewayRoutesPlane {
         Some(RUNTIME_NOTE)
     }
 
-    async fn drift(&self, env: &AdminEnv, pool: &PgPool) -> AdminResult<PlaneDrift> {
-        let in_db = usize::try_from(count_gateway_routes(pool).await?).unwrap_or(0);
+    async fn drift(&self, env: &AdminEnv, repos: &AdminRepositories) -> AdminResult<PlaneDrift> {
+        let in_db =
+            usize::try_from(repos.gateway_routes.count_gateway_routes().await?).unwrap_or(0);
         let declared = match declared_routes_now(env) {
             Ok(d) => d,
             Err(e) => {
@@ -200,8 +210,11 @@ impl SyncPlane for GatewayRoutesPlane {
             },
         };
         let declared_hash = declared.declared_hash();
-        record_declared(pool, PLANE_ID, &declared_hash).await?;
-        let drift = compute_route_drift(&declared, &list_gateway_routes(pool).await?);
+        repos.sync.record_declared(PLANE_ID, &declared_hash).await?;
+        let drift = compute_route_drift(
+            &declared,
+            &repos.gateway_routes.list_gateway_routes().await?,
+        );
         let console_orphans = drift.only_in_db.iter().filter(|o| o.dashboard).count();
         Ok(PlaneDrift {
             declared_hash,
@@ -244,35 +257,41 @@ impl SyncPlane for GatewayRoutesPlane {
     async fn apply(
         &self,
         env: &AdminEnv,
-        pool: &PgPool,
+        repos: &AdminRepositories,
         by: ApplyBy<'_>,
     ) -> AdminResult<ApplyOutcome> {
         let ApplyBy { mode, actor } = by;
         let declared = declared_routes_now(env)?;
-        let outcome = write_declared(pool, &declared, mode).await?;
+        let outcome = repos.sync.write_declared(&declared, mode).await?;
         // Why: the boot seed came from the file, so the file already says
         // what the rows say; rewriting it would only strip its inline
         // comments. A person's apply may have kept console rows the file
         // lacks, and those must reach the file core boots from.
         if matches!(actor, Actor::User(_)) {
-            regenerate_gateway_file(pool, &gateway_file_path(env)).await?;
+            repos
+                .gateway_routes
+                .regenerate_gateway_file(&gateway_file_path(env))
+                .await?;
         }
-        record_applied(
-            pool,
-            &Applied {
+        repos
+            .sync
+            .record_applied(&Applied {
                 plane: PLANE_ID,
                 declared_hash: &declared.declared_hash(),
                 mode: actor.recorded_mode(mode),
                 actor: actor.as_str(),
                 from: applied_from(env),
-            },
-        )
-        .await?;
+            })
+            .await?;
         Ok(outcome)
     }
 
-    async fn export(&self, env: &AdminEnv, pool: &PgPool) -> AdminResult<Option<Export>> {
-        let rows = list_gateway_routes(pool).await?;
+    async fn export(
+        &self,
+        env: &AdminEnv,
+        repos: &AdminRepositories,
+    ) -> AdminResult<Option<Export>> {
+        let rows = repos.gateway_routes.list_gateway_routes().await?;
         let file = std::fs::read_to_string(gateway_file_path(env))
             .map_err(|e| crate::error::AdminError::invalid("gateway.yaml could not be read", e))?;
         let body = render_routes_export(&file, &rows).map_err(|e| {

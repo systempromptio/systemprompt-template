@@ -9,11 +9,11 @@ use std::sync::Arc;
 use axum::Json;
 use axum::extract::{Extension, Path, State};
 use axum::response::{IntoResponse, Response};
-use sqlx::PgPool;
 use systemprompt::identifiers::{SessionId, UserId};
 
-use crate::activity::{self, ActivityEntity, NewActivity};
+use crate::activity::{ActivityEntity, NewActivity};
 use crate::error::{AdminError, AdminResult};
+use crate::repositories::AdminRepositories;
 use crate::repositories::users::sessions;
 use crate::types::UserContext;
 
@@ -28,18 +28,18 @@ pub(crate) struct RevokedResponse {
 }
 
 pub(crate) async fn list_user_sessions_handler(
-    State(pool): State<Arc<PgPool>>,
+    State(repos): State<Arc<AdminRepositories>>,
     Extension(user_ctx): Extension<UserContext>,
     Path(user_id_raw): Path<String>,
 ) -> AdminResult<Response> {
     let user_id = UserId::new(user_id_raw);
     guard(&user_ctx)?;
-    let sessions = sessions::list_signin_sessions(&pool, &user_id).await?;
+    let sessions = repos.users.list_signin_sessions(&user_id).await?;
     Ok(Json(SessionsListResponse { sessions }).into_response())
 }
 
 pub(crate) async fn revoke_user_session_handler(
-    State(pool): State<Arc<PgPool>>,
+    State(repos): State<Arc<AdminRepositories>>,
     Extension(user_ctx): Extension<UserContext>,
     Path((user_id_raw, session_id_raw)): Path<(String, String)>,
 ) -> AdminResult<Response> {
@@ -47,17 +47,21 @@ pub(crate) async fn revoke_user_session_handler(
     let session_id = SessionId::new(session_id_raw);
     guard(&user_ctx)?;
 
-    if !sessions::revoke_signin_session(&pool, &user_id, &session_id).await? {
+    if !repos
+        .users
+        .revoke_signin_session(&user_id, &session_id)
+        .await?
+    {
         return Err(AdminError::NotFound(
             "No live session with that id for this user".to_owned(),
         ));
     }
-    record(&pool, &user_ctx, &user_id, 1);
+    record(&repos, &user_ctx, &user_id, 1);
     Ok(Json(RevokedResponse { revoked: 1 }).into_response())
 }
 
 pub(crate) async fn revoke_all_user_sessions_handler(
-    State(pool): State<Arc<PgPool>>,
+    State(repos): State<Arc<AdminRepositories>>,
     Extension(user_ctx): Extension<UserContext>,
     Path(user_id_raw): Path<String>,
 ) -> AdminResult<Response> {
@@ -67,9 +71,9 @@ pub(crate) async fn revoke_all_user_sessions_handler(
     // Why: no 404 on zero. "Sign this person out everywhere" has succeeded
     // when they hold no live session, however many rows that took; only a
     // single named session can be genuinely absent.
-    let revoked = sessions::revoke_all_signin_sessions(&pool, &user_id).await?;
+    let revoked = repos.users.revoke_all_signin_sessions(&user_id).await?;
     if revoked > 0 {
-        record(&pool, &user_ctx, &user_id, revoked);
+        record(&repos, &user_ctx, &user_id, revoked);
     }
     Ok(Json(RevokedResponse { revoked }).into_response())
 }
@@ -85,20 +89,19 @@ fn guard(user_ctx: &UserContext) -> Result<(), AdminError> {
     Ok(())
 }
 
-fn record(pool: &Arc<PgPool>, user_ctx: &UserContext, target: &UserId, count: u64) {
-    let pool = Arc::clone(pool);
+fn record(repos: &Arc<AdminRepositories>, user_ctx: &UserContext, target: &UserId, count: u64) {
+    let repos = Arc::clone(repos);
     let actor = user_ctx.user_id.clone();
     let target = target.clone();
     tokio::spawn(async move {
-        activity::record(
-            &pool,
-            NewActivity::entity_updated(
+        repos
+            .users
+            .record(NewActivity::entity_updated(
                 &actor,
                 ActivityEntity::User,
                 target.as_str(),
                 &format!("revoked {count} session(s)"),
-            ),
-        )
-        .await;
+            ))
+            .await;
     });
 }

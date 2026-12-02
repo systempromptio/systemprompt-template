@@ -1,9 +1,11 @@
-//! A hop-verified MCP caller for toolset dispatch tests, minted the way
-//! core's proxy mints one: a hop token signed by a deployment token authority
-//! for the server, the context bound from that token, and the executor's
-//! caller verification over the same keys. This is the path the authoring
-//! guide names ("Testing an MCP toolset with a verified caller"), built from
-//! the public constructors because core's fixture crate is not published.
+//! A hop-verified MCP caller for toolset dispatch tests.
+//!
+//! Minted the way core's proxy mints one: a hop token signed by a deployment
+//! token authority for the server, the context bound from that token, and the
+//! executor's caller verification over the same keys. This is the path the
+//! authoring guide names ("Testing an MCP toolset with a verified caller"),
+//! built from the public constructors because core's fixture crate is not
+//! published.
 
 use std::sync::{Arc, OnceLock};
 

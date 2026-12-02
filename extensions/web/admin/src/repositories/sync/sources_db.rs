@@ -11,14 +11,15 @@ use crate::env::AdminEnv;
 
 use std::collections::BTreeMap;
 
-use sqlx::{PgPool, Postgres, Transaction};
+use sqlx::{Postgres, Transaction};
 use systemprompt::identifiers::MarketplaceId;
 use systemprompt::manifest::services::ServicesConfig;
 use systemprompt_web_shared::error::MarketplaceError;
 
 use super::marketplace_hash::compute_marketplace_versions;
-use super::marketplace_versions_db::{VersionsRecorded, record_marketplace_versions};
+use super::marketplace_versions_db::VersionsRecorded;
 use super::sources::{SourcesView, build_sources};
+use crate::repositories::SyncRepository;
 
 pub const BASE_SOURCE: &str = "base";
 
@@ -36,72 +37,74 @@ struct Owned {
     marketplace: Option<MarketplaceId>,
 }
 
-pub async fn record_service_sources(
-    env: &AdminEnv,
-    pool: &PgPool,
-) -> Result<SourcesRecorded, MarketplaceError> {
-    let sources = build_sources(env);
-    let services = env.services();
-    let owned = owned_ids(&sources, &services);
-    // Why: the composed root is what consumers are served, so it is what a
-    // version hashes — the baked tree alone would miss every bundled
-    // marketplace.
-    let root = env.active_services_root();
-    let versions = compute_marketplace_versions(&root, &services, &sources);
+impl SyncRepository {
+    pub async fn record_service_sources(
+        &self,
+        env: &AdminEnv,
+    ) -> Result<SourcesRecorded, MarketplaceError> {
+        let sources = build_sources(env);
+        let services = env.services();
+        let owned = owned_ids(&sources, &services);
+        // Why: the composed root is what consumers are served, so it is what a
+        // version hashes — the baked tree alone would miss every bundled
+        // marketplace.
+        let root = env.active_services_root();
+        let versions = compute_marketplace_versions(&root, &services, &sources);
 
-    let mut tx = pool.begin().await?;
-    sqlx::query!("DELETE FROM service_owned_ids")
-        .execute(&mut *tx)
-        .await?;
-    sqlx::query!("DELETE FROM service_sources")
-        .execute(&mut *tx)
-        .await?;
-    insert_source(
-        &mut tx,
-        &SourceRow {
-            name: BASE_SOURCE,
-            kind: "base",
-            content_hash: sources.base.tree_hash.as_deref(),
-            digest: None,
-            version: Some(sources.base.version),
-            provenance: sources.base.provenance,
-        },
-    )
-    .await?;
-    for b in &sources.bundles {
+        let mut tx = self.pool.begin().await?;
+        sqlx::query!("DELETE FROM service_owned_ids")
+            .execute(&mut *tx)
+            .await?;
+        sqlx::query!("DELETE FROM service_sources")
+            .execute(&mut *tx)
+            .await?;
         insert_source(
             &mut tx,
             &SourceRow {
-                name: &b.owner_key,
-                kind: "bundle",
-                content_hash: b.content_hash.as_deref(),
-                digest: b.active_digest.as_deref(),
-                version: b.version.as_deref(),
+                name: BASE_SOURCE,
+                kind: "base",
+                content_hash: sources.base.tree_hash.as_deref(),
+                digest: None,
+                version: Some(sources.base.version),
                 provenance: sources.base.provenance,
             },
         )
         .await?;
-    }
-    for o in &owned {
-        sqlx::query!(
-            r"INSERT INTO service_owned_ids (kind, id, source, marketplace_id)
+        for b in &sources.bundles {
+            insert_source(
+                &mut tx,
+                &SourceRow {
+                    name: &b.owner_key,
+                    kind: "bundle",
+                    content_hash: b.content_hash.as_deref(),
+                    digest: b.active_digest.as_deref(),
+                    version: b.version.as_deref(),
+                    provenance: sources.base.provenance,
+                },
+            )
+            .await?;
+        }
+        for o in &owned {
+            sqlx::query!(
+                r"INSERT INTO service_owned_ids (kind, id, source, marketplace_id)
               VALUES ($1, $2, $3, $4)
               ON CONFLICT (kind, id) DO NOTHING",
-            o.kind,
-            o.id,
-            o.source,
-            o.marketplace.as_ref().map(MarketplaceId::as_str),
-        )
-        .execute(&mut *tx)
-        .await?;
+                o.kind,
+                o.id,
+                o.source,
+                o.marketplace.as_ref().map(MarketplaceId::as_str),
+            )
+            .execute(&mut *tx)
+            .await?;
+        }
+        tx.commit().await?;
+        let versions = self.record_marketplace_versions(&versions).await?;
+        Ok(SourcesRecorded {
+            sources: 1 + sources.bundles.len(),
+            owned_ids: owned.len(),
+            versions,
+        })
     }
-    tx.commit().await?;
-    let versions = record_marketplace_versions(pool, &versions).await?;
-    Ok(SourcesRecorded {
-        sources: 1 + sources.bundles.len(),
-        owned_ids: owned.len(),
-        versions,
-    })
 }
 
 struct SourceRow<'a> {

@@ -2,29 +2,33 @@
 
 use std::collections::HashMap;
 
-use sqlx::PgPool;
 use systemprompt::identifiers::{PluginId, UserId};
 
 use crate::error::{AdminError, AdminResult};
-use crate::repositories::secrets::secret_audit::{self, AuditLogRow};
-use crate::repositories::secrets::{secret_keys, secret_resolve};
+use crate::repositories::AdminRepositories;
+use crate::repositories::secrets::secret_audit::AuditLogRow;
 
 pub(crate) async fn create_resolution_token(
-    pool: &PgPool,
+    repos: &AdminRepositories,
     user_id: &UserId,
     plugin_id: &PluginId,
 ) -> AdminResult<String> {
-    let token = secret_resolve::create_resolution_token(pool, user_id, plugin_id).await?;
+    let token = repos
+        .secrets
+        .create_resolution_token(user_id, plugin_id)
+        .await?;
     Ok(token)
 }
 
 pub(crate) async fn resolve_secrets(
-    pool: &PgPool,
+    repos: &AdminRepositories,
     cipher: &dyn systemprompt::traits::MemberCipher,
     plugin_id: &PluginId,
     raw_token: &str,
 ) -> AdminResult<HashMap<String, String>> {
-    let (user_id, token_plugin_id) = secret_resolve::validate_and_consume_token(pool, raw_token)
+    let (user_id, token_plugin_id) = repos
+        .secrets
+        .validate_and_consume_token(raw_token)
         .await
         .map_err(|e| {
             tracing::warn!(error = %e, "Token validation failed");
@@ -35,29 +39,35 @@ pub(crate) async fn resolve_secrets(
         return Err(AdminError::Forbidden("Token plugin mismatch".to_owned()));
     }
 
-    let secrets =
-        secret_resolve::resolve_secrets_for_plugin(pool, &user_id, plugin_id, cipher).await?;
+    let secrets = repos
+        .secrets
+        .resolve_secrets_for_plugin(&user_id, plugin_id, cipher)
+        .await?;
     Ok(secrets)
 }
 
 pub(crate) async fn list_audit_log(
-    pool: &PgPool,
+    repos: &AdminRepositories,
     user_id: &UserId,
     plugin_id: &PluginId,
 ) -> AdminResult<Vec<AuditLogRow>> {
-    let rows = secret_audit::list_audit_log(pool, user_id, plugin_id).await?;
+    let rows = repos.secrets.list_audit_log(user_id, plugin_id).await?;
     Ok(rows)
 }
 
 pub(crate) async fn rotate_user_keys(
-    pool: &PgPool,
+    repos: &AdminRepositories,
     cipher: &dyn systemprompt::traits::MemberCipher,
     user_id: &UserId,
     plugin_id: &PluginId,
 ) -> AdminResult<()> {
-    secret_keys::rotate_user_dek(pool, user_id, cipher).await?;
+    repos.secrets.rotate_user_dek(user_id, cipher).await?;
 
-    if let Err(e) = secret_audit::insert_audit_entry(pool, user_id, plugin_id, "rotated").await {
+    if let Err(e) = repos
+        .secrets
+        .insert_audit_entry(user_id, plugin_id, "rotated")
+        .await
+    {
         tracing::warn!(error = %e, "Failed to insert secret audit log");
     }
     Ok(())

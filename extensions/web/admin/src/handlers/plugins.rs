@@ -3,20 +3,19 @@
 use axum::Json;
 use axum::extract::{Extension, State};
 use axum::response::{IntoResponse, Response};
-use sqlx::PgPool;
 use std::sync::Arc;
 
 use crate::env::AdminEnv;
 use crate::error::AdminResult;
 use crate::handlers::shared;
-use crate::repositories;
 use crate::types::UserContext;
 
 use super::responses::PluginsListResponse;
+use crate::repositories::AdminRepositories;
 
 pub(crate) async fn list_plugins_handler(
     Extension(env): Extension<AdminEnv>,
-    State(pool): State<Arc<PgPool>>,
+    State(repos): State<Arc<AdminRepositories>>,
     Extension(user_ctx): Extension<UserContext>,
 ) -> AdminResult<Response> {
     let services_path = shared::get_services_path(&env);
@@ -24,9 +23,9 @@ pub(crate) async fn list_plugins_handler(
     // `MarketplaceError::NotFound` means a *server-side* file is missing, not
     // that the collection the client asked for does not exist. Propagating it
     // would answer 404 on a list endpoint that is always present.
-    let plugins = repositories::marketplace::plugins::list_plugins_for_user(
+    let plugins = crate::repositories::marketplace::plugins::list_plugins_for_user(
         &env,
-        &pool,
+        &repos,
         &services_path,
         &user_ctx.user_id,
     )

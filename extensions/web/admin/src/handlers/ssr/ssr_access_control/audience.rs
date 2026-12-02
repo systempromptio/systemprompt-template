@@ -15,7 +15,6 @@ use crate::env::AdminEnv;
 
 use std::collections::HashMap;
 
-use sqlx::PgPool;
 
 use super::audience_filter::{self, Narrowed};
 use super::audience_focus;
@@ -25,9 +24,9 @@ use super::view::{
 };
 use crate::handlers::ssr::entity_kind::{entity_kind_label, entity_kind_plural, entity_kind_rank};
 use crate::repositories;
+use crate::repositories::AdminRepositories;
 use crate::repositories::users::access_control::{
-    MatrixSubject, SectionInput, group_subject, project_subject, resolve_subject_matrices,
-    role_subject,
+    MatrixSubject, SectionInput, group_subject, project_subject, role_subject,
 };
 use crate::types::Role;
 
@@ -75,14 +74,16 @@ fn column(subject: &str, label: String, kind: &'static str) -> AcAudienceColumnV
 
 // Why: roles first as the baseline every person carries, then groups (where
 // entitlement is granted here), then projects (the narrowest band).
-pub(super) async fn audience(pool: &PgPool) -> Audience {
+pub(super) async fn audience(repos: &AdminRepositories) -> Audience {
     let mut subjects = Vec::new();
     let mut columns = Vec::new();
     for role in Role::ALL {
         subjects.push(role_subject(role.as_str()));
         columns.push(column(role.as_str(), role.as_str().to_owned(), "role"));
     }
-    let groups = repositories::groups::crud::list_group_summaries(pool)
+    let groups = repos
+        .groups
+        .list_group_summaries()
         .await
         .inspect_err(|e| tracing::warn!(error = %e, "access-control: group listing failed"))
         .unwrap_or_default();
@@ -90,7 +91,9 @@ pub(super) async fn audience(pool: &PgPool) -> Audience {
         subjects.push(group_subject(group.id.as_str()));
         columns.push(column(group.id.as_str(), group.name, "group"));
     }
-    let projects = repositories::projects::crud::list_project_summaries(pool)
+    let projects = repos
+        .projects
+        .list_project_summaries()
         .await
         .inspect_err(|e| tracing::warn!(error = %e, "access-control: project listing failed"))
         .unwrap_or_default();
@@ -250,7 +253,7 @@ fn row_groups(rows: Vec<AcAudienceRowView>) -> Vec<AcAudienceRowGroupView> {
 
 pub(super) async fn grid(
     env: &AdminEnv,
-    pool: &PgPool,
+    repos: &AdminRepositories,
     audience: Audience,
     sections: &[SectionInput],
     inputs: super::TabInputs<'_>,
@@ -259,7 +262,9 @@ pub(super) async fn grid(
     if audience.subjects.is_empty() || sections.is_empty() {
         return AudienceGridView::default();
     }
-    let resolved = resolve_subject_matrices(env, pool, &audience.subjects, sections)
+    let resolved = repos
+        .users
+        .resolve_subject_matrices(env, &audience.subjects, sections)
         .await
         .inspect_err(|e| tracing::warn!(error = %e, "access-control: audience grid failed"))
         .unwrap_or_default();

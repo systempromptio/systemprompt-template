@@ -5,9 +5,7 @@
 //! second run with a freshly minted `id` must update rather than insert. That
 //! asymmetry is the whole reason this function has its own tests.
 
-use systemprompt_web_admin::repositories::analytics::content_rollup::{
-    UpsertMetricsParams, upsert_metrics,
-};
+use systemprompt_web_admin::repositories::analytics::content_rollup::UpsertMetricsParams;
 
 use crate::analytics_content_rollup::insert_content;
 use template_test_common::TempDb;
@@ -18,12 +16,13 @@ async fn upsert_metrics_inserts_then_overwrites_the_row_for_a_content_id() {
     let Some(db) = TempDb::create().await else {
         return;
     };
+    let repos = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool);
     let content_id = unique("content");
     insert_content(&db.pool, &content_id, &unique("slug"), "blog").await;
 
-    upsert_metrics(
-        &db.pool,
-        &UpsertMetricsParams {
+    repos
+        .analytics
+        .upsert_metrics(&UpsertMetricsParams {
             id: &unique("metric"),
             content_id: &content_id,
             total_views: 10,
@@ -32,14 +31,13 @@ async fn upsert_metrics_inserts_then_overwrites_the_row_for_a_content_id() {
             views_7d: 6,
             views_30d: 9,
             trend_direction: "up",
-        },
-    )
-    .await
-    .expect("insert metrics");
+        })
+        .await
+        .expect("insert metrics");
 
-    upsert_metrics(
-        &db.pool,
-        &UpsertMetricsParams {
+    repos
+        .analytics
+        .upsert_metrics(&UpsertMetricsParams {
             id: &unique("metric"),
             content_id: &content_id,
             total_views: 20,
@@ -48,10 +46,9 @@ async fn upsert_metrics_inserts_then_overwrites_the_row_for_a_content_id() {
             views_7d: 11,
             views_30d: 18,
             trend_direction: "down",
-        },
-    )
-    .await
-    .expect("update metrics");
+        })
+        .await
+        .expect("update metrics");
 
     let row: (i64, i32, String) = sqlx::query_as(
         "SELECT COUNT(*) OVER ()::bigint, total_views, trend_direction
@@ -74,9 +71,9 @@ async fn upsert_metrics_rejects_a_content_id_with_no_markdown_row() {
         return;
     };
 
-    let result = upsert_metrics(
-        &db.pool,
-        &UpsertMetricsParams {
+    let result = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool)
+        .analytics
+        .upsert_metrics(&UpsertMetricsParams {
             id: &unique("metric"),
             content_id: &unique("missing"),
             total_views: 1,
@@ -85,9 +82,8 @@ async fn upsert_metrics_rejects_a_content_id_with_no_markdown_row() {
             views_7d: 1,
             views_30d: 1,
             trend_direction: "flat",
-        },
-    )
-    .await;
+        })
+        .await;
 
     assert!(result.is_err(), "content_id carries a foreign key");
     db.cleanup().await;

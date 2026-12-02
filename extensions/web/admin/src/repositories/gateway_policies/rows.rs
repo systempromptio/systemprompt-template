@@ -8,11 +8,11 @@
 
 use chrono::{DateTime, Utc};
 use serde::Serialize;
-use sqlx::PgPool;
 use systemprompt::gateway::GatewayPolicySpec;
 use systemprompt::identifiers::AiGatewayPolicyId;
 
 use crate::error::{AdminError, AdminResult};
+use crate::repositories::GatewayPoliciesRepository;
 
 #[derive(Debug, Clone, Serialize)]
 pub struct PolicyRow {
@@ -49,40 +49,31 @@ fn parse_row(
     }
 }
 
-pub async fn list_policies(pool: &PgPool) -> Result<Vec<PolicyRow>, sqlx::Error> {
-    let rows = sqlx::query!(
-        r"SELECT name, spec, enabled, priority, updated_at
+impl GatewayPoliciesRepository {
+    pub async fn list_policies(&self) -> Result<Vec<PolicyRow>, sqlx::Error> {
+        let rows = sqlx::query!(
+            r"SELECT name, spec, enabled, priority, updated_at
             FROM ai_gateway_policies
            ORDER BY priority ASC, name ASC"
-    )
-    .fetch_all(pool)
-    .await?;
-    Ok(rows
-        .into_iter()
-        .filter_map(|r| parse_row(r.name, r.spec, r.enabled, r.priority, r.updated_at))
-        .collect())
-}
+        )
+        .fetch_all(&self.pool)
+        .await?;
+        Ok(rows
+            .into_iter()
+            .filter_map(|r| parse_row(r.name, r.spec, r.enabled, r.priority, r.updated_at))
+            .collect())
+    }
 
-pub async fn count_policies(pool: &PgPool) -> Result<i64, sqlx::Error> {
-    sqlx::query_scalar!(r#"SELECT COUNT(*) AS "count!" FROM ai_gateway_policies"#)
-        .fetch_one(pool)
-        .await
-}
+    pub async fn count_policies(&self) -> Result<i64, sqlx::Error> {
+        sqlx::query_scalar!(r#"SELECT COUNT(*) AS "count!" FROM ai_gateway_policies"#)
+            .fetch_one(&self.pool)
+            .await
+    }
 
-/// One policy to write: the same upsert core's loader performs, keyed on
-/// the name, so an edit and a sync apply land on the same row.
-#[derive(Debug, Clone)]
-pub struct PolicyWrite<'a> {
-    pub name: &'a str,
-    pub spec: &'a GatewayPolicySpec,
-    pub enabled: bool,
-    pub priority: i32,
-}
-
-pub async fn upsert_policy(pool: &PgPool, write: &PolicyWrite<'_>) -> AdminResult<()> {
-    let spec = serde_json::to_value(write.spec).map_err(AdminError::internal)?;
-    let id = AiGatewayPolicyId::generate();
-    sqlx::query!(
+    pub async fn upsert_policy(&self, write: &PolicyWrite<'_>) -> AdminResult<()> {
+        let spec = serde_json::to_value(write.spec).map_err(AdminError::internal)?;
+        let id = AiGatewayPolicyId::generate();
+        sqlx::query!(
         r"INSERT INTO ai_gateway_policies (id, name, spec, enabled, priority, created_at, updated_at)
           VALUES ($1, $2, $3, $4, $5, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
           ON CONFLICT (name) DO UPDATE
@@ -96,17 +87,30 @@ pub async fn upsert_policy(pool: &PgPool, write: &PolicyWrite<'_>) -> AdminResul
         write.enabled,
         write.priority
     )
-    .execute(pool)
+    .execute(&self.pool)
     .await?;
-    Ok(())
+        Ok(())
+    }
+
+    pub async fn delete_policy(&self, name: &str) -> Result<u64, sqlx::Error> {
+        let done = sqlx::query!("DELETE FROM ai_gateway_policies WHERE name = $1", name)
+            .execute(&self.pool)
+            .await?;
+        Ok(done.rows_affected())
+    }
 }
 
-pub async fn delete_policy(pool: &PgPool, name: &str) -> Result<u64, sqlx::Error> {
-    let done = sqlx::query!("DELETE FROM ai_gateway_policies WHERE name = $1", name)
-        .execute(pool)
-        .await?;
-    Ok(done.rows_affected())
+
+/// One policy to write: the same upsert core's loader performs, keyed on
+/// the name, so an edit and a sync apply land on the same row.
+#[derive(Debug, Clone)]
+pub struct PolicyWrite<'a> {
+    pub name: &'a str,
+    pub spec: &'a GatewayPolicySpec,
+    pub enabled: bool,
+    pub priority: i32,
 }
+
 
 // Why: Core's merge: enabled rows in `(priority, name)` order, each non-empty
 // section replacing the one before it, so the highest-priority row wins a

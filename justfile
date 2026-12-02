@@ -165,7 +165,7 @@ _test-integration-uncoordinated:
     set -euo pipefail
     SYSTEMPROMPT_TEST_DATABASE_URL="$(bash scripts/test-db-url.sh)"
     export SYSTEMPROMPT_TEST_DATABASE_URL
-    cargo nextest run --locked --no-fail-fast --manifest-path tests/Cargo.toml --workspace -E 'package(mcp-integration-tests) | package(web-integration-tests) | package(admin-db-core-tests) | package(admin-db-config-tests) | package(gateway-integration-tests) | package(schema-upgrade-tests)'
+    cargo nextest run --locked --no-fail-fast --manifest-path tests/Cargo.toml --workspace -E 'package(web-integration-tests) | package(admin-db-core-tests) | package(admin-db-config-tests) | package(gateway-integration-tests) | package(schema-upgrade-tests)'
 
 # HTTP contract suite: drives every admin route under three principals and
 # diffs the result against tests/contract/admin/baseline.txt. Same throwaway-
@@ -617,7 +617,7 @@ prepare:
     # `SQLX_OFFLINE=true cargo check --all-targets` passes with them deleted.
     # Leaving them on disk committed a duplicate copy of the root cache, which
     # is why a routine prepare showed up as a large unrelated diff.
-    EXTENSION_DIRS="extensions/web extensions/mcp/shared extensions/mcp/systemprompt"
+    EXTENSION_DIRS="extensions/web extensions/mcp/systemprompt"
     for dir in $EXTENSION_DIRS; do
         if [ -f "{{justfile_directory()}}/$dir/Cargo.toml" ]; then
             # Skip crates with no sqlx dependency — prepare would only

@@ -10,7 +10,7 @@ use std::sync::{Arc, OnceLock};
 
 use systemprompt::identifiers::SessionId;
 use systemprompt::models::auth::{DynRequestAuthenticator, JwtAudience, Permission};
-pub use template_test_common::auth::Grant;
+pub(crate) use template_test_common::auth::Grant;
 use template_test_common::auth::StubAuthenticator;
 
 fn stub() -> &'static StubAuthenticator {
@@ -18,29 +18,29 @@ fn stub() -> &'static StubAuthenticator {
     STUB.get_or_init(StubAuthenticator::default)
 }
 
-pub fn issue(grant: &Grant<'_>) -> String {
+pub(crate) fn issue(grant: &Grant<'_>) -> String {
     stub().issue(grant)
 }
 
-pub fn session_of(token: &str) -> SessionId {
+pub(crate) fn session_of(token: &str) -> SessionId {
     stub().session_of(token)
 }
 
-pub fn authenticator() -> DynRequestAuthenticator {
+pub(crate) fn authenticator() -> DynRequestAuthenticator {
     Arc::new(stub().clone())
 }
 
 // The hook endpoints validate against `aud=hook`, which no session token in
 // [`crate::principal`] carries, so a case can also mint the *wrong* token on
 // purpose and prove the validator rejects it.
-pub struct TokenSpec<'a> {
+pub(crate) struct TokenSpec<'a> {
     pub subject: &'a str,
     pub audiences: Vec<JwtAudience>,
     pub scopes: Vec<Permission>,
 }
 
 impl<'a> TokenSpec<'a> {
-    pub fn hook(subject: &'a str) -> Self {
+    pub(crate) fn hook(subject: &'a str) -> Self {
         Self {
             subject,
             audiences: vec![JwtAudience::Hook],
@@ -50,7 +50,7 @@ impl<'a> TokenSpec<'a> {
 
     // `validate_plugin_jwt` checks the audience and nothing else, and the
     // resource audience is one no minter in core produces.
-    pub fn plugin(subject: &'a str) -> Self {
+    pub(crate) fn plugin(subject: &'a str) -> Self {
         Self {
             subject,
             audiences: vec![JwtAudience::Resource("plugin".to_owned())],
@@ -59,7 +59,7 @@ impl<'a> TokenSpec<'a> {
     }
 }
 
-pub fn mint(spec: &TokenSpec<'_>) -> String {
+pub(crate) fn mint(spec: &TokenSpec<'_>) -> String {
     issue(&Grant {
         subject: spec.subject,
         email: "hook@contract.test",

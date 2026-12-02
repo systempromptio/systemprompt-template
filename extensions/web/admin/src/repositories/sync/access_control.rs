@@ -19,14 +19,13 @@
 use crate::env::AdminEnv;
 
 use async_trait::async_trait;
-use sqlx::PgPool;
 
 use super::access_control_rows::{awaiting_rows, rows};
 use super::plane::{
     ActionCounts, ApplyBy, ApplyOutcome, DeclarationSource, DriftKpi, EntityScope, Export,
     PlaneDrift, SyncPlane,
 };
-use super::state::{Applied, AppliedFrom, record_applied, record_declared};
+use super::state::{Applied, AppliedFrom};
 use crate::error::{AdminError, AdminResult};
 use crate::repositories::access_control::declared::DeclaredSet;
 use crate::repositories::access_control::declared_load::{
@@ -34,12 +33,11 @@ use crate::repositories::access_control::declared_load::{
 };
 use crate::repositories::access_control::drift::{DriftCounts, DriftReport, compute_drift};
 use crate::repositories::access_control::export::render_export;
-use crate::repositories::access_control::rules::{
-    count_band_rules, list_band_rules, list_entity_defaults,
-};
-use crate::repositories::access_control::sync::{apply_sync, apply_sync_scoped};
+use crate::repositories::access_control::rules::{list_band_rules, list_entity_defaults};
+
 use crate::repositories::config::gateway::registered_routes_from_services;
 use crate::repositories::config::rules_yaml_loader::{RULES_FILE, parse_rules_doc};
+use crate::repositories::{AdminRepositories, SyncRepository};
 
 pub const PLANE_ID: &str = "access_control";
 
@@ -69,10 +67,12 @@ pub async fn declared_from(
     loaded.map_err(|source| AdminError::invalid("rules.yaml could not be loaded", source))
 }
 
-pub async fn drift_now(pool: &PgPool, declared: &DeclaredSet) -> AdminResult<DriftReport> {
-    let rules = list_band_rules(pool).await?;
-    let entities = list_entity_defaults(pool).await?;
-    Ok(compute_drift(declared, &rules, &entities))
+impl SyncRepository {
+    pub async fn acl_drift_now(&self, declared: &DeclaredSet) -> AdminResult<DriftReport> {
+        let rules = list_band_rules(&self.pool).await?;
+        let entities = list_entity_defaults(&self.pool).await?;
+        Ok(compute_drift(declared, &rules, &entities))
+    }
 }
 
 #[must_use]
@@ -145,22 +145,21 @@ impl AccessControlPlane {
     async fn record(
         &self,
         env: &AdminEnv,
-        pool: &PgPool,
+        repos: &AdminRepositories,
         declared: &DeclaredSet,
         by: ApplyBy<'_>,
     ) -> AdminResult<()> {
         let ApplyBy { mode, actor } = by;
-        record_applied(
-            pool,
-            &Applied {
+        repos
+            .sync
+            .record_applied(&Applied {
                 plane: PLANE_ID,
                 declared_hash: &declared.declared_hash(),
                 mode: actor.recorded_mode(mode),
                 actor: actor.as_str(),
                 from: applied_from(env),
-            },
-        )
-        .await?;
+            })
+            .await?;
         Ok(())
     }
 }
@@ -187,28 +186,28 @@ impl SyncPlane for AccessControlPlane {
         "access_control"
     }
 
-    async fn drift(&self, env: &AdminEnv, pool: &PgPool) -> AdminResult<PlaneDrift> {
-        self.drift_from(env, pool, DeclarationSource::Disk).await
+    async fn drift(&self, env: &AdminEnv, repos: &AdminRepositories) -> AdminResult<PlaneDrift> {
+        self.drift_from(env, repos, DeclarationSource::Disk).await
     }
 
     async fn drift_from(
         &self,
         env: &AdminEnv,
-        pool: &PgPool,
+        repos: &AdminRepositories,
         from: DeclarationSource<'_>,
     ) -> AdminResult<PlaneDrift> {
-        let in_db = usize::try_from(count_band_rules(pool).await?).unwrap_or(0);
+        let in_db = usize::try_from(repos.access_control.count_band_rules().await?).unwrap_or(0);
         let declared = match declared_from(env, from).await {
             Ok(d) => d,
             Err(e) => return Ok(unreadable_declaration(in_db, &e)),
         };
         let declared_hash = declared.declared_hash();
         if from.is_disk() {
-            record_declared(pool, PLANE_ID, &declared_hash).await?;
+            repos.sync.record_declared(PLANE_ID, &declared_hash).await?;
         }
-        let report = drift_now(pool, &declared).await?;
+        let report = repos.sync.acl_drift_now(&declared).await?;
         if from.is_disk() {
-            super::attention::reviews_for(pool, &report).await?;
+            repos.sync.reviews_for(&report).await?;
         }
         let counts = report.counts();
         let mut rows = rows(&report);
@@ -229,44 +228,51 @@ impl SyncPlane for AccessControlPlane {
     async fn apply(
         &self,
         env: &AdminEnv,
-        pool: &PgPool,
+        repos: &AdminRepositories,
         by: ApplyBy<'_>,
     ) -> AdminResult<ApplyOutcome> {
-        self.apply_from(env, pool, by, DeclarationSource::Disk)
+        self.apply_from(env, repos, by, DeclarationSource::Disk)
             .await
     }
 
     async fn apply_scoped(
         &self,
         env: &AdminEnv,
-        pool: &PgPool,
+        repos: &AdminRepositories,
         by: ApplyBy<'_>,
         scope: EntityScope<'_>,
     ) -> AdminResult<ApplyOutcome> {
         let ApplyBy { mode, .. } = by;
         let declared = declared_now(env).await?;
-        let outcome = apply_sync_scoped(pool, &declared, mode, scope).await?;
-        self.record(env, pool, &declared, by).await?;
+        let outcome = repos
+            .access_control
+            .apply_sync_scoped(&declared, mode, scope)
+            .await?;
+        self.record(env, repos, &declared, by).await?;
         Ok(outcome)
     }
 
     async fn apply_from(
         &self,
         env: &AdminEnv,
-        pool: &PgPool,
+        repos: &AdminRepositories,
         by: ApplyBy<'_>,
         from: DeclarationSource<'_>,
     ) -> AdminResult<ApplyOutcome> {
         let ApplyBy { mode, .. } = by;
         let declared = declared_from(env, from).await?;
-        let outcome = apply_sync(pool, &declared, mode).await?;
-        self.record(env, pool, &declared, by).await?;
+        let outcome = repos.access_control.apply_sync(&declared, mode).await?;
+        self.record(env, repos, &declared, by).await?;
         Ok(outcome)
     }
 
-    async fn export(&self, env: &AdminEnv, pool: &PgPool) -> AdminResult<Option<Export>> {
-        let rules = list_band_rules(pool).await?;
-        let entities = list_entity_defaults(pool).await?;
+    async fn export(
+        &self,
+        env: &AdminEnv,
+        repos: &AdminRepositories,
+    ) -> AdminResult<Option<Export>> {
+        let rules = repos.access_control.list_band_rules().await?;
+        let entities = repos.access_control.list_entity_defaults().await?;
         let owners_or_none_when_unreadable = declared_now(env)
             .await
             .map(|d| d.owners)

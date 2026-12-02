@@ -1,6 +1,6 @@
 //! Per-tool usage rollups.
 
-use sqlx::PgPool;
+use crate::repositories::AnalyticsRepository;
 
 #[derive(Debug, Clone)]
 pub struct ToolRow {
@@ -10,8 +10,9 @@ pub struct ToolRow {
     pub sessions: i64,
 }
 
-pub async fn list_tools(pool: &PgPool) -> Result<Vec<ToolRow>, sqlx::Error> {
-    sqlx::query_as!(
+impl AnalyticsRepository {
+    pub async fn list_tools(&self) -> Result<Vec<ToolRow>, sqlx::Error> {
+        sqlx::query_as!(
         ToolRow,
         r#"SELECT
             tool_name AS "tool_name!",
@@ -25,6 +26,7 @@ pub async fn list_tools(pool: &PgPool) -> Result<Vec<ToolRow>, sqlx::Error> {
           ORDER BY COUNT(*) DESC
           LIMIT 50"#,
     )
-    .fetch_all(pool)
+    .fetch_all(&self.pool)
     .await
+    }
 }

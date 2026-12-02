@@ -14,6 +14,8 @@
 //! every page this shell offers them would refuse them anyway, so a 403 here
 //! would be a dead end where a redirect is a door.
 
+use crate::repositories::AdminRepositories;
+
 mod data;
 #[cfg(feature = "gateway")]
 mod kpis_view;
@@ -28,7 +30,6 @@ use axum::extract::{Extension, State};
 use axum::response::{IntoResponse, Redirect, Response};
 #[cfg(feature = "gateway")]
 use serde::Deserialize;
-use sqlx::PgPool;
 
 use crate::dashboard::HomeCardView;
 use crate::error::AdminHtmlResult;
@@ -60,7 +61,7 @@ pub(crate) async fn overview_page(
     Extension(user_ctx): Extension<UserContext>,
     Extension(mkt_ctx): Extension<MarketplaceContext>,
     Extension(engine): Extension<AdminTemplateEngine>,
-    State(pool): State<Arc<PgPool>>,
+    State(repos): State<Arc<AdminRepositories>>,
     #[cfg(feature = "gateway")] Query(query): Query<OverviewQuery>,
 ) -> AdminHtmlResult<Response> {
     if !user_ctx.is_console {
@@ -74,10 +75,10 @@ pub(crate) async fn overview_page(
     #[cfg(feature = "gateway")]
     let page = {
         let range = OverviewRange::from_query(query.preset.as_deref());
-        view::overview_page(range, &data::load_overview(&pool, range).await)
+        view::overview_page(range, &data::load_overview(&repos, range).await)
     };
     #[cfg(not(feature = "gateway"))]
-    let page = view::overview_page(&data::load_overview(&pool).await);
+    let page = view::overview_page(&data::load_overview(&repos).await);
     let page = OverviewWithHome {
         page,
         home: dashboard.home(),

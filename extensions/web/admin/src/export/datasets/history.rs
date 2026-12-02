@@ -53,7 +53,7 @@ fn row(r: &HistoryItem) -> Vec<Cell> {
 
 async fn load(ctx: &ExportContext<'_>, view: HistoryView) -> AdminResult<Table> {
     let (rows, total) = export_rows(
-        ctx.pool,
+        ctx.repos,
         ctx.user,
         ExportRequest {
             query: ctx.query()?,

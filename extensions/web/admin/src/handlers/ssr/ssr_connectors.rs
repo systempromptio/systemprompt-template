@@ -10,13 +10,13 @@ use std::sync::Arc;
 use axum::extract::{Extension, State};
 use axum::response::Response;
 use serde::Serialize;
-use sqlx::PgPool;
 use systemprompt::identifiers::UserId;
 
 use super::ssr_connectors_cards::{ATTENTION, ConnectorCardView, card};
 use crate::error::AdminHtmlResult;
 use crate::handlers::ssr::ssr_helpers::render_typed_page;
 use crate::handlers::ssr::types::BreadcrumbView;
+use crate::repositories::AdminRepositories;
 use crate::services::connector_accounts::{Connection, get_connections};
 use crate::templates::AdminTemplateEngine;
 use crate::types::{MarketplaceContext, UserContext};
@@ -160,9 +160,9 @@ pub(crate) async fn connectors_page(
     Extension(user_ctx): Extension<UserContext>,
     Extension(mkt_ctx): Extension<MarketplaceContext>,
     Extension(engine): Extension<AdminTemplateEngine>,
-    State(pool): State<Arc<PgPool>>,
+    State(repos): State<Arc<AdminRepositories>>,
 ) -> AdminHtmlResult<Response> {
-    let snapshot = get_connections(&pool, &env.services(), &user_ctx.user_id).await?;
+    let snapshot = get_connections(&repos, &env.services(), &user_ctx.user_id).await?;
     let connections = snapshot.connections;
     let view = ConnectorsPageView {
         page: "connectors",

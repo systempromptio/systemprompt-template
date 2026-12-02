@@ -8,26 +8,23 @@
 
 use std::sync::Arc;
 
-use sqlx::PgPool;
 
 #[cfg(feature = "gateway")]
 use crate::repositories::analytics::site::SiteScope;
 #[cfg(feature = "gateway")]
-use crate::repositories::analytics::site::models::{ModelStatsRow, list_model_stats};
+use crate::repositories::analytics::site::models::ModelStatsRow;
 #[cfg(feature = "gateway")]
 use crate::repositories::overview::kpis::OverviewKpis;
-use crate::repositories::overview::queues;
 #[cfg(feature = "gateway")]
 use crate::repositories::overview::queues::UsageAnomalyRow;
 #[cfg(feature = "gateway")]
 use crate::repositories::overview::scopes::ScopeCostRow;
 #[cfg(feature = "gateway")]
-use crate::repositories::overview::{kpis, scopes, series};
-#[cfg(feature = "gateway")]
 use crate::repositories::scope::{ScopeKind, SubjectScope};
 
 #[cfg(feature = "gateway")]
 use super::view::OverviewRange;
+use crate::repositories::AdminRepositories;
 
 // Why: how many containers each leaderboard carries. Five is what fits beside
 // the other board without either one scrolling.
@@ -64,10 +61,13 @@ pub(super) struct OverviewUsageData {
 }
 
 #[cfg(feature = "gateway")]
-pub(super) async fn load_overview(pool: &Arc<PgPool>, range: OverviewRange) -> OverviewData {
+pub(super) async fn load_overview(
+    repos: &Arc<AdminRepositories>,
+    range: OverviewRange,
+) -> OverviewData {
     let (pending_approvals, usage) = tokio::join!(
-        queues::count_pending_approvals(pool),
-        load_usage(pool, range),
+        repos.overview.count_pending_approvals(),
+        load_usage(repos, range),
     );
     OverviewData {
         pending_approvals,
@@ -76,25 +76,29 @@ pub(super) async fn load_overview(pool: &Arc<PgPool>, range: OverviewRange) -> O
 }
 
 #[cfg(not(feature = "gateway"))]
-pub(super) async fn load_overview(pool: &Arc<PgPool>) -> OverviewData {
+pub(super) async fn load_overview(repos: &Arc<AdminRepositories>) -> OverviewData {
     OverviewData {
-        pending_approvals: queues::count_pending_approvals(pool).await,
+        pending_approvals: repos.overview.count_pending_approvals().await,
     }
 }
 
 #[cfg(feature = "gateway")]
-async fn load_usage(pool: &Arc<PgPool>, range: OverviewRange) -> OverviewUsageData {
+async fn load_usage(repos: &Arc<AdminRepositories>, range: OverviewRange) -> OverviewUsageData {
     let window = range.time_range();
     // Why: the overview is instance-wide, so the model board reads the same
     // unscoped window every tile above it reads.
     let scope = SiteScope::new(SubjectScope::All);
     let (kpis, buckets, anomalies, projects, groups, models) = tokio::join!(
-        kpis::get_overview_kpis(pool, window),
-        series::list_request_buckets(pool, window),
-        queues::list_open_anomalies(pool, TOP_ANOMALIES),
-        scopes::list_top_scopes_by_cost(pool, ScopeKind::Project, window, TOP_SCOPES),
-        scopes::list_top_scopes_by_cost(pool, ScopeKind::Group, window, TOP_SCOPES),
-        list_model_stats(pool, window, &scope),
+        repos.overview.get_overview_kpis(window),
+        repos.overview.list_request_buckets(window),
+        repos.overview.list_open_anomalies(TOP_ANOMALIES),
+        repos
+            .overview
+            .list_top_scopes_by_cost(ScopeKind::Project, window, TOP_SCOPES),
+        repos
+            .overview
+            .list_top_scopes_by_cost(ScopeKind::Group, window, TOP_SCOPES),
+        repos.analytics.list_model_stats(window, &scope),
     );
     OverviewUsageData {
         kpis,

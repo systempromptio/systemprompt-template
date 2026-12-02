@@ -14,76 +14,81 @@
 //! Everything happens in one transaction that re-reads the tables first, so
 //! the picture it acts on is the one it commits against.
 
-use sqlx::{PgPool, Postgres, Transaction};
+use sqlx::{Postgres, Transaction};
 use systemprompt::governance::authz::SERVICES_SOURCE as YAML_SOURCE;
 
 use super::declared::{DeclaredEntity, DeclaredRule, DeclaredSet};
 use super::drift::{DriftReport, compute_drift};
 use super::rules::{list_band_rules, list_entity_defaults};
 use super::validity::set_rule_validity;
+use crate::repositories::AclRepository;
 pub use crate::repositories::sync::plane::{ApplyOutcome, EntityScope, SyncMode};
 
 // Why: the `source` stamped on entity rows this module writes.
 pub const RULES_SOURCE: &str = "code:services/access-control/rules.yaml";
 
-pub async fn apply_sync(
-    pool: &PgPool,
-    declared: &DeclaredSet,
-    mode: SyncMode,
-) -> Result<ApplyOutcome, sqlx::Error> {
-    apply_sync_scoped(pool, declared, mode, EntityScope::All).await
-}
-
-// Why: both sides of the diff are narrowed to the scope before drift is
-// computed, so an overwrite scoped to one marketplace cannot see — let alone
-// delete — a row on any other entity as an orphan.
-pub async fn apply_sync_scoped(
-    pool: &PgPool,
-    declared: &DeclaredSet,
-    mode: SyncMode,
-    scope: EntityScope<'_>,
-) -> Result<ApplyOutcome, sqlx::Error> {
-    let mut tx = pool.begin().await?;
-    let rules: Vec<_> = list_band_rules(&mut *tx)
-        .await?
-        .into_iter()
-        .filter(|r| scope.admits(&r.entity_type, &r.entity_id))
-        .collect();
-    let entities: Vec<_> = list_entity_defaults(&mut *tx)
-        .await?
-        .into_iter()
-        .filter(|e| scope.admits(&e.entity_type, &e.entity_id))
-        .collect();
-    let declared = scoped_declared(declared, scope);
-    let declared = &declared;
-    let drift = compute_drift(declared, &rules, &entities);
-
-    let mut outcome = ApplyOutcome::default();
-    for entity in &drift.entities_missing {
-        upsert_entity(&mut tx, entity).await?;
-        outcome.entities_inserted += 1;
+impl AclRepository {
+    pub async fn apply_sync(
+        &self,
+        declared: &DeclaredSet,
+        mode: SyncMode,
+    ) -> Result<ApplyOutcome, sqlx::Error> {
+        self.apply_sync_scoped(declared, mode, EntityScope::All)
+            .await
     }
-    if mode == SyncMode::Overwrite {
-        for changed in &drift.default_changed {
-            let entity =
-                &declared.entities[&(changed.entity_type.clone(), changed.entity_id.clone())];
+
+    // Why: both sides of the diff are narrowed to the scope before drift is
+    // computed, so an overwrite scoped to one marketplace cannot see — let alone
+    // delete — a row on any other entity as an orphan.
+    pub async fn apply_sync_scoped(
+        &self,
+        declared: &DeclaredSet,
+        mode: SyncMode,
+        scope: EntityScope<'_>,
+    ) -> Result<ApplyOutcome, sqlx::Error> {
+        let mut tx = self.pool.begin().await?;
+        let rules: Vec<_> = list_band_rules(&mut *tx)
+            .await?
+            .into_iter()
+            .filter(|r| scope.admits(&r.entity_type, &r.entity_id))
+            .collect();
+        let entities: Vec<_> = list_entity_defaults(&mut *tx)
+            .await?
+            .into_iter()
+            .filter(|e| scope.admits(&e.entity_type, &e.entity_id))
+            .collect();
+        let declared = scoped_declared(declared, scope);
+        let declared = &declared;
+        let drift = compute_drift(declared, &rules, &entities);
+
+        let mut outcome = ApplyOutcome::default();
+        for entity in &drift.entities_missing {
             upsert_entity(&mut tx, entity).await?;
-            outcome.entities_updated += 1;
+            outcome.entities_inserted += 1;
         }
-    }
-    for rule in &drift.missing_in_db {
-        insert_rule(&mut tx, rule).await?;
-        outcome.inserted += 1;
-    }
-    if mode == SyncMode::Overwrite {
-        outcome.updated = update_changed(&mut tx, &drift).await?;
-        outcome.deleted = delete_retired_orphans(&mut tx, &drift).await?;
-        outcome.entities_retired = retire_entities(&mut tx, declared, &entities).await?;
-    }
+        if mode == SyncMode::Overwrite {
+            for changed in &drift.default_changed {
+                let entity =
+                    &declared.entities[&(changed.entity_type.clone(), changed.entity_id.clone())];
+                upsert_entity(&mut tx, entity).await?;
+                outcome.entities_updated += 1;
+            }
+        }
+        for rule in &drift.missing_in_db {
+            insert_rule(&mut tx, rule).await?;
+            outcome.inserted += 1;
+        }
+        if mode == SyncMode::Overwrite {
+            outcome.updated = update_changed(&mut tx, &drift).await?;
+            outcome.deleted = delete_retired_orphans(&mut tx, &drift).await?;
+            outcome.entities_retired = retire_entities(&mut tx, declared, &entities).await?;
+        }
 
-    tx.commit().await?;
-    Ok(outcome)
+        tx.commit().await?;
+        Ok(outcome)
+    }
 }
+
 
 // Why: a scoped apply reads the file's declaration for the admitted entities
 // alone; `awaiting` and `owners` are decoration the write never reads.

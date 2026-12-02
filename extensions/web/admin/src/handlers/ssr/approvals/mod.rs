@@ -15,14 +15,12 @@ use std::sync::Arc;
 use axum::extract::{Extension, Query, State};
 use axum::response::Response;
 use serde::{Deserialize, Serialize};
-use sqlx::PgPool;
 
 use crate::error::{AdminError, AdminHtmlResult};
 use crate::handlers::ssr::list_view::{PageWindow, Pagination, SelectOptionView};
 use crate::handlers::ssr::types::BreadcrumbView;
-use crate::repositories::governance::approvals::{
-    ApprovalStats, get_approval_stats, list_approvals_paged,
-};
+use crate::repositories::AdminRepositories;
+use crate::repositories::governance::approvals::ApprovalStats;
 use crate::templates::AdminTemplateEngine;
 use crate::types::{MarketplaceContext, UserContext};
 
@@ -77,7 +75,7 @@ pub(crate) async fn approvals_page(
     Extension(user_ctx): Extension<UserContext>,
     Extension(mkt_ctx): Extension<MarketplaceContext>,
     Extension(engine): Extension<AdminTemplateEngine>,
-    State(pool): State<Arc<PgPool>>,
+    State(repos): State<Arc<AdminRepositories>>,
     Query(query): Query<ApprovalsQuery>,
 ) -> AdminHtmlResult<Response> {
     if !user_ctx.is_console {
@@ -91,17 +89,22 @@ pub(crate) async fn approvals_page(
         .map(str::to_owned);
     let page = query.page.unwrap_or(0).max(0);
 
-    let stats = get_approval_stats(&pool).await.unwrap_or_else(|e| {
-        tracing::warn!(error = %e, "approval stats failed");
-        ApprovalStats::default()
-    });
-    let (rows, total) =
-        list_approvals_paged(&pool, status_filter.as_deref(), PAGE_SIZE, page * PAGE_SIZE)
-            .await
-            .unwrap_or_else(|e| {
-                tracing::warn!(error = %e, "approval queue failed");
-                (Vec::new(), 0)
-            });
+    let stats = repos
+        .governance
+        .get_approval_stats()
+        .await
+        .unwrap_or_else(|e| {
+            tracing::warn!(error = %e, "approval stats failed");
+            ApprovalStats::default()
+        });
+    let (rows, total) = repos
+        .governance
+        .list_approvals_paged(status_filter.as_deref(), PAGE_SIZE, page * PAGE_SIZE)
+        .await
+        .unwrap_or_else(|e| {
+            tracing::warn!(error = %e, "approval queue failed");
+            (Vec::new(), 0)
+        });
 
     let shown = i64::try_from(rows.len()).unwrap_or(0);
     let ctx = ApprovalsPageContext {

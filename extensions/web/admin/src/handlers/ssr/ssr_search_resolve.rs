@@ -17,15 +17,15 @@ use axum::Json;
 use axum::extract::{Extension, Query, State};
 use axum::response::{IntoResponse, Response};
 use serde::{Deserialize, Serialize};
-use sqlx::PgPool;
 
 use crate::dashboard::link_to;
 use crate::error::{AdminError, AdminResult};
 use crate::handlers::ssr::entity_urls::{
     context_detail_url, request_detail_url, session_detail_url, trace_detail_url,
 };
-use crate::repositories::governance::resolve::{ResolvedId, ResolvedKind, resolve_id};
-use crate::repositories::governance::suggest::list_id_matches;
+use crate::repositories::governance::resolve::{ResolvedId, ResolvedKind};
+
+use crate::repositories::AdminRepositories;
 use crate::types::UserContext;
 use systemprompt::identifiers::{AiRequestId, ContextId, SessionId, TraceId};
 
@@ -52,7 +52,7 @@ pub(super) struct SearchResponse {
 
 pub(crate) async fn search_resolve(
     Extension(user_ctx): Extension<UserContext>,
-    State(pool): State<Arc<PgPool>>,
+    State(repos): State<Arc<AdminRepositories>>,
     Query(query): Query<SearchQuery>,
 ) -> AdminResult<Response> {
     if !user_ctx.is_console {
@@ -65,7 +65,7 @@ pub(crate) async fn search_resolve(
         return Ok(unresolved());
     }
 
-    if let Some(r) = resolve_id(&pool, trimmed).await? {
+    if let Some(r) = repos.governance.resolve_id(trimmed).await? {
         let Some(hit) = to_match(r)? else {
             return Ok(unresolved());
         };
@@ -77,7 +77,9 @@ pub(crate) async fn search_resolve(
         .into_response());
     }
 
-    let matches = list_id_matches(&pool, trimmed, MAX_MATCHES)
+    let matches = repos
+        .governance
+        .list_id_matches(trimmed, MAX_MATCHES)
         .await?
         .into_iter()
         .map(to_match)

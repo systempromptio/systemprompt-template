@@ -6,11 +6,11 @@
 
 use chrono::{DateTime, Utc};
 use serde::Serialize;
-use sqlx::PgPool;
 use systemprompt::manifest::profile::RetentionConfig;
 
 use crate::error::AdminResult;
-use crate::repositories::jobs::find_job_run;
+use crate::repositories::AdminRepositories;
+
 
 const JOB_NAME: &str = "database_cleanup";
 
@@ -39,11 +39,11 @@ pub(crate) struct RetentionView {
 }
 
 pub(crate) async fn retention_view(
-    pool: &PgPool,
+    repos: &AdminRepositories,
     retention: &RetentionConfig,
     ai_history_days: u32,
 ) -> AdminResult<RetentionView> {
-    let run = find_job_run(pool, JOB_NAME).await?;
+    let run = repos.jobs.find_job_run(JOB_NAME).await?;
     let counts: Vec<(String, String)> = run
         .as_ref()
         .and_then(|r| r.last_message.as_deref())

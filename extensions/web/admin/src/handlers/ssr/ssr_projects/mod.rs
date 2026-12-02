@@ -11,16 +11,15 @@ use systemprompt_web_shared::ProjectId;
 
 use axum::extract::{Extension, Path, Query, State};
 use axum::response::Response;
-use sqlx::PgPool;
 
 use crate::error::{AdminError, AdminHtmlResult};
-use crate::repositories;
 use crate::templates::AdminTemplateEngine;
 use crate::types::{MarketplaceContext, UserContext};
 
 use super::list_view::Pagination;
 use super::page::Page;
 use super::types::BreadcrumbView;
+use crate::repositories::AdminRepositories;
 
 mod detail;
 mod detail_view;
@@ -49,14 +48,14 @@ pub(crate) async fn projects_page(
     Extension(user_ctx): Extension<UserContext>,
     Extension(mkt_ctx): Extension<MarketplaceContext>,
     Extension(engine): Extension<AdminTemplateEngine>,
-    State(pool): State<Arc<PgPool>>,
+    State(repos): State<Arc<AdminRepositories>>,
     Query(query): Query<list::ListQuery>,
 ) -> AdminHtmlResult<Response> {
     if !user_ctx.is_console {
         return Err(AdminError::Forbidden("Admin access required.".to_owned()).into());
     }
 
-    let data = list::page_data(&pool, &query, user_ctx.is_admin).await;
+    let data = list::page_data(&repos, &query, user_ctx.is_admin).await;
     Ok(super::render_typed_page(
         &engine, "projects", &data, &user_ctx, &mkt_ctx,
     ))
@@ -70,7 +69,7 @@ pub(crate) async fn project_detail_page(
     Extension(user_ctx): Extension<UserContext>,
     Extension(mkt_ctx): Extension<MarketplaceContext>,
     Extension(engine): Extension<AdminTemplateEngine>,
-    State(pool): State<Arc<PgPool>>,
+    State(repos): State<Arc<AdminRepositories>>,
     Path(project_id): Path<ProjectId>,
     Query(query): Query<ProjectTabQuery>,
 ) -> AdminHtmlResult<Response> {
@@ -78,20 +77,19 @@ pub(crate) async fn project_detail_page(
         return Err(AdminError::Forbidden("Admin access required.".to_owned()).into());
     }
 
-    let Some(project) = repositories::projects::crud::find_project(&pool, &project_id).await?
-    else {
+    let Some(project) = repos.projects.find_project(&project_id).await? else {
         return Err(AdminError::NotFound("No such project.".to_owned()).into());
     };
 
     let tab = active_tab(query.tab.as_deref());
-    let loaded = detail::load(&pool, &project_id, &user_ctx).await;
+    let loaded = detail::load(&repos, &project_id, &user_ctx).await;
     let usage = if tab == "usage" {
-        Some(detail::load_usage(&pool, &project_id).await)
+        Some(detail::load_usage(&repos, &project_id).await)
     } else {
         None
     };
     let (mappings, rules) = if tab == "settings" {
-        settings_reads(&pool, &project_id).await
+        settings_reads(&repos, &project_id).await
     } else {
         (Vec::new(), Vec::new())
     };
@@ -118,7 +116,7 @@ pub(crate) async fn project_detail_page(
 
 pub(crate) async fn project_report_page(
     shell: Page,
-    State(pool): State<Arc<PgPool>>,
+    State(repos): State<Arc<AdminRepositories>>,
     Path(project_id): Path<ProjectId>,
     Query(query): Query<ProjectReportQuery>,
 ) -> AdminHtmlResult<Response> {
@@ -126,15 +124,14 @@ pub(crate) async fn project_report_page(
         return Err(AdminError::Forbidden("Admin access required.".to_owned()).into());
     }
 
-    let Some(project) = repositories::projects::crud::find_project(&pool, &project_id).await?
-    else {
+    let Some(project) = repos.projects.find_project(&project_id).await? else {
         return Err(AdminError::NotFound("No such project.".to_owned()).into());
     };
 
     let (detail, usage, extra) = tokio::join!(
-        detail::load(&pool, &project_id, &shell.user),
-        detail::load_usage(&pool, &project_id),
-        report::load(&pool, &project_id),
+        detail::load(&repos, &project_id, &shell.user),
+        detail::load_usage(&repos, &project_id),
+        report::load(&repos, &project_id),
     );
     let data = report::page_data(
         report::ReportInputs {
@@ -168,17 +165,21 @@ fn active_tab(requested: Option<&str>) -> &'static str {
 // listing everything a member happens to reach would misattribute grants that
 // came from their group.
 async fn settings_reads(
-    pool: &PgPool,
+    repos: &AdminRepositories,
     project_id: &ProjectId,
 ) -> (
     Vec<crate::types::projects::ProjectAdMappingRow>,
     Vec<crate::types::access_control::AccessControlRule>,
 ) {
-    let mappings = repositories::projects::mappings::list_project_ad_mappings(pool, project_id)
+    let mappings = repos
+        .projects
+        .list_project_ad_mappings(project_id)
         .await
         .inspect_err(|e| tracing::warn!(error = %e, "project AD mappings failed"))
         .unwrap_or_default();
-    let rules = repositories::users::access_control::list_all_rules(pool)
+    let rules = repos
+        .users
+        .list_all_rules()
         .await
         .inspect_err(|e| tracing::warn!(error = %e, "access rules failed"))
         .unwrap_or_default()

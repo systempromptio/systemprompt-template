@@ -7,19 +7,19 @@
 //! (`analysis_report`) so the call is never counted as a conversation.
 
 use crate::env::AdminEnv;
+use crate::repositories::AdminRepositories;
 
 mod prompt;
 
 use std::sync::Arc;
 
-use sqlx::PgPool;
 use systemprompt::ai::{AiMessage, AiRequest, AiService, StructuredOutputOptions};
 use systemprompt::identifiers::{Actor, AgentName, ContextId, SessionId, TraceId, UserId};
 use systemprompt::models::execution::context::RequestContext;
 
 use crate::error::{AdminError, AdminResult};
 use crate::repositories::analysis::reports::{
-    AnalysisReportRow, ReportCompletion, fail_report, render_digest_text, update_report_completion,
+    AnalysisReportRow, ReportCompletion, render_digest_text,
 };
 
 pub(crate) use prompt::{findings_schema, parse_findings};
@@ -101,7 +101,7 @@ struct Grant<'a> {
 }
 
 async fn call_model(
-    pool: &PgPool,
+    repos: &AdminRepositories,
     ai: &AiService,
     grant: Grant<'_>,
     row: &AnalysisReportRow,
@@ -122,9 +122,9 @@ async fn call_model(
     let response = ai.generate(&request).await.map_err(AdminError::internal)?;
     let findings = parse_findings(&response.content).map_err(AdminError::internal)?;
     let request_id = response.request_id.to_string();
-    let written = update_report_completion(
-        pool,
-        ReportCompletion {
+    let written = repos
+        .analysis
+        .update_report_completion(ReportCompletion {
             id: &row.id,
             lease_token: grant.lease,
             findings: &findings,
@@ -133,9 +133,8 @@ async fn call_model(
             ai_request_id: Some(request_id.as_str()),
             input_tokens: response.input_tokens.and_then(|t| i32::try_from(t).ok()),
             output_tokens: response.output_tokens.and_then(|t| i32::try_from(t).ok()),
-        },
-    )
-    .await?;
+        })
+        .await?;
     if !written {
         tracing::warn!(report_id = %row.id, "analysis report lease was lost before completion");
     }
@@ -155,7 +154,7 @@ pub(crate) struct ReportJob {
 // spawned task, so every outcome is recorded rather than returned.
 pub(crate) async fn generate_report(
     env: AdminEnv,
-    pool: Arc<PgPool>,
+    repos: Arc<AdminRepositories>,
     ai: Option<Arc<AiService>>,
     job: ReportJob,
 ) {
@@ -175,13 +174,17 @@ pub(crate) async fn generate_report(
                     requested_by: &requested_by,
                     lease: &lease,
                 };
-                call_model(&pool, &ai, grant, &row, &model).await
+                call_model(&repos, &ai, grant, &row, &model).await
             },
         },
     };
     if let Err(error) = outcome {
         tracing::warn!(report_id = %row.id, %error, "analysis report failed");
-        if let Err(write) = fail_report(&pool, &row.id, &lease, &error.to_string()).await {
+        if let Err(write) = repos
+            .analysis
+            .fail_report(&row.id, &lease, &error.to_string())
+            .await
+        {
             tracing::error!(report_id = %row.id, %write, "analysis report failure could not be recorded");
         }
     }

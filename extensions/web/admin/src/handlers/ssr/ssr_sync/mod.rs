@@ -18,6 +18,7 @@
 
 use crate::env::AdminEnv;
 use crate::handlers::ssr::page::Page;
+use crate::repositories::AdminRepositories;
 
 mod access_review;
 mod view;
@@ -27,7 +28,6 @@ use std::sync::Arc;
 use axum::extract::{Extension, Query, State};
 use axum::response::Response;
 use serde::Deserialize;
-use sqlx::PgPool;
 
 use self::view::{ExportPlaneView, SyncHistoryView, SyncPageData};
 use crate::error::{AdminError, AdminHtmlResult};
@@ -35,7 +35,7 @@ use crate::handlers::ssr::sync_plane::HashView;
 use crate::handlers::ssr::types::{BreadcrumbView, TabLinkView};
 use crate::repositories::sync::archive::staging::STAGE_TTL_MINUTES;
 use crate::repositories::sync::attention::access_attention;
-use crate::repositories::sync::history::{SyncHistoryScope, list_sync_history};
+use crate::repositories::sync::history::SyncHistoryScope;
 use crate::repositories::sync::registry::planes;
 use crate::repositories::sync::sources::build_sources;
 
@@ -96,7 +96,7 @@ fn tabs(active: SyncTab, attention: usize) -> Vec<TabLinkView> {
 pub(crate) async fn sync_page(
     shell: Page,
     Extension(env): Extension<AdminEnv>,
-    State(pool): State<Arc<PgPool>>,
+    State(repos): State<Arc<AdminRepositories>>,
     Query(query): Query<SyncQuery>,
 ) -> AdminHtmlResult<Response> {
     let Page {
@@ -108,10 +108,13 @@ pub(crate) async fn sync_page(
         return Err(AdminError::Forbidden("Console access required.".to_owned()).into());
     }
     let sources = build_sources(&env);
-    let history = list_sync_history(&pool, SyncHistoryScope::All, HISTORY_LIMIT).await?;
+    let history = repos
+        .sync
+        .list_sync_history(SyncHistoryScope::All, HISTORY_LIMIT)
+        .await?;
     let tab = SyncTab::parse(query.tab.as_deref());
     let access_review = if tab == SyncTab::Access {
-        Some(access_review::access_review(&env, &pool).await?)
+        Some(access_review::access_review(&env, &repos).await?)
     } else {
         None
     };

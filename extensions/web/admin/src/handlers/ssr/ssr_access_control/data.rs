@@ -4,18 +4,17 @@
 //! and people the rules below can name. Each read degrades to zero rather
 //! than taking the page down; the ledger is the reason the page was opened.
 
-use sqlx::PgPool;
 
-use crate::repositories;
 use crate::repositories::scope::SubjectScope;
 
 use super::view::AcStatsView;
+use crate::repositories::AdminRepositories;
 
-pub(super) async fn load_stats(pool: &PgPool) -> AcStatsView {
+pub(super) async fn load_stats(repos: &AdminRepositories) -> AcStatsView {
     let (users, groups, projects) = tokio::join!(
-        repositories::users::queries::list_users(pool, &SubjectScope::All),
-        repositories::groups::crud::list_groups(pool),
-        repositories::projects::crud::list_project_summaries(pool),
+        repos.users.list_users(&SubjectScope::All),
+        repos.groups.list_groups(),
+        repos.projects.list_project_summaries(),
     );
     AcStatsView {
         users: users

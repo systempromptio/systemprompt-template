@@ -42,46 +42,6 @@ struct DiskFile {
     external_agents: std::collections::BTreeMap<String, DiskEntry>,
 }
 
-// Why: lint-ok: unused-pub — retained repository query for extension consumers.
-pub fn list_external_agents() -> Vec<ExternalAgentRow> {
-    let dir = resolve_dir();
-    let Ok(entries) = std::fs::read_dir(&dir) else {
-        tracing::warn!(path = %dir.display(), "external_agents directory not readable");
-        return Vec::new();
-    };
-
-    let mut rows: Vec<ExternalAgentRow> = Vec::new();
-    for entry in entries.flatten() {
-        let path = entry.path();
-        if path.extension().and_then(|s| s.to_str()) != Some("yaml") {
-            continue;
-        }
-        let Ok(content) = std::fs::read_to_string(&path) else {
-            continue;
-        };
-        let parsed: DiskFile = match serde_yaml::from_str(&content) {
-            Ok(v) => v,
-            Err(e) => {
-                tracing::warn!(path = %path.display(), error = %e, "failed to parse external_agents yaml");
-                continue;
-            },
-        };
-        for (_key, e) in parsed.external_agents {
-            rows.push(ExternalAgentRow {
-                id: e.id,
-                display_name: e.display_name,
-                kind: e.kind,
-                enabled: e.enabled,
-                description: e.description,
-                platforms: e.platforms,
-                docs_url: e.docs_url,
-            });
-        }
-    }
-
-    rows.sort_by(|a, b| a.display_name.cmp(&b.display_name));
-    rows
-}
 
 fn resolve_dir() -> PathBuf {
     let primary = Path::new(EXTERNAL_AGENTS_DIR);

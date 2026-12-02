@@ -5,7 +5,6 @@ use crate::env::AdminEnv;
 
 use std::time::Instant;
 
-use sqlx::PgPool;
 use systemprompt::identifiers::UserId;
 use systemprompt::mcp::services::client::{
     McpConnectionResult, validate_connection, validate_connection_by_url,
@@ -16,13 +15,14 @@ use systemprompt::models::mcp::McpServerType;
 use super::connector_accounts::{load_entitlement, scopes_granted};
 use super::connector_oauth::{Provider, VerificationReport};
 use crate::error::{AdminError, AdminResult};
+use crate::repositories::AdminRepositories;
 
 // Why: a session-attested connector has no grant to open. Its check is the
 // scope the caller signed in with and whether the server answers, reported in
 // the same steps the Connectors page draws for an OAuth probe.
 pub(crate) async fn probe_session_connection(
     env: &AdminEnv,
-    pool: &PgPool,
+    repos: &AdminRepositories,
     user: &UserId,
     provider: &Provider,
 ) -> AdminResult<VerificationReport> {
@@ -37,7 +37,7 @@ pub(crate) async fn probe_session_connection(
         .ok_or_else(|| AdminError::Unavailable("Connector not configured".into()))?;
     let mut report = VerificationReport::for_provider(provider.slug());
     let started = Instant::now();
-    let entitlement = load_entitlement(pool, user).await?;
+    let entitlement = load_entitlement(repos, user).await?;
     let granted = entitlement.active && scopes_granted(&entitlement.roles, scopes);
     let scope_names = scopes
         .iter()

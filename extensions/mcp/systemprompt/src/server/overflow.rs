@@ -26,8 +26,6 @@ pub(super) struct OverflowStore<'a> {
     pub server_name: &'a str,
     pub ctx: &'a RequestContext,
     pub command: &'a str,
-    // Why: the execution whose result overflowed, recorded on the stored
-    // artifact's input so the two rows can be read as one call.
     pub exec_id: &'a McpExecutionId,
 }
 

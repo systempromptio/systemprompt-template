@@ -59,7 +59,6 @@ async fn admin_routes_honour_their_http_contract() {
         return;
     }
     let Some(db) = TempDb::create().await else {
-        eprintln!("no DATABASE_URL — skipping admin HTTP contract suite");
         return;
     };
 

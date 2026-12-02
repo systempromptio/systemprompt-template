@@ -2,18 +2,16 @@
 //! search and side-call toggle the page applies, through the page's own query
 //! type.
 
-use sqlx::PgPool;
 use systemprompt::identifiers::UserId;
 
 use crate::error::AdminError;
 use crate::export::view::TranscriptSource;
-use crate::repositories::analytics::conversations::{
-    HistoryFilter, HistoryItem, list_history_items,
-};
+use crate::repositories::analytics::conversations::{HistoryFilter, HistoryItem};
 use crate::types::UserContext;
 
 use super::window::HistoryWindow;
 use super::{HistoryQuery, HistoryView, scope_user_ids};
+use crate::repositories::AdminRepositories;
 
 // Why: the export is the listing the reader sees — their own scope, the same
 // search — through the page's own query type.
@@ -25,7 +23,7 @@ pub(crate) struct ExportRequest {
 }
 
 pub(crate) async fn export_rows(
-    pool: &PgPool,
+    repos: &AdminRepositories,
     user_ctx: &UserContext,
     request: ExportRequest,
 ) -> Result<(Vec<HistoryItem>, i64), AdminError> {
@@ -33,19 +31,20 @@ pub(crate) async fn export_rows(
     let scope = view.scope(user_ctx);
     let scope_ids = scope_user_ids(&scope, &query, "export")?;
     let (since, until) = HistoryWindow::of(&query).bounds();
-    Ok(list_history_items(
-        pool,
-        HistoryFilter {
-            scope_user_ids: scope_ids.as_deref(),
-            search: query.q.as_deref(),
-            include_side_calls: query.show_side(),
-            since,
-            until,
-        },
-        limit,
-        0,
-    )
-    .await?)
+    Ok(repos
+        .analytics
+        .list_history_items(
+            HistoryFilter {
+                scope_user_ids: scope_ids.as_deref(),
+                search: query.q.as_deref(),
+                include_side_calls: query.show_side(),
+                since,
+                until,
+            },
+            limit,
+            0,
+        )
+        .await?)
 }
 
 // Why: the export opens on the listing the reader is looking at — the same

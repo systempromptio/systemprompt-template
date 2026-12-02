@@ -1,12 +1,11 @@
 //! Load only the active view; its rows and KPIs share one filtered aggregate.
 use super::{ContextsPageInputs, PAGE_SIZE, view};
-use crate::repositories;
+use crate::repositories::AdminRepositories;
 use crate::repositories::analytics::conversation_rows::{
     ConversationPage, ConversationPageMode, ConversationRow, ConversationTotals,
-    UserConversationSummary, list_distinct_models, load_conversation_page,
+    UserConversationSummary,
 };
 use crate::repositories::scope::SubjectScope;
-use sqlx::PgPool;
 
 pub(super) struct ContextsPageData {
     pub(super) conversations: Vec<ConversationRow>,
@@ -18,7 +17,7 @@ pub(super) struct ContextsPageData {
 }
 
 pub(super) async fn load_page_data(
-    pool: &PgPool,
+    repos: &AdminRepositories,
     inputs: &ContextsPageInputs,
     user_scope: &SubjectScope,
 ) -> Result<ContextsPageData, sqlx::Error> {
@@ -34,9 +33,11 @@ pub(super) async fn load_page_data(
         ConversationPageMode::All
     };
     let (result, models, users) = tokio::join!(
-        load_conversation_page(pool, &inputs.filter, page, mode),
-        list_distinct_models(pool),
-        repositories::users::queries::list_users(pool, user_scope),
+        repos
+            .analytics
+            .load_conversation_page(&inputs.filter, page, mode),
+        repos.analytics.list_distinct_models(),
+        repos.users.list_users(user_scope),
     );
     // Why: a failed primary read must not masquerade as an empty, successful page.
     let result = result?;

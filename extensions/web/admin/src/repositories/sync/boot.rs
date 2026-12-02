@@ -16,11 +16,11 @@
 
 use crate::env::AdminEnv;
 
-use sqlx::PgPool;
 
 use super::plane::{Actor, ApplyBy, SyncMode, SyncPlane};
 use super::registry::find_plane;
 use crate::error::{AdminError, AdminResult};
+use crate::repositories::AdminRepositories;
 
 // Why: groups before access control because the rules name group and
 // project ids; the last three name nothing and are named by nothing. The two
@@ -57,10 +57,10 @@ pub struct BootReport {
 
 pub async fn reconcile_plane(
     env: &AdminEnv,
-    pool: &PgPool,
+    repos: &AdminRepositories,
     plane: &dyn SyncPlane,
 ) -> AdminResult<PlaneBoot> {
-    let drift = plane.drift(env, pool).await?;
+    let drift = plane.drift(env, repos).await?;
     if let Some(reason) = drift.unreadable {
         return Err(AdminError::invalid(
             "a declaration could not be read at boot",
@@ -77,7 +77,7 @@ pub async fn reconcile_plane(
         let outcome = plane
             .apply(
                 env,
-                pool,
+                repos,
                 ApplyBy {
                     mode: SyncMode::Overwrite,
                     actor: Actor::Boot,
@@ -117,12 +117,12 @@ pub async fn reconcile_plane(
     Ok(boot)
 }
 
-pub async fn reconcile_all(env: &AdminEnv, pool: &PgPool) -> AdminResult<BootReport> {
+pub async fn reconcile_all(env: &AdminEnv, repos: &AdminRepositories) -> AdminResult<BootReport> {
     let mut report = BootReport::default();
     for &id in BOOT_ORDER {
         let plane = find_plane(id)
             .ok_or_else(|| AdminError::internal(format!("sync plane '{id}' is not registered")))?;
-        let boot = reconcile_plane(env, pool, plane.as_ref()).await?;
+        let boot = reconcile_plane(env, repos, plane.as_ref()).await?;
         match id {
             super::groups::PLANE_ID => report.groups = boot,
             super::access_control::PLANE_ID => report.access_control = boot,

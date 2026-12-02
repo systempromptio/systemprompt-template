@@ -8,12 +8,11 @@ use systemprompt::identifiers::{ArtifactId, ContextId};
 
 use crate::error::{AdminError, AdminResult};
 use crate::export::model::{Cell, CellKind, Column, DataSet, ExportContext, Table, Window};
-use crate::repositories::analysis::conversations::detail::find_conversation_facts;
+
 use crate::repositories::analysis::conversations::planes::{
-    ConversationToolCallRow, ConversationTurnRow, list_conversation_tool_calls,
-    list_conversation_turns,
+    ConversationToolCallRow, ConversationTurnRow,
 };
-use crate::repositories::scope::visibility::may_view;
+
 use crate::types::UserContext;
 
 pub(crate) struct ConversationTurns;
@@ -137,15 +136,31 @@ impl DataSet for ConversationTurns {
         let context_id = ContextId::try_new(raw.trim())
             .map_err(|_bad| AdminError::BadRequest("That is not a conversation id.".to_owned()))?;
         let not_found = || AdminError::NotFound("No conversation matches that id.".to_owned());
-        let facts = find_conversation_facts(ctx.pool, &context_id)
+        let facts = ctx
+            .repos
+            .analysis
+            .find_conversation_facts(&context_id)
             .await?
             .ok_or_else(not_found)?;
-        if !may_view(ctx.pool, ctx.user, Some(&facts.user_id)).await? {
+        if !ctx
+            .repos
+            .scope
+            .may_view(ctx.user, Some(&facts.user_id))
+            .await?
+        {
             return Err(not_found());
         }
         let session = facts.client_session_id.as_deref();
-        let turns = list_conversation_turns(ctx.pool, &context_id).await?;
-        let tools = list_conversation_tool_calls(ctx.pool, &context_id, session).await?;
+        let turns = ctx
+            .repos
+            .analysis
+            .list_conversation_turns(&context_id)
+            .await?;
+        let tools = ctx
+            .repos
+            .analysis
+            .list_conversation_tool_calls(&context_id, session)
+            .await?;
         let key = context_id.as_str();
         let mut rows: Vec<(DateTime<Utc>, Vec<Cell>)> = turns
             .iter()

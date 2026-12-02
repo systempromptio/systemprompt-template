@@ -1,20 +1,18 @@
 //! The user index listing and its filter options.
 
-use sqlx::PgPool;
 use systemprompt::identifiers::{Email, UserId};
 
+use crate::repositories::UsersRepository;
 use crate::repositories::scope::SubjectScope;
 use crate::types::UserSummary;
 
-// Why: The scope is a parameter rather than a filter the caller applies
-// afterwards, so a non-console caller can never be handed the every-user
-// listing. The gateway and MCP members' activity is merged in by
-// `member_activity` in the builds that link them.
-pub async fn list_users(
-    pool: &PgPool,
-    scope: &SubjectScope,
-) -> Result<Vec<UserSummary>, sqlx::Error> {
-    let rows = sqlx::query_as!(
+impl UsersRepository {
+    // Why: The scope is a parameter rather than a filter the caller applies
+    // afterwards, so a non-console caller can never be handed the every-user
+    // listing. The gateway and MCP members' activity is merged in by
+    // `member_activity` in the builds that link them.
+    pub async fn list_users(&self, scope: &SubjectScope) -> Result<Vec<UserSummary>, sqlx::Error> {
+        let rows = sqlx::query_as!(
         UserSummary,
         r#"SELECT
                 u.id AS "user_id!: UserId",
@@ -62,43 +60,44 @@ pub async fn list_users(
             ORDER BY 5 DESC NULLS LAST"#,
         scope.as_sql(),
     )
-    .fetch_all(pool)
+    .fetch_all(&self.pool)
     .await?;
-    #[cfg(any(feature = "gateway", feature = "mcp"))]
-    let rows = {
-        let mut rows = rows;
-        super::member_activity::merge_member_activity(pool, &mut rows).await?;
-        rows
-    };
-    Ok(rows)
-}
+        #[cfg(any(feature = "gateway", feature = "mcp"))]
+        let rows = {
+            let mut rows = rows;
+            self.merge_member_activity(&mut rows).await?;
+            rows
+        };
+        Ok(rows)
+    }
 
-pub async fn list_distinct_roles(pool: &PgPool) -> Result<Vec<String>, sqlx::Error> {
-    let rows = sqlx::query!(
-        r#"SELECT DISTINCT unnest(roles) AS "role!" FROM users
+    pub async fn list_distinct_roles(&self) -> Result<Vec<String>, sqlx::Error> {
+        let rows = sqlx::query!(
+            r#"SELECT DISTINCT unnest(roles) AS "role!" FROM users
           WHERE NOT ('anonymous' = ANY(roles))
           ORDER BY 1"#,
-    )
-    .fetch_all(pool)
-    .await?;
-    let mut roles: Vec<String> = rows
-        .into_iter()
-        .map(|r| r.role)
-        .filter(|r| !["anonymous", "a2a", "mcp", "service"].contains(&r.as_str()))
-        .collect();
-    // Why: the user-detail role picker is built from this list, so a role
-    // nobody holds yet would be unassignable — which is exactly the state a
-    // fresh instance is in for `project_manager`. The three roles this
-    // installation defines are always offered.
-    for known in [
-        crate::types::ROLE_ADMIN,
-        crate::types::ROLE_USER,
-        crate::types::ROLE_PROJECT_MANAGER,
-    ] {
-        if !roles.iter().any(|r| r == known) {
-            roles.push(known.to_owned());
+        )
+        .fetch_all(&self.pool)
+        .await?;
+        let mut roles: Vec<String> = rows
+            .into_iter()
+            .map(|r| r.role)
+            .filter(|r| !["anonymous", "a2a", "mcp", "service"].contains(&r.as_str()))
+            .collect();
+        // Why: the user-detail role picker is built from this list, so a role
+        // nobody holds yet would be unassignable — which is exactly the state a
+        // fresh instance is in for `project_manager`. The three roles this
+        // installation defines are always offered.
+        for known in [
+            crate::types::ROLE_ADMIN,
+            crate::types::ROLE_USER,
+            crate::types::ROLE_PROJECT_MANAGER,
+        ] {
+            if !roles.iter().any(|r| r == known) {
+                roles.push(known.to_owned());
+            }
         }
+        roles.sort();
+        Ok(roles)
     }
-    roles.sort();
-    Ok(roles)
 }

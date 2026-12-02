@@ -3,7 +3,7 @@
 # lint-layers.sh, adapted to this repo's topology):
 #
 #   facade (src/) -> aggregator (extensions/web) -> app (site, jobs)
-#     -> domain (admin, content) -> shared (web/shared, mcp/shared)
+#     -> domain (admin, content) -> shared (web/shared)
 #
 # extensions/cli/* and extensions/mcp/* (non-shared) are entry-tier peers of
 # the aggregator. Three properties must hold exactly:

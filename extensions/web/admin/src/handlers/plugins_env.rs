@@ -8,18 +8,17 @@ use axum::Json;
 use axum::extract::{Path, State};
 use axum::response::{IntoResponse, Response};
 use serde::{Deserialize, Serialize};
-use sqlx::PgPool;
 
 use systemprompt::identifiers::PluginId;
 
 use crate::error::AdminResult;
-use crate::repositories;
 use crate::types::UserContext;
 
 use super::responses::PluginEnvResponse;
+use crate::repositories::AdminRepositories;
 
 pub(crate) async fn list_plugin_env_handler(
-    State(pool): State<Arc<PgPool>>,
+    State(repos): State<Arc<AdminRepositories>>,
     Extension(env): Extension<AdminEnv>,
     Path(plugin_id): Path<PluginId>,
     Extension(user_ctx): Extension<UserContext>,
@@ -35,9 +34,10 @@ pub(crate) async fn list_plugin_env_handler(
     // answers `Ok(vec![])` below, so the no-configuration case is untouched.
     let definitions = load_plugin_variable_defs(&env, &plugin_id)?;
 
-    let stored =
-        repositories::marketplace::plugin_env::list_plugin_env_vars(&pool, &user_id, &plugin_id)
-            .await?;
+    let stored = repos
+        .marketplace
+        .list_plugin_env_vars(&user_id, &plugin_id)
+        .await?;
 
     let stored_names: std::collections::HashSet<String> = stored
         .iter()

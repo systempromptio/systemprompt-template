@@ -18,6 +18,26 @@ use crate::principal::Principal;
 use crate::{globals, principal};
 use template_test_common::{TempDb, seed};
 
+fn skill_files() -> RevisionFiles {
+    RevisionFiles(BTreeMap::from([(
+        "SKILL.md".to_owned(),
+        AssetFile {
+            bytes: b"Read the managed distribution evidence.".to_vec(),
+            media_type: "text/markdown".to_owned(),
+            executable: false,
+        },
+    )]))
+}
+
+fn provenance_evidence() -> ComparisonEvidence {
+    ComparisonEvidence {
+        recorded: BTreeMap::from([(
+            "composed_hash".to_owned(),
+            serde_json::Value::from("contract-provenance"),
+        )]),
+    }
+}
+
 async fn publish_skill(repo: &ManagedRepository, owner: &UserId, key: &str) -> String {
     let source = repo
         .register_source(
@@ -59,14 +79,7 @@ async fn publish_skill(repo: &ManagedRepository, owner: &UserId, key: &str) -> S
                 resource_id: resource_id.clone(),
                 snapshot_id: snapshot,
                 parent_id: None,
-                files: RevisionFiles(BTreeMap::from([(
-                    "SKILL.md".to_owned(),
-                    AssetFile {
-                        bytes: b"Read the managed distribution evidence.".to_vec(),
-                        media_type: "text/markdown".to_owned(),
-                        executable: false,
-                    },
-                )])),
+                files: skill_files(),
                 dependencies: BTreeMap::new(),
                 rationale: "contract lifecycle fixture".to_owned(),
             },
@@ -84,12 +97,7 @@ async fn publish_skill(repo: &ManagedRepository, owner: &UserId, key: &str) -> S
                 expected_generation: 0,
                 operation_key: seed::unique("distribution-publication"),
                 cohort: None,
-                comparison_evidence: ComparisonEvidence {
-                    recorded: BTreeMap::from([(
-                        "composed_hash".to_owned(),
-                        serde_json::Value::from("contract-provenance"),
-                    )]),
-                },
+                comparison_evidence: provenance_evidence(),
                 limitations: "Contract distribution limitation".to_owned(),
             },
         )

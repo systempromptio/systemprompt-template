@@ -16,7 +16,6 @@ async fn login_redirects_existing_sessions_to_their_landing_page() {
         return;
     }
     let Some(db) = TempDb::create().await else {
-        eprintln!("no DATABASE_URL — skipping login redirect suite");
         return;
     };
 

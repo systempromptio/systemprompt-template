@@ -10,7 +10,7 @@ pub mod types;
 pub use constructors_entity::{PlaneApply, RuleChange};
 
 pub use crate::repositories::users::activity::queries;
-pub use crate::repositories::users::activity::record::record;
+
 pub use types::{
     ActivityAction, ActivityCategory, ActivityCategorySummary, ActivityEntity, ActivityEntityRef,
     ActivityTimelineEvent, NewActivity,

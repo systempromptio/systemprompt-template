@@ -13,6 +13,7 @@ use sqlx::PgPool;
 use sqlx::postgres::PgPoolOptions;
 use systemprompt_web_admin::env::AdminEnv;
 use systemprompt_web_admin::error::AdminResult;
+use systemprompt_web_admin::repositories::AdminRepositories;
 use systemprompt_web_admin::repositories::sync::boot::{BOOT_ORDER, reconcile_plane};
 use systemprompt_web_admin::repositories::sync::plane::{
     ApplyBy, ApplyOutcome, Export, PlaneDrift, SyncMode, SyncPlane,
@@ -62,14 +63,14 @@ impl SyncPlane for FakePlane {
         "fake_rows"
     }
 
-    async fn drift(&self, _env: &AdminEnv, _pool: &PgPool) -> AdminResult<PlaneDrift> {
+    async fn drift(&self, _env: &AdminEnv, _repos: &AdminRepositories) -> AdminResult<PlaneDrift> {
         Ok(self.drift.clone())
     }
 
     async fn apply(
         &self,
         _env: &AdminEnv,
-        _pool: &PgPool,
+        _repos: &AdminRepositories,
         by: ApplyBy<'_>,
     ) -> AdminResult<ApplyOutcome> {
         self.applied.lock().expect("calls").push(Call {
@@ -82,7 +83,11 @@ impl SyncPlane for FakePlane {
         })
     }
 
-    async fn export(&self, _env: &AdminEnv, _pool: &PgPool) -> AdminResult<Option<Export>> {
+    async fn export(
+        &self,
+        _env: &AdminEnv,
+        _repos: &AdminRepositories,
+    ) -> AdminResult<Option<Export>> {
         Ok(None)
     }
 }
@@ -107,7 +112,7 @@ async fn an_empty_projection_is_seeded_once_as_the_boot_actor() {
         is_clean: false,
         ..PlaneDrift::default()
     });
-    let boot = reconcile_plane(&env(), &pool(), &plane)
+    let boot = reconcile_plane(&env(), &AdminRepositories::new(&pool()), &plane)
         .await
         .expect("boot");
     assert!(boot.seeded);
@@ -128,7 +133,7 @@ async fn a_populated_projection_is_only_compared() {
         rows: vec![],
         ..PlaneDrift::default()
     });
-    let boot = reconcile_plane(&env(), &pool(), &plane)
+    let boot = reconcile_plane(&env(), &AdminRepositories::new(&pool()), &plane)
         .await
         .expect("boot");
     assert!(!boot.seeded, "a populated projection is never re-seeded");
@@ -144,7 +149,7 @@ async fn an_empty_declaration_seeds_nothing() {
         is_clean: true,
         ..PlaneDrift::default()
     });
-    let boot = reconcile_plane(&env(), &pool(), &plane)
+    let boot = reconcile_plane(&env(), &AdminRepositories::new(&pool()), &plane)
         .await
         .expect("boot");
     assert!(!boot.seeded);
@@ -158,7 +163,7 @@ async fn an_unreadable_declaration_fails_the_boot() {
         unreadable: Some("services tree could not be composed: dangling include".to_owned()),
         ..PlaneDrift::default()
     });
-    let err = reconcile_plane(&env(), &pool(), &plane)
+    let err = reconcile_plane(&env(), &AdminRepositories::new(&pool()), &plane)
         .await
         .expect_err("boot refuses");
     let message = err.to_string();

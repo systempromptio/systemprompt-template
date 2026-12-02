@@ -2,7 +2,6 @@
 //! the session, the primary request, its evidence, schemas and artifacts.
 
 use serde::Serialize;
-use sqlx::PgPool;
 use systemprompt::identifiers::AiRequestId;
 
 use crate::repositories::governance::chain::{AiRequestSummary, ChainEnvelope};
@@ -10,6 +9,7 @@ use crate::repositories::governance::chain::{AiRequestSummary, ChainEnvelope};
 #[cfg(feature = "agents")]
 use super::artifacts;
 use super::{evidence, is_failed_status, rows, schemas};
+use crate::repositories::AdminRepositories;
 
 // Why: everything on the page the gateway member's request log supplies.
 // Flattened, so the template reads the same keys it always has.
@@ -50,7 +50,7 @@ pub(super) struct PrimaryRequest {
 }
 
 pub(super) async fn load_request_panels(
-    pool: &PgPool,
+    repos: &AdminRepositories,
     envelope: &ChainEnvelope,
     primary: Option<&AiRequestSummary>,
 ) -> RequestPanels {
@@ -60,14 +60,14 @@ pub(super) async fn load_request_panels(
         .and_then(|r| r.provider.as_deref())
         .unwrap_or_default();
     let (evidence, schemas) = tokio::join!(
-        evidence::load(pool, &request_ids),
-        schemas::load_schemas(pool, primary_id.unwrap_or_default(), primary_provider),
+        evidence::load(repos, &request_ids),
+        schemas::load_schemas(repos, primary_id.unwrap_or_default(), primary_provider),
     );
     RequestPanels {
         evidence,
         schemas,
         #[cfg(feature = "agents")]
-        artifacts: artifacts::load_artifacts(pool, &envelope.session_id, primary_id).await,
+        artifacts: artifacts::load_artifacts(repos, &envelope.session_id, primary_id).await,
         primary: primary.map(build_primary_json),
         requests: envelope
             .requests

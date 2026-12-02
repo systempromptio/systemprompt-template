@@ -8,9 +8,7 @@
 //! grants written by the governance bootstrap.
 
 use systemprompt::governance::authz::EntityKind;
-use systemprompt_web_admin::repositories::users::access_control::{
-    bulk_set_rules, list_all_rules, list_rules_for_entity, set_entity_rules,
-};
+
 use systemprompt_web_admin::types::access_control::{
     AccessControlRuleInput, AccessDecision, RuleType,
 };
@@ -42,7 +40,9 @@ async fn list_rules_for_entity_is_empty_for_an_entity_with_no_grants() {
         return;
     };
 
-    let rules = list_rules_for_entity(&db.pool, "skill", &unique("skill"))
+    let rules = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool)
+        .users
+        .list_rules_for_entity("skill", &unique("skill"))
         .await
         .expect("list rules");
 
@@ -68,7 +68,9 @@ async fn list_rules_for_entity_returns_only_that_entitys_grants() {
     )
     .await;
 
-    let rules = list_rules_for_entity(&db.pool, "skill", &wanted)
+    let rules = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool)
+        .users
+        .list_rules_for_entity("skill", &wanted)
         .await
         .expect("list rules");
 
@@ -100,7 +102,9 @@ async fn list_rules_for_entity_orders_by_rule_type_then_value() {
     )
     .await;
 
-    let rules = list_rules_for_entity(&db.pool, "skill", &entity)
+    let rules = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool)
+        .users
+        .list_rules_for_entity("skill", &entity)
         .await
         .expect("list rules");
 
@@ -127,7 +131,11 @@ async fn list_all_rules_includes_every_entity_type() {
     )
     .await;
 
-    let rules = list_all_rules(&db.pool).await.expect("list all rules");
+    let rules = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool)
+        .users
+        .list_all_rules()
+        .await
+        .expect("list all rules");
 
     assert!(rules.iter().any(|r| r.entity_id == skill));
     assert!(
@@ -145,7 +153,9 @@ async fn set_entity_rules_creates_the_catalog_row_the_foreign_key_needs() {
     };
     let entity = unique("skill");
 
-    let written = set_entity_rules(&db.pool, EntityKind::Skill, &entity, &[allow_user("alice")])
+    let written = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool)
+        .users
+        .set_entity_rules(EntityKind::Skill, &entity, &[allow_user("alice")])
         .await
         .expect("set rules");
 
@@ -167,26 +177,27 @@ async fn set_entity_rules_replaces_the_previous_grants_rather_than_adding_to_the
     let Some(db) = TempDb::create().await else {
         return;
     };
+    let repos = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool);
     let entity = unique("skill");
-    set_entity_rules(
-        &db.pool,
-        EntityKind::Skill,
-        &entity,
-        &[allow_user("alice"), allow_user("bob")],
-    )
-    .await
-    .expect("set initial rules");
+    repos
+        .users
+        .set_entity_rules(
+            EntityKind::Skill,
+            &entity,
+            &[allow_user("alice"), allow_user("bob")],
+        )
+        .await
+        .expect("set initial rules");
 
-    set_entity_rules(
-        &db.pool,
-        EntityKind::Skill,
-        &entity,
-        &[deny_role("contractor")],
-    )
-    .await
-    .expect("replace rules");
+    repos
+        .users
+        .set_entity_rules(EntityKind::Skill, &entity, &[deny_role("contractor")])
+        .await
+        .expect("replace rules");
 
-    let rules = list_rules_for_entity(&db.pool, "skill", &entity)
+    let rules = repos
+        .users
+        .list_rules_for_entity("skill", &entity)
         .await
         .expect("list rules");
     assert_eq!(rules.len(), 1);
@@ -201,18 +212,25 @@ async fn set_entity_rules_with_an_empty_set_clears_every_grant() {
     let Some(db) = TempDb::create().await else {
         return;
     };
+    let repos = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool);
     let entity = unique("skill");
-    set_entity_rules(&db.pool, EntityKind::Skill, &entity, &[allow_user("alice")])
+    repos
+        .users
+        .set_entity_rules(EntityKind::Skill, &entity, &[allow_user("alice")])
         .await
         .expect("set initial rules");
 
-    let written = set_entity_rules(&db.pool, EntityKind::Skill, &entity, &[])
+    let written = repos
+        .users
+        .set_entity_rules(EntityKind::Skill, &entity, &[])
         .await
         .expect("clear rules");
 
     assert!(written.is_empty());
     assert!(
-        list_rules_for_entity(&db.pool, "skill", &entity)
+        repos
+            .users
+            .list_rules_for_entity("skill", &entity)
             .await
             .expect("list rules")
             .is_empty()
@@ -225,6 +243,7 @@ async fn set_entity_rules_accepts_an_extension_rule_type() {
     let Some(db) = TempDb::create().await else {
         return;
     };
+    let repos = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool);
     let entity = unique("skill");
     let input = AccessControlRuleInput {
         rule_type: RuleType::from("department"),
@@ -233,11 +252,15 @@ async fn set_entity_rules_accepts_an_extension_rule_type() {
         justification: Some("test: department allowed".to_owned()),
     };
 
-    set_entity_rules(&db.pool, EntityKind::Skill, &entity, &[input])
+    repos
+        .users
+        .set_entity_rules(EntityKind::Skill, &entity, &[input])
         .await
         .expect("set department rule");
 
-    let rules = list_rules_for_entity(&db.pool, "skill", &entity)
+    let rules = repos
+        .users
+        .list_rules_for_entity("skill", &entity)
         .await
         .expect("list rules");
     assert_eq!(rules[0].rule_type.as_str(), "department");
@@ -249,6 +272,7 @@ async fn bulk_set_rules_applies_the_same_grants_to_every_entity() {
     let Some(db) = TempDb::create().await else {
         return;
     };
+    let repos = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool);
     let first = unique("skill");
     let second = unique("skill");
     let entities = vec![
@@ -256,17 +280,17 @@ async fn bulk_set_rules_applies_the_same_grants_to_every_entity() {
         (EntityKind::Skill, second.clone()),
     ];
 
-    let count = bulk_set_rules(
-        &db.pool,
-        &entities,
-        &[allow_user("alice"), deny_role("temp")],
-    )
-    .await
-    .expect("bulk set");
+    let count = repos
+        .users
+        .bulk_set_rules(&entities, &[allow_user("alice"), deny_role("temp")])
+        .await
+        .expect("bulk set");
 
     assert_eq!(count, 2, "the return value counts entities, not rules");
     for entity in [&first, &second] {
-        let rules = list_rules_for_entity(&db.pool, "skill", entity)
+        let rules = repos
+            .users
+            .list_rules_for_entity("skill", entity)
             .await
             .expect("list rules");
         assert_eq!(rules.len(), 2);
@@ -279,6 +303,7 @@ async fn bulk_set_rules_replaces_grants_that_were_already_there() {
     let Some(db) = TempDb::create().await else {
         return;
     };
+    let repos = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool);
     let entity = unique("skill");
     insert_acl_rule(
         &db.pool,
@@ -287,11 +312,15 @@ async fn bulk_set_rules_replaces_grants_that_were_already_there() {
     .await;
     let entities = vec![(EntityKind::Skill, entity.clone())];
 
-    bulk_set_rules(&db.pool, &entities, &[allow_user("fresh")])
+    repos
+        .users
+        .bulk_set_rules(&entities, &[allow_user("fresh")])
         .await
         .expect("bulk set");
 
-    let rules = list_rules_for_entity(&db.pool, "skill", &entity)
+    let rules = repos
+        .users
+        .list_rules_for_entity("skill", &entity)
         .await
         .expect("list rules");
     assert_eq!(rules.len(), 1);
@@ -305,7 +334,9 @@ async fn bulk_set_rules_over_no_entities_writes_nothing() {
         return;
     };
 
-    let count = bulk_set_rules(&db.pool, &[], &[allow_user("alice")])
+    let count = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool)
+        .users
+        .bulk_set_rules(&[], &[allow_user("alice")])
         .await
         .expect("bulk set");
 

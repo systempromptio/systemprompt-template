@@ -1,16 +1,11 @@
 //! The time window audit, analytics, and trace queries are scoped by.
 //!
-//! A date parser rather than a repository — it reaches the database only to
-//! count rows in a candidate window — so it lives outside `repositories`.
-//!
-//! Parsed from `?from=&to=&preset=` on audit pages. `count_requests_in_range`
-//! exists so a page can cheaply test a candidate window before committing to it
-//! and widen when the default returns nothing.
+//! Parsed from `?from=&to=&preset=` on audit pages.
+//! `AnalyticsRepository::count_requests_in_range` lets a page test a candidate
+//! window before committing to it and widen when the default returns nothing.
 
 use chrono::{DateTime, Duration, Utc};
 use serde::{Deserialize, Serialize};
-#[cfg(feature = "gateway")]
-use sqlx::PgPool;
 
 /// Query parameters parsed from `?from=&to=&preset=` on audit pages.
 #[derive(Debug, Clone, Default, Deserialize)]
@@ -202,21 +197,4 @@ pub fn preset_to_range(preset: TimeRangePreset) -> TimeRange {
         preset,
         rejected_bounds: false,
     }
-}
-
-// Why: Cheap probe for the auto-widen path: just count rows in `ai_requests`
-// inside the candidate window. Used to decide whether the default 24h
-// window has data, or whether to fall back to a wider preset.
-#[cfg(feature = "gateway")]
-pub async fn count_requests_in_range(pool: &PgPool, range: TimeRange) -> Result<i64, sqlx::Error> {
-    let row = sqlx::query!(
-        r#"SELECT COUNT(*)::bigint AS "count!"
-           FROM ai_requests
-           WHERE created_at >= $1 AND created_at < $2"#,
-        range.from,
-        range.to,
-    )
-    .fetch_one(pool)
-    .await?;
-    Ok(row.count)
 }

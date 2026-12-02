@@ -1,10 +1,10 @@
 //! Model-usage distribution feeding the pie chart.
 
-use sqlx::PgPool;
 
 use crate::util::time_range::TimeRange;
 
 use super::SiteScope;
+use crate::repositories::AnalyticsRepository;
 
 #[derive(Debug, Clone)]
 pub struct ModelDistributionRow {
@@ -14,12 +14,13 @@ pub struct ModelDistributionRow {
     pub cost_microdollars: i64,
 }
 
-pub async fn list_model_distribution(
-    pool: &PgPool,
-    range: TimeRange,
-    scope: &SiteScope,
-) -> Result<Vec<ModelDistributionRow>, sqlx::Error> {
-    let rows = sqlx::query!(
+impl AnalyticsRepository {
+    pub async fn list_model_distribution(
+        &self,
+        range: TimeRange,
+        scope: &SiteScope,
+    ) -> Result<Vec<ModelDistributionRow>, sqlx::Error> {
+        let rows = sqlx::query!(
         r#"
         SELECT
             COALESCE(r.model, 'unrouted') AS "model!",
@@ -41,16 +42,17 @@ pub async fn list_model_distribution(
         scope.scope.as_sql(),
         scope.user_id_str(),
     )
-    .fetch_all(pool)
+    .fetch_all(&self.pool)
     .await?;
 
-    Ok(rows
-        .into_iter()
-        .map(|r| ModelDistributionRow {
-            model: r.model,
-            requests: r.requests,
-            tokens: r.tokens,
-            cost_microdollars: r.cost,
-        })
-        .collect())
+        Ok(rows
+            .into_iter()
+            .map(|r| ModelDistributionRow {
+                model: r.model,
+                requests: r.requests,
+                tokens: r.tokens,
+                cost_microdollars: r.cost,
+            })
+            .collect())
+    }
 }

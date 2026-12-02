@@ -90,7 +90,6 @@ fn every_hot_table_rewrite_declares_its_measured_cost() {
     let hot = hot_tables();
     let mut undeclared = Vec::new();
     let mut malformed = Vec::new();
-    let mut declared = 0usize;
     let mut grandfathered = BTreeSet::new();
 
     for path in migration_files() {
@@ -106,12 +105,12 @@ fn every_hot_table_rewrite_declares_its_measured_cost() {
         };
         if let Some(reason) = cost.malformed {
             malformed.push(format!("{name}: {reason}"));
-        } else if cost.declared.is_some() {
-            declared += 1;
-        } else if allowed.contains(&name) {
-            grandfathered.insert(name);
-        } else {
-            undeclared.push(format!("{name}: {}", cost.statement_summary()));
+        } else if cost.declared.is_none() {
+            if allowed.contains(&name) {
+                grandfathered.insert(name);
+            } else {
+                undeclared.push(format!("{name}: {}", cost.statement_summary()));
+            }
         }
     }
 
@@ -138,10 +137,6 @@ fn every_hot_table_rewrite_declares_its_measured_cost() {
         stale.is_empty(),
         "{COST_BASELINE} names migrations that no longer need grandfathering:\n  {stale:?}\n\
          Delete those lines — the baseline may only shrink."
-    );
-    println!(
-        "migration cost: {declared} declared, {} grandfathered",
-        grandfathered.len()
     );
 }
 
@@ -370,10 +365,5 @@ fn a_row_trigger_does_not_fan_out_beyond_its_row() {
         stale.is_empty(),
         "{FANOUT_BASELINE} names functions that no longer fan out:\n  {stale:?}\n\
          Delete those lines — this baseline may only shrink."
-    );
-    println!(
-        "row triggers: {} checked, {} exempt",
-        triggers.len(),
-        exempt.len()
     );
 }

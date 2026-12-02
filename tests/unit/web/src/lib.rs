@@ -1,5 +1,4 @@
 //! Unit tests for `systemprompt-web-shared` pure logic:
-//! - `CampaignLink::full_url` UTM query assembly and `?`/`&` separator choice
 //! - `BlogConfigValidated::validate` base-URL scheme/parse validation
 //! - hook-event ingest leniency, which the governance record depends on
 //! - admin display formatting bands and `PageWindow` pagination arithmetic
@@ -8,8 +7,7 @@
 //! - the `secrets` gateway scanner's response surface, which must cover tool
 //!   calls and unmodelled blocks, not only `Text`
 //! - the shared value layer the other web crates agree on: id newtypes, the
-//!   error enums' code/status/retryability, accumulating config errors, the
-//!   content/link wire types, the creation-parameter builders, and the
+//!   error enums' code/status/retryability, accumulating config errors, and the
 //!   validated content-source view
 //! - the public site (`systemprompt-web-site`): date formatting, the docs
 //!   learning block and children-card escaping, the curated skills-page
@@ -17,9 +15,6 @@
 //!   partial registrations, and the non-fatal config loader
 //! - the `web` extension facade itself: its metadata, dependencies, asset
 //!   manifest, inventory-backed provider getters, and schema/migration lists
-//! - the content crate's editorial gate (which metadata faults block a publish
-//!   and which only warn), its update-parameter builder, short-code shape, and
-//!   API envelopes
 //! - the jobs crate's pure halves: robots.txt / llms.txt byte format, CSS
 //!   bundle ordering, asset copy's required-vs-optional split, the boot-time
 //!   governance config refusal, and the job error/tally plumbing
@@ -46,8 +41,6 @@ mod adfs_provider;
 #[cfg(test)]
 mod agents_ingestion;
 #[cfg(test)]
-mod campaign_link_full_url;
-#[cfg(test)]
 mod catalog_sorting;
 #[cfg(test)]
 mod config_base_url;
@@ -56,21 +49,9 @@ mod config_errors;
 #[cfg(test)]
 mod console_role;
 #[cfg(test)]
-mod content_api_types;
-#[cfg(test)]
 mod content_config_paths;
 #[cfg(test)]
-mod content_models;
-#[cfg(test)]
-mod content_short_code;
-#[cfg(test)]
 mod content_sources;
-#[cfg(test)]
-mod content_update_params;
-#[cfg(test)]
-mod content_validation;
-#[cfg(test)]
-mod content_validation_results;
 #[cfg(test)]
 mod conversation_view;
 #[cfg(test)]
@@ -85,8 +66,6 @@ mod marketplace_hash;
 mod marketplace_version_diff;
 #[cfg(test)]
 mod mcp_tool_name;
-#[cfg(test)]
-mod release_version_substitution;
 #[cfg(test)]
 mod role;
 
@@ -128,15 +107,11 @@ mod jobs_robots_llms;
 #[cfg(test)]
 mod judge_params;
 #[cfg(test)]
-mod link_models;
-#[cfg(test)]
 mod month_range;
 #[cfg(test)]
 mod overview;
 #[cfg(test)]
 mod page_window;
-#[cfg(test)]
-mod paper_metadata;
 
 #[cfg(test)]
 mod pii_scanner;
@@ -227,7 +202,6 @@ mod governance_decision_view;
 #[cfg(test)]
 mod governance_gateway;
 #[cfg(test)]
-mod governance_warnings_rollup;
 #[cfg(test)]
 mod hooks_track_ai_pure;
 #[cfg(test)]

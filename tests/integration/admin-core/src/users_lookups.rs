@@ -1,7 +1,6 @@
 //! `repositories::users` read models — the user index, its filter options, and
 //! the per-user side tables the detail page renders.
 
-use systemprompt_web_admin::repositories::users;
 
 use template_test_common::TempDb;
 use template_test_common::seed::{
@@ -15,12 +14,11 @@ async fn list_users_includes_a_freshly_created_user() {
     };
     let user = insert_user(&db.pool, &unique("user"), &unclaimed_email("listed")).await;
 
-    let listed = users::queries::list_users(
-        &db.pool,
-        &systemprompt_web_admin::repositories::scope::SubjectScope::All,
-    )
-    .await
-    .expect("listing succeeds");
+    let listed = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool)
+        .users
+        .list_users(&systemprompt_web_admin::repositories::scope::SubjectScope::All)
+        .await
+        .expect("listing succeeds");
 
     let row = listed
         .iter()
@@ -45,12 +43,11 @@ async fn list_users_excludes_anonymous_identities() {
     )
     .await;
 
-    let listed = users::queries::list_users(
-        &db.pool,
-        &systemprompt_web_admin::repositories::scope::SubjectScope::All,
-    )
-    .await
-    .expect("listing succeeds");
+    let listed = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool)
+        .users
+        .list_users(&systemprompt_web_admin::repositories::scope::SubjectScope::All)
+        .await
+        .expect("listing succeeds");
 
     assert!(
         !listed.iter().any(|u| u.user_id == anon),
@@ -82,7 +79,9 @@ async fn list_distinct_roles_surfaces_a_new_role_and_drops_machine_roles() {
     )
     .await;
 
-    let roles = users::queries::list_distinct_roles(&db.pool)
+    let roles = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool)
+        .users
+        .list_distinct_roles()
         .await
         .expect("listing succeeds");
 
@@ -101,7 +100,9 @@ async fn find_share_token_version_returns_none_without_a_profile_row() {
     };
     let user = insert_user(&db.pool, &unique("user"), &unclaimed_email("share")).await;
 
-    let version = users::find_share_token_version(&db.pool, &user)
+    let version = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool)
+        .users
+        .find_share_token_version(&user)
         .await
         .expect("lookup succeeds");
 
@@ -120,7 +121,9 @@ async fn find_share_token_version_starts_at_one() {
     let user = insert_user(&db.pool, &unique("user"), &unclaimed_email("share2")).await;
     set_department(&db.pool, &user, "Default").await;
 
-    let version = users::find_share_token_version(&db.pool, &user)
+    let version = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool)
+        .users
+        .find_share_token_version(&user)
         .await
         .expect("lookup succeeds");
 
@@ -135,7 +138,9 @@ async fn find_user_settings_returns_none_when_the_user_has_none() {
     };
     let user = insert_user(&db.pool, &unique("user"), &unclaimed_email("settings")).await;
 
-    let settings = users::user_settings::find_user_settings(&db.pool, &user)
+    let settings = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool)
+        .users
+        .find_user_settings(&user)
         .await
         .expect("lookup succeeds");
 

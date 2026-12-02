@@ -8,6 +8,7 @@
 
 use crate::env::AdminEnv;
 use crate::handlers::ssr::page::Page;
+use crate::repositories::AdminRepositories;
 
 mod columns;
 mod detail;
@@ -23,12 +24,10 @@ use systemprompt::identifiers::McpServerId;
 use axum::extract::{Extension, Path, Query, State};
 use axum::response::Response;
 use serde::Deserialize;
-use sqlx::PgPool;
 
 use crate::error::{AdminError, AdminHtmlResult};
 use crate::handlers::shared;
 use crate::handlers::ssr::types::BreadcrumbView;
-use crate::repositories::mcp::runtime;
 use crate::repositories::overview::liveness;
 use crate::templates::AdminTemplateEngine;
 use crate::types::{ENTITY_MCP_SERVER, MarketplaceContext, UserContext};
@@ -68,16 +67,22 @@ fn console_only(user_ctx: &UserContext) -> AdminHtmlResult<()> {
 // must not take the page down with it — the declaration alone is still worth
 // rendering, and the status column then says "never connected" rather than
 // inventing a liveness it could not read.
-async fn load_runtime(pool: &PgPool) -> Runtime {
-    let heartbeat = liveness::list_mcp_server_liveness(pool)
+async fn load_runtime(repos: &AdminRepositories) -> Runtime {
+    let heartbeat = repos
+        .overview
+        .list_mcp_server_liveness()
         .await
         .inspect_err(|e| tracing::warn!(error = %e, "mcp: heartbeat read failed"))
         .unwrap_or_default();
-    let principals = runtime::list_mcp_session_principal_counts(pool)
+    let principals = repos
+        .mcp
+        .list_mcp_session_principal_counts()
         .await
         .inspect_err(|e| tracing::warn!(error = %e, "mcp: principal read failed"))
         .unwrap_or_default();
-    let activity = runtime::list_mcp_server_activity(pool, WINDOW_HOURS)
+    let activity = repos
+        .mcp
+        .list_mcp_server_activity(WINDOW_HOURS)
         .await
         .inspect_err(|e| tracing::warn!(error = %e, "mcp: activity read failed"))
         .unwrap_or_default();
@@ -87,7 +92,7 @@ async fn load_runtime(pool: &PgPool) -> Runtime {
 pub(crate) async fn mcp_servers_page(
     shell: Page,
     Extension(env): Extension<AdminEnv>,
-    State(pool): State<Arc<PgPool>>,
+    State(repos): State<Arc<AdminRepositories>>,
     Query(query): Query<McpListQuery>,
 ) -> AdminHtmlResult<Response> {
     let Page {
@@ -99,8 +104,8 @@ pub(crate) async fn mcp_servers_page(
     let path = shared::get_services_path(&env);
 
     let catalog = super::data::load_catalog(&env, &path, &user_ctx.roles);
-    let counts = assignment_counts_by_type(&pool, ENTITY_MCP_SERVER).await;
-    let rt = load_runtime(&pool).await;
+    let counts = assignment_counts_by_type(&repos, ENTITY_MCP_SERVER).await;
+    let rt = load_runtime(&repos).await;
 
     let mut ids: Vec<String> = catalog
         .mcp
@@ -182,7 +187,7 @@ pub(crate) async fn mcp_detail_page(
     Extension(user_ctx): Extension<UserContext>,
     Extension(mkt_ctx): Extension<MarketplaceContext>,
     Extension(engine): Extension<AdminTemplateEngine>,
-    State(pool): State<Arc<PgPool>>,
+    State(repos): State<Arc<AdminRepositories>>,
     Path(mcp_id): Path<McpServerId>,
     Query(query): Query<McpDetailQuery>,
 ) -> AdminHtmlResult<Response> {
@@ -191,7 +196,7 @@ pub(crate) async fn mcp_detail_page(
 
     let catalog = super::data::load_catalog(&env, &path, &user_ctx.roles);
     let server = catalog.mcp.iter().find(|s| s.id == mcp_id);
-    let rt = load_runtime(&pool).await;
+    let rt = load_runtime(&repos).await;
     let known_at_runtime = rt.heartbeat.contains_key(mcp_id.as_str())
         || rt.principals.contains_key(mcp_id.as_str())
         || rt.activity.contains_key(mcp_id.as_str());
@@ -203,7 +208,7 @@ pub(crate) async fn mcp_detail_page(
         return Err(AdminError::NotFound("No such MCP server.".to_owned()).into());
     }
 
-    let counts = assignment_counts_by_type(&pool, ENTITY_MCP_SERVER).await;
+    let counts = assignment_counts_by_type(&repos, ENTITY_MCP_SERVER).await;
     let included_by = catalog
         .plugins_by_mcp
         .get(mcp_id.as_str())
@@ -217,10 +222,10 @@ pub(crate) async fn mcp_detail_page(
         assignment_count: counts.get(mcp_id.as_str()).copied().unwrap_or(0),
     });
 
-    let sections = sections::detail_sections(&pool, &mcp_id, query.page.unwrap_or(0).max(0)).await;
+    let sections = sections::detail_sections(&repos, &mcp_id, query.page.unwrap_or(0).max(0)).await;
     let access = super::access::panel(
         &env,
-        &pool,
+        &repos,
         &user_ctx,
         (ENTITY_MCP_SERVER, mcp_id.as_str()),
         query.why.as_deref(),

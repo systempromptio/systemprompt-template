@@ -1,77 +1,26 @@
-//! `content_ingestion` job: parses the `services/content/` markdown tree into
-//! the database.
+//! `blog_content_ingestion` job: ingests the blog config's markdown sources
+//! through core's content ingestion, with the composition's frontmatter
+//! processors, and on request prunes the rows whose file is gone.
 
+use std::collections::HashSet;
+use std::path::Path;
 use std::sync::Arc;
 
-use sqlx::PgPool;
+use serde::Deserialize;
 use systemprompt::config::AppPaths;
+use systemprompt::content::{
+    ContentHooks, ContentRepository, IngestionOptions, IngestionService, IngestionSource,
+};
 use systemprompt::database::DbPool;
-use systemprompt::traits::{Job, JobContext, JobResult};
+use systemprompt::identifiers::SourceId;
+use systemprompt::traits::{Job, JobContext, JobResult, ProviderError};
+use systemprompt_web_shared::config::BlogConfigValidated;
+use walkdir::WalkDir;
 
 use crate::error::JobError;
-use systemprompt_web_content::services::IngestionService;
-use systemprompt_web_shared::config::BlogConfigValidated;
-use systemprompt_web_shared::error::MarketplaceError;
-use systemprompt_web_shared::models::IngestionOptions;
 
 #[derive(Debug, Clone, Copy, Default)]
 pub struct ContentIngestionJob;
-
-impl ContentIngestionJob {
-    pub async fn execute_with_config(
-        pool: Arc<PgPool>,
-        config: &BlogConfigValidated,
-    ) -> Result<JobResult, MarketplaceError> {
-        Self::execute_with_options(pool, config, IngestionOptions::default()).await
-    }
-
-    pub async fn execute_with_options(
-        pool: Arc<PgPool>,
-        config: &BlogConfigValidated,
-        options: IngestionOptions,
-    ) -> Result<JobResult, MarketplaceError> {
-        let start = std::time::Instant::now();
-
-        tracing::info!(
-            delete_orphans = options.delete_orphans,
-            "Blog content ingestion started"
-        );
-
-        let ingestion_service = IngestionService::new(pool);
-
-        let mut total_processed = 0u64;
-        let mut total_errors = 0u64;
-        let mut total_orphans_deleted = 0u64;
-
-        for source in config.enabled_sources() {
-            tracing::debug!(
-                source_id = %source.source_id(),
-                path = %source.path().display(),
-                "Ingesting source"
-            );
-
-            let (processed, errors, orphans) =
-                ingest_source(&ingestion_service, source, options).await;
-            total_processed += processed;
-            total_errors += errors;
-            total_orphans_deleted += orphans;
-        }
-
-        let duration_ms = u64::try_from(start.elapsed().as_millis()).unwrap_or(u64::MAX);
-
-        tracing::info!(
-            files_processed = total_processed,
-            orphans_deleted = total_orphans_deleted,
-            errors = total_errors,
-            duration_ms = duration_ms,
-            "Blog content ingestion completed"
-        );
-
-        Ok(JobResult::success()
-            .with_stats(total_processed, total_errors)
-            .with_duration(duration_ms))
-    }
-}
 
 #[async_trait::async_trait]
 impl Job for ContentIngestionJob {
@@ -91,105 +40,119 @@ impl Job for ContentIngestionJob {
         "0 0 * * * *"
     }
 
-    async fn execute(
-        &self,
-        ctx: &JobContext,
-    ) -> Result<JobResult, systemprompt::traits::ProviderError> {
+    async fn execute(&self, ctx: &JobContext) -> Result<JobResult, ProviderError> {
         Ok(execute_inner(ctx).await?)
     }
 }
 
-fn load_blog_config(path: &std::path::Path) -> Result<Option<Arc<BlogConfigValidated>>, String> {
-    if !path.exists() {
-        return Ok(None);
-    }
-    BlogConfigValidated::load_from_file(path)
-        .map(|c| Some(Arc::new(c)))
-        .map_err(|e| e.to_string())
-}
-
 async fn execute_inner(ctx: &JobContext) -> Result<JobResult, JobError> {
+    let start = std::time::Instant::now();
     let db = ctx.get::<DbPool>()?;
-
-    let pool = db.write_pool();
-
-    // Why: resolved from this job's own paths rather than the process-wide
-    // `cached()`, whose OnceLock fixes the answer for the whole process the
-    // first time any caller asks -- so a second profile, or a second test,
-    // silently got the first one's config.
-    let config_path = ctx
-        .get::<Arc<AppPaths>>()?
-        .system()
-        .services()
-        .join("config/blog.yaml");
-
-    let Some(config) = load_blog_config(&config_path)
-        // Why: lint-ok: error-adapt — the loader hands back a String, no source to keep
-        .map_err(|e| MarketplaceError::Internal(format!("Failed to load blog config: {e}")))?
-    else {
+    let paths = ctx.get::<Arc<AppPaths>>()?;
+    let Some(config) = BlogConfigValidated::load_for_services(paths.system().services())? else {
         tracing::debug!(
             "Blog content ingestion skipped: no blog config configured for this profile"
         );
         return Ok(JobResult::success().with_message("skipped: no blog config"));
     };
-
-    // Why: a job parameter rather than an environment variable, because the
-    // environment is process-global -- one job asking for a prune turned it on
-    // for every other job in the process, and tests could not vary it at all.
-    let delete_orphans = ctx
+    let hooks = ctx.get::<Arc<ContentHooks>>()?;
+    let repository = ContentRepository::new(db);
+    let service = IngestionService::new(
+        db,
+        repository.clone(),
+        hooks.frontmatter_processors().to_vec(),
+    );
+    let prune = ctx
         .get_parameter("delete_orphans")
         .is_some_and(|v| v.eq_ignore_ascii_case("true") || v == "1");
 
-    let options = IngestionOptions::default().with_delete_orphans(delete_orphans);
+    let (mut processed, mut failed, mut pruned) = (0u64, 0u64, 0u64);
+    for source in config.enabled_sources() {
+        let ingest = IngestionSource::new(
+            source.source_id(),
+            source.source_id().as_str(),
+            source.category_id(),
+        );
+        let options = IngestionOptions::default()
+            .with_override(source.override_existing())
+            .with_recursive(true);
+        let report = service
+            .ingest_directory(source.path(), &ingest, options)
+            .await?;
+        for error in &report.errors {
+            tracing::warn!(source_id = %source.source_id(), error = %error, "Ingestion warning");
+        }
+        processed += report.files_processed as u64;
+        failed += report.errors.len() as u64;
+        if prune {
+            pruned += prune_orphans(&repository, source.source_id(), source.path()).await?;
+        }
+    }
 
-    Ok(ContentIngestionJob::execute_with_options(pool, &config, options).await?)
+    let duration_ms = u64::try_from(start.elapsed().as_millis()).unwrap_or(u64::MAX);
+    tracing::info!(
+        files_processed = processed,
+        orphans_deleted = pruned,
+        errors = failed,
+        duration_ms,
+        "Blog content ingestion completed"
+    );
+    Ok(JobResult::success()
+        .with_stats(processed, failed)
+        .with_duration(duration_ms))
 }
 
-async fn ingest_source(
-    ingestion_service: &IngestionService,
-    source: &systemprompt_web_shared::config::ContentSourceValidated,
-    options: IngestionOptions,
-) -> (u64, u64, u64) {
-    match ingestion_service
-        .ingest_path_with_options(
-            source.path(),
-            source.source_id(),
-            source.category_id(),
-            options,
-        )
-        .await
-    {
-        Ok(report) => {
-            for error in &report.errors {
-                tracing::warn!(
-                    source_id = %source.source_id(),
-                    error = %error,
-                    "Ingestion warning"
-                );
-            }
-
-            tracing::info!(
-                source_id = %source.source_id(),
-                files_found = report.files_found,
-                files_processed = report.files_processed,
-                orphans_deleted = report.orphans_deleted,
-                errors = report.errors.len(),
-                "Source ingested"
-            );
-
-            (
-                report.files_processed as u64,
-                report.errors.len() as u64,
-                report.orphans_deleted as u64,
-            )
-        },
-        Err(e) => {
-            tracing::error!(
-                source_id = %source.source_id(),
-                error = %e,
-                "Source ingestion failed"
-            );
-            (0, 1, 0)
-        },
+async fn prune_orphans(
+    repository: &ContentRepository,
+    source_id: &SourceId,
+    dir: &Path,
+) -> Result<u64, JobError> {
+    let on_disk = slugs_on_disk(dir)?;
+    if on_disk.is_empty() {
+        return Ok(0);
     }
+    let mut pruned = 0;
+    for (slug, locale) in repository
+        .list_slugs_with_locales_by_source(source_id)
+        .await?
+    {
+        if on_disk.contains(&slug) {
+            continue;
+        }
+        if let Some(content) = repository
+            .find_by_source_and_slug(source_id, &slug, &locale)
+            .await?
+        {
+            repository.delete(&content.id).await?;
+            pruned += 1;
+        }
+    }
+    if pruned > 0 {
+        tracing::info!(source_id = %source_id, deleted = pruned, "Deleted orphaned content records");
+    }
+    Ok(pruned)
+}
+
+#[derive(Deserialize)]
+struct Frontmatter {
+    slug: String,
+}
+
+fn slugs_on_disk(dir: &Path) -> Result<HashSet<String>, JobError> {
+    let mut slugs = HashSet::new();
+    for entry in WalkDir::new(dir).follow_links(true) {
+        let entry = entry.map_err(std::io::Error::from)?;
+        if entry.path().extension().is_none_or(|ext| ext != "md") {
+            continue;
+        }
+        let text = std::fs::read_to_string(entry.path())?;
+        let Some(rest) = text.strip_prefix("---") else {
+            continue;
+        };
+        let Some(end) = rest.find("---") else {
+            continue;
+        };
+        slugs.insert(serde_yaml::from_str::<Frontmatter>(&rest[..end])?.slug);
+    }
+    Ok(slugs)
 }

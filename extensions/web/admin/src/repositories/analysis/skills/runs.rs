@@ -3,10 +3,10 @@
 //! skill that logs a workflow, the state it reached and time per phase.
 
 use chrono::{DateTime, Utc};
-use sqlx::PgPool;
 use systemprompt::identifiers::{ContextId, MarketplaceId, SessionId};
 
 use super::SkillWindow;
+use crate::repositories::AnalysisRepository;
 
 /// One skill run. Seconds are wall-clock; the waits are the parts of it the
 /// agent spent blocked on a person.
@@ -50,55 +50,57 @@ pub struct SkillRunFilter {
     pub skill: Option<String>,
 }
 
-pub async fn list_skill_runs(
-    pool: &PgPool,
-    window: &SkillWindow,
-    filter: &SkillRunFilter,
-    limit: i64,
-) -> Result<Vec<SkillRunRow>, sqlx::Error> {
-    let rows = sqlx::query_file!(
-        "src/repositories/analysis/skills/runs.sql",
-        window.start,
-        window.end,
-        filter.marketplace.as_deref(),
-        filter.skill.as_deref(),
-        window.subject_ids.as_deref(),
-        limit.clamp(1, 5_000),
-    )
-    .fetch_all(pool)
-    .await?;
-    Ok(rows
-        .into_iter()
-        .map(|r| SkillRunRow {
-            context_id: r.context_id,
-            session_id: SessionId::new(r.session_id),
-            skill: r.skill,
-            marketplace_id: r.marketplace_id.map(MarketplaceId::new),
-            kit_hash: r.kit_hash,
-            kit_version: r.kit_version,
-            started_at: r.started_at,
-            ended_at: r.ended_at,
-            wall_s: r.wall_s,
-            prompt_wait_s: r.prompt_wait_s,
-            question_wait_s: r.question_wait_s,
-            prompts: r.prompts,
-            questions: r.questions,
-            turns: r.turns,
-            tool_calls: r.tool_calls,
-            tool_failures: r.tool_failures,
-            errors: r.errors,
-            rejected: r.rejected,
-            cost_microdollars: r.cost_microdollars,
-            contexts: r.contexts,
-            outcome: r.outcome,
-            completion: r.completion,
-            terminal_state: r.terminal_state,
-            transitions: r.transitions,
-            requirements_s: r.requirements_s,
-            design_s: r.design_s,
-            build_s: r.build_s,
-            verify_s: r.verify_s,
-            ship_s: r.ship_s,
-        })
-        .collect())
+impl AnalysisRepository {
+    pub async fn list_skill_runs(
+        &self,
+        window: &SkillWindow,
+        filter: &SkillRunFilter,
+        limit: i64,
+    ) -> Result<Vec<SkillRunRow>, sqlx::Error> {
+        let rows = sqlx::query_file!(
+            "src/repositories/analysis/skills/runs.sql",
+            window.start,
+            window.end,
+            filter.marketplace.as_deref(),
+            filter.skill.as_deref(),
+            window.subject_ids.as_deref(),
+            limit.clamp(1, 5_000),
+        )
+        .fetch_all(&self.pool)
+        .await?;
+        Ok(rows
+            .into_iter()
+            .map(|r| SkillRunRow {
+                context_id: r.context_id,
+                session_id: SessionId::new(r.session_id),
+                skill: r.skill,
+                marketplace_id: r.marketplace_id.map(MarketplaceId::new),
+                kit_hash: r.kit_hash,
+                kit_version: r.kit_version,
+                started_at: r.started_at,
+                ended_at: r.ended_at,
+                wall_s: r.wall_s,
+                prompt_wait_s: r.prompt_wait_s,
+                question_wait_s: r.question_wait_s,
+                prompts: r.prompts,
+                questions: r.questions,
+                turns: r.turns,
+                tool_calls: r.tool_calls,
+                tool_failures: r.tool_failures,
+                errors: r.errors,
+                rejected: r.rejected,
+                cost_microdollars: r.cost_microdollars,
+                contexts: r.contexts,
+                outcome: r.outcome,
+                completion: r.completion,
+                terminal_state: r.terminal_state,
+                transitions: r.transitions,
+                requirements_s: r.requirements_s,
+                design_s: r.design_s,
+                build_s: r.build_s,
+                verify_s: r.verify_s,
+                ship_s: r.ship_s,
+            })
+            .collect())
+    }
 }

@@ -1,6 +1,6 @@
 //! Per-agent usage rollups.
 
-use sqlx::PgPool;
+use crate::repositories::AnalyticsRepository;
 use systemprompt::identifiers::AgentId;
 
 #[derive(Debug, Clone)]
@@ -11,8 +11,9 @@ pub struct AgentRow {
     pub sessions: i64,
 }
 
-pub async fn list_agents(pool: &PgPool) -> Result<Vec<AgentRow>, sqlx::Error> {
-    sqlx::query_as!(
+impl AnalyticsRepository {
+    pub async fn list_agents(&self) -> Result<Vec<AgentRow>, sqlx::Error> {
+        sqlx::query_as!(
         AgentRow,
         r#"SELECT
             COALESCE(metadata->>'agent_id', plugin_id, 'unknown') AS "agent_id!: AgentId",
@@ -26,6 +27,7 @@ pub async fn list_agents(pool: &PgPool) -> Result<Vec<AgentRow>, sqlx::Error> {
           ORDER BY COUNT(*) DESC
           LIMIT 50"#,
     )
-    .fetch_all(pool)
+    .fetch_all(&self.pool)
     .await
+    }
 }

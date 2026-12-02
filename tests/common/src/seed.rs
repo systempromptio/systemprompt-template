@@ -159,6 +159,7 @@ pub async fn insert_context(
     .expect("insert user context");
 }
 
+#[derive(Debug)]
 pub struct SummarySpec<'a> {
     pub session_id: &'a str,
     pub user_id: &'a UserId,
@@ -213,6 +214,7 @@ pub async fn insert_summary(pool: &PgPool, spec: &SummarySpec<'_>) {
     .expect("insert session summary");
 }
 
+#[derive(Debug)]
 pub struct RequestSpec<'a> {
     pub id: String,
     pub user_id: &'a UserId,
@@ -283,6 +285,7 @@ pub async fn insert_request(pool: &PgPool, spec: &RequestSpec<'_>) {
     .expect("insert ai_request");
 }
 
+#[derive(Debug)]
 pub struct DecisionSpec<'a> {
     pub id: String,
     pub user_id: &'a UserId,
@@ -339,6 +342,7 @@ pub async fn insert_decision(pool: &PgPool, spec: &DecisionSpec<'_>) {
     .expect("insert governance decision");
 }
 
+#[derive(Debug)]
 pub struct EventSpec<'a> {
     pub id: String,
     pub user_id: &'a UserId,
@@ -399,7 +403,7 @@ pub async fn insert_activity(
     .expect("insert user activity");
 }
 
-#[derive(Clone, Copy)]
+#[derive(Debug, Clone, Copy)]
 pub struct AclRuleSpec<'a> {
     pub entity_type: &'a str,
     pub entity_id: &'a str,
@@ -566,25 +570,27 @@ pub async fn insert_project_member(
     .expect("insert project member");
 }
 
-pub async fn insert_env_var(
-    pool: &PgPool,
-    user: &str,
-    plugin: &str,
-    name: &str,
-    value: &str,
-    secret: bool,
-) -> String {
+#[derive(Debug, Clone, Copy)]
+pub struct EnvVarSpec<'a> {
+    pub user: &'a str,
+    pub plugin: &'a str,
+    pub name: &'a str,
+    pub value: &'a str,
+    pub secret: bool,
+}
+
+pub async fn insert_env_var(pool: &PgPool, spec: EnvVarSpec<'_>) -> String {
     let id = unique("env");
     sqlx::query(
         "INSERT INTO plugin_env_vars (id, user_id, plugin_id, var_name, var_value, is_secret)
          VALUES ($1, $2, $3, $4, $5, $6)",
     )
     .bind(&id)
-    .bind(user)
-    .bind(plugin)
-    .bind(name)
-    .bind(value)
-    .bind(secret)
+    .bind(spec.user)
+    .bind(spec.plugin)
+    .bind(spec.name)
+    .bind(spec.value)
+    .bind(spec.secret)
     .execute(pool)
     .await
     .expect("insert plugin env var");

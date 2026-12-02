@@ -12,12 +12,11 @@ use axum::Json;
 use axum::extract::{Path, State};
 use axum::response::{IntoResponse, Response};
 use serde::Serialize;
-use sqlx::PgPool;
 use systemprompt::identifiers::MarketplaceId;
 use systemprompt_web_shared::GroupId;
 
 use crate::error::AdminResult;
-use crate::repositories::groups::marketplaces as repo;
+use crate::repositories::AdminRepositories;
 use crate::types::groups::SetGroupMarketplacesRequest;
 
 #[derive(Debug, Serialize)]
@@ -27,10 +26,10 @@ pub(crate) struct GroupMarketplacesResponse {
 }
 
 pub(crate) async fn list_group_marketplaces_handler(
-    State(pool): State<Arc<PgPool>>,
+    State(repos): State<Arc<AdminRepositories>>,
     Path(group_id): Path<GroupId>,
 ) -> AdminResult<Response> {
-    let marketplace_ids = repo::list_group_marketplace_ids(&pool, &group_id).await?;
+    let marketplace_ids = repos.groups.list_group_marketplace_ids(&group_id).await?;
     Ok(Json(GroupMarketplacesResponse {
         group_id,
         marketplace_ids,
@@ -39,13 +38,15 @@ pub(crate) async fn list_group_marketplaces_handler(
 }
 
 pub(crate) async fn set_group_marketplaces_handler(
-    State(pool): State<Arc<PgPool>>,
+    State(repos): State<Arc<AdminRepositories>>,
     Path(group_id): Path<GroupId>,
     Json(body): Json<SetGroupMarketplacesRequest>,
 ) -> AdminResult<Response> {
-    super::refuse_missing_group(&pool, &group_id).await?;
-    let marketplace_ids =
-        repo::set_group_marketplaces(&pool, &group_id, &body.marketplace_ids).await?;
+    super::refuse_missing_group(&repos, &group_id).await?;
+    let marketplace_ids = repos
+        .groups
+        .set_group_marketplaces(&group_id, &body.marketplace_ids)
+        .await?;
     Ok(Json(GroupMarketplacesResponse {
         group_id,
         marketplace_ids,

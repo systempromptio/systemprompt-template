@@ -28,21 +28,21 @@ use crate::principal::{Credentials, Principal};
 
 // Mount prefixes, kept next to the router build so the contract table and the
 // exhaustiveness check agree on where each route module lands.
-pub const ADMIN_API_PREFIX: &str = "/api/public/admin";
-pub const SSR_PREFIX: &str = "/admin";
+pub(crate) const ADMIN_API_PREFIX: &str = "/api/public/admin";
+pub(crate) const SSR_PREFIX: &str = "/admin";
 const BRIDGE_AUTH_PREFIX: &str = "/bridge-auth";
 
 // The governance hook evaluates against the policy chain the server boots
 // with; the shipped config is the one a deployment starts from.
-const GOVERNANCE: &str = include_str!("../../../../services/governance/config.yaml");
+const GOVERNANCE: &str = include_str!("../../../../../services/governance/config.yaml");
 
-pub struct App {
+pub(crate) struct App {
     router: Router,
     credentials: Credentials,
 }
 
 impl App {
-    pub fn new(pool: &Arc<PgPool>, credentials: Credentials) -> Self {
+    pub(crate) fn new(pool: &Arc<PgPool>, credentials: Credentials) -> Self {
         let fixture = EnvFixture::with_services_and_authenticator(
             pool,
             globals::services(),
@@ -61,15 +61,15 @@ impl App {
             &globals::repo_root().join("services"),
         ));
         let owner = credentials.admin_user_id.clone();
-        let bridge_auth = admin::bridge_auth_ssr_router(Arc::clone(pool), engine.clone());
+        let bridge_auth = admin::bridge_auth_ssr_router(pool, engine.clone());
 
         let api = Router::new().nest(
             "/admin",
-            admin::admin_router(&database, Arc::clone(pool), pool, owner.clone()),
+            admin::admin_router(&database, pool, pool, owner.clone()),
         );
         let ssr = admin::admin_ssr_router(
             &database,
-            Arc::clone(pool),
+            pool,
             owner,
             admin::AdminSsrShell {
                 engine,
@@ -89,7 +89,7 @@ impl App {
             Some(RateWindowRepository::new(pool.as_ref().clone())),
         )
         .expect("the shipped governance config builds an engine");
-        let hooks = admin::hooks_webhook_router(Arc::clone(pool), users)
+        let hooks = admin::hooks_webhook_router(pool, users)
             .layer(axum::Extension(ConfigWatch::new(governance)));
 
         // `secrets_router` and `share_manifest_router` are merged at the root
@@ -97,20 +97,12 @@ impl App {
         // module, so `route_source` never sees them. They are mounted here at
         // the same prefixes the server uses so the secret-resolution flow and
         // the public manifest verifier are reachable from the suite.
-        let secrets = admin::secrets_router(Arc::clone(pool));
-        let share = admin::share_manifest_router(Arc::clone(pool));
+        let secrets = admin::secrets_router(pool);
+        let share = admin::share_manifest_router(pool);
         let public = Router::new()
-            .nest(
-                "/api/public",
-                api.merge(admin::session_router(Arc::clone(pool), true)),
-            )
-            .merge(Router::new().nest(
-                "/api/public",
-                admin::bridge_identity_router(Arc::clone(pool)),
-            ))
-            .merge(
-                Router::new().nest("/api/public", admin::connector_api_router(Arc::clone(pool))),
-            );
+            .nest("/api/public", api.merge(admin::session_router(pool, true)))
+            .merge(Router::new().nest("/api/public", admin::bridge_identity_router(pool)))
+            .merge(Router::new().nest("/api/public", admin::connector_api_router(pool)));
 
         let router = Router::new()
             .nest_service(SSR_PREFIX, ssr)
@@ -133,7 +125,7 @@ impl App {
     // A contract failure that reports `500` and nothing else is barely
     // actionable, and the whole point of the suite is that a 5xx is a defect
     // someone has to go and fix.
-    pub async fn send(
+    pub(crate) async fn send(
         &self,
         method: &str,
         path: &str,
@@ -189,7 +181,7 @@ impl App {
     // The variant and error suites need the opposite: a chosen query string, a
     // chosen payload, a chosen content type, and the rendered body on every
     // response, because the assertion *is* about which branch rendered.
-    pub async fn call(&self, call: Call<'_>) -> (StatusCode, String) {
+    pub(crate) async fn call(&self, call: Call<'_>) -> (StatusCode, String) {
         self.dispatch(call, None, &[]).await
     }
 
@@ -201,7 +193,11 @@ impl App {
     // token is therefore passed per call rather than resolved from the
     // principal, which also lets a case present one that is deliberately
     // wrong.
-    pub async fn call_with_bearer(&self, call: Call<'_>, token: &str) -> (StatusCode, String) {
+    pub(crate) async fn call_with_bearer(
+        &self,
+        call: Call<'_>,
+        token: &str,
+    ) -> (StatusCode, String) {
         self.dispatch(call, Some(token), &[]).await
     }
 
@@ -210,7 +206,7 @@ impl App {
     //
     // `call` reads the body, which is empty on a redirect: for these routes
     // the entire outcome is the `Location` header.
-    pub async fn redirect_of(&self, call: Call<'_>) -> (StatusCode, String) {
+    pub(crate) async fn redirect_of(&self, call: Call<'_>) -> (StatusCode, String) {
         let request = self.build_request(call, None, &[]);
         let response = self
             .router
@@ -284,7 +280,8 @@ impl App {
 }
 
 // One request, spelled out.
-pub struct Call<'a> {
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct Call<'a> {
     pub method: &'a str,
     pub path: &'a str,
     pub principal: Principal,
@@ -297,7 +294,7 @@ pub struct Call<'a> {
 
 impl<'a> Call<'a> {
     // A page fetch: no body, no content type.
-    pub const fn get(path: &'a str, principal: Principal) -> Self {
+    pub(crate) const fn get(path: &'a str, principal: Principal) -> Self {
         Self {
             method: "get",
             path,
@@ -308,7 +305,12 @@ impl<'a> Call<'a> {
     }
 
     // A JSON write, with the content type the extractor expects.
-    pub const fn json(method: &'a str, path: &'a str, principal: Principal, body: &'a str) -> Self {
+    pub(crate) const fn json(
+        method: &'a str,
+        path: &'a str,
+        principal: Principal,
+        body: &'a str,
+    ) -> Self {
         Self {
             method,
             path,

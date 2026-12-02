@@ -3,9 +3,8 @@
 use crate::error::AdminResult;
 use crate::export::model::ExportContext;
 use crate::export::window::time_range;
-use crate::repositories;
 use crate::repositories::analytics::conversation_rows::{
-    ConversationPage, ConversationPageMode, ConversationPageResult, load_conversation_page,
+    ConversationPage, ConversationPageMode, ConversationPageResult,
 };
 use crate::repositories::scope::ScopeRequest;
 
@@ -41,7 +40,7 @@ pub(crate) async fn export_rows(
     let range = time_range(ctx)?;
     let request =
         ScopeRequest::from_query(ctx.user, params.group.as_deref(), params.project.as_deref());
-    let scope = repositories::scope::membership::get_subject_scope(ctx.pool, &request).await?;
+    let scope = ctx.repos.scope.get_subject_scope(&request).await?;
     let mut inputs = parse_inputs(&params, &scope);
     inputs.filter.since = Some(range.from);
     inputs.filter.until = Some(range.to);
@@ -51,5 +50,9 @@ pub(crate) async fn export_rows(
         limit: ctx.limit,
         offset: 0,
     };
-    Ok(load_conversation_page(ctx.pool, &inputs.filter, page, mode).await?)
+    Ok(ctx
+        .repos
+        .analytics
+        .load_conversation_page(&inputs.filter, page, mode)
+        .await?)
 }

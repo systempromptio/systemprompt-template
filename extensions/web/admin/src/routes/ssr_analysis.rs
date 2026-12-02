@@ -6,13 +6,13 @@
 
 #[cfg(feature = "mcp")]
 use crate::handlers;
+use crate::repositories::AdminRepositories;
 use axum::Router;
 #[cfg(feature = "mcp")]
 use axum::routing::{get, post};
-use sqlx::PgPool;
 use std::sync::Arc;
 
-pub(super) fn routes() -> Router<Arc<PgPool>> {
+pub(super) fn routes() -> Router<Arc<AdminRepositories>> {
     let routes = Router::new();
     #[cfg(feature = "mcp")]
     let routes = routes.merge(catalog_analysis_routes());
@@ -22,7 +22,7 @@ pub(super) fn routes() -> Router<Arc<PgPool>> {
 }
 
 #[cfg(feature = "mcp")]
-fn catalog_analysis_routes() -> Router<Arc<PgPool>> {
+fn catalog_analysis_routes() -> Router<Arc<AdminRepositories>> {
     Router::new()
         .route(
             "/analysis/inventory/sync",
@@ -51,7 +51,7 @@ fn catalog_analysis_routes() -> Router<Arc<PgPool>> {
 // and recorded as failed with that reason instead of faulting on a missing
 // extension.
 #[cfg(feature = "agents")]
-fn conversation_analysis_routes() -> Router<Arc<PgPool>> {
+fn conversation_analysis_routes() -> Router<Arc<AdminRepositories>> {
     Router::new()
         .route(
             "/analysis/versions",

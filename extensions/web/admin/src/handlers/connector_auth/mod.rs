@@ -1,5 +1,7 @@
 //! Hosted MCP consent and account actions; credentials stay in the backend.
 
+use crate::repositories::AdminRepositories;
+
 mod account;
 mod consent;
 
@@ -13,11 +15,10 @@ use crate::services::connector_oauth as oauth;
 use axum::Router;
 use axum::http::HeaderMap;
 use axum::routing::{get, post};
-use sqlx::PgPool;
 use std::sync::Arc;
 use systemprompt::identifiers::UserId;
 
-pub fn router(pool: Arc<PgPool>) -> Router {
+pub(crate) fn router(repos: Arc<AdminRepositories>) -> Router {
     Router::new()
         .route("/account/connections", get(account::list))
         .route(
@@ -33,7 +34,7 @@ pub fn router(pool: Arc<PgPool>) -> Router {
         .route("/connectors/{provider}/callback", get(consent::callback))
         .route("/connectors/{provider}/token", get(consent::token))
         .layer(axum::extract::DefaultBodyLimit::max(32768))
-        .with_state(pool)
+        .with_state(repos)
 }
 
 // Why: only the gateway's credential broker may read a per-user bearer; core
@@ -50,7 +51,7 @@ fn require_broker(env: &AdminEnv, headers: &HeaderMap) -> AdminResult<()> {
 
 async fn live_user(
     env: &AdminEnv,
-    pool: &PgPool,
+    repos: &AdminRepositories,
     headers: &HeaderMap,
     mutation: bool,
 ) -> AdminResult<crate::types::CookieSession> {
@@ -76,7 +77,11 @@ async fn live_user(
         .session_id
         .as_ref()
         .ok_or_else(|| AdminError::Unauthorized("A live login session is required".into()))?;
-    if !accounts::is_live_session(pool, &user.user_id, session.as_str()).await? {
+    if !repos
+        .users
+        .is_live_session(&user.user_id, session.as_str())
+        .await?
+    {
         return Err(AdminError::Unauthorized(
             "Login session is no longer active".into(),
         ));
@@ -86,11 +91,11 @@ async fn live_user(
 
 async fn store_verified(
     env: &AdminEnv,
-    pool: &PgPool,
+    repos: &AdminRepositories,
     user: &UserId,
     grant: &oauth::Grant,
 ) -> AdminResult<()> {
-    let mut tx = pool.begin().await?;
+    let mut tx = repos.users.begin().await?;
     let mut row = accounts::get_locked_account(&mut tx, user, grant.provider.slug()).await?;
     if row.generation != grant.generation {
         return Err(AdminError::Conflict(
@@ -114,11 +119,11 @@ async fn store_verified(
 
 async fn store_pending_verification(
     env: &AdminEnv,
-    pool: &PgPool,
+    repos: &AdminRepositories,
     user: &UserId,
     grant: &oauth::Grant,
 ) -> AdminResult<()> {
-    let mut tx = pool.begin().await?;
+    let mut tx = repos.users.begin().await?;
     let mut row = accounts::get_locked_account(&mut tx, user, grant.provider.slug()).await?;
     if row.generation != grant.generation {
         return Err(AdminError::Conflict(

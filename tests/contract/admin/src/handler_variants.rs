@@ -165,7 +165,6 @@ async fn admin_pages_render_the_branch_their_query_selects() {
         return;
     }
     let Some(db) = TempDb::create().await else {
-        eprintln!("no DATABASE_URL — skipping admin handler-variant suite");
         return;
     };
 

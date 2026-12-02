@@ -10,16 +10,15 @@ use std::sync::Arc;
 use axum::extract::{Extension, Query, State};
 use axum::response::Response;
 use serde::Deserialize;
-use sqlx::PgPool;
 use systemprompt::identifiers::{AgentId, UserId};
 
 use crate::error::AdminHtmlResult;
 use crate::handlers::ssr::list_view;
-use crate::repositories::governance::filter_options::{FilterOptions, get_filter_options};
+use crate::repositories::AdminRepositories;
+use crate::repositories::governance::filter_options::FilterOptions;
 use crate::repositories::scope::{ScopeRequest, SubjectScope};
 use crate::repositories::traces::{
     TraceFilter, TracePage, TraceSort, TraceSortColumn, TraceSortDir, TraceStats, TraceSummary,
-    get_trace_stats, list_traces,
 };
 use crate::templates::AdminTemplateEngine;
 use crate::types::{MarketplaceContext, UserContext};
@@ -60,7 +59,7 @@ pub(crate) async fn perf_traces_page(
     Extension(user_ctx): Extension<UserContext>,
     Extension(mkt_ctx): Extension<MarketplaceContext>,
     Extension(engine): Extension<AdminTemplateEngine>,
-    State(pool): State<Arc<PgPool>>,
+    State(repos): State<Arc<AdminRepositories>>,
     Query(query): Query<TraceListQuery>,
 ) -> AdminHtmlResult<Response> {
     if !user_ctx.is_console {
@@ -76,9 +75,9 @@ pub(crate) async fn perf_traces_page(
 
     let request =
         ScopeRequest::from_query(&user_ctx, query.group.as_deref(), query.project.as_deref());
-    let scope = crate::repositories::scope::membership::get_subject_scope(&pool, &request).await?;
+    let scope = repos.scope.get_subject_scope(&request).await?;
     let ctx = load_traces_data(
-        &pool,
+        &repos,
         &user_ctx,
         TraceScope {
             request: &request,
@@ -119,16 +118,16 @@ struct TraceRead {
 }
 
 async fn load_traces(
-    pool: &PgPool,
+    repos: &AdminRepositories,
     filter: TraceFilter<'_>,
     subject_ids: Option<&[String]>,
     range: TimeRange,
     trace_page: TracePage,
 ) -> TraceRead {
     let (list_res, stats_res, options_res) = tokio::join!(
-        list_traces(pool, filter, range, trace_page),
-        get_trace_stats(pool, range, subject_ids),
-        get_filter_options(pool, range),
+        repos.traces.list_traces(filter, range, trace_page),
+        repos.traces.get_trace_stats(range, subject_ids),
+        repos.governance.get_filter_options(range),
     );
     let (rows, total) = list_res.unwrap_or_else(|e| {
         tracing::warn!(error = %e, "list_traces failed");
@@ -148,7 +147,7 @@ async fn load_traces(
 }
 
 async fn load_traces_data(
-    pool: &PgPool,
+    repos: &AdminRepositories,
     user_ctx: &UserContext,
     scope: TraceScope<'_>,
     query: &TraceListQuery,
@@ -163,7 +162,7 @@ async fn load_traces_data(
         limit: PAGE_SIZE,
         offset: page * PAGE_SIZE,
     };
-    let read = load_traces(pool, filter, scope.subjects.as_sql(), range, trace_page).await;
+    let read = load_traces(repos, filter, scope.subjects.as_sql(), range, trace_page).await;
 
     let trace_rows: Vec<rows::TraceRow> = read.rows.iter().map(rows::trace_to_json).collect();
     let has_traces = !trace_rows.is_empty();
@@ -177,7 +176,7 @@ async fn load_traces_data(
     let sort_col = view::sort_col_to_str(sort.column);
     let sort_dir = view::sort_dir_to_str(sort.dir);
     let scope_filter = view::scope_filter(
-        pool,
+        repos,
         user_ctx,
         &view::TraceScopeFilterArgs {
             request: scope.request,

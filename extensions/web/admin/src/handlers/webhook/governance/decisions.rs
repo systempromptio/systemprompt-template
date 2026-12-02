@@ -9,8 +9,8 @@ use std::sync::Arc;
 use axum::extract::{Query, State};
 use axum::http::HeaderMap;
 use axum::{Extension, Json};
-use sqlx::PgPool;
-use systemprompt::governance::authz::{UserGovernanceDecisionRow, list_user_governance_decisions};
+use systemprompt::governance::authz::UserGovernanceDecisionRow;
+use systemprompt::identifiers::SessionId;
 use systemprompt::models::bridge::governance_decisions::{
     DecisionVerdict, GovernanceDecisionList, GovernanceDecisionQuery, GovernanceDecisionView,
 };
@@ -18,6 +18,7 @@ use systemprompt::models::bridge::governance_decisions::{
 use crate::env::AdminEnv;
 use crate::error::{AdminError, AdminResult};
 use crate::handlers::webhook::helpers::authenticate_webhook;
+use crate::repositories::AdminRepositories;
 
 fn view(row: UserGovernanceDecisionRow) -> Option<GovernanceDecisionView> {
     let Some(verdict) = DecisionVerdict::parse(&row.decision) else {
@@ -37,21 +38,23 @@ fn view(row: UserGovernanceDecisionRow) -> Option<GovernanceDecisionView> {
 }
 
 pub(crate) async fn list_governance_decisions(
-    State(pool): State<Arc<PgPool>>,
+    State(repos): State<Arc<AdminRepositories>>,
     Extension(env): Extension<AdminEnv>,
     headers: HeaderMap,
     Query(query): Query<GovernanceDecisionQuery>,
 ) -> AdminResult<Json<GovernanceDecisionList>> {
     let user_id = authenticate_webhook(&env, &headers).await?;
-    let rows = list_user_governance_decisions(
-        &pool,
-        &user_id,
-        query.session_id.as_deref(),
-        query.before,
-        i64::from(query.bounded_limit()),
-    )
-    .await
-    .map_err(|error| AdminError::Internal(Box::new(error)))?;
+    let session_id = query.session_id.as_deref().map(SessionId::new);
+    let rows = repos
+        .governance
+        .list_user_governance_decisions(
+            &user_id,
+            session_id.as_ref(),
+            query.before,
+            i64::from(query.bounded_limit()),
+        )
+        .await
+        .map_err(|error| AdminError::Internal(Box::new(error)))?;
     Ok(Json(GovernanceDecisionList {
         decisions: rows.into_iter().filter_map(view).collect(),
     }))

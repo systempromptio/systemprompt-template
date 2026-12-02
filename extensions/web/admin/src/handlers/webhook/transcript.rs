@@ -14,18 +14,18 @@ use axum::Json;
 use axum::extract::{Query, State};
 use axum::http::{HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Response};
-use sqlx::PgPool;
 
 use crate::error::{AdminError, AdminResult};
-use crate::repositories::analytics::conversations::upsert_session_transcript;
+
 use crate::types::webhook::{TranscriptPayload, TranscriptQuery};
 use axum::Extension;
 
 use super::helpers::authenticate_webhook;
+use crate::repositories::AdminRepositories;
 
 pub(crate) async fn track_transcript_event(
     Extension(env): Extension<AdminEnv>,
-    State(pool): State<Arc<PgPool>>,
+    State(repos): State<Arc<AdminRepositories>>,
     headers: HeaderMap,
     Query(query): Query<TranscriptQuery>,
     Json(payload): Json<TranscriptPayload>,
@@ -45,7 +45,9 @@ pub(crate) async fn track_transcript_event(
     }
     {
         let plugin_id = query.plugin_id.as_ref();
-        upsert_session_transcript(&pool, &user_id, session_id, plugin_id, &payload.transcript)
+        repos
+            .analytics
+            .upsert_session_transcript(&user_id, session_id, plugin_id, &payload.transcript)
             .await?;
     }
 

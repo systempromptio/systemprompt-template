@@ -22,12 +22,12 @@ use crate::env::AdminEnv;
 
 use async_trait::async_trait;
 use serde::{Deserialize, Serialize};
-use sqlx::PgPool;
 use systemprompt::identifiers::UserId;
 
 use crate::error::{AdminError, AdminResult};
 
 pub use super::drift_shape::{ActionCounts, DriftKpi, DriftRow, Export, PlaneDrift, resolution};
+use crate::repositories::AdminRepositories;
 
 /// Where a plane reads its declaration: the composed services root (every
 /// page and the boot seed), or the text of one uploaded file (an import
@@ -168,11 +168,11 @@ pub trait SyncPlane: Send + Sync {
     fn runtime_note(&self) -> Option<&'static str> {
         None
     }
-    async fn drift(&self, env: &AdminEnv, pool: &PgPool) -> AdminResult<PlaneDrift>;
+    async fn drift(&self, env: &AdminEnv, repos: &AdminRepositories) -> AdminResult<PlaneDrift>;
     async fn apply(
         &self,
         env: &AdminEnv,
-        pool: &PgPool,
+        repos: &AdminRepositories,
         by: ApplyBy<'_>,
     ) -> AdminResult<ApplyOutcome>;
     // Why: the same apply narrowed to named entities. Only a plane whose
@@ -181,12 +181,12 @@ pub trait SyncPlane: Send + Sync {
     async fn apply_scoped(
         &self,
         env: &AdminEnv,
-        pool: &PgPool,
+        repos: &AdminRepositories,
         by: ApplyBy<'_>,
         scope: EntityScope<'_>,
     ) -> AdminResult<ApplyOutcome> {
         match scope {
-            EntityScope::All => self.apply(env, pool, by).await,
+            EntityScope::All => self.apply(env, repos, by).await,
             EntityScope::Entities(_) => Err(AdminError::Unprocessable(format!(
                 "the {} plane cannot be applied for single entities",
                 self.label()
@@ -194,7 +194,11 @@ pub trait SyncPlane: Send + Sync {
         }
     }
     // Why: `None` for a plane whose declaration has no file form.
-    async fn export(&self, env: &AdminEnv, pool: &PgPool) -> AdminResult<Option<Export>>;
+    async fn export(
+        &self,
+        env: &AdminEnv,
+        repos: &AdminRepositories,
+    ) -> AdminResult<Option<Export>>;
 
     // Why: the nav id of the page the plane's data lives on — where its Sync
     // tab is. The configuration page and an import preview link there.
@@ -214,11 +218,11 @@ pub trait SyncPlane: Send + Sync {
     async fn drift_from(
         &self,
         env: &AdminEnv,
-        pool: &PgPool,
+        repos: &AdminRepositories,
         from: DeclarationSource<'_>,
     ) -> AdminResult<PlaneDrift> {
         match from {
-            DeclarationSource::Disk => self.drift(env, pool).await,
+            DeclarationSource::Disk => self.drift(env, repos).await,
             DeclarationSource::Text(_) => Err(self.text_unsupported()),
         }
     }
@@ -226,12 +230,12 @@ pub trait SyncPlane: Send + Sync {
     async fn apply_from(
         &self,
         env: &AdminEnv,
-        pool: &PgPool,
+        repos: &AdminRepositories,
         by: ApplyBy<'_>,
         from: DeclarationSource<'_>,
     ) -> AdminResult<ApplyOutcome> {
         match from {
-            DeclarationSource::Disk => self.apply(env, pool, by).await,
+            DeclarationSource::Disk => self.apply(env, repos, by).await,
             DeclarationSource::Text(_) => Err(self.text_unsupported()),
         }
     }

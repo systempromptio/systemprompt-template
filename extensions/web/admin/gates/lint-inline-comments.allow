@@ -5,7 +5,6 @@ src/handlers/scope_defaults.rs
 src/handlers/ssr/governance/kpis.rs
 src/handlers/ssr/sync_plane/view.rs
 src/repositories/groups/usage.rs
-src/repositories/users/federated.rs
 src/repositories/users/roles.rs
 src/types/governance_labels.rs
 src/util/svg.rs

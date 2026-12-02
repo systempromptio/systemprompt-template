@@ -14,22 +14,22 @@ use std::path::Path;
 use systemprompt::identifiers::MarketplaceId;
 use systemprompt_web_shared::GroupId;
 
-use sqlx::PgPool;
 
 use crate::repositories;
 use crate::repositories::marketplace::manifests::MarketplaceConfigSummary;
 use crate::repositories::users::access_control::{
-    MatrixSection, MatrixSubject, group_subject, resolve_subject_matrices, role_subject,
+    MatrixSection, MatrixSubject, group_subject, role_subject,
 };
 
 use super::view::{AudienceCellView, AudienceColumnView, AudienceMatrixView, AudienceRowView};
+use crate::repositories::AdminRepositories;
 
 pub(crate) const MARKETPLACE_ENTITY: &str = "marketplace";
 
 // Why: the manifests name the marketplaces; the database says who reaches
 // them. Both are needed for every card and every audience cell.
 pub(super) async fn load_manifests(
-    pool: &PgPool,
+    repos: &AdminRepositories,
     services_path: &Path,
 ) -> Vec<MarketplaceConfigSummary> {
     let mut manifests =
@@ -38,7 +38,7 @@ pub(super) async fn load_manifests(
                 tracing::warn!(error = %e, "Failed to load marketplace manifests");
                 Vec::new()
             });
-    repositories::marketplace::manifests_access::attach_access(pool, &mut manifests).await;
+    repos.marketplace.attach_access(&mut manifests).await;
     manifests
 }
 
@@ -81,11 +81,13 @@ fn cells_of(sections: Vec<MatrixSection>) -> Vec<AudienceCellView> {
 // leaves alone.
 pub(super) async fn audience_matrix(
     env: &AdminEnv,
-    pool: &PgPool,
+    repos: &AdminRepositories,
     manifests: &[MarketplaceConfigSummary],
     roles: &[String],
 ) -> AudienceMatrixView {
-    let groups = repositories::groups::crud::list_group_summaries(pool)
+    let groups = repos
+        .groups
+        .list_group_summaries()
         .await
         .inspect_err(|e| tracing::warn!(error = %e, "audience matrix: group listing failed"))
         .unwrap_or_default();
@@ -101,7 +103,9 @@ pub(super) async fn audience_matrix(
         labels.push((role.clone(), "role"));
     }
 
-    let resolved = resolve_subject_matrices(env, pool, &subjects, &section_input(manifests))
+    let resolved = repos
+        .users
+        .resolve_subject_matrices(env, &subjects, &section_input(manifests))
         .await
         .inspect_err(|e| tracing::warn!(error = %e, "audience matrix failed to resolve"))
         .unwrap_or_default();
@@ -137,8 +141,12 @@ pub(super) async fn audience_matrix(
 // existence. The resolved half is the audience matrix, and the list page shows
 // both because a deny written elsewhere can close a marketplace this map says
 // is open.
-pub(super) async fn group_grants(pool: &PgPool) -> HashMap<MarketplaceId, Vec<GroupId>> {
-    let rules = repositories::users::access_control::list_all_rules(pool)
+pub(super) async fn group_grants(
+    repos: &AdminRepositories,
+) -> HashMap<MarketplaceId, Vec<GroupId>> {
+    let rules = repos
+        .users
+        .list_all_rules()
         .await
         .inspect_err(|e| tracing::warn!(error = %e, "marketplaces: rule listing failed"))
         .unwrap_or_default();

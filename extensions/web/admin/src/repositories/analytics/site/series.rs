@@ -1,10 +1,10 @@
 //! Day/week-bucketed usage series feeding the volume and cost trend charts.
 
-use sqlx::PgPool;
 
 use crate::util::time_range::TimeRange;
 
 use super::SiteScope;
+use crate::repositories::AnalyticsRepository;
 
 /// `date_trunc` unit, constrained to the two the page offers so the bind can
 /// never smuggle an arbitrary unit into the query.
@@ -42,16 +42,17 @@ pub struct UsageBucket {
     pub active_users: i64,
 }
 
-// Why: Zero-filled calendar spine `LEFT JOIN`ed to the aggregate, so quiet days
-// render as gaps rather than disappearing and compressing the x-axis.
-pub async fn list_daily_usage_series(
-    pool: &PgPool,
-    range: TimeRange,
-    scope: &SiteScope,
-    bucket: SeriesBucket,
-) -> Result<Vec<UsageBucket>, sqlx::Error> {
-    let unit = bucket.as_str();
-    let rows = sqlx::query!(
+impl AnalyticsRepository {
+    // Why: Zero-filled calendar spine `LEFT JOIN`ed to the aggregate, so quiet days
+    // render as gaps rather than disappearing and compressing the x-axis.
+    pub async fn list_daily_usage_series(
+        &self,
+        range: TimeRange,
+        scope: &SiteScope,
+        bucket: SeriesBucket,
+    ) -> Result<Vec<UsageBucket>, sqlx::Error> {
+        let unit = bucket.as_str();
+        let rows = sqlx::query!(
         r#"
         WITH spine AS (
             SELECT generate_series(
@@ -91,17 +92,18 @@ pub async fn list_daily_usage_series(
         scope.user_id_str(),
         unit,
     )
-    .fetch_all(pool)
+    .fetch_all(&self.pool)
     .await?;
 
-    Ok(rows
-        .into_iter()
-        .map(|r| UsageBucket {
-            bucket_start: r.bucket_start,
-            requests: r.requests,
-            errors: r.errors,
-            cost_microdollars: r.cost,
-            active_users: r.active_users,
-        })
-        .collect())
+        Ok(rows
+            .into_iter()
+            .map(|r| UsageBucket {
+                bucket_start: r.bucket_start,
+                requests: r.requests,
+                errors: r.errors,
+                cost_microdollars: r.cost,
+                active_users: r.active_users,
+            })
+            .collect())
+    }
 }

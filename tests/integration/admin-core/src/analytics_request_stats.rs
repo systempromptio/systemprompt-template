@@ -1,9 +1,7 @@
 //! `repositories::analytics::request_stats` — the KPI strip, latency histogram,
 //! and the traffic time series behind the Inference Requests page.
 
-use systemprompt_web_admin::repositories::analytics::request_stats::{
-    LATENCY_BIN_EDGES_MS, get_request_stats, list_latency_histogram, list_request_timeseries,
-};
+use systemprompt_web_admin::repositories::analytics::request_stats::LATENCY_BIN_EDGES_MS;
 use systemprompt_web_admin::repositories::scope::SubjectScope;
 
 use template_test_common::TempDb;
@@ -19,7 +17,9 @@ async fn get_request_stats_is_all_zeroes_in_an_empty_window() {
         return;
     };
 
-    let stats = get_request_stats(&db.pool, narrow_window(), &SubjectScope::All)
+    let stats = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool)
+        .analytics
+        .get_request_stats(narrow_window(), &SubjectScope::All)
         .await
         .expect("query succeeds");
 
@@ -54,7 +54,9 @@ async fn get_request_stats_derives_error_and_deny_rates() {
     denial.decision = "deny";
     insert_decision(&db.pool, &denial).await;
 
-    let stats = get_request_stats(&db.pool, narrow_window(), &SubjectScope::All)
+    let stats = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool)
+        .analytics
+        .get_request_stats(narrow_window(), &SubjectScope::All)
         .await
         .expect("query succeeds");
 
@@ -77,7 +79,9 @@ async fn list_latency_histogram_always_returns_every_bin() {
     spec.latency_ms = 75;
     insert_request(&db.pool, &spec).await;
 
-    let buckets = list_latency_histogram(&db.pool, narrow_window(), &SubjectScope::All)
+    let buckets = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool)
+        .analytics
+        .list_latency_histogram(narrow_window(), &SubjectScope::All)
         .await
         .expect("query succeeds");
 
@@ -111,7 +115,9 @@ async fn list_request_timeseries_returns_a_fixed_number_of_buckets() {
     let user = insert_user(&db.pool, &unique("user"), &unclaimed_email("series")).await;
     insert_request(&db.pool, &RequestSpec::completed(&unique("req"), &user)).await;
 
-    let series = list_request_timeseries(&db.pool, narrow_window(), &SubjectScope::All)
+    let series = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool)
+        .analytics
+        .list_request_timeseries(narrow_window(), &SubjectScope::All)
         .await
         .expect("query succeeds");
 

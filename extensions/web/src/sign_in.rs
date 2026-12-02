@@ -64,14 +64,14 @@ pub(crate) fn contribute(c: &mut Contributions<'_>) {
         .event_sink(
             |r: &Resolved<'_>| -> Result<Arc<dyn AuthEventSink>, FactoryError> {
                 Ok(Arc::new(DirectorySignInSink::new(
-                    r.get::<DbPool>()?.write_pool(),
+                    &r.get::<DbPool>()?.write_pool(),
                 )))
             },
         )
         .role_resolver(
             |r: &Resolved<'_>| -> Result<Arc<dyn RoleResolver>, FactoryError> {
                 Ok(Arc::new(DirectoryRoleResolver::new(
-                    r.get::<DbPool>()?.write_pool(),
+                    &r.get::<DbPool>()?.write_pool(),
                 )))
             },
         );

@@ -11,6 +11,7 @@
 
 use crate::env::AdminEnv;
 use crate::handlers::ssr::page::Page;
+use crate::repositories::AdminRepositories;
 
 mod view;
 
@@ -18,7 +19,6 @@ use std::sync::Arc;
 
 use axum::extract::{Extension, Path, State};
 use axum::response::Response;
-use sqlx::PgPool;
 
 use self::view::{AbsentPlaneView, ImportPreviewPageData, ManifestView, PreviewKpiView};
 use crate::error::{AdminError, AdminHtmlResult, AdminResult};
@@ -62,7 +62,7 @@ fn kpis(cards: &[PlaneCardView], other: usize) -> Vec<PreviewKpiView> {
 // and a plain row for each plane it leaves out.
 async fn staged_cards(
     env: &AdminEnv,
-    pool: &PgPool,
+    repos: &AdminRepositories,
     staged: &std::collections::BTreeMap<&'static str, String>,
     apply_url: &str,
 ) -> AdminResult<(Vec<PlaneCardView>, Vec<AbsentPlaneView>)> {
@@ -80,7 +80,7 @@ async fn staged_cards(
                 cards.push(
                     plane_card(
                         env,
-                        pool,
+                        repos,
                         plane.as_ref(),
                         DeclarationSource::Text(text),
                         &opts,
@@ -101,7 +101,7 @@ async fn staged_cards(
 pub(crate) async fn import_preview_page(
     shell: Page,
     Extension(env): Extension<AdminEnv>,
-    State(pool): State<Arc<PgPool>>,
+    State(repos): State<Arc<AdminRepositories>>,
     Path(stage_id): Path<String>,
 ) -> AdminHtmlResult<Response> {
     if !shell.user.is_console {
@@ -114,7 +114,7 @@ pub(crate) async fn import_preview_page(
         .into());
     };
     let apply_url = format!("/api/public/admin/sync/import/{}/apply", stage.id);
-    let (cards, absent) = staged_cards(&env, &pool, &stage.planes, &apply_url).await?;
+    let (cards, absent) = staged_cards(&env, &repos, &stage.planes, &apply_url).await?;
     let kpis = kpis(&cards, stage.other.len());
     let manifest = stage.manifest.as_ref().map(|m| ManifestView {
         release: m.release.clone(),

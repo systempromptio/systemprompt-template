@@ -8,25 +8,18 @@
 //! They run fixed read-only SQL through `infra db query`, so remote routing
 //! and the CLI's `READ ONLY` transaction apply exactly as for the passthrough.
 
-use super::{ConversationListInput, PagedOutput, UserActivityInput, page_limit, read_rows};
+use super::{
+    CliCommand, ConversationListInput, PagedOutput, UserActivityInput, page_limit, read_rows,
+};
 use crate::cli::CliLocation;
 use crate::reports::invalid;
 use rmcp::ErrorData;
-use systemprompt::extension::mcp::McpToolHandler;
-use systemprompt::identifiers::McpExecutionId;
-use systemprompt::models::execution::context::RequestContext;
 
 #[derive(Debug, Clone, Copy)]
-pub struct UserActivityHandler<'a> {
-    pub cli: &'a CliLocation,
-    pub token: &'a str,
-}
+pub struct UserActivity;
 
 #[derive(Debug, Clone, Copy)]
-pub struct ConversationListHandler<'a> {
-    pub cli: &'a CliLocation,
-    pub token: &'a str,
-}
+pub struct ConversationList;
 
 // Why: values are spliced into SQL text, so the accepted alphabet excludes
 // every quote, backslash and statement separator rather than escaping them.
@@ -75,9 +68,6 @@ pub fn window_bound(name: &str, value: &str, default: &str) -> Result<String, Er
     Ok(format!("'{value}'::timestamptz"))
 }
 
-// Why: a person is named however the asker names them — id, email, or part
-// of a name — and one question can match several people, who then each get
-// a row rather than a guess.
 fn person_match(alias: &str, user: &str) -> Result<String, ErrorData> {
     let v = literal("user", user)?;
     if v.is_empty() {
@@ -90,8 +80,6 @@ fn person_match(alias: &str, user: &str) -> Result<String, ErrorData> {
     ))
 }
 
-// Why: the SQL is ~2 KB; echoing it back as `command` is width the model
-// reads on every call and learns nothing from.
 fn label(tool: &str, user: &str, since: &str) -> String {
     format!("{tool} user={:?} since={:?}", user.trim(), since.trim())
 }
@@ -174,26 +162,18 @@ pub fn conversation_list_command(input: &ConversationListInput) -> Result<String
     Ok(sql_command(&sql, page_limit(input.limit, 25), input.offset))
 }
 
-impl McpToolHandler for UserActivityHandler<'_> {
+impl CliCommand for UserActivity {
     type Input = UserActivityInput;
     type Output = PagedOutput;
-    fn tool_name(&self) -> &'static str {
-        "user_activity"
-    }
-    fn description(&self) -> &'static str {
-        "Who did what, per person, from conversations (not requests): one row per matching user with conversations, active_days, first/last seen, per_day (conversations and turns each day), skills used, main_conversations (date + title), turns, requests, cost_usd, errors and denied. `user` is an id, an email or part of a name (`jay`, `Meenakshi`); empty lists every user with or without activity. Start here for \"what has X been working on\", team usage and \"how intensively\". Nothing here measures hours worked: a conversation can stay open for days. `facts_as_of` is when the rollup last ran; newer activity is not in it yet."
-    }
-    fn read_only(&self) -> bool {
-        true
-    }
-    async fn handle(
-        &self,
+    const NAME: &'static str = "user_activity";
+    const DESCRIPTION: &'static str = "Who did what, per person, from conversations (not requests): one row per matching user with conversations, active_days, first/last seen, per_day (conversations and turns each day), skills used, main_conversations (date + title), turns, requests, cost_usd, errors and denied. `user` is an id, an email or part of a name (`jay`, `Meenakshi`); empty lists every user with or without activity. Start here for \"what has X been working on\", team usage and \"how intensively\". Nothing here measures hours worked: a conversation can stay open for days. `facts_as_of` is when the rollup last ran; newer activity is not in it yet.";
+    async fn run(
         input: UserActivityInput,
-        _context: &RequestContext,
-        _execution: &McpExecutionId,
+        cli: &CliLocation,
+        token: &str,
     ) -> Result<(PagedOutput, String), ErrorData> {
         let command = user_activity_command(&input)?;
-        let rows = read_rows(self.cli, self.token, &command).await?;
+        let rows = read_rows(cli, token, &command).await?;
         let full = rows.len() >= usize::from(page_limit(input.limit, 20));
         let mut output = PagedOutput::new(label("user_activity", &input.user, &input.since), rows);
         output.fit_to_budget(super::MAX_OUTPUT_BYTES);
@@ -208,26 +188,18 @@ impl McpToolHandler for UserActivityHandler<'_> {
     }
 }
 
-impl McpToolHandler for ConversationListHandler<'_> {
+impl CliCommand for ConversationList {
     type Input = ConversationListInput;
     type Output = PagedOutput;
-    fn tool_name(&self) -> &'static str {
-        "conversation_list"
-    }
-    fn description(&self) -> &'static str {
-        "One row per conversation, newest first: title (the AI title or opening prompt), who, started, minutes, turns, requests, skills, cost_usd, errors, denied, context_id and request_id. Filter by `user` (id, email or part of a name), `skill` and a `since`/`until` window; page with `offset`. Pass a row's `request_id` to `conversation_audit` to read that conversation."
-    }
-    fn read_only(&self) -> bool {
-        true
-    }
-    async fn handle(
-        &self,
+    const NAME: &'static str = "conversation_list";
+    const DESCRIPTION: &'static str = "One row per conversation, newest first: title (the AI title or opening prompt), who, started, minutes, turns, requests, skills, cost_usd, errors, denied, context_id and request_id. Filter by `user` (id, email or part of a name), `skill` and a `since`/`until` window; page with `offset`. Pass a row's `request_id` to `conversation_audit` to read that conversation.";
+    async fn run(
         input: ConversationListInput,
-        _context: &RequestContext,
-        _execution: &McpExecutionId,
+        cli: &CliLocation,
+        token: &str,
     ) -> Result<(PagedOutput, String), ErrorData> {
         let command = conversation_list_command(&input)?;
-        let rows = read_rows(self.cli, self.token, &command).await?;
+        let rows = read_rows(cli, token, &command).await?;
         let limit = page_limit(input.limit, 25);
         let mut output =
             PagedOutput::new(label("conversation_list", &input.user, &input.since), rows);

@@ -6,8 +6,8 @@
 //! governance decisions, the skills invoked with the marketplace version
 //! served at the time, and the safety scanner's findings.
 
+use crate::repositories::AnalysisRepository;
 use chrono::{DateTime, Utc};
-use sqlx::PgPool;
 use systemprompt::identifiers::{ArtifactId, ContextId, MarketplaceId, PluginId};
 
 /// One gateway request of the conversation, in order.
@@ -39,11 +39,13 @@ pub struct ConversationTurnRow {
     pub error_message: Option<String>,
 }
 
-pub async fn list_conversation_turns(
-    pool: &PgPool,
-    context_id: &ContextId,
-) -> Result<Vec<ConversationTurnRow>, sqlx::Error> {
-    let rows = sqlx::query!(
+impl AnalysisRepository {
+    pub async fn list_conversation_turns(
+        &self,
+        context_id: &ContextId,
+    ) -> Result<Vec<ConversationTurnRow>, sqlx::Error> {
+        sqlx::query_as!(
+        ConversationTurnRow,
         r#"SELECT cr.id AS "request_id!", cr.created_at AS "created_at!",
                   cr.effective_kind AS "effective_kind!", cr.provider, cr.model, ar.requested_model,
                   ar.route_match, cr.status AS "status!", ar.finish_reason,
@@ -67,37 +69,151 @@ pub async fn list_conversation_turns(
            LIMIT 500"#,
         context_id.as_str()
     )
-    .fetch_all(pool)
-    .await?;
-    Ok(rows
-        .into_iter()
-        .map(|r| ConversationTurnRow {
-            request_id: r.request_id,
-            created_at: r.created_at,
-            effective_kind: r.effective_kind,
-            provider: r.provider,
-            model: r.model,
-            requested_model: r.requested_model,
-            route_match: r.route_match,
-            status: r.status,
-            finish_reason: r.finish_reason,
-            input_tokens: r.input_tokens,
-            output_tokens: r.output_tokens,
-            cache_read_tokens: r.cache_read_tokens,
-            cache_creation_tokens: r.cache_creation_tokens,
-            reasoning_tokens: r.reasoning_tokens,
-            cost_microdollars: r.cost_microdollars,
-            latency_ms: r.latency_ms,
-            upstream_latency_ms: r.upstream_latency_ms,
-            is_streaming: r.is_streaming,
-            max_tokens: r.max_tokens,
-            tool_calls: r.tool_calls,
-            tool_names: r.tool_names,
-            safety_findings: r.safety_findings,
-            safety_blocked: r.safety_blocked,
-            error_message: r.error_message,
-        })
-        .collect())
+    .fetch_all(&self.pool)
+    .await
+    }
+
+    pub async fn list_conversation_tool_calls(
+        &self,
+        context_id: &ContextId,
+        client_session_id: Option<&str>,
+    ) -> Result<Vec<ConversationToolCallRow>, sqlx::Error> {
+        let rows = sqlx::query!(
+            r#"SELECT t.tool_name, t.server_name, t.state AS "state!", t.source, t.execution_status,
+                  t.execution_time_ms::bigint AS execution_time_ms, t.occurred_at,
+                  t.artifact_id AS "artifact_id?: ArtifactId", t.artifact_type, t.artifact_title,
+                  t.artifact_kind, t.input_summary, COALESCE(t.is_builtin, false) AS "is_builtin!",
+                  COALESCE(t.is_structured, false) AS "is_structured!", t.payload_bytes,
+                  t.is_error, t.error_message, t.request_id
+           FROM tool_activity t
+           WHERE t.context_id = $1 OR t.execution_context_id = $1
+              OR ($2::text IS NOT NULL AND (t.execution_trace_id = $2 OR t.session_id = $2))
+           ORDER BY t.occurred_at NULLS LAST
+           LIMIT 500"#,
+            context_id.as_str(),
+            client_session_id
+        )
+        .fetch_all(&self.pool)
+        .await?;
+        Ok(rows
+            .into_iter()
+            .map(|r| ConversationToolCallRow {
+                tool_name: r.tool_name,
+                server_name: r.server_name,
+                state: r.state,
+                source: r.source,
+                execution_status: r.execution_status,
+                execution_time_ms: r.execution_time_ms,
+                occurred_at: r.occurred_at,
+                artifact_id: r.artifact_id,
+                artifact_type: r.artifact_type,
+                artifact_title: r.artifact_title,
+                artifact_kind: r.artifact_kind,
+                input_summary: r.input_summary,
+                is_builtin: r.is_builtin,
+                is_structured: r.is_structured,
+                payload_bytes: r.payload_bytes,
+                is_error: r.is_error,
+                error_message: r.error_message,
+                request_id: r.request_id,
+            })
+            .collect())
+    }
+
+    pub async fn list_conversation_decisions(
+        &self,
+        context_id: &ContextId,
+        client_session_id: Option<&str>,
+    ) -> Result<Vec<ConversationDecisionRow>, sqlx::Error> {
+        let rows = sqlx::query!(
+            r#"SELECT d.tool_name, d.decision AS "decision!", d.policy, d.reason,
+                  d.plugin_id AS "plugin_id?: PluginId",
+                  d.created_at AS "created_at!",
+                  d.evaluated_rules, d.tool_use_id, d.trace_id
+           FROM governance_decisions d
+           WHERE d.context_id = $1 OR ($2::text IS NOT NULL AND d.session_id = $2)
+           ORDER BY d.created_at
+           LIMIT 500"#,
+            context_id.as_str(),
+            client_session_id
+        )
+        .fetch_all(&self.pool)
+        .await?;
+        Ok(rows
+            .into_iter()
+            .map(|r| ConversationDecisionRow {
+                tool_name: r.tool_name,
+                decision: r.decision,
+                policy: r.policy,
+                reason: r.reason,
+                plugin_id: r.plugin_id,
+                created_at: r.created_at,
+                evaluated_rules: r.evaluated_rules,
+                tool_use_id: r.tool_use_id,
+                trace_id: r.trace_id,
+            })
+            .collect())
+    }
+
+    pub async fn list_conversation_skills(
+        &self,
+        context_id: &ContextId,
+    ) -> Result<Vec<ConversationSkillRow>, sqlx::Error> {
+        let rows = sqlx::query!(
+            r#"SELECT s.plugin_id AS "plugin_id?: PluginId", s.skill,
+                  s.marketplace_id AS "marketplace_id?: MarketplaceId", s.marketplace_hash,
+                  s.invocations, s.first_invoked_at
+           FROM conversation_skill_facts s
+           WHERE s.context_id = $1
+           ORDER BY s.first_invoked_at"#,
+            context_id.as_str()
+        )
+        .fetch_all(&self.pool)
+        .await?;
+        Ok(rows
+            .into_iter()
+            .map(|r| ConversationSkillRow {
+                plugin_id: r.plugin_id,
+                skill: r.skill,
+                marketplace_id: r.marketplace_id,
+                marketplace_hash: r.marketplace_hash,
+                invocations: r.invocations,
+                first_invoked_at: r.first_invoked_at,
+            })
+            .collect())
+    }
+
+    pub async fn list_conversation_safety_findings(
+        &self,
+        context_id: &ContextId,
+    ) -> Result<Vec<ConversationSafetyRow>, sqlx::Error> {
+        let rows = sqlx::query!(
+            r#"SELECT s.phase AS "phase!", s.category AS "category!", s.severity AS "severity!",
+                  s.scanner, s.blocked AS "blocked!", s.created_at AS "created_at!",
+                  s.ai_request_id AS "request_id!", s.excerpt
+           FROM ai_safety_findings s
+           JOIN conversation_requests cr ON cr.id = s.ai_request_id
+           WHERE cr.context_id = $1
+           ORDER BY s.created_at
+           LIMIT 200"#,
+            context_id.as_str()
+        )
+        .fetch_all(&self.pool)
+        .await?;
+        Ok(rows
+            .into_iter()
+            .map(|r| ConversationSafetyRow {
+                phase: r.phase,
+                category: r.category,
+                severity: r.severity,
+                scanner: r.scanner,
+                blocked: r.blocked,
+                created_at: r.created_at,
+                request_id: r.request_id,
+                excerpt: r.excerpt,
+            })
+            .collect())
+    }
 }
 
 /// One tool call from `tool_activity` — intent, execution and result
@@ -124,52 +240,6 @@ pub struct ConversationToolCallRow {
     pub request_id: Option<String>,
 }
 
-pub async fn list_conversation_tool_calls(
-    pool: &PgPool,
-    context_id: &ContextId,
-    client_session_id: Option<&str>,
-) -> Result<Vec<ConversationToolCallRow>, sqlx::Error> {
-    let rows = sqlx::query!(
-        r#"SELECT t.tool_name, t.server_name, t.state AS "state!", t.source, t.execution_status,
-                  t.execution_time_ms::bigint AS execution_time_ms, t.occurred_at,
-                  t.artifact_id AS "artifact_id?: ArtifactId", t.artifact_type, t.artifact_title,
-                  t.artifact_kind, t.input_summary, COALESCE(t.is_builtin, false) AS "is_builtin!",
-                  COALESCE(t.is_structured, false) AS "is_structured!", t.payload_bytes,
-                  t.is_error, t.error_message, t.request_id
-           FROM tool_activity t
-           WHERE t.context_id = $1 OR t.execution_context_id = $1
-              OR ($2::text IS NOT NULL AND (t.execution_trace_id = $2 OR t.session_id = $2))
-           ORDER BY t.occurred_at NULLS LAST
-           LIMIT 500"#,
-        context_id.as_str(),
-        client_session_id
-    )
-    .fetch_all(pool)
-    .await?;
-    Ok(rows
-        .into_iter()
-        .map(|r| ConversationToolCallRow {
-            tool_name: r.tool_name,
-            server_name: r.server_name,
-            state: r.state,
-            source: r.source,
-            execution_status: r.execution_status,
-            execution_time_ms: r.execution_time_ms,
-            occurred_at: r.occurred_at,
-            artifact_id: r.artifact_id,
-            artifact_type: r.artifact_type,
-            artifact_title: r.artifact_title,
-            artifact_kind: r.artifact_kind,
-            input_summary: r.input_summary,
-            is_builtin: r.is_builtin,
-            is_structured: r.is_structured,
-            payload_bytes: r.payload_bytes,
-            is_error: r.is_error,
-            error_message: r.error_message,
-            request_id: r.request_id,
-        })
-        .collect())
-}
 
 /// One governance decision on a tool call of the conversation.
 #[derive(Debug, Clone)]
@@ -186,40 +256,6 @@ pub struct ConversationDecisionRow {
     pub trace_id: Option<String>,
 }
 
-pub async fn list_conversation_decisions(
-    pool: &PgPool,
-    context_id: &ContextId,
-    client_session_id: Option<&str>,
-) -> Result<Vec<ConversationDecisionRow>, sqlx::Error> {
-    let rows = sqlx::query!(
-        r#"SELECT d.tool_name, d.decision AS "decision!", d.policy, d.reason,
-                  d.plugin_id AS "plugin_id?: PluginId",
-                  d.created_at AS "created_at!",
-                  d.evaluated_rules, d.tool_use_id, d.trace_id
-           FROM governance_decisions d
-           WHERE d.context_id = $1 OR ($2::text IS NOT NULL AND d.session_id = $2)
-           ORDER BY d.created_at
-           LIMIT 500"#,
-        context_id.as_str(),
-        client_session_id
-    )
-    .fetch_all(pool)
-    .await?;
-    Ok(rows
-        .into_iter()
-        .map(|r| ConversationDecisionRow {
-            tool_name: r.tool_name,
-            decision: r.decision,
-            policy: r.policy,
-            reason: r.reason,
-            plugin_id: r.plugin_id,
-            created_at: r.created_at,
-            evaluated_rules: r.evaluated_rules,
-            tool_use_id: r.tool_use_id,
-            trace_id: r.trace_id,
-        })
-        .collect())
-}
 
 /// One skill the conversation invoked and the version served at the time.
 #[derive(Debug, Clone)]
@@ -232,33 +268,6 @@ pub struct ConversationSkillRow {
     pub first_invoked_at: DateTime<Utc>,
 }
 
-pub async fn list_conversation_skills(
-    pool: &PgPool,
-    context_id: &ContextId,
-) -> Result<Vec<ConversationSkillRow>, sqlx::Error> {
-    let rows = sqlx::query!(
-        r#"SELECT s.plugin_id AS "plugin_id?: PluginId", s.skill,
-                  s.marketplace_id AS "marketplace_id?: MarketplaceId", s.marketplace_hash,
-                  s.invocations, s.first_invoked_at
-           FROM conversation_skill_facts s
-           WHERE s.context_id = $1
-           ORDER BY s.first_invoked_at"#,
-        context_id.as_str()
-    )
-    .fetch_all(pool)
-    .await?;
-    Ok(rows
-        .into_iter()
-        .map(|r| ConversationSkillRow {
-            plugin_id: r.plugin_id,
-            skill: r.skill,
-            marketplace_id: r.marketplace_id,
-            marketplace_hash: r.marketplace_hash,
-            invocations: r.invocations,
-            first_invoked_at: r.first_invoked_at,
-        })
-        .collect())
-}
 
 /// One safety scanner finding on a request of the conversation.
 #[derive(Debug, Clone)]
@@ -271,36 +280,4 @@ pub struct ConversationSafetyRow {
     pub created_at: DateTime<Utc>,
     pub request_id: String,
     pub excerpt: Option<String>,
-}
-
-pub async fn list_conversation_safety_findings(
-    pool: &PgPool,
-    context_id: &ContextId,
-) -> Result<Vec<ConversationSafetyRow>, sqlx::Error> {
-    let rows = sqlx::query!(
-        r#"SELECT s.phase AS "phase!", s.category AS "category!", s.severity AS "severity!",
-                  s.scanner, s.blocked AS "blocked!", s.created_at AS "created_at!",
-                  s.ai_request_id AS "request_id!", s.excerpt
-           FROM ai_safety_findings s
-           JOIN conversation_requests cr ON cr.id = s.ai_request_id
-           WHERE cr.context_id = $1
-           ORDER BY s.created_at
-           LIMIT 200"#,
-        context_id.as_str()
-    )
-    .fetch_all(pool)
-    .await?;
-    Ok(rows
-        .into_iter()
-        .map(|r| ConversationSafetyRow {
-            phase: r.phase,
-            category: r.category,
-            severity: r.severity,
-            scanner: r.scanner,
-            blocked: r.blocked,
-            created_at: r.created_at,
-            request_id: r.request_id,
-            excerpt: r.excerpt,
-        })
-        .collect())
 }

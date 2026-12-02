@@ -9,8 +9,7 @@ use crate::error::{AdminError, AdminResult};
 use crate::export::model::{Cell, CellKind, Column, DataSet, ExportContext, Table, Window};
 use crate::handlers::ssr::analysis::marketplace_versions::may_read_marketplace;
 use crate::repositories::analysis::marketplace_versions::{
-    MarketplaceListRow, MarketplaceVersionMetricsRow, VersionWindow, list_marketplace_rollups,
-    list_marketplace_version_metrics,
+    MarketplaceListRow, MarketplaceVersionMetricsRow, VersionWindow,
 };
 use crate::types::UserContext;
 
@@ -149,7 +148,11 @@ impl DataSet for Marketplaces {
     // Why: a participant's export carries the marketplaces the page shows
     // them, filtered by the same rule.
     async fn load(&self, ctx: &ExportContext<'_>) -> AdminResult<Table> {
-        let rows = list_marketplace_rollups(ctx.pool, window(ctx)?).await?;
+        let rows = ctx
+            .repos
+            .analysis
+            .list_marketplace_rollups(window(ctx)?)
+            .await?;
         Ok(Table::complete(
             rows.iter()
                 .filter(|r| may_read_marketplace(ctx.user, &r.marketplace_id))
@@ -193,7 +196,11 @@ impl DataSet for Versions {
                 "No version of marketplace '{id}' has been recorded"
             )));
         }
-        let rows = list_marketplace_version_metrics(ctx.pool, window(ctx)?, &id).await?;
+        let rows = ctx
+            .repos
+            .analysis
+            .list_marketplace_version_metrics(window(ctx)?, &id)
+            .await?;
         Ok(Table::complete(rows.iter().map(version_row).collect()))
     }
 }

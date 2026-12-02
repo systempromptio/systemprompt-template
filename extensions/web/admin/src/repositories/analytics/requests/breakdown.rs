@@ -15,8 +15,8 @@
 //! parameter — hence three functions over one shared shape rather than a
 //! `GROUP BY $1`.
 
-use sqlx::PgPool;
 
+use crate::repositories::AnalyticsRepository;
 use crate::repositories::scope::SubjectScope;
 use crate::util::time_range::TimeRange;
 
@@ -32,14 +32,15 @@ pub struct BreakdownRow {
     pub p95_latency_ms: f64,
 }
 
-pub async fn list_requests_by_model(
-    pool: &PgPool,
-    range: TimeRange,
-    scope: &SubjectScope,
-) -> Result<Vec<BreakdownRow>, sqlx::Error> {
-    sqlx::query_as!(
-        BreakdownRow,
-        r#"SELECT
+impl AnalyticsRepository {
+    pub async fn list_requests_by_model(
+        &self,
+        range: TimeRange,
+        scope: &SubjectScope,
+    ) -> Result<Vec<BreakdownRow>, sqlx::Error> {
+        sqlx::query_as!(
+            BreakdownRow,
+            r#"SELECT
              model AS "key!",
              COUNT(*)::bigint AS "requests!",
              COUNT(*) FILTER (WHERE status NOT IN ('completed', 'pending', 'streaming'))::bigint
@@ -57,22 +58,22 @@ pub async fn list_requests_by_model(
              AND model IS NOT NULL AND model <> ''
            GROUP BY model
            ORDER BY COUNT(*) DESC, model"#,
-        range.from,
-        range.to,
-        scope.as_sql(),
-    )
-    .fetch_all(pool)
-    .await
-}
+            range.from,
+            range.to,
+            scope.as_sql(),
+        )
+        .fetch_all(&self.pool)
+        .await
+    }
 
-pub async fn list_requests_by_provider(
-    pool: &PgPool,
-    range: TimeRange,
-    scope: &SubjectScope,
-) -> Result<Vec<BreakdownRow>, sqlx::Error> {
-    sqlx::query_as!(
-        BreakdownRow,
-        r#"SELECT
+    pub async fn list_requests_by_provider(
+        &self,
+        range: TimeRange,
+        scope: &SubjectScope,
+    ) -> Result<Vec<BreakdownRow>, sqlx::Error> {
+        sqlx::query_as!(
+            BreakdownRow,
+            r#"SELECT
              provider AS "key!",
              COUNT(*)::bigint AS "requests!",
              COUNT(*) FILTER (WHERE status NOT IN ('completed', 'pending', 'streaming'))::bigint
@@ -90,22 +91,22 @@ pub async fn list_requests_by_provider(
              AND provider IS NOT NULL AND provider <> ''
            GROUP BY provider
            ORDER BY COUNT(*) DESC, provider"#,
-        range.from,
-        range.to,
-        scope.as_sql(),
-    )
-    .fetch_all(pool)
-    .await
-}
+            range.from,
+            range.to,
+            scope.as_sql(),
+        )
+        .fetch_all(&self.pool)
+        .await
+    }
 
-pub async fn list_requests_by_status(
-    pool: &PgPool,
-    range: TimeRange,
-    scope: &SubjectScope,
-) -> Result<Vec<BreakdownRow>, sqlx::Error> {
-    sqlx::query_as!(
-        BreakdownRow,
-        r#"SELECT
+    pub async fn list_requests_by_status(
+        &self,
+        range: TimeRange,
+        scope: &SubjectScope,
+    ) -> Result<Vec<BreakdownRow>, sqlx::Error> {
+        sqlx::query_as!(
+            BreakdownRow,
+            r#"SELECT
              status AS "key!",
              COUNT(*)::bigint AS "requests!",
              COUNT(*) FILTER (WHERE status NOT IN ('completed', 'pending', 'streaming'))::bigint
@@ -123,10 +124,11 @@ pub async fn list_requests_by_status(
              AND status IS NOT NULL AND status <> ''
            GROUP BY status
            ORDER BY COUNT(*) DESC, status"#,
-        range.from,
-        range.to,
-        scope.as_sql(),
-    )
-    .fetch_all(pool)
-    .await
+            range.from,
+            range.to,
+            scope.as_sql(),
+        )
+        .fetch_all(&self.pool)
+        .await
+    }
 }

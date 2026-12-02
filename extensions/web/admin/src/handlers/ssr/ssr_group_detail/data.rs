@@ -6,21 +6,14 @@
 
 use crate::env::AdminEnv;
 
-use sqlx::PgPool;
-use systemprompt::identifiers::UserId;
 
 use crate::repositories;
 use crate::services::marketplaces::load_marketplaces;
 use crate::types::groups::{GroupAdMappingRow, GroupMemberRow};
 
-#[cfg(feature = "mcp")]
-use crate::repositories::people_usage::breakdown::list_scope_top_tools;
-use crate::repositories::people_usage::breakdown::{
-    LinkedScopeRow, ModelUsageRow, list_linked_scopes, list_scope_top_models, list_scope_top_skills,
-};
+use crate::repositories::people_usage::breakdown::{LinkedScopeRow, ModelUsageRow};
 use crate::repositories::people_usage::{
-    DEFAULT_WINDOW_DAYS, LEADERBOARD_LIMIT, MemberUsageRow, ScopeUsageRow, get_scope_usage,
-    list_daily_requests, list_member_usage,
+    DEFAULT_WINDOW_DAYS, LEADERBOARD_LIMIT, MemberUsageRow, ScopeUsageRow,
 };
 use crate::repositories::scope::{Attribution, ScopeQuery, ScopeTarget};
 use systemprompt_web_shared::GroupId;
@@ -28,6 +21,7 @@ use systemprompt_web_shared::GroupId;
 use super::super::people_view::or_default;
 use super::super::types::{AccessSectionView, UserOptionView};
 use super::tabs::TabCounts;
+use crate::repositories::AdminRepositories;
 
 pub(super) struct MembersData {
     pub rows: Vec<GroupMemberRow>,
@@ -45,12 +39,12 @@ pub(super) struct UsageTabData {
     pub leaderboard: Vec<MemberUsageRow>,
 }
 
-pub(super) async fn load_counts(pool: &PgPool, group_id: &GroupId) -> TabCounts {
+pub(super) async fn load_counts(repos: &AdminRepositories, group_id: &GroupId) -> TabCounts {
     let q = member_query(group_id);
     let (members, projects, mappings) = tokio::join!(
-        repositories::groups::members::list_group_members(pool, group_id),
-        list_linked_scopes(pool, &q),
-        repositories::groups::mappings::list_group_ad_mappings(pool, group_id),
+        repos.groups.list_group_members(group_id),
+        repos.people_usage.list_linked_scopes(&q),
+        repos.groups.list_group_ad_mappings(group_id),
     );
     TabCounts {
         members: members.map(|m| m.len() as i64).unwrap_or_default(),
@@ -82,18 +76,22 @@ const fn exclusive_query(group_id: &GroupId) -> ScopeQuery<'_> {
     )
 }
 
-pub(super) async fn load_usage(pool: &PgPool, group_id: &GroupId) -> ScopeUsageRow {
+pub(super) async fn load_usage(repos: &AdminRepositories, group_id: &GroupId) -> ScopeUsageRow {
     let q = exclusive_query(group_id);
-    or_default("group usage", get_scope_usage(pool, &q).await)
+    or_default("group usage", repos.people_usage.get_scope_usage(&q).await)
 }
 
-pub(super) async fn load_usage_tab(pool: &PgPool, group_id: &GroupId) -> UsageTabData {
+pub(super) async fn load_usage_tab(repos: &AdminRepositories, group_id: &GroupId) -> UsageTabData {
     let q = member_query(group_id);
     let (models, daily, skills, members) = tokio::join!(
-        list_scope_top_models(pool, &q, LEADERBOARD_LIMIT),
-        list_daily_requests(pool, &q),
-        list_scope_top_skills(pool, &q, LEADERBOARD_LIMIT),
-        list_member_usage(pool, &q),
+        repos
+            .people_usage
+            .list_scope_top_models(&q, LEADERBOARD_LIMIT),
+        repos.people_usage.list_daily_requests(&q),
+        repos
+            .people_usage
+            .list_scope_top_skills(&q, LEADERBOARD_LIMIT),
+        repos.people_usage.list_member_usage(&q),
     );
     let mut leaderboard: Vec<MemberUsageRow> = or_default("group member leaderboard", members)
         .into_values()
@@ -116,7 +114,10 @@ pub(super) async fn load_usage_tab(pool: &PgPool, group_id: &GroupId) -> UsageTa
     #[cfg(feature = "mcp")]
     let tools = or_default(
         "group top tools",
-        list_scope_top_tools(pool, &q, LEADERBOARD_LIMIT).await,
+        repos
+            .people_usage
+            .list_scope_top_tools(&q, LEADERBOARD_LIMIT)
+            .await,
     )
     .into_iter()
     .map(|t| {
@@ -137,19 +138,24 @@ pub(super) async fn load_usage_tab(pool: &PgPool, group_id: &GroupId) -> UsageTa
 }
 
 pub(super) async fn load_members(
-    pool: &PgPool,
+    repos: &AdminRepositories,
     group_id: &GroupId,
     can_manage: bool,
 ) -> MembersData {
-    let rows = repositories::groups::members::list_group_members(pool, group_id)
+    let rows = repos
+        .groups
+        .list_group_members(group_id)
         .await
         .inspect_err(|e| tracing::warn!(error = %e, "group members failed"))
         .unwrap_or_default();
     let q = member_query(group_id);
-    let usage = or_default("group member usage", list_member_usage(pool, &q).await);
-    let active = load_enabled_user_ids(pool).await;
+    let usage = or_default(
+        "group member usage",
+        repos.people_usage.list_member_usage(&q).await,
+    );
+    let active = load_enabled_user_ids(repos).await;
     let addable = if can_manage {
-        load_addable_users(pool, &rows).await
+        load_addable_users(repos, &rows).await
     } else {
         Vec::new()
     };
@@ -161,61 +167,47 @@ pub(super) async fn load_members(
     }
 }
 
-// Why: the macro form, so a column this query names but the schema lacks is
-// a build error. A runtime `query_scalar` would have its error swallowed by
-// `unwrap_or_default`, the set would come back empty, and every member on the
-// tab would render as disabled.
-async fn load_enabled_user_ids(pool: &PgPool) -> std::collections::HashSet<String> {
-    sqlx::query_scalar!("SELECT id FROM users WHERE status = 'active'")
-        .fetch_all(pool)
+async fn load_enabled_user_ids(repos: &AdminRepositories) -> std::collections::HashSet<String> {
+    repos
+        .users
+        .get_active_user_ids()
         .await
         .inspect_err(|e| tracing::warn!(error = %e, "enabled user ids failed"))
         .unwrap_or_default()
-        .into_iter()
-        .collect()
 }
 
 // Why: Candidates for the Add member dialog: every account not already in the
 // group. Rendered server-side as `<option>` rows so the dialog needs no
 // search endpoint of its own.
-async fn load_addable_users(pool: &PgPool, members: &[GroupMemberRow]) -> Vec<UserOptionView> {
+async fn load_addable_users(
+    repos: &AdminRepositories,
+    members: &[GroupMemberRow],
+) -> Vec<UserOptionView> {
     let existing: std::collections::HashSet<&str> =
         members.iter().map(|m| m.user_id.as_str()).collect();
-    // Why: the macro form for the same reason as the enabled-account set
-    // above — this is a raw query over four columns of `users`, and a rename
-    // in any of them would empty the dialog rather than fail the build.
-    sqlx::query!(
-        r#"SELECT id AS "id!",
-                  COALESCE(display_name, full_name, name) AS "name?",
-                  email AS "email!"
-           FROM users
-           WHERE NOT ('anonymous' = ANY(roles))
-           ORDER BY COALESCE(display_name, full_name, name, id)"#
-    )
-    .fetch_all(pool)
-    .await
-    .inspect_err(|e| tracing::warn!(error = %e, "addable user list failed"))
-    .unwrap_or_default()
-    .into_iter()
-    .filter(|row| !existing.contains(row.id.as_str()))
-    .map(|row| UserOptionView {
-        label: row
-            .name
-            .map_or_else(|| row.email.clone(), |n| format!("{n} ({})", row.email)),
-        user_id: UserId::new(row.id),
-    })
-    .collect()
+    crate::handlers::ssr::people_view::addable_user_options(repos, &existing).await
 }
 
-pub(super) async fn load_projects(pool: &PgPool, group_id: &GroupId) -> Vec<LinkedScopeRow> {
+pub(super) async fn load_projects(
+    repos: &AdminRepositories,
+    group_id: &GroupId,
+) -> Vec<LinkedScopeRow> {
     or_default(
         "group projects",
-        list_linked_scopes(pool, &member_query(group_id)).await,
+        repos
+            .people_usage
+            .list_linked_scopes(&member_query(group_id))
+            .await,
     )
 }
 
-pub(super) async fn load_mappings(pool: &PgPool, group_id: &GroupId) -> Vec<GroupAdMappingRow> {
-    repositories::groups::mappings::list_group_ad_mappings(pool, group_id)
+pub(super) async fn load_mappings(
+    repos: &AdminRepositories,
+    group_id: &GroupId,
+) -> Vec<GroupAdMappingRow> {
+    repos
+        .groups
+        .list_group_ad_mappings(group_id)
         .await
         .inspect_err(|e| tracing::warn!(error = %e, "group AD mappings failed"))
         .unwrap_or_default()
@@ -226,7 +218,7 @@ pub(super) async fn load_mappings(pool: &PgPool, group_id: &GroupId) -> Vec<Grou
 // show `inherit` where no rule of its own exists.
 pub(super) async fn load_access(
     env: &AdminEnv,
-    pool: &PgPool,
+    repos: &AdminRepositories,
     group_id: &GroupId,
 ) -> Vec<AccessSectionView> {
     let services_path = crate::handlers::shared::get_services_path(env);
@@ -243,13 +235,16 @@ pub(super) async fn load_access(
     }
 
     let subject = repositories::users::access_control::group_subject(group_id.as_str());
-    let resolved =
-        repositories::users::access_control::resolve_subject_matrix(env, pool, &subject, sections)
-            .await
-            .inspect_err(|e| tracing::warn!(error = %e, "group access matrix failed"))
-            .unwrap_or_default();
+    let resolved = repos
+        .users
+        .resolve_subject_matrix(env, &subject, sections)
+        .await
+        .inspect_err(|e| tracing::warn!(error = %e, "group access matrix failed"))
+        .unwrap_or_default();
 
-    let own_rules = repositories::users::access_control::list_all_rules(pool)
+    let own_rules = repos
+        .users
+        .list_all_rules()
         .await
         .inspect_err(|e| tracing::warn!(error = %e, "access rules failed"))
         .unwrap_or_default();

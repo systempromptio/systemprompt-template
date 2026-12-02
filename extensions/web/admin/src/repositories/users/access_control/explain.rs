@@ -19,6 +19,7 @@ use systemprompt::identifiers::UserId;
 
 use super::matrix_resolution::{MatrixCell, resolve_effective_with};
 use super::matrix_subject::MatrixSubject;
+use crate::repositories::UsersRepository;
 use crate::types::access_control::AccessControlRule;
 
 // Why: never a real account id — `explain:` is not a legal prefix for an
@@ -185,33 +186,35 @@ pub fn explain(input: &ExplainInput<'_>) -> Explanation {
     }
 }
 
-// Why: `None` when the account does not exist — the panel says so rather
-// than explaining a subject nobody holds.
-pub async fn explain_for_user(
-    env: &AdminEnv,
-    pool: &sqlx::PgPool,
-    user_id: &UserId,
-    entity_type: &str,
-    entity_id: &str,
-) -> Result<Option<Explanation>, sqlx::Error> {
-    let Some(user) = super::matrix::find_user_for_matrix(pool, user_id).await? else {
-        return Ok(None);
-    };
-    let subject = super::matrix_subject::user_subject(env, user_id, user.roles).await?;
-    let inputs = super::matrix::resolution_inputs(env, pool).await?;
-    let dimensions = crate::authz::dimensions(env.subjects())?;
-    let default_open = inputs
-        .defaults
-        .get(&(entity_type.to_owned(), entity_id.to_owned()))
-        .copied()
-        .unwrap_or(false);
-    Ok(Some(explain(&ExplainInput {
-        rules: &inputs.rules,
-        entity_type,
-        entity_id,
-        subject: &subject,
-        dimensions: &dimensions,
-        default_open,
-        chains: &inputs.chains,
-    })))
+impl UsersRepository {
+    // Why: `None` when the account does not exist — the panel says so rather
+    // than explaining a subject nobody holds.
+    pub async fn explain_for_user(
+        &self,
+        env: &AdminEnv,
+        user_id: &UserId,
+        entity_type: &str,
+        entity_id: &str,
+    ) -> Result<Option<Explanation>, sqlx::Error> {
+        let Some(user) = self.find_user_for_matrix(user_id).await? else {
+            return Ok(None);
+        };
+        let subject = super::matrix_subject::user_subject(env, user_id, user.roles).await?;
+        let inputs = self.resolution_inputs(env).await?;
+        let dimensions = crate::authz::dimensions(env.subjects())?;
+        let default_open = inputs
+            .defaults
+            .get(&(entity_type.to_owned(), entity_id.to_owned()))
+            .copied()
+            .unwrap_or(false);
+        Ok(Some(explain(&ExplainInput {
+            rules: &inputs.rules,
+            entity_type,
+            entity_id,
+            subject: &subject,
+            dimensions: &dimensions,
+            default_open,
+            chains: &inputs.chains,
+        })))
+    }
 }

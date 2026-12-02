@@ -8,8 +8,8 @@ use crate::error::AdminResult;
 use crate::export::model::{Cell, CellKind, Column, DataSet, ExportContext, Table, Window};
 use crate::export::window::time_range;
 use crate::handlers::ssr::ssr_analytics_dashboard::AnalyticsDashboardQuery;
-use crate::repositories::analytics::site::models::list_model_stats;
-use crate::repositories::analytics::site::sessions::list_session_costs_paged;
+
+
 use crate::repositories::analytics::site::{SiteScope, resolve_site_scope};
 use crate::util::time_range::TimeRange;
 
@@ -24,7 +24,7 @@ pub(super) struct DashboardRead {
 
 pub(super) async fn plan(ctx: &ExportContext<'_>) -> AdminResult<DashboardRead> {
     let query: AnalyticsDashboardQuery = ctx.query()?;
-    let scope = resolve_site_scope(ctx.pool, &query.scope(), query.attribution()).await?;
+    let scope = resolve_site_scope(ctx.repos, &query.scope(), query.attribution()).await?;
     Ok(DashboardRead {
         query,
         scope,
@@ -87,7 +87,11 @@ live_dataset!(
     MODEL_COLUMNS,
     |ctx| {
         let p = plan(ctx).await?;
-        let rows = list_model_stats(ctx.pool, p.range, &p.scope).await?;
+        let rows = ctx
+            .repos
+            .analytics
+            .list_model_stats(p.range, &p.scope)
+            .await?;
         Ok(Table::complete(
             rows.iter()
                 .map(|r| {
@@ -136,8 +140,11 @@ live_dataset!(
     SESSION_COLUMNS,
     |ctx| {
         let p = plan(ctx).await?;
-        let (rows, total) =
-            list_session_costs_paged(ctx.pool, p.range, &p.scope, ctx.limit, 0).await?;
+        let (rows, total) = ctx
+            .repos
+            .analytics
+            .list_session_costs_paged(p.range, &p.scope, ctx.limit, 0)
+            .await?;
         Ok(Table {
             rows: rows
                 .iter()

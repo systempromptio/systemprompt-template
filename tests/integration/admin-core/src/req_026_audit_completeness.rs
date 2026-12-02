@@ -10,7 +10,7 @@
 //! the view does not project are populated rather than null.
 
 use systemprompt_web_admin::repositories::analytics::requests::{
-    RequestFilter, RequestPage, RequestSortSpec, list_requests_paged,
+    RequestFilter, RequestPage, RequestSortSpec,
 };
 
 use template_test_common::TempDb;
@@ -41,10 +41,11 @@ async fn the_requests_view_carries_the_full_audit_chain() {
         limit: 10,
         offset: 0,
     };
-    let (rows, total) =
-        list_requests_paged(&db.pool, &RequestFilter::default(), narrow_window(), page)
-            .await
-            .expect("query succeeds");
+    let (rows, total) = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool)
+        .analytics
+        .list_requests_paged(&RequestFilter::default(), narrow_window(), page)
+        .await
+        .expect("query succeeds");
 
     assert_eq!(total, 1);
     let row = &rows[0];

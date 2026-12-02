@@ -3,10 +3,10 @@
 //! statement is bound; the job never interpolates.
 
 use chrono::{DateTime, Utc};
-use sqlx::PgPool;
 use sqlx::types::Json;
 
 use super::{ReportDigestInputs, ReportFindings};
+use crate::repositories::AnalysisRepository;
 
 /// One request as the console makes it.
 #[derive(Debug, Clone)]
@@ -36,12 +36,10 @@ pub struct ReportCompletion<'a> {
     pub output_tokens: Option<i32>,
 }
 
-pub async fn insert_report_request(
-    pool: &PgPool,
-    report: NewReport,
-) -> Result<String, sqlx::Error> {
-    let id = uuid::Uuid::new_v4().to_string();
-    sqlx::query!(
+impl AnalysisRepository {
+    pub async fn insert_report_request(&self, report: NewReport) -> Result<String, sqlx::Error> {
+        let id = uuid::Uuid::new_v4().to_string();
+        sqlx::query!(
         r#"INSERT INTO analysis_reports
                (id, scope_kind, scope_id, scope_label, window_start, window_end, requested_by, inputs,
                 lease_token, lease_until, attempts)
@@ -56,58 +54,59 @@ pub async fn insert_report_request(
         Json(report.inputs) as _,
         report.lease_token
     )
-    .execute(pool)
+    .execute(&self.pool)
     .await?;
-    Ok(id)
-}
+        Ok(id)
+    }
 
-// Why: the call's cost is settled by the gateway after the response returns,
-// so it is read from ai_requests here; a later run may re-read it.
-pub async fn update_report_completion(
-    pool: &PgPool,
-    done: ReportCompletion<'_>,
-) -> Result<bool, sqlx::Error> {
-    let result = sqlx::query!(
-        r#"UPDATE analysis_reports
+    // Why: the call's cost is settled by the gateway after the response returns,
+    // so it is read from ai_requests here; a later run may re-read it.
+    pub async fn update_report_completion(
+        &self,
+        done: ReportCompletion<'_>,
+    ) -> Result<bool, sqlx::Error> {
+        let result = sqlx::query!(
+            r#"UPDATE analysis_reports
            SET status = 'generated', findings = $3, provider = $4, model = $5, ai_request_id = $6,
                input_tokens = $7, output_tokens = $8,
                cost_microdollars = (SELECT r.cost_microdollars FROM ai_requests r WHERE r.id = $6),
                generated_at = clock_timestamp(), lease_token = NULL, lease_until = NULL,
                last_error = NULL, updated_at = clock_timestamp()
            WHERE id = $1 AND lease_token = $2"#,
-        done.id,
-        done.lease_token,
-        Json(done.findings) as _,
-        done.provider,
-        done.model,
-        done.ai_request_id,
-        done.input_tokens,
-        done.output_tokens
-    )
-    .execute(pool)
-    .await?;
-    Ok(result.rows_affected() > 0)
-}
+            done.id,
+            done.lease_token,
+            Json(done.findings) as _,
+            done.provider,
+            done.model,
+            done.ai_request_id,
+            done.input_tokens,
+            done.output_tokens
+        )
+        .execute(&self.pool)
+        .await?;
+        Ok(result.rows_affected() > 0)
+    }
 
-// Why: a report is written once, in the moment it was asked for; a failure
-// is recorded with its reason and the page offers Retry, which is a fresh
-// request rather than a hidden retry loop.
-pub async fn fail_report(
-    pool: &PgPool,
-    id: &str,
-    lease_token: &str,
-    error: &str,
-) -> Result<(), sqlx::Error> {
-    sqlx::query!(
-        r#"UPDATE analysis_reports
+    // Why: a report is written once, in the moment it was asked for; a failure
+    // is recorded with its reason and the page offers Retry, which is a fresh
+    // request rather than a hidden retry loop.
+    pub async fn fail_report(
+        &self,
+        id: &str,
+        lease_token: &str,
+        error: &str,
+    ) -> Result<(), sqlx::Error> {
+        sqlx::query!(
+            r#"UPDATE analysis_reports
            SET status = 'failed', lease_token = NULL, lease_until = NULL,
                last_error = LEFT($3, 500), updated_at = clock_timestamp()
            WHERE id = $1 AND lease_token = $2"#,
-        id,
-        lease_token,
-        error
-    )
-    .execute(pool)
-    .await?;
-    Ok(())
+            id,
+            lease_token,
+            error
+        )
+        .execute(&self.pool)
+        .await?;
+        Ok(())
+    }
 }

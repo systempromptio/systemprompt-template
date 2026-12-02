@@ -20,19 +20,16 @@ mod request_log;
 mod usage_by_user;
 mod users;
 
-pub use activity::{ConversationListHandler, UserActivityHandler};
-pub use conversation_audit::ConversationAuditHandler;
+pub use activity::{ConversationList, UserActivity};
+pub use conversation_audit::ConversationAudit;
 pub use inputs::{
     ConversationAuditInput, ConversationListInput, RequestLogInput, UsageByUserInput,
     UserActivityInput, UsersInput,
 };
-pub use request_log::RequestLogHandler;
-pub use usage_by_user::UsageByUserHandler;
-pub use users::UsersHandler;
+pub use request_log::RequestLog;
+pub use usage_by_user::UsageByUser;
+pub use users::Users;
 
-// Why: the argv each tool builds is its contract with the CLI; exposed behind
-// `#[doc(hidden)]` so the external test workspace can pin it without a
-// binary in the path. Not part of the public API.
 #[doc(hidden)]
 pub use activity::{conversation_list_command, user_activity_command, window_bound};
 #[doc(hidden)]
@@ -46,15 +43,75 @@ pub use users::command as users_command;
 
 use crate::cli::{self, CliLocation};
 use crate::reports::{failure, invalid, normalize_cli, with_dollar_siblings};
+use rmcp::ErrorData;
 use schemars::JsonSchema;
+use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 // JSON: rows are the CLI's own row objects, heterogeneous by command.
 use serde_json::Value;
 use std::collections::BTreeMap;
-use systemprompt::extension::mcp::McpOutputSchema;
+use std::future::Future;
+use std::marker::PhantomData;
+use systemprompt::extension::mcp::{McpOutputSchema, McpToolHandler};
+use systemprompt::identifiers::McpExecutionId;
+use systemprompt::models::execution::context::RequestContext;
 
-// Why: a request for more than this is clamped, not refused, and the output
-// says so — a refusal is one more error the model has to reason around.
+/// A read-only admin tool that answers by running `systemprompt` CLI commands
+/// with the caller's token; [`CliTool`] serves it as an MCP tool.
+pub trait CliCommand {
+    type Input: DeserializeOwned + JsonSchema + Send;
+    type Output: Serialize + JsonSchema + McpOutputSchema + Send;
+    const NAME: &'static str;
+    const DESCRIPTION: &'static str;
+
+    fn run(
+        input: Self::Input,
+        cli: &CliLocation,
+        token: &str,
+    ) -> impl Future<Output = Result<(Self::Output, String), ErrorData>> + Send;
+}
+
+/// The MCP tool handler for one [`CliCommand`], bound to a CLI and a token.
+#[derive(Debug)]
+pub struct CliTool<'a, T> {
+    cli: &'a CliLocation,
+    token: &'a str,
+    command: PhantomData<fn() -> T>,
+}
+
+impl<'a, T: CliCommand> CliTool<'a, T> {
+    #[must_use]
+    pub const fn new(cli: &'a CliLocation, token: &'a str) -> Self {
+        Self {
+            cli,
+            token,
+            command: PhantomData,
+        }
+    }
+}
+
+impl<T: CliCommand> McpToolHandler for CliTool<'_, T> {
+    type Input = T::Input;
+    type Output = T::Output;
+    fn tool_name(&self) -> &'static str {
+        T::NAME
+    }
+    fn description(&self) -> &'static str {
+        T::DESCRIPTION
+    }
+    fn read_only(&self) -> bool {
+        true
+    }
+    async fn handle(
+        &self,
+        input: T::Input,
+        _context: &RequestContext,
+        _execution: &McpExecutionId,
+    ) -> Result<(T::Output, String), ErrorData> {
+        T::run(input, self.cli, self.token).await
+    }
+}
+
 pub const MAX_PAGE: u16 = 100;
 
 // Why: rows are ~1 KB of JSON each and a host folds the whole result into the
@@ -75,9 +132,6 @@ pub struct PagedOutput {
     pub rows: Vec<BTreeMap<String, Value>>,
     pub returned: usize,
     pub truncated: bool,
-    // Why: a cursor rather than a page number — the caller passes it back as
-    // `cursor` (or as `offset` for offset-paged tools); empty means the tool
-    // knows of no later page.
     pub next_cursor: String,
     pub hint: String,
 }
@@ -109,8 +163,6 @@ impl PagedOutput {
         }
     }
 
-    // Why: a page must fit a model's context whatever its row width, so
-    // trailing rows are dropped until the serialized output fits.
     pub fn fit_to_budget(&mut self, max_bytes: usize) -> usize {
         let received = self.rows.len();
         while !self.rows.is_empty() && self.wire_bytes() > max_bytes {
@@ -142,8 +194,6 @@ impl PagedOutput {
 }
 
 impl McpOutputSchema for PagedOutput {
-    // Why: rows of pre-rendered cells plus a cursor is not the core `table`
-    // model (`items` + typed `columns`); see `ReportOutput::artifact_type`.
     fn artifact_type() -> &'static str {
         "paged_table"
     }
@@ -152,9 +202,6 @@ impl McpOutputSchema for PagedOutput {
     }
 }
 
-// Why: `with_dollar_siblings` adds `<x>_usd` beside every `<x>_microdollars`
-// and the tools tell the model to quote the dollars, so the raw integer is
-// only width.
 fn without_raw_costs(mut row: BTreeMap<String, Value>) -> BTreeMap<String, Value> {
     let raw: Vec<String> = row
         .keys()
@@ -178,10 +225,7 @@ pub(crate) fn page_limit(requested: u16, default: u16) -> u16 {
     }
 }
 
-// Why: a value with whitespace or a leading dash would become a second flag
-// once the command string is split again; refusing it keeps one input field
-// equal to one argv token.
-pub(crate) fn flag_value(name: &str, value: &str) -> Result<String, rmcp::ErrorData> {
+pub(crate) fn flag_value(name: &str, value: &str) -> Result<String, ErrorData> {
     let value = value.trim();
     if value.is_empty() {
         return Ok(String::new());
@@ -198,10 +242,8 @@ pub(crate) async fn read_rows(
     location: &CliLocation,
     token: &str,
     command: &str,
-) -> Result<Vec<Value>, rmcp::ErrorData> {
+) -> Result<Vec<Value>, ErrorData> {
     let value = read_value(location, token, command).await?;
-    // Why: an empty list is a message artifact ("No AI requests found"), and
-    // zero rows is the right answer to it, not an envelope error.
     if value.get("lines").is_some() {
         return Ok(Vec::new());
     }
@@ -212,7 +254,7 @@ pub(crate) async fn read_value(
     location: &CliLocation,
     token: &str,
     command: &str,
-) -> Result<Value, rmcp::ErrorData> {
+) -> Result<Value, ErrorData> {
     let result = tokio::time::timeout(
         std::time::Duration::from_secs(60),
         cli::execute(location, command, token),
@@ -230,9 +272,6 @@ pub(crate) async fn read_value(
         .map_err(|_error| failure(format!("`{command}` returned malformed JSON")))
 }
 
-// Why: `card_value` splits an object into heading/content sections for the
-// terminal; folding them back gives the caller `message_count`, not a section
-// whose heading is `message_count`.
 pub(crate) fn card_object(value: &Value) -> BTreeMap<String, Value> {
     value
         .get("sections")

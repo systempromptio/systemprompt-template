@@ -7,15 +7,15 @@ use axum::Json;
 use axum::extract::{Extension, Path, Query, State};
 use axum::response::{IntoResponse, Response};
 use serde::Serialize;
-use sqlx::PgPool;
 use systemprompt::governance::authz::{EntityKind, RegisteredEntities};
 use systemprompt::identifiers::UserId;
 
-use crate::activity::{self, ActivityEntity, NewActivity};
+use crate::activity::{ActivityEntity, NewActivity};
 use crate::env::AdminEnv;
 use crate::error::{AdminError, AdminResult};
 use crate::handlers::shared;
 use crate::repositories;
+use crate::repositories::AdminRepositories;
 use crate::repositories::config::gateway::registered_routes_from_services;
 use crate::types::UserContext;
 use crate::types::access_control::{
@@ -34,13 +34,13 @@ pub(crate) struct BulkAssignResponse {
 }
 
 pub(crate) async fn list_access_rules_handler(
-    State(pool): State<Arc<PgPool>>,
+    State(repos): State<Arc<AdminRepositories>>,
     Query(query): Query<AccessControlQuery>,
 ) -> AdminResult<Response> {
     let rules = if let (Some(et), Some(eid)) = (&query.entity_type, &query.entity_id) {
-        repositories::users::access_control::list_rules_for_entity(&pool, et, eid).await?
+        repos.users.list_rules_for_entity(et, eid).await?
     } else {
-        repositories::users::access_control::list_all_rules(&pool).await?
+        repos.users.list_all_rules().await?
     };
 
     Ok(Json(RulesResponse { rules }).into_response())
@@ -48,7 +48,7 @@ pub(crate) async fn list_access_rules_handler(
 
 pub(crate) async fn update_entity_rules_handler(
     Extension(env): Extension<AdminEnv>,
-    State(pool): State<Arc<PgPool>>,
+    State(repos): State<Arc<AdminRepositories>>,
     Extension(user_ctx): Extension<UserContext>,
     Path((entity_type, entity_id)): Path<(String, String)>,
     Json(body): Json<UpdateEntityRulesRequest>,
@@ -57,20 +57,25 @@ pub(crate) async fn update_entity_rules_handler(
     registered_routes_from_services(&env).require(kind, &entity_id)?;
     require_band_justification(&body.rules)?;
 
-    let rules =
-        repositories::users::access_control::set_entity_rules(&pool, kind, &entity_id, &body.rules)
-            .await?;
+    let rules = repos
+        .users
+        .set_entity_rules(kind, &entity_id, &body.rules)
+        .await?;
 
     if entity_type == "gateway_route" {
         let uid = user_ctx.user_id.clone();
         let eid = entity_id.clone();
-        let pool_arc = Arc::clone(&pool);
+        let pool_arc = Arc::clone(&repos);
         tokio::spawn(async move {
-            activity::record(
-                &pool_arc,
-                NewActivity::entity_updated(&uid, ActivityEntity::GatewayRoute, &eid, &eid),
-            )
-            .await;
+            pool_arc
+                .users
+                .record(NewActivity::entity_updated(
+                    &uid,
+                    ActivityEntity::GatewayRoute,
+                    &eid,
+                    &eid,
+                ))
+                .await;
         });
     }
     Ok(Json(RulesResponse { rules }).into_response())
@@ -78,7 +83,7 @@ pub(crate) async fn update_entity_rules_handler(
 
 pub(crate) async fn bulk_assign_handler(
     Extension(env): Extension<AdminEnv>,
-    State(pool): State<Arc<PgPool>>,
+    State(repos): State<Arc<AdminRepositories>>,
     Json(body): Json<BulkAssignRequest>,
 ) -> AdminResult<Response> {
     // Why: every entity is checked before any is written, so a bad id in the
@@ -92,8 +97,7 @@ pub(crate) async fn bulk_assign_handler(
 
     require_band_justification(&body.rules)?;
     let rules_per_entity = body.rules.len();
-    let updated_count =
-        repositories::users::access_control::bulk_set_rules(&pool, &entities, &body.rules).await?;
+    let updated_count = repos.users.bulk_set_rules(&entities, &body.rules).await?;
     Ok(Json(BulkAssignResponse {
         updated_count,
         rules_per_entity,
@@ -157,7 +161,7 @@ fn registered_entity(
 
 pub(crate) async fn user_matrix_handler(
     Extension(env): Extension<AdminEnv>,
-    State(pool): State<Arc<PgPool>>,
+    State(repos): State<Arc<AdminRepositories>>,
     Path(user_id): Path<String>,
 ) -> AdminResult<Response> {
     let services_path = shared::get_services_path(&env);
@@ -165,10 +169,11 @@ pub(crate) async fn user_matrix_handler(
     let sections = build_matrix_sections(&env, &services_path);
 
     let user_id = UserId::new(user_id);
-    let matrix =
-        repositories::users::access_control::resolve_user_matrix(&env, &pool, &user_id, sections)
-            .await?
-            .ok_or_else(|| AdminError::NotFound("User not found".to_owned()))?;
+    let matrix = repos
+        .users
+        .resolve_user_matrix(&env, &user_id, sections)
+        .await?
+        .ok_or_else(|| AdminError::NotFound("User not found".to_owned()))?;
     Ok(Json(matrix).into_response())
 }
 

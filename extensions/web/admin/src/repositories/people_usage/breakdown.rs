@@ -8,8 +8,8 @@
 //! the server name beside the tool name, and only the raw rows carry it.
 
 use serde::Serialize;
-use sqlx::PgPool;
 
+use crate::repositories::PeopleUsageRepository;
 use crate::repositories::scope::ScopeQuery;
 
 #[cfg(feature = "gateway")]
@@ -52,14 +52,15 @@ pub struct LinkedScopeRow {
     pub member_count: i64,
 }
 
-#[cfg(feature = "gateway")]
-pub async fn list_scope_top_models(
-    pool: &PgPool,
-    q: &ScopeQuery<'_>,
-    limit: i64,
-) -> Result<Vec<ModelUsageRow>, sqlx::Error> {
-    let rows = crate::scoped_query!(
-        r#"SELECT COALESCE(r.model, 'unknown') AS "model!",
+impl PeopleUsageRepository {
+    #[cfg(feature = "gateway")]
+    pub async fn list_scope_top_models(
+        &self,
+        q: &ScopeQuery<'_>,
+        limit: i64,
+    ) -> Result<Vec<ModelUsageRow>, sqlx::Error> {
+        let rows = crate::scoped_query!(
+            r#"SELECT COALESCE(r.model, 'unknown') AS "model!",
                   COALESCE(r.provider, 'unknown') AS "provider!",
                   COUNT(*)::BIGINT AS "requests!",
                   COALESCE(SUM(r.input_tokens), 0)::BIGINT AS "tokens_in!",
@@ -72,34 +73,34 @@ pub async fn list_scope_top_models(
            GROUP BY 1, 2
            ORDER BY 3 DESC, 1
            LIMIT $5"#,
-        q.kind().as_str(),
-        q.attribution.is_exclusive(),
-        q.id(),
-        q.window_days,
-        limit
-    )
-    .fetch_all(pool)
-    .await?;
-    Ok(rows
-        .into_iter()
-        .map(|row| ModelUsageRow {
-            model: row.model,
-            provider: row.provider,
-            requests: row.requests,
-            tokens_in: row.tokens_in,
-            tokens_out: row.tokens_out,
-            cost_microdollars: row.cost_microdollars,
-        })
-        .collect())
-}
+            q.kind().as_str(),
+            q.attribution.is_exclusive(),
+            q.id(),
+            q.window_days,
+            limit
+        )
+        .fetch_all(&self.pool)
+        .await?;
+        Ok(rows
+            .into_iter()
+            .map(|row| ModelUsageRow {
+                model: row.model,
+                provider: row.provider,
+                requests: row.requests,
+                tokens_in: row.tokens_in,
+                tokens_out: row.tokens_out,
+                cost_microdollars: row.cost_microdollars,
+            })
+            .collect())
+    }
 
-pub async fn list_scope_top_skills(
-    pool: &PgPool,
-    q: &ScopeQuery<'_>,
-    limit: i64,
-) -> Result<Vec<SkillUsageRow>, sqlx::Error> {
-    let rows = crate::scoped_query!(
-        r#"SELECT e.skill AS "skill!",
+    pub async fn list_scope_top_skills(
+        &self,
+        q: &ScopeQuery<'_>,
+        limit: i64,
+    ) -> Result<Vec<SkillUsageRow>, sqlx::Error> {
+        let rows = crate::scoped_query!(
+            r#"SELECT e.skill AS "skill!",
                   COUNT(*)::BIGINT AS "invocations!",
                   COUNT(DISTINCT e.user_id)::BIGINT AS "users!"
            FROM membership m
@@ -110,32 +111,32 @@ pub async fn list_scope_top_skills(
            GROUP BY 1
            ORDER BY 2 DESC, 1
            LIMIT $5"#,
-        q.kind().as_str(),
-        q.attribution.is_exclusive(),
-        q.id(),
-        q.window_days,
-        limit
-    )
-    .fetch_all(pool)
-    .await?;
-    Ok(rows
-        .into_iter()
-        .map(|row| SkillUsageRow {
-            skill: row.skill,
-            invocations: row.invocations,
-            users: row.users,
-        })
-        .collect())
-}
+            q.kind().as_str(),
+            q.attribution.is_exclusive(),
+            q.id(),
+            q.window_days,
+            limit
+        )
+        .fetch_all(&self.pool)
+        .await?;
+        Ok(rows
+            .into_iter()
+            .map(|row| SkillUsageRow {
+                skill: row.skill,
+                invocations: row.invocations,
+                users: row.users,
+            })
+            .collect())
+    }
 
-#[cfg(feature = "mcp")]
-pub async fn list_scope_top_tools(
-    pool: &PgPool,
-    q: &ScopeQuery<'_>,
-    limit: i64,
-) -> Result<Vec<ToolUsageRow>, sqlx::Error> {
-    let rows = crate::scoped_query!(
-        r#"SELECT x.server_name AS "server_name!",
+    #[cfg(feature = "mcp")]
+    pub async fn list_scope_top_tools(
+        &self,
+        q: &ScopeQuery<'_>,
+        limit: i64,
+    ) -> Result<Vec<ToolUsageRow>, sqlx::Error> {
+        let rows = crate::scoped_query!(
+            r#"SELECT x.server_name AS "server_name!",
                   x.tool_name AS "tool_name!",
                   COUNT(*)::BIGINT AS "invocations!",
                   COUNT(DISTINCT x.user_id)::BIGINT AS "users!"
@@ -146,31 +147,31 @@ pub async fn list_scope_top_tools(
            GROUP BY 1, 2
            ORDER BY 3 DESC, 2
            LIMIT $5"#,
-        q.kind().as_str(),
-        q.attribution.is_exclusive(),
-        q.id(),
-        q.window_days,
-        limit
-    )
-    .fetch_all(pool)
-    .await?;
-    Ok(rows
-        .into_iter()
-        .map(|row| ToolUsageRow {
-            server_name: row.server_name,
-            tool_name: row.tool_name,
-            invocations: row.invocations,
-            users: row.users,
-        })
-        .collect())
-}
+            q.kind().as_str(),
+            q.attribution.is_exclusive(),
+            q.id(),
+            q.window_days,
+            limit
+        )
+        .fetch_all(&self.pool)
+        .await?;
+        Ok(rows
+            .into_iter()
+            .map(|row| ToolUsageRow {
+                server_name: row.server_name,
+                tool_name: row.tool_name,
+                invocations: row.invocations,
+                users: row.users,
+            })
+            .collect())
+    }
 
-pub async fn list_linked_scopes(
-    pool: &PgPool,
-    q: &ScopeQuery<'_>,
-) -> Result<Vec<LinkedScopeRow>, sqlx::Error> {
-    let rows = crate::scoped_query!(
-        r#", linked AS (
+    pub async fn list_linked_scopes(
+        &self,
+        q: &ScopeQuery<'_>,
+    ) -> Result<Vec<LinkedScopeRow>, sqlx::Error> {
+        let rows = crate::scoped_query!(
+            r#", linked AS (
                SELECT ug.user_id, g.id, g.name, g.description
                FROM user_groups ug JOIN groups g ON g.id = ug.group_id
                WHERE $1::TEXT = 'project'
@@ -187,19 +188,20 @@ pub async fn list_linked_scopes(
            WHERE linked.user_id IN (SELECT m.user_id FROM membership m WHERE m.scope_id = $3)
            GROUP BY 1, 2, 3
            ORDER BY 4 DESC, 2"#,
-        q.kind().as_str(),
-        q.attribution.is_exclusive(),
-        q.id()
-    )
-    .fetch_all(pool)
-    .await?;
-    Ok(rows
-        .into_iter()
-        .map(|row| LinkedScopeRow {
-            id: row.id,
-            name: row.name,
-            description: row.description,
-            member_count: row.member_count,
-        })
-        .collect())
+            q.kind().as_str(),
+            q.attribution.is_exclusive(),
+            q.id()
+        )
+        .fetch_all(&self.pool)
+        .await?;
+        Ok(rows
+            .into_iter()
+            .map(|row| LinkedScopeRow {
+                id: row.id,
+                name: row.name,
+                description: row.description,
+                member_count: row.member_count,
+            })
+            .collect())
+    }
 }

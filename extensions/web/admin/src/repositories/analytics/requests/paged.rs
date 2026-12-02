@@ -9,11 +9,11 @@
 //! statement a single `query_as!`.
 
 use chrono::{DateTime, Utc};
-use sqlx::PgPool;
 use systemprompt::identifiers::{AgentId, AiRequestId, SessionId, TraceId, UserId};
 use systemprompt_web_shared::{GroupId, ProjectId};
 
 use super::{RequestFilter, RequestRow, RequestSortSpec};
+use crate::repositories::AnalyticsRepository;
 use crate::util::time_range::TimeRange;
 
 #[derive(Debug)]
@@ -52,63 +52,68 @@ pub struct RequestPage {
     pub offset: i64,
 }
 
-pub async fn list_requests_paged(
-    pool: &PgPool,
-    filter: &RequestFilter,
-    range: TimeRange,
-    page: RequestPage,
-) -> Result<(Vec<RequestRow>, i64), sqlx::Error> {
-    let search_pattern = filter
-        .search
-        .as_deref()
-        .filter(|s| !s.is_empty())
-        .map(|s| format!("%{s}%"));
+impl AnalyticsRepository {
+    pub async fn list_requests_paged(
+        &self,
+        filter: &RequestFilter,
+        range: TimeRange,
+        page: RequestPage,
+    ) -> Result<(Vec<RequestRow>, i64), sqlx::Error> {
+        let search_pattern = filter
+            .search
+            .as_deref()
+            .filter(|s| !s.is_empty())
+            .map(|s| format!("%{s}%"));
 
-    let rows = run_paged_query(pool, filter, range, page, search_pattern.as_deref()).await?;
+        let rows = self
+            .run_paged_query(filter, range, page, search_pattern.as_deref())
+            .await?;
 
-    let total = rows.first().map_or(0, |r| r.total_count);
-    let out = rows.into_iter().map(RequestRow::from).collect();
-    Ok((out, total))
+        let total = rows.first().map_or(0, |r| r.total_count);
+        let out = rows.into_iter().map(RequestRow::from).collect();
+        Ok((out, total))
+    }
+
+    async fn run_paged_query(
+        &self,
+        filter: &RequestFilter,
+        range: TimeRange,
+        page: RequestPage,
+        search_pattern: Option<&str>,
+    ) -> Result<Vec<RequestRowWithTotal>, sqlx::Error> {
+        let RequestPage {
+            sort,
+            limit,
+            offset,
+        } = page;
+        let sort_col = sort.column.sql_key();
+        let sort_dir = sort.dir.sql_key();
+
+        sqlx::query_file_as!(
+            RequestRowWithTotal,
+            "src/repositories/analytics/requests/paged.sql",
+            range.from,
+            range.to,
+            filter.user_id.as_ref().map(UserId::as_str),
+            filter.agent_id.as_ref().map(AgentId::as_str),
+            filter.model.as_deref(),
+            filter.provider.as_deref(),
+            filter.status.as_deref(),
+            search_pattern,
+            limit,
+            offset,
+            sort_col,
+            sort_dir,
+            filter.scope.as_sql(),
+            filter.tool.as_deref(),
+            filter.group.as_deref(),
+            filter.project.as_deref(),
+        )
+        .fetch_all(&self.pool)
+        .await
+    }
 }
 
-async fn run_paged_query(
-    pool: &PgPool,
-    filter: &RequestFilter,
-    range: TimeRange,
-    page: RequestPage,
-    search_pattern: Option<&str>,
-) -> Result<Vec<RequestRowWithTotal>, sqlx::Error> {
-    let RequestPage {
-        sort,
-        limit,
-        offset,
-    } = page;
-    let sort_col = sort.column.sql_key();
-    let sort_dir = sort.dir.sql_key();
-
-    sqlx::query_file_as!(
-        RequestRowWithTotal,
-        "src/repositories/analytics/requests/paged.sql",
-        range.from,
-        range.to,
-        filter.user_id.as_ref().map(UserId::as_str),
-        filter.agent_id.as_ref().map(AgentId::as_str),
-        filter.model.as_deref(),
-        filter.provider.as_deref(),
-        filter.status.as_deref(),
-        search_pattern,
-        limit,
-        offset,
-        sort_col,
-        sort_dir,
-        filter.scope.as_sql(),
-        filter.tool.as_deref(),
-        filter.group.as_deref(),
-        filter.project.as_deref(),
-    )
-    .fetch_all(pool)
-    .await
-}
 
 impl From<RequestRowWithTotal> for RequestRow {
     fn from(r: RequestRowWithTotal) -> Self {

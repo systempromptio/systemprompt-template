@@ -1,20 +1,14 @@
-//! `request_log`: AI requests newest first, filtered by user, paged by cursor.
+//! The AI request log over a window, filtered and paged by cursor.
 
-use super::{PagedOutput, RequestLogInput, flag_value, page_limit, read_rows};
+use super::{CliCommand, PagedOutput, RequestLogInput, flag_value, page_limit, read_rows};
 use crate::cli::CliLocation;
 use rmcp::ErrorData;
 // JSON: rows are the CLI's own row objects.
 use serde_json::Value;
 use std::collections::BTreeMap;
-use systemprompt::extension::mcp::McpToolHandler;
-use systemprompt::identifiers::McpExecutionId;
-use systemprompt::models::execution::context::RequestContext;
 
 #[derive(Debug, Clone, Copy)]
-pub struct RequestLogHandler<'a> {
-    pub cli: &'a CliLocation,
-    pub token: &'a str,
-}
+pub struct RequestLog;
 
 pub fn command(input: &RequestLogInput) -> Result<String, ErrorData> {
     let mut command = format!(
@@ -37,8 +31,6 @@ pub fn command(input: &RequestLogInput) -> Result<String, ErrorData> {
     Ok(command)
 }
 
-// Why: the last row's own cursor is the next page's `--before`; a short page
-// has no next page, so it yields none, unless the byte budget cut it short.
 pub(crate) fn next_cursor(rows: &[BTreeMap<String, Value>], page_full: bool) -> String {
     if !page_full {
         return String::new();
@@ -50,26 +42,18 @@ pub(crate) fn next_cursor(rows: &[BTreeMap<String, Value>], page_full: bool) -> 
         .to_owned()
 }
 
-impl McpToolHandler for RequestLogHandler<'_> {
+impl CliCommand for RequestLog {
     type Input = RequestLogInput;
     type Output = PagedOutput;
-    fn tool_name(&self) -> &'static str {
-        "request_log"
-    }
-    fn description(&self) -> &'static str {
-        "List AI gateway requests newest first, at most 100 per page and cut shorter when the rows would be too large to read: request_id, timestamp, user_id, model, tokens (`input+cachedc/output(reasoningr)`), cost, latency and status. Filter by `user`, `model`, `provider` and a `since`/`until` window; page backwards by passing the returned `next_cursor` as `cursor`. Pass a row's `request_id` to `conversation_audit` to read what was said."
-    }
-    fn read_only(&self) -> bool {
-        true
-    }
-    async fn handle(
-        &self,
+    const NAME: &'static str = "request_log";
+    const DESCRIPTION: &'static str = "List AI gateway requests newest first, at most 100 per page and cut shorter when the rows would be too large to read: request_id, timestamp, user_id, model, tokens (`input+cachedc/output(reasoningr)`), cost, latency and status. Filter by `user`, `model`, `provider` and a `since`/`until` window; page backwards by passing the returned `next_cursor` as `cursor`. Pass a row's `request_id` to `conversation_audit` to read what was said.";
+    async fn run(
         input: RequestLogInput,
-        _context: &RequestContext,
-        _execution: &McpExecutionId,
+        cli: &CliLocation,
+        token: &str,
     ) -> Result<(PagedOutput, String), ErrorData> {
         let command = command(&input)?;
-        let rows = read_rows(self.cli, self.token, &command).await?;
+        let rows = read_rows(cli, token, &command).await?;
         let page_full = rows.len() >= usize::from(page_limit(input.limit, 50));
         let mut output = PagedOutput::new(command, rows);
         let dropped = output.fit_to_budget(super::MAX_OUTPUT_BYTES);

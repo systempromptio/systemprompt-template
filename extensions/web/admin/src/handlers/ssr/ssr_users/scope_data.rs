@@ -5,12 +5,11 @@
 //! membership — a directory-owned one is re-projected at every sign-in, so
 //! offering to uncheck it would be a control that silently undoes itself.
 
-use sqlx::PgPool;
 use systemprompt::identifiers::UserId;
 
-use crate::repositories;
 
 use super::super::types::{MembershipChoiceView, RoleChoiceView};
+use crate::repositories::AdminRepositories;
 
 fn membership_source(sources: &[String]) -> &'static str {
     if sources.iter().any(|s| s == "adfs") {
@@ -25,20 +24,29 @@ fn membership_source(sources: &[String]) -> &'static str {
 // Why: Every group as a checkbox, with the source of the membership the user
 // already holds. A directory-sourced membership is reported so the template
 // can render it read-only.
-pub(super) async fn group_choices(pool: &PgPool, user_id: &UserId) -> Vec<MembershipChoiceView> {
-    let held = repositories::groups::members::list_group_ids_for_user(pool, user_id)
+pub(super) async fn group_choices(
+    repos: &AdminRepositories,
+    user_id: &UserId,
+) -> Vec<MembershipChoiceView> {
+    let held = repos
+        .groups
+        .list_group_ids_for_user(user_id)
         .await
         .inspect_err(|e| tracing::warn!(error = %e, "user detail: group ids unavailable"))
         .unwrap_or_default();
     let mut out = Vec::new();
-    for group in repositories::groups::crud::list_groups(pool)
+    for group in repos
+        .groups
+        .list_groups()
         .await
         .inspect_err(|e| tracing::warn!(error = %e, "user detail: group listing failed"))
         .unwrap_or_default()
     {
         let is_held = held.iter().any(|id| id == &group.id);
         let source = if is_held {
-            let members = repositories::groups::members::list_group_members(pool, &group.id)
+            let members = repos
+                .groups
+                .list_group_members(&group.id)
                 .await
                 .inspect_err(
                     |e| tracing::warn!(error = %e, "user detail: group members unavailable"),
@@ -62,12 +70,19 @@ pub(super) async fn group_choices(pool: &PgPool, user_id: &UserId) -> Vec<Member
     out
 }
 
-pub(super) async fn project_choices(pool: &PgPool, user_id: &UserId) -> Vec<MembershipChoiceView> {
-    let held = repositories::projects::members::list_project_ids_for_user(pool, user_id)
+pub(super) async fn project_choices(
+    repos: &AdminRepositories,
+    user_id: &UserId,
+) -> Vec<MembershipChoiceView> {
+    let held = repos
+        .projects
+        .list_project_ids_for_user(user_id)
         .await
         .inspect_err(|e| tracing::warn!(error = %e, "user detail: project ids unavailable"))
         .unwrap_or_default();
-    repositories::projects::crud::list_projects(pool)
+    repos
+        .projects
+        .list_projects()
         .await
         .inspect_err(|e| tracing::warn!(error = %e, "user detail: project listing failed"))
         .unwrap_or_default()

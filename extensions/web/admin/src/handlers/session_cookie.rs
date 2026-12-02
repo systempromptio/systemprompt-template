@@ -11,12 +11,12 @@ use axum::response::{IntoResponse, Response};
 use cookie::time::Duration;
 use cookie::{Cookie, SameSite};
 use serde::{Deserialize, Serialize};
-use sqlx::PgPool;
 use systemprompt::models::auth::JwtAudience;
 
 use crate::env::AdminEnv;
 use crate::error::{AdminError, AdminResult};
-use crate::repositories::users::queries::find_user_access_profile;
+
+use crate::repositories::AdminRepositories;
 use crate::types::UserContext;
 
 #[derive(Debug, Clone, Copy, Serialize)]
@@ -35,7 +35,7 @@ pub(crate) struct CookieSecure(pub(crate) bool);
 
 #[derive(Clone)]
 pub(crate) struct SessionState {
-    pub(crate) pool: Arc<PgPool>,
+    pub(crate) repos: Arc<AdminRepositories>,
     pub(crate) secure: CookieSecure,
 }
 
@@ -63,7 +63,10 @@ pub(crate) async fn set_session(
 ) -> AdminResult<Response> {
     let (session, exp) =
         super::users::session_from_token(&env, &body.access_token, &[JwtAudience::Api]).await?;
-    let account = find_user_access_profile(&state.pool, &session.user_id)
+    let account = state
+        .repos
+        .users
+        .find_user_access_profile(&session.user_id)
         .await
         .map_err(AdminError::internal)?;
     UserContext::signed_in(session, account).map_err(AdminError::unauthenticated)?;

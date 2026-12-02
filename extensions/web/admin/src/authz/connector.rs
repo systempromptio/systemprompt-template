@@ -9,13 +9,13 @@
 //! [`Connection::readiness`]: crate::services::connector_accounts::Connection::readiness
 
 use async_trait::async_trait;
-use sqlx::PgPool;
 use std::sync::Arc;
 use systemprompt::governance::authz::{RuleType, SubjectAttributeProvider, SubjectDimension};
 use systemprompt::identifiers::UserId;
 use systemprompt::manifest::services::InstallServicesView;
 use systemprompt::traits::authz::SubjectAttributeError;
 
+use crate::repositories::AdminRepositories;
 use crate::services::connector_accounts::Connection;
 
 const CONNECTOR_SLUG: &str = "connector";
@@ -43,14 +43,14 @@ pub fn connector_dimension() -> SubjectDimension {
 
 #[derive(Debug)]
 pub struct ConnectorAttributeProvider {
-    pool: Arc<PgPool>,
+    repos: Arc<AdminRepositories>,
     services: InstallServicesView,
 }
 
 impl ConnectorAttributeProvider {
     #[must_use]
-    pub const fn new(pool: Arc<PgPool>, services: InstallServicesView) -> Self {
-        Self { pool, services }
+    pub const fn new(repos: Arc<AdminRepositories>, services: InstallServicesView) -> Self {
+        Self { repos, services }
     }
 }
 
@@ -62,7 +62,7 @@ impl SubjectAttributeProvider for ConnectorAttributeProvider {
 
     async fn values_for(&self, user_id: &UserId) -> Result<Vec<String>, SubjectAttributeError> {
         let snapshot = crate::services::connector_accounts::get_connections(
-            &self.pool,
+            &self.repos,
             &self.services.config(),
             user_id,
         )

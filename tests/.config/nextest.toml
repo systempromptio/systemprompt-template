@@ -1,6 +1,6 @@
 # Nextest configuration for the tests/ workspace.
 #
-# The DB-backed suites (mcp-integration-tests, admin-contract-tests) create
+# The DB-backed suites (web-integration-tests, admin-contract-tests) create
 # and drop throwaway databases on the shared maintenance server; running them
 # interleaved risks connection-pool exhaustion and cross-suite interference,
 # so each runs in its own bounded group. The contract suite gives every test
@@ -13,10 +13,6 @@ max-threads = 1
 
 [test-groups.db-contract]
 max-threads = 4
-
-[[profile.default.overrides]]
-filter = "package(mcp-integration-tests)"
-test-group = "db-integration"
 
 [[profile.default.overrides]]
 filter = "package(web-integration-tests)"

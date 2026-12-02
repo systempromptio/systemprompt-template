@@ -15,13 +15,7 @@ mod rules;
 
 pub use matrix::{
     MatrixRow, MatrixSection, MatrixSource, SectionInput, UserMatrix, UserMatrixUser,
-    filter_catalog_for_user, resolve_user_matrix,
 };
 pub use matrix_subject::{
-    MatrixSubject, group_subject, project_subject, resolve_subject_matrices,
-    resolve_subject_matrix, role_subject, user_subject,
-};
-pub use rules::{
-    bulk_set_rules, count_assignments_by_entity_type, list_all_rules, list_rules_for_entity,
-    set_entity_rules,
+    MatrixSubject, group_subject, project_subject, role_subject, user_subject,
 };

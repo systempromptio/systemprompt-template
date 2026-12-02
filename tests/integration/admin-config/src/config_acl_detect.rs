@@ -1,9 +1,7 @@
 //! `repositories::config::acl_detect` — the after-the-fact gateway-ACL scan
 //! and the decision rows it writes.
 
-use systemprompt_web_admin::repositories::config::acl_detect::{
-    GatewayAclDecision, insert_gateway_acl_decision, list_recent_unrejected_requests,
-};
+use systemprompt_web_admin::repositories::config::acl_detect::GatewayAclDecision;
 
 use template_test_common::TempDb;
 use template_test_common::seed::{RequestSpec, at, insert_request, insert_user_by_id, unique};
@@ -29,7 +27,9 @@ async fn list_recent_unrejected_requests_includes_a_fresh_completed_request() {
     )
     .await;
 
-    let rows = list_recent_unrejected_requests(&db.pool, 60)
+    let rows = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool)
+        .config
+        .list_recent_unrejected_requests(60)
         .await
         .expect("list recent requests");
 
@@ -64,7 +64,9 @@ async fn list_recent_unrejected_requests_omits_rejected_requests() {
     let completed = unique("req-ok");
     insert_request(&db.pool, &RequestSpec::completed(&completed, &user)).await;
 
-    let rows = list_recent_unrejected_requests(&db.pool, 60)
+    let rows = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool)
+        .config
+        .list_recent_unrejected_requests(60)
         .await
         .expect("list recent requests");
 
@@ -90,7 +92,9 @@ async fn list_recent_unrejected_requests_omits_rows_outside_the_window() {
     )
     .await;
 
-    let rows = list_recent_unrejected_requests(&db.pool, 5)
+    let rows = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool)
+        .config
+        .list_recent_unrejected_requests(5)
         .await
         .expect("list recent requests");
 
@@ -112,9 +116,9 @@ async fn insert_gateway_acl_decision_writes_one_auditable_row() {
     let decision_id = unique("dec");
     let rules = decision_json();
 
-    insert_gateway_acl_decision(
-        &db.pool,
-        GatewayAclDecision {
+    systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool)
+        .config
+        .insert_gateway_acl_decision(GatewayAclDecision {
             decision_id: &decision_id,
             user_id: &user,
             session_id: "sess-1",
@@ -123,10 +127,9 @@ async fn insert_gateway_acl_decision_writes_one_auditable_row() {
             decision: "deny",
             reason: "route not granted",
             evaluated_rules: &rules,
-        },
-    )
-    .await
-    .expect("insert gateway acl decision");
+        })
+        .await
+        .expect("insert gateway acl decision");
 
     let row = sqlx::query_as::<_, (String, String, String)>(
         "SELECT policy, decision, tool_name FROM governance_decisions WHERE id = $1",
@@ -154,6 +157,7 @@ async fn insert_gateway_acl_decision_rejects_a_duplicate_id() {
     let Some(db) = TempDb::create().await else {
         return;
     };
+    let repos = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool);
     let user = unique("u");
     insert_user_by_id(&db.pool, &user).await;
     let decision_id = unique("dec");
@@ -169,10 +173,12 @@ async fn insert_gateway_acl_decision_rejects_a_duplicate_id() {
         evaluated_rules: &rules,
     };
 
-    insert_gateway_acl_decision(&db.pool, decision())
+    repos
+        .config
+        .insert_gateway_acl_decision(decision())
         .await
         .expect("first insert");
-    let second = insert_gateway_acl_decision(&db.pool, decision()).await;
+    let second = repos.config.insert_gateway_acl_decision(decision()).await;
 
     assert!(
         second.is_err(),

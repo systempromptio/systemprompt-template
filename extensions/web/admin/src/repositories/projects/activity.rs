@@ -7,9 +7,9 @@
 //! same rule the rest of the console counts by.
 
 use serde::Serialize;
-use sqlx::PgPool;
 use systemprompt::identifiers::{SessionId, UserId};
 
+use crate::repositories::ProjectsRepository;
 use crate::repositories::scope::ScopeQuery;
 
 /// One MCP tool as the project used it, with the share that failed.
@@ -58,13 +58,14 @@ pub struct ProjectCommitRow {
     pub committed_at: chrono::DateTime<chrono::Utc>,
 }
 
-pub async fn list_project_tool_health(
-    pool: &PgPool,
-    q: &ScopeQuery<'_>,
-    limit: i64,
-) -> Result<Vec<ToolHealthRow>, sqlx::Error> {
-    let rows = crate::scoped_query!(
-        r#"SELECT x.server_name AS "server_name!",
+impl ProjectsRepository {
+    pub async fn list_project_tool_health(
+        &self,
+        q: &ScopeQuery<'_>,
+        limit: i64,
+    ) -> Result<Vec<ToolHealthRow>, sqlx::Error> {
+        let rows = crate::scoped_query!(
+            r#"SELECT x.server_name AS "server_name!",
                   x.tool_name AS "tool_name!",
                   COUNT(*)::BIGINT AS "calls!",
                   COUNT(*) FILTER (WHERE x.status <> 'success')::BIGINT AS "failures!",
@@ -79,34 +80,34 @@ pub async fn list_project_tool_health(
            GROUP BY 1, 2
            ORDER BY 4 DESC, 3 DESC, 2
            LIMIT $5"#,
-        q.kind().as_str(),
-        q.attribution.is_exclusive(),
-        q.id(),
-        q.window_days,
-        limit
-    )
-    .fetch_all(pool)
-    .await?;
-    Ok(rows
-        .into_iter()
-        .map(|row| ToolHealthRow {
-            server_name: row.server_name,
-            tool_name: row.tool_name,
-            calls: row.calls,
-            failures: row.failures,
-            users: row.users,
-            p95_ms: row.p95_ms,
-        })
-        .collect())
-}
+            q.kind().as_str(),
+            q.attribution.is_exclusive(),
+            q.id(),
+            q.window_days,
+            limit
+        )
+        .fetch_all(&self.pool)
+        .await?;
+        Ok(rows
+            .into_iter()
+            .map(|row| ToolHealthRow {
+                server_name: row.server_name,
+                tool_name: row.tool_name,
+                calls: row.calls,
+                failures: row.failures,
+                users: row.users,
+                p95_ms: row.p95_ms,
+            })
+            .collect())
+    }
 
-pub async fn list_project_skill_effectiveness(
-    pool: &PgPool,
-    q: &ScopeQuery<'_>,
-    limit: i64,
-) -> Result<Vec<SkillEffectivenessRow>, sqlx::Error> {
-    let rows = crate::scoped_query!(
-        r#"SELECT e.skill AS "skill!",
+    pub async fn list_project_skill_effectiveness(
+        &self,
+        q: &ScopeQuery<'_>,
+        limit: i64,
+    ) -> Result<Vec<SkillEffectivenessRow>, sqlx::Error> {
+        let rows = crate::scoped_query!(
+            r#"SELECT e.skill AS "skill!",
                   COUNT(*)::BIGINT AS "invocations!",
                   COUNT(DISTINCT e.user_id)::BIGINT AS "users!",
                   (SELECT COUNT(*) FROM skill_ratings sr
@@ -123,33 +124,33 @@ pub async fn list_project_skill_effectiveness(
            GROUP BY 1
            ORDER BY 2 DESC, 1
            LIMIT $5"#,
-        q.kind().as_str(),
-        q.attribution.is_exclusive(),
-        q.id(),
-        q.window_days,
-        limit
-    )
-    .fetch_all(pool)
-    .await?;
-    Ok(rows
-        .into_iter()
-        .map(|row| SkillEffectivenessRow {
-            skill: row.skill,
-            invocations: row.invocations,
-            users: row.users,
-            rating_count: row.rating_count,
-            rating_avg: row.rating_avg,
-        })
-        .collect())
-}
+            q.kind().as_str(),
+            q.attribution.is_exclusive(),
+            q.id(),
+            q.window_days,
+            limit
+        )
+        .fetch_all(&self.pool)
+        .await?;
+        Ok(rows
+            .into_iter()
+            .map(|row| SkillEffectivenessRow {
+                skill: row.skill,
+                invocations: row.invocations,
+                users: row.users,
+                rating_count: row.rating_count,
+                rating_avg: row.rating_avg,
+            })
+            .collect())
+    }
 
-pub async fn list_project_sessions(
-    pool: &PgPool,
-    q: &ScopeQuery<'_>,
-    limit: i64,
-) -> Result<Vec<ProjectSessionRow>, sqlx::Error> {
-    let rows = crate::scoped_query!(
-        r#"SELECT s.session_id AS "session_id!: SessionId",
+    pub async fn list_project_sessions(
+        &self,
+        q: &ScopeQuery<'_>,
+        limit: i64,
+    ) -> Result<Vec<ProjectSessionRow>, sqlx::Error> {
+        let rows = crate::scoped_query!(
+            r#"SELECT s.session_id AS "session_id!: SessionId",
                   m.user_id AS "user_id!: UserId",
                   COUNT(x.id)::BIGINT AS "requests!",
                   COALESCE(SUM(x.cost_microdollars), 0)::BIGINT AS "cost_microdollars!",
@@ -164,35 +165,35 @@ pub async fn list_project_sessions(
            GROUP BY s.session_id, m.user_id, s.started_at, s.last_activity_at
            ORDER BY s.last_activity_at DESC
            LIMIT $5"#,
-        q.kind().as_str(),
-        q.attribution.is_exclusive(),
-        q.id(),
-        q.window_days,
-        limit
-    )
-    .fetch_all(pool)
-    .await?;
-    Ok(rows
-        .into_iter()
-        .map(|row| ProjectSessionRow {
-            session_id: row.session_id,
-            user_id: row.user_id,
-            requests: row.requests,
-            cost_microdollars: row.cost_microdollars,
-            models: row.models,
-            started_at: row.started_at,
-            last_activity_at: row.last_activity_at,
-        })
-        .collect())
-}
+            q.kind().as_str(),
+            q.attribution.is_exclusive(),
+            q.id(),
+            q.window_days,
+            limit
+        )
+        .fetch_all(&self.pool)
+        .await?;
+        Ok(rows
+            .into_iter()
+            .map(|row| ProjectSessionRow {
+                session_id: row.session_id,
+                user_id: row.user_id,
+                requests: row.requests,
+                cost_microdollars: row.cost_microdollars,
+                models: row.models,
+                started_at: row.started_at,
+                last_activity_at: row.last_activity_at,
+            })
+            .collect())
+    }
 
-pub async fn list_project_commits(
-    pool: &PgPool,
-    q: &ScopeQuery<'_>,
-    limit: i64,
-) -> Result<Vec<ProjectCommitRow>, sqlx::Error> {
-    let rows = crate::scoped_query!(
-        r#"SELECT c.commit_hash AS "commit_hash!",
+    pub async fn list_project_commits(
+        &self,
+        q: &ScopeQuery<'_>,
+        limit: i64,
+    ) -> Result<Vec<ProjectCommitRow>, sqlx::Error> {
+        let rows = crate::scoped_query!(
+            r#"SELECT c.commit_hash AS "commit_hash!",
                   c.user_id AS "user_id!: UserId",
                   c.branch AS "branch?",
                   c.message AS "message!",
@@ -206,25 +207,26 @@ pub async fn list_project_commits(
              AND c.committed_at >= NOW() - make_interval(days => $4)
            ORDER BY c.committed_at DESC
            LIMIT $5"#,
-        q.kind().as_str(),
-        q.attribution.is_exclusive(),
-        q.id(),
-        q.window_days,
-        limit
-    )
-    .fetch_all(pool)
-    .await?;
-    Ok(rows
-        .into_iter()
-        .map(|row| ProjectCommitRow {
-            commit_hash: row.commit_hash,
-            user_id: row.user_id,
-            branch: row.branch,
-            message: row.message,
-            files_changed: row.files_changed,
-            insertions: row.insertions,
-            deletions: row.deletions,
-            committed_at: row.committed_at,
-        })
-        .collect())
+            q.kind().as_str(),
+            q.attribution.is_exclusive(),
+            q.id(),
+            q.window_days,
+            limit
+        )
+        .fetch_all(&self.pool)
+        .await?;
+        Ok(rows
+            .into_iter()
+            .map(|row| ProjectCommitRow {
+                commit_hash: row.commit_hash,
+                user_id: row.user_id,
+                branch: row.branch,
+                message: row.message,
+                files_changed: row.files_changed,
+                insertions: row.insertions,
+                deletions: row.deletions,
+                committed_at: row.committed_at,
+            })
+            .collect())
+    }
 }

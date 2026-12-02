@@ -1,7 +1,8 @@
 //! Server-owned connection metadata, generations and device-visible revisions.
 
+use crate::repositories::UsersRepository;
 use chrono::{DateTime, Utc};
-use sqlx::{PgPool, Postgres, Transaction};
+use sqlx::{Postgres, Transaction};
 use systemprompt::identifiers::UserId;
 
 #[derive(Debug, Clone)]
@@ -19,19 +20,38 @@ pub struct ProviderConnection {
     pub revision: i64,
 }
 
-pub async fn list_accounts(
-    pool: &PgPool,
-    user: &UserId,
-) -> Result<Vec<ProviderConnection>, sqlx::Error> {
-    sqlx::query_as!(
-        ProviderConnection,
-        "SELECT provider, status, auth_method, account_id, account_name,
+impl UsersRepository {
+    pub async fn list_accounts(
+        &self,
+        user: &UserId,
+    ) -> Result<Vec<ProviderConnection>, sqlx::Error> {
+        sqlx::query_as!(
+            ProviderConnection,
+            "SELECT provider, status, auth_method, account_id, account_name,
         resource_id, resource_name, error_code, verified_at, generation, revision
         FROM mcp_connector_accounts WHERE user_id = $1 ORDER BY provider",
-        user.as_str()
-    )
-    .fetch_all(pool)
-    .await
+            user.as_str()
+        )
+        .fetch_all(&self.pool)
+        .await
+    }
+
+    // Why: Session revocation is checked against the primary database on every
+    // action; UI polling and JWT expiry are never the revocation enforcement
+    // mechanism.
+    pub async fn is_live_session(&self, user: &UserId, session: &str) -> Result<bool, sqlx::Error> {
+        // Why: ended_at tracks analytics inactivity; only revocation and expiry end
+        // authorization.
+        sqlx::query_scalar!(
+            r#"SELECT EXISTS(SELECT 1 FROM user_sessions s JOIN users u ON u.id = s.user_id
+        WHERE s.session_id = $1 AND s.user_id = $2 AND s.revoked_at IS NULL
+        AND s.expires_at > NOW() AND u.status = 'active') AS "live!""#,
+            session,
+            user.as_str()
+        )
+        .fetch_one(&self.pool)
+        .await
+    }
 }
 
 // Why: All mutations take this lock before touching credentials, including
@@ -104,26 +124,6 @@ pub async fn delete_pending(
     Ok(())
 }
 
-// Why: Session revocation is checked against the primary database on every
-// action; UI polling and JWT expiry are never the revocation enforcement
-// mechanism.
-pub async fn is_live_session(
-    pool: &PgPool,
-    user: &UserId,
-    session: &str,
-) -> Result<bool, sqlx::Error> {
-    // Why: ended_at tracks analytics inactivity; only revocation and expiry end
-    // authorization.
-    sqlx::query_scalar!(
-        r#"SELECT EXISTS(SELECT 1 FROM user_sessions s JOIN users u ON u.id = s.user_id
-        WHERE s.session_id = $1 AND s.user_id = $2 AND s.revoked_at IS NULL
-        AND s.expires_at > NOW() AND u.status = 'active') AS "live!""#,
-        session,
-        user.as_str()
-    )
-    .fetch_one(pool)
-    .await
-}
 
 // Why: one statement for every user on the provider, not a per-user loop —
 // a re-created upstream app invalidates everyone at once and the profile page

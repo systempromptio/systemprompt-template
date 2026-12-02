@@ -37,19 +37,7 @@ fn count(hay: &str, needle: &str) -> usize {
     hay.matches(needle).count()
 }
 
-#[tokio::test(flavor = "multi_thread")]
-async fn audience_grid_groups_axes_and_marks_decisions() {
-    if !globals::init() {
-        return;
-    }
-    let Some(db) = TempDb::create().await else {
-        return;
-    };
-    let credentials = principal::provision(&db.pool).await;
-    let app = App::new(&db.pool, credentials);
-    let reason = seed::unique("developers audit the commons elsewhere");
-    seed_developer_deny(&db, &reason).await;
-
+async fn grid_bands_and_legend(app: &App) {
     let (status, body) = app
         .call(Call::get(
             "/admin/access-control?tab=audience",
@@ -76,6 +64,22 @@ async fn audience_grid_groups_axes_and_marks_decisions() {
             && body.contains("name=\"band\""),
         "the grid is narrowed by the same GET form as the Rules tab: {body}"
     );
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn audience_grid_groups_axes_and_marks_decisions() {
+    if !globals::init() {
+        return;
+    }
+    let Some(db) = TempDb::create().await else {
+        return;
+    };
+    let credentials = principal::provision(&db.pool).await;
+    let app = App::new(&db.pool, credentials);
+    let reason = seed::unique("developers audit the commons elsewhere");
+    seed_developer_deny(&db, &reason).await;
+
+    grid_bands_and_legend(&app).await;
 
     let (status, body) = app
         .call(Call::get(

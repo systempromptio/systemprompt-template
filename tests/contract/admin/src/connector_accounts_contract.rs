@@ -3,7 +3,6 @@
 
 use axum::http::StatusCode;
 use systemprompt_web_admin::connector_oauth::{self, Grant, Provider};
-use systemprompt_web_admin::repositories::users::connector_credentials;
 
 use crate::app::{App, Call};
 use crate::principal::Principal;
@@ -37,6 +36,31 @@ async fn connector_token_never_exposes_credentials_without_broker_authentication
     db.cleanup().await;
 }
 
+fn consent_grant(user: &str, session: &str) -> Grant {
+    Grant {
+        user: user.to_owned(),
+        configuration_binding: String::new(),
+        authorization_issuer: String::new(),
+        token_auth_method: String::new(),
+        provider: Provider::Atlassian,
+        client: String::new(),
+        client_secret: String::new(),
+        verifier: String::new(),
+        access_token: String::new(),
+        refresh_token: None,
+        expires_at: 0,
+        token_endpoint: String::new(),
+        generation: 0,
+        session: Some(session.to_owned()),
+        auth_method: String::new(),
+        account_id: String::new(),
+        account_name: String::new(),
+        resource_id: String::new(),
+        resource_name: String::new(),
+        authorization_scheme: "Bearer".to_owned(),
+    }
+}
+
 #[tokio::test(flavor = "multi_thread")]
 async fn connector_consent_callbacks_enforce_owner_binding_and_single_use() {
     if !globals::init() {
@@ -45,6 +69,7 @@ async fn connector_consent_callbacks_enforce_owner_binding_and_single_use() {
     let Some(db) = TempDb::create().await else {
         return;
     };
+    let repos = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool);
     let credentials = principal::provision(&db.pool).await;
     let admin_token = credentials.admin.clone();
     let admin_user = credentials.admin_user_id.clone();
@@ -70,39 +95,14 @@ async fn connector_consent_callbacks_enforce_owner_binding_and_single_use() {
         .await
         .expect("insert other live connector session");
     let state = "contract-consent-state";
-    let grant = Grant {
-        user: admin_user.as_str().to_owned(),
-        configuration_binding: String::new(),
-        authorization_issuer: String::new(),
-        token_auth_method: String::new(),
-        provider: Provider::Atlassian,
-        client: String::new(),
-        client_secret: String::new(),
-        verifier: String::new(),
-        access_token: String::new(),
-        refresh_token: None,
-        expires_at: 0,
-        token_endpoint: String::new(),
-        generation: 0,
-        session: Some(session.as_str().to_owned()),
-        auth_method: String::new(),
-        account_id: String::new(),
-        account_name: String::new(),
-        resource_id: String::new(),
-        resource_name: String::new(),
-        authorization_scheme: "Bearer".to_owned(),
-    };
+    let grant = consent_grant(admin_user.as_str(), session.as_str());
     let sealed = connector_oauth::seal(template_test_common::env::member_cipher().as_ref(), &grant)
         .expect("seal consent state");
-    connector_credentials::save_state(
-        &db.pool,
-        &admin_user,
-        Provider::Atlassian.slug(),
-        state,
-        &sealed,
-    )
-    .await
-    .expect("save consent state");
+    repos
+        .users
+        .save_state(&admin_user, Provider::Atlassian.slug(), state, &sealed)
+        .await
+        .expect("save consent state");
 
     let (status, body) = app
         .call_with_bearer(
@@ -127,15 +127,12 @@ async fn connector_consent_callbacks_enforce_owner_binding_and_single_use() {
     assert_eq!(status, StatusCode::UNAUTHORIZED, "callback: {body}");
     assert!(body.contains("Connector consent denied"));
     assert!(
-        connector_credentials::consume_state(
-            &db.pool,
-            &admin_user,
-            Provider::Atlassian.slug(),
-            state
-        )
-        .await
-        .expect("state read")
-        .is_none(),
+        repos
+            .users
+            .consume_state(&admin_user, Provider::Atlassian.slug(), state)
+            .await
+            .expect("state read")
+            .is_none(),
         "state is single-use"
     );
 

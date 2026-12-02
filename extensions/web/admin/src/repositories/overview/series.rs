@@ -5,24 +5,22 @@
 //! depends on how many hours the reader asked for. At the 24-hour window a
 //! bucket is exactly one hour, which is what the tile's caption says.
 
-use sqlx::PgPool;
 
+use crate::repositories::OverviewRepository;
 use crate::util::time_range::TimeRange;
 
 // Why: how many points the sparkline draws. Fixed, so the tile's shape does
 // not change height with the window the reader picked.
 pub const BUCKETS: i64 = 24;
 
-pub async fn list_request_buckets(
-    pool: &PgPool,
-    range: TimeRange,
-) -> Result<Vec<i64>, sqlx::Error> {
-    let span_secs = (range.to - range.from).num_seconds().max(BUCKETS);
-    // Why: bucket width in seconds, floored at one so a degenerate range
-    // cannot divide by zero in the statement below.
-    let width = ((span_secs as f64) / (BUCKETS as f64)).max(1.0);
-    let rows = sqlx::query!(
-        r#"
+impl OverviewRepository {
+    pub async fn list_request_buckets(&self, range: TimeRange) -> Result<Vec<i64>, sqlx::Error> {
+        let span_secs = (range.to - range.from).num_seconds().max(BUCKETS);
+        // Why: bucket width in seconds, floored at one so a degenerate range
+        // cannot divide by zero in the statement below.
+        let width = ((span_secs as f64) / (BUCKETS as f64)).max(1.0);
+        let rows = sqlx::query!(
+            r#"
         WITH spine AS (SELECT generate_series(0, $3::INT - 1) AS bucket),
              counts AS (
                  SELECT LEAST(
@@ -40,12 +38,13 @@ pub async fn list_request_buckets(
         FROM spine LEFT JOIN counts ON counts.bucket = spine.bucket
         ORDER BY spine.bucket
         "#,
-        range.from,
-        range.to,
-        i32::try_from(BUCKETS).unwrap_or(24),
-        width,
-    )
-    .fetch_all(pool)
-    .await?;
-    Ok(rows.into_iter().map(|row| row.requests).collect())
+            range.from,
+            range.to,
+            i32::try_from(BUCKETS).unwrap_or(24),
+            width,
+        )
+        .fetch_all(&self.pool)
+        .await?;
+        Ok(rows.into_iter().map(|row| row.requests).collect())
+    }
 }

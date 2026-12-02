@@ -3,7 +3,7 @@
 
 use chrono::{Duration, Utc};
 use systemprompt_web_admin::repositories::traces::{
-    TraceFilter, TracePage, TraceSort, TraceSortColumn, TraceSortDir, list_traces,
+    TraceFilter, TracePage, TraceSort, TraceSortColumn, TraceSortDir,
 };
 
 use template_test_common::TempDb;
@@ -27,7 +27,9 @@ async fn list_traces_finds_nothing_in_an_empty_window() {
         return;
     };
 
-    let (traces, total) = list_traces(&db.pool, TraceFilter::default(), narrow_window(), page())
+    let (traces, total) = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool)
+        .traces
+        .list_traces(TraceFilter::default(), narrow_window(), page())
         .await
         .expect("query succeeds");
 
@@ -59,7 +61,9 @@ async fn list_traces_summarises_a_session_across_all_three_sources() {
     )
     .await;
 
-    let (traces, total) = list_traces(&db.pool, TraceFilter::default(), narrow_window(), page())
+    let (traces, total) = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool)
+        .traces
+        .list_traces(TraceFilter::default(), narrow_window(), page())
         .await
         .expect("query succeeds");
 
@@ -97,7 +101,9 @@ async fn list_traces_keeps_active_and_window_clocks_apart() {
     )
     .await;
 
-    let (traces, _) = list_traces(&db.pool, TraceFilter::default(), narrow_window(), page())
+    let (traces, _) = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool)
+        .traces
+        .list_traces(TraceFilter::default(), narrow_window(), page())
         .await
         .expect("query succeeds");
 
@@ -122,7 +128,9 @@ async fn list_traces_flags_a_failed_request_as_an_error() {
     request.status = "failed";
     insert_request(&db.pool, &request).await;
 
-    let (traces, _) = list_traces(&db.pool, TraceFilter::default(), narrow_window(), page())
+    let (traces, _) = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool)
+        .traces
+        .list_traces(TraceFilter::default(), narrow_window(), page())
         .await
         .expect("query succeeds");
 
@@ -142,7 +150,9 @@ async fn list_traces_flags_a_denial() {
     denial.decision = "deny";
     insert_decision(&db.pool, &denial).await;
 
-    let (traces, _) = list_traces(&db.pool, TraceFilter::default(), narrow_window(), page())
+    let (traces, _) = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool)
+        .traces
+        .list_traces(TraceFilter::default(), narrow_window(), page())
         .await
         .expect("query succeeds");
 
@@ -175,13 +185,18 @@ async fn list_traces_filters_by_user() {
         ..TraceFilter::default()
     };
 
-    let (traces, total) = list_traces(&db.pool, filter, narrow_window(), page())
+    let (traces, total) = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool)
+        .traces
+        .list_traces(filter, narrow_window(), page())
         .await
         .expect("query succeeds");
 
     assert_eq!(total, 1);
     assert_eq!(
-        traces[0].user_id.as_ref().map(|u| u.as_str()),
+        traces[0]
+            .user_id
+            .as_ref()
+            .map(systemprompt_web_shared::UserId::as_str),
         Some(mine.as_str())
     );
     db.cleanup().await;
@@ -192,6 +207,7 @@ async fn list_traces_filters_by_agent_and_scope() {
     let Some(db) = TempDb::create().await else {
         return;
     };
+    let repos = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool);
     let user = insert_user(&db.pool, &unique("user"), &unclaimed_email("agentfilter")).await;
     let agent = unique("agent");
     let id = unique("dec");
@@ -214,10 +230,14 @@ async fn list_traces_filters_by_agent_and_scope() {
         agent_scope: Some("subagent"),
         ..TraceFilter::default()
     };
-    let (agent_traces, _) = list_traces(&db.pool, by_agent, narrow_window(), page())
+    let (agent_traces, _) = repos
+        .traces
+        .list_traces(by_agent, narrow_window(), page())
         .await
         .expect("query succeeds");
-    let (scope_traces, _) = list_traces(&db.pool, by_scope, narrow_window(), page())
+    let (scope_traces, _) = repos
+        .traces
+        .list_traces(by_scope, narrow_window(), page())
         .await
         .expect("query succeeds");
 
@@ -231,6 +251,7 @@ async fn list_traces_deny_only_and_error_only_narrow_the_set() {
     let Some(db) = TempDb::create().await else {
         return;
     };
+    let repos = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool);
     let user = insert_user(&db.pool, &unique("user"), &unclaimed_email("onlys")).await;
     let denied_session = unique("session");
     let id = unique("dec");
@@ -251,10 +272,14 @@ async fn list_traces_deny_only_and_error_only_narrow_the_set() {
         error_only: true,
         ..TraceFilter::default()
     };
-    let (denied, _) = list_traces(&db.pool, deny_only, narrow_window(), page())
+    let (denied, _) = repos
+        .traces
+        .list_traces(deny_only, narrow_window(), page())
         .await
         .expect("query succeeds");
-    let (errored, _) = list_traces(&db.pool, error_only, narrow_window(), page())
+    let (errored, _) = repos
+        .traces
+        .list_traces(error_only, narrow_window(), page())
         .await
         .expect("query succeeds");
 
@@ -269,6 +294,7 @@ async fn list_traces_filters_by_policy_and_decision() {
     let Some(db) = TempDb::create().await else {
         return;
     };
+    let repos = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool);
     let user = insert_user(&db.pool, &unique("user"), &unclaimed_email("policyfilter")).await;
     let wanted_session = unique("session");
     let id = unique("dec");
@@ -290,10 +316,14 @@ async fn list_traces_filters_by_policy_and_decision() {
         decision: Some("deny"),
         ..TraceFilter::default()
     };
-    let (policy_traces, _) = list_traces(&db.pool, by_policy, narrow_window(), page())
+    let (policy_traces, _) = repos
+        .traces
+        .list_traces(by_policy, narrow_window(), page())
         .await
         .expect("query succeeds");
-    let (decision_traces, _) = list_traces(&db.pool, by_decision, narrow_window(), page())
+    let (decision_traces, _) = repos
+        .traces
+        .list_traces(by_decision, narrow_window(), page())
         .await
         .expect("query succeeds");
 
@@ -308,6 +338,7 @@ async fn list_traces_sorts_by_cost_in_both_directions() {
     let Some(db) = TempDb::create().await else {
         return;
     };
+    let repos = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool);
     let user = insert_user(&db.pool, &unique("user"), &unclaimed_email("sorted")).await;
     let cheap_session = unique("session");
     let dear_session = unique("session");
@@ -337,15 +368,14 @@ async fn list_traces_sorts_by_cost_in_both_directions() {
         },
         ..descending
     };
-    let (desc, _) = list_traces(
-        &db.pool,
-        TraceFilter::default(),
-        narrow_window(),
-        descending,
-    )
-    .await
-    .expect("query succeeds");
-    let (asc, _) = list_traces(&db.pool, TraceFilter::default(), narrow_window(), ascending)
+    let (desc, _) = repos
+        .traces
+        .list_traces(TraceFilter::default(), narrow_window(), descending)
+        .await
+        .expect("query succeeds");
+    let (asc, _) = repos
+        .traces
+        .list_traces(TraceFilter::default(), narrow_window(), ascending)
         .await
         .expect("query succeeds");
 
@@ -373,7 +403,9 @@ async fn list_traces_reports_the_unpaged_total() {
         offset: 0,
     };
 
-    let (traces, total) = list_traces(&db.pool, TraceFilter::default(), narrow_window(), one)
+    let (traces, total) = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool)
+        .traces
+        .list_traces(TraceFilter::default(), narrow_window(), one)
         .await
         .expect("query succeeds");
 
@@ -407,13 +439,18 @@ async fn list_traces_filters_by_project() {
         ..TraceFilter::default()
     };
 
-    let (traces, total) = list_traces(&db.pool, filter, narrow_window(), page())
+    let (traces, total) = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool)
+        .traces
+        .list_traces(filter, narrow_window(), page())
         .await
         .expect("query succeeds");
 
     assert_eq!(total, 1);
     assert_eq!(
-        traces[0].user_id.as_ref().map(|u| u.as_str()),
+        traces[0]
+            .user_id
+            .as_ref()
+            .map(systemprompt_web_shared::UserId::as_str),
         Some(commerce.as_str())
     );
     db.cleanup().await;
