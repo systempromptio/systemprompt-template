@@ -1,0 +1,40 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT cr.id AS \"id!\", cr.effective_kind AS \"effective_kind!\"\n             FROM conversation_requests cr WHERE cr.context_id = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "conversation_requests",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "effective_kind!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "conversation_requests",
+            "name": "effective_kind"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text"
+      ]
+    },
+    "nullable": [
+      true,
+      true
+    ]
+  },
+  "hash": "7b6703adcb66fb92dfff811d204a511bc1770d6ab9921a90b712990670cfe95d"
+}

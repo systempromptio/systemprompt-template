@@ -5,6 +5,7 @@
 //! A plain GET form, so the tab works without JavaScript and a search is a
 //! link someone can send.
 
+use crate::error::AdminResult;
 use serde::Serialize;
 
 use crate::repositories;
@@ -27,17 +28,18 @@ pub(crate) struct PersonCheckView {
     pub more: bool,
 }
 
-pub(super) async fn build(repos: &AdminRepositories, query: Option<&str>) -> PersonCheckView {
+pub(super) async fn build(
+    repos: &AdminRepositories,
+    query: Option<&str>,
+) -> AdminResult<PersonCheckView> {
     let Some(query) = query.map(str::trim).filter(|q| !q.is_empty()) else {
-        return PersonCheckView::default();
+        return Ok(PersonCheckView::default());
     };
     let wanted = query.to_lowercase();
     let matches: Vec<PersonHitView> = repos
         .users
         .list_users(&repositories::scope::SubjectScope::All)
-        .await
-        .inspect_err(|e| tracing::warn!(error = %e, "find a person: user listing failed"))
-        .unwrap_or_default()
+        .await?
         .into_iter()
         .filter_map(|u| {
             let id = u.user_id.as_str().to_owned();
@@ -59,10 +61,10 @@ pub(super) async fn build(repos: &AdminRepositories, query: Option<&str>) -> Per
         .take(HIT_LIMIT + 1)
         .collect();
     let more = matches.len() > HIT_LIMIT;
-    PersonCheckView {
+    Ok(PersonCheckView {
         query: query.to_owned(),
         searched: true,
         hits: matches.into_iter().take(HIT_LIMIT).collect(),
         more,
-    }
+    })
 }

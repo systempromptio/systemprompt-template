@@ -5,7 +5,7 @@
 //! to show one.
 
 use super::super::types::TabLinkView;
-use systemprompt_web_shared::GroupId;
+use crate::ids::GroupId;
 
 pub(super) const USAGE: &str = "usage";
 pub(super) const MEMBERS: &str = "members";

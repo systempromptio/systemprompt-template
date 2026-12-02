@@ -1,0 +1,61 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT COUNT(*)::BIGINT AS \"invocations!\",\n                  COUNT(*) FILTER (WHERE e.attribution_status = 'verified')::BIGINT AS \"attributed!\",\n                  COUNT(DISTINCT e.skill)::BIGINT AS \"skills!\",\n                  COUNT(DISTINCT e.user_id)::BIGINT AS \"users!\",\n                  COALESCE(ARRAY_AGG(DISTINCT e.session_id) FILTER (WHERE e.session_id IS NOT NULL),\n                           ARRAY[]::TEXT[]) AS \"sessions!\",\n                  COALESCE(ARRAY_AGG(DISTINCT e.user_id), ARRAY[]::TEXT[]) AS \"user_ids!\"\n             FROM analysis_skill_version_events e\n            WHERE e.invoked_at >= $1 AND e.invoked_at < $2\n              AND e.skill IS NOT NULL\n              AND ($3::TEXT[] IS NULL OR e.user_id = ANY($3))\n              AND ($4::TEXT IS NULL OR e.user_id = $4)",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "invocations!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "attributed!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "skills!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 3,
+        "name": "users!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 4,
+        "name": "sessions!",
+        "type_info": "TextArray",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 5,
+        "name": "user_ids!",
+        "type_info": "TextArray",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Timestamptz",
+        "Timestamptz",
+        "TextArray",
+        "Text"
+      ]
+    },
+    "nullable": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "35af94349a3501f46b261e5d2083348803f5fab472a3e16779595196df0ccfd6"
+}

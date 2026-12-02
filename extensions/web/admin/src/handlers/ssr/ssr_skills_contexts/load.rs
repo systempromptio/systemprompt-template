@@ -1,5 +1,6 @@
 //! Load only the active view; its rows and KPIs share one filtered aggregate.
 use super::{ContextsPageInputs, PAGE_SIZE, view};
+use crate::error::AdminResult;
 use crate::repositories::AdminRepositories;
 use crate::repositories::analytics::conversation_rows::{
     ConversationPage, ConversationPageMode, ConversationRow, ConversationTotals,
@@ -20,7 +21,7 @@ pub(super) async fn load_page_data(
     repos: &AdminRepositories,
     inputs: &ContextsPageInputs,
     user_scope: &SubjectScope,
-) -> Result<ContextsPageData, sqlx::Error> {
+) -> AdminResult<ContextsPageData> {
     let page = ConversationPage {
         sort: inputs.sort,
         descending: inputs.descending,
@@ -46,12 +47,7 @@ pub(super) async fn load_page_data(
         conversations: result.conversations,
         user_summaries: result.user_summaries,
         totals: result.totals,
-        models: warn_empty(models, "models"),
-        users_for_filter: warn_empty(users, "users"),
+        models: models?,
+        users_for_filter: users?,
     })
-}
-
-fn warn_empty<T, E: std::fmt::Display>(res: Result<Vec<T>, E>, what: &'static str) -> Vec<T> {
-    res.inspect_err(|e| tracing::warn!(error = %e, facet = what, "conversations list: read failed"))
-        .unwrap_or_default()
 }

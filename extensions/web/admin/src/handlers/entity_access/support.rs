@@ -8,9 +8,9 @@
 use crate::env::AdminEnv;
 
 
+use crate::ids::{GroupId, ProjectId};
 use systemprompt::governance::authz::{Access, EntityKind, RuleType};
 use systemprompt::identifiers::RoleId;
-use systemprompt_web_shared::{GroupId, ProjectId};
 
 use crate::activity::{NewActivity, RuleChange};
 use crate::error::{AdminError, AdminResult};

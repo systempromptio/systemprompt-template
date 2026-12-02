@@ -141,6 +141,48 @@ pub fn keyed_node<'a>(v: &'a Value, key: &str) -> Option<&'a Value> {
 }
 
 #[must_use]
+#[expect(clippy::panic, reason = "a test reads a node it expects")]
+pub fn node<'a>(v: &'a Value, key: &str) -> &'a Value {
+    keyed_node(v, key).unwrap_or_else(|| panic!("no node {key} in {v:#}"))
+}
+
+#[must_use]
+pub fn by_role<'a>(v: &'a Value, role: &str) -> Option<&'a Value> {
+    walk(v, &|n| field(n, "role") == Some(role))
+}
+
+#[must_use]
+pub fn by_name<'a>(v: &'a Value, name: &str) -> Option<&'a Value> {
+    walk(v, &|n| field(n, "name") == Some(name))
+}
+
+#[must_use]
+pub fn name(n: &Value) -> &str {
+    field(n, "name").unwrap_or_default()
+}
+
+#[must_use]
+pub fn names_of(v: &Value, role: &str) -> Vec<String> {
+    let mut out = Vec::new();
+    gather(v, role, &mut out);
+    out
+}
+
+fn gather(v: &Value, role: &str, out: &mut Vec<String>) {
+    if field(v, "role") == Some(role) {
+        out.push(name(v).to_owned());
+    }
+    for c in v
+        .get("children")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+    {
+        gather(c, role, out);
+    }
+}
+
+#[must_use]
 pub fn field<'a>(n: &'a Value, name: &str) -> Option<&'a str> {
     n.get(name).and_then(Value::as_str)
 }

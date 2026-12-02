@@ -10,6 +10,7 @@
 //! decision goes through `POST /api/public/admin/approvals/{call_id}/…` on the
 //! write tier rather than through a form on this route.
 
+use crate::handlers::ssr::types::SelectOption;
 use std::sync::Arc;
 
 use axum::extract::{Extension, Query, State};
@@ -17,7 +18,7 @@ use axum::response::Response;
 use serde::{Deserialize, Serialize};
 
 use crate::error::AdminHtmlResult;
-use crate::handlers::ssr::list_view::{PageWindow, Pagination, SelectOptionView};
+use crate::handlers::ssr::list_view::{PageWindow, Pagination};
 use crate::handlers::ssr::types::BreadcrumbView;
 use crate::repositories::AdminRepositories;
 use crate::repositories::governance::approvals::ApprovalStats;
@@ -66,7 +67,7 @@ struct ApprovalsPageContext {
     has_rows: bool,
     row_count: String,
     pagination: Pagination,
-    statuses: Vec<SelectOptionView>,
+    statuses: Vec<SelectOption>,
     can_decide: bool,
     base_url: &'static str,
 }
@@ -237,13 +238,13 @@ fn pagination(page: i64, total: i64, shown: i64) -> Pagination {
     }
 }
 
-fn status_options(active: Option<&str>) -> Vec<SelectOptionView> {
-    let mut out = vec![SelectOptionView {
+fn status_options(active: Option<&str>) -> Vec<SelectOption> {
+    let mut out = vec![SelectOption {
         value: String::new(),
         label: "All statuses".to_owned(),
         selected: active.is_none(),
     }];
-    out.extend(STATUSES.iter().map(|status| SelectOptionView {
+    out.extend(STATUSES.iter().map(|status| SelectOption {
         value: (*status).to_owned(),
         label: view::title_case(status),
         selected: active == Some(*status),

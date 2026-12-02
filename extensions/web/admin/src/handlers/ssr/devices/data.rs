@@ -9,6 +9,7 @@
 //! worth showing, and a fleet page that refuses to render because one of four
 //! tables was slow is worse than one that says a tab is empty.
 
+use crate::error::AdminResult;
 use chrono::{DateTime, Utc};
 use systemprompt::identifiers::UserId;
 
@@ -106,25 +107,18 @@ pub(super) const fn rollup_state(active: i64, any_revoked: bool) -> (&'static st
 pub(super) async fn load_sessions(
     repos: &AdminRepositories,
     query: SessionQuery<'_>,
-) -> (Vec<UserGroupView>, i64) {
-    let (users, total) = repos
-        .devices
-        .list_bridge_users_paged(query)
-        .await
-        .inspect_err(|e| tracing::warn!(error = %e, "bridge user listing failed"))
-        .unwrap_or_default();
+) -> AdminResult<(Vec<UserGroupView>, i64)> {
+    let (users, total) = repos.devices.list_bridge_users_paged(query).await?;
     let user_ids = ids(users.iter().map(|u| u.user_id.clone()));
     let hosts = repos
         .devices
         .list_bridge_hosts_for_users(&user_ids, query.stale_only)
-        .await
-        .inspect_err(|e| tracing::warn!(error = %e, "bridge host listing failed"))
-        .unwrap_or_default();
+        .await?;
     let groups = users
         .iter()
         .map(|user| session_group(user, &hosts))
         .collect();
-    (groups, total)
+    Ok((groups, total))
 }
 
 fn session_group(user: &BridgeUserSessionsRow, hosts: &[BridgeHostRow]) -> UserGroupView {

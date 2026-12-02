@@ -38,7 +38,7 @@ pub async fn resolve_site_scope(
     repos: &AdminRepositories,
     scope: &Scope,
     attribution: Attribution,
-) -> Result<SiteScope, sqlx::Error> {
+) -> Result<SiteScope, crate::repositories::RepoError> {
     let resolved = scope.resolve(repos, attribution).await?;
     Ok(SiteScope {
         scope: resolved,

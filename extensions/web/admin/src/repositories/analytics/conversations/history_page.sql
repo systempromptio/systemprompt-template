@@ -1,9 +1,6 @@
 WITH classified AS MATERIALIZED (
             SELECT cr.* FROM conversation_requests cr
-            WHERE cr.context_id IN (
-                SELECT DISTINCT context_id FROM ai_requests
-                WHERE ($2::text[] IS NULL OR user_id = ANY($2)) AND context_id <> $5
-            )
+            WHERE cr.context_id = ANY($10::text[])
         ), latest AS (
             SELECT DISTINCT ON (st.session_id)
                 st.id, st.session_id, st.user_id, st.model, st.captured_at,
@@ -82,7 +79,8 @@ WITH classified AS MATERIALIZED (
                 NULL::text             AS transcript_id
             FROM gw g
             JOIN gw_latest l ON l.context_id = g.context_id
-            LEFT JOIN user_contexts uc ON uc.context_id = g.context_id
+            LEFT JOIN UNNEST($10::text[], $11::text[]) AS uc(context_id, name)
+                   ON uc.context_id = g.context_id
             LEFT JOIN plugin_session_summaries pss ON pss.session_id = g.client_session_id
             WHERE ($7::bool OR g.turns > 0)
               AND ($6::text IS NULL
@@ -111,10 +109,7 @@ WITH classified AS MATERIALIZED (
             session_id                      AS session_id,
             context_id                      AS context_id,
             COALESCE(page.user_id, '')      AS user_id,
-            -- Why: a raw uuid names nobody. The join runs after LIMIT/OFFSET,
-            -- so it costs one lookup per rendered row, not per conversation.
-            COALESCE(NULLIF(u.display_name, ''), NULLIF(u.email, ''),
-                     COALESCE(page.user_id, '')) AS user_label,
+            COALESCE(page.user_id, '')      AS user_label,
             title                           AS title,
             COALESCE(preview, CASE WHEN source = 'gateway'
                 THEN conversation_opening_prompt(context_id, 200) END) AS preview,
@@ -134,7 +129,7 @@ WITH classified AS MATERIALIZED (
                  FROM session_transcripts st WHERE st.id = transcript_id)
             END AS snippet,
             total_count AS total_count
-        FROM page LEFT JOIN users u ON u.id = page.user_id
+        FROM page
         ORDER BY rank DESC NULLS LAST, last_at DESC, source, COALESCE(session_id, context_id)
         ) SELECT jsonb_build_object(
             'items', COALESCE((SELECT jsonb_agg(to_jsonb(e) ORDER BY rank DESC NULLS LAST,

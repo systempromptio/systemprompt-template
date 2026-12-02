@@ -13,8 +13,8 @@ use systemprompt::oauth_issuance::contract::SsoSlot;
 use systemprompt::oauth_issuance::sso::RoleResolver;
 use systemprompt::traits::sso::{AuthEventSink, SsoProvider};
 use systemprompt_web_admin::sso::events::{DirectoryRoleResolver, DirectorySignInSink};
-use systemprompt_web_admin::{AdfsConfig, AdfsProvider, SignInOptions};
-use systemprompt_web_shared::config_loader::{self, ConfigError};
+use systemprompt_web_admin::{AdfsConfig, AdfsProvider, SignInOptions, adfs_config};
+use systemprompt_web_shared::config_loader::ConfigError;
 
 use crate::WebSettings;
 
@@ -29,7 +29,7 @@ pub(crate) struct SignInSetupError(#[source] ConfigError);
 
 impl SignInSetup {
     pub(crate) fn load(settings: &WebSettings) -> Result<Self, SignInSetupError> {
-        let adfs = config_loader::adfs_config(&settings.services_path, &settings.api_external_url)
+        let adfs = adfs_config(&settings.services_path, &settings.api_external_url)
             .map_err(SignInSetupError)?
             .filter(|config| config.enabled);
         Ok(Self { adfs })

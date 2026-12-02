@@ -5,6 +5,8 @@
 //! a view is bookmarkable and the server renders only the tab the reader asked
 //! for. Usage is the account's spend and activity, beside who they are.
 
+#[cfg(feature = "gateway")]
+use super::roster::context::RosterSpendRowView;
 use crate::env::AdminEnv;
 use crate::repositories::AdminRepositories;
 
@@ -31,7 +33,8 @@ use crate::repositories;
 use crate::templates::AdminTemplateEngine;
 use crate::types::{MarketplaceContext, UserContext};
 
-use context::{DetailKpiView, DetailTabView, UserDetailContext, UserHeaderView};
+use crate::handlers::ssr::types::TabLinkView;
+use context::{DetailKpiView, UserDetailContext, UserHeaderView};
 
 use super::BASE_URL;
 
@@ -87,7 +90,7 @@ pub(crate) async fn user_detail_page(
     let tab = resolve_tab(query.tab.as_deref());
     let page = query.page.unwrap_or(0).max(0);
 
-    let headline = load::load_headline(&repos, &user_id).await;
+    let headline = load::load_headline(&repos, &user_id).await?;
     let group_ids = headline
         .profile
         .as_ref()
@@ -142,7 +145,7 @@ pub(crate) async fn user_detail_page(
         },
         data,
     ))
-    .await;
+    .await?;
 
     Ok(super::super::render_typed_page(
         &engine,
@@ -179,8 +182,8 @@ fn kpis_view(
 }
 
 #[cfg(feature = "gateway")]
-fn spend_kpis(summary: &repositories::users::usage::UserGatewayUsage) -> context::DetailSpendView {
-    context::DetailSpendView {
+fn spend_kpis(summary: &repositories::users::usage::UserGatewayUsage) -> RosterSpendRowView {
+    RosterSpendRowView {
         requests: crate::handlers::ssr::format::format_token_total(summary.requests),
         cost: crate::handlers::ssr::format::format_cost(summary.cost_microdollars),
         tokens: crate::handlers::ssr::format::format_token_total(summary.tokens),
@@ -194,15 +197,16 @@ fn resolve_tab(raw: Option<&str>) -> &'static str {
         .map_or("identity", |(slug, _)| slug)
 }
 
-fn tab_links(user_id: &UserId, active: &'static str) -> Vec<DetailTabView> {
+fn tab_links(user_id: &UserId, active: &'static str) -> Vec<TabLinkView> {
     let encoded = urlencoding::encode(user_id.as_str());
     TABS.iter()
         .copied()
-        .map(|(slug, label)| DetailTabView {
+        .map(|(slug, label)| TabLinkView {
             slug,
             label,
             href: format!("/admin/users/{encoded}?tab={slug}"),
             is_active: slug == active,
+            ..TabLinkView::default()
         })
         .collect()
 }

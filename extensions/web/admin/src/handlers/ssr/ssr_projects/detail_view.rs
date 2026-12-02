@@ -4,12 +4,12 @@
 //! Everything here turns one repository row into one rendered row, so the
 //! templates do no arithmetic and no formatting decision lives in two places.
 
+use crate::ids::ProjectId;
 use crate::repositories::people_usage::DailyRequests;
 use crate::repositories::projects::activity::{
     ProjectCommitRow, ProjectSessionRow, SkillEffectivenessRow, ToolHealthRow,
 };
 use crate::types::access_control::{AccessControlRule, AccessDecision};
-use systemprompt_web_shared::ProjectId;
 
 use super::super::format::short_num;
 use super::super::people_view::{format_usd, model_rows};

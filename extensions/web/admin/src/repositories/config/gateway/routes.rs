@@ -4,8 +4,8 @@
 use std::collections::BTreeMap;
 use std::path::Path;
 
+use crate::error::AdminError;
 use serde_yaml::Value;
-use systemprompt_web_shared::error::MarketplaceError;
 
 use crate::types::GatewayRouteView;
 
@@ -14,14 +14,12 @@ use super::yaml_io::{
     read_gateway_file, route_from_yaml, route_to_yaml, routes_seq_mut, write_gateway_file,
 };
 
-pub fn validate_route(route: &GatewayRouteView) -> Result<(), MarketplaceError> {
+pub fn validate_route(route: &GatewayRouteView) -> Result<(), AdminError> {
     if route.model_pattern.trim().is_empty() {
-        return Err(MarketplaceError::BadRequest(
-            "model_pattern is required".into(),
-        ));
+        return Err(AdminError::BadRequest("model_pattern is required".into()));
     }
     if route.provider.trim().is_empty() {
-        return Err(MarketplaceError::BadRequest("provider is required".into()));
+        return Err(AdminError::BadRequest("provider is required".into()));
     }
     Ok(())
 }
@@ -40,10 +38,7 @@ pub fn normalise_metadata(route: &mut GatewayRouteView) {
     clean(&mut route.description);
 }
 
-pub fn create_route(
-    gateway_path: &Path,
-    route: &GatewayRouteView,
-) -> Result<usize, MarketplaceError> {
+pub fn create_route(gateway_path: &Path, route: &GatewayRouteView) -> Result<usize, AdminError> {
     validate_route(route)?;
     let mut to_insert = route.clone();
     normalise_metadata(&mut to_insert);
@@ -58,7 +53,7 @@ pub fn create_route(
             // omits it still owns its synthesized id, and a create that reused
             // it would mint two routes the ACL cannot tell apart.
             if route_from_yaml(existing).is_some_and(|r| r.id == to_insert.id) {
-                return Err(MarketplaceError::BadRequest(format!(
+                return Err(AdminError::BadRequest(format!(
                     "route id `{}` already exists",
                     to_insert.id
                 )));
@@ -75,7 +70,7 @@ pub fn update_route(
     gateway_path: &Path,
     index: usize,
     route: &GatewayRouteView,
-) -> Result<bool, MarketplaceError> {
+) -> Result<bool, AdminError> {
     validate_route(route)?;
     let mut doc = read_gateway_file(gateway_path)?;
     {
@@ -121,7 +116,7 @@ pub fn update_route(
     Ok(true)
 }
 
-pub fn delete_route(gateway_path: &Path, index: usize) -> Result<bool, MarketplaceError> {
+pub fn delete_route(gateway_path: &Path, index: usize) -> Result<bool, AdminError> {
     let mut doc = read_gateway_file(gateway_path)?;
     {
         let routes = routes_seq_mut(&mut doc)?;
@@ -134,13 +129,13 @@ pub fn delete_route(gateway_path: &Path, index: usize) -> Result<bool, Marketpla
     Ok(true)
 }
 
-pub fn reorder_routes(gateway_path: &Path, order: &[usize]) -> Result<(), MarketplaceError> {
+pub fn reorder_routes(gateway_path: &Path, order: &[usize]) -> Result<(), AdminError> {
     let mut doc = read_gateway_file(gateway_path)?;
     {
         let routes = routes_seq_mut(&mut doc)?;
         let n = routes.len();
         if order.len() != n {
-            return Err(MarketplaceError::BadRequest(format!(
+            return Err(AdminError::BadRequest(format!(
                 "order has {} entries but there are {n} routes",
                 order.len()
             )));
@@ -148,7 +143,7 @@ pub fn reorder_routes(gateway_path: &Path, order: &[usize]) -> Result<(), Market
         let mut seen = vec![false; n];
         for &i in order {
             if i >= n || seen[i] {
-                return Err(MarketplaceError::BadRequest(
+                return Err(AdminError::BadRequest(
                     "order must be a permutation of route indices".into(),
                 ));
             }
@@ -171,10 +166,7 @@ pub fn reorder_routes(gateway_path: &Path, order: &[usize]) -> Result<(), Market
 // equal the given list, which is what the `gateway_routes` table does after
 // each console write so the next restart dispatches what the table says.
 // The settings above the sequence and the header comment are untouched.
-pub fn replace_routes(
-    gateway_path: &Path,
-    routes: &[GatewayRouteView],
-) -> Result<(), MarketplaceError> {
+pub fn replace_routes(gateway_path: &Path, routes: &[GatewayRouteView]) -> Result<(), AdminError> {
     for route in routes {
         validate_route(route)?;
     }

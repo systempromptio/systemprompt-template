@@ -47,7 +47,7 @@ impl DateSegment {
     #[must_use]
     pub fn value(self, wall: NaiveDateTime) -> u32 {
         match self {
-            Self::Year => u32::try_from(wall.year()).unwrap_or_default(),
+            Self::Year => wall.year_ce().1,
             Self::Month => wall.month(),
             Self::Day => wall.day(),
             Self::Hour => wall.hour(),

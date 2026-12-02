@@ -5,7 +5,7 @@
 //! container, and whether a person counts once or in every container they
 //! belong to, are bound parameters rather than interpolated text.
 //!
-//! Group membership reads the `user_groups` view, so the derived `unassigned`
+//! Group membership reads `user_groups_of`, so the derived `unassigned`
 //! bucket rolls up exactly like a real group.
 //!
 //! `tokens` is the provider's own count when it reported one; the four
@@ -72,7 +72,8 @@ pub struct DailyRequests {
 
 impl PeopleUsageRepository {
     #[cfg(feature = "gateway")]
-    pub async fn get_scope_usage(&self, q: &ScopeQuery<'_>) -> Result<ScopeUsageRow, sqlx::Error> {
+    pub async fn get_scope_usage(&self, q: &ScopeQuery<'_>) -> Result<ScopeUsageRow, crate::repositories::RepoError> {
+        let people = self.core.person_ids(None).await?;
         let row = crate::scoped_query!(
         r#"SELECT COUNT(r.id)::BIGINT AS "requests!",
                   COUNT(DISTINCT r.user_id)::BIGINT AS "active_members!",
@@ -83,10 +84,11 @@ impl PeopleUsageRepository {
            FROM membership m
            LEFT JOIN ai_requests r
              ON r.user_id = m.user_id
-            AND r.created_at >= NOW() - make_interval(days => $4)
-           WHERE m.scope_id = $3"#,
+            AND r.created_at >= NOW() - make_interval(days => $5)
+           WHERE m.scope_id = $4"#,
         q.kind().as_str(),
         q.attribution.is_exclusive(),
+        &people,
         q.id(),
         q.window_days
     )
@@ -107,7 +109,8 @@ impl PeopleUsageRepository {
     pub async fn list_member_usage(
         &self,
         q: &ScopeQuery<'_>,
-    ) -> Result<HashMap<String, MemberUsageRow>, sqlx::Error> {
+    ) -> Result<HashMap<String, MemberUsageRow>, crate::repositories::RepoError> {
+        let people = self.core.person_ids(None).await?;
         let rows = crate::scoped_query!(
         r#"SELECT m.user_id AS "user_id!: UserId",
                   COUNT(r.id)::BIGINT AS "requests!",
@@ -117,11 +120,12 @@ impl PeopleUsageRepository {
            FROM membership m
            LEFT JOIN ai_requests r
              ON r.user_id = m.user_id
-            AND r.created_at >= NOW() - make_interval(days => $4)
-           WHERE m.scope_id = $3
+            AND r.created_at >= NOW() - make_interval(days => $5)
+           WHERE m.scope_id = $4
            GROUP BY m.user_id"#,
         q.kind().as_str(),
         q.attribution.is_exclusive(),
+        &people,
         q.id(),
         q.window_days
     )
@@ -148,11 +152,12 @@ impl PeopleUsageRepository {
     pub async fn list_daily_requests(
         &self,
         q: &ScopeQuery<'_>,
-    ) -> Result<Vec<DailyRequests>, sqlx::Error> {
+    ) -> Result<Vec<DailyRequests>, crate::repositories::RepoError> {
+        let people = self.core.person_ids(None).await?;
         let rows = crate::scoped_query!(
             r#", days AS (
                SELECT generate_series(
-                   (NOW() - make_interval(days => $4 - 1))::date,
+                   (NOW() - make_interval(days => $5 - 1))::date,
                    NOW()::date,
                    INTERVAL '1 day'
                )::date AS day
@@ -162,8 +167,8 @@ impl PeopleUsageRepository {
                       COALESCE(SUM(r.cost_microdollars), 0)::BIGINT AS cost_microdollars
                FROM membership m
                JOIN ai_requests r ON r.user_id = m.user_id
-               WHERE m.scope_id = $3
-                 AND r.created_at >= NOW() - make_interval(days => $4)
+               WHERE m.scope_id = $4
+                 AND r.created_at >= NOW() - make_interval(days => $5)
                GROUP BY 1
            )
            SELECT days.day AS "day!",
@@ -173,6 +178,7 @@ impl PeopleUsageRepository {
            ORDER BY days.day"#,
             q.kind().as_str(),
             q.attribution.is_exclusive(),
+            &people,
             q.id(),
             q.window_days
         )

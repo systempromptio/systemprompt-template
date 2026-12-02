@@ -7,7 +7,7 @@
 //! sort and the page are applied here over the joined rows, so the KPI chips
 //! and the table share one predicate.
 //!
-//! "Unassigned" is a filter here, not a group: the `user_groups` view already
+//! "Unassigned" is a filter here, not a group: `user_groups_of` already
 //! synthesises an `unassigned` row for an account no `group_members` row
 //! covers, so the filter matches that derived id as well as a genuinely empty
 //! membership.

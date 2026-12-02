@@ -16,7 +16,6 @@ pub(crate) mod look;
 pub(crate) use look::LookWords;
 
 systemprompt_ui_components::catalogue_keys! {
-    /// The words the settings page draws.
     pub(crate) enum Words {
         Settings,
         Sections,

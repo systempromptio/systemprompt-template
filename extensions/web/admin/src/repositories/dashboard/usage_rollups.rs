@@ -12,16 +12,13 @@
 //! sums back to the instance total instead of double-counting anyone who
 //! belongs to two.
 
+use crate::error::AdminError;
 use crate::repositories::DashboardRepository;
-use systemprompt_web_shared::error::MarketplaceError;
 
 impl DashboardRepository {
     // Why: Recompute rollup rows for every UTC day in the trailing window
     // (`days_back = 1` covers yesterday and today). Returns rows written.
-    pub async fn upsert_daily_rollups_for_window(
-        &self,
-        days_back: i32,
-    ) -> Result<u64, MarketplaceError> {
+    pub async fn upsert_daily_rollups_for_window(&self, days_back: i32) -> Result<u64, AdminError> {
         let mut written = 0u64;
         written += self.rollup_hook_counters(days_back).await?;
         written += self.rollup_sessions(days_back).await?;
@@ -34,7 +31,7 @@ impl DashboardRepository {
         Ok(written)
     }
 
-    async fn rollup_hook_counters(&self, days_back: i32) -> Result<u64, MarketplaceError> {
+    async fn rollup_hook_counters(&self, days_back: i32) -> Result<u64, AdminError> {
         Ok(sqlx::query!(
             r#"
         INSERT INTO admin_usage_daily_rollups
@@ -66,7 +63,7 @@ impl DashboardRepository {
         .rows_affected())
     }
 
-    async fn rollup_sessions(&self, days_back: i32) -> Result<u64, MarketplaceError> {
+    async fn rollup_sessions(&self, days_back: i32) -> Result<u64, AdminError> {
         Ok(sqlx::query!(
             r#"
         INSERT INTO admin_usage_daily_rollups (user_id, date, sessions_count)
@@ -89,7 +86,7 @@ impl DashboardRepository {
         .rows_affected())
     }
 
-    async fn rollup_commits(&self, days_back: i32) -> Result<u64, MarketplaceError> {
+    async fn rollup_commits(&self, days_back: i32) -> Result<u64, AdminError> {
         Ok(sqlx::query!(
         r#"
         INSERT INTO admin_usage_daily_rollups
@@ -117,22 +114,38 @@ impl DashboardRepository {
     }
 
     #[cfg(feature = "gateway")]
-    async fn rollup_gateway_requests(&self, days_back: i32) -> Result<u64, MarketplaceError> {
+    async fn rollup_gateway_requests(&self, days_back: i32) -> Result<u64, AdminError> {
+        use systemprompt::ai::repository::{AiRequestDimension, AiRequestFilter};
+        use systemprompt::models::analytics::TimeBucket;
+        let today = chrono::Utc::now().date_naive();
+        let since = (today - chrono::Duration::days(i64::from(days_back)))
+            .and_time(chrono::NaiveTime::MIN)
+            .and_utc();
+        let filter = AiRequestFilter {
+            since: Some(since),
+            production_only: true,
+            ..AiRequestFilter::default()
+        };
+        let points: Vec<_> = self
+            .core
+            .requests
+            .series(&filter, TimeBucket::Day, Some(AiRequestDimension::User))
+            .await?
+            .into_iter()
+            .filter(|p| !p.key.is_empty() && p.requests > 0)
+            .collect();
+        let users: Vec<String> = points.iter().map(|p| p.key.clone()).collect();
+        let dates: Vec<chrono::NaiveDate> =
+            points.iter().map(|p| p.bucket_start.date_naive()).collect();
+        let requests: Vec<i64> = points.iter().map(|p| p.requests).collect();
+        let input: Vec<i64> = points.iter().map(|p| p.input_tokens).collect();
+        let output: Vec<i64> = points.iter().map(|p| p.output_tokens).collect();
+        let cost: Vec<i64> = points.iter().map(|p| p.cost_microdollars).collect();
         Ok(sqlx::query!(
             r#"
         INSERT INTO admin_usage_daily_rollups
             (user_id, date, ai_requests_count, input_tokens, output_tokens, cost_microdollars)
-        SELECT
-            user_id,
-            (created_at AT TIME ZONE 'UTC')::DATE,
-            COUNT(*)::BIGINT,
-            COALESCE(SUM(input_tokens), 0)::BIGINT,
-            COALESCE(SUM(output_tokens), 0)::BIGINT,
-            COALESCE(SUM(cost_microdollars), 0)::BIGINT
-        FROM ai_requests
-        WHERE traffic = 'production'
-          AND (created_at AT TIME ZONE 'UTC')::DATE >= (NOW() AT TIME ZONE 'UTC')::DATE - ($1::INT)
-        GROUP BY user_id, (created_at AT TIME ZONE 'UTC')::DATE
+        SELECT * FROM UNNEST($1::TEXT[], $2::DATE[], $3::BIGINT[], $4::BIGINT[], $5::BIGINT[], $6::BIGINT[])
         ON CONFLICT (user_id, date) DO UPDATE SET
             ai_requests_count = EXCLUDED.ai_requests_count,
             input_tokens = EXCLUDED.input_tokens,
@@ -140,14 +153,19 @@ impl DashboardRepository {
             cost_microdollars = EXCLUDED.cost_microdollars,
             updated_at = NOW()
         "#,
-            days_back,
+            &users,
+            &dates,
+            &requests,
+            &input,
+            &output,
+            &cost,
         )
         .execute(&self.pool)
         .await?
         .rows_affected())
     }
 
-    async fn rollup_attribution(&self, days_back: i32) -> Result<u64, MarketplaceError> {
+    async fn rollup_attribution(&self, days_back: i32) -> Result<u64, AdminError> {
         Ok(sqlx::query!(
             r"
         UPDATE admin_usage_daily_rollups r

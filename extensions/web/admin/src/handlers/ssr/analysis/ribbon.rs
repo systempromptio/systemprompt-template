@@ -5,22 +5,16 @@
 //! [`RibbonView`] from the facets their repository already returns and hand
 //! it to `components/filter-ribbon`; nothing here knows a page's query type.
 
+use crate::handlers::ssr::list_view::AnnotatedOption;
 use serde::Serialize;
 
-#[derive(Debug, Serialize)]
-pub(crate) struct RibbonOptionView {
-    pub id: String,
-    pub label: String,
-    pub count: i64,
-    pub selected: bool,
-}
 
 #[derive(Debug, Serialize)]
 pub(crate) struct RibbonGroupView {
     pub param: &'static str,
     pub label: &'static str,
     pub icon: &'static str,
-    pub options: Vec<RibbonOptionView>,
+    pub options: Vec<AnnotatedOption>,
     pub multi: bool,
     pub active_count: usize,
 }
@@ -72,9 +66,9 @@ impl RibbonGroupView {
     where
         I: IntoIterator<Item = (&'a str, String, i64)>,
     {
-        let options: Vec<RibbonOptionView> = items
+        let options: Vec<AnnotatedOption> = items
             .into_iter()
-            .map(|(id, label, count)| RibbonOptionView {
+            .map(|(id, label, count)| AnnotatedOption {
                 selected: selected == Some(id),
                 id: id.to_owned(),
                 label,

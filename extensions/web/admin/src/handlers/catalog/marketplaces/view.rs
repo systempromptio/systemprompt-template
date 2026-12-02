@@ -9,12 +9,14 @@
 //! The detail page answers the same question for one marketplace through
 //! the shared "Who gets this" panel.
 
+use crate::handlers::catalog::view::LinkedEntity;
+use crate::handlers::ssr::types::KpiTile;
 use serde::Serialize;
 
 use crate::handlers::ssr::entity_panel::EntityAccessView;
 use crate::handlers::ssr::sync_plane::HashView;
+use crate::ids::GroupId;
 use systemprompt::identifiers::MarketplaceId;
-use systemprompt_web_shared::GroupId;
 
 #[derive(Debug, Clone, Serialize)]
 pub(crate) struct MarketplaceCardView {
@@ -81,27 +83,13 @@ pub(crate) struct MarketplacesPageData {
     pub marketplaces: Vec<MarketplaceCardView>,
     pub marketplaces_count: usize,
     pub audience: AudienceMatrixView,
-    pub kpis: Vec<MarketplaceKpiView>,
+    pub kpis: Vec<KpiTile>,
     pub access_control_url: &'static str,
     pub search: String,
     pub tabs: Vec<crate::handlers::ssr::types::TabLinkView>,
     pub show_audience: bool,
 }
 
-#[derive(Debug, Clone, Serialize)]
-pub(crate) struct MarketplaceKpiView {
-    pub label: &'static str,
-    pub value: String,
-    pub note: String,
-    pub tone: &'static str,
-}
-
-#[derive(Debug, Clone, Serialize)]
-pub(crate) struct MemberLinkView {
-    pub id: String,
-    pub name: String,
-    pub url: String,
-}
 
 #[derive(Debug, Clone, Serialize)]
 pub(crate) struct MarketplaceDetailData {
@@ -115,9 +103,9 @@ pub(crate) struct MarketplaceDetailData {
     pub enabled: bool,
     pub visibility: String,
     pub source_path: String,
-    pub plugins: Vec<MemberLinkView>,
-    pub skills: Vec<MemberLinkView>,
-    pub mcp_servers: Vec<MemberLinkView>,
+    pub plugins: Vec<LinkedEntity>,
+    pub skills: Vec<LinkedEntity>,
+    pub mcp_servers: Vec<LinkedEntity>,
     pub plugins_count: usize,
     pub skills_count: usize,
     pub mcp_count: usize,

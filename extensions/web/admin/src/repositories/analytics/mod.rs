@@ -6,6 +6,8 @@ pub mod artifacts;
 pub mod content_rollup;
 #[cfg(feature = "agents")]
 pub mod context_detail;
+#[cfg(feature = "agents")]
+mod context_messages;
 #[cfg(feature = "mcp")]
 pub mod context_tool_calls;
 #[cfg(feature = "agents")]
@@ -39,7 +41,7 @@ pub(crate) fn request_filter(
 }
 
 // Why: every group of a window; core caps an aggregate at its limit.
-#[cfg(feature = "gateway")]
+#[cfg(any(feature = "gateway", feature = "agents"))]
 pub(crate) const ALL_GROUPS: i64 = 100_000;
 #[cfg(feature = "agents")]
 pub use conversations::{

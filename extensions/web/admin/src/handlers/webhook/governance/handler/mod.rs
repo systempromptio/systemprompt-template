@@ -198,7 +198,7 @@ pub(crate) async fn govern_tool_use(
         Err(e) => return e.into_response(),
     };
     if let Err(reason) = payload.validate_ingestion() {
-        return build_response(&deny_for_auth_failure(&reason), response_event);
+        return build_response(&deny_for_auth_failure(&reason.to_string()), response_event);
     }
     if let Err(error) = repos
         .dashboard

@@ -1,0 +1,21 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT replace(o.id, '-', '_') AS \"key!\" FROM service_owned_ids o WHERE o.kind = 'skill'",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "key!",
+        "type_info": "Text",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "fca3564a1b2d3ba52b2b82e67ee3d0db18f5e3a68c712296db15b9593551ad4f"
+}

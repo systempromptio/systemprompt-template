@@ -18,23 +18,6 @@ pub struct FolderRequest {
     pub start: Option<PathBuf>,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum FolderOutcome {
-    Chosen(PathBuf),
-    Closed,
-    Unavailable(String),
-}
-
-impl FolderOutcome {
-    pub fn into_result(self) -> Result<Option<PathBuf>, String> {
-        match self {
-            Self::Chosen(path) => Ok(Some(path)),
-            Self::Closed => Ok(None),
-            Self::Unavailable(reason) => Err(reason),
-        }
-    }
-}
-
 #[must_use]
 pub fn options(request: &FolderRequest) -> FileDialogOptions {
     FileDialogOptions {
@@ -44,26 +27,12 @@ pub fn options(request: &FolderRequest) -> FileDialogOptions {
     }
 }
 
-#[must_use]
-pub fn outcome(result: FileDialogResult) -> FolderOutcome {
-    match result {
-        Ok(Some(path)) => FolderOutcome::Chosen(path),
-        Ok(None) => FolderOutcome::Closed,
-        Err(error) => FolderOutcome::Unavailable(error.to_string()),
-    }
-}
-
 pub fn ask<S: 'static>(
     tx: &mut Tx,
     request: &FolderRequest,
-    on_outcome: impl FnOnce(&mut S, FolderOutcome, &mut Tx) + 'static,
+    on_outcome: impl FnOnce(&mut S, FileDialogResult, &mut Tx) + 'static,
 ) {
-    tx.open_folder(
-        options(request),
-        move |state: &mut S, result, tx: &mut Tx| {
-            on_outcome(state, outcome(result), tx);
-        },
-    );
+    tx.open_folder(options(request), on_outcome);
 }
 
 #[cfg(test)]

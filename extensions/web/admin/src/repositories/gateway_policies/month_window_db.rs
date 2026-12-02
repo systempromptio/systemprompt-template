@@ -26,6 +26,8 @@ use serde::Serialize;
 use super::month_window::{
     MONTH_WINDOW_SECONDS, align_window, is_month_window, month_window_seconds,
 };
+use systemprompt::ai::repository::QuotaWindowKey;
+
 use super::rows::PolicyWrite;
 use crate::error::AdminResult;
 use crate::repositories::GatewayPoliciesRepository;
@@ -38,63 +40,7 @@ pub struct MonthWindowReport {
     pub buckets_purged: u64,
 }
 
-struct BucketKey {
-    window_seconds: i32,
-    window_start: DateTime<Utc>,
-}
-
 impl GatewayPoliciesRepository {
-    async fn purge_stale(
-        &self,
-        subject_kind: &str,
-        key: &BucketKey,
-        today_start: DateTime<Utc>,
-    ) -> Result<u64, sqlx::Error> {
-        let done = sqlx::query!(
-            r"DELETE FROM ai_quota_buckets
-           WHERE subject_kind = $1 AND window_seconds = $2 AND window_start = $3
-             AND updated_at < $4",
-            subject_kind,
-            key.window_seconds,
-            key.window_start,
-            today_start
-        )
-        .execute(&self.pool)
-        .await?;
-        Ok(done.rows_affected())
-    }
-
-    async fn carry_forward(
-        &self,
-        subject_kind: &str,
-        from: &BucketKey,
-        to: &BucketKey,
-    ) -> Result<u64, sqlx::Error> {
-        let done = sqlx::query!(
-        r"INSERT INTO ai_quota_buckets
-              (id, subject_kind, subject_id, window_seconds, window_start, shard,
-               requests, input_tokens, output_tokens, cost_microdollars, updated_at)
-          SELECT gen_random_uuid()::text, subject_kind, subject_id, $4, $5, shard,
-                 requests, input_tokens, output_tokens, cost_microdollars, CURRENT_TIMESTAMP
-            FROM ai_quota_buckets
-           WHERE subject_kind = $1 AND window_seconds = $2 AND window_start = $3
-          ON CONFLICT (subject_kind, subject_id, window_seconds, window_start, shard) DO UPDATE
-             SET requests = ai_quota_buckets.requests + EXCLUDED.requests,
-                 input_tokens = ai_quota_buckets.input_tokens + EXCLUDED.input_tokens,
-                 output_tokens = ai_quota_buckets.output_tokens + EXCLUDED.output_tokens,
-                 cost_microdollars = ai_quota_buckets.cost_microdollars + EXCLUDED.cost_microdollars,
-                 updated_at = CURRENT_TIMESTAMP",
-        subject_kind,
-        from.window_seconds,
-        from.window_start,
-        to.window_seconds,
-        to.window_start
-    )
-    .execute(&self.pool)
-    .await?;
-        Ok(done.rows_affected())
-    }
-
     pub async fn refresh_month_windows(
         &self,
         now: DateTime<Utc>,
@@ -117,23 +63,24 @@ impl GatewayPoliciesRepository {
                 if !is_month_window(window.window_seconds) || window.window_seconds == target {
                     continue;
                 }
-                let to = BucketKey {
+                let to = QuotaWindowKey {
+                    subject_kind: &window.subject,
                     window_seconds: target,
                     window_start: align_window(now, target),
                 };
                 if row.enabled && carried.insert(window.subject.clone()) {
-                    report.buckets_purged +=
-                        self.purge_stale(&window.subject, &to, today_start).await?;
+                    let buckets = &self.core.quota_buckets;
+                    report.buckets_purged += buckets.purge_stale(to, today_start).await?;
                     // Why: the sentinel is a declaration that was never live, so
                     // there is no bucket behind it to carry; a live value from
                     // last month is a period that has ended.
                     if same_month && window.window_seconds != MONTH_WINDOW_SECONDS {
-                        let from = BucketKey {
+                        let from = QuotaWindowKey {
+                            subject_kind: &window.subject,
                             window_seconds: window.window_seconds,
                             window_start: align_window(yesterday_noon, window.window_seconds),
                         };
-                        report.buckets_carried +=
-                            self.carry_forward(&window.subject, &from, &to).await?;
+                        report.buckets_carried += buckets.carry_forward(from, to).await?;
                     }
                 }
                 window.window_seconds = target;
@@ -145,6 +92,7 @@ impl GatewayPoliciesRepository {
                     spec: &spec,
                     enabled: row.enabled,
                     priority: row.priority,
+                    source: crate::authz::CONSOLE_SOURCE,
                 })
                 .await?;
                 report.policies_rewritten += 1;

@@ -8,10 +8,11 @@
 use crate::handlers::ssr::list_view::PageWindow;
 use crate::repositories::analytics::site::tools::{ToolServerRow, ToolStatsRow};
 
-use super::context::{KpiTile, ToolRowView, ToolServerRowView, ToolsTabView};
+use super::context::{ToolRowView, ToolServerRowView, ToolsTabView};
 use super::tab_models::{ms, pct, share};
 use super::view::compact;
 use super::{AnalyticsDashboardQuery, PAGE_SIZE, urls};
+use crate::handlers::ssr::types::KpiTile;
 
 pub(super) fn tools_tab(
     servers: &[ToolServerRow],
@@ -112,15 +113,16 @@ fn kpis(servers: &[ToolServerRow], rows: &[ToolStatsRow]) -> Vec<KpiTile> {
     let rate = pct(succeeded, executions);
     vec![
         KpiTile {
-            label: "Tool calls".to_owned(),
+            label: "Tool calls",
             value: compact(executions),
-            sub: format!("{} tools across {} servers", rows.len(), servers.len()),
+            note: format!("{} tools across {} servers", rows.len(), servers.len()),
             tone: "accent",
+            ..KpiTile::default()
         },
         KpiTile {
-            label: "Success rate".to_owned(),
+            label: "Success rate",
             value: format!("{rate:.0}%"),
-            sub: format!("{succeeded} of {executions} settled successfully"),
+            note: format!("{succeeded} of {executions} settled successfully"),
             tone: if rate >= 95.0 {
                 "ok"
             } else if rate >= 80.0 {
@@ -128,20 +130,23 @@ fn kpis(servers: &[ToolServerRow], rows: &[ToolStatsRow]) -> Vec<KpiTile> {
             } else {
                 "err"
             },
+            ..KpiTile::default()
         },
         KpiTile {
-            label: "Slowest tool (p95)".to_owned(),
+            label: "Slowest tool (p95)",
             value: slowest
                 .as_ref()
                 .map_or_else(|| "—".to_owned(), |(_, v)| ms(Some(*v))),
-            sub: slowest.map_or_else(|| "no timed calls".to_owned(), |(name, _)| name),
+            note: slowest.map_or_else(|| "no timed calls".to_owned(), |(name, _)| name),
             tone: "warn",
+            ..KpiTile::default()
         },
         KpiTile {
-            label: "Callers".to_owned(),
+            label: "Callers",
             value: users.to_string(),
-            sub: "distinct users on the busiest server".to_owned(),
+            note: "distinct users on the busiest server".to_owned(),
             tone: "ok",
+            ..KpiTile::default()
         },
     ]
 }

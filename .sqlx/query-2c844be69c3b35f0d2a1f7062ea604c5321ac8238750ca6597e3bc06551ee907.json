@@ -1,0 +1,60 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "WITH buckets AS (\n            SELECT generate_series(\n                date_trunc($1, NOW() - $2::text::interval),\n                NOW(),\n                $3::text::interval\n            ) AS bucket\n        ),\n        activity AS (\n            SELECT\n                date_trunc($1, a.created_at) AS bucket,\n                COUNT(*) FILTER (WHERE a.category = 'marketplace_edit')::BIGINT AS edits,\n                COUNT(DISTINCT a.user_id)::BIGINT AS active_users,\n                COUNT(*) FILTER (WHERE a.category = 'login')::BIGINT AS logins\n            FROM user_activity a\n            WHERE a.created_at >= NOW() - $2::text::interval\n            GROUP BY 1\n        )\n        SELECT\n            b.bucket AS \"bucket!\",\n            0::BIGINT AS \"tool_uses!\",\n            COALESCE(d.edits, 0)::BIGINT AS \"prompts!\",\n            COALESCE(d.active_users, 0)::BIGINT AS \"active_users!\",\n            COALESCE(d.logins, 0)::BIGINT AS \"sessions!\",\n            0::BIGINT AS \"errors!\"\n        FROM buckets b\n        LEFT JOIN activity d ON d.bucket = b.bucket\n        ORDER BY b.bucket",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "bucket!",
+        "type_info": "Timestamptz",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "tool_uses!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "prompts!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 3,
+        "name": "active_users!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 4,
+        "name": "sessions!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 5,
+        "name": "errors!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "2c844be69c3b35f0d2a1f7062ea604c5321ac8238750ca6597e3bc06551ee907"
+}

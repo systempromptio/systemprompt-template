@@ -3,10 +3,10 @@
 //! skill that logs a workflow, the state it reached and time per phase.
 
 use chrono::{DateTime, Utc};
-use systemprompt::identifiers::{ContextId, MarketplaceId, SessionId};
+use systemprompt::identifiers::{AiToolCallId, ContextId, MarketplaceId, SessionId};
 
 use super::SkillWindow;
-use crate::repositories::AnalysisRepository;
+use crate::repositories::{AnalysisRepository, RepoError};
 
 /// One skill run. Seconds are wall-clock; the waits are the parts of it the
 /// agent spent blocked on a person.
@@ -51,12 +51,55 @@ pub struct SkillRunFilter {
 }
 
 impl AnalysisRepository {
+    // Why: the Bash commands that wrote a workflow log, by the client's
+    // tool_use id; the run query reads their phases off the command text.
+    async fn workflow_commands(
+        &self,
+        window: &SkillWindow,
+        filter: &SkillRunFilter,
+    ) -> Result<(Vec<String>, Vec<String>, Vec<String>), RepoError> {
+        let ids: Vec<AiToolCallId> = sqlx::query_scalar!(
+            r#"SELECT DISTINCT u.metadata->>'tool_use_id' AS "id!"
+             FROM plugin_usage_events u
+            WHERE u.event_type = 'PostToolUse' AND u.tool_name = 'Bash' AND u.created_at >= $1
+              AND u.metadata->>'tool_use_id' IS NOT NULL
+              AND u.session_id IN (
+                  SELECT e.session_id FROM analysis_skill_version_events e
+                   WHERE e.invoked_at >= $1 AND e.invoked_at < $2
+                     AND ($3::text IS NULL OR e.skill = $3)
+                     AND ($4::text[] IS NULL OR e.user_id = ANY($4)))"#,
+            window.start,
+            window.end,
+            filter.skill.as_deref(),
+            window.subject_ids.as_deref(),
+        )
+        .fetch_all(&self.pool)
+        .await?
+        .into_iter()
+        .map(AiToolCallId::new)
+        .collect();
+        let mut out = (Vec::new(), Vec::new(), Vec::new());
+        for x in self.core.tool_usage.list_by_ai_call_ids(&ids).await? {
+            let Some(call) = x
+                .ai_tool_call_id
+                .filter(|_| x.input.contains(".sf-dev-workflow/"))
+            else {
+                continue;
+            };
+            out.0.push(call.to_string());
+            out.1.push(x.user_id.to_string());
+            out.2.push(x.input);
+        }
+        Ok(out)
+    }
+
     pub async fn list_skill_runs(
         &self,
         window: &SkillWindow,
         filter: &SkillRunFilter,
         limit: i64,
-    ) -> Result<Vec<SkillRunRow>, sqlx::Error> {
+    ) -> Result<Vec<SkillRunRow>, RepoError> {
+        let (call_ids, users, inputs) = self.workflow_commands(window, filter).await?;
         let rows = sqlx::query_file!(
             "src/repositories/analysis/skills/runs.sql",
             window.start,
@@ -65,6 +108,9 @@ impl AnalysisRepository {
             filter.skill.as_deref(),
             window.subject_ids.as_deref(),
             limit.clamp(1, 5_000),
+            &call_ids,
+            &users,
+            &inputs,
         )
         .fetch_all(&self.pool)
         .await?;

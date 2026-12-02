@@ -2,7 +2,7 @@
 //! two-writer rule groups carry.
 
 
-use systemprompt_web_shared::ProjectId;
+use systemprompt_web_admin::ids::ProjectId;
 use template_test_common::TempDb;
 use template_test_common::seed::{insert_user, unclaimed_email, unique};
 

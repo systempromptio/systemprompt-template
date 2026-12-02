@@ -6,9 +6,9 @@ use systemprompt::database::DbPool;
 use systemprompt::identifiers::UserId;
 use systemprompt::traits::{Job, JobContext, JobResult, MemberCipher};
 
+use crate::error::AdminError;
 use crate::jobs::error::JobError;
 use crate::repositories::secrets::{secret_crypto, secret_keys, secret_migration};
-use systemprompt_web_shared::error::MarketplaceError;
 
 #[derive(Debug, Clone, Copy, Default)]
 pub struct SecretMigrationJob;
@@ -54,7 +54,7 @@ async fn execute_inner(ctx: &JobContext) -> Result<JobResult, JobError> {
         .secrets
         .list_unencrypted_secrets()
         .await
-        .map_err(MarketplaceError::from)?;
+        .map_err(AdminError::from)?;
 
     if rows.is_empty() {
         let duration_ms = u64::try_from(start.elapsed().as_millis()).unwrap_or(u64::MAX);

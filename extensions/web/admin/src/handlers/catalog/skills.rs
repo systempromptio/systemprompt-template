@@ -39,7 +39,7 @@ pub(crate) async fn skills_page(
 
     let catalog = super::data::load_catalog(&env, &path, &user_ctx.roles);
     let counts = assignment_counts_by_type(&repos, ENTITY_SKILL).await;
-    let (manifests, rules) = visibility_inputs(&repos, &path).await;
+    let (manifests, rules) = visibility_inputs(&repos, &path).await?;
     let mut skills = super::view_models::skill_rows(
         &catalog,
         &counts,
@@ -121,7 +121,7 @@ pub(crate) async fn skill_detail_page(
             (ENTITY_SKILL, skill_id.as_str()),
             query.why.as_deref(),
         )
-        .await,
+        .await?,
     );
     Ok(render_typed_page(
         &engine,

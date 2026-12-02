@@ -8,7 +8,6 @@ mod fr;
 mod nl;
 
 systemprompt_ui_components::catalogue_keys! {
-    /// A word the Home page shows.
     pub(crate) enum HomeWords {
         HomePage,
         Search,

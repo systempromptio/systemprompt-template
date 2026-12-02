@@ -1,18 +1,15 @@
+-- The turns' messages ($4-$9) come from core's request log; the caller reads
+-- the run contexts' turn requests and their stored messages.
 WITH runs AS (
   SELECT s.context_id, s.plugin_id, s.skill, s.marketplace_hash, s.first_invoked_at
   FROM conversation_skill_facts s
   WHERE s.marketplace_id = $3 AND s.first_invoked_at >= $1 AND s.first_invoked_at < $2
 ),
-turns AS (
-  SELECT r.context_id, r.id, r.created_at
-  FROM ai_requests r
-  WHERE r.context_id IN (SELECT context_id FROM runs) AND r.request_kind = 'turn'
-),
 msg AS (
-  SELECT t.context_id, t.created_at, m.role, m.content, m.sequence_number,
+  SELECT m.context_id, m.created_at, m.role, m.content, m.sequence_number,
     lead(m.content) OVER (PARTITION BY m.request_id ORDER BY m.sequence_number) AS result
-  FROM turns t
-  JOIN ai_request_messages m ON m.request_id = t.id
+  FROM UNNEST($4::text[], $5::text[], $6::timestamptz[], $7::text[], $8::text[], $9::int[])
+       AS m(request_id, context_id, created_at, role, content, sequence_number)
   WHERE m.role <> 'system'
 ),
 calls AS (

@@ -1,6 +1,6 @@
 -- Marketplace adoption from the record: who installed (distinct consumers
 -- holding a verified receipt for any skill the marketplace owns, by host —
--- a stock, so never windowed), who was active in the window (distinct people
+-- a stock, so never windowed; core's receipts passed in as $4-$7), who was active in the window (distinct people
 -- who invoked one of its skills) and what that activity cost. Entitlement is
 -- resolved from the access-control rules in Rust and joined there, which is
 -- why the consumer ids travel with the count.
@@ -9,8 +9,9 @@ WITH owned AS (
 ), receipts AS (
     SELECT w.marketplace_id, r.consumer_id, r.host, r.verified_at
     FROM owned w
-    JOIN managed_resources res ON res.kind = 'skill' AND res.resource_key = w.skill_key
-    JOIN managed_installation_receipts r ON r.resource_id = res.id AND r.fully_verified AND r.consumer_id IS NOT NULL
+    JOIN (SELECT k AS resource_key, c AS consumer_id, NULLIF(h, '') AS host, v AS verified_at
+          FROM UNNEST($4::text[], $5::text[], $6::text[], $7::timestamptz[]) AS u(k, c, h, v)) r
+         ON r.resource_key = w.skill_key
 ), installs AS (
     SELECT marketplace_id,
            COUNT(DISTINCT consumer_id)::bigint AS installed,

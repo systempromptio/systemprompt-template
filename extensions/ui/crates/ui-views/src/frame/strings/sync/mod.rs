@@ -13,7 +13,6 @@ mod fr;
 mod nl;
 
 systemprompt_ui_components::catalogue_keys! {
-    /// A word the sync line says.
     pub(crate) enum SyncWords {
         AgoNow,
         AgoMinutes,

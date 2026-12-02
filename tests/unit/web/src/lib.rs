@@ -123,7 +123,6 @@ mod report_pnl;
 #[cfg(test)]
 mod seed_contract;
 #[cfg(test)]
-mod shared_errors;
 #[cfg(test)]
 mod shared_ids;
 #[cfg(test)]

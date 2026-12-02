@@ -3,6 +3,8 @@
 //! tree and the element list, never pixels.
 
 use serde_json::Value;
+use systemprompt_ui_tour::probe::by_name;
+pub(crate) use systemprompt_ui_tour::probe::{field, has_state as has, keyed_node as find, node};
 
 use crate::theme::rune::{Cx, El, ElementInfo, Env, Key, KeyEvent, Mods, Runtime};
 use crate::theme::{Embedded, Tokens, UiTheme};
@@ -121,38 +123,4 @@ pub(crate) fn element<S: 'static>(rt: &Runtime<S>, key: &str) -> Option<ElementI
     rt.elements()
         .into_iter()
         .find(|e| e.key.as_deref() == Some(key))
-}
-
-pub(crate) fn find<'a>(v: &'a Value, key: &str) -> Option<&'a Value> {
-    if v.get("key").and_then(Value::as_str) == Some(key) {
-        return Some(v);
-    }
-    v.get("children")?
-        .as_array()?
-        .iter()
-        .find_map(|c| find(c, key))
-}
-
-pub(crate) fn node<'a>(v: &'a Value, key: &str) -> &'a Value {
-    find(v, key).unwrap_or_else(|| panic!("no node {key} in {v:#}"))
-}
-
-pub(crate) fn by_name<'a>(v: &'a Value, name: &str) -> Option<&'a Value> {
-    if v.get("name").and_then(Value::as_str) == Some(name) {
-        return Some(v);
-    }
-    v.get("children")?
-        .as_array()?
-        .iter()
-        .find_map(|c| by_name(c, name))
-}
-
-pub(crate) fn field<'a>(n: &'a Value, name: &str) -> Option<&'a str> {
-    n.get(name).and_then(Value::as_str)
-}
-
-pub(crate) fn has(n: &Value, state: &str) -> bool {
-    n.get("states")
-        .and_then(Value::as_array)
-        .is_some_and(|a| a.iter().any(|s| s == state))
 }

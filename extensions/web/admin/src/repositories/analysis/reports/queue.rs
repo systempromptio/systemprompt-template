@@ -5,8 +5,10 @@
 use chrono::{DateTime, Utc};
 use sqlx::types::Json;
 
+use systemprompt::identifiers::AiRequestId;
+
 use super::{ReportDigestInputs, ReportFindings};
-use crate::repositories::AnalysisRepository;
+use crate::repositories::{AnalysisRepository, RepoError};
 
 /// One request as the console makes it.
 #[derive(Debug, Clone)]
@@ -60,16 +62,25 @@ impl AnalysisRepository {
     }
 
     // Why: the call's cost is settled by the gateway after the response returns,
-    // so it is read from ai_requests here; a later run may re-read it.
+    // so it is read from core's request log here; a later run may re-read it.
     pub async fn update_report_completion(
         &self,
         done: ReportCompletion<'_>,
-    ) -> Result<bool, sqlx::Error> {
+    ) -> Result<bool, RepoError> {
+        let cost = match done.ai_request_id {
+            Some(id) => self
+                .core
+                .ai_requests
+                .get_by_id(&AiRequestId::new(id))
+                .await?
+                .map(|r| r.accounting.cost_microdollars),
+            None => None,
+        };
         let result = sqlx::query!(
             r#"UPDATE analysis_reports
            SET status = 'generated', findings = $3, provider = $4, model = $5, ai_request_id = $6,
                input_tokens = $7, output_tokens = $8,
-               cost_microdollars = (SELECT r.cost_microdollars FROM ai_requests r WHERE r.id = $6),
+               cost_microdollars = $9,
                generated_at = clock_timestamp(), lease_token = NULL, lease_until = NULL,
                last_error = NULL, updated_at = clock_timestamp()
            WHERE id = $1 AND lease_token = $2"#,
@@ -80,7 +91,8 @@ impl AnalysisRepository {
             done.model,
             done.ai_request_id,
             done.input_tokens,
-            done.output_tokens
+            done.output_tokens,
+            cost
         )
         .execute(&self.pool)
         .await?;

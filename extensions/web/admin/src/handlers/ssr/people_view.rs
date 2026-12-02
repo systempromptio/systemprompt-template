@@ -5,6 +5,7 @@
 //! so the shaping lives here once. Only the group's tabbed Access editor and
 //! the two listing pages' header tiles are page-specific.
 
+use crate::error::AdminResult;
 use std::collections::{HashMap, HashSet};
 
 use chrono::{DateTime, Utc};
@@ -22,17 +23,6 @@ use crate::repositories::people_usage::{MemberUsageRow, ScopeUsageRow};
 
 pub(crate) const DIRECTORY_SOURCE: &str = "adfs";
 
-// Why: the pages render a partial screen rather than an error page when one
-// rollup fails, so every read here collapses to its empty shape and says so
-// in the log.
-pub(crate) fn or_default<T: Default, E: std::fmt::Display>(
-    what: &'static str,
-    result: Result<T, E>,
-) -> T {
-    result
-        .inspect_err(|e| tracing::warn!(error = %e, what, "people usage query failed"))
-        .unwrap_or_default()
-}
 
 // Why: A membership row from either container — the two tables carry identical
 // shapes, so the view borrows rather than owning a third copy of them.
@@ -233,13 +223,11 @@ pub(crate) fn mapping_rows(
 pub(crate) async fn addable_user_options(
     repos: &crate::repositories::AdminRepositories,
     existing: &HashSet<&str>,
-) -> Vec<crate::handlers::ssr::types::UserOptionView> {
-    repos
+) -> AdminResult<Vec<crate::handlers::ssr::types::UserOptionView>> {
+    Ok(repos
         .users
         .list_addable_users()
-        .await
-        .inspect_err(|e| tracing::warn!(error = %e, "addable user list failed"))
-        .unwrap_or_default()
+        .await?
         .into_iter()
         .filter(|row| !existing.contains(row.id.as_str()))
         .map(|row| crate::handlers::ssr::types::UserOptionView {
@@ -248,5 +236,5 @@ pub(crate) async fn addable_user_options(
                 .map_or_else(|| row.email.clone(), |n| format!("{n} ({})", row.email)),
             user_id: UserId::new(row.id),
         })
-        .collect()
+        .collect())
 }

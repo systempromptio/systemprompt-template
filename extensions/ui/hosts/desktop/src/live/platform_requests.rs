@@ -8,19 +8,21 @@
 //! window's own `Tx` or handle.
 
 use std::path::PathBuf;
-use std::sync::{Arc, LazyLock, Mutex, PoisonError};
+use std::sync::{Arc, PoisonError};
 
 use systemprompt_engine::store::SessionId;
-use systemprompt_ui_views::components::theme::rune::{Key, KeyEvent, Tx};
+use systemprompt_ui_views::components::theme::rune::{
+    FileDialogError, FileDialogResult, Key, KeyEvent, Tx,
+};
 
 use super::runner::{ServiceLink, settle};
 use super::{Effect, Event, LiveApp};
 use crate::platform::file_drop::{DropUpload, FileDrop};
 use crate::platform::folder_picker::{self, FolderRequest};
 use crate::platform::full_screen::{self, Present, PresentEnd, PresentKey};
-use crate::platform::keep_awake::{AwakeAsk, Hold, KeepAwake};
+use crate::platform::keep_awake::{AwakeAsk, KeepAwake};
 use crate::platform::notify_click::{ClickStep, Notice, route};
-use crate::platform::save_dialog::{self, SaveOutcome, SaveRequest};
+use crate::platform::save_dialog::{self, SaveError, SaveRequest};
 
 // Why: the keep-awake lease Present takes, beside the runs' own ids.
 const PRESENT_LEASE: &str = "present";
@@ -40,20 +42,18 @@ pub enum PlatformEffect {
 }
 
 /// How a save ended.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone)]
 pub enum SaveEnd {
     Saved(PathBuf),
     Cancelled,
-    Failed(String),
+    Failed(SaveError),
 }
 
 /// What the system reports back.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone)]
 pub enum PlatformEvent {
     Saved(SaveEnd),
-    // Why: a folder, `None` when the person closed the dialog, or why no
-    // dialog could show.
-    FolderChosen(Result<Option<PathBuf>, String>),
+    FolderChosen(Result<Option<PathBuf>, FileDialogError>),
     FilesDropped(Vec<PathBuf>),
     FullScreenChanged(bool),
     NoticeClicked(Notice),
@@ -61,7 +61,7 @@ pub enum PlatformEvent {
 
 /// The platform requests' state: full screen, Present, the keep-awake
 /// leases, and the last answers the views read.
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
+#[derive(Debug, Clone, Default)]
 pub struct PlatformState {
     pub full_screen: bool,
     pub present: Option<Present>,
@@ -69,7 +69,7 @@ pub struct PlatformState {
     pub saving: bool,
     pub saved: Option<SaveEnd>,
     pub choosing: bool,
-    pub folder: Option<Result<Option<PathBuf>, String>>,
+    pub folder: Option<Result<Option<PathBuf>, FileDialogError>>,
     pub drop: FileDrop,
     pub upload: Option<DropUpload>,
 }
@@ -165,8 +165,8 @@ pub fn escape(app: &mut LiveApp, ev: &KeyEvent) -> bool {
 pub fn on_platform(app: &mut LiveApp, event: PlatformEvent) {
     match event {
         PlatformEvent::Saved(end) => {
-            if let SaveEnd::Failed(reason) = &end {
-                tracing::warn!(%reason, "the document was not saved");
+            if let SaveEnd::Failed(error) = &end {
+                tracing::warn!(%error, "the document was not saved");
             }
             app.platform.saving = false;
             app.platform.saved = Some(end);
@@ -225,8 +225,6 @@ fn open_run(app: &mut LiveApp, run: &str) {
     }
 }
 
-static HOLD: LazyLock<Mutex<Hold>> = LazyLock::new(|| Mutex::new(Hold::default()));
-
 fn post(link: &'static ServiceLink, event: PlatformEvent) {
     link.post(Event::Platform(event));
 }
@@ -236,20 +234,20 @@ fn heard(app: &mut LiveApp, event: PlatformEvent) {
     settle(app);
 }
 
-fn saved(link: &'static ServiceLink, outcome: SaveOutcome, bytes: Arc<[u8]>) {
-    match outcome {
-        SaveOutcome::Chosen(path) => {
+fn saved(link: &'static ServiceLink, result: FileDialogResult, bytes: Arc<[u8]>) {
+    match result {
+        Ok(Some(path)) => {
             link.runtime.spawn_blocking(move || {
                 let end = match save_dialog::write(&path, &bytes) {
                     Ok(()) => SaveEnd::Saved(path),
-                    Err(error) => SaveEnd::Failed(error.to_string()),
+                    Err(error) => SaveEnd::Failed(error),
                 };
                 post(link, PlatformEvent::Saved(end));
             });
         },
-        SaveOutcome::Closed => post(link, PlatformEvent::Saved(SaveEnd::Cancelled)),
-        SaveOutcome::Unavailable(reason) => {
-            post(link, PlatformEvent::Saved(SaveEnd::Failed(reason)));
+        Ok(None) => post(link, PlatformEvent::Saved(SaveEnd::Cancelled)),
+        Err(error) => {
+            post(link, PlatformEvent::Saved(SaveEnd::Failed(error.into())));
         },
     }
 }
@@ -276,8 +274,8 @@ pub fn run(link: &'static ServiceLink, effect: PlatformEffect) {
         },
         PlatformEffect::ChooseFolder(request) => {
             link.handle.update(move |_: &mut LiveApp, tx: &mut Tx| {
-                folder_picker::ask(tx, &request, |app: &mut LiveApp, outcome, _: &mut Tx| {
-                    heard(app, PlatformEvent::FolderChosen(outcome.into_result()));
+                folder_picker::ask(tx, &request, |app: &mut LiveApp, result, _: &mut Tx| {
+                    heard(app, PlatformEvent::FolderChosen(result));
                 });
             });
         },
@@ -287,7 +285,7 @@ pub fn run(link: &'static ServiceLink, effect: PlatformEffect) {
             });
         },
         PlatformEffect::KeepAwake(awake) => {
-            let mut hold = HOLD.lock().unwrap_or_else(PoisonError::into_inner);
+            let mut hold = link.hold.lock().unwrap_or_else(PoisonError::into_inner);
             if let Err(error) = hold.apply(awake) {
                 tracing::warn!(%error, "the computer could not be kept awake");
             }

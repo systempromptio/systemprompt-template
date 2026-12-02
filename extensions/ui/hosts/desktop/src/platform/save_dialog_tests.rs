@@ -3,8 +3,6 @@
 
 use std::path::PathBuf;
 
-use systemprompt_ui_views::components::theme::rune::FileDialogError;
-
 use super::*;
 
 fn request(name: &str) -> SaveRequest {
@@ -41,20 +39,6 @@ fn a_name_without_an_extension_is_offered_unfiltered() {
     assert_eq!(
         options(&request("README")).filters,
         Vec::<(String, Vec<String>)>::new()
-    );
-}
-
-#[test]
-fn each_answer_of_the_dialog_reads_as_an_outcome() {
-    let chosen = PathBuf::from("/home/ana/page.html");
-    assert_eq!(
-        outcome(Ok(Some(chosen.clone()))),
-        SaveOutcome::Chosen(chosen)
-    );
-    assert_eq!(outcome(Ok(None)), SaveOutcome::Closed);
-    assert_eq!(
-        outcome(Err(FileDialogError("no portal".to_owned()))),
-        SaveOutcome::Unavailable("no portal".to_owned())
     );
 }
 

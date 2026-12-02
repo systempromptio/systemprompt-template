@@ -16,7 +16,6 @@ pub(crate) use say::{
 };
 
 systemprompt_ui_components::catalogue_keys! {
-    /// A word or sentence the Brain page draws.
     pub(crate) enum BrainWords {
         Brain,
         Facts,

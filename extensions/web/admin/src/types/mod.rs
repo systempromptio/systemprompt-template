@@ -82,7 +82,7 @@ impl IdQuery {
 
 #[derive(Debug, Clone, serde::Serialize)]
 pub struct MarketplaceContext {
-    pub user_id: systemprompt_web_shared::UserId,
+    pub user_id: systemprompt::identifiers::UserId,
     pub site_url: String,
     pub total_plugins: usize,
     pub total_skills: usize,

@@ -3,7 +3,7 @@
 //! yield the same string that went in, so wrapping a value never changes what
 //! a query or a template sees.
 
-use systemprompt_web_shared::{GroupId, ProjectId};
+use systemprompt_web_admin::ids::{GroupId, ProjectId};
 
 #[test]
 fn group_id_round_trips_through_every_accessor() {

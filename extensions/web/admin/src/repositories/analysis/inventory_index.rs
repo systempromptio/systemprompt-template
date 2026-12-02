@@ -157,12 +157,18 @@ impl AnalysisRepository {
         env: &AdminEnv,
         manifests: &[MarketplaceConfigSummary],
     ) -> Result<MarketplaceAudience, RepoError> {
-        let members = sqlx::query_as!(
-            MembershipRow,
-            r#"SELECT id AS "user_id!: UserId", roles AS "roles!: Vec<String>" FROM users WHERE NOT ('anonymous' = ANY(roles)) ORDER BY id"#
-        )
-    .fetch_all(&self.pool)
-    .await?;
+        let mut members: Vec<MembershipRow> = self
+            .core
+            .users
+            .list_all()
+            .await?
+            .into_iter()
+            .map(|u| MembershipRow {
+                user_id: u.id,
+                roles: u.roles,
+            })
+            .collect();
+        members.sort_by(|a, b| a.user_id.as_str().cmp(b.user_id.as_str()));
         let subjects = gather_subjects(env, members).await?;
         let sections: Vec<SectionInput> = vec![(
             MARKETPLACE_ENTITY.to_owned(),
@@ -212,7 +218,7 @@ async fn gather_subjects(
             set.spawn(async move { user_subject(&env, &user_id, roles).await });
         }
         while let Some(joined) = set.join_next().await {
-            let subject = joined.map_err(|e| sqlx::Error::Protocol(e.to_string()))??;
+            let subject = joined.map_err(RepoError::Join)??;
             subjects.push(subject);
         }
     }

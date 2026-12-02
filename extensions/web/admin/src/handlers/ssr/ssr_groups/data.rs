@@ -7,6 +7,7 @@
 //! a rule table happens to mention.
 
 use crate::env::AdminEnv;
+use crate::error::AdminResult;
 
 use std::collections::HashMap;
 
@@ -30,13 +31,8 @@ pub(super) async fn load_listing(
     env: &AdminEnv,
     repos: &AdminRepositories,
     window_days: i32,
-) -> Listing {
-    let loaded: Vec<GroupUsageRow> = repos
-        .groups
-        .list_groups_with_usage(window_days)
-        .await
-        .inspect_err(|e| tracing::warn!(error = %e, "group usage listing failed"))
-        .unwrap_or_default();
+) -> AdminResult<Listing> {
+    let loaded: Vec<GroupUsageRow> = repos.groups.list_groups_with_usage(window_days).await?;
 
     // Why: the remainder arrives as a row of the same partition, so it is
     // split out here rather than queried separately — which is what keeps the
@@ -45,8 +41,8 @@ pub(super) async fn load_listing(
         loaded.into_iter().partition(|g| g.id == UNATTRIBUTED_ROW);
     let remainder = remainder.into_iter().next();
 
-    let marketplaces = load_group_marketplaces(env, repos, &groups).await;
-    let unkeyed_people = count_unkeyed_people(repos).await;
+    let marketplaces = load_group_marketplaces(env, repos, &groups).await?;
+    let unkeyed_people = count_unkeyed_people(repos).await?;
     let remainder_requests = remainder.as_ref().map_or(0, |r| r.requests);
     let instance_requests: i64 =
         groups.iter().map(|g| g.requests).sum::<i64>() + remainder_requests;
@@ -83,7 +79,7 @@ pub(super) async fn load_listing(
         })
         .collect();
 
-    Listing {
+    Ok(Listing {
         unattributed: UnattributedRowView {
             requests: remainder_requests,
             tokens: remainder.as_ref().map_or(0, |r| r.tokens),
@@ -93,7 +89,7 @@ pub(super) async fn load_listing(
         },
         unkeyed_people,
         rows,
-    }
+    })
 }
 
 // Why: the cell shows the whole word and the title says what it means for
@@ -136,13 +132,8 @@ fn source_display(label: &str) -> &'static str {
 // unattributed bucket and every group looks cheaper than it is. The number is
 // on the page because the fix — recomputing the keys — is a button beside it,
 // and an operator cannot know to press it from a total that merely looks low.
-async fn count_unkeyed_people(repos: &AdminRepositories) -> i64 {
-    repos
-        .scope
-        .count_unkeyed_people()
-        .await
-        .inspect_err(|e| tracing::warn!(error = %e, "unkeyed people count failed"))
-        .unwrap_or_default()
+async fn count_unkeyed_people(repos: &AdminRepositories) -> AdminResult<i64> {
+    Ok(repos.scope.count_unkeyed_people().await?)
 }
 
 // Why: Every group's allowed marketplaces, resolved one subject at a time.
@@ -153,13 +144,13 @@ async fn load_group_marketplaces(
     env: &AdminEnv,
     repos: &AdminRepositories,
     groups: &[GroupUsageRow],
-) -> HashMap<String, Vec<MemberSetChipView>> {
+) -> AdminResult<HashMap<String, Vec<MemberSetChipView>>> {
     let section: Vec<(String, String, Option<String>)> = load_marketplaces(env)
         .into_iter()
         .map(|m| (m.id.to_string(), m.name, None))
         .collect();
     if section.is_empty() {
-        return HashMap::new();
+        return Ok(HashMap::new());
     }
 
     let subjects: Vec<_> = groups
@@ -170,10 +161,8 @@ async fn load_group_marketplaces(
     let matrices = repos
         .users
         .resolve_subject_matrices(env, &subjects, &sections)
-        .await
-        .inspect_err(|e| tracing::warn!(error = %e, "group marketplace resolve failed"))
-        .unwrap_or_default();
-    groups
+        .await?;
+    Ok(groups
         .iter()
         .zip(matrices)
         .map(|(group, matrix)| {
@@ -188,5 +177,5 @@ async fn load_group_marketplaces(
                 .collect();
             (group.id.clone(), chips)
         })
-        .collect()
+        .collect())
 }

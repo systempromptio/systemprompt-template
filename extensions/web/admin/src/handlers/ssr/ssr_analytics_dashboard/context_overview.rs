@@ -4,6 +4,7 @@
 //!
 //! Split from `context.rs` at the 300-line ceiling.
 
+use crate::handlers::ssr::types::TabLinkView;
 use serde::Serialize;
 
 use systemprompt::identifiers::UserId;
@@ -65,40 +66,13 @@ pub(super) struct SessionCostsView {
     pub max_context_display: String,
 }
 
-#[derive(Debug, Serialize)]
-pub(super) struct DashboardTimeRange {
-    pub preset: String,
-    pub from: String,
-    pub to: String,
-    pub base_url: &'static str,
-    pub query: String,
-    // Why: carried from `TimeRange::rejected_bounds`; the shared
-    // `components/time-range` partial raises its notice on this, and the
-    // dashboard is the page most likely to be reached by a pasted link
-    // carrying someone else's window.
-    pub rejected: bool,
-}
-
-#[derive(Debug, Serialize)]
-pub(super) struct DashboardTabLink {
-    pub slug: &'static str,
-    pub label: &'static str,
-    pub href: String,
-    pub is_active: bool,
-}
 
 #[derive(Debug, Serialize)]
 pub(super) struct FiltersView {
     pub scope: ScopeFilterView,
-    pub bucket_links: Vec<BucketLinkView>,
+    pub bucket_links: Vec<TabLinkView>,
 }
 
-#[derive(Debug, Serialize)]
-pub(super) struct BucketLinkView {
-    pub label: &'static str,
-    pub href: String,
-    pub is_active: bool,
-}
 
 #[derive(Debug, Serialize)]
 pub(super) struct ScopeChipView {
@@ -136,16 +110,10 @@ pub(super) struct LeaderboardView {
     pub sorted_key: &'static str,
     pub rows: Vec<LeaderRowView>,
     pub has_rows: bool,
-    pub sort_links: Vec<SortLinkView>,
+    pub sort_links: Vec<TabLinkView>,
     pub pagination: Pagination,
 }
 
-#[derive(Debug, Serialize)]
-pub(super) struct SortLinkView {
-    pub label: &'static str,
-    pub href: String,
-    pub is_active: bool,
-}
 
 #[derive(Debug, Serialize)]
 pub(super) struct LeaderRowView {

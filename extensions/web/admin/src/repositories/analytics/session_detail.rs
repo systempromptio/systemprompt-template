@@ -2,19 +2,24 @@
 //!
 //! A session groups every AI request, context, and trace produced by a single
 //! interactive run. This module assembles the header row from
-//! `plugin_session_summaries` (when present) plus an `ai_requests` rollup, and
+//! `plugin_session_summaries` (when present) plus core's request rollup, and
 //! returns the contexts/traces/requests that belong to the session.
 //!
 //! Three id shapes reach `/admin/sessions/{id}` and all resolve here: the
 //! gateway's own `sess_…` id (`ai_requests.session_id`), the Claude Code
 //! session uuid (`ai_requests.client_session_id`, which is also
 //! `plugin_session_summaries.session_id`), and a hook-only session that never
-//! produced gateway traffic. Every read matches `session_id OR
+//! produced gateway traffic. Core's request filter matches `session_id OR
 //! client_session_id`, so one page answers whichever id the link carried.
 
-use crate::repositories::AnalyticsRepository;
+use std::collections::HashMap;
+
 use chrono::{DateTime, Utc};
+use systemprompt::ai::repository::{AiRequestDimension, AiRequestFilter};
 use systemprompt::identifiers::{AiRequestId, ContextId, PluginId, SessionId, TraceId, UserId};
+
+use super::ALL_GROUPS;
+use crate::repositories::{AnalyticsRepository, RepoError};
 
 #[derive(Debug, Clone)]
 pub struct SessionHeader {
@@ -80,174 +85,227 @@ pub struct SessionRequestRow {
     pub created_at: DateTime<Utc>,
 }
 
+const SESSION_ROWS: i64 = 200;
+
+fn in_session(session_id: &SessionId) -> AiRequestFilter {
+    AiRequestFilter {
+        session_id: Some(session_id.clone()),
+        ..AiRequestFilter::default()
+    }
+}
+
 impl AnalyticsRepository {
     pub async fn find_session_header(
         &self,
         session_id: &SessionId,
-    ) -> Result<Option<SessionHeader>, sqlx::Error> {
-        sqlx::query_as!(
-            SessionHeader,
-            r#"
-        SELECT
-            $1::text                             AS "session_id!: SessionId",
-            COALESCE(s.user_id, r.user_id)       AS "user_id?: UserId",
-            u.display_name                       AS "display_name?",
-            ARRAY(SELECT ug.group_id FROM user_groups ug
-                   WHERE ug.user_id = u.id)          AS "groups!: Vec<String>",
-            COALESCE(s.started_at, r.first_seen) AS "started_at?",
-            -- A hook session that never wrote an `ended_at` still has a last
-            -- activity: the moment it started. Falling through to NULL made
-            -- the field, and the duration derived from it, read as unknown.
-            GREATEST(r.last_seen, COALESCE(s.ended_at, s.started_at))
-                                                 AS "last_activity_at?",
-            s.status                             AS "status?",
-            COALESCE(s.model, r.model)           AS "model?",
-            s.plugin_id                          AS "plugin_id?: PluginId",
-            s.ai_title                           AS "ai_title?"
-        FROM (
-            SELECT
-                COUNT(*)::bigint AS request_count,
-                MAX(user_id) AS user_id,
-                MIN(created_at) AS first_seen,
-                MAX(created_at) AS last_seen,
-                (ARRAY_AGG(model ORDER BY created_at DESC)
-                    FILTER (WHERE model IS NOT NULL))[1] AS model
-            FROM ai_requests
-            WHERE session_id = $1 OR client_session_id = $1
-        ) r
-        LEFT JOIN plugin_session_summaries s ON s.session_id = $1
-        LEFT JOIN users u ON u.id = COALESCE(s.user_id, r.user_id)
-        WHERE r.request_count > 0 OR s.session_id IS NOT NULL
-        LIMIT 1
-        "#,
+    ) -> Result<Option<SessionHeader>, RepoError> {
+        let filter = in_session(session_id);
+        let requests = &self.core.requests;
+        let totals = requests.totals(&filter).await?;
+        let latest = requests.list(&filter, 1, 0).await?.pop();
+        let model = requests
+            .aggregate(&filter, Some(AiRequestDimension::Model), None, ALL_GROUPS)
+            .await?
+            .into_iter()
+            .filter(|g| g.key != "unrouted")
+            .max_by_key(|g| g.last_at)
+            .map(|g| g.key);
+        let summary = sqlx::query!(
+            r#"SELECT user_id, started_at, ended_at, status, model, plugin_id AS "plugin_id: PluginId", ai_title
+             FROM plugin_session_summaries WHERE session_id = $1 LIMIT 1"#,
             session_id.as_str()
         )
         .fetch_optional(&self.pool)
-        .await
+        .await?;
+        if totals.requests == 0 && summary.is_none() {
+            return Ok(None);
+        }
+        let user_id = summary
+            .as_ref()
+            .map(|s| UserId::new(&s.user_id))
+            .or_else(|| latest.map(|r| r.user_id));
+        let (display_name, groups) = match &user_id {
+            Some(id) => (
+                self.core
+                    .users_by_id(std::slice::from_ref(id))
+                    .await?
+                    .remove(id)
+                    .and_then(|u| u.display_name),
+                sqlx::query_scalar!(
+                    r#"SELECT group_id AS "group_id!" FROM user_groups_of($2) WHERE user_id = $1"#,
+                    id.as_str(),
+                    &self.core.person_ids(Some(std::slice::from_ref(id))).await?
+                )
+                .fetch_all(&self.pool)
+                .await?,
+            ),
+            None => (None, Vec::new()),
+        };
+        let hook_last = summary.as_ref().and_then(|s| s.ended_at.or(s.started_at));
+        Ok(Some(SessionHeader {
+            session_id: session_id.clone(),
+            user_id,
+            display_name,
+            groups,
+            started_at: summary
+                .as_ref()
+                .and_then(|s| s.started_at)
+                .or(totals.first_at),
+            last_activity_at: totals.last_at.max(hook_last),
+            status: summary.as_ref().and_then(|s| s.status.clone()),
+            model: summary.as_ref().and_then(|s| s.model.clone()).or(model),
+            plugin_id: summary.as_ref().and_then(|s| s.plugin_id.clone()),
+            ai_title: summary.and_then(|s| s.ai_title),
+        }))
     }
 
-    pub async fn get_session_kpis(
-        &self,
-        session_id: &SessionId,
-    ) -> Result<SessionKpis, sqlx::Error> {
-        let row = sqlx::query!(
-            r#"
-        SELECT
-            COUNT(*)::bigint                                   AS "request_count!",
-            COUNT(DISTINCT context_id)::bigint                 AS "context_count!",
-            COUNT(DISTINCT trace_id)::bigint                   AS "trace_count!",
-            COUNT(*) FILTER (WHERE status = 'failed')::bigint  AS "error_count!",
-            COALESCE(SUM(input_tokens), 0)::bigint             AS "total_input_tokens!",
-            COALESCE(SUM(output_tokens), 0)::bigint            AS "total_output_tokens!",
-            COALESCE(SUM(cost_microdollars), 0)::bigint        AS "total_cost_microdollars!"
-        FROM ai_requests
-        WHERE session_id = $1 OR client_session_id = $1
-        "#,
-            session_id.as_str()
-        )
-        .fetch_one(&self.pool)
-        .await?;
+    pub async fn get_session_kpis(&self, session_id: &SessionId) -> Result<SessionKpis, RepoError> {
+        let totals = self.core.requests.totals(&in_session(session_id)).await?;
         Ok(SessionKpis {
-            request_count: row.request_count,
-            context_count: row.context_count,
-            trace_count: row.trace_count,
-            error_count: row.error_count,
-            total_input_tokens: row.total_input_tokens,
-            total_output_tokens: row.total_output_tokens,
-            total_cost_microdollars: row.total_cost_microdollars,
+            request_count: totals.requests,
+            context_count: totals.distinct_contexts,
+            trace_count: totals.distinct_traces,
+            error_count: totals.errors,
+            total_input_tokens: totals.input_tokens,
+            total_output_tokens: totals.output_tokens,
+            total_cost_microdollars: totals.cost_microdollars,
         })
     }
 
     pub async fn list_session_contexts(
         &self,
         session_id: &SessionId,
-    ) -> Result<Vec<SessionContextRow>, sqlx::Error> {
+    ) -> Result<Vec<SessionContextRow>, RepoError> {
         let legacy = ContextId::legacy_context_row();
-        sqlx::query_as!(
-            SessionContextRow,
-            r#"
-        SELECT
-            r.context_id                         AS "context_id!: ContextId",
-            c.name                               AS "name?",
-            conversation_title(r.context_id, cr.client_session_id)
-                                                 AS "title!",
-            COALESCE(cr.turn_count, 0)::bigint   AS "turn_count!",
-            COUNT(*)::bigint                     AS "request_count!",
-            MAX(r.created_at)                    AS "last_request_at?",
-            MAX(r.model)                         AS "model?",
-            COALESCE(SUM(r.input_tokens), 0)::bigint     AS "total_input_tokens!",
-            COALESCE(SUM(r.output_tokens), 0)::bigint    AS "total_output_tokens!",
-            COALESCE(SUM(r.cost_microdollars), 0)::bigint AS "cost_microdollars!",
-            COUNT(*) FILTER (WHERE r.status = 'failed')::bigint AS "error_count!"
-        FROM ai_requests r
-        LEFT JOIN user_contexts c ON c.context_id = r.context_id
-        LEFT JOIN conversation_metrics_for(ARRAY(
-            SELECT DISTINCT context_id::text FROM ai_requests
-            WHERE session_id = $1 OR client_session_id = $1
-        )) cr ON cr.context_id = r.context_id
-        WHERE (r.session_id = $1 OR r.client_session_id = $1) AND r.context_id <> $2
-        GROUP BY r.context_id, c.name, cr.client_session_id, cr.turn_count
-        ORDER BY MAX(r.created_at) DESC
-        LIMIT 200
-        "#,
-            session_id.as_str(),
-            legacy.as_str()
+        let filter = in_session(session_id);
+        let requests = &self.core.requests;
+        let groups: Vec<_> = requests
+            .aggregate(&filter, Some(AiRequestDimension::Context), None, ALL_GROUPS)
+            .await?
+            .into_iter()
+            .filter(|g| g.key != legacy.as_str())
+            .collect();
+        let mut models: HashMap<String, String> = HashMap::new();
+        for g in requests
+            .aggregate(
+                &filter,
+                Some(AiRequestDimension::Context),
+                Some(AiRequestDimension::Model),
+                ALL_GROUPS,
+            )
+            .await?
+            .into_iter()
+            .filter(|g| g.sub_key != "unrouted")
+        {
+            let slot = models.entry(g.key).or_default();
+            if *slot < g.sub_key {
+                *slot = g.sub_key;
+            }
+        }
+        let ids: Vec<String> = groups.iter().map(|g| g.key.clone()).collect();
+        let titles: HashMap<String, (String, i64)> = sqlx::query!(
+            r#"SELECT c AS "context_id!",
+                  conversation_title(c, m.client_session_id) AS "title!",
+                  COALESCE(m.turn_count, 0)::bigint AS "turn_count!"
+             FROM UNNEST($1::text[]) AS c
+             LEFT JOIN conversation_metrics_for($1::text[]) m ON m.context_id = c"#,
+            &ids
         )
         .fetch_all(&self.pool)
-        .await
+        .await?
+        .into_iter()
+        .map(|r| (r.context_id, (r.title, r.turn_count)))
+        .collect();
+        let names = self.context_names(&ids).await?;
+        let mut rows: Vec<SessionContextRow> = groups
+            .into_iter()
+            .filter_map(|g| {
+                let (title, turn_count) = titles.get(&g.key).cloned().unwrap_or_default();
+                Some(SessionContextRow {
+                    name: names.get(&g.key).cloned(),
+                    model: models.get(&g.key).cloned(),
+                    context_id: ContextId::try_new(g.key).ok()?,
+                    title,
+                    turn_count,
+                    request_count: g.requests,
+                    last_request_at: g.last_at,
+                    total_input_tokens: g.input_tokens,
+                    total_output_tokens: g.output_tokens,
+                    cost_microdollars: g.cost_microdollars,
+                    error_count: g.errors,
+                })
+            })
+            .collect();
+        rows.sort_by_key(|r| std::cmp::Reverse(r.last_request_at));
+        rows.truncate(usize::try_from(SESSION_ROWS).unwrap_or(0));
+        Ok(rows)
+    }
+
+    async fn context_names(&self, ids: &[String]) -> Result<HashMap<String, String>, RepoError> {
+        let ids: Vec<ContextId> = ids
+            .iter()
+            .filter_map(|id| ContextId::try_new(id).ok())
+            .collect();
+        Ok(self
+            .core
+            .contexts
+            .list_records(&ids)
+            .await?
+            .into_iter()
+            .map(|c| (c.context_id.to_string(), c.name))
+            .collect())
     }
 
     pub async fn list_session_traces(
         &self,
         session_id: &SessionId,
-    ) -> Result<Vec<SessionTraceRow>, sqlx::Error> {
-        sqlx::query_as!(
-            SessionTraceRow,
-            r#"
-        SELECT
-            trace_id                                            AS "trace_id!: TraceId",
-            COUNT(*)::bigint                                    AS "request_count!",
-            MIN(created_at)                                     AS "started_at?",
-            MAX(COALESCE(completed_at, created_at))             AS "ended_at?",
-            COUNT(*) FILTER (WHERE status = 'failed')::bigint   AS "error_count!"
-        FROM ai_requests
-        WHERE (session_id = $1 OR client_session_id = $1) AND trace_id IS NOT NULL
-        GROUP BY trace_id
-        ORDER BY MIN(created_at) DESC
-        LIMIT 200
-        "#,
-            session_id.as_str()
-        )
-        .fetch_all(&self.pool)
-        .await
+    ) -> Result<Vec<SessionTraceRow>, RepoError> {
+        let mut rows: Vec<SessionTraceRow> = self
+            .core
+            .requests
+            .aggregate(
+                &in_session(session_id),
+                Some(AiRequestDimension::Trace),
+                None,
+                ALL_GROUPS,
+            )
+            .await?
+            .into_iter()
+            .filter(|g| !g.key.is_empty())
+            .map(|g| SessionTraceRow {
+                trace_id: TraceId::new(g.key),
+                request_count: g.requests,
+                started_at: g.first_at,
+                ended_at: g.last_at,
+                error_count: g.errors,
+            })
+            .collect();
+        rows.sort_by_key(|r| std::cmp::Reverse(r.started_at));
+        rows.truncate(usize::try_from(SESSION_ROWS).unwrap_or(0));
+        Ok(rows)
     }
 
     pub async fn list_session_requests(
         &self,
         session_id: &SessionId,
-    ) -> Result<Vec<SessionRequestRow>, sqlx::Error> {
+    ) -> Result<Vec<SessionRequestRow>, RepoError> {
         let legacy = ContextId::legacy_context_row();
-        sqlx::query_as!(
-            SessionRequestRow,
-            r#"
-        SELECT
-            id                                  AS "id!: AiRequestId",
-            NULLIF(context_id, $2)              AS "context_id?: ContextId",
-            trace_id                            AS "trace_id?: TraceId",
-            model                               AS "model?",
-            status                              AS "status!",
-            latency_ms                          AS "latency_ms?",
-            cost_microdollars                   AS "cost_microdollars!",
-            created_at                          AS "created_at!"
-        FROM ai_requests
-        WHERE session_id = $1 OR client_session_id = $1
-        ORDER BY created_at DESC
-        LIMIT 200
-        "#,
-            session_id.as_str(),
-            legacy.as_str()
-        )
-        .fetch_all(&self.pool)
-        .await
+        Ok(self
+            .core
+            .requests
+            .list(&in_session(session_id), SESSION_ROWS, 0)
+            .await?
+            .into_iter()
+            .map(|r| SessionRequestRow {
+                id: r.id,
+                context_id: (r.context_id != legacy).then_some(r.context_id),
+                trace_id: r.trace_id,
+                model: r.model,
+                status: r.status.as_str().to_owned(),
+                latency_ms: r.latency_ms,
+                cost_microdollars: r.cost_microdollars,
+                created_at: r.created_at,
+            })
+            .collect())
     }
 }

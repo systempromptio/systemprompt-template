@@ -10,8 +10,8 @@
 -- row is live when
 --     revoked_at IS NULL AND valid_from <= now()
 --     AND (valid_until IS NULL OR valid_until > now())
--- and every resolver reads through that predicate — the `user_groups` and
--- `user_projects` views below carry it so consumers inherit it.
+-- and every resolver reads through that predicate — `user_groups_of` and the
+-- `user_projects` view below carry it so consumers inherit it.
 
 CREATE TABLE IF NOT EXISTS groups (
     id TEXT PRIMARY KEY CHECK (id ~ '^[a-z0-9][a-z0-9_-]{0,63}$'),
@@ -105,18 +105,20 @@ CREATE TABLE IF NOT EXISTS user_manual_roles (
 CREATE INDEX IF NOT EXISTS idx_user_manual_roles_valid_until ON user_manual_roles(valid_until)
     WHERE valid_until IS NOT NULL;
 
-CREATE OR REPLACE VIEW user_groups AS
+-- Each live group membership, and `unassigned` for every person given who
+-- holds none. Core owns the users table, so the caller passes its people in.
+CREATE OR REPLACE FUNCTION user_groups_of(people TEXT[])
+RETURNS TABLE (user_id TEXT, group_id TEXT) LANGUAGE sql STABLE AS $
 SELECT DISTINCT gm.user_id, gm.group_id FROM group_members gm
 WHERE gm.revoked_at IS NULL AND gm.valid_from <= CURRENT_TIMESTAMP
   AND (gm.valid_until IS NULL OR gm.valid_until > CURRENT_TIMESTAMP)
 UNION ALL
-SELECT u.id AS user_id, 'unassigned' AS group_id
-FROM users u
-WHERE NOT ('anonymous' = ANY(u.roles))
-  AND NOT EXISTS (
-      SELECT 1 FROM group_members gm WHERE gm.user_id = u.id
-        AND gm.revoked_at IS NULL AND gm.valid_from <= CURRENT_TIMESTAMP
-        AND (gm.valid_until IS NULL OR gm.valid_until > CURRENT_TIMESTAMP));
+SELECT p.id, 'unassigned' FROM unnest(people) AS p(id)
+WHERE NOT EXISTS (
+    SELECT 1 FROM group_members gm WHERE gm.user_id = p.id
+      AND gm.revoked_at IS NULL AND gm.valid_from <= CURRENT_TIMESTAMP
+      AND (gm.valid_until IS NULL OR gm.valid_until > CURRENT_TIMESTAMP))
+$;
 
 CREATE OR REPLACE VIEW user_projects AS
 SELECT DISTINCT pm.user_id, pm.project_id FROM project_members pm

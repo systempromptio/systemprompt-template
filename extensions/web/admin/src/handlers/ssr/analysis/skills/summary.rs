@@ -1,10 +1,11 @@
 //! The Overview's KPI strip and the unused-skills list under the table —
 //! each computed over the rows the scope admitted.
 
+use crate::handlers::ssr::types::KpiTile;
 use chrono::NaiveDate;
 
 use super::rows::spark_values;
-use super::views::{SkillsKpiView, UnusedSkillView};
+use super::views::UnusedSkillView;
 use crate::handlers::ssr::analysis::tone::{
     completion_tone, error_rate_tone, percent, score_display,
 };
@@ -88,19 +89,19 @@ fn tile(
     note: String,
     tone: &'static str,
     hint: &'static str,
-) -> SkillsKpiView {
-    SkillsKpiView {
+) -> KpiTile {
+    KpiTile {
         label: head.0,
         icon: head.1,
         value,
         note,
         tone,
         hint,
-        spark: sparkline_toned(&[], tone, String::new()),
+        spark: Some(sparkline_toned(&[], tone, String::new())),
     }
 }
 
-fn adoption_tiles(rows: &[SkillFactRow], g: &Figures) -> Vec<SkillsKpiView> {
+fn adoption_tiles(rows: &[SkillFactRow], g: &Figures) -> Vec<KpiTile> {
     let sum = |f: fn(&SkillFactRow) -> i64| rows.iter().map(f).sum::<i64>();
     let outside = g.installed - g.installed_entitled;
     let mut tiles = vec![
@@ -153,12 +154,16 @@ fn adoption_tiles(rows: &[SkillFactRow], g: &Figures) -> Vec<SkillsKpiView> {
         ),
     ];
     if let Some(head) = tiles.first_mut() {
-        head.spark = sparkline_toned(&g.spark_sum, head.tone, "Invocations per day".to_owned());
+        head.spark = Some(sparkline_toned(
+            &g.spark_sum,
+            head.tone,
+            "Invocations per day".to_owned(),
+        ));
     }
     tiles
 }
 
-fn spend_tiles(rows: &[SkillFactRow], g: &Figures) -> Vec<SkillsKpiView> {
+fn spend_tiles(rows: &[SkillFactRow], g: &Figures) -> Vec<KpiTile> {
     let sum = |f: fn(&SkillFactRow) -> i64| rows.iter().map(f).sum::<i64>();
     vec![
         tile(
@@ -194,7 +199,7 @@ pub(super) fn kpis(
     audience: &MarketplaceAudience,
     marketplace: Option<&str>,
     today: NaiveDate,
-) -> Vec<SkillsKpiView> {
+) -> Vec<KpiTile> {
     let figures = Figures::new(rows, adoption, audience, marketplace, today);
     let mut tiles = adoption_tiles(rows, &figures);
     tiles.extend(spend_tiles(rows, &figures));

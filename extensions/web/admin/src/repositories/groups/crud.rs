@@ -5,7 +5,7 @@
 //! answers with a 409 a handler can return, the trigger is the backstop for
 //! anything that bypasses this path.
 
-use systemprompt_web_shared::GroupId;
+use crate::ids::GroupId;
 
 use crate::error::{AdminError, AdminResult};
 use crate::repositories::{GroupsRepository, RepoError};
@@ -33,7 +33,7 @@ impl GroupsRepository {
     .await
     }
 
-    // Why: membership counts come from the `user_groups` view, so the derived
+    // Why: membership counts come from `user_groups_of`, so the derived
     // `unassigned` members are counted the same way as everyone else and the
     // listing does not have to special-case the system row. The thirty-day
     // gateway figures are a keyed read beside it in the builds that link the
@@ -51,16 +51,17 @@ impl GroupsRepository {
         FROM groups g
         LEFT JOIN (
             SELECT group_id, COUNT(DISTINCT user_id) AS member_count
-            FROM user_groups GROUP BY group_id
+            FROM user_groups_of($1) GROUP BY group_id
         ) m ON m.group_id = g.id
         LEFT JOIN (
             SELECT ug.group_id, COUNT(DISTINCT pm.project_id) AS project_count
-            FROM user_groups ug
+            FROM user_groups_of($1) ug
             JOIN user_projects pm ON pm.user_id = ug.user_id
             GROUP BY ug.group_id
         ) pc ON pc.group_id = g.id
         ORDER BY g.is_system, g.name
-        "#
+        "#,
+            &self.core.person_ids(None).await?
         )
         .fetch_all(&self.pool)
         .await?;
@@ -86,7 +87,8 @@ impl GroupsRepository {
         &self,
     ) -> Result<std::collections::HashMap<String, Usage30d>, RepoError> {
         let members = sqlx::query!(
-            r#"SELECT group_id AS "group_id!", user_id AS "user_id!" FROM user_groups"#
+            r#"SELECT group_id AS "group_id!", user_id AS "user_id!" FROM user_groups_of($1)"#,
+            &self.core.person_ids(None).await?
         )
         .fetch_all(&self.pool)
         .await?

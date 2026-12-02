@@ -1,78 +1,26 @@
 //! The other planes of one conversation, read beside its fact row.
 //!
-//! For `/admin/analysis/conversations/{id}`: the turn ledger from the request
-//! log, tool calls from `tool_activity` (intent → execution → result, with
-//! the artifact rule applied),
-//! governance decisions, the skills invoked with the marketplace version
-//! served at the time, and the safety scanner's findings.
+//! For `/admin/analysis/conversations/{id}`: the turn ledger from core's
+//! request log, tool calls from `tool_activity` (intent → execution → result,
+//! with the artifact rule applied), core's governance decisions, the skills
+//! invoked with the marketplace version served at the time, and core's safety
+//! scanner findings.
 
-use crate::repositories::AnalysisRepository;
+use std::collections::HashSet;
+
 use chrono::{DateTime, Utc};
-use systemprompt::identifiers::{ArtifactId, ContextId, MarketplaceId, PluginId};
+use systemprompt::governance::authz::DecisionFilter;
+use systemprompt::identifiers::{
+    AiRequestId, ArtifactId, ContextId, MarketplaceId, PluginId, SessionId,
+};
 
-/// One gateway request of the conversation, in order.
-#[derive(Debug, Clone)]
-pub struct ConversationTurnRow {
-    pub request_id: String,
-    pub created_at: DateTime<Utc>,
-    pub effective_kind: String,
-    pub provider: Option<String>,
-    pub model: Option<String>,
-    pub requested_model: Option<String>,
-    pub route_match: Option<String>,
-    pub status: String,
-    pub finish_reason: Option<String>,
-    pub input_tokens: i64,
-    pub output_tokens: i64,
-    pub cache_read_tokens: i64,
-    pub cache_creation_tokens: i64,
-    pub reasoning_tokens: i64,
-    pub cost_microdollars: i64,
-    pub latency_ms: Option<i32>,
-    pub upstream_latency_ms: Option<i32>,
-    pub is_streaming: bool,
-    pub max_tokens: Option<i32>,
-    pub tool_calls: i64,
-    pub tool_names: Vec<String>,
-    pub safety_findings: i64,
-    pub safety_blocked: i64,
-    pub error_message: Option<String>,
-}
+use crate::repositories::{AnalysisRepository, RepoError};
+
+const PLANE_CAP: i64 = 500;
+
+pub use super::turns::ConversationTurnRow;
 
 impl AnalysisRepository {
-    pub async fn list_conversation_turns(
-        &self,
-        context_id: &ContextId,
-    ) -> Result<Vec<ConversationTurnRow>, sqlx::Error> {
-        sqlx::query_as!(
-        ConversationTurnRow,
-        r#"SELECT cr.id AS "request_id!", cr.created_at AS "created_at!",
-                  cr.effective_kind AS "effective_kind!", cr.provider, cr.model, ar.requested_model,
-                  ar.route_match, cr.status AS "status!", ar.finish_reason,
-                  COALESCE(cr.input_tokens, 0)::bigint AS "input_tokens!",
-                  COALESCE(cr.output_tokens, 0)::bigint AS "output_tokens!",
-                  COALESCE(ar.cache_read_tokens, 0)::bigint AS "cache_read_tokens!",
-                  COALESCE(ar.cache_creation_tokens, 0)::bigint AS "cache_creation_tokens!",
-                  COALESCE(ar.reasoning_tokens, 0)::bigint AS "reasoning_tokens!",
-                  cr.cost_microdollars AS "cost_microdollars!", cr.latency_ms, ar.upstream_latency_ms,
-                  COALESCE(ar.is_streaming, false) AS "is_streaming!", cr.max_tokens,
-                  (SELECT COUNT(*)::bigint FROM ai_request_tool_calls t WHERE t.request_id = cr.id) AS "tool_calls!",
-                  ARRAY(SELECT t.tool_name FROM ai_request_tool_calls t WHERE t.request_id = cr.id
-                        ORDER BY t.sequence_number) AS "tool_names!",
-                  (SELECT COUNT(*)::bigint FROM ai_safety_findings s WHERE s.ai_request_id = cr.id) AS "safety_findings!",
-                  (SELECT COUNT(*)::bigint FROM ai_safety_findings s WHERE s.ai_request_id = cr.id AND s.blocked) AS "safety_blocked!",
-                  ar.error_message
-           FROM conversation_requests cr
-           JOIN ai_requests ar ON ar.id = cr.id
-           WHERE cr.context_id = $1
-           ORDER BY cr.created_at, cr.id
-           LIMIT 500"#,
-        context_id.as_str()
-    )
-    .fetch_all(&self.pool)
-    .await
-    }
-
     pub async fn list_conversation_tool_calls(
         &self,
         context_id: &ContextId,
@@ -124,33 +72,36 @@ impl AnalysisRepository {
         &self,
         context_id: &ContextId,
         client_session_id: Option<&str>,
-    ) -> Result<Vec<ConversationDecisionRow>, sqlx::Error> {
-        let rows = sqlx::query!(
-            r#"SELECT d.tool_name, d.decision AS "decision!", d.policy, d.reason,
-                  d.plugin_id AS "plugin_id?: PluginId",
-                  d.created_at AS "created_at!",
-                  d.evaluated_rules, d.tool_use_id, d.trace_id
-           FROM governance_decisions d
-           WHERE d.context_id = $1 OR ($2::text IS NOT NULL AND d.session_id = $2)
-           ORDER BY d.created_at
-           LIMIT 500"#,
-            context_id.as_str(),
-            client_session_id
-        )
-        .fetch_all(&self.pool)
-        .await?;
+    ) -> Result<Vec<ConversationDecisionRow>, RepoError> {
+        let decisions = &self.core.decisions;
+        let by_context = DecisionFilter {
+            context_id: Some(context_id.clone()),
+            ..DecisionFilter::default()
+        };
+        let mut rows = decisions.list(&by_context, PLANE_CAP, 0).await?;
+        if let Some(session) = client_session_id {
+            let by_session = DecisionFilter {
+                session_ids: Some(vec![SessionId::new(session)]),
+                ..DecisionFilter::default()
+            };
+            rows.extend(decisions.list(&by_session, PLANE_CAP, 0).await?);
+        }
+        let mut seen = HashSet::new();
+        rows.retain(|d| seen.insert(d.id.clone()));
+        rows.sort_by_key(|d| d.created_at);
+        rows.truncate(usize::try_from(PLANE_CAP).unwrap_or(0));
         Ok(rows
             .into_iter()
-            .map(|r| ConversationDecisionRow {
-                tool_name: r.tool_name,
-                decision: r.decision,
-                policy: r.policy,
-                reason: r.reason,
-                plugin_id: r.plugin_id,
-                created_at: r.created_at,
-                evaluated_rules: r.evaluated_rules,
-                tool_use_id: r.tool_use_id,
-                trace_id: r.trace_id,
+            .map(|d| ConversationDecisionRow {
+                tool_name: d.tool_name,
+                decision: d.decision.as_str().to_owned(),
+                policy: d.policy,
+                reason: d.reason,
+                plugin_id: d.plugin_id,
+                created_at: d.created_at,
+                evaluated_rules: Some(d.evaluated_rules),
+                tool_use_id: d.tool_use_id.map(|t| t.to_string()),
+                trace_id: d.trace_id.map(|t| t.to_string()),
             })
             .collect())
     }
@@ -186,31 +137,26 @@ impl AnalysisRepository {
     pub async fn list_conversation_safety_findings(
         &self,
         context_id: &ContextId,
-    ) -> Result<Vec<ConversationSafetyRow>, sqlx::Error> {
-        let rows = sqlx::query!(
-            r#"SELECT s.phase AS "phase!", s.category AS "category!", s.severity AS "severity!",
-                  s.scanner, s.blocked AS "blocked!", s.created_at AS "created_at!",
-                  s.ai_request_id AS "request_id!", s.excerpt
-           FROM ai_safety_findings s
-           JOIN conversation_requests cr ON cr.id = s.ai_request_id
-           WHERE cr.context_id = $1
-           ORDER BY s.created_at
-           LIMIT 200"#,
-            context_id.as_str()
-        )
-        .fetch_all(&self.pool)
-        .await?;
-        Ok(rows
+    ) -> Result<Vec<ConversationSafetyRow>, RepoError> {
+        let ids: Vec<AiRequestId> = self
+            .effective_kinds(context_id)
+            .await?
+            .into_keys()
+            .map(AiRequestId::new)
+            .collect();
+        let mut findings = self.core.safety.list_for_requests(&ids).await?;
+        findings.truncate(200);
+        Ok(findings
             .into_iter()
-            .map(|r| ConversationSafetyRow {
-                phase: r.phase,
-                category: r.category,
-                severity: r.severity,
-                scanner: r.scanner,
-                blocked: r.blocked,
-                created_at: r.created_at,
-                request_id: r.request_id,
-                excerpt: r.excerpt,
+            .map(|s| ConversationSafetyRow {
+                phase: s.phase,
+                category: s.category,
+                severity: s.severity,
+                scanner: s.scanner,
+                blocked: s.blocked,
+                created_at: s.created_at,
+                request_id: s.ai_request_id.to_string(),
+                excerpt: s.excerpt,
             })
             .collect())
     }
@@ -218,7 +164,7 @@ impl AnalysisRepository {
 
 /// One tool call from `tool_activity` — intent, execution and result
 /// folded, with the one artifact rule's verdict on it.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, serde::Serialize)]
 pub struct ConversationToolCallRow {
     pub tool_name: Option<String>,
     pub server_name: Option<String>,
@@ -227,6 +173,7 @@ pub struct ConversationToolCallRow {
     pub execution_status: Option<String>,
     pub execution_time_ms: Option<i64>,
     pub occurred_at: Option<DateTime<Utc>>,
+    pub request_id: Option<String>,
     pub artifact_id: Option<ArtifactId>,
     pub artifact_type: Option<String>,
     pub artifact_title: Option<String>,
@@ -237,47 +184,43 @@ pub struct ConversationToolCallRow {
     pub payload_bytes: Option<i32>,
     pub is_error: Option<bool>,
     pub error_message: Option<String>,
-    pub request_id: Option<String>,
 }
 
-
 /// One governance decision on a tool call of the conversation.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, serde::Serialize)]
 pub struct ConversationDecisionRow {
+    pub created_at: DateTime<Utc>,
     pub tool_name: String,
     pub decision: String,
     pub policy: String,
     pub reason: String,
     pub plugin_id: Option<PluginId>,
-    pub created_at: DateTime<Utc>,
-    // JSON: the chain's per-rule evaluations, shaped by each policy stage.
-    pub evaluated_rules: Option<serde_json::Value>,
     pub tool_use_id: Option<String>,
     pub trace_id: Option<String>,
+    // JSON: the chain's per-rule evaluations, shaped by each policy stage.
+    pub evaluated_rules: Option<serde_json::Value>,
 }
 
-
 /// One skill the conversation invoked and the version served at the time.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, serde::Serialize)]
 pub struct ConversationSkillRow {
-    pub plugin_id: Option<PluginId>,
     pub skill: String,
+    pub plugin_id: Option<PluginId>,
     pub marketplace_id: Option<MarketplaceId>,
     pub marketplace_hash: Option<String>,
     pub invocations: i64,
     pub first_invoked_at: DateTime<Utc>,
 }
 
-
 /// One safety scanner finding on a request of the conversation.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, serde::Serialize)]
 pub struct ConversationSafetyRow {
+    pub created_at: DateTime<Utc>,
+    pub request_id: String,
     pub phase: String,
     pub category: String,
     pub severity: String,
     pub scanner: String,
     pub blocked: bool,
-    pub created_at: DateTime<Utc>,
-    pub request_id: String,
     pub excerpt: Option<String>,
 }

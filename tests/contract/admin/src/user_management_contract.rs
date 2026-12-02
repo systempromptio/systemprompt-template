@@ -139,12 +139,12 @@ async fn creating_a_user_hands_back_no_link_and_says_so() {
 
     // Why: placement is the directory's to assign. An operator-created row
     // joins no group here and is placed at the person's first SSO sign-in,
-    // until when the view derives them into `unassigned`.
+    // until when `user_groups_of` derives them into `unassigned`.
     let user_id = created["user"]["user_id"]
         .as_str()
         .expect("created user id");
     let groups: Vec<String> =
-        sqlx::query_scalar("SELECT group_id FROM user_groups WHERE user_id = $1")
+        sqlx::query_scalar("SELECT group_id FROM user_groups_of(ARRAY[$1]) WHERE user_id = $1")
             .bind(user_id)
             .fetch_all(&*db.pool)
             .await

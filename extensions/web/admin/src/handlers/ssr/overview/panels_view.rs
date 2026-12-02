@@ -233,7 +233,7 @@ pub(super) struct BoardSpec {
 #[cfg(feature = "gateway")]
 pub(super) fn scope_board(
     spec: BoardSpec,
-    loaded: &Result<Vec<ScopeCostRow>, sqlx::Error>,
+    loaded: &Result<Vec<ScopeCostRow>, crate::repositories::RepoError>,
 ) -> ScopeBoardView {
     let rows = loaded.as_deref().unwrap_or(&[]);
     let total: i64 = rows.iter().map(|row| row.cost_microdollars).sum();

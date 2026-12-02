@@ -146,16 +146,16 @@ async fn tab_body(
     let mut body = TabBody::default();
     match tab {
         AcTab::Audience => {
-            let audience = audience::audience(repos).await;
+            let audience = audience::audience(repos).await?;
             body.audiences = audience.columns.len();
             let sections = build_matrix_sections(env, services_path);
-            body.audience = audience::grid(env, repos, audience, &sections, inputs).await;
+            body.audience = audience::grid(env, repos, audience, &sections, inputs).await?;
         },
         AcTab::Person => {
-            body.person = Some(person::build(repos, query.q.as_deref()).await);
+            body.person = Some(person::build(repos, query.q.as_deref()).await?);
         },
         AcTab::Rules => {
-            body.audiences = audience::audience(repos).await.columns.len();
+            body.audiences = audience::audience(repos).await?.columns.len();
         },
     }
     Ok(body)
@@ -188,13 +188,8 @@ pub(crate) async fn access_control_page(
     let tab = AcTab::parse(query.tab.as_deref());
     let services_path = shared::get_services_path(&env);
 
-    let stats = data::load_stats(&repos).await;
-    let ledger_rows = repos
-        .access_control
-        .list_ledger_rules()
-        .await
-        .inspect_err(|e| tracing::warn!(error = %e, "access-control: rule listing failed"))
-        .unwrap_or_default();
+    let stats = data::load_stats(&repos).await?;
+    let ledger_rows = repos.access_control.list_ledger_rules().await?;
     let open_entities = repos.access_control.count_open_entities().await?;
 
     let (drift, declared_count, declared_unreadable) = declared_drift(&env, &repos).await;

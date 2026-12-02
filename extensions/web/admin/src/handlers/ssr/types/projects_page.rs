@@ -7,9 +7,9 @@
 //! rounding error. The one member-attributed table on the detail page carries
 //! its own label saying so.
 
+use crate::ids::ProjectId;
 use serde::Serialize;
 use systemprompt::identifiers::{SessionId, UserId};
-use systemprompt_web_shared::ProjectId;
 
 use super::super::list_view::Pagination;
 use super::table::SortHeaderView;

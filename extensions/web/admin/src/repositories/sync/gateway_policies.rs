@@ -133,7 +133,8 @@ impl SyncPlane for GatewayPoliciesPlane {
         repos: &AdminRepositories,
         from: DeclarationSource<'_>,
     ) -> AdminResult<PlaneDrift> {
-        let in_db = usize::try_from(repos.gateway_policies.count_policies().await?).unwrap_or(0);
+        let existing = repos.gateway_policies.list_policies().await?;
+        let in_db = existing.len();
         let declared = match declared_policies_from(env, from) {
             Ok(d) => d,
             Err(e) => {
@@ -148,7 +149,7 @@ impl SyncPlane for GatewayPoliciesPlane {
         if from.is_disk() {
             repos.sync.record_declared(PLANE_ID, &declared_hash).await?;
         }
-        let drift = compute_policy_drift(&declared, &repos.gateway_policies.list_policies().await?);
+        let drift = compute_policy_drift(&declared, &existing);
         Ok(PlaneDrift {
             declared_hash,
             declared_count: declared.entries.len(),
@@ -220,6 +221,7 @@ impl SyncPlane for GatewayPoliciesPlane {
                     spec: &entry.spec,
                     enabled: entry.enabled,
                     priority: entry.priority,
+                    source: systemprompt::governance::authz::SERVICES_SOURCE,
                 })
                 .await?;
             if present {
@@ -231,9 +233,8 @@ impl SyncPlane for GatewayPoliciesPlane {
         if mode == SyncMode::Overwrite {
             for r in &existing {
                 if declared.find(&r.name).is_none() {
-                    outcome.deleted +=
-                        usize::try_from(repos.gateway_policies.delete_policy(&r.name).await?)
-                            .unwrap_or(0);
+                    repos.gateway_policies.delete_policy(&r.name).await?;
+                    outcome.deleted += 1;
                 }
             }
         }

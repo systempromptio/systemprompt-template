@@ -4,7 +4,7 @@
 //! deleting one cascades its membership away, which is what an admin removing
 //! a finished project means.
 
-use systemprompt_web_shared::ProjectId;
+use crate::ids::ProjectId;
 
 use crate::error::{AdminError, AdminResult};
 use crate::repositories::{ProjectsRepository, RepoError};

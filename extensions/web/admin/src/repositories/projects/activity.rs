@@ -63,7 +63,8 @@ impl ProjectsRepository {
         &self,
         q: &ScopeQuery<'_>,
         limit: i64,
-    ) -> Result<Vec<ToolHealthRow>, sqlx::Error> {
+    ) -> Result<Vec<ToolHealthRow>, crate::repositories::RepoError> {
+        let people = self.core.person_ids(None).await?;
         let rows = crate::scoped_query!(
             r#"SELECT x.server_name AS "server_name!",
                   x.tool_name AS "tool_name!",
@@ -75,13 +76,14 @@ impl ProjectsRepository {
                           ORDER BY COALESCE(x.execution_time_ms, 0)), 0)::BIGINT AS "p95_ms!"
            FROM membership m
            JOIN mcp_tool_executions x ON x.user_id = m.user_id
-           WHERE m.scope_id = $3
-             AND x.started_at >= NOW() - make_interval(days => $4)
+           WHERE m.scope_id = $4
+             AND x.started_at >= NOW() - make_interval(days => $5)
            GROUP BY 1, 2
            ORDER BY 4 DESC, 3 DESC, 2
-           LIMIT $5"#,
+           LIMIT $6"#,
             q.kind().as_str(),
             q.attribution.is_exclusive(),
+            &people,
             q.id(),
             q.window_days,
             limit
@@ -105,27 +107,29 @@ impl ProjectsRepository {
         &self,
         q: &ScopeQuery<'_>,
         limit: i64,
-    ) -> Result<Vec<SkillEffectivenessRow>, sqlx::Error> {
+    ) -> Result<Vec<SkillEffectivenessRow>, crate::repositories::RepoError> {
+        let people = self.core.person_ids(None).await?;
         let rows = crate::scoped_query!(
             r#"SELECT e.skill AS "skill!",
                   COUNT(*)::BIGINT AS "invocations!",
                   COUNT(DISTINCT e.user_id)::BIGINT AS "users!",
                   (SELECT COUNT(*) FROM skill_ratings sr
                     JOIN membership m2 ON m2.user_id = sr.user_id
-                   WHERE m2.scope_id = $3 AND sr.skill_name = e.skill)::BIGINT AS "rating_count!",
+                   WHERE m2.scope_id = $4 AND sr.skill_name = e.skill)::BIGINT AS "rating_count!",
                   (SELECT AVG(sr.rating)::FLOAT8 FROM skill_ratings sr
                     JOIN membership m2 ON m2.user_id = sr.user_id
-                   WHERE m2.scope_id = $3 AND sr.skill_name = e.skill) AS "rating_avg?"
+                   WHERE m2.scope_id = $4 AND sr.skill_name = e.skill) AS "rating_avg?"
            FROM membership m
            JOIN skill_invocation_events e ON e.user_id = m.user_id
-           WHERE m.scope_id = $3
+           WHERE m.scope_id = $4
              AND e.skill IS NOT NULL
-             AND e.invoked_at >= NOW() - make_interval(days => $4)
+             AND e.invoked_at >= NOW() - make_interval(days => $5)
            GROUP BY 1
            ORDER BY 2 DESC, 1
-           LIMIT $5"#,
+           LIMIT $6"#,
             q.kind().as_str(),
             q.attribution.is_exclusive(),
+            &people,
             q.id(),
             q.window_days,
             limit
@@ -148,7 +152,8 @@ impl ProjectsRepository {
         &self,
         q: &ScopeQuery<'_>,
         limit: i64,
-    ) -> Result<Vec<ProjectSessionRow>, sqlx::Error> {
+    ) -> Result<Vec<ProjectSessionRow>, crate::repositories::RepoError> {
+        let people = self.core.person_ids(None).await?;
         let rows = crate::scoped_query!(
             r#"SELECT s.session_id AS "session_id!: SessionId",
                   m.user_id AS "user_id!: UserId",
@@ -160,13 +165,14 @@ impl ProjectsRepository {
            FROM membership m
            JOIN user_sessions s ON s.user_id = m.user_id
            LEFT JOIN ai_requests x ON x.session_id = s.session_id
-           WHERE m.scope_id = $3
-             AND s.started_at >= NOW() - make_interval(days => $4)
+           WHERE m.scope_id = $4
+             AND s.started_at >= NOW() - make_interval(days => $5)
            GROUP BY s.session_id, m.user_id, s.started_at, s.last_activity_at
            ORDER BY s.last_activity_at DESC
-           LIMIT $5"#,
+           LIMIT $6"#,
             q.kind().as_str(),
             q.attribution.is_exclusive(),
+            &people,
             q.id(),
             q.window_days,
             limit
@@ -191,7 +197,8 @@ impl ProjectsRepository {
         &self,
         q: &ScopeQuery<'_>,
         limit: i64,
-    ) -> Result<Vec<ProjectCommitRow>, sqlx::Error> {
+    ) -> Result<Vec<ProjectCommitRow>, crate::repositories::RepoError> {
+        let people = self.core.person_ids(None).await?;
         let rows = crate::scoped_query!(
             r#"SELECT c.commit_hash AS "commit_hash!",
                   c.user_id AS "user_id!: UserId",
@@ -203,12 +210,13 @@ impl ProjectsRepository {
                   c.committed_at AS "committed_at!"
            FROM membership m
            JOIN user_commits c ON c.user_id = m.user_id
-           WHERE m.scope_id = $3
-             AND c.committed_at >= NOW() - make_interval(days => $4)
+           WHERE m.scope_id = $4
+             AND c.committed_at >= NOW() - make_interval(days => $5)
            ORDER BY c.committed_at DESC
-           LIMIT $5"#,
+           LIMIT $6"#,
             q.kind().as_str(),
             q.attribution.is_exclusive(),
+            &people,
             q.id(),
             q.window_days,
             limit

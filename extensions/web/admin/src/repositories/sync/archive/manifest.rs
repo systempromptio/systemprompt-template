@@ -97,6 +97,6 @@ pub fn render_manifest(manifest: &ArchiveManifest) -> AdminResult<String> {
     ))
 }
 
-pub fn parse_manifest(text: &str) -> Result<ArchiveManifest, String> {
-    serde_yaml::from_str(text).map_err(|e| e.to_string())
+pub fn parse_manifest(text: &str) -> Result<ArchiveManifest, serde_yaml::Error> {
+    serde_yaml::from_str(text)
 }

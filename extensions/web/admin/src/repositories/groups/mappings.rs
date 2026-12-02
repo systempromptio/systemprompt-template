@@ -4,7 +4,7 @@
 //! a mapping added in the dashboard survives a redeploy, and one removed from
 //! the YAML disappears.
 
-use systemprompt_web_shared::GroupId;
+use crate::ids::GroupId;
 
 use crate::error::{AdminError, AdminResult};
 use crate::repositories::GroupsRepository;

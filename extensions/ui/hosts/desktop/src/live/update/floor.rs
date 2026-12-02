@@ -7,6 +7,7 @@
 //! SHA-256 and hands it to the installer, and the app quits so the
 //! installer can replace it and start the new build.
 
+use std::sync::Arc;
 use std::sync::atomic::{AtomicU8, Ordering};
 
 use systemprompt_client::SystempromptClient;
@@ -21,13 +22,11 @@ use super::run::{BINARY, UPDATES_DIR};
 use crate::live::Event;
 use crate::live::runner::ServiceLink;
 
-/// The version of this build, the one an instance's floor is compared with.
 pub const RUNNING: &str = env!("CARGO_PKG_VERSION");
 
 // Why: the app named in the updater's own messages.
-const APP: &str = "the app";
+pub(in crate::live) const APP: &str = "the app";
 
-/// The platform this build runs on, as the discovery document keys it.
 #[must_use]
 pub fn platform() -> Option<DevicePlatform> {
     platform_slug().and_then(desktop_feed_platform)
@@ -46,10 +45,7 @@ pub(in crate::live) async fn clients(address: &str) -> DiscoveryClients {
 }
 
 pub(in crate::live) async fn run(link: &'static ServiceLink, address: String) -> Event {
-    Event::FloorUpdated(update(link, &address).await.map_err(|error| {
-        tracing::warn!(error = %error, "update: stopped");
-        error.user_message(APP)
-    }))
+    Event::FloorUpdated(update(link, &address).await.map_err(Arc::new))
 }
 
 // Why: the app has no session while it is below the floor, so the feed is

@@ -4,7 +4,7 @@
 
 #[cfg(feature = "gateway")]
 use super::{AiRequestSummary, RequestTotals};
-use super::{ChainEnvelope, ChainIdentity, ChainTotals};
+use super::{ChainEnvelope, ChainTotals};
 use crate::repositories::{GovernanceRepository, RepoError};
 
 #[cfg(feature = "gateway")]
@@ -30,18 +30,12 @@ impl GovernanceRepository {
             return Ok(None);
         };
 
-        let (decisions, slots) = self.list_chain_decisions(&session_id).await?;
+        let (decisions, identity) = self.list_chain_decisions(&session_id).await?;
         #[cfg(feature = "gateway")]
         let (requests, request_trace_id) = self.list_requests(&session_id).await?;
         let events = self.list_events(&session_id).await?;
         let transcript = self.find_transcript(&session_id).await?;
         let summary = self.find_summary(&session_id).await?;
-
-        let identity = ChainIdentity {
-            user_id: slots.user_id,
-            agent_id: slots.agent_id,
-            agent_scope: slots.agent_scope,
-        };
 
         let totals = ChainTotals {
             decisions: decisions.len() as i64,

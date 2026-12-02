@@ -5,9 +5,11 @@
 //! view on the page — a person on two projects appears under both — and it
 //! says so above the table rather than leaving the reader to reconcile it.
 
+use crate::error::AdminResult;
 use std::collections::{HashMap, HashSet};
 
 
+use crate::ids::ProjectId;
 use crate::repositories::people_usage::breakdown::{LinkedScopeRow, ModelUsageRow};
 use crate::repositories::people_usage::{
     DEFAULT_WINDOW_DAYS, DailyRequests, LEADERBOARD_LIMIT, MemberUsageRow, ScopeUsageRow,
@@ -17,12 +19,10 @@ use crate::repositories::projects::activity::{
 };
 use crate::repositories::scope::{Attribution, ScopeQuery, ScopeTarget};
 use crate::types::UserContext;
-use crate::types::projects::{ProjectMemberRow, ProjectRow};
-use systemprompt_web_shared::ProjectId;
+use crate::types::groups::MemberRow;
+use crate::types::projects::ProjectRow;
 
-use super::super::people_view::{
-    MemberContext, MemberInput, chips, mapping_rows, member_rows, or_default,
-};
+use super::super::people_view::{MemberContext, MemberInput, chips, mapping_rows, member_rows};
 use super::super::types::{
     MemberRowView, ProjectDetailPageData, ProjectMembersTabView, ProjectSettingsTabView,
     UserOptionView,
@@ -38,7 +38,7 @@ const SECTION_LIMIT: i64 = 25;
 // Why: everything the three tabs read, loaded once so a tab switch is a render.
 pub(super) struct DetailData {
     pub(super) usage: ScopeUsageRow,
-    pub(super) members: Vec<ProjectMemberRow>,
+    pub(super) members: Vec<MemberRow>,
     pub(super) member_usage: HashMap<String, MemberUsageRow>,
     pub(super) active: HashSet<String>,
     pub(super) addable: Vec<UserOptionView>,
@@ -77,15 +77,10 @@ pub(super) async fn load(
     repos: &AdminRepositories,
     project_id: &ProjectId,
     user_ctx: &UserContext,
-) -> DetailData {
+) -> AdminResult<DetailData> {
     let q = exclusive(project_id);
     let members_q = member_view(project_id);
-    let members = repos
-        .projects
-        .list_project_members(project_id)
-        .await
-        .inspect_err(|e| tracing::warn!(error = %e, "project members failed"))
-        .unwrap_or_default();
+    let members = repos.projects.list_project_members(project_id).await?;
 
     let (usage, member_usage, groups, tools, skills) = tokio::join!(
         repos.people_usage.get_scope_usage(&q),
@@ -96,29 +91,29 @@ pub(super) async fn load(
             .projects
             .list_project_skill_effectiveness(&q, LEADERBOARD_LIMIT),
     );
-    let tools = or_default("project tool health", tools);
+    let tools = tools?;
 
-    DetailData {
-        usage: or_default("project usage", usage),
-        member_usage: or_default("project member usage", member_usage),
-        groups: or_default("project groups", groups),
-        skills: or_default("project skills", skills),
+    Ok(DetailData {
+        usage: usage?,
+        member_usage: member_usage?,
+        groups: groups?,
+        skills: skills?,
         tool_calls: tools.iter().map(|t| t.calls).sum(),
         tool_success: tools.iter().map(|t| t.calls - t.failures).sum(),
-        active: load_active_user_ids(repos).await,
+        active: load_active_user_ids(repos).await?,
         addable: if user_ctx.is_admin {
-            load_addable_users(repos, &members).await
+            load_addable_users(repos, &members).await?
         } else {
             Vec::new()
         },
         members,
-    }
+    })
 }
 
 pub(super) async fn load_usage(
     repos: &AdminRepositories,
     project_id: &ProjectId,
-) -> ProjectUsageData {
+) -> AdminResult<ProjectUsageData> {
     let q = exclusive(project_id);
     let (daily, models, tools, sessions, commits) = tokio::join!(
         repos.people_usage.list_daily_requests(&q),
@@ -129,13 +124,13 @@ pub(super) async fn load_usage(
         repos.projects.list_project_sessions(&q, SECTION_LIMIT),
         repos.projects.list_project_commits(&q, SECTION_LIMIT),
     );
-    ProjectUsageData {
-        daily: or_default("project daily requests", daily),
-        models: or_default("project model mix", models),
-        tools: or_default("project tool health", tools),
-        sessions: or_default("project sessions", sessions),
-        commits: or_default("project commits", commits),
-    }
+    Ok(ProjectUsageData {
+        daily: daily?,
+        models: models?,
+        tools: tools?,
+        sessions: sessions?,
+        commits: commits?,
+    })
 }
 
 // Why: only the active tab's reads are loaded — the usage tab's rollups and
@@ -211,7 +206,7 @@ pub(super) fn member_views(data: &DetailData, user_ctx: &UserContext) -> Vec<Mem
     )
 }
 
-fn as_member_input(row: &ProjectMemberRow) -> MemberInput<'_> {
+fn as_member_input(row: &MemberRow) -> MemberInput<'_> {
     MemberInput {
         user_id: row.user_id.as_str(),
         display_name: row.display_name.as_deref(),
@@ -222,19 +217,14 @@ fn as_member_input(row: &ProjectMemberRow) -> MemberInput<'_> {
     }
 }
 
-async fn load_active_user_ids(repos: &AdminRepositories) -> HashSet<String> {
-    repos
-        .users
-        .get_active_user_ids()
-        .await
-        .inspect_err(|e| tracing::warn!(error = %e, "active user ids failed"))
-        .unwrap_or_default()
+async fn load_active_user_ids(repos: &AdminRepositories) -> AdminResult<HashSet<String>> {
+    Ok(repos.users.get_active_user_ids().await?)
 }
 
 async fn load_addable_users(
     repos: &AdminRepositories,
-    members: &[ProjectMemberRow],
-) -> Vec<UserOptionView> {
+    members: &[MemberRow],
+) -> AdminResult<Vec<UserOptionView>> {
     let existing: HashSet<&str> = members.iter().map(|m| m.user_id.as_str()).collect();
     crate::handlers::ssr::people_view::addable_user_options(repos, &existing).await
 }

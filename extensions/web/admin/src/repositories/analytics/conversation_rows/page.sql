@@ -1,21 +1,9 @@
 -- One snapshot and one numeric aggregation for rows, KPIs and pagination.
--- Date/identity predicates select candidate contexts, never truncate their turns.
-WITH candidate_ids AS (
-    SELECT ar.context_id::text FROM ai_requests ar
-    WHERE ar.context_id <> '00000000-0000-0000-0000-4c4547414359'
-      AND ($1::text IS NULL OR ar.user_id = $1)
-      AND ($2::text[] IS NULL OR ar.user_id = ANY($2))
-      AND ($5::timestamptz IS NULL OR ar.created_at >= $5)
-    GROUP BY ar.context_id
-    UNION
-    SELECT c.context_id FROM user_contexts c
-    WHERE $5::timestamptz IS NOT NULL AND c.updated_at >= $5
-      AND c.context_id <> '00000000-0000-0000-0000-4c4547414359'
-      AND EXISTS (SELECT 1 FROM ai_requests ar WHERE ar.context_id = c.context_id
-          AND ($1::text IS NULL OR ar.user_id = $1)
-          AND ($2::text[] IS NULL OR ar.user_id = ANY($2)))
-), candidates AS MATERIALIZED (
-    SELECT COALESCE(array_agg(context_id), ARRAY[]::text[]) AS ids FROM candidate_ids
+-- The caller passes the candidate contexts (core's request aggregate) as $15
+-- and each candidate's models as the $16/$17 pairs; date and identity
+-- predicates select candidates, never truncate their turns.
+WITH candidates AS MATERIALIZED (
+    SELECT $15::text[] AS ids
 ), f AS MATERIALIZED (
     SELECT r.*, r.total_input_tokens + r.total_output_tokens AS total_tokens
     FROM candidates c CROSS JOIN LATERAL conversation_metrics_for(c.ids) r
@@ -89,13 +77,12 @@ WITH candidate_ids AS (
     ) preview
 ), enriched AS MATERIALIZED (
     SELECT s.*, conversation_title(s.context_id, s.client_session_id) AS title FROM selected s
-), model_requests AS MATERIALIZED (
-    SELECT ar.user_id, ar.context_id, ar.model FROM ai_requests ar
-    WHERE ar.user_id IN (SELECT user_id FROM user_page) AND ar.model IS NOT NULL
 ), user_models AS MATERIALIZED (
-    SELECT ar.user_id, jsonb_agg(DISTINCT ar.model ORDER BY ar.model) AS models
-    FROM model_requests ar JOIN f ON f.context_id = ar.context_id
-    GROUP BY ar.user_id
+    SELECT f.user_id, jsonb_agg(DISTINCT mp.model ORDER BY mp.model) AS models
+    FROM UNNEST($16::text[], $17::text[]) AS mp(context_id, model)
+    JOIN f ON f.context_id = mp.context_id
+    WHERE f.user_id IN (SELECT user_id FROM user_page)
+    GROUP BY f.user_id
 ), summaries AS (
     SELECT u.*, COALESCE(m.models, '[]'::jsonb) AS models,
     (SELECT to_jsonb(e) FROM enriched e WHERE e.user_id = u.user_id

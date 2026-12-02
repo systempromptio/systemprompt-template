@@ -5,7 +5,7 @@ use systemprompt_ui_components::button::{ButtonKind, ButtonProps};
 use systemprompt_ui_components::date_time::{DateSegment, DateTimeInput, DateTimeState, parse};
 use systemprompt_ui_components::qr::QrView;
 use systemprompt_ui_components::theme::Tokens;
-use systemprompt_ui_components::theme::rune::El;
+use systemprompt_ui_components::theme::rune::{El, text};
 
 use crate::story::{Gallery, Story, page};
 
@@ -18,7 +18,10 @@ fn when(
     typed: Option<(DateSegment, &str)>,
     disabled: bool,
 ) -> El {
-    let mut state = DateTimeState::new(parse(wall).unwrap_or_default(), zone);
+    let Some(parsed) = parse(wall) else {
+        return page(t, text(format!("{wall} is not a date-time")));
+    };
+    let mut state = DateTimeState::new(parsed, zone);
     state.typed = typed.map(|(segment, digits)| (segment, digits.to_owned()));
     let input = DateTimeInput::new(
         "when",

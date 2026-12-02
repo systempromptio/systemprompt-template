@@ -59,9 +59,7 @@ pub(crate) async fn gateway_route_page(
     Query(query): Query<RouteQuery>,
 ) -> AdminHtmlResult<Response> {
     shell.user.require_console()?;
-    let labels = get_route_labels_from_services(&env)
-        .inspect_err(|e| tracing::warn!(error = %e, "gateway route: labels unavailable"))
-        .unwrap_or_default();
+    let labels = get_route_labels_from_services(&env)?;
     let route = labels
         .routes
         .iter()
@@ -80,7 +78,7 @@ pub(crate) async fn gateway_route_page(
             note: Some(GLOB_NOTE),
         },
     )
-    .await;
+    .await?;
     let fact = |label: &'static str, value: String| RouteFactView { label, value };
     let mut facts = vec![
         fact("Route id", route.id.clone()),

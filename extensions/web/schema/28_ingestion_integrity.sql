@@ -90,6 +90,18 @@ FROM plugin_usage_events e
 WHERE e.event_type IN ('PostToolUse', 'PostToolUseFailure') AND e.tool_name = 'Skill'
   AND e.metadata->'tool_input'->>'skill' IS NOT NULL;
 
+-- A skill run counted once. A slash command and the `Skill` tool call that
+-- describe the same run arrive within seconds of each other in one session, so
+-- the later of the two is dropped.
+CREATE OR REPLACE VIEW skill_invocation_events AS
+SELECT user_id, session_id, plugin_id, skill, tool_use_id, source, invoked_at
+FROM (
+    SELECT e.user_id, e.session_id, e.plugin_id, e.skill, e.tool_use_id, e.source, e.invoked_at,
+           LAG(e.invoked_at) OVER (PARTITION BY e.session_id, e.skill ORDER BY e.invoked_at) AS prev_at
+    FROM analysis_skill_events e
+) d
+WHERE prev_at IS NULL OR invoked_at - prev_at > interval '5 seconds';
+
 CREATE TABLE IF NOT EXISTS ingestion_event_receipts (
     dedup_key TEXT PRIMARY KEY,
     payload_digest TEXT NOT NULL,

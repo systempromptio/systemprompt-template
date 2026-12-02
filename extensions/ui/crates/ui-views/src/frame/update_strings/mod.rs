@@ -10,7 +10,6 @@ mod fr;
 mod nl;
 
 systemprompt_ui_components::catalogue_keys! {
-    /// A word the desktop update shows.
     pub(crate) enum UpdateWords {
         CmdCheck,
         CmdDownload,

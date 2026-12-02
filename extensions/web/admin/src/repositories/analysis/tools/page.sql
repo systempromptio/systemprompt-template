@@ -6,11 +6,12 @@
 -- parameters chosen by CASE arms, never interpolated text. A host-native
 -- tool (Bash, Read, …) has no MCP server, so the server facet and the
 -- server breakdown leave builtins out unless $7 asks for them; totals count
--- every row.
+-- every row. The caller passes people's names ($24/$25) and the latest
+-- governance decision per tool_use_id ($26-$28), both read from core.
 WITH f AS MATERIALIZED (
     SELECT t.*,
            COALESCE(t.mcp_execution_id, t.ai_tool_call_id, t.intent_id) AS row_key,
-           COALESCE(u.display_name, u.full_name, u.name, u.email) AS display_name,
+           u.label AS display_name,
            g.decision, g.id AS decision_id,
            (SELECT s.skill FROM analysis_skill_events s
              WHERE s.session_id = t.execution_trace_id AND s.skill IS NOT NULL
@@ -20,12 +21,9 @@ WITH f AS MATERIALIZED (
            -- `FALSE OR NULL` is NULL — a null the row type's `bool` cannot decode.
            (COALESCE(t.is_error, FALSE) OR COALESCE(t.execution_status, '') IN ('failed', 'timeout')) AS failed
     FROM tool_activity t
-    LEFT JOIN users u ON u.id = t.user_id
-    LEFT JOIN LATERAL (
-        SELECT d.id, d.decision FROM governance_decisions d
-        WHERE d.tool_use_id IS NOT NULL AND d.tool_use_id = t.ai_tool_call_id
-        ORDER BY d.created_at DESC LIMIT 1
-    ) g ON TRUE
+    LEFT JOIN UNNEST($24::text[], $25::text[]) AS u(id, label) ON u.id = t.user_id
+    LEFT JOIN UNNEST($26::text[], $27::text[], $28::text[]) AS g(tool_use_id, id, decision)
+           ON g.tool_use_id = t.ai_tool_call_id
     WHERE ($1::timestamptz IS NULL OR t.occurred_at >= $1)
       AND ($2::timestamptz IS NULL OR t.occurred_at < $2)
       AND ($3::text[] IS NULL OR t.user_id = ANY($3))

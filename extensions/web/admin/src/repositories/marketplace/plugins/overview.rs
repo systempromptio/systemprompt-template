@@ -2,6 +2,7 @@
 //! caller's roles, plus the (currently empty) onboarding config map.
 
 use crate::env::AdminEnv;
+use crate::error::AdminError;
 
 
 use systemprompt::identifiers::McpServerId;
@@ -13,7 +14,6 @@ use crate::repositories::marketplace::plugin_resolvers::{
 };
 use crate::types::PluginOverview;
 use std::path::Path;
-use systemprompt_web_shared::error::MarketplaceError;
 
 #[derive(Debug, Clone, Copy)]
 pub struct MarketplaceCounts {
@@ -27,7 +27,7 @@ pub fn list_plugins_for_roles(
     env: &AdminEnv,
     services_path: &Path,
     roles: &[String],
-) -> Result<Vec<PluginOverview>, MarketplaceError> {
+) -> Result<Vec<PluginOverview>, AdminError> {
     list_plugins_for_roles_full(env, services_path, roles)
 }
 
@@ -35,7 +35,7 @@ pub fn list_plugins_for_roles_full(
     env: &AdminEnv,
     services_path: &Path,
     roles: &[String],
-) -> Result<Vec<PluginOverview>, MarketplaceError> {
+) -> Result<Vec<PluginOverview>, AdminError> {
     let skills_path = services_path.join("skills");
     let agents_path = services_path.join("agents");
     let is_admin = crate::types::roles_grant_manage(roles);
@@ -76,10 +76,10 @@ pub async fn list_plugins_for_user(
     repos: &AdminRepositories,
     services_path: &Path,
     user: &systemprompt::identifiers::UserId,
-) -> Result<Vec<PluginOverview>, crate::error::AdminError> {
+) -> Result<Vec<PluginOverview>, AdminError> {
     use systemprompt::governance::authz::EntityKind;
     let mut plugins = list_plugins_for_roles_full(env, services_path, &["admin".to_owned()])
-        .map_err(crate::error::AdminError::internal)?;
+        .map_err(AdminError::internal)?;
     plugins.retain(|p| p.enabled);
     let access = crate::authz::catalog::CatalogAccess::load(env, repos, user).await?;
     let ids = plugins.iter().map(|p| p.id.clone()).collect::<Vec<_>>();

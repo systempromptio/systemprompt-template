@@ -9,13 +9,14 @@
 //! owner-facing rendering: gateway framing stripped and credentials redacted,
 //! exactly as `/admin/history` shows them.
 
+use crate::export::handler::ExportPreview;
 use std::sync::Arc;
 
 use axum::Json;
 use axum::extract::{Extension, OriginalUri, Path, State};
 use axum::http::header;
 use axum::response::Response;
-use serde::{Deserialize, Serialize};
+use serde::Deserialize;
 use systemprompt::identifiers::ContextId;
 
 use super::bundle::{ConversationBundle, load_conversation_bundle};
@@ -173,17 +174,6 @@ pub(crate) async fn export_conversations(
     Ok(response)
 }
 
-#[derive(Debug, Serialize)]
-pub(crate) struct TranscriptsPreview {
-    rows: i64,
-    columns: usize,
-    cells: i64,
-    capped: bool,
-    cap: i64,
-    from: Option<String>,
-    to: Option<String>,
-    clamped: bool,
-}
 
 // Why: the dialog's count for a transcript set — how many conversations the
 // file will hold, whether the 500 ceiling bit, and the window it resolved.
@@ -191,11 +181,11 @@ pub(crate) async fn export_conversations_preview(
     Extension(user): Extension<UserContext>,
     State(repos): State<Arc<AdminRepositories>>,
     OriginalUri(uri): OriginalUri,
-) -> AdminResult<Json<TranscriptsPreview>> {
+) -> AdminResult<Json<ExportPreview>> {
     let ctx = ExportContext::new(&repos, &user, uri);
     may_export_set(&user, &ctx)?;
     let selection = resolve_selection(&repos, &user, &ctx).await?;
-    Ok(Json(TranscriptsPreview {
+    Ok(Json(ExportPreview {
         rows: selection.total.min(MAX_CONVERSATIONS),
         columns: 0,
         cells: 0,

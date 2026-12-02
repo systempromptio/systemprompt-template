@@ -105,12 +105,10 @@ impl SortHeaderView {
     }
 }
 
-// Why: One quick filter above a listing: a labelled link that narrows the rows,
-// carrying the count it would leave behind.
+
 #[derive(Debug, Clone, Serialize)]
-pub(crate) struct FilterChipView {
-    pub label: &'static str,
-    pub href: String,
-    pub is_active: bool,
-    pub count: i64,
+pub(crate) struct SelectOption {
+    pub value: String,
+    pub label: String,
+    pub selected: bool,
 }

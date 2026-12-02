@@ -42,6 +42,7 @@ fn view(s: &Page, cx: &mut Cx<Page>) -> El {
     )
 }
 
+// JSON: the accessibility tree is Rune's own JSON dump.
 fn input(tree: &serde_json::Value) -> &serde_json::Value {
     find(tree, "note-input")
         .and_then(|f| by_role(f, "text-input"))

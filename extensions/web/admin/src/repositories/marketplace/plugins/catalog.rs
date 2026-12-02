@@ -7,15 +7,13 @@ use std::path::Path;
 
 use systemprompt::identifiers::{AgentId, McpServerId, SkillId};
 
+use crate::error::AdminError;
 use crate::repositories::marketplace::plugin_loader;
 use crate::repositories::marketplace::plugin_resolvers::resolve_all_plugin_skill_ids;
 use crate::types::{AgentCatalogEntry, SkillCatalogEntry};
 use crate::util::source_path::display_source_path;
-use systemprompt_web_shared::error::MarketplaceError;
 
-pub fn list_skill_catalog(
-    services_path: &Path,
-) -> Result<Vec<SkillCatalogEntry>, MarketplaceError> {
+pub fn list_skill_catalog(services_path: &Path) -> Result<Vec<SkillCatalogEntry>, AdminError> {
     let skills_path = services_path.join("skills");
     let mut out: Vec<SkillCatalogEntry> = Vec::new();
     if !skills_path.exists() {
@@ -82,9 +80,7 @@ pub fn list_skill_catalog(
     Ok(out)
 }
 
-pub fn list_agent_catalog(
-    services_path: &Path,
-) -> Result<Vec<AgentCatalogEntry>, MarketplaceError> {
+pub fn list_agent_catalog(services_path: &Path) -> Result<Vec<AgentCatalogEntry>, AdminError> {
     let agents_path = services_path.join("agents");
     let mut out: Vec<AgentCatalogEntry> = Vec::new();
     if !agents_path.exists() {
@@ -149,7 +145,7 @@ pub fn list_agent_catalog(
 pub fn list_plugin_catalog(
     env: &AdminEnv,
     services_path: &Path,
-) -> Result<Vec<crate::types::PluginDetail>, MarketplaceError> {
+) -> Result<Vec<crate::types::PluginDetail>, AdminError> {
     use crate::types::PluginDetail;
     let skills_path = services_path.join("skills");
     let agents_path = services_path.join("agents");

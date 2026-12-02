@@ -6,7 +6,7 @@ use chrono::NaiveDate;
 use systemprompt::identifiers::UserId;
 
 use super::SkillWindow;
-use crate::repositories::AnalysisRepository;
+use crate::repositories::{AnalysisRepository, RepoError};
 
 /// One day of a skill's record.
 #[derive(Debug, Clone, Copy)]
@@ -60,7 +60,7 @@ impl AnalysisRepository {
         window: &SkillWindow,
         skill: &str,
         by: SkillBreakdownBy,
-    ) -> Result<Vec<SkillBucketRow>, sqlx::Error> {
+    ) -> Result<Vec<SkillBucketRow>, RepoError> {
         let rows = sqlx::query_file!(
             "src/repositories/analysis/skills/breakdown.sql",
             window.start,
@@ -71,10 +71,16 @@ impl AnalysisRepository {
         )
         .fetch_all(&self.pool)
         .await?;
+        let people: Vec<UserId> = rows.iter().filter_map(|r| r.user_id.clone()).collect();
+        let names = self.core.display_names(&people).await?;
         Ok(rows
             .into_iter()
             .map(|r| SkillBucketRow {
-                label: r.label,
+                label: r
+                    .user_id
+                    .as_ref()
+                    .and_then(|id| names.get(id).cloned())
+                    .unwrap_or(r.label),
                 user_id: r.user_id,
                 invocations: r.invocations,
                 users: r.users,

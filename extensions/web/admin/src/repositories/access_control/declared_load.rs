@@ -19,8 +19,8 @@ use crate::env::AdminEnv;
 
 use std::path::Path;
 
+use crate::error::AdminError;
 use systemprompt::governance::authz::{EntityKind, RegisteredEntities};
-use systemprompt_web_shared::error::MarketplaceError;
 
 use super::declared::{DeclaredInputs, DeclaredSet, build_declared_set};
 use crate::repositories::config::rules_yaml_loader::read_rules_doc;
@@ -30,7 +30,7 @@ pub async fn load_declared_set(
     services_path: &Path,
     marketplace_ids: &[String],
     registered: &RegisteredEntities,
-) -> Result<DeclaredSet, MarketplaceError> {
+) -> Result<DeclaredSet, AdminError> {
     let Some(doc) = read_rules_doc(services_path).await? else {
         return Ok(DeclaredSet::default());
     };
@@ -44,7 +44,7 @@ pub fn build_declared_from_doc(
     doc: &RulesDoc,
     marketplace_ids: &[String],
     registered: &RegisteredEntities,
-) -> Result<DeclaredSet, MarketplaceError> {
+) -> Result<DeclaredSet, AdminError> {
     let gateway_routes: Vec<String> = registered
         .known_ids(EntityKind::GatewayRoute)
         .into_iter()
@@ -58,7 +58,7 @@ pub fn build_declared_from_doc(
             registered,
         },
     )
-    .map_err(|e| MarketplaceError::config_file("access-control/rules.yaml", e))?;
+    .map_err(|e| AdminError::config_file("access-control/rules.yaml", e))?;
     set.drop_expired(chrono::Utc::now());
     Ok(set)
 }

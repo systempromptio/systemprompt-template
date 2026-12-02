@@ -18,7 +18,6 @@ pub(super) use super::chords::{chord_intent, work_chord};
 pub(super) use super::destination_keys::destination_key;
 use super::work::{self, WorkIntent};
 
-/// A command's name, from whichever of the frame's tables holds it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Said {
     Frame(FW),

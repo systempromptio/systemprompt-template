@@ -9,6 +9,7 @@
 //! Until now the trail was reachable only through the per-plugin JSON API. The
 //! query here is the console-wide form of that read, paged and exportable.
 
+use crate::handlers::ssr::types::SelectOption;
 use std::sync::Arc;
 
 use axum::extract::{Extension, Query, State};
@@ -16,7 +17,7 @@ use axum::response::Response;
 use serde::{Deserialize, Serialize};
 
 use crate::error::{AdminHtmlResult, AdminResult};
-use crate::handlers::ssr::list_view::{PageWindow, Pagination, SelectOptionView, TimeRangeContext};
+use crate::handlers::ssr::list_view::{PageWindow, Pagination, TimeRangeContext};
 use crate::handlers::ssr::types::BreadcrumbView;
 use crate::repositories::AdminRepositories;
 use crate::repositories::governance::secret_audit_log::{
@@ -56,7 +57,7 @@ struct SecretsPageContext {
     has_rows: bool,
     row_count: String,
     pagination: Pagination,
-    actions: Vec<SelectOptionView>,
+    actions: Vec<SelectOption>,
     search: String,
     export: crate::export::ExportView,
     clear_url: &'static str,
@@ -88,14 +89,7 @@ fn filter_of(query: &SecretsQuery) -> SecretAuditFilter {
 }
 
 fn time_range_context(query: &SecretsQuery, range: TimeRange) -> TimeRangeContext {
-    TimeRangeContext {
-        preset: query.preset.clone().unwrap_or_else(|| "7d".to_owned()),
-        from: range.from.format("%Y-%m-%dT%H:%M").to_string(),
-        to: range.to.format("%Y-%m-%dT%H:%M").to_string(),
-        base_url: BASE_URL,
-        query: "",
-        rejected: range.rejected_bounds,
-    }
+    TimeRangeContext::local(range, query.preset.clone(), BASE_URL)
 }
 
 fn pagination(
@@ -148,12 +142,7 @@ pub(crate) async fn secrets_audit_page(
             tracing::warn!(error = %e, "secret audit log failed");
             (Vec::new(), 0)
         });
-    let actions = repos
-        .governance
-        .list_secret_audit_actions(range)
-        .await
-        .inspect_err(|e| tracing::warn!(error = %e, "secrets audit: action listing failed"))
-        .unwrap_or_default();
+    let actions = repos.governance.list_secret_audit_actions(range).await?;
 
     let shown = i64::try_from(rows.len()).unwrap_or(0);
     let window = PageWindow::new(page, PAGE_SIZE, total, shown, "entries");

@@ -24,11 +24,12 @@ use axum::response::Response;
 use serde::Deserialize;
 
 use self::retention::RetentionView;
-use self::view::{ConfigKpiView, ConfigRowView, ConfigurationPageData};
+use self::view::{ConfigRowView, ConfigurationPageData};
 use crate::error::AdminHtmlResult;
 use crate::handlers::ssr::ssr_sync::{DOCS_URL, EXPORT_ZIP_URL};
 use crate::handlers::ssr::sync_plane::HashView;
 use crate::handlers::ssr::types::{BreadcrumbView, TabLinkView};
+use crate::repositories::sync::plane::DriftKpi;
 use crate::repositories::sync::sources::build_sources;
 
 pub(crate) const BASE_URL: &str = "/admin/configuration";
@@ -59,7 +60,7 @@ fn tabs(active: &str) -> Vec<TabLinkView> {
     .collect()
 }
 
-fn kpis(all: &[ConfigRowView]) -> Vec<ConfigKpiView> {
+fn kpis(all: &[ConfigRowView]) -> Vec<DriftKpi> {
     let projected = all.iter().filter(|r| r.is_projected).count();
     let drifting = all
         .iter()
@@ -70,25 +71,25 @@ fn kpis(all: &[ConfigRowView]) -> Vec<ConfigKpiView> {
         .filter(|r| !r.is_projected && r.source != "base")
         .count();
     vec![
-        ConfigKpiView {
+        DriftKpi {
             label: "Projected into the database",
             value: projected,
             note: "the database is what is enforced",
             tone: "info",
         },
-        ConfigKpiView {
+        DriftKpi {
             label: "Need attention",
             value: drifting,
             note: "drifting, never applied or unreadable",
             tone: if drifting > 0 { "warn" } else { "ok" },
         },
-        ConfigKpiView {
+        DriftKpi {
             label: "Served from code",
             value: all.len() - projected,
             note: "read from the composed tree; nothing copied",
             tone: "muted",
         },
-        ConfigKpiView {
+        DriftKpi {
             label: "Shipped by a bundle",
             value: kit_shipped,
             note: "owned by a pinned kit, in part or whole",

@@ -32,9 +32,7 @@ pub(super) async fn generic_identity(
         .bearer_auth(&grant.access_token)
         .send()
         .await
-        .map_err(|_redacted_error| {
-            AdminError::Unavailable("Provider identity unavailable".into())
-        })?;
+        .map_err(|e| AdminError::upstream("Provider identity unavailable", e))?;
     let info = super::response::body(response).await?;
     info.get("sub")
         .and_then(Value::as_str)

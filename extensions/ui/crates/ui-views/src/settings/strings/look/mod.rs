@@ -13,7 +13,6 @@ mod fr;
 mod nl;
 
 systemprompt_ui_components::catalogue_keys! {
-    /// The words of the sections' names and the appearance page.
     pub(crate) enum LookWords {
         SecAccount,
         SecModels,

@@ -6,13 +6,11 @@
 //! conversations, the tokens and cost, the tools, the errors and denials,
 //! the judge's verdict — is read from the `conversation_facts` rows whose
 //! harness session invoked it, joined on `client_session_id`. Installs are
-//! verified `managed_installation_receipts` on the skill resource. Each
+//! core's fully verified installation receipts on the skill resource. Each
 //! query is one bound statement in a `.sql` file beside this module. The
 //! list and its row are here; the per-day and per-dimension splits are in
 //! `daily`, the conversations and marketplace adoption in `usage`, the
 //! timed runs and their workflow phases in `runs`.
-
-use crate::repositories::AnalysisRepository;
 
 mod daily;
 mod runs;
@@ -20,6 +18,9 @@ mod usage;
 
 use chrono::{DateTime, NaiveDate, Utc};
 use systemprompt::identifiers::{MarketplaceId, PluginId};
+use systemprompt::marketplace::managed::ResourceKind;
+
+use crate::repositories::{AnalysisRepository, RepoError};
 
 pub use daily::{SkillBreakdownBy, SkillBucketRow, SkillDayRow};
 pub use runs::{SkillRunFilter, SkillRunRow};
@@ -147,12 +148,49 @@ pub struct SkillFactRow {
     pub total: i64,
 }
 
+#[derive(Debug, Default)]
+pub(super) struct VerifiedInstalls {
+    pub keys: Vec<String>,
+    pub consumers: Vec<String>,
+    pub hosts: Vec<String>,
+    pub verified_at: Vec<DateTime<Utc>>,
+}
+
 impl AnalysisRepository {
+    pub(super) async fn verified_skill_installs(
+        &self,
+        keys: &[String],
+    ) -> Result<VerifiedInstalls, RepoError> {
+        let mut out = VerifiedInstalls::default();
+        for install in self
+            .core
+            .managed
+            .list_verified_installs(ResourceKind::Skill, keys)
+            .await?
+        {
+            out.keys.push(install.resource_key);
+            out.consumers.push(install.consumer_id.to_string());
+            out.hosts.push(install.host.unwrap_or_default());
+            out.verified_at.push(install.verified_at);
+        }
+        Ok(out)
+    }
+
     pub async fn list_skill_facts(
         &self,
         window: &SkillWindow,
         filter: &SkillListFilter,
-    ) -> Result<Vec<SkillFactRow>, sqlx::Error> {
+    ) -> Result<Vec<SkillFactRow>, RepoError> {
+        let keys: Vec<String> = sqlx::query_scalar!(
+            r#"SELECT DISTINCT replace(split_part(e.skill, ':', 2), '-', '_') AS "key!"
+             FROM analysis_skill_version_events e
+            WHERE e.invoked_at >= $1 AND e.invoked_at < $2 AND e.skill IS NOT NULL"#,
+            window.start,
+            window.end,
+        )
+        .fetch_all(&self.pool)
+        .await?;
+        let installs = self.verified_skill_installs(&keys).await?;
         let mut connection = crate::repositories::dashboard_read::begin(&self.pool).await?;
         let rows = sqlx::query_file!(
             "src/repositories/analysis/skills/page.sql",
@@ -166,6 +204,9 @@ impl AnalysisRepository {
             filter.limit.clamp(1, 1000),
             filter.offset.max(0),
             filter.skills.as_deref(),
+            &installs.keys,
+            &installs.consumers,
+            &installs.hosts,
         )
         .fetch_all(&mut *connection)
         .await?;
@@ -216,7 +257,7 @@ impl AnalysisRepository {
         &self,
         window: &SkillWindow,
         skill: &str,
-    ) -> Result<Option<SkillFactRow>, sqlx::Error> {
+    ) -> Result<Option<SkillFactRow>, RepoError> {
         let filter = SkillListFilter {
             search: Some(skill.to_owned()),
             limit: 20,

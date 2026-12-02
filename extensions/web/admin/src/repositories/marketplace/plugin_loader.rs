@@ -5,23 +5,23 @@ use std::path::PathBuf;
 use systemprompt::manifest::PluginConfigFile;
 
 use crate::env::AdminEnv;
+use crate::error::AdminError;
 use crate::types::PlatformPluginConfig;
-use systemprompt_web_shared::error::MarketplaceError;
 
 fn plugins_dir(env: &AdminEnv) -> PathBuf {
     env.baked_services_root().join("plugins")
 }
 
-fn parse_plugin_config_file(path: &std::path::Path) -> Result<PluginConfigFile, MarketplaceError> {
+fn parse_plugin_config_file(path: &std::path::Path) -> Result<PluginConfigFile, AdminError> {
     let content = std::fs::read_to_string(path)
-        .map_err(|e| MarketplaceError::config_file(path.display().to_string(), e))?;
+        .map_err(|e| AdminError::config_file(path.display().to_string(), e))?;
     serde_yaml::from_str::<PluginConfigFile>(&content)
-        .map_err(|e| MarketplaceError::config_file(path.display().to_string(), e))
+        .map_err(|e| AdminError::config_file(path.display().to_string(), e))
 }
 
 pub(crate) fn load_all_plugins(
     env: &AdminEnv,
-) -> Result<Vec<(String, PlatformPluginConfig)>, MarketplaceError> {
+) -> Result<Vec<(String, PlatformPluginConfig)>, AdminError> {
     Ok(load_all_plugins_with_paths(env)?
         .into_iter()
         .map(|(id, cfg, _path)| (id, cfg))
@@ -30,14 +30,14 @@ pub(crate) fn load_all_plugins(
 
 pub(crate) fn load_all_plugins_with_paths(
     env: &AdminEnv,
-) -> Result<Vec<(String, PlatformPluginConfig, String)>, MarketplaceError> {
+) -> Result<Vec<(String, PlatformPluginConfig, String)>, AdminError> {
     let dir = plugins_dir(env);
     if !dir.exists() {
         return Ok(Vec::new());
     }
 
     let entries = std::fs::read_dir(&dir)
-        .map_err(|e| MarketplaceError::config_file(dir.display().to_string(), e))?;
+        .map_err(|e| AdminError::config_file(dir.display().to_string(), e))?;
 
     let services_dir = dir.parent().map(std::path::Path::to_path_buf);
 

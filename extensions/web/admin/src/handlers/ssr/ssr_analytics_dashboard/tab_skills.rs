@@ -12,10 +12,11 @@ use crate::handlers::ssr::format::format_cost;
 use crate::handlers::ssr::list_view::PageWindow;
 use crate::repositories::analytics::site::skills::{SkillStatsRow, SkillTotals};
 
-use super::context::{KpiTile, SkillRowView, SkillsTabView};
+use super::context::{SkillRowView, SkillsTabView};
 use super::tab_models::{pct, share, short_name};
 use super::view::compact;
 use super::{AnalyticsDashboardQuery, PAGE_SIZE, urls};
+use crate::handlers::ssr::types::KpiTile;
 
 pub(super) struct SkillsInput<'a> {
     pub rows: &'a [SkillStatsRow],
@@ -96,37 +97,42 @@ fn kpis(totals: SkillTotals) -> Vec<KpiTile> {
     let attributed = pct(totals.attributed_invocations, totals.invocations);
     vec![
         KpiTile {
-            label: "Invocations".to_owned(),
+            label: "Invocations",
             value: compact(totals.invocations),
-            sub: format!("{} distinct skills", totals.distinct_skills),
+            note: format!("{} distinct skills", totals.distinct_skills),
             tone: "accent",
+            ..KpiTile::default()
         },
         KpiTile {
-            label: "People using skills".to_owned(),
+            label: "People using skills",
             value: totals.distinct_users.to_string(),
-            sub: "distinct users in window".to_owned(),
+            note: "distinct users in window".to_owned(),
             tone: "ok",
+            ..KpiTile::default()
         },
         KpiTile {
-            label: "Conversations".to_owned(),
+            label: "Conversations",
             value: compact(totals.conversations),
-            sub: format!("{} gateway requests", compact(totals.requests)),
+            note: format!("{} gateway requests", compact(totals.requests)),
             tone: "accent",
+            ..KpiTile::default()
         },
         KpiTile {
-            label: "Conversation spend".to_owned(),
+            label: "Conversation spend",
             value: format_cost(totals.conversation_cost_microdollars),
-            sub: "each conversation counted once".to_owned(),
+            note: "each conversation counted once".to_owned(),
             tone: "accent",
+            ..KpiTile::default()
         },
         KpiTile {
-            label: "Attributed to a version".to_owned(),
+            label: "Attributed to a version",
             value: format!("{attributed:.0}%"),
-            sub: format!(
+            note: format!(
                 "{} of {} invocations via a verified install",
                 totals.attributed_invocations, totals.invocations
             ),
             tone: if attributed >= 50.0 { "ok" } else { "warn" },
+            ..KpiTile::default()
         },
     ]
 }

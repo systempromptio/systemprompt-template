@@ -5,29 +5,21 @@
 //! than taking the page down; the ledger is the reason the page was opened.
 
 
+use crate::error::AdminResult;
 use crate::repositories::scope::SubjectScope;
 
 use super::view::AcStatsView;
 use crate::repositories::AdminRepositories;
 
-pub(super) async fn load_stats(repos: &AdminRepositories) -> AcStatsView {
+pub(super) async fn load_stats(repos: &AdminRepositories) -> AdminResult<AcStatsView> {
     let (users, groups, projects) = tokio::join!(
         repos.users.list_users(&SubjectScope::All),
         repos.groups.list_groups(),
         repos.projects.list_project_summaries(),
     );
-    AcStatsView {
-        users: users
-            .inspect_err(|e| tracing::warn!(error = %e, "access-control: user listing failed"))
-            .map(|v| v.len())
-            .unwrap_or_default(),
-        groups: groups
-            .inspect_err(|e| tracing::warn!(error = %e, "access-control: group listing failed"))
-            .map(|v| v.len())
-            .unwrap_or_default(),
-        projects: projects
-            .inspect_err(|e| tracing::warn!(error = %e, "access-control: project listing failed"))
-            .map(|v| v.len())
-            .unwrap_or_default(),
-    }
+    Ok(AcStatsView {
+        users: users.map(|v| v.len())?,
+        groups: groups.map(|v| v.len())?,
+        projects: projects.map(|v| v.len())?,
+    })
 }

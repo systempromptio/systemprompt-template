@@ -10,9 +10,9 @@
 //! about the estate, set in its YAML, and flipping it from a group screen
 //! would silently re-entitle every other group.
 
+use crate::ids::GroupId;
 use systemprompt::governance::authz::{Access, AccessRule, EntityKind, RuleType, UpsertRuleParams};
 use systemprompt::identifiers::{MarketplaceId, RuleId};
-use systemprompt_web_shared::GroupId;
 
 use crate::error::{AdminError, AdminResult};
 use crate::repositories::{GroupsRepository, RepoError};

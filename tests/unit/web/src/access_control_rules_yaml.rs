@@ -10,6 +10,17 @@ use systemprompt_web_admin::repositories::access_control::declared::{
 };
 use systemprompt_web_admin::repositories::config::rules_yaml_loader::parse_rules_doc;
 
+fn chain(error: &dyn std::error::Error) -> String {
+    let mut text = error.to_string();
+    let mut cause = error.source();
+    while let Some(next) = cause {
+        text.push_str(": ");
+        text.push_str(&next.to_string());
+        cause = next.source();
+    }
+    text
+}
+
 fn key(entity_type: &str, entity_id: &str, rule_type: &str, rule_value: &str) -> DeclaredKey {
     DeclaredKey {
         entity_type: entity_type.to_owned(),
@@ -102,8 +113,8 @@ fn a_literal_gateway_route_id_is_rejected() {
     let err = parse_rules_doc(
         "entities:\n  - entity: gateway_route/claude-star-4203d1\n    why: x\n    allow:\n      role: [user]\n",
     )
-    .expect_err("rejected")
-    .to_string();
+    .expect_err("rejected");
+    let err = chain(&err);
     assert!(err.contains("generated"), "{err}");
 }
 
@@ -112,14 +123,14 @@ fn why_is_required_and_only_glob_kinds_take_a_glob() {
     let missing = parse_rules_doc(
         "entities:\n  - entity: mcp_server/x\n    why: ' '\n    allow:\n      role: [user]\n",
     )
-    .expect_err("rejected")
-    .to_string();
+    .expect_err("rejected");
+    let missing = chain(&missing);
     assert!(missing.contains("`why` is required"), "{missing}");
     let glob = parse_rules_doc(
         "entities:\n  - entity: mcp_server/*\n    why: x\n    allow:\n      role: [user]\n",
     )
-    .expect_err("rejected")
-    .to_string();
+    .expect_err("rejected");
+    let glob = chain(&glob);
     assert!(
         glob.contains("only gateway_route, hook and model"),
         "{glob}"
@@ -133,8 +144,8 @@ fn a_subject_cannot_be_both_allowed_and_denied_on_one_band() {
     let err = parse_rules_doc(
         "entities:\n  - entity: mcp_server/x\n    why: x\n    allow:\n      group: [uk]\n    deny:\n      group: [uk]\n",
     )
-    .expect_err("rejected")
-    .to_string();
+    .expect_err("rejected");
+    let err = chain(&err);
     assert!(err.contains("both allowed and denied"), "{err}");
 }
 
@@ -199,13 +210,13 @@ fn a_malformed_owner_is_rejected_at_parse() {
     let err = parse_rules_doc(
         "entities:\n  - entity: marketplace/europe\n    owner: sfnext\n    why: kit\n    allow:\n      group: [europe-devs]\n",
     )
-    .expect_err("rejected")
-    .to_string();
+    .expect_err("rejected");
+    let err = chain(&err);
     assert!(err.contains("bundle:<name>"), "{err}");
 }
 
 fn rejection(yaml: &str) -> String {
-    parse_rules_doc(yaml).expect_err("rejected").to_string()
+    chain(&parse_rules_doc(yaml).expect_err("rejected"))
 }
 
 #[test]

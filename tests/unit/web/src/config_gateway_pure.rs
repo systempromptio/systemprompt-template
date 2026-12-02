@@ -8,12 +8,12 @@
 
 use std::path::{Path, PathBuf};
 
+use systemprompt_web_admin::error::AdminError;
 use systemprompt_web_admin::repositories::config::gateway::{
     create_route, delete_route, get_gateway_config, glob_match, reorder_routes, slugify_pattern,
     synthesize_route_id, update_gateway_settings, update_route,
 };
 use systemprompt_web_admin::types::{GatewayRouteView, UpdateGatewaySettingsRequest};
-use systemprompt_web_shared::error::MarketplaceError;
 
 fn profile(dir: &Path, body: &str) -> PathBuf {
     let path = dir.join("profile.yaml");
@@ -90,11 +90,11 @@ fn create_route_rejects_blank_pattern_or_provider() -> anyhow::Result<()> {
     let path = profile(dir.path(), "gateway:\n  routes: []\n");
     assert!(matches!(
         create_route(&path, &route("a", "   ", "anthropic")),
-        Err(MarketplaceError::BadRequest(_))
+        Err(AdminError::BadRequest(_))
     ));
     assert!(matches!(
         create_route(&path, &route("a", "claude-*", "  ")),
-        Err(MarketplaceError::BadRequest(_))
+        Err(AdminError::BadRequest(_))
     ));
     assert!(get_gateway_config(&path)?.routes.is_empty());
     Ok(())
@@ -166,7 +166,7 @@ fn update_route_validates_before_touching_disk() -> anyhow::Result<()> {
     create_route(&path, &route("first", "claude-*", "anthropic"))?;
     assert!(matches!(
         update_route(&path, 0, &route("first", "", "openai")),
-        Err(MarketplaceError::BadRequest(_))
+        Err(AdminError::BadRequest(_))
     ));
     assert_eq!(get_gateway_config(&path)?.routes[0].provider, "anthropic");
     Ok(())
@@ -197,15 +197,15 @@ fn reorder_rejects_wrong_length_and_non_permutations() -> anyhow::Result<()> {
 
     assert!(matches!(
         reorder_routes(&path, &[0]),
-        Err(MarketplaceError::BadRequest(_))
+        Err(AdminError::BadRequest(_))
     ));
     assert!(matches!(
         reorder_routes(&path, &[0, 0]),
-        Err(MarketplaceError::BadRequest(_))
+        Err(AdminError::BadRequest(_))
     ));
     assert!(matches!(
         reorder_routes(&path, &[0, 7]),
-        Err(MarketplaceError::BadRequest(_))
+        Err(AdminError::BadRequest(_))
     ));
 
     let ids: Vec<String> = get_gateway_config(&path)?
@@ -259,7 +259,7 @@ fn inference_path_prefix_must_be_absolute() -> anyhow::Result<()> {
                 inference_path_prefix: Some("v1".to_owned()),
             },
         ),
-        Err(MarketplaceError::BadRequest(_))
+        Err(AdminError::BadRequest(_))
     ));
     assert_eq!(get_gateway_config(&path)?.inference_path_prefix, "/v1");
     Ok(())
@@ -271,7 +271,7 @@ fn a_non_mapping_profile_root_is_an_internal_error() -> anyhow::Result<()> {
     let path = profile(dir.path(), "- just\n- a list\n");
     assert!(matches!(
         create_route(&path, &route("a", "a-*", "anthropic")),
-        Err(MarketplaceError::Internal(_))
+        Err(AdminError::Internal(_))
     ));
     Ok(())
 }

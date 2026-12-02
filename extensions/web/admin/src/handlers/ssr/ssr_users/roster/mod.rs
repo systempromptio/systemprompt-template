@@ -12,7 +12,7 @@
 use crate::repositories::AdminRepositories;
 
 mod columns;
-mod context;
+pub(super) mod context;
 mod view;
 
 use std::collections::BTreeMap;
@@ -33,7 +33,8 @@ use crate::repositories::users::roster::{
 use crate::templates::AdminTemplateEngine;
 use crate::types::{MarketplaceContext, UserContext};
 
-use context::{RoleOptionView, RosterContext};
+use crate::handlers::ssr::types::SelectOption;
+use context::RosterContext;
 
 use super::BASE_URL;
 
@@ -137,9 +138,7 @@ async fn load_roster(
             tracing::warn!(error = %e, "roster totals query failed");
             repositories::users::roster::RosterStats::default()
         }),
-        roles: roles_res
-            .inspect_err(|e| tracing::warn!(error = %e, "roster role facet failed"))
-            .unwrap_or_default(),
+        roles: roles_res?,
         group_names,
         project_names,
     })
@@ -246,13 +245,13 @@ fn preserved_hidden(url: &RosterUrlState) -> Vec<(String, String)> {
 }
 
 
-fn role_options(roles: &[String], selected: Option<&str>) -> Vec<RoleOptionView> {
-    let mut out = vec![RoleOptionView {
+fn role_options(roles: &[String], selected: Option<&str>) -> Vec<SelectOption> {
+    let mut out = vec![SelectOption {
         value: String::new(),
         label: "All roles".to_owned(),
         selected: selected.is_none(),
     }];
-    out.extend(roles.iter().map(|role| RoleOptionView {
+    out.extend(roles.iter().map(|role| SelectOption {
         selected: selected == Some(role.as_str()),
         value: role.clone(),
         label: role.clone(),

@@ -7,6 +7,7 @@
 //! connected server, a linked org — are listed from their allow rules.
 
 use crate::env::AdminEnv;
+use crate::error::AdminResult;
 
 
 use super::view::{OptionView, ReachView, SubjectOptions};
@@ -25,7 +26,7 @@ pub(super) async fn resolved_reach(
     repos: &AdminRepositories,
     entity: (&str, &str),
     subjects: &SubjectOptions,
-) -> Vec<ReachView> {
+) -> AdminResult<Vec<ReachView>> {
     let mut asked: Vec<(MatrixSubject, &OptionView, &'static str)> = Vec::new();
     for g in &subjects.groups {
         asked.push((group_subject(&g.value), g, "group"));
@@ -45,10 +46,8 @@ pub(super) async fn resolved_reach(
     let resolved = repos
         .users
         .resolve_subject_matrices(env, &only, &[section])
-        .await
-        .inspect_err(|e| tracing::warn!(error = %e, "entity panel: reach failed to resolve"))
-        .unwrap_or_default();
-    asked
+        .await?;
+    Ok(asked
         .iter()
         .zip(resolved)
         .filter(|(_, sections)| {
@@ -61,7 +60,7 @@ pub(super) async fn resolved_reach(
             label: option.label.clone(),
             band_label: band_label(band),
         })
-        .collect()
+        .collect())
 }
 
 pub(super) fn ruled_reach(rows: &[&LedgerRuleRow]) -> Vec<ReachView> {

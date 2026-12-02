@@ -11,18 +11,18 @@ use systemprompt::traits::{MemberCipher, MemberCipherError};
 
 #[derive(Debug, thiserror::Error)]
 pub enum SecretCryptoError {
-    #[error("Encryption failed: {0}")]
-    EncryptionFailed(String),
-    #[error("Decryption failed: {0}")]
-    DecryptionFailed(String),
+    #[error("Encryption failed")]
+    EncryptionFailed,
+    #[error("Decryption failed")]
+    DecryptionFailed,
     #[error("Key wrap failed")]
     Wrap(#[source] MemberCipherError),
     #[error("Invalid key material")]
     InvalidKeyMaterial,
     #[error("Sealed key material is not UTF-8")]
     SealedNotUtf8(#[source] std::str::Utf8Error),
-    #[error("Database error: {0}")]
-    Database(String),
+    #[error("Database error")]
+    Database(#[from] sqlx::Error),
 }
 
 #[must_use]
@@ -48,7 +48,7 @@ pub fn encrypt(
     let nonce = Nonce::from(*nonce);
     cipher
         .encrypt(&nonce, plaintext)
-        .map_err(|e| SecretCryptoError::EncryptionFailed(e.to_string()))
+        .map_err(|_opaque| SecretCryptoError::EncryptionFailed)
 }
 
 pub fn decrypt(
@@ -60,7 +60,7 @@ pub fn decrypt(
     let nonce = Nonce::from(*nonce);
     cipher
         .decrypt(&nonce, ciphertext)
-        .map_err(|e| SecretCryptoError::DecryptionFailed(e.to_string()))
+        .map_err(|_opaque| SecretCryptoError::DecryptionFailed)
 }
 
 pub fn wrap_dek(cipher: &dyn MemberCipher, dek: &[u8; 32]) -> Result<Vec<u8>, SecretCryptoError> {

@@ -5,7 +5,7 @@ use chrono::{DateTime, Utc};
 use systemprompt::identifiers::{ContextId, MarketplaceId, UserId};
 
 use super::SkillWindow;
-use crate::repositories::AnalysisRepository;
+use crate::repositories::{AnalysisRepository, RepoError};
 
 /// One conversation that invoked the skill.
 #[derive(Debug, Clone)]
@@ -50,7 +50,7 @@ impl AnalysisRepository {
         skill: &str,
         limit: i64,
         offset: i64,
-    ) -> Result<(Vec<SkillConversationRow>, i64), sqlx::Error> {
+    ) -> Result<(Vec<SkillConversationRow>, i64), RepoError> {
         let rows = sqlx::query_file!(
             "src/repositories/analysis/skills/conversations.sql",
             window.start,
@@ -63,12 +63,14 @@ impl AnalysisRepository {
         .fetch_all(&self.pool)
         .await?;
         let total = rows.first().map_or(0, |r| r.total);
+        let owners: Vec<UserId> = rows.iter().map(|r| r.user_id.clone()).collect();
+        let names = self.core.users_by_id(&owners).await?;
         let rows = rows
             .into_iter()
             .map(|r| SkillConversationRow {
+                display_name: names.get(&r.user_id).and_then(|u| u.display_name.clone()),
                 context_id: r.context_id,
                 user_id: r.user_id,
-                display_name: r.display_name,
                 client_session_id: r.client_session_id,
                 group_name: r.group_name,
                 project_name: r.project_name,
@@ -105,12 +107,22 @@ impl AnalysisRepository {
     pub async fn list_marketplace_adoption(
         &self,
         window: &SkillWindow,
-    ) -> Result<Vec<MarketplaceAdoptionRow>, sqlx::Error> {
+    ) -> Result<Vec<MarketplaceAdoptionRow>, RepoError> {
+        let keys: Vec<String> = sqlx::query_scalar!(
+            r#"SELECT replace(o.id, '-', '_') AS "key!" FROM service_owned_ids o WHERE o.kind = 'skill'"#
+        )
+        .fetch_all(&self.pool)
+        .await?;
+        let installs = self.verified_skill_installs(&keys).await?;
         let rows = sqlx::query_file!(
             "src/repositories/analysis/skills/adoption.sql",
             window.start,
             window.end,
             window.subject_ids.as_deref(),
+            &installs.keys,
+            &installs.consumers,
+            &installs.hosts,
+            &installs.verified_at,
         )
         .fetch_all(&self.pool)
         .await?;

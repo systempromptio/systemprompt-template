@@ -9,7 +9,6 @@ mod fr;
 mod nl;
 
 systemprompt_ui_components::catalogue_keys! {
-    /// The words the docks draw.
     pub(crate) enum DockWords {
         Dock,
         Question,

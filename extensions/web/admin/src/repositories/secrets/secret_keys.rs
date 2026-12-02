@@ -17,8 +17,7 @@ pub async fn get_or_create_user_dek(
         user_id.as_str(),
     )
     .fetch_optional(pool)
-    .await
-    .map_err(|e| SecretCryptoError::Database(e.to_string()))?;
+    .await?;
 
     if let Some(row) = row {
         return secret_crypto::unwrap_dek(cipher, &row.encrypted_dek);
@@ -38,8 +37,7 @@ pub async fn get_or_create_user_dek(
         nonce.as_slice(),
     )
     .execute(pool)
-    .await
-    .map_err(|e| SecretCryptoError::Database(e.to_string()))?;
+    .await?;
 
     tracing::info!(user_id = %user_id, "Created new encryption key for user");
 
@@ -58,11 +56,7 @@ impl SecretsRepository {
         let new_dek_nonce: [u8; 0] = [];
         let encrypted_new_dek = secret_crypto::wrap_dek(cipher, &new_dek)?;
 
-        let mut tx = self
-            .pool
-            .begin()
-            .await
-            .map_err(|e| SecretCryptoError::Database(e.to_string()))?;
+        let mut tx = self.pool.begin().await?;
 
         let secret_rows = sqlx::query!(
             "SELECT id, encrypted_value, value_nonce FROM plugin_env_vars \
@@ -70,8 +64,7 @@ impl SecretsRepository {
             user_id.as_str(),
         )
         .fetch_all(&mut *tx)
-        .await
-        .map_err(|e| SecretCryptoError::Database(e.to_string()))?;
+        .await?;
 
         for row in &secret_rows {
             let old_nonce: [u8; 12] = row
@@ -97,8 +90,7 @@ impl SecretsRepository {
                 row.id,
             )
             .execute(&mut *tx)
-            .await
-            .map_err(|e| SecretCryptoError::Database(e.to_string()))?;
+            .await?;
         }
 
         sqlx::query!(
@@ -109,12 +101,9 @@ impl SecretsRepository {
             user_id.as_str(),
         )
         .execute(&mut *tx)
-        .await
-        .map_err(|e| SecretCryptoError::Database(e.to_string()))?;
+        .await?;
 
-        tx.commit()
-            .await
-            .map_err(|e| SecretCryptoError::Database(e.to_string()))?;
+        tx.commit().await?;
 
         tracing::info!(
             user_id = %user_id,

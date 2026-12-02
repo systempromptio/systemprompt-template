@@ -128,8 +128,11 @@ impl Prefs {
 
     #[must_use]
     pub fn locale(&self) -> Locale {
-        let system = std::env::var("LANG").ok();
-        Locale::choose(self.language.as_deref(), system.as_deref())
+        let system = std::env::var_os("LANG");
+        Locale::choose(
+            self.language.as_deref(),
+            system.as_deref().and_then(std::ffi::OsStr::to_str),
+        )
     }
 
     #[must_use]

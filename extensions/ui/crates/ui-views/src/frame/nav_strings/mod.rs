@@ -10,7 +10,6 @@ mod fr;
 mod nl;
 
 systemprompt_ui_components::catalogue_keys! {
-    /// A name of a window or app command, menu or zone.
     pub(crate) enum NavWords {
         CmdGoBack,
         CmdGoForward,

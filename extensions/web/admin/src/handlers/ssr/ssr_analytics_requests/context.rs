@@ -2,11 +2,13 @@
 //! page. Mirrors every `{{field}}` / `{{#each}}` / `{{#if}}` referenced by
 //! `storage/files/admin/templates/analytics-requests.hbs` and its tab partials.
 
+use crate::handlers::ssr::list_view::TimeRangeContext;
+use crate::handlers::ssr::types::SelectOption;
+use crate::ids::{GroupId, ProjectId};
 use serde::Serialize;
 use systemprompt::identifiers::{AiRequestId, SessionId, TraceId, UserId};
-use systemprompt_web_shared::{GroupId, ProjectId};
 
-use crate::handlers::ssr::list_view::{Chip, Pagination, ScopeFilterView, SelectOptionView};
+use crate::handlers::ssr::list_view::{Chip, Pagination, ScopeFilterView};
 use crate::handlers::ssr::types::{BreadcrumbView, ChartView, HistogramView, SortHeaderView};
 
 pub(super) use crate::handlers::ssr::types::TabLinkView;
@@ -54,7 +56,7 @@ pub(super) struct AnalyticsRequestsPageContext {
     pub page: &'static str,
     pub title: &'static str,
     pub breadcrumbs: Vec<BreadcrumbView>,
-    pub time_range: TimeRangeView,
+    pub time_range: TimeRangeContext,
     pub tabs: Vec<TabLinkView>,
     pub is_overview: bool,
     pub is_breakdown: bool,
@@ -86,10 +88,10 @@ pub(super) struct AnalyticsRequestsPageContext {
 // the window and the sort when the form submits.
 #[derive(Debug, Default, Serialize)]
 pub(super) struct FilterOptionsView {
-    pub models: Vec<SelectOptionView>,
-    pub providers: Vec<SelectOptionView>,
-    pub statuses: Vec<SelectOptionView>,
-    pub tools: Vec<SelectOptionView>,
+    pub models: Vec<SelectOption>,
+    pub providers: Vec<SelectOption>,
+    pub statuses: Vec<SelectOption>,
+    pub tools: Vec<SelectOption>,
     pub hidden: Vec<crate::handlers::ssr::list_view::HiddenFieldView>,
 }
 
@@ -210,23 +212,4 @@ pub(super) struct RequestListRowView {
     pub created_at: String,
     pub created_at_time: String,
     pub created_at_day: String,
-}
-
-#[derive(Debug, Serialize)]
-pub(super) struct TimeRangeView {
-    pub preset: String,
-    pub from: String,
-    pub to: String,
-    pub base_url: &'static str,
-    pub query: String,
-    // Why: Only meaningful when the requested window had to be widened; the
-    // template gates its notice banner on `{{#if time_range.auto_widened}}`,
-    // so an *absent* key (not `null`) must mean "not widened".
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub auto_widened: Option<&'static str>,
-    // Why: the sibling of `auto_widened` for the other way a page can answer
-    // for a window nobody asked for — the URL named one and it could not be
-    // read. Widening is a helpful choice; this is a rejection, and the reader
-    // is owed both.
-    pub rejected: bool,
 }

@@ -51,8 +51,8 @@ fn a_malformed_id_is_named_in_the_error() {
     let err = doc("groups:\n  - {id: Commerce, name: Commerce}\n")
         .validate()
         .expect_err("uppercase id is refused");
-    assert!(err.contains("Commerce"), "{err}");
-    assert!(err.contains("groups"), "{err}");
+    assert!(err.to_string().contains("Commerce"), "{err}");
+    assert!(err.to_string().contains("groups"), "{err}");
 }
 
 #[test]
@@ -60,7 +60,7 @@ fn a_duplicate_id_is_refused_rather_than_letting_the_later_one_win() {
     let err = doc("projects:\n  - {id: core, name: Core}\n  - {id: core, name: Core platform}\n")
         .validate()
         .expect_err("duplicate id is refused");
-    assert!(err.contains("declared twice"), "{err}");
+    assert!(err.to_string().contains("declared twice"), "{err}");
 }
 
 #[test]
@@ -68,7 +68,7 @@ fn a_group_must_carry_a_name() {
     let err = doc("groups:\n  - {id: core, name: '  '}\n")
         .validate()
         .expect_err("a blank name is refused");
-    assert!(err.contains("name"), "{err}");
+    assert!(err.to_string().contains("name"), "{err}");
 }
 
 #[test]

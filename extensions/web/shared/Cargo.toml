@@ -4,7 +4,7 @@ version.workspace = true
 license.workspace = true
 edition.workspace = true
 authors.workspace = true
-description = "Shared web primitives for the systemprompt.io template extensions: layout, request context, and rendering helpers."
+description = "What the systemprompt.io template's web crates share: branding, config section loading, asset jobs and runtime settings."
 repository.workspace = true
 homepage.workspace = true
 publish = false
@@ -12,10 +12,7 @@ publish = false
 [dependencies]
 # Audit: uses only identifiers, models, traits — `core` (default) is sufficient.
 systemprompt = { workspace = true, features = ["config"] }
-sqlx = { workspace = true }
-axum = { workspace = true }
 serde = { workspace = true }
-serde_json = { workspace = true }
 serde_yaml = { workspace = true }
 url = { workspace = true }
 thiserror = { workspace = true }

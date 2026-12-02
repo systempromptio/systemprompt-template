@@ -2,10 +2,10 @@
 # Add the Rust targets the phone's native code is built for, as
 # extensions/mobile/shared/toolchain.env pins them, to both toolchains that
 # build it: the template's rust-toolchain.toml (the binding library,
-# extensions/mobile/core) and, for Android, the UI workspace's
-# extensions/ui/rust-toolchain.toml (the Rune host, extensions/ui/hosts/android).
+# extensions/mobile/core) and the UI workspace's extensions/ui/rust-toolchain.toml
+# (the Rune hosts, extensions/ui/hosts/{android,ios}).
 #   rust-targets.sh android|ios
-# Run by `just mobile-rust-targets` and by the Mobile workflow's Linux job.
+# Run by `just mobile-rust-targets` and by the Mobile workflow's Android and iOS jobs.
 set -euo pipefail
 root="$(cd "$(dirname "$0")/../.." && pwd)"
 source "$root/extensions/mobile/shared/env.sh"
@@ -22,8 +22,6 @@ esac
 cd "$root"
 # shellcheck disable=SC2046
 rustup target add $(printf '%s' "$wanted" | tr ',' ' ')
-if [ "$1" = android ]; then
-    cd "$root/extensions/ui"
-    # shellcheck disable=SC2046
-    rustup target add $(printf '%s' "$wanted" | tr ',' ' ')
-fi
+cd "$root/extensions/ui"
+# shellcheck disable=SC2046
+rustup target add $(printf '%s' "$wanted" | tr ',' ' ')

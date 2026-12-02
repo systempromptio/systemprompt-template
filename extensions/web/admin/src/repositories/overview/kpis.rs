@@ -1,11 +1,6 @@
 //! The seven headline figures of the overview, and the same seven over the
 //! immediately preceding window of equal width.
 //!
-//! Both windows are counted in one statement with `FILTER` clauses, so they
-//! see one snapshot of `ai_requests` and a request landing mid-read cannot be
-//! counted in one window and missed in the other — the failure that makes a
-//! delta lie.
-//!
 //! `errors` and `denied` do not overlap, and both name a status rather than
 //! excluding a list of them. A denial is a request the gateway refused before
 //! routing (`rejected`); an error is one that was routed and failed
@@ -14,8 +9,10 @@
 //! legacy status nobody writes any more cannot silently inflate the error
 //! rate, which excluding a list of "healthy" statuses does.
 
+use chrono::{DateTime, Utc};
+use systemprompt::ai::repository::{AiRequestDimension, AiRequestFilter};
 
-use crate::repositories::OverviewRepository;
+use crate::repositories::{OverviewRepository, RepoError};
 use crate::util::time_range::TimeRange;
 
 /// Both windows of the KPI strip. `prev_*` covers `[from - width, from)`.
@@ -60,35 +57,69 @@ const fn rate_tenths(part: i64, whole: i64) -> i64 {
     (part * 1000) / whole
 }
 
-impl OverviewRepository {
-    pub async fn get_overview_kpis(&self, range: TimeRange) -> Result<OverviewKpis, sqlx::Error> {
-        // Why: the previous window's edge is computed here rather than in SQL so
-        // the two windows are the same width to the microsecond.
-        let prev_from = range.from - (range.to - range.from);
-        let row = sqlx::query_file!(
-            "src/repositories/overview/kpis.sql",
-            range.from,
-            range.to,
-            prev_from,
-        )
-        .fetch_one(&self.pool)
-        .await?;
+struct Window {
+    requests: i64,
+    cost: i64,
+    users: i64,
+    p50: i64,
+    p95: i64,
+    errors: i64,
+    denied: i64,
+}
 
+impl OverviewRepository {
+    async fn window(&self, from: DateTime<Utc>, to: DateTime<Utc>) -> Result<Window, RepoError> {
+        let filter = AiRequestFilter {
+            since: Some(from),
+            until: Some(to),
+            production_only: true,
+            ..AiRequestFilter::default()
+        };
+        let requests = &self.core.requests;
+        let (totals, statuses) = tokio::try_join!(
+            requests.totals(&filter),
+            requests.aggregate(&filter, Some(AiRequestDimension::Status), None, 10),
+        )?;
+        let status = |s: &str| {
+            statuses
+                .iter()
+                .find(|g| g.key == s)
+                .map_or(0, |g| g.requests)
+        };
+        Ok(Window {
+            requests: totals.requests,
+            cost: totals.cost_microdollars,
+            users: totals.distinct_users,
+            p50: totals.p50_latency_ms.unwrap_or(0.0) as i64,
+            p95: totals.p95_latency_ms.unwrap_or(0.0) as i64,
+            errors: status("failed"),
+            denied: status("rejected"),
+        })
+    }
+
+    pub async fn get_overview_kpis(&self, range: TimeRange) -> Result<OverviewKpis, RepoError> {
+        // Why: the previous window's edge is computed here so the two windows are
+        // the same width to the microsecond.
+        let prev_from = range.from - (range.to - range.from);
+        let (now, prev) = tokio::try_join!(
+            self.window(range.from, range.to),
+            self.window(prev_from, range.from),
+        )?;
         Ok(OverviewKpis {
-            requests: row.requests,
-            prev_requests: row.prev_requests,
-            cost_microdollars: row.cost,
-            prev_cost_microdollars: row.prev_cost,
-            active_users: row.active_users,
-            prev_active_users: row.prev_active_users,
-            p50_latency_ms: row.p50,
-            prev_p50_latency_ms: row.prev_p50,
-            p95_latency_ms: row.p95,
-            prev_p95_latency_ms: row.prev_p95,
-            errors: row.errors,
-            prev_errors: row.prev_errors,
-            denied: row.denied,
-            prev_denied: row.prev_denied,
+            requests: now.requests,
+            prev_requests: prev.requests,
+            cost_microdollars: now.cost,
+            prev_cost_microdollars: prev.cost,
+            active_users: now.users,
+            prev_active_users: prev.users,
+            p50_latency_ms: now.p50,
+            prev_p50_latency_ms: prev.p50,
+            p95_latency_ms: now.p95,
+            prev_p95_latency_ms: prev.p95,
+            errors: now.errors,
+            prev_errors: prev.errors,
+            denied: now.denied,
+            prev_denied: prev.denied,
         })
     }
 }

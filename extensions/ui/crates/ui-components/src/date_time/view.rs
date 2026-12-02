@@ -16,7 +16,7 @@ use crate::zone_picker::{ZonePicker, ZoneState};
 
 /// The caller's record of an input: the wall-clock value, its zone, the
 /// digits typed into a segment so far and the zone picker's search.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Default)]
 pub struct DateTimeState {
     pub wall: NaiveDateTime,
     pub zone: String,
@@ -238,11 +238,10 @@ const fn word(segment: DateSegment) -> DateWords {
 
 fn spoken_date(locale: Locale, wall: NaiveDateTime) -> String {
     let month = u8::try_from(wall.month()).ok().and_then(Month::from_number);
-    let day = u8::try_from(wall.day()).unwrap_or_default();
-    month.map_or_else(
-        || super::format(wall),
-        |m| date(locale, wall.year(), m, day),
-    )
+    match (month, u8::try_from(wall.day())) {
+        (Some(m), Ok(day)) => date(locale, wall.year(), m, day),
+        _ => super::format(wall),
+    }
 }
 
 #[must_use]

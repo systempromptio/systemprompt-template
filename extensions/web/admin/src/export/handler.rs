@@ -28,14 +28,14 @@ struct ExportQuery {
 
 #[derive(Debug, Serialize)]
 pub(crate) struct ExportPreview {
-    rows: i64,
-    columns: usize,
-    cells: i64,
-    capped: bool,
-    cap: i64,
-    from: Option<String>,
-    to: Option<String>,
-    clamped: bool,
+    pub(crate) rows: i64,
+    pub(crate) columns: usize,
+    pub(crate) cells: i64,
+    pub(crate) capped: bool,
+    pub(crate) cap: i64,
+    pub(crate) from: Option<String>,
+    pub(crate) to: Option<String>,
+    pub(crate) clamped: bool,
 }
 
 struct Prepared<'a> {

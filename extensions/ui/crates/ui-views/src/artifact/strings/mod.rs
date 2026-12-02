@@ -11,7 +11,6 @@ mod fr;
 mod nl;
 
 systemprompt_ui_components::catalogue_keys! {
-    /// A word or sentence the working pane draws.
     pub(crate) enum ArtifactWords {
         Pane,
         Submit,

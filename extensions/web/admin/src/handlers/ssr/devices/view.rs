@@ -7,7 +7,7 @@
 //! of being patched per control.
 
 use crate::handlers::ssr::list_view::{PageWindow, Pagination};
-use crate::handlers::ssr::types::{FilterChipView, SortHeaderView, TabLinkView};
+use crate::handlers::ssr::types::{SortHeaderView, TabLinkView};
 use crate::repositories::devices::sessions::VersionCount;
 use crate::repositories::devices::stats::FleetStats;
 
@@ -156,7 +156,7 @@ pub(super) fn build_state_chips(
     query: &DevicesQuery,
     active: &str,
     totals: (i64, i64),
-) -> Vec<FilterChipView> {
+) -> Vec<TabLinkView> {
     let (all, live) = totals;
     [
         ("All", "all", all),
@@ -164,29 +164,32 @@ pub(super) fn build_state_chips(
         ("Revoked", "revoked", all - live),
     ]
     .into_iter()
-    .map(|(label, value, count)| FilterChipView {
+    .map(|(label, value, count)| TabLinkView {
         label,
         href: url_with(query, &[("state", value)]),
         is_active: active == value,
-        count,
+        count: Some(count),
+        ..TabLinkView::default()
     })
     .collect()
 }
 
-pub(super) fn build_stale_chips(query: &DevicesQuery, stats: &FleetStats) -> Vec<FilterChipView> {
+pub(super) fn build_stale_chips(query: &DevicesQuery, stats: &FleetStats) -> Vec<TabLinkView> {
     let stale_on = query.stale.as_deref() == Some("1");
     vec![
-        FilterChipView {
+        TabLinkView {
             label: "All bridges",
             href: url_with(query, &[("stale", "")]),
             is_active: !stale_on,
-            count: stats.bridges_total,
+            count: Some(stats.bridges_total),
+            ..TabLinkView::default()
         },
-        FilterChipView {
+        TabLinkView {
             label: "Stale over 7 days",
             href: url_with(query, &[("stale", "1")]),
             is_active: stale_on,
-            count: stats.bridges_stale,
+            count: Some(stats.bridges_stale),
+            ..TabLinkView::default()
         },
     ]
 }

@@ -8,11 +8,12 @@
 //! point cannot disagree.
 
 use crate::env::AdminEnv;
+use crate::error::AdminResult;
 
+use crate::ids::GroupId;
 use std::collections::HashMap;
 use std::path::Path;
 use systemprompt::identifiers::MarketplaceId;
-use systemprompt_web_shared::GroupId;
 
 
 use crate::repositories;
@@ -84,13 +85,8 @@ pub(super) async fn audience_matrix(
     repos: &AdminRepositories,
     manifests: &[MarketplaceConfigSummary],
     roles: &[String],
-) -> AudienceMatrixView {
-    let groups = repos
-        .groups
-        .list_group_summaries()
-        .await
-        .inspect_err(|e| tracing::warn!(error = %e, "audience matrix: group listing failed"))
-        .unwrap_or_default();
+) -> AdminResult<AudienceMatrixView> {
+    let groups = repos.groups.list_group_summaries().await?;
 
     let mut subjects: Vec<MatrixSubject> = Vec::with_capacity(groups.len() + roles.len());
     let mut labels: Vec<(String, &'static str)> = Vec::with_capacity(subjects.capacity());
@@ -106,9 +102,7 @@ pub(super) async fn audience_matrix(
     let resolved = repos
         .users
         .resolve_subject_matrices(env, &subjects, &section_input(manifests))
-        .await
-        .inspect_err(|e| tracing::warn!(error = %e, "audience matrix failed to resolve"))
-        .unwrap_or_default();
+        .await?;
 
     let mut resolved = resolved.into_iter();
     let rows: Vec<AudienceRowView> = subjects
@@ -122,7 +116,7 @@ pub(super) async fn audience_matrix(
         })
         .collect();
 
-    AudienceMatrixView {
+    Ok(AudienceMatrixView {
         columns: manifests
             .iter()
             .map(|m| AudienceColumnView {
@@ -132,7 +126,7 @@ pub(super) async fn audience_matrix(
             .collect(),
         has_rows: !rows.is_empty(),
         rows,
-    }
+    })
 }
 
 // Why: Which groups hold an explicit `allow` rule on each marketplace.
@@ -143,13 +137,8 @@ pub(super) async fn audience_matrix(
 // is open.
 pub(super) async fn group_grants(
     repos: &AdminRepositories,
-) -> HashMap<MarketplaceId, Vec<GroupId>> {
-    let rules = repos
-        .users
-        .list_all_rules()
-        .await
-        .inspect_err(|e| tracing::warn!(error = %e, "marketplaces: rule listing failed"))
-        .unwrap_or_default();
+) -> AdminResult<HashMap<MarketplaceId, Vec<GroupId>>> {
+    let rules = repos.users.list_all_rules().await?;
     let mut out: HashMap<MarketplaceId, Vec<GroupId>> = HashMap::new();
     for rule in rules {
         if rule.entity_type == MARKETPLACE_ENTITY
@@ -164,5 +153,5 @@ pub(super) async fn group_grants(
     for ids in out.values_mut() {
         ids.sort();
     }
-    out
+    Ok(out)
 }

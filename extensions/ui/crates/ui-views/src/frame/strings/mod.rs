@@ -16,7 +16,6 @@ mod fr;
 mod nl;
 
 systemprompt_ui_components::catalogue_keys! {
-    /// A word the frame shows.
     pub(crate) enum FrameWords {
         TitleBar,
         WindowControls,

@@ -11,7 +11,7 @@
 use serde::Serialize;
 
 use crate::handlers::ssr::list_view::Pagination;
-use crate::handlers::ssr::types::{BreadcrumbView, FilterChipView, SortHeaderView, TabLinkView};
+use crate::handlers::ssr::types::{BreadcrumbView, SortHeaderView, TabLinkView};
 
 #[derive(Debug, Serialize)]
 pub(super) struct DevicesPageContext {
@@ -23,7 +23,7 @@ pub(super) struct DevicesPageContext {
     pub(super) stats: FleetStatsView,
     pub(super) versions: Vec<VersionBarView>,
     pub(super) has_versions: bool,
-    pub(super) filters: Vec<FilterChipView>,
+    pub(super) filters: Vec<TabLinkView>,
     pub(super) items_label: &'static str,
     pub(super) sort_headers: Vec<SortHeaderView>,
     pub(super) groups: Vec<UserGroupView>,

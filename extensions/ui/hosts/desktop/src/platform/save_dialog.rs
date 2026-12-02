@@ -7,8 +7,11 @@
 //! Windows, macOS and Linux; the request and its outcome are plain data.
 
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 
-use systemprompt_ui_views::components::theme::rune::{FileDialogOptions, FileDialogResult, Tx};
+use systemprompt_ui_views::components::theme::rune::{
+    FileDialogError, FileDialogOptions, FileDialogResult, Tx,
+};
 
 /// What the dialog asks: its title, the name it offers and the folder it
 /// opens in (the system's choice when `None`).
@@ -19,23 +22,16 @@ pub struct SaveRequest {
     pub directory: Option<PathBuf>,
 }
 
-/// What the person did with the dialog.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum SaveOutcome {
-    Chosen(PathBuf),
-    // Why: the person closed it: nothing is read and nothing is written.
-    Closed,
-    // Why: no dialog could show; the reason is the system's.
-    Unavailable(String),
-}
-
-/// Why the bytes did not reach the chosen place.
-#[derive(Debug, thiserror::Error)]
+/// Why a document was not saved: no dialog could show, or the bytes did
+/// not reach the chosen place.
+#[derive(Debug, Clone, thiserror::Error)]
 pub enum SaveError {
+    #[error(transparent)]
+    Dialog(#[from] FileDialogError),
     #[error("could not write {path}: {source}")]
     Write {
         path: PathBuf,
-        source: std::io::Error,
+        source: Arc<std::io::Error>,
     },
 }
 
@@ -56,32 +52,18 @@ pub fn options(request: &SaveRequest) -> FileDialogOptions {
     }
 }
 
-#[must_use]
-pub fn outcome(result: FileDialogResult) -> SaveOutcome {
-    match result {
-        Ok(Some(path)) => SaveOutcome::Chosen(path),
-        Ok(None) => SaveOutcome::Closed,
-        Err(error) => SaveOutcome::Unavailable(error.to_string()),
-    }
-}
-
 pub fn ask<S: 'static>(
     tx: &mut Tx,
     request: &SaveRequest,
-    on_outcome: impl FnOnce(&mut S, SaveOutcome, &mut Tx) + 'static,
+    on_outcome: impl FnOnce(&mut S, FileDialogResult, &mut Tx) + 'static,
 ) {
-    tx.save_file(
-        options(request),
-        move |state: &mut S, result, tx: &mut Tx| {
-            on_outcome(state, outcome(result), tx);
-        },
-    );
+    tx.save_file(options(request), on_outcome);
 }
 
 pub fn write(path: &Path, bytes: &[u8]) -> Result<(), SaveError> {
     std::fs::write(path, bytes).map_err(|source| SaveError::Write {
         path: path.to_path_buf(),
-        source,
+        source: Arc::new(source),
     })
 }
 

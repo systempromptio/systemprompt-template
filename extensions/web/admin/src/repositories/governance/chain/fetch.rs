@@ -1,39 +1,22 @@
 //! Per-table queries for a single `session_id`, each mapping rows into the
 //! chain DTOs defined in the parent module.
 
-use systemprompt::identifiers::{AgentId, PluginId, SessionId, UserId};
 #[cfg(feature = "gateway")]
 use systemprompt::identifiers::{AiRequestId, TraceId};
+use systemprompt::identifiers::{PluginId, SessionId, UserId};
 
 #[cfg(feature = "gateway")]
 use super::AiRequestSummary;
-use super::{ChainUsageEvent, DecisionStage, SessionSummary, TranscriptEnvelope};
+use super::{ChainIdentity, ChainUsageEvent, DecisionStage, SessionSummary, TranscriptEnvelope};
 use systemprompt::governance::authz::DecisionFilter;
 
 use crate::repositories::{GovernanceRepository, RepoError};
-
-#[derive(Debug)]
-pub(super) struct DecisionUserSlots {
-    pub user_id: UserId,
-    pub agent_id: Option<AgentId>,
-    pub agent_scope: Option<String>,
-}
-
-impl Default for DecisionUserSlots {
-    fn default() -> Self {
-        Self {
-            user_id: UserId::new(String::new()),
-            agent_id: None,
-            agent_scope: None,
-        }
-    }
-}
 
 impl GovernanceRepository {
     pub(super) async fn list_chain_decisions(
         &self,
         session_id: &SessionId,
-    ) -> Result<(Vec<DecisionStage>, DecisionUserSlots), RepoError> {
+    ) -> Result<(Vec<DecisionStage>, ChainIdentity), RepoError> {
         let filter = DecisionFilter {
             session_ids: Some(vec![session_id.clone()]),
             ..DecisionFilter::default()
@@ -41,13 +24,18 @@ impl GovernanceRepository {
         let mut rows = self.core.decisions.list(&filter, i64::MAX, 0).await?;
         rows.reverse();
 
-        let slots = rows
-            .first()
-            .map_or_else(DecisionUserSlots::default, |r| DecisionUserSlots {
+        let identity = rows.first().map_or_else(
+            || ChainIdentity {
+                user_id: UserId::new(String::new()),
+                agent_id: None,
+                agent_scope: None,
+            },
+            |r| ChainIdentity {
                 user_id: r.user_id.clone(),
                 agent_id: r.agent_id.clone(),
                 agent_scope: r.agent_scope.clone(),
-            });
+            },
+        );
 
         let stages = rows
             .into_iter()
@@ -65,7 +53,7 @@ impl GovernanceRepository {
             })
             .collect();
 
-        Ok((stages, slots))
+        Ok((stages, identity))
     }
 
     #[cfg(feature = "gateway")]

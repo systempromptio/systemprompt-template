@@ -7,6 +7,7 @@
 //! the person search are their own tabs. `can_write` is the MANAGE tier;
 //! a project manager reads every tab and changes nothing.
 
+use crate::handlers::ssr::types::{KpiTile, SelectOption};
 use serde::Serialize;
 
 use super::person::PersonCheckView;
@@ -20,20 +21,6 @@ pub(crate) struct AcStatsView {
     pub users: usize,
 }
 
-#[derive(Debug, Clone, Serialize)]
-pub(crate) struct AcKpiView {
-    pub label: &'static str,
-    pub value: String,
-    pub note: String,
-    pub tone: &'static str,
-}
-
-#[derive(Debug, Clone, Serialize)]
-pub(crate) struct AcOptionView {
-    pub value: String,
-    pub label: String,
-    pub selected: bool,
-}
 
 // Why: One band's subjects on one entity, e.g. `group: india-devs, uk`.
 #[derive(Debug, Clone, Serialize)]
@@ -99,10 +86,10 @@ pub(crate) struct AcEntityGroupView {
 pub(crate) struct AcEntitiesView {
     pub groups: Vec<AcEntityGroupView>,
     pub total: usize,
-    pub kpis: Vec<AcKpiView>,
-    pub entity_options: Vec<AcOptionView>,
-    pub band_options: Vec<AcOptionView>,
-    pub state_options: Vec<AcOptionView>,
+    pub kpis: Vec<KpiTile>,
+    pub entity_options: Vec<SelectOption>,
+    pub band_options: Vec<SelectOption>,
+    pub state_options: Vec<SelectOption>,
     pub expiring_only: bool,
     pub search: String,
     pub filters_applied: bool,
@@ -170,11 +157,11 @@ pub(crate) struct AcAudienceRowGroupView {
 
 #[derive(Debug, Default, Serialize)]
 pub(crate) struct AcAudienceFiltersView {
-    pub subject_kind_options: Vec<AcOptionView>,
-    pub subject_options: Vec<AcOptionView>,
-    pub entity_options: Vec<AcOptionView>,
-    pub decision_options: Vec<AcOptionView>,
-    pub band_options: Vec<AcOptionView>,
+    pub subject_kind_options: Vec<SelectOption>,
+    pub subject_options: Vec<SelectOption>,
+    pub entity_options: Vec<SelectOption>,
+    pub decision_options: Vec<SelectOption>,
+    pub band_options: Vec<SelectOption>,
     pub search: String,
     pub filters_applied: bool,
     pub clear_url: &'static str,

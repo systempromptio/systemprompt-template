@@ -6,6 +6,7 @@
 //! printed differently from the page it links to is the drift this split
 //! exists to prevent.
 
+use crate::handlers::ssr::types::TabLinkView;
 use serde::Serialize;
 
 use crate::handlers::ssr::types::BreadcrumbView;
@@ -136,21 +137,13 @@ pub(super) type UsageView = crate::handlers::ssr::types::Absent;
 #[cfg(feature = "gateway")]
 #[derive(Debug, Serialize)]
 pub(super) struct UsageView {
-    pub ranges: Vec<RangeLinkView>,
+    pub ranges: Vec<TabLinkView>,
     pub kpis: OverviewKpiStripView,
     pub volume_chart: SvgLineChartView,
     pub models: ModelsBoardView,
     pub anomalies: AnomaliesView,
     pub projects: ScopeBoardView,
     pub groups: ScopeBoardView,
-}
-
-#[cfg(feature = "gateway")]
-#[derive(Debug, Serialize)]
-pub(super) struct RangeLinkView {
-    pub label: &'static str,
-    pub href: String,
-    pub is_active: bool,
 }
 
 #[cfg(feature = "gateway")]
@@ -210,17 +203,18 @@ fn usage_view(range: OverviewRange, data: &OverviewUsageData) -> UsageView {
 }
 
 #[cfg(feature = "gateway")]
-fn range_links(active: OverviewRange) -> Vec<RangeLinkView> {
+fn range_links(active: OverviewRange) -> Vec<TabLinkView> {
     [
         (OverviewRange::Day, "24h"),
         (OverviewRange::Week, "7d"),
         (OverviewRange::Month, "30d"),
     ]
     .into_iter()
-    .map(|(range, label)| RangeLinkView {
+    .map(|(range, label)| TabLinkView {
         label,
         href: format!("/admin?preset={}", range.preset()),
         is_active: range == active,
+        ..TabLinkView::default()
     })
     .collect()
 }

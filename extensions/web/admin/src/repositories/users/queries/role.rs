@@ -32,8 +32,9 @@ impl UsersRepository {
         user_id: &UserId,
     ) -> Result<(Vec<String>, Vec<String>), RepoError> {
         let groups = sqlx::query_scalar!(
-            r#"SELECT group_id AS "group_id!" FROM user_groups WHERE user_id = $1 ORDER BY group_id"#,
-            user_id.as_str()
+            r#"SELECT group_id AS "group_id!" FROM user_groups_of($2) WHERE user_id = $1 ORDER BY group_id"#,
+            user_id.as_str(),
+            &self.core.person_ids(Some(std::slice::from_ref(user_id))).await?
         )
         .fetch_all(&self.pool)
         .await?;

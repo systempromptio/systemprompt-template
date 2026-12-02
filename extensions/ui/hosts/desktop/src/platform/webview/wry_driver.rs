@@ -25,7 +25,6 @@ fn rect(bounds: Bounds) -> Rect {
     }
 }
 
-/// One pane's child web view and the document it was last asked to show.
 struct ChildView {
     view: WebView,
     document: Arc<AtomicU64>,

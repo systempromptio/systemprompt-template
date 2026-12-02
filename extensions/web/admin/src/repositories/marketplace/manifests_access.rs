@@ -5,7 +5,6 @@
 //! so it is read from there, in one pass for every manifest, rather than from
 //! a block the manifests no longer carry.
 
-
 use super::manifests::{MarketplaceAccessBand, MarketplaceAccessSummary, MarketplaceConfigSummary};
 use crate::repositories::MarketplaceRepository;
 use crate::repositories::access_control::rules::{list_band_rules, list_entity_defaults};

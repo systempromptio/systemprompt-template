@@ -13,15 +13,15 @@ use crate::env::AdminEnv;
 
 use std::sync::Arc;
 
+use crate::error::AdminError;
 use crate::repositories::ConfigRepository;
 use systemprompt::governance::authz::{AccessControlIngestionService, IngestOptions};
-use systemprompt_web_shared::error::MarketplaceError;
 
 impl ConfigRepository {
     // Why: an unreadable services config is not this loader's failure to report —
     // the server does not start without one, and treating it as fatal here would
     // turn every unrelated config error into "access control failed to load".
-    pub async fn load_slack_apps(&self, env: &AdminEnv) -> Result<usize, MarketplaceError> {
+    pub async fn load_slack_apps(&self, env: &AdminEnv) -> Result<usize, AdminError> {
         let services = env.services();
         if services.slack_apps.is_empty() {
             return Ok(0);
@@ -38,7 +38,7 @@ impl ConfigRepository {
                 },
             )
             .await
-            .map_err(|e| MarketplaceError::Internal(e.to_string()))?;
+            .map_err(AdminError::internal)?;
         Ok(ingested.inserted + ingested.updated)
     }
 }

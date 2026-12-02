@@ -13,6 +13,7 @@ use sha2::{Digest, Sha256};
 use systemprompt::governance::policy::GovernanceConfig;
 
 use crate::error::{AdminError, AdminResult};
+use crate::repositories::sync::declaration::DeclarationError;
 
 pub const GOVERNANCE_FILE: &str = "governance/config.yaml";
 
@@ -93,15 +94,18 @@ fn params_only(mut entry: serde_yaml::Value) -> serde_yaml::Value {
     entry
 }
 
-pub fn parse_declared_chain(yaml: &str) -> Result<DeclaredChain, String> {
-    let cfg = GovernanceConfig::parse(yaml).map_err(|e| e.to_string())?;
+pub fn parse_declared_chain(yaml: &str) -> Result<DeclaredChain, DeclarationError> {
+    let cfg = GovernanceConfig::parse(yaml)?;
     let mut policies = Vec::with_capacity(cfg.policies.len());
     for p in cfg.policies {
         if policies
             .iter()
             .any(|d: &DeclaredPolicy| d.id == p.id.as_str())
         {
-            return Err(format!("governance.policies repeats id `{}`", p.id));
+            return Err(DeclarationError::Repeated {
+                list: "governance.policies",
+                id: p.id.to_string(),
+            });
         }
         policies.push(DeclaredPolicy {
             id: p.id.to_string(),

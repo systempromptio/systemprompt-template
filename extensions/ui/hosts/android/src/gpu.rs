@@ -33,10 +33,11 @@ pub fn choose(requested: Option<&str>) -> Choice {
     }
 }
 
-pub const fn apply() {
-    #[cfg(target_os = "android")]
-    android::apply();
-}
+#[cfg(target_os = "android")]
+pub use android::apply;
+
+#[cfg(not(target_os = "android"))]
+pub const fn apply() {}
 
 #[cfg(target_os = "android")]
 mod android {
@@ -51,7 +52,7 @@ mod android {
     }
 
     fn property(name: &CStr) -> Option<String> {
-        let mut value = [0 as c_char; VALUE_MAX];
+        let mut value: [c_char; VALUE_MAX] = [0; VALUE_MAX];
         // SAFETY: `name` is NUL-terminated and bionic writes at most
         // PROP_VALUE_MAX bytes, the NUL included, into `value`.
         let len = unsafe { __system_property_get(name.as_ptr(), value.as_mut_ptr()) };
@@ -63,7 +64,7 @@ mod android {
         Some(text.to_string_lossy().into_owned())
     }
 
-    pub(super) fn apply() {
+    pub fn apply() {
         let requested = property(c"debug.systemprompt.ui.gpu");
         let choice = choose(requested.as_deref());
         tracing::info!(

@@ -9,6 +9,7 @@ use sha2::{Digest, Sha256};
 use systemprompt::gateway::{GATEWAY_POLICIES_FILE, GatewayPolicyConfig, GatewayPolicyEntry};
 
 use super::month_window::normalise_spec;
+use crate::repositories::sync::declaration::DeclarationError;
 
 pub const POLICIES_FILE: &str = GATEWAY_POLICIES_FILE;
 
@@ -45,9 +46,9 @@ impl DeclaredPolicies {
     }
 }
 
-pub fn parse_declared_policies(yaml: &str) -> Result<DeclaredPolicies, String> {
-    let cfg: GatewayPolicyConfig = serde_yaml::from_str(yaml).map_err(|e| e.to_string())?;
-    cfg.validate().map_err(|e| e.to_string())?;
+pub fn parse_declared_policies(yaml: &str) -> Result<DeclaredPolicies, DeclarationError> {
+    let cfg: GatewayPolicyConfig = serde_yaml::from_str(yaml)?;
+    cfg.validate()?;
     Ok(DeclaredPolicies {
         entries: cfg
             .policies

@@ -22,8 +22,7 @@ use std::str::FromStr;
 
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
-use systemprompt::governance::authz::rules_file::GLOB_KINDS;
-use systemprompt::governance::authz::{Access, EntityKind};
+use systemprompt::governance::authz::{Access, AuthzError, EntityKind};
 
 #[derive(Debug, Default, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -153,6 +152,44 @@ impl BandSpec {
     }
 }
 
+/// Why a `rules.yaml` entity block is refused.
+#[derive(Debug, thiserror::Error)]
+pub enum RulesDocError {
+    #[error("entity '{0}' must be written as <kind>/<id>")]
+    Unqualified(String),
+    #[error("entity '{0}' names no id")]
+    NoId(String),
+    #[error(transparent)]
+    Kind(#[from] AuthzError),
+    #[error("{0}: `why` is required")]
+    NoWhy(EntityRef),
+    #[error("{0}: declares no allow and no deny")]
+    NoBands(EntityRef),
+    #[error("{entity}: owner '{owner}' must be written as {OWNER_BUNDLE_PREFIX}<name>")]
+    Owner { entity: EntityRef, owner: String },
+    #[error("{0}: a glob cannot name an owner")]
+    GlobOwner(EntityRef),
+    #[error("{entity}: {band} '{subject}' is both allowed and denied")]
+    Conflict {
+        entity: EntityRef,
+        band: &'static str,
+        subject: String,
+    },
+    #[error("{entity}: {band} {problem}")]
+    Subjects {
+        entity: EntityRef,
+        band: &'static str,
+        problem: &'static str,
+    },
+    #[error("{0}: only gateway_route, hook and model take a glob; write the id")]
+    GlobKind(EntityRef),
+    #[error("{entity}: {kind} ids are generated, never written — use {kind}/*")]
+    GeneratedId {
+        entity: EntityRef,
+        kind: &'static str,
+    },
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct EntityRef {
     pub kind: EntityKind,
@@ -167,16 +204,16 @@ impl EntityRef {
 }
 
 impl FromStr for EntityRef {
-    type Err = String;
+    type Err = RulesDocError;
 
     fn from_str(s: &str) -> Result<Self, Self::Err> {
         let (kind, id) = s
             .split_once('/')
-            .ok_or_else(|| format!("entity '{s}' must be written as <kind>/<id>"))?;
+            .ok_or_else(|| RulesDocError::Unqualified(s.to_owned()))?;
         if id.trim().is_empty() {
-            return Err(format!("entity '{s}' names no id"));
+            return Err(RulesDocError::NoId(s.to_owned()));
         }
-        let kind = EntityKind::from_str(kind).map_err(|e| e.to_string())?;
+        let kind = EntityKind::from_str(kind).map_err(AuthzError::from)?;
         Ok(Self {
             kind,
             id: id.to_owned(),
@@ -197,101 +234,11 @@ impl EntityDecl {
     pub fn owner_bundle(&self) -> Option<&str> {
         self.owner.as_deref()?.strip_prefix(OWNER_BUNDLE_PREFIX)
     }
-
-    fn validate(&self) -> Result<(), String> {
-        let entity: EntityRef = self.entity.parse()?;
-        if self.why.trim().is_empty() {
-            return Err(format!("{entity}: `why` is required"));
-        }
-        check_glob_shape(&entity)?;
-        if self.allow.is_empty() && self.deny.is_empty() {
-            return Err(format!("{entity}: declares no allow and no deny"));
-        }
-        self.check_owner(&entity)?;
-        if let Some((band, subject)) = self.first_conflict() {
-            return Err(format!(
-                "{entity}: {band} '{subject}' is both allowed and denied"
-            ));
-        }
-        self.check_band_subjects(&entity)
-    }
-
-    fn check_owner(&self, entity: &EntityRef) -> Result<(), String> {
-        let Some(owner) = self.owner.as_deref() else {
-            return Ok(());
-        };
-        match self.owner_bundle() {
-            Some(name) if !name.trim().is_empty() => {},
-            _ => {
-                return Err(format!(
-                    "{entity}: owner '{owner}' must be written as {OWNER_BUNDLE_PREFIX}<name>"
-                ));
-            },
-        }
-        if entity.is_glob() {
-            return Err(format!("{entity}: a glob cannot name an owner"));
-        }
-        Ok(())
-    }
-
-    fn first_conflict(&self) -> Option<(&'static str, &str)> {
-        let denied = self.deny.bands();
-        self.allow.bands().into_iter().find_map(|(band, allowed)| {
-            let (_, denied) = denied.iter().find(|(b, _)| *b == band)?;
-            allowed
-                .values()
-                .iter()
-                .find(|v| denied.values().contains(v))
-                .map(|v| (band, v.as_str()))
-        })
-    }
-
-    fn check_band_subjects(&self, entity: &EntityRef) -> Result<(), String> {
-        let bands = self.allow.bands().into_iter().chain(self.deny.bands());
-        for (band, spec) in bands {
-            if let Some(problem) = subject_problem(spec) {
-                return Err(format!("{entity}: {band} {problem}"));
-            }
-        }
-        Ok(())
-    }
-}
-
-fn check_glob_shape(entity: &EntityRef) -> Result<(), String> {
-    let kind = entity.kind.as_str();
-    if entity.is_glob() && !GLOB_KINDS.contains(&entity.kind) {
-        return Err(format!(
-            "{entity}: only gateway_route, hook and model take a glob; write the id"
-        ));
-    }
-    if !entity.is_glob() && GLOB_ONLY_KINDS.contains(&entity.kind) {
-        return Err(format!(
-            "{entity}: {kind} ids are generated, never written — use {kind}/*"
-        ));
-    }
-    Ok(())
-}
-
-fn subject_problem(spec: &BandSpec) -> Option<&'static str> {
-    let values = spec.values();
-    if values.is_empty() {
-        Some("names no subjects")
-    } else if values.iter().any(|v| v.trim().is_empty()) {
-        Some("contains a blank subject")
-    } else {
-        None
-    }
 }
 
 pub const BAND_NAMES: [&str; 4] = ["role", "group", "project", "connector"];
 
 pub const GLOB_ONLY_KINDS: [EntityKind; 2] = [EntityKind::GatewayRoute, EntityKind::Hook];
-
-impl RulesDoc {
-    pub fn validate(&self) -> Result<(), String> {
-        self.entities.iter().try_for_each(EntityDecl::validate)
-    }
-}
 
 #[must_use]
 pub const fn access_of(band_is_allow: bool) -> Access {

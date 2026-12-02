@@ -1,0 +1,26 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT DISTINCT u.metadata->>'tool_use_id' AS \"id!\"\n             FROM plugin_usage_events u\n            WHERE u.event_type = 'PostToolUse' AND u.tool_name = 'Bash' AND u.created_at >= $1\n              AND u.metadata->>'tool_use_id' IS NOT NULL\n              AND u.session_id IN (\n                  SELECT e.session_id FROM analysis_skill_version_events e\n                   WHERE e.invoked_at >= $1 AND e.invoked_at < $2\n                     AND ($3::text IS NULL OR e.skill = $3)\n                     AND ($4::text[] IS NULL OR e.user_id = ANY($4)))",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id!",
+        "type_info": "Text",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Timestamptz",
+        "Timestamptz",
+        "Text",
+        "TextArray"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "bd5666a9ecb4bb5abf35ec83b0d605b2d533facb3799011b681ab435a18a0330"
+}

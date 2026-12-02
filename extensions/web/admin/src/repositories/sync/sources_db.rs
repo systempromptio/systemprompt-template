@@ -11,10 +11,10 @@ use crate::env::AdminEnv;
 
 use std::collections::BTreeMap;
 
+use crate::error::AdminError;
 use sqlx::{Postgres, Transaction};
 use systemprompt::identifiers::MarketplaceId;
 use systemprompt::manifest::services::ServicesConfig;
-use systemprompt_web_shared::error::MarketplaceError;
 
 use super::marketplace_hash::compute_marketplace_versions;
 use super::marketplace_versions_db::VersionsRecorded;
@@ -41,7 +41,7 @@ impl SyncRepository {
     pub async fn record_service_sources(
         &self,
         env: &AdminEnv,
-    ) -> Result<SourcesRecorded, MarketplaceError> {
+    ) -> Result<SourcesRecorded, AdminError> {
         let sources = build_sources(env);
         let services = env.services();
         let owned = owned_ids(&sources, &services);

@@ -14,7 +14,7 @@ pub const API_KEY_PREFIX: &str = "sp-live-";
 const SECRET_BYTES: usize = 32;
 const PREFIX_ID_BYTES: usize = 6;
 
-#[derive(Debug)]
+#[derive(Debug, serde::Serialize)]
 pub struct IssuedApiKey {
     pub id: String,
     pub name: String,
@@ -177,7 +177,7 @@ impl BridgeRepository {
     }
 }
 
-#[derive(Debug)]
+#[derive(Debug, serde::Serialize)]
 pub struct EnrolledDevice {
     pub id: String,
     pub user_id: UserId,

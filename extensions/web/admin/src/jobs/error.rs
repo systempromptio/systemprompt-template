@@ -1,8 +1,8 @@
 //! Error type shared by every admin-plane job.
 
+use crate::error::AdminError;
 use crate::repositories::secrets::secret_crypto::SecretCryptoError;
 use systemprompt::traits::ProviderError;
-use systemprompt_web_shared::error::{InfraError, MarketplaceError};
 use thiserror::Error;
 
 #[derive(Error, Debug)]
@@ -20,11 +20,20 @@ pub enum JobError {
     #[error("Secret crypto error: {0}")]
     SecretCrypto(#[from] SecretCryptoError),
 
-    #[error(transparent)]
-    Infra(#[from] InfraError),
+    #[error("Database error: {0}")]
+    Database(#[from] sqlx::Error),
 
-    #[error("Marketplace error: {0}")]
-    Marketplace(#[from] MarketplaceError),
+    #[error("IO error: {0}")]
+    Io(#[from] std::io::Error),
+
+    #[error("YAML error: {0}")]
+    Yaml(#[from] serde_yaml::Error),
+
+    #[error("JSON error: {0}")]
+    Json(#[from] serde_json::Error),
+
+    #[error("Admin error: {0}")]
+    Admin(#[from] AdminError),
 
     #[error("AI inference failed: {0}")]
     Inference(#[from] systemprompt::models::errors::AiInferenceError),
@@ -39,30 +48,6 @@ pub enum JobError {
 impl From<JobError> for ProviderError {
     fn from(err: JobError) -> Self {
         Self::Internal(Box::new(err))
-    }
-}
-
-impl From<sqlx::Error> for JobError {
-    fn from(e: sqlx::Error) -> Self {
-        Self::Infra(InfraError::from(e))
-    }
-}
-
-impl From<std::io::Error> for JobError {
-    fn from(e: std::io::Error) -> Self {
-        Self::Infra(InfraError::from(e))
-    }
-}
-
-impl From<serde_yaml::Error> for JobError {
-    fn from(e: serde_yaml::Error) -> Self {
-        Self::Infra(InfraError::from(e))
-    }
-}
-
-impl From<serde_json::Error> for JobError {
-    fn from(e: serde_json::Error) -> Self {
-        Self::Infra(InfraError::from(e))
     }
 }
 

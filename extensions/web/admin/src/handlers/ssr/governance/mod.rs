@@ -18,7 +18,7 @@ use std::sync::Arc;
 
 use axum::extract::{Extension, Query, State};
 use axum::response::Response;
-use serde::{Deserialize, Serialize};
+use serde::Deserialize;
 
 use crate::error::{AdminError, AdminHtmlResult};
 use crate::handlers::ssr::list_view::scope_filter_view;
@@ -102,14 +102,6 @@ pub(crate) struct GovernanceQuery {
     pub page: Option<i64>,
 }
 
-// Why: One tab's link, as `components/tabs` reads it.
-#[derive(Debug, Serialize)]
-pub(super) struct TabLink {
-    label: &'static str,
-    href: String,
-    is_active: bool,
-    count: i64,
-}
 
 // Why: a read surface, so the console predicate applies — a project manager
 // reads the governance posture they are accountable for without holding the
@@ -255,7 +247,7 @@ pub(crate) async fn governance_page(
             offset: page * PAGE_SIZE,
         },
     )
-    .await;
+    .await?;
 
     let scope_filter = scope_filter_view(
         &repos,
@@ -284,8 +276,3 @@ pub(crate) async fn governance_page(
         &mkt_ctx,
     ))
 }
-
-// Why: one file carrying both planes rather than two downloads. The window is
-// the whole point of the export — a reviewer comparing what the chain refused
-// with what the scanners saw needs the two sets to be provably the same window,
-// and two files lose that.

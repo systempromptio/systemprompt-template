@@ -5,6 +5,7 @@
 //! "who is this account", which is most of why the page was opened.
 
 use crate::env::AdminEnv;
+use crate::error::AdminResult;
 
 use systemprompt::identifiers::UserId;
 
@@ -19,7 +20,7 @@ use crate::repositories::analytics::conversations::{HistoryFilter, HistoryItem};
 #[cfg(feature = "gateway")]
 use crate::repositories::users::enrolment::UserCommitRow;
 use crate::repositories::users::enrolment::UserDeviceRow;
-use crate::repositories::users::sessions::SigninSessionRow;
+use systemprompt::users::UserSession;
 
 // Why: how many commits the Usage tab lists before deferring to the sessions
 // pages.
@@ -88,22 +89,20 @@ pub(super) async fn load_identity(
     repos: &AdminRepositories,
     user_id: &UserId,
     roles: &[String],
-) -> IdentityData {
+) -> AdminResult<IdentityData> {
     let (adfs, identities, share, until) = tokio::join!(
         repos.groups.list_source_ad_groups(user_id),
         repos.users.list_linked_identities(user_id),
         repos.users.find_share_token_version(user_id),
         repos.users.find_manual_roles_valid_until(user_id),
     );
-    IdentityData {
+    Ok(IdentityData {
         roles: roles.to_vec(),
-        adfs_groups: warn_empty(adfs, "AD groups"),
-        identities: warn_empty(identities, "federated identities"),
+        adfs_groups: adfs?,
+        identities: identities?,
         share_token_version: share.unwrap_or_default().unwrap_or(0),
-        manual_roles_valid_until: until
-            .inspect_err(|e| tracing::warn!(error = %e, "user detail: role expiry unavailable"))
-            .unwrap_or_default(),
-    }
+        manual_roles_valid_until: until?,
+    })
 }
 
 pub(super) struct MembershipData {
@@ -112,19 +111,20 @@ pub(super) struct MembershipData {
     pub defaults: Option<repositories::scope::defaults::ScopeDefaults>,
 }
 
-pub(super) async fn load_membership(repos: &AdminRepositories, user_id: &UserId) -> MembershipData {
+pub(super) async fn load_membership(
+    repos: &AdminRepositories,
+    user_id: &UserId,
+) -> AdminResult<MembershipData> {
     let (groups, projects, defaults) = tokio::join!(
         super::super::scope_data::group_choices(repos, user_id),
         super::super::scope_data::project_choices(repos, user_id),
         repos.scope.find_scope_defaults(user_id),
     );
-    MembershipData {
-        groups,
-        projects,
-        defaults: defaults
-            .inspect_err(|e| tracing::warn!(error = %e, "user detail: scope defaults unavailable"))
-            .unwrap_or_default(),
-    }
+    Ok(MembershipData {
+        groups: groups?,
+        projects: projects?,
+        defaults: defaults?,
+    })
 }
 
 pub(super) struct AccessData {
@@ -142,7 +142,7 @@ pub(super) async fn load_access(
     env: &AdminEnv,
     repos: &AdminRepositories,
     user_id: &UserId,
-) -> AccessData {
+) -> AdminResult<AccessData> {
     let overview = super::access_overview::load(env, repos, user_id).await;
     let services_path = crate::handlers::shared::get_services_path(env);
     let sections = crate::handlers::access_control::build_matrix_sections(env, &services_path);
@@ -150,32 +150,26 @@ pub(super) async fn load_access(
         repos.users.resolve_user_matrix(env, user_id, sections),
         repos.users.list_all_rules(),
     );
-    AccessData {
+    Ok(AccessData {
         overview,
         rules_available: rules.is_ok(),
-        matrix: matrix
-            .inspect_err(|e| tracing::warn!(error = %e, "user detail: access matrix failed"))
-            .ok()
-            .flatten(),
-        rules: warn_empty(rules, "access rules"),
-    }
+        matrix: matrix?,
+        rules: rules?,
+    })
 }
 
 pub(super) async fn load_devices(
     repos: &AdminRepositories,
     user_id: &UserId,
-) -> Vec<UserDeviceRow> {
-    warn_empty(repos.users.list_user_devices(user_id).await, "devices")
+) -> AdminResult<Vec<UserDeviceRow>> {
+    Ok(repos.users.list_user_devices(user_id).await?)
 }
 
 pub(super) async fn load_sessions(
     repos: &AdminRepositories,
     user_id: &UserId,
-) -> Vec<SigninSessionRow> {
-    warn_empty(
-        repos.users.list_signin_sessions(user_id).await,
-        "sign-in sessions",
-    )
+) -> AdminResult<Vec<UserSession>> {
+    Ok(repos.users.list_signin_sessions(user_id).await?)
 }
 
 #[cfg(feature = "gateway")]
@@ -198,25 +192,29 @@ pub(super) struct ConversationUsage {
 // the project scoping that guards the cross-user list has nothing to add and
 // would only hide rows from an admin who asked for them by id.
 #[cfg(feature = "gateway")]
-pub(super) async fn load_usage(repos: &AdminRepositories, user_id: &UserId) -> UserUsageData {
+pub(super) async fn load_usage(
+    repos: &AdminRepositories,
+    user_id: &UserId,
+) -> AdminResult<UserUsageData> {
     let (summary, models, commits) = tokio::join!(
         repos.users.get_ai_request_summary(user_id),
         repos.users.list_top_models(user_id, None, 10),
         repos.users.list_user_commits(user_id, COMMIT_LIMIT),
     );
-    UserUsageData {
-        summary: summary
-            .inspect_err(|e| tracing::warn!(error = %e, "user detail: usage summary failed"))
-            .unwrap_or_default(),
-        models: warn_empty(models, "top models"),
+    Ok(UserUsageData {
+        summary: summary?,
+        models: models?,
         #[cfg(feature = "agents")]
-        conversations: load_conversation_usage(repos, user_id).await,
-        commits: warn_empty(commits, "commits"),
-    }
+        conversations: load_conversation_usage(repos, user_id).await?,
+        commits: commits?,
+    })
 }
 
 #[cfg(feature = "agents")]
-async fn load_conversation_usage(repos: &AdminRepositories, user_id: &UserId) -> ConversationUsage {
+async fn load_conversation_usage(
+    repos: &AdminRepositories,
+    user_id: &UserId,
+) -> AdminResult<ConversationUsage> {
     let filter = ConversationFilter {
         user_id: Some(user_id.clone()),
         include_side_calls: true,
@@ -228,20 +226,12 @@ async fn load_conversation_usage(repos: &AdminRepositories, user_id: &UserId) ->
         repos.analytics.find_latest_conversation(user_id),
         repos.analytics.get_conversation_totals(&filter),
     );
-    ConversationUsage {
-        latest: latest
-            .inspect_err(|e| tracing::warn!(error = %e, "user detail: latest conversation failed"))
-            .unwrap_or_default(),
-        totals: totals
-            .inspect_err(|e| tracing::warn!(error = %e, "user detail: conversation totals failed"))
-            .unwrap_or_default(),
-    }
+    Ok(ConversationUsage {
+        latest: latest?,
+        totals: totals?,
+    })
 }
 
-fn warn_empty<T, E: std::fmt::Display>(res: Result<Vec<T>, E>, what: &'static str) -> Vec<T> {
-    res.inspect_err(|e| tracing::warn!(error = %e, panel = what, "user detail: panel unavailable"))
-        .unwrap_or_default()
-}
 
 pub(super) struct Headline {
     pub(super) profile: Option<repositories::users::queries::UserAccessProfile>,
@@ -252,26 +242,18 @@ pub(super) struct Headline {
 
 // Why: the three headline reads are independent and each degrades to an
 // empty panel on its own rather than failing the page.
-pub(super) async fn load_headline(repos: &AdminRepositories, user_id: &UserId) -> Headline {
+pub(super) async fn load_headline(
+    repos: &AdminRepositories,
+    user_id: &UserId,
+) -> AdminResult<Headline> {
     let (profile, defaults) = tokio::join!(
         repos.users.find_user_access_profile(user_id),
         repos.scope.find_scope_defaults(user_id),
     );
-    Headline {
-        profile: profile
-            .inspect_err(|e| tracing::warn!(error = %e, "user detail: access profile unavailable"))
-            .ok()
-            .flatten(),
+    Ok(Headline {
+        profile: profile?,
         #[cfg(feature = "gateway")]
-        summary: repos
-            .users
-            .get_ai_request_summary(user_id)
-            .await
-            .inspect_err(|e| tracing::warn!(error = %e, "user detail: request summary unavailable"))
-            .unwrap_or_default(),
-        defaults: defaults
-            .inspect_err(|e| tracing::warn!(error = %e, "user detail: scope defaults unavailable"))
-            .ok()
-            .flatten(),
-    }
+        summary: repos.users.get_ai_request_summary(user_id).await?,
+        defaults: defaults?,
+    })
 }

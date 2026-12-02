@@ -4,6 +4,7 @@
 //! pagination is most of what the page does, and a handler that also owns the
 //! request flow stops being readable at that size.
 
+use crate::error::AdminResult;
 use std::sync::Arc;
 use systemprompt::identifiers::McpServerId;
 
@@ -59,7 +60,7 @@ pub(super) async fn detail_sections(
     repos: &Arc<AdminRepositories>,
     mcp_id: &McpServerId,
     page_index: i64,
-) -> DetailSections {
+) -> AdminResult<DetailSections> {
     let (executions, executions_total) = repos
         .mcp
         .list_mcp_executions_paged(
@@ -67,38 +68,28 @@ pub(super) async fn detail_sections(
             EXECUTIONS_PAGE_SIZE,
             page_index * EXECUTIONS_PAGE_SIZE,
         )
-        .await
-        .inspect_err(|e| tracing::warn!(error = %e, "mcp: execution log read failed"))
-        .unwrap_or_default();
+        .await?;
     let shown = i64::try_from(executions.len()).unwrap_or(0);
 
     let tools = repos
         .mcp
         .list_mcp_tool_stats(mcp_id.as_str(), WINDOW_HOURS, TOOL_LIMIT)
-        .await
-        .inspect_err(|e| tracing::warn!(error = %e, "mcp: tool stats read failed"))
-        .unwrap_or_default();
+        .await?;
     let sessions = repos
         .mcp
         .list_mcp_sessions_for_server(mcp_id, SESSION_LIMIT)
-        .await
-        .inspect_err(|e| tracing::warn!(error = %e, "mcp: session read failed"))
-        .unwrap_or_default();
+        .await?;
     let rules = repos
         .users
         .list_rules_for_entity(ENTITY_MCP_SERVER, mcp_id.as_str())
-        .await
-        .inspect_err(|e| tracing::warn!(error = %e, "mcp: grant read failed"))
-        .unwrap_or_default();
+        .await?;
     let default_included = repos
         .access_rules
         .get_entity(EntityKind::McpServer, mcp_id.as_str())
-        .await
-        .inspect_err(|e| tracing::warn!(error = %e, "mcp: entity access read failed"))
-        .unwrap_or_default()
+        .await?
         .is_some_and(|e| e.default_included);
 
-    DetailSections {
+    Ok(DetailSections {
         pagination: build_pagination(
             page_index,
             PageWindow::new(
@@ -116,5 +107,5 @@ pub(super) async fn detail_sections(
         sessions: detail::session_rows(sessions),
         grants: detail::grant_rows(rules),
         default_included,
-    }
+    })
 }

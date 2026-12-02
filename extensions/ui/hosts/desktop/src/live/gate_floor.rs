@@ -4,15 +4,18 @@
 //! the download, its progress is shown, and the app quits once the installer
 //! has the update.
 
+use std::sync::Arc;
+
 use systemprompt_device::accounts::ProbeResult;
 use systemprompt_harness::client::screen::destinations::DestinationsModel;
 use systemprompt_models::bridge::clients::DiscoveryClients;
 use systemprompt_models::bridge::instance::WindowStatus;
 use systemprompt_ui_views::signin::{AddressProblem, SignInProblem, SignInStage};
+use systemprompt_update::UpdateError;
 
 use super::destinations::withheld;
 use super::gate::{browser, instance_step};
-use super::update::floor::{RUNNING, platform};
+use super::update::floor::{APP, RUNNING, platform};
 use super::{Effect, LiveApp};
 
 pub(super) fn open_update(app: &mut LiveApp) {
@@ -93,7 +96,7 @@ pub fn update_progress(app: &mut LiveApp, percent: u8) {
 // Why: once the installer has the update the app quits, so the installer can
 // replace it and start the new build; an update that stopped says so where
 // the update was asked for.
-pub fn updated(app: &mut LiveApp, result: Result<(), String>) {
+pub fn updated(app: &mut LiveApp, result: Result<(), Arc<UpdateError>>) {
     let Some(gate) = app.gate.as_mut() else {
         return;
     };
@@ -105,9 +108,11 @@ pub fn updated(app: &mut LiveApp, result: Result<(), String>) {
             super::platform_requests::quitting(app);
             app.push(Effect::Quit);
         },
-        Err(reason) => {
-            tracing::warn!(%reason, "the update did not install");
-            gate.stage = SignInStage::Problem(SignInProblem::UpdateFailed { reason });
+        Err(error) => {
+            tracing::warn!(%error, "the update did not install");
+            gate.stage = SignInStage::Problem(SignInProblem::UpdateFailed {
+                reason: error.user_message(APP),
+            });
         },
     }
 }

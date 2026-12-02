@@ -1,21 +1,21 @@
 //! Project membership, with the same two-writer rule groups have: the
 //! directory replaces its own rows at every sign-in, manual rows survive.
 
+use crate::ids::ProjectId;
 use chrono::{DateTime, Utc};
 use systemprompt::identifiers::UserId;
-use systemprompt_web_shared::ProjectId;
 
 use crate::error::{AdminError, AdminResult};
 use crate::repositories::ProjectsRepository;
-use crate::types::projects::ProjectMemberRow;
+use crate::types::groups::MemberRow;
 
 impl ProjectsRepository {
     pub async fn list_project_members(
         &self,
         project_id: &ProjectId,
-    ) -> Result<Vec<ProjectMemberRow>, crate::repositories::RepoError> {
+    ) -> Result<Vec<MemberRow>, crate::repositories::RepoError> {
         let mut rows = sqlx::query_as!(
-            ProjectMemberRow,
+            MemberRow,
             r#"
         SELECT
             pm.user_id AS "user_id!: UserId",

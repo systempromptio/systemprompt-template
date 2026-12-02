@@ -2,13 +2,15 @@
 
 use serde::Deserialize;
 use sqlx::types::Json;
+use systemprompt::ai::repository::{AiRequestDimension, AiRequestFilter};
 use systemprompt::identifiers::{ContextId, UserId};
 
 use super::{
     ConversationFilter, ConversationPage, ConversationRow, ConversationTotals,
     UserConversationSummary,
 };
-use crate::repositories::AnalyticsRepository;
+use crate::repositories::analytics::ALL_GROUPS;
+use crate::repositories::{AnalyticsRepository, RepoError};
 
 #[derive(Debug, Default)]
 pub struct ConversationPageResult {
@@ -30,7 +32,11 @@ impl AnalyticsRepository {
         filter: &ConversationFilter,
         page: ConversationPage,
         mode: ConversationPageMode,
-    ) -> Result<ConversationPageResult, sqlx::Error> {
+    ) -> Result<ConversationPageResult, RepoError> {
+        let (candidates, (model_contexts, models)) = tokio::try_join!(
+            self.candidate_contexts(filter),
+            self.context_models(filter, mode),
+        )?;
         let started = std::time::Instant::now();
         let mut connection = crate::repositories::dashboard_read::begin(&self.pool).await?;
         let pool_wait_ms = started.elapsed().as_secs_f64() * 1000.0;
@@ -52,6 +58,9 @@ impl AnalyticsRepository {
             page.offset,
             mode == ConversationPageMode::Users,
             mode == ConversationPageMode::Totals,
+            &candidates,
+            &model_contexts,
+            &models,
         )
         .fetch_one(&mut *connection)
         .await?;
@@ -90,6 +99,74 @@ impl AnalyticsRepository {
                 .collect::<Result<_, sqlx::Error>>()?,
             totals: wire.totals,
         })
+    }
+
+    fn conversation_users(filter: &ConversationFilter) -> Option<Vec<UserId>> {
+        let scoped: Option<Vec<UserId>> = filter
+            .subject_ids
+            .as_ref()
+            .map(|ids| ids.iter().map(UserId::new).collect());
+        match (scoped, &filter.user_id) {
+            (Some(ids), Some(one)) => Some(ids.into_iter().filter(|id| id == one).collect()),
+            (None, Some(one)) => Some(vec![one.clone()]),
+            (ids, None) => ids,
+        }
+    }
+
+    // Why: every context a scoped user sent a request into since the window
+    // opened; a context touched only before it cannot have its last turn inside.
+    async fn candidate_contexts(
+        &self,
+        filter: &ConversationFilter,
+    ) -> Result<Vec<String>, RepoError> {
+        let requests = AiRequestFilter {
+            since: filter.since,
+            user_ids: Self::conversation_users(filter),
+            ..AiRequestFilter::default()
+        };
+        let legacy = ContextId::legacy_context_row();
+        Ok(self
+            .core
+            .requests
+            .aggregate(
+                &requests,
+                Some(AiRequestDimension::Context),
+                None,
+                ALL_GROUPS,
+            )
+            .await?
+            .into_iter()
+            .filter(|g| g.key != legacy.as_str())
+            .map(|g| g.key)
+            .collect())
+    }
+
+    async fn context_models(
+        &self,
+        filter: &ConversationFilter,
+        mode: ConversationPageMode,
+    ) -> Result<(Vec<String>, Vec<String>), RepoError> {
+        if mode != ConversationPageMode::Users {
+            return Ok((Vec::new(), Vec::new()));
+        }
+        let requests = AiRequestFilter {
+            user_ids: Self::conversation_users(filter),
+            ..AiRequestFilter::default()
+        };
+        Ok(self
+            .core
+            .requests
+            .aggregate(
+                &requests,
+                Some(AiRequestDimension::Context),
+                Some(AiRequestDimension::Model),
+                ALL_GROUPS,
+            )
+            .await?
+            .into_iter()
+            .filter(|g| g.sub_key != "unrouted")
+            .map(|g| (g.key, g.sub_key))
+            .unzip())
     }
 }
 

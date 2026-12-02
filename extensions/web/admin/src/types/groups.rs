@@ -6,11 +6,11 @@
 //! what an admin added by hand — so a member row carries the set of sources
 //! that put it there rather than a single one.
 
+use crate::ids::GroupId;
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use sqlx::FromRow;
 use systemprompt::identifiers::{MarketplaceId, UserId};
-use systemprompt_web_shared::GroupId;
 
 #[derive(Debug, Clone, Serialize, Deserialize, FromRow)]
 pub struct GroupRecord {
@@ -45,7 +45,8 @@ pub struct GroupSummary {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, FromRow)]
-pub struct GroupMemberRow {
+/// One member of a group or a project, with where the membership came from.
+pub struct MemberRow {
     pub user_id: UserId,
     pub display_name: Option<String>,
     pub email: Option<String>,

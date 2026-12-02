@@ -6,9 +6,9 @@
 //! stays in microdollars and is rendered by the `formatUsd` helper, which is
 //! the one place the precision rule lives.
 
+use crate::ids::GroupId;
 use serde::Serialize;
 use systemprompt::identifiers::UserId;
-use systemprompt_web_shared::GroupId;
 
 use super::super::types::SvgLineChartView;
 use super::{BreadcrumbView, TabLinkView};

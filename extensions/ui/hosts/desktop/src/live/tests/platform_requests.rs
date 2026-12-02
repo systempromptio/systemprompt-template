@@ -11,6 +11,7 @@ use crate::platform::full_screen::PresentKey;
 use crate::platform::keep_awake::AwakeAsk;
 use crate::platform::notify_click::{ClickStep, Notice, NoticeKind, NoticeTarget};
 use crate::platform::save_dialog::SaveRequest;
+use systemprompt_ui_views::components::theme::rune::FileDialogError;
 
 use super::super::platform_requests::{
     PlatformEffect, PlatformEvent, SaveEnd, choose_folder, keep_awake, present, present_key,
@@ -51,12 +52,13 @@ fn a_save_asks_once_and_records_each_end() {
     assert!(app.platform.saving);
     for end in [
         SaveEnd::Cancelled,
-        SaveEnd::Failed("disk full".to_owned()),
+        SaveEnd::Failed(FileDialogError("no portal".to_owned()).into()),
         SaveEnd::Saved(PathBuf::from("/tmp/notes.md")),
     ] {
-        app.on(Event::Platform(PlatformEvent::Saved(end.clone())));
+        let said = format!("{end:?}");
+        app.on(Event::Platform(PlatformEvent::Saved(end)));
         assert!(!app.platform.saving);
-        assert_eq!(app.platform.saved, Some(end));
+        assert_eq!(format!("{:?}", app.platform.saved), format!("Some({said})"));
     }
 }
 

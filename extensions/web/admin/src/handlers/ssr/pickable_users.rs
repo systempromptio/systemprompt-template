@@ -6,6 +6,7 @@
 
 
 use super::types::PickableUserView;
+use crate::error::AdminResult;
 use crate::repositories;
 use crate::repositories::AdminRepositories;
 
@@ -14,13 +15,11 @@ pub(crate) const PICKABLE_USER_LIMIT: usize = 200;
 pub(crate) async fn list_pickable_users(
     repos: &AdminRepositories,
     selected: Option<&str>,
-) -> Vec<PickableUserView> {
-    repos
+) -> AdminResult<Vec<PickableUserView>> {
+    Ok(repos
         .users
         .list_users(&repositories::scope::SubjectScope::All)
-        .await
-        .inspect_err(|e| tracing::warn!(error = %e, "person picker: user listing failed"))
-        .unwrap_or_default()
+        .await?
         .into_iter()
         .take(PICKABLE_USER_LIMIT)
         .map(|u| {
@@ -36,5 +35,5 @@ pub(crate) async fn list_pickable_users(
                 id,
             }
         })
-        .collect()
+        .collect())
 }

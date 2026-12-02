@@ -5,6 +5,7 @@
 //! membership — a directory-owned one is re-projected at every sign-in, so
 //! offering to uncheck it would be a control that silently undoes itself.
 
+use crate::error::AdminResult;
 use systemprompt::identifiers::UserId;
 
 
@@ -27,31 +28,13 @@ fn membership_source(sources: &[String]) -> &'static str {
 pub(super) async fn group_choices(
     repos: &AdminRepositories,
     user_id: &UserId,
-) -> Vec<MembershipChoiceView> {
-    let held = repos
-        .groups
-        .list_group_ids_for_user(user_id)
-        .await
-        .inspect_err(|e| tracing::warn!(error = %e, "user detail: group ids unavailable"))
-        .unwrap_or_default();
+) -> AdminResult<Vec<MembershipChoiceView>> {
+    let held = repos.groups.list_group_ids_for_user(user_id).await?;
     let mut out = Vec::new();
-    for group in repos
-        .groups
-        .list_groups()
-        .await
-        .inspect_err(|e| tracing::warn!(error = %e, "user detail: group listing failed"))
-        .unwrap_or_default()
-    {
+    for group in repos.groups.list_groups().await? {
         let is_held = held.iter().any(|id| id == &group.id);
         let source = if is_held {
-            let members = repos
-                .groups
-                .list_group_members(&group.id)
-                .await
-                .inspect_err(
-                    |e| tracing::warn!(error = %e, "user detail: group members unavailable"),
-                )
-                .unwrap_or_default();
+            let members = repos.groups.list_group_members(&group.id).await?;
             members
                 .iter()
                 .find(|m| m.user_id == user_id.as_str())
@@ -67,25 +50,18 @@ pub(super) async fn group_choices(
             from_directory: is_held && source == "adfs",
         });
     }
-    out
+    Ok(out)
 }
 
 pub(super) async fn project_choices(
     repos: &AdminRepositories,
     user_id: &UserId,
-) -> Vec<MembershipChoiceView> {
-    let held = repos
-        .projects
-        .list_project_ids_for_user(user_id)
-        .await
-        .inspect_err(|e| tracing::warn!(error = %e, "user detail: project ids unavailable"))
-        .unwrap_or_default();
-    repos
+) -> AdminResult<Vec<MembershipChoiceView>> {
+    let held = repos.projects.list_project_ids_for_user(user_id).await?;
+    Ok(repos
         .projects
         .list_projects()
-        .await
-        .inspect_err(|e| tracing::warn!(error = %e, "user detail: project listing failed"))
-        .unwrap_or_default()
+        .await?
         .into_iter()
         .map(|project| {
             let is_held = held.iter().any(|id| id == &project.id);
@@ -97,7 +73,7 @@ pub(super) async fn project_choices(
                 from_directory: false,
             }
         })
-        .collect()
+        .collect())
 }
 
 // Why: The six flat roles as checkboxes. `platform_admin` is marked rather

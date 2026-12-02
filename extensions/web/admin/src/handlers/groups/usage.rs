@@ -16,6 +16,7 @@ use axum::response::{IntoResponse, Response};
 use serde::{Deserialize, Serialize};
 
 use crate::error::AdminResult;
+use crate::ids::GroupId;
 use crate::repositories::AdminRepositories;
 #[cfg(feature = "mcp")]
 use crate::repositories::people_usage::breakdown::ToolUsageRow;
@@ -23,7 +24,6 @@ use crate::repositories::people_usage::breakdown::{ModelUsageRow, SkillUsageRow}
 use crate::repositories::people_usage::{DailyRequests, LEADERBOARD_LIMIT};
 use crate::repositories::scope::{Attribution, ScopeQuery, ScopeTarget};
 use crate::types::groups::GroupUsageSummary;
-use systemprompt_web_shared::GroupId;
 
 #[derive(Debug, Deserialize)]
 pub(crate) struct UsageQuery {

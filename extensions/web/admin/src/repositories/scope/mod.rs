@@ -19,8 +19,8 @@ pub mod expiry;
 pub mod membership;
 pub mod visibility;
 
+use crate::ids::{GroupId, ProjectId};
 use systemprompt::identifiers::UserId;
-use systemprompt_web_shared::{GroupId, ProjectId};
 
 pub use visibility::{ScopeRequest, SubjectScope, Visibility};
 
@@ -89,7 +89,7 @@ impl Scope {
         &self,
         repos: &AdminRepositories,
         attribution: Attribution,
-    ) -> Result<SubjectScope, sqlx::Error> {
+    ) -> Result<SubjectScope, crate::repositories::RepoError> {
         match self.target() {
             Some(target) => {
                 let ids = repos.scope.list_scope_user_ids(target, attribution).await?;

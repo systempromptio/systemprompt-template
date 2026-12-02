@@ -15,6 +15,8 @@
 //! parameters, so a view is bookmarkable, the back button works, and the
 //! server renders exactly one tab's rows rather than four.
 
+use crate::error::AdminResult;
+use crate::handlers::ssr::types::TabLinkView;
 use std::sync::Arc;
 
 use axum::extract::{Extension, Query, State};
@@ -23,7 +25,7 @@ use serde::Deserialize;
 
 use crate::error::AdminHtmlResult;
 use crate::handlers::ssr::list_view::PageWindow;
-use crate::handlers::ssr::types::{BreadcrumbView, FilterChipView};
+use crate::handlers::ssr::types::BreadcrumbView;
 use crate::repositories::AdminRepositories;
 use crate::repositories::devices::pats::CredentialQuery;
 use crate::repositories::devices::sessions::SessionQuery;
@@ -156,7 +158,7 @@ async fn load_tab_rows(
     tab: Tab,
     query: &DevicesQuery,
     listing: Listing,
-) -> (Vec<UserGroupView>, i64) {
+) -> AdminResult<(Vec<UserGroupView>, i64)> {
     let Listing {
         state,
         sort,
@@ -164,7 +166,7 @@ async fn load_tab_rows(
         offset,
         can_manage,
     } = listing;
-    match tab {
+    Ok(match tab {
         Tab::Bridges => {
             data::load_sessions(
                 repos,
@@ -176,7 +178,7 @@ async fn load_tab_rows(
                     offset,
                 },
             )
-            .await
+            .await?
         },
         Tab::Pats | Tab::Certs => {
             let credentials = CredentialQuery {
@@ -187,13 +189,13 @@ async fn load_tab_rows(
                 offset,
             };
             if tab == Tab::Pats {
-                credentials::load_pats(repos, credentials, can_manage).await
+                credentials::load_pats(repos, credentials, can_manage).await?
             } else {
-                credentials::load_certs(repos, credentials, can_manage).await
+                credentials::load_certs(repos, credentials, can_manage).await?
             }
         },
-        Tab::Links => credentials::load_links(repos, sort, dir, PAGE_SIZE, offset).await,
-    }
+        Tab::Links => credentials::load_links(repos, sort, dir, PAGE_SIZE, offset).await?,
+    })
 }
 
 // Why: a pending link has no state to filter on. It is waiting or it has
@@ -203,7 +205,7 @@ fn filter_chips(
     tab: Tab,
     state: &'static str,
     fleet: &FleetStats,
-) -> Vec<FilterChipView> {
+) -> Vec<TabLinkView> {
     match tab {
         Tab::Bridges => view::build_stale_chips(query, fleet),
         Tab::Links => Vec::new(),
@@ -249,19 +251,9 @@ pub(crate) async fn devices_page(
         can_manage: user_ctx.is_admin,
     };
 
-    let fleet = repos
-        .devices
-        .get_fleet_stats()
-        .await
-        .inspect_err(|e| tracing::warn!(error = %e, "device fleet stats failed"))
-        .unwrap_or_default();
-    let versions = repos
-        .devices
-        .list_version_counts()
-        .await
-        .inspect_err(|e| tracing::warn!(error = %e, "bridge version histogram failed"))
-        .unwrap_or_default();
-    let (groups, users_total) = load_tab_rows(&repos, tab, &query, listing).await;
+    let fleet = repos.devices.get_fleet_stats().await?;
+    let versions = repos.devices.list_version_counts().await?;
+    let (groups, users_total) = load_tab_rows(&repos, tab, &query, listing).await?;
 
     let shown = groups.len();
     let window = PageWindow::new(

@@ -9,12 +9,9 @@
 //! Core's SSO driver owns everything around it: the state and its browser
 //! binder, assertion replay, the identity policy built from `adfs.yaml`,
 //! account resolution and the session.
-//!
-//! Module layout: [`AdfsConfig`] (the loaded YAML, from the shared crate),
-//! `descriptors` (the SP and `IdP` descriptors built from it), `claims`
-//! (what an assertion asserted).
 
 mod claims;
+mod config;
 mod descriptors;
 
 use std::time::{Duration, SystemTime};
@@ -36,9 +33,7 @@ use systemprompt::traits::sso::{
 };
 
 pub use claims::AssertionClaims;
-pub use systemprompt_web_shared::adfs::{
-    ACS_PATH, AdfsConfig, ENTITY_ID_PATH, METADATA_PATH, START_PATH, group_matches_pattern,
-};
+pub use config::{ACS_PATH, AdfsConfig, ENTITY_ID_PATH, METADATA_PATH, START_PATH, adfs_config};
 
 pub const PROVIDER_ID: &str = "adfs";
 const LOGIN_PATH: &str = "/admin/login";
@@ -54,10 +49,10 @@ const PATHS: SsoPaths = SsoPaths {
 /// refused.
 #[derive(Debug, thiserror::Error)]
 pub enum AdfsError {
-    #[error("IdP federation metadata is unusable: {0}")]
-    Metadata(String),
-    #[error("service-provider configuration rejected: {0}")]
-    ServiceProvider(String),
+    #[error("IdP federation metadata is unusable")]
+    Metadata(#[source] saml::Error),
+    #[error("service-provider configuration rejected")]
+    ServiceProvider(#[source] saml::Error),
     #[error("adfs.yaml is enabled but {0}")]
     Incomplete(&'static str),
     #[error("assertion rejected")]

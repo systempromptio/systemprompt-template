@@ -18,13 +18,13 @@ pub(crate) mod usage;
 
 use std::sync::Arc;
 
+use crate::ids::GroupId;
 use axum::Json;
 use axum::extract::{Path, State};
 use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
 use serde::Serialize;
 use systemprompt::identifiers::MarketplaceId;
-use systemprompt_web_shared::GroupId;
 
 use crate::error::{AdminError, AdminResult};
 use crate::repositories::people_usage::DEFAULT_WINDOW_DAYS;

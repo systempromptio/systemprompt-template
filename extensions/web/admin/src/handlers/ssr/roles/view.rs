@@ -7,6 +7,7 @@
 //! three pills an operator can sort by cost, not three entries buried in
 //! three cards.
 
+use crate::handlers::ssr::types::SelectOption;
 use serde::Serialize;
 use systemprompt::identifiers::UserId;
 
@@ -86,12 +87,6 @@ pub(crate) struct RoleEntitlementView {
     pub href: String,
 }
 
-#[derive(Debug, Clone, Serialize)]
-pub(crate) struct SelectOption {
-    pub value: String,
-    pub label: String,
-    pub selected: bool,
-}
 
 // Why: the estate totals ride in the header's meta line rather than in a KPI
 // band of their own. The band an operator acts on is the role tiles, and two

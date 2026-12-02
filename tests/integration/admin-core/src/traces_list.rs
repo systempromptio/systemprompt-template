@@ -196,7 +196,7 @@ async fn list_traces_filters_by_user() {
         traces[0]
             .user_id
             .as_ref()
-            .map(systemprompt_web_shared::UserId::as_str),
+            .map(systemprompt::identifiers::UserId::as_str),
         Some(mine.as_str())
     );
     db.cleanup().await;
@@ -450,7 +450,7 @@ async fn list_traces_filters_by_project() {
         traces[0]
             .user_id
             .as_ref()
-            .map(systemprompt_web_shared::UserId::as_str),
+            .map(systemprompt::identifiers::UserId::as_str),
         Some(commerce.as_str())
     );
     db.cleanup().await;

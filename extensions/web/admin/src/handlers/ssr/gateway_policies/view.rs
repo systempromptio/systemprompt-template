@@ -1,10 +1,10 @@
 //! View types for `/admin/gateway/policies`.
 
+use crate::handlers::ssr::types::SelectOption;
 use chrono::NaiveDate;
 use serde::Serialize;
 use systemprompt::gateway::{QuotaWindow, SafetyHistoryMode};
 
-use crate::handlers::ssr::list_view::SelectOptionView;
 use crate::handlers::ssr::sync_plane::PlaneCardView;
 use crate::handlers::ssr::types::{BreadcrumbView, TabLinkView};
 use crate::repositories::gateway_policies::form::{CATEGORIES, MAX_WINDOWS, SCANNERS, SUBJECTS};
@@ -31,7 +31,7 @@ fn checks(all: &[&'static str], on: &[String]) -> Vec<ToggleView> {
 #[derive(Debug, Clone, Serialize)]
 pub(crate) struct WindowView {
     pub index: usize,
-    pub subjects: Vec<SelectOptionView>,
+    pub subjects: Vec<SelectOption>,
     pub choice: &'static str,
     pub custom_seconds: String,
     pub label: String,
@@ -42,13 +42,13 @@ pub(crate) struct WindowView {
     pub max_cost: String,
 }
 
-fn subjects(selected: Option<&str>) -> Vec<SelectOptionView> {
-    let mut out = vec![SelectOptionView {
+fn subjects(selected: Option<&str>) -> Vec<SelectOption> {
+    let mut out = vec![SelectOption {
         value: String::new(),
         label: "— none —".to_owned(),
         selected: selected.is_none(),
     }];
-    out.extend(SUBJECTS.iter().map(|s| SelectOptionView {
+    out.extend(SUBJECTS.iter().map(|s| SelectOption {
         value: (*s).to_owned(),
         label: (*s).to_owned(),
         selected: selected == Some(s),

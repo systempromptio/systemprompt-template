@@ -8,7 +8,6 @@ mod fr;
 mod nl;
 
 crate::catalogue_keys! {
-    /// The words a QR code names itself with.
     pub(crate) enum QrWords {
         Label,
         TooLong,

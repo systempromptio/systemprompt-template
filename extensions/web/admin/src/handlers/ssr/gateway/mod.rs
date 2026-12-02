@@ -166,20 +166,16 @@ pub(crate) async fn gateway_page(
             Err(e) => (Vec::new(), e.to_string()),
         };
 
-    let labels: RouteLabels = get_route_labels_from_services(&env)
-        .inspect_err(|e| tracing::warn!(error = %e, "gateway: route labels unavailable"))
-        .unwrap_or_default();
+    let labels: RouteLabels = get_route_labels_from_services(&env)?;
     let surfaces = load_surfaces(&labels);
     let grants = repos
         .users
         .count_assignments_by_entity_type(ENTITY_GATEWAY_ROUTE)
-        .await
-        .inspect_err(|e| tracing::warn!(error = %e, "gateway: route rule listing failed"))
-        .unwrap_or_default();
+        .await?;
     let dispatchable: Vec<String> = resolved.iter().map(|r| r.id.clone()).collect();
 
     let tab = GatewayTab::parse(query.tab.as_deref());
-    let routes = route_rows(&config, &surfaces, &grants, &dispatchable, &labels);
+    let routes = route_rows(&config, &surfaces, &grants, &dispatchable, &labels)?;
     let extra = resolved_only(&routes, &resolved, &labels);
     let (provider_cards, dispatch) = tab_models(tab, &labels, &routes, &grants);
 
@@ -201,7 +197,7 @@ pub(crate) async fn gateway_page(
         resolved_only: extra,
         providers_count,
         providers: surfaces.providers,
-        probe_users: list_pickable_users(&repos, None).await,
+        probe_users: list_pickable_users(&repos, None).await?,
         provider_cards,
         dispatch_count: dispatch.len(),
         dispatch,

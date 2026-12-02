@@ -4,7 +4,7 @@
 
 use saml::{Identity, NameIdFormat};
 
-use systemprompt_web_shared::adfs::AdfsConfig;
+use super::AdfsConfig;
 
 /// The subset of a verified assertion this login consumes: the subject and
 /// the attribute statement, with the `IdP`'s claim URIs left as-is.

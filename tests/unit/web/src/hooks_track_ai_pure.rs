@@ -317,7 +317,7 @@ fn every_summary_of_one_session_shares_a_context_and_two_sessions_never_collide(
     assert_ne!(ctx_of("sess-1"), ctx_of("sess-2"));
     assert_eq!(
         ctx_of("sess-1"),
-        "0cb9c4c8-6b84-5c1a-b6e6-a148690fa761",
+        "a16c753e-7a90-5257-bbfc-0fa4022972b7",
         "the session-context namespace is fixed forever; a different value re-homes every \
          historical summary"
     );

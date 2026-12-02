@@ -11,7 +11,6 @@ mod fr;
 mod nl;
 
 systemprompt_ui_components::catalogue_keys! {
-    /// The words the approvals page draws.
     pub(crate) enum ApprovalWords {
         Approvals,
         List,

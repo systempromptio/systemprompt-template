@@ -8,6 +8,7 @@
 //! catch-all the file never lists. A route present in one and not the other is
 //! the fact this page exists to show.
 
+use crate::handlers::ssr::types::KpiTile;
 use serde::Serialize;
 
 use super::models::{DispatchRow, ProviderCardView};
@@ -61,13 +62,6 @@ pub(super) struct ProviderOptionView {
     pub advertised: bool,
 }
 
-#[derive(Debug, Clone, Serialize)]
-pub(super) struct GatewayKpiView {
-    pub label: &'static str,
-    pub value: String,
-    pub note: String,
-    pub tone: &'static str,
-}
 
 #[derive(Debug, Serialize)]
 pub(super) struct GatewayPageData {
@@ -79,7 +73,7 @@ pub(super) struct GatewayPageData {
     pub auth_scheme: String,
     pub inference_path_prefix: String,
     pub source_path: String,
-    pub kpis: Vec<GatewayKpiView>,
+    pub kpis: Vec<KpiTile>,
     pub routes: Vec<GatewayRouteRow>,
     pub routes_count: usize,
     pub resolved_only: Vec<ResolvedOnlyRow>,

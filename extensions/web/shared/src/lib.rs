@@ -4,31 +4,21 @@
 //! crates need to agree on:
 //!
 //! - [`asset_jobs`] — the console asset jobs every flavour contributes.
-//! - [`config_loader`] — branding and ADFS loaders the console reads on every
-//!   flavour.
-//! - [`dashboard`] — the console dashboard config (landing, home, nav).
+//! - [`config_loader`] — the branding loader and the section readers the site
+//!   and the console load their own config through.
 //! - [`config`] / [`config_errors`] — typed YAML schemas with
 //!   `#[serde(deny_unknown_fields)]` plus the error type that surfaces
 //!   misconfigurations at startup.
-//! - [`ids`] — newtype wrappers around `String` for entity IDs that escape the
-//!   web layer (`MarketplaceId`, `PluginId`, `TraceId`, etc.). For identifiers
-//!   that originate in `systemprompt_identifiers`, prefer those directly.
 //! - [`BrandingConfig`] — branding fields parsed from
 //!   `services/web/config.yaml`.
 //! - [`html_escape`] — escape helper for template-bound strings.
 
-pub mod adfs;
 pub mod asset_jobs;
 pub mod config;
 pub mod config_errors;
 pub mod config_loader;
-pub mod dashboard;
-pub mod error;
-pub mod ids;
 pub mod settings;
 mod utils;
-
-pub use ids::{GroupId, MarketplaceId, PluginId, ProjectId, TraceId, UserId};
 
 pub use settings::WebSettings;
 

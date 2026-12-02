@@ -9,6 +9,7 @@
 
 use crate::env::AdminEnv;
 use crate::handlers::ssr::page::Console;
+use crate::handlers::ssr::types::SelectOption;
 use crate::repositories::AdminRepositories;
 
 pub(crate) mod banner;
@@ -27,7 +28,6 @@ use crate::error::{AdminError, AdminHtmlResult, AdminResult};
 use crate::handlers::ssr::analysis::help::{HelpView, item};
 use crate::handlers::ssr::analysis_urls::ANALYSIS_CONVERSATIONS_URL;
 use crate::handlers::ssr::format::{format_cost, format_token_total, local_time};
-use crate::handlers::ssr::list_view::SelectOptionView;
 use crate::handlers::ssr::page::Page;
 use crate::handlers::ssr::types::BreadcrumbView;
 use crate::repositories::analysis::inventory_index::InventoryIndex;
@@ -85,7 +85,7 @@ pub(crate) async fn page(
         marketplace_options: index
             .marketplaces
             .iter()
-            .map(|m| SelectOptionView {
+            .map(|m| SelectOption {
                 value: m.id.as_str().to_owned(),
                 label: m.name.clone(),
                 selected: false,

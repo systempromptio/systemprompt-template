@@ -29,7 +29,7 @@ use systemprompt::identifiers::{PluginId, SessionId, UserId};
 
 use crate::repositories::dashboard::usage_aggregations::SessionCostSnapshot;
 
-use super::validate_session_key;
+use super::{HookRejection, validate_session_key};
 
 const MICRODOLLARS_PER_DOLLAR: f64 = 1_000_000.0;
 
@@ -64,28 +64,16 @@ pub struct StatusLineCost {
 #[derive(Debug, Deserialize, Clone, Copy)]
 pub struct ContextWindow {
     pub context_window_size: Option<i64>,
-    pub current_usage: Option<ContextWindowUsage>,
-}
-
-#[derive(Debug, Deserialize, Clone, Copy)]
-pub struct ContextWindowUsage {
-    #[serde(rename = "input_tokens")]
-    pub input: Option<i64>,
-    #[serde(rename = "output_tokens")]
-    pub output: Option<i64>,
-    #[serde(rename = "cache_creation_input_tokens")]
-    pub cache_creation_input: Option<i64>,
-    #[serde(rename = "cache_read_input_tokens")]
-    pub cache_read_input: Option<i64>,
+    pub current_usage: Option<TokenUsage>,
 }
 
 /// Why a statusline request was refused. Each variant is one rule of
 /// [`StatusLineIngest::try_from`], so a client reads the exact field at fault.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum StatusLineRejection {
     MissingSession,
     SessionMismatch,
-    InvalidSession(String),
+    InvalidSession(HookRejection),
     InvalidCost,
     NegativeContextWindow,
     NegativeTokenCount,
@@ -98,7 +86,7 @@ impl std::fmt::Display for StatusLineRejection {
         match self {
             Self::MissingSession => f.write_str("session_id is required"),
             Self::SessionMismatch => f.write_str("Query and payload session_id must match"),
-            Self::InvalidSession(reason) => f.write_str(reason),
+            Self::InvalidSession(reason) => write!(f, "{reason}"),
             Self::InvalidCost => {
                 f.write_str("cost.total_cost_usd must be a finite, nonnegative amount")
             },
@@ -121,12 +109,17 @@ pub struct StatusLineIngest {
     pub usage: Option<TokenUsage>,
 }
 
-/// Token counts from the session's current context, each proven nonnegative.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+/// Token counts from the session's current context, each proven nonnegative
+/// before it is stored.
+#[derive(Debug, Deserialize, Clone, Copy, PartialEq, Eq)]
 pub struct TokenUsage {
+    #[serde(rename = "input_tokens")]
     pub input: Option<i64>,
+    #[serde(rename = "output_tokens")]
     pub output: Option<i64>,
+    #[serde(rename = "cache_creation_input_tokens")]
     pub cache_creation_input: Option<i64>,
+    #[serde(rename = "cache_read_input_tokens")]
     pub cache_read_input: Option<i64>,
 }
 
@@ -159,7 +152,7 @@ impl TryFrom<(StatusLineQuery, StatusLinePayload)> for StatusLineIngest {
         }
         let usage = window
             .and_then(|w| w.current_usage)
-            .map(TokenUsage::try_from)
+            .map(TokenUsage::checked)
             .transpose()?;
 
         Ok(Self {
@@ -172,25 +165,18 @@ impl TryFrom<(StatusLineQuery, StatusLinePayload)> for StatusLineIngest {
     }
 }
 
-impl TryFrom<ContextWindowUsage> for TokenUsage {
-    type Error = StatusLineRejection;
-
-    fn try_from(usage: ContextWindowUsage) -> Result<Self, Self::Error> {
+impl TokenUsage {
+    fn checked(self) -> Result<Self, StatusLineRejection> {
         let counts = [
-            usage.input,
-            usage.output,
-            usage.cache_creation_input,
-            usage.cache_read_input,
+            self.input,
+            self.output,
+            self.cache_creation_input,
+            self.cache_read_input,
         ];
         if counts.into_iter().flatten().any(|v| v < 0) {
             return Err(StatusLineRejection::NegativeTokenCount);
         }
-        Ok(Self {
-            input: usage.input,
-            output: usage.output,
-            cache_creation_input: usage.cache_creation_input,
-            cache_read_input: usage.cache_read_input,
-        })
+        Ok(self)
     }
 }
 

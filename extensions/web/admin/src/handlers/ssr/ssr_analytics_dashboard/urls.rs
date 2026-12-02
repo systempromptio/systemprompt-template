@@ -5,11 +5,12 @@
 //! rebuilds the current query string minus the parameter it is changing, so
 //! the reader never loses the window or the filters they picked.
 
+use crate::handlers::ssr::types::TabLinkView;
 use urlencoding::encode as urlencode;
 
 use crate::handlers::ssr::list_view::{PageWindow, Pagination};
 
-use super::context::{BucketLinkView, DashboardTab, DashboardTabLink, ScopeChipView, SloOption};
+use super::context::{DashboardTab, ScopeChipView, SloOption};
 
 pub(super) use super::urls_controls::{attribution_links, audience_links, axis_links, drill_url};
 use super::{AnalyticsDashboardQuery, BASE_URL};
@@ -68,10 +69,7 @@ pub(super) fn with_qs(base: String, qs: &str) -> String {
     }
 }
 
-pub(super) fn tab_links(
-    active: DashboardTab,
-    query: &AnalyticsDashboardQuery,
-) -> Vec<DashboardTabLink> {
+pub(super) fn tab_links(active: DashboardTab, query: &AnalyticsDashboardQuery) -> Vec<TabLinkView> {
     const TABS: &[(DashboardTab, &str)] = &[
         (DashboardTab::Overview, "Overview"),
         (DashboardTab::Models, "Models"),
@@ -84,30 +82,30 @@ pub(super) fn tab_links(
     ];
     let qs = preserved_query_string(query, &["tab", "page", "sort"]);
     TABS.iter()
-        .map(|&(tab, label)| DashboardTabLink {
+        .map(|&(tab, label)| TabLinkView {
             slug: tab.as_str(),
             label,
             href: with_qs(format!("{BASE_URL}?tab={}", tab.as_str()), &qs),
             is_active: tab == active,
+            ..TabLinkView::default()
         })
         .collect()
 }
 
-pub(super) fn bucket_links(
-    query: &AnalyticsDashboardQuery,
-    active_week: bool,
-) -> Vec<BucketLinkView> {
+pub(super) fn bucket_links(query: &AnalyticsDashboardQuery, active_week: bool) -> Vec<TabLinkView> {
     let qs = preserved_query_string(query, &["bucket", "page"]);
     vec![
-        BucketLinkView {
+        TabLinkView {
             label: "Daily",
             href: with_qs(format!("{BASE_URL}?bucket=day"), &qs),
             is_active: !active_week,
+            ..TabLinkView::default()
         },
-        BucketLinkView {
+        TabLinkView {
             label: "Weekly",
             href: with_qs(format!("{BASE_URL}?bucket=week"), &qs),
             is_active: active_week,
+            ..TabLinkView::default()
         },
     ]
 }

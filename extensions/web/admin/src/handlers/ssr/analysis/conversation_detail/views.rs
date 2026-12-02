@@ -1,5 +1,6 @@
 //! The Handlebars shapes of the conversation detail page.
 
+use crate::handlers::ssr::types::KpiTile;
 use serde::Serialize;
 
 use crate::handlers::ssr::analysis::help::HelpView;
@@ -8,15 +9,6 @@ use crate::handlers::ssr::analysis::conversations::view::SkillChipView;
 use crate::handlers::ssr::format::ClientChipView;
 use crate::handlers::ssr::types::{BreadcrumbView, SvgLineChartView};
 
-#[derive(Debug, Serialize)]
-pub(super) struct ConversationKpiView {
-    pub(super) label: &'static str,
-    pub(super) icon: &'static str,
-    pub(super) value: String,
-    pub(super) note: String,
-    pub(super) tone: &'static str,
-    pub(super) hint: &'static str,
-}
 
 #[derive(Debug, Serialize)]
 pub(super) struct JudgeView {
@@ -149,7 +141,7 @@ pub(super) struct ConversationDetailContext {
     pub(super) back_url: &'static str,
     pub(super) judge: JudgeView,
     pub(super) can_judge: bool,
-    pub(super) kpis: Vec<ConversationKpiView>,
+    pub(super) kpis: Vec<KpiTile>,
     pub(super) charts: Vec<SvgLineChartView>,
     pub(super) turns: Vec<LedgerTurnView>,
     pub(super) turn_count: usize,

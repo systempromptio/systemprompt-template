@@ -16,7 +16,6 @@ mod fr;
 mod nl;
 
 systemprompt_ui_components::catalogue_keys! {
-    /// A word the sign-in flow shows.
     pub(crate) enum SignInWords {
         Flow,
         Welcome,

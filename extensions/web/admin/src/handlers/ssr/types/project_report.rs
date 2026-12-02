@@ -6,8 +6,8 @@
 //! opened from. The members table is the one member-attributed section and
 //! the template labels it so.
 
+use crate::ids::ProjectId;
 use serde::Serialize;
-use systemprompt_web_shared::ProjectId;
 
 use super::{
     BreadcrumbView, MemberRowView, MemberSetChipView, ModelMixRowView, ProjectKpiView,

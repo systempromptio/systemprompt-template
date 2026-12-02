@@ -10,9 +10,10 @@ use crate::handlers::ssr::format::format_cost;
 use crate::handlers::ssr::types::bar_pct;
 use crate::repositories::analytics::site::models::{ModelRedirectRow, ModelStatsRow};
 
-use super::context::{KpiTile, ModelUsageRowView, ModelsTabView, RedirectRowView};
+use super::context::{ModelUsageRowView, ModelsTabView, RedirectRowView};
 use super::view::compact;
 use super::{AnalyticsDashboardQuery, urls};
+use crate::handlers::ssr::types::KpiTile;
 
 pub(super) fn models_tab(
     rows: &[ModelStatsRow],
@@ -83,34 +84,39 @@ fn kpis(rows: &[ModelStatsRow], total: i64) -> Vec<KpiTile> {
     let served = rows.iter().filter(|r| !r.is_unrouted).count();
     vec![
         KpiTile {
-            label: "Models served".to_owned(),
+            label: "Models served",
             value: served.to_string(),
-            sub: format!("{total} requests in window"),
+            note: format!("{total} requests in window"),
             tone: "accent",
+            ..KpiTile::default()
         },
         KpiTile {
-            label: "Spend".to_owned(),
+            label: "Spend",
             value: format_cost(cost),
-            sub: format!("{} per request", format_cost(per(cost, total))),
+            note: format!("{} per request", format_cost(per(cost, total))),
             tone: "ok",
+            ..KpiTile::default()
         },
         KpiTile {
-            label: "Route redirects".to_owned(),
+            label: "Route redirects",
             value: redirected.to_string(),
-            sub: "requested model differed from the one served".to_owned(),
+            note: "requested model differed from the one served".to_owned(),
             tone: if redirected > 0 { "warn" } else { "ok" },
+            ..KpiTile::default()
         },
         KpiTile {
-            label: "Unrouted".to_owned(),
+            label: "Unrouted",
             value: unrouted.to_string(),
-            sub: "rejected before a route was chosen".to_owned(),
+            note: "rejected before a route was chosen".to_owned(),
             tone: if unrouted > 0 { "err" } else { "ok" },
+            ..KpiTile::default()
         },
         KpiTile {
-            label: "Error rate".to_owned(),
+            label: "Error rate",
             value: format!("{:.1}%", pct(errors, total)),
-            sub: format!("{errors} failed or rejected"),
+            note: format!("{errors} failed or rejected"),
             tone: tone(pct(errors, total)),
+            ..KpiTile::default()
         },
     ]
 }

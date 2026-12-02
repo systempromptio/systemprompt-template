@@ -29,15 +29,12 @@ fn summary(user: User) -> UserSummary {
     }
 }
 
-fn status_of(name: &str) -> UserStatus {
-    name.parse().unwrap_or(UserStatus::Active)
-}
-
 impl UsersRepository {
     // Why: an operator create of an email that already has an account updates
     // that account (display name, roles, status) rather than failing, so a
     // re-run of an onboarding script converges.
     pub async fn create_user(&self, req: &CreateUserRequest) -> Result<UserSummary, RepoError> {
+        let status: UserStatus = req.status.as_deref().unwrap_or("active").parse()?;
         let users = &self.core.users;
         let user = match users.find_by_email(req.email.as_str()).await? {
             Some(existing) => existing,
@@ -56,7 +53,6 @@ impl UsersRepository {
             .update_display_name(&user.id, &req.display_name)
             .await?;
         users.assign_roles(&user.id, &req.roles).await?;
-        let status = status_of(req.status.as_deref().unwrap_or("active"));
         Ok(summary(users.update_status(&user.id, status).await?))
     }
 

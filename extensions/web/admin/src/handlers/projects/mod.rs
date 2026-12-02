@@ -11,8 +11,8 @@ pub(crate) mod members;
 #[cfg(feature = "gateway")]
 pub(crate) mod usage;
 
+use crate::ids::ProjectId;
 use std::sync::Arc;
-use systemprompt_web_shared::ProjectId;
 
 use axum::Json;
 use axum::extract::{Path, State};

@@ -10,15 +10,15 @@ use crate::repositories::secrets::secret_crypto;
 
 use crate::repositories::secrets::secret_keys;
 
+use crate::error::AdminError;
 use crate::repositories::SecretsRepository;
-use systemprompt_web_shared::error::MarketplaceError;
 
 impl SecretsRepository {
     pub async fn create_resolution_token(
         &self,
         user_id: &UserId,
         plugin_id: &PluginId,
-    ) -> Result<String, MarketplaceError> {
+    ) -> Result<String, AdminError> {
         let raw_token = uuid::Uuid::new_v4().to_string();
         let token_hash = hex::encode(Sha256::digest(raw_token.as_bytes()));
         let id = uuid::Uuid::new_v4().to_string();
@@ -41,7 +41,7 @@ impl SecretsRepository {
     pub async fn validate_and_consume_token(
         &self,
         raw_token: &str,
-    ) -> Result<(UserId, PluginId), MarketplaceError> {
+    ) -> Result<(UserId, PluginId), AdminError> {
         let token_hash = hex::encode(Sha256::digest(raw_token.as_bytes()));
 
         let row = sqlx::query!(
@@ -58,9 +58,7 @@ impl SecretsRepository {
                 tracing::debug!(user_id = %r.user_id, plugin_id = %r.plugin_id, "Consumed resolution token");
                 Ok((r.user_id, r.plugin_id))
             },
-            None => Err(MarketplaceError::Internal(
-                "Invalid or expired token".to_owned(),
-            )),
+            None => Err(AdminError::internal("Invalid or expired token".to_owned())),
         }
     }
 
@@ -69,10 +67,8 @@ impl SecretsRepository {
         user_id: &UserId,
         plugin_id: &PluginId,
         cipher: &dyn systemprompt::traits::MemberCipher,
-    ) -> Result<HashMap<String, String>, MarketplaceError> {
-        let dek = secret_keys::get_or_create_user_dek(&self.pool, user_id, cipher)
-            .await
-            .map_err(|e| MarketplaceError::Crypto(e.to_string()))?;
+    ) -> Result<HashMap<String, String>, AdminError> {
+        let dek = secret_keys::get_or_create_user_dek(&self.pool, user_id, cipher).await?;
 
         let rows = sqlx::query!(
             "SELECT var_name, encrypted_value, value_nonce, key_version \
@@ -89,21 +85,9 @@ impl SecretsRepository {
         for row in &rows {
             let encrypted_value = row.encrypted_value.as_deref().unwrap_or(&[]);
             let value_nonce = row.value_nonce.as_deref().unwrap_or(&[]);
-            let nonce: [u8; 12] = value_nonce
-                .try_into()
-                // Why: lint-ok: error-adapt — TryFromSliceError is variant-less
-                .map_err(|e: std::array::TryFromSliceError| {
-                    MarketplaceError::Internal(format!(
-                        "Invalid nonce length for var {}: {e}",
-                        row.var_name
-                    ))
-                })?;
-            let plaintext = secret_crypto::decrypt(&dek, &nonce, encrypted_value)
-                .map_err(|e| MarketplaceError::Crypto(e.to_string()))?;
-            // Why: lint-ok: error-adapt — FromUtf8Error is variant-less
-            let value = String::from_utf8(plaintext).map_err(|e| {
-                MarketplaceError::Internal(format!("Decrypted value is not valid UTF-8: {e}"))
-            })?;
+            let nonce: [u8; 12] = value_nonce.try_into().map_err(AdminError::internal)?;
+            let plaintext = secret_crypto::decrypt(&dek, &nonce, encrypted_value)?;
+            let value = String::from_utf8(plaintext).map_err(AdminError::internal)?;
             secrets.insert(row.var_name.clone(), value);
         }
 

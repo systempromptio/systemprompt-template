@@ -25,11 +25,22 @@ use systemprompt::gateway::contract::SafetyScannerSlot;
 use systemprompt::gateway::{Finding, SafetyScanner, ScanError, ScannerSettings, Severity};
 use systemprompt::wire::canonical::{CanonicalRequest, CanonicalResponse};
 
-use systemprompt::governance::policy::{GovernedInput, SecretScanner};
+use systemprompt::governance::policy::{GovernedInput, SecretPatternError, SecretScanner};
+
+/// Why the secrets scanner's settings could not be compiled into a scanner.
+#[derive(Debug, thiserror::Error)]
+pub enum ScannerConfigError {
+    #[error("scanner settings do not serialise: {0}")]
+    Json(#[from] serde_json::Error),
+    #[error("scanner settings are not YAML: {0}")]
+    Yaml(#[from] serde_yaml::Error),
+    #[error("scanner patterns do not compile: {0}")]
+    Patterns(#[from] SecretPatternError),
+}
 
 #[derive(Debug, Clone)]
 pub struct SecretsScanner {
-    scanner: Result<SecretScanner, String>,
+    scanner: Result<SecretScanner, Arc<ScannerConfigError>>,
 }
 
 impl SecretsScanner {
@@ -45,12 +56,8 @@ impl SecretsScanner {
     // empty scanner.
     #[must_use]
     pub fn from_settings(settings: &ScannerSettings) -> Self {
-        let config = serde_json::to_value(&settings.config)
-            .map_err(|e| e.to_string())
-            .and_then(|json| serde_yaml::to_value(json).map_err(|e| e.to_string()));
         Self {
-            scanner: config
-                .and_then(|yaml| SecretScanner::from_policy_yaml(&yaml).map_err(|e| e.to_string())),
+            scanner: compile(settings).map_err(Arc::new),
         }
     }
 }
@@ -77,17 +84,23 @@ impl SafetyScanner for SecretsScanner {
     }
 }
 
+fn compile(settings: &ScannerSettings) -> Result<SecretScanner, ScannerConfigError> {
+    let yaml = serde_yaml::to_value(serde_json::to_value(&settings.config)?)?;
+    Ok(SecretScanner::from_policy_yaml(&yaml)?)
+}
+
 impl SecretsScanner {
     fn scan(&self, text: &str) -> Result<Vec<Finding>, ScanError> {
-        let input = GovernedInput::prompt_text(text.to_owned());
-        let finding = self
-            .scanner
-            .as_ref()
-            .map_err(|reason| ScanError::Failed {
-                scanner: "secrets",
-                reason: reason.clone(),
-            })?
-            .detect(&input);
+        let scanner = match &self.scanner {
+            Ok(scanner) => scanner,
+            Err(cause) => {
+                return Err(ScanError::Failed {
+                    scanner: "secrets",
+                    reason: cause.to_string(),
+                });
+            },
+        };
+        let finding = scanner.detect(&GovernedInput::prompt_text(text.to_owned()));
         Ok(finding.map_or_else(Vec::new, |hit| {
             let observation = hit.observation;
             vec![Finding {

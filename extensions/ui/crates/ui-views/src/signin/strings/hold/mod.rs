@@ -13,7 +13,6 @@ mod fr;
 mod nl;
 
 systemprompt_ui_components::catalogue_keys! {
-    /// A word a sign-in hold or command shows.
     pub(crate) enum HoldWords {
         CmdBegin,
         CmdSubmit,

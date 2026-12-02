@@ -1,47 +1,18 @@
-//! Paginated `ai_requests` listing with optional filters.
-//!
-//! Joins `users` for a friendly identity label, `user_scope_defaults` (plus
-//! `groups` / `projects`) for the exclusive attribution the log's Project and
-//! Group columns show, and lateral subqueries on `governance_decisions` and
-//! `ai_request_tool_calls` for per-row decision and tool-call counts. The sort
-//! is a closed `RequestSortSpec`; each `(column, dir)` pair is bound as text
-//! and selected by a per-key `CASE` in the `ORDER BY`, keeping the whole
-//! statement a single `query_as!`.
+//! The request log, one page at a time: the filtered set from [`super::scan`],
+//! sorted and paged in Rust, with per-row decision and tool-call counts read
+//! from core for the page alone.
 
-use chrono::{DateTime, Utc};
-use systemprompt::identifiers::{AgentId, AiRequestId, SessionId, TraceId, UserId};
-use systemprompt_web_shared::{GroupId, ProjectId};
+use std::cmp::Ordering;
+use std::collections::HashMap;
 
-use super::{RequestFilter, RequestRow, RequestSortSpec};
-use crate::repositories::AnalyticsRepository;
+use systemprompt::ai::repository::AiRequestRow;
+use systemprompt::governance::authz::{DecisionDimension, DecisionFilter};
+use systemprompt::identifiers::{AiRequestId, SessionId, UserId};
+
+use super::{RequestFilter, RequestRow, RequestSortColumn, RequestSortSpec, SortDir};
+use crate::repositories::analytics::ALL_GROUPS;
+use crate::repositories::{AnalyticsRepository, RepoError};
 use crate::util::time_range::TimeRange;
-
-#[derive(Debug)]
-struct RequestRowWithTotal {
-    id: String,
-    request_id: AiRequestId,
-    created_at: DateTime<Utc>,
-    user_id: UserId,
-    user_label: Option<String>,
-    session_id: Option<SessionId>,
-    trace_id: Option<TraceId>,
-    provider: String,
-    model: String,
-    status: String,
-    input_tokens: Option<i32>,
-    output_tokens: Option<i32>,
-    cost_microdollars: i64,
-    latency_ms: Option<i32>,
-    error_message: Option<String>,
-    decision_count: i64,
-    deny_count: i64,
-    tool_call_count: i64,
-    group_id: Option<GroupId>,
-    group_name: Option<String>,
-    project_id: Option<ProjectId>,
-    project_name: Option<String>,
-    total_count: i64,
-}
 
 /// Pagination window for [`list_requests_paged`]: LIMIT/OFFSET plus the
 /// closed sort spec, grouped since callers always pass all three together.
@@ -52,94 +23,118 @@ pub struct RequestPage {
     pub offset: i64,
 }
 
+// Why: a row with no value for the sort column sorts last in either direction.
+fn order(sort: RequestSortSpec, a: &AiRequestRow, b: &AiRequestRow) -> Ordering {
+    let tokens = |r: &AiRequestRow| {
+        Some(i64::from(r.input_tokens.unwrap_or(0)) + i64::from(r.output_tokens.unwrap_or(0)))
+    };
+    let (x, y) = match sort.column {
+        RequestSortColumn::CreatedAt => (
+            Some(a.created_at.timestamp_micros()),
+            Some(b.created_at.timestamp_micros()),
+        ),
+        RequestSortColumn::Cost => (Some(a.cost_microdollars), Some(b.cost_microdollars)),
+        RequestSortColumn::Latency => (a.latency_ms.map(i64::from), b.latency_ms.map(i64::from)),
+        RequestSortColumn::Tokens => (tokens(a), tokens(b)),
+    };
+    match (x, y) {
+        (Some(x), Some(y)) => match sort.dir {
+            SortDir::Asc => x.cmp(&y),
+            SortDir::Desc => y.cmp(&x),
+        },
+        (Some(_), None) => Ordering::Less,
+        (None, Some(_)) => Ordering::Greater,
+        (None, None) => Ordering::Equal,
+    }
+}
+
 impl AnalyticsRepository {
+    #[expect(
+        clippy::too_many_lines,
+        reason = "one page decorated with three per-page core reads"
+    )]
     pub async fn list_requests_paged(
         &self,
         filter: &RequestFilter,
         range: TimeRange,
         page: RequestPage,
-    ) -> Result<(Vec<RequestRow>, i64), sqlx::Error> {
-        let search_pattern = filter
-            .search
-            .as_deref()
-            .filter(|s| !s.is_empty())
-            .map(|s| format!("%{s}%"));
+    ) -> Result<(Vec<RequestRow>, i64), RepoError> {
+        let attribution = self.attributions().await?;
+        let mut rows = self.matching_requests(filter, range, &attribution).await?;
+        let total = i64::try_from(rows.len()).unwrap_or(i64::MAX);
+        rows.sort_by(|a, b| order(page.sort, a, b));
+        let rows: Vec<AiRequestRow> = rows
+            .into_iter()
+            .skip(usize::try_from(page.offset).unwrap_or(0))
+            .take(usize::try_from(page.limit).unwrap_or(0))
+            .collect();
 
-        let rows = self
-            .run_paged_query(filter, range, page, search_pattern.as_deref())
-            .await?;
+        let ids: Vec<AiRequestId> = rows.iter().map(|r| r.id.clone()).collect();
+        let tool_calls: HashMap<AiRequestId, i64> = self
+            .core
+            .ai_requests
+            .count_children_for_requests(&ids)
+            .await?
+            .into_iter()
+            .map(|c| (c.request_id, c.tool_calls))
+            .collect();
+        let sessions: Vec<SessionId> = rows.iter().filter_map(|r| r.session_id.clone()).collect();
+        let decisions: HashMap<String, (i64, i64)> = if sessions.is_empty() {
+            HashMap::new()
+        } else {
+            let in_page = DecisionFilter {
+                session_ids: Some(sessions),
+                ..DecisionFilter::default()
+            };
+            self.core
+                .decisions
+                .aggregate(&in_page, Some(DecisionDimension::Session), None, ALL_GROUPS)
+                .await?
+                .into_iter()
+                .map(|g| (g.key, (g.total, g.denied)))
+                .collect()
+        };
+        let users: Vec<UserId> = rows.iter().map(|r| r.user_id.clone()).collect();
+        let labels = self.core.display_names(&users).await?;
 
-        let total = rows.first().map_or(0, |r| r.total_count);
-        let out = rows.into_iter().map(RequestRow::from).collect();
+        let out = rows
+            .into_iter()
+            .map(|r| {
+                let (decision_count, deny_count) = r
+                    .session_id
+                    .as_ref()
+                    .and_then(|s| decisions.get(s.as_str()).copied())
+                    .unwrap_or((0, 0));
+                let placed = attribution
+                    .get(r.user_id.as_str())
+                    .cloned()
+                    .unwrap_or_default();
+                RequestRow {
+                    id: r.id.to_string(),
+                    tool_call_count: tool_calls.get(&r.id).copied().unwrap_or(0),
+                    request_id: r.id,
+                    created_at: r.created_at,
+                    user_label: labels.get(&r.user_id).cloned(),
+                    user_id: r.user_id,
+                    session_id: r.session_id,
+                    trace_id: r.trace_id,
+                    provider: r.provider.unwrap_or_default(),
+                    model: r.model.unwrap_or_default(),
+                    status: r.status.as_str().to_owned(),
+                    input_tokens: r.input_tokens,
+                    output_tokens: r.output_tokens,
+                    cost_microdollars: r.cost_microdollars,
+                    latency_ms: r.latency_ms,
+                    error_message: r.error_message,
+                    decision_count,
+                    deny_count,
+                    group_id: placed.group_id,
+                    group_name: placed.group_name,
+                    project_id: placed.project_id,
+                    project_name: placed.project_name,
+                }
+            })
+            .collect();
         Ok((out, total))
-    }
-
-    async fn run_paged_query(
-        &self,
-        filter: &RequestFilter,
-        range: TimeRange,
-        page: RequestPage,
-        search_pattern: Option<&str>,
-    ) -> Result<Vec<RequestRowWithTotal>, sqlx::Error> {
-        let RequestPage {
-            sort,
-            limit,
-            offset,
-        } = page;
-        let sort_col = sort.column.sql_key();
-        let sort_dir = sort.dir.sql_key();
-
-        sqlx::query_file_as!(
-            RequestRowWithTotal,
-            "src/repositories/analytics/requests/paged.sql",
-            range.from,
-            range.to,
-            filter.user_id.as_ref().map(UserId::as_str),
-            filter.agent_id.as_ref().map(AgentId::as_str),
-            filter.model.as_deref(),
-            filter.provider.as_deref(),
-            filter.status.as_deref(),
-            search_pattern,
-            limit,
-            offset,
-            sort_col,
-            sort_dir,
-            filter.scope.as_sql(),
-            filter.tool.as_deref(),
-            filter.group.as_deref(),
-            filter.project.as_deref(),
-        )
-        .fetch_all(&self.pool)
-        .await
-    }
-}
-
-
-impl From<RequestRowWithTotal> for RequestRow {
-    fn from(r: RequestRowWithTotal) -> Self {
-        Self {
-            id: r.id,
-            request_id: r.request_id,
-            created_at: r.created_at,
-            user_id: r.user_id,
-            user_label: r.user_label,
-            session_id: r.session_id,
-            trace_id: r.trace_id,
-            provider: r.provider,
-            model: r.model,
-            status: r.status,
-            input_tokens: r.input_tokens,
-            output_tokens: r.output_tokens,
-            cost_microdollars: r.cost_microdollars,
-            latency_ms: r.latency_ms,
-            error_message: r.error_message,
-            decision_count: r.decision_count,
-            deny_count: r.deny_count,
-            tool_call_count: r.tool_call_count,
-            group_id: r.group_id,
-            group_name: r.group_name,
-            project_id: r.project_id,
-            project_name: r.project_name,
-        }
     }
 }

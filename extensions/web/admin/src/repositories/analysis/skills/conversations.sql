@@ -7,7 +7,7 @@ WITH sessions AS (
       AND ($4::text[] IS NULL OR e.user_id = ANY($4))
     GROUP BY e.session_id
 )
-SELECT f.context_id AS "context_id!: ContextId", f.user_id AS "user_id!: UserId", u.display_name,
+SELECT f.context_id AS "context_id!: ContextId", f.user_id AS "user_id!: UserId", NULL::text AS display_name,
        f.client_session_id, g.name AS "group_name?", p.name AS "project_name?",
        f.client_kind AS "client_kind!", f.model, f.models AS "models!",
        f.turn_count AS "turn_count!", f.tool_calls_intended AS "tool_calls!",
@@ -26,7 +26,6 @@ SELECT f.context_id AS "context_id!: ContextId", f.user_id AS "user_id!: UserId"
 FROM sessions s
 JOIN conversation_facts f ON f.client_session_id = s.session_id
 LEFT JOIN conversation_analyses a ON a.context_id = f.context_id
-LEFT JOIN users u ON u.id = f.user_id
 LEFT JOIN groups g ON g.id = f.group_id
 LEFT JOIN projects p ON p.id = f.project_id
 ORDER BY f.last_at DESC, f.context_id

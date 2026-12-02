@@ -76,15 +76,11 @@ pub(crate) async fn roles_page(
     let member_rows = repos
         .roles
         .list_role_holders(&known, data::MEMBER_CAP)
-        .await
-        .inspect_err(|e| tracing::warn!(error = %e, "roles: member listing failed"))
-        .unwrap_or_default();
+        .await?;
     let entitlement_rows = repos
         .roles
         .list_role_entitlements(data::ENTITLEMENT_CAP)
-        .await
-        .inspect_err(|e| tracing::warn!(error = %e, "roles: entitlement listing failed"))
-        .unwrap_or_default();
+        .await?;
 
     let cards = rows::cards(&member_rows, &entitlement_rows, &query);
     let matching = data::filtered_sorted(&member_rows, &query);

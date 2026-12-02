@@ -12,7 +12,7 @@ use std::io::{Cursor, Read};
 use sha2::{Digest, Sha256};
 use systemprompt::manifest::services::bundle::BUNDLE_ALLOWED_DIRS;
 
-use super::manifest::{ArchiveManifest, parse_manifest};
+use super::manifest::ArchiveManifest;
 use super::staging::{OtherEntry, StagedArchive};
 use super::{MANIFEST_FILE, MAX_ENTRIES, MAX_ENTRY_BYTES, MAX_TOTAL_BYTES, TREE_PREFIX};
 use crate::error::{AdminError, AdminResult};
@@ -82,7 +82,7 @@ pub fn unpack_zip(bytes: &[u8]) -> AdminResult<Unpacked> {
         (&mut file)
             .take(MAX_ENTRY_BYTES + 1)
             .read_to_end(&mut buf)
-            .map_err(|e| refuse(&name, &e.to_string()))?;
+            .map_err(|e| AdminError::invalid("an archive entry could not be read", e))?;
         if buf.len() as u64 > MAX_ENTRY_BYTES {
             return Err(refuse(&name, "larger than an entry may be"));
         }
@@ -93,12 +93,9 @@ pub fn unpack_zip(bytes: &[u8]) -> AdminResult<Unpacked> {
             ));
         }
         if name == MANIFEST_FILE {
-            match String::from_utf8(buf)
-                .map_err(|e| e.to_string())
-                .and_then(|t| parse_manifest(&t))
-            {
+            match serde_yaml::from_slice::<ArchiveManifest>(&buf) {
                 Ok(m) => out.manifest = Some(m),
-                Err(e) => out.manifest_error = Some(e),
+                Err(e) => out.manifest_error = Some(e.to_string()),
             }
             continue;
         }

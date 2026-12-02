@@ -6,6 +6,7 @@
 //! input, so the explainer is a plain GET form and a link someone can send.
 
 use crate::env::AdminEnv;
+use crate::error::AdminResult;
 
 use systemprompt::identifiers::UserId;
 
@@ -14,14 +15,15 @@ use crate::repositories;
 use crate::repositories::AdminRepositories;
 use crate::repositories::users::access_control::explain::Explanation;
 
-async fn find_person(repos: &AdminRepositories, query: &str) -> Option<(UserId, String)> {
+async fn find_person(
+    repos: &AdminRepositories,
+    query: &str,
+) -> AdminResult<Option<(UserId, String)>> {
     let wanted = query.trim().to_lowercase();
-    repos
+    Ok(repos
         .users
         .list_users(&repositories::scope::SubjectScope::All)
-        .await
-        .inspect_err(|e| tracing::warn!(error = %e, "entity panel: user listing failed"))
-        .unwrap_or_default()
+        .await?
         .into_iter()
         .find(|u| {
             u.user_id.as_str().to_lowercase() == wanted
@@ -37,7 +39,7 @@ async fn find_person(repos: &AdminRepositories, query: &str) -> Option<(UserId, 
                 .or(u.display_name)
                 .unwrap_or_else(|| u.user_id.as_str().to_owned());
             (u.user_id, label)
-        })
+        }))
 }
 
 const fn verdict_words(verdict: &str) -> (&'static str, &'static str) {
@@ -77,7 +79,7 @@ pub(super) async fn why(
     repos: &AdminRepositories,
     query: &str,
     entity: (&str, &str),
-) -> WhyView {
+) -> AdminResult<WhyView> {
     let mut view = WhyView {
         query: query.to_owned(),
         found: false,
@@ -87,18 +89,15 @@ pub(super) async fn why(
         detail: String::new(),
         bands: Vec::new(),
     };
-    let Some((user_id, label)) = find_person(repos, query).await else {
-        return view;
+    let Some((user_id, label)) = find_person(repos, query).await? else {
+        return Ok(view);
     };
     let explained = repos
         .users
         .explain_for_user(env, &user_id, entity.0, entity.1)
-        .await
-        .inspect_err(|e| tracing::warn!(error = %e, "entity panel: explanation failed"))
-        .ok()
-        .flatten();
+        .await?;
     let Some(explanation) = explained else {
-        return view;
+        return Ok(view);
     };
     view.found = true;
     view.person = label;
@@ -106,5 +105,5 @@ pub(super) async fn why(
     view.decision = explanation.effective;
     view.decided_by = explanation.layer;
     view.detail = explanation.detail;
-    view
+    Ok(view)
 }

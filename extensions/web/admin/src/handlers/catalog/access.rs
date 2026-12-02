@@ -3,6 +3,7 @@
 //! the page the reader is already looking at.
 
 use crate::env::AdminEnv;
+use crate::error::AdminResult;
 
 
 use super::view;
@@ -16,7 +17,7 @@ pub(crate) async fn panel(
     user_ctx: &UserContext,
     entity: (&str, &str),
     why: Option<&str>,
-) -> EntityAccessView {
+) -> AdminResult<EntityAccessView> {
     let page_url = match entity.0 {
         ENTITY_PLUGIN => view::plugin_url(entity.1),
         ENTITY_SKILL => view::skill_url(entity.1),

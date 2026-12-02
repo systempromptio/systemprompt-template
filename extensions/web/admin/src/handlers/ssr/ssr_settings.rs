@@ -8,8 +8,9 @@ use crate::types::{MarketplaceContext, UserContext};
 use axum::extract::{Extension, State};
 use axum::response::Response;
 
-use super::types::{BreadcrumbView, SettingsPageData, SettingsView};
+use super::types::{BreadcrumbView, SettingsPageData};
 use crate::repositories::AdminRepositories;
+use crate::repositories::users::user_settings::UserSettingsInput;
 
 pub(crate) async fn settings_page(
     Extension(user_ctx): Extension<UserContext>,
@@ -26,16 +27,16 @@ pub(crate) async fn settings_page(
     // nothing is lost by failing.
     let settings = repos.users.find_user_settings(&user_ctx.user_id).await?;
 
-    let settings_view = settings.as_ref().map_or_else(
-        || SettingsView {
+    let settings_view = settings.map_or_else(
+        || UserSettingsInput {
             display_name: None,
             avatar_url: None,
             timezone: "UTC".to_owned(),
         },
-        |s| SettingsView {
-            display_name: s.display_name.clone(),
-            avatar_url: s.avatar_url.clone(),
-            timezone: s.timezone.clone(),
+        |s| UserSettingsInput {
+            display_name: s.display_name,
+            avatar_url: s.avatar_url,
+            timezone: s.timezone,
         },
     );
 

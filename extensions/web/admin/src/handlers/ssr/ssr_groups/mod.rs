@@ -11,6 +11,7 @@
 //! numbers do not add up to anything cannot answer "where did the money go".
 
 use crate::env::AdminEnv;
+use crate::error::AdminResult;
 use crate::handlers::ssr::page::Page;
 
 use std::sync::Arc;
@@ -82,7 +83,7 @@ pub(crate) async fn groups_page(
     let dir = sorting::direction(query.dir.as_deref());
 
     let source = sorting::source_filter(query.source.as_deref());
-    let mut listing = data::load_listing(&env, &repos, window_days).await;
+    let mut listing = data::load_listing(&env, &repos, window_days).await?;
     sorting::apply(&mut listing.rows, sort, dir);
 
     // Why: the tiles are computed before the source filter is applied. They
@@ -134,7 +135,7 @@ pub(crate) async fn groups_page(
         total_groups,
         can_manage: user_ctx.is_admin,
         can_map: user_ctx.is_platform_admin,
-        group_options: group_options(&repos).await,
+        group_options: group_options(&repos).await?,
         unkeyed_people: listing.unkeyed_people,
         tabs: tabs(on_sync),
         sync,
@@ -148,18 +149,16 @@ pub(crate) async fn groups_page(
 // Why: the destination select on the header's mapping dialog. Unassigned is
 // excluded: it is where people land when no mapping matched, so a directory
 // group mapped into it would be a contradiction.
-async fn group_options(repos: &AdminRepositories) -> Vec<MemberSetChipView> {
-    repos
+async fn group_options(repos: &AdminRepositories) -> AdminResult<Vec<MemberSetChipView>> {
+    Ok(repos
         .groups
         .list_groups()
-        .await
-        .inspect_err(|e| tracing::warn!(error = %e, "group option list failed"))
-        .unwrap_or_default()
+        .await?
         .into_iter()
         .filter(|g| g.id != UNASSIGNED_GROUP)
         .map(|g| MemberSetChipView {
             id: g.id.as_str().to_owned(),
             label: g.name,
         })
-        .collect()
+        .collect())
 }

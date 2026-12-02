@@ -9,7 +9,6 @@ mod fr;
 mod nl;
 
 systemprompt_ui_components::catalogue_keys! {
-    /// A word the working pane shows.
     pub(crate) enum WorkWords {
         WorkPane,
         Back,

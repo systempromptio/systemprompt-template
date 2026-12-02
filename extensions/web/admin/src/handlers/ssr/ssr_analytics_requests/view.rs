@@ -5,7 +5,7 @@
 //! pickers above the table live in `summary`.
 
 use crate::handlers::ssr::format::{format_cost, format_duration_ms};
-use crate::handlers::ssr::list_view::{ScopeFilterView, scope_filter_view};
+use crate::handlers::ssr::list_view::{ScopeFilterView, TimeRangeContext, scope_filter_view};
 use crate::repositories::analytics::requests::{
     RequestFilter, RequestRow, RequestSortColumn, RequestSortSpec, SortDir,
 };
@@ -13,7 +13,7 @@ use crate::repositories::scope::{ScopeRequest, SubjectScope};
 use crate::types::UserContext;
 use crate::util::time_range::TimeRange;
 
-use super::context::{RequestListRowView, TimeRangeView};
+use super::context::RequestListRowView;
 use super::summary::group_digits;
 use super::urls::preserved_query_string;
 use super::{BASE_URL, RequestsQuery};
@@ -191,7 +191,7 @@ pub(super) fn time_range_context(
     query: &RequestsQuery,
     range: &TimeRange,
     auto_widened: Option<&'static str>,
-) -> TimeRangeView {
+) -> TimeRangeContext {
     let preset = query.preset.clone().unwrap_or_else(|| {
         if query.from.is_some() && query.to.is_some() {
             "custom".to_owned()
@@ -205,13 +205,9 @@ pub(super) fn time_range_context(
     } else {
         format!("&{qs}")
     };
-    TimeRangeView {
-        preset,
-        from: range.from.to_rfc3339(),
-        to: range.to.to_rfc3339(),
-        base_url: BASE_URL,
+    TimeRangeContext {
         query: q_suffix,
         auto_widened,
-        rejected: range.rejected_bounds,
+        ..TimeRangeContext::rfc3339(*range, preset, BASE_URL)
     }
 }

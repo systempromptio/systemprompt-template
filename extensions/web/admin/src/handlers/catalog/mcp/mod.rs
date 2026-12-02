@@ -7,6 +7,7 @@
 //! states are silent everywhere else.
 
 use crate::env::AdminEnv;
+use crate::error::AdminResult;
 use crate::handlers::ssr::page::Page;
 use crate::repositories::AdminRepositories;
 
@@ -67,26 +68,11 @@ fn console_only(user_ctx: &UserContext) -> AdminHtmlResult<()> {
 // must not take the page down with it — the declaration alone is still worth
 // rendering, and the status column then says "never connected" rather than
 // inventing a liveness it could not read.
-async fn load_runtime(repos: &AdminRepositories) -> Runtime {
-    let heartbeat = repos
-        .overview
-        .list_mcp_server_liveness()
-        .await
-        .inspect_err(|e| tracing::warn!(error = %e, "mcp: heartbeat read failed"))
-        .unwrap_or_default();
-    let principals = repos
-        .mcp
-        .list_mcp_session_principal_counts()
-        .await
-        .inspect_err(|e| tracing::warn!(error = %e, "mcp: principal read failed"))
-        .unwrap_or_default();
-    let activity = repos
-        .mcp
-        .list_mcp_server_activity(WINDOW_HOURS)
-        .await
-        .inspect_err(|e| tracing::warn!(error = %e, "mcp: activity read failed"))
-        .unwrap_or_default();
-    Runtime::new(heartbeat, principals, activity)
+async fn load_runtime(repos: &AdminRepositories) -> AdminResult<Runtime> {
+    let heartbeat = repos.overview.list_mcp_server_liveness().await?;
+    let principals = repos.mcp.list_mcp_session_principal_counts().await?;
+    let activity = repos.mcp.list_mcp_server_activity(WINDOW_HOURS).await?;
+    Ok(Runtime::new(heartbeat, principals, activity))
 }
 
 pub(crate) async fn mcp_servers_page(
@@ -105,7 +91,7 @@ pub(crate) async fn mcp_servers_page(
 
     let catalog = super::data::load_catalog(&env, &path, &user_ctx.roles);
     let counts = assignment_counts_by_type(&repos, ENTITY_MCP_SERVER).await;
-    let rt = load_runtime(&repos).await;
+    let rt = load_runtime(&repos).await?;
 
     let mut ids: Vec<String> = catalog
         .mcp
@@ -182,6 +168,10 @@ pub(crate) async fn mcp_servers_page(
     clippy::too_many_arguments,
     reason = "axum extractor list; the router decides the arity, not this signature"
 )]
+#[expect(
+    clippy::too_many_lines,
+    reason = "one page assembled from the server record and its panels"
+)]
 pub(crate) async fn mcp_detail_page(
     Extension(env): Extension<AdminEnv>,
     Extension(user_ctx): Extension<UserContext>,
@@ -196,7 +186,7 @@ pub(crate) async fn mcp_detail_page(
 
     let catalog = super::data::load_catalog(&env, &path, &user_ctx.roles);
     let server = catalog.mcp.iter().find(|s| s.id == mcp_id);
-    let rt = load_runtime(&repos).await;
+    let rt = load_runtime(&repos).await?;
     let known_at_runtime = rt.heartbeat.contains_key(mcp_id.as_str())
         || rt.principals.contains_key(mcp_id.as_str())
         || rt.activity.contains_key(mcp_id.as_str());
@@ -222,7 +212,8 @@ pub(crate) async fn mcp_detail_page(
         assignment_count: counts.get(mcp_id.as_str()).copied().unwrap_or(0),
     });
 
-    let sections = sections::detail_sections(&repos, &mcp_id, query.page.unwrap_or(0).max(0)).await;
+    let sections =
+        sections::detail_sections(&repos, &mcp_id, query.page.unwrap_or(0).max(0)).await?;
     let access = super::access::panel(
         &env,
         &repos,
@@ -230,7 +221,7 @@ pub(crate) async fn mcp_detail_page(
         (ENTITY_MCP_SERVER, mcp_id.as_str()),
         query.why.as_deref(),
     )
-    .await;
+    .await?;
 
     let page = McpDetailData {
         page: "mcp",

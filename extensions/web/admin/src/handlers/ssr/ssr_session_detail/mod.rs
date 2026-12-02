@@ -4,6 +4,7 @@
 //! requests) for one `session_id`, mirroring `analytics sessions stats` plus
 //! `analytics conversations list` with cross-links to the other entity pages.
 
+use crate::error::AdminResult;
 use crate::repositories::AdminRepositories;
 
 mod context;
@@ -43,7 +44,10 @@ struct SessionRead {
 
 // Why: every section is best-effort once the header has resolved — a panel
 // that cannot load renders empty rather than taking the page down.
-async fn load_session(repos: &AdminRepositories, session_id: &SessionId) -> SessionRead {
+async fn load_session(
+    repos: &AdminRepositories,
+    session_id: &SessionId,
+) -> AdminResult<SessionRead> {
     let (kpis, contexts, traces, requests, analysis, ratings) = tokio::join!(
         repos.analytics.get_session_kpis(session_id),
         repos.analytics.list_session_contexts(session_id),
@@ -52,26 +56,14 @@ async fn load_session(repos: &AdminRepositories, session_id: &SessionId) -> Sess
         repos.analytics.find_session_analysis(session_id),
         repos.analytics.list_session_ratings(session_id),
     );
-    SessionRead {
-        kpis: kpis
-            .inspect_err(|e| tracing::warn!(error = %e, "get_session_kpis failed"))
-            .unwrap_or_default(),
-        contexts: contexts
-            .inspect_err(|e| tracing::warn!(error = %e, "list_session_contexts failed"))
-            .unwrap_or_default(),
-        traces: traces
-            .inspect_err(|e| tracing::warn!(error = %e, "list_session_traces failed"))
-            .unwrap_or_default(),
-        requests: requests
-            .inspect_err(|e| tracing::warn!(error = %e, "list_session_requests failed"))
-            .unwrap_or_default(),
-        analysis: analysis
-            .inspect_err(|e| tracing::warn!(error = %e, "find_session_analysis failed"))
-            .unwrap_or_default(),
-        ratings: ratings
-            .inspect_err(|e| tracing::warn!(error = %e, "list_session_ratings failed"))
-            .unwrap_or_default(),
-    }
+    Ok(SessionRead {
+        kpis: kpis?,
+        contexts: contexts?,
+        traces: traces?,
+        requests: requests?,
+        analysis: analysis?,
+        ratings: ratings?,
+    })
 }
 
 pub(crate) async fn session_detail_page(
@@ -96,7 +88,7 @@ pub(crate) async fn session_detail_page(
         .into());
     };
 
-    let read = load_session(&repos, &session_id).await;
+    let read = load_session(&repos, &session_id).await?;
     let rating_average = quality::rating_average(&read.ratings);
     let rating_views: Vec<_> = read.ratings.iter().map(quality::rating_view).collect();
 

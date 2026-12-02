@@ -1,45 +1,39 @@
-//! Headline activity counters for the dashboard.
+//! Headline activity counters for the dashboard: the template's
+//! `user_activity` merged with core's tool-execution analytics.
 
+use std::collections::HashSet;
 
-use crate::repositories::DashboardRepository;
+use chrono::{DateTime, Duration, Utc};
+use systemprompt::identifiers::UserId;
+use systemprompt::mcp::repository::{ToolExecutionDimension, ToolExecutionFilter};
+use systemprompt::models::analytics::TimeBucket;
+
+use crate::repositories::{DashboardRepository, RepoError};
 use crate::types::{ActivityStats, TimeSeriesBucket};
 
 impl DashboardRepository {
-    pub async fn get_activity_stats(&self) -> Result<ActivityStats, sqlx::Error> {
+    pub async fn get_activity_stats(&self) -> Result<ActivityStats, RepoError> {
         let row = sqlx::query!(
-        r#"SELECT
+            r#"SELECT
             COALESCE(COUNT(*) FILTER (WHERE created_at >= CURRENT_DATE), 0)::BIGINT AS "events_today!",
             COALESCE(COUNT(*) FILTER (WHERE created_at >= DATE_TRUNC('week', CURRENT_DATE)), 0)::BIGINT AS "events_this_week!",
             COALESCE(COUNT(*) FILTER (WHERE category = 'marketplace_edit'), 0)::BIGINT AS "total_edits!",
             COALESCE(COUNT(*) FILTER (WHERE category = 'login'), 0)::BIGINT AS "total_logins!"
         FROM user_activity"#,
-    )
-    .fetch_one(&self.pool)
-    .await?;
-
-        let mcp_row = sqlx::query!(
-            r#"SELECT
-            COUNT(*)::BIGINT AS "mcp_tool_calls!",
-            COALESCE(COUNT(*) FILTER (WHERE status = 'failed'), 0)::BIGINT AS "mcp_errors!"
-        FROM mcp_tool_executions"#,
         )
         .fetch_one(&self.pool)
-        .await;
-
-        let (mcp_tool_calls, mcp_errors) = match mcp_row {
-            Ok(r) => (r.mcp_tool_calls, r.mcp_errors),
-            Err(e) => {
-                tracing::warn!(error = %e, "Failed to query mcp_tool_executions for dashboard stats");
-                (0, 0)
-            },
-        };
-
+        .await?;
+        let tools = self
+            .core
+            .tools
+            .totals(&ToolExecutionFilter::default())
+            .await?;
         Ok(ActivityStats {
             events_today: row.events_today,
             events_this_week: row.events_this_week,
             total_edits: row.total_edits,
-            mcp_tool_calls,
-            mcp_errors,
+            mcp_tool_calls: tools.executions,
+            mcp_errors: tools.failed,
             total_logins: row.total_logins,
         })
     }
@@ -48,13 +42,13 @@ impl DashboardRepository {
         &self,
         interval: &str,
         bucket_interval: &str,
-    ) -> Result<Vec<TimeSeriesBucket>, sqlx::Error> {
-        let trunc = if bucket_interval.contains("hour") {
-            "hour"
+    ) -> Result<Vec<TimeSeriesBucket>, RepoError> {
+        let (trunc, bucket) = if bucket_interval.contains("hour") {
+            ("hour", TimeBucket::Hour)
         } else {
-            "day"
+            ("day", TimeBucket::Day)
         };
-        sqlx::query_as!(
+        let mut buckets = sqlx::query_as!(
             TimeSeriesBucket,
             r#"WITH buckets AS (
             SELECT generate_series(
@@ -66,61 +60,88 @@ impl DashboardRepository {
         activity AS (
             SELECT
                 date_trunc($1, a.created_at) AS bucket,
-                0::BIGINT AS mcp_calls,
                 COUNT(*) FILTER (WHERE a.category = 'marketplace_edit')::BIGINT AS edits,
                 COUNT(DISTINCT a.user_id)::BIGINT AS active_users,
-                COUNT(*) FILTER (WHERE a.category = 'login')::BIGINT AS logins,
-                0::BIGINT AS mcp_errors
+                COUNT(*) FILTER (WHERE a.category = 'login')::BIGINT AS logins
             FROM user_activity a
             WHERE a.created_at >= NOW() - $2::text::interval
-            GROUP BY 1
-        ),
-        mcp AS (
-            SELECT
-                date_trunc($1, m.created_at) AS bucket,
-                COUNT(*)::BIGINT AS mcp_calls,
-                0::BIGINT AS edits,
-                0::BIGINT AS active_users,
-                0::BIGINT AS logins,
-                COUNT(*) FILTER (WHERE m.status = 'failed')::BIGINT AS mcp_errors
-            FROM mcp_tool_executions m
-            WHERE m.created_at >= NOW() - $2::text::interval
             GROUP BY 1
         )
         SELECT
             b.bucket AS "bucket!",
-            COALESCE(SUM(d.mcp_calls), 0)::BIGINT AS "tool_uses!",
-            COALESCE(SUM(d.edits), 0)::BIGINT AS "prompts!",
-            COALESCE(SUM(d.active_users), 0)::BIGINT AS "active_users!",
-            COALESCE(SUM(d.logins), 0)::BIGINT AS "sessions!",
-            COALESCE(SUM(d.mcp_errors), 0)::BIGINT AS "errors!"
+            0::BIGINT AS "tool_uses!",
+            COALESCE(d.edits, 0)::BIGINT AS "prompts!",
+            COALESCE(d.active_users, 0)::BIGINT AS "active_users!",
+            COALESCE(d.logins, 0)::BIGINT AS "sessions!",
+            0::BIGINT AS "errors!"
         FROM buckets b
-        LEFT JOIN (
-            SELECT * FROM activity UNION ALL SELECT * FROM mcp
-        ) d ON d.bucket = b.bucket
-        GROUP BY b.bucket
+        LEFT JOIN activity d ON d.bucket = b.bucket
         ORDER BY b.bucket"#,
             trunc,
             interval,
             bucket_interval,
         )
         .fetch_all(&self.pool)
-        .await
+        .await?;
+        let Some(since) = buckets.first().map(|b| b.bucket) else {
+            return Ok(buckets);
+        };
+        let filter = ToolExecutionFilter {
+            since: Some(since),
+            ..ToolExecutionFilter::default()
+        };
+        for point in self.core.tools.series(&filter, bucket, None).await? {
+            if let Some(b) = buckets
+                .iter_mut()
+                .rev()
+                .find(|b| b.bucket <= point.bucket_start)
+            {
+                b.tool_uses += point.executions;
+                b.errors += point.failed;
+            }
+        }
+        Ok(buckets)
     }
 
-    pub async fn get_active_users_24h(&self) -> Result<i64, sqlx::Error> {
-        sqlx::query_scalar!(
-        r#"SELECT COALESCE(COUNT(DISTINCT combined.user_id), 0)::BIGINT as "count!"
-        FROM (
-            SELECT user_id FROM user_activity WHERE created_at >= NOW() - INTERVAL '24 hours'
-            UNION
-            SELECT user_id FROM mcp_tool_executions WHERE created_at >= NOW() - INTERVAL '24 hours' AND user_id IS NOT NULL
-        ) combined
-        JOIN users u ON u.id = combined.user_id
-        WHERE NOT ('anonymous' = ANY(u.roles))
-          AND u.email NOT LIKE '%@anonymous.local'"#,
-    )
-    .fetch_one(&self.pool)
-    .await
+    pub async fn get_active_users_24h(&self) -> Result<i64, RepoError> {
+        let since = Utc::now() - Duration::hours(24);
+        let mut active: HashSet<UserId> = sqlx::query_scalar!(
+            r#"SELECT DISTINCT user_id AS "user_id!" FROM user_activity WHERE created_at >= $1"#,
+            since
+        )
+        .fetch_all(&self.pool)
+        .await?
+        .into_iter()
+        .map(UserId::new)
+        .collect();
+        active.extend(
+            self.tool_users_since(Some(since))
+                .await?
+                .into_iter()
+                .map(|(id, _, _)| id),
+        );
+        let people = self.core.people().await?;
+        Ok(
+            i64::try_from(active.iter().filter(|id| people.contains_key(*id)).count())
+                .unwrap_or(i64::MAX),
+        )
+    }
+
+    pub(super) async fn tool_users_since(
+        &self,
+        since: Option<DateTime<Utc>>,
+    ) -> Result<Vec<(UserId, i64, Option<DateTime<Utc>>)>, RepoError> {
+        let filter = ToolExecutionFilter {
+            since,
+            ..ToolExecutionFilter::default()
+        };
+        Ok(self
+            .core
+            .tools
+            .aggregate(&filter, Some(ToolExecutionDimension::User), None, 100_000)
+            .await?
+            .into_iter()
+            .map(|g| (UserId::new(g.key), g.executions, g.last_at))
+            .collect())
     }
 }
