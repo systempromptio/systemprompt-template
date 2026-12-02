@@ -6,7 +6,7 @@ Clone-and-run evaluation template for [systemprompt.io](https://systemprompt.io)
 
 An evaluation template, not a library. Clone, build, run. You get a self-hosted AI governance system with pre-configured agents, MCP servers, skills, scheduled jobs, and a static site. The binary is ~50 MB, needs only PostgreSQL, runs air-gapped.
 
-It wraps [`systemprompt-core`](https://github.com/systempromptio/systemprompt-core) — the Rust crate that does the governance — with production-ready configuration, demo scripts, and a compile-time extension system.
+It wraps [`systemprompt-core`](https://github.com/systempromptio/systemprompt-core) — the Rust crate that does the governance — with production-ready configuration, and a compile-time extension system.
 
 ## Try it
 
@@ -17,13 +17,12 @@ just setup-local <your-anthropic-api-key>   # builds, runs migrations, starts Po
 just start                                  # serves on http://localhost:8080
 ```
 
-Then walk the scripts in `demo/` in order — they exercise the full governance pipeline via the CLI.
+Then open the admin console at `/admin` to inspect governance decisions and traces.
 
 ## Where things live
 
 | Path | Contents |
 |------|----------|
-| `demo/` | Executable CLI demo scripts organised by domain |
 | `services/` | Config-as-code (YAML + Markdown): agents, AI providers, MCP servers, plugins, skills, scheduler |
 | `extensions/` | Compile-time Rust extensions (MCP servers + web rendering) |
 | `storage/`, `content/` | Static assets and Markdown content |

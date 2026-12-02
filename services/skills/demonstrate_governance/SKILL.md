@@ -23,7 +23,7 @@ Every tool call runs a synchronous four-stage check before it executes (config i
 Scope is derived from the **caller's live DB roles**, not the `agent_id` in the payload. `admin`-role
 callers are exempt from `scope_check` and `tool_blocklist` (they are the policies' admin escape hatch);
 `secret_scan` and `rate_limit` apply to every identity. To prove a real `scope_check` / `tool_blocklist`
-deny you therefore need a **user-scope** token, not the admin `demo/.token` (see the deny recipe below).
+deny you therefore need a **user-scope** token, not an admin token (see the deny recipe below).
 
 Each decision is written to the `governance_decisions` table with the tool, the agent, the policy, and the reason.
 
@@ -42,7 +42,7 @@ systemprompt plugins mcp call systemprompt systemprompt --args '{"command":"admi
 
 Attempt to use a plaintext secret in a tool input. The `secret_scan` stage denies it before execution - even
 for an admin agent. For a runnable recipe, see the `secret_scan` curl under "Forcing a specific decision"
-below, or run `demo/governance/06-secret-breach.sh`; `use_dangerous_secret` covers the catalogued-but-denied
+below; `use_dangerous_secret` covers the catalogued-but-denied
 capability angle.
 
 ### 3. Read back the audited decisions
@@ -81,18 +81,18 @@ There are **two** independent limiters; only the first is the governance stage i
 ### Forcing a specific decision (deterministic demo)
 
 To force an exact stage without an agent in the loop, POST a synthetic `PreToolUse` event straight to the
-governance endpoint. This is what the repo's `demo/governance/*` scripts do.
+governance endpoint.
 
-For `scope_check` and `tool_blocklist`, use the **user-scope** token (`demo/.token.user`), not the admin
-`demo/.token` — both policies exempt admins, so the admin token would be **allowed**. `00-preflight.sh`
-provisions `demo/.token.user` by minting a plugin token for `demo_user@demo.local` and demoting it to the
+For `scope_check` and `tool_blocklist`, use a **user-scope** token (`$USER_TOKEN`), not an admin
+token (`$ADMIN_TOKEN`) — both policies exempt admins, so the admin token would be **allowed**. Provision
+`$USER_TOKEN` by minting a plugin token for a non-admin user and demoting it to the
 `user` role (the same recipe `manage_permissions` documents); governance reads the role live, so the token
 resolves to User scope.
 
 ```bash
 # scope_check deny: a user-scope caller reaching for an admin MCP tool
 curl -s -X POST "http://localhost:8080/api/public/hooks/govern?plugin_id=enterprise-demo" \
-  -H "Authorization: Bearer $(cat demo/.token.user)" -H "Content-Type: application/json" \
+  -H "Authorization: Bearer $USER_TOKEN" -H "Content-Type: application/json" \
   -d '{"hook_event_name":"PreToolUse","tool_name":"mcp__systemprompt__list_agents","agent_id":"associate_agent","session_id":"demo-scope","cwd":"/var/www/html/systemprompt-template"}'
 # -> {"permissionDecision":"deny", "reason": ...}   (deny — user scope, admin-only tool)
 
@@ -102,32 +102,27 @@ curl -s -X POST "http://localhost:8080/api/public/hooks/govern?plugin_id=enterpr
 # non-prefixed name passes scope_check and is denied by tool_blocklist — so the audit row genuinely
 # reads policy=tool_blocklist.
 curl -s -X POST "http://localhost:8080/api/public/hooks/govern?plugin_id=enterprise-demo" \
-  -H "Authorization: Bearer $(cat demo/.token.user)" -H "Content-Type: application/json" \
+  -H "Authorization: Bearer $USER_TOKEN" -H "Content-Type: application/json" \
   -d '{"hook_event_name":"PreToolUse","tool_name":"delete_records","tool_input":{"table":"users"},"agent_id":"associate_agent","session_id":"demo-blocklist","cwd":"/var/www/html/systemprompt-template"}'
 # -> {"permissionDecision":"deny", "reason": "...blocked by list delete"}   (policy=tool_blocklist, user scope)
 ```
 
-For `secret_scan`, the token choice is the opposite: this stage fires for **any** scope, so use the admin
-`demo/.token` to prove even an admin caller is blocked. Put a plaintext credential anywhere in
-`tool_input`. The runnable recipe with real test credentials is `demo/governance/06-secret-breach.sh`
-(out-of-band `curl`, so the secret never enters this conversation — do **not** paste a live credential
+For `secret_scan`, the token choice is the opposite: this stage fires for **any** scope, so use an admin
+token (`$ADMIN_TOKEN`) to prove even an admin caller is blocked. Put a plaintext credential anywhere in
+`tool_input`. Send it out-of-band with `curl`, so the secret never enters this conversation (do **not** paste a live credential
 prefix into this skill body or any chat turn, or the gateway secret scanner will re-scan it on every
-turn and block the session). The shape of one call (live credential lives in the script):
+turn and block the session). The shape of one call:
 
 ```bash
 # secret_scan deny: a plaintext AWS key in tool input, denied even for admin scope
 curl -s -X POST "http://localhost:8080/api/public/hooks/govern?plugin_id=enterprise-demo" \
-  -H "Authorization: Bearer $(cat demo/.token)" -H "Content-Type: application/json" \
+  -H "Authorization: Bearer $ADMIN_TOKEN" -H "Content-Type: application/json" \
   -d '{"hook_event_name":"PreToolUse","tool_name":"Bash","agent_id":"developer_agent","session_id":"demo-secret","cwd":"/var/www/html/systemprompt-template","tool_input":{"command":"curl -H \"Authorization: <AWS_ACCESS_KEY>\" https://s3.amazonaws.com/bucket"}}'
 # -> {"permissionDecision":"deny", "reason": "...secret detected: AWS Access Key..."}
 ```
 
-The repo's `demo/governance/06-secret-breach.sh` runs this end to end against four inputs (AWS key, GitHub
-PAT, RSA private key, and a clean control) with a per-run session id and `assert_decision` checks, so it is
-self-testing — it fails loudly if the backend ever stops denying.
-
 Each returns `{"permissionDecision":"deny", "reason": ...}` and writes a row you can then see in step 3.
-Sending the two scope/blocklist requests with the admin `demo/.token` returns `allow` — admins are exempt
+Sending the two scope/blocklist requests with an admin token returns `allow` — admins are exempt
 from those two policies (`secret_scan` still denies for any scope, as the recipe above shows).
 
 ### Typical workflow

@@ -7,16 +7,13 @@ import { on, initDelegation } from '../services/events.js';
 import { showConfirmDialog } from '../services/confirm.js';
 
 const setupSnippet = ({ pat, origin }) => [
-  '# 1. Install Pi and the gateway provider config on the target machine:',
-  'examples/pi/setup.sh',
-  '',
-  '# 2. Point Pi at this token instead of a locally minted one:',
+  '# 1. Point Pi at this token:',
   'mkdir -p ~/.config/systemprompt-pi',
   `printf '%s' '${pat}' > ~/.config/systemprompt-pi/token`,
   `printf '%s' '${origin}' > ~/.config/systemprompt-pi/base-url`,
   'chmod 600 ~/.config/systemprompt-pi/token',
   '',
-  '# 3. Verify the token reaches the gateway:',
+  '# 2. Verify the token reaches the gateway:',
   `curl -fsS -X POST '${origin}/api/public/gateway/sessions' -H 'x-api-key: ${pat}'`,
 ].join('\n');
 

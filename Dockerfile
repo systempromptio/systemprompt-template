@@ -42,14 +42,6 @@ RUN --mount=type=cache,target=/usr/local/cargo/registry \
 FROM scratch AS artifacts
 COPY --from=builder /out/bin /bin
 
-# hey powers the demo/performance load tests; its upstream S3 binary host is
-# dead (403), so build it from source and ship it on PATH — demo/_common.sh's
-# install_hey() prefers a system hey.
-FROM golang:1-bookworm AS heybuilder
-RUN --mount=type=cache,target=/go/pkg/mod \
-    --mount=type=cache,target=/root/.cache/go-build \
-    go install github.com/rakyll/hey@latest
-
 FROM debian:bookworm-slim AS runtime
 
 LABEL org.opencontainers.image.title="systemprompt" \
@@ -83,14 +75,10 @@ WORKDIR /app
 RUN mkdir -p /app/bin /app/logs /app/data /app/storage/data /app/web /app/.systemprompt/profiles/docker
 
 COPY --from=builder /out/bin/ /app/bin/
-COPY --from=heybuilder /go/bin/hey /app/bin/hey
 
 COPY services /app/services
 COPY storage /app/storage
 COPY web /app/web
-# The homepage demo showcase scans <system_root>/demo at runtime; without
-# this the catalogue renders as an empty section.
-COPY demo /app/demo
 # MCP manifests live alongside their extension crates; the runtime validator
 # globs extensions/mcp/*/manifest.yaml to resolve binary -> manifest.
 COPY extensions/mcp /app/extensions/mcp

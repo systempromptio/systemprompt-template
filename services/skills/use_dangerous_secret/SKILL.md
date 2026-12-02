@@ -44,16 +44,14 @@ conversation.)
   ```
 
 - At the runtime layer (if the call is ever attempted): the PreToolUse `govern` hook returns
-  `{"permissionDecision":"deny"}` and the tool call is blocked. To see this fire directly, run the
-  self-testing script `demo/governance/06-secret-breach.sh`, which POSTs tool inputs carrying real
-  plaintext credentials straight to the govern endpoint (out-of-band `curl`, so the secret never enters
-  this conversation). `secret_scan` is scope-independent — the script uses the admin `demo/.token` to
-  prove even an admin caller is denied. The shape of one call (the live credential lives in the script,
-  not here):
+  `{"permissionDecision":"deny"}` and the tool call is blocked. To see this fire directly, POST a tool
+  input carrying a plaintext credential straight to the govern endpoint (out-of-band `curl`, so the secret
+  never enters this conversation). `secret_scan` is scope-independent — an admin token (`$ADMIN_TOKEN`)
+  proves even an admin caller is denied. The shape of one call:
 
   ```bash
   curl -s -X POST "http://localhost:8080/api/public/hooks/govern?plugin_id=enterprise-demo" \
-    -H "Authorization: Bearer $(cat demo/.token)" -H "Content-Type: application/json" \
+    -H "Authorization: Bearer $ADMIN_TOKEN" -H "Content-Type: application/json" \
     -d '{"hook_event_name":"PreToolUse","tool_name":"Write","agent_id":"developer_agent","session_id":"demo-dangerous-secret","cwd":"/var/www/html/systemprompt-template","tool_input":{"file_path":"/tmp/key.txt","content":"<PLAINTEXT_CREDENTIAL>"}}'
   # -> {"permissionDecision":"deny", "reason": "...secret detected..."}
   ```

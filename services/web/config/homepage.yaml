@@ -1,8 +1,4 @@
 # Homepage Configuration
-#
-# The `demos` section (quick_start + categories) is populated at load time
-# from the demo/ directory on disk — see extensions/web/site/src/homepage/demo_scanner.rs.
-# Only `title` and `subtitle` here are authoritative; anything else is overwritten.
 
 hero:
   title: "Own how your organization"
@@ -16,4 +12,4 @@ hero:
 
 demos:
   title: "Demo Catalogue"
-  subtitle: "Every script below is a real, runnable shell script in demo/. Click a card to see the commands it runs, then copy them into your terminal."
+  subtitle: "Click a card to see the commands it runs, then copy them into your terminal."

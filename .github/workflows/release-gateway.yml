@@ -429,7 +429,6 @@ jobs:
               libexec.install "services"
               libexec.install "web" if File.exist?("web")
               libexec.install "storage"
-              libexec.install "demo"
               libexec.install "extensions" if File.exist?("extensions")
             end
 
