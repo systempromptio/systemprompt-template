@@ -15,7 +15,7 @@ use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, col};
 
 use super::PhoneShell;
-use super::approvals::{ApprovalsAsk, ApprovalsSlot, Decision, slot};
+use super::approvals::{ApprovalsSlot, CardIntent, Decision, slot};
 use super::approvals_answers::{request_card, settled_card};
 use super::approvals_model::{cause, settled, subject, utc};
 use crate::frame::SizeClass;
@@ -152,8 +152,10 @@ pub(super) fn card(slot: &ApprovalsSlot, call: &str) -> CardPage {
     }
 }
 
+// Why: the card's retry raises the card's own intent, so the touch table
+// names the control that reaches it.
 fn refresh(shell: &mut PhoneShell) {
-    shell.ask(super::HostAction::Approvals(ApprovalsAsk::Refresh));
+    super::approvals::answer(shell, CardIntent::Refresh);
 }
 
 /// The page of one request: its card, under the stale line while the

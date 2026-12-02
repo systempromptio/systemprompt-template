@@ -119,8 +119,10 @@ fn on_agents(shell: &mut PhoneShell, intent: AgentsIntent) {
     }
 }
 
+// Why: the agents page's retry raises the page's own intent, so the touch
+// table names the control that reaches it.
 fn refresh_agents(shell: &mut PhoneShell) {
-    ask(shell, ChatAsk::RefreshAgents);
+    on_agents(shell, AgentsIntent::Refresh);
 }
 
 // Why: the type of a picked file, from its extension; the instance checks

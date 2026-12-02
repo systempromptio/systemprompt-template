@@ -8,12 +8,11 @@ use systemprompt_ui_components::glyphs;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, Icon, TextEdit};
 
-use super::runs::RunsAsk;
-use super::runs_flow::{ask, on_schedules};
+use super::runs_flow::on_schedules;
 use super::runs_model::schedules;
 use super::{Destination, PhoneShell, Route};
 use crate::frame::SizeClass;
-use crate::runs::ScheduleFields;
+use crate::runs::{ScheduleFields, SchedulesIntent};
 
 pub const ID: &str = "schedules";
 pub const LABEL: &str = "Schedules";
@@ -30,8 +29,10 @@ fn cron(shell: &mut PhoneShell) -> &mut TextEdit {
     &mut shell.runs.form.cron
 }
 
+// Why: the schedules page's retry raises the page's own intent, so the
+// touch table names the control that reaches it.
 fn refresh(shell: &mut PhoneShell) {
-    ask(shell, RunsAsk::RefreshSchedules);
+    on_schedules(shell, SchedulesIntent::Refresh);
 }
 
 /// The Schedules destination, listed in `destinations::ALL` as

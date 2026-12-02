@@ -50,6 +50,7 @@ mod sessions_filter;
 mod stack;
 #[cfg(test)]
 mod tests;
+pub mod touch;
 pub mod transcript_fold;
 #[cfg(test)]
 mod transcript_fold_tests;
