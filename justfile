@@ -284,6 +284,7 @@ _lint-gates-uncoordinated:
         check-theme-digest.sh
         check-toolkit-closure.sh
         check-tour-ledger.sh
+        check-dynwork-parity.sh
         check-ui-budgets.sh
         check-intent-coverage.sh
         check-ui-strings.sh
@@ -364,6 +365,7 @@ preflight-static:
     check "ui budgets self-test" bash scripts/check-ui-budgets.sh --self-test
     check "intent coverage self-test" bash scripts/check-intent-coverage.sh --self-test
     check "ui strings self-test" bash scripts/check-ui-strings.sh --self-test
+    check "dynwork parity self-test" bash scripts/check-dynwork-parity.sh --self-test
     check "deploy config" python3 scripts/check-deploy-config.py
     check "docker entrypoint" sh -n docker/entrypoint.sh
     check "source gates" {{just_executable()}} _lint-gates-uncoordinated
