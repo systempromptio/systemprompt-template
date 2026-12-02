@@ -145,54 +145,54 @@ source	systemprompt-dynapps@next:storage/files/js/workspace/live/runtime-mcp.js	
 source	systemprompt-dynapps@next:storage/files/js/workspace/live/runtime-use.js	live-pages	2	todo	
 source	systemprompt-dynapps@next:storage/files/js/workspace/live/shell.js	live-pages	2	todo	
 source	systemprompt-dynapps@next:storage/files/js/workspace/live/viewer.js	live-pages	2	todo	
-source	systemprompt-dynapps@next:storage/files/js/workspace/doc/actions.js	editor	3	todo	
-source	systemprompt-dynapps@next:storage/files/js/workspace/doc/awareness.js	editor	3	todo	
+source	systemprompt-dynapps@next:storage/files/js/workspace/doc/actions.js	editor	3	done	extensions/ui/crates/ui-components/src/editor
+source	systemprompt-dynapps@next:storage/files/js/workspace/doc/awareness.js	editor	3	done	extensions/ui/crates/ui-views/src/editor/collab extensions/ui/hosts/desktop/src/live/drive/edit/wire.rs
 source	systemprompt-dynapps@next:storage/files/js/workspace/doc/comments.js	editor	3	todo	
 source	systemprompt-dynapps@next:storage/files/js/workspace/doc/composer.js	editor	3	todo	
-source	systemprompt-dynapps@next:storage/files/js/workspace/doc/contended.js	editor	3	todo	
-source	systemprompt-dynapps@next:storage/files/js/workspace/doc/editor.js	editor	3	todo	
+source	systemprompt-dynapps@next:storage/files/js/workspace/doc/contended.js	editor	3	done	extensions/ui/crates/ui-views/src/editor/collab extensions/ui/hosts/desktop/src/live/drive/edit/run.rs
+source	systemprompt-dynapps@next:storage/files/js/workspace/doc/editor.js	editor	3	done	extensions/ui/crates/ui-components/src/editor extensions/ui/hosts/desktop/src/live/drive/edit
 source	systemprompt-dynapps@next:storage/files/js/workspace/doc/ids.js	editor	3	todo	
-source	systemprompt-dynapps@next:storage/files/js/workspace/doc/live.js	editor	3	todo	
-source	systemprompt-dynapps@next:storage/files/js/workspace/doc/loro.js	editor	3	todo	
+source	systemprompt-dynapps@next:storage/files/js/workspace/doc/live.js	editor	3	done	extensions/ui/crates/ui-views/src/editor/collab extensions/ui/hosts/desktop/src/live/drive/edit/run.rs
+source	systemprompt-dynapps@next:storage/files/js/workspace/doc/loro.js	editor	3	done	extensions/ui/crates/ui-views/src/editor/source
 source	systemprompt-dynapps@next:storage/files/js/workspace/doc/markdown-dom.js	editor	3	todo	
 source	systemprompt-dynapps@next:storage/files/js/workspace/doc/markdown.js	editor	3	todo	
 source	systemprompt-dynapps@next:storage/files/js/workspace/doc/mention-token.js	editor	3	todo	
 source	systemprompt-dynapps@next:storage/files/js/workspace/doc/mentions.js	editor	3	todo	
-source	systemprompt-dynapps@next:storage/files/js/workspace/doc/menus.js	editor	3	todo	
+source	systemprompt-dynapps@next:storage/files/js/workspace/doc/menus.js	editor	3	done	extensions/ui/crates/ui-components/src/editor
 source	systemprompt-dynapps@next:storage/files/js/workspace/doc/model.js	editor	3	todo	
-source	systemprompt-dynapps@next:storage/files/js/workspace/doc/mount.js	editor	3	todo	
+source	systemprompt-dynapps@next:storage/files/js/workspace/doc/mount.js	editor	3	done	extensions/ui/hosts/desktop/src/live/drive/edit
 source	systemprompt-dynapps@next:storage/files/js/workspace/doc/opaque.js	editor	3	todo	
-source	systemprompt-dynapps@next:storage/files/js/workspace/doc/remote.js	editor	3	todo	
+source	systemprompt-dynapps@next:storage/files/js/workspace/doc/remote.js	editor	3	done	extensions/ui/crates/ui-views/src/editor/collab extensions/ui/hosts/desktop/src/live/drive/edit/draw.rs
 source	systemprompt-dynapps@next:storage/files/js/workspace/doc/rendered.js	editor	3	todo	
-source	systemprompt-dynapps@next:storage/files/js/workspace/doc/schema.js	editor	3	todo	
-source	systemprompt-dynapps@next:storage/files/js/workspace/doc/session.js	editor	3	todo	
-source	systemprompt-dynapps@next:storage/files/js/workspace/doc/source.js	editor	3	todo	
-source	systemprompt-dynapps@next:storage/files/js/workspace/doc/table-model.js	editor	3	todo	
-source	systemprompt-dynapps@next:storage/files/js/workspace/doc/toolbar.js	editor	3	todo	
-source	systemprompt-dynapps@next:storage/files/js/workspace/doc/write.js	editor	3	todo	
-source	systemprompt-dynapps@next:storage/files/js/workspace/sheet/cell-editor.js	sheet	3	todo	
-source	systemprompt-dynapps@next:storage/files/js/workspace/sheet/clipboard.js	sheet	3	todo	
-source	systemprompt-dynapps@next:storage/files/js/workspace/sheet/editor.js	sheet	3	todo	
-source	systemprompt-dynapps@next:storage/files/js/workspace/sheet/formula.js	sheet	3	todo	
-source	systemprompt-dynapps@next:storage/files/js/workspace/sheet/grid.js	sheet	3	todo	
-source	systemprompt-dynapps@next:storage/files/js/workspace/sheet/keys.js	sheet	3	todo	
-source	systemprompt-dynapps@next:storage/files/js/workspace/sheet/layout.js	sheet	3	todo	
-source	systemprompt-dynapps@next:storage/files/js/workspace/sheet/mount.js	sheet	3	todo	
+source	systemprompt-dynapps@next:storage/files/js/workspace/doc/schema.js	editor	3	done	extensions/ui/crates/ui-components/src/editor
+source	systemprompt-dynapps@next:storage/files/js/workspace/doc/session.js	editor	3	done	extensions/ui/crates/ui-views/src/editor/collab extensions/ui/hosts/desktop/src/live/drive/edit/live.rs
+source	systemprompt-dynapps@next:storage/files/js/workspace/doc/source.js	editor	3	done	extensions/ui/crates/ui-views/src/editor/markdown.rs
+source	systemprompt-dynapps@next:storage/files/js/workspace/doc/table-model.js	editor	3	done	extensions/ui/crates/ui-components/src/editor
+source	systemprompt-dynapps@next:storage/files/js/workspace/doc/toolbar.js	editor	3	done	extensions/ui/crates/ui-views/src/editor extensions/ui/hosts/desktop/src/live/drive/edit/chrome.rs
+source	systemprompt-dynapps@next:storage/files/js/workspace/doc/write.js	editor	3	done	extensions/ui/crates/ui-components/src/editor
+source	systemprompt-dynapps@next:storage/files/js/workspace/sheet/cell-editor.js	sheet	3	done	extensions/ui/crates/ui-views/src/sheet
+source	systemprompt-dynapps@next:storage/files/js/workspace/sheet/clipboard.js	sheet	3	done	extensions/ui/crates/ui-views/src/sheet extensions/ui/hosts/desktop/src/live/drive/ui/desks.rs
+source	systemprompt-dynapps@next:storage/files/js/workspace/sheet/editor.js	sheet	3	done	extensions/ui/hosts/desktop/src/live/drive/sheet
+source	systemprompt-dynapps@next:storage/files/js/workspace/sheet/formula.js	sheet	3	done	extensions/ui/crates/ui-views/src/sheet
+source	systemprompt-dynapps@next:storage/files/js/workspace/sheet/grid.js	sheet	3	done	extensions/ui/crates/ui-views/src/sheet
+source	systemprompt-dynapps@next:storage/files/js/workspace/sheet/keys.js	sheet	3	done	extensions/ui/crates/ui-views/src/sheet
+source	systemprompt-dynapps@next:storage/files/js/workspace/sheet/layout.js	sheet	3	done	extensions/ui/crates/ui-views/src/sheet
+source	systemprompt-dynapps@next:storage/files/js/workspace/sheet/mount.js	sheet	3	done	extensions/ui/hosts/desktop/src/live/drive/sheet extensions/ui/hosts/desktop/src/live/drive/ui/desks.rs
 source	systemprompt-dynapps@next:storage/files/js/workspace/sheet/presence.js	sheet	3	todo	
 source	systemprompt-dynapps@next:storage/files/js/workspace/sheet/projection.js	sheet	3	todo	
 source	systemprompt-dynapps@next:storage/files/js/workspace/sheet/replica.js	sheet	3	todo	
-source	systemprompt-dynapps@next:storage/files/js/workspace/sheet/selection.js	sheet	3	todo	
+source	systemprompt-dynapps@next:storage/files/js/workspace/sheet/selection.js	sheet	3	done	extensions/ui/crates/ui-views/src/sheet
 source	systemprompt-dynapps@next:storage/files/js/workspace/sheet/style.js	sheet	3	todo	
 source	systemprompt-dynapps@next:storage/files/js/workspace/slides/cursors.js	slides	3	todo	
-source	systemprompt-dynapps@next:storage/files/js/workspace/slides/deck.js	slides	3	todo	
-source	systemprompt-dynapps@next:storage/files/js/workspace/slides/editor.js	slides	3	todo	
-source	systemprompt-dynapps@next:storage/files/js/workspace/slides/filmstrip.js	slides	3	todo	
-source	systemprompt-dynapps@next:storage/files/js/workspace/slides/frames.js	slides	3	todo	
-source	systemprompt-dynapps@next:storage/files/js/workspace/slides/mount.js	slides	3	todo	
+source	systemprompt-dynapps@next:storage/files/js/workspace/slides/deck.js	slides	3	done	extensions/ui/hosts/desktop/src/live/drive/slides/deck.rs
+source	systemprompt-dynapps@next:storage/files/js/workspace/slides/editor.js	slides	3	done	extensions/ui/hosts/desktop/src/live/drive/slides
+source	systemprompt-dynapps@next:storage/files/js/workspace/slides/filmstrip.js	slides	3	done	extensions/ui/crates/ui-views/src/slides
+source	systemprompt-dynapps@next:storage/files/js/workspace/slides/frames.js	slides	3	done	extensions/ui/crates/ui-views/src/slides
+source	systemprompt-dynapps@next:storage/files/js/workspace/slides/mount.js	slides	3	done	extensions/ui/hosts/desktop/src/live/drive/slides extensions/ui/hosts/desktop/src/live/drive/ui/desks.rs
 source	systemprompt-dynapps@next:storage/files/js/workspace/slides/paragraphs.js	slides	3	todo	
-source	systemprompt-dynapps@next:storage/files/js/workspace/slides/present.js	slides	3	todo	
+source	systemprompt-dynapps@next:storage/files/js/workspace/slides/present.js	slides	3	done	extensions/ui/crates/ui-views/src/slides extensions/ui/hosts/desktop/src/live/drive/ui/desks.rs
 source	systemprompt-dynapps@next:storage/files/js/workspace/slides/shape-text.js	slides	3	todo	
-source	systemprompt-dynapps@next:storage/files/js/workspace/slides/stage.js	slides	3	todo	
+source	systemprompt-dynapps@next:storage/files/js/workspace/slides/stage.js	slides	3	done	extensions/ui/crates/ui-views/src/slides
 source	systemprompt-dynapps@next:storage/files/js/documents/documents-api.js	workspace	3	todo	
 source	systemprompt-dynapps@next:storage/files/js/documents/documents-events.js	workspace	3	todo	
 source	systemprompt-dynapps@next:storage/files/js/workspace/commands.js	workspace	3	todo	
@@ -208,7 +208,7 @@ source	systemprompt-dynapps@next:storage/files/js/workspace/drawer-share.js	work
 source	systemprompt-dynapps@next:storage/files/js/workspace/drawer-sharing.js	workspace	3	todo	
 source	systemprompt-dynapps@next:storage/files/js/workspace/drawer-versions.js	workspace	3	todo	
 source	systemprompt-dynapps@next:storage/files/js/workspace/drawer.js	workspace	3	todo	
-source	systemprompt-dynapps@next:storage/files/js/workspace/editors.js	workspace	3	todo	
+source	systemprompt-dynapps@next:storage/files/js/workspace/editors.js	workspace	3	done	extensions/ui/hosts/desktop/src/live/drive/edit
 source	systemprompt-dynapps@next:storage/files/js/workspace/folder-picker.js	workspace	3	todo	
 source	systemprompt-dynapps@next:storage/files/js/workspace/menu.js	workspace	3	todo	
 source	systemprompt-dynapps@next:storage/files/js/workspace/palette.js	workspace	3	todo	
@@ -216,7 +216,7 @@ source	systemprompt-dynapps@next:storage/files/js/workspace/pane-dom.js	workspac
 source	systemprompt-dynapps@next:storage/files/js/workspace/panes.js	workspace	3	todo	
 source	systemprompt-dynapps@next:storage/files/js/workspace/people-picker.js	workspace	3	todo	
 source	systemprompt-dynapps@next:storage/files/js/workspace/people.js	workspace	3	todo	
-source	systemprompt-dynapps@next:storage/files/js/workspace/presence.js	workspace	3	todo	
+source	systemprompt-dynapps@next:storage/files/js/workspace/presence.js	workspace	3	done	extensions/ui/crates/ui-views/src/editor/collab
 source	systemprompt-dynapps@next:storage/files/js/workspace/rail.js	workspace	3	todo	
 source	systemprompt-dynapps@next:storage/files/js/workspace/registry.js	workspace	3	todo	
 source	systemprompt-dynapps@next:storage/files/js/workspace/shell.js	workspace	3	todo	

@@ -1,6 +1,7 @@
 //! The workspace's bar: back to the Drive, the document's name, who else
 //! has it open, the toggles for the index, the marks and the drawer,
-//! Present, Share, and the mode switch with Edit held back and why.
+//! Present, Share, and the read or edit switch, Edit held back with its
+//! reason where the reader may not edit.
 
 use systemprompt_ui_components::avatar::Avatar;
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps, ButtonSize};
@@ -13,12 +14,19 @@ use systemprompt_ui_components::typography;
 
 use super::model::WorkspaceDocument;
 use super::words::{WorkspaceWords as W, count, one};
-use super::{Send, WorkspaceIntent};
+use super::{DocModeIntent, ModeSend, Send, WorkspaceIntent};
 use crate::drive::touch_target;
 use crate::look;
 
 const BAR_KEY: &str = "workspace-bar";
 const MODE_KEY: &str = "workspace-mode";
+
+/// The live mode switch: whether Edit is offered and whether it is on.
+pub(super) struct Switch<S> {
+    pub(super) can_edit: bool,
+    pub(super) editing: bool,
+    pub(super) send: ModeSend<S>,
+}
 
 // Why: past three faces the bar says how many more, as dynapps does.
 const FACES: usize = 3;
@@ -101,6 +109,44 @@ fn mode<S: 'static>(t: &Tokens, locale: Locale, size: SizeClass) -> El {
         )
 }
 
+// Why: Read and Edit as two buttons, the one in force filled; Edit is
+// disabled, with its reason beside it, below edit access.
+fn live_mode<S: 'static>(t: &Tokens, locale: Locale, size: SizeClass, switch: &Switch<S>) -> El {
+    let send = switch.send;
+    let height = look::control_height(t, size).max(touch_target(t, size));
+    let read = ButtonProps::new("workspace-mode-read", W::ModeRead.text(locale))
+        .kind(toggle(!switch.editing))
+        .size(ButtonSize::Small)
+        .view(t, move |s: &mut S| send(s, DocModeIntent::Read))
+        .min_h(height);
+    let edit = ButtonProps::new(MODE_KEY, W::ModeEdit.text(locale))
+        .kind(toggle(switch.editing))
+        .size(ButtonSize::Small)
+        .disabled(!switch.can_edit)
+        .view(t, move |s: &mut S| send(s, DocModeIntent::Edit))
+        .min_h(height);
+    let mut group = row()
+        .key("workspace-mode-group")
+        .role("group")
+        .label(W::Mode.text(locale))
+        .w_full()
+        .gap(t.layout.space.xs)
+        .center_y()
+        .child(read)
+        .child(edit);
+    if !switch.can_edit {
+        group = group.child(
+            typography::meta(t, size, W::EditLevel.text(locale))
+                .key("workspace-mode-reason")
+                .grow(1.0)
+                .shrink()
+                .min_w(t.layout.space.none)
+                .wrap(),
+        );
+    }
+    group
+}
+
 fn toggles<S: 'static>(t: &Tokens, doc: &WorkspaceDocument, size: SizeClass, send: Send<S>) -> El {
     let locale = doc.locale;
     let p = doc.panes;
@@ -176,7 +222,7 @@ pub(super) fn bar<S: 'static>(
     t: &Tokens,
     doc: &WorkspaceDocument,
     size: SizeClass,
-    send: Send<S>,
+    (send, switch): (Send<S>, Option<Switch<S>>),
 ) -> El {
     let s = &t.layout.space;
     let locale = doc.locale;
@@ -228,5 +274,8 @@ pub(super) fn bar<S: 'static>(
         .gap(s.sm)
         .child(top)
         .child(under)
-        .child(mode::<S>(t, locale, size))
+        .child(switch.map_or_else(
+            || mode::<S>(t, locale, size),
+            |sw| live_mode(t, locale, size, &sw),
+        ))
 }

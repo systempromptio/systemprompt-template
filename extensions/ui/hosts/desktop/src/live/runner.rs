@@ -68,6 +68,8 @@ pub fn link() -> Option<&'static ServiceLink> {
 // Why: run after every handler and every arrival, so an effect never waits
 // for the next input.
 pub fn settle(app: &mut LiveApp) {
+    super::drive::edit::flush(app);
+    super::drive::ui::follow_desks(app);
     let effects = app.take_effects();
     if let Some(link) = link() {
         for effect in effects {
@@ -128,6 +130,7 @@ impl ServiceLink {
                 self.spawn(super::drive::actions::answered(s.drive.clone(), request));
             },
             Effect::DriveUi(effect) => super::drive::ui::run(self, effect),
+            Effect::DriveEdit(effect) => super::drive::edit::run(self, effect),
             Effect::DriveUpload(job) => self.spawn(super::drive::actions::uploaded(
                 s.drive.clone(),
                 job,

@@ -1,0 +1,163 @@
+//! The open text document edited in place over core's collab routes.
+//!
+//! Opening a text document for someone who may edit joins its live session:
+//! a replica opened from the join's snapshot backs the editor kit's
+//! `BlockEditor`, drawn in the workspace body under the editor's chrome
+//! with the session's notice, who else is here and where their carets are.
+//! The pure [`CollabSession`] decides; this module carries its effects:
+//! each edit goes `take_ops` to the replica to an update the session posts,
+//! each arrival is imported and the editor refreshed, and every timer the
+//! session asks for comes back as [`EditEvent::Due`]. The runner carries
+//! the client calls as [`EditEffect`]s and answers with [`EditEvent`]s.
+
+mod apply;
+mod chrome;
+mod draw;
+mod follow;
+mod intents;
+mod live;
+mod run;
+mod wire;
+
+use std::time::Duration;
+
+use systemprompt_drive::client::{CollabApplied, CollabJoinMode, CollabJoined, CollabLiveEvent};
+use systemprompt_identifiers::{DocumentEditSessionId, DocumentId};
+use systemprompt_models::documents::{AwarenessCursor, AwarenessState};
+use systemprompt_ui_views::components::anchored_popover::AnchoredState;
+use systemprompt_ui_views::components::editor::{BlockEditor, EditDoc};
+use systemprompt_ui_views::components::locale::Locale;
+use systemprompt_ui_views::components::theme::rune::TextEdit;
+use systemprompt_ui_views::editor::EditorChrome;
+use systemprompt_ui_views::editor::collab::{CollabPushRefusal, CollabSession};
+
+pub use draw::editing;
+pub use follow::flush;
+pub use intents::{collab_intent, editor_intent, mode_intent};
+pub use live::LiveEdit;
+pub use run::{on_event, run};
+
+// Why: the kit keys its rows and field by this id.
+const EDITOR_ID: &str = "drive-doc";
+
+/// What the edit session asks of the Drive client.
+#[derive(Debug, Clone)]
+pub enum EditEffect {
+    Join {
+        id: DocumentId,
+        mode: CollabJoinMode,
+    },
+    // Why: `version` is the replica's version vector as the update leaves.
+    Push {
+        id: DocumentId,
+        session: DocumentEditSessionId,
+        version: Vec<u8>,
+        update: Vec<u8>,
+    },
+    OpenLive(DocumentId),
+    CloseLive(DocumentId),
+    Awareness {
+        id: DocumentId,
+        state: AwarenessState,
+    },
+    Cursor {
+        id: DocumentId,
+        session: DocumentEditSessionId,
+        cursor: AwarenessCursor,
+    },
+    Leave {
+        id: DocumentId,
+        session: DocumentEditSessionId,
+    },
+    // Why: the session's clock reading `at` falls due after `after`; a
+    // probe asks whether the instance answers again after going offline.
+    Wake {
+        id: DocumentId,
+        at: u64,
+        after: Duration,
+        probe: bool,
+    },
+}
+
+/// Why a join did not answer a session.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum JoinRefusal {
+    Forbidden,
+    Failed,
+    Unreachable,
+}
+
+/// Why a post was not applied.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PushFailure {
+    Refused(CollabPushRefusal),
+    Unreachable,
+}
+
+/// What the Drive client answered the edit session.
+#[derive(Debug, Clone)]
+pub enum EditEvent {
+    Joined {
+        id: DocumentId,
+        result: Result<Box<CollabJoined>, JoinRefusal>,
+    },
+    Pushed {
+        id: DocumentId,
+        result: Result<CollabApplied, PushFailure>,
+    },
+    // Why: `None` once the live channel has ended.
+    Live {
+        id: DocumentId,
+        event: Option<CollabLiveEvent>,
+    },
+    Due {
+        id: DocumentId,
+        at: u64,
+        probe: bool,
+    },
+}
+
+/// The editor, its chrome and the live session of the open document.
+pub struct DocEdit {
+    pub editor: BlockEditor,
+    pub chrome: EditorChrome,
+    pub bubble: AnchoredState,
+    pub link: AnchoredState,
+    pub address: TextEdit,
+    pub live: Option<LiveEdit>,
+    // Why: the document the reader switched to Read on; it is not joined
+    // again until they choose Edit.
+    pub reading: Option<DocumentId>,
+}
+
+systemprompt_ui_views::components::opaque_debug!(DocEdit);
+
+impl Default for DocEdit {
+    fn default() -> Self {
+        Self {
+            editor: BlockEditor::new(EDITOR_ID, EditDoc::new(Vec::new()), Locale::default()),
+            chrome: EditorChrome::default(),
+            bubble: AnchoredState::default(),
+            link: AnchoredState::default(),
+            address: TextEdit::default(),
+            live: None,
+            reading: None,
+        }
+    }
+}
+
+// Why: the session, its replica and its editor belong to the one window
+// that joined; a copy of the Drive's state starts with none, as if the
+// document had not been opened for editing.
+impl Clone for DocEdit {
+    fn clone(&self) -> Self {
+        Self::default()
+    }
+}
+
+impl DocEdit {
+    #[must_use]
+    pub fn session(&self) -> Option<&CollabSession> {
+        self.live.as_ref().map(|l| &l.session)
+    }
+}

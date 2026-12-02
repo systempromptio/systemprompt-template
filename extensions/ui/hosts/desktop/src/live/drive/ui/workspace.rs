@@ -17,13 +17,14 @@ use systemprompt_ui_views::transcript::RowRef;
 use super::super::super::LiveApp;
 use super::super::super::destinations::drive_model::when;
 use super::super::actions::DriveAbility;
-use crate::platform::pdf::raster::{PdfCapability, capability};
 
 /// What kind of page the open document draws.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum DocFace {
     Workspace,
     Live,
+    Sheet,
+    Slides,
 }
 
 fn item<'a>(app: &'a LiveApp, id: &DocumentId) -> Option<&'a DocumentItem> {
@@ -53,9 +54,19 @@ pub(crate) fn face(app: &LiveApp, id: &DocumentId) -> DocFace {
     let (format, mime) = format_of(app, id);
     if format == "html" || mime == "text/html" {
         DocFace::Live
+    } else if matches!(format.as_str(), "xlsx" | "ods") || mime.contains("spreadsheet") {
+        DocFace::Sheet
+    } else if matches!(format.as_str(), "pptx" | "odp") || mime.contains("presentation") {
+        DocFace::Slides
     } else {
         DocFace::Workspace
     }
+}
+
+#[must_use]
+pub(crate) fn is_pdf(app: &LiveApp, id: &DocumentId) -> bool {
+    let (format, mime) = format_of(app, id);
+    format == "pdf" || mime == "application/pdf"
 }
 
 fn paragraphs(text: &str) -> Vec<String> {
@@ -66,16 +77,9 @@ fn paragraphs(text: &str) -> Vec<String> {
 }
 
 fn body(app: &LiveApp, id: &DocumentId) -> DocBody {
-    let (format, mime) = format_of(app, id);
-    if format == "pdf" || mime == "application/pdf" {
-        return match capability() {
-            PdfCapability::Missing => DocBody::Unviewable,
-            PdfCapability::Available => DocBody::Pdf {
-                page: app.drive.ui.workspace.page,
-                count: app.drive.ui.workspace.page,
-                image: None,
-            },
-        };
+    let (_, mime) = format_of(app, id);
+    if is_pdf(app, id) {
+        return super::slots::pdf_body(app.drive.ui.pdf.shown());
     }
     if mime.starts_with("image/") {
         return DocBody::Image(None);
@@ -203,4 +207,18 @@ pub(crate) fn document(app: &LiveApp, id: &DocumentId, name: &str) -> WorkspaceD
 #[must_use]
 pub(crate) fn anchor_of(app: &LiveApp, paragraph: usize) -> Option<String> {
     anchors(app).get(paragraph).map(|a| a.node.clone())
+}
+
+// Why: the people a share search found, as the invite field offers them.
+#[must_use]
+pub(crate) fn found(app: &LiveApp) -> Vec<Person> {
+    app.drive
+        .actions
+        .found
+        .iter()
+        .map(|p| Person {
+            id: p.user_id.to_string(),
+            name: p.name.clone().unwrap_or_else(|| p.user_id.to_string()),
+        })
+        .collect()
 }

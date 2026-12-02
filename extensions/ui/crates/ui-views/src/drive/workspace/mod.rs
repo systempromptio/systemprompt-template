@@ -4,9 +4,10 @@
 //! Present, Share and the read or edit mode), the index beside the
 //! document, the viewer its format needs, the side drawer with Info,
 //! Comments and Versions, and the comment popup anchored where the reader
-//! comments. Editing is a later phase: the mode switch shows Edit disabled
-//! with its reason. A press never changes the document here; it hands the
-//! host a [`WorkspaceIntent`].
+//! comments. The mode switch offers Edit by the reader's access; while
+//! editing, the host's editor takes the viewer's place. A press never
+//! changes the document here; it hands the host a [`WorkspaceIntent`] or a
+//! [`DocModeIntent`].
 
 mod bar;
 mod bindings;
@@ -20,7 +21,7 @@ mod reply;
 mod viewer;
 mod words;
 
-pub use bindings::workspace_bindings;
+pub use bindings::{doc_mode_bindings, workspace_bindings};
 pub use model::{
     CommentFilter, DocBody, DocHeading, DocPanes, DocPresence, DocThread, DocThreads, SheetGrid,
     SlideText, ThreadAnchor, WorkspaceDocument,
@@ -70,6 +71,26 @@ pub enum WorkspaceIntent {
 /// How a workspace view hands an intent to the host's state.
 pub type Send<S> = fn(&mut S, WorkspaceIntent);
 
+/// What the read or edit switch asks the host to do.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DocModeIntent {
+    Read,
+    Edit,
+}
+
+/// How the mode switch hands an intent to the host's state.
+pub type ModeSend<S> = fn(&mut S, DocModeIntent);
+
+/// The mode switch as the host offers it, and its editor while editing.
+pub struct DocEditing<S> {
+    pub can_edit: bool,
+    pub editing: bool,
+    pub send: ModeSend<S>,
+    pub editor: Option<El>,
+}
+
+systemprompt_ui_components::opaque_debug!(DocEditing<S>; S);
+
 /// The host's lenses onto its workspace state and its intent handler.
 #[derive(Debug)]
 pub struct WorkspaceHost<S> {
@@ -107,7 +128,20 @@ pub fn drive_workspace<S: DrawerTabsHost + 'static>(
     host: WorkspaceHost<S>,
     layer: &mut Vec<El>,
 ) -> El {
-    workspace(t, doc, (parts, true), host, layer)
+    workspace(t, doc, (parts, true), host, (None, layer))
+}
+
+// Why: the workspace with its mode switch live; `inline` says whether the
+// drawer is drawn beside the body (false where the host draws it in a
+// column of its own, as [`drive_workspace_centre`] does).
+pub fn drive_workspace_editing<S: DrawerTabsHost + 'static>(
+    t: &Tokens,
+    doc: &WorkspaceDocument,
+    (parts, inline): (WorkspaceParts<'_>, bool),
+    host: WorkspaceHost<S>,
+    (editing, layer): (DocEditing<S>, &mut Vec<El>),
+) -> El {
+    workspace(t, doc, (parts, inline), host, (Some(editing), layer))
 }
 
 // Why: the document where it holds the centre column: its drawer is drawn
@@ -120,7 +154,7 @@ pub fn drive_workspace_centre<S: DrawerTabsHost + 'static>(
     host: WorkspaceHost<S>,
     layer: &mut Vec<El>,
 ) -> El {
-    workspace(t, doc, (parts, false), host, layer)
+    workspace(t, doc, (parts, false), host, (None, layer))
 }
 
 // Why: the drawer's details, comments and history as a column of their own.
@@ -138,7 +172,7 @@ fn workspace<S: DrawerTabsHost + 'static>(
     doc: &WorkspaceDocument,
     (parts, inline): (WorkspaceParts<'_>, bool),
     host: WorkspaceHost<S>,
-    layer: &mut Vec<El>,
+    (editing, layer): (Option<DocEditing<S>>, &mut Vec<El>),
 ) -> El {
     let send = host.send;
     let root = col()
@@ -160,11 +194,19 @@ fn workspace<S: DrawerTabsHost + 'static>(
             .child(viewer::presenting(t, doc, parts.size, send));
     }
     popup::comment_popup(t, doc, parts, host, layer);
-    let main = viewer::main(t, doc, parts.size, send);
+    let switch = editing.as_ref().map(|e| bar::Switch {
+        can_edit: e.can_edit,
+        editing: e.editing,
+        send: e.send,
+    });
+    let main = editing
+        .and_then(|e| e.editor.filter(|_| e.editing))
+        .unwrap_or_else(|| viewer::main(t, doc, parts.size, send));
     let body = if inline && doc.panes.drawer {
         drawer::drawer(t, doc, parts, host, (layer, main))
     } else {
         main
     };
-    root.child(bar::bar(t, doc, parts.size, send)).child(body)
+    root.child(bar::bar(t, doc, parts.size, (send, switch)))
+        .child(body)
 }

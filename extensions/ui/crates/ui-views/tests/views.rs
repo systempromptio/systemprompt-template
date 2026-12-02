@@ -41,6 +41,7 @@ mod editor_collab_session;
 mod editor_collab_views;
 mod editor_host;
 mod editor_live_source;
+mod editor_live_source_edits;
 mod editor_states;
 mod frame_app_menu;
 mod frame_columns;

@@ -1,0 +1,203 @@
+//! What runs after every handler: the session follows the open document
+//! (joined for a text document the reader may edit, left when it closes or
+//! the reader chooses Read), the editor's edits leave as updates, and the
+//! caret is posted to the others at the throttle's pace.
+
+use std::time::Duration;
+
+use systemprompt_identifiers::{DocumentId, UserId};
+use systemprompt_models::documents::{AccessLevel, AwarenessCursor};
+use systemprompt_ui_views::editor::collab::CollabEvent;
+
+use super::super::super::{Effect, LiveApp};
+use super::apply::feed;
+use super::live::{LiveEdit, Unsent};
+use super::{EditEffect, chrome};
+
+// Why: the formats the live rich-text model holds; sheets, decks, HTML
+// pages, PDFs and images have editors of their own or none.
+const TEXT_FORMATS: [&str; 5] = ["markdown", "md", "text", "txt", "docx"];
+
+fn format_of(app: &LiveApp, id: &DocumentId) -> Option<(String, String)> {
+    let actions = &app.drive.actions;
+    if let Some(open) = actions.open.as_ref().filter(|d| &d.document.id == id) {
+        return Some((
+            open.document.format.clone(),
+            open.document.mime_type.clone(),
+        ));
+    }
+    actions
+        .items
+        .iter()
+        .find(|i| &i.id == id)
+        .map(|i| (i.format.clone(), i.mime_type.clone()))
+}
+
+#[must_use]
+pub(crate) fn is_text(app: &LiveApp, id: &DocumentId) -> bool {
+    format_of(app, id).is_some_and(|(format, mime)| {
+        TEXT_FORMATS.contains(&format.as_str())
+            || matches!(mime.as_str(), "text/markdown" | "text/plain")
+    })
+}
+
+#[must_use]
+pub(crate) fn can_edit(app: &LiveApp, id: &DocumentId) -> bool {
+    app.drive
+        .actions
+        .abilities(id)
+        .level
+        .is_some_and(|l| l >= AccessLevel::Edit)
+}
+
+fn wanted(app: &LiveApp) -> Option<DocumentId> {
+    let id = app.drive.open.as_ref().map(|o| o.id.clone())?;
+    let chosen_read = app.drive.ui.edit.reading.as_ref() == Some(&id);
+    (!chosen_read && is_text(app, &id) && can_edit(app, &id)).then_some(id)
+}
+
+fn me(app: &LiveApp) -> UserId {
+    let user = app
+        .accounts
+        .active_account()
+        .and_then(|a| a.user.clone())
+        .unwrap_or_default();
+    UserId::new(user)
+}
+
+// Why: leaving closes the live channel and tells core, which saves what
+// the session holds as a revision.
+pub(super) fn leave(app: &mut LiveApp) {
+    if app.drive.ui.edit.live.is_some() {
+        feed(app, CollabEvent::Leave);
+    }
+    app.drive.ui.edit.live = None;
+}
+
+fn begin(app: &mut LiveApp, id: DocumentId) {
+    let live = LiveEdit::new(id, me(app));
+    app.drive.ui.edit.live = Some(live);
+    app.drive.ui.edit.editor.locale = app.locale;
+    feed(app, CollabEvent::Start);
+}
+
+pub(super) fn follow(app: &mut LiveApp) {
+    let wanted = wanted(app);
+    let held = app.drive.ui.edit.live.as_ref().map(|l| l.id.clone());
+    if wanted == held {
+        return;
+    }
+    leave(app);
+    if let Some(id) = wanted {
+        begin(app, id);
+    }
+}
+
+fn local(app: &mut LiveApp) {
+    let edit = &mut app.drive.ui.edit;
+    let Some(live) = edit.live.as_mut() else {
+        return;
+    };
+    let Some(source) = live.source.as_mut() else {
+        return;
+    };
+    let ops = edit.editor.take_ops();
+    if ops.is_empty() {
+        return;
+    }
+    if let Err(error) = source.apply(&ops) {
+        tracing::warn!(%error, "an edit did not reach the live replica");
+    }
+    match source.take_update() {
+        Ok(Some(update)) => {
+            live.unsent.push_back(Unsent {
+                update: update.clone(),
+                ops,
+            });
+            feed(app, CollabEvent::Local(update));
+        },
+        Ok(None) => {},
+        Err(error) => tracing::warn!(%error, "the live replica gave no update"),
+    }
+}
+
+fn post_caret(app: &mut LiveApp) {
+    let edit = &app.drive.ui.edit;
+    let Some(live) = edit.live.as_ref() else {
+        return;
+    };
+    let (Some(source), Some(session)) = (live.source.as_ref(), live.session.session()) else {
+        return;
+    };
+    let doc = edit.editor.doc();
+    let (caret, anchor) = (doc.caret(), doc.anchor());
+    let Some(block) = doc.blocks().get(caret.block) else {
+        return;
+    };
+    let Some((node, head)) = source.cursor(block.key, caret.cell, caret.offset) else {
+        return;
+    };
+    let tail = if anchor.block == caret.block && anchor.cell == caret.cell {
+        source
+            .cursor(block.key, caret.cell, anchor.offset)
+            .map(|(_, t)| t)
+    } else {
+        None
+    };
+    let cursor = AwarenessCursor {
+        block: node,
+        anchor: tail.unwrap_or_else(|| head.clone()),
+        head,
+    };
+    let effect = EditEffect::Cursor {
+        id: live.id.clone(),
+        session: session.clone(),
+        cursor,
+    };
+    app.push(Effect::DriveEdit(effect));
+}
+
+// Why: a moved caret posts at once when the last post is old enough, and
+// once more after the trailing wait so the last place reaches the others.
+fn caret(app: &mut LiveApp) {
+    let Some(live) = app.drive.ui.edit.live.as_mut() else {
+        return;
+    };
+    let now_at = Some(app.drive.ui.edit.editor.doc().caret());
+    if live.caret == now_at || !live.session.editable() {
+        return;
+    }
+    live.caret = now_at;
+    let now = live.now();
+    let (post, wake) = live.throttle.moved(now);
+    let id = live.id.clone();
+    app.push(Effect::DriveEdit(EditEffect::Wake {
+        id,
+        at: wake,
+        after: Duration::from_millis(wake.saturating_sub(now)),
+        probe: false,
+    }));
+    if post {
+        post_caret(app);
+    }
+}
+
+pub(super) fn caret_due(app: &mut LiveApp) {
+    let Some(live) = app.drive.ui.edit.live.as_mut() else {
+        return;
+    };
+    let now = live.now();
+    if live.throttle.due(now) {
+        post_caret(app);
+    }
+}
+
+// Why: run after every handler and every arrival (`runner::settle`), so an
+// edit leaves without waiting for the next input.
+pub fn flush(app: &mut LiveApp) {
+    follow(app);
+    local(app);
+    caret(app);
+    let locale = app.locale;
+    chrome::fill(&mut app.drive.ui.edit, locale);
+}

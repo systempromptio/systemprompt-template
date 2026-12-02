@@ -73,6 +73,9 @@ pub enum Effect {
     DriveUpload(super::drive::actions::DriveUploadJob),
     // Why: the Drive views' watch timer and upload file dialog.
     DriveUi(super::drive::ui::DriveUiEffect),
+    // Why: the open document's live edit session: join, push, the live
+    // channel, presence and the caret, leave, and the session's timer.
+    DriveEdit(super::drive::edit::EditEffect),
     // Why: the open session's changed files, revert, restore and rename.
     Edits(EditsEffect),
     // Why: the composer's files, paste and lists.
@@ -176,6 +179,7 @@ pub enum Event {
     Platform(super::platform_requests::PlatformEvent),
     DriveAction(super::drive::actions::DriveAnswer),
     DriveUi(super::drive::ui::DriveUiEvent),
+    DriveEdit(super::drive::edit::EditEvent),
     Edits(EditsEvent),
     Publishing(PublishingEvent),
     Composer(ComposerEvent),

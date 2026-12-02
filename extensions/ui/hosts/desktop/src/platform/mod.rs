@@ -66,6 +66,9 @@ pub mod notify_click;
 pub mod pdf;
 mod render;
 pub mod save_dialog;
+pub mod thumbs;
+#[cfg(test)]
+mod thumbs_tests;
 mod tls;
 mod tray;
 pub mod webview;

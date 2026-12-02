@@ -36,6 +36,11 @@ pub(super) const fn text(key: WorkspaceWords) -> &'static str {
         WorkspaceWords::EditLater => {
             "Bewerken komt in een latere versie. Lees en reageer hier, of open het document in de browser."
         },
+        WorkspaceWords::EditLevel => {
+            "Met je toegang kun je dit document lezen: de eigenaar kan je het laten bewerken."
+        },
+        WorkspaceWords::CmdEdit => "Het document bewerken",
+        WorkspaceWords::CmdRead => "Het document lezen",
         WorkspaceWords::HereNow => "Nu hier: {{names}}",
         WorkspaceWords::MoreHere => "+{{count}}",
         WorkspaceWords::Loading => "Het document laden",

@@ -218,6 +218,10 @@ impl LiveSource {
             let id = self
                 .replica
                 .insert_table(after.as_ref(), 1, block.cells.len())?;
+            // Why: the kit's header flag lives on the table in the replica.
+            if matches!(block.kind, BlockKind::Row { header: true, .. }) {
+                self.replica.set_header_rows(&id, 1)?;
+            }
             self.book
                 .borrow_mut()
                 .bind(table, &id, Node::Table(id.clone()));

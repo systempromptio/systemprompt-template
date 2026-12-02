@@ -6,17 +6,17 @@ use systemprompt_identifiers::DocumentId;
 use systemprompt_ui_views::components::anchored_popover::{Access, AnchoredState};
 use systemprompt_ui_views::components::date_time::DateTimeState;
 use systemprompt_ui_views::components::drag_list::DragState;
-use systemprompt_ui_views::components::mention_field::{MentionState, Person};
+use systemprompt_ui_views::components::mention_field::MentionState;
 use systemprompt_ui_views::components::theme::Tokens;
 use systemprompt_ui_views::components::theme::rune::{El, TextEdit, col, el, row};
 use systemprompt_ui_views::components::zone_picker::ZoneState;
 use systemprompt_ui_views::drive::browser::{
     BrowserFilters, BrowserHost, BrowserInput, drive_browser,
 };
-use systemprompt_ui_views::drive::live_page::{LiveFrame, LivePage, live_page};
+use systemprompt_ui_views::drive::live_page::{LivePage, live_page};
 use systemprompt_ui_views::drive::share::{ShareFields, ShareHost, share_popover};
 use systemprompt_ui_views::drive::workspace::{
-    WorkspaceHost, WorkspaceParts, drive_workspace, drive_workspace_centre,
+    WorkspaceHost, WorkspaceParts, drive_workspace, drive_workspace_centre, drive_workspace_editing,
 };
 use systemprompt_ui_views::drive::{
     DriveHost, DrivePage, ReplyBox, drive_page, drive_preview_replying, proposals,
@@ -28,7 +28,8 @@ use systemprompt_ui_views::transcript::RowRef;
 use super::super::super::LiveApp;
 use super::super::super::destinations::drive;
 use super::super::actions::DriveVerb;
-use super::workspace::{DocFace, document, face};
+use super::super::edit;
+use super::workspace::{self, DocFace, document, face};
 use super::{browser, browser_intents, keys, share, tabs, workspace_intents};
 
 const fn drive_read(app: &LiveApp) -> &DrivePage {
@@ -123,10 +124,10 @@ pub(super) fn width(app: &LiveApp) -> f32 {
 #[must_use]
 pub fn drive_list(app: &LiveApp, t: &'static Tokens, size: SizeClass, layer: &mut Vec<El>) -> El {
     let page = browser::page(app, width(app));
-    let none = |_: &RowRef| None;
+    let thumb = |row: &RowRef| super::desks::thumb(app, row);
     let input = BrowserInput {
         rename: &app.drive.ui.browser.rename,
-        thumb: &none,
+        thumb: &thumb,
     };
     let browser = drive_browser(t, (&page, &input), BROWSER_HOST, size, layer);
     col()
@@ -143,18 +144,6 @@ pub fn drive_list(app: &LiveApp, t: &'static Tokens, size: SizeClass, layer: &mu
         ))
 }
 
-fn people(app: &LiveApp) -> Vec<Person> {
-    app.drive
-        .actions
-        .found
-        .iter()
-        .map(|p| Person {
-            id: p.user_id.to_string(),
-            name: p.name.clone().unwrap_or_else(|| p.user_id.to_string()),
-        })
-        .collect()
-}
-
 pub(super) fn head(
     app: &LiveApp,
     t: &'static Tokens,
@@ -163,7 +152,7 @@ pub(super) fn head(
     layer: &mut Vec<El>,
 ) -> El {
     let panel = share::panel(app, id, name);
-    let found = people(app);
+    let found = workspace::found(app);
     let zones = [app.drive.ui.share.expiry.zone.as_str()];
     let fields = ShareFields {
         invite: &app.drive.ui.share.invite,
@@ -201,9 +190,7 @@ fn live(app: &LiveApp, t: &'static Tokens, (id, name): (&DocumentId, &str), size
             .unwrap_or_default(),
         servers: Vec::new(),
         prompt: None,
-        // Why: the web pane needs the `webview` feature, which this build
-        // leaves off.
-        frame: LiveFrame::Unavailable,
+        frame: super::live_frame(app.drive.ui.live_slot.view()),
     };
     live_page(t, &page, (size, keys::live))
 }
@@ -253,12 +240,19 @@ pub(super) fn sheet(
     if face(app, id) == DocFace::Live {
         return live(app, t, (id, name), size);
     }
+    if let Some(page) = super::desks::draw(app, t, (id, size), layer) {
+        return page;
+    }
     let mut doc = document(app, id, name);
     if centre {
         doc.panes.drawer = super::super::super::work::centre::side_shown(app);
-        return drive_workspace_centre(t, &doc, parts(app, size), WORKSPACE_HOST, layer);
     }
-    drive_workspace(t, &doc, parts(app, size), WORKSPACE_HOST, layer)
+    let (parts, host) = (parts(app, size), WORKSPACE_HOST);
+    match edit::editing(app, t, (id, size), layer) {
+        Some(e) => drive_workspace_editing(t, &doc, (parts, !centre), host, (e, layer)),
+        None if centre => drive_workspace_centre(t, &doc, parts, host, layer),
+        None => drive_workspace(t, &doc, parts, host, layer),
+    }
 }
 
 // Why: the open document under its tabs and Share, with the changes waiting

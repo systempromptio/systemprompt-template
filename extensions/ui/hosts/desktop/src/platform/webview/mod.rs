@@ -15,6 +15,7 @@ pub mod driver;
 pub mod pane;
 pub mod policy;
 pub mod report;
+pub mod slot;
 #[cfg(feature = "webview")]
 pub mod wry_driver;
 
@@ -22,5 +23,7 @@ pub mod wry_driver;
 mod driver_tests;
 #[cfg(test)]
 mod fake;
+#[cfg(test)]
+mod slot_tests;
 #[cfg(test)]
 mod tests;

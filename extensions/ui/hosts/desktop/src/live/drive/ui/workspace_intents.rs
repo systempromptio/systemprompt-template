@@ -137,7 +137,18 @@ fn go_to(app: &mut LiveApp, row: &RowRef) {
     app.drive.ui.workspace.reading = outline.iter().position(|h| &h.id == row);
 }
 
+// Why: an open PDF steps through its rendered pages; the count bounds it.
 fn page(app: &mut LiveApp, later: bool) {
+    if app.drive.ui.pdf.source().is_some() {
+        let pdf = &mut app.drive.ui.pdf;
+        let jobs = if later {
+            pdf.next_page()
+        } else {
+            pdf.previous_page()
+        };
+        super::desks::pdf_jobs(app, jobs);
+        return;
+    }
     let ui = &mut app.drive.ui.workspace;
     ui.page = if later {
         ui.page.saturating_add(1)

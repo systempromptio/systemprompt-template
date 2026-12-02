@@ -7,6 +7,7 @@
 //! one, and a block the editor minted keeps its minted key.
 
 mod convert;
+mod cursor;
 mod ops;
 
 use std::cell::RefCell;

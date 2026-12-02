@@ -27,10 +27,15 @@ use crate::owned_thread::{OwnedThread, StopSignal};
 // Why: the Drive destination's actions sit here, apart from the driven copy.
 pub mod actions;
 mod command;
+// Why: the open text document edited in place over the collab routes.
+pub mod edit;
 // Why: the browser, workspace, share panel and tabs joined to the window.
 mod part_list;
 mod parts;
 mod row_keys;
+// Why: a workbook and a deck opened live, joined to the sheet and deck views.
+pub mod sheet;
+pub mod slides;
 pub mod ui;
 
 pub use command::keys_of;

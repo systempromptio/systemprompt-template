@@ -4,14 +4,29 @@
 
 use systemprompt_ui_components::locale::{Catalogue, Locale};
 
-use super::WorkspaceIntent;
 use super::words::WorkspaceWords as W;
+use super::{DocModeIntent, WorkspaceIntent};
 use crate::transcript::{Binding, IntoMake, Make, chord, palette};
 
 impl IntoMake<Self> for WorkspaceIntent {
     fn into_make(self) -> Make<Self> {
         Make::Plain(self)
     }
+}
+
+impl IntoMake<Self> for DocModeIntent {
+    fn into_make(self) -> Make<Self> {
+        Make::Plain(self)
+    }
+}
+
+#[must_use]
+pub fn doc_mode_bindings(locale: Locale) -> Vec<Binding<DocModeIntent>> {
+    vec![
+        chord(DocModeIntent::Edit, "Mod+Alt+E"),
+        palette(DocModeIntent::Edit, W::CmdEdit.text(locale)),
+        palette(DocModeIntent::Read, W::CmdRead.text(locale)),
+    ]
 }
 
 #[must_use]

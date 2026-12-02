@@ -10,11 +10,13 @@
 mod browser;
 mod browser_intents;
 mod centre;
+mod desks;
 mod draw;
 mod keys;
 mod run;
 mod share;
 mod share_links;
+mod slots;
 mod tabs;
 mod watch;
 mod workspace;
@@ -40,9 +42,11 @@ use systemprompt_ui_views::transcript::RowRef;
 use super::super::LiveApp;
 
 pub use centre::{document_centre, document_side};
+pub use desks::{Desks, follow as follow_desks};
 pub use draw::{document_body, drive_list};
 pub use keys::page_key;
 pub use run::{DriveUiEffect, DriveUiEvent, on_event, run};
+pub use slots::{live_frame, pdf_body, thumb_key, thumb_slot};
 pub use tabs::opened;
 pub use watch::{answered, focused, follow, hinted};
 
@@ -153,6 +157,14 @@ pub struct DriveUi {
     pub workspace: WorkspaceUi,
     pub share: ShareUi,
     pub tabs: DocTabs,
+    // Why: the open text document's editor and live edit session.
+    pub edit: super::edit::DocEdit,
+    // Why: the open workbook or deck, and the open PDF's pages, the
+    // browser's thumbnails and the live page's web pane.
+    pub desks: Desks,
+    pub pdf: crate::platform::pdf::pages::PdfPages,
+    pub thumbs: crate::platform::thumbs::Thumbs,
+    pub live_slot: crate::platform::webview::slot::LiveSlot,
     // Why: whether this window counts as one watcher of the Drive now.
     pub watching: bool,
     pub watch_round: u64,

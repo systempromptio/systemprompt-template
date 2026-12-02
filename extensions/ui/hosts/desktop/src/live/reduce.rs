@@ -27,6 +27,7 @@ impl LiveApp {
             Event::Drive(heard) => self.on_drive(heard),
             Event::DriveAction(answer) => super::drive::ui::answered(self, answer),
             Event::DriveUi(heard) => super::drive::ui::on_event(self, &heard),
+            Event::DriveEdit(heard) => super::drive::edit::on_event(self, heard),
             Event::Rules(heard) => self.on_rules(heard),
             Event::Servers(heard) => self.on_servers(heard),
             Event::Catalog(heard) => self.on_catalog(heard),
