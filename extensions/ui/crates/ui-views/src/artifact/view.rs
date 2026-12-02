@@ -5,11 +5,11 @@ use systemprompt_ui_components::button::{ButtonKind, ButtonProps, ButtonSize};
 use systemprompt_ui_components::form::FormDraft;
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::Tokens;
-use systemprompt_ui_components::theme::rune::{El, ScrollSpec, col, el, row};
+use systemprompt_ui_components::theme::rune::{El, KeyEvent, ScrollSpec, Tx, col, el, row};
 use systemprompt_ui_components::typography;
 
 use super::model::{ArtifactKind, ArtifactView};
-use super::{ArtifactHost, ArtifactIntent, body, strings};
+use super::{ArtifactHost, ArtifactIntent, body, keys, strings};
 
 pub const ARTIFACT_KEY: &str = "artifact";
 pub const SUBMIT_KEY: &str = "artifact-submit";
@@ -42,8 +42,12 @@ pub fn artifact<S: 'static>(
         .px(s.md)
         .pb(s.md)
         .child(body::body(t, view, draft, layer, host));
+    let shown = view.clone();
     col()
         .key(ARTIFACT_KEY)
+        .on_key(move |state: &mut S, ev: &KeyEvent, tx: &mut Tx| {
+            keys::on_key(state, ev, tx, &shown, host)
+        })
         .role("region")
         .label(view.title.clone())
         .description(strings::PANE)

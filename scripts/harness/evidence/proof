@@ -4,7 +4,8 @@
 #
 # Writes evidence/proof-<UTC timestamp>/ (untracked, nothing uploaded):
 #   results.tsv, results.md  one row per check: kind, item, status (pass, fail,
-#                            n/a), detail; every missing capture, failed
+#                            n/a), detail (a state with no picture by design
+#                            passes or fails with the tree gate, and says so); every missing capture, failed
 #                            segment or failed check is a fail (red) row
 #   summary.tsv, meta.txt    in run's shape, so index.sh writes index.html
 #   tour/<state>/            each state's PNGs and element trees (Rune --snap
@@ -322,8 +323,17 @@ if [ "$tour" -eq 1 ]; then
             [ -n "$id" ] || continue
             n=$((n + 1))
             if grep -q "ui-tour: $id has no picture" "$out/logs/states-pixels.log" 2>/dev/null; then
-                row tour "$id" n/a "reached only in process; the tree gate checks it"
-                printf '%s|%s|light|skipped||in process only\n' "$n" "$id" >>"$out/screenshots/tour.tsv"
+                # Why: the state follows the instance's answer to a key press,
+                # which a window has no instance to give, so it has no picture by
+                # design; the in-process tree gate is its check and its row
+                # carries that gate's outcome.
+                plain="no picture by design: it follows the instance's answer to a key press, which a window cannot replay; checked by the in-process tree gate (states-check)"
+                if grep -q '^states-check|passed|' "$summary"; then
+                    row tour "$id" pass "$plain, which passed"
+                else
+                    row tour "$id" fail "$plain, which failed"
+                fi
+                printf '%s|%s|light|tree gate||%s\n' "$n" "$id" "$plain" >>"$out/screenshots/tour.tsv"
                 continue
             fi
             mkdir -p "$out/tour/$id"

@@ -8,12 +8,14 @@
 
 mod bindings;
 mod body;
+mod keys;
 mod model;
 mod strings;
 mod view;
 
 pub use bindings::artifact_bindings;
 pub use body::submission;
+pub use keys::{COPY_TABLE_CHORD, SUBMIT_CHORD};
 pub use model::{
     ArtifactBody, ArtifactKind, ArtifactView, Cell, ChartKind, FieldKind, FormField,
     FormSubmission, FormValue, ListItem, Point, Series, TableColumn,

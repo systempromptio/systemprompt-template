@@ -27,6 +27,10 @@ use crate::theme::rune::{Anim, Color, Drag, El, Phase, Transition, col, el};
 // systemprompt brand's body size.
 const MEASURE: f32 = 23.0;
 
+pub const PANEL: &str = "-drawer";
+
+pub const SCRIM: &str = "-scrim";
+
 /// Which window edge the drawer comes from.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Hash)]
 pub enum DrawerSide {
@@ -198,7 +202,7 @@ impl<S: 'static> Drawer<S> {
             .dim
             .map_or((k.c.scrim, f), |scrim| (scrim, motion::dim_level(t, f)));
         let scrim = el()
-            .key(format!("{}-scrim", self.key))
+            .key(format!("{}{SCRIM}", self.key))
             .absolute(s.none, s.none)
             .w_full()
             .h_full()
@@ -221,7 +225,7 @@ impl<S: 'static> Drawer<S> {
             DrawerSide::Trailing => [s.none, s.none, s.none, hairline(t)],
         };
         let mut panel = col()
-            .key(format!("{}-drawer", self.key))
+            .key(format!("{}{PANEL}", self.key))
             .w(width)
             .h_full()
             .padding(s.md)

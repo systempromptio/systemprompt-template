@@ -71,7 +71,7 @@ pub(super) fn body<S: 'static>(
     }
 }
 
-fn form_words() -> FormWords {
+pub(super) fn form_words() -> FormWords {
     FormWords {
         submit: strings::SUBMIT.to_owned(),
         required: strings::REQUIRED.to_owned(),
@@ -123,7 +123,7 @@ fn words(cell: &Cell) -> String {
     }
 }
 
-fn cell(value: FieldValue) -> Cell {
+pub(super) fn cell(value: FieldValue) -> Cell {
     match value {
         FieldValue::Text(words) => Cell::Text(words),
         FieldValue::Number(n) => Cell::Number(n),
@@ -166,7 +166,7 @@ fn line(s: &Series) -> ChartSeries {
     }
 }
 
-fn field(f: &FormField) -> form::FormField {
+pub(super) fn field(f: &FormField) -> form::FormField {
     form::FormField {
         key: f.key.clone(),
         label: f.label.clone(),

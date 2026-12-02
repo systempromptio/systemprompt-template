@@ -15,7 +15,7 @@ use systemprompt_ui_views::components::theme::rune::{App, Titlebar};
 use super::desktop_entry::{self, DesktopEntry, EntryError, HandlerDecision, XDG_MIME};
 use super::{Identity, icon};
 
-pub(super) fn icon_resource() {}
+pub(super) const fn icon_resource() {}
 
 // Why: Registration reads and writes files and may start `xdg-mime`, so it runs
 // beside the launch instead of in front of the first frame.
@@ -117,7 +117,7 @@ fn claim_scheme(entry: &DesktopEntry<'_>) {
             Err(error) => tracing::warn!(%error, "xdg-mime did not run"),
         },
         HandlerDecision::OtherHandler => {
-            tracing::info!("another application handles the link scheme")
+            tracing::info!("another application handles the link scheme");
         },
         HandlerDecision::AlreadyHandler | HandlerDecision::Unknown => {},
     }

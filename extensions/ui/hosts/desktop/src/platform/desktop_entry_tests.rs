@@ -4,7 +4,7 @@
 use std::ffi::OsStr;
 use std::path::{Path, PathBuf};
 
-use systemprompt_harness_brand::{Brand, Channel};
+use systemprompt_harness_brand::{Brand, Channel, Identity};
 
 use super::*;
 
@@ -22,8 +22,8 @@ fn line<'a>(text: &'a str, key: &str) -> Option<&'a str> {
         .find_map(|line| line.strip_prefix(key)?.strip_prefix('='))
 }
 
-fn os(value: &str) -> Option<&OsStr> {
-    Some(OsStr::new(value))
+fn os(value: &str) -> &OsStr {
+    OsStr::new(value)
 }
 
 fn chosen(
@@ -63,8 +63,8 @@ fn entry_names_the_app_its_scheme_and_its_window_class() {
 
 #[test]
 fn every_build_renders_its_own_identity() {
-    for (brand, channel) in systemprompt_harness_brand::Identity::ALL {
-        let identity = systemprompt_harness_brand::Identity::of(brand, channel);
+    for (brand, channel) in Identity::ALL {
+        let identity = Identity::of(brand, channel);
         let entry = DesktopEntry::of(identity, "/opt/my app/harness");
         assert!(entry.validate().is_ok());
         let text = entry.render();
@@ -75,11 +75,8 @@ fn every_build_renders_its_own_identity() {
             Some(format!("x-scheme-handler/{};", identity.scheme()))
         );
     }
-    let dev = DesktopEntry::of(
-        systemprompt_harness_brand::Identity::of(Brand::Systemprompt, Channel::Dev),
-        "/x",
-    );
-    assert!(dev.app_id.ends_with(".dev"));
+    let dev = DesktopEntry::of(Identity::of(Brand::Systemprompt, Channel::Dev), "/x");
+    assert_eq!(dev.app_id.rsplit('.').next(), Some("dev"));
 }
 
 #[test]
@@ -172,24 +169,30 @@ fn the_scheme_is_claimed_only_when_no_handler_is_set() {
 fn the_image_is_named_when_the_executable_runs_from_it() -> Result<(), EntryError> {
     let path = chosen(
         MOUNTED,
-        os("/home/u/Harness.AppImage"),
-        os("/tmp/.mount_harnessX"),
+        Some(os("/home/u/Harness.AppImage")),
+        Some(os("/tmp/.mount_harnessX")),
     )?;
     assert_eq!(path, Path::new("/home/u/Harness.AppImage"));
     let other = chosen(
         "/opt/harness/bin/harness",
-        os("/home/u/Other.AppImage"),
-        os("/tmp/.mount_otherY"),
+        Some(os("/home/u/Other.AppImage")),
+        Some(os("/tmp/.mount_otherY")),
     )?;
     assert_eq!(other, Path::new("/opt/harness/bin/harness"));
     for (image, dir) in [
-        (os(""), os("/tmp/.mount_harnessX")),
-        (os("Harness.AppImage"), os("/tmp/.mount_harnessX")),
-        (os("/home/u/Harness.AppImage"), os("")),
-        (os("/home/u/Harness.AppImage"), os("/")),
-        (os("/home/u/Harness.AppImage"), os("tmp/.mount_harnessX")),
-        (os("/home/u/Harness.AppImage"), None),
-        (None, os("/tmp/.mount_harnessX")),
+        (Some(os("")), Some(os("/tmp/.mount_harnessX"))),
+        (
+            Some(os("Harness.AppImage")),
+            Some(os("/tmp/.mount_harnessX")),
+        ),
+        (Some(os("/home/u/Harness.AppImage")), Some(os(""))),
+        (Some(os("/home/u/Harness.AppImage")), Some(os("/"))),
+        (
+            Some(os("/home/u/Harness.AppImage")),
+            Some(os("tmp/.mount_harnessX")),
+        ),
+        (Some(os("/home/u/Harness.AppImage")), None),
+        (None, Some(os("/tmp/.mount_harnessX"))),
         (None, None),
     ] {
         assert_eq!(chosen(MOUNTED, image, dir)?, Path::new(MOUNTED));
@@ -210,9 +213,9 @@ fn system_data_directories_default_and_drop_relative_entries() {
         PathBuf::from("/usr/share"),
     ];
     assert_eq!(system_data_dirs(None), default);
-    assert_eq!(system_data_dirs(os("")), default);
+    assert_eq!(system_data_dirs(Some(os(""))), default);
     assert_eq!(
-        system_data_dirs(os("/opt/share:relative::/usr/share")),
+        system_data_dirs(Some(os("/opt/share:relative::/usr/share"))),
         [PathBuf::from("/opt/share"), PathBuf::from("/usr/share")]
     );
 }

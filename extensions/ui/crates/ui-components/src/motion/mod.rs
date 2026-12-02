@@ -36,17 +36,26 @@ pub use finger::{
 };
 
 use crate::theme::Tokens;
-use crate::theme::rune::{Anim, Beat, Curve, El, LoopSpec, Sequence, Spring, Transition, row};
+use crate::theme::rune::{
+    Anim, Beat, Blend, Curve, Easing, El, LoopSpec, Sequence, Spring, Transition, row,
+};
 
 fn enter(t: &Tokens, seconds: f32) -> Anim {
     Anim::from(Curve::tween(seconds, t.motion.decelerate))
 }
 
-// Why: a fade out eases out over `fast`: on Fluent's accelerate curve a
-// fade is still two thirds opaque on its last drawn frame and reads as a
-// cut, so `accelerate` is kept for travel out, which no surface uses.
+// Why: Rune draws its last frame of a fade before the token ends, so the
+// accelerate curve and linear leave it visibly opaque (a cut) and Fluent's
+// decelerate clears it too early; the cubic ease-out stays in sight for the
+// token and is nearly clear on that frame. An exit merges from where an
+// interrupted entrance got to, so it runs the whole token.
+const EASE_OUT_CUBIC: Easing = Easing::cubic(0.33, 1.0, 0.68, 1.0);
+
 fn leave(t: &Tokens) -> Anim {
-    Anim::from(Curve::tween(t.motion.fast, t.motion.decelerate))
+    Anim {
+        blend: Blend::Merge,
+        ..Anim::from(Curve::tween(t.motion.fast, EASE_OUT_CUBIC))
+    }
 }
 
 // Why: hover and press are a colour change over Fluent's `fast`, never a

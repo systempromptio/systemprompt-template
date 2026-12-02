@@ -1,6 +1,8 @@
 //! The watch on hand-built frames: loops, staggers and timed changes.
 
-use super::timing::{Way, on_token, tokens};
+use super::timing::{
+    Timed, Way, drawer_spring, off_token, on_spring, on_token, spring_frames, tokens,
+};
 use super::*;
 
 fn seen(path: &str, opacity: f32, looping: bool) -> Seen {
@@ -12,6 +14,7 @@ fn seen(path: &str, opacity: f32, looping: bool) -> Seen {
         looping,
         phase: None,
         exiting: false,
+        bound: false,
     }
 }
 
@@ -190,4 +193,102 @@ fn a_flight_onto_a_session_or_an_instance_is_connected() {
     assert!(lands_connected("session:header:s1"));
     assert!(lands_connected("instance:head:example.com"));
     assert!(!lands_connected("signin-heading"));
+}
+
+// Why: a close shown when the pointer or focus reaches its row, 90 frames
+// after the row mounted, as the open-session row draws it.
+fn reveal(bound: bool, close: f32) -> Vec<Seen> {
+    vec![
+        seen("title", 1.0, false),
+        Seen {
+            bound,
+            ..seen("close", close, false)
+        },
+    ]
+}
+
+#[test]
+fn a_control_revealed_by_hover_or_focus_is_not_a_stagger() {
+    let mut frames: Vec<Vec<Seen>> = (0..90).map(|_| reveal(false, 0.0)).collect();
+    frames.push(reveal(true, 1.0));
+    assert_eq!(run(&frames), Vec::<String>::new());
+}
+
+#[test]
+fn a_late_entrance_with_no_hover_or_focus_on_it_is_still_a_stagger() {
+    let mut frames: Vec<Vec<Seen>> = (0..90).map(|_| reveal(false, 0.0)).collect();
+    frames.push(reveal(false, 1.0));
+    assert_eq!(run(&frames).len(), 1);
+    let fading: Vec<Vec<Seen>> = (0..=40u8)
+        .map(|i| reveal(false, f32::from(i) / 40.0))
+        .collect();
+    assert_eq!(
+        run(&fading).len(),
+        1,
+        "a slow staggered fade past the bound"
+    );
+}
+
+#[test]
+fn a_drawer_on_its_spring_passes_and_on_an_arbitrary_duration_fails() {
+    let spring = drawer_spring();
+    let settle = spring_frames(spring);
+    assert!(on_spring(settle, Way::Enter, spring));
+    assert!(
+        on_spring(settle * 3, Way::Enter, spring),
+        "a drag holds the panel longer"
+    );
+    assert!(!on_spring(settle / 2, Way::Enter, spring));
+    assert!(
+        on_spring(settle / 2, Way::Exit, spring),
+        "closed part way open"
+    );
+    assert!(!on_spring(settle * 3, Way::Exit, spring));
+    let mut on_drawer = BTreeSet::new();
+    on_drawer.insert("row/nav-drawer".to_owned());
+    let timed = |frames| Timed {
+        path: "row/nav-drawer".to_owned(),
+        way: Way::Enter,
+        frames,
+    };
+    let t = tokens();
+    assert_eq!(
+        off_token(&[timed(settle)], &t, &on_drawer, spring),
+        Vec::<String>::new()
+    );
+    assert_eq!(off_token(&[timed(9)], &t, &on_drawer, spring).len(), 1);
+    assert_eq!(
+        off_token(&[timed(settle)], &t, &BTreeSet::new(), spring).len(),
+        1,
+        "an element not keyed as a drawer is held to the fade tokens"
+    );
+}
+
+#[test]
+fn only_a_drag_held_drawer_arrival_is_left_out_under_reduced_motion() {
+    let spring = drawer_spring();
+    let settle = spring_frames(spring);
+    let mut on_drawer = BTreeSet::new();
+    on_drawer.insert("row/nav-drawer".to_owned());
+    let at = |frames, way| Timed {
+        path: "row/nav-drawer".to_owned(),
+        way,
+        frames,
+    };
+    assert!(timing::held(
+        &at(settle * 3, Way::Enter),
+        &on_drawer,
+        spring
+    ));
+    assert!(!timing::held(&at(settle, Way::Enter), &on_drawer, spring));
+    assert!(!timing::held(
+        &at(settle * 3, Way::Exit),
+        &on_drawer,
+        spring
+    ));
+    assert!(!timing::held(
+        &at(settle * 3, Way::Enter),
+        &BTreeSet::new(),
+        spring
+    ));
 }

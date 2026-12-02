@@ -1,0 +1,107 @@
+//! The artifact table's rows on hand-built panes: each applies to its kind
+//! only, a submit checks the fields, and a clear empties the focused field.
+
+use systemprompt_ui_components::form::FormDraft;
+use systemprompt_ui_components::theme::rune::Chord;
+
+use super::super::model::{
+    ArtifactBody, ArtifactView, Cell, FieldKind, FormField, FormSubmission, FormValue,
+};
+use super::super::submission;
+use super::{ArtifactIntent, ArtifactPane, artifact_keys};
+
+fn field(key: &str, kind: FieldKind, required: bool) -> FormField {
+    FormField {
+        key: key.to_owned(),
+        label: key.to_owned(),
+        kind,
+        required,
+        placeholder: None,
+    }
+}
+
+fn view(body: ArtifactBody) -> ArtifactView {
+    ArtifactView {
+        id: "art-1".to_owned(),
+        title: "Trip".to_owned(),
+        version: 2,
+        body,
+    }
+}
+
+fn form() -> ArtifactView {
+    view(ArtifactBody::Form {
+        fields: vec![
+            field("city", FieldKind::Text, true),
+            field(
+                "mode",
+                FieldKind::Select {
+                    options: vec!["Train".to_owned()],
+                },
+                false,
+            ),
+        ],
+        submit_label: None,
+    })
+}
+
+fn table() -> ArtifactView {
+    view(ArtifactBody::Table {
+        columns: Vec::new(),
+        rows: Vec::new(),
+    })
+}
+
+fn pane<'a>(view: &'a ArtifactView, draft: &'a mut FormDraft) -> ArtifactPane<'a> {
+    ArtifactPane { view, draft }
+}
+
+#[test]
+fn every_row_is_a_chord_the_keymap_parses() {
+    for row in artifact_keys() {
+        assert!(Chord::parse(row.keys).is_ok(), "{} parses", row.keys);
+    }
+}
+
+#[test]
+fn copy_applies_to_a_table_only() {
+    let (t, f) = (table(), form());
+    let mut draft = FormDraft::default();
+    assert_eq!(
+        ArtifactIntent::copy_table(&mut pane(&t, &mut draft)),
+        Some(ArtifactIntent::CopyTable)
+    );
+    assert_eq!(ArtifactIntent::copy_table(&mut pane(&f, &mut draft)), None);
+}
+
+#[test]
+fn a_submit_by_key_applies_to_a_form_and_the_host_checks_its_fields() {
+    let f = form();
+    let mut draft = FormDraft::default();
+    assert_eq!(
+        ArtifactIntent::submit(&mut pane(&f, &mut draft)),
+        Some(ArtifactIntent::Submit)
+    );
+    assert_eq!(submission(&f, &mut draft), None);
+    assert!(draft.error("city").is_some(), "the required field says so");
+    draft.set_text("city", "Lisbon");
+    assert_eq!(
+        submission(&f, &mut draft),
+        Some(FormSubmission {
+            artifact_id: "art-1".to_owned().into(),
+            version: 2,
+            values: vec![
+                FormValue {
+                    key: "city".to_owned(),
+                    value: Cell::Text("Lisbon".to_owned()),
+                },
+                FormValue {
+                    key: "mode".to_owned(),
+                    value: Cell::Empty,
+                },
+            ],
+        })
+    );
+    let t = table();
+    assert_eq!(ArtifactIntent::submit(&mut pane(&t, &mut draft)), None);
+}

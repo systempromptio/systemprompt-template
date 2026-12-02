@@ -204,7 +204,10 @@ fn list<S: 'static>(
     // itself, before the scroll bar wraps it, so rows fade into the foot's
     // hairline rather than being cut there. ScrollArea has no fade option yet.
     let s = &t.layout.space;
-    let style = ScrollBarStyle::native(t.colors.scrollbar_thumb, t.colors.scrollbar_thumb_hover);
+    // Why: the bar lies over the list's own end edge, inside the sidebar,
+    // rather than in a gutter beside it, which the sidebar's edge would clip.
+    let style =
+        ScrollBarStyle::native(t.colors.scrollbar_thumb, t.colors.scrollbar_thumb_hover).inside();
     let outdated = more
         .stale
         .as_ref()

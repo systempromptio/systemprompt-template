@@ -15,6 +15,7 @@
 use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet};
 
+use systemprompt_ui_components::drawer;
 use systemprompt_ui_components::environment::{self, Environment};
 use systemprompt_ui_components::theme::rune::Runtime;
 
@@ -48,6 +49,8 @@ struct Watch {
     entered: BTreeMap<String, usize>,
     last: BTreeMap<String, usize>,
     looped: BTreeSet<String>,
+    revealed: BTreeSet<String>,
+    on_drawer: BTreeSet<String>,
     matched: Vec<String>,
     connected: Vec<String>,
     phase: BTreeMap<String, f64>,
@@ -65,6 +68,7 @@ struct Seen {
     looping: bool,
     phase: Option<f64>,
     exiting: bool,
+    bound: bool,
 }
 
 thread_local! {
@@ -99,6 +103,12 @@ pub fn reset() {
 pub fn observe<S: 'static>(rt: &Runtime<S>) {
     let all = rt.elements();
     let handovers = rt.matched_handovers();
+    let bound: Vec<bool> = (0..all.len())
+        .map(|i| {
+            std::iter::successors(Some(i), |&j| all[j].parent)
+                .any(|j| all[j].hover > 0.0 || all[j].focused || all[j].item_selected)
+        })
+        .collect();
     let seen: Vec<Seen> = all
         .iter()
         .enumerate()
@@ -111,6 +121,7 @@ pub fn observe<S: 'static>(rt: &Runtime<S>) {
                 .any(|j| all[j].loop_phase.is_some()),
             phase: e.loop_phase,
             exiting: e.exiting,
+            bound: bound[i],
         })
         .collect();
     let reduced = rt.system_reduced_motion();
@@ -141,6 +152,23 @@ pub fn observe<S: 'static>(rt: &Runtime<S>) {
 fn record(w: &mut Watch, seen: &[Seen]) {
     w.frame += 1;
     let frame = w.frame;
+    // Why: a drawer's panel, what it holds (which lands at once inside it, so
+    // its opacity is the panel's) and the drawer's own scrim (its level
+    // follows the panel's open fraction) all move with the drawer.
+    let drawers: Vec<&str> = seen
+        .iter()
+        .filter_map(|e| e.key.as_deref()?.strip_suffix(drawer::PANEL))
+        .collect();
+    for e in seen {
+        let own = e.key.as_deref().is_some_and(|k| {
+            k.strip_suffix(drawer::PANEL)
+                .or_else(|| k.strip_suffix(drawer::SCRIM))
+                .is_some_and(|prefix| drawers.contains(&prefix))
+        });
+        if own || w.on_drawer.contains(&e.parent) {
+            w.on_drawer.insert(e.path.clone());
+        }
+    }
     for e in seen.iter().filter(|e| e.exiting) {
         if !e.looping {
             w.fades.leaving(&e.path, frame);
@@ -169,10 +197,20 @@ fn record(w: &mut Watch, seen: &[Seen]) {
         if back.is_none_or(|was| was + 1 != frame) {
             w.mounted.insert(e.path.clone(), (frame, e.parent.clone()));
             w.entered.remove(&e.path);
+            w.revealed.remove(&e.path);
             w.fades.mounted(&e.path);
         }
-        if e.opacity >= ENTERED {
-            w.entered.entry(e.path.clone()).or_insert(frame);
+        if e.opacity >= ENTERED && !w.entered.contains_key(&e.path) {
+            w.entered.insert(e.path.clone(), frame);
+            // Why: a control shown only while the pointer or focus is on
+            // its row, or the row is selected (a close on hover), was
+            // mounted with its siblings and shows on a later frame because
+            // of that state, not because it entered late; it is not a
+            // stagger.
+            let mount = w.mounted.get(&e.path).map(|(at, _)| *at);
+            if e.bound && mount.is_some_and(|at| at < frame) {
+                w.revealed.insert(e.path.clone());
+            }
         }
         if !e.looping {
             w.fades.opacity(&e.path, e.opacity, frame);
@@ -185,7 +223,7 @@ fn record(w: &mut Watch, seen: &[Seen]) {
 fn spreads(w: &Watch) -> Vec<(String, usize)> {
     let mut groups: BTreeMap<(&str, usize), Vec<usize>> = BTreeMap::new();
     for (path, (mount, parent)) in &w.mounted {
-        if w.looped.contains(path) {
+        if w.looped.contains(path) || w.revealed.contains(path) {
             continue;
         }
         if let Some(&entered) = w.entered.get(path) {
@@ -244,8 +282,12 @@ pub fn take() -> Witness {
             connected: w.connected.clone(),
             staggered: staggered(&w),
             staggers: staggers(&w),
-            off_token: timing::off_token(&timed, &tokens),
-            timed: timed.iter().map(timing::describe).collect(),
+            off_token: timing::off_token(&timed, &tokens, &w.on_drawer, timing::drawer_spring()),
+            timed: timed
+                .iter()
+                .filter(|t| !timing::held(t, &w.on_drawer, timing::drawer_spring()))
+                .map(timing::describe)
+                .collect(),
             looping: looping(&w),
             reduced: w.reduced,
             effects: w.env.effects,

@@ -7,7 +7,9 @@
 use crate::popover::Placement;
 use crate::theme::Tokens;
 use crate::theme::rune::{El, Icon};
-use crate::theme::rune_kit::{Menu as KitMenu, MenuEntry as KitMenuEntry, MenuItem as KitMenuItem};
+use crate::theme::rune_kit::{
+    Menu as KitMenu, MenuEntry as KitMenuEntry, MenuItem as KitMenuItem, PopupRowMetrics,
+};
 
 type Attach<T> = Box<dyn FnOnce(T) -> T>;
 
@@ -200,6 +202,7 @@ pub struct Menu {
     entries: Vec<MenuEntry>,
     open: bool,
     placement: Placement,
+    row: Option<f32>,
     close: Option<Attach<KitMenu>>,
 }
 
@@ -212,6 +215,7 @@ impl Menu {
             entries: Vec::new(),
             open: false,
             placement: Placement::BottomStart,
+            row: None,
             close: None,
         }
     }
@@ -240,6 +244,14 @@ impl Menu {
         self
     }
 
+    // Why: on a touch size class a row is a touch target, so the caller
+    // passes its hit height and every row is at least that tall.
+    #[must_use]
+    pub const fn row_height(mut self, height: Option<f32>) -> Self {
+        self.row = height;
+        self
+    }
+
     #[must_use]
     pub fn on_close<S: 'static>(mut self, f: impl Fn(&mut S) + 'static) -> Self {
         self.close = Some(Box::new(move |m: KitMenu| m.on_close(f)));
@@ -263,7 +275,19 @@ impl Menu {
             menu = close(menu);
         }
         let from = layer.len();
-        let trigger = menu.build(&t.kit, layer);
+        let trigger = match self.row {
+            Some(height) => {
+                let mut kit = t.kit.clone();
+                let mut row = kit.metrics.popup_row.unwrap_or(PopupRowMetrics {
+                    height,
+                    radius: t.layout.control_radius,
+                });
+                row.height = row.height.max(height);
+                kit.metrics.popup_row = Some(row);
+                menu.build(&kit, layer)
+            },
+            None => menu.build(&t.kit, layer),
+        };
         crate::popover::fade_from(t, layer, from);
         trigger
     }
