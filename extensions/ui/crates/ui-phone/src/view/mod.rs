@@ -27,6 +27,7 @@ use systemprompt_ui_components::theme::{Tokens, current};
 pub use chrome::{
     BACK_KEY, CONNECTION_DOT_KEY, HEADER_RULE_KEY, MARK_ALL_READ_KEY, PAGE_TITLE_KEY, TOGGLE_KEY,
 };
+pub(crate) use library::not_offered as library_not_offered;
 pub use shell::DRAWER_KEY;
 pub use stack::{KEYBOARD_LIFT_KEY, layer_key};
 

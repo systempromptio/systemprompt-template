@@ -30,6 +30,11 @@ pub(crate) fn reader_title(s: &PhoneState) -> String {
     )
 }
 
+// Why: what a request the phone's client has no call for answers.
+pub(crate) fn not_offered(s: &PhoneState) -> &'static str {
+    word(s, LibraryWords::NotOffered)
+}
+
 fn word(s: &PhoneState, key: LibraryWords) -> &'static str {
     key.text(s.locale)
 }

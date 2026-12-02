@@ -69,6 +69,7 @@ systemprompt_ui_components::catalogue_keys! {
         LinkCopied,
         LinkCopiedHint,
         PictureOf,
+        NotOffered,
     }
 }
 

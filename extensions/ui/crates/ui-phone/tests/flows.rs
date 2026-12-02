@@ -82,7 +82,7 @@ fn session() -> (ContextId, SessionScript) {
     (context, script)
 }
 
-fn phone(instance: &ScriptedInstance) -> (Runtime<PhoneState>, Arc<MemoryPlatform>) {
+pub(crate) fn phone(instance: &ScriptedInstance) -> (Runtime<PhoneState>, Arc<MemoryPlatform>) {
     systemprompt_ui_phone::entry::install_theme();
     let data = std::env::temp_dir().join(format!(
         "systemprompt-ui-phone-flows-{}-{}",
@@ -124,7 +124,7 @@ fn phone(instance: &ScriptedInstance) -> (Runtime<PhoneState>, Arc<MemoryPlatfor
     clippy::future_not_send,
     reason = "the test drives its runtime on one thread"
 )]
-async fn until(rt: &mut Runtime<PhoneState>, what: &str, done: impl Fn(&PhoneState) -> bool) {
+pub(crate) async fn until(rt: &mut Runtime<PhoneState>, what: &str, done: impl Fn(&PhoneState) -> bool) {
     for _ in 0..1000 {
         rt.frame(1.0 / 60.0);
         if done(&rt.state) {
@@ -166,7 +166,7 @@ fn browse(url: &str) -> String {
     clippy::future_not_send,
     reason = "the test drives its runtime on one thread"
 )]
-async fn sign_in(
+pub(crate) async fn sign_in(
     rt: &mut Runtime<PhoneState>,
     platform: &MemoryPlatform,
     instance: &ScriptedInstance,

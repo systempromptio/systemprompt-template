@@ -7,7 +7,7 @@ use std::mem::take;
 use chrono::Utc;
 use systemprompt_ui_components::theme::rune::{LiveRegion, Tx};
 
-use super::PhoneState;
+use super::{Intent, PhoneState};
 use crate::{bind, clock};
 
 impl PhoneState {
@@ -23,6 +23,10 @@ impl PhoneState {
                 bind::apply(self, update);
                 changed = true;
             }
+        }
+        if !self.library.outbox.is_empty() {
+            let asked = take(&mut self.library.outbox);
+            self.outbox.extend(asked.into_iter().map(Intent::Library));
         }
         if !self.outbox.is_empty() {
             let queued = take(&mut self.outbox);

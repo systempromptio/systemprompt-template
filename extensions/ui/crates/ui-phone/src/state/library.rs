@@ -198,14 +198,21 @@ impl PhoneState {
     // replaces the list, a later page (a cursor was sent) extends it, and
     // every new document asks for its picture.
     pub fn library_listed(&mut self, listing: Result<DriveListing, String>, extends: bool) {
-        let lib = &mut self.library;
         let listing = match listing {
             Ok(listing) => listing,
+            // Why: a failed read puts back the rows already shown, saying why.
+            Err(why) if !self.library.documents.is_empty() || !self.library.folders.is_empty() => {
+                self.library.load = Load::Ready;
+                self.announcements.push(why.clone());
+                self.notice = Some(why);
+                return;
+            },
             Err(why) => {
-                lib.load = Load::Failed(why);
+                self.library.load = Load::Failed(why);
                 return;
             },
         };
+        let lib = &mut self.library;
         if !extends {
             lib.folders.clear();
             lib.documents.clear();
@@ -282,17 +289,5 @@ impl PhoneState {
             .as_ref()
             .map_or_else(|why| Load::Failed(why.clone()), |_| Load::Ready);
         reader.access = access.ok();
-    }
-
-    pub const fn library_link_copied(&mut self) {
-        self.library.reader.copied = true;
-    }
-    pub fn library_upload(&mut self, name: Option<String>) {
-        let ended = name.is_none();
-        self.library.uploading = name;
-        if ended {
-            let intent = self.library.list(None);
-            self.library.outbox.push(intent);
-        }
     }
 }

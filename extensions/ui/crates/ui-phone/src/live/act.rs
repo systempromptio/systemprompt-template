@@ -159,6 +159,7 @@ async fn run(inner: &Arc<Inner>, intent: Intent) -> Result<(), MobileError> {
         | Intent::PauseSchedule(_)
         | Intent::ResumeSchedule(_)
         | Intent::RunScheduleNow(_)) => super::runs::act(inner, intent).await,
+        Intent::Library(intent) => super::library::run(inner, intent).await,
         intent => library(inner, intent).await,
     }
 }

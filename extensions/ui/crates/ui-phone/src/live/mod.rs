@@ -13,6 +13,7 @@
 mod act;
 mod browse;
 mod device;
+mod library;
 mod open;
 mod runs;
 mod sink;
@@ -32,6 +33,7 @@ use systemprompt_ui_components::theme::rune::Waker;
 
 use crate::platform::DevicePlatform;
 
+pub use library::{LibraryUnoffered, LibraryUpdate};
 pub(crate) use sink::Sink;
 
 /// One snapshot, or a failed call, on its way to the UI thread.
@@ -54,6 +56,7 @@ pub enum Update {
     Documents(DocumentListSnapshot),
     Document(Box<DocumentSnapshot>),
     Preferences(PreferencesSnapshot),
+    Library(LibraryUpdate),
     // Why: no sign-in can start on this device (no secure storage), and why.
     SignInUnavailable(String),
     // Why: the address was refused before any connection (plain HTTP).
@@ -83,6 +86,7 @@ pub(crate) struct Surfaces {
     document: Option<Arc<DocumentView>>,
     preferences: Option<Arc<Preferences>>,
     detail_watches: DetailWatches,
+    library: library::LibrarySurfaces,
     features_open: bool,
 }
 

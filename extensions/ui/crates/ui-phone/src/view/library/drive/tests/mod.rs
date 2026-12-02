@@ -396,7 +396,7 @@ fn the_share_pane_reads_access_and_copies_the_link() {
             .outbox
             .contains(&LibraryIntent::CopyLink(DocumentId::new("d1")))
     );
-    rt.state.library_link_copied();
+    rt.state.library.reader.copied = true;
     settle(&mut rt);
     assert!(words(&rt).contains("Enlace interno copiado"));
     assert!(find(&rt, "copy-link").rect[3] > 0.0);

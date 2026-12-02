@@ -88,6 +88,7 @@ pub enum Intent {
     ReopenComment(String),
     FilterHistory(Option<String>),
     MoreHistory,
+    Library(library::LibraryIntent),
 }
 
 /// The phone's whole state.

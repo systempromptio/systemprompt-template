@@ -6,6 +6,7 @@
 
 mod cadence;
 mod chat;
+mod drive;
 mod library;
 mod queue;
 mod schedules;
@@ -92,6 +93,7 @@ pub fn apply(s: &mut PhoneState, update: Update) {
             s.preferences = preferences(&snapshot);
             s.dark = s.preferences.theme.dark();
         },
+        Update::Library(update) => drive::apply(s, update),
         Update::SignInUnavailable(cause) => s.signin = SignInStage::Unavailable { cause },
         Update::CleartextRefused(address) => {
             s.signin =

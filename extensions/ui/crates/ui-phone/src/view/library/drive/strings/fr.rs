@@ -69,5 +69,6 @@ pub(super) const fn text(key: LibraryWords) -> &'static str {
         LibraryWords::LinkCopied => "Lien interne copié",
         LibraryWords::LinkCopiedHint => "Seules les personnes ayant accès peuvent l'ouvrir",
         LibraryWords::PictureOf => "Image de {{name}}",
+        LibraryWords::NotOffered => "Pas encore sur le téléphone",
     }
 }

@@ -9,6 +9,7 @@ mod preferences;
 mod push;
 
 pub(super) use document::document;
+pub(crate) use drive::not_offered;
 pub(super) use drive::{library, library_title, reader, reader_title};
 pub(super) use preferences::{preferences, setting};
 
