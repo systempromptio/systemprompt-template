@@ -130,9 +130,33 @@ pub fn saved(when: &str) -> String {
     format!("Showing the facts as saved {when}")
 }
 
+// Why: a fact row's meta line: its kind, where it came from in words, and
+// when; its subject key and ids stay in the fact's detail.
 #[must_use]
-pub fn fact_line(kind: &str, subject: &str) -> String {
-    format!("{kind}, {subject}")
+pub fn fact_meta(kind: &str, source: &str, when: &str) -> String {
+    format!("{kind}, {source}, {when}")
+}
+
+pub const ENTERED: &str = "Entered by hand";
+pub const FROM_SESSION: &str = "From a session";
+pub const FROM_DOCUMENT: &str = "From a document";
+pub const FROM_COMMENT: &str = "From a comment";
+pub const FROM_RUN: &str = "From an agent run";
+pub const ACROSS_SESSIONS: &str = "Seen across sessions";
+
+/// Where a fact came from, in the words its row shows.
+#[must_use]
+pub fn origin(origin: &super::model::FactOrigin) -> String {
+    use super::model::FactOrigin;
+    match origin {
+        FactOrigin::Entered => ENTERED.to_owned(),
+        FactOrigin::Session => FROM_SESSION.to_owned(),
+        FactOrigin::Document => FROM_DOCUMENT.to_owned(),
+        FactOrigin::Comment => FROM_COMMENT.to_owned(),
+        FactOrigin::Run => FROM_RUN.to_owned(),
+        FactOrigin::Aggregate => ACROSS_SESSIONS.to_owned(),
+        FactOrigin::External(system) => format!("From {system}"),
+    }
 }
 
 #[must_use]

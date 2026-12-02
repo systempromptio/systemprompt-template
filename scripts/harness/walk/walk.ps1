@@ -41,6 +41,13 @@
 #                                            positive)
 #   {"drag": "KEY", "dx": -160, "dy": 0}     presses the part, moves by dx,dy points
 #                                            and lets go (a divider)
+#   {"open": "WHY", "steps": [...]}          a beat that waits on a decision not
+#                                            yet made: its steps run, and when one
+#                                            cannot be done the beat is noted open
+#                                            ("open WHY: ...", no error.png) and
+#                                            the segment goes on instead of failing
+#   {"beyond": "WHAT"}                       a beat out of the walk's reach (a
+#                                            page outside the window); noted only
 # Every tap reveals its part first and refuses to press a part whose
 # rectangle is not wholly inside the window. KEY* picks, of the parts whose
 # key starts so, the topmost one inside the window (else the topmost).
@@ -470,7 +477,9 @@ function Tap([string]$key) {
         $after = Frame; if ((Digest $after) -ne $was) { $effect = "after $((($k + 1) * 100)) ms" }; $after.Dispose()
     }
     Note ("tap {0} at {1},{2} effect={3}" -f $key, $x, $y, $effect)
-    if ($effect -eq "NONE") { $script:stalls += 1 }
+    # Why: a press inside an open beat that changes nothing is the decision
+    # it waits on, not a stall.
+    if ($effect -eq "NONE" -and $script:soft -eq 0) { $script:stalls += 1 }
     return ""
 }
 function Command($object) {
@@ -497,6 +506,21 @@ function Run($list) {
         elseif ($verbs -contains "burst") {
             for ($k = 0; $k -lt [int]$step.count -and -not $problem; $k++) { $problem = Shot ("{0}-{1:00}" -f $step.burst, $k); Start-Sleep -Milliseconds ([int]$step.ms) }
         }
+        elseif ($verbs -contains "open") {
+            # Why: a beat that waits on an owner's decision runs, and a step
+            # in it that cannot be done leaves it open, not the segment failed.
+            $script:soft += 1
+            $inner = Run $step.steps
+            $script:soft -= 1
+            if ($inner) {
+                if ($p.HasExited) { return $inner }
+                $script:openBeats += 1
+                Note "open $($step.open): $inner"
+            } else {
+                Note "open $($step.open): done"
+            }
+        }
+        elseif ($verbs -contains "beyond") { Note "beyond $($step.beyond): out of the walk's reach" }
         elseif ($verbs -contains "if") {
             $key = $step.if
             $branch = if (Drawn $key (Limit $step 0)) { "then" } else { "else" }
@@ -544,13 +568,19 @@ function Run($list) {
         }
         elseif ($verbs -contains "sleep") { Start-Sleep -Milliseconds ([int]([double]$step.sleep * 1000)) }
         else { $problem = "step $n has no known verb" }
-        if ($problem) { Note "step $n failed: $problem"; Shot "error" | Out-Null; return "FAIL step $n, $problem" }
+        if ($problem) {
+            Note "step $n failed: $problem"
+            if ($script:soft -eq 0) { Shot "error" | Out-Null }
+            return "FAIL step $n, $problem"
+        }
     }
     return ""
 }
 
 $stalls = 0
 $refused = 0
+$soft = 0
+$openBeats = 0
 $foreground = ""
 $n = 0
 $result = "PASS"
@@ -570,6 +600,7 @@ if (-not $p.HasExited) {
     if (-not $p.WaitForExit(6000)) { $p.Kill(); Note "killed after close" }
 }
 if ($stalls -gt 0) { $result = "$result; $stalls press(es) with no effect" }
+if ($openBeats -gt 0) { $result = "$result; $openBeats beat(s) open on a decision" }
 if ($refused -gt 0) { $result = "$result; $refused capture(s) refused: window not in front" }
 Note $result
 $result

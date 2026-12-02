@@ -11,5 +11,11 @@
  {"sleep":0.8},
  {"shot":"02-instance-typed","group":"Login","description":"The instance address typed into the gate."},
  {"tap":"submit-address"},
- {"if":"device-code","timeout":30,"then":[{"sleep":1},{"shot":"03-browser-step","group":"Login","description":"The instance answered: the gate hands over to the browser with its device code."},{"size":"860x700"},{"sleep":1.2},{"shot":"04-browser-step-860","group":"Login","description":"The browser step at 860 wide."}],"else":[{"shot":"03-no-browser-step"}]}
+ {"wait":"signin-step-browser","timeout":30},
+ {"sleep":1},
+ {"shot":"03-browser-step","group":"Login","description":"The instance answered: the gate names it and hands the sign-in to a page in the browser, so the password never passes through the app. Core publishes no device code to the app, so the gate draws none."},
+ {"size":"860x700"},
+ {"sleep":1.2},
+ {"shot":"04-browser-step-860","group":"Login","description":"The browser step at 860 wide."},
+ {"beyond":"the browser page","group":"Login","description":"The instance's sign-in page in the browser, which Open the browser starts: the walk drives the app's window alone and opens no browser, so its key stands in for this page."}
 ]

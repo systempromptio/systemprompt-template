@@ -235,16 +235,15 @@ pub fn field_edge(t: &Tokens, el: El) -> El {
 }
 
 // Why: a field's fill is the control background, the role a control stands
-// on, not the panel's; over a live material it keeps the material surface's
-// opacity, so the field is a translucent control fill on the glass, not an
-// opaque white box.
+// on, not the panel's; over a live material it is the subtle control fill a
+// secondary button takes, so the field is a translucent control on the
+// glass, not a white box, and its hairline names it.
 #[must_use]
 pub fn fill(t: &Tokens) -> Color {
-    let base = t.kit.c.surface_base;
     if crate::environment::get().material {
-        base.alpha(t.material.surface.a)
+        crate::button::control_fill(t)
     } else {
-        base
+        t.kit.c.surface_base
     }
 }
 

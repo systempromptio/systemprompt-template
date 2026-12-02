@@ -90,6 +90,7 @@ fn tab<S: 'static>(
     let alone = !(tab.selected && label_selected) && tab.glyph.is_some();
     let mut chip = Chip::new(format!("layer-{}", tab.key), tab.label)
         .selected(tab.selected)
+        .quiet(true)
         .glyph_only(alone)
         .size_class(size)
         .on_press(move |state: &mut S| send(state, FrameIntent::SelectLayer(key.clone())));

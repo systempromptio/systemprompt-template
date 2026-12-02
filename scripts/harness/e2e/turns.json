@@ -71,7 +71,8 @@
             "name": "drive_create",
             "input": {
               "name": "@CREATED_NAME@",
-              "kind": "markdown"
+              "kind": "markdown",
+              "folder_id": "@E2E_FOLDER@"
             }
           }
         }

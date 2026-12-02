@@ -10,10 +10,15 @@ use systemprompt_ui_theme::Tokens;
 use systemprompt_ui_theme::rune::{Color, El, Icon, TextStyle, Transition, el, icon, row, text};
 use systemprompt_ui_theme::rune_kit::{Button, ButtonVariant, ControlSize, State};
 
-use crate::contrast::{self, ratio};
 use crate::feedback::Tone;
 use crate::indicators::{Spinner, SpinnerSize};
 use crate::size_class::SizeClass;
+
+mod fill;
+mod glyph;
+
+pub use fill::{control_fill, danger_fill, secondary_fill};
+pub use glyph::Glyph;
 
 /// How much a button stands out among its neighbours.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
@@ -59,34 +64,6 @@ pub struct ButtonProps {
     default_action: bool,
     help: Option<String>,
     keys: Vec<String>,
-}
-
-/// A button's leading glyph, compared by identity: one static per glyph.
-#[derive(Clone, Copy)]
-pub struct Glyph(&'static Icon);
-
-impl Glyph {
-    pub(crate) const fn new(icon: &'static Icon) -> Self {
-        Self(icon)
-    }
-
-    pub(crate) const fn icon(self) -> &'static Icon {
-        self.0
-    }
-}
-
-impl PartialEq for Glyph {
-    fn eq(&self, other: &Self) -> bool {
-        std::ptr::eq(self.0, other.0)
-    }
-}
-
-impl Eq for Glyph {}
-
-impl std::fmt::Debug for Glyph {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.write_str(self.0.name)
-    }
 }
 
 impl ButtonProps {
@@ -303,46 +280,11 @@ pub(crate) fn skin(t: &Tokens, kind: ButtonKind, el: El) -> El {
         // Why: no kind draws a border, so a button turning from one kind to
         // another cross-fades fill and ink on one token and nothing appears.
         ButtonKind::Primary => el,
-        ButtonKind::Secondary => el.fill(secondary_fill(t)),
+        ButtonKind::Secondary => el.fill(control_fill(t)),
         ButtonKind::Ghost => el.hover(c.pressed).focus_fill(c.hover),
         ButtonKind::Danger => el.fill(danger_fill(t)),
     }
 }
 
-// Why: The fill of a secondary button: the first raised layer that stands
-// off both grounds a control sits on, the window (`page`) and a card
-// (`layer_01`), since it has no outline to separate it.
-#[must_use]
-pub fn secondary_fill(t: &Tokens) -> Color {
-    let c = &t.kit.c;
-    let weakest = |fill: Color| ratio(fill, c.page).min(ratio(fill, c.layer_01));
-    let candidates = [c.layer_02, c.layer_03, c.layer_04];
-    candidates
-        .into_iter()
-        .find(|fill| weakest(*fill) >= SEPARATE)
-        .or_else(|| {
-            candidates
-                .into_iter()
-                .max_by(|a, b| weakest(*a).total_cmp(&weakest(*b)))
-        })
-        .unwrap_or(c.layer_02)
-}
-
-// Why: The fill white text sits on in a danger button, at AA: the theme's
-// danger mark when white reads on it, else its danger text colour, else the
-// mark deepened toward black (a theme with no dark danger fill, the dark
-// scheme here; listed in the hand-off for the theme crate).
-#[must_use]
-pub fn danger_fill(t: &Tokens) -> Color {
-    let c = &t.kit.c;
-    let solid = Tone::Danger.colors(t).solid;
-    let fill = contrast::first_reaching(&[solid, c.danger.fg], c.white, contrast::TEXT);
-    contrast::deepen(fill, c.white, c.black, contrast::TEXT)
-}
-
 // Why: the dim a disabled button takes, the kit's own for a neutral button.
 const DISABLED_OPACITY: f32 = 0.5;
-
-// Why: the least luminance ratio at which two flat fills read as two
-// surfaces side by side.
-const SEPARATE: f32 = 1.1;

@@ -22,10 +22,12 @@
  {"wait":"proposals","timeout":120},
  {"sleep":1},
  {"shot":"02-proposals"},
- {"if":"proposal-accept-all","then":[{"tap":"proposal-accept-all"}],"else":[{"tap":"proposal-accept-*"}]},
- {"gone":"proposals","timeout":30},
- {"sleep":1},
- {"shot":"03-accepted"},
+ {"open":"core lets only a person's browser session accept a proposal, and the desktop app's token is classed as an agent","steps":[
+  {"if":"proposal-accept-all","then":[{"tap":"proposal-accept-all"}],"else":[{"tap":"proposal-accept-*"}]},
+  {"gone":"proposals","timeout":30},
+  {"sleep":1},
+  {"shot":"03-accepted","group":"Drive","description":"The summary the agent proposed, accepted from the working pane: the line is in the document and the proposal is gone."}
+ ]},
  {"until":"busy","is":false,"timeout":120},
  {"tap":"composer-input"},
  {"text":"Make a table artifact of three regions with their revenue, three rows."},

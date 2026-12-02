@@ -81,7 +81,7 @@ impl Card {
             .role("group")
             .padding(s.md)
             .gap(s.xs)
-            .fill(crate::surface::fill(t, Elevation::Raised));
+            .fill(fill(t));
         if let Some(tone) = self.tone {
             card = card.child(rule(t, tone));
         }
@@ -145,4 +145,15 @@ fn rule(t: &Tokens, tone: Tone) -> El {
         .radius(t.layout.radius_full)
         .fill(colour)
         .a11y_hidden()
+}
+
+// Why: on the window's material a card is a subtle tint with its hairline,
+// the glass reading through (Fluent's settings card on Mica), never an
+// opaque white box; on an opaque ground it is the raised surface.
+fn fill(t: &Tokens) -> crate::theme::rune::Color {
+    if crate::environment::get().material {
+        crate::button::control_fill(t)
+    } else {
+        crate::surface::fill(t, Elevation::Raised)
+    }
 }

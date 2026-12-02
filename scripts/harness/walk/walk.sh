@@ -32,6 +32,11 @@
 #       WALK_RUN (and HARNESS_SEED_RUN) is the run's tag; NAME=VALUE lines the
 #       setup writes to WALK_VARS become @NAME@ in the segment's steps and
 #       turns, as @RUN@ and @INSTANCE@ do in every segment.
+#   steps/<segment>.check.sh    run after the segment's window (and its .after
+#       window) with the same environment plus WALK_SINCE (UTC, when the
+#       segment's setup began) and WALK_LOG_MARKS (the size of each of the
+#       app's logs then, "size<TAB>path" lines); a non-zero exit fails the
+#       segment, its reason the last line of events.txt.
 # Segments run in file order; *.fresh, *.own and *.handoff are explained
 # where the data root is picked below.
 set -euo pipefail
@@ -268,6 +273,31 @@ stop_all() {
     if [ -n "$feed_pid" ]; then kill "$feed_pid" 2>/dev/null || true; fi
 }
 trap stop_all EXIT
+# marks DATA OUT: the size of each of the app's logs under DATA now, so a
+# check reads only what the segment wrote.
+marks() {
+    local log
+    : >"$2"
+    for log in "$1"/logs/*; do
+        [ -f "$log" ] || continue
+        printf '%s\t%s\n' "$(wc -c <"$log" | tr -d ' ')" "$log" >>"$2"
+    done
+}
+check() {
+    local step="$1" data="$2" since="$3" script="$here/steps/$1.check.sh" why
+    [ -f "$script" ] || return 0
+    if HARNESS_WALK_INSTANCE="$instance" HARNESS_WALK_PROFILE="$profile" HARNESS_WALK_ADMIN="$user" \
+        WALK_DATA="$data" WALK_CAPTURES="$captures" WALK_SERVER="$server" WALK_RUN="$run_tag" \
+        WALK_SINCE="$since" WALK_LOG_MARKS="$root/$step.logmarks" \
+        bash "$script" >"$root/$step.check.log" 2>&1; then
+        sed 's/^/    check: /' "$root/$step.check.log"
+        return 0
+    fi
+    why="$(tail -n 1 "$root/$step.check.log")"
+    echo "walk.sh: the check of $step failed: $why ($root/$step.check.log)" >&2
+    printf '0.000 FAIL check: %s\n' "${why:-the check failed}" >>"$captures/$step/events.txt"
+    return 1
+}
 setup() {
     local step="$1" data="$2" script="$here/steps/$1.setup.sh"
     rm -f "$root/$step.vars"
@@ -325,6 +355,8 @@ for step in $steps; do
         failed=$((failed + 1))
         continue
     fi
+    since="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+    marks "$data" "$root/$step.logmarks"
     if ! setup "$step" "$data" || ! model_start "$step"; then
         model_stop
         printf '0.000 FAIL setup: the segment could not set up what it needs (see the walk log)\n' >"$captures/$step/events.txt"
@@ -348,6 +380,7 @@ for step in $steps; do
             ;;
     esac
     model_stop
+    check "$step" "$data" "$since" || failed=$((failed + 1))
     guard
 done
 mkdir -p "$captures/log"

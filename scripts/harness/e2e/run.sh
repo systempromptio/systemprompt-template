@@ -21,7 +21,8 @@
 #      recorded in governance_decisions
 #   A5 the proxy saw the gateway's /v1/messages calls, and every enabled
 #      provider endpoint in the staged config is loopback
-#   A6 drive_create's document exists and GET /api/v1/documents lists it
+#   A6 drive_create's document exists and GET /api/v1/documents lists it in
+#      the run's folder, "E2E runs"
 #   A7 drive_propose_edit left an open proposal on the target document
 #      (GET /api/v1/documents/{id}/proposals)
 #   A8 the denied call's deny decision names the run's user and the shell
@@ -248,6 +249,14 @@ os.chmod(secrets_path, 0o600)
 print("providers ->", url, "; secret_scan -> enforce; secret keys set:", changed, "; mcp ports:", mcp_ports, "; agent ports:", agent_ports)
 PY
 export SYSTEMPROMPT_PROFILE="$profile_file"
+# Why: the gateway asks the server's own authz hook (webhook mode, the URL
+# derived from the bind address) before every model call. Its 500 ms default
+# trips on a loaded dev machine while the walk drives a debug server, and a
+# tripped hook denies the call as authz_hook_fault, so the rig gives it
+# seconds. Extension mode would skip the HTTP hop, but the template registers
+# no in-process authz hook and core refuses extension mode without one.
+"$server_bin" admin config governance set --mode webhook --timeout-ms 10000 >"$logs/governance-set.log" 2>&1 \
+    || { echo "run.sh: setting the governance hook timeout failed ($logs/governance-set.log)" >&2; exit 1; }
 "$server_bin" admin config apply --reason "harness e2e" >"$logs/config-apply.log" 2>&1 \
     || { echo "run.sh: config apply failed ($logs/config-apply.log)" >&2; exit 1; }
 
@@ -312,9 +321,18 @@ api() {
 # on the same database then records its calls instead of meeting the first's.
 run_tag="$(date +%s)-$$"
 created_name="E2E created $run_tag.md"
+# Why: the run's documents live in one folder of their own, and an earlier
+# run's (named by its own run tag, never anything else) are trashed, or moved
+# to "Earlier runs" inside it when the instance will not trash them, so the
+# Drive's root reads as a person's Drive.
+e2e_folder="$(python3 -I "$here/../drive-tidy.py" --base "$base" --token-file "$root/api-session.json" \
+    --folder "E2E runs" --earlier "Earlier runs" --keep "$run_tag" \
+    --pattern '^E2E (created|propose target) (?P<tag>[0-9]+-[0-9]+)\.md$' 2>"$logs/drive-tidy.log")" \
+    || { echo "run.sh: tidying the Drive failed ($logs/drive-tidy.log)" >&2; exit 1; }
+[ -n "$e2e_folder" ] || { echo "run.sh: no E2E runs folder ($logs/drive-tidy.log)" >&2; exit 1; }
 printf '# Propose target\n\nThe e2e run proposes an edit here.\n' >"$root/target.md"
 code="$(api POST /api/v1/documents "$root/target.json" -F "file=@$root/target.md;type=text/markdown" \
-    --form-string "name=E2E propose target $run_tag.md")"
+    --form-string "name=E2E propose target $run_tag.md" --form-string "folder_id=$e2e_folder")"
 case "$code" in 2??) ;; *) echo "run.sh: creating the propose target answered $code ($root/target.json)" >&2; exit 1 ;; esac
 target_id="$(python3 -I -c 'import json, sys; print(json.load(open(sys.argv[1]))["document"]["id"])' "$root/target.json")"
 target_revision="$(python3 -I -c '
@@ -322,14 +340,14 @@ import json, sys
 d = json.load(open(sys.argv[1]))
 print(d["document"].get("head_revision_id") or (d.get("revision") or {}).get("id") or "")' "$root/target.json")"
 [ -n "$target_id" ] && [ -n "$target_revision" ] || { echo "run.sh: the propose target has no id or revision ($root/target.json)" >&2; exit 1; }
-python3 -I - "$here/turns.json" "$root/turns.json" "$run_tag" "$target_id" "$target_revision" "$created_name" <<'PY'
+python3 -I - "$here/turns.json" "$root/turns.json" "$run_tag" "$target_id" "$target_revision" "$created_name" "$e2e_folder" <<'PY'
 import sys
-source, out, tag, document, revision, name = sys.argv[1:7]
+source, out, tag, document, revision, name, folder = sys.argv[1:8]
 text = open(source).read()
 for call in ("e2e-read", "e2e-secret", "e2e-create", "e2e-propose"):
     text = text.replace('"%s"' % call, '"%s-%s"' % (call, tag))
 text = text.replace("@TARGET_DOCUMENT@", document).replace("@TARGET_REVISION@", revision)
-text = text.replace("@CREATED_NAME@", name)
+text = text.replace("@CREATED_NAME@", name).replace("@E2E_FOLDER@", folder)
 open(out, "w").write(text)
 PY
 fifo="$root/.instance-out"
@@ -455,7 +473,7 @@ PY
 if [ "$upstream_calls" -ge 1 ] && [ "$keyed" -eq "$upstream_calls" ] && [ "$loopback" = yes ]; then r=pass; else r=fail; fi
 record A5 "$r" "upstream /messages calls $upstream_calls (keyed 200s $keyed), enabled endpoints loopback $loopback"
 
-code="$(api GET "/api/v1/documents?limit=200" "$root/listing.json")"
+code="$(api GET "/api/v1/documents?folder=$e2e_folder&limit=200" "$root/listing.json")"
 created="none"
 case "$code" in
     2??) created="$(python3 -I -c '

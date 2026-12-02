@@ -7,6 +7,7 @@ mod frame_destinations;
 mod frame_edits;
 mod frame_frame;
 mod frame_header;
+mod frame_header_chip;
 mod frame_menubar;
 mod frame_offers;
 mod frame_pane_tabs;

@@ -18,7 +18,7 @@ use systemprompt_ui_components::{effects, glyphs, text_field};
 use super::extras::{self, ComposerExtras};
 use super::{ComposerHost, ComposerIntent, ComposerState, SendPhase, chips, input, strings};
 use crate::look;
-use crate::transcript::explain;
+use crate::transcript::not_sent;
 use systemprompt_ui_components::notice::InlineNotice;
 use systemprompt_ui_components::size_class::SizeClass;
 
@@ -164,18 +164,13 @@ fn surface<S: 'static>(
     if let SendPhase::Failed { cause } = &composer.phase {
         // Why: a failed send is recoverable (the draft stays), so it is the
         // quiet inline alert on the composer, not a heavy banner.
+        // Why: the line says what happened and that the draft is kept; the
+        // machine detail is the reply notice's, behind its Details.
         el = el.child(
-            InlineNotice::new(
-                "send-failed",
-                format!(
-                    "{}: {}",
-                    strings::NOT_SENT,
-                    explain(cause, strings::NEXT_SEND)
-                ),
-            )
-            .size_class(size)
-            .build(t)
-            .live_region(LiveRegion::Assertive),
+            InlineNotice::new("send-failed", not_sent(cause))
+                .size_class(size)
+                .build(t)
+                .live_region(LiveRegion::Assertive),
         );
     }
     // Why: a stop or retry that did nothing, and a reply the person

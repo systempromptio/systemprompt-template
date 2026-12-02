@@ -203,7 +203,8 @@ pub fn row<S: 'static>(
         RowKind::Held { call } => (held::waiting(t, call, size, send), s.xs, s.xs),
         RowKind::Compacted => (meta::compacted(t, size), s.sm, s.sm),
         RowKind::Error { message, error } => {
-            (meta::error(t, message, error, size, send), s.sm, s.sm)
+            let at = (key, ctx.open);
+            (meta::error(t, at, (message, error), size, send), s.sm, s.sm)
         },
         RowKind::Usage {
             message: id, total, ..

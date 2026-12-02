@@ -1,6 +1,6 @@
 //! The facts: a search field, the filters as the kit's pressable chips, and
 //! the list, each fact the kit list row's two-line
-//! anatomy: what it says over its kind, subject, source and time in the
+//! anatomy: what it says over its kind, source and time in the
 //! meta role. Opening one shows it in the detail.
 
 use systemprompt_ui_components::chip::{Chip, ChipSize};
@@ -132,11 +132,7 @@ fn one<S: 'static>(
         .max_lines(2)
         .a11y_hidden()
         .key("statement");
-    let meta = format!(
-        "{}, {}",
-        strings::fact_line(&fact.kind, &fact.subject),
-        strings::from(&fact.source, &ago)
-    );
+    let meta = strings::fact_meta(&fact.kind, &fact.source, &ago);
     let copy = col()
         .grow(1.0)
         .shrink()
@@ -154,11 +150,10 @@ fn one<S: 'static>(
         .role("listitem")
         .label(fact.statement.clone())
         .description(format!(
-            "{}{}, {}, {}",
+            "{}{}, {}",
             if fact.pinned { strings::PINNED } else { "" },
             fact.status,
-            strings::fact_line(&fact.kind, &fact.subject),
-            strings::from(&fact.source, &fact.when.absolute)
+            strings::fact_meta(&fact.kind, &fact.source, &fact.when.absolute)
         ))
         .focus_selected(selected)
         .child(copy);

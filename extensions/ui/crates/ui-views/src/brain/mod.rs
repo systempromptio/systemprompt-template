@@ -20,9 +20,10 @@ pub use bindings::{ACCEPT_KEY, REJECT_KEY, brain_bindings};
 pub use detail::{FACT_HEADING_KEY, fact_detail};
 pub use facts::{FACTS_KEY, fact_key};
 pub use model::{
-    BrainLink, BrainPage, FactBody, FactOpen, FactRow, FilterChip, ProposalCard, ProposalQueue,
-    TimelineLine,
+    BrainLink, BrainPage, FactBody, FactOpen, FactOrigin, FactRow, FilterChip, ProposalCard,
+    ProposalQueue, TimelineLine,
 };
+pub use strings::origin as origin_words;
 pub use page::{BRAIN_KEY, brain_page};
 pub use proposals::{DECIDE_HAPTIC, QUEUE_KEY, proposal_key, settled_haptic};
 

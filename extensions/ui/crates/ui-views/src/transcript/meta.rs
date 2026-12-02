@@ -14,7 +14,7 @@ use systemprompt_ui_components::theme::rune::{El, LiveRegion, col, icon, row, te
 use systemprompt_ui_components::theme::rune_kit::glyphs;
 use systemprompt_ui_components::typography::TextRole;
 
-use super::{Dispatch, RowRef, TranscriptIntent, strings};
+use super::{Dispatch, RowRef, TranscriptIntent, error_strings, strings};
 use crate::look;
 use systemprompt_ui_components::size_class::SizeClass;
 
@@ -91,42 +91,69 @@ pub fn compacted(t: &Tokens, size: SizeClass) -> El {
         )
 }
 
+// Why: the reply's notice says what happened in the person's words; the
+// machine detail sits behind a Details disclosure, collapsed until asked
+// for, keyed on the row so the transcript's own open set holds it.
 pub fn error<S: 'static>(
     t: &Tokens,
-    message: &str,
-    error: &MessageError,
+    (key, open): (&str, bool),
+    (message, error): (&str, &MessageError),
     size: SizeClass,
     send: Dispatch<S>,
 ) -> El {
-    let (title, next) = strings::message_error(error.kind);
+    let read = error_strings::reading(error);
     let tone = if error.kind == MessageErrorKind::Governance {
         CalloutTone::Warning
     } else {
         CalloutTone::Danger
     };
-    let banner = Callout::new(
-        "reply-error",
-        tone,
-        title,
-        strings::explain(&error.message, next),
-    )
-    .size_class(size)
-    .build(t)
-    .live_region(LiveRegion::Assertive);
+    let banner = Callout::new("reply-error", tone, read.title, read.sentence)
+        .size_class(size)
+        .build(t)
+        .live_region(LiveRegion::Assertive);
     let mut el = col().w_full().gap(t.layout.space.xs).child(banner);
+    let detail = error.message.trim();
+    let mut foot = row().w_full().gap(t.layout.space.xs).center_y();
+    if !detail.is_empty() {
+        let target = RowRef(key.to_owned());
+        let (words, glyph) = if open {
+            (error_strings::HIDE_DETAILS, &glyphs::CHEVRON_DOWN)
+        } else {
+            (error_strings::DETAILS, &glyphs::CARET_RIGHT)
+        };
+        foot = foot.child(
+            ButtonProps::new("reply-error-details", words)
+                .kind(ButtonKind::Ghost)
+                .glyph(glyph)
+                .view(t, move |state: &mut S| {
+                    send(state, TranscriptIntent::ToggleRow(target.clone()));
+                })
+                .expanded(open)
+                .min_h(look::hit(t, size)),
+        );
+    }
     // Why: the retry is the view's own button, so it meets the hit target on
     // a phone; the banner's built-in action is a small control.
-    if error.retryable {
+    if read.retryable {
         let target = RowRef(message.to_owned());
+        foot = foot.child(row().w_full().justify_end().child(
+            ButtonProps::new("retry-reply", strings::RETRY)
+                .kind(ButtonKind::Secondary)
+                .view(t, move |state: &mut S| {
+                    send(state, TranscriptIntent::Retry(target.clone()));
+                })
+                .min_h(look::hit(t, size)),
+        ));
+    }
+    el = el.child(foot);
+    if open && !detail.is_empty() {
         el = el.child(
-            row().w_full().justify_end().child(
-                ButtonProps::new("retry-reply", strings::RETRY)
-                    .kind(ButtonKind::Secondary)
-                    .view(t, move |state: &mut S| {
-                        send(state, TranscriptIntent::Retry(target.clone()));
-                    })
-                    .min_h(look::hit(t, size)),
-            ),
+            text(detail.to_owned())
+                .key("reply-error-detail")
+                .font(TextRole::Meta.style(t, size))
+                .color(t.kit.c.text_muted)
+                .wrap()
+                .w_full(),
         );
     }
     el

@@ -10,6 +10,7 @@ mod surfaces {
     pub mod drawer;
     pub mod effects;
     pub mod empty_state;
+    pub mod glass;
     pub mod grammar;
     pub mod indicators;
     pub mod layout;

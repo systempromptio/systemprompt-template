@@ -8,13 +8,15 @@
 # Drive: a folder "Harness walk" and three Markdown documents in it, the first
 # carrying a comment and a reply, and a tree under it (Plans/Roadmap.md,
 # Plans/Archive/Retrospective.md). Brain: four facts of the first fact kind
-# declared under services/brain/kinds/ whose fields are all text, and an open
-# proposal. No route or CLI command creates a brain proposal: only the
+# declared under services/brain/kinds/ whose fields are all text (a team
+# convention, a deploy checklist, a customer preference, an architecture
+# decision), and an open proposal. No route or CLI command creates a brain proposal: only the
 # brain_analysis job drafts them, from what the instance holds. So when none is
 # open the seed gives that job something it always drafts from: the bloat
 # analysis proposes retiring a kind holding 50 or more live facts that recall
 # never injected, so it enters that many facts of the walk's kind under a
-# subject of their own and runs the job. Governance: an allowed and a denied
+# subject of their own (a plausible project and statement each) and runs the
+# job. Governance: an allowed and a denied
 # tool call through the govern hook, under one session id, or under each of
 # HARNESS_SEED_GOV_SESSIONS. Inbox: three notices on the "instance-updates"
 # stream, one about a session.
@@ -38,10 +40,18 @@
 # runs left: the documents HARNESS_SEED_RUN_DOCS names ("reply": "Reply
 # <run>.md" carrying one unanswered comment; "proposal": "Proposal <run>.md")
 # in the walk's folder, a brain proposal drafted
-# from filler facts of this run, and three unread notices whose titles end
-# "(walk <run>)") and HARNESS_SEED_VARS (a file: the run's documents are
-# written to it as REPLY_DOCUMENT=, TARGET_DOCUMENT= and TARGET_REVISION=
-# lines, which walk.sh puts in for @REPLY_DOCUMENT@ and the others).
+# from facts of this run, and three unread notices carrying the run as a
+# "walk_run" subject) and HARNESS_SEED_VARS (a file: the run's documents and
+# the walk's folder are written to it as REPLY_DOCUMENT=, TARGET_DOCUMENT=,
+# TARGET_REVISION= and WALK_FOLDER= lines, which walk.sh puts in for
+# @REPLY_DOCUMENT@ and the others).
+#
+# With a run tag the seed also clears what earlier runs left, by their own
+# markers and nothing else: documents named "Reply|Proposal|Walk <tag>.md"
+# of another tag are trashed or moved to "Harness walk/Earlier walks"
+# (drive-tidy.py); facts and Brain proposals an earlier run made, as its
+# ledger (.systemprompt/harness-seed/<profile>.tsv) records them, and facts
+# under the old "harness-walk" subjects, are retracted or rejected.
 set -euo pipefail
 
 here="$(cd "$(dirname "$0")" && pwd)"
@@ -150,15 +160,27 @@ echo "==> seeding $instance as $user"
 
 if wants drive; then
 folder_name="Harness walk"
-api GET /api/v1/documents
-folder="$(json 'next((f["id"] for f in doc["folders"] if f["name"] == arg[0]), None)' "$folder_name")"
-if [ -n "$folder" ]; then
+if [ -n "$run" ]; then
+    # Why: earlier runs' own documents leave the walk's folder and the root,
+    # so the Drive reads as a person's; drive-tidy.py finds or makes the folder.
+    folder="$(python3 -I "$here/drive-tidy.py" --base "$instance" --token-file "$work/session.json" \
+        --folder "$folder_name" --earlier "Earlier walks" --keep "$run" \
+        --pattern '^(Reply|Proposal|Walk) (?P<tag>[0-9]+-[0-9]+)\.md$' 2>"$work/tidy.log")" \
+        || fail "tidying the Drive failed: $(tail -c 300 "$work/tidy.log")"
+    sed 's/^/tidied   /' "$work/tidy.log"
     row found "folder $folder_name"
 else
-    post_json /api/v1/document-folders "{\"name\": $(str "$folder_name")}"
-    folder="$(json 'doc["id"]')"
-    row seeded "folder $folder_name"
+    api GET /api/v1/documents
+    folder="$(json 'next((f["id"] for f in doc["folders"] if f["name"] == arg[0]), None)' "$folder_name")"
+    if [ -n "$folder" ]; then
+        row found "folder $folder_name"
+    else
+        post_json /api/v1/document-folders "{\"name\": $(str "$folder_name")}"
+        folder="$(json 'doc["id"]')"
+        row seeded "folder $folder_name"
+    fi
 fi
+var WALK_FOLDER "$folder"
 
 api GET "/api/v1/documents?folder=$folder&limit=200"
 cp "$work/body" "$work/listing.json"
@@ -303,33 +325,78 @@ for path in sorted(glob.glob(sys.argv[1] + "/*.yaml")):
         print(json.dumps({"kind": kind["kind"], "subject": kind["subject"], "fields": texts}))
         break' "$kinds_dir")"
 fi
+# The seed's ledger: one "run, what, id" line per fact and Brain proposal a
+# run made, so a later run clears exactly those and nothing else.
+ledger="$repo/.systemprompt/harness-seed/$profile.tsv"
+mkdir -p "$(dirname "$ledger")"
+touch "$ledger"
+ledger_add() { [ -z "$run" ] || printf '%s\t%s\t%s\n' "$run" "$1" "$2" >>"$ledger"; }
+# ledger_earlier WHAT: the ids of WHAT that runs other than this one made.
+ledger_earlier() { awk -F '\t' -v run="$run" -v what="$1" '$1 != run && $2 == what { print $3 }' "$ledger"; }
+ledger_forget() {
+    awk -F '\t' -v run="$run" -v what="$1" '!($1 != run && $2 == what)' "$ledger" >"$ledger.new" && mv "$ledger.new" "$ledger"
+}
+# soft METHOD ROUTE [BODY]: a call whose refusal is noted, not fatal (a fact
+# already retracted, a proposal already decided); prints the status.
+soft() {
+    local body="${3:-}"
+    if [ -n "$body" ]; then
+        curl -sS -o "$work/soft" -w '%{http_code}' -X "$1" -H "Authorization: Bearer $token" \
+            -H 'Content-Type: application/json' --data-binary "$body" "$instance$2" || echo 000
+    else
+        curl -sS -o "$work/soft" -w '%{http_code}' -X "$1" -H "Authorization: Bearer $token" "$instance$2" || echo 000
+    fi
+}
+retract() { soft POST "/api/v1/brain/facts/$1/retract" '{"reason": "an earlier harness walk seeded it"}' >/dev/null; }
 if [ -z "$decl" ]; then
     row skipped "brain facts: no kind under services/brain/kinds/ has only text fields (or python3 has no yaml)"
 else
     kind="$(python3 -I -c 'import json, sys; print(json.loads(sys.argv[1])["kind"])' "$decl")"
     subject_kind="$(python3 -I -c 'import json, sys; print(json.loads(sys.argv[1])["subject"])' "$decl")"
-    api GET "/api/v1/brain/facts?kind=$kind&subject=$subject_kind:harness-walk&limit=100"
-    cp "$work/body" "$work/facts.json"
-    for text in "The launch moved to Thursday" "Weekly notes go out on Fridays" \
-                "New starters pair for their first week" "The design review is fortnightly"; do
-        cp "$work/facts.json" "$work/body"
-        have="$(json 'any(arg[0] in [str(v) for v in f["fields"].values()] for f in doc["facts"])' "$text")"
+    # fact_body SUBJECT TEXT: the fact as POST /api/v1/brain/facts takes it.
+    fact_body() {
+        python3 -I -c '
+import json, sys
+decl, user, subject, text = json.loads(sys.argv[1]), sys.argv[2], sys.argv[3], sys.argv[4]
+print(json.dumps({
+    "kind": decl["kind"],
+    "subject": {"kind": decl["subject"], "id": subject},
+    "fields": {name: text for name in decl["fields"]},
+    "scope": {"level": "user", "key": user},
+}))' "$decl" "$user" "$1" "$2"
+    }
+    live_where() {
+        api GET "/api/v1/brain/facts?kind=$kind&limit=500"
+        json '[f["id"] for f in doc["facts"] if f.get("status") in ("candidate", "proposed", "confirmed") and eval(arg[0], {"f": f, "sid": f.get("subject", {}).get("id", "")})]' "$1"
+    }
+    if [ -n "$run" ]; then
+        # Why: the subjects the seed used before it kept a ledger are its own
+        # markers: "harness-walk" and "harness-walk-bloat-...".
+        cleared=0
+        for pass in 1 2 3 4 5 6 7 8 9 10; do
+            ids="$(live_where 'sid == "harness-walk" or sid.startswith("harness-walk-bloat-")' | tr -d "[]',")"
+            [ -n "$ids" ] || break
+            for id in $ids; do retract "$id"; cleared=$((cleared + 1)); done
+        done
+        for id in $(ledger_earlier fact); do retract "$id"; cleared=$((cleared + 1)); done
+        ledger_forget fact
+        row found "brain: $cleared fact(s) earlier runs seeded retracted"
+    fi
+    while IFS='|' read -r sid text; do
+        api GET "/api/v1/brain/facts?kind=$kind&subject=$subject_kind:$sid&limit=100"
+        have="$(json 'any(arg[0] in [str(v) for v in f["fields"].values()] and f.get("status") in ("candidate", "proposed", "confirmed") for f in doc["facts"])' "$text")"
         if [ "$have" = "True" ]; then
             row found "fact $text"
             continue
         fi
-        body="$(python3 -I -c '
-import json, sys
-decl, user, text = json.loads(sys.argv[1]), sys.argv[2], sys.argv[3]
-print(json.dumps({
-    "kind": decl["kind"],
-    "subject": {"kind": decl["subject"], "id": "harness-walk"},
-    "fields": {name: text for name in decl["fields"]},
-    "scope": {"level": "user", "key": user},
-}))' "$decl" "$user" "$text")"
-        post_json /api/v1/brain/facts "$body"
+        post_json /api/v1/brain/facts "$(fact_body "$sid" "$text")"
         row seeded "fact $text"
-    done
+    done <<'FACTS'
+web-app|Team convention: every pull request needs one review and a green build before it merges.
+release-process|Deploy checklist: run the migration dry run, post in the release channel, then deploy the canary first.
+acme-rollout|Customer preference: Acme wants the weekly summary by email on Mondays, not in chat.
+design-system|Architecture decision: the design tokens live in one package that every app imports.
+FACTS
 fi
 # Brain proposals: see the header for why the bloat analysis is the one
 # deterministic source. The read runs in this shell, not in a substitution,
@@ -337,23 +404,33 @@ fi
 open_proposals() {
     api GET "/api/v1/brain/proposals?limit=100"
     open_count="$(json 'sum(1 for p in (doc if isinstance(doc, list) else doc.get("proposals", [])) if p.get("status") == "open")')"
+    open_ids="$(json '" ".join(sorted(p["id"] for p in (doc if isinstance(doc, list) else doc.get("proposals", [])) if p.get("status") == "open"))')"
 }
 bloat_min=50
-# Why: with a run tag the filler is the run's own, so a run after one that
+# Why: with a run tag the facts are the run's own, so a run after one that
 # accepted the open proposal drafts a new one from facts no analysis saw.
-bloat_stem="harness-walk-bloat-${run:+$run-}"
-# live_filler: how many live filler facts of the kind there are, into $live.
-# Why: each filler has a subject and a text of its own; the store folds a
-# fact that reads like another of the same subject into it as a revision,
-# so fifty numbered texts under one subject left five disputed facts.
+# Each has a project and a statement of its own: the store folds a fact
+# that reads like another of the same subject into it as a revision. The
+# statement ends with when it was noted, which keeps it this run's.
+stamp="$(date -u '+%d %b %Y at %H:%M:%S UTC')"
+noted="Noted ${stamp}."
+# live_filler: how many of this run's live facts of the kind there are, into $live.
 live_filler() {
     api GET "/api/v1/brain/facts?kind=$kind&limit=500"
-    live="$(json 'sum(1 for f in doc["facts"] if f.get("subject", {}).get("id", "").startswith(arg[0]) and f.get("status") in ("candidate", "proposed", "confirmed"))' "$bloat_stem")"
+    live="$(json 'sum(1 for f in doc["facts"] if any(str(v).endswith(arg[0]) for v in f["fields"].values()) and f.get("status") in ("candidate", "proposed", "confirmed"))' "$noted")"
 }
 no_proposal() {
     if [ "${HARNESS_SEED_REQUIRE_PROPOSAL:-0}" = 1 ]; then fail "$1"; fi
     row skipped "$1"
 }
+if [ -n "$run" ]; then
+    rejected=0
+    for id in $(ledger_earlier proposal); do
+        case "$(soft POST "/api/v1/brain/proposals/$id/reject")" in 2??) rejected=$((rejected + 1)) ;; esac
+    done
+    ledger_forget proposal
+    row found "brain: $rejected open proposal(s) earlier runs drafted rejected"
+fi
 open_proposals
 if [ "${open_count:-0}" -gt 0 ] && [ -z "$run" ]; then
     row found "brain proposal ($open_count open)"
@@ -363,18 +440,21 @@ else
     live_filler
     n="${live:-0}"
     while [ "$n" -lt "$bloat_min" ]; do
+        line="$(python3 -I -c '
+import sys
+n, noted = int(sys.argv[1]), sys.argv[2]
+areas = ["checkout", "billing", "search", "onboarding", "reporting", "notifications", "identity", "inventory", "shipping", "support"]
+parts = [
+    ("api", "API: breaking changes ship behind a versioned route with a deprecation notice."),
+    ("web", "web app: new screens ship behind a feature flag, turned on for staff first."),
+    ("mobile", "mobile app: releases go to the beta group two days before the store."),
+    ("worker", "worker: a failed job retries three times, then pages the on-call engineer."),
+    ("data", "data: tables keep thirteen months of history before rows move to cold storage."),
+]
+area, (part, text) = areas[n % len(areas)], parts[(n // len(areas)) % len(parts)]
+print("%s-%s|%s %s %s" % (area, part, area.capitalize(), text, noted))' "$n" "$noted")"
         n=$((n + 1))
-        body="$(python3 -I -c '
-import json, secrets, sys
-decl, user, n = json.loads(sys.argv[1]), sys.argv[2], sys.argv[3]
-text = "Filler " + secrets.token_hex(12)
-print(json.dumps({
-    "kind": decl["kind"],
-    "subject": {"kind": decl["subject"], "id": sys.argv[4] + n},
-    "fields": {name: text for name in decl["fields"]},
-    "scope": {"level": "user", "key": user},
-}))' "$decl" "$user" "$(date +%s)-$n" "$bloat_stem")"
-        post_json /api/v1/brain/facts "$body"
+        post_json /api/v1/brain/facts "$(fact_body "${line%%|*}" "${line#*|}")"
     done
     # Why: facts are written through an outbox; the job counts only the
     # facts already in the store.
@@ -385,11 +465,18 @@ print(json.dumps({
         tries=$((tries + 1))
         live_filler
     done
-    row seeded "brain facts for the bloat analysis ($live live of $kind under $bloat_stem*)"
+    for id in $(live_where "any(str(v).endswith($(str "$noted")) for v in f[\"fields\"].values())" | tr -d "[]',"); do
+        ledger_add fact "$id"
+    done
+    row seeded "brain facts for the bloat analysis ($live live of $kind, noted $stamp)"
+    before="${open_count:-0}"
+    before_ids="$open_ids"
     "$server" --json infra jobs run brain_analysis >"$work/analysis.json" 2>&1 \
         || fail "running brain_analysis failed: $(tail -c 300 "$work/analysis.json")"
-    before="${open_count:-0}"
     open_proposals
+    for id in $open_ids; do
+        case " $before_ids " in *" $id "*) ;; *) ledger_add proposal "$id" ;; esac
+    done
     if [ "${open_count:-0}" -gt "$before" ] || { [ -z "$run" ] && [ "${open_count:-0}" -gt 0 ]; }; then
         row seeded "brain proposal ($open_count open, from brain_analysis)"
     elif [ "${open_count:-0}" -gt 0 ]; then
@@ -493,10 +580,18 @@ status="$(curl -sS -o "$work/session.json" -w '%{http_code}' -X POST \
 [ "$status" = 200 ] || fail "POST /v1/auth/bridge/pat answered $status: $(head -c 300 "$work/session.json")"
 token="$(python3 -I -c 'import json, sys; print(json.load(open(sys.argv[1]))["token"])' "$work/session.json")"
 
+# Why: a run tag makes the notices the run's own, so each run finds them
+# unread whatever an earlier run marked read; the tag rides as a "walk_run"
+# subject, which the inbox does not draw, so the titles read as a person's.
+run_subject=""
+[ -z "$run" ] || run_subject="{\"kind\": \"walk_run\", \"id\": $(str "$run")}"
 notice() {
     local title="$1" text="$2" subjects="$3" attention="$4"
+    if [ -n "$run_subject" ]; then
+        subjects="$(python3 -I -c 'import json, sys; print(json.dumps(json.loads(sys.argv[1]) + [json.loads(sys.argv[2])]))' "$subjects" "$run_subject")"
+    fi
     cp "$work/feed.json" "$work/body"
-    if [ "$(json 'any(n["title"] == arg[0] for n in doc["notifications"])' "$title")" = "True" ]; then
+    if [ "$(json 'any(n["title"] == arg[0] and (not arg[1] or any(s.get("kind") == "walk_run" and s.get("id") == arg[1] for s in n.get("subjects") or [])) for n in doc["notifications"])' "$title" "$run")" = "True" ]; then
         row found "notice $title"
         return
     fi
@@ -504,19 +599,16 @@ notice() {
         "{\"title\": $(str "$title"), \"body\": $(str "$text"), \"subjects\": $subjects, \"attention\": \"$attention\"}"
     row seeded "notice $title"
 }
-# Why: a run tag makes the titles the run's own, so each run finds them
-# unread whatever an earlier run marked read.
-tail="${run:+ (walk $run)}"
-notice "Maintenance window on Saturday$tail" "The instance restarts at 06:00 UTC." "[]" "silent"
-notice "New models available$tail" "Haiku and Sonnet are on the gateway." "[]" "human"
+notice "Maintenance window on Saturday" "The instance restarts at 06:00 UTC." "[]" "silent"
+notice "New models available" "Haiku and Sonnet are on the gateway." "[]" "human"
 case "$session" in
     ses_*)
-        notice "A session needs your review$tail" "The walk's session finished a run." \
+        notice "A session needs your review" "The walk's session finished a run." \
             "[{\"kind\": \"session\", \"id\": $(str "$session")}]" "human"
         ;;
     *)
         echo "no HARNESS_SEED_SESSION (ses_...) set; the session notice is published with no subject"
-        notice "A session needs your review$tail" "The walk's session finished a run." "[]" "human"
+        notice "A session needs your review" "The walk's session finished a run." "[]" "human"
         ;;
 esac
 
