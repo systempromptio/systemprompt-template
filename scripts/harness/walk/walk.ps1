@@ -397,7 +397,8 @@ function Reveal([string]$key, [string]$withinKey) {
         $within = Part $withinKey
         if ($null -eq $within) { return "no part $withinKey is drawn to scroll in" }
     }
-    for ($k = 0; $k -lt 40; $k++) {
+    $last = $null
+    for ($k = 0; $k -lt 60; $k++) {
         $rect = Part $key
         if ($null -eq $rect) { return "part $key went away while it was scrolled to" }
         if ($withinKey) { $within = Part $withinKey }
@@ -411,11 +412,19 @@ function Reveal([string]$key, [string]$withinKey) {
         $down = ([double]$rect[1] + [double]$rect[3]) -gt $bottom
         $px = if ($null -ne $within) { [double]$within[0] + [double]$within[2] / 2 } else { [Math]::Min([Math]::Max([double]$rect[0] + [double]$rect[2] / 2, 4.0), [double]$wh[0] - 4.0) }
         $py = ($top + $bottom) / 2
-        Wheel $px $py $(if ($down) { 1 } else { -1 })
+        # Why: a list under focus scrolls with the focus as surely as with the
+        # wheel; once a notch leaves the part where it was, the step walks the
+        # focus a row at a time instead (the Drive's tree takes Down and Up).
+        if ($k -ge 2 -and $null -ne $last -and [double]$last[1] -eq [double]$rect[1]) {
+            Command @{ key = $(if ($down) { "Down" } else { "Up" }) }
+        } else {
+            Wheel $px $py $(if ($down) { 1 } else { -1 })
+        }
+        $last = $rect
         Start-Sleep -Milliseconds 150
     }
     $rect = Part $key
-    return ("part {0} is still outside the window at {1},{2} {3}x{4} after 40 wheel notches" -f $key, $rect[0], $rect[1], $rect[2], $rect[3])
+    return ("part {0} is still outside the window at {1},{2} {3}x{4} after 60 wheel notches or focus steps" -f $key, $rect[0], $rect[1], $rect[2], $rect[3])
 }
 function Drag([string]$key, [double]$dx, [double]$dy) {
     if (-not (Await { $null -ne (Part $key) } 10)) { return "no part $key is drawn" }

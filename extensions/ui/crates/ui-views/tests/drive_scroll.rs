@@ -52,7 +52,7 @@ fn five_thousand_rows_scroll_with_a_bounded_mount() {
 }
 
 // A folder of `n` documents, for the scroll bound.
-fn large(n: usize) -> DrivePage {
+pub(crate) fn large(n: usize) -> DrivePage {
     let entries = (0..n)
         .map(|i| DriveEntry {
             id: RowRef(format!("doc-{i}")),

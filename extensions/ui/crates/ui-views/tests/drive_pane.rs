@@ -78,3 +78,33 @@ fn the_tree_nests_documents_under_their_folders_at_the_pane_width() {
         "the search and sort fit: {bar:?}"
     );
 }
+
+// Why: a person with more documents than the pane holds reaches the last one
+// by scrolling, with the sync line still in view under the tree.
+#[test]
+fn the_last_of_forty_rows_scrolls_into_a_short_pane_above_the_sync_line() {
+    let mut app = DriveApp::new(BRAND, false, SizeClass::Regular);
+    app.page = crate::drive_scroll::large(40);
+    let mut rt = run(app, pane, (PANE, 500.0), false);
+    crate::library_support::settle(&mut rt);
+    let tree = find(&rt, systemprompt_ui_views::drive::TREE_KEY).rect;
+    assert!(
+        tree[1] + tree[3] <= 500.5,
+        "the tree is bounded by the pane: {tree:?}"
+    );
+    for _ in 0..40 {
+        rt.wheel(tree[0] + tree[2] / 2.0, tree[1] + tree[3] / 2.0, -400.0);
+        rt.frame(1.0 / 60.0);
+    }
+    crate::library_support::settle(&mut rt);
+    let last = find(&rt, &entry_key("doc-39")).rect;
+    assert!(
+        last[1] >= tree[1] - 0.5 && last[1] + last[3] <= tree[1] + tree[3] + 0.5,
+        "the last row is in the tree's view: {last:?} in {tree:?}"
+    );
+    let sync = find(&rt, systemprompt_ui_views::drive::SYNC_KEY).rect;
+    assert!(
+        sync[1] + sync[3] <= 500.5,
+        "the sync line stays in view: {sync:?}"
+    );
+}

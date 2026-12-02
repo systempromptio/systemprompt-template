@@ -62,6 +62,15 @@ impl LiveApp {
                         .unwrap_or_default();
                     self.drive.saved = Some(Utc::now());
                     self.drive.problem = None;
+                    let names: Vec<(String, String)> = self
+                        .drive
+                        .held
+                        .iter()
+                        .map(|d| (d.id.to_string(), d.name.clone()))
+                        .collect();
+                    for (id, name) in names {
+                        self.work.pane.retitle(&id, &name);
+                    }
                 }
             },
             DriveEvent::Documents {

@@ -125,13 +125,16 @@ pub fn drive_rects(app: &LiveApp, cx: &Cx<LiveApp>, off: &[String]) -> BTreeMap<
         let name = format!("section-{section}");
         let rect = cx
             .layout(&format!("layer-settings.{section}"))
-            .or_else(|| cx.layout(&name));
+            .or_else(|| cx.window_layout(&name));
         if let Some(rect) = rect {
             rects.insert(name, rect);
         }
     }
+    // Why: where a part shows now, after every scroll above it; the laid-out
+    // rect stays where the list was at the top, so the walk pressed rows
+    // that had scrolled away and never saw a scrolled one come into view.
     let mut read = |key: String| {
-        if let Some(rect) = cx.layout(&key) {
+        if let Some(rect) = cx.window_layout(&key) {
             rects.insert(key, rect);
         }
     };
