@@ -6,6 +6,15 @@
 # the segments already captured), through the govern hook the harness calls.
 set -euo pipefail
 captures="${WALK_CAPTURES:?the walk names its captures folder}"
+# Why: the segment presses a rule to open it in Settings, so the setup sets
+# one in the user's settings file of the walk's data root (config/harness.json,
+# the file Settings writes) when the file holds no rule of its own.
+settings="${WALK_DATA:?the walk names its data root}/config/harness.json"
+if [ ! -s "$settings" ]; then
+    mkdir -p "$(dirname "$settings")"
+    printf '{\n  "permission": {\n    "bash": {\n      "rm -rf *": "deny"\n    }\n  }\n}\n' >"$settings"
+    echo "set a rule in $settings: bash rm -rf * is denied"
+fi
 # Why: a segment that ends on a page with no session (the inbox, sign-in)
 # leaves no tab, so the newest state that names a session is the one read.
 state=""

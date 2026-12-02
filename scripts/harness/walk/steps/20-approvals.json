@@ -43,5 +43,5 @@
  {"tap":"home"},
  {"wait":"home-page"},
  {"sleep":0.8},
- {"if":"destination-governance","timeout":5,"then":[{"if":"unavailable-governance","then":[{"shot":"06-governance-unavailable"}],"else":[{"tap":"destination-governance"},{"wait":"work-pane","timeout":15},{"wait":"governance-detail"},{"sleep":1.5},{"if":"decision-*","timeout":5,"then":[{"shot":"06-governance-decisions"}],"else":[{"shot":"06-governance-no-decisions"}]},{"if":"rule-*","timeout":3,"then":[{"shot":"07-governance-rule"}],"else":[{"shot":"07-governance-no-rule"}]},{"tap":"work-close"},{"gone":"work-pane"}]}]}
+ {"if":"destination-governance","timeout":5,"then":[{"if":"unavailable-governance","then":[{"shot":"06-governance-unavailable"}],"else":[{"tap":"destination-governance"},{"wait":"work-pane","timeout":15},{"wait":"governance-detail"},{"sleep":1.5},{"if":"decision-*","timeout":5,"then":[{"shot":"06-governance-decisions"}],"else":[{"shot":"06-governance-no-decisions"}]},{"if":"rule-*","timeout":20,"then":[{"shot":"07-governance-rule"}],"else":[{"shot":"07-governance-no-rule"}]},{"tap":"work-close"},{"gone":"work-pane"}]}]}
 ]

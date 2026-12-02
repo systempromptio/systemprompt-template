@@ -242,6 +242,11 @@ with open(os.path.join(out, "WALKTHROUGH.md"), "w", encoding="utf-8") as md:
         for rel, words, status in beats[group]:
             if status == "have":
                 md.write("- [%s](%s): %s\n" % (rel, rel, words))
+            elif status == "outside":
+                md.write("- [%s](%s): %s (captured outside the app)\n" % (rel, rel, words))
+            elif status == "not_offered":
+                md.write("- NOT OFFERED: %s\n" % words)
+                offered_not += 1
             elif status == "beyond":
                 md.write("- OUT OF REACH: %s\n" % words)
                 beyond += 1
