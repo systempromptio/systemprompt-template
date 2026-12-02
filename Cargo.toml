@@ -211,6 +211,9 @@ single_use_lifetimes = "warn"
 # ============================================
 [package]
 name = "systemprompt-template"
+# Without this, rustdoc treats every file in the repository as part of this
+# package (it sits at the root), so any change anywhere re-documents it.
+include = ["src/**", "Cargo.toml", "README.md"]
 version.workspace = true
 edition.workspace = true
 description = "AI Governance Infrastructure — local evaluation. The governance layer for AI agents: a single compiled Rust binary that authenticates, authorises, rate-limits, logs, and costs every AI interaction. Self-hosted, air-gap capable, provider-agnostic. Built on systemprompt-core."

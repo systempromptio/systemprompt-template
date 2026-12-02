@@ -11,8 +11,8 @@
 #   artifacts  the binaries alone: --target artifacts --output type=local,dest=out
 #   cache-reset  empties the flavour's target cache (clean-build metrics)
 #   runtime    runtime-slim (distroless plus what the entrypoint and
-#              healthcheck need) or runtime-full (adds demo/ and hey), chosen
-#              by RUNTIME
+#              healthcheck need) or runtime-full (the same image today; the
+#              stage stays so RUNTIME=full resolves), chosen by RUNTIME
 ARG FLAVOUR=full
 ARG FEATURES=flavour-full
 ARG BINS=systemprompt
@@ -117,13 +117,6 @@ for layer in layers:
 yaml.safe_dump(merged, sys.stdout, sort_keys=False)
 PY
 
-# hey drives the demo/performance load tests; its upstream binary host answers
-# 403, so it is built from source.
-FROM golang:1-bookworm AS heybuilder
-RUN --mount=type=cache,target=/go/pkg/mod \
-    --mount=type=cache,target=/root/.cache/go-build \
-    go install github.com/rakyll/hey@latest
-
 # The runtime base: glibc, CA certificates and tzdata, no shell, no package
 # manager and no OpenSSL. The binary links libc, libm and libgcc_s only
 # (runtime-tools adds libgcc_s); outbound TLS reads the CA bundle.
@@ -183,8 +176,5 @@ HEALTHCHECK --interval=30s --timeout=10s --start-period=30s --retries=3 \
 ENTRYPOINT ["/app/entrypoint.sh"]
 
 FROM runtime-slim AS runtime-full
-COPY --from=heybuilder --chmod=0755 /go/bin/hey /app/bin/hey
-# The homepage demo showcase scans <system_root>/demo at runtime.
-COPY --chown=app:app demo /app/demo
 
 FROM runtime-${RUNTIME} AS runtime

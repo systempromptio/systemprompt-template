@@ -47,7 +47,6 @@ on:
       - "Dockerfile"
       - ".dockerignore"
       - "docker/**"
-      - "demo/**"
       - "src/**"
       - "extensions/**"
       - "services/**"

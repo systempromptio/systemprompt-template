@@ -10,14 +10,6 @@
 
 # Web extension
 
-<div align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="../../demo/recording/svg/output/dark/11-web-config.svg">
-    <source media="(prefers-color-scheme: light)" srcset="../../demo/recording/svg/output/light/11-web-config.svg">
-    <img alt="web extension terminal demo" src="../../demo/recording/svg/output/dark/11-web-config.svg" width="100%">
-  </picture>
-</div>
-
 `systemprompt-web-extension` is the Enterprise Demo's web member: the admin
 console, the public site and the publish pipeline, compiled into the binary
 and registered with the core runtime as one `WebExtension`. Content storage,

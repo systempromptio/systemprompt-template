@@ -1,10 +1,10 @@
 # full
 
-Everything the template builds: the AI gateway, hosted MCP and the marketplace, agents, the public site, the whole admin console and Slack. Use it to evaluate the platform and to run the demos in `demo/`.
+Everything the template builds: the AI gateway, hosted MCP and the marketplace, agents, the public site, the whole admin console and Slack. Use it to evaluate everything the template builds.
 
 ## What it serves
 
-In: the union of `agents` and `site`, core's `reference` composition, issues and Slack; the image also carries `demo/` and `hey` (`runtime: full`).
+In: the union of `agents` and `site`, core's `reference` composition, issues and Slack.
 
 Out: nothing the template builds.
 

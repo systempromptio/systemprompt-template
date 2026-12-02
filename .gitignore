@@ -1,14 +1,6 @@
 # Internal docs (strategy, plans, QA playbooks) — kept local, not published
 /docs-internal/
 /reports/
-demo/RELEASE-TEST-REPORT-*.md
-
-# Client-personalized factsheet PDFs are ignored by default.
-# Whitelist each PDF that is cleared for publishing.
-pdf/*.pdf
-!pdf/systemprompt-io-factsheet.pdf
-!pdf/systemprompt-io-factsheet-scaled.pdf
-!pdf/systemprompt-io-factsheet-airgap.pdf
 
 # Rust build artifacts
 /target/
@@ -192,14 +184,6 @@ storage/clients/desktop/
 .systemprompt/sessions/
 storage/github-marketplaces/
 .claude/worktrees/
-demo/.token
-demo/.token.user
-
-# Scaled-scenario load-test result artifacts (keep dir via .gitkeep)
-demo/scenarios/scaled/results/*.json
-
-# Air-gap-scenario load-test result artifacts (keep dir via .gitkeep)
-demo/scenarios/airgap/results/*.json
 
 # Stray Outlook image paste artifacts
 /image*.png

@@ -51,7 +51,6 @@
                     </div>
                     <nav class="hero-nav-chips" aria-label="Jump to homepage section">
                         <a href="#quick-start" class="hero-nav-chip">Quick Start</a>
-                        <a href="#usage" class="hero-nav-chip">Usage</a>
                         <a href="#demos" class="hero-nav-chip">Demos</a>
                     </nav>
                 </div>
@@ -160,61 +159,6 @@
             </div>
         </section>
         {{/if}}
-
-        <section id="usage" class="demos-quick-start homepage-usage">
-            <div class="container">
-                <header class="section-header">
-                    <h2 class="section-title">Run the Pi demo: one agent, every provider, fully governed</h2>
-                    <p class="section-subtitle">Point the <a href="https://pi.dev">Pi coding agent</a> at the gateway and drive Claude, GPT, Gemini, and Cerebras models through one governed endpoint &mdash; then flip a model off for a user and watch the very next request get denied.</p>
-                </header>
-                <ol class="quick-start-list">
-                    <li class="quick-start-step">
-                        <div class="quick-start-number">1</div>
-                        <div class="quick-start-body">
-                            <h3 class="quick-start-label">Install and wire Pi</h3>
-                            <p class="quick-start-desc">One script installs Pi, adds the gateway as a provider in <code>~/.pi/agent/models.json</code>, applies the branded theme, and smoke-tests the governed endpoint.</p>
-                            <div class="command-row">
-                                <pre class="command-block"><code>examples/pi/setup.sh &amp;&amp; examples/pi/routes.sh</code></pre>
-                                <button type="button" class="copy-btn" data-code="examples/pi/setup.sh &amp;&amp; examples/pi/routes.sh" aria-label="Copy command">Copy</button>
-                            </div>
-                        </div>
-                    </li>
-                    <li class="quick-start-step">
-                        <div class="quick-start-number">2</div>
-                        <div class="quick-start-body">
-                            <h3 class="quick-start-label">Register a demo user</h3>
-                            <p class="quick-start-desc">Creates a fresh non-admin user, issues them a gateway API key from the admin API, and re-points Pi at that identity. Every request Pi makes is now attributed, audited, and priced against that user.</p>
-                            <div class="command-row">
-                                <pre class="command-block"><code>examples/pi/new-user.sh</code></pre>
-                                <button type="button" class="copy-btn" data-code="examples/pi/new-user.sh" aria-label="Copy command">Copy</button>
-                            </div>
-                        </div>
-                    </li>
-                    <li class="quick-start-step">
-                        <div class="quick-start-number">3</div>
-                        <div class="quick-start-body">
-                            <h3 class="quick-start-label">Drive models, then govern them live</h3>
-                            <p class="quick-start-desc">Run <code>pi</code> and hop between Claude, GPT, Gemini, and Cerebras with <code>/model</code>. Then disable a model for the user on <strong>Model Selection</strong> &mdash; their next call to it is denied with a 403, no restart, no new token. Re-enable and it works again. The full script lives in <code>examples/pi/WALKTHROUGH.md</code>.</p>
-                            <div class="command-row">
-                                <pre class="command-block"><code>pi -p --provider systemprompt --model gpt-oss-120b "hello"</code></pre>
-                                <button type="button" class="copy-btn" data-code="pi -p --provider systemprompt --model gpt-oss-120b &quot;hello&quot;" aria-label="Copy command">Copy</button>
-                            </div>
-                        </div>
-                    </li>
-                    <li class="quick-start-step">
-                        <div class="quick-start-number">4</div>
-                        <div class="quick-start-body">
-                            <h3 class="quick-start-label">Inspect the evidence</h3>
-                            <p class="quick-start-desc">Everything the agent did is in the governance spine: <strong>Model Selection</strong> shows the per-user toggles beside that user&rsquo;s requests, tokens, and cost; <strong>Requests</strong> holds the full audit trail &mdash; identity, model, provider, policy decisions, denials, latency, and spend for every single call.</p>
-                            <div class="command-row">
-                                <a href="/admin/models" class="hero-cta hero-cta-primary">Model Selection</a>
-                                <a href="/admin/requests" class="hero-cta hero-cta-secondary">Request audit trail</a>
-                            </div>
-                        </div>
-                    </li>
-                </ol>
-            </div>
-        </section>
 
     </main>
 

@@ -33,7 +33,7 @@ These demos call the governance endpoint directly with curl — simulating Claud
 
 The `developer_agent` (admin scope) is allowed to call MCP tools. The `associate_agent` (user scope) is denied. Both decisions are logged and visible on the dashboard.
 
-**Prerequisites:** Complete [Setup & Authentication](/documentation/demo-terminal-setup) first. You need a valid token in `demo/.token`.
+**Prerequisites:** Complete [Setup & Authentication](/documentation/demo-terminal-setup) first. You need a valid admin token.
 
 ---
 

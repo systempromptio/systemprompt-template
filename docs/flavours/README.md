@@ -134,7 +134,7 @@ belongs with `mcp`, `agents` and `full`; it is built on demand by
 
 Start from what clients will reach. Only model traffic: `gateway`. Tools for
 clients you already run: `mcp`. Autonomous work: `agents`. A published site:
-`site`. An evaluation of the whole platform, or the demos in `demo/`: `full`.
+`site`. An evaluation of everything the template builds: `full`.
 `requires_ai_key` says whether setup asks for a provider key; `site` says
 whether the publish pipeline runs.
 
@@ -267,7 +267,7 @@ tag `systemprompt-template:<flavour>`).
   runtime. The entrypoint (`docker/entrypoint.sh`) is POSIX sh, and the
   healthcheck (`docker/healthcheck.sh`) is an HTTP GET of `/api/v1/health`
   over busybox `nc`. The server runs as the unprivileged `app` account.
-  `runtime: full` (the `full` flavour) adds `demo/` and `hey`.
+  `runtime: full` (the `full` flavour) is currently the same image.
 - **Per-flavour content.** Only the flavour's services tree is staged; the
   video assets ship only with a site, and the hosted plugin bundles only
   when the flavour ships `plugins/`. The flavour overlay is merged with

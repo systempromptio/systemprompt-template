@@ -30,7 +30,7 @@ SystemPrompt puts a policy boundary between your AI clients and the models and t
 | Deployment | Run the compiled runtime on your infrastructure, with PostgreSQL as its required database. |
 | Domain capabilities | Add Rust extensions for your integrations, policies and application behavior. |
 
-This repository is the **evaluation template**: Core plus configuration, an admin UI, extensions and executable demos. Use it to evaluate enforcement and as the starting point for your own deployment.
+This repository is the **evaluation template**: Core plus configuration, an admin UI and extensions. Use it to evaluate enforcement and as the starting point for your own deployment.
 
 ## Quick start
 
@@ -47,23 +47,11 @@ Open **http://localhost:8080**. Setup builds the flavour, provisions its profile
 
 For non-interactive setup, pass provider keys as documented in the [installation guide](docs/README.md). That guide also covers containers, deployment platforms and alternate ports.
 
-## Run the proof
+## Govern a client
 
-Start with an allowed tool call, then a denied one:
-
-```bash
-./demo/00-preflight.sh
-./demo/01-seed-data.sh
-./demo/governance/01-happy-path.sh
-./demo/governance/05-governance-denied.sh
-./demo/governance/06-secret-breach.sh
-```
-
-Inspect the resulting decisions and traces in the admin UI. The [demo index](demo/README.md) explains prerequisites and which scripts invoke paid models.
+Connect a client to the gateway with a personal access token, make a request, disable that user's model in **Model Selection** (`/admin/models`), then retry. The denied request appears in the audit view (`/admin/requests`). Access tokens are managed at `/admin/access-tokens`.
 
 To fill every console dashboard without calling a model, `just seed-mock` loads about 2,000 generated requests with their governance decisions, tool calls, tasks and logs into the local database; `just seed-mock --reset` removes exactly those rows.
-
-For a third-party client, follow the [Pi walkthrough](examples/pi/WALKTHROUGH.md). Connect Pi to the gateway, make a request, disable that user's model in **Model Selection** (`/admin/models`), then retry. The denied request appears in the audit view (`/admin/requests`). Access tokens are managed at `/admin/access-tokens`.
 
 <img src="docs/images/pi-demo-model-selection.png" alt="Model Selection dashboard showing per-user model permissions and usage during the Pi demo" width="900">
 
@@ -91,7 +79,7 @@ Keep governance and audit storage inside your perimeter. Air-gapped operation re
 
 Tool credentials can be supplied to subprocess environments without requiring their inclusion in model context. Pattern scanning checks for recognizable credentials in governed arguments. Tool code, its outputs and its network access remain part of your security boundary.
 
-See the [deployment guides](docs/README.md) and [reproducible performance demos](demo/performance/README.md) for evaluation details.
+See the [deployment guides](docs/README.md) for evaluation details.
 
 ## License and next steps
 

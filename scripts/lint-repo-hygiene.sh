@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Tracked prose stays where prose belongs. Ported from systemprompt-core's
 # `just lint-repo-hygiene`, with this repo's sanctioned set: the product ships
-# prose (services/ and storage/ skills and content, docs/, demo/, deploy/
-# recipes, examples/, the pdf/ factsheets, vendored crates' READMEs, test
+# prose (services/ and storage/ skills and content, docs/, deploy/
+# recipes, vendored crates' READMEs, test
 # fixtures, the scripts/*.txt allowlists), so those trees are allowed and
 # anything else is not. The brand's tests workspace (extensions/harness/tests) and the evidence
 # script are test trees like tests/: their case tables, tour lists, step lists
@@ -48,7 +48,7 @@ fi
 cd "$GATE_ROOT"
 
 prose='\.(md|txt|org|rst|adoc|pdf|docx)$'
-sanctioned='^(docs|demo|services|storage|deploy|examples|pdf|vendor|tests)/|^extensions/harness/tests/|^scripts/harness/evidence/|^scripts/(mobile/)?[^/]+\.txt$|^extensions/ui/generated/android/raw/theme_font_[a-z_]+_ofl\.txt$|^(AGENTS|CLAUDE|SECURITY)\.md$|(^|/)(README|CHANGELOG)\.md$'
+sanctioned='^(docs|services|storage|deploy|vendor|tests)/|^extensions/harness/tests/|^scripts/harness/evidence/|^scripts/(mobile/)?[^/]+\.txt$|^extensions/ui/generated/android/raw/theme_font_[a-z_]+_ofl\.txt$|^(AGENTS|CLAUDE|SECURITY)\.md$|(^|/)(README|CHANGELOG)\.md$'
 hits=$( { git ls-files | grep -E "$prose" | grep -vE "$sanctioned" || true
           git ls-files | grep -iE "(status|plan|report|summary|progress|findings)[^/]*${prose}" || true
         } | sort -u)
