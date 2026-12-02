@@ -1,4 +1,6 @@
-//! The system's folder dialog over the window that asks: a project, the
+//! The system's folder dialog over the window that asks.
+//!
+//! A project, the
 //! folder the Drive syncs into, a place to export to. Rune shows it
 //! (`Tx::open_folder`, the `native-file-dialog` feature) on Windows, macOS
 //! and Linux; the request and its outcome are plain data, so every caller

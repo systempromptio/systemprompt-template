@@ -1,4 +1,4 @@
-//! The reorderable list drawn: DynWork's filmstrip and Drive order (a
+//! The reorderable list drawn: `DynWork`'s filmstrip and Drive order (a
 //! pointer drag showing where the item lands, Alt with an arrow moving the
 //! focused item, a move menu, both stopping at the ends), and its empty,
 //! disabled and horizontal states.

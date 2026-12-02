@@ -3,7 +3,7 @@
 use super::DragWords;
 
 #[must_use]
-pub const fn text(key: DragWords) -> &'static str {
+pub(super) const fn text(key: DragWords) -> &'static str {
     match key {
         DragWords::MoveMenu => "Déplacer {{item}}",
         DragWords::MoveUp => "Monter",

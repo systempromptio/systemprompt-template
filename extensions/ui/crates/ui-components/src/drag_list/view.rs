@@ -5,7 +5,7 @@
 //! the items land at once.
 
 use super::strings::DragWords;
-use super::{DragState, landing};
+use super::{DragItem, DragState, landing};
 use crate::icon_button::{IconButtonKind, IconButtonProps};
 use crate::locale::{Catalogue, Locale};
 use crate::menu::{Menu, MenuItem};
@@ -20,14 +20,6 @@ pub enum Axis {
     #[default]
     Vertical,
     Horizontal,
-}
-
-/// One item: a stable id, the name a reader and the move menu use, and
-/// what it draws.
-pub struct DragItem {
-    pub id: String,
-    pub label: String,
-    pub body: El,
 }
 
 /// A list the caller reorders: it is told each move and changes its items.
@@ -146,7 +138,7 @@ impl<S: 'static> DragList<S> {
             Axis::Vertical => row().w_full(),
             Axis::Horizontal => row(),
         }
-        .key(key.clone())
+        .key(key)
         .role("listitem")
         .label(item.label.clone())
         .gap(space.xs)
@@ -179,7 +171,7 @@ impl<S: 'static> DragList<S> {
                             moved(s, from, to);
                         }
                     },
-                    _ => drag.hover(landing(index, travel, extent + gap, len)),
+                    Phase::Move => drag.hover(landing(index, travel, extent + gap, len)),
                 }
             })
             .on_key(move |s: &mut S, ev: &KeyEvent, _| {
@@ -187,7 +179,7 @@ impl<S: 'static> DragList<S> {
                     access(s).cancel();
                     return true;
                 }
-                let later = match (axis, &ev.key) {
+                let forward = match (axis, &ev.key) {
                     (Axis::Vertical, Key::Up) | (Axis::Horizontal, Key::Left) => false,
                     (Axis::Vertical, Key::Down) | (Axis::Horizontal, Key::Right) => true,
                     _ => return false,
@@ -195,7 +187,7 @@ impl<S: 'static> DragList<S> {
                 if !ev.mods.alt {
                     return false;
                 }
-                if let Some(to) = neighbour(index, later, len) {
+                if let Some(to) = neighbour(index, forward, len) {
                     moved(s, index, to);
                 }
                 true
@@ -233,7 +225,7 @@ impl<S: 'static> DragList<S> {
             Axis::Horizontal => (DragWords::MoveLeft, DragWords::MoveRight),
         };
         let last = len - 1;
-        let moves = [
+        let entries = [
             ("earlier", back, index.checked_sub(1)),
             ("later", on, neighbour(index, true, len)),
             ("first", DragWords::MoveFirst, (index > 0).then_some(0)),
@@ -242,7 +234,7 @@ impl<S: 'static> DragList<S> {
         let mut menu = Menu::new(format!("{}-menu-{index}", self.key), name, trigger)
             .open(open)
             .on_close(move |s: &mut S| access(s).close_menu());
-        for (id, word, to) in moves {
+        for (id, word, to) in entries {
             let item = MenuItem::new(format!("{}-{index}-{id}", self.key), word.text(self.locale))
                 .disabled(to.is_none())
                 .on_select(move |s: &mut S| {
@@ -290,5 +282,15 @@ fn indicator(t: &Tokens, key: &str, axis: Axis) -> El {
     match axis {
         Axis::Vertical => line.w_full().h(width),
         Axis::Horizontal => line.h_full().w(width),
+    }
+}
+
+impl<S> std::fmt::Debug for DragList<S> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("DragList")
+            .field("key", &self.key)
+            .field("label", &self.label)
+            .field("items", &self.items)
+            .finish_non_exhaustive()
     }
 }

@@ -9,7 +9,7 @@ mod nl;
 
 crate::catalogue_keys! {
     /// The words a card grid says when it has no card to show.
-    pub enum GridWords {
+    pub(crate) enum GridWords {
         Empty,
         Loading,
     }

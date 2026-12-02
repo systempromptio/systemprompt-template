@@ -1,4 +1,6 @@
-//! Who answers a dialog's ways of leaving: Escape goes first to an open inner
+//! Who answers a dialog's ways of leaving.
+//!
+//! Escape goes first to an open inner
 //! popup (a select, a menu) that owns it, then to the dialog; Escape, a
 //! backdrop press and the close button all ask the dirty guard, which closes
 //! a clean dialog and asks before dropping edits. At Compact the dialog is a

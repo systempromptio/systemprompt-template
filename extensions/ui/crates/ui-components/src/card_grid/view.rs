@@ -7,19 +7,16 @@
 
 use super::strings::GridWords;
 use super::{columns, landing, neighbour};
-use crate::drag_list::DragState;
+use crate::drag_list::{DragItem, DragState};
 use crate::locale::{Catalogue, Locale};
 use crate::size_class::SizeClass;
 use crate::theme::Tokens;
 use crate::theme::rune::{Drag, El, Key, KeyEvent, Phase, col, el, row};
 use crate::typography::caption;
 
-/// One card: a stable id, the name a reader hears, and what it draws.
-pub struct GridCard {
-    pub id: String,
-    pub label: String,
-    pub body: El,
-}
+// Why: a card is the item a reorderable list holds, so the grid takes the
+// list's own item rather than a second record of the same shape.
+pub type GridCard = DragItem;
 
 type Reorder<S> = (fn(&mut S) -> &mut DragState, fn(&mut S, usize, usize));
 
@@ -183,7 +180,7 @@ impl<S: 'static> CardGrid<S> {
                             moved(s, from, to);
                         }
                     },
-                    _ => drag.hover(landing(
+                    Phase::Move => drag.hover(landing(
                         index,
                         (d.dx, d.dy),
                         (d.w + gap, d.h + gap),
@@ -230,4 +227,14 @@ fn indicator(t: &Tokens, key: &str) -> El {
         .fill(crate::focus::color(t))
         .radius(t.layout.radius_full)
         .a11y_hidden()
+}
+
+impl<S> std::fmt::Debug for CardGrid<S> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("CardGrid")
+            .field("key", &self.key)
+            .field("label", &self.label)
+            .field("cards", &self.cards)
+            .finish_non_exhaustive()
+    }
 }

@@ -38,7 +38,7 @@ fn view(s: &Page, cx: &mut Cx<Page>) -> El {
         .asking(s.asking)
         .child(text("Body").key("detail"))
         .action(SheetAction::new("cancel", "Cancel", |p: &mut Page| {
-            p.left.push(Outcome::Close)
+            p.left.push(Outcome::Close);
         }))
         .action(
             SheetAction::new("save", "Save task", |p: &mut Page| p.saved += 1)
@@ -57,14 +57,13 @@ fn view(s: &Page, cx: &mut Cx<Page>) -> El {
     root(col(), layer)
 }
 
-fn bounds(rt: &crate::theme::rune::Runtime<Page>, k: &str) -> (f32, f32, f32, f32) {
-    let e = rt
-        .elements()
+fn bounds(rt: &crate::theme::rune::Runtime<Page>, key: &str) -> (f32, f32, f32, f32) {
+    rt.elements()
         .into_iter()
-        .find(|e| e.key.as_deref() == Some(k))
-        .unwrap_or_else(|| panic!("no {k}"));
-    let [x, y, w, h] = e.rect;
-    (x, y, w, h)
+        .find(|el| el.key.as_deref() == Some(key))
+        .unwrap_or_else(|| panic!("no {key}"))
+        .rect
+        .into()
 }
 
 #[test]

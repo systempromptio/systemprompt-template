@@ -1,4 +1,4 @@
-//! The row editor drawn: DynWork's servers and variables editors (rows
+//! The row editor drawn: `DynWork`'s servers and variables editors (rows
 //! added up to a maximum and removed, a repeated name marked on each row
 //! that holds it, a variable's name in capitals as it is typed), and every
 //! state: empty, full, disabled, busy and Compact.

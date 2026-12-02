@@ -1,4 +1,4 @@
-//! The DynWork port's field pieces: the mention field, the multiselect, the
+//! The `DynWork` port's field pieces: the mention field, the multiselect, the
 //! row editor and the zone picker, each in its states.
 
 use systemprompt_ui_components::mention_field::{MentionField, MentionState, Person};
@@ -24,7 +24,7 @@ fn people() -> Vec<Person> {
         .collect()
 }
 
-fn mention(t: &Tokens, typed: &str, field: MentionField) -> El {
+fn mention(t: &Tokens, typed: &str, field: &MentionField) -> El {
     let state = MentionState {
         edit: TextEdit::new(typed),
         ..MentionState::default()
@@ -113,41 +113,45 @@ fn zones(t: &Tokens, search: &str, stored: &str, disabled: bool) -> El {
     page(t, picker.build(t, &state))
 }
 
-pub const STORIES: &[Story] = &[
+pub(super) const STORIES: &[Story] = &[
     story!(
         "mention-field/empty",
         "Mention field",
         "mention",
         "An empty mention field shows its placeholder and no list.",
-        |t, _| mention(t, "", ask())
+        |t, _| mention(t, "", &ask())
     ),
     story!(
         "mention-field/open",
         "Mention field, open",
         "mention",
         "An @ after a space lists the agent first, then the people whose names hold the word.",
-        |t, _| mention(t, "Ask @a", ask())
+        |t, _| mention(t, "Ask @a", &ask())
     ),
     story!(
         "mention-field/invalid",
         "Mention field, invalid",
         "mention",
         "A refused message marks the field invalid and says why.",
-        |t, _| mention(t, "", ask().error(Some("Write a message first".to_owned())))
+        |t, _| mention(
+            t,
+            "",
+            &ask().error(Some("Write a message first".to_owned()))
+        )
     ),
     story!(
         "mention-field/disabled",
         "Mention field, disabled",
         "mention",
         "A disabled field keeps its text and opens no list.",
-        |t, _| mention(t, "Ask @a", ask().disabled(true))
+        |t, _| mention(t, "Ask @a", &ask().disabled(true))
     ),
     story!(
         "mention-field/read-only",
         "Mention field, read-only",
         "mention-note",
         "A read-only conversation shows its note in the field's place.",
-        |t, _| mention(t, "", ask().read_only(true))
+        |t, _| mention(t, "", &ask().read_only(true))
     ),
     story!(
         "multiselect/all",

@@ -1,4 +1,4 @@
-//! Tests for Present's full screen (DynWork's test/drive/present.test.ts):
+//! Tests for Present's full screen (`DynWork`'s test/drive/present.test.ts):
 //! the window records each state asked of it.
 
 use super::*;
@@ -74,7 +74,7 @@ fn a_window_the_person_had_full_screen_stays_so() {
     let mut window = Window::new(true);
     let present = window.begin();
     window.ask(present.end(PresentEnd::Released));
-    assert!(window.asked.is_empty());
+    assert_eq!(window.asked, Vec::<bool>::new());
     assert!(window.full);
 }
 

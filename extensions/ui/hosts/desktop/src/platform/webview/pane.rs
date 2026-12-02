@@ -7,7 +7,7 @@ use super::report::{self, Report};
 
 /// A pane's frame: its name (`dynwork-drive-frame:<n>`) and the document it
 /// shows.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Frame {
     pub pane: u32,
     pub document: u64,
@@ -39,7 +39,7 @@ pub enum Seen {
 }
 
 /// Why a request was refused.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Refused {
     Disposed,
     TooLarge,
@@ -47,7 +47,7 @@ pub enum Refused {
 }
 
 /// One pane's state: which document is current and whether it is gone.
-#[derive(Debug)]
+#[derive(Clone, Copy, Debug)]
 pub struct WebPane {
     pane: u32,
     document: u64,
@@ -57,7 +57,7 @@ pub struct WebPane {
 }
 
 impl WebPane {
-    pub fn new(pane: u32) -> Self {
+    pub const fn new(pane: u32) -> Self {
         Self {
             pane,
             document: 0,
@@ -71,7 +71,7 @@ impl WebPane {
         format!("{}:{}", policy::FRAME_NAME, self.pane)
     }
 
-    pub fn bounds(&self) -> Option<Bounds> {
+    pub const fn bounds(&self) -> Option<Bounds> {
         self.bounds
     }
 
@@ -106,7 +106,7 @@ impl WebPane {
         }
     }
 
-    fn frame(&self) -> Frame {
+    const fn frame(&self) -> Frame {
         Frame {
             pane: self.pane,
             document: self.document,
@@ -124,7 +124,7 @@ impl WebPane {
         report::parse(payload).map(|seen| Seen::Report(self.frame(), seen))
     }
 
-    fn current(&self, document: u64) -> bool {
+    const fn current(&self, document: u64) -> bool {
         !self.disposed && self.loaded && document == self.document
     }
 }

@@ -1,4 +1,6 @@
-//! The checks every strings module runs in its tests: each language has the
+//! The checks every strings module runs in its tests.
+//!
+//! Each language has the
 //! English placeholders and no others, no text is empty or carries a
 //! single-brace placeholder, and no sentence was left in English.
 

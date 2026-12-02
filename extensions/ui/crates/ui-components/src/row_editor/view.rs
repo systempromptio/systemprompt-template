@@ -258,3 +258,27 @@ fn capitalise(edit: &mut TextEdit) {
         edit.set_caret(edit.text.len());
     }
 }
+
+impl<S> std::fmt::Debug for RowEvents<S> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("RowEvents").finish_non_exhaustive()
+    }
+}
+
+impl std::fmt::Debug for EditorRow<'_> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("EditorRow")
+            .field("repeated", &self.repeated)
+            .finish_non_exhaustive()
+    }
+}
+
+impl<S> std::fmt::Debug for RowEditor<'_, S> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("RowEditor")
+            .field("key", &self.key)
+            .field("label", &self.label)
+            .field("rows", &self.rows)
+            .finish_non_exhaustive()
+    }
+}

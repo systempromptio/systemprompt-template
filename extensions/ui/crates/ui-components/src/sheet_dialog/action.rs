@@ -125,3 +125,14 @@ pub(super) fn question<S: 'static>(
             vec![button::fit(class, keep), button::fit(class, discard)],
         ))
 }
+
+impl<S> std::fmt::Debug for SheetAction<S> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("SheetAction")
+            .field("key", &self.key)
+            .field("label", &self.label)
+            .field("disabled", &self.disabled)
+            .field("busy", &self.busy)
+            .finish_non_exhaustive()
+    }
+}

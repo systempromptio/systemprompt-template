@@ -283,8 +283,19 @@ impl<S: 'static> SheetDialog<S> {
             );
         }
         let noop: Handler<S> = Rc::new(|_: &mut S| {});
-        let keep = self.keep.clone().unwrap_or_else(|| noop.clone());
+        let keep = self.keep.clone().unwrap_or_else(|| Rc::clone(&noop));
         let discard = self.discard.clone().unwrap_or(noop);
         question(t, (class, self.locale), keep, discard)
+    }
+}
+
+impl<S> std::fmt::Debug for SheetDialog<S> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("SheetDialog")
+            .field("key", &self.key)
+            .field("title", &self.title)
+            .field("open", &self.open)
+            .field("actions", &self.actions)
+            .finish_non_exhaustive()
     }
 }

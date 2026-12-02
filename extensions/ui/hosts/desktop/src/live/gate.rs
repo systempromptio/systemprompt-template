@@ -4,19 +4,15 @@
 //! Every failure lands on the stage that names it (N11), and an instance that
 //! serves no harness is named at its address, before any credential.
 
-use systemprompt_device::accounts::{AccountsSnapshot, ProbeResult, ProbedInstance};
+use systemprompt_device::accounts::{AccountsSnapshot, ProbedInstance};
 use systemprompt_device::view::{SignInFailure, SignInOutcome};
-use systemprompt_harness::client::screen::destinations::DestinationsModel;
-use systemprompt_models::bridge::clients::DiscoveryClients;
-use systemprompt_models::bridge::instance::WindowStatus;
 use systemprompt_ui_views::components::theme::rune::TextEdit;
 use systemprompt_ui_views::signin::{
     AddressProblem, KnownInstance, SignInIntent, SignInProblem, SignInStage,
 };
 use systemprompt_ui_views::transcript::RowRef;
 
-use super::destinations::withheld;
-use super::update::floor::{RUNNING, platform};
+use super::gate_floor::open_update;
 use super::{Effect, LiveApp};
 
 /// Where signing in stands, the instance the last probe found,
@@ -51,7 +47,7 @@ impl Gate {
     }
 }
 
-const fn instance_step(checking: bool, problem: Option<AddressProblem>) -> SignInStage {
+pub(super) const fn instance_step(checking: bool, problem: Option<AddressProblem>) -> SignInStage {
     SignInStage::Instance { checking, problem }
 }
 
@@ -118,7 +114,7 @@ fn submit(app: &mut LiveApp) {
     }
 }
 
-fn browser(gate: &Gate, waiting: bool) -> SignInStage {
+pub(super) fn browser(gate: &Gate, waiting: bool) -> SignInStage {
     gate.probed
         .as_ref()
         .map_or(instance_step(false, None), |p| SignInStage::Browser {
@@ -126,6 +122,41 @@ fn browser(gate: &Gate, waiting: bool) -> SignInStage {
             waiting,
             code: None,
         })
+}
+
+#[expect(
+    clippy::match_same_arms,
+    reason = "the arms name distinct cases that agree today"
+)]
+fn back(app: &mut LiveApp) {
+    let Some(gate) = app.gate.as_mut() else {
+        return;
+    };
+    match gate.stage.clone() {
+        SignInStage::Browser { waiting: true, .. } => {
+            let stage = browser(gate, false);
+            gate.stage = stage;
+            app.push(Effect::CancelSignIn);
+        },
+        SignInStage::Browser { .. }
+        | SignInStage::Problem(_)
+        | SignInStage::BelowMinimum { .. } => {
+            gate.stage = instance_step(false, None);
+        },
+        // Why: the installer may already hold the update; the window
+        // waits for it rather than step back over it.
+        SignInStage::Updating { .. } => {},
+        SignInStage::Instance { .. } => gate.stage = SignInStage::Welcome,
+        SignInStage::Welcome | SignInStage::Success { .. } => {},
+        // Why: a key review is answered by trusting the key or signing
+        // out, never stepped back from (`key_trust`).
+        SignInStage::KeyTrust { .. } | SignInStage::Sync { .. } => {},
+        // Why: the phone's steps; the desktop's gate never holds one.
+        SignInStage::Restoring { .. }
+        | SignInStage::Managed { .. }
+        | SignInStage::Options { .. }
+        | SignInStage::Pairing { .. } => {},
+    }
 }
 
 #[expect(
@@ -164,31 +195,7 @@ pub fn apply(app: &mut LiveApp, intent: SignInIntent) {
                 app.push(Effect::SignIn(url));
             }
         },
-        SignInIntent::Back => match gate.stage.clone() {
-            SignInStage::Browser { waiting: true, .. } => {
-                let stage = browser(gate, false);
-                gate.stage = stage;
-                app.push(Effect::CancelSignIn);
-            },
-            SignInStage::Browser { .. }
-            | SignInStage::Problem(_)
-            | SignInStage::BelowMinimum { .. } => {
-                gate.stage = instance_step(false, None);
-            },
-            // Why: the installer may already hold the update; the window
-            // waits for it rather than step back over it.
-            SignInStage::Updating { .. } => {},
-            SignInStage::Instance { .. } => gate.stage = SignInStage::Welcome,
-            SignInStage::Welcome | SignInStage::Success { .. } => {},
-            // Why: a key review is answered by trusting the key or signing
-            // out, never stepped back from (`key_trust`).
-            SignInStage::KeyTrust { .. } | SignInStage::Sync { .. } => {},
-            // Why: the phone's steps; the desktop's gate never holds one.
-            SignInStage::Restoring { .. }
-            | SignInStage::Managed { .. }
-            | SignInStage::Options { .. }
-            | SignInStage::Pairing { .. } => {},
-        },
+        SignInIntent::Back => back(app),
         // Why: a key that could not be kept is asked for again from its
         // review; a refusal at the address (no harness served) goes back to
         // the address; any other retries the browser step.
@@ -224,102 +231,13 @@ pub fn apply(app: &mut LiveApp, intent: SignInIntent) {
         SignInIntent::SignOut => app.sign_out(),
         SignInIntent::TrustKey => app.trust_key(),
         // Why: the phone's intents; the desktop draws none of their steps.
-        SignInIntent::OpenUpdate => {
-            let address = match &gate.stage {
-                SignInStage::BelowMinimum { update: true, .. } => {
-                    gate.probed.as_ref().map(|p| p.url.clone())
-                },
-                _ => None,
-            };
-            if let Some(address) = address {
-                gate.stage = SignInStage::Updating { percent: None };
-                app.push(Effect::FloorUpdate(address));
-            }
-        },
+        SignInIntent::OpenUpdate => open_update(app),
         SignInIntent::ChooseBrowser
         | SignInIntent::ChoosePasskey
         | SignInIntent::ChoosePairing
         | SignInIntent::ScanCode
         | SignInIntent::TypeCode
         | SignInIntent::SubmitCode => {},
-    }
-}
-
-// Why: the step a build below the instance's floor stops at, with whether
-// the instance serves this platform's app to update to. `None` when the
-// instance states no floor for this platform or this build meets it.
-#[must_use]
-pub fn below_floor(clients: &DiscoveryClients, running: &str) -> Option<SignInStage> {
-    let platform = platform()?;
-    let floors = clients.version_floors();
-    if floors.status(platform, running) != WindowStatus::Below {
-        return None;
-    }
-    Some(SignInStage::BelowMinimum {
-        running: running.to_owned(),
-        floor: floors.floor(platform)?.to_string(),
-        update: clients.desktop(platform).is_some(),
-    })
-}
-
-pub fn probed(
-    app: &mut LiveApp,
-    address: &str,
-    result: ProbeResult,
-    offer: &DestinationsModel,
-    clients: &DiscoveryClients,
-) {
-    let Some(gate) = app.gate.as_mut() else {
-        return;
-    };
-    if gate.stage != instance_step(true, None) {
-        return;
-    }
-    let stage = match result {
-        ProbeResult::Instance(_) if withheld(offer) => {
-            SignInStage::Problem(SignInProblem::NoHarnessHost)
-        },
-        ProbeResult::Instance(found) => {
-            gate.probed = Some(found);
-            below_floor(clients, RUNNING).unwrap_or_else(|| browser(gate, false))
-        },
-        ProbeResult::HarnessHostWithheld => SignInStage::Problem(SignInProblem::NoHarnessHost),
-        ProbeResult::Unreachable => SignInStage::Problem(SignInProblem::Unreachable {
-            address: address.to_owned(),
-        }),
-        ProbeResult::Malformed | ProbeResult::Unsupported => {
-            instance_step(false, Some(AddressProblem::NotAnInstance))
-        },
-    };
-    gate.stage = stage;
-}
-
-pub fn update_progress(app: &mut LiveApp, percent: u8) {
-    if let Some(gate) = app.gate.as_mut()
-        && matches!(gate.stage, SignInStage::Updating { .. })
-    {
-        gate.stage = SignInStage::Updating {
-            percent: Some(percent),
-        };
-    }
-}
-
-// Why: once the installer has the update the app quits, so the installer can
-// replace it and start the new build; an update that stopped says so where
-// the update was asked for.
-pub fn updated(app: &mut LiveApp, result: Result<(), String>) {
-    let Some(gate) = app.gate.as_mut() else {
-        return;
-    };
-    if !matches!(gate.stage, SignInStage::Updating { .. }) {
-        return;
-    }
-    match result {
-        Ok(()) => app.push(Effect::Quit),
-        Err(reason) => {
-            tracing::warn!(%reason, "the update did not install");
-            gate.stage = SignInStage::Problem(SignInProblem::UpdateFailed { reason });
-        },
     }
 }
 

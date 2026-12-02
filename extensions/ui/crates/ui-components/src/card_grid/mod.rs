@@ -41,7 +41,7 @@ pub fn landing(
             0.0
         }
     };
-    let moved = steps(travel.0, pitch.0) + steps(travel.1, pitch.1) * count as f32;
+    let moved = steps(travel.1, pitch.1).mul_add(count as f32, steps(travel.0, pitch.0));
     let last = len.saturating_sub(1) as f32;
     (from as f32 + moved).clamp(0.0, last) as usize
 }

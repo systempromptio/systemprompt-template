@@ -1,4 +1,6 @@
-//! The app's language: which of the four it speaks, the typed catalogue a
+//! The app's language.
+//!
+//! Which of the four it speaks, the typed catalogue a
 //! view's strings module writes one table per language in, plural forms, and
 //! relative times and dates said in that language. A view's strings module
 //! declares its keys with `catalogue_keys!`, writes `en.rs`, `es.rs`, `fr.rs`

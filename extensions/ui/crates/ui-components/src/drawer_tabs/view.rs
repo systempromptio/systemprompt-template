@@ -175,3 +175,13 @@ fn pane<S: DrawerTabsHost>(s: &mut S) -> &mut PaneState {
 fn page<S: DrawerTabsHost>(s: &mut S) -> &mut DrawerState {
     s.drawer_tabs().page_mut()
 }
+
+impl std::fmt::Debug for DrawerTabs {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("DrawerTabs")
+            .field("key", &self.key)
+            .field("locale", &self.locale)
+            .field("opener", &self.opener)
+            .finish_non_exhaustive()
+    }
+}

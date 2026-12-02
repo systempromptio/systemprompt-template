@@ -53,22 +53,22 @@
 
 mod cursor;
 mod display;
-mod fonts;
-mod fx;
-mod icon;
 pub mod file_drop;
 pub mod folder_picker;
+mod fonts;
 pub mod full_screen;
+mod fx;
+mod icon;
 pub mod info_plist;
 pub mod keep_awake;
+mod logging;
 pub mod notify_click;
 pub mod pdf;
-pub mod save_dialog;
-pub mod webview;
-mod logging;
 mod render;
+pub mod save_dialog;
 mod tls;
 mod tray;
+pub mod webview;
 pub mod window_frame;
 
 #[cfg(target_os = "linux")]

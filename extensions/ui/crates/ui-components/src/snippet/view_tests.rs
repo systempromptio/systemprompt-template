@@ -1,4 +1,4 @@
-//! The snippet drawn and cut: DynWork's Brain snippets (the sentence that
+//! The snippet drawn and cut: `DynWork`'s Brain snippets (the sentence that
 //! holds the first match, an ellipsis where text was cut, each match
 //! highlighted inside the running text) and the empty state.
 

@@ -1,4 +1,4 @@
-//! The cases of DynWork's mention.test.ts for typing, insert, segments and
+//! The cases of `DynWork`'s mention.test.ts for typing, insert, segments and
 //! erase.
 
 use super::{Segment, erase, insert, segments, typing};

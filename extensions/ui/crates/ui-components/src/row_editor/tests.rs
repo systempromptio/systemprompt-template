@@ -1,4 +1,4 @@
-//! The repeated-name and row cases of DynWork's fields.test.ts.
+//! The repeated-name and row cases of `DynWork`'s fields.test.ts.
 
 use super::{Named, Refused, RowList, repeated_flags, variable_name};
 

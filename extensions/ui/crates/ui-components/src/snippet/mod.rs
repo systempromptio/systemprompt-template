@@ -1,4 +1,6 @@
-//! The highlighted runs of a text snippet: every case-insensitive match of
+//! The highlighted runs of a text snippet.
+//!
+//! Every case-insensitive match of
 //! the query's words, overlapping matches merged, as plain and highlighted
 //! parts in order. Case folding is ASCII so byte offsets hold.
 

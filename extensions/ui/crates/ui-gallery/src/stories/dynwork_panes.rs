@@ -1,4 +1,4 @@
-//! The DynWork port's pane pieces: the anchored comment popover, the sheet
+//! The `DynWork` port's pane pieces: the anchored comment popover, the sheet
 //! dialog, the drag list, the card grid and the tabbed drawer, each in its
 //! states.
 
@@ -129,7 +129,7 @@ fn opened(tab: DrawerTab, open: bool) -> DrawerTabsState {
     state
 }
 
-pub const STORIES: &[Story] = &[
+pub(super) const STORIES: &[Story] = &[
     story!(
         "anchored-popover/empty",
         "Anchored popover",

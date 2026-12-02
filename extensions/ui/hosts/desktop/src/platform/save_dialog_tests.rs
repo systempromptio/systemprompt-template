@@ -1,5 +1,5 @@
 //! Tests for the Save dialog: the name it offers, what each answer means,
-//! and the write to the chosen place (DynWork's test/drive/download.test.ts).
+//! and the write to the chosen place (`DynWork`'s test/drive/download.test.ts).
 
 use std::path::PathBuf;
 
@@ -38,7 +38,10 @@ fn the_dialog_offers_the_documents_name_and_keeps_its_extension() {
 
 #[test]
 fn a_name_without_an_extension_is_offered_unfiltered() {
-    assert!(options(&request("README")).filters.is_empty());
+    assert_eq!(
+        options(&request("README")).filters,
+        Vec::<(String, Vec<String>)>::new()
+    );
 }
 
 #[test]

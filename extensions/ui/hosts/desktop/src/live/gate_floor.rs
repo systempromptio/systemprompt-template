@@ -1,0 +1,110 @@
+//! The gate's steps for a build below the instance's floor.
+//!
+//! The probe's answer sets the step and reads the floor, Get the update starts
+//! the download, its progress is shown, and the app quits once the installer
+//! has the update.
+
+use systemprompt_device::accounts::ProbeResult;
+use systemprompt_harness::client::screen::destinations::DestinationsModel;
+use systemprompt_models::bridge::clients::DiscoveryClients;
+use systemprompt_models::bridge::instance::WindowStatus;
+use systemprompt_ui_views::signin::{AddressProblem, SignInProblem, SignInStage};
+
+use super::destinations::withheld;
+use super::gate::{browser, instance_step};
+use super::update::floor::{RUNNING, platform};
+use super::{Effect, LiveApp};
+
+pub(super) fn open_update(app: &mut LiveApp) {
+    let Some(gate) = app.gate.as_mut() else {
+        return;
+    };
+    let address = match &gate.stage {
+        SignInStage::BelowMinimum { update: true, .. } => {
+            gate.probed.as_ref().map(|p| p.url.clone())
+        },
+        _ => None,
+    };
+    if let Some(address) = address {
+        gate.stage = SignInStage::Updating { percent: None };
+        app.push(Effect::FloorUpdate(address));
+    }
+}
+
+// Why: the step a build below the instance's floor stops at, with whether
+// the instance serves this platform's app to update to. `None` when the
+// instance states no floor for this platform or this build meets it.
+#[must_use]
+pub fn below_floor(clients: &DiscoveryClients, running: &str) -> Option<SignInStage> {
+    let platform = platform()?;
+    let floors = clients.version_floors();
+    if floors.status(platform, running) != WindowStatus::Below {
+        return None;
+    }
+    Some(SignInStage::BelowMinimum {
+        running: running.to_owned(),
+        floor: floors.floor(platform)?.to_string(),
+        update: clients.desktop(platform).is_some(),
+    })
+}
+
+pub fn probed(
+    app: &mut LiveApp,
+    address: &str,
+    result: ProbeResult,
+    offer: &DestinationsModel,
+    clients: &DiscoveryClients,
+) {
+    let Some(gate) = app.gate.as_mut() else {
+        return;
+    };
+    if gate.stage != instance_step(true, None) {
+        return;
+    }
+    let stage = match result {
+        ProbeResult::Instance(_) if withheld(offer) => {
+            SignInStage::Problem(SignInProblem::NoHarnessHost)
+        },
+        ProbeResult::Instance(found) => {
+            gate.probed = Some(found);
+            below_floor(clients, RUNNING).unwrap_or_else(|| browser(gate, false))
+        },
+        ProbeResult::HarnessHostWithheld => SignInStage::Problem(SignInProblem::NoHarnessHost),
+        ProbeResult::Unreachable => SignInStage::Problem(SignInProblem::Unreachable {
+            address: address.to_owned(),
+        }),
+        ProbeResult::Malformed | ProbeResult::Unsupported => {
+            instance_step(false, Some(AddressProblem::NotAnInstance))
+        },
+    };
+    gate.stage = stage;
+}
+
+pub fn update_progress(app: &mut LiveApp, percent: u8) {
+    if let Some(gate) = app.gate.as_mut()
+        && matches!(gate.stage, SignInStage::Updating { .. })
+    {
+        gate.stage = SignInStage::Updating {
+            percent: Some(percent),
+        };
+    }
+}
+
+// Why: once the installer has the update the app quits, so the installer can
+// replace it and start the new build; an update that stopped says so where
+// the update was asked for.
+pub fn updated(app: &mut LiveApp, result: Result<(), String>) {
+    let Some(gate) = app.gate.as_mut() else {
+        return;
+    };
+    if !matches!(gate.stage, SignInStage::Updating { .. }) {
+        return;
+    }
+    match result {
+        Ok(()) => app.push(Effect::Quit),
+        Err(reason) => {
+            tracing::warn!(%reason, "the update did not install");
+            gate.stage = SignInStage::Problem(SignInProblem::UpdateFailed { reason });
+        },
+    }
+}

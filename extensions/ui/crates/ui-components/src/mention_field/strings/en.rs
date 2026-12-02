@@ -3,7 +3,7 @@
 use super::MentionWords;
 
 #[must_use]
-pub const fn text(key: MentionWords) -> &'static str {
+pub(super) const fn text(key: MentionWords) -> &'static str {
     match key {
         MentionWords::Agent => "Agent",
         MentionWords::AgentHint => "Your agent, in the chat that uses this document",

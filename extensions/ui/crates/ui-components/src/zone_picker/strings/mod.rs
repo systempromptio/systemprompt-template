@@ -9,7 +9,7 @@ mod nl;
 
 crate::catalogue_keys! {
     /// The words a zone picker draws and names its list with.
-    pub enum ZoneWords {
+    pub(crate) enum ZoneWords {
         Search,
         List,
         Unlisted,

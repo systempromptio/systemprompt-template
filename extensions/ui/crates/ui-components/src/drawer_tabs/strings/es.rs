@@ -3,7 +3,7 @@
 use super::DrawerWords;
 
 #[must_use]
-pub const fn text(key: DrawerWords) -> &'static str {
+pub(super) const fn text(key: DrawerWords) -> &'static str {
     match key {
         DrawerWords::Info => "Información",
         DrawerWords::Comments => "Comentarios",

@@ -1,4 +1,6 @@
-//! Present: a document alone with its window full screen, and back again
+//! Present full screen.
+//!
+//! A document alone with its window full screen, and back again
 //! afterwards unless the person already had the window full screen. Rune
 //! sets the state (`Tx::set_full_screen`) and reports it
 //! (`Cx::is_full_screen`) on Windows, macOS and Linux; this module decides

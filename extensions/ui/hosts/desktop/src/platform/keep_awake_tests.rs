@@ -1,4 +1,4 @@
-//! Tests for the keep-awake lease (DynWork's test/routines/main.test.ts:
+//! Tests for the keep-awake lease (`DynWork`'s test/routines/main.test.ts:
 //! a run that starts keeps the computer awake).
 
 use super::*;

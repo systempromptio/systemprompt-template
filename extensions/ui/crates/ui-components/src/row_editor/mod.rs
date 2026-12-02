@@ -58,10 +58,6 @@ impl<T> RowList<T> {
     pub fn remove(&mut self, index: usize) -> Option<T> {
         (index < self.rows.len()).then(|| self.rows.remove(index))
     }
-
-    pub fn row_mut(&mut self, index: usize) -> Option<&mut T> {
-        self.rows.get_mut(index)
-    }
 }
 
 impl<T: Named> RowList<T> {

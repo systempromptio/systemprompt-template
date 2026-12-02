@@ -4,8 +4,13 @@ use super::{AddressProblem, PairingFault, SignInProblem, SyncCause};
 
 mod key;
 mod splash;
+mod update;
 pub(crate) use key::{CANCEL, grouped};
 pub(crate) use splash::{PITCH_HEAD, PITCH_LINES, brand_foot};
+pub(crate) use update::{
+    ASK_ADMIN, CHECK_AGAIN, INSTANCE_ACCEPTS, THIS_APP, UPDATE, UPDATE_TITLE, UPDATING, fact,
+    or_later, updating,
+};
 
 pub(crate) const FLOW: &str = "Sign in";
 pub(crate) const WELCOME: &str = "Welcome to Enterprise Demo";
@@ -155,13 +160,6 @@ pub(crate) const MANAGED_BODY: &str =
     "Your organisation manages this device and has set the instance it signs in to.";
 pub(crate) const RESTORING: &str = "Signing you back in";
 pub(crate) const OPENING: &str = "Opening the sign-in";
-pub(crate) const UPDATE: &str = "Get the update";
-pub(crate) const UPDATE_TITLE: &str = "Update this app to sign in";
-pub(crate) const UPDATING: &str = "Updating this app";
-pub(crate) const THIS_APP: &str = "This app";
-pub(crate) const INSTANCE_ACCEPTS: &str = "Instance accepts";
-pub(crate) const CHECK_AGAIN: &str = "Check again";
-pub(crate) const ASK_ADMIN: &str = "Ask your administrator for the update.";
 pub(crate) const OPTIONS_BODY: &str =
     "Choose how to sign in. Your password never passes through this app.";
 pub(crate) const PASSKEY: &str = "Use a passkey";
@@ -208,30 +206,6 @@ pub(crate) fn options(instance: &str) -> String {
 #[must_use]
 pub(crate) fn restoring(instance: &str) -> String {
     format!("Restoring your session with {instance}.")
-}
-
-// Why: the app restarts on its own once the installer has the update, so
-// the step says so rather than offer a button.
-#[must_use]
-pub fn updating(percent: Option<u8>) -> String {
-    match percent {
-        None => "Fetching the update from your instance. The app restarts on its own.".to_owned(),
-        Some(percent) => {
-            format!(
-                "Downloading and checking the update ({percent}%). The app restarts on its own."
-            )
-        },
-    }
-}
-
-#[must_use]
-pub(crate) fn or_later(floor: &str) -> String {
-    format!("{floor} or later")
-}
-
-#[must_use]
-pub(crate) fn fact(label: &str, value: &str) -> String {
-    format!("{label}: {value}")
 }
 
 #[must_use]

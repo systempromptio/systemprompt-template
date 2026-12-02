@@ -28,7 +28,7 @@ pub struct MultiPick {
 }
 
 impl MultiPick {
-    pub fn new(choices: Vec<String>, all_default: bool) -> Self {
+    pub const fn new(choices: Vec<String>, all_default: bool) -> Self {
         Self {
             choices,
             all_default,

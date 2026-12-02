@@ -177,7 +177,7 @@
         },
         "selected": {
           "role": "accent.base",
-          "alpha": 0.1
+          "alpha": 0.12
         },
         "disabled": {
           "role": "text.disabled",
@@ -689,7 +689,7 @@
         },
         "selected": {
           "role": "accent.base",
-          "alpha": 0.1
+          "alpha": 0.12
         },
         "disabled": {
           "role": "text.disabled",

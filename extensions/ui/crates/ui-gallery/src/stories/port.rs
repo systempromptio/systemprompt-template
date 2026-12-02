@@ -1,4 +1,4 @@
-//! The gallery's record for the DynWork port's stories: the state each
+//! The gallery's record for the `DynWork` port's stories: the state each
 //! piece's handlers are bound to.
 
 use systemprompt_ui_components::anchored_popover::AnchoredState;
@@ -21,6 +21,12 @@ pub struct Port {
     pub note: TextEdit,
     pub drag: DragState,
     pub drawer: DrawerTabsState,
+}
+
+impl std::fmt::Debug for Port {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Port").finish_non_exhaustive()
+    }
 }
 
 impl Default for Port {

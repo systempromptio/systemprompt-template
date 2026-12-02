@@ -3,7 +3,7 @@
 use super::RowWords;
 
 #[must_use]
-pub const fn text(key: RowWords) -> &'static str {
+pub(super) const fn text(key: RowWords) -> &'static str {
     match key {
         RowWords::Add => "Toevoegen",
         RowWords::AddServer => "Server toevoegen",

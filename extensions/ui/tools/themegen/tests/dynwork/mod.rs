@@ -1,4 +1,4 @@
-//! DynWork's declaration pins the values DynWork's own tests pin
+//! The `DynWork` declaration pins the values `DynWork`'s own tests pin
 //! (`dynwork/packages/ui/test/{tokens,kit,motion,fonts,theme,shell,
 //! conversation}.test.ts`): the colours of both schemes, the inverse bubble and
 //! toasts, the gradient, the fonts and their licences, the radii, the kit
@@ -15,7 +15,7 @@ fn theme() -> Result<ResolvedTheme, String> {
 }
 
 fn role(t: &ResolvedTheme, scheme: SchemeName, name: &str) -> Result<String, String> {
-    let role: Role = name.parse().map_err(|_| format!("no role {name}"))?;
+    let role: Role = name.parse().map_err(|e| format!("no role {name}: {e:?}"))?;
     Ok(t.scheme(scheme).get(role).srgb.hex())
 }
 

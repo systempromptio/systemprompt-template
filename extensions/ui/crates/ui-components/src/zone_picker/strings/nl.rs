@@ -3,7 +3,7 @@
 use super::ZoneWords;
 
 #[must_use]
-pub const fn text(key: ZoneWords) -> &'static str {
+pub(super) const fn text(key: ZoneWords) -> &'static str {
     match key {
         ZoneWords::Search => "Tijdzones zoeken",
         ZoneWords::List => "Tijdzones",

@@ -1,4 +1,4 @@
-//! The DynWork port's search snippet: a match in running text, a long text
+//! The `DynWork` port's search snippet: a match in running text, a long text
 //! cut around its first match, and an empty text.
 
 use systemprompt_ui_components::snippet::Snippet;
@@ -19,7 +19,7 @@ fn snippet(t: &Tokens, text: &str, length: usize) -> El {
     )
 }
 
-pub const STORIES: &[Story] = &[
+pub(super) const STORIES: &[Story] = &[
     story!(
         "snippet/match",
         "Snippet",

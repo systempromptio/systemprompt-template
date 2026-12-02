@@ -1,4 +1,4 @@
-//! The zone picker drawn: DynWork's schedule zones (a searchable list the
+//! The zone picker drawn: `DynWork`'s schedule zones (a searchable list the
 //! caller passes in, a stored zone the list lacks kept and chosen), the
 //! keys that move and choose, and its empty and disabled states.
 

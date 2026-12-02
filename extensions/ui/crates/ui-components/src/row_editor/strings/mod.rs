@@ -9,7 +9,7 @@ mod nl;
 
 crate::catalogue_keys! {
     /// The words a row editor draws and names its controls with.
-    pub enum RowWords {
+    pub(crate) enum RowWords {
         Add,
         AddServer,
         AddVariable,

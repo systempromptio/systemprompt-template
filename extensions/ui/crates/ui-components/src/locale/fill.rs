@@ -1,4 +1,4 @@
-//! The `{{name}}` placeholder syntax DynWork's tables use: filling it, and
+//! The `{{name}}` placeholder syntax the `DynWork` tables use: filling it, and
 //! reading which placeholders a text carries.
 
 use super::catalogue::Arg;
@@ -43,13 +43,14 @@ pub fn fill(text: &str, args: &[Arg<'_>]) -> String {
     for piece in pieces(text) {
         match piece {
             Piece::Plain(plain) => out.push_str(plain),
-            Piece::Name(name) => match args.iter().find(|(key, _)| *key == name) {
-                Some((_, value)) => out.push_str(value),
-                None => {
+            Piece::Name(name) => {
+                if let Some((_, value)) = args.iter().find(|(key, _)| *key == name) {
+                    out.push_str(value);
+                } else {
                     out.push_str(OPEN);
                     out.push_str(name);
                     out.push_str(CLOSE);
-                },
+                }
             },
         }
     }

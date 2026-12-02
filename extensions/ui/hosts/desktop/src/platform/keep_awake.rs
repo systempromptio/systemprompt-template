@@ -1,5 +1,7 @@
-//! Keeping the computer awake while a run is in flight: the first run to
-//! start takes the hold, the last to end lets it go, as DynWork's main does
+//! Keeping the computer awake while a run is in flight.
+//!
+//! The first run to
+//! start takes the hold, the last to end lets it go, as `DynWork`'s main does
 //! with Electron's `powerSaveBlocker` ("prevent-app-suspension"). Rune has
 //! no such call; the hold is the system's own tool, held for as long as its
 //! process lives: `caffeinate -i` on macOS, `systemd-inhibit --what=idle:sleep`

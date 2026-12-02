@@ -1,5 +1,6 @@
-//! A side drawer with tabs (Info, Comments, Versions, Proposals, Linked
-//! chats): a tab strip over one body, beside the main pane at Regular and
+//! A side drawer with tabs: Info, Comments, Versions, Proposals, Linked chats.
+//!
+//! A tab strip over one body, beside the main pane at Regular and
 //! Wide behind the split's grip, its width clamped to the caller's bounds,
 //! and a full page over the main pane at Compact. The chosen tab is kept in
 //! the caller's state, so closing and opening the drawer, or stepping

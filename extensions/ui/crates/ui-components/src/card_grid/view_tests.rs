@@ -1,4 +1,4 @@
-//! The card grid drawn: DynWork's Drive grid (columns from a minimum
+//! The card grid drawn: `DynWork`'s Drive grid (columns from a minimum
 //! width, a drag that shows where a card lands, Alt with an arrow moving a
 //! card along a line and a line at a time, stopping at the ends), and its
 //! empty, loading and fixed states.

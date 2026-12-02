@@ -1,4 +1,6 @@
-//! Files dragged onto the window from the file manager: whether a drag is
+//! Files dragged onto the window from the file manager.
+//!
+//! Whether a drag is
 //! over the Drive and which folder it would upload to, and the paths a drop
 //! hands over. Rune reports both through the element's drop handlers
 //! (`El::on_drop_hover` with `Tx::drag_paths`, `El::on_drop_files`) on
@@ -66,7 +68,7 @@ impl FileDrop {
     }
 
     #[must_use]
-    pub fn target(&self) -> Option<&DropFolder> {
+    pub const fn target(&self) -> Option<&DropFolder> {
         match &self.hover {
             DropHover::Over { folder, .. } => Some(folder),
             DropHover::Idle => None,

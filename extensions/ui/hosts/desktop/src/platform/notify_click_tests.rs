@@ -1,4 +1,4 @@
-//! Tests for the notification's click route (DynWork's
+//! Tests for the notification's click route (`DynWork`'s
 //! test/routines/main.test.ts: a waiting run's notice opens the run; the
 //! runs told while closed come back as one count that only focuses).
 

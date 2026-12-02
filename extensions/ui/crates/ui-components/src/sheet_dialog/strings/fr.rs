@@ -3,7 +3,7 @@
 use super::SheetWords;
 
 #[must_use]
-pub const fn text(key: SheetWords) -> &'static str {
+pub(super) const fn text(key: SheetWords) -> &'static str {
     match key {
         SheetWords::Close => "Fermer",
         SheetWords::DiscardTitle => "Abandonner les modifications ?",

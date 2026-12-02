@@ -1,4 +1,4 @@
-//! The tabbed drawer drawn: DynWork's Drive drawer (tabs over one body,
+//! The tabbed drawer drawn: `DynWork`'s Drive drawer (tabs over one body,
 //! the width clamped to its bounds through the grip, the chosen tab kept
 //! across closing and size classes, a full page at Compact).
 

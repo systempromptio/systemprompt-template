@@ -13,7 +13,7 @@ fn all_counts_every_choice_as_picked() {
 
 #[test]
 fn all_without_the_all_default_picks_nothing() {
-    assert!(field(false).picked(&Pick::All).is_empty());
+    assert_eq!(field(false).picked(&Pick::All), Vec::<String>::new());
 }
 
 #[test]

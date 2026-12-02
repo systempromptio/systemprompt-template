@@ -1,4 +1,4 @@
-//! The cases of DynWork's spot.test.ts for the inline popup's close rules.
+//! The cases of `DynWork`'s spot.test.ts for the inline popup's close rules.
 
 use super::{Anchor, AnchoredState};
 

@@ -9,7 +9,7 @@ mod nl;
 
 crate::catalogue_keys! {
     /// The words a snippet says when it has no text.
-    pub enum SnippetWords {
+    pub(crate) enum SnippetWords {
         Empty,
     }
 }

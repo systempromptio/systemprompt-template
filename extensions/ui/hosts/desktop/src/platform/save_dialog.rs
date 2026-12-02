@@ -1,4 +1,6 @@
-//! The system's Save dialog over the window that asks, for a document the
+//! The system's Save dialog over the window that asks.
+//!
+//! It serves a document the
 //! person downloads: it offers the document's name, filtered to its
 //! extension, and the bytes are written where the person chose. Rune shows
 //! the dialog (`Tx::save_file`, the `native-file-dialog` feature) on

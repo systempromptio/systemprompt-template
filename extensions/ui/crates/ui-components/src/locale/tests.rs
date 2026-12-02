@@ -1,6 +1,6 @@
 //! Tests for the locale layer: choosing the language, filling placeholders,
 //! plural forms, relative times and dates in each language, and the parity
-//! checks DynWork's i18n, languages, strings and Drive strings tests pin.
+//! checks `DynWork`'s i18n, languages, strings and Drive strings tests pin.
 
 use super::parity::{Finding, assert_parity, findings};
 use super::strings::LocaleWords;

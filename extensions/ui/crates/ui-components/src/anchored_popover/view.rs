@@ -231,3 +231,21 @@ fn settle<S>(st: &mut S, access: Access<S>) {
         (access.edit)(st).clear();
     }
 }
+
+impl<S> std::fmt::Debug for Access<S> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Access").finish_non_exhaustive()
+    }
+}
+
+impl<S> std::fmt::Debug for AnchoredPopover<S> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("AnchoredPopover")
+            .field("key", &self.key)
+            .field("title", &self.title)
+            .field("locale", &self.locale)
+            .field("editable", &self.editable)
+            .field("busy", &self.busy)
+            .finish_non_exhaustive()
+    }
+}

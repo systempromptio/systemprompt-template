@@ -9,7 +9,7 @@ mod nl;
 
 crate::catalogue_keys! {
     /// The words a reorderable list names its moves with.
-    pub enum DragWords {
+    pub(crate) enum DragWords {
         MoveMenu,
         MoveUp,
         MoveDown,

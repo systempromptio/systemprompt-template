@@ -6,7 +6,7 @@ use systemprompt_ui_views::components::theme::rune::TextEdit;
 use systemprompt_ui_views::signin::{SignInIntent, SignInProblem, SignInStage};
 
 use super::super::update::floor::RUNNING;
-use super::super::{Effect, Event, LiveApp, gate};
+use super::super::{Effect, Event, LiveApp, gate, gate_floor};
 use super::{app, probed};
 
 const ADDRESS: &str = "https://acme.example";
@@ -120,7 +120,7 @@ fn an_update_that_stops_says_why_and_checking_again_probes_the_address() {
 #[test]
 fn a_build_within_the_floor_goes_on_to_the_browser() {
     let mut app = probing();
-    assert_eq!(gate::below_floor(&floored(), "1000.0.0"), None);
+    assert_eq!(gate_floor::below_floor(&floored(), "1000.0.0"), None);
     app.on(Event::Probed {
         address: ADDRESS.to_owned(),
         result: ProbeResult::Instance(probed(ADDRESS)),

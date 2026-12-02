@@ -18,7 +18,7 @@ pub const LONGEST_REPORT: usize = 32 * 1024;
 
 pub const LARGEST_DOCUMENT: usize = 64 * 1024 * 1024;
 
-/// Whether a page's own scripts run (DynWork's D5: the instance decides).
+/// Whether a page's own scripts run (`DynWork`'s D5: the instance decides).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Scripts {
     Blocked,
@@ -61,7 +61,7 @@ pub fn content_security_policy(scripts: Scripts) -> String {
     )
 }
 
-pub fn loadable(html: &str) -> bool {
+pub const fn loadable(html: &str) -> bool {
     !html.is_empty() && html.len() <= LARGEST_DOCUMENT
 }
 

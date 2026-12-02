@@ -1,4 +1,6 @@
-//! The locale layer's own words: relative times, the long date and the
+//! The locale layer's own words.
+//!
+//! Relative times, the long date and the
 //! months, one table per language, and each language's name for itself. It is
 //! also the worked example of the shape every view's strings module takes.
 

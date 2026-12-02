@@ -3,7 +3,7 @@
 use super::LocaleWords;
 
 #[must_use]
-pub const fn text(key: LocaleWords) -> &'static str {
+pub(super) const fn text(key: LocaleWords) -> &'static str {
     match key {
         LocaleWords::Now => "ahora",
         LocaleWords::MinuteOne => "hace {{count}} minuto",

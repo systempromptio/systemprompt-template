@@ -1,4 +1,4 @@
-//! The ownership cases of DynWork's guard.test.ts, escape.test.ts and
+//! The ownership cases of `DynWork`'s guard.test.ts, escape.test.ts and
 //! keys.test.ts.
 
 use super::{Guard, Leave, Outcome, Presentation, presentation};

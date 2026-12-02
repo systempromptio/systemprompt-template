@@ -1,4 +1,6 @@
-//! The app update an instance serves a build below its floor. The probe
+//! The app update an instance serves a build below its floor.
+//!
+//! The probe
 //! reads the instance's apps section, so the gate names a build too old for
 //! the instance before any credential; Get the update asks the instance's
 //! harness feed for its build, downloads it against the manifest's size and
@@ -33,7 +35,7 @@ pub fn platform() -> Option<DevicePlatform> {
 
 // Why: an instance with no discovery document declares no apps, so it
 // states no floor and the probe's own result decides the step.
-pub(super) async fn clients(address: &str) -> DiscoveryClients {
+pub(in crate::live) async fn clients(address: &str) -> DiscoveryClients {
     let Ok(client) = SystempromptClient::new(address) else {
         return DiscoveryClients::default();
     };
@@ -43,8 +45,8 @@ pub(super) async fn clients(address: &str) -> DiscoveryClients {
         .map_or_else(|_| DiscoveryClients::default(), |document| document.clients)
 }
 
-pub(super) async fn run(link: &'static ServiceLink, address: String) -> Event {
-    Event::Updated(update(link, &address).await.map_err(|error| {
+pub(in crate::live) async fn run(link: &'static ServiceLink, address: String) -> Event {
+    Event::FloorUpdated(update(link, &address).await.map_err(|error| {
         tracing::warn!(error = %error, "update: stopped");
         error.user_message(APP)
     }))
@@ -70,7 +72,7 @@ async fn update(link: &'static ServiceLink, address: &str) -> Result<(), UpdateE
     let on_progress = |progress: DownloadProgress| {
         let percent = progress.percent();
         if shown.swap(percent, Ordering::Relaxed) != percent {
-            link.post(Event::UpdateProgress(percent));
+            link.post(Event::FloorUpdateProgress(percent));
         }
     };
     let cancel = Cancel::new();

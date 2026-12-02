@@ -3,7 +3,7 @@
 use super::PopoverWords;
 
 #[must_use]
-pub const fn text(key: PopoverWords) -> &'static str {
+pub(super) const fn text(key: PopoverWords) -> &'static str {
     match key {
         PopoverWords::NewComment => "Nieuwe opmerking",
         PopoverWords::Send => "Verzenden",

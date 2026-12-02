@@ -1,4 +1,6 @@
-//! The close rules of a popover anchored to a rectangle or a selection: a new
+//! The close rules of a popover anchored to a rectangle or a selection.
+//!
+//! A new
 //! spot moves it there unless something is written in it, a press outside
 //! closes an empty one and keeps a written one, and Escape always closes it.
 //! A paused surface opens nothing.

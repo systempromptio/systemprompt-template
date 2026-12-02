@@ -1,4 +1,6 @@
-//! The text model of a mention-aware field: an `@` at the start or after
+//! The text model of a mention-aware field.
+//!
+//! An `@` at the start or after
 //! whitespace opens the picker with the word typed after it, a pick writes
 //! `@Name `, the text splits into plain parts and mentions so each mention
 //! draws as one token, and Backspace inside or right after a mention takes it

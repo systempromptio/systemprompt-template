@@ -1,8 +1,10 @@
-//! What a system notification carries so its click lands somewhere: the
+//! What a system notification carries so its click lands somewhere.
+//!
+//! The
 //! kind of news, the run it is about, and the route a click takes (the
 //! window restored, shown and focused, then the run opened in place). The
 //! runs told while the app was closed come back as one notice with their
-//! count, whose click only brings the window forward, as DynWork's main
+//! count, whose click only brings the window forward, as `DynWork`'s main
 //! does. The pinned Rune shows no notification and reports no click, so
 //! nothing here reaches the system yet (docs/ui/UPSTREAM-REQUESTS.md); the
 //! reducer decides what to tell and where a click goes with these types.

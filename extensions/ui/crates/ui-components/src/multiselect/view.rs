@@ -155,7 +155,8 @@ impl MultiSelect {
             ButtonSize::Medium
         };
         for choice in &self.choices {
-            let (model, on_change, value_now) = (model.clone(), on_change.clone(), value.clone());
+            let (model, on_change, value_now) =
+                (Rc::clone(&model), Rc::clone(&on_change), value.clone());
             let value = choice.value.clone();
             let switch = SwitchProps::new(
                 format!("{}-{}", self.key, choice.value),
@@ -165,7 +166,7 @@ impl MultiSelect {
             .size(size)
             .disabled(self.disabled)
             .view(t, move |st: &mut S| {
-                on_change(st, model.toggled(&value_now, &value))
+                on_change(st, model.toggled(&value_now, &value));
             });
             group = group.child(switch);
         }

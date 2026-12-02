@@ -2,12 +2,14 @@
 //! and a keyboard move (Alt with an arrow) shifts it one place, clamped to
 //! the ends.
 
+mod item;
 mod state;
 mod strings;
 mod view;
 
+pub use item::DragItem;
 pub use state::{DragState, landing};
-pub use view::{Axis, DragItem, DragList};
+pub use view::{Axis, DragList};
 
 #[cfg(test)]
 mod tests;
