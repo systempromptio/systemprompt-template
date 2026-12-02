@@ -22,6 +22,16 @@ pub(super) fn fresh_transcript() -> TranscriptState {
 }
 
 impl LiveApp {
+    #[must_use]
+    pub fn current(&self) -> Option<&SessionId> {
+        self.open.as_ref().map(|open| &open.id)
+    }
+
+    #[must_use]
+    pub const fn sidebar_open(&self) -> bool {
+        self.window.sidebar.open
+    }
+
     pub(super) fn select(&mut self, id: SessionId) {
         self.opened.select(&id);
         self.page = Page::Session;

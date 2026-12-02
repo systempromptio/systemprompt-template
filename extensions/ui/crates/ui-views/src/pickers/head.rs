@@ -3,11 +3,12 @@
 //! the one way out a pointer has besides a press outside the panel.
 
 use systemprompt_ui_components::icon_button::{IconButtonKind, IconButtonProps};
+use systemprompt_ui_components::locale::Catalogue;
 use systemprompt_ui_components::theme::rune::{El, Tx, row};
 use systemprompt_ui_components::typography;
 
 use super::body::PickerCtx;
-use super::strings;
+use super::strings::PickWords;
 use super::view::dismiss;
 
 pub(crate) fn head<S: 'static>(ctx: &PickerCtx<S>) -> El {
@@ -17,7 +18,7 @@ pub(crate) fn head<S: 'static>(ctx: &PickerCtx<S>) -> El {
     let close = IconButtonProps::new(
         format!("{}-close", ctx.key),
         t.kit.glyph.close,
-        strings::CLOSE,
+        PickWords::Close.text(ctx.locale),
     )
     .kind(IconButtonKind::Ghost)
     .view(t, |_: &mut S| {})
@@ -31,7 +32,7 @@ pub(crate) fn head<S: 'static>(ctx: &PickerCtx<S>) -> El {
         .gap(s.sm)
         .center_y()
         .child(
-            typography::item_title(t, ctx.size, strings::MODEL_TITLE)
+            typography::item_title(t, ctx.size, PickWords::ModelTitle.text(ctx.locale))
                 .key(format!("{}-title", ctx.key))
                 .role("heading")
                 .level(2)

@@ -10,17 +10,20 @@ use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, col};
 
+use systemprompt_ui_components::locale::Locale;
+
 use super::push::{LineAction, quiet_line};
-use super::{Dispatch, NotificationIntent, NotificationOpening, strings};
-use crate::governance::{Failure, failed, muted_line, touch_height};
+use super::strings::{self, NoticeWords as W, word};
+use super::{Dispatch, NotificationIntent, NotificationOpening};
+use crate::governance::{Failure, failed_in, muted_line, touch_height};
 
 pub const OPENING_KEY: &str = "inbox-opening";
 
 #[expect(clippy::unnecessary_wraps, reason = "a hook signature")]
-const fn back() -> Option<LineAction> {
+fn back(l: Locale) -> Option<LineAction> {
     Some(LineAction {
         key: "opening-back",
-        words: strings::BACK_TO_INBOX,
+        words: word(l, W::BackToInbox),
         kind: ButtonKind::Secondary,
         intent: NotificationIntent::CloseOpening,
     })
@@ -32,16 +35,27 @@ pub fn opening<S: 'static>(
     size: SizeClass,
     send: Dispatch<S>,
 ) -> El {
+    opening_in(t, state, (size, Locale::En), send)
+}
+
+// Why: an opening is an enum with no field to carry the language, so the
+// host hands it beside the state.
+pub fn opening_in<S: 'static>(
+    t: &Tokens,
+    state: &NotificationOpening,
+    (size, l): (SizeClass, Locale),
+    send: Dispatch<S>,
+) -> El {
     let s = &t.layout.space;
     let body = match state {
         NotificationOpening::Resolving => {
-            muted_line(t, "opening-resolving", strings::OPENING, size).busy(true)
+            muted_line(t, "opening-resolving", word(l, W::Opening), size).busy(true)
         },
         NotificationOpening::Unknown => quiet_line(
             t,
             size,
-            ("opening-unknown", strings::OPEN_UNKNOWN.to_owned()),
-            back(),
+            ("opening-unknown", word(l, W::OpenUnknown).to_owned()),
+            back(l),
             send,
         ),
         NotificationOpening::Unavailable { destination } => quiet_line(
@@ -49,28 +63,29 @@ pub fn opening<S: 'static>(
             size,
             (
                 "opening-unavailable",
-                strings::open_unavailable(destination),
+                strings::open_unavailable(l, destination),
             ),
-            back(),
+            back(l),
             send,
         ),
         NotificationOpening::Failed { cause } => {
-            let retry = ButtonProps::new("opening-retry", strings::RETRY)
+            let retry = ButtonProps::new("opening-retry", word(l, W::Retry))
                 .kind(ButtonKind::Secondary)
                 .size(ButtonSize::Small)
                 .view(t, move |state: &mut S| {
                     send(state, NotificationIntent::RetryOpening);
                 })
                 .min_h(touch_height(t, size));
-            failed(
+            failed_in(
                 t,
                 &Failure {
                     key: "opening-failed",
-                    title: strings::OPEN_FAILED,
+                    title: word(l, W::OpenFailed),
                     cause,
                 },
                 size,
                 retry,
+                l,
             )
         },
     };

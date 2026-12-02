@@ -15,12 +15,14 @@ mod empty;
 mod extras;
 mod held;
 mod input;
+#[cfg(test)]
+mod locale_tests;
 mod state;
 mod strings;
 mod suggest;
 
 pub use ambient::{HALO_KEY, MARK_KEY};
-pub use bindings::composer_bindings;
+pub use bindings::{composer_bindings, composer_bindings_in};
 pub use chips::MODEL_CHIP_KEY;
 pub use dock::{COMPOSER_KEY, COMPOSER_SURFACE_KEY, Placement, composer, composer_with};
 pub use empty::{EmptyParts, empty_session, empty_session_with};

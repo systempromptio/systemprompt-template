@@ -6,12 +6,14 @@
 use std::borrow::Cow;
 
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps};
+use systemprompt_ui_components::locale::Catalogue;
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::text_field::TextFieldProps;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, GrowthSpec, ScrollSpec, col, row};
 
 use super::model::DrivePage;
+use super::strings::DriveWords as W;
 use super::{DriveHost, DriveIntent, row as entry, strings};
 use crate::look;
 
@@ -35,9 +37,10 @@ pub(super) fn toolbar<S: 'static>(
     size: SizeClass,
 ) -> El {
     let s = &t.layout.space;
+    let locale = page.locale;
     let send = host.send;
-    let field = TextFieldProps::new(SEARCH_KEY, strings::SEARCH)
-        .placeholder(strings::SEARCH_HINT)
+    let field = TextFieldProps::new(SEARCH_KEY, W::Search.text(locale))
+        .placeholder(W::SearchHint.text(locale))
         .labelless()
         .view_with(t, search, host.search, |input| {
             input.on_submit(move |state: &mut S, _| send(state, DriveIntent::Search))
@@ -45,14 +48,14 @@ pub(super) fn toolbar<S: 'static>(
         .grow(1.0)
         .min_w(t.layout.row_tall * SEARCH_ROWS)
         .min_h(entry::height(t, size));
-    let sort = ButtonProps::new("drive-sort", strings::sort_label(page.sort))
+    let sort = ButtonProps::new("drive-sort", strings::sort_label(locale, page.sort))
         .kind(ButtonKind::Ghost)
         .view(t, move |state: &mut S| send(state, DriveIntent::CycleSort))
         .min_h(look::control_height(t, size).max(entry::height(t, size)));
     row()
         .key("drive-toolbar")
         .role("search")
-        .label(strings::SEARCH)
+        .label(W::Search.text(locale))
         .w_full()
         .gap(s.xs)
         .center_y()
@@ -69,6 +72,7 @@ pub(super) fn tree<S: 'static>(
 ) -> El {
     let s = &t.layout.space;
     let DriveHost { read, send, .. } = host;
+    let locale = page.locale;
     let growth = GrowthSpec {
         spring: t.motion.disclosure,
         ..GrowthSpec::default()
@@ -77,7 +81,7 @@ pub(super) fn tree<S: 'static>(
     let rows = if page.entries.len() < VIRTUAL_FROM {
         rows.children(page.entries.iter().map(|e| {
             let selected = page.selected.as_ref() == Some(&e.id);
-            entry::entry(t, e, selected, size, send)
+            entry::entry(t, e, selected, (size, locale), send)
         }))
     } else {
         rows.growth(growth)
@@ -97,7 +101,7 @@ pub(super) fn tree<S: 'static>(
                     let page = read(s);
                     page.entries.get(i).map_or_else(col, |e| {
                         let selected = page.selected.as_ref() == Some(&e.id);
-                        entry::entry(t, e, selected, size, send)
+                        entry::entry(t, e, selected, (size, page.locale), send)
                     })
                 },
             )
@@ -106,7 +110,7 @@ pub(super) fn tree<S: 'static>(
     col()
         .key(TREE_KEY)
         .role("tree")
-        .label(strings::TREE)
+        .label(W::Tree.text(locale))
         .w_full()
         .grow(1.0)
         .min_h(s.none)

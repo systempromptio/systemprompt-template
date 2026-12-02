@@ -7,7 +7,9 @@ use systemprompt_ui_components::theme::rune::{El, col, row, text};
 use systemprompt_ui_components::typography::TextRole;
 
 use super::approval_model::ApprovalFacts;
-use super::{clock, strings};
+use super::clock;
+use super::strings::{self, TranscriptWords as W};
+use systemprompt_ui_components::locale::{Catalogue, Locale};
 
 // Why: a fact's label column, as a share of the card, so the values of
 // every fact start on one edge.
@@ -56,7 +58,12 @@ fn fact(t: &Tokens, size: SizeClass, key: &str, label: &str, value: Value) -> El
         )
 }
 
-pub(super) fn facts(t: &Tokens, size: SizeClass, held: &ApprovalFacts, settled: bool) -> El {
+pub(super) fn facts(
+    t: &Tokens,
+    (l, size): (Locale, SizeClass),
+    held: &ApprovalFacts,
+    settled: bool,
+) -> El {
     let mut el = col()
         .key("approval-facts")
         .w_full()
@@ -67,7 +74,7 @@ pub(super) fn facts(t: &Tokens, size: SizeClass, held: &ApprovalFacts, settled: 
             t,
             size,
             "fact-rule",
-            strings::FACT_RULE,
+            W::FactRule.text(l),
             Value {
                 text: rule.clone(),
                 mono: false,
@@ -82,9 +89,9 @@ pub(super) fn facts(t: &Tokens, size: SizeClass, held: &ApprovalFacts, settled: 
                 t,
                 size,
                 "fact-decided",
-                strings::FACT_DECIDED,
+                W::FactDecided.text(l),
                 Value {
-                    text: clock::absolute(at),
+                    text: clock::absolute(l, at),
                     mono: false,
                 },
             ));
@@ -95,9 +102,9 @@ pub(super) fn facts(t: &Tokens, size: SizeClass, held: &ApprovalFacts, settled: 
         t,
         size,
         "fact-grant",
-        strings::FACT_GRANT,
+        W::FactGrant.text(l),
         Value {
-            text: strings::GRANT_ONCE.to_owned(),
+            text: W::GrantOnce.text(l).to_owned(),
             mono: false,
         },
     ));
@@ -106,9 +113,9 @@ pub(super) fn facts(t: &Tokens, size: SizeClass, held: &ApprovalFacts, settled: 
             t,
             size,
             "fact-lapses",
-            strings::FACT_LAPSES,
+            W::FactLapses.text(l),
             Value {
-                text: strings::lapses(ms),
+                text: strings::lapses(l, ms),
                 mono: false,
             },
         ));

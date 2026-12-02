@@ -5,6 +5,7 @@
 //! stands beside the tree in the frame's inspector pane.
 
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps};
+use systemprompt_ui_components::locale::{Catalogue, Locale};
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, TextEdit, col};
@@ -15,6 +16,7 @@ use super::folder::folder_line;
 use super::model::{DrivePage, DriveRead};
 use super::row::{frame, height};
 use super::states::{StateWords, button, denied, failed, more, offline, placeholder_rows};
+use super::strings::DriveWords as W;
 use super::sync::{Tray, sync_line};
 use super::tree::{toolbar, tree};
 use super::{DriveHost, DriveIntent, strings};
@@ -37,6 +39,7 @@ pub fn drive_page<S: 'static>(
     host: DriveHost<S>,
     size: SizeClass,
 ) -> El {
+    let locale = page.locale;
     let s = &t.layout.space;
     let gutter = if size.is_compact() { s.md } else { s.lg };
     let send = host.send;
@@ -50,13 +53,18 @@ pub fn drive_page<S: 'static>(
         .pt(s.md)
         .gap(s.sm)
         .child(
-            typography::section_title(t, size, strings::DRIVE)
+            typography::section_title(t, size, W::Drive.text(locale))
                 .key("drive-title")
                 .level(1),
         )
-        .child(crumbs(t, &page.path, size, send));
-    if let Some(why) = strings::not_admitted(page.admission) {
-        return region(t).child(column.child(muted_line(t, "drive-not-admitted", why, size)));
+        .child(crumbs(t, &page.path, (size, locale), send));
+    if let Some(why) = strings::not_admitted(locale, page.admission) {
+        return region(t, locale).child(column.child(muted_line(
+            t,
+            "drive-not-admitted",
+            why,
+            size,
+        )));
     }
     let content = matches!(page.read, DriveRead::Ready | DriveRead::Offline { .. });
     // Why: the search and sort stand while the list loads, so the first row
@@ -69,33 +77,35 @@ pub fn drive_page<S: 'static>(
         if page.more {
             let load = act(
                 t,
-                ("drive-more", strings::LOAD_MORE),
+                ("drive-more", W::LoadMore.text(locale)),
                 ButtonKind::Secondary,
                 size,
                 move |s: &mut S| {
                     send(s, DriveIntent::LoadMore);
                 },
             );
-            column = column.child(more(t, "drive-partial", strings::LOADING_MORE, load));
+            column = column.child(more(t, "drive-partial", W::LoadingMore.text(locale), load));
         }
         let tray = Tray {
             paused: matches!(page.read, DriveRead::Offline { .. }),
             open: page.issues_open,
+            locale,
         };
         column = column.child(sync_line(t, &page.sync, tray, size, send));
     }
     if content {
-        column = column.child(folder_line(t, &page.folder, size, send));
+        column = column.child(folder_line(t, &page.folder, (size, locale), send));
     }
-    let mut region = region(t);
+    let mut region = region(t, locale);
     if let DriveRead::Offline { saved } = &page.read {
-        let words = saved
-            .as_deref()
-            .map_or_else(|| strings::OFFLINE.to_owned(), strings::saved);
+        let words = saved.as_deref().map_or_else(
+            || W::Offline.text(locale).to_owned(),
+            |when| strings::saved(locale, when),
+        );
         region = region.child(offline(
             t,
             "drive-offline",
-            strings::OFFLINE_TITLE,
+            W::OfflineTitle.text(locale),
             &words,
             size,
         ));
@@ -103,11 +113,11 @@ pub fn drive_page<S: 'static>(
     region.child(column)
 }
 
-fn region(t: &Tokens) -> El {
+fn region(t: &Tokens, locale: Locale) -> El {
     col()
         .key(DRIVE_KEY)
         .role("region")
-        .label(strings::DRIVE)
+        .label(W::Drive.text(locale))
         .w_full()
         .h_full()
         .min_h(t.layout.space.none)
@@ -137,6 +147,7 @@ fn body<S: 'static>(
     size: SizeClass,
 ) -> El {
     let send = host.send;
+    let locale = page.locale;
     let words = |key, title, cause, next| StateWords {
         key,
         title,
@@ -144,15 +155,17 @@ fn body<S: 'static>(
         next,
     };
     match &page.read {
-        DriveRead::Loading => {
-            placeholder_rows(t, "drive-loading", strings::LOADING, SKELETON_ROWS, |i| {
-                frame(t, format!("drive-loading-row-{i}"), 0, size).min_h(height(t, size))
-            })
-        },
+        DriveRead::Loading => placeholder_rows(
+            t,
+            "drive-loading",
+            W::Loading.text(locale),
+            SKELETON_ROWS,
+            |i| frame(t, format!("drive-loading-row-{i}"), 0, size).min_h(height(t, size)),
+        ),
         DriveRead::Failed { cause } => {
             let retry = act(
                 t,
-                ("drive-retry", strings::RETRY),
+                ("drive-retry", W::Retry.text(locale)),
                 ButtonKind::Secondary,
                 size,
                 move |s: &mut S| {
@@ -163,9 +176,9 @@ fn body<S: 'static>(
                 t,
                 &words(
                     "drive-failed",
-                    strings::UNAVAILABLE,
+                    W::Unavailable.text(locale),
                     cause,
-                    strings::NEXT_LOAD,
+                    W::NextLoad.text(locale),
                 ),
                 size,
                 retry,
@@ -175,7 +188,7 @@ fn body<S: 'static>(
             let ask = page.ask.then(|| {
                 act(
                     t,
-                    ("drive-ask", strings::ASK_ACCESS),
+                    ("drive-ask", W::AskAccess.text(locale)),
                     ButtonKind::Secondary,
                     size,
                     move |s: &mut S| {
@@ -183,14 +196,14 @@ fn body<S: 'static>(
                     },
                 )
             });
-            let cause = strings::denied(rule.as_deref());
+            let cause = strings::denied(locale, rule.as_deref());
             denied(
                 t,
                 &words(
                     "drive-denied",
-                    strings::DENIED_TITLE,
+                    W::DeniedTitle.text(locale),
                     &cause,
-                    strings::NEXT_DENIED,
+                    W::NextDenied.text(locale),
                 ),
                 size,
                 ask,
@@ -198,11 +211,11 @@ fn body<S: 'static>(
         },
         DriveRead::Ready | DriveRead::Offline { .. } if page.entries.is_empty() => {
             let words = if page.searching {
-                strings::NO_MATCHES
+                W::NoMatches.text(locale)
             } else if matches!(page.read, DriveRead::Offline { .. }) {
-                strings::OFFLINE_EMPTY
+                W::OfflineEmpty.text(locale)
             } else {
-                strings::EMPTY
+                W::Empty.text(locale)
             };
             muted_line(t, "drive-empty", words, size)
         },

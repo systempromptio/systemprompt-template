@@ -7,7 +7,6 @@ src/frame/chords.rs
 src/frame/open_sessions.rs
 src/frame/revert.rs
 src/frame/work/fit.rs
-src/notifications/bindings.rs
 src/pickers/bindings.rs
 src/runs/start.rs
 src/transcript/approval.rs

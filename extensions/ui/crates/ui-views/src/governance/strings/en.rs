@@ -1,0 +1,97 @@
+//! The governance views' words in English.
+
+use super::GovernanceWords;
+
+#[expect(
+    clippy::too_many_lines,
+    reason = "one arm per key of the catalogue, read top to bottom"
+)]
+#[must_use]
+pub(super) const fn text(key: GovernanceWords) -> &'static str {
+    match key {
+        GovernanceWords::Line => "Governance",
+        GovernanceWords::Detail => "Governance for this session",
+        GovernanceWords::Rules => "Rules for this session",
+        GovernanceWords::Decisions => "Recent decisions",
+        GovernanceWords::NoRules => "No rules of your own; the instance default applies.",
+        GovernanceWords::NoDecisions => "No decisions yet.",
+        GovernanceWords::AskAccess => "Ask for access",
+        GovernanceWords::Loading => "Loading",
+        GovernanceWords::Retry => "Try again",
+        GovernanceWords::Unavailable => "Governance unavailable",
+        GovernanceWords::NextLoad => "Check the connection, then try again.",
+        GovernanceWords::RefusedTitle => "Blocked by policy",
+        GovernanceWords::NextAsk => {
+            "Ask for access and an administrator sees the rule and the scope."
+        },
+        GovernanceWords::Covering => "It covers {{scope}}.",
+        GovernanceWords::Instance => "Instance",
+        GovernanceWords::Stale => "Last updated {{when}}. {{cause}}",
+        GovernanceWords::AgoNow => "just now",
+        GovernanceWords::AgoMinutes => "{{count}} min ago",
+        GovernanceWords::AgoHours => "{{count}} h ago",
+        GovernanceWords::AgoYesterday => "yesterday",
+        GovernanceWords::AgoDays => "{{count}} days ago",
+        GovernanceWords::FailUnreachable => "the instance is unreachable",
+        GovernanceWords::FailRateLimited => "the instance asked to slow down",
+        GovernanceWords::FailRefused => "the instance refused the sign-in",
+        GovernanceWords::FailKeyChanged => "the instance's signing key changed",
+        GovernanceWords::FailBadSignature => "the policy's signature did not verify",
+        GovernanceWords::FailStale => "the policy is older than the one applied",
+        GovernanceWords::FailInvalid => "the policy could not be read",
+        GovernanceWords::FailInsecure => "the connection is not secure",
+        GovernanceWords::FailService => "the instance had a problem",
+        GovernanceWords::FailHostWithheld => "the instance does not serve the desktop app",
+        GovernanceWords::FailNotEnabled => "the desktop app is not enabled for this account",
+        GovernanceWords::SignedOut => "Signed out",
+        GovernanceWords::Inactive => "Not active",
+        GovernanceWords::NoSync => "Sync off",
+        GovernanceWords::Waiting => "Waiting to sync",
+        GovernanceWords::Syncing => "Syncing",
+        GovernanceWords::Synced => "Synced {{when}}",
+        GovernanceWords::SyncFailed => "Sync failed {{when}}",
+        GovernanceWords::SourceInstance => "Instance policy",
+        GovernanceWords::SourceOrganisation => "Organisation policy",
+        GovernanceWords::SourceUser => "Your settings",
+        GovernanceWords::SourceProject => "Project settings",
+        GovernanceWords::SourceDefault => "Default",
+        GovernanceWords::Allow => "Allow",
+        GovernanceWords::Ask => "Ask",
+        GovernanceWords::Deny => "Deny",
+        GovernanceWords::ScopeBare => "{{permission}} calls",
+        GovernanceWords::ScopeEvery => "every {{permission}} call",
+        GovernanceWords::ScopeMatching => "{{permission}} calls matching {{pattern}}",
+        GovernanceWords::RuleLabel => "{{action}}: {{scope}}, from {{source}}",
+        GovernanceWords::Allowed => "Allowed",
+        GovernanceWords::Asked => "Asked",
+        GovernanceWords::Denied => "Denied",
+        GovernanceWords::PhraseInstance => "the instance policy",
+        GovernanceWords::PhraseOrganisation => "the organisation policy",
+        GovernanceWords::PhraseUser => "your settings",
+        GovernanceWords::PhraseProject => "the project settings",
+        GovernanceWords::PhraseDefault => "the default policy",
+        GovernanceWords::Denial => "A rule in {{source}} blocks {{scope}}.",
+        GovernanceWords::LastAllowed => "allowed",
+        GovernanceWords::LastAsked => "asked first",
+        GovernanceWords::LastDenied => "denied",
+        GovernanceWords::LastDecision => "{{tool}} {{verb}}, {{when}}",
+        GovernanceWords::FixSyncNow => "Sync now",
+        GovernanceWords::FixSignIn => "Sign in again",
+        GovernanceWords::FixReviewKey => "Review the key",
+        GovernanceWords::FixAskAdministrator => "Ask an administrator",
+        GovernanceWords::NotAdmittedHarness => {
+            "This instance does not serve this app; an administrator can enable it."
+        },
+        GovernanceWords::NotAdmittedExtension => {
+            "This instance has no governance extension; an administrator can enable it."
+        },
+        GovernanceWords::CmdFix => "Fix the sync problem",
+        GovernanceWords::CmdInstance => "Show the instance",
+        GovernanceWords::CmdAsk => "Ask for access to the focused decision",
+        GovernanceWords::CmdRule => "Open the focused rule",
+        GovernanceWords::CmdRules => "Open permission rules",
+        GovernanceWords::CmdDecision => "Open the focused decision",
+        GovernanceWords::CmdThisDecision => "Open this decision",
+        GovernanceWords::CmdRetry => "Reload governance",
+    }
+}

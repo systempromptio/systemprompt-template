@@ -9,7 +9,6 @@ use systemprompt_screens::store::{MessageWithParts, PartBody};
 use systemprompt_screens::transcript::{exit_code, metadata_text, output, summarize, todos};
 
 use super::approval_model::ApprovalRecord;
-use super::{clock, strings};
 
 const DAY_MS: i64 = 86_400_000;
 
@@ -107,7 +106,7 @@ pub fn rows_from(source: Source<'_>) -> Vec<Row> {
             rows.push(Row {
                 key: format!("day-{day}"),
                 kind: RowKind::Day {
-                    label: strings::day(today - day),
+                    days_ago: today - day,
                 },
             });
         }
@@ -198,8 +197,8 @@ fn user(entry: &MessageWithParts, id: &str, now_ms: i64) -> Row {
         kind: RowKind::User {
             text,
             files,
-            ago: strings::ago(now_ms - entry.message.created_at()),
-            at: clock::absolute(entry.message.created_at()),
+            ago_ms: now_ms - entry.message.created_at(),
+            at_ms: entry.message.created_at(),
         },
     }
 }

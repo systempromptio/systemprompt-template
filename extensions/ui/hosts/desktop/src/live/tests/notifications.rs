@@ -12,7 +12,7 @@ use systemprompt_ui_views::governance::{PageLoad, governance_bindings};
 use systemprompt_ui_views::notifications::{
     NoticeMark, NotificationIntent, NotificationOpening, notification_bindings,
 };
-use systemprompt_ui_views::settings::shortcut_groups;
+use systemprompt_ui_views::settings::shortcut_groups_in;
 use systemprompt_ui_views::transcript::{Binding, Reach, RowRef};
 
 use super::super::destinations::notifications::{self, ID, NoticeEffect, NoticeEvent, Retry};
@@ -245,6 +245,10 @@ fn no_page_key_takes_a_window_chord_and_drive_shares_only_like_keys_with_the_inb
         .collect();
     shared.sort_unstable();
     assert_eq!(shared, vec!["Enter", "Escape", "Mod+R"]);
-    let listed: Vec<&str> = shortcut_groups().iter().map(|g| g.title).collect();
+    let listed: Vec<&str> =
+        shortcut_groups_in(systemprompt_ui_views::components::locale::Locale::En)
+            .iter()
+            .map(|g| g.title)
+            .collect();
     assert!(listed.contains(&"Brain") && listed.contains(&"Drive"));
 }

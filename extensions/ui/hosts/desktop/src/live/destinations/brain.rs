@@ -152,6 +152,7 @@ impl BrainState {
             .or(listed)
             .map_or_else(|| LABEL.to_owned(), |f| f.subject.to_string());
         Some(FactOpen {
+            locale: systemprompt_ui_views::components::locale::Locale::En,
             id: row(detail.id.as_str()),
             title,
             body: map_load(&detail.fact, |fact| body(fact, &detail.timeline, now)),
@@ -183,6 +184,7 @@ impl BrainState {
     pub fn model(&self, admitted: bool, now: DateTime<Utc>) -> BrainPage {
         let filter = &self.listing.filter;
         BrainPage {
+            locale: systemprompt_ui_views::components::locale::Locale::En,
             availability: self.availability(admitted),
             link: self.link(),
             facts: map_load(&self.listing.facts, |facts| {

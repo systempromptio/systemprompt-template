@@ -7,12 +7,14 @@
 
 use systemprompt_ui_components::feedback::Tone;
 use systemprompt_ui_components::indicators::StatusDot;
+use systemprompt_ui_components::locale::{Catalogue, Locale};
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, col, row};
 use systemprompt_ui_components::typography;
 
-use super::{ServerRow, ServerState, SettingsModel, strings};
+use super::strings::{self, Words};
+use super::{ServerRow, ServerState, SettingsModel};
 use crate::governance::{muted_line, touch_height};
 
 const fn tone(state: &ServerState) -> Tone {
@@ -25,10 +27,15 @@ const fn tone(state: &ServerState) -> Tone {
     }
 }
 
-fn server_row(t: &Tokens, model: &SettingsModel<'_>, r: &ServerRow, size: SizeClass) -> El {
+fn server_row(
+    t: &Tokens,
+    (model, l): (&SettingsModel<'_>, Locale),
+    r: &ServerRow,
+    size: SizeClass,
+) -> El {
     let s = &t.layout.space;
     let key = format!("server-{}", r.id.as_str());
-    let words = strings::server_state(&r.state);
+    let words = strings::server_state(l, &r.state);
     let live = matches!(r.state, ServerState::Connecting) && !model.reduced_motion;
     let stroke = row()
         .key(format!("{key}-line"))
@@ -51,7 +58,8 @@ fn server_row(t: &Tokens, model: &SettingsModel<'_>, r: &ServerRow, size: SizeCl
                 .truncate(),
         )
         .child(
-            typography::meta(t, size, strings::source_word(r.source)).key(format!("{key}-source")),
+            typography::meta(t, size, strings::source_word(l, r.source))
+                .key(format!("{key}-source")),
         )
         .child(typography::meta(t, size, words.clone()).key(format!("{key}-words")));
     let cause = match &r.state {
@@ -65,29 +73,34 @@ fn server_row(t: &Tokens, model: &SettingsModel<'_>, r: &ServerRow, size: SizeCl
         _ => None,
     };
     let said = match &r.state {
-        ServerState::Failed { cause } => format!("{words}: {cause}"),
+        ServerState::Failed { cause } => {
+            Words::ServerFailed.say(l, &[("state", &words), ("cause", cause)])
+        },
         _ => words,
     };
     col()
         .key(key)
         .role("listitem")
-        .label(strings::listed(&r.name, r.source, &said))
+        .label(strings::listed(l, &r.name, r.source, &said))
         .w_full()
         .px(s.sm)
         .child(stroke)
         .children(cause)
 }
 
-pub(super) fn servers(t: &Tokens, model: &SettingsModel<'_>, size: SizeClass) -> El {
+pub(super) fn servers(t: &Tokens, (model, l): (&SettingsModel<'_>, Locale), size: SizeClass) -> El {
     let list = &model.catalog.servers;
     if list.is_empty() {
-        return muted_line(t, "servers-empty", strings::NO_SERVERS, size);
+        return muted_line(t, "servers-empty", Words::NoServers.text(l), size);
     }
-    let rows = list.iter().map(|r| server_row(t, model, r, size)).collect();
+    let rows = list
+        .iter()
+        .map(|r| server_row(t, (model, l), r, size))
+        .collect();
     let list = col()
         .key("servers")
         .role("list")
-        .label(strings::SERVERS)
+        .label(Words::Servers.text(l))
         .w_full()
         .children(super::layout::divided(t, "servers", rows));
     super::layout::card(t, "servers", None, vec![list])

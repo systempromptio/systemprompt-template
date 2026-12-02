@@ -6,6 +6,7 @@
 //! failing that, by its variant in words. A phone has no keyboard to learn,
 //! so the section is not offered at Compact.
 
+use systemprompt_ui_components::locale::{Catalogue, Locale};
 use systemprompt_ui_components::shortcut::{Platform, format};
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::text_field::TextFieldProps;
@@ -13,7 +14,8 @@ use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, col, row};
 use systemprompt_ui_components::typography;
 
-use super::{SettingsHost, SettingsModel, strings};
+use super::strings::Words;
+use super::{SettingsHost, SettingsModel};
 use crate::approvals::approvals_bindings;
 use crate::artifact::artifact_bindings;
 use crate::brain::brain_bindings;
@@ -114,10 +116,13 @@ fn from_table<I: Clone + std::fmt::Debug>(
     }
 }
 
+// Why: the groups with their titles in `l`; the other views' tables keep
+// the words they are written in.
 #[must_use]
-pub fn shortcut_groups() -> Vec<ShortcutGroup> {
+pub fn shortcut_groups_in(l: Locale) -> Vec<ShortcutGroup> {
+    let w = |key: Words| key.text(l);
     let frame = ShortcutGroup {
-        title: "Window",
+        title: w(Words::GroupWindow),
         rows: frame_commands()
             .iter()
             .map(|c| ShortcutRow {
@@ -132,20 +137,20 @@ pub fn shortcut_groups() -> Vec<ShortcutGroup> {
     };
     vec![
         frame,
-        from_table("Conversation", &transcript_bindings()),
-        from_table("Composer", &composer_bindings()),
-        from_table("Brain", &brain_bindings()),
-        from_table("Drive", &drive_bindings()),
-        from_table("Governance", &governance_bindings()),
-        from_table("Inbox", &notification_bindings()),
-        from_table("Settings", &super::settings_bindings()),
-        from_table("Sign in", &signin_bindings()),
-        from_table("Approvals", &approvals_bindings()),
-        from_table("Agents", &agents_bindings()),
-        from_table("Start a run", &start_bindings()),
-        from_table("Cancel a run", &cancel_bindings()),
-        from_table("Schedules", &schedules_bindings()),
-        from_table("Artifact", &artifact_bindings()),
+        from_table(w(Words::GroupConversation), &transcript_bindings()),
+        from_table(w(Words::GroupComposer), &composer_bindings()),
+        from_table(w(Words::GroupBrain), &brain_bindings()),
+        from_table(w(Words::GroupDrive), &drive_bindings()),
+        from_table(w(Words::GroupGovernance), &governance_bindings()),
+        from_table(w(Words::GroupInbox), &notification_bindings()),
+        from_table(w(Words::Settings), &super::bindings::bindings_in(l)),
+        from_table(w(Words::GroupSignIn), &signin_bindings()),
+        from_table(w(Words::GroupApprovals), &approvals_bindings()),
+        from_table(w(Words::GroupAgents), &agents_bindings()),
+        from_table(w(Words::GroupStartRun), &start_bindings()),
+        from_table(w(Words::GroupCancelRun), &cancel_bindings()),
+        from_table(w(Words::GroupSchedules), &schedules_bindings()),
+        from_table(w(Words::GroupArtifact), &artifact_bindings()),
     ]
 }
 
@@ -159,12 +164,18 @@ fn matches(row: &ShortcutRow, query: &str) -> bool {
         })
 }
 
-fn shortcut(t: &Tokens, key: String, r: &ShortcutRow, binding: &str, size: SizeClass) -> El {
+fn shortcut(
+    (t, l): (&Tokens, Locale),
+    key: String,
+    r: &ShortcutRow,
+    binding: &str,
+    size: SizeClass,
+) -> El {
     let said = format(binding, Platform::current());
     row()
         .key(key)
         .role("listitem")
-        .label(format!("{}: {said}", r.action))
+        .label(Words::ShortcutLabel.say(l, &[("action", &r.action), ("keys", &said)]))
         .w_full()
         .min_h(touch_height(t, size))
         .px(t.layout.space.sm)
@@ -183,18 +194,18 @@ fn shortcut(t: &Tokens, key: String, r: &ShortcutRow, binding: &str, size: SizeC
 
 pub(super) fn shortcuts<S: 'static>(
     t: &Tokens,
-    model: &SettingsModel<'_>,
+    (model, l): (&SettingsModel<'_>, Locale),
     size: SizeClass,
     host: SettingsHost<S>,
 ) -> El {
     let s = &t.layout.space;
     let query = model.search.text.trim().to_lowercase();
-    let search = TextFieldProps::new("shortcut-search", strings::SEARCH)
-        .placeholder(strings::SEARCH_HINT)
+    let search = TextFieldProps::new("shortcut-search", Words::Search.text(l))
+        .placeholder(Words::SearchHint.text(l))
         .view(t, model.search, host.search);
     let mut sheet = col().key("shortcut-sheet").w_full().gap(s.md).child(search);
     let mut any = false;
-    for (g, group) in shortcut_groups().into_iter().enumerate() {
+    for (g, group) in shortcut_groups_in(l).into_iter().enumerate() {
         let rows: Vec<El> = group
             .rows
             .iter()
@@ -202,7 +213,13 @@ pub(super) fn shortcuts<S: 'static>(
             .filter(|(_, r)| matches(r, &query))
             .filter_map(|(i, r)| {
                 let binding = r.keys.as_deref()?;
-                Some(shortcut(t, format!("shortcut-{g}-{i}"), r, binding, size))
+                Some(shortcut(
+                    (t, l),
+                    format!("shortcut-{g}-{i}"),
+                    r,
+                    binding,
+                    size,
+                ))
             })
             .collect();
         if rows.is_empty() {
@@ -227,7 +244,12 @@ pub(super) fn shortcuts<S: 'static>(
         ));
     }
     if !any {
-        sheet = sheet.child(muted_line(t, "shortcuts-empty", strings::NO_MATCH, size));
+        sheet = sheet.child(muted_line(
+            t,
+            "shortcuts-empty",
+            Words::NoMatch.text(l),
+            size,
+        ));
     }
     sheet
 }

@@ -29,7 +29,7 @@ mod shortcuts;
 mod strings;
 mod updates;
 
-pub use bindings::settings_bindings;
+pub use appearance::LANGUAGE_KEY;
 pub use catalog::{AgentRow, CatalogSource, ServerRow, ServerState, SettingsCatalog, SkillRow};
 pub use editor::{DraftErrors, validate};
 pub use model::{
@@ -39,16 +39,18 @@ pub use model::{
 pub use nav::{offered, offered_in};
 pub use notifications::PUSH_KEY;
 pub use page::{
-    SECTION_HEADING, SETTINGS_KEY, settings, settings_list, settings_section, settings_with,
+    SECTION_HEADING, SETTINGS_KEY, settings, settings_list, settings_list_in, settings_section,
+    settings_with,
 };
 pub use prefs::{
     ColourTheme, DEFAULT_COLOUR_THEME, DEFAULT_ZOOM, FONT_STEPS, FollowUp, FontFields, MotionPref,
     Notifications, Pref, PrefSet, Prefs, PrefsAccess, SettingsExtras, ZOOM_STEPS,
 };
-pub use shortcuts::{ShortcutGroup, ShortcutRow, shortcut_groups};
+pub use shortcuts::{ShortcutGroup, ShortcutRow, shortcut_groups_in};
 pub use updates::UpdatesAccess;
 
 use systemprompt_screens::config::Action;
+use systemprompt_ui_components::locale::Locale;
 use systemprompt_ui_components::theme::Embedded;
 use systemprompt_ui_components::theme::rune::TextEdit;
 
@@ -84,8 +86,13 @@ impl SettingsSection {
     ];
 
     #[must_use]
-    pub const fn title(self) -> &'static str {
-        strings::section(self)
+    pub fn title(self) -> &'static str {
+        self.title_in(Locale::En)
+    }
+
+    #[must_use]
+    pub fn title_in(self, locale: Locale) -> &'static str {
+        strings::look::section(locale, self)
     }
 
     #[must_use]
@@ -131,6 +138,7 @@ pub enum SettingsIntent {
     SetBrand(Embedded),
     CopyDiagnostics,
     RetryLoad,
+    SetLocale(Locale),
 }
 
 /// How settings hands an intent to the host's state.

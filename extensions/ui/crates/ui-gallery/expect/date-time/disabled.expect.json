@@ -1,0 +1,99 @@
+{
+  "story": "date-time/disabled",
+  "purpose": "A disabled input shows its value and takes no keys.",
+  "nodes": [
+    {
+      "key": "when",
+      "role": "group",
+      "label": "Runs at",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    },
+    {
+      "key": "when-year",
+      "role": "spin-button",
+      "label": "Year",
+      "states": {
+        "disabled": true
+      }
+    },
+    {
+      "key": "when-month",
+      "role": "spin-button",
+      "label": "Month",
+      "states": {
+        "disabled": true
+      }
+    },
+    {
+      "key": "when-day",
+      "role": "spin-button",
+      "label": "Day",
+      "states": {
+        "disabled": true
+      }
+    },
+    {
+      "key": "when-hour",
+      "role": "spin-button",
+      "label": "Hour",
+      "states": {
+        "disabled": true
+      }
+    },
+    {
+      "key": "when-minute",
+      "role": "spin-button",
+      "label": "Minute",
+      "states": {
+        "disabled": true
+      }
+    },
+    {
+      "key": "input",
+      "role": "text-input",
+      "label": "Time zone",
+      "states": {
+        "disabled": true
+      }
+    },
+    {
+      "key": "when-zone-list",
+      "role": "list-box",
+      "label": "Time zones"
+    },
+    {
+      "key": "when-zone-zone-0",
+      "role": "list-box-option",
+      "label": "UTC",
+      "states": {
+        "disabled": true,
+        "selected": true
+      }
+    },
+    {
+      "key": "when-zone-zone-1",
+      "role": "list-box-option",
+      "label": "Europe/Brussels",
+      "states": {
+        "disabled": true
+      }
+    },
+    {
+      "key": "when-zone-zone-2",
+      "role": "list-box-option",
+      "label": "America/New_York",
+      "states": {
+        "disabled": true
+      }
+    }
+  ],
+  "focus": []
+}

@@ -6,11 +6,12 @@
 //! that the drawer follows and releases with the finger's speed. The page
 //! under it stays still.
 
+use crate::frame::strings::FrameWords;
 use systemprompt_ui_components::drawer::{Drawer, DrawerState};
+use systemprompt_ui_components::locale::{Catalogue, Locale};
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{Drag, El, Phase, SwipeEdge, Tx, col};
 
-use super::strings;
 
 // Why: the drawer's share of the window: wide enough for the list, narrow
 // enough that the page it covers stays in view as the way back.
@@ -25,13 +26,14 @@ pub(super) struct Compact<S> {
     pub window: f32,
     pub edge: bool,
     pub reduced: bool,
+    pub locale: Locale,
 }
 
 pub(super) fn compact<S: 'static>(t: &Tokens, d: &Compact<S>, page: El, sidebar: El) -> El {
     let s = &t.layout.space;
     let w = (d.window * DRAWER_SHARE).max(1.0);
     let mut layer = Vec::new();
-    Drawer::new("nav", strings::SIDEBAR)
+    Drawer::new("nav", FrameWords::Sidebar.text(d.locale))
         .bind(d.access)
         .opener("toggle-sidebar")
         .width(w)

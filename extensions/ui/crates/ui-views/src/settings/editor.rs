@@ -5,6 +5,7 @@
 use systemprompt_screens::config::Action;
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps};
 use systemprompt_ui_components::layout::SectionHeader;
+use systemprompt_ui_components::locale::{Catalogue, Locale};
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::text_field::TextFieldProps;
 use systemprompt_ui_components::theme::Tokens;
@@ -12,7 +13,8 @@ use systemprompt_ui_components::theme::rune::{El, col};
 
 use super::choice::{Choices, choices};
 use super::save::{in_flight, refusal};
-use super::{RuleDraft, RuleRow, SettingsHost, SettingsIntent, SettingsModel, strings};
+use super::strings::{self, Words};
+use super::{RuleDraft, RuleRow, SettingsHost, SettingsIntent, SettingsModel};
 use crate::governance::{action_word, touch_height};
 
 /// What is wrong with a draft, field by field.
@@ -33,51 +35,56 @@ const ACTIONS: [Action; 3] = [Action::Allow, Action::Ask, Action::Deny];
 
 #[must_use]
 pub fn validate(draft: &RuleDraft, rules: &[RuleRow]) -> DraftErrors {
+    validate_in(draft, rules, Locale::En)
+}
+
+// Why: the errors in the page's language; `validate` says them in English.
+pub(super) fn validate_in(draft: &RuleDraft, rules: &[RuleRow], l: Locale) -> DraftErrors {
     let permission = draft.permission.text.trim();
     let pattern = draft.pattern.text.trim();
     let mut errors = DraftErrors::default();
     if permission.is_empty() {
-        errors.permission = Some(strings::PERMISSION_EMPTY.to_owned());
+        errors.permission = Some(Words::PermissionEmpty.text(l).to_owned());
     } else if permission.chars().any(char::is_whitespace) {
-        errors.permission = Some(strings::PERMISSION_SPACES.to_owned());
+        errors.permission = Some(Words::PermissionSpaces.text(l).to_owned());
     }
     if pattern.is_empty() {
-        errors.pattern = Some(strings::PATTERN_EMPTY.to_owned());
+        errors.pattern = Some(Words::PatternEmpty.text(l).to_owned());
     } else if rules
         .iter()
         .any(|row| row.rule.permission == permission && row.rule.pattern == pattern)
     {
-        errors.pattern = Some(strings::duplicate(permission, pattern));
+        errors.pattern = Some(strings::duplicate(l, permission, pattern));
     }
     errors
 }
 
 pub(super) fn editor<S: 'static>(
     t: &Tokens,
-    model: &SettingsModel<'_>,
+    (model, l): (&SettingsModel<'_>, Locale),
     size: SizeClass,
     host: SettingsHost<S>,
 ) -> El {
     let s = &t.layout.space;
     let send = host.send;
     let errors = if model.draft.tried {
-        validate(model.draft, model.rules)
+        validate_in(model.draft, model.rules, l)
     } else {
         DraftErrors::default()
     };
-    let permission = TextFieldProps::new("rule-permission", strings::PERMISSION)
-        .hint(strings::PERMISSION_HINT)
+    let permission = TextFieldProps::new("rule-permission", Words::Permission.text(l))
+        .hint(Words::PermissionHint.text(l))
         .error(errors.permission)
         .view(t, &model.draft.permission, host.permission);
-    let pattern = TextFieldProps::new("rule-pattern", strings::PATTERN)
-        .hint(strings::PATTERN_HINT)
+    let pattern = TextFieldProps::new("rule-pattern", Words::Pattern.text(l))
+        .hint(Words::PatternHint.text(l))
         .error(errors.pattern)
         .view(t, &model.draft.pattern, host.pattern);
     let action = choices(
         t,
         Choices {
             key: "rule-action",
-            label: strings::ACTION,
+            label: Words::Action.text(l),
             options: ACTIONS
                 .iter()
                 .map(|a| {
@@ -93,7 +100,7 @@ pub(super) fn editor<S: 'static>(
         send,
     );
     let saving = model.saves.get("rule-add");
-    let add = ButtonProps::new("rule-add", strings::ADD)
+    let add = ButtonProps::new("rule-add", Words::Add.text(l))
         .kind(ButtonKind::Primary)
         .busy(saving == super::SaveState::Saving)
         .view(t, move |state: &mut S| send(state, SettingsIntent::AddRule))
@@ -101,14 +108,14 @@ pub(super) fn editor<S: 'static>(
     let mut el = col()
         .key("rule-editor")
         .role("form")
-        .label(strings::ADD_TITLE)
+        .label(Words::AddTitle.text(l))
         .w_full()
         .gap(s.sm)
-        .child(SectionHeader::new("rule-editor-title", strings::ADD_TITLE).build(t))
+        .child(SectionHeader::new("rule-editor-title", Words::AddTitle.text(l)).build(t))
         .child(permission)
         .child(pattern)
         .child(action)
         .child(add);
-    el = el.children(in_flight(t, model, "rule-add", &saving, size));
-    el.children(refusal(t, "rule-add", &saving, size))
+    el = el.children(in_flight(t, (model, l), "rule-add", &saving, size));
+    el.children(refusal((t, l), "rule-add", &saving, size))
 }

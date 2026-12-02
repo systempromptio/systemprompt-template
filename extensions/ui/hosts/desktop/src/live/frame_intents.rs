@@ -103,7 +103,10 @@ pub fn frame(app: &mut LiveApp, intent: FrameIntent) {
         FrameIntent::ToggleFullscreen => app.toggle_full_screen(),
         FrameIntent::About => app.about(),
         FrameIntent::ExportLogs => app.reveal_log_folder(),
-        FrameIntent::Quit => app.push(Effect::Quit),
+        FrameIntent::Quit => {
+            super::platform_requests::quitting(app);
+            app.push(Effect::Quit);
+        },
         FrameIntent::ZoomIn => app.zoom_in(),
         FrameIntent::ZoomOut => app.zoom_out(),
         FrameIntent::ZoomReset => app.zoom_reset(),

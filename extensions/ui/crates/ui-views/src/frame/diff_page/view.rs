@@ -4,7 +4,9 @@
 //! added line is told from a removed one by more than colour; the code is
 //! in the embedded mono face.
 
+use crate::frame::edit_strings::EditWords;
 use std::borrow::Cow;
+use systemprompt_ui_components::locale::{Catalogue, Locale};
 
 use systemprompt_screens::diff::{DiffLine, LineKind};
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps, ButtonSize};
@@ -43,7 +45,7 @@ fn number_width(t: &Tokens) -> f32 {
 fn bar<S: 'static>(t: &Tokens, page: &DiffPage, send: Dispatch<S>, size: SizeClass) -> El {
     let k = &t.kit;
     let s = &t.layout.space;
-    let back = ButtonProps::new("diff-back", words::BACK)
+    let back = ButtonProps::new("diff-back", EditWords::Back.text(page.locale))
         .kind(ButtonKind::Ghost)
         .size(ButtonSize::Small)
         .glyph(&glyphs::CHEVRON_LEFT)
@@ -91,7 +93,7 @@ fn number(t: &Tokens, key: &str, n: Option<u32>, size: SizeClass) -> El {
         )
 }
 
-fn line_row(t: &Tokens, line: &DiffLine, size: SizeClass) -> El {
+fn line_row(t: &Tokens, line: &DiffLine, size: SizeClass, locale: Locale) -> El {
     let k = &t.kit;
     let s = &t.layout.space;
     let d = &t.diff;
@@ -101,7 +103,12 @@ fn line_row(t: &Tokens, line: &DiffLine, size: SizeClass) -> El {
         LineKind::Context => (" ", None, k.c.text_muted),
         LineKind::NoNewline => ("\\", None, k.c.text_muted),
     };
-    let label = words::line(line.kind, line.new_line.or(line.old_line), &line.text);
+    let label = words::line(
+        locale,
+        line.kind,
+        line.new_line.or(line.old_line),
+        &line.text,
+    );
     let mut el = row()
         .w_full()
         .min_h(line_height(t))
@@ -144,7 +151,12 @@ fn band(t: &Tokens) -> El {
         .fill(t.diff.hunk_bg)
 }
 
-fn diff_row<S: 'static>(t: &Tokens, at: &DiffRow, size: SizeClass, send: Dispatch<S>) -> El {
+fn diff_row<S: 'static>(
+    t: &Tokens,
+    at: &DiffRow,
+    (size, locale): (SizeClass, Locale),
+    send: Dispatch<S>,
+) -> El {
     let muted = t.kit.c.text_muted;
     match at {
         DiffRow::Hunk(header) => band(t).role("listitem").label(header.clone()).child(
@@ -154,20 +166,22 @@ fn diff_row<S: 'static>(t: &Tokens, at: &DiffRow, size: SizeClass, send: Dispatc
                 .truncate()
                 .a11y_hidden(),
         ),
-        DiffRow::Line(line) => line_row(t, line, size),
+        DiffRow::Line(line) => line_row(t, line, size, locale),
         DiffRow::Folded { fold, hidden } => {
             let fold = *fold;
-            let open =
-                ButtonProps::new(format!("diff-fold-{fold}"), words::show_unchanged(*hidden))
-                    .kind(ButtonKind::Ghost)
-                    .size(ButtonSize::Small)
-                    .view(t, move |state: &mut S| {
-                        send(state, FrameIntent::ExpandFold(fold));
-                    });
+            let open = ButtonProps::new(
+                format!("diff-fold-{fold}"),
+                words::show_unchanged(locale, *hidden),
+            )
+            .kind(ButtonKind::Ghost)
+            .size(ButtonSize::Small)
+            .view(t, move |state: &mut S| {
+                send(state, FrameIntent::ExpandFold(fold));
+            });
             band(t).child(open)
         },
         DiffRow::Cut => band(t).child(
-            text(words::cut(MAX_LINES))
+            text(words::cut(locale, MAX_LINES))
                 .key("diff-cut")
                 .font(TextRole::Body.style(t, size))
                 .color(muted)
@@ -186,11 +200,12 @@ fn note(t: &Tokens, key: &str, words: &str, size: SizeClass) -> El {
 }
 
 fn body<S: 'static>(t: &'static Tokens, page: &DiffPage, host: DiffHost<S>, size: SizeClass) -> El {
+    let locale = page.locale;
     if page.binary {
-        return note(t, "diff-binary", words::BINARY, size);
+        return note(t, "diff-binary", EditWords::Binary.text(locale), size);
     }
     if page.rows.is_empty() {
-        return note(t, "diff-empty", words::NO_LINES, size);
+        return note(t, "diff-empty", EditWords::NoLines.text(locale), size);
     }
     let DiffHost { read, send } = host;
     // Why: a virtual stack windows against the scroll viewport around it,
@@ -208,14 +223,14 @@ fn body<S: 'static>(t: &'static Tokens, page: &DiffPage, host: DiffHost<S>, size
             move |state: &S, i| {
                 read(state)
                     .and_then(|page| page.rows.get(i))
-                    .map_or_else(col, |at| diff_row(t, at, size, send))
+                    .map_or_else(col, |at| diff_row(t, at, (size, locale), send))
             },
         )
         .virtual_rows_version(page.version);
     col()
         .key("diff-lines")
         .role("list")
-        .label(words::DIFF)
+        .label(EditWords::Diff.text(locale))
         .w_full()
         .grow(1.0)
         .min_h(t.layout.space.none)

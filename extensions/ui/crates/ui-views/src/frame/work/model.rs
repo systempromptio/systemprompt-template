@@ -4,8 +4,9 @@
 //! changes it from the [`super::WorkIntent`]s the views hand it.
 
 use systemprompt_screens::store::SessionId;
+use systemprompt_ui_components::locale::{Catalogue, Locale};
 
-use super::strings;
+use super::strings::{WorkWords, english};
 
 /// A destination's own list, shown in the pane rather than the centre.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -17,14 +18,23 @@ pub enum DestinationView {
 }
 
 impl DestinationView {
+    const fn words(self) -> WorkWords {
+        match self {
+            Self::Inbox => WorkWords::Inbox,
+            Self::Drive => WorkWords::Drive,
+            Self::Brain => WorkWords::Brain,
+            Self::Governance => WorkWords::Governance,
+        }
+    }
+
     #[must_use]
     pub const fn name(self) -> &'static str {
-        match self {
-            Self::Inbox => strings::INBOX,
-            Self::Drive => strings::DRIVE,
-            Self::Brain => strings::BRAIN,
-            Self::Governance => strings::GOVERNANCE,
-        }
+        english(self.words())
+    }
+
+    #[must_use]
+    pub fn name_in(self, locale: Locale) -> &'static str {
+        self.words().text(locale)
     }
 }
 
@@ -49,15 +59,20 @@ impl WorkSubject {
     // Why: What the pane's header and the subject chip call it.
     #[must_use]
     pub fn title(&self) -> &str {
+        self.title_in(Locale::En)
+    }
+
+    #[must_use]
+    pub fn title_in(&self, locale: Locale) -> &str {
         match self {
-            Self::Destination(view) => view.name(),
+            Self::Destination(view) => view.name_in(locale),
             Self::Document { title, .. }
             | Self::Fact { title, .. }
             | Self::Notice { title, .. }
             | Self::Decision { title, .. }
             | Self::Artifact { title, .. } => title,
             Self::Change { path, .. } => path,
-            Self::SessionDetails { .. } => strings::SESSION_DETAILS,
+            Self::SessionDetails { .. } => WorkWords::SessionDetails.text(locale),
         }
     }
 
@@ -77,13 +92,16 @@ impl WorkSubject {
     }
 }
 
-/// The pane's history, browser style: a stack of subjects and a cursor on
-/// the one shown. Opening a subject drops whatever lay forward of the
-/// cursor; opening the subject already shown changes nothing.
+/// The pane's history, browser style, and the language its controls speak.
+///
+/// A stack of subjects and a cursor on the one shown. Opening a subject drops
+/// whatever lay forward of the cursor; opening the subject already shown
+/// changes nothing.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct WorkPane {
     stack: Vec<WorkSubject>,
     cursor: usize,
+    pub locale: Locale,
 }
 
 impl WorkPane {
@@ -92,6 +110,7 @@ impl WorkPane {
         Self {
             stack: Vec::new(),
             cursor: 0,
+            locale: Locale::En,
         }
     }
 

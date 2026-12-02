@@ -11,12 +11,13 @@ use systemprompt_ui_components::typography::TextRole;
 
 use super::rows::RowKind;
 use super::state::Load;
+use super::strings::{self, TranscriptWords as W};
 use super::{
     TranscriptHost, TranscriptIntent, TranscriptState, message, row as entry, states, stream_line,
-    strings,
 };
 use crate::governance::stale_line;
 use crate::look;
+use systemprompt_ui_components::locale::{Catalogue, Locale};
 use systemprompt_ui_components::size_class::SizeClass;
 
 // Why: viewports of rows kept mounted on each side, and how near the
@@ -37,6 +38,7 @@ pub fn transcript<S: 'static>(
     host: TranscriptHost<S>,
     size: SizeClass,
 ) -> El {
+    let l = state.locale;
     let pane = col()
         .key("transcript-pane")
         .w_full()
@@ -45,10 +47,12 @@ pub fn transcript<S: 'static>(
     let body = match &state.load {
         Load::Loading => states::loading(t, state, size),
         Load::Failed { cause } if state.rows.is_empty() => {
-            states::failed(t, cause, size, host.send)
+            states::failed(t, (l, cause), size, host.send)
         },
-        Load::Offline if state.rows.is_empty() => stream_line::offline(t, size),
-        Load::Refused { cause } if state.rows.is_empty() => stream_line::refused(t, cause, size),
+        Load::Offline if state.rows.is_empty() => stream_line::offline(t, l, size),
+        Load::Refused { cause } if state.rows.is_empty() => {
+            stream_line::refused(t, (l, cause), size)
+        },
         _ => list(t, state, host, size),
     };
     // Why: being offline is said once, in the composer's place (a dock
@@ -61,7 +65,7 @@ pub fn transcript<S: 'static>(
                 .px(t.layout.space.sm)
                 .child(stale_line(t, "transcript-stale", *since, cause, size)),
         ),
-        other => pane.children(stream_line::strip(t, other, size, host.send)),
+        other => pane.children(stream_line::strip(t, (l, other), size, host.send)),
     };
     pane.child(body)
 }
@@ -73,6 +77,7 @@ fn list<S: 'static>(
     size: SizeClass,
 ) -> El {
     let TranscriptHost { read, write, send } = host;
+    let l = state.locale;
     let s = &t.layout.space;
     // Why: one space step clear of the header above the first row and of
     // the docked composer below the last, so text never runs into either;
@@ -114,7 +119,7 @@ fn list<S: 'static>(
     let viewport = col()
         .key(TRANSCRIPT_KEY)
         .role("log")
-        .label(strings::TRANSCRIPT)
+        .label(W::Transcript.text(l))
         .w_full()
         .grow(1.0)
         .min_h(s.none)
@@ -123,7 +128,7 @@ fn list<S: 'static>(
         .scroll_margin(s.lg)
         .on_at_bottom(move |s: &mut S, at| write(s).set_following(at))
         .child(rows)
-        .children(state.awaits_reply().then(|| pending(t, size)));
+        .children(state.awaits_reply().then(|| pending(t, l, size)));
     // Why: the way back down takes a band of its own between the list and
     // the composer, so it never covers a line of the conversation.
     let mut stack = col()
@@ -133,7 +138,7 @@ fn list<S: 'static>(
         .min_h(s.none)
         .child(viewport);
     if !state.following && (state.unseen > 0 || state.rows.is_streaming()) {
-        stack = stack.child(new_below(t, state.unseen, size, send));
+        stack = stack.child(new_below(t, (l, state.unseen), size, send));
     }
     stack
 }
@@ -148,7 +153,7 @@ fn is_message(state: &TranscriptState, i: usize) -> bool {
 
 // Why: the pending reply sits in the reading column after the last row,
 // with a row's own spacing, so the first part takes its place in line.
-fn pending(t: &Tokens, size: SizeClass) -> El {
+fn pending(t: &Tokens, l: Locale, size: SizeClass) -> El {
     let s = &t.layout.space;
     systemprompt_ui_components::motion::entrance(
         t,
@@ -157,23 +162,23 @@ fn pending(t: &Tokens, size: SizeClass) -> El {
             .w_full()
             .pt(s.sm)
             .pb(s.md)
-            .child(message::pending(t, size)),
+            .child(message::pending(t, l, size)),
     )
 }
 
 fn new_below<S: 'static>(
     t: &Tokens,
-    unseen: usize,
+    (l, unseen): (Locale, usize),
     size: SizeClass,
     send: super::Dispatch<S>,
 ) -> El {
     let k = &t.kit;
     let s = &t.layout.space;
-    let words = strings::unseen(unseen);
+    let words = strings::unseen(l, unseen);
     let pill = row()
         .key("new-below")
         .role("button")
-        .label(strings::JUMP_TO_END)
+        .label(W::JumpToEnd.text(l))
         .description(words.clone())
         .focusable(true)
         .min_h(look::hit(t, size))

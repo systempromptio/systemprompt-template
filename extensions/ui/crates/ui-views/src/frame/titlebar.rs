@@ -15,8 +15,10 @@
 //! At Compact the row is the drawer toggle, the session's title (or the
 //! project's name on the home page), the sync dot and the pane toggle.
 
+use crate::frame::strings::FrameWords;
 use systemprompt_screens::frame::TitleBarModel;
 use systemprompt_screens::governance::{InstanceName, SyncLine};
+use systemprompt_ui_components::locale::{Catalogue, Locale};
 use systemprompt_ui_components::motion::still;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, col, el, row};
@@ -26,8 +28,8 @@ use super::layers::HeaderLayers;
 use super::status_bar::UpdateBar;
 use super::titlebar_controls::{palette, project};
 use super::titlebar_zones::{centre, lead, live, status_controls, trail, widths};
-use super::work::{ColumnDrag, Fit, WorkIntent, pane_toggle, sidebar_toggle};
-use super::{Dispatch, FrameIntent, FrameOffers, SizeClass, hit_target, strings};
+use super::work::{ColumnDrag, Fit, WorkIntent, pane_toggle_in, sidebar_toggle_in};
+use super::{Dispatch, FrameIntent, FrameOffers, SizeClass, hit_target};
 
 pub(super) use super::titlebar_controls::{control_size, sized};
 
@@ -46,6 +48,7 @@ pub(super) use super::titlebar_controls::{control_size, sized};
 /// - `key_review`: whether the host can review a changed signing key; when
 ///   false a failure that needs one shows its line without the Review key
 ///   control.
+/// - `locale`: the language the bar and the sidebar's foot speak.
 /// - `window_controls`: the width the window's own buttons take at the leading
 ///   edge (`Cx::chrome_insets().leading`: the macOS traffic lights). The
 ///   trailing edge's (the Windows caption buttons) is the frame's
@@ -60,6 +63,7 @@ pub struct TitleBarStatus<'a> {
     pub window_controls: f32,
     pub pane: Option<bool>,
     pub key_review: bool,
+    pub locale: Locale,
 }
 
 impl TitleBarStatus<'_> {
@@ -159,10 +163,11 @@ pub(super) fn compose<S: 'static>(
 ) -> El {
     // Why: the row is the window's caption: its empty parts move the window
     // and its controls keep their presses (Rune's `window_drag`).
+    let locale = status.locale;
     let bar = row()
         .key("titlebar")
         .role("banner")
-        .label(strings::TITLE_BAR)
+        .label(FrameWords::TitleBar.text(locale))
         .w_full()
         .center_y()
         .window_drag();
@@ -201,17 +206,23 @@ fn compact<S: 'static>(
 ) -> El {
     let s = &t.layout.space;
     let size = SizeClass::Compact;
+    let locale = status.locale;
     let work = move |state: &mut S, intent: WorkIntent| send(state, FrameIntent::Work(intent));
     let paged = header.is_some();
     let mut bar = bar
         .gap(s.xs)
         .min_h(hit_target(t, size))
         .px(s.xs)
-        .child(sidebar_toggle(t, model.sidebar_open, size, work));
+        .child(sidebar_toggle_in(
+            t,
+            model.sidebar_open,
+            (size, locale),
+            work,
+        ));
     if let Some(open) = status.switcher
         && !paged
     {
-        bar = bar.child(project(t, model, open, size, send));
+        bar = bar.child(project(t, model, open, (size, locale), send));
     }
     bar = match header {
         Some(header) => bar.child(
@@ -234,10 +245,10 @@ fn compact<S: 'static>(
     if let Some(open) = status.palette
         && !paged
     {
-        bar = bar.child(palette(t, open, size, send));
+        bar = bar.child(palette(t, open, (size, locale), send));
     }
     if let Some(open) = status.pane {
-        bar = bar.child(pane_toggle(t, open, size, work));
+        bar = bar.child(pane_toggle_in(t, open, (size, locale), work));
     }
     bar
 }

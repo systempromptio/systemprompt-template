@@ -10,11 +10,12 @@ use systemprompt_ui_components::theme::rune::{El, el, row, text};
 use systemprompt_ui_components::typography::TextRole;
 
 use super::Listing;
-use crate::frame::strings::{RUNNING, UNTITLED};
+use crate::frame::strings::FrameWords;
 use crate::frame::{
-    Dispatch, FrameIntent, MenuAt, MenuPlace, SizeClass, badge, menu_trigger, row_height,
-    session_menu_at, toggle_menu,
+    Dispatch, FrameIntent, MenuAt, MenuPlace, SessionMenu, SizeClass, badge, menu_trigger,
+    row_height, session_menu_at, toggle_menu,
 };
+use systemprompt_ui_components::locale::{Catalogue, Locale};
 
 pub(super) fn session<S: 'static>(
     t: &Tokens,
@@ -23,10 +24,13 @@ pub(super) fn session<S: 'static>(
     (size, send): (SizeClass, Dispatch<S>),
     layer: &mut Vec<El>,
 ) -> El {
-    let Listing { project, menu } = at;
+    let (project, locale) = (at.project, at.locale);
     let k = &t.kit;
     let s = &t.layout.space;
-    let title = entry.title.as_deref().unwrap_or(UNTITLED);
+    let title = entry
+        .title
+        .as_deref()
+        .unwrap_or_else(|| FrameWords::Untitled.text(locale));
     let mut root = row()
         .key(format!("session-{}", entry.id.as_ref()))
         .role("option")
@@ -68,7 +72,7 @@ pub(super) fn session<S: 'static>(
     }
     root = root.child(el().grow(1.0));
     if entry.busy {
-        root = root.description(RUNNING).child(
+        root = root.description(FrameWords::Running.text(locale)).child(
             el().key("running")
                 .size(s.xs, s.xs)
                 .radius(t.layout.radius_full)
@@ -79,23 +83,35 @@ pub(super) fn session<S: 'static>(
     if entry.selected {
         root = root.fill(t.colors.interaction_selected);
     }
-    if let Some(menu) = menu {
-        let key = MenuPlace::Row.key(&entry.id);
-        let trigger = menu_trigger(t, &key, menu, size, true);
-        let access = menu.access;
-        let at = MenuAt {
-            place: MenuPlace::Row,
-            id: &entry.id,
-            trigger,
-            lead: Vec::new(),
-        };
-        root = root
-            .hover_group()
-            .child(session_menu_at(t, at, menu, send, layer))
-            .on_secondary_press(move |state: &mut S, _, _| toggle_menu(access(state), &key));
+    if let Some(menu) = at.menu {
+        root = with_menu(t, root, (entry, menu, locale), (size, send), layer);
     }
     let id = entry.id.clone();
     k.interactive(root.focusable(true))
         .focus_ring(s.xxs, -s.xxs, k.c.border_focus)
         .on_press(move |state: &mut S| send(state, FrameIntent::SelectSession(id.clone())))
+}
+
+// Why: the row's session menu: its trigger on hover or focus, and a
+// secondary press over the row opening it.
+fn with_menu<S: 'static>(
+    t: &Tokens,
+    root: El,
+    (entry, menu, locale): (&SessionEntry, SessionMenu<'_, S>, Locale),
+    (size, send): (SizeClass, Dispatch<S>),
+    layer: &mut Vec<El>,
+) -> El {
+    let key = MenuPlace::Row.key(&entry.id);
+    let trigger = menu_trigger(t, &key, menu, size, (true, locale));
+    let access = menu.access;
+    let at = MenuAt {
+        place: MenuPlace::Row,
+        id: &entry.id,
+        trigger,
+        lead: Vec::new(),
+        locale,
+    };
+    root.hover_group()
+        .child(session_menu_at(t, at, menu, send, layer))
+        .on_secondary_press(move |state: &mut S, _, _| toggle_menu(access(state), &key))
 }

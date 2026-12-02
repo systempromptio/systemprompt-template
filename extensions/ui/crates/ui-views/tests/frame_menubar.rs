@@ -34,6 +34,7 @@ fn listed() -> Vec<Destination> {
 
 fn state<'a>(destinations: &'a [Destination], tab: Option<&'a SessionId>) -> MenuBarState<'a> {
     MenuBarState {
+        locale: systemprompt_ui_views::components::locale::Locale::En,
         history: History::default(),
         panels: Panels {
             sidebar: true,

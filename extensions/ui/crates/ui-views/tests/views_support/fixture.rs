@@ -262,6 +262,7 @@ pub(crate) fn drive(read: DriveRead) -> DrivePage {
 pub(crate) fn preview(id: &str, body: PreviewBody) -> DrivePreview {
     let node = NODES.iter().find(|n| n.id == id).unwrap_or(&NODES[1]);
     DrivePreview {
+        locale: systemprompt_ui_views::components::locale::Locale::En,
         id: RowRef(node.id.to_owned()),
         name: node.name.to_owned(),
         kind: node.kind,
@@ -420,6 +421,7 @@ pub(crate) fn fact_open(id: &str, body: Load<FactBody>) -> FactOpen {
         .find(|f| f.id.as_str() == id)
         .unwrap_or(&facts[0]);
     FactOpen {
+        locale: systemprompt_ui_views::components::locale::Locale::En,
         id: fact.id.clone(),
         title: fact.statement.clone(),
         body,

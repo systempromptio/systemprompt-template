@@ -8,6 +8,7 @@
 use systemprompt_screens::config::{Action, Rule};
 use systemprompt_screens::destinations::DestinationAdmission;
 use systemprompt_screens::governance::{Ago, InstanceName, SyncLine};
+use systemprompt_ui_components::locale::Locale;
 
 use super::PageLoad;
 use crate::transcript::RowRef;
@@ -30,9 +31,11 @@ pub struct LastDecision {
     pub ago: Ago,
 }
 
-/// The live line's facts: the instance, its sync, where the policy comes
-/// from, the scope it governs (a role or a project, in words) and the last
-/// decision it took, if any.
+/// The live line's facts.
+///
+/// The instance, its sync, where the policy comes from, the scope it governs
+/// (a role or a project, in words) and the last decision it took, if any.
+/// `locale` is the language the line, and the detail that carries it, speak.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct LiveLine {
     pub instance: InstanceName,
@@ -40,6 +43,7 @@ pub struct LiveLine {
     pub policy: PolicySource,
     pub scope: String,
     pub last: Option<LastDecision>,
+    pub locale: Locale,
 }
 
 /// A rule in force for the session and the file or policy that sets it.

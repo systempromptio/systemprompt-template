@@ -20,6 +20,7 @@ fn drawn(app: &LiveApp) -> (bool, bool) {
     let t = current().tokens(false);
     let listed = app.destinations();
     let status = TitleBarStatus {
+        locale: systemprompt_ui_views::components::locale::Locale::En,
         instance: None,
         sync: Some(SyncLine::SignedOut),
         status_open: false,

@@ -15,7 +15,8 @@ use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, LiveRegion, row};
 use systemprompt_ui_components::typography;
 
-use super::{Dispatch, GovernanceIntent, LiveLine, strings, touch_height};
+use super::strings::{self, GovernanceWords as W};
+use super::{Dispatch, GovernanceIntent, LiveLine, touch_height};
 
 pub const LIVE_LINE_KEY: &str = "governance-line";
 
@@ -38,17 +39,18 @@ fn remedy(line: SyncLine) -> Option<Fix> {
 
 #[must_use]
 pub fn line_label(line: &LiveLine) -> String {
+    let l = line.locale;
     let mut label = format!(
         "{}: {}, {}, {}",
-        strings::LINE,
+        strings::word(l, W::Line),
         strings::instance(&line.instance),
-        strings::source(line.policy),
+        strings::source_in(l, line.policy),
         line.scope
     );
     if let Some(last) = &line.last {
-        label = format!("{label}, {}", strings::last_decision(last));
+        label = format!("{label}, {}", strings::last_decision(l, last));
     }
-    format!("{label}, {}", strings::sync_label(line.sync))
+    format!("{label}, {}", strings::sync_label(l, line.sync))
 }
 
 pub fn live_line<S: 'static>(
@@ -59,8 +61,9 @@ pub fn live_line<S: 'static>(
 ) -> El {
     let k = &t.kit;
     let s = &t.layout.space;
+    let l = line.locale;
     let name = strings::instance(&line.instance);
-    let words = strings::sync(line.sync);
+    let words = strings::sync(l, line.sync);
     let ink = if line.sync.failure().is_some() {
         Tone::Danger.colors(t).fg
     } else {
@@ -69,7 +72,7 @@ pub fn live_line<S: 'static>(
     let instance = row()
         .key("governance-instance")
         .role("button")
-        .label(format!("{}: {name}", strings::INSTANCE))
+        .label(format!("{}: {name}", strings::word(l, W::Instance)))
         .focusable(true)
         .min_h(touch_height(t, size))
         .shrink()
@@ -109,7 +112,7 @@ pub fn live_line<S: 'static>(
     );
     if let Some(remedy) = remedy(line.sync) {
         el = el.child(row().grow(1.0)).child(
-            ButtonProps::new("governance-fix", strings::fix(remedy))
+            ButtonProps::new("governance-fix", strings::fix(l, remedy))
                 .kind(ButtonKind::Secondary)
                 .size(ButtonSize::Small)
                 .view(t, move |state: &mut S| {

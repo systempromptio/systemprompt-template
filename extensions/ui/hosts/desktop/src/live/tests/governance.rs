@@ -35,6 +35,7 @@ fn read(rules: Vec<Rule>, decisions: Vec<DecisionRecord>) -> GovernanceRead {
 
 fn line() -> LiveLine {
     LiveLine {
+        locale: systemprompt_ui_views::components::locale::Locale::En,
         instance: InstanceName::Label("Acme".to_owned()),
         sync: SyncLine::NoSync,
         policy: views::PolicySource::Instance,

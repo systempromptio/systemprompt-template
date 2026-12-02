@@ -88,6 +88,7 @@ fn stop(t: &Tokens, key: &'static str) -> El {
 fn view(host: &Host, _: &mut Cx<Host>) -> El {
     let t = tokens(host.brand, host.dark);
     let c = Columns {
+        locale: systemprompt_ui_views::components::locale::Locale::En,
         fit: fit(host.width, host.sidebar, host.pane, host.last),
         drag: host.drag,
         reduced: true,

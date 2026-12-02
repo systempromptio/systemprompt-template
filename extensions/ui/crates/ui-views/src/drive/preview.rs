@@ -5,17 +5,20 @@
 
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps};
 use systemprompt_ui_components::icon_button::{IconButtonKind, IconButtonProps};
+use systemprompt_ui_components::locale::{Catalogue, Locale};
 use systemprompt_ui_components::markdown::Markdown;
 use systemprompt_ui_components::notice::InlineNotice;
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::skeleton::Skeleton;
 use systemprompt_ui_components::theme::Tokens;
-use systemprompt_ui_components::theme::rune::{El, Key, KeyEvent, ScrollSpec, col, el, row, text};
+use systemprompt_ui_components::theme::rune::{El, Key, KeyEvent, ScrollSpec, col, row, text};
 use systemprompt_ui_components::theme::rune_kit::glyphs;
 use systemprompt_ui_components::typography::{self, TextRole};
 
+use super::lines::{dated, pair};
 use super::model::{DrivePreview, PreviewBody, RevisionLine};
 use super::row::{entry_key, ident, target};
+use super::strings::DriveWords as W;
 use super::threads::{ReplyBox, threads};
 use super::{Dispatch, DriveIntent, strings};
 use crate::look;
@@ -51,6 +54,7 @@ pub(super) fn preview_with<S: 'static>(
     size: SizeClass,
     send: Dispatch<S>,
 ) -> El {
+    let locale = preview.locale;
     let s = &t.layout.space;
     let back = entry_key(preview.id.as_str());
     let root = col()
@@ -87,10 +91,10 @@ pub(super) fn preview_with<S: 'static>(
                 .w_full()
                 .max_w(MEASURE)
                 .gap(s.lg)
-                .child(body::<S>(t, &preview.body, size))
-                .child(details(t, &preview.facts, size))
-                .child(revisions(t, &preview.revisions, size))
-                .child(threads(t, &preview.threads, reply, size, send)),
+                .child(body::<S>(t, &preview.body, (size, locale)))
+                .child(details(t, &preview.facts, (size, locale)))
+                .child(revisions(t, &preview.revisions, (size, locale)))
+                .child(threads(t, &preview.threads, reply, (size, locale), send)),
         );
     root.child(body)
 }
@@ -101,6 +105,7 @@ fn header<S: 'static>(
     size: SizeClass,
     send: Dispatch<S>,
 ) -> El {
+    let locale = preview.locale;
     let s = &t.layout.space;
     let heading = ident(t, &preview.name, preview.kind, (false, true), size)
         .key(PREVIEW_HEADING_KEY)
@@ -115,7 +120,7 @@ fn header<S: 'static>(
             s.none,
             systemprompt_ui_components::focus::color(t),
         );
-    let open = ButtonProps::new("preview-open", strings::OPEN_IN_BROWSER)
+    let open = ButtonProps::new("preview-open", W::OpenInBrowser.text(locale))
         .kind(ButtonKind::Secondary)
         .view(t, {
             let id = preview.id.clone();
@@ -133,11 +138,15 @@ fn header<S: 'static>(
         .child(row().grow(1.0).shrink().min_w(s.none).child(heading));
     if !size.is_compact() {
         top = top.child(
-            IconButtonProps::new("preview-close", &glyphs::CLOSE, strings::CLOSE_PREVIEW)
-                .kind(IconButtonKind::Ghost)
-                .view(t, move |state: &mut S| {
-                    send(state, DriveIntent::ClosePreview);
-                }),
+            IconButtonProps::new(
+                "preview-close",
+                &glyphs::CLOSE,
+                W::ClosePreview.text(locale),
+            )
+            .kind(IconButtonKind::Ghost)
+            .view(t, move |state: &mut S| {
+                send(state, DriveIntent::ClosePreview);
+            }),
         );
     }
     col()
@@ -150,16 +159,16 @@ fn header<S: 'static>(
         .child(row().w_full().child(open))
 }
 
-fn body<S: 'static>(t: &Tokens, body: &PreviewBody, size: SizeClass) -> El {
+fn body<S: 'static>(t: &Tokens, body: &PreviewBody, (size, locale): (SizeClass, Locale)) -> El {
     let k = &t.kit;
     let slot = col().key("preview-body").w_full();
     match body {
         PreviewBody::Loading => slot
             .role("status")
-            .label(strings::PREVIEW_LOADING)
+            .label(W::PreviewLoading.text(locale))
             .busy(true)
             .child(
-                Skeleton::new("preview-lines", strings::PREVIEW_LOADING)
+                Skeleton::new("preview-lines", W::PreviewLoading.text(locale))
                     .lines(BODY_LINES)
                     .build(t)
                     .a11y_hidden(),
@@ -167,12 +176,17 @@ fn body<S: 'static>(t: &Tokens, body: &PreviewBody, size: SizeClass) -> El {
         PreviewBody::Markdown { source, truncated } => {
             let mut slot = slot.child(
                 Markdown::new("preview-markdown", source.clone())
-                    .label(strings::PREVIEW)
+                    .label(W::Preview.text(locale))
                     .selectable(true)
                     .view(t, |_: &mut S, _| {}),
             );
             if *truncated {
-                slot = slot.child(muted(t, "preview-truncated", strings::TRUNCATED, size));
+                slot = slot.child(muted(
+                    t,
+                    "preview-truncated",
+                    W::Truncated.text(locale),
+                    size,
+                ));
             }
             slot
         },
@@ -183,13 +197,16 @@ fn body<S: 'static>(t: &Tokens, body: &PreviewBody, size: SizeClass) -> El {
                 .color(k.c.text_base)
                 .wrap(),
         ),
-        PreviewBody::None => slot.child(muted(t, "preview-none", strings::NO_BODY, size)),
+        PreviewBody::None => slot.child(muted(t, "preview-none", W::NoBody.text(locale), size)),
         // Why: the preview is one part of the page that failed; the header's
         // Open in the browser is the way on, so the notice carries no action.
         PreviewBody::Failed { cause } => slot.child(
-            InlineNotice::new("preview-failed", explain(cause, strings::NEXT_PREVIEW))
-                .size_class(size)
-                .build(t),
+            InlineNotice::new(
+                "preview-failed",
+                explain(cause, W::NextPreview.text(locale)),
+            )
+            .size_class(size)
+            .build(t),
         ),
     }
 }
@@ -212,22 +229,8 @@ pub(super) fn section(t: &Tokens, key: &str, title: &str, size: SizeClass) -> El
         )
 }
 
-// Why: a name and its value in two columns; the value takes the rest and
-// wraps.
-pub(crate) fn pair(t: &Tokens, key: String, (name, value): (&str, &str), size: SizeClass) -> El {
-    row()
-        .key(key)
-        .w_full()
-        .gap(t.layout.space.sm)
-        .child(typography::meta(t, size, name).w_frac(NAME_SHARE))
-        .child(typography::body(t, size, value).grow(1.0).wrap())
-}
-
-// Why: the name column's share of a pair's row.
-const NAME_SHARE: f32 = 0.35;
-
-fn details(t: &Tokens, facts: &[(String, String)], size: SizeClass) -> El {
-    section(t, "preview-details", strings::DETAILS, size).children(
+fn details(t: &Tokens, facts: &[(String, String)], (size, locale): (SizeClass, Locale)) -> El {
+    section(t, "preview-details", W::Details.text(locale), size).children(
         facts
             .iter()
             .enumerate()
@@ -235,56 +238,21 @@ fn details(t: &Tokens, facts: &[(String, String)], size: SizeClass) -> El {
     )
 }
 
-// Why: one dated line of a history: the change, who made it (giving way
-// in a narrow pane) and when, relative; the label carries the absolute.
-pub(crate) fn dated(
-    t: &Tokens,
-    key: String,
-    label: String,
-    (change, by, ago): (&str, &str, String),
-    size: SizeClass,
-) -> El {
-    let s = &t.layout.space;
-    let meta = look::tabular(TextRole::Meta.style(t, size));
-    row()
-        .key(key)
-        .role("listitem")
-        .label(label)
-        .w_full()
-        .py(s.xxs)
-        .gap(s.sm)
-        .child(typography::body(t, size, change).a11y_hidden())
-        .child(el().grow(1.0))
-        .child(
-            typography::meta(t, size, by)
-                .shrink()
-                .min_w(s.none)
-                .truncate()
-                .a11y_hidden(),
-        )
-        .child(
-            text(ago)
-                .font(meta)
-                .color(TextRole::Meta.ink(t))
-                .a11y_hidden(),
-        )
-}
-
-fn revisions(t: &Tokens, list: &[RevisionLine], size: SizeClass) -> El {
-    let group = section(t, "preview-revisions", strings::REVISIONS, size);
+fn revisions(t: &Tokens, list: &[RevisionLine], (size, locale): (SizeClass, Locale)) -> El {
+    let group = section(t, "preview-revisions", W::Revisions.text(locale), size);
     if list.is_empty() {
-        return group.child(muted(t, "no-revisions", strings::NO_REVISIONS, size));
+        return group.child(muted(t, "no-revisions", W::NoRevisions.text(locale), size));
     }
     let items = col()
         .role("list")
-        .label(strings::REVISIONS)
+        .label(W::Revisions.text(locale))
         .w_full()
         .children(list.iter().map(|r| {
             dated(
                 t,
                 format!("revision-{}", r.id.as_str()),
-                strings::revision(&r.label, &r.by, &r.when.absolute),
-                (&r.label, &r.by, strings::ago(r.when.ago_ms)),
+                strings::revision(locale, &r.label, &r.by, &r.when.absolute),
+                (&r.label, &r.by, strings::ago(locale, r.when.ago_ms)),
                 size,
             )
         }));

@@ -130,6 +130,7 @@ fn a_left_out_control_has_no_chord_and_no_palette_entry() {
 #[test]
 fn a_left_out_pane_toggle_has_no_chord_and_no_palette_entry() {
     let status = TitleBarStatus {
+        locale: systemprompt_ui_views::components::locale::Locale::En,
         instance: None,
         sync: None,
         status_open: false,

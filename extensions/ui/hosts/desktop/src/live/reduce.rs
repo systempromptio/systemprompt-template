@@ -22,6 +22,7 @@ impl LiveApp {
     pub fn on(&mut self, event: Event) {
         match event {
             Event::Work(heard) => work::work_event(self, heard),
+            Event::Platform(heard) => super::platform_requests::on_platform(self, heard),
             Event::Notifications(heard) => self.on_notices(heard),
             Event::Brain(heard) => self.on_brain(heard),
             Event::Governance(heard) => self.on_governance(heard),

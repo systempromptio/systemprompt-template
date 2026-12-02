@@ -2,16 +2,23 @@
 //! the rows' height and inset, with no fill or edge at rest; a hover is the
 //! kit's one-frame colour change. Its keys are in its tooltip, never inside it.
 
+use crate::frame::strings::FrameWords;
+use systemprompt_ui_components::locale::{Catalogue, Locale};
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, icon, row, text};
 use systemprompt_ui_components::theme::rune_kit::glyphs;
 use systemprompt_ui_components::typography::TextRole;
 
-use super::super::{Dispatch, FrameIntent, SizeClass, row_height, strings, tip};
+use super::super::{Dispatch, FrameIntent, SizeClass, row_height, tip};
 use super::leaf_inset;
 use crate::composer::INPUT_KEY;
 
-pub(super) fn new_session<S: 'static>(t: &Tokens, size: SizeClass, send: Dispatch<S>) -> El {
+pub(super) fn new_session<S: 'static>(
+    t: &Tokens,
+    size: SizeClass,
+    send: Dispatch<S>,
+    locale: Locale,
+) -> El {
     let k = &t.kit;
     let s = &t.layout.space;
     // Why: one filled accent action per screen, and that is the composer's
@@ -20,7 +27,7 @@ pub(super) fn new_session<S: 'static>(t: &Tokens, size: SizeClass, send: Dispatc
     let item = row()
         .key("new-session")
         .role("button")
-        .label(strings::NEW_SESSION)
+        .label(FrameWords::NewSession.text(locale))
         .w_full()
         .min_h(row_height(t, size))
         .pl(leaf_inset(t) - s.xs)
@@ -34,7 +41,7 @@ pub(super) fn new_session<S: 'static>(t: &Tokens, size: SizeClass, send: Dispatc
                 .a11y_hidden(),
         )
         .child(
-            text(strings::NEW_SESSION)
+            text(FrameWords::NewSession.text(locale))
                 .key("label")
                 .font(TextRole::Body.style(t, size))
                 .color(k.c.text_base)
@@ -58,5 +65,9 @@ pub(super) fn new_session<S: 'static>(t: &Tokens, size: SizeClass, send: Dispatc
         .w_full()
         .px(s.xs)
         .pt(s.xs)
-        .child(tip(item, strings::NEW_SESSION, &FrameIntent::NewSession))
+        .child(tip(
+            item,
+            FrameWords::NewSession.text(locale),
+            &FrameIntent::NewSession,
+        ))
 }

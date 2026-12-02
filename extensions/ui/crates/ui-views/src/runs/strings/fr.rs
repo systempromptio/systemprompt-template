@@ -1,0 +1,70 @@
+//! The run pages' words in French.
+
+use super::RunWords;
+
+#[must_use]
+pub(super) const fn text(key: RunWords) -> &'static str {
+    match key {
+        RunWords::Retry => "Réessayer",
+        RunWords::Agents => "Agents",
+        RunWords::AgentsEmpty => "Aucun agent n'est proposé à ce compte.",
+        RunWords::AgentsFailed => "Agents indisponibles",
+        RunWords::AgentChosen => "{{name}}, choisi",
+        RunWords::Outputs => "Résultats",
+        RunWords::OutputsEmpty => "Cette exécution n'a produit aucun résultat.",
+        RunWords::OutputsFailed => "Résultats indisponibles",
+        RunWords::Start => "Lancer une exécution",
+        RunWords::StartAction => "Lancer",
+        RunWords::Starting => "Lancement",
+        RunWords::Agent => "Agent",
+        RunWords::Mode => "Mode",
+        RunWords::ModeRemote => "À distance, sur l'instance",
+        RunWords::ModeChecking => "Vérification de la prise en charge par l'instance",
+        RunWords::Prompt => "Que doit-il faire ?",
+        RunWords::Repository => "Adresse du dépôt (facultatif)",
+        RunWords::RepositoryHint => "Une adresse https sans nom d'utilisateur ni mot de passe.",
+        RunWords::GitRef => "Branche ou tag",
+        RunWords::NoAgent => "Choisissez d'abord un agent.",
+        RunWords::AddressFault => {
+            "Cette adresse de dépôt contient un identifiant, elle n'a donc pas été envoyée. Retirez le nom d'utilisateur et le mot de passe."
+        },
+        RunWords::Started => "Lancée : {{title}}",
+        RunWords::OpenRun => "Ouvrir l'exécution",
+        RunWords::CancelTitle | RunWords::CancelRun => "Annuler l'exécution",
+        RunWords::CancelBody => {
+            "Elle s'arrête maintenant et ne peut pas reprendre. Ce qu'elle a déjà fait est conservé."
+        },
+        RunWords::Keep => "Continuer",
+        RunWords::Cancelling => "Annulation",
+        RunWords::Schedules => "Planifications",
+        RunWords::SchedulesEmpty => "Aucune planification pour l'instant.",
+        RunWords::SchedulesFailed => "Planifications indisponibles",
+        RunWords::NewSchedule => "Nouvelle planification",
+        RunWords::Create => "Créer",
+        RunWords::Creating => "Création",
+        RunWords::Close => "Fermer",
+        RunWords::Name => "Nom",
+        RunWords::Cron => "Quand elle s'exécute (cron)",
+        RunWords::CronHint => "Cinq champs : minute, heure, jour, mois, jour de la semaine.",
+        RunWords::Pause => "Suspendre",
+        RunWords::Resume => "Reprendre",
+        RunWords::RunNow => "Exécuter maintenant",
+        RunWords::Active => "Active",
+        RunWords::Saved => "{{name}} enregistrée",
+        RunWords::Fired => "{{name}} a lancé une exécution",
+        RunWords::Refused => "Non modifiée : {{cause}}",
+        RunWords::Next => "Prochaine : {{at}}",
+        RunWords::Last => "Dernière exécution {{when}}",
+        RunWords::CmdChooseAgent => "Choisir cet agent",
+        RunWords::CmdReloadAgents => "Recharger les agents",
+        RunWords::CmdFirstAgent => "Choisir le premier agent",
+        RunWords::CmdStart => "Lancer l'exécution",
+        RunWords::CmdKeep => "Poursuivre l'exécution",
+        RunWords::CmdReloadSchedules => "Recharger les planifications",
+        RunWords::CmdPause => "Suspendre cette planification",
+        RunWords::CmdResume => "Reprendre cette planification",
+        RunWords::CmdRunNow => "Exécuter cette planification maintenant",
+        RunWords::CmdCloseForm => "Fermer la nouvelle planification",
+        RunWords::CmdCreate => "Créer la planification",
+    }
+}

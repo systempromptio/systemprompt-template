@@ -19,10 +19,10 @@ use super::bindings::EXPAND_KEYS;
 use super::frame::{act, held};
 use super::keys::on_key;
 use super::queue::{announce, queue, title};
-use super::{
-    ComposerSlot, DockHost, DockIntent, DockRequest, DockState, composer_slot, notice, strings,
-};
+use super::strings::{self, DockWords as W};
+use super::{ComposerSlot, DockHost, DockIntent, DockRequest, DockState, composer_slot, notice};
 use crate::pickers::sheet;
+use systemprompt_ui_components::locale::{Catalogue, Locale};
 
 pub const DOCK_KEY: &str = "dock";
 // Why: the element the host focuses (`Tx::focus_when_shown`) when a request
@@ -58,19 +58,19 @@ fn grabber<S: 'static>(t: &Tokens, size: SizeClass, host: DockHost<S>) -> El {
     )
 }
 
-fn show<S: 'static>(t: &Tokens, size: SizeClass, host: DockHost<S>) -> El {
+fn show<S: 'static>(t: &Tokens, (l, size): (Locale, SizeClass), host: DockHost<S>) -> El {
     let send = host.send;
-    ButtonProps::new("dock-show", strings::SHOW)
+    ButtonProps::new("dock-show", W::Show.text(l))
         .kind(ButtonKind::Secondary)
         .view(t, move |state: &mut S| send(state, DockIntent::Expand))
         .min_h(crate::frame::hit_target(t, size))
-        .label(strings::UNHIDE)
+        .label(W::Unhide.text(l))
 }
 
-fn lowered_line(t: &Tokens, head: &DockRequest, size: SizeClass) -> El {
+fn lowered_line(t: &Tokens, l: Locale, head: &DockRequest, size: SizeClass) -> El {
     let words = match head {
-        DockRequest::Notice(n) => notice::lowered_words(n),
-        other => announce(other),
+        DockRequest::Notice(n) => notice::lowered_words(l, n),
+        other => announce(l, other),
     };
     typography::body_strong(t, size, words)
         .key("dock-lowered-title")
@@ -82,14 +82,19 @@ fn lowered_line(t: &Tokens, head: &DockRequest, size: SizeClass) -> El {
 
 // Why: the lowered sheet: the grabber and one line naming what waits, with
 // Show to raise it; the request is still answerable once raised.
-fn lowered<S: 'static>(t: &Tokens, head: &DockRequest, size: SizeClass, host: DockHost<S>) -> El {
+fn lowered<S: 'static>(
+    (t, l): (&Tokens, Locale),
+    head: &DockRequest,
+    size: SizeClass,
+    host: DockHost<S>,
+) -> El {
     let s = &t.layout.space;
     let line = row()
         .w_full()
         .gap(s.sm)
         .center_y()
-        .child(lowered_line(t, head, size))
-        .child(show(t, size, host));
+        .child(lowered_line(t, l, head, size))
+        .child(show(t, (l, size), host));
     let bar = col()
         .key(format!("dock-lowered-{}", head.id()))
         .w_full()
@@ -103,18 +108,23 @@ fn lowered<S: 'static>(t: &Tokens, head: &DockRequest, size: SizeClass, host: Do
 
 // Why: a lowered notice or review is one quiet line over the composer,
 // with Show to raise it again.
-fn strip<S: 'static>(t: &Tokens, head: &DockRequest, size: SizeClass, host: DockHost<S>) -> El {
+fn strip<S: 'static>(
+    (t, l): (&Tokens, Locale),
+    head: &DockRequest,
+    size: SizeClass,
+    host: DockHost<S>,
+) -> El {
     let s = &t.layout.space;
     row()
         .key(format!("dock-strip-{}", head.id()))
         .role("status")
-        .label(title(head))
+        .label(title(l, head))
         .w_full()
         .px(s.md)
         .gap(s.sm)
         .center_y()
-        .child(lowered_line(t, head, size))
-        .child(show(t, size, host))
+        .child(lowered_line(t, l, head, size))
+        .child(show(t, (l, size), host))
 }
 
 fn framed<S: 'static>(
@@ -124,24 +134,25 @@ fn framed<S: 'static>(
     size: SizeClass,
     host: DockHost<S>,
 ) -> El {
+    let l = state.locale;
     let parts = held(t, state, head, size, host);
     let expanded = state.is_expanded();
     let toggle = act(
         "dock-expand",
         if expanded {
-            strings::COLLAPSE
+            W::Collapse.text(l)
         } else {
-            strings::EXPAND
+            W::Expand.text(l)
         },
         FrameActionKind::Quiet,
         host,
         DockIntent::ToggleExpand,
     )
-    .name(strings::TOGGLE_EXPAND)
+    .name(W::ToggleExpand.text(l))
     .keys(EXPAND_KEYS);
     let mut frame = DockFrame::new(format!("dock-held-{}", head.id()), parts.title)
         .announce(
-            strings::announce_place(&announce(head), at + 1, of),
+            strings::announce_place(l, &announce(l, head), at + 1, of),
             LiveRegion::Assertive,
         )
         .children(parts.body)
@@ -157,7 +168,7 @@ fn framed<S: 'static>(
     if let Some(lead) = parts.lead {
         frame = frame.lead(lead);
     }
-    if let Some(q) = queue(at, of, host) {
+    if let Some(q) = queue(l, (at, of), host) {
         frame = frame.queue(q);
     }
     if size.is_compact() {
@@ -167,11 +178,11 @@ fn framed<S: 'static>(
     frame.build(t)
 }
 
-fn region<S: 'static>(size: SizeClass, host: DockHost<S>, body: El) -> El {
+fn region<S: 'static>((l, size): (Locale, SizeClass), host: DockHost<S>, body: El) -> El {
     col()
         .key(DOCK_FOCUS)
         .role("region")
-        .label(strings::DOCK)
+        .label(W::Dock.text(l))
         .focusable(true)
         .w_full()
         .on_key(move |state: &mut S, ev: &KeyEvent, tx: &mut Tx| on_key(host, size, state, ev, tx))
@@ -192,21 +203,22 @@ pub fn slot_view<S: 'static>(
         return composer;
     };
     let s = &t.layout.space;
+    let l = state.locale;
     if state.is_lowered() && lowers_to_strip(head) {
         return col()
             .key(DOCK_KEY)
             .w_full()
             .gap(s.xs)
-            .child(region(size, host, strip(t, head, size, host)))
+            .child(region((l, size), host, strip((t, l), head, size, host)))
             .child(composer);
     }
     let compact = size.is_compact();
     let body = if compact && state.is_lowered() {
-        lowered(t, head, size, host)
+        lowered((t, l), head, size, host)
     } else {
         framed(t, state, (head, at, of), size, host)
     };
-    let root = region(size, host, body);
+    let root = region((l, size), host, body);
     if compact {
         col()
             .key(DOCK_KEY)

@@ -9,8 +9,11 @@ use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, LiveRegion, row};
 use systemprompt_ui_components::typography;
 
-use super::{Dispatch, NotificationIntent, PushBanner, strings};
-use crate::governance::{ago_words, touch_height};
+use systemprompt_ui_components::locale::Locale;
+
+use super::strings::{self, NoticeWords as W, word};
+use super::{Dispatch, NotificationIntent, PushBanner};
+use crate::governance::{ago_in, touch_height};
 
 pub(super) struct LineAction {
     pub key: &'static str,
@@ -78,11 +81,11 @@ const fn act(
     })
 }
 
-const fn register(can: bool) -> Option<LineAction> {
+fn register(can: bool, l: Locale) -> Option<LineAction> {
     if can {
         act(
             "push-register",
-            strings::PUSH_REGISTER,
+            word(l, W::PushRegister),
             ButtonKind::Secondary,
             NotificationIntent::RegisterPush,
         )
@@ -93,93 +96,85 @@ const fn register(can: bool) -> Option<LineAction> {
 
 // Why: the banner's key names its state, so a test and the tour find the
 // state they expect by key alone.
-fn parts(banner: &PushBanner) -> (&'static str, String, Option<LineAction>) {
+fn parts(banner: &PushBanner, l: Locale) -> (&'static str, String, Option<LineAction>) {
+    let say = |key: W| word(l, key).to_owned();
     match banner {
         PushBanner::Ask => (
             "push-ask",
-            strings::PUSH_ASK.to_owned(),
+            say(W::PushAsk),
             act(
                 "push-allow",
-                strings::PUSH_ALLOW,
+                word(l, W::PushAllow),
                 ButtonKind::Primary,
                 NotificationIntent::AllowPush,
             ),
         ),
         PushBanner::Denied => (
             "push-denied",
-            strings::PUSH_DENIED.to_owned(),
+            say(W::PushDenied),
             act(
                 "push-settings",
-                strings::PUSH_SETTINGS,
+                word(l, W::PushSettings),
                 ButtonKind::Secondary,
                 NotificationIntent::OpenPushSettings,
             ),
         ),
-        PushBanner::Unavailable => (
-            "push-unavailable",
-            strings::PUSH_UNAVAILABLE.to_owned(),
-            None,
-        ),
-        PushBanner::Ready => ("push-ready", strings::PUSH_READY.to_owned(), register(true)),
-        PushBanner::Registering => (
-            "push-registering",
-            strings::PUSH_REGISTERING.to_owned(),
-            None,
-        ),
+        PushBanner::Unavailable => ("push-unavailable", say(W::PushUnavailable), None),
+        PushBanner::Ready => ("push-ready", say(W::PushReady), register(true, l)),
+        PushBanner::Registering => ("push-registering", say(W::PushRegistering), None),
         PushBanner::Registered { provider, ago } => (
             "push-registered",
-            strings::push_registered(provider, &ago_words(*ago)),
+            strings::push_registered(l, provider, &ago_in(l, *ago)),
             act(
                 "push-revoke",
-                strings::PUSH_REVOKE,
+                word(l, W::PushRevoke),
                 ButtonKind::Ghost,
                 NotificationIntent::RevokePush,
             ),
         ),
         PushBanner::Revoked { can_register } => (
             "push-revoked",
-            strings::PUSH_REVOKED.to_owned(),
-            register(*can_register),
+            say(W::PushRevoked),
+            register(*can_register, l),
         ),
         PushBanner::Failed {
             cause,
             can_register,
         } => (
             "push-failed",
-            format!("{} {cause}", strings::PUSH_FAILED),
-            register(*can_register),
+            strings::with_cause(l, W::PushFailed, cause),
+            register(*can_register, l),
         ),
-        PushBanner::Refused => (
-            "push-refused",
-            strings::PUSH_REFUSED.to_owned(),
-            register(true),
-        ),
+        PushBanner::Refused => ("push-refused", say(W::PushRefused), register(true, l)),
     }
 }
 
 pub(super) fn push_banner<S: 'static>(
     t: &Tokens,
     banner: &PushBanner,
-    size: SizeClass,
+    (size, l): (SizeClass, Locale),
     send: Dispatch<S>,
 ) -> El {
-    let (key, words, action) = parts(banner);
+    let (key, words, action) = parts(banner, l);
     quiet_line(t, size, (key, words), action, send)
 }
 
 pub(super) fn action_failed<S: 'static>(
     t: &Tokens,
     cause: &str,
-    size: SizeClass,
+    (size, l): (SizeClass, Locale),
     send: Dispatch<S>,
 ) -> El {
     quiet_line(
         t,
         size,
-        ("inbox-action-failed", strings::action_failed(cause)),
+        (
+            "inbox-action-failed",
+            strings::with_cause(l, W::ActionFailed, cause),
+        ),
         act(
             "inbox-retry-mark",
-            strings::RETRY,
+            word(l, W::Retry),
             ButtonKind::Secondary,
             NotificationIntent::RetryMark,
         ),

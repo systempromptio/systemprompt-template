@@ -1,11 +1,14 @@
-//! The PDF viewer's arithmetic (dynwork `views/drive/pdf.ts`).
+//! The PDF viewer (dynwork `views/drive/pdf.ts`).
 //!
-//! Zoom levels
-//! and fit-width, the pages drawn (those in view and one either side) and the
-//! device pixel size a page is rasterised at. The rasteriser itself, over
-//! pdfium, is not here yet: see the lane's open items.
+//! [`zoom`] holds the arithmetic: zoom levels and fit-width, the pages drawn
+//! (those in view and one either side) and the device pixel size a page is
+//! rasterised at. [`raster`] opens a document over pdfium, measures its pages,
+//! renders one to RGBA and reads its text.
 
+pub mod raster;
 pub mod zoom;
 
+#[cfg(test)]
+mod raster_tests;
 #[cfg(test)]
 mod tests;

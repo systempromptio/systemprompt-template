@@ -5,8 +5,10 @@
 //! Compact the destinations are one row of icons, so on a phone's height
 //! the foot takes two lines and the list keeps the rest.
 
+use crate::frame::strings::FrameWords;
 use systemprompt_screens::brain::Availability;
 use systemprompt_screens::destinations::{DestinationAdmission, NotAdmittedReason};
+use systemprompt_ui_components::locale::{Catalogue, Locale};
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, Icon, col, el, icon, row, text};
 use systemprompt_ui_components::typography::TextRole;
@@ -39,13 +41,19 @@ pub struct Destination {
 // keeps the destination enabled.
 #[must_use]
 pub fn admission_reason(admission: DestinationAdmission) -> Option<String> {
+    admission_reason_in(admission, Locale::En)
+}
+
+// Why: as [`admission_reason`], in the person's language.
+#[must_use]
+pub fn admission_reason_in(admission: DestinationAdmission, locale: Locale) -> Option<String> {
     let why = match admission {
         DestinationAdmission::Admitted | DestinationAdmission::Unstated => return None,
         DestinationAdmission::NotAdmitted(NotAdmittedReason::HarnessWithheld) => {
-            strings::NO_HARNESS
+            FrameWords::NoHarness.text(locale)
         },
         DestinationAdmission::NotAdmitted(NotAdmittedReason::ExtensionNotAdmitted) => {
-            strings::NO_EXTENSION
+            FrameWords::NoExtension.text(locale)
         },
     };
     Some(why.to_owned())
@@ -55,11 +63,17 @@ pub fn admission_reason(admission: DestinationAdmission) -> Option<String> {
 // is ready or still being checked.
 #[must_use]
 pub fn availability_reason(availability: Availability) -> Option<String> {
+    availability_reason_in(availability, Locale::En)
+}
+
+// Why: as [`availability_reason`], in the person's language.
+#[must_use]
+pub fn availability_reason_in(availability: Availability, locale: Locale) -> Option<String> {
     let why = match availability {
         Availability::Ready | Availability::Checking => return None,
-        Availability::Detached => strings::NOT_CONNECTED,
-        Availability::Withheld => strings::NOT_GRANTED,
-        Availability::Disabled => strings::TURNED_OFF,
+        Availability::Detached => FrameWords::NotConnected.text(locale),
+        Availability::Withheld => FrameWords::NotGranted.text(locale),
+        Availability::Disabled => FrameWords::TurnedOff.text(locale),
     };
     Some(why.to_owned())
 }
@@ -68,8 +82,8 @@ pub(super) fn foot<S: 'static>(
     t: &Tokens,
     destinations: &[Destination],
     account: Option<El>,
-    size: SizeClass,
-    send: Dispatch<S>,
+    (size, send): (SizeClass, Dispatch<S>),
+    locale: Locale,
 ) -> El {
     let s = &t.layout.space;
     let list = if size.is_compact() {
@@ -80,11 +94,15 @@ pub(super) fn foot<S: 'static>(
     let list = list
         .key("destinations")
         .role("list")
-        .label(strings::DESTINATIONS)
+        .label(FrameWords::Destinations.text(locale))
         .w_full()
         .px(s.xs)
         .focus_group()
-        .children(destinations.iter().map(|d| destination(t, d, size, send)));
+        .children(
+            destinations
+                .iter()
+                .map(|d| destination(t, d, size, send, locale)),
+        );
     // Why: the list and the foot sit on one material; the gap above the
     // destinations parts them, where a rule drew a bright line on the glass.
     let mut foot = col()
@@ -105,20 +123,24 @@ pub(crate) fn destination<S: 'static>(
     d: &Destination,
     size: SizeClass,
     send: Dispatch<S>,
+    locale: Locale,
 ) -> El {
     let k = &t.kit;
     let s = &t.layout.space;
     let id = d.id.clone();
     let off = d.unavailable.as_deref();
     let waiting = d.count.filter(|n| *n > 0 && off.is_none());
-    let name = waiting.map_or_else(|| d.label.clone(), |n| strings::count(&d.label, n));
+    let name = waiting.map_or_else(|| d.label.clone(), |n| strings::count(locale, &d.label, n));
     let selected = d.selected && off.is_none();
     let (ink, glyph) = match (off, selected) {
         (Some(_), _) => (k.c.text_faint, k.c.text_faint),
         (None, true) => (k.c.text_base, k.c.icon_muted),
         (None, false) => (k.c.text_muted, k.c.icon_muted),
     };
-    let tip = off.map_or_else(|| name.clone(), |why| format!("{}: {why}", d.label));
+    let tip = off.map_or_else(
+        || name.clone(),
+        |why| strings::fact_line(locale, &d.label, why),
+    );
     let item = row()
         .key(format!("destination-{}", d.id))
         .role("link")

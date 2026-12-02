@@ -13,11 +13,12 @@ use super::request::{AnswerPhase, DockFeel, DockRequest, PendingQuestion};
 use super::request_notice::{DockNotice, NoticeKind};
 use super::request_review::{PendingReview, ReviewPhase};
 use super::slot::SlotFocus;
-use super::strings;
+use super::strings::DockWords as W;
 use crate::transcript::{
     ApprovalDecision, ApprovalFacts, ApprovalOutcome, ApprovalPhase, ApprovalRecord,
     PendingApproval,
 };
+use systemprompt_ui_components::locale::{Catalogue, Locale};
 
 /// The docks' state.
 #[derive(Debug, Clone, Default, PartialEq)]
@@ -30,6 +31,7 @@ pub struct DockState {
     pub(super) focus: Option<SlotFocus>,
     pub(super) feels: Vec<DockFeel>,
     pub(super) spare: TextEdit,
+    pub locale: Locale,
 }
 
 impl DockState {
@@ -37,7 +39,7 @@ impl DockState {
     // change pushes each request once.
     pub fn push_approval(&mut self, call: impl Into<String>, request: PermissionRequest) -> bool {
         let facts = ApprovalFacts {
-            rule: Some(strings::rule(request.permission.trim())),
+            rule: Some(W::Rule.say(self.locale, &[("permission", request.permission.trim())])),
             ..ApprovalFacts::default()
         };
         self.push(DockRequest::Approval(Box::new(PendingApproval::new(

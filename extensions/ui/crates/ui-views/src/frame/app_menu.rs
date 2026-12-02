@@ -4,8 +4,10 @@
 //! submenus off a Mac, then About and Quit, each with its keys beside its
 //! name. No row of menu titles is drawn at any width.
 
+use crate::frame::nav_strings::NavWords;
 use systemprompt_ui_components::glyphs;
 use systemprompt_ui_components::icon_button::{IconButtonKind, IconButtonProps};
+use systemprompt_ui_components::locale::{Catalogue, Locale};
 use systemprompt_ui_components::menu::{Menu, MenuItem};
 use systemprompt_ui_components::shortcut::{self, Platform};
 use systemprompt_ui_components::theme::Tokens;
@@ -16,7 +18,7 @@ use super::account_menu::MenuAccess;
 use super::app_menu_tree::cascade;
 use super::menubar_view::WindowMenuBar;
 use super::titlebar::{control_size, sized};
-use super::{Dispatch, FrameIntent, SizeClass, commands, hit_target, nav_strings as nav};
+use super::{Dispatch, FrameIntent, SizeClass, commands, hit_target};
 
 /// The app menu as the host wires it: whether it is `open` and the lens
 /// to that state, whether a closed session waits to be reopened, and the
@@ -59,35 +61,42 @@ fn item<S: 'static>(
 pub(super) fn app_menu<S: 'static>(
     t: &Tokens,
     menu: &AppMenu<S>,
-    size: SizeClass,
-    send: Dispatch<S>,
+    (size, send, locale): (SizeClass, Dispatch<S>, Locale),
     layer: &mut Vec<El>,
 ) -> El {
     let access = menu.access;
-    let trigger = IconButtonProps::new("app-menu", &glyphs::MENU, nav::APP_MENU)
+    let trigger = IconButtonProps::new("app-menu", &glyphs::MENU, NavWords::AppMenu.text(locale))
         .kind(IconButtonKind::Ghost)
         .size(control_size(size))
         .view(t, move |state: &mut S| {
             let open = access(state);
             *open = !*open;
         });
-    let mut list = Menu::new("app-menu-list", nav::APP_MENU, sized(trigger, t, size))
-        .open(menu.open)
-        .on_close(move |state: &mut S| *access(state) = false)
-        .row_height(size.is_compact().then(|| hit_target(t, size)))
-        .item(item(
-            (
-                "app-menu-search-sessions",
-                nav::CMD_SEARCH_SESSIONS,
-                &kit_glyphs::SEARCH,
-            ),
-            FrameIntent::SearchSessions,
-            access,
-            send,
-        ));
+    let mut list = Menu::new(
+        "app-menu-list",
+        NavWords::AppMenu.text(locale),
+        sized(trigger, t, size),
+    )
+    .open(menu.open)
+    .on_close(move |state: &mut S| *access(state) = false)
+    .row_height(size.is_compact().then(|| hit_target(t, size)))
+    .item(item(
+        (
+            "app-menu-search-sessions",
+            NavWords::CmdSearchSessions.text(locale),
+            &kit_glyphs::SEARCH,
+        ),
+        FrameIntent::SearchSessions,
+        access,
+        send,
+    ));
     if menu.reopen_closed {
         list = list.item(item(
-            ("app-menu-reopen-tab", nav::CMD_REOPEN_TAB, &glyphs::REFRESH),
+            (
+                "app-menu-reopen-tab",
+                NavWords::CmdReopenTab.text(locale),
+                &glyphs::REFRESH,
+            ),
             FrameIntent::ReopenClosedSession,
             access,
             send,
@@ -101,13 +110,21 @@ pub(super) fn app_menu<S: 'static>(
     }
     list.separator("app-menu-app")
         .item(item(
-            ("app-menu-about", nav::CMD_ABOUT, &glyphs::MONITOR),
+            (
+                "app-menu-about",
+                NavWords::CmdAbout.text(locale),
+                &glyphs::MONITOR,
+            ),
             FrameIntent::About,
             access,
             send,
         ))
         .item(item(
-            ("app-menu-quit", nav::CMD_QUIT, &kit_glyphs::CLOSE),
+            (
+                "app-menu-quit",
+                NavWords::CmdQuit.text(locale),
+                &kit_glyphs::CLOSE,
+            ),
             FrameIntent::Quit,
             access,
             send,

@@ -6,6 +6,8 @@
 
 mod bindings;
 mod inbox;
+#[cfg(test)]
+mod locale_tests;
 mod model;
 mod opening;
 mod push;
@@ -13,12 +15,14 @@ mod row;
 mod strings;
 mod toasts;
 
-pub use bindings::{notification_bindings, push_bindings};
+pub use bindings::{
+    notification_bindings, notification_bindings_in, push_bindings, push_bindings_in,
+};
 pub use inbox::{INBOX_HEADING, INBOX_KEY, inbox};
 pub use model::{InboxModel, Notice, NoticeMark, NotificationOpening, PushBanner, Subject};
-pub use opening::{OPENING_KEY, opening};
-pub use strings::{NOT_STATED, closed};
-pub use toasts::{notice_toast, toasts};
+pub use opening::{OPENING_KEY, opening, opening_in};
+pub use strings::{NOT_STATED, closed, closed_in};
+pub use toasts::{notice_toast, notice_toast_in, toasts, toasts_in};
 
 use crate::transcript::RowRef;
 

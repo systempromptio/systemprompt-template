@@ -5,12 +5,14 @@
 //! active row takes the selection fill and nothing else.
 
 use systemprompt_ui_components::chip::{Chip, ChipTone};
+use systemprompt_ui_components::locale::{Catalogue, Locale};
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, el, icon, row, text};
 use systemprompt_ui_components::typography::{self, TextRole};
 
-use super::{PickerItem, strings};
+use super::PickerItem;
+use super::strings::PickWords;
 
 #[must_use]
 pub(crate) fn option_key(picker: &str, id: &str) -> String {
@@ -120,7 +122,12 @@ fn label(t: &Tokens, size: SizeClass, words: &str, matched: &[usize]) -> El {
         }))
 }
 
-pub(crate) fn item_row(t: &Tokens, item: &PickerItem, matched: &[usize], size: SizeClass) -> El {
+pub(crate) fn item_row(
+    (t, lang): (&Tokens, Locale),
+    item: &PickerItem,
+    matched: &[usize],
+    size: SizeClass,
+) -> El {
     let k = &t.kit;
     let s = &t.layout.space;
     let mut r = row()
@@ -146,7 +153,7 @@ pub(crate) fn item_row(t: &Tokens, item: &PickerItem, matched: &[usize], size: S
     }
     if item.current {
         r = r.child(
-            Chip::new("current", strings::CURRENT)
+            Chip::new("current", PickWords::Current.text(lang))
                 .tone(ChipTone::Neutral)
                 .size_class(size)
                 .build(t)
@@ -160,7 +167,12 @@ pub(crate) fn item_row(t: &Tokens, item: &PickerItem, matched: &[usize], size: S
 // quiet meta text on the same line, and a check on the current model in a
 // slot every row keeps, so nothing shifts as it moves. The keyboard's
 // active row is the fill (activate), the chosen one the check.
-pub(crate) fn model_row(t: &Tokens, item: &PickerItem, matched: &[usize], size: SizeClass) -> El {
+pub(crate) fn model_row(
+    (t, lang): (&Tokens, Locale),
+    item: &PickerItem,
+    matched: &[usize],
+    size: SizeClass,
+) -> El {
     let k = &t.kit;
     let s = &t.layout.space;
     let mark = if item.current {
@@ -172,7 +184,7 @@ pub(crate) fn model_row(t: &Tokens, item: &PickerItem, matched: &[usize], size: 
         el().w(t.icons.sm).h(t.icons.sm).a11y_hidden()
     };
     let description = if item.current {
-        format!("{}, {}", item.group, strings::CURRENT)
+        format!("{}, {}", item.group, PickWords::Current.text(lang))
     } else {
         item.group.clone()
     };
@@ -205,16 +217,16 @@ pub(crate) fn model_row(t: &Tokens, item: &PickerItem, matched: &[usize], size: 
 }
 
 pub(crate) fn option_row(
-    t: &Tokens,
+    tl: (&Tokens, Locale),
     item: &PickerItem,
     matched: &[usize],
     size: SizeClass,
     modal: bool,
 ) -> El {
     if modal {
-        model_row(t, item, matched, size)
+        model_row(tl, item, matched, size)
     } else {
-        item_row(t, item, matched, size)
+        item_row(tl, item, matched, size)
     }
 }
 

@@ -64,6 +64,7 @@ pub struct Outgoing {
 pub enum Effect {
     // Why: the working pane's binding, documents, proposals, artifacts and forms.
     Work(WorkEffect),
+    Platform(super::platform_requests::PlatformEffect),
     // Why: the open session's changed files, revert, restore and rename.
     Edits(EditsEffect),
     // Why: the composer's files, paste and lists.
@@ -164,6 +165,7 @@ pub enum Effect {
 #[derive(Debug, Clone)]
 pub enum Event {
     Work(WorkEvent),
+    Platform(super::platform_requests::PlatformEvent),
     Edits(EditsEvent),
     Publishing(PublishingEvent),
     Composer(ComposerEvent),

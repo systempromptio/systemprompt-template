@@ -4,6 +4,7 @@
 //! system's folder dialog through the host.
 
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps, ButtonSize};
+use systemprompt_ui_components::locale::{Catalogue, Locale};
 use systemprompt_ui_components::notice::InlineNotice;
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::Tokens;
@@ -12,6 +13,7 @@ use systemprompt_ui_components::typography;
 
 use super::model::SyncFolder;
 use super::row::target;
+use super::strings::DriveWords as W;
 use super::{Dispatch, DriveIntent, strings};
 use crate::look;
 use crate::transcript::explain;
@@ -37,13 +39,23 @@ fn folder_button<S: 'static>(
 pub(super) fn folder_line<S: 'static>(
     t: &Tokens,
     folder: &SyncFolder,
-    size: SizeClass,
+    (size, locale): (SizeClass, Locale),
     send: Dispatch<S>,
 ) -> El {
     let s = &t.layout.space;
     let (words, choose) = folder.path.as_deref().map_or_else(
-        || (strings::NO_FOLDER.to_owned(), strings::CHOOSE_FOLDER),
-        |path| (strings::syncs_to(path), strings::CHANGE_FOLDER),
+        || {
+            (
+                W::NoFolder.text(locale).to_owned(),
+                W::ChooseFolder.text(locale),
+            )
+        },
+        |path| {
+            (
+                strings::syncs_to(locale, path),
+                W::ChangeFolder.text(locale),
+            )
+        },
     );
     let words = typography::meta(t, size, &words)
         .key("sync-folder-path")
@@ -73,7 +85,11 @@ pub(super) fn folder_line<S: 'static>(
     if folder.path.is_some() {
         line = line.child(folder_button(
             t,
-            ("sync-folder-stop", strings::STOP_SYNC, ButtonKind::Ghost),
+            (
+                "sync-folder-stop",
+                W::StopSync.text(locale),
+                ButtonKind::Ghost,
+            ),
             folder.choosing,
             size,
             (send, DriveIntent::StopSync),
@@ -82,15 +98,18 @@ pub(super) fn folder_line<S: 'static>(
     let mut root = col()
         .key(FOLDER_KEY)
         .role("group")
-        .label(strings::SYNC_FOLDER)
+        .label(W::SyncFolder.text(locale))
         .w_full()
         .gap(s.xxs)
         .child(line);
     if let Some(cause) = &folder.problem {
         root = root.child(
-            InlineNotice::new("sync-folder-failed", explain(cause, strings::NEXT_FOLDER))
-                .size_class(size)
-                .build(t),
+            InlineNotice::new(
+                "sync-folder-failed",
+                explain(cause, W::NextFolder.text(locale)),
+            )
+            .size_class(size)
+            .build(t),
         );
     }
     root

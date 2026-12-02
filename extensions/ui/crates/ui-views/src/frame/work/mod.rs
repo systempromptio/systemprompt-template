@@ -19,6 +19,7 @@ mod columns;
 mod commands;
 mod fit;
 mod model;
+mod overlay;
 mod pane;
 mod pushed;
 pub(crate) mod strings;
@@ -29,19 +30,22 @@ pub use columns::{
     BIG_STEP, ColumnAccess, ColumnDrag, ColumnEvents, Columns, PANE_DEFAULT, STEP, columns,
     sidebar_default,
 };
-pub use commands::{palette_intent, work_commands, work_palette_entries};
+pub use commands::{palette_intent, work_commands, work_palette_entries, work_palette_entries_in};
 pub use fit::{
     CHAT_MIN, Fit, HAIRLINE, PANE_MAX, PANE_MIN, SIDEBAR_MAX, SIDEBAR_MIN, Shown, SideWant, fit,
     pane_max,
 };
 pub use model::{DestinationView, WorkPane, WorkSubject};
 pub use pane::{
-    PANE_DESTINATIONS, ask_control, back_control, close_control, forward_control, work_pane,
-    work_pane_offering,
+    PANE_DESTINATIONS, ask_control, back_control, close_control, close_control_in, forward_control,
+    work_pane, work_pane_offering,
 };
 pub(super) use pushed::pushed;
 pub use subject_chip::{subject_chip, subject_icon};
-pub use toggles::{PANE_CHORD, SIDEBAR_CHORD, chord, chord_for, pane_toggle, sidebar_toggle};
+pub use toggles::{
+    PANE_CHORD, SIDEBAR_CHORD, chord, chord_for, pane_toggle, pane_toggle_in, sidebar_toggle,
+    sidebar_toggle_in,
+};
 
 /// What a press in the working pane, its chip or a proposal asks the host
 /// to do. A width is in points, as the drag on a side's edge left it.

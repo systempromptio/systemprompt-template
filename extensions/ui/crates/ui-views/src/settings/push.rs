@@ -4,15 +4,15 @@
 
 use systemprompt_ui_components::icon_button::{IconButtonKind, IconButtonProps};
 use systemprompt_ui_components::layout::hairline;
+use systemprompt_ui_components::locale::{Catalogue, Locale};
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{Drag, El, Phase, SwipeEdge, Tx, col, row};
 use systemprompt_ui_components::{glyphs as kit_glyphs, typography};
 
 use super::page::{SECTION_HEADING, body, row_key};
-use super::{
-    SettingsExtras, SettingsHost, SettingsIntent, SettingsModel, SettingsSection, strings,
-};
+use super::strings::{Words, look};
+use super::{SettingsExtras, SettingsHost, SettingsIntent, SettingsModel, SettingsSection};
 use crate::governance::touch_height;
 
 // Why: a swipe back counts once the finger has crossed a third of the page.
@@ -23,11 +23,11 @@ const BACK_SHARE: f32 = 0.33;
 // at Regular and Wide it is the second.
 pub(super) fn heading(
     t: &Tokens,
-    section: SettingsSection,
+    (section, l): (SettingsSection, Locale),
     size: SizeClass,
     focusable: bool,
 ) -> El {
-    let words = strings::section(section);
+    let words = look::section(l, section);
     let level = if size.is_compact() { 1 } else { 2 };
     let styled = typography::page_title(t, size, words);
     styled
@@ -48,21 +48,26 @@ pub(super) fn pushed<S: 'static>(
 ) -> El {
     let s = &t.layout.space;
     let size = SizeClass::Compact;
+    let l = extras.locale;
     let send = host.send;
     let back_to = row_key(section);
     let hit = touch_height(t, size);
     let back_row = back_to.clone();
     // Why: Back returns focus to the row the person came from, so the press
     // needs the transaction; the button's own handler is replaced by it.
-    let back = IconButtonProps::new("settings-back", &kit_glyphs::CHEVRON_LEFT, strings::BACK)
-        .kind(IconButtonKind::Ghost)
-        .view(t, |_: &mut S| {})
-        .on_press_tx(move |st: &mut S, tx: &mut Tx| {
-            send(st, SettingsIntent::Back);
-            tx.focus_when_shown(back_row.clone(), true);
-        })
-        .min_w(hit)
-        .min_h(hit);
+    let back = IconButtonProps::new(
+        "settings-back",
+        &kit_glyphs::CHEVRON_LEFT,
+        Words::Back.text(l),
+    )
+    .kind(IconButtonKind::Ghost)
+    .view(t, |_: &mut S| {})
+    .on_press_tx(move |st: &mut S, tx: &mut Tx| {
+        send(st, SettingsIntent::Back);
+        tx.focus_when_shown(back_row.clone(), true);
+    })
+    .min_w(hit)
+    .min_h(hit);
     let header = row()
         .key("settings-page-header")
         .w_full()
@@ -71,7 +76,7 @@ pub(super) fn pushed<S: 'static>(
         .center_y()
         .border_sides([s.none, s.none, hairline(t), s.none], t.kit.c.border_muted)
         .child(back)
-        .child(heading(t, section, size, true));
+        .child(heading(t, (section, l), size, true));
     col()
         .key(format!("settings-page-{}", section.id()))
         .w_full()
@@ -85,7 +90,7 @@ pub(super) fn pushed<S: 'static>(
                 .py(s.md)
                 .gap(s.md)
                 .child(
-                    typography::meta(t, size, strings::about_section(section))
+                    typography::meta(t, size, look::about_section(l, section))
                         .key(super::layout::DESCRIPTION_KEY)
                         .w_full()
                         .wrap(),

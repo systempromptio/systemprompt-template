@@ -6,7 +6,9 @@
 //! and whether Home is the page. The default shows none of them, so a host that
 //! passes it draws the list it always did.
 
+use crate::frame::strings::FrameWords;
 use std::collections::BTreeMap;
+use systemprompt_ui_components::locale::{Catalogue, Locale};
 
 use systemprompt_screens::governance::Ago;
 use systemprompt_screens::store::SessionId;
@@ -16,7 +18,7 @@ use systemprompt_ui_components::typography::TextRole;
 
 use super::super::account_menu::AccountMenu;
 use super::super::app_menu::AppMenu;
-use super::super::{SizeClass, row_height, strings};
+use super::super::{SizeClass, row_height};
 use super::leaf_inset;
 use super::open::{OpenMenu, OpenSession};
 use crate::governance::stale_line;
@@ -84,14 +86,15 @@ pub(super) fn more<S: 'static>(
     more: MoreRows,
     load: Option<fn(&mut S)>,
     size: SizeClass,
+    locale: Locale,
 ) -> El {
     let k = &t.kit;
     let s = &t.layout.space;
     let loading = more == MoreRows::Loading;
     let words = if loading {
-        strings::LOADING_MORE
+        FrameWords::LoadingMore.text(locale)
     } else {
-        strings::LOAD_MORE
+        FrameWords::LoadMore.text(locale)
     };
     let el = row()
         .key("sessions-more")

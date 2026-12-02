@@ -89,6 +89,7 @@ pub fn drive() -> DrivePage {
 #[must_use]
 pub fn preview() -> DrivePreview {
     DrivePreview {
+        locale: systemprompt_ui_views::components::locale::Locale::En,
         id: RowRef(DOCUMENT.to_owned()),
         name: DOCUMENT_TITLE.to_owned(),
         kind: EntryKind::Markdown,
@@ -159,6 +160,7 @@ const REGIONS: [(&str, f64); 3] = [("North", 1_240.0), ("South", 875.5), ("West"
 
 fn view(id: &str, title: &str, version: u32, body: ArtifactBody) -> ArtifactView {
     ArtifactView {
+        locale: systemprompt_ui_views::components::locale::Locale::En,
         id: id.to_owned(),
         title: title.to_owned(),
         version,
@@ -267,6 +269,7 @@ pub fn artifacts() -> Vec<ArtifactView> {
 #[must_use]
 pub fn details(project: Option<String>) -> DetailFacts {
     DetailFacts {
+        locale: systemprompt_ui_views::components::locale::Locale::En,
         project,
         model: Some("Sonnet 4.5".to_owned()),
         mode: Some("Build".to_owned()),

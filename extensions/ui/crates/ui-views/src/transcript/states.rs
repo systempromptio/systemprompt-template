@@ -13,7 +13,10 @@ use systemprompt_ui_components::theme::rune::{El, LiveRegion, col, row, text};
 use systemprompt_ui_components::typography::TextRole;
 
 use super::state::{ShapeKind, ShapeRow};
-use super::{Dispatch, TranscriptIntent, TranscriptState, strings};
+use super::strings::{TranscriptWords as W, explain};
+use super::{Dispatch, TranscriptIntent, TranscriptState};
+use systemprompt_ui_components::locale::{Catalogue, Locale};
+
 use crate::look;
 use systemprompt_ui_components::size_class::SizeClass;
 
@@ -23,7 +26,7 @@ const REPLY_LINES: usize = 3;
 const BUBBLE_SHARE: f32 = 0.5;
 const MAX_LINES: u16 = 40;
 
-fn bubble(t: &Tokens, key: &str) -> El {
+fn bubble(t: &Tokens, l: Locale, key: &str) -> El {
     let s = &t.layout.space;
     col().w_full().items_end().child(
         col()
@@ -35,7 +38,7 @@ fn bubble(t: &Tokens, key: &str) -> El {
                 // Why: every placeholder bar takes the one skeleton tone the
                 // reply's take; a bar inside a quiet bubble fell through to
                 // the kit's edge ink and read near black.
-                Skeleton::new(format!("{key}-line"), strings::LOADING)
+                Skeleton::new(format!("{key}-line"), W::Loading.text(l))
                     .over(surface::fill(t, Elevation::Raised))
                     .build(t)
                     .a11y_hidden(),
@@ -43,7 +46,7 @@ fn bubble(t: &Tokens, key: &str) -> El {
     )
 }
 
-fn shaped(t: &Tokens, size: SizeClass, i: usize, shape: ShapeRow) -> El {
+fn shaped(t: &Tokens, (l, size): (Locale, SizeClass), i: usize, shape: ShapeRow) -> El {
     let s = &t.layout.space;
     let key = format!("skeleton-{i}");
     let body = match shape.kind {
@@ -63,7 +66,7 @@ fn shaped(t: &Tokens, size: SizeClass, i: usize, shape: ShapeRow) -> El {
                 .take_while(|n| f32::from(*n) * line <= room + line / 2.0)
                 .count()
                 .max(1);
-            Skeleton::new(format!("{key}-lines"), strings::LOADING)
+            Skeleton::new(format!("{key}-lines"), W::Loading.text(l))
                 .over(surface::fill(t, Elevation::Raised))
                 .lines(lines)
                 .build(t)
@@ -88,11 +91,12 @@ fn shaped(t: &Tokens, size: SizeClass, i: usize, shape: ShapeRow) -> El {
 
 pub(crate) fn loading(t: &Tokens, state: &TranscriptState, size: SizeClass) -> El {
     let s = &t.layout.space;
+    let l = state.locale;
     if !state.shape.is_empty() {
         return col()
             .key("transcript-loading")
             .role("status")
-            .label(strings::LOADING)
+            .label(W::Loading.text(l))
             .busy(true)
             .w_full()
             .grow(1.0)
@@ -106,14 +110,14 @@ pub(crate) fn loading(t: &Tokens, state: &TranscriptState, size: SizeClass) -> E
                     .shape
                     .iter()
                     .enumerate()
-                    .map(|(i, row)| shaped(t, size, i, *row)),
+                    .map(|(i, row)| shaped(t, (l, size), i, *row)),
             );
     }
     let rows = [
-        ("skeleton-user", bubble(t, "skeleton-bubble"), s.md),
+        ("skeleton-user", bubble(t, l, "skeleton-bubble"), s.md),
         (
             "skeleton-reply",
-            Skeleton::new("skeleton-reply-lines", strings::LOADING)
+            Skeleton::new("skeleton-reply-lines", W::Loading.text(l))
                 .over(surface::fill(t, Elevation::Raised))
                 .lines(REPLY_LINES)
                 .build(t)
@@ -128,19 +132,19 @@ pub(crate) fn loading(t: &Tokens, state: &TranscriptState, size: SizeClass) -> E
                 .px(s.sm)
                 .center_y()
                 .child(
-                    Skeleton::new("skeleton-tool-line", strings::LOADING)
+                    Skeleton::new("skeleton-tool-line", W::Loading.text(l))
                         .over(surface::fill(t, Elevation::Raised))
                         .build(t)
                         .a11y_hidden(),
                 ),
             s.xxs,
         ),
-        ("skeleton-user-2", bubble(t, "skeleton-bubble-2"), s.md),
+        ("skeleton-user-2", bubble(t, l, "skeleton-bubble-2"), s.md),
     ];
     col()
         .key("transcript-loading")
         .role("status")
-        .label(strings::LOADING)
+        .label(W::Loading.text(l))
         .busy(true)
         .w_full()
         .grow(1.0)
@@ -153,11 +157,11 @@ pub(crate) fn loading(t: &Tokens, state: &TranscriptState, size: SizeClass) -> E
 
 pub(crate) fn failed<S: 'static>(
     t: &Tokens,
-    cause: &str,
+    (l, cause): (Locale, &str),
     size: SizeClass,
     send: Dispatch<S>,
 ) -> El {
-    let retry = ButtonProps::new("retry-load", strings::RETRY_LOAD)
+    let retry = ButtonProps::new("retry-load", W::RetryLoad.text(l))
         .kind(ButtonKind::Secondary)
         .view(t, move |state: &mut S| {
             send(state, TranscriptIntent::RetryLoad);
@@ -165,8 +169,8 @@ pub(crate) fn failed<S: 'static>(
         .min_h(look::hit(t, size));
     let words = format!(
         "{}. {}",
-        strings::UNAVAILABLE,
-        strings::explain(cause, strings::NEXT_LOAD)
+        W::Unavailable.text(l),
+        explain(cause, W::NextLoad.text(l))
     );
     col()
         .key("transcript-failed")

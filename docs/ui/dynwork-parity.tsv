@@ -82,7 +82,7 @@ source	systemprompt-dynapps@next:storage/files/js/workspace/upload/resume.js	dri
 source	systemprompt-dynapps@next:storage/files/js/workspace/upload/session.js	drive	2	todo	
 source	systemprompt-dynapps@next:storage/files/js/workspace/upload/sha256.js	drive	2	todo	
 source	systemprompt-dynapps@next:storage/files/js/workspace/upload/transport.js	drive	2	todo	
-strings	dynwork-desktop@main:dynwork/packages/gui/src/views/drive/en.ts	drive	2	todo	
+strings	dynwork-desktop@main:dynwork/packages/gui/src/views/drive/en.ts	drive	2	done	extensions/ui/crates/ui-views/src/drive/strings/
 test	dynwork-desktop@main:dynwork/packages/gui/test/drive/client.test.ts	drive	2	todo	
 test	dynwork-desktop@main:dynwork/packages/gui/test/drive/docx.test.ts	drive	2	todo	
 test	dynwork-desktop@main:dynwork/packages/gui/test/drive/download.test.ts	drive	2	todo	
@@ -415,7 +415,7 @@ source	dynwork-desktop@main:dynwork/packages/gui/src/views/brain/index.tsx	brain
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/brain/model.ts	brain	5	todo	
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/brain/store.ts	brain	5	todo	
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/brain/tree.tsx	brain	5	todo	
-strings	dynwork-desktop@main:dynwork/packages/gui/src/views/brain/en.ts	brain	5	todo	
+strings	dynwork-desktop@main:dynwork/packages/gui/src/views/brain/en.ts	brain	5	done	extensions/ui/crates/ui-views/src/brain/strings/
 test	dynwork-desktop@main:dynwork/packages/gui/test/views/brain/model.test.ts	brain	5	todo	
 test	dynwork-desktop@main:dynwork/packages/gui/test/views/brain/store.test.ts	brain	5	todo	
 contract	dynwork-desktop@main:dynwork/packages/ui/src/contract.ts	look	6	todo	

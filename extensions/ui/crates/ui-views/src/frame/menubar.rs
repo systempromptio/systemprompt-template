@@ -6,11 +6,13 @@
 //! id the command table does not hold drops its item, so a command a host
 //! cannot back is never listed.
 
+use crate::frame::nav_strings::{NavWords, english};
 use systemprompt_screens::store::SessionId;
+use systemprompt_ui_components::locale::{Catalogue, Locale};
 use systemprompt_ui_components::shortcut::{self, Platform};
 
-use super::menubar_items::{MenuRow, resolve};
-use super::{Destination, FrameIntent, FrameOffers, menubar_strings as words};
+use super::menubar_items::{resolve, rows};
+use super::{Destination, FrameIntent, FrameOffers};
 
 /// The menus, in the order the bar sets them out. `App` is the macOS
 /// application menu, which only the Mac bar has.
@@ -37,16 +39,25 @@ impl MenuId {
         }
     }
 
+    const fn words(self) -> NavWords {
+        match self {
+            Self::App => NavWords::MenuApp,
+            Self::File => NavWords::MenuFile,
+            Self::View => NavWords::MenuView,
+            Self::Go => NavWords::MenuGo,
+            Self::Window => NavWords::MenuWindow,
+            Self::Help => NavWords::MenuHelp,
+        }
+    }
+
     #[must_use]
     pub const fn title(self) -> &'static str {
-        match self {
-            Self::App => words::MENU_APP,
-            Self::File => words::MENU_FILE,
-            Self::View => words::MENU_VIEW,
-            Self::Go => words::MENU_GO,
-            Self::Window => words::MENU_WINDOW,
-            Self::Help => words::MENU_HELP,
-        }
+        english(self.words())
+    }
+
+    #[must_use]
+    pub fn title_in(self, locale: Locale) -> &'static str {
+        self.words().text(locale)
     }
 }
 
@@ -69,8 +80,8 @@ pub struct Panels {
 /// What the menus read of the window:
 ///
 /// its history, its sides, whether anyone is signed in, the open tab (Close tab
-/// acts on it) and the destinations listed (Go lists them, Settings goes where
-/// the platform keeps it).
+/// acts on it), the destinations listed (Go lists them, Settings goes where
+/// the platform keeps it) and the language the menus speak.
 #[derive(Debug, Clone, Copy)]
 pub struct MenuBarState<'a> {
     pub history: History,
@@ -78,6 +89,7 @@ pub struct MenuBarState<'a> {
     pub signed_in: bool,
     pub open_tab: Option<&'a SessionId>,
     pub destinations: &'a [Destination],
+    pub locale: Locale,
 }
 
 /// One command in a menu. `key` is the element's key and the native
@@ -126,6 +138,7 @@ impl MenuBarMenu {
 #[derive(Debug, Clone, PartialEq)]
 pub struct MenuBarModel {
     pub menus: Vec<MenuBarMenu>,
+    pub locale: Locale,
 }
 
 impl MenuBarModel {
@@ -163,76 +176,6 @@ impl MenuBarModel {
     }
 }
 
-// Why: on a Mac the application menu holds About, Check for updates and
-// Settings beside the system's own Quit, Edit, Minimise and Maximise; Rune
-// gives a host no edit command to send to a focused field elsewhere, so no
-// platform gets an Edit menu from here.
-fn rows(menu: MenuId, mac: bool) -> Vec<MenuRow> {
-    use MenuRow::{Cmd, Destinations, Sep, Settings};
-    match menu {
-        MenuId::App if mac => vec![
-            Cmd("About", words::ABOUT),
-            Cmd("CheckForUpdates", words::CHECK_FOR_UPDATES),
-            Sep,
-            Settings,
-            Sep,
-            Cmd("ExportLogs", words::EXPORT_LOGS),
-        ],
-        MenuId::App => Vec::new(),
-        MenuId::File if mac => vec![
-            Cmd("NewSession", words::NEW_SESSION),
-            Sep,
-            Cmd("CloseSession", words::CLOSE_TAB),
-        ],
-        MenuId::File => vec![
-            Cmd("NewSession", words::NEW_SESSION),
-            Settings,
-            Sep,
-            Cmd("CloseSession", words::CLOSE_TAB),
-            Sep,
-            Cmd("Quit", words::QUIT),
-        ],
-        MenuId::View => vec![
-            Cmd("OpenPalette", words::COMMAND_PALETTE),
-            Sep,
-            Cmd("ToggleSidebar", words::TOGGLE_SIDEBAR),
-            Cmd("ToggleInspector", words::TOGGLE_PANE),
-            Sep,
-            Cmd("ZoomIn", words::ZOOM_IN),
-            Cmd("ZoomOut", words::ZOOM_OUT),
-            Cmd("ZoomReset", words::ACTUAL_SIZE),
-            Sep,
-            Cmd("ToggleFullscreen", words::FULL_SCREEN),
-        ],
-        MenuId::Go => vec![
-            Cmd("GoBack", words::BACK),
-            Cmd("GoForward", words::FORWARD),
-            Sep,
-            Cmd("PrevSession", words::PREVIOUS_SESSION),
-            Cmd("NextSession", words::NEXT_SESSION),
-            Sep,
-            Cmd("OpenHome", words::HOME),
-            Cmd("SearchSessions", words::SEARCH_SESSIONS),
-            Cmd("OpenProjectSwitcher", words::SWITCH_PROJECT),
-            Sep,
-            Destinations,
-        ],
-        MenuId::Window => vec![
-            Cmd("NextOpenSession", words::NEXT_TAB),
-            Cmd("PrevOpenSession", words::PREVIOUS_TAB),
-            Sep,
-            Cmd("ReopenClosedSession", words::REOPEN_CLOSED_TAB),
-        ],
-        MenuId::Help if mac => Vec::new(),
-        MenuId::Help => vec![
-            Cmd("ExportLogs", words::EXPORT_LOGS),
-            Sep,
-            Cmd("CheckForUpdates", words::CHECK_FOR_UPDATES),
-            Cmd("About", words::ABOUT),
-        ],
-    }
-}
-
 #[must_use]
 pub fn menu_bar_model(
     state: &MenuBarState<'_>,
@@ -252,7 +195,7 @@ pub fn menu_bar_model(
         .into_iter()
         .map(|id| {
             let mut lines = Vec::new();
-            for row in rows(id, mac) {
+            for row in rows(id, mac, state.locale) {
                 lines.extend(resolve(row, state, offers));
             }
             MenuBarMenu {
@@ -262,7 +205,10 @@ pub fn menu_bar_model(
         })
         .filter(|m| m.items().next().is_some())
         .collect();
-    MenuBarModel { menus }
+    MenuBarModel {
+        menus,
+        locale: state.locale,
+    }
 }
 
 // Why: a separator only between two items: none leading, trailing or

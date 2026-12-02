@@ -1,16 +1,9 @@
-//! The live app: the desktop host's default run mode against a real instance:
+//! The live app, the desktop host's default run mode against a real instance.
 //!
-//! the sign-in gate, then the project's sessions, the open session's transcript
-//! as the reply streams in, the composer, the docks, the pickers and the
-//! destinations the instance admits (one it does not is listed disabled with
-//! its reason).
-//!
-//! Links into the app are `links`.
-//!
-//! The state is plain data with a reducer: a press calls an intent handler
-//! (`intents`, `gate`), a result from the tokio side arrives as an
-//! [`Event`] (`reduce`), anything that needs the services is queued as an
-//! [`Effect`] that `runner` carries out, so the reducer is tested alone.
+//! The sign-in gate, the project's sessions, the open transcript, the composer,
+//! the docks, the pickers and the admitted destinations; links are `links`. A
+//! press calls an intent handler, a tokio result is an [`Event`] (`reduce`),
+//! and work for the services is an [`Effect`] that `runner` carries out.
 
 pub mod account;
 pub mod app_commands;
@@ -48,6 +41,7 @@ pub mod offers;
 pub mod open;
 pub mod palette;
 pub mod paths;
+pub mod platform_requests;
 pub mod prefs;
 pub mod projects;
 pub mod publishing;
@@ -87,6 +81,7 @@ use systemprompt_engine::store::SessionId;
 use systemprompt_harness::client::screen::sidebar::SessionList;
 use systemprompt_harness::client::screen::window_restore::WindowRestore;
 use systemprompt_ui_views::components::drawer::DrawerState;
+use systemprompt_ui_views::components::locale::Locale;
 use systemprompt_ui_views::components::palette::PaletteState;
 use systemprompt_ui_views::components::theme::rune::TextEdit;
 use systemprompt_ui_views::composer::ComposerState;
@@ -193,6 +188,9 @@ pub struct LiveApp {
     pub history: history::RouteHistory,
     // Why: the desktop update, its flyout and What's New.
     pub update: update::UpdateState,
+    pub platform: platform_requests::PlatformState,
+    // Why: the language every view is drawn in, saved in the window file.
+    pub locale: Locale,
     outbox: Vec<Effect>,
 }
 
@@ -211,6 +209,7 @@ impl LiveApp {
             default_instance,
             update,
         } = start;
+        let locale = prefs.locale();
         let window = prefs.window.clone().unwrap_or_else(prefs::first_window);
         let work = work::WorkState::restore(&prefs);
         let restore = window
@@ -282,10 +281,13 @@ impl LiveApp {
             publishing: publishing::Published::default(),
             history: history::RouteHistory::default(),
             update: update::UpdateState::new(update, prefs.update),
+            platform: platform_requests::PlatformState::default(),
+            locale,
             outbox: Vec::new(),
             accounts: AccountsSnapshot::default(),
         };
         app.on_accounts(accounts);
+        app.spread_locale();
         app
     }
 
@@ -294,20 +296,11 @@ impl LiveApp {
     }
 
     pub fn take_effects(&mut self) -> Vec<Effect> {
+        self.spread_locale();
         work::follow(self);
         self.follow_publishing();
         self.sync_dock();
         self.follow_route();
         std::mem::take(&mut self.outbox)
-    }
-
-    #[must_use]
-    pub fn current(&self) -> Option<&SessionId> {
-        self.open.as_ref().map(|open| &open.id)
-    }
-
-    #[must_use]
-    pub const fn sidebar_open(&self) -> bool {
-        self.window.sidebar.open
     }
 }

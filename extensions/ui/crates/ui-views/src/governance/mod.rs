@@ -11,12 +11,14 @@
 mod bindings;
 mod detail;
 mod line;
+#[cfg(test)]
+mod locale_tests;
 mod model;
 mod rows;
 mod states;
 mod strings;
 
-pub use bindings::governance_bindings;
+pub use bindings::{governance_bindings, governance_bindings_in};
 pub use detail::{GOVERNANCE_KEY, detail};
 pub use line::{LIVE_LINE_KEY, line_label, live_line};
 pub use model::{
@@ -25,10 +27,11 @@ pub use model::{
 };
 pub use rows::{action_chip, action_tone};
 pub use states::{
-    Failure, PageLoad, failed, icon_hit, icon_size, muted_line, refused, skeleton_rows, stale_line,
-    touch_height, two_line_height,
+    Failure, PageLoad, failed, failed_in, icon_hit, icon_size, muted_line, refused, refused_in,
+    skeleton_rows, skeleton_rows_in, stale_line, stale_line_in, touch_height, two_line_height,
 };
-pub use strings::{ASK_ACCESS, action_word, ago_words, source as source_words};
+pub(crate) use strings::ask_access;
+pub use strings::{ASK_ACCESS, action_word, ago_in, ago_words, source as source_words};
 
 use systemprompt_screens::governance::Fix;
 

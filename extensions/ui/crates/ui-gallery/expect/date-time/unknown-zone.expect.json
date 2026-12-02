@@ -1,0 +1,105 @@
+{
+  "story": "date-time/unknown-zone",
+  "purpose": "A stored zone the zone database lacks is kept and announced.",
+  "nodes": [
+    {
+      "key": "when",
+      "role": "group",
+      "label": "Runs at",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": true,
+        "busy": false
+      }
+    },
+    {
+      "key": "when-year",
+      "role": "spin-button",
+      "label": "Year",
+      "states": {
+        "invalid": true
+      }
+    },
+    {
+      "key": "when-month",
+      "role": "spin-button",
+      "label": "Month",
+      "states": {
+        "invalid": true
+      }
+    },
+    {
+      "key": "when-day",
+      "role": "spin-button",
+      "label": "Day",
+      "states": {
+        "invalid": true
+      }
+    },
+    {
+      "key": "when-hour",
+      "role": "spin-button",
+      "label": "Hour",
+      "states": {
+        "invalid": true
+      }
+    },
+    {
+      "key": "when-minute",
+      "role": "spin-button",
+      "label": "Minute",
+      "states": {
+        "invalid": true
+      }
+    },
+    {
+      "key": "input",
+      "role": "text-input",
+      "label": "Time zone"
+    },
+    {
+      "key": "when-zone-list",
+      "role": "list-box",
+      "label": "Time zones"
+    },
+    {
+      "key": "when-zone-zone-0",
+      "role": "list-box-option",
+      "label": "UTC"
+    },
+    {
+      "key": "when-zone-zone-1",
+      "role": "list-box-option",
+      "label": "Europe/Brussels"
+    },
+    {
+      "key": "when-zone-zone-2",
+      "role": "list-box-option",
+      "label": "America/New_York"
+    },
+    {
+      "key": "when-zone-zone-3",
+      "role": "list-box-option",
+      "label": "Mars/Olympus",
+      "states": {
+        "selected": true
+      }
+    },
+    {
+      "key": "when-problem",
+      "role": "alert",
+      "label": "The time zone «Mars/Olympus» is not known"
+    }
+  ],
+  "focus": [
+    "when-year",
+    "when-month",
+    "when-day",
+    "when-hour",
+    "when-minute"
+  ]
+}

@@ -4,6 +4,7 @@
 //! the folders between the root and the current one fold into one crumb
 //! that opens the parent, and the current folder's name is always whole.
 
+use systemprompt_ui_components::locale::{Catalogue, Locale};
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{Current, El, icon, row, text};
@@ -12,6 +13,7 @@ use systemprompt_ui_components::typography::TextRole;
 
 use super::model::Crumb;
 use super::row::height;
+use super::strings::DriveWords as W;
 use super::{Dispatch, DriveIntent, strings};
 use crate::transcript::RowRef;
 
@@ -53,21 +55,21 @@ fn slots<'a>(all: &'a [Crumb], size: SizeClass) -> Vec<Slot<'a>> {
 pub(super) fn crumbs<S: 'static>(
     t: &Tokens,
     path: &[Crumb],
-    size: SizeClass,
+    (size, locale): (SizeClass, Locale),
     send: Dispatch<S>,
 ) -> El {
     let k = &t.kit;
     let s = &t.layout.space;
     let root = Crumb {
         id: RowRef(ROOT_ID.to_owned()),
-        name: strings::ROOT.to_owned(),
+        name: W::Drive.text(locale).to_owned(),
     };
     let all: Vec<Crumb> = std::iter::once(root).chain(path.iter().cloned()).collect();
     let current = all.len() - 1;
     let mut bar = row()
         .key(CRUMBS_KEY)
         .role("navigation")
-        .label(strings::PATH)
+        .label(W::Path.text(locale))
         .w_full()
         .min_w(s.none)
         .gap(s.xxs)
@@ -89,7 +91,7 @@ pub(super) fn crumbs<S: 'static>(
             },
             Slot::Folded(run) => {
                 at += run.len();
-                folded(t, run, size, send)
+                folded(t, run, (size, locale), send)
             },
         });
     }
@@ -118,12 +120,23 @@ fn finish<S: 'static>(t: &Tokens, item: El, id: RowRef, send: Dispatch<S>) -> El
 
 // Why: the folders between, as one crumb that opens the nearest of them;
 // its label names every folder it holds.
-fn folded<S: 'static>(t: &Tokens, run: &[Crumb], size: SizeClass, send: Dispatch<S>) -> El {
+fn folded<S: 'static>(
+    t: &Tokens,
+    run: &[Crumb],
+    (size, locale): (SizeClass, Locale),
+    send: Dispatch<S>,
+) -> El {
     let names: Vec<&str> = run.iter().map(|c| c.name.as_str()).collect();
     let nearest = run
         .last()
         .map_or_else(|| RowRef(ROOT_ID.to_owned()), |c| c.id.clone());
-    let item = target(t, FOLDED_KEY.to_owned(), strings::folded(&names), size).child(
+    let item = target(
+        t,
+        FOLDED_KEY.to_owned(),
+        strings::folded(locale, &names),
+        size,
+    )
+    .child(
         text(strings::FOLDED)
             .font(TextRole::Body.style(t, size))
             .color(t.kit.c.text_muted)

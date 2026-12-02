@@ -32,9 +32,9 @@ extensions/ui/crates/ui-views/src/frame/sidebar/open.rs:colour: predates the kit
 extensions/ui/crates/ui-views/src/frame/sidebar/row.rs:colour: predates the kit shell; move it onto the component
 extensions/ui/crates/ui-views/src/frame/window.rs:colour: predates the kit shell; move it onto the component
 extensions/ui/crates/ui-views/src/frame/work/columns.rs:colour: predates the kit shell; move it onto the component
-extensions/ui/crates/ui-views/src/frame/work/columns.rs:colour: predates the kit shell; move it onto the component
+extensions/ui/crates/ui-views/src/frame/work/overlay.rs:colour: predates the kit shell; move it onto the component
 extensions/ui/crates/ui-views/src/frame/work/pushed.rs:colour: predates the kit shell; move it onto the component
-extensions/ui/crates/ui-views/src/hello.rs:colour: predates the kit shell; move it onto the component
+extensions/ui/crates/ui-views/src/hello/mod.rs:colour: predates the kit shell; move it onto the component
 extensions/ui/crates/ui-views/src/home/row.rs:colour: predates the kit shell; move it onto the component
 extensions/ui/crates/ui-views/src/notifications/row.rs:colour: predates the kit shell; move it onto the component
 extensions/ui/crates/ui-views/src/pickers/sheet.rs:colour: predates the kit shell; move it onto the component

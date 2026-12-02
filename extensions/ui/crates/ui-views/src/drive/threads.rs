@@ -6,6 +6,7 @@
 
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps, ButtonSize};
 use systemprompt_ui_components::chip::ChipTone;
+use systemprompt_ui_components::locale::{Catalogue, Locale};
 use systemprompt_ui_components::notice::InlineNotice;
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::skeleton::Skeleton;
@@ -18,6 +19,7 @@ use super::marks::chip;
 use super::model::{CommentLine, DrivePreview, PreviewThreads, ThreadAct, ThreadLine};
 use super::preview::{muted, preview_with, section};
 use super::row::target;
+use super::strings::DriveWords as W;
 use super::{Dispatch, DriveIntent, strings};
 use crate::look;
 use crate::transcript::explain;
@@ -69,12 +71,13 @@ fn thread_button<S: 'static>(
         .min_h(look::control_height(t, size).max(target(t, size)))
 }
 
-fn comment_row(t: &Tokens, line: &CommentLine, size: SizeClass) -> El {
-    let ago = strings::ago(line.when.ago_ms);
+fn comment_row(t: &Tokens, line: &CommentLine, (size, locale): (SizeClass, Locale)) -> El {
+    let ago = strings::ago(locale, line.when.ago_ms);
     col()
         .key(format!("comment-{}", line.id.as_str()))
         .role("listitem")
         .label(strings::comment_label(
+            locale,
             &line.author,
             &line.body,
             &line.when.absolute,
@@ -93,12 +96,17 @@ fn comment_row(t: &Tokens, line: &CommentLine, size: SizeClass) -> El {
         )
 }
 
-fn refusal_notice(t: &Tokens, key: String, act: &ThreadAct, size: SizeClass) -> Option<El> {
+fn refusal_notice(
+    t: &Tokens,
+    key: String,
+    act: &ThreadAct,
+    (size, locale): (SizeClass, Locale),
+) -> Option<El> {
     let ThreadAct::Refused { cause } = act else {
         return None;
     };
     Some(
-        InlineNotice::new(key, explain(cause, strings::NEXT_THREAD))
+        InlineNotice::new(key, explain(cause, W::NextThread.text(locale)))
             .size_class(size)
             .build(t),
     )
@@ -108,14 +116,14 @@ fn reply_field<S: 'static>(
     t: &Tokens,
     thread: &ThreadLine,
     reply: ReplyBox<'_, S>,
-    size: SizeClass,
+    (size, locale): (SizeClass, Locale),
     send: Dispatch<S>,
 ) -> El {
     let s = &t.layout.space;
     let id = thread.id.as_str();
     let sending = thread.reply == ThreadAct::Sending;
-    let field = TextFieldProps::new(REPLY_KEY, strings::REPLY_FIELD)
-        .placeholder(strings::REPLY_FIELD)
+    let field = TextFieldProps::new(REPLY_KEY, W::ReplyField.text(locale))
+        .placeholder(W::ReplyField.text(locale))
         .labelless()
         .view_with(t, reply.text, reply.edit, |input| {
             input.on_submit(move |state: &mut S, _| send(state, DriveIntent::SendReply))
@@ -127,7 +135,7 @@ fn reply_field<S: 'static>(
             t,
             (
                 format!("reply-send-{id}"),
-                strings::SEND_REPLY,
+                W::SendReply.text(locale),
                 ButtonKind::Primary,
             ),
             sending,
@@ -138,7 +146,7 @@ fn reply_field<S: 'static>(
             t,
             (
                 format!("reply-cancel-{id}"),
-                strings::CANCEL_REPLY,
+                W::CancelReply.text(locale),
                 ButtonKind::Ghost,
             ),
             false,
@@ -157,7 +165,7 @@ fn thread<S: 'static>(
     t: &Tokens,
     thread: &ThreadLine,
     reply: Option<ReplyBox<'_, S>>,
-    size: SizeClass,
+    (size, locale): (SizeClass, Locale),
     send: Dispatch<S>,
 ) -> El {
     let s = &t.layout.space;
@@ -165,19 +173,29 @@ fn thread<S: 'static>(
     let mut group = col()
         .key(format!("thread-{id}"))
         .role("group")
-        .label(strings::COMMENTS)
+        .label(W::Comments.text(locale))
         .w_full()
         .gap(s.xs)
         .child(
             col()
                 .role("list")
-                .label(strings::COMMENTS)
+                .label(W::Comments.text(locale))
                 .w_full()
                 .gap(s.xs)
-                .children(thread.comments.iter().map(|c| comment_row(t, c, size))),
+                .children(
+                    thread
+                        .comments
+                        .iter()
+                        .map(|c| comment_row(t, c, (size, locale))),
+                ),
         );
     if thread.resolved {
-        return group.child(row().child(chip(t, strings::RESOLVED, ChipTone::Success, size)));
+        return group.child(row().child(chip(
+            t,
+            W::Resolved.text(locale),
+            ChipTone::Success,
+            size,
+        )));
     }
     let mut actions = row().key(format!("thread-acts-{id}")).gap(s.xs);
     if reply.is_some() && !thread.replying {
@@ -185,7 +203,7 @@ fn thread<S: 'static>(
             t,
             (
                 format!("thread-reply-{id}"),
-                strings::REPLY,
+                W::Reply.text(locale),
                 ButtonKind::Secondary,
             ),
             false,
@@ -198,7 +216,7 @@ fn thread<S: 'static>(
         t,
         (
             format!("thread-resolve-{id}"),
-            strings::RESOLVE_THREAD,
+            W::ResolveThread.text(locale),
             ButtonKind::Secondary,
         ),
         resolving,
@@ -207,15 +225,20 @@ fn thread<S: 'static>(
     ));
     group = group.child(actions);
     if let Some(reply) = reply.filter(|_| thread.replying) {
-        group = group.child(reply_field(t, thread, reply, size, send));
+        group = group.child(reply_field(t, thread, reply, (size, locale), send));
     }
     let notices = [
-        refusal_notice(t, format!("thread-reply-failed-{id}"), &thread.reply, size),
+        refusal_notice(
+            t,
+            format!("thread-reply-failed-{id}"),
+            &thread.reply,
+            (size, locale),
+        ),
         refusal_notice(
             t,
             format!("thread-resolve-failed-{id}"),
             &thread.resolve,
-            size,
+            (size, locale),
         ),
     ];
     group.children(notices.into_iter().flatten())
@@ -225,27 +248,31 @@ pub(super) fn threads<S: 'static>(
     t: &Tokens,
     threads: &PreviewThreads,
     reply: Option<ReplyBox<'_, S>>,
-    size: SizeClass,
+    (size, locale): (SizeClass, Locale),
     send: Dispatch<S>,
 ) -> El {
-    let group = section(t, THREADS_KEY, strings::COMMENTS, size);
+    let group = section(t, THREADS_KEY, W::Comments.text(locale), size);
     match threads {
         PreviewThreads::Loading => group.child(
-            Skeleton::new("threads-lines", strings::COMMENTS_LOADING)
+            Skeleton::new("threads-lines", W::CommentsLoading.text(locale))
                 .lines(LOADING_LINES)
                 .build(t)
                 .a11y_hidden(),
         ),
         PreviewThreads::Failed { cause } => group.child(
-            InlineNotice::new("threads-failed", explain(cause, strings::NEXT_PREVIEW))
-                .size_class(size)
-                .build(t),
+            InlineNotice::new(
+                "threads-failed",
+                explain(cause, W::NextPreview.text(locale)),
+            )
+            .size_class(size)
+            .build(t),
         ),
         PreviewThreads::Ready(list) if list.is_empty() => {
-            group.child(muted(t, "no-threads", strings::NO_COMMENTS, size))
+            group.child(muted(t, "no-threads", W::NoComments.text(locale), size))
         },
-        PreviewThreads::Ready(list) => {
-            group.children(list.iter().map(|line| thread(t, line, reply, size, send)))
-        },
+        PreviewThreads::Ready(list) => group.children(
+            list.iter()
+                .map(|line| thread(t, line, reply, (size, locale), send)),
+        ),
     }
 }

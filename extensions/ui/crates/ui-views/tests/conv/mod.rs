@@ -220,6 +220,7 @@ pub(crate) fn session_view(host: &SessionHost, _: &mut Cx<SessionHost>) -> El {
     let open = !host.size.is_compact();
     let sync = host.sync;
     let status = TitleBarStatus {
+        locale: systemprompt_ui_views::components::locale::Locale::En,
         instance: None,
         sync: Some(sync),
         status_open: false,
@@ -272,6 +273,7 @@ pub(crate) fn session_view(host: &SessionHost, _: &mut Cx<SessionHost>) -> El {
     let state = header(&host.title);
     let head = (!host.empty).then(|| {
         let head = HeaderParts {
+            locale: systemprompt_ui_views::components::locale::Locale::En,
             state: &state,
             session: &host.session,
         };

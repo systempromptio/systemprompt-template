@@ -6,13 +6,21 @@
 //! natively (dynwork/RUNE.md, "What Rune lacks").
 //!
 //! [`policy`] decides what a page may do, [`report`] reads what its observer
-//! says, and [`pane`] is the plain-data contract between the app and the
-//! pane: requests in, reports out, each report checked against the frame it
-//! names.
+//! says, [`pane`] is the plain-data contract between the app and the pane,
+//! and [`driver`] is the host loop's side: a [`driver::PaneDriver`] shows the
+//! views (over wry behind the `webview` feature) and a [`driver::PaneHost`]
+//! turns requests into its calls and its events into reports.
 
+pub mod driver;
 pub mod pane;
 pub mod policy;
 pub mod report;
+#[cfg(feature = "webview")]
+pub mod wry_driver;
 
+#[cfg(test)]
+mod driver_tests;
+#[cfg(test)]
+mod fake;
 #[cfg(test)]
 mod tests;

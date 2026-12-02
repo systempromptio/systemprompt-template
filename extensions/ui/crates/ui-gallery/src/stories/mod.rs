@@ -38,6 +38,7 @@ mod dock_frame;
 mod dynwork_fields;
 mod dynwork_panes;
 mod dynwork_text;
+mod dynwork_time;
 mod feedback;
 mod fields;
 mod fluent_effects;
@@ -71,6 +72,7 @@ pub fn all() -> &'static [Story] {
             dynwork_fields::STORIES,
             dynwork_panes::STORIES,
             dynwork_text::STORIES,
+            dynwork_time::STORIES,
         ]
         .concat()
     })

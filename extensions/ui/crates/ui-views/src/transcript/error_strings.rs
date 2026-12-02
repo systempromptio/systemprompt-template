@@ -9,15 +9,9 @@
 
 use systemprompt_screens::store::{MessageError, MessageErrorKind};
 
-use super::strings::POLICY_TITLE;
+use systemprompt_ui_components::locale::{Catalogue, Locale};
 
-pub(crate) const DETAILS: &str = "Details";
-pub(crate) const HIDE_DETAILS: &str = "Hide details";
-pub(crate) const UNREACHABLE_TITLE: &str = "Governance unreachable";
-pub(crate) const NEXT_UNREACHABLE: &str = "The policy service did not answer, so nothing was sent. This is not something you did: try again in a moment.";
-pub(crate) const NEXT_REFUSED: &str = "A governance rule refused this request. Ask an administrator to change the policy, or try another way.";
-pub(crate) const NOT_SENT: &str = "Message not sent";
-pub(crate) const NEXT_SEND: &str = "Your message is kept here. Send it again when ready.";
+use super::strings::errors::{ErrorWords as E, message_error};
 
 // Why: the marker the gateway and the MCP host write before the policy's
 // code, and the code the authz hook's own fault is audited under.
@@ -58,52 +52,48 @@ pub struct ErrorReading {
 }
 
 #[must_use]
-pub fn reading(error: &MessageError) -> ErrorReading {
+pub fn reading(locale: Locale, error: &MessageError) -> ErrorReading {
     if error.kind == MessageErrorKind::Governance {
         return match governance_cause(&error.message) {
             GovernanceCause::Unreachable => ErrorReading {
-                title: UNREACHABLE_TITLE,
-                sentence: NEXT_UNREACHABLE.to_owned(),
+                title: E::UnreachableTitle.text(locale),
+                sentence: E::NextUnreachable.text(locale).to_owned(),
                 retryable: true,
             },
             GovernanceCause::Refused(rule) => ErrorReading {
-                title: POLICY_TITLE,
-                sentence: refused(rule.as_deref()),
+                title: E::PolicyTitle.text(locale),
+                sentence: refused(locale, rule.as_deref()),
                 retryable: error.retryable,
             },
         };
     }
-    let (title, next) = super::strings::message_error(error.kind);
+    let (title, next) = message_error(error.kind);
     ErrorReading {
-        title,
-        sentence: next.to_owned(),
+        title: title.text(locale),
+        sentence: next.text(locale).to_owned(),
         retryable: error.retryable,
     }
 }
 
 #[must_use]
-pub(crate) fn refused(rule: Option<&str>) -> String {
+pub(crate) fn refused(locale: Locale, rule: Option<&str>) -> String {
     rule.map_or_else(
-        || NEXT_REFUSED.to_owned(),
-        |rule| {
-            format!(
-                "The rule {rule} refused this request. Ask an administrator to change the policy, or try another way."
-            )
-        },
+        || E::NextGovernanceRefused.text(locale).to_owned(),
+        |rule| E::RuleRefused.say(locale, &[("rule", rule)]),
     )
 }
 
 #[must_use]
-pub fn not_sent(cause: &str) -> String {
+pub fn not_sent(cause: &str, locale: Locale) -> String {
     let head = if cause.contains(DENIED_MARK) {
         match governance_cause(cause) {
-            GovernanceCause::Unreachable => UNREACHABLE_TITLE,
-            GovernanceCause::Refused(_) => POLICY_TITLE,
+            GovernanceCause::Unreachable => E::UnreachableTitle,
+            GovernanceCause::Refused(_) => E::PolicyTitle,
         }
     } else {
-        NOT_SENT
+        E::NotSent
     };
-    format!("{head}. {NEXT_SEND}")
+    format!("{}. {}", head.text(locale), E::NextSend.text(locale))
 }
 
 // Why: the gateway's secret-scan refusal names the kind of secret and where
@@ -112,7 +102,7 @@ pub fn not_sent(cause: &str) -> String {
 const SECRET_MARK: &str = "secret detected:";
 
 #[must_use]
-pub(crate) fn policy_reason(why: &str) -> String {
+pub(crate) fn policy_reason(locale: Locale, why: &str) -> String {
     let plain = why.trim_start_matches("[GOVERNANCE]").trim();
     if let Some(at) = plain.find(SECRET_MARK) {
         let found = plain[at + SECRET_MARK.len()..].trim();
@@ -134,15 +124,19 @@ pub(crate) fn policy_reason(why: &str) -> String {
             })
             .collect::<Vec<_>>()
             .join(" ");
-        let article = if kind.starts_with(['a', 'e', 'i', 'o', 'u', 'A', 'E', 'I', 'O', 'U']) {
-            "an"
-        } else {
-            "a"
+        // Why: English names the kind with its article; the other tables
+        // write it after a colon, where none is needed.
+        let what = match locale {
+            Locale::En if kind.starts_with(['a', 'e', 'i', 'o', 'u', 'A', 'E', 'I', 'O', 'U']) => {
+                format!("an {kind}")
+            },
+            Locale::En => format!("a {kind}"),
+            Locale::Es | Locale::Fr | Locale::Nl => kind,
         };
         return if place.is_empty() {
-            format!("Secret scan found {article} {kind}.")
+            E::SecretFound.say(locale, &[("what", &what)])
         } else {
-            format!("Secret scan found {article} {kind} in the {place}.")
+            E::SecretFoundIn.say(locale, &[("what", &what), ("place", place)])
         };
     }
     plain.split(" (").next().unwrap_or(plain).trim().to_owned()

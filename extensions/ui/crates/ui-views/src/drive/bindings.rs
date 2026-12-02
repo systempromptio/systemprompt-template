@@ -1,7 +1,10 @@
 //! Every Drive intent on a key or in the command palette, in the table shape
 //! the transcript's uses. An intent on one entry takes the focused row.
 
+use systemprompt_ui_components::locale::{Catalogue, Locale};
+
 use super::DriveIntent;
+use super::strings::DriveWords as W;
 use crate::transcript::{Binding, IntoMake, Make, chord, palette};
 
 impl IntoMake<Self> for DriveIntent {
@@ -10,36 +13,42 @@ impl IntoMake<Self> for DriveIntent {
     }
 }
 
-const REVIEW: &str = "Review the proposed changes in the browser";
-const CHOOSE_FOLDER: &str = "Choose the Drive's sync folder";
-
 #[must_use]
 pub fn drive_bindings() -> Vec<Binding<DriveIntent>> {
+    bindings(Locale::En)
+}
+
+// Why: the palette names each command in the app's language; the key table
+// is the same in every one.
+fn bindings(locale: Locale) -> Vec<Binding<DriveIntent>> {
     vec![
         chord(DriveIntent::Open, "Enter"),
         chord(DriveIntent::ToggleFolder, "Right"),
-        palette(DriveIntent::OpenCrumb, "Go to this folder"),
+        palette(DriveIntent::OpenCrumb, W::CmdOpenCrumb.text(locale)),
         chord(DriveIntent::ClosePreview, "Escape"),
         chord(DriveIntent::CycleSort, "Mod+Alt+S"),
-        palette(DriveIntent::CycleSort, "Change the Drive's order"),
+        palette(DriveIntent::CycleSort, W::CmdSort.text(locale)),
         chord(DriveIntent::Search, "Mod+F"),
-        palette(DriveIntent::ClearSearch, "Clear the Drive search"),
-        palette(DriveIntent::LoadMore, "Load more documents"),
+        palette(DriveIntent::ClearSearch, W::CmdClearSearch.text(locale)),
+        palette(DriveIntent::LoadMore, W::LoadMore.text(locale)),
         chord(DriveIntent::RetryLoad, "Mod+R"),
-        palette(DriveIntent::RetryLoad, "Reload the Drive"),
-        palette(DriveIntent::RetrySync, "Sync the Drive now"),
-        palette(DriveIntent::ToggleSyncIssues, "Show the sync problems"),
-        palette(DriveIntent::Resolve, "Resolve this sync conflict"),
+        palette(DriveIntent::RetryLoad, W::CmdReload.text(locale)),
+        palette(DriveIntent::RetrySync, W::CmdSyncNow.text(locale)),
+        palette(DriveIntent::ToggleSyncIssues, W::CmdShowIssues.text(locale)),
+        palette(DriveIntent::Resolve, W::CmdResolve.text(locale)),
         chord(DriveIntent::OpenInBrowser, "Mod+Alt+O"),
-        palette(DriveIntent::ReviewInBrowser, REVIEW),
-        palette(DriveIntent::AskForAccess, "Ask for access to the Drive"),
-        palette(DriveIntent::ChooseSyncFolder, CHOOSE_FOLDER),
-        palette(DriveIntent::StopSync, "Stop syncing the Drive"),
+        palette(DriveIntent::ReviewInBrowser, W::CmdReview.text(locale)),
+        palette(DriveIntent::AskForAccess, W::CmdAsk.text(locale)),
+        palette(
+            DriveIntent::ChooseSyncFolder,
+            W::CmdChooseFolder.text(locale),
+        ),
+        palette(DriveIntent::StopSync, W::CmdStopSync.text(locale)),
         chord(DriveIntent::ReplyTo, "Mod+Alt+R"),
-        palette(DriveIntent::ReplyTo, "Reply to this thread"),
+        palette(DriveIntent::ReplyTo, W::CmdReplyTo.text(locale)),
         chord(DriveIntent::SendReply, "Mod+Enter"),
-        palette(DriveIntent::SendReply, "Send the reply"),
-        palette(DriveIntent::CancelReply, "Discard the reply"),
-        palette(DriveIntent::ResolveThread, "Resolve this thread"),
+        palette(DriveIntent::SendReply, W::CmdSendReply.text(locale)),
+        palette(DriveIntent::CancelReply, W::CmdDiscardReply.text(locale)),
+        palette(DriveIntent::ResolveThread, W::CmdResolveThread.text(locale)),
     ]
 }

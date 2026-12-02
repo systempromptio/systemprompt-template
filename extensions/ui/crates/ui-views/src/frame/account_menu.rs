@@ -5,9 +5,11 @@
 //! sends; Escape closes it and the kit's menu hands focus back to the
 //! control.
 
+use crate::frame::strings::FrameWords;
 use systemprompt_screens::governance::Fix;
 use systemprompt_ui_components::glyphs;
 use systemprompt_ui_components::icon_button::{IconButtonKind, IconButtonProps};
+use systemprompt_ui_components::locale::Catalogue;
 use systemprompt_ui_components::menu::{Menu, MenuItem};
 use systemprompt_ui_components::popover::Placement;
 use systemprompt_ui_components::theme::Tokens;
@@ -60,8 +62,9 @@ pub(crate) fn account_with_menu<S: 'static>(
     layer: &mut Vec<El>,
 ) -> El {
     let access = menu.access;
+    let locale = status.locale;
     let instance = status.instance.map(|name| {
-        let name = strings::instance(name);
+        let name = strings::instance(locale, name);
         let trigger = IconButtonProps::new("instance", &glyphs::SHIELD_CHECK, name)
             .kind(IconButtonKind::Ghost)
             .size(control_size(size))
@@ -71,7 +74,7 @@ pub(crate) fn account_with_menu<S: 'static>(
             });
         Menu::new(
             "account-menu",
-            strings::ACCOUNT_MENU,
+            FrameWords::AccountMenu.text(locale),
             sized(trigger, t, size),
         )
         .open(menu.open)
@@ -79,14 +82,14 @@ pub(crate) fn account_with_menu<S: 'static>(
         .on_close(move |state: &mut S| *access(state) = false)
         .item(choice(
             "account-settings",
-            strings::MENU_SETTINGS,
+            FrameWords::MenuSettings.text(locale),
             FrameIntent::OpenInstance,
             access,
             send,
         ))
         .item(choice(
             "account-switch",
-            strings::MENU_SWITCH_INSTANCE,
+            FrameWords::MenuSwitchInstance.text(locale),
             FrameIntent::FixSync(Fix::SignIn),
             access,
             send,
@@ -95,7 +98,7 @@ pub(crate) fn account_with_menu<S: 'static>(
         .item(
             choice(
                 "account-sign-out",
-                strings::MENU_SIGN_OUT,
+                FrameWords::MenuSignOut.text(locale),
                 FrameIntent::SignOut,
                 access,
                 send,

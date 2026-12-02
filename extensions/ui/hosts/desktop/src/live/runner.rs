@@ -269,6 +269,7 @@ impl ServiceLink {
             Effect::Copy(text) => self.handle.update(move |_: &mut LiveApp, tx: &mut Tx| {
                 tx.copy(text);
             }),
+            Effect::Platform(effect) => super::platform_requests::run(self, effect),
             Effect::Quit => self.handle.update(|_: &mut LiveApp, tx: &mut Tx| tx.quit()),
             Effect::ToggleFullScreen => {
                 self.handle

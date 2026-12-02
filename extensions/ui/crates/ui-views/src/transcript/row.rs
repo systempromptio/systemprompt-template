@@ -11,8 +11,11 @@ use systemprompt_ui_components::theme::rune::{El, col};
 
 use super::rows::RowKind;
 use super::tool::Run;
-use super::{Dispatch, TranscriptState, actions, approval_record, held, message, meta, tool};
+use super::{
+    Dispatch, TranscriptState, actions, approval_record, clock, held, message, meta, strings, tool,
+};
 use crate::frame::LayoutPrefs;
+use systemprompt_ui_components::locale::Locale;
 use systemprompt_ui_components::size_class::SizeClass;
 
 /// How the reader asked the conversation to read (Settings, Conversation):
@@ -66,6 +69,7 @@ pub fn reading() -> Reading {
 // Why: what a row that opens in place needs besides its own part.
 pub(crate) struct Ctx<'a, S> {
     pub t: &'a Tokens,
+    pub locale: Locale,
     pub key: &'a str,
     pub open: bool,
     pub size: SizeClass,
@@ -101,7 +105,7 @@ fn with_actions<S: 'static>(
     let revertible = user && !state.busy;
     body.child(actions::message_actions(
         t,
-        message,
+        (state.locale, message),
         (copied, revertible),
         send,
     ))
@@ -124,24 +128,30 @@ pub(crate) fn row<S: 'static>(
     let s = &t.layout.space;
     let key = entry.key.as_str();
     let read = reading();
+    let lang = state.locale;
     let ctx = Ctx {
         t,
+        locale: lang,
         key,
         open: state.is_expanded(key),
         size,
         send,
     };
     let (body, top, bottom) = match &entry.kind {
-        RowKind::Earlier { more } => (meta::earlier(t, *more, size, send), s.sm, s.sm),
-        RowKind::Day { label } => (meta::day(t, label), s.xs, s.xs),
+        RowKind::Earlier { more } => (meta::earlier(t, (lang, *more), size, send), s.sm, s.sm),
+        RowKind::Day { days_ago } => {
+            let label = strings::day(lang, *days_ago);
+            (meta::day(t, &label), s.xs, s.xs)
+        },
         RowKind::User {
             text,
             files,
-            ago,
-            at,
+            ago_ms,
+            at_ms,
         } => {
             let fold = message::Fold::of(state, key, text, read.collapse_long);
-            let user = message::user(&ctx, text, files, (ago, at), &fold);
+            let (ago, at) = (strings::ago(lang, *ago_ms), clock::absolute(lang, *at_ms));
+            let user = message::user(&ctx, text, files, (&ago, &at), &fold);
             let blank = text.trim().is_empty();
             (
                 with_actions(t, state, (i, key, true, blank), user, send),
@@ -157,7 +167,7 @@ pub(crate) fn row<S: 'static>(
         } => {
             let reply = message::assistant::<S>(
                 t,
-                size,
+                (lang, size),
                 message::AssistantReply {
                     key,
                     message: id,
@@ -190,7 +200,7 @@ pub(crate) fn row<S: 'static>(
                     .w_full()
                     .gap(s.xxs)
                     .child(drawn)
-                    .child(held::waiting(t, &call.call, size, send))
+                    .child(held::waiting(t, (state.locale, &call.call), size, send))
             } else {
                 drawn
             };
@@ -200,18 +210,26 @@ pub(crate) fn row<S: 'static>(
         // do next; a record line would repeat it unless it carries the
         // person's reason.
         RowKind::Approval { call } => match state.record(call) {
-            Some(r) if r.has_line() => (approval_record::record(t, r, size), s.sm, s.sm),
+            Some(r) if r.has_line() => (
+                approval_record::record(t, state.locale, r, size),
+                s.sm,
+                s.sm,
+            ),
             _ => (col(), s.none, s.none),
         },
-        RowKind::Held { call } => (held::waiting(t, call, size, send), s.xs, s.xs),
-        RowKind::Compacted => (meta::compacted(t, size), s.sm, s.sm),
+        RowKind::Held { call } => (
+            held::waiting(t, (state.locale, call), size, send),
+            s.xs,
+            s.xs,
+        ),
+        RowKind::Compacted => (meta::compacted(t, lang, size), s.sm, s.sm),
         RowKind::Error { message, error } => {
-            let at = (key, ctx.open);
+            let at = (lang, key, ctx.open);
             (meta::error(t, at, (message, error), size, send), s.sm, s.sm)
         },
         RowKind::Usage {
             message: id, total, ..
-        } => meta::usage(t, id, *total, size)
+        } => meta::usage(t, (lang, id), *total, size)
             .map_or_else(|| (col(), s.none, s.none), |line| (line, s.none, s.xxs)),
     };
     col()

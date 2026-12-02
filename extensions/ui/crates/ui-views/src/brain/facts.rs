@@ -4,6 +4,7 @@
 //! meta role. Opening one shows it in the detail.
 
 use systemprompt_ui_components::chip::{Chip, ChipSize};
+use systemprompt_ui_components::locale::{Catalogue, Locale};
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::text_field::TextFieldProps;
 use systemprompt_ui_components::theme::Tokens;
@@ -13,6 +14,7 @@ use systemprompt_ui_components::typography::TextRole;
 
 use super::detail::FACT_HEADING_KEY;
 use super::model::{FactRow, FilterChip};
+use super::strings::BrainWords as W;
 use super::{BrainHost, BrainIntent, Dispatch, strings};
 use crate::drive::{ago_words, touch_target};
 use crate::look;
@@ -49,13 +51,13 @@ pub(super) fn search<S: 'static>(
     edit: &TextEdit,
     filters: &[FilterChip],
     host: BrainHost<S>,
-    size: SizeClass,
+    (size, locale): (SizeClass, Locale),
 ) -> El {
     let s = &t.layout.space;
     let send = host.send;
-    let field = TextFieldProps::new(FACT_SEARCH_KEY, strings::SEARCH)
+    let field = TextFieldProps::new(FACT_SEARCH_KEY, W::Search.text(locale))
         .labelless()
-        .placeholder(strings::SEARCH_HINT)
+        .placeholder(W::SearchHint.text(locale))
         .view_with(t, edit, host.search, |input| {
             input.on_submit(move |state: &mut S, _| send(state, BrainIntent::Search))
         })
@@ -63,7 +65,7 @@ pub(super) fn search<S: 'static>(
     let chips = row()
         .key("brain-filters")
         .role("group")
-        .label(strings::FILTERS)
+        .label(W::Filters.text(locale))
         .w_full()
         .gap(s.xs)
         .flex_wrap()
@@ -71,7 +73,7 @@ pub(super) fn search<S: 'static>(
     col()
         .key("brain-find")
         .role("search")
-        .label(strings::SEARCH)
+        .label(W::Search.text(locale))
         .w_full()
         .gap(s.xs)
         .child(field)
@@ -97,19 +99,19 @@ pub(super) fn list<S: 'static>(
     t: &Tokens,
     facts: &[FactRow],
     selected: Option<&crate::transcript::RowRef>,
-    size: SizeClass,
+    (size, locale): (SizeClass, Locale),
     send: Dispatch<S>,
 ) -> El {
     col()
         .key(FACTS_KEY)
         .role("list")
-        .label(strings::FACTS)
+        .label(W::Facts.text(locale))
         .w_full()
         .focus_group()
         .children(
             facts
                 .iter()
-                .map(|fact| one(t, fact, selected == Some(&fact.id), size, send)),
+                .map(|fact| one(t, fact, selected == Some(&fact.id), (size, locale), send)),
         )
 }
 
@@ -117,12 +119,12 @@ fn one<S: 'static>(
     t: &Tokens,
     fact: &FactRow,
     selected: bool,
-    size: SizeClass,
+    (size, locale): (SizeClass, Locale),
     send: Dispatch<S>,
 ) -> El {
     let k = &t.kit;
     let s = &t.layout.space;
-    let ago = ago_words(fact.when.ago_ms);
+    let ago = ago_words(locale, fact.when.ago_ms);
     // Why: a fact is its words, so they wrap to a second line before they
     // are cut.
     let statement = text(fact.statement.clone())
@@ -132,7 +134,7 @@ fn one<S: 'static>(
         .max_lines(2)
         .a11y_hidden()
         .key("statement");
-    let meta = strings::fact_meta(&fact.kind, &fact.source, &ago);
+    let meta = strings::fact_meta(locale, &fact.kind, &fact.source, &ago);
     let copy = col()
         .grow(1.0)
         .shrink()
@@ -149,11 +151,11 @@ fn one<S: 'static>(
     let mut root = frame(t, fact_key(fact.id.as_str()), size)
         .role("listitem")
         .label(fact.statement.clone())
-        .description(format!(
-            "{}{}, {}",
-            if fact.pinned { strings::PINNED } else { "" },
-            fact.status,
-            strings::fact_meta(&fact.kind, &fact.source, &fact.when.absolute)
+        .description(strings::description(
+            locale,
+            fact.pinned,
+            &fact.status,
+            &strings::fact_meta(locale, &fact.kind, &fact.source, &fact.when.absolute),
         ))
         .focus_selected(selected)
         .child(copy);

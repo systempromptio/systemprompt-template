@@ -19,7 +19,10 @@ name = "harness"
 path = "src/main.rs"
 
 [features]
+# Why: wry on Linux links webkit2gtk-4.1, which a host without it cannot
+# build; off by default until the build machines carry it.
 default = []
+webview = ["dep:wry"]
 channel-canary = ["systemprompt-harness-brand/channel-canary"]
 channel-dev = ["systemprompt-harness-brand/channel-dev"]
 
@@ -63,6 +66,10 @@ tracing-appender = { workspace = true }
 tracing-subscriber = { workspace = true }
 url = { workspace = true }
 uuid = { workspace = true }
+# Why: the file preview's PDF pages.
+pdfium-render = { workspace = true }
+# Why: the embedded web panes, behind the `webview` feature.
+wry = { workspace = true, optional = true }
 
 # Why: the desktop session's Secret Service is the first Linux keyring, as
 # core documents for a windowed build; a headless build keeps the kernel one.

@@ -19,7 +19,11 @@ use systemprompt_ui_components::typography::TextRole;
 
 use super::row::Ctx;
 use super::rows::ToolRow;
-use super::{RowRef, TranscriptIntent, body, strings};
+use super::strings::errors::ErrorWords as E;
+use super::strings::{self, TranscriptWords as W, explain};
+use super::{RowRef, TranscriptIntent, body};
+use systemprompt_ui_components::locale::{Catalogue, Locale};
+
 use crate::look;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -30,37 +34,37 @@ pub(crate) struct Run {
 
 // Why: the words and tone of a finished or refused call; every refusal
 // names its cause and what to do next.
-fn outcome(phase: &Phase) -> Option<(Tone, &'static str, String)> {
+fn outcome(l: Locale, phase: &Phase) -> Option<(Tone, &'static str, String)> {
     let Phase::Failed(how) = phase else {
         return None;
     };
     Some(match how {
         Outcome::PolicyDenied(why) => (
             Tone::Warning,
-            strings::POLICY_TITLE,
-            strings::explain(
-                super::error_strings::policy_reason(why),
-                strings::NEXT_POLICY,
+            E::PolicyTitle.text(l),
+            explain(
+                super::error_strings::policy_reason(l, why),
+                E::NextPolicy.text(l),
             ),
         ),
         Outcome::RuleDenied(why) => (
             Tone::Warning,
-            strings::RULE_TITLE,
-            strings::explain(why, strings::NEXT_RULE),
+            W::RuleTitle.text(l),
+            explain(why, W::NextRule.text(l)),
         ),
         Outcome::Rejected(feedback) => (
             Tone::Neutral,
-            strings::DENIED_BY_YOU,
-            strings::explain(
+            W::DeniedByYou.text(l),
+            explain(
                 feedback.as_deref().unwrap_or_default(),
-                strings::NEXT_REJECTED,
+                W::NextRejected.text(l),
             ),
         ),
-        Outcome::Aborted => (Tone::Neutral, strings::STOPPED, String::new()),
+        Outcome::Aborted => (Tone::Neutral, W::Stopped.text(l), String::new()),
         Outcome::Error(cause) => (
             Tone::Danger,
-            strings::FAILED_TOOL,
-            strings::explain(first_line(cause), strings::NEXT_TOOL),
+            W::FailedTool.text(l),
+            explain(first_line(cause), W::NextTool.text(l)),
         ),
     })
 }
@@ -69,22 +73,22 @@ fn first_line(text: &str) -> &str {
     text.lines().next().unwrap_or_default()
 }
 
-fn mark(t: &Tokens, phase: &Phase) -> El {
+fn mark(t: &Tokens, l: Locale, phase: &Phase) -> El {
     let k = &t.kit;
     match phase {
-        Phase::Pending => StatusDot::new("tool-state", Tone::Neutral, strings::WAITING).build(t),
+        Phase::Pending => StatusDot::new("tool-state", Tone::Neutral, W::Waiting.text(l)).build(t),
         // Why: still, in the running tone; the header's run dot is the
         // view's one running indicator.
-        Phase::Running => StatusDot::new("tool-state", Tone::Info, strings::RUNNING).build(t),
+        Phase::Running => StatusDot::new("tool-state", Tone::Info, W::Running.text(l)).build(t),
         Phase::Done => icon(&glyphs::CHECK_SMALL, t.icons.sm)
             .key("tool-state")
             .role("img")
-            .label(strings::DONE)
+            .label(W::Done.text(l))
             .color(k.c.icon_muted),
         Phase::Failed(_) => icon(&glyphs::CIRCLE_X, t.icons.sm)
             .key("tool-state")
             .role("img")
-            .label(strings::FAILED_TOOL)
+            .label(W::FailedTool.text(l))
             .color(k.c.danger.fg),
     }
 }
@@ -124,6 +128,7 @@ pub(crate) fn tool<S: 'static>(
 ) -> El {
     let Ctx {
         t,
+        locale: l,
         key,
         open,
         size,
@@ -144,7 +149,7 @@ pub(crate) fn tool<S: 'static>(
         .w_full()
         .gap(if size.is_compact() { s.xs } else { s.sm })
         .center_y()
-        .child(mark(t, &summary.phase))
+        .child(mark(t, l, &summary.phase))
         .child(
             text(name.clone())
                 .key("tool-name")
@@ -152,7 +157,7 @@ pub(crate) fn tool<S: 'static>(
                 .color(k.c.text_base)
                 .a11y_hidden(),
         );
-    let failure = outcome(&summary.phase);
+    let failure = outcome(l, &summary.phase);
     let refused = failure
         .as_ref()
         .is_some_and(|(tone, ..)| *tone == Tone::Warning);
@@ -173,7 +178,7 @@ pub(crate) fn tool<S: 'static>(
         line = line.child(tag(t, size, *tone, title));
     } else if let Some(ms) = summary.duration_ms {
         line = line.child(
-            text(strings::duration(ms))
+            text(strings::duration(l, ms))
                 .key("tool-duration")
                 .font(look::tabular(TextRole::Meta.style(t, size)))
                 .color(k.c.text_muted),
@@ -190,7 +195,7 @@ pub(crate) fn tool<S: 'static>(
     let header = line
         .key(format!("toggle-{key}"))
         .role("button")
-        .label(strings::toggle(&format!("{name} {subject}"), open))
+        .label(strings::toggle(l, &format!("{name} {subject}"), open))
         .expanded(open)
         .focusable(true)
         .min_h(look::hit(t, size))
@@ -249,7 +254,7 @@ pub(crate) fn tool<S: 'static>(
         }
         if let Some(rule) = rule {
             cause = cause.child(
-                text(strings::held_by(rule))
+                text(W::RuleHeld.say(l, &[("rule", rule)]))
                     .key("tool-rule")
                     .font(TextRole::Meta.style(t, size))
                     .color(k.c.text_base)
@@ -269,7 +274,7 @@ pub(crate) fn tool<S: 'static>(
         ));
     }
     if open {
-        el = el.child(still(body::body::<S>(t, ctx.size, key, call)));
+        el = el.child(still(body::body::<S>(t, (l, size), key, call)));
     }
     // Why: the fold moves the group's height; what it holds lands at once.
     look::fold(t, el.clip_soft(s.none))

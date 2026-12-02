@@ -3,6 +3,7 @@
 //! and hands each change to the host as one [`Pref`]; the host holds and
 //! persists [`Prefs`] and hands `prefs.layout` to the frame.
 
+use systemprompt_ui_components::locale::Locale;
 use systemprompt_ui_components::theme::rune::{Color, TextEdit};
 
 use crate::frame::{LayoutPrefs, TimelineWidth};
@@ -169,13 +170,17 @@ impl<S> PrefsAccess<'_, S> {
 }
 
 /// What the host may add to the settings page; the default adds nothing
-/// and the page is drawn as before. Without `updates` the Updates section
-/// says this build does not update itself.
+/// and the page is drawn as before, in English.
+///
+/// Without `updates` the Updates section says this build does not update
+/// itself; `locale` is the language the page speaks and the one its
+/// language row shows as chosen.
 #[derive(Debug)]
 pub struct SettingsExtras<'a, S> {
     pub prefs: Option<PrefsAccess<'a, S>>,
     pub updates: Option<super::UpdatesAccess<'a, S>>,
     pub notifications: Option<Notifications<S>>,
+    pub locale: Locale,
 }
 
 impl<S> Default for SettingsExtras<'_, S> {
@@ -184,6 +189,7 @@ impl<S> Default for SettingsExtras<'_, S> {
             prefs: None,
             updates: None,
             notifications: None,
+            locale: Locale::En,
         }
     }
 }

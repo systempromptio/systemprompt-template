@@ -24,6 +24,7 @@ const fn open_slot(host: &mut Host) -> &mut Option<String> {
 
 fn bar(host: &Host) -> WindowMenuBar<Host> {
     let state = MenuBarState {
+        locale: systemprompt_ui_views::components::locale::Locale::En,
         history: History::default(),
         panels: Panels::default(),
         signed_in: true,

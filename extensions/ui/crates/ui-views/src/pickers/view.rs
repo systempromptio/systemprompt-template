@@ -17,6 +17,7 @@
 use std::rc::Rc;
 
 use systemprompt_ui_components::layout::hairline;
+use systemprompt_ui_components::locale::Locale;
 use systemprompt_ui_components::motion;
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::surface::{self, Elevation, Material, Notch};
@@ -27,10 +28,11 @@ use systemprompt_ui_components::theme::rune_kit::TextInput;
 use super::body::{self, PickerCtx, choose};
 use super::detail::{self, panel_width};
 use super::head::head;
+use super::rank::ranked_in;
 use super::row::{line_height, option_key};
 use super::{
-    PickerHost, PickerIntent, PickerItem, PickerKind, PickerList, PickerState, Ranked, ranked,
-    sheet, strings,
+    PickerHost, PickerIntent, PickerItem, PickerKind, PickerList, PickerState, Ranked, sheet,
+    strings,
 };
 
 // Why: the picker's scrim at half the overlay scrim's strength.
@@ -71,8 +73,8 @@ fn field<S: 'static>(ctx: &PickerCtx<S>, state: &PickerState, ids: Rc<Vec<String
         .leading_icon(t.kit.glyph.search)
         .width(None)
         .height(t.layout.space.xxl)
-        .placeholder(strings::placeholder(ctx.kind))
-        .label(strings::name(ctx.kind))
+        .placeholder(strings::placeholder(ctx.locale, ctx.kind))
+        .label(strings::name(ctx.locale, ctx.kind))
         .on_edit(move |s: &mut S| lens(s).search_mut())
         .on_change(move |s: &mut S, _| lens(s).set_active(0))
         .on_key(move |s: &mut S, ev: &KeyEvent, tx: &mut Tx| {
@@ -195,9 +197,11 @@ pub fn picker<S: 'static>(
         size,
         modal,
         host,
+        locale: state.locale,
     };
+    let l: Locale = state.locale;
     let (items, lines): (&[PickerItem], Vec<Ranked>) = match parts.list {
-        PickerList::Ready(items) => (items, ranked(items, state.query())),
+        PickerList::Ready(items) => (items, ranked_in(l, items, state.query())),
         _ => (&[], Vec::new()),
     };
     let ids = Rc::new(row_ids(items, &lines));
@@ -217,19 +221,19 @@ pub fn picker<S: 'static>(
     let width = panel_width(t, &parts, kind, column.is_some());
     let card = current
         .filter(|i| modal && !i.facts.is_empty() && detail::card_fits(t, &parts, width))
-        .map(|item| detail::card(t, item, size, PICKER_KEY));
+        .map(|item| detail::card((t, l), item, size, PICKER_KEY));
     let content = match column {
         Some(item) => row()
             .w_full()
             .child(col().grow(1.0).shrink().min_w(s.none).child(content))
-            .child(detail::column(t, item, size)),
+            .child(detail::column((t, l), item, size)),
         None => content,
     };
     let travel = line_height(t, size, modal) * body::VISIBLE as f32;
     let mut panel = col()
         .key(format!("{PICKER_KEY}-panel"))
         .role("dialog")
-        .label(strings::name(kind))
+        .label(strings::name(l, kind))
         .w(width)
         .max_w(width)
         .clip_rounded(t.material.overlay_radius);

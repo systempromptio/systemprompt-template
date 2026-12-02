@@ -22,6 +22,7 @@ mod body;
 mod detail;
 mod head;
 mod items;
+mod lists;
 mod rank;
 mod row;
 pub(crate) mod sheet;
@@ -29,10 +30,11 @@ mod state;
 mod strings;
 mod view;
 
-pub use bindings::picker_bindings;
-pub use items::{
-    Fact, PickerItem, PickerList, agent_items, command_items, file_items, model_items,
-    project_items, session_items,
+pub use bindings::{picker_bindings, picker_bindings_in};
+pub use items::{Fact, PickerItem, PickerList};
+pub use lists::{
+    agent_items, agent_items_in, command_items, command_items_in, file_items, file_items_in,
+    model_items, model_items_in, project_items, project_items_in, session_items, session_items_in,
 };
 pub use rank::{Ranked, ranked};
 pub use row::{Cut, truncate_middle};

@@ -2,6 +2,9 @@
 //! data the host's keymap and palette read; an intent that acts on one row
 //! takes the focused row when it is reached by key.
 
+use systemprompt_ui_components::locale::{Catalogue, Locale};
+
+use super::strings::TranscriptWords as W;
 use super::{RowRef, TranscriptIntent};
 
 /// How an intent is reached without a pointer.
@@ -72,15 +75,21 @@ pub fn palette<I>(make: impl IntoMake<I>, title: &'static str) -> Binding<I> {
 
 #[must_use]
 pub fn transcript_bindings() -> Vec<Binding<TranscriptIntent>> {
+    transcript_bindings_in(Locale::En)
+}
+
+#[must_use]
+pub fn transcript_bindings_in(locale: Locale) -> Vec<Binding<TranscriptIntent>> {
+    let say = |key: W| key.text(locale);
     vec![
         chord(TranscriptIntent::ToggleRow, "Space"),
-        palette(TranscriptIntent::FocusHeld, "Go to the waiting request"),
+        palette(TranscriptIntent::FocusHeld, say(W::PaletteFocusHeld)),
         chord(TranscriptIntent::Retry, "Mod+R"),
         chord(TranscriptIntent::JumpToEnd, "Mod+Down"),
-        palette(TranscriptIntent::JumpToEnd, "Jump to the latest message"),
-        palette(TranscriptIntent::LoadEarlier, "Load earlier messages"),
-        palette(TranscriptIntent::RetryLoad, "Reload the conversation"),
-        palette(TranscriptIntent::CopyMessage, "Copy the focused message"),
-        palette(TranscriptIntent::RevertTo, "Revert to the focused message"),
+        palette(TranscriptIntent::JumpToEnd, say(W::PaletteJump)),
+        palette(TranscriptIntent::LoadEarlier, say(W::PaletteEarlier)),
+        palette(TranscriptIntent::RetryLoad, say(W::PaletteReload)),
+        palette(TranscriptIntent::CopyMessage, say(W::PaletteCopy)),
+        palette(TranscriptIntent::RevertTo, say(W::PaletteRevert)),
     ]
 }

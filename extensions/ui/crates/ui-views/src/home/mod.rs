@@ -6,23 +6,27 @@
 //! the sessions with New session at its trailing edge and lists them by day.
 //! Search lives here only. A row's press opens its session in a tab.
 
+mod list;
+#[cfg(test)]
+mod locale_tests;
 mod row;
 mod strings;
 
-use systemprompt_screens::sidebar::{DayBucket, SidebarModel, SidebarRow};
+use systemprompt_screens::sidebar::SidebarModel;
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps};
+use systemprompt_ui_components::glyphs;
 use systemprompt_ui_components::icon_button::{IconButtonKind, IconButtonProps};
+use systemprompt_ui_components::locale::{Catalogue, Locale};
 use systemprompt_ui_components::theme::Tokens;
-use systemprompt_ui_components::theme::rune::{El, ScrollSpec, col, el, row, text};
-use systemprompt_ui_components::theme::rune_kit::{ScrollBar, ScrollBarStyle};
+use systemprompt_ui_components::theme::rune::{El, col, el, row, text};
 use systemprompt_ui_components::typography::TextRole;
-use systemprompt_ui_components::{glyphs, motion};
 
 use crate::composer::INPUT_KEY;
 use crate::frame::{
     AccountMenu, Destination, Dispatch, FrameIntent, SessionMenu, SizeClass, TitleBarStatus,
     account, account_with_menu, badge, destination_row, empty_line, failed_line, row_height, tip,
 };
+use strings::HomeWords;
 
 const PAGE_IN_ROWS: f32 = 33.75;
 const SIDE_IN_ROWS: f32 = 7.5;
@@ -49,12 +53,13 @@ pub fn home_page<S: 'static>(
     layer: &mut Vec<El>,
 ) -> El {
     let s = &t.layout.space;
+    let locale = parts.status.locale;
     let field = parts.search.take();
     let menu = parts.account_menu.take();
     let search = row()
         .key("home-search")
         .role("search")
-        .label(strings::SEARCH)
+        .label(HomeWords::Search.text(locale))
         .w_full()
         .children(field.map(|f| col().grow(1.0).shrink().min_w(s.none).child(f)));
     let columns = row()
@@ -78,7 +83,7 @@ pub fn home_page<S: 'static>(
     row()
         .key("home-page")
         .role("region")
-        .label(strings::HOME_PAGE)
+        .label(HomeWords::HomePage.text(locale))
         .w_full()
         .h_full()
         .px(s.lg)
@@ -105,53 +110,21 @@ fn side<S: 'static>(
     (size, send): (SizeClass, Dispatch<S>),
     layer: &mut Vec<El>,
 ) -> El {
-    let k = &t.kit;
     let s = &t.layout.space;
-    let name = parts.project.unwrap_or(strings::NO_PROJECT);
-    let add = IconButtonProps::new("add-project", &glyphs::FOLDER_PLUS, strings::ADD_PROJECT)
-        .kind(IconButtonKind::Ghost)
-        .view(t, move |state: &mut S| {
-            send(state, FrameIntent::OpenProjectSwitcher);
-        });
-    let project = row()
-        .key("home-project")
-        .w_full()
-        .min_h(row_height(t, size))
-        .px(s.xs)
-        .gap(s.sm)
-        .center_y()
-        .child(badge(t, parts.project, size))
-        .child(
-            text(name)
-                .key("home-project-name")
-                .font(TextRole::BodyStrong.style(t, size))
-                .color(if parts.project.is_some() {
-                    k.c.text_base
-                } else {
-                    k.c.text_muted
-                })
-                .grow(1.0)
-                .shrink()
-                .min_w(s.none)
-                .truncate(),
-        )
-        .child(tip(
-            add,
-            strings::ADD_PROJECT,
-            &FrameIntent::OpenProjectSwitcher,
-        ));
+    let locale = parts.status.locale;
+    let project = project_row(t, parts.project, (size, send), locale);
     let places = (!parts.destinations.is_empty()).then(|| {
         col()
             .key("destinations")
             .role("list")
-            .label(strings::GO_TO)
+            .label(HomeWords::GoTo.text(locale))
             .w_full()
             .focus_group()
             .children(
                 parts
                     .destinations
                     .iter()
-                    .map(|d| destination_row(t, d, size, send)),
+                    .map(|d| destination_row(t, d, size, send, locale)),
             )
     });
     let account = parts.signed_in.then(|| {
@@ -165,11 +138,64 @@ fn side<S: 'static>(
         .w(t.layout.row * SIDE_IN_ROWS)
         .h_full()
         .gap(s.md)
-        .child(heading(t, "home-projects-label", strings::PROJECTS, size))
+        .child(heading(
+            t,
+            "home-projects-label",
+            HomeWords::Projects.text(locale),
+            size,
+        ))
         .child(project)
         .children(places)
         .child(el().grow(1.0))
         .children(account.map(|a| col().key("account-slot").w_full().pb(s.md).child(a)))
+}
+
+// Why: the project's letter and name, with Open a folder beside them.
+fn project_row<S: 'static>(
+    t: &Tokens,
+    project: Option<&str>,
+    (size, send): (SizeClass, Dispatch<S>),
+    locale: Locale,
+) -> El {
+    let k = &t.kit;
+    let s = &t.layout.space;
+    let name = project.unwrap_or_else(|| HomeWords::NoProject.text(locale));
+    let add = IconButtonProps::new(
+        "add-project",
+        &glyphs::FOLDER_PLUS,
+        HomeWords::AddProject.text(locale),
+    )
+    .kind(IconButtonKind::Ghost)
+    .view(t, move |state: &mut S| {
+        send(state, FrameIntent::OpenProjectSwitcher);
+    });
+    row()
+        .key("home-project")
+        .w_full()
+        .min_h(row_height(t, size))
+        .px(s.xs)
+        .gap(s.sm)
+        .center_y()
+        .child(badge(t, project, size))
+        .child(
+            text(name)
+                .key("home-project-name")
+                .font(TextRole::BodyStrong.style(t, size))
+                .color(if project.is_some() {
+                    k.c.text_base
+                } else {
+                    k.c.text_muted
+                })
+                .grow(1.0)
+                .shrink()
+                .min_w(s.none)
+                .truncate(),
+        )
+        .child(tip(
+            add,
+            HomeWords::AddProject.text(locale),
+            &FrameIntent::OpenProjectSwitcher,
+        ))
 }
 
 fn sessions<S: 'static>(
@@ -180,7 +206,8 @@ fn sessions<S: 'static>(
     layer: &mut Vec<El>,
 ) -> El {
     let s = &t.layout.space;
-    let new = ButtonProps::new("home-new-session", strings::NEW_SESSION)
+    let locale = parts.status.locale;
+    let new = ButtonProps::new("home-new-session", HomeWords::NewSession.text(locale))
         .kind(ButtonKind::Ghost)
         .view(t, move |state: &mut S| send(state, FrameIntent::NewSession))
         .on_press_tx(move |state: &mut S, tx| {
@@ -193,18 +220,24 @@ fn sessions<S: 'static>(
         .w_full()
         .min_h(row_height(t, size))
         .center_y()
-        .child(heading(t, "home-sessions-label", strings::SESSIONS, size))
+        .child(heading(
+            t,
+            "home-sessions-label",
+            HomeWords::Sessions.text(locale),
+            size,
+        ))
         .child(el().grow(1.0))
         .child(new);
     let body = match (parts.failed, model) {
-        (Some(cause), _) => failed_line(t, cause, size, send),
-        (None, SidebarModel::Empty(why)) => empty_line(t, *why, size),
+        (Some(cause), _) => failed_line(t, cause, size, send, locale),
+        (None, SidebarModel::Empty(why)) => empty_line(t, *why, size, locale),
         (None, SidebarModel::Rows(rows)) => {
             let at = Listing {
                 project: parts.project,
                 menu: parts.session_menu,
+                locale,
             };
-            list(t, rows, at, (size, send), layer)
+            list::list(t, rows, at, (size, send), layer)
         },
     };
     col()
@@ -221,6 +254,7 @@ fn sessions<S: 'static>(
 struct Listing<'a, S> {
     project: Option<&'a str>,
     menu: Option<SessionMenu<'a, S>>,
+    locale: Locale,
 }
 
 impl<S> Clone for Listing<'_, S> {
@@ -230,64 +264,3 @@ impl<S> Clone for Listing<'_, S> {
 }
 
 impl<S> Copy for Listing<'_, S> {}
-
-fn list<S: 'static>(
-    t: &Tokens,
-    rows: &[SidebarRow],
-    at: Listing<'_, S>,
-    (size, send): (SizeClass, Dispatch<S>),
-    layer: &mut Vec<El>,
-) -> El {
-    let k = &t.kit;
-    let s = &t.layout.space;
-    let mut days: Vec<(DayBucket, Vec<El>)> = Vec::new();
-    let mut index = 0;
-    for entry in rows {
-        match entry {
-            SidebarRow::Header(day) => days.push((*day, Vec::new())),
-            SidebarRow::Session(session) if session.depth == 0 => {
-                let drawn = row::session(t, session, at, (size, send), layer);
-                let el = motion::staggered(t, drawn, index);
-                index += 1;
-                match days.last_mut() {
-                    Some((_, list)) => list.push(el),
-                    None => days.push((DayBucket::Today, vec![el])),
-                }
-            },
-            SidebarRow::Session(_) => {},
-        }
-    }
-    let style = ScrollBarStyle::native(t.colors.scrollbar_thumb, t.colors.scrollbar_thumb_hover);
-    col()
-        .key("home-session-list")
-        .label(strings::SESSIONS)
-        .w_full()
-        .grow(1.0)
-        .shrink()
-        .min_h(s.none)
-        .scroll(ScrollSpec::default())
-        .scroll_edge_fade(s.lg)
-        .children(days.into_iter().map(|(day, rows)| {
-            let label = crate::frame::strings::day(day);
-            col()
-                .key(format!("home-day-{day:?}"))
-                .w_full()
-                .child(
-                    text(label)
-                        .key("label")
-                        .role("heading")
-                        .level(3)
-                        .label(label)
-                        .font(TextRole::Caption.style(t, size))
-                        .color(k.c.text_muted)
-                        .px(s.xs)
-                        .pt(s.sm)
-                        .pb(s.xxs),
-                )
-                .children(rows)
-        }))
-        .scroll_bar_styled(style)
-        .role("listbox")
-        .focus_group()
-        .pb(s.sm)
-}

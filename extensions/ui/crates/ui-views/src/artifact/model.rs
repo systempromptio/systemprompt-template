@@ -4,6 +4,7 @@
 //! with the host; the view needs the id, title, version and body.
 
 use systemprompt_identifiers::ArtifactId;
+use systemprompt_ui_components::locale::Locale;
 
 /// An artifact as the working pane draws it.
 #[derive(Debug, Clone, PartialEq)]
@@ -12,6 +13,7 @@ pub struct ArtifactView {
     pub title: String,
     pub version: u32,
     pub body: ArtifactBody,
+    pub locale: Locale,
 }
 
 /// What an artifact holds, one shape per kind.

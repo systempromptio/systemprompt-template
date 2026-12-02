@@ -4,6 +4,7 @@
 //! picked).
 
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps};
+use systemprompt_ui_components::locale::{Catalogue, Locale};
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, col, el, row};
@@ -11,15 +12,22 @@ use systemprompt_ui_components::typography;
 
 use super::layout::{card, divided};
 use super::save::{in_flight, refusal};
-use super::{ModelChoice, SettingsHost, SettingsIntent, SettingsModel, strings};
+use super::strings::{self, Words};
+use super::{ModelChoice, SettingsHost, SettingsIntent, SettingsModel};
 use crate::governance::{live_line, muted_line, touch_height};
 
-pub(super) fn fact(t: &Tokens, key: &str, name: &str, value: &str, size: SizeClass) -> El {
+pub(super) fn fact(
+    (t, l): (&Tokens, Locale),
+    key: &str,
+    name: &str,
+    value: &str,
+    size: SizeClass,
+) -> El {
     let s = &t.layout.space;
     row()
         .key(key.to_owned())
         .role("group")
-        .label(format!("{name}: {value}"))
+        .label(strings::fact(l, name, value))
         .w_full()
         .min_h(touch_height(t, size))
         .gap(s.md)
@@ -37,19 +45,26 @@ pub(super) fn fact(t: &Tokens, key: &str, name: &str, value: &str, size: SizeCla
 
 pub(super) fn account<S: 'static>(
     t: &Tokens,
-    model: &SettingsModel<'_>,
+    (model, l): (&SettingsModel<'_>, Locale),
     size: SizeClass,
     host: SettingsHost<S>,
 ) -> El {
     let s = &t.layout.space;
     let a = model.account;
     let send = host.send;
-    let mut rows = vec![fact(t, "fact-address", strings::ADDRESS, &a.host, size)];
+    let tl = (t, l);
+    let mut rows = vec![fact(
+        tl,
+        "fact-address",
+        Words::Address.text(l),
+        &a.host,
+        size,
+    )];
     if let Some(user) = &a.user {
-        rows.push(fact(t, "fact-user", strings::USER, user, size));
+        rows.push(fact(tl, "fact-user", Words::User.text(l), user, size));
     }
     if let Some(org) = &a.organisation {
-        rows.push(fact(t, "fact-org", strings::ORGANISATION, org, size));
+        rows.push(fact(tl, "fact-org", Words::Organisation.text(l), org, size));
     }
     let facts = col()
         .key("account-facts")
@@ -61,7 +76,7 @@ pub(super) fn account<S: 'static>(
         .pt(s.sm)
         .gap(s.sm)
         .child(
-            ButtonProps::new("switch-instance", strings::SWITCH)
+            ButtonProps::new("switch-instance", Words::Switch.text(l))
                 .kind(ButtonKind::Secondary)
                 .view(t, move |st: &mut S| {
                     send(st, SettingsIntent::SwitchInstance);
@@ -69,7 +84,7 @@ pub(super) fn account<S: 'static>(
                 .min_h(touch_height(t, size)),
         )
         .child(
-            ButtonProps::new("sign-out", strings::SIGN_OUT)
+            ButtonProps::new("sign-out", Words::SignOut.text(l))
                 .kind(ButtonKind::Danger)
                 .view(t, move |st: &mut S| send(st, SettingsIntent::SignOut))
                 .min_h(touch_height(t, size)),
@@ -83,7 +98,7 @@ pub(super) fn account<S: 'static>(
 }
 
 fn model_row<S: 'static>(
-    t: &Tokens,
+    (t, lang): (&Tokens, Locale),
     m: &ModelChoice,
     selected: bool,
     size: SizeClass,
@@ -115,7 +130,7 @@ fn model_row<S: 'static>(
     let item = row()
         .key(key)
         .role("radio")
-        .label(strings::model(&m.name, &m.provider))
+        .label(strings::model(lang, &m.name, &m.provider))
         .checked(selected)
         .focusable(true)
         .w_full()
@@ -139,12 +154,12 @@ fn model_row<S: 'static>(
 
 pub(super) fn models<S: 'static>(
     t: &Tokens,
-    model: &SettingsModel<'_>,
+    (model, l): (&SettingsModel<'_>, Locale),
     size: SizeClass,
     host: SettingsHost<S>,
 ) -> El {
     if model.models.is_empty() {
-        return muted_line(t, "models-empty", strings::NO_MODELS, size);
+        return muted_line(t, "models-empty", Words::NoModels.text(l), size);
     }
     let state = model.saves.get("default-model");
     let rows = model
@@ -152,16 +167,16 @@ pub(super) fn models<S: 'static>(
         .iter()
         .map(|m| {
             let selected = model.default_model.as_ref() == Some(&m.id);
-            model_row(t, m, selected, size, host)
+            model_row((t, l), m, selected, size, host)
         })
         .collect();
     let list = col()
         .key("models")
         .role("radiogroup")
-        .label(strings::DEFAULT_MODEL)
+        .label(Words::DefaultModel.text(l))
         .w_full()
         .children(divided(t, "models", rows))
-        .children(in_flight(t, model, "default-model", &state, size))
-        .children(refusal(t, "default-model", &state, size));
-    card(t, "models", Some(strings::DEFAULT_MODEL), vec![list])
+        .children(in_flight(t, (model, l), "default-model", &state, size))
+        .children(refusal((t, l), "default-model", &state, size));
+    card(t, "models", Some(Words::DefaultModel.text(l)), vec![list])
 }

@@ -2,6 +2,7 @@
 //! piece's handlers are bound to.
 
 use systemprompt_ui_components::anchored_popover::AnchoredState;
+use systemprompt_ui_components::date_time::{DateTimeState, parse};
 use systemprompt_ui_components::drag_list::DragState;
 use systemprompt_ui_components::drawer_tabs::{DrawerTabsHost, DrawerTabsState};
 use systemprompt_ui_components::mention_field::MentionState;
@@ -14,6 +15,7 @@ use crate::story::Gallery;
 /// story's view and the gallery's state agree on the types they bind.
 pub struct Port {
     pub mention: MentionState,
+    pub when: DateTimeState,
     pub names: Vec<TextEdit>,
     pub values: Vec<TextEdit>,
     pub zone: ZoneState,
@@ -34,6 +36,7 @@ impl Default for Port {
         let edits = |list: &[&str]| list.iter().map(|s| TextEdit::new(*s)).collect();
         Self {
             mention: MentionState::default(),
+            when: DateTimeState::new(parse("2026-12-02 09:30").unwrap_or_default(), "UTC"),
             names: edits(&["API_KEY", "REGION", "API_KEY"]),
             values: edits(&["sk-live", "eu-west-1", "sk-test"]),
             zone: ZoneState::default(),

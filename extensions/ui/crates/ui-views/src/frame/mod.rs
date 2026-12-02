@@ -28,14 +28,14 @@ mod drawer;
 mod edit_strings;
 mod header;
 mod header_extras;
-mod header_strings;
 mod intent_ids;
 mod layers;
 mod layers_view;
 mod layout;
+#[cfg(test)]
+mod locale_tests;
 mod menubar;
 mod menubar_items;
-mod menubar_strings;
 mod menubar_view;
 mod nav_strings;
 mod open_sessions;
@@ -61,8 +61,10 @@ pub use account_menu::{AccountMenu, MenuAccess};
 pub use app_menu::AppMenu;
 pub use changes::{ChangedFile, details_panel_with};
 pub use chords::{frame_key, frame_key_with, page_key};
-pub use commands::{FrameCommand, frame_commands, palette_entries};
-pub use destination_keys::{DestinationKey, destination_entries, destination_keys};
+pub use commands::{FrameCommand, frame_commands, palette_entries, palette_entries_in};
+pub use destination_keys::{
+    DestinationKey, destination_entries, destination_entries_in, destination_keys,
+};
 pub use details::{DetailFacts, details_panel};
 pub use diff_page::{DiffHost, DiffPage, DiffRow, MAX_LINES, diff_page};
 pub use drawer::DrawerAccess;
@@ -76,20 +78,21 @@ pub use menubar::{
 };
 pub use menubar_view::{MenuBarAccess, WindowMenuBar};
 pub use open_sessions::{Landing, OpenSessions};
-pub use rename::rename_dialog;
-pub use revert::{revert_dialog, reverted_strip};
+pub use rename::{rename_dialog, rename_dialog_in};
+pub use revert::{revert_dialog, revert_dialog_in, reverted_strip, reverted_strip_in};
 pub use session_menu::{
-    MenuPlace, SessionMenu, SessionMenuAccess, SessionMenuAction, delete_dialog,
+    MenuPlace, SessionMenu, SessionMenuAccess, SessionMenuAction, delete_dialog, delete_dialog_in,
 };
 pub use sidebar::{
     Destination, ListExtras, MoreRows, OpenMenu, OpenSession, SidebarParts, admission_reason,
-    availability_reason, sidebar, sidebar_layered, sidebar_with,
+    admission_reason_in, availability_reason, availability_reason_in, sidebar, sidebar_layered,
+    sidebar_with,
 };
 pub use status_bar::{UpdateBar, titlebar_updating};
 pub use systemprompt_ui_components::size_class::SizeClass;
 pub use titlebar::{BarExtras, TitleBarStatus, title_bar_height, titlebar, titlebar_with};
 pub use update::{StatusMark, UpdateLine, UpdateView};
-pub use whats_new::{WhatsNew, WhatsNewHost, whats_new_dialog};
+pub use whats_new::{WhatsNew, WhatsNewHost, whats_new_dialog, whats_new_dialog_in};
 
 pub(crate) use account_menu::account_with_menu;
 pub(crate) use badge::badge;

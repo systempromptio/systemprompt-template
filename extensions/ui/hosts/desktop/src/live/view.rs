@@ -1,11 +1,7 @@
-//! The live window, composed only of the theming session's views:
+//! The live window, composed only of the theming session's views.
 //!
-//! the sign-in gate over the frame until an account is signed in, then the
-//! shell (`shell`: the sidebar, the conversation and the working pane as three
-//! columns at Regular and Wide, the drawer and the pushed pane at Compact), and
-//! the model picker, the palette and the dialogs over all of it.
-//!
-//! The host builds their models; it draws nothing of its own.
+//! The sign-in gate over the frame, then the shell (`shell`), with the model
+//! picker, the palette and the dialogs over it; the host draws nothing itself.
 
 use chrono::{Local, NaiveDate, TimeZone, Utc};
 use systemprompt_harness::client::screen::frame::{FrameModel, Route};
@@ -30,9 +26,8 @@ use super::intents::{self, P_HOST};
 use super::shell::{self, Shell};
 use super::{LiveApp, destinations, drive, gate, palette, projects, work};
 
-// Why: the height of the bar the view draws as the window's own, which
-// `main` hands the platform layer, so the system draws its caption buttons
-// over that one row and no caption of its own above it (NF-23).
+// Why: the bar's height, which `main` hands the platform layer so the system
+// draws its caption buttons over that one row and no caption above it (NF-23).
 #[must_use]
 #[expect(clippy::unnecessary_wraps, reason = "a hook signature")]
 pub fn title_bar(theme: &'static UiTheme) -> Option<f32> {
@@ -42,8 +37,8 @@ pub fn title_bar(theme: &'static UiTheme) -> Option<f32> {
 const SEARCH: &str = "Search sessions";
 const SEARCH_HINT: &str = "Search";
 
-// Why: the views take plain lenses; named functions tie each borrow to the
-// state it comes from.
+// Why: the views take plain lenses; named functions tie each borrow to its
+// state.
 const fn address(s: &mut LiveApp) -> &mut TextEdit {
     &mut s.address
 }
@@ -92,8 +87,7 @@ impl LiveApp {
         )
     }
 
-    // Why: the active instance as core's governance model words it: its
-    // name and its sync line, for the sidebar's foot (NF-27).
+    // Why: the active instance's name and sync line for the sidebar (NF-27).
     #[must_use]
     pub fn active_instance(&self) -> Option<InstanceModel> {
         instances(Inputs {
@@ -132,8 +126,7 @@ impl LiveApp {
         listed
     }
 
-    // Why: the list the open picker shows: the recent folders for the
-    // project switcher, else the models.
+    // Why: the open picker's list: recent folders for the switcher, else models.
     #[must_use]
     pub fn picker_list(&self) -> PickerList {
         match self.picker.kind() {
@@ -195,6 +188,7 @@ pub fn view(app: &LiveApp, cx: &mut Cx<LiveApp>) -> El {
     // the command palette and the working pane's toggle; elsewhere it is
     // left out, with its chord and palette entry (N13).
     let status = TitleBarStatus {
+        locale: app.locale,
         instance: active.as_ref().map(|row| &row.name),
         sync: Some(active.as_ref().map_or(SyncLine::SignedOut, |row| row.sync)),
         status_open: false,
@@ -263,15 +257,15 @@ pub fn view(app: &LiveApp, cx: &mut Cx<LiveApp>) -> El {
             super::menubar::key(app, ev)
                 || app.escape_status_flyout(&ev.key)
                 || destinations::page_key(app, ev)
+                || super::platform_requests::escape(app, ev)
         })
         .child(frame(t, &model, size, parts, events))
         .children(picker(t, &app.picker, pick, P_HOST))
         .children(layer)
 }
 
-// Why: what every shell shares: the sign-in gate over it, the drawers' states,
-// motion, the safe area and the caption. `edges` is the window's width and what
-// its own buttons take at the trailing edge.
+// Why: what every shell shares: the sign-in gate, the drawers, motion, the safe
+// area and the caption; `edges` is the width and the trailing buttons' share.
 fn finish(
     app: &LiveApp,
     cx: &Cx<LiveApp>,
@@ -284,6 +278,7 @@ fn finish(
     let known = gate::known(&app.accounts);
     if let Some(g) = &app.gate {
         let signin = SignInModel {
+            locale: app.locale,
             stage: g.stage.clone(),
             address: &app.address,
             default_instance: app.default_instance.as_deref(),

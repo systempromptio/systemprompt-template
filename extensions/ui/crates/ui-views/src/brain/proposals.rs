@@ -10,6 +10,7 @@
 use systemprompt_screens::brain::{Decision, DecisionOutcome};
 use systemprompt_ui_components::icon_button::{IconButtonKind, IconButtonProps};
 use systemprompt_ui_components::layout::hairline;
+use systemprompt_ui_components::locale::{Catalogue, Locale};
 use systemprompt_ui_components::notice::{Callout, CalloutTone};
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::Tokens;
@@ -21,6 +22,7 @@ use systemprompt_ui_components::typography;
 
 use super::bindings::{ACCEPT_KEY, REJECT_KEY};
 use super::model::{MemoryProposal, ProposalQueue};
+use super::strings::BrainWords as W;
 use super::{BrainIntent, Dispatch, strings};
 use crate::drive::{ago_words, touch_target};
 use crate::transcript::{RowRef, explain};
@@ -46,13 +48,13 @@ pub fn proposal_key(id: &str) -> String {
 pub(super) fn queue<S: 'static>(
     t: &Tokens,
     queue: &ProposalQueue,
-    size: SizeClass,
+    (size, locale): (SizeClass, Locale),
     send: Dispatch<S>,
 ) -> Option<El> {
     let cards = queue.cards.ready().filter(|cards| !cards.is_empty())?;
     let s = &t.layout.space;
-    let count = strings::pending(cards.len());
-    let head = typography::section_title(t, size, strings::PROPOSALS)
+    let count = strings::pending(locale, cards.len());
+    let head = typography::section_title(t, size, W::Proposals.text(locale))
         .key("queue-head")
         .level(2);
     let list = col()
@@ -61,18 +63,23 @@ pub(super) fn queue<S: 'static>(
         .label(count.clone())
         .w_full()
         .focus_group()
-        .children(cards.iter().map(|card| one(t, queue, card, size, send)));
+        .children(
+            cards
+                .iter()
+                .map(|card| one(t, queue, card, (size, locale), send)),
+        );
     let result = queue.outcome.as_ref().map(|(_, outcome)| match outcome {
-        DecisionOutcome::Done(decision) => strings::decided(*decision).to_owned(),
-        DecisionOutcome::Failed(_, failure) => {
-            explain(strings::failure(*failure), strings::NEXT_REFUSED)
-        },
+        DecisionOutcome::Done(decision) => strings::decided(locale, *decision).to_owned(),
+        DecisionOutcome::Failed(_, failure) => explain(
+            strings::failure(locale, *failure),
+            W::NextRefused.text(locale),
+        ),
     });
     Some(
         col()
             .key(QUEUE_KEY)
             .role("region")
-            .label(strings::PROPOSALS)
+            .label(W::Proposals.text(locale))
             .description(count)
             .w_full()
             .gap(s.xs)
@@ -92,7 +99,7 @@ fn one<S: 'static>(
     t: &Tokens,
     queue: &ProposalQueue,
     card: &MemoryProposal,
-    size: SizeClass,
+    (size, locale): (SizeClass, Locale),
     send: Dispatch<S>,
 ) -> El {
     let s = &t.layout.space;
@@ -112,7 +119,7 @@ fn one<S: 'static>(
             typography::meta(
                 t,
                 size,
-                strings::from(&card.source, &ago_words(card.when.ago_ms)),
+                strings::from(locale, &card.source, &ago_words(locale, card.when.ago_ms)),
             )
             .wrap()
             .a11y_hidden(),
@@ -122,16 +129,17 @@ fn one<S: 'static>(
             Callout::new(
                 "refused",
                 CalloutTone::Danger,
-                strings::REFUSED_TITLE,
-                strings::failure(failure),
+                W::RefusedTitle.text(locale),
+                strings::failure(locale, failure),
             )
-            .next_step(strings::NEXT_REFUSED)
+            .next_step(W::NextRefused.text(locale))
             .size_class(size)
             .build(t),
         );
     }
     if let Some(decision) = pending {
-        body = body.child(typography::meta(t, size, strings::deciding(decision)).a11y_hidden());
+        body = body
+            .child(typography::meta(t, size, strings::deciding(locale, decision)).a11y_hidden());
     }
     let id = card.id.clone();
     let held = pending.is_some();
@@ -142,10 +150,10 @@ fn one<S: 'static>(
         .gap(s.sm)
         .border_sides([s.none, s.none, hairline(t), s.none], t.kit.c.border_muted)
         .child(body)
-        .child(actions(t, &card.id, pending, size, send))
+        .child(actions(t, &card.id, pending, (size, locale), send))
         .role("listitem")
-        .label(strings::named(&card.kind, &card.remember))
-        .description(strings::from(&card.source, &card.when.absolute))
+        .label(strings::named(locale, &card.kind, &card.remember))
+        .description(strings::from(locale, &card.source, &card.when.absolute))
         .busy(held)
         .focusable(true)
         .focus_ring(
@@ -178,7 +186,7 @@ fn actions<S: 'static>(
     t: &Tokens,
     id: &RowRef,
     pending: Option<Decision>,
-    size: SizeClass,
+    (size, locale): (SizeClass, Locale),
     send: Dispatch<S>,
 ) -> El {
     let button = |decision: Decision, glyph: &'static Icon, keys: &'static str| {
@@ -187,7 +195,7 @@ fn actions<S: 'static>(
         IconButtonProps::new(
             format!("{}-{}", proposal_key(id.as_str()), keys.to_lowercase()),
             glyph,
-            strings::decision(decision),
+            strings::decision(locale, decision),
         )
         .kind(IconButtonKind::Ghost)
         .shortcut(keys)

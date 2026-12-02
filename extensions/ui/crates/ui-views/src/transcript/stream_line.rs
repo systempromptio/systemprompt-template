@@ -13,7 +13,10 @@ use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, LiveRegion, col};
 
 use super::state::Load;
-use super::{Dispatch, TranscriptIntent, strings};
+use super::strings::{self, TranscriptWords as W, explain};
+use super::{Dispatch, TranscriptIntent};
+use systemprompt_ui_components::locale::{Catalogue, Locale};
+
 use crate::governance::muted_line;
 
 fn column(t: &Tokens, key: &str, line: El) -> El {
@@ -26,41 +29,40 @@ fn column(t: &Tokens, key: &str, line: El) -> El {
 
 pub(super) fn strip<S: 'static>(
     t: &Tokens,
-    load: &Load,
+    (l, load): (Locale, &Load),
     size: SizeClass,
     send: Dispatch<S>,
 ) -> Option<El> {
     let line = match load {
         Load::Reconnecting { attempt } => {
-            let words = strings::reconnecting(*attempt);
+            let words = strings::reconnecting(l, *attempt);
             muted_line(t, "stream-reconnecting", &words, size)
                 .busy(true)
                 .live_region(LiveRegion::Polite)
         },
-        Load::Paused => muted_line(t, "stream-paused", strings::PAUSED, size),
-        Load::Interrupted { cause } => InlineNotice::new(
-            "stream-failed",
-            strings::explain(cause, strings::NEXT_STREAM),
-        )
-        .size_class(size)
-        .action(strings::RETRY_LOAD, move |state: &mut S| {
-            send(state, TranscriptIntent::RetryLoad);
-        })
-        .build(t)
-        .live_region(LiveRegion::Assertive),
+        Load::Paused => muted_line(t, "stream-paused", W::Paused.text(l), size),
+        Load::Interrupted { cause } => {
+            InlineNotice::new("stream-failed", explain(cause, W::NextStream.text(l)))
+                .size_class(size)
+                .action(W::RetryLoad.text(l), move |state: &mut S| {
+                    send(state, TranscriptIntent::RetryLoad);
+                })
+                .build(t)
+                .live_region(LiveRegion::Assertive)
+        },
         _ => return None,
     };
     Some(column(t, "transcript-stream-column", line))
 }
 
-pub(super) fn refused(t: &Tokens, cause: &str, size: SizeClass) -> El {
+pub(super) fn refused(t: &Tokens, (l, cause): (Locale, &str), size: SizeClass) -> El {
     let callout = Callout::new(
         "transcript-refused",
         CalloutTone::Info,
-        strings::REFUSED_OPEN,
+        W::RefusedOpen.text(l),
         cause.to_owned(),
     )
-    .next_step(strings::NEXT_REFUSED)
+    .next_step(W::NextRefused.text(l))
     .size_class(size)
     .build(t)
     .live_region(LiveRegion::Polite);
@@ -73,8 +75,8 @@ pub(super) fn refused(t: &Tokens, cause: &str, size: SizeClass) -> El {
         .child(callout)
 }
 
-pub(super) fn offline(t: &Tokens, size: SizeClass) -> El {
-    let words = strings::explain(strings::OFFLINE_TITLE, strings::OFFLINE);
+pub(super) fn offline(t: &Tokens, l: Locale, size: SizeClass) -> El {
+    let words = explain(W::OfflineTitle.text(l), W::Offline.text(l));
     col()
         .key("transcript-offline")
         .w_full()

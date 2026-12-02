@@ -120,6 +120,7 @@ fn what_is_saved_reads_back_whole_and_leaves_no_temporary_file() {
         recent_projects: Vec::new(),
         tabs: vec![session(1).as_str().to_owned()],
         scheme: super::super::prefs::SavedScheme::Dark,
+        language: Some("nl".to_owned()),
         work: Some(WorkRestore {
             pane_open: true,
             pane_width: 520.0,

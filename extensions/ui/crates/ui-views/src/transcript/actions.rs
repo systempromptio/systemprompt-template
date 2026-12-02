@@ -9,24 +9,23 @@ use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, row};
 use systemprompt_ui_components::theme::rune_kit::glyphs;
 
-use super::{Dispatch, RowRef, TranscriptIntent, strings};
-use crate::look;
+use super::strings::TranscriptWords as W;
+use super::{Dispatch, RowRef, TranscriptIntent};
+use systemprompt_ui_components::locale::{Catalogue, Locale};
 
-// Why: transcript/strings.rs is at its line ceiling, so this one word sits
-// beside the action that shows it.
-const REVERT_TO_HERE: &str = "Revert to here";
+use crate::look;
 
 pub(super) fn message_actions<S: 'static>(
     t: &Tokens,
-    key: &str,
+    (l, key): (Locale, &str),
     (copied, revertible): (bool, bool),
     send: Dispatch<S>,
 ) -> El {
     let target = RowRef(key.to_owned());
     let (glyph, label) = if copied {
-        (&glyphs::CHECK, strings::COPIED)
+        (&glyphs::CHECK, W::Copied.text(l))
     } else {
-        (&glyphs::COPY, strings::COPY)
+        (&glyphs::COPY, W::Copy.text(l))
     };
     let copy_target = target.clone();
     let button = IconButtonProps::new(format!("copy-{key}"), glyph, label)
@@ -39,13 +38,13 @@ pub(super) fn message_actions<S: 'static>(
     let bar = row()
         .key("message-actions")
         .role("toolbar")
-        .label(strings::MESSAGE_ACTIONS)
+        .label(W::MessageActions.text(l))
         .gap(t.layout.space.xxs)
         .center_y()
         .child(look::tip(button, label, None));
     let bar = if revertible {
         bar.child(
-            ButtonProps::new(format!("revert-{key}"), REVERT_TO_HERE)
+            ButtonProps::new(format!("revert-{key}"), W::RevertToHere.text(l))
                 .kind(ButtonKind::Ghost)
                 .size(ButtonSize::Small)
                 .view(t, move |state: &mut S| {

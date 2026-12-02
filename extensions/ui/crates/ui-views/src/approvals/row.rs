@@ -7,8 +7,10 @@ use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, col, row};
 use systemprompt_ui_components::typography;
 
+use systemprompt_ui_components::locale::Locale;
+
 use super::{ApprovalsIntent, Dispatch, RecentApproval, WaitingApproval, strings};
-use crate::governance::{ago_words, two_line_height};
+use crate::governance::{ago_in, two_line_height};
 use crate::transcript::RowRef;
 
 // Why: what a row shows, read once from either kind of request.
@@ -80,7 +82,7 @@ fn line<S: 'static>(t: &Tokens, lines: Lines<'_>, size: SizeClass, send: Dispatc
 pub(super) fn waiting_row<S: 'static>(
     t: &Tokens,
     request: &WaitingApproval,
-    size: SizeClass,
+    (size, l): (SizeClass, Locale),
     send: Dispatch<S>,
 ) -> El {
     let lines = Lines {
@@ -88,8 +90,8 @@ pub(super) fn waiting_row<S: 'static>(
         call: &request.call,
         title: &request.tool,
         subject: &request.summary,
-        meta: strings::lapses(request.lapses_in_ms),
-        label: strings::waiting_label(&request.tool, &request.agent),
+        meta: strings::lapses(l, request.lapses_in_ms),
+        label: strings::waiting_label(l, &request.tool, &request.agent),
     };
     line(t, lines, size, send)
 }
@@ -97,16 +99,16 @@ pub(super) fn waiting_row<S: 'static>(
 pub(super) fn recent_row<S: 'static>(
     t: &Tokens,
     decided: &RecentApproval,
-    size: SizeClass,
+    (size, l): (SizeClass, Locale),
     send: Dispatch<S>,
 ) -> El {
-    let outcome = strings::outcome(decided.outcome);
+    let outcome = strings::outcome(l, decided.outcome);
     let lines = Lines {
         key: format!("decided-{}", decided.call.as_str()),
         call: &decided.call,
         title: &decided.tool,
         subject: &decided.summary,
-        meta: format!("{outcome}, {}", ago_words(decided.ago)),
+        meta: format!("{outcome}, {}", ago_in(l, decided.ago)),
         label: format!("{}, {outcome}", decided.tool),
     };
     line(t, lines, size, send)

@@ -6,4 +6,5 @@ mod pickers_composer;
 #[path = "dp/pickers_groups.rs"]
 mod pickers_groups;
 mod pickers_keys;
+mod pickers_locale;
 mod pickers_states;

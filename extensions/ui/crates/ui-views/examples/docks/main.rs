@@ -135,6 +135,7 @@ fn view(state: &DocksDemo, cx: &mut Cx<DocksDemo>) -> El {
     };
     let instance = InstanceName::Label("Production".to_owned());
     let status = TitleBarStatus {
+        locale: systemprompt_ui_views::components::locale::Locale::En,
         instance: Some(&instance),
         sync: Some(f.sync),
         status_open: false,
@@ -166,6 +167,7 @@ fn view(state: &DocksDemo, cx: &mut Cx<DocksDemo>) -> El {
     };
     let safe = cx.safe_area();
     let head = HeaderParts {
+        locale: systemprompt_ui_views::components::locale::Locale::En,
         state: f.header.as_ref().unwrap_or(&HeaderState::Loading),
         session: &f.ids[0],
     };

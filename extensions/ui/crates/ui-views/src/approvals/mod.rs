@@ -11,14 +11,17 @@
 //! place (`crate::docks::slot_view`).
 
 mod bindings;
+#[cfg(test)]
+mod locale_tests;
 mod row;
 mod strings;
 mod view;
 
-pub use bindings::approvals_bindings;
+pub use bindings::{approvals_bindings, approvals_bindings_in};
 pub use view::{APPROVALS_HEADING, APPROVALS_KEY, approvals};
 
 use systemprompt_screens::governance::Ago;
+use systemprompt_ui_components::locale::Locale;
 
 use crate::governance::PageLoad;
 use crate::transcript::{ApprovalDecision, RowRef};
@@ -54,11 +57,13 @@ pub struct RecentApproval {
 
 /// The page's model. `waiting` is drawn most urgent first whatever its
 /// order; `recent` is drawn in its order, newest first as the host reads it.
+/// `locale` is the language the page speaks.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct ApprovalsModel {
     pub load: PageLoad,
     pub waiting: Vec<WaitingApproval>,
     pub recent: Vec<RecentApproval>,
+    pub locale: Locale,
 }
 
 /// What a press on the approvals page asks the host to do.

@@ -7,12 +7,14 @@
 //! band across the top is the window's caption: it moves the window and keeps
 //! clear of the system's caption buttons.
 
+use super::strings::SignInWords as W;
+use systemprompt_ui_components::locale::Catalogue;
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, col, el, row};
 
 use super::view::SIGNIN_KEY;
-use super::{SignInModel, brand, strings};
+use super::{SignInModel, brand};
 use crate::frame::title_bar_height;
 
 pub const COLUMN_KEY: &str = "signin-column";
@@ -118,11 +120,16 @@ pub(super) fn split(
     row()
         .key(SIGNIN_KEY)
         .role("main")
-        .label(strings::FLOW)
+        .label(W::Flow.text(model.locale))
         .w_full()
         .h_full()
         .fill(t.kit.c.bg_base)
-        .child(brand::panel(t, size, model.insets.reduced_motion))
+        .child(brand::panel(
+            t,
+            size,
+            model.insets.reduced_motion,
+            model.locale,
+        ))
         .child(form)
         .child(caption(t, model.insets.caption_trailing))
 }

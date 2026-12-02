@@ -315,6 +315,7 @@ pub(crate) const fn window(size: SizeClass) -> f32 {
 pub(crate) fn status(host: &Host) -> TitleBarStatus<'_> {
     let o = host.offers;
     TitleBarStatus {
+        locale: systemprompt_ui_views::components::locale::Locale::En,
         instance: o.instance.then_some(&host.instance),
         sync: o.status.then_some(host.sync),
         status_open: false,
@@ -329,6 +330,7 @@ pub(crate) fn status(host: &Host) -> TitleBarStatus<'_> {
 fn open_header(host: &Host) -> Option<El> {
     let (i, state) = (host.selected?, host.header.as_ref()?);
     let head = HeaderParts {
+        locale: systemprompt_ui_views::components::locale::Locale::En,
         state,
         session: &host.ids[i],
     };
@@ -384,6 +386,7 @@ pub(crate) fn sidebar_view(host: &Host, _: &mut Cx<Host>) -> El {
 pub(crate) fn header_view(host: &Host, _: &mut Cx<Host>) -> El {
     let state = host.header.clone().unwrap_or(HeaderState::Loading);
     let parts = HeaderParts {
+        locale: systemprompt_ui_views::components::locale::Locale::En,
         state: &state,
         session: &host.ids[host.selected.unwrap_or(0)],
     };

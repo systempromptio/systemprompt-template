@@ -221,6 +221,24 @@ uuid = { version = "1", features = ["v4"] }
 # already brings wgpu 30 with its backends, so no feature is added here.
 wgpu = { version = "30", default-features = false }
 
+# DynWork port. Why: the dates every scheduled job shows in its own zone.
+chrono-tz = { version = "0.10", default-features = false, features = ["std"] }
+# Why: the schedule editor parses standard five-field cron patterns and walks
+# their next runs in a time zone (croner, not cron, which wants a seconds field).
+croner = "5"
+# Why: the pairing QR is drawn as modules by the views, so no image renderer.
+qrcode = { version = "0.15", default-features = false }
+# Why: the desktop file preview renders PDF pages through the system Pdfium.
+pdfium-render = "0.9"
+# Why: the desktop app's embedded web panes; behind the host's `webview` feature.
+wry = { version = "0.58", default-features = false, features = ["os-webview"] }
+# Why: the shared documents' CRDT, for a later phase.
+loro = "1"
+# Why: the spreadsheet engine (the library, not the xlsx wrapper), for a later phase.
+ironcalc_base = "0.9"
+# Why: the Noise channel for device pairing, for a later phase.
+snow = "0.10"
+
 rune = { git = "https://github.com/anomalyco/rune", rev = "7b4354bbbab514357c23e9eee29f9aa67cadac09" }
 rune-kit = { git = "https://github.com/anomalyco/rune", rev = "7b4354bbbab514357c23e9eee29f9aa67cadac09" }
 rune-fx = { git = "https://github.com/anomalyco/rune", rev = "7b4354bbbab514357c23e9eee29f9aa67cadac09" }

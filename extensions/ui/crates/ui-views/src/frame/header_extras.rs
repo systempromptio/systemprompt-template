@@ -4,6 +4,7 @@
 
 use systemprompt_screens::session_header::HeaderState;
 use systemprompt_screens::transcript::{TodoLine, TodoProgress};
+use systemprompt_ui_components::locale::Locale;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, row, text};
 use systemprompt_ui_components::typography::TextRole;
@@ -30,7 +31,12 @@ impl<S> Copy for HeaderExtras<'_, S> {}
 
 // Why: a cancelled item is out of the plan, so it counts toward
 // neither side of "n of m".
-fn todo_progress_line(t: &Tokens, todos: &[TodoLine], size: SizeClass) -> Option<El> {
+fn todo_progress_line(
+    t: &Tokens,
+    todos: &[TodoLine],
+    size: SizeClass,
+    locale: Locale,
+) -> Option<El> {
     let planned = todos
         .iter()
         .filter(|l| l.status != TodoProgress::Cancelled)
@@ -42,14 +48,14 @@ fn todo_progress_line(t: &Tokens, todos: &[TodoLine], size: SizeClass) -> Option
         .iter()
         .filter(|l| l.status == TodoProgress::Completed)
         .count();
-    let count = strings::todo_progress(done, planned);
+    let count = strings::todo_progress(locale, done, planned);
     let current = todos
         .iter()
         .find(|l| l.status == TodoProgress::InProgress)
         .map(|l| l.content.clone());
     let label = current
         .as_ref()
-        .map_or_else(|| count.clone(), |item| format!("{count}, {item}"));
+        .map_or_else(|| count.clone(), |item| strings::pair(locale, &count, item));
     let s = &t.layout.space;
     let muted = t.kit.c.text_muted;
     let mut line = row()
@@ -97,15 +103,16 @@ pub fn session_header_with<S: 'static>(
     if !matches!(parts.state, HeaderState::Ready(_)) {
         return line;
     }
-    let mut line = line.children(todo_progress_line(t, extras.todos, size));
+    let mut line = line.children(todo_progress_line(t, extras.todos, size, parts.locale));
     if let Some(menu) = extras.menu {
         let key = MenuPlace::Header.key(parts.session);
-        let trigger = menu_trigger(t, &key, menu, size, false);
+        let trigger = menu_trigger(t, &key, menu, size, (false, parts.locale));
         let at = MenuAt {
             place: MenuPlace::Header,
             id: parts.session,
             trigger,
             lead: Vec::new(),
+            locale: parts.locale,
         };
         line = line.child(session_menu_at(t, at, menu, send, layer));
     }

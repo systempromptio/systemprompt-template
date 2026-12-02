@@ -8,6 +8,7 @@
 use std::borrow::Cow;
 use std::rc::Rc;
 
+use systemprompt_ui_components::locale::{Catalogue, Locale};
 use systemprompt_ui_components::notice::{Callout, CalloutTone, InlineNotice};
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::skeleton::Skeleton;
@@ -17,7 +18,8 @@ use systemprompt_ui_components::theme::rune_kit::{ScrollBar, ScrollBarStyle};
 use systemprompt_ui_components::typography::TextRole;
 
 use super::row::{activate, header, line_height, option_key, option_row};
-use super::{PickerHost, PickerIntent, PickerItem, PickerKind, PickerList, Ranked, strings};
+use super::strings::{self, PickWords};
+use super::{PickerHost, PickerIntent, PickerItem, PickerKind, PickerList, Ranked};
 use crate::transcript::{RowRef, explain};
 
 // Why: how many lines show before the list scrolls, the palette's nine.
@@ -30,6 +32,7 @@ pub(crate) struct PickerCtx<S> {
     pub size: SizeClass,
     pub modal: bool,
     pub host: PickerHost<S>,
+    pub locale: Locale,
 }
 
 // Why: a choice closes the picker, hands the host the item, and returns
@@ -50,7 +53,7 @@ pub(crate) fn loading<S>(ctx: &PickerCtx<S>) -> El {
     col()
         .key(format!("{}-loading", ctx.key))
         .role("status")
-        .label(strings::loading(ctx.kind))
+        .label(strings::loading(ctx.locale, ctx.kind))
         .busy(true)
         .w_full()
         .h(h * VISIBLE as f32)
@@ -67,7 +70,7 @@ pub(crate) fn loading<S>(ctx: &PickerCtx<S>) -> El {
                     col().grow(share).child(
                         Skeleton::new(
                             format!("{}-skeleton-{i}", ctx.key),
-                            strings::loading(ctx.kind),
+                            strings::loading(ctx.locale, ctx.kind),
                         )
                         .over(systemprompt_ui_components::surface::fill(
                             t,
@@ -92,26 +95,27 @@ const SHORT: f32 = 0.67;
 pub(crate) fn problem<S: 'static>(ctx: &PickerCtx<S>, list: &PickerList) -> El {
     let t = &*ctx.t;
     let send = ctx.host.send;
+    let l = ctx.locale;
     let key = format!("{}-problem", ctx.key);
     let el = if let PickerList::Refused { cause } = list {
         Callout::new(
             key,
             CalloutTone::Warning,
-            strings::POLICY_TITLE,
+            PickWords::PolicyTitle.text(l),
             cause.clone(),
         )
-        .next_step(strings::NEXT_POLICY)
+        .next_step(PickWords::NextPolicy.text(l))
         .size_class(ctx.size)
         .build(t)
     } else {
         let words = match list {
-            PickerList::Offline => strings::OFFLINE.to_owned(),
-            PickerList::Failed { cause } => explain(cause, strings::NEXT_LOAD),
-            _ => strings::LIST_FAILED.to_owned(),
+            PickerList::Offline => PickWords::Offline.text(l).to_owned(),
+            PickerList::Failed { cause } => explain(cause, PickWords::NextLoad.text(l)),
+            _ => PickWords::ListFailed.text(l).to_owned(),
         };
         InlineNotice::new(key, words)
             .size_class(ctx.size)
-            .action(strings::RETRY, move |s: &mut S| {
+            .action(PickWords::Retry.text(l), move |s: &mut S| {
                 send(s, PickerIntent::Retry);
             })
             .build(t)
@@ -128,10 +132,9 @@ pub(crate) fn empty<S>(ctx: &PickerCtx<S>, query: &str) -> El {
     // Why: one muted line; an empty list names where to fill it, an empty
     // search only that nothing matched.
     let title = if query.trim().is_empty() {
-        let (title, next) = strings::empty(ctx.kind);
-        format!("{title}. {next}")
+        strings::empty(ctx.locale, ctx.kind)
     } else {
-        strings::no_match(query)
+        strings::no_match(ctx.locale, query)
     };
     text(title.clone())
         .key(format!("{}-empty", ctx.key))
@@ -173,12 +176,12 @@ pub(crate) fn list<S: 'static>(
     let lines = Rc::new(lines);
     let (keys_of, key_items, key_name) = (Rc::clone(&lines), Rc::clone(&items), ctx.key.clone());
     let (host, size, name) = (ctx.host, ctx.size, ctx.key.clone());
-    let modal = ctx.modal;
+    let (modal, lang) = (ctx.modal, ctx.locale);
     let row_t = Rc::clone(&t);
     let rows = col()
         .key(format!("{}-rows", ctx.key))
         .role("listbox")
-        .label(strings::name(ctx.kind))
+        .label(strings::name(ctx.locale, ctx.kind))
         .w_full()
         .growth(crate::look::still_growth(&t))
         .virtual_rows(
@@ -199,7 +202,7 @@ pub(crate) fn list<S: 'static>(
                     let at = positions[i].unwrap_or_default();
                     let id = entry.id.clone();
                     {
-                        let r = option_row(&row_t, entry, matched, size, modal);
+                        let r = option_row((&row_t, lang), entry, matched, size, modal);
                         if at == active { activate(&row_t, r) } else { r }
                     }
                     .key(option_key(&name, &entry.id))

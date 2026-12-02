@@ -6,6 +6,7 @@
 
 use systemprompt_screens::phase::Phase;
 use systemprompt_screens::sign_in::{SignInFaultKind, SignInStepKind, SignInView};
+use systemprompt_ui_components::locale::Locale;
 use systemprompt_ui_components::theme::rune::TextEdit;
 
 use super::stages::{PairingFault, PairingStep, SignInPath, SignOutNotice, SyncHold};
@@ -138,9 +139,11 @@ pub struct KnownInstance {
     pub host: String,
 }
 
-/// Everything the flow draws from: the stage, the address field the host
-/// owns, the brand's default instance if it has one, the instances it
-/// knows and the insets the primary action clears.
+/// Everything the flow draws from.
+///
+/// The stage, the address field the host owns, the brand's default instance if
+/// it has one, the instances it knows, the insets the primary action clears and
+/// the language it speaks.
 #[derive(Debug)]
 pub struct SignInModel<'a> {
     pub stage: SignInStage,
@@ -148,6 +151,7 @@ pub struct SignInModel<'a> {
     pub default_instance: Option<&'a str>,
     pub known: &'a [KnownInstance],
     pub insets: Insets,
+    pub locale: Locale,
 }
 
 fn instance_name(view: &SignInView) -> String {

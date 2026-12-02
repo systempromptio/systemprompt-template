@@ -143,6 +143,7 @@ impl LiveApp {
         let saving: Vec<&str> = LAYOUT_KEYS
             .into_iter()
             .chain(LOOK_KEYS)
+            .chain([systemprompt_ui_views::settings::LANGUAGE_KEY])
             .filter(|key| self.settings.saves.get(key) == SaveState::Saving)
             .collect();
         match result {

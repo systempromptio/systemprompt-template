@@ -7,6 +7,7 @@
 use systemprompt_screens::governance::Ago;
 use systemprompt_screens::sidebar::DayBucket;
 use systemprompt_screens::store::SessionId;
+use systemprompt_ui_components::locale::Locale;
 
 use crate::governance::PageLoad;
 use crate::transcript::RowRef;
@@ -77,7 +78,8 @@ pub enum NotificationOpening {
 ///
 /// `marks` names the rows whose mark is not settled, `action_failed` the cause
 /// of the last mark the instance refused, `push` the banner (none where the
-/// host has no push) and `opening` a notification being opened by its id.
+/// host has no push) and `opening` a notification being opened by its id;
+/// `locale` is the language the page speaks.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct InboxModel {
     pub load: PageLoad,
@@ -89,6 +91,7 @@ pub struct InboxModel {
     pub action_failed: Option<String>,
     pub push: Option<PushBanner>,
     pub opening: Option<NotificationOpening>,
+    pub locale: Locale,
 }
 
 impl InboxModel {

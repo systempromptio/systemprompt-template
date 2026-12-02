@@ -6,10 +6,14 @@
 //! key that acts on the focused control, as the frame's row intents are.
 //! The intent-coverage gate reads the `chord(` and `palette(` lines.
 
+use systemprompt_ui_components::locale::Locale;
 use systemprompt_ui_components::palette::PaletteEntry;
 
-use super::super::{FrameCommand, strings as frame_strings};
-use super::{PANE_CHORD, SIDEBAR_CHORD, WorkIntent, strings};
+use super::super::FrameCommand;
+use super::super::commands::Said;
+use super::super::strings::FrameWords as FW;
+use super::strings::WorkWords as WW;
+use super::{PANE_CHORD, SIDEBAR_CHORD, WorkIntent};
 
 // Why: each line names its intent as `WorkIntent::Variant` so the gate can
 // read it, and the macro takes the variant's name as the command id.
@@ -18,26 +22,26 @@ macro_rules! commands {
         &[$(commands!(@entry $kind, $variant, $label, $group $(, $key)?)),*]
     };
     (@entry chord, $variant:ident, $label:expr, $group:expr, $key:expr) => {
-        FrameCommand { id: stringify!($variant), label: $label, group: $group, keybind: Some($key) }
+        FrameCommand { id: stringify!($variant), label: $label.english(), group: $group.english(), keybind: Some($key), said: [$label, $group] }
     };
     (@entry palette, $variant:ident, $label:expr, $group:expr) => {
-        FrameCommand { id: stringify!($variant), label: $label, group: $group, keybind: None }
+        FrameCommand { id: stringify!($variant), label: $label.english(), group: $group.english(), keybind: None, said: [$label, $group] }
     };
 }
 
 #[rustfmt::skip]
 const COMMANDS: &[FrameCommand] = commands![
-    chord(WorkIntent::ToggleSidebar, frame_strings::CMD_TOGGLE_SIDEBAR, frame_strings::GROUP_VIEW, SIDEBAR_CHORD),
-    chord(WorkIntent::TogglePane, strings::CMD_TOGGLE_PANE, frame_strings::GROUP_VIEW, PANE_CHORD),
-    chord(WorkIntent::ResizeSidebar, strings::RESIZE_SIDEBAR, frame_strings::GROUP_VIEW, "left"),
-    chord(WorkIntent::ResizePane, strings::RESIZE_PANE, frame_strings::GROUP_VIEW, "left"),
-    chord(WorkIntent::Open, strings::SHOW_IN_PANE, frame_strings::GROUP_VIEW, "enter"),
-    palette(WorkIntent::Back, strings::CMD_BACK, frame_strings::GROUP_VIEW),
-    palette(WorkIntent::Forward, strings::CMD_FORWARD, frame_strings::GROUP_VIEW),
-    palette(WorkIntent::Close, strings::CLOSE_PANE, frame_strings::GROUP_VIEW),
-    palette(WorkIntent::AskAbout, strings::ASK_ABOUT, frame_strings::GROUP_VIEW),
-    palette(WorkIntent::ClearBinding, strings::CMD_CLEAR_BINDING, frame_strings::GROUP_VIEW),
-    chord(WorkIntent::ReloadProposals, strings::RELOAD, frame_strings::GROUP_VIEW, "enter"),
+    chord(WorkIntent::ToggleSidebar, Said::Frame(FW::CmdToggleSidebar), Said::Frame(FW::GroupView), SIDEBAR_CHORD),
+    chord(WorkIntent::TogglePane, Said::Work(WW::CmdTogglePane), Said::Frame(FW::GroupView), PANE_CHORD),
+    chord(WorkIntent::ResizeSidebar, Said::Work(WW::ResizeSidebar), Said::Frame(FW::GroupView), "left"),
+    chord(WorkIntent::ResizePane, Said::Work(WW::ResizePane), Said::Frame(FW::GroupView), "left"),
+    chord(WorkIntent::Open, Said::Work(WW::ShowInPane), Said::Frame(FW::GroupView), "enter"),
+    palette(WorkIntent::Back, Said::Work(WW::CmdBack), Said::Frame(FW::GroupView)),
+    palette(WorkIntent::Forward, Said::Work(WW::CmdForward), Said::Frame(FW::GroupView)),
+    palette(WorkIntent::Close, Said::Work(WW::ClosePane), Said::Frame(FW::GroupView)),
+    palette(WorkIntent::AskAbout, Said::Work(WW::AskAbout), Said::Frame(FW::GroupView)),
+    palette(WorkIntent::ClearBinding, Said::Work(WW::CmdClearBinding), Said::Frame(FW::GroupView)),
+    chord(WorkIntent::ReloadProposals, Said::Work(WW::Reload), Said::Frame(FW::GroupView), "enter"),
 ];
 
 // Why: one table, in the order Settings > Shortcuts and the palette list it.
@@ -51,10 +55,16 @@ pub const fn work_commands() -> &'static [FrameCommand] {
 // toggles are listed once, by the frame's table.
 #[must_use]
 pub fn work_palette_entries() -> Vec<PaletteEntry> {
+    work_palette_entries_in(Locale::En)
+}
+
+// Why: as [`work_palette_entries`], in the person's language.
+#[must_use]
+pub fn work_palette_entries_in(locale: Locale) -> Vec<PaletteEntry> {
     COMMANDS
         .iter()
         .filter(|c| c.keybind.is_none())
-        .map(|c| PaletteEntry::new(c.id, c.label, c.group))
+        .map(|c| PaletteEntry::new(c.id, c.label_in(locale), c.group_in(locale)))
         .collect()
 }
 

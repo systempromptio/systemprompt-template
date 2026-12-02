@@ -56,7 +56,7 @@ pub(super) fn cascade<S: 'static>(
                     MenuBarEntry::Separator(k) => MenuEntry::Separator(k.clone()),
                 })
                 .collect();
-            MenuItem::new(format!("menubar-{key}"), m.id.title())
+            MenuItem::new(format!("menubar-{key}"), m.id.title_in(bar.model.locale))
                 .submenu(entries, bar.open.as_deref() == Some(key))
                 .on_submenu(move |state: &mut S, open: bool| {
                     let slot = access(state);

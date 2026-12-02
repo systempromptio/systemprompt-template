@@ -17,6 +17,7 @@ use std::sync::Arc;
 
 use chrono::{DateTime, Utc};
 use systemprompt_ui_components::drawer::DrawerState;
+use systemprompt_ui_components::locale::Locale;
 use systemprompt_ui_components::theme::rune::{Live, TextEdit, Waker};
 
 use crate::live::Client;
@@ -144,6 +145,8 @@ pub struct PhoneState {
     // Why: 1 while the page's content is scrolled under the header, else 0; the
     // scroll view sets it as it moves (`view::scrolled_under`).
     pub scrolled: Live<f32>,
+    // Why: the language every view is drawn in.
+    pub locale: Locale,
     platform: Arc<dyn DevicePlatform>,
     client: Option<Client>,
 }
@@ -209,6 +212,7 @@ impl PhoneState {
             notice: None,
             keyboard_motion: None,
             scrolled: Live::new(0.0),
+            locale: Locale::En,
             platform,
             client: None,
         }

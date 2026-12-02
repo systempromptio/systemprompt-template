@@ -3,8 +3,10 @@
 //! (with why the person is back here, after a sign-out), and the pairing
 //! code, scanned by the camera or typed.
 
+use super::strings::{HoldWords as H, SignInWords as W};
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps, fit};
 use systemprompt_ui_components::indicators::ProgressBar;
+use systemprompt_ui_components::locale::{Catalogue, Locale};
 use systemprompt_ui_components::notice::{Callout, CalloutTone, InlineNotice};
 use systemprompt_ui_components::text_field::TextFieldProps;
 use systemprompt_ui_components::theme::rune::{El, LiveRegion, TextEdit, col};
@@ -38,9 +40,9 @@ fn busy_primary<S: 'static>(
 pub(super) fn managed<S: 'static>(c: StepCx<'_, S>, address: &str, checking: bool) -> Step {
     let (t, size) = (c.t, c.size);
     Step {
-        heading: strings::MANAGED.to_owned(),
+        heading: H::Managed.text(c.locale).to_owned(),
         body: vec![
-            words(t, size, "step-body", strings::MANAGED_BODY),
+            words(t, size, "step-body", H::ManagedBody.text(c.locale)),
             typography::meta(t, size, address.to_owned())
                 .key("managed-address")
                 .wrap()
@@ -50,9 +52,9 @@ pub(super) fn managed<S: 'static>(c: StepCx<'_, S>, address: &str, checking: boo
             c,
             "submit-address",
             if checking {
-                strings::CHECKING
+                W::Checking.text(c.locale)
             } else {
-                strings::CONTINUE
+                W::Continue.text(c.locale)
             },
             checking,
             SignInIntent::SubmitAddress,
@@ -60,15 +62,23 @@ pub(super) fn managed<S: 'static>(c: StepCx<'_, S>, address: &str, checking: boo
     }
 }
 
-const fn path_button(path: SignInPath) -> (&'static str, &'static str, SignInIntent) {
+fn path_button(locale: Locale, path: SignInPath) -> (&'static str, &'static str, SignInIntent) {
     match path {
         SignInPath::Browser => (
             "open-browser",
-            strings::OPEN_BROWSER,
+            W::OpenBrowser.text(locale),
             SignInIntent::ChooseBrowser,
         ),
-        SignInPath::Passkey => ("passkey", strings::PASSKEY, SignInIntent::ChoosePasskey),
-        SignInPath::Pairing => ("pairing", strings::PAIRING, SignInIntent::ChoosePairing),
+        SignInPath::Passkey => (
+            "passkey",
+            H::Passkey.text(locale),
+            SignInIntent::ChoosePasskey,
+        ),
+        SignInPath::Pairing => (
+            "pairing",
+            H::Pairing.text(locale),
+            SignInIntent::ChoosePairing,
+        ),
     }
 }
 
@@ -76,8 +86,8 @@ const fn path_button(path: SignInPath) -> (&'static str, &'static str, SignInInt
 // they are signing in again without a heavy banner (N4).
 fn notice<S>(c: StepCx<'_, S>, notice: SignOutNotice) -> El {
     let words = match notice {
-        SignOutNotice::SignedOut => strings::SIGNED_OUT,
-        SignOutNotice::CredentialRefused => strings::CREDENTIAL_REFUSED,
+        SignOutNotice::SignedOut => H::SignedOut.text(c.locale),
+        SignOutNotice::CredentialRefused => H::CredentialRefused.text(c.locale),
     };
     InlineNotice::new("signed-out", words)
         .size_class(c.size)
@@ -93,12 +103,12 @@ pub(super) fn options<S: 'static>(
 ) -> Step {
     let (t, size) = (c.t, c.size);
     let mut body: Vec<El> = signed_out.map(|n| notice(c, n)).into_iter().collect();
-    body.push(words(t, size, "step-body", strings::OPTIONS_BODY));
+    body.push(words(t, size, "step-body", H::OptionsBody.text(c.locale)));
     let mut actions: Vec<El> = paths
         .iter()
         .enumerate()
         .map(|(i, path)| {
-            let (key, label, intent) = path_button(*path);
+            let (key, label, intent) = path_button(c.locale, *path);
             let kind = if i == 0 {
                 ButtonKind::Primary
             } else {
@@ -110,12 +120,12 @@ pub(super) fn options<S: 'static>(
     actions.push(button(
         c,
         "other-instance",
-        strings::OTHER,
+        W::Other.text(c.locale),
         ButtonKind::Ghost,
         SignInIntent::Back,
     ));
     Step {
-        heading: strings::options(instance),
+        heading: strings::say(c.locale, H::Options, "instance", instance),
         body,
         actions,
     }
@@ -128,9 +138,9 @@ fn code_field<S: 'static>(
     checking: bool,
     fault: Option<PairingFault>,
 ) -> El {
-    TextFieldProps::new("pairing-code", strings::CODE_FIELD)
-        .hint(strings::CODE_HINT)
-        .error(fault.map(strings::pairing_fault))
+    TextFieldProps::new("pairing-code", H::CodeField.text(c.locale))
+        .hint(H::CodeHint.text(c.locale))
+        .error(fault.map(|fault| strings::pairing_fault(c.locale, fault)))
         .disabled(checking)
         .view(c.t, model.address, field)
 }
@@ -151,26 +161,26 @@ pub(super) fn pairing<S: 'static>(
         button(
             c,
             "back",
-            strings::BACK,
+            W::Back.text(c.locale),
             ButtonKind::Ghost,
             SignInIntent::Back,
         )
     };
     let (body, actions) = match step {
         PairingStep::Rationale => (
-            vec![words(t, size, "step-body", strings::CAMERA_BODY)],
+            vec![words(t, size, "step-body", H::CameraBody.text(c.locale))],
             vec![
                 button(
                     c,
                     "scan",
-                    strings::SCAN,
+                    H::Scan.text(c.locale),
                     ButtonKind::Primary,
                     SignInIntent::ScanCode,
                 ),
                 button(
                     c,
                     "type-code",
-                    strings::TYPE_CODE,
+                    H::TypeCode.text(c.locale),
                     ButtonKind::Secondary,
                     SignInIntent::TypeCode,
                 ),
@@ -182,10 +192,10 @@ pub(super) fn pairing<S: 'static>(
                 Callout::new(
                     "camera-denied",
                     CalloutTone::Warning,
-                    strings::CAMERA_DENIED,
-                    format!("{}.", strings::CAMERA_DENIED_CAUSE),
+                    H::CameraDenied.text(c.locale),
+                    strings::sentence(c.locale, H::CameraDeniedCause.text(c.locale)),
                 )
-                .next_step(strings::CAMERA_DENIED_NEXT)
+                .next_step(H::CameraDeniedNext.text(c.locale))
                 .size_class(size)
                 .build(t)
                 .live_region(LiveRegion::Assertive),
@@ -194,14 +204,14 @@ pub(super) fn pairing<S: 'static>(
                 button(
                     c,
                     "type-code",
-                    strings::TYPE_CODE,
+                    H::TypeCode.text(c.locale),
                     ButtonKind::Primary,
                     SignInIntent::TypeCode,
                 ),
                 button(
                     c,
                     "scan",
-                    strings::SCAN_AGAIN,
+                    H::ScanAgain.text(c.locale),
                     ButtonKind::Secondary,
                     SignInIntent::ScanCode,
                 ),
@@ -213,14 +223,19 @@ pub(super) fn pairing<S: 'static>(
                 col()
                     .key("scanning")
                     .role("status")
-                    .label(strings::SCANNING)
+                    .label(H::Scanning.text(c.locale))
                     .live_region(LiveRegion::Polite)
                     .w_full()
                     .gap(t.layout.space.xs)
-                    .child(words(t, size, "scanning-body", strings::SCANNING_BODY))
+                    .child(words(
+                        t,
+                        size,
+                        "scanning-body",
+                        H::ScanningBody.text(c.locale),
+                    ))
                     .child(
                         ProgressBar::new("scanning-progress")
-                            .label(strings::SCANNING)
+                            .label(H::Scanning.text(c.locale))
                             .build(t),
                     ),
             ],
@@ -228,7 +243,7 @@ pub(super) fn pairing<S: 'static>(
                 button(
                     c,
                     "type-code",
-                    strings::TYPE_CODE,
+                    H::TypeCode.text(c.locale),
                     ButtonKind::Secondary,
                     SignInIntent::TypeCode,
                 ),
@@ -244,9 +259,9 @@ pub(super) fn pairing<S: 'static>(
                         c,
                         "submit-code",
                         if checking {
-                            strings::CHECKING_CODE
+                            H::CheckingCode.text(c.locale)
                         } else {
-                            strings::CHECK_CODE
+                            H::CheckCode.text(c.locale)
                         },
                         checking,
                         SignInIntent::SubmitCode,
@@ -254,7 +269,7 @@ pub(super) fn pairing<S: 'static>(
                     button(
                         c,
                         "scan",
-                        strings::SCAN,
+                        H::Scan.text(c.locale),
                         ButtonKind::Secondary,
                         SignInIntent::ScanCode,
                     ),
@@ -264,7 +279,7 @@ pub(super) fn pairing<S: 'static>(
         },
     };
     Step {
-        heading: strings::PAIRING_TITLE.to_owned(),
+        heading: H::PairingTitle.text(c.locale).to_owned(),
         body,
         actions,
     }

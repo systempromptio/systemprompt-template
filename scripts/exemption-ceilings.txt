@@ -20,7 +20,7 @@ extensions/ui/crates/ui-phone/gates/lint-json-value.allow 1
 extensions/ui/crates/ui-theme/gates/check-dead-pub.allow 1
 extensions/ui/crates/ui-theme/gates/lint-core-globals.allow 11
 extensions/ui/crates/ui-tour/gates/lint-json-value.allow 5
-extensions/ui/crates/ui-views/gates/check-dead-pub.allow 11
+extensions/ui/crates/ui-views/gates/check-dead-pub.allow 10
 extensions/ui/crates/ui-views/gates/check-duplicate-types.allow 1
 extensions/ui/crates/ui-views/gates/lint-core-globals.allow 5
 extensions/ui/crates/ui-views/gates/lint-inline-comments.allow 1

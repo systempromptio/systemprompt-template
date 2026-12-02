@@ -2,15 +2,17 @@
 //! the conversation runs, which parts of a message
 //! show, and what a follow-up does while a run is going.
 
+use systemprompt_ui_components::locale::{Catalogue, Locale};
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::switch::SwitchProps;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::El;
 
+use super::SettingsModel;
 use super::appearance::{control, group};
 use super::choice::{Choices, described};
 use super::prefs::{FollowUp, Pref, PrefsAccess};
-use super::{SettingsModel, strings};
+use super::strings::{LookWords, look};
 use crate::frame::TimelineWidth;
 
 const WIDTHS: [TimelineWidth; 3] = [
@@ -29,13 +31,13 @@ pub(super) struct Segment<'a, V> {
     pub label: &'a str,
     pub values: &'a [V],
     pub current: V,
-    pub words: fn(V) -> (&'static str, &'static str),
+    pub words: fn(Locale, V) -> (String, &'static str),
     pub pref: fn(V) -> Pref,
 }
 
 pub(super) fn segmented<S: 'static, V: Copy + PartialEq>(
     t: &Tokens,
-    model: &SettingsModel<'_>,
+    (model, l): (&SettingsModel<'_>, Locale),
     access: &PrefsAccess<'_, S>,
     size: SizeClass,
     spec: Segment<'_, V>,
@@ -48,23 +50,20 @@ pub(super) fn segmented<S: 'static, V: Copy + PartialEq>(
         words,
         pref,
     } = spec;
-    let about: Vec<&'static str> = values.iter().map(|v| words(*v).1).collect();
+    let about: Vec<&'static str> = values.iter().map(|v| words(l, *v).1).collect();
     let set = described(
         t,
         Choices {
             key,
             label,
-            options: values
-                .iter()
-                .map(|v| (words(*v).0.to_owned(), pref(*v)))
-                .collect(),
+            options: values.iter().map(|v| (words(l, *v).0, pref(*v))).collect(),
             selected: values.iter().position(|v| *v == current),
         },
         &about,
         size,
         access.set,
     );
-    control(t, key, set, model, size)
+    control(t, key, set, (model, l), size)
 }
 
 // Why: a switch's words, whether it is on, and the preference a flip sends.
@@ -72,7 +71,7 @@ type Toggle<'a> = ((&'a str, &'a str), bool, fn(bool) -> Pref);
 
 fn switch<S: 'static>(
     t: &Tokens,
-    model: &SettingsModel<'_>,
+    model: (&SettingsModel<'_>, Locale),
     access: &PrefsAccess<'_, S>,
     size: SizeClass,
     (words, on, pref): Toggle<'_>,
@@ -88,11 +87,11 @@ fn switch<S: 'static>(
 
 pub(super) fn layout<S: 'static>(
     t: &Tokens,
-    model: &SettingsModel<'_>,
+    model: (&SettingsModel<'_>, Locale),
     access: &PrefsAccess<'_, S>,
     size: SizeClass,
 ) -> El {
-    let l = access.prefs.layout;
+    let (lang, l) = (model.1, access.prefs.layout);
     let width = segmented(
         t,
         model,
@@ -100,23 +99,30 @@ pub(super) fn layout<S: 'static>(
         size,
         Segment {
             key: "timeline",
-            label: strings::TIMELINE,
+            label: LookWords::Timeline.text(lang),
             values: &WIDTHS[..],
             current: l.timeline,
-            words: strings::timeline,
+            words: look::timeline,
             pref: Pref::Timeline,
         },
     );
-    group(t, "layout", strings::GROUP_LAYOUT, size, vec![width])
+    group(
+        t,
+        "layout",
+        LookWords::GroupLayout.text(lang),
+        size,
+        vec![width],
+    )
 }
 
 pub(super) fn conversation<S: 'static>(
     t: &Tokens,
-    model: &SettingsModel<'_>,
+    model: (&SettingsModel<'_>, Locale),
     access: &PrefsAccess<'_, S>,
     size: SizeClass,
 ) -> El {
-    let l = access.prefs.layout;
+    let (lang, l) = (model.1, access.prefs.layout);
+    let said = |words: LookWords, about: LookWords| (words.text(lang), about.text(lang));
     let mut rows = vec![
         switch(
             t,
@@ -124,7 +130,7 @@ pub(super) fn conversation<S: 'static>(
             access,
             size,
             (
-                strings::COLLAPSE_LONG,
+                said(LookWords::CollapseLong, LookWords::CollapseLongAbout),
                 l.collapse_long_messages,
                 Pref::CollapseLong,
             ),
@@ -134,14 +140,22 @@ pub(super) fn conversation<S: 'static>(
             model,
             access,
             size,
-            (strings::WRAP_CODE, l.wrap_code, Pref::WrapCode),
+            (
+                said(LookWords::WrapCode, LookWords::WrapCodeAbout),
+                l.wrap_code,
+                Pref::WrapCode,
+            ),
         ),
         switch(
             t,
             model,
             access,
             size,
-            (strings::SHOW_AGENT, l.show_agent, Pref::ShowAgent),
+            (
+                said(LookWords::ShowAgent, LookWords::ShowAgentAbout),
+                l.show_agent,
+                Pref::ShowAgent,
+            ),
         ),
     ];
     if access.offers("follow-up") {
@@ -152,13 +166,19 @@ pub(super) fn conversation<S: 'static>(
             size,
             Segment {
                 key: "follow-up",
-                label: strings::FOLLOW_UP,
+                label: LookWords::FollowUp.text(lang),
                 values: &FOLLOW_UPS[..],
                 current: access.prefs.follow_up,
-                words: strings::follow_up,
+                words: look::follow_up,
                 pref: Pref::FollowUp,
             },
         ));
     }
-    group(t, "conversation", strings::GROUP_CONVERSATION, size, rows)
+    group(
+        t,
+        "conversation",
+        LookWords::GroupConversation.text(lang),
+        size,
+        rows,
+    )
 }

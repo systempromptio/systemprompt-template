@@ -12,6 +12,8 @@
 
 mod agents;
 mod bindings;
+#[cfg(test)]
+mod locale_tests;
 mod outputs;
 mod page;
 mod schedules;
@@ -19,12 +21,16 @@ mod start;
 mod strings;
 
 pub use agents::agents;
-pub use bindings::{agents_bindings, cancel_bindings, schedules_bindings, start_bindings};
+pub use bindings::{
+    agents_bindings, agents_bindings_in, cancel_bindings, cancel_bindings_in, schedules_bindings,
+    schedules_bindings_in, start_bindings, start_bindings_in,
+};
 pub use outputs::outputs;
 pub use schedules::{ScheduleFields, schedules};
 pub use start::{StartFields, cancel_card, start_sheet};
 
 use systemprompt_screens::governance::Ago;
+use systemprompt_ui_components::locale::Locale;
 
 use crate::governance::PageLoad;
 use crate::transcript::RowRef;
@@ -37,12 +43,13 @@ pub struct AgentChoice {
 }
 
 /// The agents page. `chosen` is the agent the next conversation or run
-/// starts with.
+/// starts with; `locale` is the language every run page speaks.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct AgentsModel {
     pub load: PageLoad,
     pub agents: Vec<AgentChoice>,
     pub chosen: Option<String>,
+    pub locale: Locale,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -65,6 +72,7 @@ pub struct OutputItem {
 pub struct OutputsModel {
     pub load: PageLoad,
     pub outputs: Vec<OutputItem>,
+    pub locale: Locale,
 }
 
 /// Whether the instance runs a started run, and why not.
@@ -99,6 +107,7 @@ pub struct StartModel {
     pub agent: Option<usize>,
     pub mode: StartMode,
     pub phase: StartPhase,
+    pub locale: Locale,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Copy)]
@@ -113,6 +122,7 @@ pub enum StartIntent {
 pub struct CancelModel {
     pub cancelling: bool,
     pub fault: Option<String>,
+    pub locale: Locale,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -152,6 +162,7 @@ pub struct SchedulesModel {
     pub creating: bool,
     pub agents: Vec<String>,
     pub agent: Option<usize>,
+    pub locale: Locale,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

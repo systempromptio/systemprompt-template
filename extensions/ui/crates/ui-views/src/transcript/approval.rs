@@ -14,10 +14,12 @@ use systemprompt_ui_components::typography::TextRole;
 use super::approval_facts::facts;
 use super::approval_model::{ApprovalPhase, ApprovalRecord, PendingApproval};
 use super::approval_record::outcome;
-use super::strings;
+use super::strings::{self, TranscriptWords as W, explain};
+use systemprompt_ui_components::locale::{Catalogue, Locale};
+
 use crate::look;
 
-fn head(t: &Tokens, size: SizeClass, agent: Option<&str>) -> El {
+fn head(t: &Tokens, (l, size): (Locale, SizeClass), agent: Option<&str>) -> El {
     let k = &t.kit;
     let s = &t.layout.space;
     let mut el = row()
@@ -26,7 +28,7 @@ fn head(t: &Tokens, size: SizeClass, agent: Option<&str>) -> El {
         .gap(s.xs)
         .flex_wrap()
         .child(
-            text(strings::APPROVAL)
+            text(W::Approval.text(l))
                 .key("approval-heading")
                 .role("heading")
                 .level(3)
@@ -35,7 +37,7 @@ fn head(t: &Tokens, size: SizeClass, agent: Option<&str>) -> El {
         );
     if let Some(agent) = agent {
         el = el.child(
-            text(strings::asked_by(agent))
+            text(W::AskedBy.say(l, &[("agent", agent)]))
                 .key("approval-agent")
                 .font(TextRole::Meta.style(t, size))
                 .color(k.c.text_muted),
@@ -63,7 +65,7 @@ fn subject(t: &Tokens, size: SizeClass, patterns: &[String]) -> El {
 // settled: the head, the title, what yes will do and the exact subject.
 fn request_lines(
     t: &Tokens,
-    size: SizeClass,
+    (l, size): (Locale, SizeClass),
     agent: Option<&str>,
     request: &PermissionRequest,
 ) -> El {
@@ -72,7 +74,7 @@ fn request_lines(
         .key("approval-body")
         .w_full()
         .gap(t.layout.space.xs)
-        .child(head(t, size, agent))
+        .child(head(t, (l, size), agent))
         .child(
             text(request.title.trim().to_owned())
                 .key("approval-title")
@@ -83,6 +85,7 @@ fn request_lines(
         )
         .child(
             text(strings::will_happen(
+                l,
                 &request.permission,
                 request.patterns.len() > 1,
             ))
@@ -101,17 +104,24 @@ fn request_lines(
 // Why: the facts of a pending request and nothing to press: the dock frames
 // it and owns every answer, stage and key. A refused answer's cause is a
 // fact of the request until it is answered again.
-pub fn approval_facts_body(t: &Tokens, approval: &PendingApproval, size: SizeClass) -> El {
-    let mut body = request_lines(t, size, approval.facts.agent.as_deref(), &approval.request)
-        .child(facts(t, size, &approval.facts, false));
+pub fn approval_facts_body(
+    t: &Tokens,
+    l: Locale,
+    approval: &PendingApproval,
+    size: SizeClass,
+) -> El {
+    let mut body = request_lines(
+        t,
+        (l, size),
+        approval.facts.agent.as_deref(),
+        &approval.request,
+    )
+    .child(facts(t, (l, size), &approval.facts, false));
     if let ApprovalPhase::Refused { cause } = &approval.phase {
         body = body.child(
-            InlineNotice::new(
-                "approval-refused",
-                strings::explain(cause, strings::NEXT_APPROVAL),
-            )
-            .size_class(size)
-            .build(t),
+            InlineNotice::new("approval-refused", explain(cause, W::NextApproval.text(l)))
+                .size_class(size)
+                .build(t),
         );
     }
     body
@@ -120,13 +130,13 @@ pub fn approval_facts_body(t: &Tokens, approval: &PendingApproval, size: SizeCla
 // Why: a settled request read on a page of its own (a phone's request
 // page): the same lines, when it was decided, and the outcome where the
 // answers stood, so a request that lands decided keeps its size.
-pub fn approval_record_body(t: &Tokens, record: &ApprovalRecord, size: SizeClass) -> El {
-    let lines = request_lines(t, size, record.facts.agent.as_deref(), &record.request)
-        .child(facts(t, size, &record.facts, true));
+pub fn approval_record_body(t: &Tokens, l: Locale, record: &ApprovalRecord, size: SizeClass) -> El {
+    let lines = request_lines(t, (l, size), record.facts.agent.as_deref(), &record.request)
+        .child(facts(t, (l, size), &record.facts, true));
     col()
         .key("approval-content")
         .w_full()
         .gap(t.layout.space.sm)
         .child(lines)
-        .child(outcome(t, &record.outcome, size))
+        .child(outcome(t, l, &record.outcome, size))
 }

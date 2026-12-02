@@ -7,6 +7,7 @@ use std::collections::BTreeMap;
 use systemprompt_screens::composer::Submission;
 use systemprompt_screens::run::AttachmentInput;
 
+use systemprompt_ui_components::locale::Locale;
 use systemprompt_ui_components::theme::rune::TextEdit;
 
 use super::held::{AttachmentDetail, Refusal};
@@ -40,6 +41,7 @@ pub struct ComposerState {
     pub model: Option<String>,
     pub tokens: Option<u64>,
     pub picking_model: bool,
+    pub locale: Locale,
 }
 
 impl ComposerState {

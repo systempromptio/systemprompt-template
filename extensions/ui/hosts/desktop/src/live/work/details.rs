@@ -69,6 +69,7 @@ impl LiveApp {
             }
         }
         Some(DetailFacts {
+            locale: self.locale,
             project: self.project.as_deref().map(projects::folder_name),
             model: self.model_name().map(str::to_owned),
             mode,

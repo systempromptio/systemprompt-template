@@ -8,6 +8,7 @@
 
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps};
 use systemprompt_ui_components::layout::hairline;
+use systemprompt_ui_components::locale::{Catalogue, Locale};
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, ScrollSpec, col, row};
@@ -16,9 +17,10 @@ use systemprompt_ui_components::typography;
 use super::layout::header;
 use super::nav::{list, offered_in, sidebar};
 use super::push::pushed;
+use super::strings::{Words, look};
 use super::{
     SettingsExtras, SettingsHost, SettingsIntent, SettingsModel, SettingsOffers, SettingsSection,
-    about, account, agents, appearance, notifications, rules, servers, shortcuts, strings, updates,
+    about, account, agents, appearance, notifications, rules, servers, shortcuts, updates,
 };
 use crate::governance::{
     ASK_ACCESS, Failure, GovernanceIntent, PageLoad, failed, refused, skeleton_rows, stale_line,
@@ -49,17 +51,18 @@ pub(super) fn body<S: 'static>(
 ) -> El {
     let send = host.send;
     let governance = host.governance;
+    let l = extras.locale;
     let content = || match section {
-        SettingsSection::Account => account::account(t, model, size, host),
-        SettingsSection::Models => account::models(t, model, size, host),
-        SettingsSection::Agents => agents::agents(t, model, size, host),
-        SettingsSection::Servers => servers::servers(t, model, size),
-        SettingsSection::Permissions => rules::rules(t, model, size, host),
+        SettingsSection::Account => account::account(t, (model, l), size, host),
+        SettingsSection::Models => account::models(t, (model, l), size, host),
+        SettingsSection::Agents => agents::agents(t, (model, l), size, host),
+        SettingsSection::Servers => servers::servers(t, (model, l), size),
+        SettingsSection::Permissions => rules::rules(t, (model, l), size, host),
         SettingsSection::Appearance => appearance::appearance_with(t, model, size, host, extras),
         SettingsSection::Notifications => notifications::notifications(t, size, extras),
-        SettingsSection::Shortcuts => shortcuts::shortcuts(t, model, size, host),
+        SettingsSection::Shortcuts => shortcuts::shortcuts(t, (model, l), size, host),
         SettingsSection::Updates => updates::updates(t, size, extras),
-        SettingsSection::About => about::about(t, model, size, host),
+        SettingsSection::About => about::about(t, (model, l), size, host),
     };
     match &model.load {
         PageLoad::Loading => skeleton_rows(
@@ -70,7 +73,7 @@ pub(super) fn body<S: 'static>(
             t.kit.c.layer_01,
         ),
         PageLoad::Failed { cause } => {
-            let retry = ButtonProps::new("settings-retry", strings::RETRY)
+            let retry = ButtonProps::new("settings-retry", Words::Retry.text(l))
                 .kind(ButtonKind::Secondary)
                 .view(t, move |st: &mut S| send(st, SettingsIntent::RetryLoad))
                 .min_h(touch_height(t, size));
@@ -78,7 +81,7 @@ pub(super) fn body<S: 'static>(
                 t,
                 &Failure {
                     key: "settings-failed",
-                    title: strings::UNAVAILABLE,
+                    title: Words::Unavailable.text(l),
                     cause,
                 },
                 size,
@@ -113,7 +116,16 @@ pub fn settings_list<S: 'static>(
     offers: &SettingsOffers<'_>,
     host: SettingsHost<S>,
 ) -> El {
-    list(t, offers, host)
+    settings_list_in(t, offers, Locale::En, host)
+}
+
+pub fn settings_list_in<S: 'static>(
+    t: &Tokens,
+    offers: &SettingsOffers<'_>,
+    locale: Locale,
+    host: SettingsHost<S>,
+) -> El {
+    list(t, offers, locale, host)
 }
 
 pub fn settings_section<S: 'static>(
@@ -132,7 +144,7 @@ pub fn settings_section<S: 'static>(
         .w_full()
         .gap(s.md)
         .child(
-            typography::meta(t, size, strings::about_section(section))
+            typography::meta(t, size, look::about_section(extras.locale, section))
                 .key(super::layout::DESCRIPTION_KEY)
                 .w_full()
                 .wrap(),
@@ -171,18 +183,19 @@ pub fn settings_with<S: 'static>(
     extras: &SettingsExtras<'_, S>,
 ) -> El {
     let s = &t.layout.space;
+    let l = extras.locale;
     let root = col()
         .key(SETTINGS_KEY)
         .role("main")
-        .label(strings::SETTINGS)
+        .label(Words::Settings.text(l))
         .w_full()
         .h_full();
     let title = || {
-        typography::page_title(t, size, strings::SETTINGS)
+        typography::page_title(t, size, Words::Settings.text(l))
             .key("settings-title")
             .role("heading")
             .level(1)
-            .label(strings::SETTINGS)
+            .label(Words::Settings.text(l))
     };
     if size.is_compact() {
         // Why: a compact page has no header layer and covers the
@@ -199,7 +212,7 @@ pub fn settings_with<S: 'static>(
                 .py(s.md)
                 .gap(s.md)
                 .child(title())
-                .child(list(t, &model.offers, host))
+                .child(list(t, &model.offers, l, host))
         });
         let page = open.map(|section| {
             pushed(t, section, model, host, extras).pin(
@@ -222,11 +235,11 @@ pub fn settings_with<S: 'static>(
         .gap(s.md)
         .border_sides([s.none, hairline(t), s.none, s.none], t.kit.c.border_muted)
         .child(title())
-        .child(sidebar(t, section, &model.offers, size, host));
+        .child(sidebar(t, (section, l), &model.offers, size, host));
     let panel = col()
         .key("settings-section")
         .role("tabpanel")
-        .label(strings::section(section))
+        .label(look::section(l, section))
         .grow(1.0)
         .min_w(s.none)
         .h_full()
@@ -239,7 +252,7 @@ pub fn settings_with<S: 'static>(
                 .px(s.xl)
                 .py(s.xl)
                 .gap(s.lg)
-                .child(header(t, section, size, false))
+                .child(header(t, (section, l), size, false))
                 .child(body(t, (section, model), size, host, extras)),
         );
     root.child(

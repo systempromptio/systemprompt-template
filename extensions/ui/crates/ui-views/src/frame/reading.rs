@@ -2,10 +2,12 @@
 //! the composer docked at its foot, and the gutter that keeps it off a
 //! phone's edges.
 
+use crate::frame::strings::FrameWords;
+use systemprompt_ui_components::locale::{Catalogue, Locale};
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, col, el, row};
 
-use super::{TimelineWidth, strings};
+use super::TimelineWidth;
 
 // Why: at Regular and Wide the column takes the person's timeline width
 // (`LayoutPrefs::timeline`), centred, clamped to `room`: what the
@@ -34,13 +36,13 @@ pub(super) fn reading(
     home: bool,
     (main, composer): (El, Option<El>),
     gutter: f32,
-    width: Option<f32>,
+    (width, locale): (Option<f32>, Locale),
 ) -> El {
     let s = &t.layout.space;
     let mut column = col()
         .key("reading")
         .role("group")
-        .label(strings::READING)
+        .label(FrameWords::Reading.text(locale))
         .shrink()
         .min_w(s.none)
         .h_full()
@@ -53,7 +55,7 @@ pub(super) fn reading(
     let dock = composer.map(|c| {
         col()
             .key("composer-dock")
-            .label(strings::COMPOSER)
+            .label(FrameWords::Composer.text(locale))
             .w_full()
             .child(c)
     });

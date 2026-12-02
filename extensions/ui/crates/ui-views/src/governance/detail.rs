@@ -16,9 +16,12 @@ use systemprompt_ui_components::typography;
 
 use super::rows::{decision_row, rule_row};
 use super::states::{
-    Failure, failed, muted_line, refused, skeleton_rows, stale_line, touch_height, two_line_height,
+    Failure, failed_in, muted_line, refused_in, skeleton_rows_in, stale_line_in, touch_height,
+    two_line_height,
 };
-use super::{Dispatch, GovernanceDetail, GovernanceIntent, PageLoad, strings};
+use super::strings::{self, GovernanceWords as W};
+use super::{Dispatch, GovernanceDetail, GovernanceIntent, PageLoad};
+use systemprompt_ui_components::locale::Locale;
 
 pub const GOVERNANCE_KEY: &str = "governance-detail";
 
@@ -44,14 +47,18 @@ fn rules<S: 'static>(
     size: SizeClass,
     send: Dispatch<S>,
 ) -> El {
+    let l = model.line.locale;
     let body = if model.applied.is_empty() {
-        muted_line(t, "rules-empty", strings::NO_RULES, size)
+        muted_line(t, "rules-empty", strings::word(l, W::NoRules), size)
     } else {
-        col()
-            .w_full()
-            .children(model.applied.iter().map(|a| rule_row(t, a, size, send)))
+        col().w_full().children(
+            model
+                .applied
+                .iter()
+                .map(|a| rule_row(t, a, (size, l), send)),
+        )
     };
-    section(t, "governance-rules", strings::RULES, body)
+    section(t, "governance-rules", strings::word(l, W::Rules), body)
 }
 
 fn decisions<S: 'static>(
@@ -60,8 +67,9 @@ fn decisions<S: 'static>(
     size: SizeClass,
     send: Dispatch<S>,
 ) -> El {
+    let l = model.line.locale;
     let body = if model.decisions.is_empty() {
-        muted_line(t, "decisions-empty", strings::NO_DECISIONS, size)
+        muted_line(t, "decisions-empty", strings::word(l, W::NoDecisions), size)
     } else {
         let mut rows = Vec::with_capacity(model.decisions.len());
         let mut last: Option<&str> = None;
@@ -76,18 +84,28 @@ fn decisions<S: 'static>(
                 );
             }
             last = d.group.as_deref();
-            rows.push(decision_row(t, d, size, model.ask, send));
+            rows.push(decision_row(t, d, (size, l), model.ask, send));
         }
         col().w_full().children(rows)
     };
-    section(t, "governance-decisions", strings::DECISIONS, body)
+    section(
+        t,
+        "governance-decisions",
+        strings::word(l, W::Decisions),
+        body,
+    )
 }
 
 // Why: a page-wide refusal has no decision row yet, so the ask names the
 // rule by its permission and pattern.
-fn ask_refused<S: 'static>(t: &Tokens, rule: &Rule, size: SizeClass, send: Dispatch<S>) -> El {
+fn ask_refused<S: 'static>(
+    t: &Tokens,
+    rule: &Rule,
+    (size, l): (SizeClass, Locale),
+    send: Dispatch<S>,
+) -> El {
     let id = crate::transcript::RowRef(format!("{}:{}", rule.permission, rule.pattern));
-    ButtonProps::new("governance-ask", strings::ASK_ACCESS)
+    ButtonProps::new("governance-ask", strings::word(l, W::AskAccess))
         .kind(ButtonKind::Secondary)
         .view(t, move |state: &mut S| {
             send(state, GovernanceIntent::AskForAccess(id.clone()));
@@ -101,6 +119,23 @@ const fn surface(t: &Tokens) -> systemprompt_ui_components::theme::rune::Color {
     t.kit.c.surface_raised
 }
 
+// Why: a section's skeleton stands under its own heading, so the loaded
+// list lands under the same title.
+fn loading(t: &Tokens, (title, name): (W, &str), n: usize, (size, l): (SizeClass, Locale)) -> El {
+    section(
+        t,
+        &format!("governance-{name}"),
+        strings::word(l, title),
+        skeleton_rows_in(
+            t,
+            &format!("{name}-loading"),
+            (n, two_line_height(t, size)),
+            surface(t),
+            l,
+        ),
+    )
+}
+
 pub fn detail<S: 'static>(
     t: &Tokens,
     model: &GovernanceDetail,
@@ -112,70 +147,61 @@ pub fn detail<S: 'static>(
     // this page's headings and rows line up with theirs; the rows inset
     // their content as far as the section headings do.
     let gutter = if size.is_compact() { s.md } else { s.lg };
+    let l = model.line.locale;
     let mut el = col()
         .key(GOVERNANCE_KEY)
         .role("region")
-        .label(strings::DETAIL)
+        .label(strings::word(l, W::Detail))
         .w_full()
         .px(gutter)
         .py(s.md)
         .gap(s.lg);
-    if let Some(why) = strings::not_admitted(model.admission) {
+    if let Some(why) = strings::not_admitted(l, model.admission) {
         return el.child(muted_line(t, "governance-not-admitted", why, size));
     }
     el = match &model.load {
         PageLoad::Loading => el
-            .child(section(
+            .child(loading(t, (W::Rules, "rules"), SKELETON_RULES, (size, l)))
+            .child(loading(
                 t,
-                "governance-rules",
-                strings::RULES,
-                skeleton_rows(
-                    t,
-                    "rules-loading",
-                    SKELETON_RULES,
-                    two_line_height(t, size),
-                    surface(t),
-                ),
-            ))
-            .child(section(
-                t,
-                "governance-decisions",
-                strings::DECISIONS,
-                skeleton_rows(
-                    t,
-                    "decisions-loading",
-                    SKELETON_DECISIONS,
-                    two_line_height(t, size),
-                    surface(t),
-                ),
+                (W::Decisions, "decisions"),
+                SKELETON_DECISIONS,
+                (size, l),
             )),
         PageLoad::Failed { cause } => {
-            let retry = ButtonProps::new("governance-retry", strings::RETRY)
+            let retry = ButtonProps::new("governance-retry", strings::word(l, W::Retry))
                 .kind(ButtonKind::Secondary)
                 .view(t, move |state: &mut S| {
                     send(state, GovernanceIntent::RetryLoad);
                 })
                 .min_h(touch_height(t, size));
-            el.child(failed(
+            el.child(failed_in(
                 t,
                 &Failure {
                     key: "governance-failed",
-                    title: strings::UNAVAILABLE,
+                    title: strings::word(l, W::Unavailable),
                     cause,
                 },
                 size,
                 retry,
+                l,
             ))
         },
         PageLoad::Refused(refusal) => {
-            let ask = ask_refused(t, &refusal.rule, size, send);
-            el.child(refused(t, "governance-refused", refusal, size, ask))
+            let ask = ask_refused(t, &refusal.rule, (size, l), send);
+            el.child(refused_in(t, ("governance-refused", refusal), size, ask, l))
         },
         PageLoad::Offline | PageLoad::Ready | PageLoad::Empty => el
             .child(rules(t, model, size, send))
             .child(decisions(t, model, size, send)),
         PageLoad::Stale { since, cause } => el
-            .child(stale_line(t, "governance-stale", *since, cause, size))
+            .child(stale_line_in(
+                t,
+                "governance-stale",
+                (*since, cause),
+                size,
+                l,
+            ))
             .child(rules(t, model, size, send))
             .child(decisions(t, model, size, send)),
     };

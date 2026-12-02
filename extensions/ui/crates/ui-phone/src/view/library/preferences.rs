@@ -116,6 +116,7 @@ pub(crate) fn setting(c: &Ctx<'_>, s: &PhoneState, section: SettingsSection) -> 
     let instance = s.instance.clone().unwrap_or_else(|| p.instance.clone());
     let account = AccountFacts {
         line: LiveLine {
+            locale: s.locale,
             instance: InstanceName::Host(instance.clone()),
             sync: sync(&s.connection),
             policy: PolicySource::Instance,
@@ -158,6 +159,7 @@ pub(crate) fn setting(c: &Ctx<'_>, s: &PhoneState, section: SettingsSection) -> 
             on: p.notifications,
             set: notify,
         }),
+        locale: s.locale,
         ..SettingsExtras::default()
     };
     let mut children: Vec<El> = confirm(c, s).into_iter().collect();

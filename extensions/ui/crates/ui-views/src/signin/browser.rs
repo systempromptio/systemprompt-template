@@ -2,9 +2,11 @@
 //! it is open, a calm progress line in a polite live region and, for a
 //! device flow, the code to enter with a copy action.
 
+use super::strings::SignInWords as W;
 use systemprompt_ui_components::button::ButtonKind;
 use systemprompt_ui_components::icon_button::{IconButtonKind, IconButtonProps};
 use systemprompt_ui_components::indicators::ProgressBar;
+use systemprompt_ui_components::locale::Catalogue;
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, LiveRegion, TextStyle, col, row};
@@ -12,7 +14,7 @@ use systemprompt_ui_components::theme::rune_kit::glyphs;
 use systemprompt_ui_components::typography::{self, TextRole};
 
 use super::steps::{Step, StepCx, button, instance_head, words};
-use super::{Dispatch, SignInIntent, strings};
+use super::{SignInIntent, strings};
 use crate::governance::touch_height;
 
 // Why: on a desktop the code is the step's one figure, set large in the
@@ -30,9 +32,10 @@ fn value(t: &Tokens, size: SizeClass, code: &str) -> El {
     })
 }
 
-fn code<S: 'static>(t: &Tokens, code: &str, size: SizeClass, send: Dispatch<S>) -> El {
+fn code<S: 'static>(c: StepCx<'_, S>, code: &str) -> El {
+    let (t, size, send) = (c.t, c.size, c.send);
     let s = &t.layout.space;
-    let copy = IconButtonProps::new("copy-code", &glyphs::COPY, strings::COPY)
+    let copy = IconButtonProps::new("copy-code", &glyphs::COPY, W::Copy.text(c.locale))
         .kind(IconButtonKind::Ghost)
         .view(t, move |state: &mut S| send(state, SignInIntent::CopyCode))
         .min_w(touch_height(t, size))
@@ -40,10 +43,10 @@ fn code<S: 'static>(t: &Tokens, code: &str, size: SizeClass, send: Dispatch<S>) 
     col()
         .key("device-code")
         .role("group")
-        .label(format!("{}: {code}", strings::CODE))
+        .label(strings::fact(c.locale, W::Code.text(c.locale), code))
         .w_full()
         .gap(s.xs)
-        .child(words(t, size, "code-body", strings::CODE_BODY))
+        .child(words(t, size, "code-body", W::CodeBody.text(c.locale)))
         .child(
             row()
                 .w_full()
@@ -60,7 +63,7 @@ pub(super) fn browser<S: 'static>(
     waiting: bool,
     code_value: Option<&str>,
 ) -> Step {
-    let (t, size, send) = (c.t, c.size, c.send);
+    let (t, size) = (c.t, c.size);
     let mut body = vec![instance_head(t, size, instance)];
     let mut actions = Vec::new();
     if waiting {
@@ -68,33 +71,43 @@ pub(super) fn browser<S: 'static>(
             col()
                 .key("waiting")
                 .role("status")
-                .label(strings::WAITING)
+                .label(W::Waiting.text(c.locale))
                 .live_region(LiveRegion::Polite)
                 .w_full()
                 .gap(t.layout.space.xs)
-                .child(words(t, size, "waiting-body", strings::WAITING_BODY))
+                .child(words(
+                    t,
+                    size,
+                    "waiting-body",
+                    W::WaitingBody.text(c.locale),
+                ))
                 .child(
                     ProgressBar::new("waiting-progress")
-                        .label(strings::WAITING)
+                        .label(W::Waiting.text(c.locale))
                         .build(t),
                 ),
         );
         if let Some(value) = code_value {
-            body.push(code(t, value, size, send));
+            body.push(code(c, value));
         }
         actions.push(button(
             c,
             "open-browser",
-            strings::OPEN_BROWSER,
+            W::OpenBrowser.text(c.locale),
             ButtonKind::Secondary,
             SignInIntent::OpenBrowser,
         ));
     } else {
-        body.push(words(t, size, "step-body", strings::browser_body(instance)));
+        body.push(words(
+            t,
+            size,
+            "step-body",
+            strings::say(c.locale, W::BrowserBody, "instance", instance),
+        ));
         actions.push(button(
             c,
             "open-browser",
-            strings::OPEN_BROWSER,
+            W::OpenBrowser.text(c.locale),
             ButtonKind::Primary,
             SignInIntent::OpenBrowser,
         ));
@@ -102,15 +115,15 @@ pub(super) fn browser<S: 'static>(
     actions.push(button(
         c,
         "back",
-        strings::BACK,
+        W::Back.text(c.locale),
         ButtonKind::Ghost,
         SignInIntent::Back,
     ));
     Step {
         heading: if waiting {
-            strings::WAITING
+            W::Waiting.text(c.locale)
         } else {
-            strings::BROWSER
+            W::Browser.text(c.locale)
         }
         .to_owned(),
         body,

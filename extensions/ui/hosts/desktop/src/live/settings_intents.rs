@@ -29,6 +29,7 @@ pub fn apply(app: &mut LiveApp, intent: SettingsIntent) {
         SettingsIntent::AddRule => app.add_rule(),
         SettingsIntent::RemoveRule(id) => app.remove_rule(&id),
         SettingsIntent::SetTheme(choice) => app.set_theme(choice),
+        SettingsIntent::SetLocale(locale) => app.set_locale(locale),
         SettingsIntent::SetBrand(brand) => {
             let state = if brand == installed_brand() {
                 SaveState::Saved

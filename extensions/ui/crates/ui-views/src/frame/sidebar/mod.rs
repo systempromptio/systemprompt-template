@@ -18,13 +18,17 @@ mod search;
 mod section;
 
 pub use extras::{ListExtras, MoreRows};
-pub use foot::{Destination, admission_reason, availability_reason};
+pub use foot::{
+    Destination, admission_reason, admission_reason_in, availability_reason, availability_reason_in,
+};
 pub use open::{OpenMenu, OpenSession};
 
 pub(crate) use empty::{empty as empty_line, failed as failed_line};
 pub(crate) use foot::destination as destination_row;
 
+use crate::frame::strings::FrameWords;
 use systemprompt_screens::sidebar::{DayBucket, SidebarModel, SidebarRow};
+use systemprompt_ui_components::locale::{Catalogue, Locale};
 use systemprompt_ui_components::surface::{self, Material};
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, ScrollSpec, col};
@@ -32,7 +36,7 @@ use systemprompt_ui_components::theme::rune_kit::{ScrollBar, ScrollBarStyle};
 
 use super::account_menu::{AccountMenu, account_with_menu};
 use super::status::account;
-use super::{Dispatch, SizeClass, TitleBarStatus, strings};
+use super::{Dispatch, SizeClass, TitleBarStatus};
 
 systemprompt_ui_components::opaque_debug!(SidebarParts<'_>);
 
@@ -100,6 +104,7 @@ fn drawn<S: 'static>(
     layer: Option<&mut Vec<El>>,
 ) -> El {
     let open = shown.1.open;
+    let locale = shown.1.status.locale;
     // Why: the width is the column's or the drawer's; the column's divider
     // draws the rule at its trailing edge, and a closed column draws nothing.
     // The sidebar is chrome: it sits on the window's material, not on an
@@ -107,7 +112,7 @@ fn drawn<S: 'static>(
     let column = col()
         .key("sidebar")
         .role("navigation")
-        .label(strings::SIDEBAR)
+        .label(FrameWords::Sidebar.text(locale))
         .expanded(open)
         .w_full()
         .h_full()
@@ -122,17 +127,19 @@ fn content<S: 'static>(
     (size, send): (SizeClass, Dispatch<S>),
     mut layer: Option<&mut Vec<El>>,
 ) -> Vec<El> {
+    let locale = parts.status.locale;
     let top = head::top(
         t,
         size,
         more.app_menu.as_ref().zip(layer.as_deref_mut()),
         send,
+        locale,
     );
     let open = open::open_sessions(
         t,
         &more.open,
         more.open_menu.as_ref(),
-        (size, send),
+        (size, send, locale),
         layer.as_deref_mut(),
     );
     let account = parts.signed_in.then(|| match (&more.account_menu, layer) {
@@ -152,22 +159,22 @@ fn content<S: 'static>(
         .shrink()
         .min_h(t.layout.space.none)
         .child(parts.failed.map_or_else(
-            || list(t, model, more, size, send),
-            |cause| empty::failed(t, cause, size, send),
+            || list(t, model, more, (size, send), locale),
+            |cause| empty::failed(t, cause, size, send, locale),
         ));
     top.into_iter()
         .chain([
-            new::new_session(t, size, send),
-            head::home(t, more.home, size, send),
+            new::new_session(t, size, send, locale),
+            head::home(t, more.home, size, send, locale),
         ])
         .chain(open)
         .chain([
-            search::search(t, parts.search, parts.filter),
+            search::search(t, parts.search, parts.filter, locale),
             // Why: the list's slot takes the free height whatever it holds, so
             // the destinations and the account row stay at the foot and nothing
             // moves when sessions arrive.
             slot,
-            foot::foot(t, parts.destinations, account, size, send),
+            foot::foot(t, parts.destinations, account, (size, send), locale),
         ])
         .collect()
 }
@@ -176,11 +183,11 @@ fn list<S: 'static>(
     t: &Tokens,
     model: &SidebarModel,
     more: &ListExtras<S>,
-    size: SizeClass,
-    send: Dispatch<S>,
+    (size, send): (SizeClass, Dispatch<S>),
+    locale: Locale,
 ) -> El {
     let rows = match model {
-        SidebarModel::Empty(why) => return empty::empty(t, *why, size),
+        SidebarModel::Empty(why) => return empty::empty(t, *why, size, locale),
         SidebarModel::Rows(rows) => rows,
     };
     // Why: each day is one section holding its label and its rows, so the
@@ -192,7 +199,7 @@ fn list<S: 'static>(
             SidebarRow::Header(day) => sections.push((*day, Vec::new())),
             SidebarRow::Session(session) => {
                 let pending = more.pending_for(&session.id);
-                let el = row::session(t, session, pending, size, send);
+                let el = row::session(t, session, pending, (size, send), locale);
                 match sections.last_mut() {
                     Some((_, list)) => list.push(el),
                     None => sections.push((DayBucket::Today, vec![el])),
@@ -214,10 +221,10 @@ fn list<S: 'static>(
         .map(|(at, cause)| extras::stale(t, *at, cause, size));
     let last = more
         .more
-        .map(|state| extras::more(t, state, more.load_more, size));
+        .map(|state| extras::more(t, state, more.load_more, size, locale));
     col()
         .key("session-list")
-        .label(strings::SESSION_LIST)
+        .label(FrameWords::SessionList.text(locale))
         .w_full()
         .grow(1.0)
         .shrink()
@@ -228,7 +235,7 @@ fn list<S: 'static>(
         .children(
             sections
                 .into_iter()
-                .map(|(day, rows)| section::section(t, size, day, rows)),
+                .map(|(day, rows)| section::section(t, size, day, rows, locale)),
         )
         .children(last)
         .scroll_bar_styled(style)

@@ -13,7 +13,8 @@ use systemprompt_ui_components::theme::rune_kit::glyphs;
 use systemprompt_ui_components::typography::TextRole;
 
 use super::rows::ToolRow;
-use super::strings;
+use super::strings::TranscriptWords as W;
+use systemprompt_ui_components::locale::{Catalogue, Locale};
 
 fn section(t: &Tokens, size: SizeClass, key: &str, title: &'static str, child: El) -> El {
     let k = &t.kit;
@@ -60,7 +61,12 @@ fn todo(t: &Tokens, size: SizeClass, i: usize, line: &TodoLine) -> El {
         )
 }
 
-pub(crate) fn body<S: 'static>(t: &Tokens, size: SizeClass, key: &str, call: &ToolRow) -> El {
+pub(crate) fn body<S: 'static>(
+    t: &Tokens,
+    (l, size): (Locale, SizeClass),
+    key: &str,
+    call: &ToolRow,
+) -> El {
     let s = &t.layout.space;
     let mut el = col()
         .key(format!("{key}-body"))
@@ -83,7 +89,7 @@ pub(crate) fn body<S: 'static>(t: &Tokens, size: SizeClass, key: &str, call: &To
             t,
             size,
             "input",
-            strings::INPUT,
+            W::Input.text(l),
             code::<S>(t, size, format!("{key}-input"), &call.input, "json"),
         ));
     }
@@ -92,7 +98,7 @@ pub(crate) fn body<S: 'static>(t: &Tokens, size: SizeClass, key: &str, call: &To
             t,
             size,
             "diff",
-            strings::CHANGES,
+            W::Changes.text(l),
             code::<S>(t, size, format!("{key}-diff"), diff, "diff"),
         ));
     }
@@ -112,13 +118,16 @@ pub(crate) fn body<S: 'static>(t: &Tokens, size: SizeClass, key: &str, call: &To
             };
             output = output.child(
                 row().child(
-                    Chip::new(format!("{key}-exit"), strings::exit_code(exit))
-                        .tone(tone)
-                        .build(t),
+                    Chip::new(
+                        format!("{key}-exit"),
+                        W::ExitCode.say(l, &[("code", &exit.to_string())]),
+                    )
+                    .tone(tone)
+                    .build(t),
                 ),
             );
         }
-        el = el.child(section(t, size, "output", strings::OUTPUT, output));
+        el = el.child(section(t, size, "output", W::Output.text(l), output));
     }
     el
 }

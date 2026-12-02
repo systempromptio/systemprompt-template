@@ -43,7 +43,16 @@ fn apply(host: &mut Host, intent: DriveIntent) {
 
 fn view(host: &Host, _: &mut Cx<Host>) -> El {
     let t = tokens(host.brand, host.dark);
-    proposals(t, DOC, &host.cards, SizeClass::Regular, apply)
+    proposals(
+        t,
+        DOC,
+        &host.cards,
+        (
+            SizeClass::Regular,
+            systemprompt_ui_views::components::locale::Locale::En,
+        ),
+        apply,
+    )
 }
 
 fn line(kind: ProposalLineKind, text: &str) -> ProposalLine {

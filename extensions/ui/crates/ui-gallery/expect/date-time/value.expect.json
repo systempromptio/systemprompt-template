@@ -1,0 +1,80 @@
+{
+  "story": "date-time/value",
+  "purpose": "Year, month, day, hour and minute, the zone under them, the value said in words.",
+  "nodes": [
+    {
+      "key": "when",
+      "role": "group",
+      "label": "Runs at",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    },
+    {
+      "key": "when-year",
+      "role": "spin-button",
+      "label": "Year"
+    },
+    {
+      "key": "when-month",
+      "role": "spin-button",
+      "label": "Month"
+    },
+    {
+      "key": "when-day",
+      "role": "spin-button",
+      "label": "Day"
+    },
+    {
+      "key": "when-hour",
+      "role": "spin-button",
+      "label": "Hour"
+    },
+    {
+      "key": "when-minute",
+      "role": "spin-button",
+      "label": "Minute"
+    },
+    {
+      "key": "input",
+      "role": "text-input",
+      "label": "Time zone"
+    },
+    {
+      "key": "when-zone-list",
+      "role": "list-box",
+      "label": "Time zones"
+    },
+    {
+      "key": "when-zone-zone-0",
+      "role": "list-box-option",
+      "label": "UTC"
+    },
+    {
+      "key": "when-zone-zone-1",
+      "role": "list-box-option",
+      "label": "Europe/Brussels",
+      "states": {
+        "selected": true
+      }
+    },
+    {
+      "key": "when-zone-zone-2",
+      "role": "list-box-option",
+      "label": "America/New_York"
+    }
+  ],
+  "focus": [
+    "when-year",
+    "when-month",
+    "when-day",
+    "when-hour",
+    "when-minute"
+  ]
+}

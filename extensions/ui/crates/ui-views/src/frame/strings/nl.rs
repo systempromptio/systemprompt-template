@@ -1,0 +1,133 @@
+//! The frame's words in Dutch.
+
+use super::FrameWords;
+
+#[expect(
+    clippy::too_many_lines,
+    reason = "one arm per key of the catalogue, read top to bottom"
+)]
+#[expect(
+    clippy::match_same_arms,
+    reason = "two keys can read the same in this language and still differ in another"
+)]
+#[must_use]
+pub(super) const fn text(key: FrameWords) -> &'static str {
+    match key {
+        FrameWords::TitleBar => "Titelbalk",
+        FrameWords::WindowControls => "Vensterknoppen",
+        FrameWords::NoProject => "Geen project",
+        FrameWords::SwitchProject => "Ander project",
+        FrameWords::OpenProject => "Een map openen",
+        FrameWords::SignedOut => "Niet ingelogd",
+        FrameWords::Sidebar => "Zijbalk",
+        FrameWords::SessionList => "Sessielijst",
+        FrameWords::NewSession => "Nieuwe sessie",
+        FrameWords::Untitled => "Naamloze sessie",
+        FrameWords::LoadMore => "Meer sessies laden",
+        FrameWords::LoadingMore => "Meer sessies worden geladen",
+        FrameWords::WaitingOne => "{{count}} goedkeuring wacht",
+        FrameWords::WaitingOther => "{{count}} goedkeuringen wachten",
+        FrameWords::Running => "Bezig",
+        FrameWords::ShowSubtasks => "Subtaken tonen",
+        FrameWords::HideSubtasks => "Subtaken verbergen",
+        FrameWords::LoadingSessions => "Sessies worden geladen",
+        FrameWords::NoSessions => "Nog geen sessies",
+        FrameWords::NoMatches => "Geen sessies gevonden",
+        FrameWords::ClearSearch => "Zoekopdracht wissen",
+        FrameWords::RetrySessions => "Sessies opnieuw laden",
+        FrameWords::SessionsFailed => "Sessies zijn niet geladen",
+        FrameWords::SessionsFailedCause => "Sessies zijn niet geladen: {{cause}}",
+        FrameWords::OpenPalette => "Opdrachtenpalet",
+        FrameWords::SessionHeader => "Sessiekop",
+        FrameWords::LoadingSession => "Sessie wordt geladen",
+        FrameWords::Missing => "Sessie niet gevonden",
+        FrameWords::Retrying => "Opnieuw proberen",
+        FrameWords::Attempt => "Opnieuw proberen, poging {{attempt}}",
+        FrameWords::Failed => "Laatste uitvoering mislukt",
+        FrameWords::OpenChanges => "Opent de sessiedetails",
+        FrameWords::GroupGeneral => "Algemeen",
+        FrameWords::GroupSessions => "Sessies",
+        FrameWords::GroupView => "Weergave",
+        FrameWords::GroupGo => "Ga naar",
+        FrameWords::CmdPalette => "Opdrachtenpalet",
+        FrameWords::CmdToggleSidebar => "Zichtbaarheid van de zijbalk",
+        FrameWords::CmdOpenSession => "De geselecteerde sessie openen",
+        FrameWords::CmdToggleSubtasks => "Subtaken van de geselecteerde sessie",
+        FrameWords::CmdInstance => "Details van de instantie",
+        FrameWords::CmdStatus => "Status van synchronisatie en governance",
+        FrameWords::StatusOpen => "Opent de regel voor synchronisatie en governance",
+        FrameWords::CmdFixSync => "Synchronisatie opnieuw proberen",
+        FrameWords::CmdOpenDestination => "Naar een bestemming gaan",
+        FrameWords::Details => "Details",
+        FrameWords::Destinations => "Bestemmingen",
+        FrameWords::NotConnected => "Verschijnt zodra deze app met een instantie is verbonden.",
+        FrameWords::NoHarness => {
+            "Deze instantie biedt deze app niet aan; een beheerder kan dat inschakelen."
+        },
+        FrameWords::NoExtension => {
+            "Deze instantie biedt dit niet aan; een beheerder kan het inschakelen."
+        },
+        FrameWords::NotGranted => {
+            "Je account mag dit hier niet openen; vraag het aan een beheerder."
+        },
+        FrameWords::TurnedOff => {
+            "Uitgeschakeld op deze instantie; een beheerder kan het inschakelen."
+        },
+        FrameWords::Account => "Account en instantie",
+        FrameWords::CloseSidebar => "Zijbalk sluiten",
+        FrameWords::Search => "Zoeken",
+        FrameWords::Reading => "Gesprek",
+        FrameWords::Composer => "Invoerveld",
+        FrameWords::Home => "Start",
+        FrameWords::OpenSessions => "Open sessies",
+        FrameWords::CloseSession => "Sessie sluiten",
+        FrameWords::CmdHome => "Start",
+        FrameWords::CmdCloseTab => "De getoonde sessie sluiten",
+        FrameWords::CmdNextTab => "Volgende open sessie",
+        FrameWords::CmdPreviousTab => "Vorige open sessie",
+        FrameWords::AccountMenu => "Account",
+        FrameWords::MenuSettings => "Instellingen",
+        FrameWords::MenuSwitchInstance => "Andere instantie",
+        FrameWords::MenuSignOut => "Uitloggen",
+        FrameWords::FactProject => "Project",
+        FrameWords::FactModel => "Model",
+        FrameWords::FactMode => "Modus",
+        FrameWords::FactTokens => "Tokens",
+        FrameWords::FactCost => "Kosten",
+        FrameWords::FactGovernance => "Governance",
+        FrameWords::FactTodos => "Taken",
+        FrameWords::NoTodos => "Geen taken in deze sessie",
+        FrameWords::TodoProgress => "{{done}} van {{total}}",
+        FrameWords::SessionMenu => "Sessieacties",
+        FrameWords::MenuCompact => "Compacteren",
+        FrameWords::MenuDelete => "Verwijderen",
+        FrameWords::MenuClose => "Sluiten",
+        FrameWords::MenuCloseOthers => "Andere sluiten",
+        FrameWords::Cancel => "Annuleren",
+        FrameWords::DeleteSession => "“{{title}}” verwijderen?",
+        FrameWords::DeleteSessionBody => {
+            "De berichten worden van dit apparaat verwijderd. Dit kan niet ongedaan worden gemaakt."
+        },
+        FrameWords::DayToday => "Vandaag",
+        FrameWords::DayYesterday => "Gisteren",
+        FrameWords::DayWeek => "Afgelopen 7 dagen",
+        FrameWords::DayMonth => "Afgelopen 30 dagen",
+        FrameWords::DayOlder => "Ouder",
+        FrameWords::Changes => "Wijzigingen: {{files}}, {{added}} {{removed}}",
+        FrameWords::Count => "{{label}}, {{count}}",
+        FrameWords::FileOne => "{{count}} bestand",
+        FrameWords::FileOther => "{{count}} bestanden",
+        FrameWords::CmdGoInbox => "Inbox",
+        FrameWords::CmdGoDrive => "Drive",
+        FrameWords::CmdGoBrain => "Brain",
+        FrameWords::CmdGoGovernance => "Governance",
+        FrameWords::CmdGoSettings => "Instellingen",
+        FrameWords::FactRecord => "Registratie",
+        FrameWords::TodoPending => "te doen",
+        FrameWords::TodoInProgress => "bezig",
+        FrameWords::TodoDone => "klaar",
+        FrameWords::TodoCancelled => "geannuleerd",
+        FrameWords::FactLine => "{{name}}: {{value}}",
+        FrameWords::ListPair => "{{first}}, {{second}}",
+    }
+}

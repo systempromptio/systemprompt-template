@@ -14,7 +14,11 @@ use systemprompt_ui_components::theme::rune::{El, LiveRegion, col, icon, row, te
 use systemprompt_ui_components::theme::rune_kit::glyphs;
 use systemprompt_ui_components::typography::TextRole;
 
-use super::{Dispatch, RowRef, TranscriptIntent, error_strings, strings};
+use super::strings::errors::ErrorWords as E;
+use super::strings::{self, TranscriptWords as W};
+use super::{Dispatch, RowRef, TranscriptIntent, error_strings};
+use systemprompt_ui_components::locale::{Catalogue, Locale};
+
 use crate::look;
 use systemprompt_ui_components::size_class::SizeClass;
 
@@ -27,18 +31,23 @@ pub(crate) fn day(t: &Tokens, label: &str) -> El {
         .child(Divider::horizontal().label(label.to_owned()).build(t))
 }
 
-pub(crate) fn usage(t: &Tokens, message: &str, total: u64, size: SizeClass) -> Option<El> {
+pub(crate) fn usage(
+    t: &Tokens,
+    (l, message): (Locale, &str),
+    total: u64,
+    size: SizeClass,
+) -> Option<El> {
     if size.is_compact() {
         return None;
     }
     let k = &t.kit;
     // Why: the line is short (`20k tokens`); the exact count is its name and
     // its tooltip.
-    let exact = strings::tokens(total);
+    let exact = strings::tokens(l, total);
     let short = if total < THOUSAND {
         exact.clone()
     } else {
-        strings::thousands_of_tokens(total)
+        strings::thousands_of_tokens(l, total)
     };
     let line = row()
         .key("usage")
@@ -60,12 +69,12 @@ pub(crate) fn usage(t: &Tokens, message: &str, total: u64, size: SizeClass) -> O
 
 pub(crate) fn earlier<S: 'static>(
     t: &Tokens,
-    more: usize,
+    (l, more): (Locale, usize),
     size: SizeClass,
     send: Dispatch<S>,
 ) -> El {
     row().w_full().justify_center().child(
-        ButtonProps::new("load-earlier", strings::earlier(more))
+        ButtonProps::new("load-earlier", strings::earlier(l, more))
             .kind(ButtonKind::Ghost)
             .view(t, move |state: &mut S| {
                 send(state, TranscriptIntent::LoadEarlier);
@@ -74,11 +83,11 @@ pub(crate) fn earlier<S: 'static>(
     )
 }
 
-pub(crate) fn compacted(t: &Tokens, size: SizeClass) -> El {
+pub(crate) fn compacted(t: &Tokens, l: Locale, size: SizeClass) -> El {
     let k = &t.kit;
     row()
         .role("note")
-        .label(strings::COMPACTED)
+        .label(W::Compacted.text(l))
         .w_full()
         .gap(t.layout.space.xs)
         .center_y()
@@ -88,7 +97,7 @@ pub(crate) fn compacted(t: &Tokens, size: SizeClass) -> El {
                 .a11y_hidden(),
         )
         .child(
-            text(strings::COMPACTED)
+            text(W::Compacted.text(l))
                 .font(TextRole::Meta.style(t, size))
                 .color(k.c.text_muted)
                 .wrap()
@@ -101,12 +110,12 @@ pub(crate) fn compacted(t: &Tokens, size: SizeClass) -> El {
 // for, keyed on the row so the transcript's own open set holds it.
 pub(crate) fn error<S: 'static>(
     t: &Tokens,
-    (key, open): (&str, bool),
+    (l, key, open): (Locale, &str, bool),
     (message, error): (&str, &MessageError),
     size: SizeClass,
     send: Dispatch<S>,
 ) -> El {
-    let read = error_strings::reading(error);
+    let read = error_strings::reading(l, error);
     let tone = if error.kind == MessageErrorKind::Governance {
         CalloutTone::Warning
     } else {
@@ -122,9 +131,9 @@ pub(crate) fn error<S: 'static>(
     if !detail.is_empty() {
         let target = RowRef(key.to_owned());
         let (words, glyph) = if open {
-            (error_strings::HIDE_DETAILS, &glyphs::CHEVRON_DOWN)
+            (E::HideDetails.text(l), &glyphs::CHEVRON_DOWN)
         } else {
-            (error_strings::DETAILS, &glyphs::CARET_RIGHT)
+            (E::Details.text(l), &glyphs::CARET_RIGHT)
         };
         foot = foot.child(
             ButtonProps::new("reply-error-details", words)
@@ -147,7 +156,7 @@ pub(crate) fn error<S: 'static>(
                 .min_w(t.layout.space.none)
                 .justify_end()
                 .child(
-                    ButtonProps::new("retry-reply", strings::RETRY)
+                    ButtonProps::new("retry-reply", W::Retry.text(l))
                         .kind(ButtonKind::Secondary)
                         .view(t, move |state: &mut S| {
                             send(state, TranscriptIntent::Retry(target.clone()));

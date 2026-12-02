@@ -3,7 +3,9 @@
 //! transcript renders Markdown. Done closes it; Don't show these again also
 //! turns the release-notes setting off. The host decides when it shows.
 
+use crate::frame::update_strings::UpdateWords;
 use systemprompt_ui_components::dialog::{ActionKind, Dialog, DialogAction};
+use systemprompt_ui_components::locale::{Catalogue, Locale};
 use systemprompt_ui_components::markdown::Markdown;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::El;
@@ -41,10 +43,21 @@ pub fn whats_new_dialog<S: 'static>(
     host: WhatsNewHost<S>,
     layer: &mut Vec<El>,
 ) {
+    whats_new_dialog_in(t, shown, host, layer, Locale::En);
+}
+
+// Why: as [`whats_new_dialog`], in the person's language.
+pub fn whats_new_dialog_in<S: 'static>(
+    t: &Tokens,
+    shown: Option<&WhatsNew>,
+    host: WhatsNewHost<S>,
+    layer: &mut Vec<El>,
+    locale: Locale,
+) {
     let Some(release) = shown else {
         return;
     };
-    let title = words::whats_new(&release.version);
+    let title = words::whats_new(locale, &release.version);
     let notes = Markdown::new("whats-new-notes", release.notes.clone())
         .label(title.clone())
         .selectable(true)
@@ -55,9 +68,12 @@ pub fn whats_new_dialog<S: 'static>(
         .open(true)
         .child(notes)
         .on_close(done)
-        .action(DialogAction::new("whats-new-mute", words::WHATS_NEW_MUTE).on_press(mute))
         .action(
-            DialogAction::new("whats-new-done", words::WHATS_NEW_DONE)
+            DialogAction::new("whats-new-mute", UpdateWords::WhatsNewMute.text(locale))
+                .on_press(mute),
+        )
+        .action(
+            DialogAction::new("whats-new-done", UpdateWords::WhatsNewDone.text(locale))
                 .kind(ActionKind::Primary)
                 .on_press(done),
         )

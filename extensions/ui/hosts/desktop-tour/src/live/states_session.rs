@@ -96,6 +96,7 @@ pub(super) fn governance_denial(o: &Observed) -> Result<LiveApp, SceneError> {
 pub(super) fn governance_decision(o: &Observed) -> Result<LiveApp, SceneError> {
     let mut app = judged(o)?;
     let line = LiveLine {
+        locale: systemprompt_ui_views::components::locale::Locale::En,
         instance: InstanceName::Label(String::new()),
         sync: SyncLine::NoSync,
         policy: views::PolicySource::Instance,

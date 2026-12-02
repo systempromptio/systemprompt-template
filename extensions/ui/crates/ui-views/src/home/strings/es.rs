@@ -1,0 +1,17 @@
+//! The Home page's words in Spanish.
+
+use super::HomeWords;
+
+#[must_use]
+pub(super) const fn text(key: HomeWords) -> &'static str {
+    match key {
+        HomeWords::HomePage => "Inicio",
+        HomeWords::Search => "Buscar sesiones",
+        HomeWords::Projects => "Proyectos",
+        HomeWords::Sessions => "Sesiones",
+        HomeWords::NoProject => "Ninguna carpeta elegida",
+        HomeWords::AddProject => "Abrir una carpeta",
+        HomeWords::NewSession => "Nueva sesión",
+        HomeWords::GoTo => "Ir a",
+    }
+}

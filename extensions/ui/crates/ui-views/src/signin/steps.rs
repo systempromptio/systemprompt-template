@@ -1,8 +1,10 @@
 //! The body of each sign-in step: its heading, what it says and shows, and
 //! its actions, primary first. The view places them; the step decides them.
 
+use super::strings::SignInWords as W;
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps, fit};
 use systemprompt_ui_components::list_row::ListRow;
+use systemprompt_ui_components::locale::{Catalogue, Locale};
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::text_field::TextFieldProps;
 use systemprompt_ui_components::theme::Tokens;
@@ -33,6 +35,7 @@ pub(super) struct StepCx<'a, S> {
     pub t: &'a Tokens,
     pub size: SizeClass,
     pub send: Dispatch<S>,
+    pub locale: Locale,
 }
 
 impl<S> Clone for StepCx<'_, S> {
@@ -112,10 +115,10 @@ fn known<S: 'static>(c: StepCx<'_, S>, model: &SignInModel<'_>) -> Option<El> {
         col()
             .key("known-instances")
             .role("listbox")
-            .label(strings::KNOWN)
+            .label(W::Known.text(c.locale))
             .w_full()
             .gap(t.layout.space.xxs)
-            .child(typography::meta(t, size, strings::KNOWN).key("known-title"))
+            .child(typography::meta(t, size, W::Known.text(c.locale)).key("known-title"))
             .children(rows),
     )
 }
@@ -128,14 +131,14 @@ fn instance<S: 'static>(
     problem: Option<super::AddressProblem>,
 ) -> Step {
     let (t, size, send) = (c.t, c.size, c.send);
-    let field = TextFieldProps::new("address", strings::ADDRESS)
+    let field = TextFieldProps::new("address", W::Address.text(c.locale))
         .placeholder(
             model
                 .default_instance
                 .map_or_else(|| strings::ADDRESS_HINT.to_owned(), strings::default_hint),
         )
-        .hint(strings::ADDRESS_HELP)
-        .error(problem.map(|p| strings::address_problem(p).to_owned()))
+        .hint(W::AddressHelp.text(c.locale))
+        .error(problem.map(|p| strings::address_problem(p).text(c.locale).to_owned()))
         .disabled(checking)
         .view_with(t, model.address, address, |input| {
             input
@@ -145,9 +148,9 @@ fn instance<S: 'static>(
     let mut body = vec![field];
     body.extend(known(c, model));
     let label = if checking {
-        strings::CHECKING
+        W::Checking.text(c.locale)
     } else {
-        strings::CONTINUE
+        W::Continue.text(c.locale)
     };
     let primary = fit(
         size,
@@ -157,7 +160,7 @@ fn instance<S: 'static>(
         ButtonProps::new("submit-address", label)
             .kind(ButtonKind::Primary)
             .default_action()
-            .tooltip(strings::CONTINUE, strings::SUBMIT_KEYS)
+            .tooltip(W::Continue.text(c.locale), strings::SUBMIT_KEYS)
             .busy(checking)
             .disabled(checking)
             .view(t, move |state: &mut S| {
@@ -166,14 +169,14 @@ fn instance<S: 'static>(
             .min_h(touch_height(t, size)),
     );
     Step {
-        heading: strings::INSTANCE.to_owned(),
+        heading: W::Instance.text(c.locale).to_owned(),
         body,
         actions: vec![
             primary,
             button(
                 c,
                 "back",
-                strings::BACK,
+                W::Back.text(c.locale),
                 ButtonKind::Ghost,
                 SignInIntent::Back,
             ),
@@ -188,15 +191,20 @@ pub(super) fn step<S: 'static>(
     size: SizeClass,
     send: Dispatch<S>,
 ) -> Step {
-    let c = StepCx { t, size, send };
+    let c = StepCx {
+        t,
+        size,
+        send,
+        locale: model.locale,
+    };
     match &model.stage {
         SignInStage::Welcome => Step {
-            heading: strings::WELCOME.to_owned(),
-            body: vec![words(t, size, "step-body", strings::WELCOME_BODY)],
+            heading: W::Welcome.text(c.locale).to_owned(),
+            body: vec![words(t, size, "step-body", W::WelcomeBody.text(c.locale))],
             actions: vec![button(
                 c,
                 "begin",
-                strings::BEGIN,
+                W::Begin.text(c.locale),
                 ButtonKind::Primary,
                 SignInIntent::Begin,
             )],
@@ -210,15 +218,20 @@ pub(super) fn step<S: 'static>(
             code,
         } => super::browser::browser(c, instance, *waiting, code.as_deref()),
         SignInStage::Success { instance } => Step {
-            heading: strings::SUCCESS.to_owned(),
+            heading: W::Success.text(c.locale).to_owned(),
             body: vec![
-                words(t, size, "step-body", strings::success_body(instance))
-                    .live_region(LiveRegion::Polite),
+                words(
+                    t,
+                    size,
+                    "step-body",
+                    strings::say(c.locale, W::SuccessBody, "instance", instance),
+                )
+                .live_region(LiveRegion::Polite),
             ],
             actions: vec![button(
                 c,
                 "continue",
-                strings::OPEN_APP,
+                W::OpenApp.text(c.locale),
                 ButtonKind::Primary,
                 SignInIntent::Continue,
             )],

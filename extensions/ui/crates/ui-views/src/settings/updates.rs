@@ -114,14 +114,14 @@ pub(super) fn updates<S: 'static>(
     let [auto, notes] = switches(t, access);
     let rows = vec![
         fact(
-            t,
+            (t, extras.locale),
             "fact-update-version",
             words::SETTINGS_VERSION,
             &view.current,
             size,
         ),
         fact(
-            t,
+            (t, extras.locale),
             "fact-update-channel",
             words::SETTINGS_CHANNEL,
             &view.channel,

@@ -14,7 +14,10 @@ use systemprompt_ui_components::theme::rune::{El, Key, KeyEvent, LiveRegion, Tx,
 use systemprompt_ui_components::typography::{self, TextRole};
 
 use super::frame::{Held, act, hint};
-use super::{AnswerPhase, DockHost, DockIntent, PendingQuestion, option_ref, strings};
+use super::strings::DockWords as W;
+use super::{AnswerPhase, DockHost, DockIntent, PendingQuestion, option_ref};
+use systemprompt_ui_components::locale::{Catalogue, Locale};
+
 use crate::transcript::RowRef;
 
 #[expect(
@@ -88,12 +91,12 @@ fn option_row<S: 'static>(
     r
 }
 
-fn own_answer<S: 'static>(t: &Tokens, q: &PendingQuestion, host: DockHost<S>) -> El {
+fn own_answer<S: 'static>(t: &Tokens, l: Locale, q: &PendingQuestion, host: DockHost<S>) -> El {
     let (lens, send) = (host.state, host.send);
     let (edit_call, key_call) = (q.call.clone(), RowRef(q.call.clone()));
-    TextFieldProps::new(format!("dock-own-{}", q.call), strings::OWN_ANSWER)
+    TextFieldProps::new(format!("dock-own-{}", q.call), W::OwnAnswer.text(l))
         .labelless()
-        .placeholder(strings::OWN_PLACEHOLDER)
+        .placeholder(W::OwnPlaceholder.text(l))
         .disabled(q.phase.in_flight())
         .view_with(
             t,
@@ -116,10 +119,10 @@ fn own_answer<S: 'static>(t: &Tokens, q: &PendingQuestion, host: DockHost<S>) ->
 
 // Why: the in-flight line keeps its place while the question is open, empty
 // when nothing is in flight, so sending moves nothing around it.
-fn status(t: &Tokens, q: &PendingQuestion, size: SizeClass) -> El {
+fn status(t: &Tokens, l: Locale, q: &PendingQuestion, size: SizeClass) -> El {
     let words = match &q.phase {
-        AnswerPhase::Sending => strings::SENDING,
-        AnswerPhase::Skipping => strings::SKIPPING,
+        AnswerPhase::Sending => W::Sending.text(l),
+        AnswerPhase::Skipping => W::Skipping.text(l),
         AnswerPhase::Asking | AnswerPhase::Refused { .. } => "",
     };
     let line = typography::meta(t, size, words);
@@ -130,17 +133,17 @@ fn status(t: &Tokens, q: &PendingQuestion, size: SizeClass) -> El {
         .live_region(LiveRegion::Polite)
 }
 
-fn refused(t: &Tokens, q: &PendingQuestion, size: SizeClass) -> Option<El> {
+fn refused(t: &Tokens, l: Locale, q: &PendingQuestion, size: SizeClass) -> Option<El> {
     let AnswerPhase::Refused { cause } = &q.phase else {
         return None;
     };
     let el = Callout::new(
         "dock-question-refused",
         CalloutTone::Danger,
-        strings::REFUSED_TITLE,
+        W::RefusedTitle.text(l),
         cause.clone(),
     )
-    .next_step(strings::NEXT_ANSWER)
+    .next_step(W::NextAnswer.text(l))
     .size_class(size)
     .build(t)
     .live_region(LiveRegion::Assertive);
@@ -148,11 +151,12 @@ fn refused(t: &Tokens, q: &PendingQuestion, size: SizeClass) -> Option<El> {
 }
 
 fn actions<S: 'static>(q: &PendingQuestion, host: DockHost<S>, held: &mut Held) {
+    let l = held.locale;
     let call = RowRef(q.call.clone());
     let label = if q.is_last() {
-        strings::ANSWER
+        W::Answer.text(l)
     } else {
-        strings::NEXT_QUESTION
+        W::NextQuestion.text(l)
     };
     held.actions.push(
         act(
@@ -169,7 +173,7 @@ fn actions<S: 'static>(q: &PendingQuestion, host: DockHost<S>, held: &mut Held) 
     held.actions.push(
         act(
             format!("skip-{}", q.call),
-            strings::SKIP,
+            W::Skip.text(l),
             FrameActionKind::Quiet,
             host,
             DockIntent::Dismiss(call),
@@ -181,17 +185,23 @@ fn actions<S: 'static>(q: &PendingQuestion, host: DockHost<S>, held: &mut Held) 
 }
 
 pub(super) fn held<S: 'static>(
-    t: &Tokens,
+    (t, l): (&Tokens, Locale),
     q: &PendingQuestion,
     offline: bool,
     size: SizeClass,
     host: DockHost<S>,
 ) -> Held {
     let s = &t.layout.space;
-    let mut held = Held::new(strings::QUESTION);
+    let mut held = Held::new(l, W::Question.text(l));
     held.busy = q.phase.in_flight();
     if q.questions.len() > 1 {
-        held.lead = Some(strings::of(q.at + 1, q.questions.len()));
+        held.lead = Some(W::QuestionOf.say(
+            l,
+            &[
+                ("at", &(q.at + 1).to_string()),
+                ("total", &q.questions.len().to_string()),
+            ],
+        ));
     }
     let Some(question) = q.current() else {
         return held;
@@ -203,7 +213,7 @@ pub(super) fn held<S: 'static>(
         } else {
             "radiogroup"
         })
-        .label(strings::OPTIONS)
+        .label(W::Options.text(l))
         .focus_group()
         .w_full()
         .gap(s.xxs)
@@ -216,13 +226,13 @@ pub(super) fn held<S: 'static>(
     );
     held.body.push(options);
     if q.free_text {
-        held.body.push(own_answer(t, q, host));
+        held.body.push(own_answer(t, l, q, host));
     }
-    held.body.extend(refused(t, q, size));
-    held.body.push(status(t, q, size));
+    held.body.extend(refused(t, l, q, size));
+    held.body.push(status(t, l, q, size));
     if offline {
         held.body.push(
-            InlineNotice::new("dock-offline", strings::OFFLINE)
+            InlineNotice::new("dock-offline", W::Offline.text(l))
                 .size_class(size)
                 .build(t),
         );

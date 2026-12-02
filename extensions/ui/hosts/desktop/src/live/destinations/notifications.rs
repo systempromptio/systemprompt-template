@@ -198,6 +198,7 @@ impl Notices {
             })
             .collect();
         InboxModel {
+            locale: systemprompt_ui_views::components::locale::Locale::En,
             load: self.load(now),
             notices,
             unread: self.unread(),

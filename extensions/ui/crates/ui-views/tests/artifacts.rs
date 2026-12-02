@@ -49,6 +49,7 @@ fn view(app: &App, _: &mut Cx<App>) -> El {
 fn run(body: ArtifactBody) -> Runtime<App> {
     let app = App {
         view: ArtifactView {
+            locale: systemprompt_ui_views::components::locale::Locale::En,
             id: "art_1".to_owned(),
             title: "Quarterly plan".to_owned(),
             version: 3,

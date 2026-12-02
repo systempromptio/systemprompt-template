@@ -3,7 +3,9 @@
 //! failed chips, the running dot and, for a parent, the disclosure chevron.
 //! Selection is one quiet fill and nothing else; nothing in the row moves.
 
+use crate::frame::strings::FrameWords;
 use std::f32::consts::FRAC_PI_2;
+use systemprompt_ui_components::locale::{Catalogue, Locale};
 
 use systemprompt_screens::sidebar::{RowNotice, SessionEntry};
 use systemprompt_ui_components::chip::{Chip, ChipTone};
@@ -41,12 +43,15 @@ pub(super) fn session<S: 'static>(
     t: &Tokens,
     entry: &SessionEntry,
     pending: u32,
-    size: SizeClass,
-    send: Dispatch<S>,
+    (size, send): (SizeClass, Dispatch<S>),
+    locale: Locale,
 ) -> El {
     let k = &t.kit;
     let s = &t.layout.space;
-    let title = entry.title.as_deref().unwrap_or(strings::UNTITLED);
+    let title = entry
+        .title
+        .as_deref()
+        .unwrap_or_else(|| FrameWords::Untitled.text(locale));
     let mut root = frame(
         t,
         format!("session-{}", entry.id.as_ref()),
@@ -55,7 +60,7 @@ pub(super) fn session<S: 'static>(
     )
     .role("option")
     .label(title)
-    .description(describe(entry, pending))
+    .description(describe(entry, pending, locale))
     .focus_selected(entry.selected);
     // Why: the one selection style (N5): the selection fill, which every
     // list in the app shares, and the title in the base ink where the rest
@@ -95,11 +100,11 @@ pub(super) fn session<S: 'static>(
     if pending > 0 {
         root = root.child(
             chip(t, "pending", pending.to_string(), ChipTone::Warning, size)
-                .help(strings::waiting_approvals(pending)),
+                .help(strings::waiting_approvals(locale, pending)),
         );
     }
     if entry.notice == Some(RowNotice::Failed) {
-        let words = strings::FAILED.to_owned();
+        let words = FrameWords::Failed.text(locale).to_owned();
         root = root.child(chip(t, "row-failed", words, ChipTone::Danger, size));
     }
     // Why: a dot in a row means one thing, running: small and in the muted
@@ -110,14 +115,14 @@ pub(super) fn session<S: 'static>(
         root = root.child(
             el().key("running")
                 .role("status")
-                .label(strings::RUNNING)
+                .label(FrameWords::Running.text(locale))
                 .size(s.xs, s.xs)
                 .radius(t.layout.radius_full)
                 .fill(k.c.icon_muted),
         );
     }
     if entry.has_children {
-        root = root.child(expander(t, entry, size, send));
+        root = root.child(expander(t, entry, size, send, locale));
     }
     let id = entry.id.clone();
     let keys = entry.clone();
@@ -149,19 +154,19 @@ fn chip(t: &Tokens, key: &str, words: String, tone: ChipTone, size: SizeClass) -
 }
 
 // Why: what the row's chips and dot say, read with its title.
-fn describe(entry: &SessionEntry, pending: u32) -> String {
+fn describe(entry: &SessionEntry, pending: u32, locale: Locale) -> String {
     let mut parts: Vec<String> = Vec::new();
     if let Some(mode) = entry.mode {
         parts.push(strings::mode(mode.as_str()));
     }
     if entry.busy {
-        parts.push(strings::RUNNING.to_owned());
+        parts.push(FrameWords::Running.text(locale).to_owned());
     }
     if pending > 0 {
-        parts.push(strings::waiting_approvals(pending));
+        parts.push(strings::waiting_approvals(locale, pending));
     }
     if entry.notice == Some(RowNotice::Failed) {
-        parts.push(strings::FAILED.to_owned());
+        parts.push(FrameWords::Failed.text(locale).to_owned());
     }
     parts.join(", ")
 }
@@ -186,6 +191,7 @@ fn expander<S: 'static>(
     entry: &SessionEntry,
     size: SizeClass,
     send: Dispatch<S>,
+    locale: Locale,
 ) -> El {
     let k = &t.kit;
     // Why: a 16 pt chevron in a target of the icon plus the space scale's
@@ -197,9 +203,9 @@ fn expander<S: 'static>(
         t.icons.md + t.layout.space.xs
     };
     let label = if entry.expanded {
-        strings::HIDE_SUBTASKS
+        FrameWords::HideSubtasks.text(locale)
     } else {
-        strings::SHOW_SUBTASKS
+        FrameWords::ShowSubtasks.text(locale)
     };
     let turn = if entry.expanded { 0.0 } else { -FRAC_PI_2 };
     let id = entry.id.clone();

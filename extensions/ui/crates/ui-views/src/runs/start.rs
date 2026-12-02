@@ -17,7 +17,8 @@ use systemprompt_ui_components::theme::rune::{El, LiveRegion, TextEdit, col, row
 use systemprompt_ui_components::typography;
 
 use super::page::{Look, button};
-use super::{CancelIntent, CancelModel, StartIntent, StartMode, StartModel, StartPhase, strings};
+use super::strings::{self, RunWords as W, word};
+use super::{CancelIntent, CancelModel, StartIntent, StartMode, StartModel, StartPhase};
 use crate::governance::{muted_line, touch_height};
 
 /// The sheet's text fields, lent each frame, and where its presses go.
@@ -49,7 +50,7 @@ fn agents<S: 'static>(
     row()
         .key("start-agents")
         .role("radiogroup")
-        .label(strings::AGENT)
+        .label(word(model.locale, W::Agent))
         .w_full()
         .gap(t.layout.space.xs)
         .flex_wrap()
@@ -63,22 +64,24 @@ fn agents<S: 'static>(
         }))
 }
 
-fn mode(t: &Tokens, mode: &StartMode, size: SizeClass) -> El {
+fn mode(t: &Tokens, model: &StartModel, size: SizeClass) -> El {
+    let (mode, l) = (&model.mode, model.locale);
+    let label = word(l, W::Mode);
     let words = match mode {
-        StartMode::Checking => strings::MODE_CHECKING.to_owned(),
-        StartMode::Available => strings::MODE_REMOTE.to_owned(),
+        StartMode::Checking => word(l, W::ModeChecking).to_owned(),
+        StartMode::Available => word(l, W::ModeRemote).to_owned(),
         StartMode::Unavailable { reason } => reason.clone(),
     };
     col()
         .key("start-mode")
         .w_full()
         .gap(t.layout.space.xxs)
-        .child(typography::meta(t, size, strings::MODE).key("start-mode-label"))
+        .child(typography::meta(t, size, label).key("start-mode-label"))
         .child(
             typography::body(t, size, words.clone())
                 .key("start-mode-value")
                 .role("text")
-                .label(format!("{}: {words}", strings::MODE))
+                .label(format!("{label}: {words}"))
                 .busy(matches!(mode, StartMode::Checking))
                 .wrap(),
         )
@@ -86,22 +89,23 @@ fn mode(t: &Tokens, mode: &StartMode, size: SizeClass) -> El {
 
 fn outcome<S: 'static>(
     t: &Tokens,
-    phase: &StartPhase,
+    model: &StartModel,
     size: SizeClass,
     send: fn(&mut S, StartIntent),
 ) -> Option<El> {
-    let el = match phase {
+    let l = model.locale;
+    let el = match &model.phase {
         StartPhase::Editing | StartPhase::Starting => return None,
-        StartPhase::AddressFault => InlineNotice::new("start-address", strings::ADDRESS_FAULT)
+        StartPhase::AddressFault => InlineNotice::new("start-address", word(l, W::AddressFault))
             .size_class(size)
             .build(t),
         StartPhase::Refused { cause } => InlineNotice::new("start-refused", cause.clone())
             .size_class(size)
             .build(t),
         StartPhase::Started { title } => {
-            InlineNotice::new("start-started", strings::started(title))
+            InlineNotice::new("start-started", strings::started(l, title))
                 .size_class(size)
-                .action(strings::OPEN_RUN, move |state: &mut S| {
+                .action(word(l, W::OpenRun), move |state: &mut S| {
                     send(state, StartIntent::OpenStarted);
                 })
                 .build(t)
@@ -117,6 +121,7 @@ pub fn start_sheet<S: 'static>(
     size: SizeClass,
 ) -> El {
     let s = &t.layout.space;
+    let say = |key: W| word(model.locale, key);
     let send = fields.send;
     let unavailable = matches!(model.mode, StartMode::Unavailable { .. });
     let starting = model.phase == StartPhase::Starting;
@@ -127,9 +132,9 @@ pub fn start_sheet<S: 'static>(
         busy: starting,
     };
     let label = if starting {
-        strings::STARTING
+        say(W::Starting)
     } else {
-        strings::START_ACTION
+        say(W::StartAction)
     };
     let start = button(t, ("start-run", label), look, size, move |state: &mut S| {
         send(state, StartIntent::Start);
@@ -137,43 +142,43 @@ pub fn start_sheet<S: 'static>(
     let mut body = col()
         .key("start-body")
         .role("region")
-        .label(strings::START)
+        .label(say(W::Start))
         .w_full()
         .gap(s.md)
         .child(
-            typography::section_title(t, size, strings::START)
+            typography::section_title(t, size, say(W::Start))
                 .key("start-heading")
                 .role("heading")
                 .level(1)
                 .focusable(true),
         )
-        .child(typography::meta(t, size, strings::AGENT).key("start-agent-label"))
+        .child(typography::meta(t, size, say(W::Agent)).key("start-agent-label"))
         .child(agents(t, model, size, send))
-        .child(mode(t, &model.mode, size))
+        .child(mode(t, model, size))
         .child(
-            TextFieldProps::new("start-prompt", strings::PROMPT)
+            TextFieldProps::new("start-prompt", say(W::Prompt))
                 .disabled(starting)
                 .view(t, fields.prompt, fields.prompt_lens),
         )
         .child(
-            TextFieldProps::new("start-repository", strings::REPOSITORY)
-                .hint(strings::REPOSITORY_HINT)
+            TextFieldProps::new("start-repository", say(W::Repository))
+                .hint(say(W::RepositoryHint))
                 .error(
                     (model.phase == StartPhase::AddressFault)
-                        .then(|| strings::ADDRESS_FAULT.to_owned()),
+                        .then(|| say(W::AddressFault).to_owned()),
                 )
                 .disabled(starting)
                 .view(t, fields.repository, fields.repository_lens),
         )
         .child(
-            TextFieldProps::new("start-git-ref", strings::GIT_REF)
+            TextFieldProps::new("start-git-ref", say(W::GitRef))
                 .disabled(starting)
                 .view(t, fields.git_ref, fields.git_ref_lens),
         );
     if model.agent.is_none() && !model.agents.is_empty() {
-        body = body.child(muted_line(t, "start-no-agent", strings::NO_AGENT, size));
+        body = body.child(muted_line(t, "start-no-agent", say(W::NoAgent), size));
     }
-    body = body.children(outcome(t, &model.phase, size, send)).child(
+    body = body.children(outcome(t, model, size, send)).child(
         row()
             .key("start-actions")
             .w_full()
@@ -197,6 +202,7 @@ pub fn cancel_card<S: 'static>(
     send: fn(&mut S, CancelIntent),
 ) -> El {
     let s = &t.layout.space;
+    let say = |key: W| word(model.locale, key);
     let busy = model.cancelling;
     let keep_look = Look {
         disabled: busy,
@@ -204,7 +210,7 @@ pub fn cancel_card<S: 'static>(
     };
     let keep = button(
         t,
-        ("cancel-keep", strings::KEEP),
+        ("cancel-keep", say(W::Keep)),
         keep_look,
         size,
         move |state: &mut S| {
@@ -212,9 +218,9 @@ pub fn cancel_card<S: 'static>(
         },
     );
     let label = if busy {
-        strings::CANCELLING
+        say(W::Cancelling)
     } else {
-        strings::CANCEL_RUN
+        say(W::CancelRun)
     };
     let confirm_look = Look {
         busy,
@@ -231,15 +237,15 @@ pub fn cancel_card<S: 'static>(
     );
     let mut surface = Surface::new("cancel-card")
         .elevation(Elevation::Raised)
-        .label(strings::CANCEL_TITLE)
+        .label(say(W::CancelTitle))
         .child(
-            typography::item_title(t, size, strings::CANCEL_TITLE)
+            typography::item_title(t, size, say(W::CancelTitle))
                 .key("cancel-title")
                 .role("heading")
                 .level(2),
         )
         .child(
-            typography::body(t, size, strings::CANCEL_BODY)
+            typography::body(t, size, say(W::CancelBody))
                 .key("cancel-body")
                 .wrap(),
         );
@@ -248,7 +254,7 @@ pub fn cancel_card<S: 'static>(
             Callout::new(
                 "cancel-refused",
                 CalloutTone::Warning,
-                strings::CANCEL_RUN,
+                say(W::CancelRun),
                 cause.clone(),
             )
             .size_class(size)

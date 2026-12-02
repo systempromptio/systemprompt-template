@@ -13,6 +13,7 @@
 
 use systemprompt_screens::frame::{FrameModel, MainArea};
 use systemprompt_ui_components::drawer::DrawerState;
+use systemprompt_ui_components::locale::Locale;
 use systemprompt_ui_components::motion::still;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, KeyEvent, Tx, col};
@@ -52,6 +53,7 @@ pub struct FrameParts {
     pub layer: Vec<El>,
     pub head: Option<El>,
     pub layout: LayoutPrefs,
+    pub locale: Locale,
 }
 
 impl FrameParts {
@@ -81,6 +83,7 @@ impl FrameParts {
             layer: Vec::new(),
             head: None,
             layout: LayoutPrefs::default(),
+            locale: Locale::En,
         }
     }
 }
@@ -193,6 +196,7 @@ fn regular<K, S: 'static>(
         full_page,
         head: session_head,
         layout,
+        locale,
         ..
     } = parts;
     let fit = if pane.is_some() {
@@ -204,7 +208,7 @@ fn regular<K, S: 'static>(
     let content = if full_page {
         col().key("page").w_full().h_full().child(main)
     } else {
-        let column = reading(t, home, (main, composer), s.lg, Some(width));
+        let column = reading(t, home, (main, composer), s.lg, (Some(width), locale));
         systemprompt_ui_components::surface::content(
             t,
             headed(t, session_head, column, s.lg, Some(width)),
@@ -220,6 +224,7 @@ fn regular<K, S: 'static>(
         fit,
         drag,
         reduced: reduced_motion,
+        locale,
     };
     let on = ColumnEvents {
         send: events.work,
@@ -253,6 +258,7 @@ fn compact<K, S: 'static>(
         drawer_edge_drag,
         reduced_motion,
         head: session_head,
+        locale,
         ..
     } = parts;
     let gutter = phone_gutter(t);
@@ -264,16 +270,17 @@ fn compact<K, S: 'static>(
         .fill(t.kit.c.bg_base)
         .child(titlebar)
         .children(session_head.map(|h| head(t, h, gutter, None)))
-        .child(reading(t, home, (main, composer), gutter, None));
+        .child(reading(t, home, (main, composer), gutter, (None, locale)));
     let d = Compact {
         state,
         access: events.drawer,
         window: width,
         edge: drawer_edge_drag && pane.is_none(),
         reduced: reduced_motion,
+        locale,
     };
     let stack = drawer::compact(t, &d, column, sidebar);
     let work = events.work;
     root.child(stack)
-        .children(pane.map(|pane| pushed(t, pane, work)))
+        .children(pane.map(|pane| pushed(t, pane, work, locale)))
 }
