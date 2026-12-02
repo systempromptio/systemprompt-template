@@ -2,7 +2,6 @@
 # 2026-12). Fix one and delete its line; a line no hit uses fails the gate.
 src/access_expiry.rs
 src/analysis_report_digest.rs
-src/analytics_content_metrics.rs
 src/analytics_content_rollup.rs
 src/analytics_requests.rs
 src/analytics_site.rs

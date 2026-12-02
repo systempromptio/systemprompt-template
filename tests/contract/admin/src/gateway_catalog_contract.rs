@@ -190,7 +190,7 @@ async fn catalog_reads_and_detector_writes_reject_unprivileged_users() {
     ] {
         let (status, body) = app.call(Call::get(&path, Principal::NonAdmin)).await;
         assert_eq!(status, StatusCode::FORBIDDEN, "non-admin {path}: {body}");
-        assert_eq!(parse(&body)["error"], message);
+        assert_eq!(parse(&body)["message"], message);
     }
 
     // An admin asking about a user who does not exist gets the honest answer.
@@ -201,7 +201,7 @@ async fn catalog_reads_and_detector_writes_reject_unprivileged_users() {
         ))
         .await;
     assert_eq!(status, StatusCode::NOT_FOUND, "unknown user: {body}");
-    assert_eq!(parse(&body)["error"], "User not found");
+    assert_eq!(parse(&body)["message"], "User not found");
 
     db.cleanup().await;
 }

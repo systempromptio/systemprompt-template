@@ -112,7 +112,7 @@ async fn issue_api_key_fails_for_a_user_who_does_not_exist() {
         .issue_api_key(&UserId::new(unique("ghost")), "laptop", None)
         .await;
 
-    assert!(matches!(result, Err(BridgeRepoError::Database(_))));
+    assert!(matches!(result, Err(BridgeRepoError::Users(_))));
 
     db.cleanup().await;
 }

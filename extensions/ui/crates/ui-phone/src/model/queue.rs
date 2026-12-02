@@ -2,6 +2,7 @@
 //! log.
 
 use chrono::{DateTime, Utc};
+use systemprompt_identifiers::{CallId, ContextId};
 use systemprompt_ui_components::theme::rune::TextEdit;
 
 use super::{Connection, ListPhase};
@@ -22,7 +23,7 @@ pub enum Tone {
 /// beyond the sandbox.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ApprovalRow {
-    pub id: String,
+    pub id: CallId,
     pub tool: String,
     pub agent: String,
     pub summary: String,
@@ -36,7 +37,7 @@ pub struct ApprovalRow {
 /// A call the instance recorded an outcome for, by this device or another.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct DecidedRow {
-    pub id: String,
+    pub id: CallId,
     pub tool: String,
     pub outcome: String,
     pub tone: Tone,
@@ -51,24 +52,24 @@ pub struct ApprovalsModel {
     pub phase: ListPhase,
     pub pending: Vec<ApprovalRow>,
     pub decided: Vec<DecidedRow>,
-    pub opened: Option<String>,
+    pub opened: Option<CallId>,
     // Why: the call whose last decision failed, and why, in a sentence.
-    pub fault: Option<(String, String)>,
+    pub fault: Option<(CallId, String)>,
 }
 
 impl ApprovalsModel {
     #[must_use]
-    pub fn pending_row(&self, id: &str) -> Option<&ApprovalRow> {
-        self.pending.iter().find(|row| row.id == id)
+    pub fn pending_row(&self, id: &CallId) -> Option<&ApprovalRow> {
+        self.pending.iter().find(|row| row.id == *id)
     }
 
     #[must_use]
-    pub fn decided_row(&self, id: &str) -> Option<&DecidedRow> {
-        self.decided.iter().find(|row| row.id == id)
+    pub fn decided_row(&self, id: &CallId) -> Option<&DecidedRow> {
+        self.decided.iter().find(|row| row.id == *id)
     }
 
     #[must_use]
-    pub fn fault_for(&self, id: &str) -> Option<&str> {
+    pub fn fault_for(&self, id: &CallId) -> Option<&str> {
         self.fault
             .as_ref()
             .filter(|(call, _)| call == id)
@@ -79,7 +80,7 @@ impl ApprovalsModel {
 /// One run as the list shows it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct RunRow {
-    pub id: String,
+    pub id: ContextId,
     pub title: String,
     pub agent: String,
     pub state: String,
@@ -115,7 +116,7 @@ impl RunScope {
 /// What the last start came to: the run it opened, or why it was refused.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum StartOutcome {
-    Started { run: String },
+    Started { run: ContextId },
     Refused { why: String },
 }
 
@@ -183,7 +184,7 @@ pub struct EventLine {
 /// One run: its header, its log in order, its outputs and its controls.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct RunDetailModel {
-    pub id: String,
+    pub id: Option<ContextId>,
     pub phase: ListPhase,
     pub header: Option<RunRow>,
     pub events: Vec<EventLine>,

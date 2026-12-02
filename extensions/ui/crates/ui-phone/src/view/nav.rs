@@ -6,6 +6,7 @@
 //! session filter does not exist yet, so there is no search field (N13).
 
 use chrono::{DateTime, Utc};
+use systemprompt_identifiers::ContextId;
 use systemprompt_ui_components::avatar::Avatar;
 use systemprompt_ui_components::feedback::Tone as Status;
 use systemprompt_ui_components::glyphs as sp_glyphs;
@@ -72,7 +73,7 @@ fn day(now: DateTime<Utc>, at: DateTime<Utc>) -> &'static str {
 // conversation, which opens its transcript.
 #[must_use]
 pub(super) fn sessions(s: &PhoneState) -> Vec<SessionRow> {
-    let chats = |id: &str| s.sessions.iter().any(|chat| chat.id == id);
+    let chats = |id: &ContextId| s.sessions.iter().any(|chat| chat.id == *id);
     let runs = s
         .runs
         .rows
@@ -126,7 +127,7 @@ pub(super) fn session_mark(c: &Ctx<'_>, tone: Tone, pulse: bool) -> Option<El> {
 pub(super) fn is_current(s: &PhoneState, row: &SessionRow) -> bool {
     match s.routes.top() {
         Screen::Run(id) => row.run && *id == row.id,
-        Screen::Chat => !row.run && s.chat.session.as_deref() == Some(row.id.as_str()),
+        Screen::Chat => !row.run && s.chat.session.as_ref() == Some(&row.id),
         _ => false,
     }
 }
@@ -152,7 +153,7 @@ pub(super) fn session_row(
         ),
     };
     let mut item = GroupedRow::new(format!("{prefix}-{}", row.id), title)
-        .leading(Avatar::new(row.id.clone(), title).build(c.t))
+        .leading(Avatar::new(row.id.as_str(), title).build(c.t))
         .selected(is_current(s, &row))
         .label(words);
     let subtitle = match (state_words(row.tone), agent) {

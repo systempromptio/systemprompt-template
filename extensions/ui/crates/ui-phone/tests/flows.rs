@@ -2,13 +2,6 @@
 // trusts the instance's key, lands on home with the admitted features, and
 // then decides an approval and follows a run, all through the shell's
 // presses and the live client, with no unscripted request.
-#![expect(
-    clippy::expect_used,
-    clippy::panic,
-    reason = "a test helper fails by panicking"
-)]
-
-mod support;
 
 use std::io::{Read, Write};
 use std::net::TcpStream;
@@ -217,7 +210,7 @@ async fn signs_in_by_the_browser_and_decides_an_approval_once() {
     let row = format!("approval-{}", held.call_id);
     tap(&mut rt, &row);
     until(&mut rt, "the card", |s| {
-        s.routes.top() == &Screen::Approval(held.call_id.to_string())
+        s.routes.top() == &Screen::Approval(held.call_id.clone())
     })
     .await;
     tap(&mut rt, "allow");

@@ -112,42 +112,37 @@ pub fn evaluate(
 // averaging only same-hour windows — simpler, and a spike big enough to matter
 // clears a whole-week average with the multipliers above.
 async fn load_hourly_observation(pool: &PgPool) -> Result<HourlyObservation, JobError> {
-    let row = sqlx::query!(
-        r#"
-        SELECT
-            DATE_TRUNC('hour', NOW()) - INTERVAL '1 hour' AS "window_start!",
-            COUNT(*) FILTER (WHERE r.created_at >= DATE_TRUNC('hour', NOW()) - INTERVAL '1 hour'
-                AND r.created_at < DATE_TRUNC('hour', NOW()))::BIGINT AS "requests!",
-            COALESCE(SUM(r.cost_microdollars) FILTER (
-                WHERE r.created_at >= DATE_TRUNC('hour', NOW()) - INTERVAL '1 hour'
-                AND r.created_at < DATE_TRUNC('hour', NOW())), 0)::BIGINT AS "cost!",
-            COUNT(*) FILTER (WHERE r.created_at >= DATE_TRUNC('hour', NOW()) - INTERVAL '1 hour'
-                AND r.created_at < DATE_TRUNC('hour', NOW())
-                AND r.status NOT IN ('completed', 'pending', 'streaming'))::BIGINT AS "errors!",
-            (COUNT(*) FILTER (WHERE r.created_at < DATE_TRUNC('hour', NOW()) - INTERVAL '1 hour')
-                / 168)::BIGINT AS "baseline_requests!",
-            (COALESCE(SUM(r.cost_microdollars) FILTER (
-                WHERE r.created_at < DATE_TRUNC('hour', NOW()) - INTERVAL '1 hour'), 0)
-                / 168)::BIGINT AS "baseline_cost!",
-            (COUNT(*) FILTER (WHERE r.created_at < DATE_TRUNC('hour', NOW()) - INTERVAL '1 hour'
-                AND r.status NOT IN ('completed', 'pending', 'streaming'))
-                / 168)::BIGINT AS "baseline_errors!"
-        FROM ai_requests r
-        WHERE r.created_at >= DATE_TRUNC('hour', NOW()) - INTERVAL '169 hours'
-          AND r.created_at < DATE_TRUNC('hour', NOW())
-          AND r.traffic = 'production'
-        "#,
-    )
-    .fetch_one(pool)
-    .await?;
+    use chrono::{Duration, DurationRound, Utc};
+    use systemprompt::ai::repository::{AiRequestAnalyticsRepository, AiRequestFilter};
+    let requests = AiRequestAnalyticsRepository::new(&std::sync::Arc::new(
+        systemprompt::database::Database::from_pools(std::sync::Arc::new(pool.clone()), None),
+    ));
+    let hour = Utc::now()
+        .duration_trunc(Duration::hours(1))
+        .map_err(JobError::internal)?;
+    let window_start = hour - Duration::hours(1);
+    let window = |since, until| AiRequestFilter {
+        since: Some(since),
+        until: Some(until),
+        production_only: true,
+        ..AiRequestFilter::default()
+    };
+    let current = requests
+        .totals(&window(window_start, hour))
+        .await
+        .map_err(crate::repositories::RepoError::from)?;
+    let baseline = requests
+        .totals(&window(hour - Duration::hours(169), window_start))
+        .await
+        .map_err(crate::repositories::RepoError::from)?;
     Ok(HourlyObservation {
-        window_start: row.window_start,
-        requests: row.requests,
-        cost_microdollars: row.cost,
-        errors: row.errors,
-        baseline_requests: row.baseline_requests,
-        baseline_cost: row.baseline_cost,
-        baseline_errors: row.baseline_errors,
+        window_start,
+        requests: current.requests,
+        cost_microdollars: current.cost_microdollars,
+        errors: current.errors,
+        baseline_requests: baseline.requests / 168,
+        baseline_cost: baseline.cost_microdollars / 168,
+        baseline_errors: baseline.errors / 168,
     })
 }
 

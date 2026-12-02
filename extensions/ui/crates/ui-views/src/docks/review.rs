@@ -16,7 +16,7 @@ use super::strings::DockWords as W;
 use super::{DockHost, DockIntent};
 use systemprompt_ui_components::locale::{Catalogue, Locale};
 
-use crate::transcript::{RowRef, explain};
+use crate::transcript::explain;
 
 pub(super) fn held<S: 'static>(
     (t, l): (&Tokens, Locale),
@@ -56,7 +56,7 @@ pub(super) fn held<S: 'static>(
             W::Restore.text(l),
             FrameActionKind::Primary,
             host,
-            DockIntent::Restore(RowRef(review.id.clone())),
+            DockIntent::Restore(review.id.clone()),
         )
         .keys("Enter")
         .busy(restoring),

@@ -81,9 +81,7 @@ pub(crate) async fn session_detail_page(
     State(repos): State<Arc<AdminRepositories>>,
     Path(session_id): Path<String>,
 ) -> AdminHtmlResult<Response> {
-    if !user_ctx.is_console {
-        return Err(AdminError::Forbidden("Admin access required.".to_owned()).into());
-    }
+    user_ctx.require_console()?;
 
     let session_id = SessionId::new(session_id.trim());
     let header = if session_id.as_str().is_empty() {

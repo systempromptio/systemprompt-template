@@ -16,7 +16,7 @@ use systemprompt_ui_views::components::theme::rune::{Cx, El, KeyEvent, TextEdit,
 use systemprompt_ui_views::components::theme::{Tokens, UiTheme, current};
 use systemprompt_ui_views::frame::work::ColumnDrag;
 use systemprompt_ui_views::frame::{
-    Destination, FrameEvents, FrameParts, SizeClass, TitleBarStatus, frame, title_bar_height,
+    Destination, FrameEvents, FrameParts, SizeClass, frame, title_bar_height,
 };
 use systemprompt_ui_views::pickers::{PickerKind, PickerList, PickerParts, model_items, picker};
 use systemprompt_ui_views::signin::{Insets, SignInModel, sign_in};
@@ -24,7 +24,8 @@ use systemprompt_ui_views::transcript::{Reading, set_reading};
 
 use super::intents::{self, P_HOST};
 use super::shell::{self, Shell};
-use super::{LiveApp, destinations, drive, gate, palette, projects, work};
+use super::view_chrome::{overlays, title_status};
+use super::{LiveApp, destinations, drive, gate, projects, work};
 
 // Why: the bar's height, which `main` hands the platform layer so the system
 // draws its caption buttons over that one row and no caption above it (NF-23).
@@ -161,10 +162,6 @@ fn search(app: &LiveApp, t: &'static Tokens) -> El {
         .view(t, &app.search, search_field)
 }
 
-#[expect(
-    clippy::too_many_lines,
-    reason = "one element tree or match, read top to bottom"
-)]
 pub fn view(app: &LiveApp, cx: &mut Cx<LiveApp>) -> El {
     super::motion::environment(app, cx);
     set_reading(Reading::from(app.layout()));
@@ -183,21 +180,7 @@ pub fn view(app: &LiveApp, cx: &mut Cx<LiveApp>) -> El {
         (chrome.leading, chrome.trailing)
     };
     let active = app.active_instance();
-    // Why: only what this window wires is offered: the instance and its
-    // sync line with its fix, the project switcher over the recent folders,
-    // the command palette and the working pane's toggle; elsewhere it is
-    // left out, with its chord and palette entry (N13).
-    let status = TitleBarStatus {
-        locale: app.locale,
-        instance: active.as_ref().map(|row| &row.name),
-        sync: Some(active.as_ref().map_or(SyncLine::SignedOut, |row| row.sync)),
-        status_open: false,
-        switcher: Some(app.picker.kind() == Some(PickerKind::Project)),
-        palette: Some(app.palette.is_open()),
-        window_controls,
-        pane: Some(app.work.side.open),
-        key_review: app.key_awaits_review(),
-    };
+    let status = title_status(app, active.as_ref(), window_controls);
     let needs = app.needs_sign_in();
     let name = app.project.as_deref().map(projects::folder_name);
     let listed = app.destinations();
@@ -228,12 +211,7 @@ pub fn view(app: &LiveApp, cx: &mut Cx<LiveApp>) -> El {
     let mut parts = finish(app, cx, (t, size), parts, [width, caption_trailing]);
     parts.offers = status.offers();
     parts.layout = app.frame_layout();
-    let entries = palette::entries(app, parts.offers, &listed);
-    palette::layer(app, t, &entries, &mut layer);
-    super::session_menu::delete_confirmation(app, t, &mut layer);
-    super::edits::view::dialogs(app, t, &mut layer);
-    super::update::view::layer(app, t, &mut layer);
-    layer.extend(super::toasts::region(app, t));
+    layer.extend(overlays(app, t, parts.offers, &listed));
     let events = FrameEvents {
         send: intents::frame,
         drawer,

@@ -13,11 +13,7 @@ use crate::types::UserContext;
 // marketplace-participant tier, so a caller without console access has no
 // version history to look at.
 pub(crate) fn require_versions_reader(user: &UserContext) -> AdminResult<()> {
-    if !user.is_console {
-        return Err(AdminError::Forbidden(
-            "Console access required for version history".to_owned(),
-        ));
-    }
+    user.require_console()?;
     Ok(())
 }
 

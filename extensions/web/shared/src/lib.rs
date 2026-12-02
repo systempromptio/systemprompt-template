@@ -7,12 +7,9 @@
 //! - [`config_loader`] — branding and ADFS loaders the console reads on every
 //!   flavour.
 //! - [`dashboard`] — the console dashboard config (landing, home, nav).
-//! - [`redirect`] — same-origin redirect targets from a query string.
 //! - [`config`] / [`config_errors`] — typed YAML schemas with
 //!   `#[serde(deny_unknown_fields)]` plus the error type that surfaces
 //!   misconfigurations at startup.
-//! - [`error::MarketplaceError`] — the unified error sink for admin/jobs code;
-//!   implements `IntoResponse` for axum handlers.
 //! - [`ids`] — newtype wrappers around `String` for entity IDs that escape the
 //!   web layer (`MarketplaceId`, `PluginId`, `TraceId`, etc.). For identifiers
 //!   that originate in `systemprompt_identifiers`, prefer those directly.
@@ -27,14 +24,11 @@ pub mod config_errors;
 pub mod config_loader;
 pub mod dashboard;
 pub mod error;
-pub mod format;
 pub mod ids;
-pub mod pagination;
-pub mod redirect;
 pub mod settings;
 mod utils;
 
-pub use ids::{GroupId, MarketplaceId, PluginId, ProjectId, RankTier, TierLevel, TraceId, UserId};
+pub use ids::{GroupId, MarketplaceId, PluginId, ProjectId, TraceId, UserId};
 
 pub use settings::WebSettings;
 

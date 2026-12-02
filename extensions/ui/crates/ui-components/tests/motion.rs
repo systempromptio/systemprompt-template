@@ -4,7 +4,7 @@
 //! the gate, assertions read the presented rects to check that an overlay
 //! reversed halfway travels back from where it was, that exits play to the
 //! end, and that reduced motion fades without travel.
-#![expect(clippy::panic, reason = "a test helper fails by panicking")]
+#![cfg(test)]
 
 mod motion {
     pub(crate) mod drawer;

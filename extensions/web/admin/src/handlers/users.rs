@@ -165,31 +165,25 @@ pub(crate) async fn update_user_handler(
     Json(body): Json<UpdateUserRequest>,
 ) -> AdminResult<Response> {
     let user_id = UserId::new(user_id_raw);
-    if !user_ctx.is_admin {
-        return Err(AdminError::Forbidden("Admin access required".to_owned()));
-    }
+    user_ctx.require_admin()?;
     let user = repos
         .users
         .update_user(&user_id, &body)
         .await?
         .ok_or_else(|| AdminError::NotFound("User not found".to_owned()))?;
-    let p = Arc::clone(&repos);
-    let uid = user_ctx.user_id.clone();
-    let target_user_id = user.user_id.clone();
     let name = user
         .display_name
-        .clone()
-        .unwrap_or_else(|| user.user_id.as_str().to_owned());
-    tokio::spawn(async move {
-        p.users
-            .record(NewActivity::entity_updated(
-                &uid,
-                ActivityEntity::User,
-                target_user_id.as_str(),
-                &name,
-            ))
-            .await;
-    });
+        .as_deref()
+        .unwrap_or_else(|| user.user_id.as_str());
+    repos
+        .users
+        .record(NewActivity::entity_updated(
+            &user_ctx.user_id,
+            ActivityEntity::User,
+            user.user_id.as_str(),
+            name,
+        ))
+        .await;
     Ok(Json(user).into_response())
 }
 
@@ -199,25 +193,19 @@ pub(crate) async fn delete_user_handler(
     Path(user_id_raw): Path<String>,
 ) -> AdminResult<Response> {
     let user_id = UserId::new(user_id_raw);
-    if !user_ctx.is_admin {
-        return Err(AdminError::Forbidden("Admin access required".to_owned()));
-    }
+    user_ctx.require_admin()?;
     if !repos.users.delete_user(&user_id).await? {
         return Err(AdminError::NotFound("User not found".to_owned()));
     }
-    let p = Arc::clone(&repos);
-    let uid = user_ctx.user_id.clone();
-    let target = user_id.clone();
-    tokio::spawn(async move {
-        p.users
-            .record(NewActivity::entity_deleted(
-                &uid,
-                ActivityEntity::User,
-                target.as_str(),
-                target.as_str(),
-            ))
-            .await;
-    });
+    repos
+        .users
+        .record(NewActivity::entity_deleted(
+            &user_ctx.user_id,
+            ActivityEntity::User,
+            user_id.as_str(),
+            user_id.as_str(),
+        ))
+        .await;
     Ok(StatusCode::NO_CONTENT.into_response())
 }
 

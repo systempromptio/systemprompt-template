@@ -9,9 +9,12 @@
 
 use crate::util::time_range::TimeRange;
 
+use systemprompt::ai::repository::AiRequestDimension;
+
 use super::SiteScope;
 use super::series::SeriesBucket;
-use crate::repositories::AnalyticsRepository;
+use crate::repositories::analytics::ALL_GROUPS;
+use crate::repositories::{AnalyticsRepository, RepoError};
 
 #[derive(Debug, Clone)]
 pub struct ModelCostBucket {
@@ -27,52 +30,50 @@ impl AnalyticsRepository {
         range: TimeRange,
         scope: &SiteScope,
         bucket: SeriesBucket,
-    ) -> Result<Vec<ModelCostBucket>, sqlx::Error> {
-        let unit = bucket.as_str();
-        let rows = sqlx::query!(
-            r#"
-        WITH ranked AS (
-            SELECT r.model
-            FROM ai_requests r
-            WHERE r.created_at >= $1 AND r.created_at < $2
-              AND r.traffic = 'production'
-              AND ($3::TEXT[] IS NULL OR r.user_id = ANY($3))
-              AND ($4::TEXT IS NULL OR r.user_id = $4)
-            GROUP BY r.model
-            ORDER BY SUM(r.cost_microdollars) DESC NULLS LAST
-            LIMIT 6
-        )
-        SELECT
-            DATE_TRUNC($5, r.created_at) AS "bucket_start!",
-            CASE WHEN k.model IS NULL THEN 'Other' ELSE r.model END AS "model!",
-            COALESCE(SUM(r.cost_microdollars), 0)::BIGINT AS "cost!",
-            COUNT(*)::BIGINT AS "requests!"
-        FROM ai_requests r
-        LEFT JOIN ranked k ON k.model = r.model
-        WHERE r.created_at >= $1 AND r.created_at < $2
-          AND r.traffic = 'production'
-          AND ($3::TEXT[] IS NULL OR r.user_id = ANY($3))
-          AND ($4::TEXT IS NULL OR r.user_id = $4)
-        GROUP BY 1, 2
-        ORDER BY 1, 2
-        "#,
-            range.from,
-            range.to,
-            scope.scope.as_sql(),
-            scope.user_id_str(),
-            unit,
-        )
-        .fetch_all(&self.pool)
-        .await?;
-
-        Ok(rows
+    ) -> Result<Vec<ModelCostBucket>, RepoError> {
+        let filter = scope.request_filter(range);
+        let mut ranked = self
+            .core
+            .requests
+            .aggregate(&filter, Some(AiRequestDimension::Model), None, ALL_GROUPS)
+            .await?;
+        ranked.sort_by_key(|r| std::cmp::Reverse(r.cost_microdollars));
+        let top: Vec<String> = ranked.into_iter().take(6).map(|g| g.key).collect();
+        let mut folded: std::collections::BTreeMap<
+            (chrono::DateTime<chrono::Utc>, String),
+            (i64, i64),
+        > = std::collections::BTreeMap::new();
+        for point in self
+            .core
+            .requests
+            .series(
+                &filter,
+                bucket.time_bucket(),
+                Some(AiRequestDimension::Model),
+            )
+            .await?
             .into_iter()
-            .map(|r| ModelCostBucket {
-                bucket_start: r.bucket_start,
-                model: r.model,
-                cost_microdollars: r.cost,
-                requests: r.requests,
-            })
+            .filter(|p| p.requests > 0)
+        {
+            let model = if top.contains(&point.key) {
+                point.key
+            } else {
+                "Other".to_owned()
+            };
+            let entry = folded.entry((point.bucket_start, model)).or_default();
+            entry.0 += point.cost_microdollars;
+            entry.1 += point.requests;
+        }
+        Ok(folded
+            .into_iter()
+            .map(
+                |((bucket_start, model), (cost_microdollars, requests))| ModelCostBucket {
+                    bucket_start,
+                    model,
+                    cost_microdollars,
+                    requests,
+                },
+            )
             .collect())
     }
 }

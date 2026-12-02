@@ -1,6 +1,7 @@
 // The shell: the drawer and its admitted destinations, the route stack and
 // back, the sidebar and the split at Regular, the connection strip.
 
+use systemprompt_identifiers::CallId;
 use systemprompt_ui_phone::components::notice::CONNECTION_STRIP_KEY;
 use systemprompt_ui_phone::components::theme::rune::{Runtime, TouchPhase};
 use systemprompt_ui_phone::model::{Admitted, Connection};
@@ -82,7 +83,7 @@ fn a_pushed_page_has_back_and_back_pops_it() {
     let mut rt = run(state, COMPACT, false);
     tap(&mut rt, "approval-a1");
     settle(&mut rt);
-    assert_eq!(rt.state.routes.top(), &Screen::Approval("a1".to_owned()));
+    assert_eq!(rt.state.routes.top(), &Screen::Approval(CallId::new("a1")));
     assert!(has(&rt, BACK_KEY));
     assert!(!has(&rt, TOGGLE_KEY));
     tap(&mut rt, BACK_KEY);
@@ -174,11 +175,11 @@ fn a_route_opens_its_page_over_its_destination() {
     assert!(open(&mut rt, "approvals/request/a1"));
     settle(&mut rt);
     assert_eq!(rt.state.routes.root(), &Screen::Approvals);
-    assert_eq!(rt.state.routes.top(), &Screen::Approval("a1".to_owned()));
+    assert_eq!(rt.state.routes.top(), &Screen::Approval(CallId::new("a1")));
     assert!(
         rt.state
             .sent
-            .contains(&Intent::OpenApproval("a1".to_owned()))
+            .contains(&Intent::OpenApproval(CallId::new("a1")))
     );
     rt.update(|s, _| {
         s.back();

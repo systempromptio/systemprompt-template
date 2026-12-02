@@ -12,13 +12,13 @@
 
 use chrono::{DateTime, TimeZone, Utc};
 use systemprompt::identifiers::{AiRequestId, AiToolCallId, GatewayConversationId};
+use systemprompt_web_admin::handlers::ssr::transcript_view::{
+    ConversationView, EmptyReason, TranscriptOptions, build_conversation, parse_assistant, short_id,
+};
 use systemprompt_web_admin::repositories::analytics::context_detail::{
     ContextMessageRow, ContextRequestRow,
 };
 use systemprompt_web_admin::repositories::analytics::context_tool_calls::ContextToolCallRow;
-use systemprompt_web_admin::test_support::{
-    ConversationView, EmptyReason, TranscriptOptions, build_conversation, parse_assistant, short_id,
-};
 
 const MAIN: &str = "ctx_00000000000000aa";
 const SUB: &str = "ctx_00000000000000bb";
@@ -335,7 +335,7 @@ fn marker_parsing_handles_nested_brackets_inside_strings() {
 
 #[test]
 fn system_reminder_blocks_are_cut_from_a_prompt() {
-    use systemprompt_web_admin::test_support::strip_system_reminders;
+    use systemprompt_web_admin::handlers::ssr::transcript_view::strip_system_reminders;
     let body = "<system-reminder>\nhousekeeping\n</system-reminder>\n\n//acme-admin:demonstrate-rag <system-reminder>more</system-reminder>";
     assert_eq!(strip_system_reminders(body), "//acme-admin:demonstrate-rag");
     assert_eq!(
@@ -346,7 +346,7 @@ fn system_reminder_blocks_are_cut_from_a_prompt() {
 
 #[test]
 fn tidy_lines_drops_indentation_and_collapses_blank_runs() {
-    use systemprompt_web_admin::test_support::tidy_lines;
+    use systemprompt_web_admin::handlers::ssr::transcript_view::tidy_lines;
     assert_eq!(tidy_lines("  a\n\n\n\n      b\n   \n"), "a\n\nb");
 }
 
@@ -359,7 +359,7 @@ fn tidy_lines_drops_indentation_and_collapses_blank_runs() {
 
 #[test]
 fn only_the_tail_of_each_thread_needs_its_message_bodies() {
-    use systemprompt_web_admin::test_support::transcript_request_ids;
+    use systemprompt_web_admin::handlers::ssr::transcript_view::transcript_request_ids;
     let requests: Vec<ContextRequestRow> = (0..8)
         .map(|i| req(&format!("r{i}"), i, "turn", Some(MAIN), "completed", 2))
         .collect();
@@ -441,7 +441,7 @@ fn an_empty_transcript_says_which_of_the_two_reasons_it_was() {
 
 #[test]
 fn a_slash_command_row_is_named_by_its_command_not_its_xml_envelope() {
-    use systemprompt_web_admin::test_support::history_command_name;
+    use systemprompt_web_admin::handlers::ssr::ssr_history::command_name as history_command_name;
     assert_eq!(
         history_command_name(
             "<command-message>acme-commons:cowork-setup</command-message> \

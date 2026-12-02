@@ -1,26 +1,25 @@
 //! The paged, sorted, filtered user roster behind `/admin/users`.
 //!
-//! One statement answers the whole page: the row set, every row's group and
-//! project membership, its thirty-day gateway spend when the gateway member is
-//! linked, and the total the pagination footer needs, so a fifty-row page is
-//! one round trip rather than fifty-one. The gateway build reads
-//! `page_gateway.sql`, which adds the spend columns and the gateway term of
-//! "last seen"; every other build reads `page.sql`, which names no gateway
-//! table.
-//!
-//! Sorting and filtering are bound parameters, never interpolated text. The
-//! `ORDER BY` is a fixed ladder of `CASE` arms — one pair per sortable column —
-//! so the statement stays a static string the `sqlx` macros verify against the
-//! live schema, and no caller can reach the query planner with a column name.
+//! The roster is assembled per request: core's user store gives the people,
+//! the template's group, project and console-activity tables are read for
+//! those ids in one statement, core's session and AI request ledgers give the
+//! two other "last seen" terms and the thirty-day spend, and the filters, the
+//! sort and the page are applied here over the joined rows, so the KPI chips
+//! and the table share one predicate.
 //!
 //! "Unassigned" is a filter here, not a group: the `user_groups` view already
 //! synthesises an `unassigned` row for an account no `group_members` row
 //! covers, so the filter matches that derived id as well as a genuinely empty
 //! membership.
 
-use crate::repositories::UsersRepository;
+use std::cmp::Ordering;
+use std::collections::HashMap;
 
+use crate::repositories::{RepoError, UsersRepository};
+
+mod members;
 mod stats;
+
 
 #[cfg(feature = "gateway")]
 pub use stats::RosterSpend;
@@ -158,79 +157,72 @@ pub struct RosterQuery {
     pub offset: i64,
 }
 
+fn compare(a: &RosterRow, b: &RosterRow, column: &str) -> Ordering {
+    let name = |r: &RosterRow| {
+        r.display_name
+            .clone()
+            .unwrap_or_else(|| r.user_id.to_string())
+            .to_lowercase()
+    };
+    let email = |r: &RosterRow| {
+        r.email
+            .as_ref()
+            .map(|e| e.as_str().to_lowercase())
+            .unwrap_or_default()
+    };
+    match column {
+        "name" => name(a).cmp(&name(b)),
+        "email" => email(a).cmp(&email(b)),
+        "roles" => a.roles.len().cmp(&b.roles.len()),
+        "groups" => a.group_ids.len().cmp(&b.group_ids.len()),
+        "projects" => a.project_ids.len().cmp(&b.project_ids.len()),
+        "seen" => a.last_active.cmp(&b.last_active),
+        #[cfg(feature = "gateway")]
+        "cost" => a.cost_microdollars.cmp(&b.cost_microdollars),
+        #[cfg(feature = "gateway")]
+        "requests" => a.requests.cmp(&b.requests),
+        "status" => a.is_active.cmp(&b.is_active),
+        _ => Ordering::Equal,
+    }
+}
+
 impl UsersRepository {
-    // Why: The window function carries the filtered total on every row, so the
-    // count and the page come from one scan of one predicate — there is no second
-    // statement to drift out of step with the first.
     pub async fn list_users_paged(
         &self,
         scope: &SubjectScope,
         query: &RosterQuery,
-    ) -> Result<(Vec<RosterRow>, i64), sqlx::Error> {
-        let mut transaction = crate::repositories::DashboardRepository {
-            pool: self.pool.clone(),
-        }
-        .begin()
-        .await?;
-        #[cfg(feature = "gateway")]
-        let rows = sqlx::query_file!(
-            "src/repositories/users/roster/page_gateway.sql",
-            scope.as_sql(),
-            WINDOW_DAYS,
-            query.filter.as_str(),
-            query.role.as_deref(),
-            query.search.as_deref(),
-            query.sort.column,
-            query.sort.descending,
-            query.limit,
-            query.offset,
-        )
-        .fetch_all(&mut *transaction)
-        .await?;
-        #[cfg(not(feature = "gateway"))]
-        let rows = sqlx::query_file!(
-            "src/repositories/users/roster/page.sql",
-            scope.as_sql(),
-            query.filter.as_str(),
-            query.role.as_deref(),
-            query.search.as_deref(),
-            query.sort.column,
-            query.sort.descending,
-            query.limit,
-            query.offset,
-        )
-        .fetch_all(&mut *transaction)
-        .await?;
-
-        transaction.commit().await?;
-        let total = if let Some(row) = rows.first() {
-            row.total_rows
-        } else if query.offset > 0 {
-            self.count_filtered_users(scope, query).await?
-        } else {
-            0
-        };
+    ) -> Result<(Vec<RosterRow>, i64), RepoError> {
+        let mut rows: Vec<RosterRow> = self
+            .list_members(scope)
+            .await?
+            .into_iter()
+            .filter(|m| m.admits(query))
+            .map(|m| m.row)
+            .collect();
+        let column = query.sort.column;
+        rows.sort_by(|a, b| {
+            let ord = if column == "seen" {
+                match (a.last_active, b.last_active) {
+                    (Some(x), Some(y)) if query.sort.descending => y.cmp(&x),
+                    (Some(x), Some(y)) => x.cmp(&y),
+                    (None, None) => Ordering::Equal,
+                    (None, Some(_)) if query.sort.descending => Ordering::Greater,
+                    (Some(_), None) if query.sort.descending => Ordering::Less,
+                    (None, Some(_)) => Ordering::Less,
+                    (Some(_), None) => Ordering::Greater,
+                }
+            } else if query.sort.descending {
+                compare(b, a, column)
+            } else {
+                compare(a, b, column)
+            };
+            ord.then_with(|| a.user_id.as_str().cmp(b.user_id.as_str()))
+        });
+        let total = i64::try_from(rows.len()).unwrap_or(i64::MAX);
         let roster: Vec<RosterRow> = rows
             .into_iter()
-            .map(|row| RosterRow {
-                user_id: row.user_id,
-                display_name: row.display_name,
-                email: row.email,
-                roles: row.roles,
-                group_ids: row.group_ids,
-                project_ids: row.project_ids,
-                is_active: row.is_active,
-                created_at: row.created_at,
-                last_active: row.last_active,
-                last_active_source: row.last_active_source,
-                last_context_id: None,
-                #[cfg(feature = "gateway")]
-                requests: row.requests,
-                #[cfg(feature = "gateway")]
-                tokens: row.tokens,
-                #[cfg(feature = "gateway")]
-                cost_microdollars: row.cost_microdollars,
-            })
+            .skip(usize::try_from(query.offset.max(0)).unwrap_or(usize::MAX))
+            .take(usize::try_from(query.limit.max(0)).unwrap_or(usize::MAX))
             .collect();
         #[cfg(feature = "agents")]
         let roster = self.with_last_contexts(roster).await?;
@@ -243,24 +235,23 @@ impl UsersRepository {
     async fn with_last_contexts(
         &self,
         mut roster: Vec<RosterRow>,
-    ) -> Result<Vec<RosterRow>, sqlx::Error> {
+    ) -> Result<Vec<RosterRow>, RepoError> {
         let ids: Vec<String> = roster
             .iter()
             .map(|r| r.user_id.as_str().to_owned())
             .collect();
-        let rows = sqlx::query!(
-        r#"SELECT DISTINCT ON (cr.user_id) cr.user_id AS "user_id!", cr.context_id AS "context_id!"
+        let latest: HashMap<String, String> = sqlx::query!(
+            r#"SELECT DISTINCT ON (cr.user_id) cr.user_id AS "user_id!", cr.context_id AS "context_id!"
            FROM conversation_requests cr
            WHERE cr.user_id = ANY($1) AND cr.effective_kind = 'turn'
            ORDER BY cr.user_id, cr.created_at DESC, cr.id DESC"#,
-        &ids,
-    )
-    .fetch_all(&self.pool)
-    .await?;
-        let latest: std::collections::HashMap<String, String> = rows
-            .into_iter()
-            .map(|r| (r.user_id, r.context_id))
-            .collect();
+            &ids,
+        )
+        .fetch_all(&self.pool)
+        .await?
+        .into_iter()
+        .map(|r| (r.user_id, r.context_id))
+        .collect();
         for row in &mut roster {
             row.last_context_id = latest
                 .get(row.user_id.as_str())

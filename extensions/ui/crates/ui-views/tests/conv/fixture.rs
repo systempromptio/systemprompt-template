@@ -1,6 +1,5 @@
 // A conversation built from core's own message and part types, the way the
 // engine stores one, at a fixed clock so every run draws the same rows.
-#![expect(clippy::expect_used, reason = "a test helper fails by panicking")]
 
 use std::collections::BTreeSet;
 use systemprompt_screens::run::denied;

@@ -19,7 +19,7 @@ use systemprompt::identifiers::UserId;
 
 use super::matrix_resolution::{MatrixCell, resolve_effective_with};
 use super::matrix_subject::MatrixSubject;
-use crate::repositories::UsersRepository;
+use crate::repositories::{RepoError, UsersRepository};
 use crate::types::access_control::AccessControlRule;
 
 // Why: never a real account id — `explain:` is not a legal prefix for an
@@ -195,7 +195,7 @@ impl UsersRepository {
         user_id: &UserId,
         entity_type: &str,
         entity_id: &str,
-    ) -> Result<Option<Explanation>, sqlx::Error> {
+    ) -> Result<Option<Explanation>, RepoError> {
         let Some(user) = self.find_user_for_matrix(user_id).await? else {
             return Ok(None);
         };

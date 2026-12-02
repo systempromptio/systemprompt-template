@@ -2,6 +2,7 @@
 //! did, and the form that creates one.
 
 use chrono::{DateTime, Utc};
+use systemprompt_identifiers::{ContextId, ScheduledJobId};
 use systemprompt_ui_components::theme::rune::TextEdit;
 
 use super::ListPhase;
@@ -11,7 +12,7 @@ use super::ListPhase;
 /// a pause, resume or fire of it in flight.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ScheduleRow {
-    pub id: String,
+    pub id: ScheduledJobId,
     pub name: String,
     pub agent: String,
     pub cadence: String,
@@ -27,7 +28,7 @@ pub struct ScheduleRow {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ScheduleNote {
     Saved { name: String },
-    Fired { name: String, run: String },
+    Fired { name: String, run: ContextId },
     Refused { why: String, create: bool },
 }
 
@@ -42,8 +43,8 @@ pub struct SchedulesModel {
 
 impl SchedulesModel {
     #[must_use]
-    pub fn row(&self, id: &str) -> Option<&ScheduleRow> {
-        self.rows.iter().find(|row| row.id == id)
+    pub fn row(&self, id: &ScheduledJobId) -> Option<&ScheduleRow> {
+        self.rows.iter().find(|row| row.id == *id)
     }
 }
 

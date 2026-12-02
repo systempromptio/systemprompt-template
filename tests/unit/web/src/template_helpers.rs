@@ -17,7 +17,10 @@ use systemprompt_web_admin::templates::helpers::register_helpers;
 fn engine() -> Handlebars<'static> {
     let mut hbs = Handlebars::new();
     hbs.set_strict_mode(false);
-    register_helpers(&mut hbs);
+    register_helpers(
+        &mut hbs,
+        std::path::Path::new("/nonexistent/css-manifest.json"),
+    );
     hbs
 }
 

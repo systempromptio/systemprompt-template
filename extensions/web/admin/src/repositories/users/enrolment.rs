@@ -1,17 +1,14 @@
 //! Every credential one person's machines hold, in one list.
 //!
-//! Three tables answer "what can sign in as this user from a device": a
-//! `bridge_sessions` row is a desktop bridge that has actually reported in, a
-//! `user_device_certs` row is a client certificate enrolled to a machine, and a
-//! `user_api_keys` row is a personal access token. They are separate tables
-//! because they are revoked separately, but an admin auditing an account wants
-//! one list with one revoke button, so the union happens here rather than in
-//! three template blocks.
+//! A bridge session is a desktop bridge that has actually reported in, a
+//! device certificate is a client key enrolled to a machine, and an API key is
+//! a personal access token. Core revokes them separately, but an admin auditing
+//! an account wants one list with one revoke button, so the union happens here.
 //!
 //! `kind` is what the revoke action dispatches on, so it is part of the row
 //! rather than something the view infers from which field is populated.
 
-use crate::repositories::UsersRepository;
+use crate::repositories::{RepoError, UsersRepository};
 use chrono::{DateTime, Utc};
 use serde::Serialize;
 use systemprompt::identifiers::UserId;
@@ -33,71 +30,66 @@ pub struct UserDeviceRow {
 }
 
 impl UsersRepository {
-    // Why: `UNION ALL` over three shapes rather than three round trips, so the
-    // combined list is ordered as one thing. Every branch projects the same
-    // columns; the ones a branch has no answer for are `NULL` rather than a
-    // fabricated value.
     pub async fn list_user_devices(
         &self,
         user_id: &UserId,
-    ) -> Result<Vec<UserDeviceRow>, sqlx::Error> {
-        let rows = sqlx::query!(
-        r#"SELECT k.id AS "id!", k.kind AS "kind!", k.label AS "label!",
-                  k.detail, k.created_at, k.last_seen_at, k.revoked_at, k.revocable AS "revocable!"
-             FROM (
-               SELECT b.session_id AS id,
-                      'bridge' AS kind,
-                      COALESCE(b.hostname, b.session_id) AS label,
-                      NULLIF(CONCAT_WS(' · ', b.os, b.bridge_version), '') AS detail,
-                      b.started_at AS created_at,
-                      GREATEST(b.last_heartbeat_at, b.last_activity_at) AS last_seen_at,
-                      NULL::TIMESTAMPTZ AS revoked_at,
-                      FALSE AS revocable
-                 FROM bridge_sessions b
-                WHERE b.user_id = $1
-               UNION ALL
-               SELECT c.id,
-                      'cert',
-                      COALESCE(c.label, c.fingerprint),
-                      c.fingerprint,
-                      c.enrolled_at,
-                      NULL::TIMESTAMPTZ,
-                      c.revoked_at,
-                      TRUE
-                 FROM user_device_certs c
-                WHERE c.user_id = $1
-               UNION ALL
-               SELECT a.id,
-                      'pat',
-                      COALESCE(a.name, a.key_prefix),
-                      a.key_prefix,
-                      a.created_at,
-                      a.last_used_at,
-                      a.revoked_at,
-                      TRUE
-                 FROM user_api_keys a
-                WHERE a.user_id = $1
-             ) k
-            ORDER BY (k.revoked_at IS NOT NULL), k.last_seen_at DESC NULLS LAST, k.created_at DESC NULLS LAST
-            LIMIT 200"#,
-        user_id.as_str(),
-    )
-    .fetch_all(&self.pool)
-    .await?;
-
-        Ok(rows
+    ) -> Result<Vec<UserDeviceRow>, RepoError> {
+        let one = std::slice::from_ref(user_id);
+        let bridges = self.core.bridge_sessions.list(Some(one)).await?;
+        let certs = self.core.users.list_device_certs_for_user(user_id).await?;
+        let keys = self.core.users.list_api_keys_for_user(user_id).await?;
+        let mut rows: Vec<UserDeviceRow> = bridges
             .into_iter()
-            .map(|row| UserDeviceRow {
-                id: row.id,
-                kind: row.kind,
-                label: row.label,
-                detail: row.detail,
-                created_at: row.created_at,
-                last_seen_at: row.last_seen_at,
-                revoked_at: row.revoked_at,
-                revocable: row.revocable,
+            .map(|b| {
+                let detail = [b.os.as_str(), b.bridge_version.as_str()]
+                    .into_iter()
+                    .filter(|s| !s.is_empty())
+                    .collect::<Vec<_>>()
+                    .join(" · ");
+                UserDeviceRow {
+                    id: b.session_id.to_string(),
+                    kind: "bridge".to_owned(),
+                    label: b.hostname,
+                    detail: (!detail.is_empty()).then_some(detail),
+                    created_at: Some(b.started_at),
+                    last_seen_at: Some(
+                        b.last_activity_at
+                            .map_or(b.last_heartbeat_at, |a| a.max(b.last_heartbeat_at)),
+                    ),
+                    revoked_at: None,
+                    revocable: false,
+                }
             })
-            .collect())
+            .chain(certs.into_iter().map(|c| UserDeviceRow {
+                id: c.id.to_string(),
+                kind: "cert".to_owned(),
+                label: c.label,
+                detail: Some(c.fingerprint),
+                created_at: c.enrolled_at,
+                last_seen_at: None,
+                revoked_at: c.revoked_at,
+                revocable: true,
+            }))
+            .chain(keys.into_iter().map(|k| UserDeviceRow {
+                id: k.id.to_string(),
+                kind: "pat".to_owned(),
+                label: k.name,
+                detail: Some(k.key_prefix),
+                created_at: k.created_at,
+                last_seen_at: k.last_used_at,
+                revoked_at: k.revoked_at,
+                revocable: true,
+            }))
+            .collect();
+        rows.sort_by(|a, b| {
+            a.revoked_at
+                .is_some()
+                .cmp(&b.revoked_at.is_some())
+                .then_with(|| desc_nulls_last(a.last_seen_at, b.last_seen_at))
+                .then_with(|| desc_nulls_last(a.created_at, b.created_at))
+        });
+        rows.truncate(200);
+        Ok(rows)
     }
 
     // Why: the Usage tab's one non-gateway fact — what the AI traffic actually
@@ -136,6 +128,15 @@ impl UsersRepository {
                 committed_at: row.committed_at,
             })
             .collect())
+    }
+}
+
+fn desc_nulls_last(a: Option<DateTime<Utc>>, b: Option<DateTime<Utc>>) -> std::cmp::Ordering {
+    match (a, b) {
+        (Some(a), Some(b)) => b.cmp(&a),
+        (Some(_), None) => std::cmp::Ordering::Less,
+        (None, Some(_)) => std::cmp::Ordering::Greater,
+        (None, None) => std::cmp::Ordering::Equal,
     }
 }
 

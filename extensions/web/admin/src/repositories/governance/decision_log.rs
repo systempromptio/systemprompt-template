@@ -1,22 +1,45 @@
 //! The paged governance decision log: one row per evaluated tool call.
 //!
-//! The rollups in [`super::warnings`] answer "how much"; this answers "which
-//! call, and why". Both read `governance_decisions`, and they are separate
-//! because a rollup that also had to be paginated would have to choose between
-//! being complete and being a page, and the log needs to be both.
-//!
-//! Sorting is expressed as ordered `CASE` arms rather than as interpolated SQL
-//! because `sqlx::query_as!` verifies static text only: a sort key spliced into
-//! the string would be unverified and, being caller-supplied, an injection
-//! site. The arms cost one comparison per row and keep the whole statement
-//! checked at compile time.
+//! Read from core's decision ledger. The default order (newest first, no
+//! attention filter) pages in core; any other order or the attention filter
+//! reads the window and pages here.
 
 use chrono::{DateTime, Utc};
+use systemprompt::governance::authz::{DecisionDimension, DecisionRow, DecisionTag};
 use systemprompt::identifiers::{CallId, SessionId, UserId};
 
-use crate::repositories::GovernanceRepository;
+use super::{ALL_GROUPS, window_filter};
 use crate::repositories::scope::SubjectScope;
+use crate::repositories::{GovernanceRepository, RepoError};
 use crate::util::time_range::TimeRange;
+
+const HIGH_ENTROPY: &str = "secret detected: High-entropy token";
+
+pub(super) fn needs_attention(row: &DecisionRow) -> bool {
+    row.decision == DecisionTag::Deny
+        || (row.decision == DecisionTag::Warn && !row.reason.starts_with(HIGH_ENTROPY))
+}
+
+fn log_row(row: DecisionRow) -> DecisionLogRow {
+    DecisionLogRow {
+        call_id: row
+            .evaluated_rules
+            .get("call_id")
+            .and_then(serde_json::Value::as_str)
+            .map(CallId::new),
+        evidence: row.evaluated_rules.to_string(),
+        id: row.id.to_string(),
+        created_at: row.created_at,
+        decision: row.decision.as_str().to_owned(),
+        policy: row.policy,
+        tool_name: row.tool_name,
+        user_id: row.user_id,
+        agent_scope: row.agent_scope,
+        reason: row.reason,
+        trace_id: row.trace_id.map(|t| t.to_string()),
+        session_id: row.session_id,
+    }
+}
 
 /// One evaluated call, as the decisions tab renders it.
 #[derive(Debug, Clone)]
@@ -82,151 +105,116 @@ impl Default for DecisionSort {
 }
 
 impl GovernanceRepository {
+    fn log_filter(
+        range: TimeRange,
+        scope: &SubjectScope,
+        filter: &DecisionFilter,
+    ) -> systemprompt::governance::authz::DecisionFilter {
+        systemprompt::governance::authz::DecisionFilter {
+            policy: filter.policy.clone(),
+            decisions: filter
+                .decision
+                .as_deref()
+                .and_then(|d| {
+                    [
+                        DecisionTag::Allow,
+                        DecisionTag::Warn,
+                        DecisionTag::Deny,
+                        DecisionTag::Pending,
+                    ]
+                    .into_iter()
+                    .find(|t| t.as_str() == d)
+                })
+                .map(|d| vec![d]),
+            search: filter.search.clone(),
+            ..window_filter(range, scope)
+        }
+    }
+
     pub async fn list_governance_decisions_paged(
         &self,
         range: TimeRange,
         scope: &SubjectScope,
         filter: &DecisionFilter,
         page: super::DecisionPage,
-    ) -> Result<(Vec<DecisionLogRow>, i64), sqlx::Error> {
-        let rows = sqlx::query_as!(
-        DecisionLogRow,
-        r#"SELECT g.id, g.created_at, g.decision, g.policy, g.tool_name,
-                  g.user_id AS "user_id!: UserId", g.agent_scope, g.reason, g.trace_id,
-                  g.session_id AS "session_id!: SessionId",
-                  g.evaluated_rules ->> 'call_id' AS "call_id: CallId",
-                  g.evaluated_rules::TEXT AS "evidence!"
-           FROM governance_decisions g
-           WHERE g.created_at >= $1 AND g.created_at < $2
-             AND ($3::TEXT[] IS NULL OR g.user_id = ANY($3))
-             AND ($4::TEXT IS NULL OR g.policy = $4)
-             AND ($5::TEXT IS NULL OR g.decision = $5)
-             AND ($6::TEXT IS NULL
-                  OR g.tool_name ILIKE '%' || $6 || '%'
-                  OR g.user_id ILIKE '%' || $6 || '%'
-                  OR g.reason ILIKE '%' || $6 || '%')
-             AND (NOT $11::BOOL OR (g.decision = 'deny' OR (g.decision = 'warn' AND g.reason NOT LIKE 'secret detected: High-entropy token%')))
-           ORDER BY
-             CASE WHEN $7 = 'policy'   AND $8 THEN g.policy END ASC,
-             CASE WHEN $7 = 'policy'   AND NOT $8 THEN g.policy END DESC,
-             CASE WHEN $7 = 'decision' AND $8 THEN g.decision END ASC,
-             CASE WHEN $7 = 'decision' AND NOT $8 THEN g.decision END DESC,
-             CASE WHEN $7 = 'tool'     AND $8 THEN g.tool_name END ASC,
-             CASE WHEN $7 = 'tool'     AND NOT $8 THEN g.tool_name END DESC,
-             CASE WHEN $7 = 'user'     AND $8 THEN g.user_id END ASC,
-             CASE WHEN $7 = 'user'     AND NOT $8 THEN g.user_id END DESC,
-             CASE WHEN $8 THEN g.created_at END ASC,
-             g.created_at DESC
-           LIMIT $9 OFFSET $10"#,
-        range.from,
-        range.to,
-        scope.as_sql(),
-        filter.policy.as_deref(),
-        filter.decision.as_deref(),
-        filter.search.as_deref(),
-        page.sort.key,
-        page.sort.ascending,
-        page.slice.limit,
-        page.slice.offset,
-        filter.attention,
-    )
-    .fetch_all(&self.pool)
-    .await?;
-
-        let total = sqlx::query_scalar!(
-        r#"SELECT COUNT(*)::BIGINT AS "n!"
-           FROM governance_decisions g
-           WHERE g.created_at >= $1 AND g.created_at < $2
-             AND ($3::TEXT[] IS NULL OR g.user_id = ANY($3))
-             AND ($4::TEXT IS NULL OR g.policy = $4)
-             AND ($5::TEXT IS NULL OR g.decision = $5)
-             AND ($6::TEXT IS NULL
-                  OR g.tool_name ILIKE '%' || $6 || '%'
-                  OR g.user_id ILIKE '%' || $6 || '%'
-                  OR g.reason ILIKE '%' || $6 || '%')
-             AND (NOT $7::BOOL OR (g.decision = 'deny' OR (g.decision = 'warn' AND g.reason NOT LIKE 'secret detected: High-entropy token%')))"#,
-        range.from,
-        range.to,
-        scope.as_sql(),
-        filter.policy.as_deref(),
-        filter.decision.as_deref(),
-        filter.search.as_deref(),
-        filter.attention,
-    )
-    .fetch_one(&self.pool)
-    .await?;
-
-        Ok((rows, total))
+    ) -> Result<(Vec<DecisionLogRow>, i64), RepoError> {
+        let core_filter = Self::log_filter(range, scope, filter);
+        let decisions = &self.core.decisions;
+        if !filter.attention && page.sort.key == "when" && !page.sort.ascending {
+            let total = decisions.totals(&core_filter).await?.total;
+            let rows = decisions
+                .list(&core_filter, page.slice.limit, page.slice.offset)
+                .await?;
+            return Ok((rows.into_iter().map(log_row).collect(), total));
+        }
+        let mut rows: Vec<DecisionRow> = decisions
+            .list(&core_filter, i64::MAX, 0)
+            .await?
+            .into_iter()
+            .filter(|r| !filter.attention || needs_attention(r))
+            .collect();
+        let key = |r: &DecisionRow| match page.sort.key {
+            "policy" => r.policy.clone(),
+            "decision" => r.decision.as_str().to_owned(),
+            "tool" => r.tool_name.clone(),
+            "user" => r.user_id.to_string(),
+            _ => String::new(),
+        };
+        rows.sort_by(|a, b| {
+            let ord = if page.sort.ascending {
+                key(a).cmp(&key(b))
+            } else {
+                key(b).cmp(&key(a))
+            };
+            let when = if page.sort.ascending {
+                a.created_at.cmp(&b.created_at)
+            } else {
+                b.created_at.cmp(&a.created_at)
+            };
+            ord.then(when)
+        });
+        let total = i64::try_from(rows.len()).unwrap_or(i64::MAX);
+        let page_rows = rows
+            .into_iter()
+            .skip(usize::try_from(page.slice.offset.max(0)).unwrap_or(usize::MAX))
+            .take(usize::try_from(page.slice.limit.max(0)).unwrap_or(usize::MAX))
+            .map(log_row)
+            .collect();
+        Ok((page_rows, total))
     }
 
-    // Why: the four per-policy counts are the four synchronous chain stages, named
-    // as the policy writes them. They are counted here rather than derived from the
-    // page of rows because a page is fifty rows and the deny rate is a property of
-    // the window.
-    pub async fn get_decision_stats(
-        &self,
-        range: TimeRange,
-        scope: &SubjectScope,
-    ) -> Result<DecisionStats, sqlx::Error> {
-        sqlx::query_as!(
-        DecisionStats,
-        r#"SELECT
-             COUNT(*)::BIGINT AS "evaluated!",
-             COUNT(*) FILTER (WHERE decision = 'allow')::BIGINT AS "allowed!",
-             COUNT(*) FILTER (WHERE decision = 'warn')::BIGINT AS "warned!",
-             COUNT(*) FILTER (WHERE decision = 'deny')::BIGINT AS "denied!",
-             COUNT(*) FILTER (WHERE decision = 'deny' AND policy = 'agent_scope')::BIGINT
-               AS "scope_denied!",
-             COUNT(*) FILTER (WHERE decision = 'deny' AND policy = 'secret_scan')::BIGINT
-               AS "secret_denied!",
-             COUNT(*) FILTER (WHERE decision = 'deny' AND policy = 'tool_blocklist')::BIGINT
-               AS "blocklist_denied!",
-             COUNT(*) FILTER (WHERE decision = 'deny' AND policy = 'rate_limit')::BIGINT
-               AS "rate_denied!",
-             COUNT(DISTINCT user_id)::BIGINT AS "distinct_users!",
-             COUNT(DISTINCT COALESCE(NULLIF(trace_id, ''), id))::BIGINT AS "calls!",
-             COUNT(DISTINCT 'review:' || md5(user_id || ':' || session_id || ':' || policy || ':' || COALESCE(substring(reason from 'fingerprint:([0-9a-f]{64})'), reason)))
-               FILTER (WHERE (decision = 'deny' OR (decision = 'warn' AND reason NOT LIKE 'secret detected: High-entropy token%')))::BIGINT
-               AS "attention_calls!"
-           FROM governance_decisions
-           WHERE created_at >= $1 AND created_at < $2
-             AND ($3::TEXT[] IS NULL OR user_id = ANY($3))"#,
-        range.from,
-        range.to,
-        scope.as_sql(),
-    )
-    .fetch_one(&self.pool)
-    .await
-    }
-
-    // Why: the chip strip used to name the four synchronous chain stages and count
-    // only those, so on an instance whose traffic is authz and gateway decisions it
-    // showed four zeroes beside a full log. Counting what the window actually holds
-    // means a chip appears because a policy fired, and a producer nobody knew about
-    // announces itself instead of hiding behind an em-dash.
+    // Why: counting what the window actually holds means a chip appears because a
+    // policy fired, and a producer nobody knew about announces itself.
     pub async fn list_decision_policy_counts(
         &self,
         range: TimeRange,
         scope: &SubjectScope,
-    ) -> Result<Vec<PolicyCount>, sqlx::Error> {
-        sqlx::query_as!(
-            PolicyCount,
-            r#"SELECT policy AS "policy!",
-                  COUNT(*)::BIGINT AS "total!",
-                  COUNT(*) FILTER (WHERE decision = 'deny')::BIGINT AS "denied!",
-                  COUNT(*) FILTER (WHERE decision = 'warn')::BIGINT AS "warned!"
-           FROM governance_decisions
-           WHERE created_at >= $1 AND created_at < $2
-             AND ($3::TEXT[] IS NULL OR user_id = ANY($3))
-           GROUP BY policy
-           ORDER BY COUNT(*) FILTER (WHERE decision IN ('deny', 'warn')) DESC,
-                    COUNT(*) DESC, policy"#,
-            range.from,
-            range.to,
-            scope.as_sql(),
-        )
-        .fetch_all(&self.pool)
-        .await
+    ) -> Result<Vec<PolicyCount>, RepoError> {
+        let mut counts: Vec<PolicyCount> = self
+            .core
+            .decisions
+            .aggregate(
+                &window_filter(range, scope),
+                Some(DecisionDimension::Policy),
+                None,
+                ALL_GROUPS,
+            )
+            .await?
+            .into_iter()
+            .map(|p| PolicyCount {
+                policy: p.key,
+                total: p.total,
+                denied: p.denied,
+                warned: p.warned,
+            })
+            .collect();
+        counts.sort_by(|a, b| {
+            (b.denied + b.warned)
+                .cmp(&(a.denied + a.warned))
+                .then(b.total.cmp(&a.total))
+                .then_with(|| a.policy.cmp(&b.policy))
+        });
+        Ok(counts)
     }
 
     // Why: built from the window rather than from a fixed list, so a policy
@@ -235,20 +223,19 @@ impl GovernanceRepository {
         &self,
         range: TimeRange,
         scope: &SubjectScope,
-    ) -> Result<Vec<String>, sqlx::Error> {
-        sqlx::query_scalar!(
-            r#"SELECT policy AS "policy!"
-           FROM governance_decisions
-           WHERE created_at >= $1 AND created_at < $2
-             AND ($3::TEXT[] IS NULL OR user_id = ANY($3))
-           GROUP BY policy
-           ORDER BY COUNT(*) DESC, policy"#,
-            range.from,
-            range.to,
-            scope.as_sql(),
-        )
-        .fetch_all(&self.pool)
-        .await
+    ) -> Result<Vec<String>, RepoError> {
+        let mut policies = self
+            .core
+            .decisions
+            .aggregate(
+                &window_filter(range, scope),
+                Some(DecisionDimension::Policy),
+                None,
+                ALL_GROUPS,
+            )
+            .await?;
+        policies.sort_by(|a, b| b.total.cmp(&a.total).then_with(|| a.key.cmp(&b.key)));
+        Ok(policies.into_iter().map(|p| p.key).collect())
     }
 }
 

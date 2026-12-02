@@ -1,7 +1,9 @@
-//! The Analysis section: what the deterministic record says about the
-//! instance's conversations, skills and marketplace versions — who, which
-//! client and model, tokens, cost, latency, tools, governance — with the
-//! judge's one label per conversation joined on top.
+//! The Analysis section.
+//!
+//! What the deterministic record says about the instance's conversations,
+//! skills and marketplace versions — who, which client and model, tokens,
+//! cost, latency, tools, governance — with the judge's one label per
+//! conversation joined on top.
 //!
 //! Every page lives at `/admin/analysis/<noun>` with the same identity in
 //! the path as the Platform page for the same noun (`analysis_urls`).
@@ -18,7 +20,7 @@ pub(crate) mod judge_mode;
 #[cfg(feature = "mcp")]
 pub(crate) mod lifecycle;
 #[cfg(feature = "agents")]
-pub(crate) mod marketplace_versions;
+pub mod marketplace_versions;
 #[cfg(feature = "agents")]
 pub(crate) mod reports;
 #[cfg(feature = "mcp")]
@@ -31,7 +33,7 @@ pub(crate) mod skill_detail;
 pub(crate) mod skill_runs;
 #[cfg(feature = "agents")]
 pub(crate) mod skills;
-pub(crate) mod time;
+pub mod time;
 #[cfg(feature = "mcp")]
 pub(crate) mod tone;
 #[cfg(feature = "agents")]

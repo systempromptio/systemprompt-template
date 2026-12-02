@@ -31,7 +31,7 @@ pub(crate) async fn revision_page(
     Extension(state): Extension<Arc<ManagedState>>,
     Path(id): Path<ResourceRevisionId>,
 ) -> AdminHtmlResult<Response> {
-    require_console(&user)?;
+    user.require_admin()?;
     let manifest = state
         .repository
         .get_revision(&state.owner, &id)
@@ -90,15 +90,6 @@ pub(crate) async fn revision_page(
         &user,
         &marketplace,
     ))
-}
-
-fn require_console(user: &UserContext) -> Result<(), AdminError> {
-    if !user.is_admin {
-        return Err(AdminError::Forbidden(
-            "Administrator access required for shared authoring resources".to_owned(),
-        ));
-    }
-    Ok(())
 }
 
 #[derive(Serialize)]

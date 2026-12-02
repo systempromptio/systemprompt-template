@@ -5,31 +5,40 @@ use systemprompt::identifiers::UserId;
 use crate::activity::{
     ActivityAction, ActivityCategory, ActivityCategorySummary, ActivityTimelineEvent,
 };
-use crate::repositories::UsersRepository;
 use crate::repositories::scope::SubjectScope;
+use crate::repositories::{RepoError, UsersRepository};
 
 impl UsersRepository {
     pub async fn list_timeline(
         &self,
         scope: &SubjectScope,
-    ) -> Result<Vec<ActivityTimelineEvent>, sqlx::Error> {
-        sqlx::query_as!(
+    ) -> Result<Vec<ActivityTimelineEvent>, RepoError> {
+        let users = self.list_scoped_people(scope).await?;
+        let ids: Vec<String> = users.iter().map(|u| u.id.to_string()).collect();
+        let mut events = sqlx::query_as!(
             ActivityTimelineEvent,
-            r#"SELECT a.id, a.user_id AS "user_id!: UserId",
-            COALESCE(u.display_name, u.full_name, u.name, u.email, a.user_id) AS "display_name!",
-            a.category AS "category: ActivityCategory",
-            a.action AS "action: ActivityAction",
-            a.entity_type, a.entity_name, a.description, a.created_at
-        FROM user_activity a
-        JOIN users u ON u.id = a.user_id
-        WHERE NOT ('anonymous' = ANY(u.roles))
-          AND u.email NOT LIKE '%@anonymous.local'
-          AND ($1::TEXT[] IS NULL OR u.id = ANY($1))
-        ORDER BY a.created_at DESC LIMIT 50"#,
-            scope.as_sql()
+            r#"SELECT id, user_id AS "user_id!: UserId", '' AS "display_name!",
+                  category AS "category: ActivityCategory",
+                  action AS "action: ActivityAction",
+                  entity_type, entity_name, description, created_at
+             FROM user_activity
+            WHERE user_id = ANY($1)
+            ORDER BY created_at DESC LIMIT 50"#,
+            &ids
         )
         .fetch_all(&self.pool)
-        .await
+        .await?;
+        let names: std::collections::HashMap<String, String> = users
+            .iter()
+            .map(|u| (u.id.to_string(), crate::repositories::display_name(u)))
+            .collect();
+        for event in &mut events {
+            event.display_name = names
+                .get(event.user_id.as_str())
+                .cloned()
+                .unwrap_or_default();
+        }
+        Ok(events)
     }
 
     // Why: the gateway member's requests are part of a person's feed in the builds
@@ -37,7 +46,7 @@ impl UsersRepository {
     pub async fn list_user_recent_activity(
         &self,
         user_id: &UserId,
-    ) -> Result<Vec<ActivityTimelineEvent>, sqlx::Error> {
+    ) -> Result<Vec<ActivityTimelineEvent>, RepoError> {
         let feed = self.list_console_activity(user_id).await?;
         #[cfg(feature = "gateway")]
         let feed = {
@@ -50,74 +59,88 @@ impl UsersRepository {
         Ok(feed)
     }
 
+    async fn user_display_name(&self, user_id: &UserId) -> Result<String, RepoError> {
+        Ok(self.core.users.find_by_id(user_id).await?.map_or_else(
+            || user_id.to_string(),
+            |u| crate::repositories::display_name(&u),
+        ))
+    }
+
     async fn list_console_activity(
         &self,
         user_id: &UserId,
-    ) -> Result<Vec<ActivityTimelineEvent>, sqlx::Error> {
-        sqlx::query_as!(
+    ) -> Result<Vec<ActivityTimelineEvent>, RepoError> {
+        let name = self.user_display_name(user_id).await?;
+        Ok(sqlx::query_as!(
             ActivityTimelineEvent,
             r#"SELECT id AS "id!", user_id AS "user_id!: UserId",
-            display_name AS "display_name!",
-            category AS "category!: ActivityCategory",
-            action AS "action!: ActivityAction",
-            entity_type, entity_name, description AS "description!", created_at AS "created_at!"
-        FROM (
-            SELECT a.id, a.user_id,
-                COALESCE(u.display_name, u.full_name, u.name, u.email, a.user_id) AS display_name,
-                a.category, a.action,
-                a.entity_type, a.entity_name, a.description, a.created_at
-            FROM user_activity a
-            JOIN users u ON u.id = a.user_id
-            WHERE a.user_id = $1
-        ) feed
-        ORDER BY created_at DESC LIMIT 50"#,
-            user_id.as_str()
+                  $2::TEXT AS "display_name!",
+                  category AS "category!: ActivityCategory",
+                  action AS "action!: ActivityAction",
+                  entity_type, entity_name, description AS "description!", created_at AS "created_at!"
+             FROM user_activity
+            WHERE user_id = $1
+            ORDER BY created_at DESC LIMIT 50"#,
+            user_id.as_str(),
+            name
         )
         .fetch_all(&self.pool)
-        .await
+        .await?)
     }
 
     #[cfg(feature = "gateway")]
     async fn list_gateway_activity(
         &self,
         user_id: &UserId,
-    ) -> Result<Vec<ActivityTimelineEvent>, sqlx::Error> {
-        sqlx::query_as!(
-            ActivityTimelineEvent,
-            r#"SELECT r.id AS "id!", r.user_id AS "user_id!: UserId",
-            COALESCE(u.display_name, u.full_name, u.name, u.email, r.user_id) AS "display_name!",
-            'prompt' AS "category!: ActivityCategory",
-            'submitted' AS "action!: ActivityAction",
-            'gateway_route' AS entity_type, r.model AS entity_name,
-            CASE WHEN r.status = 'completed'
-                THEN 'Gateway request to ' || r.model || ' (' || r.provider || ')'
-                ELSE 'Gateway request to ' || r.model || ' (' || r.provider || '): ' || r.status
-            END AS "description!",
-            r.created_at AS "created_at!"
-        FROM ai_requests r
-        JOIN users u ON u.id = r.user_id
-        WHERE r.user_id = $1
-        ORDER BY r.created_at DESC LIMIT 50"#,
-            user_id.as_str()
-        )
-        .fetch_all(&self.pool)
-        .await
+    ) -> Result<Vec<ActivityTimelineEvent>, RepoError> {
+        use systemprompt::ai::repository::AiRequestFilter;
+        use systemprompt::traits::RequestStatus;
+        let name = self.user_display_name(user_id).await?;
+        let filter = AiRequestFilter {
+            user_ids: Some(vec![user_id.clone()]),
+            ..AiRequestFilter::default()
+        };
+        Ok(self
+            .core
+            .requests
+            .list(&filter, 50, 0)
+            .await?
+            .into_iter()
+            .map(|r| ActivityTimelineEvent {
+                id: r.id.to_string(),
+                user_id: r.user_id,
+                display_name: name.clone(),
+                category: ActivityCategory::Prompt,
+                action: ActivityAction::Submitted,
+                entity_type: Some("gateway_route".to_owned()),
+                description: {
+                    let model = r.model.as_deref().unwrap_or_default();
+                    let provider = r.provider.as_deref().unwrap_or_default();
+                    if r.status == RequestStatus::Completed {
+                        format!("Gateway request to {model} ({provider})")
+                    } else {
+                        format!("Gateway request to {model} ({provider}): {}", r.status)
+                    }
+                },
+                entity_name: r.model,
+                created_at: r.created_at,
+            })
+            .collect())
     }
 
     pub async fn list_user_activity_summary(
         &self,
         user_id: &UserId,
-    ) -> Result<Vec<ActivityCategorySummary>, sqlx::Error> {
+    ) -> Result<Vec<ActivityCategorySummary>, RepoError> {
         let counts = self.list_console_activity_counts(user_id).await?;
         #[cfg(feature = "gateway")]
         let counts = {
             let mut counts = counts;
-            let requests = sqlx::query_scalar!(
-                r#"SELECT COUNT(*)::BIGINT AS "count!" FROM ai_requests WHERE user_id = $1"#,
-                user_id.as_str()
-            )
-            .fetch_one(&self.pool)
-            .await?;
+            let filter = systemprompt::ai::repository::AiRequestFilter {
+                user_ids: Some(vec![user_id.clone()]),
+                ..Default::default()
+            };
+            let requests = self.core.requests.totals(&filter).await?.requests;
             if requests > 0 {
                 counts.push(ActivityCategorySummary {
                     category: "Gateway Requests".to_owned(),
@@ -133,8 +156,8 @@ impl UsersRepository {
     async fn list_console_activity_counts(
         &self,
         user_id: &UserId,
-    ) -> Result<Vec<ActivityCategorySummary>, sqlx::Error> {
-        sqlx::query_as!(
+    ) -> Result<Vec<ActivityCategorySummary>, RepoError> {
+        Ok(sqlx::query_as!(
             ActivityCategorySummary,
             r#"SELECT label AS "category!", COUNT(*)::BIGINT AS "count!"
         FROM (
@@ -154,7 +177,7 @@ impl UsersRepository {
             user_id.as_str()
         )
         .fetch_all(&self.pool)
-        .await
+        .await?)
     }
 }
 

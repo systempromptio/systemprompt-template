@@ -10,6 +10,7 @@ use chrono::{DateTime, Duration as ChronoDuration, Utc};
 use rand::RngCore;
 use sha2::{Digest, Sha256};
 use systemprompt::identifiers::UserId;
+use systemprompt::oauth::repository::CreateExchangeCodeParams;
 
 use super::error::Result;
 use crate::repositories::BridgeRepository;
@@ -29,14 +30,14 @@ impl BridgeRepository {
         let code_hash = hash_code(&code);
         let expires_at = Utc::now() + ChronoDuration::seconds(EXCHANGE_CODE_TTL_SECONDS);
 
-        sqlx::query!(
-        "INSERT INTO bridge_exchange_codes (code_hash, user_id, expires_at) VALUES ($1, $2, $3)",
-        code_hash,
-        user_id.as_str(),
-        expires_at,
-    )
-    .execute(&self.pool)
-    .await?;
+        self.core
+            .oauth
+            .create_bridge_exchange_code(CreateExchangeCodeParams {
+                code_hash: &code_hash,
+                user_id,
+                expires_at,
+            })
+            .await?;
 
         Ok(IssuedExchangeCode { code, expires_at })
     }

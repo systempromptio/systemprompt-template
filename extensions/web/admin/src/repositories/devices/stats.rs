@@ -1,21 +1,17 @@
 //! The fleet totals the page shows before any tab is chosen.
 //!
-//! One query per table rather than one query with four subselects: the four
-//! numbers are independent, none of them constrains another, and a single
-//! statement joining unrelated tables would only be harder to read for the
-//! same four scans.
-//!
 //! None of these tiles carries a period-on-period delta, and none can. A
-//! bridge session keeps only its latest heartbeat, so the table records what
-//! is alive now and nothing about what was alive a week ago; the obvious
-//! query — heartbeats falling inside the previous window — counts the bridges
-//! that went quiet during it, not the bridges that were running. There is no
-//! history table behind this one to join to, so a delta here would be a number
-//! that looks comparable and is not.
+//! bridge session keeps only its latest heartbeat, so the ledger records what
+//! is alive now and nothing about what was alive a week ago; heartbeats
+//! falling inside the previous window count the bridges that went quiet
+//! during it, not the bridges that were running.
 
+use std::collections::HashSet;
+
+use chrono::{Duration, Utc};
 
 use super::STALE_AFTER_DAYS;
-use crate::repositories::DevicesRepository;
+use crate::repositories::{DevicesRepository, RepoError};
 
 #[derive(Debug, Clone, Copy, Default)]
 pub struct FleetStats {
@@ -31,49 +27,38 @@ pub struct FleetStats {
     pub links_expired: i64,
 }
 
+fn count(n: usize) -> i64 {
+    i64::try_from(n).unwrap_or(i64::MAX)
+}
+
 impl DevicesRepository {
-    pub async fn get_fleet_stats(&self) -> Result<FleetStats, sqlx::Error> {
-        let days = i32::try_from(STALE_AFTER_DAYS).unwrap_or(7);
-        let bridges = sqlx::query!(
-            r#"SELECT COUNT(*) AS "total!",
-                  COUNT(*) FILTER (
-                      WHERE last_heartbeat_at >= NOW() - make_interval(days => $1)
-                  ) AS "active!",
-                  COUNT(DISTINCT bridge_version) AS "versions!"
-             FROM bridge_sessions"#,
-            days,
-        )
-        .fetch_one(&self.pool)
-        .await?;
-
-        let creds = sqlx::query!(
-            r#"SELECT
-             (SELECT COUNT(*) FROM user_api_keys) AS "pats_total!",
-             (SELECT COUNT(*) FROM user_api_keys WHERE revoked_at IS NULL)
-                 AS "pats_active!",
-             (SELECT COUNT(*) FROM user_device_certs) AS "certs_total!",
-             (SELECT COUNT(*) FROM user_device_certs WHERE revoked_at IS NULL)
-                 AS "certs_active!",
-             (SELECT COUNT(*) FROM bridge_exchange_codes WHERE consumed_at IS NULL)
-                 AS "links_pending!",
-             (SELECT COUNT(*) FROM bridge_exchange_codes
-               WHERE consumed_at IS NULL AND expires_at < NOW())
-                 AS "links_expired!""#
-        )
-        .fetch_one(&self.pool)
-        .await?;
-
+    pub async fn get_fleet_stats(&self) -> Result<FleetStats, RepoError> {
+        let now = Utc::now();
+        let cutoff = now - Duration::days(STALE_AFTER_DAYS);
+        let bridges = self.core.bridge_sessions.list(None).await?;
+        let active = count(
+            bridges
+                .iter()
+                .filter(|b| b.last_heartbeat_at >= cutoff)
+                .count(),
+        );
+        let versions: HashSet<&str> = bridges.iter().map(|b| b.bridge_version.as_str()).collect();
+        let pats = self.core.users.list_api_key_holders().await?;
+        let certs = self.core.users.list_device_cert_holders().await?;
+        let links = self.core.oauth.list_pending_exchange_codes(None).await?;
+        let pats_total: i64 = pats.iter().map(|h| h.total).sum();
+        let certs_total: i64 = certs.iter().map(|h| h.total).sum();
         Ok(FleetStats {
-            bridges_total: bridges.total,
-            bridges_active: bridges.active,
-            bridges_stale: bridges.total - bridges.active,
-            versions: bridges.versions,
-            pats_active: creds.pats_active,
-            pats_total: creds.pats_total,
-            certs_active: creds.certs_active,
-            certs_total: creds.certs_total,
-            links_pending: creds.links_pending,
-            links_expired: creds.links_expired,
+            bridges_total: count(bridges.len()),
+            bridges_active: active,
+            bridges_stale: count(bridges.len()) - active,
+            versions: count(versions.len()),
+            pats_active: pats_total - pats.iter().map(|h| h.revoked).sum::<i64>(),
+            pats_total,
+            certs_active: certs_total - certs.iter().map(|h| h.revoked).sum::<i64>(),
+            certs_total,
+            links_pending: count(links.len()),
+            links_expired: count(links.iter().filter(|l| l.expires_at < now).count()),
         })
     }
 }

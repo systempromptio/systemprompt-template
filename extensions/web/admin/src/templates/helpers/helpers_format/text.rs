@@ -18,13 +18,7 @@ impl HelperDef for InitialsHelper {
             out.write("?")?;
             return Ok(());
         }
-        let initials: String = name
-            .split(|c: char| c.is_whitespace() || c == '@' || c == '.' || c == '_' || c == '-')
-            .filter(|s| !s.is_empty())
-            .take(2)
-            .filter_map(|s| s.chars().next())
-            .flat_map(char::to_uppercase)
-            .collect();
+        let initials = crate::format::initials(name);
         out.write(if initials.is_empty() { "?" } else { &initials })?;
         Ok(())
     }

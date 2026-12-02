@@ -1,6 +1,6 @@
 //! Headless tree tests for markdown: each block kind's role and name, links
 //! as Tab stops that open through Rune's open-url, and the block's label.
-#![expect(clippy::panic, reason = "a test helper fails by panicking")]
+#![cfg(test)]
 
 // JSON: the accessibility tree is the toolkit's own JSON dump, walked as a
 // tree.

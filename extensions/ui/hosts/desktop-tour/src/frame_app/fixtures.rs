@@ -8,6 +8,7 @@
 //! store.
 
 use systemprompt_harness::client::screen::governance::{Ago, SyncLine};
+use systemprompt_identifiers::DocumentProposalId;
 use systemprompt_ui_views::artifact::{
     ArtifactBody, ArtifactView, Cell, ChartKind, FieldKind, FormField, ListItem, Point, Series,
     TableColumn,
@@ -118,7 +119,7 @@ fn line(kind: ProposalLineKind, text: &str) -> ProposalLine {
 pub fn proposals() -> Vec<ProposalCard> {
     vec![
         ProposalCard {
-            id: "prop-summary".to_owned(),
+            id: DocumentProposalId::new("prop-summary"),
             author: "Planner".to_owned(),
             agent: true,
             message: Some("Add a one-line summary at the top".to_owned()),
@@ -133,7 +134,7 @@ pub fn proposals() -> Vec<ProposalCard> {
             ],
         },
         ProposalCard {
-            id: "prop-date".to_owned(),
+            id: DocumentProposalId::new("prop-date"),
             author: "Planner".to_owned(),
             agent: true,
             message: Some("Tighten the launch date".to_owned()),

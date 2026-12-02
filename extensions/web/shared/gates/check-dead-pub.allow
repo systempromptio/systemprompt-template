@@ -2,4 +2,3 @@
 # 2026-12). Fix one and delete its line; a line no hit uses fails the gate.
 src/adfs.rs
 src/config/mod.rs
-src/format.rs

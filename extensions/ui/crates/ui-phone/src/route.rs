@@ -11,6 +11,7 @@
 //! the finger has pulled the top page off, with the clocked samples a
 //! release reads the finger's velocity from.
 
+use systemprompt_identifiers::{CallId, ContextId};
 use systemprompt_ui_components::motion::Flick;
 use systemprompt_ui_views::settings::SettingsSection;
 
@@ -20,9 +21,9 @@ pub enum Screen {
     SignIn,
     Home,
     Approvals,
-    Approval(String),
+    Approval(CallId),
     Runs,
-    Run(String),
+    Run(ContextId),
     StartRun,
     Schedules,
     NewSchedule,
@@ -253,11 +254,10 @@ pub fn parse_route(text: &str) -> Option<(Screen, Option<Screen>)> {
     if id.is_empty() {
         return None;
     }
-    let id = id.to_owned();
     let top = match root {
-        Screen::Approvals => Some(Screen::Approval(id)),
-        Screen::Runs => Some(Screen::Run(id)),
-        Screen::Documents => Some(Screen::Document(id)),
+        Screen::Approvals => Some(Screen::Approval(CallId::new(id))),
+        Screen::Runs => Some(Screen::Run(ContextId::try_new(id).ok()?)),
+        Screen::Documents => Some(Screen::Document(id.to_owned())),
         Screen::Inbox => None,
         _ => return None,
     };

@@ -14,7 +14,7 @@
 //! request counts, cost, and traffic attribution, and the analytics rollups
 //! read it. Ending a session must not rewrite history.
 
-use crate::repositories::UsersRepository;
+use crate::repositories::{RepoError, UsersRepository};
 use chrono::{DateTime, Utc};
 use systemprompt::identifiers::{SessionId, UserId};
 
@@ -73,26 +73,20 @@ impl UsersRepository {
         &self,
         user_id: &UserId,
         session_id: &SessionId,
-    ) -> Result<bool, sqlx::Error> {
-        let result = sqlx::query!(
-            "UPDATE user_sessions SET revoked_at = NOW(), ended_at = COALESCE(ended_at, NOW())
-         WHERE session_id = $1 AND user_id = $2 AND revoked_at IS NULL",
-            session_id.as_str(),
-            user_id.as_str(),
-        )
-        .execute(&self.pool)
-        .await?;
-        Ok(result.rows_affected() > 0)
+    ) -> Result<bool, RepoError> {
+        let owned = self
+            .core
+            .sessions
+            .find_active_by_id(session_id)
+            .await?
+            .is_some_and(|s| s.user_id.as_ref() == Some(user_id));
+        if owned {
+            self.core.sessions.revoke_session(session_id).await?;
+        }
+        Ok(owned)
     }
 
-    pub async fn revoke_all_signin_sessions(&self, user_id: &UserId) -> Result<u64, sqlx::Error> {
-        let result = sqlx::query!(
-            "UPDATE user_sessions SET revoked_at = NOW(), ended_at = COALESCE(ended_at, NOW())
-         WHERE user_id = $1 AND revoked_at IS NULL",
-            user_id.as_str(),
-        )
-        .execute(&self.pool)
-        .await?;
-        Ok(result.rows_affected())
+    pub async fn revoke_all_signin_sessions(&self, user_id: &UserId) -> Result<u64, RepoError> {
+        Ok(self.core.sessions.revoke_all_for_user(user_id).await?)
     }
 }

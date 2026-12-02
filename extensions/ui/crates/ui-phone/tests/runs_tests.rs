@@ -8,24 +8,24 @@ use systemprompt_ui_phone::model::{Connection, EventLine, ListPhase, RunScope, S
 use systemprompt_ui_phone::{HapticKind, Intent, Screen};
 
 use crate::support::{
-    COMPACT, find, has, minutes_ago, run, run_row, settle, signed_in, tap, words,
+    COMPACT, context, find, has, minutes_ago, run, run_row, settle, signed_in, tap, words,
 };
 
 fn listed() -> systemprompt_ui_phone::PhoneState {
     let (mut state, _) = signed_in(COMPACT);
     state.routes.reset(Screen::Runs);
     state.runs.phase = ListPhase::Content;
-    state.runs.rows = vec![run_row("r1", 2), run_row("r2", 90)];
+    state.runs.rows = vec![run_row(1, 2), run_row(2, 90)];
     state.runs.has_more = true;
     state
 }
 
 fn opened() -> systemprompt_ui_phone::PhoneState {
     let mut state = listed();
-    state.routes.push(Screen::Run("r1".to_owned()));
-    "r1".clone_into(&mut state.run.id);
+    state.routes.push(Screen::Run(context(1)));
+    state.run.id = Some(context(1));
     state.run.phase = ListPhase::Content;
-    state.run.header = Some(run_row("r1", 2));
+    state.run.header = Some(run_row(1, 2));
     state.run.events = vec![
         EventLine {
             seq: 1,
@@ -46,7 +46,9 @@ fn opened() -> systemprompt_ui_phone::PhoneState {
 #[test]
 fn rows_show_their_state_and_open_the_run() {
     let mut rt = run(listed(), COMPACT, false);
-    let label = find(&rt, "run-r1").label.unwrap_or_default();
+    let label = find(&rt, &format!("run-{}", context(1)))
+        .label
+        .unwrap_or_default();
     assert!(
         label.contains("Running") && label.contains("updated 30 Nov 2026, 08:58 UTC"),
         "{label}"
@@ -65,10 +67,10 @@ fn rows_show_their_state_and_open_the_run() {
         "no row's secondary text is cut at 390 pt"
     );
     assert!(has(&rt, "more-runs"));
-    tap(&mut rt, "run-r1");
+    tap(&mut rt, &format!("run-{}", context(1)));
     settle(&mut rt);
-    assert_eq!(rt.state.routes.top(), &Screen::Run("r1".to_owned()));
-    assert!(rt.state.sent.contains(&Intent::OpenRun("r1".to_owned())));
+    assert_eq!(rt.state.routes.top(), &Screen::Run(context(1)));
+    assert!(rt.state.sent.contains(&Intent::OpenRun(context(1))));
 }
 
 #[test]
@@ -247,14 +249,12 @@ fn an_address_fault_is_said_on_the_form_and_a_start_links_to_its_run() {
     let rt = run(state, COMPACT, false);
     assert!(words(&rt).contains("Remove the user name or password"));
     let mut state = listed();
-    state.runs.started = Some(StartOutcome::Started {
-        run: "r9".to_owned(),
-    });
+    state.runs.started = Some(StartOutcome::Started { run: context(9) });
     let mut rt = run(state, COMPACT, false);
     assert!(has(&rt, "start-started"), "the list shows a start it took");
     rt.update(|s, _| s.open_started());
     settle(&mut rt);
-    assert_eq!(rt.state.routes.top(), &Screen::Run("r9".to_owned()));
+    assert_eq!(rt.state.routes.top(), &Screen::Run(context(9)));
 }
 
 #[test]

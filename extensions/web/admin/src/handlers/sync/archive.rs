@@ -74,11 +74,7 @@ pub(crate) struct StageResponse {
 }
 
 fn require_admin(env: &AdminEnv, user_ctx: &UserContext, headers: &HeaderMap) -> AdminResult<()> {
-    if !user_ctx.is_admin {
-        return Err(AdminError::Forbidden(
-            "Importing configuration needs an administrator.".to_owned(),
-        ));
-    }
+    user_ctx.require_admin()?;
     require_write_origin(env, headers)
 }
 

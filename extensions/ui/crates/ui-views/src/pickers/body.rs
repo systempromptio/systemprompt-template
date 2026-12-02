@@ -37,9 +37,9 @@ pub(crate) struct PickerCtx<S> {
 
 // Why: a choice closes the picker, hands the host the item, and returns
 // focus to whatever opened it.
-pub(crate) fn choose<S>(host: PickerHost<S>, state: &mut S, tx: &mut Tx, id: &str) {
+pub(crate) fn choose<S>(host: PickerHost<S>, state: &mut S, tx: &mut Tx, id: RowRef) {
     let opener = (host.state)(state).close();
-    (host.send)(state, PickerIntent::Choose(RowRef(id.to_owned())));
+    (host.send)(state, PickerIntent::Choose(id));
     if let Some(key) = opener {
         let ring = tx.focus_visible();
         tx.return_focus(key, ring);
@@ -190,7 +190,7 @@ pub(crate) fn list<S: 'static>(
             move |_: &S, i| {
                 Cow::Owned(match &keys_of[i] {
                     Ranked::Header(group) => format!("{key_name}-group-{group}"),
-                    Ranked::Row { item, .. } => option_key(&key_name, &key_items[*item].id),
+                    Ranked::Row { item, .. } => option_key(&key_name, key_items[*item].id.as_str()),
                 })
             },
             move |_: &S, i| match &lines[i] {
@@ -205,8 +205,8 @@ pub(crate) fn list<S: 'static>(
                         let r = option_row((&row_t, lang), entry, matched, size, modal);
                         if at == active { activate(&row_t, r) } else { r }
                     }
-                    .key(option_key(&name, &entry.id))
-                    .on_press_tx(move |s: &mut S, tx: &mut Tx| choose(host, s, tx, &id))
+                    .key(option_key(&name, entry.id.as_str()))
+                    .on_press_tx(move |s: &mut S, tx: &mut Tx| choose(host, s, tx, id.clone()))
                 },
             },
         )

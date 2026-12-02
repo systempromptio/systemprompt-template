@@ -1,6 +1,5 @@
 // JSON: the accessibility tree is the toolkit's own JSON dump, walked as a tree
 // here.
-#![expect(clippy::panic, reason = "a test helper fails by panicking")]
 use serde_json::Value;
 use systemprompt_ui_components::theme::rune::{
     Cx, El, ElementInfo, Env, Key, KeyEvent, Mods, Runtime,

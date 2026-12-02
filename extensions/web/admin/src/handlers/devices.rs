@@ -91,9 +91,7 @@ pub(crate) async fn enroll_device(
 ) -> AdminResult<Response> {
     // Why: `admin`, not `is_console`. Enrolling a device mints a certificate
     // for an arbitrary account.
-    if !user_ctx.is_admin {
-        return Err(AdminError::Forbidden("Admin access required".to_owned()));
-    }
+    user_ctx.require_admin()?;
     let target = body.user_id;
     let hostname = body.hostname.unwrap_or_default();
     let enrolled = device_service::enroll_device(

@@ -94,10 +94,6 @@ pub(super) fn composer(c: &Ctx<'_>, s: &PhoneState, home: bool) -> El {
     super::keyboard_lift(dock, c)
 }
 
-#[expect(
-    clippy::too_many_lines,
-    reason = "one element tree or match, read top to bottom"
-)]
 fn held(c: &Ctx<'_>, s: &PhoneState, card: &HeldCard) -> El {
     let t = c.t;
     let p = &t.phone;
@@ -146,36 +142,39 @@ fn held(c: &Ctx<'_>, s: &PhoneState, card: &HeldCard) -> El {
                 .a11y_hidden(),
         );
     if s.admitted.approvals {
-        let allow = card.id.clone();
-        let deny = card.id.clone();
-        el = el.child(
-            row()
-                .key("held-actions")
-                .w_full()
-                .gap(sp.xs)
-                .child(
-                    super::touch(
-                        ButtonProps::new(format!("held-allow-{}", card.id), "Allow")
-                            .size(super::control(c.size))
-                            .kind(ButtonKind::Primary)
-                            .view(t, move |s: &mut PhoneState| s.decide(allow.clone(), true)),
-                        c,
-                    )
-                    .grow(1.0),
-                )
-                .child(
-                    super::touch(
-                        ButtonProps::new(format!("held-deny-{}", card.id), "Deny")
-                            .size(super::control(c.size))
-                            .kind(ButtonKind::Secondary)
-                            .view(t, move |s: &mut PhoneState| s.decide(deny.clone(), false)),
-                        c,
-                    )
-                    .grow(1.0),
-                ),
-        );
+        el = el.child(held_actions(c, card));
     }
     el
+}
+
+fn held_actions(c: &Ctx<'_>, card: &HeldCard) -> El {
+    let t = c.t;
+    let allow = card.id.clone();
+    let deny = card.id.clone();
+    row()
+        .key("held-actions")
+        .w_full()
+        .gap(t.layout.space.xs)
+        .child(
+            super::touch(
+                ButtonProps::new(format!("held-allow-{}", card.id), "Allow")
+                    .size(super::control(c.size))
+                    .kind(ButtonKind::Primary)
+                    .view(t, move |s: &mut PhoneState| s.decide(allow.clone(), true)),
+                c,
+            )
+            .grow(1.0),
+        )
+        .child(
+            super::touch(
+                ButtonProps::new(format!("held-deny-{}", card.id), "Deny")
+                    .size(super::control(c.size))
+                    .kind(ButtonKind::Secondary)
+                    .view(t, move |s: &mut PhoneState| s.decide(deny.clone(), false)),
+                c,
+            )
+            .grow(1.0),
+        )
 }
 
 fn agents(c: &Ctx<'_>, s: &PhoneState) -> El {

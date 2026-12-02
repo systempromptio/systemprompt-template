@@ -55,19 +55,8 @@ fn tabs(on_sync: bool) -> Vec<TabLinkView> {
     ]
 }
 
-fn require_console(page: &Page) -> Result<(), AdminError> {
-    if page.user.is_console {
-        return Ok(());
-    }
-    Err(AdminError::Forbidden("Admin access required.".to_owned()))
-}
-
 fn require_admin_write(env: &AdminEnv, page: &Page, headers: &HeaderMap) -> Result<(), AdminError> {
-    if !page.user.is_admin {
-        return Err(AdminError::Forbidden(
-            "Editing gateway policies needs an administrator.".to_owned(),
-        ));
-    }
+    page.user.require_admin()?;
     require_write_origin(env, headers)
 }
 
@@ -101,7 +90,7 @@ pub(crate) async fn gateway_policies_page(
     State(repos): State<Arc<AdminRepositories>>,
     Query(query): Query<PoliciesQuery>,
 ) -> AdminHtmlResult<Response> {
-    require_console(&page)?;
+    page.user.require_console()?;
     let on_sync = is_sync_tab(query.tab.as_deref());
     let sync = if on_sync {
         plane_card_by_id(

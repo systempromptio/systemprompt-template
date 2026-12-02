@@ -77,7 +77,10 @@ pub fn split_reviews(reviews: Vec<EntityReview>, kept: &[KeptReview]) -> ReviewS
 }
 
 impl SyncRepository {
-    pub async fn reviews_for(&self, drift: &DriftReport) -> Result<ReviewSplit, sqlx::Error> {
+    pub async fn reviews_for(
+        &self,
+        drift: &DriftReport,
+    ) -> Result<ReviewSplit, crate::repositories::RepoError> {
         let kept = self.list_kept_reviews().await?;
         let split = split_reviews(review_entities(drift), &kept);
         record_access_attention(split.pending.len());

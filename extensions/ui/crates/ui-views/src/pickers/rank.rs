@@ -53,7 +53,7 @@ pub(crate) fn ranked_in(l: Locale, items: &[PickerItem], query: &str) -> Vec<Ran
             } else {
                 item.group.as_str()
             };
-            PaletteEntry::new(item.id.clone(), item.label.clone(), group)
+            PaletteEntry::new(item.id.as_str(), item.label.clone(), group)
         })
         .collect();
     lines(&entries, rank(&entries, query))

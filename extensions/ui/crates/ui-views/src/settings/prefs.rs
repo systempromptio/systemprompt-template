@@ -44,11 +44,32 @@ impl MotionPref {
     }
 }
 
+/// A colour theme's id, as the theme set names it.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub struct ColourThemeId(String);
+
+impl ColourThemeId {
+    pub fn new(id: impl Into<String>) -> Self {
+        Self(id.into())
+    }
+
+    #[must_use]
+    pub fn as_str(&self) -> &str {
+        &self.0
+    }
+}
+
+impl Default for ColourThemeId {
+    fn default() -> Self {
+        Self::new(DEFAULT_COLOUR_THEME)
+    }
+}
+
 /// A colour theme the host offers: its id, its name and four colours for
 /// the swatch (ground, surface, accent, text).
 #[derive(Debug, Clone, PartialEq)]
 pub struct ColourTheme {
-    pub id: String,
+    pub id: ColourThemeId,
     pub name: String,
     pub swatch: [Color; 4],
 }
@@ -61,7 +82,7 @@ pub enum Pref {
     WrapCode(bool),
     ShowAgent(bool),
     FollowUp(FollowUp),
-    ColourTheme(String),
+    ColourTheme(ColourThemeId),
     UiFont(String),
     CodeFont(String),
     FontSize(i8),
@@ -93,7 +114,7 @@ impl Pref {
 pub struct Prefs {
     pub layout: LayoutPrefs,
     pub follow_up: FollowUp,
-    pub colour_theme: String,
+    pub colour_theme: ColourThemeId,
     pub ui_font: String,
     pub code_font: String,
     pub font_size: i8,
@@ -106,7 +127,7 @@ impl Default for Prefs {
         Self {
             layout: LayoutPrefs::default(),
             follow_up: FollowUp::default(),
-            colour_theme: DEFAULT_COLOUR_THEME.to_owned(),
+            colour_theme: ColourThemeId::default(),
             ui_font: String::new(),
             code_font: String::new(),
             font_size: 0,

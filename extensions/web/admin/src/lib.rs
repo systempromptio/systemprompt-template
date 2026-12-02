@@ -23,17 +23,17 @@ use crate::repositories::AdminRepositories;
 
 pub mod activity;
 pub mod assets;
-pub mod audit_event_bus;
 pub mod authz;
 pub mod dashboard;
 pub mod env;
 pub mod error;
 pub mod event_hub;
 pub(crate) mod export;
+pub mod format;
 pub mod gateway_entitlement;
 #[cfg(feature = "gateway")]
 pub mod gateway_safety;
-pub(crate) mod handlers;
+pub mod handlers;
 pub mod hook_host;
 pub mod jobs;
 mod marketplace_context;
@@ -41,9 +41,12 @@ mod marketplace_context;
 pub mod marketplace_filter;
 mod middleware;
 pub mod numeric;
+pub mod pagination;
+pub mod redirect;
 pub mod repositories;
+mod repository;
 mod routes;
-pub(crate) mod services;
+pub mod services;
 pub mod sso;
 pub mod templates;
 pub mod types;
@@ -67,59 +70,6 @@ pub use types::{
     CreateUserRequest, MarketplaceContext, UserContext, UserSummary, UserUsageEvent,
     roles_grant_console,
 };
-
-pub mod test_support {
-    #[cfg(feature = "mcp")]
-    pub use crate::handlers::catalog::mcp::status_of;
-    #[cfg(feature = "mcp")]
-    pub use crate::handlers::catalog::sorting::{
-        direction, matches, preserved_search, sort_headers,
-    };
-    #[cfg(feature = "agents")]
-    pub use crate::handlers::hooks_track::ai_context::build_full_context;
-    #[cfg(feature = "agents")]
-    pub use crate::handlers::hooks_track::ai_summary::build_request_context;
-    #[cfg(feature = "agents")]
-    pub use crate::handlers::hooks_track::ai_summary_types::{
-        SessionAnalysis, session_analysis_schema, validate_analysis,
-    };
-    #[cfg(feature = "agents")]
-    pub use crate::handlers::hooks_track::commits::{
-        ParsedCommit, is_commit_command, parse_commit_stdout, response_stdout,
-    };
-    #[cfg(feature = "agents")]
-    pub use crate::handlers::hooks_track::loc::{LocDelta, compute_loc_delta};
-    #[cfg(feature = "agents")]
-    pub use crate::handlers::hooks_track::session_summary::GeneratedSessionSummary;
-    #[cfg(feature = "agents")]
-    pub use crate::handlers::ssr::analysis::marketplace_versions::diff::{
-        Change, ManifestDiff, SkillChange, diff as manifest_diff,
-    };
-    pub use crate::handlers::ssr::analysis::time::{
-        parse as parse_window_bound, render as render_window_bound,
-    };
-    #[cfg(feature = "agents")]
-    pub use crate::handlers::ssr::analysis::{SkillRef, parse_skill_key};
-    #[cfg(feature = "mcp")]
-    pub use crate::handlers::ssr::ssr_connectors_cards::{
-        ConnectorCardView, card as connector_card,
-    };
-    #[cfg(feature = "agents")]
-    pub use crate::handlers::ssr::ssr_history::command_name as history_command_name;
-    #[cfg(feature = "agents")]
-    pub use crate::handlers::ssr::transcript_view::{
-        ConversationView, EmptyReason, ParsedAssistant, SideCallRowView, SideCallsView, StepView,
-        ThreadView, ToolChipView, ToolUseMarker, TranscriptMetaView, TranscriptOptions,
-        TranscriptRequestIds, TurnView, build_conversation, meta_view, parse_assistant, preview,
-        short_id, strip_system_reminders, tidy_lines, transcript_request_ids,
-    };
-    pub use crate::handlers::ssr::types::table::{ColumnPriority, SortColumn, SortHeaderView};
-    pub use crate::repositories::analysis::inventory_index::MarketplaceAudience;
-    pub use crate::services::connector_accounts::{
-        Connection, ConnectionSnapshot, get_connections,
-    };
-    pub use crate::services::connector_readiness::NotReady;
-}
 
 pub fn hooks_webhook_router(
     pool: &PgPool,

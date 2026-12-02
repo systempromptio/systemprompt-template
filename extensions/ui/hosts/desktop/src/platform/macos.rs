@@ -12,6 +12,7 @@ use systemprompt_ui_views::components::theme::rune::{
 };
 
 use super::Identity;
+use crate::owned_thread::OwnedThread;
 
 // Why: Started from its bundle, the Dock shows the bundle's compiled icon,
 // which keeps the system's dark and tinted styles; a bare binary (a dev build)
@@ -26,11 +27,12 @@ pub(super) fn icon_resource() {
     }
 }
 
-pub(super) fn before_window(identity: &Identity) {
+pub(super) fn before_window(identity: &Identity) -> Option<OwnedThread> {
     tracing::debug!(
         scheme = identity.scheme(),
         "the bundle declares the URL scheme"
     );
+    None
 }
 
 // Why: The traffic lights over a full-size content view, and the standard menu

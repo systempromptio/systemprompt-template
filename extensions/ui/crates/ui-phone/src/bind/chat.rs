@@ -33,7 +33,7 @@ pub(super) fn history(s: &mut PhoneState, snapshot: &ChatHistorySnapshot) {
         .conversations
         .iter()
         .map(|past| SessionRow {
-            id: past.context_id.to_string(),
+            id: past.context_id.clone(),
             title: past.title.clone(),
             mode: "Chat".to_owned(),
             tone: status_tone(&past.status),
@@ -166,7 +166,7 @@ pub fn conversation(snapshot: &ConversationSnapshot, agents: &[String]) -> ChatM
             .held
             .iter()
             .map(|held| HeldCard {
-                id: held.call_id.to_string(),
+                id: held.call_id.clone(),
                 tool: held.tool.clone(),
                 summary: held.summary.clone(),
                 expires_at: held.expires_at,

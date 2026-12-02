@@ -93,6 +93,8 @@ compile_error!("the desktop host has no platform module for this operating syste
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 
+use crate::owned_thread::OwnedThread;
+
 use systemprompt_ui_views::components::theme::UiTheme;
 use systemprompt_ui_views::components::theme::rune::{self, App, Cx, MenuItem, Tx};
 
@@ -114,11 +116,18 @@ pub enum WindowStart {
     Relaunched(i32),
 }
 
-/// What the host holds while the window runs: the log writer, which flushes
-/// when this drops.
+/// What the host holds while the window runs: its owned threads, stopped and
+/// joined when this drops, then the log writer, which flushes.
 #[derive(Debug)]
 pub struct Session {
+    threads: Vec<OwnedThread>,
     _log: Option<logging::Guard>,
+}
+
+impl Session {
+    pub fn keep(&mut self, thread: OwnedThread) {
+        self.threads.push(thread);
+    }
 }
 
 pub fn is_window_run(rune_args: &[String]) -> bool {
@@ -135,7 +144,7 @@ pub fn before_window(identity: &'static Identity, own_root: Option<&Path>) -> Wi
     cursor::report();
     rune::set_app_id(identity.app_id());
     icon::install();
-    os::before_window(identity);
+    let entry = os::before_window(identity);
     // Why: only a launch argument on the build's own scheme is a link, so a
     // second launch hands its link to the first and a flag's URL value is
     // never taken for one.
@@ -146,7 +155,10 @@ pub fn before_window(identity: &'static Identity, own_root: Option<&Path>) -> Wi
         tracing::info!("another process of the app took this launch");
         return WindowStart::AlreadyRunning;
     }
-    WindowStart::Primary(Session { _log: log })
+    WindowStart::Primary(Session {
+        threads: entry.into_iter().collect(),
+        _log: log,
+    })
 }
 
 // Why: where the log file is written, as `before_window` places it, so a
@@ -177,7 +189,10 @@ pub fn native_failure(title: &str, text: &str) {
 pub fn before_command(identity: &'static Identity) -> Session {
     let log = logging::init(identity, None);
     tls::install_crypto_provider();
-    Session { _log: log }
+    Session {
+        threads: Vec::new(),
+        _log: log,
+    }
 }
 
 pub fn window<S: 'static>(

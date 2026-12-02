@@ -56,13 +56,19 @@ pub use strings::{explain, tokens as tokens_words};
 pub use viewport::{TRANSCRIPT_KEY, transcript};
 
 /// A row of the transcript by its key, or a held call by its id.
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Hash)]
 pub struct RowRef(pub String);
 
 impl RowRef {
     #[must_use]
     pub fn as_str(&self) -> &str {
         &self.0
+    }
+}
+
+impl std::fmt::Display for RowRef {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(&self.0)
     }
 }
 

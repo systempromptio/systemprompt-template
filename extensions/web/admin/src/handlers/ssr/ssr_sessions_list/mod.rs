@@ -17,7 +17,7 @@ use axum::response::Response;
 use serde::Deserialize;
 use systemprompt::identifiers::UserId;
 
-use crate::error::{AdminError, AdminHtmlResult};
+use crate::error::AdminHtmlResult;
 use crate::handlers::ssr::entity_urls::session_detail_url;
 use crate::handlers::ssr::format::short_id;
 use crate::handlers::ssr::list_view::PageWindow;
@@ -67,9 +67,7 @@ pub(crate) async fn sessions_list_page(
     State(repos): State<Arc<AdminRepositories>>,
     Query(query): Query<SessionListQuery>,
 ) -> AdminHtmlResult<Response> {
-    if !user_ctx.is_console {
-        return Err(AdminError::Forbidden("Admin access required.".to_owned()).into());
-    }
+    user_ctx.require_console()?;
 
     let range = parse_time_range(&TimeRangeQuery {
         from: query.from.clone(),

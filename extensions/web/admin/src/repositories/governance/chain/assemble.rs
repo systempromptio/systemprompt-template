@@ -5,7 +5,7 @@
 #[cfg(feature = "gateway")]
 use super::{AiRequestSummary, RequestTotals};
 use super::{ChainEnvelope, ChainIdentity, ChainTotals};
-use crate::repositories::GovernanceRepository;
+use crate::repositories::{GovernanceRepository, RepoError};
 
 #[cfg(feature = "gateway")]
 fn request_totals(requests: &[AiRequestSummary]) -> RequestTotals {
@@ -25,10 +25,7 @@ impl GovernanceRepository {
     // Why: `id` may be a `decision_id`, `request_id`, `trace_id`, or `session_id`.
     // An id that resolves to no session yields `Ok(None)`; only a query failure is
     // an `Err`.
-    pub async fn find_decision_chain(
-        &self,
-        id: &str,
-    ) -> Result<Option<ChainEnvelope>, sqlx::Error> {
+    pub async fn find_decision_chain(&self, id: &str) -> Result<Option<ChainEnvelope>, RepoError> {
         let Some(session_id) = self.resolve_session_id(id).await? else {
             return Ok(None);
         };

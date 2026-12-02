@@ -77,7 +77,7 @@ fn models_group_by_provider_with_recent_first_and_other_last() {
         .iter()
         .map(|l| match l {
             Ranked::Header(g) => format!("# {g}"),
-            Ranked::Row { item, .. } => items[*item].id.clone(),
+            Ranked::Row { item, .. } => items[*item].id.to_string(),
         })
         .collect();
     assert_eq!(

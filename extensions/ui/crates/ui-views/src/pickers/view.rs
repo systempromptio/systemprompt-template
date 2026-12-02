@@ -34,6 +34,7 @@ use super::{
     PickerHost, PickerIntent, PickerItem, PickerKind, PickerList, PickerState, Ranked, sheet,
     strings,
 };
+use crate::transcript::RowRef;
 
 // Why: the picker's scrim at half the overlay scrim's strength.
 const SCRIM_SHARE: f32 = 0.5;
@@ -64,7 +65,7 @@ pub(super) fn dismiss<S>(host: PickerHost<S>, state: &mut S, tx: &mut Tx) {
     }
 }
 
-fn field<S: 'static>(ctx: &PickerCtx<S>, state: &PickerState, ids: Rc<Vec<String>>) -> El {
+fn field<S: 'static>(ctx: &PickerCtx<S>, state: &PickerState, ids: Rc<Vec<RowRef>>) -> El {
     let t = &ctx.t;
     let (host, key) = (ctx.host, ctx.key.clone());
     let lens = host.state;
@@ -84,12 +85,12 @@ fn field<S: 'static>(ctx: &PickerCtx<S>, state: &PickerState, ids: Rc<Vec<String
                 Key::Down | Key::Up if n > 0 => {
                     let p = lens(s);
                     p.step(n, if ev.key == Key::Down { 1 } else { -1 });
-                    tx.scroll_into_view(option_key(&key, &ids[p.active()]));
+                    tx.scroll_into_view(option_key(&key, ids[p.active()].as_str()));
                 },
                 Key::Enter => {
                     let chosen = ids.get(lens(s).active().min(n.saturating_sub(1))).cloned();
                     if let Some(id) = chosen.filter(|_| n > 0) {
-                        choose(host, s, tx, &id);
+                        choose(host, s, tx, id);
                     }
                 },
                 _ => return false,
@@ -101,7 +102,7 @@ fn field<S: 'static>(ctx: &PickerCtx<S>, state: &PickerState, ids: Rc<Vec<String
     el().w_full().px(t.layout.space.xs).child(input)
 }
 
-fn row_ids(items: &[PickerItem], lines: &[Ranked]) -> Vec<String> {
+fn row_ids(items: &[PickerItem], lines: &[Ranked]) -> Vec<RowRef> {
     lines
         .iter()
         .filter_map(|l| match l {

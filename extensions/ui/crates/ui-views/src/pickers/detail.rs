@@ -66,7 +66,7 @@ pub(crate) fn card(
     let s = &t.layout.space;
     let body = surface::material(t, facts((t, l), item, size), Material::Flyout);
     body.anchored_fit(
-        option_key(picker, &item.id),
+        option_key(picker, item.id.as_str()),
         Side::Right,
         Align::Start,
         s.md,

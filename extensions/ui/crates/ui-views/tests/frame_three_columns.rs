@@ -4,7 +4,6 @@
 // raised as working pane intents, a whole page that keeps the sidebar and
 // drops the pane, the reading order, and at Compact the drawer and the
 // pushed pane.
-#![expect(clippy::panic, reason = "a test helper fails by panicking")]
 
 use systemprompt_ui_views::components::theme::rune::{Key, KeyEvent, Mods, Runtime};
 use systemprompt_ui_views::frame::work::WorkIntent;

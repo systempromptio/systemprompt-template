@@ -2,7 +2,7 @@
 //! must not be sliced mid-codepoint, and the ellipsis appears only when
 //! something was actually dropped.
 
-use systemprompt_web_shared::format::short_id;
+use systemprompt_web_admin::format::short_id;
 
 #[test]
 fn ids_of_twelve_chars_or_fewer_are_returned_whole() {

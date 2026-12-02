@@ -69,6 +69,7 @@ mod tests;
 pub mod toasts;
 pub mod update;
 pub mod view;
+mod view_chrome;
 pub mod work;
 
 use std::collections::{HashMap, HashSet};
@@ -116,8 +117,7 @@ pub struct LiveApp {
     pub sync: Option<SyncStatus>,
     // Why: the bounded wait for the first applied sync after sign-in.
     pub sync_wait: sync_wait::SyncWait,
-    // Why: no folder stands in for a project the person has not chosen: the
-    // engine reads the whole of the directory a session opens in (NF-37).
+    // Why: no folder stands in for an unchosen project: the engine reads all of it (NF-37).
     pub project: Option<PathBuf>,
     pub sessions: SessionList,
     pub listing: bool,

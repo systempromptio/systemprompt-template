@@ -24,7 +24,7 @@ pub(crate) async fn track_statusline_event(
 ) -> AdminResult<Response> {
     let user_id = authenticate_webhook(&env, &headers).await?;
     let ingest = StatusLineIngest::try_from((query, payload))
-        .map_err(|rejection| AdminError::BadRequest(rejection.to_string()))?;
+        .map_err(|rejection| AdminError::invalid("status line", rejection))?;
 
     let snapshot = ingest.snapshot(&user_id);
     repos

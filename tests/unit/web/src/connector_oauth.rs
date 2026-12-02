@@ -112,7 +112,7 @@ fn verification_report_keeps_the_failed_stage_and_finishes_unsuccessfully() {
     report.record(
         "tools",
         Instant::now(),
-        &Err(AdminError::Upstream(
+        &Err(AdminError::Unavailable(
             "MCP server has no accessible tools".to_owned(),
         )),
     );
@@ -129,7 +129,7 @@ fn verification_report_keeps_the_failed_stage_and_finishes_unsuccessfully() {
     assert_eq!(report.steps[1].step, "tools");
     assert_eq!(
         report.error.as_deref(),
-        Some("Upstream error: MCP server has no accessible tools")
+        Some("Unavailable: MCP server has no accessible tools")
     );
 }
 
@@ -141,6 +141,10 @@ fn verification_report_does_not_mark_an_empty_probe_as_connected() {
     assert!(!report.ok);
     assert!(report.steps.is_empty());
     assert!(report.error.is_none());
+}
+
+fn status_of(error: systemprompt_web_admin::error::AdminError) -> axum::http::StatusCode {
+    axum::response::IntoResponse::into_response(error).status()
 }
 
 #[tokio::test]
@@ -167,7 +171,7 @@ async fn refresh_sends_the_user_grant_and_preserves_rotation() {
 async fn revoked_grants_are_authentication_failures() {
     let (url, mock) = endpoint(r#"{"error":"invalid_grant"}"#).await;
     let error = refresh_at(&env(), &mut grant(), &url).await.unwrap_err();
-    assert_eq!(error.status(), axum::http::StatusCode::UNAUTHORIZED);
+    assert_eq!(status_of(error), axum::http::StatusCode::UNAUTHORIZED);
     mock.await.unwrap();
 }
 
@@ -182,10 +186,11 @@ async fn a_retired_refresh_token_is_an_authentication_failure_not_an_outage() {
     )
     .await;
     let error = refresh_at(&env(), &mut grant(), &url).await.unwrap_err();
-    assert_eq!(error.status(), axum::http::StatusCode::UNAUTHORIZED);
+    let message = error.to_string();
+    assert_eq!(status_of(error), axum::http::StatusCode::UNAUTHORIZED);
     assert!(
-        error.to_string().contains("unauthorized_client"),
-        "the OAuth error code names the cause: {error}"
+        message.contains("unauthorized_client"),
+        "the OAuth error code names the cause: {message}"
     );
     mock.await.unwrap();
 }
@@ -194,7 +199,7 @@ async fn a_retired_refresh_token_is_an_authentication_failure_not_an_outage() {
 async fn a_4xx_without_an_oauth_error_body_still_retires_the_grant() {
     let (url, mock) = endpoint_with_status(400, "Bad Request", r"{}").await;
     let error = refresh_at(&env(), &mut grant(), &url).await.unwrap_err();
-    assert_eq!(error.status(), axum::http::StatusCode::UNAUTHORIZED);
+    assert_eq!(status_of(error), axum::http::StatusCode::UNAUTHORIZED);
     mock.await.unwrap();
 }
 
@@ -205,8 +210,8 @@ async fn token_endpoint_outages_stay_upstream_errors() {
         let mut credential = grant();
         let error = refresh_at(&env(), &mut credential, &url).await.unwrap_err();
         assert_eq!(
-            error.status(),
-            axum::http::StatusCode::BAD_GATEWAY,
+            status_of(error),
+            axum::http::StatusCode::SERVICE_UNAVAILABLE,
             "{status} is an outage"
         );
         assert_eq!(

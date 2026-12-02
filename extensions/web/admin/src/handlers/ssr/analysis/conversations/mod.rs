@@ -39,7 +39,7 @@ use axum::extract::{Query, State};
 use axum::response::Response;
 use systemprompt_web_shared::{GroupId, ProjectId};
 
-use crate::error::{AdminError, AdminHtmlResult};
+use crate::error::AdminHtmlResult;
 use crate::handlers::ssr::list_view::scope_filter_view;
 use crate::handlers::ssr::page::Page;
 use crate::repositories::analysis::conversations::{
@@ -84,9 +84,7 @@ pub(crate) async fn page(
     State(repos): State<Arc<AdminRepositories>>,
     Query(params): Query<ConversationAnalysisQuery>,
 ) -> AdminHtmlResult<Response> {
-    if !shell.user.is_console {
-        return Err(AdminError::Forbidden("Console access required".into()).into());
-    }
+    shell.user.require_console()?;
     let request = ScopeRequest::from_query(
         &shell.user,
         params.group.as_deref(),

@@ -1,5 +1,7 @@
-//! One connector card: what the provider is, what it unlocks, which plugins
-//! carry it, the account behind it and the actions it offers. The card is
+//! One connector card.
+//!
+//! What the provider is, what it unlocks, which plugins carry it, the account
+//! behind it and the actions it offers. The card is
 //! built once here for the first paint and mirrored by `connectors.js`; the
 //! static "about" block (kind, blurb, plugins) only exists here, so the script
 //! carries it across re-renders instead of rebuilding it.

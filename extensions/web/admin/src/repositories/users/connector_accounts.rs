@@ -1,9 +1,10 @@
 //! Server-owned connection metadata, generations and device-visible revisions.
 
-use crate::repositories::UsersRepository;
+use crate::repositories::{RepoError, UsersRepository};
 use chrono::{DateTime, Utc};
 use sqlx::{Postgres, Transaction};
-use systemprompt::identifiers::UserId;
+use systemprompt::identifiers::{SessionId, UserId};
+use systemprompt::users::UserStatus;
 
 #[derive(Debug, Clone)]
 pub struct ProviderConnection {
@@ -39,18 +40,22 @@ impl UsersRepository {
     // Why: Session revocation is checked against the primary database on every
     // action; UI polling and JWT expiry are never the revocation enforcement
     // mechanism.
-    pub async fn is_live_session(&self, user: &UserId, session: &str) -> Result<bool, sqlx::Error> {
-        // Why: ended_at tracks analytics inactivity; only revocation and expiry end
-        // authorization.
-        sqlx::query_scalar!(
-            r#"SELECT EXISTS(SELECT 1 FROM user_sessions s JOIN users u ON u.id = s.user_id
-        WHERE s.session_id = $1 AND s.user_id = $2 AND s.revoked_at IS NULL
-        AND s.expires_at > NOW() AND u.status = 'active') AS "live!""#,
-            session,
-            user.as_str()
-        )
-        .fetch_one(&self.pool)
-        .await
+    pub async fn is_live_session(&self, user: &UserId, session: &str) -> Result<bool, RepoError> {
+        let owned = self
+            .core
+            .sessions
+            .find_active_by_id(&SessionId::new(session))
+            .await?
+            .is_some_and(|s| s.user_id.as_ref() == Some(user));
+        if !owned {
+            return Ok(false);
+        }
+        Ok(self
+            .core
+            .users
+            .find_by_id(user)
+            .await?
+            .is_some_and(|u| u.status == UserStatus::Active))
     }
 }
 

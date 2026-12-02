@@ -62,7 +62,11 @@
 #   walk.ps1 -Exe harness.exe -DataRoot DIR -Out DIR -Script steps\10-home.json
 #            [-Workspace DIR] [-Size 1200x800] [-Theme dark|light]
 #            [-Renderer cpu|gpu|auto] [-Material mica|micaalt|acrylic|none] [-OnScreen]
-#            [-ReduceTransparency] [-ReduceMotion]
+#            [-ReduceTransparency] [-ReduceMotion] [-Display left]
+# -Display left moves the copy, without activating it, to the top left of
+# the leftmost monitor's work area once its window opens (before -OnScreen
+# raises it), sized at that display's scale, so it runs uncovered there while
+# the owner works on other displays.
 # -ReduceTransparency starts the copy with RUNE_REDUCE_TRANSPARENCY=1, which
 # Rune reads as the system's Reduce Transparency for that process alone.
 # -UpdateFeed URL starts the copy with its updates on and pointed at that
@@ -93,7 +97,8 @@ param(
     [switch]$OnScreen,
     [switch]$ReduceTransparency,
     [switch]$ReduceMotion,
-    [string]$UpdateFeed = ""
+    [string]$UpdateFeed = "",
+    [string]$Display = ""
 )
 $ErrorActionPreference = "Stop"
 
@@ -127,6 +132,7 @@ public class WalkWin {
   [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out RECT r);
   [DllImport("user32.dll")] public static extern bool PrintWindow(IntPtr h, IntPtr dc, uint f);
   [DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
+  [DllImport("user32.dll")] public static extern bool SetProcessDpiAwarenessContext(IntPtr c);
   [DllImport("user32.dll")] public static extern uint GetDpiForWindow(IntPtr h);
   [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr h, IntPtr after, int x, int y, int w, int hgt, uint flags);
   [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
@@ -176,7 +182,10 @@ public class WalkWin {
   }
 }
 "@
-[WalkWin]::SetProcessDPIAware() | Out-Null
+# Why: a process aware of the system DPI alone is handed scaled rectangles for
+# a window on a display of another scale; per-monitor awareness (-4) reads
+# the real pixels on every display.
+if (-not [WalkWin]::SetProcessDpiAwarenessContext([IntPtr](-4))) { [WalkWin]::SetProcessDPIAware() | Out-Null }
 New-Item -ItemType Directory -Force $Out | Out-Null
 $stdoutFile = Join-Path $Out "stdout.txt"
 $stderrFile = Join-Path $Out "stderr.txt"
@@ -224,6 +233,20 @@ for ($i = 0; $i -lt 300; $i++) {
 }
 if ($hwnd -eq [IntPtr]::Zero -or -not (Test-Path $stateFile)) { if (-not $p.HasExited) { $p.Kill() }; "FAIL no window and state within 30 s"; exit 1 }
 $flags = 0x0004 -bor 0x0010   # SWP_NOZORDER, SWP_NOACTIVATE
+# Why: the copy opens on the primary display; moved to a display of another
+# scale it keeps its old physical size while the app lays out at the new one,
+# so presses miss. It is sized again at the new scale once it has moved.
+if ($Display -eq "left") {
+    Add-Type -AssemblyName System.Windows.Forms
+    $wa = ([System.Windows.Forms.Screen]::AllScreens | Sort-Object { $_.Bounds.X } | Select-Object -First 1).WorkingArea
+    [WalkWin]::SetWindowPos($hwnd, [IntPtr]::Zero, $wa.X, $wa.Y, 0, 0, ($flags -bor 0x0001)) | Out-Null
+    Start-Sleep -Milliseconds 400
+    $at = [WalkWin]::GetDpiForWindow($hwnd) / 96.0
+    $wh = $Size.Split("x")
+    [WalkWin]::SetWindowPos($hwnd, [IntPtr]::Zero, 0, 0, [int]([double]$wh[0] * $at), [int]([double]$wh[1] * $at), ($flags -bor 0x0002)) | Out-Null
+    Start-Sleep -Milliseconds 400
+    Note "display left at $($wa.X),$($wa.Y) scale $at"
+}
 # Why: the copy goes to the bottom of the window order, under the owner's
 # work (it opens without focus). Rune stops live drawing for a window other
 # windows cover, and a window off the desktop is never presented, so it stays

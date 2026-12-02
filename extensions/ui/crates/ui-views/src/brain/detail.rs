@@ -25,10 +25,39 @@ pub const FACT_HEADING_KEY: &str = "brain-fact-heading";
 
 const BODY_LINES: usize = 3;
 
-#[expect(
-    clippy::too_many_lines,
-    reason = "one element tree or match, read top to bottom"
-)]
+fn fact_body<S: 'static>(t: &Tokens, open: &FactOpen, size: SizeClass, send: Dispatch<S>) -> El {
+    let locale = open.locale;
+    match &open.body {
+        Load::Idle | Load::Loading => col()
+            .key("fact-loading")
+            .role("status")
+            .label(W::FactLoading.text(locale))
+            .busy(true)
+            .w_full()
+            .child(
+                Skeleton::new("fact-lines", W::FactLoading.text(locale))
+                    .lines(BODY_LINES)
+                    .build(t)
+                    .a11y_hidden(),
+            ),
+        Load::Failed(failure) => {
+            let props =
+                ButtonProps::new("fact-retry", W::Retry.text(locale)).kind(ButtonKind::Secondary);
+            let retry = button(t, &props, size, move |st: &mut S| {
+                send(st, BrainIntent::RetryLoad);
+            });
+            let words = StateWords {
+                key: "fact-failed",
+                title: W::Fact.text(locale),
+                cause: strings::failure(locale, *failure),
+                next: strings::next(locale, *failure),
+            };
+            failed(t, &words, size, retry)
+        },
+        Load::Ready(body) => ready(t, body, (size, locale)),
+    }
+}
+
 pub fn fact_detail<S: 'static>(
     t: &Tokens,
     open: &FactOpen,
@@ -67,35 +96,7 @@ pub fn fact_detail<S: 'static>(
                 .view(t, move |state: &mut S| send(state, BrainIntent::CloseFact)),
         );
     }
-    let body = match &open.body {
-        Load::Idle | Load::Loading => col()
-            .key("fact-loading")
-            .role("status")
-            .label(W::FactLoading.text(locale))
-            .busy(true)
-            .w_full()
-            .child(
-                Skeleton::new("fact-lines", W::FactLoading.text(locale))
-                    .lines(BODY_LINES)
-                    .build(t)
-                    .a11y_hidden(),
-            ),
-        Load::Failed(failure) => {
-            let props =
-                ButtonProps::new("fact-retry", W::Retry.text(locale)).kind(ButtonKind::Secondary);
-            let retry = button(t, &props, size, move |st: &mut S| {
-                send(st, BrainIntent::RetryLoad);
-            });
-            let words = StateWords {
-                key: "fact-failed",
-                title: W::Fact.text(locale),
-                cause: strings::failure(locale, *failure),
-                next: strings::next(locale, *failure),
-            };
-            failed(t, &words, size, retry)
-        },
-        Load::Ready(body) => ready(t, body, (size, locale)),
-    };
+    let body = fact_body(t, open, size, send);
     col()
         .key(FACT_DETAIL_KEY)
         .role("document")

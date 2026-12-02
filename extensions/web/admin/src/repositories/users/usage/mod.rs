@@ -1,37 +1,24 @@
-//! Per-user usage aggregations against `ai_requests` for the profile pane.
+//! Per-user usage aggregations over core's AI request ledger for the profile
+//! pane.
 //!
-//! # The canonical token total
-//!
-//! This module and `analytics::site::kpis` must count tokens identically, and
-//! for a long time they did not: this one summed `tokens_used`, the dashboard
-//! summed `input_tokens + output_tokens`. Both look reasonable alone, and on
-//! live data they differ by two orders of magnitude — cache reads dominate a
-//! Claude Code session. One user's month read 276,421 tokens here and 1,644
-//! there.
-//!
-//! `tokens_used` is now written from one definition on both the gateway and
-//! the internal path — `CanonicalUsage::billable_total()`, which is
-//! `input + output + cache_read + cache_creation` with `input` exclusive of
-//! cache reads. So every query that reports a token count aggregates that one
-//! column:
-//!
-//! ```sql
-//! COALESCE(SUM(tokens_used), 0)
-//! ```
-//!
-//! Re-summing the components here is what let the two readers drift, and it
-//! now also double-counts: the components no longer partition the total the
-//! way this module once assumed.
-//!
-//! It is enforced by
-//! `tests/integration/admin-core/src/usage_reconciliation.rs`, which asserts
-//! this module and the dashboard return the same totals for the same user and
-//! window — a test that fails the moment the two drift again.
+//! Every token count is core's `total_tokens` (the stored `tokens_used`, the
+//! one canonical billable total), so this pane and the dashboard agree;
+//! `tests/integration/admin-core/src/usage_reconciliation.rs` asserts it.
 
-use crate::repositories::UsersRepository;
-use chrono::{DateTime, Utc};
+use crate::repositories::{RepoError, UsersRepository};
+use chrono::{DateTime, Duration, Utc};
 use serde::Serialize;
+use systemprompt::ai::repository::{AiRequestDimension, AiRequestFilter};
 use systemprompt::identifiers::{ContextId, UserId};
+
+pub(super) fn user_filter(user_id: &UserId) -> AiRequestFilter {
+    AiRequestFilter {
+        user_ids: Some(vec![user_id.clone()]),
+        ..AiRequestFilter::default()
+    }
+}
+
+const ALL_GROUPS: i64 = 100_000;
 
 #[cfg(feature = "agents")]
 mod conversations;
@@ -133,38 +120,31 @@ impl UsersRepository {
         &self,
         user_id: &UserId,
         window_days: i32,
-    ) -> Result<UsageWindow, sqlx::Error> {
-        let curr = sqlx::query!(
-            r#"SELECT
-            COUNT(*)::bigint AS "requests!",
-            COALESCE(SUM(tokens_used), 0)::bigint AS "tokens!",
-            COALESCE(SUM(cost_microdollars), 0)::bigint AS "cost!"
-          FROM ai_requests
-          WHERE user_id = $1
-            AND created_at >= NOW() - make_interval(days => $2)"#,
-            user_id.as_str(),
-            window_days,
-        )
-        .fetch_one(&self.pool)
-        .await?;
-
-        let prev = sqlx::query!(
-            r#"SELECT COALESCE(SUM(cost_microdollars), 0)::bigint AS "cost!"
-           FROM ai_requests
-           WHERE user_id = $1
-             AND created_at >= NOW() - make_interval(days => $2 * 2)
-             AND created_at <  NOW() - make_interval(days => $2)"#,
-            user_id.as_str(),
-            window_days,
-        )
-        .fetch_one(&self.pool)
-        .await?;
-
+    ) -> Result<UsageWindow, RepoError> {
+        let now = Utc::now();
+        let window = Duration::days(i64::from(window_days));
+        let curr = self
+            .core
+            .requests
+            .totals(&AiRequestFilter {
+                since: Some(now - window),
+                ..user_filter(user_id)
+            })
+            .await?;
+        let prev = self
+            .core
+            .requests
+            .totals(&AiRequestFilter {
+                since: Some(now - window - window),
+                until: Some(now - window),
+                ..user_filter(user_id)
+            })
+            .await?;
         Ok(UsageWindow {
             requests: curr.requests,
-            tokens: curr.tokens,
-            cost_microdollars: curr.cost,
-            previous_cost_microdollars: Some(prev.cost),
+            tokens: curr.total_tokens,
+            cost_microdollars: curr.cost_microdollars,
+            previous_cost_microdollars: Some(prev.cost_microdollars),
         })
     }
 
@@ -175,92 +155,73 @@ impl UsersRepository {
         user_id: &UserId,
         window_days: Option<i32>,
         limit: i64,
-    ) -> Result<Vec<ModelShare>, sqlx::Error> {
-        let total = sqlx::query!(
-            r#"SELECT COALESCE(SUM(tokens_used), 0)::bigint AS "tokens!"
-           FROM ai_requests
-           WHERE user_id = $1
-             AND ($2::int IS NULL
-                  OR created_at >= NOW() - make_interval(days => $2))"#,
-            user_id.as_str(),
-            window_days,
-        )
-        .fetch_one(&self.pool)
-        .await?
-        .tokens;
-
-        let rows = sqlx::query!(
-            r#"SELECT
-            COALESCE(model, 'unrouted') AS "model!",
-            COUNT(*)::bigint AS "requests!",
-            COALESCE(SUM(tokens_used), 0)::bigint AS "tokens!",
-            COALESCE(SUM(cost_microdollars), 0)::bigint AS "cost!"
-          FROM ai_requests
-          WHERE user_id = $1
-            AND ($2::int IS NULL
-                 OR created_at >= NOW() - make_interval(days => $2))
-          GROUP BY COALESCE(model, 'unrouted')
-          ORDER BY SUM(tokens_used) DESC NULLS LAST
-          LIMIT $3"#,
-            user_id.as_str(),
-            window_days,
-            limit,
-        )
-        .fetch_all(&self.pool)
-        .await?;
-
-        let total_f = total as f64;
+    ) -> Result<Vec<ModelShare>, RepoError> {
+        let filter = AiRequestFilter {
+            since: window_days.map(|d| Utc::now() - Duration::days(i64::from(d))),
+            ..user_filter(user_id)
+        };
+        let total = self.core.requests.totals(&filter).await?.total_tokens;
+        let mut rows = self
+            .core
+            .requests
+            .aggregate(&filter, Some(AiRequestDimension::Model), None, ALL_GROUPS)
+            .await?;
+        rows.sort_by_key(|r| std::cmp::Reverse(r.total_tokens));
+        rows.truncate(usize::try_from(limit).unwrap_or(0));
+        let share = |tokens: i64| {
+            if total > 0 {
+                tokens as f64 / total as f64
+            } else {
+                0.0
+            }
+        };
         Ok(rows
             .into_iter()
             .map(|r| ModelShare {
-                model: r.model,
+                token_share: share(r.total_tokens),
+                model: r.key,
                 requests: r.requests,
-                tokens: r.tokens,
-                cost_microdollars: r.cost,
-                token_share: if total_f > 0.0 {
-                    r.tokens as f64 / total_f
-                } else {
-                    0.0
-                },
+                tokens: r.total_tokens,
+                cost_microdollars: r.cost_microdollars,
             })
             .collect())
     }
 
     // Why: the admin user-detail page needs a lifetime rollup, not the profile
-    // pane's trailing window — so no interval predicate here at all. The legacy
-    // sentinel is filtered out of the conversation count only: its requests are
-    // real traffic and still belong in the request, token, and cost totals.
+    // pane's trailing window. The legacy sentinel is left out of the
+    // conversation count only: its requests are real traffic and still belong
+    // in the request, token, and cost totals.
     pub async fn get_ai_request_summary(
         &self,
         user_id: &UserId,
-    ) -> Result<UserGatewayUsage, sqlx::Error> {
+    ) -> Result<UserGatewayUsage, RepoError> {
+        let filter = user_filter(user_id);
+        let totals = self.core.requests.totals(&filter).await?;
         let legacy = ContextId::legacy_context_row();
-        let row = sqlx::query!(
-            r#"SELECT
-            COUNT(*)::bigint AS "requests!",
-            COUNT(DISTINCT context_id) FILTER (WHERE context_id <> $2)::bigint
-              AS "conversations!",
-            COUNT(*) FILTER (WHERE status = 'failed')::bigint AS "failed!",
-            COALESCE(SUM(tokens_used), 0)::bigint AS "tokens!",
-            COALESCE(SUM(cost_microdollars), 0)::bigint AS "cost!",
-            MIN(created_at) AS "first_request_at?",
-            MAX(created_at) AS "last_request_at?"
-          FROM ai_requests
-          WHERE user_id = $1"#,
-            user_id.as_str(),
-            legacy.as_str(),
-        )
-        .fetch_one(&self.pool)
-        .await?;
-
+        let conversations = self
+            .core
+            .requests
+            .aggregate(&filter, Some(AiRequestDimension::Context), None, ALL_GROUPS)
+            .await?
+            .iter()
+            .filter(|c| c.key != legacy.as_str())
+            .count();
+        let failed = self
+            .core
+            .requests
+            .aggregate(&filter, Some(AiRequestDimension::Status), None, ALL_GROUPS)
+            .await?
+            .into_iter()
+            .find(|s| s.key == "failed")
+            .map_or(0, |s| s.requests);
         Ok(UserGatewayUsage {
-            requests: row.requests,
-            conversations: row.conversations,
-            failed: row.failed,
-            tokens: row.tokens,
-            cost_microdollars: row.cost,
-            first_request_at: row.first_request_at,
-            last_request_at: row.last_request_at,
+            requests: totals.requests,
+            conversations: i64::try_from(conversations).unwrap_or(i64::MAX),
+            failed,
+            tokens: totals.total_tokens,
+            cost_microdollars: totals.cost_microdollars,
+            first_request_at: totals.first_at,
+            last_request_at: totals.last_at,
         })
     }
 }

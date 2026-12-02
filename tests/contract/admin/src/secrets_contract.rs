@@ -81,7 +81,7 @@ async fn secret_resolution_token_requires_a_plugin_audience() {
         ))
         .await;
     assert_eq!(status, StatusCode::UNAUTHORIZED, "anonymous: {body}");
-    assert_eq!(parse(&body)["error"], "Missing Authorization header");
+    assert_eq!(parse(&body)["message"], "Missing Authorization header");
 
     // A real, unexpired admin session token — valid, but minted for the
     // standard audiences rather than `plugin`. This is the case that proves
@@ -95,7 +95,7 @@ async fn secret_resolution_token_requires_a_plugin_audience() {
         ))
         .await;
     assert_eq!(status, StatusCode::UNAUTHORIZED, "admin session: {body}");
-    assert_eq!(parse(&body)["error"], "Invalid or expired token");
+    assert_eq!(parse(&body)["message"], "Invalid or expired token");
 
     // Well-formed but not a JWT at all.
     let (status, body) = app
@@ -172,7 +172,7 @@ async fn secret_resolution_token_is_single_use() {
         ))
         .await;
     assert_eq!(status, StatusCode::UNAUTHORIZED, "replay: {body}");
-    assert_eq!(parse(&body)["error"], "Invalid or expired token");
+    assert_eq!(parse(&body)["message"], "Invalid or expired token");
 
     db.cleanup().await;
 }
@@ -218,7 +218,7 @@ async fn secret_resolution_rejects_a_token_issued_for_another_plugin() {
         ))
         .await;
     assert_eq!(status, StatusCode::FORBIDDEN, "cross-plugin: {body}");
-    assert_eq!(parse(&body)["error"], "Token plugin mismatch");
+    assert_eq!(parse(&body)["message"], "Token plugin mismatch");
 
     db.cleanup().await;
 }

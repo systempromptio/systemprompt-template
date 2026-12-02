@@ -1,6 +1,5 @@
 // Shared by the frame tests: a small host that holds the core models, applies
 // the intents a press sends, and draws one part of the frame or all of it.
-#![expect(clippy::panic, reason = "a test helper fails by panicking")]
 #![allow(unused_imports, reason = "each frame test uses its own part")]
 
 use std::path::PathBuf;

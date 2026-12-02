@@ -58,9 +58,7 @@ pub(crate) async fn gateway_route_page(
     Path(route_id): Path<RouteId>,
     Query(query): Query<RouteQuery>,
 ) -> AdminHtmlResult<Response> {
-    if !shell.user.is_console {
-        return Err(AdminError::Forbidden("Admin access required.".to_owned()).into());
-    }
+    shell.user.require_console()?;
     let labels = get_route_labels_from_services(&env)
         .inspect_err(|e| tracing::warn!(error = %e, "gateway route: labels unavailable"))
         .unwrap_or_default();

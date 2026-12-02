@@ -7,13 +7,14 @@
 //! account, has to reach back into what they were already given, or the
 //! directory decides nothing until the credentials expire on their own.
 //!
-//! Everything here is an `UPDATE` setting `revoked_at`, never a `DELETE` — the
-//! rows are the audit trail of what that person held and when it was taken
-//! away. One transaction, so a partial teardown cannot leave a live bridge PAT
-//! behind a dead session.
+//! Everything here sets `revoked_at`, never deletes — the rows are the audit
+//! trail of what that person held and when it was taken away. Core owns the
+//! sessions, keys, certificates and exchange codes, so each is its own write;
+//! every step is idempotent, so a retry completes a partial teardown.
 
-use crate::repositories::UsersRepository;
+use crate::repositories::{RepoError, UsersRepository};
 use systemprompt::identifiers::UserId;
+use systemprompt::users::UserStatus;
 
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
 pub struct RevokedCounts {
@@ -37,48 +38,28 @@ impl UsersRepository {
     // Why: the unconsumed exchange codes go too. A code minted moments before the
     // group was pulled is a bridge link waiting to happen, and it is the one
     // credential here that a revoked user could still redeem into a fresh PAT.
-    pub async fn revoke_user_access(&self, user_id: &UserId) -> Result<RevokedCounts, sqlx::Error> {
+    pub async fn revoke_user_access(&self, user_id: &UserId) -> Result<RevokedCounts, RepoError> {
+        let sessions = self.core.sessions.revoke_all_for_user(user_id).await?;
+        let api_keys = self
+            .core
+            .users
+            .revoke_all_api_keys_for_user(user_id)
+            .await?;
+        let device_certs = self
+            .core
+            .users
+            .revoke_all_device_certs_for_user(user_id)
+            .await?;
+        let exchange_codes = self
+            .core
+            .oauth
+            .consume_exchange_codes_for_user(user_id)
+            .await?;
+
         let mut tx = self.pool.begin().await?;
         let uid = user_id.as_str();
-
-        let sessions = sqlx::query!(
-            "UPDATE user_sessions SET revoked_at = NOW(), ended_at = COALESCE(ended_at, NOW())
-         WHERE user_id = $1 AND revoked_at IS NULL",
-            uid,
-        )
-        .execute(&mut *tx)
-        .await?
-        .rows_affected();
-
-        let api_keys = sqlx::query!(
-            "UPDATE user_api_keys SET revoked_at = CURRENT_TIMESTAMP
-         WHERE user_id = $1 AND revoked_at IS NULL",
-            uid,
-        )
-        .execute(&mut *tx)
-        .await?
-        .rows_affected();
-
-        let device_certs = sqlx::query!(
-            "UPDATE user_device_certs SET revoked_at = CURRENT_TIMESTAMP
-         WHERE user_id = $1 AND revoked_at IS NULL",
-            uid,
-        )
-        .execute(&mut *tx)
-        .await?
-        .rows_affected();
-
-        let exchange_codes = sqlx::query!(
-            "UPDATE bridge_exchange_codes SET consumed_at = NOW()
-         WHERE user_id = $1 AND consumed_at IS NULL AND expires_at > NOW()",
-            uid,
-        )
-        .execute(&mut *tx)
-        .await?
-        .rows_affected();
-
-        // Why: Revoke downstream grants in the same transaction as device sessions.
-        // Advancing generations also invalidates consent callbacks already in flight.
+        // Why: advancing generations also invalidates consent callbacks already in
+        // flight.
         sqlx::query!(
             "UPDATE mcp_connector_accounts SET status = 'not_connected', auth_method = NULL,
         error_code = 'user_revoked', generation = generation + 1,
@@ -117,17 +98,17 @@ impl UsersRepository {
     pub async fn revoke_access_by_email(
         &self,
         email: &str,
-    ) -> Result<Option<(UserId, RevokedCounts)>, sqlx::Error> {
-        let Some(row) = sqlx::query!(
-        r#"SELECT id AS "id: UserId" FROM users WHERE LOWER(email) = LOWER($1) AND status = 'active'"#,
-        email
-    )
-    .fetch_optional(&self.pool)
-    .await?
-    else {
-        return Ok(None);
-    };
-        let counts = self.revoke_user_access(&row.id).await?;
-        Ok(Some((row.id, counts)))
+    ) -> Result<Option<(UserId, RevokedCounts)>, RepoError> {
+        let Some(user) = self
+            .core
+            .users
+            .find_by_email(email)
+            .await?
+            .filter(|u| u.status == UserStatus::Active)
+        else {
+            return Ok(None);
+        };
+        let counts = self.revoke_user_access(&user.id).await?;
+        Ok(Some((user.id, counts)))
     }
 }

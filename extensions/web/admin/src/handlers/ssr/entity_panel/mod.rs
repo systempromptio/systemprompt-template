@@ -9,6 +9,7 @@
 //! empty state instead of failing the page it sits on.
 
 use crate::env::AdminEnv;
+use crate::error::AdminResult;
 use crate::repositories::AdminRepositories;
 
 mod reach;
@@ -100,18 +101,10 @@ async fn review_for(
     env: &AdminEnv,
     repos: &AdminRepositories,
     key: &str,
-) -> Result<Option<ReviewedEntity>, String> {
-    let declared = declared_now(env).await.map_err(|e| e.to_string())?;
-    let drift = repos
-        .sync
-        .acl_drift_now(&declared)
-        .await
-        .map_err(|e| e.to_string())?;
-    let split = repos
-        .sync
-        .reviews_for(&drift)
-        .await
-        .map_err(|e| e.to_string())?;
+) -> AdminResult<Option<ReviewedEntity>> {
+    let declared = declared_now(env).await?;
+    let drift = repos.sync.acl_drift_now(&declared).await?;
+    let split = repos.sync.reviews_for(&drift).await?;
     Ok(split
         .pending
         .into_iter()
@@ -151,7 +144,10 @@ pub(crate) async fn build_entity_panel(
     reaches.extend(reach::ruled_reach(&rows));
     let (review, drift_unreadable) = match review_for(env, repos, &key).await {
         Ok(review) => (review, None),
-        Err(e) => (None, Some(e)),
+        Err(error) => {
+            tracing::warn!(?error, "access drift unreadable for the entity panel");
+            (None, Some(error.to_string()))
+        },
     };
     let why = match req.why.map(str::trim).filter(|w| !w.is_empty()) {
         Some(q) => Some(why::why(env, repos, q, (req.entity_type, req.entity_id)).await),

@@ -1,10 +1,8 @@
 //! Read side of the site analytics dashboard (`/admin/analytics`).
 //!
-//! Every query here takes the same [`SiteScope`] and applies it with a static
-//! null-skip bind: NULL spans every user, and otherwise the query narrows to
-//! the resolved user id list. Evaluation gateway rows
-//! (`ai_requests.traffic = 'evaluation'`) are excluded everywhere: demo traffic
-//! is not a business metric.
+//! Every read here takes the same [`SiteScope`]: every user, or the resolved
+//! user id list. Evaluation gateway traffic is excluded everywhere
+//! (`production_only`): demo traffic is not a business metric.
 
 use systemprompt::identifiers::UserId;
 
@@ -85,5 +83,28 @@ impl SiteScope {
     #[must_use]
     pub fn user_id_str(&self) -> Option<&str> {
         self.user_id.as_ref().map(UserId::as_str)
+    }
+
+    #[must_use]
+    pub fn user_ids(&self) -> Option<Vec<UserId>> {
+        match (self.scope.user_ids(), &self.user_id) {
+            (Some(ids), Some(one)) => Some(ids.into_iter().filter(|id| id == one).collect()),
+            (None, Some(one)) => Some(vec![one.clone()]),
+            (ids, None) => ids,
+        }
+    }
+
+    #[must_use]
+    pub fn request_filter(
+        &self,
+        range: crate::util::time_range::TimeRange,
+    ) -> systemprompt::ai::repository::AiRequestFilter {
+        systemprompt::ai::repository::AiRequestFilter {
+            since: Some(range.from),
+            until: Some(range.to),
+            user_ids: self.user_ids(),
+            production_only: true,
+            ..Default::default()
+        }
     }
 }

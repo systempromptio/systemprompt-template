@@ -7,19 +7,19 @@
 use crate::env::AdminEnv;
 use crate::repositories::AdminRepositories;
 
-pub(crate) mod ai_context;
-pub(crate) mod ai_summary;
-pub(crate) mod ai_summary_types;
+pub mod ai_context;
+pub mod ai_summary;
+pub mod ai_summary_types;
 mod auth;
-pub(crate) mod commits;
+pub mod commits;
 mod dedup;
 mod description;
 mod entity;
 mod execution;
 mod helpers;
-pub(crate) mod loc;
+pub mod loc;
 mod processing;
-pub(crate) mod session_summary;
+pub mod session_summary;
 
 use crate::error::{AdminError, AdminResult};
 use crate::event_hub::EventHub;
@@ -123,7 +123,7 @@ pub(crate) async fn handle_hook_track(
         env.tool_result_ingest(),
     ) && let Some(request) = execution::ingest_request(source, &user_id, &payload)
     {
-        execution::spawn_ingest(Arc::clone(ingest), request);
+        execution::spawn_ingest(env.tasks(), Arc::clone(ingest), request);
     }
     repos.dashboard.drain_ingestion_outbox().await?;
     Ok(StatusCode::OK.into_response())

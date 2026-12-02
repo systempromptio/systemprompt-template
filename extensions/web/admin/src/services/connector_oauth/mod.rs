@@ -251,7 +251,6 @@ async fn refresh_and_verify(
 }
 
 // Why: Token-refresh transport seam used by the external integration tests.
-#[doc(hidden)]
 pub async fn refresh_at(env: &AdminEnv, grant: &mut Grant, endpoint: &str) -> AdminResult<()> {
     let previous = std::mem::replace(&mut grant.token_endpoint, endpoint.to_owned());
     let result = transport::refresh(env, grant).await;

@@ -7,10 +7,10 @@
 
 use chrono::{DateTime, Utc};
 use sqlx::PgExecutor;
-use systemprompt::governance::authz::Access;
+use systemprompt::governance::authz::{Access, EntityKind};
 
 use super::drift::{BandRuleRow, EntityDefaultRow};
-use crate::repositories::AclRepository;
+use crate::repositories::{AclRepository, RepoError};
 use crate::types::access_control::AccessDecision;
 
 // Why: Every rule the page will ever render in one read.
@@ -75,14 +75,13 @@ impl AclRepository {
     }
 
     // Why: Entities that grant everyone whatever no rule denies.
-    pub async fn count_open_entities(&self) -> Result<i64, sqlx::Error> {
-        sqlx::query_scalar!(
-            r#"SELECT COUNT(*)::BIGINT AS "count!"
-           FROM access_control_entities
-           WHERE default_included = true"#,
-        )
-        .fetch_one(&self.pool)
-        .await
+    pub async fn count_open_entities(&self) -> Result<i64, RepoError> {
+        let mut open = 0;
+        for kind in EntityKind::ALL {
+            let entities = self.core.access.list_entities(*kind).await?;
+            open += entities.iter().filter(|e| e.default_included).count();
+        }
+        Ok(i64::try_from(open).unwrap_or(i64::MAX))
     }
 
     // Why: Whether the seed has anything to seed. Per-person overrides do not

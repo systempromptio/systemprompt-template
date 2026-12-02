@@ -20,7 +20,9 @@ use systemprompt::manifest::services::{InstallServicesView, ServicesConfig};
 use systemprompt::models::auth::DynRequestAuthenticator;
 #[cfg(feature = "mcp")]
 use systemprompt::traits::GitSourceSync;
-use systemprompt::traits::{BrokerCallVerifier, DeclaredSecrets, MemberCipher, ShareTokenSigner};
+use systemprompt::traits::{
+    BackgroundTasks, BrokerCallVerifier, DeclaredSecrets, MemberCipher, ShareTokenSigner,
+};
 
 /// What the admin crate needs of the runtime, resolved once.
 #[derive(Clone)]
@@ -40,6 +42,7 @@ struct Inner {
     #[cfg(feature = "mcp")]
     git_sync: Arc<dyn GitSourceSync>,
     broker_calls: Arc<dyn BrokerCallVerifier>,
+    tasks: BackgroundTasks,
     #[cfg(feature = "mcp")]
     tool_result_ingest: Option<DynToolResultIngest>,
 }
@@ -58,6 +61,7 @@ pub struct AdminEnvParts {
     #[cfg(feature = "mcp")]
     pub git_sync: Arc<dyn GitSourceSync>,
     pub broker_calls: Arc<dyn BrokerCallVerifier>,
+    pub tasks: BackgroundTasks,
 }
 
 impl std::fmt::Debug for AdminEnvParts {
@@ -92,6 +96,7 @@ impl Inner {
             #[cfg(feature = "mcp")]
             git_sync: parts.git_sync,
             broker_calls: parts.broker_calls,
+            tasks: parts.tasks,
             #[cfg(feature = "mcp")]
             tool_result_ingest: None,
         }
@@ -197,6 +202,11 @@ impl AdminEnv {
     #[must_use]
     pub fn broker_calls(&self) -> &dyn BrokerCallVerifier {
         self.0.broker_calls.as_ref()
+    }
+
+    #[must_use]
+    pub fn tasks(&self) -> &BackgroundTasks {
+        &self.0.tasks
     }
 
     #[cfg(feature = "mcp")]

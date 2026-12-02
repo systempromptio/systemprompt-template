@@ -7,4 +7,6 @@
 
 pub mod headless;
 pub mod live;
+/// Threads the host starts and joins at shutdown.
+pub mod owned_thread;
 pub mod platform;

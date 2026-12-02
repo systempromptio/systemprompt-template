@@ -6,7 +6,6 @@ use systemprompt::traits::JobContext;
 use crate::jobs::JobError;
 
 /// Tunables accepted from the scheduler entry or a manual job invocation.
-#[doc(hidden)]
 #[derive(Debug, Clone)]
 pub struct JudgeParams {
     pub provider: String,
@@ -37,7 +36,6 @@ impl Default for JudgeParams {
 }
 
 impl JudgeParams {
-    #[doc(hidden)]
     pub fn from_context(ctx: &JobContext) -> Result<Self, JobError> {
         let defaults = Self::default();
         let parse = |key: &str| -> Result<Option<String>, JobError> {

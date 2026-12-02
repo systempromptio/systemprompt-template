@@ -2,7 +2,6 @@
 // Brain test binaries: the size matrix, a runtime over any host, and the
 // fixture the library states example draws too. The lookups and the checks
 // every state takes are ui-tour's probe.
-#![expect(clippy::panic, reason = "a test helper fails by panicking")]
 #![allow(unused_imports, reason = "each test binary uses its own part")]
 
 pub(crate) mod fixture;
@@ -70,10 +69,6 @@ pub(crate) fn assert_state<S: 'static>(rt: &Runtime<S>, size: SizeClass) {
     if size.is_compact() {
         assert_touch(rt);
     }
-}
-
-pub(crate) const fn scheme(dark: bool) -> &'static str {
-    if dark { "dark" } else { "light" }
 }
 
 pub(crate) fn read<S: 'static, T>(rt: &mut Runtime<S>, f: impl FnOnce(&S) -> T) -> T {

@@ -70,11 +70,10 @@ pub fn contribute_jobs(c: &mut Contributions<'_>) {
         .job(UsageDailyRollupJob);
 }
 
-/// The pure helpers behind the jobs above, re-exported for the external test
-/// workspace so their accounting and classification behaviour can be asserted
-/// without a scheduler or a database. Not part of the public API — the job
-/// structs are.
-#[doc(hidden)]
+/// The pure helpers behind the jobs above.
+///
+/// Re-exported for the external test workspace so their accounting and
+/// classification behaviour can be asserted without a scheduler or a database.
 pub mod internals {
     #[cfg(feature = "agents")]
     pub use super::conversation_judge::{

@@ -5,12 +5,7 @@
 
 #![allow(unused_imports, reason = "each test binary uses its own part")]
 
-#[path = "../conv/fixture.rs"]
-#[expect(
-    dead_code,
-    reason = "the fixture is shared with the transcript tests, which use the rest"
-)]
-pub(crate) mod fixture;
+pub(crate) use crate::conv::fixture;
 
 use systemprompt_screens::run::{ModelCost, ModelProvider, ModelSpec, Protocol, Supports};
 pub(crate) use systemprompt_ui_tour::probe::{assert_labelled, assert_still, find, has};
@@ -167,7 +162,7 @@ pub(crate) fn apply_p(host: &mut DpHost, intent: PickerIntent) {
         host.composer.model = Some(id.0.clone());
         if let PickerList::Ready(items) = &mut host.list {
             for item in items.iter_mut() {
-                item.current = item.id == id.0;
+                item.current = item.id == *id;
             }
         }
     }

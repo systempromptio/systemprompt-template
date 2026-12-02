@@ -14,6 +14,7 @@ use systemprompt_ui_views::components::theme::rune::{
 };
 
 use super::Identity;
+use crate::owned_thread::OwnedThread;
 
 const ICON_RESOURCE: u16 = 1;
 
@@ -21,11 +22,12 @@ pub(super) fn icon_resource() {
     rune::set_app_icon_resource(ICON_RESOURCE);
 }
 
-pub(super) fn before_window(identity: &Identity) {
+pub(super) fn before_window(identity: &Identity) -> Option<OwnedThread> {
     tracing::debug!(
         scheme = identity.scheme(),
         "the installer registers the URL scheme"
     );
+    None
 }
 
 // Why: Native caption buttons: the system frame, or with the view's own bar

@@ -13,7 +13,7 @@ use systemprompt::identifiers::{SessionId, UserId};
 use crate::repositories::dashboard::commits as commits_repo;
 use crate::types::webhook::{HookEvent, HookEventPayload, ToolInputSummary};
 
-use super::helpers::truncate;
+use crate::format::truncate_ellipsis as truncate;
 use crate::repositories::AdminRepositories;
 
 pub(super) async fn record_observed_commits(

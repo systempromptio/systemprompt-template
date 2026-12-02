@@ -16,7 +16,7 @@ struct Tokens {
     token_type: Option<String>,
 }
 
-use systemprompt_web_shared::format::truncate_chars as truncate;
+use crate::format::truncate_chars as truncate;
 
 async fn request_with_client(
     env: &AdminEnv,
@@ -62,7 +62,7 @@ async fn request_with_client(
                 connect = error.is_connect(),
                 "token request failed before a response"
             );
-            AdminError::Upstream("Connector authorization service unavailable".into())
+            AdminError::Unavailable("Connector authorization service unavailable".into())
         })?;
     let tokens = accepted_tokens(&provider, response).await?;
     if matches!(grant.provider, Provider::Generic(_))
@@ -71,7 +71,7 @@ async fn request_with_client(
             .as_deref()
             .is_some_and(|kind| kind.eq_ignore_ascii_case("bearer"))
     {
-        return Err(AdminError::Upstream(
+        return Err(AdminError::Unavailable(
             "Connector requires a Bearer access token".into(),
         ));
     }
@@ -87,7 +87,7 @@ async fn accepted_tokens(provider: &str, response: reqwest::Response) -> AdminRe
             status = status.as_u16(),
             "token endpoint unavailable"
         );
-        return Err(AdminError::Upstream(
+        return Err(AdminError::Unavailable(
             "Connector authorization service unavailable".into(),
         ));
     }
@@ -117,7 +117,7 @@ fn apply_tokens(grant: &mut Grant, tokens: Tokens) -> AdminResult<()> {
     grant.access_token = tokens
         .access_token
         .filter(|t| !t.trim().is_empty())
-        .ok_or_else(|| AdminError::Upstream("Connector returned no access token".into()))?;
+        .ok_or_else(|| AdminError::Unavailable("Connector returned no access token".into()))?;
     if let Some(refresh) = tokens.refresh_token {
         grant.refresh_token = Some(refresh);
     }
@@ -127,7 +127,9 @@ fn apply_tokens(grant: &mut Grant, tokens: Tokens) -> AdminResult<()> {
         .expires_in
         .filter(|n| *n > 0 && *n <= 31_536_000)
         .or_else(|| matches!(grant.provider, Provider::Generic(_)).then_some(0))
-        .ok_or_else(|| AdminError::Upstream("Connector returned no valid token expiry".into()))?;
+        .ok_or_else(|| {
+            AdminError::Unavailable("Connector returned no valid token expiry".into())
+        })?;
     grant.expires_at = if seconds == 0 && matches!(grant.provider, Provider::Generic(_)) {
         i64::MAX
     } else {

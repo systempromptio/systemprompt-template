@@ -28,12 +28,28 @@ pub struct DecisionPage {
     pub slice: PageSlice,
 }
 
+use systemprompt::governance::authz::DecisionFilter as CoreDecisionFilter;
+
+use crate::repositories::scope::SubjectScope;
+use crate::util::time_range::TimeRange;
+
+// Why: every group of a window; core caps an aggregate at its limit.
+pub(crate) const ALL_GROUPS: i64 = 100_000;
+
+pub(crate) fn window_filter(range: TimeRange, scope: &SubjectScope) -> CoreDecisionFilter {
+    CoreDecisionFilter {
+        since: Some(range.from),
+        until: Some(range.to),
+        user_ids: scope.user_ids(),
+        ..CoreDecisionFilter::default()
+    }
+}
+
 pub mod approvals;
 pub mod chain;
-pub mod counts;
 pub mod decision_calls;
 pub mod decision_log;
-pub mod decisions;
+mod decision_stats;
 pub mod filter_options;
 #[cfg(feature = "gateway")]
 pub mod findings;
@@ -42,22 +58,6 @@ pub mod rankings;
 pub mod resolve;
 pub mod secret_audit_log;
 pub mod suggest;
-
-#[derive(Debug, Clone, Copy, Default)]
-pub struct GovernanceCounts {
-    pub total: i64,
-    pub allowed: i64,
-    pub denied: i64,
-    pub secret_breaches: i64,
-}
-
-#[derive(Debug, Clone)]
-pub struct PerPolicyCounts {
-    pub policy: String,
-    pub allowed: i64,
-    pub denied: i64,
-    pub last_at: Option<chrono::DateTime<chrono::Utc>>,
-}
 
 impl crate::repositories::GovernanceRepository {
     pub async fn record_decision(
@@ -92,9 +92,5 @@ impl crate::repositories::GovernanceRepository {
             limit,
         )
         .await
-    }
-
-    pub async fn listener(&self) -> Result<sqlx::postgres::PgListener, sqlx::Error> {
-        sqlx::postgres::PgListener::connect_with(&self.pool).await
     }
 }

@@ -4,6 +4,7 @@
 //! and a fire are felt as a commit when sent; nothing is drawn as done until
 //! the instance answers.
 
+use systemprompt_identifiers::{ContextId, ScheduledJobId};
 use systemprompt_ui_components::theme::rune::TextEdit;
 
 use super::{Intent, PhoneState};
@@ -103,30 +104,30 @@ impl PhoneState {
         });
     }
 
-    fn idle_schedule(&self, id: &str) -> bool {
+    fn idle_schedule(&self, id: &ScheduledJobId) -> bool {
         self.schedules.row(id).is_some_and(|row| !row.changing)
     }
 
-    pub fn pause_schedule(&mut self, id: String) {
+    pub fn pause_schedule(&mut self, id: ScheduledJobId) {
         if self.idle_schedule(&id) {
             self.send(Intent::PauseSchedule(id));
         }
     }
 
-    pub fn resume_schedule(&mut self, id: String) {
+    pub fn resume_schedule(&mut self, id: ScheduledJobId) {
         if self.idle_schedule(&id) {
             self.send(Intent::ResumeSchedule(id));
         }
     }
 
-    pub fn run_schedule_now(&mut self, id: String) {
+    pub fn run_schedule_now(&mut self, id: ScheduledJobId) {
         if self.idle_schedule(&id) {
             self.platform.haptic(HapticKind::Commit);
             self.send(Intent::RunScheduleNow(id));
         }
     }
 
-    pub fn open_fired(&mut self, run: String) {
+    pub fn open_fired(&mut self, run: ContextId) {
         self.routes.reset(Screen::Runs);
         self.open_run(run);
     }

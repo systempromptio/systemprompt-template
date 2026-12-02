@@ -125,17 +125,12 @@ fn note(t: &Tokens, note: &ScheduleNote, (size, l): (SizeClass, Locale)) -> El {
         .live_region(LiveRegion::Polite)
 }
 
-#[expect(
-    clippy::too_many_lines,
-    reason = "one element tree or match, read top to bottom"
-)]
-fn form<S: 'static>(
+fn form_actions<S: 'static>(
     t: &Tokens,
     model: &SchedulesModel,
     fields: &ScheduleFields<'_, S>,
     size: SizeClass,
 ) -> El {
-    let s = &t.layout.space;
     let l = model.locale;
     let say = |key: W| word(l, key);
     let send = fields.send;
@@ -172,6 +167,26 @@ fn form<S: 'static>(
             send(state, SchedulesIntent::CloseForm);
         },
     );
+    row()
+        .key("schedule-form-actions")
+        .w_full()
+        .gap(t.layout.space.sm)
+        .justify_end()
+        .child(close)
+        .child(create)
+}
+
+fn form<S: 'static>(
+    t: &Tokens,
+    model: &SchedulesModel,
+    fields: &ScheduleFields<'_, S>,
+    size: SizeClass,
+) -> El {
+    let s = &t.layout.space;
+    let l = model.locale;
+    let say = |key: W| word(l, key);
+    let send = fields.send;
+    let creating = model.creating;
     let agents = row()
         .key("schedule-agents")
         .role("radiogroup")
@@ -212,15 +227,7 @@ fn form<S: 'static>(
                 .disabled(creating)
                 .view(t, fields.cron, fields.cron_lens),
         )
-        .child(
-            row()
-                .key("schedule-form-actions")
-                .w_full()
-                .gap(s.sm)
-                .justify_end()
-                .child(close)
-                .child(create),
-        )
+        .child(form_actions(t, model, fields, size))
 }
 
 pub fn schedules<S: 'static>(

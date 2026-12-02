@@ -30,9 +30,7 @@ pub(crate) async fn artifact_preview(
     State(repos): State<Arc<AdminRepositories>>,
     Path(artifact_id): Path<ArtifactId>,
 ) -> AdminHtmlResult<Response> {
-    if !shell.user.is_console {
-        return Err(AdminError::Forbidden("Admin access required.".to_owned()).into());
-    }
+    shell.user.require_console()?;
     let detail = repos
         .analytics
         .find_artifact(&artifact_id)

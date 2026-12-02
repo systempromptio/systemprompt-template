@@ -89,6 +89,7 @@ session alone.
 | `--reduce-transparency` | `RUNE_REDUCE_TRANSPARENCY=1` for the copy alone, read by Rune as the system's Reduce Transparency |
 | `--reduce-motion` | `HARNESS_REDUCE_MOTION=1` for the copy alone, read once at start and held over the system's Reduce Motion |
 | `--on-screen` | raises the copy and reads the screen, where DWM materials are drawn |
+| `--display left` | moves the copy (not activated) to the leftmost monitor's work area at that display's scale, so it runs uncovered there while the owner works on other displays; with `--on-screen` it is raised there |
 | `--tag NAME` | captures under `captures/<commit>-NAME` so variants sit side by side |
 
 The accessibility variants of Home, each beside the plain walk:

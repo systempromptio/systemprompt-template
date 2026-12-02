@@ -75,13 +75,14 @@ impl ConversationJudgeRepository {
         &self,
         context_id: &ContextId,
     ) -> Result<bool, JobError> {
-        let user_id = sqlx::query_scalar!(
-            r#"SELECT (ARRAY_AGG(ar.user_id ORDER BY ar.created_at DESC, ar.id DESC))[1] AS "user_id"
-               FROM ai_requests ar WHERE ar.context_id = $1 AND ar.actor_kind <> 'job'"#,
-            context_id.as_str()
-        )
-        .fetch_one(&self.pool)
-        .await?;
+        let user_id = self
+            .requests
+            .list(&Self::context_filter(context_id), 1, 0)
+            .await
+            .map_err(crate::repositories::RepoError::from)?
+            .into_iter()
+            .next()
+            .map(|r| r.user_id.to_string());
         let Some(user_id) = user_id else {
             return Ok(false);
         };

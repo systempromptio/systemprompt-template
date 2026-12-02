@@ -14,7 +14,6 @@ pub(crate) mod datasets;
 pub(crate) mod document;
 pub(crate) mod format;
 pub(crate) mod handler;
-pub(crate) mod legacy;
 pub(crate) mod model;
 pub(crate) mod registry;
 pub(crate) mod view;

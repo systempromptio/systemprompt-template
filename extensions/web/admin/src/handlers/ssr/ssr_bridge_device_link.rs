@@ -18,7 +18,7 @@ use axum::response::{Html, IntoResponse, Redirect, Response};
 use serde::{Deserialize, Serialize};
 use systemprompt_web_shared::html_escape;
 
-use crate::error::{AdminHtmlError, AdminHtmlResult};
+use crate::error::AdminHtmlResult;
 use crate::repositories::bridge;
 use crate::services::bridge_profile::BRIDGE_BINARY;
 use crate::templates::AdminTemplateEngine;
@@ -88,7 +88,7 @@ pub(crate) async fn device_link_page(
         redirect_host,
         code_ttl_seconds: bridge::EXCHANGE_CODE_TTL_SECONDS,
     };
-    let data = serde_json::to_value(&data).map_err(AdminHtmlError::internal)?;
+    let data = serde_json::to_value(&data).map_err(crate::error::AdminError::internal)?;
 
     let html = engine.render("bridge-device-link", &data)?;
     Ok(Html(html).into_response())
@@ -167,7 +167,7 @@ fn render_code_page(
     engine: &AdminTemplateEngine,
     ctx: &DeviceCodeContext<'_>,
 ) -> AdminHtmlResult<Response> {
-    let data = serde_json::to_value(ctx).map_err(AdminHtmlError::internal)?;
+    let data = serde_json::to_value(ctx).map_err(crate::error::AdminError::internal)?;
     let html = engine.render("bridge-device-code", &data)?;
     Ok(Html(html).into_response())
 }

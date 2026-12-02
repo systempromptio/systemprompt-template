@@ -4,7 +4,7 @@
 //! Split from `context_detail` so each file stays readable; the caller names
 //! the request ids, exactly as it does for messages.
 
-use crate::repositories::AnalyticsRepository;
+use crate::repositories::{AnalyticsRepository, RepoError};
 use chrono::{DateTime, Utc};
 use systemprompt::identifiers::{AiRequestId, AiToolCallId, ArtifactId};
 
@@ -28,38 +28,42 @@ impl AnalyticsRepository {
     pub async fn list_tool_calls_for_requests(
         &self,
         request_ids: &[String],
-    ) -> Result<Vec<ContextToolCallRow>, sqlx::Error> {
+    ) -> Result<Vec<ContextToolCallRow>, RepoError> {
         if request_ids.is_empty() {
             return Ok(Vec::new());
         }
-        // JSON: per-tool payload columns — see ContextToolCallRow above.
-        sqlx::query_as!(
-            ContextToolCallRow,
-            r#"
-        SELECT
-            t.request_id          AS "request_id!: AiRequestId",
-            t.tool_name           AS "tool_name!",
-            t.sequence_number     AS "sequence_number!",
-            t.ai_tool_call_id     AS "ai_tool_call_id?: AiToolCallId",
-            -- `tool_input` is a TEXT column holding a JSON document. Selecting
-            -- it raw decoded to JSON null in every row, because sqlx handed
-            -- the text bytes to `serde_json::Value`'s Postgres decoder, which
-            -- expects the JSON wire format. The cast makes the column what the
-            -- Rust type already claimed it was.
-            t.tool_input::jsonb   AS "tool_input!: serde_json::Value",
-            t.tool_result_payload AS "tool_result_payload?: serde_json::Value",
-            l.artifact_id         AS "artifact_id: ArtifactId",
-            COALESCE(l.is_structured, FALSE) AS "artifact_structured!",
-            r.created_at          AS "created_at!"
-        FROM ai_request_tool_calls t
-        JOIN ai_requests r ON r.id = t.request_id
-        LEFT JOIN tool_call_ledger l ON l.intent_id = t.id
-        WHERE t.request_id = ANY($1)
-        ORDER BY r.created_at ASC, t.sequence_number ASC
-        "#,
-            request_ids
-        )
-        .fetch_all(&self.pool)
-        .await
+        let ids: Vec<AiRequestId> = request_ids.iter().map(AiRequestId::new).collect();
+        let calls = self
+            .core
+            .ai_requests
+            .list_tool_calls_for_requests(&ids)
+            .await?;
+        let ledger: std::collections::HashMap<String, (Option<ArtifactId>, bool)> = self
+            .core
+            .ledger
+            .list_for_intents(&calls.iter().map(|c| c.id.clone()).collect::<Vec<_>>())
+            .await?
+            .into_iter()
+            .map(|e| (e.intent_id, (e.artifact_id, e.is_structured)))
+            .collect();
+        Ok(calls
+            .into_iter()
+            .map(|c| {
+                let (artifact_id, artifact_structured) =
+                    ledger.get(&c.id).cloned().unwrap_or((None, false));
+                ContextToolCallRow {
+                    request_id: c.request_id,
+                    tool_name: c.tool_name.to_string(),
+                    sequence_number: c.sequence_number,
+                    ai_tool_call_id: c.ai_tool_call_id,
+                    tool_input: serde_json::from_str(&c.tool_input)
+                        .unwrap_or(serde_json::Value::Null),
+                    tool_result_payload: c.tool_result_payload,
+                    artifact_id,
+                    artifact_structured,
+                    created_at: c.created_at,
+                }
+            })
+            .collect())
     }
 }

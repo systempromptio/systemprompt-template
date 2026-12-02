@@ -7,11 +7,14 @@
 //! and it is not a secret. Read per person, like the tokens: a page of
 //! holders, then the certificates of the holders on that page.
 
-use chrono::{DateTime, Utc};
-use systemprompt::identifiers::UserId;
+use std::collections::HashMap;
 
-use super::pats::CredentialQuery;
-use crate::repositories::DevicesRepository;
+use chrono::{DateTime, Utc};
+use systemprompt::identifiers::{DeviceCertId, UserId};
+
+use super::pats::{CredentialQuery, holder_admits, state_admits};
+use super::{sort_page, user_ids};
+use crate::repositories::{DevicesRepository, RepoError};
 
 #[derive(Debug, Clone)]
 pub struct FleetCertRow {
@@ -38,83 +41,81 @@ impl DevicesRepository {
     pub async fn list_device_cert_users_paged(
         &self,
         query: CredentialQuery<'_>,
-    ) -> Result<(Vec<CertUserRow>, i64), sqlx::Error> {
-        let rows = sqlx::query_as!(
-            CertUserRow,
-            r#"SELECT c.user_id AS "user_id!: UserId", u.name AS "user_name!",
-                  COUNT(*) AS "total!",
-                  COUNT(*) FILTER (WHERE c.revoked_at IS NULL) AS "active!",
-                  MAX(c.enrolled_at) AS "latest_enrolled_at!"
-             FROM user_device_certs c
-             JOIN users u ON u.id = c.user_id
-            WHERE ($1::TEXT = 'all')
-               OR ($1::TEXT = 'active' AND c.revoked_at IS NULL)
-               OR ($1::TEXT = 'revoked' AND c.revoked_at IS NOT NULL)
-            GROUP BY c.user_id, u.name
-            ORDER BY
-              CASE WHEN $2::TEXT = 'desc' THEN EXTRACT(EPOCH FROM MAX(c.enrolled_at)) END
-                DESC NULLS LAST,
-              CASE WHEN $2::TEXT = 'asc' THEN EXTRACT(EPOCH FROM MAX(c.enrolled_at)) END
-                ASC NULLS LAST,
-              c.user_id
-            LIMIT $3 OFFSET $4"#,
-            query.state,
-            query.dir,
-            query.limit,
-            query.offset,
-        )
-        .fetch_all(&self.pool)
-        .await?;
-
-        let total = sqlx::query_scalar!(
-            r#"SELECT COUNT(DISTINCT c.user_id) AS "total!"
-             FROM user_device_certs c
-            WHERE ($1::TEXT = 'all')
-               OR ($1::TEXT = 'active' AND c.revoked_at IS NULL)
-               OR ($1::TEXT = 'revoked' AND c.revoked_at IS NOT NULL)"#,
-            query.state,
-        )
-        .fetch_one(&self.pool)
-        .await?;
-
-        Ok((rows, total))
+    ) -> Result<(Vec<CertUserRow>, i64), RepoError> {
+        let holders: Vec<_> = self
+            .core
+            .users
+            .list_device_cert_holders()
+            .await?
+            .into_iter()
+            .filter(|h| holder_admits(query.state, h))
+            .collect();
+        let ids: Vec<UserId> = holders.iter().map(|h| h.user_id.clone()).collect();
+        let names = self.core.user_names(&ids).await?;
+        let rows: Vec<CertUserRow> = holders
+            .into_iter()
+            .filter_map(|h| {
+                Some(CertUserRow {
+                    user_name: names.get(&h.user_id)?.clone(),
+                    user_id: h.user_id,
+                    total: h.total,
+                    active: h.active,
+                    latest_enrolled_at: h.newest_at,
+                })
+            })
+            .collect();
+        Ok(sort_page(
+            rows,
+            |r| Some(r.latest_enrolled_at),
+            |r| &r.user_id,
+            query.dir != "asc",
+            (query.limit, query.offset),
+        ))
     }
 
     pub async fn list_device_certs_for_users(
         &self,
-        user_ids: &[String],
+        user_ids_in: &[String],
         state: &str,
-    ) -> Result<Vec<FleetCertRow>, sqlx::Error> {
-        sqlx::query_as!(
-            FleetCertRow,
-            r#"SELECT c.id AS "id!", c.user_id AS "user_id!: UserId", c.label AS "label!",
-                  c.fingerprint AS "fingerprint!", c.enrolled_at AS "enrolled_at!",
-                  c.revoked_at,
-                  v.valid_until AS "valid_until?"
-             FROM user_device_certs c
-             LEFT JOIN user_device_cert_validity v ON v.device_id = c.id
-            WHERE c.user_id = ANY($1::TEXT[])
-              AND (($2::TEXT = 'all')
-                   OR ($2::TEXT = 'active' AND c.revoked_at IS NULL)
-                   OR ($2::TEXT = 'revoked' AND c.revoked_at IS NOT NULL))
-            ORDER BY c.user_id, c.enrolled_at DESC, c.id"#,
-            user_ids,
-            state,
+    ) -> Result<Vec<FleetCertRow>, RepoError> {
+        let certs = self
+            .core
+            .users
+            .list_device_certs_for_users(&user_ids(user_ids_in))
+            .await?;
+        let ids: Vec<String> = certs.iter().map(|c| c.id.to_string()).collect();
+        let windows: HashMap<String, DateTime<Utc>> = sqlx::query!(
+            r#"SELECT device_id AS "device_id!", valid_until AS "valid_until!"
+                 FROM user_device_cert_validity WHERE device_id = ANY($1::TEXT[])"#,
+            &ids,
         )
         .fetch_all(&self.pool)
-        .await
+        .await?
+        .into_iter()
+        .map(|r| (r.device_id, r.valid_until))
+        .collect();
+        Ok(certs
+            .into_iter()
+            .filter(|c| state_admits(state, c.revoked_at))
+            .map(|c| FleetCertRow {
+                valid_until: windows.get(c.id.as_str()).copied(),
+                id: c.id.to_string(),
+                user_id: c.user_id,
+                label: c.label,
+                fingerprint: c.fingerprint,
+                enrolled_at: c.enrolled_at.unwrap_or_default(),
+                revoked_at: c.revoked_at,
+            })
+            .collect())
     }
 
-    pub async fn revoke_any_device_cert(&self, id: &str) -> Result<bool, sqlx::Error> {
-        let result = sqlx::query!(
-            r#"UPDATE user_device_certs
-              SET revoked_at = CURRENT_TIMESTAMP
-            WHERE id = $1 AND revoked_at IS NULL"#,
-            id,
-        )
-        .execute(&self.pool)
-        .await?;
-        Ok(result.rows_affected() > 0)
+    pub async fn revoke_any_device_cert(&self, id: &str) -> Result<bool, RepoError> {
+        Ok(self
+            .core
+            .users
+            .revoke_device_certs(&[DeviceCertId::new(id)])
+            .await?
+            > 0)
     }
 
     // Why: the window is a side row because `user_device_certs` is core's table.
@@ -125,13 +126,13 @@ impl DevicesRepository {
         &self,
         id: &str,
         valid_until: Option<DateTime<Utc>>,
-    ) -> Result<bool, sqlx::Error> {
-        let live = sqlx::query_scalar!(
-        r#"SELECT EXISTS(SELECT 1 FROM user_device_certs WHERE id = $1 AND revoked_at IS NULL) AS "live!""#,
-        id
-    )
-    .fetch_one(&self.pool)
-    .await?;
+    ) -> Result<bool, RepoError> {
+        let live = self
+            .core
+            .users
+            .find_device_cert(&DeviceCertId::new(id))
+            .await?
+            .is_some_and(|c| c.is_active());
         if !live {
             return Ok(false);
         }
@@ -159,16 +160,19 @@ impl DevicesRepository {
         Ok(true)
     }
 
-    pub async fn revoke_expired_device_certs(&self) -> Result<u64, sqlx::Error> {
-        let result = sqlx::query!(
-            "UPDATE user_device_certs c
-            SET revoked_at = CURRENT_TIMESTAMP
-           FROM user_device_cert_validity v
-          WHERE v.device_id = c.id AND c.revoked_at IS NULL
-            AND v.valid_until <= CURRENT_TIMESTAMP"
+    pub async fn revoke_expired_device_certs(&self) -> Result<u64, RepoError> {
+        let expired: Vec<DeviceCertId> = sqlx::query_scalar!(
+            r#"SELECT device_id AS "device_id!" FROM user_device_cert_validity
+                WHERE valid_until <= CURRENT_TIMESTAMP"#
         )
-        .execute(&self.pool)
-        .await?;
-        Ok(result.rows_affected())
+        .fetch_all(&self.pool)
+        .await?
+        .into_iter()
+        .map(DeviceCertId::new)
+        .collect();
+        if expired.is_empty() {
+            return Ok(0);
+        }
+        Ok(self.core.users.revoke_device_certs(&expired).await?)
     }
 }

@@ -69,9 +69,7 @@ pub(crate) async fn issue_share_token_handler(
 ) -> AdminResult<Response> {
     // Why: `admin`, not `is_console`. A share token is a signed bearer for
     // someone else's manifest, so issuing one is credential minting.
-    if !user_ctx.is_admin {
-        return Err(AdminError::Forbidden("Admin access required".to_owned()));
-    }
+    user_ctx.require_admin()?;
     let target_user_id = UserId::new(target_user_id);
     let version = repos
         .users

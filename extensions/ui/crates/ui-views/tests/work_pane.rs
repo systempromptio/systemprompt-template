@@ -3,8 +3,6 @@
 // raise, the empty pane's destinations, and the subject chip above the
 // composer.
 
-mod work_support;
-
 use systemprompt_screens::store::{IdClock, SessionId};
 use systemprompt_ui_views::components::theme::Embedded;
 use systemprompt_ui_views::components::theme::rune::{Cx, El, col, row, text};

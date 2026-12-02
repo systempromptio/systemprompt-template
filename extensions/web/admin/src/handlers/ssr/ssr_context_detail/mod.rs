@@ -36,9 +36,7 @@ pub(crate) async fn context_detail_page(
     // Why: this instance has no participant tier, so the conversation reader
     // stays a console page, as it was before the analysis port; `may_view`
     // below still decides which owners a console caller can open.
-    if !shell.user.is_console {
-        return Err(AdminError::Forbidden("Admin access required.".to_owned()).into());
-    }
+    shell.user.require_console()?;
     let (context_id, header) = find_visible_header(&repos, &shell.user, &context_id).await?;
 
     // Why: two phases, because the bodies are fetched by request id — see the

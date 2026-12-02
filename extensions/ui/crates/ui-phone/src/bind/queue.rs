@@ -42,7 +42,7 @@ fn widening(widening: &PolicyWidening) -> String {
 
 fn pending(view: &ApprovalView, snapshot: &ApprovalsSnapshot) -> ApprovalRow {
     ApprovalRow {
-        id: view.call_id.to_string(),
+        id: view.call_id.clone(),
         tool: view.tool.clone(),
         agent: view.agent.to_string(),
         summary: view.summary.clone(),
@@ -63,7 +63,7 @@ fn decided(decided: &DecidedApproval) -> DecidedRow {
         (_, ApprovalOutcome::TimedOut) => ("Timed out", Tone::Neutral),
     };
     DecidedRow {
-        id: decided.call_id.to_string(),
+        id: decided.call_id.clone(),
         tool: decided
             .view
             .as_ref()
@@ -89,11 +89,11 @@ pub fn approvals(snapshot: &ApprovalsSnapshot) -> ApprovalsModel {
             .map(|view| pending(view, snapshot))
             .collect(),
         decided: snapshot.decided.iter().map(decided).collect(),
-        opened: snapshot.opened.as_ref().map(ToString::to_string),
+        opened: snapshot.opened.clone(),
         fault: snapshot
             .decision_fault
             .as_ref()
-            .map(|fault| (fault.call_id.to_string(), fault_words(&fault.fault))),
+            .map(|fault| (fault.call_id.clone(), fault_words(&fault.fault))),
     }
 }
 
@@ -121,7 +121,7 @@ pub(crate) const fn mode_words(mode: &ExecutionMode) -> &'static str {
 pub fn run_row(summary: &SessionSummary) -> RunRow {
     let (state, tone) = state_words(&summary.state);
     RunRow {
-        id: summary.context_id.to_string(),
+        id: summary.context_id.clone(),
         title: summary.title.clone(),
         agent: summary.agent.to_string(),
         state: state.to_owned(),
@@ -166,7 +166,7 @@ fn scope(filter: &RunFilter) -> RunScope {
 fn started(started: &RunStart) -> StartOutcome {
     match started {
         RunStart::Started { session } => StartOutcome::Started {
-            run: session.context_id.to_string(),
+            run: session.context_id.clone(),
         },
         RunStart::Refused { fault } => StartOutcome::Refused {
             why: fault_words(fault),
@@ -280,7 +280,7 @@ pub(crate) const fn stream_connection(stream: &StreamPhase) -> Connection {
 #[must_use]
 pub fn run(snapshot: &RunDetailSnapshot) -> RunDetailModel {
     RunDetailModel {
-        id: snapshot.context_id.to_string(),
+        id: Some(snapshot.context_id.clone()),
         phase: phase(&snapshot.phase),
         header: snapshot.summary.as_ref().map(run_row),
         events: snapshot.events.iter().map(event_line).collect(),

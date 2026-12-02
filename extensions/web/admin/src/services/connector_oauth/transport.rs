@@ -93,15 +93,15 @@ async fn registration(
                 .send()
                 .await
                 .map_err(|_redacted_error| {
-                    AdminError::Upstream("Atlassian registration unavailable".into())
+                    AdminError::Unavailable("Atlassian registration unavailable".into())
                 })?;
             if !response.status().is_success() {
-                return Err(AdminError::Upstream(
+                return Err(AdminError::Unavailable(
                     "Atlassian client registration rejected".into(),
                 ));
             }
             let registration = response.json().await.map_err(|_redacted_error| {
-                AdminError::Upstream("Invalid Atlassian registration".into())
+                AdminError::Unavailable("Invalid Atlassian registration".into())
             })?;
             Ok((registration, metadata.authorization, metadata.token))
         },

@@ -153,11 +153,7 @@ impl AnalysisRepository {
         window: &SkillWindow,
         filter: &SkillListFilter,
     ) -> Result<Vec<SkillFactRow>, sqlx::Error> {
-        let mut connection = crate::repositories::DashboardRepository {
-            pool: self.pool.clone(),
-        }
-        .begin()
-        .await?;
+        let mut connection = crate::repositories::dashboard_read::begin(&self.pool).await?;
         let rows = sqlx::query_file!(
             "src/repositories/analysis/skills/page.sql",
             window.start,

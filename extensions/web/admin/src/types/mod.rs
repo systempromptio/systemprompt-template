@@ -80,7 +80,7 @@ impl IdQuery {
     }
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, serde::Serialize)]
 pub struct MarketplaceContext {
     pub user_id: systemprompt_web_shared::UserId,
     pub site_url: String,
@@ -88,16 +88,6 @@ pub struct MarketplaceContext {
     pub total_skills: usize,
     pub agents_count: usize,
     pub mcp_count: usize,
-    pub rank_level: i32,
-    pub rank_name: String,
-    pub rank_tier: systemprompt_web_shared::RankTier,
-    pub total_xp: i64,
-    pub xp_progress_pct: f64,
-    pub has_completed_onboarding: bool,
-    pub current_streak: i64,
-    pub longest_streak: i64,
-    pub next_rank_name: String,
-    pub xp_to_next_rank: i64,
 }
 pub use constants::{
     ACTION_GRANTED, CATEGORY_AI_SESSIONS, CATEGORY_EDITS, DECISION_DENY, DIR_PYCACHE, ENTITY_AGENT,

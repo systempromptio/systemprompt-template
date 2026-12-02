@@ -2,6 +2,8 @@
 //! reverted: the engine makes the revert final on the next prompt, so the
 //! person restores or carries on from here before writing again.
 
+use crate::transcript::RowRef;
+
 /// Where the review stands: reverted and waiting, a restore in flight, or
 /// a restore the engine refused, with its cause.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -18,7 +20,7 @@ pub enum ReviewPhase {
 /// it was reverted to where the host knows it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PendingReview {
-    pub id: String,
+    pub id: RowRef,
     pub session: String,
     pub message: Option<String>,
     pub phase: ReviewPhase,
@@ -29,7 +31,7 @@ impl PendingReview {
     pub fn new(session: impl Into<String>, message: Option<String>) -> Self {
         let session = session.into();
         Self {
-            id: format!("review-{session}"),
+            id: RowRef(format!("review-{session}")),
             session,
             message,
             phase: ReviewPhase::Reverted,

@@ -204,7 +204,7 @@ pub(crate) fn detail(c: &Ctx<'_>, s: &PhoneState) -> El {
                 &model.phase,
                 log,
                 &empty,
-                &Screen::Run(model.id.clone()),
+                &model.id.clone().map_or(Screen::Runs, Screen::Run),
             )),
     );
     children.extend(outputs(c, s));

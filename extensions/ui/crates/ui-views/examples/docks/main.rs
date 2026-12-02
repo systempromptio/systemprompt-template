@@ -9,7 +9,8 @@ mod data;
 #[path = "../../tests/conv/fixture.rs"]
 #[expect(
     dead_code,
-    reason = "the fixture is shared with the tests, which use the rest"
+    clippy::expect_used,
+    reason = "the tests' fixture, of which this one uses part, fails by panicking"
 )]
 mod fixture;
 #[path = "../frame/state.rs"]

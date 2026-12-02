@@ -241,7 +241,7 @@ async fn aggregate_engagement_stats_counts_unique_visitors_and_windows_separatel
 }
 
 #[tokio::test]
-async fn aggregate_engagement_stats_excludes_zero_duration_hits_from_the_view_counts() {
+async fn a_page_with_only_zero_duration_hits_has_no_rollup_row() {
     let Some(db) = TempDb::create().await else {
         return;
     };
@@ -265,12 +265,6 @@ async fn aggregate_engagement_stats_excludes_zero_duration_hits_from_the_view_co
         .await
         .expect("aggregate");
 
-    assert_eq!(
-        rows.len(),
-        1,
-        "the row still appears — HAVING counts all events"
-    );
-    assert_eq!(rows[0].total_views, 0);
-    assert_eq!(rows[0].unique_visitors, 1);
+    assert!(rows.is_empty(), "a zero-duration hit is not a page view");
     db.cleanup().await;
 }

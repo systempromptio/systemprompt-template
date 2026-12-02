@@ -199,7 +199,7 @@ async fn issue_exchange_code_fails_for_a_user_who_does_not_exist() {
         .issue_exchange_code(&UserId::new(unique("ghost")))
         .await;
 
-    assert!(matches!(result, Err(BridgeRepoError::Database(_))));
+    assert!(matches!(result, Err(BridgeRepoError::Oauth(_))));
 
     db.cleanup().await;
 }

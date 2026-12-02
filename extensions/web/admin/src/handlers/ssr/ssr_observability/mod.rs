@@ -10,7 +10,7 @@ use axum::extract::Extension;
 use axum::response::Response;
 use serde::Serialize;
 
-use crate::error::{AdminError, AdminHtmlResult};
+use crate::error::AdminHtmlResult;
 use crate::handlers::ssr::types::BreadcrumbView;
 use crate::repositories::observability::find_declared_export;
 use crate::repositories::observability::view::{ObservabilityView, build_view};
@@ -36,9 +36,7 @@ pub(crate) async fn observability_page(
     Extension(engine): Extension<AdminTemplateEngine>,
     Extension(env): Extension<AdminEnv>,
 ) -> AdminHtmlResult<Response> {
-    if !user_ctx.is_console {
-        return Err(AdminError::Forbidden("Admin access required.".to_owned()).into());
-    }
+    user_ctx.require_console()?;
     let target = find_declared_export(&env);
     let page = ObservabilityPageData {
         page: "system-observability",

@@ -11,9 +11,12 @@
 //! tokens of the holders on that page. One person with four tokens is one
 //! row that opens, not four rows that repeat a name.
 
-use crate::repositories::DevicesRepository;
 use chrono::{DateTime, Utc};
-use systemprompt::identifiers::UserId;
+use systemprompt::identifiers::{ApiKeyId, UserId};
+use systemprompt::users::CredentialHolder;
+
+use super::{sort_page, user_ids};
+use crate::repositories::{DevicesRepository, RepoError};
 
 #[derive(Debug, Clone)]
 pub struct FleetApiKeyRow {
@@ -40,8 +43,7 @@ pub struct ApiKeyUserRow {
 
 #[derive(Debug, Clone, Copy)]
 pub struct CredentialQuery<'a> {
-    // Why: `all`, `active` or `revoked`. Matched in SQL rather than branched
-    // in Rust so the count and the page come from one predicate.
+    // Why: `all`, `active` or `revoked`, straight from the query string.
     pub state: &'a str,
     pub sort: &'a str,
     pub dir: &'a str,
@@ -49,100 +51,99 @@ pub struct CredentialQuery<'a> {
     pub offset: i64,
 }
 
+pub(super) fn state_admits(state: &str, revoked_at: Option<DateTime<Utc>>) -> bool {
+    match state {
+        "active" => revoked_at.is_none(),
+        "revoked" => revoked_at.is_some(),
+        _ => true,
+    }
+}
+
+pub(super) fn holder_admits(state: &str, holder: &CredentialHolder) -> bool {
+    match state {
+        "active" => holder.total > holder.revoked,
+        "revoked" => holder.revoked > 0,
+        _ => true,
+    }
+}
+
 impl DevicesRepository {
     pub async fn list_api_key_users_paged(
         &self,
         query: CredentialQuery<'_>,
-    ) -> Result<(Vec<ApiKeyUserRow>, i64), sqlx::Error> {
-        let rows = sqlx::query_as!(
-            ApiKeyUserRow,
-            r#"SELECT k.user_id AS "user_id!: UserId", u.name AS "user_name!",
-                  COUNT(*) AS "total!",
-                  COUNT(*) FILTER (WHERE k.revoked_at IS NULL
-                                     AND (k.expires_at IS NULL OR k.expires_at > NOW()))
-                      AS "active!",
-                  MAX(k.created_at) AS "newest_created_at!",
-                  MAX(k.last_used_at) AS "last_used_at",
-                  MIN(k.expires_at) FILTER (WHERE k.revoked_at IS NULL AND k.expires_at > NOW())
-                      AS "next_expires_at"
-             FROM user_api_keys k
-             JOIN users u ON u.id = k.user_id
-            WHERE ($1::TEXT = 'all')
-               OR ($1::TEXT = 'active' AND k.revoked_at IS NULL)
-               OR ($1::TEXT = 'revoked' AND k.revoked_at IS NOT NULL)
-            GROUP BY k.user_id, u.name
-            ORDER BY
-              CASE WHEN $3::TEXT = 'desc' THEN
-                CASE $2::TEXT WHEN 'used' THEN EXTRACT(EPOCH FROM MAX(k.last_used_at))
-                        WHEN 'expires' THEN EXTRACT(EPOCH FROM MIN(k.expires_at))
-                        ELSE EXTRACT(EPOCH FROM MAX(k.created_at)) END
-              END DESC NULLS LAST,
-              CASE WHEN $3::TEXT = 'asc' THEN
-                CASE $2::TEXT WHEN 'used' THEN EXTRACT(EPOCH FROM MAX(k.last_used_at))
-                        WHEN 'expires' THEN EXTRACT(EPOCH FROM MIN(k.expires_at))
-                        ELSE EXTRACT(EPOCH FROM MAX(k.created_at)) END
-              END ASC NULLS LAST,
-              k.user_id
-            LIMIT $4 OFFSET $5"#,
-            query.state,
-            query.sort,
-            query.dir,
-            query.limit,
-            query.offset,
-        )
-        .fetch_all(&self.pool)
-        .await?;
-
-        let total = sqlx::query_scalar!(
-            r#"SELECT COUNT(DISTINCT k.user_id) AS "total!"
-             FROM user_api_keys k
-            WHERE ($1::TEXT = 'all')
-               OR ($1::TEXT = 'active' AND k.revoked_at IS NULL)
-               OR ($1::TEXT = 'revoked' AND k.revoked_at IS NOT NULL)"#,
-            query.state,
-        )
-        .fetch_one(&self.pool)
-        .await?;
-
-        Ok((rows, total))
+    ) -> Result<(Vec<ApiKeyUserRow>, i64), RepoError> {
+        let holders: Vec<_> = self
+            .core
+            .users
+            .list_api_key_holders()
+            .await?
+            .into_iter()
+            .filter(|h| holder_admits(query.state, h))
+            .collect();
+        let ids: Vec<UserId> = holders.iter().map(|h| h.user_id.clone()).collect();
+        let names = self.core.user_names(&ids).await?;
+        let rows: Vec<ApiKeyUserRow> = holders
+            .into_iter()
+            .filter_map(|h| {
+                Some(ApiKeyUserRow {
+                    user_name: names.get(&h.user_id)?.clone(),
+                    user_id: h.user_id,
+                    total: h.total,
+                    active: h.active,
+                    newest_created_at: h.newest_at,
+                    last_used_at: h.last_used_at,
+                    next_expires_at: h.next_expires_at,
+                })
+            })
+            .collect();
+        let key = |r: &ApiKeyUserRow| match query.sort {
+            "used" => r.last_used_at,
+            "expires" => r.next_expires_at,
+            _ => Some(r.newest_created_at),
+        };
+        Ok(sort_page(
+            rows,
+            key,
+            |r| &r.user_id,
+            query.dir != "asc",
+            (query.limit, query.offset),
+        ))
     }
 
     pub async fn list_api_keys_for_users(
         &self,
-        user_ids: &[String],
+        user_ids_in: &[String],
         state: &str,
-    ) -> Result<Vec<FleetApiKeyRow>, sqlx::Error> {
-        sqlx::query_as!(
-            FleetApiKeyRow,
-            r#"SELECT k.id AS "id!", k.user_id AS "user_id!: UserId", k.name AS "name!",
-                  k.key_prefix AS "key_prefix!", k.created_at AS "created_at!",
-                  k.last_used_at, k.expires_at, k.revoked_at
-             FROM user_api_keys k
-            WHERE k.user_id = ANY($1::TEXT[])
-              AND (($2::TEXT = 'all')
-                   OR ($2::TEXT = 'active' AND k.revoked_at IS NULL)
-                   OR ($2::TEXT = 'revoked' AND k.revoked_at IS NOT NULL))
-            ORDER BY k.user_id, k.created_at DESC, k.id"#,
-            user_ids,
-            state,
-        )
-        .fetch_all(&self.pool)
-        .await
+    ) -> Result<Vec<FleetApiKeyRow>, RepoError> {
+        Ok(self
+            .core
+            .users
+            .list_api_keys_for_users(&user_ids(user_ids_in))
+            .await?
+            .into_iter()
+            .filter(|k| state_admits(state, k.revoked_at))
+            .map(|k| FleetApiKeyRow {
+                id: k.id.to_string(),
+                user_id: k.user_id,
+                name: k.name,
+                key_prefix: k.key_prefix,
+                created_at: k.created_at.unwrap_or_default(),
+                last_used_at: k.last_used_at,
+                expires_at: k.expires_at,
+                revoked_at: k.revoked_at,
+            })
+            .collect())
     }
 
-    // Why: an admin revoking someone else's token is a different act from a user
-    // revoking their own, and it is a different statement: there is no `user_id`
-    // in the predicate. The route that reaches it is gated on the admin roles,
-    // which is where that authority is granted and the only place it is.
-    pub async fn revoke_any_api_key(&self, id: &str) -> Result<bool, sqlx::Error> {
-        let result = sqlx::query!(
-            r#"UPDATE user_api_keys
-              SET revoked_at = CURRENT_TIMESTAMP
-            WHERE id = $1 AND revoked_at IS NULL"#,
-            id,
-        )
-        .execute(&self.pool)
-        .await?;
-        Ok(result.rows_affected() > 0)
+    // Why: an admin revoking someone else's token carries no owner in the
+    // predicate. The route that reaches it is gated on the admin roles, which
+    // is where that authority is granted and the only place it is.
+    pub async fn revoke_any_api_key(&self, id: &str) -> Result<bool, RepoError> {
+        Ok(self
+            .core
+            .users
+            .revoke_api_keys(&[ApiKeyId::new(id)])
+            .await?
+            > 0)
     }
 }

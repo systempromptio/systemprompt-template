@@ -25,7 +25,7 @@ const fn paused_words(state: &ScheduleState) -> Option<&'static str> {
 
 fn row(summary: &ScheduleSummary, snapshot: &RunSchedulesSnapshot) -> ScheduleRow {
     ScheduleRow {
-        id: summary.id.as_str().to_owned(),
+        id: summary.id.clone(),
         name: summary.name.clone(),
         agent: summary.agent.to_string(),
         cadence: summary.cadence.cron.clone(),
@@ -56,7 +56,7 @@ fn note(snapshot: &RunSchedulesSnapshot, outcome: &ScheduleOutcome) -> ScheduleN
         },
         ScheduleOutcome::Fired { schedule, run } => ScheduleNote::Fired {
             name: name_of(snapshot, schedule),
-            run: run.context_id.to_string(),
+            run: run.context_id.clone(),
         },
         ScheduleOutcome::Refused { schedule, fault } => ScheduleNote::Refused {
             why: fault_words(fault),

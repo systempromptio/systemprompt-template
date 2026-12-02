@@ -2,6 +2,7 @@
 //! in Rune's test runtime with the installed theme's tokens, and the tests read
 //! the accessibility tree (role, name, states, actions) and the element list
 //! (focus, hover, motion), as a reader and the tour do.
+#![cfg(test)]
 
 #[path = "controls/harness.rs"]
 mod harness;

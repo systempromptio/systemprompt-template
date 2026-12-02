@@ -6,9 +6,11 @@ use std::collections::{HashMap, HashSet};
 
 use chrono::{DateTime, TimeZone, Utc};
 use systemprompt::identifiers::UserId;
-use systemprompt_web_admin::test_support::{
-    MarketplaceAudience, parse_skill_key, parse_window_bound, render_window_bound,
+use systemprompt_web_admin::handlers::ssr::analysis::parse_skill_key;
+use systemprompt_web_admin::handlers::ssr::analysis::time::{
+    parse as parse_window_bound, render as render_window_bound,
 };
+use systemprompt_web_admin::repositories::analysis::inventory_index::MarketplaceAudience;
 
 fn at(y: i32, m: u32, d: u32, h: u32, min: u32) -> DateTime<Utc> {
     Utc.with_ymd_and_hms(y, m, d, h, min, 0)

@@ -64,8 +64,12 @@ pub(super) fn ingest_request(
     })
 }
 
-pub(super) fn spawn_ingest(ingest: DynToolResultIngest, request: IngestRequest) {
-    tokio::spawn(async move {
+pub(super) fn spawn_ingest(
+    tasks: &systemprompt::traits::BackgroundTasks,
+    ingest: DynToolResultIngest,
+    request: IngestRequest,
+) {
+    tasks.spawn("hooks.tool_result_ingest", async move {
         let tool_use_id = request.ai_tool_call_id.clone();
         let source = request.source;
         if let Err(error) = ingest.ingest(request).await {
