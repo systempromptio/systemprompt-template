@@ -50,6 +50,8 @@
  {"tap":"drive-sort"},
  {"sleep":1},
  {"shot":"08-sorted","group":"Drive","description":"The Drive's order changed from its sort control (last updated to name)."},
+ {"tap":"crumb-root"},
+ {"wait":"entry-name-Harness walk","timeout":10},
  {"tap":"drive-search"},
  {"text":"Launch"},
  {"key":"Enter"},

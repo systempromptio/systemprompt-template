@@ -27,7 +27,6 @@
  {"wait":"proposal-review-*","timeout":15},
  {"shot":"02-proposals"},
  {"gone":"proposals","timeout":90},
- {"tap":"drive-preview-heading"},
  {"sleep":1},
  {"shot":"03-accepted","group":"Drive","description":"The summary the agent proposed, accepted in the browser as the person: the proposal is gone from the pane and the line is in the document."},
  {"until":"busy","is":false,"timeout":120},
