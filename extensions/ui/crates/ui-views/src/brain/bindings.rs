@@ -1,9 +1,11 @@
 //! Every Brain intent on a key or in the command palette, in the table shape
 //! the transcript's uses. A decision is one key on the focused proposal.
 
+use systemprompt_ui_components::graph::GraphIntent;
 use systemprompt_ui_components::locale::{Catalogue, Locale};
 
 use super::BrainIntent;
+use super::model::BrainLayout;
 use super::strings::BrainWords as W;
 use crate::transcript::{Binding, IntoMake, Make, chord, palette};
 
@@ -31,6 +33,23 @@ fn bindings(locale: Locale) -> Vec<Binding<BrainIntent>> {
         chord(BrainIntent::CloseFact, "Escape"),
         chord(BrainIntent::Accept, ACCEPT_KEY),
         chord(BrainIntent::Reject, REJECT_KEY),
+        palette(BrainIntent::Confirm, W::CmdConfirm.text(locale)),
+        palette(BrainIntent::TogglePin, W::CmdPin.text(locale)),
+        palette(BrainIntent::AskRemove, W::CmdRemove.text(locale)),
+        palette(BrainIntent::Remove, W::CmdRemoveYes.text(locale)),
+        palette(BrainIntent::KeepFact, W::CmdKeep.text(locale)),
+        palette(
+            BrainIntent::Show(BrainLayout::Cards),
+            W::CmdShowCards.text(locale),
+        ),
+        palette(
+            BrainIntent::Show(BrainLayout::Graph),
+            W::CmdShowGraph.text(locale),
+        ),
+        palette(
+            BrainIntent::Graph(GraphIntent::Clear),
+            W::CmdClearGraph.text(locale),
+        ),
         palette(BrainIntent::ToggleFilter, W::CmdToggleFilter.text(locale)),
         palette(BrainIntent::ClearFilters, W::CmdClearFilters.text(locale)),
         chord(BrainIntent::Search, "Mod+F"),

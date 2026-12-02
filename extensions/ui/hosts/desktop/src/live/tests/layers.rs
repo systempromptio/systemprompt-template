@@ -46,7 +46,7 @@ fn the_pane_layer_lists_the_admitted_destinations_and_details() {
         layers::pane(&app, t, SizeClass::Regular).is_none(),
         "a closed pane has no layer"
     );
-    intents::frame(&mut app, FrameIntent::OpenDestination(drive::ID.to_owned()));
+    layers::select(&mut app, "pane.drive");
     assert_eq!(
         keys(&app),
         [
@@ -76,6 +76,14 @@ fn the_pane_layer_lists_the_admitted_destinations_and_details() {
             .filter(|tab| tab.key != "pane.notifications")
             .all(|tab| tab.badge.is_none())
     );
+}
+
+#[test]
+fn a_section_in_the_centre_leaves_the_pane_layer_no_tabs() {
+    let mut app = admitting();
+    intents::frame(&mut app, FrameIntent::OpenDestination(drive::ID.to_owned()));
+    assert!(shows(&app, DestinationView::Drive));
+    assert_eq!(keys(&app), Vec::<(String, bool)>::new());
 }
 
 #[test]
@@ -116,7 +124,7 @@ fn inbox_badge(app: &LiveApp) -> Option<usize> {
 #[test]
 fn the_inbox_tab_badge_is_the_unread_count_and_absent_at_zero() {
     let mut app = admitting();
-    intents::frame(&mut app, FrameIntent::OpenDestination(drive::ID.to_owned()));
+    layers::select(&mut app, "pane.drive");
     let two = vec![fed(1, false), fed(2, false)];
     app.on(Event::Notifications(NoticeEvent::Inbox(inbox_of(two))));
     assert_eq!(unread_count(&app), 2);

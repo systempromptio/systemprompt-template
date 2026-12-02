@@ -59,7 +59,7 @@ fn absolute(at: DateTime<Utc>) -> String {
         .to_string()
 }
 
-pub(super) fn when(raw: &str, now: DateTime<Utc>) -> When {
+pub(crate) fn when(raw: &str, now: DateTime<Utc>) -> When {
     DateTime::parse_from_rfc3339(raw).map_or_else(
         |_| When {
             ago_ms: 0,

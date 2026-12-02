@@ -142,16 +142,19 @@ async fn list(
         return list.next_page().await;
     }
     let query = (!query.is_empty()).then_some(query);
-    let mut moved = false;
-    if list.state().folder != folder {
+    let new_folder = list.state().folder != folder;
+    if new_folder {
         list.open_folder(folder).await?;
-        moved = true;
     }
-    if list.state().query != query {
+    let new_query = list.state().query != query;
+    if new_query {
         list.search(query).await?;
-        moved = true;
     }
-    if moved { Ok(()) } else { list.refresh().await }
+    if new_folder || new_query {
+        Ok(())
+    } else {
+        list.refresh().await
+    }
 }
 
 async fn open(inner: &Arc<Inner>, id: DocumentId) -> Result<(), MobileError> {

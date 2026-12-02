@@ -11,8 +11,8 @@ use systemprompt_identifiers::{
     DocumentRevisionId, PublicLinkId, UserId,
 };
 use systemprompt_models::documents::client::{
-    DriveComment, DriveCreated, DriveDetail, DriveDocument, DriveFolder, DriveGrant, DriveListing,
-    DrivePerson, DriveScope, ThumbnailSize,
+    DriveAnchor, DriveComment, DriveCreated, DriveDetail, DriveDocument, DriveFolder, DriveGrant,
+    DriveListing, DrivePerson, DriveScope, ThumbnailSize,
 };
 
 use super::optimism::OpTicket;
@@ -102,6 +102,22 @@ pub enum DriveRequest {
         document: Option<DocumentId>,
     },
     Comments(DocumentId),
+    Comment {
+        id: DocumentId,
+        body: String,
+        anchor: Option<DriveAnchor>,
+        context: Option<ContextId>,
+    },
+    // Why: a person's level on the document, given or changed, and taken.
+    Share {
+        id: DocumentId,
+        user: UserId,
+        level: String,
+    },
+    Revoke {
+        id: DocumentId,
+        grant: String,
+    },
     Reply {
         id: DocumentId,
         parent: DocumentCommentId,
@@ -223,6 +239,19 @@ pub enum DriveAnswer {
     Replied {
         id: DocumentId,
         result: Result<Box<DriveComment>, DriveProblem>,
+    },
+    Commented {
+        id: DocumentId,
+        result: Result<Box<DriveComment>, DriveProblem>,
+    },
+    Shared {
+        id: DocumentId,
+        result: Result<(), DriveProblem>,
+    },
+    Revoked {
+        id: DocumentId,
+        grant: String,
+        result: Result<(), DriveProblem>,
     },
     Resolved {
         ticket: OpTicket,

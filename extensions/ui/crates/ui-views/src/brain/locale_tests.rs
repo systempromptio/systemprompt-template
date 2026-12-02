@@ -19,6 +19,10 @@ const fn search(app: &mut App) -> &mut TextEdit {
     &mut app.search
 }
 
+const fn graph(app: &mut App) -> &mut systemprompt_ui_components::graph::GraphState {
+    &mut app.page.graph
+}
+
 fn send(_: &mut App, _: BrainIntent) {}
 
 fn app(locale: Locale) -> App {
@@ -32,7 +36,11 @@ fn app(locale: Locale) -> App {
 }
 
 fn view(app: &App, _: &mut Cx<App>) -> El {
-    let host = BrainHost { search, send };
+    let host = BrainHost {
+        search,
+        graph,
+        send,
+    };
     brain_page(
         tokens(Embedded::Systemprompt, false),
         &app.page,

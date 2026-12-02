@@ -43,6 +43,7 @@ pub(crate) fn detail(load: PageLoad) -> GovernanceDetail {
     GovernanceDetail {
         admission: DestinationAdmission::Admitted,
         ask: true,
+        wide: systemprompt_ui_views::governance::DecisionsWide::default(),
         load,
         line: line(SyncLine::Synced {
             ago: Ago::Minutes(2),

@@ -22,7 +22,6 @@ const MEASURE: f32 = 40.0;
 
 type LeaveHandler<S> = Rc<dyn Fn(&mut S, Outcome)>;
 
-
 /// A dialog that is a card or a sheet by size class, behind a dirty guard.
 pub struct SheetDialog<S> {
     key: String,

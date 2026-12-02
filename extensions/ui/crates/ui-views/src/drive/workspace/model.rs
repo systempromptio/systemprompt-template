@@ -83,6 +83,9 @@ pub enum DocBody {
     Sheets(Vec<SheetGrid>),
     Slides(Vec<SlideText>),
     Unknown,
+    // Why: a format this device has no reader for (a PDF without pdfium),
+    // offered for download instead.
+    Unviewable,
     Failed {
         cause: String,
     },

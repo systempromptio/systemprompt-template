@@ -107,6 +107,39 @@ pub fn drive_workspace<S: DrawerTabsHost + 'static>(
     host: WorkspaceHost<S>,
     layer: &mut Vec<El>,
 ) -> El {
+    workspace(t, doc, (parts, true), host, layer)
+}
+
+// Why: the document where it holds the centre column: its drawer is drawn
+// by the host in the column beside it ([`drive_workspace_side`]), and the
+// bar's drawer toggle only says whether that column shows it.
+pub fn drive_workspace_centre<S: DrawerTabsHost + 'static>(
+    t: &Tokens,
+    doc: &WorkspaceDocument,
+    parts: WorkspaceParts<'_>,
+    host: WorkspaceHost<S>,
+    layer: &mut Vec<El>,
+) -> El {
+    workspace(t, doc, (parts, false), host, layer)
+}
+
+// Why: the drawer's details, comments and history as a column of their own.
+pub fn drive_workspace_side<S: 'static>(
+    t: &Tokens,
+    doc: &WorkspaceDocument,
+    parts: WorkspaceParts<'_>,
+    host: WorkspaceHost<S>,
+) -> El {
+    drawer::side(t, doc, parts, host)
+}
+
+fn workspace<S: DrawerTabsHost + 'static>(
+    t: &Tokens,
+    doc: &WorkspaceDocument,
+    (parts, inline): (WorkspaceParts<'_>, bool),
+    host: WorkspaceHost<S>,
+    layer: &mut Vec<El>,
+) -> El {
     let send = host.send;
     let root = col()
         .key(WORKSPACE_KEY)
@@ -128,7 +161,7 @@ pub fn drive_workspace<S: DrawerTabsHost + 'static>(
     }
     popup::comment_popup(t, doc, parts, host, layer);
     let main = viewer::main(t, doc, parts.size, send);
-    let body = if doc.panes.drawer {
+    let body = if inline && doc.panes.drawer {
         drawer::drawer(t, doc, parts, host, (layer, main))
     } else {
         main

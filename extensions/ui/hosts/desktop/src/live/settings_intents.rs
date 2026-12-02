@@ -68,6 +68,13 @@ pub fn governance(app: &mut LiveApp, intent: GovernanceIntent) {
         GovernanceIntent::AskForAccess(_) => {
             tracing::info!("access is granted on the instance; this window cannot ask for it");
         },
+        // Why: the decisions' search and filters are the Governance page's.
+        other @ (GovernanceIntent::SearchDecisions
+        | GovernanceIntent::ClearDecisionSearch
+        | GovernanceIntent::ShowAllDecisions
+        | GovernanceIntent::ShowAllowed
+        | GovernanceIntent::ShowDenied
+        | GovernanceIntent::ShowThisSession) => governance_intents::intent(app, other),
     }
 }
 

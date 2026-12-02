@@ -13,7 +13,7 @@ use systemprompt_ui_views::drive::{
     DriveIntent, DriveRead, PreviewBody, PreviewThreads, ThreadAct,
 };
 use systemprompt_ui_views::frame::FrameIntent;
-use systemprompt_ui_views::frame::work::{DestinationView, WorkSubject};
+use systemprompt_ui_views::frame::work::WorkSubject;
 use systemprompt_ui_views::transcript::RowRef;
 
 use super::super::destinations::drive::{
@@ -176,10 +176,11 @@ fn a_document_opens_to_its_preview_and_closes() {
     assert_eq!(app.drive.page.selected, Some(row));
     drive::intent(&mut app, DriveIntent::ClosePreview);
     assert!(app.drive.page.preview.is_none());
-    assert_eq!(
-        app.work.pane.current(),
-        Some(&WorkSubject::Destination(DestinationView::Drive))
+    assert!(
+        app.work.pane.is_empty(),
+        "the list is the centre's, so closing the document empties the pane"
     );
+    assert!(drive::is_open(&app));
 }
 
 const COMMENT: &str = "3a4b5c6d-7e8f-4a9b-8c0d-1e2f3a4b5c6d";

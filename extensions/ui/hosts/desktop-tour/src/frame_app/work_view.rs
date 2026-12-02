@@ -97,6 +97,7 @@ fn body(app: &FrameApp, t: &'static Tokens, size: SizeClass, layer: &mut Vec<El>
             details_panel(t, &fixtures::details(project), size)
         },
         WorkSubject::Destination(_)
+        | WorkSubject::DocumentSide { .. }
         | WorkSubject::Fact { .. }
         | WorkSubject::Notice { .. }
         | WorkSubject::Decision { .. }

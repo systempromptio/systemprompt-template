@@ -157,6 +157,8 @@ pub struct DriveState {
     pub page: DrivePage,
     // Why: the browser's and workspace's client calls, uploads and watch.
     pub actions: crate::live::drive::actions::DriveActions,
+    // Why: the browser's, workspace's, share panel's and tabs' own state.
+    pub ui: crate::live::drive::ui::DriveUi,
 }
 
 impl DriveState {

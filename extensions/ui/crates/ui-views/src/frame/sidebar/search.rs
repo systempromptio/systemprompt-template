@@ -5,7 +5,6 @@ use systemprompt_ui_components::locale::{Catalogue, Locale};
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, col, row};
 
-
 // Why: the field and its filter are the caller's (their state is the
 // host's); the sidebar only places them.
 pub(super) fn search(t: &Tokens, field: Option<El>, filter: Option<El>, locale: Locale) -> El {

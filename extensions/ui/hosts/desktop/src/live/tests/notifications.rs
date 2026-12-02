@@ -62,8 +62,8 @@ fn opening_the_inbox_shows_it_and_asks_the_feed_for_what_is_new() {
     assert!(notifications::is_open(&app));
     assert_eq!(
         app.page,
-        Page::Session,
-        "the conversation stays in the centre"
+        Page::Section(systemprompt_ui_views::frame::work::DestinationView::Inbox),
+        "the inbox takes the centre"
     );
     let effects = app.take_effects();
     assert!(

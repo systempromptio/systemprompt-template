@@ -14,45 +14,32 @@ use chrono::{Local, Utc};
 use systemprompt_ui_views::artifact::{ArtifactHost, FormDraft, artifact};
 use systemprompt_ui_views::brain::{BrainHost, brain_page, fact_detail};
 use systemprompt_ui_views::components::empty_state::EmptyState;
+use systemprompt_ui_views::components::graph::GraphState;
 use systemprompt_ui_views::components::theme::Tokens;
-use systemprompt_ui_views::components::theme::rune::{El, Key, KeyEvent, TextEdit, col};
-use systemprompt_ui_views::drive::{
-    DriveHost, DrivePage, ReplyBox, drive_page, drive_preview_replying, proposals,
-};
+use systemprompt_ui_views::components::theme::rune::{El, Key, KeyEvent, TextEdit, col, el, row};
 use systemprompt_ui_views::frame::work::{
-    DestinationView, Fit, WorkSubject, fit, subject_chip, work_pane_offering,
+    DestinationView, Fit, Place, WorkSubject, fit, subject_chip, work_pane_offering,
 };
 use systemprompt_ui_views::frame::{SizeClass, details_panel_with};
-use systemprompt_ui_views::governance::detail;
+use systemprompt_ui_views::governance::{GovernanceHost, detail, governance_centre};
 use systemprompt_ui_views::notifications::{inbox, opening};
 
-use super::super::destinations::{brain, drive, governance, notifications};
+use super::super::destinations::{brain, governance, notifications};
+use super::super::drive::ui as drive_ui;
 use super::super::{LiveApp, intents as live_intents};
 use super::{forms, intents, strings};
-
-const fn drive_read(app: &LiveApp) -> &DrivePage {
-    &app.drive.page
-}
-
-const fn drive_search(app: &mut LiveApp) -> &mut TextEdit {
-    &mut app.drive.search
-}
-
-const fn reply_text(app: &mut LiveApp) -> &mut TextEdit {
-    &mut app.drive.threads.reply
-}
 
 const fn brain_search(app: &mut LiveApp) -> &mut TextEdit {
     &mut app.brain.search
 }
 
-const DRIVE_HOST: DriveHost<LiveApp> = DriveHost {
-    read: drive_read,
-    search: drive_search,
-    send: drive::intent,
-};
+const fn brain_graph(app: &mut LiveApp) -> &mut GraphState {
+    &mut app.brain.graph
+}
+
 const BRAIN_HOST: BrainHost<LiveApp> = BrainHost {
     search: brain_search,
+    graph: brain_graph,
     send: brain::intent,
 };
 
@@ -74,13 +61,17 @@ fn nothing(t: &Tokens, key: &'static str, words: &'static str) -> El {
     EmptyState::new(key, words).build(t)
 }
 
-fn drive_list(app: &LiveApp, t: &'static Tokens, size: SizeClass) -> El {
-    drive_page(t, &app.drive.page, &app.drive.search, DRIVE_HOST, size)
-}
-
-fn brain_body(app: &LiveApp, t: &'static Tokens, size: SizeClass, fact: bool) -> El {
+// Why: the Brain where it is drawn: cards or the graph in the centre, the
+// list in the pane, and there the open fact in place of the list.
+fn brain_body(
+    app: &LiveApp,
+    t: &'static Tokens,
+    size: SizeClass,
+    (fact, place): (bool, Place),
+) -> El {
     let mut model = app.brain.model(brain::admitted(app), Utc::now());
     model.locale = app.locale;
+    model.place = place;
     if let Some(open) = model.open.as_mut() {
         open.locale = app.locale;
     }
@@ -90,12 +81,24 @@ fn brain_body(app: &LiveApp, t: &'static Tokens, size: SizeClass, fact: bool) ->
     )
 }
 
-fn governance_body(app: &LiveApp, t: &'static Tokens, size: SizeClass) -> El {
+const fn governance_search(app: &mut LiveApp) -> &mut TextEdit {
+    &mut app.governance.search
+}
+
+const GOVERNANCE_HOST: GovernanceHost<LiveApp> = GovernanceHost {
+    search: governance_search,
+    send: governance::intent,
+};
+
+fn governance_body(app: &LiveApp, t: &'static Tokens, size: SizeClass, place: Place) -> El {
     let mut model = app.governance.model(
         governance::admission(app),
         governance::line(app),
         Utc::now(),
     );
+    if place == Place::Centre {
+        governance::narrow(&app.governance, app.current(), &mut model);
+    }
     // Why: a group is named by its session's title, as the sidebar names it.
     for d in &mut model.decisions {
         d.group = d
@@ -104,7 +107,12 @@ fn governance_body(app: &LiveApp, t: &'static Tokens, size: SizeClass) -> El {
             .and_then(|id| systemprompt_engine::store::SessionId::parse(id).ok())
             .and_then(|id| app.sessions.get(&id).map(|s| s.title.clone()));
     }
-    detail(t, &model, size, governance::intent)
+    match place {
+        Place::Centre => {
+            governance_centre(t, &model, &app.governance.search, GOVERNANCE_HOST, size)
+        },
+        Place::Pane => detail(t, &model, size, governance::intent),
+    }
 }
 
 // Why: the governance detail held to one decision and the rule that took it.
@@ -138,41 +146,21 @@ fn notice_body(app: &LiveApp, t: &'static Tokens, id: &str, size: SizeClass) -> 
         .children(state.map(|state| opening(t, &state, size, notifications::intent)))
 }
 
-fn notices_body(app: &LiveApp, t: &'static Tokens, size: SizeClass) -> El {
+// Why: in the centre the list stays while the pane shows the notice opened
+// from it and where opening it stands.
+fn notices_body(app: &LiveApp, t: &'static Tokens, size: SizeClass, place: Place) -> El {
     let mut model = app
         .notices
         .model(&app.sessions, Utc::now(), Local::now().date_naive());
     model.locale = app.locale;
-    model.opening.as_ref().map_or_else(
+    model.place = place;
+    let beside = place == Place::Centre
+        && app.work.side.open
+        && matches!(app.work.pane.current(), Some(WorkSubject::Notice { .. }));
+    model.opening.as_ref().filter(|_| !beside).map_or_else(
         || inbox(t, &model, size, notifications::intent),
         |state| opening(t, state, size, notifications::intent),
     )
-}
-
-// Why: the preview, with the changes waiting on the document over it.
-fn document_body(app: &LiveApp, t: &'static Tokens, id: &str, size: SizeClass) -> El {
-    let reply = ReplyBox {
-        text: &app.drive.threads.reply,
-        edit: reply_text,
-    };
-    let preview = app.drive.page.preview.as_ref().map_or_else(
-        || nothing(t, "work-document-loading", strings::DOCUMENT_LOADING),
-        |p| drive_preview_replying(t, p, reply, size, drive::intent),
-    );
-    let cards = app
-        .work
-        .proposals
-        .get(id)
-        .map_or(&[][..], |held| held.cards.as_slice());
-    if cards.is_empty() {
-        return preview;
-    }
-    col()
-        .key("work-document")
-        .w_full()
-        .gap(t.layout.space.sm)
-        .child(proposals(t, id, cards, (size, app.locale), drive::intent))
-        .child(preview)
 }
 
 fn artifact_body(
@@ -198,6 +186,39 @@ fn details_body(app: &LiveApp, t: &'static Tokens, size: SizeClass) -> El {
     )
 }
 
+// Why: a section's own view as the centre draws it: the same page the pane
+// lists, at the centre's size, held in the middle of the column so a page
+// with a measure does not hang off its leading edge.
+#[must_use]
+pub fn section_body(
+    t: &'static Tokens,
+    app: &LiveApp,
+    size: SizeClass,
+    view: DestinationView,
+) -> El {
+    let page = match view {
+        DestinationView::Drive => {
+            let mut layer = Vec::new();
+            let page = drive_ui::document_centre(app, t, size, &mut layer)
+                .unwrap_or_else(|| drive_ui::drive_list(app, t, size, &mut layer));
+            col().w_full().h_full().child(page).children(layer)
+        },
+        DestinationView::Brain => brain_body(app, t, size, (false, Place::Centre)),
+        DestinationView::Governance => governance_body(app, t, size, Place::Centre),
+        DestinationView::Inbox => notices_body(app, t, size, Place::Centre),
+    };
+    row()
+        .key("section-page")
+        .role("region")
+        .label(view.name_in(app.locale))
+        .w_full()
+        .h_full()
+        .min_h(t.layout.space.none)
+        .child(el().grow(1.0))
+        .child(page)
+        .child(el().grow(1.0))
+}
+
 // Why: the body for the subject the pane shows; an empty pane draws its own
 // line, so no subject draws nothing.
 #[must_use]
@@ -206,14 +227,21 @@ pub fn pane_body(t: &'static Tokens, app: &LiveApp, size: SizeClass, layer: &mut
         return col();
     };
     match subject {
-        WorkSubject::Destination(DestinationView::Drive) => drive_list(app, t, size),
-        WorkSubject::Destination(DestinationView::Brain) => brain_body(app, t, size, false),
-        WorkSubject::Fact { .. } => brain_body(app, t, size, true),
-        WorkSubject::Destination(DestinationView::Governance) => governance_body(app, t, size),
+        WorkSubject::Destination(DestinationView::Drive) => {
+            drive_ui::drive_list(app, t, size, layer)
+        },
+        WorkSubject::Destination(DestinationView::Brain) => {
+            brain_body(app, t, size, (false, Place::Pane))
+        },
+        WorkSubject::Fact { .. } => brain_body(app, t, size, (true, Place::Pane)),
+        WorkSubject::Destination(DestinationView::Governance) => {
+            governance_body(app, t, size, Place::Pane)
+        },
         WorkSubject::Decision { id, .. } => decision_body(app, t, id, size),
-        WorkSubject::Destination(DestinationView::Inbox) => notices_body(app, t, size),
+        WorkSubject::Destination(DestinationView::Inbox) => notices_body(app, t, size, Place::Pane),
         WorkSubject::Notice { id, .. } => notice_body(app, t, id, size),
-        WorkSubject::Document { id, .. } => document_body(app, t, id, size),
+        WorkSubject::Document { id, .. } => drive_ui::document_body(app, t, (id, size), layer),
+        WorkSubject::DocumentSide { id, .. } => drive_ui::document_side(app, t, (id, size)),
         WorkSubject::Artifact { id, .. } => artifact_body(app, t, id, size, layer),
         WorkSubject::Change { .. } => super::super::edits::view::page(app, t, size)
             .unwrap_or_else(|| nothing(t, "work-change-none", strings::NO_CHANGE)),

@@ -320,6 +320,10 @@ pub(crate) fn facts() -> Vec<FactRow> {
         status: "Confirmed".to_owned(),
         pinned,
         when: when(ago),
+        topics: Vec::new(),
+        source_key: None,
+        can_confirm: false,
+        can_remove: true,
     };
     vec![
         f(

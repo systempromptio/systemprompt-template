@@ -5,10 +5,15 @@
 //! page's layer in its centre, the working pane's layer in its trail):
 //!
 //! the sidebar (the open sessions at its head, Home, the project's sessions,
-//! the destinations and the account), the conversation always in the centre
-//! (the open session's transcript over the docked composer, the empty session's
-//! centred composer, or Home), and the working pane on the right, as the fit
-//! shares out the window's width.
+//! the destinations and the account), the centre (the open session's
+//! transcript over the docked composer, the empty session's centred composer,
+//! Home, or the section in hand as its own view), and the working pane on the
+//! right, as the fit shares out the window's width.
+//!
+//! A section in hand puts its switch in the header's centre zone: its own view
+//! in the centre with a row's detail in the pane, or the conversation in the
+//! centre with the section in the pane. The session's header then sits over
+//! the reading column instead of in the row.
 //!
 //! Settings is a whole page beside the sidebar. At Compact the sidebar is a
 //! drawer and the pane a pushed page over the conversation.
@@ -144,6 +149,13 @@ fn centre(
             whole: true,
         };
     }
+    if let Page::Section(view) = &app.page {
+        return Centre {
+            main: work::view::section_body(t, app, size, *view),
+            composer: None,
+            whole: true,
+        };
+    }
     if app.page == Page::Home {
         let page = HomeParts {
             search: None,
@@ -254,6 +266,14 @@ pub(super) fn parts(
     } else {
         extended_header(app, t, size, layer)
     };
+    // Why: the switch takes the header's centre zone, so the session's
+    // header moves to the head of the reading column under it.
+    let switch = super::layers::centre(app);
+    let (head, reading_head) = if switch.is_some() {
+        (None, head)
+    } else {
+        (head, None)
+    };
     let status = shell.status;
     let width = shell.width;
     let caption_trailing = shell.caption_trailing;
@@ -269,7 +289,7 @@ pub(super) fn parts(
         status: &status,
         header: head,
         menu: lead.as_ref(),
-        centre: None,
+        centre: switch,
         pane: super::layers::pane(app, t, size),
         fit: (!compact).then(|| bar_fit(fit, !pane_beside)),
         drag: app.work.columns,
@@ -280,6 +300,7 @@ pub(super) fn parts(
     let mut parts = FrameParts::new(top, drawn, main);
     parts.composer = composer;
     parts.full_page = whole;
+    parts.head = reading_head;
     parts.pane = pane_beside.then(|| work::view::pane(t, app, size, layer));
     parts.fit = fit;
     parts.columns = app.work.columns;

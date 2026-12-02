@@ -4,7 +4,7 @@
 use chrono::{DateTime, Local, Utc};
 use systemprompt_harness::client::screen::brain::Load;
 use systemprompt_models::brain::{
-    BrainFact, BrainProposal, FactRevision, FactSource, ProposalKind,
+    BrainFact, BrainProposal, FactRevision, FactSource, FactStatus, ProposalKind,
 };
 use systemprompt_ui_views::brain::{
     FactBody, FactOrigin, FactRow, MemoryProposal, TimelineLine, origin_words,
@@ -44,6 +44,26 @@ pub(super) fn fact_row(fact: &BrainFact, now: DateTime<Utc>) -> FactRow {
         status: fact.status.as_str().to_owned(),
         pinned: fact.pinned,
         when: when(fact.observed_at, now),
+        topics: fact.topics.iter().map(ToString::to_string).collect(),
+        source_key: source_key(&fact.source),
+        can_confirm: !fact.status.is_terminal() && fact.status != FactStatus::Confirmed,
+        can_remove: !fact.status.is_terminal(),
+    }
+}
+
+// Why: facts drawn from one document, session or run are tied in the graph;
+// a fact entered by hand, from another system or summed across sessions
+// shares its source with none in particular.
+fn source_key(source: &FactSource) -> Option<String> {
+    match source {
+        FactSource::Document { document_id, .. } | FactSource::Comment { document_id, .. } => {
+            Some(format!("document:{document_id}"))
+        },
+        FactSource::Session { session_id, .. } => Some(format!("session:{session_id}")),
+        FactSource::Run { run_id } => Some(format!("run:{run_id}")),
+        FactSource::EnteredBy { .. }
+        | FactSource::External { .. }
+        | FactSource::Aggregate { .. } => None,
     }
 }
 

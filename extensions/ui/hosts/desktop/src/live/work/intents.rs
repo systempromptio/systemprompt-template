@@ -11,7 +11,7 @@ use systemprompt_ui_views::transcript::RowRef;
 
 use super::super::destinations::drive::{DriveEffect, OpenDocument};
 use super::super::destinations::{brain, drive, governance, notifications};
-use super::super::{Effect, LiveApp};
+use super::super::{Effect, LiveApp, Page};
 use super::state::{ProposalsLoad, pane_width, sidebar_width};
 use super::{WorkEffect, follow};
 
@@ -19,7 +19,7 @@ fn save(app: &mut LiveApp) {
     app.push(Effect::SavePrefs(app.prefs()));
 }
 
-fn set_pane(app: &mut LiveApp, open: bool) {
+pub(super) fn set_pane(app: &mut LiveApp, open: bool) {
     app.work.side.open = open;
     if open {
         app.work.last_opened = Side::Pane;
@@ -27,9 +27,9 @@ fn set_pane(app: &mut LiveApp, open: bool) {
     save(app);
 }
 
-// Why: a destination's list is drawn in the pane and the centre stays the
-// conversation, so showing it only starts its reads.
-fn read_destination(app: &mut LiveApp, view: DestinationView) {
+// Why: a section is drawn from what its own state holds, in the centre or
+// in the pane, so showing it only starts its reads.
+pub(super) fn read_destination(app: &mut LiveApp, view: DestinationView) {
     match view {
         DestinationView::Inbox => notifications::read(app),
         DestinationView::Drive => drive::read(app),
@@ -49,7 +49,8 @@ fn open_document(app: &mut LiveApp, id: &str, title: &str) {
             name: title.to_owned(),
             read: None,
         });
-        app.push(Effect::Drive(DriveEffect::Preview(id)));
+        app.push(Effect::Drive(DriveEffect::Preview(id.clone())));
+        super::super::drive::ui::opened(app, &id, title);
         app.rebuild_drive();
     }
 }
@@ -68,7 +69,7 @@ fn arrive(app: &mut LiveApp) {
         return;
     };
     match subject {
-        WorkSubject::Document { id, title } => {
+        WorkSubject::Document { id, title } | WorkSubject::DocumentSide { id, title } => {
             open_document(app, &id, &title);
             load_proposals(app, &id);
         },
@@ -125,6 +126,23 @@ pub fn work(app: &mut LiveApp, intent: WorkIntent) {
         WorkIntent::ResizePane(width) => {
             app.work.side.width = pane_width(width);
             save(app);
+        },
+        // Why: while a section holds the centre, another section asked for
+        // from the pane takes the centre too, never the pane beside it.
+        WorkIntent::Open(WorkSubject::Destination(view))
+            if matches!(app.page, Page::Section(_)) =>
+        {
+            super::open_destination(app, view);
+            return;
+        },
+        // Why: while the Drive holds the centre its document opens there,
+        // and the pane keeps only that document's drawer.
+        WorkIntent::Open(WorkSubject::Document { id, title })
+            if app.page == Page::Section(DestinationView::Drive) =>
+        {
+            open_document(app, &id, &title);
+            load_proposals(app, &id);
+            super::centre::settle_side(app);
         },
         WorkIntent::Open(subject) => open(app, subject),
         WorkIntent::Back => {

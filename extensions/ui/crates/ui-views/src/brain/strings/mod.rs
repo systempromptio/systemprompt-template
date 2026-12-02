@@ -11,8 +11,8 @@ mod say;
 
 pub use say::origin;
 pub(crate) use say::{
-    decided, deciding, decision, description, fact_meta, failure, from, invalid_search, named,
-    next, pending, saved, timeline_label,
+    decided, deciding, decision, description, fact_meta, failure, from, invalid_search, layout,
+    named, next, pending, saved, timeline_label,
 };
 
 systemprompt_ui_components::catalogue_keys! {
@@ -103,6 +103,30 @@ systemprompt_ui_components::catalogue_keys! {
         CmdReload,
         CmdOpenInstance,
         CmdAsk,
+        OpenFact,
+        Confirm,
+        Confirming,
+        Remove,
+        Removing,
+        RemoveAsk,
+        Keep,
+        Pin,
+        Unpin,
+        ChangeRefusedTitle,
+        NextChangeRefused,
+        View,
+        Cards,
+        Graph,
+        GraphLabel,
+        GraphHint,
+        CmdConfirm,
+        CmdPin,
+        CmdRemove,
+        CmdRemoveYes,
+        CmdKeep,
+        CmdShowCards,
+        CmdShowGraph,
+        CmdClearGraph,
     }
 }
 

@@ -1,8 +1,8 @@
 //! The working pane: opening a document binds the session to it and follows
-//! its live channel, going back to a destination's list unbinds, closing
-//! stops following, the toggles record which side opened last, a window
-//! file from before the pane opens it from the details panel's flag, and a
-//! switch of session moves the binding to the new one.
+//! its live channel, going back to a destination's list rebinds to the
+//! section, closing stops following, the toggles record which side opened last,
+//! a window file from before the pane opens it from the details panel's flag,
+//! and a switch of session moves the binding to the new one.
 
 use systemprompt_device::view::AccountStatus;
 use systemprompt_models::work::WorkContext;
@@ -41,6 +41,16 @@ fn binds_document(effects: &[Effect], to: &str) -> bool {
     })
 }
 
+fn binds_section(effects: &[Effect], to: &str) -> bool {
+    effects.iter().any(|e| {
+        matches!(
+            e,
+            Effect::Work(WorkEffect::BindWork { context: Some(WorkContext::Section { key, .. }), .. })
+                if key == to
+        )
+    })
+}
+
 fn unbinds(effects: &[Effect]) -> bool {
     effects
         .iter()
@@ -73,22 +83,18 @@ fn opening_a_document_binds_the_session_and_watches_it() {
 }
 
 #[test]
-fn going_back_to_a_destination_list_unbinds() {
+fn going_back_to_a_destination_list_rebinds_to_the_section() {
     let mut app = open_session();
     work(
         &mut app,
         WorkIntent::Open(WorkSubject::Destination(DestinationView::Drive)),
     );
-    assert!(
-        !app.take_effects()
-            .iter()
-            .any(|e| matches!(e, Effect::Work(WorkEffect::BindWork { .. })))
-    );
+    assert!(binds_section(&app.take_effects(), "drive"));
     work(&mut app, WorkIntent::Open(document()));
     app.take_effects();
     work(&mut app, WorkIntent::Back);
     let effects = app.take_effects();
-    assert!(unbinds(&effects));
+    assert!(binds_section(&effects, "drive") && !unbinds(&effects));
     assert!(
         effects
             .iter()

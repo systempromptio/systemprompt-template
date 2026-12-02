@@ -36,7 +36,7 @@ pub use fit::{
     CHAT_MIN, Fit, HAIRLINE, PANE_MAX, PANE_MIN, SIDEBAR_MAX, SIDEBAR_MIN, Shown, SideWant, fit,
     pane_max,
 };
-pub use model::{DestinationView, WorkPane, WorkSubject};
+pub use model::{DestinationView, Place, SectionFocus, SectionMode, WorkPane, WorkSubject};
 pub use pane::{
     PANE_DESTINATIONS, ask_control, back_control, close_control, close_control_in, forward_control,
     work_pane, work_pane_offering,

@@ -1,8 +1,8 @@
 //! The open sessions: a session opened joins them and is the page, a
 //! started session joins them, closing the one in view moves to its
 //! neighbour or Home, Ctrl+Tab steps and wraps, and they survive a
-//! relaunch. Each optional destination has its chord, which opens it in the
-//! working pane beside the session in view.
+//! relaunch. Each optional destination has its chord, which opens it as its
+//! own view in the centre and keeps the session for the switch.
 
 use systemprompt_device::view::AccountStatus;
 use systemprompt_engine::store::SessionId;
@@ -74,21 +74,25 @@ fn no_chord_targets_a_destination_that_does_not_exist() {
 }
 
 #[test]
-fn the_inbox_chord_opens_the_inbox_beside_the_open_session() {
+fn the_inbox_chord_opens_the_inbox_in_the_centre_and_keeps_the_session() {
     let mut app = with_inbox();
     open(&mut app, 1);
     for intent in chorded("Mod+Shift+I") {
         intents::frame(&mut app, intent);
     }
     assert!(notifications::is_open(&app));
-    assert_eq!(app.page, Page::Session);
+    assert_eq!(
+        app.page,
+        Page::Section(systemprompt_ui_views::frame::work::DestinationView::Inbox)
+    );
     assert_eq!(app.current(), Some(&session(1)));
 }
 
-// Why: the session stays the one in view while a destination shows, so its
-// row in the sidebar stays selected beside the destination's.
+// Why: the sidebar marks what the centre shows: the destination while its
+// own view is there, and the session again, beside the destination, once
+// the switch puts the conversation back.
 #[test]
-fn the_session_stays_selected_while_a_destination_shows() {
+fn the_sidebar_marks_the_destination_then_the_session_beside_it() {
     let mut app = with_inbox();
     open(&mut app, 1);
     assert!(!app.destinations().iter().any(|d| d.selected));
@@ -97,6 +101,17 @@ fn the_session_stays_selected_while_a_destination_shows() {
         FrameIntent::OpenDestination(notifications::ID.to_owned()),
     );
     assert_eq!(app.current(), Some(&session(1)));
+    assert!(
+        app.destinations()
+            .iter()
+            .any(|d| d.id == notifications::ID && d.selected)
+    );
+    assert!(!app.open_sessions(None).iter().any(|o| o.selected));
+    super::super::work::show_section(
+        &mut app,
+        systemprompt_ui_views::frame::work::DestinationView::Inbox,
+        systemprompt_ui_views::frame::work::SectionMode::Chat,
+    );
     assert!(
         app.destinations()
             .iter()

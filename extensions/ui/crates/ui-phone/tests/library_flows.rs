@@ -97,11 +97,20 @@ fn instance_builder() -> systemprompt_scripted_instance::ScriptedInstanceBuilder
         .phone_document(DocumentScript::new(detail(BUDGET, "Budget", 2)))
 }
 
+// Why: a page or a row slides in; a tap lands only once it has come to rest.
+fn rest(rt: &mut Runtime<PhoneState>) {
+    for _ in 0..120 {
+        rt.frame(1.0 / 60.0);
+    }
+}
+
 #[expect(
     clippy::future_not_send,
     reason = "the test drives its runtime on one thread"
 )]
-async fn library(instance: &ScriptedInstance) -> (Runtime<PhoneState>, std::sync::Arc<MemoryPlatform>) {
+async fn library(
+    instance: &ScriptedInstance,
+) -> (Runtime<PhoneState>, std::sync::Arc<MemoryPlatform>) {
     let (mut rt, platform) = phone(instance);
     sign_in(&mut rt, &platform, instance).await;
     rt.update(|s, _| s.go(Destination::Documents));
@@ -111,14 +120,19 @@ async fn library(instance: &ScriptedInstance) -> (Runtime<PhoneState>, std::sync
         s.library.load == Load::Ready && s.library.documents.len() == 2
     })
     .await;
+    rest(&mut rt);
     (rt, platform)
 }
 
 #[tokio::test(flavor = "multi_thread")]
 async fn the_library_lists_searches_opens_reads_and_replies() {
-    let instance = instance_builder().start().await.expect("the instance starts");
-    let (mut rt, _platform) = library(&instance).await;
+    let instance = instance_builder()
+        .start()
+        .await
+        .expect("the instance starts");
+    let (mut rt, _platform) = Box::pin(library(&instance)).await;
     assert_eq!(rt.state.library.folders.len(), 1);
+    assert!(rt.find("upload-not-offered").is_some());
     assert!(
         rt.state
             .library
@@ -132,12 +146,17 @@ async fn the_library_lists_searches_opens_reads_and_replies() {
         s.library.load == Load::Ready && s.library.documents.len() == 1
     })
     .await;
-    tap(&mut rt, &format!("doc-{ROADMAP}"));
+    rest(&mut rt);
+    tap(&mut rt, &format!("library-doc-{ROADMAP}"));
     until(&mut rt, "the document read", |s| {
         matches!(&s.library.reader.body, ReaderBody::Text(lines) if lines.iter().any(|l| l == "First, the docs."))
             && s.library.reader.comments.comments.len() == 1
     })
     .await;
+    rest(&mut rt);
+    // Why: the middle of the three panes is the comments.
+    tap(&mut rt, "reader-panes");
+    rest(&mut rt);
     rt.update(|s, _| s.library.reader.reply = TextEdit::new("Agreed"));
     tap(&mut rt, "send-reply");
     until(&mut rt, "the reply taken", |s| {
@@ -158,8 +177,11 @@ async fn the_library_lists_searches_opens_reads_and_replies() {
 
 #[tokio::test(flavor = "multi_thread")]
 async fn a_refresh_that_fails_puts_the_rows_back() {
-    let instance = instance_builder().start().await.expect("the instance starts");
-    let (mut rt, _platform) = library(&instance).await;
+    let instance = instance_builder()
+        .start()
+        .await
+        .expect("the instance starts");
+    let (mut rt, _platform) = Box::pin(library(&instance)).await;
     assert!(rt.state.notice.is_none());
     instance.shutdown().await.expect("the instance stops");
     tap(&mut rt, "library-refresh");

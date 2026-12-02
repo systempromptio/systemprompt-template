@@ -50,6 +50,28 @@ pub(super) fn drawer<S: DrawerTabsHost + 'static>(
         .build::<S>(t, parts.drawer, layer)
 }
 
+pub(super) fn side<S: 'static>(
+    t: &Tokens,
+    doc: &WorkspaceDocument,
+    parts: WorkspaceParts<'_>,
+    host: WorkspaceHost<S>,
+) -> El {
+    let cx = (parts.size, doc.locale);
+    col()
+        .key("workspace-side")
+        .role("region")
+        .label(doc.name.clone())
+        .w_full()
+        .grow(1.0)
+        .min_h(t.layout.space.none)
+        .scroll(ScrollSpec::default())
+        .px(t.layout.space.md)
+        .gap(t.layout.space.md)
+        .child(details(t, doc, cx))
+        .child(comments(t, doc, parts, host))
+        .child(history(t, doc, cx))
+}
+
 fn details(t: &Tokens, doc: &WorkspaceDocument, (size, locale): (SizeClass, Locale)) -> El {
     section(t, "workspace-details", W::Details.text(locale), size).children(
         doc.facts

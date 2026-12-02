@@ -69,6 +69,8 @@ pub enum Effect {
     // file upload with its progress.
     DriveAction(super::drive::actions::DriveRequest),
     DriveUpload(super::drive::actions::DriveUploadJob),
+    // Why: the Drive views' watch timer and upload file dialog.
+    DriveUi(super::drive::ui::DriveUiEffect),
     // Why: the open session's changed files, revert, restore and rename.
     Edits(EditsEffect),
     // Why: the composer's files, paste and lists.
@@ -171,6 +173,7 @@ pub enum Event {
     Work(WorkEvent),
     Platform(super::platform_requests::PlatformEvent),
     DriveAction(super::drive::actions::DriveAnswer),
+    DriveUi(super::drive::ui::DriveUiEvent),
     Edits(EditsEvent),
     Publishing(PublishingEvent),
     Composer(ComposerEvent),

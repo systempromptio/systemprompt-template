@@ -21,6 +21,7 @@ use super::push::{action_failed, push_banner};
 use super::row::notice_row;
 use super::strings::{self, NoticeWords as W, word};
 use super::{Dispatch, InboxModel, NotificationIntent};
+use crate::frame::work::Place;
 use crate::governance::{
     Failure, PageLoad, failed_in, icon_hit, icon_size, muted_line, refused_in, skeleton_rows_in,
     stale_line_in, touch_height, two_line_height,
@@ -240,6 +241,10 @@ pub fn inbox<S: 'static>(t: &Tokens, model: &InboxModel, size: SizeClass, send: 
             .child(stale_line_in(t, "inbox-stale", (*since, cause), size, l))
             .children(content(t, model, size, send)),
     };
+    let gutter = match model.place {
+        Place::Centre if !size.is_compact() => s.lg,
+        Place::Centre | Place::Pane => s.none,
+    };
     // Why: the page is drawn unfilled so it sits on the pane's material, and
     // may shrink to the pane's narrowest width.
     col()
@@ -247,6 +252,7 @@ pub fn inbox<S: 'static>(t: &Tokens, model: &InboxModel, size: SizeClass, send: 
         .w_full()
         .min_w(s.none)
         .h_full()
+        .px(gutter)
         .py(s.lg)
         .child(crate::look::column("inbox-column", body))
 }

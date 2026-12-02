@@ -108,5 +108,33 @@ pub(super) const fn text(key: BrainWords) -> &'static str {
         BrainWords::CmdReload => "De Brain opnieuw laden",
         BrainWords::CmdOpenInstance => "De instellingen van de instantie openen",
         BrainWords::CmdAsk => "Toegang tot de Brain vragen",
+        BrainWords::OpenFact => "Het feit openen",
+        BrainWords::Confirm => "Bevestigen",
+        BrainWords::Confirming => "Wordt bevestigd",
+        BrainWords::Remove => "Verwijderen",
+        BrainWords::Removing => "Wordt verwijderd",
+        BrainWords::RemoveAsk => {
+            "Dit feit uit de Brain verwijderen? Het wordt niet meer opgehaald."
+        },
+        BrainWords::Keep => "Behouden",
+        BrainWords::Pin => "Vastmaken",
+        BrainWords::Unpin => "Losmaken",
+        BrainWords::ChangeRefusedTitle => "Wijziging geweigerd",
+        BrainWords::NextChangeRefused => "Het feit is ongewijzigd; probeer het opnieuw.",
+        BrainWords::View => "Weergave",
+        BrainWords::Cards => "Kaarten",
+        BrainWords::Graph => "Graaf",
+        BrainWords::GraphLabel => "Kennisgraaf",
+        BrainWords::GraphHint => {
+            "Feiten staan rond hun onderwerp; lijnen verbinden ze met hun thema's en een stippellijn verbindt feiten uit dezelfde bron."
+        },
+        BrainWords::CmdConfirm => "Dit feit bevestigen",
+        BrainWords::CmdPin => "Dit feit vastmaken of losmaken",
+        BrainWords::CmdRemove => "Dit feit verwijderen",
+        BrainWords::CmdRemoveYes => "Het feit dat erom vraagt verwijderen",
+        BrainWords::CmdKeep => "Het feit behouden",
+        BrainWords::CmdShowCards => "De Brain als kaarten tonen",
+        BrainWords::CmdShowGraph => "De Brain als graaf tonen",
+        BrainWords::CmdClearGraph => "De selectie in de graaf wissen",
     }
 }

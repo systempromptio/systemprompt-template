@@ -114,8 +114,7 @@ fn edit_receipt(app: &mut LiveApp, part: &Part) {
     }
     read_drive(app);
     let document = receipt.document_id().to_string();
-    let showing = matches!(app.work.pane.current(), Some(WorkSubject::Document { id, .. }) if *id == document);
-    if showing && app.work.side.open {
+    if super::centre::in_view(app).as_deref() == Some(document.as_str()) {
         load_proposals(app, &document);
         if receipt.proposal_id().is_none() {
             reload_preview(app, &document);
@@ -196,11 +195,9 @@ fn proposals_read(
 // Why: the person accepts an edit in the browser, so the shown document's
 // proposals are read again when the window comes back to the front.
 pub fn refresh_proposals(app: &mut LiveApp) {
-    let shown = match app.work.pane.current() {
-        Some(WorkSubject::Document { id, .. }) if app.work.side.open => id.clone(),
-        _ => return,
-    };
-    load_proposals(app, &shown);
+    if let Some(shown) = super::centre::in_view(app) {
+        load_proposals(app, &shown);
+    }
 }
 
 fn live(app: &mut LiveApp, event: &DocumentLiveEvent) {
@@ -217,6 +214,7 @@ fn live(app: &mut LiveApp, event: &DocumentLiveEvent) {
         reload_preview(app, &document);
     }
     load_proposals(app, &document);
+    super::super::drive::ui::hinted(app);
 }
 
 pub fn work_event(app: &mut LiveApp, event: WorkEvent) {

@@ -256,7 +256,7 @@ fn a_document_opens_reads_and_replies() {
     let mut state = phone();
     listed(&mut state);
     let mut rt = run(state);
-    tap(&mut rt, "doc-d1");
+    tap(&mut rt, "library-doc-d1");
     settle(&mut rt);
     assert_eq!(
         rt.state.routes.top(),

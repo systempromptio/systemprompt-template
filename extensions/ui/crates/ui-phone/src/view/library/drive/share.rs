@@ -1,7 +1,7 @@
 //! The reader's share pane, read only: the owner, your access, who else
 //! may see the document and from which folder, and the internal link to copy.
 
-use systemprompt_models::documents::client::DriveGrant;
+use systemprompt_models::documents::client::{DriveAccess, DriveGrant};
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps};
 use systemprompt_ui_components::grouped::{self, GroupedCard, GroupedRow};
 use systemprompt_ui_components::notice::{Callout, CalloutTone, InlineNotice};
@@ -57,35 +57,7 @@ pub(super) fn pane(c: &Ctx<'_>, s: &PhoneState) -> Vec<El> {
                 .size_class(c.size)
                 .build(c.t),
         ),
-        (Load::Ready, Some(access)) => {
-            let rows = [
-                GroupedRow::new("share-owner", word(s, W::Owner))
-                    .meta(access.owner.clone())
-                    .label(format!("{}, {}", word(s, W::Owner), access.owner))
-                    .build(c.t),
-                GroupedRow::new("share-mine", word(s, W::YourAccess))
-                    .meta(level(s, &access.my_access))
-                    .label(format!(
-                        "{}, {}",
-                        word(s, W::YourAccess),
-                        level(s, &access.my_access)
-                    ))
-                    .build(c.t),
-            ]
-            .into_iter()
-            .chain(
-                access
-                    .grants
-                    .iter()
-                    .chain(&access.inherited)
-                    .map(|g| grant_row(c, s, g)),
-            );
-            out.push(
-                GroupedCard::new("share-rows", grouped::inset(c.t, None))
-                    .rows(rows)
-                    .build(c.t),
-            );
-        },
+        (Load::Ready, Some(access)) => out.push(access_card(c, s, access)),
         _ => out.push(status(
             c,
             "share-loading",
@@ -97,10 +69,17 @@ pub(super) fn pane(c: &Ctx<'_>, s: &PhoneState) -> Vec<El> {
             .size(control(c.size))
             .kind(ButtonKind::Secondary)
             .glyph(&COPY)
-            .disabled(reader.id.is_none())
+            .disabled(reader.id.is_none() || !s.library_offers_all())
             .view(c.t, PhoneState::library_copy),
         c,
     ));
+    if !s.library_offers_all() {
+        out.push(status(
+            c,
+            "link-not-offered",
+            super::not_offered(s).to_owned(),
+        ));
+    }
     if reader.copied {
         out.push(
             Callout::new(
@@ -114,4 +93,32 @@ pub(super) fn pane(c: &Ctx<'_>, s: &PhoneState) -> Vec<El> {
         );
     }
     out
+}
+
+fn access_card(c: &Ctx<'_>, s: &PhoneState, access: &DriveAccess) -> El {
+    let rows = [
+        GroupedRow::new("share-owner", word(s, W::Owner))
+            .meta(access.owner.clone())
+            .label(format!("{}, {}", word(s, W::Owner), access.owner))
+            .build(c.t),
+        GroupedRow::new("share-mine", word(s, W::YourAccess))
+            .meta(level(s, &access.my_access))
+            .label(format!(
+                "{}, {}",
+                word(s, W::YourAccess),
+                level(s, &access.my_access)
+            ))
+            .build(c.t),
+    ]
+    .into_iter()
+    .chain(
+        access
+            .grants
+            .iter()
+            .chain(&access.inherited)
+            .map(|g| grant_row(c, s, g)),
+    );
+    GroupedCard::new("share-rows", grouped::inset(c.t, None))
+        .rows(rows)
+        .build(c.t)
 }

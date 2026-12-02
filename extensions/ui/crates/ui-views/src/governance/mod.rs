@@ -9,6 +9,7 @@
 //! never an error dump.
 
 mod bindings;
+mod centre;
 mod detail;
 mod line;
 #[cfg(test)]
@@ -19,11 +20,12 @@ mod states;
 mod strings;
 
 pub use bindings::{governance_bindings, governance_bindings_in};
+pub use centre::{DECISION_SEARCH_KEY, DECISIONS_TABLE_KEY, governance_centre};
 pub use detail::{GOVERNANCE_KEY, detail};
 pub use line::{LIVE_LINE_KEY, line_label, live_line};
 pub use model::{
-    AppliedRule, GovernanceDetail, GovernorDecision, LastDecision, LiveLine, PolicyRefusal,
-    PolicySource,
+    AppliedRule, DecisionFilter, DecisionsWide, GovernanceDetail, GovernorDecision, LastDecision,
+    LiveLine, PolicyRefusal, PolicySource,
 };
 pub use rows::{action_chip, action_tone};
 pub use states::{
@@ -34,6 +36,7 @@ pub(crate) use strings::ask_access;
 pub use strings::{ASK_ACCESS, action_word, ago_in, ago_words, source as source_words};
 
 use systemprompt_screens::governance::Fix;
+use systemprompt_ui_components::theme::rune::TextEdit;
 
 use crate::transcript::RowRef;
 
@@ -47,7 +50,28 @@ pub enum GovernanceIntent {
     OpenDecision(RowRef),
     OpenRules,
     RetryLoad,
+    SearchDecisions,
+    ClearDecisionSearch,
+    ShowAllDecisions,
+    ShowAllowed,
+    ShowDenied,
+    ShowThisSession,
 }
 
 /// How a governance view hands an intent to the host's state.
 pub type Dispatch<S> = fn(&mut S, GovernanceIntent);
+
+/// The host's lens onto the search field's text and its intent handler.
+#[derive(Debug)]
+pub struct GovernanceHost<S> {
+    pub search: fn(&mut S) -> &mut TextEdit,
+    pub send: Dispatch<S>,
+}
+
+impl<S> Clone for GovernanceHost<S> {
+    fn clone(&self) -> Self {
+        *self
+    }
+}
+
+impl<S> Copy for GovernanceHost<S> {}

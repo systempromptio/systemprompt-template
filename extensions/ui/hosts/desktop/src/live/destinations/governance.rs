@@ -22,16 +22,19 @@ use systemprompt_harness::client::screen::governance::{
     self as screen, DecisionRecord, InstanceName, RuleLayer, SyncLine, ago, session_governance,
 };
 use systemprompt_ui_views::components::glyphs as kit_glyphs;
+use systemprompt_ui_views::components::theme::rune::TextEdit;
 use systemprompt_ui_views::frame::Destination;
 use systemprompt_ui_views::frame::work::DestinationView;
 use systemprompt_ui_views::governance::{
-    AppliedRule, GovernanceDetail, LastDecision, LiveLine, PageLoad, PolicySource,
+    AppliedRule, DecisionFilter, DecisionsWide, GovernanceDetail, LastDecision, LiveLine, PageLoad,
+    PolicySource,
 };
 use systemprompt_ui_views::transcript::RowRef;
 
 use super::super::{LiveApp, work};
 pub use super::governance_intents::{follow_decided, intent, merged, read, run, show_decision};
 use super::governance_list::listed;
+pub use super::governance_list::narrow;
 
 pub const ID: &str = "governance";
 const LABEL: &str = "Governance";
@@ -86,6 +89,11 @@ pub struct GovernanceState {
     // Why: the tool calls already seen decided, so a call is read for once
     // however many updates its part streams afterwards.
     pub decided_calls: HashSet<String>,
+    // Why: the centre's table: what its search field holds, the search in
+    // force and which decisions it lists.
+    pub search: TextEdit,
+    pub query: String,
+    pub filter: DecisionFilter,
 }
 
 pub(super) const fn source(from: screen::PolicySource) -> PolicySource {
@@ -160,6 +168,7 @@ impl GovernanceState {
             // Why: the instance offers no route to ask for access, so a
             // denial draws no Ask for access button (N13).
             ask: false,
+            wide: DecisionsWide::default(),
         };
         let Some(read) = &self.read else {
             return detail;

@@ -50,7 +50,10 @@ fn the_pane_s_entries_are_listed_while_it_holds_a_subject_and_move_it() {
     palette::run(&mut app, "ToggleInspector");
     assert!(app.work.side.open);
     app.on(Event::Enabled(Some(vec![notifications::ID.to_owned()])));
-    palette::run(&mut app, &format!("OpenDestination:{}", notifications::ID));
+    super::super::work::open_in_pane(
+        &mut app,
+        systemprompt_ui_views::frame::work::DestinationView::Inbox,
+    );
     assert!(notifications::is_open(&app));
     for id in ["Work:Back", "Work:Forward", "Work:Close"] {
         assert!(ids(&app).iter().any(|l| l == id), "{id} is not listed");

@@ -14,37 +14,48 @@
 //! sends only the difference, so a press, an arrival and a switch of session
 //! all go through the same rule.
 //!
-//! Inbox, Drive, Brain and Governance open here, never in the centre: a
-//! destination's list is a [`WorkSubject::Destination`], and a row opened
-//! from it pushes its detail on the pane's history.
+//! A section (Inbox, Drive, Brain, Governance) opens in the centre as its
+//! own view ([`Page::Section`]), with the detail of a row opened from it in
+//! the pane. The switch at the head of the centre swaps the two: the
+//! conversation takes the centre and the section's list, a
+//! [`WorkSubject::Destination`], moves to the pane beside it. [`focus`]
+//! reads which of the two the window shows from the page and the pane, so
+//! nothing else holds it.
 
+pub mod centre;
 pub mod convert;
 pub mod details;
 pub mod effects;
 pub mod forms;
 pub mod intents;
 pub mod reduce;
+mod section;
 pub mod state;
 pub mod strings;
 pub mod view;
 
-use systemprompt_ui_views::frame::work::{DestinationView, WorkIntent, WorkSubject};
+use systemprompt_ui_views::frame::work::{
+    DestinationView, SectionFocus, SectionMode, WorkIntent, WorkSubject,
+};
 
 pub use effects::{WorkEffect, WorkEvent};
 pub use forms::artifact;
 pub use intents::work;
 pub use reduce::{on_change, work_event};
+pub use section::show_section;
 pub use state::{Bound, WorkRestore, WorkState};
 
 use super::destinations::{brain, drive, governance, notifications};
-use super::{Effect, LiveApp};
+use super::{Effect, LiveApp, Page};
 
 // Why: the document the pane shows is the one whose live channel is
 // followed, whether or not the conversation is bound to it.
 fn shown_document(app: &LiveApp) -> Option<String> {
     match app.work.pane.current() {
-        Some(WorkSubject::Document { id, .. }) => Some(id.clone()),
-        _ => None,
+        Some(WorkSubject::Document { id, .. } | WorkSubject::DocumentSide { id, .. }) => {
+            Some(id.clone())
+        },
+        _ => centre::document(app).map(|open| open.id.to_string()),
     }
 }
 
@@ -130,7 +141,9 @@ pub fn follow(app: &mut LiveApp) {
 pub const fn destination_of(subject: &WorkSubject) -> Option<DestinationView> {
     match subject {
         WorkSubject::Destination(view) => Some(*view),
-        WorkSubject::Document { .. } => Some(DestinationView::Drive),
+        WorkSubject::Document { .. } | WorkSubject::DocumentSide { .. } => {
+            Some(DestinationView::Drive)
+        },
         WorkSubject::Fact { .. } => Some(DestinationView::Brain),
         WorkSubject::Decision { .. } => Some(DestinationView::Governance),
         WorkSubject::Notice { .. } => Some(DestinationView::Inbox),
@@ -140,9 +153,13 @@ pub const fn destination_of(subject: &WorkSubject) -> Option<DestinationView> {
     }
 }
 
-// Why: the destination the open pane shows, its list or a detail of it.
+// Why: the section the window shows: the one in the centre, else the one
+// the open pane shows, its list or a detail of it.
 #[must_use]
 pub fn shown_destination(app: &LiveApp) -> Option<DestinationView> {
+    if let Page::Section(view) = &app.page {
+        return Some(*view);
+    }
     if !app.work.side.open {
         return None;
     }
@@ -177,11 +194,39 @@ pub const fn id_of(view: DestinationView) -> &'static str {
     }
 }
 
-// Why: a destination the instance does not offer opens nothing; its press,
-// from whichever way it came, says why instead.
-pub fn open_destination(app: &mut LiveApp, view: DestinationView) {
+// Why: the section in hand and which face of it the centre shows: its own
+// view while it is the page, the conversation while a session is the page
+// and the pane beside it shows the section.
+#[must_use]
+pub fn focus(app: &LiveApp) -> Option<SectionFocus> {
+    match &app.page {
+        Page::Section(view) => Some(SectionFocus {
+            view: *view,
+            mode: SectionMode::Native,
+        }),
+        Page::Session => shown_destination(app).map(|view| SectionFocus {
+            view,
+            mode: SectionMode::Chat,
+        }),
+        Page::Home | Page::Destination(_) => None,
+    }
+}
+
+// Why: a pane tab moves the pane to another section and leaves the centre
+// as it is, so the conversation in view is now about that section. Refused
+// as any other press on a destination is.
+pub fn open_in_pane(app: &mut LiveApp, view: DestinationView) {
     if !super::destinations::refuse(app, view) {
         work(app, WorkIntent::Open(WorkSubject::Destination(view)));
+    }
+}
+
+// Why: a destination the instance does not offer opens nothing; its press,
+// from whichever way it came, says why instead. One it offers opens as its
+// own view in the centre.
+pub fn open_destination(app: &mut LiveApp, view: DestinationView) {
+    if !super::destinations::refuse(app, view) {
+        show_section(app, view, SectionMode::Native);
     }
 }
 

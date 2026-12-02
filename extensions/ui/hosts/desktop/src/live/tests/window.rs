@@ -91,6 +91,11 @@ fn inbox_beside() -> LiveApp {
         &mut app,
         systemprompt_ui_views::frame::FrameIntent::OpenDestination(notifications::ID.to_owned()),
     );
+    super::super::work::show_section(
+        &mut app,
+        systemprompt_ui_views::frame::work::DestinationView::Inbox,
+        systemprompt_ui_views::frame::work::SectionMode::Chat,
+    );
     app.take_effects();
     app
 }

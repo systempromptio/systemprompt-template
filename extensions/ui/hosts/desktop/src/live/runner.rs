@@ -124,6 +124,7 @@ impl ServiceLink {
             Effect::DriveAction(request) => {
                 self.spawn(super::drive::actions::answered(s.drive.clone(), request));
             },
+            Effect::DriveUi(effect) => super::drive::ui::run(self, effect),
             Effect::DriveUpload(job) => self.spawn(super::drive::actions::uploaded(
                 s.drive.clone(),
                 job,

@@ -52,6 +52,9 @@ pub(super) const fn text(key: WorkspaceWords) -> &'static str {
         WorkspaceWords::Unknown => {
             "Este tipo de archivo no se muestra aquí. Descárgalo para abrirlo."
         },
+        WorkspaceWords::Unviewable => {
+            "Este dispositivo no puede mostrar este archivo aquí. Descárgalo para abrirlo."
+        },
         WorkspaceWords::Empty => "Este documento está vacío.",
         WorkspaceWords::MarksHere => "Comentarios aquí: {{count}}",
         WorkspaceWords::Details => "Detalles",

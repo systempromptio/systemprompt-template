@@ -41,7 +41,7 @@ fn section(t: &Tokens, key: &str, title: &str, body: El) -> El {
         .child(body)
 }
 
-fn rules<S: 'static>(
+pub(super) fn rules<S: 'static>(
     t: &Tokens,
     model: &GovernanceDetail,
     size: SizeClass,

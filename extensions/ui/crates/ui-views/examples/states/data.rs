@@ -160,6 +160,7 @@ pub(crate) fn governance(load: PageLoad) -> GovernanceDetail {
     GovernanceDetail {
         admission: DestinationAdmission::Admitted,
         ask: true,
+        wide: systemprompt_ui_views::governance::DecisionsWide::default(),
         load,
         line: line(SyncLine::Synced {
             ago: Ago::Minutes(5),
@@ -205,6 +206,7 @@ pub(crate) fn inbox(load: PageLoad, session: &SessionId) -> InboxModel {
         subject,
     };
     InboxModel {
+        place: systemprompt_ui_views::frame::work::Place::Pane,
         load,
         notices: vec![
             n(

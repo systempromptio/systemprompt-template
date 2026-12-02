@@ -185,6 +185,10 @@ impl DriveActions {
 
     // Why: what `on_document` handed back: sharing, people, comments,
     // thumbnails and uploads.
+    #[expect(
+        clippy::too_many_lines,
+        reason = "one match over every answer, read top to bottom"
+    )]
     fn on_sharing(&mut self, answer: DriveAnswer) {
         match answer {
             DriveAnswer::PublicLinks { result, .. } => match result {
@@ -236,6 +240,15 @@ impl DriveActions {
             DriveAnswer::Replied { result, .. } => match result {
                 Ok(comment) => self.comments.push(*comment),
                 Err(problem) => self.fault(DriveVerb::Reply, problem),
+            },
+            DriveAnswer::Commented { result, .. } => match result {
+                Ok(comment) => self.comments.push(*comment),
+                Err(problem) => self.fault(DriveVerb::Comment, problem),
+            },
+            DriveAnswer::Shared { result, .. } => self.only_fault(DriveVerb::Share, result),
+            DriveAnswer::Revoked { grant, result, .. } => match result {
+                Ok(()) => self.grants.retain(|g| g.grant_id != grant),
+                Err(problem) => self.fault(DriveVerb::Revoke, problem),
             },
             DriveAnswer::Resolved {
                 ticket,

@@ -8,7 +8,8 @@ use systemprompt_ui_components::locale::{Catalogue, Locale};
 
 use super::strings::{WorkWords, english};
 
-/// A destination's own list, shown in the pane rather than the centre.
+/// A destination's own view: in the centre while it is the section in hand,
+/// or as a list in the pane beside the conversation about it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum DestinationView {
     Inbox,
@@ -38,6 +39,40 @@ impl DestinationView {
     }
 }
 
+/// Where a section's page is drawn: the narrow working pane beside a
+/// conversation, or the centre as the section in hand.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum Place {
+    #[default]
+    Pane,
+    Centre,
+}
+
+/// Which of a section's two faces the centre shows: its own view, or the
+/// conversation about it with its view moved to the pane.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SectionMode {
+    Native,
+    Chat,
+}
+
+impl SectionMode {
+    // Why: the word on the switch's conversation side, in the person's
+    // language; the other side is named by the section itself.
+    #[must_use]
+    pub fn chat_name_in(locale: Locale) -> &'static str {
+        WorkWords::Chat.text(locale)
+    }
+}
+
+/// The section in hand and the face of it the centre shows, which the
+/// switch at the head of the centre flips.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct SectionFocus {
+    pub view: DestinationView,
+    pub mode: SectionMode,
+}
+
 /// The subject in hand.
 ///
 /// Documents, facts, notices, decisions and artifacts are named by the id their
@@ -47,6 +82,9 @@ impl DestinationView {
 pub enum WorkSubject {
     Destination(DestinationView),
     Document { id: String, title: String },
+    // Why: a document's drawer (its details, comments, history and the
+    // changes proposed to it) while the document itself is in the centre.
+    DocumentSide { id: String, title: String },
     Fact { id: String, title: String },
     Notice { id: String, title: String },
     Decision { id: String, title: String },
@@ -67,6 +105,7 @@ impl WorkSubject {
         match self {
             Self::Destination(view) => view.name_in(locale),
             Self::Document { title, .. }
+            | Self::DocumentSide { title, .. }
             | Self::Fact { title, .. }
             | Self::Notice { title, .. }
             | Self::Decision { title, .. }
@@ -77,13 +116,16 @@ impl WorkSubject {
     }
 
     // Why: Whether the conversation binds to it: a single thing a message can be
-    // about. A destination's list, a session's change and its details are
-    // places to look, so they never bind.
+    // about, or a section as a whole (its list is in the pane only beside the
+    // conversation about it). A session's change and its details are places
+    // to look, so they never bind.
     #[must_use]
     pub const fn binds(&self) -> bool {
         matches!(
             self,
-            Self::Document { .. }
+            Self::Destination(_)
+                | Self::Document { .. }
+                | Self::DocumentSide { .. }
                 | Self::Fact { .. }
                 | Self::Notice { .. }
                 | Self::Decision { .. }
@@ -157,7 +199,8 @@ impl WorkPane {
     // takes that name.
     pub fn retitle(&mut self, document: &str, name: &str) {
         for subject in &mut self.stack {
-            if let WorkSubject::Document { id, title } = subject
+            if let WorkSubject::Document { id, title } | WorkSubject::DocumentSide { id, title } =
+                subject
                 && id == document
                 && title != name
             {

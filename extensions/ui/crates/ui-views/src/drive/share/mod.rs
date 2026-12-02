@@ -17,7 +17,7 @@ pub(crate) mod strings;
 mod transfer;
 
 pub use bindings::share_bindings;
-pub use card::{ShareCard, ShareCardHost, ShareCardIntent, ShareCardKind, share_card_bindings};
+pub use card::{ShareCard, ShareCardHost, ShareCardIntent, ShareCardKind};
 pub use model::{
     Grantee, LinkOpens, OwnerTransfer, PendingInvite, PublicLinkLine, Revoking, ShareLevel,
     ShareOffer, SharePanel,

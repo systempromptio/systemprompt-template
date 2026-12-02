@@ -9,6 +9,7 @@ use systemprompt_screens::sidebar::DayBucket;
 use systemprompt_screens::store::SessionId;
 use systemprompt_ui_components::locale::Locale;
 
+use crate::frame::work::Place;
 use crate::governance::PageLoad;
 use crate::transcript::RowRef;
 
@@ -92,6 +93,9 @@ pub struct InboxModel {
     pub push: Option<PushBanner>,
     pub opening: Option<NotificationOpening>,
     pub locale: Locale,
+    // Why: in the centre the page keeps a gutter of its own; the pane's
+    // frame gives it one.
+    pub place: Place,
 }
 
 impl InboxModel {

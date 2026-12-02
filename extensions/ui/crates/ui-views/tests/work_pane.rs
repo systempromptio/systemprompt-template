@@ -168,11 +168,18 @@ fn only_single_things_bind_the_conversation() {
             title: "Chart".to_owned(),
         },
     ];
-    let places = [
+    let sections = [
         WorkSubject::Destination(DestinationView::Inbox),
         WorkSubject::Destination(DestinationView::Drive),
         WorkSubject::Destination(DestinationView::Brain),
         WorkSubject::Destination(DestinationView::Governance),
+    ];
+    for subject in sections {
+        let mut pane = WorkPane::new();
+        pane.open(subject.clone());
+        assert_eq!(pane.bound(), Some(&subject), "a section binds as a whole");
+    }
+    let places = [
         WorkSubject::Change {
             session: id.clone(),
             path: "src/main.rs".to_owned(),
@@ -339,7 +346,6 @@ fn each_header_press_raises_its_intent() {
 #[test]
 fn ask_about_shows_only_for_a_binding_subject() {
     let places = [
-        WorkSubject::Destination(DestinationView::Drive),
         WorkSubject::Change {
             session: session(),
             path: "README.md".to_owned(),
@@ -356,6 +362,9 @@ fn ask_about_shows_only_for_a_binding_subject() {
         false,
     );
     assert!(has(&rt, "work-ask"));
+    let section = WorkSubject::Destination(DestinationView::Drive);
+    let rt = run(Host::new(BRAND, false, &[section]), pane_view, false);
+    assert!(has(&rt, "work-ask"), "a section's list binds the section");
 }
 
 #[test]
@@ -398,11 +407,21 @@ fn a_long_title_is_cut_at_the_end() {
 fn no_chip_while_nothing_is_bound() {
     for subjects in [
         vec![],
-        vec![WorkSubject::Destination(DestinationView::Inbox)],
+        vec![WorkSubject::SessionDetails { session: session() }],
     ] {
         let rt = run(Host::new(BRAND, false, &subjects), chip_view, false);
         assert!(has(&rt, "no-chip") && !has(&rt, "work-chip"));
     }
+}
+
+#[test]
+fn the_chip_names_the_section_the_conversation_is_about() {
+    let section = WorkSubject::Destination(DestinationView::Inbox);
+    let rt = run(Host::new(BRAND, false, &[section]), chip_view, false);
+    assert_eq!(
+        find(&rt, "work-chip-title").text.as_deref(),
+        Some(DestinationView::Inbox.name())
+    );
 }
 
 #[test]

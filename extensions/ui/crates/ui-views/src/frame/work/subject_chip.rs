@@ -30,7 +30,7 @@ pub fn subject_icon(subject: &WorkSubject) -> &'static Icon {
         WorkSubject::Destination(DestinationView::Governance) | WorkSubject::Decision { .. } => {
             &glyphs::SHIELD_CHECK
         },
-        WorkSubject::Document { .. } => &kit_glyphs::FILE_TEXT,
+        WorkSubject::Document { .. } | WorkSubject::DocumentSide { .. } => &kit_glyphs::FILE_TEXT,
         WorkSubject::Artifact { .. } => &kit_glyphs::FILE,
         WorkSubject::Change { .. } => &kit_glyphs::FILE_CODE,
         WorkSubject::SessionDetails { .. } => &glyphs::MONITOR,

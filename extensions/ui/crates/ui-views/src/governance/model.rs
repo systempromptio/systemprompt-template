@@ -11,6 +11,7 @@ use systemprompt_screens::governance::{Ago, InstanceName, SyncLine};
 use systemprompt_ui_components::locale::Locale;
 
 use super::PageLoad;
+use crate::frame::work::Place;
 use crate::transcript::RowRef;
 
 /// Where a rule, or the policy as a whole, comes from.
@@ -78,6 +79,25 @@ pub struct PolicyRefusal {
     pub scope: String,
 }
 
+/// Which decisions the centre's table lists.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum DecisionFilter {
+    #[default]
+    All,
+    Allowed,
+    Denied,
+    Session,
+}
+
+/// How the page is drawn where it has the width: where it stands, which
+/// decisions its table lists and whether a search narrows them.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct DecisionsWide {
+    pub place: Place,
+    pub filter: DecisionFilter,
+    pub searching: bool,
+}
+
 /// The inspector's governance detail for the open session. `admission` is
 /// the instance's statement for Governance; one it does not admit says why
 /// in one line instead of the detail.
@@ -90,4 +110,5 @@ pub struct GovernanceDetail {
     pub decisions: Vec<GovernorDecision>,
     // Why: Ask for access is drawn only where the host can send the ask.
     pub ask: bool,
+    pub wide: DecisionsWide,
 }

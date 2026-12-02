@@ -65,3 +65,5 @@ pub struct HeaderLayers {
 pub const SETTINGS_LAYER: &str = "settings.";
 pub const PANE_LAYER: &str = "pane.";
 pub const PANE_DETAILS: &str = "pane.details";
+pub const SECTION_NATIVE: &str = "section.native";
+pub const SECTION_CHAT: &str = "section.chat";

@@ -124,7 +124,11 @@ pub(crate) fn phone(instance: &ScriptedInstance) -> (Runtime<PhoneState>, Arc<Me
     clippy::future_not_send,
     reason = "the test drives its runtime on one thread"
 )]
-pub(crate) async fn until(rt: &mut Runtime<PhoneState>, what: &str, done: impl Fn(&PhoneState) -> bool) {
+pub(crate) async fn until(
+    rt: &mut Runtime<PhoneState>,
+    what: &str,
+    done: impl Fn(&PhoneState) -> bool,
+) {
     for _ in 0..1000 {
         rt.frame(1.0 / 60.0);
         if done(&rt.state) {

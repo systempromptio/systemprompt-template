@@ -36,6 +36,7 @@ systemprompt_ui_components::catalogue_keys! {
         Brain,
         Governance,
         SessionDetails,
+        Chat,
         Proposals,
         Reload,
         ChangedLines,

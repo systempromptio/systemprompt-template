@@ -8,7 +8,9 @@ use systemprompt_identifiers::{
     ContextId, DocumentCommentId, DocumentId, DocumentInviteId, DocumentRevisionId, PublicLinkId,
     UserId,
 };
-use systemprompt_models::documents::client::ThumbnailSize;
+use systemprompt_models::documents::client::{
+    CommentRequest, DriveAnchor, ShareRequest, ThumbnailSize,
+};
 
 use super::optimism::OpTicket;
 use super::request::DriveAnswer;
@@ -151,6 +153,56 @@ pub(super) async fn reply(
     }
     .await;
     DriveAnswer::Replied { id, result }
+}
+
+pub(super) async fn comment(
+    drive: Client<'_>,
+    id: DocumentId,
+    (body, anchor): (String, Option<DriveAnchor>),
+    context: Option<ContextId>,
+) -> DriveAnswer {
+    let request = CommentRequest {
+        body,
+        anchor,
+        parent_id: None,
+        mention_options: Vec::new(),
+    };
+    let result = async {
+        drive?
+            .create_comment(&id, &request, context.as_ref())
+            .await
+            .map(Box::new)
+            .map_err(|e| fail(&e))
+    }
+    .await;
+    DriveAnswer::Commented { id, result }
+}
+
+pub(super) async fn share(
+    drive: Client<'_>,
+    id: DocumentId,
+    user: UserId,
+    level: String,
+) -> DriveAnswer {
+    let request = ShareRequest {
+        subject_kind: "user".to_owned(),
+        subject_value: user.to_string(),
+        level,
+    };
+    let result = async {
+        drive?
+            .share(&id, &request)
+            .await
+            .map(drop)
+            .map_err(|e| fail(&e))
+    }
+    .await;
+    DriveAnswer::Shared { id, result }
+}
+
+pub(super) async fn revoke(drive: Client<'_>, id: DocumentId, grant: String) -> DriveAnswer {
+    let result = async { drive?.revoke(&id, &grant).await.map_err(|e| fail(&e)) }.await;
+    DriveAnswer::Revoked { id, grant, result }
 }
 
 pub(super) async fn resolve(

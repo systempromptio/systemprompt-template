@@ -27,6 +27,7 @@ pub mod feedback;
 pub mod focus;
 pub mod form;
 pub mod glyphs;
+pub mod graph;
 pub mod grouped;
 pub mod icon_button;
 pub mod indicators;

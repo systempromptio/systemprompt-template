@@ -79,7 +79,11 @@ impl<S> Clone for ShareCardHost<S> {
 impl<S> Copy for ShareCardHost<S> {}
 
 #[must_use]
-pub fn share_card_bindings(locale: Locale) -> Vec<Binding<ShareCardIntent>> {
+#[expect(
+    dead_code,
+    reason = "no host draws the agent's share card yet; its keys join with it"
+)]
+fn share_card_bindings(locale: Locale) -> Vec<Binding<ShareCardIntent>> {
     vec![
         palette(ShareCardIntent::Approve, W::CmdCardApprove.text(locale)),
         palette(ShareCardIntent::OpenRoles, W::CmdCardRole.text(locale)),

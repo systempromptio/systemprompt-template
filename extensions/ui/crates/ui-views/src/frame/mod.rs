@@ -70,7 +70,9 @@ pub use diff_page::{DiffHost, DiffPage, DiffRow, MAX_LINES, diff_page};
 pub use drawer::DrawerAccess;
 pub use header::{HeaderParts, session_header};
 pub use header_extras::{HeaderExtras, session_header_with};
-pub use layers::{HeaderLayers, LayerTab, PANE_DETAILS, PANE_LAYER, SETTINGS_LAYER};
+pub use layers::{
+    HeaderLayers, LayerTab, PANE_DETAILS, PANE_LAYER, SECTION_CHAT, SECTION_NATIVE, SETTINGS_LAYER,
+};
 pub use layout::{COMFORTABLE_COLUMN, FOCUSED_COLUMN, LayoutPrefs, TimelineWidth, WIDE_COLUMN};
 pub use menubar::{
     History, MenuBarEntry, MenuBarItem, MenuBarMenu, MenuBarModel, MenuBarState, MenuId, Panels,

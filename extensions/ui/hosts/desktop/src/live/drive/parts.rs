@@ -152,7 +152,9 @@ pub(super) fn drive_facts(
     let docked = &app.transcript.held;
     let destination = match &app.page {
         Page::Destination(id) => Some(id.as_str()),
-        Page::Home | Page::Session => work::shown_destination(app).map(work::id_of),
+        Page::Home | Page::Session | Page::Section(_) => {
+            work::shown_destination(app).map(work::id_of)
+        },
     };
     serde_json::json!({
         "rects": rects,

@@ -2,7 +2,9 @@
 //!
 //! a fact pushed on the working pane or closed, a proposal accepted or
 //! rejected, the filters, search, Load more and Retry applied to the live
-//! state, and each effect carried out on the brain extension's service.
+//! state, and each effect carried out on the brain extension's service. What
+//! a card does to its fact, and the centre's layout and graph, are
+//! [`super::brain_actions`].
 
 use systemprompt_harness::client::screen::brain::{
     BrainFailure, Decision, FactDetail, FactFilter, Load,
@@ -20,7 +22,7 @@ use systemprompt_ui_views::transcript::RowRef;
 use super::super::{Effect, Event, LiveApp, work};
 use super::brain::{BrainEffect, BrainEvent, admitted, is_open};
 
-fn reload_facts(app: &mut LiveApp) {
+pub(super) fn reload_facts(app: &mut LiveApp) {
     let generation = app.brain.listing.begin(false);
     let filter = app.brain.listing.filter.clone();
     app.push(Effect::Brain(BrainEffect::Facts {
@@ -58,7 +60,7 @@ pub fn show_fact(app: &mut LiveApp, at: &RowRef) {
 
 // Why: a row opens its fact over the list in the pane, titled as the
 // listing names it.
-fn open_fact(app: &mut LiveApp, at: &RowRef) {
+pub(super) fn open_fact(app: &mut LiveApp, at: &RowRef) {
     let Some(title) = app.brain.fact_id(at).and_then(|id| {
         app.brain
             .listing
@@ -167,6 +169,13 @@ pub fn intent(app: &mut LiveApp, intent: BrainIntent) {
         },
         BrainIntent::Accept(at) => decide(app, at, Decision::Approve),
         BrainIntent::Reject(at) => decide(app, at, Decision::Reject),
+        BrainIntent::Confirm(_)
+        | BrainIntent::TogglePin(_)
+        | BrainIntent::AskRemove(_)
+        | BrainIntent::KeepFact
+        | BrainIntent::Remove(_)
+        | BrainIntent::Show(_)
+        | BrainIntent::Graph(_) => super::brain_actions::intent(app, intent),
         BrainIntent::ToggleFilter(at) => toggle(app, &at),
         BrainIntent::ClearFilters => {
             app.brain.search = TextEdit::default();
@@ -192,6 +201,9 @@ impl LiveApp {
                 self.brain.inbox.clear();
                 self.brain.detail = None;
                 self.brain.decided = None;
+                self.brain.acting = None;
+                self.brain.refused = None;
+                self.brain.removing = None;
             }
             return;
         }
@@ -228,6 +240,9 @@ impl LiveApp {
                     detail.timeline = Load::settle(timeline);
                 }
             },
+            BrainEvent::Acted { id, action, result } => {
+                super::brain_actions::acted(self, id, action, result);
+            },
             BrainEvent::Decided { id, result } => {
                 let done = result.is_ok();
                 self.brain.inbox.finish(&id, result);
@@ -241,12 +256,13 @@ impl LiveApp {
     }
 }
 
-fn failure(error: &BrainError) -> BrainFailure {
+pub(super) fn failure(error: &BrainError) -> BrainFailure {
     BrainFailure::from(error)
 }
 
 pub async fn run(service: BrainService, effect: BrainEffect) -> Event {
     let heard = match effect {
+        BrainEffect::Act { id, action } => super::brain_actions::run(&service, id, action).await,
         BrainEffect::Facts {
             generation,
             filter,

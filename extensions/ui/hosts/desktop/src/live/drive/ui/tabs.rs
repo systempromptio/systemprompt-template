@@ -1,0 +1,121 @@
+//! The open documents' tabs: one added as a document opens, shown, closed,
+//! moved and stepped through.
+
+use systemprompt_identifiers::DocumentId;
+use systemprompt_ui_views::components::drag_list::{move_item, step};
+use systemprompt_ui_views::frame::work::tabs::{DocTab, TabIntent};
+use systemprompt_ui_views::frame::work::{DestinationView, WorkIntent, WorkSubject};
+use systemprompt_ui_views::transcript::RowRef;
+
+use super::super::super::{Effect, LiveApp, work};
+use super::super::actions::DriveRequest;
+
+// Why: a document opened anywhere gets its tab, its detail and comments
+// read, and becomes what the share panel and the workspace speak of.
+pub fn opened(app: &mut LiveApp, id: &DocumentId, title: &str) {
+    let ui = &mut app.drive.ui;
+    if !ui.tabs.tabs.iter().any(|t| &t.id == id) {
+        ui.tabs.tabs.push(DocTab {
+            id: id.clone(),
+            title: title.to_owned(),
+        });
+    }
+    ui.tabs.selected = Some(id.clone());
+    if ui.share.document.as_ref() != Some(id) {
+        ui.share.document = Some(id.clone());
+        ui.share.open = false;
+        ui.workspace.threads_read = false;
+        ui.workspace.replying = None;
+        ui.workspace.page = 1;
+    }
+    app.push(Effect::DriveAction(DriveRequest::Open(id.clone())));
+    app.push(Effect::DriveAction(DriveRequest::Comments(id.clone())));
+}
+
+fn show(app: &mut LiveApp, at: usize) {
+    let Some(tab) = app.drive.ui.tabs.tabs.get(at).cloned() else {
+        return;
+    };
+    app.drive.ui.tabs.overflow = false;
+    let subject = WorkSubject::Document {
+        id: tab.id.to_string(),
+        title: tab.title,
+    };
+    work::work(app, WorkIntent::Open(subject));
+}
+
+fn position(app: &LiveApp, row: &RowRef) -> Option<usize> {
+    app.drive
+        .ui
+        .tabs
+        .tabs
+        .iter()
+        .position(|t| t.id.as_str() == row.0)
+}
+
+fn selected(app: &LiveApp) -> Option<usize> {
+    let tabs = &app.drive.ui.tabs;
+    tabs.tabs
+        .iter()
+        .position(|t| Some(&t.id) == tabs.selected.as_ref())
+}
+
+fn close(app: &mut LiveApp, row: &RowRef) {
+    let Some(at) = position(app, row) else {
+        return;
+    };
+    let shown = selected(app) == Some(at);
+    app.drive.ui.tabs.tabs.remove(at);
+    if !shown {
+        return;
+    }
+    app.drive.ui.tabs.selected = None;
+    if app.drive.ui.tabs.tabs.is_empty() {
+        app.drive.open = None;
+        let list = WorkSubject::Destination(DestinationView::Drive);
+        work::work(app, WorkIntent::Open(list));
+    } else {
+        show(app, at.min(app.drive.ui.tabs.tabs.len() - 1));
+    }
+}
+
+fn cycle(app: &mut LiveApp, later: bool) {
+    let count = app.drive.ui.tabs.tabs.len();
+    if count == 0 {
+        return;
+    }
+    let at = selected(app).unwrap_or_default();
+    let next = if later {
+        (at + 1) % count
+    } else {
+        (at + count - 1) % count
+    };
+    show(app, next);
+}
+
+fn shift(app: &mut LiveApp, row: &RowRef, later: bool) {
+    if let Some(at) = position(app, row) {
+        step(&mut app.drive.ui.tabs.tabs, at, later);
+    }
+}
+
+pub(crate) fn tab(app: &mut LiveApp, intent: TabIntent) {
+    match intent {
+        TabIntent::Select(row) => {
+            if let Some(at) = position(app, &row) {
+                show(app, at);
+            }
+        },
+        TabIntent::Close(row) => close(app, &row),
+        TabIntent::MoveEarlier(row) => shift(app, &row, false),
+        TabIntent::MoveLater(row) => shift(app, &row, true),
+        TabIntent::Next => cycle(app, true),
+        TabIntent::Previous => cycle(app, false),
+        TabIntent::ToggleOverflow => app.drive.ui.tabs.overflow = !app.drive.ui.tabs.overflow,
+    }
+}
+
+// Why: the drag list's drop, from one place in the strip to another.
+pub(crate) fn moved(app: &mut LiveApp, from: usize, to: usize) {
+    move_item(&mut app.drive.ui.tabs.tabs, from, to);
+}

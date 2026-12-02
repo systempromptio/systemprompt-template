@@ -6,6 +6,10 @@ use super::request::{DriveAnswer, DriveRequest};
 use super::{call_documents as docs, call_share as share};
 use crate::live::destinations::drive::DriveProblem;
 
+#[expect(
+    clippy::too_many_lines,
+    reason = "one match over every request, read top to bottom"
+)]
 pub async fn call(handle: &DriveHandle, request: DriveRequest) -> DriveAnswer {
     let owned = handle
         .client()
@@ -55,6 +59,14 @@ pub async fn call(handle: &DriveHandle, request: DriveRequest) -> DriveAnswer {
         },
         DriveRequest::People { users, document } => share::people(d, users, document).await,
         DriveRequest::Comments(id) => share::comments(d, id).await,
+        DriveRequest::Comment {
+            id,
+            body,
+            anchor,
+            context,
+        } => share::comment(d, id, (body, anchor), context).await,
+        DriveRequest::Share { id, user, level } => share::share(d, id, user, level).await,
+        DriveRequest::Revoke { id, grant } => share::revoke(d, id, grant).await,
         DriveRequest::Reply {
             id,
             parent,

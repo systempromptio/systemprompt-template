@@ -87,6 +87,7 @@ pub(crate) fn card(id: &str) -> RowRef {
 
 pub(crate) const HOST: BrainHost<BrainApp> = BrainHost {
     search: |a| &mut a.search,
+    graph: |a| &mut a.page.graph,
     send: apply,
 };
 

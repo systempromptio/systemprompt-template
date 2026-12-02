@@ -109,6 +109,7 @@ impl LiveApp {
             Page::Session => Route::Session(self.current().cloned()),
             Page::Destination(id) if id == SETTINGS_ID => Route::Settings(self.settings.section),
             Page::Destination(id) => Route::Destination(id.clone()),
+            Page::Section(view) => Route::Destination(super::work::id_of(*view).to_owned()),
         }
     }
 

@@ -38,5 +38,15 @@ pub fn governance_bindings_in(locale: Locale) -> Vec<Binding<GovernanceIntent>> 
         palette(GovernanceIntent::OpenDecision, say(W::CmdThisDecision)),
         chord(GovernanceIntent::RetryLoad, "Mod+R"),
         palette(GovernanceIntent::RetryLoad, say(W::CmdRetry)),
+        chord(GovernanceIntent::SearchDecisions, "Mod+F"),
+        palette(GovernanceIntent::SearchDecisions, say(W::CmdSearch)),
+        palette(
+            GovernanceIntent::ClearDecisionSearch,
+            say(W::CmdClearSearch),
+        ),
+        palette(GovernanceIntent::ShowAllDecisions, say(W::CmdShowAll)),
+        palette(GovernanceIntent::ShowAllowed, say(W::CmdShowAllowed)),
+        palette(GovernanceIntent::ShowDenied, say(W::CmdShowDenied)),
+        palette(GovernanceIntent::ShowThisSession, say(W::CmdShowSession)),
     ]
 }

@@ -27,9 +27,11 @@ use crate::owned_thread::{OwnedThread, StopSignal};
 // Why: the Drive destination's actions sit here, apart from the driven copy.
 pub mod actions;
 mod command;
+// Why: the browser, workspace, share panel and tabs joined to the window.
 mod part_list;
 mod parts;
 mod row_keys;
+pub mod ui;
 
 pub use command::keys_of;
 #[cfg(test)]

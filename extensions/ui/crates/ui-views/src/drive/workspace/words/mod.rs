@@ -42,6 +42,7 @@ systemprompt_ui_components::catalogue_keys! {
         ReadOnlyFormat,
         Slide,
         Unknown,
+        Unviewable,
         Empty,
         MarksHere,
         Details,

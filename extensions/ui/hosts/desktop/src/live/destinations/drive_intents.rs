@@ -56,6 +56,7 @@ pub fn read(app: &mut LiveApp) {
     app.push(Effect::Drive(DriveEffect::Folders));
     read_open_levels(app);
     reload(app);
+    crate::live::drive::ui::follow(app);
     app.rebuild_drive();
 }
 
@@ -177,6 +178,7 @@ pub fn intent(app: &mut LiveApp, intent: DriveIntent) {
             app.drive.open = None;
             app.drive.browse.selected = None;
             work::leave_detail(app, |s| matches!(s, WorkSubject::Document { .. }));
+            work::centre::settle_side(app);
         },
         DriveIntent::CycleSort => {
             let next = sort_of(app.drive.browse.sort).next();

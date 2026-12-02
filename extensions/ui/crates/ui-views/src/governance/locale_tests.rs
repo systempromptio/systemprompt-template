@@ -49,6 +49,7 @@ fn model(locale: Locale) -> GovernanceDetail {
         applied: Vec::new(),
         decisions: Vec::new(),
         ask: false,
+        wide: crate::governance::DecisionsWide::default(),
     }
 }
 

@@ -214,11 +214,12 @@ pub fn detailed_card(detail: &DriveProposalDetail, now: DateTime<Utc>) -> Propos
 }
 
 // Why: the context the engine binds a session to; a document names the
-// revision its preview shows once that has been read.
+// revision its preview shows once that has been read, and a section's list
+// binds the section as a whole.
 #[must_use]
 pub fn context(subject: &WorkSubject, app: &LiveApp) -> Option<WorkContext> {
     match subject {
-        WorkSubject::Document { id, title } => {
+        WorkSubject::Document { id, title } | WorkSubject::DocumentSide { id, title } => {
             let id = DocumentId::try_new(id.clone()).ok()?;
             let revision = app
                 .drive
@@ -250,8 +251,10 @@ pub fn context(subject: &WorkSubject, app: &LiveApp) -> Option<WorkContext> {
             id: id.clone(),
             title: title.clone(),
         }),
-        WorkSubject::Destination(_)
-        | WorkSubject::Change { .. }
-        | WorkSubject::SessionDetails { .. } => None,
+        WorkSubject::Destination(view) => Some(WorkContext::Section {
+            key: super::id_of(*view).to_owned(),
+            title: view.name_in(app.work.pane.locale).to_owned(),
+        }),
+        WorkSubject::Change { .. } | WorkSubject::SessionDetails { .. } => None,
     }
 }

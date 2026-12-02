@@ -8,18 +8,20 @@
 
 use systemprompt_engine::run::RunStatus;
 use systemprompt_engine::store::SessionId;
+use systemprompt_ui_views::frame::work::DestinationView;
 use systemprompt_ui_views::frame::{Landing, OpenSession};
 
 use super::LiveApp;
 
 /// What the centre shows: Home, a session (the open one, or a new empty
-/// session), or Settings by its destination id, a whole page beside the
-/// sidebar.
+/// session), a section's own view, or Settings by its destination id, a
+/// whole page beside the sidebar.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub enum Page {
     Home,
     #[default]
     Session,
+    Section(DestinationView),
     Destination(String),
 }
 

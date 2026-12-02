@@ -9,14 +9,16 @@
 use std::collections::HashMap;
 
 use chrono::{DateTime, Utc};
+use systemprompt_engine::config::Action;
 use systemprompt_engine::store::SessionId;
 use systemprompt_harness::client::screen::governance::{
     self as screen, DecisionRecord, session_governance,
 };
-use systemprompt_ui_views::governance::GovernorDecision;
+use systemprompt_ui_views::frame::work::Place;
+use systemprompt_ui_views::governance::{DecisionFilter, GovernanceDetail, GovernorDecision};
 use systemprompt_ui_views::transcript::RowRef;
 
-use super::governance::source;
+use super::governance::{GovernanceState, source};
 
 fn row(d: screen::GovernorDecision, session: &SessionId) -> GovernorDecision {
     GovernorDecision {
@@ -68,4 +70,29 @@ pub fn listed(
     }));
     fold_case(&mut held);
     held
+}
+
+fn matches(d: &GovernorDecision, query: &str) -> bool {
+    let query = query.to_lowercase();
+    [&d.tool, &d.subject, &d.rule.permission, &d.rule.pattern]
+        .iter()
+        .any(|text| text.to_lowercase().contains(&query))
+}
+
+// Why: the centre's table lists the decisions its filter and search leave;
+// a row's group still holds its session's id here.
+pub fn narrow(state: &GovernanceState, open: Option<&SessionId>, model: &mut GovernanceDetail) {
+    model.wide.place = Place::Centre;
+    model.wide.filter = state.filter;
+    model.wide.searching = !state.query.is_empty();
+    let session = open.map(ToString::to_string);
+    model.decisions.retain(|d| {
+        let kept = match state.filter {
+            DecisionFilter::All => true,
+            DecisionFilter::Allowed => d.rule.action == Action::Allow,
+            DecisionFilter::Denied => d.rule.action == Action::Deny,
+            DecisionFilter::Session => session.is_some() && d.group == session,
+        };
+        kept && (state.query.is_empty() || matches(d, &state.query))
+    });
 }

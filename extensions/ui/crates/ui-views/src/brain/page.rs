@@ -1,19 +1,25 @@
-//! The Brain page in the working pane: its heading, then whether the Brain
-//! can be used here (not admitted, not connected or turned off, each with
-//! why and what to do about it, or checking), and when it can, the review
-//! queue above the facts in one column at every size, since the pane is
-//! narrow. Offline, the connection strip leads the page.
+//! The Brain page: its heading, then whether the Brain can be used here (not
+//! admitted, not connected or turned off, each with why and what to do about
+//! it, or checking), and when it can, the review queue above the facts.
+//! Offline, the connection strip leads the page.
+//!
+//! In the working pane the facts are one column of rows, since the pane is
+//! narrow. In the centre they are cards or the graph, as the page's own
+//! switch says, in a wider column.
 
 use systemprompt_screens::brain::{Availability, BrainFailure, Load};
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps};
 use systemprompt_ui_components::locale::{Catalogue, Locale};
 use systemprompt_ui_components::size_class::SizeClass;
+use systemprompt_ui_components::tabs::segmented::SegmentedProps;
 use systemprompt_ui_components::theme::Tokens;
-use systemprompt_ui_components::theme::rune::{El, LiveRegion, ScrollSpec, TextEdit, col};
+use systemprompt_ui_components::theme::rune::{El, LiveRegion, ScrollSpec, TextEdit, col, row};
 use systemprompt_ui_components::typography;
 
+use super::cards::cards;
 use super::facts::{frame, list, search};
-use super::model::{BrainLink, BrainPage};
+use super::graph::fact_graph;
+use super::model::{BrainLayout, BrainLink, BrainPage, FactRow, Place};
 use super::proposals::queue;
 use super::strings::BrainWords as W;
 use super::{BrainHost, BrainIntent, Dispatch, strings};
@@ -25,6 +31,9 @@ pub const BRAIN_KEY: &str = "brain";
 const SKELETON_ROWS: usize = 6;
 // Why: the facts are prose, so the page keeps the reading column's width.
 const MAX_WIDTH: f32 = 820.0;
+// Why: in the centre the facts are cards three or four abreast, or a graph
+// that wants the room, so the column runs wider than prose would.
+const CENTRE_MAX_WIDTH: f32 = 1360.0;
 
 pub fn brain_page<S: 'static>(
     t: &Tokens,
@@ -35,9 +44,15 @@ pub fn brain_page<S: 'static>(
 ) -> El {
     let locale = page.locale;
     let s = &t.layout.space;
-    // Why: the page lives in the narrow working pane, so it keeps the
-    // compact gutter at every size.
-    let gutter = s.md;
+    // Why: in the narrow working pane the page keeps the compact gutter at
+    // every size; in the centre it takes the page's own.
+    let centre = page.place == Place::Centre;
+    let gutter = if centre && !size.is_compact() {
+        s.lg
+    } else {
+        s.md
+    };
+    let max_width = if centre { CENTRE_MAX_WIDTH } else { MAX_WIDTH };
     let heading = typography::section_title(t, size, W::Brain.text(locale))
         .key("brain-title")
         .level(1);
@@ -48,7 +63,7 @@ pub fn brain_page<S: 'static>(
     let column = col()
         .key("brain-column")
         .w_full()
-        .max_w(MAX_WIDTH)
+        .max_w(max_width)
         .px(gutter)
         .pt(s.md)
         .pb(s.lg)
@@ -132,7 +147,8 @@ fn gate(t: &Tokens, availability: Availability, (size, locale): (SizeClass, Loca
     denied(t, &words, size, None)
 }
 
-fn facts<S: 'static>(t: &Tokens, page: &BrainPage, size: SizeClass, send: Dispatch<S>) -> El {
+fn facts<S: 'static>(t: &Tokens, page: &BrainPage, size: SizeClass, host: BrainHost<S>) -> El {
+    let send = host.send;
     let words = |key, title, cause, next| StateWords {
         key,
         title,
@@ -198,8 +214,43 @@ fn facts<S: 'static>(t: &Tokens, page: &BrainPage, size: SizeClass, send: Dispat
             };
             muted_line(t, "brain-empty", words, size)
         },
-        Load::Ready(facts) => list(t, facts, page.selected.as_ref(), (size, locale), send),
+        Load::Ready(facts) => laid_out(t, page, facts, size, host),
     }
+}
+
+// Why: the same facts as rows in the narrow pane, and in the centre as
+// cards or the graph, whichever the page's switch says.
+fn laid_out<S: 'static>(
+    t: &Tokens,
+    page: &BrainPage,
+    facts: &[FactRow],
+    size: SizeClass,
+    host: BrainHost<S>,
+) -> El {
+    let at = (size, page.locale);
+    match (page.place, page.layout) {
+        (Place::Pane, _) => list(t, facts, page.selected.as_ref(), at, host.send),
+        (Place::Centre, BrainLayout::Cards) => cards(t, page, facts, at, host.send),
+        (Place::Centre, BrainLayout::Graph) => fact_graph(t, page, facts, at, host),
+    }
+}
+
+// Why: the centre's own switch between the cards and the graph.
+fn layouts<S: 'static>(t: &Tokens, page: &BrainPage, send: Dispatch<S>) -> El {
+    let locale = page.locale;
+    let options = BrainLayout::ALL
+        .iter()
+        .map(|layout| strings::layout(locale, *layout).to_owned())
+        .collect();
+    let picked = BrainLayout::ALL.iter().position(|l| *l == page.layout);
+    let control = SegmentedProps::new("brain-layout", W::View.text(locale), options)
+        .selected(picked)
+        .view(t, move |state: &mut S, index: usize| {
+            if let Some(layout) = BrainLayout::ALL.get(index) {
+                send(state, BrainIntent::Show(*layout));
+            }
+        });
+    row().key("brain-layouts").w_full().child(control)
 }
 
 fn ready<S: 'static>(
@@ -215,6 +266,9 @@ fn ready<S: 'static>(
     // Why: the search stands while the facts load, so the first fact lands
     // where the first placeholder stood.
     if page.facts.ready().is_some() || page.facts.is_loading() {
+        if page.place == Place::Centre {
+            list.push(layouts(t, page, send));
+        }
         list.push(search(t, edit, &page.filters, host, (size, locale)));
     }
     if let Some(cause) = &page.invalid_search {
@@ -228,7 +282,7 @@ fn ready<S: 'static>(
             .live_region(LiveRegion::Polite),
         );
     }
-    list.push(facts(t, page, size, send));
+    list.push(facts(t, page, size, host));
     if page.more && page.facts.ready().is_some_and(|f| !f.is_empty()) {
         let load = act(
             t,

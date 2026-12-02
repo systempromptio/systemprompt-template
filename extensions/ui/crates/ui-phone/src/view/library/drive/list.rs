@@ -37,12 +37,13 @@ pub(super) fn status(c: &Ctx<'_>, key: &str, words: String) -> El {
 
 fn scopes(c: &Ctx<'_>, s: &PhoneState) -> El {
     let lib = &s.library;
-    let mut options = vec![
-        word(s, W::Recent).to_owned(),
-        word(s, W::Mine).to_owned(),
-        word(s, W::Shared).to_owned(),
-    ];
-    if lib.chat.is_some() {
+    let mut options = vec![word(s, W::Recent).to_owned(), word(s, W::Mine).to_owned()];
+    // Why: a scope the client cannot list is left out, never a dead choice.
+    let offered = s.library_offers_all();
+    if offered {
+        options.push(word(s, W::Shared).to_owned());
+    }
+    if offered && lib.chat.is_some() {
         options.push(word(s, W::Chats).to_owned());
     }
     let selected = match lib.scope {
@@ -62,6 +63,7 @@ fn actions(c: &Ctx<'_>, s: &PhoneState) -> El {
         .kind(ButtonKind::Secondary)
         .glyph(&kit::PLUS)
         .busy(s.library.uploading.is_some())
+        .disabled(!s.library_offers_all())
         .view(c.t, PhoneState::library_upload_press);
     let refresh = ButtonProps::new("library-refresh", word(s, W::Refresh))
         .size(control(c.size))
@@ -69,12 +71,25 @@ fn actions(c: &Ctx<'_>, s: &PhoneState) -> El {
         .glyph(&REFRESH)
         .busy(s.library.load == Load::Loading)
         .view(c.t, PhoneState::library_refresh);
-    row()
+    let buttons = row()
         .key("library-actions")
         .w_full()
         .gap(c.t.layout.space.sm)
         .child(touch(upload, c))
-        .child(touch(refresh, c))
+        .child(touch(refresh, c));
+    if s.library_offers_all() {
+        return buttons;
+    }
+    col()
+        .key("library-actions-col")
+        .w_full()
+        .gap(c.t.layout.space.xs)
+        .child(buttons)
+        .child(status(
+            c,
+            "upload-not-offered",
+            super::not_offered(s).to_owned(),
+        ))
 }
 
 fn thumb(c: &Ctx<'_>, s: &PhoneState, document: &DriveDocument, shown: &Thumb) -> El {
@@ -127,7 +142,7 @@ fn folder_row(c: &Ctx<'_>, s: &PhoneState, folder: &DriveFolder) -> El {
 fn document_row(c: &Ctx<'_>, s: &PhoneState, document: &DriveDocument, shown: &Thumb) -> El {
     let when = updated(s, &document.updated_at);
     let mut entry = GroupedRow::new(
-        format!("doc-{}", document.id.as_str()),
+        format!("library-doc-{}", document.id.as_str()),
         document.name.clone(),
     )
     .leading(thumb(c, s, document, shown))

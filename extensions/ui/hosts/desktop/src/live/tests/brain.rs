@@ -8,7 +8,7 @@ use systemprompt_harness::client::screen::brain::{
 };
 use systemprompt_harness::members::brain::{BrainFeed, BrainStatus};
 use systemprompt_models::brain::BrainProposal;
-use systemprompt_ui_views::brain::{BrainIntent, BrainLink};
+use systemprompt_ui_views::brain::{BrainIntent, BrainLayout, BrainLink, FactAction};
 use systemprompt_ui_views::components::theme::rune::TextEdit;
 use systemprompt_ui_views::frame::FrameIntent;
 use systemprompt_ui_views::transcript::RowRef;
@@ -240,5 +240,190 @@ fn the_brain_keys_act_while_its_page_is_open() {
         effects
             .iter()
             .any(|e| matches!(e, Effect::Brain(BrainEffect::Proposals)))
+    );
+}
+
+const FACT: &str = "m_1c2d3e4f5a6b4c7d8e9f0a1b2c3d4e5f";
+const PERSON: &str = "2d3e4f5a-6b7c-4d8e-9f0a-1b2c3d4e5f6a";
+
+// Why: the Brain open in the centre with one fact listed, in the status
+// and pin given.
+fn listed(status: &str, pinned: bool) -> LiveApp {
+    let mut app = admitted_and_ready();
+    intents::frame(&mut app, FrameIntent::OpenDestination(ID.to_owned()));
+    let generation = app
+        .take_effects()
+        .into_iter()
+        .filter_map(|e| match e {
+            Effect::Brain(BrainEffect::Facts { generation, .. }) => Some(generation),
+            _ => None,
+        })
+        .next_back()
+        .unwrap_or_else(|| panic!("the facts were read"));
+    let page = serde_json::from_value(serde_json::json!({
+        "facts": [{
+            "id": FACT,
+            "kind": "decision",
+            "subject": { "kind": "client", "id": "acme" },
+            "scope": { "level": "org" },
+            "statement": "Acme invoices quarterly",
+            "fields": {},
+            "source": { "type": "entered_by", "user_id": PERSON },
+            "topics": ["billing"],
+            "status": status,
+            "confirmed_by": null,
+            "confirmed_at": null,
+            "importance_base": 0.5,
+            "observed_at": "2026-01-01T00:00:00Z",
+            "valid_from": null,
+            "valid_to": null,
+            "review_after": null,
+            "retention_until": null,
+            "legal_hold": false,
+            "identity_hash": "a1",
+            "statement_hash": "b2",
+            "revision": 1,
+            "pinned": pinned,
+            "owner_user_id": null,
+            "created_at": "2026-01-01T00:00:00Z",
+            "updated_at": "2026-01-01T00:00:00Z"
+        }],
+        "next": null
+    }))
+    .unwrap_or_else(|e| panic!("{e}"));
+    app.on(Event::Brain(BrainEvent::Facts {
+        generation,
+        result: Ok(page),
+    }));
+    app.take_effects();
+    app
+}
+
+fn acts(app: &mut LiveApp) -> Vec<FactAction> {
+    app.take_effects()
+        .into_iter()
+        .filter_map(|e| match e {
+            Effect::Brain(BrainEffect::Act { action, .. }) => Some(action),
+            _ => None,
+        })
+        .collect()
+}
+
+fn fact_id(app: &LiveApp) -> systemprompt_identifiers::BrainFactId {
+    app.brain
+        .fact_id(&RowRef(FACT.to_owned()))
+        .unwrap_or_else(|| panic!("the fact is listed"))
+}
+
+#[test]
+fn a_listed_fact_says_what_can_be_done_to_it_and_what_ties_it() {
+    let app = listed("proposed", false);
+    let model = app.brain.model(true, chrono::Utc::now());
+    let rows = model.facts.ready().cloned().unwrap_or_default();
+    let row = rows.first().unwrap_or_else(|| panic!("one fact"));
+    assert!(row.can_confirm);
+    assert!(row.can_remove);
+    assert_eq!(row.topics, vec!["billing".to_owned()]);
+    assert_eq!(row.source_key, None, "entered by hand shares no source");
+    let confirmed = listed("confirmed", false);
+    let model = confirmed.brain.model(true, chrono::Utc::now());
+    assert!(
+        model
+            .facts
+            .ready()
+            .and_then(|rows| rows.first())
+            .is_some_and(|row| !row.can_confirm && row.can_remove)
+    );
+    let retired = listed("retired", false);
+    let model = retired.brain.model(true, chrono::Utc::now());
+    assert!(
+        model
+            .facts
+            .ready()
+            .and_then(|rows| rows.first())
+            .is_some_and(|row| !row.can_confirm && !row.can_remove)
+    );
+}
+
+#[test]
+fn confirming_a_fact_is_drawn_in_flight_and_reads_the_facts_again() {
+    let mut app = listed("proposed", false);
+    let card = RowRef(FACT.to_owned());
+    brain::intent(&mut app, BrainIntent::Confirm(card.clone()));
+    assert_eq!(acts(&mut app), vec![FactAction::Confirm]);
+    let model = app.brain.model(true, chrono::Utc::now());
+    assert_eq!(model.acting_on(&card), Some(FactAction::Confirm));
+    brain::intent(&mut app, BrainIntent::Confirm(card));
+    assert!(acts(&mut app).is_empty(), "one change at a time");
+    let id = fact_id(&app);
+    app.on(Event::Brain(BrainEvent::Acted {
+        id,
+        action: FactAction::Confirm,
+        result: Ok(()),
+    }));
+    assert!(app.brain.acting.is_none());
+    assert!(
+        app.take_effects()
+            .iter()
+            .any(|e| matches!(e, Effect::Brain(BrainEffect::Facts { .. })))
+    );
+}
+
+#[test]
+fn a_refused_change_stays_on_its_card_and_reads_nothing() {
+    let mut app = listed("proposed", false);
+    let card = RowRef(FACT.to_owned());
+    brain::intent(&mut app, BrainIntent::Confirm(card.clone()));
+    app.take_effects();
+    let id = fact_id(&app);
+    app.on(Event::Brain(BrainEvent::Acted {
+        id,
+        action: FactAction::Confirm,
+        result: Err(BrainFailure::Forbidden),
+    }));
+    let model = app.brain.model(true, chrono::Utc::now());
+    assert_eq!(model.acting_on(&card), None);
+    assert_eq!(model.refused_on(&card), Some(BrainFailure::Forbidden));
+    assert!(
+        !app.take_effects()
+            .iter()
+            .any(|e| matches!(e, Effect::Brain(BrainEffect::Facts { .. })))
+    );
+}
+
+#[test]
+fn a_fact_is_removed_only_after_it_is_asked_twice() {
+    let mut app = listed("confirmed", false);
+    let card = RowRef(FACT.to_owned());
+    brain::intent(&mut app, BrainIntent::AskRemove(card.clone()));
+    assert!(acts(&mut app).is_empty(), "asking sends nothing");
+    assert_eq!(app.brain.removing, Some(card.clone()));
+    brain::intent(&mut app, BrainIntent::KeepFact);
+    assert_eq!(app.brain.removing, None);
+    assert_eq!(acts(&mut app), Vec::<FactAction>::new());
+    brain::intent(&mut app, BrainIntent::AskRemove(card.clone()));
+    brain::intent(&mut app, BrainIntent::Remove(card));
+    assert_eq!(acts(&mut app), vec![FactAction::Retract]);
+    assert_eq!(app.brain.removing, None);
+}
+
+#[test]
+fn the_pin_follows_what_the_fact_already_is() {
+    let mut loose = listed("confirmed", false);
+    brain::intent(&mut loose, BrainIntent::TogglePin(RowRef(FACT.to_owned())));
+    assert_eq!(acts(&mut loose), vec![FactAction::Pin]);
+    let mut pinned = listed("confirmed", true);
+    brain::intent(&mut pinned, BrainIntent::TogglePin(RowRef(FACT.to_owned())));
+    assert_eq!(acts(&mut pinned), vec![FactAction::Unpin]);
+}
+
+#[test]
+fn the_centre_s_layout_is_kept_by_the_window() {
+    let mut app = listed("confirmed", false);
+    assert_eq!(app.brain.layout, BrainLayout::Cards);
+    brain::intent(&mut app, BrainIntent::Show(BrainLayout::Graph));
+    assert_eq!(
+        app.brain.model(true, chrono::Utc::now()).layout,
+        BrainLayout::Graph
     );
 }

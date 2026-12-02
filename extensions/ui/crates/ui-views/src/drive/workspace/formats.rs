@@ -53,6 +53,14 @@ pub(super) fn read_only<S: 'static>(
         DocBody::Unknown => slot
             .child(note(t, "workspace-unknown", W::Unknown.text(locale), size))
             .child(row().child(download(t, cx))),
+        DocBody::Unviewable => slot
+            .child(note(
+                t,
+                "workspace-unviewable",
+                W::Unviewable.text(locale),
+                size,
+            ))
+            .child(row().child(download(t, cx))),
         DocBody::Failed { cause } => slot.child(
             InlineNotice::new("workspace-failed", explain(cause, W::NextOpen.text(locale)))
                 .size_class(size)

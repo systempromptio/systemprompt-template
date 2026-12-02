@@ -32,6 +32,7 @@ pub(super) const fn text(key: WorkWords) -> &'static str {
         WorkWords::Brain => "Brain",
         WorkWords::Governance => "Gouvernance",
         WorkWords::SessionDetails => "Détails de la session",
+        WorkWords::Chat => "Discussion",
         WorkWords::Proposals => "Modifications proposées",
         WorkWords::Reload => "Recharger",
         WorkWords::ChangedLines => "Lignes modifiées",

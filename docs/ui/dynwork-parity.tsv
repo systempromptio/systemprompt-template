@@ -11,8 +11,8 @@ source	dynwork-desktop@main:dynwork/packages/gui/src/drive/main.ts	drive	2	todo
 source	dynwork-desktop@main:dynwork/packages/gui/src/drive/present.ts	drive	2	done	extensions/ui/hosts/desktop/src/platform/full_screen.rs
 source	dynwork-desktop@main:dynwork/packages/gui/src/drive/thumb-view.ts	drive	2	todo	
 source	dynwork-desktop@main:dynwork/packages/gui/src/drive/thumbs.ts	drive	2	todo	
-source	dynwork-desktop@main:dynwork/packages/gui/src/drive/watch.ts	drive	2	todo	
-source	dynwork-desktop@main:dynwork/packages/gui/src/views/drive/body.ts	drive	2	todo	
+source	dynwork-desktop@main:dynwork/packages/gui/src/drive/watch.ts	drive	2	done	extensions/ui/hosts/desktop/src/live/drive/ui/watch.rs
+source	dynwork-desktop@main:dynwork/packages/gui/src/views/drive/body.ts	drive	2	done	extensions/ui/hosts/desktop/src/live/drive/ui/workspace.rs
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/drive/browser.tsx	drive	2	done	extensions/ui/crates/ui-views/src/drive/browser/page.rs
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/drive/chat.ts	drive	2	todo	
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/drive/comment-popup.tsx	drive	2	done	extensions/ui/crates/ui-views/src/drive/workspace/popup.rs
@@ -21,19 +21,19 @@ source	dynwork-desktop@main:dynwork/packages/gui/src/views/drive/count.tsx	drive
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/drive/doc-menu.tsx	drive	2	done	extensions/ui/crates/ui-views/src/drive/browser/menus.rs
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/drive/drive.css	drive	2	todo	
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/drive/filter-menu.tsx	drive	2	done	extensions/ui/crates/ui-views/src/drive/browser/toolbar.rs
-source	dynwork-desktop@main:dynwork/packages/gui/src/views/drive/index.tsx	drive	2	todo	
-source	dynwork-desktop@main:dynwork/packages/gui/src/views/drive/invites.tsx	drive	2	todo	
-source	dynwork-desktop@main:dynwork/packages/gui/src/views/drive/links.tsx	drive	2	todo	
+source	dynwork-desktop@main:dynwork/packages/gui/src/views/drive/index.tsx	drive	2	done	extensions/ui/hosts/desktop/src/live/drive/ui/draw.rs
+source	dynwork-desktop@main:dynwork/packages/gui/src/views/drive/invites.tsx	drive	2	done	extensions/ui/hosts/desktop/src/live/drive/ui/share_links.rs extensions/ui/crates/ui-views/src/drive/share/invites.rs
+source	dynwork-desktop@main:dynwork/packages/gui/src/views/drive/links.tsx	drive	2	done	extensions/ui/hosts/desktop/src/live/drive/ui/share_links.rs extensions/ui/crates/ui-views/src/drive/share/links.rs
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/drive/live-bridge.ts	drive	2	todo	
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/drive/live.tsx	drive	2	todo	
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/drive/marks.ts	drive	2	todo	
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/drive/mention-field.tsx	drive	2	done	extensions/ui/crates/ui-views/src/drive/workspace/reply.rs
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/drive/mention.ts	drive	2	done	extensions/ui/crates/ui-views/src/drive/workspace/reply.rs
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/drive/menus.tsx	drive	2	done	extensions/ui/crates/ui-views/src/drive/browser/menus.rs
-source	dynwork-desktop@main:dynwork/packages/gui/src/views/drive/model.ts	drive	2	todo	
+source	dynwork-desktop@main:dynwork/packages/gui/src/views/drive/model.ts	drive	2	done	extensions/ui/hosts/desktop/src/live/drive/ui/browser.rs
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/drive/outline.ts	drive	2	done	extensions/ui/crates/ui-views/src/drive/workspace/index.rs
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/drive/owner.tsx	drive	2	todo	
-source	dynwork-desktop@main:dynwork/packages/gui/src/views/drive/panel.tsx	drive	2	todo	
+source	dynwork-desktop@main:dynwork/packages/gui/src/views/drive/panel.tsx	drive	2	done	extensions/ui/hosts/desktop/src/live/drive/ui/share.rs
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/drive/panes.ts	drive	2	todo	
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/drive/parts.tsx	drive	2	todo	
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/drive/pdf-viewer.tsx	drive	2	todo	

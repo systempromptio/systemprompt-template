@@ -5,7 +5,7 @@ use systemprompt_screens::brain::{BrainFailure, Decision};
 use systemprompt_ui_components::locale::{Catalogue, Locale, Plural};
 
 use super::BrainWords as W;
-use crate::brain::model::FactOrigin;
+use crate::brain::model::{BrainLayout, FactOrigin};
 
 #[must_use]
 pub(crate) fn failure(locale: Locale, failure: BrainFailure) -> &'static str {
@@ -117,6 +117,14 @@ pub(crate) fn timeline_label(locale: Locale, change: &str, by: &str, when: &str)
 #[must_use]
 pub(crate) fn named(locale: Locale, what: &str, name: &str) -> String {
     W::Named.say(locale, &[("what", what), ("name", name)])
+}
+
+#[must_use]
+pub(crate) fn layout(locale: Locale, layout: BrainLayout) -> &'static str {
+    match layout {
+        BrainLayout::Cards => W::Cards.text(locale),
+        BrainLayout::Graph => W::Graph.text(locale),
+    }
 }
 
 // Why: the host builds a fact's source before it takes a language, so this

@@ -194,6 +194,12 @@ pub fn scaled(width: u32, height: u32, rgba: &[u8], size: ThumbnailSize) -> Opti
 }
 
 impl PhoneState {
+    // Why: the live client has no call for uploads, links, access or a scope
+    // past the caller's own; a phone without one (a preview) offers them all.
+    pub(crate) const fn library_offers_all(&self) -> bool {
+        self.client.is_none()
+    }
+
     // Why: the client's answer to a `LibraryIntent::List`: a first page
     // replaces the list, a later page (a cursor was sent) extends it, and
     // every new document asks for its picture.

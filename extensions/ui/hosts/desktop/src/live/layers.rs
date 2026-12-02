@@ -1,26 +1,30 @@
 //! The header's page layer as the live window fills it.
 //!
 //! Settings keeps its pages in its own sidebar, so the header has no centre
-//! layer. The pane layer, while the working pane is open, is a tab for each
-//! destination the instance admits (the inbox carrying its unread count) and
-//! Details for the open session, the current subject's tab selected, led by
-//! Back and Forward and trailed by "Ask about this" and Close. A tab's press
-//! comes back as a key that [`select`] resolves through the path the sidebar's
-//! destinations already take.
+//! layer for it. While a section is in hand the centre layer is its switch:
+//! the section's own view, or the conversation about it. The pane layer, while
+//! the working pane is open, is a tab for each destination the instance admits
+//! (the inbox carrying its unread count) and Details for the open session, the
+//! current subject's tab selected, led by Back and Forward and trailed by "Ask
+//! about this" and Close. A tab's press comes back as a key that [`select`]
+//! resolves: a pane tab moves the pane to that section, and the switch swaps
+//! the centre and the pane.
 
 use systemprompt_ui_views::components::glyphs as kit_glyphs;
 use systemprompt_ui_views::components::theme::Tokens;
 use systemprompt_ui_views::components::theme::rune::Icon;
 use systemprompt_ui_views::components::theme::rune_kit::glyphs;
 use systemprompt_ui_views::frame::work::{
-    DestinationView, PANE_DESTINATIONS, WorkIntent, WorkSubject, ask_control, back_control,
-    close_control, forward_control,
+    DestinationView, PANE_DESTINATIONS, SectionMode, WorkIntent, WorkSubject, ask_control,
+    back_control, close_control, forward_control,
 };
-use systemprompt_ui_views::frame::{HeaderLayers, LayerTab, PANE_DETAILS, PANE_LAYER, SizeClass};
+use systemprompt_ui_views::frame::{
+    HeaderLayers, LayerTab, PANE_DETAILS, PANE_LAYER, SECTION_CHAT, SECTION_NATIVE, SizeClass,
+};
 
-use super::LiveApp;
 use super::destinations::{brain, drive, governance, notifications, unread_count};
-use super::work::{self, destination_of, id_of, open_destination, strings, view_of};
+use super::work::{self, destination_of, id_of, open_in_pane, strings, view_of};
+use super::{LiveApp, Page};
 
 fn admits(app: &LiveApp, view: DestinationView) -> bool {
     match view {
@@ -75,6 +79,27 @@ fn pane_tabs(app: &LiveApp) -> Vec<LayerTab> {
     tabs
 }
 
+// Why: the switch at the head of the centre while a section is in hand:
+// its own view, named and marked as the sidebar names it, or the
+// conversation about it.
+#[must_use]
+pub fn centre(app: &LiveApp) -> Option<HeaderLayers> {
+    let focus = work::focus(app)?;
+    let native = focus.mode == SectionMode::Native;
+    Some(HeaderLayers {
+        tabs: vec![
+            LayerTab::new(SECTION_NATIVE, focus.view.name_in(app.locale))
+                .glyph(glyph(focus.view))
+                .selected(native),
+            LayerTab::new(SECTION_CHAT, SectionMode::chat_name_in(app.locale))
+                .glyph(&kit_glyphs::AGENT)
+                .selected(!native),
+        ],
+        lead: Vec::new(),
+        trail: Vec::new(),
+    })
+}
+
 #[must_use]
 pub fn pane(app: &LiveApp, t: &Tokens, size: SizeClass) -> Option<HeaderLayers> {
     if !app.work.side.open || app.settings_open() {
@@ -85,7 +110,14 @@ pub fn pane(app: &LiveApp, t: &Tokens, size: SizeClass) -> Option<HeaderLayers> 
     let mut trail: Vec<_> = ask_control(t, held, send).into_iter().collect();
     trail.push(close_control(t, size, send));
     Some(HeaderLayers {
-        tabs: pane_tabs(app),
+        // Why: beside a section's own view the pane holds one detail of
+        // it, so the tabs that would move the pane to another section are
+        // the sidebar's alone.
+        tabs: if matches!(app.page, Page::Section(_)) {
+            Vec::new()
+        } else {
+            pane_tabs(app)
+        },
         lead: vec![
             back_control(t, held, size, send),
             forward_control(t, held, size, send),
@@ -94,9 +126,23 @@ pub fn pane(app: &LiveApp, t: &Tokens, size: SizeClass) -> Option<HeaderLayers> 
     })
 }
 
-// Why: a pane tab is the sidebar's destination press, and Details the
+// Why: the switch swaps the section's two faces; a pane tab moves the
+// pane to its section beside whatever the centre holds; Details is the
 // session's details.
 pub fn select(app: &mut LiveApp, key: &str) {
+    if let Some(focus) = work::focus(app) {
+        let mode = match key {
+            SECTION_NATIVE => Some(SectionMode::Native),
+            SECTION_CHAT => Some(SectionMode::Chat),
+            _ => None,
+        };
+        if let Some(mode) = mode {
+            if mode != focus.mode {
+                work::show_section(app, focus.view, mode);
+            }
+            return;
+        }
+    }
     if key == PANE_DETAILS {
         if let Some(session) = app.current().cloned() {
             work::work(
@@ -107,6 +153,6 @@ pub fn select(app: &mut LiveApp, key: &str) {
         return;
     }
     if let Some(view) = key.strip_prefix(PANE_LAYER).and_then(view_of) {
-        open_destination(app, view);
+        open_in_pane(app, view);
     }
 }

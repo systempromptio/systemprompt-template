@@ -12,7 +12,6 @@ use systemprompt_ui_components::locale::{Catalogue, Locale};
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{Drag, El, Phase, SwipeEdge, Tx, col};
 
-
 // Why: the drawer's share of the window: wide enough for the list, narrow
 // enough that the page it covers stays in view as the way back.
 const DRAWER_SHARE: f32 = 0.85;

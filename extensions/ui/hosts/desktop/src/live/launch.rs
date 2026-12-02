@@ -75,6 +75,7 @@ fn poll(app: &mut LiveApp, _: f64, _: &mut Tx) -> bool {
     let focused = crate::platform::window_focused();
     if focused && !app.work.focused {
         super::work::reduce::refresh_proposals(app);
+        super::drive::ui::focused(app);
     }
     app.work.focused = focused;
     false

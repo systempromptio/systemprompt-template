@@ -16,7 +16,7 @@ use systemprompt_harness::client::screen::settings::parse_file;
 use systemprompt_harness::governance::Governance;
 use systemprompt_ui_views::frame::FrameIntent;
 use systemprompt_ui_views::frame::work::{WorkIntent, WorkSubject};
-use systemprompt_ui_views::governance::GovernanceIntent;
+use systemprompt_ui_views::governance::{DecisionFilter, GovernanceIntent};
 use systemprompt_ui_views::settings::SettingsSection;
 use systemprompt_ui_views::transcript::RowRef;
 
@@ -114,6 +114,17 @@ pub fn intent(app: &mut LiveApp, intent: GovernanceIntent) {
         // Why: the instance offers no access request route, so the page
         // draws no Ask for access and no key reaches it (N13).
         GovernanceIntent::AskForAccess(_) => {},
+        GovernanceIntent::SearchDecisions => {
+            app.governance.query = app.governance.search.text.trim().to_owned();
+        },
+        GovernanceIntent::ClearDecisionSearch => {
+            app.governance.search.clear();
+            app.governance.query.clear();
+        },
+        GovernanceIntent::ShowAllDecisions => app.governance.filter = DecisionFilter::All,
+        GovernanceIntent::ShowAllowed => app.governance.filter = DecisionFilter::Allowed,
+        GovernanceIntent::ShowDenied => app.governance.filter = DecisionFilter::Denied,
+        GovernanceIntent::ShowThisSession => app.governance.filter = DecisionFilter::Session,
     }
 }
 

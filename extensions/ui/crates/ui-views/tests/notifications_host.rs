@@ -42,6 +42,7 @@ fn notice(id: &str, title: &str, day: DayBucket, ago: Ago, subject: Subject) -> 
 pub(crate) fn model(load: PageLoad) -> InboxModel {
     let session = SessionId::mint(&IdClock::new());
     InboxModel {
+        place: systemprompt_ui_views::frame::work::Place::Pane,
         load,
         notices: vec![
             notice(

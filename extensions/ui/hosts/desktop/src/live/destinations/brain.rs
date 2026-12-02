@@ -11,8 +11,11 @@
 //!
 //! The listing, the inbox and the open fact are core's screen machines
 //! (`FactListing`, `ProposalInbox`, `FactDetail`); this file reduces them
-//! to the rows the page draws, which the working pane draws (`work::view`)
-//! with a fact opened from them pushed over the list.
+//! to the rows the page draws: as cards or a graph in the centre while the
+//! Brain is the section in hand, or as a list in the working pane beside a
+//! conversation (`work::view`), with a fact opened from either shown in the
+//! pane. A fact confirmed, pinned or removed from its card is drawn in flight
+//! until the instance answers, and the facts are read again when it does.
 
 use chrono::{DateTime, Utc};
 use systemprompt_harness::client::screen::brain::{
@@ -25,7 +28,10 @@ use systemprompt_harness::members::brain::{BrainFeed, BrainStatus};
 use systemprompt_identifiers::{BrainFactId, BrainProposalId};
 use systemprompt_models::brain::client::FactPage;
 use systemprompt_models::brain::{BrainFact, BrainProposal, FactRevision, FactStatus};
-use systemprompt_ui_views::brain::{BrainLink, BrainPage, FactOpen, FilterChip, ProposalQueue};
+use systemprompt_ui_views::brain::{
+    BrainLayout, BrainLink, BrainPage, FactAction, FactOpen, FilterChip, Place, ProposalQueue,
+};
+use systemprompt_ui_views::components::graph::GraphState;
 use systemprompt_ui_views::components::theme::rune::TextEdit;
 use systemprompt_ui_views::components::theme::rune_kit::glyphs;
 use systemprompt_ui_views::frame::work::DestinationView;
@@ -55,6 +61,10 @@ pub enum BrainEffect {
         id: BrainProposalId,
         approve: bool,
     },
+    Act {
+        id: BrainFactId,
+        action: FactAction,
+    },
 }
 
 /// What comes back: the service's feed, and the instance's answer to a
@@ -76,6 +86,11 @@ pub enum BrainEvent {
         id: BrainProposalId,
         result: Result<(), BrainFailure>,
     },
+    Acted {
+        id: BrainFactId,
+        action: FactAction,
+        result: Result<(), BrainFailure>,
+    },
 }
 
 /// The Brain as this window holds it.
@@ -92,6 +107,15 @@ pub struct BrainState {
     // Why: why the last search was not taken as a filter, drawn in place
     // under the field until a search is taken or the filters are cleared.
     pub invalid_search: Option<String>,
+    // Why: how the centre lays the facts out, and the graph's own pan,
+    // zoom and selection, kept while the window lives.
+    pub layout: BrainLayout,
+    pub graph: GraphState,
+    // Why: the change in flight on a fact, the one the instance last
+    // refused, and the fact whose card is asking before it is removed.
+    pub acting: Option<(BrainFactId, FactAction)>,
+    pub refused: Option<(BrainFactId, FactAction, BrainFailure)>,
+    pub removing: Option<RowRef>,
 }
 
 pub(super) fn row<T: AsRef<str>>(id: T) -> RowRef {
@@ -207,6 +231,18 @@ impl BrainState {
             // Why: the instance offers no route to ask for access, so the
             // denial says who to ask and draws no button (N13).
             ask: false,
+            place: Place::Pane,
+            layout: self.layout,
+            acting: self
+                .acting
+                .as_ref()
+                .map(|(id, action)| (row(id.as_str()), *action)),
+            refused: self
+                .refused
+                .as_ref()
+                .map(|(id, action, failure)| (row(id.as_str()), *action, *failure)),
+            removing: self.removing.clone(),
+            graph: self.graph.clone(),
         }
     }
 }
