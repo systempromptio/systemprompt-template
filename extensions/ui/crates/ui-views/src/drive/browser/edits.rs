@@ -1,0 +1,244 @@
+//! The browser's edits in progress: the rename field on the kit's row
+//! editor, the folder picker a move opens, and the bulk bar a selection
+//! brings.
+
+use systemprompt_ui_components::button::{ButtonKind, ButtonProps};
+use systemprompt_ui_components::list_row::ListRow;
+use systemprompt_ui_components::locale::Catalogue;
+use systemprompt_ui_components::row_editor::{EditorRow, EditorRowKind, RowEditor, RowEvents};
+use systemprompt_ui_components::size_class::SizeClass;
+use systemprompt_ui_components::theme::Tokens;
+use systemprompt_ui_components::theme::rune::{El, LiveRegion, col, icon, row};
+use systemprompt_ui_components::theme::rune_kit::glyphs;
+use systemprompt_ui_components::typography::{body_strong, section_title};
+
+use super::super::states::button;
+use super::items::item_key;
+use super::model::{BrowserItem, BrowserPage, FolderChoice};
+use super::strings::BrowserWords as W;
+use super::{BrowserHost, BrowserInput, BrowserIntent};
+
+const fn keep<S>(_: &mut S) {}
+
+// Why: the rename field is one row; its remove button keeps it, and the
+// Cancel beside it hands the host the intent.
+const fn drop_row<S>(_: &mut S, _: usize) {}
+
+fn act<S: 'static>(
+    t: &Tokens,
+    (key, label, kind): (&str, &str, ButtonKind),
+    size: SizeClass,
+    send: super::Send<S>,
+    intent: BrowserIntent,
+) -> El {
+    button(
+        t,
+        &ButtonProps::new(key.to_owned(), label.to_owned()).kind(kind),
+        size,
+        move |s: &mut S| {
+            send(s, intent.clone());
+        },
+    )
+}
+
+pub(super) fn rename<S: 'static>(
+    t: &Tokens,
+    page: &BrowserPage,
+    item: &BrowserItem,
+    (input, host): (&BrowserInput<'_>, BrowserHost<S>),
+    size: SizeClass,
+) -> El {
+    let locale = page.locale;
+    let send = host.send;
+    let key = item_key(item.id.as_str());
+    let events = RowEvents {
+        name: host.rename,
+        value: None,
+        add: keep::<S>,
+        remove: drop_row::<S>,
+    };
+    let editor = RowEditor::new(
+        format!("{key}-rename"),
+        W::RenameField.say(locale, &[("name", &item.name)]),
+        EditorRowKind::List,
+        events,
+    )
+    .rows(vec![EditorRow {
+        name: input.rename,
+        value: None,
+        repeated: false,
+    }])
+    .max(1)
+    .locale(locale)
+    .size_class(size)
+    .build(t);
+    row()
+        .key(key)
+        .role("listitem")
+        .label(item.name.clone())
+        .w_full()
+        .gap(t.layout.space.xs)
+        .center_y()
+        .child(editor.grow(1.0))
+        .child(act(
+            t,
+            (
+                "browser-rename-save",
+                W::RenameSave.text(locale),
+                ButtonKind::Primary,
+            ),
+            size,
+            send,
+            BrowserIntent::SaveRename,
+        ))
+        .child(act(
+            t,
+            (
+                "browser-rename-cancel",
+                W::RenameCancel.text(locale),
+                ButtonKind::Ghost,
+            ),
+            size,
+            send,
+            BrowserIntent::CancelRename,
+        ))
+}
+
+fn folder<S: 'static>(
+    t: &Tokens,
+    choice: &FolderChoice,
+    size: SizeClass,
+    send: super::Send<S>,
+) -> El {
+    let id = choice.id.clone();
+    let depth = f32::from(u16::try_from(choice.depth).unwrap_or(u16::MAX));
+    ListRow::new(
+        format!("browser-move-{}", choice.id.as_str()),
+        choice.name.clone(),
+    )
+    .leading(
+        row().pl(t.layout.space.md * depth).child(
+            icon(&glyphs::FOLDER, t.icons.md)
+                .color(t.kit.c.icon_muted)
+                .a11y_hidden(),
+        ),
+    )
+    .size_class(size)
+    .on_press(move |s: &mut S| send(s, BrowserIntent::MoveTo(id.clone())))
+    .build(t)
+}
+
+pub(super) fn mover<S: 'static>(
+    t: &Tokens,
+    page: &BrowserPage,
+    folders: &[FolderChoice],
+    size: SizeClass,
+    send: super::Send<S>,
+) -> El {
+    let locale = page.locale;
+    col()
+        .key("browser-move")
+        .role("dialog")
+        .label(W::MoveTitle.text(locale))
+        .w_full()
+        .gap(t.layout.space.xs)
+        .child(section_title(t, size, W::MoveTitle.text(locale)).level(2))
+        .child(
+            col()
+                .key("browser-move-folders")
+                .role("list")
+                .label(W::MoveTitle.text(locale))
+                .w_full()
+                .children(folders.iter().map(|f| folder(t, f, size, send))),
+        )
+        .child(row().child(act(
+            t,
+            (
+                "browser-move-cancel",
+                W::MoveCancel.text(locale),
+                ButtonKind::Ghost,
+            ),
+            size,
+            send,
+            BrowserIntent::CancelMove,
+        )))
+}
+
+pub(super) fn bulk<S: 'static>(
+    t: &Tokens,
+    page: &BrowserPage,
+    size: SizeClass,
+    send: super::Send<S>,
+) -> Option<El> {
+    if page.selected.is_empty() {
+        return None;
+    }
+    let locale = page.locale;
+    let count = page.selected.len().to_string();
+    let word = if page.selected.len() == 1 {
+        W::SelectedOne
+    } else {
+        W::SelectedOther
+    };
+    let said = word.say(locale, &[("count", &count)]);
+    let mut bar = row()
+        .key("browser-bulk")
+        .role("toolbar")
+        .label(said.clone())
+        .live_region(LiveRegion::Polite)
+        .w_full()
+        .gap(t.layout.space.xs)
+        .center_y()
+        .wrap()
+        .child(body_strong(t, size, said).a11y_hidden())
+        .child(row().grow(1.0));
+    let all = page.selected.len() == page.items.len();
+    if !all {
+        bar = bar.child(act(
+            t,
+            (
+                "browser-select-all",
+                W::SelectAll.text(locale),
+                ButtonKind::Ghost,
+            ),
+            size,
+            send,
+            BrowserIntent::SelectAll,
+        ));
+    }
+    Some(
+        bar.child(act(
+            t,
+            (
+                "browser-bulk-move",
+                W::Move.text(locale),
+                ButtonKind::Secondary,
+            ),
+            size,
+            send,
+            BrowserIntent::MoveSelected,
+        ))
+        .child(act(
+            t,
+            (
+                "browser-bulk-trash",
+                W::Trash.text(locale),
+                ButtonKind::Danger,
+            ),
+            size,
+            send,
+            BrowserIntent::TrashSelected,
+        ))
+        .child(act(
+            t,
+            (
+                "browser-bulk-clear",
+                W::ClearSelection.text(locale),
+                ButtonKind::Ghost,
+            ),
+            size,
+            send,
+            BrowserIntent::ClearSelection,
+        )),
+    )
+}

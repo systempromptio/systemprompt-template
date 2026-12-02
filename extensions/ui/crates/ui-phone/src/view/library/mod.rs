@@ -4,10 +4,12 @@
 //! says so.
 
 mod document;
+mod drive;
 mod preferences;
 mod push;
 
 pub(super) use document::document;
+pub(super) use drive::{library, library_title, reader, reader_title};
 pub(super) use preferences::{preferences, setting};
 
 use systemprompt_ui_components::avatar::Avatar;
@@ -82,6 +84,17 @@ pub(super) fn inbox(c: &Ctx<'_>, s: &PhoneState) -> El {
     grouped_page(c, s, "inbox-list", "Inbox", children)
 }
 
+// Why: the Library's way in from the Documents page.
+fn library_entry(c: &Ctx<'_>, s: &PhoneState) -> El {
+    super::touch(
+        ButtonProps::new("open-library", library_title(s))
+            .size(super::control(c.size))
+            .kind(ButtonKind::Secondary)
+            .view(c.t, PhoneState::library_enter),
+        c,
+    )
+}
+
 pub(super) fn documents(c: &Ctx<'_>, s: &PhoneState) -> El {
     let model = &s.documents;
     let rows = model
@@ -124,7 +137,7 @@ pub(super) fn documents(c: &Ctx<'_>, s: &PhoneState) -> El {
         next: "Documents shared with you appear here.",
         leading: Some(Avatar::default_side(c.t)),
     };
-    let mut children = Vec::new();
+    let mut children = vec![library_entry(c, s)];
     if let Some((_, name)) = s.folders.last() {
         let above = s
             .folders

@@ -134,6 +134,29 @@ async fn a_timezone_that_cannot_be_a_zone_name_is_refused() {
     }
 }
 
+// Why: a DELETE that names no account, or another account, deletes nothing.
+async fn refuses_unconfirmed_deletes(app: &App) {
+    // The guard, which is also what makes this route safe to leave mounted: a
+    // DELETE naming no account deletes nothing, so the baseline prober's
+    // bodyless call cannot close an account as a side effect of being recorded.
+    let (status, _) = app.call(bare_delete(Principal::NonAdmin)).await;
+    assert_eq!(
+        status,
+        StatusCode::BAD_REQUEST,
+        "a bare DELETE must not delete"
+    );
+
+    let wrong = r#"{"confirm_email":"someone-else@contract.test"}"#;
+    let (status, _) = app
+        .call(Call::json("delete", ACCOUNT, Principal::NonAdmin, wrong))
+        .await;
+    assert_eq!(
+        status,
+        StatusCode::BAD_REQUEST,
+        "another account's name must not delete this one"
+    );
+}
+
 // Why: irreversible, so what it removes and what it leaves are both part of
 // the contract. The account and its settings go; the gateway's record of what
 // the account did stays, because `ai_requests` holds no foreign key to `users`
@@ -173,25 +196,7 @@ async fn deleting_an_account_closes_it_and_leaves_the_audit_trail() {
         .await
         .expect("read email");
 
-    // The guard, which is also what makes this route safe to leave mounted: a
-    // DELETE naming no account deletes nothing, so the baseline prober's
-    // bodyless call cannot close an account as a side effect of being recorded.
-    let (status, _) = app.call(bare_delete(Principal::NonAdmin)).await;
-    assert_eq!(
-        status,
-        StatusCode::BAD_REQUEST,
-        "a bare DELETE must not delete"
-    );
-
-    let wrong = r#"{"confirm_email":"someone-else@contract.test"}"#;
-    let (status, _) = app
-        .call(Call::json("delete", ACCOUNT, Principal::NonAdmin, wrong))
-        .await;
-    assert_eq!(
-        status,
-        StatusCode::BAD_REQUEST,
-        "another account's name must not delete this one"
-    );
+    refuses_unconfirmed_deletes(&app).await;
 
     let confirmed = format!(r#"{{"confirm_email":"{email}"}}"#);
     let (status, body) = app

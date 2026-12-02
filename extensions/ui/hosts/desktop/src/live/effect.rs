@@ -65,6 +65,10 @@ pub enum Effect {
     // Why: the working pane's binding, documents, proposals, artifacts and forms.
     Work(WorkEffect),
     Platform(super::platform_requests::PlatformEffect),
+    // Why: one Drive client call from the browser or the workspace, and one
+    // file upload with its progress.
+    DriveAction(super::drive::actions::DriveRequest),
+    DriveUpload(super::drive::actions::DriveUploadJob),
     // Why: the open session's changed files, revert, restore and rename.
     Edits(EditsEffect),
     // Why: the composer's files, paste and lists.
@@ -166,6 +170,7 @@ pub enum Effect {
 pub enum Event {
     Work(WorkEvent),
     Platform(super::platform_requests::PlatformEvent),
+    DriveAction(super::drive::actions::DriveAnswer),
     Edits(EditsEvent),
     Publishing(PublishingEvent),
     Composer(ComposerEvent),

@@ -24,6 +24,8 @@ use systemprompt_ui_views::components::theme::rune::{AppHandle, Cx};
 use super::LiveApp;
 use crate::owned_thread::{OwnedThread, StopSignal};
 
+// Why: the Drive destination's actions sit here, apart from the driven copy.
+pub mod actions;
 mod command;
 mod part_list;
 mod parts;

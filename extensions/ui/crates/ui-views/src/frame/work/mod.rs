@@ -24,6 +24,7 @@ mod pane;
 mod pushed;
 pub(crate) mod strings;
 mod subject_chip;
+pub mod tabs;
 mod toggles;
 
 pub use columns::{

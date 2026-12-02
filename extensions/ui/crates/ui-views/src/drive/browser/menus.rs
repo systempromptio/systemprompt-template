@@ -1,0 +1,130 @@
+//! The browser's menus: each document's (open, rename, move, copy, copy the
+//! link, share, transfer, trash or restore, as its access allows) and New
+//! (document, spreadsheet, presentation, folder). Each item hands the host an
+//! intent; a menu's open state is the host's.
+
+use systemprompt_ui_components::button::{ButtonKind, ButtonProps};
+use systemprompt_ui_components::glyphs;
+use systemprompt_ui_components::icon_button::{IconButtonKind, IconButtonProps};
+use systemprompt_ui_components::locale::Catalogue;
+use systemprompt_ui_components::menu::{Menu, MenuItem};
+use systemprompt_ui_components::size_class::SizeClass;
+use systemprompt_ui_components::theme::Tokens;
+use systemprompt_ui_components::theme::rune::El;
+
+use super::items::item_key;
+use super::model::{BrowserItem, BrowserPage, Owner};
+use super::strings::BrowserWords as W;
+use super::{BrowserIntent, Send};
+use crate::transcript::RowRef;
+
+fn item<S: 'static>(key: String, label: &str, intent: BrowserIntent, send: Send<S>) -> MenuItem {
+    MenuItem::new(key, label.to_owned()).on_select(move |s: &mut S| send(s, intent.clone()))
+}
+
+// Why: a menu entry: its key's tail, its words and the intent it makes.
+type Action = (&'static str, W, fn(RowRef) -> BrowserIntent);
+
+fn actions(page: &BrowserPage, entry: &BrowserItem) -> Vec<Action> {
+    if entry.trashed {
+        return vec![("restore", W::Restore, BrowserIntent::Restore)];
+    }
+    let mine = entry.owner == Owner::Me;
+    let mut list: Vec<Action> = vec![("open", W::Open, BrowserIntent::Open)];
+    if entry.can_edit {
+        list.push(("rename", W::Rename, BrowserIntent::Rename));
+        list.push(("move", W::Move, BrowserIntent::Move));
+    }
+    list.push(("copy", W::Copy, BrowserIntent::Copy));
+    list.push(("link", W::CopyLink, BrowserIntent::CopyLink));
+    if !matches!(page.read, super::super::DriveRead::Offline { .. }) {
+        list.push(("share", W::Share, BrowserIntent::Share));
+    }
+    if mine {
+        list.push(("transfer", W::Transfer, BrowserIntent::Transfer));
+        list.push(("trash", W::Trash, BrowserIntent::Trash));
+    }
+    list
+}
+
+pub(super) fn row_menu<S: 'static>(
+    t: &Tokens,
+    page: &BrowserPage,
+    entry: &BrowserItem,
+    (size, send): (SizeClass, Send<S>),
+    layer: &mut Vec<El>,
+) -> El {
+    let locale = page.locale;
+    let base = item_key(entry.id.as_str());
+    let label = W::More.say(locale, &[("name", &entry.name)]);
+    let id = entry.id.clone();
+    let open = page.menu.as_ref() == Some(&entry.id);
+    let trigger = IconButtonProps::new(format!("{base}-more"), &glyphs::MORE, label.clone())
+        .kind(IconButtonKind::Ghost)
+        .view(t, move |s: &mut S| {
+            let intent = if open {
+                BrowserIntent::CloseMenu
+            } else {
+                BrowserIntent::OpenMenu(id.clone())
+            };
+            send(s, intent);
+        });
+    let trigger = super::items::touch(t, trigger, size);
+    let mut menu = Menu::new(format!("{base}-menu"), label, trigger)
+        .open(open)
+        .row_height(
+            size.is_compact()
+                .then(|| super::super::touch_target(t, size)),
+        )
+        .on_close(move |s: &mut S| send(s, BrowserIntent::CloseMenu));
+    for (key, word, make) in actions(page, entry) {
+        let made = make(entry.id.clone());
+        let mut it = item(format!("{base}-menu-{key}"), word.text(locale), made, send);
+        if key == "trash" {
+            it = it.danger(true);
+        }
+        menu = menu.item(it);
+    }
+    menu.build(t, layer)
+}
+
+pub(super) fn new_menu<S: 'static>(
+    t: &Tokens,
+    page: &BrowserPage,
+    (size, send): (SizeClass, Send<S>),
+    layer: &mut Vec<El>,
+) -> El {
+    let locale = page.locale;
+    let open = page.new_open;
+    let trigger = super::super::states::button(
+        t,
+        &ButtonProps::new("browser-new", W::New.text(locale)).kind(ButtonKind::Primary),
+        size,
+        move |s: &mut S| send(s, BrowserIntent::ToggleNewMenu),
+    );
+    let entries = [
+        ("document", W::NewDocument, BrowserIntent::NewDocument),
+        ("sheet", W::NewSheet, BrowserIntent::NewSheet),
+        ("slides", W::NewSlides, BrowserIntent::NewSlides),
+        ("folder", W::NewFolder, BrowserIntent::NewFolder),
+    ];
+    let mut menu = Menu::new("browser-new-menu", W::New.text(locale), trigger)
+        .open(open)
+        .row_height(
+            size.is_compact()
+                .then(|| super::super::touch_target(t, size)),
+        )
+        .on_close(move |s: &mut S| send(s, BrowserIntent::ToggleNewMenu));
+    for (i, (key, word, intent)) in entries.into_iter().enumerate() {
+        if i == 3 {
+            menu = menu.separator("browser-new-split");
+        }
+        menu = menu.item(item(
+            format!("browser-new-{key}"),
+            word.text(locale),
+            intent,
+            send,
+        ));
+    }
+    menu.build(t, layer)
+}

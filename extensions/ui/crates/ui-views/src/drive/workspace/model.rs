@@ -1,0 +1,173 @@
+//! What the open document's workspace draws, as the host hands it over: the
+//! document's name and who has it open, its index, its body in the shape its
+//! format reads in, its comment threads with where each is anchored, its
+//! details and history, and which panes show.
+
+use systemprompt_ui_components::locale::Locale;
+use systemprompt_ui_components::mention_field::Person;
+use systemprompt_ui_components::theme::rune::Pixels;
+
+use crate::drive::{CommentLine, RevisionLine, ThreadAct};
+use crate::transcript::RowRef;
+
+/// The document open in the workspace.
+#[derive(Debug, Clone)]
+pub struct WorkspaceDocument {
+    pub id: RowRef,
+    pub name: String,
+    pub locale: Locale,
+    pub presence: Vec<DocPresence>,
+    pub can_comment: bool,
+    pub can_share: bool,
+    pub outline: Vec<DocHeading>,
+    pub reading: Option<usize>,
+    pub body: DocBody,
+    pub threads: DocThreads,
+    pub filter: CommentFilter,
+    pub comment: ThreadAct,
+    pub people: Vec<Person>,
+    pub facts: Vec<(String, String)>,
+    pub revisions: Vec<RevisionLine>,
+    pub panes: DocPanes,
+    pub presenting: bool,
+}
+
+/// Someone else with the document open now.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct DocPresence {
+    pub id: RowRef,
+    pub name: String,
+}
+
+/// One heading of the document's index, at its level from the top one.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct DocHeading {
+    pub id: RowRef,
+    pub level: u8,
+    pub text: String,
+}
+
+/// Which of the workspace's panes show beside the document.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct DocPanes {
+    pub outline: bool,
+    pub drawer: bool,
+    pub marks: bool,
+}
+
+impl Default for DocPanes {
+    fn default() -> Self {
+        Self {
+            outline: true,
+            drawer: true,
+            marks: true,
+        }
+    }
+}
+
+/// The document's body as its format reads.
+///
+/// A PDF's page and an image come as pixels the host decodes (the PDF through
+/// its rasteriser); until they land the slot shows a skeleton.
+#[derive(Debug, Clone)]
+pub enum DocBody {
+    Loading,
+    Markdown(Vec<String>),
+    Text(Vec<String>),
+    Image(Option<Pixels>),
+    Pdf {
+        page: u32,
+        count: u32,
+        image: Option<Pixels>,
+    },
+    Sheets(Vec<SheetGrid>),
+    Slides(Vec<SlideText>),
+    Unknown,
+    Failed {
+        cause: String,
+    },
+}
+
+impl DocBody {
+    // Why: comments anchor to paragraphs; a PDF, an image and an unknown
+    // file take none.
+    #[must_use]
+    pub const fn takes_comments(&self) -> bool {
+        matches!(
+            self,
+            Self::Markdown(_) | Self::Text(_) | Self::Sheets(_) | Self::Slides(_)
+        )
+    }
+}
+
+/// One sheet of a workbook, its first row the column names.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SheetGrid {
+    pub name: String,
+    pub rows: Vec<Vec<String>>,
+}
+
+/// One slide's words.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SlideText {
+    pub title: String,
+    pub body: String,
+}
+
+/// Which threads the Comments tab lists.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum CommentFilter {
+    #[default]
+    Open,
+    Resolved,
+}
+
+/// Where a thread sits on the document.
+///
+/// The paragraph it marks and the words it quotes; `paragraph` is `None` once
+/// the words are gone.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ThreadAnchor {
+    pub paragraph: Option<usize>,
+    pub quote: String,
+}
+
+/// One comment thread of the open document.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct DocThread {
+    pub id: RowRef,
+    pub anchor: Option<ThreadAnchor>,
+    pub comments: Vec<CommentLine>,
+    pub resolved: bool,
+    pub replying: bool,
+    pub reply: ThreadAct,
+    pub resolve: ThreadAct,
+}
+
+impl DocThread {
+    #[must_use]
+    pub fn marks(&self, paragraph: usize) -> bool {
+        !self.resolved && self.anchor.as_ref().and_then(|a| a.paragraph) == Some(paragraph)
+    }
+}
+
+/// The open document's threads as the read stands.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub enum DocThreads {
+    #[default]
+    Loading,
+    Ready(Vec<DocThread>),
+    Failed {
+        cause: String,
+    },
+}
+
+impl DocThreads {
+    #[must_use]
+    pub fn list(&self) -> &[DocThread] {
+        match self {
+            Self::Ready(list) => list,
+            _ => &[],
+        }
+    }
+}

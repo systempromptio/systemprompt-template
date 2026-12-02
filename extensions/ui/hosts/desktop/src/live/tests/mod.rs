@@ -37,6 +37,7 @@ mod details;
 mod docks;
 mod drafts;
 mod drive;
+mod drive_actions;
 mod drive_parts;
 mod drive_tree;
 mod edits;

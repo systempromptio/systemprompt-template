@@ -178,6 +178,11 @@ pub fn on_platform(app: &mut LiveApp, event: PlatformEvent) {
         PlatformEvent::FilesDropped(paths) => {
             let target = app.platform.drop.target().cloned();
             app.platform.upload = app.platform.drop.dropped(target.as_ref(), &paths);
+            if let Some(upload) = app.platform.upload.clone() {
+                for job in app.drive.actions.uploads.dropped(&upload) {
+                    app.push(Effect::DriveUpload(job));
+                }
+            }
         },
         PlatformEvent::FullScreenChanged(full) => {
             app.platform.full_screen = full;

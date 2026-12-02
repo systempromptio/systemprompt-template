@@ -25,26 +25,33 @@ status() {
     if grep -qxF "[patch.\"$url\"]" Cargo.toml; then echo path; else echo pin; fi
 }
 
+# Why: a core crate's path is read from its own package manifest, so a crate
+# of any core workspace is found (the scripted instance lives in core's tests
+# workspace, which the root manifest's dependency table does not list).
+core_crates() {
+    local core="$1" manifest name
+    while IFS= read -r manifest; do
+        name="$(sed -n '/^\[package\]/,/^\[/s/^name = "\(systemprompt[a-z-]*\)"/\1/p' "$manifest" | head -n 1)"
+        [ -n "$name" ] || continue
+        manifest="${manifest#"$core"/}"
+        printf '%s\t%s\n' "$name" "${manifest%/Cargo.toml}"
+    done < <(find "$core/systemprompt" "$core/crates" -name Cargo.toml -not -path '*/target/*')
+}
+
 patch_table() {
     local manifest="$1" lock="$2" core="$3" rel
     # Why: `realpath --relative-to` is GNU-only; macOS's realpath has no such flag.
     rel="$(python3 -c 'import os, sys; print(os.path.relpath(sys.argv[1], os.path.dirname(os.path.abspath(sys.argv[2]))))' "$core" "$manifest")"
     printf '\n[patch."%s"]\n' "$url"
-    awk -v rel="$rel" -v url="$url" '
-        FNR == NR {
-            if (match($0, /^systemprompt[a-z-]* = \{ path = "[^"]*"/)) {
-                split($0, kv, " = "); p = $0; sub(/^[^"]*"/, "", p); sub(/".*$/, "", p); dir[kv[1]] = p
-            }
-            next
-        }
+    awk -F '\t' -v rel="$rel" -v url="$url" '
+        FNR == NR { dir[$1] = $2; next }
         /^\[\[package\]\]/ { name = ""; next }
-        /^name = "/ { name = $3; gsub(/"/, "", name); next }
+        /^name = "/ { name = $0; sub(/^name = "/, "", name); sub(/"$/, "", name); next }
         /^source = "git\+/ && index($0, url) && name ~ /^systemprompt/ {
-            d = (name == "systemprompt") ? "systemprompt" : dir[name]
-            if (d == "") { print "core checkout has no crate " name > "/dev/stderr"; exit 1 }
-            print name " = { path = \"" rel "/" d "\" }"
+            if (dir[name] == "") { print "core checkout has no crate " name > "/dev/stderr"; exit 1 }
+            print name " = { path = \"" rel "/" dir[name] "\" }"
         }
-    ' "$core/Cargo.toml" "$lock" | sort -u
+    ' <(core_crates "$core") "$lock" | sort -u
 }
 
 case "${1:-status}" in

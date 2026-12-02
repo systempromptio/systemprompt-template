@@ -10,10 +10,12 @@
 //! changes the Drive here; it hands the host a [`DriveIntent`].
 
 mod bindings;
+pub mod browser;
 mod crumbs;
 mod folder;
 mod issues;
 mod lines;
+pub mod live_page;
 mod marks;
 mod model;
 mod page;
@@ -21,11 +23,13 @@ mod preview;
 mod proposal;
 mod proposal_model;
 mod row;
+pub mod share;
 pub(crate) mod states;
 mod strings;
 mod sync;
 mod threads;
 mod tree;
+pub mod workspace;
 
 pub use bindings::drive_bindings;
 pub use folder::FOLDER_KEY;

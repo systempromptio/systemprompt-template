@@ -244,7 +244,9 @@ async fn refresh(inner: &Arc<Inner>, screen: &Screen) -> Result<(), MobileError>
         | Screen::StartRun
         | Screen::NewSchedule
         | Screen::Preferences
-        | Screen::Setting(_) => Ok(()),
+        | Screen::Setting(_)
+        | Screen::Library
+        | Screen::LibraryDocument(_) => Ok(()),
     }
 }
 

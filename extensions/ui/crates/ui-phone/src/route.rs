@@ -31,6 +31,8 @@ pub enum Screen {
     Inbox,
     Documents,
     Document(String),
+    Library,
+    LibraryDocument(systemprompt_identifiers::DocumentId),
     Preferences,
     // Why: one page of Settings, pushed over the list as any page is.
     Setting(SettingsSection),
@@ -47,6 +49,8 @@ impl Screen {
                 | Self::StartRun
                 | Self::NewSchedule
                 | Self::Document(_)
+                | Self::Library
+                | Self::LibraryDocument(_)
                 | Self::Setting(_)
         )
     }
@@ -68,6 +72,8 @@ impl Screen {
             Self::Inbox => "screen-inbox",
             Self::Documents => "screen-documents",
             Self::Document(_) => "screen-document",
+            Self::Library => "screen-library",
+            Self::LibraryDocument(_) => "screen-library-document",
             Self::Preferences => "screen-preferences",
             Self::Setting(_) => "screen-setting",
         }

@@ -1,0 +1,127 @@
+//! Every word the open document's workspace shows, one table per language,
+//! so the view bodies hold none.
+
+use systemprompt_ui_components::locale::{Catalogue, Locale};
+
+mod en;
+mod es;
+mod fr;
+mod nl;
+
+systemprompt_ui_components::catalogue_keys! {
+    /// A word or sentence the open document's workspace draws.
+    pub(crate) enum WorkspaceWords {
+        Workspace,
+        Bar,
+        BackToDrive,
+        Outline,
+        ShowOutline,
+        HideOutline,
+        ShowMarks,
+        HideMarks,
+        ShowDrawer,
+        HideDrawer,
+        Present,
+        ExitPresent,
+        Share,
+        ShareLevel,
+        Download,
+        Mode,
+        ModeRead,
+        ModeEdit,
+        EditLater,
+        HereNow,
+        MoreHere,
+        Loading,
+        NextOpen,
+        ImageLoading,
+        PdfPrevious,
+        PdfNext,
+        PdfPage,
+        PdfPageLoading,
+        ReadOnlyFormat,
+        Slide,
+        Unknown,
+        Empty,
+        MarksHere,
+        Details,
+        History,
+        NoHistory,
+        Comments,
+        CommentsLoading,
+        NextComments,
+        Filter,
+        FilterOpen,
+        FilterResolved,
+        NoOpen,
+        NoResolved,
+        NewComment,
+        ReadOnly,
+        PdfNoComments,
+        AnchorOn,
+        CommentGone,
+        Reply,
+        ReplyField,
+        SendReply,
+        CancelReply,
+        Resolve,
+        Reopen,
+        Resolved,
+        NextThread,
+        CmdBack,
+        CmdOutline,
+        CmdMarks,
+        CmdDrawer,
+        CmdHeading,
+        CmdPresent,
+        CmdExitPresent,
+        CmdShare,
+        CmdDownload,
+        CmdPrevious,
+        CmdNext,
+        CmdNewComment,
+        CmdSendComment,
+        CmdOpenThread,
+        CmdReplyTo,
+        CmdSendReply,
+        CmdCancelReply,
+        CmdResolve,
+        CmdReopen,
+        CmdShowOpen,
+        CmdShowResolved,
+    }
+}
+
+impl Catalogue for WorkspaceWords {
+    fn text(self, locale: Locale) -> &'static str {
+        match locale {
+            Locale::En => en::text(self),
+            Locale::Es => es::text(self),
+            Locale::Fr => fr::text(self),
+            Locale::Nl => nl::text(self),
+        }
+    }
+}
+
+pub(super) fn count(word: WorkspaceWords, locale: Locale, count: usize) -> String {
+    word.say(locale, &[("count", &count.to_string())])
+}
+
+pub(super) fn one(
+    word: WorkspaceWords,
+    locale: Locale,
+    (name, value): (&'static str, &str),
+) -> String {
+    word.say(locale, &[(name, value)])
+}
+
+#[cfg(test)]
+mod tests {
+    use super::WorkspaceWords;
+    use systemprompt_ui_components::locale::parity::assert_parity;
+
+    #[test]
+    fn every_language_answers_every_key_with_the_same_placeholders() {
+        assert_parity::<WorkspaceWords>();
+    }
+}

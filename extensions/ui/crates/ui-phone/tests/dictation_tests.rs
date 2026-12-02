@@ -33,8 +33,9 @@ fn conversation() -> PhoneState {
 
 #[test]
 fn the_mic_takes_sends_place_on_home_and_in_a_conversation() {
-    for state in [home(), conversation()] {
-        let rt = run(state, COMPACT, false);
+    let makers: [fn() -> PhoneState; 2] = [home, conversation];
+    for make in makers {
+        let rt = run(make(), COMPACT, false);
         let mic = find(&rt, "dictate");
         assert_eq!(mic.role, "button");
         assert_eq!(mic.label.as_deref(), Some("Dictate"));

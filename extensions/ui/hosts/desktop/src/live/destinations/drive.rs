@@ -155,6 +155,8 @@ pub struct DriveState {
     // Why: what the page draws, rebuilt after every change; the tree's rows
     // read it through the host's lens while they draw.
     pub page: DrivePage,
+    // Why: the browser's and workspace's client calls, uploads and watch.
+    pub actions: crate::live::drive::actions::DriveActions,
 }
 
 impl DriveState {

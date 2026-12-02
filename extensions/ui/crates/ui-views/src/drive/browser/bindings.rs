@@ -1,0 +1,80 @@
+//! Every browser intent on a key or in the command palette. An intent on one
+//! document takes the focused row.
+
+use systemprompt_ui_components::locale::{Catalogue, Locale};
+
+use super::BrowserIntent;
+use super::strings::BrowserWords as W;
+use crate::transcript::{Binding, IntoMake, Make, chord, palette};
+
+impl IntoMake<Self> for BrowserIntent {
+    fn into_make(self) -> Make<Self> {
+        Make::Plain(self)
+    }
+}
+
+#[must_use]
+pub fn browser_bindings(locale: Locale) -> Vec<Binding<BrowserIntent>> {
+    let w = |word: W| word.text(locale);
+    vec![
+        palette(BrowserIntent::ShowMine, w(W::CmdMine)),
+        palette(BrowserIntent::ShowShared, w(W::CmdShared)),
+        palette(BrowserIntent::ShowRecent, w(W::CmdRecent)),
+        palette(BrowserIntent::ShowConversation, w(W::CmdChat)),
+        chord(BrowserIntent::Up, "Alt+Up"),
+        palette(BrowserIntent::Up, w(W::CmdUp)),
+        chord(BrowserIntent::Open, "Enter"),
+        palette(BrowserIntent::Open, w(W::CmdOpen)),
+        chord(BrowserIntent::ToggleLayout, "Mod+Alt+L"),
+        palette(BrowserIntent::ToggleLayout, w(W::CmdLayout)),
+        chord(BrowserIntent::CycleSort, "Mod+Alt+S"),
+        palette(BrowserIntent::CycleSort, w(W::CmdSort)),
+        chord(BrowserIntent::ToggleFilters, "Mod+Alt+F"),
+        palette(BrowserIntent::ToggleFilters, w(W::CmdFilters)),
+        palette(BrowserIntent::Refilter, w(W::CmdFilter)),
+        palette(BrowserIntent::ClearFilters, w(W::CmdClearFilters)),
+        chord(BrowserIntent::ToggleNewMenu, "Mod+Alt+N"),
+        palette(BrowserIntent::ToggleNewMenu, w(W::CmdNewMenu)),
+        palette(BrowserIntent::NewDocument, w(W::CmdNewDocument)),
+        palette(BrowserIntent::NewSheet, w(W::CmdNewSheet)),
+        palette(BrowserIntent::NewSlides, w(W::CmdNewSlides)),
+        chord(BrowserIntent::NewFolder, "Mod+Shift+N"),
+        palette(BrowserIntent::NewFolder, w(W::CmdNewFolder)),
+        chord(BrowserIntent::Upload, "Mod+U"),
+        palette(BrowserIntent::Upload, w(W::CmdUpload)),
+        palette(BrowserIntent::CancelUpload, w(W::CmdCancelUpload)),
+        palette(BrowserIntent::RetryUpload, w(W::CmdRetryUpload)),
+        palette(BrowserIntent::DismissUpload, w(W::CmdDismissUpload)),
+        chord(BrowserIntent::OpenMenu, "Shift+F10"),
+        palette(BrowserIntent::OpenMenu, w(W::CmdMenu)),
+        chord(BrowserIntent::CloseMenu, "Escape"),
+        palette(BrowserIntent::CloseMenu, w(W::CmdCloseMenu)),
+        chord(BrowserIntent::Rename, "F2"),
+        palette(BrowserIntent::Rename, w(W::CmdRename)),
+        chord(BrowserIntent::SaveRename, "Mod+Enter"),
+        palette(BrowserIntent::SaveRename, w(W::CmdSaveRename)),
+        palette(BrowserIntent::CancelRename, w(W::CmdCancelRename)),
+        chord(BrowserIntent::Move, "Mod+Shift+M"),
+        palette(BrowserIntent::Move, w(W::CmdMove)),
+        palette(BrowserIntent::MoveTo, w(W::CmdMoveTo)),
+        palette(BrowserIntent::CancelMove, w(W::CmdCancelMove)),
+        chord(BrowserIntent::Copy, "Mod+D"),
+        palette(BrowserIntent::Copy, w(W::CmdCopy)),
+        palette(BrowserIntent::Transfer, w(W::CmdTransfer)),
+        chord(BrowserIntent::Trash, "Delete"),
+        palette(BrowserIntent::Trash, w(W::CmdTrash)),
+        palette(BrowserIntent::Restore, w(W::CmdRestore)),
+        palette(BrowserIntent::Share, w(W::CmdShare)),
+        palette(BrowserIntent::CopyLink, w(W::CmdCopyLink)),
+        chord(BrowserIntent::ToggleSelect, "Space"),
+        palette(BrowserIntent::ToggleSelect, w(W::CmdSelect)),
+        chord(BrowserIntent::SelectAll, "Mod+A"),
+        palette(BrowserIntent::SelectAll, w(W::CmdSelectAll)),
+        palette(BrowserIntent::ClearSelection, w(W::CmdClearSelection)),
+        palette(BrowserIntent::TrashSelected, w(W::CmdTrashSelected)),
+        palette(BrowserIntent::MoveSelected, w(W::CmdMoveSelected)),
+        chord(BrowserIntent::Retry, "Mod+R"),
+        palette(BrowserIntent::Retry, w(W::CmdReload)),
+        palette(BrowserIntent::AskForAccess, w(W::CmdAsk)),
+    ]
+}

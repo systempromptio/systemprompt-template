@@ -1,0 +1,58 @@
+//! Every workspace intent on a key or in the command palette, in the table
+//! shape the transcript's uses. An intent on one thread or heading takes
+//! the focused row.
+
+use systemprompt_ui_components::locale::{Catalogue, Locale};
+
+use super::WorkspaceIntent;
+use super::words::WorkspaceWords as W;
+use crate::transcript::{Binding, IntoMake, Make, chord, palette};
+
+impl IntoMake<Self> for WorkspaceIntent {
+    fn into_make(self) -> Make<Self> {
+        Make::Plain(self)
+    }
+}
+
+#[must_use]
+pub fn workspace_bindings(locale: Locale) -> Vec<Binding<WorkspaceIntent>> {
+    vec![
+        palette(WorkspaceIntent::Back, W::CmdBack.text(locale)),
+        chord(WorkspaceIntent::ToggleOutline, "Mod+Alt+I"),
+        palette(WorkspaceIntent::ToggleOutline, W::CmdOutline.text(locale)),
+        chord(WorkspaceIntent::ToggleMarks, "Mod+Alt+M"),
+        palette(WorkspaceIntent::ToggleMarks, W::CmdMarks.text(locale)),
+        chord(WorkspaceIntent::ToggleDrawer, "Mod+Alt+D"),
+        palette(WorkspaceIntent::ToggleDrawer, W::CmdDrawer.text(locale)),
+        palette(WorkspaceIntent::GoToHeading, W::CmdHeading.text(locale)),
+        chord(WorkspaceIntent::Present, "Mod+Alt+P"),
+        palette(WorkspaceIntent::Present, W::CmdPresent.text(locale)),
+        chord(WorkspaceIntent::ExitPresent, "Escape"),
+        palette(WorkspaceIntent::ExitPresent, W::CmdExitPresent.text(locale)),
+        palette(WorkspaceIntent::Share, W::CmdShare.text(locale)),
+        palette(WorkspaceIntent::Download, W::CmdDownload.text(locale)),
+        chord(WorkspaceIntent::PreviousPage, "PageUp"),
+        palette(WorkspaceIntent::PreviousPage, W::CmdPrevious.text(locale)),
+        chord(WorkspaceIntent::NextPage, "PageDown"),
+        palette(WorkspaceIntent::NextPage, W::CmdNext.text(locale)),
+        chord(WorkspaceIntent::CommentOn, "C"),
+        palette(WorkspaceIntent::CommentOn, W::CmdNewComment.text(locale)),
+        palette(WorkspaceIntent::SendComment, W::CmdSendComment.text(locale)),
+        palette(WorkspaceIntent::OpenThread, W::CmdOpenThread.text(locale)),
+        chord(WorkspaceIntent::ReplyTo, "Mod+Alt+R"),
+        palette(WorkspaceIntent::ReplyTo, W::CmdReplyTo.text(locale)),
+        chord(WorkspaceIntent::SendReply, "Mod+Enter"),
+        palette(WorkspaceIntent::SendReply, W::CmdSendReply.text(locale)),
+        palette(WorkspaceIntent::CancelReply, W::CmdCancelReply.text(locale)),
+        palette(WorkspaceIntent::Resolve, W::CmdResolve.text(locale)),
+        palette(WorkspaceIntent::Reopen, W::CmdReopen.text(locale)),
+        palette(
+            WorkspaceIntent::ShowOpenComments,
+            W::CmdShowOpen.text(locale),
+        ),
+        palette(
+            WorkspaceIntent::ShowResolvedComments,
+            W::CmdShowResolved.text(locale),
+        ),
+    ]
+}

@@ -83,7 +83,7 @@ pub const fn route(screen: &Screen) -> &'static str {
         Screen::NewSchedule => "new_schedule",
         Screen::Chat => "chat",
         Screen::Inbox => "inbox",
-        Screen::Documents => "documents",
+        Screen::Documents | Screen::Library | Screen::LibraryDocument(_) => "documents",
         Screen::Document(_) => "document",
         Screen::Preferences | Screen::Setting(_) => "preferences",
     }

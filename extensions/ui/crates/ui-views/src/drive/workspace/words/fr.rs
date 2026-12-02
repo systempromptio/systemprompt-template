@@ -1,0 +1,107 @@
+//! The open document's words in French.
+
+use super::WorkspaceWords;
+
+#[expect(
+    clippy::too_many_lines,
+    reason = "one arm per key of the catalogue, read top to bottom"
+)]
+#[expect(
+    clippy::match_same_arms,
+    reason = "two keys can read the same in this language and still differ in another"
+)]
+#[must_use]
+pub(super) const fn text(key: WorkspaceWords) -> &'static str {
+    match key {
+        WorkspaceWords::Workspace => "Document ouvert",
+        WorkspaceWords::Bar => "Outils du document",
+        WorkspaceWords::BackToDrive => "Retour au Drive",
+        WorkspaceWords::Outline => "Sommaire",
+        WorkspaceWords::ShowOutline => "Afficher le sommaire",
+        WorkspaceWords::HideOutline => "Masquer le sommaire",
+        WorkspaceWords::ShowMarks => "Afficher les commentaires sur le document",
+        WorkspaceWords::HideMarks => "Masquer les commentaires sur le document",
+        WorkspaceWords::ShowDrawer => "Afficher le panneau latéral",
+        WorkspaceWords::HideDrawer => "Masquer le panneau latéral",
+        WorkspaceWords::Present => "Présenter",
+        WorkspaceWords::ExitPresent => "Quitter la présentation",
+        WorkspaceWords::Share => "Partager",
+        WorkspaceWords::ShareLevel => {
+            "Votre accès ne vous permet pas de partager ce document : son propriétaire le peut."
+        },
+        WorkspaceWords::Download => "Télécharger",
+        WorkspaceWords::Mode => "Mode",
+        WorkspaceWords::ModeRead => "Lecture",
+        WorkspaceWords::ModeEdit => "Modifier",
+        WorkspaceWords::EditLater => {
+            "La modification arrive dans une version ultérieure. Lisez et commentez ici, ou ouvrez le document dans le navigateur."
+        },
+        WorkspaceWords::HereNow => "Ici maintenant : {{names}}",
+        WorkspaceWords::MoreHere => "+{{count}}",
+        WorkspaceWords::Loading => "Chargement du document",
+        WorkspaceWords::NextOpen => "Ouvrez-le plutôt dans le navigateur.",
+        WorkspaceWords::ImageLoading => "Affichage de l’image",
+        WorkspaceWords::PdfPrevious => "Page précédente",
+        WorkspaceWords::PdfNext => "Page suivante",
+        WorkspaceWords::PdfPage => "{{page}} / {{count}}",
+        WorkspaceWords::PdfPageLoading => "Affichage de la page",
+        WorkspaceWords::ReadOnlyFormat => {
+            "En lecture seule pour l’instant : la modification arrive dans une version ultérieure."
+        },
+        WorkspaceWords::Slide => "Diapositive {{number}}",
+        WorkspaceWords::Unknown => {
+            "Ce type de fichier ne s’affiche pas ici. Téléchargez-le pour l’ouvrir."
+        },
+        WorkspaceWords::Empty => "Ce document est vide.",
+        WorkspaceWords::MarksHere => "Commentaires ici : {{count}}",
+        WorkspaceWords::Details => "Détails",
+        WorkspaceWords::History => "Historique",
+        WorkspaceWords::NoHistory => "Aucune révision enregistrée pour l’instant.",
+        WorkspaceWords::Comments => "Commentaires",
+        WorkspaceWords::CommentsLoading => "Chargement des commentaires",
+        WorkspaceWords::NextComments => "Rouvrez l’onglet pour réessayer.",
+        WorkspaceWords::Filter => "Quels commentaires",
+        WorkspaceWords::FilterOpen => "Ouverts ({{count}})",
+        WorkspaceWords::FilterResolved => "Résolus ({{count}})",
+        WorkspaceWords::NoOpen => {
+            "Aucun commentaire ouvert. Sélectionnez du texte dans le document, ou appuyez sur Nouveau commentaire."
+        },
+        WorkspaceWords::NoResolved => "Aucun commentaire résolu.",
+        WorkspaceWords::NewComment => "Nouveau commentaire",
+        WorkspaceWords::ReadOnly => {
+            "Vous pouvez lire ce document et ses commentaires, pas en écrire."
+        },
+        WorkspaceWords::PdfNoComments => "Un PDF ne prend pas de commentaires.",
+        WorkspaceWords::AnchorOn => "Sur « {{quote}} »",
+        WorkspaceWords::CommentGone => "Ce commentaire n’est plus sur le document.",
+        WorkspaceWords::Reply => "Répondre",
+        WorkspaceWords::ReplyField => "Répondez, ou mentionnez @Agent",
+        WorkspaceWords::SendReply => "Envoyer",
+        WorkspaceWords::CancelReply => "Annuler",
+        WorkspaceWords::Resolve => "Résoudre",
+        WorkspaceWords::Reopen => "Rouvrir",
+        WorkspaceWords::Resolved => "Résolu",
+        WorkspaceWords::NextThread => "Réessayez, ou ouvrez le document dans le navigateur.",
+        WorkspaceWords::CmdBack => "Revenir au Drive",
+        WorkspaceWords::CmdOutline => "Afficher ou masquer le sommaire",
+        WorkspaceWords::CmdMarks => "Afficher ou masquer les commentaires sur le document",
+        WorkspaceWords::CmdDrawer => "Afficher ou masquer le panneau latéral",
+        WorkspaceWords::CmdHeading => "Aller à ce titre",
+        WorkspaceWords::CmdPresent => "Présenter le document en plein écran",
+        WorkspaceWords::CmdExitPresent => "Quitter la présentation",
+        WorkspaceWords::CmdShare => "Partager ce document",
+        WorkspaceWords::CmdDownload => "Télécharger ce document",
+        WorkspaceWords::CmdPrevious => "Aller à la page précédente",
+        WorkspaceWords::CmdNext => "Aller à la page suivante",
+        WorkspaceWords::CmdNewComment => "Commenter le document",
+        WorkspaceWords::CmdSendComment => "Envoyer le commentaire",
+        WorkspaceWords::CmdOpenThread => "Afficher ce commentaire",
+        WorkspaceWords::CmdReplyTo => "Répondre à ce commentaire",
+        WorkspaceWords::CmdSendReply => "Envoyer la réponse",
+        WorkspaceWords::CmdCancelReply => "Abandonner la réponse",
+        WorkspaceWords::CmdResolve => "Résoudre ce commentaire",
+        WorkspaceWords::CmdReopen => "Rouvrir ce commentaire",
+        WorkspaceWords::CmdShowOpen => "Afficher les commentaires ouverts",
+        WorkspaceWords::CmdShowResolved => "Afficher les commentaires résolus",
+    }
+}

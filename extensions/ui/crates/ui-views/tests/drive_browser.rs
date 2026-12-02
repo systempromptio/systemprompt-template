@@ -1,0 +1,339 @@
+// The Drive browser: every state at every size, brand and scheme, labelled
+// and still; rows and cards with their menus as the owner's access allows;
+// selection and its bulk bar; uploads with progress; rename on the kit's
+// row editor and the move picker; the host's thumbnail slot; every intent
+// on a key or in the palette; the words in each language.
+
+use systemprompt_ui_views::components::locale::Locale;
+use systemprompt_ui_views::components::theme::Embedded;
+use systemprompt_ui_views::components::theme::rune::{Cx, El, TextEdit, col, text};
+use systemprompt_ui_views::drive::DriveRead;
+use systemprompt_ui_views::drive::browser::{
+    BROWSER_KEY, BrowserFilters, BrowserHost, BrowserInput, BrowserIntent, BrowserItem,
+    BrowserLayout, BrowserPage, BrowserScope, BrowserUpload, DocType, Editing, FolderChoice, Owner,
+    Thumb, UploadState, browser_bindings, drive_browser, item_key,
+};
+use systemprompt_ui_views::frame::SizeClass;
+use systemprompt_ui_views::transcript::RowRef;
+
+use crate::views_support::fixture::when;
+use crate::views_support::{
+    BRAND, REGULAR, assert_state, assert_still, find, has, matrix, run, sizes, tokens,
+};
+
+struct App {
+    brand: Embedded,
+    dark: bool,
+    size: SizeClass,
+    page: BrowserPage,
+    rename: TextEdit,
+    intents: Vec<BrowserIntent>,
+}
+
+fn item(id: &str, name: &str, kind: DocType, owner: Owner) -> BrowserItem {
+    BrowserItem {
+        id: RowRef(id.to_owned()),
+        name: name.to_owned(),
+        kind,
+        owner,
+        modified: when(3_600_000),
+        trashed: false,
+        can_edit: true,
+        thumb: Thumb::None,
+    }
+}
+
+fn items() -> Vec<BrowserItem> {
+    let mut shared = item(
+        "plan",
+        "Plan 2027.xlsx",
+        DocType::Sheet,
+        Owner::Person("Ana".to_owned()),
+    );
+    shared.can_edit = false;
+    let mut old = item("old", "Old notes.md", DocType::Markdown, Owner::Me);
+    old.trashed = true;
+    let mut deck = item("deck", "Kick-off.pptx", DocType::Slides, Owner::Me);
+    deck.thumb = Thumb::Ready;
+    vec![
+        item("contracts", "Contracts", DocType::Folder, Owner::Me),
+        item("msa", "Master agreement.docx", DocType::Document, Owner::Me),
+        shared,
+        deck,
+        old,
+    ]
+}
+
+fn page(read: DriveRead, width: f32) -> BrowserPage {
+    let mut page = BrowserPage::new(read, width);
+    page.items = items();
+    page.owners = vec!["Ana".to_owned()];
+    page
+}
+
+fn apply(app: &mut App, intent: BrowserIntent) {
+    app.intents.push(intent.clone());
+    match intent {
+        BrowserIntent::ToggleSelect(id) => {
+            if let Some(at) = app.page.selected.iter().position(|s| *s == id) {
+                app.page.selected.remove(at);
+            } else {
+                app.page.selected.push(id);
+            }
+        },
+        BrowserIntent::OpenMenu(id) => app.page.menu = Some(id),
+        BrowserIntent::CloseMenu => app.page.menu = None,
+        BrowserIntent::ToggleLayout => {
+            app.page.layout = match app.page.layout {
+                BrowserLayout::List => BrowserLayout::Grid,
+                BrowserLayout::Grid => BrowserLayout::List,
+            };
+        },
+        _ => {},
+    }
+}
+
+const HOST: BrowserHost<App> = BrowserHost {
+    send: apply,
+    filters,
+    rename: |a, _| &mut a.rename,
+};
+
+fn filters(app: &mut App) -> &mut BrowserFilters {
+    &mut app.page.filters
+}
+
+impl App {
+    fn new(brand: Embedded, dark: bool, size: SizeClass, width: f32) -> Self {
+        Self {
+            brand,
+            dark,
+            size,
+            page: page(DriveRead::Ready, width),
+            rename: TextEdit::default(),
+            intents: Vec::new(),
+        }
+    }
+}
+
+fn thumb(id: &RowRef) -> Option<El> {
+    (id.as_str() == "deck").then(|| text("thumbnail").key("host-thumb"))
+}
+
+fn view(app: &App, _: &mut Cx<App>) -> El {
+    let t = tokens(app.brand, app.dark);
+    let input = BrowserInput {
+        rename: &app.rename,
+        thumb: &thumb,
+    };
+    let mut layer = Vec::new();
+    let page = drive_browser(t, (&app.page, &input), HOST, app.size, &mut layer);
+    col()
+        .key("host")
+        .w_full()
+        .h_full()
+        .child(page)
+        .children(layer)
+}
+
+fn states(width: f32) -> Vec<(&'static str, BrowserPage)> {
+    let mut empty = page(DriveRead::Ready, width);
+    empty.items.clear();
+    let mut filtered = empty.clone();
+    filtered.filters.types = systemprompt_ui_views::components::multiselect::Pick::Some(vec![]);
+    let mut grid = page(DriveRead::Ready, width);
+    grid.layout = BrowserLayout::Grid;
+    let mut denied = page(
+        DriveRead::Denied {
+            rule: Some("drive.read".to_owned()),
+        },
+        width,
+    );
+    denied.ask = true;
+    vec![
+        ("browser-loading", page(DriveRead::Loading, width)),
+        ("browser-items", page(DriveRead::Ready, width)),
+        ("browser-grid", grid),
+        ("browser-empty", empty),
+        ("browser-clear-filters", filtered),
+        (
+            "browser-offline",
+            page(DriveRead::Offline { saved: None }, width),
+        ),
+        (
+            "browser-retry",
+            page(
+                DriveRead::Failed {
+                    cause: "The instance did not answer".to_owned(),
+                },
+                width,
+            ),
+        ),
+        ("browser-ask", denied),
+    ]
+}
+
+#[test]
+fn every_state_draws_at_every_size_brand_and_scheme() {
+    for (brand, dark) in matrix() {
+        for (size, window) in sizes() {
+            for (key, state) in states(window.0) {
+                let mut app = App::new(brand, dark, size, window.0);
+                app.page = state;
+                let rt = run(app, view, window, dark);
+                assert_still(&rt);
+                assert_state(&rt, size);
+                assert_eq!(find(&rt, BROWSER_KEY).role, "region");
+                assert!(has(&rt, key), "{size:?} draws {key}");
+            }
+        }
+    }
+}
+
+#[test]
+fn a_row_names_its_document_and_its_menu_follows_access() {
+    let mut app = App::new(BRAND, false, SizeClass::Regular, REGULAR.0);
+    app.page.menu = Some(RowRef("plan".to_owned()));
+    let rt = run(app, view, REGULAR, false);
+    assert!(has(&rt, &item_key("msa")));
+    assert!(has(&rt, &format!("{}-more", item_key("msa"))));
+    let base = item_key("plan");
+    assert!(has(&rt, &format!("{base}-menu-open")));
+    assert!(has(&rt, &format!("{base}-menu-copy")));
+    assert!(
+        !has(&rt, &format!("{base}-menu-trash")),
+        "only the owner trashes"
+    );
+    assert!(
+        !has(&rt, &format!("{base}-menu-rename")),
+        "no rename without edit access"
+    );
+}
+
+#[test]
+fn a_trashed_document_offers_restore_only() {
+    let mut app = App::new(BRAND, false, SizeClass::Regular, REGULAR.0);
+    app.page.menu = Some(RowRef("old".to_owned()));
+    let rt = run(app, view, REGULAR, false);
+    let base = item_key("old");
+    assert!(has(&rt, &format!("{base}-menu-restore")));
+    assert!(!has(&rt, &format!("{base}-menu-open")));
+}
+
+#[test]
+fn a_selection_brings_the_bulk_bar() {
+    let mut app = App::new(BRAND, false, SizeClass::Regular, REGULAR.0);
+    app.page.selected = vec![RowRef("msa".to_owned()), RowRef("deck".to_owned())];
+    let rt = run(app, view, REGULAR, false);
+    let bar = find(&rt, "browser-bulk");
+    assert_eq!(bar.role, "toolbar");
+    assert!(has(&rt, "browser-bulk-trash") && has(&rt, "browser-bulk-move"));
+    assert!(has(&rt, "browser-select-all"));
+}
+
+#[test]
+fn the_selection_box_sends_its_document() {
+    let app = App::new(BRAND, false, SizeClass::Regular, REGULAR.0);
+    let mut rt = run(app, view, REGULAR, false);
+    let rect = find(&rt, &format!("{}-select", item_key("msa"))).rect;
+    let (x, y) = (rect[0] + rect[2] / 2.0, rect[1] + rect[3] / 2.0);
+    rt.pointer_down(x, y);
+    rt.pointer_up(x, y);
+    rt.frame(0.0);
+    assert!(
+        has(&rt, "browser-bulk"),
+        "one selected document brings the bar"
+    );
+}
+
+#[test]
+fn uploads_show_progress_and_their_way_out() {
+    let mut app = App::new(BRAND, false, SizeClass::Regular, REGULAR.0);
+    app.page.uploads = vec![
+        BrowserUpload {
+            id: RowRef("u1".to_owned()),
+            name: "a.pdf".to_owned(),
+            state: UploadState::Sending { fraction: 0.5 },
+        },
+        BrowserUpload {
+            id: RowRef("u2".to_owned()),
+            name: "b.pdf".to_owned(),
+            state: UploadState::Failed {
+                cause: "too large".to_owned(),
+            },
+        },
+    ];
+    let rt = run(app, view, REGULAR, false);
+    assert_eq!(find(&rt, "browser-uploads").role, "list");
+    assert!(has(&rt, "browser-upload-u1-progress"));
+    assert!(!has(&rt, "browser-upload-u2-progress"));
+    assert!(has(&rt, "browser-upload-u2-act"));
+}
+
+#[test]
+fn rename_and_move_draw_their_editors() {
+    let mut app = App::new(BRAND, false, SizeClass::Regular, REGULAR.0);
+    app.page.editing = Editing::Rename(RowRef("msa".to_owned()));
+    let rt = run(app, view, REGULAR, false);
+    assert!(has(&rt, "browser-rename-save") && has(&rt, "browser-rename-cancel"));
+    let mut app = App::new(BRAND, false, SizeClass::Regular, REGULAR.0);
+    app.page.editing = Editing::Move {
+        items: vec![RowRef("msa".to_owned())],
+        folders: vec![FolderChoice {
+            id: RowRef("contracts".to_owned()),
+            name: "Contracts".to_owned(),
+            depth: 0,
+        }],
+    };
+    let rt = run(app, view, REGULAR, false);
+    assert_eq!(find(&rt, "browser-move").role, "dialog");
+    assert!(has(&rt, "browser-move-contracts"));
+}
+
+#[test]
+fn the_grid_draws_the_hosts_thumbnail() {
+    let mut app = App::new(BRAND, false, SizeClass::Wide, REGULAR.0);
+    app.page.layout = BrowserLayout::Grid;
+    let rt = run(app, view, REGULAR, false);
+    assert!(has(&rt, "host-thumb"));
+    assert!(has(&rt, &format!("{}-thumb", item_key("msa"))));
+}
+
+#[test]
+fn the_filters_open_on_the_kits_multiselect() {
+    let mut app = App::new(BRAND, false, SizeClass::Regular, REGULAR.0);
+    app.page.filters_open = true;
+    let rt = run(app, view, REGULAR, false);
+    assert_eq!(find(&rt, "browser-filter-type").role, "group");
+    assert!(has(&rt, "browser-filter-owner"));
+    assert_eq!(find(&rt, "browser-filter").expanded, Some(true));
+}
+
+#[test]
+fn a_folder_scope_offers_the_way_up() {
+    let mut app = App::new(BRAND, false, SizeClass::Compact, REGULAR.0);
+    app.page.scope = BrowserScope::Folder {
+        id: RowRef("contracts".to_owned()),
+        name: "Contracts".to_owned(),
+    };
+    let rt = run(app, view, REGULAR, false);
+    assert!(has(&rt, "browser-up"));
+}
+
+#[test]
+fn every_intent_has_a_key_or_a_palette_entry_in_every_language() {
+    for locale in [Locale::En, Locale::Es, Locale::Fr, Locale::Nl] {
+        assert!(!browser_bindings(locale).is_empty());
+    }
+}
+
+#[test]
+fn the_browser_speaks_the_pages_language() {
+    let mut app = App::new(BRAND, false, SizeClass::Regular, REGULAR.0);
+    app.page.locale = Locale::Es;
+    let rt = run(app, view, REGULAR, false);
+    assert_eq!(
+        find(&rt, "browser-items").label.as_deref(),
+        Some("Documentos")
+    );
+}

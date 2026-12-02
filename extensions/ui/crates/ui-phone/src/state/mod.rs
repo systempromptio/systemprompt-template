@@ -9,6 +9,7 @@
 mod actions;
 mod browse;
 mod host;
+pub mod library;
 mod poll;
 mod runs;
 pub mod settings;
@@ -129,6 +130,7 @@ pub struct PhoneState {
     // last the one shown; the listing names only the folder it shows.
     pub folders: Vec<(String, String)>,
     pub document: DocumentModel,
+    pub library: library::LibraryState,
     pub comment: TextEdit,
     pub preferences: PreferencesModel,
     pub settings: settings::SettingsPage,
@@ -203,6 +205,7 @@ impl PhoneState {
             documents: DocumentsModel::default(),
             folders: Vec::new(),
             document: DocumentModel::default(),
+            library: library::LibraryState::default(),
             comment: TextEdit::new(""),
             preferences: PreferencesModel::default(),
             settings: settings::SettingsPage::default(),
@@ -256,18 +259,6 @@ impl PhoneState {
 
     pub const fn set_viewport(&mut self, viewport: (f32, f32)) {
         self.viewport = viewport;
-    }
-
-    // Why: the keyboard's next animation as the host reports it before the
-    // inset moves: `duration` in seconds and UIKit's `curve` raw value.
-    // Docked bottoms then follow the keyboard on it.
-    pub const fn set_keyboard_motion(&mut self, duration: f32, curve: u32) {
-        let duration = if duration.is_finite() {
-            duration.max(0.0)
-        } else {
-            0.0
-        };
-        self.keyboard_motion = Some((duration, curve));
     }
 
     #[must_use]

@@ -14,6 +14,18 @@ use crate::route::{Screen, parse_route};
 const STANDARD_CURVE: u32 = 0;
 
 impl PhoneState {
+    // Why: the keyboard's next animation as the host reports it before the
+    // inset moves: `duration` in seconds and UIKit's `curve` raw value.
+    // Docked bottoms then follow the keyboard on it.
+    pub const fn set_keyboard_motion(&mut self, duration: f32, curve: u32) {
+        let duration = if duration.is_finite() {
+            duration.max(0.0)
+        } else {
+            0.0
+        };
+        self.keyboard_motion = Some((duration, curve));
+    }
+
     // Why: the keyboard's next animation on a platform that reports its
     // duration and no curve (Android): it follows the standard curve.
     pub const fn set_keyboard_duration(&mut self, duration: f32) {
@@ -136,7 +148,10 @@ impl PhoneState {
             | Screen::Schedules
             | Screen::NewSchedule => self.admitted.runs,
             Screen::Inbox => self.admitted.inbox,
-            Screen::Documents | Screen::Document(_) => self.admitted.documents,
+            Screen::Documents
+            | Screen::Document(_)
+            | Screen::Library
+            | Screen::LibraryDocument(_) => self.admitted.documents,
             Screen::Preferences | Screen::Setting(_) => self.admitted.preferences,
             Screen::Chat => self.admitted.chat,
             Screen::Home => true,

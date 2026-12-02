@@ -28,6 +28,7 @@ mod request;
 mod request_notice;
 mod request_review;
 mod review;
+pub mod share_card;
 mod slot;
 mod state;
 mod state_apply;
