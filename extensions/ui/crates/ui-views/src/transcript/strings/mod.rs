@@ -11,12 +11,11 @@ mod fr;
 mod nl;
 mod say;
 
-pub(crate) use counts::thousands_of_tokens;
 pub use counts::tokens;
 pub use say::explain;
 pub(crate) use say::{
     ago, day, decided, decided_elsewhere, decision, duration, earlier, lapses, reconnecting,
-    toggle, unseen, will_happen,
+    reply_figures, toggle, unseen, will_happen,
 };
 
 systemprompt_ui_components::catalogue_keys! {
@@ -113,7 +112,10 @@ systemprompt_ui_components::catalogue_keys! {
         WillUse,
         TokenOne,
         TokenOther,
-        Thousands,
+        UsageFirst,
+        UsageIn,
+        UsageInCached,
+        UsageOut,
         PaletteFocusHeld,
         PaletteJump,
         PaletteEarlier,

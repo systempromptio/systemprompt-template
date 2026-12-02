@@ -3,6 +3,8 @@
 //! and a change the window cannot place reads the session again at once,
 //! one read at a time (NF-26).
 
+use std::collections::BTreeMap;
+
 use systemprompt_engine::run::{EngineEvent, RunStatus};
 use systemprompt_engine::store::{
     AssistantMessage, Change, IdClock, MessageWithParts, Part, PartBody, UserMessage,
@@ -10,6 +12,7 @@ use systemprompt_engine::store::{
 
 use super::super::edits::EditsEffect;
 use super::super::effect::Loaded;
+use super::super::stream::note_first_tokens;
 use super::super::{Effect, Event, LiveApp, OpenSession};
 use super::sessions::row;
 use super::{session, signed_in};
@@ -164,4 +167,54 @@ fn a_part_of_a_message_not_held_reads_the_session_again() {
     assert!(
         matches!(&taken(&mut app)[..], [Effect::Load(id), read] if *id == session(4) && read_changes(read))
     );
+}
+
+#[test]
+fn the_first_token_is_timed_when_a_running_reply_first_carries_something() {
+    let mut app = running();
+    let turn = turn("Hel");
+    let id = turn.reply.id.as_str().to_owned();
+    app.on(Event::Changes(vec![
+        Change::MessageUpdated(turn.user.clone().into()),
+        Change::MessageUpdated(turn.reply.clone().into()),
+    ]));
+    assert!(app.first_tokens.is_empty(), "a reply with no part yet");
+    app.on(Event::Changes(vec![Change::PartUpdated(turn.text.clone())]));
+    let first = app.first_tokens.get(&id).copied();
+    assert!(first.is_some_and(|ms| ms >= 0), "{first:?}");
+    app.on(Event::Changes(vec![turn.delta("lo")]));
+    assert_eq!(app.first_tokens.get(&id).copied(), first, "timed once");
+}
+
+#[test]
+fn a_first_token_is_measured_from_the_reply_s_start_and_never_for_a_finished_one() {
+    let started = 1_700_000_000_000;
+    let live = turn("Hel");
+    let mut reply = live.reply.clone();
+    reply.created_at = started;
+    let empty = MessageWithParts {
+        message: reply.clone().into(),
+        parts: Vec::new(),
+    };
+    let begun = MessageWithParts {
+        message: reply.clone().into(),
+        parts: vec![live.text.clone()],
+    };
+    let mut seen = BTreeMap::new();
+    note_first_tokens(&mut seen, &[empty], started + 900);
+    assert!(seen.is_empty());
+    note_first_tokens(&mut seen, std::slice::from_ref(&begun), started + 1_500);
+    note_first_tokens(&mut seen, std::slice::from_ref(&begun), started + 9_000);
+    assert_eq!(seen.get(reply.id.as_str()), Some(&1_500));
+
+    let done = turn("Hello");
+    let mut read = done.reply.clone();
+    read.created_at = started;
+    read.completed_at = Some(started + 2_000);
+    let history = MessageWithParts {
+        message: read.into(),
+        parts: vec![done.text.clone()],
+    };
+    note_first_tokens(&mut seen, &[history], started + 60_000);
+    assert_eq!(seen.len(), 1, "a reply read from history has no figure");
 }

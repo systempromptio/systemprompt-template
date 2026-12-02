@@ -72,7 +72,7 @@ pub mod view;
 mod view_chrome;
 pub mod work;
 
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::path::PathBuf;
 
 use systemprompt_device::accounts::AccountsSnapshot;
@@ -127,6 +127,9 @@ pub struct LiveApp {
     pub statuses: HashMap<SessionId, RunStatus>,
     pub open: Option<OpenSession>,
     pub transcript: TranscriptState,
+    // Why: core stamps a reply's start and end but not its first token; the
+    // window notes, by message id, when it first saw one stream in.
+    pub first_tokens: BTreeMap<String, i64>,
     pub composer: ComposerState,
     pub dock: DockState,
     pub picker: PickerState,
@@ -241,6 +244,7 @@ impl LiveApp {
             statuses: HashMap::new(),
             open: None,
             transcript: navigation::fresh_transcript(),
+            first_tokens: BTreeMap::new(),
             composer: ComposerState {
                 model: None,
                 draft: TextEdit::new(drafts.take(None)),

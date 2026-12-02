@@ -58,11 +58,35 @@ pub enum RowKind {
         message: String,
         error: MessageError,
     },
+    // Why: drawn once the reply has finished, never while it streams: the
+    // transcript has no clock of its own to tick an elapsed time.
     Usage {
         message: String,
-        total: u64,
-        streaming: bool,
+        figures: ReplyFigures,
     },
+}
+
+/// What a finished reply took, as the session's data has it: no figure is
+/// made up, so one the data lacks is `None` or zero and left unsaid.
+///
+/// `first_ms` is the time from the reply's start to its first streamed token,
+/// as the host saw it arrive; `took_ms` the reply's start to its completion,
+/// both as core stamps them; `input` every prompt token, `cached` the share
+/// of it read from the provider's cache.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct ReplyFigures {
+    pub first_ms: Option<i64>,
+    pub took_ms: Option<i64>,
+    pub input: u64,
+    pub cached: u64,
+    pub output: u64,
+}
+
+impl ReplyFigures {
+    #[must_use]
+    pub const fn has_tokens(&self) -> bool {
+        self.input > 0 || self.output > 0
+    }
 }
 
 /// One row and the key it keeps for its whole life.

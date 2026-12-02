@@ -2,6 +2,8 @@
 //! types the way the engine stores them, on fixed ids and a fixed clock, so
 //! every run draws the same rows under the same keys.
 
+use std::collections::BTreeMap;
+
 use systemprompt_engine::run::denied;
 use systemprompt_engine::store::{
     AssistantMessage, CallId, JsonMap, Message, MessageError, MessageErrorKind, MessageId,
@@ -192,6 +194,7 @@ impl History {
             messages: &self.messages,
             records: &self.records,
             held: &held,
+            first_tokens: &BTreeMap::new(),
             now_ms: NOW,
             earlier: self.earlier,
         })

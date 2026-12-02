@@ -1,9 +1,8 @@
-//! The rows between the voices: day separators, the token count under a
-//! reply (one muted line in tabular figures, short with the exact count in
-//! its tooltip, shown on hover or focus of its
-//! reply on a desktop and left to the inspector on a phone), the way to
-//! earlier history, the
-//! compaction notice, and a reply that ended in an error with its way on.
+//! The rows between the voices: day separators, the caption under a finished
+//! reply (one muted line in tabular figures, always shown, its time to the
+//! first token, its whole time and its tokens in and out, short with the
+//! exact counts in its tooltip), the way to earlier history, the compaction
+//! notice, and a reply that ended in an error with its way on.
 
 use systemprompt_screens::store::{MessageError, MessageErrorKind};
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps};
@@ -16,7 +15,7 @@ use systemprompt_ui_components::typography::TextRole;
 
 use super::strings::errors::ErrorWords as E;
 use super::strings::{self, TranscriptWords as W};
-use super::{Dispatch, RowRef, TranscriptIntent, error_strings};
+use super::{Dispatch, ReplyFigures, RowRef, TranscriptIntent, error_strings};
 use systemprompt_ui_components::locale::{Catalogue, Locale};
 
 use crate::look;
@@ -31,37 +30,25 @@ pub(crate) fn day(t: &Tokens, label: &str) -> El {
         .child(Divider::horizontal().label(label.to_owned()).build(t))
 }
 
-pub(crate) fn usage(
-    t: &Tokens,
-    (l, message): (Locale, &str),
-    total: u64,
-    size: SizeClass,
-) -> Option<El> {
-    if size.is_compact() {
+pub(crate) fn usage(t: &Tokens, l: Locale, figures: &ReplyFigures, size: SizeClass) -> Option<El> {
+    let short = strings::reply_figures(l, figures, false);
+    if short.is_empty() {
         return None;
     }
-    let k = &t.kit;
-    // Why: the line is short (`20k tokens`); the exact count is its name and
-    // its tooltip.
-    let exact = strings::tokens(l, total);
-    let short = if total < THOUSAND {
-        exact.clone()
-    } else {
-        strings::thousands_of_tokens(l, total)
-    };
+    // Why: the line is short (`21.0k in`); the exact counts are its name
+    // and its tooltip.
+    let exact = strings::reply_figures(l, figures, true);
     let line = row()
         .key("usage")
         .role("text")
         .label(exact.clone())
         .help(exact)
         .w_full()
-        .hover_group_shared(message.to_owned())
         .child(
             text(short)
                 .key("usage-count")
                 .font(look::tabular(TextRole::Meta.style(t, size)))
-                .color(k.c.text_muted)
-                .group_opacity(0.0, 1.0)
+                .color(t.kit.c.text_muted)
                 .a11y_hidden(),
         );
     Some(line)
@@ -178,6 +165,3 @@ pub(crate) fn error<S: 'static>(
     }
     el
 }
-
-// Why: under a thousand the exact count is already short.
-const THOUSAND: u64 = 1_000;

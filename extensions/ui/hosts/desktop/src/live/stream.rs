@@ -1,10 +1,11 @@
 //! How the open session follows what streams in: its store changes and
 //! engine events, settled into the transcript's rows a batch at a time.
 
+use std::collections::BTreeMap;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use systemprompt_engine::run::EngineEvent;
-use systemprompt_engine::store::Change;
+use systemprompt_engine::store::{Change, MessageWithParts, PartBody};
 use systemprompt_harness::client::screen::transcript::ModelEffect;
 use systemprompt_ui_views::transcript::{Load, Source, TranscriptRows};
 
@@ -117,16 +118,51 @@ impl LiveApp {
         let Some(open) = self.open.as_ref() else {
             return;
         };
+        let now = now_ms();
+        note_first_tokens(&mut self.first_tokens, open.visible(), now);
         let rows = TranscriptRows::build(Source {
             messages: open.visible(),
             records: &self.transcript.records,
             held: &self.transcript.held,
-            now_ms: now_ms(),
+            first_tokens: &self.first_tokens,
+            now_ms: now,
             earlier: 0,
         });
         self.transcript.set_rows(rows);
         if open.loaded {
             self.transcript.load = Load::Ready;
+        }
+    }
+}
+
+// Why: a reply's first token is the first batch that carries its text,
+// reasoning or a tool call while it is still running, timed from core's
+// stamp of the reply's start on the same clock; the batch is the window's
+// grain, so the figure is when the token was drawn, not when it left the
+// provider. A reply first seen already finished (read from history) gets
+// no figure rather than a wrong one.
+pub(super) fn note_first_tokens(
+    seen: &mut BTreeMap<String, i64>,
+    messages: &[MessageWithParts],
+    now: i64,
+) {
+    for entry in messages {
+        let Some(reply) = entry.message.as_assistant() else {
+            continue;
+        };
+        if reply.completed_at.is_some() || seen.contains_key(reply.id.as_str()) {
+            continue;
+        }
+        let begun = entry.parts.iter().any(|part| match &part.body {
+            PartBody::Text { text, .. } | PartBody::Reasoning { text, .. } => !text.is_empty(),
+            PartBody::Tool { .. } => true,
+            _ => false,
+        });
+        if begun {
+            seen.insert(
+                reply.id.as_str().to_owned(),
+                now.saturating_sub(reply.created_at).max(0),
+            );
         }
     }
 }

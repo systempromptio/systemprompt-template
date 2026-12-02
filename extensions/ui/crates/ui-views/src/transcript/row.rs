@@ -227,9 +227,7 @@ pub(crate) fn row<S: 'static>(
             let at = (lang, key, ctx.open);
             (meta::error(t, at, (message, error), size, send), s.sm, s.sm)
         },
-        RowKind::Usage {
-            message: id, total, ..
-        } => meta::usage(t, (lang, id), *total, size)
+        RowKind::Usage { figures, .. } => meta::usage(t, lang, figures, size)
             .map_or_else(|| (col(), s.none, s.none), |line| (line, s.none, s.xxs)),
     };
     col()

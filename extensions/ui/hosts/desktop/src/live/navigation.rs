@@ -53,6 +53,7 @@ impl LiveApp {
 
     pub(super) fn reset_talk(&mut self) {
         self.transcript = fresh_transcript();
+        self.first_tokens.clear();
         self.dock = DockState::default();
         let draft = std::mem::take(&mut self.composer.draft);
         self.composer = ComposerState {

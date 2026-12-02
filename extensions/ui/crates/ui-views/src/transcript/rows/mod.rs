@@ -1,11 +1,11 @@
 //! The transcript as rows: core's messages and parts flattened, in order, into
 //! keyed rows, by a pure function the host reruns when the model changes.
 
-use std::collections::BTreeSet;
 use std::collections::hash_map::DefaultHasher;
+use std::collections::{BTreeMap, BTreeSet};
 use std::hash::{Hash, Hasher};
 
-use systemprompt_screens::store::{MessageWithParts, PartBody};
+use systemprompt_screens::store::{AssistantMessage, MessageWithParts, PartBody};
 use systemprompt_screens::transcript::{exit_code, metadata_text, output, summarize, todos};
 
 use super::approval_model::ApprovalRecord;
@@ -14,19 +14,23 @@ const DAY_MS: i64 = 86_400_000;
 
 mod kinds;
 
-pub use kinds::{Row, RowKind, ToolRow};
+pub use kinds::{ReplyFigures, Row, RowKind, ToolRow};
 
 /// What the rows are built from.
 ///
 /// `records` are the settled approvals, each drawn after its call; `held` the
 /// calls whose request the docks hold (the host passes the set it writes to
 /// `TranscriptState::held`), each drawn as a waiting line on its call, or on a
-/// row of its own when the call has no row yet.
+/// row of its own when the call has no row yet. `first_tokens` holds, by
+/// message id, the milliseconds from a reply's start to its first streamed
+/// token as the host saw them; a host that did not watch the stream passes
+/// an empty map and the figure is left unsaid.
 #[derive(Debug, Clone, Copy)]
 pub struct Source<'a> {
     pub messages: &'a [MessageWithParts],
     pub records: &'a [ApprovalRecord],
     pub held: &'a BTreeSet<String>,
+    pub first_tokens: &'a BTreeMap<String, i64>,
     pub now_ms: i64,
     pub earlier: usize,
 }
@@ -126,13 +130,12 @@ pub fn rows_from(source: Source<'_>) -> Vec<Row> {
                             error: error.clone(),
                         },
                     });
-                } else if reply.usage.total() > 0 {
+                } else if let Some(figures) = figures(reply, source.first_tokens) {
                     rows.push(Row {
                         key: format!("{id}-usage"),
                         kind: RowKind::Usage {
                             message: id.clone(),
-                            total: reply.usage.total(),
-                            streaming: live,
+                            figures,
                         },
                     });
                 }
@@ -153,6 +156,21 @@ pub fn rows_from(source: Source<'_>) -> Vec<Row> {
         }
     }
     rows
+}
+
+// Why: core's input already counts every prompt token, cached ones
+// included; the cache read is the share of it said beside it. A reply still
+// streaming has no caption yet.
+fn figures(reply: &AssistantMessage, first_tokens: &BTreeMap<String, i64>) -> Option<ReplyFigures> {
+    let completed = reply.completed_at?;
+    let figures = ReplyFigures {
+        first_ms: first_tokens.get(reply.id.as_str()).copied(),
+        took_ms: Some(completed.saturating_sub(reply.created_at).max(0)),
+        input: reply.usage.input,
+        cached: reply.usage.cache_read.min(reply.usage.input),
+        output: reply.usage.output,
+    };
+    Some(figures)
 }
 
 fn is_approval(row: &Row, call: &str) -> bool {

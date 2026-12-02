@@ -4,7 +4,8 @@
 use systemprompt_ui_components::locale::{Catalogue, Locale};
 
 use super::TranscriptWords as W;
-use crate::transcript::ApprovalDecision;
+use super::counts::{figure, grouped};
+use crate::transcript::{ApprovalDecision, ReplyFigures};
 
 // Why: a cause and the next step, joined the one way every message here is.
 #[must_use]
@@ -140,4 +141,90 @@ pub(crate) fn unseen(locale: Locale, n: usize) -> String {
 #[must_use]
 pub(crate) fn earlier(locale: Locale, n: usize) -> String {
     W::LoadEarlier.say(locale, &[("count", &n.to_string())])
+}
+
+// Why: a reply's caption, its figures in the order they happened: the first
+// token, the whole reply, then what went in and came out. `exact` spells
+// every count in full for the tooltip and the accessible name.
+#[must_use]
+pub(crate) fn reply_figures(locale: Locale, f: &ReplyFigures, exact: bool) -> String {
+    let count = |n: u64| {
+        if exact {
+            grouped(locale, n)
+        } else {
+            figure(locale, n)
+        }
+    };
+    let mut said = Vec::new();
+    if let Some(ms) = f.first_ms {
+        said.push(W::UsageFirst.say(locale, &[("time", &duration(locale, ms))]));
+    }
+    if let Some(ms) = f.took_ms {
+        said.push(duration(locale, ms));
+    }
+    if f.has_tokens() {
+        let input = count(f.input);
+        said.push(if f.cached > 0 {
+            W::UsageInCached.say(locale, &[("count", &input), ("cached", &count(f.cached))])
+        } else {
+            W::UsageIn.say(locale, &[("count", &input)])
+        });
+        said.push(W::UsageOut.say(locale, &[("count", &count(f.output))]));
+    }
+    said.join(SEPARATOR)
+}
+
+const SEPARATOR: &str = " \u{b7} ";
+
+#[cfg(test)]
+mod tests {
+    use super::reply_figures;
+    use crate::transcript::ReplyFigures;
+    use systemprompt_ui_components::locale::Locale;
+
+    const FULL: ReplyFigures = ReplyFigures {
+        first_ms: Some(820),
+        took_ms: Some(12_340),
+        input: 21_034,
+        cached: 18_000,
+        output: 412,
+    };
+
+    #[test]
+    fn a_caption_says_its_figures_in_the_order_they_happened() {
+        assert_eq!(
+            reply_figures(Locale::En, &FULL, false),
+            "820 ms to first token \u{b7} 12.3 s \u{b7} 21.0k in (18.0k cached) \u{b7} 412 out"
+        );
+        assert_eq!(
+            reply_figures(Locale::En, &FULL, true),
+            "820 ms to first token \u{b7} 12.3 s \u{b7} 21,034 in (18,000 cached) \u{b7} 412 out"
+        );
+        assert_eq!(
+            reply_figures(Locale::Fr, &FULL, false),
+            "premier jeton en 820 ms \u{b7} 12,3 s \u{b7} 21,0k en entr\u{e9}e (18,0k en cache) \u{b7} 412 en sortie"
+        );
+    }
+
+    #[test]
+    fn a_figure_the_data_lacks_is_left_unsaid() {
+        let no_first = ReplyFigures {
+            first_ms: None,
+            cached: 0,
+            ..FULL
+        };
+        assert_eq!(
+            reply_figures(Locale::En, &no_first, false),
+            "12.3 s \u{b7} 21.0k in \u{b7} 412 out"
+        );
+        let time_only = ReplyFigures {
+            took_ms: Some(900),
+            ..ReplyFigures::default()
+        };
+        assert_eq!(reply_figures(Locale::Nl, &time_only, false), "900 ms");
+        assert_eq!(
+            reply_figures(Locale::En, &ReplyFigures::default(), true),
+            ""
+        );
+    }
 }

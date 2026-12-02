@@ -79,6 +79,7 @@ mod signin_keys;
 mod signin_splash;
 mod signin_stages;
 mod signin_states;
+mod transcript_caption;
 mod transcript_intents;
 mod transcript_scroll;
 mod transcript_states;

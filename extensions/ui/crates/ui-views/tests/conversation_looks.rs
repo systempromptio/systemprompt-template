@@ -1,7 +1,7 @@
 // The conversation's looks, held where a test can hold them: the person's
 // message on a quiet fill with the theme's small radius, its time revealed
-// on a desktop and always shown on a phone; the token count under a reply
-// revealed on hover and left out on a phone; a run of tool rows as one
+// on a desktop and always shown on a phone; the caption under a finished
+// reply (its time and tokens) always shown at every size; a run of tool rows as one
 // group with varied durations; a pending request never drawn under the
 // rows (it takes the composer's place) and one quiet line once it is
 // answered. The reader's switches:
@@ -59,14 +59,14 @@ fn the_persons_message_is_a_quiet_fill_at_the_trailing_edge() {
 }
 
 #[test]
-fn the_token_count_is_revealed_on_a_desktop_and_left_out_on_a_phone() {
+fn the_reply_caption_is_always_shown_and_the_meter_is_left_off_a_phone() {
     for (brand, dark, size) in matrix() {
         let host = SessionHost::sized(brand, dark, size);
         let compact = host.size.is_compact();
         let rt = run_at(host, size);
-        assert_eq!(has(&rt, "usage"), !compact, "{size:?}");
+        assert!(has(&rt, "usage"), "{size:?}");
         for count in keyed(&rt, "usage-count") {
-            assert!(count.opacity < 0.01, "shown at rest: {}", count.opacity);
+            assert!(count.opacity > 0.99, "hidden at rest: {}", count.opacity);
             assert!(
                 count.text.as_deref().is_some_and(|w| !w.contains(',')),
                 "the line is the short form: {:?}",
@@ -74,7 +74,7 @@ fn the_token_count_is_revealed_on_a_desktop_and_left_out_on_a_phone() {
             );
         }
         for usage in keyed(&rt, "usage") {
-            assert!(usage.help.is_some(), "the exact count is in its tooltip");
+            assert!(usage.help.is_some(), "the exact counts are in its tooltip");
         }
         if compact {
             assert!(!has(&rt, "composer-meter"), "a phone leaves the figure out");

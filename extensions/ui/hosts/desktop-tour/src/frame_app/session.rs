@@ -4,7 +4,7 @@
 //! place and the suggestions the home page offers, with the host's side of
 //! every transcript, composer and dock intent.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 use systemprompt_engine::store::MessageWithParts;
 use systemprompt_harness::client::screen::frame::MainArea;
@@ -89,6 +89,7 @@ impl Conversation {
             messages: &self.messages,
             records: &self.transcript.records,
             held: &self.transcript.held,
+            first_tokens: &BTreeMap::new(),
             now_ms: NOW,
             earlier: self.earlier,
         });

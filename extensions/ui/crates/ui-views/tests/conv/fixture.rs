@@ -1,7 +1,7 @@
 // A conversation built from core's own message and part types, the way the
 // engine stores one, at a fixed clock so every run draws the same rows.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use systemprompt_screens::run::denied;
 use systemprompt_screens::store::{
     AssistantMessage, CallId, IdClock, JsonMap, Message, MessageError, MessageErrorKind,
@@ -196,6 +196,7 @@ impl Convo {
             messages: &self.messages,
             records: &self.records,
             held: &self.held(),
+            first_tokens: &BTreeMap::new(),
             now_ms: NOW,
             earlier: self.earlier,
         })
