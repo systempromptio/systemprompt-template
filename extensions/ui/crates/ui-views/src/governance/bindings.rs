@@ -39,7 +39,7 @@ pub fn governance_bindings_in(locale: Locale) -> Vec<Binding<GovernanceIntent>> 
         chord(GovernanceIntent::RetryLoad, "Mod+R"),
         palette(GovernanceIntent::RetryLoad, say(W::CmdRetry)),
         chord(GovernanceIntent::SearchDecisions, "Mod+F"),
-        palette(GovernanceIntent::SearchDecisions, say(W::CmdSearch)),
+        palette(GovernanceIntent::SearchDecisions, say(W::Search)),
         palette(
             GovernanceIntent::ClearDecisionSearch,
             say(W::CmdClearSearch),

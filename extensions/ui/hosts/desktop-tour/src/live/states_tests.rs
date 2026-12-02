@@ -8,13 +8,13 @@
 use systemprompt_device::view::AccountStatus;
 use systemprompt_harness::client::screen::destinations::DestinationsModel;
 use systemprompt_harness::client::screen::governance::Ruling;
-use systemprompt_ui_desktop::live::LiveApp;
 use systemprompt_ui_desktop::live::destinations::notice_rows::{Lead, lead};
 use systemprompt_ui_desktop::live::destinations::{governance, unread_count};
 use systemprompt_ui_desktop::live::effect::Listed;
+use systemprompt_ui_desktop::live::{LiveApp, Page, work};
 use systemprompt_ui_views::components::theme::Embedded;
 use systemprompt_ui_views::drive::DriveRead;
-use systemprompt_ui_views::frame::work::WorkSubject;
+use systemprompt_ui_views::frame::work::{DestinationView, WorkSubject};
 use systemprompt_ui_views::transcript::RowRef;
 
 use super::states::{DOCUMENT, PROPOSAL, SCENES};
@@ -67,6 +67,14 @@ fn every_destination_state_is_registered() {
         "inbox unread",
         "inbox read",
         "inbox empty",
+        "drive chat",
+        "brain chat",
+        "governance chat",
+        "inbox chat",
+        "brain graph",
+        "drive document drawer",
+        "drive document chat",
+        "governance denied only",
     ] {
         assert!(SCENES.iter().any(|s| s.name == name), "{name}");
     }
@@ -81,7 +89,8 @@ fn the_drive_reads_empty_then_as_a_tree_then_with_a_document_open() {
     assert_eq!(tree.drive.page.read, DriveRead::Ready);
     assert_ne!(tree.drive.page.entries.len(), 0);
     let open = scene("drive document");
-    assert!(shows_document(&open));
+    assert!(work::centre::document(&open).is_some_and(|d| d.id.as_str() == DOCUMENT));
+    assert!(open.work.pane.is_empty(), "the document is the centre's");
     assert!(open.drive.page.preview.is_some());
 }
 
@@ -210,4 +219,34 @@ fn an_approval_notice_about_a_held_decision_leads_to_it() {
         }))
         .unwrap_or_else(|e| panic!("{e}"));
     assert_eq!(lead(&app, &notice), Lead::Decision(id));
+}
+
+#[test]
+fn the_switch_puts_the_conversation_in_the_centre_and_the_section_beside_it() {
+    for (name, view) in [
+        ("drive chat", DestinationView::Drive),
+        ("brain chat", DestinationView::Brain),
+        ("governance chat", DestinationView::Governance),
+        ("inbox chat", DestinationView::Inbox),
+    ] {
+        let app = scene(name);
+        assert_eq!(app.page, Page::Session, "{name}");
+        assert_eq!(
+            app.work.pane.current(),
+            Some(&WorkSubject::Destination(view)),
+            "{name}"
+        );
+        assert_eq!(app.work.pane.bound(), app.work.pane.current(), "{name}");
+    }
+}
+
+#[test]
+fn the_drive_s_document_holds_the_centre_with_its_drawer_beside_it() {
+    let drawer = scene("drive document drawer");
+    assert_eq!(drawer.page, Page::Section(DestinationView::Drive));
+    assert!(matches!(
+        drawer.work.pane.current(),
+        Some(WorkSubject::DocumentSide { id, .. }) if id == DOCUMENT
+    ));
+    assert!(shows_document(&scene("drive document chat")));
 }

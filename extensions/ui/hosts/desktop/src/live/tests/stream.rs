@@ -198,7 +198,7 @@ fn a_first_token_is_measured_from_the_reply_s_start_and_never_for_a_finished_one
     };
     let begun = MessageWithParts {
         message: reply.clone().into(),
-        parts: vec![live.text.clone()],
+        parts: vec![live.text],
     };
     let mut seen = BTreeMap::new();
     note_first_tokens(&mut seen, &[empty], started + 900);
@@ -213,7 +213,7 @@ fn a_first_token_is_measured_from_the_reply_s_start_and_never_for_a_finished_one
     read.completed_at = Some(started + 2_000);
     let history = MessageWithParts {
         message: read.into(),
-        parts: vec![done.text.clone()],
+        parts: vec![done.text],
     };
     note_first_tokens(&mut seen, &[history], started + 60_000);
     assert_eq!(seen.len(), 1, "a reply read from history has no figure");

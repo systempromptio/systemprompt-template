@@ -13,7 +13,6 @@ use systemprompt_ui_views::drive::{
     DriveIntent, DriveRead, PreviewBody, PreviewThreads, ThreadAct,
 };
 use systemprompt_ui_views::frame::FrameIntent;
-use systemprompt_ui_views::frame::work::WorkSubject;
 use systemprompt_ui_views::transcript::RowRef;
 
 use super::super::destinations::drive::{
@@ -164,7 +163,10 @@ fn a_document_opens_to_its_preview_and_closes() {
             .any(|e| matches!(e, Effect::Drive(DriveEffect::Preview(_))))
     );
     assert!(
-        matches!(app.work.pane.current(), Some(WorkSubject::Document { id, .. }) if id == DOCUMENT)
+        app.work.pane.is_empty()
+            && super::super::work::centre::document(&app)
+                .is_some_and(|open| open.id.as_str() == DOCUMENT),
+        "the Drive holds the centre, so its document opens there"
     );
     let preview = app
         .drive
@@ -178,7 +180,7 @@ fn a_document_opens_to_its_preview_and_closes() {
     assert!(app.drive.page.preview.is_none());
     assert!(
         app.work.pane.is_empty(),
-        "the list is the centre's, so closing the document empties the pane"
+        "the list is the centre's, and closing the document returns to it"
     );
     assert!(drive::is_open(&app));
 }

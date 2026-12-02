@@ -72,6 +72,7 @@ mod projects;
 mod proposals_settled;
 mod publishing;
 mod rules;
+mod sections_compact;
 mod session_menu;
 mod sessions;
 mod settings;

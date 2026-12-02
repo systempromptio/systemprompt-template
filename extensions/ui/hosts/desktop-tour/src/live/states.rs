@@ -21,6 +21,10 @@ use systemprompt_ui_views::frame::work::{DestinationView, WorkIntent};
 use systemprompt_ui_views::transcript::RowRef;
 
 use super::states_inbox::{inbox_empty, inbox_read, inbox_unread};
+use super::states_section::{
+    brain_chat, brain_graph, drive_chat, drive_document_chat, drive_document_side, governance_chat,
+    governance_denied, inbox_chat,
+};
 use super::states_session::{create_replayed, governance_decision, governance_denial};
 use super::{Observed, Scene, SceneError, settled, signed_in};
 
@@ -81,6 +85,38 @@ pub(super) const SCENES: &[Scene] = &[
     Scene {
         name: "inbox empty",
         build: inbox_empty,
+    },
+    Scene {
+        name: "drive chat",
+        build: drive_chat,
+    },
+    Scene {
+        name: "brain chat",
+        build: brain_chat,
+    },
+    Scene {
+        name: "governance chat",
+        build: governance_chat,
+    },
+    Scene {
+        name: "inbox chat",
+        build: inbox_chat,
+    },
+    Scene {
+        name: "brain graph",
+        build: brain_graph,
+    },
+    Scene {
+        name: "drive document drawer",
+        build: drive_document_side,
+    },
+    Scene {
+        name: "drive document chat",
+        build: drive_document_chat,
+    },
+    Scene {
+        name: "governance denied only",
+        build: governance_denied,
     },
 ];
 
@@ -153,11 +189,11 @@ fn drive_empty(o: &Observed) -> Result<LiveApp, SceneError> {
     drive_with(o, DriveListing::default(), Vec::new()).map(settled)
 }
 
-fn drive_tree(o: &Observed) -> Result<LiveApp, SceneError> {
+pub(super) fn drive_tree(o: &Observed) -> Result<LiveApp, SceneError> {
     tree(o).map(settled)
 }
 
-fn drive_document(o: &Observed) -> Result<LiveApp, SceneError> {
+pub(super) fn drive_document(o: &Observed) -> Result<LiveApp, SceneError> {
     let mut app = tree(o)?;
     drive::intent(
         &mut app,
@@ -215,7 +251,7 @@ fn queued(o: &Observed) -> Result<LiveApp, SceneError> {
     Ok(app)
 }
 
-fn brain_proposals(o: &Observed) -> Result<LiveApp, SceneError> {
+pub(super) fn brain_proposals(o: &Observed) -> Result<LiveApp, SceneError> {
     queued(o).map(settled)
 }
 

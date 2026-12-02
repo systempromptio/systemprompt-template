@@ -77,13 +77,13 @@ fn find<S: 'static>(
         ),
         (
             "allowed",
-            W::FilterAllowed,
+            W::Allowed,
             GovernanceIntent::ShowAllowed,
             DecisionFilter::Allowed,
         ),
         (
             "denied",
-            W::FilterDenied,
+            W::Denied,
             GovernanceIntent::ShowDenied,
             DecisionFilter::Denied,
         ),

@@ -16,6 +16,7 @@ mod pages;
 mod reading;
 mod states;
 mod states_inbox;
+mod states_section;
 mod states_session;
 #[cfg(test)]
 mod states_tests;

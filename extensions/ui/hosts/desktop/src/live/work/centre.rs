@@ -1,6 +1,8 @@
-//! A Drive document in the centre column: while the Drive is the section in
-//! hand its open document is drawn there, and the document's drawer is the
-//! working pane's subject ([`WorkSubject::DocumentSide`]) when asked for.
+//! A Drive document in the centre column.
+//!
+//! While the Drive is the section in hand its open document is drawn there,
+//! and the document's drawer is the working pane's subject
+//! ([`WorkSubject::DocumentSide`]) when asked for.
 
 use systemprompt_ui_views::frame::work::{DestinationView, WorkIntent, WorkSubject};
 

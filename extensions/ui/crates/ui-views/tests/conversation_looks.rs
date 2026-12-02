@@ -1,8 +1,8 @@
 // The conversation's looks, held where a test can hold them: the person's
 // message on a quiet fill with the theme's small radius, its time revealed
 // on a desktop and always shown on a phone; the caption under a finished
-// reply (its time and tokens) always shown at every size; a run of tool rows as one
-// group with varied durations; a pending request never drawn under the
+// reply (its time and tokens) always shown at every size; a run of tool rows as
+// one group with varied durations; a pending request never drawn under the
 // rows (it takes the composer's place) and one quiet line once it is
 // answered. The reader's switches:
 // a long message folds under Show more, and the agent's name sits over a

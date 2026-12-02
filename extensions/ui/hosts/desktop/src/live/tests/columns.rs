@@ -189,19 +189,21 @@ fn a_document_opened_from_the_centre_s_view_opens_in_the_centre() {
         !app.work.pane.can_back(),
         "the drawer is the pane's only subject"
     );
-    app.take_effects();
     layers::select(&mut app, SECTION_CHAT);
     assert!(
         matches!(app.work.pane.current(), Some(WorkSubject::Document { id, .. }) if id == DOCUMENT),
         "the document moves to the pane beside the conversation"
     );
-    assert!(app.take_effects().iter().any(|e| matches!(
-        e,
-        Effect::Work(WorkEffect::BindWork {
-            context: Some(WorkContext::Document { .. }),
-            ..
-        })
-    )));
+    assert!(
+        matches!(
+            app.work
+                .sent
+                .as_ref()
+                .and_then(|bound| bound.context.as_ref()),
+            Some(WorkContext::Document { .. })
+        ),
+        "and the conversation is bound to it"
+    );
     layers::select(&mut app, SECTION_NATIVE);
     assert!(
         work::centre::document(&app).is_some(),

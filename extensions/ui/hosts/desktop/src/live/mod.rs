@@ -154,13 +154,11 @@ pub struct LiveApp {
     pub app_menu: bool,
     // Why: the key of the in-app menu bar's open menu (`file`, `view`, ...).
     pub menubar: Option<String>,
-    // Why: the unsent drafts of every session but the open one, whose draft
-    // is the composer's.
+    // Why: every session's unsent draft but the open one's (the composer's).
     pub drafts: Drafts,
     // Why: the session a delete waits on the person's confirmation for.
     pub confirm_delete: Option<SessionId>,
-    // Why: the Settings destination's own state (its section, the scheme,
-    // each control's save).
+    // Why: Settings' own state (its section, the scheme, each save).
     pub settings: SettingsState,
     // Why: the notifications inbox, the one extension destination wired.
     pub notices: destinations::notifications::Notices,
@@ -170,16 +168,14 @@ pub struct LiveApp {
     pub governance: destinations::governance::GovernanceState,
     // Why: the Drive's browse, open document and sync status.
     pub drive: destinations::drive::DriveState,
-    // Why: the command palette, and the folders opened lately (most recent
-    // first) that the project switcher lists.
+    // Why: the palette, and the project switcher's recent folders.
     pub palette: PaletteState,
     pub recent_projects: Vec<PathBuf>,
     // Why: the working pane beside the conversation and the two sides'
     // widths (saved), the account menu and the toasts.
     pub work: work::WorkState,
     pub account_menu: bool,
-    // Why: the key of the session menu that is open (a row's, the
-    // header's or a tab's), one at a time.
+    // Why: the open session menu's key (a row's, the header's or a tab's).
     pub session_menu: Option<String>,
     pub toasts: toasts::Toasts,
     // Why: the composer's lists, the drag over the window, waiting files.

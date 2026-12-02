@@ -174,6 +174,13 @@ fn content<S: 'static>(
     out
 }
 
+const fn gutter(t: &Tokens, place: Place, size: SizeClass) -> f32 {
+    match place {
+        Place::Centre if !size.is_compact() => t.layout.space.lg,
+        Place::Centre | Place::Pane => t.layout.space.none,
+    }
+}
+
 pub fn inbox<S: 'static>(t: &Tokens, model: &InboxModel, size: SizeClass, send: Dispatch<S>) -> El {
     let s = &t.layout.space;
     let l = model.locale;
@@ -241,10 +248,6 @@ pub fn inbox<S: 'static>(t: &Tokens, model: &InboxModel, size: SizeClass, send: 
             .child(stale_line_in(t, "inbox-stale", (*since, cause), size, l))
             .children(content(t, model, size, send)),
     };
-    let gutter = match model.place {
-        Place::Centre if !size.is_compact() => s.lg,
-        Place::Centre | Place::Pane => s.none,
-    };
     // Why: the page is drawn unfilled so it sits on the pane's material, and
     // may shrink to the pane's narrowest width.
     col()
@@ -252,7 +255,7 @@ pub fn inbox<S: 'static>(t: &Tokens, model: &InboxModel, size: SizeClass, send: 
         .w_full()
         .min_w(s.none)
         .h_full()
-        .px(gutter)
+        .px(gutter(t, model.place, size))
         .py(s.lg)
         .child(crate::look::column("inbox-column", body))
 }

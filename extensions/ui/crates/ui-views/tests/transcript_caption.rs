@@ -84,5 +84,5 @@ fn a_reply_still_streaming_has_no_caption() {
     let mut c = Convo::new(START);
     c.user("How is search doing?", &[])
         .reply(Reply::live(vec![text("Clicks")]));
-    assert!(captions(&c.messages, &BTreeMap::new()).is_empty());
+    assert_eq!(captions(&c.messages, &BTreeMap::new()), []);
 }

@@ -61,7 +61,11 @@ fn the_pane_layer_lists_the_admitted_destinations_and_details() {
         panic!("an open pane has a layer");
     };
     assert_eq!(layer.lead.len(), 2, "Back and Forward");
-    assert_eq!(layer.trail.len(), 1, "a list binds nothing, so only Close");
+    assert_eq!(
+        layer.trail.len(),
+        2,
+        "a list binds its section, so Ask about and Close"
+    );
     let inbox = layer
         .tabs
         .iter()

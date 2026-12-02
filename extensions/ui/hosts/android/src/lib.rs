@@ -18,7 +18,10 @@
 // Each block names its SAFETY.
 #![cfg_attr(
     target_os = "android",
-    expect(unsafe_code, reason = "the JNI export and bionic calls are an FFI boundary")
+    expect(
+        unsafe_code,
+        reason = "the JNI export and bionic calls are an FFI boundary"
+    )
 )]
 
 pub mod device;
