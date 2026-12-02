@@ -7,7 +7,7 @@
  {"wait":"brain","timeout":15},
  {"sleep":1.5},
  {"wait":"fact-*","timeout":15},
- {"shot":"01-facts","group":"Brain","description":"Brain in the pane: the seeded facts, with the review queue below them."},
+ {"shot":"01-facts","group":"Brain","description":"Brain in the pane: the seeded facts, with the review queue (Memory proposals) above them."},
  {"tap":"filter-candidate"},
  {"sleep":1.2},
  {"shot":"02-filtered","group":"Brain","description":"The facts filtered to candidates."},
