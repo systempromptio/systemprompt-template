@@ -28,6 +28,10 @@ fn problems() -> Vec<SignInProblem> {
         SignInProblem::NoHarnessHost,
         SignInProblem::NotEnabled,
         SignInProblem::Unexpected,
+        SignInProblem::UpdateFailed {
+            reason: "The update could not be downloaded. Check your connection and try again."
+                .to_owned(),
+        },
     ]
 }
 
@@ -265,6 +269,20 @@ fn an_incompatible_instance_leads_with_another_instance() {
         "another instance is the primary"
     );
     assert_eq!(find(&rt, "retry").label.as_deref(), Some("Check again"));
+}
+
+// Why: an update in flight has nothing to press; it says how far it is and
+// that the app restarts by itself.
+#[test]
+fn an_update_in_flight_says_how_far_it_is_and_offers_nothing() {
+    for percent in [None, Some(42)] {
+        let mut host = SignInHost::new(BRAND, false, SizeClass::Regular);
+        host.stage = SignInStage::Updating { percent };
+        let mut rt = run(host, view, REGULAR, false);
+        settle(&mut rt);
+        assert!(has(&rt, "updating"));
+        assert!(!has(&rt, "retry") && !has(&rt, "other-instance"));
+    }
 }
 
 #[test]

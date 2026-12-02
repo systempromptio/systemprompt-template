@@ -47,6 +47,7 @@ check-themegen
 check-theme-digest
 check-toolkit-closure
 check-tour-ledger
+check-dynwork-parity
 check-ui-budgets
 check-intent-coverage
 check-ui-strings

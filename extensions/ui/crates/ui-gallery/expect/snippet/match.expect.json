@@ -1,0 +1,21 @@
+{
+  "story": "snippet/match",
+  "purpose": "Each match highlighted inside the running text.",
+  "nodes": [
+    {
+      "key": "snippet",
+      "role": "label",
+      "label": "…Every brain note written since then is indexed overnight, so a search finds it the next morning.",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    }
+  ],
+  "focus": []
+}

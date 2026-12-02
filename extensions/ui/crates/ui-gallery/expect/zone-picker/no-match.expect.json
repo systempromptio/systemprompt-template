@@ -1,0 +1,31 @@
+{
+  "story": "zone-picker/no-match",
+  "purpose": "A search that matches nothing says so.",
+  "nodes": [
+    {
+      "key": "zone",
+      "role": "group",
+      "label": "Time zone",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    },
+    {
+      "key": "input",
+      "role": "text-input",
+      "label": "Time zone"
+    },
+    {
+      "key": "zone-list",
+      "role": "list-box",
+      "label": "Time zones"
+    }
+  ],
+  "focus": []
+}

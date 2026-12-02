@@ -14,7 +14,7 @@ use systemprompt_ui_views::transcript::Load;
 use super::effect::{Listed, Loaded};
 use super::error::LiveError;
 use super::publishing::PublishingEffect;
-use super::{Admissions, Effect, Event, Gate, LiveApp, gate, links, work};
+use super::{Admissions, Effect, Event, Gate, LiveApp, gate, gate_floor, links, work};
 
 impl LiveApp {
     pub fn on(&mut self, event: Event) {
@@ -38,7 +38,10 @@ impl LiveApp {
                 address,
                 result,
                 offer,
-            } => gate::probed(self, &address, result, &offer),
+                clients,
+            } => gate_floor::probed(self, &address, result, &offer, &clients),
+            Event::FloorUpdateProgress(percent) => gate_floor::update_progress(self, percent),
+            Event::FloorUpdated(result) => gate_floor::updated(self, result),
             Event::SignInEnded(outcome) => gate::ended(self, outcome),
             Event::Trusted(result) => self.key_trusted(result),
             Event::Discovered(offer) => {

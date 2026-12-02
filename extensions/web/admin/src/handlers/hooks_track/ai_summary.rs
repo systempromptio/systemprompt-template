@@ -131,7 +131,7 @@ pub fn build_request_context(
     RequestContext::new(
         SessionId::new(session_id.as_str()),
         TraceId::new(uuid::Uuid::new_v4().to_string()),
-        ContextId::derived_from_session(session_id),
+        ContextId::derived_from_owned_session(user_id, session_id.as_str()),
         AgentName::try_new("hook-summary").expect("static agent name is valid"),
         systemprompt::identifiers::Actor::user(user_id.clone()),
     )

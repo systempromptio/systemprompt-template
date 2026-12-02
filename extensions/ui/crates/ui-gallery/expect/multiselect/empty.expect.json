@@ -1,0 +1,21 @@
+{
+  "story": "multiselect/empty",
+  "purpose": "A group with no choices says so.",
+  "nodes": [
+    {
+      "key": "channels",
+      "role": "group",
+      "label": "Channels",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    }
+  ],
+  "focus": []
+}

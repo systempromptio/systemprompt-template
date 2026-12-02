@@ -150,13 +150,15 @@ mod tests {
 
     #[test]
     fn the_matrix_covers_every_column_once() {
+        // Why: two schemes, two motions and three sizes for each brand.
+        let per_brand = 12;
         let cells = matrix(&[false, true]);
-        assert_eq!(cells.len(), 24);
+        assert_eq!(cells.len(), per_brand * Embedded::ALL.len());
         assert_eq!(cells[0], BRAND_SCHEME[0]);
         let mut names: Vec<String> = cells.iter().map(|c| c.name()).collect();
         names.sort();
         names.dedup();
-        assert_eq!(names.len(), 24);
+        assert_eq!(names.len(), per_brand * Embedded::ALL.len());
         assert!(names.contains(&"graphite-dark-reduced-wide".to_owned()));
     }
 }

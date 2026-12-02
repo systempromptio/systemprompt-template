@@ -5,6 +5,7 @@
 #![cfg(test)]
 
 mod alias;
+mod dynwork;
 mod support;
 
 use std::fs;

@@ -1,0 +1,73 @@
+{
+  "story": "row-editor/compact",
+  "purpose": "At Compact each row's fields stack.",
+  "nodes": [
+    {
+      "key": "variables",
+      "role": "group",
+      "label": "Variables",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    },
+    {
+      "key": "variables-rows",
+      "role": "list",
+      "label": "Variables"
+    },
+    {
+      "key": "variables-row-0",
+      "role": "list-item",
+      "label": "Variable 1 name Variable 1 value Remove row 1"
+    },
+    {
+      "key": "variables-row-0-name-input/value/input",
+      "role": "text-input",
+      "label": "Variable 1 name"
+    },
+    {
+      "key": "variables-row-0-value-input/value/input",
+      "role": "text-input",
+      "label": "Variable 1 value"
+    },
+    {
+      "key": "variables-row-0-remove",
+      "role": "button",
+      "label": "Remove row 1"
+    },
+    {
+      "key": "variables-row-1",
+      "role": "list-item",
+      "label": "Variable 2 name Variable 2 value Remove row 2"
+    },
+    {
+      "key": "variables-row-1-name-input/value/input",
+      "role": "text-input",
+      "label": "Variable 2 name"
+    },
+    {
+      "key": "variables-row-1-value-input/value/input",
+      "role": "text-input",
+      "label": "Variable 2 value"
+    },
+    {
+      "key": "variables-row-1-remove",
+      "role": "button",
+      "label": "Remove row 2"
+    },
+    {
+      "key": "variables-add",
+      "role": "button",
+      "label": "Add variable"
+    }
+  ],
+  "focus": [
+    "input"
+  ]
+}

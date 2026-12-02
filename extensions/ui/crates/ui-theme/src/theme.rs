@@ -157,7 +157,8 @@ impl UiTheme {
 
     #[expect(clippy::panic, reason = "a build-time invariant")]
     pub fn embedded(brand: Embedded) -> &'static Self {
-        static THEMES: [OnceLock<UiTheme>; 2] = [const { OnceLock::new() }; 2];
+        static THEMES: [OnceLock<UiTheme>; Embedded::ALL.len()] =
+            [const { OnceLock::new() }; Embedded::ALL.len()];
         let slot = &THEMES[Embedded::ALL
             .iter()
             .position(|b| *b == brand)

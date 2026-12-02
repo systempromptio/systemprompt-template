@@ -1,0 +1,39 @@
+{
+  "story": "anchored-popover/invalid",
+  "purpose": "A refused note says why.",
+  "nodes": [
+    {
+      "key": "comment-content",
+      "role": "dialog",
+      "label": "New comment",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    },
+    {
+      "key": "input",
+      "role": "text-input",
+      "label": "New comment",
+      "states": {
+        "invalid": true
+      }
+    },
+    {
+      "key": "comment-send",
+      "role": "button",
+      "label": "Send",
+      "states": {
+        "disabled": true
+      }
+    }
+  ],
+  "focus": [
+    "input"
+  ]
+}

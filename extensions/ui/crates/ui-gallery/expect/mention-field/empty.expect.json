@@ -1,0 +1,26 @@
+{
+  "story": "mention-field/empty",
+  "purpose": "An empty mention field shows its placeholder and no list.",
+  "nodes": [
+    {
+      "key": "mention",
+      "role": "group",
+      "label": "Message",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    },
+    {
+      "key": "input",
+      "role": "text-input",
+      "label": "Message"
+    }
+  ],
+  "focus": []
+}

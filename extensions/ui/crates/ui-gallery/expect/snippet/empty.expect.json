@@ -1,0 +1,21 @@
+{
+  "story": "snippet/empty",
+  "purpose": "An empty text says there is no preview.",
+  "nodes": [
+    {
+      "key": "snippet",
+      "role": "label",
+      "label": "No preview for this document",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    }
+  ],
+  "focus": []
+}

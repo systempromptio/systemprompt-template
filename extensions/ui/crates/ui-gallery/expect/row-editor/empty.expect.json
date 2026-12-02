@@ -1,0 +1,28 @@
+{
+  "story": "row-editor/empty",
+  "purpose": "No rows yet: only Add.",
+  "nodes": [
+    {
+      "key": "variables",
+      "role": "group",
+      "label": "Variables",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    },
+    {
+      "key": "variables-add",
+      "role": "button",
+      "label": "Add variable"
+    }
+  ],
+  "focus": [
+    "variables-add"
+  ]
+}

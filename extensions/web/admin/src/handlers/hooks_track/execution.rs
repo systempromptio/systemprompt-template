@@ -45,7 +45,7 @@ pub(super) fn ingest_request(
     let ctx = RequestContext::new(
         session_id.clone(),
         TraceId::generate(),
-        ContextId::derived_from_session(&session_id),
+        ContextId::derived_from_owned_session(user_id, session_id.as_str()),
         AgentName::system(),
         Actor::user(user_id.clone()),
     )
