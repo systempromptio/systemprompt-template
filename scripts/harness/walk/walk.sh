@@ -245,7 +245,9 @@ model_start() {
 }
 model_stop() {
     if [ -n "$model_pid" ]; then kill "$model_pid" 2>/dev/null || true; wait "$model_pid" 2>/dev/null || true; fi
-    exec 5<&- 2>/dev/null || true
+    # Why: an exec with a redirection keeps it for the whole shell; braced,
+    # only the close is silenced, so later errors still reach the log.
+    { exec 5<&-; } 2>/dev/null || true
     [ -z "$fifo" ] || rm -f "$fifo"
     model_pid=""
     if [ -n "$held" ]; then
@@ -355,7 +357,7 @@ for step in $steps; do
         failed=$((failed + 1))
         continue
     fi
-    since="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+    began="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
     marks "$data" "$root/$step.logmarks"
     if ! setup "$step" "$data" || ! model_start "$step"; then
         model_stop
@@ -380,7 +382,7 @@ for step in $steps; do
             ;;
     esac
     model_stop
-    check "$step" "$data" "$since" || failed=$((failed + 1))
+    check "$step" "$data" "$began" || failed=$((failed + 1))
     guard
 done
 mkdir -p "$captures/log"
