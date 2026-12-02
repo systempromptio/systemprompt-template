@@ -132,6 +132,8 @@ enum RouteDecisionError {
     Repository(#[from] crate::repositories::RepoError),
     #[error("route parent chain failed to load")]
     ParentChain(#[from] AuthzError),
+    #[error("route subject failed to resolve")]
+    Subject(#[from] authz::SubjectError),
 }
 
 async fn load_roles(

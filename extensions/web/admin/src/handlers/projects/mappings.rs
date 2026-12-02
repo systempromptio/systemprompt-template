@@ -4,8 +4,8 @@
 //! On the platform tier for the same reason the group mappings are: this is
 //! what the directory grants, not what one admin arranges.
 
+use crate::ids::ProjectId;
 use std::sync::Arc;
-use systemprompt_web_shared::ProjectId;
 
 use axum::Json;
 use axum::extract::{Path, State};

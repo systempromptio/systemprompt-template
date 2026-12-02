@@ -12,6 +12,7 @@
 //! disagree.
 
 use crate::env::AdminEnv;
+use crate::error::AdminResult;
 
 use std::collections::HashMap;
 
@@ -74,34 +75,24 @@ fn column(subject: &str, label: String, kind: &'static str) -> AcAudienceColumnV
 
 // Why: roles first as the baseline every person carries, then groups (where
 // entitlement is granted here), then projects (the narrowest band).
-pub(super) async fn audience(repos: &AdminRepositories) -> Audience {
+pub(super) async fn audience(repos: &AdminRepositories) -> AdminResult<Audience> {
     let mut subjects = Vec::new();
     let mut columns = Vec::new();
     for role in Role::ALL {
         subjects.push(role_subject(role.as_str()));
         columns.push(column(role.as_str(), role.as_str().to_owned(), "role"));
     }
-    let groups = repos
-        .groups
-        .list_group_summaries()
-        .await
-        .inspect_err(|e| tracing::warn!(error = %e, "access-control: group listing failed"))
-        .unwrap_or_default();
+    let groups = repos.groups.list_group_summaries().await?;
     for group in groups {
         subjects.push(group_subject(group.id.as_str()));
         columns.push(column(group.id.as_str(), group.name, "group"));
     }
-    let projects = repos
-        .projects
-        .list_project_summaries()
-        .await
-        .inspect_err(|e| tracing::warn!(error = %e, "access-control: project listing failed"))
-        .unwrap_or_default();
+    let projects = repos.projects.list_project_summaries().await?;
     for project in projects {
         subjects.push(project_subject(project.id.as_str()));
         columns.push(column(project.id.as_str(), project.name, "project"));
     }
-    Audience { subjects, columns }
+    Ok(Audience { subjects, columns })
 }
 
 // Why: the resolver reports both outcomes of the default as the same layer;
@@ -257,26 +248,24 @@ pub(super) async fn grid(
     audience: Audience,
     sections: &[SectionInput],
     inputs: super::TabInputs<'_>,
-) -> AudienceGridView {
+) -> AdminResult<AudienceGridView> {
     let super::TabInputs { query, ledger } = inputs;
     if audience.subjects.is_empty() || sections.is_empty() {
-        return AudienceGridView::default();
+        return Ok(AudienceGridView::default());
     }
     let resolved = repos
         .users
         .resolve_subject_matrices(env, &audience.subjects, sections)
-        .await
-        .inspect_err(|e| tracing::warn!(error = %e, "access-control: audience grid failed"))
-        .unwrap_or_default();
+        .await?;
     if resolved.len() != audience.subjects.len() {
-        return AudienceGridView::default();
+        return Ok(AudienceGridView::default());
     }
     let all_rows = resolved_rows(&resolved, &audience.columns, sections);
     let filters = audience_filter::filters(&audience.columns, &all_rows, query);
     let Narrowed { columns, rows } = audience_filter::narrow(audience.columns, all_rows, query);
     let focus = audience_focus::build(&columns, &rows, query, ledger);
     let kpis = audience_focus::kpis(&columns, &rows, query);
-    AudienceGridView {
+    Ok(AudienceGridView {
         column_groups: column_groups(&columns),
         has_rows: !rows.is_empty(),
         resolved: true,
@@ -289,5 +278,5 @@ pub(super) async fn grid(
         legend: legend(),
         filters,
         focus,
-    }
+    })
 }

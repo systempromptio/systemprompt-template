@@ -2,10 +2,10 @@
 //! a [`Scope`] resolves to without touching the database.
 
 use systemprompt::identifiers::UserId;
+use systemprompt_web_admin::ids::{GroupId, ProjectId};
 use systemprompt_web_admin::repositories::scope::{
     Attribution, Scope, ScopeKind, ScopeQuery, ScopeTarget,
 };
-use systemprompt_web_shared::{GroupId, ProjectId};
 
 #[test]
 fn the_container_kind_is_bound_as_its_own_name() {

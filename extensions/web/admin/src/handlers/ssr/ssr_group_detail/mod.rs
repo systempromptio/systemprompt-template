@@ -9,13 +9,14 @@
 //! never hold a rule.
 
 use crate::env::AdminEnv;
+use crate::error::AdminResult;
 
 use std::sync::Arc;
 
+use crate::ids::GroupId;
 use axum::extract::{Path, Query, State};
 use axum::response::{IntoResponse, Redirect, Response};
 use serde::Deserialize;
-use systemprompt_web_shared::GroupId;
 
 use crate::error::{AdminError, AdminHtmlResult};
 use crate::types::UserContext;
@@ -69,7 +70,7 @@ pub(crate) async fn group_detail_page(
 
     let active = tabs::resolve_tab(query.tab.as_deref(), is_unassigned);
     let counts = data::load_counts(&repos, &group_id).await;
-    let usage = data::load_usage(&repos, &group_id).await;
+    let usage = data::load_usage(&repos, &group_id).await?;
 
     let data = GroupDetailPageData {
         page,
@@ -81,11 +82,11 @@ pub(crate) async fn group_detail_page(
         } else {
             people_view::stat_tiles(&usage, counts.members)
         },
-        overview: load_overview(&repos, &group_id, active).await,
-        members: load_members(&repos, &group_id, active, &shell.user).await,
-        access: load_access(&env, &repos, &group_id, active).await,
-        projects: load_projects(&repos, &group_id, active).await,
-        mappings: load_mappings(&repos, &group_id, active, &shell.user).await,
+        overview: load_overview(&repos, &group_id, active).await?,
+        members: load_members(&repos, &group_id, active, &shell.user).await?,
+        access: load_access(&env, &repos, &group_id, active).await?,
+        projects: load_projects(&repos, &group_id, active).await?,
+        mappings: load_mappings(&repos, &group_id, active, &shell.user).await?,
         active_tab: active.to_owned(),
         group_name: group.name,
         description: group.description,
@@ -110,16 +111,16 @@ async fn load_overview(
     repos: &AdminRepositories,
     group_id: &GroupId,
     active: &str,
-) -> Option<GroupOverviewView> {
+) -> AdminResult<Option<GroupOverviewView>> {
     if active != tabs::USAGE {
-        return None;
+        return Ok(None);
     }
-    let loaded = data::load_usage_tab(repos, group_id).await;
+    let loaded = data::load_usage_tab(repos, group_id).await?;
     let top = loaded
         .leaderboard
         .first()
         .map_or(0, |r| r.cost_microdollars);
-    Some(GroupOverviewView {
+    Ok(Some(GroupOverviewView {
         models: people_view::model_rows(&loaded.models),
         daily_requests: daily_requests_chart(&loaded.daily),
         skills: people_view::name_count_rows(&loaded.skills),
@@ -141,7 +142,7 @@ async fn load_overview(
                 share_pct: people_view::share(r.cost_microdollars, top),
             })
             .collect(),
-    })
+    }))
 }
 
 async fn load_members(
@@ -149,38 +150,36 @@ async fn load_members(
     group_id: &GroupId,
     active: &str,
     user_ctx: &UserContext,
-) -> Option<MembersTabView> {
+) -> AdminResult<Option<MembersTabView>> {
     if active != tabs::MEMBERS {
-        return None;
+        return Ok(None);
     }
-    let loaded = data::load_members(repos, group_id, user_ctx.is_admin).await;
+    let loaded = data::load_members(repos, group_id, user_ctx.is_admin).await?;
     let assign_targets = if group_id.as_str() == UNASSIGNED_GROUP && user_ctx.is_admin {
-        assign_targets(repos).await
+        assign_targets(repos).await?
     } else {
         Vec::new()
     };
-    Some(MembersTabView {
+    Ok(Some(MembersTabView {
         rows: view::group_member_rows(&loaded, user_ctx.is_admin),
         addable_users: loaded.addable,
         assign_targets,
-    })
+    }))
 }
 
 // Why: Destinations for the Unassigned page's assign control: every real group.
-async fn assign_targets(repos: &AdminRepositories) -> Vec<MemberSetChipView> {
-    repos
+async fn assign_targets(repos: &AdminRepositories) -> AdminResult<Vec<MemberSetChipView>> {
+    Ok(repos
         .groups
         .list_groups()
-        .await
-        .inspect_err(|e| tracing::warn!(error = %e, "assign target list failed"))
-        .unwrap_or_default()
+        .await?
         .into_iter()
         .filter(|g| g.id != UNASSIGNED_GROUP)
         .map(|g| MemberSetChipView {
             id: g.id.as_str().to_owned(),
             label: g.name,
         })
-        .collect()
+        .collect())
 }
 
 async fn load_access(
@@ -188,23 +187,23 @@ async fn load_access(
     repos: &AdminRepositories,
     group_id: &GroupId,
     active: &str,
-) -> Option<Vec<super::types::AccessSectionView>> {
+) -> AdminResult<Option<Vec<super::types::AccessSectionView>>> {
     if active != tabs::ACCESS {
-        return None;
+        return Ok(None);
     }
-    Some(data::load_access(env, repos, group_id).await)
+    Ok(Some(data::load_access(env, repos, group_id).await?))
 }
 
 async fn load_projects(
     repos: &AdminRepositories,
     group_id: &GroupId,
     active: &str,
-) -> Option<Vec<super::types::ProjectRowView>> {
+) -> AdminResult<Option<Vec<super::types::ProjectRowView>>> {
     if active != tabs::PROJECTS {
-        return None;
+        return Ok(None);
     }
-    let rows = data::load_projects(repos, group_id).await;
-    Some(people_view::linked_rows(&rows, "projects"))
+    let rows = data::load_projects(repos, group_id).await?;
+    Ok(Some(people_view::linked_rows(&rows, "projects")))
 }
 
 async fn load_mappings(
@@ -212,15 +211,15 @@ async fn load_mappings(
     group_id: &GroupId,
     active: &str,
     user_ctx: &UserContext,
-) -> Option<Vec<super::types::MappingRowView>> {
+) -> AdminResult<Option<Vec<super::types::MappingRowView>>> {
     if active != tabs::MAPPINGS {
-        return None;
+        return Ok(None);
     }
-    let rows = data::load_mappings(repos, group_id).await;
-    Some(people_view::mapping_rows(
+    let rows = data::load_mappings(repos, group_id).await?;
+    Ok(Some(people_view::mapping_rows(
         rows.into_iter().map(|r| (r.ad_group, r.source)),
         user_ctx.is_platform_admin,
-    ))
+    )))
 }
 
 // Why: the group's own traffic, keyed by `group` the way every scoped

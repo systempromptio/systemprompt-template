@@ -1,0 +1,103 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT e.skill AS \"skill!\",\n                  MAX(e.resource_id) FILTER (WHERE e.attribution_status = 'verified') AS resource_id,\n                  COUNT(*)::BIGINT AS \"invocations!\",\n                  COUNT(*) FILTER (WHERE e.source = 'slash')::BIGINT AS \"slash!\",\n                  COUNT(*) FILTER (WHERE e.source = 'tool')::BIGINT AS \"tool!\",\n                  COUNT(*) FILTER (WHERE e.attribution_status = 'verified')::BIGINT AS \"attributed!\",\n                  COUNT(DISTINCT e.user_id)::BIGINT AS \"distinct_users!\",\n                  COUNT(DISTINCT e.session_id)::BIGINT AS \"conversations!\",\n                  ARRAY_AGG(DISTINCT e.session_id) FILTER (WHERE e.session_id IS NOT NULL) AS sessions,\n                  ARRAY_AGG(DISTINCT e.user_id) AS \"users!\",\n                  COUNT(*) OVER ()::BIGINT AS \"total!\"\n             FROM analysis_skill_version_events e\n            WHERE e.invoked_at >= $1 AND e.invoked_at < $2\n              AND e.skill IS NOT NULL\n              AND ($3::TEXT[] IS NULL OR e.user_id = ANY($3))\n              AND ($4::TEXT IS NULL OR e.user_id = $4)\n            GROUP BY e.skill\n            ORDER BY COUNT(*) DESC, e.skill\n            LIMIT $5 OFFSET $6",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "skill!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "analysis_skill_version_events",
+            "name": "skill"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "resource_id",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "invocations!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 3,
+        "name": "slash!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 4,
+        "name": "tool!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 5,
+        "name": "attributed!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 6,
+        "name": "distinct_users!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 7,
+        "name": "conversations!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 8,
+        "name": "sessions",
+        "type_info": "TextArray",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 9,
+        "name": "users!",
+        "type_info": "TextArray",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 10,
+        "name": "total!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Timestamptz",
+        "Timestamptz",
+        "TextArray",
+        "Text",
+        "Int8",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      true,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "c4e6aee35ba473b79f214e3659450744e0ec7b99252f16a0220191a5bd77bc98"
+}

@@ -6,8 +6,9 @@
 //! who is on it, what it did, and how it is configured. The report route
 //! lays all of it out on one printable page.
 
+use crate::error::AdminResult;
+use crate::ids::ProjectId;
 use std::sync::Arc;
-use systemprompt_web_shared::ProjectId;
 
 use axum::extract::{Extension, Path, Query, State};
 use axum::response::Response;
@@ -53,7 +54,7 @@ pub(crate) async fn projects_page(
 ) -> AdminHtmlResult<Response> {
     user_ctx.require_console()?;
 
-    let data = list::page_data(&repos, &query, user_ctx.is_admin).await;
+    let data = list::page_data(&repos, &query, user_ctx.is_admin).await?;
     Ok(super::render_typed_page(
         &engine, "projects", &data, &user_ctx, &mkt_ctx,
     ))
@@ -78,14 +79,14 @@ pub(crate) async fn project_detail_page(
     };
 
     let tab = active_tab(query.tab.as_deref());
-    let loaded = detail::load(&repos, &project_id, &user_ctx).await;
+    let loaded = detail::load(&repos, &project_id, &user_ctx).await?;
     let usage = if tab == "usage" {
-        Some(detail::load_usage(&repos, &project_id).await)
+        Some(detail::load_usage(&repos, &project_id).await?)
     } else {
         None
     };
     let (mappings, rules) = if tab == "settings" {
-        settings_reads(&repos, &project_id).await
+        settings_reads(&repos, &project_id).await?
     } else {
         (Vec::new(), Vec::new())
     };
@@ -122,11 +123,11 @@ pub(crate) async fn project_report_page(
         return Err(AdminError::NotFound("No such project.".to_owned()).into());
     };
 
-    let (detail, usage, extra) = tokio::join!(
+    let (detail, usage, extra) = tokio::try_join!(
         detail::load(&repos, &project_id, &shell.user),
         detail::load_usage(&repos, &project_id),
         report::load(&repos, &project_id),
-    );
+    )?;
     let data = report::page_data(
         report::ReportInputs {
             project: &project,
@@ -161,26 +162,19 @@ fn active_tab(requested: Option<&str>) -> &'static str {
 async fn settings_reads(
     repos: &AdminRepositories,
     project_id: &ProjectId,
-) -> (
+) -> AdminResult<(
     Vec<crate::types::projects::ProjectAdMappingRow>,
     Vec<crate::types::access_control::AccessControlRule>,
-) {
-    let mappings = repos
-        .projects
-        .list_project_ad_mappings(project_id)
-        .await
-        .inspect_err(|e| tracing::warn!(error = %e, "project AD mappings failed"))
-        .unwrap_or_default();
+)> {
+    let mappings = repos.projects.list_project_ad_mappings(project_id).await?;
     let rules = repos
         .users
         .list_all_rules()
-        .await
-        .inspect_err(|e| tracing::warn!(error = %e, "access rules failed"))
-        .unwrap_or_default()
+        .await?
         .into_iter()
         .filter(|r| r.rule_type.as_str() == "project" && r.rule_value == project_id.as_str())
         .collect();
-    (mappings, rules)
+    Ok((mappings, rules))
 }
 
 fn project_query(project_id: &ProjectId) -> String {

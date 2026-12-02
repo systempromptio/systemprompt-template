@@ -35,7 +35,7 @@ pub use systemprompt_web_admin as admin;
 pub use systemprompt_web_jobs as jobs;
 pub use systemprompt_web_shared as shared;
 pub use systemprompt_web_shared::{
-    BrandingConfig, WebSettings, config, config_errors, error, html_escape,
+    BrandingConfig, WebSettings, config, config_errors, html_escape,
 };
 #[cfg(feature = "content")]
 pub use systemprompt_web_site::{

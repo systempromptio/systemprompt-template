@@ -59,7 +59,7 @@ fn decrypting_with_the_wrong_key_fails() {
     let wrong = [8u8; 32];
     assert!(matches!(
         decrypt(&wrong, &NONCE, &sealed),
-        Err(SecretCryptoError::DecryptionFailed(_))
+        Err(SecretCryptoError::DecryptionFailed)
     ));
 }
 
@@ -68,7 +68,7 @@ fn decrypting_with_the_wrong_nonce_fails() {
     let sealed = encrypt(&KEY, &NONCE, b"secret").expect("encrypt");
     assert!(matches!(
         decrypt(&KEY, &[4u8; 12], &sealed),
-        Err(SecretCryptoError::DecryptionFailed(_))
+        Err(SecretCryptoError::DecryptionFailed)
     ));
 }
 
@@ -78,7 +78,7 @@ fn a_tampered_ciphertext_is_rejected() {
     sealed[0] ^= 0xff;
     assert!(matches!(
         decrypt(&KEY, &NONCE, &sealed),
-        Err(SecretCryptoError::DecryptionFailed(_))
+        Err(SecretCryptoError::DecryptionFailed)
     ));
 }
 
@@ -114,15 +114,11 @@ fn error_messages_name_the_failing_stage() {
         "Invalid key material"
     );
     assert_eq!(
-        SecretCryptoError::Database("pool closed".into()).to_string(),
-        "Database error: pool closed"
+        SecretCryptoError::EncryptionFailed.to_string(),
+        "Encryption failed"
     );
     assert_eq!(
-        SecretCryptoError::EncryptionFailed("aead".into()).to_string(),
-        "Encryption failed: aead"
-    );
-    assert_eq!(
-        SecretCryptoError::DecryptionFailed("aead".into()).to_string(),
-        "Decryption failed: aead"
+        SecretCryptoError::DecryptionFailed.to_string(),
+        "Decryption failed"
     );
 }

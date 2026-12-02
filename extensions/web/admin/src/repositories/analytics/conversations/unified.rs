@@ -2,8 +2,8 @@
 //!
 //! A Claude Code session is captured by the Stop hook into
 //! `session_transcripts`; a `/v1/messages` call through the gateway is
-//! captured into `ai_requests`, grouped by `context_id`. A user who only ever
-//! talks to the gateway has zero transcript rows, which is why
+//! captured by core's request log, grouped by `context_id`. A user who only
+//! ever talks to the gateway has zero transcript rows, which is why
 //! `/admin/history` used to show them nothing at all while their traffic was
 //! plainly visible to an admin on the contexts list.
 //!
@@ -24,11 +24,16 @@
 //! side calls and a conversation made of side calls alone is listed only when
 //! the caller asks for them.
 
-use crate::repositories::AnalyticsRepository;
+use std::collections::HashMap;
+
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use sqlx::types::Json;
+use systemprompt::ai::repository::{AiRequestDimension, AiRequestFilter};
 use systemprompt::identifiers::{ContextId, SessionId, UserId};
+
+use crate::repositories::analytics::ALL_GROUPS;
+use crate::repositories::{AnalyticsRepository, RepoError};
 
 /// Where a conversation was recorded.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -85,12 +90,56 @@ pub struct HistoryFilter<'a> {
 }
 
 impl AnalyticsRepository {
+    // Why: every context the scoped users sent a gateway request into, with the
+    // name core's context store holds for it ('' when it has none), in order.
+    async fn gateway_contexts(
+        &self,
+        scope_user_ids: Option<&[String]>,
+        legacy: &ContextId,
+    ) -> Result<(Vec<String>, Vec<String>), RepoError> {
+        let requests = AiRequestFilter {
+            user_ids: scope_user_ids.map(|ids| ids.iter().map(UserId::new).collect()),
+            ..AiRequestFilter::default()
+        };
+        let candidates: Vec<ContextId> = self
+            .core
+            .requests
+            .aggregate(
+                &requests,
+                Some(AiRequestDimension::Context),
+                None,
+                ALL_GROUPS,
+            )
+            .await?
+            .into_iter()
+            .filter(|g| g.key != legacy.as_str())
+            .filter_map(|g| ContextId::try_new(g.key).ok())
+            .collect();
+        let mut names: HashMap<String, String> = self
+            .core
+            .contexts
+            .list_records(&candidates)
+            .await?
+            .into_iter()
+            .map(|c| (c.context_id.to_string(), c.name))
+            .collect();
+        Ok(candidates
+            .iter()
+            .map(|id| {
+                let id = id.to_string();
+                let name = names.remove(&id).unwrap_or_default();
+                (id, name)
+            })
+            .unzip())
+    }
+
+    #[expect(clippy::too_many_lines, reason = "one statement plus the owner labels it is decorated with")]
     pub async fn list_history_items(
         &self,
         filter: HistoryFilter<'_>,
         limit: i64,
         offset: i64,
-    ) -> Result<(Vec<HistoryItem>, i64), sqlx::Error> {
+    ) -> Result<(Vec<HistoryItem>, i64), RepoError> {
         let HistoryFilter {
             scope_user_ids,
             search,
@@ -101,6 +150,8 @@ impl AnalyticsRepository {
         let query = search.map(str::trim).filter(|q| !q.is_empty());
         let pattern = query.map(|q| format!("%{}%", q.replace('\\', "\\\\").replace('%', "\\%")));
         let legacy = ContextId::legacy_context_row();
+        let (candidate_ids, names_in_order) =
+            self.gateway_contexts(scope_user_ids, &legacy).await?;
 
         let mut transaction = crate::repositories::dashboard_read::begin(&self.pool).await?;
         let row = sqlx::query_file!(
@@ -114,11 +165,22 @@ impl AnalyticsRepository {
             include_side_calls,
             since,
             until,
+            &candidate_ids,
+            &names_in_order,
         )
         .fetch_one(&mut *transaction)
         .await?;
 
         transaction.commit().await?;
+        let owners: Vec<UserId> = row
+            .payload
+            .0
+            .items
+            .iter()
+            .filter(|r| !r.user_id.as_str().is_empty())
+            .map(|r| r.user_id.clone())
+            .collect();
+        let people = self.core.users_by_id(&owners).await?;
         let items = row
             .payload
             .0
@@ -134,8 +196,14 @@ impl AnalyticsRepository {
                             crate::repositories::dashboard_read::context_id(&id, &row.context_ids)
                         })
                         .transpose()?,
+                    user_label: people.get(&r.user_id).map_or(r.user_label, |u| {
+                        [u.display_name.as_deref(), Some(u.email.as_str())]
+                            .into_iter()
+                            .flatten()
+                            .find(|s| !s.is_empty())
+                            .map_or_else(|| u.id.to_string(), str::to_owned)
+                    }),
                     user_id: r.user_id,
-                    user_label: r.user_label,
                     title: r.title,
                     preview: r.preview,
                     model: r.model,

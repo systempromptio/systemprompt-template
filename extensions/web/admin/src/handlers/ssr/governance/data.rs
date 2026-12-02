@@ -9,6 +9,7 @@
 //! operator nothing, and the tab they came for is usually still readable.
 
 
+use crate::error::AdminResult;
 use crate::repositories::governance::decision_calls::DecisionCallRow;
 use crate::repositories::governance::decision_log::{
     DecisionFilter, DecisionSort, DecisionStats, PolicyCount,
@@ -143,7 +144,10 @@ async fn load_decisions(
         })
 }
 
-pub(super) async fn load(repos: &AdminRepositories, read: GovernanceRead<'_>) -> GovernanceData {
+pub(super) async fn load(
+    repos: &AdminRepositories,
+    read: GovernanceRead<'_>,
+) -> AdminResult<GovernanceData> {
     let stats = repos
         .governance
         .get_decision_stats(read.range, read.scope)
@@ -191,9 +195,9 @@ pub(super) async fn load(repos: &AdminRepositories, read: GovernanceRead<'_>) ->
     let attention = load_attention(repos, &read, stats.attention_calls).await;
 
     let window_seconds = (read.range.to - read.range.from).num_seconds().max(1);
-    let hooks = load_hooks(repos, read.tab, window_seconds).await;
+    let hooks = load_hooks(repos, read.tab, window_seconds).await?;
 
-    GovernanceData {
+    Ok(GovernanceData {
         stats,
         #[cfg(feature = "gateway")]
         safety,
@@ -213,7 +217,7 @@ pub(super) async fn load(repos: &AdminRepositories, read: GovernanceRead<'_>) ->
         posttool_24h: hooks.posttool_24h,
         top_policies: hooks.top_policies,
         top_actors: hooks.top_actors,
-    }
+    })
 }
 
 #[derive(Default)]
@@ -232,24 +236,33 @@ async fn load_hooks(
     repos: &AdminRepositories,
     tab: GovernanceTab,
     window_seconds: i64,
-) -> HookData {
+) -> AdminResult<HookData> {
     if tab != GovernanceTab::Hooks {
-        return HookData::default();
+        return Ok(HookData::default());
     }
-    HookData {
-        events: repos.governance.recent_hook_events(HOOK_LIMIT)
+    Ok(HookData {
+        events: repos.governance.recent_hook_events(HOOK_LIMIT).await?,
+        pretool_24h: repos
+            .governance
+            .count_pretool_fired_24h()
             .await
-            .inspect_err(|e| tracing::warn!(error = %e, surface = "recent hook events", "governance read failed"))
-            .unwrap_or_default(),
-        pretool_24h: repos.governance.count_pretool_fired_24h().await.unwrap_or(0),
-        posttool_24h: repos.governance.count_posttool_fired_24h().await.unwrap_or(0),
-        top_policies: repos.governance.list_top_policies(window_seconds, RANK_LIMIT)
+            .unwrap_or(0),
+        posttool_24h: repos
+            .governance
+            .count_posttool_fired_24h()
+            .await
+            .unwrap_or(0),
+        top_policies: repos
+            .governance
+            .list_top_policies(window_seconds, RANK_LIMIT)
             .await
             .unwrap_or_else(|e| warn_default("top policies", &e)),
-        top_actors: repos.governance.list_top_actors(window_seconds, RANK_LIMIT)
+        top_actors: repos
+            .governance
+            .list_top_actors(window_seconds, RANK_LIMIT)
             .await
             .unwrap_or_else(|e| warn_default("top actors", &e)),
-    }
+    })
 }
 
 fn warn_default<T: Default>(what: &str, error: &impl std::fmt::Display) -> T {

@@ -9,14 +9,21 @@
 //! lists and one page of rows from the same filtered set. The Artifacts page
 //! is the same statement with `artifacts_only` set.
 
-use crate::repositories::AnalysisRepository;
-
 mod filter;
+
+use std::collections::HashMap;
 
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use sqlx::types::Json;
+use systemprompt::governance::authz::DecisionFilter;
 use systemprompt::identifiers::UserId;
+
+use crate::repositories::{AnalysisRepository, RepoError};
+
+// Why: the most decisions one window's tool calls are matched against; core
+// lists them newest first, so a window past it loses its oldest verdicts.
+const DECISION_CAP: i64 = 50_000;
 
 pub use filter::{ArtifactKind, ToolBreakdownBy, ToolSort, ToolState};
 
@@ -207,7 +214,39 @@ impl AnalysisRepository {
         &self,
         filter: &ToolActivityFilter,
         page: ToolActivityPage,
-    ) -> Result<ToolActivityResult, sqlx::Error> {
+    ) -> Result<ToolActivityResult, RepoError> {
+        let (user_ids, labels): (Vec<String>, Vec<String>) = self
+            .core
+            .people()
+            .await?
+            .into_values()
+            .map(|u| (u.id.to_string(), crate::repositories::display_name(&u)))
+            .unzip();
+        let window = DecisionFilter {
+            since: filter.since,
+            until: filter.until,
+            user_ids: filter
+                .subject_ids
+                .as_ref()
+                .map(|ids| ids.iter().map(UserId::new).collect()),
+            ..DecisionFilter::default()
+        };
+        let mut latest: HashMap<String, (String, String)> = HashMap::new();
+        for d in self.core.decisions.list(&window, DECISION_CAP, 0).await? {
+            if let Some(call) = d.tool_use_id {
+                latest
+                    .entry(call.to_string())
+                    .or_insert_with(|| (d.id.to_string(), d.decision.as_str().to_owned()));
+            }
+        }
+        let mut calls = Vec::with_capacity(latest.len());
+        let mut decision_ids = Vec::with_capacity(latest.len());
+        let mut decisions = Vec::with_capacity(latest.len());
+        for (call, (id, decision)) in latest {
+            calls.push(call);
+            decision_ids.push(id);
+            decisions.push(decision);
+        }
         let mut connection = crate::repositories::dashboard_read::begin(&self.pool).await?;
         let pattern = filter.free_text_pattern();
         let result = sqlx::query_file!(
@@ -235,6 +274,11 @@ impl AnalysisRepository {
             page.breakdown.as_str(),
             filter.bucket(),
             filter.client_kind,
+            &user_ids,
+            &labels,
+            &calls,
+            &decision_ids,
+            &decisions,
         )
         .fetch_one(&mut *connection)
         .await?;

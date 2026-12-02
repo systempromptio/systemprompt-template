@@ -7,17 +7,17 @@
 
 use std::sync::Arc;
 
+use crate::ids::GroupId;
 use axum::Json;
 use axum::extract::{Extension, Path, State};
 use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
 use serde::Serialize;
 use systemprompt::identifiers::UserId;
-use systemprompt_web_shared::GroupId;
 
 use crate::error::AdminResult;
 use crate::types::UserContext;
-use crate::types::groups::{AddGroupMemberRequest, GroupMemberRow};
+use crate::types::groups::{AddGroupMemberRequest, MemberRow};
 
 use super::refuse_system_write;
 use crate::repositories::AdminRepositories;
@@ -25,7 +25,7 @@ use crate::repositories::AdminRepositories;
 #[derive(Debug, Serialize)]
 pub(crate) struct ListGroupMembersResponse {
     pub group_id: GroupId,
-    pub members: Vec<GroupMemberRow>,
+    pub members: Vec<MemberRow>,
 }
 
 pub(crate) async fn list_group_members_handler(

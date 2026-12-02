@@ -10,18 +10,18 @@ use systemprompt::identifiers::PluginId;
 
 /// One harness hook event of the conversation's client session — the plane
 /// the bridge reports from inside the host, beside the gateway's own record.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, serde::Serialize)]
 pub struct ConversationHookEventRow {
+    pub created_at: DateTime<Utc>,
     pub event_type: String,
     pub tool_name: Option<String>,
     pub plugin_id: Option<PluginId>,
     pub prompt_preview: Option<String>,
     pub description: Option<String>,
-    // JSON: the hook payload as the harness posted it, shaped per event type.
-    pub metadata: serde_json::Value,
     pub tool_use_id: Option<String>,
     pub trace_id: Option<String>,
-    pub created_at: DateTime<Utc>,
+    // JSON: the hook payload as the harness posted it, shaped per event type.
+    pub metadata: serde_json::Value,
 }
 
 impl AnalysisRepository {

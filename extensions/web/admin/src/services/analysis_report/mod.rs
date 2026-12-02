@@ -186,11 +186,7 @@ pub(crate) async fn generate_report(
             .collect::<Vec<_>>()
             .join(": ");
         tracing::warn!(report_id = %row.id, %reason, "analysis report failed");
-        if let Err(write) = repos
-            .analysis
-            .fail_report(&row.id, &lease, &reason)
-            .await
-        {
+        if let Err(write) = repos.analysis.fail_report(&row.id, &lease, &reason).await {
             tracing::error!(report_id = %row.id, %write, "analysis report failure could not be recorded");
         }
     }

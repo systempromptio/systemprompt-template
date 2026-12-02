@@ -5,7 +5,8 @@
 -- tools, errors, governance and the judge's verdict come from the
 -- conversation_facts rows whose harness session invoked the skill. Installs
 -- are distinct consumers holding a verified receipt for the skill resource
--- (snake id), on any host. Sorting is a bound CASE arm.
+-- (snake id), on any host, passed in from core's marketplace ($11-$13).
+-- Sorting is a bound CASE arm.
 WITH events AS MATERIALIZED (
     SELECT e.skill, e.plugin_id, e.user_id, e.session_id, e.source, e.attribution_status, e.invoked_at
     FROM analysis_skill_version_events e
@@ -48,10 +49,9 @@ WITH events AS MATERIALIZED (
            COUNT(DISTINCT r.consumer_id)::bigint AS installs,
            COUNT(DISTINCT r.host)::bigint AS install_hosts
     FROM (SELECT DISTINCT skill, plugin_id FROM events) sk
-    JOIN managed_resources res ON res.kind = 'skill'
-        AND res.resource_key = replace(split_part(sk.skill, ':', 2), '-', '_')
-    JOIN managed_installation_receipts r ON r.resource_id = res.id AND r.fully_verified
-        AND r.consumer_id IS NOT NULL
+    JOIN (SELECT k AS resource_key, c AS consumer_id, NULLIF(h, '') AS host
+          FROM UNNEST($11::text[], $12::text[], $13::text[]) AS u(k, c, h)) r
+        ON r.resource_key = replace(split_part(sk.skill, ':', 2), '-', '_')
     GROUP BY sk.skill, sk.plugin_id
 ), spark AS (
     SELECT e.skill, e.plugin_id, date_trunc('day', e.invoked_at)::date AS day, COUNT(*)::bigint AS n

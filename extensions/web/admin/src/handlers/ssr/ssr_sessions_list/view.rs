@@ -56,14 +56,7 @@ fn url_with(query: &SessionListQuery, drop: &[&str], extra: &str) -> String {
 }
 
 pub(super) fn time_range_context(range: TimeRange, preset: &str) -> TimeRangeContext {
-    TimeRangeContext {
-        preset: preset.to_owned(),
-        from: range.from.to_rfc3339(),
-        to: range.to.to_rfc3339(),
-        base_url: BASE_URL,
-        query: "",
-        rejected: range.rejected_bounds,
-    }
+    TimeRangeContext::rfc3339(range, preset.to_owned(), BASE_URL)
 }
 
 pub(super) fn build_preserved(

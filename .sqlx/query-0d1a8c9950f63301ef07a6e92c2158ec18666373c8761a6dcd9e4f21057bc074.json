@@ -1,0 +1,54 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT a.user_id AS \"user_id!\",\n                  COUNT(*) FILTER (WHERE a.category = 'login')::BIGINT AS \"logins!\",\n                  COUNT(*) FILTER (WHERE a.category = 'marketplace_edit')::BIGINT AS \"edits!\",\n                  MAX(a.created_at) AS \"last_active!\",\n                  (SELECT MAX(p.created_at) FROM plugin_usage_events p\n                    WHERE p.user_id = a.user_id) AS last_event\n             FROM user_activity a\n            GROUP BY a.user_id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "user_id!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "user_activity",
+            "name": "user_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "logins!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "edits!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 3,
+        "name": "last_active!",
+        "type_info": "Timestamptz",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 4,
+        "name": "last_event",
+        "type_info": "Timestamptz",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      false,
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "0d1a8c9950f63301ef07a6e92c2158ec18666373c8761a6dcd9e4f21057bc074"
+}

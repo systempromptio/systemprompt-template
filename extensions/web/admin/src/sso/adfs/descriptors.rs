@@ -6,8 +6,7 @@ use saml::{
     ServiceProviderConfig, SignatureAlgorithm, SpWantSigned, SsoResponseEndpoint,
 };
 
-use super::AdfsError;
-use systemprompt_web_shared::adfs::AdfsConfig;
+use super::{AdfsConfig, AdfsError};
 
 pub(super) fn service_provider(cfg: &AdfsConfig) -> Result<ServiceProvider, AdfsError> {
     ServiceProvider::new(ServiceProviderConfig {
@@ -30,10 +29,9 @@ pub(super) fn service_provider(cfg: &AdfsConfig) -> Result<ServiceProvider, Adfs
         outbound_signature_algorithm: SignatureAlgorithm::RsaSha256,
         outbound_digest_algorithm: DigestAlgorithm::Sha256,
     })
-    .map_err(|e| AdfsError::ServiceProvider(e.to_string()))
+    .map_err(AdfsError::ServiceProvider)
 }
 
 pub(super) fn idp_descriptor(cfg: &AdfsConfig) -> Result<IdpDescriptor, AdfsError> {
-    IdpDescriptor::from_metadata_xml(cfg.idp_metadata_xml.as_bytes())
-        .map_err(|e| AdfsError::Metadata(e.to_string()))
+    IdpDescriptor::from_metadata_xml(cfg.idp_metadata_xml.as_bytes()).map_err(AdfsError::Metadata)
 }

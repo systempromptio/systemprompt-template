@@ -19,8 +19,8 @@ pub mod expiry;
 pub mod membership;
 pub mod visibility;
 
+use crate::ids::{GroupId, ProjectId};
 use systemprompt::identifiers::UserId;
-use systemprompt_web_shared::{GroupId, ProjectId};
 
 pub use visibility::{ScopeRequest, SubjectScope, Visibility};
 

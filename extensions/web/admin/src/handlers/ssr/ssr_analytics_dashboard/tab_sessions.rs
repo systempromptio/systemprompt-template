@@ -9,10 +9,11 @@ use crate::handlers::ssr::format::format_cost;
 use crate::handlers::ssr::list_view::PageWindow;
 use crate::repositories::analytics::site::sessions::{SessionCostRow, SessionRatingStats};
 
-use super::context::{KpiTile, SessionCostRowView, SessionsTabView};
+use super::context::{SessionCostRowView, SessionsTabView};
 use super::tab_models::{per, share};
 use super::view::{compact, format_date};
 use super::{AnalyticsDashboardQuery, PAGE_SIZE, urls};
+use crate::handlers::ssr::types::KpiTile;
 
 pub(super) struct SessionsInput<'a> {
     pub rows: &'a [SessionCostRow],
@@ -101,30 +102,33 @@ fn kpis(input: &SessionsInput<'_>) -> Vec<KpiTile> {
     let ratings = input.ratings;
     vec![
         KpiTile {
-            label: "Sessions".to_owned(),
+            label: "Sessions",
             value: input.total_rows.to_string(),
-            sub: "with a client-reported cost snapshot".to_owned(),
+            note: "with a client-reported cost snapshot".to_owned(),
             tone: "accent",
+            ..KpiTile::default()
         },
         KpiTile {
-            label: "Cost on this page".to_owned(),
+            label: "Cost on this page",
             value: format_cost(cost),
-            sub: format!(
+            note: format!(
                 "{} per session · client-reported",
                 format_cost(per(cost, i64::try_from(input.rows.len()).unwrap_or(0)))
             ),
             tone: "ok",
+            ..KpiTile::default()
         },
         KpiTile {
-            label: "Peak context window".to_owned(),
+            label: "Peak context window",
             value: compact(context),
-            sub: "largest on this page".to_owned(),
+            note: "largest on this page".to_owned(),
             tone: "warn",
+            ..KpiTile::default()
         },
         KpiTile {
-            label: "Rated sessions".to_owned(),
+            label: "Rated sessions",
             value: ratings.rated.to_string(),
-            sub: ratings.avg_rating.map_or_else(
+            note: ratings.avg_rating.map_or_else(
                 || "nobody rated a session in this window".to_owned(),
                 |v| {
                     format!(
@@ -138,6 +142,7 @@ fn kpis(input: &SessionsInput<'_>) -> Vec<KpiTile> {
             } else {
                 "ok"
             },
+            ..KpiTile::default()
         },
     ]
 }

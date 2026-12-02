@@ -3,7 +3,8 @@
 //! page's own context.
 
 use serde::Serialize;
-use systemprompt_web_shared::{BrandingConfig, UserId};
+use systemprompt::identifiers::UserId;
+use systemprompt_web_shared::BrandingConfig;
 
 use crate::dashboard::{NavItemView, NavSectionView, PageLinks};
 use crate::templates::AdminTemplateEngine;

@@ -2,60 +2,20 @@
 //! filtered set's totals, each toned, icon-led and carrying a sparkline of
 //! the window in the tile's trend slot.
 
+use crate::handlers::ssr::types::KpiTile;
 use serde::Serialize;
 
 use crate::handlers::ssr::analysis::tone::{
     cache_tone, completion_tone, deny_tone, error_rate_tone, percent, safety_tone, score_display,
 };
 use crate::handlers::ssr::format::{format_cost, format_duration_ms, format_token_total};
-use crate::handlers::ssr::types::{SparklineView, sparkline_toned};
 use crate::repositories::analysis::conversations::{
     ConversationAnalysisTotals, ConversationSeriesPoint,
 };
 
-// Why: one KPI tile — value, supporting line, tone and the window's sparkline.
-#[derive(Debug, Serialize)]
-pub(crate) struct ConversationTileView {
-    pub label: &'static str,
-    pub icon: &'static str,
-    pub value: String,
-    pub note: String,
-    pub tone: &'static str,
-    pub hint: &'static str,
-    pub spark: SparklineView,
-}
-
-// Why: the words of a tile before its sparkline is drawn.
-struct Tile {
-    label: &'static str,
-    icon: &'static str,
-    value: String,
-    note: String,
-    tone: &'static str,
-    hint: &'static str,
-}
-
-impl Tile {
-    fn with_spark(self, values: &[i64]) -> ConversationTileView {
-        ConversationTileView {
-            spark: sparkline_toned(
-                values,
-                self.tone,
-                format!("{} per bucket over the window", self.label),
-            ),
-            label: self.label,
-            icon: self.icon,
-            value: self.value,
-            note: self.note,
-            tone: self.tone,
-            hint: self.hint,
-        }
-    }
-}
-
 #[derive(Debug, Serialize)]
 pub(crate) struct KpisView {
-    pub tiles: Vec<ConversationTileView>,
+    pub tiles: Vec<KpiTile>,
     pub conversations: i64,
     pub judged: i64,
     pub pending_judgement: i64,
@@ -70,7 +30,7 @@ fn column(series: &[ConversationSeriesPoint], f: fn(&ConversationSeriesPoint) ->
 fn volume_tiles(
     t: &ConversationAnalysisTotals,
     series: &[ConversationSeriesPoint],
-) -> Vec<ConversationTileView> {
+) -> Vec<KpiTile> {
     let tokens = t.input_tokens + t.output_tokens;
     let cache_share = if tokens + t.cache_tokens == 0 {
         "no cache".to_owned()
@@ -81,16 +41,17 @@ fn volume_tiles(
         )
     };
     vec![
-        Tile {
+        KpiTile {
             label: "Conversations",
             icon: "chat",
             value: t.conversations.to_string(),
             note: format!("{} people · {} requests", t.users, t.requests),
             tone: "accent",
             hint: "Gateway conversations whose last activity falls in the window",
+            ..KpiTile::default()
         }
         .with_spark(&column(series, |p| p.conversations)),
-        Tile {
+        KpiTile {
             label: "Turns",
             icon: "bolt",
             value: t.turns.to_string(),
@@ -100,18 +61,20 @@ fn volume_tiles(
             ),
             tone: "accent",
             hint: "Human prompts answered; side calls the harness made are excluded",
+            ..KpiTile::default()
         }
         .with_spark(&column(series, |p| p.turns)),
-        Tile {
+        KpiTile {
             label: "Tokens",
             icon: "token",
             value: format_token_total(tokens),
             note: cache_share,
             tone: cache_tone(t.cache_tokens, t.input_tokens),
             hint: "Input plus output tokens; the note is the cache-read share of everything the models read",
+            ..KpiTile::default()
         }
         .with_spark(&column(series, |p| p.tokens)),
-        Tile {
+        KpiTile {
             label: "Cost",
             icon: "coins",
             value: format_cost(t.total_cost_microdollars),
@@ -121,6 +84,7 @@ fn volume_tiles(
             ),
             tone: "accent",
             hint: "Priced spend on every request in these conversations",
+            ..KpiTile::default()
         }
         .with_spark(&column(series, |p| p.cost_microdollars)),
     ]
@@ -129,27 +93,29 @@ fn volume_tiles(
 fn health_tiles(
     t: &ConversationAnalysisTotals,
     series: &[ConversationSeriesPoint],
-) -> Vec<ConversationTileView> {
+) -> Vec<KpiTile> {
     vec![
-        Tile {
+        KpiTile {
             label: "Errors",
             icon: "alert",
             value: percent(t.errors, t.requests),
             note: format!("{} failed · {} rejected", t.errors, t.rejected),
             tone: error_rate_tone(t.errors, t.requests),
             hint: "Failed requests as a share of all requests",
+            ..KpiTile::default()
         }
         .with_spark(&column(series, |p| p.errors)),
-        Tile {
+        KpiTile {
             label: "Denied",
             icon: "shield",
             value: t.denied.to_string(),
             note: format!("{} warned · {} skills invoked", t.warned, t.skill_invocations),
             tone: deny_tone(t.denied),
             hint: "Tool calls the governance chain denied",
+            ..KpiTile::default()
         }
         .with_spark(&column(series, |p| p.denied)),
-        Tile {
+        KpiTile {
             label: "Active time",
             icon: "gauge",
             value: format_duration_ms(t.active_ms / t.conversations.max(1)),
@@ -163,6 +129,7 @@ fn health_tiles(
                 "accent"
             },
             hint: "Mean time the model spent answering per conversation: the summed latency of its turns, idle time excluded",
+            ..KpiTile::default()
         }
         .with_spark(&column(series, |p| p.users)),
     ]

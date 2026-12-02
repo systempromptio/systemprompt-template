@@ -20,36 +20,36 @@ use std::sync::Arc;
 use axum::extract::{Extension, Path, State};
 use axum::response::Response;
 
-use self::view::{AbsentPlaneView, ImportPreviewPageData, ManifestView, PreviewKpiView};
+use self::view::{AbsentPlaneView, ImportPreviewPageData, ManifestView};
 use crate::error::{AdminError, AdminHtmlResult, AdminResult};
 use crate::handlers::ssr::sync_plane::{HashView, PlaneCardOpts, PlaneCardView, plane_card};
 use crate::handlers::ssr::types::BreadcrumbView;
 use crate::repositories::sync::archive::staging::StagingStore;
-use crate::repositories::sync::plane::DeclarationSource;
+use crate::repositories::sync::plane::{DeclarationSource, DriftKpi};
 use crate::repositories::sync::registry::planes;
 
-fn kpis(cards: &[PlaneCardView], other: usize) -> Vec<PreviewKpiView> {
+fn kpis(cards: &[PlaneCardView], other: usize) -> Vec<DriftKpi> {
     let clean = cards.iter().filter(|c| c.is_clean).count();
     vec![
-        PreviewKpiView {
+        DriftKpi {
             label: "Planes in the archive",
             value: cards.len(),
             note: "each previewed against this database",
             tone: "info",
         },
-        PreviewKpiView {
+        DriftKpi {
             label: "Already in step",
             value: clean,
             note: "an apply would move nothing",
             tone: "ok",
         },
-        PreviewKpiView {
+        DriftKpi {
             label: "Would change",
             value: cards.len() - clean,
             note: "choose a direction per plane",
             tone: if cards.len() > clean { "warn" } else { "ok" },
         },
-        PreviewKpiView {
+        DriftKpi {
             label: "Served from code",
             value: other,
             note: "not applied here; commit or publish",

@@ -9,6 +9,7 @@ mod charts;
 mod groups;
 #[cfg(feature = "gateway")]
 mod groups_listing;
+mod kpi;
 #[cfg(any(feature = "gateway", feature = "mcp"))]
 mod pickable_user;
 #[cfg(feature = "gateway")]
@@ -35,6 +36,7 @@ pub(crate) use charts::*;
 pub(crate) use groups::*;
 #[cfg(feature = "gateway")]
 pub(crate) use groups_listing::*;
+pub(crate) use kpi::KpiTile;
 #[cfg(any(feature = "gateway", feature = "mcp"))]
 pub(crate) use pickable_user::*;
 #[cfg(feature = "gateway")]

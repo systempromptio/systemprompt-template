@@ -1,7 +1,8 @@
 //! The KPI strip over the marketplace list: the six facts an operator scans
 //! before opening any one marketplace.
 
-use super::view::{AudienceMatrixView, MarketplaceCardView, MarketplaceKpiView};
+use super::view::{AudienceMatrixView, MarketplaceCardView};
+use crate::handlers::ssr::types::KpiTile;
 
 // Why: the six facts an operator scans before opening any one marketplace.
 // "Reachable" is the resolved count, so a manifest that grants a group nothing
@@ -9,20 +10,20 @@ use super::view::{AudienceMatrixView, MarketplaceCardView, MarketplaceKpiView};
 pub(super) fn list_kpis(
     cards: &[MarketplaceCardView],
     audience: &AudienceMatrixView,
-) -> Vec<MarketplaceKpiView> {
+) -> Vec<KpiTile> {
     let enabled = cards.iter().filter(|c| c.enabled).count();
     let open = cards.iter().filter(|c| c.default_included).count();
     let plugins: usize = cards.iter().map(|c| c.plugin_count).sum();
     let skills: usize = cards.iter().map(|c| c.skill_count).sum();
     let assigned: usize = cards.iter().map(|c| c.assigned_group_count).sum();
     let unreachable = cards.iter().filter(|c| c.allowed_subjects == 0).count();
-    let kpi =
-        |label: &'static str, value: String, note: String, tone: &'static str| MarketplaceKpiView {
-            label,
-            value,
-            note,
-            tone,
-        };
+    let kpi = |label: &'static str, value: String, note: String, tone: &'static str| KpiTile {
+        label,
+        value,
+        note,
+        tone,
+        ..KpiTile::default()
+    };
     vec![
         kpi(
             "Marketplaces",

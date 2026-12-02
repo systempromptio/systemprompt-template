@@ -193,30 +193,3 @@ async fn html_internal_errors_render_a_page_rather_than_a_body_of_json() {
         "the page still says what class of failure this was"
     );
 }
-
-#[tokio::test]
-async fn conversions_land_on_the_variant_that_matches_the_source() {
-    // `?` in a handler relies on these, so a `From` that classified a
-    // marketplace `NotFound` as a 500 would turn every missing row into a
-    // reported outage.
-    use systemprompt_web_shared::error::MarketplaceError;
-
-    let (status, body) = json_face(MarketplaceError::NotFound("plugin".to_owned()).into()).await;
-    assert_eq!(status, StatusCode::NOT_FOUND);
-    assert_eq!(body["message"], "plugin");
-
-    let (status, body) =
-        json_face(MarketplaceError::BadRequest("bad filter".to_owned()).into()).await;
-    assert_eq!(status, StatusCode::BAD_REQUEST);
-    assert_eq!(body["message"], "bad filter");
-
-    // Any other marketplace failure is ours, not the caller's.
-    let (status, body) = json_face(MarketplaceError::Internal("boom".to_owned()).into()).await;
-    assert_eq!(status, StatusCode::INTERNAL_SERVER_ERROR);
-    assert_eq!(body["message"], "Internal server error");
-
-    // The SSR alias converts through the same route, so an SSR handler cannot
-    // disagree with an API handler about what a given failure means.
-    let (status, _) = html_face(MarketplaceError::NotFound("plugin".to_owned()).into()).await;
-    assert_eq!(status, StatusCode::NOT_FOUND);
-}

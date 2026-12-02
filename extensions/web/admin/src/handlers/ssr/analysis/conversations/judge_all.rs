@@ -10,11 +10,11 @@ use crate::env::AdminEnv;
 
 use std::sync::Arc;
 
+use crate::ids::{GroupId, ProjectId};
 use axum::extract::{Form, Query, State};
 use axum::http::{HeaderMap, Uri};
 use axum::response::Redirect;
 use serde::Deserialize;
-use systemprompt_web_shared::{GroupId, ProjectId};
 
 use crate::error::{AdminError, AdminHtmlResult};
 use crate::handlers::ssr::page::Page;

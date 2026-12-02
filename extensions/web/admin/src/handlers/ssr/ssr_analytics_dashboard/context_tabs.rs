@@ -11,7 +11,8 @@ use systemprompt::identifiers::{SessionId, UserId};
 use crate::handlers::ssr::list_view::Pagination;
 use crate::handlers::ssr::types::SvgLineChartView;
 
-use super::context::{AttributionLink, KpiTile};
+use super::context::AttributionLink;
+use crate::handlers::ssr::types::KpiTile;
 
 #[derive(Debug, Default, Serialize)]
 pub(super) struct ModelsTabView {

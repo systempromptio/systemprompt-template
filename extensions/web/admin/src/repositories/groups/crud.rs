@@ -5,7 +5,7 @@
 //! answers with a 409 a handler can return, the trigger is the backstop for
 //! anything that bypasses this path.
 
-use systemprompt_web_shared::GroupId;
+use crate::ids::GroupId;
 
 use crate::error::{AdminError, AdminResult};
 use crate::repositories::{GroupsRepository, RepoError};

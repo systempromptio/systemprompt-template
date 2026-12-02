@@ -8,6 +8,7 @@
 //! on its own detail page, in the shared "Who gets this" panel.
 
 use crate::env::AdminEnv;
+use crate::handlers::catalog::view::LinkedEntity;
 use crate::repositories::AdminRepositories;
 
 mod cards;
@@ -28,9 +29,7 @@ use crate::handlers::ssr::page::Page;
 use crate::types::{Role, UserContext};
 
 use self::kpis::list_kpis;
-use self::view::{
-    MarketplaceCardView, MarketplaceDetailData, MarketplacesPageData, MemberLinkView,
-};
+use self::view::{MarketplaceCardView, MarketplaceDetailData, MarketplacesPageData};
 use super::super::ssr::ssr_helpers::render_typed_page;
 use super::view::{PanelQuery, mcp_url, plugin_url, skill_url};
 use crate::handlers::ssr::types::BreadcrumbView;
@@ -81,13 +80,11 @@ pub(crate) async fn marketplaces_page(
     console_only(&user_ctx)?;
     let path = shared::get_services_path(&env);
     let manifests = data::load_manifests(&repos, &path).await;
-    let audience = data::audience_matrix(&env, &repos, &manifests, &known_roles()).await;
-    let grants = data::group_grants(&repos).await;
+    let audience = data::audience_matrix(&env, &repos, &manifests, &known_roles()).await?;
+    let grants = data::group_grants(&repos).await?;
     let plugin_catalog =
-        crate::repositories::marketplace::plugins::list_plugin_catalog(&env, &path)
-            .inspect_err(|e| tracing::warn!(error = %e, "marketplaces: plugin catalog failed"))
-            .unwrap_or_default();
-    let versions = cards::current_hashes(&repos).await;
+        crate::repositories::marketplace::plugins::list_plugin_catalog(&env, &path)?;
+    let versions = cards::current_hashes(&repos).await?;
     let marketplaces = cards::card_views(
         &env,
         &cards::CardInputs {
@@ -136,9 +133,9 @@ pub(crate) async fn marketplaces_page(
     ))
 }
 
-fn member_links(ids: &[String], url: fn(&str) -> String) -> Vec<MemberLinkView> {
+fn member_links(ids: &[String], url: fn(&str) -> String) -> Vec<LinkedEntity> {
     ids.iter()
-        .map(|id| MemberLinkView {
+        .map(|id| LinkedEntity {
             id: id.clone(),
             name: id.clone(),
             url: url(id),
@@ -154,8 +151,8 @@ fn member_links(ids: &[String], url: fn(&str) -> String) -> Vec<MemberLinkView> 
 pub(super) fn skills_of(
     catalog: &[crate::types::PluginDetail],
     plugin_ids: &[String],
-) -> Vec<MemberLinkView> {
-    let mut out: Vec<MemberLinkView> = Vec::new();
+) -> Vec<LinkedEntity> {
+    let mut out: Vec<LinkedEntity> = Vec::new();
     for plugin in catalog
         .iter()
         .filter(|p| plugin_ids.iter().any(|id| id == p.id.as_str()))
@@ -165,7 +162,7 @@ pub(super) fn skills_of(
             if out.iter().any(|s| s.id == id) {
                 continue;
             }
-            out.push(MemberLinkView {
+            out.push(LinkedEntity {
                 url: skill_url(&id),
                 name: id.clone(),
                 id,
@@ -210,14 +207,12 @@ pub(crate) async fn marketplace_detail_page(
             note: None,
         },
     )
-    .await;
+    .await?;
 
     let plugins = member_links(&manifest.plugins, plugin_url);
     let mcp_servers = member_links(&manifest.mcp_servers, mcp_url);
     let plugin_catalog =
-        crate::repositories::marketplace::plugins::list_plugin_catalog(&env, &path)
-            .inspect_err(|e| tracing::warn!(error = %e, "marketplaces: plugin catalog failed"))
-            .unwrap_or_default();
+        crate::repositories::marketplace::plugins::list_plugin_catalog(&env, &path)?;
     let skills = skills_of(&plugin_catalog, &manifest.plugins);
 
     let page = MarketplaceDetailData {

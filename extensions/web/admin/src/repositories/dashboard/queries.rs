@@ -1,137 +1,166 @@
 //! Assorted dashboard panels: timelines, leaderboards, and error listings.
 
-use systemprompt::identifiers::{Email, UserId};
+use std::collections::HashMap;
 
-use crate::repositories::DashboardRepository;
-use crate::types::{HourlyActivity, SkillCount, ToolSuccessRate, TopUser};
+use chrono::{DateTime, Duration, Utc};
+use systemprompt::identifiers::{Email, UserId};
+use systemprompt::mcp::repository::{ToolExecutionDimension, ToolExecutionFilter};
+use systemprompt::models::mcp::McpToolExecutionStatus;
+
+use crate::repositories::{DashboardRepository, RepoError, display_name};
+use crate::types::{HourlyActivity, RecentMcpError, SkillCount, ToolSuccessRate, TopUser};
 
 impl DashboardRepository {
-    pub async fn list_top_users(&self) -> Result<Vec<TopUser>, sqlx::Error> {
-        sqlx::query_as!(
-        TopUser,
-        r#"SELECT
-            combined.user_id as "user_id!: UserId",
-            COALESCE(u.display_name, u.full_name, u.name, u.email, combined.user_id) AS "display_name!",
-            u.email as "email: Email",
-            COALESCE(combined.logins, 0)::BIGINT AS "logins!",
-            COALESCE(combined.edits, 0)::BIGINT AS "edits!",
-            COALESCE(mcp.mcp_calls, 0)::BIGINT AS "mcp_calls!",
-            GREATEST(
-                COALESCE(combined.last_active, '1970-01-01'::timestamptz),
-                COALESCE(mcp.last_mcp, '1970-01-01'::timestamptz),
-                COALESCE(pue.last_pue, '1970-01-01'::timestamptz)
-            ) AS "last_active!"
-        FROM (
-            SELECT user_id,
-                COUNT(*) FILTER (WHERE category = 'login')::BIGINT AS logins,
-                COUNT(*) FILTER (WHERE category = 'marketplace_edit')::BIGINT AS edits,
-                MAX(created_at) AS last_active
-            FROM user_activity
-            GROUP BY user_id
-        ) combined
-        JOIN users u ON u.id = combined.user_id
-        LEFT JOIN (
-            SELECT user_id,
-                COUNT(*)::BIGINT AS mcp_calls,
-                MAX(created_at) AS last_mcp
-            FROM mcp_tool_executions
-            WHERE user_id IS NOT NULL
-            GROUP BY user_id
-        ) mcp ON mcp.user_id = combined.user_id
-        LEFT JOIN (
-            SELECT user_id, MAX(created_at) AS last_pue
-            FROM plugin_usage_events
-            GROUP BY user_id
-        ) pue ON pue.user_id = combined.user_id
-        WHERE NOT ('anonymous' = ANY(u.roles))
-          AND u.email NOT LIKE '%@anonymous.local'
-        ORDER BY (COALESCE(combined.edits, 0) + COALESCE(mcp.mcp_calls, 0)) DESC, logins DESC
-        LIMIT 10"#,
-    )
-    .fetch_all(&self.pool)
-    .await
-    }
-
-    pub async fn list_popular_skills(&self) -> Result<Vec<SkillCount>, sqlx::Error> {
-        sqlx::query_as!(
-            SkillCount,
-            r#"SELECT COALESCE(m.tool_name, 'unknown') AS "tool_name!", COUNT(*)::BIGINT AS "count!"
-        FROM mcp_tool_executions m
-        WHERE m.tool_name IS NOT NULL
-        GROUP BY m.tool_name ORDER BY 2 DESC LIMIT 10"#,
-        )
-        .fetch_all(&self.pool)
-        .await
-    }
-
-    pub async fn list_hourly_activity(&self) -> Result<Vec<HourlyActivity>, sqlx::Error> {
-        sqlx::query_as!(
-            HourlyActivity,
-            r#"SELECT hour as "hour!", SUM(cnt)::BIGINT AS "count!" FROM (
-            (SELECT EXTRACT(HOUR FROM a.created_at)::INT AS hour, COUNT(*)::BIGINT AS cnt
-            FROM user_activity a
-            WHERE a.created_at >= NOW() - INTERVAL '24 hours'
-            GROUP BY hour)
-            UNION ALL
-            (SELECT EXTRACT(HOUR FROM m.created_at)::INT AS hour, COUNT(*)::BIGINT AS cnt
-            FROM mcp_tool_executions m
-            WHERE m.created_at >= NOW() - INTERVAL '24 hours'
-            GROUP BY hour)
-        ) combined
-        GROUP BY hour ORDER BY hour"#,
-        )
-        .fetch_all(&self.pool)
-        .await
-    }
-
-    pub async fn list_recent_mcp_errors(
-        &self,
-    ) -> Result<Vec<crate::types::RecentMcpError>, sqlx::Error> {
-        let rows = sqlx::query_as!(
-            McpErrorRow,
-            r#"SELECT
-            tool_name AS "tool_name!",
-            created_at AS "created_at!"
-        FROM mcp_tool_executions
-        WHERE status = 'failed'
-          AND created_at >= NOW() - INTERVAL '24 hours'
-        ORDER BY created_at DESC
-        LIMIT 5"#,
+    pub async fn list_top_users(&self) -> Result<Vec<TopUser>, RepoError> {
+        let activity = sqlx::query!(
+            r#"SELECT a.user_id AS "user_id!",
+                  COUNT(*) FILTER (WHERE a.category = 'login')::BIGINT AS "logins!",
+                  COUNT(*) FILTER (WHERE a.category = 'marketplace_edit')::BIGINT AS "edits!",
+                  MAX(a.created_at) AS "last_active!",
+                  (SELECT MAX(p.created_at) FROM plugin_usage_events p
+                    WHERE p.user_id = a.user_id) AS last_event
+             FROM user_activity a
+            GROUP BY a.user_id"#
         )
         .fetch_all(&self.pool)
         .await?;
-
-        Ok(rows
+        let tools: HashMap<UserId, (i64, Option<DateTime<Utc>>)> = self
+            .tool_users_since(None)
+            .await?
             .into_iter()
-            .map(|r| crate::types::RecentMcpError {
-                tool_name: r.tool_name,
-                created_at: r.created_at,
+            .map(|(id, calls, last)| (id, (calls, last)))
+            .collect();
+        let people = self.core.people().await?;
+        let mut rows: Vec<TopUser> = activity
+            .into_iter()
+            .filter_map(|a| {
+                let user_id = UserId::new(a.user_id);
+                let user = people.get(&user_id)?;
+                let (mcp_calls, last_mcp) = tools.get(&user_id).copied().unwrap_or((0, None));
+                let last_active = [Some(a.last_active), last_mcp, a.last_event]
+                    .into_iter()
+                    .flatten()
+                    .max()
+                    .unwrap_or(a.last_active);
+                Some(TopUser {
+                    display_name: display_name(user),
+                    email: Email::try_new(user.email.clone()).ok(),
+                    user_id,
+                    logins: a.logins,
+                    edits: a.edits,
+                    mcp_calls,
+                    last_active,
+                })
+            })
+            .collect();
+        rows.sort_by(|a, b| {
+            (b.edits + b.mcp_calls)
+                .cmp(&(a.edits + a.mcp_calls))
+                .then(b.logins.cmp(&a.logins))
+        });
+        rows.truncate(10);
+        Ok(rows)
+    }
+
+    pub async fn list_popular_skills(&self) -> Result<Vec<SkillCount>, RepoError> {
+        Ok(self
+            .core
+            .tools
+            .aggregate(
+                &ToolExecutionFilter::default(),
+                Some(ToolExecutionDimension::Tool),
+                None,
+                10,
+            )
+            .await?
+            .into_iter()
+            .map(|g| SkillCount {
+                tool_name: g.key,
+                count: g.executions,
             })
             .collect())
     }
 
-    pub async fn list_tool_success_rates(&self) -> Result<Vec<ToolSuccessRate>, sqlx::Error> {
-        sqlx::query_as!(
-        ToolSuccessRate,
-        r#"SELECT
-            COALESCE(m.tool_name, 'unknown') AS "tool_name!",
-            COUNT(*)::BIGINT AS "total!",
-            COUNT(*) FILTER (WHERE m.status = 'success')::BIGINT AS "successes!",
-            COUNT(*) FILTER (WHERE m.status = 'failed')::BIGINT AS "failures!",
-            (100.0 * COUNT(*) FILTER (WHERE m.status = 'success') / NULLIF(COUNT(*), 0))::FLOAT8 AS "success_pct!"
-        FROM mcp_tool_executions m
-        GROUP BY m.tool_name
-        HAVING COUNT(*) >= 3
-        ORDER BY 5 ASC, 2 DESC LIMIT 15"#,
-    )
-    .fetch_all(&self.pool)
-    .await
+    pub async fn list_hourly_activity(&self) -> Result<Vec<HourlyActivity>, RepoError> {
+        let since = Utc::now() - Duration::hours(24);
+        let mut hours: HashMap<i32, i64> = sqlx::query!(
+            r#"SELECT EXTRACT(HOUR FROM created_at)::INT AS "hour!", COUNT(*)::BIGINT AS "count!"
+             FROM user_activity WHERE created_at >= $1 GROUP BY 1"#,
+            since
+        )
+        .fetch_all(&self.pool)
+        .await?
+        .into_iter()
+        .map(|r| (r.hour, r.count))
+        .collect();
+        let filter = ToolExecutionFilter {
+            since: Some(since),
+            ..ToolExecutionFilter::default()
+        };
+        for g in self
+            .core
+            .tools
+            .aggregate(&filter, Some(ToolExecutionDimension::HourOfDay), None, 24)
+            .await?
+        {
+            if let Ok(hour) = g.key.parse::<i32>() {
+                *hours.entry(hour).or_insert(0) += g.executions;
+            }
+        }
+        let mut out: Vec<HourlyActivity> = hours
+            .into_iter()
+            .map(|(hour, count)| HourlyActivity { hour, count })
+            .collect();
+        out.sort_by_key(|h| h.hour);
+        Ok(out)
     }
-}
 
+    pub async fn list_recent_mcp_errors(&self) -> Result<Vec<RecentMcpError>, RepoError> {
+        let filter = ToolExecutionFilter {
+            since: Some(Utc::now() - Duration::hours(24)),
+            statuses: Some(vec![McpToolExecutionStatus::Failed]),
+            ..ToolExecutionFilter::default()
+        };
+        Ok(self
+            .core
+            .tools
+            .list(&filter, 5, 0)
+            .await?
+            .into_iter()
+            .map(|r| RecentMcpError {
+                tool_name: r.tool_name,
+                created_at: r.started_at,
+            })
+            .collect())
+    }
 
-#[derive(Debug, sqlx::FromRow)]
-struct McpErrorRow {
-    tool_name: String,
-    created_at: chrono::DateTime<chrono::Utc>,
+    pub async fn list_tool_success_rates(&self) -> Result<Vec<ToolSuccessRate>, RepoError> {
+        let mut rows: Vec<ToolSuccessRate> = self
+            .core
+            .tools
+            .aggregate(
+                &ToolExecutionFilter::default(),
+                Some(ToolExecutionDimension::Tool),
+                None,
+                100_000,
+            )
+            .await?
+            .into_iter()
+            .filter(|g| g.executions >= 3)
+            .map(|g| ToolSuccessRate {
+                success_pct: 100.0 * g.succeeded as f64 / g.executions as f64,
+                tool_name: g.key,
+                total: g.executions,
+                successes: g.succeeded,
+                failures: g.failed,
+            })
+            .collect();
+        rows.sort_by(|a, b| {
+            a.success_pct
+                .total_cmp(&b.success_pct)
+                .then(b.total.cmp(&a.total))
+        });
+        rows.truncate(15);
+        Ok(rows)
+    }
 }

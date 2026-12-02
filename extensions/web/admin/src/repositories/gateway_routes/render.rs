@@ -12,9 +12,10 @@ use std::path::Path;
 use serde_yaml::Value;
 
 use super::rows::RouteRow;
-use crate::error::{AdminError, AdminResult};
+use crate::error::AdminResult;
 use crate::repositories::GatewayRoutesRepository;
 use crate::repositories::config::gateway::{replace_routes, route_to_yaml};
+use crate::repositories::sync::declaration::DeclarationError;
 use crate::types::GatewayRouteView;
 
 fn views(rows: &[RouteRow]) -> Vec<GatewayRouteView> {
@@ -36,29 +37,32 @@ fn leading_comment_header(yaml: &str) -> String {
 
 // Why: the file as it would be after `regenerate_gateway_file`, from its
 // current text and the rows, without writing it.
-pub fn render_routes_export(file_yaml: &str, rows: &[RouteRow]) -> Result<String, String> {
-    let mut doc: Value = serde_yaml::from_str(file_yaml).map_err(|e| e.to_string())?;
+pub fn render_routes_export(
+    file_yaml: &str,
+    rows: &[RouteRow],
+) -> Result<String, DeclarationError> {
+    let mut doc: Value = serde_yaml::from_str(file_yaml)?;
     let root = doc
         .as_mapping_mut()
-        .ok_or_else(|| "gateway YAML root is not a mapping".to_owned())?;
+        .ok_or(DeclarationError::NotMapping("the gateway YAML root"))?;
     let gateway = root
         .entry(Value::from("gateway"))
         .or_insert_with(|| Value::Mapping(serde_yaml::Mapping::new()));
     let gateway = gateway
         .as_mapping_mut()
-        .ok_or_else(|| "gateway block is not a mapping".to_owned())?;
+        .ok_or(DeclarationError::NotMapping("the gateway block"))?;
     gateway.insert(
         Value::from("routes"),
         Value::Sequence(rows.iter().map(|r| route_to_yaml(&r.route)).collect()),
     );
-    let body = serde_yaml::to_string(&doc).map_err(|e| e.to_string())?;
+    let body = serde_yaml::to_string(&doc)?;
     Ok(format!("{}{body}", leading_comment_header(file_yaml)))
 }
 
 impl GatewayRoutesRepository {
     pub async fn regenerate_gateway_file(&self, gateway_path: &Path) -> AdminResult<usize> {
         let rows = self.list_gateway_routes().await?;
-        replace_routes(gateway_path, &views(&rows)).map_err(AdminError::from)?;
+        replace_routes(gateway_path, &views(&rows))?;
         Ok(rows.len())
     }
 }

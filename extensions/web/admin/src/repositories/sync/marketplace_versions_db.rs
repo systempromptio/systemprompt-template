@@ -7,11 +7,11 @@
 //! rewritten, so the intervals let a fact be resolved to the version that
 //! was serving when it happened.
 
+use crate::error::AdminError;
 use chrono::{DateTime, Utc};
 use serde::Serialize;
 use sqlx::types::Json;
 use systemprompt::identifiers::MarketplaceId;
-use systemprompt_web_shared::error::MarketplaceError;
 
 use super::marketplace_hash::{MarketplaceManifest, MarketplaceVersion};
 use crate::repositories::SyncRepository;
@@ -41,7 +41,7 @@ impl SyncRepository {
     pub async fn record_marketplace_versions(
         &self,
         versions: &[MarketplaceVersion],
-    ) -> Result<VersionsRecorded, MarketplaceError> {
+    ) -> Result<VersionsRecorded, AdminError> {
         let mut tx = self.pool.begin().await?;
         let ids: Vec<String> = versions
             .iter()

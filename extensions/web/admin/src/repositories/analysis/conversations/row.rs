@@ -4,10 +4,10 @@
 //! wire form keeps the context id as text; `decode_row` resolves it to the
 //! id `SQLx` decoded in the same statement.
 
+use crate::ids::{GroupId, ProjectId};
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use systemprompt::identifiers::{ContextId, SessionId, UserId};
-use systemprompt_web_shared::{GroupId, ProjectId};
 
 /// One conversation as the pages show it: the fact row, the judge's label
 /// and the tokens of its last turns for the row sparkline.

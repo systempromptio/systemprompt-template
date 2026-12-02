@@ -7,12 +7,12 @@
 
 use std::sync::Arc;
 
+use crate::ids::{GroupId, ProjectId};
 use axum::extract::{Path, State};
 use axum::response::{IntoResponse, Response};
 use axum::{Extension, Json};
 use serde::Deserialize;
 use systemprompt::identifiers::UserId;
-use systemprompt_web_shared::{GroupId, ProjectId};
 
 use crate::error::{AdminError, AdminResult};
 use crate::repositories::AdminRepositories;

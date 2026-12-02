@@ -6,8 +6,8 @@
 //! handler's I/O around it.
 
 use crate::handlers::ssr::format::{format_cost, format_duration_ms};
-use crate::handlers::ssr::list_view::{HiddenFieldView, SelectOptionView};
-use crate::handlers::ssr::types::bar_pct;
+use crate::handlers::ssr::list_view::HiddenFieldView;
+use crate::handlers::ssr::types::{SelectOption, bar_pct};
 use crate::repositories::analytics::request_stats::RequestStats;
 use crate::repositories::analytics::requests::{BreakdownRow, FacetValue, RequestKpis};
 
@@ -95,7 +95,7 @@ pub(super) fn sort_headers(query: &RequestsQuery) -> RequestsSortHeaders {
 
 pub(super) fn filter_options(query: &RequestsQuery, facets: &[FacetValue]) -> FilterOptionsView {
     let pick = |kind: &str, selected: Option<&str>, all_label: &str| {
-        let mut out = vec![SelectOptionView {
+        let mut out = vec![SelectOption {
             value: String::new(),
             label: all_label.to_owned(),
             selected: selected.is_none(),
@@ -104,7 +104,7 @@ pub(super) fn filter_options(query: &RequestsQuery, facets: &[FacetValue]) -> Fi
             facets
                 .iter()
                 .filter(|f| f.kind == kind)
-                .map(|f| SelectOptionView {
+                .map(|f| SelectOption {
                     selected: selected == Some(f.value.as_str()),
                     label: format!("{} ({})", f.value, f.count),
                     value: f.value.clone(),

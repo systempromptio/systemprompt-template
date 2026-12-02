@@ -202,9 +202,7 @@ async fn register_client(
             }))
             .send()
             .await
-            .map_err(|_redacted_error| {
-                AdminError::Unavailable("OAuth registration unavailable".into())
-            })?;
+            .map_err(|e| AdminError::upstream("OAuth registration unavailable", e))?;
         if !response.status().is_success() {
             return Err(AdminError::Unavailable(
                 "OAuth client registration rejected".into(),

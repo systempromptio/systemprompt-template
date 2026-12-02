@@ -1,21 +1,21 @@
 //! The KPI tiles and the four day-by-day charts of the skill detail page.
 
-use super::views::SkillKpiView;
 use crate::handlers::ssr::analysis::tone::{
     completion_tone, deny_tone, error_rate_tone, latency_tone, percent, score_display,
 };
 use crate::handlers::ssr::format::{format_cost, format_duration_ms, format_token_total};
-use crate::handlers::ssr::types::{Plot, SvgLineChartView, SvgSeriesInput, chart_on_axis};
+use crate::handlers::ssr::types::{KpiTile, Plot, SvgLineChartView, SvgSeriesInput, chart_on_axis};
 use crate::repositories::analysis::skills::{SkillDayRow, SkillFactRow};
 
-fn usage_kpis(f: &SkillFactRow, entitled: usize) -> Vec<SkillKpiView> {
-    let kpi = |label, icon, value, note, tone, hint| SkillKpiView {
+fn usage_kpis(f: &SkillFactRow, entitled: usize) -> Vec<KpiTile> {
+    let kpi = |label, icon, value, note, tone, hint| KpiTile {
         label,
-        icon,
         value,
         note,
         tone,
+        icon,
         hint,
+        ..KpiTile::default()
     };
     let tokens = f.input_tokens + f.output_tokens;
     vec![
@@ -76,14 +76,15 @@ fn usage_kpis(f: &SkillFactRow, entitled: usize) -> Vec<SkillKpiView> {
     ]
 }
 
-fn health_kpis(f: &SkillFactRow) -> Vec<SkillKpiView> {
-    let kpi = |label, icon, value, note, tone, hint| SkillKpiView {
+fn health_kpis(f: &SkillFactRow) -> Vec<KpiTile> {
+    let kpi = |label, icon, value, note, tone, hint| KpiTile {
         label,
-        icon,
         value,
         note,
         tone,
+        icon,
         hint,
+        ..KpiTile::default()
     };
     vec![
         kpi(
@@ -136,7 +137,7 @@ fn health_kpis(f: &SkillFactRow) -> Vec<SkillKpiView> {
     ]
 }
 
-pub(super) fn kpis(f: Option<&SkillFactRow>, entitled: usize) -> Vec<SkillKpiView> {
+pub(super) fn kpis(f: Option<&SkillFactRow>, entitled: usize) -> Vec<KpiTile> {
     let Some(f) = f else {
         return Vec::new();
     };

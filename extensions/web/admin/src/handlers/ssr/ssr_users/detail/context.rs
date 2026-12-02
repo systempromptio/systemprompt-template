@@ -4,6 +4,8 @@
 //! populated: the handler loads what the reader asked for and nothing else, so
 //! opening the Identity tab does not pay for a usage aggregate.
 
+use super::super::roster::context::RosterSpendRowView;
+use crate::handlers::ssr::types::{SelectOption, TabLinkView};
 use serde::Serialize;
 #[cfg(feature = "agents")]
 use systemprompt::identifiers::ContextId;
@@ -19,7 +21,7 @@ pub(crate) struct UserDetailContext {
     pub page: &'static str,
     pub title: String,
     pub breadcrumbs: Vec<BreadcrumbView>,
-    pub tabs: Vec<DetailTabView>,
+    pub tabs: Vec<TabLinkView>,
     pub tab: &'static str,
 
     pub header: UserHeaderView,
@@ -49,13 +51,6 @@ pub(crate) struct UserDetailContext {
     pub usage: Option<UsageTabView>,
 }
 
-#[derive(Debug, Serialize)]
-pub(crate) struct DetailTabView {
-    pub slug: &'static str,
-    pub label: &'static str,
-    pub href: String,
-    pub is_active: bool,
-}
 
 #[derive(Debug, Serialize)]
 pub(crate) struct UserHeaderView {
@@ -76,23 +71,13 @@ pub(crate) struct UserHeaderView {
 
 #[derive(Debug, Serialize)]
 pub(crate) struct DetailKpiView {
-    pub spend: DetailSpendView,
+    pub spend: RosterSpendRowView,
     pub sessions: i64,
     pub devices: i64,
     pub groups: usize,
     pub projects: usize,
 }
 
-#[cfg(not(feature = "gateway"))]
-pub(crate) type DetailSpendView = crate::handlers::ssr::types::Absent;
-
-#[cfg(feature = "gateway")]
-#[derive(Debug, Serialize)]
-pub(crate) struct DetailSpendView {
-    pub requests: String,
-    pub cost: String,
-    pub tokens: String,
-}
 
 #[derive(Debug, Serialize)]
 pub(crate) struct IdentityTabView {
@@ -118,18 +103,12 @@ pub(crate) struct MembershipTabView {
     // Why: the exclusive-attribution key. Every cost total on the group and
     // project pages counts this person exactly once, under these two ids, so
     // this editor is the only place that number can be moved.
-    pub primary_group_options: Vec<ScopeDefaultOptionView>,
-    pub primary_project_options: Vec<ScopeDefaultOptionView>,
+    pub primary_group_options: Vec<SelectOption>,
+    pub primary_project_options: Vec<SelectOption>,
     pub scope_source: String,
     pub scope_source_is_manual: bool,
 }
 
-#[derive(Debug, Serialize)]
-pub(crate) struct ScopeDefaultOptionView {
-    pub value: String,
-    pub label: String,
-    pub selected: bool,
-}
 
 // Why: the per-person side of the grant model. Every entity on the instance,
 // resolved through the same resolver the enforcement point calls, plus the

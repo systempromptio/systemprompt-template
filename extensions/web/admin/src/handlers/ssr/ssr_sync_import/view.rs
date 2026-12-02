@@ -1,5 +1,6 @@
 //! View types for `/admin/sync/import/{stage}` — the staged-archive preview.
 
+use crate::repositories::sync::plane::DriftKpi;
 use serde::Serialize;
 
 use crate::handlers::ssr::sync_plane::{HashView, PlaneCardView};
@@ -24,13 +25,6 @@ pub(crate) struct AbsentPlaneView {
     pub owner_url: &'static str,
 }
 
-#[derive(Debug, Clone, Serialize)]
-pub(crate) struct PreviewKpiView {
-    pub label: &'static str,
-    pub value: usize,
-    pub note: &'static str,
-    pub tone: &'static str,
-}
 
 #[derive(Debug, Serialize)]
 pub(crate) struct ImportPreviewPageData {
@@ -44,7 +38,7 @@ pub(crate) struct ImportPreviewPageData {
     pub expires_at: String,
     pub manifest: Option<ManifestView>,
     pub manifest_error: Option<String>,
-    pub kpis: Vec<PreviewKpiView>,
+    pub kpis: Vec<DriftKpi>,
     pub planes: Vec<PlaneCardView>,
     pub absent: Vec<AbsentPlaneView>,
     pub other: Vec<OtherEntry>,

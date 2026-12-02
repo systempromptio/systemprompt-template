@@ -5,8 +5,8 @@
 //! project. The window presets are shared with the group handler so one
 //! bookmark shape works on both screens, and so are the queries themselves.
 
+use crate::ids::ProjectId;
 use std::sync::Arc;
-use systemprompt_web_shared::ProjectId;
 
 use axum::Json;
 use axum::extract::{Path, Query, State};

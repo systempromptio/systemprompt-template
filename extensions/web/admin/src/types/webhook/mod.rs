@@ -8,10 +8,10 @@ mod event_types;
 mod statusline;
 mod validation;
 pub use statusline::{
-    ContextWindow, ContextWindowUsage, StatusLineCost, StatusLineIngest, StatusLineModel,
-    StatusLinePayload, StatusLineQuery, StatusLineRejection, TokenUsage, usd_to_microdollars,
+    ContextWindow, StatusLineCost, StatusLineIngest, StatusLineModel, StatusLinePayload,
+    StatusLineQuery, StatusLineRejection, TokenUsage, usd_to_microdollars,
 };
-pub use validation::validate_session_key;
+pub use validation::{HookRejection, validate_session_key};
 
 pub use event_types::{
     ConfigChangeData, HookCommonFields, HookEvent, InstructionsLoadedData, NotificationData,

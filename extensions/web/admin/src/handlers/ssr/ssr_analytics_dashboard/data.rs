@@ -194,7 +194,10 @@ async fn load_usage_tab(
     });
 }
 
-pub(super) fn unwrap_or_empty<T, E: std::fmt::Display>(res: Result<Vec<T>, E>, what: &'static str) -> Vec<T> {
+pub(super) fn unwrap_or_empty<T, E: std::fmt::Display>(
+    res: Result<Vec<T>, E>,
+    what: &'static str,
+) -> Vec<T> {
     res.unwrap_or_else(|e| {
         tracing::warn!(error = %e, query = what, "dashboard query failed");
         Vec::new()

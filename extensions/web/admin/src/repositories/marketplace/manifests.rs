@@ -15,8 +15,8 @@ use systemprompt::identifiers::MarketplaceId;
 
 use serde::Serialize;
 
+use crate::error::AdminError;
 use crate::util::source_path::display_source_path;
-use systemprompt_web_shared::error::MarketplaceError;
 
 /// One `access.rules` band, flattened to the values it names.
 #[derive(Debug, Clone, Serialize)]
@@ -109,7 +109,7 @@ fn parse_manifest(
 
 pub fn list_marketplace_configs(
     services_path: &Path,
-) -> Result<Vec<MarketplaceConfigSummary>, MarketplaceError> {
+) -> Result<Vec<MarketplaceConfigSummary>, AdminError> {
     let root = services_path.join("marketplaces");
     let mut out: Vec<MarketplaceConfigSummary> = Vec::new();
     if !root.exists() {

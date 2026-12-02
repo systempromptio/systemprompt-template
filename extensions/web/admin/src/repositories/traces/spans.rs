@@ -1,11 +1,16 @@
-//! Per-session waterfall spans, unioned and normalised across the governance,
-//! gateway-request, and tool-event tables.
+//! Per-session waterfall spans: core's decisions and gateway requests, and the
+//! template's tool events, normalised into one shape.
 
 use serde::Serialize;
-use systemprompt::identifiers::SessionId;
+use systemprompt::ai::repository::{AiRequestDimension, AiRequestFilter};
+use systemprompt::governance::authz::DecisionFilter;
+use systemprompt::identifiers::{AgentId, SessionId};
+use systemprompt::traits::RequestStatus;
 
 use super::{Span, SpanKind, SpanStatus};
-use crate::repositories::TracesRepository;
+use crate::repositories::{RepoError, TracesRepository};
+
+const SPAN_CAP: i64 = 10_000;
 
 #[derive(Debug, Serialize)]
 struct GovernanceSpanRaw<'a> {
@@ -31,42 +36,41 @@ struct EventSpanRaw<'a> {
 }
 
 impl TracesRepository {
-    async fn list_governance_spans(
-        &self,
-        session_id: &SessionId,
-    ) -> Result<Vec<Span>, sqlx::Error> {
-        let decisions = sqlx::query!(
-            r#"SELECT
-            id              AS "id!",
-            tool_name       AS "tool_name!",
-            policy          AS "policy!",
-            decision        AS "decision!",
-            agent_id,
-            agent_scope,
-            user_id         AS "user_id!",
-            created_at      AS "created_at!"
-        FROM governance_decisions
-        WHERE session_id = $1
-           OR session_id IN (
-               SELECT DISTINCT trace_id FROM ai_requests
-               WHERE session_id = $1 AND trace_id IS NOT NULL)
-        ORDER BY created_at ASC"#,
-            session_id.as_str(),
-        )
-        .fetch_all(&self.pool)
-        .await?;
-
-        Ok(decisions
+    async fn list_governance_spans(&self, session_id: &SessionId) -> Result<Vec<Span>, RepoError> {
+        let in_session = AiRequestFilter {
+            session_id: Some(session_id.clone()),
+            ..AiRequestFilter::default()
+        };
+        let mut sessions = vec![session_id.clone()];
+        sessions.extend(
+            self.core
+                .requests
+                .aggregate(&in_session, Some(AiRequestDimension::Trace), None, SPAN_CAP)
+                .await?
+                .into_iter()
+                .filter(|g| !g.key.is_empty())
+                .map(|g| SessionId::new(g.key)),
+        );
+        let filter = DecisionFilter {
+            session_ids: Some(sessions),
+            ..DecisionFilter::default()
+        };
+        Ok(self
+            .core
+            .decisions
+            .list(&filter, SPAN_CAP, 0)
+            .await?
             .into_iter()
             .map(|d| {
                 let started = d.created_at;
-                let status = if d.decision == "deny" {
+                let decision = d.decision.as_str();
+                let status = if decision == "deny" {
                     SpanStatus::Deny
                 } else {
                     SpanStatus::Ok
                 };
                 Span {
-                    id: d.id.clone(),
+                    id: d.id.to_string(),
                     kind: SpanKind::Governance,
                     name: format!("{} / {}", d.policy, d.tool_name),
                     started_at: started,
@@ -75,7 +79,7 @@ impl TracesRepository {
                     status,
                     identity_label: Some(format_identity(
                         Some(d.user_id.as_str()),
-                        d.agent_id.as_deref(),
+                        d.agent_id.as_ref().map(AgentId::as_str),
                         d.agent_scope.as_deref(),
                     )),
                     provider: None,
@@ -85,9 +89,9 @@ impl TracesRepository {
                     // Why: discard-ok: serialising a derived struct of plain fields cannot fail.
                     raw: serde_json::to_value(GovernanceSpanRaw {
                         policy: &d.policy,
-                        decision: &d.decision,
+                        decision,
                         tool_name: &d.tool_name,
-                        agent_id: d.agent_id.as_deref(),
+                        agent_id: d.agent_id.as_ref().map(AgentId::as_str),
                     })
                     .unwrap_or_default(),
                 }
@@ -95,28 +99,16 @@ impl TracesRepository {
             .collect())
     }
 
-    async fn list_request_spans(&self, session_id: &SessionId) -> Result<Vec<Span>, sqlx::Error> {
-        let requests = sqlx::query!(
-            r#"SELECT
-            id              AS "id!",
-            request_id      AS "request_id!",
-            provider,
-            model,
-            status          AS "status!",
-            latency_ms,
-            cost_microdollars AS "cost_microdollars!",
-            created_at      AS "created_at!",
-            completed_at,
-            user_id         AS "user_id!"
-        FROM ai_requests
-        WHERE session_id = $1
-        ORDER BY created_at ASC"#,
-            session_id.as_str(),
-        )
-        .fetch_all(&self.pool)
-        .await?;
-
-        Ok(requests
+    async fn list_request_spans(&self, session_id: &SessionId) -> Result<Vec<Span>, RepoError> {
+        let filter = AiRequestFilter {
+            session_id: Some(session_id.clone()),
+            ..AiRequestFilter::default()
+        };
+        Ok(self
+            .core
+            .requests
+            .list(&filter, SPAN_CAP, 0)
+            .await?
             .into_iter()
             .map(|r| {
                 let started = r.created_at;
@@ -127,18 +119,18 @@ impl TracesRepository {
                         )
                 });
                 let dur = (ended - started).num_milliseconds().max(0);
-                let status = match r.status.as_str() {
-                    "ok" | "success" | "completed" => SpanStatus::Ok,
-                    "pending" => SpanStatus::Pending,
-                    "rejected" => SpanStatus::Rejected,
-                    _ => SpanStatus::Error,
+                let status = match r.status {
+                    RequestStatus::Completed => SpanStatus::Ok,
+                    RequestStatus::Pending => SpanStatus::Pending,
+                    RequestStatus::Rejected => SpanStatus::Rejected,
+                    RequestStatus::Failed => SpanStatus::Error,
                 };
                 let name = match (r.provider.as_deref(), r.model.as_deref()) {
                     (Some(p), Some(m)) => format!("{p}/{m}"),
                     _ => "—".to_owned(),
                 };
                 Span {
-                    id: r.id.clone(),
+                    id: r.id.to_string(),
                     kind: SpanKind::Model,
                     name,
                     started_at: started,
@@ -155,7 +147,7 @@ impl TracesRepository {
                         request_id: &r.request_id,
                         provider: r.provider.as_deref(),
                         model: r.model.as_deref(),
-                        status: &r.status,
+                        status: r.status.as_str(),
                         latency_ms: r.latency_ms,
                     })
                     .unwrap_or_default(),
@@ -164,7 +156,7 @@ impl TracesRepository {
             .collect())
     }
 
-    async fn list_event_spans(&self, session_id: &SessionId) -> Result<Vec<Span>, sqlx::Error> {
+    async fn list_event_spans(&self, session_id: &SessionId) -> Result<Vec<Span>, RepoError> {
         let events = sqlx::query!(
             r#"SELECT
             id              AS "id!",
@@ -219,7 +211,7 @@ impl TracesRepository {
             .collect())
     }
 
-    pub async fn list_trace_spans(&self, session_id: &SessionId) -> Result<Vec<Span>, sqlx::Error> {
+    pub async fn list_trace_spans(&self, session_id: &SessionId) -> Result<Vec<Span>, RepoError> {
         let mut spans = self.list_governance_spans(session_id).await?;
         spans.extend(self.list_request_spans(session_id).await?);
         spans.extend(self.list_event_spans(session_id).await?);
@@ -227,7 +219,6 @@ impl TracesRepository {
         Ok(spans)
     }
 }
-
 
 fn format_identity(user: Option<&str>, agent: Option<&str>, scope: Option<&str>) -> String {
     let user_part = user.unwrap_or("?");

@@ -1,23 +1,21 @@
 //! Trace explorer queries.
 //!
-//! A "trace" here is keyed on `session_id` (which all four governance / gateway
-//! / events tables share) and surfaces the `trace_id` from `ai_requests` when
-//! one exists. [`list_traces`] returns one summary row per session in the
-//! window; [`list_trace_spans`] returns the union of per-table rows for a
-//! single session, normalised into a [`Span`] shape and ordered by start time.
+//! A "trace" here is keyed on the session id that core's requests and decisions
+//! and the template's tool events share, and surfaces the request's trace id
+//! when one exists. [`list_traces`] returns one summary row per session in the
+//! window; [`list_trace_spans`] returns one session's rows normalised into a
+//! [`Span`] shape and ordered by start time.
 
 use chrono::{DateTime, Utc};
 use serde::Serialize;
 use systemprompt::identifiers::{AgentId, SessionId, TraceId, UserId};
 
 mod list;
-mod list_row;
 mod resolve;
+mod rollup;
 mod spans;
-mod stats;
 
 pub use list::TracePage;
-
 
 #[derive(Debug, Clone, Serialize)]
 pub struct TraceSummary {
@@ -75,31 +73,10 @@ pub enum TraceSortColumn {
     Tokens,
 }
 
-impl TraceSortColumn {
-    const fn sql_key(self) -> &'static str {
-        match self {
-            Self::StartedAt => "started_at",
-            Self::Duration => "duration",
-            Self::SpanCount => "span_count",
-            Self::Cost => "cost",
-            Self::Tokens => "tokens",
-        }
-    }
-}
-
 #[derive(Debug, Clone, Copy)]
 pub enum TraceSortDir {
     Asc,
     Desc,
-}
-
-impl TraceSortDir {
-    const fn sql_key(self) -> &'static str {
-        match self {
-            Self::Asc => "asc",
-            Self::Desc => "desc",
-        }
-    }
 }
 
 #[derive(Debug, Clone, Copy)]

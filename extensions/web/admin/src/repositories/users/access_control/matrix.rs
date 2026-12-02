@@ -125,8 +125,7 @@ impl UsersRepository {
             &repo,
             std::sync::Arc::new(ChainSources::from_services(&services)),
         )
-        .await
-        .map_err(|e| sqlx::Error::Protocol(e.to_string()))?;
+        .await?;
         Ok(ResolutionInputs {
             chains,
             rules: self.list_all_rules().await?,

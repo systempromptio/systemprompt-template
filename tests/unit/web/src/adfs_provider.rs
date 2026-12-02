@@ -68,7 +68,8 @@ fn idp() -> IdentityProvider {
 }
 
 fn config(idp: &IdentityProvider) -> AdfsConfig {
-    let mut cfg = AdfsConfig::disabled();
+    let mut cfg: AdfsConfig = serde_yaml::from_str("idp_metadata_path: fixture.xml")
+        .expect("a minimal ADFS config parses");
     cfg.enabled = true;
     cfg.entity_id = SP_ENTITY.to_owned();
     cfg.acs_url = ACS.to_owned();

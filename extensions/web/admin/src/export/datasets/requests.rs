@@ -1,7 +1,7 @@
 //! `/admin/requests` — one row per `/v1/messages` call.
 
+use crate::ids::{GroupId, ProjectId};
 use async_trait::async_trait;
-use systemprompt_web_shared::{GroupId, ProjectId};
 
 use crate::error::AdminResult;
 use crate::export::model::{Cell, CellKind, Column, DataSet, ExportContext, Table, Window};

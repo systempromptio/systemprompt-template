@@ -7,10 +7,10 @@
 
 use crate::handlers::ssr::entity_kind::entity_kind_label;
 use crate::handlers::ssr::entity_urls::entity_access_url;
-use crate::handlers::ssr::types::SortHeaderView;
 #[cfg(feature = "gateway")]
 use crate::handlers::ssr::types::table::ColumnPriority;
 use crate::handlers::ssr::types::table::SortColumn;
+use crate::handlers::ssr::types::{SelectOption, SortHeaderView};
 use crate::repositories::config::gateway::RouteLabels;
 use crate::repositories::roles::entitlements::RoleEntitlementRow;
 use crate::repositories::roles::members::RoleHolderRow;
@@ -20,7 +20,7 @@ use crate::types::access_control::AccessDecision;
 use super::data::RolesQuery;
 #[cfg(feature = "gateway")]
 use super::view::RoleHolderSpendView;
-use super::view::{RoleCardView, RoleEntitlementView, RoleHolderView, RolePillView, SelectOption};
+use super::view::{RoleCardView, RoleEntitlementView, RoleHolderView, RolePillView};
 
 fn label_for(role: &str) -> String {
     role.parse::<Role>()

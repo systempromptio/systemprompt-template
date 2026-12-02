@@ -9,9 +9,9 @@
 
 use crate::env::AdminEnv;
 
+use crate::error::AdminError;
 use systemprompt::governance::authz::{EntityKind, RegisteredEntities};
 use systemprompt::manifest::services::{GatewayRoute, ResolvedCatalog};
-use systemprompt_web_shared::error::MarketplaceError;
 
 use crate::types::{GatewayRouteView, RouteFallbackView};
 
@@ -53,9 +53,7 @@ fn route_view(route: &GatewayRoute) -> GatewayRouteView {
     }
 }
 
-pub fn dispatchable_routes(
-    catalog: &ResolvedCatalog,
-) -> Result<Vec<GatewayRouteView>, MarketplaceError> {
+pub fn dispatchable_routes(catalog: &ResolvedCatalog) -> Result<Vec<GatewayRouteView>, AdminError> {
     if catalog.routes().is_empty() {
         return Err(missing_gateway());
     }
@@ -66,8 +64,8 @@ pub fn dispatchable_routes(
 // catalog and the after-the-fact ACL detector both iterate these routes, so
 // returning nothing would let them report no violations while checking
 // nothing — a governance surface may not fail open and quiet.
-fn missing_gateway() -> MarketplaceError {
-    MarketplaceError::Internal(
+fn missing_gateway() -> AdminError {
+    AdminError::internal(
         "no gateway routes in the services catalog — expected a `gateway.routes` block in \
          services/ai/gateway.yaml"
             .to_owned(),
@@ -76,7 +74,7 @@ fn missing_gateway() -> MarketplaceError {
 
 pub fn dispatchable_routes_from_services(
     env: &AdminEnv,
-) -> Result<Vec<GatewayRouteView>, MarketplaceError> {
+) -> Result<Vec<GatewayRouteView>, AdminError> {
     dispatchable_routes(env.services_view().catalog())
 }
 
@@ -87,7 +85,7 @@ pub fn dispatchable_routes_from_services(
 // gateway would refuse.
 pub fn client_facing_routes(
     catalog: &ResolvedCatalog,
-) -> Result<Vec<GatewayRouteView>, MarketplaceError> {
+) -> Result<Vec<GatewayRouteView>, AdminError> {
     if catalog.routes().is_empty() {
         return Err(missing_gateway());
     }
@@ -105,7 +103,7 @@ pub fn client_facing_routes(
 
 pub fn client_facing_routes_from_services(
     env: &AdminEnv,
-) -> Result<Vec<GatewayRouteView>, MarketplaceError> {
+) -> Result<Vec<GatewayRouteView>, AdminError> {
     client_facing_routes(env.services_view().catalog())
 }
 

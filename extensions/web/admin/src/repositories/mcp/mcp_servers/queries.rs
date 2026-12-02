@@ -2,14 +2,14 @@
 
 use std::path::Path;
 
+use crate::error::AdminError;
 use crate::types::McpServerDetail;
 use crate::util::source_path::display_source_path;
 use systemprompt::identifiers::McpServerId;
-use systemprompt_web_shared::error::MarketplaceError;
 
 const DEFAULT_MCP_PORT: u16 = 5000;
 
-pub fn list_mcp_servers(services_path: &Path) -> Result<Vec<McpServerDetail>, MarketplaceError> {
+pub fn list_mcp_servers(services_path: &Path) -> Result<Vec<McpServerDetail>, AdminError> {
     let mcp_dir = services_path.join("mcp");
     let mut servers = Vec::new();
     if !mcp_dir.exists() {

@@ -2,16 +2,16 @@
 
 use std::path::Path;
 
+use crate::error::AdminError;
 use systemprompt::identifiers::PluginId;
 use systemprompt::manifest::{DiskHookConfig, HOOK_CONFIG_FILENAME};
-use systemprompt_web_shared::error::MarketplaceError;
 
 use crate::types::ConfiguredHook;
 
 pub fn list_configured_hooks(
     services_path: &Path,
     roles: &[String],
-) -> Result<Vec<ConfiguredHook>, MarketplaceError> {
+) -> Result<Vec<ConfiguredHook>, AdminError> {
     let is_admin = crate::types::roles_grant_manage(roles);
 
     let hooks_dir = services_path.join("hooks");

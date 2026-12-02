@@ -38,7 +38,8 @@ use std::sync::Arc;
 use systemprompt::database::DbPool;
 use systemprompt::extension::{Contributions, FactoryError, Resolved};
 use systemprompt::governance::authz::{
-    SubjectAttributeSource, SubjectAttributes, SubjectDimension, SubjectSourceCell,
+    AuthzError, SubjectAttributeSource, SubjectAttributes, SubjectDimension, SubjectSourceCell,
+    SubjectSourceError,
 };
 use systemprompt::identifiers::UserId;
 use systemprompt::traits::authz::SubjectAttributeProvider;
@@ -81,14 +82,24 @@ fn repositories(r: &Resolved<'_>) -> Result<Arc<AdminRepositories>, FactoryError
     Ok(Arc::new(AdminRepositories::new(&r.get::<DbPool>()?.pool())))
 }
 
-// Why: every dimension the composition registered, core's and this member's,
-// read through the subject source the kernel binds once the set is built.
-pub fn dimensions(subjects: &SubjectSourceCell) -> Result<Vec<SubjectDimension>, sqlx::Error> {
-    Ok(subjects
-        .get()
-        .map_err(|e| sqlx::Error::Protocol(e.to_string()))?
-        .dimensions()
-        .to_vec())
+/// Why the registered subject dimensions or a subject's values could not be
+/// read.
+#[derive(Debug, thiserror::Error)]
+pub enum SubjectError {
+    #[error("the subject source is not bound")]
+    Source(#[from] SubjectSourceError),
+    #[error("the subject's attributes could not be gathered")]
+    Gather(#[from] AuthzError),
+}
+
+impl From<SubjectError> for crate::error::AdminError {
+    fn from(value: SubjectError) -> Self {
+        Self::internal(value)
+    }
+}
+
+pub fn dimensions(subjects: &SubjectSourceCell) -> Result<Vec<SubjectDimension>, SubjectError> {
+    Ok(subjects.get()?.dimensions().to_vec())
 }
 
 // Why: The subject's values for every registered dimension. The one async step
@@ -97,11 +108,6 @@ pub fn dimensions(subjects: &SubjectSourceCell) -> Result<Vec<SubjectDimension>,
 pub async fn subject_attributes_for(
     subjects: &SubjectSourceCell,
     user_id: &UserId,
-) -> Result<SubjectAttributes, sqlx::Error> {
-    subjects
-        .get()
-        .map_err(|e| sqlx::Error::Protocol(e.to_string()))?
-        .gather(user_id)
-        .await
-        .map_err(|e| sqlx::Error::Protocol(e.to_string()))
+) -> Result<SubjectAttributes, SubjectError> {
+    Ok(subjects.get()?.gather(user_id).await?)
 }

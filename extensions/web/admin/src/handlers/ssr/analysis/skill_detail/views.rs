@@ -1,5 +1,6 @@
 //! The Handlebars shapes of the skill detail page.
 
+use crate::handlers::ssr::types::KpiTile;
 use serde::Serialize;
 
 use crate::handlers::ssr::analysis::conversations::view::ConversationRowView;
@@ -8,15 +9,6 @@ use crate::handlers::ssr::analysis::skills::SkillFactView;
 use crate::handlers::ssr::list_view::Pagination;
 use crate::handlers::ssr::types::{BreadcrumbView, SvgLineChartView, TabLinkView};
 
-#[derive(Debug, Serialize)]
-pub(super) struct SkillKpiView {
-    pub(super) label: &'static str,
-    pub(super) icon: &'static str,
-    pub(super) value: String,
-    pub(super) note: String,
-    pub(super) tone: &'static str,
-    pub(super) hint: &'static str,
-}
 
 #[derive(Debug, Serialize)]
 pub(super) struct BucketView {
@@ -53,7 +45,7 @@ pub(super) struct SkillDetailContext {
     pub(super) range_links: Vec<TabLinkView>,
     pub(super) used: bool,
     pub(super) row: Option<SkillFactView>,
-    pub(super) kpis: Vec<SkillKpiView>,
+    pub(super) kpis: Vec<KpiTile>,
     pub(super) charts: Vec<SvgLineChartView>,
     pub(super) breakdown_tabs: Vec<TabLinkView>,
     pub(super) breakdown_label: &'static str,

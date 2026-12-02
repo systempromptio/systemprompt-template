@@ -3,11 +3,12 @@
 //! Strict Handlebars turns an absent field into a 500, so every name the
 //! template reads is a field here and the two move together.
 
+use crate::handlers::ssr::types::{SelectOption, TabLinkView};
 use serde::Serialize;
 use systemprompt::identifiers::UserId;
 
 use crate::handlers::ssr::list_view::{Pagination, ScopeFilterView};
-use crate::handlers::ssr::types::{BreadcrumbView, FilterChipView, SortHeaderView};
+use crate::handlers::ssr::types::{BreadcrumbView, SortHeaderView};
 
 #[derive(Debug, Serialize)]
 pub(crate) struct RosterContext {
@@ -16,8 +17,8 @@ pub(crate) struct RosterContext {
     pub breadcrumbs: Vec<BreadcrumbView>,
 
     pub kpis: RosterKpiView,
-    pub chips: Vec<FilterChipView>,
-    pub role_options: Vec<RoleOptionView>,
+    pub chips: Vec<TabLinkView>,
+    pub role_options: Vec<SelectOption>,
     pub search: String,
     pub scope_filter: ScopeFilterView,
 
@@ -78,12 +79,6 @@ pub(crate) struct RosterSpendRowView {
     pub tokens: String,
 }
 
-#[derive(Debug, Serialize)]
-pub(crate) struct RoleOptionView {
-    pub value: String,
-    pub label: String,
-    pub selected: bool,
-}
 
 #[derive(Debug, Serialize)]
 pub(crate) struct RosterRowView {

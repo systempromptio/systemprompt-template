@@ -10,21 +10,21 @@
 //! or stamped `revoked_at` is not a membership. The `user_groups` view carries
 //! the same predicate, so the two never disagree about who is in a group.
 
+use crate::ids::GroupId;
 use chrono::{DateTime, Utc};
 use systemprompt::identifiers::UserId;
-use systemprompt_web_shared::GroupId;
 
 use crate::error::{AdminError, AdminResult};
 use crate::repositories::GroupsRepository;
-use crate::types::groups::GroupMemberRow;
+use crate::types::groups::MemberRow;
 
 impl GroupsRepository {
     pub async fn list_group_members(
         &self,
         group_id: &GroupId,
-    ) -> Result<Vec<GroupMemberRow>, crate::repositories::RepoError> {
+    ) -> Result<Vec<MemberRow>, crate::repositories::RepoError> {
         let mut rows = sqlx::query_as!(
-            GroupMemberRow,
+            MemberRow,
             r#"
         SELECT
             ug.user_id AS "user_id!: UserId",

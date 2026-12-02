@@ -1,6 +1,6 @@
 //! The conversation set as the export surface reads it.
 
-use systemprompt_web_shared::{GroupId, ProjectId};
+use crate::ids::{GroupId, ProjectId};
 
 use crate::error::AdminResult;
 use crate::repositories::analysis::conversations::{

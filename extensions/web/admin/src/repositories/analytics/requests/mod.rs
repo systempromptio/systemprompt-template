@@ -1,8 +1,8 @@
 //! Gateway-request read models for the analytics requests page.
 //!
-//! [`list_requests_paged`] (in `paged`) pages `ai_requests` with optional
-//! filters and per-row governance / tool-call counts; [`get_request_kpis`]
-//! (in `kpis`) totals the same predicate for the tiles above the table; the
+//! [`list_requests_paged`] (in `paged`) pages the requests one filter matches
+//! (`scan`) with per-row governance / tool-call counts; [`get_request_kpis`]
+//! (in `kpis`) totals the same set for the tiles above the table; the
 //! per-model / per-provider / per-status rollups behind the breakdown tabs
 //! live in `breakdown`, the per-request safety findings and tool calls the
 //! detail page shows live in `detail`, and the stored tool schemas it compares
@@ -11,8 +11,8 @@
 use chrono::{DateTime, Utc};
 use serde::Serialize;
 use systemprompt::identifiers::{AgentId, AiRequestId, SessionId, TraceId, UserId};
-use systemprompt_web_shared::{GroupId, ProjectId};
 
+use crate::ids::{GroupId, ProjectId};
 use crate::repositories::scope::SubjectScope;
 
 mod breakdown;
@@ -20,6 +20,7 @@ mod detail;
 mod facets;
 mod kpis;
 mod paged;
+mod scan;
 mod schemas;
 
 pub use breakdown::BreakdownRow;
@@ -77,30 +78,10 @@ pub enum RequestSortColumn {
     Tokens,
 }
 
-impl RequestSortColumn {
-    const fn sql_key(self) -> &'static str {
-        match self {
-            Self::CreatedAt => "created_at",
-            Self::Cost => "cost",
-            Self::Latency => "latency",
-            Self::Tokens => "tokens",
-        }
-    }
-}
-
 #[derive(Debug, Clone, Copy)]
 pub enum SortDir {
     Asc,
     Desc,
-}
-
-impl SortDir {
-    const fn sql_key(self) -> &'static str {
-        match self {
-            Self::Asc => "asc",
-            Self::Desc => "desc",
-        }
-    }
 }
 
 #[derive(Debug, Clone, Copy)]

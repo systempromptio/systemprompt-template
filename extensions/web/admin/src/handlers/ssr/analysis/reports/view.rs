@@ -1,6 +1,7 @@
 //! The Handlebars shapes of the Reports pages: the history row, the KPI strip
 //! read from a report's digest, the theme cards and the recommendations.
 
+use crate::handlers::ssr::types::{KpiTile, SelectOption};
 use serde::Serialize;
 
 use crate::handlers::ssr::types::BreadcrumbView;
@@ -8,7 +9,6 @@ use crate::handlers::ssr::types::BreadcrumbView;
 use crate::handlers::ssr::analysis::help::HelpView;
 use crate::handlers::ssr::analysis::tone::{completion_tone, score_display};
 use crate::handlers::ssr::format::{format_cost, format_token_total, local_time, relative_time};
-use crate::handlers::ssr::list_view::SelectOptionView;
 use crate::repositories::analysis::reports::{AnalysisReportRow, DigestTotals, Evidence};
 
 use super::REPORTS_URL;
@@ -33,15 +33,6 @@ pub(super) struct ReportRowView {
     pub error: String,
 }
 
-#[derive(Debug, Serialize)]
-pub(super) struct ReportTileView {
-    pub label: &'static str,
-    pub icon: &'static str,
-    pub value: String,
-    pub note: String,
-    pub tone: &'static str,
-    pub hint: &'static str,
-}
 
 #[derive(Debug, Serialize)]
 pub(super) struct ThemeView {
@@ -67,7 +58,7 @@ pub(super) struct ReportsPageContext {
     pub title: &'static str,
     pub rows: Vec<ReportRowView>,
     pub has_rows: bool,
-    pub marketplace_options: Vec<SelectOptionView>,
+    pub marketplace_options: Vec<SelectOption>,
     pub help: HelpView,
 }
 
@@ -99,7 +90,7 @@ pub(super) struct ReportPageContext {
     pub requested_by: String,
     pub error: String,
     pub filter_query: Option<String>,
-    pub tiles: Vec<ReportTileView>,
+    pub tiles: Vec<KpiTile>,
     pub themes: Vec<ThemeView>,
     pub recommendations: Vec<RecommendationView>,
     pub digest_text: String,
@@ -165,24 +156,25 @@ pub(super) fn report_row(row: &AnalysisReportRow) -> ReportRowView {
     }
 }
 
-const fn tile(
+fn tile(
     head: (&'static str, &'static str),
     value: String,
     note: String,
     tone: &'static str,
     hint: &'static str,
-) -> ReportTileView {
-    ReportTileView {
+) -> KpiTile {
+    KpiTile {
         label: head.0,
         icon: head.1,
         value,
         note,
         tone,
         hint,
+        ..KpiTile::default()
     }
 }
 
-pub(super) fn tiles(t: &DigestTotals) -> Vec<ReportTileView> {
+pub(super) fn tiles(t: &DigestTotals) -> Vec<KpiTile> {
     vec![
         tile(
             ("Conversations", "chat"),

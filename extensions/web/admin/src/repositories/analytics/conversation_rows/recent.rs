@@ -5,13 +5,13 @@
 use systemprompt::identifiers::UserId;
 
 use super::ConversationRow;
-use crate::repositories::AnalyticsRepository;
+use crate::repositories::{AnalyticsRepository, RepoError};
 
 impl AnalyticsRepository {
     pub async fn find_latest_conversation(
         &self,
         user_id: &UserId,
-    ) -> Result<Option<ConversationRow>, sqlx::Error> {
+    ) -> Result<Option<ConversationRow>, RepoError> {
         Ok(self.list_recent_conversations(user_id, 1).await?.pop())
     }
 
@@ -19,7 +19,7 @@ impl AnalyticsRepository {
         &self,
         user_id: &UserId,
         limit: i64,
-    ) -> Result<Vec<ConversationRow>, sqlx::Error> {
+    ) -> Result<Vec<ConversationRow>, RepoError> {
         let filter = super::ConversationFilter {
             user_id: Some(user_id.clone()),
             ..super::ConversationFilter::default()

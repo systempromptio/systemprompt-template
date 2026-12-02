@@ -35,9 +35,9 @@ pub(crate) mod view;
 
 use std::sync::Arc;
 
+use crate::ids::{GroupId, ProjectId};
 use axum::extract::{Query, State};
 use axum::response::Response;
-use systemprompt_web_shared::{GroupId, ProjectId};
 
 use crate::error::AdminHtmlResult;
 use crate::handlers::ssr::list_view::scope_filter_view;

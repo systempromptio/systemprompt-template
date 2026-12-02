@@ -16,7 +16,7 @@
 //! YAML file would cascade all of that away. Removing a group is a dashboard
 //! act, taken deliberately, with the member list in front of you.
 
-use systemprompt_web_shared::error::MarketplaceError;
+use crate::error::AdminError;
 
 use super::groups_yaml_types::{GroupsDoc, GroupsLoadReport, MemberSetDef};
 use crate::repositories::ConfigRepository;
@@ -27,13 +27,10 @@ impl ConfigRepository {
     // Why: the projection takes a parsed document rather than a path, so the
     // file on disk and an uploaded `groups.yaml` (an import preview's overwrite)
     // land exactly the same way.
-    pub async fn apply_groups_doc(
-        &self,
-        doc: &GroupsDoc,
-    ) -> Result<GroupsLoadReport, MarketplaceError> {
+    pub async fn apply_groups_doc(&self, doc: &GroupsDoc) -> Result<GroupsLoadReport, AdminError> {
         let mut report = GroupsLoadReport::default();
         doc.validate()
-            .map_err(|e| MarketplaceError::config_file(GROUPS_FILE, e))?;
+            .map_err(|e| AdminError::config_file(GROUPS_FILE, e))?;
 
         for def in &doc.groups {
             self.upsert_group(def).await?;
@@ -65,7 +62,7 @@ impl ConfigRepository {
     // taking the table name. A statement the `sqlx` macros verify has to be a
     // literal, and a table name threaded through a parameter is exactly the shape
     // that keeps a query out of the compiler's reach.
-    async fn upsert_group(&self, def: &MemberSetDef) -> Result<(), MarketplaceError> {
+    async fn upsert_group(&self, def: &MemberSetDef) -> Result<(), AdminError> {
         sqlx::query!(
             "INSERT INTO groups (id, name, description, source)
          VALUES ($1, $2, $3, 'yaml') ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name,
@@ -79,7 +76,7 @@ impl ConfigRepository {
         Ok(())
     }
 
-    async fn upsert_project(&self, def: &MemberSetDef) -> Result<(), MarketplaceError> {
+    async fn upsert_project(&self, def: &MemberSetDef) -> Result<(), AdminError> {
         sqlx::query!(
             "INSERT INTO projects (id, name, description, source)
          VALUES ($1, $2, $3, 'yaml') ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name,
@@ -93,10 +90,7 @@ impl ConfigRepository {
         Ok(())
     }
 
-    async fn reconcile_group_mappings(
-        &self,
-        defs: &[MemberSetDef],
-    ) -> Result<usize, MarketplaceError> {
+    async fn reconcile_group_mappings(&self, defs: &[MemberSetDef]) -> Result<usize, AdminError> {
         let (ad_groups, ids) = mapping_pairs(defs);
         sqlx::query!(
             "INSERT INTO group_ad_mappings (ad_group, group_id, source)
@@ -119,10 +113,7 @@ impl ConfigRepository {
         Ok(ad_groups.len())
     }
 
-    async fn reconcile_project_mappings(
-        &self,
-        defs: &[MemberSetDef],
-    ) -> Result<usize, MarketplaceError> {
+    async fn reconcile_project_mappings(&self, defs: &[MemberSetDef]) -> Result<usize, AdminError> {
         let (ad_groups, ids) = mapping_pairs(defs);
         sqlx::query!(
             "INSERT INTO project_ad_mappings (ad_group, project_id, source)

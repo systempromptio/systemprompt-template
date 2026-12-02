@@ -12,6 +12,7 @@
 //! are strictly read-only: operators edit `services/*.yaml` and restart.
 
 use crate::env::AdminEnv;
+use crate::error::AdminResult;
 use crate::handlers::ssr::page::Page;
 use crate::repositories::AdminRepositories;
 
@@ -67,21 +68,16 @@ pub(crate) struct CatalogListQuery {
 async fn visibility_inputs(
     repos: &AdminRepositories,
     services_path: &std::path::Path,
-) -> (
+) -> AdminResult<(
     Vec<repositories::marketplace::manifests::MarketplaceConfigSummary>,
     Vec<crate::types::access_control::AccessControlRule>,
-) {
+)> {
     let mut manifests =
         repositories::marketplace::manifests::list_marketplace_configs(services_path)
             .unwrap_or_default();
     repos.marketplace.attach_access(&mut manifests).await;
-    let rules = repos
-        .users
-        .list_all_rules()
-        .await
-        .inspect_err(|e| tracing::warn!(error = %e, "catalog: rule listing failed"))
-        .unwrap_or_default();
-    (manifests, rules)
+    let rules = repos.users.list_all_rules().await?;
+    Ok((manifests, rules))
 }
 
 pub(crate) async fn plugins_page(
@@ -100,7 +96,7 @@ pub(crate) async fn plugins_page(
 
     let catalog = data::load_catalog(&env, &path, &user_ctx.roles);
     let counts = assignment_counts_by_type(&repos, ENTITY_PLUGIN).await;
-    let (manifests, rules) = visibility_inputs(&repos, &path).await;
+    let (manifests, rules) = visibility_inputs(&repos, &path).await?;
     let mut plugins = view_models::plugin_rows(
         catalog,
         &counts,
@@ -191,7 +187,7 @@ pub(crate) async fn plugin_detail_page(
             (ENTITY_PLUGIN, plugin_id.as_str()),
             query.why.as_deref(),
         )
-        .await,
+        .await?,
     );
     Ok(render_typed_page(
         &engine,

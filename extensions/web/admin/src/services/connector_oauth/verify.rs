@@ -30,9 +30,10 @@ async fn rpc(
     if let Some(id) = session.as_ref() {
         request = request.header("Mcp-Session-Id", id);
     }
-    let response = request.send().await.map_err(|_redacted_error| {
-        AdminError::Unavailable("MCP verification unavailable".into())
-    })?;
+    let response = request
+        .send()
+        .await
+        .map_err(|e| AdminError::upstream("MCP verification unavailable", e))?;
     if let Some(id) = response
         .headers()
         .get("mcp-session-id")
@@ -91,9 +92,7 @@ async fn identity(
                 .header("User-Agent", "Systemprompt")
                 .send()
                 .await
-                .map_err(|_redacted_error| {
-                    AdminError::Unavailable("Provider identity unavailable".into())
-                })?;
+                .map_err(|e| AdminError::upstream("Provider identity unavailable", e))?;
             body(response).await?
         },
     };

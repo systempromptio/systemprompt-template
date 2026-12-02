@@ -4,6 +4,8 @@
 //! shared time-range + identity-filter-ribbon URL contract. Each row links to
 //! the per-trace waterfall at `/admin/traces/{session_id}`.
 
+use crate::error::AdminResult;
+use crate::handlers::ssr::list_view::PagedWindow;
 use std::sync::Arc;
 
 use axum::extract::{Extension, Query, State};
@@ -81,9 +83,9 @@ pub(crate) async fn perf_traces_page(
             subjects: scope,
         },
         &query,
-        TraceWindow { range, page },
+        PagedWindow { range, page },
     )
-    .await;
+    .await?;
     Ok(super::render_typed_page(
         &engine,
         "perf-traces",
@@ -91,13 +93,6 @@ pub(crate) async fn perf_traces_page(
         &user_ctx,
         &mkt_ctx,
     ))
-}
-
-// Why: the resolved window and page travel together — clippy's argument cap
-// is the only reason they are not two parameters.
-struct TraceWindow {
-    range: TimeRange,
-    page: i64,
 }
 
 // Why: the resolved user set and the request that produced it travel together —
@@ -120,7 +115,7 @@ async fn load_traces(
     subject_ids: Option<&[String]>,
     range: TimeRange,
     trace_page: TracePage,
-) -> TraceRead {
+) -> AdminResult<TraceRead> {
     let (list_res, stats_res, options_res) = tokio::join!(
         repos.traces.list_traces(filter, range, trace_page),
         repos.traces.get_trace_stats(range, subject_ids),
@@ -130,17 +125,15 @@ async fn load_traces(
         tracing::warn!(error = %e, "list_traces failed");
         (Vec::new(), 0)
     });
-    TraceRead {
+    Ok(TraceRead {
         rows,
         total,
         stats: stats_res.unwrap_or_else(|e| {
             tracing::warn!(error = %e, "get_trace_stats failed");
             TraceStats::default()
         }),
-        options: options_res
-            .inspect_err(|e| tracing::warn!(error = %e, "get_filter_options failed"))
-            .unwrap_or_default(),
-    }
+        options: options_res?,
+    })
 }
 
 async fn load_traces_data(
@@ -148,9 +141,9 @@ async fn load_traces_data(
     user_ctx: &UserContext,
     scope: TraceScope<'_>,
     query: &TraceListQuery,
-    window: TraceWindow,
-) -> PerfTracesPageContext {
-    let TraceWindow { range, page } = window;
+    window: PagedWindow,
+) -> AdminResult<PerfTracesPageContext> {
+    let PagedWindow { range, page } = window;
     let preset = preset_str(query, range);
     let filter = build_filter(query, scope.subjects.as_sql());
     let sort = sort_from_query(query);
@@ -159,7 +152,7 @@ async fn load_traces_data(
         limit: PAGE_SIZE,
         offset: page * PAGE_SIZE,
     };
-    let read = load_traces(repos, filter, scope.subjects.as_sql(), range, trace_page).await;
+    let read = load_traces(repos, filter, scope.subjects.as_sql(), range, trace_page).await?;
 
     let trace_rows: Vec<rows::TraceRow> = read.rows.iter().map(rows::trace_to_json).collect();
     let has_traces = !trace_rows.is_empty();
@@ -184,7 +177,7 @@ async fn load_traces_data(
     )
     .await;
 
-    PerfTracesPageContext {
+    Ok(PerfTracesPageContext {
         page: "traces",
         title: "Trace Explorer",
         breadcrumbs: vec![
@@ -213,7 +206,7 @@ async fn load_traces_data(
         deny_only: filter.deny_only,
         scope_filter,
         export: view::export_view(query, range, &preset),
-    }
+    })
 }
 
 // Why: the query string is the only source of every filter column, so the

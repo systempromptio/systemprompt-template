@@ -93,7 +93,7 @@ async fn read<T: serde::de::DeserializeOwned>(
         .get(trusted_endpoint(env, provider, url)?)
         .send()
         .await
-        .map_err(|_redacted_error| AdminError::Unavailable("OAuth discovery unavailable".into()))?;
+        .map_err(|e| AdminError::upstream("OAuth discovery unavailable", e))?;
     if !response.status().is_success() {
         return Err(AdminError::Unavailable("OAuth discovery rejected".into()));
     }
@@ -107,7 +107,7 @@ pub(super) async fn bounded_json<T: serde::de::DeserializeOwned>(
     while let Some(chunk) = response
         .chunk()
         .await
-        .map_err(|_redacted_error| AdminError::Unavailable("OAuth response interrupted".into()))?
+        .map_err(|e| AdminError::upstream("OAuth response interrupted", e))?
     {
         if bytes.len() + chunk.len() > 65_536 {
             return Err(AdminError::Unavailable(
@@ -116,8 +116,7 @@ pub(super) async fn bounded_json<T: serde::de::DeserializeOwned>(
         }
         bytes.extend_from_slice(&chunk);
     }
-    serde_json::from_slice(&bytes)
-        .map_err(|_redacted_error| AdminError::Unavailable("Invalid OAuth metadata".into()))
+    serde_json::from_slice(&bytes).map_err(|e| AdminError::upstream("Invalid OAuth metadata", e))
 }
 
 pub(super) async fn metadata(

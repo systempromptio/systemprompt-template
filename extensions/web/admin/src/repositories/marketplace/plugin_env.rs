@@ -1,9 +1,9 @@
 //! Per-plugin environment variable records.
 
+use crate::error::AdminError;
 use crate::repositories::MarketplaceRepository;
 use serde::Serialize;
 use systemprompt::identifiers::{PluginId, UserId};
-use systemprompt_web_shared::error::MarketplaceError;
 
 #[derive(Debug, Serialize, sqlx::FromRow)]
 pub struct PluginEnvVar {
@@ -19,7 +19,7 @@ impl MarketplaceRepository {
         &self,
         user_id: &UserId,
         plugin_id: &PluginId,
-    ) -> Result<Vec<PluginEnvVar>, MarketplaceError> {
+    ) -> Result<Vec<PluginEnvVar>, AdminError> {
         let rows = sqlx::query_as!(
             PluginEnvVar,
             "SELECT id, plugin_id AS \"plugin_id: PluginId\", var_name, var_value, is_secret \

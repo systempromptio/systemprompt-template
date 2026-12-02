@@ -5,10 +5,10 @@
 //! page: every other number can be counted off the table, and "an
 //! administrator acted on someone else's credential" cannot.
 
+use crate::handlers::ssr::types::SelectOption;
 use serde::Serialize;
 
 use super::{BASE_URL, SecretsQuery};
-use crate::handlers::ssr::list_view::SelectOptionView;
 use crate::repositories::governance::secret_audit_log::SecretAuditStats;
 
 #[derive(Debug, Serialize)]
@@ -105,13 +105,13 @@ pub(super) fn kpis(stats: &SecretAuditStats, query: &SecretsQuery) -> Vec<Secret
     ]
 }
 
-pub(super) fn action_options(actions: &[String], selected: Option<&str>) -> Vec<SelectOptionView> {
-    let mut out = vec![SelectOptionView {
+pub(super) fn action_options(actions: &[String], selected: Option<&str>) -> Vec<SelectOption> {
+    let mut out = vec![SelectOption {
         value: String::new(),
         label: "All actions".to_owned(),
         selected: selected.is_none(),
     }];
-    out.extend(actions.iter().map(|action| SelectOptionView {
+    out.extend(actions.iter().map(|action| SelectOption {
         selected: selected == Some(action.as_str()),
         value: action.clone(),
         label: action.clone(),

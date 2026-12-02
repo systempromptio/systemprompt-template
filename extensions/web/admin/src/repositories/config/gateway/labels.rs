@@ -15,7 +15,7 @@ use std::collections::HashMap;
 use systemprompt::manifest::services::ResolvedCatalog;
 use systemprompt::manifest::services::catalog::{ResolvedEndpoint, ResolvedProvider};
 
-use systemprompt_web_shared::error::MarketplaceError;
+use crate::error::AdminError;
 
 use super::catalog::dispatchable_routes;
 
@@ -87,7 +87,7 @@ impl RouteLabels {
     }
 }
 
-pub fn get_route_labels(catalog: &ResolvedCatalog) -> Result<RouteLabels, MarketplaceError> {
+pub fn get_route_labels(catalog: &ResolvedCatalog) -> Result<RouteLabels, AdminError> {
     let providers: Vec<ProviderLabel> = catalog
         .providers()
         .map(|provider| provider_label(catalog, provider))
@@ -148,11 +148,11 @@ pub fn get_route_labels(catalog: &ResolvedCatalog) -> Result<RouteLabels, Market
     })
 }
 
-pub fn get_route_labels_from_services(env: &AdminEnv) -> Result<RouteLabels, MarketplaceError> {
+pub fn get_route_labels_from_services(env: &AdminEnv) -> Result<RouteLabels, AdminError> {
     get_route_labels(env.services_view().catalog())
 }
 
-pub fn compiled_route_labels(env: &AdminEnv) -> Option<Result<RouteLabels, MarketplaceError>> {
+pub fn compiled_route_labels(env: &AdminEnv) -> Option<Result<RouteLabels, AdminError>> {
     cfg!(feature = "gateway").then(|| get_route_labels_from_services(env))
 }
 

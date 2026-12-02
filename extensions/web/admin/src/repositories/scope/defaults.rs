@@ -7,10 +7,10 @@
 //! the rows it decided itself: an operator's `manual` row survives every run,
 //! and is the only way to override the rule.
 
+use crate::ids::{GroupId, ProjectId};
 use crate::repositories::{RepoError, ScopeRepository};
 use serde::{Deserialize, Serialize};
 use systemprompt::identifiers::UserId;
-use systemprompt_web_shared::{GroupId, ProjectId};
 
 /// One person's attribution key, with who decided it.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]

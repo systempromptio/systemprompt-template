@@ -41,27 +41,37 @@ impl GroupsDoc {
     // duplicate id in the file would make the later definition silently win.
     // Both are caught here so a bad file fails the boot with a readable
     // message instead of a constraint violation.
-    pub fn validate(&self) -> Result<(), String> {
+    pub fn validate(&self) -> Result<(), MemberSetError> {
         validate_set("groups", &self.groups)?;
         validate_set("projects", &self.projects)
     }
 }
 
-fn validate_set(label: &str, defs: &[MemberSetDef]) -> Result<(), String> {
+/// Why a `groups.yaml` member set is refused.
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
+pub enum MemberSetError {
+    #[error(
+        "{set}: id '{id}' must be lowercase alphanumeric with '-' or '_', starting with a letter or digit, at most 64 characters"
+    )]
+    InvalidId { set: &'static str, id: String },
+    #[error("{set}: '{id}' must carry a name")]
+    Unnamed { set: &'static str, id: String },
+    #[error("{set}: id '{id}' is declared twice")]
+    Duplicate { set: &'static str, id: String },
+}
+
+fn validate_set(set: &'static str, defs: &[MemberSetDef]) -> Result<(), MemberSetError> {
     let mut seen: Vec<&str> = Vec::new();
     for def in defs {
+        let id = def.id.clone();
         if !is_valid_id(&def.id) {
-            return Err(format!(
-                "{label}: id '{}' must be lowercase alphanumeric with '-' or '_', starting with a \
-                 letter or digit, at most 64 characters",
-                def.id
-            ));
+            return Err(MemberSetError::InvalidId { set, id });
         }
         if def.name.trim().is_empty() {
-            return Err(format!("{label}: '{}' must carry a name", def.id));
+            return Err(MemberSetError::Unnamed { set, id });
         }
         if seen.contains(&def.id.as_str()) {
-            return Err(format!("{label}: id '{}' is declared twice", def.id));
+            return Err(MemberSetError::Duplicate { set, id });
         }
         seen.push(&def.id);
     }

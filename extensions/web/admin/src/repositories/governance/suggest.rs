@@ -71,47 +71,25 @@ impl GovernanceRepository {
             .collect())
     }
 
-    // Why: core exposes no prefix search over `user_contexts`, so a context
-    // or session that never reached an AI request is matched here.
     #[cfg(feature = "agents")]
     async fn agent_matches(
         &self,
         prefix: &str,
         limit: i64,
     ) -> Result<Vec<(ResolvedKind, String, Option<DateTime<Utc>>)>, RepoError> {
-        let pattern = format!(
-            "{}%",
-            prefix
-                .replace('\\', "\\\\")
-                .replace('%', "\\%")
-                .replace('_', "\\_")
-        );
-        let rows = sqlx::query!(
-            r#"SELECT kind AS "kind!", id AS "id!", created_at
-           FROM (
-               SELECT 'session' AS kind, session_id AS id, MAX(created_at) AS created_at
-               FROM user_contexts WHERE session_id LIKE $1 GROUP BY session_id
-               UNION ALL
-               SELECT 'context', context_id, MAX(created_at) FROM user_contexts
-               WHERE context_id LIKE $1 GROUP BY context_id
-           ) t
-           WHERE id IS NOT NULL
-           ORDER BY created_at DESC
-           LIMIT $2"#,
-            pattern,
-            limit,
-        )
-        .fetch_all(&self.pool)
-        .await?;
-        Ok(rows
+        use systemprompt::agent::repository::ContextReferenceKind;
+        Ok(self
+            .core
+            .contexts
+            .suggest_references(prefix, limit)
+            .await?
             .into_iter()
-            .map(|r| {
-                let kind = if r.kind == "context" {
-                    ResolvedKind::Context
-                } else {
-                    ResolvedKind::Session
+            .map(|s| {
+                let kind = match s.kind {
+                    ContextReferenceKind::Context => ResolvedKind::Context,
+                    ContextReferenceKind::Session => ResolvedKind::Session,
                 };
-                (kind, r.id, r.created_at)
+                (kind, s.reference, s.last_at)
             })
             .collect())
     }

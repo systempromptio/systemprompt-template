@@ -10,6 +10,8 @@
 
 pub(crate) use crate::pagination::PageWindow;
 
+use crate::handlers::ssr::types::SelectOption;
+use crate::util::time_range::TimeRange;
 use serde::Serialize;
 use std::collections::BTreeMap;
 
@@ -22,12 +24,6 @@ use crate::types::UserContext;
 // than a `const PAGE_SIZE: i64 = 50` per page that merely happens to agree.
 pub(crate) const DEFAULT_PAGE_SIZE: i64 = 50;
 
-#[derive(Debug, Clone, Serialize)]
-pub(crate) struct SelectOptionView {
-    pub value: String,
-    pub label: String,
-    pub selected: bool,
-}
 
 #[derive(Debug, Clone, Serialize)]
 pub(crate) struct HiddenFieldView {
@@ -43,8 +39,8 @@ pub(crate) struct HiddenFieldView {
 pub(crate) struct ScopeFilterView {
     pub show: bool,
     pub base_url: String,
-    pub groups: Vec<SelectOptionView>,
-    pub projects: Vec<SelectOptionView>,
+    pub groups: Vec<SelectOption>,
+    pub projects: Vec<SelectOption>,
     pub hidden: Vec<HiddenFieldView>,
 }
 
@@ -126,13 +122,13 @@ fn options(
     all_label: &str,
     selected: Option<&str>,
     rows: impl Iterator<Item = (String, String)>,
-) -> Vec<SelectOptionView> {
-    let mut out = vec![SelectOptionView {
+) -> Vec<SelectOption> {
+    let mut out = vec![SelectOption {
         value: String::new(),
         label: all_label.to_owned(),
         selected: selected.is_none(),
     }];
-    out.extend(rows.map(|(value, label)| SelectOptionView {
+    out.extend(rows.map(|(value, label)| SelectOption {
         selected: selected == Some(value.as_str()),
         value,
         label,
@@ -146,12 +142,48 @@ pub(crate) struct TimeRangeContext {
     pub(crate) from: String,
     pub(crate) to: String,
     pub(crate) base_url: &'static str,
-    pub(crate) query: &'static str,
-    // Why: carried from `TimeRange::rejected_bounds` so the partial can say
-    // the window is the default rather than the one the URL asked for. A
-    // listing that answers for a different window without saying so is read as
-    // the answer to the question that was asked.
+    pub(crate) query: String,
+    // Why: the template gates its widened-window notice on
+    // `{{#if time_range.auto_widened}}`, so an absent key means "not widened".
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) auto_widened: Option<&'static str>,
     pub(crate) rejected: bool,
+}
+
+#[cfg(feature = "agents")]
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct PagedWindow {
+    pub(crate) range: TimeRange,
+    pub(crate) page: i64,
+}
+
+impl TimeRangeContext {
+    #[cfg(feature = "gateway")]
+    #[must_use]
+    pub(crate) fn rfc3339(range: TimeRange, preset: String, base_url: &'static str) -> Self {
+        Self {
+            preset,
+            from: range.from.to_rfc3339(),
+            to: range.to.to_rfc3339(),
+            base_url,
+            query: String::new(),
+            auto_widened: None,
+            rejected: range.rejected_bounds,
+        }
+    }
+
+    #[must_use]
+    pub(crate) fn local(range: TimeRange, preset: Option<String>, base_url: &'static str) -> Self {
+        Self {
+            preset: preset.unwrap_or_else(|| "7d".to_owned()),
+            from: range.from.format("%Y-%m-%dT%H:%M").to_string(),
+            to: range.to.format("%Y-%m-%dT%H:%M").to_string(),
+            base_url,
+            query: String::new(),
+            auto_widened: None,
+            rejected: range.rejected_bounds,
+        }
+    }
 }
 
 #[cfg(feature = "agents")]

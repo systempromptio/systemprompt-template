@@ -5,26 +5,26 @@
 //! the strip would advertise an empty tab as full.
 
 use crate::env::AdminEnv;
+use crate::error::AdminResult;
 
 
 use crate::repositories;
 use crate::services::marketplaces::load_marketplaces;
-use crate::types::groups::{GroupAdMappingRow, GroupMemberRow};
+use crate::types::groups::{GroupAdMappingRow, MemberRow};
 
+use crate::ids::GroupId;
 use crate::repositories::people_usage::breakdown::{LinkedScopeRow, ModelUsageRow};
 use crate::repositories::people_usage::{
     DEFAULT_WINDOW_DAYS, LEADERBOARD_LIMIT, MemberUsageRow, ScopeUsageRow,
 };
 use crate::repositories::scope::{Attribution, ScopeQuery, ScopeTarget};
-use systemprompt_web_shared::GroupId;
 
-use super::super::people_view::or_default;
 use super::super::types::{AccessSectionView, UserOptionView};
 use super::tabs::TabCounts;
 use crate::repositories::AdminRepositories;
 
 pub(super) struct MembersData {
-    pub rows: Vec<GroupMemberRow>,
+    pub rows: Vec<MemberRow>,
     pub usage: std::collections::HashMap<String, MemberUsageRow>,
     pub active: std::collections::HashSet<String>,
     pub addable: Vec<UserOptionView>,
@@ -76,12 +76,18 @@ const fn exclusive_query(group_id: &GroupId) -> ScopeQuery<'_> {
     )
 }
 
-pub(super) async fn load_usage(repos: &AdminRepositories, group_id: &GroupId) -> ScopeUsageRow {
+pub(super) async fn load_usage(
+    repos: &AdminRepositories,
+    group_id: &GroupId,
+) -> AdminResult<ScopeUsageRow> {
     let q = exclusive_query(group_id);
-    or_default("group usage", repos.people_usage.get_scope_usage(&q).await)
+    Ok(repos.people_usage.get_scope_usage(&q).await?)
 }
 
-pub(super) async fn load_usage_tab(repos: &AdminRepositories, group_id: &GroupId) -> UsageTabData {
+pub(super) async fn load_usage_tab(
+    repos: &AdminRepositories,
+    group_id: &GroupId,
+) -> AdminResult<UsageTabData> {
     let q = member_query(group_id);
     let (models, daily, skills, members) = tokio::join!(
         repos
@@ -93,87 +99,68 @@ pub(super) async fn load_usage_tab(repos: &AdminRepositories, group_id: &GroupId
             .list_scope_top_skills(&q, LEADERBOARD_LIMIT),
         repos.people_usage.list_member_usage(&q),
     );
-    let mut leaderboard: Vec<MemberUsageRow> = or_default("group member leaderboard", members)
-        .into_values()
-        .collect();
+    let mut leaderboard: Vec<MemberUsageRow> = members?.into_values().collect();
     leaderboard.sort_by(|a, b| {
         b.cost_microdollars
             .cmp(&a.cost_microdollars)
             .then_with(|| b.requests.cmp(&a.requests))
     });
     leaderboard.truncate(LEADERBOARD_LIMIT as usize);
-    let models = or_default("group model mix", models);
-    let daily = or_default("group daily requests", daily)
-        .into_iter()
-        .map(|d| d.requests)
-        .collect();
-    let skills = or_default("group top skills", skills)
+    let models = models?;
+    let daily = daily?.into_iter().map(|d| d.requests).collect();
+    let skills = skills?
         .into_iter()
         .map(|s| (s.skill, s.invocations))
         .collect();
     #[cfg(feature = "mcp")]
-    let tools = or_default(
-        "group top tools",
-        repos
-            .people_usage
-            .list_scope_top_tools(&q, LEADERBOARD_LIMIT)
-            .await,
-    )
-    .into_iter()
-    .map(|t| {
-        (
-            format!("{} · {}", t.server_name, t.tool_name),
-            t.invocations,
-        )
-    })
-    .collect();
-    UsageTabData {
+    let tools = repos
+        .people_usage
+        .list_scope_top_tools(&q, LEADERBOARD_LIMIT)
+        .await?
+        .into_iter()
+        .map(|t| {
+            (
+                format!("{} · {}", t.server_name, t.tool_name),
+                t.invocations,
+            )
+        })
+        .collect();
+    Ok(UsageTabData {
         models,
         daily,
         skills,
         #[cfg(feature = "mcp")]
         tools,
         leaderboard,
-    }
+    })
 }
 
 pub(super) async fn load_members(
     repos: &AdminRepositories,
     group_id: &GroupId,
     can_manage: bool,
-) -> MembersData {
-    let rows = repos
-        .groups
-        .list_group_members(group_id)
-        .await
-        .inspect_err(|e| tracing::warn!(error = %e, "group members failed"))
-        .unwrap_or_default();
+) -> AdminResult<MembersData> {
+    let rows = repos.groups.list_group_members(group_id).await?;
     let q = member_query(group_id);
-    let usage = or_default(
-        "group member usage",
-        repos.people_usage.list_member_usage(&q).await,
-    );
-    let active = load_enabled_user_ids(repos).await;
+    let usage = repos.people_usage.list_member_usage(&q).await?;
+    let active = load_enabled_user_ids(repos).await?;
     let addable = if can_manage {
-        load_addable_users(repos, &rows).await
+        load_addable_users(repos, &rows).await?
     } else {
         Vec::new()
     };
-    MembersData {
+    Ok(MembersData {
         rows,
         usage,
         active,
         addable,
-    }
+    })
 }
 
-async fn load_enabled_user_ids(repos: &AdminRepositories) -> std::collections::HashSet<String> {
-    repos
-        .users
-        .get_active_user_ids()
-        .await
-        .inspect_err(|e| tracing::warn!(error = %e, "enabled user ids failed"))
-        .unwrap_or_default()
+async fn load_enabled_user_ids(
+    repos: &AdminRepositories,
+) -> AdminResult<std::collections::HashSet<String>> {
+    Ok(repos.users.get_active_user_ids().await?)
 }
 
 // Why: Candidates for the Add member dialog: every account not already in the
@@ -181,8 +168,8 @@ async fn load_enabled_user_ids(repos: &AdminRepositories) -> std::collections::H
 // search endpoint of its own.
 async fn load_addable_users(
     repos: &AdminRepositories,
-    members: &[GroupMemberRow],
-) -> Vec<UserOptionView> {
+    members: &[MemberRow],
+) -> AdminResult<Vec<UserOptionView>> {
     let existing: std::collections::HashSet<&str> =
         members.iter().map(|m| m.user_id.as_str()).collect();
     crate::handlers::ssr::people_view::addable_user_options(repos, &existing).await
@@ -191,26 +178,18 @@ async fn load_addable_users(
 pub(super) async fn load_projects(
     repos: &AdminRepositories,
     group_id: &GroupId,
-) -> Vec<LinkedScopeRow> {
-    or_default(
-        "group projects",
-        repos
-            .people_usage
-            .list_linked_scopes(&member_query(group_id))
-            .await,
-    )
+) -> AdminResult<Vec<LinkedScopeRow>> {
+    Ok(repos
+        .people_usage
+        .list_linked_scopes(&member_query(group_id))
+        .await?)
 }
 
 pub(super) async fn load_mappings(
     repos: &AdminRepositories,
     group_id: &GroupId,
-) -> Vec<GroupAdMappingRow> {
-    repos
-        .groups
-        .list_group_ad_mappings(group_id)
-        .await
-        .inspect_err(|e| tracing::warn!(error = %e, "group AD mappings failed"))
-        .unwrap_or_default()
+) -> AdminResult<Vec<GroupAdMappingRow>> {
+    Ok(repos.groups.list_group_ad_mappings(group_id).await?)
 }
 
 // Why: The Access tab: every catalog entity resolved for a subject holding only
@@ -220,7 +199,7 @@ pub(super) async fn load_access(
     env: &AdminEnv,
     repos: &AdminRepositories,
     group_id: &GroupId,
-) -> Vec<AccessSectionView> {
+) -> AdminResult<Vec<AccessSectionView>> {
     let services_path = crate::handlers::shared::get_services_path(env);
     let mut sections = crate::handlers::access_control::build_matrix_sections(env, &services_path);
     if !sections.iter().any(|(kind, _, _)| kind == "marketplace") {
@@ -238,16 +217,9 @@ pub(super) async fn load_access(
     let resolved = repos
         .users
         .resolve_subject_matrix(env, &subject, sections)
-        .await
-        .inspect_err(|e| tracing::warn!(error = %e, "group access matrix failed"))
-        .unwrap_or_default();
+        .await?;
 
-    let own_rules = repos
-        .users
-        .list_all_rules()
-        .await
-        .inspect_err(|e| tracing::warn!(error = %e, "access rules failed"))
-        .unwrap_or_default();
+    let own_rules = repos.users.list_all_rules().await?;
 
-    super::view::access_sections(resolved, &own_rules, group_id)
+    Ok(super::view::access_sections(resolved, &own_rules, group_id))
 }

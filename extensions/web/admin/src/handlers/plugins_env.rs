@@ -62,7 +62,7 @@ pub(crate) async fn list_plugin_env_handler(
 fn load_plugin_variable_defs(
     env: &AdminEnv,
     plugin_id: &PluginId,
-) -> Result<Vec<PluginVariableDef>, systemprompt_web_shared::error::MarketplaceError> {
+) -> Result<Vec<PluginVariableDef>, crate::error::AdminError> {
     let services_path = env.baked_services_root();
     let config_path = services_path
         .join("plugins")

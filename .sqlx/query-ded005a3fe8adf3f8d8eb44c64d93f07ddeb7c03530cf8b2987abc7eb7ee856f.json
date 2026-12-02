@@ -1,0 +1,30 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT DISTINCT s.context_id AS \"context_id!\" FROM conversation_skill_facts s\n             WHERE s.marketplace_id = $3 AND s.first_invoked_at >= $1 AND s.first_invoked_at < $2",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "context_id!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "conversation_skill_facts",
+            "name": "context_id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Timestamptz",
+        "Timestamptz",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "ded005a3fe8adf3f8d8eb44c64d93f07ddeb7c03530cf8b2987abc7eb7ee856f"
+}

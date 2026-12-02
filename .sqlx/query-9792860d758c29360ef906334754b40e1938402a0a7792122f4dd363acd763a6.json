@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            WITH quiet AS (\n                SELECT * FROM UNNEST($1::text[], $2::text[], $3::bigint[])\n                    AS q(context_id, user_id, request_count)\n            )\n            INSERT INTO conversation_analyses (context_id, user_id, status)\n            SELECT q.context_id, q.user_id, 'pending' FROM quiet q\n            ON CONFLICT (context_id) DO UPDATE\n                SET status = 'pending', attempts = 0, next_attempt = clock_timestamp(),\n                    user_id = EXCLUDED.user_id, updated_at = clock_timestamp()\n                WHERE conversation_analyses.status = 'classified'\n                  AND conversation_analyses.lease_until IS NULL\n                  AND (SELECT q.request_count FROM quiet q WHERE q.context_id = conversation_analyses.context_id)\n                      > conversation_analyses.source_request_count\n            ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "TextArray",
+        "TextArray",
+        "Int8Array"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "9792860d758c29360ef906334754b40e1938402a0a7792122f4dd363acd763a6"
+}

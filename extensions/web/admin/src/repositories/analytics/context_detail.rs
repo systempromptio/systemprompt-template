@@ -1,8 +1,7 @@
 //! Context-detail repository — drives `/admin/contexts/{id}`.
 //!
-//! A context is the persisted state of an AI conversation: metadata in
-//! `user_contexts`, plus every prompt + tool call carried by `ai_requests`
-//! linked to that `context_id`.
+//! A context is the persisted state of an AI conversation: core's context
+//! record plus every request core's gateway logged against that `context_id`.
 //!
 //! Message and tool-call bodies are fetched by request id, never by context.
 //! The gateway stores the whole message array on every request, so a context's
@@ -15,11 +14,15 @@
 //! Tool calls live in the sibling `context_tool_calls` module and are
 //! re-exported here so a caller that reads a context reads it whole.
 
+use std::collections::HashMap;
+
 use chrono::{DateTime, Utc};
+use systemprompt::ai::repository::AiRequestFilter;
 use systemprompt::identifiers::{
-    AiRequestId, AiToolCallId, ContextId, GatewayConversationId, SessionId, TraceId, UserId,
+    AiRequestId, ContextId, GatewayConversationId, SessionId, TraceId, UserId,
 };
 
+pub use super::context_messages::ContextMessageRow;
 pub use super::context_tool_calls::ContextToolCallRow;
 use crate::repositories::{AnalyticsRepository, RepoError};
 
@@ -28,6 +31,13 @@ use crate::repositories::{AnalyticsRepository, RepoError};
 // It is taken newest-first and reversed, so what a cap drops is always the
 // oldest history rather than the transcript the reader is built from.
 const REQUEST_CAP: i64 = 5000;
+
+fn in_context(context_id: &ContextId) -> AiRequestFilter {
+    AiRequestFilter {
+        context_id: Some(context_id.clone()),
+        ..AiRequestFilter::default()
+    }
+}
 
 #[derive(Debug, Clone)]
 pub struct ContextHeader {
@@ -89,58 +99,68 @@ pub struct ContextRequestRow {
     pub message_count: i64,
 }
 
-#[derive(Debug, Clone)]
-pub struct ContextMessageRow {
-    pub request_id: AiRequestId,
-    pub role: String,
-    pub sequence_number: i32,
-    pub content: String,
-    // Why: the tool_use id a result message answers, when the gateway kept it.
-    pub tool_call_id: Option<AiToolCallId>,
-    pub name: Option<String>,
-    pub created_at: DateTime<Utc>,
-}
-
 impl AnalyticsRepository {
     pub async fn find_context_header(
         &self,
         context_id: &ContextId,
-    ) -> Result<Option<ContextHeader>, sqlx::Error> {
-        sqlx::query_as!(
-            ContextHeader,
-            r#"
-        SELECT
-            COALESCE(c.context_id, r.context_id)  AS "context_id!: ContextId",
-            COALESCE(c.user_id, r.user_id)        AS "user_id?: UserId",
-            u.display_name                        AS "display_name?",
-            COALESCE(c.session_id, r.session_id)  AS "session_id?: SessionId",
-            c.name                                AS "name?",
-            c.created_at                          AS "created_at?",
-            c.updated_at                          AS "updated_at?",
-            r.client_session_id                   AS "client_session_id?",
-            s.ai_title                            AS "ai_title?",
-            s.status                              AS "hook_status?"
-        FROM (
-            SELECT
-                context_id,
-                MAX(user_id) AS user_id,
-                MAX(session_id) AS session_id,
-                MAX(client_session_id) AS client_session_id
-            FROM ai_requests
-            WHERE context_id = $1
-            GROUP BY context_id
-        ) r
-        FULL OUTER JOIN user_contexts c
-          ON c.context_id = r.context_id
-        LEFT JOIN plugin_session_summaries s ON s.session_id = r.client_session_id
-        LEFT JOIN users u ON u.id = COALESCE(c.user_id, r.user_id)
-        WHERE COALESCE(c.context_id, r.context_id) = $1
-        LIMIT 1
-        "#,
-            context_id.as_str()
-        )
-        .fetch_optional(&self.pool)
-        .await
+    ) -> Result<Option<ContextHeader>, RepoError> {
+        let record = self
+            .core
+            .contexts
+            .list_records(std::slice::from_ref(context_id))
+            .await?
+            .pop();
+        let latest = self
+            .core
+            .requests
+            .list(&in_context(context_id), 1, 0)
+            .await?
+            .pop();
+        if record.is_none() && latest.is_none() {
+            return Ok(None);
+        }
+        let client_session_id = latest
+            .as_ref()
+            .and_then(|r| r.client_session_id.as_ref().map(ToString::to_string));
+        let hook = match &client_session_id {
+            Some(client) => sqlx::query!(
+                "SELECT ai_title, status FROM plugin_session_summaries WHERE session_id = $1",
+                client
+            )
+            .fetch_optional(&self.pool)
+            .await?
+            .map(|s| (s.ai_title, s.status)),
+            None => None,
+        };
+        let user_id = record
+            .as_ref()
+            .map(|c| c.user_id.clone())
+            .or_else(|| latest.as_ref().map(|r| r.user_id.clone()));
+        let display_name = match &user_id {
+            Some(id) => self
+                .core
+                .users_by_id(std::slice::from_ref(id))
+                .await?
+                .remove(id)
+                .and_then(|u| u.display_name),
+            None => None,
+        };
+        let (ai_title, hook_status) = hook.unwrap_or_default();
+        Ok(Some(ContextHeader {
+            context_id: context_id.clone(),
+            user_id,
+            display_name,
+            session_id: record
+                .as_ref()
+                .and_then(|c| c.session_id.clone())
+                .or_else(|| latest.and_then(|r| r.session_id)),
+            name: record.as_ref().map(|c| c.name.clone()),
+            created_at: record.as_ref().map(|c| c.created_at),
+            updated_at: record.map(|c| c.updated_at),
+            client_session_id,
+            ai_title,
+            hook_status,
+        }))
     }
 
     pub async fn get_context_kpis(&self, context_id: &ContextId) -> Result<ContextKpis, RepoError> {
@@ -173,14 +193,7 @@ impl AnalyticsRepository {
         )
         .fetch_one(&self.pool)
         .await?;
-        let cached = self
-            .core
-            .requests
-            .totals(&systemprompt::ai::repository::AiRequestFilter {
-                context_id: Some(context_id.clone()),
-                ..Default::default()
-            })
-            .await?;
+        let cached = self.core.requests.totals(&in_context(context_id)).await?;
         let turn_ids: Vec<AiRequestId> = row.turn_ids.iter().map(AiRequestId::new).collect();
         let tool_calls = self
             .core
@@ -210,68 +223,61 @@ impl AnalyticsRepository {
     pub async fn list_context_requests(
         &self,
         context_id: &ContextId,
-    ) -> Result<Vec<ContextRequestRow>, sqlx::Error> {
-        let mut rows = sqlx::query_as!(
-        ContextRequestRow,
-        r#"
-        SELECT
-            cr.id                               AS "id!: AiRequestId",
-            cr.trace_id                         AS "trace_id?: TraceId",
-            cr.model                            AS "model?",
-            cr.status                           AS "status!",
-            cr.latency_ms                       AS "latency_ms?",
-            cr.input_tokens                     AS "input_tokens?",
-            ar.cache_read_tokens                AS "cache_read_tokens?",
-            ar.cache_creation_tokens            AS "cache_creation_tokens?",
-            cr.output_tokens                    AS "output_tokens?",
-            cr.cost_microdollars                AS "cost_microdollars!",
-            cr.created_at                       AS "created_at!",
-            cr.effective_kind                   AS "effective_kind!",
-            cr.gateway_conversation_id          AS "gateway_conversation_id?: GatewayConversationId",
-            cr.max_tokens                       AS "max_tokens?",
-            (SELECT COUNT(*)::bigint FROM ai_request_messages m
-              WHERE m.request_id = cr.id)       AS "message_count!"
-        FROM conversation_requests cr
-        JOIN ai_requests ar ON ar.id = cr.id
-        WHERE cr.context_id = $1
-        ORDER BY cr.created_at DESC
-        LIMIT $2
-        "#,
-        context_id.as_str(),
-        REQUEST_CAP
-    )
-    .fetch_all(&self.pool)
-    .await?;
+    ) -> Result<Vec<ContextRequestRow>, RepoError> {
+        let classified = sqlx::query!(
+            r#"SELECT cr.id AS "id!", cr.effective_kind AS "effective_kind!",
+                  cr.gateway_conversation_id AS "gateway_conversation_id?: GatewayConversationId"
+             FROM conversation_requests cr
+            WHERE cr.context_id = $1"#,
+            context_id.as_str()
+        )
+        .fetch_all(&self.pool)
+        .await?;
+        let kinds: HashMap<String, (String, Option<GatewayConversationId>)> = classified
+            .into_iter()
+            .map(|r| (r.id, (r.effective_kind, r.gateway_conversation_id)))
+            .collect();
+        let requests = self
+            .core
+            .requests
+            .list(&in_context(context_id), REQUEST_CAP, 0)
+            .await?;
+        let ids: Vec<AiRequestId> = requests.iter().map(|r| r.id.clone()).collect();
+        let messages: HashMap<AiRequestId, i64> = self
+            .core
+            .ai_requests
+            .count_children_for_requests(&ids)
+            .await?
+            .into_iter()
+            .map(|c| (c.request_id, c.messages))
+            .collect();
         // Why: the cap has to fall on the OLDEST requests, never the newest. The
         // transcript is built from the latest request of each thread, so a
         // cap taken ascending drops exactly the rows the reader needs and the page
         // renders empty while the KPI tiles still report the real totals.
-        rows.reverse();
-        Ok(rows)
-    }
-
-    pub async fn list_messages_for_requests(
-        &self,
-        request_ids: &[String],
-    ) -> Result<Vec<ContextMessageRow>, RepoError> {
-        if request_ids.is_empty() {
-            return Ok(Vec::new());
-        }
-        let ids: Vec<AiRequestId> = request_ids.iter().map(AiRequestId::new).collect();
-        Ok(self
-            .core
-            .ai_requests
-            .list_messages_for_requests(&ids)
-            .await?
+        Ok(requests
             .into_iter()
-            .map(|m| ContextMessageRow {
-                request_id: m.request_id,
-                role: m.role.as_str().to_owned(),
-                sequence_number: m.sequence_number,
-                content: m.content,
-                tool_call_id: m.tool_call_id,
-                name: m.name,
-                created_at: m.created_at,
+            .rev()
+            .map(|r| {
+                let (effective_kind, gateway_conversation_id) =
+                    kinds.get(r.id.as_str()).cloned().unwrap_or_default();
+                ContextRequestRow {
+                    message_count: messages.get(&r.id).copied().unwrap_or(0),
+                    id: r.id,
+                    trace_id: r.trace_id,
+                    model: r.model,
+                    status: r.status.as_str().to_owned(),
+                    latency_ms: r.latency_ms,
+                    input_tokens: r.input_tokens,
+                    cache_read_tokens: r.cache_read_tokens,
+                    cache_creation_tokens: r.cache_creation_tokens,
+                    output_tokens: r.output_tokens,
+                    cost_microdollars: r.cost_microdollars,
+                    created_at: r.created_at,
+                    effective_kind,
+                    gateway_conversation_id,
+                    max_tokens: r.max_tokens,
+                }
             })
             .collect())
     }

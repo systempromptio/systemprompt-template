@@ -1,18 +1,18 @@
 -- The deterministic digest an AI report is written from: the conversation
 -- record narrowed to a scope and a window, summarised into totals, the top
 -- skills, models and people, the best and worst judged conversations, the
--- cost outliers, the denial clusters and the intent and client mix. Every
--- figure is a count, sum or mean over conversation_facts / conversation_analyses
--- rows; no transcript is read. Every narrowing is a bound parameter.
+-- cost outliers and the intent and client mix. Every figure is a count, sum
+-- or mean over conversation_facts / conversation_analyses rows; no transcript
+-- is read. Every narrowing is a bound parameter. The caller adds the denial
+-- clusters and the people's names from core.
 WITH f AS MATERIALIZED (
-    SELECT f.*, u.display_name,
+    SELECT f.*,
            f.input_tokens + f.output_tokens AS total_tokens,
            a.title AS judge_title, a.category, a.outcome, a.completion, a.summary,
            COALESCE(a.skills_used, '{}'::text[]) AS skills_used,
            conversation_title(f.context_id, f.client_session_id) AS title
     FROM conversation_facts f
     LEFT JOIN conversation_analyses a ON a.context_id = f.context_id
-    LEFT JOIN users u ON u.id = f.user_id
     WHERE f.last_at >= $1 AND f.last_at < $2
       AND ($3::text[] IS NULL OR f.user_id = ANY($3))
       AND ($4::text IS NULL OR EXISTS (
@@ -61,7 +61,7 @@ WITH f AS MATERIALIZED (
            AVG(f.completion)::float8 AS completion_avg
     FROM f GROUP BY 1 ORDER BY cost_microdollars DESC, conversations DESC LIMIT 10
 ), people AS (
-    SELECT f.user_id, MAX(f.display_name) AS display_name, COUNT(*)::bigint AS conversations,
+    SELECT f.user_id, NULL::text AS display_name, COUNT(*)::bigint AS conversations,
            COALESCE(SUM(f.cost_microdollars), 0)::bigint AS cost_microdollars,
            AVG(f.completion)::float8 AS completion_avg,
            COALESCE(SUM(f.error_count + f.gov_deny), 0)::bigint AS errors
@@ -78,13 +78,6 @@ WITH f AS MATERIALIZED (
     SELECT f.context_id, f.title, f.cost_microdollars, f.turn_count AS turns, f.total_tokens AS tokens,
            f.completion, f.model
     FROM f ORDER BY f.cost_microdollars DESC LIMIT 8
-), denials AS (
-    SELECT d.tool_name, COUNT(*)::bigint AS denied, COUNT(DISTINCT d.user_id)::bigint AS people
-    FROM governance_decisions d
-    WHERE d.decision = 'deny' AND d.created_at >= $1 AND d.created_at < $2
-      AND ($3::text[] IS NULL OR d.user_id = ANY($3))
-      AND ($6::text IS NULL OR d.user_id = $6)
-    GROUP BY d.tool_name ORDER BY denied DESC LIMIT 10
 ), intents AS (
     SELECT COALESCE(f.category, 'unjudged') AS category, COUNT(*)::bigint AS conversations,
            AVG(f.completion)::float8 AS completion_avg
@@ -103,7 +96,6 @@ SELECT jsonb_build_object(
     'worst', COALESCE((SELECT jsonb_agg(to_jsonb(w)) FROM worst w), '[]'::jsonb),
     'best', COALESCE((SELECT jsonb_agg(to_jsonb(b)) FROM best b), '[]'::jsonb),
     'outliers', COALESCE((SELECT jsonb_agg(to_jsonb(o)) FROM outliers o), '[]'::jsonb),
-    'denials', COALESCE((SELECT jsonb_agg(to_jsonb(d)) FROM denials d), '[]'::jsonb),
     'intents', COALESCE((SELECT jsonb_agg(to_jsonb(i)) FROM intents i), '[]'::jsonb),
     'clients', COALESCE((SELECT jsonb_agg(to_jsonb(c)) FROM clients c), '[]'::jsonb)
 ) AS "payload!: Json<ReportDigest>"

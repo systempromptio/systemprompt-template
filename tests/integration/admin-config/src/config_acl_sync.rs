@@ -103,8 +103,8 @@ async fn insert_only_adds_the_missing_and_leaves_everything_else() {
 
     let drift = compute_drift(
         &set,
-        &list_band_rules(&*db.pool).await.expect("rules"),
-        &list_entity_defaults(&*db.pool).await.expect("entities"),
+        &list_band_rules(&db.pool).await.expect("rules"),
+        &list_entity_defaults(&db.pool).await.expect("entities"),
     );
     assert_eq!(
         drift.counts().only_in_db_dashboard,
@@ -204,7 +204,6 @@ async fn overwrite_retires_rows_code_wrote_on_an_entity_it_dropped_and_its_defau
         outcome.deleted, 2,
         "code removed the entity; code takes its rows away"
     );
-    assert_eq!(outcome.entities_retired, 1, "and its default row with them");
     assert!(rule_rows(&db.pool, &dropped).await.is_empty());
     let defaults: i64 = sqlx::query_scalar(
         "SELECT COUNT(*) FROM access_control_entities
@@ -234,13 +233,13 @@ async fn export_round_trips_through_the_loader() {
         .await
         .expect("seed");
 
-    let rules: Vec<_> = list_band_rules(&*db.pool)
+    let rules: Vec<_> = list_band_rules(&db.pool)
         .await
         .expect("rules")
         .into_iter()
         .filter(|r| r.entity_id == server)
         .collect();
-    let entities: Vec<_> = list_entity_defaults(&*db.pool)
+    let entities: Vec<_> = list_entity_defaults(&db.pool)
         .await
         .expect("entities")
         .into_iter()

@@ -25,7 +25,7 @@ impl AnalyticsRepository {
     pub async fn get_conversation_totals(
         &self,
         filter: &ConversationFilter,
-    ) -> Result<ConversationTotals, sqlx::Error> {
+    ) -> Result<ConversationTotals, RepoError> {
         Ok(self
             .load_conversation_page(
                 filter,

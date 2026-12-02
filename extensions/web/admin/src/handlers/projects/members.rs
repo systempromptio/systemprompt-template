@@ -4,8 +4,8 @@
 //! at every sign-in, so only the manual half can be removed here and a
 //! directory-sourced member is refused with a 409 pointing at AD.
 
+use crate::ids::ProjectId;
 use std::sync::Arc;
-use systemprompt_web_shared::ProjectId;
 
 use axum::Json;
 use axum::extract::{Extension, Path, State};
@@ -16,7 +16,8 @@ use systemprompt::identifiers::UserId;
 
 use crate::error::AdminResult;
 use crate::types::UserContext;
-use crate::types::projects::{AddProjectMemberRequest, ProjectMemberRow};
+use crate::types::groups::MemberRow;
+use crate::types::projects::AddProjectMemberRequest;
 
 use super::require_project;
 use crate::repositories::AdminRepositories;
@@ -24,7 +25,7 @@ use crate::repositories::AdminRepositories;
 #[derive(Debug, Serialize)]
 pub(crate) struct ListProjectMembersResponse {
     pub project_id: ProjectId,
-    pub members: Vec<ProjectMemberRow>,
+    pub members: Vec<MemberRow>,
 }
 
 pub(crate) async fn list_project_members_handler(

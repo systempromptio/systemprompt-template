@@ -10,6 +10,8 @@
 //! scope every one of them shares and `?side=1` to include conversations made
 //! of side calls alone.
 
+use crate::error::AdminResult;
+use crate::handlers::ssr::list_view::PagedWindow;
 use std::sync::Arc;
 
 use axum::extract::{Extension, Query, State};
@@ -88,19 +90,12 @@ pub(crate) async fn sessions_list_page(
             subjects,
         },
         &query,
-        SessionWindow { range, page },
+        PagedWindow { range, page },
     )
-    .await;
+    .await?;
     Ok(super::render_typed_page(
         &engine, "sessions", &ctx, &user_ctx, &mkt_ctx,
     ))
-}
-
-// Why: the resolved window and page travel together.
-#[derive(Clone, Copy)]
-struct SessionWindow {
-    range: TimeRange,
-    page: i64,
 }
 
 // Why: the resolved user set and the request that produced it travel together —
@@ -125,9 +120,9 @@ async fn load_sessions(
     repos: &AdminRepositories,
     scope: &SessionScope<'_>,
     query: &SessionListQuery,
-    window: SessionWindow,
-) -> LoadedSessions {
-    let SessionWindow { range, page } = window;
+    window: PagedWindow,
+) -> AdminResult<LoadedSessions> {
+    let PagedWindow { range, page } = window;
     let filter = ConversationFilter {
         user_id: query.user_id.clone().filter(|u| !u.as_str().is_empty()),
         subject_ids: scope.subjects.as_sql().map(<[String]>::to_vec),
@@ -161,7 +156,7 @@ async fn load_sessions(
         repos.analytics.get_conversation_totals(&totals_filter),
         repos.governance.get_filter_options(range),
     );
-    LoadedSessions {
+    Ok(LoadedSessions {
         result: list_res.unwrap_or_else(|e| {
             tracing::warn!(error = %e, "load_conversation_page failed");
             ConversationPageResult::default()
@@ -170,13 +165,11 @@ async fn load_sessions(
             tracing::warn!(error = %e, "get_conversation_totals failed");
             ConversationTotals::default()
         }),
-        options: options_res
-            .inspect_err(|e| tracing::warn!(error = %e, "get_filter_options failed"))
-            .unwrap_or_default(),
+        options: options_res?,
         filter,
         sort,
         descending,
-    }
+    })
 }
 
 async fn load_sessions_data(
@@ -184,10 +177,10 @@ async fn load_sessions_data(
     user_ctx: &UserContext,
     scope: SessionScope<'_>,
     query: &SessionListQuery,
-    window: SessionWindow,
-) -> SessionsListPageContext {
-    let SessionWindow { range, page } = window;
-    let loaded = load_sessions(repos, &scope, query, window).await;
+    window: PagedWindow,
+) -> AdminResult<SessionsListPageContext> {
+    let PagedWindow { range, page } = window;
+    let loaded = load_sessions(repos, &scope, query, window).await?;
     let items = loaded.result.conversations;
     let current = loaded.result.totals;
     let total = current.conversations;
@@ -212,14 +205,14 @@ async fn load_sessions_data(
     let shown_rows = i64::try_from(session_rows.len()).unwrap_or(PAGE_SIZE);
     let page_window = PageWindow::new(page, PAGE_SIZE, total, shown_rows, "conversations");
 
-    SessionsListPageContext {
+    Ok(SessionsListPageContext {
         page: "sessions",
         title: "Sessions",
         breadcrumbs: vec![
             BreadcrumbView::link("AI activity", "/admin/analytics"),
             BreadcrumbView::current("Sessions"),
         ],
-        current: current_session_view(repos, user_ctx).await,
+        current: current_session_view(repos, user_ctx).await?,
         time_range: view::time_range_context(range, &preset),
         filter_ribbon: FilterRibbon {
             base_url: BASE_URL,
@@ -254,7 +247,7 @@ async fn load_sessions_data(
         side_toggle_url: view::side_toggle_url(query, show_side),
         export: crate::export::ExportView::single("sessions", &export_query)
             .with_transcripts(crate::export::view::TranscriptSource::Sessions),
-    }
+    })
 }
 
 fn preset_str(query: &SessionListQuery, range: TimeRange) -> String {
@@ -274,27 +267,20 @@ fn preset_str(query: &SessionListQuery, range: TimeRange) -> String {
 async fn current_session_view(
     repos: &AdminRepositories,
     user_ctx: &UserContext,
-) -> CurrentSessionView {
+) -> AdminResult<CurrentSessionView> {
     let session_id = user_ctx.session_id.clone();
     let recorded = match &session_id {
-        Some(id) => repos
-            .analytics
-            .find_session_header(id)
-            .await
-            .inspect_err(|e| tracing::warn!(error = %e, "find_session_header failed"))
-            .ok()
-            .flatten()
-            .is_some(),
+        Some(id) => repos.analytics.find_session_header(id).await?.is_some(),
         None => false,
     };
     let session_url = session_id
         .as_ref()
         .filter(|_| recorded)
         .map(session_detail_url);
-    CurrentSessionView {
+    Ok(CurrentSessionView {
         username: user_ctx.username.clone(),
         session_id_short: session_id.as_ref().map(|s| short_id(s.as_str())),
         session_url,
         session_id,
-    }
+    })
 }

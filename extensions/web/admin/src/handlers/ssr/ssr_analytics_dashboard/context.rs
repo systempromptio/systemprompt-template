@@ -3,14 +3,15 @@
 //! `{{#if}}` referenced by
 //! `storage/files/admin/templates/analytics-dashboard.hbs`.
 
+use crate::handlers::ssr::list_view::TimeRangeContext;
+use crate::handlers::ssr::types::TabLinkView;
 use serde::Serialize;
 
 use crate::handlers::ssr::types::{PieView, SvgLineChartView};
 
 pub(super) use super::context_overview::{
-    AnomalyRowView, BucketLinkView, CodeFrameView, DashboardTabLink, DashboardTimeRange,
-    FastSlowView, FiltersView, KpiStripView, LeaderRowView, LeaderboardView, PermissionStatsView,
-    ScopeChipView, SessionCostsView, SloOption, SortLinkView, ThinkingView,
+    AnomalyRowView, CodeFrameView, FastSlowView, FiltersView, KpiStripView, LeaderRowView,
+    LeaderboardView, PermissionStatsView, ScopeChipView, SessionCostsView, SloOption, ThinkingView,
 };
 pub(super) use super::context_tabs::{
     ContainerRowView, CostTabView, ModelUsageRowView, ModelsTabView, RedirectRowView,
@@ -76,8 +77,8 @@ pub(super) struct AnalyticsDashboardContext {
     pub page: &'static str,
     pub title: String,
     pub export: crate::export::ExportView,
-    pub time_range: DashboardTimeRange,
-    pub tabs: Vec<DashboardTabLink>,
+    pub time_range: TimeRangeContext,
+    pub tabs: Vec<TabLinkView>,
     // Why: the window's headline figures, on the toolbar rather than under the
     // title. The page header used to carry a meta line saying the same thing,
     // which cost a row of vertical space the tables needed.
@@ -148,12 +149,4 @@ pub(super) struct AttributionLink {
     pub href: String,
     pub is_active: bool,
     pub hint: &'static str,
-}
-
-#[derive(Debug, Default, Serialize)]
-pub(super) struct KpiTile {
-    pub label: String,
-    pub value: String,
-    pub sub: String,
-    pub tone: &'static str,
 }

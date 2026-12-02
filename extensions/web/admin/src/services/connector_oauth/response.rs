@@ -24,9 +24,11 @@ pub(super) async fn body(response: reqwest::Response) -> AdminResult<Value> {
     }
     let mut response = response;
     let mut bytes = Vec::new();
-    while let Some(chunk) = response.chunk().await.map_err(|_redacted_error| {
-        AdminError::Unavailable("Provider response interrupted".into())
-    })? {
+    while let Some(chunk) = response
+        .chunk()
+        .await
+        .map_err(|e| AdminError::upstream("Provider response interrupted", e))?
+    {
         if bytes.len() + chunk.len() > 1_048_576 {
             return Err(AdminError::Unavailable(
                 "Provider response exceeds verification limit".into(),

@@ -1,5 +1,6 @@
 //! The Handlebars shapes of the Skills page.
 
+use crate::handlers::ssr::types::KpiTile;
 use serde::Serialize;
 
 use crate::handlers::ssr::analysis::help::HelpView;
@@ -104,16 +105,6 @@ pub(super) struct AdoptionView {
     pub(super) last_install: String,
 }
 
-#[derive(Debug, Serialize)]
-pub(super) struct SkillsKpiView {
-    pub(super) label: &'static str,
-    pub(super) icon: &'static str,
-    pub(super) value: String,
-    pub(super) note: String,
-    pub(super) tone: &'static str,
-    pub(super) hint: &'static str,
-    pub(super) spark: SparklineView,
-}
 
 // Why: the Activity tab's list under the chart — the skills the chart
 // draws, three columns, each a link into the table.
@@ -149,7 +140,7 @@ pub(super) struct SkillsPageContext {
     pub(super) marketplace_name: Option<String>,
     pub(super) scope_label: String,
     pub(super) ribbon: RibbonView,
-    pub(super) kpis: Vec<SkillsKpiView>,
+    pub(super) kpis: Vec<KpiTile>,
     pub(super) chart: Option<SvgLineChartView>,
     pub(super) top_skills: Vec<TopSkillView>,
     pub(super) adoption: Vec<AdoptionView>,

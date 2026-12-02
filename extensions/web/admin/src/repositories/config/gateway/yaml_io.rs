@@ -12,24 +12,24 @@
 
 use std::path::Path;
 
+use crate::error::AdminError;
 use serde_yaml::{Mapping, Value};
-use systemprompt_web_shared::error::MarketplaceError;
 
 use crate::types::{GatewayRouteView, RouteFallbackView};
 
 use super::matching::synthesize_route_id;
 
-pub fn read_gateway_file(gateway_path: &Path) -> Result<Value, MarketplaceError> {
+pub fn read_gateway_file(gateway_path: &Path) -> Result<Value, AdminError> {
     let content = std::fs::read_to_string(gateway_path)?;
     let doc: Value = serde_yaml::from_str(&content)?;
     Ok(doc)
 }
 
-pub(super) fn write_gateway_file(gateway_path: &Path, doc: &Value) -> Result<(), MarketplaceError> {
+pub(super) fn write_gateway_file(gateway_path: &Path, doc: &Value) -> Result<(), AdminError> {
     let header = leading_comment_header(gateway_path);
     let yaml_str = format!("{header}{}", serde_yaml::to_string(doc)?);
     std::fs::write(gateway_path, yaml_str)
-        .map_err(|e| MarketplaceError::config_file(gateway_path.display().to_string(), e))?;
+        .map_err(|e| AdminError::config_file(gateway_path.display().to_string(), e))?;
     Ok(())
 }
 
@@ -193,24 +193,24 @@ fn fallbacks_to_yaml(fallbacks: &[RouteFallbackView]) -> Value {
     )
 }
 
-pub(super) fn ensure_gateway_mut(doc: &mut Value) -> Result<&mut Mapping, MarketplaceError> {
+pub(super) fn ensure_gateway_mut(doc: &mut Value) -> Result<&mut Mapping, AdminError> {
     let root = doc
         .as_mapping_mut()
-        .ok_or_else(|| MarketplaceError::Internal("gateway YAML root is not a mapping".into()))?;
+        .ok_or_else(|| AdminError::internal("gateway YAML root is not a mapping"))?;
     if !root.contains_key(Value::from("gateway")) {
         root.insert(Value::from("gateway"), Value::Mapping(Mapping::new()));
     }
     root.get_mut(Value::from("gateway"))
         .and_then(Value::as_mapping_mut)
-        .ok_or_else(|| MarketplaceError::Internal("gateway block is not a mapping".into()))
+        .ok_or_else(|| AdminError::internal("gateway block is not a mapping"))
 }
 
-pub(super) fn routes_seq_mut(doc: &mut Value) -> Result<&mut Vec<Value>, MarketplaceError> {
+pub(super) fn routes_seq_mut(doc: &mut Value) -> Result<&mut Vec<Value>, AdminError> {
     let gw = ensure_gateway_mut(doc)?;
     if !gw.contains_key(Value::from("routes")) {
         gw.insert(Value::from("routes"), Value::Sequence(Vec::new()));
     }
     gw.get_mut(Value::from("routes"))
         .and_then(Value::as_sequence_mut)
-        .ok_or_else(|| MarketplaceError::Internal("gateway.routes is not a sequence".into()))
+        .ok_or_else(|| AdminError::internal("gateway.routes is not a sequence"))
 }

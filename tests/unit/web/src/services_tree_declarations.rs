@@ -106,7 +106,7 @@ fn rules_yaml_projects_against_the_tree_it_ships_with() {
     let marketplaces: BTreeSet<&str> = config
         .marketplaces
         .keys()
-        .map(systemprompt_web_shared::MarketplaceId::as_str)
+        .map(systemprompt::identifiers::MarketplaceId::as_str)
         .collect();
     for (entity_type, entity_id) in set.entities.keys() {
         if entity_type == "marketplace" {

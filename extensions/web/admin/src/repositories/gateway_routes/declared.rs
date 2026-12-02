@@ -15,6 +15,7 @@ use sha2::{Digest, Sha256};
 
 use crate::error::{AdminError, AdminResult};
 use crate::repositories::config::gateway::route_from_yaml;
+use crate::repositories::sync::declaration::DeclarationError;
 use crate::types::{GatewayRouteView, RouteFallbackView};
 
 pub const GATEWAY_FILE: &str = "ai/gateway.yaml";
@@ -85,8 +86,8 @@ impl DeclaredRoutes {
     }
 }
 
-pub fn parse_declared_routes(yaml: &str) -> Result<DeclaredRoutes, String> {
-    let doc: Value = serde_yaml::from_str(yaml).map_err(|e| e.to_string())?;
+pub fn parse_declared_routes(yaml: &str) -> Result<DeclaredRoutes, DeclarationError> {
+    let doc: Value = serde_yaml::from_str(yaml)?;
     let Some(seq) = doc
         .get("gateway")
         .and_then(|g| g.get("routes"))
@@ -97,9 +98,10 @@ pub fn parse_declared_routes(yaml: &str) -> Result<DeclaredRoutes, String> {
     let mut routes = Vec::with_capacity(seq.len());
     for (i, entry) in seq.iter().enumerate() {
         let Some(route) = route_from_yaml(entry) else {
-            return Err(format!(
-                "gateway.routes[{i}] lacks model_pattern or provider"
-            ));
+            return Err(DeclarationError::Incomplete {
+                list: "gateway.routes",
+                index: i,
+            });
         };
         let explicit_id = entry
             .as_mapping()
@@ -108,7 +110,10 @@ pub fn parse_declared_routes(yaml: &str) -> Result<DeclaredRoutes, String> {
             .iter()
             .any(|d: &DeclaredRoute| d.route.id == route.id)
         {
-            return Err(format!("gateway.routes[{i}] repeats id `{}`", route.id));
+            return Err(DeclarationError::Repeated {
+                list: "gateway.routes",
+                id: route.id,
+            });
         }
         routes.push(DeclaredRoute { route, explicit_id });
     }

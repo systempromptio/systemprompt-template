@@ -6,10 +6,11 @@
 //! to the browser's print engine. Every read is the same repository call the
 //! console makes, so the PDF a manager keeps says what the screen said.
 
+use crate::error::AdminResult;
 use std::collections::HashMap;
 
+use crate::ids::ProjectId;
 use chrono::Utc;
-use systemprompt_web_shared::ProjectId;
 
 use crate::repositories::people_usage::DEFAULT_WINDOW_DAYS;
 use crate::repositories::projects::output::{ProjectAgentRow, ProjectArtifactRow};
@@ -18,7 +19,7 @@ use crate::types::UserContext;
 use crate::types::projects::ProjectRow;
 
 use super::super::format::short_num;
-use super::super::people_view::{chips, format_usd, model_rows, or_default};
+use super::super::people_view::{chips, format_usd, model_rows};
 use super::super::types::{
     BreadcrumbView, ProjectAgentRowView, ProjectArtifactRowView, ProjectReportFactView,
     ProjectReportPageData,
@@ -37,7 +38,10 @@ pub(super) struct ReportData {
     pub(super) artifacts: Vec<ProjectArtifactRow>,
 }
 
-pub(super) async fn load(repos: &AdminRepositories, project_id: &ProjectId) -> ReportData {
+pub(super) async fn load(
+    repos: &AdminRepositories,
+    project_id: &ProjectId,
+) -> AdminResult<ReportData> {
     let q = ScopeQuery::new(
         ScopeTarget::Project(project_id),
         Attribution::Exclusive,
@@ -47,10 +51,10 @@ pub(super) async fn load(repos: &AdminRepositories, project_id: &ProjectId) -> R
         repos.projects.list_project_agents(&q),
         repos.projects.list_project_artifacts(&q, ARTIFACT_LIMIT),
     );
-    ReportData {
-        agents: or_default("project agents", agents),
-        artifacts: or_default("project artifacts", artifacts),
-    }
+    Ok(ReportData {
+        agents: agents?,
+        artifacts: artifacts?,
+    })
 }
 
 #[derive(Clone, Copy)]

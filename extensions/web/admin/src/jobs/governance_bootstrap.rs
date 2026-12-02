@@ -35,10 +35,10 @@ use systemprompt::traits::{Job, JobContext, JobResult};
 use systemprompt::governance::authz::{EntityKind, RegisteredEntities};
 
 use crate::env::AdminEnv;
+use crate::error::AdminError;
 use crate::jobs::error::JobError;
 use crate::repositories::config::gateway::{dispatchable_route_ids, registered_routes};
 use crate::repositories::sync::boot::reconcile_all;
-use systemprompt_web_shared::error::MarketplaceError;
 
 #[derive(Debug, Clone, Copy, Default)]
 pub struct GovernanceBootstrapJob;
@@ -158,9 +158,9 @@ pub fn check_governance_config(
 
     let path = services_path.join("governance/config.yaml");
     let yaml = std::fs::read_to_string(&path)
-        .map_err(|e| MarketplaceError::config_file(path.display().to_string(), e))?;
+        .map_err(|e| AdminError::config_file(path.display().to_string(), e))?;
     let config = GovernanceConfig::parse(&yaml)
-        .map_err(|e| MarketplaceError::config_file(path.display().to_string(), e))?;
+        .map_err(|e| AdminError::config_file(path.display().to_string(), e))?;
     let active = if config.enabled {
         config.policies.iter().filter(|p| p.enabled).count()
     } else {

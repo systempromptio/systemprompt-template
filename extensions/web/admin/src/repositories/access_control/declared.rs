@@ -15,10 +15,10 @@ use chrono::{DateTime, Utc};
 use serde::Serialize;
 use sha2::{Digest, Sha256};
 use systemprompt::governance::authz::ingestion::glob::glob_matches;
-use systemprompt::governance::authz::{Access, EntityKind, RegisteredEntities};
+use systemprompt::governance::authz::{Access, AuthzError, EntityKind, RegisteredEntities};
 
 use crate::repositories::config::rules_yaml_types::{
-    BandSpec, EntityDecl, EntityRef, RulesDoc, access_of,
+    BandSpec, EntityDecl, EntityRef, RulesDoc, RulesDocError, access_of,
 };
 
 /// Identity of one rule row, in database vocabulary.
@@ -135,12 +135,12 @@ impl DeclaredSet {
 #[derive(Debug)]
 pub enum DeclaredError {
     UnknownMarketplace(String),
-    UnregisteredEntity(String),
+    UnregisteredEntity(AuthzError),
     // Why: a glob that names no entity declares nothing — applied, it would
     // write no rule and report no drift, and the routes it meant to open stay
     // closed behind a clean sync card.
     EmptyGlob(String),
-    Invalid(String),
+    Invalid(RulesDocError),
 }
 
 impl fmt::Display for DeclaredError {
@@ -156,12 +156,21 @@ impl fmt::Display for DeclaredError {
                  for the glob to expand over — the gateway has no dispatchable routes, or the \
                  services tree did not compose"
             ),
-            Self::UnregisteredEntity(msg) | Self::Invalid(msg) => f.write_str(msg),
+            Self::UnregisteredEntity(e) => e.fmt(f),
+            Self::Invalid(e) => e.fmt(f),
         }
     }
 }
 
-impl std::error::Error for DeclaredError {}
+impl std::error::Error for DeclaredError {
+    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+        match self {
+            Self::UnregisteredEntity(e) => Some(e),
+            Self::Invalid(e) => Some(e),
+            _ => None,
+        }
+    }
+}
 
 /// Catalogs the projection consults.
 ///
@@ -240,7 +249,7 @@ fn expand_ids(
     inputs
         .registered
         .require(entity.kind, &entity.id)
-        .map_err(|e| DeclaredError::UnregisteredEntity(e.to_string()))?;
+        .map_err(DeclaredError::UnregisteredEntity)?;
     Ok(vec![entity.id.clone()])
 }
 

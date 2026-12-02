@@ -1,0 +1,24 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT DISTINCT replace(split_part(e.skill, ':', 2), '-', '_') AS \"key!\"\n             FROM analysis_skill_version_events e\n            WHERE e.invoked_at >= $1 AND e.invoked_at < $2 AND e.skill IS NOT NULL",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "key!",
+        "type_info": "Text",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Timestamptz",
+        "Timestamptz"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "b64113657a2940f9a0a850fc850c63cc3649ac04002dacbfc6436fe2690a01ee"
+}

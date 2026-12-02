@@ -10,8 +10,10 @@ use chrono::{DateTime, Utc};
 use serde::Serialize;
 use systemprompt::gateway::QuotaWindow;
 
+use systemprompt::ai::repository::QuotaWindowKey;
+
 use super::month_window::align_window;
-use crate::repositories::GatewayPoliciesRepository;
+use crate::repositories::{GatewayPoliciesRepository, RepoError};
 
 #[derive(Debug, Clone, Serialize)]
 pub struct SubjectUsage {
@@ -38,29 +40,31 @@ impl GatewayPoliciesRepository {
         &self,
         window: &QuotaWindow,
         now: DateTime<Utc>,
-    ) -> Result<WindowUsage, sqlx::Error> {
+    ) -> Result<WindowUsage, RepoError> {
         let window_start = align_window(now, window.window_seconds);
         let window_end =
             window_start + chrono::Duration::seconds(i64::from(window.window_seconds.max(1)));
-        let subjects = sqlx::query_as!(
-            SubjectUsage,
-            r#"SELECT subject_kind, subject_id,
-                 SUM(requests)::BIGINT AS "requests!",
-                 SUM(input_tokens)::BIGINT AS "input_tokens!",
-                 SUM(output_tokens)::BIGINT AS "output_tokens!",
-                 SUM(cost_microdollars)::BIGINT AS "cost_microdollars!",
-                 MAX(updated_at) AS "updated_at!"
-            FROM ai_quota_buckets
-           WHERE subject_kind = $1 AND window_seconds = $2 AND window_start = $3
-           GROUP BY subject_kind, subject_id
-           ORDER BY SUM(cost_microdollars) DESC, SUM(requests) DESC, subject_id ASC
-           LIMIT 500"#,
-            window.subject,
-            window.window_seconds,
-            window_start
-        )
-        .fetch_all(&self.pool)
-        .await?;
+        let key = QuotaWindowKey {
+            subject_kind: &window.subject,
+            window_seconds: window.window_seconds,
+            window_start,
+        };
+        let subjects = self
+            .core
+            .quota_usage
+            .window_usage(key, 500)
+            .await?
+            .into_iter()
+            .map(|u| SubjectUsage {
+                subject_kind: window.subject.clone(),
+                subject_id: u.subject_id.to_string(),
+                requests: u.usage.requests,
+                input_tokens: u.usage.input_tokens,
+                output_tokens: u.usage.output_tokens,
+                cost_microdollars: u.usage.cost_microdollars,
+                updated_at: u.updated_at,
+            })
+            .collect();
         Ok(WindowUsage {
             window: window.clone(),
             window_start,

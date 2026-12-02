@@ -43,20 +43,10 @@ pub(crate) struct PanelRequest<'a> {
     pub note: Option<&'static str>,
 }
 
-async fn subject_options(repos: &AdminRepositories) -> SubjectOptions {
-    let groups = repos
-        .groups
-        .list_group_summaries()
-        .await
-        .inspect_err(|e| tracing::warn!(error = %e, "entity panel: group listing failed"))
-        .unwrap_or_default();
-    let projects = repos
-        .projects
-        .list_project_summaries()
-        .await
-        .inspect_err(|e| tracing::warn!(error = %e, "entity panel: project listing failed"))
-        .unwrap_or_default();
-    SubjectOptions {
+async fn subject_options(repos: &AdminRepositories) -> AdminResult<SubjectOptions> {
+    let groups = repos.groups.list_group_summaries().await?;
+    let projects = repos.projects.list_project_summaries().await?;
+    Ok(SubjectOptions {
         roles: Role::ALL
             .iter()
             .map(|r| OptionView {
@@ -78,7 +68,7 @@ async fn subject_options(repos: &AdminRepositories) -> SubjectOptions {
                 label: p.name,
             })
             .collect(),
-    }
+    })
 }
 
 fn subject_names(options: &SubjectOptions) -> HashMap<(String, String), String> {
@@ -116,14 +106,9 @@ pub(crate) async fn build_entity_panel(
     env: &AdminEnv,
     repos: &AdminRepositories,
     req: PanelRequest<'_>,
-) -> EntityAccessView {
+) -> AdminResult<EntityAccessView> {
     let key = format!("{}/{}", req.entity_type, req.entity_id);
-    let ledger = repos
-        .access_control
-        .list_ledger_rules()
-        .await
-        .inspect_err(|e| tracing::warn!(error = %e, "entity panel: rule listing failed"))
-        .unwrap_or_default();
+    let ledger = repos.access_control.list_ledger_rules().await?;
     let rows: Vec<_> = ledger
         .iter()
         .filter(|r| r.entity_type == req.entity_type && r.entity_id == req.entity_id)
@@ -131,16 +116,14 @@ pub(crate) async fn build_entity_panel(
     let open = repos
         .access_control
         .list_entity_defaults()
-        .await
-        .inspect_err(|e| tracing::warn!(error = %e, "entity panel: default read failed"))
-        .unwrap_or_default()
+        .await?
         .into_iter()
         .any(|e| {
             e.entity_type == req.entity_type && e.entity_id == req.entity_id && e.default_included
         });
-    let subjects = subject_options(repos).await;
+    let subjects = subject_options(repos).await?;
     let mut reaches =
-        reach::resolved_reach(env, repos, (req.entity_type, req.entity_id), &subjects).await;
+        reach::resolved_reach(env, repos, (req.entity_type, req.entity_id), &subjects).await?;
     reaches.extend(reach::ruled_reach(&rows));
     let (review, drift_unreadable) = match review_for(env, repos, &key).await {
         Ok(review) => (review, None),
@@ -150,10 +133,10 @@ pub(crate) async fn build_entity_panel(
         },
     };
     let why = match req.why.map(str::trim).filter(|w| !w.is_empty()) {
-        Some(q) => Some(why::why(env, repos, q, (req.entity_type, req.entity_id)).await),
+        Some(q) => Some(why::why(env, repos, q, (req.entity_type, req.entity_id)).await?),
         None => None,
     };
-    EntityAccessView {
+    Ok(EntityAccessView {
         entity_type: req.entity_type.to_owned(),
         entity_id: req.entity_id.to_owned(),
         default_decision: if open { "open" } else { "closed" },
@@ -166,12 +149,12 @@ pub(crate) async fn build_entity_panel(
         review,
         drift_unreadable,
         subjects,
-        people: list_pickable_users(repos, None).await,
+        people: list_pickable_users(repos, None).await?,
         can_write: req.can_write,
         note: req.note,
         why,
         page_url: req.page_url.to_owned(),
         sync_url: SYNC_URL,
         key,
-    }
+    })
 }

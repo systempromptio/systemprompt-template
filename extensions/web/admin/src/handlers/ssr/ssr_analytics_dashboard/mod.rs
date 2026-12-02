@@ -19,8 +19,8 @@
 //! Console roles only. Every row drills into `/admin/requests` carrying the
 //! dimension it names alongside the scope and window already on screen.
 
+use crate::ids::{GroupId, ProjectId};
 use std::sync::Arc;
-use systemprompt_web_shared::{GroupId, ProjectId};
 
 use axum::extract::{Extension, Query, State};
 use axum::response::Response;

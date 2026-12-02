@@ -110,12 +110,7 @@ pub(crate) async fn bridge_whoami_handler(
 
     // Why: a group read that fails must not fail the sign-in card. The rest of
     // the identity is still true and still worth showing.
-    let adfs_groups = repos
-        .groups
-        .list_source_ad_groups(&user_id)
-        .await
-        .inspect_err(|e| tracing::warn!(error = %e, "bridge whoami: AD group lookup failed"))
-        .unwrap_or_default();
+    let adfs_groups = repos.groups.list_source_ad_groups(&user_id).await?;
 
     let is_admin = crate::types::roles_grant_manage(&envelope.roles);
 

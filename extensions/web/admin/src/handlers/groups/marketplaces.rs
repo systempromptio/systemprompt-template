@@ -8,12 +8,12 @@
 
 use std::sync::Arc;
 
+use crate::ids::GroupId;
 use axum::Json;
 use axum::extract::{Path, State};
 use axum::response::{IntoResponse, Response};
 use serde::Serialize;
 use systemprompt::identifiers::MarketplaceId;
-use systemprompt_web_shared::GroupId;
 
 use crate::error::AdminResult;
 use crate::repositories::AdminRepositories;

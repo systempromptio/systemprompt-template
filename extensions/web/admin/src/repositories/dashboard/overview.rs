@@ -1,11 +1,12 @@
 //! Assembles the dashboard landing page in a single pass.
 
-use crate::repositories::RepoError;
+use std::collections::HashMap;
+
 use systemprompt::identifiers::{Email, PluginId, SessionId, UserId};
+use systemprompt::users::User;
 
-
-use crate::repositories::DashboardRepository;
 use crate::repositories::scope::SubjectScope;
+use crate::repositories::{DashboardRepository, RepoError, display_name};
 #[cfg(feature = "content")]
 use crate::types::DashboardSiteTraffic;
 #[cfg(feature = "mcp")]
@@ -19,6 +20,24 @@ pub struct DashboardWindows<'a> {
     pub chart_bucket: &'a str,
     pub traffic_range: &'a str,
     pub content_range: &'a str,
+}
+
+// Why: the people whose email or display name holds the search term, so the
+// event search can match a name core stores without reading its table.
+fn matching_people(people: &HashMap<UserId, User>, term: Option<&str>) -> Vec<String> {
+    let Some(term) = term else {
+        return Vec::new();
+    };
+    people
+        .values()
+        .filter(|u| {
+            u.email.to_lowercase().contains(term)
+                || u.display_name
+                    .as_deref()
+                    .is_some_and(|d| d.to_lowercase().contains(term))
+        })
+        .map(|u| u.id.to_string())
+        .collect()
 }
 
 impl DashboardRepository {
@@ -140,44 +159,47 @@ impl DashboardRepository {
 
     // Why: lint-ok: repository-naming — EventsResponse is a page of rows plus its
     // total.
+    #[expect(clippy::too_many_lines, reason = "the page and its count share one predicate written twice")]
     pub async fn list_events(&self, query: &EventsQuery) -> Result<EventsResponse, RepoError> {
-        let search_pattern = query
+        let term = query
             .search
             .as_deref()
             .filter(|s| !s.is_empty())
-            .map(|s| format!("%{s}%"));
+            .map(str::to_lowercase);
+        let search_pattern = term.as_deref().map(|s| format!("%{s}%"));
         let event_type = query.event_type.as_deref();
         // Why: limit/offset arrive as raw i64 query params; Postgres rejects a
         // negative LIMIT outright, turning ?limit=-1 into a 500.
         let limit = query.limit.clamp(1, 500);
         let offset = query.offset.max(0);
 
+        let people = self.core.people().await?;
+        let ids: Vec<String> = people.keys().map(ToString::to_string).collect();
+        let named = matching_people(&people, term.as_deref());
+
         let total = sqlx::query_scalar!(
             r#"SELECT COALESCE(COUNT(*), 0)::BIGINT AS "count!"
            FROM plugin_usage_events p
-           JOIN users u ON u.id = p.user_id
-           WHERE NOT ('anonymous' = ANY(u.roles)) AND u.email NOT LIKE '%@anonymous.local'
+           WHERE p.user_id = ANY($3)
              AND ($1::text IS NULL
                   OR p.id ILIKE $1
-                  OR u.display_name ILIKE $1
-                  OR u.email ILIKE $1
+                  OR p.user_id = ANY($4)
                   OR p.tool_name ILIKE $1
                   OR p.event_type ILIKE $1
                   OR p.session_id ILIKE $1)
              AND ($2::text IS NULL OR p.event_type = $2)"#,
             search_pattern.as_deref(),
             event_type,
+            &ids,
+            &named,
         )
         .fetch_one(&self.pool)
         .await?;
 
-        let events = sqlx::query_as!(
-            EventFeedRow,
+        let rows = sqlx::query!(
             r#"SELECT
             p.id AS "id!",
             p.user_id AS "user_id!: UserId",
-            COALESCE(u.display_name, u.full_name, u.name, u.email, p.user_id) AS "display_name!",
-            u.email AS "email?: Email",
             p.session_id AS "session_id!: SessionId",
             p.event_type AS "event_type!",
             p.tool_name,
@@ -185,12 +207,10 @@ impl DashboardRepository {
             COALESCE(p.metadata, '{}'::jsonb) AS "metadata!",
             p.created_at AS "created_at!"
         FROM plugin_usage_events p
-        JOIN users u ON u.id = p.user_id
-        WHERE NOT ('anonymous' = ANY(u.roles)) AND u.email NOT LIKE '%@anonymous.local'
+        WHERE p.user_id = ANY($5)
           AND ($1::text IS NULL
                OR p.id ILIKE $1
-               OR u.display_name ILIKE $1
-               OR u.email ILIKE $1
+               OR p.user_id = ANY($6)
                OR p.tool_name ILIKE $1
                OR p.event_type ILIKE $1
                OR p.session_id ILIKE $1)
@@ -201,9 +221,29 @@ impl DashboardRepository {
             event_type,
             limit,
             offset,
+            &ids,
+            &named,
         )
         .fetch_all(&self.pool)
         .await?;
+        let events = rows
+            .into_iter()
+            .map(|r| {
+                let user = people.get(&r.user_id);
+                EventFeedRow {
+                    display_name: user.map_or_else(|| r.user_id.to_string(), display_name),
+                    email: user.and_then(|u| Email::try_new(u.email.clone()).ok()),
+                    id: r.id,
+                    user_id: r.user_id,
+                    session_id: r.session_id,
+                    event_type: r.event_type,
+                    tool_name: r.tool_name,
+                    plugin_id: r.plugin_id,
+                    metadata: r.metadata,
+                    created_at: r.created_at,
+                }
+            })
+            .collect();
 
         Ok(EventsResponse {
             events,

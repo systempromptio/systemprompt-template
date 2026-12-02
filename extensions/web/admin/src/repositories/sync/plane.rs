@@ -150,7 +150,6 @@ pub struct ApplyOutcome {
     pub deleted: usize,
     pub entities_inserted: usize,
     pub entities_updated: usize,
-    pub entities_retired: usize,
 }
 
 #[async_trait]

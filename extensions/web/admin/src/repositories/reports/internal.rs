@@ -4,9 +4,11 @@
 //! figure is microdollars, the unit every price in the system is already
 //! accounted in.
 
-use crate::repositories::ReportsRepository;
 use chrono::{DateTime, Utc};
-use systemprompt_web_shared::error::MarketplaceError;
+use systemprompt::ai::repository::{AiRequestDimension, AiRequestFilter};
+
+use crate::error::AdminError;
+use crate::repositories::ReportsRepository;
 
 /// What we owe one upstream, or spent on one model, for the month.
 #[derive(Debug, Clone)]
@@ -18,87 +20,55 @@ pub struct SupplierMonthCost {
 }
 
 impl ReportsRepository {
-    // Why: The supplier bill, by provider. Rejected requests never reached an
-    // upstream and carry no provider, so they are excluded rather than grouped as
-    // blank.
+    // Why: Rejected requests never reached an upstream and carry no provider or
+    // model, so they are excluded rather than grouped as blank.
+    async fn month_costs(
+        &self,
+        by: AiRequestDimension,
+        from: DateTime<Utc>,
+        to: DateTime<Utc>,
+    ) -> Result<Vec<SupplierMonthCost>, AdminError> {
+        let filter = AiRequestFilter {
+            since: Some(from),
+            until: Some(to),
+            ..AiRequestFilter::default()
+        };
+        let mut rows: Vec<SupplierMonthCost> = self
+            .core
+            .requests
+            .aggregate(&filter, Some(by), None, 100_000)
+            .await?
+            .into_iter()
+            .filter(|g| g.key != "unrouted")
+            .map(|g| SupplierMonthCost {
+                key: g.key,
+                requests: g.requests,
+                tokens: g.input_tokens + g.output_tokens,
+                cost_microdollars: g.cost_microdollars,
+            })
+            .collect();
+        rows.sort_by_key(|r| std::cmp::Reverse(r.cost_microdollars));
+        Ok(rows)
+    }
+
     pub async fn list_provider_month_costs(
         &self,
         from: DateTime<Utc>,
         to: DateTime<Utc>,
-    ) -> Result<Vec<SupplierMonthCost>, MarketplaceError> {
-        let rows = sqlx::query!(
-            r#"
-        SELECT
-            r.provider AS "key!",
-            COUNT(*)::BIGINT AS "requests!",
-            COALESCE(SUM(r.input_tokens + r.output_tokens), 0)::BIGINT AS "tokens!",
-            COALESCE(SUM(r.cost_microdollars), 0)::BIGINT AS "cost!"
-        FROM ai_requests r
-        WHERE r.created_at >= $1 AND r.created_at < $2
-          AND r.provider IS NOT NULL
-        GROUP BY r.provider
-        ORDER BY 4 DESC
-        "#,
-            from,
-            to,
-        )
-        .fetch_all(&self.pool)
-        .await?;
-
-        Ok(rows
-            .into_iter()
-            .map(|r| SupplierMonthCost {
-                key: r.key,
-                requests: r.requests,
-                tokens: r.tokens,
-                cost_microdollars: r.cost,
-            })
-            .collect())
+    ) -> Result<Vec<SupplierMonthCost>, AdminError> {
+        self.month_costs(AiRequestDimension::Provider, from, to)
+            .await
     }
 
     pub async fn list_model_month_costs(
         &self,
         from: DateTime<Utc>,
         to: DateTime<Utc>,
-    ) -> Result<Vec<SupplierMonthCost>, MarketplaceError> {
-        let rows = sqlx::query!(
-            r#"
-        SELECT
-            r.model AS "key!",
-            COUNT(*)::BIGINT AS "requests!",
-            COALESCE(SUM(r.input_tokens + r.output_tokens), 0)::BIGINT AS "tokens!",
-            COALESCE(SUM(r.cost_microdollars), 0)::BIGINT AS "cost!"
-        FROM ai_requests r
-        WHERE r.created_at >= $1 AND r.created_at < $2
-          AND r.model IS NOT NULL
-        GROUP BY r.model
-        ORDER BY 4 DESC
-        LIMIT 20
-        "#,
-            from,
-            to,
-        )
-        .fetch_all(&self.pool)
-        .await?;
-
-        Ok(rows
-            .into_iter()
-            .map(|r| SupplierMonthCost {
-                key: r.key,
-                requests: r.requests,
-                tokens: r.tokens,
-                cost_microdollars: r.cost,
-            })
-            .collect())
+    ) -> Result<Vec<SupplierMonthCost>, AdminError> {
+        let mut rows = self
+            .month_costs(AiRequestDimension::Model, from, to)
+            .await?;
+        rows.truncate(20);
+        Ok(rows)
     }
-}
-
-
-/// Platform cost per month for the trailing `months`, oldest first, so the
-/// trend chart reads left to right.
-#[derive(Debug, Clone, Copy)]
-pub struct PlatformMonthPoint {
-    pub month_start: DateTime<Utc>,
-    pub cost_microdollars: i64,
-    pub requests: i64,
 }

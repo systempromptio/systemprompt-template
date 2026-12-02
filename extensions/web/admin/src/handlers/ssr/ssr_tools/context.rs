@@ -1,9 +1,10 @@
 //! Assembling the page context both lenses hand their template: tiles,
 //! charts, ribbon, breakdown rows, the rows table, sort headers, export.
 
+use crate::handlers::ssr::types::KpiTile;
 use serde::Serialize;
 
-use super::figures::{ToolTileView, charts, tiles};
+use super::figures::{charts, tiles};
 use super::query::{Lens, ToolsQuery};
 use super::ribbon::ribbon;
 use super::rows::{ToolActivityRowView, kind_icon, kind_label, tool_row};
@@ -60,7 +61,7 @@ pub(crate) struct ToolsPageContext {
     pub window_display: String,
     pub widen_href: String,
     pub scope_filter: ScopeFilterView,
-    pub kpis: Vec<ToolTileView>,
+    pub kpis: Vec<KpiTile>,
     pub charts: Vec<SvgLineChartView>,
     pub ribbon: RibbonView,
     pub breakdown_tabs: Vec<TabLinkView>,

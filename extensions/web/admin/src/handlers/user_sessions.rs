@@ -14,12 +14,11 @@ use systemprompt::identifiers::{SessionId, UserId};
 use crate::activity::{ActivityEntity, NewActivity};
 use crate::error::{AdminError, AdminResult};
 use crate::repositories::AdminRepositories;
-use crate::repositories::users::sessions;
 use crate::types::UserContext;
 
 #[derive(Debug, serde::Serialize)]
 pub(crate) struct SessionsListResponse {
-    pub sessions: Vec<sessions::SigninSessionRow>,
+    pub sessions: Vec<systemprompt::users::UserSession>,
 }
 
 #[derive(Debug, serde::Serialize)]

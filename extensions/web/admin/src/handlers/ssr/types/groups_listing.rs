@@ -6,6 +6,7 @@
 //! [`UnattributedRowView`] reproduce the instance total — and that claim is
 //! easier to keep true when the shapes carrying it sit together.
 
+use super::KpiTile;
 use serde::Serialize;
 
 use super::super::list_view::Pagination;
@@ -56,26 +57,13 @@ pub(crate) struct UnattributedRowView {
     pub people: i64,
 }
 
-// Why: One header tile. Named for the page rather than shared, because two
-// other pages already define a `KpiView` of their own and the duplicate-type
-// gate reads names, not shapes.
-#[derive(Debug, Clone, Serialize)]
-pub(crate) struct GroupKpiView {
-    pub label: &'static str,
-    pub value: String,
-    // Why: `note`, not `sub`. `sub` is a registered Handlebars helper, so
-    // `this.sub` in the template resolves to the helper rather than the field
-    // and the supporting line renders as nothing at all.
-    pub note: String,
-    pub tone: &'static str,
-}
 
 // Why: One entry of a link-shaped filter: the time window and the source
 // picker both render as these.
 //
 // It carries `value` as well as a label because the control's machine-readable
 // identity is what the `data-scope-range` and `data-source-filter` hooks bind,
-// and that is what distinguishes it from `FilterChipView`, which carries a
+// and that is what distinguishes it from `TabLinkView`, which carries a
 // count instead.
 #[derive(Debug, Clone, Serialize)]
 pub(crate) struct FilterLinkView {
@@ -109,7 +97,7 @@ pub(crate) struct GroupsPageData {
     pub page: &'static str,
     pub title: &'static str,
     pub breadcrumbs: Vec<BreadcrumbView>,
-    pub kpis: Vec<GroupKpiView>,
+    pub kpis: Vec<KpiTile>,
     pub sort_headers: GroupSortHeaders,
     pub ranges: Vec<FilterLinkView>,
     pub sources: Vec<FilterLinkView>,

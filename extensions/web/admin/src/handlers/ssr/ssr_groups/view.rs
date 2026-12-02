@@ -2,10 +2,11 @@
 
 use super::super::list_view::{PageWindow, Pagination, paginate as build_pagination};
 use super::super::people_view::format_usd;
-use super::super::types::{GroupKpiView, GroupRowView, UnattributedRowView};
+use super::super::types::{GroupRowView, UnattributedRowView};
 use super::UNASSIGNED_GROUP;
 use super::sorting::BASE_URL;
 use crate::handlers::ssr::list_view::DEFAULT_PAGE_SIZE;
+use crate::handlers::ssr::types::KpiTile;
 
 // Why: the KPI row answers the five questions this page exists for before any
 // column is read: how many groups, how many people, what the estate spent,
@@ -15,7 +16,7 @@ pub(super) fn kpis(
     unattributed: &UnattributedRowView,
     unkeyed_people: i64,
     range_label: &str,
-) -> Vec<GroupKpiView> {
+) -> Vec<KpiTile> {
     let real: Vec<&GroupRowView> = rows.iter().filter(|r| !r.is_unassigned).collect();
     let members: i64 = real.iter().map(|r| r.member_count).sum();
     let unassigned = rows
@@ -27,13 +28,14 @@ pub(super) fn kpis(
         rows.iter().map(|r| r.cost_microdollars).sum::<i64>() + unattributed.cost_microdollars;
 
     vec![
-        GroupKpiView {
+        KpiTile {
             label: "Groups",
             value: real.len().to_string(),
             note: format!("{unassigned} in no group"),
             tone: "",
+            ..KpiTile::default()
         },
-        GroupKpiView {
+        KpiTile {
             label: "People in a group",
             value: members.to_string(),
             note: format!(
@@ -41,20 +43,23 @@ pub(super) fn kpis(
                 rows.iter().map(|r| r.active_members_30d).sum::<i64>()
             ),
             tone: "",
+            ..KpiTile::default()
         },
-        GroupKpiView {
+        KpiTile {
             label: "Requests",
             value: requests.to_string(),
             note: format!("last {range_label}"),
             tone: "",
+            ..KpiTile::default()
         },
-        GroupKpiView {
+        KpiTile {
             label: "Cost",
             value: format_usd(cost),
             note: "exclusive attribution".to_owned(),
             tone: "accent",
+            ..KpiTile::default()
         },
-        GroupKpiView {
+        KpiTile {
             label: "Unattributed",
             value: format!("{}%", unattributed.share_pct),
             note: format!("{} requests", unattributed.requests),
@@ -63,8 +68,9 @@ pub(super) fn kpis(
             } else {
                 "ok"
             },
+            ..KpiTile::default()
         },
-        GroupKpiView {
+        KpiTile {
             label: "Missing attribution keys",
             value: unkeyed_people.to_string(),
             note: if unkeyed_people == 0 {
@@ -73,6 +79,7 @@ pub(super) fn kpis(
                 "spend lands unattributed".to_owned()
             },
             tone: if unkeyed_people == 0 { "ok" } else { "warn" },
+            ..KpiTile::default()
         },
     ]
 }

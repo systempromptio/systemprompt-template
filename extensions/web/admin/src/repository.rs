@@ -38,6 +38,15 @@ pub struct CoreRepositories {
     pub jobs: systemprompt::scheduler::JobRepository,
     pub outbox: systemprompt::events::services::durable::OutboxConsumer,
     pub approvals: systemprompt::governance::policy::approval::ApprovalRepository,
+    pub governance: systemprompt::governance::authz::GovernanceDecisionRepository,
+    pub gateway_policies: systemprompt::ai::repository::AiGatewayPolicyRepository,
+    pub quota_buckets: systemprompt::ai::repository::AiQuotaBucketRepository,
+    pub quota_usage: systemprompt::ai::repository::QuotaUsageRepository,
+    pub payloads: systemprompt::ai::repository::AiRequestPayloadRepository,
+    pub artifacts: systemprompt::mcp::repository::McpArtifactRepository,
+    pub artifact_findings: systemprompt::mcp::repository::ArtifactFindingRepository,
+    pub artifact_payloads: systemprompt::mcp::repository::ArtifactPayloadRepository,
+    pub tool_usage: systemprompt::mcp::repository::ToolUsageRepository,
     #[cfg(feature = "agents")]
     pub contexts: systemprompt::agent::repository::ContextRepository,
 }
@@ -73,6 +82,17 @@ impl CoreRepositories {
             approvals: systemprompt::governance::policy::approval::ApprovalRepository::new(
                 pool.clone(),
             ),
+            governance: systemprompt::governance::authz::GovernanceDecisionRepository::from_pool(
+                Arc::clone(&shared),
+            ),
+            gateway_policies: systemprompt::ai::repository::AiGatewayPolicyRepository::new(&db),
+            quota_buckets: systemprompt::ai::repository::AiQuotaBucketRepository::new(&db),
+            quota_usage: systemprompt::ai::repository::QuotaUsageRepository::new(&db),
+            payloads: systemprompt::ai::repository::AiRequestPayloadRepository::new(&db),
+            artifacts: systemprompt::mcp::repository::McpArtifactRepository::new(&db),
+            artifact_findings: systemprompt::mcp::repository::ArtifactFindingRepository::new(&db),
+            artifact_payloads: systemprompt::mcp::repository::ArtifactPayloadRepository::new(&db),
+            tool_usage: systemprompt::mcp::repository::ToolUsageRepository::new(&db),
             #[cfg(feature = "agents")]
             contexts: systemprompt::agent::repository::ContextRepository::new(&db),
         }
@@ -97,6 +117,14 @@ pub enum RepoError {
     Mcp(#[from] systemprompt::mcp::McpDomainError),
     #[error(transparent)]
     Analytics(#[from] systemprompt::analytics::AnalyticsError),
+    #[error(transparent)]
+    Subject(#[from] crate::authz::SubjectError),
+    #[error(transparent)]
+    Managed(#[from] systemprompt::marketplace::managed::ManagedError),
+    #[error("background task failed")]
+    Join(#[from] tokio::task::JoinError),
+    #[error("invalid user status")]
+    InvalidStatus(#[from] systemprompt::models::errors::ParseEnumError),
 }
 
 impl From<RepoError> for crate::error::AdminError {
@@ -104,6 +132,11 @@ impl From<RepoError> for crate::error::AdminError {
         match value {
             RepoError::Database(source) => Self::Database(source),
             RepoError::Core(source) => Self::from(source),
+            RepoError::Managed(source) => Self::from(source),
+            RepoError::InvalidStatus(source) => Self::UnprocessableInput {
+                context: "user status",
+                source: Box::new(source),
+            },
             other => Self::internal(other),
         }
     }
@@ -201,6 +234,19 @@ impl CoreRepositories {
             .find_by_ids(ids)
             .await?
             .into_iter()
+            .map(|u| (u.id.clone(), u))
+            .collect())
+    }
+
+    // Why: the people the console lists: core's non-deleted, non-anonymous users,
+    // less the placeholder accounts anonymous sessions mint.
+    pub async fn people(&self) -> Result<HashMap<UserId, User>, RepoError> {
+        Ok(self
+            .users
+            .list_all()
+            .await?
+            .into_iter()
+            .filter(|u| !u.email.ends_with("@anonymous.local"))
             .map(|u| (u.id.clone(), u))
             .collect())
     }

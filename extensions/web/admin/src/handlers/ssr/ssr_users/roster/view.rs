@@ -3,6 +3,7 @@
 //! Every link on the page is built from the same preserved query string, so
 //! sorting keeps the filter, filtering keeps the sort, and paging keeps both.
 
+use crate::handlers::ssr::types::TabLinkView;
 use std::collections::BTreeMap;
 
 use crate::handlers::ssr::format::relative_time;
@@ -16,39 +17,42 @@ use crate::repositories::users::roster::{RosterFilter, RosterRow, RosterStats};
 use super::super::BASE_URL;
 use super::RosterUrlState;
 use crate::handlers::ssr::entity_urls::context_detail_url;
-use crate::handlers::ssr::types::FilterChipView;
 
 use super::context::{RosterChipView, RosterKpiView, RosterRowView};
 #[cfg(feature = "gateway")]
 use super::context::{RosterSpendKpiView, RosterSpendRowView};
 
-pub(super) fn build_chips(url: &RosterUrlState, totals: &RosterStats) -> Vec<FilterChipView> {
+pub(super) fn build_chips(url: &RosterUrlState, totals: &RosterStats) -> Vec<TabLinkView> {
     let prefix = url.link_prefix(&["filter", "page"]);
     let active = url.filter;
     vec![
-        FilterChipView {
+        TabLinkView {
             label: "All",
             href: format!("{prefix}filter="),
             is_active: active == RosterFilter::None,
-            count: totals.total,
+            count: Some(totals.total),
+            ..TabLinkView::default()
         },
-        FilterChipView {
+        TabLinkView {
             label: "Unassigned",
             href: format!("{prefix}filter=unassigned"),
             is_active: active == RosterFilter::Unassigned,
-            count: totals.unassigned,
+            count: Some(totals.unassigned),
+            ..TabLinkView::default()
         },
-        FilterChipView {
+        TabLinkView {
             label: "No role",
             href: format!("{prefix}filter=no-role"),
             is_active: active == RosterFilter::NoRole,
-            count: totals.no_role,
+            count: Some(totals.no_role),
+            ..TabLinkView::default()
         },
-        FilterChipView {
+        TabLinkView {
             label: "Inactive 30d",
             href: format!("{prefix}filter=inactive-30d"),
             is_active: active == RosterFilter::Inactive30d,
-            count: totals.inactive_30d,
+            count: Some(totals.inactive_30d),
+            ..TabLinkView::default()
         },
     ]
 }

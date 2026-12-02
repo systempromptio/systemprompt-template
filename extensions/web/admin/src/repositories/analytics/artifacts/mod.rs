@@ -1,28 +1,17 @@
 //! One artifact, read for `/admin/artifacts/{artifact_id}` and its preview.
 //!
 //! The list pages read `repositories::analysis::tools` (the `tool_activity`
-//! view); this module reads the one row `mcp_artifacts` holds for an
-//! artifact with its stored body, the execution and ledger rows of the same
-//! call, the one artifact rule's verdict on it, the scanner findings and the
-//! governance decision keyed to the call.
+//! view); this module reads the artifact through core's MCP repositories with
+//! its stored body, execution and scanner findings, the ledger row and artifact
+//! verdict from `tool_activity`, and the governance decision keyed to the call.
 
-use crate::repositories::AnalyticsRepository;
 use chrono::{DateTime, Utc};
-use sqlx::types::Json;
+use systemprompt::governance::authz::{DecisionFilter, DecisionRow};
 use systemprompt::identifiers::{ArtifactId, ContextId, McpExecutionId, SessionId, UserId};
+pub use systemprompt::mcp::repository::ArtifactFindingRecord as ArtifactFindingRow;
+use systemprompt::mcp::repository::McpArtifactRecord;
 
-/// One scanner finding raised when the artifact was ingested.
-#[derive(Debug, Clone)]
-pub struct ArtifactFindingRow {
-    pub phase: String,
-    pub severity: String,
-    pub category: String,
-    pub scanner: String,
-    pub path: Option<String>,
-    pub excerpt: Option<String>,
-    pub redacted: bool,
-    pub created_at: DateTime<Utc>,
-}
+use crate::repositories::{AnalyticsRepository, RepoError};
 
 /// The artifact row with everything the detail page shows beside it.
 #[derive(Debug, Clone)]
@@ -66,106 +55,116 @@ pub struct ArtifactDetail {
     pub findings: Vec<ArtifactFindingRow>,
 }
 
-// Why: the statement's own row; `body` arrives as `Json` and is unwrapped
-// into the detail so callers see one plain struct.
-struct DetailRecord {
-    artifact_id: ArtifactId,
-    mcp_execution_id: McpExecutionId,
-    ai_tool_call_id: Option<String>,
-    request_id: Option<String>,
-    user_id: Option<UserId>,
-    user_label: Option<String>,
-    session_id: Option<SessionId>,
-    context_id: Option<ContextId>,
-    trace_id: Option<String>,
-    tool_name: Option<String>,
-    server_name: String,
-    artifact_type: String,
-    artifact_title: Option<String>,
-    source: String,
-    last_seen_source: Option<String>,
-    correlation: Option<String>,
-    client_kind: Option<String>,
-    is_structured: bool,
-    has_ui_resource: bool,
-    is_error: bool,
-    payload_bytes: Option<i32>,
-    payload_sha256: Option<String>,
-    secret_redactions: i32,
-    // JSON: the stored artifact body as the driver hands it over.
-    body: Option<Json<serde_json::Value>>,
-    execution_status: Option<String>,
-    execution_time_ms: Option<i32>,
-    error_message: Option<String>,
-    intended_at: Option<DateTime<Utc>>,
-    artifact_kind: Option<String>,
-    input_summary: Option<String>,
-    is_builtin: bool,
-    governance_decision_id: Option<String>,
-    governance_decision: Option<String>,
-    skill: Option<String>,
-    created_at: DateTime<Utc>,
-}
-
 impl AnalyticsRepository {
+    // Why: the latest decision keyed to the artifact's tool call, read from the
+    // decisions of its session and trace.
+    async fn call_decision(&self, a: &McpArtifactRecord) -> Result<Option<DecisionRow>, RepoError> {
+        let (Some(call_id), Some(session)) = (&a.ai_tool_call_id, &a.session_id) else {
+            return Ok(None);
+        };
+        let mut sessions = vec![session.clone()];
+        sessions.extend(a.trace_id.as_ref().map(|t| SessionId::new(t.as_str())));
+        let in_call = DecisionFilter {
+            session_ids: Some(sessions),
+            ..DecisionFilter::default()
+        };
+        Ok(self
+            .core
+            .decisions
+            .list(&in_call, 1_000, 0)
+            .await?
+            .into_iter()
+            .find(|d| {
+                d.tool_use_id
+                    .as_ref()
+                    .is_some_and(|t| t.as_str() == call_id.as_str())
+            }))
+    }
+
+    #[expect(clippy::too_many_lines, reason = "one artifact assembled from five core reads and the tool ledger")]
     pub async fn find_artifact(
         &self,
         artifact_id: &ArtifactId,
-    ) -> Result<Option<ArtifactDetail>, sqlx::Error> {
-        let Some(r) = sqlx::query_file_as!(
-            DetailRecord,
-            "src/repositories/analytics/artifacts/detail.sql",
-            artifact_id.as_str()
-        )
-        .fetch_optional(&self.pool)
-        .await?
-        else {
+    ) -> Result<Option<ArtifactDetail>, RepoError> {
+        let Some(a) = self.core.artifacts.find_visible(artifact_id, None).await? else {
             return Ok(None);
         };
-        let findings = sqlx::query_as!(
-            ArtifactFindingRow,
-            r#"SELECT phase, severity, category, scanner, path, excerpt, redacted, created_at
-           FROM mcp_artifact_findings WHERE artifact_id = $1 ORDER BY created_at"#,
-            artifact_id.as_str()
+        let call = sqlx::query!(
+            r#"SELECT t.request_id, t.correlation, t.client_kind, t.intended_at, t.artifact_kind,
+                  t.input_summary, COALESCE(t.is_builtin, false) AS "is_builtin!",
+                  (SELECT s.skill FROM analysis_skill_events s
+                    WHERE s.user_id = $2 AND s.session_id = COALESCE(t.execution_trace_id, $3)
+                      AND s.invoked_at <= $4
+                    ORDER BY s.invoked_at DESC LIMIT 1) AS skill
+             FROM tool_activity t WHERE t.artifact_id = $1 LIMIT 1"#,
+            artifact_id.as_str(),
+            a.user_id.as_ref().map(UserId::as_str),
+            a.session_id.as_ref().map(SessionId::as_str),
+            a.created_at,
         )
-        .fetch_all(&self.pool)
+        .fetch_optional(&self.pool)
         .await?;
+        let execution = self.core.tool_usage.find_by_id(&a.mcp_execution_id).await?;
+        let body = match a.payload_sha256.as_deref() {
+            Some(sha) => self
+                .core
+                .artifact_payloads
+                .find_payload(sha)
+                .await?
+                .map(|p| p.body),
+            None => None,
+        };
+        let user_label = match &a.user_id {
+            Some(id) => self
+                .core
+                .display_names(std::slice::from_ref(id))
+                .await?
+                .remove(id),
+            None => None,
+        };
+        let decision = self.call_decision(&a).await?;
+        let findings = self
+            .core
+            .artifact_findings
+            .list_for_artifact(artifact_id)
+            .await?;
+        let call = call.as_ref();
         Ok(Some(ArtifactDetail {
-            artifact_id: r.artifact_id,
-            mcp_execution_id: r.mcp_execution_id,
-            ai_tool_call_id: r.ai_tool_call_id,
-            request_id: r.request_id,
-            user_id: r.user_id,
-            user_label: r.user_label,
-            session_id: r.session_id,
-            context_id: r.context_id,
-            trace_id: r.trace_id,
-            tool_name: r.tool_name,
-            server_name: r.server_name,
-            artifact_type: r.artifact_type,
-            artifact_title: r.artifact_title,
-            source: r.source,
-            last_seen_source: r.last_seen_source,
-            correlation: r.correlation,
-            client_kind: r.client_kind,
-            is_structured: r.is_structured,
-            has_ui_resource: r.has_ui_resource,
-            is_error: r.is_error,
-            payload_bytes: r.payload_bytes,
-            payload_sha256: r.payload_sha256,
-            secret_redactions: r.secret_redactions,
-            body: r.body.map(|b| b.0),
-            execution_status: r.execution_status,
-            execution_time_ms: r.execution_time_ms,
-            error_message: r.error_message,
-            intended_at: r.intended_at,
-            artifact_kind: r.artifact_kind,
-            input_summary: r.input_summary,
-            is_builtin: r.is_builtin,
-            governance_decision_id: r.governance_decision_id,
-            governance_decision: r.governance_decision,
-            skill: r.skill,
-            created_at: r.created_at,
+            artifact_id: a.artifact_id,
+            mcp_execution_id: a.mcp_execution_id,
+            ai_tool_call_id: a.ai_tool_call_id.map(|c| c.to_string()),
+            request_id: call.and_then(|c| c.request_id.clone()),
+            user_id: a.user_id,
+            user_label,
+            session_id: a.session_id,
+            context_id: a.context_id,
+            trace_id: a.trace_id.map(|t| t.to_string()),
+            tool_name: a.tool_name.map(|t| t.to_string()),
+            server_name: a.server_name.to_string(),
+            artifact_type: a.artifact_type,
+            artifact_title: a.title,
+            source: a.source,
+            last_seen_source: a.last_seen_source,
+            correlation: call.and_then(|c| c.correlation.clone()),
+            client_kind: call.and_then(|c| c.client_kind.clone()),
+            is_structured: a.is_structured,
+            has_ui_resource: a.has_ui_resource,
+            is_error: a.is_error,
+            payload_bytes: a.payload_bytes,
+            payload_sha256: a.payload_sha256,
+            secret_redactions: a.secret_redactions,
+            body,
+            execution_status: execution.as_ref().map(|x| x.status.as_str().to_owned()),
+            execution_time_ms: execution.as_ref().and_then(|x| x.execution_time_ms),
+            error_message: execution.and_then(|x| x.error_message),
+            intended_at: call.and_then(|c| c.intended_at),
+            artifact_kind: call.and_then(|c| c.artifact_kind.clone()),
+            input_summary: call.and_then(|c| c.input_summary.clone()),
+            is_builtin: call.is_some_and(|c| c.is_builtin),
+            governance_decision_id: decision.as_ref().map(|d| d.id.to_string()),
+            governance_decision: decision.map(|d| d.decision.as_str().to_owned()),
+            skill: call.and_then(|c| c.skill.clone()),
+            created_at: a.created_at,
             findings,
         }))
     }

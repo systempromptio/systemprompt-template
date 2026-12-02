@@ -11,7 +11,7 @@ use systemprompt::governance::authz::SubjectAttributeProvider;
 use systemprompt_web_admin::authz::group::GroupAttributeProvider;
 
 
-use systemprompt_web_shared::GroupId;
+use systemprompt_web_admin::ids::GroupId;
 
 use template_test_common::TempDb;
 use template_test_common::seed::{

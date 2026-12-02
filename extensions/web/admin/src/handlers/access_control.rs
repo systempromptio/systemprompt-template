@@ -113,12 +113,14 @@ pub(crate) fn require_band_justification(
                 .as_deref()
                 .is_none_or(|j| j.trim().is_empty())
     });
-    missing.map_or(Ok(()), |rule| {
-        Err(AdminError::BadRequest(format!(
-            "a reason (justification) is required for the {} rule on '{}'",
-            rule.rule_type, rule.rule_value
-        )))
-    })
+    let Some(rule) = missing else {
+        return Ok(());
+    };
+    let message = format!(
+        "a reason (justification) is required for the {} rule on '{}'",
+        rule.rule_type, rule.rule_value
+    );
+    Err(AdminError::BadRequest(message))
 }
 
 fn editable_entity_kind(entity_type: &str) -> AdminResult<EntityKind> {

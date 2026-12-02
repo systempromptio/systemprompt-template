@@ -1,0 +1,52 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT cr.id AS \"id!\", cr.effective_kind AS \"effective_kind!\",\n                  cr.gateway_conversation_id AS \"gateway_conversation_id?: GatewayConversationId\"\n             FROM conversation_requests cr\n            WHERE cr.context_id = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "conversation_requests",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "effective_kind!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "conversation_requests",
+            "name": "effective_kind"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "gateway_conversation_id?: GatewayConversationId",
+        "type_info": "Varchar",
+        "origin": {
+          "Table": {
+            "table": "conversation_requests",
+            "name": "gateway_conversation_id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text"
+      ]
+    },
+    "nullable": [
+      true,
+      true,
+      true
+    ]
+  },
+  "hash": "254c1bd4e150f214065f87c7ab5168146039a5a2047c1b726a676a79805db73f"
+}

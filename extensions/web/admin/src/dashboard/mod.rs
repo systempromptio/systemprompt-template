@@ -7,13 +7,16 @@
 //! this build leaves out refuses boot, naming the console feature (and so the
 //! flavour) that would compile it.
 
+mod config;
 mod registry;
 
 use std::path::Path;
 
 use serde::Serialize;
-use systemprompt_web_shared::config_loader::{ConfigError, dashboard_config};
-use systemprompt_web_shared::dashboard::DashboardConfig;
+use systemprompt_web_shared::config_loader::ConfigError;
+
+pub use config::DashboardConfig;
+use config::dashboard_config;
 use thiserror::Error;
 
 use registry::NavItemDef;

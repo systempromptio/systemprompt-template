@@ -123,8 +123,6 @@ async fn insert_gateway_acl_decision_writes_one_auditable_row() {
             user_id: &user,
             session_id: "sess-1",
             model: "claude-opus-4-5-20251101",
-            agent_scope: "gateway",
-            decision: "deny",
             reason: "route not granted",
             evaluated_rules: &rules,
         })
@@ -167,8 +165,6 @@ async fn insert_gateway_acl_decision_rejects_a_duplicate_id() {
         user_id: &user,
         session_id: "sess-1",
         model: "m",
-        agent_scope: "gateway",
-        decision: "deny",
         reason: "r",
         evaluated_rules: &rules,
     };

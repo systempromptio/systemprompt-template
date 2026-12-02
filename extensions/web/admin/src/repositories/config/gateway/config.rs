@@ -3,8 +3,8 @@
 
 use std::path::Path;
 
+use crate::error::AdminError;
 use serde_yaml::Value;
-use systemprompt_web_shared::error::MarketplaceError;
 
 use crate::types::{GatewayConfigView, UpdateGatewaySettingsRequest};
 
@@ -18,13 +18,13 @@ const DEFAULT_INFERENCE_PATH_PREFIX: &str = "/v1";
 // comments and adding fields nobody typed. Ids missing from the file are
 // synthesized in memory by `route_from_yaml`, deterministically, which is all
 // the callers ever needed.
-pub fn get_gateway_config(gateway_path: &Path) -> Result<GatewayConfigView, MarketplaceError> {
+pub fn get_gateway_config(gateway_path: &Path) -> Result<GatewayConfigView, AdminError> {
     let doc = read_gateway_file(gateway_path)?;
     // Why: an absent catalog is an error, never an empty list. Every surface
     // built on this view reports routes it found; a silent zero would read as
     // a deployment with no gateway rather than a file the editor cannot see.
     let gateway = doc.get("gateway").ok_or_else(|| {
-        MarketplaceError::Internal(format!(
+        AdminError::internal(format!(
             "{} has no `gateway:` block",
             gateway_path.display()
         ))
@@ -62,7 +62,7 @@ pub fn get_gateway_config(gateway_path: &Path) -> Result<GatewayConfigView, Mark
 pub fn update_gateway_settings(
     gateway_path: &Path,
     req: &UpdateGatewaySettingsRequest,
-) -> Result<GatewayConfigView, MarketplaceError> {
+) -> Result<GatewayConfigView, AdminError> {
     let mut doc = read_gateway_file(gateway_path)?;
     {
         let gw = ensure_gateway_mut(&mut doc)?;
@@ -74,7 +74,7 @@ pub fn update_gateway_settings(
         }
         if let Some(prefix) = &req.inference_path_prefix {
             if !prefix.starts_with('/') {
-                return Err(MarketplaceError::BadRequest(
+                return Err(AdminError::BadRequest(
                     "inference_path_prefix must start with '/'".into(),
                 ));
             }

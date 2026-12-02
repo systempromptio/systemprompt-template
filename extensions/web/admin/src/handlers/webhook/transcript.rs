@@ -37,7 +37,7 @@ pub(crate) async fn track_transcript_event(
         .as_ref()
         .ok_or_else(|| AdminError::BadRequest("session_id is required".to_owned()))?;
     crate::types::webhook::validate_session_key(session_id.as_str())
-        .map_err(AdminError::BadRequest)?;
+        .map_err(|e| AdminError::invalid("session_id", e))?;
     if !payload.transcript.is_array() {
         return Err(AdminError::BadRequest(
             "transcript must be an array".to_owned(),

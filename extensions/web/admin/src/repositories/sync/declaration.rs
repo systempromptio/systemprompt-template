@@ -32,3 +32,21 @@ pub fn read_or_text(
         },
     }
 }
+
+/// Why a plane's declaration text could not be read.
+#[derive(Debug, thiserror::Error)]
+pub enum DeclarationError {
+    #[error("the declaration is not valid YAML")]
+    Yaml(#[from] serde_yaml::Error),
+    #[cfg(feature = "gateway")]
+    #[error(transparent)]
+    Policy(#[from] systemprompt::gateway::GatewayPolicyError),
+    #[error(transparent)]
+    Governance(#[from] systemprompt::governance::policy::GovernanceConfigError),
+    #[error("{0} is not a mapping")]
+    NotMapping(&'static str),
+    #[error("{list}[{index}] lacks model_pattern or provider")]
+    Incomplete { list: &'static str, index: usize },
+    #[error("{list} repeats id `{id}`")]
+    Repeated { list: &'static str, id: String },
+}

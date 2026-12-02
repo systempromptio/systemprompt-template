@@ -5,7 +5,7 @@
 
 use serde::Serialize;
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Default, Serialize)]
 pub(crate) struct TabLinkView {
     pub slug: &'static str,
     pub label: &'static str,

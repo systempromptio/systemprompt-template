@@ -1,4 +1,5 @@
-//! Aggregated `ai_requests` statistics for the Inference Requests page.
+//! Aggregated request statistics for the Inference Requests page, read
+//! through core's request and decision analytics.
 //!
 //! Three helpers:
 //! - [`get_request_stats`] — overall KPI strip (rate / latency percentiles /
@@ -7,6 +8,9 @@
 //! - [`list_request_timeseries`] — 24-bucket traffic / error / cost series.
 
 use serde::Serialize;
+use systemprompt::ai::repository::AiRequestDimension;
+use systemprompt::governance::authz::{DecisionDimension, DecisionFilter, DecisionTag};
+use systemprompt::identifiers::SessionId;
 
 use super::request_filter;
 use crate::repositories::scope::SubjectScope;
@@ -35,73 +39,69 @@ impl AnalyticsRepository {
         &self,
         range: TimeRange,
         scope: &SubjectScope,
-    ) -> Result<RequestStats, sqlx::Error> {
-        let row = sqlx::query!(
-            r#"WITH
-            requests AS (
-                SELECT id, status, latency_ms, cost_microdollars, session_id, created_at
-                FROM ai_requests
-                WHERE created_at >= $1 AND created_at < $2
-             AND ($3::TEXT[] IS NULL OR ai_requests.user_id = ANY($3))
-            ),
-            with_deny AS (
-                SELECT DISTINCT r.session_id
-                FROM requests r
-                JOIN governance_decisions g
-                  ON g.session_id = r.session_id
-                 AND g.decision = 'deny'
-                WHERE r.session_id IS NOT NULL
+    ) -> Result<RequestStats, RepoError> {
+        let filter = request_filter(range, scope);
+        let totals = self.core.requests.totals(&filter).await?;
+        let sessions: Vec<SessionId> = self
+            .core
+            .requests
+            .aggregate(
+                &filter,
+                Some(AiRequestDimension::Session),
+                None,
+                ALL_SESSIONS,
             )
-        SELECT
-            COUNT(*)::bigint AS "total!",
-            COUNT(*) FILTER (WHERE status NOT IN ('completed', 'pending', 'streaming'))::bigint
-                AS "error_count!",
-            COALESCE(percentile_cont(0.50) WITHIN GROUP (ORDER BY latency_ms), 0)::float8
-                AS "p50!",
-            COALESCE(percentile_cont(0.95) WITHIN GROUP (ORDER BY latency_ms), 0)::float8
-                AS "p95!",
-            COALESCE(percentile_cont(0.99) WITHIN GROUP (ORDER BY latency_ms), 0)::float8
-                AS "p99!",
-            COALESCE(SUM(cost_microdollars), 0)::bigint AS "total_cost!",
-            (SELECT COUNT(*) FROM with_deny)::bigint AS "denied_sessions!",
-            COUNT(DISTINCT session_id) FILTER (WHERE session_id IS NOT NULL)::bigint
-                AS "distinct_sessions!"
-        FROM requests"#,
-            range.from,
-            range.to,
-            scope.as_sql(),
-        )
-        .fetch_one(&self.pool)
-        .await?;
+            .await?
+            .into_iter()
+            .filter(|g| !g.key.is_empty())
+            .map(|g| SessionId::new(g.key))
+            .collect();
+        let denied_sessions = if sessions.is_empty() {
+            0
+        } else {
+            let denied = DecisionFilter {
+                session_ids: Some(sessions),
+                decisions: Some(vec![DecisionTag::Deny]),
+                ..DecisionFilter::default()
+            };
+            i64::try_from(
+                self.core
+                    .decisions
+                    .aggregate(
+                        &denied,
+                        Some(DecisionDimension::Session),
+                        None,
+                        ALL_SESSIONS,
+                    )
+                    .await?
+                    .len(),
+            )
+            .unwrap_or(i64::MAX)
+        };
 
         let elapsed_minutes = (range.to - range.from).num_seconds() as f64 / 60.0;
-        let requests_per_minute = if elapsed_minutes > 0.0 {
-            row.total as f64 / elapsed_minutes
-        } else {
-            0.0
+        let ratio = |part: i64, whole: i64| {
+            if whole > 0 {
+                part as f64 / whole as f64
+            } else {
+                0.0
+            }
         };
-        let error_rate = if row.total > 0 {
-            row.error_count as f64 / row.total as f64
-        } else {
-            0.0
-        };
-        let denied_session_rate = if row.distinct_sessions > 0 {
-            row.denied_sessions as f64 / row.distinct_sessions as f64
-        } else {
-            0.0
-        };
-
         Ok(RequestStats {
-            total: row.total,
-            error_count: row.error_count,
-            requests_per_minute,
-            p50_latency_ms: row.p50,
-            p95_latency_ms: row.p95,
-            p99_latency_ms: row.p99,
-            total_cost_microdollars: row.total_cost,
-            error_rate,
-            denied_session_count: row.denied_sessions,
-            denied_session_rate,
+            total: totals.requests,
+            error_count: totals.errors,
+            requests_per_minute: if elapsed_minutes > 0.0 {
+                totals.requests as f64 / elapsed_minutes
+            } else {
+                0.0
+            },
+            p50_latency_ms: totals.p50_latency_ms.unwrap_or(0.0),
+            p95_latency_ms: totals.p95_latency_ms.unwrap_or(0.0),
+            p99_latency_ms: totals.p99_latency_ms.unwrap_or(0.0),
+            total_cost_microdollars: totals.cost_microdollars,
+            error_rate: ratio(totals.errors, totals.requests),
+            denied_session_count: denied_sessions,
+            denied_session_rate: ratio(denied_sessions, totals.distinct_sessions),
         })
     }
 
@@ -144,73 +144,20 @@ impl AnalyticsRepository {
         &self,
         range: TimeRange,
         scope: &SubjectScope,
-    ) -> Result<Vec<TimeBucket>, sqlx::Error> {
-        let rows = sqlx::query!(
-            r#"WITH params AS (
-            SELECT $1::timestamptz AS lo,
-                   $2::timestamptz AS hi,
-                   $3::int          AS n
-          ),
-          edges AS (
-            SELECT generate_series(0, (SELECT n FROM params))::int AS i,
-                   (SELECT lo FROM params)
-                   + (((SELECT hi FROM params) - (SELECT lo FROM params))
-                      * generate_series(0, (SELECT n FROM params))::float8
-                      / (SELECT n FROM params)::float8) AS edge_ts
-          ),
-          bucketed AS (
-            SELECT
-              GREATEST(LEAST(
-                width_bucket(
-                  EXTRACT(EPOCH FROM created_at)::float8,
-                  EXTRACT(EPOCH FROM (SELECT lo FROM params))::float8,
-                  EXTRACT(EPOCH FROM (SELECT hi FROM params))::float8,
-                  (SELECT n FROM params)
-                ),
-                (SELECT n FROM params)), 1)::int AS bucket_index,
-              status,
-              cost_microdollars
-            FROM ai_requests
-            WHERE created_at >= (SELECT lo FROM params)
-              AND created_at <  (SELECT hi FROM params)
-              AND ($4::TEXT[] IS NULL OR ai_requests.user_id = ANY($4))
-          ),
-          summed AS (
-            SELECT
-              bucket_index,
-              COUNT(*)::bigint AS requests,
-              COUNT(*) FILTER (WHERE status NOT IN ('completed', 'pending', 'streaming'))::bigint
-                AS errors,
-              SUM(cost_microdollars)::bigint AS cost
-            FROM bucketed
-            GROUP BY bucket_index
-          )
-        SELECT
-          e.i AS "bucket_index!",
-          e.edge_ts AS "bucket_start!",
-          COALESCE(s.requests, 0)::bigint AS "requests!",
-          COALESCE(s.errors, 0)::bigint AS "errors!",
-          COALESCE(s.cost, 0)::bigint AS "cost!"
-        FROM edges e
-        LEFT JOIN summed s ON s.bucket_index = e.i + 1
-        WHERE e.i < (SELECT n FROM params)
-        ORDER BY e.i"#,
-            range.from,
-            range.to,
-            TIME_BUCKETS,
-            scope.as_sql(),
-        )
-        .fetch_all(&self.pool)
-        .await?;
-
-        Ok(rows
+    ) -> Result<Vec<TimeBucket>, RepoError> {
+        Ok(self
+            .core
+            .requests
+            .split_series(&request_filter(range, scope), TIME_BUCKETS)
+            .await?
             .into_iter()
-            .map(|r| TimeBucket {
-                bucket_index: r.bucket_index,
-                bucket_start: r.bucket_start,
-                requests: r.requests,
-                errors: r.errors,
-                cost_microdollars: r.cost,
+            .zip(0..)
+            .map(|(p, bucket_index)| TimeBucket {
+                bucket_index,
+                bucket_start: p.bucket_start,
+                requests: p.requests,
+                errors: p.errors,
+                cost_microdollars: p.cost_microdollars,
             })
             .collect())
     }
@@ -222,7 +169,6 @@ pub struct LatencyBucket {
     pub upper_bound_ms: Option<f64>,
     pub count: i64,
 }
-
 
 fn format_ms(v: f64) -> String {
     if v >= 1000.0 {
@@ -242,6 +188,7 @@ pub struct TimeBucket {
 }
 
 const TIME_BUCKETS: i32 = 24;
+const ALL_SESSIONS: i64 = 100_000;
 
 impl AnalyticsRepository {
     #[cfg(feature = "gateway")]

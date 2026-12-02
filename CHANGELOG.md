@@ -536,6 +536,23 @@ Conventions (strict — hold every entry to them):
   `mobile-rust-targets` do what they say. No workflow runs the emulator.
 
 ### Changed
+- The admin console reads and writes every core-owned table through core's
+  repositories (request, decision, tool-execution, approval, gateway-policy,
+  quota, context, marketplace, MCP artifact and access-control analytics);
+  no admin statement or `query_file!` file names a core table any more, and
+  `scripts/lint-table-ownership.sh` now also reads the `.sql` files a
+  `query_file!` loads and the views in `extensions/web/schema/*.sql`. Two
+  figures follow core's definitions: a request **error** is `failed` or
+  `rejected` (tiles that counted only `failed`, or excluded `streaming`,
+  shift slightly), and a session filter matches `session_id` **or**
+  `client_session_id` (trace spans and session pages now include requests
+  logged under the client's session id). The approvals tile counts
+  `allowed_for_session` as approved, the sign-in sessions list shows the
+  newest 100, the after-the-fact gateway-ACL decision is recorded as the
+  `gateway_acl_detector` job with no agent scope, and an overwrite of
+  `rules.yaml` no longer retires the catalog row of an entity the file
+  dropped (its rules are still deleted). Creating a user with an unknown
+  `status` is now refused (422) instead of silently becoming active.
 - Deleting a user, by an admin (`DELETE /api/public/admin/users/{id}`) or
   by the person from Settings, goes through core's user store: the account is
   soft-deleted (status `deleted`, `archived_at` set) and its sessions, API

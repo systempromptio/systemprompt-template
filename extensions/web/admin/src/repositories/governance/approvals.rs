@@ -16,7 +16,9 @@ use chrono::{DateTime, Utc};
 // change what was authorised.
 use crate::repositories::{GovernanceRepository, RepoError};
 use serde_json::Value;
-use systemprompt::governance::policy::approval::{ApprovalRequest, ApprovalStatus};
+use systemprompt::governance::policy::approval::{
+    ApprovalListFilter, ApprovalRequest, ApprovalStatus,
+};
 use systemprompt::identifiers::{CallId, SessionId, UserId};
 
 impl From<ApprovalRequest> for ApprovalRow {
@@ -96,46 +98,20 @@ impl GovernanceRepository {
         status: Option<&str>,
         limit: i64,
         offset: i64,
-    ) -> Result<(Vec<ApprovalRow>, i64), sqlx::Error> {
-        let rows = sqlx::query_as!(
-        ApprovalRow,
-        r#"SELECT a.call_id AS "call_id: CallId", a.tool_name, a.server_name, a.arguments, a.args_digest,
-                  a.requested_by AS "requested_by!: UserId",
-                  a.session_id AS "session_id: SessionId", a.trace_id,
-                  a.rule, a.status, a.approver_id, a.approver_username, a.decided_at,
-                  a.decision_note, a.expires_at, a.created_at
-           FROM approval_requests a
-           WHERE ($1::TEXT IS NULL
-                  OR ($1 = 'pending' AND a.status = 'pending' AND a.expires_at > NOW())
-                  OR ($1 = 'expired'
-                      AND (a.status = 'expired'
-                           OR (a.status = 'pending' AND a.expires_at <= NOW())))
-                  OR ($1 NOT IN ('pending', 'expired') AND a.status = $1))
-           ORDER BY (a.status = 'pending' AND a.expires_at > NOW()) DESC,
-                    a.created_at DESC
-           LIMIT $2 OFFSET $3"#,
-        status,
-        limit,
-        offset,
-    )
-    .fetch_all(&self.pool)
-    .await?;
-
-        let total = sqlx::query_scalar!(
-            r#"SELECT COUNT(*)::BIGINT AS "n!"
-           FROM approval_requests a
-           WHERE ($1::TEXT IS NULL
-                  OR ($1 = 'pending' AND a.status = 'pending' AND a.expires_at > NOW())
-                  OR ($1 = 'expired'
-                      AND (a.status = 'expired'
-                           OR (a.status = 'pending' AND a.expires_at <= NOW())))
-                  OR ($1 NOT IN ('pending', 'expired') AND a.status = $1))"#,
-            status,
-        )
-        .fetch_one(&self.pool)
-        .await?;
-
-        Ok((rows, total))
+    ) -> Result<(Vec<ApprovalRow>, i64), RepoError> {
+        let filter = match status {
+            None => ApprovalListFilter::All,
+            Some("pending") => ApprovalListFilter::Live,
+            Some("expired") => ApprovalListFilter::Lapsed,
+            Some("approved") => ApprovalListFilter::Status(ApprovalStatus::Approved),
+            Some("allowed_for_session") => {
+                ApprovalListFilter::Status(ApprovalStatus::AllowedForSession)
+            },
+            Some("denied") => ApprovalListFilter::Status(ApprovalStatus::Denied),
+            Some(_) => return Ok((Vec::new(), 0)),
+        };
+        let (rows, total) = self.core.approvals.list(filter, limit, offset).await?;
+        Ok((rows.into_iter().map(ApprovalRow::from).collect(), total))
     }
 
     pub async fn find_approval(&self, call_id: &CallId) -> Result<Option<ApprovalRow>, RepoError> {
@@ -147,25 +123,17 @@ impl GovernanceRepository {
             .map(ApprovalRow::from))
     }
 
-    pub async fn get_approval_stats(&self) -> Result<ApprovalStats, sqlx::Error> {
-        sqlx::query_as!(
-            ApprovalStats,
-            r#"SELECT
-             COUNT(*) FILTER (WHERE status = 'pending' AND expires_at > NOW())::BIGINT
-               AS "pending!",
-             COUNT(*) FILTER (WHERE status = 'approved')::BIGINT AS "approved!",
-             COUNT(*) FILTER (WHERE status = 'denied')::BIGINT AS "denied!",
-             COUNT(*) FILTER (WHERE status = 'expired'
-                              OR (status = 'pending' AND expires_at <= NOW()))::BIGINT
-               AS "expired!",
-             COALESCE(
-               EXTRACT(EPOCH FROM (NOW() - MIN(created_at)
-                 FILTER (WHERE status = 'pending' AND expires_at > NOW()))) / 60,
-               0)::BIGINT AS "oldest_pending_minutes!"
-           FROM approval_requests"#,
-        )
-        .fetch_one(&self.pool)
-        .await
+    pub async fn get_approval_stats(&self) -> Result<ApprovalStats, RepoError> {
+        let stats = self.core.approvals.stats().await?;
+        Ok(ApprovalStats {
+            pending: stats.pending,
+            approved: stats.approved,
+            denied: stats.denied,
+            expired: stats.expired,
+            oldest_pending_minutes: stats
+                .oldest_pending_at
+                .map_or(0, |at| (Utc::now() - at).num_minutes()),
+        })
     }
 
     pub async fn update_approval_decision(
@@ -194,7 +162,6 @@ impl GovernanceRepository {
         Ok(u64::from(resolved.is_some()))
     }
 }
-
 
 // Why: the `status = 'pending'` predicate is the concurrency control. Two
 // approvers looking at the same queue is the normal case, and the second write

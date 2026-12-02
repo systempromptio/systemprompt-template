@@ -1,7 +1,7 @@
 //! AD group → project mappings, reconciled by source the way group mappings
 //! are: the YAML loader owns `yaml` rows, the dashboard owns the rest.
 
-use systemprompt_web_shared::ProjectId;
+use crate::ids::ProjectId;
 
 use crate::error::{AdminError, AdminResult};
 use crate::repositories::ProjectsRepository;

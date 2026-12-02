@@ -10,7 +10,7 @@ use serde::Serialize;
 
 use super::groups_drift::{MappingRow, MemberSetRow};
 use crate::repositories::SyncRepository;
-use crate::repositories::config::groups_yaml_types::GroupsDoc;
+use crate::repositories::config::groups_yaml_types::{GroupsDoc, MemberSetError};
 
 impl SyncRepository {
     pub async fn list_member_sets(&self) -> Result<Vec<MemberSetRow>, sqlx::Error> {
@@ -172,11 +172,20 @@ pub fn render_groups_export(sets: &[MemberSetRow], mappings: &[MappingRow]) -> S
 
 // Why: The loader's own parse of a file body, for the export round-trip and
 // the declaration read.
-pub fn parse_groups_doc(yaml: &str) -> Result<GroupsDoc, String> {
+pub fn parse_groups_doc(yaml: &str) -> Result<GroupsDoc, GroupsDocError> {
     if yaml.trim().is_empty() {
         return Ok(GroupsDoc::default());
     }
-    let doc: GroupsDoc = serde_yaml::from_str(yaml).map_err(|e| e.to_string())?;
+    let doc: GroupsDoc = serde_yaml::from_str(yaml)?;
     doc.validate()?;
     Ok(doc)
+}
+
+/// Why a `groups.yaml` body could not be read.
+#[derive(Debug, thiserror::Error)]
+pub enum GroupsDocError {
+    #[error("groups.yaml is not valid YAML")]
+    Yaml(#[from] serde_yaml::Error),
+    #[error(transparent)]
+    Invalid(#[from] MemberSetError),
 }

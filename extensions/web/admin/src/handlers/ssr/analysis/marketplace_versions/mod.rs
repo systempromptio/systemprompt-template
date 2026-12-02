@@ -9,6 +9,7 @@
 //! Distribution (what the publication pipeline delivered to devices for this
 //! marketplace's skills). A version is its hash; no counter is shown anywhere.
 
+use crate::handlers::ssr::types::TabLinkView;
 use crate::repositories::AdminRepositories;
 
 mod access;
@@ -164,14 +165,7 @@ pub(crate) async fn landing_page(
     ))
 }
 
-#[derive(Serialize)]
-struct TabLink {
-    label: &'static str,
-    href: String,
-    is_active: bool,
-}
-
-fn tab_links(base: &str, active: Tab) -> Vec<TabLink> {
+fn tab_links(base: &str, active: Tab) -> Vec<TabLinkView> {
     [
         (Tab::History, "History", "history"),
         (Tab::Compare, "Compare", "compare"),
@@ -179,10 +173,12 @@ fn tab_links(base: &str, active: Tab) -> Vec<TabLink> {
         (Tab::Distribution, "Distribution", "distribution"),
     ]
     .into_iter()
-    .map(|(tab, label, slug)| TabLink {
+    .map(|(tab, label, slug)| TabLinkView {
+        slug,
         label,
         href: format!("{base}&tab={slug}"),
         is_active: tab == active,
+        count: None,
     })
     .collect()
 }
@@ -196,7 +192,7 @@ struct DetailPage {
     name: String,
     days: u32,
     tab: Tab,
-    tabs: Vec<TabLink>,
+    tabs: Vec<TabLinkView>,
     base_href: String,
     current: Option<history::VersionView>,
     version_count: usize,

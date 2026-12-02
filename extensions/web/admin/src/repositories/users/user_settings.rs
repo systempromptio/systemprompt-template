@@ -18,7 +18,7 @@ pub struct UserSettingsRow {
 // Why: the write shape, separate from the row. It carries no `user_id` — the
 // handler takes that from the validated session, so there is no field a caller
 // could set to write somebody else's settings.
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, serde::Serialize)]
 pub struct UserSettingsInput {
     #[serde(default)]
     pub display_name: Option<String>,

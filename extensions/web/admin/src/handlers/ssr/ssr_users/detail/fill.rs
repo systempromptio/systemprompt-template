@@ -1,5 +1,6 @@
 //! Loading the one tab the reader asked for on `/admin/users/{id}`.
 
+use crate::error::AdminResult;
 use systemprompt::identifiers::UserId;
 
 use super::context::UserDetailContext;
@@ -24,7 +25,7 @@ pub(super) async fn fill_tab(
     env: &AdminEnv,
     read: TabRead<'_>,
     mut data: UserDetailContext,
-) -> UserDetailContext {
+) -> AdminResult<UserDetailContext> {
     let TabRead {
         repos,
         user_id,
@@ -47,23 +48,23 @@ pub(super) async fn fill_tab(
         },
         "membership" => {
             data.membership = Some(super::view::membership_tab(
-                super::load::load_membership(repos, user_id).await,
+                super::load::load_membership(repos, user_id).await?,
             ));
         },
         "access" => {
             data.access = Some(super::view::access_tab(
-                super::load::load_access(env, repos, user_id).await,
+                super::load::load_access(env, repos, user_id).await?,
                 user_id,
             ));
         },
         "devices" => {
-            let rows = super::load::load_devices(repos, user_id).await;
+            let rows = super::load::load_devices(repos, user_id).await?;
             let tab_view = super::view::devices_tab(rows);
             data.kpis.devices = i64::try_from(tab_view.count).unwrap_or(0);
             data.devices = Some(tab_view);
         },
         "sessions" => {
-            let rows = super::load::load_sessions(repos, user_id).await;
+            let rows = super::load::load_sessions(repos, user_id).await?;
             data.sessions = Some(super::view::sessions_tab(
                 &rows,
                 user_id,
@@ -74,15 +75,15 @@ pub(super) async fn fill_tab(
         #[cfg(feature = "gateway")]
         "usage" => {
             data.usage = Some(super::view::usage_tab(
-                super::load::load_usage(repos, user_id).await,
+                super::load::load_usage(repos, user_id).await?,
                 user_id,
             ));
         },
         _ => {
-            let identity = super::load::load_identity(repos, user_id, &detail.roles).await;
+            let identity = super::load::load_identity(repos, user_id, &detail.roles).await?;
             let choices = super::super::scope_data::role_choices(&identity.roles);
             data.identity = Some(super::view::identity_tab(detail, &identity, choices));
         },
     }
-    data
+    Ok(data)
 }

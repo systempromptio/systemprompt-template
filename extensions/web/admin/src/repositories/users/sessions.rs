@@ -5,33 +5,14 @@
 //! session out of `plugin_session_summaries`. These are `user_sessions` rows:
 //! credentials, not activity.
 //!
-//! `user_sessions` is core-owned and already carries `revoked_at` plus its
-//! partial index; nothing in this fork wrote the column until now, so ending a
-//! session was a CLI-only act. The admin surface is expected to need no shell
-//! access (REQ-001), which is what these functions close.
-//!
-//! Revoking is an `UPDATE`, never a `DELETE`: the row carries that session's
-//! request counts, cost, and traffic attribution, and the analytics rollups
-//! read it. Ending a session must not rewrite history.
+//! `user_sessions` is core-owned; these read and revoke through core's user and
+//! session repositories. Revoking is an `UPDATE`, never a `DELETE`: the row
+//! carries that session's request counts, cost, and traffic attribution, and
+//! the analytics rollups read it. Ending a session must not rewrite history.
 
 use crate::repositories::{RepoError, UsersRepository};
-use chrono::{DateTime, Utc};
 use systemprompt::identifiers::{SessionId, UserId};
-
-#[derive(Debug, Clone, serde::Serialize)]
-pub struct SigninSessionRow {
-    pub session_id: SessionId,
-    pub started_at: DateTime<Utc>,
-    pub last_activity_at: DateTime<Utc>,
-    pub expires_at: Option<DateTime<Utc>>,
-    pub revoked_at: Option<DateTime<Utc>>,
-    // Why: `web`, `bridge`, `cli`, `api`, `oauth`, `mcp` — which door this session
-    // came in through, so an admin can tell a browser login from a bridge.
-    pub session_source: Option<String>,
-    pub ip_address: Option<String>,
-    pub user_agent: Option<String>,
-    pub request_count: i32,
-}
+use systemprompt::users::UserSession;
 
 impl UsersRepository {
     // Why: Every session recorded for a user, newest first — revoked ones included,
@@ -39,27 +20,8 @@ impl UsersRepository {
     pub async fn list_signin_sessions(
         &self,
         user_id: &UserId,
-    ) -> Result<Vec<SigninSessionRow>, sqlx::Error> {
-        sqlx::query_as!(
-            SigninSessionRow,
-            r#"SELECT
-               s.session_id AS "session_id!: SessionId",
-               s.started_at,
-               s.last_activity_at,
-               s.expires_at,
-               s.revoked_at,
-               s.session_source,
-               s.ip_address,
-               s.user_agent,
-               s.request_count
-           FROM user_sessions s
-           WHERE s.user_id = $1
-           ORDER BY s.last_activity_at DESC
-           LIMIT 200"#,
-            user_id.as_str(),
-        )
-        .fetch_all(&self.pool)
-        .await
+    ) -> Result<Vec<UserSession>, RepoError> {
+        Ok(self.core.users.list_recent_sessions(user_id, 200).await?)
     }
 
     // Why: Revoke one session. Returns whether a row moved — a session already

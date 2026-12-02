@@ -7,6 +7,8 @@
 #
 # For every `sqlx::query*!(` / `sqlx::query*(` / `sqlx::query*::<..>(` whose
 # SQL is a string literal in a production source under extensions/ or src/,
+# every `.sql` file a `sqlx::query_file*!` reads, and every CREATE VIEW in a
+# member's declarative schema/*.sql (migrations are history and not read),
 # every table named after FROM / JOIN / INTO / UPDATE / DELETE FROM must be
 # declared by a CREATE TABLE or CREATE VIEW in the schema/**/*.sql of the
 # member that holds the file: the nearest directory at or above the file's
@@ -31,6 +33,18 @@ if [ "${1:-}" = --self-test ]; then
     gate_expect fail "a turbofish runtime query of a core table" env GATE_ROOT="$t" bash "$0"
     gate_plant "$t" extensions/a/sub/src/core.rs 'fn g() { sqlx::query!(r#"UPDATE ai_requests SET x = 1"#); }'
     gate_expect fail "a write to a core table" env GATE_ROOT="$t" bash "$0"
+    gate_plant "$t" extensions/a/sub/src/core.rs 'fn g() { sqlx::query!("SELECT 1 FROM owned_rows WHERE note = '"'"'from a previous'"'"'"); }'
+    gate_expect pass "a table name inside a string literal" env GATE_ROOT="$t" bash "$0"
+    gate_plant "$t" extensions/a/sub/src/file.rs 'fn h() { sqlx::query_file!("src/read.sql", x); }'
+    gate_plant "$t" extensions/a/sub/src/read.sql 'SELECT id FROM owned_rows'
+    gate_expect pass "a query_file! .sql over the member's table" env GATE_ROOT="$t" bash "$0"
+    gate_plant "$t" extensions/a/sub/src/read.sql 'SELECT u.id FROM owned_rows o JOIN users u ON u.id = o.id'
+    gate_expect fail "a query_file! .sql joining a core table" env GATE_ROOT="$t" bash "$0"
+    gate_plant "$t" extensions/a/sub/src/read.sql 'SELECT id FROM owned_rows'
+    gate_plant "$t" extensions/a/schema/view.sql 'CREATE OR REPLACE VIEW owned_view AS SELECT id FROM owned_rows;'
+    gate_expect pass "a schema view over the member's table" env GATE_ROOT="$t" bash "$0"
+    gate_plant "$t" extensions/a/schema/view.sql 'CREATE VIEW owned_view AS SELECT r.id FROM owned_rows r JOIN ai_requests a ON a.id = r.id;'
+    gate_expect fail "a schema view over a core table" env GATE_ROOT="$t" bash "$0"
     gate_self_test_done lint-table-ownership
 fi
 
@@ -67,6 +81,8 @@ for path in files:
         for name in DECL.findall(open(path, encoding="utf-8", errors="replace").read()):
             declared[path.split("/schema/")[0]].add(name.lower())
 
+FILE_MACRO = re.compile(r"\bsqlx::query_file(?:_as|_scalar|_as_unchecked|_scalar_unchecked|_unchecked)?!\s*\(\s*(?:[A-Za-z_][A-Za-z0-9_:<>]*\s*,\s*)?\"([^\"]+)\"")
+VIEW = re.compile(r"\bCREATE\s+(?:OR\s+REPLACE\s+)?(?:MATERIALIZED\s+)?VIEW\s+(?:IF\s+NOT\s+EXISTS\s+)?(?:[a-z_][a-z0-9_]*\.)?([a-z_][a-z0-9_]*)(.*?);", re.I | re.S)
 MACRO = re.compile(r"\bsqlx::query(?:_as|_scalar|_as_unchecked|_scalar_unchecked|_unchecked|_with|_as_with|_scalar_with)?(?:!|::<[^()]*>)?\s*\(")
 IDENT_ARG = re.compile(r"\s*(?:[A-Za-z_][A-Za-z0-9_:<>]*)\s*,\s*")
 
@@ -102,8 +118,11 @@ SCALAR_FROM = re.compile(r"\b(?:EXTRACT|SUBSTRING|TRIM|OVERLAY)\s*\([^()]*\)", r
 NOT_TABLES = {"set", "only", "lateral", "skip", "nowait", "select", "values", "of", "where", "returning"}
 DELETE_FROM = re.compile(r"\bDELETE\s+FROM\s+(?:ONLY\s+)?(?:[a-z_][a-z0-9_]*\.)?([a-z_][a-z0-9_]*)", re.I)
 
+Q = chr(39)
+STRING = re.compile(Q + "(?:[^" + Q + "]|" + Q + Q + ")*" + Q)
+
 def tables_in(sql):
-    sql = SCALAR_FROM.sub(" ", sql)
+    sql = SCALAR_FROM.sub(" ", STRING.sub(Q + Q, sql))
     ctes = {n.lower() for n in CTE.findall(sql)}
     deleted = {n.lower() for n in DELETE_FROM.findall(sql)}
     found = {}
@@ -121,6 +140,37 @@ def tables_in(sql):
 
 offenders = defaultdict(list)
 scanned = 0
+
+def judge(member, where_at, sql):
+    allowed = declared.get(member, set())
+    for table, written in sorted(tables_in(sql).items()):
+        if table in allowed:
+            continue
+        owners = sorted(o for o, names in declared.items() if table in names)
+        where = "declared by " + ", ".join(owners) if owners else "declared by no schema here (a core table)"
+        verb = "writes" if written else "reads"
+        offenders[member].append(f"  {where_at}: {verb} {table} ({where})")
+
+for path in files:
+    if path.endswith(".sql") and "/schema/" in path and not re.search(r"/schema/(migrations|seeds|retire)/", path):
+        src = open(path, encoding="utf-8", errors="replace").read()
+        src = re.sub(r"--[^\n]*", " ", src)
+        for m in VIEW.finditer(src):
+            scanned += 1
+            judge(path.split("/schema/")[0], f"{path}:{src.count(chr(10), 0, m.start()) + 1}: view {m.group(1)}", m.group(2))
+
+for path in files:
+    if not path.endswith(".rs"):
+        continue
+    src = open(path, encoding="utf-8", errors="replace").read()
+    for m in FILE_MACRO.finditer(src):
+        sql_path = os.path.normpath(os.path.join(crate_of(path), m.group(1)))
+        if not os.path.isfile(sql_path):
+            continue
+        scanned += 1
+        line = src.count("\n", 0, m.start()) + 1
+        judge(member_of(path), f"{path}:{line} ({sql_path})", re.sub(r"--[^\n]*", " ", open(sql_path, encoding="utf-8", errors="replace").read()))
+
 for path in files:
     if not path.endswith(".rs"):
         continue
@@ -129,8 +179,12 @@ for path in files:
     src = open(path, encoding="utf-8", errors="replace").read()
     for m in MACRO.finditer(src):
         i = m.end()
-        while i < len(src) and src[i] in " \t\r\n":
-            i += 1
+        while True:
+            while i < len(src) and src[i] in " \t\r\n":
+                i += 1
+            if not src.startswith("//", i):
+                break
+            i = src.find("\n", i) if src.find("\n", i) >= 0 else len(src)
         arg = IDENT_ARG.match(src, i)
         if arg and literal_at(src, arg.end()) is not None:
             i = arg.end()

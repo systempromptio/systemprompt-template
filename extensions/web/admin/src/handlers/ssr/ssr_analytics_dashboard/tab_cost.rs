@@ -12,10 +12,11 @@ use crate::repositories::analytics::site::cost::{
     ContainerAxis, ContainerUsageRow, CostDayRow, SupplierCostRow,
 };
 
-use super::context::{ContainerRowView, CostTabView, KpiTile, SupplierRowView};
+use super::context::{ContainerRowView, CostTabView, SupplierRowView};
 use super::tab_models::{per, share};
 use super::view::compact;
 use super::{AnalyticsDashboardQuery, urls};
+use crate::handlers::ssr::types::KpiTile;
 
 pub(super) struct CostInput<'a> {
     pub days: &'a [CostDayRow],
@@ -195,55 +196,63 @@ fn kpis(input: &CostInput<'_>) -> Vec<KpiTile> {
     if input.is_internal {
         return vec![
             KpiTile {
-                label: "Provider cost".to_owned(),
+                label: "Provider cost",
                 value: format_cost(cost),
-                sub: format!("{requests} billable requests"),
+                note: format!("{requests} billable requests"),
                 tone: "accent",
+                ..KpiTile::default()
             },
             KpiTile {
-                label: "Cost per request".to_owned(),
+                label: "Cost per request",
                 value: format_cost(per(cost, requests)),
-                sub: "supplier price, this window".to_owned(),
+                note: "supplier price, this window".to_owned(),
                 tone: "ok",
+                ..KpiTile::default()
             },
             KpiTile {
-                label: "Tokens".to_owned(),
+                label: "Tokens",
                 value: compact(tokens),
-                sub: "input plus output".to_owned(),
+                note: "input plus output".to_owned(),
                 tone: "ok",
+                ..KpiTile::default()
             },
             KpiTile {
-                label: "Providers".to_owned(),
+                label: "Providers",
                 value: input.providers.len().to_string(),
-                sub: format!("{} models served", input.models.len()),
+                note: format!("{} models served", input.models.len()),
                 tone: "accent",
+                ..KpiTile::default()
             },
         ];
     }
     vec![
         KpiTile {
-            label: "Containers".to_owned(),
+            label: "Containers",
             value: containers.to_string(),
-            sub: "with consumption in this window".to_owned(),
+            note: "with consumption in this window".to_owned(),
             tone: "accent",
+            ..KpiTile::default()
         },
         KpiTile {
-            label: "Requests".to_owned(),
+            label: "Requests",
             value: compact(input.containers.iter().map(|c| c.requests).sum()),
-            sub: "from the daily rollups".to_owned(),
+            note: "from the daily rollups".to_owned(),
             tone: "ok",
+            ..KpiTile::default()
         },
         KpiTile {
-            label: "Unattributed".to_owned(),
+            label: "Unattributed",
             value: compact(unattributed),
-            sub: "requests by people with no primary container".to_owned(),
+            note: "requests by people with no primary container".to_owned(),
             tone: if unattributed > 0 { "warn" } else { "ok" },
+            ..KpiTile::default()
         },
         KpiTile {
-            label: "Cost shown".to_owned(),
+            label: "Cost shown",
             value: "none".to_owned(),
-            sub: "the customer view carries no supplier figure".to_owned(),
+            note: "the customer view carries no supplier figure".to_owned(),
             tone: "ok",
+            ..KpiTile::default()
         },
     ]
 }

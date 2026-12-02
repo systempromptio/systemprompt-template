@@ -103,11 +103,7 @@ pub(crate) async fn gateway_policies_page(
     } else {
         None
     };
-    let rows = repos
-        .gateway_policies
-        .list_policies()
-        .await
-        .map_err(AdminError::Database)?;
+    let rows = repos.gateway_policies.list_policies().await?;
     let today = chrono::Utc::now().date_naive();
     let (win_w, win_s) = winners(&rows);
     let policies = rows
@@ -178,6 +174,7 @@ pub(crate) async fn save_gateway_policy(
             spec: &parsed.spec,
             enabled: parsed.enabled,
             priority: parsed.priority,
+            source: crate::authz::CONSOLE_SOURCE,
         })
         .await?;
     // Why: a monthly window is saved with its sentinel; the rewrite makes it
@@ -215,14 +212,16 @@ pub(crate) async fn delete_gateway_policy(
     if name.is_empty() {
         return Ok(back_with("error", "a policy name is required to delete"));
     }
-    let deleted = repos
-        .gateway_policies
-        .delete_policy(name)
-        .await
-        .map_err(AdminError::Database)?;
-    if deleted == 0 {
+    let policies = &repos.gateway_policies;
+    if !policies
+        .list_policies()
+        .await?
+        .iter()
+        .any(|p| p.name == name)
+    {
         return Ok(back_with("error", &format!("no policy named '{name}'")));
     }
+    policies.delete_policy(name).await?;
     repos
         .users
         .record(NewActivity::gateway_policy_saved(

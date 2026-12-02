@@ -6,13 +6,14 @@
 //! more than saving a sort over a few hundred rows.
 
 
+use crate::error::AdminResult;
 use crate::repositories::people_usage::DEFAULT_WINDOW_DAYS;
 use crate::repositories::projects::usage::{LISTING_CAP, ProjectRollup};
 use crate::repositories::scope::membership::UNATTRIBUTED;
 use crate::repositories::scope::{Attribution, ScopeKind};
 
 use super::super::format::short_num;
-use super::super::people_view::{format_usd, or_default, short_model};
+use super::super::people_view::{format_usd, short_model};
 use super::super::types::{BreadcrumbView, ProjectKpiView, ProjectListRowView, ProjectsPageData};
 use super::sort::{page_url, sort_headers, sort_key, sort_rows};
 use super::{PAGE_SIZE, PageCounts, WINDOW_LABEL, pagination, pct};
@@ -31,15 +32,12 @@ pub(super) async fn page_data(
     repos: &AdminRepositories,
     query: &ListQuery,
     can_manage: bool,
-) -> ProjectsPageData {
-    let all = or_default(
-        "project rollups",
-        repos
-            .projects
-            .list_project_rollups(DEFAULT_WINDOW_DAYS, LISTING_CAP)
-            .await,
-    );
-    let unattributed = unattributed_requests(repos).await;
+) -> AdminResult<ProjectsPageData> {
+    let all = repos
+        .projects
+        .list_project_rollups(DEFAULT_WINDOW_DAYS, LISTING_CAP)
+        .await?;
+    let unattributed = unattributed_requests(repos).await?;
     let kpis = kpis(&all, unattributed);
     let truncated = all.len() as i64 >= LISTING_CAP;
 
@@ -67,7 +65,7 @@ pub(super) async fn page_data(
         .map(row_view)
         .collect();
 
-    ProjectsPageData {
+    Ok(ProjectsPageData {
         page: "projects",
         title: "Projects",
         breadcrumbs: vec![BreadcrumbView::current("Projects")],
@@ -94,24 +92,21 @@ pub(super) async fn page_data(
         query: query.q.clone().unwrap_or_default(),
         truncated,
         can_manage,
-    }
+    })
 }
 
-async fn unattributed_requests(repos: &AdminRepositories) -> i64 {
-    or_default(
-        "project scope totals",
-        repos
-            .people_usage
-            .list_scope_totals(
-                ScopeKind::Project,
-                Attribution::Exclusive,
-                DEFAULT_WINDOW_DAYS,
-            )
-            .await,
-    )
-    .into_iter()
-    .find(|row| row.scope_id == UNATTRIBUTED)
-    .map_or(0, |row| row.requests)
+async fn unattributed_requests(repos: &AdminRepositories) -> AdminResult<i64> {
+    Ok(repos
+        .people_usage
+        .list_scope_totals(
+            ScopeKind::Project,
+            Attribution::Exclusive,
+            DEFAULT_WINDOW_DAYS,
+        )
+        .await?
+        .into_iter()
+        .find(|row| row.scope_id == UNATTRIBUTED)
+        .map_or(0, |row| row.requests))
 }
 
 fn count_label(total: i64, needle: &str) -> String {

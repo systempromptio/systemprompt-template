@@ -13,8 +13,8 @@
 //! this instance ships no A2A agents, so the agents a project uses are its
 //! Claude Code, Codex and desktop sessions, and the rollup names the busiest.
 
+use crate::ids::ProjectId;
 use serde::Serialize;
-use systemprompt_web_shared::ProjectId;
 
 use crate::repositories::ProjectsRepository;
 use crate::repositories::scope::{Attribution, ScopeKind};

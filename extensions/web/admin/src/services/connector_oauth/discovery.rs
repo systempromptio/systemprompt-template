@@ -22,18 +22,12 @@ pub(super) async fn atlassian_metadata() -> AdminResult<Metadata> {
         .get("https://mcp.atlassian.com/.well-known/oauth-protected-resource/v2/mcp")
         .send()
         .await
-        .map_err(|_redacted_error| {
-            AdminError::Unavailable("Atlassian resource discovery unavailable".into())
-        })?
+        .map_err(|e| AdminError::upstream("Atlassian resource discovery unavailable", e))?
         .error_for_status()
-        .map_err(|_redacted_error| {
-            AdminError::Unavailable("Atlassian resource discovery rejected".into())
-        })?
+        .map_err(|e| AdminError::upstream("Atlassian resource discovery rejected", e))?
         .json::<ResourceMetadata>()
         .await
-        .map_err(|_redacted_error| {
-            AdminError::Unavailable("Invalid Atlassian resource metadata".into())
-        })?;
+        .map_err(|e| AdminError::upstream("Invalid Atlassian resource metadata", e))?;
     if resource.resource != "https://mcp.atlassian.com/v2/mcp"
         || !ATLASSIAN_SCOPES
             .split_whitespace()
@@ -57,18 +51,12 @@ pub(super) async fn atlassian_metadata() -> AdminResult<Metadata> {
         .get(discovery)
         .send()
         .await
-        .map_err(|_redacted_error| {
-            AdminError::Unavailable("Atlassian authorization discovery unavailable".into())
-        })?
+        .map_err(|e| AdminError::upstream("Atlassian authorization discovery unavailable", e))?
         .error_for_status()
-        .map_err(|_redacted_error| {
-            AdminError::Unavailable("Atlassian authorization discovery rejected".into())
-        })?
+        .map_err(|e| AdminError::upstream("Atlassian authorization discovery rejected", e))?
         .json::<Metadata>()
         .await
-        .map_err(|_redacted_error| {
-            AdminError::Unavailable("Invalid Atlassian authorization metadata".into())
-        })?;
+        .map_err(|e| AdminError::upstream("Invalid Atlassian authorization metadata", e))?;
     if metadata.issuer != issuer.as_str() {
         return Err(AdminError::Unavailable(
             "Atlassian authorization issuer mismatch".into(),

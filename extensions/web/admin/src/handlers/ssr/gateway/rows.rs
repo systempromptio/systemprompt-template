@@ -2,22 +2,22 @@
 //! resolved-only rows, and the KPI strip above them.
 
 use super::models::matrix_url;
-use super::view::{GatewayKpiView, GatewayRouteRow, ProviderOptionView, ResolvedOnlyRow};
+use super::view::{GatewayRouteRow, ProviderOptionView, ResolvedOnlyRow};
+use crate::error::AdminResult;
+use crate::handlers::ssr::types::KpiTile;
 use crate::repositories::config::gateway::{RouteLabels, derive_route_label};
 use crate::types::{GatewayConfigView, GatewayRouteView};
 
-fn yaml_summary(value: Option<&serde_yaml::Value>) -> String {
+fn yaml_summary(value: Option<&serde_yaml::Value>) -> AdminResult<String> {
     let Some(value) = value else {
-        return String::new();
+        return Ok(String::new());
     };
-    serde_yaml::to_string(value)
-        .inspect_err(|e| tracing::warn!(error = %e, "gateway: yaml render failed"))
-        .unwrap_or_default()
+    Ok(serde_yaml::to_string(value)?
         .lines()
         .map(str::trim)
         .filter(|l| !l.is_empty() && *l != "---")
         .collect::<Vec<_>>()
-        .join(", ")
+        .join(", "))
 }
 
 pub(super) struct Surfaces {
@@ -55,7 +55,7 @@ pub(super) fn route_rows(
     grants: &std::collections::HashMap<String, i64>,
     dispatchable: &[String],
     labels: &RouteLabels,
-) -> Vec<GatewayRouteRow> {
+) -> AdminResult<Vec<GatewayRouteRow>> {
     let last = config.routes.len().saturating_sub(1);
     config
         .routes
@@ -78,7 +78,7 @@ pub(super) fn route_rows(
                     || derive_route_label(&route.model_pattern, &provider_label),
                     str::to_owned,
                 );
-            GatewayRouteRow {
+            Ok(GatewayRouteRow {
                 index,
                 surface,
                 surface_tone,
@@ -87,8 +87,8 @@ pub(super) fn route_rows(
                 label,
                 provider_label,
                 upstream_model: route.upstream_model.clone().unwrap_or_default(),
-                requires: yaml_summary(route.requires.as_ref()),
-                when: yaml_summary(route.when.as_ref()),
+                requires: yaml_summary(route.requires.as_ref())?,
+                when: yaml_summary(route.when.as_ref())?,
                 has_pricing: route.pricing.is_some(),
                 header_count: route.extra_headers.len(),
                 grants: grants.get(&route.id).copied().unwrap_or(0),
@@ -99,7 +99,7 @@ pub(super) fn route_rows(
                 id: route.id.clone(),
                 model_pattern: route.model_pattern.clone(),
                 provider: route.provider.clone(),
-            }
+            })
         })
         .collect()
 }
@@ -128,47 +128,53 @@ pub(super) fn kpis(
     rows: &[GatewayRouteRow],
     resolved_extra: usize,
     surfaces: &Surfaces,
-) -> Vec<GatewayKpiView> {
+) -> Vec<KpiTile> {
     let backend = rows.iter().filter(|r| r.surface == "backend").count();
     let unknown = rows.iter().filter(|r| r.surface == "unknown").count();
     let grants: i64 = rows.iter().map(|r| r.grants).sum();
     let governed = rows.iter().filter(|r| !r.requires.is_empty()).count();
     vec![
-        GatewayKpiView {
+        KpiTile {
             label: "Gateway",
             value: if config.enabled { "On" } else { "Off" }.to_owned(),
             note: format!("{} on {}", config.auth_scheme, config.inference_path_prefix),
             tone: if config.enabled { "ok" } else { "warn" },
+            ..KpiTile::default()
         },
-        GatewayKpiView {
+        KpiTile {
             label: "Routes declared",
             value: rows.len().to_string(),
             note: format!("{resolved_extra} resolved but not in the file"),
             tone: "",
+            ..KpiTile::default()
         },
-        GatewayKpiView {
+        KpiTile {
             label: "Providers",
             value: surfaces.providers.len().to_string(),
             note: format!("{backend} routes on a backend-only provider"),
             tone: "",
+            ..KpiTile::default()
         },
-        GatewayKpiView {
+        KpiTile {
             label: "Unknown provider",
             value: unknown.to_string(),
             note: "routes naming a provider the registry lacks".to_owned(),
             tone: if unknown > 0 { "err" } else { "ok" },
+            ..KpiTile::default()
         },
-        GatewayKpiView {
+        KpiTile {
             label: "Governed routes",
             value: governed.to_string(),
             note: "carry a requires: classification".to_owned(),
             tone: "",
+            ..KpiTile::default()
         },
-        GatewayKpiView {
+        KpiTile {
             label: "Route grants",
             value: grants.to_string(),
             note: "access-control rules on routes".to_owned(),
             tone: "",
+            ..KpiTile::default()
         },
     ]
 }

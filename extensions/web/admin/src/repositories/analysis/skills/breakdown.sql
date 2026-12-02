@@ -1,7 +1,8 @@
 -- One skill's invocations split by one dimension of the conversations that
 -- invoked it: model, client, group, project, person, marketplace version or
 -- host of the invocation. Each bucket carries the same deterministic figures
--- as the skill row so a facet reads like a smaller version of the page.
+-- as the skill row so a facet reads like a smaller version of the page. A
+-- person bucket is keyed by user id; the caller names it from core.
 WITH events AS MATERIALIZED (
     SELECT e.invocation_id, e.user_id, e.session_id, e.invoked_at, e.plugin_id
     FROM analysis_skill_version_events e
@@ -11,7 +12,7 @@ WITH events AS MATERIALIZED (
     SELECT e.invocation_id, e.user_id, e.session_id, f.context_id, f.model, f.client_kind,
            f.input_tokens + f.output_tokens AS tokens, f.cost_microdollars,
            f.error_count + f.gov_deny AS errors, f.p95_latency_ms, a.completion, a.outcome,
-           g.name AS group_name, p.name AS project_name, u.display_name,
+           g.name AS group_name, p.name AS project_name,
            (SELECT o.marketplace_id FROM service_owned_ids o WHERE o.kind = 'plugin' AND o.id = e.plugin_id LIMIT 1) AS marketplace_id,
            CASE $5::text WHEN 'version' THEN marketplace_version_at(
                (SELECT o.marketplace_id FROM service_owned_ids o WHERE o.kind = 'plugin' AND o.id = e.plugin_id LIMIT 1),
@@ -21,7 +22,6 @@ WITH events AS MATERIALIZED (
     LEFT JOIN conversation_analyses a ON a.context_id = f.context_id
     LEFT JOIN groups g ON g.id = f.group_id
     LEFT JOIN projects p ON p.id = f.project_id
-    LEFT JOIN users u ON u.id = e.user_id
 ), keyed AS (
     SELECT j.*,
            CASE $5::text
@@ -29,7 +29,7 @@ WITH events AS MATERIALIZED (
                WHEN 'client' THEN COALESCE(j.client_kind, 'unknown')
                WHEN 'group' THEN COALESCE(j.group_name, 'Unattributed')
                WHEN 'project' THEN COALESCE(j.project_name, 'Unattributed')
-               WHEN 'user' THEN COALESCE(j.display_name, j.user_id)
+               WHEN 'user' THEN j.user_id
                WHEN 'version' THEN COALESCE(LEFT(j.version_hash, 12), 'unknown')
                WHEN 'outcome' THEN COALESCE(j.outcome, 'unjudged')
                ELSE COALESCE(j.model, 'unknown') END AS bucket,

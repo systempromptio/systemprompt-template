@@ -24,7 +24,6 @@ use thiserror::Error;
 use crate::repositories::bridge::BridgeRepoError;
 use crate::repositories::secrets::secret_crypto::SecretCryptoError;
 use crate::templates::AdminTemplateError;
-use systemprompt_web_shared::error::MarketplaceError;
 
 #[derive(Debug, Error)]
 pub enum AdminError {
@@ -68,6 +67,13 @@ pub enum AdminError {
     #[error("Unavailable: {0}")]
     Unavailable(String),
 
+    #[error("Unavailable: {context}")]
+    Upstream {
+        context: &'static str,
+        #[source]
+        source: BoxedSource,
+    },
+
     #[error("invalid {context}")]
     Invalid {
         context: &'static str,
@@ -81,8 +87,24 @@ pub enum AdminError {
     #[error("access token repository error")]
     BridgeRepo(#[source] BridgeRepoError),
 
-    #[error("marketplace error")]
-    Marketplace(#[source] MarketplaceError),
+    #[error("IO error")]
+    Io(#[from] std::io::Error),
+
+    #[error("YAML error")]
+    Yaml(#[from] serde_yaml::Error),
+
+    #[error("JSON error")]
+    Json(#[from] serde_json::Error),
+
+    #[error(transparent)]
+    MissingDependency(#[from] systemprompt::traits::MissingDependency),
+
+    #[error("{path}")]
+    ConfigFile {
+        path: String,
+        #[source]
+        source: BoxedSource,
+    },
 
     #[error("secret crypto error")]
     Crypto(#[from] SecretCryptoError),
@@ -117,6 +139,22 @@ impl AdminError {
     }
 
     #[must_use]
+    pub fn upstream<E: Into<BoxedSource>>(context: &'static str, source: E) -> Self {
+        Self::Upstream {
+            context,
+            source: source.into(),
+        }
+    }
+
+    #[must_use]
+    pub fn config_file(path: impl Into<String>, source: impl Into<BoxedSource>) -> Self {
+        Self::ConfigFile {
+            path: path.into(),
+            source: source.into(),
+        }
+    }
+
+    #[must_use]
     pub fn unauthenticated<E: Into<BoxedSource>>(err: E) -> Self {
         Self::Unauthenticated(err.into())
     }
@@ -131,12 +169,6 @@ impl From<AdminTemplateError> for AdminError {
 impl From<BridgeRepoError> for AdminError {
     fn from(value: BridgeRepoError) -> Self {
         Self::BridgeRepo(value)
-    }
-}
-
-impl From<MarketplaceError> for AdminError {
-    fn from(value: MarketplaceError) -> Self {
-        Self::Marketplace(value)
     }
 }
 
@@ -182,12 +214,10 @@ impl From<systemprompt::governance::authz::RuleTypeError> for AdminError {
 impl IntoApiError for AdminError {
     fn into_api_error(self) -> ApiError {
         match self {
-            Self::NotFound(msg) | Self::Marketplace(MarketplaceError::NotFound(msg)) => {
-                ApiError::not_found(msg)
+            Self::NotFound(msg) => ApiError::not_found(msg),
+            Self::BadRequest(msg) | Self::BridgeRepo(BridgeRepoError::Validation(msg)) => {
+                ApiError::bad_request(msg)
             },
-            Self::BadRequest(msg)
-            | Self::BridgeRepo(BridgeRepoError::Validation(msg))
-            | Self::Marketplace(MarketplaceError::BadRequest(msg)) => ApiError::bad_request(msg),
             Self::Invalid { context, source } => {
                 ApiError::bad_request(format!("{context}: {source}")).with_source(source)
             },
@@ -206,14 +236,23 @@ impl IntoApiError for AdminError {
             },
             Self::Forbidden(msg) => ApiError::forbidden(msg),
             Self::Refused(source) => ApiError::forbidden(source.to_string()).with_source(source),
-            Self::Conflict(msg) | Self::Marketplace(MarketplaceError::Conflict(msg)) => {
-                ApiError::conflict(msg)
-            },
+            Self::Conflict(msg) => ApiError::conflict(msg),
             Self::RateLimited(msg) => ApiError::rate_limited(msg),
             Self::Unavailable(msg) => ApiError::new(ErrorCode::ServiceUnavailable, msg),
+            Self::Upstream { context, source } => {
+                ApiError::new(ErrorCode::ServiceUnavailable, context).with_source(source)
+            },
             Self::Database(source) => ApiError::internal("Admin database query failed", source),
             Self::BridgeRepo(source) => ApiError::internal("Access token store failed", source),
-            Self::Marketplace(source) => ApiError::internal("Marketplace operation failed", source),
+            Self::Io(source) => ApiError::internal("Admin file operation failed", source),
+            Self::Yaml(source) => ApiError::internal("Admin YAML handling failed", source),
+            Self::Json(source) => ApiError::internal("Admin JSON handling failed", source),
+            Self::MissingDependency(source) => {
+                ApiError::internal("Admin dependency missing", source)
+            },
+            config @ Self::ConfigFile { .. } => {
+                ApiError::internal("Admin config file failed", Box::new(config))
+            },
             Self::Crypto(source) => ApiError::internal("Secret crypto failed", source),
             Self::Internal(source) => ApiError::internal("Admin operation failed", source),
             Self::Http(error) => error.into_api_error(),

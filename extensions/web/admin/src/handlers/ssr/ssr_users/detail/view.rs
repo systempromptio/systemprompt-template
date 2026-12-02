@@ -1,8 +1,9 @@
 //! Shaping the loaded tab data into the detail page's context.
 
+use crate::handlers::ssr::types::SelectOption;
+use crate::ids::{GroupId, ProjectId};
 use chrono::{DateTime, Utc};
 use systemprompt::identifiers::UserId;
-use systemprompt_web_shared::{GroupId, ProjectId};
 
 pub(super) use super::access_view::access_tab;
 
@@ -11,13 +12,13 @@ use crate::handlers::ssr::list_view::{PageWindow, Pagination};
 use crate::handlers::ssr::ssr_history::{HistoryRowView, HistoryView, row_view};
 use crate::repositories::scope::defaults::ScopeDefaults;
 use crate::repositories::users::enrolment::UserDeviceRow;
-use crate::repositories::users::sessions::SigninSessionRow;
+use systemprompt::users::UserSession;
 
 #[cfg(feature = "agents")]
 use super::context::UserConversationsTabView;
 use super::context::{
-    DeviceRowView, DevicesTabView, IdentityTabView, MembershipTabView, ScopeDefaultOptionView,
-    UserSessionRowView, UserSessionsTabView,
+    DeviceRowView, DevicesTabView, IdentityTabView, MembershipTabView, UserSessionRowView,
+    UserSessionsTabView,
 };
 #[cfg(feature = "agents")]
 use super::load::UserConversationsData;
@@ -109,8 +110,8 @@ fn scope_options(
     choices: &[crate::handlers::ssr::types::MembershipChoiceView],
     selected: Option<&str>,
     none_label: &str,
-) -> Vec<ScopeDefaultOptionView> {
-    let mut out = vec![ScopeDefaultOptionView {
+) -> Vec<SelectOption> {
+    let mut out = vec![SelectOption {
         value: String::new(),
         label: none_label.to_owned(),
         selected: selected.is_none(),
@@ -119,7 +120,7 @@ fn scope_options(
         choices
             .iter()
             .filter(|choice| choice.held)
-            .map(|choice| ScopeDefaultOptionView {
+            .map(|choice| SelectOption {
                 selected: selected == Some(choice.id.as_str()),
                 value: choice.id.clone(),
                 label: choice.name.clone(),
@@ -159,7 +160,7 @@ fn device_row(row: UserDeviceRow) -> DeviceRowView {
 }
 
 pub(super) fn sessions_tab(
-    rows: &[SigninSessionRow],
+    rows: &[UserSession],
     user_id: &UserId,
     page: i64,
     page_size: i64,
@@ -184,7 +185,7 @@ pub(super) fn sessions_tab(
     }
 }
 
-fn session_row(row: &SigninSessionRow) -> UserSessionRowView {
+fn session_row(row: &UserSession) -> UserSessionRowView {
     let revoked = row.revoked_at.is_some();
     let expired = row.expires_at.is_some_and(|e| e < Utc::now());
     let id = row.session_id.as_str();
@@ -199,8 +200,8 @@ fn session_row(row: &SigninSessionRow) -> UserSessionRowView {
         ip: row.ip_address.clone().unwrap_or_default(),
         user_agent: row.user_agent.clone().unwrap_or_default(),
         requests: row.request_count,
-        started_at: stamp(Some(row.started_at)),
-        last_activity: stamp(Some(row.last_activity_at)),
+        started_at: stamp(row.started_at),
+        last_activity: stamp(row.last_activity_at),
         status_label: if revoked {
             "Revoked"
         } else if expired {

@@ -6,13 +6,13 @@
     reason = "test code: panics are the assertion mechanism and clones keep fixtures readable"
 )]
 
+use systemprompt_web_admin::error::AdminError;
 use systemprompt_web_admin::repositories::config::gateway::{
     create_route, find_matching_route, find_matching_route_index, find_route_index_by_id,
     get_gateway_config, glob_match, reorder_routes, slugify_pattern, synthesize_route_id,
     update_route, validate_route,
 };
 use systemprompt_web_admin::types::GatewayRouteView;
-use systemprompt_web_shared::error::MarketplaceError;
 
 const TWO_ROUTE_PROFILE: &str = r"gateway:
   enabled: true
@@ -128,7 +128,7 @@ fn create_route_rejects_duplicate_id() -> anyhow::Result<()> {
     create_route(&path, &route)?;
     assert!(matches!(
         create_route(&path, &route),
-        Err(MarketplaceError::BadRequest(_))
+        Err(AdminError::BadRequest(_))
     ));
     Ok(())
 }

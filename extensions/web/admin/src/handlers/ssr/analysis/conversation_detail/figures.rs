@@ -1,32 +1,32 @@
 //! The KPI tiles and the per-turn charts of the conversation detail page.
 
-use super::views::ConversationKpiView;
 use crate::handlers::ssr::analysis::tone::{
     cache_tone, deny_tone, error_rate_tone, latency_tone, percent, safety_tone,
 };
 use crate::handlers::ssr::format::{format_cost, format_duration_ms, format_token_total};
-use crate::handlers::ssr::types::{Plot, SvgLineChartView, SvgSeriesInput, chart_on_axis};
+use crate::handlers::ssr::types::{KpiTile, Plot, SvgLineChartView, SvgSeriesInput, chart_on_axis};
 use crate::repositories::analysis::conversations::ConversationFactRow;
 use crate::repositories::analysis::conversations::planes::ConversationTurnRow;
 
-const fn kpi(
+fn kpi(
     head: (&'static str, &'static str),
     value: String,
     note: String,
     tone: &'static str,
     hint: &'static str,
-) -> ConversationKpiView {
-    ConversationKpiView {
+) -> KpiTile {
+    KpiTile {
         label: head.0,
         icon: head.1,
         value,
         note,
         tone,
         hint,
+        ..KpiTile::default()
     }
 }
 
-fn usage_kpis(f: &ConversationFactRow) -> Vec<ConversationKpiView> {
+fn usage_kpis(f: &ConversationFactRow) -> Vec<KpiTile> {
     let cache = f.cache_read_tokens + f.cache_creation_tokens;
     vec![
         kpi(
@@ -90,7 +90,7 @@ fn usage_kpis(f: &ConversationFactRow) -> Vec<ConversationKpiView> {
     ]
 }
 
-fn health_kpis(f: &ConversationFactRow) -> Vec<ConversationKpiView> {
+fn health_kpis(f: &ConversationFactRow) -> Vec<KpiTile> {
     vec![
         kpi(
             ("Tools", "wrench"),
@@ -159,7 +159,7 @@ fn health_kpis(f: &ConversationFactRow) -> Vec<ConversationKpiView> {
     ]
 }
 
-pub(super) fn kpis(f: &ConversationFactRow) -> Vec<ConversationKpiView> {
+pub(super) fn kpis(f: &ConversationFactRow) -> Vec<KpiTile> {
     let mut tiles = usage_kpis(f);
     tiles.extend(health_kpis(f));
     tiles

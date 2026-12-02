@@ -56,15 +56,15 @@ impl GovernanceRepository {
             return Ok(Some(resolved(ResolvedKind::Trace, id.to_owned())));
         }
         #[cfg(feature = "agents")]
-        if let Some(context) = sqlx::query_scalar!(
-            r#"SELECT context_id AS "context_id!" FROM user_contexts
-           WHERE context_id = $1 LIMIT 1"#,
-            id,
-        )
-        .fetch_optional(&self.pool)
-        .await?
+        if let Ok(context) = systemprompt::identifiers::ContextId::try_new(id)
+            && !self
+                .core
+                .contexts
+                .list_records(&[context])
+                .await?
+                .is_empty()
         {
-            return Ok(Some(resolved(ResolvedKind::Context, context)));
+            return Ok(Some(resolved(ResolvedKind::Context, id.to_owned())));
         }
         #[cfg(feature = "gateway")]
         {
@@ -87,15 +87,14 @@ impl GovernanceRepository {
             return Ok(Some(resolved(ResolvedKind::Session, id.to_owned())));
         }
         #[cfg(feature = "agents")]
-        if let Some(session) = sqlx::query_scalar!(
-            r#"SELECT session_id AS "session_id!" FROM user_contexts
-           WHERE session_id = $1 LIMIT 1"#,
-            id,
-        )
-        .fetch_optional(&self.pool)
-        .await?
+        if self
+            .core
+            .contexts
+            .find_by_session_id(&SessionId::new(id))
+            .await?
+            .is_some()
         {
-            return Ok(Some(resolved(ResolvedKind::Session, session)));
+            return Ok(Some(resolved(ResolvedKind::Session, id.to_owned())));
         }
         Ok(None)
     }
@@ -118,10 +117,13 @@ impl GovernanceRepository {
             session_id: Some(decision.session_id),
             ..AiRequestFilter::default()
         };
-        Ok(self
-            .core
-            .requests
-            .list(&filter, i64::MAX, 0)
+        let requests = &self.core.requests;
+        let count = requests.totals(&filter).await?.requests;
+        if count == 0 {
+            return Ok(None);
+        }
+        Ok(requests
+            .list(&filter, 1, count - 1)
             .await?
             .pop()
             .map(|r| r.id.to_string()))

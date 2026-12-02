@@ -95,8 +95,8 @@ pub(crate) async fn handle_hook_track(
     let (payload, warnings) = HookEventPayload::from_value(raw);
     payload
         .validate_ingestion()
-        .map_err(AdminError::BadRequest)?;
-    payload.delivery_id().map_err(AdminError::BadRequest)?;
+        .and_then(|()| payload.delivery_id().map(drop))
+        .map_err(|e| AdminError::invalid("hook event", e))?;
     log_payload_warnings(&payload, &warnings);
 
     let was_inserted = insert_hook_event(&repos, &user_id, &plugin_id, &payload).await?;
@@ -178,8 +178,7 @@ async fn insert_hook_event(
     let session_id = SessionId::new(payload.session_id());
     let description = description::generate_description(payload);
     let prompt_preview = helpers::generate_prompt_preview(payload);
-    let dedup_key =
-        dedup::compute_dedup_key(user_id, &session_id, payload).map_err(AdminError::BadRequest)?;
+    let dedup_key = dedup::compute_dedup_key(user_id, &session_id, payload)?;
     let content_bytes = helpers::compute_content_bytes(payload);
     let loc_delta = loc::compute_loc_delta(payload);
     let mut sanitized_metadata = helpers::sanitize_metadata(&payload.raw);

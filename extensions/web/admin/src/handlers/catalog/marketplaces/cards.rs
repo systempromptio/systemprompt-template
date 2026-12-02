@@ -2,11 +2,12 @@
 //! from.
 
 use crate::env::AdminEnv;
+use crate::error::AdminResult;
 
 use std::collections::HashMap;
 
+use crate::ids::GroupId;
 use systemprompt::identifiers::MarketplaceId;
-use systemprompt_web_shared::GroupId;
 
 use super::skills_of;
 use super::view::{AudienceMatrixView, MarketplaceCardView, marketplace_url};
@@ -17,17 +18,19 @@ use crate::repositories::AdminRepositories;
 use crate::repositories::sync::provenance::{OwnedKind, owned_by};
 use crate::repositories::sync::sources::build_sources;
 
-pub(super) async fn current_hashes(repos: &AdminRepositories) -> HashMap<String, String> {
-    // Why: discard-ok: a missing versions table leaves every card with no hash
-    repos
-        .sync
-        .list_current_marketplace_versions()
-        .await
-        .inspect_err(|e| tracing::warn!(error = %e, "marketplaces: versions unreadable"))
-        .unwrap_or_default()
-        .into_iter()
-        .map(|v| (v.marketplace_id.as_str().to_owned(), v.content_hash))
-        .collect()
+pub(super) async fn current_hashes(
+    repos: &AdminRepositories,
+) -> AdminResult<HashMap<String, String>> {
+    Ok(
+        // Why: discard-ok: a missing versions table leaves every card with no hash
+        repos
+            .sync
+            .list_current_marketplace_versions()
+            .await?
+            .into_iter()
+            .map(|v| (v.marketplace_id.as_str().to_owned(), v.content_hash))
+            .collect(),
+    )
 }
 
 pub(super) struct CardInputs<'a> {

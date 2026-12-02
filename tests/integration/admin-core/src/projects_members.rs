@@ -2,7 +2,7 @@
 //! two-writer rule groups carry.
 
 
-use systemprompt_web_shared::ProjectId;
+use systemprompt_web_admin::ids::ProjectId;
 use template_test_common::TempDb;
 use template_test_common::seed::{insert_user, unclaimed_email, unique};
 
@@ -70,7 +70,12 @@ async fn a_directory_sourced_member_cannot_be_removed_by_hand() {
         .await
         .expect_err("refused");
 
-    assert_eq!(axum::response::IntoResponse::into_response(err).status().as_u16(), 409);
+    assert_eq!(
+        axum::response::IntoResponse::into_response(err)
+            .status()
+            .as_u16(),
+        409
+    );
     assert_eq!(
         repos
             .projects
@@ -96,6 +101,11 @@ async fn removing_a_member_who_is_not_one_is_a_not_found() {
         .await
         .expect_err("refused");
 
-    assert_eq!(axum::response::IntoResponse::into_response(err).status().as_u16(), 404);
+    assert_eq!(
+        axum::response::IntoResponse::into_response(err)
+            .status()
+            .as_u16(),
+        404
+    );
     db.cleanup().await;
 }

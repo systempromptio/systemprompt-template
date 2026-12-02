@@ -5,6 +5,7 @@
 //! itself. Split from `mod.rs` at the 300-line ceiling.
 
 use crate::handlers::ssr::format::format_cost;
+use crate::handlers::ssr::types::TabLinkView;
 use crate::repositories::analytics::site::leaderboards::LeaderboardSort;
 use crate::repositories::analytics::site::series::SeriesBucket;
 use crate::repositories::scope::Attribution;
@@ -18,13 +19,13 @@ use super::context::{
 use super::context::{SkillsTabView, ToolsTabView};
 use super::data::AnalyticsDashboardData;
 use super::{
-    AnalyticsDashboardQuery, BASE_URL, context, tab_cost, tab_models, tab_sessions, urls, view,
-    view_code, view_models, view_spend, view_tables,
+    AnalyticsDashboardQuery, BASE_URL, tab_cost, tab_models, tab_sessions, urls, view, view_code,
+    view_models, view_spend, view_tables,
 };
 #[cfg(feature = "mcp")]
 use super::{tab_skills, tab_tools};
 
-pub(super) fn sort_links(query: &AnalyticsDashboardQuery) -> Vec<context::SortLinkView> {
+pub(super) fn sort_links(query: &AnalyticsDashboardQuery) -> Vec<TabLinkView> {
     [
         ("Requests", "requests"),
         ("Cost", "cost"),
@@ -32,11 +33,12 @@ pub(super) fn sort_links(query: &AnalyticsDashboardQuery) -> Vec<context::SortLi
         ("Last active", "last_active"),
     ]
     .into_iter()
-    .map(|(label, key)| context::SortLinkView {
+    .map(|(label, key)| TabLinkView {
         label,
         href: urls::sort_url(query, key),
         is_active: LeaderboardSort::from_sort_param(query.sort.as_deref())
             == LeaderboardSort::from_sort_param(Some(key)),
+        ..TabLinkView::default()
     })
     .collect()
 }

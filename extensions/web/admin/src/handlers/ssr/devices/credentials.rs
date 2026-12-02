@@ -7,6 +7,7 @@
 //! credential) live in `data.rs`, so the bridge tab and these three cannot
 //! drift apart on what a date or a status looks like.
 
+use crate::error::AdminResult;
 use chrono::Utc;
 
 use crate::repositories::devices::certs::{CertUserRow, FleetCertRow};
@@ -24,25 +25,18 @@ pub(super) async fn load_pats(
     repos: &AdminRepositories,
     query: CredentialQuery<'_>,
     can_manage: bool,
-) -> (Vec<UserGroupView>, i64) {
-    let (users, total) = repos
-        .devices
-        .list_api_key_users_paged(query)
-        .await
-        .inspect_err(|e| tracing::warn!(error = %e, "access token holder listing failed"))
-        .unwrap_or_default();
+) -> AdminResult<(Vec<UserGroupView>, i64)> {
+    let (users, total) = repos.devices.list_api_key_users_paged(query).await?;
     let user_ids = ids(users.iter().map(|u| u.user_id.clone()));
     let keys = repos
         .devices
         .list_api_keys_for_users(&user_ids, query.state)
-        .await
-        .inspect_err(|e| tracing::warn!(error = %e, "access token listing failed"))
-        .unwrap_or_default();
+        .await?;
     let groups = users
         .iter()
         .map(|user| pat_group(user, &keys, can_manage))
         .collect();
-    (groups, total)
+    Ok((groups, total))
 }
 
 fn pat_group(user: &ApiKeyUserRow, keys: &[FleetApiKeyRow], can_manage: bool) -> UserGroupView {
@@ -88,25 +82,18 @@ pub(super) async fn load_certs(
     repos: &AdminRepositories,
     query: CredentialQuery<'_>,
     can_manage: bool,
-) -> (Vec<UserGroupView>, i64) {
-    let (users, total) = repos
-        .devices
-        .list_device_cert_users_paged(query)
-        .await
-        .inspect_err(|e| tracing::warn!(error = %e, "device certificate holder listing failed"))
-        .unwrap_or_default();
+) -> AdminResult<(Vec<UserGroupView>, i64)> {
+    let (users, total) = repos.devices.list_device_cert_users_paged(query).await?;
     let user_ids = ids(users.iter().map(|u| u.user_id.clone()));
     let rows = repos
         .devices
         .list_device_certs_for_users(&user_ids, query.state)
-        .await
-        .inspect_err(|e| tracing::warn!(error = %e, "device certificate listing failed"))
-        .unwrap_or_default();
+        .await?;
     let groups = users
         .iter()
         .map(|user| cert_group(user, &rows, can_manage))
         .collect();
-    (groups, total)
+    Ok((groups, total))
 }
 
 fn cert_group(user: &CertUserRow, rows: &[FleetCertRow], can_manage: bool) -> UserGroupView {
@@ -147,22 +134,18 @@ pub(super) async fn load_links(
     dir: &str,
     limit: i64,
     offset: i64,
-) -> (Vec<UserGroupView>, i64) {
+) -> AdminResult<(Vec<UserGroupView>, i64)> {
     let (users, total) = repos
         .devices
         .list_pending_link_users_paged(sort, dir, limit, offset)
-        .await
-        .inspect_err(|e| tracing::warn!(error = %e, "pending link holder listing failed"))
-        .unwrap_or_default();
+        .await?;
     let user_ids = ids(users.iter().map(|u| u.user_id.clone()));
     let rows = repos
         .devices
         .list_pending_links_for_users(&user_ids)
-        .await
-        .inspect_err(|e| tracing::warn!(error = %e, "pending link listing failed"))
-        .unwrap_or_default();
+        .await?;
     let groups = users.iter().map(|user| link_group(user, &rows)).collect();
-    (groups, total)
+    Ok((groups, total))
 }
 
 fn link_group(user: &LinkUserRow, rows: &[PendingLinkRow]) -> UserGroupView {

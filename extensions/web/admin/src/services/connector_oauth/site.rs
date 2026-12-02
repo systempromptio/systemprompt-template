@@ -51,18 +51,17 @@ pub(super) async fn select(grant: &mut Grant, sites: &[Value]) -> AdminResult<()
             .get(endpoint)
             .send()
             .await
-            .map_err(|_redacted_error| {
-                AdminError::Unavailable("Atlassian site lookup unavailable".into())
-            })?
+            .map_err(|e| AdminError::upstream("Atlassian site lookup unavailable", e))?
             .error_for_status()
-            .map_err(|_redacted_error| {
-                AdminError::BadRequest("Atlassian site address could not be resolved".into())
+            .map_err(|e| {
+                AdminError::invalid(
+                    "Atlassian site address could not be resolved",
+                    e.without_url(),
+                )
             })?
             .json::<Tenant>()
             .await
-            .map_err(|_redacted_error| {
-                AdminError::Unavailable("Atlassian site lookup returned no cloud ID".into())
-            })?
+            .map_err(|e| AdminError::upstream("Atlassian site lookup returned no cloud ID", e))?
             .cloud_id
     } else {
         selected.clone()

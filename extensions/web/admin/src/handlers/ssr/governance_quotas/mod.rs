@@ -14,7 +14,7 @@ use axum::response::Response;
 use serde::Serialize;
 use systemprompt::gateway::QuotaWindow;
 
-use crate::error::{AdminError, AdminHtmlResult};
+use crate::error::AdminHtmlResult;
 use crate::handlers::ssr::format::relative_time;
 use crate::handlers::ssr::page::Page;
 use crate::handlers::ssr::people_view::format_usd;
@@ -112,20 +112,12 @@ pub(crate) async fn governance_quotas_page(
     page.user.require_console()?;
     let now = chrono::Utc::now();
     let today = now.date_naive();
-    let rows = repos
-        .gateway_policies
-        .list_policies()
-        .await
-        .map_err(AdminError::Database)?;
+    let rows = repos.gateway_policies.list_policies().await?;
     let spec = effective_spec(&rows);
 
     let mut windows = Vec::with_capacity(spec.quota_windows.len());
     for window in &spec.quota_windows {
-        let usage = repos
-            .gateway_policies
-            .get_window_usage(window, now)
-            .await
-            .map_err(AdminError::Database)?;
+        let usage = repos.gateway_policies.get_window_usage(window, now).await?;
         let rows: Vec<SubjectRow> = usage
             .subjects
             .iter()

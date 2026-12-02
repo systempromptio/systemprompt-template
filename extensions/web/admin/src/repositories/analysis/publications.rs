@@ -8,11 +8,12 @@
 //! map is serde-flattened, so the provenance hashes sit at the top level of
 //! the document rather than under a `recorded` key.
 
-use crate::repositories::AnalysisRepository;
 use serde::Serialize;
 use sqlx::types::Json;
-use systemprompt::identifiers::ManagedResourceId;
+use systemprompt::identifiers::{ManagedResourceId, UserId};
 use systemprompt::marketplace::inventory::InstallationCoverage;
+
+use crate::repositories::{AnalysisRepository, RepoError};
 
 #[derive(Debug, Clone)]
 pub struct PublicationLifecycleRow {
@@ -35,21 +36,23 @@ impl AnalysisRepository {
     pub async fn list_publication_lifecycle(
         &self,
         owner: &str,
-    ) -> Result<Vec<PublicationLifecycleRow>, sqlx::Error> {
-        let rows = sqlx::query!(r#"SELECT m.id AS resource_id,m.resource_key,p.id AS publication_id,p.review_id,p.generation,p.action,p.revision_id,p.bundle_digest,r.reviewer_id,r.limitations,COALESCE(r.comparison_evidence->>'composed_hash',r.comparison_evidence->>'bundle_content_hash') AS provenance_hash,COALESCE(d.status,CASE WHEN o.delivered_at IS NOT NULL THEN 'distributed' ELSE 'approved' END) AS "distribution_status!",count(i.id)::BIGINT AS "installation_receipts!" FROM managed_publications p JOIN managed_resources m ON m.id=p.resource_id JOIN managed_publication_reviews r ON r.id=p.review_id LEFT JOIN managed_distribution_outbox o ON o.publication_id=p.id LEFT JOIN managed_distribution_deliveries d ON d.outbox_id=o.id LEFT JOIN managed_installation_receipts i ON i.publication_id=p.id WHERE p.owner_id=$1 GROUP BY m.id,m.resource_key,p.id,p.review_id,p.generation,p.action,p.revision_id,p.bundle_digest,r.reviewer_id,r.limitations,r.comparison_evidence,d.status,o.delivered_at ORDER BY m.resource_key ASC,p.generation DESC,p.created_at DESC"#,
-        owner).fetch_all(&self.pool).await?;
-        Ok(rows
+    ) -> Result<Vec<PublicationLifecycleRow>, RepoError> {
+        Ok(self
+            .core
+            .managed
+            .list_publication_lifecycle(&UserId::new(owner))
+            .await?
             .into_iter()
             .map(|row| PublicationLifecycleRow {
-                resource_id: row.resource_id,
+                resource_id: row.resource_id.to_string(),
                 resource_key: row.resource_key,
-                publication_id: row.publication_id,
-                review_id: row.review_id,
+                publication_id: row.publication_id.to_string(),
+                review_id: row.review_id.to_string(),
                 generation: row.generation,
                 action: row.action,
-                revision_id: row.revision_id,
+                revision_id: row.revision_id.map(|r| r.to_string()),
                 bundle_digest: row.bundle_digest,
-                reviewer_id: row.reviewer_id,
+                reviewer_id: row.reviewer_id.to_string(),
                 limitations: row.limitations,
                 distribution_status: row.distribution_status,
                 installation_receipts: row.installation_receipts,
@@ -61,18 +64,19 @@ impl AnalysisRepository {
     pub async fn list_resource_coverage(
         &self,
         owner: &str,
-    ) -> Result<Vec<ResourceCoverageRow>, sqlx::Error> {
-        sqlx::query_as!(
-            ResourceCoverageRow,
-            r#"SELECT c.resource_id AS "resource_id: ManagedResourceId", m.resource_key,
-                  c.body AS "body: Json<InstallationCoverage>"
-           FROM managed_installation_coverage c
-           JOIN managed_resources m ON m.owner_id = c.owner_id AND m.id = c.resource_id
-           WHERE c.owner_id = $1 ORDER BY m.resource_key"#,
-            owner,
-        )
-        .fetch_all(&self.pool)
-        .await
+    ) -> Result<Vec<ResourceCoverageRow>, RepoError> {
+        Ok(self
+            .core
+            .managed
+            .list_installation_coverage(&UserId::new(owner))
+            .await?
+            .into_iter()
+            .map(|c| ResourceCoverageRow {
+                resource_id: c.resource_id,
+                resource_key: c.resource_key,
+                body: Json(c.coverage),
+            })
+            .collect())
     }
 }
 

@@ -1,0 +1,105 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT t.request_id, t.correlation, t.client_kind, t.intended_at, t.artifact_kind,\n                  t.input_summary, COALESCE(t.is_builtin, false) AS \"is_builtin!\",\n                  (SELECT s.skill FROM analysis_skill_events s\n                    WHERE s.user_id = $2 AND s.session_id = COALESCE(t.execution_trace_id, $3)\n                      AND s.invoked_at <= $4\n                    ORDER BY s.invoked_at DESC LIMIT 1) AS skill\n             FROM tool_activity t WHERE t.artifact_id = $1 LIMIT 1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "request_id",
+        "type_info": "Varchar",
+        "origin": {
+          "Table": {
+            "table": "tool_activity",
+            "name": "request_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "correlation",
+        "type_info": "Varchar",
+        "origin": {
+          "Table": {
+            "table": "tool_activity",
+            "name": "correlation"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "client_kind",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "tool_activity",
+            "name": "client_kind"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "intended_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "tool_activity",
+            "name": "intended_at"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "artifact_kind",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "tool_activity",
+            "name": "artifact_kind"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "input_summary",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "tool_activity",
+            "name": "input_summary"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "is_builtin!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 7,
+        "name": "skill",
+        "type_info": "Text",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Varchar",
+        "Timestamptz"
+      ]
+    },
+    "nullable": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      null,
+      null
+    ]
+  },
+  "hash": "ea0c8b60c3bc0472b8f503b84295d084d174ae4711a34ed7d3af014b0c48214b"
+}

@@ -4,16 +4,15 @@
 //! URL asked for, so it is separated from the handler that does the I/O: the
 //! shape below is the whole contract with `governance-warnings.hbs`.
 
+use crate::handlers::ssr::types::{SelectOption, TabLinkView};
 use serde::Serialize;
 
 use super::columns::columns;
 use super::data::GovernanceData;
 use super::kpis::{GovernanceKpiView, StageFilterView, kpis, stage_filters};
 use super::urls::{ColumnHeader, build_pagination, filter_url, url_with};
-use super::{BASE_URL, GovernanceQuery, GovernanceTab, TabLink, view};
-use crate::handlers::ssr::list_view::{
-    PageWindow, Pagination, ScopeFilterView, SelectOptionView, TimeRangeContext,
-};
+use super::{BASE_URL, GovernanceQuery, GovernanceTab, view};
+use crate::handlers::ssr::list_view::{PageWindow, Pagination, ScopeFilterView, TimeRangeContext};
 use crate::handlers::ssr::types::BreadcrumbView;
 use crate::repositories::governance::decision_log::DecisionSort;
 use crate::util::time_range::TimeRange;
@@ -32,7 +31,7 @@ pub(super) struct GovernancePageContext {
     pub(super) title: &'static str,
     pub(super) subtitle: &'static str,
     pub(super) breadcrumbs: Vec<BreadcrumbView>,
-    pub(super) tabs: Vec<TabLink>,
+    pub(super) tabs: Vec<TabLinkView>,
     pub(super) tab_label: &'static str,
     pub(super) is_decisions: bool,
     #[cfg(feature = "gateway")]
@@ -58,16 +57,16 @@ pub(super) struct GovernancePageContext {
     pub(super) row_count: String,
     pub(super) pagination: Pagination,
     pub(super) policy: String,
-    pub(super) policies: Vec<SelectOptionView>,
+    pub(super) policies: Vec<SelectOption>,
     #[cfg(feature = "gateway")]
-    pub(super) categories: Vec<SelectOptionView>,
-    pub(super) outcomes: Vec<SelectOptionView>,
+    pub(super) categories: Vec<SelectOption>,
+    pub(super) outcomes: Vec<SelectOption>,
     pub(super) search: String,
     pub(super) export: crate::export::ExportView,
     pub(super) clear_url: String,
     pub(super) has_filters: bool,
     pub(super) base_url: &'static str,
-    pub(super) decision_options: Vec<SelectOptionView>,
+    pub(super) decision_options: Vec<SelectOption>,
     pub(super) pretool_24h: i64,
     pub(super) posttool_24h: i64,
     pub(super) top_policies: Vec<RankView>,
@@ -208,7 +207,7 @@ fn tab_links(
     query: &GovernanceQuery,
     active: GovernanceTab,
     data: &GovernanceData,
-) -> Vec<TabLink> {
+) -> Vec<TabLinkView> {
     [
         (GovernanceTab::Decisions, data.stats.evaluated),
         #[cfg(feature = "gateway")]
@@ -216,22 +215,23 @@ fn tab_links(
         (GovernanceTab::Hooks, data.pretool_24h + data.posttool_24h),
     ]
     .into_iter()
-    .map(|(tab, count)| TabLink {
+    .map(|(tab, count)| TabLinkView {
         label: tab.label(),
         href: filter_url(query, &[("tab", tab.as_str())]),
         is_active: tab == active,
-        count,
+        count: Some(count),
+        ..TabLinkView::default()
     })
     .collect()
 }
 
-fn options(all_label: &str, selected: Option<&str>, values: &[String]) -> Vec<SelectOptionView> {
-    let mut out = vec![SelectOptionView {
+fn options(all_label: &str, selected: Option<&str>, values: &[String]) -> Vec<SelectOption> {
+    let mut out = vec![SelectOption {
         value: String::new(),
         label: all_label.to_owned(),
         selected: selected.is_none(),
     }];
-    out.extend(values.iter().map(|value| SelectOptionView {
+    out.extend(values.iter().map(|value| SelectOption {
         selected: selected == Some(value.as_str()),
         value: value.clone(),
         label: value.clone(),
@@ -239,10 +239,10 @@ fn options(all_label: &str, selected: Option<&str>, values: &[String]) -> Vec<Se
     out
 }
 
-fn decision_options(query: &GovernanceQuery) -> Vec<SelectOptionView> {
+fn decision_options(query: &GovernanceQuery) -> Vec<SelectOption> {
     ["", "deny", "warn", "allow"]
         .into_iter()
-        .map(|value| SelectOptionView {
+        .map(|value| SelectOption {
             value: value.to_owned(),
             label: if value.is_empty() {
                 "All outcomes".to_owned()
@@ -254,10 +254,10 @@ fn decision_options(query: &GovernanceQuery) -> Vec<SelectOptionView> {
         .collect()
 }
 
-fn outcome_options(query: &GovernanceQuery) -> Vec<SelectOptionView> {
+fn outcome_options(query: &GovernanceQuery) -> Vec<SelectOption> {
     ["", "blocked", "audited"]
         .into_iter()
-        .map(|value| SelectOptionView {
+        .map(|value| SelectOption {
             value: value.to_owned(),
             label: if value.is_empty() {
                 "All outcomes".to_owned()
@@ -270,14 +270,7 @@ fn outcome_options(query: &GovernanceQuery) -> Vec<SelectOptionView> {
 }
 
 fn time_range_context(query: &GovernanceQuery, range: TimeRange) -> TimeRangeContext {
-    TimeRangeContext {
-        preset: query.preset.clone().unwrap_or_else(|| "7d".to_owned()),
-        from: range.from.format("%Y-%m-%dT%H:%M").to_string(),
-        to: range.to.format("%Y-%m-%dT%H:%M").to_string(),
-        base_url: BASE_URL,
-        query: "",
-        rejected: range.rejected_bounds,
-    }
+    TimeRangeContext::local(range, query.preset.clone(), BASE_URL)
 }
 
 #[cfg(feature = "gateway")]

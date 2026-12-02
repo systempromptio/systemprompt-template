@@ -1,11 +1,11 @@
 //! Current database-backed group attributes for authorization.
 
+use crate::ids::GroupId;
 use async_trait::async_trait;
 use std::sync::Arc;
 use systemprompt::governance::authz::{RuleType, SubjectAttributeProvider, SubjectDimension};
 use systemprompt::identifiers::UserId;
 use systemprompt::traits::authz::SubjectAttributeError;
-use systemprompt_web_shared::GroupId;
 
 use crate::authz::primary::lead_with_primary;
 use crate::repositories::AdminRepositories;

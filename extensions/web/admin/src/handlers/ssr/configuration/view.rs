@@ -1,5 +1,6 @@
 //! View types for `/admin/configuration`.
 
+use crate::repositories::sync::plane::DriftKpi;
 use serde::Serialize;
 
 use super::retention::RetentionView;
@@ -28,13 +29,6 @@ pub(crate) struct ConfigRowView {
     pub link_label: &'static str,
 }
 
-#[derive(Debug, Clone, Serialize)]
-pub(crate) struct ConfigKpiView {
-    pub label: &'static str,
-    pub value: usize,
-    pub note: &'static str,
-    pub tone: &'static str,
-}
 
 #[derive(Debug, Serialize)]
 pub(crate) struct ConfigurationPageData {
@@ -48,7 +42,7 @@ pub(crate) struct ConfigurationPageData {
     pub composed_hash: Option<HashView>,
     pub provenance: &'static str,
     pub bundle_count: usize,
-    pub kpis: Vec<ConfigKpiView>,
+    pub kpis: Vec<DriftKpi>,
     pub rows: Vec<ConfigRowView>,
     pub retention: RetentionView,
     pub sync_url: &'static str,

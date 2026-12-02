@@ -3,9 +3,9 @@
 //! Everything else on this page is shaped by `people_view`, which the project
 //! pages share.
 
+use crate::ids::GroupId;
 use crate::types::access_control::{AccessControlRule, AccessDecision};
-use crate::types::groups::GroupMemberRow;
-use systemprompt_web_shared::GroupId;
+use crate::types::groups::MemberRow;
 
 use super::super::people_view::{MemberContext, MemberInput, member_rows};
 use super::super::types::{AccessRowView, AccessSectionView, MemberRowView};
@@ -23,7 +23,7 @@ pub(super) fn group_member_rows(data: &MembersData, can_manage: bool) -> Vec<Mem
     )
 }
 
-fn as_member_input(row: &GroupMemberRow) -> MemberInput<'_> {
+fn as_member_input(row: &MemberRow) -> MemberInput<'_> {
     MemberInput {
         user_id: row.user_id.as_str(),
         display_name: row.display_name.as_deref(),
