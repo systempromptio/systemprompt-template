@@ -118,7 +118,7 @@ fn view(state: &LibraryDemo, cx: &mut Cx<LibraryDemo>) -> El {
         ),
     };
     let mut parts = FrameParts::new(
-        titlebar(t, &bar, &status, None, size, frame_send),
+        titlebar(t, (&bar, &status), None, size, frame_send),
         sidebar(t, &state.frame.sidebar(), side, size, frame_send),
         main,
     );

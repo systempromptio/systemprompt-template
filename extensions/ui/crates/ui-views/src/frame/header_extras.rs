@@ -9,7 +9,7 @@ use systemprompt_ui_components::theme::rune::{El, row, text};
 use systemprompt_ui_components::typography::TextRole;
 
 use super::header::{HeaderParts, session_header};
-use super::session_menu::{MenuPlace, SessionMenu, menu_trigger, session_menu_at};
+use super::session_menu::{MenuAt, MenuPlace, SessionMenu, menu_trigger, session_menu_at};
 use super::{Dispatch, SizeClass, strings};
 
 /// The header's extras: the todo list the session last wrote and the
@@ -81,8 +81,7 @@ pub fn session_header_with<S: 'static>(
     t: &Tokens,
     parts: &HeaderParts<'_>,
     extras: HeaderExtras<'_, S>,
-    size: SizeClass,
-    send: Dispatch<S>,
+    (size, send): (SizeClass, Dispatch<S>),
     layer: &mut Vec<El>,
 ) -> El {
     let line = session_header(t, parts, size, send);
@@ -93,15 +92,13 @@ pub fn session_header_with<S: 'static>(
     if let Some(menu) = extras.menu {
         let key = MenuPlace::Header.key(parts.session);
         let trigger = menu_trigger(t, &key, menu, size, false);
-        line = line.child(session_menu_at(
-            t,
-            (MenuPlace::Header, parts.session),
+        let at = MenuAt {
+            place: MenuPlace::Header,
+            id: parts.session,
             trigger,
-            Vec::new(),
-            menu,
-            send,
-            layer,
-        ));
+            lead: Vec::new(),
+        };
+        line = line.child(session_menu_at(t, at, menu, send, layer));
     }
     line
 }

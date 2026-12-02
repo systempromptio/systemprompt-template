@@ -45,10 +45,9 @@ fn choice<S: 'static>(
 // Switch instance is.
 pub(crate) fn account_with_menu<S: 'static>(
     t: &Tokens,
-    size: SizeClass,
     status: &TitleBarStatus<'_>,
     menu: AccountMenu<S>,
-    send: Dispatch<S>,
+    (size, send): (SizeClass, Dispatch<S>),
     layer: &mut Vec<El>,
 ) -> El {
     let access = menu.access;

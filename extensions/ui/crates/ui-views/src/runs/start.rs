@@ -122,7 +122,7 @@ pub fn start_sheet<S: 'static>(
     } else {
         strings::START_ACTION
     };
-    let start = button(t, "start-run", label, look, size, move |state: &mut S| {
+    let start = button(t, ("start-run", label), look, size, move |state: &mut S| {
         send(state, StartIntent::Start);
     });
     let mut body = col()
@@ -195,8 +195,7 @@ pub fn cancel_card<S: 'static>(
     };
     let keep = button(
         t,
-        "cancel-keep",
-        strings::KEEP,
+        ("cancel-keep", strings::KEEP),
         keep_look,
         size,
         move |state: &mut S| {
@@ -214,8 +213,7 @@ pub fn cancel_card<S: 'static>(
     };
     let confirm = button(
         t,
-        "cancel-confirm",
-        label,
+        ("cancel-confirm", label),
         confirm_look,
         size,
         move |state: &mut S| {

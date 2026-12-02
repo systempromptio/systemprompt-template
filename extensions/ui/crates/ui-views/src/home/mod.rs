@@ -47,8 +47,7 @@ pub fn home_page<S: 'static>(
     t: &Tokens,
     model: &SidebarModel,
     mut parts: HomeParts<'_, S>,
-    size: SizeClass,
-    send: Dispatch<S>,
+    (size, send): (SizeClass, Dispatch<S>),
     layer: &mut Vec<El>,
 ) -> El {
     let s = &t.layout.space;
@@ -66,8 +65,8 @@ pub fn home_page<S: 'static>(
         .grow(1.0)
         .min_h(s.none)
         .gap(s.xl)
-        .child(side(t, &parts, menu, size, send, layer))
-        .child(sessions(t, model, &parts, size, send, layer));
+        .child(side(t, &parts, menu, (size, send), layer))
+        .child(sessions(t, model, &parts, (size, send), layer));
     let page = col()
         .key("home-column")
         .w(t.layout.row * PAGE_IN_ROWS)
@@ -105,8 +104,7 @@ fn side<S: 'static>(
     t: &Tokens,
     parts: &HomeParts<'_, S>,
     menu: Option<AccountMenu<S>>,
-    size: SizeClass,
-    send: Dispatch<S>,
+    (size, send): (SizeClass, Dispatch<S>),
     layer: &mut Vec<El>,
 ) -> El {
     let k = &t.kit;
@@ -157,7 +155,7 @@ fn side<S: 'static>(
                 .map(|d| destination_row(t, d, size, send)),
         );
     let account = parts.signed_in.then(|| match menu {
-        Some(menu) => account_with_menu(t, size, &parts.status, menu, send, layer),
+        Some(menu) => account_with_menu(t, &parts.status, menu, (size, send), layer),
         None => account(t, size, &parts.status, send),
     });
     col()
@@ -176,8 +174,7 @@ fn sessions<S: 'static>(
     t: &Tokens,
     model: &SidebarModel,
     parts: &HomeParts<'_, S>,
-    size: SizeClass,
-    send: Dispatch<S>,
+    (size, send): (SizeClass, Dispatch<S>),
     layer: &mut Vec<El>,
 ) -> El {
     let s = &t.layout.space;
@@ -206,7 +203,7 @@ fn sessions<S: 'static>(
                 project: parts.project,
                 menu: parts.session_menu,
             };
-            list(t, rows, at, size, send, layer)
+            list(t, rows, at, (size, send), layer)
         },
     };
     col()
@@ -226,12 +223,19 @@ struct Listing<'a, S> {
     menu: Option<SessionMenu<'a, S>>,
 }
 
+impl<S> Clone for Listing<'_, S> {
+    fn clone(&self) -> Self {
+        *self
+    }
+}
+
+impl<S> Copy for Listing<'_, S> {}
+
 fn list<S: 'static>(
     t: &Tokens,
     rows: &[SidebarRow],
     at: Listing<'_, S>,
-    size: SizeClass,
-    send: Dispatch<S>,
+    (size, send): (SizeClass, Dispatch<S>),
     layer: &mut Vec<El>,
 ) -> El {
     let k = &t.kit;
@@ -245,7 +249,7 @@ fn list<S: 'static>(
         match entry {
             SidebarRow::Header(day) => days.push((*day, Vec::new())),
             SidebarRow::Session(session) if session.depth == 0 => {
-                let drawn = row::session(t, session, at.project, size, send, at.menu, layer);
+                let drawn = row::session(t, session, at, (size, send), layer);
                 let el = motion::staggered(t, drawn, index);
                 index += 1;
                 match days.last_mut() {

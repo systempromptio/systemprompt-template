@@ -17,6 +17,7 @@ mod approvals_model;
 #[cfg(test)]
 mod approvals_tests;
 mod bind;
+mod danger;
 pub mod chat;
 pub mod chat_flow;
 mod chat_model;

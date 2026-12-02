@@ -261,7 +261,7 @@ pub fn session_view(host: &SessionHost, _: &mut Cx<SessionHost>) -> El {
             project: Some("workspace".to_owned()),
             ..EmptyParts::default()
         };
-        empty_session_with(t, &host.suggestions, centred, host.size, apply_c, &around)
+        empty_session_with(t, &host.suggestions, centred, (host.size, apply_c), &around)
     } else {
         transcript(t, &host.transcript, T_HOST, host.size)
     };
@@ -274,7 +274,7 @@ pub fn session_view(host: &SessionHost, _: &mut Cx<SessionHost>) -> El {
         session_header(t, &head, host.size, apply_f)
     });
     let mut frame_parts = FrameParts::new(
-        titlebar(t, &bar, &status, head, host.size, apply_f),
+        titlebar(t, (&bar, &status), head, host.size, apply_f),
         sidebar(t, &side(host), parts, host.size, apply_f),
         main,
     );

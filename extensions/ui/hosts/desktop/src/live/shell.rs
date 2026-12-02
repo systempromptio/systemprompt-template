@@ -90,8 +90,7 @@ fn reading(
             t,
             &chips,
             C_HOST,
-            size,
-            Placement::Docked,
+            (size, Placement::Docked),
             &app.composer_extras(),
         );
         // Why: whatever blocks the conversation takes the composer's place.
@@ -103,8 +102,7 @@ fn reading(
         t,
         &chips,
         C_HOST,
-        size,
-        Placement::Centred,
+        (size, Placement::Centred),
         &app.composer_extras(),
     );
     // Why: a subject bound from the pane before any session is open still
@@ -117,7 +115,7 @@ fn reading(
         ..EmptyParts::default()
     };
     (
-        empty_session_with(t, &[], centred, size, intents::composer, &parts),
+        empty_session_with(t, &[], centred, (size, intents::composer), &parts),
         None,
     )
 }
@@ -150,7 +148,7 @@ fn centre(
             account_menu: None,
             session_menu: Some(session_menu::menu_lens(app)),
         };
-        let main = home_page(t, &app.sidebar_rows(), page, size, intents::frame, layer);
+        let main = home_page(t, &app.sidebar_rows(), page, (size, intents::frame), layer);
         return Centre {
             main,
             composer: None,
@@ -171,8 +169,7 @@ fn centre(
 // whose menu and the open sessions' menus open into the window's layer.
 fn sidebar(
     app: &LiveApp,
-    t: &'static Tokens,
-    size: SizeClass,
+    (t, size): (&'static Tokens, SizeClass),
     shell: Shell<'_>,
     open: bool,
     layer: &mut Vec<El>,
@@ -201,11 +198,9 @@ fn sidebar(
     };
     sidebar_layered(
         t,
-        &app.sidebar_rows(),
-        side,
+        (&app.sidebar_rows(), side),
         &extras,
-        size,
-        intents::frame,
+        (size, intents::frame),
         layer,
     )
 }
@@ -251,7 +246,7 @@ pub(super) fn parts(
     let caption_trailing = shell.caption_trailing;
     let lead = (!compact).then(|| menu(app, shell.destinations, status.offers()));
     let reduced_motion = shell.reduced_motion;
-    let drawn = sidebar(app, t, size, shell, open, layer);
+    let drawn = sidebar(app, (t, size), shell, open, layer);
     let fit = work::view::fitted(app, width);
     // Why: Settings alone is drawn with no pane (F-D30); Home keeps the
     // pane beside it, so the header's pane toggle opens it there too.

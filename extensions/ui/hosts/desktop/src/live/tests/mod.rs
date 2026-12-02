@@ -61,6 +61,7 @@ mod pickers;
 mod prefs;
 mod project;
 mod projects;
+mod proposals_settled;
 mod publishing;
 mod rules;
 mod session_menu;

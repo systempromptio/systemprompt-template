@@ -42,8 +42,7 @@ pub(super) fn row_key(section: SettingsSection) -> String {
 
 pub(super) fn body<S: 'static>(
     t: &Tokens,
-    section: SettingsSection,
-    model: &SettingsModel<'_>,
+    (section, model): (SettingsSection, &SettingsModel<'_>),
     size: SizeClass,
     host: SettingsHost<S>,
     extras: &SettingsExtras<'_, S>,
@@ -143,7 +142,7 @@ pub fn settings_section<S: 'static>(
                 .w_full()
                 .wrap(),
         )
-        .child(body(t, section, model, size, host, extras))
+        .child(body(t, (section, model), size, host, extras))
 }
 
 // Why: the section the page shows: the one asked for when the host and this
@@ -242,7 +241,7 @@ pub fn settings_with<S: 'static>(
                 .py(s.xl)
                 .gap(s.lg)
                 .child(header(t, section, size, false))
-                .child(body(t, section, model, size, host, extras)),
+                .child(body(t, (section, model), size, host, extras)),
         );
     root.child(
         row()

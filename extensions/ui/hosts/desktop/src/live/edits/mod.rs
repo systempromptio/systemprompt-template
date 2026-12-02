@@ -9,6 +9,7 @@
 //! generated title only fills a title that is still empty, so a person's name
 //! stands.
 
+pub mod proposals;
 pub mod run;
 pub mod view;
 

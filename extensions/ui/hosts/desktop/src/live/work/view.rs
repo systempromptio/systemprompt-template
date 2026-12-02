@@ -171,7 +171,7 @@ fn artifact_body(
     };
     let empty = FormDraft::default();
     let held = app.work.drafts.get(id).map_or(&empty, |d| &d.draft);
-    artifact(t, view, held, layer, ARTIFACT_HOST, size)
+    artifact(t, (view, held), layer, ARTIFACT_HOST, size)
 }
 
 fn details_body(app: &LiveApp, t: &'static Tokens, size: SizeClass) -> El {

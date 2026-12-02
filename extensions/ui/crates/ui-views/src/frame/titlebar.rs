@@ -94,13 +94,12 @@ pub fn title_bar_height(t: &Tokens) -> f32 {
 // `send`.
 pub fn titlebar<S: 'static>(
     t: &Tokens,
-    model: &TitleBarModel,
-    status: &TitleBarStatus<'_>,
+    bar: (&TitleBarModel, &TitleBarStatus<'_>),
     header: Option<El>,
     size: SizeClass,
     send: Dispatch<S>,
 ) -> El {
-    titlebar_with(t, model, status, header, None, size, send)
+    titlebar_with(t, bar, header, None, (size, send))
 }
 
 /// What the bar adds beside its models: the app menu in the lead zone, the
@@ -125,12 +124,10 @@ pub struct BarExtras<'a, 'l, S> {
 // opening into `layer`.
 pub fn titlebar_with<S: 'static>(
     t: &Tokens,
-    model: &TitleBarModel,
-    status: &TitleBarStatus<'_>,
+    bar: (&TitleBarModel, &TitleBarStatus<'_>),
     header: Option<El>,
     menu: Option<(&AppMenu<S>, &mut Vec<El>)>,
-    size: SizeClass,
-    send: Dispatch<S>,
+    at: (SizeClass, Dispatch<S>),
 ) -> El {
     let mut no_layer = Vec::new();
     let (menu, layer) = match menu {
@@ -147,7 +144,7 @@ pub fn titlebar_with<S: 'static>(
         caption_trailing: 0.0,
         layer,
     };
-    compose(t, (model, status), header, extras, (size, send))
+    compose(t, bar, header, extras, at)
 }
 
 pub(super) fn compose<S: 'static>(

@@ -130,7 +130,7 @@ fn view(demo: &FrameExample, cx: &mut Cx<FrameExample>) -> El {
                 agent: Some("developer_agent".to_owned()),
                 ..EmptyParts::default()
             };
-            empty_session_with(t, &ideas, centred, size, c_apply, &around)
+            empty_session_with(t, &ideas, centred, (size, c_apply), &around)
         },
     };
     let head = state.selected.map(|i| {
@@ -141,7 +141,7 @@ fn view(demo: &FrameExample, cx: &mut Cx<FrameExample>) -> El {
         session_header(t, &head, size, frame_apply)
     });
     let mut parts = FrameParts::new(
-        titlebar(t, &bar, &status, head, size, frame_apply),
+        titlebar(t, (&bar, &status), head, size, frame_apply),
         sidebar(t, &state.sidebar(), side, size, frame_apply),
         main,
     );

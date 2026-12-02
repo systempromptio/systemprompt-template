@@ -5,7 +5,7 @@ use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::El;
 
-use super::page::{PageWords, page, two_line};
+use super::page::{PageBody, PageWords, page, two_line};
 use super::{AgentsIntent, AgentsModel, strings};
 use crate::transcript::RowRef;
 
@@ -54,5 +54,10 @@ pub fn agents<S: 'static>(
                 .on_press(move |state: &mut S| send(state, AgentsIntent::Choose(name.clone())))
         })
         .collect();
-    page(t, &WORDS, &model.load, size, None, retry, rows)
+    let held = PageBody {
+        trailing: None,
+        retry,
+        rows,
+    };
+    page(t, &WORDS, &model.load, size, held)
 }

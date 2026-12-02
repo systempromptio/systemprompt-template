@@ -151,7 +151,7 @@ pub fn view(app: &FrameApp, cx: &mut Cx<FrameApp>) -> El {
         ..ListExtras::default()
     };
     let mut layer = Vec::new();
-    let drawn = sidebar_layered(t, &app.sidebar, side, &extras, size, apply, &mut layer);
+    let drawn = sidebar_layered(t, (&app.sidebar, side), &extras, (size, apply), &mut layer);
     let mut model = app.frame.clone();
     model.sidebar_open = open;
     let (main, docked) = reading(app, t, size);

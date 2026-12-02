@@ -225,7 +225,7 @@ pub fn view(app: &LiveApp, cx: &mut Cx<LiveApp>) -> El {
         &Route::Session,
         app.current(),
     );
-    let mut parts = finish(app, cx, t, size, parts, [width, caption_trailing]);
+    let mut parts = finish(app, cx, (t, size), parts, [width, caption_trailing]);
     parts.offers = status.offers();
     parts.layout = app.frame_layout();
     let entries = palette::entries(app, parts.offers, &listed);
@@ -269,8 +269,7 @@ pub fn view(app: &LiveApp, cx: &mut Cx<LiveApp>) -> El {
 fn finish(
     app: &LiveApp,
     cx: &Cx<LiveApp>,
-    t: &'static Tokens,
-    size: SizeClass,
+    (t, size): (&'static Tokens, SizeClass),
     mut parts: FrameParts,
     edges: [f32; 2],
 ) -> FrameParts {

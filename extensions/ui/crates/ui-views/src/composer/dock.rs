@@ -81,17 +81,9 @@ fn send_button<S: 'static>(
             .w(height)
             .h(height)
     } else {
-        worded(
-            t,
-            label,
-            kind,
-            button_size,
-            disabled,
-            size,
-            move |state: &mut S| {
-                send(state, intent.clone());
-            },
-        )
+        worded(t, label, (kind, button_size, disabled), size, move |state: &mut S| {
+            send(state, intent.clone());
+        })
     };
     if disabled {
         return button;
@@ -107,9 +99,7 @@ fn send_button<S: 'static>(
 fn worded<S: 'static>(
     t: &Tokens,
     label: &str,
-    kind: ButtonKind,
-    button_size: ButtonSize,
-    disabled: bool,
+    (kind, button_size, disabled): (ButtonKind, ButtonSize, bool),
     size: SizeClass,
     press: impl Fn(&mut S) + 'static,
 ) -> El {
@@ -251,22 +241,14 @@ pub fn composer<S: 'static>(
     size: SizeClass,
     placement: Placement,
 ) -> El {
-    composer_with(
-        t,
-        composer,
-        host,
-        size,
-        placement,
-        &ComposerExtras::default(),
-    )
+    composer_with(t, composer, host, (size, placement), &ComposerExtras::default())
 }
 
 pub fn composer_with<S: 'static>(
     t: &Tokens,
     composer: &ComposerState,
     host: ComposerHost<S>,
-    size: SizeClass,
-    placement: Placement,
+    (size, placement): (SizeClass, Placement),
     more: &ComposerExtras,
 ) -> El {
     let body = surface(t, composer, size, host, more);

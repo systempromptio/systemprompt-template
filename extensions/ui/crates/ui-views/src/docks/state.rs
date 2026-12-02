@@ -225,9 +225,7 @@ impl DockState {
     // Why: the instance recorded an outcome this window did not send (on
     // another surface, or a timeout): the approval leaves as that record.
     pub fn settle(&mut self, call: &str, outcome: ApprovalOutcome) -> Option<ApprovalRecord> {
-        if self.approval(call).is_none() {
-            return None;
-        }
+        self.approval(call)?;
         match self.remove(call)? {
             DockRequest::Approval(approval) => Some(approval.settle(outcome)),
             _ => None,

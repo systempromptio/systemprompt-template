@@ -139,9 +139,7 @@ fn column(t: &Tokens, key: &'static str, width: f32, motion: Spring, content: El
 pub fn columns<S: 'static>(
     t: &Tokens,
     c: &Columns,
-    sidebar: El,
-    chat: El,
-    pane: El,
+    [sidebar, chat, pane]: [El; 3],
     events: ColumnEvents<S>,
 ) -> El {
     let s = &t.layout.space;

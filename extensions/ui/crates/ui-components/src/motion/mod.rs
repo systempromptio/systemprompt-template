@@ -25,14 +25,17 @@
 //! Rune's default fade. Only the element these helpers name re-enables
 //! motion, with `El::animated_changes`, and that re-enables it for what it
 //! holds too, so its content goes through [`still`] to land at once again.
-//! Under reduced motion Rune lands every one of them at once.
+//! Under reduced motion (the host sets it each frame, [`set_reduced`]) each
+//! of them lands what it holds at once, as [`still`] does.
 
 mod finger;
+mod reduce;
 
 pub use finger::{
     Cover, Flick, dim, dim_level, drawer, drift_offset, keyboard, keyboard_spring, nav, nav_offset,
     push, sheet,
 };
+pub use reduce::{reduced, set_reduced};
 
 use crate::theme::Tokens;
 use crate::theme::rune::{Anim, Beat, Curve, El, LoopSpec, Sequence, Spring, Transition, row};
@@ -62,6 +65,9 @@ pub fn pressable(t: &Tokens, el: El) -> El {
 // Why: a scrim only fades: in on `normal`, out on `fast`.
 #[must_use]
 pub fn overlay(t: &Tokens, el: El) -> El {
+    if reduced() {
+        return still(el);
+    }
     el.animated_changes()
         .transition(Transition::opacity())
         .transition_motion(enter(t, t.motion.normal), leave(t))
@@ -72,6 +78,9 @@ pub fn overlay(t: &Tokens, el: El) -> El {
 // no travel on the way out.
 #[must_use]
 pub fn flyout(t: &Tokens, el: El) -> El {
+    if reduced() {
+        return still(el);
+    }
     let rise = Transition::offset(0.0, t.motion.flyout_rise).combined(Transition::opacity());
     el.animated_changes()
         .transition(Transition::asymmetric(rise, Transition::opacity()))
@@ -82,6 +91,9 @@ pub fn flyout(t: &Tokens, el: El) -> El {
 // fades out on `fast`.
 #[must_use]
 pub fn dialog(t: &Tokens, el: El) -> El {
+    if reduced() {
+        return still(el);
+    }
     let grow = Transition::scale(t.motion.dialog_from).combined(Transition::opacity());
     el.animated_changes()
         .transition(Transition::asymmetric(grow, Transition::opacity()))
@@ -92,6 +104,9 @@ pub fn dialog(t: &Tokens, el: El) -> El {
 // as it fades in, once; what streams into it afterwards does not move.
 #[must_use]
 pub fn entrance(t: &Tokens, el: El) -> El {
+    if reduced() {
+        return still(el);
+    }
     let rise = Transition::offset(0.0, t.motion.message_rise).combined(Transition::opacity());
     el.animated_changes()
         .transition(Transition::asymmetric(rise, Transition::none()))
@@ -104,6 +119,9 @@ pub fn entrance(t: &Tokens, el: El) -> El {
 // so a later frame keeps them mounted and nothing enters again.
 #[must_use]
 pub fn staggered(t: &Tokens, el: El, index: usize) -> El {
+    if reduced() {
+        return still(el);
+    }
     let step = index.min(t.motion.stagger_max.saturating_sub(1));
     #[expect(clippy::cast_precision_loss, reason = "at most stagger_max, a handful")]
     let delay = step as f32 * t.motion.stagger_step;
@@ -158,6 +176,9 @@ pub fn connected_instance(t: &Tokens, el: El, place: &str, id: &str) -> El {
 // content through [`still`], so nothing inside fades on its own.
 #[must_use]
 pub fn step_swap(t: &Tokens, el: El) -> El {
+    if reduced() {
+        return still(el);
+    }
     el.animated_changes()
         .transition(Transition::opacity())
         .transition_motion(enter(t, t.motion.fast), leave(t))
@@ -213,6 +234,9 @@ pub fn ambient(el: El, still_now: bool) -> El {
 // disclosure its height, not an entrance.
 #[must_use]
 pub fn disclosure(t: &Tokens, el: El) -> El {
+    if reduced() {
+        return still(el);
+    }
     el.animated_changes()
         .token_motion(t.motion.disclosure)
         .transition(Transition::none())

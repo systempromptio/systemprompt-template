@@ -36,7 +36,10 @@ pub use preview::{MEASURE as PREVIEW_MEASURE, PREVIEW_HEADING_KEY, drive_preview
 pub(crate) use preview::{dated, pair};
 pub use proposal::{ProposalCard, ProposalLine, ProposalLineKind, ProposalState, proposals};
 pub use row::{entry_key, height as row_height, target as touch_target};
-pub use strings::{ago as ago_words, bytes as bytes_words, count as count_words};
+pub use strings::{
+    PROPOSAL_DECLINED, PROPOSAL_LANDED, ago as ago_words, bytes as bytes_words,
+    count as count_words,
+};
 pub use sync::SYNC_KEY;
 pub use threads::{REPLY_KEY, ReplyBox, THREADS_KEY, drive_preview_replying};
 pub use tree::TREE_KEY;
@@ -61,6 +64,9 @@ pub enum DriveIntent {
     ToggleSyncIssues,
     Resolve(RowRef),
     OpenInBrowser(RowRef),
+    // Why: the row is the document whose proposals the person reviews on
+    // the instance's own page, signed in as themselves.
+    ReviewInBrowser(RowRef),
     AskForAccess,
     ChooseSyncFolder,
     StopSync,

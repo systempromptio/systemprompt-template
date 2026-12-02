@@ -32,8 +32,7 @@ pub(super) fn phone_gutter(t: &Tokens) -> f32 {
 pub(super) fn reading(
     t: &Tokens,
     home: bool,
-    main: El,
-    composer: Option<El>,
+    (main, composer): (El, Option<El>),
     gutter: f32,
     width: Option<f32>,
 ) -> El {

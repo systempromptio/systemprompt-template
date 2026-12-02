@@ -60,7 +60,7 @@ pub fn session_header<S: 'static>(
                     .kind(ButtonKind::Secondary)
                     .view(t, move |state: &mut S| send(state, FrameIntent::NewSession)),
             ),
-        HeaderState::Ready(header) => ready(t, line, header, parts.session, size, send),
+        HeaderState::Ready(header) => ready(t, line, (header, parts.session), size, send),
     }
 }
 
@@ -77,8 +77,7 @@ fn muted(t: &Tokens, size: SizeClass, words: &'static str) -> El {
 fn ready<S: 'static>(
     t: &Tokens,
     line: El,
-    header: &SessionHeader,
-    session: &SessionId,
+    (header, session): (&SessionHeader, &SessionId),
     size: SizeClass,
     send: Dispatch<S>,
 ) -> El {

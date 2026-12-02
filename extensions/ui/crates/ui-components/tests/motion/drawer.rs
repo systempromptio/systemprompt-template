@@ -135,3 +135,17 @@ fn a_drawer_open_on_the_first_frame_does_not_animate() {
     let e = info(&rt, "sidebar-drawer").expect("the panel is mounted");
     assert!(e.rect[0].abs() < 0.5, "{:?}", e.rect);
 }
+
+// Why: the panel slides on the layout spring and never fades, so no timed
+// change off the motion tokens shows (N1).
+#[test]
+fn the_panel_slides_opaque_and_never_fades() {
+    let mut rt = runtime(State::default(), view);
+    set(&mut rt, DrawerState::open);
+    let path = track(&mut rt, "sidebar-drawer", 30);
+    assert!(!path.is_empty() && path.iter().all(Option::is_some), "{path:?}");
+    assert!(
+        path.iter().flatten().all(|(_, op)| (op - 1.0).abs() < 1e-3),
+        "the panel faded: {path:?}"
+    );
+}

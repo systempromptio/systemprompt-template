@@ -16,7 +16,8 @@ use super::PhoneShell;
 use super::approvals::{ApprovalsSlot, CardIntent, REASON, answer, reason};
 use crate::frame::SizeClass;
 use crate::governance::{PageLoad, stale_line};
-use crate::look::{self, DangerAction};
+use super::danger::{self, DangerAction};
+use crate::look;
 use crate::transcript::{
     ApprovalPhase, ApprovalRecord, PendingApproval, approval_facts_body, approval_record_body,
 };
@@ -68,7 +69,7 @@ fn answers(t: &Tokens, approval: &PendingApproval, size: SizeClass) -> El {
     let phase = &approval.phase;
     let busy = phase.in_flight();
     let height = look::control_height(t, size);
-    let deny = look::danger_action(
+    let deny = danger::danger_action(
         t,
         DangerAction {
             key: format!("deny-{call}"),

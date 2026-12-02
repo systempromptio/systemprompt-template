@@ -202,7 +202,7 @@ pub(super) fn composer(
     let lines: Vec<El> = held
         .map(|call| held_line(t, call.call_id.as_str(), &call.tool, size))
         .collect();
-    let docked = composer_with(t, &state, COMPOSER, size, Placement::Docked, &extras(shell));
+    let docked = composer_with(t, &state, COMPOSER, (size, Placement::Docked), &extras(shell));
     Some(
         col()
             .key("chat-dock")

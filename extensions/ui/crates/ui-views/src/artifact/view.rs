@@ -26,8 +26,7 @@ pub fn body_key(kind: ArtifactKind) -> String {
 // places at its root with `rune_kit::root`.
 pub fn artifact<S: 'static>(
     t: &Tokens,
-    view: &ArtifactView,
-    draft: &FormDraft,
+    (view, draft): (&ArtifactView, &FormDraft),
     layer: &mut Vec<El>,
     host: ArtifactHost<S>,
     size: SizeClass,

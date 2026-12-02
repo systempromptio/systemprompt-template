@@ -89,7 +89,7 @@ pub use whats_new::{WhatsNew, WhatsNewHost, whats_new_dialog};
 
 pub(crate) use account_menu::account_with_menu;
 pub(crate) use badge::badge;
-pub(crate) use session_menu::{menu_trigger, session_menu_at, toggle_menu};
+pub(crate) use session_menu::{MenuAt, menu_trigger, session_menu_at, toggle_menu};
 pub(crate) use sidebar::{destination_row, empty_line, failed_line};
 pub(crate) use status::account;
 pub use window::{FrameEvents, FrameParts, frame};

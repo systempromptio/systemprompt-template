@@ -84,7 +84,7 @@ fn body(app: &FrameApp, t: &'static Tokens, size: SizeClass, layer: &mut Vec<El>
         WorkSubject::Document { id, .. } => document(app, t, id, size),
         WorkSubject::Artifact { id, .. } => app.work.artifact(id).map_or_else(
             || nothing(t),
-            |view| artifact(t, view, &app.work.draft, layer, ARTIFACT_HOST, size),
+            |view| artifact(t, (view, &app.work.draft), layer, ARTIFACT_HOST, size),
         ),
         WorkSubject::SessionDetails { .. } => {
             let project = app.titlebar.project.as_ref().map(|p| p.name.clone());

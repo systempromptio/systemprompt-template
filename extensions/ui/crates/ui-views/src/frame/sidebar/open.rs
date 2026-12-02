@@ -12,7 +12,7 @@ use systemprompt_ui_components::theme::rune_kit::glyphs as kit_glyphs;
 use systemprompt_ui_components::typography::TextRole;
 
 use super::super::badge::badge;
-use super::super::session_menu::{SessionMenu, SessionMenuAccess, open_menu};
+use super::super::session_menu::{OpenRow, SessionMenu, SessionMenuAccess, open_menu};
 use super::super::titlebar::control_size;
 use super::super::{Dispatch, FrameIntent, SizeClass, row_height, strings, tip};
 use super::leaf_inset;
@@ -41,8 +41,7 @@ pub(super) fn open_sessions<S: 'static>(
     t: &Tokens,
     list: &[OpenSession],
     menu: Option<&OpenMenu<S>>,
-    size: SizeClass,
-    send: Dispatch<S>,
+    (size, send): (SizeClass, Dispatch<S>),
     mut layer: Option<&mut Vec<El>>,
 ) -> Option<El> {
     if list.is_empty() {
@@ -58,7 +57,12 @@ pub(super) fn open_sessions<S: 'static>(
                 open: menu.open.as_deref(),
                 access: menu.access,
             };
-            drawn = open_menu(t, &entry.id, drawn, others, menu, send, layer);
+            let row = OpenRow {
+                id: &entry.id,
+                drawn,
+                others,
+            };
+            drawn = open_menu(t, row, menu, send, layer);
         }
         rows.push(drawn);
     }

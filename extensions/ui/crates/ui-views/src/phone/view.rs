@@ -108,8 +108,8 @@ pub fn view(shell: &PhoneShell, cx: &mut Cx<PhoneShell>) -> El {
         main: main_area,
     };
     let mut parts = FrameParts::new(
-        titlebar(t, &bar, &status, header, size, apply),
-        sidebar_with(t, &listed.model, side, &listed.extras, size, apply),
+        titlebar(t, (&bar, &status), header, size, apply),
+        sidebar_with(t, (&listed.model, side), &listed.extras, size, apply),
         main,
     );
     parts.composer = docked;

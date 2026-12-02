@@ -111,8 +111,7 @@ fn rename_view(s: &Naming, _: &mut Cx<Naming>) -> El {
     let mut layer = Vec::new();
     rename_dialog(
         current().tokens(false),
-        true,
-        &s.name,
+        Some(&s.name),
         naming_field,
         naming_send,
         &mut layer,

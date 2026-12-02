@@ -17,6 +17,7 @@ use systemprompt_ui_views::drive::ProposalState;
 use systemprompt_ui_views::frame::work::WorkSubject;
 
 use super::super::destinations::drive::{DriveEffect, DriveProblem, read as read_drive, words};
+use super::super::edits::proposals::{OPEN, settle};
 use super::super::{Effect, LiveApp, OpenSession};
 use super::effects::ResolveProblem;
 use super::intents::{accept_next, load_proposals, open};
@@ -28,7 +29,7 @@ use super::{WorkEvent, convert, follow, strings};
 pub const PROPOSE_EDIT: &str = "drive_propose_edit";
 pub const DRIVE_TOOL: &str = "drive_";
 
-fn title_of(app: &LiveApp, document: &str) -> String {
+pub(in super::super) fn title_of(app: &LiveApp, document: &str) -> String {
     let open = app
         .drive
         .open
@@ -51,7 +52,7 @@ fn title_of(app: &LiveApp, document: &str) -> String {
         .unwrap_or_else(|| strings::DOCUMENT.to_owned())
 }
 
-fn reload_preview(app: &mut LiveApp, document: &str) {
+pub(in super::super) fn reload_preview(app: &mut LiveApp, document: &str) {
     let Some(id) = app.drive.open.as_ref().map(|o| o.id.clone()) else {
         return;
     };
@@ -137,21 +138,23 @@ pub fn on_change(app: &mut LiveApp, change: &Change) {
     follow(app);
 }
 
-// Why: a card in flight or in conflict keeps its state across a read, and
-// an Accept all keeps only the proposals still listed.
+// Why: a card in flight or in conflict keeps its state across a read, an
+// Accept all keeps only the proposals still listed, and a card no longer
+// open was settled in the browser ([`settle`]).
 fn proposals_read(
     app: &mut LiveApp,
     document: String,
     result: Result<Vec<DriveProposalDetail>, DriveProblem>,
 ) {
-    let held = app.work.proposals.entry(document).or_default();
-    let details = match result {
-        Ok(details) => details,
+    let held = app.work.proposals.entry(document.clone()).or_default();
+    let (details, closed): (Vec<_>, Vec<_>) = match result {
+        Ok(details) => details.into_iter().partition(|d| d.proposal.status == OPEN),
         Err(problem) => {
             held.load = ProposalsLoad::Failed(problem);
             return;
         },
     };
+    let before: Vec<String> = held.cards.iter().map(|c| c.id.clone()).collect();
     let now = Utc::now();
     let kept: HashMap<String, ProposalState> = held
         .cards
@@ -172,6 +175,18 @@ fn proposals_read(
     let listed: Vec<String> = held.cards.iter().map(|c| c.id.clone()).collect();
     held.queue.retain(|id| listed.contains(id));
     held.load = ProposalsLoad::Ready;
+    let gone: Vec<String> = before.into_iter().filter(|id| !listed.contains(id)).collect();
+    settle(app, &document, &gone, &closed);
+}
+
+// Why: the person accepts an edit in the browser, so the shown document's
+// proposals are read again when the window comes back to the front.
+pub fn refresh_proposals(app: &mut LiveApp) {
+    let shown = match app.work.pane.current() {
+        Some(WorkSubject::Document { id, .. }) if app.work.side.open => id.clone(),
+        _ => return,
+    };
+    load_proposals(app, &shown);
 }
 
 fn resolved(

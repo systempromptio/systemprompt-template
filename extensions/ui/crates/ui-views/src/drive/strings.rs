@@ -33,6 +33,11 @@ pub const EMPTY: &str = "No documents here.";
 pub const OFFLINE_EMPTY: &str = "Nothing saved on this device yet.";
 pub const NO_MATCHES: &str = "No matching documents.";
 pub const OPEN_IN_BROWSER: &str = "Open in the browser";
+pub const REVIEW_IN_BROWSER: &str = "Review in the browser";
+pub const REVIEW_WHERE: &str =
+    "Edits are accepted in the browser, where you are signed in as yourself.";
+pub const PROPOSAL_LANDED: &str = "Proposed edit landed";
+pub const PROPOSAL_DECLINED: &str = "Proposed edit declined";
 pub const UNAVAILABLE: &str = "Drive unavailable";
 pub const RETRY: &str = "Try again";
 pub const NEXT_LOAD: &str = "Check the connection, then try again.";
@@ -84,6 +89,11 @@ pub const SEND_REPLY: &str = "Send";
 pub const CANCEL_REPLY: &str = "Cancel";
 pub const RESOLVE_THREAD: &str = "Resolve";
 pub const NEXT_THREAD: &str = "Try again, or open the document in the browser.";
+
+#[must_use]
+pub fn review_from(author: &str) -> String {
+    format!("Review the change from {author} in the browser")
+}
 
 #[must_use]
 pub fn syncs_to(path: &str) -> String {

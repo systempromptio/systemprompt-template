@@ -22,8 +22,7 @@ fn chip<S: 'static>(
     i: usize,
     name: String,
     words: Option<(String, bool)>,
-    size: SizeClass,
-    send: Dispatch<S>,
+    (size, send): (SizeClass, Dispatch<S>),
 ) -> El {
     let k = &t.kit;
     let label = match &words {
@@ -107,7 +106,7 @@ pub fn attachments<S: 'static>(
         .children(
             held.chain(refused)
                 .enumerate()
-                .map(|(i, (name, words))| chip(t, i, name, words, size, send)),
+                .map(|(i, (name, words))| chip(t, i, name, words, (size, send))),
         )
 }
 

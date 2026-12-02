@@ -128,7 +128,7 @@ pub(super) fn page(t: &'static Tokens, shell: &PhoneShell, route: &Route, size: 
     }
 }
 
-fn link(t: &Tokens, key: &str, words: String, action: &str, to: Route, size: SizeClass) -> El {
+fn link(t: &Tokens, key: &str, words: String, (action, to): (&str, Route), size: SizeClass) -> El {
     let open = ButtonProps::new(format!("{key}-open"), action.to_owned())
         .kind(ButtonKind::Ghost)
         .size(ButtonSize::Small)
@@ -176,8 +176,7 @@ pub(super) fn dock(
             t,
             "run-waiting",
             words,
-            APPROVALS,
-            Route::root(super::approvals::ID),
+            (APPROVALS, Route::root(super::approvals::ID)),
             size,
         ));
     }
@@ -187,8 +186,7 @@ pub(super) fn dock(
             t,
             "run-outputs",
             format!("{OUTPUTS}: {count}"),
-            OUTPUTS,
-            outputs_route(&context),
+            (OUTPUTS, outputs_route(&context)),
             size,
         ));
     }
@@ -209,7 +207,7 @@ pub(super) fn dock(
             .map(|f| super::chat::cause(f).to_owned()),
         ..ComposerExtras::default()
     };
-    let steer = composer_with(t, &shell.runs.steer, STEER, size, Placement::Docked, &more);
+    let steer = composer_with(t, &shell.runs.steer, STEER, (size, Placement::Docked), &more);
     Some(
         col()
             .key("run-dock")

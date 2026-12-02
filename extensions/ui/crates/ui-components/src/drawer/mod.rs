@@ -200,9 +200,16 @@ impl<S: 'static> Drawer<S> {
             .opacity(scrim_level)
             .opacity_motion(curve)
             .a11y_hidden();
-        let scrim = motion::moving(scrim)
-            .transition(Transition::opacity())
-            .transition_motion(curve, exit);
+        // Why: a toggled scrim fades as the kit's overlay does, in on `normal`
+        // and out on `fast` (N1: a timed fade is on a motion token); while a
+        // drag holds it, its level follows the finger.
+        let scrim = if self.reduced || state.is_dragging() {
+            motion::moving(scrim)
+                .transition(Transition::opacity())
+                .transition_motion(curve, exit)
+        } else {
+            motion::overlay(t, scrim)
+        };
         let edge = match self.side {
             DrawerSide::Leading => [s.none, hairline(t), s.none, s.none],
             DrawerSide::Trailing => [s.none, s.none, s.none, hairline(t)],
@@ -224,18 +231,15 @@ impl<S: 'static> Drawer<S> {
             DrawerSide::Leading => panel.pin(Some(s.none), Some(s.none), None, Some(s.none)),
             DrawerSide::Trailing => panel.pin(None, Some(s.none), Some(s.none), Some(s.none)),
         };
-        // Why: while mounted the panel's edge and opacity follow the open
-        // fraction (a drag holds it part way); its entrance and exit carry it
-        // the rest of the way to and from past its edge.
+        // Why: while mounted the panel's edge follows the open fraction (a
+        // drag holds it part way); its entrance and exit carry it the rest of
+        // the way to and from past its edge. It slides opaque and never
+        // fades: the layout spring moves a box, and a fade on it would be a
+        // timed change off the motion tokens (N1).
         panel = motion::moving(panel)
             .offset((1.0 - f) * width * self.side.sign(), s.none)
             .offset_motion(curve)
-            .opacity(f)
-            .opacity_motion(curve)
-            .transition(
-                Transition::offset(width * self.side.sign(), s.none)
-                    .combined(Transition::opacity()),
-            )
+            .transition(Transition::offset(width * self.side.sign(), s.none))
             .transition_motion(curve, exit);
         let side = self.side;
         if let Some(access) = access {

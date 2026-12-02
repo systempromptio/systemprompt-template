@@ -43,7 +43,7 @@ pub const HAIRLINE: f32 = 1.0;
 // [`PANE_MAX`], and never under [`PANE_MIN`].
 #[must_use]
 pub fn pane_max(window: f32) -> f32 {
-    (window / 2.0).min(PANE_MAX).max(PANE_MIN)
+    (window / 2.0).clamp(PANE_MIN, PANE_MAX)
 }
 
 /// What the person last asked of a side: whether it is open, and how wide.

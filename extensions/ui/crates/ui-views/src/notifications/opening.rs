@@ -39,16 +39,14 @@ pub fn opening<S: 'static>(
         NotificationOpening::Unknown => quiet_line(
             t,
             size,
-            "opening-unknown",
-            strings::OPEN_UNKNOWN.to_owned(),
+            ("opening-unknown", strings::OPEN_UNKNOWN.to_owned()),
             back(),
             send,
         ),
         NotificationOpening::Unavailable { destination } => quiet_line(
             t,
             size,
-            "opening-unavailable",
-            strings::open_unavailable(destination),
+            ("opening-unavailable", strings::open_unavailable(destination)),
             back(),
             send,
         ),

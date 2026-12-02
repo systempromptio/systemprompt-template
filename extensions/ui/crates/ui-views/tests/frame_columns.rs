@@ -96,7 +96,7 @@ fn view(host: &Host, _: &mut Cx<Host>) -> El {
     let sidebar = col().key("sidebar-body").child(stop("in-sidebar"));
     let chat = col().key("chat-body").child(stop("in-chat"));
     let pane = col().key("pane-body").child(stop("in-pane"));
-    columns(t, &c, sidebar, chat, pane, events)
+    columns(t, &c, [sidebar, chat, pane], events)
 }
 
 fn toggles_view(host: &Host, _: &mut Cx<Host>) -> El {

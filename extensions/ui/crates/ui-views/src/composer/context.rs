@@ -82,8 +82,7 @@ fn project<S: 'static>(t: &Tokens, name: &str, size: SizeClass, open: Option<fn(
 // with its glyph, so it reads as context beside the pressable project.
 fn fact(
     t: &Tokens,
-    key: &str,
-    glyph: &'static Icon,
+    (key, glyph): (&str, &'static Icon),
     words: &str,
     said: String,
     size: SizeClass,
@@ -110,16 +109,14 @@ pub fn context<S: 'static>(t: &Tokens, parts: &EmptyParts<S>, size: SizeClass) -
     let branch = match parts.branch.as_deref() {
         Some(name) => fact(
             t,
-            "empty-branch",
-            &glyphs::GIT_BRANCH,
+            ("empty-branch", &glyphs::GIT_BRANCH),
             name,
             strings::branch(name),
             size,
         ),
         None => fact(
             t,
-            "empty-branch",
-            &glyphs::MONITOR,
+            ("empty-branch", &glyphs::MONITOR),
             strings::NO_GIT,
             strings::NO_GIT_LABEL.to_owned(),
             size,
@@ -128,8 +125,7 @@ pub fn context<S: 'static>(t: &Tokens, parts: &EmptyParts<S>, size: SizeClass) -
     let agent = parts.agent.as_deref().map(|name| {
         fact(
             t,
-            "empty-agent",
-            &glyphs::AGENT,
+            ("empty-agent", &glyphs::AGENT),
             name,
             strings::agent(name),
             size,

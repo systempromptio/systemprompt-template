@@ -84,8 +84,7 @@ fn is_tool(state: &TranscriptState, i: Option<usize>) -> bool {
 fn with_actions<S: 'static>(
     t: &Tokens,
     state: &TranscriptState,
-    (i, message, user): (usize, &str, bool),
-    streaming: bool,
+    (i, message, user, streaming): (usize, &str, bool, bool),
     body: El,
     send: Dispatch<S>,
 ) -> El {
@@ -141,7 +140,7 @@ pub fn row<S: 'static>(
             let user = message::user(&ctx, text, files, (ago, at), fold);
             let blank = text.trim().is_empty();
             (
-                with_actions(t, state, (i, key, true), blank, user, send),
+                with_actions(t, state, (i, key, true, blank), user, send),
                 s.md,
                 s.md,
             )
@@ -164,7 +163,7 @@ pub fn row<S: 'static>(
                 },
             );
             (
-                with_actions(t, state, (i, id, false), *streaming, reply, send),
+                with_actions(t, state, (i, id, false, *streaming), reply, send),
                 s.sm,
                 s.sm,
             )
