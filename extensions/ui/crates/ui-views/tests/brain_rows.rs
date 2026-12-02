@@ -5,7 +5,7 @@ use systemprompt_ui_views::brain::{FactOrigin, fact_key, origin_words};
 use systemprompt_ui_views::frame::SizeClass;
 
 use crate::brain_host::{BrainApp, view};
-use crate::library_support::{BRAND, REGULAR, find, run};
+use crate::views_support::{BRAND, REGULAR, find, run};
 
 #[test]
 fn a_fact_row_names_its_kind_and_source_and_not_its_subject_key() {

@@ -1,6 +1,7 @@
-//! `rows_visible`: at least `min` keyed rows of `list` are wholly in view,
+//! At least `min` keyed rows of `list` are wholly in view,
 //! inside the list's visible part and the viewport.
 
+use crate::error::RuleViolation;
 use serde::{Deserialize, Serialize};
 
 use super::Check;
@@ -22,7 +23,7 @@ fn holds(outer: [f32; 4], r: [f32; 4]) -> bool {
 }
 
 impl Check for RowsVisible {
-    fn check(&self, got: &Capture) -> Result<(), String> {
+    fn check(&self, got: &Capture) -> Result<(), RuleViolation> {
         let list = one(&got.geometry, &self.list)?.visible;
         let view = [0.0, 0.0, got.viewport.0, got.viewport.1];
         let shown = children(&got.geometry, &self.list)?
@@ -30,10 +31,10 @@ impl Check for RowsVisible {
             .filter(|r| holds(list, r.rect) && holds(view, r.rect))
             .count();
         if shown < usize::from(self.min) {
-            return Err(format!(
+            return Err(RuleViolation::new(format!(
                 "layout: {shown} rows of {:?} are in view, expected at least {}",
                 self.list, self.min
-            ));
+            )));
         }
         Ok(())
     }

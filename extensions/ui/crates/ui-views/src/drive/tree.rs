@@ -16,7 +16,7 @@ use super::{DriveHost, DriveIntent, row as entry, strings};
 use crate::look;
 
 pub const TREE_KEY: &str = "drive-tree";
-pub const SEARCH_KEY: &str = "drive-search";
+pub(crate) const SEARCH_KEY: &str = "drive-search";
 
 // Why: up to this many rows the tree is plain children, so an open moves
 // the rows below on the disclosure token; past it the list is virtual and

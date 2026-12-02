@@ -1,0 +1,7 @@
+# Temporary: the violations present when this gate landed (standards pass,
+# 2026-12). Fix one and delete its line; a line no hit uses fails the gate.
+examples/frame/state.rs:CLASS — debt: move onto an owner built at the composition root
+examples/frame/state.rs:WIDTH — debt: move onto an owner built at the composition root
+examples/states/scenes.rs:CLASS — debt: move onto an owner built at the composition root
+examples/states/scenes.rs:WIDTH — debt: move onto an owner built at the composition root
+tests/frame_edits.rs:PAGE — debt: move onto an owner built at the composition root

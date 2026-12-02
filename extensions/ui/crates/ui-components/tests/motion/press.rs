@@ -1,9 +1,10 @@
+#![expect(clippy::expect_used, reason = "a test helper fails by panicking")]
 use systemprompt_ui_components::button::ButtonProps;
 use systemprompt_ui_components::list_row::ListRow;
 use systemprompt_ui_components::theme::rune::motion_gate::{self, AllowRow, Job, Run};
 use systemprompt_ui_components::theme::rune::{Cx, El, col};
 
-use crate::{STEP, info, record, runtime, tokens};
+use crate::{STEP, info, record, runtime, scheme_tokens};
 
 #[derive(Default)]
 struct State {
@@ -11,7 +12,7 @@ struct State {
 }
 
 fn view(_: &State, cx: &mut Cx<State>) -> El {
-    let t = tokens(cx);
+    let t = scheme_tokens(cx);
     col()
         .padding(t.layout.space.xl)
         .gap(t.layout.space.md)

@@ -11,7 +11,7 @@ use super::super::Ctx;
 use super::super::states::{Empty, empty_line};
 use crate::state::PhoneState;
 
-pub fn agents(
+pub(crate) fn agents(
     c: &Ctx<'_>,
     s: &PhoneState,
     prefix: &str,

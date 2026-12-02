@@ -1,10 +1,10 @@
-//! Sign-in as one flow: on a desktop the signed-out splash (the brand
-//! panel beside the step's column), on a phone a single page. Welcome, the
-//! instance to sign in to, the browser step with a calm progress
-//! line (and the code for a device flow, with copy), success, and each
-//! failure with its cause and next step. Steps change in place at once.
-//! At Compact the flow is a full page with its primary action above the
-//! keyboard.
+//! Sign-in as one flow: on a desktop the signed-out splash (the brand panel
+//! beside the step's column), on a phone a single page.
+//!
+//! Welcome, the instance to sign in to, the browser step with a calm progress
+//! line (and the code for a device flow, with copy), success, and each failure
+//! with its cause and next step. Steps change in place at once. At Compact the
+//! flow is a full page with its primary action above the keyboard.
 
 mod bindings;
 mod brand;
@@ -12,7 +12,7 @@ mod browser;
 mod hold;
 mod model;
 mod paths;
-mod problem_step;
+mod problem;
 mod splash;
 mod stages;
 mod steps;

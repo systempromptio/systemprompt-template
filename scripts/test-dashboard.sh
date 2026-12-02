@@ -18,7 +18,7 @@ stage=${1:-all}
 case "$stage" in all|unit|contract|integration|registry|boundaries) ;; *) echo "Unknown dashboard test stage: $stage" >&2; exit 2 ;; esac
 if [[ "$stage" = all || "$stage" = unit ]]; then
     cargo nextest run --locked --manifest-path tests/Cargo.toml -p web-unit-tests \
-        -E 'test(/conversation_|governance_gateway|governance_pages|governance_warnings|hooks_track_commits|session_registry_handle|dashboard_people/)'
+        -E 'test(/conversation_|governance_gateway|governance_warnings|hooks_track_commits|session_registry_handle/)'
 fi
 if [[ "$stage" = all || "$stage" = contract ]]; then
     cargo nextest run --locked --manifest-path tests/Cargo.toml -p admin-contract-tests \
@@ -34,5 +34,5 @@ if [[ "$stage" = registry ]]; then
 fi
 if [[ "$stage" = all || "$stage" = integration ]]; then
     cargo nextest run --locked --manifest-path tests/Cargo.toml -p admin-db-core-tests \
-        -E 'test(/usage_conversation_summary|users_access_matrix|users_lookups|analytics_requests|analytics_session_children|analytics_session_detail|traces_list|dashboard_session_summary|dashboard_usage_daily/)'
+        -E 'test(/usage_conversation_summary|users_access_matrix|users_lookups|analytics_requests|analytics_session_children|analytics_session_detail|traces_list|dashboard_usage_daily/)'
 fi

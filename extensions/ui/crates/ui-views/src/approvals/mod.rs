@@ -1,18 +1,21 @@
-//! The approvals page: the requests waiting on the person, most urgent
-//! first, then the decisions taken recently, each row opening its request.
+//! The approvals page: the requests waiting on the person, most urgent first,
+//! then the decisions taken recently, each row opening its request.
+//!
 //! Loading is skeleton rows at the row's own height; nothing waiting and
-//! nothing decided is one muted line; a first read that failed or a refusal
-//! by policy each say why with one way forward; a list kept after a failed
-//! refresh is drawn under one quiet line saying when and why.
+//! nothing decided is one muted line; a first read that failed or a refusal by
+//! policy each say why with one way forward; a list kept after a failed refresh
+//! is drawn under one quiet line saying when and why.
 //!
 //! The host reads its approvals into an [`ApprovalsModel`]; a press hands it
 //! an [`ApprovalsIntent`]. The request itself is answered in the composer's
 //! place (`crate::docks::slot_view`).
 
+mod bindings;
 mod row;
 mod strings;
 mod view;
 
+pub use bindings::approvals_bindings;
 pub use view::{APPROVALS_HEADING, APPROVALS_KEY, approvals};
 
 use systemprompt_screens::governance::Ago;

@@ -63,6 +63,7 @@ pub(super) fn quiet_line<S: 'static>(
     line
 }
 
+#[expect(clippy::unnecessary_wraps, reason = "a hook signature")]
 const fn act(
     key: &'static str,
     words: &'static str,

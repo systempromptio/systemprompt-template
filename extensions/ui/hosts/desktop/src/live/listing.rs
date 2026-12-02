@@ -13,7 +13,7 @@ use super::services::Services;
 
 // Why: the roots the engine lists, and each one's subagent sessions read
 // from the store off the runtime's threads.
-pub(super) async fn list(s: &Services, directory: &Path) -> Result<Listed, String> {
+pub async fn list(s: &Services, directory: &Path) -> Result<Listed, String> {
     let roots = s.engine.list(directory).await.map_err(|e| e.to_string())?;
     let store = s.store.clone();
     let parents: Vec<SessionId> = roots.iter().map(|root| root.id.clone()).collect();
@@ -32,7 +32,7 @@ pub(super) async fn list(s: &Services, directory: &Path) -> Result<Listed, Strin
 
 // Why: what an address's discovery says it admits, read as destinations;
 // an address that answers nothing states nothing.
-pub(super) async fn discover(s: &Services, address: &str) -> DestinationsModel {
+pub async fn discover(s: &Services, address: &str) -> DestinationsModel {
     let Ok(client) = SpClient::new(address, s.http.clone()) else {
         return DestinationsModel::unstated();
     };

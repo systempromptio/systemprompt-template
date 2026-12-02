@@ -39,7 +39,7 @@ pub(super) fn about<S: 'static>(
                 .kind(IconButtonKind::Ghost)
                 .size(icon_size(size))
                 .view(t, move |st: &mut S| {
-                    send(st, SettingsIntent::CopyDiagnostics)
+                    send(st, SettingsIntent::CopyDiagnostics);
                 })
                 .min_w(icon_hit(t, size))
                 .min_h(icon_hit(t, size)),

@@ -57,7 +57,7 @@ fn logo_width(t: &Tokens, size: SizeClass) -> f32 {
         return full;
     }
     let s = &t.layout.space;
-    full.min(COMPACT_BELOW * BRAND_SHARE - s.xxl - s.xxl)
+    full.min(COMPACT_BELOW.mul_add(BRAND_SHARE, -s.xxl) - s.xxl)
 }
 
 fn logo(t: &Tokens, size: SizeClass) -> El {

@@ -144,10 +144,10 @@ pub(crate) const SCENES: &[Scene] = &[
     }),
     ("drive-preview", |s| preview(s, "msa", fixture::markdown())),
     ("drive-preview-loading", |s| {
-        preview(s, "msa", PreviewBody::Loading)
+        preview(s, "msa", PreviewBody::Loading);
     }),
     ("drive-preview-none", |s| {
-        preview(s, "logo", PreviewBody::None)
+        preview(s, "logo", PreviewBody::None);
     }),
     ("brain-ready", |s| brain(s, Load::Ready(fixture::facts()))),
     ("brain-loading", |s| gate(s, Availability::Checking)),
@@ -163,7 +163,7 @@ pub(crate) const SCENES: &[Scene] = &[
         }
     }),
     ("brain-failed", |s| {
-        brain(s, Load::Failed(BrainFailure::Unreachable))
+        brain(s, Load::Failed(BrainFailure::Unreachable));
     }),
     ("brain-offline", |s| {
         brain(s, Load::Failed(BrainFailure::Unreachable));

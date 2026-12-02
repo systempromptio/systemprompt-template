@@ -18,8 +18,8 @@ use axum::http::StatusCode;
 
 use crate::app::{ADMIN_API_PREFIX, App, Call};
 use crate::principal::Principal;
-use crate::{globals, principal, seed};
-use template_test_common::TempDb;
+use crate::{globals, principal};
+use template_test_common::{TempDb, seed};
 
 fn api(path: &str) -> String {
     format!("{ADMIN_API_PREFIX}{path}")
@@ -539,7 +539,7 @@ async fn the_matrix_resolves_a_role_granted_marketplace_at_the_role_layer() {
     const MARKETPLACE: &str = "acme-admin";
     seed::insert_acl_rule(
         &db.pool,
-        &seed::AclRule {
+        &seed::AclRuleSpec {
             entity_type: "marketplace",
             entity_id: MARKETPLACE,
             rule_type: "role",

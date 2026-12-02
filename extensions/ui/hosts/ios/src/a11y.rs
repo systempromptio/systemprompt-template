@@ -1,7 +1,9 @@
-//! The accessibility tree as the Swift shell builds VoiceOver elements from
-//! it: a flat list in reading order, each item with its kind (which the shell
-//! maps to `UIAccessibilityTraits`), label, value, hint, frame in view
-//! points, states and the actions it supports.
+//! The accessibility tree as the Swift shell builds `VoiceOver` elements from
+//! it:
+//!
+//! a flat list in reading order, each item with its kind (which the shell maps
+//! to `UIAccessibilityTraits`), label, value, hint, frame in view points,
+//! states and the actions it supports.
 //!
 //! The source is `Runtime::accessibility_json`, Rune's public rendering of
 //! its AccessKit tree with names resolved as AccessKit resolves them and
@@ -141,7 +143,6 @@ fn walk(v: &Value, out: &mut Vec<Item>) {
     }
 }
 
-/// The items of a tree rendered by `Runtime::accessibility_json`.
 pub fn collect(tree: &Value) -> Vec<Item> {
     let mut out = Vec::new();
     walk(tree, &mut out);
@@ -162,7 +163,6 @@ struct Wire<'a> {
 }
 
 impl Snapshot {
-    /// Rebuilds the list from `rt`; true when it differs from the last one.
     pub fn refresh<S: 'static>(&mut self, rt: &Runtime<S>) -> bool {
         let items = collect(&rt.accessibility_json());
         if items == self.items && self.generation > 0 {
@@ -186,7 +186,7 @@ impl Snapshot {
     }
 }
 
-/// What VoiceOver asks of an item.
+/// What `VoiceOver` asks of an item.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Act {
     Activate,
@@ -197,7 +197,6 @@ pub enum Act {
     ScrollIntoView,
 }
 
-/// Asks `rt` to do `act` to `item` at its next frame; false when nothing did.
 pub fn perform<S: 'static>(rt: &mut Runtime<S>, item: &Item, act: Act) -> bool {
     let activate = act == Act::Activate;
     let (action, data) = match act {

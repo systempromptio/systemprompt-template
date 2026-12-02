@@ -1,7 +1,8 @@
-//! The live app's side of the frame's intents: the sides and the working
-//! pane, the open sessions, the destinations, back and forward, and the app's
-//! own commands, each answered on the state at once and carried out as an
-//! effect where the window or the services must act.
+//! The live app's side of the frame's intents:
+//!
+//! the sides and the working pane, the open sessions, the destinations, back
+//! and forward, and the app's own commands, each answered on the state at once
+//! and carried out as an effect where the window or the services must act.
 
 use systemprompt_harness::client::screen::governance::Fix;
 use systemprompt_ui_views::components::palette::open as open_palette;
@@ -14,6 +15,10 @@ use super::intents::pressed;
 use super::settings::SETTINGS_ID;
 use super::{Effect, Gate, LiveApp, Page, work};
 
+#[expect(
+    clippy::too_many_lines,
+    reason = "one element tree or match, read top to bottom"
+)]
 pub fn frame(app: &mut LiveApp, intent: FrameIntent) {
     pressed("frame", &intent);
     match intent {
@@ -26,9 +31,9 @@ pub fn frame(app: &mut LiveApp, intent: FrameIntent) {
             app.take_draft();
             app.push(Effect::FocusInput);
         },
-        FrameIntent::SelectSession(id) | FrameIntent::SelectTab(id) => app.select(id),
-        FrameIntent::CloseTab(id) => app.close_tab(&id),
-        FrameIntent::CloseOtherTabs(id) => app.close_other_tabs(&id),
+        FrameIntent::SelectSession(id) => app.select(id),
+        FrameIntent::CloseSession(id) => app.close_session(&id),
+        FrameIntent::CloseOtherSessions(id) => app.close_other_sessions(&id),
         FrameIntent::SessionAction(id, action) => app.session_action(id, action.into()),
         FrameIntent::ConfirmDelete => app.confirm_delete(),
         FrameIntent::CancelDelete => app.cancel_delete(),
@@ -49,8 +54,8 @@ pub fn frame(app: &mut LiveApp, intent: FrameIntent) {
         FrameIntent::Unrevert => app.unrevert(),
         FrameIntent::ConfirmRename => app.confirm_rename(),
         FrameIntent::CancelRename => app.cancel_rename(),
-        FrameIntent::NextTab => app.step_tab(true),
-        FrameIntent::PreviousTab => app.step_tab(false),
+        FrameIntent::NextOpenSession => app.step_open(true),
+        FrameIntent::PrevOpenSession => app.step_open(false),
         FrameIntent::OpenHome => app.page = Page::Home,
         FrameIntent::ToggleExpanded(id) => {
             if !app.expanded.remove(&id) {
@@ -94,7 +99,7 @@ pub fn frame(app: &mut LiveApp, intent: FrameIntent) {
         FrameIntent::PrevUnseen => app.step_session(false, true),
         FrameIntent::NextUnseen => app.step_session(true, true),
         FrameIntent::SearchSessions => app.search_sessions(),
-        FrameIntent::ReopenClosedTab => app.reopen_closed_tab(),
+        FrameIntent::ReopenClosedSession => app.reopen_closed(),
         FrameIntent::ToggleFullscreen => app.toggle_full_screen(),
         FrameIntent::About => app.about(),
         FrameIntent::ExportLogs => app.reveal_log_folder(),

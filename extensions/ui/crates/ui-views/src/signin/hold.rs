@@ -31,6 +31,10 @@ fn progress<S>(c: StepCx<'_, S>, key: &str, label: &str, said: String) -> El {
         )
 }
 
+#[expect(
+    clippy::needless_pass_by_value,
+    reason = "a callback signature takes it by value"
+)]
 fn callout<S>(c: StepCx<'_, S>, tone: CalloutTone, title: &str, cause: String, next: &str) -> El {
     Callout::new("problem", tone, title.to_owned(), format!("{cause}."))
         .next_step(next.to_owned())

@@ -21,11 +21,12 @@ use crate::phone::IosDevice;
 
 fn phone() -> (PhoneState, Arc<MemoryPlatform>) {
     let platform = Arc::new(MemoryPlatform::default());
-    let device: Arc<dyn DevicePlatform> = platform.clone();
+    let device: Arc<dyn DevicePlatform> = Arc::<MemoryPlatform>::clone(&platform);
     (PhoneState::offline((393.0, 852.0), device), platform)
 }
 
-// One test: the queues are process-wide, so the cases run in order.
+// Why: the bridge queues are process-wide, so the cases share one test to run
+// in order.
 #[test]
 fn answers_reach_the_phone_state_on_its_next_poll() {
     let (mut state, platform) = phone();

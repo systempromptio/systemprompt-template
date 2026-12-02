@@ -38,6 +38,12 @@ fn button(
     )
 }
 
+#[expect(
+    clippy::branches_sharing_code,
+    clippy::redundant_closure_for_method_calls,
+    clippy::too_many_lines,
+    reason = "one element tree or match, read top to bottom; each branch builds its own button; reads as the clone it is"
+)]
 fn schedule_row(c: &Ctx<'_>, schedule: &ScheduleRow) -> El {
     let t = c.t;
     let when = match (&schedule.paused, schedule.next_at) {
@@ -56,10 +62,10 @@ fn schedule_row(c: &Ctx<'_>, schedule: &ScheduleRow) -> El {
         words.push_str(&format!(", last ran {}", absolute(last)));
     }
     let mut entry = GroupedRow::new(format!("schedule-{}", schedule.id), schedule.name.clone())
-        .subtitle(match &schedule.paused {
-            Some(paused) => paused.clone(),
-            None => format!("{} · {}", schedule.every, schedule.agent),
-        })
+        .subtitle(schedule.paused.as_ref().map_or_else(
+            || format!("{} · {}", schedule.every, schedule.agent),
+            |paused| paused.clone(),
+        ))
         .label(words);
     entry = match (&schedule.paused, schedule.next_at) {
         (Some(paused), _) => entry.trailing(grouped::mark(
@@ -164,7 +170,7 @@ fn note(c: &Ctx<'_>, note: &ScheduleNote) -> El {
 
 // Why: the form's page; a refusal of the create is said over the draft it
 // kept, and a saved one pops back to the list, which says so.
-pub fn new_schedule(c: &Ctx<'_>, s: &PhoneState) -> El {
+pub(super) fn new_schedule(c: &Ctx<'_>, s: &PhoneState) -> El {
     let t = c.t;
     let draft = &s.schedule_draft;
     let sending = draft.sent || s.schedules.creating;
@@ -223,7 +229,7 @@ fn cadence_hint(typed: &str) -> String {
     }
 }
 
-pub fn page(c: &Ctx<'_>, s: &PhoneState) -> El {
+pub(super) fn page(c: &Ctx<'_>, s: &PhoneState) -> El {
     let model = &s.schedules;
     let mut children = Vec::new();
     children.extend(model.note.as_ref().map(|n| note(c, n)));

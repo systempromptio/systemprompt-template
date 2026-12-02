@@ -11,15 +11,9 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 use systemprompt::extension::prelude::{PagePrepareContext, PagePrerenderer};
-use systemprompt::manifest::services::WebConfig;
 use systemprompt_web_site::skills_page::{SkillsPageConfig, SkillsPagePrerenderer};
+use template_test_common::fixture::web_config;
 
-
-fn web_config() -> WebConfig {
-    let raw = std::fs::read_to_string(crate::support::repo_root().join("services/web/config.yaml"))
-        .expect("the deployment ships a web config");
-    serde_yaml::from_str(&raw).expect("services/web/config.yaml deserialises into a WebConfig")
-}
 
 fn config(yaml: &str) -> Arc<SkillsPageConfig> {
     Arc::new(serde_yaml::from_str(yaml).expect("the skills fixture matches SkillsPageConfig"))

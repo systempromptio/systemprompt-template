@@ -104,6 +104,10 @@ fn words(minute: &str, hour: &str, dom: &str, month: &str, dow: &str) -> Option<
 // Why: the cadence a schedule row shows; the expression itself when its
 // shape has no words here.
 #[must_use]
+#[expect(
+    clippy::match_same_arms,
+    reason = "the arms name distinct cases that agree today"
+)]
 pub fn cadence_words(cron: &str) -> String {
     let fields: Vec<&str> = cron.split_whitespace().collect();
     let read = match fields.as_slice() {

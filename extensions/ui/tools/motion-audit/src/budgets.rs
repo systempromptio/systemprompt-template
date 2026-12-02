@@ -1,8 +1,10 @@
 //! `extensions/ui/budgets.json`: per flow the commit p95, the commit max and
-//! the mount bound, and the cold start. A measurement over a frozen budget
-//! fails; over a provisional one it is reported and passes, since the
-//! provisional numbers are the plan's and the hosted run's measurements
-//! freeze them. scripts/check-ui-budgets.sh keeps the file from loosening.
+//! the mount bound, and the cold start.
+//!
+//! A measurement over a frozen budget fails; over a provisional one it is
+//! reported and passes, since the provisional numbers are the plan's and the
+//! hosted run's measurements freeze them. scripts/check-ui-budgets.sh keeps the
+//! file from loosening.
 
 use std::collections::BTreeMap;
 use std::fs;

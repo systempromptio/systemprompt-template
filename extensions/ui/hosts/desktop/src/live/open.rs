@@ -1,7 +1,8 @@
-//! The open session as plain data, kept current from the store's change
-//! feed and the engine's events with core's order-keeping transcript edits.
-//! Every fold says whether anything visible changed, or that the session
-//! can no longer be trusted and must be read again.
+//! The open session as plain data, kept current from the store's change feed
+//! and the engine's events with core's order-keeping transcript edits.
+//!
+//! Every fold says whether anything visible changed, or that the session can no
+//! longer be trusted and must be read again.
 
 use systemprompt_engine::run::{
     EngineEvent, PermissionAsk, QuestionAsk, RunStatus, SessionFailure,
@@ -81,7 +82,7 @@ impl OpenSession {
     // Why: what is held cannot take this change (a part of a message not
     // held, a delta for a part not held), so the session is read again now
     // and not when the run ends: the reply shows while it streams (NF-26).
-    fn read_again(&mut self) -> ModelEffect {
+    const fn read_again(&mut self) -> ModelEffect {
         self.stale = true;
         if self.reading {
             return ModelEffect::Unchanged;
@@ -120,7 +121,7 @@ impl OpenSession {
     }
 
     #[must_use]
-    pub fn is_busy(&self) -> bool {
+    pub const fn is_busy(&self) -> bool {
         !matches!(self.status, RunStatus::Idle)
     }
 

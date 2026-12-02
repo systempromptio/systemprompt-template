@@ -80,8 +80,7 @@ fn field_rect(rt: &Runtime<LiveApp>) -> [f32; 4] {
     rt.elements()
         .into_iter()
         .find(|e| !e.exiting && e.key.as_deref() == Some(FIELD))
-        .map(|e| e.visible)
-        .unwrap_or_else(|| panic!("no {FIELD} drawn"))
+        .map_or_else(|| panic!("no {FIELD} drawn"), |e| e.visible)
 }
 
 fn focused_on_field(rt: &Runtime<LiveApp>) -> bool {

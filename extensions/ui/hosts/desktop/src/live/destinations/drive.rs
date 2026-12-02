@@ -1,8 +1,10 @@
 //! Drive as a destination: the applied instance's Drive browsed by folder,
+//!
 //! scope and search, a document opened to its preview with its revisions and
-//! its comment threads counted, and the local folder sync's progress. Listed
-//! in the sidebar while the instance admits the extension; one it does not
-//! admit is listed disabled with its reason by [`super::sidebar`]; absent
+//! its comment threads counted, and the local folder sync's progress.
+//!
+//! Listed in the sidebar while the instance admits the extension; one it does
+//! not admit is listed disabled with its reason by [`super::sidebar`]; absent
 //! while nothing has said.
 //!
 //! Browsing is core's screen machine (`Browse`, `folder_tree`,
@@ -156,7 +158,7 @@ pub struct DriveState {
 }
 
 impl DriveState {
-    pub(super) fn changed(&mut self) {
+    pub(super) const fn changed(&mut self) {
         self.version = self.version.wrapping_add(1);
     }
 }

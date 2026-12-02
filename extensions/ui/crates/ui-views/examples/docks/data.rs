@@ -14,7 +14,7 @@ pub(crate) fn models() -> Vec<ModelSpec> {
         protocol,
         context_window: context,
         max_output: output,
-        supports: Default::default(),
+        supports: systemprompt_screens::run::Supports::default(),
         cost: None,
     };
     vec![

@@ -1,9 +1,12 @@
-//! Per-session drafts: what the person typed and did not send, kept per
-//! session and for the new session, so switching sessions never carries one
-//! session's text into another and a relaunch finds each draft where it was
-//! left. The composer holds the draft of the open session; the rest wait
-//! here and are saved beside the window in the state directory.
-//! A file that is missing or unreadable opens with no drafts.
+//! Per-session drafts: what the person typed and did not send,
+//!
+//! kept per session and for the new session, so switching sessions never
+//! carries one session's text into another and a relaunch finds each draft
+//! where it was left.
+//!
+//! The composer holds the draft of the open session; the rest wait here and are
+//! saved beside the window in the state directory. A file that is missing or
+//! unreadable opens with no drafts.
 
 use std::collections::BTreeMap;
 use std::io;

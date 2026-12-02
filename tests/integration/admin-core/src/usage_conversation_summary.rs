@@ -12,11 +12,11 @@ use systemprompt_web_admin::repositories::users::usage::{
     CONVERSATION_WINDOW_DAYS, get_conversation_summary, list_top_models,
 };
 
-use crate::fixtures::{
+use template_test_common::TempDb;
+use template_test_common::seed::{
     LEGACY_CONTEXT_ID, RequestSpec, insert_request, insert_user, new_context_id, unclaimed_email,
     unique,
 };
-use template_test_common::TempDb;
 
 #[tokio::test]
 async fn legacy_context_requests_count_as_requests_but_not_as_conversations() {

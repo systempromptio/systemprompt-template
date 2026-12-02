@@ -18,7 +18,7 @@ const P1: &str = "11111111-1111-4111-8111-111111111111";
 const REVISION: &str = "1c2d3e4f-5a6b-4c7d-8e9f-0a1b2c3d4e5f";
 
 fn receipt_part() -> Part {
-    tool_part(proposed(), Value::Null, "call_7")
+    tool_part(&proposed(), Value::Null, "call_7")
 }
 
 fn proposed() -> DocumentEditReceipt {
@@ -30,8 +30,8 @@ fn proposed() -> DocumentEditReceipt {
     }
 }
 
-fn tool_part(receipt: DocumentEditReceipt, input: Value, call: &str) -> Part {
-    let Ok(Value::Object(metadata)) = serde_json::to_value(&receipt) else {
+fn tool_part(receipt: &DocumentEditReceipt, input: Value, call: &str) -> Part {
+    let Ok(Value::Object(metadata)) = serde_json::to_value(receipt) else {
         panic!("a receipt encodes as an object");
     };
     let clock = IdClock::new();
@@ -88,7 +88,7 @@ fn a_created_document_opens_titled_by_the_tools_input() {
     let input = serde_json::json!({ "name": "Walk notes.md", "kind": "markdown" });
     on_change(
         &mut app,
-        &Change::PartUpdated(tool_part(receipt, input, "call_8")),
+        &Change::PartUpdated(tool_part(&receipt, input, "call_8")),
     );
     assert!(matches!(
         app.work.pane.current(),

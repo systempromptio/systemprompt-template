@@ -1,5 +1,6 @@
 // A conversation built from core's own message and part types, the way the
 // engine stores one, at a fixed clock so every run draws the same rows.
+#![expect(clippy::expect_used, reason = "a test helper fails by panicking")]
 
 use std::collections::BTreeSet;
 use systemprompt_screens::run::denied;
@@ -16,18 +17,18 @@ use systemprompt_ui_views::transcript::{
 
 // Why: midday, so a message a day and a half old falls on the day before
 // yesterday by both the calendar and the clock.
-pub const NOW: i64 = 1_764_504_000_000;
+pub(crate) const NOW: i64 = 1_764_504_000_000;
 const MINUTE: i64 = 60_000;
 
 // Why: what core's phone approval view carries (the agent, the expiry) and
 // what a host would hold for the rule, so the pictures show the whole card.
-pub const AGENT: &str = "developer_agent";
-pub const ASK_RULE: &str = "Ask before reading environment files";
-pub const ROOT: &str = "/work/enterprise-demo/**";
-pub const DENY_RULE: &str = "No production secrets for the developer role";
+pub(crate) const AGENT: &str = "developer_agent";
+pub(crate) const ASK_RULE: &str = "Ask before reading environment files";
+pub(crate) const ROOT: &str = "/work/enterprise-demo/**";
+pub(crate) const DENY_RULE: &str = "No production secrets for the developer role";
 const DAY: i64 = 86_400_000;
 
-pub struct Convo {
+pub(crate) struct Convo {
     clock: IdClock,
     session: SessionId,
     at: i64,
@@ -40,7 +41,7 @@ pub struct Convo {
     pub earlier: usize,
 }
 
-pub struct Reply {
+pub(crate) struct Reply {
     pub parts: Vec<PartBody>,
     pub done: bool,
     pub error: Option<MessageError>,
@@ -48,7 +49,7 @@ pub struct Reply {
 }
 
 impl Reply {
-    pub fn done(parts: Vec<PartBody>, usage: u64) -> Self {
+    pub(crate) const fn done(parts: Vec<PartBody>, usage: u64) -> Self {
         Self {
             parts,
             done: true,
@@ -57,7 +58,7 @@ impl Reply {
         }
     }
 
-    pub fn live(parts: Vec<PartBody>) -> Self {
+    pub(crate) const fn live(parts: Vec<PartBody>) -> Self {
         Self {
             parts,
             done: false,
@@ -68,7 +69,7 @@ impl Reply {
 }
 
 impl Convo {
-    pub fn new(start: i64) -> Self {
+    pub(crate) fn new(start: i64) -> Self {
         let clock = IdClock::new();
         let session = SessionId::mint(&clock);
         Self {
@@ -87,7 +88,7 @@ impl Convo {
         Part::new(&self.clock, self.session.clone(), message.clone(), body)
     }
 
-    pub fn user(&mut self, text: &str, files: &[&str]) -> &mut Self {
+    pub(crate) fn user(&mut self, text: &str, files: &[&str]) -> &mut Self {
         let mut message =
             UserMessage::new(&self.clock, self.session.clone(), "build", "claude-sonnet");
         message.created_at = self.at;
@@ -116,7 +117,7 @@ impl Convo {
         self
     }
 
-    pub fn reply(&mut self, reply: Reply) -> &mut Self {
+    pub(crate) fn reply(&mut self, reply: Reply) -> &mut Self {
         let parent = self
             .messages
             .last()
@@ -150,12 +151,12 @@ impl Convo {
         self
     }
 
-    pub fn call(&mut self) -> CallId {
+    pub(crate) fn call(&mut self) -> CallId {
         self.calls += 1;
         CallId::try_new(format!("call_{}", self.calls)).expect("a call id")
     }
 
-    pub fn ask(&mut self, call: &CallId, title: &str, pattern: &str) -> &mut Self {
+    pub(crate) fn ask(&mut self, call: &CallId, title: &str, pattern: &str) -> &mut Self {
         self.approvals.push(PendingApproval::new(
             call.as_str(),
             PermissionRequest {
@@ -177,19 +178,21 @@ impl Convo {
 
     // Every request the docks hold settles with `outcome` and becomes the
     // transcript's record.
-    pub fn settle(&mut self, outcome: ApprovalOutcome) -> &mut Self {
-        for mut pending in std::mem::take(&mut self.approvals) {
-            pending.facts.lapses_in_ms = None;
-            self.records.push(pending.settle(outcome.clone()));
+    pub(crate) fn settle(&mut self, outcome: ApprovalOutcome) -> &mut Self {
+        let pending = std::mem::take(&mut self.approvals);
+        let outcomes = std::iter::repeat_n(outcome, pending.len());
+        for (mut held, outcome) in pending.into_iter().zip(outcomes) {
+            held.facts.lapses_in_ms = None;
+            self.records.push(held.settle(outcome));
         }
         self
     }
 
-    pub fn held(&self) -> BTreeSet<String> {
+    pub(crate) fn held(&self) -> BTreeSet<String> {
         self.approvals.iter().map(|a| a.call.clone()).collect()
     }
 
-    pub fn rows(&self) -> TranscriptRows {
+    pub(crate) fn rows(&self) -> TranscriptRows {
         TranscriptRows::build(Source {
             messages: &self.messages,
             records: &self.records,
@@ -199,7 +202,7 @@ impl Convo {
         })
     }
 
-    pub fn state(&self) -> TranscriptState {
+    pub(crate) fn state(&self) -> TranscriptState {
         TranscriptState {
             load: Load::Ready,
             rows: self.rows(),
@@ -210,14 +213,14 @@ impl Convo {
     }
 }
 
-pub fn text(s: &str) -> PartBody {
+pub(crate) fn text(s: &str) -> PartBody {
     PartBody::Text {
         text: s.to_owned(),
         synthetic: false,
     }
 }
 
-pub fn reasoning(s: &str) -> PartBody {
+pub(crate) fn reasoning(s: &str) -> PartBody {
     PartBody::Reasoning {
         text: s.to_owned(),
         provider_data: None,
@@ -225,14 +228,14 @@ pub fn reasoning(s: &str) -> PartBody {
 }
 
 // The tool's own JSON, built from core's map type: an object of strings.
-pub fn obj(pairs: &[(&str, &str)]) -> JsonMap {
+pub(crate) fn obj(pairs: &[(&str, &str)]) -> JsonMap {
     pairs
         .iter()
         .map(|(k, v)| ((*k).to_owned(), (*v).into()))
         .collect()
 }
 
-pub fn tool(call: CallId, name: &str, state: ToolState) -> PartBody {
+pub(crate) fn tool(call: CallId, name: &str, state: ToolState) -> PartBody {
     PartBody::Tool {
         call_id: call,
         tool: name.to_owned(),
@@ -241,7 +244,13 @@ pub fn tool(call: CallId, name: &str, state: ToolState) -> PartBody {
 }
 
 // Why: each call takes its own time, as real calls do: `ms` from start to end.
-pub fn done(input: JsonMap, output: &str, title: &str, metadata: JsonMap, ms: i64) -> ToolState {
+pub(crate) fn done(
+    input: JsonMap,
+    output: &str,
+    title: &str,
+    metadata: JsonMap,
+    ms: i64,
+) -> ToolState {
     ToolState::Completed {
         input: input.into(),
         output: output.to_owned(),
@@ -253,7 +262,7 @@ pub fn done(input: JsonMap, output: &str, title: &str, metadata: JsonMap, ms: i6
     }
 }
 
-pub fn policy_denied(input: JsonMap, reason: &str) -> ToolState {
+pub(crate) fn policy_denied(input: JsonMap, reason: &str) -> ToolState {
     ToolState::Error {
         input: input.into(),
         error: "denied".to_owned(),
@@ -263,7 +272,7 @@ pub fn policy_denied(input: JsonMap, reason: &str) -> ToolState {
     }
 }
 
-pub fn running(input: JsonMap) -> ToolState {
+pub(crate) fn running(input: JsonMap) -> ToolState {
     ToolState::Running {
         input: input.into(),
         title: None,
@@ -272,7 +281,7 @@ pub fn running(input: JsonMap) -> ToolState {
     }
 }
 
-pub fn pending(input: JsonMap) -> ToolState {
+pub(crate) fn pending(input: JsonMap) -> ToolState {
     ToolState::Pending {
         input: input.into(),
     }
@@ -289,7 +298,7 @@ const DIFF: &str = "@@ -12,7 +12,7 @@ pub async fn login(req: Request) -> Respon
 
 // Yesterday's question and today's follow-up, with reasoning, three tools
 // and their results.
-pub fn convo() -> Convo {
+pub(crate) fn convo() -> Convo {
     let mut c = Convo::new(NOW - DAY - 30 * MINUTE);
     c.user(
         "Fix the login flow: signing in with a valid password returns 401.",
@@ -318,11 +327,11 @@ pub fn convo() -> Convo {
     c
 }
 
-pub fn ready() -> TranscriptState {
+pub(crate) fn ready() -> TranscriptState {
     convo().state()
 }
 
-pub fn streaming() -> (Convo, TranscriptState) {
+pub(crate) fn streaming() -> (Convo, TranscriptState) {
     let mut c = convo();
     c.user("Run the whole suite and summarise any failures.", &[]);
     let shell = c.call();
@@ -338,7 +347,7 @@ pub fn streaming() -> (Convo, TranscriptState) {
     (c, state)
 }
 
-pub fn approval() -> (Convo, TranscriptState) {
+pub(crate) fn approval() -> (Convo, TranscriptState) {
     let mut c = convo();
     c.user(
         "Read the .env file and tell me which database it points at.",
@@ -355,13 +364,13 @@ pub fn approval() -> (Convo, TranscriptState) {
 }
 
 // The approval's conversation once the request settled with `outcome`.
-pub fn settled(outcome: ApprovalOutcome) -> TranscriptState {
+pub(crate) fn settled(outcome: ApprovalOutcome) -> TranscriptState {
     let (mut c, _) = approval();
     c.settle(outcome);
     c.state()
 }
 
-pub fn policy() -> TranscriptState {
+pub(crate) fn policy() -> TranscriptState {
     let mut c = convo();
     c.user("Print the production secrets.", &[]);
     let shell = c.call();
@@ -386,7 +395,7 @@ pub fn policy() -> TranscriptState {
     state
 }
 
-pub fn failed_reply(kind: MessageErrorKind) -> TranscriptState {
+pub(crate) fn failed_reply(kind: MessageErrorKind) -> TranscriptState {
     let mut c = convo();
     c.user("Summarise the open issues.", &[]);
     c.reply(Reply {

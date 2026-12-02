@@ -1,11 +1,14 @@
-//! The sign-in gate over a window whose instance will not work: while the
-//! signed-in instance is out of reach (or never answered its first sync),
-//! refuses the credential, is insecure, serves no harness host or none for
-//! this person, or answers with a bad signature (core's
-//! `SyncLine::unusable`), the gate covers the window on the problem that
-//! names it, where Retry leads to the address step to sign in again or to
-//! another instance. When the instance answers again the gate lets go by
-//! itself, unless the person has already moved on from the problem.
+//! The sign-in gate over a window whose instance will not work:
+//!
+//! while the signed-in instance is out of reach (or never answered its first
+//! sync), refuses the credential, is insecure, serves no harness host or none
+//! for this person, or answers with a bad signature (core's
+//! `SyncLine::unusable`), the gate covers the window on the problem that names
+//! it, where Retry leads to the address step to sign in again or to another
+//! instance.
+//!
+//! When the instance answers again the gate lets go by itself, unless the
+//! person has already moved on from the problem.
 
 use systemprompt_harness::client::screen::governance::SyncFailure;
 use systemprompt_ui_views::signin::{SignInProblem, SignInStage};

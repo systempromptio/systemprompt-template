@@ -2,10 +2,10 @@ use systemprompt_ui_components::layout::{Divider, SectionHeader};
 use systemprompt_ui_components::theme::rune::{Cx, El, col, row};
 use systemprompt_ui_components::theme::rune_kit::Button;
 
-use crate::{by_role, element, field, focus_order, runtime, tokens};
+use crate::{by_role, element, field, focus_order, runtime, scheme_tokens};
 
 fn view(_: &(), cx: &mut Cx<()>) -> El {
-    let t = tokens(cx);
+    let t = scheme_tokens(cx);
     col()
         .child(
             SectionHeader::new("today", "Today")

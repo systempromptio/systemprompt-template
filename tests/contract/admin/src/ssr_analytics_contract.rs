@@ -18,8 +18,8 @@ use systemprompt::identifiers::UserId;
 
 use crate::app::{App, Call};
 use crate::principal::Principal;
-use crate::{globals, principal, seed};
-use template_test_common::TempDb;
+use crate::{globals, principal};
+use template_test_common::{TempDb, seed};
 
 // A person with enough traffic that every panel on the page has something to
 // render: two requests so the trend has a shape, one of them failed so the
@@ -34,29 +34,42 @@ async fn seed_person(pool: &PgPool) -> UserId {
     seed::insert_request(
         pool,
         &seed::RequestSpec {
-            id: seed::unique("analytics-request"),
-            user_id: &user_id,
             session_id: Some(&session_id),
-            trace_id: None,
-            context_id: None,
-            status: "completed",
+            model: "claude-contract-model",
+            ..seed::RequestSpec::completed(&seed::unique("analytics-request"), &user_id)
         },
     )
     .await;
     seed::insert_request(
         pool,
         &seed::RequestSpec {
-            id: seed::unique("analytics-request-failed"),
-            user_id: &user_id,
             session_id: Some(&session_id),
-            trace_id: None,
-            context_id: None,
             status: "failed",
+            model: "claude-contract-model",
+            ..seed::RequestSpec::completed(&seed::unique("analytics-request-failed"), &user_id)
         },
     )
     .await;
-    seed::insert_summary(pool, &session_id, &user_id, "Analytics session").await;
-    seed::insert_event(pool, &user_id, &session_id, "Edit").await;
+    seed::insert_summary(
+        pool,
+        &seed::SummarySpec {
+            tool_uses: 3,
+            prompts: 2,
+            model: Some("claude-contract-model"),
+            status: Some("active"),
+            ai_title: Some("Analytics session"),
+            ..seed::SummarySpec::open(&session_id, &user_id)
+        },
+    )
+    .await;
+    seed::insert_event(
+        pool,
+        &seed::EventSpec {
+            tool_name: Some("Edit"),
+            ..seed::EventSpec::tool_use(&seed::unique("event"), &user_id, &session_id)
+        },
+    )
+    .await;
 
     user_id
 }

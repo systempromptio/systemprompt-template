@@ -1,7 +1,8 @@
 //! Tabs on rune-kit's segmented control in its tab-list form: one tab per
-//! panel, the selected one pointing at the panel it shows. The same control in
-//! its radio-group form is [`segmented`], for a choice that is not
-//! navigation.
+//! panel, the selected one pointing at the panel it shows.
+//!
+//! The same control in its radio-group form is [`segmented`], for a choice that
+//! is not navigation.
 
 pub mod segmented;
 

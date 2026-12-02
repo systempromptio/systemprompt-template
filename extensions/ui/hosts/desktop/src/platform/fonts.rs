@@ -80,7 +80,6 @@ pub(super) fn check_on_first_frame<S: 'static>(app: App<S>, theme: &'static UiTh
                      The theme's family list matches no installed face and none of its embedded font files."
                 );
                 tracing::error!("{line}");
-                eprintln!("harness: {line}");
             },
         }
     })

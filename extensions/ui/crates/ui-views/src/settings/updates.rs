@@ -2,7 +2,7 @@
 //! version downloads by itself, whether its release notes show after it
 //! installs, and one button whose words and press follow the update's
 //! phase (Check now, Checking, Download update, Downloading n%, Restart to
-//! update, Installing, Updates unavailable), as OpenCode's section does.
+//! update, Installing, Updates unavailable), as `OpenCode`'s section does.
 
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps};
 use systemprompt_ui_components::size_class::SizeClass;
@@ -19,6 +19,7 @@ use crate::frame::{Dispatch, FrameIntent, UpdateLine, UpdateView, update_strings
 /// What the section reads and how its controls reach the host: the update
 /// as the bar shows it, the two switches' values and their setters, and the
 /// frame's handler for the button's intent.
+#[derive(Debug)]
 pub struct UpdatesAccess<'a, S> {
     pub view: &'a UpdateView,
     pub auto_download: bool,

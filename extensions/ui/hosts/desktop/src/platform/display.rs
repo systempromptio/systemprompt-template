@@ -2,7 +2,7 @@
 //!
 //! winit takes Wayland whenever `WAYLAND_DISPLAY` is set. Under WSL the
 //! Wayland window fails ("the display connection failed") while X11 through
-//! the same WSLg session works, and a Wayland session without a cursor theme
+//! the same `WSLg` session works, and a Wayland session without a cursor theme
 //! draws no pointer shapes (NF-05) where X11 has its core cursors. So:
 //!
 //! - `HARNESS_DISPLAY=x11` or `=wayland` decides outright;
@@ -43,7 +43,7 @@ pub(super) struct DisplayEnv<'a> {
     pub cursor_theme: bool,
 }
 
-pub(super) fn decide(session: &DisplayEnv<'_>) -> Choice {
+pub(super) const fn decide(session: &DisplayEnv<'_>) -> Choice {
     if !session.wayland {
         return Choice::Wayland;
     }
@@ -79,13 +79,11 @@ fn relaunched() -> bool {
 }
 
 fn relaunch_on_x11(reason: &str) -> Option<i32> {
-    eprintln!("harness: opening the window over X11: {reason}");
+    tracing::info!(reason, "opening the window over X11");
     let exe = match std::env::current_exe() {
         Ok(exe) => exe,
         Err(error) => {
-            eprintln!(
-                "harness: the executable path could not be read, staying on Wayland: {error}"
-            );
+            tracing::warn!(%error, "the executable path could not be read, staying on Wayland");
             return None;
         },
     };
@@ -99,7 +97,7 @@ fn relaunch_on_x11(reason: &str) -> Option<i32> {
     match command.status() {
         Ok(status) => Some(status.code().unwrap_or(1)),
         Err(error) => {
-            eprintln!("harness: the X11 relaunch did not start, staying on Wayland: {error}");
+            tracing::warn!(%error, "the X11 relaunch did not start, staying on Wayland");
             None
         },
     }

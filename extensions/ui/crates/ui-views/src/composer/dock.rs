@@ -131,6 +131,10 @@ fn meter(t: &Tokens, tokens: u64, size: SizeClass) -> El {
         .truncate()
 }
 
+#[expect(
+    clippy::too_many_lines,
+    reason = "one element tree or match, read top to bottom"
+)]
 fn surface<S: 'static>(
     t: &Tokens,
     composer: &ComposerState,

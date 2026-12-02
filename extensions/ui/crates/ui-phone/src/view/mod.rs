@@ -47,13 +47,13 @@ impl Insets {
     // Why: What the foot of the page keeps clear: the keyboard when shown,
     // otherwise the home indicator's area.
     #[must_use]
-    pub fn lift(self) -> f32 {
+    pub const fn lift(self) -> f32 {
         self.bottom.max(self.keyboard)
     }
 }
 
 /// What every screen function reads besides the state.
-#[derive(Clone, Copy)]
+#[derive(Debug, Clone, Copy)]
 pub struct Ctx<'a> {
     pub t: &'a Tokens,
     pub size: SizeClass,

@@ -17,7 +17,7 @@ use systemprompt_ui_views::transcript::RowRef;
 
 use crate::views_support::tokens;
 
-pub struct SettingsApp {
+pub(crate) struct SettingsApp {
     pub brand: Embedded,
     pub dark: bool,
     pub size: SizeClass,
@@ -67,7 +67,7 @@ fn agent(name: &str, source: CatalogSource, primary: bool) -> AgentRow {
     }
 }
 
-pub fn catalog() -> SettingsCatalog {
+pub(crate) fn catalog() -> SettingsCatalog {
     SettingsCatalog {
         servers: vec![
             server(
@@ -101,7 +101,7 @@ pub fn catalog() -> SettingsCatalog {
 }
 
 impl SettingsApp {
-    pub fn new(brand: Embedded, dark: bool, size: SizeClass) -> Self {
+    pub(crate) fn new(brand: Embedded, dark: bool, size: SizeClass) -> Self {
         Self {
             brand,
             dark,
@@ -172,12 +172,12 @@ impl SettingsApp {
         }
     }
 
-    pub fn tokens(&self) -> &'static Tokens {
+    pub(crate) fn tokens(&self) -> &'static Tokens {
         tokens(self.brand, self.dark)
     }
 }
 
-pub fn apply(app: &mut SettingsApp, intent: SettingsIntent) {
+pub(crate) fn apply(app: &mut SettingsApp, intent: SettingsIntent) {
     match &intent {
         SettingsIntent::OpenSection(section) => app.section = Some(*section),
         SettingsIntent::Back => app.section = None,
@@ -190,7 +190,7 @@ pub fn apply(app: &mut SettingsApp, intent: SettingsIntent) {
 
 fn ignore(_: &mut SettingsApp, _: GovernanceIntent) {}
 
-pub fn host() -> SettingsHost<SettingsApp> {
+pub(crate) fn host() -> SettingsHost<SettingsApp> {
     SettingsHost {
         send: apply,
         governance: ignore,
@@ -200,7 +200,7 @@ pub fn host() -> SettingsHost<SettingsApp> {
     }
 }
 
-pub fn view(app: &SettingsApp, cx: &mut Cx<SettingsApp>) -> El {
+pub(crate) fn view(app: &SettingsApp, cx: &mut Cx<SettingsApp>) -> El {
     cx.reduced_motion(app.reduced);
     let model = SettingsModel {
         offers: SettingsOffers {

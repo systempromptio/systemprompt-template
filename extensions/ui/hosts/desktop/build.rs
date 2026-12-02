@@ -19,6 +19,7 @@ const VERSION_MACROS: [&str; 4] = [
     concat!("HARNESS_VERSION_PATCH=", env!("CARGO_PKG_VERSION_PATCH")),
 ];
 
+#[expect(clippy::panic, reason = "a build-time invariant")]
 fn main() {
     println!("cargo:rerun-if-changed=build.rs");
     println!("cargo:rerun-if-changed={RESOURCE}");

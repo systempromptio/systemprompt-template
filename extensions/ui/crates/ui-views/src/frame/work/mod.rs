@@ -1,7 +1,8 @@
 //! The working pane: the right-hand column that holds the subject in hand (a
-//! Drive document, an artifact, a diff, a brain fact, a governance decision,
-//! a notice, or a destination's list) beside the conversation, which binds
-//! to it.
+//! Drive document,
+//!
+//! an artifact, a diff, a brain fact, a governance decision, a notice, or a
+//! destination's list) beside the conversation, which binds to it.
 //!
 //! [`model`] is the pane's history and binding as plain data, [`fit`] the
 //! rule that shares the window's width between the sidebar, the

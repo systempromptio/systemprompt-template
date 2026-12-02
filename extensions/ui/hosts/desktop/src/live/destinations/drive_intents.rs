@@ -1,7 +1,8 @@
-//! The Drive page's presses and effects: a folder or a crumb opened, a
-//! document pushed on the working pane and closed, the order, search, Load more
-//! and Retry applied to the live state, and each effect carried out on the
-//! Drive extension's handle.
+//! The Drive page's presses and effects:
+//!
+//! a folder or a crumb opened, a document pushed on the working pane and
+//! closed, the order, search, Load more and Retry applied to the live state,
+//! and each effect carried out on the Drive extension's handle.
 
 use chrono::Utc;
 use systemprompt_drive::view::DocumentItem;

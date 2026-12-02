@@ -10,7 +10,7 @@ use systemprompt_ui_components::environment::{self, Environment};
 use systemprompt_ui_components::theme::rune::{Cx, El, col};
 use systemprompt_ui_components::theme::{Embedded, UiTheme};
 
-use crate::{element, runtime, settle, tokens, tokens_static};
+use crate::{element, runtime, scheme_tokens, settle, tokens_static};
 
 // Why: past this the fill hides the material it stands on.
 const MOST_ALPHA: f32 = 0.2;
@@ -24,41 +24,41 @@ fn off_glass() {
 }
 
 fn quiet(_: &(), cx: &mut Cx<()>) -> El {
-    let t = tokens(cx);
+    let t = scheme_tokens(cx);
     col().child(
         Chip::new("tab", "Brain")
             .quiet(true)
-            .on_press(|_: &mut ()| {})
+            .on_press(|(): &mut ()| {})
             .build(t),
     )
 }
 
 fn chosen(_: &(), cx: &mut Cx<()>) -> El {
-    let t = tokens(cx);
+    let t = scheme_tokens(cx);
     col().child(
         Chip::new("tab", "Drive")
             .quiet(true)
             .selected(true)
-            .on_press(|_: &mut ()| {})
+            .on_press(|(): &mut ()| {})
             .build(t),
     )
 }
 
 fn filter(_: &(), cx: &mut Cx<()>) -> El {
-    let t = tokens(cx);
+    let t = scheme_tokens(cx);
     col().child(
         Chip::new("filter", "candidate")
-            .on_press(|_: &mut ()| {})
+            .on_press(|(): &mut ()| {})
             .build(t),
     )
 }
 
 fn secondary(_: &(), cx: &mut Cx<()>) -> El {
-    let t = tokens(cx);
+    let t = scheme_tokens(cx);
     col().child(
         ButtonProps::new("open", "Choose folder")
             .kind(ButtonKind::Secondary)
-            .view(t, |_: &mut ()| {}),
+            .view(t, |(): &mut ()| {}),
     )
 }
 

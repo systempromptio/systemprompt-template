@@ -306,9 +306,7 @@ fn compact_bar_is_the_toggle_the_project_and_the_dot() {
                 .as_deref()
                 .is_some_and(|l| l.starts_with("Synced"))
         );
-        assert!(
-            height(&dot) >= crate::common::TOUCH - 0.5 && width(&dot) >= crate::common::TOUCH - 0.5
-        );
+        assert!(height(&dot) >= TOUCH - 0.5 && width(&dot) >= TOUCH - 0.5);
     }
 }
 
@@ -324,10 +322,7 @@ fn the_project_name_is_body_weight_and_the_instance_an_icon() {
             name.text_style.map(|s| s.weight),
             Some(
                 systemprompt_ui_components::typography::TextRole::Body
-                    .style(
-                        t,
-                        systemprompt_ui_components::size_class::SizeClass::Regular
-                    )
+                    .style(t, SizeClass::Regular)
                     .weight
             )
         );

@@ -30,7 +30,7 @@ name: Mobile
 
 on:
   push:
-    branches: [future]
+    branches: [next, future]
   pull_request:
     paths:
       - "extensions/mobile/**"

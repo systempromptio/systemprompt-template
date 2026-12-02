@@ -5,10 +5,10 @@
 
 mod work_support;
 
-use systemprompt_ui_views::components::theme::Embedded;
 use systemprompt_ui_views::components::theme::rune::{
     Cx, El, ElementInfo, Env, Key, KeyEvent, Mods, Runtime, col, el, row,
 };
+use systemprompt_ui_views::components::theme::{Embedded, Tokens};
 use systemprompt_ui_views::frame::SizeClass;
 use systemprompt_ui_views::frame::work::{
     BIG_STEP, CHAT_MIN, ColumnDrag, ColumnEvents, Columns, PANE_DEFAULT, STEP, Shown, Side,
@@ -73,16 +73,16 @@ fn apply(host: &mut Host, intent: WorkIntent) {
     host.intents.push(intent);
 }
 
-fn drag(host: &mut Host) -> &mut ColumnDrag {
+const fn drag(host: &mut Host) -> &mut ColumnDrag {
     &mut host.drag
 }
 
-fn stop(key: &'static str) -> El {
+fn stop(t: &Tokens, key: &'static str) -> El {
     el().key(key)
         .role("button")
         .label(key)
         .focusable(true)
-        .size(24.0, 24.0)
+        .size(t.layout.min_hit_target, t.layout.min_hit_target)
 }
 
 fn view(host: &Host, _: &mut Cx<Host>) -> El {
@@ -93,9 +93,9 @@ fn view(host: &Host, _: &mut Cx<Host>) -> El {
         reduced: true,
     };
     let events = ColumnEvents { send: apply, drag };
-    let sidebar = col().key("sidebar-body").child(stop("in-sidebar"));
-    let chat = col().key("chat-body").child(stop("in-chat"));
-    let pane = col().key("pane-body").child(stop("in-pane"));
+    let sidebar = col().key("sidebar-body").child(stop(t, "in-sidebar"));
+    let chat = col().key("chat-body").child(stop(t, "in-chat"));
+    let pane = col().key("pane-body").child(stop(t, "in-pane"));
     columns(t, &c, [sidebar, chat, pane], events)
 }
 

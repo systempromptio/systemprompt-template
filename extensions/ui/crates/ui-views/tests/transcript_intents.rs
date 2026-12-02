@@ -52,7 +52,7 @@ fn the_waiting_line_asks_for_the_request_and_changes_nothing_here() {
             h.transcript.held, before.held,
             "the transcript owns no request"
         );
-        assert!(h.transcript.records.is_empty());
+        assert_eq!(h.transcript.records.len(), 0);
     });
     assert!(has(&rt, "held-marker-call_4"), "the call still waits");
 }
@@ -65,7 +65,7 @@ fn a_tool_row_opens_in_place() {
         .rows
         .rows
         .iter()
-        .find(|r| matches!(r.kind, systemprompt_ui_views::transcript::RowKind::Tool(_)))
+        .find(|r| matches!(r.kind, RowKind::Tool(_)))
         .map(|r| r.key.clone())
         .expect("a tool row");
     let mut rt = run_at(host, DESKTOP);
@@ -87,8 +87,10 @@ fn copy_asks_for_the_message_by_its_id_and_reads_copied() {
         .iter()
         .rev()
         .find(|r| matches!(r.kind, RowKind::User { .. }))
-        .map(|r| r.key.clone())
-        .unwrap_or_else(|| panic!("the fixture has no message from the person"));
+        .map_or_else(
+            || panic!("the fixture has no message from the person"),
+            |r| r.key.clone(),
+        );
     let mut host = SessionHost::sized(BRAND, false, DESKTOP);
     host.transcript = state;
     let mut rt = run_at(host, DESKTOP);
@@ -118,8 +120,10 @@ fn revert_to_here_asks_for_the_person_s_message_by_its_id() {
         .iter()
         .rev()
         .find(|r| matches!(r.kind, RowKind::User { .. }))
-        .map(|r| r.key.clone())
-        .unwrap_or_else(|| panic!("the fixture has no message from the person"));
+        .map_or_else(
+            || panic!("the fixture has no message from the person"),
+            |r| r.key.clone(),
+        );
     let reply = state.rows.rows.iter().find_map(|r| match &r.kind {
         RowKind::Assistant { message, .. } => Some(message.clone()),
         _ => None,
@@ -143,10 +147,7 @@ fn revert_to_here_asks_for_the_person_s_message_by_its_id() {
     Run::tap(&mut rt, &revert);
     rt.frame(1.0 / 60.0);
     rt.update(move |h, _| {
-        assert_eq!(
-            h.t_intents,
-            [TranscriptIntent::RevertTo(RowRef(message.clone()))]
-        );
+        assert_eq!(h.t_intents, [TranscriptIntent::RevertTo(RowRef(message))]);
     });
     let mut host = SessionHost::sized(BRAND, false, DESKTOP);
     host.transcript = busy;

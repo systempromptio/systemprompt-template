@@ -1,8 +1,9 @@
-//! The Fluent table's broken fixtures; each must fail the audit: a menu
-//! that fades in over 120 ms (between `fast` and `normal`, no token), a
-//! menu that grows from 0.9 of its size (only a dialog grows, from 0.98),
-//! and a thinking shimmer drawn while the environment says effects are off
-//! (the CPU renderer, reduced transparency).
+//! The Fluent table's broken fixtures;
+//!
+//! each must fail the audit: a menu that fades in over 120 ms (between `fast`
+//! and `normal`, no token), a menu that grows from 0.9 of its size (only a
+//! dialog grows, from 0.98), and a thinking shimmer drawn while the environment
+//! says effects are off (the CPU renderer, reduced transparency).
 
 use systemprompt_ui_components::environment;
 use systemprompt_ui_components::theme::rune::{Anim, Curve, Cx, El, Transition, col, el};

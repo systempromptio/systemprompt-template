@@ -1,13 +1,14 @@
 // The Drive in the 320 pt working pane: folders first, each open folder's
 // documents nested under it one level in, a shut folder's not drawn, and
 // every row, name and toolbar inside the pane's width.
+#![expect(clippy::panic, reason = "a test helper fails by panicking")]
 
 use systemprompt_ui_views::components::theme::rune::{Cx, El, ElementInfo, Runtime, col};
 use systemprompt_ui_views::drive::{drive_page, entry_key};
 use systemprompt_ui_views::frame::SizeClass;
 
 use crate::drive_host::{DriveApp, HOST};
-use crate::library_support::{BRAND, find, run};
+use crate::views_support::{BRAND, find, run};
 
 const PANE: f32 = 320.0;
 
@@ -86,7 +87,7 @@ fn the_last_of_forty_rows_scrolls_into_a_short_pane_above_the_sync_line() {
     let mut app = DriveApp::new(BRAND, false, SizeClass::Regular);
     app.page = crate::drive_scroll::large(40);
     let mut rt = run(app, pane, (PANE, 500.0), false);
-    crate::library_support::settle(&mut rt);
+    crate::views_support::settle(&mut rt);
     let tree = find(&rt, systemprompt_ui_views::drive::TREE_KEY).rect;
     assert!(
         tree[1] + tree[3] <= 500.5,
@@ -96,7 +97,7 @@ fn the_last_of_forty_rows_scrolls_into_a_short_pane_above_the_sync_line() {
         rt.wheel(tree[0] + tree[2] / 2.0, tree[1] + tree[3] / 2.0, -400.0);
         rt.frame(1.0 / 60.0);
     }
-    crate::library_support::settle(&mut rt);
+    crate::views_support::settle(&mut rt);
     let last = find(&rt, &entry_key("doc-39")).rect;
     assert!(
         last[1] >= tree[1] - 0.5 && last[1] + last[3] <= tree[1] + tree[3] + 0.5,

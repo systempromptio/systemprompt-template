@@ -1,8 +1,10 @@
 //! The one chip: a soft box in the control radius with a short label in a tone,
 //! for a status (Not synced, Conflict, Allow, Deny), a filter (All, Decisions)
-//! or a count. It replaces the badge variants, square status boxes and filter
-//! pills: every chip has the same shape, the same insets and the same type, so
-//! a status and a filter read as one family.
+//! or a count.
+//!
+//! It replaces the badge variants, square status boxes and filter pills: every
+//! chip has the same shape, the same insets and the same type, so a status and
+//! a filter read as one family.
 //!
 //! Selected, a chip fills with its tone's subtle colour; the accent fill is
 //! the one primary action's alone, so no chip ever takes it. The label never
@@ -82,6 +84,10 @@ impl ChipSize {
 type Attach = Box<dyn FnOnce(El) -> El>;
 
 /// A chip. Built static unless it has a press handler.
+#[expect(
+    missing_debug_implementations,
+    reason = "Rune elements and callbacks have no Debug"
+)]
 pub struct Chip {
     key: String,
     label: String,

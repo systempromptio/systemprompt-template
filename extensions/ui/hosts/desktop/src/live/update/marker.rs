@@ -1,8 +1,9 @@
-//! What an install leaves for the next launch, read and removed once. The
-//! Windows installer writes `update-result.json` (`{"version", "ok",
+//! What an install leaves for the next launch, read and removed once.
+//!
+//! The Windows installer writes `update-result.json` (`{"version", "ok",
 //! "code"}`) into the app's data root; before any install the window writes
-//! `update-pending.json` (`{"version", "notes"}`) beside it, so a launch on
-//! the new version, on any platform, finds the notes kept at install time.
+//! `update-pending.json` (`{"version", "notes"}`) beside it, so a launch on the
+//! new version, on any platform, finds the notes kept at install time.
 
 use std::path::Path;
 
@@ -70,9 +71,6 @@ pub fn keep_pending(root: &Path, pending: &Pending) -> std::io::Result<()> {
     std::fs::rename(&temporary, path)
 }
 
-/// Reads and removes the markers under `root` for the build `running`:
-/// the installer's result where there is one, else a pending release that is
-/// the one now running (an install that relaunched it).
 #[must_use]
 pub fn take(root: &Path, running: &str) -> Option<Marker> {
     let result_path = root.join(RESULT_FILE);

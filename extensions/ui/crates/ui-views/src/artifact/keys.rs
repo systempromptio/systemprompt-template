@@ -95,7 +95,7 @@ impl ArtifactIntent {
 }
 
 #[must_use]
-pub fn artifact_bindings() -> Vec<ArtifactBinding> {
+pub fn artifact_keys() -> Vec<ArtifactBinding> {
     vec![
         chord(ArtifactIntent::submit, SUBMIT_CHORD),
         chord(ArtifactIntent::edit_field, CLEAR_FIELD_CHORD),
@@ -132,7 +132,7 @@ pub(super) fn on_key<S>(
         draft,
         focused_field: focused,
     };
-    let intent = artifact_bindings()
+    let intent = artifact_keys()
         .iter()
         .filter(|b| Chord::parse(b.keys).is_ok_and(|c| c.matches(ev)))
         .find_map(|b| (b.make)(&mut pane));

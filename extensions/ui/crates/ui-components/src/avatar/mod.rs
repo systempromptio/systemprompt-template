@@ -1,8 +1,10 @@
 //! The avatar: a rounded square in a stable tint with one initial, for an
-//! agent, a session or a person. The tint comes from the phone's avatar
-//! roles by id, so the same agent keeps its colour on every row, and the
-//! initial is drawn in the light ink that reads on every tint. It is a
-//! picture of a name the row already says, so it is hidden from readers.
+//! agent, a session or a person.
+//!
+//! The tint comes from the phone's avatar roles by id, so the same agent keeps
+//! its colour on every row, and the initial is drawn in the light ink that
+//! reads on every tint. It is a picture of a name the row already says, so it
+//! is hidden from readers.
 
 use crate::contrast::{self, first_reaching};
 use crate::theme::Tokens;

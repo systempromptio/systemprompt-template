@@ -8,38 +8,38 @@ const SOURCE: &str = include_str!("placement.list");
 
 /// One web token file and the names it lists, in order.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct WebFile {
+pub(crate) struct WebFile {
     pub path: String,
     pub names: Vec<String>,
 }
 
 /// A layout constant and the file that defines it today.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct LayoutName {
+pub(crate) struct LayoutName {
     pub name: String,
     pub file: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Placement {
+pub(crate) struct Placement {
     pub files: Vec<WebFile>,
     pub fallback: String,
     pub layout: Vec<LayoutName>,
 }
 
 impl Placement {
-    pub fn load() -> Result<Self, Error> {
+    pub(crate) fn load() -> Result<Self, Error> {
         Self::parse(SOURCE)
     }
 
-    pub fn layout_set(&self) -> BTreeSet<&str> {
+    pub(crate) fn layout_set(&self) -> BTreeSet<&str> {
         self.layout
             .iter()
             .map(|entry| entry.name.as_str())
             .collect()
     }
 
-    pub fn parse(text: &str) -> Result<Self, Error> {
+    pub(crate) fn parse(text: &str) -> Result<Self, Error> {
         enum Section {
             None,
             File,
@@ -127,7 +127,7 @@ mod tests {
     #[test]
     fn the_shipped_list_parses() -> Result<(), Error> {
         let placement = Placement::load()?;
-        assert!(!placement.files.is_empty());
+        assert_ne!(placement.files.len(), 0);
         let layout = placement.layout_set();
         let leaked = placement
             .files

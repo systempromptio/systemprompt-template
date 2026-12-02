@@ -5,8 +5,8 @@ use systemprompt::governance::authz::{Access, EntityKind, RuleType};
 use systemprompt::identifiers::RouteId;
 use systemprompt_web_admin::repositories::config::gateway_acl;
 
-use crate::fixtures::{count_rows, insert_acl_entity, unique};
 use template_test_common::TempDb;
+use template_test_common::seed::{count_rows, insert_acl_entity, unique};
 
 fn route_id(prefix: &str) -> RouteId {
     RouteId::new(unique(prefix))

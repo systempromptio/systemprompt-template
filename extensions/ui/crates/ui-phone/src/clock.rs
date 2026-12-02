@@ -1,6 +1,8 @@
-//! Time in words. Lists show relative time; a detail and every accessibility
-//! label show absolute time (X16). Both read the `now` the state carries,
-//! never the wall clock, so a test that fixes it gets the same words.
+//! Time in words.
+//!
+//! Lists show relative time; a detail and every accessibility label show
+//! absolute time (X16). Both read the `now` the state carries, never the wall
+//! clock, so a test that fixes it gets the same words.
 
 use std::time::SystemTime;
 
@@ -67,6 +69,6 @@ pub fn parse(text: &str) -> Option<DateTime<Utc>> {
 // Why: Whether two instants fall on the same minute: the poll redraws the
 // relative times only when the minute turns.
 #[must_use]
-pub fn same_minute(a: DateTime<Utc>, b: DateTime<Utc>) -> bool {
+pub const fn same_minute(a: DateTime<Utc>, b: DateTime<Utc>) -> bool {
     a.timestamp().div_euclid(60) == b.timestamp().div_euclid(60)
 }

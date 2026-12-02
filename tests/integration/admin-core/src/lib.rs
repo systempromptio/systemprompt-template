@@ -11,7 +11,7 @@
 //!
 //! Installing the real schema also runs the web extension's seeds, so the
 //! suite asserts on rows it inserted and on deltas rather than on a table
-//! being empty; `fixtures` documents the baseline.
+//! being empty; `template_test_common::seed` documents the baseline.
 
 
 #[cfg(test)]
@@ -62,8 +62,6 @@ mod dashboard_traffic_geo;
 mod dashboard_traffic_queries;
 #[cfg(test)]
 mod dashboard_usage_daily;
-#[cfg(test)]
-mod fixtures;
 #[cfg(test)]
 mod gateway_policy_warn_mode;
 #[cfg(test)]

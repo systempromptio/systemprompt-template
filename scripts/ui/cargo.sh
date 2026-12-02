@@ -12,14 +12,16 @@
 #   scripts/ui/cargo.sh test           cargo test --workspace --locked
 #   scripts/ui/cargo.sh clippy         cargo clippy --workspace --all-targets --locked -- -D warnings
 #   scripts/ui/cargo.sh fmt-check      rustfmt --check under the template's toolchain
-#   scripts/ui/cargo.sh hello [args]   run the desktop host: the live app with no flag, a fixture with --scene <name> or --state <id>
+#   scripts/ui/cargo.sh hello [args]   run the desktop host (the live app; --scene <name> draws the hello view)
 #   scripts/ui/cargo.sh snap [args]    run the desktop host with Rune's headless flags
+#   scripts/ui/cargo.sh tour [args]    run harness-tour (hosts/desktop-tour): --state <id>, --list, --tour check|update|live
+#   scripts/ui/cargo.sh build-tour     build harness-tour with the tour profile (scripts/ui/tour.sh runs it directly)
 #   scripts/ui/cargo.sh gallery [args] run the component gallery (a window, or --scene, --tour, --list)
 #   scripts/ui/cargo.sh build-gallery  build the gallery binary (scripts/ui/tour.sh runs it directly)
 #   scripts/ui/cargo.sh themegen [args] run tools/themegen (generate, --check, --version)
 # Anything after the verb is passed on (for clippy, before the "--").
 set -euo pipefail
-usage="usage: scripts/ui/cargo.sh resolve|lock|check|test|clippy|fmt-check|hello|snap|gallery|build-gallery|themegen [args]"
+usage="usage: scripts/ui/cargo.sh resolve|lock|check|test|clippy|fmt-check|hello|snap|tour|build-tour|gallery|build-gallery|themegen [args]"
 root="$(cd "$(dirname "$0")/../.." && pwd)"
 cd "$root/extensions/ui"
 # Why: cargo on a Windows runner is a native program and wants a drive-letter
@@ -50,6 +52,8 @@ case "$verb" in
         mkdir -p target/snap
         cargo run --locked -p systemprompt-ui-desktop -- "$@"
         ;;
+    tour) cargo run --locked -p systemprompt-ui-desktop-tour --bin harness-tour -- "$@" ;;
+    build-tour) cargo build --locked --profile tour -p systemprompt-ui-desktop-tour --bin harness-tour "$@" ;;
     gallery) cargo run --locked -p systemprompt-ui-gallery -- "$@" ;;
     build-gallery) cargo build --locked -p systemprompt-ui-gallery "$@" ;;
     themegen) cargo run --locked -p systemprompt-ui-themegen -- "$@" ;;

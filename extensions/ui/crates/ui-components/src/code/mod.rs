@@ -1,8 +1,10 @@
 //! A block of code: a language label, a copy button, and the code in syntax
 //! colours, wrapped to the block or, unwrapped, scrolling sideways under an
-//! overlay scroll bar with its edges fading. Composed from Rune
-//! primitives (rune-kit has a code frame only inside its markdown); the
-//! colours are ui-theme's syntax colours through rune-kit's syntax theme.
+//! overlay scroll bar with its edges fading.
+//!
+//! Composed from Rune primitives (rune-kit has a code frame only inside its
+//! markdown); the colours are ui-theme's syntax colours through rune-kit's
+//! syntax theme.
 
 use crate::size_class::SizeClass;
 use crate::theme::Tokens;

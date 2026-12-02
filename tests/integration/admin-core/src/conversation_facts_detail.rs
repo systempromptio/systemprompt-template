@@ -6,8 +6,8 @@ use chrono::{Duration, Utc};
 use systemprompt::identifiers::{ContextId, UserId};
 use systemprompt_web_admin::repositories::analysis::conversations::detail::find_conversation_facts;
 
-use crate::fixtures::{new_context_id, unique};
 use template_test_common::TempDb;
+use template_test_common::seed::{new_context_id, unique};
 
 #[tokio::test]
 async fn detail_keeps_required_fact_metrics_when_directory_and_judge_rows_are_absent() {

@@ -6,6 +6,10 @@ use crate::theme::rune::{Color, El, col, el, row};
 
 /// Rows on one card, the rule between them inset past their leading
 /// element.
+#[expect(
+    missing_debug_implementations,
+    reason = "Rune elements and callbacks have no Debug"
+)]
 pub struct GroupedCard {
     key: String,
     rows: Vec<El>,

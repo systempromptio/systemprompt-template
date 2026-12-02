@@ -258,7 +258,7 @@ final class RuneTextField: UIView, UITextInput {
 
     private func caretRect() -> CGRect {
         guard let rects = host?.focusRects(), rects.caret.height > 0 else {
-            return CGRect(x: 0, y: 0, width: 2, height: bounds.height)
+            return CGRect(origin: .zero, size: CGSize(width: .zero, height: bounds.height))
         }
         return controller.surface.convert(rects.caret, to: self)
     }

@@ -19,7 +19,7 @@ use crate::state::{Intent, PhoneState};
 const SKELETON_ROWS: usize = 6;
 
 /// An empty state's words.
-pub struct Empty {
+pub(super) struct Empty {
     pub what: &'static str,
     pub title: &'static str,
     pub next: &'static str,
@@ -53,11 +53,17 @@ fn scroll(
     )
 }
 
-pub fn page(c: &Ctx<'_>, s: &PhoneState, key: &str, label: &str, children: Vec<El>) -> El {
+pub(super) fn page(c: &Ctx<'_>, s: &PhoneState, key: &str, label: &str, children: Vec<El>) -> El {
     scroll(c, s, (key, label), children, c.t.phone.canvas)
 }
 
-pub fn grouped_page(c: &Ctx<'_>, s: &PhoneState, key: &str, label: &str, children: Vec<El>) -> El {
+pub(super) fn grouped_page(
+    c: &Ctx<'_>,
+    s: &PhoneState,
+    key: &str,
+    label: &str,
+    children: Vec<El>,
+) -> El {
     scroll(c, s, (key, label), children, c.t.phone.grouped_canvas)
 }
 
@@ -85,7 +91,7 @@ fn line(c: &Ctx<'_>, key: &str, font: TextStyle, share: f32) -> El {
 const TITLE_SHARE: f32 = 2.0;
 const SUBTITLE_SHARE: f32 = 0.5;
 
-pub fn skeleton_row(c: &Ctx<'_>, key: String, leading: Option<f32>) -> El {
+pub(super) fn skeleton_row(c: &Ctx<'_>, key: String, leading: Option<f32>) -> El {
     let t = c.t;
     let mut root = grouped::frame(t, key).a11y_hidden();
     if let Some(side) = leading {
@@ -106,7 +112,7 @@ pub fn skeleton_row(c: &Ctx<'_>, key: String, leading: Option<f32>) -> El {
     )
 }
 
-pub fn empty_line(c: &Ctx<'_>, empty: &Empty) -> El {
+pub(super) fn empty_line(c: &Ctx<'_>, empty: &Empty) -> El {
     let words = format!("{} {}", empty.title, empty.next);
     text(words.clone())
         .key("empty")
@@ -176,7 +182,7 @@ fn phased(
     }
 }
 
-pub fn listed(
+pub(super) fn listed(
     c: &Ctx<'_>,
     phase: &ListPhase,
     rows: Vec<El>,
@@ -186,7 +192,7 @@ pub fn listed(
     phased(c, phase, empty, screen, || rows)
 }
 
-pub fn carded(
+pub(super) fn carded(
     c: &Ctx<'_>,
     phase: &ListPhase,
     rows: Vec<El>,

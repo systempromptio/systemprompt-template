@@ -1,12 +1,14 @@
 //! The window's toasts: one for each notice that arrives while the
-//! Notifications destination is not open, and one for each action failure
-//! the window would otherwise only log (a send to a session not on screen, a
-//! compact or delete of one, a refused sign-out or an unsaved window file
-//! while Settings is closed). Drawn with the notifications views' toast region
-//! in the window's layer. A Drive sync conflict raises one toast when it first
-//! appears while the Drive is not open. Each leaves at the kit's timeout on the
-//! wall clock the reducer reads, Open goes to its subject, and the close
-//! dismisses it.
+//! Notifications destination is not open,
+//!
+//! and one for each action failure the window would otherwise only log (a send
+//! to a session not on screen, a compact or delete of one, a refused sign-out
+//! or an unsaved window file while Settings is closed).
+//!
+//! Drawn with the notifications views' toast region in the window's layer. A
+//! Drive sync conflict raises one toast when it first appears while the Drive
+//! is not open. Each leaves at the kit's timeout on the wall clock the reducer
+//! reads, Open goes to its subject, and the close dismisses it.
 
 use std::collections::HashSet;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
@@ -115,7 +117,7 @@ fn now_s() -> f64 {
         .map_or(0.0, |d| d.as_secs_f64())
 }
 
-fn queue_of(app: &mut LiveApp) -> &mut ToastQueue {
+const fn queue_of(app: &mut LiveApp) -> &mut ToastQueue {
     &mut app.toasts.queue
 }
 

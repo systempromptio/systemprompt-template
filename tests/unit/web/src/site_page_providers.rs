@@ -13,21 +13,11 @@ use std::sync::Arc;
 use systemprompt::extension::prelude::{
     PageContext, PageDataProvider, PagePrepareContext, PagePrerenderer,
 };
-use systemprompt::manifest::services::WebConfig;
 use systemprompt_web_site::homepage::{
     HomepageConfig, HomepagePageDataProvider, HomepagePrerenderer,
 };
 use systemprompt_web_site::navigation::{NavigationConfig, NavigationPageDataProvider};
-
-const WEB_CONFIG_PATH: &str = concat!(
-    env!("CARGO_MANIFEST_DIR"),
-    "/../../../services/web/config.yaml"
-);
-
-fn web_config() -> WebConfig {
-    let raw = std::fs::read_to_string(WEB_CONFIG_PATH).expect("the deployment ships a web config");
-    serde_yaml::from_str(&raw).expect("services/web/config.yaml deserialises into a WebConfig")
-}
+use template_test_common::fixture::web_config;
 
 fn homepage_config() -> Arc<HomepageConfig> {
     let yaml = "\

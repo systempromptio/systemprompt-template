@@ -16,7 +16,8 @@ use crate::governance::{Failure, failed, muted_line, touch_height};
 
 pub const OPENING_KEY: &str = "inbox-opening";
 
-fn back() -> Option<LineAction> {
+#[expect(clippy::unnecessary_wraps, reason = "a hook signature")]
+const fn back() -> Option<LineAction> {
     Some(LineAction {
         key: "opening-back",
         words: strings::BACK_TO_INBOX,
@@ -58,7 +59,7 @@ pub fn opening<S: 'static>(
                 .kind(ButtonKind::Secondary)
                 .size(ButtonSize::Small)
                 .view(t, move |state: &mut S| {
-                    send(state, NotificationIntent::RetryOpening)
+                    send(state, NotificationIntent::RetryOpening);
                 })
                 .min_h(touch_height(t, size));
             failed(

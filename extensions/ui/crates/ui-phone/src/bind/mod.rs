@@ -1,6 +1,8 @@
-//! From the client's snapshots to the view models: phases and faults in
-//! words, rows with string ids, and the navigation a snapshot implies (a
-//! completed sign-in goes home, a sign-out returns to the sign-in).
+//! From the client's snapshots to the view models:
+//!
+//! phases and faults in words, rows with string ids, and the navigation a
+//! snapshot implies (a completed sign-in goes home, a sign-out returns to the
+//! sign-in).
 
 mod cadence;
 mod chat;

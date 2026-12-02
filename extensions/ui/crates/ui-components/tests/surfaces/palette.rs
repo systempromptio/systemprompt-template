@@ -4,7 +4,7 @@ use systemprompt_ui_components::palette::{
 use systemprompt_ui_components::theme::rune::{Cx, El, Key, col};
 use systemprompt_ui_components::theme::rune_kit::root;
 
-use crate::{by_role, click_named, field, key, node, runtime, tokens};
+use crate::{by_role, click_named, field, key, node, runtime, scheme_tokens};
 
 struct State {
     palette: PaletteState,
@@ -37,7 +37,7 @@ fn state(n: usize) -> State {
 }
 
 fn view(s: &State, cx: &mut Cx<State>) -> El {
-    let t = tokens(cx);
+    let t = scheme_tokens(cx);
     let mut layer = Vec::new();
     let events = PaletteEvents {
         access: |s: &mut State| &mut s.palette,

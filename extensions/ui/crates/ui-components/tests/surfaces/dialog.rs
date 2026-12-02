@@ -2,7 +2,7 @@ use systemprompt_ui_components::dialog::{ActionKind, Dialog, DialogAction};
 use systemprompt_ui_components::theme::rune::{Cx, El, Key, col, text};
 use systemprompt_ui_components::theme::rune_kit::{Button, root};
 
-use crate::{busy, by_role, field, focused, has, key, node, runtime, tokens};
+use crate::{busy, by_role, field, focused, has_state, key, node, runtime, scheme_tokens};
 
 #[derive(Default)]
 struct State {
@@ -12,7 +12,7 @@ struct State {
 }
 
 fn view(s: &State, cx: &mut Cx<State>) -> El {
-    let t = tokens(cx);
+    let t = scheme_tokens(cx);
     let trigger = Button::new("Delete session")
         .on_press(|s: &mut State| s.open = true)
         .build(&t.kit)
@@ -61,7 +61,7 @@ fn it_opens_modal_traps_focus_closes_on_escape_and_returns_focus() {
         field(dialog, "description"),
         Some("Its transcript is removed from this machine.")
     );
-    assert!(has(dialog, "modal"), "{dialog:#}");
+    assert!(has_state(dialog, "modal"), "{dialog:#}");
     assert_eq!(field(node(&tree, "close"), "name"), Some("Close"));
 
     let inside = ["close", "cancel", "delete"];
@@ -109,8 +109,8 @@ fn while_saving_the_action_is_busy_and_escape_does_not_close() {
         view,
     );
     let tree = rt.accessibility_json();
-    assert!(has(node(&tree, "delete"), "disabled"));
-    assert!(has(node(&tree, "close"), "disabled"));
+    assert!(has_state(node(&tree, "delete"), "disabled"));
+    assert!(has_state(node(&tree, "close"), "disabled"));
     assert!(busy(&rt, "delete"));
     key(&mut rt, Key::Escape);
     assert!(rt.state.open);

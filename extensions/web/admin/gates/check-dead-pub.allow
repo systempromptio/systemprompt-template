@@ -1,0 +1,28 @@
+# Temporary: the violations present when this gate landed (standards pass,
+# 2026-12). Fix one and delete its line; a line no hit uses fails the gate.
+src/activity/constructors_session.rs
+src/authz/account.rs
+src/authz/group.rs
+src/authz/project.rs
+src/gateway_safety.rs
+src/handlers/ssr/analysis/marketplace_versions/diff.rs
+src/numeric.rs
+src/repositories/analytics/site/session_costs.rs
+src/repositories/analytics/site/user_rollups.rs
+src/repositories/external_agents/mod.rs
+src/repositories/gateway_policies/month_window.rs
+src/repositories/governance/decisions.rs
+src/repositories/governance/effective.rs
+src/repositories/governance/warnings.rs
+src/repositories/groups/members.rs
+src/repositories/reports/customer.rs
+src/repositories/reports/internal.rs
+src/repositories/sync/inventory.rs
+src/repositories/users/aggregates.rs
+src/repositories/users/devices.rs
+src/repositories/users/federated.rs
+src/services/connector_oauth/mod.rs
+src/types/plugins.rs
+src/util/mcp_tool_name.rs
+src/util/month_range.rs
+src/util/svg.rs

@@ -105,7 +105,7 @@ fn a_rule_is_added_through_a_save_and_the_draft_clears_when_it_lands() {
         result: Ok(()),
     }));
     assert_eq!(app.settings.saves.get(RULE_KEY), SaveState::Saved);
-    assert!(app.settings.draft.permission.text.is_empty());
+    assert_eq!(app.settings.draft.permission.text, "");
     assert!(!app.settings.draft.tried);
     assert!(
         app.take_effects()

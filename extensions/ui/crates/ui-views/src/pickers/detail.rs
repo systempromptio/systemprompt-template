@@ -15,7 +15,7 @@ use super::view::PickerParts;
 use super::{PickerItem, PickerKind, strings};
 
 // Why: the detail's width in body-text ems, about 250 points.
-pub const DETAIL_EMS: f32 = 18.0;
+pub(crate) const DETAIL_EMS: f32 = 18.0;
 // Why: the panel's width in body-text ems, the command palette's measure;
 // the model modal's list is narrower, its detail card standing beside it.
 const MEASURE: f32 = 46.0;
@@ -48,14 +48,14 @@ fn facts(t: &Tokens, item: &PickerItem, size: SizeClass) -> El {
         }))
 }
 
-pub fn column(t: &Tokens, item: &PickerItem, size: SizeClass) -> El {
+pub(crate) fn column(t: &Tokens, item: &PickerItem, size: SizeClass) -> El {
     let s = &t.layout.space;
     facts(t, item, size)
         .h_full()
         .border_sides([s.none, s.none, s.none, hairline(t)], t.kit.c.border_base)
 }
 
-pub fn card(t: &Tokens, item: &PickerItem, size: SizeClass, picker: &str) -> El {
+pub(crate) fn card(t: &Tokens, item: &PickerItem, size: SizeClass, picker: &str) -> El {
     let s = &t.layout.space;
     let body = surface::material(t, facts(t, item, size), Material::Flyout);
     body.anchored_fit(
@@ -66,12 +66,17 @@ pub fn card(t: &Tokens, item: &PickerItem, size: SizeClass, picker: &str) -> El 
     )
 }
 
-pub fn panel_width(t: &Tokens, parts: &PickerParts<'_>, kind: PickerKind, detail: bool) -> f32 {
+pub(crate) fn panel_width(
+    t: &Tokens,
+    parts: &PickerParts<'_>,
+    kind: PickerKind,
+    detail: bool,
+) -> f32 {
     let s = &t.layout.space;
     if parts.size.is_compact() {
         return parts.width;
     }
-    let room = (parts.width - s.md * 2.0).max(s.none);
+    let room = s.md.mul_add(-2.0, parts.width).max(s.none);
     let measure = match kind {
         PickerKind::Model => MODEL_MEASURE,
         _ => MEASURE,
@@ -87,8 +92,8 @@ pub fn panel_width(t: &Tokens, parts: &PickerParts<'_>, kind: PickerKind, detail
 
 // Why: the card fits when the room between the centred dialog's edge and
 // the window's, less the window margin and the card's gap, takes its width.
-pub fn card_fits(t: &Tokens, parts: &PickerParts<'_>, panel: f32) -> bool {
+pub(crate) fn card_fits(t: &Tokens, parts: &PickerParts<'_>, panel: f32) -> bool {
     let s = &t.layout.space;
-    let side = (parts.width - panel) / 2.0 - s.md * 2.0;
+    let side = s.md.mul_add(-2.0, (parts.width - panel) / 2.0);
     side >= width(t, parts.size)
 }

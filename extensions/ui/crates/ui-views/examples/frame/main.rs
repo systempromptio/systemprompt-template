@@ -1,7 +1,7 @@
 //! The frame with the conversation inside it, in each of their states, for
 //! headless pictures:
 //!   cargo run -p systemprompt-ui-views --example frame -- [--brand graphite]
-//!       --scene <state> --theme light|dark --snap <png> [--size WxH]
+//!       --scene <state> --theme light|dark --snap <png> [--size `WxH`]
 //! The size class follows the width `--size` gives (Compact under 600,
 //! Wide from 1280). Every other flag goes to Rune's tooling parser, as the
 //! desktop host does.
@@ -56,6 +56,10 @@ const IDEAS: [&str; 3] = [
     "Fix the failing test",
 ];
 
+#[expect(
+    clippy::too_many_lines,
+    reason = "one element tree or match, read top to bottom"
+)]
 fn view(demo: &FrameExample, cx: &mut Cx<FrameExample>) -> El {
     let t = current().tokens(cx.system_dark());
     let state = &demo.frame;
@@ -95,7 +99,7 @@ fn view(demo: &FrameExample, cx: &mut Cx<FrameExample>) -> El {
         signed_in: true,
     };
     let destinations = destinations();
-    let side = SidebarParts {
+    let extent = SidebarParts {
         destinations: &destinations,
         search: Some(
             TextInput::new(&state.search)
@@ -119,19 +123,18 @@ fn view(demo: &FrameExample, cx: &mut Cx<FrameExample>) -> El {
             .selected
             .map_or(MainArea::Home, |i| MainArea::Session(state.ids[i].clone())),
     };
-    let main = match state.selected {
-        Some(_) => transcript(t, &demo.transcript, T_HOST, size),
-        None => {
-            let centred = composer(t, &demo.composer, C_HOST, size, Placement::Centred);
-            let ideas = IDEAS.map(str::to_owned);
-            let around = EmptyParts {
-                project: Some("workspace".to_owned()),
-                branch: Some("next".to_owned()),
-                agent: Some("developer_agent".to_owned()),
-                ..EmptyParts::default()
-            };
-            empty_session_with(t, &ideas, centred, (size, c_apply), &around)
-        },
+    let main = if state.selected.is_some() {
+        transcript(t, &demo.transcript, T_HOST, size)
+    } else {
+        let centred = composer(t, &demo.composer, C_HOST, size, Placement::Centred);
+        let ideas = IDEAS.map(str::to_owned);
+        let around = EmptyParts {
+            project: Some("workspace".to_owned()),
+            branch: Some("next".to_owned()),
+            agent: Some("developer_agent".to_owned()),
+            ..EmptyParts::default()
+        };
+        empty_session_with(t, &ideas, centred, (size, c_apply), &around)
     };
     let head = state.selected.map(|i| {
         let head = HeaderParts {
@@ -142,7 +145,7 @@ fn view(demo: &FrameExample, cx: &mut Cx<FrameExample>) -> El {
     });
     let mut parts = FrameParts::new(
         titlebar(t, (&bar, &status), head, size, frame_apply),
-        sidebar(t, &state.sidebar(), side, size, frame_apply),
+        sidebar(t, &state.sidebar(), extent, size, frame_apply),
         main,
     );
     if state.selected.is_some() {

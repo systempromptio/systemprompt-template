@@ -1,11 +1,14 @@
-//! Surfaces, the signed-out splash's ambient moment (native bar section
-//! 4.2, S2): the instance at the centre and the four surfaces it governs
-//! around it (desktop, phone, terminal, web), joined by hairlines. Where the
-//! signature moments run, a request travels in along each line and a
-//! decision travels back, one line after another on a fifteen second round;
-//! the decision on one line is the accent, a refusal. Otherwise the figure
-//! is still: the same hub, surfaces and lines with nothing travelling, drawn
-//! the same on the CPU and GPU renderers.
+//! Surfaces, the signed-out splash's ambient moment (native bar section 4.2,
+//! S2):
+//!
+//! the instance at the centre and the four surfaces it governs around it
+//! (desktop, phone, terminal, web), joined by hairlines.
+//!
+//! Where the signature moments run, a request travels in along each line and a
+//! decision travels back, one line after another on a fifteen second round; the
+//! decision on one line is the accent, a refusal. Otherwise the figure is
+//! still: the same hub, surfaces and lines with nothing travelling, drawn the
+//! same on the CPU and GPU renderers.
 //!
 //! The figure is a fixed size, so a loop's travel is a constant: a beat list
 //! is static and cannot read a token.
@@ -16,7 +19,6 @@ use crate::surface::brand_mark;
 use crate::theme::Tokens;
 use crate::theme::rune::{Beat, Color, El, Icon, LoopSpec, Sequence, Transition, el, icon};
 
-/// The figure's size in points.
 pub const WIDTH: f32 = 300.0;
 pub const HEIGHT: f32 = 220.0;
 
@@ -155,15 +157,21 @@ fn travelling(key: String, at: [f32; 2], ink: Color, beats: &'static [Beat]) -> 
 fn spoke(t: &Tokens, key: &str, s: &Spoke, live: bool) -> Vec<El> {
     let c = &t.kit.c;
     let [sx, sy] = s.side;
-    let centre = [CX + sx * REACH_X, CY + sy * REACH_Y];
+    let centre = [f32::mul_add(sx, REACH_X, CX), f32::mul_add(sy, REACH_Y, CY)];
     let run = if s.across { RUN_X } else { RUN_Y };
     // Why: the ends of the line: `outer` beside the surface, `inner`
     // beside the hub.
     let from_hub = HUB / 2.0 + CLEAR;
-    let inner = [CX + sx * from_hub, CY + sy * from_hub];
-    let outer = [inner[0] + sx * run, inner[1] + sy * run];
+    let inner = [
+        f32::mul_add(sx, from_hub, CX),
+        f32::mul_add(sy, from_hub, CY),
+    ];
+    let outer = [
+        f32::mul_add(sx, run, inner[0]),
+        f32::mul_add(sy, run, inner[1]),
+    ];
     let weight = t.layout.hairline;
-    let line = if s.across {
+    let stroke = if s.across {
         el().absolute(inner[0].min(outer[0]), CY - weight / 2.0)
             .size(run, weight)
     } else {
@@ -171,7 +179,8 @@ fn spoke(t: &Tokens, key: &str, s: &Spoke, live: bool) -> Vec<El> {
             .size(weight, run)
     };
     let mut parts = vec![
-        line.key(format!("{key}-line-{}", s.name))
+        stroke
+            .key(format!("{key}-stroke-{}", s.name))
             .fill(c.border_base),
         disc(
             t,

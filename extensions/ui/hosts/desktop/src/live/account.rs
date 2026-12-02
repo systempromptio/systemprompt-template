@@ -1,7 +1,8 @@
 //! Signing out, from Settings' account section, the gate and the palette:
-//! the harness client ends the session for the active account, and once it
-//! has, what belonged to that account is cleared from the window, which
-//! the accounts feed then returns to the sign-in gate.
+//!
+//! the harness client ends the session for the active account, and once it has,
+//! what belonged to that account is cleared from the window, which the accounts
+//! feed then returns to the sign-in gate.
 
 use systemprompt_harness::client::screen::sidebar::SessionList;
 use systemprompt_ui_views::settings::SettingsSection;
@@ -47,7 +48,7 @@ impl LiveApp {
         self.sessions = SessionList::default();
         self.statuses.clear();
         self.expanded.clear();
-        self.tabs.clear();
+        self.opened.retain(|_| false);
         self.models.clear();
         self.models_loaded = false;
         self.palette.close();

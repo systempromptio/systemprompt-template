@@ -31,7 +31,7 @@ fn approval(s: &mut DocksDemo) {
         .push_approval("call_1", request("Read .env", ".env", &[".env", "*.env"]));
 }
 
-fn offline(queued: usize) -> DockNotice {
+const fn offline(queued: usize) -> DockNotice {
     DockNotice::Offline {
         saved_at_ms: Some(0),
         queued,
@@ -39,6 +39,10 @@ fn offline(queued: usize) -> DockNotice {
     }
 }
 
+#[expect(
+    clippy::needless_pass_by_value,
+    reason = "a callback signature takes it by value"
+)]
 fn decide(s: &mut DocksDemo, intent: DockIntent) {
     s.dock.apply(&intent);
 }
@@ -99,7 +103,7 @@ pub(crate) const SCENES: &[Scene] = &[
     ("approval-reason", |s| {
         approval(s);
         decide(s, DockIntent::OpenReason(RowRef("call_1".to_owned())));
-        s.dock.text_mut("call_1").text = "Read .env.example instead".to_owned();
+        "Read .env.example instead".clone_into(&mut s.dock.text_mut("call_1").text);
     }),
     ("approval-expanded", |s| {
         approval(s);
@@ -168,14 +172,14 @@ pub(crate) const SCENES: &[Scene] = &[
             .refuse("call_q", "The run ended before the answer arrived");
     }),
     ("model-picker", |s| {
-        open(s, PickerKind::Model, ready_models())
+        open(s, PickerKind::Model, ready_models());
     }),
     ("model-filtered", |s| {
         open(s, PickerKind::Model, ready_models());
         s.picker.set_query("cla");
     }),
     ("model-loading", |s| {
-        open(s, PickerKind::Model, PickerList::Loading)
+        open(s, PickerKind::Model, PickerList::Loading);
     }),
     ("model-empty", |s| {
         open(s, PickerKind::Model, PickerList::Ready(Vec::new()));
@@ -194,7 +198,7 @@ pub(crate) const SCENES: &[Scene] = &[
         );
     }),
     ("model-offline", |s| {
-        open(s, PickerKind::Model, PickerList::Offline)
+        open(s, PickerKind::Model, PickerList::Offline);
     }),
     ("model-refused", |s| {
         open(

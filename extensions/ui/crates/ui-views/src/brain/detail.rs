@@ -18,11 +18,15 @@ use super::{BrainIntent, Dispatch, strings};
 use crate::drive::states::{StateWords, button, failed};
 use crate::drive::{ago_words, dated, pair, touch_target};
 
-pub const FACT_DETAIL_KEY: &str = "brain-fact";
+pub(crate) const FACT_DETAIL_KEY: &str = "brain-fact";
 pub const FACT_HEADING_KEY: &str = "brain-fact-heading";
 
 const BODY_LINES: usize = 3;
 
+#[expect(
+    clippy::too_many_lines,
+    reason = "one element tree or match, read top to bottom"
+)]
 pub fn fact_detail<S: 'static>(
     t: &Tokens,
     open: &FactOpen,

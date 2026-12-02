@@ -4,29 +4,26 @@
 //! the gate, assertions read the presented rects to check that an overlay
 //! reversed halfway travels back from where it was, that exits play to the
 //! end, and that reduced motion fades without travel.
+#![expect(clippy::panic, reason = "a test helper fails by panicking")]
 
 mod motion {
-    pub mod drawer;
-    pub mod enable;
-    pub mod finger;
-    pub mod grammar;
-    pub mod overlays;
-    pub mod press;
-    pub mod reduced;
-    pub mod reflow;
+    pub(crate) mod drawer;
+    pub(crate) mod enable;
+    pub(crate) mod finger;
+    pub(crate) mod grammar;
+    pub(crate) mod overlays;
+    pub(crate) mod press;
+    pub(crate) mod reduced;
+    pub(crate) mod reflow;
 }
 
 use systemprompt_ui_components::theme::rune::motion_gate::{Recording, Run};
 use systemprompt_ui_components::theme::rune::{Cx, El, ElementInfo, Env, Key, KeyEvent, Runtime};
-use systemprompt_ui_components::theme::{Embedded, Tokens, UiTheme};
+pub use systemprompt_ui_tour::probe::scheme_tokens;
 
 pub const SIZE: (f32, f32) = (720.0, 540.0);
 pub const HZ: f64 = 60.0;
 pub const STEP: f64 = 1.0 / HZ;
-
-pub fn tokens<S: 'static>(cx: &Cx<S>) -> &'static Tokens {
-    UiTheme::embedded(Embedded::Systemprompt).tokens(cx.system_dark())
-}
 
 pub fn runtime<S: 'static>(state: S, view: fn(&S, &mut Cx<S>) -> El) -> Runtime<S> {
     let mut rt = Runtime::new(state, view, SIZE, Env::new(false, 2.0));

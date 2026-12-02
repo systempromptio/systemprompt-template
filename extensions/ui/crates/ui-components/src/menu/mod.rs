@@ -1,6 +1,8 @@
-//! A menu of commands on rune-kit's menu: a trigger that reads as expanded
-//! and has a menu popup, and a keyboard-navigable list in the overlay layer,
-//! anchored to the trigger, kept inside the window and faded in and out.
+//! A menu of commands on rune-kit's menu:
+//!
+//! a trigger that reads as expanded and has a menu popup, and a
+//! keyboard-navigable list in the overlay layer, anchored to the trigger, kept
+//! inside the window and faded in and out.
 
 use crate::popover::Placement;
 use crate::theme::Tokens;
@@ -12,6 +14,10 @@ use crate::theme::rune_kit::{
 type Attach<T> = Box<dyn FnOnce(T) -> T>;
 
 /// A command in a [`Menu`]. `checked` makes it a checkable item.
+#[expect(
+    missing_debug_implementations,
+    reason = "Rune elements and callbacks have no Debug"
+)]
 pub struct MenuItem {
     key: String,
     label: String,
@@ -172,6 +178,10 @@ impl MenuItem {
 
 /// One line of a [`Menu`]. A separator carries its own key so a reader
 /// and a test can find it.
+#[expect(
+    missing_debug_implementations,
+    reason = "Rune elements and callbacks have no Debug"
+)]
 pub enum MenuEntry {
     Item(Box<MenuItem>),
     Separator(String),
@@ -187,6 +197,10 @@ impl MenuEntry {
 }
 
 /// A trigger and the commands it opens.
+#[expect(
+    missing_debug_implementations,
+    reason = "Rune elements and callbacks have no Debug"
+)]
 pub struct Menu {
     key: String,
     label: String,

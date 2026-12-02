@@ -121,7 +121,7 @@ fn body(c: &Ctx<'_>, model: &DocumentModel) -> Vec<El> {
     out
 }
 
-pub fn document(c: &Ctx<'_>, s: &PhoneState) -> El {
+pub(crate) fn document(c: &Ctx<'_>, s: &PhoneState) -> El {
     let model = &s.document;
     let t = c.t;
     let mut children = Vec::new();

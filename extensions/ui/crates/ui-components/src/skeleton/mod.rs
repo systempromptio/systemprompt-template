@@ -1,6 +1,8 @@
 //! A loading placeholder: bars in the shape of the content to come, in the
-//! placeholder fill, busy in the tree. It is still: a skeleton is never a
-//! running indicator (a loading view that wants one shows one spinner).
+//! placeholder fill, busy in the tree.
+//!
+//! It is still: a skeleton is never a running indicator (a loading view that
+//! wants one shows one spinner).
 
 mod rows;
 
@@ -11,6 +13,7 @@ use crate::theme::Tokens;
 use crate::theme::rune::{Color, El, col, el};
 
 /// A busy placeholder of `lines` text lines, named by the caller.
+#[derive(Debug)]
 pub struct Skeleton {
     key: String,
     label: String,

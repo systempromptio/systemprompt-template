@@ -1,5 +1,5 @@
-//! The visual roles the pictures are judged on, read from the tokens and the
-//! element list in every brand and scheme: shapes that read, inks that
+//! The visual roles the pictures are judged on, read from the `scheme_tokens`
+//! and the element list in every brand and scheme: shapes that read, inks that
 //! contrast, and hierarchy on the type scale.
 
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps, danger_fill, secondary_fill};
@@ -11,7 +11,7 @@ use systemprompt_ui_components::theme::rune::{Cx, El, col};
 use systemprompt_ui_components::theme::{Embedded, Tokens, UiTheme};
 use systemprompt_ui_components::toast::Toast;
 
-use crate::{element, runtime_in, tokens};
+use crate::{element, runtime_in, scheme_tokens};
 
 fn every() -> Vec<(&'static str, &'static Tokens)> {
     let mut all = Vec::new();
@@ -82,7 +82,7 @@ fn skeleton_bars_stand_off_every_container_they_sit_on() {
 }
 
 fn card(_: &(), cx: &mut Cx<()>) -> El {
-    let t = tokens(cx);
+    let t = scheme_tokens(cx);
     col().child(
         Card::new("usage")
             .title("Usage", None)
@@ -92,7 +92,7 @@ fn card(_: &(), cx: &mut Cx<()>) -> El {
             .action(
                 ButtonProps::new("open", "Open")
                     .kind(ButtonKind::Secondary)
-                    .view(t, |_: &mut ()| {}),
+                    .view(t, |(): &mut ()| {}),
             )
             .build(t),
     )
@@ -124,7 +124,7 @@ fn the_card_figure_is_legible_and_the_largest_type() {
 }
 
 fn toast(_: &(), cx: &mut Cx<()>) -> El {
-    col().child(Toast::new("saved", Tone::Success, "Saved").build(tokens(cx)))
+    col().child(Toast::new("saved", Tone::Success, "Saved").build(scheme_tokens(cx)))
 }
 
 #[test]

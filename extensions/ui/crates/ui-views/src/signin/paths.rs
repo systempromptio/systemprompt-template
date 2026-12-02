@@ -135,6 +135,10 @@ fn code_field<S: 'static>(
         .view(c.t, model.address, field)
 }
 
+#[expect(
+    clippy::too_many_lines,
+    reason = "one element tree or match, read top to bottom"
+)]
 pub(super) fn pairing<S: 'static>(
     c: StepCx<'_, S>,
     model: &SignInModel<'_>,

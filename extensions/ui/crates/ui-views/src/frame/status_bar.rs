@@ -23,13 +23,14 @@ use super::{
 };
 use systemprompt_screens::frame::TitleBarModel;
 
-pub const FLYOUT_KEY: &str = "status-flyout";
+pub(crate) const FLYOUT_KEY: &str = "status-flyout";
 const PILL_KEY: &str = "update-pill";
 const SYNC_KEY: &str = "sync";
 const ANCHOR_KEY: &str = "status-anchor";
 
 /// The update as the bar carries it: what it shows, whether the status
 /// flyout is open, how the host closes it, and whether motion is reduced.
+#[derive(Debug)]
 pub struct UpdateBar<'a, S> {
     pub view: &'a UpdateView,
     pub open: bool,

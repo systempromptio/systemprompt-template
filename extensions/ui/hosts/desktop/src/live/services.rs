@@ -1,12 +1,13 @@
-//! The systemprompt side of the live app, built once inside the tokio
-//! runtime: the session store, the accounts (the sign-in and its sealed
-//! credential), governance installed as the engine's governor, the
-//! instance-side extensions this host wires (governance, notifications,
-//! the brain, the Drive and the working pane's bindings)
-//! with their engine halves, the engine, the live sync that hands every
-//! applied instance to the extensions, and the extensions' services while
-//! the instance admits them. Shutdown runs in the reverse order of
-//! dependence.
+//! The systemprompt side of the live app, built once inside the tokio runtime:
+//!
+//! the session store, the accounts (the sign-in and its sealed credential),
+//! governance installed as the engine's governor, the instance-side extensions
+//! this host wires (governance, notifications, the brain, the Drive and the
+//! working pane's bindings) with their engine halves, the engine, the live sync
+//! that hands every applied instance to the extensions, and the extensions'
+//! services while the instance admits them.
+//!
+//! Shutdown runs in the reverse order of dependence.
 
 use std::sync::Arc;
 use std::time::Duration;
@@ -90,6 +91,10 @@ pub enum StartError {
     Sync(String),
 }
 
+#[expect(
+    missing_debug_implementations,
+    reason = "Rune elements and callbacks have no Debug"
+)]
 pub struct Services {
     pub paths: LivePaths,
     pub http: HttpClient,
@@ -114,6 +119,10 @@ pub struct Services {
 impl Services {
     // Why: must run inside the runtime (the engine, accounts and sync spawn
     // their tasks on it).
+    #[expect(
+        clippy::too_many_lines,
+        reason = "one element tree or match, read top to bottom"
+    )]
     pub fn start(identity: &'static Identity, paths: LivePaths) -> Result<Self, StartError> {
         paths.ensure().map_err(|source| StartError::Directories {
             path: paths.root.display().to_string(),
@@ -248,7 +257,7 @@ impl Services {
         Ok(Self {
             paths,
             http,
-            enablement: context.enablement.clone(),
+            enablement: context.enablement,
             store,
             engine,
             accounts,

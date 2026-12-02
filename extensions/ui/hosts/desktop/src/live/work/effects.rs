@@ -1,9 +1,12 @@
 //! What the working pane asks the services to do ([`WorkEffect`]) and what
-//! comes back ([`WorkEvent`]), carried out the way `runner` carries out
-//! every effect: each read on the runtime, its answer posted to the window
-//! as an [`Event`]. The binding is the work extension's, set at once; the
-//! open document's live channel is one task, replaced when the pane shows
-//! another document and aborted when it shows none.
+//! comes back ([`WorkEvent`]), carried out the way `runner` carries out every
+//! effect:
+//!
+//! each read on the runtime, its answer posted to the window as an [`Event`].
+//!
+//! The binding is the work extension's, set at once; the open document's live
+//! channel is one task, replaced when the pane shows another document and
+//! aborted when it shows none.
 
 use std::path::PathBuf;
 use std::sync::Mutex;
@@ -104,6 +107,10 @@ fn problem(error: &DriveError) -> DriveProblem {
     DriveProblem::Failed(DriveFailure::from(error))
 }
 
+#[expect(
+    clippy::map_err_ignore,
+    reason = "OnceLock::set hands back the rejected value, not a cause"
+)]
 fn document_id(document: &str) -> Result<DocumentId, DriveProblem> {
     DocumentId::try_new(document.to_owned()).map_err(|_| INVALID)
 }

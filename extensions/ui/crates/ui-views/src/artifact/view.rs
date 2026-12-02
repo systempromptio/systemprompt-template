@@ -87,7 +87,7 @@ fn header<S: 'static>(
                 .kind(ButtonKind::Ghost)
                 .size(ButtonSize::Small)
                 .view(t, move |state: &mut S| {
-                    send(state, ArtifactIntent::CopyTable)
+                    send(state, ArtifactIntent::CopyTable);
                 })
                 .min_h(crate::look::hit(t, size)),
         );

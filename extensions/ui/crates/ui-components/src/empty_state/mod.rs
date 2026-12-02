@@ -6,6 +6,7 @@ use crate::theme::Tokens;
 use crate::theme::rune::{El, Transition, text};
 
 /// An empty list or view: one line, named by itself.
+#[derive(Debug)]
 pub struct EmptyState {
     key: String,
     line: String,

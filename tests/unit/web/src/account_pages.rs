@@ -9,7 +9,7 @@
 //! templates. Both are textual facts about the template source, so they hold
 //! without a server or a browser.
 
-use crate::support::repo_root;
+use template_test_common::repo_root;
 
 const PAGES: [&str; 5] = ["profile", "history", "connect", "connectors", "setup"];
 

@@ -5,11 +5,11 @@
 use chrono::{Duration, Utc};
 use systemprompt_web_admin::repositories::governance::{filter_options, hook_events, resolve};
 
-use crate::fixtures::{
+use template_test_common::TempDb;
+use template_test_common::seed::{
     DecisionSpec, RequestSpec, insert_decision, insert_request, insert_session, insert_user,
     unclaimed_email, unique, wide_window,
 };
-use template_test_common::TempDb;
 
 #[tokio::test]
 async fn get_filter_options_is_empty_before_any_decision() {

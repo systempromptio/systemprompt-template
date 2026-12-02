@@ -107,14 +107,14 @@ pub(crate) fn cached(
     prefs: &TextPrefs,
     build: impl FnOnce() -> Tokens,
 ) -> &'static Tokens {
-    let mut built = BUILT.lock().unwrap_or_else(PoisonError::into_inner);
-    if let Some(found) = built.iter().find(|b| {
+    let mut cache = BUILT.lock().unwrap_or_else(PoisonError::into_inner);
+    if let Some(found) = cache.iter().find(|b| {
         std::ptr::eq(b.theme, theme) && b.dark == dark && b.srgb == srgb && b.prefs == *prefs
     }) {
         return found.tokens;
     }
     let tokens: &'static Tokens = Box::leak(Box::new(build()));
-    built.push(Built {
+    cache.push(Built {
         theme,
         dark,
         srgb,

@@ -27,7 +27,7 @@ struct Host {
 }
 
 impl Host {
-    fn new(brand: Embedded, dark: bool, cards: Vec<ProposalCard>) -> Self {
+    const fn new(brand: Embedded, dark: bool, cards: Vec<ProposalCard>) -> Self {
         Self {
             brand,
             dark,

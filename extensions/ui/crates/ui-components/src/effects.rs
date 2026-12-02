@@ -1,13 +1,13 @@
-//! The signature moments (native bar section 4.2), a closed list: the
-//! thinking shimmer, the ambient wash, the arrival glow and the drop target.
-//! The shimmer and the glows are effect slots (`El::effect`) the desktop
-//! host's compositor paints with rune-fx; the wash is three wide, soft
-//! lights in Rune's own radial gradients, drifting on the one ambient loop.
-//! Each is drawn only while the environment allows effects
-//! (`crate::environment`: off under reduced motion, reduced transparency
-//! and the CPU renderer), and the view reads whole without it, falling back
-//! to the still or pulsing element it replaces. Every strength and colour is
-//! the scheme's (`Tokens::effects`).
+//! The signature moments (native bar section 4.2), a closed list: the thinking
+//! shimmer, the ambient wash, the arrival glow and the drop target.
+//!
+//! The shimmer and the glows are effect slots (`El::effect`) the desktop host's
+//! compositor paints with rune-fx; the wash is three wide, soft lights in
+//! Rune's own radial gradients, drifting on the one ambient loop. Each is drawn
+//! only while the environment allows effects (`crate::environment`: off under
+//! reduced motion, reduced transparency and the CPU renderer), and the view
+//! reads whole without it, falling back to the still or pulsing element it
+//! replaces. Every strength and colour is the scheme's (`Tokens::effects`).
 //!
 //! A slot's mark says which effect; its data carries the few numbers the
 //! compositor needs, colours packed as 24-bit sRGB integers (exact in an
@@ -16,13 +16,10 @@
 use crate::theme::Tokens;
 use crate::theme::rune::{Beat, Color, El, LoopSpec, Sequence, el, row};
 
-/// The marks the compositor reads.
 pub const SHIMMER: u32 = 0x5301;
 pub const AURORA: u32 = 0x5302;
 pub const GLOW: u32 = 0x5303;
 
-/// The rune-fx aurora's speed, for a compositor that still paints the
-/// `AURORA` mark; the wash itself lays no aurora slot.
 pub const AURORA_PACE: f32 = 0.12;
 
 // Why: rune-fx's glow reaches this multiple of its radius past the edge; the
@@ -55,11 +52,9 @@ const FALLOFF: [(f32, f32); 5] = [
 /// nothing more than the plain call.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct Extras {
-    /// A modal scrim is up over the page: the wash is not drawn under it.
     pub scrim: bool,
 }
 
-/// Whether the signature moments draw on this frame.
 #[must_use]
 pub fn on() -> bool {
     crate::environment::get().effects
@@ -100,7 +95,7 @@ pub fn shimmer(t: &Tokens, label: El) -> El {
     row()
         .key("shimmer-over")
         .shrink()
-        .min_w(0.0)
+        .min_w(t.layout.space.none)
         .center_y()
         .child(label)
         .child(slot(

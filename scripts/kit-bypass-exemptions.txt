@@ -37,7 +37,6 @@ extensions/ui/crates/ui-views/src/frame/work/pushed.rs:colour: predates the kit 
 extensions/ui/crates/ui-views/src/hello.rs:colour: predates the kit shell; move it onto the component
 extensions/ui/crates/ui-views/src/home/row.rs:colour: predates the kit shell; move it onto the component
 extensions/ui/crates/ui-views/src/notifications/row.rs:colour: predates the kit shell; move it onto the component
-extensions/ui/crates/ui-views/src/phone/approvals_card.rs:colour: predates the kit shell; move it onto the component
 extensions/ui/crates/ui-views/src/pickers/sheet.rs:colour: predates the kit shell; move it onto the component
 extensions/ui/crates/ui-views/src/pickers/view.rs:text-input: predates the kit shell; move it onto the component
 extensions/ui/crates/ui-views/src/pickers/view.rs:colour: predates the kit shell; move it onto the component
@@ -50,4 +49,4 @@ extensions/ui/crates/ui-views/src/settings/push.rs:colour: predates the kit shel
 extensions/ui/crates/ui-views/src/signin/splash.rs:colour: predates the kit shell; move it onto the component
 extensions/ui/crates/ui-views/src/signin/steps.rs:colour: predates the kit shell; move it onto the component
 extensions/ui/crates/ui-views/src/signin/view.rs:colour: predates the kit shell; move it onto the component
-extensions/ui/crates/ui-views/src/transcript/message.rs:colour: predates the kit shell; move it onto the component
+extensions/ui/crates/ui-views/src/transcript/message/mod.rs:colour: predates the kit shell; move it onto the component

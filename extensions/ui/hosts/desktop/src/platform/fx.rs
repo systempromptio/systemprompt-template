@@ -20,7 +20,7 @@ use systemprompt_ui_views::components::effects::{AURORA, AURORA_PACE, GLOW, SHIM
     clippy::cast_sign_loss,
     reason = "packed from 24 bits"
 )]
-fn hex(packed: f32) -> u32 {
+const fn hex(packed: f32) -> u32 {
     packed.max(0.0) as u32 & 0x00ff_ffff
 }
 
@@ -61,7 +61,7 @@ struct Cache {
 
 /// The host's compositor; install it with `App::compositor`.
 #[derive(Default)]
-pub struct Effects {
+pub(super) struct Effects {
     cache: Option<Cache>,
     live: bool,
 }
@@ -77,6 +77,11 @@ impl<S: 'static> Compositor<S> for Effects {
         self.cache = None;
     }
 
+    #[expect(
+        clippy::many_single_char_names,
+        clippy::tuple_array_conversions,
+        reason = "a rectangle reads as x, y, w and h; Rune takes the viewport as an array"
+    )]
     fn render(&mut self, f: &mut Frame<'_, S>) {
         let (device, queue, size) = (f.device, f.queue, f.size);
         #[expect(clippy::cast_possible_truncation, reason = "a clock in seconds")]

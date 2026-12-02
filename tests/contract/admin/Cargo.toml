@@ -14,7 +14,6 @@ systemprompt = { workspace = true, features = ["reference"] }
 systemprompt-web-admin = { workspace = true }
 systemprompt-web-shared = { workspace = true }
 
-async-trait = { workspace = true }
 axum = { workspace = true }
 tower = { workspace = true }
 http-body-util = { workspace = true }

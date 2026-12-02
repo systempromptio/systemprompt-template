@@ -1,0 +1,29 @@
+# The core source gates scripts/lib/core-gate.sh runs over this repository,
+# one per line:
+#
+#   <gate>  <allowlist>  <mode>  <root>...
+#
+# gate        core's scripts/<gate>.sh, run from the sibling checkout
+# allowlist   -              none
+#             core:<name>    core reads <package>/gates/<name>.allow itself
+#             filter         the runner drops hits in <package>/gates/<gate>.allow
+# mode        multi          every root in one call
+#             each           one call per root (the gate takes one ROOT)
+#             shim           core's script over this repository's production
+#                            files under the roots (it takes no ROOT itself)
+# root        a path relative to the repository root; a glob is expanded there
+check-fail-open           filter                       multi  extensions src
+check-discarded-results   filter                       multi  extensions src
+lint-swallowed-errors     filter                       multi  extensions src
+lint-stringly-errors      filter                       multi  extensions src
+lint-async-trait          filter                       multi  extensions src tests
+lint-test-seams           filter                       multi  extensions src
+lint-owned-tasks          core:lint-owned-tasks        multi  extensions src
+lint-env-vars             core:lint-env-vars           multi  extensions src
+lint-core-globals         core:lint-core-globals       multi  extensions src
+lint-repo-construction    core:lint-repo-construction  multi  extensions src
+check-sqlx                core:lint-sqlx               multi  extensions src tests
+lint-extensions           filter                       each   extensions
+lint-inline-comments      filter                       shim   extensions src
+lint-json-value           filter                       shim   extensions src
+check-test-value          filter                       each   tests extensions/harness/tests extensions/ui/*/*/tests

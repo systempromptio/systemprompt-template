@@ -22,9 +22,9 @@ use crate::model::{RunRow, RunScope, StartOutcome};
 use crate::route::Screen;
 use crate::state::{Intent, PhoneState};
 
-pub use detail::detail;
+pub(super) use detail::detail;
 pub(super) use form::agents;
-pub use start::start;
+pub(super) use start::start;
 
 // Why: every run started here is Remote, so the row names a mode only
 // when it is another; the run's page says Remote in its header.
@@ -148,7 +148,7 @@ fn starting(c: &Ctx<'_>, s: &PhoneState) -> Vec<El> {
     out
 }
 
-fn empty(c: &Ctx<'_>, scope: RunScope) -> Empty {
+const fn empty(c: &Ctx<'_>, scope: RunScope) -> Empty {
     let (title, next) = match scope {
         RunScope::All => (
             "No runs yet.",
@@ -166,7 +166,7 @@ fn empty(c: &Ctx<'_>, scope: RunScope) -> Empty {
     }
 }
 
-pub fn list(c: &Ctx<'_>, s: &PhoneState) -> El {
+pub(super) fn list(c: &Ctx<'_>, s: &PhoneState) -> El {
     let model = &s.runs;
     let rows = model.rows.iter().map(|run| run_row(c, run)).collect();
     let empty = empty(c, model.scope);

@@ -47,7 +47,7 @@ fn the_pane_is_at_most_half_the_window() {
 #[test]
 fn chat_is_the_window_less_each_docked_side_and_its_hairline() {
     let f = fit(1600.0, open(240.0), open(400.0), Side::Pane);
-    assert!((f.chat - (1600.0 - 240.0 - 400.0 - 2.0 * HAIRLINE)).abs() < f32::EPSILON);
+    assert!((f.chat - 2.0f32.mul_add(-HAIRLINE, 1600.0 - 240.0 - 400.0)).abs() < f32::EPSILON);
     let f = fit(1600.0, closed(240.0), open(400.0), Side::Pane);
     assert!((f.chat - (1600.0 - 400.0 - HAIRLINE)).abs() < f32::EPSILON);
 }
@@ -72,7 +72,7 @@ fn the_pane_shrinks_before_the_sidebar() {
     assert_eq!(f.pane, Shown::Docked(PANE_MIN));
     assert_eq!(
         f.sidebar,
-        Shown::Docked(1060.0 - CHAT_MIN - PANE_MIN - 2.0 * HAIRLINE)
+        Shown::Docked(2.0f32.mul_add(-HAIRLINE, 1060.0 - CHAT_MIN - PANE_MIN))
     );
     assert!((f.chat - CHAT_MIN).abs() < 0.01);
 }
@@ -127,7 +127,7 @@ fn hidden_is_not_closed() {
 #[test]
 fn the_sidebar_is_never_an_overlay() {
     for side in SIDES {
-        for window in (0_u16..=2400).step_by(8).map(f32::from) {
+        for window in (0u16..=2400).step_by(8).map(f32::from) {
             let f = fit(window, open(300.0), open(500.0), side);
             assert!(!matches!(f.sidebar, Shown::Overlay(_)), "{window}");
         }
@@ -160,7 +160,7 @@ fn wants() -> Vec<(SideWant, SideWant, Side)> {
 }
 
 fn sweep() -> impl Iterator<Item = f32> {
-    (480_u16..=2400).step_by(8).map(f32::from)
+    (480u16..=2400).step_by(8).map(f32::from)
 }
 
 #[test]

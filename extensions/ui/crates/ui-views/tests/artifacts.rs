@@ -3,15 +3,17 @@
 // alignment and row count; the chart's summary that lists every value; the
 // list's done marks; and the form, whose submit is held back by required
 // and number checks reported per field, and otherwise sends typed values.
+#![expect(clippy::panic, reason = "a test helper fails by panicking")]
 
+use systemprompt_ui_tour::probe::{find, has, tokens};
 use systemprompt_ui_views::artifact::{
     ARTIFACT_KEY, ArtifactBody, ArtifactHost, ArtifactIntent, ArtifactKind, ArtifactView, Cell,
     ChartKind, FieldKind, FormDraft, FormField, FormValue, ListItem, Point, SUBMIT_KEY, Series,
     TableColumn, VERSION_KEY, artifact, body_key,
 };
+use systemprompt_ui_views::components::theme::Embedded;
 use systemprompt_ui_views::components::theme::rune::{Cx, El, ElementInfo, Env, Runtime};
 use systemprompt_ui_views::components::theme::rune_kit::root;
-use systemprompt_ui_views::components::theme::{Embedded, Tokens, UiTheme};
 use systemprompt_ui_views::frame::SizeClass;
 
 const PANE: (f32, f32) = (480.0, 900.0);
@@ -23,11 +25,7 @@ struct App {
     intents: Vec<ArtifactIntent>,
 }
 
-fn tokens() -> &'static Tokens {
-    UiTheme::embedded(Embedded::Systemprompt).tokens(false)
-}
-
-fn draft(app: &mut App) -> &mut FormDraft {
+const fn draft(app: &mut App) -> &mut FormDraft {
     &mut app.draft
 }
 
@@ -39,7 +37,7 @@ fn view(app: &App, _: &mut Cx<App>) -> El {
     let mut layer = Vec::new();
     let host = ArtifactHost { draft, send: apply };
     let pane = artifact(
-        tokens(),
+        tokens(Embedded::Systemprompt, false),
         (&app.view, &app.draft),
         &mut layer,
         host,
@@ -69,19 +67,6 @@ fn settle(rt: &mut Runtime<App>) {
     for _ in 0..30 {
         rt.frame(STEP);
     }
-}
-
-fn find(rt: &Runtime<App>, key: &str) -> ElementInfo {
-    rt.elements()
-        .into_iter()
-        .find(|e| e.key.as_deref() == Some(key) && !e.exiting)
-        .unwrap_or_else(|| panic!("no element keyed {key}"))
-}
-
-fn has(rt: &Runtime<App>, key: &str) -> bool {
-    rt.elements()
-        .iter()
-        .any(|e| e.key.as_deref() == Some(key) && !e.exiting)
 }
 
 fn label(rt: &Runtime<App>, key: &str) -> String {
@@ -187,7 +172,7 @@ fn figures_sit_at_the_cell_end_and_words_at_its_start() {
         find(&rt, &format!("{key}-cell-1-0")),
         find(&rt, &format!("{key}-text-1-0")),
     );
-    let inset = tokens().layout.space.sm;
+    let inset = tokens(Embedded::Systemprompt, false).layout.space.sm;
     assert!((end(&num_cell) - inset - end(&num_text)).abs() < 1.0);
     assert!((word_text.rect[0] - word_cell.rect[0] - inset).abs() < 1.0);
 }
@@ -304,13 +289,7 @@ fn a_valid_form_submits_typed_values() {
     rt.state.draft.set_choice("plan", "Team");
     rt.frame(STEP);
     click(&mut rt, "artifact-form-agree");
-    assert_eq!(
-        rt.state.intents.last(),
-        Some(&ArtifactIntent::EditField {
-            key: "agree".to_owned(),
-            value: Cell::Bool(true),
-        })
-    );
+    assert!(rt.state.draft.checked("agree"));
     click(&mut rt, SUBMIT_KEY);
     let value = |key: &str, value: Cell| FormValue {
         key: key.to_owned(),

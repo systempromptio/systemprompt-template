@@ -97,7 +97,7 @@ fn ask_refused<S: 'static>(t: &Tokens, rule: &Rule, size: SizeClass, send: Dispa
 
 // Why: the inspector draws on the raised surface, so its placeholders
 // stand off that colour.
-fn surface(t: &Tokens) -> systemprompt_ui_components::theme::rune::Color {
+const fn surface(t: &Tokens) -> systemprompt_ui_components::theme::rune::Color {
     t.kit.c.surface_raised
 }
 
@@ -153,7 +153,7 @@ pub fn detail<S: 'static>(
             let retry = ButtonProps::new("governance-retry", strings::RETRY)
                 .kind(ButtonKind::Secondary)
                 .view(t, move |state: &mut S| {
-                    send(state, GovernanceIntent::RetryLoad)
+                    send(state, GovernanceIntent::RetryLoad);
                 })
                 .min_h(touch_height(t, size));
             el.child(failed(

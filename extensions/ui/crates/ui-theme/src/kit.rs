@@ -97,6 +97,10 @@ fn state(r: &Reader<'_>, tone: Tone) -> StateColors {
     }
 }
 
+#[expect(
+    clippy::too_many_lines,
+    reason = "one element tree or match, read top to bottom"
+)]
 fn palette(r: &Reader<'_>) -> Palette {
     let surface = |k| r.color(Role::Surface(k));
     let text = |k| r.color(Role::Text(k));

@@ -9,11 +9,11 @@
 
 use systemprompt_web_admin::repositories::traces::resolve_trace_session;
 
-use crate::fixtures::{
+use template_test_common::TempDb;
+use template_test_common::seed::{
     DecisionSpec, EventSpec, RequestSpec, insert_decision, insert_event, insert_request,
     insert_session, insert_user, unclaimed_email, unique,
 };
-use template_test_common::TempDb;
 
 #[tokio::test]
 async fn resolve_trace_session_returns_none_for_an_unknown_id() {

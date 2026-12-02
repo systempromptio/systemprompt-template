@@ -1,9 +1,11 @@
-//! The rules an expectation keeps beside its tree, written by hand: where
-//! parts are drawn and where focus is. The tree alone cannot show these, and
-//! each was a defect once. One enum names every kind, so an expectation is
-//! read in one place; each kind's check is its own module, so a new kind is
-//! one variant and one module.
+//! The rules an expectation keeps beside its tree, written by hand: where parts
+//! are drawn and where focus is.
+//!
+//! The tree alone cannot show these, and each was a defect once. One enum names
+//! every kind, so an expectation is read in one place; each kind's check is its
+//! own module, so a new kind is one variant and one module.
 
+use crate::error::RuleViolation;
 use serde::{Deserialize, Serialize};
 
 use crate::capture::Capture;
@@ -41,14 +43,15 @@ pub use rows_visible::RowsVisible;
 
 /// What one rule kind checks against a capture.
 pub trait Check {
-    fn check(&self, got: &Capture) -> Result<(), String>;
+    fn check(&self, got: &Capture) -> Result<(), RuleViolation>;
 }
 
-/// One rule, tagged by its kind in the JSON (`"rule": "below"`). Layout:
-/// `aligned_start`, `below`, `inset`, `in_viewport`, `larger_text`. Density
-/// and fit: `min_size`, `row_height`, `rows_visible`, `not_truncated`,
-/// `no_overflow`, `one_primary`. Focus: `focused`, `focus_trapped`,
-/// `focus_restored`.
+/// One rule, tagged by its kind in the JSON (`"rule": "below"`).
+///
+/// Layout: `aligned_start`, `below`, `inset`, `in_viewport`,
+/// `larger_text`. Density and fit: `min_size`, `row_height`, `rows_visible`,
+/// `not_truncated`, `no_overflow`, `one_primary`. Focus: `focused`,
+/// `focus_trapped`, `focus_restored`.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "rule", rename_all = "snake_case")]
 pub enum Rule {
@@ -69,7 +72,7 @@ pub enum Rule {
 }
 
 impl Rule {
-    pub fn check(&self, got: &Capture) -> Result<(), String> {
+    pub fn check(&self, got: &Capture) -> Result<(), RuleViolation> {
         match self {
             Self::AlignedStart(r) => r.check(got),
             Self::Below(r) => r.check(got),

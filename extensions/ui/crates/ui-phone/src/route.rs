@@ -178,7 +178,7 @@ impl RouteStack {
     }
 
     // Why: Ends a back drag without going back (the gesture was taken away).
-    pub fn cancel_back(&mut self) {
+    pub const fn cancel_back(&mut self) {
         self.back_drag = None;
     }
 
@@ -193,7 +193,7 @@ impl RouteStack {
     }
 
     #[must_use]
-    pub fn depth(&self) -> usize {
+    pub const fn depth(&self) -> usize {
         self.stack.len()
     }
 

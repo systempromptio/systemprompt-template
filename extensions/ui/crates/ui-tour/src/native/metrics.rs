@@ -5,13 +5,14 @@
 //! meta line (Brain, Governance, Inbox) is at most 68. At Compact every focus
 //! stop is at least 44 points wide and tall, as the `min_size` expectation rule
 //! reads it, but for a link in prose and a text field, whose height follows
-//! what is typed (rune-kit's TextArea input, request R6).
+//! what is typed (rune-kit's `TextArea` input, request R6).
 
 use super::TOLERANCE;
 use super::chrome::HEADERS;
 use crate::capture::Capture;
 use crate::cell::COMPACT;
 use crate::drawn::{Drawn, name};
+use crate::error::RuleViolation;
 
 const POINTER_MAX: f32 = 36.0;
 // Why: the model picker's rows, keyed `picker-option-<id>` (ui-views
@@ -52,7 +53,7 @@ pub(super) fn limit(all: &[Drawn], at: usize) -> f32 {
     }
 }
 
-fn within(all: &[Drawn], mut i: usize, at: usize) -> bool {
+const fn within(all: &[Drawn], mut i: usize, at: usize) -> bool {
     while let Some(p) = all[i].parent {
         if p == at {
             return true;
@@ -75,7 +76,7 @@ fn lines(all: &[Drawn], at: usize) -> usize {
     tops.len()
 }
 
-pub(super) fn check(got: &Capture) -> Result<(), String> {
+pub(super) fn check(got: &Capture) -> Result<(), RuleViolation> {
     if got.viewport == COMPACT {
         return crate::rules::touch_minimum(got, TOUCH_MIN);
     }
@@ -86,14 +87,13 @@ pub(super) fn check(got: &Capture) -> Result<(), String> {
             || d.key.as_deref().is_some_and(|k| HEADERS.contains(&k));
         (pressable || bar) && d.rect[3] > limit(all, *i) + TOLERANCE
     });
-    match tall {
-        Some((i, d)) => Err(format!(
+    tall.map_or(Ok(()), |(i, d)| {
+        Err(RuleViolation::new(format!(
             "the {} {:?} is {} points tall on a pointer size class, expected at most {}",
             d.role,
             name(d),
             d.rect[3],
             limit(all, i)
-        )),
-        None => Ok(()),
-    }
+        )))
+    })
 }

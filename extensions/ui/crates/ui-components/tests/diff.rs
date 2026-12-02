@@ -1,6 +1,7 @@
 //! Headless tree tests for the diff view: the file header with its status
 //! and counts, added, removed and context lines, folded regions that expand,
 //! collapsing a file, and the split layout.
+#![expect(clippy::panic, reason = "a test helper fails by panicking")]
 
 // JSON: the accessibility tree is the toolkit's own JSON dump, walked as a
 // tree.
@@ -10,14 +11,10 @@ use systemprompt_ui_components::diff::{
     layout, set_layout,
 };
 use systemprompt_ui_components::theme::rune::{Cx, El, Env, Runtime, col};
-use systemprompt_ui_components::theme::{Embedded, Tokens, UiTheme};
+use systemprompt_ui_tour::probe::{field, has_state, scheme_tokens, walk};
 
 const SIZE: (f32, f32) = (720.0, 540.0);
 const STEP: f64 = 1.0 / 60.0;
-
-fn tokens<S: 'static>(cx: &Cx<S>) -> &'static Tokens {
-    UiTheme::embedded(Embedded::Systemprompt).tokens(cx.system_dark())
-}
 
 fn runtime<S: 'static>(dark: bool, state: S, view: fn(&S, &mut Cx<S>) -> El) -> Runtime<S> {
     let mut rt = Runtime::new(state, view, SIZE, Env::new(dark, 2.0));
@@ -30,26 +27,6 @@ fn settle<S: 'static>(rt: &mut Runtime<S>) {
     for _ in 0..30 {
         rt.frame(STEP);
     }
-}
-
-fn walk<'a>(v: &'a Value, hit: &dyn Fn(&Value) -> bool) -> Option<&'a Value> {
-    if hit(v) {
-        return Some(v);
-    }
-    v.get("children")?
-        .as_array()?
-        .iter()
-        .find_map(|c| walk(c, hit))
-}
-
-fn field<'a>(n: &'a Value, name: &str) -> Option<&'a str> {
-    n.get(name).and_then(Value::as_str)
-}
-
-fn has(n: &Value, state: &str) -> bool {
-    n.get("states")
-        .and_then(Value::as_array)
-        .is_some_and(|a| a.iter().any(|s| s == state))
 }
 
 fn named<'a>(v: &'a Value, name: &str) -> &'a Value {
@@ -80,6 +57,7 @@ struct State {
     diff: Diff,
 }
 
+#[expect(clippy::format_collect, reason = "test input text")]
 fn files() -> Vec<DiffFile> {
     let old: String = (1..=40).map(|i| format!("line {i}\n")).collect();
     let new = old.replace("line 20\n", "line twenty\n");
@@ -105,7 +83,7 @@ fn state(split: bool) -> State {
 }
 
 fn view(s: &State, cx: &mut Cx<State>) -> El {
-    let t = tokens(cx);
+    let t = scheme_tokens(cx);
     col()
         .w_full()
         .h_full()
@@ -153,7 +131,7 @@ fn headers_and_lines_are_named_in_both_schemes() {
             field(named(&tree, "unchanged line 19: line 19"), "role"),
             Some("list-item")
         );
-        assert!(has(named(&tree, "Collapse file"), "expanded"));
+        assert!(has_state(named(&tree, "Collapse file"), "expanded"));
     }
 }
 
@@ -201,7 +179,7 @@ fn collapsing_a_file_hides_its_lines() {
     press_named(&mut rt, "Collapse file");
     let tree = rt.accessibility_json();
     let toggle = walk(&tree, &|n| field(n, "name") == Some("Expand file")).expect("expand control");
-    assert!(!has(toggle, "expanded"), "{toggle:#}");
+    assert!(!has_state(toggle, "expanded"), "{toggle:#}");
     assert!(
         walk(&tree, &|n| field(n, "name")
             == Some("removed line 20: line 20"))

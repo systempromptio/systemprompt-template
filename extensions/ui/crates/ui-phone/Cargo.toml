@@ -26,14 +26,18 @@ systemprompt-ui-views = { workspace = true }
 systemprompt-screens = { workspace = true }
 # Why: not the workspace entry, which turns on client-screens; that slice
 # links the engine, which does not build for the phone targets.
-systemprompt-harness = { version = "0.87.0", git = "https://github.com/systempromptio/systemprompt-core", rev = "9ffb66d28c346a23438f68f8746a32907a58f3fe", default-features = false, features = ["client"] }
+systemprompt-harness = { version = "0.87.0", git = "https://github.com/systempromptio/systemprompt-core", rev = "d19fba228b2afedc2cc9ed4b78f1edcc4205f040", default-features = false, features = ["client"] }
 systemprompt-mobile = { workspace = true, features = ["chat", "runs", "approvals", "inbox", "documents", "preferences"] }
+# Why: the device answers the shell reads (the push permission, dictation)
+# are the binding library's, which the Android activity raises over UniFFI.
+systemprompt-mobile-app = { path = "../../../mobile/core" }
 systemprompt-models = { workspace = true }
 systemprompt-identifiers = { workspace = true }
 chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
 serde_json = "1"
 
 [dev-dependencies]
+systemprompt-ui-tour = { workspace = true }
 systemprompt-scripted-instance = { workspace = true }
 systemprompt-client = { workspace = true }
 tokio = { version = "1", features = ["macros", "rt-multi-thread", "time"] }
@@ -45,3 +49,6 @@ path = "tests/phone.rs"
 [[test]]
 name = "flows"
 path = "tests/flows.rs"
+
+[lints]
+workspace = true

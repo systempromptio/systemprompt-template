@@ -24,7 +24,6 @@ const SPRUNG: f32 = 0.999;
 // Why: ten seconds of frames; no spring token takes longer to settle.
 const SPRING_CAP: usize = 600;
 
-/// Whether a timed change brought an element in or took it out.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum Way {
     Enter,

@@ -22,7 +22,7 @@ fn conversation() -> PhoneState {
     let mut state = home();
     state.routes.reset(Screen::Chat);
     state.chat.open = true;
-    state.chat.agent = "builder".to_owned();
+    "builder".clone_into(&mut state.chat.agent);
     state.chat.phase = ListPhase::Content;
     state.chat.lines = vec![ChatLine::Agent {
         text: "Fixed.".to_owned(),

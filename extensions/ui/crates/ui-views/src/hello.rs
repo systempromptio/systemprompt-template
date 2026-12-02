@@ -17,9 +17,10 @@ pub type Scene = (&'static str, fn(&mut State));
 pub const SCENES: &[Scene] = &[("hello", |_| {})];
 
 /// The hello view's state: none yet.
-#[derive(Debug, Default)]
+#[derive(Debug, Default, Clone, Copy)]
 pub struct State;
 
+#[expect(clippy::needless_pass_by_ref_mut, reason = "a Rune view signature")]
 pub fn view(_: &State, cx: &mut Cx<State>) -> El {
     let tokens = current().tokens(cx.system_dark());
     let label = text(GREETING)

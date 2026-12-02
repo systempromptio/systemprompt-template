@@ -1,8 +1,11 @@
-//! The Brain as a page in the main area: whether it can be used here, the
-//! review queue of memory proposals with one-key decisions drawn in flight
-//! and rolled back visibly on refusal, and the facts with search and
-//! filters. An open fact shows in the inspector (Wide), an overlay
-//! (Regular) or a pushed page (Compact).
+//! The Brain as a page in the main area:
+//!
+//! whether it can be used here, the review queue of memory proposals with
+//! one-key decisions drawn in flight and rolled back visibly on refusal, and
+//! the facts with search and filters.
+//!
+//! An open fact shows in the inspector (Wide), an overlay (Regular) or a pushed
+//! page (Compact).
 //!
 //! The host owns a [`BrainPage`] and lends the view a [`BrainHost`]. A press
 //! never changes the Brain here; it hands the host a [`BrainIntent`], and a
@@ -20,7 +23,7 @@ pub use bindings::{ACCEPT_KEY, REJECT_KEY, brain_bindings};
 pub use detail::{FACT_HEADING_KEY, fact_detail};
 pub use facts::{FACTS_KEY, fact_key};
 pub use model::{
-    BrainLink, BrainPage, FactBody, FactOpen, FactOrigin, FactRow, FilterChip, ProposalCard,
+    BrainLink, BrainPage, FactBody, FactOpen, FactOrigin, FactRow, FilterChip, MemoryProposal,
     ProposalQueue, TimelineLine,
 };
 pub use page::{BRAIN_KEY, brain_page};
@@ -51,6 +54,7 @@ pub enum BrainIntent {
 pub type Dispatch<S> = fn(&mut S, BrainIntent);
 
 /// The host's lens onto its search text and its intent handler.
+#[derive(Debug)]
 pub struct BrainHost<S> {
     pub search: for<'a> fn(&'a mut S) -> &'a mut TextEdit,
     pub send: Dispatch<S>,

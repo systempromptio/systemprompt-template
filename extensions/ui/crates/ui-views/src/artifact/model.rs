@@ -1,7 +1,9 @@
 //! The working pane's own model of an artifact, in the shapes of core's
-//! artifact store (systemprompt-screens' store::artifact), so the host can
+//! artifact store (systemprompt-screens' `store::artifact`), so the host can
 //! convert one into the other field by field. Times and the session stay
 //! with the host; the view needs the id, title, version and body.
+
+use systemprompt_identifiers::ArtifactId;
 
 /// An artifact as the working pane draws it.
 #[derive(Debug, Clone, PartialEq)]
@@ -143,7 +145,7 @@ pub enum FieldKind {
 /// A filled-in form, sent back to the agent at the version it answers.
 #[derive(Debug, Clone, PartialEq)]
 pub struct FormSubmission {
-    pub artifact_id: String,
+    pub artifact_id: ArtifactId,
     pub version: u32,
     pub values: Vec<FormValue>,
 }

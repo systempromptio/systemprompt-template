@@ -1,0 +1,26 @@
+# Temporary: the violations present when this gate landed (standards pass,
+# 2026-12). Fix one and delete its line; a line no hit uses fails the gate.
+src/access_control_contract.rs
+src/analysis_lifecycle_distribution_contract.rs
+src/analysis_report_generation_contract.rs
+src/analysis_reports_contract.rs
+src/approvals_contract.rs
+src/connector_accounts_contract.rs
+src/dashboard_query_scaling.rs
+src/devices_contract.rs
+src/gateway_catalog_contract.rs
+src/hooks_track_contract.rs
+src/judge_all_scope_contract.rs
+src/marketplace_versions_contract.rs
+src/principal.rs
+src/registration_security_contract.rs
+src/roles_contract.rs
+src/roles_entitlements_contract.rs
+src/self_service_contract.rs
+src/share_contract.rs
+src/ssr_access_control_audience_contract.rs
+src/ssr_access_control_entities_contract.rs
+src/ssr_analysis_coverage.rs
+src/ssr_tools_artifacts_coverage.rs
+src/user_management_contract.rs
+src/webhook_contract.rs

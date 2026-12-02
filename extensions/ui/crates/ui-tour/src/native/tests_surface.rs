@@ -31,7 +31,7 @@ fn a_pointer_size_class_keeps_rows_and_bars_compact() {
         "a row forced to 44"
     );
     assert!(metrics::check(&page(32.0, 48.0)).is_err(), "a tall bar");
-    assert!(check(&page(44.0, 36.0)).is_err_and(|e| e.starts_with("N9")));
+    assert!(check(&page(44.0, 36.0)).is_err_and(|e| e.to_string().starts_with("N9")));
 }
 
 #[test]
@@ -63,7 +63,7 @@ fn a_bordered_rounded_main_card_fails_n5() {
         "a raised layer"
     );
     assert!(surface::main_card(&page(8.0, false)).is_some());
-    assert!(check(&page(8.0, false)).is_err_and(|e| e.starts_with("N5")));
+    assert!(check(&page(8.0, false)).is_err_and(|e| e.to_string().starts_with("N5")));
 }
 
 #[test]

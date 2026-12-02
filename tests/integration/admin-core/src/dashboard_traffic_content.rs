@@ -11,8 +11,8 @@ use systemprompt_web_admin::repositories::dashboard::traffic::list_content_perfo
 use crate::dashboard_traffic_queries::{
     insert_content_metrics, insert_view, insert_view_yesterday,
 };
-use crate::fixtures::unique;
 use template_test_common::TempDb;
+use template_test_common::seed::unique;
 
 #[tokio::test]
 async fn list_content_performance_reads_the_precomputed_rollup_for_seven_days() {

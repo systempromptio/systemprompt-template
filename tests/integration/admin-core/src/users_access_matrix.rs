@@ -17,12 +17,12 @@ use systemprompt_web_admin::repositories::users::access_control::{
     MatrixRow, SectionInput, resolve_user_matrix,
 };
 
-use crate::fixtures::{
+use template_test_common::TempDb;
+use template_test_common::env::EnvFixture;
+use template_test_common::seed::{
     AclRuleSpec, insert_acl_rule, insert_user, insert_user_full, set_department, unclaimed_email,
     unique,
 };
-use template_test_common::TempDb;
-use template_test_common::env::EnvFixture;
 
 // One section holding a single skill, which is what every test below grades.
 pub fn one_skill(entity_id: &str) -> Vec<SectionInput> {

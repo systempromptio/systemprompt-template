@@ -1,8 +1,9 @@
-//! Notifications as a destination: the inbox page, drawn from the
-//! notifications extension's inbox (core polls the instance's feed), with
-//! marks sent to the instance and drawn in flight until it answers. Listed
-//! in the sidebar once the instance's manifest admits the extension, with
-//! the unread count; disabled with its reason when the manifest leaves it
+//! Notifications as a destination: the inbox page, drawn from the notifications
+//! extension's inbox (core polls the instance's feed), with marks sent to the
+//! instance and drawn in flight until it answers.
+//!
+//! Listed in the sidebar once the instance's manifest admits the extension,
+//! with the unread count; disabled with its reason when the manifest leaves it
 //! out; absent while no manifest has said.
 //!
 //! This host has no push, so no push banner is drawn. The inbox is drawn in
@@ -107,10 +108,6 @@ impl Notices {
             .find(|n| n.id.as_str() == row.0)
     }
 
-    // Why: the opening page follows the notice's mark: in flight while it
-    // is marked, failed with the instance's cause when the mark is refused,
-    // unknown once the feed no longer holds it, and otherwise it says this
-    // window offers nothing for it to lead to.
     #[must_use]
     pub fn opening(&self) -> Option<NotificationOpening> {
         let row = self.opening.as_ref()?;

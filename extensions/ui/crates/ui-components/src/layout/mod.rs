@@ -2,23 +2,33 @@
 //! group of rows, and a divider with an optional centred label.
 
 use crate::theme::Tokens;
-use crate::theme::rune::{El, col, row, text};
+use crate::theme::rune::{El, col, el, row, text};
 use crate::theme::rune_kit::Divider as KitDivider;
 
-// Why: a rule's width, the theme's hairline token.
 pub const fn hairline(t: &Tokens) -> f32 {
     t.layout.hairline
 }
 
-// Why: The edge of a box (a surface, a secondary button, a keycap), the
-// theme's edge token: half a rule's weight.
 #[must_use]
 pub const fn edge(t: &Tokens) -> f32 {
     t.layout.edge
 }
 
+#[must_use]
+pub fn edge_rule(t: &Tokens, key: impl Into<String>) -> El {
+    el().key(key)
+        .w_full()
+        .h(edge(t))
+        .fill(t.kit.c.border_muted)
+        .a11y_hidden()
+}
+
 /// A small heading above a group of rows, with an optional count and a
 /// trailing element (an action, say).
+#[expect(
+    missing_debug_implementations,
+    reason = "Rune elements and callbacks have no Debug"
+)]
 pub struct SectionHeader {
     key: String,
     title: String,
@@ -94,6 +104,7 @@ impl SectionHeader {
 
 /// A rule between groups, horizontal or vertical, with an optional label
 /// centred on a horizontal one.
+#[derive(Debug)]
 pub struct Divider {
     vertical: bool,
     label: Option<String>,
@@ -149,17 +160,4 @@ impl Divider {
             )
             .child(rule())
     }
-}
-
-// Why: the light rule that parts rows inside one card, at the box edge's
-// weight in the muted border role, so it never outweighs the card's own
-// outline.
-#[must_use]
-pub fn muted_rule(t: &Tokens, key: String) -> El {
-    crate::theme::rune::el()
-        .key(key)
-        .w_full()
-        .h(edge(t))
-        .fill(t.kit.c.border_muted)
-        .a11y_hidden()
 }

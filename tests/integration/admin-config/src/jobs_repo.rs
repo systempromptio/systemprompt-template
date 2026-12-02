@@ -2,8 +2,8 @@
 
 use systemprompt_web_admin::repositories::jobs::list_jobs;
 
-use crate::fixtures::unique;
 use template_test_common::TempDb;
+use template_test_common::seed::unique;
 
 async fn insert_job(pool: &sqlx::PgPool, name: &str, enabled: bool) -> String {
     let id = unique("job");

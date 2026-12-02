@@ -1,9 +1,11 @@
-//! The gate spike's view, as the Android host's: a heading, then at the
-//! bottom of the screen a text field the soft keyboard types into, a button
-//! that counts presses, and a line repeating the field so a screenshot shows
-//! the text reached the state. The bottom padding is the larger of the safe
-//! area and the keyboard inset, so the keyboard pushes the field and the
-//! button up rather than covering them.
+//! The gate spike's view, as the Android host's:
+//!
+//! a heading, then at the bottom of the screen a text field the soft keyboard
+//! types into, a button that counts presses, and a line repeating the field so
+//! a screenshot shows the text reached the state.
+//!
+//! The bottom padding is the larger of the safe area and the keyboard inset, so
+//! the keyboard pushes the field and the button up rather than covering them.
 //!
 //! Drawn with `ui-components`' text field and button in the installed theme.
 //! `sp_ui_spike_create` mounts it on the shell's layer.
@@ -17,7 +19,6 @@ pub const TITLE: &str = "Enterprise Demo";
 pub const SIZE: (f32, f32) = (402.0, 874.0);
 pub const TITLE_KEY: &str = "title";
 pub const FIELD_KEY: &str = "note";
-/// The key `TextFieldProps` gives the field's input control.
 pub const INPUT_KEY: &str = "note-input";
 pub const FIELD_LABEL: &str = "Note";
 pub const PLACEHOLDER: &str = "Type a note";
@@ -81,14 +82,9 @@ pub fn view(s: &State, cx: &mut Cx<State>) -> El {
         .child(echo)
 }
 
-/// Mounts the spike view on the shell's layer, in the embedded systemprompt
-/// theme; null on failure (`sp_ui_last_error` says why).
-///
-/// # Safety
-/// As `abi::create`: `config` is valid and its layer outlives the host.
 #[cfg(target_vendor = "apple")]
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn sp_ui_spike_create(
+pub(crate) unsafe extern "C" fn sp_ui_spike_create(
     config: *const crate::abi::SpHostConfig,
 ) -> *mut crate::abi::SpHost {
     use systemprompt_ui_components::theme::rune::AppSpec;

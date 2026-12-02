@@ -111,6 +111,10 @@ fn choice<S: 'static>(
         .focus_ring(s.xxs, s.none, k.c.border_focus)
 }
 
+#[expect(
+    clippy::needless_pass_by_value,
+    reason = "a callback signature takes it by value"
+)]
 fn plain(
     t: &Tokens,
     key: String,

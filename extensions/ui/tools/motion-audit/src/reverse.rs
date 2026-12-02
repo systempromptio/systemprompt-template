@@ -1,10 +1,11 @@
-//! U2, interruptible where motion exists: each transition played forward,
-//! and when it runs longer than a cut, taken back at a
-//! quarter, half and three quarters of its run. Every keyed element must
-//! keep its place (no step between frames larger than the largest the
-//! uninterrupted run took, plus a point), keep its speed through the
-//! reversal (its per-frame step changes by at most a point there), and come
-//! to rest where it started, or gone, within the play window.
+//! U2, interruptible where motion exists: each transition played forward, and
+//! when it runs longer than a cut, taken back at a quarter, half and three
+//! quarters of its run.
+//!
+//! Every keyed element must keep its place (no step between frames larger than
+//! the largest the uninterrupted run took, plus a point), keep its speed
+//! through the reversal (its per-frame step changes by at most a point there),
+//! and come to rest where it started, or gone, within the play window.
 
 use serde::Serialize;
 
@@ -32,7 +33,7 @@ pub struct Reversal {
 }
 
 impl Reversal {
-    pub fn pass(&self) -> bool {
+    pub const fn pass(&self) -> bool {
         self.problems.is_empty()
     }
 }
@@ -66,7 +67,7 @@ fn forward_frames<S: 'static>(flow: &Flow<S>, t: &Reversible<S>) -> (usize, Vec<
 // Why: per edge and opacity, the largest step the uninterrupted run takes;
 // a reversal may move as fast as the transition itself, no faster.
 fn largest_steps(film: &Film, from: usize) -> Vec<f32> {
-    let mut big = vec![0.0_f32; OPACITY + 1];
+    let mut big = vec![0.0f32; OPACITY + 1];
     for path in film.paths() {
         let track = film.track(&path);
         for j in from.max(1)..track.len() {

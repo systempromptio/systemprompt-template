@@ -1,7 +1,7 @@
 //! The transcript's counts in words: a reply's tokens, exact and short.
 
 #[must_use]
-pub fn thousands_of_tokens(n: u64) -> String {
+pub(crate) fn thousands_of_tokens(n: u64) -> String {
     format!("{}k tokens", n / 1_000)
 }
 

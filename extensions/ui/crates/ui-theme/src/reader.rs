@@ -99,7 +99,7 @@ pub(crate) fn declared(theme: &ResolvedTheme) -> BTreeSet<String> {
 }
 
 impl<'a> Reader<'a> {
-    pub(crate) fn new(theme: &'a ResolvedTheme, colors: &'a rune::Theme, dark: bool) -> Self {
+    pub(crate) const fn new(theme: &'a ResolvedTheme, colors: &'a rune::Theme, dark: bool) -> Self {
         let scheme = if dark {
             SchemeName::Dark
         } else {

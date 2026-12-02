@@ -51,7 +51,7 @@ pub(super) fn line(c: &Ctx<'_>, line: &PushLine) -> El {
         )
         .size_class(c.size)
         .action("Try again", |s: &mut PhoneState| {
-            s.platform().request_push_token()
+            s.platform().request_push_token();
         })
         .build(t),
     }

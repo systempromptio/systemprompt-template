@@ -1,7 +1,8 @@
-//! A non-modal surface anchored to a trigger, on rune-kit's popover. It
-//! sizes to its content, flips and clamps to stay inside the window, and
-//! fades in and out on the overlay motion. The trigger reads as expanded
-//! while it is open; Escape or a click outside asks the caller to close it.
+//! A non-modal surface anchored to a trigger, on rune-kit's popover.
+//!
+//! It sizes to its content, flips and clamps to stay inside the window, and
+//! fades in and out on the overlay motion. The trigger reads as expanded while
+//! it is open; Escape or a click outside asks the caller to close it.
 
 pub use crate::theme::rune_kit::Placement;
 
@@ -13,6 +14,10 @@ use crate::theme::rune_kit::Popover as KitPopover;
 type Attach<T> = Box<dyn FnOnce(T) -> T>;
 
 /// A popover: a trigger in place and its content in the overlay layer.
+#[expect(
+    missing_debug_implementations,
+    reason = "Rune elements and callbacks have no Debug"
+)]
 pub struct Popover {
     key: String,
     trigger: El,

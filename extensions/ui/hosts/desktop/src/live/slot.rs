@@ -1,9 +1,10 @@
-//! The composer's place as a projection of the live state. After every
-//! change the held set the transcript draws its waiting lines from is
-//! written again from the docks, the notices and the review are set or
-//! cleared from what the window knows (the sync, the open session's revert,
-//! a send that failed), and where the docks ask focus to go becomes an
-//! effect. The docks own every pending request; nothing here keeps a copy.
+//! The composer's place as a projection of the live state.
+//!
+//! After every change the held set the transcript draws its waiting lines from
+//! is written again from the docks, the notices and the review are set or
+//! cleared from what the window knows (the sync, the open session's revert, a
+//! send that failed), and where the docks ask focus to go becomes an effect.
+//! The docks own every pending request; nothing here keeps a copy.
 
 use std::collections::BTreeSet;
 

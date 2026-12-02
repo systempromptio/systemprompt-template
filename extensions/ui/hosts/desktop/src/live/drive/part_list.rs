@@ -6,7 +6,7 @@
 
 // Why: the parts a walk presses or waits for, by the keys the views give
 // them. A part that is not drawn is left out of the state.
-pub const PARTS: &[&str] = &[
+pub(super) const PARTS: &[&str] = &[
     "window",
     "frame",
     "titlebar",
@@ -158,8 +158,8 @@ pub const PARTS: &[&str] = &[
 
 // Why: the menu bar's menus, each reported as its title (or its row
 // under the app menu) and its open list, and the items a walk chooses.
-pub const MENUS: [&str; 5] = ["file", "view", "go", "window", "help"];
-pub const MENU_ITEMS: [&str; 7] = [
+pub(super) const MENUS: [&str; 5] = ["file", "view", "go", "window", "help"];
+pub(super) const MENU_ITEMS: [&str; 7] = [
     "menu-About",
     "menu-ToggleSidebar",
     "menu-ToggleInspector",
@@ -169,7 +169,7 @@ pub const MENU_ITEMS: [&str; 7] = [
     "menu-SearchSessions",
 ];
 
-pub const SECTIONS: [&str; 8] = [
+pub(super) const SECTIONS: [&str; 8] = [
     "account",
     "models",
     "agents",
@@ -182,7 +182,7 @@ pub const SECTIONS: [&str; 8] = [
 
 // Why: the palette entries a walk runs, by the ids the palette lists them
 // under.
-pub const PALETTE_ENTRIES: [&str; 10] = [
+pub(super) const PALETTE_ENTRIES: [&str; 10] = [
     "NewSession",
     "Work:Back",
     "Work:Forward",

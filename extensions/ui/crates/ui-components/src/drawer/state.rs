@@ -44,17 +44,17 @@ impl DrawerState {
         self.drag.is_some()
     }
 
-    pub fn open(&mut self) {
+    pub const fn open(&mut self) {
         self.open = true;
         self.drag = None;
     }
 
-    pub fn close(&mut self) {
+    pub const fn close(&mut self) {
         self.open = false;
         self.drag = None;
     }
 
-    pub fn toggle(&mut self) {
+    pub const fn toggle(&mut self) {
         if self.open { self.close() } else { self.open() }
     }
 
@@ -62,7 +62,7 @@ impl DrawerState {
     // far it moved since the last event as its speed.
     pub fn drag_to(&mut self, fraction: f32) {
         let at = fraction.clamp(0.0, 1.0);
-        let last = self.drag.map_or(self.fraction(), |d| d.at);
+        let last = self.drag.map_or_else(|| self.fraction(), |d| d.at);
         let flick = self.drag.map_or_else(Flick::default, |d| d.flick);
         self.drag = Some(Drag {
             at,
@@ -88,10 +88,6 @@ impl DrawerState {
         }
     }
 
-    /// Lets a clocked drag go: it settles open when where it would be
-    /// `lookahead` seconds on at the finger's velocity is past halfway
-    /// (an unclocked drag falls back to [`Self::release`]). True when the
-    /// release changed whether the drawer is open.
     pub fn release_after(&mut self, lookahead: f32) -> bool {
         let was = self.open;
         match self.drag {

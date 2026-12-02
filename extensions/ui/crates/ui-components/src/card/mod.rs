@@ -1,7 +1,9 @@
 //! A raised container on the one surface: a title with an optional icon, a
-//! label, an optional figure, actions and any body. The figure is the card's
-//! headline, set largest in tabular digits, never above the theme's title
-//! step; the title names the card and the label says what the figure counts.
+//! label, an optional figure, actions and any body.
+//!
+//! The figure is the card's headline, set largest in tabular digits, never
+//! above the theme's title step; the title names the card and the label says
+//! what the figure counts.
 
 use crate::feedback::Tone;
 use crate::layout::hairline;
@@ -13,6 +15,10 @@ use crate::theme::rune::{El, Icon, TextStyle, col, el, icon, row, text};
 const TABULAR: &str = "'tnum' 1";
 
 /// A raised group with an accessible name from its title.
+#[expect(
+    missing_debug_implementations,
+    reason = "Rune elements and callbacks have no Debug"
+)]
 pub struct Card {
     key: String,
     title: Option<(String, Option<&'static Icon>)>,

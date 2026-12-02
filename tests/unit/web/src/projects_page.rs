@@ -7,7 +7,7 @@
 //! the member table losing the sentence that says it is the one table on the
 //! page counted by membership rather than exclusively.
 
-use crate::support::repo_root;
+use template_test_common::repo_root;
 
 fn template(name: &str) -> String {
     let path = repo_root().join("storage/files/admin/templates").join(name);

@@ -1,4 +1,5 @@
 //! A theme file on disk loads through the same function as the embedded ones.
+#![expect(clippy::expect_used, reason = "a test helper fails by panicking")]
 
 mod common;
 
@@ -76,7 +77,7 @@ fn a_waived_pair_is_not_a_violation() {
             date: date.clone(),
         });
     }
-    assert!(!decl.waivers.is_empty());
+    assert_ne!(decl.waivers.len(), 0);
     let source = serde_json::to_string(&decl).expect("serialises");
     UiTheme::from_json(&source, None).expect("a theme whose shortfalls are waived loads");
 }

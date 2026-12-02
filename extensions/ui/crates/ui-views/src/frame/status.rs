@@ -16,7 +16,7 @@ use systemprompt_ui_components::typography::TextRole;
 use super::titlebar::{control_size, sized};
 use super::{Dispatch, FrameIntent, SizeClass, TitleBarStatus, strings, tip};
 
-fn tone(line: SyncLine) -> Tone {
+const fn tone(line: SyncLine) -> Tone {
     match line {
         SyncLine::Synced { .. } => Tone::Success,
         SyncLine::Syncing | SyncLine::Waiting => Tone::Info,
@@ -61,7 +61,7 @@ pub(super) fn fix_button<S: 'static>(
         .kind(ButtonKind::Secondary)
         .size(control_size(size))
         .view(t, move |state: &mut S| {
-            send(state, FrameIntent::FixSync(remedy))
+            send(state, FrameIntent::FixSync(remedy));
         });
     Some(sized(button, t, size))
 }
@@ -120,7 +120,7 @@ pub(crate) fn account<S: 'static>(
             .kind(IconButtonKind::Ghost)
             .size(control_size(size))
             .view(t, move |state: &mut S| {
-                send(state, FrameIntent::OpenInstance)
+                send(state, FrameIntent::OpenInstance);
             });
         tip(sized(button, t, size), &name, &FrameIntent::OpenInstance)
     });

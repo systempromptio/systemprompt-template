@@ -5,7 +5,7 @@ use systemprompt_screens::phase::Phase;
 use systemprompt_screens::sign_in::{SignInFaultKind, SignInStepKind, SignInView};
 use systemprompt_ui_views::signin::{AddressProblem, SignInProblem, SignInStage, stage_from};
 
-fn state(step: SignInStepKind, phase: Phase<SignInFaultKind>) -> SignInView {
+const fn state(step: SignInStepKind, phase: Phase<SignInFaultKind>) -> SignInView {
     SignInView {
         step,
         phase,

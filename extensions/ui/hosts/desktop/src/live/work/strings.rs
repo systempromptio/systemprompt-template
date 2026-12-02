@@ -1,7 +1,8 @@
-//! Every word the host adds to the working pane: a document opened from a
-//! receipt before its name is known, the lines drawn where a body has
-//! nothing to show, a form value shown as text, the palette's entries for
-//! the pane, and how long ago a proposal was opened.
+//! Every word the host adds to the working pane:
+//!
+//! a document opened from a receipt before its name is known, the lines drawn
+//! where a body has nothing to show, a form value shown as text, the palette's
+//! entries for the pane, and how long ago a proposal was opened.
 
 use systemprompt_harness::client::screen::governance::Ago;
 

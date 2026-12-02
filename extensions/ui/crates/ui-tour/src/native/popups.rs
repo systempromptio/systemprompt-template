@@ -9,6 +9,7 @@
 use super::TOLERANCE;
 use crate::capture::Capture;
 use crate::drawn::{Drawn, ancestors, name, within};
+use crate::error::RuleViolation;
 
 const LISTS: &[&str] = &[
     "list", "listbox", "menu", "tree", "grid", "table", "rowgroup",
@@ -41,19 +42,19 @@ fn rows_of(all: &[Drawn], list: usize) -> Vec<usize> {
         .collect()
 }
 
-pub(super) fn rows(all: &[Drawn]) -> Result<(), String> {
+pub(super) fn rows(all: &[Drawn]) -> Result<(), RuleViolation> {
     for list in (0..all.len()).filter(|&i| LISTS.contains(&all[i].role.as_str())) {
         let rows = rows_of(all, list);
         for (n, &a) in rows.iter().enumerate() {
             for &b in &rows[n + 1..] {
                 let (w, h) = overlap(all[a].rect, all[b].rect);
                 if w > TOLERANCE && h > TOLERANCE {
-                    return Err(format!(
+                    return Err(RuleViolation::new(format!(
                         "rows {:?} and {:?} of {:?} overlap by {h} points",
                         name(&all[a]),
                         name(&all[b]),
                         name(&all[list])
-                    ));
+                    )));
                 }
             }
             let [_, top, _, height] = all[a].rect;
@@ -64,11 +65,11 @@ pub(super) fn rows(all: &[Drawn]) -> Result<(), String> {
                         || d.rect[1] + d.rect[3] > top + height + TOLERANCE)
             });
             if let Some((_, d)) = text {
-                return Err(format!(
+                return Err(RuleViolation::new(format!(
                     "the text {:?} spills out of its row {:?}",
                     name(d),
                     name(&all[a])
-                ));
+                )));
             }
         }
     }
@@ -91,23 +92,23 @@ fn distance(p: [f32; 4], o: [f32; 4]) -> f32 {
     dx.hypot(dy)
 }
 
-pub(super) fn popups(all: &[Drawn], viewport: (f32, f32)) -> Result<(), String> {
+pub(super) fn popups(all: &[Drawn], viewport: (f32, f32)) -> Result<(), RuleViolation> {
     let (vw, vh) = viewport;
     for (i, p) in all.iter().enumerate() {
         if !popup(p) || ancestors(all, i).any(|(_, a)| popup(a)) {
             continue;
         }
-        let [x, y, w, h] = p.rect;
-        if x + TOLERANCE < 0.0
-            || y + TOLERANCE < 0.0
-            || x + w > vw + TOLERANCE
-            || y + h > vh + TOLERANCE
+        let [left, top, width, height] = p.rect;
+        if left + TOLERANCE < 0.0
+            || top + TOLERANCE < 0.0
+            || left + width > vw + TOLERANCE
+            || top + height > vh + TOLERANCE
         {
-            return Err(format!(
-                "the {} {:?} at {x}, {y}, {w} by {h} leaves the {vw} by {vh} window",
+            return Err(RuleViolation::new(format!(
+                "the {} {:?} at {left}, {top}, {width} by {height} leaves the {vw} by {vh} window",
                 p.role,
                 name(p)
-            ));
+            )));
         }
         // Why: a list inside a modal dialog (the model picker at Regular and
         // Wide, amended N5) belongs to the dialog, which floats free.
@@ -123,34 +124,34 @@ pub(super) fn popups(all: &[Drawn], viewport: (f32, f32)) -> Result<(), String> 
             .map(|(_, o)| o)
             .min_by(|a, b| distance(p.rect, a.rect).total_cmp(&distance(p.rect, b.rect)));
         let Some(o) = opener else {
-            return Err(format!(
+            return Err(RuleViolation::new(format!(
                 "the {} {:?} is open but no control is marked expanded",
                 p.role,
                 name(p)
-            ));
+            )));
         };
         let (cw, ch) = overlap(p.rect, o.rect);
         if cw > TOLERANCE && ch > TOLERANCE {
-            return Err(format!(
+            return Err(RuleViolation::new(format!(
                 "the {} {:?} covers its opener {:?}",
                 p.role,
                 name(p),
                 name(o)
-            ));
+            )));
         }
         if !anchored(p.rect, o.rect) {
-            return Err(format!(
+            return Err(RuleViolation::new(format!(
                 "the {} {:?} is not against its opener {:?}",
                 p.role,
                 name(p),
                 name(o)
-            ));
+            )));
         }
     }
     Ok(())
 }
 
-pub(super) fn check(got: &Capture) -> Result<(), String> {
+pub(super) fn check(got: &Capture) -> Result<(), RuleViolation> {
     rows(&got.drawn)?;
     popups(&got.drawn, got.viewport)
 }

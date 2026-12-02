@@ -8,7 +8,6 @@
 
 use std::sync::Arc;
 
-use systemprompt::database::Database;
 use systemprompt::governance::policy::{
     GovernanceConfig, GovernanceEngine, PolicyCatalog, RateWindowRepository,
 };
@@ -50,10 +49,7 @@ impl App {
             globals::services_root(),
             crate::tokens::authenticator(),
         );
-        let database = Arc::new(Database::from_pools(
-            Arc::clone(pool),
-            Some(Arc::clone(pool)),
-        ));
+        let database = template_test_common::db_pool(pool);
         // Branding is not decoration here: the templates read `branding.*`
         // under strict mode, so an engine built without it 500s on every page
         // the server renders fine.

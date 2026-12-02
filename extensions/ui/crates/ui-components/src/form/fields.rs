@@ -24,7 +24,7 @@ pub(super) struct Parts<'a, S> {
 }
 
 #[must_use]
-pub fn label(field: &FormField) -> String {
+pub(super) fn label(field: &FormField) -> String {
     if field.required {
         format!("{}{REQUIRED_MARK}", field.label)
     } else {

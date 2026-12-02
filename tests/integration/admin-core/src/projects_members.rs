@@ -6,9 +6,9 @@ use systemprompt_web_admin::repositories::projects::members::{
     replace_directory_project_memberships,
 };
 
-use crate::fixtures::{insert_user, unclaimed_email, unique};
 use systemprompt_web_shared::ProjectId;
 use template_test_common::TempDb;
+use template_test_common::seed::{insert_user, unclaimed_email, unique};
 
 #[tokio::test]
 async fn a_manual_member_is_listed_with_its_source() {

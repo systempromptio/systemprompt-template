@@ -23,6 +23,10 @@ fn labels(list: &[&str]) -> Vec<String> {
     list.iter().map(|s| (*s).to_owned()).collect()
 }
 
+#[expect(
+    clippy::needless_pass_by_value,
+    reason = "a callback signature takes it by value"
+)]
 fn select(t: &Tokens, props: SelectProps) -> El {
     let mut layer = Vec::new();
     let events = SelectEvents {
@@ -46,6 +50,10 @@ fn options(with_disabled: bool) -> Vec<RadioOption> {
     ]
 }
 
+#[expect(
+    clippy::needless_pass_by_value,
+    reason = "a callback signature takes it by value"
+)]
 fn radio(t: &Tokens, props: RadioGroupProps) -> El {
     page(t, props.view(t, |_: &mut Gallery, _| {}))
 }
@@ -69,6 +77,10 @@ fn sections() -> TabsProps {
     .selected(1)
 }
 
+#[expect(
+    clippy::needless_pass_by_value,
+    reason = "a callback signature takes it by value"
+)]
 fn segmented(t: &Tokens, props: SegmentedProps) -> El {
     page(t, props.view(t, |_: &mut Gallery, _| {}))
 }
@@ -77,7 +89,7 @@ fn layout() -> SegmentedProps {
     SegmentedProps::new("layout", "Layout", labels(&["List", "Grid", "Board"]))
 }
 
-pub const STORIES: &[Story] = &[
+pub(super) const STORIES: &[Story] = &[
     story!(
         "switch/off",
         "Switch",

@@ -33,7 +33,7 @@ pub fn choose(requested: Option<&str>) -> Choice {
     }
 }
 
-pub fn apply() {
+pub const fn apply() {
     #[cfg(target_os = "android")]
     android::apply();
 }
@@ -66,9 +66,12 @@ mod android {
     pub(super) fn apply() {
         let requested = property(c"debug.systemprompt.ui.gpu");
         let choice = choose(requested.as_deref());
-        eprintln!(
-            "systemprompt-ui: gpu {choice:?} (debug native {}, {PROPERTY} {requested:?})",
-            cfg!(debug_assertions)
+        tracing::info!(
+            ?choice,
+            debug_native = cfg!(debug_assertions),
+            property = PROPERTY,
+            ?requested,
+            "gpu"
         );
         // SAFETY: this runs on the UI thread inside nativeInit, before Rune
         // makes its GPU instance and before any thread of ours or Rune's reads

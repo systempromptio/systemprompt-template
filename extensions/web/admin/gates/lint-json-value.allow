@@ -1,0 +1,10 @@
+# Temporary: the violations present when this gate landed (standards pass,
+# 2026-12). Fix one and delete its line; a line no hit uses fails the gate.
+src/export/document/view.rs
+src/handlers/hooks_track/loc.rs
+src/repositories/analytics/context_tool_calls.rs
+src/repositories/analytics/conversations/store.rs
+src/repositories/governance/approvals.rs
+src/services/connector_oauth/response.rs
+src/services/connector_oauth/verify.rs
+src/types/webhook/mod.rs

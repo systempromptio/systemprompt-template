@@ -60,7 +60,7 @@ fn todo(t: &Tokens, size: SizeClass, i: usize, line: &TodoLine) -> El {
         )
 }
 
-pub fn body<S: 'static>(t: &Tokens, size: SizeClass, key: &str, call: &ToolRow) -> El {
+pub(crate) fn body<S: 'static>(t: &Tokens, size: SizeClass, key: &str, call: &ToolRow) -> El {
     let s = &t.layout.space;
     let mut el = col()
         .key(format!("{key}-body"))

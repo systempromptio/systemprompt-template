@@ -7,8 +7,9 @@ use systemprompt_web_admin::repositories::bridge::{
     find_bridge_user, issue_exchange_code, list_api_keys_for_user, revoke_device_cert,
 };
 
-use crate::fixtures::{insert_user, insert_user_with_roles, unique, user_id};
+use systemprompt::identifiers::UserId;
 use template_test_common::TempDb;
+use template_test_common::seed::{insert_user_by_id, insert_user_with_roles, unique};
 
 fn device_params<'a>(name: &'a str, platform: &'a str) -> EnrollDeviceParams<'a> {
     EnrollDeviceParams {
@@ -40,7 +41,7 @@ async fn find_bridge_user_returns_none_for_an_unknown_id() {
         return;
     };
 
-    let found = find_bridge_user(&db.pool, &user_id(&unique("ghost")))
+    let found = find_bridge_user(&db.pool, &UserId::new(&unique("ghost")))
         .await
         .expect("look up user");
 
@@ -57,7 +58,7 @@ async fn find_bridge_user_carries_the_roles_the_bridge_scopes_on() {
     let user = unique("u");
     insert_user_with_roles(&db.pool, &user, &["user".to_owned(), "admin".to_owned()]).await;
 
-    let found = find_bridge_user(&db.pool, &user_id(&user))
+    let found = find_bridge_user(&db.pool, &UserId::new(&user))
         .await
         .expect("look up user")
         .expect("the user exists");
@@ -76,13 +77,13 @@ async fn revoke_device_cert_reports_whether_it_changed_anything() {
         return;
     };
     let user = unique("u");
-    insert_user(&db.pool, &user).await;
+    insert_user_by_id(&db.pool, &user).await;
     let cert = insert_device_cert(&db.pool, &user).await;
 
-    let first = revoke_device_cert(&db.pool, &user_id(&user), &cert)
+    let first = revoke_device_cert(&db.pool, &UserId::new(&user), &cert)
         .await
         .expect("revoke cert");
-    let second = revoke_device_cert(&db.pool, &user_id(&user), &cert)
+    let second = revoke_device_cert(&db.pool, &UserId::new(&user), &cert)
         .await
         .expect("revoke again");
 
@@ -99,11 +100,11 @@ async fn revoke_device_cert_will_not_revoke_someone_elses_cert() {
     };
     let owner = unique("u");
     let stranger = unique("u");
-    insert_user(&db.pool, &owner).await;
-    insert_user(&db.pool, &stranger).await;
+    insert_user_by_id(&db.pool, &owner).await;
+    insert_user_by_id(&db.pool, &stranger).await;
     let cert = insert_device_cert(&db.pool, &owner).await;
 
-    let revoked = revoke_device_cert(&db.pool, &user_id(&stranger), &cert)
+    let revoked = revoke_device_cert(&db.pool, &UserId::new(&stranger), &cert)
         .await
         .expect("attempt revoke");
 
@@ -118,9 +119,9 @@ async fn issue_exchange_code_stores_only_the_hash_and_a_short_expiry() {
         return;
     };
     let user = unique("u");
-    insert_user(&db.pool, &user).await;
+    insert_user_by_id(&db.pool, &user).await;
 
-    let issued = issue_exchange_code(&db.pool, &user_id(&user))
+    let issued = issue_exchange_code(&db.pool, &UserId::new(&user))
         .await
         .expect("issue exchange code");
 
@@ -148,12 +149,12 @@ async fn issue_exchange_code_mints_a_fresh_code_each_time() {
         return;
     };
     let user = unique("u");
-    insert_user(&db.pool, &user).await;
+    insert_user_by_id(&db.pool, &user).await;
 
-    let first = issue_exchange_code(&db.pool, &user_id(&user))
+    let first = issue_exchange_code(&db.pool, &UserId::new(&user))
         .await
         .expect("first code");
-    let second = issue_exchange_code(&db.pool, &user_id(&user))
+    let second = issue_exchange_code(&db.pool, &UserId::new(&user))
         .await
         .expect("second code");
 
@@ -176,7 +177,7 @@ async fn issue_exchange_code_fails_for_a_user_who_does_not_exist() {
         return;
     };
 
-    let result = issue_exchange_code(&db.pool, &user_id(&unique("ghost"))).await;
+    let result = issue_exchange_code(&db.pool, &UserId::new(&unique("ghost"))).await;
 
     assert!(matches!(result, Err(BridgeRepoError::Database(_))));
 
@@ -189,11 +190,11 @@ async fn enroll_device_issues_a_key_and_links_the_installation() {
         return;
     };
     let user = unique("u");
-    insert_user(&db.pool, &user).await;
+    insert_user_by_id(&db.pool, &user).await;
 
     let device = enroll_device(
         &db.pool,
-        &user_id(&user),
+        &UserId::new(&user),
         device_params("  Ed's laptop  ", "  MacOS  "),
     )
     .await
@@ -221,17 +222,17 @@ async fn enroll_device_rejects_an_unsupported_platform() {
         return;
     };
     let user = unique("u");
-    insert_user(&db.pool, &user).await;
+    insert_user_by_id(&db.pool, &user).await;
 
     let result = enroll_device(
         &db.pool,
-        &user_id(&user),
+        &UserId::new(&user),
         device_params("laptop", "solaris"),
     )
     .await;
 
     assert!(matches!(result, Err(BridgeRepoError::Validation(_))));
-    let keys = list_api_keys_for_user(&db.pool, &user_id(&user))
+    let keys = list_api_keys_for_user(&db.pool, &UserId::new(&user))
         .await
         .expect("list keys");
     assert!(keys.is_empty(), "a rejected enrolment must issue no key");
@@ -245,9 +246,9 @@ async fn enroll_device_rejects_a_blank_name() {
         return;
     };
     let user = unique("u");
-    insert_user(&db.pool, &user).await;
+    insert_user_by_id(&db.pool, &user).await;
 
-    let result = enroll_device(&db.pool, &user_id(&user), device_params("  ", "linux")).await;
+    let result = enroll_device(&db.pool, &UserId::new(&user), device_params("  ", "linux")).await;
 
     assert!(matches!(result, Err(BridgeRepoError::Validation(_))));
 
@@ -260,14 +261,18 @@ async fn enroll_device_gives_each_installation_its_own_credential() {
         return;
     };
     let user = unique("u");
-    insert_user(&db.pool, &user).await;
+    insert_user_by_id(&db.pool, &user).await;
 
-    let laptop = enroll_device(&db.pool, &user_id(&user), device_params("laptop", "linux"))
-        .await
-        .expect("first enrolment");
+    let laptop = enroll_device(
+        &db.pool,
+        &UserId::new(&user),
+        device_params("laptop", "linux"),
+    )
+    .await
+    .expect("first enrolment");
     let desktop = enroll_device(
         &db.pool,
-        &user_id(&user),
+        &UserId::new(&user),
         device_params("desktop", "windows"),
     )
     .await
@@ -276,7 +281,7 @@ async fn enroll_device_gives_each_installation_its_own_credential() {
     assert_ne!(laptop.id, desktop.id);
     assert_ne!(laptop.secret, desktop.secret);
     assert_eq!(desktop.platform, "windows");
-    let keys = list_api_keys_for_user(&db.pool, &user_id(&user))
+    let keys = list_api_keys_for_user(&db.pool, &UserId::new(&user))
         .await
         .expect("list keys");
     assert_eq!(

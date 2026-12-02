@@ -1,8 +1,11 @@
-//! A debug build's launch sign-in: the instance, the pairing path and code
-//! the activity read from its launch arguments, sent to the shell's own
-//! sign-in as the intents a person's presses send, each when the sign-in
-//! shows the step it answers. Nothing here decides; the machine refuses or
-//! moves on exactly as it would for typing.
+//! A debug build's launch sign-in:
+//!
+//! the instance, the pairing path and code the activity read from its launch
+//! arguments, sent to the shell's own sign-in as the intents a person's presses
+//! send, each when the sign-in shows the step it answers.
+//!
+//! Nothing here decides; the machine refuses or moves on exactly as it would
+//! for typing.
 
 use std::sync::{Mutex, MutexGuard, PoisonError};
 

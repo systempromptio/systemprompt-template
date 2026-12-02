@@ -16,8 +16,8 @@ use axum::http::StatusCode;
 
 use crate::app::{App, Call};
 use crate::principal::Principal;
-use crate::{globals, principal, seed};
-use template_test_common::TempDb;
+use crate::{globals, principal};
+use template_test_common::{TempDb, seed};
 
 fn sign(user_id: &str, version: i32, ttl: Duration) -> String {
     template_test_common::env::share_tokens()

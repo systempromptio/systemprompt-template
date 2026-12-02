@@ -5,9 +5,7 @@ is the iOS app, and it is the Rune phone: every screen is drawn by Rune from
 `extensions/ui/crates/ui-phone`, mounted on a `CAMetalLayer` by the Rust host
 `extensions/ui/hosts/ios` (crate `systemprompt-ui-ios`, a static library).
 Swift is only the platform shell (the native-feel spec's N13: one app, nothing
-interim). The SwiftUI placeholder it replaced, and the gate spike's separate
-Xcode project (`extensions/ui/spikes/ios`, see `docs/ui/ios-spike.md`), are
-gone; the spike's view is still in the app behind the `-spike` launch
+interim). The gate spike's view is in the app behind the `-spike` launch
 argument.
 
 ## Layout
@@ -69,8 +67,7 @@ the iPhone 17 Pro on iOS 26.3), `CONFIG=Release` (Rust release profile),
 `SP_INSTANCE`/`SP_PAIRING` (the phone-against-an-instance UI test),
 `CARGO_TARGET_DIR` (default `extensions/ui/target`). Debug Rust builds use
 line tables only (`CARGO_PROFILE_DEV_DEBUG`): with full debug info the
-simulator library is close to 1 GB. `scripts/ui/ios-spike.sh rust|build|test|run`
-is a thin wrapper over `build-ios.sh`.
+simulator library is close to 1 GB.
 
 ## Host polish
 

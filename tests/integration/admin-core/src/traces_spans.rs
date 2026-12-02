@@ -11,11 +11,11 @@ use chrono::{Duration, Utc};
 use systemprompt::identifiers::SessionId;
 use systemprompt_web_admin::repositories::traces::list_trace_spans;
 
-use crate::fixtures::{
+use template_test_common::TempDb;
+use template_test_common::seed::{
     DecisionSpec, EventSpec, RequestSpec, insert_decision, insert_event, insert_request,
     insert_session, insert_user, unclaimed_email, unique,
 };
-use template_test_common::TempDb;
 
 #[tokio::test]
 async fn list_trace_spans_is_empty_for_a_session_with_no_activity() {

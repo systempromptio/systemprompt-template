@@ -15,8 +15,8 @@ use systemprompt::marketplace::managed::{
 
 use crate::app::{App, Call};
 use crate::principal::Principal;
-use crate::{globals, principal, seed};
-use template_test_common::TempDb;
+use crate::{globals, principal};
+use template_test_common::{TempDb, seed};
 
 async fn publish_skill(repo: &ManagedRepository, owner: &UserId, key: &str) -> String {
     let source = repo

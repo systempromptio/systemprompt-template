@@ -1,4 +1,4 @@
-//! Why the tour could not read or write a file.
+//! Why the tour could not read or write a file, and what a capture breaks.
 
 use std::path::PathBuf;
 
@@ -28,5 +28,26 @@ impl TourError {
     pub fn json(path: impl Into<PathBuf>) -> impl FnOnce(serde_json::Error) -> Self {
         let path = path.into();
         move |source| Self::Json { path, source }
+    }
+}
+
+/// A rule or native bar a capture breaks: what was seen, as the tour reports
+/// it.
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
+#[error("{finding}")]
+pub struct RuleViolation {
+    finding: String,
+}
+
+impl RuleViolation {
+    pub fn new(finding: impl Into<String>) -> Self {
+        Self {
+            finding: finding.into(),
+        }
+    }
+
+    #[must_use]
+    pub fn under(self, bar: &str) -> Self {
+        Self::new(format!("{bar}: {}", self.finding))
     }
 }

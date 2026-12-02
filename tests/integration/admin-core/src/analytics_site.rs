@@ -17,10 +17,10 @@ use systemprompt_web_admin::repositories::analytics::site::user_rollups::list_us
 use systemprompt_web_admin::repositories::scope::{Attribution, SubjectScope};
 use systemprompt_web_admin::util::time_range::{TimeRange, TimeRangePreset};
 
-use crate::fixtures::{
+use template_test_common::TempDb;
+use template_test_common::seed::{
     RequestSpec, insert_request, insert_user, project_scope, set_project, unclaimed_email, unique,
 };
-use template_test_common::TempDb;
 
 fn window(hours_back: i64) -> TimeRange {
     let now = Utc::now();

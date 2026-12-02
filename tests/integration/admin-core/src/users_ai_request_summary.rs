@@ -9,11 +9,11 @@
 use chrono::{Duration, Utc};
 use systemprompt_web_admin::repositories::users::usage::get_ai_request_summary;
 
-use crate::fixtures::{
+use template_test_common::TempDb;
+use template_test_common::seed::{
     LEGACY_CONTEXT_ID, RequestSpec, insert_request, insert_user, new_context_id, unclaimed_email,
     unique,
 };
-use template_test_common::TempDb;
 
 #[tokio::test]
 async fn the_summary_counts_conversations_without_the_legacy_sentinel() {

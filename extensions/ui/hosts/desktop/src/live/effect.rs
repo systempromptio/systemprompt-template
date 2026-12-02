@@ -1,7 +1,8 @@
-//! The two halves of the bridge between the window and the tokio side:
-//! what the live state asks the services to do ([`Effect`]) and what comes
-//! back from them ([`Event`]). Both are plain data, so the reducer is
-//! tested without a runtime or a window.
+//! The two halves of the bridge between the window and the tokio side: what the
+//! live state asks the services to do ([`Effect`]) and what comes back from
+//! them ([`Event`]).
+//!
+//! Both are plain data, so the reducer is tested without a runtime or a window.
 
 use std::path::PathBuf;
 use std::time::Duration;

@@ -21,6 +21,7 @@ use super::{Dispatch, FrameIntent, SizeClass, hit_target, strings};
 
 /// What the header draws: core's header state and the id of the session
 /// the frame's main area holds (`MainArea::Session`).
+#[derive(Debug)]
 pub struct HeaderParts<'a> {
     pub state: &'a HeaderState,
     pub session: &'a SessionId,
@@ -200,7 +201,7 @@ fn pill(t: &Tokens, key: &'static str, words: String, tone: Tone, size: SizeClas
 // tenths of its size, so the estimate never claims less than it draws.
 fn title_keeps(t: &Tokens, title: &str, size: SizeClass) -> f32 {
     let font = TextRole::BodyStrong.style(t, size);
-    let n = u16::try_from(title.chars().count()).map_or(f32::from(u16::MAX), f32::from);
+    let n = u16::try_from(title.chars().count()).map_or_else(|_| f32::from(u16::MAX), f32::from);
     (n * font.size * ADVANCE).min(hit_target(t, size) * TITLE_KEEPS)
 }
 

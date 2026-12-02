@@ -1,9 +1,9 @@
 //! What the window's composer offers and the lists behind its "/" and "@":
+//!
 //! every control (attach, a paste or a drop, Up for the last message, the
-//! commands and the file mentions), the session's commands as the engine
-//! lists them for the folder, and the project's files, read off the UI
-//! thread, a bounded walk that leaves out version control, dependency and
-//! build folders.
+//! commands and the file mentions), the session's commands as the engine lists
+//! them for the folder, and the project's files, read off the UI thread, a
+//! bounded walk that leaves out version control, dependency and build folders.
 
 use std::collections::VecDeque;
 use std::path::{Path, PathBuf};

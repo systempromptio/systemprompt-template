@@ -21,6 +21,7 @@ use super::{Dispatch, FrameIntent, SizeClass, commands, hit_target, nav_strings 
 /// The app menu as the host wires it: whether it is `open` and the lens
 /// to that state, whether a closed session waits to be reopened, and the
 /// menu bar whose menus cascade from it, off a Mac.
+#[derive(Debug)]
 pub struct AppMenu<S> {
     pub open: bool,
     pub access: MenuAccess<S>,
@@ -87,7 +88,7 @@ pub(super) fn app_menu<S: 'static>(
     if menu.reopen_closed {
         list = list.item(item(
             ("app-menu-reopen-tab", nav::CMD_REOPEN_TAB, &glyphs::REFRESH),
-            FrameIntent::ReopenClosedTab,
+            FrameIntent::ReopenClosedSession,
             access,
             send,
         ));

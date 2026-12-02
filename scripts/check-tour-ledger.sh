@@ -17,7 +17,7 @@
 #               what fails; or it is stale: its expectation file is gone, the
 #               rule is no longer in it, or it is listed twice. The tour itself
 #               fails on an entry whose assertion now holds.
-# The registry is read from the source (hosts/desktop/src/tour/registry*.rs:
+# The registry is read from the source (hosts/desktop-tour/src/tour/registry*.rs:
 # the id: and screen: fields), so the gate needs no build.
 #   scripts/check-tour-ledger.sh              check the repository
 #   scripts/check-tour-ledger.sh --self-test  run the gate over fixture cases
@@ -26,11 +26,11 @@ LC_ALL=C
 export LC_ALL
 
 states_txt=extensions/harness/tests/tour/states.txt
-ported=extensions/ui/hosts/desktop/tour/PORTED.tsv
-screens=extensions/ui/hosts/desktop/tour/SCREENS.tsv
-known=extensions/ui/hosts/desktop/tour/KNOWN.tsv
-tour_dir=extensions/ui/hosts/desktop/tour
-registry_dir=extensions/ui/hosts/desktop/src/tour
+ported=extensions/ui/hosts/desktop-tour/tour/PORTED.tsv
+screens=extensions/ui/hosts/desktop-tour/tour/SCREENS.tsv
+known=extensions/ui/hosts/desktop-tour/tour/KNOWN.tsv
+tour_dir=extensions/ui/hosts/desktop-tour/tour
+registry_dir=extensions/ui/hosts/desktop-tour/src/tour
 registry=$registry_dir/registry.rs
 
 check() {

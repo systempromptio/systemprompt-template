@@ -148,10 +148,7 @@ impl Harness {
     }
 
     fn context(&self) -> JobContext {
-        let database = Arc::new(Database::from_pools(
-            Arc::clone(&self.db.pool),
-            Some(Arc::clone(&self.db.pool)),
-        ));
+        let database = self.db.db_pool();
         // The context type-erases each slot to `Arc<dyn Any>` and jobs downcast
         // it back to `DbPool` (itself an `Arc<Database>`) and `Arc<AppPaths>` —
         // so each value goes in wrapped in a second `Arc`, or the downcast
@@ -178,10 +175,7 @@ impl Harness {
     // A context carrying the database but no `AppPaths`: the shape a job sees
     // when the scheduler was wired with half its dependencies.
     fn context_without_paths(&self) -> JobContext {
-        let database = Arc::new(Database::from_pools(
-            Arc::clone(&self.db.pool),
-            Some(Arc::clone(&self.db.pool)),
-        ));
+        let database = self.db.db_pool();
         JobContext::new(
             Actor::user(UserId::new("jobs-context-test")),
             systemprompt::traits::Dependencies::new().with(database),

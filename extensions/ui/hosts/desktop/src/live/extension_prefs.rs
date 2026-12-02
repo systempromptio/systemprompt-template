@@ -14,6 +14,7 @@ const FILE: &str = "extension-settings.json";
 
 type Stored = BTreeMap<String, Map<String, Value>>;
 
+#[derive(Debug)]
 pub struct ExtensionPrefs {
     file: PathBuf,
     values: Mutex<Stored>,

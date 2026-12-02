@@ -7,7 +7,7 @@ use systemprompt_models::brain::{
     BrainFact, BrainProposal, FactRevision, FactSource, ProposalKind,
 };
 use systemprompt_ui_views::brain::{
-    FactBody, FactOrigin, FactRow, ProposalCard, TimelineLine, origin_words,
+    FactBody, FactOrigin, FactRow, MemoryProposal, TimelineLine, origin_words,
 };
 use systemprompt_ui_views::drive::When;
 
@@ -68,8 +68,8 @@ const fn proposal_kind(kind: ProposalKind) -> &'static str {
     }
 }
 
-pub(super) fn card(proposal: &BrainProposal, now: DateTime<Utc>) -> ProposalCard {
-    ProposalCard {
+pub(super) fn card(proposal: &BrainProposal, now: DateTime<Utc>) -> MemoryProposal {
+    MemoryProposal {
         id: row(proposal.id.as_str()),
         remember: proposal.summary.clone(),
         kind: proposal_kind(proposal.kind).to_owned(),

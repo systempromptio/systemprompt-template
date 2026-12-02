@@ -1,0 +1,16 @@
+# Temporary: the violations present when this gate landed (standards pass,
+# 2026-12). Fix one and delete its line; a line no hit uses fails the gate.
+src/a11y.rs
+src/abi.rs
+src/abi_out.rs
+src/abi_text.rs
+src/bridge.rs
+src/bridge_tests.rs
+src/focus.rs
+src/haptics.rs
+src/host.rs
+src/keyboard.rs
+src/phone.rs
+src/spike.rs
+src/tests.rs
+src/text.rs

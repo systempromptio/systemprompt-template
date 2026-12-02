@@ -5,8 +5,8 @@ use sqlx::PgPool;
 
 use crate::app::{App, Call};
 use crate::principal::Principal;
-use crate::{globals, principal, seed};
-use template_test_common::TempDb;
+use crate::{globals, principal};
+use template_test_common::{TempDb, seed};
 
 async fn seed_artifact(pool: &PgPool) -> String {
     let user = seed::insert_user(

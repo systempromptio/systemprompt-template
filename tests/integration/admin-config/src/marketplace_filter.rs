@@ -17,11 +17,12 @@ use systemprompt::marketplace::{
     MarketplaceCandidate, MarketplaceFilter, MarketplaceFilterError, MarketplaceMembership,
 };
 use systemprompt::models::bridge::manifest::{
-    AgentEntry, ArtifactEntry, HookEntry, ManagedMcpServer, PluginEntry, SkillEntry,
+    AgentEntry, ArtifactEntry, HookEntry, PluginEntry, SkillEntry,
 };
 use systemprompt_web_admin::marketplace_filter::TemplateMarketplaceFilter;
 
-use crate::fixtures::{insert_user_with_roles, unique};
+use template_test_common::fixture::mcp_entry;
+use template_test_common::seed::{insert_user_with_roles, unique};
 
 // Why: every candidate here belongs to exactly one marketplace. Membership is
 // a map now, so the one-marketplace case is spelled out once rather than at
@@ -65,13 +66,6 @@ fn hook_entry(id: &str) -> HookEntry {
         "category": "custom", "sha256": "0".repeat(64),
     }))
     .expect("hook entry")
-}
-
-fn mcp_entry(name: &str) -> ManagedMcpServer {
-    serde_json::from_value(serde_json::json!({
-        "name": name, "url": "https://example.test/mcp",
-    }))
-    .expect("mcp entry")
 }
 
 fn artifact_entry(id: &str) -> ArtifactEntry {

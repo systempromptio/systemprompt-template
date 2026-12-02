@@ -9,7 +9,7 @@ use crate::web::Stamp;
 
 /// The font a text style is set in (ruling F-D9).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Face {
+pub(crate) enum Face {
     Body,
     Heading,
     Brand,
@@ -17,9 +17,9 @@ pub enum Face {
 }
 
 impl Face {
-    pub const ALL: &'static [Self] = &[Self::Body, Self::Heading, Self::Brand, Self::Mono];
+    pub(crate) const ALL: &'static [Self] = &[Self::Body, Self::Heading, Self::Brand, Self::Mono];
 
-    pub const fn name(self) -> &'static str {
+    pub(crate) const fn name(self) -> &'static str {
         match self {
             Self::Body => "body",
             Self::Heading => "heading",
@@ -30,7 +30,7 @@ impl Face {
 
     // Why: the theme declares ui, display and mono stacks; headings and the
     // brand mark are set in the display stack.
-    pub const fn role(self) -> FontRole {
+    pub(crate) const fn role(self) -> FontRole {
         match self {
             Self::Body => FontRole::Ui,
             Self::Heading | Self::Brand => FontRole::Display,
@@ -38,13 +38,13 @@ impl Face {
         }
     }
 
-    pub fn stack(self, theme: &ResolvedTheme) -> &[String] {
+    pub(crate) fn stack(self, theme: &ResolvedTheme) -> &[String] {
         theme.ty.families.get(self.role())
     }
 
     // Why: Android knows only its generic families, so the last generic name
     // in the stack wins, and a stack with none falls back by role.
-    pub fn system(self, theme: &ResolvedTheme) -> &'static str {
+    pub(crate) fn system(self, theme: &ResolvedTheme) -> &'static str {
         let generic = ["monospace", "serif", "sans-serif"];
         self.stack(theme)
             .iter()
@@ -148,7 +148,7 @@ fn string(out: &mut String, name: &str, value: &str) {
     ));
 }
 
-pub fn type_xml(theme: &ResolvedTheme, stamp: &Stamp) -> String {
+pub(crate) fn type_xml(theme: &ResolvedTheme, stamp: &Stamp) -> String {
     let ty = &theme.ty;
     let mut out = xml_header(stamp);
     out.push_str(OPEN);

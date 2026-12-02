@@ -31,7 +31,7 @@ pub enum Lead {
     Detail,
 }
 
-pub(super) fn failing_words(kind: SyncErrorKind) -> &'static str {
+pub(super) const fn failing_words(kind: SyncErrorKind) -> &'static str {
     match kind {
         SyncErrorKind::Unreachable => "The instance cannot be reached.",
         SyncErrorKind::RateLimited => {

@@ -31,7 +31,7 @@ impl PickerState {
     }
 
     // Why: closes the picker and hands back the opener's key, for focus.
-    pub fn close(&mut self) -> Option<String> {
+    pub const fn close(&mut self) -> Option<String> {
         self.kind = None;
         self.search.focused = false;
         self.sheet.close();
@@ -71,11 +71,11 @@ impl PickerState {
         self.opener.as_deref()
     }
 
-    pub(crate) fn search(&self) -> &TextEdit {
+    pub(crate) const fn search(&self) -> &TextEdit {
         &self.search
     }
 
-    pub(crate) fn search_mut(&mut self) -> &mut TextEdit {
+    pub(crate) const fn search_mut(&mut self) -> &mut TextEdit {
         &mut self.search
     }
 
@@ -83,17 +83,17 @@ impl PickerState {
         &self.sheet
     }
 
-    pub(crate) fn sheet_mut(&mut self) -> &mut DrawerState {
+    pub(crate) const fn sheet_mut(&mut self) -> &mut DrawerState {
         &mut self.sheet
     }
 
-    pub(crate) fn set_active(&mut self, at: usize) {
+    pub(crate) const fn set_active(&mut self, at: usize) {
         self.active = at;
     }
 
     // Why: moves the active row by `delta` among `count` rows, wrapping, as
     // the command palette does.
-    pub fn step(&mut self, count: usize, delta: isize) {
+    pub const fn step(&mut self, count: usize, delta: isize) {
         if count == 0 {
             self.active = 0;
             return;

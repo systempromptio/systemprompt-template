@@ -52,7 +52,7 @@ fn a_missing_file_opens_as_a_first_launch() {
     assert!(app.sidebar_open());
     assert!(app.restore.is_none());
     assert!(app.model.is_none());
-    assert!(app.recent_models.is_empty());
+    assert_eq!(app.recent_models.len(), 0);
 }
 
 #[test]
@@ -73,7 +73,7 @@ fn a_file_from_before_the_recent_models_still_loads() {
     let prefs = Prefs::load(&path);
     assert_eq!(prefs.project, Some(PathBuf::from("/work/acme")));
     assert_eq!(prefs.model.as_deref(), Some("claude-sonnet"));
-    assert!(prefs.recent_models.is_empty());
+    assert_eq!(prefs.recent_models.len(), 0);
     assert_eq!(prefs.layout, SavedLayout::default());
     assert_eq!(LayoutPrefs::from(prefs.layout), LayoutPrefs::default());
 }

@@ -1,10 +1,11 @@
-//! The one list row anatomy, for the sidebar, pickers, the inbox, Drive,
-//! Brain and settings: a leading glyph slot, a title, an optional subtitle,
-//! then a trailing meta line and a trailing action slot. One line high, or
-//! two with a subtitle (`tall`): a desktop row is the theme's compact row
-//! height, a phone row grows to the touch target. Selected, the row fills
-//! with the selection colour and nothing else; hover is a colour change and
-//! nothing moves. Composed from Rune primitives: rune-kit's list items live
+//! The one list row anatomy, for the sidebar, pickers, the inbox, Drive, Brain
+//! and settings: a leading glyph slot, a title, an optional subtitle, then a
+//! trailing meta line and a trailing action slot.
+//!
+//! One line high, or two with a subtitle (`tall`): a desktop row is the theme's
+//! compact row height, a phone row grows to the touch target. Selected, the row
+//! fills with the selection colour and nothing else; hover is a colour change
+//! and nothing moves. Composed from Rune primitives: rune-kit's list items live
 //! only inside its own list.
 
 use crate::size_class::SizeClass;
@@ -16,6 +17,10 @@ type Attach<T> = Box<dyn FnOnce(T) -> T>;
 
 /// A list row. With a press handler and not disabled it is a tab stop that
 /// Enter and Space activate.
+#[expect(
+    missing_debug_implementations,
+    reason = "Rune elements and callbacks have no Debug"
+)]
 pub struct ListRow {
     key: String,
     title: String,
@@ -123,6 +128,10 @@ impl ListRow {
         self
     }
 
+    #[expect(
+        clippy::too_many_lines,
+        reason = "one element tree or match, read top to bottom"
+    )]
     pub fn build(self, t: &Tokens) -> El {
         let k = &t.kit;
         let s = &t.layout.space;

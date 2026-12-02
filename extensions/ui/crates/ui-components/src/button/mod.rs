@@ -1,14 +1,15 @@
 //! A labelled push button on rune-kit's `Button`: four kinds, three sizes, and
 //! a busy state that keeps the label, draws a spinner beside it and drops the
-//! press until the work ends. Every kind has a visible shape on every
-//! container and none draws an outline (native bar N5): secondary is a fill
-//! that stands off the window ground and a card, ghost is text that fills on
-//! hover and rings on keyboard focus, danger is white on a danger fill. Every
-//! kind draws the one control radius.
+//! press until the work ends.
+//!
+//! Every kind has a visible shape on every container and none draws an outline
+//! (native bar N5): secondary is a fill that stands off the window ground and a
+//! card, ghost is text that fills on hover and rings on keyboard focus, danger
+//! is white on a danger fill. Every kind draws the one control radius.
 
 use systemprompt_ui_theme::Tokens;
 use systemprompt_ui_theme::rune::{Color, El, Icon, TextStyle, Transition, el, icon, row, text};
-use systemprompt_ui_theme::rune_kit::{Button, ButtonVariant, ControlSize, State};
+use systemprompt_ui_theme::rune_kit::{ControlSize, State};
 
 use crate::feedback::Tone;
 use crate::indicators::{Spinner, SpinnerSize};
@@ -17,7 +18,9 @@ use crate::size_class::SizeClass;
 mod fill;
 mod glyph;
 
+use fill::ink;
 pub use fill::{control_fill, danger_fill, secondary_fill};
+pub(crate) use fill::{kit_button, skin};
 pub use glyph::Glyph;
 
 /// How much a button stands out among its neighbours.
@@ -248,43 +251,6 @@ fn label_ink(t: &Tokens, kind: ButtonKind) -> Color {
 
 // Why: words under a busy spinner keep their width but are not drawn.
 const HIDDEN: f32 = 0.0;
-
-const fn variant(kind: ButtonKind) -> ButtonVariant {
-    match kind {
-        ButtonKind::Primary => ButtonVariant::Submit,
-        ButtonKind::Secondary | ButtonKind::Danger => ButtonVariant::Neutral,
-        ButtonKind::Ghost => ButtonVariant::Ghost,
-    }
-}
-
-// Why: the label ink a kind sets over the kit's: white on the danger fill.
-fn ink(t: &Tokens, kind: ButtonKind) -> Option<Color> {
-    (kind == ButtonKind::Danger).then_some(t.kit.c.white)
-}
-
-// Why: rune-kit's button for `kind`, its label in the kind's own ink.
-pub(crate) fn kit_button(t: &Tokens, kind: ButtonKind, label: String) -> Button {
-    let button = Button::new(label.clone()).variant(variant(kind));
-    match ink(t, kind) {
-        Some(ink) => button.label_with(move |font, _| text(label).font(font).color(ink)),
-        None => button,
-    }
-}
-
-// Why: Gives a built kit button its kind's shape. rune-kit's neutral fill is
-// the container's own colour and its outline ring is under 1.2 to 1, so a
-// secondary button would read as bare text on a card or a dialog.
-pub(crate) fn skin(t: &Tokens, kind: ButtonKind, el: El) -> El {
-    let c = &t.kit.c;
-    match kind {
-        // Why: no kind draws a border, so a button turning from one kind to
-        // another cross-fades fill and ink on one token and nothing appears.
-        ButtonKind::Primary => el,
-        ButtonKind::Secondary => el.fill(control_fill(t)),
-        ButtonKind::Ghost => el.hover(c.pressed).focus_fill(c.hover),
-        ButtonKind::Danger => el.fill(danger_fill(t)),
-    }
-}
 
 // Why: the dim a disabled button takes, the kit's own for a neutral button.
 const DISABLED_OPACITY: f32 = 0.5;

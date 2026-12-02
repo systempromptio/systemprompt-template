@@ -33,7 +33,7 @@ pub(crate) fn materials(kit: &Kit) -> Materials {
 // Why: the sheen is the accent's text colour in light, where it darkens a
 // little, and the muted text in dark, where it adds light; the wash and the
 // glow are the accent fill, the colour a system accent replaces.
-pub(crate) fn effects(kit: &Kit) -> Effects {
+pub(crate) const fn effects(kit: &Kit) -> Effects {
     let c = &kit.c;
     let dark = kit.dark;
     Effects {

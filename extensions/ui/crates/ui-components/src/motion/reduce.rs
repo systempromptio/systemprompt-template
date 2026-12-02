@@ -11,12 +11,10 @@ thread_local! {
     static REDUCED: Cell<bool> = const { Cell::new(false) };
 }
 
-/// Sets whether this frame reduces motion; the host calls it before the view.
 pub fn set_reduced(on: bool) {
     REDUCED.with(|r| r.set(on));
 }
 
-/// Whether this frame reduces motion.
 #[must_use]
 pub fn reduced() -> bool {
     REDUCED.with(Cell::get)

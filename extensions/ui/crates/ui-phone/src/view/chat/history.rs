@@ -54,12 +54,10 @@ pub(super) fn past(c: &Ctx<'_>, s: &PhoneState) -> Vec<El> {
         .map(|session| {
             let open = session.clone();
             let (title, agent) = session.heading();
-            let words = match agent {
-                Some(agent) => {
-                    format!("{title}, {agent}, updated {}", absolute(session.updated_at))
-                },
-                None => format!("{title}, updated {}", absolute(session.updated_at)),
-            };
+            let words = agent.map_or_else(
+                || format!("{title}, updated {}", absolute(session.updated_at)),
+                |agent| format!("{title}, {agent}, updated {}", absolute(session.updated_at)),
+            );
             let mut item = GroupedRow::new(format!("past-{}", session.id), title)
                 .meta(relative(c.now, session.updated_at))
                 .label(words)

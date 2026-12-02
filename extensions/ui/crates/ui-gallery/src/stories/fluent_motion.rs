@@ -53,7 +53,7 @@ fn rows(t: &Tokens) -> El {
     )
 }
 
-pub const STORIES: &[Story] = &[
+pub(super) const STORIES: &[Story] = &[
     story!(
         "motion/flyout",
         "Motion, flyout",

@@ -1,8 +1,9 @@
 //! The Drive's sync folder: the person chooses it in the system's folder
 //! dialog, the choice is written to the Drive's own preferences, and the
-//! extension's follower starts the sync there only then. Stopping clears
-//! the choice; this host offers the sync no default folder, so with none
-//! chosen the sync stays off.
+//! extension's follower starts the sync there only then.
+//!
+//! Stopping clears the choice; this host offers the sync no default folder, so
+//! with none chosen the sync stays off.
 
 use std::path::{Path, PathBuf};
 

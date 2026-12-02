@@ -1,0 +1,13 @@
+# Temporary: the violations present when this gate landed (standards pass,
+# 2026-12). Fix one and delete its line; a line no hit uses fails the gate.
+src/accent.rs:SYSTEM_ACCENT — debt: move onto an owner built at the composition root
+src/colour.rs:ACTIVE — debt: move onto an owner built at the composition root
+src/colour.rs:ALL — debt: move onto an owner built at the composition root
+src/colour.rs:BUILT — debt: move onto an owner built at the composition root
+src/text.rs:ACTIVE — debt: move onto an owner built at the composition root
+src/text.rs:BUILT — debt: move onto an owner built at the composition root
+src/text.rs:NAMES — debt: move onto an owner built at the composition root
+src/theme.rs:INSTALLED — debt: move onto an owner built at the composition root
+src/theme.rs:THEMES — debt: move onto an owner built at the composition root
+tests/colour.rs:SWITCH — debt: move onto an owner built at the composition root
+tests/text.rs:SWITCH — debt: move onto an owner built at the composition root

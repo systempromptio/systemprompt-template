@@ -1,9 +1,12 @@
 //! A select on rune-kit's `Select`: a combobox trigger that opens a listbox of
-//! options with a check on the current one. Whether it is open is the
-//! caller's; the listbox mounts in the overlay layer the caller passes, and the
-//! view places that layer at its root with `rune_kit::root`. The listbox is
-//! anchored to the trigger, kept inside the window and faded in and out.
+//! options with a check on the current one.
+//!
+//! Whether it is open is the caller's; the listbox mounts in the overlay layer
+//! the caller passes, and the view places that layer at its root with
+//! `rune_kit::root`. The listbox is anchored to the trigger, kept inside the
+//! window and faded in and out.
 
+use std::rc::Rc;
 use systemprompt_ui_theme::Tokens;
 use systemprompt_ui_theme::rune::El;
 use systemprompt_ui_theme::rune_kit::{Placement, Select, SelectAppearance, State};
@@ -31,6 +34,10 @@ pub type OnChoose<S> = Box<dyn Fn(&mut S, &str)>;
 
 /// The handlers a select calls: open or close the listbox, and choose an
 /// option (the listbox closes itself after a choice through `open`).
+#[expect(
+    missing_debug_implementations,
+    reason = "Rune elements and callbacks have no Debug"
+)]
 pub struct SelectEvents<S> {
     pub open: OnOpen<S>,
     pub choose: OnChoose<S>,
@@ -90,8 +97,8 @@ impl SelectProps {
         events: SelectEvents<S>,
     ) -> El {
         let SelectEvents { open, choose } = events;
-        let open = std::rc::Rc::new(open);
-        let (toggle, close, after) = (open.clone(), open.clone(), open);
+        let open = Rc::new(open);
+        let (toggle, close, after) = (Rc::clone(&open), Rc::clone(&open), open);
         let opened = self.open;
         let mut select = Select::new(self.key.clone(), &self.options)
             .label(self.label.clone())
@@ -106,7 +113,7 @@ impl SelectProps {
             .disabled(self.disabled)
             .on_toggle(move |s: &mut S| toggle(s, !opened))
             .on_close(move |s: &mut S| close(s, false));
-        let choose = std::rc::Rc::new(choose);
+        let choose = Rc::new(choose);
         select = select.on_choose(move |s: &mut S, value: &str, _| {
             choose(s, value);
             after(s, false);

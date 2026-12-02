@@ -15,7 +15,7 @@ impl Ticks {
     pub fn values(&self) -> Vec<f64> {
         let count = ((self.max - self.min) / self.step).round().max(0.0) as usize;
         (0..=count)
-            .map(|i| self.min + self.step * i as f64)
+            .map(|i| self.step.mul_add(i as f64, self.min))
             .collect()
     }
 

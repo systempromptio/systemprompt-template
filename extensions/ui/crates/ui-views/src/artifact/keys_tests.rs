@@ -7,7 +7,7 @@ use systemprompt_ui_components::theme::rune::Chord;
 use super::super::model::{
     ArtifactBody, ArtifactView, Cell, FieldKind, FormField, FormSubmission, FormValue,
 };
-use super::{ArtifactIntent, ArtifactPane, artifact_bindings};
+use super::{ArtifactIntent, ArtifactPane, artifact_keys};
 
 fn field(key: &str, kind: FieldKind, required: bool) -> FormField {
     FormField {
@@ -65,7 +65,7 @@ fn pane<'a>(
 
 #[test]
 fn every_row_is_a_chord_the_keymap_parses() {
-    for row in artifact_bindings() {
+    for row in artifact_keys() {
         assert!(Chord::parse(row.keys).is_ok(), "{} parses", row.keys);
     }
 }

@@ -1,4 +1,0 @@
-# Same toolchain as extensions/ui (Rune's channel at the pin).
-[toolchain]
-channel = "1.99.1"
-components = ["rustfmt", "clippy"]

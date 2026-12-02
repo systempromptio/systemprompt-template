@@ -7,16 +7,16 @@ use std::sync::Arc;
 use systemprompt::governance::authz::{AccessControlRepository, EntityKind};
 use systemprompt::identifiers::UserId;
 use systemprompt::marketplace::{MarketplaceCandidate, MarketplaceFilter};
-use systemprompt::models::bridge::manifest::ManagedMcpServer;
 use systemprompt_web_admin::authz::connector::connector_rule_type;
 use systemprompt_web_admin::authz::subject_attributes_for;
 use systemprompt_web_admin::marketplace_filter::TemplateMarketplaceFilter;
 use systemprompt_web_admin::repositories::users::connector_accounts as accounts;
 use systemprompt_web_admin::test_support::{Connection, NotReady, get_connections};
 
-use crate::fixtures::{insert_user_with_roles, unique};
 use template_test_common::TempDb;
 use template_test_common::env::{EnvFixture, services_config};
+use template_test_common::fixture::mcp_entry;
+use template_test_common::seed::{insert_user_with_roles, unique};
 
 const CRM: &str = "crm-mcp";
 const CONTROL_PLANE: &str = "systemprompt";
@@ -128,13 +128,6 @@ impl Harness {
             .values(&connector_rule_type())
             .to_vec()
     }
-}
-
-fn mcp_entry(name: &str) -> ManagedMcpServer {
-    serde_json::from_value(serde_json::json!({
-        "name": name, "url": "https://example.test/mcp",
-    }))
-    .expect("mcp entry")
 }
 
 #[tokio::test]

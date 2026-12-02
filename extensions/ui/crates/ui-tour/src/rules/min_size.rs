@@ -1,8 +1,9 @@
-//! `min_size`: on a touch size class every focus stop, or every one inside
+//! On a touch size class every focus stop, or every one inside
 //! `within`, is at least `min` points wide and tall (44 for a finger). A
 //! pointer cell is skipped: the bar is for touch. A link set in running prose
 //! is exempt.
 
+use crate::error::RuleViolation;
 use serde::{Deserialize, Serialize};
 
 use super::Check;
@@ -50,7 +51,7 @@ fn text_field(got: &Capture, stop: &[String]) -> bool {
 // Why: the native bar's Compact minimum (`native::metrics`) over every
 // stop, but a link in prose and a text field, whose height follows what is
 // typed (rune-kit's TextArea input, request R6).
-pub(crate) fn touch_minimum(got: &Capture, min: f32) -> Result<(), String> {
+pub(crate) fn touch_minimum(got: &Capture, min: f32) -> Result<(), RuleViolation> {
     touch_targets(got, None, min, |stop| {
         inline_link(got, stop) || text_field(got, stop)
     })
@@ -61,7 +62,7 @@ fn touch_targets(
     within: Option<&str>,
     min: f32,
     skip: impl Fn(&[String]) -> bool,
-) -> Result<(), String> {
+) -> Result<(), RuleViolation> {
     let scope = inside(&got.geometry, within)?;
     for stop in got.stops.iter().filter(|s| !skip(s.as_slice())) {
         let Some(g) = scope.iter().find(|g| &g.chain == stop) else {
@@ -69,17 +70,17 @@ fn touch_targets(
         };
         let [_, _, w, h] = g.rect;
         if w + TOLERANCE < min || h + TOLERANCE < min {
-            return Err(format!(
+            return Err(RuleViolation::new(format!(
                 "layout: {:?} is {w} by {h} points on a touch size class, expected at least {min}",
                 stop.join("/")
-            ));
+            )));
         }
     }
     Ok(())
 }
 
 impl Check for MinSize {
-    fn check(&self, got: &Capture) -> Result<(), String> {
+    fn check(&self, got: &Capture) -> Result<(), RuleViolation> {
         if got.viewport != COMPACT {
             return Ok(());
         }

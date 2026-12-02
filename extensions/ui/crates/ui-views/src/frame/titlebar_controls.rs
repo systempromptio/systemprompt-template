@@ -22,7 +22,7 @@ pub(super) fn palette<S: 'static>(
         .size(control_size(size))
         .expanded(open)
         .view(t, move |state: &mut S| {
-            send(state, FrameIntent::OpenPalette)
+            send(state, FrameIntent::OpenPalette);
         });
     tip(
         sized(button, t, size),
@@ -57,10 +57,10 @@ pub(super) fn project<S: 'static>(
 ) -> El {
     let k = &t.kit;
     let s = &t.layout.space;
-    let (name, label, ink) = match &model.project {
-        Some(entry) => (entry.name.as_str(), strings::SWITCH_PROJECT, k.c.text_base),
-        None => (strings::NO_PROJECT, strings::OPEN_PROJECT, k.c.text_muted),
-    };
+    let (name, label, ink) = model.project.as_ref().map_or(
+        (strings::NO_PROJECT, strings::OPEN_PROJECT, k.c.text_muted),
+        |entry| (entry.name.as_str(), strings::SWITCH_PROJECT, k.c.text_base),
+    );
     let switcher = row()
         .key("project-switcher")
         .role("button")

@@ -1,18 +1,19 @@
-//! The command palette: the kit's palette over the window, listing the
-//! frame's commands as the bar offers them (the two side toggles among
-//! them), one entry per destination (one the instance refuses listed with
+//! The command palette: the kit's palette over the window,
+//!
+//! listing the frame's commands as the bar offers them (the two side toggles
+//! among them), one entry per destination (one the instance refuses listed with
 //! its reason, taking no choice), the working pane's Back, Forward and Close
-//! while it holds a subject, the sessions in the list, each Settings
-//! section, the model and project pickers, the colour scheme, signing out
-//! and quitting. A choice runs the same handler its own control does.
+//! while it holds a subject, the sessions in the list, each Settings section,
+//! the model and project pickers, the colour scheme, signing out and quitting.
+//!
+//! A choice runs the same handler its own control does.
 
 use systemprompt_engine::store::SessionId;
-use systemprompt_harness::client::screen::governance::Fix;
 use systemprompt_ui_views::components::palette::{
     CommandPalette, PaletteEntry, PaletteEvents, PaletteState,
 };
 use systemprompt_ui_views::components::theme::Tokens;
-use systemprompt_ui_views::components::theme::rune::{El, MenuItem, Shortcut, Tx};
+use systemprompt_ui_views::components::theme::rune::El;
 use systemprompt_ui_views::frame::work::WorkIntent;
 use systemprompt_ui_views::frame::{
     Destination, FrameIntent, FrameOffers, destination_entries, frame_commands, palette_entries,
@@ -33,7 +34,6 @@ const PICK_MODEL: &str = "PickModel";
 const LIGHT: &str = "Theme:light";
 const DARK: &str = "Theme:dark";
 const SIGN_OUT: &str = "SignOut";
-const QUIT: &str = "Quit";
 const PANE_BACK: &str = "Work:Back";
 const PANE_FORWARD: &str = "Work:Forward";
 const PANE_CLOSE: &str = "Work:Close";
@@ -54,7 +54,7 @@ const SECTIONS: [(SettingsSection, &str); 9] = [
     (SettingsSection::About, "Settings: About"),
 ];
 
-fn state(s: &mut LiveApp) -> &mut PaletteState {
+const fn state(s: &mut LiveApp) -> &mut PaletteState {
     &mut s.palette
 }
 
@@ -118,82 +118,6 @@ fn update_entries(app: &LiveApp) -> Option<PaletteEntry> {
         .map(|c| PaletteEntry::new(c.id, c.label, c.group))
 }
 
-fn update_command(id: &str) -> Option<FrameIntent> {
-    [FrameIntent::UpdateRestart, FrameIntent::UpdateDownload]
-        .into_iter()
-        .find(|intent| intent.command_id() == id)
-}
-
-fn frame_command(id: &str) -> Option<FrameIntent> {
-    Some(match id {
-        "NewSession" => FrameIntent::NewSession,
-        "ToggleSidebar" => FrameIntent::Work(WorkIntent::ToggleSidebar),
-        "OpenProjectSwitcher" => FrameIntent::OpenProjectSwitcher,
-        "OpenInstance" => FrameIntent::OpenInstance,
-        "FixSync" => FrameIntent::FixSync(Fix::SyncNow),
-        "ClearSearch" => FrameIntent::ClearSearch,
-        "ShowStatus" => FrameIntent::ShowStatus,
-        "ToggleInspector" => FrameIntent::Work(WorkIntent::TogglePane),
-        "RetrySessions" => FrameIntent::RetrySessions,
-        "OpenHome" => FrameIntent::OpenHome,
-        "NextTab" => FrameIntent::NextTab,
-        "PreviousTab" => FrameIntent::PreviousTab,
-        "GoBack" => FrameIntent::GoBack,
-        "GoForward" => FrameIntent::GoForward,
-        "PrevSession" => FrameIntent::PrevSession,
-        "NextSession" => FrameIntent::NextSession,
-        "PrevUnseen" => FrameIntent::PrevUnseen,
-        "NextUnseen" => FrameIntent::NextUnseen,
-        "SearchSessions" => FrameIntent::SearchSessions,
-        "ReopenClosedTab" => FrameIntent::ReopenClosedTab,
-        "ToggleFullscreen" => FrameIntent::ToggleFullscreen,
-        "About" => FrameIntent::About,
-        "ExportLogs" => FrameIntent::ExportLogs,
-        "Quit" => FrameIntent::Quit,
-        "ZoomIn" => FrameIntent::ZoomIn,
-        "ZoomOut" => FrameIntent::ZoomOut,
-        "ZoomReset" => FrameIntent::ZoomReset,
-        "CheckForUpdates" => FrameIntent::CheckForUpdates,
-        "ShowReleaseNotes" => FrameIntent::ShowReleaseNotes,
-        _ => return None,
-    })
-}
-
-// Why: the macOS menu bar lists the palette's frame commands under their
-// groups, each with its key as the menu's equivalent, so a Mac finds them
-// where Mac apps keep them; a command that acts on a row is left out.
-#[must_use]
-pub fn menu_items() -> Vec<MenuItem<LiveApp>> {
-    frame_commands()
-        .iter()
-        .filter_map(|command| {
-            let intent = menu_command(command.id)?;
-            let item =
-                MenuItem::with_action(command.label, move |app: &mut LiveApp, _: &mut Tx| {
-                    intents::frame(app, intent.clone());
-                })
-                .id(format!("menu-{}", command.id))
-                .menu(command.group);
-            Some(
-                match command
-                    .keybind
-                    .and_then(|spec| spec.parse::<Shortcut>().ok())
-                {
-                    Some(keys) => item.key_equivalent(keys),
-                    None => item,
-                },
-            )
-        })
-        .collect()
-}
-
-fn menu_command(id: &str) -> Option<FrameIntent> {
-    if id == FrameIntent::OpenPalette.command_id() {
-        return Some(FrameIntent::OpenPalette);
-    }
-    frame_command(id)
-}
-
 fn section(id: &str) -> Option<SettingsSection> {
     SECTIONS.iter().map(|(s, _)| *s).find(|s| s.id() == id)
 }
@@ -210,15 +134,13 @@ pub fn run(app: &mut LiveApp, id: &str) {
         }
     } else if let Some(chosen) = id.strip_prefix(SECTION).and_then(section) {
         app.open_settings(Some(chosen));
-    } else if let Some(intent) = frame_command(id).or_else(|| update_command(id)) {
+    } else if let Some(intent) = FrameIntent::from_command_id(id) {
         intents::frame(app, intent);
     } else {
         match id {
             PICK_MODEL => app.picker.open(PickerKind::Model, MODEL_CHIP),
             LIGHT => app.set_theme(ThemeChoice::Light),
             DARK => app.set_theme(ThemeChoice::Dark),
-            SIGN_OUT => intents::frame(app, FrameIntent::SignOut),
-            QUIT => app.push(Effect::Quit),
             PANE_BACK => work::work(app, WorkIntent::Back),
             PANE_FORWARD => work::work(app, WorkIntent::Forward),
             PANE_CLOSE => work::work(app, WorkIntent::Close),

@@ -1,7 +1,8 @@
-//! The feeds the window follows for its whole life: each watched value
-//! posted as it changes, and each broadcast drained in batches at most once
-//! a frame, so a streaming reply costs one update per frame, not one per
-//! token.
+//! The feeds the window follows for its whole life:
+//!
+//! each watched value posted as it changes, and each broadcast drained in
+//! batches at most once a frame, so a streaming reply costs one update per
+//! frame, not one per token.
 
 use std::time::Duration;
 

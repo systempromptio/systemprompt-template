@@ -113,7 +113,7 @@ fn a_submitted_form_goes_to_the_session_as_its_typed_values() {
     );
     app.take_effects();
     let submission = FormSubmission {
-        artifact_id: ID.to_owned(),
+        artifact_id: ArtifactId::new(ID),
         version: 1,
         values: vec![FormValue {
             key: "city".to_owned(),

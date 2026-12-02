@@ -1,9 +1,10 @@
-//! The phone's grouped lists: rows on a card on the grouped ground, the
-//! rule between rows inset past the leading avatar or icon, a quiet section
-//! label above a card, and a small dot for a row's state. A row is a phone
-//! row's height (the touch target and the space scale's step), its title in
-//! the body step and its detail in the meta step, and a press is a tone
-//! change in one frame (native bar N2). A navigable row ends in a chevron.
+//! The phone's grouped lists: rows on a card on the grouped ground, the rule
+//! between rows inset past the leading avatar or icon, a quiet section label
+//! above a card, and a small dot for a row's state.
+//!
+//! A row is a phone row's height (the touch target and the space scale's step),
+//! its title in the body step and its detail in the meta step, and a press is a
+//! tone change in one frame (native bar N2). A navigable row ends in a chevron.
 
 mod card;
 pub mod glyphs;
@@ -92,6 +93,10 @@ pub fn section_label(t: &Tokens, key: impl Into<String>, words: impl Into<String
 }
 
 /// One row of a grouped list.
+#[expect(
+    missing_debug_implementations,
+    reason = "Rune elements and callbacks have no Debug"
+)]
 pub struct GroupedRow {
     key: String,
     title: String,

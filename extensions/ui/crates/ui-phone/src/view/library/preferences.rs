@@ -50,6 +50,10 @@ const fn word(choice: ThemeChoice) -> ThemeWord {
     }
 }
 
+#[expect(
+    clippy::needless_pass_by_value,
+    reason = "a callback signature takes it by value"
+)]
 fn apply(s: &mut PhoneState, intent: SettingsIntent) {
     match intent {
         SettingsIntent::OpenSection(section) => s.routes.push(Screen::Setting(section)),
@@ -78,7 +82,7 @@ const HOST: SettingsHost<PhoneState> = SettingsHost {
     search: |s| &mut s.settings.search,
 };
 
-fn sync(connection: &Connection) -> SyncLine {
+const fn sync(connection: &Connection) -> SyncLine {
     match connection {
         Connection::Online => SyncLine::Synced { ago: Ago::JustNow },
         Connection::Reconnecting { .. } => SyncLine::Syncing,
@@ -101,13 +105,13 @@ fn confirm(c: &Ctx<'_>, s: &PhoneState) -> Option<El> {
     })
 }
 
-pub fn preferences(c: &Ctx<'_>, s: &PhoneState) -> El {
+pub(crate) fn preferences(c: &Ctx<'_>, s: &PhoneState) -> El {
     let mut children: Vec<El> = confirm(c, s).into_iter().collect();
     children.push(settings_list(c.t, &OFFERS, HOST));
     grouped_page(c, s, "preferences", "Settings", children)
 }
 
-pub fn setting(c: &Ctx<'_>, s: &PhoneState, section: SettingsSection) -> El {
+pub(crate) fn setting(c: &Ctx<'_>, s: &PhoneState, section: SettingsSection) -> El {
     let p = &s.preferences;
     let instance = s.instance.clone().unwrap_or_else(|| p.instance.clone());
     let account = AccountFacts {

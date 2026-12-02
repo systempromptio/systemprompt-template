@@ -1,7 +1,9 @@
 //! The project switcher: the pickers' project list over the folders opened
-//! lately, most recent first, with Choose folder leading to the system's
-//! folder dialog. A folder chosen either way becomes the project and heads
-//! the recent list, which the window file keeps.
+//! lately, most recent first, with Choose folder leading to the system's folder
+//! dialog.
+//!
+//! A folder chosen either way becomes the project and heads the recent list,
+//! which the window file keeps.
 
 use std::path::{Path, PathBuf};
 

@@ -64,7 +64,7 @@ fn each_change_lands_on_its_own_field() {
 fn every_change_has_its_own_save_key() {
     let keys: Vec<&str> = every().iter().map(Pref::key).collect();
     for (i, key) in keys.iter().enumerate() {
-        assert!(!key.is_empty());
+        assert_ne!(*key, "");
         assert!(!keys[i + 1..].contains(key), "{key} is used twice");
     }
 }

@@ -20,7 +20,7 @@ fn sync(c: &Ctx<'_>, s: &PhoneState) -> El {
     grouped::mark(c.t, "sync", words, tone.colors(c.t).solid, false)
 }
 
-pub fn account(c: &Ctx<'_>, s: &PhoneState) -> El {
+pub(super) fn account(c: &Ctx<'_>, s: &PhoneState) -> El {
     let name = s.user.clone().unwrap_or_else(|| "Signed in".to_owned());
     let sync_words = match &s.connection {
         Connection::Online => "Synced",

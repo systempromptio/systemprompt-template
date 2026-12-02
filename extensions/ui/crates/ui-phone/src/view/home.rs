@@ -54,7 +54,7 @@ fn needs_you(c: &Ctx<'_>, s: &PhoneState) -> Option<El> {
     )
 }
 
-pub fn home(c: &Ctx<'_>, s: &PhoneState) -> El {
+pub(super) fn home(c: &Ctx<'_>, s: &PhoneState) -> El {
     let t = c.t;
     let sp = &t.layout.space;
     let greeting = if s.home.greeting.is_empty() {

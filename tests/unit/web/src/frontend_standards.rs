@@ -8,7 +8,8 @@
 //! documented reason, never as a way to mute a fixable violation.
 
 
-use crate::support::{repo_root, walk};
+use crate::support::walk;
+use template_test_common::repo_root;
 
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};

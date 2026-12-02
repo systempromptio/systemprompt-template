@@ -12,7 +12,7 @@ use systemprompt_ui_views::frame::{
 
 use super::{LiveApp, intents};
 
-fn app_menu(s: &mut LiveApp) -> &mut bool {
+const fn app_menu(s: &mut LiveApp) -> &mut bool {
     &mut s.app_menu
 }
 
@@ -26,7 +26,7 @@ pub(super) fn menu(
     AppMenu {
         open: app.app_menu,
         access: app_menu,
-        reopen_closed: app.can_reopen_tab(),
+        reopen_closed: app.can_reopen(),
         bar: super::menubar::window_bar(app, destinations, offers),
     }
 }

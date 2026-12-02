@@ -20,8 +20,8 @@ use serde_json::Value;
 
 use crate::app::{App, Call};
 use crate::principal::Principal;
-use crate::{globals, principal, seed};
-use template_test_common::TempDb;
+use crate::{globals, principal, tokens};
+use template_test_common::{TempDb, seed};
 
 const PLUGIN: &str = "contract-secrets-plugin";
 
@@ -127,7 +127,7 @@ async fn secret_resolution_token_is_single_use() {
         &format!("{user_id_str}@contract.test"),
     )
     .await;
-    let plugin_token = seed::mint(&seed::TokenSpec::plugin(user_id.as_str()));
+    let plugin_token = tokens::mint(&tokens::TokenSpec::plugin(user_id.as_str()));
 
     // Mint.
     let (status, body) = app
@@ -195,7 +195,7 @@ async fn secret_resolution_rejects_a_token_issued_for_another_plugin() {
         &format!("{user_id_str}@contract.test"),
     )
     .await;
-    let plugin_token = seed::mint(&seed::TokenSpec::plugin(user_id.as_str()));
+    let plugin_token = tokens::mint(&tokens::TokenSpec::plugin(user_id.as_str()));
 
     let (status, body) = app
         .call_with_bearer(
@@ -281,7 +281,7 @@ async fn secret_audit_and_rotate_require_an_admin_session() {
     // These two take an `aud=api` session, so the plugin bearer that opens the
     // resolution endpoints is the wrong credential here — the mirror image of
     // `secret_resolution_token_requires_a_plugin_audience`.
-    let plugin_token = seed::mint(&seed::TokenSpec::plugin("secrets-wrong-audience"));
+    let plugin_token = tokens::mint(&tokens::TokenSpec::plugin("secrets-wrong-audience"));
     let (status, body) = app
         .call_with_bearer(
             Call::get(&audit_path(PLUGIN), Principal::Anonymous),

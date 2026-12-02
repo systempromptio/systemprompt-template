@@ -20,7 +20,6 @@ use super::super::titlebar::{control_size, sized};
 use super::super::{SizeClass, hit_target};
 use super::{DestinationView, WorkDispatch, WorkIntent, WorkPane, WorkSubject, strings};
 
-/// The destinations the pane opens, in the order the pane offers them.
 pub const PANE_DESTINATIONS: [DestinationView; 4] = [
     DestinationView::Drive,
     DestinationView::Brain,

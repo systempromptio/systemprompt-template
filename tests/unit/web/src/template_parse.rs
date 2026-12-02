@@ -10,7 +10,7 @@
 //! This registers the same directory with the same library and names the
 //! offenders, so the mistake fails a test instead of the console.
 
-use crate::support::repo_root;
+use template_test_common::repo_root;
 
 #[test]
 fn every_admin_template_registers_with_the_engine() {

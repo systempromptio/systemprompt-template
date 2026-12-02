@@ -66,7 +66,7 @@ fn normal_token(token: &str) -> String {
     let mut unit = unit.to_ascii_lowercase();
     if unit == "rem" {
         value *= 16.0;
-        unit = "px".to_owned();
+        "px".clone_into(&mut unit);
     }
     if value == 0.0 && (unit == "px" || unit.is_empty()) {
         return "0".to_owned();

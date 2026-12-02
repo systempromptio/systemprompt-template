@@ -32,6 +32,7 @@ pub struct OpenSession {
 
 /// The key of the open session's menu that is open, and the lens to it in
 /// the host's state, as [`SessionMenu`] holds them for the other places.
+#[derive(Debug)]
 pub struct OpenMenu<S> {
     pub open: Option<String>,
     pub access: SessionMenuAccess<S>,
@@ -137,12 +138,12 @@ fn open_row<S: 'static>(t: &Tokens, entry: &OpenSession, size: SizeClass, send: 
         .focus_ring(s.xxs, -s.xxs, k.c.border_focus)
         .on_key(move |state: &mut S, ev: &KeyEvent, _| {
             if matches!(ev.key, Key::Delete | Key::Backspace) {
-                send(state, FrameIntent::CloseTab(keyed.clone()));
+                send(state, FrameIntent::CloseSession(keyed.clone()));
                 return true;
             }
             false
         })
-        .on_press(move |state: &mut S| send(state, FrameIntent::SelectTab(pressed.clone())))
+        .on_press(move |state: &mut S| send(state, FrameIntent::SelectSession(pressed.clone())))
 }
 
 // Why: the close shows on the session in view and while the pointer or
@@ -158,7 +159,7 @@ fn close<S: 'static>(t: &Tokens, id: &SessionId, selected: bool, send: Dispatch<
     .kind(IconButtonKind::Ghost)
     .size(control_size(SizeClass::Regular))
     .view(t, move |state: &mut S| {
-        send(state, FrameIntent::CloseTab(target.clone()));
+        send(state, FrameIntent::CloseSession(target.clone()));
     })
     .focusable(false)
     .hover_alone();
@@ -176,6 +177,6 @@ fn close<S: 'static>(t: &Tokens, id: &SessionId, selected: bool, send: Dispatch<
     tip(
         button,
         strings::CLOSE_SESSION,
-        &FrameIntent::CloseTab(id.clone()),
+        &FrameIntent::CloseSession(id.clone()),
     )
 }

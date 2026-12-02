@@ -11,13 +11,13 @@ use systemprompt_screens::store::{MessageError, MessageErrorKind};
 
 use super::strings::POLICY_TITLE;
 
-pub const DETAILS: &str = "Details";
-pub const HIDE_DETAILS: &str = "Hide details";
-pub const UNREACHABLE_TITLE: &str = "Governance unreachable";
-pub const NEXT_UNREACHABLE: &str = "The policy service did not answer, so nothing was sent. This is not something you did: try again in a moment.";
-pub const NEXT_REFUSED: &str = "A governance rule refused this request. Ask an administrator to change the policy, or try another way.";
-pub const NOT_SENT: &str = "Message not sent";
-pub const NEXT_SEND: &str = "Your message is kept here. Send it again when ready.";
+pub(crate) const DETAILS: &str = "Details";
+pub(crate) const HIDE_DETAILS: &str = "Hide details";
+pub(crate) const UNREACHABLE_TITLE: &str = "Governance unreachable";
+pub(crate) const NEXT_UNREACHABLE: &str = "The policy service did not answer, so nothing was sent. This is not something you did: try again in a moment.";
+pub(crate) const NEXT_REFUSED: &str = "A governance rule refused this request. Ask an administrator to change the policy, or try another way.";
+pub(crate) const NOT_SENT: &str = "Message not sent";
+pub(crate) const NEXT_SEND: &str = "Your message is kept here. Send it again when ready.";
 
 // Why: the marker the gateway and the MCP host write before the policy's
 // code, and the code the authz hook's own fault is audited under.
@@ -27,9 +27,7 @@ const HOOK_FAULT: &str = "authz_hook_fault";
 /// Why governance stopped a request, as the person needs to know it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum GovernanceCause {
-    /// The policy service could not be asked; retrying may work.
     Unreachable,
-    /// A rule refused it, named when the detail carries its code.
     Refused(Option<String>),
 }
 
@@ -41,8 +39,6 @@ fn policy_code(detail: &str) -> Option<&str> {
     Some(rest[..end].trim()).filter(|code| !code.is_empty())
 }
 
-/// Reads a governance detail: the hook's fault is `Unreachable`, any other
-/// code a refusal by that rule, no code a refusal by an unnamed rule.
 #[must_use]
 pub fn governance_cause(detail: &str) -> GovernanceCause {
     match policy_code(detail) {
@@ -86,18 +82,17 @@ pub fn reading(error: &MessageError) -> ErrorReading {
 }
 
 #[must_use]
-pub fn refused(rule: Option<&str>) -> String {
-    match rule {
-        Some(rule) => format!(
-            "The rule {rule} refused this request. Ask an administrator to change the policy, or try another way."
-        ),
-        None => NEXT_REFUSED.to_owned(),
-    }
+pub(crate) fn refused(rule: Option<&str>) -> String {
+    rule.map_or_else(
+        || NEXT_REFUSED.to_owned(),
+        |rule| {
+            format!(
+                "The rule {rule} refused this request. Ask an administrator to change the policy, or try another way."
+            )
+        },
+    )
 }
 
-/// The line over the composer after a failed send: what happened in a few
-/// words and that the draft is kept; the machine detail is never repeated
-/// here (the reply's notice holds it).
 #[must_use]
 pub fn not_sent(cause: &str) -> String {
     let head = if cause.contains(DENIED_MARK) {
@@ -116,11 +111,8 @@ pub fn not_sent(cause: &str) -> String {
 // stays in the call's own output behind its disclosure.
 const SECRET_MARK: &str = "secret detected:";
 
-/// A policy refusal's reason in words: a secret scan says what it found
-/// and where; any other reason loses its machine prefix and its bracketed
-/// tail.
 #[must_use]
-pub fn policy_reason(why: &str) -> String {
+pub(crate) fn policy_reason(why: &str) -> String {
     let plain = why.trim_start_matches("[GOVERNANCE]").trim();
     if let Some(at) = plain.find(SECRET_MARK) {
         let found = plain[at + SECRET_MARK.len()..].trim();

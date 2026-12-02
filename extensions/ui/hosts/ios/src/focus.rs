@@ -1,7 +1,8 @@
-//! What the focused element asks of the shell: whether it takes text (so the
-//! shell raises the keyboard), whether that text is secret, and where the
-//! field and its caret are (so the shell can place the candidate bar and keep
-//! the field clear of the keyboard).
+//! What the focused element asks of the shell:
+//!
+//! whether it takes text (so the shell raises the keyboard), whether that text
+//! is secret, and where the field and its caret are (so the shell can place the
+//! candidate bar and keep the field clear of the keyboard).
 //!
 //! Rune's own query for a soft keyboard's needs (`focused_editable_input`) is
 //! Android-only at the pin, so this reads the same facts from the public
@@ -68,7 +69,6 @@ pub struct Tracker {
 }
 
 impl Tracker {
-    /// Re-reads focus when the focused key moved; true when it changed.
     pub fn update<S: 'static>(&mut self, rt: &Runtime<S>) -> bool {
         let now = (rt.has_focus(), rt.presented_focus_key().map(str::to_owned));
         if self.seen.as_ref() == Some(&now) {

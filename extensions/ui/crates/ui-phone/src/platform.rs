@@ -1,8 +1,10 @@
-//! What the phone needs from the device, implemented by each host: secure
-//! storage (the Keychain on iOS, the Keystore on Android), the push token, a
-//! camera scan for a pairing code, opening an address, and haptics. A request
-//! that answers later (a push token, a scanned code, a browser redirect) comes
-//! back through the matching [`crate::PhoneState`] call.
+//! What the phone needs from the device, implemented by each host:
+//!
+//! secure storage (the Keychain on iOS, the Keystore on Android), the push
+//! token, a camera scan for a pairing code, opening an address, and haptics.
+//!
+//! A request that answers later (a push token, a scanned code, a browser
+//! redirect) comes back through the matching [`crate::PhoneState`] call.
 //!
 //! Dictation, the notification permission and the system's notification
 //! settings have default bodies that do nothing, so a host that offers none
@@ -16,6 +18,8 @@
 use std::collections::BTreeMap;
 use std::sync::{Mutex, PoisonError};
 
+pub use systemprompt_mobile_app::phone::{DictationReport, DictationStop, PushPermission};
+
 /// The feel of a moment, played by the host's feedback generator.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum HapticKind {
@@ -23,31 +27,6 @@ pub enum HapticKind {
     Deny,
     Snap,
     Refused,
-}
-
-/// Why dictation stopped without words.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum DictationStop {
-    NothingHeard,
-    NotAvailable,
-    NoPermission,
-}
-
-/// What the device's recogniser reports: the words so far, the words it
-/// settled on, or why it stopped.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum DictationReport {
-    Listening { heard: String },
-    Heard { words: String },
-    Stopped { reason: DictationStop },
-}
-
-/// Whether the app may post notifications, as the device last said.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum PushPermission {
-    Granted,
-    NotAsked,
-    Denied,
 }
 
 /// The device services the phone shell calls.

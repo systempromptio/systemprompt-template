@@ -22,7 +22,7 @@ use crate::look;
 use crate::transcript::explain;
 
 pub const SYNC_KEY: &str = "drive-sync";
-pub const ISSUES_TOGGLE_KEY: &str = "sync-issues-toggle";
+pub(crate) const ISSUES_TOGGLE_KEY: &str = "sync-issues-toggle";
 
 // Why: the pair's shared width, in tall rows: room for the longer label,
 // Sync again, so Resolve above it is the same box.
@@ -44,6 +44,10 @@ pub(super) struct Tray {
     pub open: bool,
 }
 
+#[expect(
+    clippy::too_many_lines,
+    reason = "one element tree or match, read top to bottom"
+)]
 pub(super) fn sync_line<S: 'static>(
     t: &Tokens,
     sync: &SyncProgress,

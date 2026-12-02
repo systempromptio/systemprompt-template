@@ -116,7 +116,7 @@ fn callout(t: &Tokens, tone: CalloutTone) -> El {
     )
 }
 
-pub const STORIES: &[Story] = &[
+pub(super) const STORIES: &[Story] = &[
     story!(
         "type/scale",
         "Type scale",

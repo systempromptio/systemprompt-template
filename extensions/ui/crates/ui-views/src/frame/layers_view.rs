@@ -19,10 +19,6 @@ pub(super) const PANE_LAYERS_KEY: &str = "pane-layers";
 // so a label estimated at that never claims less room than it draws.
 const ADVANCE: f32 = 0.6;
 
-/// How much of a layer the zone has room for: `history` draws the lead
-/// controls (Back and Forward), `label_selected` gives the selected tab its
-/// words; every other tab with a glyph draws it alone and names itself in
-/// its tooltip.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) struct LayerFit {
     pub history: bool,
@@ -38,7 +34,7 @@ impl LayerFit {
 
 fn words(t: &Tokens, size: SizeClass, chars: usize) -> f32 {
     let font = TextRole::Caption.style(t, size);
-    let n = u16::try_from(chars).map_or(f32::from(u16::MAX), f32::from);
+    let n = u16::try_from(chars).map_or_else(|_| f32::from(u16::MAX), f32::from);
     n * font.size * ADVANCE
 }
 

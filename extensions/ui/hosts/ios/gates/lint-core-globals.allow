@@ -1,0 +1,10 @@
+# Temporary: the violations present when this gate landed (standards pass,
+# 2026-12). Fix one and delete its line; a line no hit uses fails the gate.
+src/bridge.rs:ANSWERS — debt: move onto an owner built at the composition root
+src/bridge.rs:PENDING_ROUTE — debt: move onto an owner built at the composition root
+src/bridge.rs:REQUESTS — debt: move onto an owner built at the composition root
+src/bridge.rs:THEME — debt: move onto an owner built at the composition root
+src/phone.rs:HAPTICS — debt: move onto an owner built at the composition root
+src/phone.rs:KEYBOARD_MOTION — debt: move onto an owner built at the composition root
+src/phone.rs:RETURNS — debt: move onto an owner built at the composition root
+src/phone.rs:URLS — debt: move onto an owner built at the composition root

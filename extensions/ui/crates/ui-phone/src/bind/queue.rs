@@ -267,7 +267,7 @@ fn event_line(event: &SessionEvent) -> EventLine {
     }
 }
 
-pub(crate) fn stream_connection(stream: &StreamPhase) -> Connection {
+pub(crate) const fn stream_connection(stream: &StreamPhase) -> Connection {
     match stream {
         StreamPhase::Reconnecting { attempt } => Connection::Reconnecting { attempt: *attempt },
         StreamPhase::Failed {

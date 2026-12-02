@@ -100,7 +100,7 @@ fn header<S: 'static>(t: &Tokens, model: &InboxModel, size: SizeClass, send: Dis
                 .kind(IconButtonKind::Ghost)
                 .size(icon_size(size))
                 .view(t, move |state: &mut S| {
-                    send(state, NotificationIntent::MarkAllRead)
+                    send(state, NotificationIntent::MarkAllRead);
                 })
                 .min_w(icon_hit(t, size))
                 .min_h(icon_hit(t, size)),

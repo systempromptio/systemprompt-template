@@ -22,10 +22,6 @@ use super::titlebar_controls::{palette, project};
 use super::work::{ColumnDrag, Fit, Shown, Side, WorkIntent, pane_toggle, sidebar_toggle};
 use super::{Dispatch, FrameIntent, SizeClass, header_strings as words, hit_target, strings};
 
-/// How wide each zone is drawn: `lead` and `centre` fixed where their
-/// columns are docked, `trail` the pane's width where only it is known.
-/// `pane` is the docked pane's width less the window's own buttons, the
-/// room the trail zone's controls have before they take the centre's.
 #[derive(Debug, Clone, Copy, Default)]
 pub(super) struct ZoneWidths {
     pub lead: Option<f32>,
@@ -196,7 +192,7 @@ fn pane_fit(
     // Why: the trail reaches over the centre's free space, so what the
     // centre does not need for its project chip, title and session menu is
     // the pane layer's too.
-    let spare = centre.map_or(s.none, |c| (c - hit * CENTRE_KEEPS).max(s.none));
+    let spare = centre.map_or(s.none, |c| hit.mul_add(-CENTRE_KEEPS, c).max(s.none));
     let room = room + spare;
     let controls: f32 = (0..pane.trail.len() + fixed).map(|_| hit + s.xs).sum();
     let history: f32 = pane.lead.iter().map(|_| hit + s.xxs).sum();

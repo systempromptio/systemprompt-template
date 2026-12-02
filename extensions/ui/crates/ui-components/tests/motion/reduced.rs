@@ -2,13 +2,14 @@ use systemprompt_ui_components::motion;
 use systemprompt_ui_components::theme::rune::{Cx, El, col, text};
 
 use super::overlays::{ALL, State, close, opener, view};
-use crate::{STEP, info, runtime, tap, tokens, track};
+use crate::{STEP, info, runtime, scheme_tokens, tap, track};
 
 // Why: Rune's reduced-motion fade is 0.15 s; one frame either side covers
 // the frame the input lands on and the frame the fade settles on.
 const REDUCED_FADE_FRAMES: usize = 11;
 
 #[test]
+#[expect(clippy::float_cmp, reason = "exact equality is what the test asserts")]
 fn under_reduced_motion_every_overlay_fades_in_place_within_150_ms() {
     for (which, name, surface) in ALL {
         let mut rt = runtime(State { which, open: false }, view);
@@ -54,7 +55,7 @@ struct Shown {
 }
 
 fn shown(s: &Shown, cx: &mut Cx<Shown>) -> El {
-    let t = tokens(cx);
+    let t = scheme_tokens(cx);
     let mut root = col();
     if s.on {
         root = root.child(motion::overlay(t, text("Held").key("held")));

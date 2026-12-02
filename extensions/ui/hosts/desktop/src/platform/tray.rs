@@ -1,4 +1,4 @@
-//! The tray icon (Windows notification area, Linux StatusNotifierItem) and
+//! The tray icon (Windows notification area, Linux `StatusNotifierItem`) and
 //! the menu-bar item (macOS `NSStatusItem`): Show, New session and Quit,
 //! under a line saying what is under way (sessions running, a session
 //! waiting on approval, unread notifications), which the tooltip carries
@@ -10,7 +10,7 @@
 //! event loop.
 //!
 //! Linux shows the icon where a tray host runs (KDE, most bars; GNOME needs
-//! the AppIndicator extension). Without one the tray is still made and the
+//! the `AppIndicator` extension). Without one the tray is still made and the
 //! icon appears once a host starts.
 
 use std::cell::RefCell;
@@ -55,6 +55,7 @@ thread_local! {
 }
 
 /// Keeps the tray alive; dropping it takes the tray down.
+#[derive(Debug)]
 pub struct TrayGuard(());
 
 impl Drop for TrayGuard {

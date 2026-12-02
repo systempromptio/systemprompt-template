@@ -20,16 +20,20 @@ const ADDRESS_FAULT: &str =
     "Remove the user name or password from the address. A run never carries sign-in details.";
 
 fn mode(c: &Ctx<'_>, s: &PhoneState) -> El {
-    let (meta, words) = match &s.runs.start_blocked {
-        Some(why) => (
-            "Unavailable".to_owned(),
-            format!("Mode: Remote, unavailable. {why}"),
-        ),
-        None => (
-            "Remote".to_owned(),
-            "Mode: Remote, on the instance".to_owned(),
-        ),
-    };
+    let (meta, words) = s.runs.start_blocked.as_ref().map_or_else(
+        || {
+            (
+                "Remote".to_owned(),
+                "Mode: Remote, on the instance".to_owned(),
+            )
+        },
+        |why| {
+            (
+                "Unavailable".to_owned(),
+                format!("Mode: Remote, unavailable. {why}"),
+            )
+        },
+    );
     let mut entry = GroupedRow::new("start-mode", "Mode")
         .meta(meta)
         .label(words);
@@ -76,7 +80,7 @@ fn send(c: &Ctx<'_>, s: &PhoneState) -> El {
     )
 }
 
-pub fn start(c: &Ctx<'_>, s: &PhoneState) -> El {
+pub(crate) fn start(c: &Ctx<'_>, s: &PhoneState) -> El {
     let t = c.t;
     let draft = &s.start_draft;
     let fault = draft.address_fault.then(|| ADDRESS_FAULT.to_owned());

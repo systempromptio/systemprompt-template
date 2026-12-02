@@ -30,10 +30,10 @@ fn each_session_keeps_its_own_draft_across_a_switch() {
     let mut app = signed_in();
     typed(&mut app, "for the new session");
     intents::frame(&mut app, FrameIntent::SelectSession(session(1)));
-    assert!(app.composer.draft.text.is_empty());
+    assert_eq!(app.composer.draft.text, "");
     typed(&mut app, "for one");
     intents::frame(&mut app, FrameIntent::SelectSession(session(2)));
-    assert!(app.composer.draft.text.is_empty());
+    assert_eq!(app.composer.draft.text, "");
     intents::frame(&mut app, FrameIntent::SelectSession(session(1)));
     assert_eq!(app.composer.draft.text, "for one");
     intents::frame(&mut app, FrameIntent::NewSession);
@@ -85,7 +85,7 @@ fn a_deleted_session_takes_its_draft_with_it() {
 fn past_the_cap_the_oldest_sessions_drafts_are_dropped() {
     let mut drafts = Drafts::default();
     let mut last = 0;
-    for n in (1_u64..).take(MAX_DRAFTS + 1) {
+    for n in (1u64..).take(MAX_DRAFTS + 1) {
         drafts.set(Some(&session(n)), "text");
         last = n;
     }

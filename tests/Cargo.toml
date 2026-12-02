@@ -28,16 +28,107 @@ version = "0.0.0"
 license = "MIT"
 publish = false
 
-# Test code asserts by panicking and constructs fixtures liberally; relax the
-# strict production lints the root workspace enforces. This is an intentional
-# partial mirror of the root Cargo.toml [workspace.lints.clippy] block: only
-# the relaxations below differ.
+# The root workspace's lint table, with one difference: a test asserts by
+# panicking, so unwrap_used, expect_used and panic are allowed
+# (scripts/check-lint-tables.sh holds the rest to the root's).
 [workspace.lints.clippy]
+all = { level = "deny", priority = -1 }
+pedantic = { level = "warn", priority = -1 }
+nursery = { level = "warn", priority = -1 }
+cargo = { level = "warn", priority = -1 }
+perf = { level = "warn", priority = -1 }
+suspicious = { level = "deny", priority = -1 }
+
+cargo_common_metadata = "allow"
+multiple_crate_versions = "allow"
+return_self_not_must_use = "allow"
+must_use_candidate = "allow"
+trivially_copy_pass_by_ref = "allow"
+cast_possible_truncation = "allow"
+cast_sign_loss = "allow"
+cast_precision_loss = "allow"
+cast_possible_wrap = "allow"
+format_push_string = "allow"
+uninlined_format_args = "allow"
+result_unit_err = "allow"
+missing_docs_in_private_items = "allow"
+module_name_repetitions = "allow"
+missing_errors_doc = "allow"
+missing_panics_doc = "allow"
+derive_partial_eq_without_eq = "allow"
+cognitive_complexity = "allow"
+unwrap_or_default = "allow"
+redundant_pub_crate = "allow"
+
+too_many_arguments = "deny"
+type_complexity = "warn"
+too_many_lines = "warn"
+inefficient_to_string = "warn"
+unnecessary_wraps = "warn"
+unused_async = "warn"
+
+if_not_else = "warn"
+redundant_else = "warn"
+manual_let_else = "warn"
+match_bool = "warn"
+option_if_let_else = "warn"
+needless_pass_by_value = "warn"
+items_after_statements = "warn"
+semicolon_if_nothing_returned = "warn"
+
+or_fun_call = "warn"
+redundant_clone = "warn"
+unnecessary_to_owned = "warn"
+implicit_clone = "warn"
+large_futures = "warn"
+
+match_wild_err_arm = "warn"
+
 unwrap_used = "allow"
 expect_used = "allow"
 panic = "allow"
-missing_panics_doc = "allow"
-missing_errors_doc = "allow"
+todo = "deny"
+unimplemented = "deny"
+dbg_macro = "deny"
+print_stdout = "deny"
+print_stderr = "deny"
+let_underscore_must_use = "deny"
+let_underscore_future = "deny"
+exit = "deny"
+rc_mutex = "deny"
+mem_forget = "deny"
+await_holding_lock = "deny"
+await_holding_refcell_ref = "deny"
+lossy_float_literal = "deny"
+read_zero_byte_vec = "deny"
+path_buf_push_overwrite = "deny"
+verbose_file_reads = "deny"
+empty_structs_with_brackets = "warn"
+rest_pat_in_fully_bound_structs = "warn"
+clone_on_ref_ptr = "warn"
+separated_literal_suffix = "warn"
+try_err = "warn"
+
+map_err_ignore = "warn"
+str_to_string = "warn"
+undocumented_unsafe_blocks = "warn"
+self_named_module_files = "warn"
+allow_attributes = "warn"
+allow_attributes_without_reason = "warn"
+
+[workspace.lints.rust]
+unsafe_code = "deny"
+unsafe_op_in_unsafe_fn = "deny"
+missing_debug_implementations = "warn"
+missing_copy_implementations = "warn"
+trivial_casts = "warn"
+trivial_numeric_casts = "warn"
+unused_import_braces = "warn"
+unused_qualifications = "warn"
+variant_size_differences = "warn"
+unreachable_pub = "warn"
+unused_lifetimes = "warn"
+single_use_lifetimes = "warn"
 
 [workspace.dependencies]
 template-test-common = { path = "common" }
@@ -56,12 +147,12 @@ systemprompt-kit-export = { path = "../extensions/cli/kit-export" }
 # The contract crate additionally enables `full`, which links the core
 # extension crates whose `register_extension!` registrations carry the
 # migrations the admin schema needs.
-systemprompt = { version = "0.87.0", git = "https://github.com/systempromptio/systemprompt-core", rev = "9ffb66d28c346a23438f68f8746a32907a58f3fe", default-features = false, features = ["core", "database"] }
-systemprompt-security = { version = "0.87.0", git = "https://github.com/systempromptio/systemprompt-core", rev = "9ffb66d28c346a23438f68f8746a32907a58f3fe" }
-systemprompt-users = { version = "0.87.0", git = "https://github.com/systempromptio/systemprompt-core", rev = "9ffb66d28c346a23438f68f8746a32907a58f3fe" }
-systemprompt-content = { version = "0.87.0", git = "https://github.com/systempromptio/systemprompt-core", rev = "9ffb66d28c346a23438f68f8746a32907a58f3fe" }
-systemprompt-marketplace = { version = "0.87.0", git = "https://github.com/systempromptio/systemprompt-core", rev = "9ffb66d28c346a23438f68f8746a32907a58f3fe" }
-systemprompt-api = { version = "0.87.0", git = "https://github.com/systempromptio/systemprompt-core", rev = "9ffb66d28c346a23438f68f8746a32907a58f3fe" }
+systemprompt = { version = "0.87.0", git = "https://github.com/systempromptio/systemprompt-core", rev = "d19fba228b2afedc2cc9ed4b78f1edcc4205f040", default-features = false, features = ["core", "database"] }
+systemprompt-security = { version = "0.87.0", git = "https://github.com/systempromptio/systemprompt-core", rev = "d19fba228b2afedc2cc9ed4b78f1edcc4205f040" }
+systemprompt-users = { version = "0.87.0", git = "https://github.com/systempromptio/systemprompt-core", rev = "d19fba228b2afedc2cc9ed4b78f1edcc4205f040" }
+systemprompt-content = { version = "0.87.0", git = "https://github.com/systempromptio/systemprompt-core", rev = "d19fba228b2afedc2cc9ed4b78f1edcc4205f040" }
+systemprompt-marketplace = { version = "0.87.0", git = "https://github.com/systempromptio/systemprompt-core", rev = "d19fba228b2afedc2cc9ed4b78f1edcc4205f040" }
+systemprompt-api = { version = "0.87.0", git = "https://github.com/systempromptio/systemprompt-core", rev = "d19fba228b2afedc2cc9ed4b78f1edcc4205f040" }
 
 # HTTP contract harness — drives the real admin router in-process.
 axum = "0.8"

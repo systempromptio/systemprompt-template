@@ -13,6 +13,7 @@ use systemprompt_ui_theme::rune_kit::{Kit, State, TextArea};
 use super::{Look, shell};
 
 /// The text a multi-line field edits and where the caller's state keeps it.
+#[derive(Debug)]
 pub struct AreaDraft<'e, F> {
     text: &'e TextEdit,
     lens: F,
@@ -21,7 +22,7 @@ pub struct AreaDraft<'e, F> {
 impl<'e, F> AreaDraft<'e, F> {
     // Why: the bound is stated here so a closure passed as `lens` is read
     // as one over every borrow of the state.
-    pub fn new<S>(text: &'e TextEdit, lens: F) -> Self
+    pub const fn new<S>(text: &'e TextEdit, lens: F) -> Self
     where
         F: for<'a> Fn(&'a mut S) -> &'a mut TextEdit + 'static,
     {

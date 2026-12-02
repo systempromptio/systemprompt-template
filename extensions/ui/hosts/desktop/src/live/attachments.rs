@@ -1,10 +1,12 @@
-//! Files on the draft: chosen in the system's file dialog (Mod+U), a copied
-//! image pasted into the draft, or files dropped anywhere on the window,
-//! which glows the composer's edge while the drag is over it. Each file is
-//! read off the UI thread for its kind and size and joins the draft as the
-//! engine takes it, a path it reads when the message is sent. A file the
-//! engine or the model cannot take stays on the draft with the reason in
-//! one line and is never sent: a folder, an unreadable file, one over the
+//! Files on the draft: chosen in the system's file dialog (Mod+U),
+//!
+//! a copied image pasted into the draft, or files dropped anywhere on the
+//! window, which glows the composer's edge while the drag is over it.
+//!
+//! Each file is read off the UI thread for its kind and size and joins the
+//! draft as the engine takes it, a path it reads when the message is sent. A
+//! file the engine or the model cannot take stays on the draft with the reason
+//! in one line and is never sent: a folder, an unreadable file, one over the
 //! engine's attachment limit, an image for a model that reads none.
 
 use std::path::{Path, PathBuf};
@@ -38,7 +40,7 @@ pub enum ComposerEffect {
 
 /// A file read for the draft: where it is and what it is.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Checked {
+pub struct CheckedFile {
     pub path: PathBuf,
     pub detail: AttachmentDetail,
 }
@@ -47,7 +49,7 @@ pub struct Checked {
 pub enum ComposerEvent {
     // Why: the dialog's answer, or a pasted image saved as a file.
     Chosen(Result<Option<Vec<PathBuf>>, String>),
-    Checked(Vec<Result<Checked, Refusal>>),
+    Checked(Vec<Result<CheckedFile, Refusal>>),
     Commands(Result<Vec<CommandInfo>, String>),
     Files(Result<Vec<PathBuf>, String>),
 }
@@ -78,7 +80,7 @@ fn file_name_of(path: &Path) -> String {
 }
 
 // Why: blocking; a stat per file, run on the blocking pool.
-pub fn check_attachment(path: PathBuf) -> Result<Checked, Refusal> {
+pub fn check_attachment(path: PathBuf) -> Result<CheckedFile, Refusal> {
     let refuse = |cause: String| Refusal {
         name: file_name_of(&path),
         cause,
@@ -97,7 +99,7 @@ pub fn check_attachment(path: PathBuf) -> Result<Checked, Refusal> {
         kind: attachment_kind(&path),
         bytes: meta.len(),
     };
-    Ok(Checked { path, detail })
+    Ok(CheckedFile { path, detail })
 }
 
 fn save_pasted(dir: &Path, png: &[u8]) -> Result<Option<Vec<PathBuf>>, String> {
@@ -227,7 +229,7 @@ impl LiveApp {
         }
     }
 
-    fn take_file(&mut self, Checked { path, detail }: Checked) {
+    fn take_file(&mut self, CheckedFile { path, detail }: CheckedFile) {
         let name = file_name_of(&path);
         if detail.kind == AttachmentKind::Image && !self.reads_images() {
             let model = self.model_name().unwrap_or("This model").to_owned();

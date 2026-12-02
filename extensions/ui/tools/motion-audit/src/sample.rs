@@ -1,13 +1,15 @@
-//! What the audit reads of each frame: every keyed element's edges, opacity
-//! and scale by its tree path, exiting elements included, since an exit is
-//! motion too, with a scroll's offset added back so a scroll is not read as
-//! motion. Beside the poses: which elements belong to an overlay (the only
-//! ones that may fade out) and to a dialog among them (the one that may
-//! grow), which run a loop (a spinner or a pulse), which reveal text word by
-//! word, the `El::matched` handovers of the frame (a connected animation's,
-//! onto an element keyed `session:...`, apart from any other), the
-//! signature moments drawn (by their keys) and whether the environment let
-//! them run.
+//! What the audit reads of each frame:
+//!
+//! every keyed element's edges, opacity and scale by its tree path, exiting
+//! elements included, since an exit is motion too, with a scroll's offset added
+//! back so a scroll is not read as motion.
+//!
+//! Beside the poses: which elements belong to an overlay (the only ones that
+//! may fade out) and to a dialog among them (the one that may grow), which run
+//! a loop (a spinner or a pulse), which reveal text word by word, the
+//! `El::matched` handovers of the frame (a connected animation's, onto an
+//! element keyed `session:...`, apart from any other), the signature moments
+//! drawn (by their keys) and whether the environment let them run.
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -28,7 +30,6 @@ pub type Frame = BTreeMap<String, Pose>;
 // or dialog, or anything the kit paints above its siblings as a layer.
 const OVERLAY_ROLES: &[&str] = &["dialog", "alertdialog", "menu", "tooltip"];
 const DIALOG_ROLES: &[&str] = &["dialog", "alertdialog"];
-/// The signature moments of section 4.2, by the keys the kit gives them.
 pub const SIGNATURES: [&str; 4] = ["shimmer", "ambient-wash", "arrival-glow", "drop-glow"];
 
 /// What one frame showed beside the poses.
@@ -105,7 +106,7 @@ fn connected(key: Option<&str>) -> bool {
 }
 
 /// The frames of a run, with the frames an act landed on.
-#[derive(Default)]
+#[derive(Debug, Default)]
 pub struct Film {
     pub frames: Vec<Frame>,
     pub marks: Vec<Marks>,

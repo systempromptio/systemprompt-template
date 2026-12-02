@@ -1,8 +1,9 @@
-//! The menu bar from the one model in `frame`: the macOS bar's native
-//! items, on Windows and Linux the menus cascading from the one app menu in
-//! the header row's lead zone (no row of titles at any width), the keys that
-//! open and move between its menus, and a choice run as its item's intent
-//! through the same handler every control uses.
+//! The menu bar from the one model in `frame`:
+//!
+//! the macOS bar's native items, on Windows and Linux the menus cascading from
+//! the one app menu in the header row's lead zone (no row of titles at any
+//! width), the keys that open and move between its menus, and a choice run as
+//! its item's intent through the same handler every control uses.
 
 use systemprompt_ui_views::components::glyphs;
 use systemprompt_ui_views::components::shortcut::Platform;
@@ -16,7 +17,7 @@ use super::{LiveApp, intents};
 
 const ABOUT: &str = "menu-About";
 
-fn slot(app: &mut LiveApp) -> &mut Option<String> {
+const fn slot(app: &mut LiveApp) -> &mut Option<String> {
     &mut app.menubar
 }
 
@@ -25,7 +26,7 @@ fn state<'a>(app: &'a LiveApp, destinations: &'a [Destination]) -> MenuBarState<
         history: frame::History {
             back: app.history.behind() > 0,
             forward: app.history.ahead() > 0,
-            reopen: app.can_reopen_tab(),
+            reopen: app.can_reopen(),
         },
         panels: Panels {
             sidebar: app.work.sidebar.open,
@@ -37,7 +38,6 @@ fn state<'a>(app: &'a LiveApp, destinations: &'a [Destination]) -> MenuBarState<
     }
 }
 
-/// The menu bar as this window stands now.
 #[must_use]
 pub fn model(
     app: &LiveApp,
@@ -58,9 +58,10 @@ pub fn choose(app: &mut LiveApp, key: &str) {
         .item(key)
         .filter(|item| item.enabled)
         .and_then(|item| item.intent.clone());
-    match intent {
-        Some(intent) => intents::frame(app, intent),
-        None => tracing::info!(item = key, "a menu item that cannot act now was chosen"),
+    if let Some(intent) = intent {
+        intents::frame(app, intent);
+    } else {
+        tracing::info!(item = key, "a menu item that cannot act now was chosen");
     }
 }
 
@@ -140,8 +141,6 @@ fn drawn(size: SizeClass) -> bool {
     Platform::current() != Platform::Mac && !size.is_compact()
 }
 
-/// The menu bar as the window carries it, off a Mac (which has the
-/// system's): its menus cascading from the app menu in the header row.
 #[must_use]
 pub fn window_bar(
     app: &LiveApp,

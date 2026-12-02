@@ -30,7 +30,7 @@ fn rust() -> CodeBlock {
     CodeBlock::new("rust", SOURCE).language("rust")
 }
 
-pub fn diff(t: &Tokens, g: &Gallery) -> El {
+pub(crate) fn diff(t: &Tokens, g: &Gallery) -> El {
     page(
         t,
         DiffView::new("diff", "Changes").view(
@@ -42,6 +42,7 @@ pub fn diff(t: &Tokens, g: &Gallery) -> El {
     )
 }
 
+#[expect(clippy::format_collect, reason = "test input text")]
 fn modified() -> DiffFile {
     let old: String = (1..=40).map(|i| format!("line {i}\n")).collect();
     let new = old.replace("line 20\n", "line twenty\n");
@@ -97,7 +98,7 @@ fn renamed() -> Diff {
     diff_state(&[hunk_file("src/after.rs", from)], DiffLayout::Unified)
 }
 
-pub const STORIES: &[Story] = &[
+pub(crate) const STORIES: &[Story] = &[
     story!(
         "markdown/document",
         "Markdown",

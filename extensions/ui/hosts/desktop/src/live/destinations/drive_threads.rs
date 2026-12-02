@@ -1,7 +1,8 @@
-//! The open document's comment threads: core's `comment_threads` reduced
-//! to the rows the preview draws, and Reply and Resolve carried to the
-//! instance, each press shown in flight until it lands and its refusal
-//! named under the thread.
+//! The open document's comment threads:
+//!
+//! core's `comment_threads` reduced to the rows the preview draws, and Reply
+//! and Resolve carried to the instance, each press shown in flight until it
+//! lands and its refusal named under the thread.
 
 use std::collections::BTreeMap;
 

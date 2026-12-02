@@ -1,10 +1,11 @@
-//! The person's look beyond the layout: the window's zoom, whether motion
-//! is reduced, and what a message written during a run does. Saved with
-//! the layout in the window file. The zoom and the motion are applied to
-//! every commit through Rune (`Cx::zoom`, `Cx::reduced_motion`), the
-//! follow-up to the composer's delivery. The font size is withheld: the
-//! theme is installed once, before the window opens, so a running window
-//! has no type scale to change, and the zoom scales the text with the rest.
+//! The person's look beyond the layout: the window's zoom, whether motion is
+//! reduced, and what a message written during a run does.
+//!
+//! Saved with the layout in the window file. The zoom and the motion are
+//! applied to every commit through Rune (`Cx::zoom`, `Cx::reduced_motion`), the
+//! follow-up to the composer's delivery. The font size is withheld: the theme
+//! is installed once, before the window opens, so a running window has no type
+//! scale to change, and the zoom scales the text with the rest.
 
 use serde::{Deserialize, Serialize};
 use systemprompt_engine::run::Delivery;
@@ -112,8 +113,6 @@ impl From<SavedLook> for Look {
     }
 }
 
-/// The next zoom level up or down from `current`, held at the first and
-/// the last.
 #[must_use]
 pub fn zoom_step(current: u16, up: bool) -> u16 {
     let next = if up {

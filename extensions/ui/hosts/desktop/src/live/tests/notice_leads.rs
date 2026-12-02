@@ -19,14 +19,18 @@ use super::super::destinations::notice_rows::{Lead, lead};
 use super::super::destinations::notifications::{self, NoticeEvent};
 use super::super::destinations::{self, drive, unread_count};
 use super::super::effect::Listed;
-use super::super::tour_states_inbox::{inbox_of, notice as fed};
 use super::super::{Effect, Event, LiveApp, intents};
+use super::inbox::{fed, inbox_of};
 use super::sessions::row;
 use super::work_pane::DOCUMENT;
 use super::{session, signed_in};
 
 const FACT: &str = "m_5b2e8c1d-3f4a-4b6c-9d7e-0a1b2c3d4e5f";
 
+#[expect(
+    clippy::needless_pass_by_value,
+    reason = "a callback signature takes it by value"
+)]
 fn notice(subjects: serde_json::Value, document: Option<&str>) -> Notification {
     let at = "2026-11-30T09:00:00Z";
     serde_json::from_value(serde_json::json!({
@@ -251,26 +255,15 @@ fn the_inbox_key_table_offers_only_what_this_host_draws() {
 #[test]
 fn the_unread_figure_follows_read_and_unread() {
     let mut app = everything();
-    let feed = vec![
-        fed(1, false).unwrap_or_else(|e| panic!("{e}")),
-        fed(2, false).unwrap_or_else(|e| panic!("{e}")),
-        fed(3, true).unwrap_or_else(|e| panic!("{e}")),
-    ];
+    let feed = vec![fed(1, false), fed(2, false), fed(3, true)];
     app.on(Event::Notifications(NoticeEvent::Inbox(inbox_of(feed))));
     assert_eq!(unread_count(&app), 2);
     notifications::intent(&mut app, NotificationIntent::MarkRead(row_ref()));
     assert_eq!(unread_count(&app), 1, "a mark in flight is drawn read");
-    let after = vec![
-        fed(1, true).unwrap_or_else(|e| panic!("{e}")),
-        fed(2, false).unwrap_or_else(|e| panic!("{e}")),
-        fed(3, true).unwrap_or_else(|e| panic!("{e}")),
-    ];
+    let after = vec![fed(1, true), fed(2, false), fed(3, true)];
     app.on(Event::Notifications(NoticeEvent::Inbox(inbox_of(after))));
     assert_eq!(unread_count(&app), 1);
-    let none = vec![
-        fed(1, true).unwrap_or_else(|e| panic!("{e}")),
-        fed(2, true).unwrap_or_else(|e| panic!("{e}")),
-    ];
+    let none = vec![fed(1, true), fed(2, true)];
     app.on(Event::Notifications(NoticeEvent::Inbox(inbox_of(none))));
     assert_eq!(unread_count(&app), 0);
     assert_eq!(notifications::entry(&app).and_then(|d| d.count), None);

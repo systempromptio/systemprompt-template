@@ -1,9 +1,11 @@
 //! Settings' permission rules, read from the files the Governance page reads
 //! (the user's settings file, then the project's) and written through the
-//! user's settings file only: Add puts a rule there and Remove takes one of
-//! its rules out, each a save with its in-flight and refused states. A rule
-//! set anywhere else is listed and says why it cannot be removed here. A
-//! write that lands reads the rules again for Settings and for Governance.
+//! user's settings file only:
+//!
+//! Add puts a rule there and Remove takes one of its rules out, each a save
+//! with its in-flight and refused states. A rule set anywhere else is listed
+//! and says why it cannot be removed here. A write that lands reads the rules
+//! again for Settings and for Governance.
 
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};

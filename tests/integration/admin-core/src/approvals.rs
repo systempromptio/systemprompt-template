@@ -9,8 +9,8 @@ use systemprompt_web_admin::repositories::governance::approvals::{
     update_approval_decision,
 };
 
-use crate::fixtures::unique;
 use template_test_common::TempDb;
+use template_test_common::seed::unique;
 
 async fn seed(
     db: &TempDb,

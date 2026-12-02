@@ -99,7 +99,7 @@ fn field_kit(t: &Tokens, size: SizeClass) -> (Kit, usize) {
 // Why: the empty field's lines on a phone.
 const PHONE_ROWS: usize = 2;
 
-pub fn input<S: 'static>(
+pub(crate) fn input<S: 'static>(
     t: &Tokens,
     composer: &ComposerState,
     size: SizeClass,

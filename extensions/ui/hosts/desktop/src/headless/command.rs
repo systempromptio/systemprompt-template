@@ -1,8 +1,11 @@
-//! The `run` and `login` subcommands: core's headless entry over this
-//! host's identity and the live app's data root, the process's standard
-//! streams, Ctrl-C as cancellation, and the command's exit status as the
-//! process's (a usage error is 64). No window, no Rune `App`, no single
-//! instance: a command runs beside an open window.
+//! The `run` and `login` subcommands:
+//!
+//! core's headless entry over this host's identity and the live app's data
+//! root, the process's standard streams, Ctrl-C as cancellation, and the
+//! command's exit status as the process's (a usage error is 64).
+//!
+//! No window, no Rune `App`, no single instance: a command runs beside an open
+//! window.
 //!
 //! The composition matches the live app's (`live/services.rs`): the same
 //! data root and file names (core's `DataRoot` keeps `data/sessions.db` and
@@ -63,6 +66,10 @@ pub fn live_paths(identity: &Identity) -> LivePaths {
 }
 
 #[must_use]
+#[expect(
+    clippy::print_stderr,
+    reason = "the headless command reports on standard error, its only channel"
+)]
 pub fn execute(args: Vec<String>) -> ExitStatus {
     let identity = systemprompt_harness_brand::identity();
     let _session = platform::before_command(identity);

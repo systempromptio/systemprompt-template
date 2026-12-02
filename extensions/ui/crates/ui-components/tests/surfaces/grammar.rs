@@ -15,7 +15,7 @@ use systemprompt_ui_components::theme::{Embedded, INTERFACE_FAMILIES, Tokens, Ui
 use systemprompt_ui_components::typography::TextRole;
 use systemprompt_ui_components::{focus, text_field};
 
-use crate::{element, field, key, node, runtime, runtime_in, tokens};
+use crate::{element, field, key, node, runtime, runtime_in, scheme_tokens};
 
 fn every() -> Vec<(String, &'static Tokens)> {
     let mut all = Vec::new();
@@ -153,7 +153,8 @@ fn a_resting_text_fields_edge_is_the_subtle_stroke() {
 fn a_focused_text_fields_indicator_reaches_non_text_contrast_on_every_ground() {
     for (name, t) in every() {
         let ink = text_field::indicator(t);
-        for ground in text_field::grounds(t) {
+        let c = &t.kit.c;
+        for ground in [c.page, c.bg_base, c.layer_01, text_field::fill(t)] {
             let r = ratio(ink, ground);
             assert!(r >= contrast::NON_TEXT, "{name}: {r}");
         }
@@ -161,6 +162,7 @@ fn a_focused_text_fields_indicator_reaches_non_text_contrast_on_every_ground() {
 }
 
 #[test]
+#[expect(clippy::float_cmp, reason = "exact equality is what the test asserts")]
 fn every_surface_takes_one_small_radius_in_every_theme() {
     for (name, t) in every() {
         for notch in [Notch::Small, Notch::Medium, Notch::Large] {
@@ -176,7 +178,7 @@ fn every_surface_takes_one_small_radius_in_every_theme() {
 }
 
 fn chips(_: &(), cx: &mut Cx<()>) -> El {
-    let t = tokens(cx);
+    let t = scheme_tokens(cx);
     let mut line = row();
     for (i, tone) in ChipTone::ALL.into_iter().enumerate() {
         line = line.child(
@@ -232,7 +234,7 @@ fn a_selected_chip_never_takes_the_accent_fill() {
 }
 
 fn notices(_: &(), cx: &mut Cx<()>) -> El {
-    let t = tokens(cx);
+    let t = scheme_tokens(cx);
     col()
         .child(
             ConnectionStrip::new("Offline")
@@ -271,7 +273,7 @@ fn notices_speak_at_their_weight() {
 }
 
 fn spinners(reduced: &bool, cx: &mut Cx<bool>) -> El {
-    let t = tokens(cx);
+    let t = scheme_tokens(cx);
     let mut line = row();
     for (i, size) in [SpinnerSize::Small, SpinnerSize::Medium, SpinnerSize::Large]
         .into_iter()
@@ -323,7 +325,7 @@ fn spinners_are_12_16_and_20_and_still_dots_under_reduced_motion() {
 }
 
 fn buttons(_: &(), cx: &mut Cx<()>) -> El {
-    let t = tokens(cx);
+    let t = scheme_tokens(cx);
     let pair = |key: &str, busy: bool, glyph: bool| {
         let mut p = ButtonProps::new(key.to_owned(), "Approve")
             .kind(ButtonKind::Primary)

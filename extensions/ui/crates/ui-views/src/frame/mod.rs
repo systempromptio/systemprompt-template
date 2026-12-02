@@ -1,7 +1,8 @@
-//! The window frame drawn from core's screen models: the one toolbar row
-//! (which carries the session header and the two side toggles), the sidebar
-//! of sessions and destinations, the working pane, and the frame that lays
-//! them out as three columns at Regular and Wide.
+//! The window frame drawn from core's screen models:
+//!
+//! the one toolbar row (which carries the session header and the two side
+//! toggles), the sidebar of sessions and destinations, the working pane, and
+//! the frame that lays them out as three columns at Regular and Wide.
 //!
 //! Each part is a pure function from tokens, a core model and a size class to
 //! an element. A press or a key never changes state here: it hands the host a
@@ -28,6 +29,7 @@ mod edit_strings;
 mod header;
 mod header_extras;
 mod header_strings;
+mod intent_ids;
 mod layers;
 mod layers_view;
 mod layout;
@@ -36,6 +38,7 @@ mod menubar_items;
 mod menubar_strings;
 mod menubar_view;
 mod nav_strings;
+mod open_sessions;
 mod reading;
 mod rename;
 mod revert;
@@ -72,6 +75,7 @@ pub use menubar::{
     menu_bar_model,
 };
 pub use menubar_view::{MenuBarAccess, WindowMenuBar};
+pub use open_sessions::{Landing, OpenSessions};
 pub use rename::rename_dialog;
 pub use revert::{revert_dialog, reverted_strip};
 pub use session_menu::{
@@ -119,12 +123,11 @@ pub enum FrameIntent {
     ShowStatus,
     RetrySessions,
     OpenHome,
-    SelectTab(SessionId),
-    CloseTab(SessionId),
-    NextTab,
-    PreviousTab,
+    CloseSession(SessionId),
+    NextOpenSession,
+    PrevOpenSession,
     SignOut,
-    CloseOtherTabs(SessionId),
+    CloseOtherSessions(SessionId),
     SessionAction(SessionId, SessionMenuAction),
     ConfirmDelete,
     CancelDelete,
@@ -148,7 +151,7 @@ pub enum FrameIntent {
     PrevUnseen,
     NextUnseen,
     SearchSessions,
-    ReopenClosedTab,
+    ReopenClosedSession,
     ToggleFullscreen,
     About,
     ExportLogs,
@@ -171,71 +174,6 @@ pub enum FrameIntent {
     SelectLayer(String),
 }
 
-impl FrameIntent {
-    // Why: the intent's id in the command table is the variant's name; the
-    // two side toggles keep the ids Settings > Shortcuts and the palette
-    // have always listed them under.
-    #[must_use]
-    pub const fn command_id(&self) -> &'static str {
-        match self {
-            Self::Work(WorkIntent::ToggleSidebar) => "ToggleSidebar",
-            Self::Work(WorkIntent::TogglePane) => "ToggleInspector",
-            Self::Work(_) => "Work",
-            Self::OpenProjectSwitcher => "OpenProjectSwitcher",
-            Self::OpenInstance => "OpenInstance",
-            Self::FixSync(_) => "FixSync",
-            Self::NewSession => "NewSession",
-            Self::ClearSearch => "ClearSearch",
-            Self::SelectSession(_) => "SelectSession",
-            Self::ToggleExpanded(_) => "ToggleExpanded",
-            Self::OpenPalette => "OpenPalette",
-            Self::OpenDestination(_) => "OpenDestination",
-            Self::ShowStatus => "ShowStatus",
-            Self::RetrySessions => "RetrySessions",
-            Self::OpenHome => "OpenHome",
-            Self::SelectTab(_) => "SelectTab",
-            Self::CloseTab(_) => "CloseTab",
-            Self::NextTab => "NextTab",
-            Self::PreviousTab => "PreviousTab",
-            Self::SignOut => "SignOut",
-            Self::CloseOtherTabs(_) => "CloseOtherTabs",
-            Self::SessionAction(..) => "SessionAction",
-            Self::ConfirmDelete => "ConfirmDelete",
-            Self::CancelDelete => "CancelDelete",
-            Self::OpenChange(_) => "OpenChange",
-            Self::CloseChange => "CloseChange",
-            Self::ExpandFold(_) => "ExpandFold",
-            Self::ConfirmRevert => "ConfirmRevert",
-            Self::CancelRevert => "CancelRevert",
-            Self::Unrevert => "Unrevert",
-            Self::ConfirmRename => "ConfirmRename",
-            Self::CancelRename => "CancelRename",
-            Self::GoBack => "GoBack",
-            Self::GoForward => "GoForward",
-            Self::PrevSession => "PrevSession",
-            Self::NextSession => "NextSession",
-            Self::PrevUnseen => "PrevUnseen",
-            Self::NextUnseen => "NextUnseen",
-            Self::SearchSessions => "SearchSessions",
-            Self::ReopenClosedTab => "ReopenClosedTab",
-            Self::ToggleFullscreen => "ToggleFullscreen",
-            Self::About => "About",
-            Self::ExportLogs => "ExportLogs",
-            Self::Quit => "Quit",
-            Self::ZoomIn => "ZoomIn",
-            Self::ZoomOut => "ZoomOut",
-            Self::ZoomReset => "ZoomReset",
-            Self::CheckForUpdates => "CheckForUpdates",
-            Self::UpdateDownload => "UpdateDownload",
-            Self::UpdateCancel => "UpdateCancel",
-            Self::UpdateRestart => "UpdateRestart",
-            Self::UpdateLater => "UpdateLater",
-            Self::ShowReleaseNotes => "ShowReleaseNotes",
-            Self::SelectLayer(_) => "SelectLayer",
-        }
-    }
-}
-
 // Why: one metrics source: the size class's density (a pointer's 28 to
 // 32 pt rows and controls on a desktop window, the 44 pt touch minimum at
 // Compact whatever the brand declares).
@@ -254,9 +192,10 @@ pub(crate) fn tip(el: El, name: &str, intent: &FrameIntent) -> El {
     crate::look::tip(el, name, keys)
 }
 
-/// Which of the frame's optional controls the host wires. A control left
-/// out is not drawn, takes no space, is not a tab stop, and neither its
-/// chord nor its palette entry reaches the host. Read from a
+/// Which of the frame's optional controls the host wires.
+///
+/// A control left out is not drawn, takes no space, is not a tab stop, and
+/// neither its chord nor its palette entry reaches the host. Read from a
 /// [`TitleBarStatus`] with [`TitleBarStatus::offers`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[expect(

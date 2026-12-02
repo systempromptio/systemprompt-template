@@ -64,6 +64,10 @@ fn sync_section<S: 'static>(
 }
 
 // Why: the phase's line, and the controls it offers in a row under it.
+#[expect(
+    clippy::too_many_lines,
+    reason = "one element tree or match, read top to bottom"
+)]
 fn phase<S: 'static>(
     t: &Tokens,
     bar: &UpdateBar<'_, S>,
@@ -182,7 +186,7 @@ fn phase<S: 'static>(
                 .size(control_size(size))
                 .busy(true)
                 .view(t, move |state: &mut S| {
-                    send(state, FrameIntent::UpdateRestart)
+                    send(state, FrameIntent::UpdateRestart);
                 });
             (body(words::installing(version)), vec![busy])
         },

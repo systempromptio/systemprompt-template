@@ -17,9 +17,9 @@ use systemprompt::models::auth::{JwtAudience, Permission};
 
 use crate::app::{App, Call};
 use crate::principal::Principal;
-use crate::seed::{self, TokenSpec};
+use crate::tokens::{self, TokenSpec};
 use crate::{globals, principal};
-use template_test_common::TempDb;
+use template_test_common::{TempDb, seed};
 
 const GOVERN: &str = "/hooks/govern";
 const AUTHZ: &str = "/govern/authz";
@@ -55,7 +55,7 @@ async fn govern_answers_two_hundred_with_a_decision_either_way() {
     let app = App::new(&db.pool, credentials);
     let user_id = seed::unique("govern-user");
     seed::insert_user(&db.pool, &user_id, &format!("{user_id}@contract.test")).await;
-    let token = seed::mint(&TokenSpec::hook(&user_id));
+    let token = tokens::mint(&TokenSpec::hook(&user_id));
     let session = seed::unique("govern-session");
 
     let mut failures = Vec::new();
@@ -129,7 +129,7 @@ async fn govern_answers_two_hundred_with_a_decision_either_way() {
     // allowed through the door, which is the behaviour to pin — it is the
     // difference between the gate refusing a caller and the gate refusing a
     // call.
-    let other_hook_scope = seed::mint(&TokenSpec {
+    let other_hook_scope = tokens::mint(&TokenSpec {
         subject: &user_id,
         audiences: vec![JwtAudience::Hook],
         scopes: vec![Permission::HookTrack],
@@ -147,7 +147,7 @@ async fn govern_answers_two_hundred_with_a_decision_either_way() {
 
     // A token minted for a completely different issuer's audience is not,
     // which is what keeps the door itself shut.
-    let wrong_audience = seed::mint(&TokenSpec {
+    let wrong_audience = tokens::mint(&TokenSpec {
         subject: &user_id,
         audiences: vec![JwtAudience::Bridge],
         scopes: vec![Permission::HookGovern],
@@ -346,7 +346,7 @@ async fn authz_hook_resolves_rules_for_every_entity_kind() {
     let skill_id = seed::unique("granted-skill");
     seed::insert_acl_rule(
         &db.pool,
-        &seed::AclRule {
+        &seed::AclRuleSpec {
             entity_type: "skill",
             entity_id: &skill_id,
             rule_type: "user",
@@ -367,7 +367,7 @@ async fn authz_hook_resolves_rules_for_every_entity_kind() {
     let role_skill = seed::unique("role-skill");
     seed::insert_acl_rule(
         &db.pool,
-        &seed::AclRule {
+        &seed::AclRuleSpec {
             entity_type: "skill",
             entity_id: &role_skill,
             rule_type: "role",
@@ -388,7 +388,7 @@ async fn authz_hook_resolves_rules_for_every_entity_kind() {
     let role_denied = seed::unique("role-denied-skill");
     seed::insert_acl_rule(
         &db.pool,
-        &seed::AclRule {
+        &seed::AclRuleSpec {
             entity_type: "skill",
             entity_id: &role_denied,
             rule_type: "role",
@@ -413,7 +413,7 @@ async fn authz_hook_resolves_rules_for_every_entity_kind() {
     let contested = seed::unique("contested-skill");
     seed::insert_acl_rule(
         &db.pool,
-        &seed::AclRule {
+        &seed::AclRuleSpec {
             entity_type: "skill",
             entity_id: &contested,
             rule_type: "user",
@@ -424,7 +424,7 @@ async fn authz_hook_resolves_rules_for_every_entity_kind() {
     .await;
     seed::insert_acl_rule(
         &db.pool,
-        &seed::AclRule {
+        &seed::AclRuleSpec {
             entity_type: "skill",
             entity_id: &contested,
             rule_type: "role",
@@ -514,7 +514,7 @@ async fn statusline_and_transcript_ingests_authenticate_and_accept() {
     let app = App::new(&db.pool, credentials);
     let user_id = seed::unique("ingest-user");
     seed::insert_user(&db.pool, &user_id, &format!("{user_id}@contract.test")).await;
-    let token = seed::mint(&TokenSpec::hook(&user_id));
+    let token = tokens::mint(&TokenSpec::hook(&user_id));
 
     let statusline = r#"{"model":{"api_model_id":"claude-contract-model"},"cost":{"total_cost_usd":0.42},"context_window":{"context_window_size":200000,"current_usage":{"input_tokens":1200,"output_tokens":300,"cache_creation_input_tokens":0,"cache_read_input_tokens":900}}}"#;
     let transcript =
@@ -597,7 +597,7 @@ async fn statusline_and_transcript_ingests_authenticate_and_accept() {
 
     // An API-audience token is accepted here — unlike `/hooks/track`, these
     // ingests take any of the three audiences a Claude Code hook runs under.
-    let api_token = seed::mint(&TokenSpec {
+    let api_token = tokens::mint(&TokenSpec {
         subject: &user_id,
         audiences: vec![JwtAudience::Api],
         scopes: vec![Permission::User],

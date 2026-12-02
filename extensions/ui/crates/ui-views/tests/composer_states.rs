@@ -40,7 +40,7 @@ fn every_state_draws_in_every_cell() {
     let states: [(&str, Make); 6] = [
         ("idle", |_| {}),
         ("typed", |h| {
-            h.composer.draft = TextEdit::new("Add a test for the expired token")
+            h.composer.draft = TextEdit::new("Add a test for the expired token");
         }),
         ("sending", |h| {
             h.composer.draft = TextEdit::new("Add a test");

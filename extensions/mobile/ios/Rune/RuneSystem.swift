@@ -45,9 +45,9 @@ extension RuneViewController {
     /// link stays awake until it ends, so Rune draws every frame of it.
     private func followKeyboard(inset: CGFloat, _ info: [AnyHashable: Any]) {
         let duration = (info[UIResponder.keyboardAnimationDurationUserInfoKey] as? NSNumber)?.doubleValue ?? 0
-        let curve =
-            (info[UIResponder.keyboardAnimationCurveUserInfoKey] as? NSNumber)?.intValue
-            ?? UIView.AnimationCurve.easeInOut.rawValue
+        // Why: UIKit's easeInOut, raw value 0, is the curve when the
+        // notification names none.
+        let curve = (info[UIResponder.keyboardAnimationCurveUserInfoKey] as? NSNumber)?.intValue ?? 0
         host?.setKeyboardMotion(duration: duration, curve: curve)
         awakeUntil = max(awakeUntil, CACurrentMediaTime() + duration)
         // Why: UIKit takes a curve as AnimationOptions with the curve's raw

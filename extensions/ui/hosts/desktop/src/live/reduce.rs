@@ -1,6 +1,7 @@
-//! How the live state takes in what the tokio side reports: the accounts
-//! and the sync, the session list, the open session's reads, its store
-//! changes and engine events as the reply streams in, the models, and the
+//! How the live state takes in what the tokio side reports:
+//!
+//! the accounts and the sync, the session list, the open session's reads, its
+//! store changes and engine events as the reply streams in, the models, and the
 //! engine's word on a send or an answer, and what the instance admits.
 
 use systemprompt_device::accounts::AccountsSnapshot;
@@ -13,6 +14,11 @@ use super::publishing::PublishingEffect;
 use super::{Admissions, Effect, Event, Gate, LiveApp, gate, links, work};
 
 impl LiveApp {
+    #[expect(
+        clippy::match_same_arms,
+        clippy::too_many_lines,
+        reason = "one element tree or match, read top to bottom; the arms name distinct cases that agree today"
+    )]
     pub fn on(&mut self, event: Event) {
         match event {
             Event::Work(heard) => work::work_event(self, heard),
@@ -182,7 +188,7 @@ impl LiveApp {
         };
         self.list_failed = None;
         self.sessions.replace(roots, children);
-        self.tabs.retain(|id| self.sessions.contains(id));
+        self.opened.retain(|id| self.sessions.contains(id));
         if let Some(id) = self.restore.take().filter(|id| self.sessions.contains(id)) {
             self.select(id);
         }

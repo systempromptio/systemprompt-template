@@ -30,9 +30,9 @@ use systemprompt::models::auth::{JwtAudience, Permission};
 
 use crate::app::{App, Call};
 use crate::principal::Principal;
-use crate::seed::{self, TokenSpec};
+use crate::tokens::{self, TokenSpec};
 use crate::{globals, principal};
-use template_test_common::TempDb;
+use template_test_common::{TempDb, seed};
 
 // The plugin an event is attributed to is the `plugin_id` the hook URL
 // carries, as the installed hook writes it.
@@ -242,7 +242,7 @@ async fn hook_track_accepts_and_records_every_event_kind() {
 
     let user_id = seed::unique("hook-user");
     seed::insert_user(&db.pool, &user_id, &format!("{user_id}@contract.test")).await;
-    let token = seed::mint(&TokenSpec::hook(&user_id));
+    let token = tokens::mint(&TokenSpec::hook(&user_id));
     let session = seed::unique("hook-session");
 
     let mut failures = Vec::new();
@@ -313,7 +313,7 @@ async fn hook_track_links_events_to_the_entity_they_name() {
     let app = App::new(&db.pool, credentials);
     let user_id = seed::unique("entity-user");
     seed::insert_user(&db.pool, &user_id, &format!("{user_id}@contract.test")).await;
-    let token = seed::mint(&TokenSpec::hook(&user_id));
+    let token = tokens::mint(&TokenSpec::hook(&user_id));
 
     // (label, tool payload, expected entity_type, expected entity_name)
     let expectations: [(&str, String, &str, &str); 6] = [
@@ -413,7 +413,7 @@ async fn hook_track_deduplicates_and_rolls_up_the_session() {
     let app = App::new(&db.pool, credentials);
     let user_id = seed::unique("dedup-user");
     seed::insert_user(&db.pool, &user_id, &format!("{user_id}@contract.test")).await;
-    let token = seed::mint(&TokenSpec::hook(&user_id));
+    let token = tokens::mint(&TokenSpec::hook(&user_id));
     let session = seed::unique("dedup-session");
 
     let prompt = format!(
@@ -500,19 +500,19 @@ async fn hook_track_refuses_every_token_that_is_not_a_hook_token() {
         common("reject-session", "SessionStart")
     );
 
-    let wrong_audience = seed::mint(&TokenSpec {
+    let wrong_audience = tokens::mint(&TokenSpec {
         subject: &subject,
         audiences: vec![JwtAudience::Api],
         scopes: vec![Permission::HookTrack],
     });
-    let wrong_scope = seed::mint(&TokenSpec {
+    let wrong_scope = tokens::mint(&TokenSpec {
         subject: &subject,
         audiences: vec![JwtAudience::Hook],
         // `hook:govern` is the *other* hook endpoint's scope; a token minted
         // for the governance gate must not be able to write tracking rows.
         scopes: vec![Permission::HookGovern],
     });
-    let hook_token = seed::mint(&TokenSpec::hook(&subject));
+    let hook_token = tokens::mint(&TokenSpec::hook(&subject));
 
     let rejected: [(&str, Option<&str>); 4] = [
         ("no authorization header", None),

@@ -23,7 +23,7 @@ pub(super) fn fresh_transcript() -> TranscriptState {
 
 impl LiveApp {
     pub(super) fn select(&mut self, id: SessionId) {
-        self.open_tab(&id);
+        self.opened.select(&id);
         self.page = Page::Session;
         if self.current() == Some(&id) {
             return;
@@ -88,7 +88,7 @@ impl LiveApp {
         }
     }
 
-    pub(super) fn set_sidebar(&mut self, open: bool) {
+    pub(super) const fn set_sidebar(&mut self, open: bool) {
         self.window.sidebar.open = open;
         if open {
             self.drawer.open();

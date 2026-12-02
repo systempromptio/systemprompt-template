@@ -69,7 +69,7 @@ fn rule_row<S: 'static>(
                 .size(icon_size(size))
                 .disabled(*state == SaveState::Saving)
                 .view(t, move |s: &mut S| {
-                    send(s, SettingsIntent::RemoveRule(id.clone()))
+                    send(s, SettingsIntent::RemoveRule(id.clone()));
                 })
                 .min_w(icon_hit(t, size))
                 .min_h(icon_hit(t, size)),

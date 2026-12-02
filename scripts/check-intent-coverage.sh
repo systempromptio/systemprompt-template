@@ -6,15 +6,9 @@
 # calls, written on one line, and the gate reads those calls:
 #   chord(GroupIntent::Variant, "Cmd+K")      a keybinding
 #   palette(GroupIntent::Variant, "Open ...")  a command palette entry
-# An intent enum the desktop host never names exists only on the phone's
-# touch screens; its variant may instead be named by a touch row in the phone
-# views (under ui-views/src/phone), the control a person presses:
-#   touch(GroupIntent::Variant, "control-key")  a phone touch control
-# (a touch row may wrap after its open paren, as rustfmt writes a struct
-# variant's value).
-# A touch row reaches nothing for an enum the desktop host names. A variant
-# named by none fails, naming the enum, the variant and the file that
-# declares it. Tuple and struct variants count by name.
+# A variant named by neither fails, naming the enum, the variant and the file
+# that declares it. Tuple and struct variants count by name, and so does a
+# snake_case constructor of the same name (DockIntent::deny for Deny { .. }).
 #   scripts/check-intent-coverage.sh              check the repository
 #   scripts/check-intent-coverage.sh --self-test  run the gate over fixtures
 set -euo pipefail
@@ -22,7 +16,6 @@ LC_ALL=C
 export LC_ALL
 
 views="extensions/ui/crates/ui-views/src"
-desktop="extensions/ui/hosts/desktop/src"
 
 # variants ROOT: "file<TAB>Enum<TAB>Variant" for each intent enum variant.
 variants() {
@@ -58,53 +51,32 @@ variants() {
 bound() {
     local dir="$1/$views"
     [ -d "$dir" ] || return 0
-    find "$dir" -name '*.rs' -type f -exec cat {} + | sed 's#//.*##' \
+    find "$dir" -name '*.rs' -type f -exec cat {} + | sed 's#//.*##' | tr '\n' ' ' \
         | grep -oE '(chord|palette)\([[:space:]]*[A-Za-z0-9_]+Intent::[A-Za-z][A-Za-z0-9_]*' \
         | sed -E 's/^(chord|palette)\([[:space:]]*//' \
         | awk -F'::' '{ n = split($2, p, "_"); v = ""; for (i = 1; i <= n; i++) v = v toupper(substr(p[i], 1, 1)) substr(p[i], 2); print $1 "::" v }' \
         | sort -u || true
 }
 
-# touched ROOT: "Enum::Variant" for each touch( row in the phone views.
-touched() {
-    local dir="$1/$views/phone"
-    [ -d "$dir" ] || return 0
-    find "$dir" -name '*.rs' -type f -exec cat {} + | sed 's#//.*##' | tr '\n' ' ' \
-        | grep -oE 'touch\([[:space:]]*[A-Za-z0-9_]+Intent::[A-Z][A-Za-z0-9_]*' \
-        | sed -E 's/^touch\([[:space:]]*//' | sort -u || true
-}
-
-# desktop_names ROOT ENUM: whether the desktop host's source names ENUM.
-desktop_names() {
-    local dir="$1/$desktop"
-    [ -d "$dir" ] || return 1
-    grep -rqw --include='*.rs' -- "$2" "$dir"
-}
-
 check() {
-    local root="$1" list keys touches n=0 bad=0 file enum variant
+    local root="$1" list keys n=0 bad=0 file enum variant
     list="$(variants "$root")"
     keys="$(bound "$root")"
-    touches="$(touched "$root")"
     while IFS="$(printf '\t')" read -r file enum variant; do
         [ -n "$variant" ] || continue
         n=$((n + 1))
         # Why: a here-string, not a pipe: under pipefail a grep -q that exits at
         # its first match can kill the writer and fail the pipeline at random.
-        if grep -qxF "$enum::$variant" <<< "$keys"; then
-            continue
+        if ! grep -qxF "$enum::$variant" <<< "$keys"; then
+            echo "check-intent-coverage: $file: $enum::$variant has no chord( or palette( entry" >&2
+            bad=$((bad + 1))
         fi
-        if grep -qxF "$enum::$variant" <<< "$touches" && ! desktop_names "$root" "$enum"; then
-            continue
-        fi
-        echo "check-intent-coverage: $file: $enum::$variant has no chord( or palette( entry (nor, phone-only, a touch( row)" >&2
-        bad=$((bad + 1))
     done <<< "$list"
     if [ "$bad" -gt 0 ]; then
-        echo "check-intent-coverage: FAILED, $bad of $n intents unreachable" >&2
+        echo "check-intent-coverage: FAILED, $bad of $n intents unreachable by keyboard" >&2
         return 1
     fi
-    echo "check-intent-coverage: OK, $n intents each have a binding, a palette entry or (phone only) a touch control"
+    echo "check-intent-coverage: OK, $n intents each have a binding or a palette entry"
 }
 
 st_pass=0
@@ -126,10 +98,7 @@ self_test() {
     case_ unbound-intent fail "printf '$enum' > chat.rs; printf '    chord(ChatIntent::Send, \"Enter\"),\n    chord(ChatIntent::Stop, \"Escape\"),\n' > keys.rs"
     case_ comment-is-not-a-binding fail "printf '$enum' > chat.rs; printf '// palette(ChatIntent::Rename, x)\n    chord(ChatIntent::Send, \"Enter\"),\n    chord(ChatIntent::Stop, \"Escape\"),\n' > keys.rs"
     case_ other-enum-ignored pass "printf 'pub enum Tab {\n    One,\n}\n' > tabs.rs"
-    case_ constructor-binds-its-variant pass "printf 'pub enum DockIntent {\n    Deny { row: u32 },\n}\n' > dock.rs; printf '    chord(DockIntent::deny, \"D\"),\n' > keys.rs"
-    case_ phone-only-touch-row pass "mkdir -p phone; printf 'pub enum CardIntent {\n    Approve(String),\n}\n' > phone/card.rs; printf '    touch(CardIntent::Approve(String::new()), \"approve-\"),\n' > phone/touch.rs"
-    case_ desktop-intent-touch-row-only fail "mkdir -p phone; printf '$enum' > chat.rs; printf '    chord(ChatIntent::Send, \"Enter\"),\n    chord(ChatIntent::Stop, \"Escape\"),\n' > keys.rs; printf '    touch(ChatIntent::Rename { title: String::new() }, \"rename\"),\n' > phone/touch.rs; mkdir -p \"\$dir/\$desktop\"; printf 'use views::ChatIntent;\n' > \"\$dir/\$desktop/chat.rs\""
-    case_ touch-row-outside-phone-views fail "printf 'pub enum CardIntent {\n    Approve(String),\n}\n' > card.rs; printf '    touch(CardIntent::Approve(String::new()), \"approve-\"),\n' > touch.rs"
+    case_ constructor-counts pass "printf 'pub enum DockIntent {\n    Deny { row: u32 },\n}\n' > dock.rs; printf '    chord(DockIntent::deny, \"D\"),\n' > keys.rs"
     case_ nested-enum-variants pass "printf 'pub enum NavIntent {\n    Open(Target),\n}\n' > nav.rs; printf '    palette(NavIntent::Open, \"Open\"),\n' > keys.rs"
 }
 

@@ -160,7 +160,7 @@ fn a_delta_for_a_part_not_held_reads_the_session_again_at_once_and_once() {
 fn a_part_of_a_message_not_held_reads_the_session_again() {
     let mut app = running();
     let turn = turn("Hello");
-    app.on(Event::Changes(vec![Change::PartUpdated(turn.text.clone())]));
+    app.on(Event::Changes(vec![Change::PartUpdated(turn.text)]));
     assert!(
         matches!(&taken(&mut app)[..], [Effect::Load(id), read] if *id == session(4) && read_changes(read))
     );

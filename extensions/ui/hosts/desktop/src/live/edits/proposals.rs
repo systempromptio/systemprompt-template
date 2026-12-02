@@ -1,5 +1,6 @@
-//! What the working pane does when a proposal it showed is no longer open:
-//! the person settled it in the browser, where their own session may review
+//! What the working pane does when a proposal it showed is no longer open.
+//!
+//! The person settled it in the browser, where their own session may review
 //! it. An accepted one reloads the document's body to the landed revision
 //! and raises a toast saying the edit landed; a rejected one raises a toast
 //! saying it was declined. One whose outcome the read does not carry still

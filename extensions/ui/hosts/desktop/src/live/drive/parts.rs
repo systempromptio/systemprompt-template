@@ -5,102 +5,16 @@
 
 use std::collections::BTreeMap;
 
-use systemprompt_models::brain::FactStatus;
-use systemprompt_ui_views::brain::{fact_key, proposal_key};
 use systemprompt_ui_views::components::theme::rune::Cx;
-use systemprompt_ui_views::drive::{EntryKind, PreviewThreads, entry_key};
+use systemprompt_ui_views::drive::{EntryKind, entry_key};
 use systemprompt_ui_views::frame::{PANE_DETAILS, PANE_LAYER};
-use systemprompt_ui_views::pickers::PickerList;
 
 use super::super::{LiveApp, OpenSession, Page, work};
-use super::part_list::{MENU_ITEMS, MENUS, PALETTE_ENTRIES, PARTS, SECTIONS};
-
-// Why: the keys of the rows a destination draws from what the window
-// holds, so a step can press the first of them by its stem.
-pub(crate) fn row_keys(app: &LiveApp) -> Vec<String> {
-    let mut keys: Vec<String> = Vec::new();
-    if let Some(inbox) = &app.notices.inbox {
-        keys.extend(
-            inbox
-                .items()
-                .iter()
-                .map(|n| format!("notice-{}", n.id.as_str())),
-        );
-    }
-    keys.extend(
-        FactStatus::ALL
-            .iter()
-            .map(|s| format!("filter-{}", s.as_str())),
-    );
-    if let Some(facts) = app.brain.listing.facts.ready() {
-        keys.extend(facts.iter().map(|f| fact_key(f.id.as_str())));
-    }
-    if let Some(proposals) = app.brain.inbox.proposals.ready() {
-        keys.extend(proposals.iter().map(|p| proposal_key(p.id.as_str())));
-    }
-    if let Some(read) = &app.governance.read {
-        for (layer, (_, rules)) in read.layers.iter().enumerate() {
-            keys.extend((0..rules.len()).map(|index| format!("rule-{layer}.{index}")));
-        }
-        if let Some(session) = &app.governance.session {
-            keys.extend(
-                read.decisions
-                    .iter()
-                    .filter(|d| &d.session == session)
-                    .map(|d| format!("decision-{}", d.call.as_str())),
-            );
-        }
-    }
-    keys.extend(
-        app.drive
-            .page
-            .entries
-            .iter()
-            .map(|e| entry_key(e.id.as_str())),
-    );
-    if let Some(PreviewThreads::Ready(threads)) =
-        app.drive.page.preview.as_ref().map(|p| &p.threads)
-    {
-        for thread in threads {
-            let id = thread.id.as_str();
-            keys.extend([
-                format!("thread-reply-{id}"),
-                format!("thread-resolve-{id}"),
-                format!("reply-send-{id}"),
-            ]);
-        }
-    }
-    keys.extend(
-        PALETTE_ENTRIES
-            .iter()
-            .map(|id| format!("palette-option-{id}")),
-    );
-    if let PickerList::Ready(items) = app.project_list() {
-        keys.extend(
-            items
-                .iter()
-                .map(|item| format!("picker-option-{}", item.id)),
-        );
-    }
-    // Why: the session search lists the sessions as the sidebar does, each
-    // keyed by its session id.
-    if let PickerList::Ready(items) = app.session_list() {
-        keys.extend(
-            items
-                .iter()
-                .map(|item| format!("picker-option-{}", item.id)),
-        );
-    }
-    for menu in MENUS {
-        keys.push(format!("menubar-{menu}"));
-        keys.push(format!("menubar-{menu}-sub-menu"));
-    }
-    keys.extend(MENU_ITEMS.iter().map(|item| (*item).to_owned()));
-    keys
-}
+use super::part_list::{PARTS, SECTIONS};
+use super::row_keys::row_keys;
 
 #[must_use]
-pub fn unavailable(app: &LiveApp) -> Vec<String> {
+pub(super) fn unavailable(app: &LiveApp) -> Vec<String> {
     let mut off: Vec<String> = app
         .destinations()
         .into_iter()
@@ -116,7 +30,15 @@ pub fn unavailable(app: &LiveApp) -> Vec<String> {
 // as `unavailable-<id>`, which a segment waits on to capture the reason
 // and pass instead of pressing a control that takes no press; the newest
 // open session is reported again as `tab-last`.
-pub fn drive_rects(app: &LiveApp, cx: &Cx<LiveApp>, off: &[String]) -> BTreeMap<String, [f32; 4]> {
+#[expect(
+    clippy::too_many_lines,
+    reason = "one element tree or match, read top to bottom"
+)]
+pub(super) fn drive_rects(
+    app: &LiveApp,
+    cx: &Cx<LiveApp>,
+    off: &[String],
+) -> BTreeMap<String, [f32; 4]> {
     let mut rects: BTreeMap<String, [f32; 4]> = BTreeMap::new();
     // Why: a section is the header's layer tab at Regular and Wide and a
     // row of the in-page list at Compact; whichever is drawn is reported
@@ -162,7 +84,7 @@ pub fn drive_rects(app: &LiveApp, cx: &Cx<LiveApp>, off: &[String]) -> BTreeMap<
             read(format!("{stem}-{call}"));
         }
     }
-    for tab in &app.tabs {
+    for tab in app.opened.ids() {
         read(format!("open-{}", tab.as_str()));
     }
     // Why: a proposal's buttons carry its id, which a step presses by stem.
@@ -205,7 +127,8 @@ pub fn drive_rects(app: &LiveApp, cx: &Cx<LiveApp>, off: &[String]) -> BTreeMap<
     // Why: the sidebar lists the open sessions in the order they were
     // opened, so the last is the session the latest segment worked in.
     let last = app
-        .tabs
+        .opened
+        .ids()
         .last()
         .and_then(|tab| rects.get(&format!("open-{}", tab.as_str())).copied());
     if let Some(rect) = last {
@@ -218,7 +141,7 @@ pub fn drive_rects(app: &LiveApp, cx: &Cx<LiveApp>, off: &[String]) -> BTreeMap<
 // JSON: the state file is read by key from the walk's script, which has no
 // Rust type to share.
 #[must_use]
-pub fn drive_facts(
+pub(super) fn drive_facts(
     app: &LiveApp,
     off: &[String],
     rects: &BTreeMap<String, [f32; 4]>,
@@ -234,9 +157,9 @@ pub fn drive_facts(
         "open": app.open.is_some(),
         "page": format!("{:?}", app.page),
         "destination": destination,
-        "section": app.settings.section.map(|s| s.id()),
+        "section": app.settings.section.map(systemprompt_ui_views::settings::SettingsSection::id),
         "theme": format!("{:?}", app.settings.theme),
-        "tabs": app.tabs.iter().map(|id| id.as_str()).collect::<Vec<_>>(),
+        "tabs": app.opened.ids().iter().map(systemprompt_identifiers::engine::SessionId::as_str).collect::<Vec<_>>(),
         "gate": app.gate.is_some(),
         "picker": app.picker.kind().is_some(),
         "overlay": app.picker.kind().map(|kind| format!("{kind:?}")),
@@ -267,11 +190,11 @@ mod tests {
     #[test]
     fn a_destination_the_instance_does_not_admit_is_reported_unavailable() {
         let mut app = signed_in();
-        assert!(unavailable(&app).is_empty());
+        assert_eq!(unavailable(&app).len(), 0);
         app.on(Event::Enabled(Some(vec!["drive".to_owned()])));
         assert_eq!(unavailable(&app), ["brain", "governance", "notifications"]);
         app.on(Event::Accounts(account(AccountStatus::SignedOut)));
-        assert!(unavailable(&app).is_empty());
+        assert_eq!(unavailable(&app).len(), 0);
     }
 
     #[test]

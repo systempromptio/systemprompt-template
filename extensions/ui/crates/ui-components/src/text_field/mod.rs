@@ -1,7 +1,8 @@
 //! A single-line text field: the kit's own shell around rune-kit's plain
 //! `TextInput`, under rune-kit's `Field` for the visible label, the hint and
-//! the error that replaces it. The shell is what makes a field read as a
-//! field on every ground (NF-49): the subtle control fill (translucent over
+//! the error that replaces it.
+//!
+//! The shell is what makes a field read as a field on every ground (NF-49): the subtle control fill (translucent over
 //! the window's material) and, at rest, a hairline in the subtle stroke with
 //! a heavier bottom edge, as a Fluent text box has. While the field holds
 //! focus its bottom edge is the focus colour, which carries the non-text
@@ -222,10 +223,6 @@ fn shell(t: &Tokens, key: String, input: El, look: Look) -> El {
     crate::motion::pressable(t, boxed)
 }
 
-/// The field's edge on a container that is one field with more than its
-/// text (the composer: the draft with its toolbar): the subtle hairline
-/// with its heavier bottom, and the focus ring inside the box only while the
-/// keyboard put focus within; a click draws no ring around it.
 #[must_use]
 pub fn field_edge(t: &Tokens, el: El) -> El {
     let l = &t.layout;
@@ -252,14 +249,6 @@ pub fn fill(t: &Tokens) -> Color {
 #[must_use]
 pub fn indicator(t: &Tokens) -> Color {
     crate::focus::color(t)
-}
-
-// Why: what a field's edge is read against: the grounds a field sits on
-// (the window, a panel, a raised card) and its own fill.
-#[must_use]
-pub fn grounds(t: &Tokens) -> [Color; 4] {
-    let c = &t.kit.c;
-    [c.page, c.bg_base, c.layer_01, fill(t)]
 }
 
 // Why: the resting edge is the subtle stroke, a quiet hairline (NF-48);

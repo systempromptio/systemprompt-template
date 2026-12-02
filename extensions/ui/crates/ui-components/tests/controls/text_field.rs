@@ -1,3 +1,4 @@
+#![expect(clippy::panic, reason = "a test helper fails by panicking")]
 use systemprompt_ui_components::text_field::TextFieldProps;
 use systemprompt_ui_components::theme::rune::{Cx, El, Key, TextEdit, col};
 
@@ -43,8 +44,7 @@ fn input(h: &Harness<Form>, field: &str) -> serde_json::Value {
     let group = h.node(field);
     children_with_role(&group, "text-input")
         .first()
-        .map(|n| (*n).clone())
-        .unwrap_or_else(|| panic!("no textbox in {group:#}"))
+        .map_or_else(|| panic!("no textbox in {group:#}"), |n| (*n).clone())
 }
 
 #[test]

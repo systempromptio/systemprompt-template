@@ -9,9 +9,9 @@ use systemprompt_ui_views::components::theme::{Embedded, Tokens};
 use systemprompt_ui_views::frame::SizeClass;
 use systemprompt_ui_views::transcript::RowRef;
 
-use crate::library_support::{fixture, tokens};
+use crate::views_support::{fixture, tokens};
 
-pub struct BrainApp {
+pub(crate) struct BrainApp {
     pub brand: Embedded,
     pub dark: bool,
     pub size: SizeClass,
@@ -21,7 +21,7 @@ pub struct BrainApp {
 }
 
 impl BrainApp {
-    pub fn new(brand: Embedded, dark: bool, size: SizeClass) -> Self {
+    pub(crate) fn new(brand: Embedded, dark: bool, size: SizeClass) -> Self {
         Self {
             brand,
             dark,
@@ -32,12 +32,12 @@ impl BrainApp {
         }
     }
 
-    pub fn tokens(&self) -> &'static Tokens {
+    pub(crate) fn tokens(&self) -> &'static Tokens {
         tokens(self.brand, self.dark)
     }
 }
 
-pub fn apply(app: &mut BrainApp, intent: BrainIntent) {
+pub(crate) fn apply(app: &mut BrainApp, intent: BrainIntent) {
     app.intents.push(intent.clone());
     match intent {
         BrainIntent::Accept(id) => app.page.queue.pending = Some((id, Decision::Approve)),
@@ -60,7 +60,7 @@ pub fn apply(app: &mut BrainApp, intent: BrainIntent) {
 // Why: what the host does when the instance answers a decision: on success
 // the card leaves the queue, on refusal it stays with the reason; either
 // way the settled haptic plays.
-pub fn settle_decision(
+pub(crate) fn settle_decision(
     app: &mut BrainApp,
     tx: &mut Tx,
     result: Result<(), systemprompt_screens::brain::BrainFailure>,
@@ -81,17 +81,17 @@ pub fn settle_decision(
     app.page.queue.outcome = Some((id, outcome));
 }
 
-pub fn card(id: &str) -> RowRef {
+pub(crate) fn card(id: &str) -> RowRef {
     RowRef(id.to_owned())
 }
 
-pub const HOST: BrainHost<BrainApp> = BrainHost {
+pub(crate) const HOST: BrainHost<BrainApp> = BrainHost {
     search: |a| &mut a.search,
     send: apply,
 };
 
 // Why: the detail's slot is always there, so the page keeps its width.
-pub fn view(app: &BrainApp, _: &mut Cx<BrainApp>) -> El {
+pub(crate) fn view(app: &BrainApp, _: &mut Cx<BrainApp>) -> El {
     let t = app.tokens();
     let width = if app.size.is_compact() { 0.0 } else { 360.0 };
     let slot = row().key("inspector-slot").w(width).h_full();

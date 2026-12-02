@@ -1,8 +1,11 @@
-//! The approvals' side of the live state: every request the open session
-//! waits on is held by the docks once, an answer this window sent becomes
-//! the call's record once the engine takes it, and one decided elsewhere
-//! leaves the docks as decided elsewhere. Presence is the docks' (`holds`),
-//! an answer in flight is the request's phase; nothing else is kept.
+//! The approvals' side of the live state:
+//!
+//! every request the open session waits on is held by the docks once, an answer
+//! this window sent becomes the call's record once the engine takes it, and one
+//! decided elsewhere leaves the docks as decided elsewhere.
+//!
+//! Presence is the docks' (`holds`), an answer in flight is the request's
+//! phase; nothing else is kept.
 
 use systemprompt_engine::run::Reply;
 use systemprompt_engine::tools::PermissionRequest;

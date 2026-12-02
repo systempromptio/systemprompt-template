@@ -55,8 +55,7 @@ fn document(id: &str, folder: &str, name: &str) -> DocumentItem {
     listing
         .documents
         .first()
-        .map(DocumentItem::from)
-        .unwrap_or_else(|| panic!("a document"))
+        .map_or_else(|| panic!("a document"), DocumentItem::from)
 }
 
 fn answer(app: &mut LiveApp, id: &str, folders: Vec<DriveFolder>, documents: Vec<DocumentItem>) {

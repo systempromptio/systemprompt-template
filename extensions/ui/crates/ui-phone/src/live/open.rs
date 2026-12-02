@@ -44,6 +44,10 @@ pub(super) async fn session(inner: Arc<Inner>) -> Result<(), MobileError> {
     Ok(())
 }
 
+#[expect(
+    clippy::unused_async,
+    reason = "the open functions share one async signature"
+)]
 pub(super) async fn features(inner: Arc<Inner>) -> Result<(), MobileError> {
     let session = {
         let mut surfaces = inner.surfaces();
@@ -97,7 +101,7 @@ async fn feature_surface(inner: &Arc<Inner>, feature: Feature) -> Result<(), Mob
                 surfaces.run_list = Some(Arc::clone(&list));
                 surfaces.schedules = Some(Arc::clone(&schedules));
             }
-            inner.hold(list.watch(sink.clone()).await?);
+            inner.hold(list.watch(Arc::<Sink>::clone(&sink)).await?);
             inner.hold(schedules.watch(sink).await?);
             list.refresh().await?;
             schedules.refresh().await
@@ -112,7 +116,7 @@ async fn feature_surface(inner: &Arc<Inner>, feature: Feature) -> Result<(), Mob
                 surfaces.history = Some(Arc::clone(&history));
                 surfaces.agents = Some(Arc::clone(&agents));
             }
-            inner.hold(history.watch(sink.clone()).await?);
+            inner.hold(history.watch(Arc::<Sink>::clone(&sink)).await?);
             inner.hold(agents.watch(sink).await?);
             agents.refresh().await?;
             history.refresh().await

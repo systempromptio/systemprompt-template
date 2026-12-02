@@ -1,13 +1,15 @@
-//! The destination registry, `destinations.tsv`, read into the build: one
-//! line per route of the stack (its id, the accessible label of its entry in
-//! the drawer, the screens of `extensions/mobile/shared/screens.yaml` it
+//! The destination registry, `destinations.tsv`, read into the build:
+//!
+//! one line per route of the stack (its id, the accessible label of its entry
+//! in the drawer, the screens of `extensions/mobile/shared/screens.yaml` it
 //! draws) and the reserved `drawer` line naming the control that opens the
-//! drawer. A route the drawer has no entry for (sign-in, a pushed detail)
-//! carries [`NO_ENTRY`] as its label. The parity gate
-//! (`scripts/mobile/parity.py`) and the device tour read the same file, so
-//! the routes and labels they use are the ones the shell draws; the phone's
-//! tests hold the file to [`Screen`], [`Destination::ALL`] and the drawn
-//! labels.
+//! drawer.
+//!
+//! A route the drawer has no entry for (sign-in, a pushed detail) carries
+//! [`NO_ENTRY`] as its label. The parity gate (`scripts/mobile/parity.py`) and
+//! the device tour read the same file, so the routes and labels they use are
+//! the ones the shell draws; the phone's tests hold the file to [`Screen`],
+//! [`Destination::ALL`] and the drawn labels.
 
 use crate::route::{Destination, Screen};
 

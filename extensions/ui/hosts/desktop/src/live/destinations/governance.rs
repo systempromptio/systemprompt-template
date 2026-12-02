@@ -1,11 +1,13 @@
-//! Governance as a destination: the open session's rules in force, layer by
-//! layer (the user's settings file, then the project's), and the governor's
-//! recent decisions for it, read from the applied instance's governor
-//! (core's `session_governance` reduces both). Listed in the sidebar while
-//! the instance admits the extension; one it does not admit is listed
-//! disabled with its reason by [`super::sidebar`]; absent while nothing has
-//! said. The page is the governance detail, drawn in the working pane
-//! (`work::view`), with a decision opened alone over it.
+//! Governance as a destination: the open session's rules in force,
+//!
+//! layer by layer (the user's settings file, then the project's), and the
+//! governor's recent decisions for it, read from the applied instance's
+//! governor (core's `session_governance` reduces both).
+//!
+//! Listed in the sidebar while the instance admits the extension; one it does
+//! not admit is listed disabled with its reason by [`super::sidebar`]; absent
+//! while nothing has said. The page is the governance detail, drawn in the
+//! working pane (`work::view`), with a decision opened alone over it.
 
 use std::collections::HashSet;
 use std::path::PathBuf;
@@ -105,6 +107,10 @@ impl GovernanceState {
         self.failed = None;
     }
 
+    #[expect(
+        clippy::needless_pass_by_value,
+        reason = "a callback signature takes it by value"
+    )]
     pub(in super::super) fn settle(
         &mut self,
         session: Option<SessionId>,
@@ -211,7 +217,7 @@ impl GovernanceState {
     }
 }
 
-pub(crate) fn admission(app: &LiveApp) -> DestinationAdmission {
+pub fn admission(app: &LiveApp) -> DestinationAdmission {
     app.admissions
         .model()
         .entries
@@ -248,7 +254,7 @@ pub fn entry(app: &LiveApp) -> Option<Destination> {
     })
 }
 
-pub(crate) fn line(app: &LiveApp) -> LiveLine {
+pub fn line(app: &LiveApp) -> LiveLine {
     let active = app.active_instance();
     let scope = app.project.as_deref().map_or_else(
         || NO_PROJECT.to_owned(),

@@ -100,7 +100,7 @@ fn a_proposal_still_open_raises_nothing() {
     read(&mut app, vec![detail(P1, "open")]);
     assert_eq!(cards(&app), 1);
     assert!(!reloads(&app.take_effects()));
-    assert!(toasts(&app).is_empty());
+    assert_eq!(toasts(&app).len(), 0);
 }
 
 #[test]

@@ -7,17 +7,12 @@
 //! description is what an operator reads in the CLI listing, so an empty one
 //! is a job nobody can identify.
 
-use std::sync::Arc;
-
 use systemprompt::traits::Job;
-
-fn extension_jobs() -> Vec<Arc<dyn Job>> {
-    template_test_common::composition::member_jobs("web")
-}
+use template_test_common::composition::member_jobs;
 
 #[test]
 fn every_job_carries_the_crates_selection_tag() {
-    for job in extension_jobs() {
+    for job in member_jobs("web") {
         assert!(
             job.tags().contains(&"web-extension"),
             "job {} is not tagged into this crate's job set: {:?}",
@@ -29,7 +24,7 @@ fn every_job_carries_the_crates_selection_tag() {
 
 #[test]
 fn every_job_describes_itself_for_the_cli_listing() {
-    for job in extension_jobs() {
+    for job in member_jobs("web") {
         let description = job.description();
         assert!(
             !description.trim().is_empty(),
@@ -46,7 +41,7 @@ fn every_job_describes_itself_for_the_cli_listing() {
 
 #[test]
 fn no_two_jobs_share_a_description() {
-    let mut seen: Vec<(&str, &str)> = extension_jobs()
+    let mut seen: Vec<(&str, &str)> = member_jobs("web")
         .iter()
         .map(|j| (j.description(), j.name()))
         .collect();
@@ -63,7 +58,7 @@ fn no_two_jobs_share_a_description() {
 
 #[test]
 fn the_publish_pipeline_names_the_stages_it_runs() {
-    let jobs = extension_jobs();
+    let jobs = member_jobs("web");
     let pipeline = jobs
         .iter()
         .find(|j| j.name() == "publish_pipeline")

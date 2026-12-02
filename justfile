@@ -117,22 +117,19 @@ check *FLAGS: _image-flavour
 
 # Clippy (Windows) - always uses offline mode
 [windows]
-clippy *FLAGS: _image-flavour lint-no-synthesis lint-no-untyped-admin lint-gates
+clippy *FLAGS: _image-flavour
     $env:SQLX_OFFLINE="true"; $env:CARGO_TARGET_DIR="{{FLAVOUR_TARGET}}"; cargo clippy -p systemprompt-template --no-default-features --features "$(python3 scripts/flavour.py features {{FLAVOUR}})" {{FLAGS}} -- -D warnings
 
-# Clippy (Unix) - single-flight, same coordinator as `just build`
+# Clippy over every workspace in scripts/workspaces.txt (Unix) - single-flight,
+# same coordinator as `just build`. Each workspace runs even after one fails.
 [unix]
-clippy *FLAGS:
-    @scripts/build-coordinator.sh run clippy "{{FLAGS}}" -- {{just_executable()}} _clippy-uncoordinated {{FLAGS}}
+clippy:
+    @scripts/build-coordinator.sh run clippy "" -- {{just_executable()}} _clippy-uncoordinated
 
 # The real clippy. Call `just clippy` instead - this one skips coordination.
 [unix]
-_clippy-uncoordinated *FLAGS: _image-flavour lint-no-synthesis lint-no-untyped-admin lint-gates
-    #!/usr/bin/env bash
-    set -euo pipefail
-    export CC="${CC:-clang}"
-    export CXX="${CXX:-clang++}"
-    SQLX_OFFLINE=true CARGO_TARGET_DIR="{{FLAVOUR_TARGET}}" cargo clippy -p systemprompt-template --all-targets --locked --no-default-features --features "$(python3 scripts/flavour.py features {{FLAVOUR}})" {{FLAGS}} -- -D warnings
+_clippy-uncoordinated: _image-flavour
+    bash scripts/workspace.sh clippy
 
 # Unit tests: extensions/web/admin (main workspace) + the tests/ workspace.
 # If sqlx offline errors appear, run `just prepare` first to refresh .sqlx.
@@ -166,20 +163,8 @@ test-integration:
 _test-integration-uncoordinated:
     #!/usr/bin/env bash
     set -euo pipefail
-    if [ -z "${SYSTEMPROMPT_TEST_DATABASE_URL:-}" ] && [ -f .systemprompt/profiles/{{FLAVOUR}}/secrets.json ]; then
-        SYSTEMPROMPT_TEST_DATABASE_URL=$(python3 -c "
-    import json, urllib.parse as up
-    u = up.urlsplit(json.load(open('.systemprompt/profiles/{{FLAVOUR}}/secrets.json'))['database_url'])
-    print(up.urlunsplit((u.scheme, u.netloc, '/postgres', '', '')))")
-        export SYSTEMPROMPT_TEST_DATABASE_URL
-    fi
-    # Why: falling through with no URL hands the suites a reason to skip, and a
-    # skipped DB tier reports the same green as one that ran every assertion.
-    if [ -z "${SYSTEMPROMPT_TEST_DATABASE_URL:-}" ]; then
-        echo "No test database. Set SYSTEMPROMPT_TEST_DATABASE_URL, or run \`just setup {{FLAVOUR}}\`" >&2
-        echo "so .systemprompt/profiles/{{FLAVOUR}}/secrets.json carries a database_url." >&2
-        exit 1
-    fi
+    SYSTEMPROMPT_TEST_DATABASE_URL="$(bash scripts/test-db-url.sh)"
+    export SYSTEMPROMPT_TEST_DATABASE_URL
     cargo nextest run --locked --no-fail-fast --manifest-path tests/Cargo.toml --workspace -E 'package(mcp-integration-tests) | package(web-integration-tests) | package(admin-db-core-tests) | package(admin-db-config-tests) | package(gateway-integration-tests) | package(schema-upgrade-tests)'
 
 # HTTP contract suite: drives every admin route under three principals and
@@ -193,21 +178,8 @@ test-contract *ARGS:
 _test-contract-uncoordinated *ARGS:
     #!/usr/bin/env bash
     set -euo pipefail
-    if [ -z "${SYSTEMPROMPT_TEST_DATABASE_URL:-}" ] && [ -f .systemprompt/profiles/{{FLAVOUR}}/secrets.json ]; then
-        SYSTEMPROMPT_TEST_DATABASE_URL=$(python3 -c "
-    import json, urllib.parse as up
-    u = up.urlsplit(json.load(open('.systemprompt/profiles/{{FLAVOUR}}/secrets.json'))['database_url'])
-    print(up.urlunsplit((u.scheme, u.netloc, '/postgres', '', '')))")
-        export SYSTEMPROMPT_TEST_DATABASE_URL
-    fi
-    if [ -z "${SYSTEMPROMPT_TEST_DATABASE_URL:-}" ]; then
-        echo "No test database. Set SYSTEMPROMPT_TEST_DATABASE_URL, or run \`just setup {{FLAVOUR}}\`" >&2
-        echo "so .systemprompt/profiles/{{FLAVOUR}}/secrets.json carries a database_url." >&2
-        exit 1
-    fi
-    # Why: the contract suite self-skips when no database is reachable; this
-    # turns that skip into a failure, so a missing database never reads as a pass.
-    export SYSTEMPROMPT_REQUIRE_DB=1
+    SYSTEMPROMPT_TEST_DATABASE_URL="$(bash scripts/test-db-url.sh)"
+    export SYSTEMPROMPT_TEST_DATABASE_URL
     cargo nextest run --locked --no-fail-fast --manifest-path tests/Cargo.toml --workspace -E 'package(admin-contract-tests)' "$@"
 
 # All tests. Every tier runs even after one fails: as `just` dependencies they
@@ -224,9 +196,11 @@ test:
 
 # Reject tests that return early on a missing prerequisite without saying so
 lint-silent-skips:
-    ./scripts/lint-silent-skips.sh tests
+    bash scripts/lint-silent-skips.sh
 
-# Source gates ported from systemprompt-core (scripts/*.sh)
+# Every source gate: the template's own (scripts/*.sh, the gates array below)
+# and core's, run from the sibling checkout over this tree
+# (scripts/core-gates.txt through scripts/lib/core-gate.sh).
 lint-gates:
     @scripts/build-coordinator.sh run lint-gates "" -- {{just_executable()}} _lint-gates-uncoordinated
 
@@ -236,32 +210,28 @@ _lint-gates-uncoordinated:
     #!/usr/bin/env bash
     set -uo pipefail
     gates=(
-        check-discarded-results.sh
-        check-fail-open.sh
+        lint-table-ownership.sh
+        check-handler-pool.sh
+        check-library-bans.sh
+        check-lint-tables.sh
+        check-exemption-ratchet.sh
+        check-principals.sh
+        check-dead-pub.sh
         lint-schema.sh
-        lint-extensions.sh
         check-migration-numbers.sh
         lint-layers.sh
-        lint-repo-construction.sh
-        check-json-value.sh
-        check-sqlx.sh
         check-http-errors.sh
-        check-test-value.sh
         lint-silent-skips.sh
         lint-raw-ids.sh
         check-glob-reexports.sh
         check-comments.sh
-        lint-inline-comments.sh
         check-duplicate-types.sh
         check-field-copy-from.sh
         check-repository-naming.sh
         check-admin-template-links.sh
         check-admin-template-assets.sh
-        # admin-css-classes + frontend-standards now run as cargo tests in
-        # tests/unit/web/src/ (admin_css_classes.rs, frontend_standards.rs).
         check-spec-shape.sh
         check-template-fields.sh
-        check-dead-repository-code.sh
         check-file-headers.sh
         check-file-size.sh
         lint-repo-hygiene.sh
@@ -291,12 +261,17 @@ _lint-gates-uncoordinated:
         check-docs-version.sh
         check-schema-baseline.sh
     )
+    mapfile -t core_gates < <(bash scripts/lib/core-gate.sh --list)
     logdir=$(mktemp -d)
     trap 'rm -rf "$logdir"' EXIT
     pids=()
     for gate in "${gates[@]}"; do
         bash "scripts/$gate" >"$logdir/$gate.log" 2>&1 &
         pids+=("$!:$gate")
+    done
+    for gate in "${core_gates[@]}"; do
+        bash scripts/lib/core-gate.sh "$gate" >"$logdir/core:$gate.log" 2>&1 &
+        pids+=("$!:core:$gate")
     done
     failed=()
     for entry in "${pids[@]}"; do
@@ -314,7 +289,7 @@ _lint-gates-uncoordinated:
         echo "lint gates failed: ${failed[*]}"
         exit 1
     fi
-    echo "all ${#gates[@]} lint gates passed"
+    echo "all $(( ${#gates[@]} + ${#core_gates[@]} )) lint gates passed"
 
 # The whole gate, in one command — exactly what .github/workflows/gates.yml
 # runs on every push to next and on ordinary PRs (the static, lint and test
@@ -343,9 +318,7 @@ preflight-static:
     failed=()
     check() { echo "==> $1"; shift; "$@" || failed+=("$*"); }
     version="$(sed -n 's/^version = "\([0-9.]*\)"/\1/p' Cargo.toml | head -1)"
-    check "fmt (root)" cargo fmt --all -- --check
-    check "fmt (tests)" cargo fmt --manifest-path tests/Cargo.toml --all -- --check
-    check "fmt (mobile)" cargo fmt --manifest-path extensions/mobile/core/Cargo.toml --all -- --check
+    check "fmt (every workspace)" bash scripts/workspace.sh fmt-check
     check "sqlx cache" bash scripts/check-sqlx-cache.sh
     check "release version pins" bash scripts/sync-release-version.sh "$version" --check
     check "core version pins" bash scripts/sync-core-version.sh --check
@@ -353,17 +326,15 @@ preflight-static:
     check "release proof self-test" bash tests/scripts/release-proof.sh
     check "release merge self-test" bash tests/scripts/release-merge.sh
     check "release helper self-test" bash tests/scripts/release-helper.sh
-    check "colour literals self-test" bash scripts/check-colour-literals.sh --self-test
-    check "raw metrics self-test" bash scripts/check-raw-metrics.sh --self-test
-    check "motion tokens self-test" bash scripts/check-motion-tokens.sh --self-test
-    check "console routes self-test" bash scripts/check-console-routes.sh --self-test
-    check "themegen self-test" bash scripts/check-themegen.sh --self-test
-    check "theme digest self-test" bash scripts/check-theme-digest.sh --self-test
-    check "toolkit closure self-test" bash scripts/check-toolkit-closure.sh --self-test
+    for gate in core-gate lint-table-ownership check-handler-pool check-library-bans check-lint-tables \
+        check-exemption-ratchet check-principals check-dead-pub check-duplicate-types lint-silent-skips \
+        lint-repo-hygiene check-colour-literals check-raw-metrics check-motion-tokens check-console-routes \
+        check-themegen check-theme-digest check-toolkit-closure check-ui-budgets check-intent-coverage check-ui-strings; do
+        script="scripts/$gate.sh"
+        [ "$gate" = core-gate ] && script=scripts/lib/core-gate.sh
+        check "$gate self-test" bash "$script" --self-test
+    done
     check "mobile parity self-test" python3 scripts/mobile/parity.py --self-test
-    check "ui budgets self-test" bash scripts/check-ui-budgets.sh --self-test
-    check "intent coverage self-test" bash scripts/check-intent-coverage.sh --self-test
-    check "ui strings self-test" bash scripts/check-ui-strings.sh --self-test
     check "deploy config" python3 scripts/check-deploy-config.py
     check "docker entrypoint" sh -n docker/entrypoint.sh
     check "source gates" {{just_executable()}} _lint-gates-uncoordinated
@@ -384,19 +355,13 @@ preflight-lint:
 # Weekly deep pass: preflight plus the network-touching supply-chain gates.
 preflight-full: preflight deny audit machete hack
 
-# Rustdoc with warnings denied (root workspace; the tests/ workspace is not yet
-# held to it).
+# Rustdoc with warnings denied over every workspace in scripts/workspaces.txt.
 # Single-flight coordinated.
 doc-check:
     @scripts/build-coordinator.sh run doc-check "" -- {{just_executable()}} _doc-check-uncoordinated
 
 _doc-check-uncoordinated:
-    #!/usr/bin/env bash
-    set -euo pipefail
-    features="$(python3 scripts/flavour.py features "${FLAVOUR:-full}")"
-    export SQLX_OFFLINE=true RUSTDOCFLAGS="-D warnings"
-    cargo doc --workspace --exclude systemprompt-template --no-deps --locked
-    cargo doc -p systemprompt-template --no-default-features --features "$features" --no-deps --locked
+    bash scripts/workspace.sh doc
 
 # Both workspaces must build on the declared minimum supported Rust version,
 # and must declare the same one. The number is read from the manifests, never
@@ -551,10 +516,6 @@ validate:
 check-headers:
     bash scripts/check-file-headers.sh
 
-# Observational Rust-standards audit — appends to ISSUE.md, never blocks
-audit-standards:
-    bash scripts/audit-rust-standards.sh
-
 # 300-line ceiling on extension sources (same script CI runs)
 file-size:
     bash scripts/check-file-size.sh
@@ -564,84 +525,21 @@ file-size:
 lint-repo-hygiene:
     bash scripts/lint-repo-hygiene.sh
 
-# Every Cargo workspace the supply-chain recipes scan. `tests/`, the phone
-# apps' binding library (`extensions/mobile/core`), the desktop app's brand
-# crate (`extensions/harness`) and its tests (`extensions/harness/tests`)
-# are excluded from the root workspace, so a bare root-level scan silently
-# skips their lockfiles.
-workspaces := ". tests extensions/mobile/core extensions/harness extensions/harness/tests"
-
-# Detect unused dependencies across every workspace
+# Supply chain over every workspace in scripts/workspaces.txt: unused
+# dependencies, cargo-deny (licenses, bans, advisories; the root deny.toml) and
+# cargo-audit.
 machete:
-    #!/usr/bin/env bash
-    set -euo pipefail
-    for w in {{ workspaces }}; do
-        echo "==> cargo machete: $w"
-        (cd "$w" && cargo machete)
-    done
+    bash scripts/workspace.sh machete
 
-# Supply-chain gates across every workspace: cargo-deny (licenses/bans/
-# advisories, root deny.toml discovered via --manifest-path) and cargo-audit
 deny:
-    #!/usr/bin/env bash
-    set -euo pipefail
-    for w in {{ workspaces }}; do
-        echo "==> cargo deny: $w"
-        cargo deny --manifest-path "${w%/}/Cargo.toml" check
-    done
-
-check-bans:
-    cargo deny check bans
+    bash scripts/workspace.sh deny
 
 audit:
-    #!/usr/bin/env bash
-    set -euo pipefail
-    for w in {{ workspaces }}; do
-        echo "==> cargo audit: $w"
-        cargo audit --file "${w%/}/Cargo.lock"
-    done
+    bash scripts/workspace.sh audit
 
 # Build every feature powerset (catches feature-flag drift); weekly tier only
 hack:
     cargo hack --workspace --feature-powerset --depth 2 check
-
-# Structural guard: `UserId::admin()` is banned outside sanctioned call sites.
-# The allowlist is empty by design — this repo has no sanctioned site; adding
-# one requires justification in review.
-lint-no-untyped-admin:
-    #!/usr/bin/env bash
-    set -euo pipefail
-    hits=$(grep -rn 'UserId::admin()' extensions/ src/ --include='*.rs' 2>/dev/null \
-        | grep -v '/tests/' \
-        || true)
-    if [ -n "$hits" ]; then
-        echo "lint-no-untyped-admin: untyped UserId::admin() outside the sanctioned call sites:"
-        echo "$hits"
-        exit 1
-    fi
-
-# Structural guard: no string-literal `UserId::new("...")` in extension code.
-# String literals are how principal synthesis sneaks in — every legitimate
-# UserId::new call takes a validated identifier as a variable, never a literal.
-# Allowlisted: test code (regression tests intentionally construct ids) and
-# any future bootstrap/provisioning module.
-lint-no-synthesis:
-    #!/usr/bin/env bash
-    set -euo pipefail
-    hits=$(grep -rEn 'UserId::new\("' extensions/ \
-        --include='*.rs' \
-        --exclude-dir=tests \
-        --exclude-dir=bootstrap \
-        || true)
-    if [ -n "$hits" ]; then
-        echo "error: forbidden synthesized principal — UserId::new with string literal"
-        echo "$hits"
-        echo
-        echo "UserId::new must take a validated identifier (from cookie, query,"
-        echo "JWT claim, or DB row), never a hard-coded literal. If this is"
-        echo "legitimate bootstrap code, move it to extensions/**/bootstrap/."
-        exit 1
-    fi
 
 # Prepare SQLx offline query cache (requires running database)
 prepare:

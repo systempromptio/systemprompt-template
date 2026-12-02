@@ -1,7 +1,9 @@
-//! A transient notification on the overlay surface, and the region toasts
-//! stack in. Which toasts show and for how long is the caller's. Its status
-//! dot is the tone's status mark, its action a secondary button; a toast
-//! fades in and out in place.
+//! A transient notification on the overlay surface, and the region toasts stack
+//! in.
+//!
+//! Which toasts show and for how long is the caller's. Its status dot is the
+//! tone's status mark, its action a secondary button; a toast fades in and out
+//! in place.
 
 mod queue;
 
@@ -21,6 +23,10 @@ const MEASURE: f32 = 23.0;
 
 /// One notification: a tone mark, a title, an optional description, an
 /// optional action and an optional close button.
+#[expect(
+    missing_debug_implementations,
+    reason = "Rune elements and callbacks have no Debug"
+)]
 pub struct Toast {
     key: String,
     tone: Tone,
@@ -65,6 +71,10 @@ impl Toast {
         self
     }
 
+    #[expect(
+        clippy::too_many_lines,
+        reason = "one element tree or match, read top to bottom"
+    )]
     pub fn build(self, t: &Tokens) -> El {
         let k = &t.kit;
         let s = &t.layout.space;
@@ -146,6 +156,10 @@ impl Toast {
 }
 
 /// The stack toasts live in, named for assistive technology by the caller.
+#[expect(
+    missing_debug_implementations,
+    reason = "Rune elements and callbacks have no Debug"
+)]
 pub struct ToastRegion {
     label: String,
     toasts: Vec<El>,

@@ -66,10 +66,11 @@ pub struct Panels {
     pub pane: bool,
 }
 
-/// What the menus read of the window: its history, its sides, whether
-/// anyone is signed in, the open tab (Close tab acts on
-/// it) and the destinations listed (Go lists them, Settings goes where the
-/// platform keeps it).
+/// What the menus read of the window:
+///
+/// its history, its sides, whether anyone is signed in, the open tab (Close tab
+/// acts on it) and the destinations listed (Go lists them, Settings goes where
+/// the platform keeps it).
 #[derive(Debug, Clone, Copy)]
 pub struct MenuBarState<'a> {
     pub history: History,
@@ -162,14 +163,10 @@ impl MenuBarModel {
     }
 }
 
-// Why: OpenCode's desktop menu, less what this app has no command for
-// (restart, documentation, support and feedback). On a Mac the application
-// menu holds About, Check for updates and Settings, and the system's own
-// Quit; elsewhere Settings and Quit are File's, and Check for updates and
-// About are Help's. The Edit
-// menu is left out: the Mac's standard one is the system's, and Rune gives a
-// host no edit command to send to the focused field elsewhere. Minimise and
-// Maximise are the system's too.
+// Why: on a Mac the application menu holds About, Check for updates and
+// Settings beside the system's own Quit, Edit, Minimise and Maximise; Rune
+// gives a host no edit command to send to a focused field elsewhere, so no
+// platform gets an Edit menu from here.
 fn rows(menu: MenuId, mac: bool) -> Vec<MenuRow> {
     use MenuRow::{Cmd, Destinations, Sep, Settings};
     match menu {
@@ -185,13 +182,13 @@ fn rows(menu: MenuId, mac: bool) -> Vec<MenuRow> {
         MenuId::File if mac => vec![
             Cmd("NewSession", words::NEW_SESSION),
             Sep,
-            Cmd("CloseTab", words::CLOSE_TAB),
+            Cmd("CloseSession", words::CLOSE_TAB),
         ],
         MenuId::File => vec![
             Cmd("NewSession", words::NEW_SESSION),
             Settings,
             Sep,
-            Cmd("CloseTab", words::CLOSE_TAB),
+            Cmd("CloseSession", words::CLOSE_TAB),
             Sep,
             Cmd("Quit", words::QUIT),
         ],
@@ -221,10 +218,10 @@ fn rows(menu: MenuId, mac: bool) -> Vec<MenuRow> {
             Destinations,
         ],
         MenuId::Window => vec![
-            Cmd("NextTab", words::NEXT_TAB),
-            Cmd("PreviousTab", words::PREVIOUS_TAB),
+            Cmd("NextOpenSession", words::NEXT_TAB),
+            Cmd("PrevOpenSession", words::PREVIOUS_TAB),
             Sep,
-            Cmd("ReopenClosedTab", words::REOPEN_CLOSED_TAB),
+            Cmd("ReopenClosedSession", words::REOPEN_CLOSED_TAB),
         ],
         MenuId::Help if mac => Vec::new(),
         MenuId::Help => vec![
@@ -236,9 +233,6 @@ fn rows(menu: MenuId, mac: bool) -> Vec<MenuRow> {
     }
 }
 
-/// The menu bar for `platform`: every menu with at least one item, each
-/// item resolved against `state`, and an item whose control the host
-/// does not wire (`offers`) left out with its chord.
 #[must_use]
 pub fn menu_bar_model(
     state: &MenuBarState<'_>,

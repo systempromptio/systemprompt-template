@@ -24,7 +24,7 @@ use crate::look;
 
 /// Where a row sits in its run of consecutive tool calls.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct Run {
+pub(crate) struct Run {
     pub first: bool,
     pub last: bool,
 }
@@ -113,7 +113,16 @@ fn tag(t: &Tokens, size: SizeClass, tone: Tone, words: &'static str) -> El {
         )
 }
 
-pub fn tool<S: 'static>(ctx: &Ctx<'_, S>, call: &ToolRow, run: Run, rule: Option<&str>) -> El {
+#[expect(
+    clippy::too_many_lines,
+    reason = "one element tree or match, read top to bottom"
+)]
+pub(crate) fn tool<S: 'static>(
+    ctx: &Ctx<'_, S>,
+    call: &ToolRow,
+    run: Run,
+    rule: Option<&str>,
+) -> El {
     let Ctx {
         t,
         key,

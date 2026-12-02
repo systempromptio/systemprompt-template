@@ -88,9 +88,8 @@ fn ready_lists_every_model_in_a_dialog() {
 
 #[test]
 fn the_recent_come_first_and_a_query_ranks_and_marks() {
-    let items = match ready() {
-        PickerList::Ready(items) => items,
-        _ => unreachable!(),
+    let PickerList::Ready(items) = ready() else {
+        unreachable!()
     };
     let lines = ranked(&items, "");
     assert_eq!(lines[0], Ranked::Header("Recent".to_owned()));

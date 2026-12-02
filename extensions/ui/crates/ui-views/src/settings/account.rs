@@ -64,7 +64,7 @@ pub(super) fn account<S: 'static>(
             ButtonProps::new("switch-instance", strings::SWITCH)
                 .kind(ButtonKind::Secondary)
                 .view(t, move |st: &mut S| {
-                    send(st, SettingsIntent::SwitchInstance)
+                    send(st, SettingsIntent::SwitchInstance);
                 })
                 .min_h(touch_height(t, size)),
         )
@@ -113,7 +113,7 @@ fn model_row<S: 'static>(
         })
         .a11y_hidden();
     let item = row()
-        .key(key.clone())
+        .key(key)
         .role("radio")
         .label(strings::model(&m.name, &m.provider))
         .checked(selected)

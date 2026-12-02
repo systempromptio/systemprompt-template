@@ -36,7 +36,7 @@ fn card(t: &Tokens, tone: Option<Tone>) -> El {
     page(t, card.build(t))
 }
 
-pub const STORIES: &[Story] = &[
+pub(super) const STORIES: &[Story] = &[
     story!(
         "section-header/default",
         "Section header",

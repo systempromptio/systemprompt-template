@@ -1,0 +1,7 @@
+# Temporary: the violations present when this gate landed (standards pass,
+# 2026-12). Fix one and delete its line; a line no hit uses fails the gate.
+src/reports/platform.rs
+src/reports/shape.rs
+src/typed/conversation_audit.rs
+src/typed/mod.rs
+src/typed/request_log.rs

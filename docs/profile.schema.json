@@ -221,6 +221,19 @@
           "daily_token_budget": null
         }
       }
+    },
+    "remote": {
+      "$ref": "#/$defs/RemoteProfile",
+      "default": {
+        "enabled": false,
+        "cgroup_parent": null
+      }
+    },
+    "device_sessions": {
+      "$ref": "#/$defs/DeviceSessionsProfile",
+      "default": {
+        "admit": false
+      }
     }
   },
   "additionalProperties": false,
@@ -894,7 +907,7 @@
       "additionalProperties": false
     },
     "ApiKeyPolicyConfig": {
-      "description": "Issuance policy for personal access tokens (`security.api_keys`).\n\nWith `max_lifetime_days` set, every issuance path bounds the key: an\nomitted expiry becomes the maximum and a longer one is refused. Unset\nleaves keys without a lifetime ceiling.",
+      "description": "Issuance policy for personal access tokens (`security.api_keys`).\n\nWith `max_lifetime_days` set, every issuance path bounds the key: an\nomitted expiry becomes the maximum and a longer one is refused. Unset\nleaves keys without a lifetime ceiling.\n\n`issuable_purposes` lists the caller purposes an administrator may bind\nto a service account's key, as patterns (`farm:*`, `workflow:*:write`).\nEmpty, the default, lets an administrator bind none.",
       "type": "object",
       "properties": {
         "max_lifetime_days": {
@@ -904,6 +917,12 @@
           ],
           "format": "uint32",
           "minimum": 0
+        },
+        "issuable_purposes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
         }
       },
       "additionalProperties": false
@@ -2596,6 +2615,35 @@
           "format": "uint64",
           "minimum": 0,
           "default": null
+        }
+      },
+      "additionalProperties": false
+    },
+    "RemoteProfile": {
+      "description": "The `remote:` profile block; absent means `Remote` is off.",
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "default": false
+        },
+        "cgroup_parent": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null
+        }
+      },
+      "additionalProperties": false
+    },
+    "DeviceSessionsProfile": {
+      "description": "The `device_sessions:` profile block; absent means publishing is off.",
+      "type": "object",
+      "properties": {
+        "admit": {
+          "type": "boolean",
+          "default": false
         }
       },
       "additionalProperties": false

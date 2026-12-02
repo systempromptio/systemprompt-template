@@ -2,6 +2,7 @@
 //! a data table, a list, a chart or a form, mapped from the pane's model.
 
 use std::rc::Rc;
+use systemprompt_identifiers::ArtifactId;
 
 use systemprompt_ui_components::chart::{self, Chart, ChartPoint, ChartSeries};
 use systemprompt_ui_components::data_list::{DataItem, DataList};
@@ -90,7 +91,7 @@ fn events<S: 'static>(view: &ArtifactView, host: ArtifactHost<S>) -> FormEvents<
         access: draft,
         submit: Rc::new(move |state: &mut S, values: Vec<(String, FieldValue)>| {
             let submission = FormSubmission {
-                artifact_id: id.clone(),
+                artifact_id: ArtifactId::new(id.clone()),
                 version,
                 values: values
                     .into_iter()
@@ -102,17 +103,7 @@ fn events<S: 'static>(view: &ArtifactView, host: ArtifactHost<S>) -> FormEvents<
             };
             send(state, ArtifactIntent::Submit(submission));
         }),
-        change: Some(Rc::new(
-            move |state: &mut S, key: &str, value: FieldValue| {
-                send(
-                    state,
-                    ArtifactIntent::EditField {
-                        key: key.to_owned(),
-                        value: cell(value),
-                    },
-                );
-            },
-        )),
+        change: None,
     }
 }
 

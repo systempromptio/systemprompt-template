@@ -7,8 +7,8 @@ mod document;
 mod preferences;
 mod push;
 
-pub use document::document;
-pub use preferences::{preferences, setting};
+pub(super) use document::document;
+pub(super) use preferences::{preferences, setting};
 
 use systemprompt_ui_components::avatar::Avatar;
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps};
@@ -54,7 +54,7 @@ fn note_row(c: &Ctx<'_>, item: &InboxRow, marking: bool) -> El {
         .build(c.t)
 }
 
-pub fn inbox(c: &Ctx<'_>, s: &PhoneState) -> El {
+pub(super) fn inbox(c: &Ctx<'_>, s: &PhoneState) -> El {
     let model = &s.inbox;
     let rows = model
         .rows
@@ -82,7 +82,7 @@ pub fn inbox(c: &Ctx<'_>, s: &PhoneState) -> El {
     grouped_page(c, s, "inbox-list", "Inbox", children)
 }
 
-pub fn documents(c: &Ctx<'_>, s: &PhoneState) -> El {
+pub(super) fn documents(c: &Ctx<'_>, s: &PhoneState) -> El {
     let model = &s.documents;
     let rows = model
         .rows

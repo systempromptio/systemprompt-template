@@ -1,8 +1,11 @@
-//! The extensions' background services, each run as an owned task only
-//! while the instance's enablement admits its extension: started when it is
-//! admitted, cancelled when the enablement withdraws it, started again when
-//! it is admitted again. One that ends on its own waits for the enablement
-//! to change, so a service that cannot run does not spin.
+//! The extensions' background services, each run as an owned task only while
+//! the instance's enablement admits its extension:
+//!
+//! started when it is admitted, cancelled when the enablement withdraws it,
+//! started again when it is admitted again.
+//!
+//! One that ends on its own waits for the enablement to change, so a service
+//! that cannot run does not spin.
 
 use std::sync::Arc;
 

@@ -1,8 +1,8 @@
-//! Opening the live window: the runtime and the services first, then the
-//! window at the size and state it was left in and the feeds that keep it
-//! current. The caller runs the app (through the platform layer) and then
-//! stops the services with [`Stopper::stop`]; the window saves itself as it
-//! closes.
+//! Opening the live window: the runtime and the services first, then the window
+//! at the size and state it was left in and the feeds that keep it current.
+//!
+//! The caller runs the app (through the platform layer) and then stops the
+//! services with [`Stopper::stop`]; the window saves itself as it closes.
 
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
@@ -27,7 +27,7 @@ const RUNTIME_DRAIN: Duration = Duration::from_secs(2);
 #[error("the async runtime did not start: {0}")]
 pub struct RuntimeStartError(#[from] std::io::Error);
 
-pub(super) fn start_runtime(thread_name: &str) -> Result<Runtime, RuntimeStartError> {
+pub fn start_runtime(thread_name: &str) -> Result<Runtime, RuntimeStartError> {
     Ok(tokio::runtime::Builder::new_multi_thread()
         .enable_all()
         .thread_name(thread_name)
@@ -131,7 +131,7 @@ pub fn launch_request(scheme: &str, rune: Vec<String>) -> (LaunchRequest, Vec<St
         } else if request.directory.is_none()
             && !after_flag
             && !argument.starts_with('-')
-            && std::path::Path::new(&argument).is_dir()
+            && Path::new(&argument).is_dir()
         {
             request.directory = Some(argument.into());
         } else {
@@ -156,6 +156,10 @@ pub fn first_project(
 }
 
 /// What stops the services once the window has gone.
+#[expect(
+    missing_debug_implementations,
+    reason = "Rune elements and callbacks have no Debug"
+)]
 pub struct Stopper {
     runtime: Runtime,
     link: &'static ServiceLink,
@@ -168,15 +172,14 @@ impl Stopper {
     }
 }
 
-// Why: the TLS provider must be
-// installed first (the platform layer's `before_window` does). The
-// launch's directory (or the one its links name) is the project it opens
-// on; the links themselves reach the window through Rune's open-URL hook,
-// which takes them from the launch arguments, from a later launch the
-// single instance hands over, and from the system on macOS, so they are
-// not acted on twice here. `data_root` replaces the brand's data root for
-// a copy that keeps its files apart (`--data-root`); `inactive` opens the
-// window without focus (`--drive`).
+// Why: core's reqwest needs the TLS provider installed first (the platform
+// layer's `before_window` does). Rune's open-URL hook delivers the launch
+// links from the arguments, a later launch and macOS itself, so they are not
+// acted on here.
+#[expect(
+    clippy::map_err_ignore,
+    reason = "OnceLock::set hands back the rejected value, not a cause"
+)]
 pub fn open(
     theme: &'static UiTheme,
     rune: Vec<String>,

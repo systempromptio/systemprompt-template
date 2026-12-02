@@ -1,0 +1,7 @@
+# Temporary: the violations present when this gate landed (standards pass,
+# 2026-12). Fix one and delete its line; a line no hit uses fails the gate.
+src/content_api.rs
+src/conversation_judge.rs
+src/jobs_context.rs
+src/jobs_db.rs
+src/jobs_usage.rs

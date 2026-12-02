@@ -1,8 +1,10 @@
-//! A subject's expectation: the nodes a reader must find, with role, label
-//! and the states that matter, the Tab order and the hand-written rules.
+//! A subject's expectation: the nodes a reader must find, with role, label and
+//! the states that matter, the Tab order and the hand-written rules.
+//!
 //! Stored as `<dir>/<id>.expect.json`; the gallery's `<id>` is
 //! `<component>/<state>`, the desktop host's `<group>/<state>`.
 
+use crate::error::RuleViolation;
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -72,10 +74,12 @@ impl Flag {
     }
 }
 
-/// One node a reader must find, by its key or, where Rune repeats a key,
-/// by its keyed ancestors joined with `/`. `outside_tree` marks a node
-/// Rune keeps out of the accessibility tree (a static separator), found in
-/// its element list instead; every other node must be in the tree.
+/// One node a reader must find, by its key or, where Rune repeats a key, by its
+/// keyed ancestors joined with `/`.
+///
+/// `outside_tree` marks a node Rune keeps out of the accessibility tree (a
+/// static separator), found in its element list instead; every other node must
+/// be in the tree.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct NodeExpect {
@@ -89,11 +93,12 @@ pub struct NodeExpect {
     pub outside_tree: bool,
 }
 
-/// What one subject must show to a reader in every cell of the matrix, and
-/// the rules its parts and focus must keep. The rules are written by hand and
-/// an update keeps them; the native rules (`native`) hold for every subject
-/// and are checked last, unlisted. The JSON key `story` holds the subject's id,
-/// a gallery story or a desktop state.
+/// What one subject must show to a reader in every cell of the matrix, and the
+/// rules its parts and focus must keep.
+///
+/// The rules are written by hand and an update keeps them; the native rules
+/// (`native`) hold for every subject and are checked last, unlisted. The JSON
+/// key `story` holds the subject's id, a gallery story or a desktop state.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Expectation {
@@ -109,6 +114,10 @@ pub struct Expectation {
 /// What an expectation is written about: the id, the key of the element it
 /// is about, whose every tracked state it pins, and what it shows.
 #[derive(Debug, Clone, Copy)]
+#[expect(
+    clippy::struct_field_names,
+    reason = "the subject field is the element the state is about"
+)]
 pub struct Subject<'a> {
     pub id: &'a str,
     pub subject: &'a str,
@@ -225,47 +234,50 @@ impl Expectation {
 
     // Why: the first failing assertion is the one reported; the rest of the
     // subject usually fails for the same reason.
-    pub fn check(&self, got: &Capture) -> Result<(), String> {
+    pub fn check(&self, got: &Capture) -> Result<(), RuleViolation> {
         for want in &self.nodes {
-            let (node, in_tree) =
-                find(got, &want.key).ok_or_else(|| format!("node {:?} is missing", want.key))?;
+            let (node, in_tree) = find(got, &want.key)
+                .ok_or_else(|| RuleViolation::new(format!("node {:?} is missing", want.key)))?;
             if in_tree == want.outside_tree {
                 let is = if in_tree { "is" } else { "is not" };
-                return Err(format!(
+                return Err(RuleViolation::new(format!(
                     "node {:?} {is} in the accessibility tree",
                     want.key
-                ));
+                )));
             }
             let node = &node;
             let role = field(node, "role").unwrap_or_default();
             if role != want.role {
-                return Err(format!(
+                return Err(RuleViolation::new(format!(
                     "node {:?}: role {role:?}, expected {:?}",
                     want.key, want.role
-                ));
+                )));
             }
             if let Some(label) = &want.label {
                 let name = field(node, "name");
                 if name != Some(label.as_str()) {
-                    return Err(format!(
+                    return Err(RuleViolation::new(format!(
                         "node {:?}: label {name:?}, expected {label:?}",
                         want.key
-                    ));
+                    )));
                 }
             }
             for (&flag, &on) in &want.states {
                 if flag.on(node, &got.busy) != on {
                     let word = flag.word();
                     let is = if on { "is not" } else { "is" };
-                    return Err(format!("node {:?} {is} {word}", want.key));
+                    return Err(RuleViolation::new(format!(
+                        "node {:?} {is} {word}",
+                        want.key
+                    )));
                 }
             }
         }
         if got.focus != self.focus {
-            return Err(format!(
+            return Err(RuleViolation::new(format!(
                 "focus order {:?}, expected {:?}",
                 got.focus, self.focus
-            ));
+            )));
         }
         for rule in &self.layout {
             rule.check(got)?;

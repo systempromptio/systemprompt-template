@@ -18,13 +18,13 @@ impl IntoMake<Self> for DockIntent {
     }
 }
 
-pub const APPROVE_KEYS: &str = "Enter";
-pub const DENY_KEYS: &str = "D";
-pub const ALWAYS_KEYS: &str = "A";
-pub const REASON_KEYS: &str = "R";
-pub const PREVIOUS_KEYS: &str = "[";
-pub const NEXT_KEYS: &str = "]";
-pub const EXPAND_KEYS: &str = "E";
+pub(crate) const APPROVE_KEYS: &str = "Enter";
+pub(crate) const DENY_KEYS: &str = "D";
+pub(crate) const ALWAYS_KEYS: &str = "A";
+pub(crate) const REASON_KEYS: &str = "R";
+pub(crate) const PREVIOUS_KEYS: &str = "[";
+pub(crate) const NEXT_KEYS: &str = "]";
+pub(crate) const EXPAND_KEYS: &str = "E";
 
 const OFFLINE: NoticeKind = NoticeKind::Offline;
 const SEND_FAILED: NoticeKind = NoticeKind::SendFailed;

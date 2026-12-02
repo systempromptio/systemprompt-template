@@ -138,6 +138,7 @@ pub type PrefSet<S> = fn(&mut S, Pref);
 
 /// The font fields' text, which the host owns, and lenses onto it. The
 /// host records `Pref::UiFont` and `Pref::CodeFont` as the text changes.
+#[derive(Debug)]
 pub struct FontFields<'a, S> {
     pub ui: &'a TextEdit,
     pub code: &'a TextEdit,
@@ -145,10 +146,12 @@ pub struct FontFields<'a, S> {
     pub code_edit: fn(&mut S) -> &mut TextEdit,
 }
 
-/// Everything the Appearance page needs to draw the preferences. Without
-/// `fonts` the font fields are absent; a preference whose key
-/// (`Pref::key`) is `withheld` is one the host cannot apply, and its
-/// control is not drawn.
+/// Everything the Appearance page needs to draw the preferences.
+///
+/// Without `fonts` the font fields are absent; a preference whose key
+/// (`Pref::key`) is `withheld` is one the host cannot apply, and its control is
+/// not drawn.
+#[derive(Debug)]
 pub struct PrefsAccess<'a, S> {
     pub prefs: Prefs,
     pub themes: Vec<ColourTheme>,
@@ -168,6 +171,7 @@ impl<S> PrefsAccess<'_, S> {
 /// What the host may add to the settings page; the default adds nothing
 /// and the page is drawn as before. Without `updates` the Updates section
 /// says this build does not update itself.
+#[derive(Debug)]
 pub struct SettingsExtras<'a, S> {
     pub prefs: Option<PrefsAccess<'a, S>>,
     pub updates: Option<super::UpdatesAccess<'a, S>>,
@@ -186,6 +190,7 @@ impl<S> Default for SettingsExtras<'_, S> {
 
 /// The device's notification switch, for a host that takes them: whether
 /// they are on and what a flip asks the host to do.
+#[derive(Debug)]
 pub struct Notifications<S> {
     pub on: bool,
     pub set: fn(&mut S, bool),

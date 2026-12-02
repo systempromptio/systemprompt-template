@@ -1,8 +1,10 @@
-//! A read-only list of titled items at the compact row height: a title, an
-//! optional detail under it, and, when any item carries one, a done mark
-//! before each (a check for done, an empty slot of the same size for not
-//! yet), so the titles line up. Not a picker: nothing is pressable, and an
-//! empty list says so in one line.
+//! A read-only list of titled items at the compact row height:
+//!
+//! a title, an optional detail under it, and, when any item carries one, a done
+//! mark before each (a check for done, an empty slot of the same size for not
+//! yet), so the titles line up.
+//!
+//! Not a picker: nothing is pressable, and an empty list says so in one line.
 
 use crate::empty_state::EmptyState;
 use crate::feedback::Tone;

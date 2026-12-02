@@ -43,7 +43,7 @@ fn enter_sends_and_shift_enter_does_not() {
 fn enter_on_an_empty_draft_sends_nothing() {
     let mut rt = focused(SessionHost::new(BRAND, false));
     press(&mut rt, Key::Enter, false);
-    rt.update(|h, _| assert!(h.c_intents.is_empty()));
+    rt.update(|h, _| assert_eq!(h.c_intents.len(), 0));
 }
 
 #[test]

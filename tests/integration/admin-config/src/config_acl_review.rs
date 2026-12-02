@@ -20,8 +20,8 @@ use systemprompt_web_admin::repositories::access_control::sync::{
     EntityScope, SyncMode, apply_sync_scoped,
 };
 
-use crate::fixtures::{unique, write_services_file};
 use template_test_common::TempDb;
+use template_test_common::seed::{unique, write_services_file};
 
 const RULES: &str = "access-control/rules.yaml";
 

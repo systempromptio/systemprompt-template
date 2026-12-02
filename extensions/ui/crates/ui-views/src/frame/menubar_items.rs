@@ -4,10 +4,8 @@
 
 use super::commands::{command, destination_key};
 use super::menubar::{MenuBarItem, MenuBarState};
-use super::work::WorkIntent;
 use super::{Destination, FrameIntent, FrameOffers};
 
-/// One line of a menu's table before it is resolved against the state.
 #[derive(Debug, Clone, Copy)]
 pub(super) enum MenuRow {
     Cmd(&'static str, &'static str),
@@ -19,53 +17,19 @@ pub(super) enum MenuRow {
 const SETTINGS_ID: &str = "settings";
 const OPEN_DESTINATION: &str = "OpenDestination";
 
-/// What a command can do now: send its intent, wait for a target (Close
-/// tab with no tab open, listed but disabled), or nothing at all, as an id
-/// this window has no intent for, which leaves its item out.
 enum Reach {
     Ready(FrameIntent),
     Waiting,
     Unknown,
 }
 
-// Why: the commands a menu item sends with no target of its own. An id
-// with no arm here, as one a later change adds to the table, is left out
-// until its intent exists.
-fn unit(id: &str) -> Option<FrameIntent> {
-    Some(match id {
-        "NewSession" => FrameIntent::NewSession,
-        "OpenPalette" => FrameIntent::OpenPalette,
-        "ToggleSidebar" => FrameIntent::Work(WorkIntent::ToggleSidebar),
-        "ToggleInspector" => FrameIntent::Work(WorkIntent::TogglePane),
-        "OpenHome" => FrameIntent::OpenHome,
-        "OpenProjectSwitcher" => FrameIntent::OpenProjectSwitcher,
-        "NextTab" => FrameIntent::NextTab,
-        "PreviousTab" => FrameIntent::PreviousTab,
-        "GoBack" => FrameIntent::GoBack,
-        "GoForward" => FrameIntent::GoForward,
-        "PrevSession" => FrameIntent::PrevSession,
-        "NextSession" => FrameIntent::NextSession,
-        "SearchSessions" => FrameIntent::SearchSessions,
-        "ReopenClosedTab" => FrameIntent::ReopenClosedTab,
-        "ToggleFullscreen" => FrameIntent::ToggleFullscreen,
-        "About" => FrameIntent::About,
-        "CheckForUpdates" => FrameIntent::CheckForUpdates,
-        "ExportLogs" => FrameIntent::ExportLogs,
-        "Quit" => FrameIntent::Quit,
-        "ZoomIn" => FrameIntent::ZoomIn,
-        "ZoomOut" => FrameIntent::ZoomOut,
-        "ZoomReset" => FrameIntent::ZoomReset,
-        _ => return None,
-    })
-}
-
 fn reach(id: &str, state: &MenuBarState<'_>) -> Reach {
-    if id == "CloseTab" {
+    if id == "CloseSession" {
         return state.open_tab.map_or(Reach::Waiting, |tab| {
-            Reach::Ready(FrameIntent::CloseTab(tab.clone()))
+            Reach::Ready(FrameIntent::CloseSession(tab.clone()))
         });
     }
-    unit(id).map_or(Reach::Unknown, Reach::Ready)
+    FrameIntent::from_command_id(id).map_or(Reach::Unknown, Reach::Ready)
 }
 
 // Why: what history and sign-in allow; a session command needs someone
@@ -75,9 +39,9 @@ fn enabled(id: &str, state: &MenuBarState<'_>) -> bool {
     match id {
         "GoBack" => h.back,
         "GoForward" => h.forward,
-        "ReopenClosedTab" => h.reopen && state.signed_in,
-        "NewSession" | "CloseTab" | "PrevSession" | "NextSession" | "SearchSessions"
-        | "NextTab" | "PreviousTab" => state.signed_in,
+        "ReopenClosedSession" => h.reopen && state.signed_in,
+        "NewSession" | "CloseSession" | "PrevSession" | "NextSession" | "SearchSessions"
+        | "NextOpenSession" | "PrevOpenSession" => state.signed_in,
         _ => true,
     }
 }
@@ -128,8 +92,6 @@ fn destination_item(d: &Destination) -> Option<MenuBarItem> {
     })
 }
 
-/// The row's lines: `None` for a separator, each item it lists, nothing
-/// for an item left out.
 pub(super) fn resolve(
     row: MenuRow,
     state: &MenuBarState<'_>,

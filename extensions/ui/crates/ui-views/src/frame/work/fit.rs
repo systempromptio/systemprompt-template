@@ -86,7 +86,7 @@ pub struct Fit {
     pub chat: f32,
 }
 
-fn clamped(width: f32, min: f32, max: f32) -> f32 {
+const fn clamped(width: f32, min: f32, max: f32) -> f32 {
     if width.is_finite() {
         width.round().clamp(min, max)
     } else {

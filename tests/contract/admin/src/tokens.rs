@@ -2,145 +2,70 @@
 //! exactly those.
 //!
 //! The admin handlers verify every bearer through the injected
-//! `DynRequestAuthenticator`. The suite injects a table: each token it issues
-//! maps to fixed claims and the audiences it was issued for, and a token
-//! asked for under an audience it does not carry is refused exactly as a
-//! real one would be. Role membership is not carried here: the middleware
-//! reads it from the `users` rows the suite seeds.
+//! `DynRequestAuthenticator`. The suite injects one shared
+//! [`StubAuthenticator`], so a token minted anywhere in the suite validates
+//! under the audiences it was issued for and no other.
 
-use std::collections::{BTreeMap, HashMap};
-use std::sync::{Arc, Mutex, OnceLock};
+use std::sync::{Arc, OnceLock};
 
-use systemprompt::identifiers::{JwtToken, SessionId, UserId};
-use systemprompt::models::auth::{
-    DynRequestAuthenticator, JwtAudience, JwtUserContext, Permission, RequestAuthenticator,
-};
-use systemprompt::models::execution::context::{ContextExtractionError, RequestContext};
-use systemprompt::traits::AuthUser;
+use systemprompt::identifiers::SessionId;
+use systemprompt::models::auth::{DynRequestAuthenticator, JwtAudience, Permission};
+pub use template_test_common::auth::Grant;
+use template_test_common::auth::StubAuthenticator;
 
-struct Issued {
-    audiences: Vec<JwtAudience>,
-    context: JwtUserContext,
-    user: AuthUser,
-}
-
-fn registry() -> &'static Mutex<HashMap<String, Issued>> {
-    static REGISTRY: OnceLock<Mutex<HashMap<String, Issued>>> = OnceLock::new();
-    REGISTRY.get_or_init(|| Mutex::new(HashMap::new()))
-}
-
-pub struct Grant<'a> {
-    pub subject: &'a str,
-    pub email: &'a str,
-    pub permission: Permission,
-    pub scopes: Vec<Permission>,
-    pub audiences: Vec<JwtAudience>,
+fn stub() -> &'static StubAuthenticator {
+    static STUB: OnceLock<StubAuthenticator> = OnceLock::new();
+    STUB.get_or_init(StubAuthenticator::default)
 }
 
 pub fn issue(grant: &Grant<'_>) -> String {
-    let now = chrono::Utc::now().timestamp();
-    let user_id = UserId::new(grant.subject.to_owned());
-    let context = JwtUserContext {
-        user_id: user_id.clone(),
-        session_id: SessionId::new(uuid::Uuid::new_v4().to_string()),
-        role: grant.permission,
-        scope: grant.scopes.clone(),
-        user_type: grant.permission.as_user_type(),
-        client_id: None,
-        act_chain: Vec::new(),
-        attributes: BTreeMap::new(),
-        jti: None,
-        exp: now + 3600,
-        purpose: None,
-        interaction: None,
-        browser_session: true,
-        ui_session: false,
-        auth_time: now,
-    };
-    let user = AuthUser {
-        id: user_id,
-        name: grant.subject.to_owned(),
-        email: grant.email.to_owned(),
-        roles: vec!["user".to_owned()],
-        is_active: true,
-        is_service_account: false,
-    };
-    let token = format!("contract-{}", uuid::Uuid::new_v4().simple());
-    registry()
-        .lock()
-        .expect("the token registry is not poisoned")
-        .insert(
-            token.clone(),
-            Issued {
-                audiences: grant.audiences.clone(),
-                context,
-                user,
-            },
-        );
-    token
+    stub().issue(grant)
 }
 
 pub fn session_of(token: &str) -> SessionId {
-    registry()
-        .lock()
-        .expect("the token registry is not poisoned")
-        .get(token)
-        .map(|issued| issued.context.session_id.clone())
-        .expect("the token was issued by this suite")
-}
-
-fn refused(token: &JwtToken) -> ContextExtractionError {
-    ContextExtractionError::InvalidToken(format!("{} was not issued", token.as_str()).into())
-}
-
-#[derive(Debug)]
-struct IssuedTokens;
-
-#[async_trait::async_trait]
-impl RequestAuthenticator for IssuedTokens {
-    async fn authenticate(
-        &self,
-        _headers: &axum::http::HeaderMap,
-        _audiences: &[JwtAudience],
-    ) -> Result<RequestContext, ContextExtractionError> {
-        Err(ContextExtractionError::MissingAuthHeader)
-    }
-
-    async fn decode_for_audiences(
-        &self,
-        token: &JwtToken,
-        audiences: &[JwtAudience],
-    ) -> Result<(JwtUserContext, AuthUser), ContextExtractionError> {
-        let registry = registry()
-            .lock()
-            .expect("the token registry is not poisoned");
-        let issued = registry.get(token.as_str()).ok_or_else(|| refused(token))?;
-        if !issued.audiences.iter().any(|aud| audiences.contains(aud)) {
-            return Err(refused(token));
-        }
-        Ok((issued.context.clone(), issued.user.clone()))
-    }
-
-    async fn decode_for_gateway(
-        &self,
-        token: &JwtToken,
-    ) -> Result<(JwtUserContext, AuthUser), ContextExtractionError> {
-        Err(refused(token))
-    }
-
-    fn signed_purpose(&self, _token: &JwtToken) -> Option<String> {
-        None
-    }
-
-    async fn load_user(
-        &self,
-        _user_id: &UserId,
-        _route_context: &str,
-    ) -> Result<AuthUser, ContextExtractionError> {
-        Err(ContextExtractionError::MissingAuthHeader)
-    }
+    stub().session_of(token)
 }
 
 pub fn authenticator() -> DynRequestAuthenticator {
-    Arc::new(IssuedTokens)
+    Arc::new(stub().clone())
+}
+
+// The hook endpoints validate against `aud=hook`, which no session token in
+// [`crate::principal`] carries, so a case can also mint the *wrong* token on
+// purpose and prove the validator rejects it.
+pub struct TokenSpec<'a> {
+    pub subject: &'a str,
+    pub audiences: Vec<JwtAudience>,
+    pub scopes: Vec<Permission>,
+}
+
+impl<'a> TokenSpec<'a> {
+    pub fn hook(subject: &'a str) -> Self {
+        Self {
+            subject,
+            audiences: vec![JwtAudience::Hook],
+            scopes: vec![Permission::HookTrack, Permission::HookGovern],
+        }
+    }
+
+    // `validate_plugin_jwt` checks the audience and nothing else, and the
+    // resource audience is one no minter in core produces.
+    pub fn plugin(subject: &'a str) -> Self {
+        Self {
+            subject,
+            audiences: vec![JwtAudience::Resource("plugin".to_owned())],
+            scopes: Vec::new(),
+        }
+    }
+}
+
+pub fn mint(spec: &TokenSpec<'_>) -> String {
+    issue(&Grant {
+        subject: spec.subject,
+        email: "hook@contract.test",
+        permission: Permission::User,
+        scopes: spec.scopes.clone(),
+        audiences: spec.audiences.clone(),
+        roles: vec!["user".to_owned()],
+    })
 }

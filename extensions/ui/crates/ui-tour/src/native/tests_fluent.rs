@@ -16,7 +16,11 @@ fn a_duration_off_the_tokens_fails_n1_and_one_on_them_passes() {
     got.witness
         .off_token
         .push("\"menu\" enters over 120 ms, not a motion token".to_owned());
-    assert!(check(&got).is_err_and(|e| e.starts_with("N1") && e.contains("motion tokens")));
+    assert!(
+        check(&got).is_err_and(
+            |e| e.to_string().starts_with("N1") && e.to_string().contains("motion tokens")
+        )
+    );
 }
 
 #[test]
@@ -27,7 +31,7 @@ fn anything_timed_under_reduced_motion_fails_n1() {
     got.witness
         .timed
         .push("\"menu\" enters over 167 ms".to_owned());
-    assert!(check(&got).is_err_and(|e| e.starts_with("N1")));
+    assert!(check(&got).is_err_and(|e| e.to_string().starts_with("N1")));
 }
 
 fn reading(column: [f32; 4], line: f32) -> Vec<Drawn> {
@@ -50,7 +54,7 @@ fn a_line_past_the_widest_column_or_an_off_centre_column_fails_n4() {
     got.viewport = (1440.0, 900.0);
     assert!(measure::check(&got).is_ok());
     got.drawn = reading(centred, 1100.0);
-    assert!(check(&got).is_err_and(|e| e.starts_with("N4")));
+    assert!(check(&got).is_err_and(|e| e.to_string().starts_with("N4")));
     got.drawn = reading([180.0, 0.0, 1040.0, 900.0], 1000.0);
     assert!(measure::check(&got).is_err(), "20 points off centre");
     got.viewport = COMPACT;
@@ -78,7 +82,7 @@ fn a_pointer_row_is_at_most_36_and_the_model_pickers_row_40() {
     assert!(metrics::check(&capture(option("session-row", 40.0))).is_err());
     assert!(metrics::check(&capture(option("picker-option-opus", 40.0))).is_ok());
     let tall = capture(option("picker-option-opus", 44.0));
-    assert!(check(&tall).is_err_and(|e| e.starts_with("N9")));
+    assert!(check(&tall).is_err_and(|e| e.to_string().starts_with("N9")));
 }
 
 fn listed(key: &str, height: f32, two: bool) -> Vec<Drawn> {

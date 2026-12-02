@@ -93,7 +93,7 @@ pub(super) fn body<S: 'static>(
             let button = ButtonProps::new("settings-ask", ASK_ACCESS)
                 .kind(ButtonKind::Secondary)
                 .view(t, move |st: &mut S| {
-                    governance(st, GovernanceIntent::AskForAccess(id.clone()))
+                    governance(st, GovernanceIntent::AskForAccess(id.clone()));
                 })
                 .min_h(touch_height(t, size));
             refused(t, "settings-refused", refusal, size, button)
@@ -108,8 +108,6 @@ pub(super) fn body<S: 'static>(
     }
 }
 
-/// The list of pages alone, as the Compact list draws it, for a host that
-/// pushes each page on its own navigation stack (the phone).
 pub fn settings_list<S: 'static>(
     t: &Tokens,
     offers: &SettingsOffers<'_>,
@@ -118,9 +116,6 @@ pub fn settings_list<S: 'static>(
     list(t, offers, host)
 }
 
-/// One page's body alone (what it holds, then its cards), for a host whose
-/// own header carries the page's title and its way back. The page is the
-/// model's section, the first offered when it names none.
 pub fn settings_section<S: 'static>(
     t: &Tokens,
     model: &SettingsModel<'_>,
@@ -164,6 +159,10 @@ pub fn settings<S: 'static>(
 
 // Why: the page with what a host adds to it: its preferences draw the
 // Appearance groups; with none the page is as `settings` draws it.
+#[expect(
+    clippy::too_many_lines,
+    reason = "one element tree or match, read top to bottom"
+)]
 pub fn settings_with<S: 'static>(
     t: &Tokens,
     model: &SettingsModel<'_>,

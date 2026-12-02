@@ -14,8 +14,6 @@ use systemprompt_ui_components::{glyphs as marks, motion, typography};
 use super::{Dispatch, SignInIntent, SignInModel, SignInStage, strings};
 use crate::governance::touch_height;
 
-use super::problem_step::problem;
-
 pub(super) struct Step {
     pub heading: String,
     pub body: Vec<El>,
@@ -163,7 +161,7 @@ fn instance<S: 'static>(
             .busy(checking)
             .disabled(checking)
             .view(t, move |state: &mut S| {
-                send(state, SignInIntent::SubmitAddress)
+                send(state, SignInIntent::SubmitAddress);
             })
             .min_h(touch_height(t, size)),
     );
@@ -225,7 +223,7 @@ pub(super) fn step<S: 'static>(
                 SignInIntent::Continue,
             )],
         },
-        SignInStage::Problem(p) => problem(c, p),
+        SignInStage::Problem(p) => super::problem::problem(c, p),
         SignInStage::Restoring { instance } => super::hold::restoring(c, instance),
         SignInStage::Managed { address, checking } => super::paths::managed(c, address, *checking),
         SignInStage::BelowMinimum {

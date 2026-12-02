@@ -1,0 +1,12 @@
+# Every cargo workspace in this repository, one directory per line. fmt,
+# clippy, rustdoc, cargo-deny, cargo-audit and cargo-machete run over each
+# through scripts/workspace.sh, locally (just fmt-check, clippy, doc-check,
+# deny, audit, machete) and in CI. Each is excluded from the root workspace
+# and carries its own lockfile; check-lint-tables.sh holds their lint tables
+# to the root's.
+.
+tests
+extensions/ui
+extensions/harness
+extensions/harness/tests
+extensions/mobile/core

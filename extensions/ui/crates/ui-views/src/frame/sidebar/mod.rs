@@ -34,11 +34,16 @@ use super::account_menu::{AccountMenu, account_with_menu};
 use super::status::account;
 use super::{Dispatch, SizeClass, TitleBarStatus, strings};
 
-/// What the sidebar shows beside the session list: the destinations at its
-/// foot, the caller's search field and its filter, the account row's
-/// instance and sync state, and `failed`: the cause when the session
-/// list did not load, which replaces the list with one muted line and a
+/// What the sidebar shows beside the session list:
+///
+/// the destinations at its foot, the caller's search field and its filter, the
+/// account row's instance and sync state, and `failed`: the cause when the
+/// session list did not load, which replaces the list with one muted line and a
 /// Retry.
+#[expect(
+    missing_debug_implementations,
+    reason = "Rune elements and callbacks have no Debug"
+)]
 pub struct SidebarParts<'a> {
     pub destinations: &'a [Destination],
     pub search: Option<El>,
@@ -148,10 +153,10 @@ fn content<S: 'static>(
         .grow(1.0)
         .shrink()
         .min_h(t.layout.space.none)
-        .child(match parts.failed {
-            Some(cause) => empty::failed(t, cause, size, send),
-            None => list(t, model, more, size, send),
-        });
+        .child(parts.failed.map_or_else(
+            || list(t, model, more, size, send),
+            |cause| empty::failed(t, cause, size, send),
+        ));
     top.into_iter()
         .chain([
             new::new_session(t, size, send),
@@ -205,7 +210,7 @@ fn list<S: 'static>(
     // rather than in a gutter beside it, which the sidebar's edge would clip.
     let style =
         ScrollBarStyle::native(t.colors.scrollbar_thumb, t.colors.scrollbar_thumb_hover).inside();
-    let stale = more
+    let outdated = more
         .stale
         .as_ref()
         .map(|(at, cause)| extras::stale(t, *at, cause, size));
@@ -221,7 +226,7 @@ fn list<S: 'static>(
         .min_h(s.none)
         .scroll(ScrollSpec::default())
         .scroll_edge_fade(s.lg)
-        .children(stale)
+        .children(outdated)
         .children(
             sections
                 .into_iter()

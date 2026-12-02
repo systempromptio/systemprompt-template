@@ -16,7 +16,7 @@ use crate::composer::INPUT_KEY;
 
 // Why: the one edge every leaf title starts at, from the panel's edge; the
 // space scale's small step (12 pt in the systemprompt brand).
-pub(in super::super) fn leaf_inset(t: &Tokens) -> f32 {
+pub(in super::super) const fn leaf_inset(t: &Tokens) -> f32 {
     t.layout.space.sm
 }
 
@@ -26,13 +26,17 @@ fn frame(t: &Tokens, key: String, depth: u8, size: SizeClass) -> El {
         .key(key)
         .w_full()
         .min_h(row_height(t, size))
-        .pl(leaf_inset(t) - s.xs + s.md * f32::from(depth))
+        .pl(s.md.mul_add(f32::from(depth), leaf_inset(t) - s.xs))
         .pr(s.xxs)
         .gap(s.xs)
         .center_y()
         .radius(t.layout.control_radius)
 }
 
+#[expect(
+    clippy::too_many_lines,
+    reason = "one element tree or match, read top to bottom"
+)]
 pub(super) fn session<S: 'static>(
     t: &Tokens,
     entry: &SessionEntry,
@@ -187,7 +191,7 @@ fn expander<S: 'static>(
     // Why: a 16 pt chevron in a target of the icon plus the space scale's
     // extra-small step (24 pt in the systemprompt brand), and the touch
     // target on a compact width.
-    let side = if size.is_compact() {
+    let extent = if size.is_compact() {
         hit_target(t, size)
     } else {
         t.icons.md + t.layout.space.xs
@@ -210,7 +214,7 @@ fn expander<S: 'static>(
         .role("button")
         .label(label)
         .expanded(entry.expanded)
-        .size(side, side)
+        .size(extent, extent)
         .center()
         .radius(t.layout.control_radius)
         .child(chevron);

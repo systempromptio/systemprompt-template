@@ -112,7 +112,7 @@ pub(super) fn split(
                 .key("signin-above")
                 .w_full()
                 .h_frac(OPTICAL_CENTRE)
-                .min_h(half + title_bar_height(t) + r * TOP_IN_ROWS),
+                .min_h(r.mul_add(TOP_IN_ROWS, half + title_bar_height(t))),
         )
         .child(column.mt(-half));
     row()

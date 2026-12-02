@@ -15,10 +15,13 @@ use super::{ComposerIntent, Dispatch, ambient, context, strings};
 use crate::transcript::RowRef;
 use systemprompt_ui_components::size_class::SizeClass;
 
-/// What the desktop's empty session shows around its composer, each part
-/// drawn only when the host knows it. `branch` is `None` for a project that
-/// is not a git repository (drawn as `No Git`); `switch_project` makes the
-/// project chip a button that opens the project switcher.
+/// What the desktop's empty session shows around its composer, each part drawn
+/// only when the host knows it.
+///
+/// `branch` is `None` for a project that is not a git repository (drawn as `No
+/// Git`); `switch_project` makes the project chip a button that opens the
+/// project switcher.
+#[derive(Debug)]
 pub struct EmptyParts<S> {
     pub project: Option<String>,
     pub branch: Option<String>,

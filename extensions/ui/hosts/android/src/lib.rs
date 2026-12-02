@@ -19,7 +19,7 @@ pub mod launch;
 pub mod live;
 pub mod motion;
 
-use std::sync::OnceLock;
+use std::sync::{Arc, OnceLock};
 
 use systemprompt_ui_components::theme::rune::{self, App, Cx, El, Tx, Waker};
 use systemprompt_ui_phone::PhoneState;
@@ -36,7 +36,7 @@ struct Shell {
 static SHELL: OnceLock<Shell> = OnceLock::new();
 
 fn setup(state: &mut PhoneState, waker: Waker) {
-    live::keep_waker(waker.clone());
+    live::keep_waker(Arc::clone(&waker));
     state.set_reduced_motion(motion::reported() == Some(true));
     if let Some(shell_setup) = SHELL.get().and_then(|shell| shell.setup) {
         shell_setup(state, waker);
@@ -75,7 +75,7 @@ pub fn start() {
         })
         .is_err()
     {
-        eprintln!("systemprompt-ui: the activity made its view again; the shell's spec is kept");
+        tracing::debug!("the activity made its view again; the shell's spec is kept");
     }
     spec.title = TITLE;
     spec.setup = Some(setup);
@@ -102,9 +102,10 @@ pub extern "system" fn Java_io_systemprompt_mobile_MainActivity_nativeReducedMot
     reduced: u8,
 ) {
     let sent = motion::Live::send(reduced != 0);
-    eprintln!(
-        "systemprompt-ui: resume reported reduced motion {}, sent {sent}",
-        reduced != 0
+    tracing::debug!(
+        reduced = reduced != 0,
+        sent,
+        "resume reported reduced motion"
     );
 }
 

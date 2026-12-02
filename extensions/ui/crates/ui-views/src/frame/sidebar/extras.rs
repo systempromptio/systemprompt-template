@@ -28,14 +28,16 @@ pub enum MoreRows {
     Loading,
 }
 
-/// What the list shows beyond core's rows; see the module. `load_more` is
-/// what the last row's press asks of the host. `account_menu` turns the
-/// foot's instance control into the account menu's trigger, and `open_menu`
-/// gives each open session its session menu; both are drawn by
+/// What the list shows beyond core's rows; see the module.
+///
+/// `load_more` is what the last row's press asks of the host. `account_menu`
+/// turns the foot's instance control into the account menu's trigger, and
+/// `open_menu` gives each open session its session menu; both are drawn by
 /// [`sidebar_layered`](super::sidebar_layered), which has the overlay layer.
-/// `open` is the open sessions in the order the host walks them,
-/// `home` draws Home selected while it is the page, and `app_menu` puts
-/// the app menu in the head, drawn by `sidebar_layered` too.
+/// `open` is the open sessions in the order the host walks them, `home` draws
+/// Home selected while it is the page, and `app_menu` puts the app menu in the
+/// head, drawn by `sidebar_layered` too.
+#[derive(Debug)]
 pub struct ListExtras<S> {
     pub pending: BTreeMap<SessionId, u32>,
     pub stale: Option<(Ago, String)>,

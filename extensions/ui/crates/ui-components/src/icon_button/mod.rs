@@ -1,9 +1,10 @@
-//! A square icon-only button on rune-kit's `IconButton`. An icon says nothing
-//! to a screen reader, so the label is required, and it is also the tooltip
-//! that shows on hover and keyboard focus, with the button's shortcut beside
-//! it when it has one. The shortcut is never drawn on the button itself. A
-//! toggle (a pinned sidebar, a bold mark) exposes its pressed state, a menu
-//! trigger its expanded one.
+//! A square icon-only button on rune-kit's `IconButton`.
+//!
+//! An icon says nothing to a screen reader, so the label is required, and it is
+//! also the tooltip that shows on hover and keyboard focus, with the button's
+//! shortcut beside it when it has one. The shortcut is never drawn on the
+//! button itself. A toggle (a pinned sidebar, a bold mark) exposes its pressed
+//! state, a menu trigger its expanded one.
 
 use systemprompt_ui_theme::Tokens;
 use systemprompt_ui_theme::rune::{El, Icon};
@@ -23,7 +24,7 @@ pub enum IconButtonKind {
 }
 
 /// What an icon button shows. The caller owns it and the press handler.
-#[derive(Clone)]
+#[derive(Debug, Clone)]
 pub struct IconButtonProps {
     key: String,
     icon: &'static Icon,

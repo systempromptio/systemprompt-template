@@ -15,8 +15,8 @@ use systemprompt_web_admin::types::access_control::{
     AccessControlRuleInput, AccessDecision, RuleType,
 };
 
-use crate::fixtures::{AclRuleSpec, insert_acl_rule, unique};
 use template_test_common::TempDb;
+use template_test_common::seed::{AclRuleSpec, insert_acl_rule, unique};
 
 fn allow_user(user_id: &str) -> AccessControlRuleInput {
     AccessControlRuleInput {

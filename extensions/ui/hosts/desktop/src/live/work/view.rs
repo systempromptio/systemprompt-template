@@ -1,12 +1,14 @@
-//! The working pane as the shell draws it: the body for the subject shown
-//! (a destination's list, a document's preview under its proposed changes,
-//! an artifact, a change's diff, the session's details, a fact, a decision
-//! or a notice), built from what the window holds by the views the
-//! destinations already draw (a decision and a notice as their
-//! destination's own views over that one item); the pane's frame around it,
-//! offering the admitted destinations while empty, which Escape sends back
-//! and then closes; the subject chip over the
-//! composer; and the fit of the window's width.
+//! The working pane as the shell draws it:
+//!
+//! the body for the subject shown (a destination's list, a document's preview
+//! under its proposed changes, an artifact, a change's diff, the session's
+//! details, a fact, a decision or a notice), built from what the window holds
+//! by the views the destinations already draw (a decision and a notice as their
+//! destination's own views over that one item);
+//!
+//! the pane's frame around it, offering the admitted destinations while empty,
+//! which Escape sends back and then closes; the subject chip over the composer;
+//! and the fit of the window's width.
 
 use chrono::{Local, Utc};
 use systemprompt_ui_views::artifact::{ArtifactHost, FormDraft, artifact};
@@ -28,19 +30,19 @@ use super::super::destinations::{brain, drive, governance, notifications};
 use super::super::{LiveApp, intents as live_intents};
 use super::{forms, intents, strings};
 
-fn drive_read(app: &LiveApp) -> &DrivePage {
+const fn drive_read(app: &LiveApp) -> &DrivePage {
     &app.drive.page
 }
 
-fn drive_search(app: &mut LiveApp) -> &mut TextEdit {
+const fn drive_search(app: &mut LiveApp) -> &mut TextEdit {
     &mut app.drive.search
 }
 
-fn reply_text(app: &mut LiveApp) -> &mut TextEdit {
+const fn reply_text(app: &mut LiveApp) -> &mut TextEdit {
     &mut app.drive.threads.reply
 }
 
-fn brain_search(app: &mut LiveApp) -> &mut TextEdit {
+const fn brain_search(app: &mut LiveApp) -> &mut TextEdit {
     &mut app.brain.search
 }
 
@@ -78,10 +80,10 @@ fn drive_list(app: &LiveApp, t: &'static Tokens, size: SizeClass) -> El {
 
 fn brain_body(app: &LiveApp, t: &'static Tokens, size: SizeClass, fact: bool) -> El {
     let model = app.brain.model(brain::admitted(app), Utc::now());
-    match model.open.as_ref().filter(|_| fact) {
-        Some(open) => fact_detail(t, open, size, brain::intent),
-        None => brain_page(t, &model, &app.brain.search, BRAIN_HOST, size),
-    }
+    model.open.as_ref().filter(|_| fact).map_or_else(
+        || brain_page(t, &model, &app.brain.search, BRAIN_HOST, size),
+        |open| fact_detail(t, open, size, brain::intent),
+    )
 }
 
 fn governance_body(app: &LiveApp, t: &'static Tokens, size: SizeClass) -> El {
@@ -135,10 +137,10 @@ fn notices_body(app: &LiveApp, t: &'static Tokens, size: SizeClass) -> El {
     let model = app
         .notices
         .model(&app.sessions, Utc::now(), Local::now().date_naive());
-    match &model.opening {
-        Some(state) => opening(t, state, size, notifications::intent),
-        None => inbox(t, &model, size, notifications::intent),
-    }
+    model.opening.as_ref().map_or_else(
+        || inbox(t, &model, size, notifications::intent),
+        |state| opening(t, state, size, notifications::intent),
+    )
 }
 
 // Why: the preview, with the changes waiting on the document over it.

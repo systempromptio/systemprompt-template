@@ -1,10 +1,12 @@
 //! How the working pane takes in what the services and the store report:
-//! the open session's artifacts as they are written and removed (a new one
-//! from the running turn opens in the pane), a document edit's receipt
-//! (its proposals read again and the document shown), the proposals read,
-//! a decision's answer, and the open document's live channel. Every Drive
-//! tool that names a document leaves a receipt: the document opens in the
-//! pane and the Drive's list is read again.
+//!
+//! the open session's artifacts as they are written and removed (a new one from
+//! the running turn opens in the pane), a document edit's receipt (its
+//! proposals read again and the document shown), the proposals read, a
+//! decision's answer, and the open document's live channel.
+//!
+//! Every Drive tool that names a document leaves a receipt: the document opens
+//! in the pane and the Drive's list is read again.
 
 use std::collections::HashMap;
 
@@ -148,14 +150,14 @@ pub fn on_change(app: &mut LiveApp, change: &Change) {
 }
 
 // Why: a card in flight or in conflict keeps its state across a read, an
-// Accept all keeps only the proposals still listed, and a card no longer
+// Accept all keeps only the proposals still listed, and a card that is not
 // open was settled in the browser ([`settle`]).
 fn proposals_read(
     app: &mut LiveApp,
-    document: String,
+    document: &str,
     result: Result<Vec<DriveProposalDetail>, DriveProblem>,
 ) {
-    let held = app.work.proposals.entry(document.clone()).or_default();
+    let held = app.work.proposals.entry(document.to_owned()).or_default();
     let (details, closed): (Vec<_>, Vec<_>) = match result {
         Ok(details) => details.into_iter().partition(|d| d.proposal.status == OPEN),
         Err(problem) => {
@@ -185,10 +187,11 @@ fn proposals_read(
     held.queue.retain(|id| listed.contains(id));
     held.load = ProposalsLoad::Ready;
     let gone: Vec<String> = before
-        .into_iter()
+        .iter()
         .filter(|id| !listed.contains(id))
+        .cloned()
         .collect();
-    settle(app, &document, &gone, &closed);
+    settle(app, document, &gone, &closed);
 }
 
 // Why: the person accepts an edit in the browser, so the shown document's
@@ -219,7 +222,7 @@ fn live(app: &mut LiveApp, event: &DocumentLiveEvent) {
 
 pub fn work_event(app: &mut LiveApp, event: WorkEvent) {
     match event {
-        WorkEvent::Proposals { document, result } => proposals_read(app, document, result),
+        WorkEvent::Proposals { document, result } => proposals_read(app, &document, result),
         WorkEvent::DocumentLive(event) => live(app, &event),
         WorkEvent::Artifacts { session, result } => {
             if app.current() == Some(&session) {
@@ -230,7 +233,7 @@ pub fn work_event(app: &mut LiveApp, event: WorkEvent) {
                         }
                     },
                     Err(cause) => {
-                        tracing::warn!(%cause, "the session's artifacts could not be read")
+                        tracing::warn!(%cause, "the session's artifacts could not be read");
                     },
                 }
             }

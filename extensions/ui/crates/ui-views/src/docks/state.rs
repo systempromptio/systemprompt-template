@@ -154,7 +154,7 @@ impl DockState {
     }
 
     #[must_use]
-    pub fn waiting(&self) -> usize {
+    pub const fn waiting(&self) -> usize {
         self.requests.len().saturating_sub(1)
     }
 
@@ -170,7 +170,7 @@ impl DockState {
 
     // Why: where the host moves focus after this change: the dock on an
     // arrival, the composer's input once the place is empty.
-    pub fn take_focus(&mut self) -> Option<SlotFocus> {
+    pub const fn take_focus(&mut self) -> Option<SlotFocus> {
         self.focus.take()
     }
 

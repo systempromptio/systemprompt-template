@@ -233,6 +233,14 @@ async fn copy_template(admin: &PgPool, template: &str, db_name: &str) {
     );
 }
 
+#[must_use]
+pub fn db_pool(pool: &Arc<PgPool>) -> DbPool {
+    Arc::new(Database::from_pools(
+        Arc::clone(pool),
+        Some(Arc::clone(pool)),
+    ))
+}
+
 impl TempDb {
     pub async fn create() -> Option<Self> {
         let prefix = &suite_prefix();
@@ -300,7 +308,7 @@ impl TempDb {
 
     #[must_use]
     pub fn db_pool(&self) -> DbPool {
-        Arc::new(Database::from_pools(Arc::clone(&self.pool), None))
+        db_pool(&self.pool)
     }
 
     pub async fn cleanup(self) {

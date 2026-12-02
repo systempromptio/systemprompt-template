@@ -29,7 +29,7 @@ const MB: u64 = KB * 1024;
 
 // Why: the chip's words: the kind and the size, short (`Image, 1.2 MB`).
 #[must_use]
-pub fn attachment_words(detail: AttachmentDetail) -> String {
+pub(crate) fn attachment_words(detail: AttachmentDetail) -> String {
     let kind = match detail.kind {
         AttachmentKind::Image => "Image",
         AttachmentKind::Pdf => "PDF",

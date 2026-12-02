@@ -1,6 +1,8 @@
-//! The app's own commands from the command spine: stepping through the
-//! sessions in the list's order (or only those with activity), searching
-//! them in the session picker, full screen, About, the log folder and Quit.
+//! The app's own commands from the command spine:
+//!
+//! stepping through the sessions in the list's order (or only those with
+//! activity), searching them in the session picker, full screen, About, the log
+//! folder and Quit.
 
 use systemprompt_engine::store::SessionId;
 use systemprompt_harness::client::screen::sidebar::{SidebarModel, SidebarRow};

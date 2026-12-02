@@ -43,13 +43,13 @@ fn expectation(
 ) -> Result<Expectation, TourError> {
     let path = expect::path(dir, story.id);
     if mode == Mode::Update {
-        let mut made = Expectation::from_capture(&subject(story), first)?;
+        let mut output = Expectation::from_capture(&subject(story), first)?;
         // Why: layout rules are written by hand, so an update keeps them.
         if let Ok(old) = Expectation::load(&path) {
-            made.layout = old.layout;
+            output.layout = old.layout;
         }
-        made.save(&path)?;
-        return Ok(made);
+        output.save(&path)?;
+        return Ok(output);
     }
     Expectation::load(&path)
 }
@@ -77,7 +77,7 @@ pub fn run(mode: Mode, out: &Path, dir: &Path) -> Vec<String> {
             match &wanted {
                 Ok(want) => {
                     if let Err(e) = want.check(got) {
-                        failures.push(fail(e));
+                        failures.push(fail(e.to_string()));
                     }
                 },
                 Err(e) => failures.push(fail(e.to_string())),

@@ -53,8 +53,7 @@ fn retrospective() -> DocumentItem {
     listing
         .documents
         .first()
-        .map(DocumentItem::from)
-        .unwrap_or_else(|| panic!("a document"))
+        .map_or_else(|| panic!("a document"), DocumentItem::from)
 }
 
 fn row(id: &str) -> RowRef {
@@ -98,7 +97,7 @@ fn answer(app: &mut LiveApp, id: &str, folders: Vec<DriveFolder>, documents: Vec
 fn three_levels() -> LiveApp {
     let mut app = signed_in();
     app.on(Event::Enabled(Some(
-        [ID].iter().map(|id| (*id).to_owned()).collect(),
+        std::iter::once(ID.to_owned()).collect(),
     )));
     intents::frame(&mut app, FrameIntent::OpenDestination(ID.to_owned()));
     app.take_effects();

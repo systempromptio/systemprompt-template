@@ -2,7 +2,7 @@ use systemprompt_ui_components::theme::rune::{Cx, El, col};
 use systemprompt_ui_components::theme::rune_kit::{Button, root};
 use systemprompt_ui_components::tooltip::Tooltip;
 
-use crate::{by_role, field, node, runtime, tokens};
+use crate::{by_role, field, node, runtime, scheme_tokens};
 
 #[derive(Default)]
 struct State {
@@ -10,7 +10,7 @@ struct State {
 }
 
 fn view(s: &State, cx: &mut Cx<State>) -> El {
-    let t = tokens(cx);
+    let t = scheme_tokens(cx);
     let trigger = Button::new("Save").build(&t.kit).key("save");
     let mut layer = Vec::new();
     let tip = Tooltip::new("save-tip", trigger, "Save the session (Ctrl+S)")

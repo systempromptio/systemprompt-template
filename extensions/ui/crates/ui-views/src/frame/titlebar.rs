@@ -83,7 +83,7 @@ impl TitleBarStatus<'_> {
 // to Rune (`platform::window(app, theme, Some(title_bar_height(tokens)))`)
 // so the system's caption buttons are drawn at the same height over the row.
 #[must_use]
-pub fn title_bar_height(t: &Tokens) -> f32 {
+pub const fn title_bar_height(t: &Tokens) -> f32 {
     SizeClass::Regular.bar_height(t)
 }
 
@@ -102,13 +102,18 @@ pub fn titlebar<S: 'static>(
     titlebar_with(t, bar, header, None, (size, send))
 }
 
-/// What the bar adds beside its models: the app menu in the lead zone, the
-/// update beside the sync, the page's layer for the centre zone and the
-/// working pane's for the trail, the columns' [`Fit`] the zones line up
-/// with (`None` lets each zone take its controls' width) with the divider
-/// the pointer holds (`drag`), what the window's own buttons take at the
-/// trailing edge (`caption_trailing`, which the row leaves clear), and the
-/// window's layer the menus and the status flyout open into.
+/// What the bar adds beside its models:
+///
+/// the app menu in the lead zone, the update beside the sync, the page's layer
+/// for the centre zone and the working pane's for the trail, the columns'
+/// [`Fit`] the zones line up with (`None` lets each zone take its controls'
+/// width) with the divider the pointer holds (`drag`), what the window's own
+/// buttons take at the trailing edge (`caption_trailing`, which the row leaves
+/// clear), and the window's layer the menus and the status flyout open into.
+#[expect(
+    missing_debug_implementations,
+    reason = "Rune elements and callbacks have no Debug"
+)]
 pub struct BarExtras<'a, 'l, S> {
     pub menu: Option<&'a AppMenu<S>>,
     pub update: Option<&'a UpdateBar<'a, S>>,
