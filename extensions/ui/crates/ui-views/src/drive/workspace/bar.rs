@@ -206,6 +206,8 @@ pub(super) fn bar<S: 'static>(
     }
     let mut under = row()
         .key("workspace-actions")
+        .role("toolbar")
+        .label(W::Bar.text(locale))
         .w_full()
         .gap(s.sm)
         .child(toggles(t, doc, size, send))
@@ -220,8 +222,6 @@ pub(super) fn bar<S: 'static>(
     }
     col()
         .key(BAR_KEY)
-        .role("toolbar")
-        .label(W::Bar.text(locale))
         .w_full()
         .px(s.md)
         .py(s.sm)
