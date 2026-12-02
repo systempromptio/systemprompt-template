@@ -9,7 +9,7 @@ publish.workspace = true
 
 [dependencies]
 serde_json = "1"
-systemprompt-theme = { version = "0.87.0", git = "https://github.com/systempromptio/systemprompt-core", rev = "87e12b48a3b4b3116124a0c86c66135777f7093c" }
+systemprompt-theme = { version = "0.87.0", git = "https://github.com/systempromptio/systemprompt-core", rev = "fef964b5ce74ea9b7c44b98d1e19e2d6031c811e" }
 
 [lints]
 workspace = true
