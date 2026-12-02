@@ -17,10 +17,13 @@ mod approval;
 mod bindings;
 mod frame;
 mod keys;
+#[cfg(test)]
+mod locale_tests;
 mod notice;
 mod order;
 mod question;
 mod queue;
+mod reason;
 mod request;
 mod request_notice;
 mod request_review;
@@ -31,7 +34,7 @@ mod state_apply;
 mod strings;
 mod view;
 
-pub use bindings::dock_bindings;
+pub use bindings::{dock_bindings, dock_bindings_in};
 pub use order::Rank;
 pub use request::{AnswerPhase, DockFeel, DockRequest, PendingQuestion, option_ref};
 pub use request_notice::{Attempt, DockNotice, NoticeKind, SendFailure};

@@ -112,6 +112,7 @@ impl SettingsApp {
             load: PageLoad::Ready,
             account: AccountFacts {
                 line: LiveLine {
+                    locale: systemprompt_ui_views::components::locale::Locale::En,
                     instance: InstanceName::Label("Production".to_owned()),
                     sync: SyncLine::Synced {
                         ago: Ago::Minutes(3),

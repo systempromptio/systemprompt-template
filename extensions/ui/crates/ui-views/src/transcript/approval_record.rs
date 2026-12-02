@@ -13,24 +13,34 @@ use systemprompt_ui_components::theme::rune_kit::glyphs;
 use systemprompt_ui_components::typography::TextRole;
 
 use super::approval_model::{ApprovalDecision, ApprovalOutcome, ApprovalRecord};
-use super::strings;
+use super::strings::{self, TranscriptWords as W};
+use systemprompt_ui_components::locale::{Catalogue, Locale};
+
 use crate::look;
 
 // Why: what a settled request reads as: its tone, its glyph and its words.
-fn verdict(outcome: &ApprovalOutcome) -> (Tone, &'static Icon, String) {
+fn verdict(lang: Locale, outcome: &ApprovalOutcome) -> (Tone, &'static Icon, String) {
     match outcome {
         ApprovalOutcome::Decided(decision) => (
             tone(*decision),
             glyph(*decision),
-            strings::decided(*decision),
+            strings::decided(lang, *decision),
         ),
         ApprovalOutcome::DecidedElsewhere { decision, by } => (
             tone(*decision),
             glyph(*decision),
-            strings::decided_elsewhere(*decision, by.as_deref()),
+            strings::decided_elsewhere(lang, *decision, by.as_deref()),
         ),
-        ApprovalOutcome::NotFound => (Tone::Neutral, &glyphs::DASH, strings::NOT_FOUND.to_owned()),
-        ApprovalOutcome::TimedOut => (Tone::Neutral, &glyphs::DASH, strings::TIMED_OUT.to_owned()),
+        ApprovalOutcome::NotFound => (
+            Tone::Neutral,
+            &glyphs::DASH,
+            W::NotFound.text(lang).to_owned(),
+        ),
+        ApprovalOutcome::TimedOut => (
+            Tone::Neutral,
+            &glyphs::DASH,
+            W::TimedOut.text(lang).to_owned(),
+        ),
     }
 }
 
@@ -45,18 +55,22 @@ fn ink(t: &Tokens, tone: Tone) -> Color {
 // Why: an answered request in the conversation is one quiet line, not a
 // card: the glyph, the decision and the exact subject, in the meta role,
 // so the record is there to read and never competes with the replies.
-pub(super) fn record(t: &Tokens, record: &ApprovalRecord, size: SizeClass) -> El {
+pub(super) fn record(t: &Tokens, lang: Locale, record: &ApprovalRecord, size: SizeClass) -> El {
     if record.outcome == ApprovalOutcome::Decided(ApprovalDecision::Denied) {
         return record
             .reason
             .as_deref()
-            .map_or_else(col, |reason| denial(t, &record.call, reason, size));
+            .map_or_else(col, |reason| denial(t, lang, (&record.call, reason), size));
     }
     let k = &t.kit;
     let s = &t.layout.space;
     let (tone, glyph, words) = match &record.outcome {
-        ApprovalOutcome::Decided(d) => (tone(*d), glyph(*d), strings::decision(*d).to_owned()),
-        outcome => verdict(outcome),
+        ApprovalOutcome::Decided(d) => (
+            tone(*d),
+            glyph(*d),
+            strings::decision(*d).text(lang).to_owned(),
+        ),
+        outcome => verdict(lang, outcome),
     };
     let subject = record.request.patterns.join(", ");
     let label = if subject.is_empty() {
@@ -97,8 +111,8 @@ pub(super) fn record(t: &Tokens, record: &ApprovalRecord, size: SizeClass) -> El
 
 // Why: the person's own words for a deny, one quiet line under the tool's
 // row; the reason wraps rather than hides, as it is the point of the line.
-fn denial(t: &Tokens, call: &str, reason: &str, size: SizeClass) -> El {
-    let words = strings::denied_because(reason);
+fn denial(t: &Tokens, lang: Locale, (call, reason): (&str, &str), size: SizeClass) -> El {
+    let words = W::DeniedBecause.say(lang, &[("reason", reason)]);
     row().key(format!("approval-record-{call}")).w_full().child(
         text(words.clone())
             .key("approval-reason")
@@ -113,10 +127,10 @@ fn denial(t: &Tokens, call: &str, reason: &str, size: SizeClass) -> El {
 
 // Why: the outcome takes the action row's height, so a page that lands
 // decided keeps its size and moves nothing around it.
-pub(super) fn outcome(t: &Tokens, outcome: &ApprovalOutcome, size: SizeClass) -> El {
+pub(super) fn outcome(t: &Tokens, lang: Locale, outcome: &ApprovalOutcome, size: SizeClass) -> El {
     let k = &t.kit;
     let s = &t.layout.space;
-    let (tone, glyph, words) = verdict(outcome);
+    let (tone, glyph, words) = verdict(lang, outcome);
     row()
         .key("approval-outcome")
         .role("status")

@@ -23,6 +23,7 @@ const fn slot(app: &mut LiveApp) -> &mut Option<String> {
 
 fn state<'a>(app: &'a LiveApp, destinations: &'a [Destination]) -> MenuBarState<'a> {
     MenuBarState {
+        locale: systemprompt_ui_views::components::locale::Locale::En,
         history: frame::History {
             back: app.history.behind() > 0,
             forward: app.history.ahead() > 0,
@@ -118,6 +119,7 @@ fn native(menu: MenuId, entry: &MenuBarEntry) -> MenuItem<LiveApp> {
 pub fn native_items() -> Vec<MenuItem<LiveApp>> {
     let listed = launch_destinations();
     let launch = MenuBarState {
+        locale: systemprompt_ui_views::components::locale::Locale::En,
         history: frame::History {
             back: true,
             forward: true,

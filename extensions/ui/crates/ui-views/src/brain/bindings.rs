@@ -1,7 +1,10 @@
 //! Every Brain intent on a key or in the command palette, in the table shape
 //! the transcript's uses. A decision is one key on the focused proposal.
 
+use systemprompt_ui_components::locale::{Catalogue, Locale};
+
 use super::BrainIntent;
+use super::strings::BrainWords as W;
 use crate::transcript::{Binding, IntoMake, Make, chord, palette};
 
 impl IntoMake<Self> for BrainIntent {
@@ -17,18 +20,24 @@ pub const REJECT_KEY: &str = "R";
 
 #[must_use]
 pub fn brain_bindings() -> Vec<Binding<BrainIntent>> {
+    bindings(Locale::En)
+}
+
+// Why: the palette names each command in the app's language; the key table
+// is the same in every one.
+fn bindings(locale: Locale) -> Vec<Binding<BrainIntent>> {
     vec![
         chord(BrainIntent::OpenFact, "Enter"),
         chord(BrainIntent::CloseFact, "Escape"),
         chord(BrainIntent::Accept, ACCEPT_KEY),
         chord(BrainIntent::Reject, REJECT_KEY),
-        palette(BrainIntent::ToggleFilter, "Toggle this filter"),
-        palette(BrainIntent::ClearFilters, "Clear the Brain filters"),
+        palette(BrainIntent::ToggleFilter, W::CmdToggleFilter.text(locale)),
+        palette(BrainIntent::ClearFilters, W::CmdClearFilters.text(locale)),
         chord(BrainIntent::Search, "Mod+F"),
-        palette(BrainIntent::LoadMore, "Load more facts"),
+        palette(BrainIntent::LoadMore, W::LoadMore.text(locale)),
         chord(BrainIntent::RetryLoad, "Mod+R"),
-        palette(BrainIntent::RetryLoad, "Reload the Brain"),
-        palette(BrainIntent::OpenInstance, "Open the instance's settings"),
-        palette(BrainIntent::AskForAccess, "Ask for access to the Brain"),
+        palette(BrainIntent::RetryLoad, W::CmdReload.text(locale)),
+        palette(BrainIntent::OpenInstance, W::CmdOpenInstance.text(locale)),
+        palette(BrainIntent::AskForAccess, W::CmdAsk.text(locale)),
     ]
 }

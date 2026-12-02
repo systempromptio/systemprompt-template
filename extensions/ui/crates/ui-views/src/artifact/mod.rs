@@ -48,3 +48,7 @@ impl<S> Clone for ArtifactHost<S> {
 }
 
 impl<S> Copy for ArtifactHost<S> {}
+
+#[cfg(test)]
+#[path = "locale_tests.rs"]
+mod locale_tests;

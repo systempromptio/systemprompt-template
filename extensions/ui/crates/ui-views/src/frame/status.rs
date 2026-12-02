@@ -3,12 +3,14 @@
 //! in the header row's status control, and the account row at the sidebar's
 //! foot and on Home: the instance's control with its name beside it.
 
+use crate::frame::strings::FrameWords;
 use systemprompt_screens::governance::{Fix, SyncLine, fix};
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps};
 use systemprompt_ui_components::feedback::Tone;
 use systemprompt_ui_components::glyphs;
 use systemprompt_ui_components::icon_button::{IconButtonKind, IconButtonProps};
 use systemprompt_ui_components::indicators::StatusDot;
+use systemprompt_ui_components::locale::{Catalogue, Locale};
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, LiveRegion, row, text};
 use systemprompt_ui_components::typography::TextRole;
@@ -38,10 +40,10 @@ pub(super) fn retry<S: 'static>(
     t: &Tokens,
     line: SyncLine,
     key_review: bool,
-    size: SizeClass,
-    send: Dispatch<S>,
+    (size, send): (SizeClass, Dispatch<S>),
+    locale: Locale,
 ) -> Option<El> {
-    fix_button(t, line, key_review, (size, send), "sync-fix")
+    fix_button(t, line, key_review, (size, send, locale), "sync-fix")
 }
 
 // Why: the failure's fix under its own key, so the bar's Retry and the
@@ -50,14 +52,14 @@ pub(super) fn fix_button<S: 'static>(
     t: &Tokens,
     line: SyncLine,
     key_review: bool,
-    (size, send): (SizeClass, Dispatch<S>),
+    (size, send, locale): (SizeClass, Dispatch<S>, Locale),
     key: &'static str,
 ) -> Option<El> {
     let remedy = remedy(line)?;
     if matches!(remedy, Fix::ReviewKey) && !key_review {
         return None;
     }
-    let button = ButtonProps::new(key, strings::fix(remedy))
+    let button = ButtonProps::new(key, strings::fix(locale, remedy))
         .kind(ButtonKind::Secondary)
         .size(control_size(size))
         .view(t, move |state: &mut S| {
@@ -75,18 +77,18 @@ pub(super) fn status_button<S: 'static>(
     t: &Tokens,
     line: SyncLine,
     open: bool,
-    size: SizeClass,
-    send: Dispatch<S>,
+    (size, send): (SizeClass, Dispatch<S>),
+    locale: Locale,
 ) -> El {
     let k = &t.kit;
     let s = &t.layout.space;
-    let words = strings::sync(line);
+    let words = strings::sync(locale, line);
     let target = super::hit_target(t, size);
     let el = row()
         .key("sync")
         .role("button")
         .label(words.clone())
-        .description(strings::STATUS_OPEN)
+        .description(FrameWords::StatusOpen.text(locale))
         .expanded(open)
         .live_region(LiveRegion::Polite)
         .focusable(true)
@@ -114,8 +116,9 @@ pub(crate) fn account<S: 'static>(
     status: &TitleBarStatus<'_>,
     send: Dispatch<S>,
 ) -> El {
+    let locale = status.locale;
     let instance = status.instance.map(|name| {
-        let name = strings::instance(name);
+        let name = strings::instance(locale, name);
         let button = IconButtonProps::new("instance", &glyphs::SHIELD_CHECK, name.clone())
             .kind(IconButtonKind::Ghost)
             .size(control_size(size))
@@ -139,8 +142,9 @@ pub(super) fn account_row(
 ) -> El {
     let k = &t.kit;
     let s = &t.layout.space;
+    let locale = status.locale;
     let name = status.instance.map(|name| {
-        text(strings::instance(name))
+        text(strings::instance(locale, name))
             .key("account-name")
             .font(TextRole::Body.style(t, size))
             .color(k.c.text_muted)
@@ -152,7 +156,7 @@ pub(super) fn account_row(
     row()
         .key("account")
         .role("toolbar")
-        .label(strings::ACCOUNT)
+        .label(FrameWords::Account.text(locale))
         .w_full()
         .gap(s.xxs)
         .center_y()

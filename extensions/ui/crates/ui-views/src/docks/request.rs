@@ -130,7 +130,7 @@ impl DockRequest {
         match self {
             Self::Approval(a) => &a.call,
             Self::Question(q) => &q.call,
-            Self::Review(r) => &r.id,
+            Self::Review(r) => r.id.as_str(),
             Self::Notice(n) => n.kind().id(),
         }
     }

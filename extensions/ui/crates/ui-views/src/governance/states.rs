@@ -9,6 +9,7 @@
 //! fresh and why the refresh after failed.
 
 use systemprompt_ui_components::button::ButtonSize;
+use systemprompt_ui_components::locale::Locale;
 use systemprompt_ui_components::notice::{Callout, CalloutTone};
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::skeleton::Skeleton;
@@ -18,7 +19,8 @@ use systemprompt_ui_components::typography::{self, TextRole};
 
 use systemprompt_screens::governance::Ago;
 
-use super::{PolicyRefusal, strings};
+use super::PolicyRefusal;
+use super::strings::{self, GovernanceWords as W};
 
 /// Where a page's read stands.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
@@ -88,11 +90,22 @@ pub const fn touch_height(t: &Tokens, size: SizeClass) -> f32 {
 // row they stand for takes, so the content lands where they stood. `over`
 // is the surface they sit on, so the bars stand off it in light and dark.
 pub fn skeleton_rows(t: &Tokens, key: &str, n: usize, height: f32, over: Color) -> El {
+    skeleton_rows_in(t, key, (n, height), over, Locale::En)
+}
+
+pub fn skeleton_rows_in(
+    t: &Tokens,
+    key: &str,
+    (n, height): (usize, f32),
+    over: Color,
+    locale: Locale,
+) -> El {
     let s = &t.layout.space;
+    let loading = strings::word(locale, W::Loading);
     col()
         .key(key.to_owned())
         .role("status")
-        .label(strings::LOADING)
+        .label(loading)
         .busy(true)
         .w_full()
         .children((0..n).map(|i| {
@@ -104,7 +117,7 @@ pub fn skeleton_rows(t: &Tokens, key: &str, n: usize, height: f32, over: Color) 
                 .center_y()
                 .a11y_hidden()
                 .child(
-                    Skeleton::new(format!("{key}-line-{i}"), strings::LOADING)
+                    Skeleton::new(format!("{key}-line-{i}"), loading)
                         .over(over)
                         .build(t),
                 )
@@ -130,7 +143,18 @@ pub fn muted_line(t: &Tokens, key: &str, words: &str, size: SizeClass) -> El {
 // empty line, so it informs without alarming.
 #[must_use]
 pub fn stale_line(t: &Tokens, key: &str, since: Ago, cause: &str, size: SizeClass) -> El {
-    muted_line(t, key, &strings::stale(since, cause), size)
+    stale_line_in(t, key, (since, cause), size, Locale::En)
+}
+
+#[must_use]
+pub fn stale_line_in(
+    t: &Tokens,
+    key: &str,
+    (since, cause): (Ago, &str),
+    size: SizeClass,
+    locale: Locale,
+) -> El {
+    muted_line(t, key, &strings::stale(locale, since, cause), size)
 }
 
 // Why: the callout's own action is a press with no key of its own; the
@@ -149,9 +173,19 @@ pub struct Failure<'a> {
 }
 
 pub fn failed(t: &Tokens, failure: &Failure<'_>, size: SizeClass, retry: El) -> El {
+    failed_in(t, failure, size, retry, Locale::En)
+}
+
+pub fn failed_in(
+    t: &Tokens,
+    failure: &Failure<'_>,
+    size: SizeClass,
+    retry: El,
+    locale: Locale,
+) -> El {
     let Failure { key, title, cause } = *failure;
     let callout = Callout::new(key.to_owned(), CalloutTone::Warning, title, cause)
-        .next_step(strings::NEXT_LOAD)
+        .next_step(strings::word(locale, W::NextLoad))
         .size_class(size)
         .build(t)
         .live_region(LiveRegion::Assertive);
@@ -161,18 +195,28 @@ pub fn failed(t: &Tokens, failure: &Failure<'_>, size: SizeClass, retry: El) -> 
 // Why: a refusal is a state of the page, drawn calm in the info tone: what
 // the rule blocks in words, the scope it covers and the one way forward.
 pub fn refused(t: &Tokens, key: &str, refusal: &PolicyRefusal, size: SizeClass, ask: El) -> El {
+    refused_in(t, (key, refusal), size, ask, Locale::En)
+}
+
+pub fn refused_in(
+    t: &Tokens,
+    (key, refusal): (&str, &PolicyRefusal),
+    size: SizeClass,
+    ask: El,
+    locale: Locale,
+) -> El {
     let cause = format!(
         "{} {}",
-        strings::denial(&refusal.rule, refusal.source),
-        strings::covering(&refusal.scope)
+        strings::denial(locale, &refusal.rule, refusal.source),
+        strings::covering(locale, &refusal.scope)
     );
     let callout = Callout::new(
         key.to_owned(),
         CalloutTone::Info,
-        strings::REFUSED_TITLE,
+        strings::word(locale, W::RefusedTitle),
         cause,
     )
-    .next_step(strings::NEXT_ASK)
+    .next_step(strings::word(locale, W::NextAsk))
     .size_class(size)
     .build(t)
     .live_region(LiveRegion::Polite);

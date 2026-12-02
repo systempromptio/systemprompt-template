@@ -2,7 +2,6 @@
 // step, each failure with its cause and next step, the field error tied to
 // the field, the action above the keyboard, and core's machine reduced to
 // a stage (the reduction itself is tested in signin_stages.rs).
-#![expect(clippy::panic, reason = "a test helper fails by panicking")]
 
 use systemprompt_ui_views::components::notice::CONNECTION_STRIP_KEY;
 use systemprompt_ui_views::frame::SizeClass;

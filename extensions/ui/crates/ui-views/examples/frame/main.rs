@@ -7,6 +7,7 @@
 //! desktop host does.
 
 #[path = "../../tests/conv/fixture.rs"]
+#[expect(clippy::expect_used, reason = "the tests' fixture fails by panicking")]
 mod fixture;
 mod scenes;
 mod state;
@@ -77,6 +78,7 @@ fn view(demo: &FrameExample, cx: &mut Cx<FrameExample>) -> El {
     };
     let instance = InstanceName::Label("Production".to_owned());
     let status = TitleBarStatus {
+        locale: systemprompt_ui_views::components::locale::Locale::En,
         instance: Some(&instance),
         sync: Some(state.sync),
         status_open: false,
@@ -138,6 +140,7 @@ fn view(demo: &FrameExample, cx: &mut Cx<FrameExample>) -> El {
     };
     let head = state.selected.map(|i| {
         let head = HeaderParts {
+            locale: systemprompt_ui_views::components::locale::Locale::En,
             state: state.header.as_ref().unwrap_or(&HeaderState::Loading),
             session: &state.ids[i],
         };

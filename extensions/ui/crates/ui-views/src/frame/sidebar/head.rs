@@ -3,8 +3,10 @@
 //! window the sidebar has no head row: the brand, the app menu and the
 //! sidebar's toggle are the header row's lead zone. Home under New session.
 
+use crate::frame::strings::FrameWords;
 use systemprompt_ui_components::glyphs;
 use systemprompt_ui_components::icon_button::{IconButtonKind, IconButtonProps};
+use systemprompt_ui_components::locale::{Catalogue, Locale};
 use systemprompt_ui_components::surface::brand_mark;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{Current, El, icon, row, text};
@@ -25,6 +27,7 @@ pub(super) fn top<S: 'static>(
     size: SizeClass,
     menu: Option<(&AppMenu<S>, &mut Vec<El>)>,
     send: Dispatch<S>,
+    locale: Locale,
 ) -> Option<El> {
     if !size.is_compact() {
         return None;
@@ -53,9 +56,9 @@ pub(super) fn top<S: 'static>(
                 .a11y_hidden(),
         );
     if let Some((menu, layer)) = menu {
-        head = head.child(app_menu(t, menu, size, send, layer));
+        head = head.child(app_menu(t, menu, (size, send, locale), layer));
     }
-    let label = strings::CLOSE_SIDEBAR;
+    let label = FrameWords::CloseSidebar.text(locale);
     let intent = FrameIntent::Work(WorkIntent::ToggleSidebar);
     let pressed = intent.clone();
     let close = IconButtonProps::new("close-drawer", &shell::SIDEBAR, label)
@@ -70,13 +73,19 @@ pub(super) fn top<S: 'static>(
 
 // Why: Home is a row like New session above it, its glyph on the session
 // titles' edge, drawn selected while Home is the page.
-pub(super) fn home<S: 'static>(t: &Tokens, here: bool, size: SizeClass, send: Dispatch<S>) -> El {
+pub(super) fn home<S: 'static>(
+    t: &Tokens,
+    here: bool,
+    size: SizeClass,
+    send: Dispatch<S>,
+    locale: Locale,
+) -> El {
     let k = &t.kit;
     let s = &t.layout.space;
     let item = row()
         .key("home")
         .role("button")
-        .label(strings::HOME)
+        .label(FrameWords::Home.text(locale))
         .w_full()
         .min_h(row_height(t, size))
         .pl(leaf_inset(t) - s.xs)
@@ -90,7 +99,7 @@ pub(super) fn home<S: 'static>(t: &Tokens, here: bool, size: SizeClass, send: Di
                 .a11y_hidden(),
         )
         .child(
-            text(strings::HOME)
+            text(FrameWords::Home.text(locale))
                 .key("label")
                 .font(TextRole::Body.style(t, size))
                 .color(k.c.text_base)
@@ -113,9 +122,9 @@ pub(super) fn home<S: 'static>(t: &Tokens, here: bool, size: SizeClass, send: Di
         .interactive(item.focusable(true))
         .focus_ring(s.xxs, -s.xxs, k.c.border_focus)
         .on_press(move |state: &mut S| send(state, FrameIntent::OpenHome));
-    row()
-        .key("home-row")
-        .w_full()
-        .px(s.xs)
-        .child(tip(item, strings::HOME, &FrameIntent::OpenHome))
+    row().key("home-row").w_full().px(s.xs).child(tip(
+        item,
+        FrameWords::Home.text(locale),
+        &FrameIntent::OpenHome,
+    ))
 }

@@ -6,6 +6,7 @@
 
 use systemprompt_screens::brain::{Availability, BrainFailure, Load};
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps};
+use systemprompt_ui_components::locale::{Catalogue, Locale};
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, LiveRegion, ScrollSpec, TextEdit, col};
@@ -14,6 +15,7 @@ use systemprompt_ui_components::typography;
 use super::facts::{frame, list, search};
 use super::model::{BrainLink, BrainPage};
 use super::proposals::queue;
+use super::strings::BrainWords as W;
 use super::{BrainHost, BrainIntent, Dispatch, strings};
 use crate::drive::states::{StateWords, button, denied, failed, more, offline, placeholder_rows};
 use crate::governance::muted_line;
@@ -31,16 +33,17 @@ pub fn brain_page<S: 'static>(
     host: BrainHost<S>,
     size: SizeClass,
 ) -> El {
+    let locale = page.locale;
     let s = &t.layout.space;
     // Why: the page lives in the narrow working pane, so it keeps the
     // compact gutter at every size.
     let gutter = s.md;
-    let heading = typography::section_title(t, size, strings::BRAIN)
+    let heading = typography::section_title(t, size, W::Brain.text(locale))
         .key("brain-title")
         .level(1);
     let parts = match page.availability {
         Availability::Ready => ready(t, page, edit, host, size),
-        other => vec![gate(t, other, size)],
+        other => vec![gate(t, other, (size, locale))],
     };
     let column = col()
         .key("brain-column")
@@ -55,7 +58,7 @@ pub fn brain_page<S: 'static>(
     let mut region = col()
         .key(BRAIN_KEY)
         .role("region")
-        .label(strings::BRAIN)
+        .label(W::Brain.text(locale))
         .w_full()
         .h_full()
         .min_h(s.none)
@@ -63,13 +66,14 @@ pub fn brain_page<S: 'static>(
         .scroll_edge_fade(s.lg)
         .items_center();
     if let (Availability::Ready, BrainLink::Offline { saved }) = (page.availability, &page.link) {
-        let words = saved
-            .as_deref()
-            .map_or_else(|| strings::OFFLINE.to_owned(), strings::saved);
+        let words = saved.as_deref().map_or_else(
+            || W::Offline.text(locale).to_owned(),
+            |when| strings::saved(locale, when),
+        );
         region = region.child(offline(
             t,
             "brain-offline",
-            strings::OFFLINE_TITLE,
+            W::OfflineTitle.text(locale),
             &words,
             size,
         ));
@@ -77,10 +81,14 @@ pub fn brain_page<S: 'static>(
     region.child(column)
 }
 
-fn loading(t: &Tokens, size: SizeClass) -> El {
-    placeholder_rows(t, "brain-loading", strings::LOADING, SKELETON_ROWS, |i| {
-        frame(t, format!("brain-loading-row-{i}"), size)
-    })
+fn loading(t: &Tokens, (size, locale): (SizeClass, Locale)) -> El {
+    placeholder_rows(
+        t,
+        "brain-loading",
+        W::Loading.text(locale),
+        SKELETON_ROWS,
+        |i| frame(t, format!("brain-loading-row-{i}"), size),
+    )
 }
 
 fn act<S: 'static>(
@@ -96,23 +104,23 @@ fn act<S: 'static>(
 
 // Why: a Brain that cannot be used says why and what would change that,
 // as a calm callout; nothing here can change it, so it draws no button.
-fn gate(t: &Tokens, availability: Availability, size: SizeClass) -> El {
+fn gate(t: &Tokens, availability: Availability, (size, locale): (SizeClass, Locale)) -> El {
     let (title, cause, next) = match availability {
-        Availability::Checking | Availability::Ready => return loading(t, size),
+        Availability::Checking | Availability::Ready => return loading(t, (size, locale)),
         Availability::Withheld => (
-            strings::WITHHELD_TITLE,
-            strings::WITHHELD,
-            strings::NEXT_WITHHELD,
+            W::WithheldTitle.text(locale),
+            W::Withheld.text(locale),
+            W::NextWithheld.text(locale),
         ),
         Availability::Detached => (
-            strings::DETACHED_TITLE,
-            strings::DETACHED,
-            strings::NEXT_DETACHED,
+            W::DetachedTitle.text(locale),
+            W::Detached.text(locale),
+            W::NextDetached.text(locale),
         ),
         Availability::Disabled => (
-            strings::DISABLED_TITLE,
-            strings::DISABLED,
-            strings::NEXT_DISABLED,
+            W::DisabledTitle.text(locale),
+            W::Disabled.text(locale),
+            W::NextDisabled.text(locale),
         ),
     };
     let words = StateWords {
@@ -131,14 +139,15 @@ fn facts<S: 'static>(t: &Tokens, page: &BrainPage, size: SizeClass, send: Dispat
         cause,
         next,
     };
+    let locale = page.locale;
     let offline_now = matches!(page.link, BrainLink::Offline { .. });
     match &page.facts {
-        Load::Idle | Load::Loading => loading(t, size),
+        Load::Idle | Load::Loading => loading(t, (size, locale)),
         Load::Failed(BrainFailure::Forbidden) => {
             let ask = page.ask.then(|| {
                 act(
                     t,
-                    ("brain-ask", strings::ASK_ACCESS),
+                    ("brain-ask", W::AskAccess.text(locale)),
                     ButtonKind::Secondary,
                     size,
                     (send, BrainIntent::AskForAccess),
@@ -148,9 +157,9 @@ fn facts<S: 'static>(t: &Tokens, page: &BrainPage, size: SizeClass, send: Dispat
                 t,
                 &words(
                     "brain-denied",
-                    strings::DENIED_TITLE,
-                    strings::DENIED,
-                    strings::NEXT_DENIED,
+                    W::DeniedTitle.text(locale),
+                    W::Denied.text(locale),
+                    W::NextDenied.text(locale),
                 ),
                 size,
                 ask,
@@ -159,22 +168,22 @@ fn facts<S: 'static>(t: &Tokens, page: &BrainPage, size: SizeClass, send: Dispat
         Load::Failed(failure) => {
             let retry = act(
                 t,
-                ("brain-retry", strings::RETRY),
+                ("brain-retry", W::Retry.text(locale)),
                 ButtonKind::Secondary,
                 size,
                 (send, BrainIntent::RetryLoad),
             );
             let next = if offline_now {
-                strings::NEXT_LOAD
+                W::NextLoad.text(locale)
             } else {
-                strings::next(*failure)
+                strings::next(locale, *failure)
             };
             failed(
                 t,
                 &words(
                     "brain-failed",
-                    strings::UNAVAILABLE,
-                    strings::failure(*failure),
+                    W::Unavailable.text(locale),
+                    strings::failure(locale, *failure),
                     next,
                 ),
                 size,
@@ -183,13 +192,13 @@ fn facts<S: 'static>(t: &Tokens, page: &BrainPage, size: SizeClass, send: Dispat
         },
         Load::Ready(facts) if facts.is_empty() => {
             let words = if page.searching || page.filters.iter().any(|f| f.on) {
-                strings::NO_MATCHES
+                W::NoMatches.text(locale)
             } else {
-                strings::EMPTY
+                W::Empty.text(locale)
             };
             muted_line(t, "brain-empty", words, size)
         },
-        Load::Ready(facts) => list(t, facts, page.selected.as_ref(), size, send),
+        Load::Ready(facts) => list(t, facts, page.selected.as_ref(), (size, locale), send),
     }
 }
 
@@ -201,18 +210,19 @@ fn ready<S: 'static>(
     size: SizeClass,
 ) -> Vec<El> {
     let send = host.send;
+    let locale = page.locale;
     let mut list = Vec::new();
     // Why: the search stands while the facts load, so the first fact lands
     // where the first placeholder stood.
     if page.facts.ready().is_some() || page.facts.is_loading() {
-        list.push(search(t, edit, &page.filters, host, size));
+        list.push(search(t, edit, &page.filters, host, (size, locale)));
     }
     if let Some(cause) = &page.invalid_search {
         list.push(
             muted_line(
                 t,
                 "brain-search-invalid",
-                &strings::invalid_search(cause),
+                &strings::invalid_search(locale, cause),
                 size,
             )
             .live_region(LiveRegion::Polite),
@@ -222,14 +232,14 @@ fn ready<S: 'static>(
     if page.more && page.facts.ready().is_some_and(|f| !f.is_empty()) {
         let load = act(
             t,
-            ("brain-more", strings::LOAD_MORE),
+            ("brain-more", W::LoadMore.text(locale)),
             ButtonKind::Secondary,
             size,
             (send, BrainIntent::LoadMore),
         );
-        list.push(more(t, "brain-partial", strings::MORE_TO_LOAD, load));
+        list.push(more(t, "brain-partial", W::MoreToLoad.text(locale), load));
     }
-    if let Some(queue) = queue(t, &page.queue, size, send) {
+    if let Some(queue) = queue(t, &page.queue, (size, locale), send) {
         list.insert(0, queue);
     }
     list

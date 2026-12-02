@@ -9,7 +9,7 @@ use systemprompt_ui_phone::components::theme::rune::{Color, ElementInfo, Haptic,
 use systemprompt_ui_phone::{HapticKind, Intent, Screen};
 
 use crate::scenes;
-use crate::support::{COMPACT, TOUCH, find, has, run, settle, signed_in, tap, words};
+use crate::support::{COMPACT, TOUCH, context, find, has, run, settle, signed_in, tap, words};
 
 // Text this many points and up is large text, whose floor is the
 // non-text ratio (WCAG 1.4.3).
@@ -191,7 +191,7 @@ fn home_lists_what_needs_you_and_the_recent_sessions() {
     let rt = run(scenes::home(), COMPACT, true);
     assert!(has(&rt, "suggest-nav-approvals") && has(&rt, "suggest-nav-inbox"));
     assert!(!has(&rt, "suggest-nav-runs"), "nothing waits in runs");
-    assert!(has(&rt, "recent-c1"));
+    assert!(has(&rt, &format!("recent-{}", context(3))));
     let greeting = find(&rt, "greeting").rect;
     let card = find(&rt, "needs-you").rect;
     assert!(greeting[1] < card[1], "the greeting heads the page");

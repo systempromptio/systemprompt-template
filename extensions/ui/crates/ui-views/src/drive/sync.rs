@@ -6,27 +6,24 @@
 //! Changes are announced politely, so a reader hears a sync start and land
 //! without losing place.
 
-use systemprompt_ui_components::button::{ButtonKind, ButtonProps, ButtonSize};
 use systemprompt_ui_components::chip::ChipTone;
 use systemprompt_ui_components::indicators::ProgressBar;
+use systemprompt_ui_components::locale::{Catalogue, Locale};
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, LiveRegion, col, el, icon, row, text};
 use systemprompt_ui_components::typography::TextRole;
 
+use super::issues::issues;
 use super::marks::chip;
-use super::model::{SyncIssue, SyncProgress};
+use super::model::SyncProgress;
 use super::row::{height, target};
+use super::strings::DriveWords as W;
 use super::{Dispatch, DriveIntent, strings};
 use crate::look;
-use crate::transcript::explain;
 
 pub const SYNC_KEY: &str = "drive-sync";
 pub(crate) const ISSUES_TOGGLE_KEY: &str = "sync-issues-toggle";
-
-// Why: the pair's shared width, in tall rows: room for the longer label,
-// Sync again, so Resolve above it is the same box.
-const ACTION_ROWS: f32 = 2.5;
 
 // Why: a fraction only from a known, non-zero total; an unknown total is
 // not a bar at zero, it is no bar.
@@ -42,6 +39,7 @@ fn fraction(done: u64, total: Option<u64>) -> Option<f32> {
 pub(super) struct Tray {
     pub paused: bool,
     pub open: bool,
+    pub locale: Locale,
 }
 
 #[expect(
@@ -57,18 +55,19 @@ pub(super) fn sync_line<S: 'static>(
 ) -> El {
     let k = &t.kit;
     let s = &t.layout.space;
-    let items = strings::items(sync.items, sync.items_total);
-    let moved = strings::moved(sync.bytes, sync.bytes_total);
+    let locale = tray.locale;
+    let items = strings::items(locale, sync.items, sync.items_total);
+    let moved = strings::moved(locale, sync.bytes, sync.bytes_total);
     // Why: offline, the sync is waiting rather than done, whatever it last
     // reported.
     let running = sync.running && !tray.paused;
     let rest = if tray.paused {
-        strings::SYNC_PAUSED
+        W::SyncPaused.text(locale)
     } else {
-        strings::SYNCED
+        W::Synced.text(locale)
     };
     let words = if running {
-        strings::syncing(&items, &moved)
+        strings::syncing(locale, &items, &moved)
     } else {
         rest.to_owned()
     };
@@ -89,7 +88,7 @@ pub(super) fn sync_line<S: 'static>(
     line = if running {
         let line = line
             .child(
-                text(strings::SYNCING)
+                text(W::Syncing.text(locale))
                     .font(TextRole::BodyStrong.style(t, size))
                     .color(k.c.text_base)
                     .a11y_hidden(),
@@ -119,7 +118,7 @@ pub(super) fn sync_line<S: 'static>(
     if folds {
         line = line
             .child(el().grow(1.0))
-            .child(summary(t, sync, tray.open, size, send));
+            .child(summary(t, sync, tray.open, (size, locale), send));
     }
     let mut root = col()
         .key(SYNC_KEY)
@@ -134,7 +133,7 @@ pub(super) fn sync_line<S: 'static>(
             ProgressBar::new("sync-bar")
                 .fraction(f)
                 .build(t)
-                .label(strings::SYNC)
+                .label(W::Sync.text(locale))
                 .w_full(),
         );
     }
@@ -142,22 +141,22 @@ pub(super) fn sync_line<S: 'static>(
         return root;
     }
     if !sync.conflicts.is_empty() {
-        let heading = strings::conflicts(sync.conflicts.len());
+        let heading = strings::conflicts(locale, sync.conflicts.len());
         root = root.child(issues(
             t,
             ("sync-conflicts", &heading, &sync.conflicts),
             true,
-            size,
+            (size, locale),
             send,
         ));
     }
     if !sync.failures.is_empty() {
-        let heading = strings::failures(sync.failures.len());
+        let heading = strings::failures(locale, sync.failures.len());
         root = root.child(issues(
             t,
             ("sync-failures", &heading, &sync.failures),
             false,
-            size,
+            (size, locale),
             send,
         ));
     }
@@ -170,7 +169,7 @@ fn summary<S: 'static>(
     t: &Tokens,
     sync: &SyncProgress,
     open: bool,
-    size: SizeClass,
+    (size, locale): (SizeClass, Locale),
     send: Dispatch<S>,
 ) -> El {
     let k = &t.kit;
@@ -179,7 +178,7 @@ fn summary<S: 'static>(
     let mut pill = row()
         .key(ISSUES_TOGGLE_KEY)
         .role("button")
-        .label(strings::issues_summary(conflicts, failures, open))
+        .label(strings::issues_summary(locale, conflicts, failures, open))
         .expanded(open)
         .min_h(target(t, size))
         .px(s.xs)
@@ -194,7 +193,13 @@ fn summary<S: 'static>(
         ChipTone::Warning
     };
     pill = pill.child(
-        chip(t, &strings::problems(conflicts + failures), tone, size).key("sync-problem-count"),
+        chip(
+            t,
+            &strings::problems(locale, conflicts + failures),
+            tone,
+            size,
+        )
+        .key("sync-problem-count"),
     );
     let turn = if open { std::f32::consts::PI } else { 0.0 };
     pill = pill.child(
@@ -207,83 +212,4 @@ fn summary<S: 'static>(
     let pill = systemprompt_ui_components::focus::ring(t, pill.focusable(true));
     k.interactive(pill)
         .on_press(move |state: &mut S| send(state, DriveIntent::ToggleSyncIssues))
-}
-
-fn issues<S: 'static>(
-    t: &Tokens,
-    (key, heading, list): (&str, &str, &[SyncIssue]),
-    conflict: bool,
-    size: SizeClass,
-    send: Dispatch<S>,
-) -> El {
-    let k = &t.kit;
-    let s = &t.layout.space;
-    let (word, tone, next) = if conflict {
-        (strings::CONFLICT, ChipTone::Warning, strings::NEXT_CONFLICT)
-    } else {
-        (strings::NOT_SYNCED, ChipTone::Danger, strings::NEXT_SYNC)
-    };
-    // Why: the group's heading is its label; on screen each row carries the
-    // tone's word beside its name, as the tree's row does.
-    let mut group = col()
-        .key(key.to_owned())
-        .role("group")
-        .label(heading.to_owned())
-        .w_full()
-        .gap(s.xxs);
-    for issue in list {
-        let id = issue.id.clone();
-        let (label, intent): (&str, DriveIntent) = if conflict {
-            (strings::RESOLVE, DriveIntent::Resolve(id))
-        } else {
-            (strings::RETRY_SYNC, DriveIntent::RetrySync)
-        };
-        // Why: Resolve and Sync again are one pair: the same kind, size and
-        // height, so the two rows' actions read as one column.
-        let action = ButtonProps::new(format!("{key}-{}-act", issue.id.as_str()), label)
-            .kind(ButtonKind::Secondary)
-            .size(ButtonSize::Small)
-            .view(t, move |state: &mut S| send(state, intent.clone()))
-            .min_h(look::control_height(t, size).max(target(t, size)))
-            .min_w(t.layout.row_tall * ACTION_ROWS);
-        group = group.child(
-            row()
-                .key(format!("{key}-{}", issue.id.as_str()))
-                .w_full()
-                .gap(s.sm)
-                .center_y()
-                .flex_wrap()
-                .child(
-                    // Why: in the narrow working pane the action wraps under
-                    // the name rather than squeezing it to nothing.
-                    col()
-                        .grow(1.0)
-                        .shrink()
-                        .min_w(t.layout.row_tall * ACTION_ROWS)
-                        .child(
-                            row()
-                                .gap(s.xs)
-                                .center_y()
-                                .min_w(s.none)
-                                .child(
-                                    text(issue.name.clone())
-                                        .font(TextRole::Body.style(t, size))
-                                        .color(k.c.text_base)
-                                        .shrink()
-                                        .min_w(s.none)
-                                        .truncate_middle(),
-                                )
-                                .child(chip(t, word, tone, size)),
-                        )
-                        .child(
-                            text(explain(&issue.cause, next))
-                                .font(TextRole::Meta.style(t, size))
-                                .color(k.c.text_muted)
-                                .wrap(),
-                        ),
-                )
-                .child(action),
-        );
-    }
-    group
 }

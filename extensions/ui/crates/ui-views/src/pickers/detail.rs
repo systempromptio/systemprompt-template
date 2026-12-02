@@ -4,6 +4,7 @@
 //! it is left out when the window has no room for it beside the dialog.
 
 use systemprompt_ui_components::layout::hairline;
+use systemprompt_ui_components::locale::{Catalogue, Locale};
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::surface::{self, Material};
 use systemprompt_ui_components::theme::Tokens;
@@ -11,8 +12,9 @@ use systemprompt_ui_components::theme::rune::{Align, El, Side, col};
 use systemprompt_ui_components::typography::{self, TextRole};
 
 use super::row::option_key;
+use super::strings::PickWords;
 use super::view::PickerParts;
-use super::{PickerItem, PickerKind, strings};
+use super::{PickerItem, PickerKind};
 
 // Why: the detail's width in body-text ems, about 250 points.
 pub(crate) const DETAIL_EMS: f32 = 18.0;
@@ -25,12 +27,12 @@ fn width(t: &Tokens, size: SizeClass) -> f32 {
     TextRole::Body.style(t, size).size * DETAIL_EMS
 }
 
-fn facts(t: &Tokens, item: &PickerItem, size: SizeClass) -> El {
+fn facts((t, l): (&Tokens, Locale), item: &PickerItem, size: SizeClass) -> El {
     let s = &t.layout.space;
     col()
         .key("picker-detail")
         .role("group")
-        .label(strings::DETAILS)
+        .label(PickWords::Details.text(l))
         .w(width(t, size))
         .padding(s.md)
         .gap(s.sm)
@@ -48,18 +50,23 @@ fn facts(t: &Tokens, item: &PickerItem, size: SizeClass) -> El {
         }))
 }
 
-pub(crate) fn column(t: &Tokens, item: &PickerItem, size: SizeClass) -> El {
+pub(crate) fn column((t, l): (&Tokens, Locale), item: &PickerItem, size: SizeClass) -> El {
     let s = &t.layout.space;
-    facts(t, item, size)
+    facts((t, l), item, size)
         .h_full()
         .border_sides([s.none, s.none, s.none, hairline(t)], t.kit.c.border_base)
 }
 
-pub(crate) fn card(t: &Tokens, item: &PickerItem, size: SizeClass, picker: &str) -> El {
+pub(crate) fn card(
+    (t, l): (&Tokens, Locale),
+    item: &PickerItem,
+    size: SizeClass,
+    picker: &str,
+) -> El {
     let s = &t.layout.space;
-    let body = surface::material(t, facts(t, item, size), Material::Flyout);
+    let body = surface::material(t, facts((t, l), item, size), Material::Flyout);
     body.anchored_fit(
-        option_key(picker, &item.id),
+        option_key(picker, item.id.as_str()),
         Side::Right,
         Align::Start,
         s.md,

@@ -101,7 +101,10 @@ pub fn updated(app: &mut LiveApp, result: Result<(), String>) {
         return;
     }
     match result {
-        Ok(()) => app.push(Effect::Quit),
+        Ok(()) => {
+            super::platform_requests::quitting(app);
+            app.push(Effect::Quit);
+        },
         Err(reason) => {
             tracing::warn!(%reason, "the update did not install");
             gate.stage = SignInStage::Problem(SignInProblem::UpdateFailed { reason });

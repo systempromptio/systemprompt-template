@@ -4,6 +4,7 @@
 #![allow(dead_code, reason = "each test module uses its own part")]
 
 use chrono::TimeDelta;
+use systemprompt_identifiers::{CallId, ScheduledJobId};
 use systemprompt_ui_phone::components::theme::rune::TextEdit;
 use systemprompt_ui_phone::model::{
     ChatLine, CommentLine, DecidedRow, DocRow, EventLine, HeldCard, InboxRow, ListPhase,
@@ -13,14 +14,14 @@ use systemprompt_ui_phone::{Destination, PhoneState, Screen};
 use systemprompt_ui_views::settings::SettingsSection;
 
 use crate::support::{
-    COMPACT, approval, minutes_ago, now, phone, run_row, signed_in, with_approvals,
+    COMPACT, approval, context, minutes_ago, now, phone, run_row, signed_in, with_approvals,
 };
 
 const REPLY: &str = "The stream drops because `stream.ts` only reconnects on an **error** event.\n\n```ts\nconst QUIET_MS = 25_000\n```\n\nTreat silence as failure and reconnect with backoff.";
 
-fn session(id: &str, title: &str, tone: Tone, minutes: i64) -> SessionRow {
+fn session(n: u8, title: &str, tone: Tone, minutes: i64) -> SessionRow {
     SessionRow {
-        id: id.to_owned(),
+        id: context(n),
         title: title.to_owned(),
         mode: "Chat".to_owned(),
         tone,
@@ -52,21 +53,16 @@ pub(crate) fn home() -> PhoneState {
     ];
     with_approvals(&mut state, vec![approval("a1", 5), approval("a2", 9)]);
     state.inbox.unread = 3;
-    state.runs.rows = vec![run_row("r1", 2)];
+    state.runs.rows = vec![run_row(1, 2)];
     state.sessions = vec![
         session(
-            "c1",
+            3,
             "Fix flaky reconnect in the event stream",
             Tone::Waiting,
             30,
         ),
-        session(
-            "c2",
-            "Sidebar shows stale session titles",
-            Tone::Good,
-            60 * 20,
-        ),
-        session("c3", "Migrate config loader", Tone::Neutral, 60 * 50),
+        session(4, "Sidebar shows stale session titles", Tone::Good, 60 * 20),
+        session(5, "Migrate config loader", Tone::Neutral, 60 * 50),
     ];
     state
 }
@@ -112,7 +108,7 @@ pub(crate) fn conversation() -> PhoneState {
     ];
     state.chat.streaming = true;
     state.chat.held = vec![HeldCard {
-        id: "c9".to_owned(),
+        id: CallId::new("c9"),
         tool: "edit".to_owned(),
         summary: "Edit src/stream.ts".to_owned(),
         expires_at: now() + TimeDelta::minutes(20),
@@ -140,7 +136,7 @@ pub(crate) fn approvals() -> PhoneState {
     let mut state = home();
     state.routes.reset(Screen::Approvals);
     state.approvals.decided = vec![DecidedRow {
-        id: "a0".to_owned(),
+        id: CallId::new("a0"),
         tool: "deploy".to_owned(),
         outcome: "Allowed".to_owned(),
         tone: Tone::Good,
@@ -153,7 +149,7 @@ pub(crate) fn approvals() -> PhoneState {
 
 pub(crate) fn request() -> PhoneState {
     let mut state = approvals();
-    state.routes.push(Screen::Approval("a1".to_owned()));
+    state.routes.push(Screen::Approval(CallId::new("a1")));
     state
 }
 
@@ -161,20 +157,20 @@ pub(crate) fn runs() -> PhoneState {
     let mut state = home();
     state.routes.reset(Screen::Runs);
     state.runs.phase = ListPhase::Content;
-    let mut done = run_row("r2", 90);
+    let mut done = run_row(2, 90);
     "Completed".clone_into(&mut done.state);
     done.tone = Tone::Good;
-    state.runs.rows = vec![run_row("r1", 2), done];
+    state.runs.rows = vec![run_row(1, 2), done];
     state.runs.has_more = true;
     state
 }
 
 pub(crate) fn run() -> PhoneState {
     let mut state = runs();
-    state.routes.push(Screen::Run("r1".to_owned()));
-    "r1".clone_into(&mut state.run.id);
+    state.routes.push(Screen::Run(context(1)));
+    state.run.id = Some(context(1));
     state.run.phase = ListPhase::Content;
-    state.run.header = Some(run_row("r1", 2));
+    state.run.header = Some(run_row(1, 2));
     state.run.events = vec![
         EventLine {
             seq: 1,
@@ -201,7 +197,7 @@ pub(crate) fn start() -> PhoneState {
 
 pub(crate) fn schedule_row(id: &str, name: &str, paused: Option<&str>) -> ScheduleRow {
     ScheduleRow {
-        id: id.to_owned(),
+        id: ScheduledJobId::new(id),
         name: name.to_owned(),
         agent: "builder".to_owned(),
         cadence: "0 6 * * *".to_owned(),
@@ -227,7 +223,7 @@ pub(crate) fn schedules() -> PhoneState {
     ];
     state.schedules.note = Some(ScheduleNote::Fired {
         name: "Nightly dependency check".to_owned(),
-        run: "r1".to_owned(),
+        run: context(1),
     });
     state
 }

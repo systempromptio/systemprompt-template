@@ -156,6 +156,7 @@ fn body(body: &stored::ArtifactBody) -> ArtifactBody {
 #[must_use]
 pub fn artifact_view(artifact: &Artifact) -> ArtifactView {
     ArtifactView {
+        locale: systemprompt_ui_views::components::locale::Locale::En,
         id: artifact.id.as_str().to_owned(),
         title: artifact.title.clone(),
         version: artifact.version,
@@ -184,7 +185,7 @@ fn block(text: Option<&String>, kind: ProposalLineKind) -> impl Iterator<Item = 
 #[must_use]
 pub fn card(proposal: &DriveProposal, now: DateTime<Utc>) -> ProposalCard {
     ProposalCard {
-        id: proposal.id.to_string(),
+        id: proposal.id.clone(),
         author: proposal.proposer.clone(),
         agent: proposal.actor_kind == AGENT,
         message: proposal.message.clone(),

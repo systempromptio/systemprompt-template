@@ -3,7 +3,6 @@
 // alignment and row count; the chart's summary that lists every value; the
 // list's done marks; and the form, whose submit is held back by required
 // and number checks reported per field, and otherwise sends typed values.
-#![expect(clippy::panic, reason = "a test helper fails by panicking")]
 
 use systemprompt_ui_tour::probe::{find, has, tokens};
 use systemprompt_ui_views::artifact::{
@@ -49,6 +48,7 @@ fn view(app: &App, _: &mut Cx<App>) -> El {
 fn run(body: ArtifactBody) -> Runtime<App> {
     let app = App {
         view: ArtifactView {
+            locale: systemprompt_ui_views::components::locale::Locale::En,
             id: "art_1".to_owned(),
             title: "Quarterly plan".to_owned(),
             version: 3,

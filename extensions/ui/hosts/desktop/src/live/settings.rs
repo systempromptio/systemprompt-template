@@ -204,6 +204,7 @@ impl LiveApp {
         );
         AccountFacts {
             line: LiveLine {
+                locale: self.locale,
                 instance,
                 sync: active.as_ref().map_or(SyncLine::SignedOut, |row| row.sync),
                 policy: PolicySource::Instance,

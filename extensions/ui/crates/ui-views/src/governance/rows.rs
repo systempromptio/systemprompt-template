@@ -5,13 +5,15 @@
 use systemprompt_screens::config::Action;
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps, ButtonSize};
 use systemprompt_ui_components::chip::{Chip, ChipTone};
+use systemprompt_ui_components::locale::Locale;
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, col, row};
 use systemprompt_ui_components::typography;
 
 use super::states::{touch_height, two_line_height};
-use super::{AppliedRule, Dispatch, GovernanceIntent, GovernorDecision, strings};
+use super::strings::{self, GovernanceWords as W};
+use super::{AppliedRule, Dispatch, GovernanceIntent, GovernorDecision};
 
 #[must_use]
 pub const fn action_tone(action: Action) -> ChipTone {
@@ -34,7 +36,7 @@ pub fn action_chip(t: &Tokens, key: String, action: Action, words: &str, size: S
 pub(super) fn rule_row<S: 'static>(
     t: &Tokens,
     applied: &AppliedRule,
-    size: SizeClass,
+    (size, locale): (SizeClass, Locale),
     send: Dispatch<S>,
 ) -> El {
     let k = &t.kit;
@@ -44,7 +46,7 @@ pub(super) fn rule_row<S: 'static>(
     row()
         .key(key.clone())
         .role("button")
-        .label(strings::rule_label(&applied.rule, applied.source))
+        .label(strings::rule_label(locale, &applied.rule, applied.source))
         .focusable(true)
         .w_full()
         .min_h(two_line_height(t, size))
@@ -59,7 +61,7 @@ pub(super) fn rule_row<S: 'static>(
                 t,
                 format!("{key}-action"),
                 applied.rule.action,
-                strings::action_word(applied.rule.action),
+                strings::action_in(locale, applied.rule.action),
                 size,
             )
             .a11y_hidden(),
@@ -68,8 +70,8 @@ pub(super) fn rule_row<S: 'static>(
             t,
             size,
             &key,
-            strings::scope(&applied.rule),
-            strings::source(applied.source).to_owned(),
+            strings::scope(locale, &applied.rule),
+            strings::source_in(locale, applied.source).to_owned(),
         ))
 }
 
@@ -101,11 +103,11 @@ fn ask<S: 'static>(
     t: &Tokens,
     key: String,
     decision: &GovernorDecision,
-    size: SizeClass,
+    (size, locale): (SizeClass, Locale),
     send: Dispatch<S>,
 ) -> El {
     let id = decision.id.clone();
-    ButtonProps::new(key, strings::ASK_ACCESS)
+    ButtonProps::new(key, strings::word(locale, W::AskAccess))
         .kind(ButtonKind::Secondary)
         .size(ButtonSize::Small)
         .view(t, move |state: &mut S| {
@@ -117,13 +119,15 @@ fn ask<S: 'static>(
 pub(super) fn decision_row<S: 'static>(
     t: &Tokens,
     d: &GovernorDecision,
-    size: SizeClass,
+    (size, locale): (SizeClass, Locale),
     offer_ask: bool,
     send: Dispatch<S>,
 ) -> El {
     let s = &t.layout.space;
     let key = format!("decision-{}", d.id.as_str());
-    let when = strings::ago_words(d.ago);
+    let when = strings::ago_in(locale, d.ago);
+    let outcome = strings::decided(locale, d.rule.action);
+    let denial = strings::denial(locale, &d.rule, d.source);
     let head = row()
         .key(format!("{key}-head"))
         .w_full()
@@ -134,7 +138,7 @@ pub(super) fn decision_row<S: 'static>(
             t,
             format!("{key}-action"),
             d.rule.action,
-            strings::decided(d.rule.action),
+            outcome,
             size,
         ))
         .child(two_lines(
@@ -152,12 +156,7 @@ pub(super) fn decision_row<S: 'static>(
         .radius(t.layout.control_radius)
         .hover_fill(t.kit.c.hover)
         .on_press(move |state: &mut S| send(state, GovernanceIntent::OpenDecision(id.clone())))
-        .label(format!(
-            "{} {} {}, {when}",
-            strings::decided(d.rule.action),
-            d.tool,
-            d.subject
-        ))
+        .label(format!("{outcome} {} {}, {when}", d.tool, d.subject))
         .w_full()
         .px(s.md)
         .gap(s.xxs)
@@ -167,14 +166,14 @@ pub(super) fn decision_row<S: 'static>(
     }
     // Why: the denial's sentence is read, not pressed, so it stands as its
     // own line under the row and wraps whole; the row stays one target.
-    let el = el.description(strings::denial(&d.rule, d.source));
+    let el = el.description(denial.clone());
     col()
         .key(format!("{key}-group"))
         .w_full()
         .gap(s.xxs)
         .child(el)
         .child(
-            typography::meta(t, size, strings::denial(&d.rule, d.source))
+            typography::meta(t, size, denial)
                 .key(format!("{key}-why"))
                 .wrap()
                 .w_full()
@@ -185,6 +184,6 @@ pub(super) fn decision_row<S: 'static>(
             row()
                 .px(s.md)
                 .pb(s.xs)
-                .child(ask(t, format!("{key}-ask"), d, size, send))
+                .child(ask(t, format!("{key}-ask"), d, (size, locale), send))
         }))
 }

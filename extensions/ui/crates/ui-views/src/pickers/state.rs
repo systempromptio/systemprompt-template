@@ -4,13 +4,17 @@
 //! open.
 
 use systemprompt_ui_components::drawer::DrawerState;
+use systemprompt_ui_components::locale::Locale;
 use systemprompt_ui_components::theme::rune::TextEdit;
 
 use super::PickerKind;
 
 /// The open picker, if any, and where it stands.
+///
+/// `locale` is the language the pickers speak; the default is English.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct PickerState {
+    pub locale: Locale,
     kind: Option<PickerKind>,
     search: TextEdit,
     active: usize,

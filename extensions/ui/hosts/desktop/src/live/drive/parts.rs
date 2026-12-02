@@ -30,10 +30,6 @@ pub(super) fn unavailable(app: &LiveApp) -> Vec<String> {
 // as `unavailable-<id>`, which a segment waits on to capture the reason
 // and pass instead of pressing a control that takes no press; the newest
 // open session is reported again as `tab-last`.
-#[expect(
-    clippy::too_many_lines,
-    reason = "one element tree or match, read top to bottom"
-)]
 pub(super) fn drive_rects(
     app: &LiveApp,
     cx: &Cx<LiveApp>,
@@ -100,6 +96,14 @@ pub(super) fn drive_rects(
     for key in row_keys(app) {
         read(key);
     }
+    aliases(app, off, &mut rects);
+    rects
+}
+
+// Why: parts a step cannot name by id are reported again under a name it
+// can: an unavailable destination, the first document, a row by its name
+// and the newest open session.
+fn aliases(app: &LiveApp, off: &[String], rects: &mut BTreeMap<String, [f32; 4]>) {
     for id in off {
         if let Some(rect) = rects.get(&format!("destination-{id}")).copied() {
             rects.insert(format!("unavailable-{id}"), rect);
@@ -134,7 +138,6 @@ pub(super) fn drive_rects(
     if let Some(rect) = last {
         rects.insert("tab-last".to_owned(), rect);
     }
-    rects
 }
 
 // Why: the facts a step waits on beside the parts.

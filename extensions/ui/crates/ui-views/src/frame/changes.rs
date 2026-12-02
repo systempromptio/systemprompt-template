@@ -3,6 +3,8 @@
 //! diff as a page. Before the host has read them the section is left out;
 //! a session that changed nothing is one muted line.
 
+use crate::frame::edit_strings::EditWords;
+use systemprompt_ui_components::locale::{Catalogue, Locale};
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, col, row, text};
 use systemprompt_ui_components::typography::TextRole;
@@ -21,7 +23,7 @@ pub struct ChangedFile {
 fn changed_row<S: 'static>(
     t: &Tokens,
     file: &ChangedFile,
-    size: SizeClass,
+    (size, locale): (SizeClass, Locale),
     send: Dispatch<S>,
 ) -> El {
     let k = &t.kit;
@@ -30,7 +32,12 @@ fn changed_row<S: 'static>(
     let item = row()
         .key(format!("change-{}", file.path))
         .role("listitem")
-        .label(words::changed_file(&file.path, file.added, file.removed))
+        .label(words::changed_file(
+            locale,
+            &file.path,
+            file.added,
+            file.removed,
+        ))
         .w_full()
         .min_h(row_height(t, size))
         .px(s.xs)
@@ -63,24 +70,28 @@ fn changed_row<S: 'static>(
 fn changes_list<S: 'static>(
     t: &Tokens,
     files: &[ChangedFile],
-    size: SizeClass,
+    (size, locale): (SizeClass, Locale),
     send: Dispatch<S>,
 ) -> El {
     let list = col()
         .key("changes")
         .role("list")
-        .label(words::CHANGED_FILES)
+        .label(EditWords::ChangedFiles.text(locale))
         .w_full();
     if files.is_empty() {
         return list.child(
-            text(words::NO_CHANGES)
+            text(EditWords::NoChanges.text(locale))
                 .key("no-changes")
                 .font(TextRole::Body.style(t, size))
                 .color(t.kit.c.text_muted)
                 .truncate(),
         );
     }
-    list.children(files.iter().map(|file| changed_row(t, file, size, send)))
+    list.children(
+        files
+            .iter()
+            .map(|file| changed_row(t, file, (size, locale), send)),
+    )
 }
 
 // Why: the details panel with the open session's changed files under its
@@ -94,10 +105,16 @@ pub fn details_panel_with<S: 'static>(
     send: Dispatch<S>,
 ) -> El {
     let panel = details_panel(t, facts, size);
+    let locale = facts.locale;
     let Some(files) = changes else {
         return panel;
     };
     panel
-        .child(heading(t, "changes-title", words::CHANGES, size))
-        .child(changes_list(t, files, size, send))
+        .child(heading(
+            t,
+            "changes-title",
+            EditWords::Changes.text(locale),
+            size,
+        ))
+        .child(changes_list(t, files, (size, locale), send))
 }

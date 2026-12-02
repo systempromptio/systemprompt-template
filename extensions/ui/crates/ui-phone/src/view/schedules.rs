@@ -38,9 +38,7 @@ fn button(
     )
 }
 
-#[expect(clippy::too_many_lines, reason = "reads as the clone it is")]
-fn schedule_row(c: &Ctx<'_>, schedule: &ScheduleRow) -> El {
-    let t = c.t;
+fn schedule_words(schedule: &ScheduleRow) -> String {
     let when = match (&schedule.paused, schedule.next_at) {
         (Some(paused), _) => paused.clone(),
         (None, Some(next)) => format!("next run {}", absolute(next)),
@@ -56,6 +54,12 @@ fn schedule_row(c: &Ctx<'_>, schedule: &ScheduleRow) -> El {
     if let Some(last) = schedule.last_at {
         words.push_str(&format!(", last ran {}", absolute(last)));
     }
+    words
+}
+
+fn schedule_row(c: &Ctx<'_>, schedule: &ScheduleRow) -> El {
+    let t = c.t;
+    let words = schedule_words(schedule);
     let mut entry = GroupedRow::new(format!("schedule-{}", schedule.id), schedule.name.clone())
         .subtitle(schedule.paused.as_ref().map_or_else(
             || format!("{} · {}", schedule.every, schedule.agent),

@@ -81,6 +81,7 @@ pub(super) fn preview(state: &DriveState, open: &OpenDocument, now: DateTime<Utc
         .unwrap_or_default();
     let threads = preview_threads(open.read.as_ref().map(|r| &r.threads), &state.threads, now);
     DrivePreview {
+        locale: systemprompt_ui_views::components::locale::Locale::En,
         id: document_row(&open.id),
         name: open.name.clone(),
         kind,

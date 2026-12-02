@@ -1,0 +1,17 @@
+//! The Home page's words in French.
+
+use super::HomeWords;
+
+#[must_use]
+pub(super) const fn text(key: HomeWords) -> &'static str {
+    match key {
+        HomeWords::HomePage => "Accueil",
+        HomeWords::Search => "Rechercher des sessions",
+        HomeWords::Projects => "Projets",
+        HomeWords::Sessions => "Sessions",
+        HomeWords::NoProject => "Aucun dossier choisi",
+        HomeWords::AddProject => "Ouvrir un dossier",
+        HomeWords::NewSession => "Nouvelle session",
+        HomeWords::GoTo => "Aller à",
+    }
+}

@@ -2,9 +2,11 @@
 //! shape the transcript's uses.
 
 use systemprompt_screens::config::Action;
+use systemprompt_ui_components::locale::{Catalogue, Locale};
 use systemprompt_ui_components::theme::Embedded;
 
-use super::{SettingsIntent, SettingsSection, ThemeChoice, strings};
+use super::strings::{LookWords, Words};
+use super::{SettingsIntent, SettingsSection, ThemeChoice};
 use crate::transcript::{Binding, IntoMake, Make, chord, palette};
 
 impl IntoMake<Self> for SettingsIntent {
@@ -21,27 +23,32 @@ const SCHEME: ThemeChoice = ThemeChoice::System;
 const BRAND: Embedded = Embedded::Systemprompt;
 const ACTION: Action = Action::Ask;
 
-#[must_use]
-pub fn settings_bindings() -> Vec<Binding<SettingsIntent>> {
+// Why: the table with its palette titles in `l`.
+pub(super) fn bindings_in(l: Locale) -> Vec<Binding<SettingsIntent>> {
+    let w = |key: Words| key.text(l);
     vec![
         chord(SettingsIntent::OpenSection(FIRST), "Mod+,"),
-        palette(SettingsIntent::OpenSection(FIRST), strings::CMD_OPEN),
+        palette(SettingsIntent::OpenSection(FIRST), w(Words::CmdOpen)),
         chord(SettingsIntent::Back, "Escape"),
-        palette(SettingsIntent::Back, strings::CMD_BACK),
-        palette(SettingsIntent::SwitchInstance, strings::CMD_SWITCH),
-        palette(SettingsIntent::SignOut, strings::CMD_SIGN_OUT),
+        palette(SettingsIntent::Back, w(Words::CmdBack)),
+        palette(SettingsIntent::SwitchInstance, w(Words::Switch)),
+        palette(SettingsIntent::SignOut, w(Words::CmdSignOut)),
         chord(SettingsIntent::SetDefaultModel, "Enter"),
-        palette(SettingsIntent::SetDefaultModel, strings::CMD_MODEL),
-        palette(SettingsIntent::SetDefaultAgent, strings::CMD_AGENT),
-        palette(SettingsIntent::SetDraftAction(ACTION), strings::CMD_ACTION),
+        palette(SettingsIntent::SetDefaultModel, w(Words::CmdModel)),
+        palette(SettingsIntent::SetDefaultAgent, w(Words::CmdAgent)),
+        palette(SettingsIntent::SetDraftAction(ACTION), w(Words::CmdAction)),
         chord(SettingsIntent::AddRule, "Mod+Enter"),
-        palette(SettingsIntent::AddRule, strings::CMD_ADD),
+        palette(SettingsIntent::AddRule, w(Words::CmdAdd)),
         chord(SettingsIntent::RemoveRule, "Mod+Backspace"),
-        palette(SettingsIntent::RemoveRule, strings::CMD_REMOVE),
-        palette(SettingsIntent::SetTheme(SCHEME), strings::CMD_THEME),
-        palette(SettingsIntent::SetBrand(BRAND), strings::CMD_BRAND),
-        palette(SettingsIntent::CopyDiagnostics, strings::CMD_COPY),
+        palette(SettingsIntent::RemoveRule, w(Words::CmdRemove)),
+        palette(SettingsIntent::SetTheme(SCHEME), w(Words::CmdTheme)),
+        palette(
+            SettingsIntent::SetLocale(Locale::En),
+            LookWords::AppLanguage.text(l),
+        ),
+        palette(SettingsIntent::SetBrand(BRAND), w(Words::CmdBrand)),
+        palette(SettingsIntent::CopyDiagnostics, w(Words::Copy)),
         chord(SettingsIntent::RetryLoad, "Mod+R"),
-        palette(SettingsIntent::RetryLoad, strings::CMD_RETRY),
+        palette(SettingsIntent::RetryLoad, w(Words::CmdRetry)),
     ]
 }

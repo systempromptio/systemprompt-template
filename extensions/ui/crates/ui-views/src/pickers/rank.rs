@@ -4,9 +4,11 @@
 //! their own heading, then the rest in the host's order, the "Other" group
 //! last.
 
+use systemprompt_ui_components::locale::{Catalogue, Locale};
 use systemprompt_ui_components::palette::{Line, PaletteEntry, lines, rank};
 
-use super::{PickerItem, strings};
+use super::PickerItem;
+use super::strings::PickWords;
 
 /// A line of a picker's list: a group's heading, or an item (its index in
 /// the host's list) with the label characters the query matched.
@@ -18,6 +20,18 @@ pub enum Ranked {
 
 #[must_use]
 pub fn ranked(items: &[PickerItem], query: &str) -> Vec<Ranked> {
+    ranked_in(Locale::En, items, query)
+}
+
+// Why: an item's group is "Other" in whichever language built the list.
+fn other(group: &str) -> bool {
+    Locale::ALL
+        .into_iter()
+        .any(|l| group == PickWords::Other.text(l))
+}
+
+// Why: the ranking with the recently used heading in `l`.
+pub(crate) fn ranked_in(l: Locale, items: &[PickerItem], query: &str) -> Vec<Ranked> {
     let empty = query.trim().is_empty();
     let mut order: Vec<usize> = (0..items.len()).collect();
     if empty {
@@ -25,7 +39,7 @@ pub fn ranked(items: &[PickerItem], query: &str) -> Vec<Ranked> {
             (
                 items[i].recent.is_none(),
                 items[i].recent.unwrap_or_default(),
-                items[i].group == strings::OTHER,
+                other(&items[i].group),
                 i,
             )
         });
@@ -35,11 +49,11 @@ pub fn ranked(items: &[PickerItem], query: &str) -> Vec<Ranked> {
         .map(|&i| {
             let item = &items[i];
             let group = if empty && item.recent.is_some() {
-                strings::RECENT
+                PickWords::Recent.text(l)
             } else {
                 item.group.as_str()
             };
-            PaletteEntry::new(item.id.clone(), item.label.clone(), group)
+            PaletteEntry::new(item.id.as_str(), item.label.clone(), group)
         })
         .collect();
     lines(&entries, rank(&entries, query))

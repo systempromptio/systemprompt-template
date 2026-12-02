@@ -79,7 +79,11 @@ fn drive_list(app: &LiveApp, t: &'static Tokens, size: SizeClass) -> El {
 }
 
 fn brain_body(app: &LiveApp, t: &'static Tokens, size: SizeClass, fact: bool) -> El {
-    let model = app.brain.model(brain::admitted(app), Utc::now());
+    let mut model = app.brain.model(brain::admitted(app), Utc::now());
+    model.locale = app.locale;
+    if let Some(open) = model.open.as_mut() {
+        open.locale = app.locale;
+    }
     model.open.as_ref().filter(|_| fact).map_or_else(
         || brain_page(t, &model, &app.brain.search, BRAIN_HOST, size),
         |open| fact_detail(t, open, size, brain::intent),
@@ -121,6 +125,7 @@ fn notice_body(app: &LiveApp, t: &'static Tokens, id: &str, size: SizeClass) -> 
     let mut model = app
         .notices
         .model(&app.sessions, Utc::now(), Local::now().date_naive());
+    model.locale = app.locale;
     model.notices.retain(|n| n.id.0 == id);
     model.more = false;
     let opened = app.notices.opening.as_ref().is_some_and(|row| row.0 == id);
@@ -134,9 +139,10 @@ fn notice_body(app: &LiveApp, t: &'static Tokens, id: &str, size: SizeClass) -> 
 }
 
 fn notices_body(app: &LiveApp, t: &'static Tokens, size: SizeClass) -> El {
-    let model = app
+    let mut model = app
         .notices
         .model(&app.sessions, Utc::now(), Local::now().date_naive());
+    model.locale = app.locale;
     model.opening.as_ref().map_or_else(
         || inbox(t, &model, size, notifications::intent),
         |state| opening(t, state, size, notifications::intent),
@@ -165,7 +171,7 @@ fn document_body(app: &LiveApp, t: &'static Tokens, id: &str, size: SizeClass) -
         .key("work-document")
         .w_full()
         .gap(t.layout.space.sm)
-        .child(proposals(t, id, cards, size, drive::intent))
+        .child(proposals(t, id, cards, (size, app.locale), drive::intent))
         .child(preview)
 }
 

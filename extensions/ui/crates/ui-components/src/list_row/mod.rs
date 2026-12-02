@@ -10,7 +10,7 @@
 
 use crate::size_class::SizeClass;
 use crate::theme::Tokens;
-use crate::theme::rune::{El, MotionIntent, Transition, col, row, text};
+use crate::theme::rune::{Color, El, MotionIntent, Transition, col, row, text};
 use crate::typography::TextRole;
 
 type Attach<T> = Box<dyn FnOnce(T) -> T>;
@@ -126,10 +126,6 @@ impl ListRow {
         self
     }
 
-    #[expect(
-        clippy::too_many_lines,
-        reason = "one element tree or match, read top to bottom"
-    )]
     pub fn build(self, t: &Tokens) -> El {
         let k = &t.kit;
         let s = &t.layout.space;
@@ -153,20 +149,7 @@ impl ListRow {
         let mut description = String::new();
         if let Some(subtitle) = self.subtitle {
             description.clone_from(&subtitle);
-            let line = text(subtitle).key("subtitle");
-            let line = if self.middle {
-                line.max_lines(1).elide_middle()
-            } else {
-                line.truncate()
-            };
-            copy = copy.child(
-                line
-                    // Why: the skeleton row's subtitle bar is sized from the
-                    // kit's small style (skeleton/rows.rs, held by another
-                    // lane); both move to the meta role together.
-                    .font(k.ty.small)
-                    .color(detail_ink),
-            );
+            copy = copy.child(subtitle_line(t, subtitle, self.middle, detail_ink));
         }
         let mut root = frame(t, self.key, self.tall)
             .role("option")
@@ -214,6 +197,18 @@ impl ListRow {
             None => root,
         }
     }
+}
+
+fn subtitle_line(t: &Tokens, subtitle: String, middle: bool, ink: Color) -> El {
+    let line = text(subtitle).key("subtitle");
+    let line = if middle {
+        line.max_lines(1).elide_middle()
+    } else {
+        line.truncate()
+    };
+    // Why: the skeleton row's subtitle bar is sized from the kit's small
+    // style (skeleton/rows.rs); both move to the meta role together.
+    line.font(t.kit.ty.small).color(ink)
 }
 
 // Why: The box every list row and its skeleton share: the same height, insets,

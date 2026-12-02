@@ -1,0 +1,26 @@
+{
+  "story": "qr/too-long",
+  "purpose": "A payload past the largest code says so instead of drawing.",
+  "nodes": [
+    {
+      "key": "pair",
+      "role": "group",
+      "label": "Pairing code",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    },
+    {
+      "key": "pair-too-long",
+      "role": "alert",
+      "label": "This code holds too much to draw as a QR code"
+    }
+  ],
+  "focus": []
+}

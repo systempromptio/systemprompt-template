@@ -2,6 +2,10 @@
 //! size once read, and a file it could not take with the one-line reason,
 //! which stays on the draft until removed and is never sent.
 
+use systemprompt_ui_components::locale::{Catalogue, Locale};
+
+use super::strings::{ComposerWords as W, tenths};
+
 /// What kind of file an attachment is, as the engine reads it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum AttachmentKind {
@@ -29,23 +33,27 @@ const MB: u64 = KB * 1024;
 
 // Why: the chip's words: the kind and the size, short (`Image, 1.2 MB`).
 #[must_use]
-pub(crate) fn attachment_words(detail: AttachmentDetail) -> String {
+pub(crate) fn attachment_words(locale: Locale, detail: AttachmentDetail) -> String {
     let kind = match detail.kind {
-        AttachmentKind::Image => "Image",
-        AttachmentKind::Pdf => "PDF",
-        AttachmentKind::Text => "File",
+        AttachmentKind::Image => W::KindImage,
+        AttachmentKind::Pdf => W::KindPdf,
+        AttachmentKind::Text => W::KindFile,
     };
-    format!("{kind}, {}", attachment_size(detail.bytes))
+    format!("{}, {}", kind.text(locale), size_in(locale, detail.bytes))
 }
 
 #[must_use]
 pub fn attachment_size(bytes: u64) -> String {
+    size_in(Locale::En, bytes)
+}
+
+#[must_use]
+pub(crate) fn size_in(locale: Locale, bytes: u64) -> String {
     if bytes >= MB {
-        let tenths = bytes * 10 / MB;
-        format!("{}.{} MB", tenths / 10, tenths % 10)
+        format!("{} MB", tenths(locale, bytes * 10 / MB))
     } else if bytes >= KB {
         format!("{} KB", bytes.div_ceil(KB))
     } else {
-        format!("{bytes} bytes")
+        W::Bytes.say(locale, &[("count", &bytes.to_string())])
     }
 }

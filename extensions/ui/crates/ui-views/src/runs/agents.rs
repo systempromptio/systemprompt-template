@@ -6,15 +6,9 @@ use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::El;
 
 use super::page::{PageBody, PageWords, page, two_line};
-use super::{AgentsIntent, AgentsModel, strings};
+use super::strings::{self, RunWords as W};
+use super::{AgentsIntent, AgentsModel};
 use crate::transcript::RowRef;
-
-const WORDS: PageWords<'static> = PageWords {
-    key: "agents",
-    title: strings::AGENTS,
-    failed: strings::AGENTS_FAILED,
-    empty: strings::AGENTS_EMPTY,
-};
 
 pub fn agents<S: 'static>(
     t: &Tokens,
@@ -39,7 +33,7 @@ pub fn agents<S: 'static>(
                 size,
             )
             .role("button")
-            .label(strings::agent_label(&agent.name, chosen))
+            .label(strings::agent_label(model.locale, &agent.name, chosen))
             .description(agent.description.clone())
             .focus_selected(chosen)
             .focusable(true)
@@ -59,5 +53,10 @@ pub fn agents<S: 'static>(
         retry,
         rows,
     };
-    page(t, &WORDS, &model.load, size, held)
+    let words = PageWords::of(
+        "agents",
+        (W::Agents, W::AgentsFailed, W::AgentsEmpty),
+        model.locale,
+    );
+    page(t, &words, &model.load, size, held)
 }

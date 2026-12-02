@@ -12,7 +12,7 @@
 #   scripts/harness/walk/walk.sh [--no-build] [--steps "10-home ..."] [--theme dark|light]
 #                                [--renderer cpu|gpu|auto] [--material mica|micaalt|acrylic|none]
 #                                [--tag NAME] [--on-screen] [--reduce-transparency]
-#                                [--reduce-motion]
+#                                [--reduce-motion] [--display left]
 # Environment: HARNESS_WALK_WIN (default /mnt/c/Users/ejb50/harness-evidence),
 # HARNESS_WALK_INSTANCE (default http://localhost:8080), HARNESS_WALK_PROFILE
 # (default full), HARNESS_WALK_ADMIN (a user id; default the instance's first admin),
@@ -55,6 +55,7 @@ tag=""
 onscreen=""
 clear=""
 calm=""
+display=""
 while [ "$#" -gt 0 ]; do
     case "$1" in
         --no-build) build=0; shift ;;
@@ -66,6 +67,7 @@ while [ "$#" -gt 0 ]; do
         --on-screen) onscreen="-OnScreen"; shift ;;
         --reduce-transparency) clear="-ReduceTransparency"; shift ;;
         --reduce-motion) calm="-ReduceMotion"; shift ;;
+        --display) display="$2"; shift 2 ;;
         *) echo "walk.sh: unknown argument '$1'" >&2; exit 2 ;;
     esac
 done
@@ -327,6 +329,7 @@ window() {
     [ -z "$onscreen" ] || args+=("$onscreen")
     [ -z "$clear" ] || args+=("$clear")
     [ -z "$calm" ] || args+=("$calm")
+    [ -z "$display" ] || args+=(-Display "$display")
     if grep -q '"update-check"' "$root/$step.json"; then args+=(-UpdateFeed "$feed_url"); fi
     mkdir -p "$out"
     local rc=0

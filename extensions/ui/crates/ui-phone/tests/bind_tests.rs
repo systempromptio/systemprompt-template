@@ -1,6 +1,5 @@
 // The bindings: client snapshots to view models, built from contract values
 // the way the client reports them.
-#![expect(clippy::expect_used, reason = "a test helper fails by panicking")]
 
 use std::time::{Duration, SystemTime};
 
@@ -51,7 +50,7 @@ fn an_approval_in_flight_and_a_refused_decision_reach_the_model() {
         deciding: vec![call.clone()],
         opened: Some(call.clone()),
         decision_fault: Some(DecisionFault {
-            call_id: call,
+            call_id: call.clone(),
             fault: FeatureFault::PolicyDenied,
         }),
         refreshed_at: None,
@@ -61,8 +60,8 @@ fn an_approval_in_flight_and_a_refused_decision_reach_the_model() {
     assert_eq!(model.pending.len(), 1);
     assert!(model.pending[0].deciding);
     assert_eq!(model.pending[0].agent, "builder");
-    assert_eq!(model.opened.as_deref(), Some("call-1"));
-    let why = model.fault_for("call-1").expect("the refusal");
+    assert_eq!(model.opened.as_ref(), Some(&call));
+    let why = model.fault_for(&call).expect("the refusal");
     assert!(why.contains("policy"), "{why}");
 }
 
@@ -193,13 +192,15 @@ fn a_route_names_a_destination_and_the_page_over_it() {
         parse_route("approvals/request/call-1"),
         Some((
             Screen::Approvals,
-            Some(Screen::Approval("call-1".to_owned()))
+            Some(Screen::Approval(CallId::new("call-1")))
         ))
     );
+    let run = ContextId::generate();
     assert_eq!(
-        parse_route("runs/ctx-1"),
-        Some((Screen::Runs, Some(Screen::Run("ctx-1".to_owned()))))
+        parse_route(&format!("runs/{run}")),
+        Some((Screen::Runs, Some(Screen::Run(run))))
     );
+    assert_eq!(parse_route("runs/ctx-1"), None);
     assert_eq!(parse_route("schedules"), Some((Screen::Schedules, None)));
     assert_eq!(parse_route("schedules/s1"), None);
     assert_eq!(

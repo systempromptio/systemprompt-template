@@ -1,11 +1,7 @@
-//! The live window, composed only of the theming session's views:
+//! The live window, composed only of the theming session's views.
 //!
-//! the sign-in gate over the frame until an account is signed in, then the
-//! shell (`shell`: the sidebar, the conversation and the working pane as three
-//! columns at Regular and Wide, the drawer and the pushed pane at Compact), and
-//! the model picker, the palette and the dialogs over all of it.
-//!
-//! The host builds their models; it draws nothing of its own.
+//! The sign-in gate over the frame, then the shell (`shell`), with the model
+//! picker, the palette and the dialogs over it; the host draws nothing itself.
 
 use chrono::{Local, NaiveDate, TimeZone, Utc};
 use systemprompt_harness::client::screen::frame::{FrameModel, Route};
@@ -20,7 +16,7 @@ use systemprompt_ui_views::components::theme::rune::{Cx, El, KeyEvent, TextEdit,
 use systemprompt_ui_views::components::theme::{Tokens, UiTheme, current};
 use systemprompt_ui_views::frame::work::ColumnDrag;
 use systemprompt_ui_views::frame::{
-    Destination, FrameEvents, FrameParts, SizeClass, TitleBarStatus, frame, title_bar_height,
+    Destination, FrameEvents, FrameParts, SizeClass, frame, title_bar_height,
 };
 use systemprompt_ui_views::pickers::{PickerKind, PickerList, PickerParts, model_items, picker};
 use systemprompt_ui_views::signin::{Insets, SignInModel, sign_in};
@@ -28,11 +24,11 @@ use systemprompt_ui_views::transcript::{Reading, set_reading};
 
 use super::intents::{self, P_HOST};
 use super::shell::{self, Shell};
-use super::{LiveApp, destinations, drive, gate, palette, projects, work};
+use super::view_chrome::{overlays, title_status};
+use super::{LiveApp, destinations, drive, gate, projects, work};
 
-// Why: the height of the bar the view draws as the window's own, which
-// `main` hands the platform layer, so the system draws its caption buttons
-// over that one row and no caption of its own above it (NF-23).
+// Why: the bar's height, which `main` hands the platform layer so the system
+// draws its caption buttons over that one row and no caption above it (NF-23).
 #[must_use]
 #[expect(clippy::unnecessary_wraps, reason = "a hook signature")]
 pub fn title_bar(theme: &'static UiTheme) -> Option<f32> {
@@ -42,8 +38,8 @@ pub fn title_bar(theme: &'static UiTheme) -> Option<f32> {
 const SEARCH: &str = "Search sessions";
 const SEARCH_HINT: &str = "Search";
 
-// Why: the views take plain lenses; named functions tie each borrow to the
-// state it comes from.
+// Why: the views take plain lenses; named functions tie each borrow to its
+// state.
 const fn address(s: &mut LiveApp) -> &mut TextEdit {
     &mut s.address
 }
@@ -92,8 +88,7 @@ impl LiveApp {
         )
     }
 
-    // Why: the active instance as core's governance model words it: its
-    // name and its sync line, for the sidebar's foot (NF-27).
+    // Why: the active instance's name and sync line for the sidebar (NF-27).
     #[must_use]
     pub fn active_instance(&self) -> Option<InstanceModel> {
         instances(Inputs {
@@ -132,8 +127,7 @@ impl LiveApp {
         listed
     }
 
-    // Why: the list the open picker shows: the recent folders for the
-    // project switcher, else the models.
+    // Why: the open picker's list: recent folders for the switcher, else models.
     #[must_use]
     pub fn picker_list(&self) -> PickerList {
         match self.picker.kind() {
@@ -168,10 +162,6 @@ fn search(app: &LiveApp, t: &'static Tokens) -> El {
         .view(t, &app.search, search_field)
 }
 
-#[expect(
-    clippy::too_many_lines,
-    reason = "one element tree or match, read top to bottom"
-)]
 pub fn view(app: &LiveApp, cx: &mut Cx<LiveApp>) -> El {
     super::motion::environment(app, cx);
     set_reading(Reading::from(app.layout()));
@@ -190,20 +180,7 @@ pub fn view(app: &LiveApp, cx: &mut Cx<LiveApp>) -> El {
         (chrome.leading, chrome.trailing)
     };
     let active = app.active_instance();
-    // Why: only what this window wires is offered: the instance and its
-    // sync line with its fix, the project switcher over the recent folders,
-    // the command palette and the working pane's toggle; elsewhere it is
-    // left out, with its chord and palette entry (N13).
-    let status = TitleBarStatus {
-        instance: active.as_ref().map(|row| &row.name),
-        sync: Some(active.as_ref().map_or(SyncLine::SignedOut, |row| row.sync)),
-        status_open: false,
-        switcher: Some(app.picker.kind() == Some(PickerKind::Project)),
-        palette: Some(app.palette.is_open()),
-        window_controls,
-        pane: Some(app.work.side.open),
-        key_review: app.key_awaits_review(),
-    };
+    let status = title_status(app, active.as_ref(), window_controls);
     let needs = app.needs_sign_in();
     let name = app.project.as_deref().map(projects::folder_name);
     let listed = app.destinations();
@@ -234,12 +211,7 @@ pub fn view(app: &LiveApp, cx: &mut Cx<LiveApp>) -> El {
     let mut parts = finish(app, cx, (t, size), parts, [width, caption_trailing]);
     parts.offers = status.offers();
     parts.layout = app.frame_layout();
-    let entries = palette::entries(app, parts.offers, &listed);
-    palette::layer(app, t, &entries, &mut layer);
-    super::session_menu::delete_confirmation(app, t, &mut layer);
-    super::edits::view::dialogs(app, t, &mut layer);
-    super::update::view::layer(app, t, &mut layer);
-    layer.extend(super::toasts::region(app, t));
+    layer.extend(overlays(app, t, parts.offers, &listed));
     let events = FrameEvents {
         send: intents::frame,
         drawer,
@@ -263,15 +235,15 @@ pub fn view(app: &LiveApp, cx: &mut Cx<LiveApp>) -> El {
             super::menubar::key(app, ev)
                 || app.escape_status_flyout(&ev.key)
                 || destinations::page_key(app, ev)
+                || super::platform_requests::escape(app, ev)
         })
         .child(frame(t, &model, size, parts, events))
         .children(picker(t, &app.picker, pick, P_HOST))
         .children(layer)
 }
 
-// Why: what every shell shares: the sign-in gate over it, the drawers' states,
-// motion, the safe area and the caption. `edges` is the window's width and what
-// its own buttons take at the trailing edge.
+// Why: what every shell shares: the sign-in gate, the drawers, motion, the safe
+// area and the caption; `edges` is the width and the trailing buttons' share.
 fn finish(
     app: &LiveApp,
     cx: &Cx<LiveApp>,
@@ -284,6 +256,7 @@ fn finish(
     let known = gate::known(&app.accounts);
     if let Some(g) = &app.gate {
         let signin = SignInModel {
+            locale: app.locale,
             stage: g.stage.clone(),
             address: &app.address,
             default_instance: app.default_instance.as_deref(),

@@ -1,5 +1,5 @@
 //! A theme file on disk loads through the same function as the embedded ones.
-#![expect(clippy::expect_used, reason = "a test helper fails by panicking")]
+#![cfg(test)]
 
 mod common;
 

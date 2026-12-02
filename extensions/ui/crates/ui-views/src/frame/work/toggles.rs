@@ -5,14 +5,16 @@
 //! intent to any function of the host's state, so the title bar, which
 //! speaks in frame intents, raises it through the frame's own dispatch.
 
+use crate::frame::work::strings::WorkWords;
 use systemprompt_ui_components::icon_button::{IconButtonKind, IconButtonProps};
+use systemprompt_ui_components::locale::{Catalogue, Locale};
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{Chord, El, Icon, KeyEvent};
 use systemprompt_ui_components::theme::rune_kit::shell;
 
 use super::super::SizeClass;
 use super::super::titlebar::{control_size, sized};
-use super::{Side, WorkIntent, strings};
+use super::{Side, WorkIntent};
 
 pub(super) const TOGGLE_SIDEBAR: &str = "toggle-sidebar";
 pub(super) const TOGGLE_PANE: &str = "toggle-pane";
@@ -69,11 +71,22 @@ pub fn sidebar_toggle<S: 'static>(
     size: SizeClass,
     send: impl Fn(&mut S, WorkIntent) + Copy + 'static,
 ) -> El {
+    sidebar_toggle_in(t, open, (size, Locale::En), send)
+}
+
+// Why: as [`sidebar_toggle`], named in the person's language.
+#[must_use]
+pub fn sidebar_toggle_in<S: 'static>(
+    t: &Tokens,
+    open: bool,
+    (size, locale): (SizeClass, Locale),
+    send: impl Fn(&mut S, WorkIntent) + Copy + 'static,
+) -> El {
     let c = Toggle {
         key: TOGGLE_SIDEBAR,
         glyph: &shell::SIDEBAR,
-        show: strings::SHOW_SIDEBAR,
-        hide: strings::HIDE_SIDEBAR,
+        show: WorkWords::ShowSidebar.text(locale),
+        hide: WorkWords::HideSidebar.text(locale),
         chord: SIDEBAR_CHORD,
         intent: WorkIntent::ToggleSidebar,
     };
@@ -87,11 +100,22 @@ pub fn pane_toggle<S: 'static>(
     size: SizeClass,
     send: impl Fn(&mut S, WorkIntent) + Copy + 'static,
 ) -> El {
+    pane_toggle_in(t, open, (size, Locale::En), send)
+}
+
+// Why: as [`pane_toggle`], named in the person's language.
+#[must_use]
+pub fn pane_toggle_in<S: 'static>(
+    t: &Tokens,
+    open: bool,
+    (size, locale): (SizeClass, Locale),
+    send: impl Fn(&mut S, WorkIntent) + Copy + 'static,
+) -> El {
     let c = Toggle {
         key: TOGGLE_PANE,
         glyph: &shell::INSPECTOR,
-        show: strings::SHOW_PANE,
-        hide: strings::HIDE_PANE,
+        show: WorkWords::ShowPane.text(locale),
+        hide: WorkWords::HidePane.text(locale),
         chord: PANE_CHORD,
         intent: WorkIntent::TogglePane,
     };

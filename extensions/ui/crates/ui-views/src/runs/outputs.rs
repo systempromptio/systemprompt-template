@@ -6,17 +6,11 @@ use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, col};
 use systemprompt_ui_components::typography;
 
+use super::OutputsModel;
 use super::page::{PageBody, PageWords, page};
-use super::{OutputsModel, strings};
-use crate::governance::ago_words;
+use super::strings::{self, RunWords as W};
+use crate::governance::ago_in;
 use crate::look;
-
-const WORDS: PageWords<'static> = PageWords {
-    key: "outputs",
-    title: strings::OUTPUTS,
-    failed: strings::OUTPUTS_FAILED,
-    empty: strings::OUTPUTS_EMPTY,
-};
 
 pub fn outputs<S: 'static>(
     t: &Tokens,
@@ -26,6 +20,7 @@ pub fn outputs<S: 'static>(
 ) -> El {
     let k = &t.kit;
     let s = &t.layout.space;
+    let l = model.locale;
     let rows = model
         .outputs
         .iter()
@@ -33,11 +28,11 @@ pub fn outputs<S: 'static>(
             col()
                 .key(format!("output-{}", item.key))
                 .role("group")
-                .label(strings::output_label(&item.tool, item.ago))
+                .label(strings::output_label(l, &item.tool, item.ago))
                 .w_full()
                 .gap(s.xxs)
                 .child(
-                    typography::meta(t, size, format!("{}, {}", item.tool, ago_words(item.ago)))
+                    typography::meta(t, size, format!("{}, {}", item.tool, ago_in(l, item.ago)))
                         .key("output-head")
                         .truncate()
                         .a11y_hidden(),
@@ -59,5 +54,10 @@ pub fn outputs<S: 'static>(
         retry,
         rows,
     };
-    page(t, &WORDS, &model.load, size, held)
+    let words = PageWords::of(
+        "outputs",
+        (W::Outputs, W::OutputsFailed, W::OutputsEmpty),
+        l,
+    );
+    page(t, &words, &model.load, size, held)
 }

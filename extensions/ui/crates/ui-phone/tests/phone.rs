@@ -1,6 +1,8 @@
 // One test binary for the phone: the shell, every screen in its states at
 // Compact (and Regular where the layout differs), the bindings from the
-// client's snapshots, and time in words.
+// client's snapshots, time in words, and the flows against core's scripted
+// instance.
+#![cfg(test)]
 
 mod approvals_tests;
 mod bind_tests;
@@ -8,6 +10,7 @@ mod cadence_tests;
 mod chat_tests;
 mod clock_tests;
 mod dictation_tests;
+mod flows;
 mod follow_tests;
 mod library_tests;
 mod look_tests;

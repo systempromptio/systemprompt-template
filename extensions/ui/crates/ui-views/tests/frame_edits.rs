@@ -17,6 +17,7 @@ use crate::common::{BRAND, DESKTOP, Host, Run, apply, assert_labelled, find, has
 
 fn facts() -> DetailFacts {
     DetailFacts {
+        locale: systemprompt_ui_views::components::locale::Locale::En,
         project: Some("acme".to_owned()),
         model: None,
         mode: None,

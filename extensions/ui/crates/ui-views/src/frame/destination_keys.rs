@@ -3,10 +3,11 @@
 //! window's chords, the shortcuts sheet and the palette's destination
 //! entries.
 
+use systemprompt_ui_components::locale::{Catalogue, Locale};
 use systemprompt_ui_components::palette::PaletteEntry;
 use systemprompt_ui_components::shortcut::{self, Platform};
 
-use super::strings;
+use super::strings::{FrameWords, english};
 
 // Why: the inbox's page id, which its destination key opens.
 const INBOX_ID: &str = "notifications";
@@ -18,6 +19,15 @@ pub struct DestinationKey {
     pub id: &'static str,
     pub label: &'static str,
     pub keybind: &'static str,
+    pub(crate) said: FrameWords,
+}
+
+impl DestinationKey {
+    // Why: `label` is the English name; this is the person's.
+    #[must_use]
+    pub fn label_in(&self, locale: Locale) -> &'static str {
+        self.said.text(locale)
+    }
 }
 
 // Why: every optional destination has a key of its own, chosen against the
@@ -28,27 +38,32 @@ pub struct DestinationKey {
 const DESTINATION_KEYS: &[DestinationKey] = &[
     DestinationKey {
         id: INBOX_ID,
-        label: strings::CMD_GO_INBOX,
+        label: english(FrameWords::CmdGoInbox),
+        said: FrameWords::CmdGoInbox,
         keybind: "Mod+Shift+I",
     },
     DestinationKey {
         id: "drive",
-        label: strings::CMD_GO_DRIVE,
+        label: english(FrameWords::CmdGoDrive),
+        said: FrameWords::CmdGoDrive,
         keybind: "Mod+Shift+D",
     },
     DestinationKey {
         id: "brain",
-        label: strings::CMD_GO_BRAIN,
+        label: english(FrameWords::CmdGoBrain),
+        said: FrameWords::CmdGoBrain,
         keybind: "Mod+Shift+B",
     },
     DestinationKey {
         id: "governance",
-        label: strings::CMD_GO_GOVERNANCE,
+        label: english(FrameWords::CmdGoGovernance),
+        said: FrameWords::CmdGoGovernance,
         keybind: "Mod+Shift+L",
     },
     DestinationKey {
         id: "settings",
-        label: strings::CMD_GO_SETTINGS,
+        label: english(FrameWords::CmdGoSettings),
+        said: FrameWords::CmdGoSettings,
         keybind: "Mod+,",
     },
 ];
@@ -72,13 +87,22 @@ pub(super) fn destination_key(id: &str) -> Option<&'static str> {
 // `OpenDestination:<id>`.
 #[must_use]
 pub fn destination_entries(destinations: &[super::Destination]) -> Vec<PaletteEntry> {
+    destination_entries_in(destinations, Locale::En)
+}
+
+// Why: as [`destination_entries`], with the group in the person's language.
+#[must_use]
+pub fn destination_entries_in(
+    destinations: &[super::Destination],
+    locale: Locale,
+) -> Vec<PaletteEntry> {
     destinations
         .iter()
         .map(|d| {
             let mut entry = PaletteEntry::new(
                 format!("OpenDestination:{}", d.id),
                 d.label.clone(),
-                strings::GROUP_GO,
+                FrameWords::GroupGo.text(locale),
             );
             if let Some(spec) = destination_key(&d.id) {
                 entry = entry.keybind(shortcut::format(spec, Platform::current()));

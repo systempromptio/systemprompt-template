@@ -16,9 +16,11 @@ use systemprompt_ui_components::typography::TextRole;
 use systemprompt_ui_components::{effects, glyphs, text_field};
 
 use super::extras::{self, ComposerExtras};
-use super::{ComposerHost, ComposerIntent, ComposerState, SendPhase, chips, input, strings};
+use super::strings::{self, ComposerWords as W};
+use super::{ComposerHost, ComposerIntent, ComposerState, SendPhase, chips, input};
 use crate::look;
 use crate::transcript::not_sent;
+use systemprompt_ui_components::locale::{Catalogue, Locale};
 use systemprompt_ui_components::notice::InlineNotice;
 use systemprompt_ui_components::size_class::SizeClass;
 
@@ -42,13 +44,14 @@ fn send_button<S: 'static>(
     host: ComposerHost<S>,
 ) -> El {
     let send = host.send;
+    let l = composer.locale;
     // Why: Sending, Stopping and Stop draw no spinner of their own; the
     // session header's run dot is the one running indicator in the view.
     let (label, intent, disabled) = match composer.phase {
-        SendPhase::Streaming => (strings::STOP, ComposerIntent::Stop, false),
-        SendPhase::Sending => (strings::SENDING, ComposerIntent::Send, true),
-        SendPhase::Stopping => (strings::STOPPING, ComposerIntent::Stop, true),
-        _ => (strings::SEND, ComposerIntent::Send, composer.is_empty()),
+        SendPhase::Streaming => (W::Stop.text(l), ComposerIntent::Stop, false),
+        SendPhase::Sending => (W::Sending.text(l), ComposerIntent::Send, true),
+        SendPhase::Stopping => (W::Stopping.text(l), ComposerIntent::Stop, true),
+        _ => (W::Send.text(l), ComposerIntent::Send, composer.is_empty()),
     };
     let button_size = if size.is_compact() {
         ButtonSize::Medium
@@ -119,9 +122,9 @@ fn worded<S: 'static>(
 
 // Why: the words are short and labelled (`24.6k tokens`); the exact
 // count is in the tooltip and the name.
-fn meter(t: &Tokens, tokens: u64, size: SizeClass) -> El {
-    let label = strings::tokens_label(tokens);
-    text(strings::tokens(tokens))
+fn meter(t: &Tokens, l: Locale, tokens: u64, size: SizeClass) -> El {
+    let label = strings::tokens_label(l, tokens);
+    text(strings::tokens(l, tokens))
         .key("composer-meter")
         .role("text")
         .label(label.clone())
@@ -144,6 +147,7 @@ fn surface<S: 'static>(
 ) -> El {
     let s = &t.layout.space;
     let send = host.send;
+    let l = composer.locale;
     // Why: a phone keeps its tight card; a desktop's field gets generous
     // room around it, so the composer reads light rather than boxed.
     let (top, bottom, gap) = if size.is_compact() {
@@ -154,7 +158,7 @@ fn surface<S: 'static>(
     let mut el = col()
         .key(COMPOSER_SURFACE_KEY)
         .role("group")
-        .label(strings::COMPOSER)
+        .label(W::Composer.text(l))
         .w_full()
         .px(s.md)
         .pt(top)
@@ -167,7 +171,7 @@ fn surface<S: 'static>(
         // Why: the line says what happened and that the draft is kept; the
         // machine detail is the reply notice's, behind its Details.
         el = el.child(
-            InlineNotice::new("send-failed", not_sent(cause))
+            InlineNotice::new("send-failed", not_sent(cause, l))
                 .size_class(size)
                 .build(t)
                 .live_region(LiveRegion::Assertive),
@@ -176,8 +180,8 @@ fn surface<S: 'static>(
     // Why: a stop or retry that did nothing, and a reply the person
     // stopped, are quiet lines on the composer like a failed send.
     let note = match (&more.control_fault, &composer.phase) {
-        (Some(cause), _) => Some(format!("{}: {cause}", strings::NOT_DONE)),
-        (None, SendPhase::Stopped) => Some(strings::STOPPED.to_owned()),
+        (Some(cause), _) => Some(W::NotDone.say(l, &[("cause", cause)])),
+        (None, SendPhase::Stopped) => Some(W::Stopped.text(l).to_owned()),
         _ => None,
     };
     if let Some(words) = note {
@@ -192,23 +196,23 @@ fn surface<S: 'static>(
         el = el.child(chips::attachments(t, composer, size, send));
     }
     if !more.uploads.is_empty() {
-        el = el.child(extras::uploads(t, &more.uploads, size, send));
+        el = el.child(extras::uploads(t, l, &more.uploads, (size, send)));
     }
     if let Some(dictating) = &more.dictation {
-        el = el.child(extras::dictation(t, dictating, size));
+        el = el.child(extras::dictation(t, l, dictating, size));
     }
     let height = look::control_height(t, size);
     let attach = host.offers.attach.then(|| {
-        IconButtonProps::new("attach", &kit_glyphs::PLUS, strings::ATTACH)
+        IconButtonProps::new("attach", &kit_glyphs::PLUS, W::Attach.text(l))
             .kind(IconButtonKind::Ghost)
             .view(t, move |state: &mut S| send(state, ComposerIntent::Attach))
             .w(height)
             .h(height)
-            .help(strings::ATTACH)
+            .help(W::Attach.text(l))
     });
     let mic = more
         .mic
-        .then(|| extras::mic(t, more.listening(), height, send));
+        .then(|| extras::mic(t, l, more.listening(), (height, send)));
     let model = more
         .model_chip
         .then(|| chips::model(t, composer, size, send));
@@ -227,7 +231,7 @@ fn surface<S: 'static>(
             composer
                 .tokens
                 .filter(|_| !size.is_compact())
-                .map(|n| meter(t, n, size)),
+                .map(|n| meter(t, l, n, size)),
         )
         .child(send_button(t, composer, size, host));
     let el = el

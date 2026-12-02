@@ -213,7 +213,9 @@ fn a_slash_opens_the_commands_on_the_draft_and_a_choice_writes_the_command() {
         builtin: true,
     };
     heard(&mut app, ComposerEvent::Commands(Ok(vec![compact])));
-    assert!(matches!(app.picker_list(), PickerList::Ready(items) if items[0].id == "compact"));
+    assert!(
+        matches!(app.picker_list(), PickerList::Ready(items) if items[0].id.as_str() == "compact")
+    );
     app.picker.close();
     intents::picker(&mut app, PickerIntent::Choose(RowRef("compact".to_owned())));
     assert_eq!(app.composer.draft.text, "/compact ");

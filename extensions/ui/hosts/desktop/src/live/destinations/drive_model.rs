@@ -265,6 +265,7 @@ fn read(state: &DriveState) -> DriveRead {
 #[must_use]
 pub fn build(state: &DriveState, admission: DestinationAdmission, now: DateTime<Utc>) -> DrivePage {
     DrivePage {
+        locale: systemprompt_ui_views::components::locale::Locale::En,
         admission,
         read: read(state),
         path: crumbs(state),

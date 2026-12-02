@@ -7,11 +7,13 @@
 //! signature moments are off a run dot pulses in its place. The header sits on
 //! the window's ground: no fill of its own.
 
+use crate::frame::strings::FrameWords;
 use systemprompt_screens::session_header::{HeaderState, RunPhase, SessionHeader};
 use systemprompt_screens::store::SessionId;
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps};
 use systemprompt_ui_components::feedback::Tone;
 use systemprompt_ui_components::indicators::StatusDot;
+use systemprompt_ui_components::locale::{Catalogue, Locale};
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, row, text};
 use systemprompt_ui_components::typography::TextRole;
@@ -19,12 +21,13 @@ use systemprompt_ui_components::typography::TextRole;
 use super::work::{WorkIntent, WorkSubject};
 use super::{Dispatch, FrameIntent, SizeClass, hit_target, strings};
 
-/// What the header draws: core's header state and the id of the session
-/// the frame's main area holds (`MainArea::Session`).
+/// What the header draws: core's header state, the id of the session the
+/// frame's main area holds (`MainArea::Session`) and the language it speaks.
 #[derive(Debug)]
 pub struct HeaderParts<'a> {
     pub state: &'a HeaderState,
     pub session: &'a SessionId,
+    pub locale: Locale,
 }
 
 pub fn session_header<S: 'static>(
@@ -34,10 +37,11 @@ pub fn session_header<S: 'static>(
     send: Dispatch<S>,
 ) -> El {
     let s = &t.layout.space;
+    let locale = parts.locale;
     let line = row()
         .key("session-header")
         .role("group")
-        .label(strings::SESSION_HEADER)
+        .label(FrameWords::SessionHeader.text(locale))
         .w_full()
         .gap(s.sm)
         .center_y()
@@ -46,22 +50,22 @@ pub fn session_header<S: 'static>(
     match parts.state {
         HeaderState::Loading => line
             .role("status")
-            .label(strings::LOADING_SESSION)
+            .label(FrameWords::LoadingSession.text(locale))
             .busy(true)
-            .child(muted(t, size, strings::LOADING_SESSION)),
+            .child(muted(t, size, FrameWords::LoadingSession.text(locale))),
         // Why: at Compact the bar has room for the note alone; New session
         // is the drawer's first row there.
         HeaderState::Missing if size.is_compact() => {
-            line.child(muted(t, size, strings::MISSING).grow(1.0))
+            line.child(muted(t, size, FrameWords::Missing.text(locale)).grow(1.0))
         },
         HeaderState::Missing => line
-            .child(muted(t, size, strings::MISSING).grow(1.0))
+            .child(muted(t, size, FrameWords::Missing.text(locale)).grow(1.0))
             .child(
-                ButtonProps::new("missing-new-session", strings::NEW_SESSION)
+                ButtonProps::new("missing-new-session", FrameWords::NewSession.text(locale))
                     .kind(ButtonKind::Secondary)
                     .view(t, move |state: &mut S| send(state, FrameIntent::NewSession)),
             ),
-        HeaderState::Ready(header) => ready(t, line, (header, parts.session), size, send),
+        HeaderState::Ready(header) => ready(t, line, (header, parts.session, locale), size, send),
     }
 }
 
@@ -78,12 +82,15 @@ fn muted(t: &Tokens, size: SizeClass, words: &'static str) -> El {
 fn ready<S: 'static>(
     t: &Tokens,
     line: El,
-    (header, session): (&SessionHeader, &SessionId),
+    (header, session, locale): (&SessionHeader, &SessionId, Locale),
     size: SizeClass,
     send: Dispatch<S>,
 ) -> El {
     let k = &t.kit;
-    let title = header.title.as_deref().unwrap_or(strings::UNTITLED);
+    let title = header
+        .title
+        .as_deref()
+        .unwrap_or_else(|| FrameWords::Untitled.text(locale));
     // Why: the title arrives from the Home row that opened it (Fluent's
     // connected animation, section 4.1).
     // Why: while a run is in flight the title carries the thinking shimmer
@@ -121,10 +128,12 @@ fn ready<S: 'static>(
         // they do not (the CPU renderer, reduced transparency) it is this
         // dot's pulse, which Reduce Motion stills.
         RunPhase::Busy => {
-            line = line.busy(true).description(strings::RUNNING);
+            line = line
+                .busy(true)
+                .description(FrameWords::Running.text(locale));
             if !systemprompt_ui_components::effects::on() {
                 line = line.child(
-                    StatusDot::new("run", Tone::Info, strings::RUNNING)
+                    StatusDot::new("run", Tone::Info, FrameWords::Running.text(locale))
                         .pulse(true)
                         .build(t),
                 );
@@ -134,7 +143,7 @@ fn ready<S: 'static>(
             line = line.child(pill(
                 t,
                 "run-retry",
-                strings::attempt(attempt),
+                strings::attempt(locale, attempt),
                 Tone::Warning,
                 size,
             ));
@@ -144,7 +153,7 @@ fn ready<S: 'static>(
         line = line.child(pill(
             t,
             "run-failed",
-            strings::FAILED.to_owned(),
+            FrameWords::Failed.text(locale).to_owned(),
             Tone::Danger,
             size,
         ));
@@ -152,7 +161,7 @@ fn ready<S: 'static>(
     // Why: at Compact the pane toggle in the same bar opens the same page,
     // so the summary leaves the row and the title keeps its room.
     if header.changes.files > 0 && !size.is_compact() {
-        line = line.child(changes(t, header, session, size, send));
+        line = line.child(changes(t, (header, session, locale), size, send));
     }
     line
 }
@@ -215,8 +224,7 @@ const TITLE_KEEPS: f32 = 4.0;
 // its name and tooltip rather than in chrome.
 fn changes<S: 'static>(
     t: &Tokens,
-    header: &SessionHeader,
-    session: &SessionId,
+    (header, session, locale): (&SessionHeader, &SessionId, Locale),
     size: SizeClass,
     send: Dispatch<S>,
 ) -> El {
@@ -230,7 +238,7 @@ fn changes<S: 'static>(
             .color(ink)
             .a11y_hidden()
     };
-    let summary = strings::changes(c.files, c.additions, c.deletions);
+    let summary = strings::changes(locale, c.files, c.additions, c.deletions);
     let details = FrameIntent::Work(WorkIntent::Open(WorkSubject::SessionDetails {
         session: session.clone(),
     }));
@@ -238,7 +246,7 @@ fn changes<S: 'static>(
         .key("changes")
         .role("button")
         .label(summary.clone())
-        .description(strings::OPEN_CHANGES)
+        .description(FrameWords::OpenChanges.text(locale))
         .focusable(true)
         .min_h(hit_target(t, size))
         .px(s.xs)

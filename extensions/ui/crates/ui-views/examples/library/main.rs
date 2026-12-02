@@ -63,6 +63,7 @@ fn view(state: &LibraryDemo, cx: &mut Cx<LibraryDemo>) -> El {
     let width = WIDTH.get().copied().unwrap_or(SIZE.0);
     let instance = InstanceName::Label("Production".to_owned());
     let status = TitleBarStatus {
+        locale: systemprompt_ui_views::components::locale::Locale::En,
         instance: Some(&instance),
         sync: Some(SyncLine::Synced {
             ago: Ago::Minutes(2),

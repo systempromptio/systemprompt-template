@@ -1,6 +1,7 @@
 //! Chat, home, sign-in and the drawer's session list.
 
 use chrono::{DateTime, Utc};
+use systemprompt_identifiers::{CallId, ContextId};
 
 use super::{Connection, ListPhase, Tone};
 use crate::route::Destination;
@@ -27,7 +28,7 @@ pub enum ChatLine {
 /// A call the conversation holds for a decision, drawn inline.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct HeldCard {
-    pub id: String,
+    pub id: CallId,
     pub tool: String,
     pub summary: String,
     pub expires_at: DateTime<Utc>,
@@ -51,13 +52,13 @@ pub struct ChatModel {
     // Why: set once the session's log says it stopped without finishing.
     pub ended: Option<String>,
     pub tools_open: Vec<usize>,
-    pub session: Option<String>,
+    pub session: Option<ContextId>,
 }
 
 /// A session in the drawer's list: a run or a past conversation.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SessionRow {
-    pub id: String,
+    pub id: ContextId,
     pub title: String,
     pub mode: String,
     pub tone: Tone,

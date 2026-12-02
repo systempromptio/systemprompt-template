@@ -8,7 +8,7 @@ use systemprompt_screens::config::Action;
 use systemprompt_ui_views::components::theme::rune::TextEdit;
 use systemprompt_ui_views::frame::SizeClass;
 use systemprompt_ui_views::settings::{
-    RuleDraft, SECTION_HEADING, SaveState, SettingsSection, shortcut_groups, validate,
+    RuleDraft, SECTION_HEADING, SaveState, SettingsSection, shortcut_groups_in, validate,
 };
 
 use crate::settings_host::{SettingsApp, view};
@@ -198,7 +198,7 @@ fn the_editor_says_what_is_wrong_and_how_to_fix_it_on_the_field() {
 
 #[test]
 fn the_shortcut_sheet_lists_every_group_and_filters() {
-    let groups = shortcut_groups();
+    let groups = shortcut_groups_in(systemprompt_ui_views::components::locale::Locale::En);
     for title in [
         "Window",
         "Conversation",
@@ -240,7 +240,7 @@ fn every_listed_shortcut_has_a_key_in_the_neutral_notation() {
         assert!(!label.ends_with(": Command palette"), "{label}");
         assert!(!label.contains("Cmd"), "{label}");
     }
-    for group in shortcut_groups() {
+    for group in shortcut_groups_in(systemprompt_ui_views::components::locale::Locale::En) {
         for row in group.rows {
             if let Some(keys) = row.keys {
                 assert!(!keys.contains("Cmd"), "{}: {keys}", row.action);

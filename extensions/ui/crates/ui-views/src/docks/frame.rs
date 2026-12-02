@@ -7,12 +7,15 @@ use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::El;
 
+use systemprompt_ui_components::locale::Locale;
+
 use super::request_notice::NoticeKind;
 use super::{DockHost, DockIntent, DockRequest, DockState, approval, notice, question, review};
 
 // Why: what a held request puts in the frame; `busy` marks an answer in
 // flight.
 pub(super) struct Held {
+    pub locale: Locale,
     pub title: String,
     pub lead: Option<String>,
     pub body: Vec<El>,
@@ -25,8 +28,9 @@ pub(super) struct Held {
 }
 
 impl Held {
-    pub(super) fn new(title: impl Into<String>) -> Self {
+    pub(super) fn new(locale: Locale, title: impl Into<String>) -> Self {
         Self {
+            locale,
             title: title.into(),
             lead: None,
             body: Vec::new(),
@@ -73,10 +77,11 @@ pub(super) fn held<S: 'static>(
     size: SizeClass,
     host: DockHost<S>,
 ) -> Held {
+    let l = state.locale;
     match head {
-        DockRequest::Approval(a) => approval::held(t, a, offline(state), size, host),
-        DockRequest::Question(q) => question::held(t, q, offline(state), size, host),
-        DockRequest::Review(r) => review::held(t, r, size, host),
-        DockRequest::Notice(n) => notice::held(t, n, size, host),
+        DockRequest::Approval(a) => approval::held((t, l), a, offline(state), size, host),
+        DockRequest::Question(q) => question::held((t, l), q, offline(state), size, host),
+        DockRequest::Review(r) => review::held((t, l), r, size, host),
+        DockRequest::Notice(n) => notice::held((t, l), n, size, host),
     }
 }

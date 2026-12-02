@@ -8,20 +8,21 @@
 //! over the conversation as a modal with a scrim that closes it. A hidden or
 //! closed side draws nothing and takes no focus.
 
-use systemprompt_ui_components::motion::{self, moving, still};
+use crate::frame::work::strings::WorkWords;
+use systemprompt_ui_components::locale::{Catalogue, Locale};
+use systemprompt_ui_components::motion::{moving, still};
 use systemprompt_ui_components::pointer;
 use systemprompt_ui_components::split::{GripEnd, WidthGrip};
-use systemprompt_ui_components::surface::{self, Elevation};
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{
     Drag, El, Key, KeyEvent, Phase, Spring, Transition, col, el, row,
 };
 
 use super::super::sidebar::open_width;
-use super::toggles::{TOGGLE_PANE, resize, toggle};
+use super::toggles::{resize, toggle};
 use super::{
     CHAT_MIN, Fit, HAIRLINE, PANE_MIN, SIDEBAR_MAX, SIDEBAR_MIN, Shown, Side, WorkDispatch,
-    WorkIntent, pane_max, strings,
+    WorkIntent, pane_max,
 };
 
 pub const PANE_DEFAULT: f32 = 440.0;
@@ -70,13 +71,14 @@ impl ColumnDrag {
     }
 }
 
-/// What the columns draw from: the fit, the host's drag, and
-/// `Cx::is_reduced_motion`.
+/// What the columns draw from: the fit, the host's drag,
+/// `Cx::is_reduced_motion` and the language the dividers are named in.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Columns {
     pub fit: Fit,
     pub drag: ColumnDrag,
     pub reduced: bool,
+    pub locale: Locale,
 }
 
 /// How the columns reach the host: `send` takes every intent, `drag`
@@ -162,7 +164,7 @@ pub fn columns<S: 'static>(
             let wide = (now + HAIRLINE - grip).max(s.none);
             Some((
                 column(t, key, wide, motion, content),
-                divider(t, (side, width), r, send, drag),
+                divider(t, (side, width), r, (send, drag), c.locale),
             ))
         },
         Shown::Overlay(_) | Shown::Hidden | Shown::Closed => None,
@@ -185,7 +187,13 @@ pub fn columns<S: 'static>(
     }
     body = body.child(chat);
     if let Shown::Overlay(width) = fit.pane {
-        return body.children(overlay(t, width, pane, c.reduced, send));
+        return body.children(super::overlay::overlay(
+            t,
+            width,
+            pane,
+            (c.reduced, send),
+            c.locale,
+        ));
     }
     if let Some((column, divider)) = slot(Side::Pane, fit.pane, "column-pane", pane) {
         body = body.child(divider).child(column);
@@ -197,14 +205,18 @@ fn divider<S: 'static>(
     t: &Tokens,
     (side, width): (Side, f32),
     r: Range,
-    send: WorkDispatch<S>,
-    access: ColumnAccess<S>,
+    (send, access): (WorkDispatch<S>, ColumnAccess<S>),
+    locale: Locale,
 ) -> El {
     let k = &t.kit;
     let s = &t.layout.space;
     let (key, label, sign) = match side {
-        Side::Sidebar => ("divider-sidebar", strings::RESIZE_SIDEBAR, 1.0),
-        Side::Pane => ("divider-pane", strings::RESIZE_PANE, -1.0),
+        Side::Sidebar => (
+            "divider-sidebar",
+            WorkWords::ResizeSidebar.text(locale),
+            1.0,
+        ),
+        Side::Pane => ("divider-pane", WorkWords::ResizePane.text(locale), -1.0),
     };
     // Why: the divider arrives with its column and lands at once; only the
     // column's width moves (N1).
@@ -264,39 +276,4 @@ fn divider<S: 'static>(
             true
         })
         .on_set_value(move |st: &mut S, value, _| send(st, resize(side, r.clamp(value as f32))))
-}
-
-fn overlay<S: 'static>(
-    t: &Tokens,
-    width: f32,
-    pane: El,
-    reduced: bool,
-    send: WorkDispatch<S>,
-) -> Vec<El> {
-    let k = &t.kit;
-    let s = &t.layout.space;
-    let curve = motion::panel(t, reduced);
-    let scrim = el()
-        .key("pane-scrim")
-        .absolute(s.none, s.none)
-        .w_full()
-        .h_full()
-        .fill(k.c.scrim)
-        .a11y_hidden();
-    let panel = col()
-        .key("column-pane")
-        .role("dialog")
-        .label(strings::WORK_PANE)
-        .w(width)
-        .h_full()
-        .pin(None, Some(s.none), Some(s.none), Some(s.none))
-        .fill(surface::fill(t, Elevation::Overlay))
-        .border_sides([s.none, s.none, s.none, t.layout.hairline], k.c.border_base)
-        .modal(true, move |st: &mut S| send(st, WorkIntent::TogglePane))
-        .focus_return(TOGGLE_PANE)
-        .child(still(pane));
-    let panel = moving(k.elevate(panel, &k.elevation.overlay))
-        .transition(Transition::offset(width, s.none).combined(Transition::opacity()))
-        .transition_motion(curve, curve);
-    vec![motion::overlay(t, scrim), panel]
 }

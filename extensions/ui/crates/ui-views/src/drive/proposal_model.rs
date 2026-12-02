@@ -1,6 +1,8 @@
 //! A proposed change to the open document as plain data: where it stands,
 //! its tracked lines and the card the review draws for it.
 
+use systemprompt_identifiers::DocumentProposalId;
+
 /// Where a proposal stands.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ProposalState {
@@ -37,7 +39,7 @@ pub struct ProposalLine {
 /// store. `opened` is already in words ("2 minutes ago").
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ProposalCard {
-    pub id: String,
+    pub id: DocumentProposalId,
     pub author: String,
     pub agent: bool,
     pub message: Option<String>,

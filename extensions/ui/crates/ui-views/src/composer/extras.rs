@@ -15,9 +15,11 @@ use systemprompt_ui_components::theme::rune::{El, LiveRegion, icon, row, text};
 use systemprompt_ui_components::theme::rune_kit::glyphs;
 use systemprompt_ui_components::typography::TextRole;
 
-use super::{ComposerIntent, Dispatch, strings};
+use super::strings::{self, ComposerWords as W};
+use super::{ComposerIntent, Dispatch};
 use crate::look;
 use crate::transcript::RowRef;
+use systemprompt_ui_components::locale::{Catalogue, Locale};
 
 /// Where one attachment's upload stands.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -78,26 +80,25 @@ impl ComposerExtras {
     }
 }
 
-fn status(phase: &UploadPhase) -> String {
+fn status(lang: Locale, phase: &UploadPhase) -> String {
     match phase {
-        UploadPhase::Opening => strings::UPLOAD_OPENING.to_owned(),
-        UploadPhase::Uploading { sent, total } => strings::uploading(*sent, *total),
-        UploadPhase::Uploaded => strings::UPLOADED.to_owned(),
+        UploadPhase::Opening => W::UploadOpening.text(lang).to_owned(),
+        UploadPhase::Uploading { sent, total } => strings::uploading(lang, *sent, *total),
+        UploadPhase::Uploaded => W::Uploaded.text(lang).to_owned(),
         UploadPhase::Refused { cause } | UploadPhase::Failed { cause } => cause.clone(),
     }
 }
 
 fn upload<S: 'static>(
     t: &Tokens,
-    i: usize,
+    (lang, i): (Locale, usize),
     item: &Upload,
-    size: SizeClass,
-    send: Dispatch<S>,
+    (size, send): (SizeClass, Dispatch<S>),
 ) -> El {
     let k = &t.kit;
     let s = &t.layout.space;
     let target = RowRef(i.to_string());
-    let words = status(&item.phase);
+    let words = status(lang, &item.phase);
     let failed = matches!(
         item.phase,
         UploadPhase::Refused { .. } | UploadPhase::Failed { .. }
@@ -107,13 +108,17 @@ fn upload<S: 'static>(
     } else {
         k.c.text_muted
     };
-    let remove = IconButtonProps::new("remove", k.glyph.close, strings::remove(&item.name))
-        .kind(IconButtonKind::Ghost)
-        .view(t, move |state: &mut S| {
-            send(state, ComposerIntent::RemoveAttachment(target.clone()));
-        })
-        .min_w(look::hit(t, size))
-        .min_h(look::hit(t, size));
+    let remove = IconButtonProps::new(
+        "remove",
+        k.glyph.close,
+        W::Remove.say(lang, &[("name", &item.name)]),
+    )
+    .kind(IconButtonKind::Ghost)
+    .view(t, move |state: &mut S| {
+        send(state, ComposerIntent::RemoveAttachment(target.clone()));
+    })
+    .min_w(look::hit(t, size))
+    .min_h(look::hit(t, size));
     row()
         .key(format!("upload-{i}"))
         .role("group")
@@ -157,14 +162,14 @@ fn upload<S: 'static>(
 
 pub(super) fn uploads<S: 'static>(
     t: &Tokens,
+    lang: Locale,
     items: &[Upload],
-    size: SizeClass,
-    send: Dispatch<S>,
+    (size, send): (SizeClass, Dispatch<S>),
 ) -> El {
     row()
         .key("composer-uploads")
         .role("list")
-        .label(strings::ATTACHMENTS)
+        .label(W::Attachments.text(lang))
         .w_full()
         .gap(t.layout.space.xxs)
         .flex_wrap()
@@ -172,16 +177,16 @@ pub(super) fn uploads<S: 'static>(
             items
                 .iter()
                 .enumerate()
-                .map(|(i, item)| upload(t, i, item, size, send)),
+                .map(|(i, item)| upload(t, (lang, i), item, (size, send))),
         )
 }
 
-pub(super) fn dictation(t: &Tokens, state: &Dictating, size: SizeClass) -> El {
+pub(super) fn dictation(t: &Tokens, lang: Locale, state: &Dictating, size: SizeClass) -> El {
     let (key, words) = match state {
         Dictating::Listening { heard } if heard.trim().is_empty() => {
-            ("dictation-listening", strings::LISTENING.to_owned())
+            ("dictation-listening", W::Listening.text(lang).to_owned())
         },
-        Dictating::Listening { heard } => ("dictation-listening", strings::heard(heard)),
+        Dictating::Listening { heard } => ("dictation-listening", strings::heard(lang, heard)),
         Dictating::Stopped { cause } => ("dictation-stopped", cause.clone()),
     };
     let listening = matches!(state, Dictating::Listening { .. });
@@ -197,11 +202,16 @@ pub(super) fn dictation(t: &Tokens, state: &Dictating, size: SizeClass) -> El {
         .w_full()
 }
 
-pub(super) fn mic<S: 'static>(t: &Tokens, listening: bool, height: f32, send: Dispatch<S>) -> El {
+pub(super) fn mic<S: 'static>(
+    t: &Tokens,
+    lang: Locale,
+    listening: bool,
+    (height, send): (f32, Dispatch<S>),
+) -> El {
     let label = if listening {
-        strings::STOP_DICTATION
+        W::StopDictation.text(lang)
     } else {
-        strings::DICTATE
+        W::Dictate.text(lang)
     };
     let kind = if listening {
         IconButtonKind::Primary

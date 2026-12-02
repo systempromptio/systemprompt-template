@@ -21,7 +21,10 @@ mod fold;
 pub(crate) use fold::Fold;
 
 use super::row::Ctx;
-use super::{RowRef, TranscriptIntent, strings};
+use super::strings::{self, TranscriptWords as W};
+use super::{RowRef, TranscriptIntent};
+use systemprompt_ui_components::locale::{Catalogue, Locale};
+
 use crate::look;
 use systemprompt_ui_components::size_class::SizeClass;
 
@@ -36,7 +39,9 @@ pub(crate) fn user<S: 'static>(
     (ago, at): (&str, &str),
     fold: &Fold,
 ) -> El {
-    let Ctx { t, size, .. } = *ctx;
+    let Ctx {
+        t, locale: l, size, ..
+    } = *ctx;
     let k = &t.kit;
     let s = &t.layout.space;
     let mut bubble = col()
@@ -84,7 +89,7 @@ pub(crate) fn user<S: 'static>(
     let reveal = if size.is_compact() { 1.0 } else { 0.0 };
     col()
         .role("group")
-        .label(strings::YOU)
+        .label(W::You.text(l))
         .w_full()
         .items_end()
         .gap(s.xxs)
@@ -100,7 +105,7 @@ pub(crate) fn user<S: 'static>(
             text(ago.to_owned())
                 .key("user-ago")
                 .role("text")
-                .label(strings::sent_at(ago, at))
+                .label(W::SentAt.say(l, &[("ago", ago), ("at", at)]))
                 .font(look::tabular(TextRole::Meta.style(t, size)))
                 .color(k.c.text_muted)
                 .group_opacity(reveal, 1.0),
@@ -116,7 +121,11 @@ pub(crate) struct AssistantReply<'a> {
     pub agent: Option<&'a str>,
 }
 
-pub(crate) fn assistant<S: 'static>(t: &Tokens, size: SizeClass, reply: AssistantReply<'_>) -> El {
+pub(crate) fn assistant<S: 'static>(
+    t: &Tokens,
+    (l, size): (Locale, SizeClass),
+    reply: AssistantReply<'_>,
+) -> El {
     let AssistantReply {
         key,
         message,
@@ -128,7 +137,7 @@ pub(crate) fn assistant<S: 'static>(t: &Tokens, size: SizeClass, reply: Assistan
         // Why: a reply that has started but has no words yet holds the
         // space its first line will take with the same still line as the
         // pending reply; the header's run dot is the one thing that moves.
-        working(t, size, "reply-waiting")
+        working(t, (l, size), "reply-waiting")
     } else {
         Markdown::new(format!("{key}-md"), source.to_owned())
             .streaming(streaming)
@@ -139,7 +148,7 @@ pub(crate) fn assistant<S: 'static>(t: &Tokens, size: SizeClass, reply: Assistan
     };
     let el = col()
         .role("group")
-        .label(strings::ASSISTANT)
+        .label(W::Assistant.text(l))
         .w_full()
         .busy(streaming)
         .hover_group_shared(message.to_owned())
@@ -161,15 +170,15 @@ pub(crate) fn assistant<S: 'static>(t: &Tokens, size: SizeClass, reply: Assistan
 
 // Why: the muted line a reply shows before its first word, still: the
 // header's run dot is the view's one running indicator.
-fn working(t: &Tokens, size: SizeClass, key: &'static str) -> El {
+fn working(t: &Tokens, (l, size): (Locale, SizeClass), key: &'static str) -> El {
     row()
         .key(key)
         .role("status")
-        .label(strings::WORKING)
+        .label(W::Working.text(l))
         .h(TextRole::Body.style(t, size).line_height)
         .center_y()
         .child(
-            text(strings::WORKING)
+            text(W::Working.text(l))
                 .font(TextRole::Body.style(t, size))
                 .color(t.kit.c.text_muted)
                 .a11y_hidden(),
@@ -178,15 +187,15 @@ fn working(t: &Tokens, size: SizeClass, key: &'static str) -> El {
 
 // Why: The assistant's place in the transcript from the moment a run is busy
 // until its first part arrives, so the reader never faces dead air.
-pub(crate) fn pending(t: &Tokens, size: SizeClass) -> El {
+pub(crate) fn pending(t: &Tokens, l: Locale, size: SizeClass) -> El {
     col()
         .key(PENDING_KEY)
         .role("group")
-        .label(strings::ASSISTANT)
+        .label(W::Assistant.text(l))
         .w_full()
         .busy(true)
         .live_region(LiveRegion::Polite)
-        .child(working(t, size, "pending-line"))
+        .child(working(t, (l, size), "pending-line"))
 }
 
 pub(crate) const PENDING_KEY: &str = "reply-pending";
@@ -194,6 +203,7 @@ pub(crate) const PENDING_KEY: &str = "reply-pending";
 pub(crate) fn reasoning<S: 'static>(ctx: &Ctx<'_, S>, source: &str, streaming: bool) -> El {
     let Ctx {
         t,
+        locale: l,
         key,
         open,
         size,
@@ -202,9 +212,9 @@ pub(crate) fn reasoning<S: 'static>(ctx: &Ctx<'_, S>, source: &str, streaming: b
     let k = &t.kit;
     let s = &t.layout.space;
     let name = if streaming {
-        strings::REASONING_LIVE
+        W::ReasoningLive.text(l)
     } else {
-        strings::REASONING
+        W::Reasoning.text(l)
     };
     let glyph = if open {
         &glyphs::CHEVRON_DOWN
@@ -215,7 +225,7 @@ pub(crate) fn reasoning<S: 'static>(ctx: &Ctx<'_, S>, source: &str, streaming: b
     let mut header = row()
         .key(format!("toggle-{key}"))
         .role("button")
-        .label(strings::toggle(name, open))
+        .label(strings::toggle(l, name, open))
         .expanded(open)
         .focusable(true)
         .min_h(look::hit(t, size))

@@ -6,6 +6,7 @@
 
 use systemprompt_screens::brain::{Availability, BrainFailure, Decision, DecisionOutcome, Load};
 use systemprompt_screens::states::{ScreenState, ScreenStates};
+use systemprompt_ui_components::locale::Locale;
 
 use crate::drive::When;
 use crate::transcript::RowRef;
@@ -70,6 +71,7 @@ pub struct FactOpen {
     pub id: RowRef,
     pub title: String,
     pub body: Load<FactBody>,
+    pub locale: Locale,
 }
 
 /// One memory proposal: what will be remembered, what kind of change it
@@ -144,6 +146,7 @@ pub struct BrainPage {
     pub invalid_search: Option<String>,
     // Why: Ask for access is drawn only where the host can send the ask.
     pub ask: bool,
+    pub locale: Locale,
 }
 
 impl Default for BrainPage {
@@ -160,6 +163,7 @@ impl Default for BrainPage {
             open: None,
             invalid_search: None,
             ask: true,
+            locale: Locale::En,
         }
     }
 }

@@ -5,9 +5,11 @@
 //! release notes, the failure with Try again, or why this build does not
 //! update itself).
 
+use crate::frame::update_strings::UpdateWords;
 use systemprompt_screens::governance::SyncLine;
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps};
 use systemprompt_ui_components::indicators::{ProgressBar, Spinner, SpinnerSize};
+use systemprompt_ui_components::locale::{Catalogue, Locale};
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, LiveRegion, col, row};
 use systemprompt_ui_components::typography;
@@ -46,19 +48,25 @@ fn sync_section<S: 'static>(
     send: Dispatch<S>,
 ) -> El {
     let line = status.sync.unwrap_or(SyncLine::SignedOut);
+    let locale = status.locale;
     col()
         .key("status-sync")
         .role("group")
-        .label(words::SYNC_HEADING)
+        .label(UpdateWords::SyncHeading.text(locale))
         .w_full()
         .gap(t.layout.space.xs)
-        .child(heading(t, "status-sync-heading", words::SYNC_HEADING, size))
-        .child(typography::body(t, size, strings::sync(line)).key("status-sync-line"))
+        .child(heading(
+            t,
+            "status-sync-heading",
+            UpdateWords::SyncHeading.text(locale),
+            size,
+        ))
+        .child(typography::body(t, size, strings::sync(locale, line)).key("status-sync-line"))
         .children(fix_button(
             t,
             line,
             status.key_review,
-            (size, send),
+            (size, send, locale),
             "status-sync-fix",
         ))
 }
@@ -71,8 +79,8 @@ fn sync_section<S: 'static>(
 fn phase<S: 'static>(
     t: &Tokens,
     bar: &UpdateBar<'_, S>,
-    size: SizeClass,
-    send: Dispatch<S>,
+    (size, send): (SizeClass, Dispatch<S>),
+    locale: Locale,
 ) -> (El, Vec<El>) {
     let b = |key, label, kind, intent| button(t, (key, label), kind, intent, (size, send));
     let body = |copy: String| typography::body(t, size, copy).key("update-line");
@@ -80,7 +88,7 @@ fn phase<S: 'static>(
         bar.view.notes.then(|| {
             b(
                 "update-notes",
-                words::NOTES,
+                UpdateWords::Notes.text(locale),
                 ButtonKind::Ghost,
                 FrameIntent::ShowReleaseNotes,
             )
@@ -89,20 +97,21 @@ fn phase<S: 'static>(
     let check = || {
         b(
             "update-check",
-            words::CHECK_NOW,
+            UpdateWords::CheckNow.text(locale),
             ButtonKind::Secondary,
             FrameIntent::CheckForUpdates,
         )
     };
     match &bar.view.line {
-        UpdateLine::Idle | UpdateLine::UpToDate => {
-            (body(words::UP_TO_DATE.to_owned()), vec![check()])
-        },
+        UpdateLine::Idle | UpdateLine::UpToDate => (
+            body(UpdateWords::UpToDate.text(locale).to_owned()),
+            vec![check()],
+        ),
         UpdateLine::Checking => (
             row()
                 .key("update-line")
                 .role("status")
-                .label(words::CHECKING)
+                .label(UpdateWords::Checking.text(locale))
                 .live_region(LiveRegion::Polite)
                 .busy(true)
                 .gap(t.layout.space.xs)
@@ -114,18 +123,18 @@ fn phase<S: 'static>(
                         .build(t)
                         .a11y_hidden(),
                 )
-                .child(typography::body(t, size, words::CHECKING).a11y_hidden()),
+                .child(typography::body(t, size, UpdateWords::Checking.text(locale)).a11y_hidden()),
             Vec::new(),
         ),
         UpdateLine::Available { version } => {
             let mut controls = vec![b(
                 "update-download",
-                words::DOWNLOAD,
+                UpdateWords::Download.text(locale),
                 ButtonKind::Primary,
                 FrameIntent::UpdateDownload,
             )];
             controls.extend(notes());
-            (body(words::available(version)), controls)
+            (body(words::available(locale, version)), controls)
         },
         UpdateLine::Downloading {
             version,
@@ -137,26 +146,30 @@ fn phase<S: 'static>(
                 .key("update-line")
                 .w_full()
                 .gap(t.layout.space.xxs)
-                .child(typography::body(t, size, words::downloading(version)))
+                .child(typography::body(
+                    t,
+                    size,
+                    words::downloading(locale, version),
+                ))
                 .child(
                     ProgressBar::new("update-progress-bar")
                         .fraction(bar.view.line.fraction().unwrap_or_default())
-                        .label(words::percent(percent))
+                        .label(words::percent(locale, percent))
                         .build(t)
                         .w_full(),
                 )
                 .child(typography::meta(
                     t,
                     size,
-                    format!(
-                        "{}, {}",
-                        words::percent(percent),
-                        words::bytes(*received, *total)
+                    strings::pair(
+                        locale,
+                        &words::percent(locale, percent),
+                        &words::bytes(locale, *received, *total),
                     ),
                 ));
             let cancel = b(
                 "update-cancel",
-                words::CANCEL,
+                UpdateWords::Cancel.text(locale),
                 ButtonKind::Secondary,
                 FrameIntent::UpdateCancel,
             );
@@ -166,34 +179,34 @@ fn phase<S: 'static>(
             let mut controls = vec![
                 b(
                     "update-restart",
-                    words::RESTART,
+                    UpdateWords::Restart.text(locale),
                     ButtonKind::Primary,
                     FrameIntent::UpdateRestart,
                 ),
                 b(
                     "update-later",
-                    words::LATER,
+                    UpdateWords::Later.text(locale),
                     ButtonKind::Secondary,
                     FrameIntent::UpdateLater,
                 ),
             ];
             controls.extend(notes());
-            (body(words::ready(version)), controls)
+            (body(words::ready(locale, version)), controls)
         },
         UpdateLine::Installing { version } => {
-            let busy = ButtonProps::new("update-restart", words::RESTART)
+            let busy = ButtonProps::new("update-restart", UpdateWords::Restart.text(locale))
                 .kind(ButtonKind::Primary)
                 .size(control_size(size))
                 .busy(true)
                 .view(t, move |state: &mut S| {
                     send(state, FrameIntent::UpdateRestart);
                 });
-            (body(words::installing(version)), vec![busy])
+            (body(words::installing(locale, version)), vec![busy])
         },
         UpdateLine::Failed(message) => {
             let again = b(
                 "update-check",
-                words::TRY_AGAIN,
+                UpdateWords::TryAgain.text(locale),
                 ButtonKind::Secondary,
                 FrameIntent::CheckForUpdates,
             );
@@ -206,11 +219,11 @@ fn phase<S: 'static>(
 fn update_section<S: 'static>(
     t: &Tokens,
     bar: &UpdateBar<'_, S>,
-    size: SizeClass,
-    send: Dispatch<S>,
+    (size, send): (SizeClass, Dispatch<S>),
+    locale: Locale,
 ) -> El {
     let s = &t.layout.space;
-    let (line, controls) = phase(t, bar, size, send);
+    let (line, controls) = phase(t, bar, (size, send), locale);
     let error = bar.view.error.as_ref().map(|cause| {
         typography::meta(t, size, cause.clone())
             .key("update-error")
@@ -227,16 +240,19 @@ fn update_section<S: 'static>(
     col()
         .key("status-update")
         .role("group")
-        .label(words::UPDATE_HEADING)
+        .label(UpdateWords::UpdateHeading.text(locale))
         .w_full()
         .gap(s.xs)
         .child(heading(
             t,
             "status-update-heading",
-            words::UPDATE_HEADING,
+            UpdateWords::UpdateHeading.text(locale),
             size,
         ))
-        .child(typography::meta(t, size, words::current(&bar.view.current)).key("update-current"))
+        .child(
+            typography::meta(t, size, words::current(locale, &bar.view.current))
+                .key("update-current"),
+        )
         .child(line)
         .children(error)
         .children(controls)
@@ -254,5 +270,5 @@ pub(super) fn body<S: 'static>(
         .w_full()
         .gap(t.layout.space.md)
         .child(sync_section(t, status, size, send))
-        .child(update_section(t, bar, size, send))
+        .child(update_section(t, bar, (size, send), status.locale))
 }

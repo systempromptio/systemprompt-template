@@ -2,8 +2,10 @@
 //! a back button, Escape or the system Back key sends back. It is drawn only
 //! around a pane the caller has; there is no empty page.
 
+use crate::frame::work::strings::WorkWords;
 use systemprompt_ui_components::glyphs;
 use systemprompt_ui_components::icon_button::{IconButtonKind, IconButtonProps};
+use systemprompt_ui_components::locale::{Catalogue, Locale};
 use systemprompt_ui_components::motion::still;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, Key, KeyEvent, Tx, col, row, text};
@@ -11,19 +13,24 @@ use systemprompt_ui_components::typography::TextRole;
 
 use super::super::titlebar::{control_size, sized};
 use super::super::{SizeClass, hit_target};
-use super::{WorkDispatch, WorkIntent, strings};
+use super::{WorkDispatch, WorkIntent};
 
 // Why: a pushed page is the one place a compact frame leads with a way
 // back. The phone host supplies no navigation motion, so the page changes
 // at once. It holds focus while it shows (the page under it is inert), its
 // back button takes focus on open, and Escape and the system Back key
 // return to the conversation by asking the host to hide the pane.
-pub(in super::super) fn pushed<S: 'static>(t: &Tokens, pane: El, send: WorkDispatch<S>) -> El {
+pub(in super::super) fn pushed<S: 'static>(
+    t: &Tokens,
+    pane: El,
+    send: WorkDispatch<S>,
+    locale: Locale,
+) -> El {
     let s = &t.layout.space;
     still(col())
         .key("pane-page")
         .role("complementary")
-        .label(strings::WORK_PANE)
+        .label(WorkWords::WorkPane.text(locale))
         .pin(Some(s.none), Some(s.none), Some(s.none), Some(s.none))
         .fill(t.kit.c.surface_raised)
         .modal(false, move |state: &mut S| {
@@ -36,15 +43,15 @@ pub(in super::super) fn pushed<S: 'static>(t: &Tokens, pane: El, send: WorkDispa
             }
             false
         })
-        .child(back_bar(t, send))
+        .child(back_bar(t, send, locale))
         .child(pane)
 }
 
-fn back_bar<S: 'static>(t: &Tokens, send: WorkDispatch<S>) -> El {
+fn back_bar<S: 'static>(t: &Tokens, send: WorkDispatch<S>, locale: Locale) -> El {
     let k = &t.kit;
     let s = &t.layout.space;
     let size = SizeClass::Compact;
-    let label = strings::BACK_TO_CONVERSATION;
+    let label = WorkWords::BackToConversation.text(locale);
     let back = IconButtonProps::new("pane-back", &glyphs::CHEVRON_LEFT, label)
         .kind(IconButtonKind::Ghost)
         .size(control_size(size))
@@ -62,7 +69,7 @@ fn back_bar<S: 'static>(t: &Tokens, send: WorkDispatch<S>) -> El {
         )
         .child(sized(back, t, size).autofocus())
         .child(
-            text(strings::WORK_PANE)
+            text(WorkWords::WorkPane.text(locale))
                 .key("pane-page-title")
                 .role("heading")
                 .level(1)

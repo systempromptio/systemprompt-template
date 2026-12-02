@@ -7,6 +7,7 @@
 
 use systemprompt_screens::destinations::DestinationAdmission;
 use systemprompt_screens::states::{ScreenState, ScreenStates};
+use systemprompt_ui_components::locale::Locale;
 
 use crate::transcript::RowRef;
 
@@ -206,6 +207,7 @@ pub struct DrivePreview {
     pub facts: Vec<(String, String)>,
     pub revisions: Vec<RevisionLine>,
     pub threads: PreviewThreads,
+    pub locale: Locale,
 }
 
 /// The folder the sync keeps the Drive in on this device:
@@ -239,6 +241,7 @@ pub struct DrivePage {
     pub folder: SyncFolder,
     // Why: Ask for access is drawn only where the host can send the ask.
     pub ask: bool,
+    pub locale: Locale,
 }
 
 // Why: an instance that has said nothing yet opens the Drive as before.
@@ -259,6 +262,7 @@ impl Default for DrivePage {
             preview: None,
             folder: SyncFolder::default(),
             ask: true,
+            locale: Locale::En,
         }
     }
 }

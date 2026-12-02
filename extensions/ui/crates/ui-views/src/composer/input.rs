@@ -11,9 +11,11 @@ use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, Key, KeyEvent, TextStyle, Tx};
 use systemprompt_ui_components::theme::rune_kit::{Kit, TextAreaMetrics};
 
+use super::strings::ComposerWords as W;
 use super::suggest::{Trigger, trigger};
-use super::{ComposerHost, ComposerIntent, ComposerState, strings};
+use super::{ComposerHost, ComposerIntent, ComposerState};
 use crate::frame::hit_target;
+use systemprompt_ui_components::locale::Catalogue;
 
 // Why: the field grows to this many lines before it scrolls, so a long
 // prompt never pushes the conversation off the page.
@@ -107,14 +109,14 @@ pub(crate) fn input<S: 'static>(
 ) -> El {
     let (kit, rows) = field_kit(t, size);
     let placeholder = if composer.is_streaming() {
-        strings::PLACEHOLDER_STREAMING
+        W::PlaceholderStreaming.text(composer.locale)
     } else {
-        strings::PLACEHOLDER
+        W::Placeholder.text(composer.locale)
     };
     let lens = host.state;
     // Why: the kit's multi-line field draws the draft's fill, edge and
     // focus ring, as every other field in the app has them.
-    TextAreaProps::new(INPUT_KEY, strings::MESSAGE)
+    TextAreaProps::new(INPUT_KEY, W::Message.text(composer.locale))
         .placeholder(placeholder)
         .grow(rows, MAX_LINES)
         .bare()

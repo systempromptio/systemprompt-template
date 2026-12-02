@@ -11,8 +11,9 @@ use systemprompt_ui_components::theme::rune_kit::glyphs as kit_glyphs;
 use systemprompt_ui_components::typography::TextRole;
 
 use super::empty::EmptyParts;
-use super::strings;
+use super::strings::ComposerWords as W;
 use crate::look;
+use systemprompt_ui_components::locale::{Catalogue, Locale};
 
 // Why: the badge carries the project's first letter, upper case, or nothing
 // for a name with no letter to show.
@@ -48,12 +49,17 @@ fn badge(t: &Tokens, name: &str, size: SizeClass) -> El {
         )
 }
 
-fn project<S: 'static>(t: &Tokens, name: &str, size: SizeClass, open: Option<fn(&mut S)>) -> El {
+fn project<S: 'static>(
+    t: &Tokens,
+    (l, name): (Locale, &str),
+    size: SizeClass,
+    open: Option<fn(&mut S)>,
+) -> El {
     let k = &t.kit;
     let s = &t.layout.space;
     let chip = row()
         .key("empty-project")
-        .label(strings::project(name))
+        .label(W::Project.say(l, &[("name", name)]))
         .min_h(look::control_height(t, size))
         .px(s.xs)
         .gap(s.xs)
@@ -110,13 +116,14 @@ pub(crate) fn context<S: 'static>(
     size: SizeClass,
 ) -> Option<El> {
     let project_name = parts.project.as_deref()?;
+    let l = parts.locale;
     let branch = parts.branch.as_deref().map_or_else(
         || {
             fact(
                 t,
                 ("empty-branch", &glyphs::MONITOR),
-                strings::NO_GIT,
-                strings::NO_GIT_LABEL.to_owned(),
+                W::NoGit.text(l),
+                W::NoGitLabel.text(l).to_owned(),
                 size,
             )
         },
@@ -125,7 +132,7 @@ pub(crate) fn context<S: 'static>(
                 t,
                 ("empty-branch", &glyphs::GIT_BRANCH),
                 name,
-                strings::branch(name),
+                W::Branch.say(l, &[("name", name)]),
                 size,
             )
         },
@@ -135,7 +142,7 @@ pub(crate) fn context<S: 'static>(
             t,
             ("empty-agent", &glyphs::AGENT),
             name,
-            strings::agent(name),
+            W::Agent.say(l, &[("name", name)]),
             size,
         )
     });
@@ -143,12 +150,12 @@ pub(crate) fn context<S: 'static>(
         row()
             .key("empty-context")
             .role("list")
-            .label(strings::CONTEXT)
+            .label(W::Context.text(l))
             .gap(t.layout.space.sm)
             .center_y()
             .flex_wrap()
             .justify_center()
-            .child(project(t, project_name, size, parts.switch_project))
+            .child(project(t, (l, project_name), size, parts.switch_project))
             .child(branch)
             .children(agent),
     )

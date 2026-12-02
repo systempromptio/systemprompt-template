@@ -7,12 +7,14 @@ use std::f32::consts::FRAC_PI_2;
 use systemprompt_ui_components::chip::{Chip, ChipTone};
 use systemprompt_ui_components::feedback::Tone;
 use systemprompt_ui_components::indicators::StatusDot;
+use systemprompt_ui_components::locale::{Catalogue, Locale};
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, el, icon};
 
 use super::model::{DriveEntry, EntrySync};
 use super::row::target;
+use super::strings::DriveWords as W;
 use super::{Dispatch, DriveIntent, strings};
 
 // Why: the chevron's box is the icon plus a small step, and the touch
@@ -21,7 +23,7 @@ use super::{Dispatch, DriveIntent, strings};
 pub(super) fn disclosure<S: 'static>(
     t: &Tokens,
     entry: &DriveEntry,
-    size: SizeClass,
+    (size, locale): (SizeClass, Locale),
     send: Dispatch<S>,
 ) -> El {
     let k = &t.kit;
@@ -36,9 +38,9 @@ pub(super) fn disclosure<S: 'static>(
     }
     let turn = if entry.expanded { 0.0 } else { -FRAC_PI_2 };
     let label = if entry.expanded {
-        strings::COLLAPSE
+        W::Collapse.text(locale)
     } else {
-        strings::EXPAND
+        W::Expand.text(locale)
     };
     let id = entry.id.clone();
     let chevron = icon(k.glyph.chevron_down, t.icons.md)
@@ -62,10 +64,10 @@ pub(super) fn disclosure<S: 'static>(
 // Why: a row in sync says nothing; one moving shows a breathing dot, and a
 // conflict or a failure says so in words in its tone, since a colour alone
 // is no legend. The row's label carries the state for a screen reader.
-pub(super) fn mark(t: &Tokens, sync: &EntrySync, size: SizeClass) -> El {
+pub(super) fn mark(t: &Tokens, sync: &EntrySync, (size, locale): (SizeClass, Locale)) -> El {
     let extent = t.layout.space.sm;
     let dot = |tone: Tone, pulse: bool| {
-        StatusDot::new("sync", tone, strings::sync(sync))
+        StatusDot::new("sync", tone, strings::sync(locale, sync))
             .pulse(pulse)
             .build(t)
             .role("none")
@@ -77,8 +79,8 @@ pub(super) fn mark(t: &Tokens, sync: &EntrySync, size: SizeClass) -> El {
         },
         EntrySync::Syncing => dot(Tone::Info, true),
         EntrySync::Pending => dot(Tone::Neutral, false),
-        EntrySync::Conflict => chip(t, strings::CONFLICT, ChipTone::Warning, size),
-        EntrySync::Failed { .. } => chip(t, strings::NOT_SYNCED, ChipTone::Danger, size),
+        EntrySync::Conflict => chip(t, W::Conflict.text(locale), ChipTone::Warning, size),
+        EntrySync::Failed { .. } => chip(t, W::NotSynced.text(locale), ChipTone::Danger, size),
     }
 }
 

@@ -7,7 +7,10 @@
 //! update control and the pane's toggle. A zone over a docked column takes
 //! its width; over a closed one it shrinks to its controls.
 
+use crate::frame::nav_strings::NavWords;
+use crate::frame::strings::FrameWords;
 use systemprompt_screens::frame::TitleBarModel;
+use systemprompt_ui_components::locale::Catalogue;
 use systemprompt_ui_components::surface::brand_mark;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, col, el, row};
@@ -19,8 +22,8 @@ use super::status::{retry, status_button};
 use super::status_bar::{UpdateBar, slot};
 use super::titlebar::TitleBarStatus;
 use super::titlebar_controls::{palette, project};
-use super::work::{ColumnDrag, Fit, Shown, Side, WorkIntent, pane_toggle, sidebar_toggle};
-use super::{Dispatch, FrameIntent, SizeClass, header_strings as words, hit_target, strings};
+use super::work::{ColumnDrag, Fit, Shown, Side, WorkIntent, pane_toggle_in, sidebar_toggle_in};
+use super::{Dispatch, FrameIntent, SizeClass, hit_target};
 
 #[derive(Debug, Clone, Copy, Default)]
 pub(super) struct ZoneWidths {
@@ -87,18 +90,24 @@ pub(super) fn lead<S: 'static>(
     layer: &mut Vec<El>,
 ) -> El {
     let work = move |state: &mut S, intent: WorkIntent| send(state, FrameIntent::Work(intent));
-    let mut lead = zone(t, "bar-lead", words::LEAD_ZONE)
+    let locale = status.locale;
+    let mut lead = zone(t, "bar-lead", NavWords::LeadZone.text(locale))
         .child(
             el().key("window-controls")
                 .role("group")
-                .label(strings::WINDOW_CONTROLS)
+                .label(FrameWords::WindowControls.text(locale))
                 .w(status.window_controls)
                 .a11y_hidden(),
         )
-        .child(sidebar_toggle(t, model.sidebar_open, size, work))
+        .child(sidebar_toggle_in(
+            t,
+            model.sidebar_open,
+            (size, locale),
+            work,
+        ))
         .child(brand_mark(t, "brand-mark", t.icons.md));
     if let Some(menu) = menu {
-        lead = lead.child(app_menu(t, menu, size, send, layer));
+        lead = lead.child(app_menu(t, menu, (size, send, locale), layer));
     }
     match width {
         Some(w) => lead.min_w(w),
@@ -114,7 +123,8 @@ pub(super) fn centre<S: 'static>(
     (size, send): (SizeClass, Dispatch<S>),
 ) -> El {
     let s = &t.layout.space;
-    let mut centre = zone(t, "bar-centre", words::CENTRE_ZONE)
+    let locale = status.locale;
+    let mut centre = zone(t, "bar-centre", NavWords::CentreZone.text(locale))
         .shrink()
         .min_w(s.none);
     centre = match width {
@@ -122,7 +132,7 @@ pub(super) fn centre<S: 'static>(
         None => centre.grow(1.0),
     };
     if let Some(open) = status.switcher {
-        centre = centre.child(project(t, model, open, size, send));
+        centre = centre.child(project(t, model, open, (size, locale), send));
     }
     let held = |inner: El| {
         row()
@@ -135,7 +145,7 @@ pub(super) fn centre<S: 'static>(
     centre.child(match (page, header) {
         (Some(page), _) => held(layers(
             t,
-            ("page-layers", words::PAGE_LAYERS),
+            ("page-layers", NavWords::PageLayers.text(locale)),
             page,
             LayerFit::ROOMY,
             (size, send),
@@ -160,11 +170,23 @@ pub(super) fn status_controls<S: 'static>(
     let mut out = Vec::new();
     match (update, status.sync) {
         (Some(update), _) => out.push(slot(t, status, update, (size, send), layer)),
-        (None, Some(sync)) => out.push(status_button(t, sync, status.status_open, size, send)),
+        (None, Some(sync)) => out.push(status_button(
+            t,
+            sync,
+            status.status_open,
+            (size, send),
+            status.locale,
+        )),
         (None, None) => {},
     }
     if let Some(sync) = status.sync.filter(|_| !size.is_compact()) {
-        out.extend(retry(t, sync, status.key_review, size, send));
+        out.extend(retry(
+            t,
+            sync,
+            status.key_review,
+            (size, send),
+            status.locale,
+        ));
     }
     out
 }
@@ -229,7 +251,8 @@ pub(super) fn trail<S: 'static>(
     layer: &mut Vec<El>,
 ) -> El {
     let work = move |state: &mut S, intent: WorkIntent| send(state, FrameIntent::Work(intent));
-    let mut trail = zone(t, "bar-trail", words::TRAIL_ZONE);
+    let locale = status.locale;
+    let mut trail = zone(t, "bar-trail", NavWords::TrailZone.text(locale));
     trail = match (widths.centre, widths.trail) {
         (Some(_), _) => trail.grow(1.0),
         (None, Some(w)) => trail.min_w(w),
@@ -242,7 +265,7 @@ pub(super) fn trail<S: 'static>(
         let fit = pane_fit(t, &pane, (fixed, widths.pane, widths.centre), size);
         trail = trail.child(layers(
             t,
-            (PANE_LAYERS_KEY, words::PANE_LAYERS),
+            (PANE_LAYERS_KEY, NavWords::PaneLayers.text(locale)),
             pane,
             fit,
             (size, send),
@@ -250,11 +273,11 @@ pub(super) fn trail<S: 'static>(
     }
     trail = trail.child(col().key("trail-spacer").grow(1.0));
     if let Some(open) = status.palette {
-        trail = trail.child(palette(t, open, size, send));
+        trail = trail.child(palette(t, open, (size, locale), send));
     }
     trail = trail.children(controls);
     if let Some(open) = status.pane {
-        trail = trail.child(pane_toggle(t, open, size, work));
+        trail = trail.child(pane_toggle_in(t, open, (size, locale), work));
     }
     trail
 }

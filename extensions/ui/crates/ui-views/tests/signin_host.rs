@@ -72,6 +72,7 @@ pub(crate) fn view(host: &SignInHost, _: &mut Cx<SignInHost>) -> El {
         return col().key("app").w_full().h_full();
     }
     let model = SignInModel {
+        locale: systemprompt_ui_views::components::locale::Locale::En,
         stage: host.stage.clone(),
         address: &host.address,
         default_instance: None,

@@ -2,8 +2,10 @@
 //! table shape the transcript's uses.
 
 use systemprompt_screens::governance::Fix;
+use systemprompt_ui_components::locale::Locale;
 
-use super::{GovernanceIntent, strings};
+use super::GovernanceIntent;
+use super::strings::{GovernanceWords as W, word};
 use crate::transcript::{Binding, IntoMake, Make, chord, palette};
 
 impl IntoMake<Self> for GovernanceIntent {
@@ -18,17 +20,23 @@ const FIX: Fix = Fix::SyncNow;
 
 #[must_use]
 pub fn governance_bindings() -> Vec<Binding<GovernanceIntent>> {
+    governance_bindings_in(Locale::En)
+}
+
+#[must_use]
+pub fn governance_bindings_in(locale: Locale) -> Vec<Binding<GovernanceIntent>> {
+    let say = |key: W| word(locale, key);
     vec![
-        palette(GovernanceIntent::FixSync(FIX), strings::CMD_FIX),
-        palette(GovernanceIntent::OpenInstance, strings::CMD_INSTANCE),
-        palette(GovernanceIntent::AskForAccess, strings::CMD_ASK),
+        palette(GovernanceIntent::FixSync(FIX), say(W::CmdFix)),
+        palette(GovernanceIntent::OpenInstance, say(W::CmdInstance)),
+        palette(GovernanceIntent::AskForAccess, say(W::CmdAsk)),
         chord(GovernanceIntent::OpenRule, "Enter"),
         chord(GovernanceIntent::OpenDecision, "Enter"),
-        palette(GovernanceIntent::OpenDecision, strings::CMD_DECISION),
-        palette(GovernanceIntent::OpenRule, strings::CMD_RULE),
-        palette(GovernanceIntent::OpenRules, strings::CMD_RULES),
-        palette(GovernanceIntent::OpenDecision, "Open this decision"),
+        palette(GovernanceIntent::OpenDecision, say(W::CmdDecision)),
+        palette(GovernanceIntent::OpenRule, say(W::CmdRule)),
+        palette(GovernanceIntent::OpenRules, say(W::CmdRules)),
+        palette(GovernanceIntent::OpenDecision, say(W::CmdThisDecision)),
         chord(GovernanceIntent::RetryLoad, "Mod+R"),
-        palette(GovernanceIntent::RetryLoad, strings::CMD_RETRY),
+        palette(GovernanceIntent::RetryLoad, say(W::CmdRetry)),
     ]
 }

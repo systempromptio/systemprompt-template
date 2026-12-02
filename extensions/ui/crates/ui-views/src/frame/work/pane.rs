@@ -8,9 +8,11 @@
 //! what it is for and offers each destination the host admits, each opening it
 //! here.
 
+use crate::frame::work::strings::WorkWords;
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps, ButtonSize};
 use systemprompt_ui_components::empty_state::EmptyState;
 use systemprompt_ui_components::icon_button::{IconButtonKind, IconButtonProps};
+use systemprompt_ui_components::locale::{Catalogue, Locale};
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, Icon, col, el, row};
 use systemprompt_ui_components::theme::rune_kit::glyphs as kit_glyphs;
@@ -55,7 +57,7 @@ pub fn back_control<S: 'static>(
     let back = Control {
         key: "work-back",
         glyph: &glyphs::CHEVRON_LEFT,
-        label: strings::BACK,
+        label: WorkWords::Back.text(pane.locale),
         enabled: pane.can_back(),
         intent: WorkIntent::Back,
     };
@@ -72,7 +74,7 @@ pub fn forward_control<S: 'static>(
     let forward = Control {
         key: "work-forward",
         glyph: &systemprompt_ui_components::grouped::glyphs::CHEVRON_RIGHT,
-        label: strings::FORWARD,
+        label: WorkWords::Forward.text(pane.locale),
         enabled: pane.can_forward(),
         intent: WorkIntent::Forward,
     };
@@ -81,10 +83,20 @@ pub fn forward_control<S: 'static>(
 
 #[must_use]
 pub fn close_control<S: 'static>(t: &Tokens, size: SizeClass, send: WorkDispatch<S>) -> El {
+    close_control_in(t, (size, Locale::En), send)
+}
+
+// Why: as [`close_control`], named in the person's language.
+#[must_use]
+pub fn close_control_in<S: 'static>(
+    t: &Tokens,
+    (size, locale): (SizeClass, Locale),
+    send: WorkDispatch<S>,
+) -> El {
     let close = Control {
         key: "work-close",
         glyph: &kit_glyphs::CLOSE,
-        label: strings::CLOSE_PANE,
+        label: WorkWords::ClosePane.text(locale),
         enabled: true,
         intent: WorkIntent::Close,
     };
@@ -95,7 +107,7 @@ pub fn close_control<S: 'static>(t: &Tokens, size: SizeClass, send: WorkDispatch
 #[must_use]
 pub fn ask_control<S: 'static>(t: &Tokens, pane: &WorkPane, send: WorkDispatch<S>) -> Option<El> {
     pane.current().filter(|subject| subject.binds()).map(|_| {
-        ButtonProps::new("work-ask", strings::ASK_ABOUT)
+        ButtonProps::new("work-ask", WorkWords::AskAbout.text(pane.locale))
             .kind(ButtonKind::Ghost)
             .size(ButtonSize::Small)
             .view(t, move |state: &mut S| send(state, WorkIntent::AskAbout))
@@ -114,30 +126,33 @@ const fn action_key(view: DestinationView) -> &'static str {
 fn empty<S: 'static>(
     t: &Tokens,
     offered: &[DestinationView],
-    size: SizeClass,
+    (size, locale): (SizeClass, Locale),
     send: WorkDispatch<S>,
 ) -> El {
     let s = &t.layout.space;
     let actions = offered.iter().copied().map(|view| {
-        ButtonProps::new(action_key(view), strings::open_in_pane(view.name()))
-            .kind(ButtonKind::Secondary)
-            .size(ButtonSize::Small)
-            .view(t, move |state: &mut S| {
-                send(state, WorkIntent::Open(WorkSubject::Destination(view)));
-            })
-            .min_h(hit_target(t, size))
+        ButtonProps::new(
+            action_key(view),
+            strings::open_in_pane(locale, view.name_in(locale)),
+        )
+        .kind(ButtonKind::Secondary)
+        .size(ButtonSize::Small)
+        .view(t, move |state: &mut S| {
+            send(state, WorkIntent::Open(WorkSubject::Destination(view)));
+        })
+        .min_h(hit_target(t, size))
     });
     col()
         .key("work-empty-state")
         .w_full()
         .pt(s.md)
         .gap(s.sm)
-        .child(EmptyState::new("work-empty", strings::EMPTY).build(t))
+        .child(EmptyState::new("work-empty", WorkWords::Empty.text(locale)).build(t))
         .child(
             col()
                 .key("work-empty-actions")
                 .role("list")
-                .label(strings::OPEN_IN_PANE)
+                .label(WorkWords::OpenInPane.text(locale))
                 .w_full()
                 .px(s.md)
                 .gap(s.xs)
@@ -163,7 +178,7 @@ fn compact_controls<S: 'static>(
         .child(forward_control(t, pane, size, send))
         .child(el().grow(1.0).a11y_hidden())
         .children(ask_control(t, pane, send).map(|ask| ask.min_h(hit_target(t, size))))
-        .child(close_control(t, size, send))
+        .child(close_control_in(t, (size, pane.locale), send))
 }
 
 // Why: as [`work_pane_offering`], offering every destination when empty.
@@ -191,14 +206,15 @@ pub fn work_pane_offering<S: 'static>(
     (size, send): (SizeClass, WorkDispatch<S>),
 ) -> El {
     let s = &t.layout.space;
+    let locale = pane.locale;
     let shell = col()
         .key("work-pane")
         .role("complementary")
-        .label(strings::WORK_PANE)
+        .label(WorkWords::WorkPane.text(locale))
         .w_full()
         .h_full();
     let Some(subject) = pane.current() else {
-        return shell.child(empty(t, offered, size, send));
+        return shell.child(empty(t, offered, (size, locale), send));
     };
     // Why: at Compact the header has no pane layer; the pushed page's own
     // controls sit under its bar, so every size reaches every pane control.

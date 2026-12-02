@@ -10,6 +10,7 @@ pub use view::{DiffHost, diff_page};
 use std::collections::BTreeSet;
 
 use systemprompt_screens::diff::{DiffLine, Hunk, Patch, Segment, fold_unchanged};
+use systemprompt_ui_components::locale::Locale;
 
 // Why: the most lines a diff page lays out. Past it the page says how many
 // it shows, so a very large diff cannot stall a frame; the list is virtual
@@ -27,7 +28,8 @@ pub enum DiffRow {
     Cut,
 }
 
-/// The diff the page shows: the file, its counts and its rows.
+/// The diff the page shows: the file, its counts and its rows, and the
+/// language its words are in.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct DiffPage {
     pub path: String,
@@ -36,6 +38,7 @@ pub struct DiffPage {
     pub binary: bool,
     pub rows: Vec<DiffRow>,
     pub version: u64,
+    pub locale: Locale,
     expanded: BTreeSet<usize>,
     patch: Patch,
 }

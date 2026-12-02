@@ -4,14 +4,16 @@
 //! page's one muted line.
 
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps, ButtonSize};
+use systemprompt_ui_components::locale::Locale;
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, col, row};
 use systemprompt_ui_components::typography;
 
-use super::strings;
+use super::strings::{RunWords as W, word};
 use crate::governance::{
-    Failure, PageLoad, failed, muted_line, skeleton_rows, stale_line, touch_height, two_line_height,
+    Failure, PageLoad, failed_in, muted_line, skeleton_rows_in, stale_line_in, touch_height,
+    two_line_height,
 };
 
 // Why: the placeholder count fills a phone's first screen of rows.
@@ -22,6 +24,21 @@ pub(super) struct PageWords<'a> {
     pub title: &'a str,
     pub failed: &'a str,
     pub empty: &'a str,
+    pub locale: Locale,
+}
+
+impl PageWords<'static> {
+    // Why: a page's heading, failure title and empty line, read from the
+    // catalogue in the page's language.
+    pub(super) fn of(key: &'static str, (title, failed, empty): (W, W, W), locale: Locale) -> Self {
+        Self {
+            key,
+            title: word(locale, title),
+            failed: word(locale, failed),
+            empty: word(locale, empty),
+            locale,
+        }
+    }
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -97,16 +114,17 @@ pub(super) fn page<S: 'static>(
         rows,
     } = held;
     let s = &t.layout.space;
+    let l = words.locale;
     let retry_key = format!("{}-retry", words.key);
     let content: Vec<El> = match load {
-        PageLoad::Loading => vec![skeleton_rows(
+        PageLoad::Loading => vec![skeleton_rows_in(
             t,
             &format!("{}-loading", words.key),
-            SKELETON_ROWS,
-            two_line_height(t, size),
+            (SKELETON_ROWS, two_line_height(t, size)),
             t.kit.c.layer_01,
+            l,
         )],
-        PageLoad::Failed { cause } => vec![failed(
+        PageLoad::Failed { cause } => vec![failed_in(
             t,
             &Failure {
                 key: &format!("{}-failed", words.key),
@@ -116,19 +134,20 @@ pub(super) fn page<S: 'static>(
             size,
             button(
                 t,
-                (&retry_key, strings::RETRY),
+                (&retry_key, word(l, W::Retry)),
                 Look::of(ButtonKind::Secondary),
                 size,
                 retry,
             ),
+            l,
         )],
         PageLoad::Stale { since, cause } => {
-            let mut out = vec![stale_line(
+            let mut out = vec![stale_line_in(
                 t,
                 &format!("{}-stale", words.key),
-                *since,
-                cause,
+                (*since, cause),
                 size,
+                l,
             )];
             out.extend(rows_or_empty(t, words, size, rows));
             out

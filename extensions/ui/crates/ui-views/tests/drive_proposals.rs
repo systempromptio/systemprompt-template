@@ -2,8 +2,7 @@
 // colours, the author and message, and the one action, Review in the
 // browser, with no Accept, Reject or Accept all the app cannot carry out.
 
-mod work_support;
-
+use systemprompt_identifiers::DocumentProposalId;
 use systemprompt_ui_views::components::theme::Embedded;
 use systemprompt_ui_views::components::theme::rune::{Cx, El};
 use systemprompt_ui_views::drive::{
@@ -43,7 +42,16 @@ fn apply(host: &mut Host, intent: DriveIntent) {
 
 fn view(host: &Host, _: &mut Cx<Host>) -> El {
     let t = tokens(host.brand, host.dark);
-    proposals(t, DOC, &host.cards, SizeClass::Regular, apply)
+    proposals(
+        t,
+        DOC,
+        &host.cards,
+        (
+            SizeClass::Regular,
+            systemprompt_ui_views::components::locale::Locale::En,
+        ),
+        apply,
+    )
 }
 
 fn line(kind: ProposalLineKind, text: &str) -> ProposalLine {
@@ -55,7 +63,7 @@ fn line(kind: ProposalLineKind, text: &str) -> ProposalLine {
 
 fn card(id: &str, state: ProposalState) -> ProposalCard {
     ProposalCard {
-        id: id.to_owned(),
+        id: DocumentProposalId::new(id),
         author: "Planner".to_owned(),
         agent: true,
         message: Some("Tighten the launch date".to_owned()),

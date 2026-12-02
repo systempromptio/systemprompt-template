@@ -3,12 +3,14 @@
 
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps, ButtonSize};
 use systemprompt_ui_components::form::FormDraft;
+use systemprompt_ui_components::locale::Catalogue;
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, KeyEvent, ScrollSpec, Tx, col, el, row};
 use systemprompt_ui_components::typography;
 
 use super::model::{ArtifactKind, ArtifactView};
+use super::strings::ArtifactWords as W;
 use super::{ArtifactHost, ArtifactIntent, body, keys, strings};
 
 pub const ARTIFACT_KEY: &str = "artifact";
@@ -31,6 +33,7 @@ pub fn artifact<S: 'static>(
     host: ArtifactHost<S>,
     size: SizeClass,
 ) -> El {
+    let locale = view.locale;
     let s = &t.layout.space;
     let scroll = col()
         .key("artifact-scroll")
@@ -50,7 +53,7 @@ pub fn artifact<S: 'static>(
         })
         .role("region")
         .label(view.title.clone())
-        .description(strings::PANE)
+        .description(W::Pane.text(locale))
         .w_full()
         .h_full()
         .min_h(s.none)
@@ -64,15 +67,16 @@ fn header<S: 'static>(
     host: ArtifactHost<S>,
     size: SizeClass,
 ) -> El {
+    let locale = view.locale;
     let s = &t.layout.space;
     let kind = view.body.kind();
-    let version = strings::version(view.version);
+    let version = strings::version(locale, view.version);
     let mut facts = row()
         .key("artifact-facts")
         .w_full()
         .gap(s.sm)
         .center_y()
-        .child(typography::meta(t, size, strings::kind(kind)).key("artifact-kind"))
+        .child(typography::meta(t, size, strings::kind(locale, kind)).key("artifact-kind"))
         .child(
             typography::meta(t, size, version.clone())
                 .key(VERSION_KEY)
@@ -83,7 +87,7 @@ fn header<S: 'static>(
     if kind == ArtifactKind::Table {
         let send = host.send;
         facts = facts.child(
-            ButtonProps::new(COPY_KEY, strings::COPY_TABLE)
+            ButtonProps::new(COPY_KEY, W::CopyTable.text(locale))
                 .kind(ButtonKind::Ghost)
                 .size(ButtonSize::Small)
                 .view(t, move |state: &mut S| {

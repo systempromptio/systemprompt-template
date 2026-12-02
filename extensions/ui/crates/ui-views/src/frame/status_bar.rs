@@ -7,9 +7,12 @@
 //! sync line, the flyout anchors to an empty point where the control would
 //! be.
 
+use crate::frame::strings::FrameWords;
+use crate::frame::update_strings::UpdateWords;
 use systemprompt_screens::governance::SyncLine;
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps};
 use systemprompt_ui_components::indicators::{ProgressBar, StatusDot};
+use systemprompt_ui_components::locale::{Catalogue, Locale};
 use systemprompt_ui_components::popover::Popover;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, el, row};
@@ -51,23 +54,29 @@ pub fn titlebar_updating<S: 'static>(
 }
 
 // Why: the words the control is named with and its tooltip says.
-fn named(sync: Option<SyncLine>, view: &UpdateView) -> String {
+fn named(sync: Option<SyncLine>, view: &UpdateView, locale: Locale) -> String {
     match &view.line {
         UpdateLine::Downloading { version, .. } => {
-            words::downloading_tip(version, view.line.percent().unwrap_or_default())
+            words::downloading_tip(locale, version, view.line.percent().unwrap_or_default())
         },
-        UpdateLine::Ready { version } => words::ready(version),
-        UpdateLine::Installing { version } => words::installing(version),
+        UpdateLine::Ready { version } => words::ready(locale, version),
+        UpdateLine::Installing { version } => words::installing(locale, version),
         UpdateLine::Failed(message) => message.clone(),
         _ => view
             .error
             .clone()
-            .unwrap_or_else(|| sync.map_or_else(String::new, strings::sync)),
+            .unwrap_or_else(|| sync.map_or_else(String::new, |line| strings::sync(locale, line))),
     }
 }
 
-fn pill<S: 'static>(t: &Tokens, busy: bool, name: &str, size: SizeClass, send: Dispatch<S>) -> El {
-    let button = ButtonProps::new(PILL_KEY, words::PILL)
+fn pill<S: 'static>(
+    t: &Tokens,
+    (busy, name): (bool, &str),
+    size: SizeClass,
+    send: Dispatch<S>,
+    locale: Locale,
+) -> El {
+    let button = ButtonProps::new(PILL_KEY, UpdateWords::Pill.text(locale))
         .kind(ButtonKind::Primary)
         .size(control_size(size))
         .busy(busy)
@@ -82,7 +91,7 @@ fn marked<S: 'static>(
     key: &'static str,
     (mark, name): (El, &str),
     open: bool,
-    (size, send): (SizeClass, Dispatch<S>),
+    (size, send, locale): (SizeClass, Dispatch<S>, Locale),
 ) -> El {
     let k = &t.kit;
     let s = &t.layout.space;
@@ -91,7 +100,7 @@ fn marked<S: 'static>(
         .key(key)
         .role("button")
         .label(name.to_owned())
-        .description(strings::STATUS_OPEN)
+        .description(FrameWords::StatusOpen.text(locale))
         .expanded(open)
         .focusable(true)
         .min_w(target)
@@ -111,11 +120,11 @@ fn mark_control<S: 'static>(
     key: &'static str,
     sync: Option<SyncLine>,
     bar: &UpdateBar<'_, S>,
-    (size, send): (SizeClass, Dispatch<S>),
+    (size, send, locale): (SizeClass, Dispatch<S>, Locale),
 ) -> El {
-    let name = named(sync, bar.view);
+    let name = named(sync, bar.view, locale);
     match StatusMark::of(sync, bar.view) {
-        StatusMark::Pill { busy } => pill(t, busy, &name, size, send),
+        StatusMark::Pill { busy } => pill(t, (busy, &name), size, send, locale),
         StatusMark::Progress { fraction, .. } => {
             let s = &t.layout.space;
             let width = hit_target(t, size) - s.xs - s.xs;
@@ -124,11 +133,11 @@ fn mark_control<S: 'static>(
                 .label(name.clone())
                 .build(t)
                 .w(width);
-            marked(t, key, (progress, &name), bar.open, (size, send))
+            marked(t, key, (progress, &name), bar.open, (size, send, locale))
         },
         StatusMark::Dot(tone) => {
             let dot = StatusDot::new("update-dot", tone, name.clone()).build(t);
-            marked(t, key, (dot, &name), bar.open, (size, send))
+            marked(t, key, (dot, &name), bar.open, (size, send, locale))
         },
     }
 }
@@ -142,14 +151,15 @@ pub(super) fn slot<S: 'static>(
     (size, send): (SizeClass, Dispatch<S>),
     layer: &mut Vec<El>,
 ) -> El {
+    let locale = status.locale;
     let urgent = StatusMark::urgent(status.sync, bar.view);
     let trigger = match (urgent, status.sync) {
-        (true, _) => mark_control(t, SYNC_KEY, status.sync, bar, (size, send)),
-        (false, Some(sync)) => status_button(t, sync, bar.open, size, send),
+        (true, _) => mark_control(t, SYNC_KEY, status.sync, bar, (size, send, locale)),
+        (false, Some(sync)) => status_button(t, sync, bar.open, (size, send), locale),
         (false, None) => el().key(ANCHOR_KEY).a11y_hidden(),
     };
     let mut flyout = Popover::new(FLYOUT_KEY, trigger)
-        .label(words::FLYOUT)
+        .label(UpdateWords::Flyout.text(locale))
         .open(bar.open)
         .on_close(bar.close);
     if bar.open {

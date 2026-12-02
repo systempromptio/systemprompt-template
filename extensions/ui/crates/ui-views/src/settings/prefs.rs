@@ -3,6 +3,7 @@
 //! and hands each change to the host as one [`Pref`]; the host holds and
 //! persists [`Prefs`] and hands `prefs.layout` to the frame.
 
+use systemprompt_ui_components::locale::Locale;
 use systemprompt_ui_components::theme::rune::{Color, TextEdit};
 
 use crate::frame::{LayoutPrefs, TimelineWidth};
@@ -43,11 +44,32 @@ impl MotionPref {
     }
 }
 
+/// A colour theme's id, as the theme set names it.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub struct ColourThemeId(String);
+
+impl ColourThemeId {
+    pub fn new(id: impl Into<String>) -> Self {
+        Self(id.into())
+    }
+
+    #[must_use]
+    pub fn as_str(&self) -> &str {
+        &self.0
+    }
+}
+
+impl Default for ColourThemeId {
+    fn default() -> Self {
+        Self::new(DEFAULT_COLOUR_THEME)
+    }
+}
+
 /// A colour theme the host offers: its id, its name and four colours for
 /// the swatch (ground, surface, accent, text).
 #[derive(Debug, Clone, PartialEq)]
 pub struct ColourTheme {
-    pub id: String,
+    pub id: ColourThemeId,
     pub name: String,
     pub swatch: [Color; 4],
 }
@@ -60,7 +82,7 @@ pub enum Pref {
     WrapCode(bool),
     ShowAgent(bool),
     FollowUp(FollowUp),
-    ColourTheme(String),
+    ColourTheme(ColourThemeId),
     UiFont(String),
     CodeFont(String),
     FontSize(i8),
@@ -92,7 +114,7 @@ impl Pref {
 pub struct Prefs {
     pub layout: LayoutPrefs,
     pub follow_up: FollowUp,
-    pub colour_theme: String,
+    pub colour_theme: ColourThemeId,
     pub ui_font: String,
     pub code_font: String,
     pub font_size: i8,
@@ -105,7 +127,7 @@ impl Default for Prefs {
         Self {
             layout: LayoutPrefs::default(),
             follow_up: FollowUp::default(),
-            colour_theme: DEFAULT_COLOUR_THEME.to_owned(),
+            colour_theme: ColourThemeId::default(),
             ui_font: String::new(),
             code_font: String::new(),
             font_size: 0,
@@ -169,13 +191,17 @@ impl<S> PrefsAccess<'_, S> {
 }
 
 /// What the host may add to the settings page; the default adds nothing
-/// and the page is drawn as before. Without `updates` the Updates section
-/// says this build does not update itself.
+/// and the page is drawn as before, in English.
+///
+/// Without `updates` the Updates section says this build does not update
+/// itself; `locale` is the language the page speaks and the one its
+/// language row shows as chosen.
 #[derive(Debug)]
 pub struct SettingsExtras<'a, S> {
     pub prefs: Option<PrefsAccess<'a, S>>,
     pub updates: Option<super::UpdatesAccess<'a, S>>,
     pub notifications: Option<Notifications<S>>,
+    pub locale: Locale,
 }
 
 impl<S> Default for SettingsExtras<'_, S> {
@@ -184,6 +210,7 @@ impl<S> Default for SettingsExtras<'_, S> {
             prefs: None,
             updates: None,
             notifications: None,
+            locale: Locale::En,
         }
     }
 }

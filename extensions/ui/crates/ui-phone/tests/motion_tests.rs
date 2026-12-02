@@ -4,6 +4,7 @@
 // docked bottom rides the keyboard, and reduced motion lands all of it at
 // once. Press feedback is a tone that lands in one frame.
 
+use systemprompt_identifiers::CallId;
 use systemprompt_ui_phone::components::motion;
 use systemprompt_ui_phone::components::theme::current;
 use systemprompt_ui_phone::components::theme::rune::{Cx, El, Env, Runtime, TouchPhase, col, el};
@@ -39,7 +40,7 @@ fn x_of(rt: &Runtime<PhoneState>, screen: &Screen) -> f32 {
 }
 
 fn card() -> Screen {
-    Screen::Approval("a1".to_owned())
+    Screen::Approval(CallId::new("a1"))
 }
 
 // Drags from the leading edge to each x in turn, one frame of `dt` apiece,

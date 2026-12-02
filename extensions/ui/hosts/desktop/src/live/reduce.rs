@@ -6,6 +6,8 @@
 
 use systemprompt_device::accounts::AccountsSnapshot;
 use systemprompt_device::view::SyncStatus;
+use systemprompt_engine::run::ModelSpec;
+use systemprompt_engine::store::Change;
 use systemprompt_ui_views::signin::SignInStage;
 use systemprompt_ui_views::transcript::Load;
 
@@ -15,13 +17,10 @@ use super::publishing::PublishingEffect;
 use super::{Admissions, Effect, Event, Gate, LiveApp, gate, gate_floor, links, work};
 
 impl LiveApp {
-    #[expect(
-        clippy::too_many_lines,
-        reason = "the arms name distinct cases that agree today"
-    )]
     pub fn on(&mut self, event: Event) {
         match event {
             Event::Work(heard) => work::work_event(self, heard),
+            Event::Platform(heard) => super::platform_requests::on_platform(self, heard),
             Event::Notifications(heard) => self.on_notices(heard),
             Event::Brain(heard) => self.on_brain(heard),
             Event::Governance(heard) => self.on_governance(heard),
@@ -35,14 +34,7 @@ impl LiveApp {
             Event::Publishing(heard) => self.on_publishing(heard),
             Event::SyncWaitElapsed(round) => self.sync_wait_elapsed(round),
             Event::Accounts(snapshot) => self.on_accounts(snapshot),
-            Event::Sync(status) => {
-                if matches!(status, SyncStatus::Synced { .. }) {
-                    self.push(Effect::LoadModels);
-                }
-                self.sync_heard(&status);
-                self.sync = Some(status);
-                self.settle_offline_retry();
-            },
+            Event::Sync(status) => self.on_sync(status),
             Event::Probed {
                 address,
                 result,
@@ -57,11 +49,7 @@ impl LiveApp {
                 self.admissions.offer = offer;
                 self.follow_admissions();
             },
-            Event::Enabled(enabled) => {
-                self.admissions.enabled = enabled;
-                self.follow_admissions();
-                self.push(Effect::Publishing(PublishingEffect::Evaluate));
-            },
+            Event::Enabled(enabled) => self.on_enabled(enabled),
             Event::Sessions(result) => self.listed(result),
             Event::ProjectChosen(Ok(Some(directory))) => {
                 if links::open_project(self, directory.clone()) {
@@ -77,36 +65,13 @@ impl LiveApp {
                     self.loaded(result);
                 }
             },
-            Event::Changes(changes) => {
-                self.on_changes(&changes);
-                for change in &changes {
-                    work::on_change(self, change);
-                }
-            },
+            Event::Changes(changes) => self.changed(&changes),
             Event::Engine(events) => {
                 self.follow_servers(&events);
                 self.on_events(&events);
             },
-            Event::Lagged => {
-                if let Some(id) = self.current().cloned() {
-                    self.push(Effect::Load(id));
-                }
-                self.list_sessions();
-            },
-            Event::Models(models) => {
-                self.models_loaded = true;
-                // Why: an empty list is one that has not arrived (the
-                // instance's models come with its first sync), so it says
-                // nothing about a saved choice; only a list that lacks the
-                // model drops it.
-                if let Some(id) = &self.model
-                    && !models.is_empty()
-                    && !models.iter().any(|m| &m.id == id)
-                {
-                    self.model = None;
-                }
-                self.models = models;
-            },
+            Event::Lagged => self.lagged(),
+            Event::Models(models) => self.on_models(models),
             Event::Started(Ok(session)) => self.started(session),
             Event::Sent {
                 id,
@@ -121,14 +86,59 @@ impl LiveApp {
             Event::PrefsSaved(result) => self.prefs_saved(result),
             Event::ToastsDue => self.toasts_due(),
             Event::LogsRevealed(result) => self.logs_revealed(result),
-            Event::CopiedElapsed(key) => {
-                if self.transcript.copied.as_deref() == Some(key.as_str()) {
-                    self.transcript.copied = None;
-                }
-            },
+            Event::CopiedElapsed(key) => self.copied_elapsed(&key),
         }
         self.follow_busy();
         self.sync_dock();
+    }
+
+    fn on_enabled(&mut self, enabled: Option<Vec<String>>) {
+        self.admissions.enabled = enabled;
+        self.follow_admissions();
+        self.push(Effect::Publishing(PublishingEffect::Evaluate));
+    }
+
+    fn on_sync(&mut self, status: SyncStatus) {
+        if matches!(status, SyncStatus::Synced { .. }) {
+            self.push(Effect::LoadModels);
+        }
+        self.sync_heard(&status);
+        self.sync = Some(status);
+        self.settle_offline_retry();
+    }
+
+    fn changed(&mut self, changes: &[Change]) {
+        self.on_changes(changes);
+        for change in changes {
+            work::on_change(self, change);
+        }
+    }
+
+    fn copied_elapsed(&mut self, key: &str) {
+        if self.transcript.copied.as_deref() == Some(key) {
+            self.transcript.copied = None;
+        }
+    }
+
+    fn lagged(&mut self) {
+        if let Some(id) = self.current().cloned() {
+            self.push(Effect::Load(id));
+        }
+        self.list_sessions();
+    }
+
+    // Why: an empty list is one that has not arrived (the instance's models
+    // come with its first sync), so it says nothing about a saved choice;
+    // only a list that lacks the model drops it.
+    fn on_models(&mut self, models: Vec<ModelSpec>) {
+        self.models_loaded = true;
+        if let Some(id) = &self.model
+            && !models.is_empty()
+            && !models.iter().any(|m| &m.id == id)
+        {
+            self.model = None;
+        }
+        self.models = models;
     }
 
     // Why: the gate follows the accounts: it opens on a launch already signed

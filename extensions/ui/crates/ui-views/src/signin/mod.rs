@@ -10,6 +10,8 @@ mod bindings;
 mod brand;
 mod browser;
 mod hold;
+#[cfg(test)]
+mod locale_tests;
 mod model;
 mod paths;
 mod problem;
@@ -20,7 +22,7 @@ mod strings;
 mod view;
 mod wash;
 
-pub use bindings::signin_bindings;
+pub use bindings::{signin_bindings, signin_bindings_in};
 pub use model::{
     AddressProblem, Insets, KnownInstance, SignInModel, SignInProblem, SignInStage, stage_from,
 };

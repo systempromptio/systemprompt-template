@@ -49,6 +49,7 @@ pub(super) fn header(app: &LiveApp, t: &'static Tokens, size: SizeClass) -> Opti
     app.open.as_ref().map(|o| {
         let state = o.header();
         let head = HeaderParts {
+            locale: app.locale,
             state: &state,
             session: &o.id,
         };
@@ -67,6 +68,7 @@ pub(super) fn extended_header(
     let o = app.open.as_ref()?;
     let state = o.header();
     let head = HeaderParts {
+        locale: app.locale,
         state: &state,
         session: &o.id,
     };

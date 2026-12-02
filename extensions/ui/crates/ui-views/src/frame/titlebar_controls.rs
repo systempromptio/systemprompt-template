@@ -2,31 +2,37 @@
 //! the size and focus ring every bar control shares. The side toggles are
 //! the working pane's (`work::sidebar_toggle`, `work::pane_toggle`).
 
+use crate::frame::strings::FrameWords;
 use systemprompt_screens::frame::TitleBarModel;
 use systemprompt_ui_components::button::ButtonSize;
 use systemprompt_ui_components::icon_button::{IconButtonKind, IconButtonProps};
+use systemprompt_ui_components::locale::{Catalogue, Locale};
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, icon, row, text};
 use systemprompt_ui_components::typography::TextRole;
 
-use super::{Dispatch, FrameIntent, SizeClass, hit_target, strings, tip};
+use super::{Dispatch, FrameIntent, SizeClass, hit_target, tip};
 
 pub(super) fn palette<S: 'static>(
     t: &Tokens,
     open: bool,
-    size: SizeClass,
+    (size, locale): (SizeClass, Locale),
     send: Dispatch<S>,
 ) -> El {
-    let button = IconButtonProps::new("open-palette", t.kit.glyph.search, strings::OPEN_PALETTE)
-        .kind(IconButtonKind::Ghost)
-        .size(control_size(size))
-        .expanded(open)
-        .view(t, move |state: &mut S| {
-            send(state, FrameIntent::OpenPalette);
-        });
+    let button = IconButtonProps::new(
+        "open-palette",
+        t.kit.glyph.search,
+        FrameWords::OpenPalette.text(locale),
+    )
+    .kind(IconButtonKind::Ghost)
+    .size(control_size(size))
+    .expanded(open)
+    .view(t, move |state: &mut S| {
+        send(state, FrameIntent::OpenPalette);
+    });
     tip(
         sized(button, t, size),
-        strings::OPEN_PALETTE,
+        FrameWords::OpenPalette.text(locale),
         &FrameIntent::OpenPalette,
     )
 }
@@ -52,14 +58,26 @@ pub(super) fn project<S: 'static>(
     t: &Tokens,
     model: &TitleBarModel,
     open: bool,
-    size: SizeClass,
+    (size, locale): (SizeClass, Locale),
     send: Dispatch<S>,
 ) -> El {
     let k = &t.kit;
     let s = &t.layout.space;
-    let (name, label, ink) = model.project.as_ref().map_or(
-        (strings::NO_PROJECT, strings::OPEN_PROJECT, k.c.text_muted),
-        |entry| (entry.name.as_str(), strings::SWITCH_PROJECT, k.c.text_base),
+    let (name, label, ink) = model.project.as_ref().map_or_else(
+        || {
+            (
+                FrameWords::NoProject.text(locale),
+                FrameWords::OpenProject.text(locale),
+                k.c.text_muted,
+            )
+        },
+        |entry| {
+            (
+                entry.name.as_str(),
+                FrameWords::SwitchProject.text(locale),
+                k.c.text_base,
+            )
+        },
     );
     let switcher = row()
         .key("project-switcher")

@@ -4,9 +4,11 @@
 //! ground. Its words are the product's sign-in pitch, adapted to the
 //! harness.
 
+use super::strings::SignInWords as W;
 use systemprompt_screens::size_class::COMPACT_BELOW;
 use systemprompt_ui_components::effects::Extras;
 use systemprompt_ui_components::feedback::Tone;
+use systemprompt_ui_components::locale::{Catalogue, Locale};
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::surface::wordmark;
 use systemprompt_ui_components::theme::Tokens;
@@ -24,10 +26,10 @@ pub(super) const BRAND_SHARE: f32 = 0.36;
 const LOGO_IN_ROWS: f32 = 7.0;
 const PITCH_IN_ROWS: f32 = 13.0;
 
-fn pitch(t: &Tokens, size: SizeClass) -> El {
+fn pitch(t: &Tokens, size: SizeClass, locale: Locale) -> El {
     let c = &t.kit.c;
     let lines = strings::PITCH_LINES.iter().enumerate().map(|(i, line)| {
-        typography::body(t, size, *line)
+        typography::body(t, size, line.text(locale))
             .key(format!("pitch-line-{i}"))
             .color(c.text_muted)
             .wrap()
@@ -39,7 +41,7 @@ fn pitch(t: &Tokens, size: SizeClass) -> El {
         .max_w(t.layout.row_tall * PITCH_IN_ROWS)
         .gap(t.layout.space.sm)
         .child(
-            typography::pitch(t, size, strings::PITCH_HEAD)
+            typography::pitch(t, size, W::PitchHead.text(locale))
                 .key("pitch-head")
                 .wrap()
                 .w_full(),
@@ -77,20 +79,24 @@ fn logo(t: &Tokens, size: SizeClass) -> El {
         ))
 }
 
-pub(super) fn panel(t: &Tokens, size: SizeClass, reduced: bool) -> El {
+pub(super) fn panel(t: &Tokens, size: SizeClass, reduced: bool, locale: Locale) -> El {
     let s = &t.layout.space;
     let c = &t.kit.c;
-    let foot = typography::caption(t, size, strings::brand_foot(env!("CARGO_PKG_VERSION")))
-        .key("brand-foot")
-        .wrap()
-        .w_full();
+    let foot = typography::caption(
+        t,
+        size,
+        strings::say(locale, W::BrandFoot, "version", env!("CARGO_PKG_VERSION")),
+    )
+    .key("brand-foot")
+    .wrap()
+    .w_full();
     // Why: the figure is a fixed size; the panel holds it only at Wide,
     // where the panel's share of the window is wider than the figure.
     let mut middle = col().key("brand-middle").w_full().gap(s.xl);
     if size.is_wide() {
         middle = middle.child(wash::moment(t, reduced, &Extras::default()));
     }
-    let middle = middle.child(pitch(t, size));
+    let middle = middle.child(pitch(t, size, locale));
     let content = col()
         .key("brand-content")
         .w_full()

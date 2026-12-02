@@ -25,6 +25,8 @@ mod error_strings;
 #[cfg(test)]
 mod error_strings_tests;
 mod held;
+#[cfg(test)]
+mod locale_tests;
 mod message;
 mod meta;
 mod row;
@@ -41,7 +43,9 @@ pub use approval_model::{
     ApprovalDecision, ApprovalFacts, ApprovalOutcome, ApprovalPhase, ApprovalRecord,
     PendingApproval,
 };
-pub use bindings::{Binding, IntoMake, Make, Reach, chord, palette, transcript_bindings};
+pub use bindings::{
+    Binding, IntoMake, Make, Reach, chord, palette, transcript_bindings, transcript_bindings_in,
+};
 pub use error_strings::{
     ErrorReading, GovernanceCause, governance_cause, not_sent, reading as error_reading,
 };
@@ -52,13 +56,19 @@ pub use strings::{explain, tokens as tokens_words};
 pub use viewport::{TRANSCRIPT_KEY, transcript};
 
 /// A row of the transcript by its key, or a held call by its id.
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Hash)]
 pub struct RowRef(pub String);
 
 impl RowRef {
     #[must_use]
     pub fn as_str(&self) -> &str {
         &self.0
+    }
+}
+
+impl std::fmt::Display for RowRef {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(&self.0)
     }
 }
 

@@ -5,6 +5,7 @@
 //! working pane's width. The row and its
 //! skeleton share [`frame`], so a skeleton swapped for the row moves nothing.
 
+use systemprompt_ui_components::locale::Locale;
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, Icon, Key, KeyEvent, col, icon, row, text};
@@ -12,7 +13,7 @@ use systemprompt_ui_components::theme::rune_kit::glyphs;
 use systemprompt_ui_components::typography::TextRole;
 
 use super::marks::{disclosure, mark};
-use super::model::{DriveEntry, EntryKind, EntrySync};
+use super::model::{DriveEntry, EntryKind};
 use super::preview::PREVIEW_HEADING_KEY;
 use super::{Dispatch, DriveIntent, strings};
 use crate::look;
@@ -113,15 +114,11 @@ pub(super) fn ident(
         .child(words)
 }
 
-#[expect(
-    clippy::too_many_lines,
-    reason = "one element tree or match, read top to bottom"
-)]
 pub(super) fn entry<S: 'static>(
     t: &Tokens,
     entry: &DriveEntry,
     selected: bool,
-    size: SizeClass,
+    (size, locale): (SizeClass, Locale),
     send: Dispatch<S>,
 ) -> El {
     let k = &t.kit;
@@ -131,7 +128,7 @@ pub(super) fn entry<S: 'static>(
     let mut root = frame(t, entry_key(id), entry.depth, size)
         .role("treeitem")
         .label(entry.name.clone())
-        .description(describe(entry))
+        .description(strings::describe(locale, entry))
         .level(entry.depth + 1)
         .focus_selected(selected)
         .motion(t.motion.disclosure);
@@ -141,50 +138,14 @@ pub(super) fn entry<S: 'static>(
     if selected {
         root = root.fill(t.colors.interaction_selected);
     }
-    root = root.child(disclosure(t, entry, size, send));
+    root = root.child(disclosure(t, entry, (size, locale), send));
     let open = folder && entry.expanded;
     let name = ident(t, &entry.name, entry.kind, (open, false), size).key("ident");
-    let ago = strings::ago(entry.modified.ago_ms);
-    if size.is_compact() {
-        let meta = entry
-            .access
-            .as_ref()
-            .map_or_else(|| ago.clone(), |a| format!("{ago}, {a}"));
-        root = root.child(
-            col()
-                .key("ident-slot")
-                .grow(1.0)
-                .shrink()
-                .min_w(s.none)
-                .child(name)
-                .child(
-                    text(meta)
-                        .key("modified")
-                        .font(look::tabular(TextRole::Meta.style(t, size)))
-                        .color(k.c.text_muted)
-                        .pl(t.icons.md + s.xs)
-                        .truncate()
-                        .a11y_hidden(),
-                ),
-        );
-    } else {
-        root = root.child(
-            row()
-                .key("ident-slot")
-                .grow(1.0)
-                .shrink()
-                .min_w(s.none)
-                .child(name),
-        );
-        root = root.child(
-            text(ago)
-                .key("modified")
-                .font(look::tabular(TextRole::Meta.style(t, size)))
-                .color(k.c.text_muted)
-                .a11y_hidden(),
-        );
-    }
-    root = root.child(mark(t, &entry.sync, size));
+    root = with_ident(t, root, entry, name, (size, locale)).child(mark(
+        t,
+        &entry.sync,
+        (size, locale),
+    ));
     let keys = entry.clone();
     let target = entry.id.clone();
     let root = k
@@ -206,19 +167,48 @@ pub(super) fn entry<S: 'static>(
     })
 }
 
-fn describe(entry: &DriveEntry) -> String {
-    let mut parts = vec![
-        strings::kind(entry.kind).to_owned(),
-        strings::modified(&entry.modified.absolute),
-        strings::sync(&entry.sync).to_owned(),
-    ];
-    if let Some(access) = &entry.access {
-        parts.push(access.clone());
+// Why: at Compact the modified line sits under the name; wider, it is a
+// column of its own.
+fn with_ident(
+    t: &Tokens,
+    root: El,
+    entry: &DriveEntry,
+    name: El,
+    (size, locale): (SizeClass, Locale),
+) -> El {
+    let s = &t.layout.space;
+    let ago = strings::ago(locale, entry.modified.ago_ms);
+    let modified = |words: String| {
+        text(words)
+            .key("modified")
+            .font(look::tabular(TextRole::Meta.style(t, size)))
+            .color(t.kit.c.text_muted)
+            .a11y_hidden()
+    };
+    if size.is_compact() {
+        let meta = entry
+            .access
+            .as_ref()
+            .map_or_else(|| ago.clone(), |a| format!("{ago}, {a}"));
+        return root.child(
+            col()
+                .key("ident-slot")
+                .grow(1.0)
+                .shrink()
+                .min_w(s.none)
+                .child(name)
+                .child(modified(meta).pl(t.icons.md + s.xs).truncate()),
+        );
     }
-    if let EntrySync::Failed { cause } = &entry.sync {
-        parts.push(crate::transcript::explain(cause, strings::NEXT_SYNC));
-    }
-    parts.join(", ")
+    root.child(
+        row()
+            .key("ident-slot")
+            .grow(1.0)
+            .shrink()
+            .min_w(s.none)
+            .child(name),
+    )
+    .child(modified(ago))
 }
 
 // Why: Right opens a shut folder and Left shuts an open one, as a tree view

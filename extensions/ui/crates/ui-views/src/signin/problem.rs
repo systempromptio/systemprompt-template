@@ -1,7 +1,9 @@
 //! A failed sign-in step: the failure said quietly under the step's heading,
 //! with the way on as the step's actions.
 
+use super::strings::SignInWords as W;
 use systemprompt_ui_components::button::ButtonKind;
+use systemprompt_ui_components::locale::Catalogue;
 use systemprompt_ui_components::notice::ConnectionStrip;
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::Tokens;
@@ -18,10 +20,10 @@ use super::{SignInIntent, SignInProblem, strings};
 // the one connection strip, since the gate has no frame to draw it.
 pub(super) fn problem<S: 'static>(c: StepCx<'_, S>, problem: &SignInProblem) -> Step {
     let (t, size) = (c.t, c.size);
-    let (title, cause, next) = strings::problem(problem);
+    let (title, cause, next) = strings::problem(c.locale, problem);
     let incompatible = *problem == SignInProblem::Incompatible;
     let body = if *problem == SignInProblem::Offline {
-        ConnectionStrip::new(format!("{cause}. {next}"))
+        ConnectionStrip::new(strings::cause_and_next(c.locale, &cause, next))
             .size_class(size)
             .build(t)
     } else {
@@ -30,7 +32,13 @@ pub(super) fn problem<S: 'static>(c: StepCx<'_, S>, problem: &SignInProblem) -> 
         } else {
             &glyphs::CIRCLE_X
         };
-        quiet_notice(t, size, glyph, title, &format!("{cause}. {next}"))
+        quiet_notice(
+            t,
+            size,
+            glyph,
+            title,
+            &strings::cause_and_next(c.locale, &cause, next),
+        )
     };
     // Why: trying again cannot cure a version the instance refuses, so an
     // incompatible instance leads with another instance and only offers a
@@ -40,14 +48,14 @@ pub(super) fn problem<S: 'static>(c: StepCx<'_, S>, problem: &SignInProblem) -> 
             button(
                 c,
                 "other-instance",
-                strings::OTHER,
+                W::Other.text(c.locale),
                 ButtonKind::Primary,
                 SignInIntent::Back,
             ),
             button(
                 c,
                 "retry",
-                strings::CHECK_AGAIN,
+                W::CheckAgain.text(c.locale),
                 ButtonKind::Secondary,
                 SignInIntent::Retry,
             ),
@@ -57,21 +65,21 @@ pub(super) fn problem<S: 'static>(c: StepCx<'_, S>, problem: &SignInProblem) -> 
             button(
                 c,
                 "retry",
-                strings::RETRY,
+                W::Retry.text(c.locale),
                 ButtonKind::Primary,
                 SignInIntent::Retry,
             ),
             button(
                 c,
                 "other-instance",
-                strings::OTHER,
+                W::Other.text(c.locale),
                 ButtonKind::Ghost,
                 SignInIntent::Back,
             ),
         ]
     };
     Step {
-        heading: strings::FLOW.to_owned(),
+        heading: W::Flow.text(c.locale).to_owned(),
         body: vec![body],
         actions,
     }

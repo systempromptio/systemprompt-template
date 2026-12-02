@@ -147,12 +147,7 @@ pub fn work(app: &mut LiveApp, intent: WorkIntent) {
             app.work.cleared = false;
             app.push(Effect::FocusInput);
         },
-        WorkIntent::ReloadProposals { document } => {
-            if let Some(held) = app.work.proposals.get_mut(&document) {
-                held.queue.clear();
-            }
-            load_proposals(app, &document);
-        },
+        WorkIntent::ReloadProposals { document } => load_proposals(app, &document),
     }
     follow(app);
 }

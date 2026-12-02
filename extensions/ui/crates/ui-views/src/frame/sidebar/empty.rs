@@ -3,9 +3,11 @@
 //! which adds a Retry icon). New session and Clear
 //! search stay where they always are: the button above and the palette.
 
+use crate::frame::strings::FrameWords;
 use systemprompt_screens::sidebar::EmptyList;
 use systemprompt_ui_components::glyphs;
 use systemprompt_ui_components::icon_button::{IconButtonKind, IconButtonProps};
+use systemprompt_ui_components::locale::{Catalogue, Locale};
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, row, text};
 use systemprompt_ui_components::typography::TextRole;
@@ -14,8 +16,8 @@ use super::super::titlebar::{control_size, sized};
 use super::super::{Dispatch, FrameIntent, SizeClass, strings, tip};
 use super::leaf_inset;
 
-pub(crate) fn empty(t: &Tokens, why: EmptyList, size: SizeClass) -> El {
-    let words = strings::empty(why);
+pub(crate) fn empty(t: &Tokens, why: EmptyList, size: SizeClass, locale: Locale) -> El {
+    let words = strings::empty(locale, why);
     let key = match why {
         EmptyList::Loading => "sessions-loading",
         EmptyList::NoSessions => "sessions-empty",
@@ -44,15 +46,20 @@ pub(crate) fn failed<S: 'static>(
     cause: &str,
     size: SizeClass,
     send: Dispatch<S>,
+    locale: Locale,
 ) -> El {
     let s = &t.layout.space;
-    let words = strings::sessions_failed(cause);
-    let retry = IconButtonProps::new("retry-sessions", &glyphs::REFRESH, strings::RETRY_SESSIONS)
-        .kind(IconButtonKind::Ghost)
-        .size(control_size(size))
-        .view(t, move |state: &mut S| {
-            send(state, FrameIntent::RetrySessions);
-        });
+    let words = strings::sessions_failed(locale, cause);
+    let retry = IconButtonProps::new(
+        "retry-sessions",
+        &glyphs::REFRESH,
+        FrameWords::RetrySessions.text(locale),
+    )
+    .kind(IconButtonKind::Ghost)
+    .size(control_size(size))
+    .view(t, move |state: &mut S| {
+        send(state, FrameIntent::RetrySessions);
+    });
     row()
         .key("sessions-failed")
         .w_full()
@@ -75,7 +82,7 @@ pub(crate) fn failed<S: 'static>(
         )
         .child(tip(
             sized(retry, t, size),
-            strings::RETRY_SESSIONS,
+            FrameWords::RetrySessions.text(locale),
             &FrameIntent::RetrySessions,
         ))
 }

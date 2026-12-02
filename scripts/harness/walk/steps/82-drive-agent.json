@@ -31,7 +31,6 @@
  {"wait":"work-ask","timeout":15},
  {"tap":"work-ask"},
  {"wait":"work-chip","timeout":15},
- {"tap":"composer-input"},
  {"text":"Propose a closing line for this document."},
  {"key":"Enter"},
  {"if":"approve-*","timeout":15,"then":[{"tap":"approve-*"}]},

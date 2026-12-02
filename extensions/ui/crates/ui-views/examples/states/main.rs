@@ -2,8 +2,7 @@
 //! states inside the real frame, for headless pictures:
 //!   cargo run -p systemprompt-ui-views --example states -- [--brand graphite]
 //!       --scene <state> --theme light|dark --snap <png> [--size `WxH`]
-//! The size class follows the width `--size` gives. Every other flag goes
-//! to Rune's tooling parser, as the desktop host does.
+//! The size class follows `--size`; other flags go to Rune's tooling parser.
 
 mod data;
 mod scenes;
@@ -53,10 +52,7 @@ const C_HOST: ComposerHost<Demo> = ComposerHost {
     offers: systemprompt_ui_views::composer::ComposerOffers::ALL,
 };
 
-// Why: the one model name the header and the composer show.
-
-// Why: an offline scene says so where the frame says it, through the sync
-// state, and nowhere in the page.
+// Why: an offline scene says so through the frame's sync state, not the page.
 fn offline(state: &Demo) -> bool {
     match state.page {
         Page::Settings => state.settings_load == PageLoad::Offline,
@@ -112,6 +108,7 @@ fn view(state: &Demo, cx: &mut Cx<Demo>) -> El {
     let width = WIDTH.get().copied().unwrap_or(SIZE.0);
     let instance = InstanceName::Label("Production".to_owned());
     let status = TitleBarStatus {
+        locale: systemprompt_ui_views::components::locale::Locale::En,
         instance: Some(&instance),
         sync: Some(if offline(state) {
             SyncLine::Failed {
@@ -135,8 +132,7 @@ fn view(state: &Demo, cx: &mut Cx<Demo>) -> El {
         key_review: true,
     };
     let signed_in = state.page != Page::SignIn;
-    // Why: while signed out the gate is the whole window; the sidebar
-    // holds nothing the person can use yet.
+    // Why: while signed out the gate is the whole window; the sidebar is empty.
     let open = !size.is_compact() && signed_in;
     let bar = TitleBarModel {
         sidebar_open: open,
@@ -203,6 +199,7 @@ fn view(state: &Demo, cx: &mut Cx<Demo>) -> El {
     let header = session::header();
     let head = (state.page == Page::Governance).then(|| {
         let head = HeaderParts {
+            locale: systemprompt_ui_views::components::locale::Locale::En,
             state: &header,
             session: state.sessions.open(),
         };
@@ -215,6 +212,7 @@ fn view(state: &Demo, cx: &mut Cx<Demo>) -> El {
     );
     if state.page == Page::SignIn {
         let model = SignInModel {
+            locale: systemprompt_ui_views::components::locale::Locale::En,
             stage: state.stage.clone(),
             address: &state.address,
             known: &data::known(),

@@ -3,8 +3,6 @@
 // the columns tile the row, focus order, the floating pane's scrim, the
 // dividers' keys and drags, and the title bar's side toggles and chords.
 
-mod work_support;
-
 use systemprompt_ui_views::components::theme::rune::{
     Cx, El, ElementInfo, Env, Key, KeyEvent, Mods, Runtime, col, el, row,
 };
@@ -88,6 +86,7 @@ fn stop(t: &Tokens, key: &'static str) -> El {
 fn view(host: &Host, _: &mut Cx<Host>) -> El {
     let t = tokens(host.brand, host.dark);
     let c = Columns {
+        locale: systemprompt_ui_views::components::locale::Locale::En,
         fit: fit(host.width, host.sidebar, host.pane, host.last),
         drag: host.drag,
         reduced: true,

@@ -5,6 +5,7 @@
 //! once. The shortcuts page is not offered at Compact: a phone has no
 //! keyboard.
 
+use systemprompt_ui_components::locale::{Catalogue, Locale};
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, Icon, Tx, col, icon, row};
@@ -13,7 +14,8 @@ use systemprompt_ui_components::{glyphs as kit_glyphs, typography};
 
 use super::layout::divided;
 use super::page::{SECTION_HEADING, row_key};
-use super::{SettingsHost, SettingsIntent, SettingsOffers, SettingsSection, strings};
+use super::strings::{Words, look};
+use super::{SettingsHost, SettingsIntent, SettingsOffers, SettingsSection};
 use crate::governance::touch_height;
 
 #[must_use]
@@ -51,7 +53,7 @@ const fn glyph(section: SettingsSection) -> &'static Icon {
 // and None in the Compact list, where a row opens its page instead.
 fn page_row<S: 'static>(
     t: &Tokens,
-    section: SettingsSection,
+    (section, l): (SettingsSection, Locale),
     current: Option<SettingsSection>,
     size: SizeClass,
     host: SettingsHost<S>,
@@ -62,9 +64,9 @@ fn page_row<S: 'static>(
     let compact = current.is_none();
     let selected = current == Some(section);
     let words = if compact {
-        strings::section(section)
+        look::section(l, section)
     } else {
-        strings::tab(section)
+        look::tab(l, section)
     };
     let title = if selected {
         typography::body_strong(t, size, words)
@@ -78,7 +80,7 @@ fn page_row<S: 'static>(
     let mut item = row()
         .key(row_key(section))
         .role(if compact { "link" } else { "tab" })
-        .label(strings::section(section))
+        .label(look::section(l, section))
         .focusable(true)
         .w_full()
         .min_h(touch_height(t, size))
@@ -120,17 +122,18 @@ fn page_row<S: 'static>(
 pub(super) fn list<S: 'static>(
     t: &Tokens,
     offers: &SettingsOffers<'_>,
+    l: Locale,
     host: SettingsHost<S>,
 ) -> El {
     let size = SizeClass::Compact;
     let rows = offered_in(offers, size)
         .into_iter()
-        .map(|section| page_row(t, section, None, size, host))
+        .map(|section| page_row(t, (section, l), None, size, host))
         .collect();
     let list = col()
         .key("settings-sections")
         .role("list")
-        .label(strings::SECTIONS)
+        .label(Words::Sections.text(l))
         .w_full()
         .focus_group()
         .children(divided(t, "settings-sections", rows));
@@ -139,7 +142,7 @@ pub(super) fn list<S: 'static>(
 
 pub(super) fn sidebar<S: 'static>(
     t: &Tokens,
-    current: SettingsSection,
+    (current, l): (SettingsSection, Locale),
     offers: &SettingsOffers<'_>,
     size: SizeClass,
     host: SettingsHost<S>,
@@ -147,13 +150,13 @@ pub(super) fn sidebar<S: 'static>(
     col()
         .key("settings-sections")
         .role("tablist")
-        .label(strings::SECTIONS)
+        .label(Words::Sections.text(l))
         .w_full()
         .gap(t.layout.space.xxs)
         .focus_group()
         .children(
             offered_in(offers, size)
                 .into_iter()
-                .map(|section| page_row(t, section, Some(current), size, host)),
+                .map(|section| page_row(t, (section, l), Some(current), size, host)),
         )
 }

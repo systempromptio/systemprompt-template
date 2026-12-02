@@ -10,6 +10,12 @@ publish.workspace = true
 [dependencies]
 systemprompt-screens = { workspace = true }
 systemprompt-ui-theme = { workspace = true }
+# Why: the schedule editor's zone names and next-run times.
+chrono = { workspace = true }
+chrono-tz = { workspace = true }
+croner = { workspace = true }
+# Why: the pairing code drawn as a module grid.
+qrcode = { workspace = true }
 
 [dev-dependencies]
 serde_json = "1"

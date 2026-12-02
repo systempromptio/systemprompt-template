@@ -22,14 +22,16 @@ pub enum RowKind {
     Earlier {
         more: usize,
     },
+    // Why: the day's distance from today, worded in the reader's language
+    // when drawn.
     Day {
-        label: String,
+        days_ago: i64,
     },
     User {
         text: String,
         files: Vec<String>,
-        ago: String,
-        at: String,
+        ago_ms: i64,
+        at_ms: i64,
     },
     Assistant {
         message: String,

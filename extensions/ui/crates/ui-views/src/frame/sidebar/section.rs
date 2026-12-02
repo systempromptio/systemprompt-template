@@ -2,6 +2,7 @@
 //! scroll under it, and its rows set in from the panel's edges.
 
 use systemprompt_screens::sidebar::DayBucket;
+use systemprompt_ui_components::locale::Locale;
 use systemprompt_ui_components::surface::{self, Material};
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, Shadow, col, row, text};
@@ -10,10 +11,16 @@ use systemprompt_ui_components::typography::TextRole;
 use super::super::{SizeClass, strings};
 use super::leaf_inset;
 
-pub(super) fn section(t: &Tokens, size: SizeClass, day: DayBucket, rows: Vec<El>) -> El {
+pub(super) fn section(
+    t: &Tokens,
+    size: SizeClass,
+    day: DayBucket,
+    rows: Vec<El>,
+    locale: Locale,
+) -> El {
     let k = &t.kit;
     let s = &t.layout.space;
-    let label = strings::day(day);
+    let label = strings::day(locale, day);
     let header = row()
         .key(format!("day-{day:?}"))
         .role("heading")

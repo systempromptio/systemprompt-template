@@ -4,19 +4,21 @@
 //! under them, then the skills. Each row names the item, where it comes from
 //! and what it is for on one line.
 
+use systemprompt_ui_components::locale::{Catalogue, Locale};
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, col, el, row};
 use systemprompt_ui_components::typography;
 
 use super::save::{in_flight, refusal};
-use super::{AgentRow, CatalogSource, SettingsHost, SettingsIntent, SettingsModel, strings};
+use super::strings::{self, Words};
+use super::{AgentRow, CatalogSource, SettingsHost, SettingsIntent, SettingsModel};
 use crate::governance::{muted_line, touch_height};
 
 const AGENT_KEY: &str = "default-agent";
 
 fn words(
-    t: &Tokens,
+    (t, l): (&Tokens, Locale),
     key: &str,
     (name, source): (&str, CatalogSource),
     about: &str,
@@ -42,7 +44,7 @@ fn words(
                         .truncate(),
                 )
                 .child(
-                    typography::meta(t, size, strings::source_word(source))
+                    typography::meta(t, size, strings::source_word(l, source))
                         .key(format!("{key}-source")),
                 ),
         )
@@ -54,15 +56,15 @@ fn words(
         )
 }
 
-fn about(agent: &AgentRow) -> &str {
+fn about(agent: &AgentRow, l: Locale) -> &str {
     agent
         .description
         .as_deref()
-        .unwrap_or(strings::NO_DESCRIPTION)
+        .unwrap_or_else(|| Words::NoDescription.text(l))
 }
 
 fn choice<S: 'static>(
-    t: &Tokens,
+    (t, lang): (&Tokens, Locale),
     a: &AgentRow,
     selected: bool,
     size: SizeClass,
@@ -94,7 +96,7 @@ fn choice<S: 'static>(
     let item = row()
         .key(key.clone())
         .role("radio")
-        .label(strings::listed(&a.name, a.source, about(a)))
+        .label(strings::listed(lang, &a.name, a.source, about(a, lang)))
         .checked(selected)
         .focusable(true)
         .w_full()
@@ -106,13 +108,19 @@ fn choice<S: 'static>(
         .hover_fill(k.c.hover)
         .on_press(move |st: &mut S| send(st, SettingsIntent::SetDefaultAgent(id.clone())))
         .child(dot)
-        .child(words(t, &key, (&a.name, a.source), about(a), size));
+        .child(words(
+            (t, lang),
+            &key,
+            (&a.name, a.source),
+            about(a, lang),
+            size,
+        ));
     k.interactive(item)
         .focus_ring(s.xxs, s.none, k.c.border_focus)
 }
 
 fn plain(
-    t: &Tokens,
+    (t, l): (&Tokens, Locale),
     key: &str,
     (name, source): (&str, CatalogSource),
     what: &str,
@@ -122,12 +130,12 @@ fn plain(
     row()
         .key(key.to_owned())
         .role("listitem")
-        .label(strings::listed(name, source, what))
+        .label(strings::listed(l, name, source, what))
         .w_full()
         .min_h(touch_height(t, size))
         .px(s.sm)
         .center_y()
-        .child(words(t, key, (name, source), what, size))
+        .child(words((t, l), key, (name, source), what, size))
 }
 
 fn group(t: &Tokens, key: &str, title: &str, list: El, _size: SizeClass) -> El {
@@ -136,7 +144,7 @@ fn group(t: &Tokens, key: &str, title: &str, list: El, _size: SizeClass) -> El {
 
 fn leading<S: 'static>(
     t: &Tokens,
-    model: &SettingsModel<'_>,
+    (model, l): (&SettingsModel<'_>, Locale),
     size: SizeClass,
     host: SettingsHost<S>,
 ) -> El {
@@ -144,25 +152,25 @@ fn leading<S: 'static>(
     let state = model.saves.get(AGENT_KEY);
     let primary: Vec<&AgentRow> = c.agents.iter().filter(|a| a.primary).collect();
     let list = if primary.is_empty() {
-        muted_line(t, "agents-empty", strings::NO_AGENTS, size)
+        muted_line(t, "agents-empty", Words::NoAgents.text(l), size)
     } else {
         col()
             .key("agents")
             .role("radiogroup")
-            .label(strings::DEFAULT_AGENT)
+            .label(Words::DefaultAgent.text(l))
             .w_full()
             .gap(t.layout.space.xxs)
             .children(primary.into_iter().map(|a| {
                 let selected = c.default_agent.as_ref() == Some(&a.id);
-                choice(t, a, selected, size, host)
+                choice((t, l), a, selected, size, host)
             }))
-            .children(in_flight(t, model, AGENT_KEY, &state, size))
-            .children(refusal(t, AGENT_KEY, &state, size))
+            .children(in_flight(t, (model, l), AGENT_KEY, &state, size))
+            .children(refusal((t, l), AGENT_KEY, &state, size))
     };
-    group(t, "agents", strings::DEFAULT_AGENT, list, size)
+    group(t, "agents", Words::DefaultAgent.text(l), list, size)
 }
 
-fn subagents(t: &Tokens, model: &SettingsModel<'_>, size: SizeClass) -> Option<El> {
+fn subagents(t: &Tokens, (model, l): (&SettingsModel<'_>, Locale), size: SizeClass) -> Option<El> {
     let rows: Vec<El> = model
         .catalog
         .agents
@@ -170,10 +178,10 @@ fn subagents(t: &Tokens, model: &SettingsModel<'_>, size: SizeClass) -> Option<E
         .filter(|a| !a.primary)
         .map(|a| {
             plain(
-                t,
+                (t, l),
                 &format!("agent-{}", a.id.as_str()),
                 (&a.name, a.source),
-                about(a),
+                about(a, l),
                 size,
             )
         })
@@ -184,27 +192,27 @@ fn subagents(t: &Tokens, model: &SettingsModel<'_>, size: SizeClass) -> Option<E
     let list = col()
         .key("subagents")
         .role("list")
-        .label(strings::SUBAGENTS)
+        .label(Words::Subagents.text(l))
         .w_full()
         .gap(t.layout.space.xxs)
         .children(rows);
-    Some(group(t, "subagents", strings::SUBAGENTS, list, size))
+    Some(group(t, "subagents", Words::Subagents.text(l), list, size))
 }
 
-fn skills(t: &Tokens, model: &SettingsModel<'_>, size: SizeClass) -> El {
+fn skills(t: &Tokens, (model, l): (&SettingsModel<'_>, Locale), size: SizeClass) -> El {
     let skills = &model.catalog.skills;
     let list = if skills.is_empty() {
-        muted_line(t, "skills-empty", strings::NO_SKILLS, size)
+        muted_line(t, "skills-empty", Words::NoSkills.text(l), size)
     } else {
         col()
             .key("skills")
             .role("list")
-            .label(strings::SKILLS)
+            .label(Words::Skills.text(l))
             .w_full()
             .gap(t.layout.space.xxs)
             .children(skills.iter().map(|k| {
                 plain(
-                    t,
+                    (t, l),
                     &format!("skill-{}", k.id.as_str()),
                     (&k.name, k.source),
                     &k.description,
@@ -212,12 +220,12 @@ fn skills(t: &Tokens, model: &SettingsModel<'_>, size: SizeClass) -> El {
                 )
             }))
     };
-    group(t, "skills", strings::SKILLS, list, size)
+    group(t, "skills", Words::Skills.text(l), list, size)
 }
 
 pub(super) fn agents<S: 'static>(
     t: &Tokens,
-    model: &SettingsModel<'_>,
+    model: (&SettingsModel<'_>, Locale),
     size: SizeClass,
     host: SettingsHost<S>,
 ) -> El {

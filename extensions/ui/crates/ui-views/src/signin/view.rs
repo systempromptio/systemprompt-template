@@ -6,6 +6,8 @@
 //! trailing side. Either way a step's body changes in place, the new one
 //! cross-fading over the old on `fast`, with no travel.
 
+use super::strings::SignInWords as W;
+use systemprompt_ui_components::locale::Catalogue;
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::surface::brand_mark;
 use systemprompt_ui_components::theme::Tokens;
@@ -13,7 +15,7 @@ use systemprompt_ui_components::theme::rune::{El, TextEdit, col};
 use systemprompt_ui_components::{motion, typography};
 
 use super::steps::{Step, step};
-use super::{Dispatch, SignInModel, strings};
+use super::{Dispatch, SignInModel};
 
 pub const SIGNIN_KEY: &str = "signin";
 pub const STEP_HEADING: &str = "signin-heading";
@@ -53,7 +55,7 @@ fn compact(t: &Tokens, model: &SignInModel<'_>, content: El, actions: Vec<El>) -
     let page = col()
         .key(SIGNIN_KEY)
         .role("main")
-        .label(strings::FLOW)
+        .label(W::Flow.text(model.locale))
         .w_full()
         .h_full()
         .px(s.md)

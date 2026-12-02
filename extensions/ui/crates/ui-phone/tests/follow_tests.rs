@@ -2,7 +2,6 @@
 // its card, the decider's name on a decision, the build and core release in
 // About, a managed key mismatch read as a failed sync, and the key review in
 // the desktop's words with fingerprints grouped in fours.
-#![expect(clippy::expect_used, reason = "a test helper fails by panicking")]
 
 use chrono::TimeDelta;
 use systemprompt_harness::client::approvals::{DecidedApproval, Recording};
@@ -75,7 +74,7 @@ fn the_card_says_which_rule_holds_the_call() {
     held.rule = Some("edit src/**".to_owned());
     with_approvals(&mut state, vec![held]);
     state.routes.reset(Screen::Approvals);
-    state.routes.push(Screen::Approval("a1".to_owned()));
+    state.routes.push(Screen::Approval(CallId::new("a1")));
     let rt = run(state, COMPACT, false);
     assert_eq!(
         find(&rt, "request-rule").label.as_deref(),

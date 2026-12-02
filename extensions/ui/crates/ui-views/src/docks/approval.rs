@@ -10,14 +10,17 @@
 use systemprompt_ui_components::dock_frame::{FrameAction, FrameActionKind};
 use systemprompt_ui_components::notice::InlineNotice;
 use systemprompt_ui_components::size_class::SizeClass;
-use systemprompt_ui_components::text_field::TextFieldProps;
 use systemprompt_ui_components::theme::Tokens;
-use systemprompt_ui_components::theme::rune::{El, Key, KeyEvent, LiveRegion, Tx, col, text};
+use systemprompt_ui_components::theme::rune::{El, LiveRegion, col, text};
 use systemprompt_ui_components::typography::{self, TextRole};
 
 use super::bindings::{ALWAYS_KEYS, APPROVE_KEYS, DENY_KEYS, REASON_KEYS};
 use super::frame::{Held, act, hint};
-use super::{DockHost, DockIntent, strings};
+use super::reason::reason;
+use super::strings::DockWords as W;
+use super::{DockHost, DockIntent};
+use systemprompt_ui_components::locale::{Catalogue, Locale};
+
 use crate::look;
 use crate::transcript::{ApprovalPhase, PendingApproval, RowRef, approval_facts_body};
 
@@ -40,76 +43,32 @@ fn mono(t: &Tokens, size: SizeClass, key: &str, words: String) -> El {
 }
 
 // Why: Always allow names the exact rule it adds before it adds it.
-fn preview(t: &Tokens, size: SizeClass, a: &PendingApproval) -> El {
+fn preview(t: &Tokens, (l, size): (Locale, SizeClass), a: &PendingApproval) -> El {
     col()
         .key("always-confirm")
         .role("group")
-        .label(strings::ALLOW_ALWAYS)
+        .label(W::AllowAlways.text(l))
         .w_full()
         .gap(t.layout.space.xs)
         .child(
-            typography::body(t, size, strings::widens(&a.request.permission))
-                .key("always-question")
-                .wrap()
-                .w_full(),
+            typography::body(
+                t,
+                size,
+                W::Widens.say(l, &[("permission", &a.request.permission)]),
+            )
+            .key("always-question")
+            .wrap()
+            .w_full(),
         )
         .child(mono(t, size, "always-root", a.root().unwrap_or_default()))
 }
 
-// Why: a focused field keeps its keys from the dock's region, so the field
-// answers both itself: Enter sends the deny with the reason, Escape backs
-// out of the stage. A held Enter never decides.
-fn reason<S: 'static>(t: &Tokens, a: &PendingApproval, host: DockHost<S>) -> El {
-    let (lens, send) = (host.state, host.send);
-    let (edit_call, key_call, submit_call) = (a.call.clone(), a.call.clone(), a.call.clone());
-    TextFieldProps::new(format!("dock-reason-{}", a.call), strings::REASON)
-        .labelless()
-        .autofocus()
-        .placeholder(strings::REASON_PLACEHOLDER)
-        .disabled(a.phase.in_flight())
-        .view_with(
-            t,
-            &a.reason,
-            move |state: &mut S| lens(state).text_mut(&edit_call),
-            move |input| {
-                input
-                    .on_key(move |state: &mut S, ev: &KeyEvent, tx: &mut Tx| {
-                        let row = RowRef(key_call.clone());
-                        match ev.key {
-                            Key::Escape => send(state, DockIntent::CancelReason(row)),
-                            Key::Enter if tx.key_repeat() => {},
-                            Key::Enter => {
-                                let feedback = lens(state)
-                                    .approval(&key_call)
-                                    .and_then(PendingApproval::feedback);
-                                send(state, DockIntent::Deny { row, feedback });
-                            },
-                            _ => return false,
-                        }
-                        true
-                    })
-                    // Why: a single-line field takes Return as its submit, so the
-                    // key handler never sees it; the submit sends the denial.
-                    .on_submit(move |state: &mut S, tx: &mut Tx| {
-                        if tx.key_repeat() {
-                            return;
-                        }
-                        let feedback = lens(state)
-                            .approval(&submit_call)
-                            .and_then(PendingApproval::feedback);
-                        let row = RowRef(submit_call.clone());
-                        send(state, DockIntent::Deny { row, feedback });
-                    })
-            },
-        )
-}
-
-fn status(t: &Tokens, size: SizeClass, phase: &ApprovalPhase) -> Option<El> {
+fn status(t: &Tokens, (l, size): (Locale, SizeClass), phase: &ApprovalPhase) -> Option<El> {
     let words = match phase {
-        ApprovalPhase::Queued(_) => strings::QUEUED,
+        ApprovalPhase::Queued(_) => W::Queued.text(l),
         ApprovalPhase::Approving
         | ApprovalPhase::Denying { .. }
-        | ApprovalPhase::ApprovingAlways => strings::SENDING,
+        | ApprovalPhase::ApprovingAlways => W::Sending.text(l),
         _ => return None,
     };
     Some(
@@ -121,6 +80,7 @@ fn status(t: &Tokens, size: SizeClass, phase: &ApprovalPhase) -> Option<El> {
 }
 
 fn asking<S: 'static>(a: &PendingApproval, host: DockHost<S>, held: &mut Held) {
+    let l = held.locale;
     let row = row_of(a);
     let title = a.request.title.trim();
     let busy = a.phase.in_flight();
@@ -128,12 +88,12 @@ fn asking<S: 'static>(a: &PendingApproval, host: DockHost<S>, held: &mut Held) {
     held.actions.push(
         act(
             format!("approve-{call}"),
-            strings::ALLOW_ONCE,
+            W::AllowOnce.text(l),
             FrameActionKind::Primary,
             host,
             DockIntent::Approve(row.clone()),
         )
-        .name(strings::allow_named(title))
+        .name(W::AllowNamed.say(l, &[("title", title)]))
         .keys(APPROVE_KEYS)
         .busy(a.phase == ApprovalPhase::Approving)
         .disabled(busy),
@@ -142,7 +102,7 @@ fn asking<S: 'static>(a: &PendingApproval, host: DockHost<S>, held: &mut Held) {
         held.actions.push(
             act(
                 format!("approval-always-{call}"),
-                strings::ALLOW_ALWAYS,
+                W::AllowAlways.text(l),
                 FrameActionKind::Secondary,
                 host,
                 DockIntent::Widen(row.clone()),
@@ -150,17 +110,17 @@ fn asking<S: 'static>(a: &PendingApproval, host: DockHost<S>, held: &mut Held) {
             .keys(ALWAYS_KEYS)
             .disabled(busy),
         );
-        held.hints.push(hint(ALWAYS_KEYS, strings::ALLOW_ALWAYS));
+        held.hints.push(hint(ALWAYS_KEYS, W::AllowAlways.text(l)));
     }
     held.actions.push(
         act(
             format!("deny-{call}"),
-            strings::DENY,
+            W::Deny.text(l),
             FrameActionKind::Quiet,
             host,
             DockIntent::deny(row.clone()),
         )
-        .name(strings::deny_named(title))
+        .name(W::DenyNamed.say(l, &[("title", title)]))
         .keys(DENY_KEYS)
         .busy(matches!(a.phase, ApprovalPhase::Denying { .. }))
         .disabled(busy),
@@ -168,7 +128,7 @@ fn asking<S: 'static>(a: &PendingApproval, host: DockHost<S>, held: &mut Held) {
     held.actions.push(
         act(
             format!("deny-reason-{call}"),
-            strings::DENY_WITH_REASON,
+            W::DenyWithReason.text(l),
             FrameActionKind::Quiet,
             host,
             DockIntent::OpenReason(row),
@@ -177,10 +137,10 @@ fn asking<S: 'static>(a: &PendingApproval, host: DockHost<S>, held: &mut Held) {
         .disabled(busy),
     );
     held.hints
-        .insert(0, hint(APPROVE_KEYS, strings::ALLOW_ONCE));
-    held.hints.push(hint(DENY_KEYS, strings::DENY));
+        .insert(0, hint(APPROVE_KEYS, W::AllowOnce.text(l)));
+    held.hints.push(hint(DENY_KEYS, W::Deny.text(l)));
     held.hints
-        .push(hint(REASON_KEYS, strings::DENY_WITH_REASON));
+        .push(hint(REASON_KEYS, W::DenyWithReason.text(l)));
 }
 
 fn widening<S: 'static>(
@@ -190,26 +150,27 @@ fn widening<S: 'static>(
     host: DockHost<S>,
     held: &mut Held,
 ) {
+    let l = held.locale;
     let row = row_of(a);
     let busy = a.phase == ApprovalPhase::ApprovingAlways;
     let root = a.root().unwrap_or_default();
-    held.body.push(preview(t, size, a));
+    held.body.push(preview(t, (l, size), a));
     held.actions.push(
         act(
             format!("approve-always-{}", a.call),
-            strings::CONFIRM_ALWAYS,
+            W::ConfirmAlways.text(l),
             FrameActionKind::Primary,
             host,
             DockIntent::ConfirmWiden(row.clone()),
         )
-        .name(strings::always_named(&root))
+        .name(W::AlwaysNamed.say(l, &[("root", &root)]))
         .keys(APPROVE_KEYS)
         .busy(busy),
     );
     held.actions.push(
         act(
             format!("cancel-always-{}", a.call),
-            strings::CANCEL,
+            W::Cancel.text(l),
             FrameActionKind::Quiet,
             host,
             DockIntent::CancelWiden(row),
@@ -217,21 +178,23 @@ fn widening<S: 'static>(
         .keys("Escape")
         .disabled(busy),
     );
-    held.hints.push(hint(APPROVE_KEYS, strings::CONFIRM_ALWAYS));
-    held.hints.push(hint("Escape", strings::CANCEL));
+    held.hints
+        .push(hint(APPROVE_KEYS, W::ConfirmAlways.text(l)));
+    held.hints.push(hint("Escape", W::Cancel.text(l)));
 }
 
 // Why: the primary reads the typed reason as it is pressed, so the intent
 // itself carries it to the host.
 fn giving_reason<S: 'static>(t: &Tokens, a: &PendingApproval, host: DockHost<S>, held: &mut Held) {
     let (lens, send) = (host.state, host.send);
+    let l = held.locale;
     let call = a.call.clone();
     held.uncapped = true;
-    held.body.push(reason(t, a, host));
+    held.body.push(reason(t, l, a, host));
     held.actions.push(
-        FrameAction::new(format!("deny-{call}"), strings::DENY)
+        FrameAction::new(format!("deny-{call}"), W::Deny.text(l))
             .kind(FrameActionKind::Primary)
-            .name(strings::deny_named(a.request.title.trim()))
+            .name(W::DenyNamed.say(l, &[("title", a.request.title.trim())]))
             .keys(APPROVE_KEYS)
             .on_press(move |state: &mut S| {
                 let feedback = lens(state)
@@ -249,31 +212,31 @@ fn giving_reason<S: 'static>(t: &Tokens, a: &PendingApproval, host: DockHost<S>,
     held.actions.push(
         act(
             format!("reason-back-{}", a.call),
-            strings::BACK,
+            W::Back.text(l),
             FrameActionKind::Quiet,
             host,
             DockIntent::CancelReason(row_of(a)),
         )
         .keys("Escape"),
     );
-    held.hints.push(hint(APPROVE_KEYS, strings::DENY));
-    held.hints.push(hint("Escape", strings::BACK));
+    held.hints.push(hint(APPROVE_KEYS, W::Deny.text(l)));
+    held.hints.push(hint("Escape", W::Back.text(l)));
 }
 
 pub(super) fn held<S: 'static>(
-    t: &Tokens,
+    (t, l): (&Tokens, Locale),
     a: &PendingApproval,
     offline: bool,
     size: SizeClass,
     host: DockHost<S>,
 ) -> Held {
-    let mut held = Held::new(strings::PERMISSION_TITLE);
+    let mut held = Held::new(l, W::PermissionTitle.text(l));
     held.busy = a.phase.in_flight();
     // Why: giving a reason, the request's facts already stand in the
     // transcript row above, so the field alone fills the body and sits in
     // view (the facts pushed it below the cap, out of the window).
     if a.phase != ApprovalPhase::GivingReason {
-        held.body.push(approval_facts_body(t, a, size));
+        held.body.push(approval_facts_body(t, l, a, size));
     }
     match &a.phase {
         ApprovalPhase::Widening | ApprovalPhase::ApprovingAlways => {
@@ -282,14 +245,14 @@ pub(super) fn held<S: 'static>(
         ApprovalPhase::GivingReason => giving_reason(t, a, host, &mut held),
         _ => asking(a, host, &mut held),
     }
-    held.body.extend(status(t, size, &a.phase));
+    held.body.extend(status(t, (l, size), &a.phase));
     if matches!(a.phase, ApprovalPhase::Refused { .. }) {
         held.body
-            .push(typography::meta(t, size, strings::NEXT_APPROVAL).key("approval-next"));
+            .push(typography::meta(t, size, W::NextApproval.text(l)).key("approval-next"));
     }
     if offline {
         held.body.push(
-            InlineNotice::new("dock-offline", strings::OFFLINE)
+            InlineNotice::new("dock-offline", W::Offline.text(l))
                 .size_class(size)
                 .build(t),
         );

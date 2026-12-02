@@ -9,10 +9,12 @@ use systemprompt_ui_components::typography::TextRole;
 
 use super::held::{Refusal, attachment_words};
 use super::state::attachment_name;
-use super::{ComposerIntent, ComposerState, Dispatch, strings};
+use super::strings::ComposerWords as W;
+use super::{ComposerIntent, ComposerState, Dispatch};
 use crate::look;
 use crate::transcript::RowRef;
 use systemprompt_ui_components::feedback::Tone;
+use systemprompt_ui_components::locale::{Catalogue, Locale};
 use systemprompt_ui_components::size_class::SizeClass;
 
 // Why: `words` is the file's kind and size, or why it was refused, in one
@@ -22,7 +24,7 @@ fn chip<S: 'static>(
     i: usize,
     name: String,
     words: Option<(String, bool)>,
-    (size, send): (SizeClass, Dispatch<S>),
+    (lang, size, send): (Locale, SizeClass, Dispatch<S>),
 ) -> El {
     let k = &t.kit;
     let label = match &words {
@@ -45,13 +47,17 @@ fn chip<S: 'static>(
     });
     let s = &t.layout.space;
     let target = RowRef(name.clone());
-    let remove = IconButtonProps::new("remove", k.glyph.close, strings::remove(&name))
-        .kind(IconButtonKind::Ghost)
-        .view(t, move |state: &mut S| {
-            send(state, ComposerIntent::RemoveAttachment(target.clone()));
-        })
-        .min_w(look::hit(t, size))
-        .min_h(look::hit(t, size));
+    let remove = IconButtonProps::new(
+        "remove",
+        k.glyph.close,
+        W::Remove.say(lang, &[("name", &name)]),
+    )
+    .kind(IconButtonKind::Ghost)
+    .view(t, move |state: &mut S| {
+        send(state, ComposerIntent::RemoveAttachment(target.clone()));
+    })
+    .min_w(look::hit(t, size))
+    .min_h(look::hit(t, size));
     row()
         .key(format!("chip-{i}-{name}"))
         .role("group")
@@ -89,7 +95,7 @@ pub(crate) fn attachments<S: 'static>(
         let words = composer
             .details
             .get(&name)
-            .map(|detail| (attachment_words(*detail), false));
+            .map(|detail| (attachment_words(composer.locale, *detail), false));
         (name, words)
     });
     let refused = composer
@@ -99,14 +105,14 @@ pub(crate) fn attachments<S: 'static>(
     row()
         .key("composer-chips")
         .role("list")
-        .label(strings::ATTACHMENTS)
+        .label(W::Attachments.text(composer.locale))
         .w_full()
         .gap(t.layout.space.xs)
         .flex_wrap()
         .children(
             held.chain(refused)
                 .enumerate()
-                .map(|(i, (name, words))| chip(t, i, name, words, (size, send))),
+                .map(|(i, (name, words))| chip(t, i, name, words, (composer.locale, size, send))),
         )
 }
 
@@ -125,8 +131,12 @@ pub(crate) fn model<S: 'static>(
     let name = composer.model.as_deref();
     let k = &t.kit;
     let s = &t.layout.space;
-    let shown = name.unwrap_or(strings::NO_MODEL);
-    let label = name.map_or_else(|| strings::NO_MODEL.to_owned(), strings::model);
+    let lang = composer.locale;
+    let shown = name.unwrap_or_else(|| W::NoModel.text(lang));
+    let label = name.map_or_else(
+        || W::NoModel.text(lang).to_owned(),
+        |name| W::Model.say(lang, &[("name", name)]),
+    );
     // Why: a desktop's chip leads with the model's mark, so the action row
     // reads as glyph, name, chevron; a phone's row has no room for it.
     let mark = (!size.is_compact()).then(|| {

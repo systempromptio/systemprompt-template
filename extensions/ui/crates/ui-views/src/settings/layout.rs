@@ -6,24 +6,31 @@
 
 use systemprompt_ui_components::card::Card;
 use systemprompt_ui_components::layout::edge_rule;
+use systemprompt_ui_components::locale::Locale;
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, col};
 use systemprompt_ui_components::typography;
 
+use super::SettingsSection;
 use super::push::heading;
-use super::{SettingsSection, strings};
+use super::strings::look;
 
 pub(crate) const DESCRIPTION_KEY: &str = "settings-description";
 
-pub(super) fn header(t: &Tokens, section: SettingsSection, size: SizeClass, focusable: bool) -> El {
+pub(super) fn header(
+    t: &Tokens,
+    (section, l): (SettingsSection, Locale),
+    size: SizeClass,
+    focusable: bool,
+) -> El {
     col()
         .key("settings-header")
         .w_full()
         .gap(t.layout.space.xxs)
-        .child(heading(t, section, size, focusable))
+        .child(heading(t, (section, l), size, focusable))
         .child(
-            typography::meta(t, size, strings::about_section(section))
+            typography::meta(t, size, look::about_section(l, section))
                 .key(DESCRIPTION_KEY)
                 .w_full()
                 .wrap(),

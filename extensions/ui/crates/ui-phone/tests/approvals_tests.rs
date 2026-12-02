@@ -4,6 +4,7 @@
 // decision in flight, the widening sheet, a refusal and the resolution.
 
 use chrono::TimeDelta;
+use systemprompt_identifiers::CallId;
 use systemprompt_ui_phone::model::{DecidedRow, ListPhase, Tone};
 use systemprompt_ui_phone::{HapticKind, Intent, Screen};
 
@@ -119,7 +120,7 @@ fn the_row_opens_the_card_with_the_call_and_its_actions() {
     assert!(
         rt.state
             .sent
-            .contains(&Intent::OpenApproval("a1".to_owned()))
+            .contains(&Intent::OpenApproval(CallId::new("a1")))
     );
     for key in [
         "request-tool",
@@ -141,11 +142,11 @@ fn a_decision_is_sent_once_with_a_haptic_and_shows_in_flight() {
     let (mut state, platform) = signed_in(COMPACT);
     with_approvals(&mut state, vec![approval("a1", 5)]);
     state.routes.reset(Screen::Approvals);
-    state.routes.push(Screen::Approval("a1".to_owned()));
+    state.routes.push(Screen::Approval(CallId::new("a1")));
     let mut rt = run(state, COMPACT, false);
     tap(&mut rt, "allow");
     let decide = Intent::Decide {
-        id: "a1".to_owned(),
+        id: CallId::new("a1"),
         allow: true,
     };
     assert_eq!(rt.state.sent.iter().filter(|i| **i == decide).count(), 1);
@@ -155,7 +156,7 @@ fn a_decision_is_sent_once_with_a_haptic_and_shows_in_flight() {
     tap(&mut rt, "deny");
     assert!(
         !rt.state.sent.contains(&Intent::Decide {
-            id: "a1".to_owned(),
+            id: CallId::new("a1"),
             allow: false
         }),
         "the other action is disabled while one is in flight"
@@ -169,7 +170,7 @@ fn an_allow_that_widens_asks_once_more_naming_what_it_grants() {
     wide.widening = Some("Grants write access to /srv/data".to_owned());
     with_approvals(&mut state, vec![wide]);
     state.routes.reset(Screen::Approvals);
-    state.routes.push(Screen::Approval("a1".to_owned()));
+    state.routes.push(Screen::Approval(CallId::new("a1")));
     let mut rt = run(state, COMPACT, false);
     assert!(
         !has(&rt, "allow-session"),
@@ -181,7 +182,7 @@ fn an_allow_that_widens_asks_once_more_naming_what_it_grants() {
     assert!(words(&rt).contains("/srv/data"));
     tap(&mut rt, "confirm-allow");
     assert!(rt.state.sent.contains(&Intent::Decide {
-        id: "a1".to_owned(),
+        id: CallId::new("a1"),
         allow: true
     }));
     assert_eq!(
@@ -195,11 +196,11 @@ fn a_refused_decision_returns_the_card_to_pending_with_the_reason() {
     let (mut state, _) = signed_in(COMPACT);
     with_approvals(&mut state, vec![approval("a1", 5)]);
     state.approvals.fault = Some((
-        "a1".to_owned(),
+        CallId::new("a1"),
         "A policy of the instance refused this.".to_owned(),
     ));
     state.routes.reset(Screen::Approvals);
-    state.routes.push(Screen::Approval("a1".to_owned()));
+    state.routes.push(Screen::Approval(CallId::new("a1")));
     let rt = run(state, COMPACT, false);
     assert_eq!(find(&rt, "refused").role, "alert");
     assert!(words(&rt).contains("A policy of the instance refused this."));
@@ -211,7 +212,7 @@ fn a_call_decided_elsewhere_resolves_with_who_and_when() {
     let (mut state, _) = signed_in(COMPACT);
     state.approvals.phase = ListPhase::Empty;
     state.approvals.decided = vec![DecidedRow {
-        id: "a1".to_owned(),
+        id: CallId::new("a1"),
         tool: "edit".to_owned(),
         outcome: "Allowed".to_owned(),
         tone: Tone::Good,
@@ -220,7 +221,7 @@ fn a_call_decided_elsewhere_resolves_with_who_and_when() {
         elsewhere: true,
     }];
     state.routes.reset(Screen::Approvals);
-    state.routes.push(Screen::Approval("a1".to_owned()));
+    state.routes.push(Screen::Approval(CallId::new("a1")));
     let rt = run(state, COMPACT, false);
     let resolved = find(&rt, "resolved").label.unwrap_or_default();
     assert!(

@@ -3,6 +3,7 @@
 //! filled Allow, Allow for this session and a quiet Deny. A refusal is
 //! drawn on the card, and a widening allow asks once more.
 
+use systemprompt_identifiers::CallId;
 use systemprompt_ui_components::avatar::Avatar;
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps};
 use systemprompt_ui_components::notice::{Callout, CalloutTone};
@@ -16,7 +17,7 @@ use crate::route::Screen;
 use crate::state::PhoneState;
 
 fn actions(c: &Ctx<'_>, s: &PhoneState, item: &ApprovalRow) -> Vec<El> {
-    let confirming = s.confirm_widening.as_deref() == Some(item.id.as_str());
+    let confirming = s.confirm_widening.as_ref() == Some(&item.id);
     let (allow_key, allow_words) = if confirming {
         ("confirm-allow", "Confirm allow")
     } else {
@@ -190,7 +191,7 @@ fn resolved(c: &Ctx<'_>, item: &DecidedRow) -> El {
     )
 }
 
-pub(crate) fn card(c: &Ctx<'_>, s: &PhoneState, id: &str) -> El {
+pub(crate) fn card(c: &Ctx<'_>, s: &PhoneState, id: &CallId) -> El {
     let model = &s.approvals;
     let mut children = Vec::new();
     if let Some(item) = model.pending_row(id) {

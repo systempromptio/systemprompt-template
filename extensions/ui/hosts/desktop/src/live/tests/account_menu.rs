@@ -42,6 +42,7 @@ fn an_open_menu_is_drawn_into_the_frame_s_layer() {
     let listed = app.destinations();
     let active = app.active_instance();
     let status = TitleBarStatus {
+        locale: systemprompt_ui_views::components::locale::Locale::En,
         instance: active.as_ref().map(|row| &row.name),
         sync: Some(SyncLine::SignedOut),
         status_open: false,

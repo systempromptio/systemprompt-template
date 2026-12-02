@@ -1,6 +1,6 @@
 //! Headless tree tests for the code block: role, name, the copy button's
 //! states, the copy itself and focus, read from the accessibility tree.
-#![expect(clippy::panic, reason = "a test helper fails by panicking")]
+#![cfg(test)]
 
 // JSON: the accessibility tree is the toolkit's own JSON dump, walked as a
 // tree.

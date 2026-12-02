@@ -1,8 +1,10 @@
 //! Every sign-in intent on a key or in the command palette, in the table
 //! shape the transcript's uses.
 
-use super::{SignInIntent, strings};
+use super::SignInIntent;
+use super::strings::HoldWords as H;
 use crate::transcript::{Binding, IntoMake, Make, chord, palette};
+use systemprompt_ui_components::locale::{Catalogue, Locale};
 
 impl IntoMake<Self> for SignInIntent {
     fn into_make(self) -> Make<Self> {
@@ -10,34 +12,50 @@ impl IntoMake<Self> for SignInIntent {
     }
 }
 
+// Why: the table in English, for a caller that lists it before a language
+// is known.
 #[must_use]
 pub fn signin_bindings() -> Vec<Binding<SignInIntent>> {
+    signin_bindings_in(Locale::En)
+}
+
+#[must_use]
+pub fn signin_bindings_in(locale: Locale) -> Vec<Binding<SignInIntent>> {
     vec![
         chord(SignInIntent::Begin, "Enter"),
-        palette(SignInIntent::Begin, strings::CMD_BEGIN),
+        palette(SignInIntent::Begin, H::CmdBegin.text(locale)),
         // Why: the address takes no Enter chord: the field's own submit
         // and the step's default button already send it on Return, once.
-        palette(SignInIntent::SubmitAddress, strings::CMD_SUBMIT),
+        palette(SignInIntent::SubmitAddress, H::CmdSubmit.text(locale)),
         chord(SignInIntent::ChooseInstance, "Enter"),
-        palette(SignInIntent::ChooseInstance, strings::CMD_CHOOSE),
+        palette(SignInIntent::ChooseInstance, H::CmdChoose.text(locale)),
         chord(SignInIntent::OpenBrowser, "Enter"),
-        palette(SignInIntent::OpenBrowser, strings::CMD_BROWSER),
+        palette(SignInIntent::OpenBrowser, H::CmdBrowser.text(locale)),
         chord(SignInIntent::CopyCode, "Mod+C"),
-        palette(SignInIntent::CopyCode, strings::CMD_COPY),
+        palette(SignInIntent::CopyCode, H::CmdCopy.text(locale)),
         chord(SignInIntent::Back, "Escape"),
-        palette(SignInIntent::Back, strings::CMD_BACK),
+        palette(SignInIntent::Back, H::CmdBack.text(locale)),
         chord(SignInIntent::Retry, "Mod+R"),
-        palette(SignInIntent::Retry, strings::CMD_RETRY),
+        palette(SignInIntent::Retry, H::CmdRetry.text(locale)),
         chord(SignInIntent::Continue, "Enter"),
-        palette(SignInIntent::Continue, strings::CMD_CONTINUE),
-        palette(SignInIntent::ChooseBrowser, strings::CMD_CHOOSE_BROWSER),
-        palette(SignInIntent::ChoosePasskey, strings::CMD_CHOOSE_PASSKEY),
-        palette(SignInIntent::ChoosePairing, strings::CMD_CHOOSE_PAIRING),
-        palette(SignInIntent::ScanCode, strings::CMD_SCAN),
-        palette(SignInIntent::TypeCode, strings::CMD_TYPE),
-        palette(SignInIntent::SubmitCode, strings::CMD_SUBMIT_CODE),
-        palette(SignInIntent::TrustKey, strings::CMD_TRUST),
-        palette(SignInIntent::SignOut, strings::CMD_SIGN_OUT),
-        palette(SignInIntent::OpenUpdate, strings::CMD_UPDATE),
+        palette(SignInIntent::Continue, H::CmdContinue.text(locale)),
+        palette(
+            SignInIntent::ChooseBrowser,
+            H::CmdChooseBrowser.text(locale),
+        ),
+        palette(
+            SignInIntent::ChoosePasskey,
+            H::CmdChoosePasskey.text(locale),
+        ),
+        palette(
+            SignInIntent::ChoosePairing,
+            H::CmdChoosePairing.text(locale),
+        ),
+        palette(SignInIntent::ScanCode, H::CmdScan.text(locale)),
+        palette(SignInIntent::TypeCode, H::CmdType.text(locale)),
+        palette(SignInIntent::SubmitCode, H::CmdSubmitCode.text(locale)),
+        palette(SignInIntent::TrustKey, H::CmdTrust.text(locale)),
+        palette(SignInIntent::SignOut, H::CmdSignOut.text(locale)),
+        palette(SignInIntent::OpenUpdate, H::CmdUpdate.text(locale)),
     ]
 }

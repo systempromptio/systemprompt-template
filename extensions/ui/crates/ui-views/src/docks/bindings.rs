@@ -9,7 +9,10 @@
 //! field's.
 
 use super::request_notice::NoticeKind;
-use super::{DockIntent, strings};
+use systemprompt_ui_components::locale::{Catalogue, Locale};
+
+use super::DockIntent;
+use super::strings::DockWords as W;
 use crate::transcript::{Binding, IntoMake, Make, chord, palette};
 
 impl IntoMake<Self> for DockIntent {
@@ -31,6 +34,12 @@ const SEND_FAILED: NoticeKind = NoticeKind::SendFailed;
 
 #[must_use]
 pub fn dock_bindings() -> Vec<Binding<DockIntent>> {
+    dock_bindings_in(Locale::En)
+}
+
+#[must_use]
+pub fn dock_bindings_in(locale: Locale) -> Vec<Binding<DockIntent>> {
+    let l = locale;
     vec![
         chord(DockIntent::Approve, APPROVE_KEYS),
         chord(DockIntent::deny, DENY_KEYS),
@@ -47,21 +56,21 @@ pub fn dock_bindings() -> Vec<Binding<DockIntent>> {
         chord(DockIntent::ToggleExpand, EXPAND_KEYS),
         chord(DockIntent::Collapse, "Escape"),
         chord(DockIntent::FocusDock, "Mod+Shift+A"),
-        palette(DockIntent::Dismiss, strings::SKIP_PALETTE),
-        palette(DockIntent::BringForward, strings::BRING_FORWARD),
-        palette(DockIntent::Collapse, strings::HIDE),
-        palette(DockIntent::Expand, strings::UNHIDE),
-        palette(DockIntent::FocusDock, strings::FOCUS),
-        palette(DockIntent::Approve, strings::APPROVE_HEAD),
-        palette(DockIntent::deny, strings::DENY_HEAD),
-        palette(DockIntent::Widen, strings::WIDEN_PALETTE),
-        palette(DockIntent::OpenReason, strings::REASON_PALETTE),
-        palette(DockIntent::Restore, strings::RESTORE_PALETTE),
-        palette(DockIntent::Retry(OFFLINE), strings::RETRY_CONNECTION),
-        palette(DockIntent::Retry(SEND_FAILED), strings::RETRY_SEND),
-        palette(DockIntent::SignIn, strings::SIGN_IN_PALETTE),
-        palette(DockIntent::EditDraft, strings::EDIT_DRAFT_PALETTE),
-        palette(DockIntent::DiscardDraft, strings::DISCARD_DRAFT),
-        palette(DockIntent::ToggleExpand, strings::TOGGLE_EXPAND),
+        palette(DockIntent::Dismiss, W::SkipPalette.text(l)),
+        palette(DockIntent::BringForward, W::BringForward.text(l)),
+        palette(DockIntent::Collapse, W::Hide.text(l)),
+        palette(DockIntent::Expand, W::Unhide.text(l)),
+        palette(DockIntent::FocusDock, W::Focus.text(l)),
+        palette(DockIntent::Approve, W::ApproveHead.text(l)),
+        palette(DockIntent::deny, W::DenyHead.text(l)),
+        palette(DockIntent::Widen, W::WidenPalette.text(l)),
+        palette(DockIntent::OpenReason, W::ReasonPalette.text(l)),
+        palette(DockIntent::Restore, W::RestorePalette.text(l)),
+        palette(DockIntent::Retry(OFFLINE), W::RetryConnection.text(l)),
+        palette(DockIntent::Retry(SEND_FAILED), W::RetrySend.text(l)),
+        palette(DockIntent::SignIn, W::SignInPalette.text(l)),
+        palette(DockIntent::EditDraft, W::EditDraftPalette.text(l)),
+        palette(DockIntent::DiscardDraft, W::DiscardDraft.text(l)),
+        palette(DockIntent::ToggleExpand, W::ToggleExpand.text(l)),
     ]
 }

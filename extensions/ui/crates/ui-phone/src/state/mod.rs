@@ -16,7 +16,9 @@ pub mod settings;
 use std::sync::Arc;
 
 use chrono::{DateTime, Utc};
+use systemprompt_identifiers::{CallId, ContextId, ScheduledJobId};
 use systemprompt_ui_components::drawer::DrawerState;
+use systemprompt_ui_components::locale::Locale;
 use systemprompt_ui_components::theme::rune::{Live, TextEdit, Waker};
 
 use crate::live::Client;
@@ -38,14 +40,14 @@ pub enum Intent {
     SignInBack,
     TrustKey,
     Refresh(Screen),
-    OpenApproval(String),
+    OpenApproval(CallId),
     CloseApproval,
     Decide {
-        id: String,
+        id: CallId,
         allow: bool,
     },
-    AllowForSession(String),
-    OpenRun(String),
+    AllowForSession(CallId),
+    OpenRun(ContextId),
     CloseRun,
     CancelRun,
     SteerRun(String),
@@ -62,11 +64,11 @@ pub enum Intent {
         prompt: String,
         cron: String,
     },
-    PauseSchedule(String),
-    ResumeSchedule(String),
-    RunScheduleNow(String),
+    PauseSchedule(ScheduledJobId),
+    ResumeSchedule(ScheduledJobId),
+    RunScheduleNow(ScheduledJobId),
     StartChat(String),
-    OpenChat(String),
+    OpenChat(ContextId),
     ChatSend(String),
     ChatStop,
     ChatRetry,
@@ -109,7 +111,7 @@ pub struct PhoneState {
     pub sessions: Vec<SessionRow>,
     pub history: crate::model::HistoryModel,
     pub approvals: ApprovalsModel,
-    pub confirm_widening: Option<String>,
+    pub confirm_widening: Option<CallId>,
     pub runs: RunsModel,
     pub run: RunDetailModel,
     pub steer: TextEdit,
@@ -144,6 +146,8 @@ pub struct PhoneState {
     // Why: 1 while the page's content is scrolled under the header, else 0; the
     // scroll view sets it as it moves (`view::scrolled_under`).
     pub scrolled: Live<f32>,
+    // Why: the language every view is drawn in.
+    pub locale: Locale,
     platform: Arc<dyn DevicePlatform>,
     client: Option<Client>,
 }
@@ -209,6 +213,7 @@ impl PhoneState {
             notice: None,
             keyboard_motion: None,
             scrolled: Live::new(0.0),
+            locale: Locale::En,
             platform,
             client: None,
         }

@@ -15,7 +15,8 @@ use serde::{Deserialize, Serialize};
 use systemprompt_harness::client::screen::window_restore::{
     MIN_HEIGHT, MIN_WIDTH, Rect, SidebarRestore, WindowRestore,
 };
-use systemprompt_ui_views::settings::ThemeChoice;
+use systemprompt_ui_views::components::locale::Locale;
+use systemprompt_ui_views::settings::{LANGUAGE_KEY, SaveState, ThemeChoice};
 
 use super::LiveApp;
 use super::layout::SavedLayout;
@@ -51,6 +52,10 @@ pub struct Prefs {
     pub look: SavedLook,
     #[serde(default)]
     pub update: SavedUpdate,
+    // Why: the language tag (`en`, `es`, `fr`, `nl`); absent opens in the
+    // system's language, or English.
+    #[serde(default)]
+    pub language: Option<String>,
 }
 
 /// The colour scheme as the window file writes it; the views' choice type
@@ -122,6 +127,12 @@ impl Prefs {
     }
 
     #[must_use]
+    pub fn locale(&self) -> Locale {
+        let system = std::env::var("LANG").ok();
+        Locale::choose(self.language.as_deref(), system.as_deref())
+    }
+
+    #[must_use]
     pub fn maximised(&self) -> bool {
         self.window.as_ref().is_some_and(|w| w.maximised)
     }
@@ -161,6 +172,34 @@ impl LiveApp {
             layout: self.settings.layout.into(),
             look: self.settings.look.into(),
             update: self.update.saved.clone(),
+            language: Some(self.locale.tag().to_owned()),
+        }
+    }
+
+    // Why: the Settings language row; every view reads the one choice.
+    pub(super) fn set_locale(&mut self, locale: Locale) {
+        if locale == self.locale {
+            return;
+        }
+        self.locale = locale;
+        self.spread_locale();
+        self.settings.saves.set(LANGUAGE_KEY, SaveState::Saving);
+        let prefs = self.prefs();
+        self.push(super::Effect::SavePrefs(prefs));
+    }
+
+    // Why: the held view states carry their own language field.
+    pub(super) fn spread_locale(&mut self) {
+        self.composer.locale = self.locale;
+        self.transcript.locale = self.locale;
+        self.dock.locale = self.locale;
+        self.picker.locale = self.locale;
+        self.drive.page.locale = self.locale;
+        if let Some(preview) = self.drive.page.preview.as_mut() {
+            preview.locale = self.locale;
+        }
+        for view in self.work.artifacts.values_mut() {
+            view.locale = self.locale;
         }
     }
 }

@@ -4,6 +4,7 @@
 //! change lands at once, shows Saving while it is written, and on a
 //! refusal goes back with the cause under the control.
 
+use systemprompt_ui_components::locale::{Catalogue, Locale};
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::rune::{El, col, el, row};
 use systemprompt_ui_components::theme::{Embedded, Tokens, UiTheme};
@@ -12,13 +13,15 @@ use systemprompt_ui_components::typography;
 use super::choice::{Choices, choices, dot};
 use super::prefs::{ColourTheme, Pref, PrefsAccess, SettingsExtras};
 use super::save::{in_flight, refusal};
+use super::strings::{LookWords, look};
 use super::{
     SettingsHost, SettingsIntent, SettingsModel, ThemeChoice, appearance_layout, appearance_text,
-    strings,
 };
 use crate::governance::touch_height;
 
 const SCHEMES: [ThemeChoice; 3] = [ThemeChoice::System, ThemeChoice::Light, ThemeChoice::Dark];
+
+pub const LANGUAGE_KEY: &str = "language";
 
 // Why: the save's state sits directly under the choices it is about, so
 // Saving and a rollback read with the control at every width.
@@ -26,7 +29,7 @@ pub(super) fn control(
     t: &Tokens,
     key: &str,
     control: El,
-    model: &SettingsModel<'_>,
+    (model, l): (&SettingsModel<'_>, Locale),
     size: SizeClass,
 ) -> El {
     let state = model.saves.get(key);
@@ -35,8 +38,8 @@ pub(super) fn control(
         .w_full()
         .gap(t.layout.space.xs)
         .child(control)
-        .children(in_flight(t, model, key, &state, size))
-        .children(refusal(t, key, &state, size))
+        .children(in_flight(t, (model, l), key, &state, size))
+        .children(refusal((t, l), key, &state, size))
 }
 
 pub(super) fn group(t: &Tokens, key: &str, title: &str, _size: SizeClass, rows: Vec<El>) -> El {
@@ -58,7 +61,11 @@ fn swatch(t: &Tokens, key: &str, theme: &ColourTheme) -> El {
         }))
 }
 
-fn colour_themes<S: 'static>(t: &Tokens, access: &PrefsAccess<'_, S>, size: SizeClass) -> El {
+fn colour_themes<S: 'static>(
+    (t, l): (&Tokens, Locale),
+    access: &PrefsAccess<'_, S>,
+    size: SizeClass,
+) -> El {
     let k = &t.kit;
     let s = &t.layout.space;
     let set = access.set;
@@ -93,12 +100,12 @@ fn colour_themes<S: 'static>(t: &Tokens, access: &PrefsAccess<'_, S>, size: Size
     col()
         .key("colour-theme")
         .role("radiogroup")
-        .label(strings::COLOUR_THEME)
+        .label(LookWords::ColourTheme.text(l))
         .w_full()
         .gap(s.xxs)
         .focus_group()
         .child(
-            typography::body_strong(t, size, strings::COLOUR_THEME)
+            typography::body_strong(t, size, LookWords::ColourTheme.text(l))
                 .key("colour-theme-label")
                 .a11y_hidden(),
         )
@@ -107,7 +114,7 @@ fn colour_themes<S: 'static>(t: &Tokens, access: &PrefsAccess<'_, S>, size: Size
 
 fn brand<S: 'static>(
     t: &Tokens,
-    model: &SettingsModel<'_>,
+    (model, l): (&SettingsModel<'_>, Locale),
     size: SizeClass,
     host: SettingsHost<S>,
 ) -> El {
@@ -115,7 +122,7 @@ fn brand<S: 'static>(
         t,
         Choices {
             key: "brand",
-            label: strings::BRAND,
+            label: LookWords::Brand.text(l),
             options: Embedded::ALL
                 .iter()
                 .map(|b| {
@@ -130,12 +137,12 @@ fn brand<S: 'static>(
         size,
         host.send,
     );
-    control(t, "brand", brand, model, size)
+    control(t, "brand", brand, (model, l), size)
 }
 
 fn scheme<S: 'static>(
     t: &Tokens,
-    model: &SettingsModel<'_>,
+    (model, l): (&SettingsModel<'_>, Locale),
     size: SizeClass,
     host: SettingsHost<S>,
 ) -> El {
@@ -143,17 +150,49 @@ fn scheme<S: 'static>(
         t,
         Choices {
             key: "scheme",
-            label: strings::THEME,
+            label: LookWords::Scheme.text(l),
             options: SCHEMES
                 .iter()
-                .map(|c| (strings::theme(*c).to_owned(), SettingsIntent::SetTheme(*c)))
+                .map(|c| (look::theme(l, *c).to_owned(), SettingsIntent::SetTheme(*c)))
                 .collect(),
             selected: SCHEMES.iter().position(|c| *c == model.theme),
         },
         size,
         host.send,
     );
-    control(t, "scheme", scheme, model, size)
+    control(t, "scheme", scheme, (model, l), size)
+}
+
+// Why: each language by its own name, so a person who cannot read the
+// current one still finds theirs; a pick asks the host to save it.
+fn language<S: 'static>(
+    t: &Tokens,
+    (model, l): (&SettingsModel<'_>, Locale),
+    size: SizeClass,
+    host: SettingsHost<S>,
+) -> El {
+    let pick = choices(
+        t,
+        Choices {
+            key: LANGUAGE_KEY,
+            label: LookWords::AppLanguage.text(l),
+            options: Locale::ALL
+                .iter()
+                .map(|x| (x.endonym().to_owned(), SettingsIntent::SetLocale(*x)))
+                .collect(),
+            selected: Locale::ALL.iter().position(|x| *x == l),
+        },
+        size,
+        host.send,
+    );
+    let row = control(t, LANGUAGE_KEY, pick, (model, l), size);
+    group(
+        t,
+        "language",
+        LookWords::GroupLanguage.text(l),
+        size,
+        vec![row],
+    )
 }
 
 pub(super) fn appearance_with<S: 'static>(
@@ -163,25 +202,42 @@ pub(super) fn appearance_with<S: 'static>(
     host: SettingsHost<S>,
     extras: &SettingsExtras<'_, S>,
 ) -> El {
+    let l = extras.locale;
+    let ml = (model, l);
     let page = col().key("appearance").w_full().gap(t.layout.space.lg);
     let Some(access) = &extras.prefs else {
-        let mut theme = vec![scheme(t, model, size, host)];
+        let mut theme = vec![scheme(t, ml, size, host)];
         if model.offers.brand {
-            theme.push(brand(t, model, size, host));
+            theme.push(brand(t, ml, size, host));
         }
-        return page.child(group(t, "theme", strings::GROUP_THEME, size, theme));
+        return page
+            .child(group(
+                t,
+                "theme",
+                LookWords::GroupTheme.text(l),
+                size,
+                theme,
+            ))
+            .child(language(t, ml, size, host));
     };
-    let mut theme = vec![scheme(t, model, size, host)];
+    let mut theme = vec![scheme(t, ml, size, host)];
     if !access.themes.is_empty() {
-        let list = colour_themes(t, access, size);
-        theme.push(control(t, "colour-theme", list, model, size));
+        let list = colour_themes((t, l), access, size);
+        theme.push(control(t, "colour-theme", list, ml, size));
     }
     if access.brands_switchable {
-        theme.push(brand(t, model, size, host));
+        theme.push(brand(t, ml, size, host));
     }
-    page.child(group(t, "theme", strings::GROUP_THEME, size, theme))
-        .child(appearance_layout::layout(t, model, access, size))
-        .child(appearance_layout::conversation(t, model, access, size))
-        .children(appearance_text::text(t, model, access, size))
-        .children(appearance_text::motion(t, model, access, size))
+    page.child(group(
+        t,
+        "theme",
+        LookWords::GroupTheme.text(l),
+        size,
+        theme,
+    ))
+    .child(language(t, ml, size, host))
+    .child(appearance_layout::layout(t, ml, access, size))
+    .child(appearance_layout::conversation(t, ml, access, size))
+    .children(appearance_text::text(t, ml, access, size))
+    .children(appearance_text::motion(t, ml, access, size))
 }

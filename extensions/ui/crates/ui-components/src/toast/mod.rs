@@ -69,10 +69,6 @@ impl Toast {
         self
     }
 
-    #[expect(
-        clippy::too_many_lines,
-        reason = "one element tree or match, read top to bottom"
-    )]
     pub fn build(self, t: &Tokens) -> El {
         let k = &t.kit;
         let s = &t.layout.space;
@@ -82,29 +78,7 @@ impl Toast {
             .radius(t.layout.radius_full)
             .fill(self.tone.colors(t).solid)
             .a11y_hidden();
-        let mut copy = col()
-            .key("content")
-            .grow(1.0)
-            .shrink()
-            .gap(s.xxs)
-            .a11y_hidden()
-            .child(
-                text(self.title.clone())
-                    .key("title")
-                    .font(k.ty.ui_medium)
-                    .color(k.c.text_base)
-                    .truncate(),
-            );
-        if let Some(d) = &self.description {
-            copy = copy.child(
-                text(d.clone())
-                    .key("description")
-                    .font(k.ty.ui)
-                    .color(k.c.text_muted)
-                    .wrap()
-                    .w_full(),
-            );
-        }
+        let copy = copy(t, &self.title, self.description.as_deref());
         let lead = col().key("lead").h(k.ty.ui.line_height).center().child(dot);
         let mut top = row()
             .key("top")
@@ -150,6 +124,34 @@ impl Toast {
             );
         }
         crate::motion::flyout(t, crate::dialog::shape(t, root))
+    }
+}
+
+fn copy(t: &Tokens, title: &str, description: Option<&str>) -> El {
+    let k = &t.kit;
+    let copy = col()
+        .key("content")
+        .grow(1.0)
+        .shrink()
+        .gap(t.layout.space.xxs)
+        .a11y_hidden()
+        .child(
+            text(title.to_owned())
+                .key("title")
+                .font(k.ty.ui_medium)
+                .color(k.c.text_base)
+                .truncate(),
+        );
+    match description {
+        Some(d) => copy.child(
+            text(d.to_owned())
+                .key("description")
+                .font(k.ty.ui)
+                .color(k.c.text_muted)
+                .wrap()
+                .w_full(),
+        ),
+        None => copy,
     }
 }
 

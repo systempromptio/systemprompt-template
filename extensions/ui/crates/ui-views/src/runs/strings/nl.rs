@@ -1,0 +1,71 @@
+//! The run pages' words in Dutch.
+
+use super::RunWords;
+
+#[must_use]
+pub(super) const fn text(key: RunWords) -> &'static str {
+    match key {
+        RunWords::Retry => "Opnieuw proberen",
+        RunWords::Agents => "Agents",
+        RunWords::AgentsEmpty => "Er worden geen agents aangeboden aan dit account.",
+        RunWords::AgentsFailed => "Agents niet beschikbaar",
+        RunWords::AgentChosen => "{{name}}, gekozen",
+        RunWords::Outputs => "Uitvoer",
+        RunWords::OutputsEmpty => "Deze run heeft geen uitvoer opgeleverd.",
+        RunWords::OutputsFailed => "Uitvoer niet beschikbaar",
+        RunWords::Start => "Een run starten",
+        RunWords::StartAction => "Starten",
+        RunWords::Starting => "Wordt gestart",
+        RunWords::Agent => "Agent",
+        RunWords::Mode => "Modus",
+        RunWords::ModeRemote => "Op afstand, op de instantie",
+        RunWords::ModeChecking => "Controleren of de instantie het uitvoert",
+        RunWords::Prompt => "Wat moet het doen?",
+        RunWords::Repository => "Adres van de repository (optioneel)",
+        RunWords::RepositoryHint => "Een https-adres zonder gebruikersnaam of wachtwoord.",
+        RunWords::GitRef => "Branch of tag",
+        RunWords::NoAgent => "Kies eerst een agent.",
+        RunWords::AddressFault => {
+            "Dat repository-adres bevat inloggegevens en is daarom niet verstuurd. Verwijder de gebruikersnaam en het wachtwoord."
+        },
+        RunWords::Started => "Gestart: {{title}}",
+        RunWords::OpenRun => "De run openen",
+        RunWords::CancelTitle => "De run annuleren",
+        RunWords::CancelBody => {
+            "De run stopt nu en kan niet worden hervat. Wat al gedaan is, blijft bewaard."
+        },
+        RunWords::Keep => "Laten doorlopen",
+        RunWords::CancelRun => "Run annuleren",
+        RunWords::Cancelling => "Wordt geannuleerd",
+        RunWords::Schedules => "Planningen",
+        RunWords::SchedulesEmpty => "Nog geen planningen.",
+        RunWords::SchedulesFailed => "Planningen niet beschikbaar",
+        RunWords::NewSchedule => "Nieuwe planning",
+        RunWords::Create => "Aanmaken",
+        RunWords::Creating => "Wordt aangemaakt",
+        RunWords::Close => "Sluiten",
+        RunWords::Name => "Naam",
+        RunWords::Cron => "Wanneer het draait (cron)",
+        RunWords::CronHint => "Vijf velden: minuut, uur, dag, maand, weekdag.",
+        RunWords::Pause => "Pauzeren",
+        RunWords::Resume => "Hervatten",
+        RunWords::RunNow => "Nu uitvoeren",
+        RunWords::Active => "Actief",
+        RunWords::Saved => "{{name}} opgeslagen",
+        RunWords::Fired => "{{name}} heeft een run gestart",
+        RunWords::Refused => "Niet gewijzigd: {{cause}}",
+        RunWords::Next => "Volgende: {{at}}",
+        RunWords::Last => "Laatst uitgevoerd {{when}}",
+        RunWords::CmdChooseAgent => "Deze agent kiezen",
+        RunWords::CmdReloadAgents => "De agents opnieuw laden",
+        RunWords::CmdFirstAgent => "De eerste agent kiezen",
+        RunWords::CmdStart => "De run starten",
+        RunWords::CmdKeep => "De run laten doorlopen",
+        RunWords::CmdReloadSchedules => "De planningen opnieuw laden",
+        RunWords::CmdPause => "Deze planning pauzeren",
+        RunWords::CmdResume => "Deze planning hervatten",
+        RunWords::CmdRunNow => "Deze planning nu uitvoeren",
+        RunWords::CmdCloseForm => "De nieuwe planning sluiten",
+        RunWords::CmdCreate => "De planning aanmaken",
+    }
+}

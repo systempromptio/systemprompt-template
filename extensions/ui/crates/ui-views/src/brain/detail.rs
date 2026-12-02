@@ -5,6 +5,7 @@
 use systemprompt_screens::brain::Load;
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps};
 use systemprompt_ui_components::icon_button::{IconButtonKind, IconButtonProps};
+use systemprompt_ui_components::locale::{Catalogue, Locale};
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::skeleton::Skeleton;
 use systemprompt_ui_components::theme::Tokens;
@@ -14,6 +15,7 @@ use systemprompt_ui_components::typography;
 
 use super::facts::fact_key;
 use super::model::{FactBody, FactOpen};
+use super::strings::BrainWords as W;
 use super::{BrainIntent, Dispatch, strings};
 use crate::drive::states::{StateWords, button, failed};
 use crate::drive::{ago_words, dated, pair, touch_target};
@@ -23,16 +25,46 @@ pub const FACT_HEADING_KEY: &str = "brain-fact-heading";
 
 const BODY_LINES: usize = 3;
 
-#[expect(
-    clippy::too_many_lines,
-    reason = "one element tree or match, read top to bottom"
-)]
+fn fact_body<S: 'static>(t: &Tokens, open: &FactOpen, size: SizeClass, send: Dispatch<S>) -> El {
+    let locale = open.locale;
+    match &open.body {
+        Load::Idle | Load::Loading => col()
+            .key("fact-loading")
+            .role("status")
+            .label(W::FactLoading.text(locale))
+            .busy(true)
+            .w_full()
+            .child(
+                Skeleton::new("fact-lines", W::FactLoading.text(locale))
+                    .lines(BODY_LINES)
+                    .build(t)
+                    .a11y_hidden(),
+            ),
+        Load::Failed(failure) => {
+            let props =
+                ButtonProps::new("fact-retry", W::Retry.text(locale)).kind(ButtonKind::Secondary);
+            let retry = button(t, &props, size, move |st: &mut S| {
+                send(st, BrainIntent::RetryLoad);
+            });
+            let words = StateWords {
+                key: "fact-failed",
+                title: W::Fact.text(locale),
+                cause: strings::failure(locale, *failure),
+                next: strings::next(locale, *failure),
+            };
+            failed(t, &words, size, retry)
+        },
+        Load::Ready(body) => ready(t, body, (size, locale)),
+    }
+}
+
 pub fn fact_detail<S: 'static>(
     t: &Tokens,
     open: &FactOpen,
     size: SizeClass,
     send: Dispatch<S>,
 ) -> El {
+    let locale = open.locale;
     let s = &t.layout.space;
     // Why: a detail pane's title is a section title, not the page's: the
     // page behind it keeps the one page title.
@@ -59,39 +91,12 @@ pub fn fact_detail<S: 'static>(
     // button; a second close would be two ways to do one thing.
     if !size.is_compact() {
         bar = bar.child(
-            IconButtonProps::new("fact-close", &glyphs::CLOSE, strings::CLOSE_FACT)
+            IconButtonProps::new("fact-close", &glyphs::CLOSE, W::CloseFact.text(locale))
                 .kind(IconButtonKind::Ghost)
                 .view(t, move |state: &mut S| send(state, BrainIntent::CloseFact)),
         );
     }
-    let body = match &open.body {
-        Load::Idle | Load::Loading => col()
-            .key("fact-loading")
-            .role("status")
-            .label(strings::FACT_LOADING)
-            .busy(true)
-            .w_full()
-            .child(
-                Skeleton::new("fact-lines", strings::FACT_LOADING)
-                    .lines(BODY_LINES)
-                    .build(t)
-                    .a11y_hidden(),
-            ),
-        Load::Failed(failure) => {
-            let props = ButtonProps::new("fact-retry", strings::RETRY).kind(ButtonKind::Secondary);
-            let retry = button(t, &props, size, move |st: &mut S| {
-                send(st, BrainIntent::RetryLoad);
-            });
-            let words = StateWords {
-                key: "fact-failed",
-                title: strings::FACT,
-                cause: strings::failure(*failure),
-                next: strings::next(*failure),
-            };
-            failed(t, &words, size, retry)
-        },
-        Load::Ready(body) => ready(t, body, size),
-    };
+    let body = fact_body(t, open, size, send);
     col()
         .key(FACT_DETAIL_KEY)
         .role("document")
@@ -128,7 +133,7 @@ fn heading(t: &Tokens, words: &str, size: SizeClass) -> El {
         .level(2)
 }
 
-fn ready(t: &Tokens, body: &FactBody, size: SizeClass) -> El {
+fn ready(t: &Tokens, body: &FactBody, (size, locale): (SizeClass, Locale)) -> El {
     let s = &t.layout.space;
     let about = col()
         .key("fact-about")
@@ -138,39 +143,38 @@ fn ready(t: &Tokens, body: &FactBody, size: SizeClass) -> El {
         .child(pair(
             t,
             "fact-source".to_owned(),
-            (strings::SOURCE, &body.source),
+            (W::Source.text(locale), &body.source),
             size,
         ))
         .child(pair(
             t,
             "fact-recorded".to_owned(),
-            (strings::RECORDED, &body.when.absolute),
+            (W::Recorded.text(locale), &body.when.absolute),
             size,
         ));
-    let mut fields =
-        col()
-            .key("fact-fields")
-            .w_full()
-            .gap(s.xxs)
-            .child(heading(t, strings::FIELDS, size));
+    let mut fields = col().key("fact-fields").w_full().gap(s.xxs).child(heading(
+        t,
+        W::Fields.text(locale),
+        size,
+    ));
     for (i, (name, value)) in body.fields.iter().enumerate() {
         fields = fields.child(pair(t, format!("field-{i}"), (name, value), size));
     }
     let mut timeline = col()
         .key("fact-timeline")
         .role("list")
-        .label(strings::TIMELINE)
+        .label(W::Timeline.text(locale))
         .w_full()
         .gap(s.xxs);
     if body.timeline.is_empty() {
-        timeline = timeline.child(typography::meta(t, size, strings::NO_TIMELINE));
+        timeline = timeline.child(typography::meta(t, size, W::NoTimeline.text(locale)));
     }
     for line in &body.timeline {
         timeline = timeline.child(dated(
             t,
             format!("revision-{}", line.id.as_str()),
-            format!("{}, {}, {}", line.change, line.by, line.when.absolute),
-            (&line.change, &line.by, ago_words(line.when.ago_ms)),
+            strings::timeline_label(locale, &line.change, &line.by, &line.when.absolute),
+            (&line.change, &line.by, ago_words(locale, line.when.ago_ms)),
             size,
         ));
     }
@@ -182,7 +186,7 @@ fn ready(t: &Tokens, body: &FactBody, size: SizeClass) -> El {
         col()
             .w_full()
             .gap(s.xxs)
-            .child(heading(t, strings::TIMELINE, size))
+            .child(heading(t, W::Timeline.text(locale), size))
             .child(timeline),
     )
 }

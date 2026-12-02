@@ -22,6 +22,7 @@ use std::time::Duration;
 use systemprompt_ui_views::components::theme::rune::{AppHandle, Cx};
 
 use super::LiveApp;
+use crate::owned_thread::{OwnedThread, StopSignal};
 
 mod command;
 mod part_list;
@@ -90,11 +91,10 @@ fn retry_pending() {
 
 static DRIVE: OnceLock<Drive> = OnceLock::new();
 
-fn follow(commands: &Path, handle: &AppHandle<LiveApp>) {
+fn follow(commands: &Path, handle: &AppHandle<LiveApp>, stop: &StopSignal) {
     let mut offset = 0u64;
     let mut pending = String::new();
-    loop {
-        std::thread::sleep(POLL);
+    while !stop.wait(POLL) {
         retry_pending();
         let Ok(mut file) = std::fs::File::open(commands) else {
             continue;
@@ -129,8 +129,8 @@ fn follow(commands: &Path, handle: &AppHandle<LiveApp>) {
 }
 
 // Why: the driven copy starts with its directory made and its command file
-// empty, and a thread follows that file for the life of the process.
-pub fn start(dir: &Path, handle: AppHandle<LiveApp>) -> Result<(), DriveError> {
+// empty, and a thread follows that file until its owner stops it.
+pub fn start(dir: &Path, handle: AppHandle<LiveApp>) -> Result<OwnedThread, DriveError> {
     std::fs::create_dir_all(dir).map_err(|source| DriveError::Path {
         path: dir.to_path_buf(),
         source,
@@ -148,11 +148,10 @@ pub fn start(dir: &Path, handle: AppHandle<LiveApp>) -> Result<(), DriveError> {
     if DRIVE.set(drive).is_err() {
         return Err(DriveError::StartedTwice);
     }
-    std::thread::Builder::new()
-        .name("harness-drive".to_owned())
-        .spawn(move || follow(&commands, &handle))
-        .map_err(DriveError::Thread)?;
-    Ok(())
+    OwnedThread::spawn("harness-drive", move |stop| {
+        follow(&commands, &handle, stop);
+    })
+    .map_err(DriveError::Thread)
 }
 
 // Why: the view writes the state only when it differs from the last one

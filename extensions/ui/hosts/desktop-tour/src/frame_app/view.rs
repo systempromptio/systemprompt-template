@@ -127,6 +127,7 @@ pub fn view(app: &FrameApp, cx: &mut Cx<FrameApp>) -> El {
     // the switcher, the palette and the full status are other groups' screens
     // and never open here.
     let status = TitleBarStatus {
+        locale: systemprompt_ui_views::components::locale::Locale::En,
         instance: app.instance.as_ref(),
         sync: Some(app.sync),
         status_open: false,
@@ -172,6 +173,7 @@ pub fn view(app: &FrameApp, cx: &mut Cx<FrameApp>) -> El {
     let (main, docked) = reading(app, t, size);
     let header = app.current().map(|id| {
         let head = HeaderParts {
+            locale: systemprompt_ui_views::components::locale::Locale::En,
             state: &app.header,
             session: id,
         };

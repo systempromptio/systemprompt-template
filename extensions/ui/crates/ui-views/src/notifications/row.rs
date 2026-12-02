@@ -10,14 +10,17 @@ use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, col, el, row};
 use systemprompt_ui_components::typography;
 
-use super::{Dispatch, Notice, NoticeMark, NotificationIntent, strings};
-use crate::governance::{ago_words, two_line_height};
+use systemprompt_ui_components::locale::Locale;
+
+use super::strings::{self, NoticeWords as W, word};
+use super::{Dispatch, Notice, NoticeMark, NotificationIntent};
+use crate::governance::{ago_in, two_line_height};
 
 pub(super) fn notice_row<S: 'static>(
     t: &Tokens,
     notice: &Notice,
     mark: NoticeMark,
-    size: SizeClass,
+    (size, l): (SizeClass, Locale),
     send: Dispatch<S>,
 ) -> El {
     let k = &t.kit;
@@ -61,14 +64,14 @@ pub(super) fn notice_row<S: 'static>(
                 .a11y_hidden(),
         );
     let age = match mark {
-        NoticeMark::Settled => ago_words(notice.ago),
-        NoticeMark::Marking => strings::MARKING.to_owned(),
-        NoticeMark::Refused => strings::MARK_REFUSED.to_owned(),
+        NoticeMark::Settled => ago_in(l, notice.ago),
+        NoticeMark::Marking => word(l, W::Marking).to_owned(),
+        NoticeMark::Refused => word(l, W::MarkRefused).to_owned(),
     };
     let item = row()
         .key(key.clone())
         .role("button")
-        .label(strings::row_label(&notice.title, unread))
+        .label(strings::row_label(l, &notice.title, unread))
         .description(format!("{}, {age}", notice.body))
         .focusable(true)
         .w_full()

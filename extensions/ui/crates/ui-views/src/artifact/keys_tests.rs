@@ -26,6 +26,7 @@ fn view(body: ArtifactBody) -> ArtifactView {
         title: "Trip".to_owned(),
         version: 2,
         body,
+        locale: systemprompt_ui_components::locale::Locale::En,
     }
 }
 

@@ -10,7 +10,7 @@ fn hello_renders_one_labelled_text() {
         system_dark: true,
         scale: 2.0,
     };
-    let mut rt = Runtime::new(State, hello::view, SIZE, env);
+    let mut rt = Runtime::new(State::default(), hello::view, SIZE, env);
     rt.frame(0.0);
     let elements = rt.elements();
     let greeting = elements

@@ -14,15 +14,11 @@ use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, LiveRegion, TextEdit, col, row};
 use systemprompt_ui_components::typography;
 
-use super::page::{Look, PageBody, PageWords, button, page, two_line};
-use super::{ScheduleItem, ScheduleNote, SchedulesIntent, SchedulesModel, strings};
+use systemprompt_ui_components::locale::Locale;
 
-const WORDS: PageWords<'static> = PageWords {
-    key: "schedules",
-    title: strings::SCHEDULES,
-    failed: strings::SCHEDULES_FAILED,
-    empty: strings::SCHEDULES_EMPTY,
-};
+use super::page::{Look, PageBody, PageWords, button, page, two_line};
+use super::strings::{self, RunWords as W, word};
+use super::{ScheduleItem, ScheduleNote, SchedulesIntent, SchedulesModel};
 
 /// The form's text fields, lent each frame, and where the page's presses go.
 #[derive(Debug)]
@@ -37,18 +33,18 @@ pub struct ScheduleFields<'a, S> {
     pub retry: fn(&mut S),
 }
 
-fn meta(item: &ScheduleItem) -> String {
+fn meta(item: &ScheduleItem, l: Locale) -> String {
     let mut parts = vec![item.agent.clone(), item.cadence.clone()];
     parts.push(
         item.paused
             .clone()
-            .unwrap_or_else(|| strings::ACTIVE.to_owned()),
+            .unwrap_or_else(|| word(l, W::Active).to_owned()),
     );
     if let Some(at) = &item.next {
-        parts.push(strings::next(at));
+        parts.push(strings::next(l, at));
     }
     if let Some(ago) = item.last {
-        parts.push(strings::last(ago));
+        parts.push(strings::last(l, ago));
     }
     parts.join(", ")
 }
@@ -56,14 +52,14 @@ fn meta(item: &ScheduleItem) -> String {
 fn schedule<S: 'static>(
     t: &Tokens,
     item: &ScheduleItem,
-    size: SizeClass,
+    (size, l): (SizeClass, Locale),
     send: fn(&mut S, SchedulesIntent),
 ) -> El {
     let key = item.key.clone();
     let (toggle, intent) = if item.paused.is_some() {
-        (strings::RESUME, SchedulesIntent::Resume(key.clone()))
+        (word(l, W::Resume), SchedulesIntent::Resume(key.clone()))
     } else {
-        (strings::PAUSE, SchedulesIntent::Pause(key.clone()))
+        (word(l, W::Pause), SchedulesIntent::Pause(key.clone()))
     };
     let look = Look {
         disabled: item.changing,
@@ -85,14 +81,14 @@ fn schedule<S: 'static>(
     };
     let fire = button(
         t,
-        (&format!("schedule-run-{id}"), strings::RUN_NOW),
+        (&format!("schedule-run-{id}"), word(l, W::RunNow)),
         now,
         size,
         move |state: &mut S| {
             send(state, SchedulesIntent::RunNow(key.clone()));
         },
     );
-    let words = meta(item);
+    let words = meta(item, l);
     col()
         .key(format!("schedule-{id}"))
         .role("group")
@@ -117,11 +113,11 @@ fn schedule<S: 'static>(
         )
 }
 
-fn note(t: &Tokens, note: &ScheduleNote, size: SizeClass) -> El {
+fn note(t: &Tokens, note: &ScheduleNote, (size, l): (SizeClass, Locale)) -> El {
     let words = match note {
-        ScheduleNote::Saved { name } => strings::saved(name),
-        ScheduleNote::Fired { name } => strings::fired(name),
-        ScheduleNote::Refused { cause } => strings::refused(cause),
+        ScheduleNote::Saved { name } => strings::named(l, W::Saved, name),
+        ScheduleNote::Fired { name } => strings::named(l, W::Fired, name),
+        ScheduleNote::Refused { cause } => strings::refused(l, cause),
     };
     InlineNotice::new("schedules-note", words)
         .size_class(size)
@@ -129,17 +125,14 @@ fn note(t: &Tokens, note: &ScheduleNote, size: SizeClass) -> El {
         .live_region(LiveRegion::Polite)
 }
 
-#[expect(
-    clippy::too_many_lines,
-    reason = "one element tree or match, read top to bottom"
-)]
-fn form<S: 'static>(
+fn form_actions<S: 'static>(
     t: &Tokens,
     model: &SchedulesModel,
     fields: &ScheduleFields<'_, S>,
     size: SizeClass,
 ) -> El {
-    let s = &t.layout.space;
+    let l = model.locale;
+    let say = |key: W| word(l, key);
     let send = fields.send;
     let creating = model.creating;
     let ready = model.agent.is_some()
@@ -152,9 +145,9 @@ fn form<S: 'static>(
         busy: creating,
     };
     let label = if creating {
-        strings::CREATING
+        say(W::Creating)
     } else {
-        strings::CREATE
+        say(W::Create)
     };
     let create = button(
         t,
@@ -167,17 +160,37 @@ fn form<S: 'static>(
     );
     let close = button(
         t,
-        ("schedule-close", strings::CLOSE),
+        ("schedule-close", say(W::Close)),
         Look::of(ButtonKind::Ghost),
         size,
         move |state: &mut S| {
             send(state, SchedulesIntent::CloseForm);
         },
     );
+    row()
+        .key("schedule-form-actions")
+        .w_full()
+        .gap(t.layout.space.sm)
+        .justify_end()
+        .child(close)
+        .child(create)
+}
+
+fn form<S: 'static>(
+    t: &Tokens,
+    model: &SchedulesModel,
+    fields: &ScheduleFields<'_, S>,
+    size: SizeClass,
+) -> El {
+    let s = &t.layout.space;
+    let l = model.locale;
+    let say = |key: W| word(l, key);
+    let send = fields.send;
+    let creating = model.creating;
     let agents = row()
         .key("schedule-agents")
         .role("radiogroup")
-        .label(strings::AGENT)
+        .label(say(W::Agent))
         .w_full()
         .gap(s.xs)
         .flex_wrap()
@@ -192,37 +205,29 @@ fn form<S: 'static>(
     col()
         .key("schedule-form")
         .role("form")
-        .label(strings::NEW_SCHEDULE)
+        .label(say(W::NewSchedule))
         .busy(creating)
         .w_full()
         .gap(s.sm)
         .child(
-            TextFieldProps::new("schedule-name", strings::NAME)
+            TextFieldProps::new("schedule-name", say(W::Name))
                 .disabled(creating)
                 .view(t, fields.name, fields.name_lens),
         )
-        .child(typography::meta(t, size, strings::AGENT).key("schedule-agent-label"))
+        .child(typography::meta(t, size, say(W::Agent)).key("schedule-agent-label"))
         .child(agents)
         .child(
-            TextFieldProps::new("schedule-prompt", strings::PROMPT)
+            TextFieldProps::new("schedule-prompt", say(W::Prompt))
                 .disabled(creating)
                 .view(t, fields.prompt, fields.prompt_lens),
         )
         .child(
-            TextFieldProps::new("schedule-cron", strings::CRON)
-                .hint(strings::CRON_HINT)
+            TextFieldProps::new("schedule-cron", say(W::Cron))
+                .hint(say(W::CronHint))
                 .disabled(creating)
                 .view(t, fields.cron, fields.cron_lens),
         )
-        .child(
-            row()
-                .key("schedule-form-actions")
-                .w_full()
-                .gap(s.sm)
-                .justify_end()
-                .child(close)
-                .child(create),
-        )
+        .child(form_actions(t, model, fields, size))
 }
 
 pub fn schedules<S: 'static>(
@@ -232,9 +237,10 @@ pub fn schedules<S: 'static>(
     size: SizeClass,
 ) -> El {
     let send = fields.send;
+    let l = model.locale;
     let mut rows: Vec<El> = Vec::new();
     if let Some(last) = &model.note {
-        rows.push(note(t, last, size));
+        rows.push(note(t, last, (size, l)));
     }
     if model.form_open {
         rows.push(form(t, model, fields, size));
@@ -243,12 +249,12 @@ pub fn schedules<S: 'static>(
         model
             .schedules
             .iter()
-            .map(|item| schedule(t, item, size, send)),
+            .map(|item| schedule(t, item, (size, l), send)),
     );
     let new = (!model.form_open).then(|| {
         button(
             t,
-            ("schedule-new", strings::NEW_SCHEDULE),
+            ("schedule-new", word(l, W::NewSchedule)),
             Look::of(ButtonKind::Secondary),
             size,
             move |state: &mut S| {
@@ -263,7 +269,7 @@ pub fn schedules<S: 'static>(
         with_empty.push(crate::governance::muted_line(
             t,
             "schedules-empty",
-            strings::SCHEDULES_EMPTY,
+            word(l, W::SchedulesEmpty),
             size,
         ));
         with_empty
@@ -275,5 +281,10 @@ pub fn schedules<S: 'static>(
         retry: fields.retry,
         rows,
     };
-    page(t, &WORDS, &model.load, size, held)
+    let words = PageWords::of(
+        "schedules",
+        (W::Schedules, W::SchedulesFailed, W::SchedulesEmpty),
+        l,
+    );
+    page(t, &words, &model.load, size, held)
 }

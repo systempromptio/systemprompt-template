@@ -8,6 +8,7 @@
 //! store.
 
 use systemprompt_harness::client::screen::governance::{Ago, SyncLine};
+use systemprompt_identifiers::DocumentProposalId;
 use systemprompt_ui_views::artifact::{
     ArtifactBody, ArtifactView, Cell, ChartKind, FieldKind, FormField, ListItem, Point, Series,
     TableColumn,
@@ -89,6 +90,7 @@ pub fn drive() -> DrivePage {
 #[must_use]
 pub fn preview() -> DrivePreview {
     DrivePreview {
+        locale: systemprompt_ui_views::components::locale::Locale::En,
         id: RowRef(DOCUMENT.to_owned()),
         name: DOCUMENT_TITLE.to_owned(),
         kind: EntryKind::Markdown,
@@ -117,7 +119,7 @@ fn line(kind: ProposalLineKind, text: &str) -> ProposalLine {
 pub fn proposals() -> Vec<ProposalCard> {
     vec![
         ProposalCard {
-            id: "prop-summary".to_owned(),
+            id: DocumentProposalId::new("prop-summary"),
             author: "Planner".to_owned(),
             agent: true,
             message: Some("Add a one-line summary at the top".to_owned()),
@@ -132,7 +134,7 @@ pub fn proposals() -> Vec<ProposalCard> {
             ],
         },
         ProposalCard {
-            id: "prop-date".to_owned(),
+            id: DocumentProposalId::new("prop-date"),
             author: "Planner".to_owned(),
             agent: true,
             message: Some("Tighten the launch date".to_owned()),
@@ -159,6 +161,7 @@ const REGIONS: [(&str, f64); 3] = [("North", 1_240.0), ("South", 875.5), ("West"
 
 fn view(id: &str, title: &str, version: u32, body: ArtifactBody) -> ArtifactView {
     ArtifactView {
+        locale: systemprompt_ui_views::components::locale::Locale::En,
         id: id.to_owned(),
         title: title.to_owned(),
         version,
@@ -267,6 +270,7 @@ pub fn artifacts() -> Vec<ArtifactView> {
 #[must_use]
 pub fn details(project: Option<String>) -> DetailFacts {
     DetailFacts {
+        locale: systemprompt_ui_views::components::locale::Locale::En,
         project,
         model: Some("Sonnet 4.5".to_owned()),
         mode: Some("Build".to_owned()),

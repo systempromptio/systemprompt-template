@@ -5,6 +5,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use systemprompt_screens::governance::Ago;
+use systemprompt_ui_components::locale::Locale;
 
 use super::approval_model::ApprovalRecord;
 use super::rows::{RowKind, TranscriptRows};
@@ -89,6 +90,7 @@ pub struct TranscriptState {
     // whose Copy was pressed reads Copied until the host clears it.
     pub message_actions: bool,
     pub copied: Option<String>,
+    pub locale: Locale,
 }
 
 impl Default for TranscriptState {
@@ -106,6 +108,7 @@ impl Default for TranscriptState {
             busy: false,
             message_actions: false,
             copied: None,
+            locale: Locale::En,
         }
     }
 }

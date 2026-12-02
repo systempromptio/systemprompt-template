@@ -6,8 +6,10 @@ use systemprompt_ui_components::theme::rune_kit::glyphs;
 use systemprompt_ui_components::typography::TextRole;
 
 use super::super::row::Ctx;
-use super::super::{RowRef, TranscriptIntent, TranscriptState, strings};
+use super::super::strings::TranscriptWords as W;
+use super::super::{RowRef, TranscriptIntent, TranscriptState};
 use crate::look;
+use systemprompt_ui_components::locale::Catalogue;
 
 // Why: a folded message shows this many lines of body text, about twelve,
 // before its edge fades and Show more offers the rest.
@@ -42,12 +44,18 @@ impl Fold {
 // reasoning header's pattern: the row opens in place through the view's
 // own expanded set.
 pub(super) fn more<S: 'static>(ctx: &Ctx<'_, S>, fold: &Fold) -> El {
-    let Ctx { t, size, send, .. } = *ctx;
+    let Ctx {
+        t,
+        locale: l,
+        size,
+        send,
+        ..
+    } = *ctx;
     let k = &t.kit;
     let (name, glyph) = if fold.open {
-        (strings::SHOW_LESS, &glyphs::CHEVRON_DOWN)
+        (W::ShowLess.text(l), &glyphs::CHEVRON_DOWN)
     } else {
-        (strings::SHOW_MORE, &glyphs::CARET_RIGHT)
+        (W::ShowMore.text(l), &glyphs::CARET_RIGHT)
     };
     let target = RowRef(fold.key.clone());
     row()

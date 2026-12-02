@@ -12,28 +12,31 @@ use systemprompt_ui_components::typography;
 
 use super::frame::{Held, act, hint};
 use super::request_review::{PendingReview, ReviewPhase};
-use super::{DockHost, DockIntent, strings};
-use crate::transcript::{RowRef, explain};
+use super::strings::DockWords as W;
+use super::{DockHost, DockIntent};
+use systemprompt_ui_components::locale::{Catalogue, Locale};
+
+use crate::transcript::explain;
 
 pub(super) fn held<S: 'static>(
-    t: &Tokens,
+    (t, l): (&Tokens, Locale),
     review: &PendingReview,
     size: SizeClass,
     host: DockHost<S>,
 ) -> Held {
-    let mut held = Held::new(strings::REVIEW_TITLE);
+    let mut held = Held::new(l, W::ReviewTitle.text(l));
     let restoring = review.in_flight();
     held.busy = restoring;
     held.lead.clone_from(&review.message);
     held.body.push(
-        typography::body(t, size, strings::REVERTED)
+        typography::body(t, size, W::Reverted.text(l))
             .key("review-note")
             .wrap()
             .w_full(),
     );
     if let ReviewPhase::Refused { cause } = &review.phase {
         held.body.push(
-            InlineNotice::new("review-refused", explain(cause, strings::NEXT_RESTORE))
+            InlineNotice::new("review-refused", explain(cause, W::NextRestore.text(l)))
                 .size_class(size)
                 .build(t)
                 .live_region(LiveRegion::Assertive),
@@ -41,7 +44,7 @@ pub(super) fn held<S: 'static>(
     }
     if restoring {
         held.body.push(
-            typography::meta(t, size, strings::RESTORING)
+            typography::meta(t, size, W::Restoring.text(l))
                 .key("review-restoring")
                 .role("status")
                 .live_region(LiveRegion::Polite),
@@ -50,10 +53,10 @@ pub(super) fn held<S: 'static>(
     held.actions.push(
         act(
             format!("restore-{}", review.id),
-            strings::RESTORE,
+            W::Restore.text(l),
             FrameActionKind::Primary,
             host,
-            DockIntent::Restore(RowRef(review.id.clone())),
+            DockIntent::Restore(review.id.clone()),
         )
         .keys("Enter")
         .busy(restoring),
@@ -61,7 +64,7 @@ pub(super) fn held<S: 'static>(
     held.actions.push(
         act(
             "review-keep-writing",
-            strings::WRITE_ANYWAY,
+            W::KeepWriting.text(l),
             FrameActionKind::Quiet,
             host,
             DockIntent::Collapse,
@@ -69,7 +72,7 @@ pub(super) fn held<S: 'static>(
         .keys("Escape")
         .disabled(restoring),
     );
-    held.hints.push(hint("Enter", strings::RESTORE));
-    held.hints.push(hint("Escape", strings::WRITE_ANYWAY));
+    held.hints.push(hint("Enter", W::Restore.text(l)));
+    held.hints.push(hint("Escape", W::KeepWriting.text(l)));
     held
 }

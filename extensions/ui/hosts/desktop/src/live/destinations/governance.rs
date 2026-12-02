@@ -262,6 +262,7 @@ pub fn line(app: &LiveApp) -> LiveLine {
         },
     );
     LiveLine {
+        locale: app.locale,
         instance: active.as_ref().map_or_else(
             || InstanceName::Label(SIGNED_OUT.to_owned()),
             |row| row.name.clone(),

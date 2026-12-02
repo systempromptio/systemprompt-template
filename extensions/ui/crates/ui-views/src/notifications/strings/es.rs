@@ -1,0 +1,70 @@
+//! The inbox's words in Spanish.
+
+use super::NoticeWords;
+
+#[must_use]
+pub(super) const fn text(key: NoticeWords) -> &'static str {
+    match key {
+        NoticeWords::Inbox => "Bandeja de entrada",
+        NoticeWords::List => "Notificaciones",
+        NoticeWords::MarkAll => "Marcar todo como leído",
+        NoticeWords::More => "Mostrar anteriores",
+        NoticeWords::Empty => "No hay nada nuevo.",
+        NoticeWords::Unavailable => "Bandeja de entrada no disponible",
+        NoticeWords::Retry => "Reintentar",
+        NoticeWords::Toasts => "Notificaciones mientras trabajas",
+        NoticeWords::Open => "Abrir",
+        NoticeWords::UnreadRow => "Sin leer: {{title}}",
+        NoticeWords::AllRead => "Todo leído",
+        NoticeWords::UnreadOne | NoticeWords::UnreadOther => "{{count}} sin leer",
+        NoticeWords::UnreadCappedOne | NoticeWords::UnreadCappedOther => "{{count}}+ sin leer",
+        NoticeWords::Today => "Hoy",
+        NoticeWords::Yesterday => "Ayer",
+        NoticeWords::PreviousWeek => "Últimos 7 días",
+        NoticeWords::PreviousMonth => "Últimos 30 días",
+        NoticeWords::Older => "Anteriores",
+        NoticeWords::Marking => "Guardando",
+        NoticeWords::MarkRefused => "No guardado",
+        NoticeWords::ActionFailed => "Ese cambio no se guardó. {{cause}}",
+        NoticeWords::PushAsk => {
+            "Permite las notificaciones para enterarte de aprobaciones y ejecuciones terminadas."
+        },
+        NoticeWords::PushAllow => "Permitir",
+        NoticeWords::PushDenied => "Las notificaciones están desactivadas para esta aplicación.",
+        NoticeWords::PushSettings => "Abrir ajustes",
+        NoticeWords::PushUnavailable => "Esta versión no puede recibir notificaciones.",
+        NoticeWords::PushReady => "Este teléfono no está registrado para recibir notificaciones.",
+        NoticeWords::PushRegister => "Registrar",
+        NoticeWords::PushRegistering => "Registrando este teléfono para las notificaciones",
+        NoticeWords::PushRevoke => "Detener",
+        NoticeWords::PushRevoked => "Las notificaciones están detenidas en este teléfono.",
+        NoticeWords::PushFailed => {
+            "No se pudo registrar este teléfono para las notificaciones. {{cause}}"
+        },
+        NoticeWords::PushRefused => "Se rechazó el token de notificaciones de este teléfono.",
+        NoticeWords::PushRegistered => {
+            "Registrado para notificaciones mediante {{provider}} {{when}}."
+        },
+        NoticeWords::Opening => "Abriendo la notificación",
+        NoticeWords::OpenUnknown => "Esta notificación ya no está en la instancia.",
+        NoticeWords::OpenFailed => "No se pudo abrir la notificación.",
+        NoticeWords::OpenUnavailable => {
+            "Esta notificación lleva a {{destination}}, que este dispositivo no ofrece."
+        },
+        NoticeWords::BackToInbox => "Volver a la bandeja de entrada",
+        NoticeWords::NotStated => "La instancia aún no ha indicado si ofrece esto aquí.",
+        NoticeWords::Closed => "{{destination}} no disponible",
+        NoticeWords::CmdOpen => "Abrir la notificación seleccionada",
+        NoticeWords::CmdRead => "Marcar como leída la notificación seleccionada",
+        NoticeWords::CmdAll => "Marcar todas las notificaciones como leídas",
+        NoticeWords::CmdRefresh => "Actualizar la bandeja de entrada",
+        NoticeWords::CmdMore => "Mostrar notificaciones anteriores",
+        NoticeWords::CmdAsk => "Solicitar acceso a la bandeja de entrada",
+        NoticeWords::CmdAllowPush => "Permitir notificaciones en este dispositivo",
+        NoticeWords::CmdOsPush => "Abrir los ajustes de notificaciones del sistema",
+        NoticeWords::CmdRegisterPush => "Activar las notificaciones push",
+        NoticeWords::CmdRevokePush => "Desactivar las notificaciones push",
+        NoticeWords::CmdRetryMark => "Volver a marcar la notificación como leída",
+        NoticeWords::CmdRetryOpening => "Volver a abrir la notificación",
+    }
+}

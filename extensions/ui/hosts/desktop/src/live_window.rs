@@ -21,7 +21,7 @@ pub(crate) fn live(
     drive: Option<&std::path::Path>,
 ) -> Result<(), StartFailure> {
     let identity = systemprompt_harness_brand::identity();
-    let session = match platform::before_window(identity, data_root.as_deref()) {
+    let mut session = match platform::before_window(identity, data_root.as_deref()) {
         platform::WindowStart::Relaunched(code) => std::process::exit(code),
         platform::WindowStart::AlreadyRunning => return Ok(()),
         platform::WindowStart::Primary(session) => session,
@@ -34,12 +34,14 @@ pub(crate) fn live(
     let (app, stopper) = live_app::open(theme, rune, &request, data_root, drive.is_some())
         .map_err(StartFailure::Data)?;
     if let Some(dir) = drive {
-        systemprompt_ui_desktop::live::drive::start(dir, app.handle())
-            .map_err(StartFailure::Driver)?;
+        session.keep(
+            systemprompt_ui_desktop::live::drive::start(dir, app.handle())
+                .map_err(StartFailure::Driver)?,
+        );
     }
     let menus = systemprompt_ui_desktop::live::menubar::native_items();
     let app = platform::window(app, theme, title_bar(theme), menus);
-    let app = platform::window_frame::remember(app, &frames_root);
+    let app = platform::window_frame::remember(app, &frames_root, &mut session);
     let (app, tray) = if own_root {
         (app, None)
     } else {

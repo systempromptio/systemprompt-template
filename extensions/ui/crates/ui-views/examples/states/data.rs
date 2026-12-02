@@ -21,6 +21,7 @@ fn id(s: &str) -> RowRef {
 
 pub(crate) fn line(sync: SyncLine) -> LiveLine {
     LiveLine {
+        locale: systemprompt_ui_views::components::locale::Locale::En,
         instance: InstanceName::Label("Production".to_owned()),
         sync,
         policy: PolicySource::Organisation,

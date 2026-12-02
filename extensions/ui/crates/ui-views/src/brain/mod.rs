@@ -67,3 +67,7 @@ impl<S> Clone for BrainHost<S> {
 }
 
 impl<S> Copy for BrainHost<S> {}
+
+#[cfg(test)]
+#[path = "locale_tests.rs"]
+mod locale_tests;

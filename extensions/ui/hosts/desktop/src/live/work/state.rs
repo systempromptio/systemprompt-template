@@ -36,13 +36,11 @@ pub enum ProposalsLoad {
     Failed(DriveProblem),
 }
 
-/// One document's proposals as the pane draws them, oldest first, and the
-/// ones an Accept all still has to send, in order.
+/// One document's proposals as the pane draws them, oldest first.
 #[derive(Debug, Clone, PartialEq)]
 pub struct DocumentProposals {
     pub load: ProposalsLoad,
     pub cards: Vec<ProposalCard>,
-    pub queue: Vec<String>,
 }
 
 impl Default for DocumentProposals {
@@ -50,7 +48,6 @@ impl Default for DocumentProposals {
         Self {
             load: ProposalsLoad::Loading,
             cards: Vec::new(),
-            queue: Vec::new(),
         }
     }
 }

@@ -6,7 +6,7 @@
 //! window has been still for a moment, and once more as the app quits.
 
 use std::path::PathBuf;
-use std::sync::{Condvar, Mutex, OnceLock, PoisonError};
+use std::sync::{Mutex, OnceLock, PoisonError};
 use std::time::Duration;
 
 use systemprompt_ui_views::components::theme::rune::{
@@ -14,6 +14,8 @@ use systemprompt_ui_views::components::theme::rune::{
 };
 
 use super::{Frames, Placement, Saved, Screen, arrangement, guard, screens};
+use crate::owned_thread::{OwnedThread, StopSignal};
+use crate::platform::Session;
 
 // Why: a drag reports many placements; the file is written once it stops.
 const SETTLE: Duration = Duration::from_millis(500);
@@ -34,7 +36,6 @@ struct Kept {
 struct Memory {
     file: PathBuf,
     kept: Mutex<Kept>,
-    changed: Condvar,
 }
 
 static MEMORY: OnceLock<Memory> = OnceLock::new();
@@ -53,33 +54,16 @@ fn write(memory: &Memory, kept: &mut Kept) {
     }
 }
 
-#[expect(
-    clippy::significant_drop_tightening,
-    reason = "a Condvar wait takes the guard back each round, so it is held across the loop"
-)]
-fn writer(memory: &'static Memory) {
-    let mut kept = memory.kept.lock().unwrap_or_else(PoisonError::into_inner);
-    loop {
-        while kept.written == kept.changes {
-            kept = memory
-                .changed
-                .wait(kept)
-                .unwrap_or_else(PoisonError::into_inner);
+fn writer(memory: &'static Memory, stop: &StopSignal) {
+    let mut seen = 0;
+    while !stop.wait(SETTLE) {
+        let mut kept = memory.kept.lock().unwrap_or_else(PoisonError::into_inner);
+        if kept.changes == seen {
+            write(memory, &mut kept);
         }
-        let mut seen = kept.changes;
-        loop {
-            kept = memory
-                .changed
-                .wait_timeout(kept, SETTLE)
-                .unwrap_or_else(PoisonError::into_inner)
-                .0;
-            if kept.changes == seen {
-                break;
-            }
-            seen = kept.changes;
-        }
-        write(memory, &mut kept);
+        seen = kept.changes;
     }
+    flush();
 }
 
 fn arrangement_now() -> (Vec<Screen>, String) {
@@ -88,10 +72,6 @@ fn arrangement_now() -> (Vec<Screen>, String) {
     (screens, key)
 }
 
-#[expect(
-    clippy::significant_drop_tightening,
-    reason = "the record and its notify happen under one guard, so the writer never sees half a change"
-)]
 fn placed<S>(_: &mut S, placement: WindowPlacement, _: &mut Tx) -> bool {
     let (Some(memory), Some(seen)) = (memory(), Saved::from_placement(&placement)) else {
         return false;
@@ -104,7 +84,6 @@ fn placed<S>(_: &mut S, placement: WindowPlacement, _: &mut Tx) -> bool {
     let key = kept.key.clone();
     if kept.frames.record(&key, seen, placement.restore.is_some()) {
         kept.changes += 1;
-        memory.changed.notify_one();
     }
     false
 }
@@ -180,7 +159,7 @@ fn check<S: 'static>(window: &WindowHandle, app: &AppHandle<S>, opened: Option<S
 // Why: the frames sit under the data root the rest of the window's state
 // uses, so a copy on its own root (`--data-root`, the driven walk) keeps
 // its own and never moves the installed app's window.
-pub fn remember<S: 'static>(app: App<S>, root: &std::path::Path) -> App<S> {
+pub fn remember<S: 'static>(app: App<S>, root: &std::path::Path, session: &mut Session) -> App<S> {
     let file = Frames::file(root);
     let frames = Frames::load(&file);
     let opened = frames.last_saved();
@@ -194,13 +173,12 @@ pub fn remember<S: 'static>(app: App<S>, root: &std::path::Path) -> App<S> {
     let memory = MEMORY.get_or_init(|| Memory {
         file,
         kept: Mutex::new(kept),
-        changed: Condvar::new(),
     });
-    let spawned = std::thread::Builder::new()
-        .name("harness-window-frame".to_owned())
-        .spawn(move || writer(memory));
-    if let Err(error) = spawned {
-        tracing::warn!(%error, "the window's frame is kept only when the app quits");
+    match OwnedThread::spawn("harness-window-frame", move |stop| writer(memory, stop)) {
+        Ok(thread) => session.keep(thread),
+        Err(error) => {
+            tracing::warn!(%error, "the window's frame is kept only when the app quits");
+        },
     }
     let handle = app.handle();
     let mut first = true;

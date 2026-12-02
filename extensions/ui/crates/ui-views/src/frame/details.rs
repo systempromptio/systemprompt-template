@@ -4,8 +4,10 @@
 //! stands. Each fact the host does not have is
 //! left out; an empty todo list is one muted line.
 
+use crate::frame::strings::FrameWords;
 use systemprompt_screens::governance::SyncLine;
 use systemprompt_screens::transcript::{TodoLine, TodoProgress};
+use systemprompt_ui_components::locale::{Catalogue, Locale};
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, ScrollSpec, col, row, text};
 use systemprompt_ui_components::typography::TextRole;
@@ -25,16 +27,21 @@ pub struct DetailFacts {
     // Why: the session's record on the instance; absent when the instance
     // admits no sessions from this device.
     pub record: Option<String>,
+    pub locale: Locale,
 }
 
-const FACT_RECORD: &str = "Record";
-
-fn fact(t: &Tokens, key: &str, name: &str, value: String, size: SizeClass) -> El {
+fn fact(
+    t: &Tokens,
+    (key, name): (&str, &str),
+    value: String,
+    size: SizeClass,
+    locale: Locale,
+) -> El {
     let k = &t.kit;
     let s = &t.layout.space;
     row()
         .key(format!("fact-{key}"))
-        .label(format!("{name}: {value}"))
+        .label(strings::fact_line(locale, name, &value))
         .w_full()
         .min_h(row_height(t, size))
         .gap(s.sm)
@@ -57,16 +64,17 @@ fn fact(t: &Tokens, key: &str, name: &str, value: String, size: SizeClass) -> El
         )
 }
 
-const fn progress(status: TodoProgress) -> &'static str {
+fn progress(status: TodoProgress, locale: Locale) -> &'static str {
     match status {
-        TodoProgress::Pending => "to do",
-        TodoProgress::InProgress => "in progress",
-        TodoProgress::Completed => "done",
-        TodoProgress::Cancelled => "cancelled",
+        TodoProgress::Pending => FrameWords::TodoPending,
+        TodoProgress::InProgress => FrameWords::TodoInProgress,
+        TodoProgress::Completed => FrameWords::TodoDone,
+        TodoProgress::Cancelled => FrameWords::TodoCancelled,
     }
+    .text(locale)
 }
 
-fn todo(t: &Tokens, index: usize, line: &TodoLine, size: SizeClass) -> El {
+fn todo(t: &Tokens, index: usize, line: &TodoLine, size: SizeClass, locale: Locale) -> El {
     let k = &t.kit;
     let (role, ink) = match line.status {
         TodoProgress::InProgress => (TextRole::BodyStrong, k.c.text_base),
@@ -76,7 +84,11 @@ fn todo(t: &Tokens, index: usize, line: &TodoLine, size: SizeClass) -> El {
     row()
         .key(format!("todo-{index}"))
         .role("listitem")
-        .label(format!("{}, {}", line.content, progress(line.status)))
+        .label(strings::pair(
+            locale,
+            &line.content,
+            progress(line.status, locale),
+        ))
         .w_full()
         .min_h(row_height(t, size))
         .center_y()
@@ -90,16 +102,16 @@ fn todo(t: &Tokens, index: usize, line: &TodoLine, size: SizeClass) -> El {
         )
 }
 
-fn todos(t: &Tokens, lines: &[TodoLine], size: SizeClass) -> El {
+fn todos(t: &Tokens, lines: &[TodoLine], size: SizeClass, locale: Locale) -> El {
     let k = &t.kit;
     let list = col()
         .key("todos")
         .role("list")
-        .label(strings::FACT_TODOS)
+        .label(FrameWords::FactTodos.text(locale))
         .w_full();
     if lines.is_empty() {
         return list.child(
-            text(strings::NO_TODOS)
+            text(FrameWords::NoTodos.text(locale))
                 .key("no-todos")
                 .font(TextRole::Body.style(t, size))
                 .color(k.c.text_muted)
@@ -110,7 +122,7 @@ fn todos(t: &Tokens, lines: &[TodoLine], size: SizeClass) -> El {
         lines
             .iter()
             .enumerate()
-            .map(|(i, line)| todo(t, i, line, size)),
+            .map(|(i, line)| todo(t, i, line, size, locale)),
     )
 }
 
@@ -127,40 +139,59 @@ pub(super) fn heading(t: &Tokens, key: &str, words: &str, size: SizeClass) -> El
 #[must_use]
 pub fn details_panel(t: &Tokens, facts: &DetailFacts, size: SizeClass) -> El {
     let s = &t.layout.space;
+    let locale = facts.locale;
     let mut facts_list = col()
         .key("facts")
         .role("list")
-        .label(strings::DETAILS)
+        .label(FrameWords::Details.text(locale))
         .w_full();
     let named = [
-        ("project", strings::FACT_PROJECT, facts.project.clone()),
-        ("model", strings::FACT_MODEL, facts.model.clone()),
-        ("mode", strings::FACT_MODE, facts.mode.clone()),
+        (
+            "project",
+            FrameWords::FactProject.text(locale),
+            facts.project.clone(),
+        ),
+        (
+            "model",
+            FrameWords::FactModel.text(locale),
+            facts.model.clone(),
+        ),
+        (
+            "mode",
+            FrameWords::FactMode.text(locale),
+            facts.mode.clone(),
+        ),
         (
             "tokens",
-            strings::FACT_TOKENS,
+            FrameWords::FactTokens.text(locale),
             facts.tokens.map(strings::tokens),
         ),
         (
             "cost",
-            strings::FACT_COST,
+            FrameWords::FactCost.text(locale),
             facts.cost_microdollars.map(strings::cost),
         ),
     ];
     for (key, name, value) in named {
         if let Some(value) = value {
-            facts_list = facts_list.child(fact(t, key, name, value, size));
+            facts_list = facts_list.child(fact(t, (key, name), value, size, locale));
         }
     }
     facts_list = facts_list.child(fact(
         t,
-        "governance",
-        strings::FACT_GOVERNANCE,
-        strings::sync(facts.governance),
+        ("governance", FrameWords::FactGovernance.text(locale)),
+        strings::sync(locale, facts.governance),
         size,
+        locale,
     ));
     if let Some(record) = facts.record.clone() {
-        facts_list = facts_list.child(fact(t, "record", FACT_RECORD, record, size));
+        facts_list = facts_list.child(fact(
+            t,
+            ("record", FrameWords::FactRecord.text(locale)),
+            record,
+            size,
+            locale,
+        ));
     }
     col()
         .key("details")
@@ -171,6 +202,11 @@ pub fn details_panel(t: &Tokens, facts: &DetailFacts, size: SizeClass) -> El {
         .pb(s.md)
         .scroll(ScrollSpec::default())
         .child(facts_list)
-        .child(heading(t, "todos-title", strings::FACT_TODOS, size))
-        .child(todos(t, &facts.todos, size))
+        .child(heading(
+            t,
+            "todos-title",
+            FrameWords::FactTodos.text(locale),
+            size,
+        ))
+        .child(todos(t, &facts.todos, size, locale))
 }

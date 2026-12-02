@@ -11,8 +11,10 @@ use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, col, row, text};
 use systemprompt_ui_components::typography::TextRole;
 
-use super::{ComposerIntent, Dispatch, ambient, context, strings};
+use super::strings::ComposerWords as W;
+use super::{ComposerIntent, Dispatch, ambient, context};
 use crate::transcript::RowRef;
+use systemprompt_ui_components::locale::{Catalogue, Locale};
 use systemprompt_ui_components::size_class::SizeClass;
 
 /// What the desktop's empty session shows around its composer, each part drawn
@@ -27,6 +29,7 @@ pub struct EmptyParts<S> {
     pub branch: Option<String>,
     pub agent: Option<String>,
     pub switch_project: Option<fn(&mut S)>,
+    pub locale: Locale,
 }
 
 impl<S> Default for EmptyParts<S> {
@@ -36,6 +39,7 @@ impl<S> Default for EmptyParts<S> {
             branch: None,
             agent: None,
             switch_project: None,
+            locale: Locale::En,
         }
     }
 }
@@ -59,6 +63,7 @@ fn suggestion<S: 'static>(
 
 fn suggestions<S: 'static>(
     t: &Tokens,
+    l: Locale,
     suggestions: &[String],
     size: SizeClass,
     send: Dispatch<S>,
@@ -70,7 +75,7 @@ fn suggestions<S: 'static>(
         row()
             .key("suggestions")
             .role("list")
-            .label(strings::SUGGESTIONS)
+            .label(W::Suggestions.text(l))
             .w_full()
             .gap(t.layout.space.xs)
             .flex_wrap()
@@ -113,7 +118,7 @@ pub fn empty_session_with<S: 'static>(
     let s = &t.layout.space;
     let page = col().key("empty-session").w_full().items_center();
     if size.is_compact() {
-        let greeting = text(strings::GREETING)
+        let greeting = text(W::Greeting.text(parts.locale))
             .key("greeting")
             .role("heading")
             .level(1)
@@ -124,7 +129,7 @@ pub fn empty_session_with<S: 'static>(
             .gap(s.md)
             .child(greeting)
             .child(composer)
-            .children(suggestions(t, ideas, size, send));
+            .children(suggestions(t, parts.locale, ideas, size, send));
     }
     page.gap(s.xl)
         .child(ambient::watermark(t))
@@ -137,5 +142,5 @@ pub fn empty_session_with<S: 'static>(
                 .child(composer)
                 .children(context::context(t, parts, size)),
         )
-        .children(suggestions(t, ideas, size, send))
+        .children(suggestions(t, parts.locale, ideas, size, send))
 }

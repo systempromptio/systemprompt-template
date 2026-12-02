@@ -10,6 +10,7 @@ use systemprompt_ui_components::empty_state::EmptyState;
 use systemprompt_ui_components::form::{
     self, FieldValue, FormDraft, FormEvents, FormView, FormWords,
 };
+use systemprompt_ui_components::locale::{Catalogue, Locale};
 use systemprompt_ui_components::markdown::Markdown;
 use systemprompt_ui_components::table::{self, DataTable};
 use systemprompt_ui_components::theme::Tokens;
@@ -19,6 +20,7 @@ use super::model::{
     ArtifactBody, ArtifactView, Cell, ChartKind, FieldKind, FormField, FormSubmission, FormValue,
     ListItem, Series, TableColumn,
 };
+use super::strings::ArtifactWords as W;
 use super::{ArtifactHost, ArtifactIntent, SUBMIT_KEY, body_key, strings};
 
 pub(super) fn body<S: 'static>(
@@ -28,11 +30,12 @@ pub(super) fn body<S: 'static>(
     layer: &mut Vec<El>,
     host: ArtifactHost<S>,
 ) -> El {
+    let locale = view.locale;
     let key = body_key(view.body.kind());
     let title = view.title.clone();
     match &view.body {
         ArtifactBody::Text { markdown } if markdown.trim().is_empty() => {
-            EmptyState::new(key, strings::EMPTY_TEXT).build(t)
+            EmptyState::new(key, W::EmptyText.text(locale)).build(t)
         },
         ArtifactBody::Text { markdown } => Markdown::new(key, markdown.clone())
             .label(title)
@@ -40,14 +43,18 @@ pub(super) fn body<S: 'static>(
             .view(t, |_: &mut S, _| {}),
         ArtifactBody::Table { columns, rows } => DataTable::new(key, title)
             .columns(columns.iter().map(column).collect())
-            .rows(rows.iter().map(|r| r.iter().map(words).collect()).collect())
-            .caption(strings::rows(rows.len()))
-            .empty(strings::EMPTY_TABLE)
+            .rows(
+                rows.iter()
+                    .map(|r| r.iter().map(|c| words(locale, c)).collect())
+                    .collect(),
+            )
+            .caption(strings::rows(locale, rows.len()))
+            .empty(W::EmptyTable.text(locale))
             .build(t),
         ArtifactBody::List { items } => DataList::new(key, title)
             .items(items.iter().map(item).collect())
-            .marks(strings::DONE, strings::NOT_DONE)
-            .empty(strings::EMPTY_LIST)
+            .marks(W::Done.text(locale), W::NotDone.text(locale))
+            .empty(W::EmptyList.text(locale))
             .build(t),
         ArtifactBody::Chart {
             kind,
@@ -58,12 +65,12 @@ pub(super) fn body<S: 'static>(
             .series(series.iter().map(line).collect())
             .x_label(x_label.clone())
             .y_label(y_label.clone())
-            .empty(strings::EMPTY_CHART)
+            .empty(W::EmptyChart.text(locale))
             .build(t),
         ArtifactBody::Form {
             fields,
             submit_label,
-        } => FormView::new(key, title, form_words())
+        } => FormView::new(key, title, form_words(locale))
             .fields(fields.iter().map(field).collect())
             .submit_label(submit_label.clone())
             .submit_key(SUBMIT_KEY)
@@ -71,11 +78,11 @@ pub(super) fn body<S: 'static>(
     }
 }
 
-pub(super) fn form_words() -> FormWords {
+pub(super) fn form_words(locale: Locale) -> FormWords {
     FormWords {
-        submit: strings::SUBMIT.to_owned(),
-        required: strings::REQUIRED.to_owned(),
-        not_a_number: strings::NOT_A_NUMBER.to_owned(),
+        submit: W::Submit.text(locale).to_owned(),
+        required: W::Required.text(locale).to_owned(),
+        not_a_number: W::NotANumber.text(locale).to_owned(),
     }
 }
 
@@ -97,7 +104,7 @@ pub fn submission(view: &ArtifactView, draft: &mut FormDraft) -> Option<FormSubm
         return None;
     }
     let specs: Vec<form::FormField> = fields.iter().map(field).collect();
-    let values = draft.validate(&specs, &form_words())?;
+    let values = draft.validate(&specs, &form_words(view.locale))?;
     Some(FormSubmission {
         artifact_id: ArtifactId::new(view.id.clone()),
         version: view.version,
@@ -113,12 +120,12 @@ pub fn submission(view: &ArtifactView, draft: &mut FormDraft) -> Option<FormSubm
 
 // Why: a cell as the table shows it: a figure in the table's number form,
 // a yes or no for a flag, nothing for an empty cell.
-fn words(cell: &Cell) -> String {
+fn words(locale: Locale, cell: &Cell) -> String {
     match cell {
         Cell::Text(words) => words.clone(),
         Cell::Number(n) => table::figure(*n),
-        Cell::Bool(true) => strings::YES.to_owned(),
-        Cell::Bool(false) => strings::NO.to_owned(),
+        Cell::Bool(true) => W::Yes.text(locale).to_owned(),
+        Cell::Bool(false) => W::No.text(locale).to_owned(),
         Cell::Empty => String::new(),
     }
 }

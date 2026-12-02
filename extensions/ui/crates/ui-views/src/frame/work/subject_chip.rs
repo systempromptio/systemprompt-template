@@ -3,8 +3,10 @@
 //! long), and a button that clears the binding. Pressing the chip brings the
 //! subject back to the front of the working pane.
 
+use crate::frame::work::strings::WorkWords;
 use systemprompt_ui_components::glyphs;
 use systemprompt_ui_components::icon_button::{IconButtonKind, IconButtonProps};
+use systemprompt_ui_components::locale::Catalogue;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, Icon, icon, row, text};
 use systemprompt_ui_components::theme::rune_kit::glyphs as kit_glyphs;
@@ -47,13 +49,14 @@ pub fn subject_chip<S: 'static>(
     let subject = pane.bound()?;
     let k = &t.kit;
     let s = &t.layout.space;
-    let title = subject.title().to_owned();
+    let locale = pane.locale;
+    let title = subject.title_in(locale).to_owned();
     let focus = subject.clone();
     let chip = row()
         .key("work-chip")
         .role("button")
-        .label(strings::working_on(&title))
-        .help(strings::SHOW_IN_PANE)
+        .label(strings::working_on(locale, &title))
+        .help(WorkWords::ShowInPane.text(locale))
         .grow(1.0)
         .shrink()
         .min_w(s.none)
@@ -68,7 +71,7 @@ pub fn subject_chip<S: 'static>(
                 .a11y_hidden(),
         )
         .child(
-            text(strings::WORKING_ON)
+            text(WorkWords::WorkingOn.text(locale))
                 .key("work-chip-lead")
                 .font(TextRole::Meta.style(t, size))
                 .color(k.c.text_muted)
@@ -91,7 +94,7 @@ pub fn subject_chip<S: 'static>(
     let clear = IconButtonProps::new(
         "work-chip-clear",
         &kit_glyphs::CLOSE,
-        strings::stop_working_on(&title),
+        strings::stop_working_on(locale, &title),
     )
     .kind(IconButtonKind::Ghost)
     .size(control_size(size))

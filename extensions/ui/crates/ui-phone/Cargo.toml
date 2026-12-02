@@ -6,9 +6,8 @@ rust-version.workspace = true
 authors.workspace = true
 license.workspace = true
 publish.workspace = true
-# Why: the phone's tests build as two binaries (tests/phone.rs and
-# tests/flows.rs) that share tests/support; auto-discovery would also build
-# each module file alone.
+# Why: the phone's tests build as one binary (tests/phone.rs);
+# auto-discovery would also build each module file alone.
 autotests = false
 
 [lib]
@@ -45,10 +44,6 @@ tokio = { version = "1", features = ["macros", "rt-multi-thread", "time"] }
 [[test]]
 name = "phone"
 path = "tests/phone.rs"
-
-[[test]]
-name = "flows"
-path = "tests/flows.rs"
 
 [lints]
 workspace = true

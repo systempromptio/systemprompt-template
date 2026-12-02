@@ -252,7 +252,7 @@ impl LiveApp {
                     .map(|r| r.id.clone());
                 match review {
                     Some(review) => {
-                        self.dock.refuse(&review, cause.to_string());
+                        self.dock.refuse(review.as_str(), cause.to_string());
                     },
                     None => self.session_failed(&id, toasts::RESTORE_FAILED, cause.to_string()),
                 }

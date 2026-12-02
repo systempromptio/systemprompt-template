@@ -9,7 +9,10 @@ use systemprompt_ui_components::theme::rune::{El, LiveRegion, icon, row, text};
 use systemprompt_ui_components::theme::rune_kit::glyphs;
 use systemprompt_ui_components::typography::TextRole;
 
-use super::{Dispatch, RowRef, TranscriptIntent, strings};
+use super::strings::TranscriptWords as W;
+use super::{Dispatch, RowRef, TranscriptIntent};
+use systemprompt_ui_components::locale::{Catalogue, Locale};
+
 use crate::look;
 
 // Why: one line in the meta role, polite, so arriving it is read once and
@@ -17,7 +20,7 @@ use crate::look;
 // request from where the call is.
 pub(super) fn waiting<S: 'static>(
     t: &Tokens,
-    call: &str,
+    (l, call): (Locale, &str),
     size: SizeClass,
     send: Dispatch<S>,
 ) -> El {
@@ -27,8 +30,8 @@ pub(super) fn waiting<S: 'static>(
     let line = row()
         .key(format!("held-marker-{call}"))
         .role("button")
-        .label(strings::WAITING_DECISION)
-        .description(strings::GO_TO_REQUEST)
+        .label(W::WaitingDecision.text(l))
+        .description(W::GoToRequest.text(l))
         .live_region(LiveRegion::Polite)
         .w_full()
         .min_h(look::hit(t, size))
@@ -43,7 +46,7 @@ pub(super) fn waiting<S: 'static>(
                 .a11y_hidden(),
         )
         .child(
-            text(strings::WAITING_DECISION)
+            text(W::WaitingDecision.text(l))
                 .font(TextRole::Meta.style(t, size))
                 .color(k.c.text_muted)
                 .a11y_hidden(),
