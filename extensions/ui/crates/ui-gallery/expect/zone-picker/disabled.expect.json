@@ -1,0 +1,75 @@
+{
+  "story": "zone-picker/disabled",
+  "purpose": "A disabled picker shows its zones and takes no input.",
+  "nodes": [
+    {
+      "key": "zone",
+      "role": "group",
+      "label": "Time zone",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    },
+    {
+      "key": "input",
+      "role": "text-input",
+      "label": "Time zone",
+      "states": {
+        "disabled": true
+      }
+    },
+    {
+      "key": "zone-list",
+      "role": "list-box",
+      "label": "Time zones"
+    },
+    {
+      "key": "zone-zone-0",
+      "role": "list-box-option",
+      "label": "UTC",
+      "states": {
+        "disabled": true,
+        "selected": true
+      }
+    },
+    {
+      "key": "zone-zone-1",
+      "role": "list-box-option",
+      "label": "Europe/Brussels",
+      "states": {
+        "disabled": true
+      }
+    },
+    {
+      "key": "zone-zone-2",
+      "role": "list-box-option",
+      "label": "Europe/London",
+      "states": {
+        "disabled": true
+      }
+    },
+    {
+      "key": "zone-zone-3",
+      "role": "list-box-option",
+      "label": "America/New_York",
+      "states": {
+        "disabled": true
+      }
+    },
+    {
+      "key": "zone-zone-4",
+      "role": "list-box-option",
+      "label": "Asia/Tokyo",
+      "states": {
+        "disabled": true
+      }
+    }
+  ],
+  "focus": []
+}

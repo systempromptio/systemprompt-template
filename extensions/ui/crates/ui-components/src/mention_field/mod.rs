@@ -5,7 +5,18 @@
 //! whole. Offsets are byte offsets on char boundaries.
 
 #[cfg(test)]
+pub(crate) mod harness;
+mod picker;
+mod strings;
+#[cfg(test)]
 mod tests;
+mod view;
+#[cfg(test)]
+mod view_tests;
+
+pub use picker::{AGENT_ID, MentionChoice, MentionState, Person, choices, open_choices, pick};
+pub use strings::MentionWords;
+pub use view::MentionField;
 
 /// The mention being typed: where its `@` is and the word after it.
 #[derive(Debug, Clone, PartialEq, Eq)]

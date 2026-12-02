@@ -1,0 +1,65 @@
+{
+  "story": "drag-list/menu",
+  "purpose": "The move menu open, moves past an end turned off.",
+  "nodes": [
+    {
+      "key": "steps",
+      "role": "list",
+      "label": "Steps",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    },
+    {
+      "key": "steps-item-step-1",
+      "role": "list-item",
+      "label": "Review"
+    },
+    {
+      "key": "steps-move-1",
+      "role": "button",
+      "label": "Move Review",
+      "states": {
+        "expanded": true
+      }
+    },
+    {
+      "key": "steps-menu-1-menu",
+      "role": "menu",
+      "label": "Move Review"
+    },
+    {
+      "key": "scroll",
+      "role": "scroll-view"
+    },
+    {
+      "key": "steps-1-earlier",
+      "role": "menu-item",
+      "label": "Move up"
+    },
+    {
+      "key": "steps-1-later",
+      "role": "menu-item",
+      "label": "Move down"
+    },
+    {
+      "key": "steps-1-first",
+      "role": "menu-item",
+      "label": "Move to the start"
+    },
+    {
+      "key": "steps-1-last",
+      "role": "menu-item",
+      "label": "Move to the end"
+    }
+  ],
+  "focus": [
+    "steps-1-earlier"
+  ]
+}

@@ -4,7 +4,7 @@
 use systemprompt_screens::governance::Ago;
 
 use super::catalogue::Catalogue;
-use super::strings::Words;
+use super::strings::LocaleWords;
 use super::{Locale, Plural};
 
 const SECONDS_PER_MINUTE: u64 = 60;
@@ -52,20 +52,23 @@ impl Elapsed {
 
 #[must_use]
 pub fn ago(locale: Locale, elapsed: Elapsed) -> String {
-    let counted = |plural: Plural<Words>, n: u64| plural.say(locale, n, &[]);
-    let fixed = |key: Words| key.text(locale).to_owned();
+    let counted = |plural: Plural<LocaleWords>, n: u64| plural.say(locale, n, &[]);
+    let fixed = |key: LocaleWords| key.text(locale).to_owned();
     match elapsed {
         Elapsed::Now
         | Elapsed::Minutes(0)
         | Elapsed::Hours(0)
         | Elapsed::Days(0)
-        | Elapsed::Weeks(0) => fixed(Words::Now),
-        Elapsed::Minutes(n) => counted(Plural::new(Words::MinuteOne, Words::MinuteOther), n),
-        Elapsed::Hours(n) => counted(Plural::new(Words::HourOne, Words::HourOther), n),
-        Elapsed::Days(1) => fixed(Words::Yesterday),
-        Elapsed::Days(n) => Words::Days.say(locale, &[("count", n.to_string().as_str())]),
-        Elapsed::Weeks(1) => fixed(Words::LastWeek),
-        Elapsed::Weeks(n) => Words::Weeks.say(locale, &[("count", n.to_string().as_str())]),
+        | Elapsed::Weeks(0) => fixed(LocaleWords::Now),
+        Elapsed::Minutes(n) => counted(
+            Plural::new(LocaleWords::MinuteOne, LocaleWords::MinuteOther),
+            n,
+        ),
+        Elapsed::Hours(n) => counted(Plural::new(LocaleWords::HourOne, LocaleWords::HourOther), n),
+        Elapsed::Days(1) => fixed(LocaleWords::Yesterday),
+        Elapsed::Days(n) => LocaleWords::Days.say(locale, &[("count", n.to_string().as_str())]),
+        Elapsed::Weeks(1) => fixed(LocaleWords::LastWeek),
+        Elapsed::Weeks(n) => LocaleWords::Weeks.say(locale, &[("count", n.to_string().as_str())]),
     }
 }
 
@@ -109,20 +112,20 @@ impl Month {
             .nth(usize::from(number.checked_sub(1)?))
     }
 
-    const fn word(self) -> Words {
+    const fn word(self) -> LocaleWords {
         match self {
-            Self::January => Words::January,
-            Self::February => Words::February,
-            Self::March => Words::March,
-            Self::April => Words::April,
-            Self::May => Words::May,
-            Self::June => Words::June,
-            Self::July => Words::July,
-            Self::August => Words::August,
-            Self::September => Words::September,
-            Self::October => Words::October,
-            Self::November => Words::November,
-            Self::December => Words::December,
+            Self::January => LocaleWords::January,
+            Self::February => LocaleWords::February,
+            Self::March => LocaleWords::March,
+            Self::April => LocaleWords::April,
+            Self::May => LocaleWords::May,
+            Self::June => LocaleWords::June,
+            Self::July => LocaleWords::July,
+            Self::August => LocaleWords::August,
+            Self::September => LocaleWords::September,
+            Self::October => LocaleWords::October,
+            Self::November => LocaleWords::November,
+            Self::December => LocaleWords::December,
         }
     }
 }
@@ -130,11 +133,11 @@ impl Month {
 #[must_use]
 pub fn date(locale: Locale, year: i32, month: Month, day: u8) -> String {
     let day = if day == 1 {
-        Words::FirstOfMonth.text(locale).to_owned()
+        LocaleWords::FirstOfMonth.text(locale).to_owned()
     } else {
         day.to_string()
     };
-    Words::Date.say(
+    LocaleWords::Date.say(
         locale,
         &[
             ("day", day.as_str()),

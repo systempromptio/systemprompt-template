@@ -1,0 +1,46 @@
+{
+  "story": "card-grid/held",
+  "purpose": "A card held: a line shows where it will land.",
+  "nodes": [
+    {
+      "key": "cards",
+      "role": "list",
+      "label": "Documents",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    },
+    {
+      "key": "cards-card-card-0",
+      "role": "list-item",
+      "label": "Draft"
+    },
+    {
+      "key": "cards-card-card-1",
+      "role": "list-item",
+      "label": "Review"
+    },
+    {
+      "key": "cards-card-card-2",
+      "role": "list-item",
+      "label": "Approve"
+    },
+    {
+      "key": "cards-card-card-3",
+      "role": "list-item",
+      "label": "Publish"
+    }
+  ],
+  "focus": [
+    "cards-card-card-0",
+    "cards-card-card-1",
+    "cards-card-card-2",
+    "cards-card-card-3"
+  ]
+}

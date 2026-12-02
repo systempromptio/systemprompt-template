@@ -1,32 +1,32 @@
 //! The locale layer's words in Spanish.
 
-use super::Words;
+use super::LocaleWords;
 
 #[must_use]
-pub const fn text(key: Words) -> &'static str {
+pub const fn text(key: LocaleWords) -> &'static str {
     match key {
-        Words::Now => "ahora",
-        Words::MinuteOne => "hace {{count}} minuto",
-        Words::MinuteOther => "hace {{count}} minutos",
-        Words::HourOne => "hace {{count}} hora",
-        Words::HourOther => "hace {{count}} horas",
-        Words::Yesterday => "ayer",
-        Words::Days => "hace {{count}} días",
-        Words::LastWeek => "la semana pasada",
-        Words::Weeks => "hace {{count}} semanas",
-        Words::Date => "{{day}} de {{month}} de {{year}}",
-        Words::FirstOfMonth => "1",
-        Words::January => "enero",
-        Words::February => "febrero",
-        Words::March => "marzo",
-        Words::April => "abril",
-        Words::May => "mayo",
-        Words::June => "junio",
-        Words::July => "julio",
-        Words::August => "agosto",
-        Words::September => "septiembre",
-        Words::October => "octubre",
-        Words::November => "noviembre",
-        Words::December => "diciembre",
+        LocaleWords::Now => "ahora",
+        LocaleWords::MinuteOne => "hace {{count}} minuto",
+        LocaleWords::MinuteOther => "hace {{count}} minutos",
+        LocaleWords::HourOne => "hace {{count}} hora",
+        LocaleWords::HourOther => "hace {{count}} horas",
+        LocaleWords::Yesterday => "ayer",
+        LocaleWords::Days => "hace {{count}} días",
+        LocaleWords::LastWeek => "la semana pasada",
+        LocaleWords::Weeks => "hace {{count}} semanas",
+        LocaleWords::Date => "{{day}} de {{month}} de {{year}}",
+        LocaleWords::FirstOfMonth => "1",
+        LocaleWords::January => "enero",
+        LocaleWords::February => "febrero",
+        LocaleWords::March => "marzo",
+        LocaleWords::April => "abril",
+        LocaleWords::May => "mayo",
+        LocaleWords::June => "junio",
+        LocaleWords::July => "julio",
+        LocaleWords::August => "agosto",
+        LocaleWords::September => "septiembre",
+        LocaleWords::October => "octubre",
+        LocaleWords::November => "noviembre",
+        LocaleWords::December => "diciembre",
     }
 }

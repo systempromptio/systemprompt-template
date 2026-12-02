@@ -11,7 +11,7 @@ mod nl;
 
 crate::catalogue_keys! {
     /// The words relative times and dates are built from.
-    pub enum Words {
+    pub enum LocaleWords {
         Now,
         MinuteOne,
         MinuteOther,
@@ -38,7 +38,7 @@ crate::catalogue_keys! {
     }
 }
 
-impl Catalogue for Words {
+impl Catalogue for LocaleWords {
     fn text(self, locale: Locale) -> &'static str {
         match locale {
             Locale::En => en::text(self),

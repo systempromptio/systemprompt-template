@@ -1,0 +1,23 @@
+{
+  "story": "anchored-popover/read-only",
+  "purpose": "A read-only document shows the note in place of the field and Send.",
+  "nodes": [
+    {
+      "key": "comment-content",
+      "role": "dialog",
+      "label": "New comment",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    }
+  ],
+  "focus": [
+    "comment-content"
+  ]
+}

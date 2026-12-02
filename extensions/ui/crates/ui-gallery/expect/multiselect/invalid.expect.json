@@ -1,0 +1,45 @@
+{
+  "story": "multiselect/invalid",
+  "purpose": "Nothing picked where one is needed: the error is announced.",
+  "nodes": [
+    {
+      "key": "channels",
+      "role": "group",
+      "label": "Channels",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    },
+    {
+      "key": "channels-mail",
+      "role": "switch",
+      "label": "Email"
+    },
+    {
+      "key": "channels-chat",
+      "role": "switch",
+      "label": "Chat"
+    },
+    {
+      "key": "channels-sms",
+      "role": "switch",
+      "label": "Text message"
+    },
+    {
+      "key": "channels-error",
+      "role": "alert",
+      "label": "Pick at least one channel"
+    }
+  ],
+  "focus": [
+    "channels-mail",
+    "channels-chat",
+    "channels-sms"
+  ]
+}

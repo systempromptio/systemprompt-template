@@ -2,8 +2,17 @@
 //! maximum, remove, the names more than one row holds, and variable names
 //! written in capitals.
 
+mod strings;
+mod view;
+
+pub use view::{EditorRow, EditorRowKind, FieldAccess, RowEditor, RowEvents};
+
+#[cfg(test)]
+pub(crate) mod harness;
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod view_tests;
 
 /// A named row: a server, a variable or a list item.
 pub trait Named {
@@ -71,6 +80,16 @@ impl<T: Named> RowList<T> {
         }
         twice
     }
+}
+
+// Why: for each name in order, whether another row holds it too; a blank
+// name is never repeated.
+#[must_use]
+pub fn repeated_flags(names: &[&str]) -> Vec<bool> {
+    names
+        .iter()
+        .map(|name| !name.is_empty() && names.iter().filter(|n| *n == name).count() > 1)
+        .collect()
 }
 
 #[must_use]

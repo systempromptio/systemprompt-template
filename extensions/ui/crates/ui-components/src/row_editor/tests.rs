@@ -1,6 +1,6 @@
 //! The repeated-name and row cases of DynWork's fields.test.ts.
 
-use super::{Named, Refused, RowList, variable_name};
+use super::{Named, Refused, RowList, repeated_flags, variable_name};
 
 struct Var(&'static str);
 
@@ -37,6 +37,14 @@ fn repeated_names_each_once_and_blank_rows_ignored() {
         None,
     );
     assert_eq!(list.repeated(), vec!["A".to_owned()]);
+}
+
+#[test]
+fn every_row_holding_a_repeated_name_is_flagged() {
+    assert_eq!(
+        repeated_flags(&["A", "", "B", "A", ""]),
+        [true, false, false, true, false]
+    );
 }
 
 #[test]

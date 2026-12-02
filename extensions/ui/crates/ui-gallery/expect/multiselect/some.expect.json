@@ -1,0 +1,46 @@
+{
+  "story": "multiselect/some",
+  "purpose": "One choice unpicked from all: the rest stay on.",
+  "nodes": [
+    {
+      "key": "channels",
+      "role": "group",
+      "label": "Channels",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    },
+    {
+      "key": "channels-mail",
+      "role": "switch",
+      "label": "Email",
+      "states": {
+        "checked": true
+      }
+    },
+    {
+      "key": "channels-chat",
+      "role": "switch",
+      "label": "Chat"
+    },
+    {
+      "key": "channels-sms",
+      "role": "switch",
+      "label": "Text message",
+      "states": {
+        "checked": true
+      }
+    }
+  ],
+  "focus": [
+    "channels-mail",
+    "channels-chat",
+    "channels-sms"
+  ]
+}

@@ -35,6 +35,9 @@ mod artifacts;
 mod choices;
 mod controls;
 mod dock_frame;
+mod dynwork_fields;
+mod dynwork_panes;
+mod dynwork_text;
 mod feedback;
 mod fluent_effects;
 mod fluent_motion;
@@ -42,6 +45,7 @@ mod grammar;
 pub(crate) mod kit;
 mod marks;
 mod overlays;
+pub(crate) mod port;
 pub(crate) mod rich;
 mod surfaces;
 
@@ -62,6 +66,9 @@ pub fn all() -> &'static [Story] {
             fluent_motion::STORIES,
             fluent_effects::STORIES,
             artifacts::STORIES,
+            dynwork_fields::STORIES,
+            dynwork_panes::STORIES,
+            dynwork_text::STORIES,
         ]
         .concat()
     })

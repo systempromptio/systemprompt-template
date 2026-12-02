@@ -3,8 +3,15 @@
 //! closes an empty one and keeps a written one, and Escape always closes it.
 //! A paused surface opens nothing.
 
+mod strings;
 #[cfg(test)]
 mod tests;
+mod view;
+#[cfg(test)]
+mod view_tests;
+
+pub use strings::PopoverWords;
+pub use view::{Access, AnchoredPopover};
 
 /// Where the popover sits, in window points.
 #[derive(Debug, Clone, Copy, PartialEq)]

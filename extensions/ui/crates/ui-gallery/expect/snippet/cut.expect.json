@@ -1,0 +1,21 @@
+{
+  "story": "snippet/cut",
+  "purpose": "A long text cut from the sentence holding the first match, with ellipses.",
+  "nodes": [
+    {
+      "key": "snippet",
+      "role": "label",
+      "label": "…Every brain note written since then is indexed overnight, so…",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    }
+  ],
+  "focus": []
+}

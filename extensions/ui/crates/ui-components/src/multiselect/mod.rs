@@ -2,8 +2,15 @@
 //! as picked until one is unpicked, and picking them all again returns to
 //! "all", so a choice added later is included.
 
+mod strings;
 #[cfg(test)]
 mod tests;
+mod view;
+#[cfg(test)]
+mod view_tests;
+
+pub use strings::MultiWords;
+pub use view::{MultiChoice, MultiSelect};
 
 /// What a multiselect holds.
 #[derive(Debug, Clone, PartialEq, Eq)]

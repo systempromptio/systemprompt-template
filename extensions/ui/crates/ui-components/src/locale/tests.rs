@@ -3,7 +3,7 @@
 //! checks DynWork's i18n, languages, strings and Drive strings tests pin.
 
 use super::parity::{Finding, assert_parity, findings};
-use super::strings::Words;
+use super::strings::LocaleWords;
 use super::{
     Catalogue, Elapsed, Form, Locale, Month, Plural, ago, date, fill, placeholders, single_brace,
 };
@@ -75,7 +75,7 @@ fn french_counts_nought_as_one() {
 
 #[test]
 fn a_plural_fills_its_count() {
-    let minutes = Plural::new(Words::MinuteOne, Words::MinuteOther);
+    let minutes = Plural::new(LocaleWords::MinuteOne, LocaleWords::MinuteOther);
     assert_eq!(minutes.say(Locale::En, 1, &[]), "1 minute ago");
     assert_eq!(minutes.say(Locale::Nl, 5, &[]), "5 minuten geleden");
 }
@@ -175,7 +175,7 @@ fn a_date_is_written_in_each_languages_long_form() {
 
 #[test]
 fn the_locale_words_agree_in_every_language() {
-    assert_parity::<Words>();
+    assert_parity::<LocaleWords>();
 }
 
 crate::catalogue_keys! {

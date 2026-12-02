@@ -2,8 +2,17 @@
 //! and a keyboard move (Alt with an arrow) shifts it one place, clamped to
 //! the ends.
 
+mod state;
+mod strings;
+mod view;
+
+pub use state::{DragState, landing};
+pub use view::{Axis, DragItem, DragList};
+
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod view_tests;
 
 pub fn move_item<T>(items: &mut Vec<T>, from: usize, to: usize) -> bool {
     if from >= items.len() || to >= items.len() {

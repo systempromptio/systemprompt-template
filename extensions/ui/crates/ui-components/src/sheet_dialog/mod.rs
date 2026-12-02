@@ -4,8 +4,17 @@
 //! a clean dialog and asks before dropping edits. At Compact the dialog is a
 //! full sheet with its buttons pinned to the foot.
 
+mod action;
+mod strings;
 #[cfg(test)]
 mod tests;
+mod view;
+#[cfg(test)]
+mod view_tests;
+
+pub use action::SheetAction;
+pub use strings::SheetWords;
+pub use view::SheetDialog;
 
 use crate::size_class::SizeClass;
 

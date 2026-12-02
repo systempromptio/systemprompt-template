@@ -1,0 +1,92 @@
+{
+  "story": "row-editor/disabled",
+  "purpose": "A disabled editor keeps its rows and takes no input.",
+  "nodes": [
+    {
+      "key": "variables",
+      "role": "group",
+      "label": "Variables",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    },
+    {
+      "key": "variables-rows",
+      "role": "list",
+      "label": "Variables"
+    },
+    {
+      "key": "variables-row-0",
+      "role": "list-item",
+      "label": "Variable 1 name Variable 1 value Remove row 1"
+    },
+    {
+      "key": "variables-row-0-name-input/value/input",
+      "role": "text-input",
+      "label": "Variable 1 name",
+      "states": {
+        "disabled": true
+      }
+    },
+    {
+      "key": "variables-row-0-value-input/value/input",
+      "role": "text-input",
+      "label": "Variable 1 value",
+      "states": {
+        "disabled": true
+      }
+    },
+    {
+      "key": "variables-row-0-remove",
+      "role": "button",
+      "label": "Remove row 1",
+      "states": {
+        "disabled": true
+      }
+    },
+    {
+      "key": "variables-row-1",
+      "role": "list-item",
+      "label": "Variable 2 name Variable 2 value Remove row 2"
+    },
+    {
+      "key": "variables-row-1-name-input/value/input",
+      "role": "text-input",
+      "label": "Variable 2 name",
+      "states": {
+        "disabled": true
+      }
+    },
+    {
+      "key": "variables-row-1-value-input/value/input",
+      "role": "text-input",
+      "label": "Variable 2 value",
+      "states": {
+        "disabled": true
+      }
+    },
+    {
+      "key": "variables-row-1-remove",
+      "role": "button",
+      "label": "Remove row 2",
+      "states": {
+        "disabled": true
+      }
+    },
+    {
+      "key": "variables-add",
+      "role": "button",
+      "label": "Add variable",
+      "states": {
+        "disabled": true
+      }
+    }
+  ],
+  "focus": []
+}
