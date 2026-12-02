@@ -43,8 +43,13 @@ pub(super) fn send(app: &mut LiveApp, effect: CollabEffect) {
     let copy = desks
         .sheet
         .as_ref()
-        .map(|d| d.copy())
-        .or_else(|| desks.deck.as_ref().map(|d| d.copy()));
+        .map(super::super::sheet::SheetDesk::copy)
+        .or_else(|| {
+            desks
+                .deck
+                .as_ref()
+                .map(super::super::slides::DeckDesk::copy)
+        });
     let Some(copy) = copy else {
         return;
     };

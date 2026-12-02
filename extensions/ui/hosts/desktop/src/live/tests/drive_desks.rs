@@ -290,7 +290,7 @@ fn a_shape_moved_in_one_window_moves_in_the_other() {
     slides_apply(
         &mut a,
         &SlideOp::SetFrame {
-            shape: shape.id.clone(),
+            shape: shape.id,
             frame,
         },
     );
