@@ -15,7 +15,7 @@ use super::super::launch::launch_request;
 use super::super::links::apply;
 use super::super::work::WorkEffect;
 use super::super::{Effect, Event, LiveApp, intents};
-use super::{app, session, signed_in};
+use super::{app, failed, session, signed_in};
 
 fn here() -> PathBuf {
     std::env::temp_dir()
@@ -197,7 +197,7 @@ fn a_link_to_what_the_window_lacks_changes_nothing() {
 #[test]
 fn a_failed_session_list_names_its_cause_and_retries() {
     let mut app = signed_in();
-    app.on(Event::Sessions(Err("the store is locked".to_owned())));
+    app.on(Event::Sessions(Err(failed("the store is locked"))));
     assert_eq!(app.list_failed.as_deref(), Some("the store is locked"));
     intents::frame(&mut app, FrameIntent::RetrySessions);
     assert!(app.list_failed.is_none());

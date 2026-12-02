@@ -50,7 +50,7 @@ pub(crate) fn frame_apply(s: &mut FrameExample, intent: FrameIntent) {
 
 #[expect(
     clippy::needless_pass_by_value,
-    reason = "a callback signature takes it by value"
+    reason = "the views' Dispatch fn pointer hands the intent over by value"
 )]
 pub(crate) fn t_apply(s: &mut FrameExample, intent: TranscriptIntent) {
     s.transcript.apply(&intent);
@@ -60,7 +60,7 @@ pub(crate) fn t_apply(s: &mut FrameExample, intent: TranscriptIntent) {
 // carries the composer to the dock.
 #[expect(
     clippy::needless_pass_by_value,
-    reason = "a callback signature takes it by value"
+    reason = "the views' Dispatch fn pointer hands the intent over by value"
 )]
 pub(crate) fn c_apply(s: &mut FrameExample, intent: ComposerIntent) {
     if intent == ComposerIntent::Send && s.composer.can_send() {

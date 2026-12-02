@@ -12,10 +12,12 @@
 //! it is stored.
 
 use systemprompt::identifiers::{SessionId, UserId};
-use systemprompt_web_admin::test_support::{
-    GeneratedSessionSummary, SessionAnalysis, build_full_context, build_request_context,
-    session_analysis_schema, validate_analysis,
+use systemprompt_web_admin::handlers::hooks_track::ai_context::build_full_context;
+use systemprompt_web_admin::handlers::hooks_track::ai_summary::build_request_context;
+use systemprompt_web_admin::handlers::hooks_track::ai_summary_types::{
+    SessionAnalysis, session_analysis_schema, validate_analysis,
 };
+use systemprompt_web_admin::handlers::hooks_track::session_summary::GeneratedSessionSummary;
 
 fn analysis(overrides: serde_json::Value) -> SessionAnalysis {
     let mut base = serde_json::json!({

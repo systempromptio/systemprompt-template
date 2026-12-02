@@ -1,12 +1,17 @@
 //! ID kind resolution for the global header search bar.
 //!
 //! Determines whether an opaque id refers to a request, trace, session, or
-//! context, and returns the canonical id for the matching detail page.
+//! context, and returns the canonical id for the matching detail page. Core's
+//! AI request and decision ledgers answer first; a context or session that
+//! only exists in `user_contexts` is read from that table directly.
 
-use crate::repositories::GovernanceRepository;
 use serde::Serialize;
+use systemprompt::governance::authz::DecisionFilter;
+use systemprompt::identifiers::{SessionId, TraceId};
 
-#[derive(Debug, Clone, Copy, Serialize)]
+use crate::repositories::{GovernanceRepository, RepoError};
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize)]
 #[serde(rename_all = "lowercase")]
 pub enum ResolvedKind {
     Request,
@@ -21,207 +26,104 @@ pub struct ResolvedId {
     pub id: String,
 }
 
+const fn resolved(kind: ResolvedKind, id: String) -> ResolvedId {
+    ResolvedId { kind, id }
+}
+
 impl GovernanceRepository {
-    pub async fn resolve_id(&self, id: &str) -> Result<Option<ResolvedId>, sqlx::Error> {
+    pub async fn resolve_id(&self, id: &str) -> Result<Option<ResolvedId>, RepoError> {
         #[cfg(feature = "gateway")]
-        {
-            if let Some(r) = self.lookup_request_by_id(id).await? {
-                return Ok(Some(r));
+        let reference = {
+            use systemprompt::ai::repository::AiRequestReferenceKind as Kind;
+            let reference = self.core.requests.resolve_reference(id).await?;
+            if let Some(r) = reference.as_ref().filter(|r| r.kind == Kind::Request) {
+                return Ok(Some(resolved(ResolvedKind::Request, r.id.to_string())));
             }
-            if let Some(r) = self.lookup_request_by_governance_id(id).await? {
-                return Ok(Some(r));
+            if let Some(request) = self.first_request_of_decision(id).await? {
+                return Ok(Some(resolved(ResolvedKind::Request, request)));
             }
-        }
-        #[cfg(feature = "gateway")]
-        if let Some(r) = self.lookup_trace_in_ai_requests(id).await? {
-            return Ok(Some(r));
-        }
-        if let Some(r) = self.lookup_trace_in_governance(id).await? {
-            return Ok(Some(r));
+            if reference.as_ref().is_some_and(|r| r.kind == Kind::Trace) {
+                return Ok(Some(resolved(ResolvedKind::Trace, id.to_owned())));
+            }
+            reference
+        };
+        let decisions = &self.core.decisions;
+        let traced = DecisionFilter {
+            trace_id: Some(TraceId::new(id)),
+            ..DecisionFilter::default()
+        };
+        if decisions.totals(&traced).await?.total > 0 {
+            return Ok(Some(resolved(ResolvedKind::Trace, id.to_owned())));
         }
         #[cfg(feature = "agents")]
-        if let Some(r) = self.lookup_context_in_user_contexts(id).await? {
-            return Ok(Some(r));
-        }
-        #[cfg(feature = "gateway")]
-        {
-            if let Some(r) = self.lookup_context_in_ai_requests(id).await? {
-                return Ok(Some(r));
-            }
-            if let Some(r) = self.lookup_session_in_ai_requests(id).await? {
-                return Ok(Some(r));
-            }
-        }
-        if let Some(r) = self.lookup_session_in_governance(id).await? {
-            return Ok(Some(r));
-        }
-        #[cfg(feature = "agents")]
-        if let Some(r) = self.lookup_session_in_user_contexts(id).await? {
-            return Ok(Some(r));
-        }
-        Ok(None)
-    }
-
-    #[cfg(feature = "gateway")]
-    async fn lookup_request_by_id(&self, id: &str) -> Result<Option<ResolvedId>, sqlx::Error> {
-        let row = sqlx::query!(
-            r#"SELECT id AS "id!" FROM ai_requests
-           WHERE id = $1 OR request_id = $1 LIMIT 1"#,
-            id,
-        )
-        .fetch_optional(&self.pool)
-        .await?;
-        Ok(row.map(|r| ResolvedId {
-            kind: ResolvedKind::Request,
-            id: r.id,
-        }))
-    }
-
-    #[cfg(feature = "gateway")]
-    async fn lookup_request_by_governance_id(
-        &self,
-        id: &str,
-    ) -> Result<Option<ResolvedId>, sqlx::Error> {
-        let row = sqlx::query!(
-            r#"SELECT ar.id AS "ar_id!"
-           FROM governance_decisions g
-           JOIN ai_requests ar ON ar.session_id = g.session_id
-           WHERE g.id = $1
-           ORDER BY ar.created_at ASC
-           LIMIT 1"#,
-            id,
-        )
-        .fetch_optional(&self.pool)
-        .await?;
-        Ok(row.map(|r| ResolvedId {
-            kind: ResolvedKind::Request,
-            id: r.ar_id,
-        }))
-    }
-
-    #[cfg(feature = "gateway")]
-    async fn lookup_trace_in_ai_requests(
-        &self,
-        id: &str,
-    ) -> Result<Option<ResolvedId>, sqlx::Error> {
-        let row = sqlx::query!(
-            r#"SELECT trace_id AS "trace_id!" FROM ai_requests
-           WHERE trace_id = $1 LIMIT 1"#,
-            id,
-        )
-        .fetch_optional(&self.pool)
-        .await?;
-        Ok(row.map(|r| ResolvedId {
-            kind: ResolvedKind::Trace,
-            id: r.trace_id,
-        }))
-    }
-
-    // Why: an enforcement site with no AI request still writes a governance row,
-    // and since core 0.34.0 its trace id lives in `governance_decisions` alone.
-    async fn lookup_trace_in_governance(
-        &self,
-        id: &str,
-    ) -> Result<Option<ResolvedId>, sqlx::Error> {
-        let row = sqlx::query!(
-            r#"SELECT trace_id AS "trace_id!" FROM governance_decisions
-           WHERE trace_id = $1 LIMIT 1"#,
-            id,
-        )
-        .fetch_optional(&self.pool)
-        .await?;
-        Ok(row.map(|r| ResolvedId {
-            kind: ResolvedKind::Trace,
-            id: r.trace_id,
-        }))
-    }
-
-    #[cfg(feature = "agents")]
-    async fn lookup_context_in_user_contexts(
-        &self,
-        id: &str,
-    ) -> Result<Option<ResolvedId>, sqlx::Error> {
-        let row = sqlx::query!(
+        if let Some(context) = sqlx::query_scalar!(
             r#"SELECT context_id AS "context_id!" FROM user_contexts
            WHERE context_id = $1 LIMIT 1"#,
             id,
         )
         .fetch_optional(&self.pool)
-        .await?;
-        Ok(row.map(|r| ResolvedId {
-            kind: ResolvedKind::Context,
-            id: r.context_id,
-        }))
-    }
-
-    #[cfg(feature = "gateway")]
-    async fn lookup_context_in_ai_requests(
-        &self,
-        id: &str,
-    ) -> Result<Option<ResolvedId>, sqlx::Error> {
-        let row = sqlx::query!(
-            r#"SELECT context_id AS "context_id!" FROM ai_requests
-           WHERE context_id = $1 LIMIT 1"#,
-            id,
-        )
-        .fetch_optional(&self.pool)
-        .await?;
-        Ok(row.map(|r| ResolvedId {
-            kind: ResolvedKind::Context,
-            id: r.context_id,
-        }))
-    }
-
-    #[cfg(feature = "gateway")]
-    async fn lookup_session_in_ai_requests(
-        &self,
-        id: &str,
-    ) -> Result<Option<ResolvedId>, sqlx::Error> {
-        let row = sqlx::query!(
-            r#"SELECT session_id AS "session_id!" FROM ai_requests
-           WHERE session_id = $1 LIMIT 1"#,
-            id,
-        )
-        .fetch_optional(&self.pool)
-        .await?;
-        Ok(row.map(|r| ResolvedId {
-            kind: ResolvedKind::Session,
-            id: r.session_id,
-        }))
-    }
-
-    async fn lookup_session_in_governance(
-        &self,
-        id: &str,
-    ) -> Result<Option<ResolvedId>, sqlx::Error> {
-        let row = sqlx::query!(
-            r#"SELECT session_id AS "session_id!" FROM governance_decisions
-           WHERE session_id = $1 LIMIT 1"#,
-            id,
-        )
-        .fetch_optional(&self.pool)
-        .await?;
-        Ok(row.map(|r| ResolvedId {
-            kind: ResolvedKind::Session,
-            id: r.session_id,
-        }))
-    }
-
-    #[cfg(feature = "agents")]
-    async fn lookup_session_in_user_contexts(
-        &self,
-        id: &str,
-    ) -> Result<Option<ResolvedId>, sqlx::Error> {
-        let row = sqlx::query!(
+        .await?
+        {
+            return Ok(Some(resolved(ResolvedKind::Context, context)));
+        }
+        #[cfg(feature = "gateway")]
+        {
+            use systemprompt::ai::repository::AiRequestReferenceKind as Kind;
+            match reference.map(|r| r.kind) {
+                Some(Kind::Context) => {
+                    return Ok(Some(resolved(ResolvedKind::Context, id.to_owned())));
+                },
+                Some(Kind::Session) => {
+                    return Ok(Some(resolved(ResolvedKind::Session, id.to_owned())));
+                },
+                _ => {},
+            }
+        }
+        let in_session = DecisionFilter {
+            session_ids: Some(vec![SessionId::new(id)]),
+            ..DecisionFilter::default()
+        };
+        if decisions.totals(&in_session).await?.total > 0 {
+            return Ok(Some(resolved(ResolvedKind::Session, id.to_owned())));
+        }
+        #[cfg(feature = "agents")]
+        if let Some(session) = sqlx::query_scalar!(
             r#"SELECT session_id AS "session_id!" FROM user_contexts
            WHERE session_id = $1 LIMIT 1"#,
             id,
         )
         .fetch_optional(&self.pool)
-        .await?;
-        Ok(row.map(|r| ResolvedId {
-            kind: ResolvedKind::Session,
-            id: r.session_id,
-        }))
+        .await?
+        {
+            return Ok(Some(resolved(ResolvedKind::Session, session)));
+        }
+        Ok(None)
+    }
+
+    // Why: a governance decision id resolves to the first AI request of its
+    // session — the request that opened the call the decision governed.
+    #[cfg(feature = "gateway")]
+    async fn first_request_of_decision(&self, id: &str) -> Result<Option<String>, RepoError> {
+        use systemprompt::ai::repository::AiRequestFilter;
+        use systemprompt::identifiers::GovernanceDecisionId;
+        let Some(decision) = self
+            .core
+            .decisions
+            .find(&GovernanceDecisionId::new(id))
+            .await?
+        else {
+            return Ok(None);
+        };
+        let filter = AiRequestFilter {
+            session_id: Some(decision.session_id),
+            ..AiRequestFilter::default()
+        };
+        Ok(self
+            .core
+            .requests
+            .list(&filter, i64::MAX, 0)
+            .await?
+            .pop()
+            .map(|r| r.id.to_string()))
     }
 }

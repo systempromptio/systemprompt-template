@@ -56,8 +56,7 @@ pub(crate) async fn probe_session_connection(
         return Ok(report.finish());
     }
     let started = Instant::now();
-    let upstream =
-        |error: systemprompt::mcp::McpDomainError| AdminError::Upstream(error.to_string());
+    let upstream = |error: systemprompt::mcp::McpDomainError| AdminError::internal(error);
     let probe: AdminResult<McpConnectionResult> =
         match (server.server_type, server.port, server.endpoint.as_deref()) {
             (McpServerType::Internal, Some(port), _) => validate_connection(
@@ -86,21 +85,26 @@ fn record_server_probe(
     started: Instant,
     probe: AdminResult<McpConnectionResult>,
 ) {
-    let reachable = match &probe {
-        Ok(result) if result.success => Ok(format!(
-            "Server answered in {} ms",
-            result.connection_time_ms
-        )),
-        Ok(result) => Err(AdminError::Upstream(
-            result
-                .error_message
-                .clone()
-                .unwrap_or_else(|| "Server did not answer".to_owned()),
-        )),
-        Err(error) => Err(AdminError::Upstream(error.to_string())),
+    let (reachable, answered) = match probe {
+        Ok(result) if result.success => (
+            Ok(format!(
+                "Server answered in {} ms",
+                result.connection_time_ms
+            )),
+            Some(result),
+        ),
+        Ok(result) => (
+            Err(AdminError::Unavailable(
+                result
+                    .error_message
+                    .unwrap_or_else(|| "Server did not answer".to_owned()),
+            )),
+            None,
+        ),
+        Err(error) => (Err(error), None),
     };
     report.record("initialize", started, &reachable);
-    if let (Ok(()), Ok(result)) = (reachable.map(|_| ()), probe) {
+    if let Some(result) = answered {
         let tools = result.tools_count.map_or_else(
             || "Tool list is behind the server's own authorization".to_owned(),
             |count| format!("{count} tools available"),

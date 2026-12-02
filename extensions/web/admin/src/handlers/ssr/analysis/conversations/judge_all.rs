@@ -76,9 +76,7 @@ pub(crate) async fn judge_all(
     headers: HeaderMap,
     Form(form): Form<JudgeAllForm>,
 ) -> AdminHtmlResult<Redirect> {
-    if !shell.user.is_console {
-        return Err(AdminError::Forbidden("Console access required".into()).into());
-    }
+    shell.user.require_console()?;
     crate::handlers::shared::require_write_origin(&env, &headers)?;
     let params = params_from(&form)?;
     let request = ScopeRequest::from_query(

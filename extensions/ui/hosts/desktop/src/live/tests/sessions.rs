@@ -11,7 +11,7 @@ use super::super::effect::Listed;
 use super::super::prefs::first_window;
 use super::super::work::WorkEffect;
 use super::super::{Effect, Event, LiveApp, Prefs, Start, intents};
-use super::{account, session, signed_in};
+use super::{account, failed, session, signed_in};
 
 pub(super) fn row(n: u64, updated_at: i64) -> Session {
     Session {
@@ -74,7 +74,7 @@ fn the_list_shows_the_newest_session_first() {
 fn a_failed_read_keeps_the_rows_already_listed() {
     let mut app = signed_in();
     app.on(listed(vec![row(1, 10)]));
-    app.on(Event::Sessions(Err("the store is locked".to_owned())));
+    app.on(Event::Sessions(Err(failed("the store is locked"))));
     assert!(!app.listing);
     assert_eq!(app.list_failed.as_deref(), Some("the store is locked"));
     assert!(app.sessions.contains(&session(1)));

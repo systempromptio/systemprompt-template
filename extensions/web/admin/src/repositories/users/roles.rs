@@ -10,20 +10,20 @@
 //!
 //! A manual grant carries a validity window. The reads that decide what a
 //! person holds see only rows inside it; the provenance read
-//! (`directory_roles_on`) sees every row, expired included, because an expired
-//! manual grant is still not something the directory said. The hourly sweep
-//! deletes expired rows and rewrites `users.roles` from what is left
+//! (`list_directory_roles`) sees every row, expired included, because an
+//! expired manual grant is still not something the directory said. The hourly
+//! sweep deletes expired rows and rewrites `users.roles` from what is left
 //! (`expire_manual_roles`).
 
 use chrono::{DateTime, Utc};
 use systemprompt::identifiers::UserId;
 
-use crate::repositories::UsersRepository;
+use crate::repositories::{RepoError, UsersRepository};
 use crate::types::constants::ROLE_PLATFORM_ADMIN;
 
 impl UsersRepository {
-    pub async fn list_manual_roles(&self, user_id: &UserId) -> Result<Vec<String>, sqlx::Error> {
-        sqlx::query_scalar!(
+    pub async fn list_manual_roles(&self, user_id: &UserId) -> Result<Vec<String>, RepoError> {
+        Ok(sqlx::query_scalar!(
             "SELECT role FROM user_manual_roles
          WHERE user_id = $1 AND valid_from <= CURRENT_TIMESTAMP
            AND (valid_until IS NULL OR valid_until > CURRENT_TIMESTAMP)
@@ -31,7 +31,7 @@ impl UsersRepository {
             user_id.as_str()
         )
         .fetch_all(&self.pool)
-        .await
+        .await?)
     }
 
     // Why: the earliest expiry across the manual grants, which is what the role
@@ -40,13 +40,13 @@ impl UsersRepository {
     pub async fn find_manual_roles_valid_until(
         &self,
         user_id: &UserId,
-    ) -> Result<Option<DateTime<Utc>>, sqlx::Error> {
-        sqlx::query_scalar!(
-        r#"SELECT MIN(valid_until) AS "valid_until?" FROM user_manual_roles WHERE user_id = $1"#,
-        user_id.as_str()
-    )
-    .fetch_one(&self.pool)
-    .await
+    ) -> Result<Option<DateTime<Utc>>, RepoError> {
+        Ok(sqlx::query_scalar!(
+            r#"SELECT MIN(valid_until) AS "valid_until?" FROM user_manual_roles WHERE user_id = $1"#,
+            user_id.as_str()
+        )
+        .fetch_one(&self.pool)
+        .await?)
     }
 
     // Why: The roles the directory holds for this user: the effective set minus
@@ -57,17 +57,36 @@ impl UsersRepository {
     // truth that can only go stale. A role held both ways counts as manual here,
     // which is the safe direction — revoking it is refused by no rule, and the
     // next sign-in restores it.
-    pub async fn list_directory_roles(&self, user_id: &UserId) -> Result<Vec<String>, sqlx::Error> {
-        directory_roles_on(&self.pool, user_id).await
+    pub async fn list_directory_roles(&self, user_id: &UserId) -> Result<Vec<String>, RepoError> {
+        let held = self
+            .core
+            .users
+            .find_by_id(user_id)
+            .await?
+            .map(|u| u.roles)
+            .unwrap_or_default();
+        let manual = sqlx::query_scalar!(
+            "SELECT role FROM user_manual_roles WHERE user_id = $1",
+            user_id.as_str()
+        )
+        .fetch_all(&self.pool)
+        .await?;
+        let mut directory: Vec<String> = held.into_iter().filter(|r| !manual.contains(r)).collect();
+        directory.sort();
+        directory.dedup();
+        Ok(directory)
     }
 
-    pub async fn count_platform_admins(&self) -> Result<i64, sqlx::Error> {
-        sqlx::query_scalar!(
-            r#"SELECT COUNT(*)::BIGINT AS "count!" FROM users WHERE $1 = ANY(roles)"#,
-            ROLE_PLATFORM_ADMIN
-        )
-        .fetch_one(&self.pool)
-        .await
+    pub async fn count_platform_admins(&self) -> Result<i64, RepoError> {
+        let admins = self
+            .core
+            .users
+            .list_all()
+            .await?
+            .into_iter()
+            .filter(|u| u.roles.iter().any(|r| r == ROLE_PLATFORM_ADMIN))
+            .count();
+        Ok(i64::try_from(admins).unwrap_or(i64::MAX))
     }
 
     // Why: Replace this user's manual grants with `roles`.
@@ -77,17 +96,16 @@ impl UsersRepository {
     //
     // Why the directory half is read first: it is derived as "effective minus
     // manual", so once the manual rows change the derivation would count a
-    // revoked manual grant as directory-held and keep it. Snapshotting it before
-    // the rewrite, inside the same transaction, is what makes a revoke stick.
+    // revoked manual grant as directory-held and keep it.
     pub async fn set_manual_roles(
         &self,
         user_id: &UserId,
         roles: &[String],
         granted_by: &UserId,
         valid_until: Option<DateTime<Utc>>,
-    ) -> Result<(), sqlx::Error> {
+    ) -> Result<(), RepoError> {
+        let directory = self.list_directory_roles(user_id).await?;
         let mut tx = self.pool.begin().await?;
-        let directory = directory_roles_on(&mut *tx, user_id).await?;
         sqlx::query!(
             "DELETE FROM user_manual_roles WHERE user_id = $1",
             user_id.as_str()
@@ -104,8 +122,9 @@ impl UsersRepository {
         )
         .execute(&mut *tx)
         .await?;
-        write_effective_roles(&mut *tx, user_id, &directory).await?;
-        tx.commit().await
+        tx.commit().await?;
+        self.write_effective_roles(user_id, &directory).await?;
+        Ok(())
     }
 
     // Why: Rewrite `users.roles` as the union of what the directory grants and what
@@ -118,12 +137,12 @@ impl UsersRepository {
         &self,
         user_id: &UserId,
         directory_roles: Option<&[String]>,
-    ) -> Result<Vec<String>, sqlx::Error> {
+    ) -> Result<Vec<String>, RepoError> {
         let directory = match directory_roles {
             Some(roles) => roles.to_vec(),
             None => self.list_directory_roles(user_id).await?,
         };
-        write_effective_roles(&self.pool, user_id, &directory).await
+        self.write_effective_roles(user_id, &directory).await
     }
 
     // Why: Delete this user's expired manual grants and rewrite the effective set
@@ -135,37 +154,48 @@ impl UsersRepository {
     pub async fn expire_manual_roles(
         &self,
         user_id: &UserId,
-    ) -> Result<(Vec<String>, Vec<String>), sqlx::Error> {
-        let mut tx = self.pool.begin().await?;
-        let before = sqlx::query_scalar!(
-            r#"SELECT roles AS "roles!: Vec<String>" FROM users WHERE id = $1 FOR UPDATE"#,
-            user_id.as_str()
-        )
-        .fetch_one(&mut *tx)
-        .await?;
-        let directory = directory_roles_on(&mut *tx, user_id).await?;
+    ) -> Result<(Vec<String>, Vec<String>), RepoError> {
+        let before = self
+            .core
+            .users
+            .find_by_id(user_id)
+            .await?
+            .map(|u| u.roles)
+            .unwrap_or_default();
+        let directory = self.list_directory_roles(user_id).await?;
         sqlx::query!(
             "DELETE FROM user_manual_roles
          WHERE user_id = $1 AND valid_until IS NOT NULL AND valid_until <= CURRENT_TIMESTAMP",
             user_id.as_str()
         )
-        .execute(&mut *tx)
+        .execute(&self.pool)
         .await?;
-        let after = write_effective_roles(&mut *tx, user_id, &directory).await?;
-        tx.commit().await?;
+        let after = self.write_effective_roles(user_id, &directory).await?;
         Ok((before, after))
+    }
+
+    async fn write_effective_roles(
+        &self,
+        user_id: &UserId,
+        directory: &[String],
+    ) -> Result<Vec<String>, RepoError> {
+        let mut roles = self.list_manual_roles(user_id).await?;
+        roles.extend_from_slice(directory);
+        roles.sort();
+        roles.dedup();
+        Ok(self.core.users.assign_roles(user_id, &roles).await?.roles)
     }
 
     // Why: the people the sweep has to visit — anyone holding a manual grant whose
     // window has closed.
-    pub async fn list_users_with_expired_manual_roles(&self) -> Result<Vec<UserId>, sqlx::Error> {
-        sqlx::query_scalar!(
+    pub async fn list_users_with_expired_manual_roles(&self) -> Result<Vec<UserId>, RepoError> {
+        Ok(sqlx::query_scalar!(
             r#"SELECT DISTINCT user_id AS "user_id!: UserId" FROM user_manual_roles
            WHERE valid_until IS NOT NULL AND valid_until <= CURRENT_TIMESTAMP
            ORDER BY user_id"#
         )
         .fetch_all(&self.pool)
-        .await
+        .await?)
     }
 
     // Why: the JWT bakes permissions in at issue time, so a write-tier role the
@@ -175,7 +205,7 @@ impl UsersRepository {
         &self,
         user_id: &UserId,
         directory_roles: &[String],
-    ) -> Result<DirectoryProjection, sqlx::Error> {
+    ) -> Result<DirectoryProjection, RepoError> {
         let mut before = self.list_directory_roles(user_id).await?;
         before.extend(self.list_manual_roles(user_id).await?);
         let roles = self.recompute_roles(user_id, Some(directory_roles)).await?;
@@ -186,60 +216,6 @@ impl UsersRepository {
             roles,
         })
     }
-}
-
-
-async fn directory_roles_on<'e, E>(
-    executor: E,
-    user_id: &UserId,
-) -> Result<Vec<String>, sqlx::Error>
-where
-    E: sqlx::PgExecutor<'e>,
-{
-    sqlx::query_scalar!(
-        r#"
-        SELECT r AS "r!" FROM users u, UNNEST(u.roles) AS r
-        WHERE u.id = $1
-          AND NOT EXISTS (
-              SELECT 1 FROM user_manual_roles m
-              WHERE m.user_id = u.id AND m.role = r)
-        ORDER BY r
-        "#,
-        user_id.as_str()
-    )
-    .fetch_all(executor)
-    .await
-}
-
-
-async fn write_effective_roles<'e, E>(
-    executor: E,
-    user_id: &UserId,
-    directory: &[String],
-) -> Result<Vec<String>, sqlx::Error>
-where
-    E: sqlx::PgExecutor<'e>,
-{
-    sqlx::query_scalar!(
-        r#"
-        UPDATE users SET roles = (
-            SELECT COALESCE(ARRAY_AGG(DISTINCT r ORDER BY r), ARRAY[]::TEXT[])
-            FROM (
-                SELECT UNNEST($2::TEXT[]) AS r
-                UNION
-                SELECT role FROM user_manual_roles
-                 WHERE user_id = $1 AND valid_from <= CURRENT_TIMESTAMP
-                   AND (valid_until IS NULL OR valid_until > CURRENT_TIMESTAMP)
-            ) all_roles
-        )
-        WHERE id = $1
-        RETURNING roles AS "roles!"
-        "#,
-        user_id.as_str(),
-        directory
-    )
-    .fetch_one(executor)
-    .await
 }
 
 

@@ -1,0 +1,62 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT DISTINCT ON (a.metadata ->> 'kept_entity')\n                  a.metadata ->> 'kept_entity' AS \"key!\",\n                  COALESCE(a.metadata ->> 'fingerprint', '') AS \"fingerprint!\",\n                  COALESCE(a.metadata ->> 'reason', '') AS \"reason!\",\n                  a.user_id AS \"display_name!\",\n                  a.created_at\n           FROM user_activity a\n           WHERE a.entity_type = $1\n             AND a.action = $2\n             AND a.metadata ->> 'kept_entity' IS NOT NULL\n           ORDER BY a.metadata ->> 'kept_entity', a.created_at DESC",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "key!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "fingerprint!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "reason!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 3,
+        "name": "display_name!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "user_activity",
+            "name": "user_id"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "created_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "user_activity",
+            "name": "created_at"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": [
+      null,
+      null,
+      null,
+      false,
+      false
+    ]
+  },
+  "hash": "cefc7dcafa8753a6f285e9b98fd77e4d736d8566c1a0b93320ebcb69816eef89"
+}

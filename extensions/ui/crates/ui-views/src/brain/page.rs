@@ -91,7 +91,7 @@ fn act<S: 'static>(
     (send, intent): (Dispatch<S>, BrainIntent),
 ) -> El {
     let props = ButtonProps::new(key.to_owned(), label.to_owned()).kind(kind);
-    button(t, props, size, move |s: &mut S| send(s, intent.clone()))
+    button(t, &props, size, move |s: &mut S| send(s, intent.clone()))
 }
 
 // Why: a Brain that cannot be used says why and what would change that,

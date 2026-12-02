@@ -8,7 +8,7 @@
 use systemprompt_web_shared::GroupId;
 
 use crate::error::{AdminError, AdminResult};
-use crate::repositories::GroupsRepository;
+use crate::repositories::{GroupsRepository, RepoError};
 #[cfg(feature = "gateway")]
 use crate::types::Usage30d;
 use crate::types::groups::{CreateGroupRequest, GroupRecord, GroupSummary, UpdateGroupRequest};
@@ -38,7 +38,7 @@ impl GroupsRepository {
     // listing does not have to special-case the system row. The thirty-day
     // gateway figures are a keyed read beside it in the builds that link the
     // gateway member, so the JSON endpoint and the groups page read one number.
-    pub async fn list_group_summaries(&self) -> Result<Vec<GroupSummary>, sqlx::Error> {
+    pub async fn list_group_summaries(&self) -> Result<Vec<GroupSummary>, RepoError> {
         let rows = sqlx::query!(
             r#"
         SELECT
@@ -84,35 +84,16 @@ impl GroupsRepository {
     #[cfg(feature = "gateway")]
     async fn get_group_usage_30d(
         &self,
-    ) -> Result<std::collections::HashMap<String, Usage30d>, sqlx::Error> {
-        let rows = sqlx::query!(
-            r#"
-        SELECT ug.group_id AS "group_id!",
-               COUNT(DISTINCT r.user_id)::BIGINT AS "active_members!",
-               COUNT(r.id)::BIGINT AS "requests!",
-               COALESCE(SUM(r.cost_microdollars), 0)::BIGINT AS "cost_microdollars!"
-        FROM user_groups ug
-        JOIN ai_requests r
-          ON r.user_id = ug.user_id
-         AND r.created_at >= NOW() - INTERVAL '30 days'
-        GROUP BY ug.group_id
-        "#
+    ) -> Result<std::collections::HashMap<String, Usage30d>, RepoError> {
+        let members = sqlx::query!(
+            r#"SELECT group_id AS "group_id!", user_id AS "user_id!" FROM user_groups"#
         )
         .fetch_all(&self.pool)
-        .await?;
-        Ok(rows
-            .into_iter()
-            .map(|r| {
-                (
-                    r.group_id,
-                    Usage30d {
-                        active_members_30d: r.active_members,
-                        requests_30d: r.requests,
-                        cost_30d_microdollars: r.cost_microdollars,
-                    },
-                )
-            })
-            .collect())
+        .await?
+        .into_iter()
+        .map(|r| (r.group_id, r.user_id))
+        .collect::<Vec<_>>();
+        crate::repositories::usage_30d_by_scope(&self.core, members).await
     }
 
     pub async fn insert_group(

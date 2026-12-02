@@ -22,7 +22,7 @@ use systemprompt_ui_views::transcript::RowRef;
 
 use super::states_inbox::{inbox_empty, inbox_read, inbox_unread};
 use super::states_session::{create_replayed, governance_decision, governance_denial};
-use super::{Observed, Scene, settled, signed_in};
+use super::{Observed, Scene, SceneError, settled, signed_in};
 
 pub(super) const FOLDER: &str = "5a6b7c8d-9e0f-4a1b-8c2d-3e4f5a6b7c8d";
 pub(super) const NESTED: &str = "6b7c8d9e-0f1a-4b2c-8d3e-4f5a6b7c8d9e";
@@ -84,8 +84,8 @@ pub(super) const SCENES: &[Scene] = &[
     },
 ];
 
-pub(super) fn decode<T: serde::de::DeserializeOwned>(value: Value) -> Result<T, String> {
-    serde_json::from_value(value).map_err(|e| e.to_string())
+pub(super) fn decode<T: serde::de::DeserializeOwned>(value: Value) -> Result<T, SceneError> {
+    serde_json::from_value(value).map_err(SceneError::from)
 }
 
 fn folder(id: &str, parent: Option<&str>, name: &str) -> Value {
@@ -120,11 +120,11 @@ fn drive_with(
     o: &Observed,
     listed: DriveListing,
     folders: Vec<DriveFolder>,
-) -> Result<LiveApp, String> {
+) -> Result<LiveApp, SceneError> {
     let mut app = signed_in(o)?;
     work::open_destination(&mut app, DestinationView::Drive);
     if !drive::is_open(&app) {
-        return Err(format!("the instance does not admit {}", drive::ID));
+        return Err(SceneError::NotAdmitted(drive::ID));
     }
     let generation = app.drive.browse.generation;
     app.on(Event::Drive(DriveEvent::Folders(Ok(folders))));
@@ -135,7 +135,7 @@ fn drive_with(
     Ok(app)
 }
 
-fn tree(o: &Observed) -> Result<LiveApp, String> {
+fn tree(o: &Observed) -> Result<LiveApp, SceneError> {
     let folders = vec![
         folder(FOLDER, None, "Harness walk"),
         folder(NESTED, Some(FOLDER), "Plans"),
@@ -149,15 +149,15 @@ fn tree(o: &Observed) -> Result<LiveApp, String> {
     drive_with(o, listed, held)
 }
 
-fn drive_empty(o: &Observed) -> Result<LiveApp, String> {
+fn drive_empty(o: &Observed) -> Result<LiveApp, SceneError> {
     drive_with(o, DriveListing::default(), Vec::new()).map(settled)
 }
 
-fn drive_tree(o: &Observed) -> Result<LiveApp, String> {
+fn drive_tree(o: &Observed) -> Result<LiveApp, SceneError> {
     tree(o).map(settled)
 }
 
-fn drive_document(o: &Observed) -> Result<LiveApp, String> {
+fn drive_document(o: &Observed) -> Result<LiveApp, SceneError> {
     let mut app = tree(o)?;
     drive::intent(
         &mut app,
@@ -168,7 +168,7 @@ fn drive_document(o: &Observed) -> Result<LiveApp, String> {
         .open
         .as_ref()
         .map(|open| open.id.clone())
-        .ok_or_else(|| "the document did not open".to_owned())?;
+        .ok_or(SceneError::Unmet("the document did not open"))?;
     let text = PreviewText {
         markdown: PLAN.to_owned(),
         ..PreviewText::default()
@@ -186,7 +186,7 @@ fn drive_document(o: &Observed) -> Result<LiveApp, String> {
     Ok(settled(app))
 }
 
-fn proposal() -> Result<BrainProposal, String> {
+fn proposal() -> Result<BrainProposal, SceneError> {
     decode(json!({
         "id": PROPOSAL,
         "analysis": "coverage",
@@ -200,10 +200,10 @@ fn proposal() -> Result<BrainProposal, String> {
     }))
 }
 
-fn queued(o: &Observed) -> Result<LiveApp, String> {
+fn queued(o: &Observed) -> Result<LiveApp, SceneError> {
     let mut app = signed_in(o)?;
     if !brain::admitted(&app) {
-        return Err(format!("the instance does not admit {}", brain::ID));
+        return Err(SceneError::NotAdmitted(brain::ID));
     }
     let feed = BrainFeed {
         status: BrainStatus::Enabled,
@@ -215,31 +215,31 @@ fn queued(o: &Observed) -> Result<LiveApp, String> {
     Ok(app)
 }
 
-fn brain_proposals(o: &Observed) -> Result<LiveApp, String> {
+fn brain_proposals(o: &Observed) -> Result<LiveApp, SceneError> {
     queued(o).map(settled)
 }
 
 // Why: Accept pressed on the card and the instance's yes, so the card
 // draws its outcome.
-fn brain_accepted(o: &Observed) -> Result<LiveApp, String> {
+fn brain_accepted(o: &Observed) -> Result<LiveApp, SceneError> {
     let mut app = queued(o)?;
     let card = RowRef(PROPOSAL.to_owned());
     brain::intent(&mut app, BrainIntent::Accept(card.clone()));
     let id = app
         .brain
         .proposal_id(&card)
-        .ok_or_else(|| "the proposal is not in the queue".to_owned())?;
+        .ok_or(SceneError::Unmet("the proposal is not in the queue"))?;
     app.on(Event::Brain(BrainEvent::Decided { id, result: Ok(()) }));
     Ok(settled(app))
 }
 
 // Why: the pane toggled open with nothing chosen: the empty state and its
 // destination actions.
-fn pane_empty(o: &Observed) -> Result<LiveApp, String> {
+fn pane_empty(o: &Observed) -> Result<LiveApp, SceneError> {
     let mut app = signed_in(o)?;
     work::work(&mut app, WorkIntent::TogglePane);
     if !app.work.side.open || app.work.pane.current().is_some() {
-        return Err("the pane did not open empty".to_owned());
+        return Err(SceneError::Unmet("the pane did not open empty"));
     }
     Ok(settled(app))
 }

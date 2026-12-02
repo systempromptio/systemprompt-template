@@ -164,8 +164,9 @@ pub(crate) async fn generate_report(
         lease,
     } = job;
     let outcome = match ai {
-        None => Err(AdminError::internal(
-            "no AI provider is configured on this instance, so a report cannot be written",
+        None => Err(AdminError::Unavailable(
+            "no AI provider is configured on this instance, so a report cannot be written"
+                .to_owned(),
         )),
         Some(ai) => match ReportModel::configured(&env) {
             Err(error) => Err(error),
@@ -179,10 +180,15 @@ pub(crate) async fn generate_report(
         },
     };
     if let Err(error) = outcome {
-        tracing::warn!(report_id = %row.id, %error, "analysis report failed");
+        let first: &dyn std::error::Error = &error;
+        let reason = std::iter::successors(Some(first), |e| e.source())
+            .map(ToString::to_string)
+            .collect::<Vec<_>>()
+            .join(": ");
+        tracing::warn!(report_id = %row.id, %reason, "analysis report failed");
         if let Err(write) = repos
             .analysis
-            .fail_report(&row.id, &lease, &error.to_string())
+            .fail_report(&row.id, &lease, &reason)
             .await
         {
             tracing::error!(report_id = %row.id, %write, "analysis report failure could not be recorded");

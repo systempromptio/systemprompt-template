@@ -1,0 +1,114 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        SELECT\n            COUNT(*)::bigint                                   AS \"request_count!\",\n            COUNT(DISTINCT cr.trace_id)::bigint                AS \"trace_count!\",\n            COUNT(*) FILTER (WHERE cr.status = 'failed')::bigint AS \"error_count!\",\n            COALESCE(SUM(cr.input_tokens), 0)::bigint          AS \"total_input_tokens!\",\n            COALESCE(SUM(cr.output_tokens), 0)::bigint         AS \"total_output_tokens!\",\n            COALESCE(SUM(cr.cost_microdollars), 0)::bigint     AS \"total_cost_microdollars!\",\n            MIN(cr.created_at)                                 AS \"first_request_at?\",\n            MAX(cr.created_at)                                 AS \"last_request_at?\",\n            (ARRAY_AGG(cr.model ORDER BY cr.created_at DESC)\n                FILTER (WHERE cr.effective_kind = 'turn' AND cr.model IS NOT NULL))[1]\n                                                               AS \"model?\",\n            COUNT(*) FILTER (WHERE cr.effective_kind = 'turn')::bigint  AS \"turn_count!\",\n            COUNT(*) FILTER (WHERE cr.effective_kind <> 'turn')::bigint AS \"side_call_count!\",\n            COALESCE(SUM(cr.cost_microdollars) FILTER (WHERE cr.effective_kind <> 'turn'), 0)::bigint\n                                                               AS \"side_call_cost_microdollars!\",\n            COALESCE(ARRAY_AGG(cr.id) FILTER (WHERE cr.effective_kind = 'turn'),\n                     ARRAY[]::text[])                          AS \"turn_ids!: Vec<String>\",\n            COALESCE(ARRAY_AGG(DISTINCT cr.model) FILTER (WHERE cr.model IS NOT NULL),\n                     ARRAY[]::text[])                          AS \"models!: Vec<String>\"\n        FROM conversation_requests cr\n        WHERE cr.context_id = $1\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "request_count!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "trace_count!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "error_count!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 3,
+        "name": "total_input_tokens!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 4,
+        "name": "total_output_tokens!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 5,
+        "name": "total_cost_microdollars!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 6,
+        "name": "first_request_at?",
+        "type_info": "Timestamptz",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 7,
+        "name": "last_request_at?",
+        "type_info": "Timestamptz",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 8,
+        "name": "model?",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 9,
+        "name": "turn_count!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 10,
+        "name": "side_call_count!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 11,
+        "name": "side_call_cost_microdollars!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 12,
+        "name": "turn_ids!: Vec<String>",
+        "type_info": "TextArray",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 13,
+        "name": "models!: Vec<String>",
+        "type_info": "TextArray",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text"
+      ]
+    },
+    "nullable": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "91517f53a51b6f291f4af6f54af8241801322c1851629763c13ce25903ad1696"
+}

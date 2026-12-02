@@ -51,9 +51,7 @@ pub(crate) async fn projects_page(
     State(repos): State<Arc<AdminRepositories>>,
     Query(query): Query<list::ListQuery>,
 ) -> AdminHtmlResult<Response> {
-    if !user_ctx.is_console {
-        return Err(AdminError::Forbidden("Admin access required.".to_owned()).into());
-    }
+    user_ctx.require_console()?;
 
     let data = list::page_data(&repos, &query, user_ctx.is_admin).await;
     Ok(super::render_typed_page(
@@ -73,9 +71,7 @@ pub(crate) async fn project_detail_page(
     Path(project_id): Path<ProjectId>,
     Query(query): Query<ProjectTabQuery>,
 ) -> AdminHtmlResult<Response> {
-    if !user_ctx.is_console {
-        return Err(AdminError::Forbidden("Admin access required.".to_owned()).into());
-    }
+    user_ctx.require_console()?;
 
     let Some(project) = repos.projects.find_project(&project_id).await? else {
         return Err(AdminError::NotFound("No such project.".to_owned()).into());
@@ -120,9 +116,7 @@ pub(crate) async fn project_report_page(
     Path(project_id): Path<ProjectId>,
     Query(query): Query<ProjectReportQuery>,
 ) -> AdminHtmlResult<Response> {
-    if !shell.user.is_console {
-        return Err(AdminError::Forbidden("Admin access required.".to_owned()).into());
-    }
+    shell.user.require_console()?;
 
     let Some(project) = repos.projects.find_project(&project_id).await? else {
         return Err(AdminError::NotFound("No such project.".to_owned()).into());

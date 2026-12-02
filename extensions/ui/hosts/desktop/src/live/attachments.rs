@@ -19,6 +19,7 @@ use systemprompt_ui_views::composer::{
     AttachmentDetail, AttachmentKind, ComposerExtras, Refusal, attachment_name, attachment_size,
 };
 
+use super::error::LiveError;
 use super::offers::project_files;
 use super::runner::{ServiceLink, settle};
 use super::{Effect, Event, LiveApp};
@@ -48,10 +49,10 @@ pub struct CheckedFile {
 #[derive(Debug, Clone)]
 pub enum ComposerEvent {
     // Why: the dialog's answer, or a pasted image saved as a file.
-    Chosen(Result<Option<Vec<PathBuf>>, String>),
+    Chosen(Result<Option<Vec<PathBuf>>, LiveError>),
     Checked(Vec<Result<CheckedFile, Refusal>>),
-    Commands(Result<Vec<CommandInfo>, String>),
-    Files(Result<Vec<PathBuf>, String>),
+    Commands(Result<Vec<CommandInfo>, LiveError>),
+    Files(Result<Vec<PathBuf>, LiveError>),
 }
 
 // Why: the engine's own limit on a file it is handed whole.
@@ -85,7 +86,10 @@ pub fn check_attachment(path: PathBuf) -> Result<CheckedFile, Refusal> {
         name: file_name_of(&path),
         cause,
     };
-    let meta = std::fs::metadata(&path).map_err(|e| refuse(e.to_string()))?;
+    let meta = match std::fs::metadata(&path) {
+        Ok(meta) => meta,
+        Err(unreadable) => return Err(refuse(unreadable.to_string())),
+    };
     if !meta.is_file() {
         return Err(refuse(NOT_A_FILE.to_owned()));
     }
@@ -102,19 +106,16 @@ pub fn check_attachment(path: PathBuf) -> Result<CheckedFile, Refusal> {
     Ok(CheckedFile { path, detail })
 }
 
-fn save_pasted(dir: &Path, png: &[u8]) -> Result<Option<Vec<PathBuf>>, String> {
+fn save_pasted(dir: &Path, png: &[u8]) -> Result<Option<Vec<PathBuf>>, LiveError> {
     let path = dir.join(format!("{PASTED}-{}.png", uuid::Uuid::new_v4().simple()));
-    std::fs::write(&path, png).map_err(|e| e.to_string())?;
+    std::fs::write(&path, png)?;
     Ok(Some(vec![path]))
 }
 
 async fn off_thread<T: Send + 'static>(
-    job: impl FnOnce() -> Result<T, String> + Send + 'static,
-) -> Result<T, String> {
-    tokio::task::spawn_blocking(job)
-        .await
-        .map_err(|e| e.to_string())
-        .and_then(|r| r)
+    job: impl FnOnce() -> Result<T, LiveError> + Send + 'static,
+) -> Result<T, LiveError> {
+    tokio::task::spawn_blocking(job).await?
 }
 
 fn answer_with(
@@ -136,7 +137,7 @@ pub fn run(link: &'static ServiceLink, effect: ComposerEffect) {
                 ..FileDialogOptions::default()
             };
             tx.open_files(options, |app: &mut LiveApp, result, _: &mut Tx| {
-                let chosen = result.map_err(|e| e.to_string());
+                let chosen = result.map_err(LiveError::from);
                 app.on(Event::Composer(ComposerEvent::Chosen(chosen)));
                 settle(app);
             });
@@ -161,12 +162,12 @@ pub fn run(link: &'static ServiceLink, effect: ComposerEffect) {
             ComposerEvent::Checked(read.unwrap_or_else(|cause| {
                 vec![Err(Refusal {
                     name: DIALOG.to_owned(),
-                    cause,
+                    cause: cause.to_string(),
                 })]
             }))
         }),
         ComposerEffect::Commands(dir) => answer_with(link, async move {
-            ComposerEvent::Commands(s.engine.commands(&dir).await.map_err(|e| e.to_string()))
+            ComposerEvent::Commands(s.engine.commands(&dir).await.map_err(LiveError::from))
         }),
         ComposerEffect::Files(dir) => answer_with(link, async move {
             ComposerEvent::Files(off_thread(move || project_files(&dir)).await)
@@ -214,7 +215,7 @@ impl LiveApp {
             ComposerEvent::Chosen(Ok(None)) => {},
             ComposerEvent::Chosen(Err(cause)) => self.refuse(Refusal {
                 name: DIALOG.to_owned(),
-                cause,
+                cause: cause.to_string(),
             }),
             ComposerEvent::Checked(files) => {
                 for file in files {

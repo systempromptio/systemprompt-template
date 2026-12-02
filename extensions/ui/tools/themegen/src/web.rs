@@ -8,7 +8,6 @@ use systemprompt_theme::CssRow;
 
 use crate::placement::Placement;
 
-/// The theme a generated file was made from.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct Stamp {
     pub theme: String,

@@ -111,27 +111,23 @@ fn choice<S: 'static>(
         .focus_ring(s.xxs, s.none, k.c.border_focus)
 }
 
-#[expect(
-    clippy::needless_pass_by_value,
-    reason = "a callback signature takes it by value"
-)]
 fn plain(
     t: &Tokens,
-    key: String,
+    key: &str,
     (name, source): (&str, CatalogSource),
     what: &str,
     size: SizeClass,
 ) -> El {
     let s = &t.layout.space;
     row()
-        .key(key.clone())
+        .key(key.to_owned())
         .role("listitem")
         .label(strings::listed(name, source, what))
         .w_full()
         .min_h(touch_height(t, size))
         .px(s.sm)
         .center_y()
-        .child(words(t, &key, (name, source), what, size))
+        .child(words(t, key, (name, source), what, size))
 }
 
 fn group(t: &Tokens, key: &str, title: &str, list: El, _size: SizeClass) -> El {
@@ -175,7 +171,7 @@ fn subagents(t: &Tokens, model: &SettingsModel<'_>, size: SizeClass) -> Option<E
         .map(|a| {
             plain(
                 t,
-                format!("agent-{}", a.id.as_str()),
+                &format!("agent-{}", a.id.as_str()),
                 (&a.name, a.source),
                 about(a),
                 size,
@@ -209,7 +205,7 @@ fn skills(t: &Tokens, model: &SettingsModel<'_>, size: SizeClass) -> El {
             .children(skills.iter().map(|k| {
                 plain(
                     t,
-                    format!("skill-{}", k.id.as_str()),
+                    &format!("skill-{}", k.id.as_str()),
                     (&k.name, k.source),
                     &k.description,
                     size,

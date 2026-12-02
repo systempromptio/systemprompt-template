@@ -1,0 +1,54 @@
+{
+  "story": "mention-field/open",
+  "purpose": "An @ after a space lists the agent first, then the people whose names hold the word.",
+  "nodes": [
+    {
+      "key": "mention",
+      "role": "group",
+      "label": "Message",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    },
+    {
+      "key": "input",
+      "role": "text-input",
+      "label": "Message"
+    },
+    {
+      "key": "mention-list",
+      "role": "list-box",
+      "label": "Mention someone"
+    },
+    {
+      "key": "mention-option-0",
+      "role": "list-box-option",
+      "label": "Agent",
+      "states": {
+        "selected": true
+      }
+    },
+    {
+      "key": "mention-option-1",
+      "role": "list-box-option",
+      "label": "Ada Lovelace"
+    },
+    {
+      "key": "mention-option-2",
+      "role": "list-box-option",
+      "label": "Alan Turing"
+    },
+    {
+      "key": "mention-option-3",
+      "role": "list-box-option",
+      "label": "Grace Hopper"
+    }
+  ],
+  "focus": []
+}

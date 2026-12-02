@@ -75,7 +75,7 @@ pub struct UpdateView {
 #[derive(Debug, Clone, Copy, PartialEq)]
 #[expect(
     variant_size_differences,
-    reason = "the event is moved once into the reducer"
+    reason = "eight bytes against one; boxing a Copy mark would only add a pointer"
 )]
 pub enum StatusMark {
     Dot(Tone),

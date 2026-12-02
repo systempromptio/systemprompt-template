@@ -128,6 +128,8 @@ async fn resolve_route(
 enum RouteDecisionError {
     #[error("route grant lookup failed")]
     Database(#[from] sqlx::Error),
+    #[error("route grant lookup failed")]
+    Repository(#[from] crate::repositories::RepoError),
     #[error("route parent chain failed to load")]
     ParentChain(#[from] AuthzError),
 }
@@ -135,14 +137,14 @@ enum RouteDecisionError {
 async fn load_roles(
     repos: &AdminRepositories,
     user_id: &UserId,
-) -> Result<Vec<String>, sqlx::Error> {
+) -> Result<Vec<String>, crate::repositories::RepoError> {
     let identity = repos
         .users
         .find_identity_envelope(user_id)
         .await?
         .ok_or(sqlx::Error::RowNotFound)?;
     if identity.status != "active" {
-        return Err(sqlx::Error::RowNotFound);
+        return Err(sqlx::Error::RowNotFound.into());
     }
     Ok(identity.roles)
 }

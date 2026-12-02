@@ -149,9 +149,7 @@ pub(crate) async fn skill_page(
     Path(skill): Path<String>,
     Query(query): Query<SkillDetailQuery>,
 ) -> AdminHtmlResult<Response> {
-    if !shell.user.is_console {
-        return Err(AdminError::Forbidden("Console access required".into()).into());
-    }
+    shell.user.require_console()?;
     let skill = parse_skill_key(&skill)?;
     let request = ScopeRequest::from_query(
         &shell.user,

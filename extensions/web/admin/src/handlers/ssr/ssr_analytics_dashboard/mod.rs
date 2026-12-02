@@ -26,7 +26,7 @@ use axum::extract::{Extension, Query, State};
 use axum::response::Response;
 use serde::Deserialize;
 
-use crate::error::{AdminError, AdminHtmlResult};
+use crate::error::AdminHtmlResult;
 use crate::repositories::AdminRepositories;
 use crate::repositories::analytics::site::cost::ContainerAxis;
 use crate::repositories::analytics::site::leaderboards::LeaderboardSort;
@@ -137,9 +137,7 @@ pub(crate) async fn analytics_dashboard_page(
     State(repos): State<Arc<AdminRepositories>>,
     Query(query): Query<AnalyticsDashboardQuery>,
 ) -> AdminHtmlResult<Response> {
-    if !user_ctx.is_console {
-        return Err(AdminError::Forbidden("Admin access required.".to_owned()).into());
-    }
+    user_ctx.require_console()?;
 
     let tab = DashboardTab::from_query(query.tab.as_deref());
     let bucket = SeriesBucket::from_bucket_param(query.bucket.as_deref());

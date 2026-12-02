@@ -7,6 +7,7 @@
 //! not a retained dimension.
 
 use crate::env::AdminEnv;
+use crate::repositories::RepoError;
 
 use std::collections::{HashMap, HashSet};
 use std::path::Path;
@@ -155,7 +156,7 @@ impl AnalysisRepository {
         &self,
         env: &AdminEnv,
         manifests: &[MarketplaceConfigSummary],
-    ) -> Result<MarketplaceAudience, sqlx::Error> {
+    ) -> Result<MarketplaceAudience, RepoError> {
         let members = sqlx::query_as!(
             MembershipRow,
             r#"SELECT id AS "user_id!: UserId", roles AS "roles!: Vec<String>" FROM users WHERE NOT ('anonymous' = ANY(roles)) ORDER BY id"#
@@ -173,6 +174,7 @@ impl AnalysisRepository {
         )];
         let resolved = crate::repositories::UsersRepository {
             pool: self.pool.clone(),
+            core: std::sync::Arc::clone(&self.core),
         }
         .resolve_subject_matrices(env, &subjects, &sections)
         .await?;
@@ -199,7 +201,7 @@ impl AnalysisRepository {
 async fn gather_subjects(
     env: &AdminEnv,
     members: Vec<MembershipRow>,
-) -> Result<Vec<MatrixSubject>, sqlx::Error> {
+) -> Result<Vec<MatrixSubject>, RepoError> {
     let mut subjects = Vec::with_capacity(members.len());
     for chunk in members.chunks(AUDIENCE_CONCURRENCY) {
         let mut set = tokio::task::JoinSet::new();

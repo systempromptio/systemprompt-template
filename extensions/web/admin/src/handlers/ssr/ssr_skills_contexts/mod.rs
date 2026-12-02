@@ -22,7 +22,7 @@ use chrono::{DateTime, Duration, Utc};
 use serde::Deserialize;
 use systemprompt::identifiers::UserId;
 
-use crate::error::{AdminError, AdminHtmlResult};
+use crate::error::AdminHtmlResult;
 use crate::handlers::ssr::format::{format_cost, format_token_total};
 use crate::handlers::ssr::list_view::PageWindow;
 use crate::handlers::ssr::types::BreadcrumbView;
@@ -222,9 +222,7 @@ pub(crate) async fn skills_contexts_page(
     State(repos): State<Arc<AdminRepositories>>,
     Query(params): Query<ContextsListQuery>,
 ) -> AdminHtmlResult<Response> {
-    if !user_ctx.is_console {
-        return Err(AdminError::Forbidden("Admin access required.".to_owned()).into());
-    }
+    user_ctx.require_console()?;
     let request = ScopeRequest::from_query(
         &user_ctx,
         params.group.as_deref(),

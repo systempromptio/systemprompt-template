@@ -9,7 +9,6 @@
 use systemprompt::content::ContentRepository;
 use systemprompt::identifiers::{ContentId, SourceId};
 use systemprompt_web_admin::jobs::ContentAnalyticsAggregationJob;
-use systemprompt_web_admin::repositories::analytics::content_rollup::UpsertMetricsParams;
 
 use crate::fixtures::content_params;
 use template_test_common::TempDb;
@@ -60,77 +59,6 @@ async fn metrics_row_count(db: &TempDb, content_id: &ContentId) -> i64 {
     .fetch_one(&*db.pool)
     .await
     .expect("count the metrics rows")
-}
-
-#[tokio::test]
-async fn upsert_metrics_inserts_the_first_rollup() {
-    let Some(db) = TempDb::create().await else {
-        return;
-    };
-    let content_id = seed_article(&db, "rollup-insert").await;
-
-    systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool)
-        .analytics
-        .upsert_metrics(&UpsertMetricsParams {
-            id: "cpm_first",
-            content_id: content_id.as_str(),
-            total_views: 12,
-            unique_visitors: 7,
-            avg_time_seconds: 42.5,
-            views_7d: 5,
-            views_30d: 11,
-            trend_direction: "up",
-        })
-        .await
-        .expect("insert the first rollup");
-
-    let row = metrics_row(&db, &content_id)
-        .await
-        .expect("the rollup row exists");
-    assert_eq!(row, (12, 5, "up".to_owned()));
-
-    db.cleanup().await;
-}
-
-#[tokio::test]
-async fn upsert_metrics_updates_in_place_on_the_second_run() {
-    let Some(db) = TempDb::create().await else {
-        return;
-    };
-    let content_id = seed_article(&db, "rollup-update").await;
-
-    for (id, total, week, trend) in [("cpm_run_one", 12, 5, "up"), ("cpm_run_two", 30, 2, "down")] {
-        systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool)
-            .analytics
-            .upsert_metrics(&UpsertMetricsParams {
-                id,
-                content_id: content_id.as_str(),
-                total_views: total,
-                unique_visitors: 7,
-                avg_time_seconds: 42.5,
-                views_7d: week,
-                views_30d: 11,
-                trend_direction: trend,
-            })
-            .await
-            .expect("upsert the rollup");
-    }
-
-    assert_eq!(
-        metrics_row_count(&db, &content_id).await,
-        1,
-        "content_id is unique, so the second run updates rather than inserting"
-    );
-    let row = metrics_row(&db, &content_id)
-        .await
-        .expect("the rollup row exists");
-    assert_eq!(
-        row,
-        (30, 2, "down".to_owned()),
-        "the second run's values win"
-    );
-
-    db.cleanup().await;
 }
 
 #[tokio::test]

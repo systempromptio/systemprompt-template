@@ -4,42 +4,55 @@
 //! aggregation job materialises, and computed live for any other range.
 
 
-use crate::repositories::DashboardRepository;
+use std::collections::{BTreeMap, HashMap};
+
+use chrono::{DateTime, Duration, DurationRound, Utc};
+use systemprompt::analytics::repository::{EngagementFilter, SessionDimension};
+use systemprompt::content::repository::PerformanceWindow;
+use systemprompt::models::analytics::TimeBucket;
+
+use crate::repositories::{DashboardRepository, RepoError};
 use crate::types::{
     ContentPerformanceRow, RealtimePulse, TRAFFIC_RANGE_30D, TRAFFIC_RANGE_YESTERDAY,
     TrafficCountryBucket, TrafficTopPage,
 };
 
+fn today_start(now: DateTime<Utc>) -> DateTime<Utc> {
+    now.duration_trunc(Duration::days(1)).unwrap_or(now)
+}
+
+const fn engagement(since: DateTime<Utc>, until: DateTime<Utc>) -> EngagementFilter {
+    EngagementFilter {
+        since,
+        until,
+        page_urls: None,
+    }
+}
+
 impl DashboardRepository {
-    pub async fn get_realtime_pulse(&self) -> Result<RealtimePulse, sqlx::Error> {
-        let sessions_this_hour: i64 = sqlx::query_scalar!(
-            r#"SELECT COUNT(*)::BIGINT AS "count!"
-        FROM user_sessions
-        WHERE started_at >= date_trunc('hour', NOW())
-          AND NOT is_bot AND NOT is_scanner
-          AND NOT COALESCE(is_behavioral_bot, false)
-          AND request_count > 0"#
-        )
-        .fetch_one(&self.pool)
-        .await?;
-
-        let page_views_this_hour: i64 = sqlx::query_scalar!(
-            r#"SELECT COUNT(*)::BIGINT AS "count!"
-        FROM engagement_events
-        WHERE created_at >= date_trunc('hour', NOW())
-          AND time_on_page_ms > 0"#
-        )
-        .fetch_one(&self.pool)
-        .await?;
-
-        let unique_visitors_today: i64 = sqlx::query_scalar!(
-            r#"SELECT COUNT(DISTINCT session_id)::BIGINT AS "count!"
-        FROM engagement_events
-        WHERE created_at >= CURRENT_DATE"#
-        )
-        .fetch_one(&self.pool)
-        .await?;
-
+    pub async fn get_realtime_pulse(&self) -> Result<RealtimePulse, RepoError> {
+        let now = Utc::now();
+        let hour = now.duration_trunc(Duration::hours(1)).unwrap_or(now);
+        let sessions_this_hour = self
+            .core
+            .overview
+            .session_aggregate(hour, now, None, 1)
+            .await?
+            .into_iter()
+            .map(|c| c.sessions)
+            .sum();
+        let page_views_this_hour = self
+            .core
+            .engagement
+            .totals(&engagement(hour, now))
+            .await?
+            .page_views;
+        let unique_visitors_today = self
+            .core
+            .engagement
+            .totals(&engagement(today_start(now), now))
+            .await?
+            .sessions;
         Ok(RealtimePulse {
             sessions_this_hour,
             page_views_this_hour,
@@ -47,66 +60,78 @@ impl DashboardRepository {
         })
     }
 
-    pub async fn list_top_pages_today(&self) -> Result<Vec<TrafficTopPage>, sqlx::Error> {
-        sqlx::query_as!(
-        TrafficTopPage,
-        r#"SELECT
-            page_url,
-            COUNT(*)::BIGINT AS "events!",
-            COUNT(DISTINCT session_id)::BIGINT AS "sessions!",
-            COALESCE(AVG(LEAST(NULLIF(time_on_page_ms, 0), 600000)), 0)::DOUBLE PRECISION AS "avg_time_ms!"
-        FROM engagement_events
-        WHERE created_at >= CURRENT_DATE
-          AND time_on_page_ms > 0
-        GROUP BY page_url
-        ORDER BY 2 DESC
-        LIMIT 3"#,
-    )
-    .fetch_all(&self.pool)
-    .await
+    pub async fn list_top_pages_today(&self) -> Result<Vec<TrafficTopPage>, RepoError> {
+        let now = Utc::now();
+        Ok(self
+            .core
+            .engagement
+            .pages(&engagement(today_start(now), now), 3)
+            .await?
+            .into_iter()
+            .map(|p| TrafficTopPage {
+                page_url: p.page_url,
+                events: p.page_views,
+                sessions: p.sessions,
+                avg_time_ms: p.avg_time_ms,
+            })
+            .collect())
     }
 
     pub async fn list_traffic_country_timeseries(
         &self,
-        interval: &str,
-        bucket_size: &str,
-    ) -> Result<Vec<TrafficCountryBucket>, sqlx::Error> {
-        sqlx::query_as!(
-        TrafficCountryBucket,
-        r#"WITH top_countries AS (
-            SELECT COALESCE(NULLIF(country, ''), 'Unknown') AS c
-            FROM user_sessions
-            WHERE started_at >= NOW() - $1::text::interval
-              AND NOT is_bot AND NOT is_scanner
-              AND NOT COALESCE(is_behavioral_bot, false)
-              AND request_count > 0
-            GROUP BY 1
-            ORDER BY COUNT(*) DESC
-            LIMIT 10
-        )
-        SELECT
-            date_trunc($2, s.started_at) AS "bucket!",
-            CASE WHEN tc.c IS NOT NULL THEN COALESCE(NULLIF(s.country, ''), 'Unknown') ELSE 'Other' END AS "country!",
-            COUNT(*)::BIGINT AS "sessions!"
-        FROM user_sessions s
-        LEFT JOIN top_countries tc ON COALESCE(NULLIF(s.country, ''), 'Unknown') = tc.c
-        WHERE s.started_at >= NOW() - $1::text::interval
-          AND NOT s.is_bot AND NOT s.is_scanner
-          AND NOT COALESCE(s.is_behavioral_bot, false)
-          AND s.request_count > 0
-        GROUP BY 1, 2
-        ORDER BY 1, 3 DESC"#,
-        interval,
-        bucket_size,
-    )
-    .fetch_all(&self.pool)
-    .await
+        since: DateTime<Utc>,
+        bucket: TimeBucket,
+    ) -> Result<Vec<TrafficCountryBucket>, RepoError> {
+        let now = Utc::now();
+        let country = |key: String| {
+            if key.is_empty() {
+                "Unknown".to_owned()
+            } else {
+                key
+            }
+        };
+        let mut ranked = self
+            .core
+            .overview
+            .session_aggregate(since, now, Some(SessionDimension::Country), 100_000)
+            .await?;
+        ranked.sort_by_key(|r| std::cmp::Reverse(r.sessions));
+        let top: Vec<String> = ranked
+            .into_iter()
+            .take(10)
+            .map(|c| country(c.key))
+            .collect();
+        let mut folded: BTreeMap<(DateTime<Utc>, String), i64> = BTreeMap::new();
+        for point in self
+            .core
+            .overview
+            .session_series(since, now, bucket, Some(SessionDimension::Country))
+            .await?
+        {
+            let name = country(point.key);
+            let name = if top.contains(&name) {
+                name
+            } else {
+                "Other".to_owned()
+            };
+            *folded.entry((point.bucket_start, name)).or_default() += point.sessions;
+        }
+        let mut rows: Vec<TrafficCountryBucket> = folded
+            .into_iter()
+            .map(|((bucket, country), sessions)| TrafficCountryBucket {
+                bucket,
+                country,
+                sessions,
+            })
+            .collect();
+        rows.sort_by(|a, b| a.bucket.cmp(&b.bucket).then(b.sessions.cmp(&a.sessions)));
+        Ok(rows)
     }
 
     pub async fn list_content_performance(
         &self,
         content_range: &str,
-    ) -> Result<Vec<ContentPerformanceRow>, sqlx::Error> {
+    ) -> Result<Vec<ContentPerformanceRow>, RepoError> {
         match content_range {
             "7d" | "30d" => {
                 self.list_content_performance_precomputed(content_range)
@@ -119,32 +144,24 @@ impl DashboardRepository {
     async fn list_content_performance_precomputed(
         &self,
         content_range: &str,
-    ) -> Result<Vec<ContentPerformanceRow>, sqlx::Error> {
-        let use_30d = content_range == TRAFFIC_RANGE_30D;
-        let rows = sqlx::query_as!(
-        ContentPerfPrecomputed,
-        r#"SELECT
-            COALESCE(mc.title, cpm.content_id) AS "title!",
-            CASE WHEN $1 THEN cpm.views_last_30_days::BIGINT ELSE cpm.views_last_7_days::BIGINT END AS "views!",
-            cpm.trend_direction AS "trend?",
-            cpm.avg_time_on_page_seconds AS "avg_time_seconds!"
-        FROM content_performance_metrics cpm
-        JOIN markdown_content mc ON mc.id = cpm.content_id
-        WHERE CASE WHEN $1 THEN cpm.views_last_30_days > 0 ELSE cpm.views_last_7_days > 0 END
-        ORDER BY CASE WHEN $1 THEN cpm.views_last_30_days ELSE cpm.views_last_7_days END DESC
-        LIMIT 10"#,
-        use_30d,
-    )
-    .fetch_all(&self.pool)
-    .await?;
-
-        Ok(rows
+    ) -> Result<Vec<ContentPerformanceRow>, RepoError> {
+        let window = if content_range == TRAFFIC_RANGE_30D {
+            PerformanceWindow::Last30Days
+        } else {
+            PerformanceWindow::Last7Days
+        };
+        Ok(self
+            .core
+            .content
+            .list_top_performance(window, 10)
+            .await?
             .into_iter()
-            .map(|r| ContentPerformanceRow {
-                title: r.title,
-                views: r.views,
-                trend: r.trend,
-                avg_time_seconds: r.avg_time_seconds,
+            .filter(|p| p.views > 0)
+            .map(|p| ContentPerformanceRow {
+                title: p.title,
+                views: p.views,
+                trend: p.trend_direction,
+                avg_time_seconds: p.avg_time_on_page_seconds,
             })
             .collect())
     }
@@ -152,61 +169,51 @@ impl DashboardRepository {
     async fn list_content_performance_live(
         &self,
         content_range: &str,
-    ) -> Result<Vec<ContentPerformanceRow>, sqlx::Error> {
-        let interval = match content_range {
-            "1h" => "1 hour",
-            "yesterday" => "48 hours",
-            _ => "24 hours",
+    ) -> Result<Vec<ContentPerformanceRow>, RepoError> {
+        let now = Utc::now();
+        let (since, until) = if content_range == TRAFFIC_RANGE_YESTERDAY {
+            let today = today_start(now);
+            (today - Duration::days(1), today)
+        } else if content_range == "1h" {
+            (now - Duration::hours(1), now)
+        } else {
+            (now - Duration::hours(24), now)
         };
-        let is_yesterday = content_range == TRAFFIC_RANGE_YESTERDAY;
-
-        let rows = sqlx::query_as!(
-        ContentPerfLive,
-        r#"SELECT
-            COALESCE(mc.title, ee.page_url) AS "title!",
-            COUNT(*)::BIGINT AS "views!",
-            COALESCE(AVG(LEAST(NULLIF(ee.time_on_page_ms, 0), 600000)) / 1000.0, 0)::FLOAT8 AS "avg_time_seconds!"
-        FROM engagement_events ee
-        LEFT JOIN markdown_content mc ON ee.page_url = '/' || mc.source_id || '/' || mc.slug
-        WHERE ee.time_on_page_ms > 0
-          AND CASE
-            WHEN $2 THEN ee.created_at >= (CURRENT_DATE - INTERVAL '1 day') AND ee.created_at < CURRENT_DATE
-            ELSE ee.created_at >= NOW() - $1::text::interval
-        END
-        GROUP BY COALESCE(mc.title, ee.page_url)
-        HAVING COUNT(*) > 0
-        ORDER BY COUNT(*) DESC
-        LIMIT 10"#,
-        interval,
-        is_yesterday,
-    )
-    .fetch_all(&self.pool)
-    .await?;
-
-        Ok(rows
+        let titles: HashMap<String, String> = self
+            .core
+            .content
+            .list_all(i64::MAX, 0)
+            .await?
             .into_iter()
-            .map(|r| ContentPerformanceRow {
-                title: r.title,
-                views: r.views,
+            .map(|c| (format!("/{}/{}", c.source_id, c.slug), c.title))
+            .collect();
+        let mut by_title: HashMap<String, (i64, f64)> = HashMap::new();
+        for page in self
+            .core
+            .engagement
+            .pages(&engagement(since, until), i64::MAX)
+            .await?
+        {
+            let title = titles.get(&page.page_url).cloned().unwrap_or(page.page_url);
+            let entry = by_title.entry(title).or_default();
+            entry.0 += page.page_views;
+            entry.1 = page.avg_time_ms.mul_add(page.page_views as f64, entry.1);
+        }
+        let mut rows: Vec<ContentPerformanceRow> = by_title
+            .into_iter()
+            .map(|(title, (views, weighted_ms))| ContentPerformanceRow {
+                title,
+                views,
                 trend: None,
-                avg_time_seconds: r.avg_time_seconds,
+                avg_time_seconds: if views > 0 {
+                    weighted_ms / views as f64 / 1000.0
+                } else {
+                    0.0
+                },
             })
-            .collect())
+            .collect();
+        rows.sort_by_key(|r| std::cmp::Reverse(r.views));
+        rows.truncate(10);
+        Ok(rows)
     }
-}
-
-
-#[derive(Debug, sqlx::FromRow)]
-struct ContentPerfPrecomputed {
-    title: String,
-    views: i64,
-    trend: Option<String>,
-    avg_time_seconds: f64,
-}
-
-#[derive(Debug, sqlx::FromRow)]
-struct ContentPerfLive {
-    title: String,
-    views: i64,
-    avg_time_seconds: f64,
 }

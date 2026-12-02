@@ -63,7 +63,7 @@ The file is the declaration; the table the gateway enforces is `ai_gateway_polic
 ## Self-service reporting
 
 - **CLI** — cost reports accept `--since` / `--until` and export CSV. Start from `systemprompt analytics costs summary`; `analytics costs breakdown --by user|model|provider|agent` slices the same window, and `systemprompt analytics --help` lists the rest.
-- **Web** — the admin UI exposes CSV exports for the Cost tab (`/admin/analytics/cost.csv`) and the request log (`/admin/requests.csv`), narrowed to the scope you select.
+- **Web** — every table in the admin UI exports through its Export dialog, served from `GET /admin/export/{dataset}?format=csv`. The Cost tab is `analytics-cost-containers` (`analytics-cost-providers` for the provider view) and the request log is `requests`, narrowed to the scope you select.
 
 ## Provider and model cost comparison
 

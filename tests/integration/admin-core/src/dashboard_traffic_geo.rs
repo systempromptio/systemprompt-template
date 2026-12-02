@@ -18,7 +18,10 @@ async fn list_traffic_country_timeseries_is_empty_with_no_sessions() {
 
     let buckets = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool)
         .dashboard
-        .list_traffic_country_timeseries("24 hours", "hour")
+        .list_traffic_country_timeseries(
+            chrono::Utc::now() - chrono::Duration::hours(24),
+            systemprompt::models::analytics::TimeBucket::Hour,
+        )
         .await
         .expect("country timeseries");
 
@@ -42,7 +45,10 @@ async fn list_traffic_country_timeseries_labels_a_blank_country_unknown() {
 
     let buckets = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool)
         .dashboard
-        .list_traffic_country_timeseries("24 hours", "hour")
+        .list_traffic_country_timeseries(
+            chrono::Utc::now() - chrono::Duration::hours(24),
+            systemprompt::models::analytics::TimeBucket::Hour,
+        )
         .await
         .expect("country timeseries");
 
@@ -82,7 +88,10 @@ async fn list_traffic_country_timeseries_folds_everything_past_the_top_ten_into_
 
     let buckets = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool)
         .dashboard
-        .list_traffic_country_timeseries("24 hours", "hour")
+        .list_traffic_country_timeseries(
+            chrono::Utc::now() - chrono::Duration::hours(24),
+            systemprompt::models::analytics::TimeBucket::Hour,
+        )
         .await
         .expect("country timeseries");
 

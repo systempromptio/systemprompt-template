@@ -6,9 +6,9 @@
 //! detail.
 
 
-use crate::repositories::OverviewRepository;
 #[cfg(feature = "gateway")]
 pub use crate::repositories::analytics::site::anomalies::UsageAnomalyRow;
+use crate::repositories::{OverviewRepository, RepoError};
 
 // Why: `usage_anomalies` has no resolved flag — the detector writes a row per
 // metric per hourly window and nothing closes it — so "open" is a recency rule
@@ -20,15 +20,9 @@ impl OverviewRepository {
     // Why: expired holds are excluded. The call one was holding has already
     // failed, so counting it would send an admin to approve something that can no
     // longer run.
-    pub async fn count_pending_approvals(&self) -> Result<i64, sqlx::Error> {
-        let count = sqlx::query_scalar!(
-            r#"SELECT COUNT(*) AS "count!"
-           FROM approval_requests
-           WHERE status = 'pending' AND expires_at > NOW()"#
-        )
-        .fetch_one(&self.pool)
-        .await?;
-        Ok(count)
+    pub async fn count_pending_approvals(&self) -> Result<i64, RepoError> {
+        let pending = self.core.approvals.list_pending(i64::MAX).await?;
+        Ok(i64::try_from(pending.len()).unwrap_or(i64::MAX))
     }
 
     #[cfg(feature = "gateway")]

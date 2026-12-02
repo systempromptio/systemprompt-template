@@ -11,7 +11,7 @@ pub(crate) mod secret_service;
 
 pub mod connector_oauth;
 
-pub(crate) mod connector_accounts;
+pub mod connector_accounts;
 #[cfg(feature = "mcp")]
 pub(crate) mod connector_probe;
-pub(crate) mod connector_readiness;
+pub mod connector_readiness;

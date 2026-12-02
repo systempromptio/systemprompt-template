@@ -1,0 +1,56 @@
+{
+  "story": "drawer-tabs/compact",
+  "purpose": "At Compact the drawer is a full page over the document.",
+  "nodes": [
+    {
+      "key": "drawer-drawer",
+      "role": "dialog",
+      "label": "Document details",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    },
+    {
+      "key": "drawer-tabs",
+      "role": "tab-list",
+      "label": "Document detail views"
+    },
+    {
+      "key": "segment0",
+      "role": "tab",
+      "label": "Info"
+    },
+    {
+      "key": "segment1",
+      "role": "tab",
+      "label": "Comments"
+    },
+    {
+      "key": "segment2",
+      "role": "tab",
+      "label": "Versions",
+      "states": {
+        "selected": true
+      }
+    },
+    {
+      "key": "segment3",
+      "role": "tab",
+      "label": "Proposals"
+    },
+    {
+      "key": "segment4",
+      "role": "tab",
+      "label": "Linked chats"
+    }
+  ],
+  "focus": [
+    "segment2"
+  ]
+}

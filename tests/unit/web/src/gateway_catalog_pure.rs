@@ -12,6 +12,7 @@
 //! `registered_routes` has to turn that into "enforce nothing" instead.
 
 use axum::http::StatusCode;
+use axum::response::IntoResponse;
 use systemprompt::governance::authz::{AuthzError, EntityKind};
 use systemprompt_web_admin::error::AdminError;
 use systemprompt_web_admin::repositories::config::gateway::registered_routes;
@@ -60,9 +61,14 @@ fn an_unregistered_id_answers_400_not_500() {
         .require(EntityKind::GatewayRoute, "route-typo")
         .expect_err("refused");
 
-    assert_eq!(AdminError::from(err).status(), StatusCode::BAD_REQUEST);
     assert_eq!(
-        AdminError::from(AuthzError::Validation("bad id".to_owned())).status(),
+        AdminError::from(err).into_response().status(),
+        StatusCode::BAD_REQUEST
+    );
+    assert_eq!(
+        AdminError::from(AuthzError::Validation("bad id".to_owned()))
+            .into_response()
+            .status(),
         StatusCode::BAD_REQUEST
     );
 }

@@ -146,13 +146,11 @@ pub fn focused<S: 'static>(rt: &Runtime<S>) -> Option<String> {
 // Why: the accent fill of every embedded brand and the installed theme in
 // both schemes, so the one_primary rule finds an accent-filled element
 // whichever brand drew it.
-#[expect(clippy::needless_collect, reason = "the collected list is read twice")]
 fn accents() -> Vec<Color> {
-    let mut themes: Vec<&'static UiTheme> =
-        Embedded::ALL.into_iter().map(UiTheme::embedded).collect();
-    themes.push(current());
-    themes
+    Embedded::ALL
         .into_iter()
+        .map(UiTheme::embedded)
+        .chain([current()])
         .flat_map(|t| [false, true].map(|dark| t.tokens(dark).kit.c.bg_accent))
         .collect()
 }

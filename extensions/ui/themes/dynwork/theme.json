@@ -1,0 +1,3531 @@
+{
+  "$schema": "../theme.schema.json",
+  "schema": 1,
+  "id": "dynwork",
+  "name": "DynWork",
+  "ramps": {},
+  "schemes": {
+    "light": {
+      "surface": {
+        "app": {
+          "oklch": [
+            0.9461,
+            0,
+            0
+          ]
+        },
+        "panel": {
+          "oklch": [
+            1.0,
+            0,
+            0
+          ]
+        },
+        "raised": {
+          "oklch": [
+            1.0,
+            0,
+            0
+          ]
+        },
+        "sunken": {
+          "oklch": [
+            0.9461,
+            0,
+            0
+          ]
+        },
+        "hover": {
+          "oklch": [
+            0.1875,
+            0.1102,
+            269.0171
+          ],
+          "alpha": 0.06
+        },
+        "active": {
+          "oklch": [
+            0.1875,
+            0.1102,
+            269.0171
+          ],
+          "alpha": 0.1
+        },
+        "selected": {
+          "oklch": [
+            1.0,
+            0,
+            0
+          ]
+        },
+        "overlay": {
+          "oklch": [
+            0.1875,
+            0.1102,
+            269.0171
+          ],
+          "alpha": 0.28
+        }
+      },
+      "text": {
+        "primary": {
+          "oklch": [
+            0.1875,
+            0.1102,
+            269.0171
+          ]
+        },
+        "secondary": {
+          "oklch": [
+            0.51,
+            0.0362,
+            289.0324
+          ]
+        },
+        "muted": {
+          "oklch": [
+            0.51,
+            0.0362,
+            289.0324
+          ]
+        },
+        "disabled": {
+          "oklch": [
+            0.6624,
+            0.0324,
+            289.6558
+          ]
+        },
+        "on_accent": {
+          "oklch": [
+            1.0,
+            0,
+            0
+          ]
+        },
+        "accent": {
+          "oklch": [
+            0.5523,
+            0.2767,
+            302.3839
+          ]
+        }
+      },
+      "icon": {
+        "primary": {
+          "role": "text.secondary"
+        },
+        "secondary": {
+          "role": "text.secondary"
+        },
+        "muted": {
+          "role": "text.muted"
+        },
+        "accent": {
+          "role": "text.accent"
+        },
+        "on_accent": {
+          "role": "text.on_accent"
+        }
+      },
+      "border": {
+        "subtle": {
+          "oklch": [
+            0.9302,
+            0.0068,
+            295.4446
+          ]
+        },
+        "strong": {
+          "oklch": [
+            0.8464,
+            0.0125,
+            296.3117
+          ]
+        },
+        "divider": {
+          "oklch": [
+            0.9302,
+            0.0068,
+            295.4446
+          ]
+        },
+        "focus": {
+          "oklch": [
+            0.5523,
+            0.2767,
+            302.3839
+          ]
+        }
+      },
+      "interaction": {
+        "hover": {
+          "oklch": [
+            0.1875,
+            0.1102,
+            269.0171
+          ],
+          "alpha": 0.06
+        },
+        "press": {
+          "oklch": [
+            0.1875,
+            0.1102,
+            269.0171
+          ],
+          "alpha": 0.1
+        },
+        "selected": {
+          "role": "accent.base",
+          "alpha": 0.12
+        },
+        "disabled": {
+          "role": "text.disabled",
+          "alpha": 0.5
+        }
+      },
+      "accent": {
+        "base": {
+          "oklch": [
+            0.5523,
+            0.2767,
+            302.3839
+          ]
+        },
+        "hover": {
+          "oklch": [
+            0.5933,
+            0.2586,
+            305.2152
+          ]
+        },
+        "active": {
+          "mix": [
+            {
+              "oklch": [
+                0.5523,
+                0.2767,
+                302.3839
+              ]
+            },
+            {
+              "oklch": [
+                0.1875,
+                0.1102,
+                269.0171
+              ]
+            }
+          ],
+          "ratio": 0.85
+        },
+        "subtle": {
+          "oklch": [
+            0.5523,
+            0.2767,
+            302.3839
+          ],
+          "alpha": 0.1
+        },
+        "fill": {
+          "role": "accent.base"
+        }
+      },
+      "control": {
+        "background": {
+          "role": "surface.panel"
+        },
+        "foreground": {
+          "role": "text.primary"
+        },
+        "border": {
+          "role": "border.strong"
+        },
+        "placeholder": {
+          "role": "text.muted"
+        },
+        "checked": {
+          "role": "accent.base"
+        },
+        "on_checked": {
+          "role": "text.on_accent"
+        },
+        "thumb": {
+          "oklch": [
+            1.0,
+            0,
+            0
+          ]
+        }
+      },
+      "status": {
+        "success": {
+          "fg": {
+            "oklch": [
+              0.5781,
+              0.1197,
+              160.9315
+            ]
+          },
+          "bg": {
+            "oklch": [
+              0.6892,
+              0.1388,
+              161.2841
+            ],
+            "alpha": 0.14
+          },
+          "border": {
+            "oklch": [
+              0.5781,
+              0.1197,
+              160.9315
+            ]
+          },
+          "solid": {
+            "oklch": [
+              0.5781,
+              0.1197,
+              160.9315
+            ]
+          },
+          "on_solid": {
+            "oklch": [
+              1.0,
+              0,
+              0
+            ]
+          }
+        },
+        "warning": {
+          "fg": {
+            "oklch": [
+              0.5812,
+              0.1567,
+              46.8885
+            ]
+          },
+          "bg": {
+            "oklch": [
+              0.7299,
+              0.1823,
+              49.5295
+            ],
+            "alpha": 0.14
+          },
+          "border": {
+            "oklch": [
+              0.5812,
+              0.1567,
+              46.8885
+            ]
+          },
+          "solid": {
+            "oklch": [
+              0.5812,
+              0.1567,
+              46.8885
+            ]
+          },
+          "on_solid": {
+            "oklch": [
+              1.0,
+              0,
+              0
+            ]
+          }
+        },
+        "danger": {
+          "fg": {
+            "oklch": [
+              0.5899,
+              0.1954,
+              23.6956
+            ]
+          },
+          "bg": {
+            "oklch": [
+              0.6856,
+              0.2036,
+              22.3267
+            ],
+            "alpha": 0.14
+          },
+          "border": {
+            "oklch": [
+              0.5899,
+              0.1954,
+              23.6956
+            ]
+          },
+          "solid": {
+            "oklch": [
+              0.6049,
+              0.2121,
+              24.8389
+            ]
+          },
+          "on_solid": {
+            "oklch": [
+              1.0,
+              0,
+              0
+            ]
+          }
+        },
+        "info": {
+          "fg": {
+            "oklch": [
+              0.5523,
+              0.2767,
+              302.3839
+            ]
+          },
+          "bg": {
+            "oklch": [
+              0.5523,
+              0.2767,
+              302.3839
+            ],
+            "alpha": 0.1
+          },
+          "border": {
+            "oklch": [
+              0.5523,
+              0.2767,
+              302.3839
+            ]
+          },
+          "solid": {
+            "oklch": [
+              0.5523,
+              0.2767,
+              302.3839
+            ]
+          },
+          "on_solid": {
+            "oklch": [
+              1.0,
+              0,
+              0
+            ]
+          }
+        }
+      },
+      "diff": {
+        "added_bg": {
+          "oklch": [
+            0.6892,
+            0.1388,
+            161.2841
+          ],
+          "alpha": 0.14
+        },
+        "removed_bg": {
+          "oklch": [
+            0.6856,
+            0.2036,
+            22.3267
+          ],
+          "alpha": 0.14
+        },
+        "added_fg": {
+          "role": "status.success.fg"
+        },
+        "removed_fg": {
+          "role": "status.danger.fg"
+        },
+        "hunk_bg": {
+          "role": "surface.sunken"
+        }
+      },
+      "syntax": {
+        "keyword": {
+          "role": "text.accent"
+        },
+        "string": {
+          "role": "status.success.fg"
+        },
+        "comment": {
+          "role": "text.muted"
+        },
+        "function": {
+          "role": "text.primary"
+        },
+        "type_name": {
+          "role": "text.accent"
+        },
+        "number": {
+          "role": "status.warning.fg"
+        },
+        "constant": {
+          "role": "status.warning.fg"
+        },
+        "operator": {
+          "role": "text.secondary"
+        },
+        "punctuation": {
+          "role": "text.secondary"
+        },
+        "variable": {
+          "role": "text.primary"
+        },
+        "property": {
+          "role": "status.danger.fg"
+        },
+        "tag": {
+          "role": "text.accent"
+        },
+        "attribute": {
+          "role": "status.warning.fg"
+        }
+      },
+      "selection": {
+        "background": {
+          "oklch": [
+            0.5523,
+            0.2767,
+            302.3839
+          ],
+          "alpha": 0.16
+        }
+      },
+      "scrollbar": {
+        "thumb": {
+          "oklch": [
+            0.1875,
+            0.1102,
+            269.0171
+          ],
+          "alpha": 0.2
+        },
+        "thumb_hover": {
+          "oklch": [
+            0.1875,
+            0.1102,
+            269.0171
+          ],
+          "alpha": 0.35
+        },
+        "track": "transparent"
+      }
+    },
+    "dark": {
+      "surface": {
+        "app": {
+          "oklch": [
+            0.1448,
+            0,
+            0
+          ]
+        },
+        "panel": {
+          "oklch": [
+            0.1913,
+            0,
+            0
+          ]
+        },
+        "raised": {
+          "oklch": [
+            0.2354,
+            0.0019,
+            286.2536
+          ]
+        },
+        "sunken": {
+          "oklch": [
+            1.0,
+            0,
+            0
+          ],
+          "alpha": 0.08
+        },
+        "hover": {
+          "oklch": [
+            1.0,
+            0,
+            0
+          ],
+          "alpha": 0.06
+        },
+        "active": {
+          "oklch": [
+            1.0,
+            0,
+            0
+          ],
+          "alpha": 0.1
+        },
+        "selected": {
+          "oklch": [
+            0.1913,
+            0,
+            0
+          ]
+        },
+        "overlay": {
+          "oklch": [
+            0.0,
+            0,
+            0
+          ],
+          "alpha": 0.55
+        }
+      },
+      "text": {
+        "primary": {
+          "oklch": [
+            1.0,
+            0,
+            0
+          ],
+          "alpha": 0.92
+        },
+        "secondary": {
+          "oklch": [
+            1.0,
+            0,
+            0
+          ],
+          "alpha": 0.58
+        },
+        "muted": {
+          "oklch": [
+            1.0,
+            0,
+            0
+          ],
+          "alpha": 0.58
+        },
+        "disabled": {
+          "oklch": [
+            1.0,
+            0,
+            0
+          ],
+          "alpha": 0.38
+        },
+        "on_accent": {
+          "oklch": [
+            1.0,
+            0,
+            0
+          ]
+        },
+        "accent": {
+          "oklch": [
+            0.6798,
+            0.2123,
+            304.766
+          ]
+        }
+      },
+      "icon": {
+        "primary": {
+          "role": "text.secondary"
+        },
+        "secondary": {
+          "role": "text.secondary"
+        },
+        "muted": {
+          "role": "text.muted"
+        },
+        "accent": {
+          "role": "text.accent"
+        },
+        "on_accent": {
+          "role": "text.on_accent"
+        }
+      },
+      "border": {
+        "subtle": {
+          "oklch": [
+            1.0,
+            0,
+            0
+          ],
+          "alpha": 0.1
+        },
+        "strong": {
+          "oklch": [
+            1.0,
+            0,
+            0
+          ],
+          "alpha": 0.2
+        },
+        "divider": {
+          "oklch": [
+            1.0,
+            0,
+            0
+          ],
+          "alpha": 0.1
+        },
+        "focus": {
+          "oklch": [
+            0.5523,
+            0.2767,
+            302.3839
+          ]
+        }
+      },
+      "interaction": {
+        "hover": {
+          "oklch": [
+            1.0,
+            0,
+            0
+          ],
+          "alpha": 0.06
+        },
+        "press": {
+          "oklch": [
+            1.0,
+            0,
+            0
+          ],
+          "alpha": 0.1
+        },
+        "selected": {
+          "role": "accent.base",
+          "alpha": 0.12
+        },
+        "disabled": {
+          "role": "text.disabled",
+          "alpha": 0.5
+        }
+      },
+      "accent": {
+        "base": {
+          "oklch": [
+            0.5523,
+            0.2767,
+            302.3839
+          ]
+        },
+        "hover": {
+          "oklch": [
+            0.5933,
+            0.2586,
+            305.2152
+          ]
+        },
+        "active": {
+          "mix": [
+            {
+              "oklch": [
+                0.5523,
+                0.2767,
+                302.3839
+              ]
+            },
+            {
+              "oklch": [
+                0.1875,
+                0.1102,
+                269.0171
+              ]
+            }
+          ],
+          "ratio": 0.85
+        },
+        "subtle": {
+          "oklch": [
+            0.5523,
+            0.2767,
+            302.3839
+          ],
+          "alpha": 0.1
+        },
+        "fill": {
+          "role": "accent.base"
+        }
+      },
+      "control": {
+        "background": {
+          "role": "surface.panel"
+        },
+        "foreground": {
+          "role": "text.primary"
+        },
+        "border": {
+          "role": "border.strong"
+        },
+        "placeholder": {
+          "role": "text.muted"
+        },
+        "checked": {
+          "role": "accent.base"
+        },
+        "on_checked": {
+          "role": "text.on_accent"
+        },
+        "thumb": {
+          "oklch": [
+            1.0,
+            0,
+            0
+          ]
+        }
+      },
+      "status": {
+        "success": {
+          "fg": {
+            "oklch": [
+              0.7874,
+              0.1448,
+              161.4982
+            ]
+          },
+          "bg": {
+            "oklch": [
+              0.6892,
+              0.1388,
+              161.2841
+            ],
+            "alpha": 0.14
+          },
+          "border": {
+            "oklch": [
+              0.7874,
+              0.1448,
+              161.4982
+            ]
+          },
+          "solid": {
+            "oklch": [
+              0.5781,
+              0.1197,
+              160.9315
+            ]
+          },
+          "on_solid": {
+            "oklch": [
+              1.0,
+              0,
+              0
+            ]
+          }
+        },
+        "warning": {
+          "fg": {
+            "oklch": [
+              0.7784,
+              0.1472,
+              53.0798
+            ]
+          },
+          "bg": {
+            "oklch": [
+              0.7299,
+              0.1823,
+              49.5295
+            ],
+            "alpha": 0.14
+          },
+          "border": {
+            "oklch": [
+              0.7784,
+              0.1472,
+              53.0798
+            ]
+          },
+          "solid": {
+            "oklch": [
+              0.5812,
+              0.1567,
+              46.8885
+            ]
+          },
+          "on_solid": {
+            "oklch": [
+              1.0,
+              0,
+              0
+            ]
+          }
+        },
+        "danger": {
+          "fg": {
+            "oklch": [
+              0.7439,
+              0.1559,
+              19.1811
+            ]
+          },
+          "bg": {
+            "oklch": [
+              0.6856,
+              0.2036,
+              22.3267
+            ],
+            "alpha": 0.14
+          },
+          "border": {
+            "oklch": [
+              0.7439,
+              0.1559,
+              19.1811
+            ]
+          },
+          "solid": {
+            "oklch": [
+              0.6049,
+              0.2121,
+              24.8389
+            ]
+          },
+          "on_solid": {
+            "oklch": [
+              1.0,
+              0,
+              0
+            ]
+          }
+        },
+        "info": {
+          "fg": {
+            "oklch": [
+              0.6798,
+              0.2123,
+              304.766
+            ]
+          },
+          "bg": {
+            "oklch": [
+              0.5523,
+              0.2767,
+              302.3839
+            ],
+            "alpha": 0.1
+          },
+          "border": {
+            "oklch": [
+              0.6798,
+              0.2123,
+              304.766
+            ]
+          },
+          "solid": {
+            "oklch": [
+              0.5523,
+              0.2767,
+              302.3839
+            ]
+          },
+          "on_solid": {
+            "oklch": [
+              1.0,
+              0,
+              0
+            ]
+          }
+        }
+      },
+      "diff": {
+        "added_bg": {
+          "oklch": [
+            0.6892,
+            0.1388,
+            161.2841
+          ],
+          "alpha": 0.14
+        },
+        "removed_bg": {
+          "oklch": [
+            0.6856,
+            0.2036,
+            22.3267
+          ],
+          "alpha": 0.14
+        },
+        "added_fg": {
+          "role": "status.success.fg"
+        },
+        "removed_fg": {
+          "role": "status.danger.fg"
+        },
+        "hunk_bg": {
+          "role": "surface.sunken"
+        }
+      },
+      "syntax": {
+        "keyword": {
+          "role": "text.accent"
+        },
+        "string": {
+          "role": "status.success.fg"
+        },
+        "comment": {
+          "role": "text.muted"
+        },
+        "function": {
+          "role": "text.primary"
+        },
+        "type_name": {
+          "role": "text.accent"
+        },
+        "number": {
+          "role": "status.warning.fg"
+        },
+        "constant": {
+          "role": "status.warning.fg"
+        },
+        "operator": {
+          "role": "text.secondary"
+        },
+        "punctuation": {
+          "role": "text.secondary"
+        },
+        "variable": {
+          "role": "text.primary"
+        },
+        "property": {
+          "role": "status.danger.fg"
+        },
+        "tag": {
+          "role": "text.accent"
+        },
+        "attribute": {
+          "role": "status.warning.fg"
+        }
+      },
+      "selection": {
+        "background": {
+          "oklch": [
+            0.5523,
+            0.2767,
+            302.3839
+          ],
+          "alpha": 0.16
+        }
+      },
+      "scrollbar": {
+        "thumb": {
+          "oklch": [
+            1.0,
+            0,
+            0
+          ],
+          "alpha": 0.2
+        },
+        "thumb_hover": {
+          "oklch": [
+            1.0,
+            0,
+            0
+          ],
+          "alpha": 0.35
+        },
+        "track": "transparent"
+      }
+    }
+  },
+  "type": {
+    "families": {
+      "ui": [
+        "Readex Pro",
+        "system-ui",
+        "sans-serif"
+      ],
+      "mono": [
+        "JetBrains Mono",
+        "ui-monospace",
+        "monospace"
+      ],
+      "display": [
+        "Readex Pro",
+        "system-ui",
+        "sans-serif"
+      ]
+    },
+    "sizes": {
+      "caption": 11.5,
+      "small": 12,
+      "body": 13,
+      "body_large": 14,
+      "title": 16,
+      "heading": 22,
+      "display": 30,
+      "mono": 12
+    },
+    "weights": {
+      "normal": 400,
+      "medium": 500,
+      "semibold": 500,
+      "bold": 500
+    },
+    "leading": {
+      "tight": 1.2,
+      "snug": 1.3,
+      "normal": 1.4,
+      "relaxed": 1.65
+    },
+    "extra_sizes": {
+      "btn": 12.5,
+      "chat": 14,
+      "chat-l": 16,
+      "chat-xl": 18,
+      "chip-ui": 12.5,
+      "code": 12,
+      "dialog": 16,
+      "h": 18,
+      "hero": 30,
+      "hero-mobile": 24,
+      "label": 12,
+      "note": 11.5,
+      "title-lg": 22,
+      "ui": 13
+    },
+    "tracking": {
+      "hero": -0.01,
+      "normal": 0
+    }
+  },
+  "space": {
+    "none": 0,
+    "xxs": 2,
+    "xs": 4,
+    "sm": 6,
+    "md": 8,
+    "lg": 12,
+    "xl": 16,
+    "xxl": 24,
+    "xxxl": 32
+  },
+  "space_extra": {
+    "10": 10,
+    "14": 14,
+    "18": 18,
+    "22": 22,
+    "28": 28
+  },
+  "radius": {
+    "none": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "xs": [
+      6,
+      6,
+      6,
+      6
+    ],
+    "sm": [
+      10,
+      10,
+      10,
+      10
+    ],
+    "md": [
+      12,
+      12,
+      12,
+      12
+    ],
+    "lg": [
+      16,
+      16,
+      16,
+      16
+    ],
+    "xl": [
+      20,
+      20,
+      20,
+      20
+    ],
+    "full": [
+      9999,
+      9999,
+      9999,
+      9999
+    ]
+  },
+  "radius_extra": {
+    "bubble": [
+      20,
+      20,
+      6,
+      20
+    ],
+    "card": [
+      16,
+      16,
+      16,
+      16
+    ],
+    "composer": [
+      20,
+      20,
+      20,
+      20
+    ],
+    "dialog": [
+      20,
+      20,
+      20,
+      20
+    ],
+    "field": [
+      12,
+      12,
+      12,
+      12
+    ],
+    "item": [
+      10,
+      10,
+      10,
+      10
+    ],
+    "kbd": [
+      6,
+      6,
+      6,
+      6
+    ],
+    "option": [
+      14,
+      14,
+      14,
+      14
+    ],
+    "pill": [
+      100,
+      100,
+      100,
+      100
+    ],
+    "sheet": [
+      22,
+      22,
+      22,
+      22
+    ],
+    "table": [
+      12,
+      12,
+      12,
+      12
+    ]
+  },
+  "elevation": {
+    "xs": [
+      {
+        "x": 0,
+        "y": 1,
+        "blur": 3,
+        "spread": 0,
+        "color": {
+          "oklch": [
+            0.1875,
+            0.1102,
+            269.0171
+          ],
+          "alpha": 0.2
+        }
+      }
+    ],
+    "sm": [
+      {
+        "x": 0,
+        "y": 2,
+        "blur": 10,
+        "spread": 0,
+        "color": {
+          "oklch": [
+            0.1875,
+            0.1102,
+            269.0171
+          ],
+          "alpha": 0.06
+        }
+      }
+    ],
+    "md": [
+      {
+        "x": 0,
+        "y": 10,
+        "blur": 28,
+        "spread": 0,
+        "color": {
+          "oklch": [
+            0.1875,
+            0.1102,
+            269.0171
+          ],
+          "alpha": 0.25
+        }
+      }
+    ],
+    "lg": [
+      {
+        "x": 0,
+        "y": 14,
+        "blur": 36,
+        "spread": 0,
+        "color": {
+          "oklch": [
+            0.1875,
+            0.1102,
+            269.0171
+          ],
+          "alpha": 0.16
+        }
+      }
+    ],
+    "xl": [
+      {
+        "x": 0,
+        "y": 20,
+        "blur": 50,
+        "spread": 0,
+        "color": {
+          "oklch": [
+            0.1875,
+            0.1102,
+            269.0171
+          ],
+          "alpha": 0.22
+        }
+      }
+    ]
+  },
+  "elevation_dark": {
+    "xs": [
+      {
+        "x": 0,
+        "y": 1,
+        "blur": 3,
+        "spread": 0,
+        "color": {
+          "oklch": [
+            0.0,
+            0,
+            0
+          ],
+          "alpha": 0.4
+        }
+      }
+    ],
+    "sm": [
+      {
+        "x": 0,
+        "y": 2,
+        "blur": 10,
+        "spread": 0,
+        "color": {
+          "oklch": [
+            0.0,
+            0,
+            0
+          ],
+          "alpha": 0.3
+        }
+      }
+    ],
+    "md": [
+      {
+        "x": 0,
+        "y": 10,
+        "blur": 28,
+        "spread": 0,
+        "color": {
+          "oklch": [
+            0.0,
+            0,
+            0
+          ],
+          "alpha": 0.45
+        }
+      }
+    ],
+    "lg": [
+      {
+        "x": 0,
+        "y": 14,
+        "blur": 36,
+        "spread": 0,
+        "color": {
+          "oklch": [
+            0.0,
+            0,
+            0
+          ],
+          "alpha": 0.45
+        }
+      }
+    ],
+    "xl": [
+      {
+        "x": 0,
+        "y": 20,
+        "blur": 50,
+        "spread": 0,
+        "color": {
+          "oklch": [
+            0.0,
+            0,
+            0
+          ],
+          "alpha": 0.5
+        }
+      }
+    ]
+  },
+  "extras": {
+    "light": {
+      "dw-backdrop-sheet": {
+        "oklch": [
+          0.1875,
+          0.1102,
+          269.0171
+        ],
+        "alpha": 0.32
+      },
+      "dw-card": {
+        "oklch": [
+          1.0,
+          0,
+          0
+        ]
+      },
+      "dw-ch-canary-bg": {
+        "oklch": [
+          0.5523,
+          0.2767,
+          302.3839
+        ]
+      },
+      "dw-ch-canary-fg": {
+        "oklch": [
+          1.0,
+          0,
+          0
+        ]
+      },
+      "dw-ch-dev-bg": {
+        "oklch": [
+          0.1875,
+          0.1102,
+          269.0171
+        ]
+      },
+      "dw-ch-dev-fg": {
+        "oklch": [
+          1.0,
+          0,
+          0
+        ]
+      },
+      "dw-ch-internal-bg": {
+        "oklch": [
+          0.1875,
+          0.1102,
+          269.0171
+        ]
+      },
+      "dw-ch-internal-fg": {
+        "oklch": [
+          1.0,
+          0,
+          0
+        ]
+      },
+      "dw-chip": {
+        "oklch": [
+          0.9461,
+          0,
+          0
+        ]
+      },
+      "dw-danger-solid": {
+        "oklch": [
+          0.6049,
+          0.2121,
+          24.8389
+        ]
+      },
+      "dw-flash": {
+        "oklch": [
+          0.5523,
+          0.2767,
+          302.3839
+        ],
+        "alpha": 0.16
+      },
+      "dw-grad-1": {
+        "oklch": [
+          0.4904,
+          0.2633,
+          298.9347
+        ]
+      },
+      "dw-grad-2": {
+        "oklch": [
+          0.6329,
+          0.2165,
+          24.4381
+        ]
+      },
+      "dw-grad-3": {
+        "oklch": [
+          0.7594,
+          0.1723,
+          58.7472
+        ]
+      },
+      "dw-hover-nav": {
+        "oklch": [
+          0.1875,
+          0.1102,
+          269.0171
+        ],
+        "alpha": 0.05
+      },
+      "dw-inverse-bg": {
+        "oklch": [
+          0.1875,
+          0.1102,
+          269.0171
+        ]
+      },
+      "dw-inverse-fg": {
+        "oklch": [
+          1.0,
+          0,
+          0
+        ]
+      },
+      "dw-midnight": {
+        "oklch": [
+          0.1875,
+          0.1102,
+          269.0171
+        ]
+      },
+      "dw-online": {
+        "oklch": [
+          0.6892,
+          0.1388,
+          161.2841
+        ]
+      },
+      "dw-ring": {
+        "oklch": [
+          0.5523,
+          0.2767,
+          302.3839
+        ],
+        "alpha": 0.45
+      },
+      "dw-sh-composer": {
+        "oklch": [
+          0.1875,
+          0.1102,
+          269.0171
+        ],
+        "alpha": 0.06
+      },
+      "dw-sh-dialog": {
+        "oklch": [
+          0.1875,
+          0.1102,
+          269.0171
+        ],
+        "alpha": 0.22
+      },
+      "dw-sh-focus": {
+        "oklch": [
+          0.5523,
+          0.2767,
+          302.3839
+        ],
+        "alpha": 0.1
+      },
+      "dw-sh-knob": {
+        "oklch": [
+          0.1875,
+          0.1102,
+          269.0171
+        ],
+        "alpha": 0.2
+      },
+      "dw-sh-pop": {
+        "oklch": [
+          0.1875,
+          0.1102,
+          269.0171
+        ],
+        "alpha": 0.16
+      },
+      "dw-sh-toast": {
+        "oklch": [
+          0.1875,
+          0.1102,
+          269.0171
+        ],
+        "alpha": 0.25
+      },
+      "dw-toast": {
+        "extra": "dw-inverse-bg"
+      },
+      "dw-toast-fg": {
+        "extra": "dw-inverse-fg"
+      },
+      "dw-user-bubble": {
+        "extra": "dw-inverse-bg"
+      },
+      "dw-user-bubble-fg": {
+        "extra": "dw-inverse-fg"
+      },
+      "dw-violet": {
+        "oklch": [
+          0.5523,
+          0.2767,
+          302.3839
+        ]
+      },
+      "dw-violet-hover": {
+        "oklch": [
+          0.5933,
+          0.2586,
+          305.2152
+        ]
+      },
+      "phone-avatar-0": {
+        "oklch": [
+          0.1875,
+          0.1102,
+          269.0171
+        ]
+      },
+      "phone-avatar-1": {
+        "oklch": [
+          0.5523,
+          0.2767,
+          302.3839
+        ]
+      },
+      "phone-avatar-2": {
+        "oklch": [
+          0.4904,
+          0.2633,
+          298.9347
+        ]
+      },
+      "phone-avatar-3": {
+        "oklch": [
+          0.6329,
+          0.2165,
+          24.4381
+        ]
+      },
+      "phone-avatar-4": {
+        "oklch": [
+          0.7594,
+          0.1723,
+          58.7472
+        ]
+      },
+      "phone-avatar-5": {
+        "oklch": [
+          0.5781,
+          0.1197,
+          160.9315
+        ]
+      },
+      "phone-avatar-6": {
+        "oklch": [
+          0.5812,
+          0.1567,
+          46.8885
+        ]
+      },
+      "phone-avatar-7": {
+        "oklch": [
+          0.51,
+          0.0362,
+          289.0324
+        ]
+      },
+      "phone-canvas": {
+        "role": "surface.raised"
+      },
+      "phone-code-band": {
+        "role": "surface.sunken"
+      },
+      "phone-focus-ring": {
+        "role": "border.focus"
+      },
+      "phone-grouped-canvas": {
+        "role": "surface.app"
+      },
+      "phone-grouped-card": {
+        "role": "surface.raised"
+      },
+      "phone-hairline": {
+        "role": "border.divider"
+      },
+      "phone-inline-code": {
+        "role": "surface.sunken"
+      },
+      "phone-pressed": {
+        "role": "interaction.press"
+      },
+      "phone-raised": {
+        "role": "surface.raised"
+      },
+      "phone-row-divider": {
+        "role": "border.divider"
+      },
+      "phone-scrim": {
+        "role": "surface.overlay"
+      },
+      "phone-selected-row": {
+        "role": "surface.selected"
+      },
+      "phone-send-fg": {
+        "role": "text.on_accent"
+      },
+      "phone-send-fill": {
+        "role": "accent.fill"
+      },
+      "phone-send-idle": {
+        "role": "surface.sunken"
+      },
+      "phone-sheet": {
+        "role": "surface.raised"
+      },
+      "phone-signal": {
+        "role": "accent.base"
+      },
+      "phone-text": {
+        "role": "text.primary"
+      },
+      "phone-text-body": {
+        "role": "text.primary"
+      },
+      "phone-text-secondary": {
+        "role": "text.secondary"
+      },
+      "phone-text-strong": {
+        "role": "text.primary"
+      },
+      "phone-text-tertiary": {
+        "role": "text.muted"
+      },
+      "phone-user-bubble": { "mix": [{ "role": "surface.panel" }, { "role": "accent.base" }], "ratio": 0.9 }
+    },
+    "dark": {
+      "dw-backdrop-sheet": {
+        "oklch": [
+          0.0,
+          0,
+          0
+        ],
+        "alpha": 0.6
+      },
+      "dw-card": {
+        "oklch": [
+          0.2354,
+          0.0019,
+          286.2536
+        ]
+      },
+      "dw-ch-canary-bg": {
+        "oklch": [
+          0.5523,
+          0.2767,
+          302.3839
+        ]
+      },
+      "dw-ch-canary-fg": {
+        "oklch": [
+          1.0,
+          0,
+          0
+        ]
+      },
+      "dw-ch-dev-bg": {
+        "oklch": [
+          0.1875,
+          0.1102,
+          269.0171
+        ]
+      },
+      "dw-ch-dev-fg": {
+        "oklch": [
+          1.0,
+          0,
+          0
+        ]
+      },
+      "dw-ch-internal-bg": {
+        "oklch": [
+          1.0,
+          0,
+          0
+        ]
+      },
+      "dw-ch-internal-fg": {
+        "oklch": [
+          0.1875,
+          0.1102,
+          269.0171
+        ]
+      },
+      "dw-chip": {
+        "oklch": [
+          1.0,
+          0,
+          0
+        ],
+        "alpha": 0.08
+      },
+      "dw-danger-solid": {
+        "oklch": [
+          0.6049,
+          0.2121,
+          24.8389
+        ]
+      },
+      "dw-flash": {
+        "oklch": [
+          0.5523,
+          0.2767,
+          302.3839
+        ],
+        "alpha": 0.16
+      },
+      "dw-grad-1": {
+        "oklch": [
+          0.4904,
+          0.2633,
+          298.9347
+        ]
+      },
+      "dw-grad-2": {
+        "oklch": [
+          0.6329,
+          0.2165,
+          24.4381
+        ]
+      },
+      "dw-grad-3": {
+        "oklch": [
+          0.7594,
+          0.1723,
+          58.7472
+        ]
+      },
+      "dw-hover-nav": {
+        "oklch": [
+          1.0,
+          0,
+          0
+        ],
+        "alpha": 0.05
+      },
+      "dw-inverse-bg": {
+        "oklch": [
+          1.0,
+          0,
+          0
+        ]
+      },
+      "dw-inverse-fg": {
+        "oklch": [
+          0.1875,
+          0.1102,
+          269.0171
+        ]
+      },
+      "dw-midnight": {
+        "oklch": [
+          0.1875,
+          0.1102,
+          269.0171
+        ]
+      },
+      "dw-online": {
+        "oklch": [
+          0.6892,
+          0.1388,
+          161.2841
+        ]
+      },
+      "dw-ring": {
+        "oklch": [
+          0.5523,
+          0.2767,
+          302.3839
+        ],
+        "alpha": 0.45
+      },
+      "dw-sh-composer": {
+        "oklch": [
+          0.0,
+          0,
+          0
+        ],
+        "alpha": 0.3
+      },
+      "dw-sh-dialog": {
+        "oklch": [
+          0.0,
+          0,
+          0
+        ],
+        "alpha": 0.5
+      },
+      "dw-sh-focus": {
+        "oklch": [
+          0.5523,
+          0.2767,
+          302.3839
+        ],
+        "alpha": 0.1
+      },
+      "dw-sh-knob": {
+        "oklch": [
+          0.0,
+          0,
+          0
+        ],
+        "alpha": 0.4
+      },
+      "dw-sh-pop": {
+        "oklch": [
+          0.0,
+          0,
+          0
+        ],
+        "alpha": 0.45
+      },
+      "dw-sh-toast": {
+        "oklch": [
+          0.0,
+          0,
+          0
+        ],
+        "alpha": 0.45
+      },
+      "dw-toast": {
+        "extra": "dw-inverse-bg"
+      },
+      "dw-toast-fg": {
+        "extra": "dw-inverse-fg"
+      },
+      "dw-user-bubble": {
+        "extra": "dw-inverse-bg"
+      },
+      "dw-user-bubble-fg": {
+        "extra": "dw-inverse-fg"
+      },
+      "dw-violet": {
+        "oklch": [
+          0.5523,
+          0.2767,
+          302.3839
+        ]
+      },
+      "dw-violet-hover": {
+        "oklch": [
+          0.5933,
+          0.2586,
+          305.2152
+        ]
+      },
+      "phone-avatar-0": {
+        "oklch": [
+          0.1875,
+          0.1102,
+          269.0171
+        ]
+      },
+      "phone-avatar-1": {
+        "oklch": [
+          0.5523,
+          0.2767,
+          302.3839
+        ]
+      },
+      "phone-avatar-2": {
+        "oklch": [
+          0.4904,
+          0.2633,
+          298.9347
+        ]
+      },
+      "phone-avatar-3": {
+        "oklch": [
+          0.6329,
+          0.2165,
+          24.4381
+        ]
+      },
+      "phone-avatar-4": {
+        "oklch": [
+          0.7594,
+          0.1723,
+          58.7472
+        ]
+      },
+      "phone-avatar-5": {
+        "oklch": [
+          0.5781,
+          0.1197,
+          160.9315
+        ]
+      },
+      "phone-avatar-6": {
+        "oklch": [
+          0.5812,
+          0.1567,
+          46.8885
+        ]
+      },
+      "phone-avatar-7": {
+        "oklch": [
+          0.51,
+          0.0362,
+          289.0324
+        ]
+      },
+      "phone-canvas": { "role": "surface.app" },
+      "phone-code-band": { "mix": [{ "role": "surface.app" }, { "oklch": [1.0, 0, 0] }], "ratio": 0.92 },
+      "phone-focus-ring": {
+        "role": "border.focus"
+      },
+      "phone-grouped-canvas": {
+        "role": "surface.app"
+      },
+      "phone-grouped-card": {
+        "role": "surface.raised"
+      },
+      "phone-hairline": {
+        "role": "border.divider"
+      },
+      "phone-inline-code": {
+        "role": "surface.sunken"
+      },
+      "phone-pressed": {
+        "role": "interaction.press"
+      },
+      "phone-raised": {
+        "role": "surface.raised"
+      },
+      "phone-row-divider": {
+        "role": "border.divider"
+      },
+      "phone-scrim": {
+        "role": "surface.overlay"
+      },
+      "phone-selected-row": {
+        "role": "surface.selected"
+      },
+      "phone-send-fg": {
+        "role": "text.on_accent"
+      },
+      "phone-send-fill": {
+        "role": "accent.fill"
+      },
+      "phone-send-idle": {
+        "role": "surface.sunken"
+      },
+      "phone-sheet": {
+        "role": "surface.raised"
+      },
+      "phone-signal": {
+        "role": "accent.base"
+      },
+      "phone-text": {
+        "role": "text.primary"
+      },
+      "phone-text-body": {
+        "role": "text.primary"
+      },
+      "phone-text-secondary": {
+        "role": "text.secondary"
+      },
+      "phone-text-strong": {
+        "role": "text.primary"
+      },
+      "phone-text-tertiary": {
+        "role": "text.muted"
+      },
+      "phone-user-bubble": { "role": "surface.raised" }
+    }
+  },
+  "gradients": {
+    "light": {
+      "brand-gradient": {
+        "angle": 45,
+        "stops": [
+          {
+            "color": {
+              "oklch": [
+                0.4904,
+                0.2633,
+                298.9347
+              ]
+            },
+            "at": 0
+          },
+          {
+            "color": {
+              "oklch": [
+                0.6329,
+                0.2165,
+                24.4381
+              ]
+            },
+            "at": 60
+          },
+          {
+            "color": {
+              "oklch": [
+                0.7594,
+                0.1723,
+                58.7472
+              ]
+            },
+            "at": 100
+          }
+        ]
+      }
+    },
+    "dark": {
+      "brand-gradient": {
+        "angle": 45,
+        "stops": [
+          {
+            "color": {
+              "oklch": [
+                0.4904,
+                0.2633,
+                298.9347
+              ]
+            },
+            "at": 0
+          },
+          {
+            "color": {
+              "oklch": [
+                0.6329,
+                0.2165,
+                24.4381
+              ]
+            },
+            "at": 60
+          },
+          {
+            "color": {
+              "oklch": [
+                0.7594,
+                0.1723,
+                58.7472
+              ]
+            },
+            "at": 100
+          }
+        ]
+      }
+    }
+  },
+  "shadows": {
+    "composer": [
+      {
+        "x": 0,
+        "y": 2,
+        "blur": 10,
+        "color": {
+          "extra": "dw-sh-composer"
+        }
+      }
+    ],
+    "dialog": [
+      {
+        "x": 0,
+        "y": 20,
+        "blur": 50,
+        "color": {
+          "extra": "dw-sh-dialog"
+        }
+      }
+    ],
+    "focus": [
+      {
+        "x": 0,
+        "y": 0,
+        "blur": 0,
+        "spread": 4,
+        "color": {
+          "extra": "dw-sh-focus"
+        }
+      }
+    ],
+    "knob": [
+      {
+        "x": 0,
+        "y": 1,
+        "blur": 3,
+        "color": {
+          "extra": "dw-sh-knob"
+        }
+      }
+    ],
+    "pop": [
+      {
+        "x": 0,
+        "y": 14,
+        "blur": 36,
+        "color": {
+          "extra": "dw-sh-pop"
+        }
+      }
+    ],
+    "toast": [
+      {
+        "x": 0,
+        "y": 10,
+        "blur": 28,
+        "color": {
+          "extra": "dw-sh-toast"
+        }
+      }
+    ]
+  },
+  "corners": {
+    "brand-mark": [
+      6,
+      6,
+      6,
+      6
+    ],
+    "bubble": [
+      20,
+      20,
+      6,
+      20
+    ],
+    "card": [
+      16,
+      16,
+      16,
+      16
+    ],
+    "control": [
+      100,
+      100,
+      100,
+      100
+    ],
+    "dialog": [
+      20,
+      20,
+      20,
+      20
+    ]
+  },
+  "shapes": {
+    "card": "card",
+    "dialog": "dialog",
+    "control": "control",
+    "brand_mark": "brand-mark"
+  },
+  "motion": {
+    "springs": {
+      "press": {
+        "duration": 0.14,
+        "bounce": 0
+      },
+      "hover": {
+        "duration": 0.18,
+        "bounce": 0
+      },
+      "control": {
+        "duration": 0.22,
+        "bounce": 0
+      },
+      "overlay": {
+        "duration": 0.24,
+        "bounce": 0
+      },
+      "disclosure": {
+        "duration": 0.26,
+        "bounce": 0
+      },
+      "reflow": {
+        "duration": 0.3,
+        "bounce": 0
+      },
+      "morph": {
+        "duration": 0.35,
+        "bounce": 0
+      }
+    },
+    "loops": {
+      "pulse": {
+        "period": 2.4
+      }
+    },
+    "durations": {
+      "base": 180,
+      "blink": 900,
+      "chev": 220,
+      "expand": 260,
+      "fade": 250,
+      "fast": 140,
+      "flash": 1200,
+      "in": 320,
+      "launch": 500,
+      "menu": 240,
+      "out": 160,
+      "panel": 300,
+      "pop": 420,
+      "pop-toast": 380,
+      "ring": 600,
+      "shake": 340,
+      "slideout": 200,
+      "spin-load": 700,
+      "spin-think": 2400,
+      "switch": 220,
+      "theme": 350
+    },
+    "easings": {
+      "ease": "ease",
+      "ease-out": "ease-out",
+      "launch": {
+        "cubic_bezier": [
+          0.5,
+          0,
+          0.3,
+          1
+        ]
+      },
+      "linear": "linear",
+      "out": {
+        "cubic_bezier": [
+          0.2,
+          0.8,
+          0.2,
+          1
+        ]
+      },
+      "pop": {
+        "cubic_bezier": [
+          0.2,
+          0.9,
+          0.25,
+          1.2
+        ],
+        "bounce": true
+      },
+      "press": {
+        "cubic_bezier": [
+          0.3,
+          0.7,
+          0.4,
+          1.4
+        ],
+        "bounce": true
+      },
+      "spring": {
+        "cubic_bezier": [
+          0.2,
+          0.9,
+          0.3,
+          1.15
+        ],
+        "bounce": true
+      },
+      "std": {
+        "cubic_bezier": [
+          0.4,
+          0,
+          0.2,
+          1
+        ]
+      },
+      "switch": {
+        "cubic_bezier": [
+          0.3,
+          0.7,
+          0.3,
+          1.2
+        ],
+        "bounce": true
+      }
+    },
+    "transitions": {
+      "chev": {
+        "duration": "chev",
+        "easing": "ease"
+      },
+      "expand": {
+        "duration": "expand",
+        "easing": "out"
+      },
+      "fade": {
+        "duration": "fade",
+        "easing": "ease"
+      },
+      "fadeout": {
+        "duration": "base",
+        "easing": "ease"
+      },
+      "in": {
+        "duration": "in",
+        "easing": "out"
+      },
+      "launch": {
+        "duration": "launch",
+        "easing": "launch"
+      },
+      "out": {
+        "duration": "out",
+        "easing": "ease"
+      },
+      "pop": {
+        "duration": "pop",
+        "easing": "pop"
+      },
+      "pop-toast": {
+        "duration": "pop-toast",
+        "easing": "pop"
+      },
+      "press": {
+        "duration": "fast",
+        "easing": "press"
+      },
+      "ring": {
+        "duration": "ring",
+        "easing": "ease-out"
+      },
+      "scale": {
+        "duration": "menu",
+        "easing": "spring"
+      },
+      "shake": {
+        "duration": "shake",
+        "easing": "ease"
+      },
+      "slide": {
+        "duration": "panel",
+        "easing": "out"
+      },
+      "slideout": {
+        "duration": "slideout",
+        "easing": "ease"
+      },
+      "soft": {
+        "duration": "base",
+        "easing": "ease-out"
+      },
+      "state": {
+        "duration": "base",
+        "easing": "std"
+      },
+      "switch": {
+        "duration": "switch",
+        "easing": "switch"
+      }
+    },
+    "scenes": {
+      "page_slide": {
+        "duration": 0.3,
+        "bounce": 0
+      },
+      "dock_resolve": {
+        "duration": 0.24,
+        "bounce": 0
+      }
+    }
+  },
+  "glyphs": {
+    "set": "systemprompt",
+    "sizes": {
+      "sm": 12,
+      "md": 16,
+      "lg": 20
+    },
+    "stroke": 1.5
+  },
+  "metrics": {
+    "control": {
+      "sm": 30,
+      "md": 34,
+      "lg": 36
+    },
+    "row": 34,
+    "row_tall": 40,
+    "min_hit_target": 30,
+    "press_scale": 0.96,
+    "overlay_scale": 0.95,
+    "overlay_travel": 6,
+    "hairline": 1,
+    "sidebar_width": 236,
+    "reading_width": 680,
+    "compact_below": 768
+  },
+  "css": {
+    "--sp-accent": {
+      "role": "accent.base"
+    },
+    "--sp-accent-dim": {
+      "role": "interaction.selected"
+    },
+    "--sp-accent-fill": {
+      "role": "accent.fill"
+    },
+    "--sp-accent-hover": {
+      "role": "accent.hover"
+    },
+    "--sp-accent-strong": {
+      "role": "selection.background"
+    },
+    "--sp-accent-surface": {
+      "role": "accent.subtle"
+    },
+    "--sp-accent-text": {
+      "role": "text.accent"
+    },
+    "--sp-bg-base": {
+      "role": "surface.app"
+    },
+    "--sp-bg-canvas": {
+      "role": "surface.sunken"
+    },
+    "--sp-bg-card-header": {
+      "role": "surface.sunken"
+    },
+    "--sp-bg-input": {
+      "role": "control.background"
+    },
+    "--sp-bg-main": {
+      "role": "surface.app"
+    },
+    "--sp-bg-surface": {
+      "role": "surface.panel"
+    },
+    "--sp-bg-surface-alt": {
+      "role": "surface.sunken"
+    },
+    "--sp-bg-surface-overlay": {
+      "role": "surface.raised"
+    },
+    "--sp-bg-surface-raised": {
+      "role": "surface.raised"
+    },
+    "--sp-bg-tertiary": {
+      "role": "surface.hover"
+    },
+    "--sp-border-default": {
+      "role": "border.divider"
+    },
+    "--sp-border-strong": {
+      "role": "border.strong"
+    },
+    "--sp-border-subtle": {
+      "role": "border.subtle"
+    },
+    "--sp-color-background": {
+      "role": "surface.app"
+    },
+    "--sp-color-border": {
+      "role": "border.divider"
+    },
+    "--sp-color-error": {
+      "role": "status.danger.solid"
+    },
+    "--sp-color-info": {
+      "role": "status.info.solid"
+    },
+    "--sp-color-primary": {
+      "role": "accent.base"
+    },
+    "--sp-color-primary-dark": {
+      "role": "accent.active"
+    },
+    "--sp-color-primary-hover": {
+      "role": "accent.hover"
+    },
+    "--sp-color-success": {
+      "role": "status.success.solid"
+    },
+    "--sp-color-surface": {
+      "role": "surface.panel"
+    },
+    "--sp-color-surface-dark": {
+      "role": "surface.active"
+    },
+    "--sp-color-surface-elevated": {
+      "role": "surface.raised"
+    },
+    "--sp-color-surface-hover": {
+      "role": "interaction.hover"
+    },
+    "--sp-color-text": {
+      "role": "text.primary"
+    },
+    "--sp-color-text-disabled": {
+      "role": "text.disabled"
+    },
+    "--sp-color-text-muted": {
+      "role": "text.muted"
+    },
+    "--sp-color-text-on-primary": {
+      "role": "text.on_accent"
+    },
+    "--sp-color-text-primary": {
+      "role": "text.primary"
+    },
+    "--sp-color-text-secondary": {
+      "role": "text.secondary"
+    },
+    "--sp-color-warning": {
+      "role": "status.warning.solid"
+    },
+    "--sp-danger": {
+      "role": "status.danger.solid"
+    },
+    "--sp-danger-dim": {
+      "role": "status.danger.bg"
+    },
+    "--sp-danger-strong": {
+      "role": "status.danger.fg"
+    },
+    "--sp-duration-fast": {
+      "spring": "hover"
+    },
+    "--sp-duration-instant": {
+      "spring": "press"
+    },
+    "--sp-duration-moderate": {
+      "spring": "disclosure"
+    },
+    "--sp-duration-normal": {
+      "spring": "control"
+    },
+    "--sp-duration-slow": {
+      "spring": "reflow"
+    },
+    "--sp-duration-slower": {
+      "spring": "morph"
+    },
+    "--sp-focus-ring": {
+      "role": "border.focus"
+    },
+    "--sp-font-body": {
+      "font": "ui"
+    },
+    "--sp-font-bold": {
+      "weight": "bold"
+    },
+    "--sp-font-brand": {
+      "font": "display"
+    },
+    "--sp-font-family": {
+      "font": "ui"
+    },
+    "--sp-font-heading": {
+      "font": "display"
+    },
+    "--sp-font-medium": {
+      "weight": "medium"
+    },
+    "--sp-font-mono": {
+      "font": "mono"
+    },
+    "--sp-font-normal": {
+      "weight": "normal"
+    },
+    "--sp-font-semibold": {
+      "weight": "semibold"
+    },
+    "--sp-font-size-lg": {
+      "size": "body_large"
+    },
+    "--sp-font-size-md": {
+      "size": "body"
+    },
+    "--sp-font-size-sm": {
+      "size": "small"
+    },
+    "--sp-font-size-xl": {
+      "size": "title"
+    },
+    "--sp-font-size-xs": {
+      "size": "caption"
+    },
+    "--sp-font-size-xxl": {
+      "size": "heading"
+    },
+    "--sp-font-weight-bold": {
+      "weight": "bold"
+    },
+    "--sp-font-weight-medium": {
+      "weight": "medium"
+    },
+    "--sp-font-weight-regular": {
+      "weight": "normal"
+    },
+    "--sp-font-weight-semibold": {
+      "weight": "semibold"
+    },
+    "--sp-info": {
+      "role": "status.info.solid"
+    },
+    "--sp-info-strong": {
+      "role": "status.info.fg"
+    },
+    "--sp-interactive": {
+      "role": "accent.base"
+    },
+    "--sp-leading-normal": {
+      "leading": "normal"
+    },
+    "--sp-leading-relaxed": {
+      "leading": "relaxed"
+    },
+    "--sp-leading-snug": {
+      "leading": "snug"
+    },
+    "--sp-leading-tight": {
+      "leading": "tight"
+    },
+    "--sp-overlay-medium": {
+      "role": "surface.overlay"
+    },
+    "--sp-radius-full": {
+      "radius": "full"
+    },
+    "--sp-radius-lg": {
+      "radius": "lg"
+    },
+    "--sp-radius-md": {
+      "radius": "md"
+    },
+    "--sp-radius-round": {
+      "radius": "full"
+    },
+    "--sp-radius-sm": {
+      "radius": "sm"
+    },
+    "--sp-radius-xl": {
+      "radius": "xl"
+    },
+    "--sp-radius-xs": {
+      "radius": "xs"
+    },
+    "--sp-scrollbar-thumb": {
+      "role": "scrollbar.thumb"
+    },
+    "--sp-scrollbar-thumb-hover": {
+      "role": "scrollbar.thumb_hover"
+    },
+    "--sp-scrollbar-track": {
+      "role": "scrollbar.track"
+    },
+    "--sp-shadow-lg": {
+      "shadow": "lg"
+    },
+    "--sp-shadow-md": {
+      "shadow": "md"
+    },
+    "--sp-shadow-sm": {
+      "shadow": "sm"
+    },
+    "--sp-shadow-xl": {
+      "shadow": "xl"
+    },
+    "--sp-shadow-xs": {
+      "shadow": "xs"
+    },
+    "--sp-sidebar-active-bg": {
+      "role": "surface.selected"
+    },
+    "--sp-sidebar-border": {
+      "role": "border.divider"
+    },
+    "--sp-sidebar-hover-bg": {
+      "role": "surface.hover"
+    },
+    "--sp-sidebar-scrollbar-thumb": {
+      "role": "scrollbar.thumb"
+    },
+    "--sp-sidebar-text": {
+      "role": "text.secondary"
+    },
+    "--sp-sidebar-text-hover": {
+      "role": "text.primary"
+    },
+    "--sp-sidebar-text-muted": {
+      "role": "text.muted"
+    },
+    "--sp-space-1": {
+      "space": "xxs"
+    },
+    "--sp-space-12": {
+      "space": "xxl"
+    },
+    "--sp-space-16": {
+      "space": "xxxl"
+    },
+    "--sp-space-2": {
+      "space": "xs"
+    },
+    "--sp-space-3": {
+      "space": "sm"
+    },
+    "--sp-space-4": {
+      "space": "md"
+    },
+    "--sp-space-6": {
+      "space": "lg"
+    },
+    "--sp-space-8": {
+      "space": "xl"
+    },
+    "--sp-success": {
+      "role": "status.success.solid"
+    },
+    "--sp-success-dim": {
+      "role": "status.success.bg"
+    },
+    "--sp-success-strong": {
+      "role": "status.success.fg"
+    },
+    "--sp-syntax-class": {
+      "role": "syntax.type_name"
+    },
+    "--sp-syntax-comment": {
+      "role": "syntax.comment"
+    },
+    "--sp-syntax-fg": {
+      "role": "syntax.punctuation"
+    },
+    "--sp-syntax-function": {
+      "role": "syntax.function"
+    },
+    "--sp-syntax-keyword": {
+      "role": "syntax.keyword"
+    },
+    "--sp-syntax-number": {
+      "role": "syntax.number"
+    },
+    "--sp-syntax-operator": {
+      "role": "syntax.operator"
+    },
+    "--sp-syntax-string": {
+      "role": "syntax.string"
+    },
+    "--sp-syntax-variable": {
+      "role": "syntax.variable"
+    },
+    "--sp-text-2xl": {
+      "size": "heading"
+    },
+    "--sp-text-3xl": {
+      "size": "display"
+    },
+    "--sp-text-base": {
+      "size": "body"
+    },
+    "--sp-text-disabled": {
+      "role": "text.disabled"
+    },
+    "--sp-text-lg": {
+      "size": "body_large"
+    },
+    "--sp-text-on-accent": {
+      "role": "text.on_accent"
+    },
+    "--sp-text-primary": {
+      "role": "text.primary"
+    },
+    "--sp-text-secondary": {
+      "role": "text.secondary"
+    },
+    "--sp-text-sm": {
+      "size": "small"
+    },
+    "--sp-text-tertiary": {
+      "role": "text.muted"
+    },
+    "--sp-text-xl": {
+      "size": "title"
+    },
+    "--sp-text-xs": {
+      "size": "caption"
+    },
+    "--sp-toggle-knob": {
+      "role": "control.thumb"
+    },
+    "--sp-warning": {
+      "role": "status.warning.solid"
+    },
+    "--sp-warning-dim": {
+      "role": "status.warning.bg"
+    },
+    "--sp-warning-strong": {
+      "role": "status.warning.fg"
+    }
+  },
+  "waivers": [
+    {
+      "scheme": "light",
+      "fg": "text.secondary",
+      "bg": "surface.hover",
+      "floor": 4.33,
+      "reason": "DynWork's spec value (packages/ui tokens.json), transcribed as it ships",
+      "date": "2026-12-02"
+    },
+    {
+      "scheme": "light",
+      "fg": "text.muted",
+      "bg": "surface.hover",
+      "floor": 4.33,
+      "reason": "DynWork's spec value (packages/ui tokens.json), transcribed as it ships",
+      "date": "2026-12-02"
+    },
+    {
+      "scheme": "light",
+      "fg": "text.accent",
+      "bg": "surface.hover",
+      "floor": 4.2,
+      "reason": "DynWork's spec value (packages/ui tokens.json), transcribed as it ships",
+      "date": "2026-12-02"
+    },
+    {
+      "scheme": "light",
+      "fg": "status.success.fg",
+      "bg": "status.success.bg",
+      "floor": 3.07,
+      "reason": "DynWork's spec value (packages/ui tokens.json), transcribed as it ships",
+      "date": "2026-12-02"
+    },
+    {
+      "scheme": "light",
+      "fg": "status.success.on_solid",
+      "bg": "status.success.solid",
+      "floor": 4.04,
+      "reason": "DynWork's spec value (packages/ui tokens.json), transcribed as it ships",
+      "date": "2026-12-02"
+    },
+    {
+      "scheme": "light",
+      "fg": "status.success.fg",
+      "bg": "surface.app",
+      "floor": 3.44,
+      "reason": "DynWork's spec value (packages/ui tokens.json), transcribed as it ships",
+      "date": "2026-12-02"
+    },
+    {
+      "scheme": "light",
+      "fg": "status.success.fg",
+      "bg": "surface.panel",
+      "floor": 4.04,
+      "reason": "DynWork's spec value (packages/ui tokens.json), transcribed as it ships",
+      "date": "2026-12-02"
+    },
+    {
+      "scheme": "light",
+      "fg": "status.success.fg",
+      "bg": "surface.raised",
+      "floor": 4.04,
+      "reason": "DynWork's spec value (packages/ui tokens.json), transcribed as it ships",
+      "date": "2026-12-02"
+    },
+    {
+      "scheme": "light",
+      "fg": "status.success.fg",
+      "bg": "surface.sunken",
+      "floor": 3.44,
+      "reason": "DynWork's spec value (packages/ui tokens.json), transcribed as it ships",
+      "date": "2026-12-02"
+    },
+    {
+      "scheme": "light",
+      "fg": "status.success.fg",
+      "bg": "surface.hover",
+      "floor": 3.03,
+      "reason": "DynWork's spec value (packages/ui tokens.json), transcribed as it ships",
+      "date": "2026-12-02"
+    },
+    {
+      "scheme": "light",
+      "fg": "status.success.fg",
+      "bg": "surface.selected",
+      "floor": 4.04,
+      "reason": "DynWork's spec value (packages/ui tokens.json), transcribed as it ships",
+      "date": "2026-12-02"
+    },
+    {
+      "scheme": "light",
+      "fg": "status.warning.fg",
+      "bg": "status.warning.bg",
+      "floor": 3.42,
+      "reason": "DynWork's spec value (packages/ui tokens.json), transcribed as it ships",
+      "date": "2026-12-02"
+    },
+    {
+      "scheme": "light",
+      "fg": "status.warning.fg",
+      "bg": "surface.app",
+      "floor": 3.84,
+      "reason": "DynWork's spec value (packages/ui tokens.json), transcribed as it ships",
+      "date": "2026-12-02"
+    },
+    {
+      "scheme": "light",
+      "fg": "status.warning.fg",
+      "bg": "surface.sunken",
+      "floor": 3.84,
+      "reason": "DynWork's spec value (packages/ui tokens.json), transcribed as it ships",
+      "date": "2026-12-02"
+    },
+    {
+      "scheme": "light",
+      "fg": "status.warning.fg",
+      "bg": "surface.hover",
+      "floor": 3.38,
+      "reason": "DynWork's spec value (packages/ui tokens.json), transcribed as it ships",
+      "date": "2026-12-02"
+    },
+    {
+      "scheme": "light",
+      "fg": "status.danger.fg",
+      "bg": "status.danger.bg",
+      "floor": 3.32,
+      "reason": "DynWork's spec value (packages/ui tokens.json), transcribed as it ships",
+      "date": "2026-12-02"
+    },
+    {
+      "scheme": "light",
+      "fg": "status.danger.on_solid",
+      "bg": "status.danger.solid",
+      "floor": 4.26,
+      "reason": "DynWork's spec value (packages/ui tokens.json), transcribed as it ships",
+      "date": "2026-12-02"
+    },
+    {
+      "scheme": "light",
+      "fg": "status.danger.fg",
+      "bg": "surface.app",
+      "floor": 3.84,
+      "reason": "DynWork's spec value (packages/ui tokens.json), transcribed as it ships",
+      "date": "2026-12-02"
+    },
+    {
+      "scheme": "light",
+      "fg": "status.danger.fg",
+      "bg": "surface.sunken",
+      "floor": 3.84,
+      "reason": "DynWork's spec value (packages/ui tokens.json), transcribed as it ships",
+      "date": "2026-12-02"
+    },
+    {
+      "scheme": "light",
+      "fg": "status.danger.fg",
+      "bg": "surface.hover",
+      "floor": 3.38,
+      "reason": "DynWork's spec value (packages/ui tokens.json), transcribed as it ships",
+      "date": "2026-12-02"
+    },
+    {
+      "scheme": "light",
+      "fg": "status.info.fg",
+      "bg": "status.info.bg",
+      "floor": 4.08,
+      "reason": "DynWork's spec value (packages/ui tokens.json), transcribed as it ships",
+      "date": "2026-12-02"
+    },
+    {
+      "scheme": "light",
+      "fg": "status.info.fg",
+      "bg": "surface.hover",
+      "floor": 4.2,
+      "reason": "DynWork's spec value (packages/ui tokens.json), transcribed as it ships",
+      "date": "2026-12-02"
+    },
+    {
+      "scheme": "light",
+      "fg": "text.accent",
+      "bg": "accent.subtle",
+      "floor": 4.08,
+      "reason": "DynWork's spec value (packages/ui tokens.json), transcribed as it ships",
+      "date": "2026-12-02"
+    },
+    {
+      "scheme": "light",
+      "fg": "border.strong",
+      "bg": "surface.app",
+      "floor": 1.34,
+      "reason": "DynWork's border (--dw-border) is a decorative line, not a 3:1 boundary; transcribed as the spec sets it",
+      "date": "2026-12-02"
+    },
+    {
+      "scheme": "light",
+      "fg": "control.border",
+      "bg": "surface.app",
+      "floor": 1.34,
+      "reason": "DynWork's border (--dw-border) is a decorative line, not a 3:1 boundary; transcribed as the spec sets it",
+      "date": "2026-12-02"
+    },
+    {
+      "scheme": "light",
+      "fg": "border.strong",
+      "bg": "surface.panel",
+      "floor": 1.57,
+      "reason": "DynWork's border (--dw-border) is a decorative line, not a 3:1 boundary; transcribed as the spec sets it",
+      "date": "2026-12-02"
+    },
+    {
+      "scheme": "light",
+      "fg": "control.border",
+      "bg": "surface.panel",
+      "floor": 1.57,
+      "reason": "DynWork's border (--dw-border) is a decorative line, not a 3:1 boundary; transcribed as the spec sets it",
+      "date": "2026-12-02"
+    },
+    {
+      "scheme": "light",
+      "fg": "border.strong",
+      "bg": "surface.raised",
+      "floor": 1.57,
+      "reason": "DynWork's border (--dw-border) is a decorative line, not a 3:1 boundary; transcribed as the spec sets it",
+      "date": "2026-12-02"
+    },
+    {
+      "scheme": "light",
+      "fg": "control.border",
+      "bg": "surface.raised",
+      "floor": 1.57,
+      "reason": "DynWork's border (--dw-border) is a decorative line, not a 3:1 boundary; transcribed as the spec sets it",
+      "date": "2026-12-02"
+    },
+    {
+      "scheme": "light",
+      "fg": "border.strong",
+      "bg": "surface.sunken",
+      "floor": 1.34,
+      "reason": "DynWork's border (--dw-border) is a decorative line, not a 3:1 boundary; transcribed as the spec sets it",
+      "date": "2026-12-02"
+    },
+    {
+      "scheme": "light",
+      "fg": "control.border",
+      "bg": "surface.sunken",
+      "floor": 1.34,
+      "reason": "DynWork's border (--dw-border) is a decorative line, not a 3:1 boundary; transcribed as the spec sets it",
+      "date": "2026-12-02"
+    },
+    {
+      "scheme": "light",
+      "fg": "syntax.keyword",
+      "bg": "diff.added_bg",
+      "floor": 4.25,
+      "reason": "DynWork has no syntax palette; the role reads its text and status colours, which fall short on this ground",
+      "date": "2026-12-02"
+    },
+    {
+      "scheme": "light",
+      "fg": "syntax.keyword",
+      "bg": "diff.removed_bg",
+      "floor": 4.12,
+      "reason": "DynWork has no syntax palette; the role reads its text and status colours, which fall short on this ground",
+      "date": "2026-12-02"
+    },
+    {
+      "scheme": "light",
+      "fg": "syntax.string",
+      "bg": "surface.sunken",
+      "floor": 3.44,
+      "reason": "DynWork has no syntax palette; the role reads its text and status colours, which fall short on this ground",
+      "date": "2026-12-02"
+    },
+    {
+      "scheme": "light",
+      "fg": "syntax.string",
+      "bg": "surface.raised",
+      "floor": 4.04,
+      "reason": "DynWork has no syntax palette; the role reads its text and status colours, which fall short on this ground",
+      "date": "2026-12-02"
+    },
+    {
+      "scheme": "light",
+      "fg": "syntax.string",
+      "bg": "diff.added_bg",
+      "floor": 3.07,
+      "reason": "DynWork has no syntax palette; the role reads its text and status colours, which fall short on this ground",
+      "date": "2026-12-02"
+    },
+    {
+      "scheme": "light",
+      "fg": "syntax.string",
+      "bg": "diff.removed_bg",
+      "floor": 2.97,
+      "reason": "DynWork has no syntax palette; the role reads its text and status colours, which fall short on this ground",
+      "date": "2026-12-02"
+    },
+    {
+      "scheme": "light",
+      "fg": "syntax.comment",
+      "bg": "diff.added_bg",
+      "floor": 4.39,
+      "reason": "DynWork has no syntax palette; the role reads its text and status colours, which fall short on this ground",
+      "date": "2026-12-02"
+    },
+    {
+      "scheme": "light",
+      "fg": "syntax.comment",
+      "bg": "diff.removed_bg",
+      "floor": 4.25,
+      "reason": "DynWork has no syntax palette; the role reads its text and status colours, which fall short on this ground",
+      "date": "2026-12-02"
+    },
+    {
+      "scheme": "light",
+      "fg": "syntax.type_name",
+      "bg": "diff.added_bg",
+      "floor": 4.25,
+      "reason": "DynWork has no syntax palette; the role reads its text and status colours, which fall short on this ground",
+      "date": "2026-12-02"
+    },
+    {
+      "scheme": "light",
+      "fg": "syntax.type_name",
+      "bg": "diff.removed_bg",
+      "floor": 4.12,
+      "reason": "DynWork has no syntax palette; the role reads its text and status colours, which fall short on this ground",
+      "date": "2026-12-02"
+    },
+    {
+      "scheme": "light",
+      "fg": "syntax.number",
+      "bg": "surface.sunken",
+      "floor": 3.84,
+      "reason": "DynWork has no syntax palette; the role reads its text and status colours, which fall short on this ground",
+      "date": "2026-12-02"
+    },
+    {
+      "scheme": "light",
+      "fg": "syntax.number",
+      "bg": "diff.added_bg",
+      "floor": 3.43,
+      "reason": "DynWork has no syntax palette; the role reads its text and status colours, which fall short on this ground",
+      "date": "2026-12-02"
+    },
+    {
+      "scheme": "light",
+      "fg": "syntax.number",
+      "bg": "diff.removed_bg",
+      "floor": 3.32,
+      "reason": "DynWork has no syntax palette; the role reads its text and status colours, which fall short on this ground",
+      "date": "2026-12-02"
+    },
+    {
+      "scheme": "light",
+      "fg": "syntax.constant",
+      "bg": "surface.sunken",
+      "floor": 3.84,
+      "reason": "DynWork has no syntax palette; the role reads its text and status colours, which fall short on this ground",
+      "date": "2026-12-02"
+    },
+    {
+      "scheme": "light",
+      "fg": "syntax.constant",
+      "bg": "diff.added_bg",
+      "floor": 3.43,
+      "reason": "DynWork has no syntax palette; the role reads its text and status colours, which fall short on this ground",
+      "date": "2026-12-02"
+    },
+    {
+      "scheme": "light",
+      "fg": "syntax.constant",
+      "bg": "diff.removed_bg",
+      "floor": 3.32,
+      "reason": "DynWork has no syntax palette; the role reads its text and status colours, which fall short on this ground",
+      "date": "2026-12-02"
+    },
+    {
+      "scheme": "light",
+      "fg": "syntax.operator",
+      "bg": "diff.added_bg",
+      "floor": 4.39,
+      "reason": "DynWork has no syntax palette; the role reads its text and status colours, which fall short on this ground",
+      "date": "2026-12-02"
+    },
+    {
+      "scheme": "light",
+      "fg": "syntax.operator",
+      "bg": "diff.removed_bg",
+      "floor": 4.25,
+      "reason": "DynWork has no syntax palette; the role reads its text and status colours, which fall short on this ground",
+      "date": "2026-12-02"
+    },
+    {
+      "scheme": "light",
+      "fg": "syntax.punctuation",
+      "bg": "diff.added_bg",
+      "floor": 4.39,
+      "reason": "DynWork has no syntax palette; the role reads its text and status colours, which fall short on this ground",
+      "date": "2026-12-02"
+    },
+    {
+      "scheme": "light",
+      "fg": "syntax.punctuation",
+      "bg": "diff.removed_bg",
+      "floor": 4.25,
+      "reason": "DynWork has no syntax palette; the role reads its text and status colours, which fall short on this ground",
+      "date": "2026-12-02"
+    },
+    {
+      "scheme": "light",
+      "fg": "syntax.property",
+      "bg": "surface.sunken",
+      "floor": 3.84,
+      "reason": "DynWork has no syntax palette; the role reads its text and status colours, which fall short on this ground",
+      "date": "2026-12-02"
+    },
+    {
+      "scheme": "light",
+      "fg": "syntax.property",
+      "bg": "diff.added_bg",
+      "floor": 3.43,
+      "reason": "DynWork has no syntax palette; the role reads its text and status colours, which fall short on this ground",
+      "date": "2026-12-02"
+    },
+    {
+      "scheme": "light",
+      "fg": "syntax.property",
+      "bg": "diff.removed_bg",
+      "floor": 3.32,
+      "reason": "DynWork has no syntax palette; the role reads its text and status colours, which fall short on this ground",
+      "date": "2026-12-02"
+    },
+    {
+      "scheme": "light",
+      "fg": "syntax.tag",
+      "bg": "diff.added_bg",
+      "floor": 4.25,
+      "reason": "DynWork has no syntax palette; the role reads its text and status colours, which fall short on this ground",
+      "date": "2026-12-02"
+    },
+    {
+      "scheme": "light",
+      "fg": "syntax.tag",
+      "bg": "diff.removed_bg",
+      "floor": 4.12,
+      "reason": "DynWork has no syntax palette; the role reads its text and status colours, which fall short on this ground",
+      "date": "2026-12-02"
+    },
+    {
+      "scheme": "light",
+      "fg": "syntax.attribute",
+      "bg": "surface.sunken",
+      "floor": 3.84,
+      "reason": "DynWork has no syntax palette; the role reads its text and status colours, which fall short on this ground",
+      "date": "2026-12-02"
+    },
+    {
+      "scheme": "light",
+      "fg": "syntax.attribute",
+      "bg": "diff.added_bg",
+      "floor": 3.43,
+      "reason": "DynWork has no syntax palette; the role reads its text and status colours, which fall short on this ground",
+      "date": "2026-12-02"
+    },
+    {
+      "scheme": "light",
+      "fg": "syntax.attribute",
+      "bg": "diff.removed_bg",
+      "floor": 3.32,
+      "reason": "DynWork has no syntax palette; the role reads its text and status colours, which fall short on this ground",
+      "date": "2026-12-02"
+    },
+    {
+      "scheme": "light",
+      "fg": "text.secondary",
+      "bg": "diff.added_bg",
+      "floor": 4.39,
+      "reason": "DynWork's spec value (packages/ui tokens.json), transcribed as it ships",
+      "date": "2026-12-02"
+    },
+    {
+      "scheme": "light",
+      "fg": "text.muted",
+      "bg": "diff.added_bg",
+      "floor": 4.39,
+      "reason": "DynWork's spec value (packages/ui tokens.json), transcribed as it ships",
+      "date": "2026-12-02"
+    },
+    {
+      "scheme": "light",
+      "fg": "text.secondary",
+      "bg": "diff.removed_bg",
+      "floor": 4.25,
+      "reason": "DynWork's spec value (packages/ui tokens.json), transcribed as it ships",
+      "date": "2026-12-02"
+    },
+    {
+      "scheme": "light",
+      "fg": "text.muted",
+      "bg": "diff.removed_bg",
+      "floor": 4.25,
+      "reason": "DynWork's spec value (packages/ui tokens.json), transcribed as it ships",
+      "date": "2026-12-02"
+    },
+    {
+      "scheme": "light",
+      "fg": "diff.added_fg",
+      "bg": "diff.added_bg",
+      "floor": 3.07,
+      "reason": "DynWork's spec value (packages/ui tokens.json), transcribed as it ships",
+      "date": "2026-12-02"
+    },
+    {
+      "scheme": "light",
+      "fg": "diff.removed_fg",
+      "bg": "diff.removed_bg",
+      "floor": 3.32,
+      "reason": "DynWork's spec value (packages/ui tokens.json), transcribed as it ships",
+      "date": "2026-12-02"
+    },
+    {
+      "scheme": "dark",
+      "fg": "status.success.on_solid",
+      "bg": "status.success.solid",
+      "floor": 4.04,
+      "reason": "DynWork's spec value (packages/ui tokens.json), transcribed as it ships",
+      "date": "2026-12-02"
+    },
+    {
+      "scheme": "dark",
+      "fg": "status.danger.on_solid",
+      "bg": "status.danger.solid",
+      "floor": 4.26,
+      "reason": "DynWork's spec value (packages/ui tokens.json), transcribed as it ships",
+      "date": "2026-12-02"
+    },
+    {
+      "scheme": "dark",
+      "fg": "border.strong",
+      "bg": "surface.app",
+      "floor": 1.73,
+      "reason": "DynWork's border (--dw-border) is a decorative line, not a 3:1 boundary; transcribed as the spec sets it",
+      "date": "2026-12-02"
+    },
+    {
+      "scheme": "dark",
+      "fg": "control.border",
+      "bg": "surface.app",
+      "floor": 1.73,
+      "reason": "DynWork's border (--dw-border) is a decorative line, not a 3:1 boundary; transcribed as the spec sets it",
+      "date": "2026-12-02"
+    },
+    {
+      "scheme": "dark",
+      "fg": "border.strong",
+      "bg": "surface.panel",
+      "floor": 1.83,
+      "reason": "DynWork's border (--dw-border) is a decorative line, not a 3:1 boundary; transcribed as the spec sets it",
+      "date": "2026-12-02"
+    },
+    {
+      "scheme": "dark",
+      "fg": "control.border",
+      "bg": "surface.panel",
+      "floor": 1.83,
+      "reason": "DynWork's border (--dw-border) is a decorative line, not a 3:1 boundary; transcribed as the spec sets it",
+      "date": "2026-12-02"
+    },
+    {
+      "scheme": "dark",
+      "fg": "border.focus",
+      "bg": "surface.raised",
+      "floor": 2.93,
+      "reason": "DynWork's spec value (packages/ui tokens.json), transcribed as it ships",
+      "date": "2026-12-02"
+    },
+    {
+      "scheme": "dark",
+      "fg": "border.strong",
+      "bg": "surface.raised",
+      "floor": 1.88,
+      "reason": "DynWork's border (--dw-border) is a decorative line, not a 3:1 boundary; transcribed as the spec sets it",
+      "date": "2026-12-02"
+    },
+    {
+      "scheme": "dark",
+      "fg": "control.border",
+      "bg": "surface.raised",
+      "floor": 1.88,
+      "reason": "DynWork's border (--dw-border) is a decorative line, not a 3:1 boundary; transcribed as the spec sets it",
+      "date": "2026-12-02"
+    },
+    {
+      "scheme": "dark",
+      "fg": "control.checked",
+      "bg": "surface.raised",
+      "floor": 2.93,
+      "reason": "DynWork's spec value (packages/ui tokens.json), transcribed as it ships",
+      "date": "2026-12-02"
+    },
+    {
+      "scheme": "dark",
+      "fg": "accent.base",
+      "bg": "surface.raised",
+      "floor": 2.93,
+      "reason": "DynWork's spec value (packages/ui tokens.json), transcribed as it ships",
+      "date": "2026-12-02"
+    },
+    {
+      "scheme": "dark",
+      "fg": "border.focus",
+      "bg": "surface.sunken",
+      "floor": 2.95,
+      "reason": "DynWork's spec value (packages/ui tokens.json), transcribed as it ships",
+      "date": "2026-12-02"
+    },
+    {
+      "scheme": "dark",
+      "fg": "border.strong",
+      "bg": "surface.sunken",
+      "floor": 1.88,
+      "reason": "DynWork's border (--dw-border) is a decorative line, not a 3:1 boundary; transcribed as the spec sets it",
+      "date": "2026-12-02"
+    },
+    {
+      "scheme": "dark",
+      "fg": "control.border",
+      "bg": "surface.sunken",
+      "floor": 1.88,
+      "reason": "DynWork's border (--dw-border) is a decorative line, not a 3:1 boundary; transcribed as the spec sets it",
+      "date": "2026-12-02"
+    },
+    {
+      "scheme": "dark",
+      "fg": "control.checked",
+      "bg": "surface.sunken",
+      "floor": 2.95,
+      "reason": "DynWork's spec value (packages/ui tokens.json), transcribed as it ships",
+      "date": "2026-12-02"
+    },
+    {
+      "scheme": "dark",
+      "fg": "accent.base",
+      "bg": "surface.sunken",
+      "floor": 2.95,
+      "reason": "DynWork's spec value (packages/ui tokens.json), transcribed as it ships",
+      "date": "2026-12-02"
+    }
+  ]
+}

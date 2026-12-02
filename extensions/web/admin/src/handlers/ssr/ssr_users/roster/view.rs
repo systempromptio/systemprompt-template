@@ -130,7 +130,7 @@ pub(super) fn build_rows(input: &RowInput<'_>) -> Vec<RosterRowView> {
                 .clone()
                 .unwrap_or_else(|| row.user_id.as_str().to_owned());
             RosterRowView {
-                initials: initials(&name),
+                initials: crate::format::initials(&name),
                 detail_url: format!("/admin/users/{}", urlencoding::encode(row.user_id.as_str())),
                 email: row
                     .email
@@ -206,14 +206,6 @@ fn last_active_title(row: &RosterRow) -> String {
     format!("{} · {source}", t.to_rfc3339())
 }
 
-fn initials(name: &str) -> String {
-    name.split(|c: char| c.is_whitespace() || c == '-' || c == '.' || c == '@')
-        .filter(|part| !part.is_empty())
-        .take(2)
-        .filter_map(|part| part.chars().next())
-        .flat_map(char::to_uppercase)
-        .collect()
-}
 
 pub(super) fn build_pagination(url: &RosterUrlState, window: PageWindow) -> Pagination {
     let page = window.index;

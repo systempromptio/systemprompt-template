@@ -45,7 +45,7 @@ pub(super) fn ingest_request(
     let ctx = RequestContext::new(
         session_id.clone(),
         TraceId::generate(),
-        ContextId::derived_from_session(&session_id),
+        ContextId::derived_from_owned_session(user_id, session_id.as_str()),
         AgentName::system(),
         Actor::user(user_id.clone()),
     )
@@ -64,8 +64,12 @@ pub(super) fn ingest_request(
     })
 }
 
-pub(super) fn spawn_ingest(ingest: DynToolResultIngest, request: IngestRequest) {
-    tokio::spawn(async move {
+pub(super) fn spawn_ingest(
+    tasks: &systemprompt::traits::BackgroundTasks,
+    ingest: DynToolResultIngest,
+    request: IngestRequest,
+) {
+    tasks.spawn("hooks.tool_result_ingest", async move {
         let tool_use_id = request.ai_tool_call_id.clone();
         let source = request.source;
         if let Err(error) = ingest.ingest(request).await {

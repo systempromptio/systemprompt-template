@@ -1,0 +1,36 @@
+{
+  "story": "zone-picker/search",
+  "purpose": "Typing narrows the list; every word must match.",
+  "nodes": [
+    {
+      "key": "zone",
+      "role": "group",
+      "label": "Time zone",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    },
+    {
+      "key": "input",
+      "role": "text-input",
+      "label": "Time zone"
+    },
+    {
+      "key": "zone-list",
+      "role": "list-box",
+      "label": "Time zones"
+    },
+    {
+      "key": "zone-zone-2",
+      "role": "list-box-option",
+      "label": "Europe/London"
+    }
+  ],
+  "focus": []
+}

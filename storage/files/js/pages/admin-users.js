@@ -6,7 +6,7 @@ import { showToast } from '../services/toast.js';
 import { showConfirmDialog } from '../services/confirm.js';
 import { on, initDelegation } from '../services/events.js';
 
-const panelIds = ['new-user-id', 'new-user-name', 'new-user-email'];
+const panelIds = ['new-user-name', 'new-user-email'];
 
 const setPanelOpen = (open) => {
   const overlay = document.getElementById('create-user-overlay');
@@ -27,11 +27,6 @@ const resetPanel = () => {
 };
 
 const createUser = async () => {
-  const userId = document.getElementById('new-user-id')?.value.trim();
-  if (!userId) {
-    showToast('User ID is required', 'error');
-    return;
-  }
   const email = document.getElementById('new-user-email')?.value.trim();
   if (!email || !document.getElementById('new-user-email').checkValidity()) {
     showToast('A valid email address is required', 'error');
@@ -42,8 +37,7 @@ const createUser = async () => {
     (cb) => cb.value,
   );
   const body = {
-    user_id: userId,
-    display_name: document.getElementById('new-user-name')?.value.trim() || userId,
+    display_name: document.getElementById('new-user-name')?.value.trim() || email,
     email,
     roles,
   };

@@ -12,6 +12,7 @@
 //! raises the toast and What's New.
 
 pub mod actions;
+pub mod floor;
 pub mod machine;
 pub mod marker;
 pub mod policy;
@@ -63,6 +64,14 @@ pub enum Failure {
     Off(Disabled),
     Cancelled,
     Message(String),
+}
+
+impl Failure {
+    // Why: the update pane shows a cause as its words; the step is retried,
+    // never inspected.
+    pub(super) fn shown(cause: &dyn std::error::Error) -> Self {
+        Self::Message(cause.to_string())
+    }
 }
 
 /// A finished check: where the running build stands, the newest release,

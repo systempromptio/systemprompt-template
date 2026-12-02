@@ -124,7 +124,7 @@ fn act<S: 'static>(
 ) -> El {
     button(
         t,
-        ButtonProps::new(key.to_owned(), label.to_owned()).kind(kind),
+        &ButtonProps::new(key.to_owned(), label.to_owned()).kind(kind),
         size,
         press,
     )

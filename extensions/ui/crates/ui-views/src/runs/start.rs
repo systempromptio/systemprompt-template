@@ -32,6 +32,14 @@ pub struct StartFields<'a, S> {
     pub send: fn(&mut S, StartIntent),
 }
 
+impl<S> Clone for StartFields<'_, S> {
+    fn clone(&self) -> Self {
+        *self
+    }
+}
+
+impl<S> Copy for StartFields<'_, S> {}
+
 fn agents<S: 'static>(
     t: &Tokens,
     model: &StartModel,
@@ -102,10 +110,6 @@ fn outcome<S: 'static>(
     Some(el.live_region(LiveRegion::Polite))
 }
 
-#[expect(
-    clippy::needless_pass_by_value,
-    reason = "a callback signature takes it by value"
-)]
 pub fn start_sheet<S: 'static>(
     t: &Tokens,
     model: &StartModel,

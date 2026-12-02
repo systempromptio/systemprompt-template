@@ -3,17 +3,9 @@
 use std::path::PathBuf;
 
 use axum::http::HeaderMap;
-use serde::Serialize;
 
 use crate::env::AdminEnv;
 use crate::error::{AdminError, AdminResult};
-
-// Why: built only by `AdminError::into_response`, so a status and its body
-// cannot be chosen independently of each other.
-#[derive(Debug, Serialize)]
-pub(crate) struct ErrorBody {
-    pub error: String,
-}
 
 // Why: the tree the instance is actually serving — the composition of the
 // baked tree and every pinned bundle when the profile lists sources, the

@@ -11,14 +11,12 @@ use systemprompt_ui_desktop::live::listing::{discover, list};
 use systemprompt_ui_desktop::live::paths::LivePaths;
 use systemprompt_ui_desktop::live::services::Services;
 
-use super::Observed;
+use super::{Observed, SceneError};
 
 const TOUR_RUNTIME_THREAD: &str = "harness-tour-runtime";
 const SYNC_WAIT: Duration = Duration::from_secs(30);
 const RUNTIME_DRAIN: Duration = Duration::from_secs(2);
 const PROJECT_DIR: &str = "project";
-pub(super) const NOT_SIGNED_IN: &str = "the data root has no signed-in account: sign one in first with \
-    `harness login --stdin --instance <url> --data-root <dir>`";
 
 // Why: core's reqwest needs a process-wide rustls provider before the first
 // client is built, as the window's platform layer installs it.
@@ -31,24 +29,24 @@ fn install_tls() {
 
 // Why: Starts the live services on `data_root`, reads what they report and
 // stops them.
-pub fn observe(data_root: &Path) -> Result<Observed, String> {
+pub fn observe(data_root: &Path) -> Result<Observed, SceneError> {
     install_tls();
     let identity = systemprompt_harness_brand::identity();
-    let runtime = start_runtime(TOUR_RUNTIME_THREAD).map_err(|e| e.to_string())?;
+    let runtime = start_runtime(TOUR_RUNTIME_THREAD)?;
     let home = dirs::home_dir().unwrap_or_else(|| data_root.to_path_buf());
     let paths = LivePaths::under(data_root.to_path_buf(), home);
     let services = {
         let _entered = runtime.enter();
-        Services::start(identity, paths).map_err(|e| e.to_string())?
+        Services::start(identity, paths)?
     };
     let project = data_root.join(PROJECT_DIR);
     let default_instance = identity.default_instance().map(str::to_owned);
     let read = match std::fs::create_dir_all(&project) {
         Ok(()) => runtime.block_on(read(&services, project, default_instance)),
-        Err(e) => Err(format!(
-            "the project {} could not be created: {e}",
-            project.display()
-        )),
+        Err(source) => Err(SceneError::Project {
+            path: project,
+            source,
+        }),
     };
     runtime.block_on(services.shutdown());
     runtime.shutdown_timeout(RUNTIME_DRAIN);
@@ -59,17 +57,17 @@ async fn read(
     s: &Services,
     project: PathBuf,
     default_instance: Option<String>,
-) -> Result<Observed, String> {
+) -> Result<Observed, SceneError> {
     let accounts = s.accounts.snapshot();
     if accounts.needs_sign_in() {
-        return Err(NOT_SIGNED_IN.to_owned());
+        return Err(SceneError::NotSignedIn);
     }
     let address = accounts
         .accounts
         .iter()
         .find(|a| Some(&a.id) == accounts.active.as_ref())
         .map(|a| a.url.clone())
-        .ok_or_else(|| NOT_SIGNED_IN.to_owned())?;
+        .ok_or(SceneError::NotSignedIn)?;
     let sync = synced(s).await;
     let enabled = {
         let feed = s.enablement.subscribe();
@@ -83,7 +81,7 @@ async fn read(
     let session = if let Some(first) = listed.roots.first() {
         first.clone()
     } else {
-        let created = s.engine.create(&project).await.map_err(|e| e.to_string())?;
+        let created = s.engine.create(&project).await?;
         listed = list(s, &project).await?;
         created
     };

@@ -116,6 +116,13 @@ async fn evaluate_and_record(
             call_id: &call_id,
         })
         .await;
+    // Why: the tool-call webhook carries no conversational context; only the
+    // gateway path knows one. The harness session is client-chosen, so the
+    // derivation is owner-scoped, matching the gateway's.
+    let context_id = systemprompt::identifiers::ContextId::derived_from_owned_session(
+        &governed.user_id,
+        governed.session_id.as_str(),
+    );
     let audit = DecisionAudit {
         id: uuid::Uuid::new_v4().to_string(),
         call_id,
@@ -135,11 +142,7 @@ async fn evaluate_and_record(
         chain: evaluation.chain,
         approver: None,
         act_chain: Vec::new(),
-        // Why: the tool-call webhook carries no conversational context; only
-        // the gateway path knows one.
-        context_id: Some(systemprompt::identifiers::ContextId::derived_from_session(
-            governed.session_id,
-        )),
+        context_id: Some(context_id),
         trace_id: Some(systemprompt::identifiers::TraceId::generate()),
     };
     repos
@@ -187,6 +190,7 @@ pub(crate) async fn govern_tool_use(
         plugin_id,
         users: &users,
         headers: &headers,
+        tasks: env.tasks(),
     };
 
     let principal = match authenticate_request(&env, &headers, &denial_params).await {

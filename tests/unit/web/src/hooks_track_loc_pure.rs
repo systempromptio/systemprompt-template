@@ -10,7 +10,7 @@
 //! new/old string lines, `MultiEdit` sums its edits array, failures and
 //! non-edit tools count zero.
 
-use systemprompt_web_admin::test_support::{LocDelta, compute_loc_delta};
+use systemprompt_web_admin::handlers::hooks_track::loc::{LocDelta, compute_loc_delta};
 use systemprompt_web_admin::types::webhook::HookEventPayload;
 
 fn payload(event: &str, extra: serde_json::Value) -> HookEventPayload {

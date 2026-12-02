@@ -27,11 +27,9 @@ use crate::frame::{
 const PAGE_IN_ROWS: f32 = 33.75;
 const SIDE_IN_ROWS: f32 = 7.5;
 
+systemprompt_ui_components::opaque_debug!(HomeParts<'_, S>; S);
+
 /// What the Home page shows beside the session rows.
-#[expect(
-    missing_debug_implementations,
-    reason = "Rune elements and callbacks have no Debug"
-)]
 pub struct HomeParts<'a, S> {
     pub search: Option<El>,
     pub project: Option<&'a str>,

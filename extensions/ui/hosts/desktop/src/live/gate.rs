@@ -4,16 +4,15 @@
 //! Every failure lands on the stage that names it (N11), and an instance that
 //! serves no harness is named at its address, before any credential.
 
-use systemprompt_device::accounts::{AccountsSnapshot, ProbeResult, ProbedInstance};
+use systemprompt_device::accounts::{AccountsSnapshot, ProbedInstance};
 use systemprompt_device::view::{SignInFailure, SignInOutcome};
-use systemprompt_harness::client::screen::destinations::DestinationsModel;
 use systemprompt_ui_views::components::theme::rune::TextEdit;
 use systemprompt_ui_views::signin::{
     AddressProblem, KnownInstance, SignInIntent, SignInProblem, SignInStage,
 };
 use systemprompt_ui_views::transcript::RowRef;
 
-use super::destinations::withheld;
+use super::gate_floor::open_update;
 use super::{Effect, LiveApp};
 
 /// Where signing in stands, the instance the last probe found,
@@ -48,7 +47,7 @@ impl Gate {
     }
 }
 
-const fn instance_step(checking: bool, problem: Option<AddressProblem>) -> SignInStage {
+pub(super) const fn instance_step(checking: bool, problem: Option<AddressProblem>) -> SignInStage {
     SignInStage::Instance { checking, problem }
 }
 
@@ -115,7 +114,7 @@ fn submit(app: &mut LiveApp) {
     }
 }
 
-fn browser(gate: &Gate, waiting: bool) -> SignInStage {
+pub(super) fn browser(gate: &Gate, waiting: bool) -> SignInStage {
     gate.probed
         .as_ref()
         .map_or(instance_step(false, None), |p| SignInStage::Browser {
@@ -125,10 +124,38 @@ fn browser(gate: &Gate, waiting: bool) -> SignInStage {
         })
 }
 
-#[expect(
-    clippy::match_same_arms,
-    reason = "the arms name distinct cases that agree today"
-)]
+fn back(app: &mut LiveApp) {
+    let Some(gate) = app.gate.as_mut() else {
+        return;
+    };
+    match gate.stage.clone() {
+        SignInStage::Browser { waiting: true, .. } => {
+            let stage = browser(gate, false);
+            gate.stage = stage;
+            app.push(Effect::CancelSignIn);
+        },
+        SignInStage::Browser { .. }
+        | SignInStage::Problem(_)
+        | SignInStage::BelowMinimum { .. } => {
+            gate.stage = instance_step(false, None);
+        },
+        SignInStage::Instance { .. } => gate.stage = SignInStage::Welcome,
+        // Why: a key review is answered by trusting the key or signing
+        // out, never stepped back from (`key_trust`); an update in flight
+        // may already be with the installer, so the window waits for it; the
+        // rest are the phone's steps, which the desktop's gate never holds.
+        SignInStage::Welcome
+        | SignInStage::Success { .. }
+        | SignInStage::KeyTrust { .. }
+        | SignInStage::Sync { .. }
+        | SignInStage::Updating { .. }
+        | SignInStage::Restoring { .. }
+        | SignInStage::Managed { .. }
+        | SignInStage::Options { .. }
+        | SignInStage::Pairing { .. } => {},
+    }
+}
+
 pub fn apply(app: &mut LiveApp, intent: SignInIntent) {
     let Some(gate) = app.gate.as_mut() else {
         return;
@@ -147,6 +174,13 @@ pub fn apply(app: &mut LiveApp, intent: SignInIntent) {
                 submit(app);
             }
         },
+        // Why: below the floor the instance would refuse the sign-in, so the
+        // browser opens only once the build meets it.
+        SignInIntent::OpenBrowser
+            if matches!(
+                gate.stage,
+                SignInStage::BelowMinimum { .. } | SignInStage::Updating { .. }
+            ) => {},
         SignInIntent::OpenBrowser => {
             if let Some(url) = gate.probed.as_ref().map(|p| p.url.clone()) {
                 let stage = browser(gate, true);
@@ -154,31 +188,22 @@ pub fn apply(app: &mut LiveApp, intent: SignInIntent) {
                 app.push(Effect::SignIn(url));
             }
         },
-        SignInIntent::Back => match gate.stage.clone() {
-            SignInStage::Browser { waiting: true, .. } => {
-                let stage = browser(gate, false);
-                gate.stage = stage;
-                app.push(Effect::CancelSignIn);
-            },
-            SignInStage::Browser { .. } | SignInStage::Problem(_) => {
-                gate.stage = instance_step(false, None);
-            },
-            SignInStage::Instance { .. } => gate.stage = SignInStage::Welcome,
-            SignInStage::Welcome | SignInStage::Success { .. } => {},
-            // Why: a key review is answered by trusting the key or signing
-            // out, never stepped back from (`key_trust`).
-            SignInStage::KeyTrust { .. } | SignInStage::Sync { .. } => {},
-            // Why: the phone's steps; the desktop's gate never holds one.
-            SignInStage::Restoring { .. }
-            | SignInStage::Managed { .. }
-            | SignInStage::BelowMinimum { .. }
-            | SignInStage::Options { .. }
-            | SignInStage::Pairing { .. } => {},
-        },
+        SignInIntent::Back => back(app),
         // Why: a key that could not be kept is asked for again from its
         // review; a refusal at the address (no harness served) goes back to
         // the address; any other retries the browser step.
         SignInIntent::Retry if matches!(gate.stage, SignInStage::Sync { .. }) => app.review_key(),
+        // Why: a floor is cured on the instance, so checking again probes the
+        // address again rather than open a browser it would refuse.
+        SignInIntent::Retry
+            if matches!(
+                gate.stage,
+                SignInStage::BelowMinimum { .. }
+                    | SignInStage::Problem(SignInProblem::UpdateFailed { .. })
+            ) =>
+        {
+            submit(app);
+        },
         SignInIntent::Retry => {
             let stage = if gate.probed.is_some() {
                 browser(gate, false)
@@ -194,45 +219,19 @@ pub fn apply(app: &mut LiveApp, intent: SignInIntent) {
                 app.follow_key_offer();
             }
         },
-        // Why: the browser sign-in shows no code to copy.
-        SignInIntent::CopyCode => {},
         SignInIntent::SignOut => app.sign_out(),
         SignInIntent::TrustKey => app.trust_key(),
-        // Why: the phone's intents; the desktop draws none of their steps.
-        SignInIntent::ChooseBrowser
+        SignInIntent::OpenUpdate => open_update(app),
+        // Why: the browser sign-in shows no code to copy, and the rest are
+        // the phone's intents, whose steps the desktop never draws.
+        SignInIntent::CopyCode
+        | SignInIntent::ChooseBrowser
         | SignInIntent::ChoosePasskey
         | SignInIntent::ChoosePairing
         | SignInIntent::ScanCode
         | SignInIntent::TypeCode
-        | SignInIntent::SubmitCode
-        | SignInIntent::OpenUpdate => {},
+        | SignInIntent::SubmitCode => {},
     }
-}
-
-pub fn probed(app: &mut LiveApp, address: &str, result: ProbeResult, offer: &DestinationsModel) {
-    let Some(gate) = app.gate.as_mut() else {
-        return;
-    };
-    if gate.stage != instance_step(true, None) {
-        return;
-    }
-    let stage = match result {
-        ProbeResult::Instance(_) if withheld(offer) => {
-            SignInStage::Problem(SignInProblem::NoHarnessHost)
-        },
-        ProbeResult::Instance(found) => {
-            gate.probed = Some(found);
-            browser(gate, false)
-        },
-        ProbeResult::HarnessHostWithheld => SignInStage::Problem(SignInProblem::NoHarnessHost),
-        ProbeResult::Unreachable => SignInStage::Problem(SignInProblem::Unreachable {
-            address: address.to_owned(),
-        }),
-        ProbeResult::Malformed | ProbeResult::Unsupported => {
-            instance_step(false, Some(AddressProblem::NotAnInstance))
-        },
-    };
-    gate.stage = stage;
 }
 
 fn failure(failure: SignInFailure, address: String) -> SignInProblem {

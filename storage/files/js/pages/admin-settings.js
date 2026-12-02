@@ -119,7 +119,7 @@ const bindDeleteAccount = () => {
   deleteBtn?.addEventListener('click', () => {
     showConfirmDialog(
       'Delete account',
-      'This will permanently delete your account and all your data. This cannot be undone.',
+      'This closes your account and signs you out everywhere; its data is purged after the archive retention window. This cannot be undone.',
       'Delete my account',
       () => deleteAccount(deleteBtn),
     );

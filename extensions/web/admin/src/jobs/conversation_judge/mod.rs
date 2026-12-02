@@ -24,6 +24,7 @@ mod discovery;
 mod judge;
 mod params;
 mod repository;
+mod spend;
 mod transcript;
 
 use std::sync::Arc;
@@ -42,7 +43,6 @@ use crate::jobs::JobError;
 
 pub use classifier::{ConversationClassifier, JudgeVerdict};
 pub use judge::{Category, Classification, Outcome, classification_schema, parse_classification};
-#[doc(hidden)]
 pub use params::JudgeParams;
 pub use transcript::{TranscriptMeta, render_transcript};
 
@@ -66,7 +66,6 @@ struct Tick<'a> {
 
 // Why: the scheduler and DB-backed tests use this one control-flow runner;
 // only the inference boundary is supplied by the caller.
-#[doc(hidden)]
 pub async fn run_with_classifier(
     pool: &PgPool,
     params: JudgeParams,

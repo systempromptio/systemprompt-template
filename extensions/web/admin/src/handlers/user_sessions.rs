@@ -56,7 +56,7 @@ pub(crate) async fn revoke_user_session_handler(
             "No live session with that id for this user".to_owned(),
         ));
     }
-    record(&repos, &user_ctx, &user_id, 1);
+    record(&repos, &user_ctx, &user_id, 1).await;
     Ok(Json(RevokedResponse { revoked: 1 }).into_response())
 }
 
@@ -73,7 +73,7 @@ pub(crate) async fn revoke_all_user_sessions_handler(
     // single named session can be genuinely absent.
     let revoked = repos.users.revoke_all_signin_sessions(&user_id).await?;
     if revoked > 0 {
-        record(&repos, &user_ctx, &user_id, revoked);
+        record(&repos, &user_ctx, &user_id, revoked).await;
     }
     Ok(Json(RevokedResponse { revoked }).into_response())
 }
@@ -83,25 +83,18 @@ pub(crate) async fn revoke_all_user_sessions_handler(
 fn guard(user_ctx: &UserContext) -> Result<(), AdminError> {
     // Why: `admin`, not `is_console`. Revoking another account's sessions is
     // a credential mutation.
-    if !user_ctx.is_admin {
-        return Err(AdminError::Forbidden("Admin access required".to_owned()));
-    }
+    user_ctx.require_admin()?;
     Ok(())
 }
 
-fn record(repos: &Arc<AdminRepositories>, user_ctx: &UserContext, target: &UserId, count: u64) {
-    let repos = Arc::clone(repos);
-    let actor = user_ctx.user_id.clone();
-    let target = target.clone();
-    tokio::spawn(async move {
-        repos
-            .users
-            .record(NewActivity::entity_updated(
-                &actor,
-                ActivityEntity::User,
-                target.as_str(),
-                &format!("revoked {count} session(s)"),
-            ))
-            .await;
-    });
+async fn record(repos: &AdminRepositories, user_ctx: &UserContext, target: &UserId, count: u64) {
+    repos
+        .users
+        .record(NewActivity::entity_updated(
+            &user_ctx.user_id,
+            ActivityEntity::User,
+            target.as_str(),
+            &format!("revoked {count} session(s)"),
+        ))
+        .await;
 }

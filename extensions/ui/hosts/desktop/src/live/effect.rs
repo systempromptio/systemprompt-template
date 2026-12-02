@@ -16,6 +16,7 @@ use systemprompt_engine::run::{
 use systemprompt_engine::store::{Change, MessageWithParts, Session, SessionId};
 use systemprompt_harness::client::screen::composer::Submission;
 use systemprompt_harness::client::screen::destinations::DestinationsModel;
+use systemprompt_models::bridge::clients::DiscoveryClients;
 
 use super::attachments::{ComposerEffect, ComposerEvent};
 use super::destinations::brain::{BrainEffect, BrainEvent};
@@ -23,6 +24,7 @@ use super::destinations::drive::{DriveEffect, DriveEvent};
 use super::destinations::governance::{GovernanceEffect, GovernanceEvent};
 use super::destinations::notifications::{NoticeEffect, NoticeEvent};
 use super::edits::{EditsEffect, EditsEvent};
+use super::error::LiveError;
 use super::publishing::{PublishingEffect, PublishingEvent};
 use super::rules::{RulesEffect, RulesEvent};
 use super::settings_agents::{CatalogEffect, CatalogEvent};
@@ -87,6 +89,9 @@ pub enum Effect {
     // Why: the bound on the first sync after sign-in, by its round.
     SyncWait(u64),
     Probe(String),
+    // Why: the app update the instance at this address serves, fetched,
+    // verified and handed to the installer.
+    FloorUpdate(String),
     SignIn(String),
     CancelSignIn,
     Trust {
@@ -175,35 +180,43 @@ pub enum Event {
     Accounts(AccountsSnapshot),
     Sync(SyncStatus),
     // Why: `offer` is the address's discovery read as destinations, so an
-    // instance that serves no harness is named before any credential.
+    // instance that serves no harness is named before any credential;
+    // `clients` is its apps section, so a build below its floor is named
+    // before any credential too.
     Probed {
         address: String,
         result: ProbeResult,
         offer: DestinationsModel,
+        clients: DiscoveryClients,
     },
+    // Why: the share of the update downloaded so far, in whole percent.
+    FloorUpdateProgress(u8),
+    // Why: the installer has the update and the app must quit, or why the
+    // update stopped.
+    FloorUpdated(Result<(), String>),
     SignInEnded(SignInOutcome),
-    Trusted(Result<(), String>),
+    Trusted(Result<(), LiveError>),
     Discovered(DestinationsModel),
     // Why: the manifest's extension list for this host, as the sync applied
     // it; `None` while no manifest states one.
     Enabled(Option<Vec<String>>),
-    Sessions(Result<Listed, String>),
+    Sessions(Result<Listed, LiveError>),
     // Why: the folder dialog's answer: a folder, `None` when the person
     // closed it, or why no dialog could show.
-    ProjectChosen(Result<Option<PathBuf>, String>),
+    ProjectChosen(Result<Option<PathBuf>, LiveError>),
     Loaded {
         id: SessionId,
-        result: Result<Loaded, String>,
+        result: Result<Loaded, LiveError>,
     },
     Changes(Vec<Change>),
     Engine(Vec<EngineEvent>),
     // Why: a feed fell behind and dropped items; what is open is read again.
     Lagged,
     Models(Vec<ModelSpec>),
-    Started(Result<Session, String>),
+    Started(Result<Session, LiveError>),
     Sent {
         id: SessionId,
-        result: Result<(), String>,
+        result: Result<(), LiveError>,
     },
     Replied {
         call: String,
@@ -215,17 +228,17 @@ pub enum Event {
     },
     Compacted {
         id: SessionId,
-        result: Result<(), String>,
+        result: Result<(), LiveError>,
     },
     // Why: `Ok(false)` when the store held no such session.
     Deleted {
         id: SessionId,
-        result: Result<bool, String>,
+        result: Result<bool, LiveError>,
     },
-    SignedOut(Result<(), String>),
-    PrefsSaved(Result<(), String>),
+    SignedOut(Result<(), LiveError>),
+    PrefsSaved(Result<(), LiveError>),
     ToastsDue,
     CopiedElapsed(String),
     // Why: why the log folder did not open, if it did not.
-    LogsRevealed(Result<(), String>),
+    LogsRevealed(Result<(), LiveError>),
 }

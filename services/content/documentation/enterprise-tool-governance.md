@@ -78,7 +78,7 @@ systemprompt infra logs governance report --group-by user --format csv > warning
 systemprompt infra logs trace list --decision warn --since 24h
 ```
 
-The same data is on the governance dashboard at `/admin/governance` — a **Decisions** tab for the chain, a **Safety** tab for the scanners, and a **Hooks** tab — with a KPI strip spanning both planes and a CSV export at `/admin/governance/warnings.csv`. The two numbers to read there are a category's **findings** count beside its **blocked** count: many findings and no blocks is a rule warn mode is currently absorbing, and no findings at all is a scanner earning nothing.
+The same data is on the governance dashboard at `/admin/governance` — a **Decisions** tab for the chain, a **Safety** tab for the scanners, and a **Hooks** tab — with a KPI strip spanning both planes and a CSV export of the decision log at `/admin/export/governance-decisions?format=csv`. The two numbers to read there are a category's **findings** count beside its **blocked** count: many findings and no blocks is a rule warn mode is currently absorbing, and no findings at all is a scanner earning nothing.
 
 Warn mode is a measurement window, not a posture. Once the report shows which tunables are wrong, fix those and return the stages that no longer misfire to `mode: enforce`, one at a time.
 

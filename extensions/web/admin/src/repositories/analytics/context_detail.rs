@@ -21,7 +21,7 @@ use systemprompt::identifiers::{
 };
 
 pub use super::context_tool_calls::ContextToolCallRow;
-use crate::repositories::AnalyticsRepository;
+use crate::repositories::{AnalyticsRepository, RepoError};
 
 // Why: a conversation of any sane size fits well inside this; the cap only
 // exists so a runaway context cannot pull an unbounded result set into memory.
@@ -143,19 +143,14 @@ impl AnalyticsRepository {
         .await
     }
 
-    pub async fn get_context_kpis(
-        &self,
-        context_id: &ContextId,
-    ) -> Result<ContextKpis, sqlx::Error> {
+    pub async fn get_context_kpis(&self, context_id: &ContextId) -> Result<ContextKpis, RepoError> {
         let row = sqlx::query!(
-        r#"
+            r#"
         SELECT
             COUNT(*)::bigint                                   AS "request_count!",
             COUNT(DISTINCT cr.trace_id)::bigint                AS "trace_count!",
             COUNT(*) FILTER (WHERE cr.status = 'failed')::bigint AS "error_count!",
             COALESCE(SUM(cr.input_tokens), 0)::bigint          AS "total_input_tokens!",
-            COALESCE(SUM(ar.cache_read_tokens), 0)::bigint     AS "total_cache_read_tokens!",
-            COALESCE(SUM(ar.cache_creation_tokens), 0)::bigint AS "total_cache_creation_tokens!",
             COALESCE(SUM(cr.output_tokens), 0)::bigint         AS "total_output_tokens!",
             COALESCE(SUM(cr.cost_microdollars), 0)::bigint     AS "total_cost_microdollars!",
             MIN(cr.created_at)                                 AS "first_request_at?",
@@ -167,27 +162,38 @@ impl AnalyticsRepository {
             COUNT(*) FILTER (WHERE cr.effective_kind <> 'turn')::bigint AS "side_call_count!",
             COALESCE(SUM(cr.cost_microdollars) FILTER (WHERE cr.effective_kind <> 'turn'), 0)::bigint
                                                                AS "side_call_cost_microdollars!",
-            (SELECT COUNT(*)::bigint FROM ai_request_tool_calls t
-              JOIN conversation_requests tr ON tr.id = t.request_id
-             WHERE tr.context_id = $1 AND tr.effective_kind = 'turn')
-                                                               AS "tool_call_count!",
+            COALESCE(ARRAY_AGG(cr.id) FILTER (WHERE cr.effective_kind = 'turn'),
+                     ARRAY[]::text[])                          AS "turn_ids!: Vec<String>",
             COALESCE(ARRAY_AGG(DISTINCT cr.model) FILTER (WHERE cr.model IS NOT NULL),
                      ARRAY[]::text[])                          AS "models!: Vec<String>"
         FROM conversation_requests cr
-        JOIN ai_requests ar ON ar.id = cr.id
         WHERE cr.context_id = $1
         "#,
-        context_id.as_str()
-    )
-    .fetch_one(&self.pool)
-    .await?;
+            context_id.as_str()
+        )
+        .fetch_one(&self.pool)
+        .await?;
+        let cached = self
+            .core
+            .requests
+            .totals(&systemprompt::ai::repository::AiRequestFilter {
+                context_id: Some(context_id.clone()),
+                ..Default::default()
+            })
+            .await?;
+        let turn_ids: Vec<AiRequestId> = row.turn_ids.iter().map(AiRequestId::new).collect();
+        let tool_calls = self
+            .core
+            .ai_requests
+            .list_tool_calls_for_requests(&turn_ids)
+            .await?;
         Ok(ContextKpis {
             request_count: row.request_count,
             trace_count: row.trace_count,
             error_count: row.error_count,
             total_input_tokens: row.total_input_tokens,
-            total_cache_read_tokens: row.total_cache_read_tokens,
-            total_cache_creation_tokens: row.total_cache_creation_tokens,
+            total_cache_read_tokens: cached.cache_read_tokens,
+            total_cache_creation_tokens: cached.cache_creation_tokens,
             total_output_tokens: row.total_output_tokens,
             total_cost_microdollars: row.total_cost_microdollars,
             first_request_at: row.first_request_at,
@@ -196,7 +202,7 @@ impl AnalyticsRepository {
             turn_count: row.turn_count,
             side_call_count: row.side_call_count,
             side_call_cost_microdollars: row.side_call_cost_microdollars,
-            tool_call_count: row.tool_call_count,
+            tool_call_count: i64::try_from(tool_calls.len()).unwrap_or(i64::MAX),
             models: row.models,
         })
     }
@@ -247,29 +253,26 @@ impl AnalyticsRepository {
     pub async fn list_messages_for_requests(
         &self,
         request_ids: &[String],
-    ) -> Result<Vec<ContextMessageRow>, sqlx::Error> {
+    ) -> Result<Vec<ContextMessageRow>, RepoError> {
         if request_ids.is_empty() {
             return Ok(Vec::new());
         }
-        sqlx::query_as!(
-            ContextMessageRow,
-            r#"
-        SELECT
-            m.request_id      AS "request_id!: AiRequestId",
-            m.role            AS "role!",
-            m.sequence_number AS "sequence_number!",
-            m.content         AS "content!",
-            m.tool_call_id    AS "tool_call_id?: AiToolCallId",
-            m.name            AS "name?",
-            r.created_at      AS "created_at!"
-        FROM ai_request_messages m
-        JOIN ai_requests r ON r.id = m.request_id
-        WHERE m.request_id = ANY($1)
-        ORDER BY r.created_at ASC, m.sequence_number ASC
-        "#,
-            request_ids
-        )
-        .fetch_all(&self.pool)
-        .await
+        let ids: Vec<AiRequestId> = request_ids.iter().map(AiRequestId::new).collect();
+        Ok(self
+            .core
+            .ai_requests
+            .list_messages_for_requests(&ids)
+            .await?
+            .into_iter()
+            .map(|m| ContextMessageRow {
+                request_id: m.request_id,
+                role: m.role.as_str().to_owned(),
+                sequence_number: m.sequence_number,
+                content: m.content,
+                tool_call_id: m.tool_call_id,
+                name: m.name,
+                created_at: m.created_at,
+            })
+            .collect())
     }
 }

@@ -25,7 +25,7 @@ use systemprompt_ui_views::pickers::PickerKind;
 
 use super::attachments::ComposerEffect;
 use super::effect::Outgoing;
-use super::offers::NO_PROJECT;
+use super::error::LiveError;
 use super::services::Services;
 use super::{Effect, LiveApp, clipboard};
 
@@ -44,8 +44,8 @@ struct Parked {
 #[derive(Debug, Default)]
 pub struct Composing {
     pub suggesting: Option<PickerKind>,
-    pub commands: Option<Result<Vec<CommandInfo>, String>>,
-    pub files: Option<Result<Vec<PathBuf>, String>>,
+    pub commands: Option<Result<Vec<CommandInfo>, LiveError>>,
+    pub files: Option<Result<Vec<PathBuf>, LiveError>>,
     pub dragging: bool,
     parked: HashMap<Option<SessionId>, Parked>,
 }
@@ -81,8 +81,8 @@ impl LiveApp {
         };
         let Some(dir) = self.work_directory() else {
             match kind {
-                PickerKind::Command => self.composing.commands = Some(Err(NO_PROJECT.to_owned())),
-                _ => self.composing.files = Some(Err(NO_PROJECT.to_owned())),
+                PickerKind::Command => self.composing.commands = Some(Err(LiveError::NoProject)),
+                _ => self.composing.files = Some(Err(LiveError::NoProject)),
             }
             return;
         };
@@ -200,13 +200,10 @@ pub async fn deliver(
     id: SessionId,
     directory: PathBuf,
     outgoing: Outgoing,
-) -> Result<(), String> {
+) -> Result<(), LiveError> {
     let Outgoing { submission, model } = outgoing;
     let commands = if submission.text.trim_start().starts_with('/') {
-        s.engine
-            .commands(&directory)
-            .await
-            .map_err(|e| e.to_string())?
+        s.engine.commands(&directory).await?
     } else {
         Vec::new()
     };
@@ -243,5 +240,5 @@ pub async fn deliver(
             .await
             .map(drop),
     };
-    sent.map_err(|e| e.to_string())
+    sent.map_err(LiveError::from)
 }

@@ -1,0 +1,49 @@
+{
+  "story": "multiselect/all",
+  "purpose": "The all default: every switch on, with the note that later choices are picked too.",
+  "nodes": [
+    {
+      "key": "channels",
+      "role": "group",
+      "label": "Channels",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    },
+    {
+      "key": "channels-mail",
+      "role": "switch",
+      "label": "Email",
+      "states": {
+        "checked": true
+      }
+    },
+    {
+      "key": "channels-chat",
+      "role": "switch",
+      "label": "Chat",
+      "states": {
+        "checked": true
+      }
+    },
+    {
+      "key": "channels-sms",
+      "role": "switch",
+      "label": "Text message",
+      "states": {
+        "checked": true
+      }
+    }
+  ],
+  "focus": [
+    "channels-mail",
+    "channels-chat",
+    "channels-sms"
+  ]
+}

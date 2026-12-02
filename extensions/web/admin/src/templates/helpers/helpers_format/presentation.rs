@@ -31,8 +31,31 @@ impl HelperDef for JsonHelper {
     }
 }
 
-#[derive(Debug, Clone, Copy)]
-pub(crate) struct CssVersionHelper;
+#[derive(Debug, Clone)]
+pub(crate) struct CssVersionHelper {
+    version: String,
+}
+
+#[derive(serde::Deserialize)]
+struct CssManifest {
+    version: String,
+}
+
+impl CssVersionHelper {
+    pub(crate) fn from_manifest(path: &std::path::Path) -> Self {
+        let version = std::fs::read_to_string(path)
+            .map_err(|error| tracing::debug!(%error, path = %path.display(), "No CSS manifest; css_version renders 0"))
+            .ok()
+            .and_then(|s| {
+                serde_json::from_str::<CssManifest>(&s)
+                    .map_err(|error| tracing::warn!(%error, path = %path.display(), "Unreadable CSS manifest; css_version renders 0"))
+                    .ok()
+            })
+            .map_or_else(|| "0".to_owned(), |m| m.version);
+        Self { version }
+    }
+}
+
 impl HelperDef for CssVersionHelper {
     fn call<'reg: 'rc, 'rc>(
         &self,
@@ -42,26 +65,7 @@ impl HelperDef for CssVersionHelper {
         _: &mut RenderContext<'reg, 'rc>,
         out: &mut dyn Output,
     ) -> HelperResult {
-        use std::sync::OnceLock;
-        static VERSION: OnceLock<String> = OnceLock::new();
-        let v = VERSION.get_or_init(|| {
-            let path = std::env::current_dir()
-                .unwrap_or_else(|e| {
-                    tracing::debug!(error = %e, "Failed to get current directory for CSS version helper");
-                    std::path::PathBuf::from(".")
-                })
-                .join("storage/files/css/css-manifest.json");
-            // Why: a missing/corrupt CSS manifest at template-render time falls
-            // back to "0" — the helper exists to bust browser caches, not to
-            // halt rendering. Errors are absorbed deliberately.
-            std::fs::read_to_string(&path)
-                .ok()
-                // JSON: required by the handlebars HelperDef trait contract
-                .and_then(|s| serde_json::from_str::<serde_json::Value>(&s).ok())
-                .and_then(|j| j.get("version")?.as_str().map(String::from))
-                .unwrap_or_else(|| "0".to_owned())
-        });
-        out.write(v)?;
+        out.write(&self.version)?;
         Ok(())
     }
 }

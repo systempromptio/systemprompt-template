@@ -192,9 +192,8 @@ impl FrameApp {
 }
 
 #[expect(
-    clippy::match_same_arms,
     clippy::too_many_lines,
-    reason = "the arms name distinct cases that agree today; one element tree or match, read top to bottom"
+    reason = "one element tree or match, read top to bottom"
 )]
 pub fn apply(app: &mut FrameApp, intent: FrameIntent) {
     match intent {
@@ -205,7 +204,7 @@ pub fn apply(app: &mut FrameApp, intent: FrameIntent) {
             }
             app.destination = Some(id);
         },
-        FrameIntent::OpenHome => open::home(app),
+        FrameIntent::OpenHome | FrameIntent::NewSession => open::home(app),
         FrameIntent::CloseSession(id) => {
             let current = app.current().cloned();
             let landing = app.opened.close(&id, current.as_ref());
@@ -264,7 +263,6 @@ pub fn apply(app: &mut FrameApp, intent: FrameIntent) {
         | FrameIntent::ShowReleaseNotes => {},
         FrameIntent::SelectLayer(key) => work_view::select(app, &key),
         FrameIntent::FixSync(_) => app.sync = SyncLine::Syncing,
-        FrameIntent::NewSession => open::home(app),
         FrameIntent::ClearSearch => app.sidebar = app.rows(),
         FrameIntent::RetrySessions => {
             app.list_failed = None;

@@ -75,4 +75,5 @@ pub(super) struct AuthDenialParams<'a> {
     pub plugin_id: Option<&'a PluginId>,
     pub users: &'a Arc<dyn systemprompt::traits::UserProvider>,
     pub headers: &'a HeaderMap,
+    pub tasks: &'a systemprompt::traits::BackgroundTasks,
 }

@@ -5,6 +5,7 @@
 #![expect(clippy::print_stderr, reason = "a test helper fails by panicking")]
 
 mod alias;
+mod dynwork;
 mod support;
 
 use std::fs;

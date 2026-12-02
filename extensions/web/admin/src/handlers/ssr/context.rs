@@ -3,10 +3,9 @@
 //! page's own context.
 
 use serde::Serialize;
-use systemprompt_web_shared::{BrandingConfig, RankTier, UserId};
+use systemprompt_web_shared::{BrandingConfig, UserId};
 
 use crate::dashboard::{NavItemView, NavSectionView, PageLinks};
-use crate::numeric;
 use crate::templates::AdminTemplateEngine;
 use crate::types::{MarketplaceContext, UserContext};
 
@@ -34,49 +33,6 @@ impl<'a> From<&'a UserContext> for CurrentUser<'a> {
             is_admin: ctx.is_admin,
             is_console: ctx.is_console,
             is_platform_admin: ctx.is_platform_admin,
-        }
-    }
-}
-
-#[derive(Debug, Serialize)]
-pub(crate) struct MarketplaceView<'a> {
-    user_id: &'a UserId,
-    site_url: &'a str,
-    total_plugins: usize,
-    total_skills: usize,
-    agents_count: usize,
-    mcp_count: usize,
-    rank_level: i32,
-    rank_name: &'a str,
-    rank_tier: RankTier,
-    total_xp: i64,
-    xp_progress_pct: i64,
-    has_completed_onboarding: bool,
-    current_streak: i64,
-    longest_streak: i64,
-    next_rank_name: &'a str,
-    xp_to_next_rank: i64,
-}
-
-impl<'a> From<&'a MarketplaceContext> for MarketplaceView<'a> {
-    fn from(ctx: &'a MarketplaceContext) -> Self {
-        Self {
-            user_id: &ctx.user_id,
-            site_url: &ctx.site_url,
-            total_plugins: ctx.total_plugins,
-            total_skills: ctx.total_skills,
-            agents_count: ctx.agents_count,
-            mcp_count: ctx.mcp_count,
-            rank_level: ctx.rank_level,
-            rank_name: &ctx.rank_name,
-            rank_tier: ctx.rank_tier,
-            total_xp: ctx.total_xp,
-            xp_progress_pct: numeric::round_to_i64(ctx.xp_progress_pct),
-            has_completed_onboarding: ctx.has_completed_onboarding,
-            current_streak: ctx.current_streak,
-            longest_streak: ctx.longest_streak,
-            next_rank_name: &ctx.next_rank_name,
-            xp_to_next_rank: ctx.xp_to_next_rank,
         }
     }
 }
@@ -114,7 +70,7 @@ pub(crate) struct PageShell<'a, T> {
     #[serde(skip_serializing_if = "Option::is_none")]
     branding: Option<&'a BrandingConfig>,
     current_user: CurrentUser<'a>,
-    marketplace: MarketplaceView<'a>,
+    marketplace: &'a MarketplaceContext,
     page_stats: [(); 0],
     #[serde(skip_serializing_if = "Option::is_none")]
     demo_help: Option<&'static str>,
@@ -149,7 +105,7 @@ impl<'a, T: Serialize> PageShell<'a, T> {
         Self {
             branding: engine.branding(),
             current_user: CurrentUser::from(user_ctx),
-            marketplace: MarketplaceView::from(mkt_ctx),
+            marketplace: mkt_ctx,
             page_stats: [],
             demo_help: help.map(|(text, _)| text),
             // Why: the help table names a topic, not a page. Topics with no

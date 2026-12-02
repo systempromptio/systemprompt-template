@@ -1,0 +1,75 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT\n            r.context_id            AS \"context_id!: ContextId\",\n            conversation_title(r.context_id, r.client_session_id) AS \"title!\",\n            r.last_at               AS \"last_at!\",\n            (r.turn_count + r.side_call_count)::bigint AS \"ai_requests!\",\n            r.turn_count            AS \"turn_count!\",\n            r.side_call_count       AS \"side_call_count!\",\n            r.total_cost_microdollars AS \"cost_microdollars!\",\n            r.model                 AS \"model?\"\n          FROM conversation_metrics_for($1::TEXT[]) r\n          WHERE r.user_id = $2\n            AND r.turn_count > 0\n            AND r.last_at >= NOW() - make_interval(days => $3)\n          ORDER BY r.last_at DESC\n          LIMIT $4",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "context_id!: ContextId",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "title!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "last_at!",
+        "type_info": "Timestamptz",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 3,
+        "name": "ai_requests!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 4,
+        "name": "turn_count!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 5,
+        "name": "side_call_count!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 6,
+        "name": "cost_microdollars!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 7,
+        "name": "model?",
+        "type_info": "Text",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "TextArray",
+        "Text",
+        "Int4",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "3d8a0821662df1da197d6e2c0337cd3c41d0d14707a25de73ad4c2e84e76f385"
+}

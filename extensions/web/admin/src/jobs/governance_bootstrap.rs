@@ -89,7 +89,7 @@ async fn execute_inner(ctx: &JobContext) -> Result<JobResult, JobError> {
     let repos = crate::repositories::AdminRepositories::new(&pool);
     let planes = reconcile_all(env, &repos)
         .await
-        .map_err(|e| JobError::from(MarketplaceError::Internal(e.to_string())))?;
+        .map_err(JobError::internal)?;
 
     let slack_workspaces = repos
         .config
@@ -137,7 +137,6 @@ async fn execute_inner(ctx: &JobContext) -> Result<JobResult, JobError> {
     Ok(JobResult::success().with_duration(duration_ms))
 }
 
-#[doc(hidden)]
 #[derive(Debug, Clone, Copy)]
 pub struct GovernanceStatus {
     pub active: usize,
@@ -152,7 +151,6 @@ pub struct GovernanceStatus {
 // Why: an unparseable policy file must fail boot rather than degrade to the
 // built-in defaults — an operator who edited it to relax a policy would get
 // stricter enforcement than before and no signal.
-#[doc(hidden)]
 pub fn check_governance_config(
     services_path: &std::path::Path,
 ) -> Result<GovernanceStatus, JobError> {
@@ -198,7 +196,6 @@ pub fn check_governance_config(
 // Why: `hooks.judge` on the governance owner is the switch for the
 // conversation judge; core already refuses two owners. Reported so the boot
 // log says whether conversations will be labelled.
-#[doc(hidden)]
 pub fn check_judge_config(env: &AdminEnv) {
     let services = env.services();
     let owner = services
@@ -252,7 +249,7 @@ async fn bootstrap_gateway_entities(
     let report =
         systemprompt::governance::authz::reconcile_gateway_entities_exact(&repo, &id_refs, source)
             .await
-            .map_err(|e| JobError::from(MarketplaceError::Internal(e.to_string())))?;
+            .map_err(JobError::internal)?;
 
     Ok(GatewayCatalog {
         registered,

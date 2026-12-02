@@ -11,10 +11,6 @@ use crate::start_failure::StartFailure;
 // the TLS provider and the single instance before anything starts, the
 // native window and renderer, the tray, and the run with its X11 retry.
 #[expect(
-    clippy::needless_pass_by_value,
-    reason = "a callback signature takes it by value"
-)]
-#[expect(
     clippy::exit,
     reason = "the X11 relaunch already ran the app; this process exits with its code"
 )]
@@ -22,7 +18,7 @@ pub(crate) fn live(
     theme: &'static UiTheme,
     rune: Vec<String>,
     data_root: Option<std::path::PathBuf>,
-    drive: Option<std::path::PathBuf>,
+    drive: Option<&std::path::Path>,
 ) -> Result<(), StartFailure> {
     let identity = systemprompt_harness_brand::identity();
     let session = match platform::before_window(identity, data_root.as_deref()) {
@@ -37,9 +33,9 @@ pub(crate) fn live(
     let frames_root = data_root.clone().unwrap_or_else(|| identity.data_root());
     let (app, stopper) = live_app::open(theme, rune, &request, data_root, drive.is_some())
         .map_err(StartFailure::Data)?;
-    if let Some(dir) = &drive {
+    if let Some(dir) = drive {
         systemprompt_ui_desktop::live::drive::start(dir, app.handle())
-            .map_err(|e| StartFailure::Driver(e.to_string()))?;
+            .map_err(StartFailure::Driver)?;
     }
     let menus = systemprompt_ui_desktop::live::menubar::native_items();
     let app = platform::window(app, theme, title_bar(theme), menus);

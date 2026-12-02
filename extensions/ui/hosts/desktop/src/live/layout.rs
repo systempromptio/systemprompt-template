@@ -8,6 +8,7 @@ use serde::{Deserialize, Serialize};
 use systemprompt_ui_views::frame::{LayoutPrefs, TimelineWidth};
 use systemprompt_ui_views::settings::{Pref, SaveState, SettingsSection, ThemeChoice};
 
+use super::error::LiveError;
 use super::look::LOOK_KEYS;
 use super::settings::SCHEME_KEY;
 use super::{Effect, LiveApp};
@@ -95,7 +96,7 @@ impl LiveApp {
     // the cause, not held as if it were.
     #[expect(
         clippy::needless_pass_by_value,
-        reason = "a callback signature takes it by value"
+        reason = "Settings' PrefSet fn pointer hands the preference over by value"
     )]
     pub fn set_pref(&mut self, pref: Pref) {
         let key = pref.key();
@@ -138,7 +139,7 @@ impl LiveApp {
     // Why: the window file holds the scheme, the layout and the look; a write that
     // failed puts back the ones last written and says why under the
     // controls that were saving.
-    pub(super) fn prefs_saved(&mut self, result: Result<(), String>) {
+    pub(super) fn prefs_saved(&mut self, result: Result<(), LiveError>) {
         let saving: Vec<&str> = LAYOUT_KEYS
             .into_iter()
             .chain(LOOK_KEYS)
@@ -155,6 +156,7 @@ impl LiveApp {
                 }
             },
             Err(cause) => {
+                let cause = cause.to_string();
                 if !self.settings_open() {
                     let subject =
                         super::toasts::ToastSubject::Settings(SettingsSection::Appearance);

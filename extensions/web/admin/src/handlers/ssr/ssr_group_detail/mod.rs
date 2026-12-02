@@ -47,9 +47,7 @@ pub(crate) async fn group_detail_page(
     Path(group_id): Path<GroupId>,
     Query(query): Query<TabQuery>,
 ) -> AdminHtmlResult<Response> {
-    if !shell.user.is_console {
-        return Err(AdminError::Forbidden("Admin access required.".to_owned()).into());
-    }
+    shell.user.require_console()?;
 
     // Why: a group's marketplaces are rows of its Access tab now; the old
     // tab's links land there.

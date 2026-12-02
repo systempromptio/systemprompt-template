@@ -7,7 +7,6 @@
 //! window up by model, provider and status, or draw it as traffic, cost and
 //! latency; each doubles as the fastest way to pick a filter.
 
-use crate::error::AdminError;
 use std::sync::Arc;
 
 use axum::extract::{Extension, Query, State};
@@ -92,9 +91,7 @@ pub(crate) async fn analytics_requests_page(
     State(repos): State<Arc<AdminRepositories>>,
     Query(mut query): Query<RequestsQuery>,
 ) -> AdminHtmlResult<Response> {
-    if !user_ctx.is_console {
-        return Err(AdminError::Forbidden("Admin access required.".to_owned()).into());
-    }
+    user_ctx.require_console()?;
     query.normalize();
 
     let tab = RequestsTab::from_query(query.tab.as_deref());

@@ -26,6 +26,7 @@ use systemprompt_ui_views::governance::PageLoad;
 use systemprompt_ui_views::notifications::{InboxModel, Notice, NoticeMark, NotificationOpening};
 use systemprompt_ui_views::transcript::RowRef;
 
+use super::super::error::LiveError;
 use super::super::{LiveApp, work};
 pub use super::notice_intents::{intent, read, run, show};
 pub(super) use super::notice_rows::{failing_words, row_of, subject};
@@ -55,9 +56,9 @@ pub enum NoticeEvent {
     Inbox(Inbox),
     Marked {
         row: Option<RowRef>,
-        result: Result<(), String>,
+        result: Result<(), LiveError>,
     },
-    Older(Result<(), String>),
+    Older(Result<(), LiveError>),
 }
 
 /// What Retry sends again: one notice's mark, Mark all read, or the read
@@ -225,7 +226,7 @@ impl Notices {
         self.inbox = Some(inbox);
     }
 
-    pub(super) fn marked(&mut self, row: Option<RowRef>, result: Result<(), String>) {
+    pub(super) fn marked(&mut self, row: Option<RowRef>, result: Result<(), LiveError>) {
         let marking: Vec<RowRef> = match &row {
             Some(r) => vec![r.clone()],
             None => self
@@ -247,7 +248,7 @@ impl Notices {
                 for r in &marking {
                     self.set_mark(r, NoticeMark::Refused);
                 }
-                self.action_failed = Some(cause);
+                self.action_failed = Some(cause.to_string());
                 self.retry = Some(row.map_or(Retry::All, Retry::One));
             },
         }

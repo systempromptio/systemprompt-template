@@ -1,8 +1,6 @@
 # Temporary: the violations present when this gate landed (standards pass,
 # 2026-12). Fix one and delete its line; a line no hit uses fails the gate.
-src/audit_event_bus.rs:BUS — debt: move onto an owner built at the composition root
 src/repositories/sync/archive/staging.rs:STORE — debt: move onto an owner built at the composition root
 src/repositories/sync/attention.rs:ACCESS_ATTENTION — debt: move onto an owner built at the composition root
 src/repositories/sync/marketplace_hash.rs:CACHE — debt: move onto an owner built at the composition root
 src/repositories/sync/tree_hash.rs:CACHE — debt: move onto an owner built at the composition root
-src/templates/helpers/helpers_format/presentation.rs:VERSION — debt: move onto an owner built at the composition root

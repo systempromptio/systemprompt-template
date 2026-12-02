@@ -120,7 +120,7 @@ impl LiveApp {
                 self.update.phase = self.update.settled.clone();
                 self.update_failed(
                     strings::INSTALL_FAILED,
-                    failure,
+                    &failure,
                     Some(UpdateAction::Restart),
                 );
             },
@@ -141,7 +141,7 @@ impl LiveApp {
                 };
                 return self.update_failed(
                     strings::CHECK_FAILED,
-                    failure,
+                    &failure,
                     Some(UpdateAction::Retry),
                 );
             },
@@ -196,7 +196,7 @@ impl LiveApp {
                 self.update.phase = available(&manifest);
                 self.update_failed(
                     strings::DOWNLOAD_FAILED,
-                    failure,
+                    &failure,
                     Some(UpdateAction::Download),
                 );
             },
@@ -216,12 +216,8 @@ impl LiveApp {
         }
     }
 
-    #[expect(
-        clippy::needless_pass_by_value,
-        reason = "a callback signature takes it by value"
-    )]
-    fn update_failed(&mut self, title: &str, failure: Failure, action: Option<UpdateAction>) {
-        let cause = describe(&failure);
+    fn update_failed(&mut self, title: &str, failure: &Failure, action: Option<UpdateAction>) {
+        let cause = describe(failure);
         self.update.error = Some(cause.clone());
         if std::mem::take(&mut self.update.manual) && !self.update.flyout {
             self.update_toast(Tone::Danger, title, Some(cause), action);

@@ -47,7 +47,6 @@ impl BundleAdminCssJob {
     }
 }
 
-#[doc(hidden)]
 pub async fn collect_css_files(css_dir: &std::path::Path) -> Result<Vec<PathBuf>, AssetJobError> {
     let mut css_files: Vec<PathBuf> = Vec::new();
     let mut read_dir = tokio::fs::read_dir(css_dir).await?;
@@ -63,7 +62,6 @@ pub async fn collect_css_files(css_dir: &std::path::Path) -> Result<Vec<PathBuf>
     Ok(css_files)
 }
 
-#[doc(hidden)]
 pub async fn concatenate_css_files(css_files: &[PathBuf]) -> (String, u64, u64) {
     let mut bundle = String::new();
     let mut bundled = 0u64;

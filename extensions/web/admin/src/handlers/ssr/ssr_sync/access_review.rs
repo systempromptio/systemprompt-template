@@ -6,7 +6,7 @@ use crate::env::AdminEnv;
 
 use serde::Serialize;
 
-use crate::error::AdminResult;
+use crate::error::{AdminError, AdminResult};
 use crate::handlers::ssr::entity_urls::entity_access_url;
 use crate::handlers::ssr::sync_plane::{PlaneCardView, plane_card_by_id};
 use crate::repositories::AdminRepositories;
@@ -41,18 +41,14 @@ fn rows(list: Vec<ReviewedEntity>) -> Vec<ReviewRowView> {
         .collect()
 }
 
-async fn split(env: &AdminEnv, repos: &AdminRepositories) -> Result<ReviewSplit, String> {
-    let declared = declared_now(env).await.map_err(|e| e.to_string())?;
-    let drift = repos
-        .sync
-        .acl_drift_now(&declared)
-        .await
-        .map_err(|e| e.to_string())?;
+async fn split(env: &AdminEnv, repos: &AdminRepositories) -> AdminResult<ReviewSplit> {
+    let declared = declared_now(env).await?;
+    let drift = repos.sync.acl_drift_now(&declared).await?;
     repos
         .sync
         .reviews_for(&drift)
         .await
-        .map_err(|e| e.to_string())
+        .map_err(AdminError::from)
 }
 
 pub(super) async fn access_review(
@@ -72,7 +68,10 @@ pub(super) async fn access_review(
             view.kept_count = split.kept.len();
             view.kept = rows(split.kept);
         },
-        Err(e) => view.unreadable = Some(e),
+        Err(error) => {
+            tracing::warn!(?error, "access drift unreadable for the access review");
+            view.unreadable = Some(error.to_string());
+        },
     }
     Ok(view)
 }

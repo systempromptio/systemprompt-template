@@ -14,6 +14,7 @@ use systemprompt_ui_views::components::theme::Tokens;
 use systemprompt_ui_views::components::theme::rune::El;
 use systemprompt_ui_views::frame::{OpenMenu, SessionMenu, SessionMenuAction, delete_dialog};
 
+use super::error::LiveError;
 use super::{Effect, LiveApp, Page, intents};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -93,16 +94,16 @@ impl LiveApp {
         self.confirm_delete = None;
     }
 
-    pub(super) fn compacted(&mut self, id: &SessionId, result: Result<(), String>) {
+    pub(super) fn compacted(&mut self, id: &SessionId, result: Result<(), LiveError>) {
         if let Err(cause) = result {
-            self.session_failed(id, super::toasts::COMPACT_FAILED, cause);
+            self.session_failed(id, super::toasts::COMPACT_FAILED, cause.to_string());
         }
     }
 
-    pub(super) fn deleted(&mut self, id: &SessionId, result: Result<bool, String>) {
+    pub(super) fn deleted(&mut self, id: &SessionId, result: Result<bool, LiveError>) {
         match result {
             Ok(_) => self.forget_session(id),
-            Err(cause) => self.session_failed(id, super::toasts::DELETE_FAILED, cause),
+            Err(cause) => self.session_failed(id, super::toasts::DELETE_FAILED, cause.to_string()),
         }
     }
 

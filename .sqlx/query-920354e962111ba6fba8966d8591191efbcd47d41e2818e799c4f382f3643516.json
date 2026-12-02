@@ -1,0 +1,26 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT rule_id AS \"rule_id!\" FROM access_control_rule_validity\n                WHERE valid_until <= CURRENT_TIMESTAMP",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "rule_id!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "access_control_rule_validity",
+            "name": "rule_id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "920354e962111ba6fba8966d8591191efbcd47d41e2818e799c4f382f3643516"
+}

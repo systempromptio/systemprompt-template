@@ -25,17 +25,15 @@
 //! Rune's default fade. Only the element these helpers name re-enables
 //! motion, with `El::animated_changes`, and that re-enables it for what it
 //! holds too, so its content goes through [`still`] to land at once again.
-//! Under reduced motion (the host sets it each frame, [`set_reduced`]) each
+//! Under reduced motion (the host sets it each frame in the environment) each
 //! of them lands what it holds at once, as [`still`] does.
 
 mod finger;
-mod reduce;
 
 pub use finger::{
     Cover, Flick, dim, dim_level, drawer, drift_offset, keyboard, keyboard_spring, nav, nav_offset,
     push, sheet,
 };
-pub use reduce::{reduced, set_reduced};
 
 use crate::theme::Tokens;
 use crate::theme::rune::{
@@ -46,15 +44,11 @@ fn enter(t: &Tokens, seconds: f32) -> Anim {
     Anim::from(Curve::tween(seconds, t.motion.decelerate))
 }
 
-// Why: a fade out eases out over `fast` on a cubic ease-out: on the
-// accelerate curve a fade is still two thirds opaque on its last drawn
-// frame and reads as a cut; on Fluent's decelerate it is gone from sight
-// after three frames, shorter than the token; linear is still a fifth
-// opaque on its last frame (the kit's cut-exit). The cubic is in sight for
-// the token and nearly clear on its last frame. An exit that interrupts an
-// entrance starts one segment from where the entrance had got to and runs
-// the whole token (merge), rather than adding to the entrance still
-// running, which cut the exit short.
+// Why: Rune draws its last frame of a fade before the token ends, so the
+// accelerate curve and linear leave it visibly opaque (a cut) and Fluent's
+// decelerate clears it too early; the cubic ease-out stays in sight for the
+// token and is nearly clear on that frame. An exit merges from where an
+// interrupted entrance got to, so it runs the whole token.
 const EASE_OUT_CUBIC: Easing = Easing::cubic(0.33, 1.0, 0.68, 1.0);
 
 fn leave(t: &Tokens) -> Anim {
@@ -268,4 +262,8 @@ pub fn still(el: El) -> El {
 #[must_use]
 pub fn still_root(el: El) -> El {
     el.instant_changes()
+}
+
+fn reduced() -> bool {
+    crate::environment::get().reduced_motion
 }

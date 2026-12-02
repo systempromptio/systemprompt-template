@@ -1,8 +1,10 @@
 //! The admin plane's HTTP error type.
 //!
-//! Domain errors convert in via `From`, and the variant alone decides the
-//! status code, so handlers propagate with a bare `?` rather than mapping at
-//! each call site. Logging happens once, in `into_response`.
+//! Domain errors convert in via `From`, and the variant alone decides the API
+//! error envelope it answers with, so handlers propagate with a bare `?`. The
+//! response is core's `ApiError`, built by `capability_response`: a 5xx body
+//! is the fixed public message of its code and the cause is logged once, never
+//! serialised.
 
 mod html;
 #[cfg(feature = "mcp")]
@@ -12,12 +14,13 @@ mod orchestration;
 
 pub use html::{AdminHtmlError, AdminHtmlResult};
 
-use axum::Json;
-use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
+use systemprompt::extension::router::{ApiHttpError, IntoApiError, capability_response};
+use systemprompt::identifiers::error::IdValidationError;
+use systemprompt::models::api::{ApiError, ErrorCode};
+use systemprompt::traits::{BoxedSource, RepositoryError};
 use thiserror::Error;
 
-use crate::handlers::shared::ErrorBody;
 use crate::repositories::bridge::BridgeRepoError;
 use crate::repositories::secrets::secret_crypto::SecretCryptoError;
 use crate::templates::AdminTemplateError;
@@ -31,25 +34,30 @@ pub enum AdminError {
     #[error("Unprocessable request: {0}")]
     Unprocessable(String),
 
+    #[error("unprocessable {context}")]
+    UnprocessableInput {
+        context: &'static str,
+        #[source]
+        source: BoxedSource,
+    },
+
     #[error("Bad request: {0}")]
     BadRequest(String),
 
-    // Why: an uploaded archive the zip reader refuses is the client's to fix,
-    // so the reader's own diagnosis is the 422 detail rather than a flattened
-    // message that would hide which entry broke.
-    #[error("Archive unreadable: {0}")]
+    #[error("archive unreadable")]
     Archive(#[from] zip::result::ZipError),
 
     #[error("Unauthorized: {0}")]
     Unauthorized(String),
 
-    // Why: Credentials were rejected. The cause is logged in full; the client is
-    // told only that it failed, so token internals never reach the wire.
-    #[error("Authentication failed: {0}")]
-    Unauthenticated(#[source] Box<dyn std::error::Error + Send + Sync>),
+    #[error("authentication failed")]
+    Unauthenticated(#[source] BoxedSource),
 
     #[error("Forbidden: {0}")]
     Forbidden(String),
+
+    #[error("refused")]
+    Refused(#[source] BoxedSource),
 
     #[error("Conflict: {0}")]
     Conflict(String),
@@ -57,69 +65,43 @@ pub enum AdminError {
     #[error("Too many requests: {0}")]
     RateLimited(String),
 
-    // Why: A dependency this endpoint needs is not configured or not reachable.
-    // Distinct from `Internal`: the request was well-formed and the server is
-    // healthy, so a caller may sensibly retry or fall back.
     #[error("Unavailable: {0}")]
     Unavailable(String),
 
-    // Why: An upstream this endpoint proxies to answered badly. Kept apart from
-    // `Internal` so a caller can tell which side actually failed.
-    #[error("Upstream error: {0}")]
-    Upstream(String),
-
-    // Why: A 400 whose cause is a typed validation error. The source's own
-    // words are the client-facing detail, so the cause is kept rather than
-    // flattened into the message.
-    #[error("Invalid input: {context}: {source}")]
+    #[error("invalid {context}")]
     Invalid {
         context: &'static str,
         #[source]
-        source: Box<dyn std::error::Error + Send + Sync>,
+        source: BoxedSource,
     },
 
-    #[error("Database error: {0}")]
+    #[error("database error")]
     Database(#[from] sqlx::Error),
 
-    #[error("Access token repository error: {0}")]
-    BridgeRepo(BridgeRepoError),
+    #[error("access token repository error")]
+    BridgeRepo(#[source] BridgeRepoError),
 
-    #[error("Marketplace error: {0}")]
-    Marketplace(MarketplaceError),
+    #[error("marketplace error")]
+    Marketplace(#[source] MarketplaceError),
 
-    #[error("Crypto error: {0}")]
+    #[error("secret crypto error")]
     Crypto(#[from] SecretCryptoError),
 
-    // Why: a route that exists in the router but whose handler has not
-    // landed yet. Distinct from `NotFound`, which would tell a client the
-    // endpoint is wrong when it is merely unfinished.
-    #[error("Not implemented: {0}")]
-    NotImplemented(String),
+    #[error("internal error")]
+    Internal(#[source] BoxedSource),
 
-    #[error("Internal error: {0}")]
-    Internal(#[source] Box<dyn std::error::Error + Send + Sync>),
-}
-
-impl From<AdminTemplateError> for AdminError {
-    fn from(value: AdminTemplateError) -> Self {
-        Self::Internal(Box::new(value))
-    }
+    #[error("request refused by the API error model")]
+    Http(ApiHttpError),
 }
 
 impl AdminError {
     #[must_use]
-    pub fn internal<E>(err: E) -> Self
-    where
-        E: Into<Box<dyn std::error::Error + Send + Sync>>,
-    {
+    pub fn internal<E: Into<BoxedSource>>(err: E) -> Self {
         Self::Internal(err.into())
     }
 
     #[must_use]
-    pub fn invalid<E>(context: &'static str, source: E) -> Self
-    where
-        E: Into<Box<dyn std::error::Error + Send + Sync>>,
-    {
+    pub fn invalid<E: Into<BoxedSource>>(context: &'static str, source: E) -> Self {
         Self::Invalid {
             context,
             source: source.into(),
@@ -127,59 +109,22 @@ impl AdminError {
     }
 
     #[must_use]
-    pub const fn status(&self) -> StatusCode {
-        match self {
-            Self::NotFound(_) | Self::Marketplace(MarketplaceError::NotFound(_)) => {
-                StatusCode::NOT_FOUND
-            },
-            Self::BadRequest(_)
-            | Self::Invalid { .. }
-            | Self::BridgeRepo(BridgeRepoError::Validation(_))
-            | Self::Marketplace(MarketplaceError::BadRequest(_)) => StatusCode::BAD_REQUEST,
-            Self::Unprocessable(_) | Self::Archive(_) => StatusCode::UNPROCESSABLE_ENTITY,
-            Self::Unauthorized(_) | Self::Unauthenticated(_) => StatusCode::UNAUTHORIZED,
-            Self::Forbidden(_) => StatusCode::FORBIDDEN,
-            Self::Conflict(_) | Self::Marketplace(MarketplaceError::Conflict(_)) => {
-                StatusCode::CONFLICT
-            },
-            Self::RateLimited(_) => StatusCode::TOO_MANY_REQUESTS,
-            Self::Unavailable(_) => StatusCode::SERVICE_UNAVAILABLE,
-            Self::Upstream(_) => StatusCode::BAD_GATEWAY,
-            Self::NotImplemented(_) => StatusCode::NOT_IMPLEMENTED,
-            Self::Database(_)
-            | Self::BridgeRepo(_)
-            | Self::Marketplace(_)
-            | Self::Crypto(_)
-            | Self::Internal(_) => StatusCode::INTERNAL_SERVER_ERROR,
+    pub fn unprocessable<E: Into<BoxedSource>>(context: &'static str, source: E) -> Self {
+        Self::UnprocessableInput {
+            context,
+            source: source.into(),
         }
     }
 
-    pub(super) fn public_message(&self) -> String {
-        match self {
-            Self::NotFound(msg)
-            | Self::Unprocessable(msg)
-            | Self::BadRequest(msg)
-            | Self::Unauthorized(msg)
-            | Self::Forbidden(msg)
-            | Self::Conflict(msg)
-            | Self::RateLimited(msg)
-            | Self::Unavailable(msg)
-            | Self::NotImplemented(msg)
-            | Self::BridgeRepo(BridgeRepoError::Validation(msg))
-            | Self::Marketplace(
-                MarketplaceError::BadRequest(msg)
-                | MarketplaceError::NotFound(msg)
-                | MarketplaceError::Conflict(msg),
-            ) => msg.clone(),
-            Self::Invalid { context, source } => format!("{context}: {source}"),
-            Self::Archive(source) => format!("archive unreadable: {source}"),
-            Self::Upstream(_) => "Upstream service error".to_owned(),
-            Self::Unauthenticated(_) => "Unauthorized".to_owned(),
-            Self::Crypto(_) => "Internal configuration error".to_owned(),
-            Self::Database(_) | Self::BridgeRepo(_) | Self::Marketplace(_) | Self::Internal(_) => {
-                "Internal server error".to_owned()
-            },
-        }
+    #[must_use]
+    pub fn unauthenticated<E: Into<BoxedSource>>(err: E) -> Self {
+        Self::Unauthenticated(err.into())
+    }
+}
+
+impl From<AdminTemplateError> for AdminError {
+    fn from(value: AdminTemplateError) -> Self {
+        Self::Internal(Box::new(value))
     }
 }
 
@@ -195,13 +140,21 @@ impl From<MarketplaceError> for AdminError {
     }
 }
 
-impl AdminError {
-    #[must_use]
-    pub fn unauthenticated<E>(err: E) -> Self
-    where
-        E: Into<Box<dyn std::error::Error + Send + Sync>>,
-    {
-        Self::Unauthenticated(err.into())
+impl From<ApiError> for AdminError {
+    fn from(value: ApiError) -> Self {
+        Self::Http(ApiHttpError::from(value))
+    }
+}
+
+impl From<RepositoryError> for AdminError {
+    fn from(value: RepositoryError) -> Self {
+        Self::from(ApiError::from(value))
+    }
+}
+
+impl From<IdValidationError> for AdminError {
+    fn from(value: IdValidationError) -> Self {
+        Self::from(ApiError::from(value))
     }
 }
 
@@ -220,34 +173,57 @@ impl From<systemprompt::governance::authz::AuthzError> for AdminError {
     }
 }
 
-
 impl From<systemprompt::governance::authz::RuleTypeError> for AdminError {
     fn from(value: systemprompt::governance::authz::RuleTypeError) -> Self {
         Self::invalid("rule type", value)
     }
 }
 
-impl AdminError {
-    // Why: Record the failure once, at the boundary, at the severity its class
-    // deserves. Both response faces call this, so a page failure and an API
-    // failure leave the same trail.
-    pub(super) fn log(&self, status: StatusCode) {
-        if status.is_server_error() {
-            tracing::error!(error = %self, "Admin handler returned server error");
-        } else {
-            tracing::warn!(error = %self, "Admin handler returned client error");
+impl IntoApiError for AdminError {
+    fn into_api_error(self) -> ApiError {
+        match self {
+            Self::NotFound(msg) | Self::Marketplace(MarketplaceError::NotFound(msg)) => {
+                ApiError::not_found(msg)
+            },
+            Self::BadRequest(msg)
+            | Self::BridgeRepo(BridgeRepoError::Validation(msg))
+            | Self::Marketplace(MarketplaceError::BadRequest(msg)) => ApiError::bad_request(msg),
+            Self::Invalid { context, source } => {
+                ApiError::bad_request(format!("{context}: {source}")).with_source(source)
+            },
+            Self::Unprocessable(msg) => ApiError::validation_error(msg, Vec::new()),
+            Self::UnprocessableInput { context, source } => {
+                ApiError::validation_error(format!("{context}: {source}"), Vec::new())
+                    .with_source(source)
+            },
+            Self::Archive(source) => {
+                ApiError::validation_error(format!("archive unreadable: {source}"), Vec::new())
+                    .with_source(source)
+            },
+            Self::Unauthorized(msg) => ApiError::unauthorized(msg),
+            Self::Unauthenticated(source) => {
+                ApiError::unauthorized("Unauthorized").with_source(source)
+            },
+            Self::Forbidden(msg) => ApiError::forbidden(msg),
+            Self::Refused(source) => ApiError::forbidden(source.to_string()).with_source(source),
+            Self::Conflict(msg) | Self::Marketplace(MarketplaceError::Conflict(msg)) => {
+                ApiError::conflict(msg)
+            },
+            Self::RateLimited(msg) => ApiError::rate_limited(msg),
+            Self::Unavailable(msg) => ApiError::new(ErrorCode::ServiceUnavailable, msg),
+            Self::Database(source) => ApiError::internal("Admin database query failed", source),
+            Self::BridgeRepo(source) => ApiError::internal("Access token store failed", source),
+            Self::Marketplace(source) => ApiError::internal("Marketplace operation failed", source),
+            Self::Crypto(source) => ApiError::internal("Secret crypto failed", source),
+            Self::Internal(source) => ApiError::internal("Admin operation failed", source),
+            Self::Http(error) => error.into_api_error(),
         }
     }
 }
 
 impl IntoResponse for AdminError {
     fn into_response(self) -> Response {
-        let status = self.status();
-        self.log(status);
-        let body = Json(ErrorBody {
-            error: self.public_message(),
-        });
-        (status, body).into_response()
+        capability_response(self)
     }
 }
 

@@ -21,7 +21,7 @@ use axum::extract::{Extension, Query, State};
 use axum::response::Response;
 use serde::Deserialize;
 
-use crate::error::{AdminError, AdminHtmlResult};
+use crate::error::AdminHtmlResult;
 use crate::handlers::ssr::list_view::PageWindow;
 use crate::handlers::ssr::types::{BreadcrumbView, FilterChipView};
 use crate::repositories::AdminRepositories;
@@ -230,9 +230,7 @@ pub(crate) async fn devices_page(
     State(repos): State<Arc<AdminRepositories>>,
     Query(query): Query<DevicesQuery>,
 ) -> AdminHtmlResult<Response> {
-    if !user_ctx.is_console {
-        return Err(AdminError::Forbidden("Admin access required.".to_owned()).into());
-    }
+    user_ctx.require_console()?;
 
     let tab = Tab::parse(query.tab.as_deref());
     let sort = resolve_sort(tab, query.sort.as_deref());

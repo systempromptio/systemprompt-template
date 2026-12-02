@@ -66,7 +66,6 @@ impl CopyExtensionAssetsJob {
     }
 }
 
-#[doc(hidden)]
 pub async fn copy_all_assets(
     dist_dir: &Path,
     assets: Vec<(&str, AssetDefinition)>,
@@ -95,7 +94,6 @@ pub async fn copy_all_assets(
     Ok((copied, failed))
 }
 
-#[doc(hidden)]
 pub async fn copy_asset(
     dist_dir: &Path,
     ext_id: &str,

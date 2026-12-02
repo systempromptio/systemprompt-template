@@ -7,10 +7,17 @@
 //! utility calls are counted as side calls rather than as conversations, and
 //! the legacy sentinel context is already excluded by the view.
 
+use std::collections::HashMap;
+
+use chrono::{Duration, Utc};
+use systemprompt::ai::repository::{AiRequestDimension, AiRequestFilter};
 use systemprompt::identifiers::{ContextId, UserId};
 
-use super::{CONVERSATION_WINDOW_DAYS, ConversationGroup, ConversationSummary, RecentConversation};
-use crate::repositories::UsersRepository;
+use super::{
+    ALL_GROUPS, CONVERSATION_WINDOW_DAYS, ConversationGroup, ConversationSummary,
+    RecentConversation, user_filter,
+};
+use crate::repositories::{RepoError, UsersRepository};
 
 const RECENT_LIMIT: i64 = 10;
 
@@ -20,7 +27,7 @@ impl UsersRepository {
     pub async fn get_conversation_summary(
         &self,
         user_id: &UserId,
-    ) -> Result<ConversationSummary, sqlx::Error> {
+    ) -> Result<ConversationSummary, RepoError> {
         let totals = self.get_conversation_totals(user_id).await?;
         let by_model = self.list_conversation_by_model(user_id).await?;
         let recent = self.list_recent_conversations(user_id).await?;
@@ -37,22 +44,12 @@ impl UsersRepository {
         })
     }
 
-    async fn get_conversation_totals(&self, user_id: &UserId) -> Result<Totals, sqlx::Error> {
-        // Why: `ai_requests` counts every request, sentinel context included; the
-        // view already drops the sentinel, which is right for conversations and
-        // side calls but would under-report what the account actually sent.
+    async fn get_conversation_totals(&self, user_id: &UserId) -> Result<Totals, RepoError> {
         let row = sqlx::query!(
             r#"SELECT
-            (SELECT COUNT(DISTINCT context_id) FILTER (WHERE effective_kind = 'turn')::bigint
-               FROM conversation_requests
-              WHERE user_id = $1
-                AND created_at >= NOW() - make_interval(days => $2)) AS "conversations!",
-            (SELECT COUNT(*) FILTER (WHERE effective_kind <> 'turn')::bigint
-               FROM conversation_requests
-              WHERE user_id = $1
-                AND created_at >= NOW() - make_interval(days => $2)) AS "side_calls!",
-            COUNT(*)::bigint AS "ai_requests!"
-          FROM ai_requests
+            COUNT(DISTINCT context_id) FILTER (WHERE effective_kind = 'turn')::bigint AS "conversations!",
+            COUNT(*) FILTER (WHERE effective_kind <> 'turn')::bigint AS "side_calls!"
+          FROM conversation_requests
           WHERE user_id = $1
             AND created_at >= NOW() - make_interval(days => $2)"#,
             user_id.as_str(),
@@ -60,9 +57,21 @@ impl UsersRepository {
         )
         .fetch_one(&self.pool)
         .await?;
+        // Why: the request count is core's, sentinel context included; the view
+        // drops the sentinel, which is right for conversations and side calls
+        // but would under-report what the account actually sent.
+        let ai_requests = self
+            .core
+            .requests
+            .totals(&AiRequestFilter {
+                since: Some(Utc::now() - Duration::days(i64::from(CONVERSATION_WINDOW_DAYS))),
+                ..user_filter(user_id)
+            })
+            .await?
+            .requests;
         Ok(Totals {
             conversations: row.conversations,
-            ai_requests: row.ai_requests,
+            ai_requests,
             side_calls: row.side_calls,
         })
     }
@@ -70,7 +79,7 @@ impl UsersRepository {
     async fn list_conversation_by_model(
         &self,
         user_id: &UserId,
-    ) -> Result<Vec<ConversationGroup>, sqlx::Error> {
+    ) -> Result<Vec<ConversationGroup>, RepoError> {
         Ok(sqlx::query!(
             r#"SELECT
             COALESCE(model, 'unrouted') AS "model!",
@@ -100,11 +109,23 @@ impl UsersRepository {
     async fn list_recent_conversations(
         &self,
         user_id: &UserId,
-    ) -> Result<Vec<RecentConversation>, sqlx::Error> {
-        Ok(sqlx::query!(
+    ) -> Result<Vec<RecentConversation>, RepoError> {
+        let contexts: Vec<String> = self
+            .core
+            .requests
+            .aggregate(
+                &user_filter(user_id),
+                Some(AiRequestDimension::Context),
+                None,
+                ALL_GROUPS,
+            )
+            .await?
+            .into_iter()
+            .map(|c| c.key)
+            .collect();
+        let rows = sqlx::query!(
             r#"SELECT
             r.context_id            AS "context_id!: ContextId",
-            uc.name                 AS "context_name?",
             conversation_title(r.context_id, r.client_session_id) AS "title!",
             r.last_at               AS "last_at!",
             (r.turn_count + r.side_call_count)::bigint AS "ai_requests!",
@@ -112,35 +133,42 @@ impl UsersRepository {
             r.side_call_count       AS "side_call_count!",
             r.total_cost_microdollars AS "cost_microdollars!",
             r.model                 AS "model?"
-          FROM conversation_metrics_for(ARRAY(
-              SELECT DISTINCT context_id::text FROM ai_requests WHERE user_id = $1
-          )) r
-          LEFT JOIN user_contexts uc ON uc.context_id = r.context_id
-          WHERE r.user_id = $1
+          FROM conversation_metrics_for($1::TEXT[]) r
+          WHERE r.user_id = $2
             AND r.turn_count > 0
-            AND r.last_at >= NOW() - make_interval(days => $2)
+            AND r.last_at >= NOW() - make_interval(days => $3)
           ORDER BY r.last_at DESC
-          LIMIT $3"#,
+          LIMIT $4"#,
+            &contexts,
             user_id.as_str(),
             CONVERSATION_WINDOW_DAYS,
             RECENT_LIMIT,
         )
         .fetch_all(&self.pool)
-        .await?
-        .into_iter()
-        .map(|r| RecentConversation {
-            context_id: r.context_id,
-            context_name: r.context_name,
-            title: r.title,
-            last_activity: r.last_at,
-            ai_requests: r.ai_requests,
-            turn_count: r.turn_count,
-            side_call_count: r.side_call_count,
-            cost_microdollars: r.cost_microdollars,
-            model: r.model,
-            agent_name: None,
-        })
-        .collect())
+        .await?;
+        let ids: Vec<ContextId> = rows.iter().map(|r| r.context_id.clone()).collect();
+        let names: HashMap<ContextId, String> = self
+            .core
+            .contexts
+            .owned_names(user_id, &ids)
+            .await?
+            .into_iter()
+            .collect();
+        Ok(rows
+            .into_iter()
+            .map(|r| RecentConversation {
+                context_name: names.get(&r.context_id).cloned(),
+                context_id: r.context_id,
+                title: r.title,
+                last_activity: r.last_at,
+                ai_requests: r.ai_requests,
+                turn_count: r.turn_count,
+                side_call_count: r.side_call_count,
+                cost_microdollars: r.cost_microdollars,
+                model: r.model,
+                agent_name: None,
+            })
+            .collect())
     }
 }
 

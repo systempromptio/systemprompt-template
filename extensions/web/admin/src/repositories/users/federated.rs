@@ -3,7 +3,7 @@
 
 use systemprompt::identifiers::UserId;
 
-use crate::repositories::UsersRepository;
+use crate::repositories::{RepoError, UsersRepository};
 
 impl UsersRepository {
     // Why: the Identity tab lists every provider that vouches for this account, not
@@ -12,18 +12,12 @@ impl UsersRepository {
     pub async fn list_linked_identities(
         &self,
         user_id: &UserId,
-    ) -> Result<Vec<LinkedIdentityRow>, sqlx::Error> {
-        let rows = sqlx::query!(
-            r#"SELECT issuer AS "issuer!", external_sub AS "external_sub!",
-                  created_at, last_seen_at
-             FROM federated_identities
-            WHERE user_id = $1
-            ORDER BY last_seen_at DESC NULLS LAST, issuer"#,
-            user_id.as_str(),
-        )
-        .fetch_all(&self.pool)
-        .await?;
-        Ok(rows
+    ) -> Result<Vec<LinkedIdentityRow>, RepoError> {
+        Ok(self
+            .core
+            .users
+            .list_federated_for_user(user_id)
+            .await?
             .into_iter()
             .map(|row| LinkedIdentityRow {
                 issuer: row.issuer,

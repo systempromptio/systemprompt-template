@@ -33,13 +33,15 @@ fn a_labelled_surface_is_a_named_group_and_the_mark_is_decoration() {
 }
 
 #[test]
-#[expect(clippy::float_cmp, reason = "exact equality is what the test asserts")]
 fn every_surface_has_one_radius_and_only_the_mark_is_notched() {
     let t = crate::tokens_static();
     let card = corners(t, Notch::Medium);
     for notch in [Notch::Small, Notch::Medium, Notch::Large] {
         let radii = corners(t, notch);
-        assert!(radii.iter().all(|r| *r == radii[0]), "{notch:?}: {radii:?}");
+        assert!(
+            radii.iter().all(|r| r.total_cmp(&radii[0]).is_eq()),
+            "{notch:?}: {radii:?}"
+        );
         assert_eq!(radii, card, "{notch:?}: one radius for every surface");
     }
     let [tl, tr, ..] = t.shapes.brand_mark;

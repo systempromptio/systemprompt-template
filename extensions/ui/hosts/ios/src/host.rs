@@ -15,13 +15,11 @@ use crate::focus::{self, Field, Focus, Tracker};
 use crate::keyboard::KeyboardMotion;
 use crate::text;
 
+systemprompt_ui_components::opaque_debug!(Config);
+
 /// Where and how to draw: the layer (a `CAMetalLayer *`), its size in points,
 /// the screen scale, the appearance at launch and the waker Rune calls from
 /// any thread when it wants a frame.
-#[expect(
-    missing_debug_implementations,
-    reason = "Rune elements and callbacks have no Debug"
-)]
 pub struct Config {
     pub layer: *mut std::ffi::c_void,
     pub viewport: (f32, f32),

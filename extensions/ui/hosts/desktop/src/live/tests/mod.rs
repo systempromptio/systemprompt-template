@@ -19,9 +19,10 @@
 //! reduced-motion override; `publishing` a local session's record on the
 //! instance; `slot` the composer's place given to a held request or a failed
 //! send; `layout` the reading preferences; `zoom` the window's zoom and `look`
-//! the follow-up, reduce motion and the withheld font size; `update_machine`,
-//! `update_intents`, `update_marker`, `whats_new` and `update_e2e` the
-//! desktop update.
+//! the follow-up, reduce motion and the withheld font size; `gate_update`
+//! an instance that serves no desktop app and a build below its floor;
+//! `update_machine`, `update_intents`, `update_marker`, `whats_new` and
+//! `update_e2e` the desktop update.
 
 mod account;
 mod account_menu;
@@ -40,6 +41,7 @@ mod drive_parts;
 mod drive_tree;
 mod edits;
 mod empty_session;
+mod gate_update;
 mod governance;
 mod governance_instance;
 mod header_round;
@@ -96,6 +98,7 @@ use systemprompt_engine::run::{
 };
 use systemprompt_engine::store::SessionId;
 use systemprompt_harness::client::screen::destinations::DestinationsModel;
+use systemprompt_models::bridge::clients::DiscoveryClients;
 use systemprompt_ui_views::components::theme::rune::TextEdit;
 use systemprompt_ui_views::composer::{ComposerIntent, SendPhase};
 use systemprompt_ui_views::docks::DockIntent;
@@ -104,8 +107,13 @@ use systemprompt_ui_views::signin::{AddressProblem, SignInIntent, SignInProblem,
 use systemprompt_ui_views::transcript::RowRef;
 
 use super::effect::Loaded;
+use super::error::LiveError;
 use super::work::WorkEffect;
 use super::{Effect, Event, LiveApp, Start, gate, intents};
+
+pub(super) fn failed(cause: &str) -> LiveError {
+    LiveError::from(std::io::Error::other(cause.to_owned()))
+}
 
 pub(super) fn account(status: AccountStatus) -> AccountsSnapshot {
     let id = AccountId::new("acct-1");
@@ -202,6 +210,7 @@ fn signing_in_names_each_failure_and_ends_signed_in() {
         address: "https://acme.example".to_owned(),
         result: ProbeResult::Unreachable,
         offer: DestinationsModel::unstated(),
+        clients: DiscoveryClients::default(),
     });
     let unreachable = SignInStage::Problem(SignInProblem::Unreachable {
         address: "https://acme.example".to_owned(),
@@ -217,6 +226,7 @@ fn signing_in_names_each_failure_and_ends_signed_in() {
         address: found.url.clone(),
         result: ProbeResult::Instance(found),
         offer: DestinationsModel::unstated(),
+        clients: DiscoveryClients::default(),
     });
     gate::apply(&mut app, SignInIntent::OpenBrowser);
     assert!(matches!(&app.take_effects()[..], [Effect::SignIn(_)]));
@@ -274,9 +284,9 @@ fn a_failed_send_keeps_the_draft_and_names_the_cause() {
     let mut app = signed_in();
     app.composer.draft = TextEdit::new("Hello");
     intents::composer(&mut app, ComposerIntent::Send);
-    app.on(Event::Started(Err(
-        "the instance refused the session".to_owned()
-    )));
+    app.on(Event::Started(Err(failed(
+        "the instance refused the session",
+    ))));
     assert_eq!(app.composer.draft.text, "Hello");
     assert!(
         matches!(&app.composer.phase, SendPhase::Failed { cause } if cause.contains("refused"))

@@ -69,20 +69,12 @@ fn reports_help() -> HelpView {
     )
 }
 
-fn require_console(shell: &Page) -> Result<(), AdminError> {
-    if shell.user.is_console {
-        Ok(())
-    } else {
-        Err(AdminError::Forbidden("Console access required".into()))
-    }
-}
-
 pub(crate) async fn page(
     Extension(env): Extension<AdminEnv>,
     shell: Page,
     State(repos): State<Arc<AdminRepositories>>,
 ) -> AdminHtmlResult<Response> {
-    require_console(&shell)?;
+    shell.user.require_console()?;
     let rows = repos.analysis.list_reports(HISTORY_LIMIT).await?;
     let index = InventoryIndex::build(&env, &crate::handlers::shared::get_services_path(&env));
     let context = ReportsPageContext {
@@ -221,7 +213,7 @@ pub(crate) async fn report_page(
     State(repos): State<Arc<AdminRepositories>>,
     Path(id): Path<String>,
 ) -> AdminHtmlResult<Response> {
-    require_console(&shell)?;
+    shell.user.require_console()?;
     let row = load_report(&repos, &id).await?;
     let context = report_context(&row);
     Ok(crate::handlers::ssr::render_typed_page(
@@ -246,16 +238,19 @@ async fn start(
     let resolved = resolve(repos, &shell.user, form).await?;
     let queued = queue(repos, &shell.user, resolved).await?;
     let row = load_report(repos, &queued.id).await?;
-    tokio::spawn(generate_report(
-        env.clone(),
-        Arc::clone(repos),
-        ai,
-        ReportJob {
-            requested_by: shell.user.user_id.clone(),
-            row,
-            lease: queued.lease_token,
-        },
-    ));
+    env.tasks().spawn(
+        "analysis.report_generation",
+        generate_report(
+            env.clone(),
+            Arc::clone(repos),
+            ai,
+            ReportJob {
+                requested_by: shell.user.user_id.clone(),
+                row,
+                lease: queued.lease_token,
+            },
+        ),
+    );
     tracing::info!(report_id = %queued.id, requested_by = %shell.user.user_id, "analysis report generation started from the console");
     Ok(queued.id)
 }
@@ -274,7 +269,7 @@ pub(crate) async fn create(
     Form(form): Form<ReportRequestForm>,
 ) -> AdminHtmlResult<Redirect> {
     let Console { env, page: shell } = console;
-    require_console(&shell)?;
+    shell.user.require_console()?;
     crate::handlers::shared::require_write_origin(&env, &headers)?;
     let id = start(&env, &repos, ai, &shell, &form).await?;
     Ok(report_redirect(&id))
@@ -288,7 +283,7 @@ pub(crate) async fn regenerate(
     headers: HeaderMap,
 ) -> AdminHtmlResult<Redirect> {
     let Console { env, page: shell } = console;
-    require_console(&shell)?;
+    shell.user.require_console()?;
     crate::handlers::shared::require_write_origin(&env, &headers)?;
     let row = load_report(&repos, &id).await?;
     let new_id = start(&env, &repos, ai, &shell, &regenerate_form(&row)).await?;

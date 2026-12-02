@@ -1,0 +1,36 @@
+{
+  "story": "anchored-popover/written",
+  "purpose": "A written note turns Send on.",
+  "nodes": [
+    {
+      "key": "comment-content",
+      "role": "dialog",
+      "label": "New comment",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    },
+    {
+      "key": "input",
+      "role": "text-input",
+      "label": "New comment"
+    },
+    {
+      "key": "comment-send",
+      "role": "button",
+      "label": "Send",
+      "states": {
+        "disabled": true
+      }
+    }
+  ],
+  "focus": [
+    "input"
+  ]
+}

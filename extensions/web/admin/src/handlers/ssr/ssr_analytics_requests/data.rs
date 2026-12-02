@@ -139,7 +139,7 @@ pub(super) async fn load_requests_data(
     data
 }
 
-fn unwrap_or_empty<T>(res: Result<Vec<T>, sqlx::Error>, what: &'static str) -> Vec<T> {
+fn unwrap_or_empty<T, E: std::fmt::Display>(res: Result<Vec<T>, E>, what: &'static str) -> Vec<T> {
     res.unwrap_or_else(|e| {
         tracing::warn!(error = %e, query = what, "requests page query failed");
         Vec::new()

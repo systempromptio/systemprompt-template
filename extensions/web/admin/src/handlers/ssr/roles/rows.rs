@@ -75,14 +75,6 @@ pub(super) fn cards(
         .collect()
 }
 
-fn initials(name: &str) -> String {
-    name.split(|c: char| c.is_whitespace() || c == '-' || c == '.' || c == '@')
-        .filter(|p| !p.is_empty())
-        .take(2)
-        .filter_map(|p| p.chars().next())
-        .flat_map(char::to_uppercase)
-        .collect()
-}
 
 fn pill(row: &RoleHolderRow, role: &str, query: &RolesQuery) -> RolePillView {
     let is_manual = row.manual_roles.iter().any(|m| m == role);
@@ -104,7 +96,7 @@ pub(super) fn member_views(rows: &[RoleHolderRow], query: &RolesQuery) -> Vec<Ro
             let manual_roles: Vec<RolePillView> =
                 roles.iter().filter(|p| p.is_manual).cloned().collect();
             RoleHolderView {
-                initials: initials(&display_name),
+                initials: crate::format::initials(&display_name),
                 display_name,
                 email: row
                     .email

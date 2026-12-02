@@ -1,7 +1,7 @@
 //! Per-tool MCP execution statistics for the Tools tab.
 //!
-//! `mcp_tool_executions` is the measured plane: every row is one real tool
-//! call with its own duration and status, so nothing here is attributed or
+//! Core's MCP execution ledger is the measured plane: every row is one real
+//! tool call with its own duration and status, so nothing here is attributed or
 //! inferred. `execution_time_ms` is NULL while a call is still pending, which
 //! is why the percentile ignores NULLs and the page reports how many rows had
 //! no duration rather than treating them as zero.
@@ -9,8 +9,20 @@
 
 use crate::util::time_range::TimeRange;
 
+use systemprompt::mcp::repository::{ToolExecutionDimension, ToolExecutionFilter};
+
 use super::SiteScope;
-use crate::repositories::AnalyticsRepository;
+use crate::repositories::analytics::ALL_GROUPS;
+use crate::repositories::{AnalyticsRepository, RepoError};
+
+fn execution_filter(range: TimeRange, scope: &SiteScope) -> ToolExecutionFilter {
+    ToolExecutionFilter {
+        since: Some(range.from),
+        until: Some(range.to),
+        user_ids: scope.user_ids(),
+        ..ToolExecutionFilter::default()
+    }
+}
 
 #[derive(Debug, Clone)]
 pub struct ToolStatsRow {
@@ -32,51 +44,38 @@ impl AnalyticsRepository {
         scope: &SiteScope,
         limit: i64,
         offset: i64,
-    ) -> Result<(Vec<ToolStatsRow>, i64), sqlx::Error> {
-        let rows = sqlx::query!(
-            r#"
-        SELECT
-            e.server_name AS "server_name!",
-            e.tool_name AS "tool_name!",
-            COUNT(*)::BIGINT AS "executions!",
-            COUNT(*) FILTER (WHERE e.status = 'success')::BIGINT AS "succeeded!",
-            COUNT(*) FILTER (WHERE e.status IN ('failed', 'timeout'))::BIGINT AS "failed!",
-            COUNT(*) FILTER (WHERE e.status = 'pending')::BIGINT AS "pending!",
-            percentile_cont(0.5) WITHIN GROUP (ORDER BY e.execution_time_ms) AS p50,
-            percentile_cont(0.95) WITHIN GROUP (ORDER BY e.execution_time_ms) AS p95,
-            COUNT(DISTINCT e.user_id)::BIGINT AS "distinct_users!",
-            COUNT(*) OVER ()::BIGINT AS "total!"
-        FROM mcp_tool_executions e
-        WHERE e.started_at >= $1 AND e.started_at < $2
-          AND ($3::TEXT[] IS NULL OR e.user_id = ANY($3))
-          AND ($4::TEXT IS NULL OR e.user_id = $4)
-        GROUP BY e.server_name, e.tool_name
-        ORDER BY COUNT(*) DESC, e.tool_name
-        LIMIT $5 OFFSET $6
-        "#,
-            range.from,
-            range.to,
-            scope.scope.as_sql(),
-            scope.user_id_str(),
-            limit,
-            offset,
-        )
-        .fetch_all(&self.pool)
-        .await?;
-
-        let total = rows.first().map_or(0, |r| r.total);
+    ) -> Result<(Vec<ToolStatsRow>, i64), RepoError> {
+        let mut groups = self
+            .core
+            .tools
+            .aggregate(
+                &execution_filter(range, scope),
+                Some(ToolExecutionDimension::Server),
+                Some(ToolExecutionDimension::Tool),
+                ALL_GROUPS,
+            )
+            .await?;
+        groups.sort_by(|a, b| {
+            b.executions
+                .cmp(&a.executions)
+                .then_with(|| a.sub_key.cmp(&b.sub_key))
+        });
+        let total = i64::try_from(groups.len()).unwrap_or(i64::MAX);
         Ok((
-            rows.into_iter()
-                .map(|r| ToolStatsRow {
-                    server_name: r.server_name,
-                    tool_name: r.tool_name,
-                    executions: r.executions,
-                    succeeded: r.succeeded,
-                    failed: r.failed,
-                    pending: r.pending,
-                    p50_ms: r.p50,
-                    p95_ms: r.p95,
-                    distinct_users: r.distinct_users,
+            groups
+                .into_iter()
+                .skip(usize::try_from(offset.max(0)).unwrap_or(usize::MAX))
+                .take(usize::try_from(limit.max(0)).unwrap_or(usize::MAX))
+                .map(|g| ToolStatsRow {
+                    server_name: g.key,
+                    tool_name: g.sub_key,
+                    executions: g.executions,
+                    succeeded: g.succeeded,
+                    failed: g.failed,
+                    pending: g.pending,
+                    p50_ms: g.p50_ms,
+                    p95_ms: g.p95_ms,
+                    distinct_users: g.distinct_users,
                 })
                 .collect(),
             total,
@@ -87,39 +86,27 @@ impl AnalyticsRepository {
         &self,
         range: TimeRange,
         scope: &SiteScope,
-    ) -> Result<Vec<ToolServerRow>, sqlx::Error> {
-        let rows = sqlx::query!(
-            r#"
-        SELECT
-            e.server_name AS "server_name!",
-            COUNT(*)::BIGINT AS "executions!",
-            COUNT(*) FILTER (WHERE e.status = 'success')::BIGINT AS "succeeded!",
-            COUNT(DISTINCT e.tool_name)::BIGINT AS "tools!",
-            COUNT(DISTINCT e.user_id)::BIGINT AS "distinct_users!"
-        FROM mcp_tool_executions e
-        WHERE e.started_at >= $1 AND e.started_at < $2
-          AND ($3::TEXT[] IS NULL OR e.user_id = ANY($3))
-          AND ($4::TEXT IS NULL OR e.user_id = $4)
-        GROUP BY e.server_name
-        ORDER BY COUNT(*) DESC
-        LIMIT 25
-        "#,
-            range.from,
-            range.to,
-            scope.scope.as_sql(),
-            scope.user_id_str(),
-        )
-        .fetch_all(&self.pool)
-        .await?;
-
-        Ok(rows
+    ) -> Result<Vec<ToolServerRow>, RepoError> {
+        let mut groups = self
+            .core
+            .tools
+            .aggregate(
+                &execution_filter(range, scope),
+                Some(ToolExecutionDimension::Server),
+                None,
+                ALL_GROUPS,
+            )
+            .await?;
+        groups.sort_by_key(|r| std::cmp::Reverse(r.executions));
+        groups.truncate(25);
+        Ok(groups
             .into_iter()
-            .map(|r| ToolServerRow {
-                server_name: r.server_name,
-                executions: r.executions,
-                succeeded: r.succeeded,
-                tools: r.tools,
-                distinct_users: r.distinct_users,
+            .map(|g| ToolServerRow {
+                server_name: g.key,
+                executions: g.executions,
+                succeeded: g.succeeded,
+                tools: g.distinct_tools,
+                distinct_users: g.distinct_users,
             })
             .collect())
     }

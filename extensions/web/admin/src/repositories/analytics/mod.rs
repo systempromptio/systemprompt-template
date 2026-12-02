@@ -1,6 +1,5 @@
 //! Persistence for the analytics pages and their CSV exports.
 
-pub mod agents;
 #[cfg(feature = "mcp")]
 pub mod artifacts;
 #[cfg(feature = "content")]
@@ -25,7 +24,23 @@ pub mod session_quality;
 pub mod site;
 pub mod tools;
 
-pub use agents::AgentRow;
+
+#[cfg(feature = "gateway")]
+pub(crate) fn request_filter(
+    range: crate::util::time_range::TimeRange,
+    scope: &crate::repositories::scope::SubjectScope,
+) -> systemprompt::ai::repository::AiRequestFilter {
+    systemprompt::ai::repository::AiRequestFilter {
+        since: Some(range.from),
+        until: Some(range.to),
+        user_ids: scope.user_ids(),
+        ..Default::default()
+    }
+}
+
+// Why: every group of a window; core caps an aggregate at its limit.
+#[cfg(feature = "gateway")]
+pub(crate) const ALL_GROUPS: i64 = 100_000;
 #[cfg(feature = "agents")]
 pub use conversations::{
     ConversationDetail, ConversationListFilter, ConversationListItem, HistoryScope, RawTurnBody,

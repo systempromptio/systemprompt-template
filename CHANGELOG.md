@@ -102,14 +102,21 @@ Conventions (strict — hold every entry to them):
 - **Breaking:** the per-page CSV URLs (`/admin/requests.csv`,
   `/admin/analytics/cost.csv`, `/admin/governance/warnings.csv`,
   `/admin/governance/secrets.csv`, `/admin/reports/customer.csv`,
-  `/admin/reports/internal.csv`) keep answering but are now served by the
-  export handler from the matching dataset (`export/legacy.rs`), so their
-  columns are that dataset's default columns and headers: money is an exact
-  six-decimal `cost_usd`, `warnings.csv` is the decision log alone (safety
-  findings are the `governance-findings` table), and the report CSVs still pick
-  their table from `?dimension=`. Migrate by reading the new headers, or by
-  requesting `/admin/export/{dataset}?format=csv&columns=…` with the columns a
-  consumer expects.
+  `/admin/reports/internal.csv`) are removed with `export/legacy.rs`; the
+  export surface serves every table, so a second set of URLs only kept two
+  paths to one file. Migrate by requesting
+  `/admin/export/{dataset}?format=csv` for the dataset that replaced each:
+  `requests`, `analytics-cost-containers` (`analytics-cost-providers` for the
+  internal audience), `governance-decisions`, `governance-secrets`,
+  `report-customer-users` (`-projects`, `-models`) and
+  `report-internal-providers` (`-models`).
+- **Breaking:** an admin JSON error is core's `ApiError` envelope
+  (`{"code", "message", …}`) instead of `{"error": "…"}`, and a 5xx carries
+  only its code's fixed public message. One error model now answers for the
+  whole admin plane. A connector provider outage (token, discovery or
+  verification endpoint down) answers 503 instead of 502, since core's model
+  has no bad-gateway code. Migrate by reading `message` (the console's
+  `api.js` already falls back to it) and treating 503 as the outage status.
 - **Breaking:** `scripts/flavour.py matrix` prints an array of
   `{"flavour", "artefact"}` objects, not an array of names, so a workflow can
   filter by kind. Migrate by reading it as `matrix.include` (as
@@ -529,6 +536,24 @@ Conventions (strict — hold every entry to them):
   `mobile-rust-targets` do what they say. No workflow runs the emulator.
 
 ### Changed
+- Deleting a user, by an admin (`DELETE /api/public/admin/users/{id}`) or
+  by the person from Settings, goes through core's user store: the account is
+  soft-deleted (status `deleted`, `archived_at` set) and its sessions, API
+  keys and device certificates are revoked in the same transaction; core's
+  retention pass purges it after `retention.archived_users_days`. Deleted
+  accounts drop out of the roster and every user list, and the Settings copy
+  now says so instead of promising an immediate purge.
+- Creating a user (`POST /api/public/admin/users`) no longer takes a
+  `user_id`: core's user store mints the id, which the response returns
+  under `user.user_id`. The Add User panel drops its User ID field; a client
+  still sending `user_id` has it ignored.
+- Admin counts now come from core's ledgers, so two figures can move a little:
+  tool executions are bucketed by `started_at` rather than `created_at`, and
+  a content item's unique visitors are the sessions that viewed it.
+- Approving or denying a hold whose deadline passed answers 409 `Request …
+  is already expired`, also when the deadline passes between the queue
+  rendering and the click; the write is refused by core rather than racing
+  the expiry sweep.
 - The phone binding crate (`extensions/mobile/core`) links core's whole
   phone surface (`App`, `SignIn`, `Session`, `Home`, `FeatureAdmission` and
   the six feature surfaces): one Cargo feature per slice (`chat`, `runs`,

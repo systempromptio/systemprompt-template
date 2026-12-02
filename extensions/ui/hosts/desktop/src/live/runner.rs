@@ -11,6 +11,9 @@ use std::time::Duration;
 
 use rune::FileDialogOptions;
 use systemprompt_engine::run::EngineError;
+
+use super::error::LiveError;
+use super::launch::LaunchError;
 use systemprompt_engine::store::SessionId;
 use systemprompt_ui_views::components::theme::rune::{AppHandle, Tx};
 use systemprompt_ui_views::composer::INPUT_KEY;
@@ -28,10 +31,8 @@ const CHOOSE_PROJECT: &str = "Choose a folder";
 // Why: how long a message's Copy reads Copied.
 const COPIED_FOR: Duration = Duration::from_millis(1500);
 
-#[expect(
-    missing_debug_implementations,
-    reason = "Rune elements and callbacks have no Debug"
-)]
+systemprompt_ui_views::components::opaque_debug!(ServiceLink);
+
 pub struct ServiceLink {
     pub services: Services,
     pub(super) runtime: Handle,
@@ -40,23 +41,20 @@ pub struct ServiceLink {
 
 static LINK: OnceLock<ServiceLink> = OnceLock::new();
 
-#[expect(
-    clippy::map_err_ignore,
-    reason = "OnceLock::set hands back the rejected value, not a cause"
-)]
 pub fn connect(
     services: Services,
     runtime: Handle,
     handle: AppHandle<LiveApp>,
-) -> Result<&'static ServiceLink, String> {
-    LINK.set(ServiceLink {
+) -> Result<&'static ServiceLink, LaunchError> {
+    let link = ServiceLink {
         services,
         runtime,
         handle,
-    })
-    .map_err(|_| "the live app was connected twice".to_owned())?;
-    LINK.get()
-        .ok_or_else(|| "the live app is not connected".to_owned())
+    };
+    if LINK.set(link).is_err() {
+        return Err(LaunchError::Twice);
+    }
+    LINK.get().ok_or(LaunchError::Twice)
 }
 
 #[must_use]
@@ -141,12 +139,15 @@ impl ServiceLink {
             Effect::Probe(address) => self.spawn(async move {
                 let result = s.accounts.probe(&address).await;
                 let offer = discover(s, &address).await;
+                let clients = super::update::floor::clients(&address).await;
                 Event::Probed {
                     address,
                     result,
                     offer,
+                    clients,
                 }
             }),
+            Effect::FloorUpdate(address) => self.spawn(super::update::floor::run(self, address)),
             Effect::Discover(address) => {
                 self.spawn(async move { Event::Discovered(discover(s, &address).await) });
             },
@@ -156,13 +157,13 @@ impl ServiceLink {
             }),
             Effect::CancelSignIn => s.accounts.cancel_sign_in(),
             Effect::Trust { account, key } => self.spawn(async move {
-                Event::Trusted(s.accounts.trust(&account, &key).map_err(|e| e.to_string()))
+                Event::Trusted(s.accounts.trust(&account, &key).map_err(LiveError::from))
             }),
             Effect::ListSessions(directory) => {
                 self.spawn(async move { Event::Sessions(list(s, &directory).await) });
             },
             Effect::Load(id) => self.spawn(async move {
-                let result = load(s, &id).await.map_err(|e| e.to_string());
+                let result = load(s, &id).await.map_err(LiveError::from);
                 Event::Loaded { id, result }
             }),
             Effect::Composer(effect) => super::attachments::run(self, effect),
@@ -176,7 +177,7 @@ impl ServiceLink {
                     ..FileDialogOptions::default()
                 };
                 tx.open_folder(options, |app: &mut LiveApp, result, _: &mut Tx| {
-                    app.on(Event::ProjectChosen(result.map_err(|e| e.to_string())));
+                    app.on(Event::ProjectChosen(result.map_err(LiveError::from)));
                     settle(app);
                 });
             }),
@@ -208,7 +209,7 @@ impl ServiceLink {
             } => self.spawn(async move {
                 let session = match s.engine.create(&directory).await {
                     Ok(session) => session,
-                    Err(e) => return Event::Started(Err(e.to_string())),
+                    Err(e) => return Event::Started(Err(e.into())),
                 };
                 let id = session.id.clone();
                 let directory = session.directory.clone();
@@ -246,23 +247,23 @@ impl ServiceLink {
                 self.post(Event::Answered { call, accepted });
             },
             Effect::Compact(id) => self.spawn(async move {
-                let result = s.engine.compact(&id).await.map_err(|e| e.to_string());
+                let result = s.engine.compact(&id).await.map_err(LiveError::from);
                 Event::Compacted { id, result }
             }),
             Effect::Delete(id) => self.spawn(async move {
-                let result = s.engine.delete(&id).await.map_err(|e| e.to_string());
+                let result = s.engine.delete(&id).await.map_err(LiveError::from);
                 Event::Deleted { id, result }
             }),
             Effect::SignOut(id) => {
-                let result = s.accounts.sign_out(&id).map_err(|e| e.to_string());
+                let result = s.accounts.sign_out(&id).map_err(LiveError::from);
                 self.post(Event::SignedOut(result));
             },
             Effect::SavePrefs(prefs) => self.spawn(async move {
                 let path = s.paths.window_file();
                 let written = tokio::task::spawn_blocking(move || prefs.save(&path)).await;
                 Event::PrefsSaved(match written {
-                    Ok(result) => result.map_err(|e| e.to_string()),
-                    Err(e) => Err(e.to_string()),
+                    Ok(result) => result.map_err(LiveError::from),
+                    Err(e) => Err(e.into()),
                 })
             }),
             Effect::Copy(text) => self.handle.update(move |_: &mut LiveApp, tx: &mut Tx| {

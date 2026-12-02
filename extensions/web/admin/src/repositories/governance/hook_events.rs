@@ -1,15 +1,12 @@
 //! Hook event counts and recent-event listings for the governance pages.
-//!
-//! Not gated behind `governance-ssr` like its neighbours: that feature compiles
-//! out queries this fork serves no page for, and the governance page's hooks
-//! tab is a page for exactly these.
 
 use chrono::{DateTime, Utc};
 use serde::Serialize;
 use systemprompt::identifiers::{PluginId, UserId};
 
-use crate::repositories::GovernanceRepository;
-use systemprompt_web_shared::error::MarketplaceError;
+use systemprompt::governance::authz::DecisionFilter;
+
+use crate::repositories::{GovernanceRepository, RepoError};
 
 #[derive(Debug, Clone, Serialize)]
 pub struct RecentHookEvent {
@@ -22,17 +19,15 @@ pub struct RecentHookEvent {
 }
 
 impl GovernanceRepository {
-    pub async fn count_pretool_fired_24h(&self) -> Result<i64, MarketplaceError> {
-        let row = sqlx::query!(
-            "SELECT COUNT(*)::BIGINT AS n FROM governance_decisions \
-         WHERE created_at > NOW() - INTERVAL '24 hours'",
-        )
-        .fetch_one(&self.pool)
-        .await?;
-        Ok(row.n.unwrap_or(0))
+    pub async fn count_pretool_fired_24h(&self) -> Result<i64, RepoError> {
+        let filter = DecisionFilter {
+            since: Some(Utc::now() - chrono::Duration::hours(24)),
+            ..DecisionFilter::default()
+        };
+        Ok(self.core.decisions.totals(&filter).await?.total)
     }
 
-    pub async fn count_posttool_fired_24h(&self) -> Result<i64, MarketplaceError> {
+    pub async fn count_posttool_fired_24h(&self) -> Result<i64, RepoError> {
         let row = sqlx::query!(
             "SELECT COUNT(*)::BIGINT AS n FROM plugin_usage_events \
          WHERE created_at > NOW() - INTERVAL '24 hours'",
@@ -42,18 +37,12 @@ impl GovernanceRepository {
         Ok(row.n.unwrap_or(0))
     }
 
-    pub async fn recent_hook_events(
-        &self,
-        limit: i64,
-    ) -> Result<Vec<RecentHookEvent>, MarketplaceError> {
-        let pre = sqlx::query!(
-        "SELECT created_at, plugin_id AS \"plugin_id: PluginId\", tool_name, user_id AS \"user_id!: UserId\", decision \
-         FROM governance_decisions \
-         ORDER BY created_at DESC LIMIT $1",
-        limit,
-    )
-    .fetch_all(&self.pool)
-    .await?;
+    pub async fn recent_hook_events(&self, limit: i64) -> Result<Vec<RecentHookEvent>, RepoError> {
+        let pre = self
+            .core
+            .decisions
+            .list(&DecisionFilter::default(), limit, 0)
+            .await?;
 
         let post = sqlx::query!(
         "SELECT created_at, plugin_id AS \"plugin_id: PluginId\", tool_name, user_id AS \"user_id!: UserId\", event_type \
@@ -72,7 +61,7 @@ impl GovernanceRepository {
                 plugin_id: r.plugin_id,
                 tool_name: Some(r.tool_name),
                 user_id: r.user_id,
-                status: Some(r.decision),
+                status: Some(r.decision.as_str().to_owned()),
             });
         }
         for r in post {

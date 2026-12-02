@@ -13,11 +13,9 @@ use crate::theme::rune_kit::Popover as KitPopover;
 
 type Attach<T> = Box<dyn FnOnce(T) -> T>;
 
+crate::opaque_debug!(Popover);
+
 /// A popover: a trigger in place and its content in the overlay layer.
-#[expect(
-    missing_debug_implementations,
-    reason = "Rune elements and callbacks have no Debug"
-)]
 pub struct Popover {
     key: String,
     trigger: El,

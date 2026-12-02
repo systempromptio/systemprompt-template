@@ -18,19 +18,17 @@ pub(super) async fn body(response: reqwest::Response) -> AdminResult<Value> {
         ));
     }
     if !status.is_success() {
-        return Err(AdminError::Upstream(
+        return Err(AdminError::Unavailable(
             "Provider temporarily unavailable".into(),
         ));
     }
     let mut response = response;
     let mut bytes = Vec::new();
-    while let Some(chunk) = response
-        .chunk()
-        .await
-        .map_err(|_redacted_error| AdminError::Upstream("Provider response interrupted".into()))?
-    {
+    while let Some(chunk) = response.chunk().await.map_err(|_redacted_error| {
+        AdminError::Unavailable("Provider response interrupted".into())
+    })? {
         if bytes.len() + chunk.len() > 1_048_576 {
-            return Err(AdminError::Upstream(
+            return Err(AdminError::Unavailable(
                 "Provider response exceeds verification limit".into(),
             ));
         }
@@ -55,7 +53,7 @@ pub(super) async fn body(response: reqwest::Response) -> AdminResult<Value> {
             }
         }
     }
-    Err(AdminError::Upstream(
+    Err(AdminError::Unavailable(
         "Provider returned an invalid response".into(),
     ))
 }

@@ -1,0 +1,21 @@
+{
+  "story": "mention-field/read-only",
+  "purpose": "A read-only conversation shows its note in the field's place.",
+  "nodes": [
+    {
+      "key": "mention-note",
+      "role": "label",
+      "label": "You can read this document and its comments, not write them.",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    }
+  ],
+  "focus": []
+}

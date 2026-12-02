@@ -1,0 +1,83 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT\n               user_id      AS \"user_id!: UserId\",\n               NULL::TEXT   AS \"display_name?\",\n               rating       AS \"rating!\",\n               outcome      AS \"outcome!\",\n               notes        AS \"notes!\",\n               created_at   AS \"created_at!\"\n           FROM session_ratings\n           WHERE session_id = $1\n           ORDER BY created_at DESC\n           LIMIT 50",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "user_id!: UserId",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "session_ratings",
+            "name": "user_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "display_name?",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "rating!",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "session_ratings",
+            "name": "rating"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "outcome!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "session_ratings",
+            "name": "outcome"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "notes!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "session_ratings",
+            "name": "notes"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "created_at!",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "session_ratings",
+            "name": "created_at"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text"
+      ]
+    },
+    "nullable": [
+      false,
+      null,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "8c4cefdcf56dcf8b201ee5d5a639e884ddaa2470866b5422f9c3df5d59d52d90"
+}

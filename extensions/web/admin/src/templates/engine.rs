@@ -73,7 +73,10 @@ impl AdminTemplateEngine {
 
         Self::register_partials_recursive(&mut hbs, &partials_dir, &partials_dir)?;
         Self::register_templates(&mut hbs, &templates_dir)?;
-        helpers::register_helpers(&mut hbs);
+        helpers::register_helpers(
+            &mut hbs,
+            &admin_dir.with_file_name("css").join("css-manifest.json"),
+        );
 
         Ok(Self {
             hbs: Arc::new(hbs),

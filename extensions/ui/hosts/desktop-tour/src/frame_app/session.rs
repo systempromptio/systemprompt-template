@@ -153,7 +153,7 @@ const fn draft(app: &mut FrameApp) -> &mut ComposerState {
 // the composer's place. The harness would carry the rest.
 #[expect(
     clippy::needless_pass_by_value,
-    reason = "a callback signature takes it by value"
+    reason = "the views' Dispatch fn pointer hands the intent over by value"
 )]
 pub fn apply_t(app: &mut FrameApp, intent: TranscriptIntent) {
     if let TranscriptIntent::FocusHeld(row) = &intent {
@@ -167,7 +167,7 @@ pub fn apply_t(app: &mut FrameApp, intent: TranscriptIntent) {
 // queue stepped); the server's confirmation is a step of its own.
 #[expect(
     clippy::needless_pass_by_value,
-    reason = "a callback signature takes it by value"
+    reason = "the views' Dispatch fn pointer hands the intent over by value"
 )]
 pub fn apply_d(app: &mut FrameApp, intent: DockIntent) {
     app.talk.dock.apply(&intent);

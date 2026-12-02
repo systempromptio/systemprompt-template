@@ -8,8 +8,9 @@
 
 use serde::Serialize;
 
-use crate::repositories::AnalyticsRepository;
+use super::request_filter;
 use crate::repositories::scope::SubjectScope;
+use crate::repositories::{AnalyticsRepository, RepoError};
 use crate::util::time_range::TimeRange;
 
 pub const LATENCY_BIN_EDGES_MS: [f64; 8] =
@@ -108,32 +109,16 @@ impl AnalyticsRepository {
         &self,
         range: TimeRange,
         scope: &SubjectScope,
-    ) -> Result<Vec<LatencyBucket>, sqlx::Error> {
+    ) -> Result<Vec<LatencyBucket>, RepoError> {
         let edges = &LATENCY_BIN_EDGES_MS;
-        let edges_pg: Vec<f64> = edges.to_vec();
-
-        let rows = sqlx::query!(
-            r#"SELECT
-            width_bucket(latency_ms::float8, $1::float8[]) AS "bucket!",
-            COUNT(*)::bigint AS "count!"
-          FROM ai_requests
-          WHERE created_at >= $2 AND created_at < $3
-            AND latency_ms IS NOT NULL
-             AND ($4::TEXT[] IS NULL OR ai_requests.user_id = ANY($4))
-          GROUP BY 1
-          ORDER BY 1"#,
-            &edges_pg,
-            range.from,
-            range.to,
-            scope.as_sql(),
-        )
-        .fetch_all(&self.pool)
-        .await?;
-
-        let mut by_bucket: std::collections::HashMap<i32, i64> = std::collections::HashMap::new();
-        for r in rows {
-            by_bucket.insert(r.bucket, r.count);
-        }
+        let by_bucket: std::collections::HashMap<i32, i64> = self
+            .core
+            .requests
+            .latency_histogram(&request_filter(range, scope), edges)
+            .await?
+            .into_iter()
+            .map(|b| (b.bucket, b.count))
+            .collect();
 
         let mut out = Vec::with_capacity(edges.len() + 1);
         for (i, &edge) in edges.iter().enumerate() {
@@ -260,15 +245,12 @@ const TIME_BUCKETS: i32 = 24;
 
 impl AnalyticsRepository {
     #[cfg(feature = "gateway")]
-    pub async fn count_requests_in_range(&self, range: TimeRange) -> Result<i64, sqlx::Error> {
-        sqlx::query_scalar!(
-            r#"SELECT COUNT(*)::bigint AS "count!"
-           FROM ai_requests
-           WHERE created_at >= $1 AND created_at < $2"#,
-            range.from,
-            range.to,
-        )
-        .fetch_one(&self.pool)
-        .await
+    pub async fn count_requests_in_range(&self, range: TimeRange) -> Result<i64, RepoError> {
+        Ok(self
+            .core
+            .requests
+            .totals(&request_filter(range, &SubjectScope::All))
+            .await?
+            .requests)
     }
 }

@@ -32,12 +32,10 @@ pub type OnOpen<S> = Box<dyn Fn(&mut S, bool)>;
 /// Records the chosen option in the caller's state.
 pub type OnChoose<S> = Box<dyn Fn(&mut S, &str)>;
 
+crate::opaque_debug!(SelectEvents<S>; S);
+
 /// The handlers a select calls: open or close the listbox, and choose an
 /// option (the listbox closes itself after a choice through `open`).
-#[expect(
-    missing_debug_implementations,
-    reason = "Rune elements and callbacks have no Debug"
-)]
 pub struct SelectEvents<S> {
     pub open: OnOpen<S>,
     pub choose: OnChoose<S>,

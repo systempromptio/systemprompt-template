@@ -128,3 +128,23 @@ pub fn roles_grant_platform(roles: &[String]) -> bool {
 pub fn roles_grant_developer(roles: &[String]) -> bool {
     has_any(roles, &[Role::Developer])
 }
+
+impl UserContext {
+    pub(crate) fn require_console(&self) -> crate::error::AdminResult<()> {
+        if self.is_console {
+            return Ok(());
+        }
+        Err(crate::error::AdminError::Forbidden(
+            "Console access required".to_owned(),
+        ))
+    }
+
+    pub(crate) fn require_admin(&self) -> crate::error::AdminResult<()> {
+        if self.is_admin {
+            return Ok(());
+        }
+        Err(crate::error::AdminError::Forbidden(
+            "Admin access required".to_owned(),
+        ))
+    }
+}

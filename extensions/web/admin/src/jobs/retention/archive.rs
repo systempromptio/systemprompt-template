@@ -89,8 +89,7 @@ pub(crate) async fn archive_tables(
         written_at: Utc::now(),
         files,
     };
-    let body =
-        serde_json::to_vec_pretty(&manifest).map_err(|error| JobError::other(error.to_string()))?;
+    let body = serde_json::to_vec_pretty(&manifest)?;
     std::fs::write(dir.join("manifest.json"), body)?;
     Ok(manifest)
 }

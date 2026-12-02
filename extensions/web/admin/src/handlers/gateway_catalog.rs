@@ -10,6 +10,7 @@
 //!   allowed. Acts as a redundancy check that core enforcement actually fired.
 
 use crate::env::AdminEnv;
+use crate::repositories::RepoError;
 
 use std::sync::Arc;
 
@@ -148,9 +149,7 @@ pub(crate) async fn detect_handler(
 ) -> AdminResult<Response> {
     // Why: `admin`, not `is_console`. Detection writes governance decision
     // rows; it is a mutation wearing a GET.
-    if !user_ctx.is_admin {
-        return Err(AdminError::Forbidden("Admin only".to_owned()));
-    }
+    user_ctx.require_admin()?;
     let routes = repositories::config::gateway::dispatchable_routes_from_services(&env)
         .map_err(AdminError::internal)?;
     let emitted = detect_after_the_fact(&env, &repos, &routes, query.since_minutes).await?;
@@ -174,7 +173,7 @@ pub(crate) async fn detect_after_the_fact(
     repos: &AdminRepositories,
     routes: &[GatewayRouteView],
     since_minutes: i64,
-) -> Result<usize, sqlx::Error> {
+) -> Result<usize, RepoError> {
     let rows = repos
         .config
         .list_recent_unrejected_requests(since_minutes)

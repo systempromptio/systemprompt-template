@@ -21,12 +21,10 @@ type Attach<T> = Box<dyn FnOnce(T) -> T>;
 // Why: a toast's width in body-text ems, room for a two-line message.
 const MEASURE: f32 = 23.0;
 
+crate::opaque_debug!(Toast);
+
 /// One notification: a tone mark, a title, an optional description, an
 /// optional action and an optional close button.
-#[expect(
-    missing_debug_implementations,
-    reason = "Rune elements and callbacks have no Debug"
-)]
 pub struct Toast {
     key: String,
     tone: Tone,
@@ -155,11 +153,9 @@ impl Toast {
     }
 }
 
+crate::opaque_debug!(ToastRegion);
+
 /// The stack toasts live in, named for assistive technology by the caller.
-#[expect(
-    missing_debug_implementations,
-    reason = "Rune elements and callbacks have no Debug"
-)]
 pub struct ToastRegion {
     label: String,
     toasts: Vec<El>,

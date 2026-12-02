@@ -51,7 +51,7 @@ pub(super) async fn load_page_data(
     })
 }
 
-fn warn_empty<T>(res: Result<Vec<T>, sqlx::Error>, what: &'static str) -> Vec<T> {
+fn warn_empty<T, E: std::fmt::Display>(res: Result<Vec<T>, E>, what: &'static str) -> Vec<T> {
     res.inspect_err(|e| tracing::warn!(error = %e, facet = what, "conversations list: read failed"))
         .unwrap_or_default()
 }

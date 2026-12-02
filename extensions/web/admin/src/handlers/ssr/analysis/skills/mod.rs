@@ -226,9 +226,7 @@ pub(crate) async fn page(
     State(repos): State<Arc<AdminRepositories>>,
     Query(query): Query<SkillsQuery>,
 ) -> AdminHtmlResult<Response> {
-    if !shell.user.is_console {
-        return Err(AdminError::Forbidden("Console access required".into()).into());
-    }
+    shell.user.require_console()?;
     let tab = query.tab()?;
     let request = ScopeRequest::from_query(
         &shell.user,

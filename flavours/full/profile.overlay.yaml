@@ -3,8 +3,16 @@
 # device-reported session upload unless the profile admits them, so full turns
 # device session publishing on. Brain is off unless the profile enables it and
 # its routes answer 404 while it is off, so full turns it on for the harness's
-# Brain page.
+# Brain page, with extraction on Haiku 5.5, session capture and consolidation on.
 device_sessions:
   admit: true
 brain:
   enabled: true
+  extraction:
+    provider: anthropic
+    model: claude-haiku-5-5
+  capture:
+    session:
+      enabled: true
+  consolidation:
+    enabled: true

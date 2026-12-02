@@ -4,7 +4,9 @@
 
 
 use super::ConversationFilter;
-use crate::repositories::AnalyticsRepository;
+use systemprompt::ai::repository::{AiRequestDimension, AiRequestFilter};
+
+use crate::repositories::{AnalyticsRepository, RepoError};
 
 #[derive(Debug, Clone, Copy, Default, serde::Serialize, serde::Deserialize)]
 pub struct ConversationTotals {
@@ -34,18 +36,22 @@ impl AnalyticsRepository {
             .totals)
     }
 
-    pub async fn list_distinct_models(&self) -> Result<Vec<String>, sqlx::Error> {
-        let rows = sqlx::query!(
-            r#"
-        SELECT DISTINCT model AS "model!"
-        FROM ai_requests
-        WHERE model IS NOT NULL
-          AND context_id <> '00000000-0000-0000-0000-4c4547414359'
-        ORDER BY model
-        "#
-        )
-        .fetch_all(&self.pool)
-        .await?;
-        Ok(rows.into_iter().map(|r| r.model).collect())
+    pub async fn list_distinct_models(&self) -> Result<Vec<String>, RepoError> {
+        let mut models: Vec<String> = self
+            .core
+            .requests
+            .aggregate(
+                &AiRequestFilter::default(),
+                Some(AiRequestDimension::Model),
+                None,
+                100_000,
+            )
+            .await?
+            .into_iter()
+            .map(|g| g.key)
+            .filter(|m| m != "unrouted")
+            .collect();
+        models.sort();
+        Ok(models)
     }
 }

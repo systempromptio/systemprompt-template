@@ -4,6 +4,7 @@
 
 use sqlx::PgPool;
 use systemprompt::database::DbPool;
+use systemprompt::events::services::durable::OutboxConsumer;
 use systemprompt::traits::{Job, JobContext, JobResult};
 
 use super::all_managed;
@@ -68,14 +69,19 @@ impl RetentionDailyReportJob {
 }
 
 async fn pending_outbox(pool: &PgPool) -> Result<Vec<(String, i64, i64)>, JobError> {
-    let rows: Vec<(String, i64, i64)> = sqlx::query_as(
-        "SELECT COALESCE(consumer, '(relay)'), COUNT(*),
-                COALESCE(EXTRACT(EPOCH FROM (CURRENT_TIMESTAMP - MIN(created_at))) / 60, 0)::bigint
-         FROM event_outbox WHERE processed_at IS NULL GROUP BY consumer",
-    )
-    .fetch_all(pool)
-    .await?;
-    Ok(rows)
+    let now = chrono::Utc::now();
+    Ok(OutboxConsumer::new(pool.clone())
+        .backlog()
+        .await?
+        .into_iter()
+        .map(|b| {
+            (
+                b.consumer.unwrap_or_else(|| "(relay)".to_owned()),
+                b.pending,
+                (now - b.oldest_at).num_minutes().max(0),
+            )
+        })
+        .collect())
 }
 
 #[async_trait::async_trait]

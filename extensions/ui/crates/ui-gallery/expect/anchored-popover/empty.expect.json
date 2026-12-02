@@ -1,0 +1,36 @@
+{
+  "story": "anchored-popover/empty",
+  "purpose": "A new comment under its anchor, the note focused and Send off.",
+  "nodes": [
+    {
+      "key": "comment-content",
+      "role": "dialog",
+      "label": "New comment",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    },
+    {
+      "key": "input",
+      "role": "text-input",
+      "label": "New comment"
+    },
+    {
+      "key": "comment-send",
+      "role": "button",
+      "label": "Send",
+      "states": {
+        "disabled": true
+      }
+    }
+  ],
+  "focus": [
+    "input"
+  ]
+}

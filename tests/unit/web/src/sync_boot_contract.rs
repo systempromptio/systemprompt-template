@@ -166,7 +166,11 @@ async fn an_unreadable_declaration_fails_the_boot() {
     let err = reconcile_plane(&env(), &AdminRepositories::new(&pool()), &plane)
         .await
         .expect_err("boot refuses");
-    let message = err.to_string();
+    let first: &dyn std::error::Error = &err;
+    let message = std::iter::successors(Some(first), |e| e.source())
+        .map(ToString::to_string)
+        .collect::<Vec<_>>()
+        .join(": ");
     assert!(message.contains("fake/declaration.yaml"), "{message}");
     assert!(message.contains("dangling include"), "{message}");
     assert!(plane.calls().is_empty());

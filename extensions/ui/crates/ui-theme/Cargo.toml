@@ -14,7 +14,7 @@ rune = { workspace = true }
 rune-kit = { workspace = true, features = ["markdown"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
-systemprompt-theme = { version = "0.87.0", git = "https://github.com/systempromptio/systemprompt-core", rev = "d19fba228b2afedc2cc9ed4b78f1edcc4205f040" }
+systemprompt-theme = { version = "0.87.0", git = "https://github.com/systempromptio/systemprompt-core", rev = "f022a716f97061c12e1601b95118db1a8ec58e5a" }
 
 [lints]
 workspace = true

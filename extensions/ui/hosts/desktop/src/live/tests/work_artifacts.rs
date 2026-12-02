@@ -8,7 +8,7 @@ use systemprompt_engine::run::{EngineEvent, RunStatus};
 use systemprompt_engine::store::{
     Artifact, ArtifactBody, ArtifactId, Cell as StoredCell, Change, FieldKind, FormField,
 };
-use systemprompt_ui_views::artifact::{ArtifactIntent, Cell, FormSubmission, FormValue};
+use systemprompt_ui_views::artifact::ArtifactIntent;
 use systemprompt_ui_views::frame::work::WorkSubject;
 
 use super::super::work::{WorkEffect, WorkEvent, artifact, on_change, work_event};
@@ -106,21 +106,14 @@ fn a_stale_form_draft_is_dropped_when_the_fields_change() {
 
 #[test]
 fn a_submitted_form_goes_to_the_session_as_its_typed_values() {
-    let mut app = open_session();
+    let mut app = running();
     on_change(
         &mut app,
         &Change::ArtifactUpdated(form(1, vec![field("city", "City")])),
     );
     app.take_effects();
-    let submission = FormSubmission {
-        artifact_id: ArtifactId::new(ID),
-        version: 1,
-        values: vec![FormValue {
-            key: "city".to_owned(),
-            value: Cell::Text("Lisbon".to_owned()),
-        }],
-    };
-    artifact(&mut app, ArtifactIntent::Submit(submission));
+    app.work.draft_mut(ID).set_text("city", "Lisbon");
+    artifact(&mut app, ArtifactIntent::Submit);
     assert!(app.work.draft_mut(ID).submitting());
     let effects = app.take_effects();
     let sent = effects.iter().find_map(|e| match e {

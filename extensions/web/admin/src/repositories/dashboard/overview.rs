@@ -1,5 +1,6 @@
 //! Assembles the dashboard landing page in a single pass.
 
+use crate::repositories::RepoError;
 use systemprompt::identifiers::{Email, PluginId, SessionId, UserId};
 
 
@@ -31,10 +32,11 @@ impl DashboardRepository {
             )
         )]
         windows: DashboardWindows<'_>,
-    ) -> Result<DashboardData, sqlx::Error> {
+    ) -> Result<DashboardData, RepoError> {
         Ok(DashboardData {
             timeline: crate::repositories::UsersRepository {
                 pool: self.pool.clone(),
+                core: std::sync::Arc::clone(&self.core),
             }
             .list_timeline(&SubjectScope::All)
             .await?,
@@ -54,7 +56,7 @@ impl DashboardRepository {
         &self,
         chart_interval: &str,
         chart_bucket: &str,
-    ) -> Result<DashboardToolActivity, sqlx::Error> {
+    ) -> Result<DashboardToolActivity, RepoError> {
         let (
             top_users,
             popular_skills,
@@ -138,7 +140,7 @@ impl DashboardRepository {
 
     // Why: lint-ok: repository-naming — EventsResponse is a page of rows plus its
     // total.
-    pub async fn list_events(&self, query: &EventsQuery) -> Result<EventsResponse, sqlx::Error> {
+    pub async fn list_events(&self, query: &EventsQuery) -> Result<EventsResponse, RepoError> {
         let search_pattern = query
             .search
             .as_deref()

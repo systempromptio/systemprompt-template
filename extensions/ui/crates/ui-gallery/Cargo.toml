@@ -15,6 +15,7 @@ name = "systemprompt-ui-gallery"
 path = "src/main.rs"
 
 [dependencies]
+thiserror = { workspace = true }
 systemprompt-ui-components = { workspace = true }
 systemprompt-ui-tour = { workspace = true }
 serde = { version = "1", features = ["derive"] }

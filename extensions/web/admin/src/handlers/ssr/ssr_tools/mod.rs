@@ -24,7 +24,7 @@ use std::sync::Arc;
 use axum::extract::{Query, State};
 use axum::response::Response;
 
-use crate::error::{AdminError, AdminHtmlResult, AdminResult};
+use crate::error::{AdminHtmlResult, AdminResult};
 use crate::handlers::ssr::list_view::{ScopeFilterView, scope_filter_view};
 use crate::handlers::ssr::page::Page;
 use crate::handlers::ssr::types::BreadcrumbView;
@@ -88,9 +88,7 @@ pub(crate) async fn tools_page(
     State(repos): State<Arc<AdminRepositories>>,
     Query(q): Query<ToolsQuery>,
 ) -> AdminHtmlResult<Response> {
-    if !shell.user.is_console {
-        return Err(AdminError::Forbidden("Console access required".into()).into());
-    }
+    shell.user.require_console()?;
     let read = read_lens(&repos, &shell.user, Lens::Tools, &q).await?;
     let context = build_context(
         Lens::Tools,

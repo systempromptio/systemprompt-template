@@ -51,13 +51,9 @@ pub(crate) struct StateWords<'a> {
     pub next: &'a str,
 }
 
-#[expect(
-    clippy::needless_pass_by_value,
-    reason = "a callback signature takes it by value"
-)]
 pub(crate) fn button<S: 'static>(
     t: &Tokens,
-    props: ButtonProps,
+    props: &ButtonProps,
     size: SizeClass,
     press: impl Fn(&mut S) + 'static,
 ) -> El {

@@ -89,10 +89,6 @@ fn session() -> (ContextId, SessionScript) {
     (context, script)
 }
 
-#[expect(
-    trivial_casts,
-    reason = "the cast names the fn pointer type Rune stores"
-)]
 fn phone(instance: &ScriptedInstance) -> (Runtime<PhoneState>, Arc<MemoryPlatform>) {
     systemprompt_ui_phone::entry::install_theme();
     let data = std::env::temp_dir().join(format!(
@@ -116,7 +112,7 @@ fn phone(instance: &ScriptedInstance) -> (Runtime<PhoneState>, Arc<MemoryPlatfor
     let platform = Arc::new(MemoryPlatform::default());
     let client = Client::new(
         app,
-        Arc::clone(&platform) as _,
+        Arc::<MemoryPlatform>::clone(&platform),
         SignInOptions {
             redirect: "http://127.0.0.1:47123/callback".to_owned(),
             device_name: Some("phone-1".to_owned()),

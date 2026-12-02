@@ -319,15 +319,9 @@ pub(crate) fn session_view(host: &SessionHost, _: &mut Cx<SessionHost>) -> El {
     frame(t, &model, host.size, frame_parts, events)
 }
 
-pub(crate) type View = fn(&SessionHost, &mut Cx<SessionHost>) -> El;
-
-#[expect(
-    trivial_casts,
-    reason = "the cast names the fn pointer type Rune stores"
-)]
 pub(crate) fn run_at(host: SessionHost, size: (f32, f32)) -> Runtime<SessionHost> {
     let dark = host.dark;
-    let mut rt = Runtime::new(host, session_view as View, size, Env::new(dark, 1.0));
+    let mut rt = Runtime::new(host, session_view, size, Env::new(dark, 1.0));
     rt.frame(0.0);
     rt
 }

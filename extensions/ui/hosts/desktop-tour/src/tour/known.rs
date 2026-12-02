@@ -17,9 +17,6 @@ pub(super) const FILE: &str = "KNOWN.tsv";
 // Why: the name a listed Tab order takes in the rule column.
 pub(super) const FOCUS_ORDER: &str = "focus_order";
 
-/// One listed failure: the expectation (`<group>/<id>[.<size>]`) and the
-/// rule within it, by kind and the node it names (`min_size`,
-/// `not_truncated@greeting`).
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
 pub(super) struct ListedFailure {
     pub expect: String,

@@ -42,7 +42,6 @@ pub fn reduce_motion() -> bool {
 // renderer. Rune reports no battery saver, so that switch waits on it.
 pub(super) fn environment(app: &LiveApp, cx: &mut Cx<LiveApp>) {
     super::look::apply(app, cx);
-    systemprompt_ui_views::components::motion::set_reduced(cx.is_reduced_motion());
     environment::set_native_material(crate::platform::NATIVE_MATERIAL);
     environment::set(Environment::from_system(
         crate::platform::material_live(cx),

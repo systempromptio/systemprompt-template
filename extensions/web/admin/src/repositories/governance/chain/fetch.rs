@@ -8,7 +8,9 @@ use systemprompt::identifiers::{AiRequestId, TraceId};
 #[cfg(feature = "gateway")]
 use super::AiRequestSummary;
 use super::{ChainUsageEvent, DecisionStage, SessionSummary, TranscriptEnvelope};
-use crate::repositories::GovernanceRepository;
+use systemprompt::governance::authz::DecisionFilter;
+
+use crate::repositories::{GovernanceRepository, RepoError};
 
 #[derive(Debug)]
 pub(super) struct DecisionUserSlots {
@@ -31,26 +33,13 @@ impl GovernanceRepository {
     pub(super) async fn list_chain_decisions(
         &self,
         session_id: &SessionId,
-    ) -> Result<(Vec<DecisionStage>, DecisionUserSlots), sqlx::Error> {
-        let rows = sqlx::query!(
-            r#"SELECT id as "id!",
-                  user_id as "user_id!: UserId",
-                  policy as "policy!",
-                  decision as "decision!",
-                  reason as "reason!",
-                  tool_name as "tool_name!",
-                  agent_id as "agent_id: AgentId",
-                  agent_scope,
-                  plugin_id as "plugin_id: PluginId",
-                  COALESCE(evaluated_rules, '[]'::jsonb) as "evaluated_rules!",
-                  created_at as "created_at!"
-           FROM governance_decisions
-           WHERE session_id = $1
-           ORDER BY created_at ASC"#,
-            session_id.as_str(),
-        )
-        .fetch_all(&self.pool)
-        .await?;
+    ) -> Result<(Vec<DecisionStage>, DecisionUserSlots), RepoError> {
+        let filter = DecisionFilter {
+            session_ids: Some(vec![session_id.clone()]),
+            ..DecisionFilter::default()
+        };
+        let mut rows = self.core.decisions.list(&filter, i64::MAX, 0).await?;
+        rows.reverse();
 
         let slots = rows
             .first()
@@ -63,9 +52,9 @@ impl GovernanceRepository {
         let stages = rows
             .into_iter()
             .map(|r| DecisionStage {
-                id: r.id,
+                id: r.id.to_string(),
                 policy: r.policy,
-                decision: r.decision,
+                decision: r.decision.as_str().to_owned(),
                 reason: r.reason,
                 tool_name: r.tool_name,
                 agent_id: r.agent_id,
@@ -83,39 +72,25 @@ impl GovernanceRepository {
     pub(super) async fn list_requests(
         &self,
         session_id: &SessionId,
-    ) -> Result<(Vec<AiRequestSummary>, Option<TraceId>), sqlx::Error> {
-        let rows = sqlx::query!(
-            r#"SELECT id as "id!",
-                  request_id as "request_id!: AiRequestId",
-                  trace_id as "trace_id: TraceId",
-                  provider,
-                  model,
-                  status as "status!",
-                  input_tokens,
-                  output_tokens,
-                  COALESCE(cost_microdollars, 0)::bigint as "cost_microdollars!",
-                  latency_ms,
-                  error_message,
-                  created_at as "created_at!"
-           FROM ai_requests
-           WHERE session_id = $1
-           ORDER BY created_at ASC"#,
-            session_id.as_str(),
-        )
-        .fetch_all(&self.pool)
-        .await?;
+    ) -> Result<(Vec<AiRequestSummary>, Option<TraceId>), RepoError> {
+        let filter = systemprompt::ai::repository::AiRequestFilter {
+            session_id: Some(session_id.clone()),
+            ..Default::default()
+        };
+        let mut rows = self.core.requests.list(&filter, i64::MAX, 0).await?;
+        rows.reverse();
 
         let trace_id = rows.iter().find_map(|r| r.trace_id.clone());
 
         let requests = rows
             .into_iter()
             .map(|r| AiRequestSummary {
-                id: r.id,
-                request_id: r.request_id,
+                id: r.id.to_string(),
+                request_id: AiRequestId::new(r.request_id),
                 trace_id: r.trace_id,
                 provider: r.provider,
                 model: r.model,
-                status: r.status,
+                status: r.status.as_str().to_owned(),
                 input_tokens: r.input_tokens,
                 output_tokens: r.output_tokens,
                 cost_microdollars: r.cost_microdollars,
@@ -131,7 +106,7 @@ impl GovernanceRepository {
     pub(super) async fn list_events(
         &self,
         session_id: &SessionId,
-    ) -> Result<Vec<ChainUsageEvent>, sqlx::Error> {
+    ) -> Result<Vec<ChainUsageEvent>, RepoError> {
         Ok(sqlx::query!(
             r#"SELECT id as "id!",
                   event_type as "event_type!",
@@ -165,7 +140,7 @@ impl GovernanceRepository {
     pub(super) async fn find_transcript(
         &self,
         session_id: &SessionId,
-    ) -> Result<Option<TranscriptEnvelope>, sqlx::Error> {
+    ) -> Result<Option<TranscriptEnvelope>, RepoError> {
         Ok(sqlx::query!(
             r#"SELECT id as "id!",
                   model,
@@ -196,7 +171,7 @@ impl GovernanceRepository {
     pub(super) async fn find_summary(
         &self,
         session_id: &SessionId,
-    ) -> Result<Option<SessionSummary>, sqlx::Error> {
+    ) -> Result<Option<SessionSummary>, RepoError> {
         Ok(sqlx::query!(
             r"SELECT ai_title, ai_summary, ai_tags, model, status, started_at, ended_at
           FROM plugin_session_summaries

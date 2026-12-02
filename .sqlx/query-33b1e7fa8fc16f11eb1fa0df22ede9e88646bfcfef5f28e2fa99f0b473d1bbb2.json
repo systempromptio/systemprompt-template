@@ -1,0 +1,84 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT u.id AS \"user_id!\",\n                  pe.last_pe, COALESCE(pe.total, 0)::BIGINT AS \"total!\",\n                  COALESCE(pe.prompts, 0)::BIGINT AS \"prompts!\",\n                  COALESCE(pe.sessions, 0)::BIGINT AS \"sessions!\",\n                  lt.tool_name AS last_tool,\n                  COALESCE(b.total_bytes, 0)::BIGINT AS \"bytes!\",\n                  COALESCE(ua.logins, 0)::BIGINT AS \"logins!\", ua.last_ua\n             FROM UNNEST($1::TEXT[]) AS u(id)\n             LEFT JOIN (SELECT user_id, MAX(created_at) AS last_pe, COUNT(*) AS total,\n                               COUNT(*) FILTER (WHERE event_type LIKE '%UserPromptSubmit%') AS prompts,\n                               COUNT(DISTINCT session_id) AS sessions\n                          FROM plugin_usage_events WHERE user_id = ANY($1) GROUP BY user_id) pe\n                    ON pe.user_id = u.id\n             LEFT JOIN LATERAL (SELECT p2.tool_name FROM plugin_usage_events p2\n                                 WHERE p2.user_id = u.id ORDER BY p2.created_at DESC LIMIT 1) lt\n                    ON TRUE\n             LEFT JOIN (SELECT user_id, COALESCE(SUM(content_input_bytes), 0)\n                                        + COALESCE(SUM(content_output_bytes), 0) AS total_bytes\n                          FROM plugin_usage_daily WHERE user_id = ANY($1) GROUP BY user_id) b\n                    ON b.user_id = u.id\n             LEFT JOIN (SELECT user_id, COUNT(*) FILTER (WHERE category = 'login') AS logins,\n                               MAX(created_at) AS last_ua\n                          FROM user_activity WHERE user_id = ANY($1) GROUP BY user_id) ua\n                    ON ua.user_id = u.id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "user_id!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "last_pe",
+        "type_info": "Timestamptz",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "total!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 3,
+        "name": "prompts!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 4,
+        "name": "sessions!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 5,
+        "name": "last_tool",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "plugin_usage_events",
+            "name": "tool_name"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "bytes!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 7,
+        "name": "logins!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 8,
+        "name": "last_ua",
+        "type_info": "Timestamptz",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "TextArray"
+      ]
+    },
+    "nullable": [
+      true,
+      true,
+      null,
+      null,
+      null,
+      true,
+      null,
+      null,
+      true
+    ]
+  },
+  "hash": "33b1e7fa8fc16f11eb1fa0df22ede9e88646bfcfef5f28e2fa99f0b473d1bbb2"
+}

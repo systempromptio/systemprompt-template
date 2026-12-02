@@ -1,15 +1,7 @@
 //! Payload trimming shared by the hook ingestion path.
 
+use crate::format::truncate_ellipsis as truncate;
 use crate::types::webhook::{HookEvent, HookEventPayload, ToolInputSummary};
-
-pub(super) fn truncate(s: &str, max: usize) -> String {
-    if s.len() <= max {
-        s.to_owned()
-    } else {
-        let end = s.char_indices().nth(max).map_or(s.len(), |(i, _)| i);
-        format!("{}…", &s[..end])
-    }
-}
 
 pub(super) fn generate_prompt_preview(payload: &HookEventPayload) -> Option<String> {
     match &payload.event {

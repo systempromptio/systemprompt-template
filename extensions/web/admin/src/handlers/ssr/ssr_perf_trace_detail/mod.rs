@@ -78,9 +78,7 @@ pub(crate) async fn perf_trace_detail_page(
     State(repos): State<Arc<AdminRepositories>>,
     Path(id): Path<String>,
 ) -> AdminHtmlResult<Response> {
-    if !user_ctx.is_console {
-        return Err(AdminError::Forbidden("Admin access required.".to_owned()).into());
-    }
+    user_ctx.require_console()?;
 
     let Some(session_id) = repos.traces.resolve_trace_session(&id).await? else {
         return Err(AdminError::NotFound(

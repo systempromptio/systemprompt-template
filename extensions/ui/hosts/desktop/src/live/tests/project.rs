@@ -13,7 +13,7 @@ use systemprompt_ui_views::transcript::RowRef;
 
 use super::super::launch::first_project;
 use super::super::{Effect, Event, LiveApp, Start, intents, projects};
-use super::account;
+use super::{account, failed};
 
 fn unchosen() -> LiveApp {
     LiveApp::new(Start {
@@ -71,7 +71,7 @@ fn the_switcher_opens_the_folder_dialog_and_a_dialog_that_cannot_show_says_so() 
         PickerIntent::Choose(RowRef(projects::CHOOSE_FOLDER.to_owned())),
     );
     assert!(matches!(&app.take_effects()[..], [Effect::ChooseProject]));
-    app.on(Event::ProjectChosen(Err("no dialog could show".to_owned())));
+    app.on(Event::ProjectChosen(Err(failed("no dialog could show"))));
     assert!(
         matches!(&app.composer.phase, SendPhase::Failed { cause } if cause.contains("no dialog"))
     );

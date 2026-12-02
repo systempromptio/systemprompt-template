@@ -1,88 +1,46 @@
 //! Session and engagement KPI shapes for the traffic page.
 
+use chrono::{DateTime, Utc};
+use systemprompt::analytics::repository::EngagementFilter;
 
-use crate::repositories::DashboardRepository;
+use crate::repositories::{DashboardRepository, RepoError};
 use crate::types::TrafficKpis;
 
 impl DashboardRepository {
     pub(super) async fn get_traffic_kpis(
         &self,
-        interval: &str,
-        prev_interval: &str,
-    ) -> Result<TrafficKpis, sqlx::Error> {
-        let sessions = sqlx::query_as!(
-            SessionKpis,
-            r#"SELECT
-            COUNT(*) FILTER (
-                WHERE started_at >= NOW() - $1::text::interval
-                AND NOT is_bot AND NOT is_scanner
-                AND NOT COALESCE(is_behavioral_bot, false)
-                AND request_count > 0
-            )::BIGINT AS "current_sessions!",
-            COUNT(*) FILTER (
-                WHERE started_at >= NOW() - $2::text::interval
-                AND started_at < NOW() - $1::text::interval
-                AND NOT is_bot AND NOT is_scanner
-                AND NOT COALESCE(is_behavioral_bot, false)
-                AND request_count > 0
-            )::BIGINT AS "previous_sessions!"
-        FROM user_sessions
-        WHERE started_at >= NOW() - $2::text::interval"#,
-            interval,
-            prev_interval,
-        )
-        .fetch_one(&self.pool)
-        .await?;
-
-        let engagement = sqlx::query_as!(
-        EngagementKpis,
-        r#"SELECT
-            COUNT(*) FILTER (WHERE created_at >= NOW() - $1::text::interval AND time_on_page_ms > 0)::BIGINT AS "current_page_views!",
-            COUNT(*) FILTER (WHERE created_at >= NOW() - $2::text::interval AND created_at < NOW() - $1::text::interval AND time_on_page_ms > 0)::BIGINT AS "previous_page_views!",
-            COALESCE(AVG(LEAST(time_on_page_ms, 600000)) FILTER (WHERE created_at >= NOW() - $1::text::interval AND time_on_page_ms > 0), 0)::DOUBLE PRECISION AS "current_avg_time_ms!",
-            COALESCE(AVG(LEAST(time_on_page_ms, 600000)) FILTER (WHERE created_at >= NOW() - $2::text::interval AND created_at < NOW() - $1::text::interval AND time_on_page_ms > 0), 0)::DOUBLE PRECISION AS "previous_avg_time_ms!",
-            COALESCE(AVG(max_scroll_depth) FILTER (WHERE created_at >= NOW() - $1::text::interval AND time_on_page_ms > 0), 0)::DOUBLE PRECISION AS "current_avg_scroll!",
-            COALESCE(AVG(max_scroll_depth) FILTER (WHERE created_at >= NOW() - $2::text::interval AND created_at < NOW() - $1::text::interval AND time_on_page_ms > 0), 0)::DOUBLE PRECISION AS "previous_avg_scroll!",
-            COUNT(DISTINCT session_id) FILTER (WHERE created_at >= NOW() - $1::text::interval AND time_on_page_ms > 0)::BIGINT AS "current_unique_visitors!",
-            COUNT(DISTINCT session_id) FILTER (WHERE created_at >= NOW() - $2::text::interval AND created_at < NOW() - $1::text::interval AND time_on_page_ms > 0)::BIGINT AS "previous_unique_visitors!"
-        FROM engagement_events
-        WHERE created_at >= NOW() - $2::text::interval
-          AND time_on_page_ms > 0"#,
-        interval,
-        prev_interval,
-    )
-    .fetch_one(&self.pool)
-    .await?;
-
+        since: DateTime<Utc>,
+        previous_since: DateTime<Utc>,
+    ) -> Result<TrafficKpis, RepoError> {
+        let now = Utc::now();
+        let sessions = |from, to| self.core.overview.session_aggregate(from, to, None, 1);
+        let count = |rows: Vec<systemprompt::analytics::repository::SessionCount>| {
+            rows.into_iter().map(|r| r.sessions).sum::<i64>()
+        };
+        let current_sessions = count(sessions(since, now).await?);
+        let previous_sessions = count(sessions(previous_since, since).await?);
+        let engagement = |since, until| EngagementFilter {
+            since,
+            until,
+            page_urls: None,
+        };
+        let current = self.core.engagement.totals(&engagement(since, now)).await?;
+        let previous = self
+            .core
+            .engagement
+            .totals(&engagement(previous_since, since))
+            .await?;
         Ok(TrafficKpis {
-            sessions_current: sessions.current_sessions,
-            sessions_previous: sessions.previous_sessions,
-            page_views_current: engagement.current_page_views,
-            page_views_previous: engagement.previous_page_views,
-            avg_time_ms_current: engagement.current_avg_time_ms,
-            avg_time_ms_previous: engagement.previous_avg_time_ms,
-            avg_scroll_current: engagement.current_avg_scroll,
-            avg_scroll_previous: engagement.previous_avg_scroll,
-            unique_visitors_current: engagement.current_unique_visitors,
-            unique_visitors_previous: engagement.previous_unique_visitors,
+            sessions_current: current_sessions,
+            sessions_previous: previous_sessions,
+            page_views_current: current.page_views,
+            page_views_previous: previous.page_views,
+            avg_time_ms_current: current.avg_time_ms,
+            avg_time_ms_previous: previous.avg_time_ms,
+            avg_scroll_current: current.avg_scroll_depth,
+            avg_scroll_previous: previous.avg_scroll_depth,
+            unique_visitors_current: current.engaged_sessions,
+            unique_visitors_previous: previous.engaged_sessions,
         })
     }
-}
-
-#[derive(Debug, sqlx::FromRow)]
-struct SessionKpis {
-    current_sessions: i64,
-    previous_sessions: i64,
-}
-
-#[derive(Debug, sqlx::FromRow)]
-struct EngagementKpis {
-    current_page_views: i64,
-    previous_page_views: i64,
-    current_avg_time_ms: f64,
-    previous_avg_time_ms: f64,
-    current_avg_scroll: f64,
-    previous_avg_scroll: f64,
-    current_unique_visitors: i64,
-    previous_unique_visitors: i64,
 }

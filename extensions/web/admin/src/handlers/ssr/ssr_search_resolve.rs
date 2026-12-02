@@ -55,9 +55,7 @@ pub(crate) async fn search_resolve(
     State(repos): State<Arc<AdminRepositories>>,
     Query(query): Query<SearchQuery>,
 ) -> AdminResult<Response> {
-    if !user_ctx.is_console {
-        return Err(AdminError::Forbidden("Admin access required".to_owned()));
-    }
+    user_ctx.require_console()?;
 
     let raw = query.q.unwrap_or_default();
     let trimmed = normalise(&raw);

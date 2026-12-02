@@ -7,11 +7,12 @@
 use systemprompt_harness::client::screen::sidebar::SessionList;
 use systemprompt_ui_views::settings::SettingsSection;
 
+use super::error::LiveError;
 use super::toasts::{SIGN_OUT_FAILED, ToastSubject};
 use super::{LiveApp, Page};
 
 impl LiveApp {
-    pub(super) fn signed_out(&mut self, result: Result<(), String>) {
+    pub(super) fn signed_out(&mut self, result: Result<(), LiveError>) {
         match result {
             Ok(()) => {
                 self.settings.failure = None;
@@ -20,6 +21,7 @@ impl LiveApp {
             // Why: the cause is drawn in Settings' account section; asked
             // for from anywhere else, a toast says so and opens it.
             Err(cause) => {
+                let cause = cause.to_string();
                 if !self.settings_open() {
                     let subject = ToastSubject::Settings(SettingsSection::Account);
                     self.toast_failure(SIGN_OUT_FAILED, cause.clone(), Some(subject));

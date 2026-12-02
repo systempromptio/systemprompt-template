@@ -374,6 +374,7 @@ impl EnvFixture {
             artifact_ui: None,
             git_sync: Arc::new(RefusingGitSync),
             broker_calls: Arc::new(AbsentBroker),
+            tasks: systemprompt::traits::BackgroundTasks::new(),
         });
         Self {
             env,

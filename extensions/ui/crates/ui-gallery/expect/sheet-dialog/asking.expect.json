@@ -1,0 +1,45 @@
+{
+  "story": "sheet-dialog/asking",
+  "purpose": "A dirty dialog asks before it closes; Keep editing has focus.",
+  "nodes": [
+    {
+      "key": "rename-dialog",
+      "role": "dialog",
+      "label": "Rename document",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    },
+    {
+      "key": "close",
+      "role": "button",
+      "label": "Close"
+    },
+    {
+      "key": "ask",
+      "role": "alert-dialog",
+      "label": "Discard changes?"
+    },
+    {
+      "key": "keep",
+      "role": "button",
+      "label": "Keep editing"
+    },
+    {
+      "key": "discard",
+      "role": "button",
+      "label": "Discard"
+    }
+  ],
+  "focus": [
+    "discard",
+    "close",
+    "keep"
+  ]
+}

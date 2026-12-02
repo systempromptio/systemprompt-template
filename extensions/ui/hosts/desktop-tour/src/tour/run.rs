@@ -59,7 +59,7 @@ fn expectation(
     if mode == Mode::Update {
         let subject = Subject {
             id: state.id,
-            subject: state.subject,
+            element: state.subject,
             purpose: state.purpose,
         };
         let mut output = Expectation::from_capture(&subject, first)?;

@@ -79,7 +79,7 @@ impl ScopeRepository {
     pub async fn get_subject_scope(
         &self,
         request: &super::ScopeRequest,
-    ) -> Result<super::SubjectScope, sqlx::Error> {
+    ) -> Result<super::SubjectScope, crate::repositories::RepoError> {
         let started = std::time::Instant::now();
         let result = self.resolve_subject_scope(request).await;
         tracing::debug!(
@@ -92,15 +92,23 @@ impl ScopeRepository {
     async fn resolve_subject_scope(
         &self,
         request: &super::ScopeRequest,
-    ) -> Result<super::SubjectScope, sqlx::Error> {
+    ) -> Result<super::SubjectScope, crate::repositories::RepoError> {
         let groups = request.group_filter();
         if groups.is_none() && request.project.is_none() {
             return Ok(super::SubjectScope::All);
         }
 
+        let people: Vec<String> = self
+            .core
+            .users
+            .list_all()
+            .await?
+            .into_iter()
+            .map(|u| u.id.to_string())
+            .collect();
         let ids = sqlx::query_scalar!(
             r#"SELECT u.id AS "id!"
-           FROM users u
+           FROM UNNEST($3::TEXT[]) AS u(id)
            WHERE ($1::TEXT[] IS NULL OR EXISTS (
                      SELECT 1 FROM user_groups ug
                      WHERE ug.user_id = u.id AND ug.group_id = ANY($1)))
@@ -108,7 +116,8 @@ impl ScopeRepository {
                      SELECT 1 FROM project_members pm
                      WHERE pm.user_id = u.id AND pm.project_id = $2))"#,
             groups.as_deref(),
-            request.project.as_deref()
+            request.project.as_deref(),
+            &people
         )
         .fetch_all(&self.pool)
         .await?;

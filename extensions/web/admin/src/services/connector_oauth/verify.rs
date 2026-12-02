@@ -30,10 +30,9 @@ async fn rpc(
     if let Some(id) = session.as_ref() {
         request = request.header("Mcp-Session-Id", id);
     }
-    let response = request
-        .send()
-        .await
-        .map_err(|_redacted_error| AdminError::Upstream("MCP verification unavailable".into()))?;
+    let response = request.send().await.map_err(|_redacted_error| {
+        AdminError::Unavailable("MCP verification unavailable".into())
+    })?;
     if let Some(id) = response
         .headers()
         .get("mcp-session-id")
@@ -45,7 +44,7 @@ async fn rpc(
         return if response.status().is_success() {
             Ok(Value::Null)
         } else {
-            Err(AdminError::Upstream(
+            Err(AdminError::Unavailable(
                 "MCP initialization notification rejected".into(),
             ))
         };
@@ -59,7 +58,7 @@ async fn rpc(
     value
         .get("result")
         .cloned()
-        .ok_or_else(|| AdminError::Upstream("MCP response has no result".into()))
+        .ok_or_else(|| AdminError::Unavailable("MCP response has no result".into()))
 }
 
 async fn identity(
@@ -93,7 +92,7 @@ async fn identity(
                 .send()
                 .await
                 .map_err(|_redacted_error| {
-                    AdminError::Upstream("Provider identity unavailable".into())
+                    AdminError::Unavailable("Provider identity unavailable".into())
                 })?;
             body(response).await?
         },
@@ -110,7 +109,9 @@ async fn identity(
                 .or_else(|| v.as_u64().map(|n| n.to_string()))
         })
         .filter(|s| !s.is_empty())
-        .ok_or_else(|| AdminError::Upstream("Provider returned no verified account ID".into()))?;
+        .ok_or_else(|| {
+            AdminError::Unavailable("Provider returned no verified account ID".into())
+        })?;
     info.get("displayName")
         .or_else(|| info.get("login"))
         .or_else(|| info.get("preferred_username"))
@@ -212,7 +213,7 @@ async fn handshake(
             .and_then(Value::as_array)
             .map_or(0, Vec::len);
         if count == 0 {
-            return Err(AdminError::Upstream(
+            return Err(AdminError::Unavailable(
                 "MCP server has no accessible tools".into(),
             ));
         }

@@ -92,11 +92,9 @@ pub fn section_label(t: &Tokens, key: impl Into<String>, words: impl Into<String
         .px(t.layout.space.md)
 }
 
+crate::opaque_debug!(GroupedRow);
+
 /// One row of a grouped list.
-#[expect(
-    missing_debug_implementations,
-    reason = "Rune elements and callbacks have no Debug"
-)]
 pub struct GroupedRow {
     key: String,
     title: String,

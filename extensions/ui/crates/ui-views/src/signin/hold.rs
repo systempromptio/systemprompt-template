@@ -1,8 +1,8 @@
 //! The steps that hold the person on the gate while the phone is busy or
 //! waits on them outside a sign-in: a saved session restoring, an app below
 //! the instance's minimum version (the two versions side by side, with the
-//! update offer or who to ask for it), the manifest key
-//! to trust (and a changed key, both fingerprints shown), and the first
+//! update offer or who to ask for it), that update downloading, the manifest
+//! key to trust (and a changed key, both fingerprints shown), and the first
 //! sync with each way it can stop.
 
 use systemprompt_ui_components::button::ButtonKind;
@@ -31,11 +31,7 @@ fn progress<S>(c: StepCx<'_, S>, key: &str, label: &str, said: String) -> El {
         )
 }
 
-#[expect(
-    clippy::needless_pass_by_value,
-    reason = "a callback signature takes it by value"
-)]
-fn callout<S>(c: StepCx<'_, S>, tone: CalloutTone, title: &str, cause: String, next: &str) -> El {
+fn callout<S>(c: StepCx<'_, S>, tone: CalloutTone, title: &str, cause: &str, next: &str) -> El {
     Callout::new("problem", tone, title.to_owned(), format!("{cause}."))
         .next_step(next.to_owned())
         .size_class(c.size)
@@ -62,6 +58,19 @@ pub(super) fn restoring<S>(c: StepCx<'_, S>, instance: &str) -> Step {
     Step {
         heading: heading.to_owned(),
         body: vec![progress(c, "restoring", heading, said)],
+        actions: Vec::new(),
+    }
+}
+
+pub(super) fn updating<S>(c: StepCx<'_, S>, percent: Option<u8>) -> Step {
+    Step {
+        heading: strings::UPDATING.to_owned(),
+        body: vec![progress(
+            c,
+            "updating",
+            strings::UPDATING,
+            strings::updating(percent),
+        )],
         actions: Vec::new(),
     }
 }
@@ -172,7 +181,7 @@ pub(super) fn key_trust<S: 'static>(
                     c,
                     CalloutTone::Danger,
                     strings::KEY_CHANGED,
-                    strings::KEY_CHANGED_CAUSE.to_owned(),
+                    strings::KEY_CHANGED_CAUSE,
                     strings::KEY_CHANGED_NEXT,
                 ),
                 fingerprint(c, "pinned-key", strings::PINNED, pinned),
@@ -216,13 +225,7 @@ pub(super) fn sync<S: 'static>(c: StepCx<'_, S>, instance: &str, hold: &SyncHold
         SyncHold::Failed(cause) => {
             let (said, next) = strings::sync_cause(*cause);
             (
-                callout(
-                    c,
-                    CalloutTone::Warning,
-                    strings::SYNC_FAILED,
-                    said.to_owned(),
-                    next,
-                ),
+                callout(c, CalloutTone::Warning, strings::SYNC_FAILED, said, next),
                 vec![retry(), sign_out(c, ButtonKind::Ghost)],
             )
         },
@@ -231,7 +234,7 @@ pub(super) fn sync<S: 'static>(c: StepCx<'_, S>, instance: &str, hold: &SyncHold
                 c,
                 CalloutTone::Warning,
                 strings::PIN_UNWRITABLE,
-                strings::PIN_UNWRITABLE_CAUSE.to_owned(),
+                strings::PIN_UNWRITABLE_CAUSE,
                 strings::PIN_UNWRITABLE_NEXT,
             ),
             vec![retry(), sign_out(c, ButtonKind::Ghost)],
@@ -241,7 +244,7 @@ pub(super) fn sync<S: 'static>(c: StepCx<'_, S>, instance: &str, hold: &SyncHold
                 c,
                 CalloutTone::Danger,
                 strings::BUILD_REFUSED,
-                strings::build_refused(instance, missing),
+                &strings::build_refused(instance, missing),
                 strings::BUILD_REFUSED_NEXT,
             ),
             vec![sign_out(c, ButtonKind::Primary)],

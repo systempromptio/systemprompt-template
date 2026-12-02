@@ -33,7 +33,7 @@ pub fn agents<S: 'static>(
             let name = RowRef(agent.name.clone());
             let el = two_line(
                 t,
-                format!("agent-{}", agent.name),
+                &format!("agent-{}", agent.name),
                 agent.name.clone(),
                 agent.description.clone(),
                 size,

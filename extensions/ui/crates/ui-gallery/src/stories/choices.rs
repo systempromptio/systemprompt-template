@@ -23,11 +23,7 @@ fn labels(list: &[&str]) -> Vec<String> {
     list.iter().map(|s| (*s).to_owned()).collect()
 }
 
-#[expect(
-    clippy::needless_pass_by_value,
-    reason = "a callback signature takes it by value"
-)]
-fn select(t: &Tokens, props: SelectProps) -> El {
+fn select(t: &Tokens, props: &SelectProps) -> El {
     let mut layer = Vec::new();
     let events = SelectEvents {
         open: Box::new(|_: &mut Gallery, _| {}),
@@ -50,11 +46,7 @@ fn options(with_disabled: bool) -> Vec<RadioOption> {
     ]
 }
 
-#[expect(
-    clippy::needless_pass_by_value,
-    reason = "a callback signature takes it by value"
-)]
-fn radio(t: &Tokens, props: RadioGroupProps) -> El {
+fn radio(t: &Tokens, props: &RadioGroupProps) -> El {
     page(t, props.view(t, |_: &mut Gallery, _| {}))
 }
 
@@ -77,11 +69,7 @@ fn sections() -> TabsProps {
     .selected(1)
 }
 
-#[expect(
-    clippy::needless_pass_by_value,
-    reason = "a callback signature takes it by value"
-)]
-fn segmented(t: &Tokens, props: SegmentedProps) -> El {
+fn segmented(t: &Tokens, props: &SegmentedProps) -> El {
     page(t, props.view(t, |_: &mut Gallery, _| {}))
 }
 
@@ -133,21 +121,21 @@ pub(super) const STORIES: &[Story] = &[
         "Select",
         "model-trigger",
         "A closed select showing its current value; collapsed.",
-        |t, _| select(t, model())
+        |t, _| select(t, &model())
     ),
     story!(
         "select/placeholder",
         "Select, placeholder",
         "model-trigger",
         "A closed select with no value shows its placeholder.",
-        |t, _| select(t, model().current(None).placeholder("Choose a model"))
+        |t, _| select(t, &model().current(None).placeholder("Choose a model"))
     ),
     story!(
         "select/open",
         "Select, open",
         "model-trigger",
         "An open select lists its options over the page; expanded.",
-        |t, _| select(t, model().open(true))
+        |t, _| select(t, &model().open(true))
     ),
     story!(
         "select/invalid",
@@ -156,7 +144,7 @@ pub(super) const STORIES: &[Story] = &[
         "A select whose value is refused says invalid.",
         |t, _| select(
             t,
-            model()
+            &model()
                 .current(None)
                 .placeholder("Choose a model")
                 .invalid(true)
@@ -167,14 +155,14 @@ pub(super) const STORIES: &[Story] = &[
         "Select, disabled",
         "model-trigger",
         "A disabled select keeps its value, says disabled and takes no focus.",
-        |t, _| select(t, model().disabled(true))
+        |t, _| select(t, &model().disabled(true))
     ),
     story!(
         "radio/none",
         "Radio group",
         "model",
         "A radio group with nothing chosen: every option unchecked.",
-        |t, _| radio(t, RadioGroupProps::new("model", "Model", options(false)))
+        |t, _| radio(t, &RadioGroupProps::new("model", "Model", options(false)))
     ),
     story!(
         "radio/selected",
@@ -183,7 +171,7 @@ pub(super) const STORIES: &[Story] = &[
         "The second option chosen: it alone is checked.",
         |t, _| radio(
             t,
-            RadioGroupProps::new("model", "Model", options(false)).selected(Some(1))
+            &RadioGroupProps::new("model", "Model", options(false)).selected(Some(1))
         )
     ),
     story!(
@@ -193,7 +181,7 @@ pub(super) const STORIES: &[Story] = &[
         "One option disabled; the others stay enabled.",
         |t, _| radio(
             t,
-            RadioGroupProps::new("model", "Model", options(true)).selected(Some(0))
+            &RadioGroupProps::new("model", "Model", options(true)).selected(Some(0))
         )
     ),
     story!(
@@ -203,7 +191,7 @@ pub(super) const STORIES: &[Story] = &[
         "The whole group disabled.",
         |t, _| radio(
             t,
-            RadioGroupProps::new("model", "Model", options(false))
+            &RadioGroupProps::new("model", "Model", options(false))
                 .selected(Some(1))
                 .disabled(true)
         )
@@ -215,7 +203,7 @@ pub(super) const STORIES: &[Story] = &[
         "A required group left empty says invalid.",
         |t, _| radio(
             t,
-            RadioGroupProps::new("model", "Model", options(false))
+            &RadioGroupProps::new("model", "Model", options(false))
                 .description("Pick one to continue")
                 .invalid(true)
         )
@@ -239,20 +227,20 @@ pub(super) const STORIES: &[Story] = &[
         "Segmented",
         "layout",
         "A segmented control with nothing chosen.",
-        |t, _| segmented(t, layout())
+        |t, _| segmented(t, &layout())
     ),
     story!(
         "segmented/selected",
         "Segmented, selected",
         "layout",
         "A segmented control with its second option chosen.",
-        |t, _| segmented(t, layout().selected(Some(1)))
+        |t, _| segmented(t, &layout().selected(Some(1)))
     ),
     story!(
         "segmented/option-disabled",
         "Segmented, option disabled",
         "layout",
         "A segmented control with one option disabled.",
-        |t, _| segmented(t, layout().selected(Some(0)).disabled_option(2))
+        |t, _| segmented(t, &layout().selected(Some(0)).disabled_option(2))
     ),
 ];

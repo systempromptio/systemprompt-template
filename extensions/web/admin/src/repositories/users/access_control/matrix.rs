@@ -17,7 +17,7 @@ use super::matrix_resolution::{MatrixCell, resolve_effective_with};
 use super::matrix_subject::{MatrixSubject, user_subject};
 
 use crate::authz::dimensions;
-use crate::repositories::UsersRepository;
+use crate::repositories::{RepoError, UsersRepository, display_name};
 use crate::types::access_control::AccessControlRule;
 use serde::Serialize;
 use systemprompt::governance::authz::SubjectDimension;
@@ -73,7 +73,7 @@ impl UsersRepository {
         env: &AdminEnv,
         user_id: &UserId,
         sections_in: Vec<SectionInput>,
-    ) -> Result<Option<UserMatrix>, sqlx::Error> {
+    ) -> Result<Option<UserMatrix>, RepoError> {
         self.resolve_user_matrix(env, user_id, sections_in).await
     }
 
@@ -82,7 +82,7 @@ impl UsersRepository {
         env: &AdminEnv,
         user_id: &UserId,
         sections_in: Vec<SectionInput>,
-    ) -> Result<Option<UserMatrix>, sqlx::Error> {
+    ) -> Result<Option<UserMatrix>, RepoError> {
         let Some(user) = self.find_user_for_matrix(user_id).await? else {
             return Ok(None);
         };
@@ -103,7 +103,7 @@ impl UsersRepository {
         env: &AdminEnv,
         subject: &MatrixSubject,
         sections_in: Vec<SectionInput>,
-    ) -> Result<Vec<MatrixSection>, sqlx::Error> {
+    ) -> Result<Vec<MatrixSection>, RepoError> {
         if sections_in.is_empty() {
             return Ok(Vec::new());
         }
@@ -115,7 +115,7 @@ impl UsersRepository {
     pub(super) async fn resolution_inputs(
         &self,
         env: &AdminEnv,
-    ) -> Result<ResolutionInputs, sqlx::Error> {
+    ) -> Result<ResolutionInputs, RepoError> {
         use systemprompt::governance::authz::{
             AccessControlRepository, ChainSources, ParentChainIndex,
         };
@@ -134,16 +134,12 @@ impl UsersRepository {
         })
     }
 
-    async fn load_entity_defaults(&self) -> Result<HashMap<(String, String), bool>, sqlx::Error> {
-        let rows = sqlx::query!(
-            r#"SELECT entity_type, entity_id, default_included
-           FROM access_control_entities"#
-        )
-        .fetch_all(&self.pool)
-        .await?;
-        let mut out = HashMap::with_capacity(rows.len());
-        for row in rows {
-            out.insert((row.entity_type, row.entity_id), row.default_included);
+    async fn load_entity_defaults(&self) -> Result<HashMap<(String, String), bool>, RepoError> {
+        let mut out = HashMap::new();
+        for kind in systemprompt::governance::authz::EntityKind::ALL {
+            for row in self.core.access.list_entities(*kind).await? {
+                out.insert((kind.as_str().to_owned(), row.id), row.default_included);
+            }
         }
         Ok(out)
     }
@@ -151,29 +147,18 @@ impl UsersRepository {
     pub(super) async fn find_user_for_matrix(
         &self,
         user_id: &UserId,
-    ) -> Result<Option<UserMatrixUser>, sqlx::Error> {
-        let row = sqlx::query!(
-            r#"SELECT u.id,
-                  u.email,
-                  COALESCE(u.display_name, u.full_name, u.name) AS display_name,
-                  u.roles AS "roles!: Vec<String>",
-                  ARRAY(SELECT ug.group_id FROM user_groups ug
-                        WHERE ug.user_id = u.id) AS "group_ids!: Vec<String>",
-                  ARRAY(SELECT pm.project_id FROM user_projects pm
-                        WHERE pm.user_id = u.id) AS "project_ids!: Vec<String>"
-           FROM users u
-           WHERE u.id = $1"#,
-            user_id.as_str()
-        )
-        .fetch_optional(&self.pool)
-        .await?;
-        Ok(row.map(|row| UserMatrixUser {
-            id: row.id,
-            email: Some(row.email),
-            display_name: row.display_name,
-            roles: row.roles,
-            group_ids: row.group_ids,
-            project_ids: row.project_ids,
+    ) -> Result<Option<UserMatrixUser>, RepoError> {
+        let Some(user) = self.core.users.find_by_id(user_id).await? else {
+            return Ok(None);
+        };
+        let (group_ids, project_ids) = self.list_scope_ids(user_id).await?;
+        Ok(Some(UserMatrixUser {
+            display_name: Some(display_name(&user)),
+            id: user.id.to_string(),
+            email: Some(user.email),
+            roles: user.roles,
+            group_ids,
+            project_ids,
         }))
     }
 }

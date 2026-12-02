@@ -102,6 +102,8 @@ pub fn titlebar<S: 'static>(
     titlebar_with(t, bar, header, None, (size, send))
 }
 
+systemprompt_ui_components::opaque_debug!(BarExtras<'_, '_, S>; S);
+
 /// What the bar adds beside its models:
 ///
 /// the app menu in the lead zone, the update beside the sync, the page's layer
@@ -110,10 +112,6 @@ pub fn titlebar<S: 'static>(
 /// width) with the divider the pointer holds (`drag`), what the window's own
 /// buttons take at the trailing edge (`caption_trailing`, which the row leaves
 /// clear), and the window's layer the menus and the status flyout open into.
-#[expect(
-    missing_debug_implementations,
-    reason = "Rune elements and callbacks have no Debug"
-)]
 pub struct BarExtras<'a, 'l, S> {
     pub menu: Option<&'a AppMenu<S>>,
     pub update: Option<&'a UpdateBar<'a, S>>,

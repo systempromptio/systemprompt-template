@@ -8,9 +8,20 @@ use chrono::{Duration, Utc};
 use serde::Serialize;
 use sqlx::PgPool;
 
+use std::sync::Arc;
+
+use systemprompt::database::{Database, DbPool};
+use systemprompt::events::services::durable::OutboxConsumer;
+use systemprompt::users::UserRepository;
+
 use super::all_managed;
 use super::ledger::measure;
 use crate::jobs::error::JobError;
+use crate::repositories::RepoError;
+
+fn db_pool(pool: &PgPool) -> DbPool {
+    Arc::new(Database::from_pools(Arc::new(pool.clone()), None))
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 pub(crate) enum Rank {
@@ -119,14 +130,10 @@ pub(crate) async fn run(pool: &PgPool) -> Result<HealthReport, JobError> {
 }
 
 async fn check_outboxes(pool: &PgPool, findings: &mut Vec<HealthFinding>) -> Result<(), JobError> {
-    let rows: Vec<(String, i64, Option<chrono::DateTime<Utc>>)> = sqlx::query_as(
-        "SELECT COALESCE(consumer, '(relay)'), COUNT(*), MIN(created_at)
-         FROM event_outbox WHERE processed_at IS NULL GROUP BY consumer",
-    )
-    .fetch_all(pool)
-    .await?;
     let stale = Utc::now() - Duration::minutes(OUTBOX_STALE_MINUTES);
-    for (consumer, count, oldest) in rows {
+    for backlog in OutboxConsumer::new(pool.clone()).backlog().await? {
+        let consumer = backlog.consumer.unwrap_or_else(|| "(relay)".to_owned());
+        let (count, oldest) = (backlog.pending, Some(backlog.oldest_at));
         if oldest.is_some_and(|t| t < stale) {
             findings.push(HealthFinding {
                 rank: Rank::P1,
@@ -146,13 +153,18 @@ async fn check_stuck_requests(
     pool: &PgPool,
     findings: &mut Vec<HealthFinding>,
 ) -> Result<(), JobError> {
-    let stuck: i64 = sqlx::query_scalar(
-        "SELECT COUNT(*) FROM ai_requests
-         WHERE status IN ('pending', 'streaming')
-           AND created_at < CURRENT_TIMESTAMP - INTERVAL '1 hour'",
-    )
-    .fetch_one(pool)
-    .await?;
+    use systemprompt::ai::repository::{AiRequestAnalyticsRepository, AiRequestFilter};
+    use systemprompt::traits::RequestStatus;
+    let filter = AiRequestFilter {
+        until: Some(Utc::now() - Duration::hours(1)),
+        statuses: Some(vec![RequestStatus::Pending]),
+        ..AiRequestFilter::default()
+    };
+    let stuck = AiRequestAnalyticsRepository::new(&db_pool(pool))
+        .totals(&filter)
+        .await
+        .map_err(RepoError::from)?
+        .requests;
     if stuck > 0 {
         findings.push(HealthFinding {
             rank: Rank::P3,
@@ -191,11 +203,12 @@ async fn check_anonymous_users(
     pool: &PgPool,
     findings: &mut Vec<HealthFinding>,
 ) -> Result<(), JobError> {
-    let (anonymous, total): (i64, i64) = sqlx::query_as(
-        "SELECT COUNT(*) FILTER (WHERE 'anonymous' = ANY(roles)), COUNT(*) FROM users",
-    )
-    .fetch_one(pool)
-    .await?;
+    let users = UserRepository::new(&db_pool(pool));
+    let total = users
+        .count_including_anonymous()
+        .await
+        .map_err(RepoError::from)?;
+    let anonymous = total - users.count().await.map_err(RepoError::from)?;
     if total > 0 && anonymous * 100 / total > 50 {
         findings.push(HealthFinding {
             rank: Rank::P2,

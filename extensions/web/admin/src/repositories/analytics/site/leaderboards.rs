@@ -1,11 +1,15 @@
 //! Top-users leaderboard for the dashboard's usage tab.
 
+use std::collections::HashMap;
+
+use systemprompt::ai::repository::AiRequestDimension;
 use systemprompt::identifiers::UserId;
 
 use crate::util::time_range::TimeRange;
 
 use super::SiteScope;
-use crate::repositories::AnalyticsRepository;
+use crate::repositories::analytics::ALL_GROUPS;
+use crate::repositories::{AnalyticsRepository, RepoError, display_name};
 
 /// Sort keys the page offers; anything unrecognised falls back to requests.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -63,66 +67,64 @@ impl AnalyticsRepository {
         range: TimeRange,
         scope: &SiteScope,
         page: LeaderboardPage,
-    ) -> Result<(Vec<UserUsageRow>, i64), sqlx::Error> {
-        // Why: the sort key is compiled into one static query per variant rather
-        // than interpolated — sqlx macros check each, and a query string never
-        // carries user input.
-        let sort_key: i32 = match page.sort {
-            LeaderboardSort::Requests => 0,
-            LeaderboardSort::Cost => 1,
-            LeaderboardSort::Tokens => 2,
-            LeaderboardSort::LastActive => 3,
-        };
-        let rows = sqlx::query!(
-        r#"
-        SELECT
-            r.user_id AS "user_id!: UserId",
-            COALESCE(u.display_name, u.full_name, u.name, u.email, r.user_id) AS "label!",
-            ARRAY(SELECT ug.group_id FROM user_groups ug WHERE ug.user_id = r.user_id) AS "groups!: Vec<String>",
-            COUNT(*)::BIGINT AS "requests!",
-            COALESCE(SUM(r.tokens_used), 0)::BIGINT AS "tokens!",
-            COALESCE(SUM(r.cost_microdollars), 0)::BIGINT AS "cost!",
-            MAX(r.created_at) AS "last_active?",
-            COUNT(*) OVER ()::BIGINT AS "total_users!"
-        FROM ai_requests r
-        LEFT JOIN users u ON u.id = r.user_id
-        WHERE r.created_at >= $1 AND r.created_at < $2
-          AND r.traffic = 'production'
-          AND ($3::TEXT[] IS NULL OR r.user_id = ANY($3))
-          AND ($4::TEXT IS NULL OR r.user_id = $4)
-        GROUP BY r.user_id, u.display_name, u.full_name, u.name, u.email
-        ORDER BY
-            CASE WHEN $5::INT = 0 THEN COUNT(*) END DESC,
-            CASE WHEN $5 = 1 THEN COALESCE(SUM(r.cost_microdollars), 0) END DESC,
-            CASE WHEN $5 = 2 THEN COALESCE(SUM(r.tokens_used), 0) END DESC,
-            CASE WHEN $5 = 3 THEN MAX(r.created_at) END DESC,
-            COUNT(*) DESC
-        LIMIT $6 OFFSET $7
-        "#,
-        range.from,
-        range.to,
-        scope.scope.as_sql(),
-        scope.user_id_str(),
-        sort_key,
-        page.limit,
-        page.offset,
-    )
-    .fetch_all(&self.pool)
-    .await?;
-
-        let total = rows.first().map_or(0, |r| r.total_users);
-        let users = rows
+    ) -> Result<(Vec<UserUsageRow>, i64), RepoError> {
+        let mut groups = self
+            .core
+            .requests
+            .aggregate(
+                &scope.request_filter(range),
+                Some(AiRequestDimension::User),
+                None,
+                ALL_GROUPS,
+            )
+            .await?;
+        groups.sort_by(|a, b| {
+            let primary = match page.sort {
+                LeaderboardSort::Requests => b.requests.cmp(&a.requests),
+                LeaderboardSort::Cost => b.cost_microdollars.cmp(&a.cost_microdollars),
+                LeaderboardSort::Tokens => b.total_tokens.cmp(&a.total_tokens),
+                LeaderboardSort::LastActive => b.last_at.cmp(&a.last_at),
+            };
+            primary.then(b.requests.cmp(&a.requests))
+        });
+        let total = i64::try_from(groups.len()).unwrap_or(i64::MAX);
+        let page_groups: Vec<_> = groups
             .into_iter()
-            .map(|r| UserUsageRow {
-                user_id: r.user_id,
-                label: r.label,
-                groups: r.groups,
-                requests: r.requests,
-                tokens: r.tokens,
-                cost_microdollars: r.cost,
-                last_active: r.last_active,
-            })
+            .skip(usize::try_from(page.offset.max(0)).unwrap_or(usize::MAX))
+            .take(usize::try_from(page.limit.max(0)).unwrap_or(usize::MAX))
             .collect();
-        Ok((users, total))
+        let ids: Vec<UserId> = page_groups.iter().map(|g| UserId::new(&g.key)).collect();
+        let users = self.core.users_by_id(&ids).await?;
+        let raw: Vec<String> = page_groups.iter().map(|g| g.key.clone()).collect();
+        let groups_of: HashMap<String, Vec<String>> = sqlx::query!(
+            r#"SELECT user_id AS "user_id!", array_agg(group_id) AS "groups!: Vec<String>"
+                 FROM user_groups WHERE user_id = ANY($1) GROUP BY user_id"#,
+            &raw,
+        )
+        .fetch_all(&self.pool)
+        .await?
+        .into_iter()
+        .map(|r| (r.user_id, r.groups))
+        .collect();
+        Ok((
+            page_groups
+                .into_iter()
+                .map(|g| {
+                    let user_id = UserId::new(&g.key);
+                    UserUsageRow {
+                        label: users
+                            .get(&user_id)
+                            .map_or_else(|| g.key.clone(), display_name),
+                        groups: groups_of.get(&g.key).cloned().unwrap_or_default(),
+                        user_id,
+                        requests: g.requests,
+                        tokens: g.total_tokens,
+                        cost_microdollars: g.cost_microdollars,
+                        last_active: g.last_at,
+                    }
+                })
+                .collect(),
+            total,
+        ))
     }
 }

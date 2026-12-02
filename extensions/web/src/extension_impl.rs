@@ -153,6 +153,7 @@ fn contribute_values(c: &mut Contributions<'_>) {
             #[cfg(feature = "mcp")]
             git_sync: r.git_source_sync()?,
             broker_calls: r.broker_calls()?,
+            tasks: r.tasks().clone(),
         };
         #[cfg(feature = "mcp")]
         let env = AdminEnv::with_tool_result_ingest(

@@ -19,7 +19,7 @@ use systemprompt::identifiers::UserId;
 
 use super::matrix::{MatrixSection, SectionInput, sections_with};
 use crate::authz::subject_attributes_for;
-use crate::repositories::UsersRepository;
+use crate::repositories::{RepoError, UsersRepository};
 
 #[derive(Debug, Clone)]
 pub struct MatrixSubject {
@@ -68,7 +68,7 @@ pub async fn user_subject(
     env: &AdminEnv,
     user_id: &UserId,
     roles: Vec<String>,
-) -> Result<MatrixSubject, sqlx::Error> {
+) -> Result<MatrixSubject, RepoError> {
     Ok(MatrixSubject {
         id: user_id.clone(),
         roles,
@@ -83,7 +83,7 @@ impl UsersRepository {
         env: &AdminEnv,
         subject: &MatrixSubject,
         sections: Vec<SectionInput>,
-    ) -> Result<Vec<MatrixSection>, sqlx::Error> {
+    ) -> Result<Vec<MatrixSection>, RepoError> {
         self.resolve_sections_for(env, subject, sections).await
     }
 
@@ -96,7 +96,7 @@ impl UsersRepository {
         env: &AdminEnv,
         subjects: &[MatrixSubject],
         sections: &[SectionInput],
-    ) -> Result<Vec<Vec<MatrixSection>>, sqlx::Error> {
+    ) -> Result<Vec<Vec<MatrixSection>>, RepoError> {
         let inputs = self.resolution_inputs(env).await?;
         let dimensions = crate::authz::dimensions(env.subjects())?;
         Ok(subjects

@@ -5,6 +5,7 @@ use systemprompt_engine::store::{MessageId, SessionId};
 use systemprompt_engine::workspace::FileDiff;
 
 use super::super::Event;
+use super::super::error::LiveError;
 use super::super::services::Services;
 
 #[derive(Debug, Clone)]
@@ -27,34 +28,28 @@ pub enum EditKind {
 pub enum EditsEvent {
     Changes {
         id: SessionId,
-        result: Result<Vec<FileDiff>, String>,
+        result: Result<Vec<FileDiff>, LiveError>,
     },
     Done {
         id: SessionId,
         kind: EditKind,
-        result: Result<(), String>,
+        result: Result<(), LiveError>,
     },
 }
 
 // Why: the store's write is blocking, so the rename runs off the runtime's
 // threads; the change feed carries the new title to the list and the tab.
-async fn rename(s: &Services, id: &SessionId, title: String) -> Result<(), String> {
+async fn rename(s: &Services, id: &SessionId, title: String) -> Result<(), LiveError> {
     let store = s.engine.store().clone();
     let key = id.clone();
-    let written = tokio::task::spawn_blocking(move || {
-        store
-            .set_title(&key, &title)
-            .map(drop)
-            .map_err(|e| e.to_string())
-    })
-    .await;
-    written.unwrap_or_else(|e| Err(e.to_string()))
+    tokio::task::spawn_blocking(move || store.set_title(&key, &title).map(drop)).await??;
+    Ok(())
 }
 
 pub async fn run(s: &Services, effect: EditsEffect) -> Event {
     Event::Edits(match effect {
         EditsEffect::ReadChanges(id) => {
-            let result = s.engine.diff(&id).await.map_err(|e| e.to_string());
+            let result = s.engine.diff(&id).await.map_err(LiveError::from);
             EditsEvent::Changes { id, result }
         },
         EditsEffect::Revert { id, message } => {
@@ -63,7 +58,7 @@ pub async fn run(s: &Services, effect: EditsEffect) -> Event {
                 .revert(&id, &message)
                 .await
                 .map(drop)
-                .map_err(|e| e.to_string());
+                .map_err(LiveError::from);
             EditsEvent::Done {
                 id,
                 kind: EditKind::Revert,
@@ -76,7 +71,7 @@ pub async fn run(s: &Services, effect: EditsEffect) -> Event {
                 .unrevert(&id)
                 .await
                 .map(drop)
-                .map_err(|e| e.to_string());
+                .map_err(LiveError::from);
             EditsEvent::Done {
                 id,
                 kind: EditKind::Unrevert,

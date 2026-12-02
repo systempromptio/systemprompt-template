@@ -26,12 +26,10 @@ type Dismiss = Box<dyn FnOnce(El, bool) -> El>;
 // characters a line, the measure a confirmation reads in.
 const MEASURE: f32 = 34.0;
 
+crate::opaque_debug!(Dialog);
+
 /// Everything a dialog shows. Its content mounts in the overlay layer the
 /// caller passes to [`crate::theme::rune_kit::root`].
-#[expect(
-    missing_debug_implementations,
-    reason = "Rune elements and callbacks have no Debug"
-)]
 pub struct Dialog {
     key: String,
     title: String,

@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT skill AS \"skill!\" FROM conversation_skill_uses\n                WHERE client_session_id = $1 ORDER BY first_at",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "skill!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "conversation_skill_uses",
+            "name": "skill"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text"
+      ]
+    },
+    "nullable": [
+      true
+    ]
+  },
+  "hash": "5af5966f3bb0885e857aad52c6cf50eea15ec2018323618dd37c59ca4d820005"
+}

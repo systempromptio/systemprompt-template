@@ -30,7 +30,7 @@ use std::sync::Arc;
 use axum::extract::{Extension, Query, State};
 use axum::response::{IntoResponse, Redirect, Response};
 
-use crate::error::{AdminError, AdminHtmlResult};
+use crate::error::AdminHtmlResult;
 use crate::handlers::access_control::build_matrix_sections;
 use crate::handlers::shared;
 use crate::handlers::ssr::types::{BreadcrumbView, TabLinkView};
@@ -181,9 +181,7 @@ pub(crate) async fn access_control_page(
     State(repos): State<Arc<AdminRepositories>>,
     Query(query): Query<AcQuery>,
 ) -> AdminHtmlResult<Response> {
-    if !shell.user.is_console {
-        return Err(AdminError::Forbidden("Admin access required.".to_owned()).into());
-    }
+    shell.user.require_console()?;
     if let Some(moved) = moved_link(&query) {
         return Ok(moved);
     }

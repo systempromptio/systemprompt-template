@@ -1,0 +1,31 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT\n            COUNT(DISTINCT context_id) FILTER (WHERE effective_kind = 'turn')::bigint AS \"conversations!\",\n            COUNT(*) FILTER (WHERE effective_kind <> 'turn')::bigint AS \"side_calls!\"\n          FROM conversation_requests\n          WHERE user_id = $1\n            AND created_at >= NOW() - make_interval(days => $2)",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "conversations!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "side_calls!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Int4"
+      ]
+    },
+    "nullable": [
+      null,
+      null
+    ]
+  },
+  "hash": "ff7abafb32742baf11c37c8078173520e19d4ea84f2c09ba1db86ca9ff1c3491"
+}

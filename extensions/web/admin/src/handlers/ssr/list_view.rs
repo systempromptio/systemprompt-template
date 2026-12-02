@@ -8,7 +8,7 @@
 //! `(name, value)` slice, so a list page supplies its parameter list and
 //! inherits the behaviour rather than copying it.
 
-pub(crate) use systemprompt_web_shared::pagination::PageWindow;
+pub(crate) use crate::pagination::PageWindow;
 
 use serde::Serialize;
 use std::collections::BTreeMap;

@@ -14,6 +14,7 @@ mod strings;
 mod view;
 
 pub use bindings::artifact_bindings;
+pub use body::submission;
 pub use keys::{COPY_TABLE_CHORD, SUBMIT_CHORD};
 pub use model::{
     ArtifactBody, ArtifactKind, ArtifactView, Cell, ChartKind, FieldKind, FormField,
@@ -23,9 +24,9 @@ pub use systemprompt_ui_components::form::FormDraft;
 pub use view::{ARTIFACT_KEY, COPY_KEY, SUBMIT_KEY, VERSION_KEY, artifact, body_key};
 
 /// What the person did in the working pane, for the host to carry out.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ArtifactIntent {
-    Submit(FormSubmission),
+    Submit,
     CopyTable,
 }
 

@@ -46,11 +46,7 @@ pub(crate) fn snake(name: &str) -> String {
     out
 }
 
-#[expect(
-    clippy::needless_pass_by_value,
-    reason = "a callback signature takes it by value"
-)]
-pub(crate) fn dimen(out: &mut String, name: &str, value: String) {
+pub(crate) fn dimen(out: &mut String, name: &str, value: &str) {
     out.push_str(&format!(
         "    <dimen name=\"theme_{name}\">{value}</dimen>\n"
     ));

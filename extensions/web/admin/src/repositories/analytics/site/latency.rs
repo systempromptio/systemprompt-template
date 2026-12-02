@@ -12,7 +12,7 @@
 use crate::util::time_range::TimeRange;
 
 use super::SiteScope;
-use crate::repositories::AnalyticsRepository;
+use crate::repositories::{AnalyticsRepository, RepoError};
 
 // Why: Default boundary between "fast" and "slow", in milliseconds. Matches
 // the 5s bin edge in `analytics::request_stats::LATENCY_BIN_EDGES_MS`.
@@ -46,39 +46,29 @@ impl AnalyticsRepository {
         range: TimeRange,
         scope: &SiteScope,
         threshold_ms: i32,
-    ) -> Result<LatencySplit, sqlx::Error> {
-        let row = sqlx::query!(
-            r#"
-        SELECT
-            COUNT(*) FILTER (WHERE r.latency_ms < $5)::BIGINT AS "fast!",
-            COUNT(*) FILTER (WHERE r.latency_ms >= $5)::BIGINT AS "slow!",
-            COUNT(*) FILTER (WHERE r.latency_ms IS NULL)::BIGINT AS "untimed!",
-            COALESCE(percentile_cont(0.5) WITHIN GROUP (ORDER BY r.latency_ms), 0)
-                AS "p50!",
-            COALESCE(percentile_cont(0.95) WITHIN GROUP (ORDER BY r.latency_ms), 0)
-                AS "p95!"
-        FROM ai_requests r
-        WHERE r.created_at >= $1 AND r.created_at < $2
-          AND r.traffic = 'production'
-          AND ($3::TEXT[] IS NULL OR r.user_id = ANY($3))
-          AND ($4::TEXT IS NULL OR r.user_id = $4)
-        "#,
-            range.from,
-            range.to,
-            scope.scope.as_sql(),
-            scope.user_id_str(),
-            threshold_ms,
-        )
-        .fetch_one(&self.pool)
-        .await?;
-
+    ) -> Result<LatencySplit, RepoError> {
+        let filter = scope.request_filter(range);
+        let totals = self.core.requests.totals(&filter).await?;
+        let buckets = self
+            .core
+            .requests
+            .latency_histogram(&filter, &[f64::from(threshold_ms)])
+            .await?;
+        let in_bucket = |n: i32| {
+            buckets
+                .iter()
+                .filter(|b| b.bucket == n)
+                .map(|b| b.count)
+                .sum::<i64>()
+        };
+        let (fast, slow) = (in_bucket(0), in_bucket(1));
         Ok(LatencySplit {
-            fast: row.fast,
-            slow: row.slow,
-            untimed: row.untimed,
+            fast,
+            slow,
+            untimed: totals.requests - fast - slow,
             threshold_ms,
-            p50_ms: row.p50,
-            p95_ms: row.p95,
+            p50_ms: totals.p50_latency_ms.unwrap_or(0.0),
+            p95_ms: totals.p95_latency_ms.unwrap_or(0.0),
         })
     }
 }

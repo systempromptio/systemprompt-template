@@ -12,5 +12,8 @@ impl IntoMake<Self> for ArtifactIntent {
 
 #[must_use]
 pub fn artifact_bindings() -> Vec<Binding<ArtifactIntent>> {
-    vec![palette(ArtifactIntent::CopyTable, "Copy the table")]
+    vec![
+        palette(ArtifactIntent::Submit, "Submit the form"),
+        palette(ArtifactIntent::CopyTable, "Copy the table"),
+    ]
 }

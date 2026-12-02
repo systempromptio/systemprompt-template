@@ -252,9 +252,9 @@ impl LiveApp {
                     .map(|r| r.id.clone());
                 match review {
                     Some(review) => {
-                        self.dock.refuse(&review, cause);
+                        self.dock.refuse(&review, cause.to_string());
                     },
-                    None => self.session_failed(&id, toasts::RESTORE_FAILED, cause),
+                    None => self.session_failed(&id, toasts::RESTORE_FAILED, cause.to_string()),
                 }
             },
             EditsEvent::Done {
@@ -267,7 +267,7 @@ impl LiveApp {
                     EditKind::Unrevert => toasts::RESTORE_FAILED,
                     EditKind::Rename => toasts::RENAME_FAILED,
                 };
-                self.session_failed(&id, title, cause);
+                self.session_failed(&id, title, cause.to_string());
             },
             EditsEvent::Done { result: Ok(()), .. } => {},
         }

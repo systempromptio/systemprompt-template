@@ -7,6 +7,7 @@ use systemprompt_ui_components::theme::rune::Chord;
 use super::super::model::{
     ArtifactBody, ArtifactView, Cell, FieldKind, FormField, FormSubmission, FormValue,
 };
+use super::super::submission;
 use super::{ArtifactIntent, ArtifactPane, artifact_keys};
 
 fn field(key: &str, kind: FieldKind, required: bool) -> FormField {
@@ -74,15 +75,19 @@ fn copy_applies_to_a_table_only() {
 }
 
 #[test]
-fn a_submit_by_key_sends_the_typed_values_or_records_what_is_missing() {
+fn a_submit_by_key_applies_to_a_form_and_the_host_checks_its_fields() {
     let f = form();
     let mut draft = FormDraft::default();
-    assert_eq!(ArtifactIntent::submit(&mut pane(&f, &mut draft)), None);
+    assert_eq!(
+        ArtifactIntent::submit(&mut pane(&f, &mut draft)),
+        Some(ArtifactIntent::Submit)
+    );
+    assert_eq!(submission(&f, &mut draft), None);
     assert!(draft.error("city").is_some(), "the required field says so");
     draft.set_text("city", "Lisbon");
     assert_eq!(
-        ArtifactIntent::submit(&mut pane(&f, &mut draft)),
-        Some(ArtifactIntent::Submit(FormSubmission {
+        submission(&f, &mut draft),
+        Some(FormSubmission {
             artifact_id: "art-1".to_owned().into(),
             version: 2,
             values: vec![
@@ -95,7 +100,7 @@ fn a_submit_by_key_sends_the_typed_values_or_records_what_is_missing() {
                     value: Cell::Empty,
                 },
             ],
-        }))
+        })
     );
     let t = table();
     assert_eq!(ArtifactIntent::submit(&mut pane(&t, &mut draft)), None);

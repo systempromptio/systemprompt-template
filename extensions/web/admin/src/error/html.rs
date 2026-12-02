@@ -1,27 +1,31 @@
 //! The HTML face of [`AdminError`], for the server-rendered admin pages.
 
 use axum::response::{Html, IntoResponse, Response};
+use systemprompt::extension::router::IntoApiError;
 use systemprompt_web_shared::html_escape;
 use thiserror::Error;
 
 use super::AdminError;
 
-/// The HTML face of [`AdminError`], for the server-rendered admin pages.
-///
-/// A browser navigating to a page needs a page, not a JSON body — but the
-/// status and the client-visible text come from the same classification either
-/// way, so an SSR handler cannot accidentally disagree with an API handler
-/// about what a given failure means. Unlike the hand-rolled error pages this
-/// replaces, it renders the error's public message, so an internal cause
-/// is logged rather than interpolated into the page.
+/// The HTML face of [`AdminError`]: the same `ApiError` classification as
+/// the JSON face, rendered as a page, so a 5xx shows the fixed public message
+/// and its cause is logged.
 #[derive(Debug, Error)]
 #[error(transparent)]
 pub struct AdminHtmlError(pub AdminError);
 
 impl IntoResponse for AdminHtmlError {
     fn into_response(self) -> Response {
-        let status = self.0.status();
-        self.0.log(status);
+        let error = self.0.into_api_error();
+        let status = error.code.status_code();
+        let cause = error.source().map(ToString::to_string);
+        let message = if error.code.is_server_error() {
+            tracing::error!(error_code = ?error.code, context = %error.message, cause = ?cause, "Admin page server error");
+            error.code.public_server_message().to_owned()
+        } else {
+            tracing::warn!(error_code = ?error.code, message = %error.message, cause = ?cause, "Admin page client error");
+            error.message
+        };
         let body = Html(format!(
             r#"<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
@@ -38,29 +42,16 @@ impl IntoResponse for AdminHtmlError {
 </main></body></html>"#,
             status_code = status.as_u16(),
             reason = status.canonical_reason().unwrap_or("Error"),
-            message = html_escape(&self.0.public_message())
+            message = html_escape(&message)
         ));
         (status, body).into_response()
     }
 }
 
-impl AdminHtmlError {
-    #[must_use]
-    pub fn internal<E>(err: E) -> Self
-    where
-        E: Into<Box<dyn std::error::Error + Send + Sync>>,
-    {
-        Self(AdminError::Internal(err.into()))
-    }
-}
-
-// Why: `?` in an SSR handler goes through whatever `AdminError` already knows
-// how to absorb, so the two faces stay in step by construction.
 impl<E: Into<AdminError>> From<E> for AdminHtmlError {
     fn from(value: E) -> Self {
         Self(value.into())
     }
 }
 
-/// The SSR counterpart to [`AdminResult`](super::AdminResult).
 pub type AdminHtmlResult<T> = Result<T, AdminHtmlError>;

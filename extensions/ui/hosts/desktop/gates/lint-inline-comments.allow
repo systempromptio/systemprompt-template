@@ -1,8 +1,0 @@
-# Temporary: the violations present when this gate landed (standards pass,
-# 2026-12). Fix one and delete its line; a line no hit uses fails the gate.
-src/live/launch.rs
-src/live/look.rs
-src/live/menubar.rs
-src/live/update/marker.rs
-src/live/update/policy.rs
-src/live/update/run.rs

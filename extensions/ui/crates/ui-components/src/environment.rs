@@ -5,7 +5,8 @@
 //! 11: the backdrop is accepted, the window is focused and transparency is not
 //! reduced) and whether the signature moments may run (native bar section 4.2:
 //! off under reduced motion, reduced transparency, the CPU renderer and battery
-//! saver).
+//! saver), and whether this frame reduces motion, which the kit's motion
+//! helpers read to land what they hold at once.
 //!
 //! The kit's surfaces and effects read it; a view never does. A run that sets
 //! nothing (the tour, a headless snap) gets the opaque, still default.
@@ -18,6 +19,7 @@ pub struct Environment {
     pub material: bool,
     pub translucent: bool,
     pub effects: bool,
+    pub reduced_motion: bool,
 }
 
 impl Environment {
@@ -41,6 +43,7 @@ impl Environment {
             material: backdrop_live && focused && translucent,
             translucent,
             effects: translucent && !reduced_motion,
+            reduced_motion,
         }
     }
 }
@@ -50,6 +53,7 @@ thread_local! {
         material: false,
         translucent: false,
         effects: false,
+        reduced_motion: false,
     }) };
 }
 

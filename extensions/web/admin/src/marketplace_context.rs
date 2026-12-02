@@ -59,16 +59,6 @@ pub(crate) async fn marketplace_context_middleware(
         total_skills: counts.total_skills,
         agents_count: counts.agents_count,
         mcp_count: counts.mcp_count,
-        rank_level: 1,
-        rank_name: String::from("Beginner"),
-        rank_tier: systemprompt_web_shared::RankTier::Bronze,
-        total_xp: 0,
-        xp_progress_pct: 0.0,
-        has_completed_onboarding: true,
-        current_streak: 0,
-        longest_streak: 0,
-        next_rank_name: String::from("Apprentice"),
-        xp_to_next_rank: 100,
     };
 
     request.extensions_mut().insert(ctx);

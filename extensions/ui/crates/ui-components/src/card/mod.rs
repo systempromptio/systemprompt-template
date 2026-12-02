@@ -14,11 +14,9 @@ use crate::theme::rune::{El, Icon, TextStyle, col, el, icon, row, text};
 // Why: OpenType tabular figures, so a changing count keeps its width.
 const TABULAR: &str = "'tnum' 1";
 
+crate::opaque_debug!(Card);
+
 /// A raised group with an accessible name from its title.
-#[expect(
-    missing_debug_implementations,
-    reason = "Rune elements and callbacks have no Debug"
-)]
 pub struct Card {
     key: String,
     title: Option<(String, Option<&'static Icon>)>,

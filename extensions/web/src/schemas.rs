@@ -22,7 +22,6 @@ pub(crate) const SCHEMA_SCOPE_DEFAULTS: &str = include_str!("../schema/24_scope_
 pub(crate) const SCHEMA_CONNECTOR_CREDENTIALS: &str =
     include_str!("../schema/25_connector_credentials.sql");
 
-#[doc(hidden)]
 pub fn schema_definitions() -> Vec<SchemaDefinition> {
     vec![
         SchemaDefinition::sql_only(SCHEMA_PLUGIN_USAGE),
@@ -75,7 +74,6 @@ pub fn schema_definitions() -> Vec<SchemaDefinition> {
 // Why: not `const` — with migrations present, `extension_migrations!()`
 // expands to a `vec![…]` of embedded files, which cannot be built in const
 // context (it could while the migrations directory was empty).
-#[doc(hidden)]
 pub fn migrations() -> Vec<Migration> {
     extension_migrations!()
 }

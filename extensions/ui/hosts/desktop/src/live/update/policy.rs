@@ -104,10 +104,6 @@ pub fn packaged(exe: &Path) -> bool {
 }
 
 #[must_use]
-#[expect(
-    clippy::match_same_arms,
-    reason = "the arms name distinct cases that agree today"
-)]
 pub const fn decide(
     forced: Option<bool>,
     debug: bool,
@@ -117,10 +113,9 @@ pub const fn decide(
     match forced {
         Some(false) => Some(Disabled::TurnedOff),
         _ if !supported => Some(Disabled::Unsupported),
-        Some(true) => None,
         None if debug => Some(Disabled::DebugBuild),
         None if !packaged => Some(Disabled::Unpackaged),
-        None => None,
+        Some(true) | None => None,
     }
 }
 

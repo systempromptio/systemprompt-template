@@ -77,11 +77,6 @@ fn client_errors() -> Vec<(AdminError, StatusCode, &'static str)> {
             StatusCode::TOO_MANY_REQUESTS,
             "slow down",
         ),
-        (
-            AdminError::Unavailable("the connector is not configured".to_owned()),
-            StatusCode::SERVICE_UNAVAILABLE,
-            "the connector is not configured",
-        ),
     ]
 }
 
@@ -90,7 +85,7 @@ async fn client_error_variants_carry_their_own_message() {
     for (error, expected_status, expected_message) in client_errors() {
         let (status, body) = json_face(error).await;
         assert_eq!(status, expected_status, "status for {expected_message}");
-        assert_eq!(body["error"], expected_message);
+        assert_eq!(body["message"], expected_message);
     }
 }
 
@@ -137,9 +132,9 @@ async fn server_side_causes_never_reach_the_caller() {
             "Unauthorized",
         ),
         (
-            AdminError::Upstream("atlassian returned 503 for /oauth/token".to_owned()),
-            StatusCode::BAD_GATEWAY,
-            "Upstream service error",
+            AdminError::Unavailable("atlassian returned 503 for /oauth/token".to_owned()),
+            StatusCode::SERVICE_UNAVAILABLE,
+            "Service temporarily unavailable",
         ),
     ];
 
@@ -147,7 +142,7 @@ async fn server_side_causes_never_reach_the_caller() {
         let leak = error.to_string();
         let (status, body) = json_face(error).await;
         assert_eq!(status, expected_status, "status for {expected_message}");
-        assert_eq!(body["error"], expected_message);
+        assert_eq!(body["message"], expected_message);
         assert!(
             !leak.is_empty(),
             "the internal rendering is still available for logging"
@@ -176,7 +171,8 @@ async fn the_html_face_escapes_the_message_it_renders() {
 
 #[tokio::test]
 async fn html_internal_errors_render_a_page_rather_than_a_body_of_json() {
-    let response = AdminHtmlError::internal("the write pool is exhausted").into_response();
+    let response =
+        AdminHtmlError(AdminError::internal("the write pool is exhausted")).into_response();
     let status = response.status();
     let bytes = response
         .into_body()
@@ -207,20 +203,20 @@ async fn conversions_land_on_the_variant_that_matches_the_source() {
 
     let (status, body) = json_face(MarketplaceError::NotFound("plugin".to_owned()).into()).await;
     assert_eq!(status, StatusCode::NOT_FOUND);
-    assert_eq!(body["error"], "plugin");
+    assert_eq!(body["message"], "plugin");
 
     let (status, body) =
         json_face(MarketplaceError::BadRequest("bad filter".to_owned()).into()).await;
     assert_eq!(status, StatusCode::BAD_REQUEST);
-    assert_eq!(body["error"], "bad filter");
+    assert_eq!(body["message"], "bad filter");
 
     // Any other marketplace failure is ours, not the caller's.
     let (status, body) = json_face(MarketplaceError::Internal("boom".to_owned()).into()).await;
     assert_eq!(status, StatusCode::INTERNAL_SERVER_ERROR);
-    assert_eq!(body["error"], "Internal server error");
+    assert_eq!(body["message"], "Internal server error");
 
     // The SSR alias converts through the same route, so an SSR handler cannot
     // disagree with an API handler about what a given failure means.
-    let html: AdminHtmlError = MarketplaceError::NotFound("plugin".to_owned()).into();
-    assert_eq!(html.0.status(), StatusCode::NOT_FOUND);
+    let (status, _) = html_face(MarketplaceError::NotFound("plugin".to_owned()).into()).await;
+    assert_eq!(status, StatusCode::NOT_FOUND);
 }

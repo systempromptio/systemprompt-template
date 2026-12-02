@@ -32,12 +32,14 @@ pub(super) async fn generic_identity(
         .bearer_auth(&grant.access_token)
         .send()
         .await
-        .map_err(|_redacted_error| AdminError::Upstream("Provider identity unavailable".into()))?;
+        .map_err(|_redacted_error| {
+            AdminError::Unavailable("Provider identity unavailable".into())
+        })?;
     let info = super::response::body(response).await?;
     info.get("sub")
         .and_then(Value::as_str)
         .filter(|s| !s.is_empty())
-        .ok_or_else(|| AdminError::Upstream("Provider returned no verified account ID".into()))?
+        .ok_or_else(|| AdminError::Unavailable("Provider returned no verified account ID".into()))?
         .clone_into(&mut grant.account_id);
     info.get("email")
         .or_else(|| info.get("name"))

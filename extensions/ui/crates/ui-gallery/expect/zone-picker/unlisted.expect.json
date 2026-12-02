@@ -1,0 +1,64 @@
+{
+  "story": "zone-picker/unlisted",
+  "purpose": "A stored zone missing from the list is kept, marked and selectable.",
+  "nodes": [
+    {
+      "key": "zone",
+      "role": "group",
+      "label": "Time zone",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    },
+    {
+      "key": "input",
+      "role": "text-input",
+      "label": "Time zone"
+    },
+    {
+      "key": "zone-list",
+      "role": "list-box",
+      "label": "Time zones"
+    },
+    {
+      "key": "zone-zone-0",
+      "role": "list-box-option",
+      "label": "UTC"
+    },
+    {
+      "key": "zone-zone-1",
+      "role": "list-box-option",
+      "label": "Europe/Brussels"
+    },
+    {
+      "key": "zone-zone-2",
+      "role": "list-box-option",
+      "label": "Europe/London"
+    },
+    {
+      "key": "zone-zone-3",
+      "role": "list-box-option",
+      "label": "America/New_York"
+    },
+    {
+      "key": "zone-zone-4",
+      "role": "list-box-option",
+      "label": "Asia/Tokyo"
+    },
+    {
+      "key": "zone-zone-5",
+      "role": "list-box-option",
+      "label": "Asia/Kathmandu",
+      "states": {
+        "selected": true
+      }
+    }
+  ],
+  "focus": []
+}

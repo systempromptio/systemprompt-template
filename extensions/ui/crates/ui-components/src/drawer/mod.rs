@@ -27,12 +27,8 @@ use crate::theme::rune::{Anim, Color, Drag, El, Phase, Transition, col, el};
 // systemprompt brand's body size.
 const MEASURE: f32 = 23.0;
 
-/// The ending of every drawer panel's key; the tour's motion rule times a
-/// panel so keyed on the drawer spring, not on the fade tokens.
 pub const PANEL: &str = "-drawer";
 
-/// The ending of every drawer scrim's key: its opacity follows the panel's
-/// open fraction on the same spring.
 pub const SCRIM: &str = "-scrim";
 
 /// Which window edge the drawer comes from.
@@ -52,11 +48,9 @@ impl DrawerSide {
     }
 }
 
+crate::opaque_debug!(Drawer<S>; S);
+
 /// A drawer's panel and scrim, mounted in the overlay layer.
-#[expect(
-    missing_debug_implementations,
-    reason = "Rune elements and callbacks have no Debug"
-)]
 pub struct Drawer<S> {
     key: String,
     label: String,

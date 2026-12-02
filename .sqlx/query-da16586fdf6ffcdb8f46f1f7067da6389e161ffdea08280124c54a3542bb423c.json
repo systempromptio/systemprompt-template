@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE conversation_analyses SET cost_microdollars = $2 WHERE context_id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "da16586fdf6ffcdb8f46f1f7067da6389e161ffdea08280124c54a3542bb423c"
+}

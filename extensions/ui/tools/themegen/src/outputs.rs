@@ -12,8 +12,6 @@ use crate::mobile::mobile_files;
 use crate::placement::Placement;
 use crate::web::{Stamp, layout_names_json, web_files};
 
-/// A file themegen owns and the exact bytes it should hold: text for the
-/// token files, the copied font and licence files as they are.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct Output {
     pub path: PathBuf,

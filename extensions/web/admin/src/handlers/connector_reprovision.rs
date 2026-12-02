@@ -39,9 +39,7 @@ pub(crate) async fn reprovision_connector_handler(
     State(repos): State<Arc<AdminRepositories>>,
     Path(provider): Path<String>,
 ) -> AdminResult<Response> {
-    if !user_ctx.is_admin {
-        return Err(AdminError::Forbidden("Admin access required".to_owned()));
-    }
+    user_ctx.require_admin()?;
     let provider = Provider::try_from(provider).map_err(AdminError::BadRequest)?;
     if !provider.configured(&env.services()) || !provider.requires_auth(&env.services()) {
         return Err(AdminError::NotFound(

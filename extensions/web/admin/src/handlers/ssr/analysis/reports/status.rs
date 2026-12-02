@@ -10,7 +10,7 @@ use serde::Serialize;
 use crate::error::AdminResult;
 use crate::handlers::ssr::page::Page;
 
-use super::{load_report, require_console};
+use super::load_report;
 use crate::repositories::AdminRepositories;
 
 // Why: what the loading widget polls: the row's state and, when it failed,
@@ -27,7 +27,7 @@ pub(crate) async fn status(
     State(repos): State<Arc<AdminRepositories>>,
     Path(id): Path<String>,
 ) -> AdminResult<Json<ReportStatus>> {
-    require_console(&shell)?;
+    shell.user.require_console()?;
     let row = load_report(&repos, &id).await?;
     Ok(Json(ReportStatus {
         status: row.status.clone(),

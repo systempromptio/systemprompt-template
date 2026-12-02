@@ -12,7 +12,7 @@ use std::process::Command;
 
 use systemprompt_ui_views::components::theme::rune::{App, Titlebar};
 
-use super::desktop_entry::{self, DesktopEntry, HandlerDecision, XDG_MIME};
+use super::desktop_entry::{self, DesktopEntry, EntryError, HandlerDecision, XDG_MIME};
 use super::{Identity, icon};
 
 pub(super) const fn icon_resource() {}
@@ -58,28 +58,37 @@ pub(super) fn log_dir(identity: &Identity) -> Option<PathBuf> {
     xdg("XDG_STATE_HOME", ".local/state").map(|d| d.join(identity.app_id()).join("logs"))
 }
 
-fn register(identity: &Identity) -> Result<(), String> {
-    let exe = std::env::current_exe().map_err(|e| e.to_string())?;
+#[derive(Debug, thiserror::Error)]
+enum RegisterError {
+    #[error(transparent)]
+    Io(#[from] std::io::Error),
+    #[error(transparent)]
+    Entry(#[from] EntryError),
+    #[error("the executable path is not UTF-8")]
+    NotUtf8,
+    #[error("no XDG data directory")]
+    NoDataDir,
+}
+
+fn register(identity: &Identity) -> Result<(), RegisterError> {
+    let exe = std::env::current_exe()?;
     let exe = desktop_entry::choose_executable(
         &exe,
         std::env::var_os("APPIMAGE").as_deref(),
         std::env::var_os("APPDIR").as_deref(),
-    )
-    .map_err(|e| e.to_string())?;
-    let exe = exe.to_str().ok_or("the executable path is not UTF-8")?;
+    )?;
+    let exe = exe.to_str().ok_or(RegisterError::NotUtf8)?;
     let entry = DesktopEntry::of(identity, exe);
-    entry.validate().map_err(|e| e.to_string())?;
-    let data = xdg("XDG_DATA_HOME", ".local/share").ok_or("no XDG data directory")?;
+    entry.validate()?;
+    let data = xdg("XDG_DATA_HOME", ".local/share").ok_or(RegisterError::NoDataDir)?;
     let dirs = desktop_entry::system_data_dirs(std::env::var_os("XDG_DATA_DIRS").as_deref());
     if let Some(system) = entry.system_entry(&data, &dirs, std::path::Path::exists) {
         tracing::info!(entry = %system.display(), "a system package provides the desktop entry");
         claim_scheme(&entry);
         return Ok(());
     }
-    desktop_entry::write_if_changed(&entry.icon_path(&data), icon::PNG)
-        .map_err(|e| e.to_string())?;
-    desktop_entry::write_if_changed(&entry.entry_path(&data), entry.render().as_bytes())
-        .map_err(|e| e.to_string())?;
+    desktop_entry::write_if_changed(&entry.icon_path(&data), icon::PNG)?;
+    desktop_entry::write_if_changed(&entry.entry_path(&data), entry.render().as_bytes())?;
     claim_scheme(&entry);
     Ok(())
 }

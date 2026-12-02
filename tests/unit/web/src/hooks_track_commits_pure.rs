@@ -10,7 +10,7 @@
 //! line — and the shapes it must survive (missing stats, chained commands,
 //! bare-string responses).
 
-use systemprompt_web_admin::test_support::{
+use systemprompt_web_admin::handlers::hooks_track::commits::{
     is_commit_command, parse_commit_stdout, response_stdout,
 };
 

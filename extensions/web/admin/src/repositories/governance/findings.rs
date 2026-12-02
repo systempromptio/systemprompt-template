@@ -1,19 +1,19 @@
-//! The paged safety-finding log from `ai_safety_findings`.
+//! The paged safety-finding log from core's safety-finding ledger.
 //!
 //! The second enforcement plane. Unlike the governance chain these findings run
 //! in both directions, so `phase` is the direction — a request-phase finding
 //! read what the caller sent, a response-phase one read what the model said.
 //!
-//! The table carries no identity of its own, so every query joins `ai_requests`
-//! for the caller. That join is also what makes the rows scopeable: a project
-//! manager's scope is a user-id list, and the finding inherits it from the
-//! request it hangs off.
+//! A finding carries no identity of its own; core's reads join the request
+//! it hangs off for the caller, which is also what makes the rows scopeable.
 
 use chrono::{DateTime, Utc};
 use systemprompt::identifiers::{SessionId, UserId};
 
-use crate::repositories::GovernanceRepository;
+use systemprompt::ai::repository::{SafetyFindingFilter, SafetyFindingRow};
+
 use crate::repositories::scope::SubjectScope;
+use crate::repositories::{GovernanceRepository, RepoError};
 use crate::util::time_range::TimeRange;
 
 /// One scanner finding, as the safety tab renders it.
@@ -53,6 +53,41 @@ pub struct FindingFilter {
     pub search: Option<String>,
 }
 
+fn core_filter(
+    range: TimeRange,
+    scope: &SubjectScope,
+    filter: &FindingFilter,
+) -> SafetyFindingFilter {
+    SafetyFindingFilter {
+        since: range.from,
+        until: range.to,
+        user_ids: scope.user_ids(),
+        category: filter.category.clone(),
+        blocked: filter.blocked,
+        search: filter.search.clone(),
+    }
+}
+
+impl From<SafetyFindingRow> for SafetyFindingLogRow {
+    fn from(f: SafetyFindingRow) -> Self {
+        Self {
+            id: f.id.to_string(),
+            created_at: f.created_at,
+            category: f.category,
+            scanner: f.scanner,
+            severity: f.severity,
+            phase: f.phase,
+            blocked: f.blocked,
+            excerpt: f.excerpt,
+            ai_request_id: f.ai_request_id.to_string(),
+            user_id: f.user_id,
+            model: f.model,
+            trace_id: f.trace_id.map(|t| t.to_string()),
+            session_id: f.session_id,
+        }
+    }
+}
+
 impl GovernanceRepository {
     pub async fn list_safety_findings_paged(
         &self,
@@ -60,64 +95,18 @@ impl GovernanceRepository {
         scope: &SubjectScope,
         filter: &FindingFilter,
         slice: super::PageSlice,
-    ) -> Result<(Vec<SafetyFindingLogRow>, i64), sqlx::Error> {
-        let rows = sqlx::query_as!(
-            SafetyFindingLogRow,
-            r#"SELECT f.id, f.created_at, f.category, f.scanner, f.severity, f.phase,
-                  f.blocked, f.excerpt, f.ai_request_id,
-                  r.user_id AS "user_id: UserId", r.model, r.trace_id,
-                  r.session_id AS "session_id: SessionId"
-           FROM ai_safety_findings f
-           LEFT JOIN ai_requests r ON r.id = f.ai_request_id
-           WHERE f.created_at >= $1 AND f.created_at < $2
-             AND ($3::TEXT[] IS NULL OR r.user_id = ANY($3))
-             AND ($4::TEXT IS NULL OR f.category = $4)
-             AND ($5::BOOLEAN IS NULL OR f.blocked = $5)
-             AND ($6::TEXT IS NULL
-                  OR f.category ILIKE '%' || $6 || '%'
-                  OR f.scanner ILIKE '%' || $6 || '%'
-                  OR f.excerpt ILIKE '%' || $6 || '%'
-                  OR r.user_id ILIKE '%' || $6 || '%'
-                  OR r.model ILIKE '%' || $6 || '%')
-           ORDER BY f.created_at DESC, f.id
-           LIMIT $7 OFFSET $8"#,
-            range.from,
-            range.to,
-            scope.as_sql(),
-            filter.category.as_deref(),
-            filter.blocked,
-            filter.search.as_deref(),
-            slice.limit,
-            slice.offset,
-        )
-        .fetch_all(&self.pool)
-        .await?;
-
-        let total = sqlx::query_scalar!(
-            r#"SELECT COUNT(*)::BIGINT AS "n!"
-           FROM ai_safety_findings f
-           LEFT JOIN ai_requests r ON r.id = f.ai_request_id
-           WHERE f.created_at >= $1 AND f.created_at < $2
-             AND ($3::TEXT[] IS NULL OR r.user_id = ANY($3))
-             AND ($4::TEXT IS NULL OR f.category = $4)
-             AND ($5::BOOLEAN IS NULL OR f.blocked = $5)
-             AND ($6::TEXT IS NULL
-                  OR f.category ILIKE '%' || $6 || '%'
-                  OR f.scanner ILIKE '%' || $6 || '%'
-                  OR f.excerpt ILIKE '%' || $6 || '%'
-                  OR r.user_id ILIKE '%' || $6 || '%'
-                  OR r.model ILIKE '%' || $6 || '%')"#,
-            range.from,
-            range.to,
-            scope.as_sql(),
-            filter.category.as_deref(),
-            filter.blocked,
-            filter.search.as_deref(),
-        )
-        .fetch_one(&self.pool)
-        .await?;
-
-        Ok((rows, total))
+    ) -> Result<(Vec<SafetyFindingLogRow>, i64), RepoError> {
+        let filter = core_filter(range, scope, filter);
+        let rows = self
+            .core
+            .safety
+            .list_filtered(&filter, slice.limit, slice.offset)
+            .await?;
+        let total = self.core.safety.summarize(&filter).await?.findings;
+        Ok((
+            rows.into_iter().map(SafetyFindingLogRow::from).collect(),
+            total,
+        ))
     }
 
     // Why: `findings` and `blocked` are deliberately separate measures. Under warn
@@ -128,26 +117,20 @@ impl GovernanceRepository {
         &self,
         range: TimeRange,
         scope: &SubjectScope,
-    ) -> Result<SafetyStats, sqlx::Error> {
-        sqlx::query_as!(
-        SafetyStats,
-        r#"SELECT
-             COUNT(*)::BIGINT AS "findings!",
-             COUNT(*) FILTER (WHERE f.blocked)::BIGINT AS "blocked!",
-             COUNT(*) FILTER (WHERE NOT f.blocked)::BIGINT AS "audited!",
-             COUNT(DISTINCT f.category)::BIGINT AS "categories!",
-             COUNT(*) FILTER (WHERE f.phase IN ('request', 'request_history'))::BIGINT AS "inbound!",
-             COUNT(*) FILTER (WHERE f.phase = 'response')::BIGINT AS "outbound!"
-           FROM ai_safety_findings f
-           LEFT JOIN ai_requests r ON r.id = f.ai_request_id
-           WHERE f.created_at >= $1 AND f.created_at < $2
-             AND ($3::TEXT[] IS NULL OR r.user_id = ANY($3))"#,
-        range.from,
-        range.to,
-        scope.as_sql(),
-    )
-    .fetch_one(&self.pool)
-    .await
+    ) -> Result<SafetyStats, RepoError> {
+        let s = self
+            .core
+            .safety
+            .summarize(&core_filter(range, scope, &FindingFilter::default()))
+            .await?;
+        Ok(SafetyStats {
+            findings: s.findings,
+            blocked: s.blocked,
+            audited: s.audited,
+            categories: s.categories,
+            inbound: s.inbound,
+            outbound: s.outbound,
+        })
     }
 
     // Why: the select is built from what the window actually holds, not from a
@@ -156,20 +139,11 @@ impl GovernanceRepository {
         &self,
         range: TimeRange,
         scope: &SubjectScope,
-    ) -> Result<Vec<String>, sqlx::Error> {
-        sqlx::query_scalar!(
-            r#"SELECT f.category AS "category!"
-           FROM ai_safety_findings f
-           LEFT JOIN ai_requests r ON r.id = f.ai_request_id
-           WHERE f.created_at >= $1 AND f.created_at < $2
-             AND ($3::TEXT[] IS NULL OR r.user_id = ANY($3))
-           GROUP BY f.category
-           ORDER BY COUNT(*) DESC, f.category"#,
-            range.from,
-            range.to,
-            scope.as_sql(),
-        )
-        .fetch_all(&self.pool)
-        .await
+    ) -> Result<Vec<String>, RepoError> {
+        Ok(self
+            .core
+            .safety
+            .list_categories(&core_filter(range, scope, &FindingFilter::default()))
+            .await?)
     }
 }

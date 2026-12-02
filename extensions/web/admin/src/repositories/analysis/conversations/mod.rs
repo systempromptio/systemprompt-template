@@ -219,11 +219,7 @@ impl AnalysisRepository {
         page: ConversationAnalysisPage,
     ) -> Result<ConversationAnalysisResult, sqlx::Error> {
         let started = std::time::Instant::now();
-        let mut connection = crate::repositories::DashboardRepository {
-            pool: self.pool.clone(),
-        }
-        .begin()
-        .await?;
+        let mut connection = crate::repositories::dashboard_read::begin(&self.pool).await?;
         let pattern = filter.free_text_pattern();
         let result = sqlx::query_file!(
             "src/repositories/analysis/conversations/page.sql",

@@ -28,12 +28,10 @@ use super::work::{
 use super::{Dispatch, FrameIntent, FrameOffers, LayoutPrefs, SizeClass};
 use crate::composer::INPUT_KEY;
 
+systemprompt_ui_components::opaque_debug!(FrameParts);
+
 /// The frame's parts, each already drawn by its own view; `safe_area` is
 /// the host's `Cx::safe_area()` with the keyboard inset added to the bottom.
-#[expect(
-    missing_debug_implementations,
-    reason = "Rune elements and callbacks have no Debug"
-)]
 pub struct FrameParts {
     pub titlebar: El,
     pub sidebar: El,
@@ -100,10 +98,14 @@ pub struct FrameEvents<S> {
     pub columns: ColumnAccess<S>,
 }
 
-#[expect(
-    clippy::needless_pass_by_value,
-    reason = "a callback signature takes it by value"
-)]
+impl<S> Clone for FrameEvents<S> {
+    fn clone(&self) -> Self {
+        *self
+    }
+}
+
+impl<S> Copy for FrameEvents<S> {}
+
 pub fn frame<K, S: 'static>(
     t: &Tokens,
     model: &FrameModel<K>,

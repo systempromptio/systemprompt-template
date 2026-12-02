@@ -60,10 +60,8 @@ impl Held {
     }
 }
 
-#[expect(
-    missing_debug_implementations,
-    reason = "Rune elements and callbacks have no Debug"
-)]
+systemprompt_ui_views::components::opaque_debug!(DevicePublishing);
+
 pub struct DevicePublishing {
     parts: DeviceSessionsParts,
     config: (Paths, Layout),
@@ -154,7 +152,7 @@ impl DevicePublishing {
 
     #[expect(
         clippy::significant_drop_tightening,
-        reason = "the guard covers the whole update on purpose"
+        reason = "the lock serialises attaches across their awaits, so one session is never attached twice"
     )]
     async fn attach(
         &self,

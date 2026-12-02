@@ -57,7 +57,9 @@ pub fn key_name(key: &str, platform: Platform) -> String {
         "down" => "\u{2193}",
         "left" => "\u{2190}",
         "right" => "\u{2192}",
-        "enter" | "return" if mac => "\u{21A9}",
+        // Why: San Francisco has no U+21A9, so the glyph would draw in a
+        // fallback face (Apple Symbols); the key's own label is a word.
+        "enter" | "return" if mac => "Return",
         "enter" | "return" => "Enter",
         "backspace" if mac => "\u{232B}",
         "backspace" => "Backspace",

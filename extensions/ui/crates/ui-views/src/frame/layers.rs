@@ -50,13 +50,11 @@ impl LayerTab {
     }
 }
 
+systemprompt_ui_components::opaque_debug!(HeaderLayers);
+
 /// A zone's layer: `lead` controls, then the tabs, then `trail` controls,
 /// in reading order. The lead and trail controls are built by their owner
 /// with their own presses; the header only places them.
-#[expect(
-    missing_debug_implementations,
-    reason = "Rune elements and callbacks have no Debug"
-)]
 #[derive(Default)]
 pub struct HeaderLayers {
     pub tabs: Vec<LayerTab>,

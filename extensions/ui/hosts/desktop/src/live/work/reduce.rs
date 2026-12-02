@@ -249,7 +249,7 @@ pub fn work_event(app: &mut LiveApp, event: WorkEvent) {
                 drafted.draft.set_submitting(false);
             }
             if let Err(cause) = result {
-                app.toast_failure(strings::FORM_FAILED, cause, None);
+                app.toast_failure(strings::FORM_FAILED, cause.to_string(), None);
             }
         },
     }

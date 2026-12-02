@@ -1,66 +1,90 @@
-//! Top-actor / top-policy / grouped-incident rankings over a sliding window,
-//! joined to `users` for display names where available.
+//! Top-actor and top-policy rankings over a sliding window, with display
+//! names from core's user store.
 //!
 //! Ungated for the same reason as [`super::hook_events`]: the governance page's
 //! hooks tab renders both rankings, so they are live code in this fork.
+
+use chrono::{Duration, Utc};
+use systemprompt::governance::authz::{DecisionDimension, DecisionFilter, DecisionTag};
 use systemprompt::identifiers::UserId;
 
-
-use crate::repositories::GovernanceRepository;
+use super::ALL_GROUPS;
+use crate::repositories::{GovernanceRepository, RepoError, display_name};
 use crate::types::{TopActor, TopPolicy};
+
+fn since(window_seconds: i64) -> DecisionFilter {
+    DecisionFilter {
+        since: Some(Utc::now() - Duration::seconds(window_seconds)),
+        ..DecisionFilter::default()
+    }
+}
 
 impl GovernanceRepository {
     pub async fn list_top_actors(
         &self,
         window_seconds: i64,
         limit: i64,
-    ) -> Result<Vec<TopActor>, sqlx::Error> {
-        sqlx::query_as!(
-            TopActor,
-            r#"SELECT
-            g.user_id::TEXT AS "user_id!: UserId",
-            COALESCE(u.display_name, u.full_name, u.name, u.email, g.user_id) AS "display_name!",
-            u.email::TEXT AS email,
-            COUNT(*) FILTER (WHERE g.decision = 'deny')::bigint AS "deny_count!",
-            COUNT(*) FILTER (
-                WHERE g.decision = 'deny' AND g.policy = 'secret_scan'
-            )::bigint AS "secret_count!",
-            COUNT(*)::bigint AS "total!"
-        FROM governance_decisions g
-        LEFT JOIN users u ON u.id = g.user_id
-        WHERE g.created_at > now() - make_interval(secs => $1::double precision)
-        GROUP BY g.user_id, u.display_name, u.full_name, u.name, u.email
-        ORDER BY 4 DESC, 6 DESC
-        LIMIT $2"#,
-            window_seconds as f64,
-            limit,
-        )
-        .fetch_all(&self.pool)
-        .await
+    ) -> Result<Vec<TopActor>, RepoError> {
+        let mut actors = self
+            .core
+            .decisions
+            .aggregate(
+                &since(window_seconds),
+                Some(DecisionDimension::User),
+                None,
+                ALL_GROUPS,
+            )
+            .await?;
+        actors.sort_by(|a, b| b.denied.cmp(&a.denied).then(b.total.cmp(&a.total)));
+        actors.truncate(usize::try_from(limit).unwrap_or(0));
+        let ids: Vec<UserId> = actors.iter().map(|a| UserId::new(&a.key)).collect();
+        let users = self.core.users_by_id(&ids).await?;
+        Ok(actors
+            .into_iter()
+            .map(|a| {
+                let user_id = UserId::new(&a.key);
+                let user = users.get(&user_id);
+                TopActor {
+                    display_name: user.map_or_else(|| a.key.clone(), display_name),
+                    email: user.map(|u| u.email.clone()),
+                    user_id,
+                    deny_count: a.denied,
+                    secret_count: a.secret_denied,
+                    total: a.total,
+                }
+            })
+            .collect())
     }
 
     pub async fn list_top_policies(
         &self,
         window_seconds: i64,
         limit: i64,
-    ) -> Result<Vec<TopPolicy>, sqlx::Error> {
-        sqlx::query_as!(
-            TopPolicy,
-            r#"SELECT
-            policy,
-            tool_name,
-            COUNT(*)::bigint AS "hits!",
-            COUNT(DISTINCT user_id)::bigint AS "distinct_actors!"
-        FROM governance_decisions
-        WHERE decision = 'deny'
-          AND created_at > now() - make_interval(secs => $1::double precision)
-        GROUP BY policy, tool_name
-        ORDER BY 3 DESC
-        LIMIT $2"#,
-            window_seconds as f64,
-            limit,
-        )
-        .fetch_all(&self.pool)
-        .await
+    ) -> Result<Vec<TopPolicy>, RepoError> {
+        let filter = DecisionFilter {
+            decisions: Some(vec![DecisionTag::Deny]),
+            ..since(window_seconds)
+        };
+        let mut policies = self
+            .core
+            .decisions
+            .aggregate(
+                &filter,
+                Some(DecisionDimension::Policy),
+                Some(DecisionDimension::Tool),
+                ALL_GROUPS,
+            )
+            .await?;
+        policies.sort_by_key(|r| std::cmp::Reverse(r.total));
+        policies.truncate(usize::try_from(limit).unwrap_or(0));
+        Ok(policies
+            .into_iter()
+            .map(|p| TopPolicy {
+                policy: p.key,
+                tool_name: p.sub_key,
+                hits: p.total,
+                distinct_actors: p.distinct_users,
+            })
+            .collect())
     }
 }

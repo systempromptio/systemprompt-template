@@ -1,0 +1,70 @@
+{
+  "story": "drag-list/held",
+  "purpose": "An item held: a line shows where it will land.",
+  "nodes": [
+    {
+      "key": "steps",
+      "role": "list",
+      "label": "Steps",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    },
+    {
+      "key": "steps-item-step-0",
+      "role": "list-item",
+      "label": "Draft"
+    },
+    {
+      "key": "steps-move-0",
+      "role": "button",
+      "label": "Move Draft"
+    },
+    {
+      "key": "steps-item-step-1",
+      "role": "list-item",
+      "label": "Review"
+    },
+    {
+      "key": "steps-move-1",
+      "role": "button",
+      "label": "Move Review"
+    },
+    {
+      "key": "steps-item-step-2",
+      "role": "list-item",
+      "label": "Approve"
+    },
+    {
+      "key": "steps-move-2",
+      "role": "button",
+      "label": "Move Approve"
+    },
+    {
+      "key": "steps-item-step-3",
+      "role": "list-item",
+      "label": "Publish"
+    },
+    {
+      "key": "steps-move-3",
+      "role": "button",
+      "label": "Move Publish"
+    }
+  ],
+  "focus": [
+    "steps-item-step-0",
+    "steps-move-0",
+    "steps-item-step-1",
+    "steps-move-1",
+    "steps-item-step-2",
+    "steps-move-2",
+    "steps-item-step-3",
+    "steps-move-3"
+  ]
+}

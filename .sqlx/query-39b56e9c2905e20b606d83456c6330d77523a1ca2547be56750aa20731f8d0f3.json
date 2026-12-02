@@ -1,0 +1,51 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT u.id AS \"user_id!\",\n                  COALESCE((SELECT array_agg(DISTINCT ug.group_id) FROM user_groups ug\n                             WHERE ug.user_id = u.id), ARRAY[]::TEXT[]) AS \"group_ids!: Vec<String>\",\n                  COALESCE((SELECT array_agg(DISTINCT pm.project_id) FROM project_members pm\n                             WHERE pm.user_id = u.id), ARRAY[]::TEXT[]) AS \"project_ids!: Vec<String>\",\n                  EXISTS (SELECT 1 FROM group_members gm WHERE gm.user_id = u.id) AS \"grouped!\",\n                  (SELECT MAX(ua.created_at) FROM user_activity ua WHERE ua.user_id = u.id) AS last_console\n             FROM UNNEST($1::TEXT[]) AS u(id)",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "user_id!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "group_ids!: Vec<String>",
+        "type_info": "TextArray",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "project_ids!: Vec<String>",
+        "type_info": "TextArray",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 3,
+        "name": "grouped!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 4,
+        "name": "last_console",
+        "type_info": "Timestamptz",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "TextArray"
+      ]
+    },
+    "nullable": [
+      null,
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "39b56e9c2905e20b606d83456c6330d77523a1ca2547be56750aa20731f8d0f3"
+}

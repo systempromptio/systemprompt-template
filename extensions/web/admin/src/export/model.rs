@@ -4,7 +4,9 @@
 //! loader that produces rows for a window, a filter and a viewer. Every
 //! serialiser, the preview count and the export dialog are written once
 //! against this model, so a page gains export by declaring its columns and
-//! pointing at the repository function it already calls.
+//! pointing at the repository function it already calls. `DataSet` carries
+//! `#[async_trait]` because the registry holds datasets as `&dyn DataSet`,
+//! and a native async trait method is not dyn-compatible.
 //!
 //! Cells are typed rather than pre-formatted strings: a cost is a microdollar
 //! ledger integer, a timestamp is a `DateTime`, and each format decides how
@@ -257,8 +259,6 @@ impl<'a> ExportContext<'a> {
     }
 }
 
-// Why: `async_trait` because the registry holds datasets as `&dyn DataSet`;
-// a native async trait method is not object-safe.
 #[async_trait]
 pub(crate) trait DataSet: Send + Sync {
     fn id(&self) -> &'static str;

@@ -1,0 +1,44 @@
+{
+  "story": "sheet-dialog/compact",
+  "purpose": "At Compact a full sheet with its buttons pinned at the foot.",
+  "nodes": [
+    {
+      "key": "rename-dialog",
+      "role": "dialog",
+      "label": "Rename document",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    },
+    {
+      "key": "close",
+      "role": "button",
+      "label": "Close"
+    },
+    {
+      "key": "scroll",
+      "role": "scroll-view"
+    },
+    {
+      "key": "rename-cancel",
+      "role": "button",
+      "label": "Cancel"
+    },
+    {
+      "key": "rename-save",
+      "role": "button",
+      "label": "Save"
+    }
+  ],
+  "focus": [
+    "rename-cancel",
+    "rename-save",
+    "close"
+  ]
+}

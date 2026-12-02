@@ -208,11 +208,7 @@ impl AnalysisRepository {
         filter: &ToolActivityFilter,
         page: ToolActivityPage,
     ) -> Result<ToolActivityResult, sqlx::Error> {
-        let mut connection = crate::repositories::DashboardRepository {
-            pool: self.pool.clone(),
-        }
-        .begin()
-        .await?;
+        let mut connection = crate::repositories::dashboard_read::begin(&self.pool).await?;
         let pattern = filter.free_text_pattern();
         let result = sqlx::query_file!(
             "src/repositories/analysis/tools/page.sql",

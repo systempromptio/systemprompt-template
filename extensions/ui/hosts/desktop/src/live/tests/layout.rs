@@ -11,7 +11,7 @@ use super::super::effect::Listed;
 use super::super::layout::{SavedWidth, set_pref};
 use super::super::{Effect, Event, LiveApp, Start};
 use super::sessions::row;
-use super::{account, signed_in};
+use super::{account, failed, signed_in};
 
 fn on_a_session() -> LiveApp {
     let mut app = signed_in();
@@ -51,7 +51,7 @@ fn the_same_choice_writes_nothing_and_a_failed_write_is_put_back() {
     assert!(app.take_effects().is_empty());
     set_pref(&mut app, Pref::Timeline(TimelineWidth::Focused));
     app.take_effects();
-    app.on(Event::PrefsSaved(Err("the disk is full".to_owned())));
+    app.on(Event::PrefsSaved(Err(failed("the disk is full"))));
     assert_eq!(app.layout().timeline, TimelineWidth::Comfortable);
     assert!(matches!(
         app.settings.saves.get("timeline"),

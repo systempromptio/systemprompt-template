@@ -11,14 +11,14 @@ use systemprompt_ui_desktop::live::{Event, LiveApp, work};
 use systemprompt_ui_views::frame::work::DestinationView;
 
 use super::states::decode;
-use super::{Observed, settled, signed_in};
+use super::{Observed, SceneError, settled, signed_in};
 
 const WHEN: &str = "2026-01-01T00:00:00Z";
 const RECIPIENT: &str = "8b1d6f0e-2c4a-4f7e-9a51-3d2e6c7b9f10";
 const ACTOR: &str = "2f6e8d4a-91b3-4c5e-8f07-6a1d3b9e2c45";
 
 // Why: one notice of the feed, numbered so each id is distinct.
-pub(super) fn notice(n: u32, read: bool) -> Result<Notification, String> {
+pub(super) fn notice(n: u32, read: bool) -> Result<Notification, SceneError> {
     let read_at = read.then_some(WHEN);
     decode(json!({
         "id": format!("00000000-0000-4000-8000-{n:012x}"),
@@ -65,24 +65,24 @@ pub(super) fn inbox_of(notices: Vec<Notification>) -> Inbox {
     Inbox::from_page(page, at)
 }
 
-fn inbox_with(o: &Observed, notices: Vec<Notification>) -> Result<LiveApp, String> {
+fn inbox_with(o: &Observed, notices: Vec<Notification>) -> Result<LiveApp, SceneError> {
     let mut app = signed_in(o)?;
     work::open_destination(&mut app, DestinationView::Inbox);
     if !notifications::is_open(&app) {
-        return Err(format!("the instance does not admit {}", notifications::ID));
+        return Err(SceneError::NotAdmitted(notifications::ID));
     }
     app.on(Event::Notifications(NoticeEvent::Inbox(inbox_of(notices))));
     Ok(settled(app))
 }
 
-pub(super) fn inbox_unread(o: &Observed) -> Result<LiveApp, String> {
+pub(super) fn inbox_unread(o: &Observed) -> Result<LiveApp, SceneError> {
     inbox_with(o, vec![notice(1, false)?, notice(2, false)?])
 }
 
-pub(super) fn inbox_read(o: &Observed) -> Result<LiveApp, String> {
+pub(super) fn inbox_read(o: &Observed) -> Result<LiveApp, SceneError> {
     inbox_with(o, vec![notice(1, true)?, notice(2, true)?])
 }
 
-pub(super) fn inbox_empty(o: &Observed) -> Result<LiveApp, String> {
+pub(super) fn inbox_empty(o: &Observed) -> Result<LiveApp, SceneError> {
     inbox_with(o, Vec::new())
 }

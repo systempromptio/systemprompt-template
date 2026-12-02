@@ -22,14 +22,14 @@ impl GroupsRepository {
     pub async fn list_group_members(
         &self,
         group_id: &GroupId,
-    ) -> Result<Vec<GroupMemberRow>, sqlx::Error> {
-        sqlx::query_as!(
+    ) -> Result<Vec<GroupMemberRow>, crate::repositories::RepoError> {
+        let mut rows = sqlx::query_as!(
             GroupMemberRow,
             r#"
         SELECT
             ug.user_id AS "user_id!: UserId",
-            u.display_name AS "display_name?",
-            u.email AS "email?",
+            NULL::TEXT AS "display_name?",
+            NULL::TEXT AS "email?",
             COALESCE(
                 (SELECT ARRAY_AGG(DISTINCT gm.source) FROM group_members gm
                  WHERE gm.group_id = ug.group_id AND gm.user_id = ug.user_id
@@ -49,14 +49,23 @@ impl GroupsRepository {
               WHERE gm.group_id = ug.group_id AND gm.user_id = ug.user_id
                 AND gm.source = 'manual' AND gm.revoked_at IS NULL) AS "valid_until?"
         FROM user_groups ug
-        JOIN users u ON u.id = ug.user_id
         WHERE ug.group_id = $1
-        ORDER BY u.display_name NULLS LAST, ug.user_id
         "#,
             group_id.as_str()
         )
         .fetch_all(&self.pool)
-        .await
+        .await?;
+        crate::repositories::attach_member_identity(
+            &self.core,
+            &mut rows,
+            |r| &r.user_id,
+            |r, u| {
+                r.display_name.clone_from(&u.display_name);
+                r.email = Some(u.email.clone());
+            },
+        )
+        .await?;
+        Ok(rows)
     }
 
     // Why: reads the `user_groups` view, not the table, so a user with no rows
@@ -185,7 +194,7 @@ impl GroupsRepository {
         &self,
         user_id: &UserId,
         ad_groups: &[String],
-    ) -> Result<(), sqlx::Error> {
+    ) -> Result<(), crate::repositories::RepoError> {
         let mut tx = self.pool.begin().await?;
         sqlx::query!(
             "DELETE FROM group_members WHERE user_id = $1 AND source = 'adfs'",
@@ -205,6 +214,7 @@ impl GroupsRepository {
         tx.commit().await?;
         crate::repositories::ScopeRepository {
             pool: self.pool.clone(),
+            core: std::sync::Arc::clone(&self.core),
         }
         .recompute_scope_defaults_for_user(user_id)
         .await?;

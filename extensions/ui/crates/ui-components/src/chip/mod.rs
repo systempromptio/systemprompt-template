@@ -83,11 +83,9 @@ impl ChipSize {
 
 type Attach = Box<dyn FnOnce(El) -> El>;
 
+crate::opaque_debug!(Chip);
+
 /// A chip. Built static unless it has a press handler.
-#[expect(
-    missing_debug_implementations,
-    reason = "Rune elements and callbacks have no Debug"
-)]
 pub struct Chip {
     key: String,
     label: String,

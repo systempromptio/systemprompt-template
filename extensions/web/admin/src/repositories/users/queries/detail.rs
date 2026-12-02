@@ -1,62 +1,54 @@
 //! Everything the single-user detail page renders.
 
 use systemprompt::identifiers::{Email, SessionId, UserId};
+use systemprompt::users::UserStatus;
 
-use crate::repositories::UsersRepository;
+use crate::repositories::{RepoError, UsersRepository, display_name};
 use crate::types::{EventTypeCount, ToolUsageCount, UserSession, UserSummary};
 
 impl UsersRepository {
     pub async fn find_user_detail(
         &self,
         user_id: &UserId,
-    ) -> Result<Option<crate::types::UserDetail>, sqlx::Error> {
-        let row = sqlx::query_as!(
-        UserSummary,
-        r#"SELECT
-            u.id AS "user_id!: UserId",
-            COALESCE(u.display_name, u.full_name, u.name) AS display_name,
-            u.email as "email?: Email",
-            u.roles as "roles!: Vec<String>",
-            (u.status = 'active') AS "is_active!",
-            -- Same rule as the listing query: never active is NULL, not the
-            -- join date. GREATEST ignores NULLs and returns NULL only when
-            -- every input is NULL.
-            GREATEST(MAX(a.created_at), pe.last_pe) AS "last_active?",
-            COALESCE(COUNT(DISTINCT a.id), 0)::BIGINT AS "total_events!",
-            (SELECT a2.entity_name FROM user_activity a2
-             WHERE a2.user_id = u.id AND a2.entity_name IS NOT NULL
-             ORDER BY a2.created_at DESC LIMIT 1) AS last_tool,
-            0::BIGINT AS "custom_skills_count!",
-            NULL::TEXT AS preferred_client,
-            COALESCE(pe.prompt_count, 0)::BIGINT AS "prompts!",
-            COALESCE(pe.session_count, 0)::BIGINT AS "sessions!",
-            COALESCE(bytes.total_bytes, 0)::BIGINT AS "bytes!",
-            COALESCE(COUNT(DISTINCT a.id) FILTER (WHERE a.category = 'login'), 0)::BIGINT AS "logins!"
-        FROM users u
-        LEFT JOIN user_activity a ON a.user_id = u.id
-        LEFT JOIN (
-            SELECT user_id,
-                   COUNT(*) FILTER (WHERE event_type LIKE '%UserPromptSubmit%')::BIGINT AS prompt_count,
-                   COUNT(DISTINCT session_id)::BIGINT AS session_count,
-                   MAX(created_at) AS last_pe
-            FROM plugin_usage_events GROUP BY user_id
-        ) pe ON pe.user_id = u.id
-        LEFT JOIN (
-            SELECT user_id,
-                   (COALESCE(SUM(content_input_bytes), 0) + COALESCE(SUM(content_output_bytes), 0))::BIGINT AS total_bytes
-            FROM plugin_usage_daily GROUP BY user_id
-        ) bytes ON bytes.user_id = u.id
-        WHERE u.id = $1
-        GROUP BY u.id, u.created_at, u.name, u.display_name, u.full_name, u.email,
-                 u.roles, u.status, pe.prompt_count, pe.session_count,
-                 bytes.total_bytes, pe.last_pe"#,
-        user_id.as_str(),
-    )
-    .fetch_optional(&self.pool)
-    .await?;
-
-        let Some(summary) = row else {
+    ) -> Result<Option<crate::types::UserDetail>, RepoError> {
+        let Some(user) = self.core.users.find_by_id(user_id).await? else {
             return Ok(None);
+        };
+        let activity = sqlx::query!(
+            r#"SELECT
+                (SELECT MAX(created_at) FROM user_activity WHERE user_id = $1) AS last_ua,
+                (SELECT COUNT(*) FROM user_activity WHERE user_id = $1)::BIGINT AS "total_events!",
+                (SELECT COUNT(*) FROM user_activity WHERE user_id = $1 AND category = 'login')::BIGINT
+                    AS "logins!",
+                (SELECT entity_name FROM user_activity
+                  WHERE user_id = $1 AND entity_name IS NOT NULL
+                  ORDER BY created_at DESC LIMIT 1) AS last_tool,
+                (SELECT COUNT(*) FILTER (WHERE event_type LIKE '%UserPromptSubmit%')
+                   FROM plugin_usage_events WHERE user_id = $1)::BIGINT AS "prompts!",
+                (SELECT COUNT(DISTINCT session_id) FROM plugin_usage_events WHERE user_id = $1)::BIGINT
+                    AS "sessions!",
+                (SELECT MAX(created_at) FROM plugin_usage_events WHERE user_id = $1) AS last_pe,
+                (SELECT COALESCE(SUM(content_input_bytes), 0) + COALESCE(SUM(content_output_bytes), 0)
+                   FROM plugin_usage_daily WHERE user_id = $1)::BIGINT AS "bytes!""#,
+            user_id.as_str(),
+        )
+        .fetch_one(&self.pool)
+        .await?;
+        let summary = UserSummary {
+            display_name: Some(display_name(&user)),
+            email: Email::try_new(user.email.clone()).ok(),
+            is_active: user.status == UserStatus::Active,
+            last_active: activity.last_ua.max(activity.last_pe),
+            user_id: user.id.clone(),
+            roles: user.roles.clone(),
+            total_events: activity.total_events,
+            last_tool: activity.last_tool,
+            custom_skills_count: 0,
+            preferred_client: None,
+            prompts: activity.prompts,
+            sessions: activity.sessions,
+            bytes: activity.bytes,
+            logins: activity.logins,
         };
         #[cfg(any(feature = "gateway", feature = "mcp"))]
         let summary = {
@@ -66,14 +58,18 @@ impl UsersRepository {
             summary
         };
 
-        self.build_user_detail(user_id, summary).await
+        Ok(Some(
+            self.build_user_detail(user_id, summary, user.created_at)
+                .await,
+        ))
     }
 
     async fn build_user_detail(
         &self,
         user_id: &UserId,
         summary: UserSummary,
-    ) -> Result<Option<crate::types::UserDetail>, sqlx::Error> {
+        created_at: chrono::DateTime<chrono::Utc>,
+    ) -> crate::types::UserDetail {
         let recent_activity = self
             .list_user_recent_activity(user_id)
             .await
@@ -103,21 +99,7 @@ impl UsersRepository {
             Vec::new()
         });
 
-        // Why: Ok(None) rather than a fallback date. The summary above proves the
-        // row existed a moment ago, so its absence here means the account was
-        // deleted mid-request; inventing a join date would render a detail page
-        // for an account that is gone.
-        let Some(created_at) = sqlx::query_scalar!(
-            "SELECT created_at FROM users WHERE id = $1",
-            user_id.as_str()
-        )
-        .fetch_optional(&self.pool)
-        .await?
-        else {
-            return Ok(None);
-        };
-
-        Ok(Some(crate::types::UserDetail {
+        crate::types::UserDetail {
             user_id: summary.user_id,
             display_name: summary.display_name,
             email: summary.email,
@@ -133,7 +115,7 @@ impl UsersRepository {
             sessions,
             event_type_breakdown,
             top_tools,
-        }))
+        }
     }
 
     pub async fn list_user_sessions(

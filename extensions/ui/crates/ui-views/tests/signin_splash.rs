@@ -80,6 +80,7 @@ fn where_effects_run_the_figure_is_the_one_loop_and_holds_still_under_reduced_mo
         material: false,
         translucent: true,
         effects: true,
+        reduced_motion: false,
     });
     let mut rt = run(
         SignInHost::new(BRAND, false, SizeClass::Wide),

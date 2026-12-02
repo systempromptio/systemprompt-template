@@ -13,13 +13,13 @@
 
 use crate::util::time_range::TimeRange;
 
-use super::SiteScope;
-use crate::repositories::AnalyticsRepository;
+use std::collections::HashMap;
 
-// Why: the statuses that mean the request produced no answer. `success` is a
-// completed request under the MCP-side naming, so excluding it here is what
-// stops two thirds of healthy traffic being counted as failures.
-pub const ERROR_STATUSES: [&str; 4] = ["failed", "rejected", "timeout", "error"];
+use systemprompt::ai::repository::AiRequestDimension;
+
+use super::SiteScope;
+use crate::repositories::analytics::ALL_GROUPS;
+use crate::repositories::{AnalyticsRepository, RepoError};
 
 #[derive(Debug, Clone)]
 pub struct ModelStatsRow {
@@ -47,63 +47,74 @@ impl AnalyticsRepository {
         &self,
         range: TimeRange,
         scope: &SiteScope,
-    ) -> Result<Vec<ModelStatsRow>, sqlx::Error> {
-        let rows = sqlx::query!(
-            r#"
-        SELECT
-            COALESCE(r.model, 'unrouted') AS "model!",
-            MIN(r.provider) AS provider,
-            COUNT(*)::BIGINT AS "requests!",
-            COALESCE(SUM(r.input_tokens), 0)::BIGINT AS "input_tokens!",
-            COALESCE(SUM(r.output_tokens), 0)::BIGINT AS "output_tokens!",
-            COALESCE(SUM(COALESCE(r.cache_read_tokens, 0)
-                       + COALESCE(r.cache_creation_tokens, 0)), 0)::BIGINT AS "cache_tokens!",
-            COALESCE(SUM(r.reasoning_tokens), 0)::BIGINT AS "reasoning_tokens!",
-            COALESCE(SUM(r.cost_microdollars), 0)::BIGINT AS "cost!",
-            percentile_cont(0.5) WITHIN GROUP (ORDER BY r.latency_ms) AS p50,
-            percentile_cont(0.95) WITHIN GROUP (ORDER BY r.latency_ms) AS p95,
-            COUNT(*) FILTER (WHERE r.status = ANY($5::TEXT[]))::BIGINT AS "errors!",
-            COUNT(*) FILTER (
-                WHERE r.requested_model IS NOT NULL
-                  AND r.model IS NOT NULL
-                  AND r.requested_model <> r.model
-            )::BIGINT AS "redirected!",
-            bool_and(r.model IS NULL) AS "is_unrouted!"
-        FROM ai_requests r
-        WHERE r.created_at >= $1 AND r.created_at < $2
-          AND r.traffic = 'production'
-          AND ($3::TEXT[] IS NULL OR r.user_id = ANY($3))
-          AND ($4::TEXT IS NULL OR r.user_id = $4)
-        GROUP BY COALESCE(r.model, 'unrouted')
-        ORDER BY COUNT(*) DESC
-        LIMIT 200
-        "#,
-            range.from,
-            range.to,
-            scope.scope.as_sql(),
-            scope.user_id_str(),
-            &ERROR_STATUSES.map(str::to_owned)[..],
-        )
-        .fetch_all(&self.pool)
-        .await?;
-
-        Ok(rows
+    ) -> Result<Vec<ModelStatsRow>, RepoError> {
+        let filter = scope.request_filter(range);
+        let requests = &self.core.requests;
+        let mut providers: HashMap<String, String> = HashMap::new();
+        for g in requests
+            .aggregate(
+                &filter,
+                Some(AiRequestDimension::Model),
+                Some(AiRequestDimension::Provider),
+                ALL_GROUPS,
+            )
+            .await?
             .into_iter()
-            .map(|r| ModelStatsRow {
-                model: r.model,
-                provider: r.provider,
-                requests: r.requests,
-                input_tokens: r.input_tokens,
-                output_tokens: r.output_tokens,
-                cache_tokens: r.cache_tokens,
-                reasoning_tokens: r.reasoning_tokens,
-                cost_microdollars: r.cost,
-                p50_latency_ms: r.p50,
-                p95_latency_ms: r.p95,
-                errors: r.errors,
-                redirected: r.redirected,
-                is_unrouted: r.is_unrouted,
+            .filter(|g| g.sub_key != "unrouted")
+        {
+            let entry = providers.entry(g.key).or_insert_with(|| g.sub_key.clone());
+            if g.sub_key < *entry {
+                *entry = g.sub_key;
+            }
+        }
+        let mut redirected: HashMap<String, i64> = HashMap::new();
+        for g in self.list_redirect_groups(&filter).await? {
+            *redirected.entry(g.0).or_default() += g.2;
+        }
+        let mut rows: Vec<ModelStatsRow> = requests
+            .aggregate(&filter, Some(AiRequestDimension::Model), None, ALL_GROUPS)
+            .await?
+            .into_iter()
+            .map(|g| ModelStatsRow {
+                provider: providers.get(&g.key).cloned(),
+                redirected: redirected.get(&g.key).copied().unwrap_or(0),
+                is_unrouted: g.key == "unrouted",
+                model: g.key,
+                requests: g.requests,
+                input_tokens: g.input_tokens,
+                output_tokens: g.output_tokens,
+                cache_tokens: g.cache_read_tokens + g.cache_creation_tokens,
+                reasoning_tokens: g.reasoning_tokens,
+                cost_microdollars: g.cost_microdollars,
+                p50_latency_ms: g.p50_latency_ms,
+                p95_latency_ms: g.p95_latency_ms,
+                errors: g.errors,
             })
+            .collect();
+        rows.sort_by_key(|r| std::cmp::Reverse(r.requests));
+        rows.truncate(200);
+        Ok(rows)
+    }
+
+    // Why: (served model, requested model, requests) for every request whose
+    // route rewrote the model it asked for.
+    async fn list_redirect_groups(
+        &self,
+        filter: &systemprompt::ai::repository::AiRequestFilter,
+    ) -> Result<Vec<(String, String, i64)>, RepoError> {
+        Ok(self
+            .core
+            .requests
+            .aggregate(
+                filter,
+                Some(AiRequestDimension::Model),
+                Some(AiRequestDimension::RequestedModel),
+                ALL_GROUPS,
+            )
+            .await?
+            .into_iter()
+            .filter(|g| g.key != "unrouted" && g.sub_key != g.key)
+            .map(|g| (g.key, g.sub_key, g.requests))
             .collect())
     }
 
@@ -111,41 +122,22 @@ impl AnalyticsRepository {
         &self,
         range: TimeRange,
         scope: &SiteScope,
-    ) -> Result<Vec<ModelRedirectRow>, sqlx::Error> {
-        let rows = sqlx::query!(
-            r#"
-        SELECT
-            r.requested_model AS "requested_model!",
-            r.model AS "served_model!",
-            COUNT(*)::BIGINT AS "requests!"
-        FROM ai_requests r
-        WHERE r.created_at >= $1 AND r.created_at < $2
-          AND r.traffic = 'production'
-          AND r.requested_model IS NOT NULL
-          AND r.model IS NOT NULL
-          AND r.requested_model <> r.model
-          AND ($3::TEXT[] IS NULL OR r.user_id = ANY($3))
-          AND ($4::TEXT IS NULL OR r.user_id = $4)
-        GROUP BY r.requested_model, r.model
-        ORDER BY COUNT(*) DESC
-        LIMIT 50
-        "#,
-            range.from,
-            range.to,
-            scope.scope.as_sql(),
-            scope.user_id_str(),
-        )
-        .fetch_all(&self.pool)
-        .await?;
-
-        Ok(rows
+    ) -> Result<Vec<ModelRedirectRow>, RepoError> {
+        let mut rows: Vec<ModelRedirectRow> = self
+            .list_redirect_groups(&scope.request_filter(range))
+            .await?
             .into_iter()
-            .map(|r| ModelRedirectRow {
-                requested_model: r.requested_model,
-                served_model: r.served_model,
-                requests: r.requests,
-            })
-            .collect())
+            .map(
+                |(served_model, requested_model, requests)| ModelRedirectRow {
+                    requested_model,
+                    served_model,
+                    requests,
+                },
+            )
+            .collect();
+        rows.sort_by_key(|r| std::cmp::Reverse(r.requests));
+        rows.truncate(50);
+        Ok(rows)
     }
 }
 

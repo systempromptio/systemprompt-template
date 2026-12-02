@@ -10,16 +10,12 @@
 //! about the estate, set in its YAML, and flipping it from a group screen
 //! would silently re-entitle every other group.
 
-use std::sync::Arc;
-
-use systemprompt::governance::authz::{
-    Access, AccessControlRepository, EntityKind, RuleType, UpsertRuleParams,
-};
-use systemprompt::identifiers::MarketplaceId;
+use systemprompt::governance::authz::{Access, AccessRule, EntityKind, RuleType, UpsertRuleParams};
+use systemprompt::identifiers::{MarketplaceId, RuleId};
 use systemprompt_web_shared::GroupId;
 
 use crate::error::{AdminError, AdminResult};
-use crate::repositories::GroupsRepository;
+use crate::repositories::{GroupsRepository, RepoError};
 
 const GROUP_RULE_TYPE: &str = "group";
 const JUSTIFICATION: &str = "admin:groups";
@@ -29,19 +25,48 @@ fn group_rule_type() -> AdminResult<RuleType> {
 }
 
 impl GroupsRepository {
+    // Why: the allow rules this group holds on marketplace entities, keyed by
+    // the marketplace they grant.
+    async fn group_marketplace_rules(
+        &self,
+        group_id: &GroupId,
+    ) -> Result<Vec<(MarketplaceId, AccessRule)>, RepoError> {
+        let access = &self.core.access;
+        let ids: Vec<String> = access
+            .list_entities(EntityKind::Marketplace)
+            .await?
+            .into_iter()
+            .map(|e| e.id)
+            .collect();
+        let mut held: Vec<(MarketplaceId, AccessRule)> = access
+            .list_rules_bulk(EntityKind::Marketplace, &ids)
+            .await?
+            .into_iter()
+            .flat_map(|(entity, rules)| {
+                rules
+                    .into_iter()
+                    .filter(|r| {
+                        r.rule_type.to_string() == GROUP_RULE_TYPE
+                            && r.rule_value == group_id.as_str()
+                    })
+                    .map(move |r| (MarketplaceId::new(entity.clone()), r))
+            })
+            .collect();
+        held.sort_by(|a, b| a.0.as_str().cmp(b.0.as_str()));
+        Ok(held)
+    }
+
     pub async fn list_group_marketplace_ids(
         &self,
         group_id: &GroupId,
-    ) -> Result<Vec<MarketplaceId>, sqlx::Error> {
-        sqlx::query_scalar!(
-            r#"SELECT entity_id AS "entity_id: MarketplaceId" FROM access_control_rules
-         WHERE entity_type = 'marketplace' AND rule_type = $1 AND rule_value = $2
-           AND access = 'allow' ORDER BY entity_id"#,
-            GROUP_RULE_TYPE,
-            group_id.as_str()
-        )
-        .fetch_all(&self.pool)
-        .await
+    ) -> Result<Vec<MarketplaceId>, RepoError> {
+        Ok(self
+            .group_marketplace_rules(group_id)
+            .await?
+            .into_iter()
+            .filter(|(_, r)| r.access == Access::Allow)
+            .map(|(id, _)| id)
+            .collect())
     }
 
     // Why: the caller sends the whole set it wants, so this reconciles rather
@@ -54,7 +79,7 @@ impl GroupsRepository {
         marketplace_ids: &[MarketplaceId],
     ) -> AdminResult<Vec<MarketplaceId>> {
         let rule_type = group_rule_type()?;
-        let repo = AccessControlRepository::from_pool(Arc::new(self.pool.clone()));
+        let repo = &self.core.access;
 
         for marketplace_id in marketplace_ids {
             // Why: rules FK onto the entity catalogue, so a marketplace nobody
@@ -81,19 +106,16 @@ impl GroupsRepository {
             .map_err(AdminError::internal)?;
         }
 
-        sqlx::query!(
-            "DELETE FROM access_control_rules
-         WHERE entity_type = 'marketplace' AND rule_type = $1 AND rule_value = $2
-           AND NOT (entity_id = ANY($3))",
-            GROUP_RULE_TYPE,
-            group_id.as_str(),
-            &marketplace_ids
-                .iter()
-                .map(|id| id.as_str().to_owned())
-                .collect::<Vec<_>>()
-        )
-        .execute(&self.pool)
-        .await?;
+        let retired: Vec<RuleId> = self
+            .group_marketplace_rules(group_id)
+            .await?
+            .into_iter()
+            .filter(|(id, _)| !marketplace_ids.contains(id))
+            .map(|(_, r)| r.id)
+            .collect();
+        for rule in retired {
+            repo.delete_rule(&rule).await?;
+        }
 
         self.list_group_marketplace_ids(group_id)
             .await

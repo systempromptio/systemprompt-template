@@ -19,7 +19,6 @@ mod access_expiry;
 #[cfg(test)]
 mod analysis_report_digest;
 #[cfg(test)]
-mod analytics_content_metrics;
 #[cfg(test)]
 mod analytics_content_rollup;
 #[cfg(test)]

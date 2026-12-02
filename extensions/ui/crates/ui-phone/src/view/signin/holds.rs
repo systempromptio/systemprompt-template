@@ -102,7 +102,6 @@ fn update(
     }
 }
 
-#[expect(clippy::if_not_else, reason = "the common case reads first")]
 fn problem(c: &Ctx<'_>, problem: &SignInProblem) -> Step {
     match problem {
         SignInProblem::CleartextRefused { address } => Step {
@@ -144,13 +143,13 @@ fn problem(c: &Ctx<'_>, problem: &SignInProblem) -> Step {
             }
         },
         SignInProblem::Incompatible { missing } => {
-            let copy = if !missing.is_empty() {
+            let copy = if missing.is_empty() {
+                "This app is too old for the instance. Update the app, then sign in.".to_owned()
+            } else {
                 format!(
                     "This app does not have what the instance needs on the phone: {}. Update the app, then sign in.",
                     missing.join(", ")
                 )
-            } else {
-                "This app is too old for the instance. Update the app, then sign in.".to_owned()
             };
             let leave = if missing.is_empty() {
                 back(c, "Use another instance")

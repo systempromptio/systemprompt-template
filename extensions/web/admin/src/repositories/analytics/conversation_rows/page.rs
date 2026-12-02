@@ -32,11 +32,7 @@ impl AnalyticsRepository {
         mode: ConversationPageMode,
     ) -> Result<ConversationPageResult, sqlx::Error> {
         let started = std::time::Instant::now();
-        let mut connection = crate::repositories::DashboardRepository {
-            pool: self.pool.clone(),
-        }
-        .begin()
-        .await?;
+        let mut connection = crate::repositories::dashboard_read::begin(&self.pool).await?;
         let pool_wait_ms = started.elapsed().as_secs_f64() * 1000.0;
         let query_started = std::time::Instant::now();
         let pattern = filter.free_text_pattern();

@@ -42,22 +42,47 @@ struct Cli {
     rune: Vec<String>,
 }
 
-fn brand(name: &str) -> Result<Embedded, String> {
-    Embedded::from_id(name).ok_or_else(|| {
-        let known: Vec<&str> = Embedded::ALL.iter().map(|b| b.id()).collect();
-        format!("--brand {name:?}: expected one of {}", known.join(", "))
-    })
+#[derive(Debug, PartialEq, Eq, thiserror::Error)]
+enum CliError {
+    #[error("--brand {0:?}: expected one of {known}", known = known_brands())]
+    Brand(String),
+    #[error("--tour {0:?}: expected check or update")]
+    Mode(String),
+    #[error("{0} needs a value")]
+    Needs(String),
+    #[error("--scene {0:?}: no such story (--list names them)")]
+    NoStory(String),
 }
 
-fn mode(name: &str) -> Result<Mode, String> {
+#[derive(Debug, thiserror::Error)]
+enum RunError {
+    #[error("the story's Tab presses could not be written: {0}")]
+    Script(#[from] TourError),
+    #[error("launched twice")]
+    Twice,
+}
+
+fn known_brands() -> String {
+    Embedded::ALL
+        .iter()
+        .map(|b| b.id())
+        .collect::<Vec<_>>()
+        .join(", ")
+}
+
+fn brand(name: &str) -> Result<Embedded, CliError> {
+    Embedded::from_id(name).ok_or_else(|| CliError::Brand(name.to_owned()))
+}
+
+fn mode(name: &str) -> Result<Mode, CliError> {
     match name {
         "check" => Ok(Mode::Check),
         "update" => Ok(Mode::Update),
-        _ => Err(format!("--tour {name:?}: expected check or update")),
+        _ => Err(CliError::Mode(name.to_owned())),
     }
 }
 
-fn parse(args: impl IntoIterator<Item = String>) -> Result<Cli, String> {
+fn parse(args: impl IntoIterator<Item = String>) -> Result<Cli, CliError> {
     let mut cli = Cli {
         run: Run::Window,
         brand: Embedded::Systemprompt,
@@ -68,7 +93,7 @@ fn parse(args: impl IntoIterator<Item = String>) -> Result<Cli, String> {
     };
     let mut args = args.into_iter();
     while let Some(arg) = args.next() {
-        let mut value = || args.next().ok_or_else(|| format!("{arg} needs a value"));
+        let mut value = || args.next().ok_or_else(|| CliError::Needs(arg.clone()));
         match arg.as_str() {
             "--brand" => cli.brand = brand(&value()?)?,
             "--scene" => cli.scene = Some(value()?),
@@ -80,7 +105,7 @@ fn parse(args: impl IntoIterator<Item = String>) -> Result<Cli, String> {
         }
     }
     if let Some(id) = &cli.scene {
-        find(id).ok_or_else(|| format!("--scene {id:?}: no such story (--list names them)"))?;
+        find(id).ok_or_else(|| CliError::NoStory(id.clone()))?;
     }
     Ok(cli)
 }
@@ -125,23 +150,19 @@ fn init() -> Gallery {
     Gallery::new(story, brand, browsing)
 }
 
-#[expect(
-    clippy::map_err_ignore,
-    reason = "OnceLock::set hands back the rejected value, not a cause"
-)]
-fn open(mut cli: Cli) -> Result<(), String> {
+fn open(mut cli: Cli) -> Result<(), RunError> {
     let scene = cli.scene.as_deref().and_then(find);
     if let Some((_, story)) = scene
         && story.tabs > 0
         && !cli.rune.iter().any(|a| a == "--script")
     {
-        let script = tab_script(story.id, story.tabs).map_err(|e| e.to_string())?;
+        let script = tab_script(story.id, story.tabs)?;
         cli.rune
             .extend(["--script".to_owned(), script.display().to_string()]);
     }
     LAUNCH
         .set((scene.map(|(i, _)| i), cli.brand, scene.is_none()))
-        .map_err(|_| "launched twice".to_owned())?;
+        .map_err(|_twice| RunError::Twice)?;
     let theme = UiTheme::embedded(cli.brand);
     install(theme);
     App::new(AppSpec::<Gallery> {
@@ -155,11 +176,11 @@ fn open(mut cli: Cli) -> Result<(), String> {
 }
 
 fn main() {
-    let fail = |error: String| -> ! {
+    let fail = |error: &dyn std::fmt::Display| -> ! {
         eprintln!("{error}");
         std::process::exit(2)
     };
-    let cli = parse(std::env::args().skip(1)).unwrap_or_else(|e| fail(e));
+    let cli = parse(std::env::args().skip(1)).unwrap_or_else(|e| fail(&e));
     match cli.run {
         Run::List => {
             for story in all() {
@@ -173,7 +194,7 @@ fn main() {
                 eprintln!("ui-tour: FAIL {failure}");
             }
             if !failures.is_empty() {
-                fail(format!(
+                fail(&format!(
                     "ui-tour: {} of {cells} cells failed",
                     failures.len()
                 ));
@@ -183,7 +204,7 @@ fn main() {
                 all().len()
             );
         },
-        Run::Window => open(cli).unwrap_or_else(|e| fail(e)),
+        Run::Window => open(cli).unwrap_or_else(|e| fail(&e)),
     }
 }
 

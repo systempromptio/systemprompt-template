@@ -90,11 +90,7 @@ pub(crate) async fn publish(
     StatusCode,
     Json<systemprompt::marketplace::managed::PublicationDecision>,
 )> {
-    if !user.is_admin {
-        return Err(crate::error::AdminError::Forbidden(
-            "Administrator publication review required".to_owned(),
-        ));
-    }
+    user.require_admin()?;
     require_write_origin(&env, &headers)?;
     let decision = state
         .repository

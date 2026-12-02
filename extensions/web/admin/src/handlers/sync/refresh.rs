@@ -13,7 +13,6 @@ use std::sync::Arc;
 
 use axum::Json;
 use axum::extract::{Extension, State};
-use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
 use serde::{Deserialize, Serialize};
 use systemprompt::api::ServicesRefresh;
@@ -43,13 +42,10 @@ pub(crate) async fn refresh_sources_handler(
     Extension(user_ctx): Extension<UserContext>,
     Extension(refresh): Extension<ServicesRefresh>,
 ) -> AdminResult<Response> {
-    let result = refresh.run(&user_ctx.user_id).await.map_err(|e| {
-        let err = e.into_inner();
-        match err.code.status_code() {
-            StatusCode::CONFLICT => AdminError::Conflict(err.message),
-            _ => AdminError::Upstream(format!("services refresh failed: {}", err.message)),
-        }
-    })?;
+    let result = refresh
+        .run(&user_ctx.user_id)
+        .await
+        .map_err(|error| AdminError::from(error.into_inner()))?;
     // JSON: core's typed reply, relayed through our own shape so the page's
     // contract does not follow core's field set
     let sources = result

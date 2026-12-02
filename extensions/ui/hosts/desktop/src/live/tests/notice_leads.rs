@@ -27,11 +27,7 @@ use super::{session, signed_in};
 
 const FACT: &str = "m_5b2e8c1d-3f4a-4b6c-9d7e-0a1b2c3d4e5f";
 
-#[expect(
-    clippy::needless_pass_by_value,
-    reason = "a callback signature takes it by value"
-)]
-fn notice(subjects: serde_json::Value, document: Option<&str>) -> Notification {
+fn notice(subjects: &serde_json::Value, document: Option<&str>) -> Notification {
     let at = "2026-11-30T09:00:00Z";
     serde_json::from_value(serde_json::json!({
         "id": "00000000-0000-4000-8000-000000000001",
@@ -67,7 +63,7 @@ fn notice(subjects: serde_json::Value, document: Option<&str>) -> Notification {
 }
 
 fn about(kind: &str, id: &str) -> Notification {
-    notice(serde_json::json!([{ "kind": kind, "id": id }]), None)
+    notice(&serde_json::json!([{ "kind": kind, "id": id }]), None)
 }
 
 fn admitting(ids: &[&str]) -> LiveApp {
@@ -104,7 +100,7 @@ fn a_notice_about_a_listed_session_opens_it_in_the_centre() {
 fn a_notice_about_a_document_opens_it_in_the_pane() {
     for n in [
         about("document", DOCUMENT),
-        notice(serde_json::json!([]), Some(DOCUMENT)),
+        notice(&serde_json::json!([]), Some(DOCUMENT)),
     ] {
         let mut app = everything();
         assert_eq!(lead(&app, &n), Lead::Document(DOCUMENT.to_owned()));
@@ -140,7 +136,7 @@ fn a_subject_with_no_page_here_opens_the_row_s_detail() {
         about("issue_report", "r-1"),
         about("approval", "call-7"),
         about("session", unlisted.as_ref()),
-        notice(serde_json::json!([]), None),
+        notice(&serde_json::json!([]), None),
     ];
     for n in cases {
         let mut app = everything();

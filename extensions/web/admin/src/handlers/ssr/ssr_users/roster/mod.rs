@@ -22,7 +22,7 @@ use axum::extract::{Extension, Query, State};
 use axum::response::Response;
 use serde::Deserialize;
 
-use crate::error::{AdminError, AdminHtmlResult, AdminResult};
+use crate::error::{AdminHtmlResult, AdminResult};
 use crate::handlers::ssr::list_view::PageWindow;
 use crate::handlers::ssr::types::BreadcrumbView;
 use crate::repositories;
@@ -152,9 +152,7 @@ pub(crate) async fn users_page(
     State(repos): State<Arc<AdminRepositories>>,
     Query(params): Query<RosterQueryParams>,
 ) -> AdminHtmlResult<Response> {
-    if !user_ctx.is_console {
-        return Err(AdminError::Forbidden("Admin access required.".to_owned()).into());
-    }
+    user_ctx.require_console()?;
 
     let url = RosterUrlState {
         filter: RosterFilter::parse_filter(params.filter.as_deref()),
