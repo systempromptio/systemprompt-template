@@ -1,0 +1,12 @@
+[package]
+name = "spike-webview"
+description = "Spike: a system web view hosted as a child surface in a rectangle of a Rune window"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+rune = { workspace = true }
+wry = "0.57.2"

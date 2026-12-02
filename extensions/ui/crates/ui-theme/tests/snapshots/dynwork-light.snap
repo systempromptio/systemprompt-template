@@ -1,0 +1,1518 @@
+kit.dark: false
+kit.c: Palette {
+    page: Color {
+        r: 0.8468733,
+        g: 0.8468733,
+        b: 0.8468733,
+        a: 1.0,
+    },
+    bg_base: Color {
+        r: 1.0,
+        g: 1.0,
+        b: 1.0,
+        a: 1.0,
+    },
+    bg_deep: Color {
+        r: 0.8468733,
+        g: 0.8468733,
+        b: 0.8468733,
+        a: 1.0,
+    },
+    layer_01: Color {
+        r: 1.0,
+        g: 1.0,
+        b: 1.0,
+        a: 1.0,
+    },
+    layer_02: Color {
+        r: 0.001517635,
+        g: 0.001517635,
+        b: 0.056128494,
+        a: 0.05882353,
+    },
+    layer_03: Color {
+        r: 0.001517635,
+        g: 0.001517635,
+        b: 0.056128494,
+        a: 0.101960786,
+    },
+    layer_04: Color {
+        r: 1.0,
+        g: 1.0,
+        b: 1.0,
+        a: 1.0,
+    },
+    bg_inverse: Color {
+        r: 0.001517635,
+        g: 0.001517635,
+        b: 0.056128494,
+        a: 1.0,
+    },
+    bg_contrast: Color {
+        r: 0.30054384,
+        g: 0.011612245,
+        b: 0.8962694,
+        a: 1.0,
+    },
+    bg_button_neutral: Color {
+        r: 1.0,
+        g: 1.0,
+        b: 1.0,
+        a: 1.0,
+    },
+    bg_icon_button_contrast: Color {
+        r: 0.30054384,
+        g: 0.011612245,
+        b: 0.8962694,
+        a: 1.0,
+    },
+    bg_accent: Color {
+        r: 0.30054384,
+        g: 0.011612245,
+        b: 0.8962694,
+        a: 1.0,
+    },
+    submit_highlight: Color {
+        r: 0.37123778,
+        g: 0.043735027,
+        b: 0.9130987,
+        a: 0.04,
+    },
+    submit_hover: Color {
+        r: 0.19120167,
+        g: 0.012286487,
+        b: 0.70837593,
+        a: 0.04,
+    },
+    submit_fg: Color {
+        r: 1.0,
+        g: 1.0,
+        b: 1.0,
+        a: 1.0,
+    },
+    submit_icon: Color {
+        r: 1.0,
+        g: 1.0,
+        b: 1.0,
+        a: 1.0,
+    },
+    text_base: Color {
+        r: 0.001517635,
+        g: 0.001517635,
+        b: 0.056128494,
+        a: 1.0,
+    },
+    text_muted: Color {
+        r: 0.13013649,
+        g: 0.12477184,
+        b: 0.19461781,
+        a: 1.0,
+    },
+    text_faint: Color {
+        r: 0.13013649,
+        g: 0.12477184,
+        b: 0.19461781,
+        a: 1.0,
+    },
+    text_inverse: Color {
+        r: 1.0,
+        g: 1.0,
+        b: 1.0,
+        a: 1.0,
+    },
+    text_contrast: Color {
+        r: 1.0,
+        g: 1.0,
+        b: 1.0,
+        a: 1.0,
+    },
+    text_accent: Color {
+        r: 0.30054384,
+        g: 0.011612245,
+        b: 0.8962694,
+        a: 1.0,
+    },
+    icon_base: Color {
+        r: 0.13013649,
+        g: 0.12477184,
+        b: 0.19461781,
+        a: 1.0,
+    },
+    icon_muted: Color {
+        r: 0.13013649,
+        g: 0.12477184,
+        b: 0.19461781,
+        a: 1.0,
+    },
+    icon_faint: Color {
+        r: 0.13013649,
+        g: 0.12477184,
+        b: 0.19461781,
+        a: 1.0,
+    },
+    icon_inverse: Color {
+        r: 1.0,
+        g: 1.0,
+        b: 1.0,
+        a: 1.0,
+    },
+    icon_contrast: Color {
+        r: 1.0,
+        g: 1.0,
+        b: 1.0,
+        a: 1.0,
+    },
+    icon_accent: Color {
+        r: 0.30054384,
+        g: 0.011612245,
+        b: 0.8962694,
+        a: 1.0,
+    },
+    border_muted: Color {
+        r: 0.80695236,
+        g: 0.79910284,
+        b: 0.8387991,
+        a: 1.0,
+    },
+    border_base: Color {
+        r: 0.80695236,
+        g: 0.79910284,
+        b: 0.8387991,
+        a: 1.0,
+    },
+    border_strong: Color {
+        r: 0.6104956,
+        g: 0.5972019,
+        b: 0.65837485,
+        a: 1.0,
+    },
+    border_focus: Color {
+        r: 0.30054384,
+        g: 0.011612245,
+        b: 0.8962694,
+        a: 1.0,
+    },
+    hover: Color {
+        r: 0.001517635,
+        g: 0.001517635,
+        b: 0.056128494,
+        a: 0.05882353,
+    },
+    pressed: Color {
+        r: 0.001517635,
+        g: 0.001517635,
+        b: 0.056128494,
+        a: 0.101960786,
+    },
+    contrast_hover: Color {
+        r: 0.19120167,
+        g: 0.012286487,
+        b: 0.70837593,
+        a: 0.04,
+    },
+    contrast_pressed: Color {
+        r: 0.19120167,
+        g: 0.012286487,
+        b: 0.70837593,
+        a: 0.06,
+    },
+    scrim: Color {
+        r: 0.001517635,
+        g: 0.001517635,
+        b: 0.056128494,
+        a: 0.2784314,
+    },
+    depth_top: Color {
+        r: 1.0,
+        g: 1.0,
+        b: 1.0,
+        a: 1.0,
+    },
+    depth_bottom: Color {
+        r: 1.0,
+        g: 1.0,
+        b: 1.0,
+        a: 1.0,
+    },
+    white: Color {
+        r: 1.0,
+        g: 1.0,
+        b: 1.0,
+        a: 1.0,
+    },
+    black: Color {
+        r: 0.0,
+        g: 0.0,
+        b: 0.0,
+        a: 1.0,
+    },
+    knob: Color {
+        r: 1.0,
+        g: 1.0,
+        b: 1.0,
+        a: 1.0,
+    },
+    knob_on: Color {
+        r: 1.0,
+        g: 1.0,
+        b: 1.0,
+        a: 1.0,
+    },
+    success: StateColors {
+        bg: Color {
+            r: 0.028426038,
+            g: 0.46207705,
+            b: 0.21223073,
+            a: 0.14117648,
+        },
+        fg: Color {
+            r: 0.012983031,
+            g: 0.27467737,
+            b: 0.1221388,
+            a: 1.0,
+        },
+        border: Color {
+            r: 0.012983031,
+            g: 0.27467737,
+            b: 0.1221388,
+            a: 1.0,
+        },
+        icon: Color {
+            r: 0.012983031,
+            g: 0.27467737,
+            b: 0.1221388,
+            a: 1.0,
+        },
+    },
+    warning: StateColors {
+        bg: Color {
+            r: 1.0,
+            g: 0.20863685,
+            b: 0.016807375,
+            a: 0.14117648,
+        },
+        fg: Color {
+            r: 0.5394796,
+            g: 0.09305898,
+            b: 0.003676507,
+            a: 1.0,
+        },
+        border: Color {
+            r: 0.5394796,
+            g: 0.09305898,
+            b: 0.003676507,
+            a: 1.0,
+        },
+        icon: Color {
+            r: 0.5394796,
+            g: 0.09305898,
+            b: 0.003676507,
+            a: 1.0,
+        },
+    },
+    danger: StateColors {
+        bg: Color {
+            r: 1.0,
+            g: 0.095307484,
+            b: 0.10946172,
+            a: 0.14117648,
+        },
+        fg: Color {
+            r: 0.6938719,
+            g: 0.04231141,
+            b: 0.051269468,
+            a: 1.0,
+        },
+        border: Color {
+            r: 0.6938719,
+            g: 0.04231141,
+            b: 0.051269468,
+            a: 1.0,
+        },
+        icon: Color {
+            r: 0.7835379,
+            g: 0.034339808,
+            b: 0.04231141,
+            a: 1.0,
+        },
+    },
+    info: StateColors {
+        bg: Color {
+            r: 0.30054384,
+            g: 0.011612245,
+            b: 0.8962694,
+            a: 0.101960786,
+        },
+        fg: Color {
+            r: 0.30054384,
+            g: 0.011612245,
+            b: 0.8962694,
+            a: 1.0,
+        },
+        border: Color {
+            r: 0.30054384,
+            g: 0.011612245,
+            b: 0.8962694,
+            a: 1.0,
+        },
+        icon: Color {
+            r: 0.30054384,
+            g: 0.011612245,
+            b: 0.8962694,
+            a: 1.0,
+        },
+    },
+    surface_base: Color {
+        r: 1.0,
+        g: 1.0,
+        b: 1.0,
+        a: 1.0,
+    },
+    surface_weak: Color {
+        r: 0.8468733,
+        g: 0.8468733,
+        b: 0.8468733,
+        a: 1.0,
+    },
+    surface_hover: Color {
+        r: 0.001517635,
+        g: 0.001517635,
+        b: 0.056128494,
+        a: 0.05882353,
+    },
+    surface_raised: Color {
+        r: 1.0,
+        g: 1.0,
+        b: 1.0,
+        a: 1.0,
+    },
+    surface_raised_base: Color {
+        r: 1.0,
+        g: 1.0,
+        b: 1.0,
+        a: 1.0,
+    },
+    surface_raised_hover: Color {
+        r: 0.001517635,
+        g: 0.001517635,
+        b: 0.056128494,
+        a: 0.05882353,
+    },
+    surface_float: Color {
+        r: 0.001517635,
+        g: 0.001517635,
+        b: 0.056128494,
+        a: 1.0,
+    },
+    surface_disabled: Color {
+        r: 0.2874409,
+        g: 0.27889434,
+        b: 0.3813261,
+        a: 0.5019608,
+    },
+    border_weak: Color {
+        r: 0.80695236,
+        g: 0.79910284,
+        b: 0.8387991,
+        a: 1.0,
+    },
+    border_hover: Color {
+        r: 0.6104956,
+        g: 0.5972019,
+        b: 0.65837485,
+        a: 1.0,
+    },
+    border_active: Color {
+        r: 0.30054384,
+        g: 0.011612245,
+        b: 0.8962694,
+        a: 1.0,
+    },
+    border_disabled: Color {
+        r: 0.80695236,
+        g: 0.79910284,
+        b: 0.8387991,
+        a: 1.0,
+    },
+    text_strong: Color {
+        r: 0.001517635,
+        g: 0.001517635,
+        b: 0.056128494,
+        a: 1.0,
+    },
+    text_weak: Color {
+        r: 0.13013649,
+        g: 0.12477184,
+        b: 0.19461781,
+        a: 1.0,
+    },
+    text_invert_strong: Color {
+        r: 1.0,
+        g: 1.0,
+        b: 1.0,
+        a: 1.0,
+    },
+    icon_weaker: Color {
+        r: 0.13013649,
+        g: 0.12477184,
+        b: 0.19461781,
+        a: 1.0,
+    },
+    std_border: Color {
+        r: 0.6104956,
+        g: 0.5972019,
+        b: 0.65837485,
+        a: 1.0,
+    },
+    std_icon: Color {
+        r: 0.13013649,
+        g: 0.12477184,
+        b: 0.19461781,
+        a: 1.0,
+    },
+    std_icon_invert: Color {
+        r: 1.0,
+        g: 1.0,
+        b: 1.0,
+        a: 1.0,
+    },
+    std_icon_strong: Color {
+        r: 0.13013649,
+        g: 0.12477184,
+        b: 0.19461781,
+        a: 1.0,
+    },
+    std_text: Color {
+        r: 0.001517635,
+        g: 0.001517635,
+        b: 0.056128494,
+        a: 1.0,
+    },
+}
+kit.elevation: Elevation {
+    raised: [
+        Shadow {
+            x: 0.0,
+            y: 2.0,
+            blur: 10.0,
+            spread: 0.0,
+            color: Color {
+                r: 0.001517635,
+                g: 0.001517635,
+                b: 0.056128494,
+                a: 0.05882353,
+            },
+            inset: false,
+        },
+    ],
+    floating: [
+        Shadow {
+            x: 0.0,
+            y: 14.0,
+            blur: 36.0,
+            spread: 0.0,
+            color: Color {
+                r: 0.001517635,
+                g: 0.001517635,
+                b: 0.056128494,
+                a: 0.16078432,
+            },
+            inset: false,
+        },
+    ],
+    overlay: [
+        Shadow {
+            x: 0.0,
+            y: 20.0,
+            blur: 50.0,
+            spread: 0.0,
+            color: Color {
+                r: 0.001517635,
+                g: 0.001517635,
+                b: 0.056128494,
+                a: 0.21960784,
+            },
+            inset: false,
+        },
+    ],
+    button_neutral: [
+        Shadow {
+            x: 0.0,
+            y: 1.0,
+            blur: 3.0,
+            spread: 0.0,
+            color: Color {
+                r: 0.001517635,
+                g: 0.001517635,
+                b: 0.056128494,
+                a: 0.2,
+            },
+            inset: false,
+        },
+    ],
+    button_contrast: [
+        Shadow {
+            x: 0.0,
+            y: 1.0,
+            blur: 3.0,
+            spread: 0.0,
+            color: Color {
+                r: 0.001517635,
+                g: 0.001517635,
+                b: 0.056128494,
+                a: 0.2,
+            },
+            inset: false,
+        },
+    ],
+    elements: [
+        Shadow {
+            x: 0.0,
+            y: 1.0,
+            blur: 3.0,
+            spread: 0.0,
+            color: Color {
+                r: 0.001517635,
+                g: 0.001517635,
+                b: 0.056128494,
+                a: 0.2,
+            },
+            inset: false,
+        },
+    ],
+    switch_off: [
+        Shadow {
+            x: 0.0,
+            y: 1.0,
+            blur: 3.0,
+            spread: 0.0,
+            color: Color {
+                r: 0.001517635,
+                g: 0.001517635,
+                b: 0.056128494,
+                a: 0.2,
+            },
+            inset: false,
+        },
+    ],
+    switch_on: [
+        Shadow {
+            x: 0.0,
+            y: 1.0,
+            blur: 3.0,
+            spread: 0.0,
+            color: Color {
+                r: 0.001517635,
+                g: 0.001517635,
+                b: 0.056128494,
+                a: 0.2,
+            },
+            inset: false,
+        },
+    ],
+    md: [
+        Shadow {
+            x: 0.0,
+            y: 10.0,
+            blur: 28.0,
+            spread: 0.0,
+            color: Color {
+                r: 0.001517635,
+                g: 0.001517635,
+                b: 0.056128494,
+                a: 0.2509804,
+            },
+            inset: false,
+        },
+    ],
+    knob: [
+        Shadow {
+            x: 0.0,
+            y: 2.0,
+            blur: 10.0,
+            spread: 0.0,
+            color: Color {
+                r: 0.001517635,
+                g: 0.001517635,
+                b: 0.056128494,
+                a: 0.05882353,
+            },
+            inset: false,
+        },
+    ],
+    input: [
+        Shadow {
+            x: 0.0,
+            y: 1.0,
+            blur: 3.0,
+            spread: 0.0,
+            color: Color {
+                r: 0.001517635,
+                g: 0.001517635,
+                b: 0.056128494,
+                a: 0.2,
+            },
+            inset: false,
+        },
+    ],
+}
+kit.ty: Type {
+    ui: TextStyle {
+        size: 13.0,
+        weight: 400.0,
+        family: Named(
+            "\"Adwaita Sans\", \"Cantarell\", \"Ubuntu Sans\", \"Ubuntu\", \"Noto Sans\", \"DejaVu Sans\", \"Readex Pro\", system-ui, sans-serif",
+        ),
+        line_height: 18.199999,
+        tracking: 0.0,
+        variations: "",
+        features: "",
+        optical_size: Auto,
+        italic: false,
+    },
+    ui_medium: TextStyle {
+        size: 13.0,
+        weight: 500.0,
+        family: Named(
+            "\"Adwaita Sans\", \"Cantarell\", \"Ubuntu Sans\", \"Ubuntu\", \"Noto Sans\", \"DejaVu Sans\", \"Readex Pro\", system-ui, sans-serif",
+        ),
+        line_height: 18.199999,
+        tracking: 0.0,
+        variations: "",
+        features: "",
+        optical_size: Auto,
+        italic: false,
+    },
+    ui_compact: TextStyle {
+        size: 13.0,
+        weight: 400.0,
+        family: Named(
+            "\"Adwaita Sans\", \"Cantarell\", \"Ubuntu Sans\", \"Ubuntu\", \"Noto Sans\", \"DejaVu Sans\", \"Readex Pro\", system-ui, sans-serif",
+        ),
+        line_height: 16.9,
+        tracking: 0.0,
+        variations: "",
+        features: "",
+        optical_size: Auto,
+        italic: false,
+    },
+    small: TextStyle {
+        size: 11.5,
+        weight: 400.0,
+        family: Named(
+            "\"Adwaita Sans\", \"Cantarell\", \"Ubuntu Sans\", \"Ubuntu\", \"Noto Sans\", \"DejaVu Sans\", \"Readex Pro\", system-ui, sans-serif",
+        ),
+        line_height: 14.95,
+        tracking: 0.0,
+        variations: "",
+        features: "",
+        optical_size: Auto,
+        italic: false,
+    },
+    small_medium: TextStyle {
+        size: 11.5,
+        weight: 500.0,
+        family: Named(
+            "\"Adwaita Sans\", \"Cantarell\", \"Ubuntu Sans\", \"Ubuntu\", \"Noto Sans\", \"DejaVu Sans\", \"Readex Pro\", system-ui, sans-serif",
+        ),
+        line_height: 14.95,
+        tracking: 0.0,
+        variations: "",
+        features: "",
+        optical_size: Auto,
+        italic: false,
+    },
+    body: TextStyle {
+        size: 14.0,
+        weight: 400.0,
+        family: Named(
+            "\"Adwaita Sans\", \"Cantarell\", \"Ubuntu Sans\", \"Ubuntu\", \"Noto Sans\", \"DejaVu Sans\", \"Readex Pro\", system-ui, sans-serif",
+        ),
+        line_height: 19.6,
+        tracking: 0.0,
+        variations: "",
+        features: "",
+        optical_size: Auto,
+        italic: false,
+    },
+    body_medium: TextStyle {
+        size: 14.0,
+        weight: 500.0,
+        family: Named(
+            "\"Adwaita Sans\", \"Cantarell\", \"Ubuntu Sans\", \"Ubuntu\", \"Noto Sans\", \"DejaVu Sans\", \"Readex Pro\", system-ui, sans-serif",
+        ),
+        line_height: 19.6,
+        tracking: 0.0,
+        variations: "",
+        features: "",
+        optical_size: Auto,
+        italic: false,
+    },
+    text_small: TextStyle {
+        size: 12.0,
+        weight: 400.0,
+        family: Named(
+            "\"Adwaita Sans\", \"Cantarell\", \"Ubuntu Sans\", \"Ubuntu\", \"Noto Sans\", \"DejaVu Sans\", \"Readex Pro\", system-ui, sans-serif",
+        ),
+        line_height: 16.8,
+        tracking: 0.0,
+        variations: "",
+        features: "",
+        optical_size: Auto,
+        italic: false,
+    },
+    text_small_medium: TextStyle {
+        size: 12.0,
+        weight: 500.0,
+        family: Named(
+            "\"Adwaita Sans\", \"Cantarell\", \"Ubuntu Sans\", \"Ubuntu\", \"Noto Sans\", \"DejaVu Sans\", \"Readex Pro\", system-ui, sans-serif",
+        ),
+        line_height: 16.8,
+        tracking: 0.0,
+        variations: "",
+        features: "",
+        optical_size: Auto,
+        italic: false,
+    },
+    text_xsmall: TextStyle {
+        size: 11.5,
+        weight: 400.0,
+        family: Named(
+            "\"Adwaita Sans\", \"Cantarell\", \"Ubuntu Sans\", \"Ubuntu\", \"Noto Sans\", \"DejaVu Sans\", \"Readex Pro\", system-ui, sans-serif",
+        ),
+        line_height: 16.1,
+        tracking: 0.0,
+        variations: "",
+        features: "",
+        optical_size: Auto,
+        italic: false,
+    },
+    text_xsmall_medium: TextStyle {
+        size: 11.5,
+        weight: 500.0,
+        family: Named(
+            "\"Adwaita Sans\", \"Cantarell\", \"Ubuntu Sans\", \"Ubuntu\", \"Noto Sans\", \"DejaVu Sans\", \"Readex Pro\", system-ui, sans-serif",
+        ),
+        line_height: 16.1,
+        tracking: 0.0,
+        variations: "",
+        features: "",
+        optical_size: Auto,
+        italic: false,
+    },
+    mono: TextStyle {
+        size: 12.0,
+        weight: 400.0,
+        family: SystemMono,
+        line_height: 16.8,
+        tracking: 0.0,
+        variations: "",
+        features: "",
+        optical_size: Auto,
+        italic: false,
+    },
+}
+kit.radius: Radius {
+    xs: 6.0,
+    sm: 4.0,
+    md: 12.0,
+    lg: 16.0,
+    xl: 20.0,
+}
+kit.motion: Motion {
+    control: Spring {
+        duration: 1e-6,
+        bounce: 0.0,
+    },
+    overlay: Spring {
+        duration: 0.167,
+        bounce: 0.0,
+    },
+    disclosure: Spring {
+        duration: 0.25,
+        bounce: 0.0,
+    },
+    hover: Some(
+        (
+            Anim {
+                curve: Tween {
+                    duration: 0.083,
+                    easing: CubicBezier(
+                        CubicBezier {
+                            x1: 0.1,
+                            y1: 0.9,
+                            x2: 0.2,
+                            y2: 1.0,
+                        },
+                    ),
+                },
+                delay: 0.0,
+                blend: Auto,
+                velocity: Inherit,
+                token: 0,
+            },
+            Anim {
+                curve: Tween {
+                    duration: 0.083,
+                    easing: CubicBezier(
+                        CubicBezier {
+                            x1: 0.1,
+                            y1: 0.9,
+                            x2: 0.2,
+                            y2: 1.0,
+                        },
+                    ),
+                },
+                delay: 0.0,
+                blend: Auto,
+                velocity: Inherit,
+                token: 0,
+            },
+        ),
+    ),
+    press: Some(
+        (
+            Anim {
+                curve: Instant,
+                delay: 0.0,
+                blend: Auto,
+                velocity: Inherit,
+                token: 0,
+            },
+            Anim {
+                curve: Instant,
+                delay: 0.0,
+                blend: Auto,
+                velocity: Inherit,
+                token: 0,
+            },
+        ),
+    ),
+}
+kit.blend_over: Some(
+    Color {
+        r: 0.8468733,
+        g: 0.8468733,
+        b: 0.8468733,
+        a: 1.0,
+    },
+)
+kit.ring: false
+kit.invalid_text: false
+kit.forced: None
+kit.metrics: Metrics {
+    button: Some(
+        BySize {
+            mini: ButtonMetrics {
+                height: 28.0,
+                padding_x: 6.0,
+                radius: 4.0,
+                icon: 12.0,
+            },
+            small: ButtonMetrics {
+                height: 30.0,
+                padding_x: 6.0,
+                radius: 4.0,
+                icon: 12.0,
+            },
+            regular: ButtonMetrics {
+                height: 32.0,
+                padding_x: 8.0,
+                radius: 4.0,
+                icon: 16.0,
+            },
+            large: ButtonMetrics {
+                height: 32.0,
+                padding_x: 8.0,
+                radius: 4.0,
+                icon: 16.0,
+            },
+            extra_large: ButtonMetrics {
+                height: 34.0,
+                padding_x: 12.0,
+                radius: 4.0,
+                icon: 20.0,
+            },
+        },
+    ),
+    icon_button: Some(
+        BySize {
+            mini: IconButtonMetrics {
+                size: 28.0,
+                radius: 4.0,
+                icon: 12.0,
+            },
+            small: IconButtonMetrics {
+                size: 30.0,
+                radius: 4.0,
+                icon: 12.0,
+            },
+            regular: IconButtonMetrics {
+                size: 32.0,
+                radius: 4.0,
+                icon: 16.0,
+            },
+            large: IconButtonMetrics {
+                size: 32.0,
+                radius: 4.0,
+                icon: 16.0,
+            },
+            extra_large: IconButtonMetrics {
+                size: 34.0,
+                radius: 4.0,
+                icon: 20.0,
+            },
+        },
+    ),
+    switch: None,
+    switch_look: None,
+    field: Some(
+        FieldMetrics {
+            height: 32.0,
+            large_height: 32.0,
+            padding_x: 4.0,
+            radius: 4.0,
+            focus_width: 1.0,
+            focus_offset: -1.0,
+        },
+    ),
+    text_area: Some(
+        TextAreaMetrics {
+            style: TextStyle {
+                size: 13.0,
+                weight: 400.0,
+                family: Named(
+                    "\"Adwaita Sans\", \"Cantarell\", \"Ubuntu Sans\", \"Ubuntu\", \"Noto Sans\", \"DejaVu Sans\", \"Readex Pro\", system-ui, sans-serif",
+                ),
+                line_height: 18.199999,
+                tracking: 0.0,
+                variations: "",
+                features: "",
+                optical_size: Auto,
+                italic: false,
+            },
+            padding: 4.0,
+        },
+    ),
+    checkbox: Some(
+        CheckboxColors {
+            fill: Color {
+                r: 0.30054384,
+                g: 0.011612245,
+                b: 0.8962694,
+                a: 1.0,
+            },
+            border: Color {
+                r: 0.6104956,
+                g: 0.5972019,
+                b: 0.65837485,
+                a: 1.0,
+            },
+            mark: Color {
+                r: 1.0,
+                g: 1.0,
+                b: 1.0,
+                a: 1.0,
+            },
+        },
+    ),
+    segmented: Some(
+        SegmentedMetrics {
+            height: 32.0,
+            padding_x: 6.0,
+            radius: 4.0,
+            inset: 0.0,
+            gap: 0.0,
+        },
+    ),
+    disclosure_header_height: Some(
+        32.0,
+    ),
+    progress: Some(
+        ProgressMetrics {
+            height: 8.0,
+            border_width: 1.0,
+            fill_radius: 9999.0,
+        },
+    ),
+    divider_thickness: None,
+    keybind: Some(
+        KeybindMetrics {
+            height: 16.0,
+            padding_x: 4.0,
+            radius: 6.0,
+            border_width: 0.0,
+            border_color: Color {
+                r: 0.80695236,
+                g: 0.79910284,
+                b: 0.8387991,
+                a: 1.0,
+            },
+            label: TextStyle {
+                size: 11.5,
+                weight: 500.0,
+                family: Named(
+                    "\"Adwaita Sans\", \"Cantarell\", \"Ubuntu Sans\", \"Ubuntu\", \"Noto Sans\", \"DejaVu Sans\", \"Readex Pro\", system-ui, sans-serif",
+                ),
+                line_height: 14.95,
+                tracking: 0.0,
+                variations: "",
+                features: "",
+                optical_size: Auto,
+                italic: false,
+            },
+        },
+    ),
+    text_area_min_height: None,
+    standard_switch: None,
+    dialog: Some(
+        DialogMetrics {
+            radius: 16.0,
+            padding: 8.0,
+            title: None,
+        },
+    ),
+    popup_row: Some(
+        PopupRowMetrics {
+            height: 32.0,
+            radius: 4.0,
+        },
+    ),
+    select: Some(
+        SelectMetrics {
+            chevron: 16.0,
+            chevron_box: 20.0,
+        },
+    ),
+    popover: None,
+    menu: Some(
+        MenuMetrics {
+            padding: 2.0,
+            standard_padding: 4.0,
+            separator_above: 2.0,
+            separator_below: 2.0,
+            standard_separator_above: 4.0,
+            standard_separator_below: 4.0,
+            standard_inner_border: 1.0,
+        },
+    ),
+    popup_backdrop: None,
+}
+diff: DiffColors {
+    added_bg: Color {
+        r: 0.028426038,
+        g: 0.46207705,
+        b: 0.21223073,
+        a: 0.14117648,
+    },
+    removed_bg: Color {
+        r: 1.0,
+        g: 0.095307484,
+        b: 0.10946172,
+        a: 0.14117648,
+    },
+    added_fg: Color {
+        r: 0.012983031,
+        g: 0.27467737,
+        b: 0.1221388,
+        a: 1.0,
+    },
+    removed_fg: Color {
+        r: 0.6938719,
+        g: 0.04231141,
+        b: 0.051269468,
+        a: 1.0,
+    },
+    hunk_bg: Color {
+        r: 0.8468733,
+        g: 0.8468733,
+        b: 0.8468733,
+        a: 1.0,
+    },
+}
+syntax: SyntaxColors {
+    keyword: Color {
+        r: 0.30054384,
+        g: 0.011612245,
+        b: 0.8962694,
+        a: 1.0,
+    },
+    string: Color {
+        r: 0.012983031,
+        g: 0.27467737,
+        b: 0.1221388,
+        a: 1.0,
+    },
+    comment: Color {
+        r: 0.13013649,
+        g: 0.12477184,
+        b: 0.19461781,
+        a: 1.0,
+    },
+    function: Color {
+        r: 0.001517635,
+        g: 0.001517635,
+        b: 0.056128494,
+        a: 1.0,
+    },
+    type_name: Color {
+        r: 0.30054384,
+        g: 0.011612245,
+        b: 0.8962694,
+        a: 1.0,
+    },
+    number: Color {
+        r: 0.5394796,
+        g: 0.09305898,
+        b: 0.003676507,
+        a: 1.0,
+    },
+    constant: Color {
+        r: 0.5394796,
+        g: 0.09305898,
+        b: 0.003676507,
+        a: 1.0,
+    },
+    operator: Color {
+        r: 0.13013649,
+        g: 0.12477184,
+        b: 0.19461781,
+        a: 1.0,
+    },
+    punctuation: Color {
+        r: 0.13013649,
+        g: 0.12477184,
+        b: 0.19461781,
+        a: 1.0,
+    },
+    variable: Color {
+        r: 0.001517635,
+        g: 0.001517635,
+        b: 0.056128494,
+        a: 1.0,
+    },
+    property: Color {
+        r: 0.6938719,
+        g: 0.04231141,
+        b: 0.051269468,
+        a: 1.0,
+    },
+    tag: Color {
+        r: 0.30054384,
+        g: 0.011612245,
+        b: 0.8962694,
+        a: 1.0,
+    },
+    attribute: Color {
+        r: 0.5394796,
+        g: 0.09305898,
+        b: 0.003676507,
+        a: 1.0,
+    },
+}
+colors: ExtraColors {
+    text_disabled: Color {
+        r: 0.2874409,
+        g: 0.27889434,
+        b: 0.3813261,
+        a: 1.0,
+    },
+    interaction_selected: Color {
+        r: 0.30054384,
+        g: 0.011612245,
+        b: 0.8962694,
+        a: 0.101960786,
+    },
+    accent_subtle: Color {
+        r: 0.30054384,
+        g: 0.011612245,
+        b: 0.8962694,
+        a: 0.101960786,
+    },
+    selection: Color {
+        r: 0.30054384,
+        g: 0.011612245,
+        b: 0.8962694,
+        a: 0.16078432,
+    },
+    scrollbar_thumb: Color {
+        r: 0.001517635,
+        g: 0.001517635,
+        b: 0.056128494,
+        a: 0.2,
+    },
+    scrollbar_thumb_hover: Color {
+        r: 0.001517635,
+        g: 0.001517635,
+        b: 0.056128494,
+        a: 0.34901962,
+    },
+    scrollbar_track: Color {
+        r: 0.0,
+        g: 0.0,
+        b: 0.0,
+        a: 0.0,
+    },
+    success_on_solid: Color {
+        r: 1.0,
+        g: 1.0,
+        b: 1.0,
+        a: 1.0,
+    },
+    warning_on_solid: Color {
+        r: 1.0,
+        g: 1.0,
+        b: 1.0,
+        a: 1.0,
+    },
+    danger_on_solid: Color {
+        r: 1.0,
+        g: 1.0,
+        b: 1.0,
+        a: 1.0,
+    },
+    info_on_solid: Color {
+        r: 1.0,
+        g: 1.0,
+        b: 1.0,
+        a: 1.0,
+    },
+}
+motion: Motion {
+    fast: 0.083,
+    normal: 0.167,
+    slow: 0.25,
+    emphasis: 0.333,
+    decelerate: CubicBezier(
+        CubicBezier {
+            x1: 0.1,
+            y1: 0.9,
+            x2: 0.2,
+            y2: 1.0,
+        },
+    ),
+    accelerate: CubicBezier(
+        CubicBezier {
+            x1: 0.7,
+            y1: 0.0,
+            x2: 1.0,
+            y2: 0.5,
+        },
+    ),
+    layout: Spring {
+        duration: 0.25,
+        bounce: 0.0,
+    },
+    stagger_step: 0.02,
+    stagger_max: 8,
+    flyout_rise: 8.0,
+    message_rise: 4.0,
+    dialog_from: 0.98,
+    control: Spring {
+        duration: 0.22,
+        bounce: 0.0,
+    },
+    hover: Spring {
+        duration: 0.18,
+        bounce: 0.0,
+    },
+    press: Spring {
+        duration: 0.14,
+        bounce: 0.0,
+    },
+    overlay: Spring {
+        duration: 0.167,
+        bounce: 0.0,
+    },
+    overlay_in: 0.167,
+    overlay_out: 0.083,
+    panel: Spring {
+        duration: 0.25,
+        bounce: 0.0,
+    },
+    disclosure: Spring {
+        duration: 0.25,
+        bounce: 0.0,
+    },
+    reflow: Spring {
+        duration: 0.25,
+        bounce: 0.0,
+    },
+    landing: Spring {
+        duration: 0.001,
+        bounce: 0.0,
+    },
+    pulse_period: 2.4,
+    toast_timeout: 6.0,
+    nav: Spring {
+        duration: 0.35,
+        bounce: 0.0,
+    },
+    drawer: Spring {
+        duration: 0.28,
+        bounce: 0.0,
+    },
+    sheet: Spring {
+        duration: 0.4,
+        bounce: 0.0,
+    },
+    keyboard: 0.25,
+    release_lookahead: 0.15,
+    drift: 0.3,
+    dim_falloff: 1.3,
+}
+headings: Headings {
+    title: TextStyle {
+        size: 16.0,
+        weight: 500.0,
+        family: Named(
+            "\"Adwaita Sans\", \"Cantarell\", \"Ubuntu Sans\", \"Ubuntu\", \"Noto Sans\", \"DejaVu Sans\", \"Readex Pro\", system-ui, sans-serif",
+        ),
+        line_height: 20.8,
+        tracking: 0.0,
+        variations: "",
+        features: "",
+        optical_size: Auto,
+        italic: false,
+    },
+    heading: TextStyle {
+        size: 22.0,
+        weight: 500.0,
+        family: Named(
+            "\"Adwaita Sans\", \"Cantarell\", \"Ubuntu Sans\", \"Ubuntu\", \"Noto Sans\", \"DejaVu Sans\", \"Readex Pro\", system-ui, sans-serif",
+        ),
+        line_height: 26.400002,
+        tracking: 0.0,
+        variations: "",
+        features: "",
+        optical_size: Auto,
+        italic: false,
+    },
+    display: TextStyle {
+        size: 30.0,
+        weight: 500.0,
+        family: Named(
+            "\"Adwaita Sans\", \"Cantarell\", \"Ubuntu Sans\", \"Ubuntu\", \"Noto Sans\", \"DejaVu Sans\", \"Readex Pro\", system-ui, sans-serif",
+        ),
+        line_height: 36.0,
+        tracking: 0.0,
+        variations: "",
+        features: "",
+        optical_size: Auto,
+        italic: false,
+    },
+    prose: TextStyle {
+        size: 13.0,
+        weight: 400.0,
+        family: Named(
+            "\"Adwaita Sans\", \"Cantarell\", \"Ubuntu Sans\", \"Ubuntu\", \"Noto Sans\", \"DejaVu Sans\", \"Readex Pro\", system-ui, sans-serif",
+        ),
+        line_height: 21.449999,
+        tracking: 0.0,
+        variations: "",
+        features: "",
+        optical_size: Auto,
+        italic: false,
+    },
+    wordmark: TextStyle {
+        size: 13.0,
+        weight: 500.0,
+        family: Named(
+            "\"Readex Pro\", system-ui, sans-serif",
+        ),
+        line_height: 18.199999,
+        tracking: 0.0,
+        variations: "",
+        features: "",
+        optical_size: Auto,
+        italic: false,
+    },
+}
+layout: Layout {
+    space: Space {
+        none: 0.0,
+        xxs: 2.0,
+        xs: 4.0,
+        sm: 6.0,
+        md: 8.0,
+        lg: 12.0,
+        xl: 16.0,
+        xxl: 24.0,
+        xxxl: 32.0,
+    },
+    radius_none: 0.0,
+    radius_full: 9999.0,
+    row: 34.0,
+    row_tall: 40.0,
+    min_hit_target: 30.0,
+    sidebar_width: 280.0,
+    control_radius: 4.0,
+    surface_radius: 8.0,
+    hairline: 1.5,
+    edge: 0.75,
+}
+icons: Icons {
+    set: "systemprompt",
+    sm: 12.0,
+    md: 16.0,
+    lg: 20.0,
+    stroke: 1.5,
+}
+corners: {
+    "brand-mark": [
+        6.0,
+        6.0,
+        6.0,
+        6.0,
+    ],
+    "bubble": [
+        20.0,
+        20.0,
+        6.0,
+        20.0,
+    ],
+    "card": [
+        16.0,
+        16.0,
+        16.0,
+        16.0,
+    ],
+    "control": [
+        100.0,
+        100.0,
+        100.0,
+        100.0,
+    ],
+    "dialog": [
+        20.0,
+        20.0,
+        20.0,
+        20.0,
+    ],
+}
+shapes: Shapes {
+    card: [
+        4.0,
+        4.0,
+        4.0,
+        4.0,
+    ],
+    dialog: [
+        4.0,
+        4.0,
+        4.0,
+        4.0,
+    ],
+    control: [
+        4.0,
+        4.0,
+        4.0,
+        4.0,
+    ],
+    brand_mark: [
+        6.0,
+        6.0,
+        6.0,
+        6.0,
+    ],
+}

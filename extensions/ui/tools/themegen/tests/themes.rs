@@ -4,6 +4,7 @@
 //! live in `alias`.
 
 mod alias;
+mod dynwork;
 mod support;
 
 use std::fs;

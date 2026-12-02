@@ -8,7 +8,7 @@ source	dynwork-desktop@main:dynwork/packages/gui/src/drive/docx-view.ts	drive	2	
 source	dynwork-desktop@main:dynwork/packages/gui/src/drive/docx.ts	drive	2	todo	
 source	dynwork-desktop@main:dynwork/packages/gui/src/drive/frames.ts	drive	2	todo	
 source	dynwork-desktop@main:dynwork/packages/gui/src/drive/main.ts	drive	2	todo	
-source	dynwork-desktop@main:dynwork/packages/gui/src/drive/present.ts	drive	2	todo	
+source	dynwork-desktop@main:dynwork/packages/gui/src/drive/present.ts	drive	2	done	extensions/ui/hosts/desktop/src/platform/full_screen.rs
 source	dynwork-desktop@main:dynwork/packages/gui/src/drive/thumb-view.ts	drive	2	todo	
 source	dynwork-desktop@main:dynwork/packages/gui/src/drive/thumbs.ts	drive	2	todo	
 source	dynwork-desktop@main:dynwork/packages/gui/src/drive/watch.ts	drive	2	todo	
@@ -91,7 +91,7 @@ test	dynwork-desktop@main:dynwork/packages/gui/test/drive/invites.test.ts	drive	
 test	dynwork-desktop@main:dynwork/packages/gui/test/drive/links.test.ts	drive	2	todo	
 test	dynwork-desktop@main:dynwork/packages/gui/test/drive/main.test.ts	drive	2	todo	
 test	dynwork-desktop@main:dynwork/packages/gui/test/drive/person.test.ts	drive	2	todo	
-test	dynwork-desktop@main:dynwork/packages/gui/test/drive/present.test.ts	drive	2	todo	
+test	dynwork-desktop@main:dynwork/packages/gui/test/drive/present.test.ts	drive	2	done	extensions/ui/hosts/desktop/src/platform/full_screen_tests.rs
 test	dynwork-desktop@main:dynwork/packages/gui/test/drive/thumbs.test.ts	drive	2	todo	
 test	dynwork-desktop@main:dynwork/packages/gui/test/drive/watch.test.ts	drive	2	todo	
 test	dynwork-desktop@main:dynwork/packages/gui/test/views/drive/agent.test.ts	drive	2	todo	
