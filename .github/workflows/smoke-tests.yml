@@ -51,12 +51,16 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ inputs.tag }}
+      - id: digest
+        uses: ./.github/actions/image-digest
+        with:
+          image: ghcr.io/systempromptio/systemprompt-template
+          tags: ${{ needs.version.outputs.version }}
       - name: Boot exact published image and test upgrade
         env:
           VERSION: ${{ needs.version.outputs.version }}
         run: |
-          image="ghcr.io/systempromptio/systemprompt-template:$VERSION"
-          digest=$(docker buildx imagetools inspect "$image" --format '{{.Manifest.Digest}}')
+          digest="${{ steps.digest.outputs.digest }}"
           bash scripts/smoke-image.sh "ghcr.io/systempromptio/systemprompt-template@$digest" "$VERSION"
           bash scripts/smoke-image.sh "ghcr.io/systempromptio/systemprompt-template@$digest" "$VERSION" ghcr.io/systempromptio/systemprompt-template:0.42.1
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
@@ -71,8 +75,12 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 50
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.tag }}
+          sparse-checkout: .github/actions
       - uses: sigstore/cosign-installer@7e8b541eb2e61bf99390e1afd4be13a184e9ebc5 # v3.10.1
-      - name: All release tags resolve to one signed multi-arch digest
+      - name: Wait for the versioned tag
         env:
           IMAGE: ghcr.io/systempromptio/systemprompt-template
           VERSION: ${{ needs.version.outputs.version }}
@@ -83,18 +91,26 @@ jobs:
             docker buildx imagetools inspect "$IMAGE:$VERSION" >/dev/null 2>&1 && break
             sleep 30
           done
-          maj="${VERSION%%.*}"; majmin="${VERSION%.*}"
-          ref=$(docker buildx imagetools inspect "$IMAGE:$VERSION" --format '{{json .Manifest.Digest}}')
-          for tag in "$majmin" "$maj" latest; do
-            d=$(docker buildx imagetools inspect "$IMAGE:$tag" --format '{{json .Manifest.Digest}}')
-            echo "$IMAGE:$tag -> $d"
-            test "$d" = "$ref" || { echo "DIGEST MISMATCH: :$tag != :$VERSION"; exit 1; }
-          done
-          # Multi-arch: both platforms present.
+      - name: Resolve every release tag
+        id: tags
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+        run: echo "set=$VERSION ${VERSION%.*} ${VERSION%%.*} latest" >> "$GITHUB_OUTPUT"
+      - id: digest
+        uses: ./.github/actions/image-digest
+        with:
+          image: ghcr.io/systempromptio/systemprompt-template
+          tags: ${{ steps.tags.outputs.set }}
+      - name: Both platforms present and the signature verifies
+        env:
+          IMAGE: ghcr.io/systempromptio/systemprompt-template
+          VERSION: ${{ needs.version.outputs.version }}
+          DIGEST: ${{ steps.digest.outputs.digest }}
+        run: |
           docker buildx imagetools inspect "$IMAGE:$VERSION" | grep -q "linux/amd64"
           docker buildx imagetools inspect "$IMAGE:$VERSION" | grep -q "linux/arm64"
           # Keyless signature from the Docker workflow identity.
-          cosign verify "$IMAGE@$(echo "$ref" | tr -d '"')" \
+          cosign verify "$IMAGE@$DIGEST" \
             --certificate-identity-regexp "https://github.com/systempromptio/systemprompt-template/.github/workflows/docker.yml@.*" \
             --certificate-oidc-issuer https://token.actions.githubusercontent.com
 
