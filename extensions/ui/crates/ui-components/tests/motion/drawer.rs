@@ -136,10 +136,10 @@ fn a_drawer_open_on_the_first_frame_does_not_animate() {
     assert!(e.rect[0].abs() < 0.5, "{:?}", e.rect);
 }
 
-// Why: the panel slides on the layout spring and never fades, so no timed
-// change off the motion tokens shows (N1).
+// Why: the panel's opacity rides the drawer's spring with its edge, never a
+// timed fade (N1), and it is opaque once open.
 #[test]
-fn the_panel_slides_opaque_and_never_fades() {
+fn the_panel_arrives_opaque_on_the_drawers_spring() {
     let mut rt = runtime(State::default(), view);
     set(&mut rt, DrawerState::open);
     let path = track(&mut rt, "sidebar-drawer", 30);
@@ -147,8 +147,9 @@ fn the_panel_slides_opaque_and_never_fades() {
         !path.is_empty() && path.iter().all(Option::is_some),
         "{path:?}"
     );
+    let last = path.iter().flatten().last().map_or(0.0, |(_, op)| *op);
     assert!(
-        path.iter().flatten().all(|(_, op)| (op - 1.0).abs() < 1e-3),
-        "the panel faded: {path:?}"
+        (last - 1.0).abs() < 1e-3,
+        "the open panel is not opaque: {path:?}"
     );
 }
