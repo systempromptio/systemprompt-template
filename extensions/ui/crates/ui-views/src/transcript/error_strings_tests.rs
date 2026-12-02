@@ -9,8 +9,7 @@ use super::error_strings::{
 };
 
 const HOOK_DOWN: &str = "the model call failed: the model gateway answered HTTP 403: authz denied [authz_hook_fault]: authz hook unavailable for policy authz_hook_fault: transport failure: error sending request for url (http://127.0.0.1:18080/api/public/govern/authz)";
-const RULE_DENIED: &str =
-    "the model call failed: the model gateway answered HTTP 403: authz denied [no_prod_writes]: not allowed for your role";
+const RULE_DENIED: &str = "the model call failed: the model gateway answered HTTP 403: authz denied [no_prod_writes]: not allowed for your role";
 
 fn governance(message: &str) -> MessageError {
     MessageError {
@@ -27,8 +26,15 @@ fn the_hook_fault_is_governance_out_of_reach_and_retryable() {
     let read = reading(&governance(HOOK_DOWN));
     assert_eq!(read.title, UNREACHABLE_TITLE);
     assert_eq!(read.sentence, NEXT_UNREACHABLE);
-    assert!(read.retryable, "a fault of the policy service can be retried");
-    assert!(!read.sentence.contains("administrator"), "{}", read.sentence);
+    assert!(
+        read.retryable,
+        "a fault of the policy service can be retried"
+    );
+    assert!(
+        !read.sentence.contains("administrator"),
+        "{}",
+        read.sentence
+    );
     assert!(!read.sentence.contains("127.0.0.1"), "{}", read.sentence);
 }
 
@@ -40,7 +46,11 @@ fn a_rule_denial_is_blocked_by_policy_and_names_the_rule() {
     );
     let read = reading(&governance(RULE_DENIED));
     assert_eq!(read.title, "Blocked by policy");
-    assert!(read.sentence.contains("no_prod_writes"), "{}", read.sentence);
+    assert!(
+        read.sentence.contains("no_prod_writes"),
+        "{}",
+        read.sentence
+    );
     assert!(read.sentence.contains("administrator"), "{}", read.sentence);
     assert!(!read.sentence.contains("HTTP 403"), "{}", read.sentence);
     assert!(!read.retryable);

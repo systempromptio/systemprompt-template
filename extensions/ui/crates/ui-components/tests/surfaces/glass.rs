@@ -70,7 +70,11 @@ fn the_control_fill_is_translucent_on_the_glass_and_opaque_off_it() {
             on_glass();
             let glass = control_fill(t);
             off_glass();
-            assert!(glass.a <= MOST_ALPHA, "{} dark={dark}: {glass:?}", brand.id());
+            assert!(
+                glass.a <= MOST_ALPHA,
+                "{} dark={dark}: {glass:?}",
+                brand.id()
+            );
             assert_eq!(control_fill(t), secondary_fill(t));
         }
     }
@@ -83,7 +87,10 @@ fn a_quiet_chip_is_a_ghost_until_chosen() {
     let mut rt = runtime((), quiet);
     settle(&mut rt);
     let pill = element(&rt, "pill");
-    assert!(pill.fill.a <= f32::EPSILON, "an unchosen tab fills: {pill:?}");
+    assert!(
+        pill.fill.a <= f32::EPSILON,
+        "an unchosen tab fills: {pill:?}"
+    );
     assert!(pill.border_color.is_none(), "an unchosen tab has an edge");
     let label = element(&rt, "label");
     assert_eq!(label.text_color, Some(t.kit.c.text_muted));
@@ -101,7 +108,10 @@ fn filters_and_secondary_buttons_are_no_white_boxes_on_the_glass() {
     let mut rt = runtime((), filter);
     settle(&mut rt);
     let pill = element(&rt, "pill");
-    assert!(pill.fill.a <= MOST_ALPHA, "the filter chip is opaque: {pill:?}");
+    assert!(
+        pill.fill.a <= MOST_ALPHA,
+        "the filter chip is opaque: {pill:?}"
+    );
     let mut rt = runtime((), secondary);
     settle(&mut rt);
     let open = element(&rt, "open");

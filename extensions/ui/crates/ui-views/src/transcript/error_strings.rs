@@ -14,10 +14,8 @@ use super::strings::POLICY_TITLE;
 pub const DETAILS: &str = "Details";
 pub const HIDE_DETAILS: &str = "Hide details";
 pub const UNREACHABLE_TITLE: &str = "Governance unreachable";
-pub const NEXT_UNREACHABLE: &str =
-    "The policy service did not answer, so nothing was sent. This is not something you did: try again in a moment.";
-pub const NEXT_REFUSED: &str =
-    "A governance rule refused this request. Ask an administrator to change the policy, or try another way.";
+pub const NEXT_UNREACHABLE: &str = "The policy service did not answer, so nothing was sent. This is not something you did: try again in a moment.";
+pub const NEXT_REFUSED: &str = "A governance rule refused this request. Ask an administrator to change the policy, or try another way.";
 pub const NOT_SENT: &str = "Message not sent";
 pub const NEXT_SEND: &str = "Your message is kept here. Send it again when ready.";
 

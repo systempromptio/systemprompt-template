@@ -136,14 +136,16 @@ pub fn error<S: 'static>(
     // a phone; the banner's built-in action is a small control.
     if read.retryable {
         let target = RowRef(message.to_owned());
-        foot = foot.child(row().w_full().justify_end().child(
-            ButtonProps::new("retry-reply", strings::RETRY)
-                .kind(ButtonKind::Secondary)
-                .view(t, move |state: &mut S| {
-                    send(state, TranscriptIntent::Retry(target.clone()));
-                })
-                .min_h(look::hit(t, size)),
-        ));
+        foot = foot.child(
+            row().w_full().justify_end().child(
+                ButtonProps::new("retry-reply", strings::RETRY)
+                    .kind(ButtonKind::Secondary)
+                    .view(t, move |state: &mut S| {
+                        send(state, TranscriptIntent::Retry(target.clone()));
+                    })
+                    .min_h(look::hit(t, size)),
+            ),
+        );
     }
     el = el.child(foot);
     if open && !detail.is_empty() {

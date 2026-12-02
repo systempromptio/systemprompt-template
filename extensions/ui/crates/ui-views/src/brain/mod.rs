@@ -23,9 +23,9 @@ pub use model::{
     BrainLink, BrainPage, FactBody, FactOpen, FactOrigin, FactRow, FilterChip, ProposalCard,
     ProposalQueue, TimelineLine,
 };
-pub use strings::origin as origin_words;
 pub use page::{BRAIN_KEY, brain_page};
 pub use proposals::{DECIDE_HAPTIC, QUEUE_KEY, proposal_key, settled_haptic};
+pub use strings::origin as origin_words;
 
 use systemprompt_ui_components::theme::rune::TextEdit;
 

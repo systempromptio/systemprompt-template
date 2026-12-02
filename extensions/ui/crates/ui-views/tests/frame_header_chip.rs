@@ -28,7 +28,10 @@ fn the_failure_chip_is_quiet_and_names_itself() {
     let chip = find(&rt, "run-failed");
     assert_eq!(chip.label.as_deref(), Some("Last run failed"));
     assert_eq!(chip.help.as_deref(), Some("Last run failed"));
-    assert!(chip.border_color.is_none(), "the chip has an edge: {chip:?}");
+    assert!(
+        chip.border_color.is_none(),
+        "the chip has an edge: {chip:?}"
+    );
 }
 
 #[test]
@@ -36,7 +39,11 @@ fn a_tight_centre_cuts_the_chip_before_the_title() {
     for width in [1280.0, 420.0, 320.0] {
         let (rt, key) = failed(width);
         let title = find(&rt, &key);
-        assert!(!title.text_cut, "at {width} the title is cut: {:?}", title.rect);
+        assert!(
+            !title.text_cut,
+            "at {width} the title is cut: {:?}",
+            title.rect
+        );
         let chip = find(&rt, "run-failed");
         assert!(chip.rect[2] > 0.0, "at {width} the chip's dot is gone");
     }

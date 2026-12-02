@@ -3,7 +3,9 @@
 
 use chrono::{DateTime, Local, Utc};
 use systemprompt_harness::client::screen::brain::Load;
-use systemprompt_models::brain::{BrainFact, BrainProposal, FactRevision, FactSource, ProposalKind};
+use systemprompt_models::brain::{
+    BrainFact, BrainProposal, FactRevision, FactSource, ProposalKind,
+};
 use systemprompt_ui_views::brain::{
     FactBody, FactOrigin, FactRow, ProposalCard, TimelineLine, origin_words,
 };

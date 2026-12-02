@@ -39,10 +39,12 @@ pub use approval_model::{
     PendingApproval,
 };
 pub use bindings::{Binding, IntoMake, Make, Reach, chord, palette, transcript_bindings};
+pub use error_strings::{
+    ErrorReading, GovernanceCause, governance_cause, not_sent, reading as error_reading,
+};
 pub use row::{Reading, reading, set_reading};
 pub use rows::{Row, RowKind, Source, ToolRow, TranscriptRows, rows_from};
 pub use state::{Load, ShapeKind, ShapeRow, TranscriptState};
-pub use error_strings::{ErrorReading, GovernanceCause, governance_cause, not_sent, reading as error_reading};
 pub use strings::{explain, tokens as tokens_words};
 pub use viewport::{TRANSCRIPT_KEY, transcript};
 

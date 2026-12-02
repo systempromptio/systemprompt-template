@@ -11,8 +11,8 @@ use systemprompt_ui_views::transcript::RowRef;
 
 use super::super::destinations::drive::{self, DriveEvent, ID};
 use super::super::destinations::drive_levels::LevelRead;
-use super::super::{Event, LiveApp, intents};
 use super::super::drive as driven;
+use super::super::{Event, LiveApp, intents};
 use super::signed_in;
 
 const WALK: &str = "5e6f7a8b-0000-4000-8000-000000000001";
@@ -79,7 +79,12 @@ fn root(app: &mut LiveApp) {
 }
 
 fn walk_level(app: &mut LiveApp) {
-    answer(app, WALK, vec![folder(PLANS, Some(WALK), "Plans")], Vec::new());
+    answer(
+        app,
+        WALK,
+        vec![folder(PLANS, Some(WALK), "Plans")],
+        Vec::new(),
+    );
 }
 
 fn plans_level(app: &mut LiveApp) {
@@ -92,7 +97,12 @@ fn plans_level(app: &mut LiveApp) {
 }
 
 fn archive_level(app: &mut LiveApp) {
-    answer(app, ARCHIVE, Vec::new(), vec![document(RETRO, ARCHIVE, "Retrospective.md")]);
+    answer(
+        app,
+        ARCHIVE,
+        Vec::new(),
+        vec![document(RETRO, ARCHIVE, "Retrospective.md")],
+    );
 }
 
 fn open(app: &mut LiveApp, id: &str) {
@@ -159,7 +169,10 @@ fn every_drawn_drive_row_is_reported_at_every_depth_after_a_reload() {
         step(&mut app);
         let mut now = names(&app);
         now.sort();
-        assert_eq!(now, want, "a reload keeps every row drawn while its reads land");
+        assert_eq!(
+            now, want,
+            "a reload keeps every row drawn while its reads land"
+        );
         assert!(
             unreported(&app).is_empty(),
             "every drawn row is reported: {:?} are not",

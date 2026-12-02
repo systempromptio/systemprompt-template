@@ -188,7 +188,12 @@ fn layers(
 #[must_use]
 pub fn merged(remote: Vec<DecisionRecord>, local: Vec<DecisionRecord>) -> Vec<DecisionRecord> {
     let newest = remote.iter().map(|r| r.at).max();
-    let calls: HashSet<CallId> = remote.iter().map(|r| r.call.clone()).collect();
+    let mut calls: HashSet<CallId> = HashSet::new();
+    // Why: the instance can answer one call twice (read for two sessions, or
+    // a retried hook); a call is listed once, at its newest decision.
+    let mut remote = remote;
+    remote.sort_by_key(|r| std::cmp::Reverse(r.at));
+    remote.retain(|r| calls.insert(r.call.clone()));
     let mut all = remote;
     all.extend(
         local

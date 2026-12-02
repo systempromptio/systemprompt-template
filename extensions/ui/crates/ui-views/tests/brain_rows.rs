@@ -41,7 +41,10 @@ fn every_origin_reads_as_words_without_ids() {
         (FactOrigin::Comment, "From a comment"),
         (FactOrigin::Run, "From an agent run"),
         (FactOrigin::Aggregate, "Seen across sessions"),
-        (FactOrigin::External("Salesforce".to_owned()), "From Salesforce"),
+        (
+            FactOrigin::External("Salesforce".to_owned()),
+            "From Salesforce",
+        ),
     ];
     for (origin, want) in all {
         assert_eq!(origin_words(&origin), want);

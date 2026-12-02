@@ -104,6 +104,10 @@ fn a_typed_reason_reaches_the_engine_with_the_denial() {
     let mut app = with_asks(vec![asking(&session(8), 1, &[])]);
     intents::dock(&mut app, DockIntent::OpenReason(call(1)));
     assert_eq!(head_phase(&app), Some(ApprovalPhase::GivingReason));
+    assert!(matches!(
+        &app.take_effects()[..],
+        [Effect::FocusReason(key)] if key == "dock-reason-call_1-input"
+    ));
     *app.dock.text_mut("call_1") = TextEdit::new("Push to a branch instead");
     intents::dock(&mut app, DockIntent::deny(call(1)));
     let effects = app.take_effects();
