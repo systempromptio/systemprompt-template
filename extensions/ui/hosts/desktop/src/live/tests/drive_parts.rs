@@ -11,8 +11,7 @@ use systemprompt_ui_views::transcript::RowRef;
 
 use super::super::destinations::drive::{self, DriveEvent, ID};
 use super::super::destinations::drive_levels::LevelRead;
-use super::super::drive as driven;
-use super::super::{Event, LiveApp, intents};
+use super::super::{Event, LiveApp, drive as driven, intents};
 use super::signed_in;
 
 const WALK: &str = "5e6f7a8b-0000-4000-8000-000000000001";

@@ -2,10 +2,10 @@
 //! Wide every pressable row or control and every bar is at most 36 points
 //! tall, so nothing on a pointer is forced to the touch minimum; the model
 //! picker's rows are 40, and a list row that carries a title line and a
-//! meta line (Brain, Governance, Inbox) is at most 68. At Compact every focus stop is at least 44
-//! points wide and tall, as the `min_size` expectation rule reads it, but
-//! for a link in prose and a text field, whose height follows what is typed
-//! (rune-kit's TextArea input, request R6).
+//! meta line (Brain, Governance, Inbox) is at most 68. At Compact every focus
+//! stop is at least 44 points wide and tall, as the `min_size` expectation rule
+//! reads it, but for a link in prose and a text field, whose height follows
+//! what is typed (rune-kit's TextArea input, request R6).
 
 use super::TOLERANCE;
 use super::chrome::HEADERS;
@@ -21,8 +21,16 @@ const PICKER_ROW: &str = "picker-option-";
 const PICKER_ROW_MAX: f32 = 40.0;
 // Why: decided 2026-12-01 (F-D31): a pressable list row with a title line
 // and a meta line may be 68 pt on a pointer; only these rows, and only when
-// two text lines are drawn in them, so a one-line row stays at 36.
-const TWO_LINE_ROWS: &[&str] = &["fact-", "proposal-", "rule-", "decision-", "notice-"];
+// two text lines are drawn in them, so a one-line row stays at 36. A
+// request option with a description (`option-<call>-<id>`) is one such row.
+const TWO_LINE_ROWS: &[&str] = &[
+    "fact-",
+    "proposal-",
+    "rule-",
+    "decision-",
+    "notice-",
+    "option-",
+];
 const TWO_LINE_MAX: f32 = 68.0;
 const TOUCH_MIN: f32 = 44.0;
 // Why: what a pointer presses as one row or control; text fields are left

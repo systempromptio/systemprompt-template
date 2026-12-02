@@ -99,6 +99,12 @@ fn a_two_line_list_row_is_at_most_68_and_a_one_line_row_36() {
     assert!(metrics::check(&capture(listed("session-row", 68.0, true))).is_err());
 }
 
+#[test]
+fn a_request_option_with_a_description_is_a_two_line_row() {
+    assert!(metrics::check(&capture(listed("option-c1-allow", 60.0, true))).is_ok());
+    assert!(metrics::check(&capture(listed("option-c1-allow", 60.0, false))).is_err());
+}
+
 fn compact_stop(role: &str, height: f32) -> crate::capture::Capture {
     let mut got = capture(vec![
         d("page", None, "generic", [0.0, 0.0, 390.0, 844.0]),
