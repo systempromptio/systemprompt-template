@@ -5,7 +5,6 @@
 //! from ever running and its next runs previewed in its zone.
 
 use std::str::FromStr;
-use std::sync::OnceLock;
 
 use chrono::{DateTime, NaiveDateTime, TimeZone, Utc};
 use croner::Cron;
@@ -73,7 +72,7 @@ pub enum CronFault {
 }
 
 /// A cron read back into the form's shapes.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct PresetRead {
     pub trigger: RoutineTrigger,
     pub time: String,
@@ -123,10 +122,10 @@ pub fn cron_fault(cron: &str) -> Option<CronFault> {
 }
 
 // Why: a cron firing at minute zero starts late when many schedules fire
-// together; the form says so.
+// together; the form says so of a cron `cron_fault` has passed.
 #[must_use]
 pub fn on_the_hour(cron: &str) -> bool {
-    cron_fault(cron).is_none() && cron.split_whitespace().next() == Some("0")
+    cron.split_whitespace().next() == Some("0")
 }
 
 // Why: `HH:MM` as an hour and a minute, or nothing for a time that does not
@@ -284,15 +283,11 @@ pub fn upcoming(
         .collect()
 }
 
-static ZONES: OnceLock<Vec<&'static str>> = OnceLock::new();
-
-// Why: every IANA zone chrono-tz knows, UTC with them, sorted once.
+// Why: every IANA zone chrono-tz knows, UTC with them, sorted; a form
+// reads them once as it opens and keeps them.
 #[must_use]
-pub fn zone_names() -> &'static [&'static str] {
-    ZONES.get_or_init(|| {
-        let mut names: Vec<&'static str> =
-            chrono_tz::TZ_VARIANTS.iter().map(|tz| tz.name()).collect();
-        names.sort_unstable();
-        names
-    })
+pub fn zone_names() -> Vec<&'static str> {
+    let mut names: Vec<&'static str> = chrono_tz::TZ_VARIANTS.iter().map(|tz| tz.name()).collect();
+    names.sort_unstable();
+    names
 }

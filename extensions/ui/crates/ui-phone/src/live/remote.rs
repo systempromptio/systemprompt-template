@@ -136,8 +136,7 @@ impl RemoteJoin {
         let inner = Arc::clone(&self.inner);
         match systemprompt_mobile::runtime::runtime() {
             Ok(runtime) => {
-                // Why: discard-ok: each intent reports its own failure as an
-                // update; dropping the handle only detaches the worker.
+                // Why: discard-ok: each intent reports its own failure.
                 drop(runtime.spawn(async move { drain_work(inner).await }));
             },
             Err(_gone) => {
@@ -201,12 +200,14 @@ async fn pair(inner: &Inner, name: String) {
         inner.push(RemoteUpdate::PairFailed(RemotePairFailure::Unreadable));
         return;
     };
-    let desktop = paired_desktop(&pairing);
+    // Why: a desktop the phone cannot name is refused before core pairs
+    // it, so a pairing core holds is never reported as failed.
+    let Some(desktop) = paired_desktop(&pairing) else {
+        inner.push(RemoteUpdate::PairFailed(RemotePairFailure::Unreadable));
+        return;
+    };
     match inner.control.pair(pairing, name).await {
-        Ok(()) => inner.push(desktop.map_or(
-            RemoteUpdate::PairFailed(RemotePairFailure::Unreadable),
-            RemoteUpdate::Paired,
-        )),
+        Ok(()) => inner.push(RemoteUpdate::Paired(desktop)),
         Err(fault) => inner.push(RemoteUpdate::PairFailed(pair_failure(&fault))),
     }
 }

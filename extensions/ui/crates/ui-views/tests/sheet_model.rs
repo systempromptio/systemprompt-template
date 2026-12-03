@@ -102,6 +102,24 @@ fn a_received_workbook_keeps_the_open_draft() {
 }
 
 #[test]
+fn general_and_cut_leave_no_empty_cells_behind() {
+    let mut s = state(
+        vec![page("s1", (4, 4), &[((0, 0), "1"), ((1, 1), "2")])],
+        SheetAccess::Edit,
+    );
+    s.apply(SheetIntent::SelectAll);
+    s.apply(SheetIntent::Format(NumberFormat::General));
+    assert_eq!(s.pages()[0].cells.len(), 2, "General adds no empty cell");
+    s.apply(SheetIntent::Cut);
+    assert!(s.pages()[0].cells.is_empty());
+    let writes = s.take_edits().into_iter().find_map(|e| match e {
+        SheetEdit::WriteCells { writes, .. } => Some(writes.len()),
+        _ => None,
+    });
+    assert_eq!(writes, Some(2), "a cut writes only the cells it emptied");
+}
+
+#[test]
 fn a_number_format_changes_how_the_value_reads_and_leaves_as_an_edit() {
     let mut s = state(
         vec![page("s1", (4, 4), &[((0, 0), "1234.5")])],

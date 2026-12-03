@@ -6,7 +6,6 @@
 //! reaches it through `TranscriptIntent::CopyMessage`.
 
 use systemprompt_engine::store::PartBody;
-use systemprompt_ui_views::components::theme::rune::Tx;
 
 use super::LiveApp;
 
@@ -32,10 +31,4 @@ pub fn message_text(app: &LiveApp, message: &str) -> Option<String> {
         .collect::<Vec<_>>()
         .join(PART_BREAK);
     (!text.trim().is_empty()).then_some(text)
-}
-
-pub fn copy_message(app: &LiveApp, message: &str, tx: &mut Tx) {
-    if let Some(text) = message_text(app, message) {
-        tx.copy(text);
-    }
 }

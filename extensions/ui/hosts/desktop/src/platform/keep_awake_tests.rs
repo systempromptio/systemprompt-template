@@ -45,3 +45,16 @@ fn releasing_a_hold_never_taken_is_quiet() {
     let mut hold = Hold::default();
     assert!(hold.apply(AwakeAsk::Release).is_ok());
 }
+
+#[cfg(unix)]
+#[test]
+fn a_hold_whose_process_exited_is_taken_again() -> io::Result<()> {
+    let mut gone = Command::new("true").spawn()?;
+    let pid = gone.id();
+    gone.wait()?;
+    let mut hold = Hold { child: Some(gone) };
+    // Why: discard-ok: the hold tool may be missing; the dead child must go.
+    drop(hold.apply(AwakeAsk::Hold));
+    assert_ne!(hold.child.as_ref().map(Child::id), Some(pid));
+    Ok(())
+}

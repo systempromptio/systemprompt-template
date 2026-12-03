@@ -4,23 +4,19 @@
 use std::path::PathBuf;
 use std::time::Duration;
 
-use std::sync::Mutex;
-
+use rune::FileDialogError;
 use systemprompt_drive::client::ContentFormat;
 use systemprompt_identifiers::{DocumentFolderId, DocumentId, DocumentRevisionId};
 use systemprompt_ui_views::components::theme::rune::{FileDialogOptions, Tx};
 use systemprompt_ui_views::drive::browser::BrowserScope;
 
-use super::super::super::runner::{ServiceLink, settle};
+use super::super::super::runner::{ServiceLink, link, settle};
 use super::super::super::{Effect, Event, LiveApp};
 use super::super::sheet::pasted;
 use super::{desks, watch};
 use crate::platform::pdf::pages::{PdfJob, PdfSource};
 use crate::platform::pdf::raster::PdfFault;
 use crate::platform::pdf::worker::{PdfWorker, PdfiumRaster};
-
-// Why: one render thread per process, started on the first PDF page asked.
-static WORKER: Mutex<Option<PdfWorker>> = Mutex::new(None);
 
 /// What the Drive's views ask of the system.
 #[derive(Debug, Clone)]
@@ -50,7 +46,7 @@ pub enum DriveUiEvent {
     WatchDue(u64),
     // Why: the files, none when the person closed the dialog, or why no
     // dialog could show.
-    FilesChosen(Result<Vec<PathBuf>, String>),
+    FilesChosen(Result<Vec<PathBuf>, FileDialogError>),
     // Why: the open PDF's bytes, none when the Drive did not answer them.
     PdfFetched {
         source: PdfSource,
@@ -83,8 +79,8 @@ pub fn on_event(app: &mut LiveApp, event: &DriveUiEvent) {
     match event {
         DriveUiEvent::WatchDue(round) => watch::due(app, *round),
         DriveUiEvent::FilesChosen(Ok(paths)) => chosen(app, paths),
-        DriveUiEvent::FilesChosen(Err(reason)) => {
-            tracing::warn!(%reason, "no file dialog could show for an upload");
+        DriveUiEvent::FilesChosen(Err(error)) => {
+            tracing::warn!(%error, "no file dialog could show for an upload");
         },
         DriveUiEvent::PdfFetched {
             source,
@@ -105,9 +101,8 @@ pub fn on_event(app: &mut LiveApp, event: &DriveUiEvent) {
 }
 
 fn rendered(app: &mut LiveApp) {
-    let done = WORKER
-        .lock()
-        .ok()
+    let done = link()
+        .and_then(|link| link.services.held.pdf.lock().ok())
         .and_then(|held| held.as_ref().map(PdfWorker::drain))
         .unwrap_or_default();
     for answer in done {
@@ -117,7 +112,7 @@ fn rendered(app: &mut LiveApp) {
 }
 
 fn render(link: &'static ServiceLink, jobs: Vec<PdfJob>) {
-    let Ok(mut held) = WORKER.lock() else {
+    let Ok(mut held) = link.services.held.pdf.lock() else {
         return;
     };
     if held.is_none() {
@@ -162,9 +157,7 @@ pub fn run(link: &'static ServiceLink, effect: DriveUiEffect) {
             tx.open_files(
                 FileDialogOptions::default(),
                 |app: &mut LiveApp, result, _: &mut Tx| {
-                    let answer = result
-                        .map(Option::unwrap_or_default)
-                        .map_err(|error| error.to_string());
+                    let answer = result.map(Option::unwrap_or_default);
                     app.on(Event::DriveUi(DriveUiEvent::FilesChosen(answer)));
                     settle(app);
                 },

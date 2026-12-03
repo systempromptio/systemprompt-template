@@ -52,18 +52,36 @@ pub fn navigation_allowed(name: &str, url: &str) -> bool {
     policy::allows(name, true, url, same_document)
 }
 
+// Why: the policy goes after a leading doctype, since a tag before the
+// doctype makes it a parse error and puts the page in quirks mode.
 pub fn document_html(html: &str, scripts: Scripts) -> String {
-    format!(
-        "<meta http-equiv=\"Content-Security-Policy\" content=\"{}\">{html}",
+    let meta = format!(
+        "<meta http-equiv=\"Content-Security-Policy\" content=\"{}\">",
         policy::content_security_policy(scripts)
-    )
+    );
+    let lead = html.len() - html.trim_start().len();
+    let doctype_end = html
+        .get(lead..lead + DOCTYPE.len())
+        .filter(|head| head.eq_ignore_ascii_case(DOCTYPE))
+        .and_then(|_| html.get(lead..)?.find('>'))
+        .map(|close| lead + close + 1);
+    match doctype_end.and_then(|end| html.split_at_checked(end)) {
+        Some((head, rest)) => format!("{head}{meta}{rest}"),
+        None => format!("{meta}{html}"),
+    }
 }
+
+const DOCTYPE: &str = "<!doctype";
 
 /// The web panes of one window and the driver that shows them.
 #[derive(Debug)]
 pub struct PaneHost<D> {
     driver: D,
     panes: BTreeMap<u32, (WebPane, bool)>,
+    // Why: a slot numbers its panes upwards and never reuses one, so a
+    // disposed pane is dropped from `panes` and any number at or below the
+    // highest disposed one that is not held is refused as disposed.
+    retired: Option<u32>,
 }
 
 impl<D: PaneDriver> PaneHost<D> {
@@ -71,6 +89,7 @@ impl<D: PaneDriver> PaneHost<D> {
         Self {
             driver,
             panes: BTreeMap::new(),
+            retired: None,
         }
     }
 
@@ -79,6 +98,9 @@ impl<D: PaneDriver> PaneHost<D> {
     }
 
     pub fn request(&mut self, pane: u32, request: &Request) -> Result<(), PaneFault> {
+        if self.retired.is_some_and(|last| pane <= last) && !self.panes.contains_key(&pane) {
+            return Err(PaneFault::Refused(Refused::Disposed));
+        }
         let (state, shown) = self
             .panes
             .entry(pane)
@@ -111,10 +133,17 @@ impl<D: PaneDriver> PaneHost<D> {
                 if std::mem::take(shown) {
                     self.driver.close(pane);
                 }
+                self.panes.remove(&pane);
+                self.retired = self.retired.max(Some(pane));
                 Ok(())
             },
         };
         done.map_err(PaneFault::Driver)
+    }
+
+    #[cfg(test)]
+    pub(super) fn held(&self) -> usize {
+        self.panes.len()
     }
 
     pub fn poll(&mut self) -> Vec<Seen> {

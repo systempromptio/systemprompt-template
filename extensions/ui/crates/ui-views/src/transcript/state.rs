@@ -90,6 +90,9 @@ pub struct TranscriptState {
     // whose Copy was pressed reads Copied until the host clears it.
     pub message_actions: bool,
     pub copied: Option<String>,
+    // Why: a failed reply offers Retry only where the host resends on
+    // `TranscriptIntent::Retry`; elsewhere the button would do nothing.
+    pub retry: bool,
     pub locale: Locale,
 }
 
@@ -108,6 +111,7 @@ impl Default for TranscriptState {
             busy: false,
             message_actions: false,
             copied: None,
+            retry: false,
             locale: Locale::En,
         }
     }
@@ -142,11 +146,17 @@ impl TranscriptState {
         }
     }
 
-    // Why: rows that arrive while the reader is scrolled up are counted, so
-    // the affordance can say how many wait below.
+    // Why: messages that arrive while the reader is scrolled up are counted,
+    // so the affordance can say how many wait below; a tool call, a caption
+    // or a day separator is not a message.
     pub fn set_rows(&mut self, rows: TranscriptRows) {
         if !self.following {
-            self.unseen += rows.len().saturating_sub(self.rows.len());
+            let known: BTreeSet<&str> = self.rows.rows.iter().map(|r| r.key.as_str()).collect();
+            self.unseen += rows
+                .rows
+                .iter()
+                .filter(|r| is_message(&r.kind) && !known.contains(r.key.as_str()))
+                .count();
         }
         self.rows = rows;
     }
@@ -202,5 +212,51 @@ impl TranscriptState {
     #[must_use]
     pub fn is_expanded(&self, key: &str) -> bool {
         self.expanded.contains(key)
+    }
+}
+
+const fn is_message(kind: &RowKind) -> bool {
+    matches!(kind, RowKind::User { .. } | RowKind::Assistant { .. })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::TranscriptState;
+    use crate::transcript::{Row, RowKind, TranscriptRows};
+
+    fn user(key: &str) -> Row {
+        Row {
+            key: key.to_owned(),
+            kind: RowKind::User {
+                text: "hello".to_owned(),
+                files: Vec::new(),
+                ago_ms: 0,
+                at_ms: 0,
+            },
+        }
+    }
+
+    fn compacted(key: &str) -> Row {
+        Row {
+            key: key.to_owned(),
+            kind: RowKind::Compacted,
+        }
+    }
+
+    #[test]
+    fn only_new_messages_count_as_unseen() {
+        let mut state = TranscriptState {
+            rows: TranscriptRows {
+                rows: vec![user("m1")],
+                ..TranscriptRows::default()
+            },
+            ..TranscriptState::default()
+        };
+        state.set_following(false);
+        state.set_rows(TranscriptRows {
+            rows: vec![user("m1"), compacted("p1"), compacted("p2"), user("m2")],
+            ..TranscriptRows::default()
+        });
+        assert_eq!(state.unseen, 1);
     }
 }

@@ -62,11 +62,15 @@ pub struct Hold {
 impl Hold {
     pub fn apply(&mut self, ask: AwakeAsk) -> io::Result<()> {
         match ask {
-            AwakeAsk::Hold if self.child.is_none() => {
-                self.child = Some(spawn()?);
+            AwakeAsk::Hold => {
+                if self.child.as_mut().is_some_and(exited) {
+                    self.child = None;
+                }
+                if self.child.is_none() {
+                    self.child = Some(spawn()?);
+                }
                 Ok(())
             },
-            AwakeAsk::Hold => Ok(()),
             AwakeAsk::Release => {
                 self.release();
                 Ok(())
@@ -84,6 +88,22 @@ impl Hold {
                 tracing::warn!(%error, "the keep-awake hold was not reaped");
             }
         }
+    }
+}
+
+// Why: a hold whose process has exited (a polkit refusal, no logind, a
+// killed caffeinate) holds nothing, so the next hold takes it again.
+fn exited(child: &mut Child) -> bool {
+    match child.try_wait() {
+        Ok(Some(status)) => {
+            tracing::warn!(%status, "the keep-awake hold had ended; taking it again");
+            true
+        },
+        Ok(None) => false,
+        Err(error) => {
+            tracing::warn!(%error, "the keep-awake hold could not be checked");
+            false
+        },
     }
 }
 

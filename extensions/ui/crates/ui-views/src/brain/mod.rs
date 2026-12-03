@@ -24,7 +24,7 @@ mod page;
 mod proposals;
 mod strings;
 
-pub use bindings::{ACCEPT_KEY, REJECT_KEY, brain_bindings};
+pub use bindings::{ACCEPT_KEY, REJECT_KEY, brain_bindings, brain_bindings_in};
 pub use cards::CARDS_KEY;
 pub use detail::{FACT_HEADING_KEY, fact_detail};
 pub use facts::{FACTS_KEY, fact_key};

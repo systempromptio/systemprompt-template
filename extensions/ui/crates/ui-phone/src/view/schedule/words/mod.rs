@@ -9,7 +9,6 @@ mod fr;
 mod nl;
 
 systemprompt_ui_components::catalogue_keys! {
-    /// A word or sentence the schedule page draws.
     pub(crate) enum ScheduleWords {
         Title,
         PageLabel,

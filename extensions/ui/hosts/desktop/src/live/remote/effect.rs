@@ -1,6 +1,8 @@
 //! What remote control asks the handle to do, and what comes back.
 
-use systemprompt_harness::members::remote::RemoteDeskView;
+use std::sync::Arc;
+
+use systemprompt_harness::members::remote::{RemoteDeskError, RemoteDeskView};
 use systemprompt_ui_views::transcript::RowRef;
 
 /// A call on core's remote member; a phone is named by its peer id's hex.
@@ -20,8 +22,29 @@ pub enum RemoteEffect {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum PairFailure {
     Refused,
-    Failed(String),
+    Failed(RemoteFault),
 }
+
+/// Why a remote-control change did not go through, its cause kept whole.
+#[derive(Debug, Clone, thiserror::Error)]
+#[error(transparent)]
+pub struct RemoteFault(Arc<RemoteDeskError>);
+
+impl From<RemoteDeskError> for RemoteFault {
+    fn from(cause: RemoteDeskError) -> Self {
+        Self(Arc::new(cause))
+    }
+}
+
+// Why: the cause has no equality of its own; two faults are one when they
+// share it.
+impl PartialEq for RemoteFault {
+    fn eq(&self, other: &Self) -> bool {
+        Arc::ptr_eq(&self.0, &other.0)
+    }
+}
+
+impl Eq for RemoteFault {}
 
 /// What the handle answered.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -29,6 +52,6 @@ pub enum RemoteEvent {
     View(RemoteDeskView),
     Paired(Result<(), PairFailure>),
     // Why: a switch, rename or revoke ended; `Err` names why it did not.
-    Done(Result<(), String>),
+    Done(Result<(), RemoteFault>),
     Ticked(i64),
 }

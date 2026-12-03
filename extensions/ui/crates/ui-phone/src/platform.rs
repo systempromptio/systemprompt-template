@@ -1,7 +1,9 @@
 //! What the phone needs from the device, implemented by each host:
 //!
-//! secure storage (the Keychain on iOS, the Keystore on Android), the push
-//! token, a camera scan for a pairing code, opening an address, and haptics.
+//! a store for what the shell keeps between launches (the last instance
+//! address and the preferences; never a credential, which the mobile core
+//! keeps in its own vault), the push token, a camera scan for a pairing
+//! code, opening an address, and haptics.
 //!
 //! A request that answers later (a push token, a scanned code, a browser
 //! redirect) comes back through the matching [`crate::PhoneState`] call.
@@ -31,9 +33,8 @@ pub enum HapticKind {
 
 /// The device services the phone shell calls.
 pub trait DevicePlatform: Send + Sync {
-    fn read_secret(&self, key: &str) -> Option<String>;
-    fn write_secret(&self, key: &str, value: &str) -> bool;
-    fn delete_secret(&self, key: &str);
+    fn read_kept(&self, key: &str) -> Option<String>;
+    fn write_kept(&self, key: &str, value: &str) -> bool;
     fn request_push_token(&self);
     fn request_pairing_scan(&self);
     fn open_url(&self, url: &str);
@@ -47,8 +48,7 @@ pub trait DevicePlatform: Send + Sync {
 /// One thing the shell asked of the device.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Effect {
-    SecretWritten(String),
-    SecretDeleted(String),
+    Kept(String),
     PushTokenRequested,
     PairingScanRequested,
     OpenedUrl(String),
@@ -62,7 +62,7 @@ pub enum Effect {
 /// A device in memory that records what it was asked.
 #[derive(Debug, Default)]
 pub struct MemoryPlatform {
-    secrets: Mutex<BTreeMap<String, String>>,
+    kept: Mutex<BTreeMap<String, String>>,
     effects: Mutex<Vec<Effect>>,
 }
 
@@ -106,29 +106,21 @@ impl MemoryPlatform {
 }
 
 impl DevicePlatform for MemoryPlatform {
-    fn read_secret(&self, key: &str) -> Option<String> {
-        self.secrets
+    fn read_kept(&self, key: &str) -> Option<String> {
+        self.kept
             .lock()
             .unwrap_or_else(PoisonError::into_inner)
             .get(key)
             .cloned()
     }
 
-    fn write_secret(&self, key: &str, value: &str) -> bool {
-        self.secrets
+    fn write_kept(&self, key: &str, value: &str) -> bool {
+        self.kept
             .lock()
             .unwrap_or_else(PoisonError::into_inner)
             .insert(key.to_owned(), value.to_owned());
-        self.record(Effect::SecretWritten(key.to_owned()));
+        self.record(Effect::Kept(key.to_owned()));
         true
-    }
-
-    fn delete_secret(&self, key: &str) {
-        self.secrets
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner)
-            .remove(key);
-        self.record(Effect::SecretDeleted(key.to_owned()));
     }
 
     fn request_push_token(&self) {

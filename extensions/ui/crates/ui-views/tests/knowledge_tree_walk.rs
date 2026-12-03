@@ -96,12 +96,12 @@ fn focus_moves_by_line_and_climbs_on_collapse() {
 #[test]
 fn the_active_space_is_the_focused_rows_or_the_open_documents() {
     let mut t = tree();
-    assert_eq!(active_space(&t), Some(0));
+    assert_eq!(active_space(&t, &tree_lines(&t)), Some(0));
     t.focus = Some(id("onboarding"));
-    assert_eq!(active_space(&t), Some(1));
+    assert_eq!(active_space(&t, &tree_lines(&t)), Some(1));
     t.focus = None;
     t.current = None;
-    assert_eq!(active_space(&t), None);
+    assert_eq!(active_space(&t, &tree_lines(&t)), None);
 }
 
 #[test]

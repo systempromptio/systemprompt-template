@@ -28,8 +28,10 @@ pub const MAX_BACKOFF_MS: u64 = 30_000;
 
 #[must_use]
 pub fn backoff(attempt: u32) -> u64 {
-    FIRST_BACKOFF_MS
-        .checked_shl(attempt)
+    // Why: a plain shift drops the bits it pushes past 64 and comes back as
+    // zero (1000 << 61); the doubling is multiplied so an overflow caps.
+    1u64.checked_shl(attempt)
+        .and_then(|factor| FIRST_BACKOFF_MS.checked_mul(factor))
         .map_or(MAX_BACKOFF_MS, |wait| wait.min(MAX_BACKOFF_MS))
 }
 

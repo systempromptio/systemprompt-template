@@ -86,9 +86,14 @@ impl BlockEditor {
         self.read_only
     }
 
+    // Why: read-only draws no field, so the field may lag the model; it is
+    // rebuilt from the model when editing comes back.
     pub fn set_read_only(&mut self, on: bool) {
         self.pull();
         self.read_only = on;
+        if !on {
+            self.load();
+        }
     }
 
     // Why: the operations the source must apply, oldest first.
@@ -133,8 +138,13 @@ impl BlockEditor {
     // Why: Rune edited the field (typing, input method, its own caret
     // motion), so the model takes its text, marks and caret; a selection
     // that reaches other cells keeps its anchor until the field's own
-    // selection changes.
+    // selection changes. Read-only there is no field to take from: the
+    // model's selection is the pointer's, and taking the idle field's caret
+    // would drag it back.
     pub(crate) fn pull(&mut self) {
+        if self.read_only {
+            return;
+        }
         let (block, cell) = self.loaded_at;
         if block >= self.doc.blocks.len() || cell >= self.doc.blocks[block].cells.len() {
             return;

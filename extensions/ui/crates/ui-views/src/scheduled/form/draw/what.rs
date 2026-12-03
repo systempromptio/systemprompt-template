@@ -12,20 +12,60 @@ use systemprompt_ui_components::typography;
 use super::{problem_line, problem_text, say};
 use crate::scheduled::form::intent::{RoutineFormHost, RoutineFormIntent as I, dispatch};
 use crate::scheduled::form::model::{FormPicker, RoutineForm};
-use crate::scheduled::form::validate::{RoutineFormField, shown};
+use crate::scheduled::form::validate::{Found, RoutineFormField, pick as pick_problem};
 use crate::scheduled::form::words::RoutineFormWords as W;
 
 // Why: prompt rows the field opens at and grows to before it scrolls.
 const PROMPT_ROWS: (usize, usize) = (4, 12);
 
-fn options(default: &str, names: &[String]) -> Vec<String> {
+type Entries = Vec<(String, String)>;
+
+// Why: the routine stores an id; the person reads a name. The choices the
+// host lends come first, then the routine's own pick when the host lends it
+// no longer, so an edit never drops it unseen.
+fn entries(mut all: Entries, chosen: Option<&str>) -> Entries {
+    if let Some(id) = chosen.filter(|id| !all.iter().any(|(lent, _)| lent == id)) {
+        all.push((id.to_owned(), id.to_owned()));
+    }
+    all
+}
+
+fn agent_entries(form: &RoutineForm) -> Entries {
+    let lent = form
+        .choices
+        .agents
+        .iter()
+        .map(|a| (a.id.clone(), a.name.clone()))
+        .collect();
+    entries(lent, form.agent.as_deref())
+}
+
+fn model_entries(form: &RoutineForm) -> Entries {
+    let lent = form
+        .choices
+        .models
+        .iter()
+        .map(|m| (m.clone(), m.clone()))
+        .collect();
+    entries(lent, form.model.as_deref())
+}
+
+fn options(default: &str, all: &[(String, String)]) -> Vec<String> {
     std::iter::once(default.to_owned())
-        .chain(names.iter().cloned())
+        .chain(all.iter().map(|(_, name)| name.clone()))
         .collect()
 }
 
-fn pick(names: &[String], chosen: &str) -> Option<usize> {
-    names.iter().position(|n| n == chosen)
+fn pick(all: &[(String, String)], chosen: &str) -> Option<String> {
+    all.iter()
+        .find(|(_, name)| name == chosen)
+        .map(|(id, _)| id.clone())
+}
+
+fn current(all: &[(String, String)], chosen: Option<&str>, default: &str) -> String {
+    chosen
+        .and_then(|id| all.iter().find(|(lent, _)| lent == id))
+        .map_or_else(|| default.to_owned(), |(_, name)| name.clone())
 }
 
 // Why: at Compact a select's trigger is under a touch target, so the
@@ -33,10 +73,11 @@ fn pick(names: &[String], chosen: &str) -> Option<usize> {
 fn chips<S: RoutineFormHost>(
     t: &Tokens,
     (key, label, default): (&str, &str, &str),
-    (names, chosen): (&[String], Option<usize>),
-    pick: fn(Option<usize>) -> I,
+    (all, chosen): (Entries, Option<&str>),
+    pick: fn(Option<String>) -> I,
 ) -> El {
-    let all = options(default, names);
+    let all = std::iter::once((None, default.to_owned()))
+        .chain(all.into_iter().map(|(id, name)| (Some(id), name)));
     row()
         .key(format!("{key}-chips"))
         .role("radiogroup")
@@ -44,74 +85,68 @@ fn chips<S: RoutineFormHost>(
         .w_full()
         .gap(t.layout.space.xs)
         .flex_wrap()
-        .children(all.into_iter().enumerate().map(|(i, name)| {
-            let at = i.checked_sub(1);
+        .children(all.enumerate().map(|(i, (id, name))| {
             Chip::new(format!("{key}-{i}"), name)
                 .size(ChipSize::Md)
                 .size_class(SizeClass::Compact)
-                .selected(chosen == at)
-                .on_press(move |s: &mut S| dispatch(s, pick(at)))
+                .selected(id.as_deref() == chosen)
+                .on_press(move |s: &mut S| dispatch(s, pick(id.clone())))
                 .build(t)
         }))
 }
 
-fn agent<S: RoutineFormHost>(t: &Tokens, form: &RoutineForm, layer: &mut Vec<El>) -> El {
+fn agent<S: RoutineFormHost>(
+    t: &Tokens,
+    form: &RoutineForm,
+    invalid: bool,
+    layer: &mut Vec<El>,
+) -> El {
     let l = form.locale;
-    let names: Vec<String> = form.choices.agents.iter().map(|a| a.name.clone()).collect();
-    let current = form
-        .agent
-        .and_then(|i| names.get(i).cloned())
-        .unwrap_or_else(|| say(l, W::AgentDefault).to_owned());
-    let invalid = shown(form, RoutineFormField::Agent).is_some();
-    SelectProps::new(
-        "routine-agent",
-        say(l, W::Agent),
-        options(say(l, W::AgentDefault), &names),
-    )
-    .current(Some(current))
-    .open(form.picker == Some(FormPicker::Agents))
-    .disabled(form.saving)
-    .invalid(invalid)
-    .view(
-        t,
-        layer,
-        SelectEvents {
-            open: Box::new(|s: &mut S, open| dispatch(s, I::OpenAgents(open))),
-            choose: Box::new(move |s: &mut S, chosen: &str| {
-                dispatch(s, I::PickAgent(pick(&names, chosen)));
-            }),
-        },
-    )
+    let all = agent_entries(form);
+    let default = say(l, W::AgentDefault);
+    SelectProps::new("routine-agent", say(l, W::Agent), options(default, &all))
+        .current(Some(current(&all, form.agent.as_deref(), default)))
+        .open(form.picker == Some(FormPicker::Agents))
+        .disabled(form.saving)
+        .invalid(invalid)
+        .view(
+            t,
+            layer,
+            SelectEvents {
+                open: Box::new(|s: &mut S, open| dispatch(s, I::OpenAgents(open))),
+                choose: Box::new(move |s: &mut S, chosen: &str| {
+                    dispatch(s, I::PickAgent(pick(&all, chosen)));
+                }),
+            },
+        )
 }
 
 fn model<S: RoutineFormHost>(t: &Tokens, form: &RoutineForm, layer: &mut Vec<El>) -> El {
     let l = form.locale;
-    let names = form.choices.models.clone();
-    let current = form
-        .model
-        .and_then(|i| names.get(i).cloned())
-        .unwrap_or_else(|| say(l, W::ModelDefault).to_owned());
-    SelectProps::new(
-        "routine-model",
-        say(l, W::Model),
-        options(say(l, W::ModelDefault), &names),
-    )
-    .current(Some(current))
-    .open(form.picker == Some(FormPicker::Models))
-    .disabled(form.saving)
-    .view(
-        t,
-        layer,
-        SelectEvents {
-            open: Box::new(|s: &mut S, open| dispatch(s, I::OpenModels(open))),
-            choose: Box::new(move |s: &mut S, chosen: &str| {
-                dispatch(s, I::PickModel(pick(&names, chosen)));
-            }),
-        },
-    )
+    let all = model_entries(form);
+    let default = say(l, W::ModelDefault);
+    SelectProps::new("routine-model", say(l, W::Model), options(default, &all))
+        .current(Some(current(&all, form.model.as_deref(), default)))
+        .open(form.picker == Some(FormPicker::Models))
+        .disabled(form.saving)
+        .view(
+            t,
+            layer,
+            SelectEvents {
+                open: Box::new(|s: &mut S, open| dispatch(s, I::OpenModels(open))),
+                choose: Box::new(move |s: &mut S, chosen: &str| {
+                    dispatch(s, I::PickModel(pick(&all, chosen)));
+                }),
+            },
+        )
 }
 
-fn prompt<S: RoutineFormHost>(t: &Tokens, form: &RoutineForm, size: SizeClass) -> El {
+fn prompt<S: RoutineFormHost>(
+    t: &Tokens,
+    form: &RoutineForm,
+    size: SizeClass,
+    found: &Found,
+) -> El {
     let l = form.locale;
     let mut field = col()
         .key("routine-prompt-field")
@@ -129,7 +164,7 @@ fn prompt<S: RoutineFormHost>(t: &Tokens, form: &RoutineForm, size: SizeClass) -
                     |area| area,
                 ),
         );
-    if let Some(problem) = shown(form, RoutineFormField::Prompt) {
+    if let Some(problem) = pick_problem(found, RoutineFormField::Prompt) {
         field = field.child(problem_line(
             t,
             "routine-prompt",
@@ -143,43 +178,42 @@ fn prompt<S: RoutineFormHost>(t: &Tokens, form: &RoutineForm, size: SizeClass) -
 pub(super) fn what<S: RoutineFormHost>(
     t: &Tokens,
     form: &RoutineForm,
-    size: SizeClass,
+    (size, found): (SizeClass, &Found),
     layer: &mut Vec<El>,
 ) -> El {
     let l = form.locale;
     let name = TextFieldProps::new("routine-name", say(l, W::Name))
         .placeholder(say(l, W::NamePlaceholder))
-        .error(shown(form, RoutineFormField::Name).map(|p| problem_text(l, &p)))
+        .error(pick_problem(found, RoutineFormField::Name).map(|p| problem_text(l, &p)))
         .disabled(form.saving)
         .view(t, &form.name, |s: &mut S| &mut s.routine_form().name);
+    let agent_problem = pick_problem(found, RoutineFormField::Agent);
     let pickers = if size.is_compact() { col() } else { row() };
     let mut pickers = pickers
         .key("routine-pickers")
         .w_full()
         .gap(t.layout.space.sm)
         .child(if size.is_compact() {
-            let names: Vec<String> = form.choices.agents.iter().map(|a| a.name.clone()).collect();
             chips::<S>(
                 t,
                 ("routine-agent", say(l, W::Agent), say(l, W::AgentDefault)),
-                (&names, form.agent),
+                (agent_entries(form), form.agent.as_deref()),
                 I::PickAgent,
             )
         } else {
-            agent::<S>(t, form, layer)
+            agent::<S>(t, form, agent_problem.is_some(), layer)
         })
         .child(if size.is_compact() {
-            let names = &form.choices.models;
             chips::<S>(
                 t,
                 ("routine-model", say(l, W::Model), say(l, W::ModelDefault)),
-                (names, form.model),
+                (model_entries(form), form.model.as_deref()),
                 I::PickModel,
             )
         } else {
             model::<S>(t, form, layer)
         });
-    if let Some(problem) = shown(form, RoutineFormField::Agent) {
+    if let Some(problem) = agent_problem {
         pickers = pickers.child(problem_line(
             t,
             "routine-agent",
@@ -192,6 +226,6 @@ pub(super) fn what<S: RoutineFormHost>(
         .w_full()
         .gap(t.layout.space.sm)
         .child(name)
-        .child(prompt::<S>(t, form, size))
+        .child(prompt::<S>(t, form, size, found))
         .child(pickers)
 }

@@ -138,10 +138,13 @@ fn reset(edit: &mut DocEdit, carry: &[Vec<u8>], pending: &mut VecDeque<CollabEve
     let Some(joined) = live.joined.as_ref() else {
         return;
     };
+    // Why: a snapshot that does not open leaves the session with nothing to
+    // edit; it is dropped so the session waits and joins again.
     let replica = match LiveReplica::open(&joined.snapshot, joined.peer_id) {
         Ok(replica) => replica,
         Err(error) => {
-            tracing::warn!(%error, "the joined snapshot did not open");
+            tracing::warn!(%error, "the joined snapshot did not open; joining again");
+            pending.push_back(CollabEvent::Live(CollabLiveSignal::Dropped));
             return;
         },
     };
@@ -157,6 +160,7 @@ fn reset(edit: &mut DocEdit, carry: &[Vec<u8>], pending: &mut VecDeque<CollabEve
     let held = std::mem::take(&mut live.unsent);
     for chunk in carry {
         let Some(again) = held.iter().find(|u| &u.update == chunk) else {
+            tracing::warn!("a held update had no edits to make again; it is not carried");
             continue;
         };
         if let Err(error) = source.apply(&again.ops) {

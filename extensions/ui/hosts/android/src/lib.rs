@@ -5,13 +5,12 @@
 //! The library also carries the binding library (`systemprompt-mobile-app`),
 //! so the Kotlin the activity calls and the shell share one `App`.
 //!
-//! The shell's spec is mounted as it is, with three seams: its setup also
-//! keeps the waker and the device's reduce-motion setting, its poll first
+//! The shell's spec is mounted as it is, with two seams: its setup also
+//! keeps the waker and the device's reduce-motion setting, and its poll first
 //! takes what the device sent (`live`, `device`) and then runs the shell's
-//! own, and its view reports the surface's size to the state, since Rune hands
-//! the Android surface to the runtime and not to the app. The safe area and the
-//! keyboard inset need no seam: Rune's Android platform sets both on the
-//! runtime, and the shell reads them from `Cx`.
+//! own. The surface's size, the safe area and the keyboard inset need no
+//! seam: the shell's root view reports its size from layout, and Rune's
+//! Android platform sets the other two on the runtime.
 // Why: Java reaches this library through a JNI export found by its unmangled
 // name, and the GPU choice reads bionic's system properties and writes the
 // environment before Rune starts: an FFI boundary Rust cannot express safely.
@@ -32,7 +31,7 @@ pub mod motion;
 
 use std::sync::{Arc, OnceLock};
 
-use systemprompt_ui_components::theme::rune::{self, App, Cx, El, Tx, Waker};
+use systemprompt_ui_components::theme::rune::{self, App, Tx, Waker};
 use systemprompt_ui_phone::PhoneState;
 
 pub const TITLE: &str = "Enterprise Demo";
@@ -67,15 +66,6 @@ fn poll(state: &mut PhoneState, seconds: f64, tx: &mut Tx) -> bool {
     shell || attached || received
 }
 
-fn view(state: &PhoneState, cx: &mut Cx<PhoneState>) -> El {
-    systemprompt_ui_phone::view::view(state, cx).on_layout(|s: &mut PhoneState, rect: [f32; 4]| {
-        let size = (rect[2], rect[3]);
-        if size.0 > 0.0 && size.1 > 0.0 && s.viewport != size {
-            s.set_viewport(size);
-        }
-    })
-}
-
 pub fn start() {
     gpu::apply();
     let mut spec = systemprompt_ui_phone::spec();
@@ -91,7 +81,6 @@ pub fn start() {
     spec.title = TITLE;
     spec.setup = Some(setup);
     spec.poll = Some(poll);
-    spec.view = view;
     let app = App::new(spec);
     let handle = app.handle();
     motion::Live::install(handle);

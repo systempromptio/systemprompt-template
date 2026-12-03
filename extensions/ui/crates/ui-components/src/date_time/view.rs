@@ -192,6 +192,14 @@ fn edit(
 ) -> bool {
     let held =
         |st: &DateTimeState, wall| zone(&st.zone).map_or(wall, |tz| clamp(wall, tz, min, max));
+    // Why: digits half typed into a segment become its value once the reader
+    // moves on (Tab, or a key in another segment).
+    let leaving = |(at, _): &mut (DateSegment, String)| *at != segment || ev.key == Key::Tab;
+    if let Some((at, digits)) = st.typed.take_if(leaving)
+        && let Some(next) = digits.parse().ok().and_then(|v| set(st.wall, at, v))
+    {
+        st.wall = held(st, next);
+    }
     match &ev.key {
         Key::Up | Key::Down => {
             let delta = if ev.key == Key::Up { 1 } else { -1 };

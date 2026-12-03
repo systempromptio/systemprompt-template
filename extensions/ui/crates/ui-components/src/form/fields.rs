@@ -5,16 +5,19 @@ use crate::checkbox::CheckboxProps;
 use crate::feedback::Tone;
 use crate::select::{SelectEvents, SelectProps};
 use crate::size_class::SizeClass;
-use crate::text_field::TextFieldProps;
+use crate::text_field::{AreaDraft, TextAreaProps, TextFieldProps};
 use crate::theme::Tokens;
 use crate::theme::rune::{El, TextEdit, col, text};
-use crate::theme::rune_kit::{Field, TextArea};
+use crate::theme::rune_kit::Field;
 use crate::typography::TextRole;
 
 use super::{Access, FieldKind, FieldValue, FormField, OnChange};
 
 // Why: the mark after a required field's label, as forms everywhere show it.
 const REQUIRED_MARK: &str = " *";
+// Why: a multi-line answer opens a few lines tall and grows with its text
+// to a bound, then scrolls, as the kit's other text areas do.
+const MULTILINE_ROWS: (usize, usize) = (3, 8);
 
 pub(super) struct Parts<'a, S> {
     pub form: &'a str,
@@ -58,20 +61,20 @@ pub(super) fn field<S: 'static>(
             .disabled(disabled)
             .view(t, edit, move |s: &mut S| access(s).edit_mut(&name)),
         FieldKind::Multiline => {
-            let area = TextArea::new(edit)
-                .label(label(field))
+            let described = error.clone();
+            let draft = AreaDraft::new(edit, move |s: &mut S| access(s).edit_mut(&name));
+            let area = TextAreaProps::new(format!("{key}-input"), label(field))
                 .placeholder(placeholder)
-                .width(None)
+                .grow(MULTILINE_ROWS.0, MULTILINE_ROWS.1)
                 .invalid(error.is_some())
-                .disabled(disabled)
-                .on_edit(move |s: &mut S| access(s).edit_mut(&name));
-            let area = match &error {
-                Some(words) => area.description(words.clone()),
-                None => area,
-            };
-            let mut shell = Field::new()
-                .label(label(field))
-                .control(area.build(&t.kit).key(format!("{key}-input")));
+                .view_with(t, &t.kit, draft, |area| {
+                    let area = area.disabled(disabled).invalid(described.is_some());
+                    match described {
+                        Some(words) => area.description(words),
+                        None => area,
+                    }
+                });
+            let mut shell = Field::new().label(label(field)).control(area);
             if let Some(words) = &error {
                 shell = shell.suffix(words.clone());
             }

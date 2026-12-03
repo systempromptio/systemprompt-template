@@ -39,7 +39,11 @@ fn rename_key<S: SheetHost>(s: &mut S, ev: &KeyEvent, _: &mut Tx) -> bool {
 
 fn tab<S: SheetHost>(t: &Tokens, s: &SheetState, i: usize) -> El {
     let name = s.sheet_name(i);
-    if s.renaming == Some(i) {
+    let renaming = s
+        .pages
+        .get(i)
+        .is_some_and(|p| s.renaming.as_ref() == Some(&p.id));
+    if renaming {
         return TextFieldProps::new(format!("sheet-rename-{i}"), W::RenameField.text(s.locale))
             .labelless()
             .autofocus()

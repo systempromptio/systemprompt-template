@@ -107,12 +107,32 @@ fn link(rest: &str) -> Option<(EditMark, &str, usize)> {
     Some((mark, &body[..end], 1 + end + 2 + close + 1))
 }
 
+// Why: CommonMark reads `*x*` as emphasis as well as `_x_`; an opener
+// or closer touching a space is a literal star.
+fn star(rest: &str) -> Option<(EditMark, &str, usize)> {
+    if rest.starts_with("**") {
+        return None;
+    }
+    let found = pair(rest, "*", "*", EditMark::Italic)?;
+    let spaced = found.1.starts_with(char::is_whitespace) || found.1.ends_with(char::is_whitespace);
+    (!spaced).then_some(found)
+}
+
+// Why: CommonMark reads `__x__` as strong emphasis, never inside a word.
+fn strong(rest: &str, prev: Option<char>) -> Option<(EditMark, &str, usize)> {
+    if prev.is_some_and(char::is_alphanumeric) {
+        return None;
+    }
+    pair(rest, "__", "__", EditMark::Bold)
+}
+
 fn delimited(rest: &str, prev: Option<char>) -> Option<(EditMark, &str, usize)> {
     match rest.chars().next()? {
         '`' => pair(rest, "`", "`", EditMark::Code),
-        '*' => pair(rest, "**", "**", EditMark::Bold),
+        '*' => pair(rest, "**", "**", EditMark::Bold).or_else(|| star(rest)),
         '~' => pair(rest, "~~", "~~", EditMark::Strike),
         '<' => pair(rest, "<u>", "</u>", EditMark::Underline),
+        '_' if rest.starts_with("__") => strong(rest, prev),
         '_' => italic(rest, prev),
         '[' => link(rest),
         _ => None,
@@ -150,15 +170,22 @@ fn closer(mark: &EditMark) -> String {
     }
 }
 
-fn escape(text: &str, out: &mut String) {
+// Why: `brackets` is false when the block holds no link and no `](`, so
+// no bracket can read back as a link; footnotes (`[^1]`) and reference
+// links (`[a][b]`) then stay as written. A `~` reads as strike only
+// doubled, so a lone one inside the text stays bare.
+fn escape(text: &str, brackets: bool, out: &mut String) {
     let chars: Vec<char> = text.chars().collect();
     for (i, c) in chars.iter().enumerate() {
         let word = |j: Option<usize>| {
             j.and_then(|j| chars.get(j))
                 .is_some_and(|c| c.is_alphanumeric())
         };
+        let tilde = |j: Option<usize>| j.and_then(|j| chars.get(j)).is_none_or(|c| *c == '~');
         let needed = match c {
-            '\\' | '*' | '`' | '[' | ']' | '~' => true,
+            '\\' | '*' | '`' => true,
+            '[' | ']' => brackets,
+            '~' => tilde(i.checked_sub(1)) || tilde(Some(i + 1)),
             '_' => !(word(i.checked_sub(1)) && word(Some(i + 1))),
             '<' => chars[i..].starts_with(&['<', 'u']) || chars[i..].starts_with(&['<', '/']),
             _ => false,
@@ -191,6 +218,11 @@ pub fn write_inline(inline: &Inline) -> String {
     cuts.retain(|c| *c <= inline.text.len() && inline.text.is_char_boundary(*c));
     cuts.sort_unstable();
     cuts.dedup();
+    let brackets = inline.text.contains("](")
+        || inline
+            .marks
+            .iter()
+            .any(|m| matches!(m.mark, EditMark::Link(_) | EditMark::Mention(_)));
     let mut out = String::new();
     let mut stack: Vec<EditMark> = Vec::new();
     for w in cuts.windows(2) {
@@ -210,7 +242,7 @@ pub fn write_inline(inline: &Inline) -> String {
         if stack.contains(&EditMark::Code) {
             out.push_str(text);
         } else {
-            escape(text, &mut out);
+            escape(text, brackets, &mut out);
         }
     }
     while let Some(m) = stack.pop() {

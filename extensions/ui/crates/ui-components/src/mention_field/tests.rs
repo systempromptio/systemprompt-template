@@ -1,7 +1,6 @@
-//! The cases of `DynWork`'s mention.test.ts for typing, insert, segments and
-//! erase.
+//! The cases of `DynWork`'s mention.test.ts for typing, mentions and erase.
 
-use super::{Segment, erase, insert, segments, typing};
+use super::{erase, mentions, typing};
 
 #[test]
 fn an_at_at_the_start_opens_the_picker() {
@@ -26,38 +25,13 @@ fn a_space_after_the_word_ends_the_mention() {
 }
 
 #[test]
-fn insert_writes_the_label_and_a_space() {
-    let edited = insert("hi @an there", 3, 6, "Ann Lee");
-    assert_eq!(edited.text, "hi @Ann Lee  there");
-    assert_eq!(edited.caret, 12);
-}
-
-#[test]
-fn segments_split_mentions_out_longest_name_first() {
-    let parts = segments("ask @Ann Lee now", &["Ann", "Ann Lee"]);
-    assert_eq!(
-        parts,
-        vec![
-            Segment {
-                text: "ask ".into(),
-                mention: false
-            },
-            Segment {
-                text: "@Ann Lee".into(),
-                mention: true
-            },
-            Segment {
-                text: " now".into(),
-                mention: false
-            },
-        ]
-    );
+fn mentions_are_found_longest_name_first() {
+    assert_eq!(mentions("ask @Ann Lee now", &["Ann", "Ann Lee"]), [(4, 12)]);
 }
 
 #[test]
 fn a_name_followed_by_a_letter_is_not_a_mention() {
-    assert_eq!(segments("@Annie", &["Ann"]).len(), 1);
-    assert!(!segments("@Annie", &["Ann"])[0].mention);
+    assert!(mentions("@Annie", &["Ann"]).is_empty());
 }
 
 #[test]

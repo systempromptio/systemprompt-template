@@ -59,10 +59,57 @@ struct Cache {
     fx: FxRenderer,
 }
 
+// Why: the per-frame lists are kept and cleared rather than allocated on
+// every frame the window draws.
 #[derive(Default)]
 pub(super) struct Effects {
     cache: Option<Cache>,
     live: bool,
+    at: Vec<u32>,
+    layers: Vec<FxLayer>,
+    placements: Vec<FxSlot>,
+}
+
+// Why: the effect renderer is made, and its layers prepared, only on a frame
+// with a slot on screen; with none the frame is Rune's own.
+fn prepared<'c, S: 'static>(
+    cache: &'c mut Option<Cache>,
+    f: &mut Frame<'_, S>,
+    layers: &[FxLayer],
+    placements: &[FxSlot],
+) -> Option<&'c mut FxRenderer> {
+    let device_key = f.device_key();
+    if cache
+        .as_ref()
+        .is_none_or(|c| c.device_key != device_key || c.format != f.format)
+    {
+        let mut fx = FxRenderer::new(f.device, f.format, FxOptions { dither: true });
+        // Why: a slot inside a fading (isolated) layer, as the arrival
+        // glow is while its dialog fades in, draws into Rune's
+        // half-float layer target rather than the window's.
+        fx.add_format(f.device, wgpu::TextureFormat::Rgba16Float);
+        *cache = Some(Cache {
+            device_key,
+            format: f.format,
+            fx,
+        });
+    }
+    let fx = &mut cache.as_mut()?.fx;
+    fx.set_srgb_blend(f.srgb_blend());
+    fx.prepare_with_encoder(
+        f.device,
+        f.queue,
+        f.encoder,
+        &FxFrame {
+            viewport: f.size.into(),
+            scale: 1.0,
+            layers,
+            backdrop: None,
+            sources: &[],
+        },
+        placements,
+    );
+    Some(fx)
 }
 
 impl<S: 'static> Compositor<S> for Effects {
@@ -78,16 +125,15 @@ impl<S: 'static> Compositor<S> for Effects {
 
     #[expect(
         clippy::many_single_char_names,
-        clippy::tuple_array_conversions,
-        reason = "a rectangle reads as x, y, w and h; Rune takes the viewport as an array"
+        reason = "a rectangle reads as x, y, w and h"
     )]
     fn render(&mut self, f: &mut Frame<'_, S>) {
         let (device, queue, size) = (f.device, f.queue, f.size);
         #[expect(clippy::cast_possible_truncation, reason = "a clock in seconds")]
         let t = f.rt.t as f32;
-        let mut at: Vec<u32> = Vec::new();
-        let mut layers: Vec<FxLayer> = Vec::new();
-        let mut placements: Vec<FxSlot> = Vec::new();
+        self.at.clear();
+        self.layers.clear();
+        self.placements.clear();
         for (n, i) in f.rt.instances.iter().enumerate() {
             if i.params[1] != KIND_EFFECT {
                 continue;
@@ -100,46 +146,18 @@ impl<S: 'static> Compositor<S> for Effects {
                 continue;
             };
             #[expect(clippy::cast_possible_truncation, reason = "an instance index")]
-            at.push(n as u32);
-            layers.push(l);
-            placements.push(FxSlot::default().scale(k).clip(i.clip, i.fade));
+            self.at.push(n as u32);
+            self.layers.push(l);
+            self.placements
+                .push(FxSlot::default().scale(k).clip(i.clip, i.fade));
         }
-        self.live = !layers.is_empty();
-        let device_key = f.device_key();
-        if self
-            .cache
-            .as_ref()
-            .is_none_or(|c| c.device_key != device_key || c.format != f.format)
-        {
-            let mut fx = FxRenderer::new(device, f.format, FxOptions { dither: true });
-            // Why: a slot inside a fading (isolated) layer, as the arrival
-            // glow is while its dialog fades in, draws into Rune's
-            // half-float layer target rather than the window's.
-            fx.add_format(device, wgpu::TextureFormat::Rgba16Float);
-            self.cache = Some(Cache {
-                device_key,
-                format: f.format,
-                fx,
-            });
-        }
-        let Some(cache) = self.cache.as_mut() else {
-            return;
+        self.live = !self.layers.is_empty();
+        let mut fx = if self.live {
+            prepared(&mut self.cache, f, &self.layers, &self.placements)
+        } else {
+            None
         };
-        let fx = &mut cache.fx;
-        fx.set_srgb_blend(f.srgb_blend());
-        fx.prepare_with_encoder(
-            device,
-            queue,
-            f.encoder,
-            &FxFrame {
-                viewport: [size.0, size.1],
-                scale: 1.0,
-                layers: &layers,
-                backdrop: None,
-                sources: &[],
-            },
-            &placements,
-        );
+        let at = &self.at;
         let clear = f.rt.clear_color();
         f.ui.prepare(device, queue, &mut f.rt.text.atlas, &f.rt.instances, size);
         f.ui.draw_with_backdrop(
@@ -147,7 +165,8 @@ impl<S: 'static> Compositor<S> for Effects {
             f.target,
             clear,
             &mut |phase, s: &EffectSite<'_>| {
-                let Some(k) = at.iter().position(|n| *n == s.index) else {
+                let (Some(fx), Some(k)) = (fx.as_mut(), at.iter().position(|n| *n == s.index))
+                else {
                     return;
                 };
                 if let EffectPhase::Draw(pass) = phase {

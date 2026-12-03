@@ -117,6 +117,9 @@ pub fn scrolled_under(scroll: El, s: &PhoneState) -> El {
 }
 
 // Why: The root view: the shell around the screen on top of the route stack.
+// Its layout reports the surface's size to the state, so a rotation or a
+// later layout reaches the size class on every host; neither host hands the
+// app its surface size otherwise.
 pub fn view(s: &PhoneState, cx: &mut Cx<PhoneState>) -> El {
     if s.reduced_motion {
         cx.reduced_motion(true);
@@ -140,5 +143,10 @@ pub fn view(s: &PhoneState, cx: &mut Cx<PhoneState>) -> El {
         },
         keyboard: motion::keyboard_spring(t, s.keyboard_motion, reduced),
     };
-    shell::frame(&ctx, s)
+    shell::frame(&ctx, s).on_layout(|state: &mut PhoneState, rect: [f32; 4]| {
+        let size = (rect[2], rect[3]);
+        if size.0 > 0.0 && size.1 > 0.0 && state.viewport != size {
+            state.set_viewport(size);
+        }
+    })
 }

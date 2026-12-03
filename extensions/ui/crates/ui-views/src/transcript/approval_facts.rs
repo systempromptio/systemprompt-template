@@ -1,5 +1,5 @@
-//! The facts an approval's answer rests on (the rule, what Approve grants,
-//! when the request lapses) and, once settled, when it was decided.
+//! The facts an approval's answer rests on: the rule, what Approve grants
+//! and when the request lapses.
 
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::Tokens;
@@ -7,7 +7,6 @@ use systemprompt_ui_components::theme::rune::{El, col, row, text};
 use systemprompt_ui_components::typography::TextRole;
 
 use super::approval_model::ApprovalFacts;
-use super::clock;
 use super::strings::{self, TranscriptWords as W};
 use systemprompt_ui_components::locale::{Catalogue, Locale};
 
@@ -58,12 +57,7 @@ fn fact(t: &Tokens, size: SizeClass, key: &str, label: &str, value: Value) -> El
         )
 }
 
-pub(super) fn facts(
-    t: &Tokens,
-    (l, size): (Locale, SizeClass),
-    held: &ApprovalFacts,
-    settled: bool,
-) -> El {
+pub(super) fn facts(t: &Tokens, (l, size): (Locale, SizeClass), held: &ApprovalFacts) -> El {
     let mut el = col()
         .key("approval-facts")
         .w_full()
@@ -80,23 +74,6 @@ pub(super) fn facts(
                 mono: false,
             },
         ));
-    }
-    // Why: a settled request shows when it was decided, not what Approve
-    // grants or when it lapses.
-    if settled {
-        if let Some(at) = held.decided_at_ms {
-            el = el.child(fact(
-                t,
-                size,
-                "fact-decided",
-                W::FactDecided.text(l),
-                Value {
-                    text: clock::absolute(l, at),
-                    mono: false,
-                },
-            ));
-        }
-        return el;
     }
     el = el.child(fact(
         t,

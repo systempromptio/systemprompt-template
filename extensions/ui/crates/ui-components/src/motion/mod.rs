@@ -144,9 +144,13 @@ pub fn staggered(t: &Tokens, el: El, index: usize) -> El {
 // and one target (the tab's title stays where it is).
 #[must_use]
 pub fn connected(t: &Tokens, el: El, place: &str, id: &str) -> El {
+    matched(t, el, CONNECTED, place, id)
+}
+
+fn matched(t: &Tokens, el: El, prefix: &str, place: &str, id: &str) -> El {
     row()
-        .key(format!("{CONNECTED}{place}:{id}"))
-        .matched(format!("{CONNECTED}{id}"))
+        .key(format!("{prefix}{place}:{id}"))
+        .matched(format!("{prefix}{id}"))
         .matched_motion(enter(t, t.motion.slow))
         .shrink()
         .min_w(t.layout.space.none)
@@ -164,14 +168,7 @@ pub const INSTANCE: &str = "instance:";
 // `place` tells the two apart (`row`, `head`).
 #[must_use]
 pub fn connected_instance(t: &Tokens, el: El, place: &str, id: &str) -> El {
-    row()
-        .key(format!("{INSTANCE}{place}:{id}"))
-        .matched(format!("{INSTANCE}{id}"))
-        .matched_motion(enter(t, t.motion.slow))
-        .shrink()
-        .min_w(t.layout.space.none)
-        .center_y()
-        .child(el)
+    matched(t, el, INSTANCE, place, id)
 }
 
 // Why: a sign-in step replaces the one before it in place (section 4.1):

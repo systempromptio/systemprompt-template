@@ -6,6 +6,11 @@
 //! markdown); the colours are ui-theme's syntax colours through rune-kit's
 //! syntax theme.
 
+mod strings;
+
+pub use strings::CodeWords;
+
+use crate::locale::{Catalogue, Locale};
 use crate::size_class::SizeClass;
 use crate::theme::Tokens;
 use crate::theme::rune::{El, col, rich, row, text};
@@ -45,6 +50,7 @@ pub struct CodeBlock {
     copy_disabled: bool,
     wrap: bool,
     class: SizeClass,
+    locale: Locale,
 }
 
 impl CodeBlock {
@@ -57,7 +63,14 @@ impl CodeBlock {
             copy_disabled: false,
             wrap: false,
             class: SizeClass::Regular,
+            locale: Locale::default(),
         }
+    }
+
+    #[must_use]
+    pub const fn locale(mut self, locale: Locale) -> Self {
+        self.locale = locale;
+        self
     }
 
     #[must_use]
@@ -95,9 +108,10 @@ impl CodeBlock {
     }
 
     pub fn label(&self) -> String {
-        self.language
-            .as_ref()
-            .map_or_else(|| "Code".to_owned(), |lang| format!("{lang} code"))
+        self.language.as_ref().map_or_else(
+            || CodeWords::Code.text(self.locale).to_owned(),
+            |lang| CodeWords::CodeIn.say(self.locale, &[("lang", lang)]),
+        )
     }
 
     // Why: the copy button puts the source on the clipboard,
@@ -108,9 +122,9 @@ impl CodeBlock {
         let found = syntax::highlight(self.language.as_deref(), &self.source);
         let spans = syntax_theme(t).spans(&found, 0);
         let (glyph, copy_label) = if self.copied {
-            (k.glyph.check, "Copied")
+            (k.glyph.check, CodeWords::Copied.text(self.locale))
         } else {
-            (k.glyph.copy, "Copy code")
+            (k.glyph.copy, CodeWords::Copy.text(self.locale))
         };
         let source = self.source.clone();
         let copy = IconButton::new(glyph)

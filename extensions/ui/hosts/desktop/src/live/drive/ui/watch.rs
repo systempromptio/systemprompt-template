@@ -26,7 +26,8 @@ fn read(app: &mut LiveApp) {
 }
 
 // Why: the window counts as a watcher while the Drive shows, and the next
-// read is asked for on the cadence that follows.
+// read is asked for on the cadence that follows; a Drive not shown arms
+// nothing, and opening it follows afresh.
 pub fn follow(app: &mut LiveApp) {
     let shown = is_open(app);
     let began = shown && !app.drive.ui.watching;
@@ -37,6 +38,9 @@ pub fn follow(app: &mut LiveApp) {
         app.drive.actions.watch.unwatch();
     }
     app.drive.ui.watching = shown;
+    if !shown {
+        return;
+    }
     let ui = &mut app.drive.ui;
     ui.watch_round = ui.watch_round.wrapping_add(1);
     let round = ui.watch_round;

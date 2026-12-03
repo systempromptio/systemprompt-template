@@ -21,7 +21,6 @@ use crate::look;
 const BAR_KEY: &str = "workspace-bar";
 const MODE_KEY: &str = "workspace-mode";
 
-/// The live mode switch: whether Edit is offered and whether it is on.
 pub(super) struct Switch<S> {
     pub(super) can_edit: bool,
     pub(super) editing: bool,

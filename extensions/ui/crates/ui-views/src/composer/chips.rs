@@ -1,6 +1,7 @@
 //! The chips along the composer's top: each attached file, and the model
 //! chip that opens the model picker. Adding or removing one is instant.
 
+use systemprompt_screens::run::AttachmentInput;
 use systemprompt_ui_components::icon_button::{IconButtonKind, IconButtonProps};
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, icon, row, text};
@@ -18,18 +19,19 @@ use systemprompt_ui_components::locale::{Catalogue, Locale};
 use systemprompt_ui_components::size_class::SizeClass;
 
 // Why: `words` is the file's kind and size, or why it was refused, in one
-// line after its name; a refused file's words are in the danger ink.
+// line after its name; a refused file's words are in the danger ink. `name`
+// is the key the host removes by, `shown` what the chip says.
 fn chip<S: 'static>(
     t: &Tokens,
     i: usize,
-    name: String,
+    (name, shown): (String, String),
     words: Option<(String, bool)>,
     (lang, size, send): (Locale, SizeClass, Dispatch<S>),
 ) -> El {
     let k = &t.kit;
     let label = match &words {
-        Some((said, _)) => format!("{name}, {said}"),
-        None => name.clone(),
+        Some((said, _)) => format!("{shown}, {said}"),
+        None => shown.clone(),
     };
     let note = words.map(|(said, refused)| {
         let ink = if refused {
@@ -50,7 +52,7 @@ fn chip<S: 'static>(
     let remove = IconButtonProps::new(
         "remove",
         k.glyph.close,
-        W::Remove.say(lang, &[("name", &name)]),
+        W::Remove.say(lang, &[("name", &shown)]),
     )
     .kind(IconButtonKind::Ghost)
     .view(t, move |state: &mut S| {
@@ -73,7 +75,7 @@ fn chip<S: 'static>(
                 .a11y_hidden(),
         )
         .child(
-            text(name)
+            text(shown)
                 .font(TextRole::Meta.style(t, size))
                 .color(k.c.text_base)
                 .truncate()
@@ -92,16 +94,22 @@ pub(crate) fn attachments<S: 'static>(
 ) -> El {
     let held = composer.attachments.iter().map(|file| {
         let name = attachment_name(file);
+        let shown = match file {
+            AttachmentInput::DataUrl { name: None, .. } => {
+                W::PastedFile.text(composer.locale).to_owned()
+            },
+            _ => name.clone(),
+        };
         let words = composer
             .details
             .get(&name)
             .map(|detail| (attachment_words(composer.locale, *detail), false));
-        (name, words)
+        ((name, shown), words)
     });
     let refused = composer
         .refused
         .iter()
-        .map(|Refusal { name, cause }| (name.clone(), Some((cause.clone(), true))));
+        .map(|Refusal { name, cause }| ((name.clone(), name.clone()), Some((cause.clone(), true))));
     row()
         .key("composer-chips")
         .role("list")

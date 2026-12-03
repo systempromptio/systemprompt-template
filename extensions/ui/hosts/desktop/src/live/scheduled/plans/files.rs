@@ -56,9 +56,22 @@ fn flat(front: &str, key: &str) -> Option<String> {
     })
 }
 
+// Why: a file not written yet reads as empty, as the plan's own reader
+// does; one that is there but cannot be read is named in the log.
+fn text_of(path: &Path) -> String {
+    match fs::read_to_string(path) {
+        Ok(text) => text,
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => String::new(),
+        Err(error) => {
+            tracing::warn!(%error, path = %path.display(), "a plan file could not be read");
+            String::new()
+        },
+    }
+}
+
 fn phase_of(dir: &Path) -> Option<PhaseRead> {
     let id = dir.file_name()?.to_str()?.to_owned();
-    let text = fs::read_to_string(dir.join("phase.md")).unwrap_or_default();
+    let text = text_of(&dir.join("phase.md"));
     let front = split_front(&text).map_or("", |(front, _)| front);
     let status = flat(front, "status")
         .and_then(|s| serde_json::from_value(serde_json::Value::String(s)).ok())
@@ -86,7 +99,7 @@ fn folders(dir: &Path) -> Vec<PathBuf> {
 
 pub(super) fn read_plan(dir: &Path) -> Result<PlanRead, PlansFault> {
     let (front, _) = read_plan_front(dir)?;
-    let goal = fs::read_to_string(dir.join("goal.md")).unwrap_or_default();
+    let goal = text_of(&dir.join("goal.md"));
     let phases = folders(&dir.join("phases"))
         .iter()
         .filter_map(|phase| phase_of(phase))

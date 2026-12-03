@@ -114,9 +114,9 @@ impl DriveUploads {
             .collect()
     }
 
-    // Why: a drop names its folder by the row it landed on; one whose id is
-    // no folder id uploads to the Drive's root.
+    // Why: a drop names its folder by the row it landed on.
     pub fn dropped(&mut self, upload: &DropUpload) -> Vec<DriveUploadJob> {
+        // Why: discard-ok: the root zone has no folder id; a drop there goes to root.
         let folder = DocumentFolderId::try_new(upload.folder.id.clone()).ok();
         self.enqueue(&upload.paths, folder.as_ref(), None)
     }

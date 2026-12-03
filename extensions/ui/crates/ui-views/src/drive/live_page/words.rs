@@ -3,7 +3,6 @@
 use systemprompt_ui_components::locale::{Catalogue, Locale};
 
 systemprompt_ui_components::catalogue_keys! {
-    /// A word or sentence a live page draws.
     pub(crate) enum LiveWords {
         Page,
         Frame,

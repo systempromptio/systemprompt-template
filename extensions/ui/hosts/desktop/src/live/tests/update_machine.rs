@@ -265,19 +265,30 @@ fn a_build_that_cannot_update_itself_never_checks() {
 }
 
 #[test]
-fn an_instance_that_publishes_no_update_disables_the_updater() {
+fn an_instance_that_publishes_no_update_yet_is_checked_again_next_round() {
     let mut app = enabled();
     checking(&mut app);
     app.on(Event::Update(UpdateEvent::Checked(Err(Failure::Off(
         Disabled::NotPublished,
     )))));
-    assert_eq!(app.update.phase, UpdatePhase::Disabled);
-    assert_eq!(app.update.policy.off, Some(Disabled::NotPublished));
+    assert_ne!(app.update.phase, UpdatePhase::Disabled);
+    assert_eq!(app.update.policy.off, None);
     let round = app.update.round;
     app.on(Event::Update(UpdateEvent::Due(round)));
     assert!(
-        !update_effects(&mut app)
+        update_effects(&mut app)
             .iter()
             .any(|e| matches!(e, UpdateEffect::Check { .. }))
     );
+}
+
+#[test]
+fn a_build_level_refusal_turns_the_updater_off() {
+    let mut app = enabled();
+    checking(&mut app);
+    app.on(Event::Update(UpdateEvent::Checked(Err(Failure::Off(
+        Disabled::Unsupported,
+    )))));
+    assert_eq!(app.update.phase, UpdatePhase::Disabled);
+    assert_eq!(app.update.policy.off, Some(Disabled::Unsupported));
 }

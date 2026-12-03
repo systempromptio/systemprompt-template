@@ -22,12 +22,13 @@ pub const REJECT_KEY: &str = "R";
 
 #[must_use]
 pub fn brain_bindings() -> Vec<Binding<BrainIntent>> {
-    bindings(Locale::En)
+    brain_bindings_in(Locale::En)
 }
 
 // Why: the palette names each command in the app's language; the key table
 // is the same in every one.
-fn bindings(locale: Locale) -> Vec<Binding<BrainIntent>> {
+#[must_use]
+pub fn brain_bindings_in(locale: Locale) -> Vec<Binding<BrainIntent>> {
     vec![
         chord(BrainIntent::OpenFact, "Enter"),
         chord(BrainIntent::CloseFact, "Escape"),

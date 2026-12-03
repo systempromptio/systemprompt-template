@@ -121,7 +121,7 @@ fn line<S: 'static>(
 fn space_block<S: 'static>(
     t: &Tokens,
     tree: &DocTree,
-    (head, docs): (&TreeLine, &[TreeLine]),
+    (head, docs, active): (&TreeLine, &[TreeLine], Option<usize>),
     frame: Frame<'_, S>,
     layer: &mut Vec<El>,
 ) -> El {
@@ -132,9 +132,8 @@ fn space_block<S: 'static>(
         .child(line(t, tree, head, frame));
     // Why: the kit's move menu is below the touch size at Compact, so a
     // phone gets the plain rows until the kit's list fits a finger.
-    let movable = !size.is_compact()
-        && active_space(tree) == Some(head.space)
-        && tree.spaces[head.space].allows_moves();
+    let movable =
+        !size.is_compact() && active == Some(head.space) && tree.spaces[head.space].allows_moves();
     if !movable || docs.is_empty() || tree.renaming.is_some() {
         return block.children(docs.iter().map(|d| line(t, tree, d, frame)));
     }
@@ -205,6 +204,7 @@ fn lines_view<S: 'static>(
     layer: &mut Vec<El>,
 ) -> El {
     let lines = tree_lines(tree);
+    let active = active_space(tree, &lines);
     let mut body = col()
         .key("doc-tree-lines")
         .role("tree")
@@ -224,7 +224,7 @@ fn lines_view<S: 'static>(
         body = body.child(space_block(
             t,
             tree,
-            (head, &lines[i + 1..=i + count]),
+            (head, &lines[i + 1..=i + count], active),
             frame,
             layer,
         ));

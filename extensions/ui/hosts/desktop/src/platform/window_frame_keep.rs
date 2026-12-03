@@ -19,8 +19,6 @@ use crate::platform::Session;
 
 // Why: a drag reports many placements; the file is written once it stops.
 const SETTLE: Duration = Duration::from_millis(500);
-// Why: the size a window opens at with nothing saved (the live app's own).
-const FIRST_SIZE: (f32, f32) = crate::live::prefs::FIRST_SIZE;
 
 struct Kept {
     frames: Frames,
@@ -35,6 +33,8 @@ struct Kept {
 
 struct Memory {
     file: PathBuf,
+    // Why: the size a window opens at with nothing saved, the app's own.
+    first_size: (f32, f32),
     kept: Mutex<Kept>,
 }
 
@@ -139,7 +139,7 @@ fn check<S: 'static>(window: &WindowHandle, app: &AppHandle<S>, opened: Option<S
     };
     let Some(wanted) = wanted else { return };
     let scale = screens.iter().find(|s| s.primary).map_or(1.0, |s| s.scale);
-    match guard(wanted.frame, &screens, FIRST_SIZE) {
+    match guard(wanted.frame, &screens, memory.first_size) {
         Some(Placement::AsSaved) if Some(wanted) != opened => {
             move_to(window, app, wanted, wanted.scale);
         },
@@ -156,11 +156,15 @@ fn check<S: 'static>(window: &WindowHandle, app: &AppHandle<S>, opened: Option<S
     }
 }
 
-// Why: the frames sit under the data root the rest of the window's state
-// uses, so a copy on its own root (`--data-root`, the driven walk) keeps
-// its own and never moves the installed app's window.
-pub fn remember<S: 'static>(app: App<S>, root: &std::path::Path, session: &mut Session) -> App<S> {
-    let file = Frames::file(root);
+// Why: the caller places `file` under the data root the rest of the
+// window's state uses, so a copy on its own root (`--data-root`, the driven
+// walk) keeps its own and never moves the installed app's window.
+pub fn remember<S: 'static>(
+    app: App<S>,
+    file: PathBuf,
+    first_size: (f32, f32),
+    session: &mut Session,
+) -> App<S> {
     let frames = Frames::load(&file);
     let opened = frames.last_saved();
     let kept = Kept {
@@ -172,6 +176,7 @@ pub fn remember<S: 'static>(app: App<S>, root: &std::path::Path, session: &mut S
     };
     let memory = MEMORY.get_or_init(|| Memory {
         file,
+        first_size,
         kept: Mutex::new(kept),
     });
     match OwnedThread::spawn("harness-window-frame", move |stop| writer(memory, stop)) {

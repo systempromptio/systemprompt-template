@@ -1,8 +1,8 @@
 // The chat transcript from a conversation snapshot: my lines survive the
 // session stream's opening snapshot, which carries them as the session's own
 // user messages, a prompt the stream also replays live is drawn once, a
-// session that stopped says why, and a chat is listed once although it is
-// also a run.
+// session that stopped says why, a chat is listed once although it is also
+// a run, and a draft clears only when its own conversation takes the send.
 
 use std::time::SystemTime;
 
@@ -12,7 +12,8 @@ use systemprompt_mobile::{
     StreamPhase, TranscriptItem,
 };
 use systemprompt_models::agui::{AgUiEvent, AgUiEventType, MessageRole, RunErrorPayload};
-use systemprompt_ui_phone::bind::conversation;
+use systemprompt_ui_phone::bind::{apply, conversation};
+use systemprompt_ui_phone::live::Update;
 use systemprompt_ui_phone::model::{ChatLine, SessionRow, Tone};
 
 use crate::support::{COMPACT, context, has, now, run, run_row, signed_in};
@@ -200,4 +201,25 @@ fn a_chat_that_is_also_a_run_is_listed_once() {
         })
         .count();
     assert_eq!(rows, 1);
+}
+
+#[test]
+fn a_draft_clears_when_its_conversation_takes_the_send_and_not_otherwise() {
+    let (mut state, _) = signed_in(COMPACT);
+    state.composer.text = "half a thought".to_owned();
+    let mut other = snapshot(Vec::new(), Vec::new());
+    other.context_id = Some(context(2));
+    apply(&mut state, Update::Conversation(other));
+    assert_eq!(
+        state.composer.text, "half a thought",
+        "another conversation opened"
+    );
+    let mut before = snapshot(Vec::new(), Vec::new());
+    before.context_id = Some(context(2));
+    before.sent.clear();
+    let mut after = snapshot(Vec::new(), Vec::new());
+    after.context_id = Some(context(2));
+    apply(&mut state, Update::Conversation(before));
+    apply(&mut state, Update::Conversation(after));
+    assert!(state.composer.text.is_empty(), "the send was taken");
 }

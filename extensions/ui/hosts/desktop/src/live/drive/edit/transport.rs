@@ -9,8 +9,6 @@ use systemprompt_ui_views::editor::collab::CollabEffect;
 use super::EditEffect;
 use super::apply::{awareness, join_mode};
 
-/// What one transport effect needs beyond itself: the session joined and
-/// the replica's version vector as an update leaves.
 pub(crate) struct Leaving<'a> {
     pub session: Option<&'a DocumentEditSessionId>,
     pub version: Vec<u8>,

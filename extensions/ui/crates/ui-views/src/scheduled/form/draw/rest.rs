@@ -15,11 +15,11 @@ use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, col, row};
 use systemprompt_ui_components::typography;
 
-use super::{button, problem_line, problem_text, say, section};
+use super::{At, button, problem_line, problem_text, say, section};
 use crate::scheduled::credentials::{CredentialHealth, kind_word};
 use crate::scheduled::form::intent::{RoutineFormHost, RoutineFormIntent as I, dispatch};
 use crate::scheduled::form::model::{CloudFarm, FormLocation, IoRow, RoutineForm};
-use crate::scheduled::form::validate::{RoutineFormField, shown};
+use crate::scheduled::form::validate::{RoutineFormField, pick};
 use crate::scheduled::form::words::{RoutineFormWords as W, one};
 
 fn cloud_text(form: &RoutineForm) -> String {
@@ -70,9 +70,10 @@ fn place_chips<S: RoutineFormHost>(t: &Tokens, form: &RoutineForm) -> El {
         .child(typography::caption(t, SizeClass::Compact, about).key("routine-location-about"))
 }
 
-pub(super) fn place<S: RoutineFormHost>(t: &Tokens, form: &RoutineForm, size: SizeClass) -> El {
+pub(super) fn place<S: RoutineFormHost>(t: &Tokens, form: &RoutineForm, at: At<'_>) -> El {
+    let (size, found) = at;
     let l = form.locale;
-    let problem = shown(form, RoutineFormField::Location);
+    let problem = pick(found, RoutineFormField::Location);
     let options = vec![
         RadioOption::new(say(l, W::Local)).description(say(l, W::LocalText)),
         RadioOption::new(say(l, W::Cloud)).description(cloud_text(form)),
@@ -183,7 +184,8 @@ fn outputs<S: RoutineFormHost>(t: &Tokens, form: &RoutineForm, size: SizeClass) 
     editor.build(t)
 }
 
-pub(super) fn rows<S: RoutineFormHost>(t: &Tokens, form: &RoutineForm, size: SizeClass) -> El {
+pub(super) fn rows<S: RoutineFormHost>(t: &Tokens, form: &RoutineForm, at: At<'_>) -> El {
+    let (size, found) = at;
     let l = form.locale;
     let mut part = col()
         .key("routine-io")
@@ -195,7 +197,7 @@ pub(super) fn rows<S: RoutineFormHost>(t: &Tokens, form: &RoutineForm, size: Siz
         (RoutineFormField::Inputs, "routine-inputs"),
         (RoutineFormField::Outputs, "routine-outputs"),
     ] {
-        if let Some(problem) = shown(form, field) {
+        if let Some(problem) = pick(found, field) {
             part = part.child(problem_line(t, key, problem_text(l, &problem), size));
         }
     }
@@ -234,11 +236,8 @@ fn attach<S: RoutineFormHost>(t: &Tokens, form: &RoutineForm, (i, size): (usize,
         .view(t, move |s: &mut S| dispatch(s, I::ToggleCredential(i)))
 }
 
-pub(super) fn credentials<S: RoutineFormHost>(
-    t: &Tokens,
-    form: &RoutineForm,
-    size: SizeClass,
-) -> El {
+pub(super) fn credentials<S: RoutineFormHost>(t: &Tokens, form: &RoutineForm, at: At<'_>) -> El {
+    let (size, found) = at;
     let l = form.locale;
     let mut part = section(t, "credentials", say(l, W::Credentials), size);
     if form.choices.credentials.is_empty() {
@@ -250,7 +249,7 @@ pub(super) fn credentials<S: RoutineFormHost>(
     for i in 0..form.choices.credentials.len() {
         part = part.child(attach::<S>(t, form, (i, size)));
     }
-    if let Some(problem) = shown(form, RoutineFormField::Credentials) {
+    if let Some(problem) = pick(found, RoutineFormField::Credentials) {
         part = part.child(problem_line(
             t,
             "routine-credentials",

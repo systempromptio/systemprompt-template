@@ -363,6 +363,9 @@ fn a_dropped_channel_reconnects_with_doubling_backoff_up_to_thirty_seconds() {
         vec![1000, 2000, 4000, 8000, 16000, 30000, 30000]
     );
     assert_eq!(backoff(80), MAX_BACKOFF_MS);
+    for attempt in 61..=63 {
+        assert_eq!(backoff(attempt), MAX_BACKOFF_MS, "attempt {attempt}");
+    }
     let mut s = live();
     assert_eq!(s.apply(100, V::Live(Live::Dropped)), vec![E::Wake(1100)]);
     assert_eq!(s.notice(), N::Reconnecting);

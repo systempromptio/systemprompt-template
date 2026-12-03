@@ -3,8 +3,9 @@
 //! Headings, paragraphs, bulleted, numbered and todo lists by indent,
 //! quotes, fenced code, dividers, page breaks and tables are blocks the
 //! editor edits; any other line (an image, raw HTML) is kept whole as an
-//! opaque block and written back as it was read. `write_markdown` of
-//! `read_markdown` gives the same text for Markdown in this canonical form.
+//! opaque block and written back as it was read, as is a leading front
+//! matter block. `write_markdown` of `read_markdown` gives the same text
+//! for Markdown in this canonical form.
 
 mod inline;
 mod write;
@@ -76,6 +77,24 @@ fn list_item(line: &str) -> Option<(BlockKind, &str)> {
     ordered(rest).map(|text| (BlockKind::Ordered { level }, text))
 }
 
+// Why: a fence opens with three backticks or three tildes (CommonMark)
+// and closes with the same.
+fn fence_mark(line: &str) -> Option<&'static str> {
+    ["```", "~~~"].into_iter().find(|m| line.starts_with(m))
+}
+
+// Why: a leading `---` block of `key: value` lines is front matter, read
+// by tools outside the editor; it is kept whole and written back as read.
+fn front_matter(lines: &[&str]) -> Option<usize> {
+    if lines.first() != Some(&"---") {
+        return None;
+    }
+    let end = lines.iter().skip(1).position(|l| *l == "---")? + 1;
+    let fields = &lines[1..end];
+    let keyed = |l: &&str| l.trim().is_empty() || l.contains(':') || l.starts_with([' ', '-']);
+    (!fields.is_empty() && fields.iter().all(keyed)).then_some(end + 1)
+}
+
 fn is_rule(line: &str) -> bool {
     matches!(line.trim(), "---" | "***" | "___")
 }
@@ -94,7 +113,7 @@ fn starts_block(line: &str) -> bool {
         || heading(line).is_some()
         || list_item(line).is_some()
         || line.starts_with('>')
-        || line.starts_with("```")
+        || fence_mark(line).is_some()
         || line.starts_with('|')
         || is_rule(line)
         || opaque(line)
@@ -124,12 +143,15 @@ pub(super) fn cells(line: &str) -> Vec<Inline> {
 }
 
 impl Reader<'_> {
-    fn fence(&mut self) {
-        let lang = self.line().trim_start_matches('`').trim();
+    fn fence(&mut self, mark: &str) {
+        let lang = self
+            .line()
+            .trim_start_matches(|c: char| mark.contains(c))
+            .trim();
         let language = (!lang.is_empty()).then(|| lang.to_owned());
         self.at += 1;
         let mut body = Vec::new();
-        while self.at < self.lines.len() && !self.line().starts_with("```") {
+        while self.at < self.lines.len() && !self.line().starts_with(mark) {
             body.push(self.line());
             self.at += 1;
         }
@@ -218,12 +240,17 @@ pub fn read_markdown(src: &str) -> Vec<EditBlock> {
         blocks: Vec::new(),
         tables: 0,
     };
+    if let Some(count) = front_matter(&r.lines) {
+        let label = r.lines[..count].join("\n");
+        r.at = count;
+        r.push(BlockKind::Opaque { label }, Vec::new());
+    }
     while r.at < r.lines.len() {
         let line = r.line();
         if line.trim().is_empty() {
             r.at += 1;
-        } else if line.starts_with("```") {
-            r.fence();
+        } else if let Some(mark) = fence_mark(line) {
+            r.fence(mark);
         } else if line.starts_with('|') {
             r.table();
         } else {

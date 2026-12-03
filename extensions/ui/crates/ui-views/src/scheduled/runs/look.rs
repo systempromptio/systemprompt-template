@@ -80,8 +80,6 @@ pub(super) fn duration(l: Locale, seconds: u64) -> String {
     )
 }
 
-/// The run's timing and cause in one line: what started it, when, how long
-/// it took, which retry it is and why it stands where it does.
 pub(super) fn timing(row: &ScheduledRunRow, l: Locale) -> String {
     let mut parts = vec![trigger_word(row.trigger).text(l).to_owned()];
     parts.push(row.started.map_or_else(
@@ -100,7 +98,6 @@ pub(super) fn timing(row: &ScheduledRunRow, l: Locale) -> String {
     parts.join(", ")
 }
 
-/// The words a screen reader hears for a run's row.
 pub(super) fn spoken(row: &ScheduledRunRow, l: Locale) -> String {
     let mut parts = Vec::new();
     if row.unread {

@@ -289,3 +289,24 @@ fn a_run_streams_its_events_in_words() {
     assert_eq!(header.state, "Waiting for approval");
     assert_eq!(header.mode, "Remote");
 }
+
+#[test]
+fn a_sign_out_keeps_nothing_of_the_session_on_screen() {
+    let (mut state, _) = crate::support::signed_in(crate::support::COMPACT);
+    state.composer.text = "half a thought".to_owned();
+    state.library.query.text = "plans".to_owned();
+    systemprompt_ui_phone::bind::signed_out(&mut state);
+    assert_eq!(state.routes.root(), &Screen::SignIn);
+    assert_eq!(state.user, None);
+    assert_ne!(state.home.greeting, "Hello, Ada");
+    assert!(
+        state.composer.text.is_empty(),
+        "the draft goes with the session"
+    );
+    assert!(state.library.query.text.is_empty());
+    assert_eq!(
+        state.viewport,
+        crate::support::COMPACT,
+        "the device's size stays"
+    );
+}

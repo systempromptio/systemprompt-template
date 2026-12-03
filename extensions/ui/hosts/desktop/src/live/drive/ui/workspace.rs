@@ -18,7 +18,6 @@ use super::super::super::LiveApp;
 use super::super::super::destinations::drive_model::when;
 use super::super::actions::DriveAbility;
 
-/// What kind of page the open document draws.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum DocFace {
     Workspace,

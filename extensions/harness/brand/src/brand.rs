@@ -19,13 +19,6 @@ impl Brand {
     }
 
     #[must_use]
-    pub const fn product(self) -> &'static str {
-        match self {
-            Self::Systemprompt => "systemprompt Harness",
-        }
-    }
-
-    #[must_use]
     pub const fn vendor(self) -> &'static str {
         match self {
             Self::Systemprompt => "systemprompt",
@@ -40,13 +33,6 @@ impl Brand {
     pub const fn default_instance(self) -> Option<&'static str> {
         match self {
             Self::Systemprompt => None,
-        }
-    }
-
-    #[must_use]
-    pub const fn governance_label(self) -> &'static str {
-        match self {
-            Self::Systemprompt => "Governance",
         }
     }
 

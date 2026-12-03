@@ -35,7 +35,7 @@
 //!                     signed in (scripts/harness/walk)
 //!   --drive <dir>     the live window writes where its named parts are to
 //!                     <dir>/state.json and types what <dir>/commands.jsonl
-//!                     asks for, for a test driver (live/drive.rs)
+//!                     asks for, for a test driver (live/drive/mod.rs)
 //! A window runs with reduced motion when started with
 //! `HARNESS_REDUCE_MOTION=1` (`live/motion.rs`, the walk's `--reduce-motion`).
 //!

@@ -17,6 +17,16 @@ impl EditDoc {
         }
     }
 
+    // Why: where a block inserted at the caret goes: after the caret's
+    // block, or after the whole table when the caret is in a row, so no
+    // foreign block lands between two rows of one table.
+    pub(crate) fn insert_point(&self) -> BlockKey {
+        let block = self.caret.block;
+        self.table_of(block)
+            .and_then(|table| self.table_rows(table).last().copied())
+            .map_or(self.blocks[block].key, |last| self.blocks[last].key)
+    }
+
     fn new_row(&mut self, table: BlockKey, cells: usize) -> EditBlock {
         let key = self.mint();
         EditBlock::new(
@@ -115,7 +125,7 @@ impl EditDoc {
         self.step(None, |d| {
             d.cut_selection();
             let table = d.mint();
-            let mut after = d.blocks[d.caret.block].key;
+            let mut after = d.insert_point();
             let mut first = None;
             for r in 0..rows.max(1) {
                 let mut row = d.new_row(table, cols);

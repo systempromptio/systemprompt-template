@@ -169,8 +169,3 @@ pub enum UpdateFlowIntent {
     QuitInstead,
     Support,
 }
-
-// Why: a countdown as minutes and seconds, the way a clock reads it.
-pub(crate) fn clock(seconds: u32) -> String {
-    format!("{}:{:02}", seconds / 60, seconds % 60)
-}

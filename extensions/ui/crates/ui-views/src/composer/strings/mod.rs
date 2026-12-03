@@ -65,6 +65,7 @@ systemprompt_ui_components::catalogue_keys! {
         EffortMax,
         PaletteEffort,
         PaletteEffortLevel,
+        PastedFile,
     }
 }
 

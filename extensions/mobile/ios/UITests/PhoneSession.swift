@@ -50,15 +50,17 @@ extension XCTestCase {
     }
 
     /// Taps a button; a first tap that only dropped the keyboard (the layout
-    /// moves under the finger) is followed by a second.
+    /// moves under the finger) is followed by a second once the keyboard has
+    /// gone, so the second tap never races its dismissal.
     @MainActor
     func press(_ app: XCUIApplication, _ label: String) {
         let button = app.buttons[label].firstMatch
         XCTAssertTrue(button.waitForExistence(timeout: 15), "no \(label) button:\n\(app.debugDescription)")
-        let typing = app.keyboards.firstMatch.exists
+        let keyboard = app.keyboards.firstMatch
+        let typing = keyboard.exists
         button.tap()
-        sleep(1)
-        if typing && !app.keyboards.firstMatch.exists && button.exists && button.isHittable {
+        guard typing, keyboard.waitForNonExistence(timeout: 2) else { return }
+        if button.exists {
             button.tap()
         }
     }

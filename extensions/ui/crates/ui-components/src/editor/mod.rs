@@ -11,6 +11,7 @@
 mod commands;
 mod keys;
 mod model;
+mod pointer;
 mod runs;
 mod source;
 mod state;
@@ -25,7 +26,7 @@ pub use model::{
 };
 pub use source::{DocumentSource, SourceChange};
 pub use state::BlockEditor;
-pub use view::{EditorLens, editor_view};
+pub use view::{EditorLens, editor_view, editor_view_with};
 
 #[cfg(test)]
 mod fixture;

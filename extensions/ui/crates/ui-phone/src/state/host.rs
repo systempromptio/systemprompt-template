@@ -3,6 +3,9 @@
 //! notification or a link opened, reduced motion, and the keyboard's motion
 //! on a platform that reports only its duration.
 
+use std::sync::Arc;
+
+use super::remote::{RemotePairFailure, RemotePairStep};
 use super::{Intent, PhoneState};
 use crate::model::Camera;
 use crate::platform::{DictationReport, DictationStop, PushPermission};
@@ -14,6 +17,29 @@ use crate::route::{Screen, parse_route};
 const STANDARD_CURVE: u32 = 0;
 
 impl PhoneState {
+    // Why: the state after a session ends: a fresh one, so nothing of the
+    // session (drafts, lists, the greeting, the paired desktop's pages) is
+    // drawn for the next person. Only what is the device's carries over: its
+    // client and remote join, its settings, the clock a test fixed, the
+    // scroll cell the views share, and intents not yet handed on.
+    pub(crate) fn forget_session(&mut self) {
+        let mut next = Self::offline(self.viewport, Arc::clone(&self.platform));
+        next.now = self.now;
+        next.fixed_clock = self.fixed_clock;
+        next.dark = self.dark;
+        next.reduced_motion = self.reduced_motion;
+        next.push_permission = self.push_permission;
+        next.keyboard_motion = self.keyboard_motion;
+        next.locale = self.locale;
+        next.scrolled = self.scrolled.clone();
+        next.outbox = std::mem::take(&mut self.outbox);
+        next.sent = std::mem::take(&mut self.sent);
+        next.announcements = std::mem::take(&mut self.announcements);
+        next.client = self.client.take();
+        next.remote_join = self.remote_join.take();
+        *self = next;
+    }
+
     // Why: the keyboard's next animation as the host reports it before the
     // inset moves: `duration` in seconds and UIKit's `curve` raw value.
     // Docked bottoms then follow the keyboard on it.
@@ -38,8 +64,13 @@ impl PhoneState {
         self.reduced_motion = reduced;
     }
 
-    // Why: the system refused the camera: the code can only be typed.
-    pub const fn pairing_refused(&mut self) {
+    // Why: the system refused the camera: the code can only be typed. On
+    // the remote pairing page the refusal is that page's failure.
+    pub fn pairing_refused(&mut self) {
+        if self.remote_pairing() {
+            self.remote.step = RemotePairStep::Failed(RemotePairFailure::CameraDenied);
+            return;
+        }
         self.camera = Camera::Denied;
     }
 
@@ -53,12 +84,21 @@ impl PhoneState {
         self.platform.request_pairing_scan();
     }
 
-    pub const fn type_pairing_code(&mut self) {
+    // Why: the scanner closed without a code (the person cancelled it), or
+    // the person chose to type: the step that asked goes back to the field.
+    pub fn type_pairing_code(&mut self) {
+        if self.remote_pairing() {
+            if self.remote.step == RemotePairStep::Reading {
+                self.remote.step = RemotePairStep::Enter;
+            }
+            return;
+        }
         self.camera = Camera::Off;
     }
 
     pub fn start_dictation(&mut self) {
         self.listening = true;
+        self.discard_dictation = false;
         self.platform.start_dictation();
     }
 
@@ -70,8 +110,10 @@ impl PhoneState {
     }
 
     // Why: a sent draft ends dictation, so later words cannot land in the
-    // next message.
+    // next message: the recogniser still reports what it settled on after
+    // the stop, and that report is dropped.
     pub(super) fn end_dictation(&mut self) {
+        self.discard_dictation = true;
         if self.listening {
             self.stop_dictation();
         }
@@ -80,6 +122,14 @@ impl PhoneState {
     // Why: what the recogniser reported: settled words join the composer's
     // draft; a stop that leaves the person without dictation says why.
     pub fn dictation(&mut self, report: DictationReport) {
+        let words = matches!(
+            report,
+            DictationReport::Listening { .. } | DictationReport::Heard { .. }
+        );
+        if words && self.discard_dictation {
+            self.listening = false;
+            return;
+        }
         self.listening = matches!(report, DictationReport::Listening { .. });
         match report {
             DictationReport::Listening { .. }

@@ -46,8 +46,6 @@ pub(super) const fn text(key: WorkspaceWords) -> &'static str {
         WorkspaceWords::PdfNext => "Next page",
         WorkspaceWords::PdfPage => "{{page}} / {{count}}",
         WorkspaceWords::PdfPageLoading => "Drawing the page",
-        WorkspaceWords::ReadOnlyFormat => "Read only for now: editing comes in a later version.",
-        WorkspaceWords::Slide => "Slide {{number}}",
         WorkspaceWords::Unknown => "This kind of file does not show here. Download it to open it.",
         WorkspaceWords::Unviewable => {
             "This device cannot show this file here. Download it to open it."

@@ -55,7 +55,6 @@ systemprompt_ui_components::catalogue_keys! {
         FactGrant,
         GrantOnce,
         FactLapses,
-        FactDecided,
         LapsesNow,
         LapsesMinutes,
         LapsesHours,

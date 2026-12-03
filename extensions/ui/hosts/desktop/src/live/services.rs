@@ -41,6 +41,7 @@ use url::Url;
 
 use super::extension_prefs::ExtensionPrefs;
 use super::extension_services;
+use super::held::Held;
 use super::paths::LivePaths;
 use super::publishing_run::DevicePublishing;
 
@@ -120,6 +121,7 @@ pub struct Services {
     pub layout: Layout,
     pub governance: Arc<Governance>,
     pub publishing: DevicePublishing,
+    pub(super) held: Held,
     tasks: BackgroundTasks,
     cancel: CancellationToken,
 }
@@ -136,8 +138,7 @@ fn shared<T: Clone + Send + Sync + 'static>(
 }
 
 impl Services {
-    // Why: must run inside the runtime (the engine, accounts and sync spawn
-    // their tasks on it).
+    // Why: must run inside the runtime, where the engine, accounts and sync spawn.
     #[expect(
         clippy::too_many_lines,
         reason = "one element tree or match, read top to bottom"
@@ -273,6 +274,7 @@ impl Services {
             layout,
             governance,
             publishing,
+            held: Held::default(),
             tasks,
             cancel,
         })

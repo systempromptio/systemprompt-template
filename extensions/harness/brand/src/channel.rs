@@ -10,8 +10,6 @@ pub enum Channel {
 }
 
 impl Channel {
-    pub const ALL: [Self; 3] = [Self::Internal, Self::Canary, Self::Dev];
-
     // Why: cargo unifies features across a workspace build, so both channel
     // features can be on at once; the narrower channel wins rather than failing
     // the build.
@@ -37,33 +35,6 @@ impl Channel {
             Self::Internal => None,
             Self::Canary => Some("Canary"),
             Self::Dev => Some("Dev"),
-        }
-    }
-
-    #[must_use]
-    pub const fn app_id_suffix(self) -> &'static str {
-        match self {
-            Self::Internal => "",
-            Self::Canary => ".canary",
-            Self::Dev => ".dev",
-        }
-    }
-
-    #[must_use]
-    pub const fn scheme_suffix(self) -> &'static str {
-        match self {
-            Self::Internal => "",
-            Self::Canary => "-canary",
-            Self::Dev => "-dev",
-        }
-    }
-
-    #[must_use]
-    pub const fn display_suffix(self) -> &'static str {
-        match self {
-            Self::Internal => "",
-            Self::Canary => " Canary",
-            Self::Dev => " Dev",
         }
     }
 

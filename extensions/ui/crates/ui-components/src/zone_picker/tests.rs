@@ -1,7 +1,7 @@
 //! The unlisted-zone case of `DynWork`'s schedule.test.ts and fields'
 //! selectChoices.
 
-use super::{selected, zone_options};
+use super::{matching, selected, zone_options};
 
 #[test]
 fn a_listed_zone_adds_nothing() {
@@ -21,4 +21,18 @@ fn an_unlisted_stored_zone_stays_selectable() {
 fn an_empty_stored_zone_selects_nothing() {
     let options = zone_options("", &["UTC"]);
     assert_eq!(selected("", &options), None);
+}
+
+#[test]
+fn a_search_matches_each_word_ignoring_case_and_underscores() {
+    let options = zone_options(
+        "",
+        &["America/New_York", "Europe/Brussels", "Asia/Ho_Chi_Minh"],
+    );
+    assert_eq!(matching(&options, "new york"), [0]);
+    assert_eq!(matching(&options, "NEW_YORK"), [0]);
+    assert_eq!(matching(&options, "chi asia"), [2]);
+    assert_eq!(matching(&options, "e"), [0, 1]);
+    assert_eq!(matching(&options, ""), [0, 1, 2]);
+    assert!(matching(&options, "z\u{fc}rich").is_empty());
 }

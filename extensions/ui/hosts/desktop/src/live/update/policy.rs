@@ -44,6 +44,14 @@ impl Disabled {
             Self::TurnedOff => strings::OFF_TURNED_OFF,
         }
     }
+
+    // Why: a feed with nothing published yet, or no one signed in at the
+    // moment of the check, can change while the app runs; the build itself
+    // does not, so only these leave the next check armed.
+    #[must_use]
+    pub const fn transient(self) -> bool {
+        matches!(self, Self::SignedOut | Self::NotPublished)
+    }
 }
 
 /// What the window's updater starts from: the version running, its release

@@ -76,12 +76,17 @@ final class DestinationUITests: XCTestCase {
         try visit("PAIR-SHELL-13", key: "nav-documents", title: "Documents", admitted: false)
     }
 
-    /// Settings, then each appearance: the status bar follows the theme the
-    /// phone draws in, whatever the system's appearance is.
+    /// Settings, its Appearance page, then each appearance: the status bar
+    /// follows the theme the phone draws in, whatever the system's appearance
+    /// is. The choices sit on the Appearance page, not on the list of pages.
     @MainActor
     func testPreferences() throws {
         try visit("PAIR-SHELL-14", key: "nav-preferences", title: "Settings")
         let app = XCUIApplication()
+        let appearance = keyed(app, "section-appearance")
+        XCTAssertTrue(appearance.waitForExistence(timeout: 15), "no Appearance row:\n\(app.debugDescription)")
+        appearance.tap()
+        waitForPage(app, "Appearance")
         for theme in ["Light", "Dark", "System"] {
             press(app, theme)
             sleep(2)

@@ -1,6 +1,6 @@
 //! The form's fields read into a routine and a routine read back into them.
 
-use chrono::{DateTime, Utc};
+use chrono::{DateTime, NaiveDateTime, Utc};
 use systemprompt_ui_components::date_time::{DateTimeState, place, zone};
 use systemprompt_ui_components::theme::rune::TextEdit;
 
@@ -9,6 +9,12 @@ use super::schedule::{PresetRead, RoutineTrigger, preset_cron, preset_of};
 
 fn text(edit: &TextEdit) -> String {
     edit.text.trim().to_owned()
+}
+
+// Why: the wall clock in a zone at an instant, as a person there reads it;
+// UTC's for a zone that cannot be read.
+pub(crate) fn wall_in(zone_name: &str, at: DateTime<Utc>) -> NaiveDateTime {
+    zone(zone_name).map_or_else(|| at.naive_utc(), |tz| at.with_timezone(&tz).naive_local())
 }
 
 impl RoutineForm {
@@ -61,13 +67,11 @@ impl RoutineForm {
     // Why: the routine the fields make; only as valid as `problems` says.
     #[must_use]
     pub fn draft(&self) -> RoutineDraft {
-        let pick = |list: &[String], at: Option<usize>| at.and_then(|i| list.get(i)).cloned();
-        let agents: Vec<String> = self.choices.agents.iter().map(|a| a.id.clone()).collect();
         RoutineDraft {
             name: text(&self.name),
             prompt: self.prompt.text.trim().to_owned(),
-            agent: pick(&agents, self.agent),
-            model: pick(&self.choices.models, self.model),
+            agent: self.agent.clone(),
+            model: self.model.clone(),
             when: self.when(),
             location: self.location,
             inputs: self
@@ -96,14 +100,8 @@ impl RoutineForm {
     pub(crate) fn read(&mut self, draft: &RoutineDraft) {
         self.name = TextEdit::new(&draft.name);
         self.prompt = TextEdit::new(&draft.prompt);
-        self.agent = draft
-            .agent
-            .as_ref()
-            .and_then(|id| self.choices.agents.iter().position(|a| &a.id == id));
-        self.model = draft
-            .model
-            .as_ref()
-            .and_then(|m| self.choices.models.iter().position(|c| c == m));
+        self.agent.clone_from(&draft.agent);
+        self.model.clone_from(&draft.model);
         self.location = draft.location;
         self.inputs = draft.inputs.iter().map(|(n, v)| IoRow::of(n, v)).collect();
         self.outputs = draft.outputs.iter().map(|n| IoRow::of(n, "")).collect();
@@ -120,9 +118,7 @@ impl RoutineForm {
             RoutineWhen::Once { at, zone: name } => {
                 self.zone.clone_from(name);
                 self.trigger = RoutineTrigger::Once;
-                let wall = zone(name)
-                    .map_or_else(|| at.naive_utc(), |tz| at.with_timezone(&tz).naive_local());
-                self.once = DateTimeState::new(wall, name.clone());
+                self.once = DateTimeState::new(wall_in(name, *at), name.clone());
             },
             RoutineWhen::Cron { cron, zone: name } => {
                 self.zone.clone_from(name);

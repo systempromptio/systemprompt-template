@@ -8,6 +8,14 @@ use std::ops::Range;
 use super::doc::{EditBlock, EditDoc};
 use super::inline::{EditMark, Inline, MarkKind};
 use super::kind::{BlockKey, BlockKind};
+use crate::editor::runs::floor_char;
+
+// Why: an operation's offsets were taken against an older copy of the text
+// (undo after a collaborator's edit), so they are held to the text's length
+// and its character boundaries rather than trusted.
+fn bounded(text: &str, range: &Range<usize>) -> Range<usize> {
+    floor_char(text, range.start)..floor_char(text, range.end)
+}
 
 /// One edit, addressed by block key, cell and byte offsets. Each carries
 /// what an undo of it needs, so the stream is lossless.
@@ -104,10 +112,9 @@ impl EditDoc {
             } => {
                 let i = self.index_of(*block)?;
                 let inline = self.blocks[i].cells.get_mut(*cell)?;
-                let range = range.start.min(inline.len())..range.end.min(inline.len());
+                let range = bounded(&inline.text, range);
                 let prior = inline.spans_of(mark.kind(), &range);
                 inline.add_mark(range.clone(), mark.clone());
-                self.touch(i);
                 let mut undo = vec![EditOp::RemoveMark {
                     block: *block,
                     cell: *cell,
@@ -125,9 +132,9 @@ impl EditDoc {
             } => {
                 let i = self.index_of(*block)?;
                 let inline = self.blocks[i].cells.get_mut(*cell)?;
-                let prior = inline.spans_of(*kind, range);
-                inline.remove_mark(range, *kind);
-                self.touch(i);
+                let range = bounded(&inline.text, range);
+                let prior = inline.spans_of(*kind, &range);
+                inline.remove_mark(&range, *kind);
                 Some(restore(*block, *cell, prior))
             },
             _ => self.apply_structure(op),
@@ -143,9 +150,8 @@ impl EditDoc {
     ) -> Option<Vec<EditOp>> {
         let i = self.index_of(key)?;
         let inline = self.blocks[i].cells.get_mut(cell)?;
-        let at = at.min(inline.len());
+        let at = floor_char(&inline.text, at);
         inline.insert(at, &text.text, &text.marks);
-        self.touch(i);
         Some(vec![EditOp::DeleteText {
             block: key,
             cell,
@@ -162,9 +168,8 @@ impl EditDoc {
     ) -> Option<Vec<EditOp>> {
         let i = self.index_of(key)?;
         let inline = self.blocks[i].cells.get_mut(cell)?;
-        let range = range.start.min(inline.len())..range.end.min(inline.len());
+        let range = bounded(&inline.text, range);
         let removed = inline.cut(range.clone());
-        self.touch(i);
         Some(vec![EditOp::InsertText {
             block: key,
             cell,
@@ -196,7 +201,6 @@ impl EditDoc {
                 let after = self.after_of(i);
                 let gone = self.blocks.remove(i);
                 self.shape += 1;
-                self.ensure_one();
                 Some(vec![EditOp::InsertBlock { after, block: gone }])
             },
             EditOp::SplitBlock {
@@ -209,7 +213,6 @@ impl EditDoc {
             EditOp::SetKind { block, kind } => {
                 let i = self.index_of(*block)?;
                 let before = std::mem::replace(&mut self.blocks[i].kind, kind.clone());
-                self.touch(i);
                 Some(vec![EditOp::SetKind {
                     block: *block,
                     kind: before,
@@ -230,9 +233,8 @@ impl EditDoc {
     ) -> Option<Vec<EditOp>> {
         let i = self.index_of(key)?;
         let head = self.blocks[i].cells.first_mut()?;
-        let at = at.min(head.len());
+        let at = floor_char(&head.text, at);
         let tail = head.cut(at..head.len());
-        self.touch(i);
         self.blocks
             .insert(i + 1, EditBlock::new(new, kind.clone(), vec![tail]));
         self.shape += 1;
@@ -252,7 +254,6 @@ impl EditDoc {
         if let Some(tail) = gone.cells.first() {
             head.append(tail);
         }
-        self.touch(i);
         self.shape += 1;
         Some(vec![EditOp::SplitBlock {
             block: key,
@@ -284,7 +285,6 @@ impl EditDoc {
                     });
                 }
             }
-            self.touch(i);
         }
         let flip = if insert {
             EditOp::DeleteColumn { table, at }

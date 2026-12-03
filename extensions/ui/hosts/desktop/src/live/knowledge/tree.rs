@@ -13,7 +13,6 @@ use systemprompt_ui_views::transcript::RowRef;
 
 use super::{KnowledgeProblem, KnowledgeState, TreePending};
 
-/// One document as the tree places it, with the changes not yet confirmed.
 #[derive(Debug, Clone)]
 struct Placed {
     id: String,

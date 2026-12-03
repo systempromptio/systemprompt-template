@@ -11,14 +11,12 @@ use super::kind::{BlockKey, BlockKind};
 use super::ops::EditOp;
 use crate::editor::runs::floor_char;
 
-/// One block: its key, kind and cells (one for every kind but a table row)
-/// and a revision that moves whenever any of them changes.
+/// One block: its key, kind and cells (one for every kind but a table row).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct EditBlock {
     pub key: BlockKey,
     pub kind: BlockKind,
     pub cells: Vec<Inline>,
-    pub(crate) rev: u64,
 }
 
 impl EditBlock {
@@ -29,12 +27,7 @@ impl EditBlock {
         } else {
             cells
         };
-        Self {
-            key,
-            kind,
-            cells,
-            rev: 0,
-        }
+        Self { key, kind, cells }
     }
 
     #[must_use]
@@ -57,7 +50,8 @@ pub struct DocPos {
     pub offset: usize,
 }
 
-/// A place held by block key, so it survives blocks added or removed above.
+// Why: a place held by block key, so it survives blocks added or removed
+// above.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) struct KeyPos {
     pub(crate) key: BlockKey,
@@ -76,6 +70,7 @@ pub struct EditDoc {
     minted: u64,
     pub(crate) history: EditHistory,
     pub(crate) outbox: Vec<EditOp>,
+    unsent: Option<EditBlock>,
 }
 
 impl EditDoc {
@@ -89,18 +84,33 @@ impl EditDoc {
             minted: 0,
             history: EditHistory::default(),
             outbox: Vec::new(),
+            unsent: None,
         };
         doc.ensure_one();
         doc
     }
 
-    // Why: a document always has a block to hold the caret.
+    // Why: a document always has a block to hold the caret. The paragraph
+    // made for an empty source is announced to the source with the first
+    // edit (`announce`), not before, so merely opening an empty document
+    // writes nothing.
     pub(crate) fn ensure_one(&mut self) {
         if self.blocks.is_empty() {
             let key = self.mint();
-            self.blocks
-                .push(EditBlock::new(key, BlockKind::Paragraph, Vec::new()));
+            let block = EditBlock::new(key, BlockKind::Paragraph, Vec::new());
+            self.blocks.push(block.clone());
+            self.unsent = Some(block);
             self.shape += 1;
+        }
+    }
+
+    // Why: the source must know the made-up paragraph before any edit that
+    // names it, or it drops that edit as addressing an unknown block.
+    pub(crate) fn announce(&mut self) {
+        if let Some(block) = self.unsent.take()
+            && self.index_of(block.key).is_some()
+        {
+            self.outbox.push(EditOp::InsertBlock { after: None, block });
         }
     }
 
@@ -205,10 +215,6 @@ impl EditDoc {
             cell: at.cell,
             offset: at.offset,
         })
-    }
-
-    pub(crate) fn touch(&mut self, block: usize) {
-        self.blocks[block].rev += 1;
     }
 
     // Why: the rows of the table a row block belongs to, in order.

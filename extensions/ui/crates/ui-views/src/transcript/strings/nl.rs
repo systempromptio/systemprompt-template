@@ -43,7 +43,6 @@ pub(super) const fn text(key: TranscriptWords) -> &'static str {
         TranscriptWords::FactGrant => "Goedkeuren staat toe",
         TranscriptWords::GrantOnce => "Deze aanroep, één keer",
         TranscriptWords::FactLapses => "Verloopt",
-        TranscriptWords::FactDecided => "Besloten",
         TranscriptWords::LapsesNow => "Nu",
         TranscriptWords::LapsesMinutes => "Over {{minutes}} min",
         TranscriptWords::LapsesHours => "Over {{hours}} u {{minutes}} min",

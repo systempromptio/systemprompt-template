@@ -9,7 +9,6 @@ mod fr;
 mod nl;
 
 systemprompt_ui_components::catalogue_keys! {
-    /// A word or sentence the run viewer or the runs panel draws.
     pub(crate) enum RunViewWords {
         Back,
         ReadOnly,

@@ -11,16 +11,21 @@
 //! Opening it on a key binding is the caller's: [`open`] does it from a
 //! handler.
 
+mod entry;
 mod list;
 mod rank;
+mod strings;
 mod view;
 
+pub use entry::PaletteEntry;
 pub use rank::{Hit, Line, lines, rank};
+pub use strings::PaletteWords;
 pub use view::{footer, keycaps};
 
 use std::rc::Rc;
 
 use crate::button::{self, ButtonKind};
+use crate::locale::{Catalogue, Locale};
 use crate::motion;
 use crate::surface::{self, Elevation};
 use crate::theme::Tokens;
@@ -29,45 +34,6 @@ use crate::theme::rune::{El, TextEdit, col, el};
 // Why: the panel's width in body-text ems, about 640 points at the
 // systemprompt brand's body size.
 const MEASURE: f32 = 46.0;
-
-/// One intent the palette lists.
-///
-/// `keybind` is the binding's display text (`Ctrl+K`) when it has one; `group`
-/// heads the row's section and is searched too. `unavailable` is why the entry
-/// cannot run here: the row is listed muted with that reason and takes no
-/// choice (N11).
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct PaletteEntry {
-    pub id: String,
-    pub label: String,
-    pub keybind: Option<String>,
-    pub group: String,
-    pub unavailable: Option<String>,
-}
-
-impl PaletteEntry {
-    pub fn new(id: impl Into<String>, label: impl Into<String>, group: impl Into<String>) -> Self {
-        Self {
-            id: id.into(),
-            label: label.into(),
-            keybind: None,
-            group: group.into(),
-            unavailable: None,
-        }
-    }
-
-    #[must_use]
-    pub fn keybind(mut self, keybind: impl Into<String>) -> Self {
-        self.keybind = Some(keybind.into());
-        self
-    }
-
-    #[must_use]
-    pub fn unavailable(mut self, reason: impl Into<String>) -> Self {
-        self.unavailable = Some(reason.into());
-        self
-    }
-}
 
 /// Whether the palette is open, its query and its active row, owned by the
 /// caller.
@@ -151,9 +117,9 @@ pub struct CommandPalette<'a> {
     key: String,
     label: String,
     trigger: String,
-    placeholder: String,
-    empty: String,
-    hints: [(&'static str, &'static str); 3],
+    placeholder: Option<String>,
+    empty: Option<String>,
+    locale: Locale,
     entries: &'a [PaletteEntry],
 }
 
@@ -168,13 +134,9 @@ impl<'a> CommandPalette<'a> {
             key: key.into(),
             trigger: label.clone(),
             label,
-            placeholder: "Search commands".to_owned(),
-            empty: "No command matches".to_owned(),
-            hints: [
-                ("Enter", "to run"),
-                ("Up+Down", "to move"),
-                ("Esc", "to close"),
-            ],
+            placeholder: None,
+            empty: None,
+            locale: Locale::default(),
             entries,
         }
     }
@@ -189,13 +151,19 @@ impl<'a> CommandPalette<'a> {
 
     #[must_use]
     pub fn placeholder(mut self, text: impl Into<String>) -> Self {
-        self.placeholder = text.into();
+        self.placeholder = Some(text.into());
         self
     }
 
     #[must_use]
     pub fn empty_message(mut self, text: impl Into<String>) -> Self {
-        self.empty = text.into();
+        self.empty = Some(text.into());
+        self
+    }
+
+    #[must_use]
+    pub const fn locale(mut self, locale: Locale) -> Self {
+        self.locale = locale;
         self
     }
 
@@ -250,9 +218,18 @@ impl<'a> CommandPalette<'a> {
                 })
                 .collect(),
         );
-        let field = list::field(ctx, state, &self.placeholder, Rc::clone(&ids));
+        let locale = self.locale;
+        let placeholder = self
+            .placeholder
+            .as_deref()
+            .unwrap_or_else(|| PaletteWords::Search.text(locale));
+        let field = list::field(ctx, state, placeholder, Rc::clone(&ids));
         let results = if ids.is_empty() {
-            view::empty(t, &self.empty, state.query())
+            let message = self
+                .empty
+                .as_deref()
+                .unwrap_or_else(|| PaletteWords::NoMatch.text(locale));
+            view::empty(t, message, state.query())
         } else {
             list::results(ctx, state, self.entries, lines)
         };
@@ -273,7 +250,14 @@ impl<'a> CommandPalette<'a> {
                     .a11y_hidden(),
             )
             .child(results)
-            .child(footer(t, &self.hints));
+            .child(footer(
+                t,
+                &[
+                    ("Enter", PaletteWords::Run.text(locale)),
+                    ("Up+Down", PaletteWords::Move.text(locale)),
+                    ("Esc", PaletteWords::Close.text(locale)),
+                ],
+            ));
         let panel = crate::dialog::shape(t, panel).modal(true, move |s: &mut S| {
             access(s).close();
             on_close(s);

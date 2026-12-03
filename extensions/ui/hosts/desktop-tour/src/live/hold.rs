@@ -12,10 +12,7 @@ use systemprompt_ui_tour::{capture, native};
 use systemprompt_ui_views::components::theme::Embedded;
 
 use super::{Observed, Scene, cells};
-
-// Why: a capture walks the whole tree on the thread's stack, as the state
-// tour's workers do.
-const STACK: usize = 64 * 1024 * 1024;
+use crate::tour::run::STACK;
 
 fn one_cell(observed: &Observed, scenes: &[Scene], at: Cell) -> Vec<String> {
     let mut broken = Vec::new();

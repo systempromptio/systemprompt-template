@@ -1,10 +1,9 @@
 //! The text model of a mention-aware field.
 //!
 //! An `@` at the start or after
-//! whitespace opens the picker with the word typed after it, a pick writes
-//! `@Name `, the text splits into plain parts and mentions so each mention
-//! draws as one token, and Backspace inside or right after a mention takes it
-//! whole. Offsets are byte offsets on char boundaries.
+//! whitespace opens the picker with the word typed after it, the mentions
+//! in a text are found by name, and Backspace inside or right after a
+//! mention takes it whole. Offsets are byte offsets on char boundaries.
 
 #[cfg(test)]
 pub(crate) mod harness;
@@ -34,13 +33,6 @@ pub struct Edited {
     pub caret: usize,
 }
 
-/// A run of the text: plain or one mention.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Segment {
-    pub text: String,
-    pub mention: bool,
-}
-
 #[must_use]
 pub fn typing(text: &str, caret: usize) -> Option<Typing> {
     let head = text.get(..caret)?;
@@ -57,16 +49,6 @@ pub fn typing(text: &str, caret: usize) -> Option<Typing> {
         start: at,
         query: query.to_owned(),
     })
-}
-
-#[must_use]
-pub fn insert(text: &str, start: usize, end: usize, label: &str) -> Edited {
-    let written = format!("@{label} ");
-    let caret = start + written.len();
-    Edited {
-        text: format!("{}{written}{}", &text[..start], &text[end..]),
-        caret,
-    }
 }
 
 fn word_char(c: char) -> bool {
@@ -96,27 +78,6 @@ pub fn mentions(text: &str, names: &[&str]) -> Vec<(usize, usize)> {
         }
     }
     found
-}
-
-#[must_use]
-pub fn segments(text: &str, names: &[&str]) -> Vec<Segment> {
-    let mut parts = Vec::new();
-    let mut last = 0;
-    let mut push = |slice: &str, mention: bool| {
-        if !slice.is_empty() {
-            parts.push(Segment {
-                text: slice.to_owned(),
-                mention,
-            });
-        }
-    };
-    for (start, end) in mentions(text, names) {
-        push(&text[last..start], false);
-        push(&text[start..end], true);
-        last = end;
-    }
-    push(&text[last..], false);
-    parts
 }
 
 #[must_use]

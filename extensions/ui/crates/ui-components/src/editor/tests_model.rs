@@ -156,6 +156,17 @@ fn backspace_at_a_list_start_outdents_then_unwraps_then_joins() {
 }
 
 #[test]
+fn outdenting_a_top_level_item_takes_the_key_and_makes_no_undo_step() {
+    let mut d = paragraphs(&["item"]);
+    assert!(d.set_kind(&BlockKind::Bullet { level: 1 }));
+    assert!(d.indent(-1));
+    assert_eq!(d.blocks()[0].kind, BlockKind::Bullet { level: 1 });
+    assert!(d.undo());
+    assert_eq!(d.blocks()[0].kind, BlockKind::Paragraph);
+    assert!(!d.undo());
+}
+
+#[test]
 fn marks_toggle_over_a_selection_across_blocks_and_undo_restores_them() {
     let mut d = paragraphs(&["alpha", "beta"]);
     let start = d.clone();
@@ -171,6 +182,27 @@ fn marks_toggle_over_a_selection_across_blocks_and_undo_restores_them() {
     d.undo();
     d.undo();
     assert!(d.blocks().iter().all(|b| b.cells[0].marks.is_empty()));
+}
+
+#[test]
+fn a_block_inserted_from_inside_a_table_goes_after_the_whole_table() {
+    let mut d = paragraphs(&["before"]);
+    d.insert_table(3, 2);
+    assert!(d.blocks()[1].kind.is_row());
+    assert!(d.insert_atom(BlockKind::Divider));
+    let kinds: Vec<bool> = d.blocks().iter().map(|b| b.kind.is_row()).collect();
+    assert_eq!(kinds, [false, true, true, true, false, false]);
+    assert_eq!(d.blocks()[4].kind, BlockKind::Divider);
+    d.place(at(2, 0), false);
+    d.insert_table(2, 2);
+    let rows: Vec<bool> = d.blocks().iter().map(|b| b.kind.is_row()).collect();
+    assert_eq!(rows[1..4], [true, true, true]);
+    let BlockKind::Row { table: first, .. } = d.blocks()[1].kind else {
+        panic!("a row");
+    };
+    for b in &d.blocks()[1..4] {
+        assert!(matches!(b.kind, BlockKind::Row { table, .. } if table == first));
+    }
 }
 
 #[test]

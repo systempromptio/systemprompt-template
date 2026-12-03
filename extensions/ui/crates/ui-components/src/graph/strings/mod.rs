@@ -8,7 +8,8 @@ mod fr;
 mod nl;
 
 crate::catalogue_keys! {
-    /// The words a graph says: its empty line and its zoom controls' names.
+    // Why: the words a graph says: its empty line and its zoom controls'
+    // names.
     pub(crate) enum GraphWords {
         Empty,
         Zoom,

@@ -66,10 +66,6 @@ pub fn live_paths(identity: &Identity) -> LivePaths {
 }
 
 #[must_use]
-#[expect(
-    clippy::print_stderr,
-    reason = "the headless command reports on standard error, its only channel"
-)]
 pub fn execute(args: Vec<String>) -> ExitStatus {
     let identity = systemprompt_harness_brand::identity();
     let _session = platform::before_command(identity);
@@ -80,7 +76,9 @@ pub fn execute(args: Vec<String>) -> ExitStatus {
     {
         Ok(runtime) => runtime,
         Err(error) => {
-            eprintln!("harness: the async runtime did not start: {error}");
+            // Why: `before_command` tees warnings and errors to standard error,
+            // so this reaches the terminal as well as the log.
+            tracing::error!(%error, "the async runtime did not start");
             return ExitStatus::Internal;
         },
     };

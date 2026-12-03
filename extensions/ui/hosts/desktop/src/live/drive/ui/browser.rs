@@ -197,9 +197,17 @@ pub(super) fn move_to(app: &mut LiveApp, folder: &RowRef) {
     let Editing::Move { items, .. } = std::mem::take(&mut app.drive.ui.browser.editing) else {
         return;
     };
-    let to = DocumentFolderId::try_new(folder.0.clone()).ok();
+    // Why: every choice the mover offers is a folder, so a row with no folder
+    // id moves nothing rather than moving to the root.
+    let to = match DocumentFolderId::try_new(folder.0.clone()) {
+        Ok(to) => to,
+        Err(error) => {
+            tracing::warn!(%error, "the chosen folder has no folder id; nothing moves");
+            return;
+        },
+    };
     for id in items.iter().filter_map(id_of) {
-        let request = app.drive.actions.move_to(&id, to.clone());
+        let request = app.drive.actions.move_to(&id, Some(to.clone()));
         send(app, request);
     }
 }

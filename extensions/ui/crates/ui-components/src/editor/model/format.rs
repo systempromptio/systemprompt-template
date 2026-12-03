@@ -8,7 +8,7 @@ use std::ops::Range;
 
 use super::doc::{EditBlock, EditDoc, KeyPos};
 use super::inline::{EditMark, MarkKind};
-use super::kind::BlockKind;
+use super::kind::{BlockKey, BlockKind};
 use super::ops::EditOp;
 
 impl EditDoc {
@@ -151,23 +151,33 @@ impl EditDoc {
     }
 
     // Why: Tab and Shift+Tab on list items move them a level in or out;
-    // anything else is left alone and the key is not taken.
+    // anything else is left alone and the key is not taken. An item already
+    // at the edge keeps the key but makes no step, so Undo is not spent on
+    // a change that changed nothing.
     pub fn indent(&mut self, delta: i8) -> bool {
-        let blocks: Vec<usize> = self
+        let lists: Vec<usize> = self
             .touched_text_blocks()
             .into_iter()
             .filter(|&i| self.blocks[i].kind.is_list())
             .collect();
-        if blocks.is_empty() {
+        if lists.is_empty() {
             return false;
+        }
+        let moved: Vec<(BlockKey, BlockKind)> = lists
+            .into_iter()
+            .filter_map(|i| {
+                let b = &self.blocks[i];
+                let level = b.kind.level()?.saturating_add_signed(delta);
+                let kind = b.kind.with_level(level);
+                (kind != b.kind).then_some((b.key, kind))
+            })
+            .collect();
+        if moved.is_empty() {
+            return true;
         }
         self.seal();
         self.step(None, |d| {
-            for i in blocks {
-                let kind = &d.blocks[i].kind;
-                let level = kind.level().unwrap_or(1).saturating_add_signed(delta);
-                let kind = kind.with_level(level);
-                let block = d.blocks[i].key;
+            for (block, kind) in moved {
                 d.run(EditOp::SetKind { block, kind });
             }
         });
@@ -204,7 +214,7 @@ impl EditDoc {
         self.step(None, |d| {
             d.cut_selection();
             let key = d.mint();
-            let after = Some(d.blocks[d.caret.block].key);
+            let after = Some(d.insert_point());
             d.run(EditOp::InsertBlock {
                 after,
                 block: EditBlock::new(key, kind, Vec::new()),

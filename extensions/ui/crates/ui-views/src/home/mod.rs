@@ -210,7 +210,9 @@ fn sessions<S: 'static>(
     let locale = parts.status.locale;
     let new = ButtonProps::new("home-new-session", HomeWords::NewSession.text(locale))
         .kind(ButtonKind::Ghost)
-        .view(t, move |state: &mut S| send(state, FrameIntent::NewSession))
+        // Why: the press is set once, below, with the transaction that moves
+        // focus to the composer; the view's own slot would be overwritten.
+        .view(t, |_: &mut S| {})
         .on_press_tx(move |state: &mut S, tx| {
             send(state, FrameIntent::NewSession);
             let ring = tx.focus_visible();

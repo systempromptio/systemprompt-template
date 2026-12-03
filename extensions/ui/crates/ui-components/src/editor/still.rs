@@ -10,7 +10,7 @@ use super::commands::EditCommand;
 use super::model::{BlockKind, EditBlock, EditDoc, EditMark, Inline};
 use super::state::BlockEditor;
 use super::strings::EditorWords;
-use super::view::{EditorLens, cell_key, role, tokens};
+use super::view::{EditorLens, cell_key, role};
 use crate::checkbox::CheckboxProps;
 use crate::locale::{Catalogue, Locale};
 use crate::size_class::SizeClass;
@@ -59,8 +59,13 @@ pub(crate) fn spans(t: &Tokens, inline: &Inline) -> Vec<Span> {
         .collect()
 }
 
-pub(crate) fn piece(id: &str, b: &EditBlock, cell: usize, sel: Option<Range<usize>>) -> El {
-    let t = tokens();
+pub(crate) fn piece(
+    t: &Tokens,
+    id: &str,
+    b: &EditBlock,
+    cell: usize,
+    sel: Option<Range<usize>>,
+) -> El {
     let inline = &b.cells[cell];
     let r = role(&b.kind);
     let mut piece = rich(inline.text.clone(), spans(t, inline))
@@ -98,18 +103,22 @@ fn word(locale: Locale, w: EditorWords) -> String {
 
 // Why: what stands before a block's text: a list's bullet or number, a
 // todo's box (pressed, it ticks), a quote's rule; nothing for the rest.
-pub(crate) fn marker<S: 'static>(ed: &BlockEditor, i: usize, lens: EditorLens<S>) -> Option<El> {
-    let t = tokens();
-    let (doc, locale) = (&ed.doc, ed.locale);
-    let b = &doc.blocks()[i];
+// `number` is an ordered item's place in its list, counted once per build.
+pub(crate) fn marker<S: 'static>(
+    t: &Tokens,
+    ed: &BlockEditor,
+    i: usize,
+    number: Option<usize>,
+    lens: EditorLens<S>,
+) -> Option<El> {
+    let locale = ed.locale;
+    let b = &ed.doc.blocks()[i];
     let body = TextRole::Body.style(t, SizeClass::Regular);
     match &b.kind {
         BlockKind::Bullet { .. } => Some(text("\u{2022}").font(body).color(t.kit.c.text_muted)),
-        BlockKind::Ordered { level } => Some(
-            text(format!("{}.", ordinal(doc, i, *level)))
-                .font(body)
-                .color(t.kit.c.text_muted),
-        ),
+        BlockKind::Ordered { .. } => {
+            number.map(|n| text(format!("{n}.")).font(body).color(t.kit.c.text_muted))
+        },
         BlockKind::Todo { checked, .. } => {
             let key = b.key;
             let label = word(
@@ -130,20 +139,18 @@ pub(crate) fn marker<S: 'static>(ed: &BlockEditor, i: usize, lens: EditorLens<S>
         },
         BlockKind::Quote => Some(
             el().w(t.layout.space.xxs)
-                .h(t.layout.row)
+                .h_full()
                 .fill(t.kit.c.border_base),
         ),
         _ => None,
     }
 }
 
-pub(crate) fn indent(kind: &BlockKind) -> f32 {
-    let t = tokens();
+pub(crate) fn indent(t: &Tokens, kind: &BlockKind) -> f32 {
     f32::from(kind.level().unwrap_or(1).saturating_sub(1)) * t.layout.space.lg
 }
 
-pub(crate) fn atom(locale: Locale, b: &EditBlock) -> El {
-    let t = tokens();
+pub(crate) fn atom(t: &Tokens, locale: Locale, b: &EditBlock) -> El {
     let caption = TextRole::Caption.style(t, SizeClass::Regular);
     let say = |w: EditorWords, arg: (&'static str, &str)| w.say(locale, &[arg]);
     let line = || el().w_full().h(t.layout.hairline).fill(t.kit.c.border_base);

@@ -8,10 +8,9 @@ mod fr;
 mod nl;
 
 crate::catalogue_keys! {
-    /// A word the block editor draws or announces.
+    // Why: a word the block editor draws or announces.
     pub(crate) enum EditorWords {
         Document,
-        Cell,
         Divider,
         PageBreak,
         Image,

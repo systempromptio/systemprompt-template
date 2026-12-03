@@ -39,6 +39,7 @@ pub struct TextAreaProps {
     min_rows: usize,
     max_rows: usize,
     bare: bool,
+    invalid: bool,
 }
 
 impl TextAreaProps {
@@ -50,7 +51,16 @@ impl TextAreaProps {
             min_rows: 1,
             max_rows: 1,
             bare: false,
+            invalid: false,
         }
+    }
+
+    // Why: a field whose value was refused draws the shell's invalid edge,
+    // as the single-line field does.
+    #[must_use]
+    pub const fn invalid(mut self, invalid: bool) -> Self {
+        self.invalid = invalid;
+        self
     }
 
     pub fn placeholder(mut self, placeholder: impl Into<String>) -> Self {
@@ -111,7 +121,7 @@ impl TextAreaProps {
             format!("{}-shell", self.key),
             area,
             Look {
-                invalid: false,
+                invalid: self.invalid,
                 shown: State::Rest,
                 focused,
             },

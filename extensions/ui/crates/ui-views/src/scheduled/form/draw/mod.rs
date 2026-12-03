@@ -19,11 +19,15 @@ use systemprompt_ui_components::typography;
 use super::intent::{RoutineFormHost, RoutineFormIntent as I, dispatch};
 use super::model::{FormLoad, FormMode, RoutineForm};
 use super::schedule::CronFault;
-use super::validate::{FormProblem, problems};
+use super::validate::{FormProblem, Found, shown};
 use super::words::{RoutineFormWords as W, one};
 use crate::governance::touch_height;
 
 pub const ROUTINE_FORM_KEY: &str = "routine-form";
+
+// Why: the size a section draws at and the problems the form shows now,
+// read once per draw.
+pub(super) type At<'a> = (SizeClass, &'a Found);
 
 pub(super) fn say(locale: Locale, word: W) -> &'static str {
     word.text(locale)
@@ -144,13 +148,18 @@ fn notice<S: RoutineFormHost>(t: &Tokens, form: &RoutineForm, size: SizeClass) -
     )
 }
 
-fn footer<S: RoutineFormHost>(t: &Tokens, form: &RoutineForm, size: SizeClass) -> El {
+fn footer<S: RoutineFormHost>(
+    t: &Tokens,
+    form: &RoutineForm,
+    size: SizeClass,
+    found: &Found,
+) -> El {
     let l = form.locale;
     let mut lines = col()
         .key("routine-footer-lines")
         .grow(1.0)
         .gap(t.layout.space.xs);
-    if form.attempted && !problems(form).is_empty() {
+    if form.attempted && !found.is_empty() {
         lines = lines.child(problem_line(
             t,
             "routine-attention",
@@ -262,11 +271,12 @@ pub fn routine_form<S: RoutineFormHost>(
         return body;
     }
     discard::<S>(t, form, layer);
-    body.child(what::what::<S>(t, form, size, layer))
-        .child(when::when::<S>(t, form, size))
-        .child(rest::place::<S>(t, form, size))
-        .child(rest::rows::<S>(t, form, size))
-        .child(rest::credentials::<S>(t, form, size))
+    let found = shown(form);
+    body.child(what::what::<S>(t, form, (size, &found), layer))
+        .child(when::when::<S>(t, form, size, &found))
+        .child(rest::place::<S>(t, form, (size, &found)))
+        .child(rest::rows::<S>(t, form, (size, &found)))
+        .child(rest::credentials::<S>(t, form, (size, &found)))
         .child(rest::active::<S>(t, form, size))
-        .child(footer::<S>(t, form, size))
+        .child(footer::<S>(t, form, size, &found))
 }

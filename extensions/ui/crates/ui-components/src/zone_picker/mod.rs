@@ -29,15 +29,37 @@ pub fn selected(stored: &str, options: &[String]) -> Option<usize> {
 // in the zone, case and the underscore for a space not counting.
 #[must_use]
 pub fn matching(options: &[String], search: &str) -> Vec<usize> {
-    let fold = |s: &str| s.to_lowercase().replace('_', " ");
     let words: Vec<String> = search.split_whitespace().map(fold).collect();
     options
         .iter()
         .enumerate()
-        .filter(|(_, zone)| {
-            let zone = fold(zone);
-            words.iter().all(|w| zone.contains(w.as_str()))
-        })
+        .filter(|(_, zone)| words.iter().all(|w| holds(zone, w)))
         .map(|(index, _)| index)
         .collect()
+}
+
+fn fold(s: &str) -> String {
+    s.to_lowercase().replace('_', " ")
+}
+
+// Why: run for every zone on every frame the picker is drawn, so an ASCII
+// zone (every IANA name is one) is compared in place against the folded
+// word instead of being folded into a fresh copy first.
+fn holds(zone: &str, word: &str) -> bool {
+    if !zone.is_ascii() || !word.is_ascii() {
+        return fold(zone).contains(word);
+    }
+    let fold_byte = |b: u8| {
+        if b == b'_' {
+            b' '
+        } else {
+            b.to_ascii_lowercase()
+        }
+    };
+    let word = word.as_bytes();
+    word.is_empty()
+        || zone
+            .as_bytes()
+            .windows(word.len())
+            .any(|w| w.iter().zip(word).all(|(a, b)| fold_byte(*a) == *b))
 }

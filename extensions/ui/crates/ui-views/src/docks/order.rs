@@ -7,7 +7,7 @@
 //! can step through the queue without reordering it, and raise or lower the
 //! Compact sheet.
 
-use super::request_notice::{DockNotice, NoticeKind};
+use super::request_notice::DockNotice;
 use super::{DockRequest, DockState};
 
 /// A request's place in the order; lower holds the composer first.
@@ -31,15 +31,6 @@ impl Rank {
             DockRequest::Notice(DockNotice::SignInExpired { .. }) => Self::SignInExpired,
             DockRequest::Notice(DockNotice::Offline { .. }) => Self::Offline,
             DockRequest::Notice(DockNotice::SendFailed(_)) => Self::SendFailed,
-        }
-    }
-
-    #[must_use]
-    pub const fn of_notice(kind: NoticeKind) -> Self {
-        match kind {
-            NoticeKind::SignInExpired => Self::SignInExpired,
-            NoticeKind::Offline => Self::Offline,
-            NoticeKind::SendFailed => Self::SendFailed,
         }
     }
 }

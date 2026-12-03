@@ -7,7 +7,7 @@ use std::time::Duration;
 
 use systemprompt_identifiers::{DocumentId, UserId};
 use systemprompt_models::documents::{AccessLevel, AwarenessCursor};
-use systemprompt_ui_views::components::editor::EditOp;
+use systemprompt_ui_views::components::editor::{EditOp, SourceChange};
 use systemprompt_ui_views::editor::collab::CollabEvent;
 
 use super::super::super::{Effect, LiveApp};
@@ -103,8 +103,11 @@ pub(super) fn local(app: &mut LiveApp) {
     if ops.is_empty() {
         return;
     }
+    // Why: an edit the replica refused would leave the editor showing what
+    // no one else will see; the editor goes back to what the replica holds.
     if let Err(error) = source.apply(&ops) {
-        tracing::warn!(%error, "an edit did not reach the live replica");
+        tracing::warn!(%error, "an edit did not reach the live replica; showing the replica");
+        edit.editor.refresh(&*source, &SourceChange::Structure);
     }
     sent(app, ops);
 }

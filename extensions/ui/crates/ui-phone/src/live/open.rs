@@ -12,7 +12,7 @@ use systemprompt_mobile::{
 };
 
 use super::device::{Browser, INSTANCE_KEY, Kept};
-use super::{Inner, Sink, Update};
+use super::{Inner, Sink, Surfaces, Update, locked};
 use crate::bind::error_words;
 
 pub(super) async fn start(inner: Arc<Inner>) -> Result<(), MobileError> {
@@ -29,10 +29,28 @@ pub(super) async fn start(inner: Arc<Inner>) -> Result<(), MobileError> {
     };
     inner.surfaces().sign_in = Some(Arc::clone(&sign_in));
     inner.hold(sign_in.watch(Sink::of(&inner)).await?);
-    if let Some(address) = inner.platform.read_secret(INSTANCE_KEY) {
+    if let Some(address) = inner.platform.read_kept(INSTANCE_KEY) {
         sign_in.restore(address).await?;
     }
     Ok(())
+}
+
+// Why: a session that ended, by the person's sign-out or by the instance
+// (a revoked device, a refused credential), leaves none of its surfaces
+// behind and opens the sign-in again. Only the caller that still finds the
+// session restarts, so a sign-out and the snapshot saying it start one
+// sign-in, not two.
+pub(super) async fn restart(inner: Arc<Inner>) -> Result<(), MobileError> {
+    {
+        let mut surfaces = inner.surfaces();
+        if surfaces.session.is_none() {
+            return Ok(());
+        }
+        *surfaces = Surfaces::default();
+    }
+    locked(&inner.watches).clear();
+    inner.push(Update::SignedOut);
+    start(inner).await
 }
 
 pub(super) async fn session(inner: Arc<Inner>) -> Result<(), MobileError> {
@@ -42,7 +60,7 @@ pub(super) async fn session(inner: Arc<Inner>) -> Result<(), MobileError> {
     let session = inner.app.session()?;
     inner.surfaces().session = Some(Arc::clone(&session));
     let address = session.state().instance.address;
-    inner.platform.write_secret(INSTANCE_KEY, &address);
+    inner.platform.write_kept(INSTANCE_KEY, &address);
     inner.hold(session.watch(Sink::of(&inner)).await?);
     Ok(())
 }

@@ -62,12 +62,11 @@ pub trait Driver {
     fn resize(&mut self, viewport: (f32, f32), scale: f32);
     fn input(&mut self, input: Input);
     fn setting(&mut self, setting: Setting);
-    fn keyboard_motion(&self) -> Option<KeyboardMotion>;
     fn focus(&self) -> (&Focus, u32);
     fn field(&self) -> Option<Field>;
     fn accessibility(&mut self) -> (String, bool);
     fn accessibility_action(&mut self, index: usize, act: Act) -> bool;
-    fn take_haptics(&mut self) -> Vec<u8>;
+    fn take_haptics(&mut self, max: usize) -> Vec<u8>;
     fn take_urls(&mut self) -> Vec<String>;
 }
 
@@ -75,7 +74,9 @@ struct Host<S: 'static> {
     layer: LayerHost<S>,
     focus: Tracker,
     a11y: Snapshot,
-    keyboard_motion: Option<KeyboardMotion>,
+    // Why: haptic codes past what the shell took in one call, played on the
+    // next rather than dropped.
+    haptics: Vec<u8>,
 }
 
 impl<S: 'static> Host<S> {
@@ -122,15 +123,8 @@ impl<S: 'static> Driver for Host<S> {
             },
             Setting::SafeArea(insets) => self.rt().set_safe_area(insets),
             Setting::KeyboardInset(points) => self.rt().set_keyboard_inset(points),
-            Setting::KeyboardMotion(motion) => {
-                self.keyboard_motion = Some(motion);
-                crate::phone::note_keyboard_motion(motion);
-            },
+            Setting::KeyboardMotion(motion) => crate::phone::note_keyboard_motion(motion),
         }
-    }
-
-    fn keyboard_motion(&self) -> Option<KeyboardMotion> {
-        self.keyboard_motion
     }
 
     fn focus(&self) -> (&Focus, u32) {
@@ -153,15 +147,16 @@ impl<S: 'static> Driver for Host<S> {
         a11y::perform(self.layer.runtime_mut(), &item, act)
     }
 
-    fn take_haptics(&mut self) -> Vec<u8> {
-        let mut codes: Vec<u8> = self
+    fn take_haptics(&mut self, max: usize) -> Vec<u8> {
+        let played = self
             .layer
             .take_haptics()
             .into_iter()
-            .map(crate::haptics::code)
-            .collect();
-        codes.extend(crate::phone::take_haptics());
-        codes
+            .map(crate::haptics::code);
+        self.haptics.extend(played);
+        self.haptics.extend(crate::phone::take_haptics());
+        let taken = max.min(self.haptics.len());
+        self.haptics.drain(..taken).collect()
     }
 
     fn take_urls(&mut self) -> Vec<String> {
@@ -192,7 +187,7 @@ pub(crate) unsafe fn mount<S: 'static>(
         layer,
         focus: Tracker::default(),
         a11y: Snapshot::default(),
-        keyboard_motion: None,
+        haptics: Vec::new(),
     };
     host.focus.update(host.layer.runtime());
     Ok(Box::new(host))

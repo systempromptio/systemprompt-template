@@ -14,6 +14,7 @@ use std::ffi::c_char;
 use std::sync::{Arc, Mutex};
 
 use systemprompt_mobile::{App, AppFacts, CleartextPolicy, MobilePlatform, SignInOptions};
+use systemprompt_ui_phone::model::SignInStage;
 use systemprompt_ui_phone::{Client, DevicePlatform, HapticKind, PhoneState};
 
 use crate::abi::{SpHost, SpHostConfig, text_in};
@@ -86,49 +87,55 @@ pub fn take_haptics() -> Vec<u8> {
 #[derive(Debug, Default)]
 pub struct IosDevice {
     file: Option<std::path::PathBuf>,
-    secrets: Mutex<BTreeMap<String, String>>,
+    kept: Mutex<BTreeMap<String, String>>,
 }
 
 impl IosDevice {
     #[must_use]
     pub fn in_dir(dir: &std::path::Path) -> Self {
         let file = dir.join("device.json");
-        let secrets = std::fs::read(&file)
-            .ok()
-            .and_then(|bytes| serde_json::from_slice(&bytes).ok())
-            .unwrap_or_default();
+        let kept = match std::fs::read(&file) {
+            Ok(bytes) => serde_json::from_slice(&bytes).unwrap_or_else(|error| {
+                tracing::warn!(%error, "device.json is unreadable; starting from nothing kept");
+                BTreeMap::new()
+            }),
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => BTreeMap::new(),
+            Err(error) => {
+                tracing::warn!(%error, "device.json could not be read");
+                BTreeMap::new()
+            },
+        };
         Self {
             file: Some(file),
-            secrets: Mutex::new(secrets),
+            kept: Mutex::new(kept),
         }
     }
 
-    fn save(&self, secrets: &BTreeMap<String, String>) -> bool {
+    // Why: written beside the file and renamed over it, so a write cut short
+    // never leaves a half file that reads as nothing kept.
+    fn save(&self, kept: &BTreeMap<String, String>) -> bool {
         let Some(file) = &self.file else {
             return true;
         };
-        serde_json::to_vec(secrets).is_ok_and(|bytes| std::fs::write(file, bytes).is_ok())
+        let Ok(bytes) = serde_json::to_vec(kept) else {
+            return false;
+        };
+        let partial = file.with_extension("json.partial");
+        std::fs::write(&partial, bytes).is_ok() && std::fs::rename(&partial, file).is_ok()
     }
 }
 
 impl DevicePlatform for IosDevice {
-    fn read_secret(&self, key: &str) -> Option<String> {
-        self.secrets.lock().ok()?.get(key).cloned()
+    fn read_kept(&self, key: &str) -> Option<String> {
+        self.kept.lock().ok()?.get(key).cloned()
     }
 
-    fn write_secret(&self, key: &str, value: &str) -> bool {
-        let Ok(mut secrets) = self.secrets.lock() else {
+    fn write_kept(&self, key: &str, value: &str) -> bool {
+        let Ok(mut kept) = self.kept.lock() else {
             return false;
         };
-        secrets.insert(key.to_owned(), value.to_owned());
-        self.save(&secrets)
-    }
-
-    fn delete_secret(&self, key: &str) {
-        if let Ok(mut secrets) = self.secrets.lock() {
-            secrets.remove(key);
-            self.save(&secrets);
-        }
+        kept.insert(key.to_owned(), value.to_owned());
+        self.save(&kept)
     }
 
     fn request_push_token(&self) {
@@ -168,15 +175,54 @@ impl DevicePlatform for IosDevice {
     }
 }
 
-fn facts() -> AppFacts {
-    AppFacts {
-        app_id: "io.systemprompt.mobile".to_owned(),
-        app_version: env!("CARGO_PKG_VERSION").to_owned(),
-        platform: MobilePlatform::Ios,
-        os_version: "26".to_owned(),
-        cleartext: CleartextPolicy {
-            allowed_hosts: vec!["127.0.0.1".to_owned(), "localhost".to_owned()],
-        },
+/// What the shell reads off the device for the instance: the system's
+/// version (`UIDevice.systemVersion`), the device's name (`UIDevice.name`)
+/// and the app's version (`CFBundleShortVersionString`), each NUL-terminated
+/// UTF-8.
+#[repr(C)]
+#[derive(Debug)]
+pub struct SpPhoneFacts {
+    pub os_version: *const c_char,
+    pub device_name: *const c_char,
+    pub app_version: *const c_char,
+}
+
+// Why: the device as the instance lists it; a fact the shell left empty
+// falls back to what this library knows, so the core still opens.
+struct Device {
+    os_version: String,
+    name: String,
+    app_version: String,
+}
+
+impl Device {
+    fn read(facts: *const SpPhoneFacts) -> Self {
+        // SAFETY: the caller passes valid facts, each field a NUL-terminated
+        // string or null, or null for none.
+        let given = unsafe { facts.as_ref() };
+        let field = |pick: fn(&SpPhoneFacts) -> *const c_char, fallback: &str| {
+            given
+                .map(|facts| text_in(pick(facts)).trim().to_owned())
+                .filter(|text| !text.is_empty())
+                .unwrap_or_else(|| fallback.to_owned())
+        };
+        Self {
+            os_version: field(|facts| facts.os_version, "unknown"),
+            name: field(|facts| facts.device_name, "iPhone"),
+            app_version: field(|facts| facts.app_version, env!("CARGO_PKG_VERSION")),
+        }
+    }
+
+    fn facts(&self) -> AppFacts {
+        AppFacts {
+            app_id: "io.systemprompt.mobile".to_owned(),
+            app_version: self.app_version.clone(),
+            platform: MobilePlatform::Ios,
+            os_version: self.os_version.clone(),
+            cleartext: CleartextPolicy {
+                allowed_hosts: vec!["127.0.0.1".to_owned(), "localhost".to_owned()],
+            },
+        }
     }
 }
 
@@ -184,6 +230,7 @@ fn facts() -> AppFacts {
 pub(crate) unsafe extern "C" fn sp_ui_phone_create(
     config: *const SpHostConfig,
     data_dir: *const c_char,
+    facts: *const SpPhoneFacts,
 ) -> *mut SpHost {
     // Why: discard-ok: a second install finds one in place; the mobile core
     // reports why a call failed through tracing, which Xcode shows on stderr.
@@ -201,25 +248,57 @@ pub(crate) unsafe extern "C" fn sp_ui_phone_create(
         };
         (config.width, config.height)
     };
-    let state = match App::with_data_dir(facts(), &dir) {
+    let device = Device::read(facts);
+    let opened = App::with_data_dir(device.facts(), &dir);
+    let presence = opened.as_ref().ok().map(Arc::clone);
+    let state = match opened {
         Ok(app) => {
-            let device: Arc<dyn DevicePlatform> = Arc::new(IosDevice::in_dir(&dir));
+            let platform: Arc<dyn DevicePlatform> = Arc::new(IosDevice::in_dir(&dir));
             let client = Client::new(
                 app,
-                device,
+                platform,
                 SignInOptions {
                     redirect: REDIRECT.to_owned(),
-                    device_name: Some("iPhone".to_owned()),
+                    device_name: Some(device.name),
                     managed: None,
                 },
             );
             PhoneState::new(viewport, client)
         },
+        // Why: a phone whose core did not open says so on the sign-in
+        // card rather than offering a sign-in no intent can reach.
         Err(error) => {
             tracing::warn!(%error, "the mobile core did not open");
-            PhoneState::offline(viewport, Arc::new(IosDevice::default()))
+            let mut offline = PhoneState::offline(viewport, Arc::new(IosDevice::default()));
+            offline.signin = SignInStage::Unavailable {
+                cause: systemprompt_ui_phone::bind::error_words(&error),
+            };
+            offline
         },
     };
     // SAFETY: the caller upholds `abi::create`'s contract.
-    unsafe { crate::abi::create(config, &spec, state) }
+    let host = unsafe { crate::abi::create(config, &spec, state) };
+    // SAFETY: `host` is null or the live host `create` just made, used on
+    // the main thread only.
+    if let Some(mounted) = unsafe { host.as_mut() } {
+        mounted.app = presence;
+    }
+    host
+}
+
+// Why: the mobile core pauses its live streams in the background and opens
+// them again in the foreground; the shell calls this from the app's
+// background and foreground notifications.
+#[unsafe(no_mangle)]
+pub(crate) unsafe extern "C" fn sp_ui_phone_presence(host: *mut SpHost, foreground: bool) {
+    // SAFETY: the caller passes a live host from `sp_ui_phone_create` or
+    // null, on the main thread.
+    let Some(app) = (unsafe { host.as_ref() }).and_then(|host| host.app.as_ref()) else {
+        return;
+    };
+    if foreground {
+        app.foreground();
+    } else {
+        app.background();
+    }
 }

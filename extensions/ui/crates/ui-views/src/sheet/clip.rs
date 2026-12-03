@@ -26,18 +26,7 @@ impl SheetState {
     pub(crate) fn cut(&mut self) -> SheetEffect {
         let text = self.copy_text();
         if self.can_edit() {
-            let writes = self
-                .selection
-                .range()
-                .cells()
-                .map(|(row, col)| SheetCellWrite {
-                    row,
-                    col,
-                    value: String::new(),
-                })
-                .collect();
-            self.write(writes);
-            self.show_head();
+            self.clear();
         }
         SheetEffect::CopyText(text)
     }

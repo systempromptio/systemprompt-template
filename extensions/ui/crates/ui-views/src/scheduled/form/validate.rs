@@ -152,17 +152,24 @@ pub fn problems(form: &RoutineForm) -> Vec<(RoutineFormField, FormProblem)> {
     found
 }
 
-// Why: the problem a field shows now: after a save was tried every field
-// is checked as it changes; before, only the schedule speaks as typed.
+pub(crate) type Found = [(RoutineFormField, FormProblem)];
+
+// Why: the problems the fields show now, read once per draw: after a save
+// was tried every field is checked as it changes; before, only the
+// schedule speaks as typed.
 #[must_use]
-pub fn shown(form: &RoutineForm, field: RoutineFormField) -> Option<FormProblem> {
+pub fn shown(form: &RoutineForm) -> Vec<(RoutineFormField, FormProblem)> {
     if form.attempted {
-        return problems(form)
-            .into_iter()
-            .find(|(f, _)| *f == field)
-            .map(|(_, p)| p);
+        return problems(form);
     }
-    (field == RoutineFormField::Schedule)
-        .then(|| schedule_problem(form, false))
-        .flatten()
+    schedule_problem(form, false)
+        .map(|p| vec![(RoutineFormField::Schedule, p)])
+        .unwrap_or_default()
+}
+
+pub(crate) fn pick(found: &Found, field: RoutineFormField) -> Option<FormProblem> {
+    found
+        .iter()
+        .find(|(f, _)| *f == field)
+        .map(|(_, p)| p.clone())
 }

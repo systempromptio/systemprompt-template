@@ -9,7 +9,6 @@ mod fr;
 mod nl;
 
 systemprompt_ui_components::catalogue_keys! {
-    /// A word or sentence the instances views draw.
     pub(crate) enum AccountsWords {
         ActionFailed,
         Active,

@@ -55,7 +55,7 @@ fn panel(desk: &RemoteDesk) -> PairingPanel {
     match (&desk.pair_failed, &desk.view.pairing) {
         (Some(PairFailure::Refused), _) => PairingPanel::Refused,
         (Some(PairFailure::Failed(reason)), _) => PairingPanel::Failed {
-            reason: reason.clone(),
+            reason: reason.to_string(),
         },
         (None, Some(shown)) => match seconds_left(shown, desk.now_ms) {
             0 => PairingPanel::Expired,

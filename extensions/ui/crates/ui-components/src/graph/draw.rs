@@ -18,8 +18,8 @@ const MOST_DASHES: usize = 256;
 // Why: how much of itself a node away from the lit ones keeps.
 const DIM: f32 = 0.3;
 
-/// One frame of the graph: each node's centre and radius as drawn, the node
-/// the view emphasises, and it with its neighbours.
+// Why: one frame of the graph: each node's centre and radius as drawn, the
+// node the view emphasises, and it with its neighbours.
 pub(super) struct Scene<'a> {
     pub at: BTreeMap<&'a str, ([f32; 2], f32)>,
     pub focus: Option<&'a str>,

@@ -50,10 +50,6 @@ pub(super) const fn text(key: WorkspaceWords) -> &'static str {
         WorkspaceWords::PdfNext => "Volgende pagina",
         WorkspaceWords::PdfPage => "{{page}} / {{count}}",
         WorkspaceWords::PdfPageLoading => "De pagina tekenen",
-        WorkspaceWords::ReadOnlyFormat => {
-            "Voorlopig alleen lezen: bewerken komt in een latere versie."
-        },
-        WorkspaceWords::Slide => "Dia {{number}}",
         WorkspaceWords::Unknown => {
             "Dit soort bestand wordt hier niet getoond. Download het om het te openen."
         },

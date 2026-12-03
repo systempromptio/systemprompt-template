@@ -225,11 +225,10 @@ impl Chart {
         let summary = self.summary();
         let body = match self.kind {
             ChartKind::Pie => {
-                let values: Vec<f64> = self
-                    .series
-                    .first()
-                    .map(|s| s.points.iter().map(|p| p.value).collect())
-                    .unwrap_or_default();
+                let Some(first) = self.series.first() else {
+                    return root;
+                };
+                let values: Vec<f64> = first.points.iter().map(|p| p.value).collect();
                 let colors = (0..values.len()).map(|i| series_color(t, i)).collect();
                 pie::view(&self.key, (values, colors), summary, PLOT_HEIGHT)
             },

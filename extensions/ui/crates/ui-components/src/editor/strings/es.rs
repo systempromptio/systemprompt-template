@@ -6,7 +6,6 @@ use super::EditorWords;
 pub(super) const fn text(key: EditorWords) -> &'static str {
     match key {
         EditorWords::Document => "Documento",
-        EditorWords::Cell => "Celda {{column}} de la fila {{row}}",
         EditorWords::Divider => "Separador",
         EditorWords::PageBreak => "Salto de página",
         EditorWords::Image => "Imagen",

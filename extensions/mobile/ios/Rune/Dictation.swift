@@ -44,8 +44,14 @@ struct DictationUnavailable: Error {}
 final class Dictation {
     typealias Report = @MainActor (DictationReport, String) -> Void
 
+    // Why: a start waits on two permission prompts before it listens; a stop
+    // or a second start in that wait must find the attempt already under way.
+    private enum Phase { case idle, starting, listening }
+
     private let report: Report
     private let engine = AVAudioEngine()
+    private var phase = Phase.idle
+    private var attempt = 0
     private var request: SFSpeechAudioBufferRecognitionRequest?
     private var task: SFSpeechRecognitionTask?
     private var last = ""
@@ -55,23 +61,42 @@ final class Dictation {
     }
 
     func start() {
-        guard task == nil else { return }
-        Task { await begin() }
+        guard phase == .idle else { return }
+        phase = .starting
+        attempt += 1
+        let mine = attempt
+        Task { await begin(mine) }
     }
 
     /// Stops listening: the recognizer then reports the words it settled on.
+    /// A stop before it listens ends the attempt, which reports nothing heard.
     func stop() {
-        guard task != nil else { return }
-        stopListening()
+        switch phase {
+        case .idle: return
+        case .starting: phase = .idle
+        case .listening: stopListening()
+        }
     }
 
-    private func begin() async {
-        guard await speechAllowed(), await AVAudioApplication.requestRecordPermission() else {
+    private func begin(_ mine: Int) async {
+        let allowed = await speechAllowed()
+        var recording = false
+        if allowed {
+            recording = await AVAudioApplication.requestRecordPermission()
+        }
+        guard attempt == mine else { return }
+        guard phase == .starting else {
+            report(.nothingHeard, "")
+            return
+        }
+        guard allowed, recording else {
+            phase = .idle
             report(.noPermission, "")
             return
         }
         do {
             try listen()
+            phase = .listening
         } catch {
             finish()
             report(.notAvailable, "")
@@ -89,8 +114,15 @@ final class Dictation {
         let format = input.outputFormat(forBus: 0)
         guard format.sampleRate > 0 else { throw DictationUnavailable() }
         input.installTap(onBus: 0, bufferSize: 1024, format: format, block: feeding(request))
-        engine.prepare()
-        try engine.start()
+        // Why: a tap left on the bus makes the next installTap raise an
+        // Objective-C exception, so an engine that does not start takes it off.
+        do {
+            engine.prepare()
+            try engine.start()
+        } catch {
+            input.removeTap(onBus: 0)
+            throw error
+        }
         last = ""
         self.request = request
         task = recognizer.recognitionTask(
@@ -117,8 +149,9 @@ final class Dictation {
     private func stopListening() {
         if engine.isRunning {
             engine.stop()
-            engine.inputNode.removeTap(onBus: 0)
         }
+        // Why: removing a tap from a bus without one does nothing.
+        engine.inputNode.removeTap(onBus: 0)
         request?.endAudio()
     }
 
@@ -127,6 +160,7 @@ final class Dictation {
         task?.cancel()
         task = nil
         request = nil
+        phase = .idle
         try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
     }
 }

@@ -3,6 +3,7 @@
 //! typed, the sheet tabs and the grid's scroll. Every change the reader
 //! makes is applied here at once and queued as a typed [`SheetEdit`].
 
+use systemprompt_identifiers::DocumentNodeId;
 use systemprompt_ui_components::drag_list::DragState;
 use systemprompt_ui_components::locale::Locale;
 use systemprompt_ui_components::size_class::SizeClass;
@@ -53,7 +54,7 @@ pub struct SheetState {
     pub(crate) cell_field: TextEdit,
     pub(crate) bar_field: TextEdit,
     pub(crate) rename_field: TextEdit,
-    pub(crate) renaming: Option<usize>,
+    pub(crate) renaming: Option<DocumentNodeId>,
     pub(crate) tab_drag: DragState,
     pub(crate) format_menu: bool,
     pub(crate) tracks: Vec<[Track; 2]>,
@@ -119,6 +120,13 @@ impl SheetState {
             track[1].set_count(page.cols.max(1));
         }
         self.pages = pages;
+        let renamed_gone = self
+            .renaming
+            .as_ref()
+            .is_some_and(|id| !self.pages.iter().any(|p| &p.id == id));
+        if renamed_gone {
+            self.renaming = None;
+        }
         self.active = self.active.min(self.pages.len().saturating_sub(1));
         self.selection.clamp(self.extent());
         self.rev += 1;
@@ -210,8 +218,7 @@ impl SheetState {
     }
 
     pub(crate) fn resync(&mut self) {
-        // Why: discard-ok: the engine kept its last values; the next received workbook
-        // rebuilds it.
+        // Why: discard-ok: the engine keeps its last values until the next workbook
         self.calc.sync(&self.pages).ok();
         self.rev += 1;
     }

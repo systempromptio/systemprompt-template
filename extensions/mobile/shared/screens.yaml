@@ -216,6 +216,11 @@ screens:
       - { id: fired, title: "A schedule just run now" }
       - { id: refused, title: "A schedule change the instance refused" }
       - { id: stale, title: "Schedules kept after a failed refresh" }
+  - id: runs.schedule
+    feature: runs
+    title: One schedule, a page pushed over the schedules (its cadence, pause or resume, run now, its last run)
+    states:
+      - { id: detail, title: "One schedule's page" }
   - id: runs.new_schedule
     feature: runs
     title: Create a schedule, a page pushed over the schedules

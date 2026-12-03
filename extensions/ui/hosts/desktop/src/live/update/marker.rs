@@ -9,6 +9,7 @@ use std::path::Path;
 
 use serde::{Deserialize, Serialize};
 
+use super::super::paths::write_whole;
 use super::strings;
 
 pub const RESULT_FILE: &str = "update-result.json";
@@ -65,10 +66,7 @@ fn remove(path: &Path) {
 // Why: written through a temporary file, as the installer writes its result.
 pub fn keep_pending(root: &Path, pending: &Pending) -> std::io::Result<()> {
     let bytes = serde_json::to_vec(pending).map_err(std::io::Error::other)?;
-    let path = root.join(PENDING_FILE);
-    let temporary = path.with_extension(format!("{}.tmp", std::process::id()));
-    std::fs::write(&temporary, bytes)?;
-    std::fs::rename(&temporary, path)
+    write_whole(&root.join(PENDING_FILE), &bytes)
 }
 
 #[must_use]

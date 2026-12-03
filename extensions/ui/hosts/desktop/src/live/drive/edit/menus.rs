@@ -18,7 +18,6 @@ use super::intents::middle;
 const SLASH: char = '/';
 const AT: char = '@';
 
-/// The word typed before the caret: where it sits and what it says.
 struct Typed {
     block: BlockKey,
     cell: usize,

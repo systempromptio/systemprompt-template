@@ -132,6 +132,18 @@ fn an_address_before_a_space_becomes_a_link() {
 }
 
 #[test]
+fn a_space_after_a_multi_byte_space_does_not_split_a_character() {
+    assert_eq!(link_rule("ab\u{a0} "), None);
+    assert_eq!(link_rule("a\u{3000}b "), None);
+    let (range, href) = link_rule("x\u{a0}www.a.com ").unwrap_or_else(|| panic!("a link"));
+    assert_eq!((range, href.as_str()), (3..12, "https://www.a.com"));
+    let (range, _) = link_rule("\u{3000}www.a.com ").unwrap_or_else(|| panic!("a link"));
+    assert_eq!(range, 3..12);
+    let d = typed("ab\u{a0} ");
+    assert_eq!(text(&d, 0), "ab\u{a0} ");
+}
+
+#[test]
 fn rules_do_not_fire_inside_code_or_away_from_a_paragraph_start() {
     let mut d = typed("```");
     d.type_text("# ");

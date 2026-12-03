@@ -8,14 +8,15 @@ use systemprompt_drive::UploadProgress;
 use systemprompt_drive::view::DocumentItem;
 use systemprompt_harness::client::screen::drive::DriveFailure;
 use systemprompt_identifiers::{DocumentFolderId, DocumentId};
+use systemprompt_models::documents::AccessLevel;
 use systemprompt_models::documents::client::{
-    DriveCreated, DriveDocument, DriveListing, DriveScope,
+    DriveCreated, DriveDetail, DriveDocument, DriveListing, DriveScope,
 };
 
 use super::super::destinations::drive::DriveProblem;
 use super::super::drive::actions::{
     DriveAbilities, DriveAbility, DriveActions, DriveAnswer, DriveRequest, DriveVerb, DriveWatch,
-    FOCUS_GAP, IDLE, PUSHED, UploadFault, UploadStage, WATCHED,
+    FOCUS_GAP, IDLE, LEAST_WAIT, PUSHED, UploadFault, UploadStage, WATCHED,
 };
 
 const OWNER: &str = "2d3e4f5a-6b7c-4d8e-9f0a-1b2c3d4e5f6a";
@@ -216,6 +217,23 @@ fn the_watch_reads_on_its_cadence_and_backs_off_after_failures() {
 }
 
 #[test]
+fn the_watch_never_arms_a_zero_wait() {
+    let mut watch = DriveWatch::default();
+    let start = Instant::now();
+    assert_eq!(watch.wait(start), LEAST_WAIT);
+    watch.watch();
+    watch.began();
+    assert_eq!(watch.wait(start), WATCHED);
+    assert_eq!(watch.wait(start + IDLE * 2), WATCHED);
+    let _ = watch.answered(true, start);
+    assert_eq!(watch.wait(start + WATCHED * 3), LEAST_WAIT);
+    assert_eq!(
+        watch.wait(start + Duration::from_secs(5)),
+        WATCHED - Duration::from_secs(5)
+    );
+}
+
+#[test]
 fn uploads_show_progress_cancel_and_land_in_the_folder() {
     let mut actions = listed("edit");
     let paths = [PathBuf::from("/tmp/a.md"), PathBuf::from("/tmp/b.md")];
@@ -275,4 +293,34 @@ fn uploads_show_progress_cancel_and_land_in_the_folder() {
     );
     actions.uploads.clear_settled();
     assert!(actions.uploads.items.is_empty());
+}
+
+#[test]
+fn an_open_document_outside_the_listing_keeps_its_stated_access() {
+    let mut actions = listed("view");
+    let elsewhere = "6a6f7a8b-0000-4000-8000-000000000004";
+    assert_eq!(actions.abilities(&id(elsewhere)).level, None);
+    let detail: DriveDetail = serde_json::from_value(serde_json::json!({
+        "document": document(elsewhere, "Elsewhere", "view"),
+        "head": {
+            "id": "1c2d3e4f-5a6b-4c7d-8e9f-0a1b2c3d4e5f",
+            "document_id": elsewhere,
+            "content_sha256": "00",
+            "author_user_id": OWNER,
+            "actor_kind": "user",
+            "origin_kind": "upload",
+            "created_at": "2026-01-01T00:00:00Z"
+        },
+        "my_access": "edit"
+    }))
+    .unwrap_or_else(|e| panic!("{e}"));
+    actions.on_answer(DriveAnswer::Opened {
+        id: id(elsewhere),
+        result: Ok(Box::new(detail)),
+    });
+    assert_eq!(
+        actions.abilities(&id(elsewhere)).level,
+        Some(AccessLevel::Edit)
+    );
+    assert_eq!(actions.abilities(&id(A)).level, Some(AccessLevel::View));
 }

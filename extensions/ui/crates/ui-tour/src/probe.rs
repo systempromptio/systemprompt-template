@@ -31,7 +31,10 @@ pub fn matrix() -> impl Iterator<Item = (Embedded, bool)> {
 }
 
 #[must_use]
-#[expect(clippy::panic, reason = "a build-time invariant")]
+#[expect(
+    clippy::panic,
+    reason = "a test helper: a key the tree lacks fails the test that asked for it"
+)]
 pub fn find<S: 'static>(rt: &Runtime<S>, key: &str) -> ElementInfo {
     rt.elements()
         .into_iter()

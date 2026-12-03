@@ -1,7 +1,6 @@
 //! A settled request as the conversation keeps it: one quiet line on the
-//! call's place (the glyph, the outcome and the exact subject), and the
-//! outcome as a request's own page shows it where its answers stood. The
-//! outcome reads decided, decided elsewhere, timed out or no longer held.
+//! call's place (the glyph, the outcome and the exact subject). The outcome
+//! reads decided, decided elsewhere, timed out or no longer held.
 //! A deny is said on the tool's own row, so its record draws a line only
 //! when the person gave a reason, and then only the reason.
 
@@ -15,8 +14,6 @@ use systemprompt_ui_components::typography::TextRole;
 use super::approval_model::{ApprovalDecision, ApprovalOutcome, ApprovalRecord};
 use super::strings::{self, TranscriptWords as W};
 use systemprompt_ui_components::locale::{Catalogue, Locale};
-
-use crate::look;
 
 // Why: what a settled request reads as: its tone, its glyph and its words.
 fn verdict(lang: Locale, outcome: &ApprovalOutcome) -> (Tone, &'static Icon, String) {
@@ -123,33 +120,6 @@ fn denial(t: &Tokens, lang: Locale, (call, reason): (&str, &str), size: SizeClas
             .wrap()
             .w_full(),
     )
-}
-
-// Why: the outcome takes the action row's height, so a page that lands
-// decided keeps its size and moves nothing around it.
-pub(super) fn outcome(t: &Tokens, lang: Locale, outcome: &ApprovalOutcome, size: SizeClass) -> El {
-    let k = &t.kit;
-    let s = &t.layout.space;
-    let (tone, glyph, words) = verdict(lang, outcome);
-    row()
-        .key("approval-outcome")
-        .role("status")
-        .label(words.clone())
-        .w_full()
-        .min_h(look::control_height(t, size))
-        .gap(s.xs)
-        .center_y()
-        .child(icon(glyph, t.icons.sm).color(ink(t, tone)).a11y_hidden())
-        .child(
-            text(words)
-                .font(TextRole::BodyStrong.style(t, size))
-                .color(k.c.text_base)
-                .wrap()
-                .grow(1.0)
-                .shrink()
-                .min_w(s.none)
-                .a11y_hidden(),
-        )
 }
 
 const fn tone(decision: ApprovalDecision) -> Tone {

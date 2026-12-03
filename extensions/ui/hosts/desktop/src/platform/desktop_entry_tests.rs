@@ -36,8 +36,7 @@ fn chosen(
 
 fn scratch(name: &str) -> PathBuf {
     let dir = std::env::temp_dir().join(format!("harness-entry-{name}-{}", std::process::id()));
-    // Why: discard-ok: a directory left by an earlier run is cleared, a missing one
-    // is fine.
+    // Why: discard-ok: a directory left by an earlier run is cleared; none is fine.
     drop(std::fs::remove_dir_all(&dir));
     dir
 }

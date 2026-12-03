@@ -1,6 +1,6 @@
 use std::collections::HashSet;
 
-use systemprompt_harness_brand::Identity;
+use systemprompt_harness_brand::{Channel, Identity};
 
 fn all() -> Vec<&'static Identity> {
     Identity::ALL
@@ -13,14 +13,29 @@ fn all() -> Vec<&'static Identity> {
 fn table_rows_match_their_keys() {
     for &(brand, channel) in &Identity::ALL {
         let id = Identity::of(brand, channel);
-        assert_eq!(id.brand(), brand);
         assert_eq!(id.channel(), channel);
-        assert!(id.app_id().ends_with(channel.app_id_suffix()));
-        assert!(id.scheme().ends_with(channel.scheme_suffix()));
+        let (app_id, scheme, name) = match channel {
+            Channel::Internal => (
+                "io.systemprompt.harness",
+                "sp-harness",
+                "systemprompt Harness",
+            ),
+            Channel::Canary => (
+                "io.systemprompt.harness.canary",
+                "sp-harness-canary",
+                "systemprompt Harness Canary",
+            ),
+            Channel::Dev => (
+                "io.systemprompt.harness.dev",
+                "sp-harness-dev",
+                "systemprompt Harness Dev",
+            ),
+        };
         assert_eq!(
-            id.display_name(),
-            format!("{}{}", brand.product(), channel.display_suffix())
+            (id.app_id(), id.scheme(), id.display_name()),
+            (app_id, scheme, name)
         );
+        assert_eq!(id.product(), "systemprompt Harness");
     }
 }
 

@@ -145,3 +145,34 @@ fn an_empty_body_is_one_empty_paragraph() {
     assert_eq!(blocks.len(), 1);
     assert_eq!(write_markdown(&blocks), "");
 }
+
+#[test]
+fn common_markdown_reads_as_marks_and_unknown_syntax_is_not_escaped() {
+    let read = read_inline("*one* and __two__");
+    assert_eq!(read.text, "one and two");
+    assert!(read.marks.iter().any(|m| m.mark == EditMark::Italic));
+    assert!(read.marks.iter().any(|m| m.mark == EditMark::Bold));
+    for src in ["A note[^1] and [a][b].", "About ~5 minutes."] {
+        let blocks = read_markdown(src);
+        assert_eq!(write_markdown(&blocks), format!("{src}\n"), "{src}");
+    }
+}
+
+#[test]
+fn front_matter_and_tilde_fences_are_kept() {
+    let src = "---\ntitle: Backups\ntags: [ops]\n---\n\n~~~sh\nls\n~~~\n";
+    let blocks = read_markdown(src);
+    assert!(
+        matches!(&blocks[0].kind, BlockKind::Opaque { label } if label.starts_with("---\ntitle"))
+    );
+    assert_eq!(
+        blocks[1].kind,
+        BlockKind::Code {
+            language: Some("sh".to_owned())
+        }
+    );
+    assert_eq!(
+        write_markdown(&blocks),
+        "---\ntitle: Backups\ntags: [ops]\n---\n\n```sh\nls\n```\n"
+    );
+}

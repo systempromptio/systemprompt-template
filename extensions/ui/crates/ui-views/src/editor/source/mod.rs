@@ -50,7 +50,6 @@ impl From<LiveModelError> for LiveSourceError {
     }
 }
 
-/// Where one editor block lives in the replica.
 #[derive(Debug, Clone, PartialEq, Eq)]
 enum Node {
     Block(DocumentNodeId),
@@ -83,6 +82,19 @@ impl KeyBook {
     fn bind(&mut self, key: BlockKey, id: &DocumentNodeId, node: Node) {
         self.keys.insert(id.clone(), key);
         self.nodes.insert(key, node);
+    }
+
+    // Why: a block deleted here leaves the book, so a long session's book
+    // holds the blocks the document has, not every block it ever had.
+    fn forget(&mut self, key: BlockKey) {
+        let Some(Node::Block(id) | Node::Table(id) | Node::Row { row: id, .. }) =
+            self.nodes.remove(&key)
+        else {
+            return;
+        };
+        if self.keys.get(&id) == Some(&key) {
+            self.keys.remove(&id);
+        }
     }
 }
 

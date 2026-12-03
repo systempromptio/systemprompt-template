@@ -9,4 +9,4 @@ src/platform/macos.rs:TRANSPARENT — debt: move onto an owner built at the comp
 src/platform/pdf/raster.rs:LIBRARY — external: pdfium binds its library once per process and documents borrow it for their life
 src/platform/mod.rs:FOCUSED — debt: move onto an owner built at the composition root
 src/platform/window_frame_keep.rs:MEMORY — debt: move onto an owner built at the composition root
-src/start_failure.rs:SHOWN — debt: move onto an owner built at the composition root
+src/bin/harness/start_failure.rs:SHOWN — debt: move onto an owner built at the composition root

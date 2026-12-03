@@ -108,6 +108,12 @@ fn follow(commands: &Path, handle: &AppHandle<LiveApp>, stop: &StopSignal) {
         let Ok(mut file) = std::fs::File::open(commands) else {
             continue;
         };
+        // Why: a commands file the driver truncated or wrote afresh is read
+        // again from its start.
+        if file.metadata().is_ok_and(|meta| meta.len() < offset) {
+            offset = 0;
+            pending.clear();
+        }
         if file.seek(SeekFrom::Start(offset)).is_err() {
             continue;
         }

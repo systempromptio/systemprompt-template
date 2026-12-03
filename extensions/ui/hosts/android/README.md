@@ -21,7 +21,7 @@ It holds three things:
 |---|---|
 | Setup | Keeps the waker and applies the reduce-motion setting the activity put in the environment, then runs the shell's own setup |
 | Poll | Each frame: replaces the placeholder state with a live one once the app is open (`live::attach`), takes the activity's events into the state (`live::receive`), hands queued addresses and haptics to Rune (`device::flush`), then runs the shell's own poll; a change in any is a change |
-| View | The shell's view, with the surface's size reported to `PhoneState::set_viewport` from its layout (the spec's 390x844 is for desktop pictures) |
+| View | The shell's view as it is; its root reports the surface's size to `PhoneState::set_viewport` from its layout (the spec's 390x844 is for desktop pictures) |
 | Safe area, keyboard | Rune's Android platform sets both on the runtime; the shell reads them from `Cx`. The keyboard's motion is Android's IME duration (`PhoneState::set_keyboard_duration`) |
 | Reduce motion | `motion.rs`: the activity's `nativeReducedMotion` on every resume lands in `PhoneState::set_reduced_motion` |
 

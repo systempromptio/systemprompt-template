@@ -155,22 +155,32 @@ fn stage<S: SlidesHost>(
             .as_ref()
             .filter(|d| d.shape == shape.id)
             .map_or(shape.frame, |d| d.live);
-        let at = ShapeAt {
-            scale,
-            size,
-            locale: deck.locale,
-            // Why: a phone shows and presents a deck; shapes are framed and
-            // typed into where a pointer and a keyboard are.
-            editable: deck.editable && size != SizeClass::Compact,
-            selected: state.selected.as_ref() == Some(&shape.id),
-            editing: state.editing.as_ref() == Some(&shape.id),
-            frame,
-            guides: slide
+        // Why: a phone shows and presents a deck; shapes are framed and
+        // typed into where a pointer and a keyboard are.
+        let editable = deck.editable && size != SizeClass::Compact;
+        let selected = state.selected.as_ref() == Some(&shape.id);
+        let editing = state.editing.as_ref() == Some(&shape.id);
+        // Why: only the grips of the one shape being framed snap to the
+        // others, so no other shape gathers them.
+        let guides = if selected && editable && !editing {
+            slide
                 .shapes
                 .iter()
                 .filter(|o| o.id != shape.id)
                 .map(|o| o.frame)
-                .collect(),
+                .collect()
+        } else {
+            Vec::new()
+        };
+        let at = ShapeAt {
+            scale,
+            size,
+            locale: deck.locale,
+            editable,
+            selected,
+            editing,
+            frame,
+            guides,
             peers: deck
                 .peers
                 .iter()

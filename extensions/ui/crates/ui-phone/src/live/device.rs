@@ -1,6 +1,6 @@
 //! The device services the core asks for, over the host's
 //! [`DevicePlatform`]: the browser sheet (opening the sign-in address) and
-//! the store the preferences are kept in (the host's secure storage).
+//! the store the preferences are kept in (the host's kept store).
 
 use std::sync::Arc;
 
@@ -42,7 +42,7 @@ fn theme_of(word: &str) -> Option<ThemeChoice> {
 
 impl SettingsStore for Kept {
     fn load(&self) -> Option<Settings> {
-        let kept = self.0.read_secret(SETTINGS_KEY)?;
+        let kept = self.0.read_kept(SETTINGS_KEY)?;
         let (theme, notifications) = kept.split_once(';')?;
         Some(Settings {
             theme: theme_of(theme)?,
@@ -56,7 +56,7 @@ impl SettingsStore for Kept {
             theme_word(&settings.theme),
             u8::from(settings.notifications)
         );
-        if self.0.write_secret(SETTINGS_KEY, &value) {
+        if self.0.write_kept(SETTINGS_KEY, &value) {
             Ok(())
         } else {
             Err(SettingsStoreError::Unwritable)

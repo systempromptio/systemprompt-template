@@ -80,8 +80,6 @@ pub enum DocBody {
         count: u32,
         image: Option<Pixels>,
     },
-    Sheets(Vec<SheetGrid>),
-    Slides(Vec<SlideText>),
     Unknown,
     // Why: a format this device has no reader for (a PDF without pdfium),
     // offered for download instead.
@@ -96,25 +94,8 @@ impl DocBody {
     // file take none.
     #[must_use]
     pub const fn takes_comments(&self) -> bool {
-        matches!(
-            self,
-            Self::Markdown(_) | Self::Text(_) | Self::Sheets(_) | Self::Slides(_)
-        )
+        matches!(self, Self::Markdown(_) | Self::Text(_))
     }
-}
-
-/// One sheet of a workbook, its first row the column names.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct SheetGrid {
-    pub name: String,
-    pub rows: Vec<Vec<String>>,
-}
-
-/// One slide's words.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct SlideText {
-    pub title: String,
-    pub body: String,
 }
 
 /// Which threads the Comments tab lists.

@@ -38,7 +38,7 @@ mod strings;
 mod tool;
 mod viewport;
 
-pub use approval::{approval_facts_body, approval_record_body};
+pub use approval::approval_facts_body;
 pub use approval_model::{
     ApprovalDecision, ApprovalFacts, ApprovalOutcome, ApprovalPhase, ApprovalRecord,
     PendingApproval,

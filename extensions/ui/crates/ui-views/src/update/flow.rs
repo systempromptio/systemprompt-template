@@ -13,7 +13,8 @@ use systemprompt_ui_components::theme::rune::{El, LiveRegion, col};
 use systemprompt_ui_components::typography;
 
 use super::words::UpdateFlowWords as W;
-use super::{UpdateFlowIntent as I, UpdateFlowModel, UpdateFlowStage, UpdateNotes, clock};
+use super::{UpdateFlowIntent as I, UpdateFlowModel, UpdateFlowStage, UpdateNotes};
+use crate::remote::clock;
 
 pub const UPDATE_FLOW_KEY: &str = "update-flow";
 

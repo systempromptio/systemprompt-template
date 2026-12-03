@@ -17,7 +17,7 @@ use systemprompt_ui_views::transcript::RowRef;
 
 use super::super::LiveApp;
 use super::super::runner::{ServiceLink, settle};
-use super::effect::{PairFailure, RemoteEffect, RemoteEvent};
+use super::effect::{PairFailure, RemoteEffect, RemoteEvent, RemoteFault};
 use super::{intents, now_ms};
 
 const TICK: Duration = Duration::from_secs(1);
@@ -57,25 +57,24 @@ const fn refused(error: &RemoteDeskError) -> bool {
     )
 }
 
-async fn revoke(handle: &RemoteDeskHandle, rows: &[RowRef]) -> Result<(), String> {
+async fn revoke(handle: &RemoteDeskHandle, rows: &[RowRef]) -> Result<(), RemoteDeskError> {
     for row in rows {
-        let phone = found(handle, row).ok_or_else(|| RemoteDeskError::UnknownPhone.to_string())?;
-        handle.revoke(&phone.id).await.map_err(|e| e.to_string())?;
+        let phone = found(handle, row).ok_or(RemoteDeskError::UnknownPhone)?;
+        handle.revoke(&phone.id).await?;
     }
     Ok(())
 }
 
-/// Carries out one effect on the handle and says what came of it.
 pub(crate) async fn answer(handle: &RemoteDeskHandle, effect: RemoteEffect) -> RemoteEvent {
     match effect {
         RemoteEffect::SetEnabled(on) => {
-            RemoteEvent::Done(handle.set_enabled(on).map_err(|e| e.to_string()))
+            RemoteEvent::Done(handle.set_enabled(on).map_err(RemoteFault::from))
         },
         RemoteEffect::Pair => RemoteEvent::Paired(handle.pair().await.map(|_| ()).map_err(|e| {
             if refused(&e) {
                 PairFailure::Refused
             } else {
-                PairFailure::Failed(e.to_string())
+                PairFailure::Failed(RemoteFault::from(e))
             }
         })),
         RemoteEffect::CancelPairing => {
@@ -86,10 +85,12 @@ pub(crate) async fn answer(handle: &RemoteDeskHandle, effect: RemoteEffect) -> R
             Some(found) => handle
                 .rename(&found.id, &name)
                 .map(|_| ())
-                .map_err(|e| e.to_string()),
-            None => Err(RemoteDeskError::UnknownPhone.to_string()),
+                .map_err(RemoteFault::from),
+            None => Err(RemoteFault::from(RemoteDeskError::UnknownPhone)),
         }),
-        RemoteEffect::Revoke(rows) => RemoteEvent::Done(revoke(handle, &rows).await),
+        RemoteEffect::Revoke(rows) => {
+            RemoteEvent::Done(revoke(handle, &rows).await.map_err(RemoteFault::from))
+        },
         RemoteEffect::Tick => {
             tokio::time::sleep(TICK).await;
             RemoteEvent::Ticked(now_ms())

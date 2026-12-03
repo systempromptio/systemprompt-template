@@ -1,4 +1,4 @@
-//! The PDF rasteriser over pdfium: open, measure, render and read a document.
+//! The PDF rasteriser over pdfium: open, measure and render a document.
 
 use std::fmt;
 use std::sync::OnceLock;
@@ -49,11 +49,10 @@ impl From<PdfiumError> for PdfFault {
     }
 }
 
-/// A page's width and height in PDF points.
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub struct PageSize {
-    pub width: f64,
-    pub height: f64,
+struct PageSize {
+    width: f64,
+    height: f64,
 }
 
 /// A rendered page: RGBA pixels, row by row from the top.
@@ -135,10 +134,6 @@ impl PdfFile {
         u32::try_from(self.sizes.len()).unwrap_or(u32::MAX)
     }
 
-    pub fn page_sizes(&self) -> &[PageSize] {
-        &self.sizes
-    }
-
     fn index(&self, page: u32) -> Result<(PdfPageIndex, PageSize), PdfFault> {
         let missing = PdfFault::NoSuchPage {
             page,
@@ -168,13 +163,5 @@ impl PdfFile {
             height: pixels(bitmap.height())?,
             rgba: bitmap.as_rgba_bytes(),
         })
-    }
-
-    pub fn text(&self, page: u32) -> Result<String, PdfFault> {
-        let (index, _) = self.index(page)?;
-        let pages = self.document.pages();
-        let page = pages.get(index)?;
-        let text = page.text()?.all();
-        Ok(text)
     }
 }

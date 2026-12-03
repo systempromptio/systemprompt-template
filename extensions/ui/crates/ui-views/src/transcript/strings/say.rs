@@ -100,10 +100,17 @@ pub(crate) fn thinking_for(locale: Locale, ms: i64) -> String {
 }
 
 // Why: units are symbols in every language; only the decimal mark moves.
+// Past a minute the figure is whole minutes and seconds, and a negative
+// span (a clock skew in core's stamps) reads as none.
 #[must_use]
 pub(crate) fn duration(locale: Locale, ms: i64) -> String {
+    let ms = ms.max(0);
     if ms < 1000 {
         return format!("{ms} ms");
+    }
+    if ms >= 60_000 {
+        let seconds = ms / 1000;
+        return format!("{} min {} s", seconds / 60, seconds % 60);
     }
     let said = format!("{:.1} s", ms as f64 / 1000.0);
     if locale == Locale::En {
@@ -185,7 +192,7 @@ const SEPARATOR: &str = " \u{b7} ";
 
 #[cfg(test)]
 mod tests {
-    use super::reply_figures;
+    use super::{duration, reply_figures};
     use crate::transcript::ReplyFigures;
     use systemprompt_ui_components::locale::Locale;
 
@@ -233,5 +240,13 @@ mod tests {
             reply_figures(Locale::En, &ReplyFigures::default(), true),
             ""
         );
+    }
+
+    #[test]
+    fn a_duration_moves_to_minutes_and_never_reads_negative() {
+        assert_eq!(duration(Locale::En, -5), "0 ms");
+        assert_eq!(duration(Locale::Fr, 12_340), "12,3 s");
+        assert_eq!(duration(Locale::En, 720_000), "12 min 0 s");
+        assert_eq!(duration(Locale::Nl, 75_500), "1 min 15 s");
     }
 }

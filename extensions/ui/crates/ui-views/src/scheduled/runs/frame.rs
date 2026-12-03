@@ -20,7 +20,6 @@ use crate::governance::{
 // Why: the placeholder count fills a phone's first screen of rows.
 const SKELETON_ROWS: usize = 4;
 
-/// A page's key, heading, failure title and empty line.
 pub(super) struct RunPage<'a> {
     pub key: &'a str,
     pub title: String,
@@ -29,7 +28,6 @@ pub(super) struct RunPage<'a> {
     pub locale: Locale,
 }
 
-/// Where Try again and Ask for access go, and what sits at the heading's end.
 pub(super) struct RunPagePresses<S, I> {
     pub send: fn(&mut S, I),
     pub retry: I,

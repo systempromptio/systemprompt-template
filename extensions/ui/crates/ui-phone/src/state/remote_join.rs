@@ -49,10 +49,15 @@ impl PhoneState {
         self.remote.reload();
     }
 
-    // Why: a scanned code is the remote pairing's while its page is open,
-    // and the sign-in's otherwise; the code comes back when it is not taken.
+    // Why: the scan's answer (a code, a refusal, a scanner closed) is the
+    // remote pairing's while its page is open, and the sign-in's otherwise.
+    pub(super) fn remote_pairing(&self) -> bool {
+        *self.routes.top() == Screen::Remote && self.remote.screen == RemoteScreen::Pair
+    }
+
+    // Why: the code comes back when the remote pairing does not take it.
     pub(super) fn remote_scanned(&mut self, code: String) -> Option<String> {
-        if *self.routes.top() != Screen::Remote || self.remote.screen != RemoteScreen::Pair {
+        if !self.remote_pairing() {
             return Some(code);
         }
         self.remote.code = TextEdit::new(code);

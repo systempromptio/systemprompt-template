@@ -27,7 +27,7 @@ pub use words::{error_words, fault_words, phase, sign_in_fault_words};
 use systemprompt_ui_components::theme::rune::TextEdit;
 
 use crate::live::Update;
-use crate::model::SignInStage;
+use crate::model::{ChatModel, SignInStage};
 use crate::platform::HapticKind;
 use crate::route::Screen;
 use crate::state::PhoneState;
@@ -65,7 +65,7 @@ pub fn apply(s: &mut PhoneState, update: Update) {
         },
         Update::Conversation(snapshot) => {
             let mut next = conversation(&snapshot, &s.chat.agents);
-            if next.sent > s.chat.sent && next.fault.is_none() {
+            if took_send(&s.chat, &next) {
                 s.composer = TextEdit::new("");
             }
             if next.fault.is_some() && next.fault != s.chat.fault {
@@ -108,6 +108,19 @@ pub fn apply(s: &mut PhoneState, update: Update) {
     }
 }
 
+// Why: the draft clears only when the conversation on screen took a send:
+// the same conversation with more sent, or the one just started (open, and
+// not one picked from the list) taking its first. Another conversation's
+// snapshot, opened over a draft, leaves the draft.
+fn took_send(shown: &ChatModel, next: &ChatModel) -> bool {
+    let same = match (&shown.context, &next.context) {
+        (Some(shown), Some(next)) => shown == next,
+        (None, _) => shown.open && shown.session.is_none(),
+        (Some(_), None) => false,
+    };
+    same && next.sent > shown.sent && next.fault.is_none()
+}
+
 // Why: a call that failed outside any screen's own state, shown once.
 fn failed(s: &mut PhoneState, words: String) {
     s.announcements.push(words.clone());
@@ -116,24 +129,5 @@ fn failed(s: &mut PhoneState, words: String) {
 
 // Why: back to the sign-in, with nothing of the session kept on screen.
 pub fn signed_out(s: &mut PhoneState) {
-    let viewport = s.viewport;
-    s.routes.reset(Screen::SignIn);
-    s.drawer.close();
-    s.signin = SignInStage::default();
-    s.admitted = crate::model::Admitted::default();
-    s.user = None;
-    s.sessions.clear();
-    s.approvals = crate::model::ApprovalsModel::default();
-    s.runs = crate::model::RunsModel::default();
-    s.start_draft = crate::model::StartDraft::default();
-    s.schedules = crate::model::SchedulesModel::default();
-    s.schedule_draft = crate::model::ScheduleDraft::default();
-    s.chat = crate::model::ChatModel::default();
-    s.inbox = crate::model::InboxModel::default();
-    s.documents = crate::model::DocumentsModel::default();
-    s.folders.clear();
-    s.document = crate::model::DocumentModel::default();
-    s.history = crate::model::HistoryModel::default();
-    s.camera = crate::model::Camera::default();
-    s.viewport = viewport;
+    s.forget_session();
 }

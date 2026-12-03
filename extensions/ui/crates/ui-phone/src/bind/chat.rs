@@ -188,5 +188,6 @@ pub fn conversation(snapshot: &ConversationSnapshot, agents: &[String]) -> ChatM
             .or_else(|| snapshot.control_fault.as_ref().map(fault_words)),
         tools_open: Vec::new(),
         session: None,
+        context: snapshot.context_id.clone(),
     }
 }

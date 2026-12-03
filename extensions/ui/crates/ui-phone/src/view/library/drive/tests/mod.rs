@@ -130,14 +130,14 @@ fn words(rt: &Runtime<PhoneState>) -> String {
 
 fn listed(state: &mut PhoneState) {
     state.library_listed(
-        Ok(DriveListing {
+        DriveListing {
             folders: vec![folder("f1", "Plans")],
             documents: vec![
                 document("d1", "Roadmap", "text/markdown"),
                 document("d2", "Logo", "image/png"),
             ],
             next_cursor: Some("c2".to_owned()),
-        }),
+        },
         false,
     );
 }
@@ -211,18 +211,18 @@ fn search_empty_and_failed_say_so_in_each_language() {
     let mut state = phone();
     state.library.query.text = "zebra".to_owned();
     state.library_listed(
-        Ok(DriveListing {
+        DriveListing {
             folders: vec![],
             documents: vec![],
             next_cursor: None,
-        }),
+        },
         false,
     );
     state.locale = Locale::Fr;
     let rt = run(state);
     assert!(words(&rt).contains("Aucun nom de document ne correspond à « zebra »"));
     let mut state = phone();
-    state.library_listed(Err("offline".to_owned()), false);
+    state.library_list_failed("offline".to_owned());
     state.locale = Locale::Nl;
     let mut rt = run(state);
     assert!(words(&rt).contains("De Drive kon niet worden gelezen."));
@@ -273,12 +273,12 @@ fn a_document_opens_reads_and_replies() {
         detail(doc, "edit"),
         ReaderBody::Text(vec!["First line.".to_owned()]),
     );
-    rt.state.library_comments(Ok(DriveComments {
+    rt.state.library_comments(DriveComments {
         comments: vec![
             comment("c1", None, "Bea", "Looks good"),
             comment("c2", Some("c1"), "Ada", "Thanks"),
         ],
-    }));
+    });
     settle(&mut rt);
     assert!(words(&rt).contains("First line."));
     tap(&mut rt, "reader-panes");
@@ -342,7 +342,7 @@ fn a_pdf_turns_pages_and_takes_no_comments() {
     assert!(rt.find("pdf-page").is_some());
     rt.state.library_pane(1);
     rt.state
-        .library_comments(Ok(DriveComments { comments: vec![] }));
+        .library_comments(DriveComments { comments: vec![] });
     settle(&mut rt);
     assert!(words(&rt).contains("A PDF does not take comments."));
     assert!(rt.find("send-reply").is_none());
@@ -360,7 +360,7 @@ fn the_share_pane_reads_access_and_copies_the_link() {
             .contains(&LibraryIntent::Share(DocumentId::new("d1")))
     );
     assert_eq!(state.library.reader.share_load, Load::Loading);
-    state.library_access(Ok(DriveAccess {
+    state.library_access(DriveAccess {
         document_id: DocumentId::new("d1"),
         owner: "Ada".to_owned(),
         my_access: "view".to_owned(),
@@ -380,7 +380,7 @@ fn the_share_pane_reads_access_and_copies_the_link() {
         }],
         inherited: vec![],
         agent_cap: None,
-    }));
+    });
     state.locale = Locale::Es;
     let mut rt = run(state);
     settle(&mut rt);

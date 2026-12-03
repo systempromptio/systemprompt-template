@@ -1,10 +1,13 @@
 //! A routine's schedule in words: a five-field cron read as one of the
 //! shapes the form writes (daily, weekdays, days of the week, a day of the
 //! month), any other valid cron as itself, in the zone it reads its hours in.
+//! The cron is judged and read by the form's own reader, so the list never
+//! says a schedule does not run while the form previews its runs.
 
 use systemprompt_ui_components::locale::{Catalogue, Locale};
 
 use super::ScheduledWords as W;
+use crate::scheduled::form::{PresetRead, RoutineTrigger, cron_fault, preset_of as form_preset};
 use crate::scheduled::model::CronSchedule;
 
 /// The shapes a cron is read as.
@@ -18,74 +21,30 @@ pub enum SchedulePreset {
     Invalid,
 }
 
-fn number(field: &str, max: u32) -> Option<u32> {
-    field.parse::<u32>().ok().filter(|n| *n <= max)
-}
-
-// Why: each field is `*`, a number, a range, a list or a step over those,
-// with every number inside the field's bounds.
-fn valid(field: &str, (low, high): (u32, u32)) -> bool {
-    field.split(',').all(|part| {
-        let (base, step) = part.split_once('/').unwrap_or((part, "1"));
-        let step_ok = step.parse::<u32>().is_ok_and(|s| s > 0);
-        let base_ok = base == "*"
-            || base.split_once('-').map_or_else(
-                || number(base, high).is_some_and(|n| n >= low),
-                |(a, b)| {
-                    matches!((number(a, high), number(b, high)), (Some(a), Some(b)) if a >= low && a <= b)
-                },
-            );
-        step_ok && base_ok
-    })
-}
-
-const BOUNDS: [(u32, u32); 5] = [(0, 59), (0, 23), (1, 31), (1, 12), (0, 7)];
-
-fn clock(minute: &str, hour: &str) -> Option<String> {
-    Some(format!(
-        "{:02}:{:02}",
-        number(hour, 23)?,
-        number(minute, 59)?
-    ))
-}
-
-fn weekly(field: &str) -> Option<Vec<u8>> {
-    let mut days = field
-        .split(',')
-        .map(|d| number(d, 7).and_then(|n| u8::try_from(n % 7).ok()))
-        .collect::<Option<Vec<u8>>>()?;
-    days.sort_unstable();
-    days.dedup();
-    Some(days)
-}
-
+// Why: one reader for the list and the form: a cron the form's check
+// refuses never runs, and the shapes the form writes read back as words.
 #[must_use]
 pub fn preset_of(cron: &str) -> SchedulePreset {
-    let fields: Vec<&str> = cron.split_whitespace().collect();
-    let [minute, hour, day, month, week] = fields.as_slice() else {
-        return SchedulePreset::Invalid;
-    };
-    if !fields.iter().zip(BOUNDS).all(|(f, b)| valid(f, b)) {
+    if cron_fault(cron).is_some() {
         return SchedulePreset::Invalid;
     }
-    let Some(time) = clock(minute, hour) else {
-        return SchedulePreset::Custom;
-    };
-    match (*day, *month, *week) {
-        ("*", "*", "*") => SchedulePreset::Daily { time },
-        ("*", "*", "1-5") => SchedulePreset::Weekdays { time },
-        ("*", "*", w) => weekly(w).map_or(SchedulePreset::Custom, |days| SchedulePreset::Weekly {
+    let read = form_preset(cron, &PresetRead::default());
+    let time = read.time;
+    match read.trigger {
+        RoutineTrigger::Daily => SchedulePreset::Daily { time },
+        RoutineTrigger::Weekdays => SchedulePreset::Weekdays { time },
+        RoutineTrigger::Weekly => SchedulePreset::Weekly {
             time,
-            days,
-        }),
-        (d, "*", "*") => number(d, 31)
-            .filter(|n| *n >= 1)
-            .and_then(|n| u8::try_from(n).ok())
-            .map_or(SchedulePreset::Custom, |day| SchedulePreset::Monthly {
-                time,
-                day,
-            }),
-        _ => SchedulePreset::Custom,
+            days: (0..7u8).filter(|d| read.days[usize::from(*d)]).collect(),
+        },
+        RoutineTrigger::Monthly => SchedulePreset::Monthly {
+            time,
+            day: read.day,
+        },
+        RoutineTrigger::Manual
+        | RoutineTrigger::Interval
+        | RoutineTrigger::Cron
+        | RoutineTrigger::Once => SchedulePreset::Custom,
     }
 }
 
@@ -193,8 +152,15 @@ mod tests {
             }
         );
         assert_eq!(
-            schedule_words(Locale::En, Some(&at("0 9 31 2 *"))),
-            "Custom schedule (0 9 31 2 *) (Europe/Madrid)"
+            schedule_words(Locale::En, Some(&at("0 9 1-7 * 1"))),
+            "Custom schedule (0 9 1-7 * 1) (Europe/Madrid)"
         );
+    }
+
+    #[test]
+    fn a_cron_the_form_accepts_is_never_listed_as_not_running() {
+        assert_eq!(preset_of("0 9 * * MON-FRI"), SchedulePreset::Custom);
+        assert_eq!(preset_of("0 9 * JAN *"), SchedulePreset::Custom);
+        assert_eq!(preset_of("0 9 31 2 *"), SchedulePreset::Invalid);
     }
 }

@@ -9,13 +9,16 @@
 
 mod header;
 mod input;
+mod strings;
 
 use std::rc::Rc;
 
 pub use header::ToggleLabels;
 pub use input::{DiffContents, DiffFile, DiffHunk, DiffLine, DiffLineKind, DiffStatus, kit_files};
+pub use strings::DiffWords;
 
 use crate::code::syntax_theme;
+use crate::locale::Locale;
 use crate::theme::Tokens;
 use crate::theme::rune::El;
 use crate::theme::rune_kit::Kit;
@@ -35,11 +38,6 @@ pub fn diff_state(files: &[DiffFile], layout: DiffLayout) -> DiffState {
     let mut state = DiffState::new(kit_files(files));
     set_layout(&mut state, layout);
     state
-}
-
-// Why: the state keeps its layout and folds across a refresh of the files.
-pub fn set_files(state: &mut DiffState, files: &[DiffFile]) {
-    state.set_files(kit_files(files));
 }
 
 pub fn set_layout(state: &mut DiffState, layout: DiffLayout) {
@@ -63,7 +61,8 @@ pub fn layout(state: &DiffState) -> DiffLayout {
 pub struct DiffView {
     key: String,
     label: String,
-    toggle: ToggleLabels,
+    toggle: Option<ToggleLabels>,
+    locale: Locale,
 }
 
 impl DiffView {
@@ -71,13 +70,20 @@ impl DiffView {
         Self {
             key: key.into(),
             label: label.into(),
-            toggle: ToggleLabels::default(),
+            toggle: None,
+            locale: Locale::default(),
         }
     }
 
     #[must_use]
+    pub const fn locale(mut self, locale: Locale) -> Self {
+        self.locale = locale;
+        self
+    }
+
+    #[must_use]
     pub fn toggle_labels(mut self, labels: ToggleLabels) -> Self {
-        self.toggle = labels;
+        self.toggle = Some(labels);
         self
     }
 
@@ -106,7 +112,11 @@ impl DiffView {
         let (read, write) = (Rc::clone(&get), Rc::clone(&get_mut));
         let header = header::Header {
             tokens: t.clone(),
-            labels: self.toggle.clone(),
+            labels: self
+                .toggle
+                .clone()
+                .unwrap_or_else(|| ToggleLabels::of(self.locale)),
+            locale: self.locale,
             get_mut,
         };
         let view = KitDiffView::new(move |s: &S| read(s), move |s: &mut S| write(s))

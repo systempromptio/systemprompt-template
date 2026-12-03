@@ -6,7 +6,7 @@
 // and a tab press switches sheets.
 
 use systemprompt_ui_views::components::theme::rune::{Key, KeyEvent, Mods, Runtime};
-use systemprompt_ui_views::sheet::{GridPos, SheetAccess, SheetEdit};
+use systemprompt_ui_views::sheet::{GridPos, SheetAccess, SheetEdit, SheetIntent};
 
 use crate::sheet_support::{DT, SheetApp, app, large, page, run, settle};
 
@@ -162,4 +162,40 @@ fn a_tab_press_switches_the_sheet() {
     settle(&mut rt);
     assert_eq!(rt.state.sheet.active(), 1);
     assert!(rt.find("sheet-add").is_some());
+}
+
+#[test]
+fn a_rename_follows_its_sheet_and_ends_when_the_sheet_is_gone() {
+    let mut rt = small();
+    rt.update(|a, _| {
+        a.sheet.apply(SheetIntent::NextSheet);
+        a.sheet.apply(SheetIntent::RenameSheet);
+    });
+    settle(&mut rt);
+    assert!(rt.find("sheet-rename-1").is_some());
+    rt.update(|a, _| {
+        let moved = a.sheet.receive(vec![
+            page("s2", (5, 5), &[]),
+            page("s1", (20, 8), &[((0, 0), "4")]),
+        ]);
+        assert!(moved.is_ok());
+    });
+    settle(&mut rt);
+    assert!(
+        rt.find("sheet-rename-0").is_some(),
+        "the field moves with its sheet"
+    );
+    rt.update(|a, _| {
+        let shrunk = a.sheet.receive(vec![page("s1", (20, 8), &[((0, 0), "4")])]);
+        assert!(shrunk.is_ok());
+    });
+    settle(&mut rt);
+    assert!(rt.find("sheet-rename-0").is_none());
+    let renamed = rt
+        .state
+        .sheet
+        .take_edits()
+        .into_iter()
+        .any(|e| matches!(e, SheetEdit::RenameSheet { .. }));
+    assert!(!renamed, "a sheet that is gone is never renamed");
 }

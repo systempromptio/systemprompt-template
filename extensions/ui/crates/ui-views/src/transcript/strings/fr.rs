@@ -45,7 +45,6 @@ pub(super) const fn text(key: TranscriptWords) -> &'static str {
         TranscriptWords::FactGrant => "Approuver autorise",
         TranscriptWords::GrantOnce => "Cet appel, une fois",
         TranscriptWords::FactLapses => "Expire",
-        TranscriptWords::FactDecided => "Décidé",
         TranscriptWords::LapsesNow => "Maintenant",
         TranscriptWords::LapsesMinutes => "Dans {{minutes}} min",
         TranscriptWords::LapsesHours => "Dans {{hours}} h {{minutes}} min",

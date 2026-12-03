@@ -214,6 +214,15 @@ fn a_shape_is_selected_cycled_edited_and_deleted() {
 }
 
 #[test]
+fn an_empty_deck_does_not_present() {
+    let mut a = app();
+    a.deck.slides.clear();
+    dispatch(&mut a, &SlidesIntent::Present);
+    assert_eq!(a.state.presenting(), None);
+    assert!(a.requests.is_empty());
+}
+
+#[test]
 fn present_steps_through_the_deck_and_hands_the_window_back() {
     let mut a = app();
     dispatch(&mut a, &SlidesIntent::NextSlide);

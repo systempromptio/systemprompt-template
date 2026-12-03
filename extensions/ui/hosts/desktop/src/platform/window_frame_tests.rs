@@ -210,10 +210,9 @@ fn a_saved_frame_reopens_at_the_placement_it_was_read_from() {
 }
 
 #[test]
-fn the_file_sits_in_state_round_trips_and_a_broken_one_reads_as_empty() -> std::io::Result<()> {
+fn the_file_round_trips_and_a_broken_one_reads_as_empty() -> std::io::Result<()> {
     let root = std::env::temp_dir().join(format!("harness-window-frames-{}", std::process::id()));
-    let file = Frames::file(&root);
-    assert_eq!(file, root.join("state").join("desktop-window-frames.json"));
+    let file = root.join("state").join(Frames::FILE);
     let mut frames = Frames::default();
     frames.record(
         "a",

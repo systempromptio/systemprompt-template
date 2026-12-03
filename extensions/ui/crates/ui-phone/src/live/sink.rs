@@ -1,7 +1,8 @@
 //! [`Sink`]: the one change callback every surface is watched with. Each
 //! snapshot is queued for the UI thread; the sign-in and session snapshots
 //! also move the client on (a completed sign-in opens the session, an applied
-//! manifest opens the admitted features).
+//! manifest opens the admitted features, an ended session opens the sign-in
+//! again).
 
 use std::sync::{Arc, Weak};
 
@@ -43,14 +44,19 @@ impl SignInListener for Sink {
 
 impl SessionListener for Sink {
     fn changed(&self, state: SessionSnapshot) {
-        let admitted = state.features.is_some() && state.signed_out.is_none();
-        // Why: the surfaces are kept before the UI thread hears of the
-        // admission, so a press made on the first frame finds its handle.
-        if admitted
-            && let Some(inner) = self.0.upgrade()
-            && let Err(error) = open::features(&inner)
-        {
-            inner.push(Update::Failed(crate::bind::error_words(&error)));
+        let ended = state.signed_out.is_some();
+        let admitted = state.features.is_some() && !ended;
+        if let Some(inner) = self.0.upgrade() {
+            if ended {
+                let opening = Arc::clone(&inner);
+                spawn(&inner, async move { open::restart(opening).await });
+            } else if admitted
+                // Why: the surfaces are kept before the UI thread hears of the
+                // admission, so a press made on the first frame finds its handle.
+                && let Err(error) = open::features(&inner)
+            {
+                inner.push(Update::Failed(crate::bind::error_words(&error)));
+            }
         }
         self.push(Update::Session(state));
     }

@@ -127,3 +127,26 @@ fn listening_with_a_draft_keeps_the_mic_to_stop() {
     );
     assert!(!has(&rt, "send"));
 }
+
+#[test]
+fn words_settled_after_a_send_do_not_land_in_the_next_message() {
+    let (mut state, _platform) = signed_in(COMPACT);
+    state.chat.agents = vec!["builder".to_owned()];
+    state.start_dictation();
+    state.composer = TextEdit::new("Fix the build");
+    state.home_send();
+    state.dictation(DictationReport::Heard {
+        words: "fix the build".to_owned(),
+    });
+    assert_eq!(
+        state.composer.text, "Fix the build",
+        "the late words are dropped"
+    );
+    assert!(!state.listening);
+    state.composer = TextEdit::new("");
+    state.start_dictation();
+    state.dictation(DictationReport::Heard {
+        words: "and the docs".to_owned(),
+    });
+    assert_eq!(state.composer.text, "and the docs");
+}

@@ -14,7 +14,7 @@ use systemprompt_ui_components::zone_picker::ZonePicker;
 use super::{say, section};
 use crate::scheduled::form::intent::{RoutineFormHost, RoutineFormIntent as I, dispatch};
 use crate::scheduled::form::model::RoutineForm;
-use crate::scheduled::form::schedule::{on_the_hour, upcoming, zone_names};
+use crate::scheduled::form::schedule::{on_the_hour, upcoming};
 use crate::scheduled::form::words::RoutineFormWords as W;
 
 // Why: how many runs ahead the preview shows.
@@ -31,7 +31,7 @@ pub(super) fn zone<S: RoutineFormHost>(t: &Tokens, form: &RoutineForm, size: Siz
         |s: &mut S| &mut s.routine_form().zone_picker,
         choose::<S>,
     )
-    .zones(zone_names(), &form.zone)
+    .zones(&form.zones, &form.zone)
     .locale(form.locale)
     .size_class(size)
     .disabled(form.saving)
@@ -46,7 +46,7 @@ pub(super) fn once<S: RoutineFormHost>(t: &Tokens, form: &RoutineForm, size: Siz
         |s: &mut S| &mut s.routine_form().once.picker,
         choose::<S>,
     )
-    .zones(zone_names())
+    .zones(&form.zones)
     .bounds(Some(form.now), None)
     .locale(form.locale)
     .size_class(size)
@@ -87,7 +87,8 @@ pub(super) fn preview(t: &Tokens, form: &RoutineForm, size: SizeClass) -> El {
         );
     }
     let mut part = section(t, "next", say(l, W::Next), size).child(list);
-    if on_the_hour(&cron) {
+    // Why: a cron with runs to preview is one `cron_fault` passed.
+    if !runs.is_empty() && on_the_hour(&cron) {
         part = part.child(typography::caption(t, size, say(l, W::Late)).key("routine-late"));
     }
     part

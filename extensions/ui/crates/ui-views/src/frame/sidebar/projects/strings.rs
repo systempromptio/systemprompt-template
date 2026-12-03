@@ -3,7 +3,6 @@
 use systemprompt_ui_components::locale::{Catalogue, Locale};
 
 systemprompt_ui_components::catalogue_keys! {
-    /// A word the project list draws.
     pub(crate) enum ProjectWords {
         Heading,
         Row,

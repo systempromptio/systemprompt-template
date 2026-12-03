@@ -158,28 +158,6 @@ pub(crate) unsafe extern "C" fn sp_ui_set_keyboard_motion(
 }
 
 #[unsafe(no_mangle)]
-pub(crate) unsafe extern "C" fn sp_ui_keyboard_motion(
-    host: *mut SpHost,
-    duration: *mut f64,
-    curve: *mut i64,
-) -> bool {
-    let Some(motion) = with(host, None, |driver| driver.keyboard_motion()) else {
-        return false;
-    };
-    let raw = motion.curve.uikit_raw();
-    // SAFETY: the caller passes writable memory or null for each.
-    unsafe {
-        if let Some(out) = duration.as_mut() {
-            *out = motion.duration;
-        }
-        if let Some(out) = curve.as_mut() {
-            *out = raw;
-        }
-    }
-    true
-}
-
-#[unsafe(no_mangle)]
 pub(crate) unsafe extern "C" fn sp_ui_take_haptics(
     host: *mut SpHost,
     out: *mut u8,
@@ -188,7 +166,9 @@ pub(crate) unsafe extern "C" fn sp_ui_take_haptics(
     if out.is_null() {
         return 0;
     }
-    let codes = with(host, Vec::new(), |driver| driver.take_haptics());
+    let codes = with(host, Vec::new(), |driver| {
+        driver.take_haptics(capacity as usize)
+    });
     let n = codes.len().min(capacity as usize);
     // SAFETY: `out` has room for `capacity` bytes and `n` does not exceed it.
     unsafe { std::ptr::copy_nonoverlapping(codes.as_ptr(), out, n) };

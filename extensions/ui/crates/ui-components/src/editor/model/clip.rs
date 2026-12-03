@@ -108,7 +108,7 @@ impl EditDoc {
             } else {
                 None
             };
-            let mut after = d.blocks[d.caret.block].key;
+            let mut after = d.insert_point();
             for block in blocks {
                 let key = block.key;
                 d.run(EditOp::InsertBlock {
@@ -146,9 +146,12 @@ impl EditDoc {
 
     // Why: text from another app: one line stays in the block; more become
     // blocks, each line's markdown start (`# `, `- `, `1. `, `---`) its kind.
+    // A code block holds line breaks, so there every line stays in it.
     pub fn paste_plain(&mut self, text: &str) {
         let text = text.replace("\r\n", "\n");
-        if !text.contains('\n') {
+        let in_code = !self.spans_cells()
+            && matches!(self.kind_at(self.ordered().0.block), BlockKind::Code { .. });
+        if !text.contains('\n') || in_code {
             self.seal();
             self.step(None, |d| {
                 d.cut_selection();

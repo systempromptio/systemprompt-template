@@ -21,7 +21,7 @@ start_run	-	runs.start
 run	-	runs.events,runs.outputs
 schedules	Schedules	runs.schedules
 new_schedule	-	runs.new_schedule
-schedule	-	runs.schedules
+schedule	-	runs.schedule
 documents	Documents	documents.list
 document	-	documents.document
 preferences	Settings	preferences.settings

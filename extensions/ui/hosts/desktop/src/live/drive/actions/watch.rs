@@ -14,6 +14,9 @@ pub const IDLE: Duration = Duration::from_secs(300);
 pub const WATCHED: Duration = Duration::from_secs(20);
 pub const PUSHED: Duration = Duration::from_secs(180);
 pub const FOCUS_GAP: Duration = Duration::from_secs(5);
+// Why: a timer armed at zero would spin through the window's thread; no
+// wait is ever shorter than this.
+pub const LEAST_WAIT: Duration = Duration::from_secs(1);
 
 /// The watch's cadence and the reads it has under way.
 #[derive(Debug, Clone, Copy, Default)]
@@ -56,11 +59,16 @@ impl DriveWatch {
                 .is_none_or(|last| now.duration_since(last) >= self.cadence())
     }
 
+    // Why: a read under way settles the cadence when it answers, so the
+    // timer waits a whole cadence rather than asking again at once.
     #[must_use]
     pub fn wait(&self, now: Instant) -> Duration {
-        self.last_read.map_or(Duration::ZERO, |last| {
-            self.cadence().saturating_sub(now.duration_since(last))
-        })
+        let left = match (self.reading, self.last_read) {
+            (true, _) => self.cadence(),
+            (false, None) => Duration::ZERO,
+            (false, Some(last)) => self.cadence().saturating_sub(now.duration_since(last)),
+        };
+        left.max(LEAST_WAIT)
     }
 
     pub const fn began(&mut self) {

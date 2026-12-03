@@ -36,10 +36,14 @@ pub struct Source<'a> {
 }
 
 /// The rows and a version that changes whenever a key moves or changes.
+///
+/// `streaming` is true while any reply or thought still streams, wherever
+/// its row sits: records and held calls are appended after the reply.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct TranscriptRows {
     pub rows: Vec<Row>,
     pub version: u64,
+    pub streaming: bool,
 }
 
 impl TranscriptRows {
@@ -57,6 +61,7 @@ impl TranscriptRows {
         }
         Self {
             version: hasher.finish(),
+            streaming: rows.iter().any(is_streaming),
             rows,
         }
     }
@@ -72,20 +77,22 @@ impl TranscriptRows {
     }
 
     #[must_use]
-    pub fn is_streaming(&self) -> bool {
-        self.rows.iter().rev().take(4).any(|row| {
-            matches!(
-                row.kind,
-                RowKind::Assistant {
-                    streaming: true,
-                    ..
-                } | RowKind::Reasoning {
-                    streaming: true,
-                    ..
-                }
-            )
-        })
+    pub const fn is_streaming(&self) -> bool {
+        self.streaming
     }
+}
+
+const fn is_streaming(row: &Row) -> bool {
+    matches!(
+        row.kind,
+        RowKind::Assistant {
+            streaming: true,
+            ..
+        } | RowKind::Reasoning {
+            streaming: true,
+            ..
+        }
+    )
 }
 
 #[must_use]
@@ -103,6 +110,10 @@ pub fn rows_from(source: Source<'_>) -> Vec<Row> {
     let mut last_day = None;
     for entry in source.messages {
         let message = &entry.message;
+        // Why: a system message draws no row, so it opens no day either.
+        if message.is_system() {
+            continue;
+        }
         let id = message.id().as_str().to_owned();
         let day = message.created_at().div_euclid(DAY_MS);
         if last_day != Some(day) {
@@ -113,9 +124,6 @@ pub fn rows_from(source: Source<'_>) -> Vec<Row> {
                     days_ago: today - day,
                 },
             });
-        }
-        if message.is_system() {
-            continue;
         }
         match message.as_assistant() {
             None => rows.push(user(entry, &id, source.now_ms)),

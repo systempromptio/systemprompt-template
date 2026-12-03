@@ -21,7 +21,6 @@ use crate::transcript::{Binding, IntoMake, Make, RowRef, chord, palette};
 const TAB_EMS: f32 = 10.0;
 
 systemprompt_ui_components::catalogue_keys! {
-    /// A word the document tab strip draws.
     pub(crate) enum TabWords {
         Strip,
         Close,

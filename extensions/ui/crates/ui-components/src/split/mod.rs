@@ -13,17 +13,20 @@
 pub use crate::theme::rune_kit::PaneState;
 
 mod grip;
+mod strings;
 pub use grip::{GripEnd, WidthGrip};
+pub use strings::SplitWords;
 
 use std::rc::Rc;
 
 use crate::layout::hairline;
+use crate::locale::{Catalogue, Locale};
 use crate::pointer;
 use crate::theme::Tokens;
 use crate::theme::rune::{Drag, El, Key, KeyEvent, Phase, col, el, row};
 
 type Access<S> = Rc<dyn for<'a> Fn(&'a mut S) -> &'a mut PaneState>;
-type Pane = Box<dyn FnOnce(&Tokens) -> (El, El)>;
+type Pane = Box<dyn FnOnce(&Tokens, Locale) -> (El, El)>;
 
 crate::opaque_debug!(SplitPane);
 
@@ -33,6 +36,7 @@ pub struct SplitPane {
     main: El,
     sidebar: Option<Pane>,
     inspector: Option<Pane>,
+    locale: Locale,
 }
 
 impl SplitPane {
@@ -42,7 +46,14 @@ impl SplitPane {
             main,
             sidebar: None,
             inspector: None,
+            locale: Locale::default(),
         }
+    }
+
+    #[must_use]
+    pub const fn locale(mut self, locale: Locale) -> Self {
+        self.locale = locale;
+        self
     }
 
     // Why: the pane reads its width and openness from the state the caller
@@ -78,12 +89,12 @@ impl SplitPane {
             .fill(k.c.page);
         let mut split = row().key(self.key).w_full().h_full().fill(k.c.page);
         if let Some(sidebar) = self.sidebar {
-            let (slot, divider) = sidebar(t);
+            let (slot, divider) = sidebar(t, self.locale);
             split = split.child(slot).child(divider);
         }
         split = split.child(main);
         if let Some(inspector) = self.inspector {
-            let (slot, divider) = inspector(t);
+            let (slot, divider) = inspector(t, self.locale);
             split = split.child(divider).child(slot);
         }
         split
@@ -104,10 +115,17 @@ impl Side {
         }
     }
 
-    const fn name(self) -> (&'static str, &'static str) {
+    const fn name(self) -> &'static str {
         match self {
-            Self::Leading => ("sidebar", "Resize sidebar"),
-            Self::Trailing => ("inspector", "Resize inspector"),
+            Self::Leading => "sidebar",
+            Self::Trailing => "inspector",
+        }
+    }
+
+    const fn words(self) -> (SplitWords, SplitWords) {
+        match self {
+            Self::Leading => (SplitWords::Sidebar, SplitWords::ResizeSidebar),
+            Self::Trailing => (SplitWords::Inspector, SplitWords::ResizeInspector),
         }
     }
 }
@@ -120,39 +138,35 @@ fn inset(t: &Tokens, frame: El, content: El) -> El {
 }
 
 fn pane<S: 'static>(state: PaneState, access: Access<S>, content: El, side: Side) -> Pane {
-    Box::new(move |t: &Tokens| {
-        let (key, _) = side.name();
-        let mut slot = inset(
-            t,
-            col().key(key).role("region").label(region_label(side)),
-            content,
-        )
-        .w(state.shown_width())
-        .clip_soft(t.layout.space.none)
-        .fill(t.kit.c.layer_02)
-        .token_motion(t.motion.panel);
+    Box::new(move |t: &Tokens, locale: Locale| {
+        let key = side.name();
+        let region = side.words().0.text(locale);
+        let mut slot = inset(t, col().key(key).role("region").label(region), content)
+            .w(state.shown_width())
+            .clip_soft(t.layout.space.none)
+            .fill(t.kit.c.layer_02)
+            .token_motion(t.motion.panel);
         if !state.is_open() {
             slot = slot.a11y_hidden();
         }
-        (slot, divider(t, &state, access, side))
+        (slot, divider(t, &state, access, (side, locale)))
     })
-}
-
-const fn region_label(side: Side) -> &'static str {
-    match side {
-        Side::Leading => "Sidebar",
-        Side::Trailing => "Inspector",
-    }
 }
 
 // Why: The divider: a strip the width of the space scale's extra-small step
 // that takes the pointer and the keyboard, with the hairline down its middle.
 // Hover and keyboard focus fill the strip with the selection tint, so the
 // handle shows where a drag or the arrows will act.
-fn divider<S: 'static>(t: &Tokens, state: &PaneState, access: Access<S>, side: Side) -> El {
+fn divider<S: 'static>(
+    t: &Tokens,
+    state: &PaneState,
+    access: Access<S>,
+    (side, locale): (Side, Locale),
+) -> El {
     let k = &t.kit;
     let s = &t.layout.space;
-    let (key, label) = side.name();
+    let key = side.name();
+    let label = side.words().1.text(locale);
     let fine = s.xs;
     let coarse = s.xl;
     let (drag, keys, set) = (Rc::clone(&access), Rc::clone(&access), access);

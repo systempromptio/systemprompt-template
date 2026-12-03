@@ -99,7 +99,8 @@ fn strip<S: SheetHost>(t: &Tokens, s: &SheetState, axis: usize) -> El {
         } else {
             i >= range.top && i <= range.bottom
         };
-        memo(format!("sh{axis}-{i}"), (s.rev, lit), || {
+        let key = (s.rev, lit, s.locale, s.size);
+        memo(format!("sh{axis}-{i}"), key, || {
             head::<S>(t, s, axis, i).unwrap_or_else(el)
         })
     });

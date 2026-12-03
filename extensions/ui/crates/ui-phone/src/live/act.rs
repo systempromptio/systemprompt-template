@@ -3,12 +3,13 @@
 use std::sync::Arc;
 
 use systemprompt_harness::client::preferences::ThemeChoice;
-use systemprompt_identifiers::{AgentName, ContextId, DocumentId, NotificationId};
+use systemprompt_identifiers::{AgentName, DocumentId, NotificationId};
 use systemprompt_mobile::{KeyTrust, MobileError, MobilePlatform, SignInPath};
 use systemprompt_models::documents::client::CommentRequest;
 use systemprompt_models::notifications::PushProvider;
 use systemprompt_models::sessions::ApprovalDecision;
 
+use super::detail::{follow_conversation, leave_conversation, open_run};
 use super::{Inner, Sink, Surfaces, Update, locked, open};
 use crate::bind::error_words;
 use crate::model::ThemeWord;
@@ -137,11 +138,13 @@ async fn run(inner: &Arc<Inner>, intent: Intent) -> Result<(), MobileError> {
         Intent::SteerRun(text) => surface(inner, |s| s.run.as_ref())?.steer(text).await,
         Intent::MoreRuns => surface(inner, |s| s.run_list.as_ref())?.next_page().await,
         Intent::StartChat(agent) => {
+            leave_conversation(inner);
             let agent = id(AgentName::try_new(agent))?;
             let conversation = surface(inner, |s| s.chat.as_ref())?.start(agent)?;
             follow_conversation(inner, conversation).await
         },
         Intent::OpenChat(context) => {
+            leave_conversation(inner);
             let chat = surface(inner, |s| s.chat.as_ref())?;
             let conversation = chat.open(context).await?;
             follow_conversation(inner, conversation).await
@@ -256,38 +259,7 @@ async fn refresh(inner: &Arc<Inner>, screen: &Screen) -> Result<(), MobileError>
     }
 }
 
-async fn open_run(inner: &Arc<Inner>, context: ContextId) -> Result<(), MobileError> {
-    let run = surface(inner, |s| s.runs.as_ref())?.open(context).await?;
-    let watch = run.watch(Sink::of(inner)).await?;
-    let mut surfaces = inner.surfaces();
-    surfaces.run = Some(run);
-    let old = surfaces.detail_watches.run.replace(watch);
-    drop(surfaces);
-    if let Some(old) = old {
-        old.cancel();
-    }
-    Ok(())
-}
-
-async fn follow_conversation(
-    inner: &Arc<Inner>,
-    conversation: Arc<systemprompt_mobile::ChatConversation>,
-) -> Result<(), MobileError> {
-    let watch = conversation.watch(Sink::of(inner)).await?;
-    let mut surfaces = inner.surfaces();
-    surfaces.conversation = Some(conversation);
-    let old = surfaces.detail_watches.conversation.replace(watch);
-    drop(surfaces);
-    if let Some(old) = old {
-        old.cancel();
-    }
-    Ok(())
-}
-
 async fn sign_out(inner: &Arc<Inner>) -> Result<(), MobileError> {
     surface(inner, |s| s.session.as_ref())?.sign_out().await?;
-    *inner.surfaces() = Surfaces::default();
-    locked(&inner.watches).clear();
-    inner.push(Update::SignedOut);
-    open::start(Arc::clone(inner)).await
+    open::restart(Arc::clone(inner)).await
 }

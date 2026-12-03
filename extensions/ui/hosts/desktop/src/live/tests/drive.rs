@@ -19,6 +19,8 @@ use super::super::destinations::drive::{
     self, DriveEffect, DriveEvent, DriveProblem, ID, PreviewRead,
 };
 use super::super::destinations::drive_threads::ThreadTarget;
+use super::super::drive::actions::LEAST_WAIT;
+use super::super::drive::ui::{DriveUiEffect, DriveUiEvent};
 use super::super::{Effect, Event, LiveApp, intents};
 use super::signed_in;
 
@@ -396,4 +398,19 @@ fn an_open_drive_follows_the_admission() {
             .iter()
             .any(|e| matches!(e, Effect::Drive(DriveEffect::Folders)))
     );
+}
+
+#[test]
+fn the_drive_watch_waits_while_a_read_is_under_way() {
+    let (mut app, _) = opened();
+    assert!(app.drive.actions.watch.reading);
+    for _ in 0..3 {
+        let round = app.drive.ui.watch_round;
+        app.on(Event::DriveUi(DriveUiEvent::WatchDue(round)));
+        let armed = app.take_effects().into_iter().find_map(|e| match e {
+            Effect::DriveUi(DriveUiEffect::Watch { after, .. }) => Some(after),
+            _ => None,
+        });
+        assert!(armed.is_some_and(|after| after >= LEAST_WAIT));
+    }
 }

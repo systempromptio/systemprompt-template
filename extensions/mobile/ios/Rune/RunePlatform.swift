@@ -59,7 +59,7 @@ final class RunePlatform: NSObject, ASWebAuthenticationPresentationContextProvid
             PushRegistration.openSettings()
         }
         if asked & PhoneRequest.pairingScan != 0, let controller {
-            PairingScanner.present(from: controller) { [weak self] code in self?.scanned(code) }
+            PairingScanner.present(from: controller) { [weak self] scan in self?.scanned(scan) }
         }
         if asked & PhoneRequest.startDictation != 0 {
             dictation.start()
@@ -106,12 +106,12 @@ final class RunePlatform: NSObject, ASWebAuthenticationPresentationContextProvid
         controller?.view.window ?? ASPresentationAnchor()
     }
 
-    /// A scanned code, or nil when the camera was refused or there is none.
-    private func scanned(_ code: String?) {
-        if let code {
-            code.withCString { sp_ui_phone_pairing_scanned($0) }
-        } else {
-            sp_ui_phone_pairing_scanned(nil)
+    /// How the scan ended: a code, the scanner closed, or the camera refused.
+    private func scanned(_ scan: PairingScan) {
+        switch scan {
+        case .code(let code): code.withCString { sp_ui_phone_pairing_scanned($0) }
+        case .closed: sp_ui_phone_pairing_closed(false)
+        case .refused: sp_ui_phone_pairing_closed(true)
         }
         controller?.wake()
     }

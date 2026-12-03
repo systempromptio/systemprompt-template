@@ -9,7 +9,6 @@ mod fr;
 mod nl;
 
 systemprompt_ui_components::catalogue_keys! {
-    /// A word or sentence the open document's workspace draws.
     pub(crate) enum WorkspaceWords {
         Workspace,
         Bar,
@@ -42,8 +41,6 @@ systemprompt_ui_components::catalogue_keys! {
         PdfNext,
         PdfPage,
         PdfPageLoading,
-        ReadOnlyFormat,
-        Slide,
         Unknown,
         Unviewable,
         Empty,

@@ -1,40 +1,6 @@
 //! Ports of dynwork `test/views/drive/pdf.test.ts` (the arithmetic cases).
 
-use super::zoom::{
-    ZOOM_LEVELS, Zoom, clamp_page, fit_width, pages_near, raster_size, scale_of, zoom_in, zoom_out,
-};
-
-#[test]
-fn the_buttons_step_through_the_levels_and_stop_at_both_ends() {
-    assert_eq!(zoom_in(1.0), 1.25);
-    assert_eq!(zoom_out(1.0), 0.75);
-    assert_eq!(zoom_in(3.0), 3.0);
-    assert_eq!(zoom_out(0.5), 0.5);
-    let mut seen = vec![0.5];
-    for _ in ZOOM_LEVELS {
-        seen.push(zoom_in(seen[seen.len() - 1]));
-    }
-    assert_eq!(seen, vec![0.5, 0.75, 1.0, 1.25, 1.5, 2.0, 3.0, 3.0]);
-}
-
-#[test]
-fn from_a_fitted_scale_a_step_goes_to_the_next_level() {
-    assert_eq!(zoom_in(1.2499), 1.5);
-    assert_eq!(zoom_in(1.1), 1.25);
-    assert_eq!(zoom_out(1.2501), 1.0);
-    assert_eq!(zoom_out(1.3), 1.25);
-}
-
-#[test]
-fn fit_width_fills_the_room_within_the_range() {
-    assert_eq!(fit_width(600.0, 900.0), 1.5);
-    assert!((fit_width(595.0, 400.0) - 0.672).abs() < 0.001);
-    assert_eq!(fit_width(100.0, 1000.0), 3.0);
-    assert_eq!(fit_width(2000.0, 100.0), 0.5);
-    assert_eq!(fit_width(600.0, 0.0), 1.0);
-    assert_eq!(scale_of(Zoom::Fit, 600.0, 900.0), 1.5);
-    assert_eq!(scale_of(Zoom::Scale(2.0), 600.0, 900.0), 2.0);
-}
+use super::zoom::{pages_near, raster_size};
 
 #[test]
 fn those_in_view_and_one_on_each_side() {
@@ -52,17 +18,17 @@ fn before_anything_is_in_view_the_first_page_none_when_empty() {
 }
 
 #[test]
-fn a_page_to_go_to_stays_within_the_document() {
-    let pages: Vec<u32> = [(0.0, 5), (3.0, 5), (9.0, 5), (2.6, 5), (1.0, 0)]
-        .iter()
-        .map(|(p, c)| clamp_page(*p, *c))
-        .collect();
-    assert_eq!(pages, vec![1, 3, 5, 3, 1]);
-}
-
-#[test]
 fn a_page_is_rasterised_at_the_device_pixel_ratio() {
     assert_eq!(raster_size(200.0, 100.0, 1.5, 1.0), (300, 150));
     assert_eq!(raster_size(200.0, 100.0, 1.5, 2.0), (600, 300));
     assert_eq!(raster_size(200.0, 100.0, 1.0, 0.5), (200, 100));
+}
+
+#[test]
+fn a_page_past_the_pixel_budget_shrinks_and_keeps_its_shape() {
+    assert_eq!(raster_size(1000.0, 1000.0, 10.0, 1.0), (5793, 5793));
+    let (width, height) = raster_size(2384.0, 3370.0, 3.0, 2.0);
+    assert!(u64::from(width) * u64::from(height) <= 33_600_000);
+    let shape = f64::from(height) / f64::from(width);
+    assert!((shape - 3370.0 / 2384.0).abs() < 0.001);
 }

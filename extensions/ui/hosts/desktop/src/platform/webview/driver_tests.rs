@@ -114,6 +114,18 @@ fn only_the_current_document_reports_and_a_closed_pane_refuses() {
         host.driver().calls.last(),
         Some(&DriverCall::Close { pane: 1 })
     );
+    assert_eq!(host.held(), 0, "a disposed pane leaves nothing behind");
+    assert_eq!(host.request(2, &load("<p>c</p>")), Ok(()));
+    assert_eq!(host.held(), 1);
+}
+
+#[test]
+fn the_policy_follows_a_leading_doctype_so_the_page_stays_in_standards_mode() {
+    let page = document_html("\n<!DOCTYPE html><p>a</p>", Scripts::Blocked);
+    assert!(page.starts_with("\n<!DOCTYPE html><meta http-equiv="));
+    assert!(page.ends_with("><p>a</p>"));
+    let bare = document_html("<p>a</p>", Scripts::Blocked);
+    assert!(bare.starts_with("<meta http-equiv="));
 }
 
 #[test]

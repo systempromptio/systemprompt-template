@@ -62,5 +62,6 @@ pub(super) const fn text(key: ComposerWords) -> &'static str {
         ComposerWords::EffortMax => "Maximum",
         ComposerWords::PaletteEffort => "Choisir l’effort",
         ComposerWords::PaletteEffortLevel => "Utiliser un niveau d’effort",
+        ComposerWords::PastedFile => "Fichier collé",
     }
 }

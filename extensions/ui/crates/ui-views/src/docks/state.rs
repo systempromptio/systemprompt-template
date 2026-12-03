@@ -15,8 +15,7 @@ use super::request_review::{PendingReview, ReviewPhase};
 use super::slot::SlotFocus;
 use super::strings::DockWords as W;
 use crate::transcript::{
-    ApprovalDecision, ApprovalFacts, ApprovalOutcome, ApprovalPhase, ApprovalRecord,
-    PendingApproval,
+    ApprovalFacts, ApprovalOutcome, ApprovalPhase, ApprovalRecord, PendingApproval,
 };
 use systemprompt_ui_components::locale::{Catalogue, Locale};
 
@@ -212,15 +211,19 @@ impl DockState {
 
     // Why: the server took the answer this window sent; the request leaves
     // and an approval comes back as the record of what was decided, for the
-    // transcript's list in the same change.
+    // transcript's list in the same change. An approval that is not sending
+    // an answer has nothing to confirm: it stays, rather than being recorded
+    // with a decision nobody sent.
     pub fn confirm(&mut self, id: &str) -> Option<ApprovalRecord> {
-        let decided = self.approval(id).map(|a| a.phase.sending());
+        let decided = match self.approval(id) {
+            Some(a) => Some(a.phase.sending()?),
+            None => None,
+        };
         let gone = self.remove(id)?;
         self.feels.push(DockFeel::Success);
-        let DockRequest::Approval(approval) = gone else {
+        let (DockRequest::Approval(approval), Some(decision)) = (gone, decided) else {
             return None;
         };
-        let decision = decided.flatten().unwrap_or(ApprovalDecision::Allowed);
         Some(approval.settle(ApprovalOutcome::Decided(decision)))
     }
 

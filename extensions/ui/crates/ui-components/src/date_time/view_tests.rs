@@ -59,6 +59,21 @@ fn digits_typed_fill_a_segment() {
 }
 
 #[test]
+fn a_half_typed_segment_is_taken_when_focus_moves_on() {
+    let mut rt = runtime(state("2026-01-31 10:00", "UTC"), view);
+    click(&mut rt, "when-hour");
+    key(&mut rt, Key::Text("7".into()));
+    key(&mut rt, Key::Tab);
+    assert_eq!(rt.state.input.wall, parse("2026-01-31 07:00").unwrap());
+    assert_eq!(rt.state.input.typed, None);
+    click(&mut rt, "when-minute");
+    key(&mut rt, Key::Text("3".into()));
+    click(&mut rt, "when-hour");
+    key(&mut rt, Key::Up);
+    assert_eq!(rt.state.input.wall, parse("2026-01-31 08:03").unwrap());
+}
+
+#[test]
 fn the_value_is_said_in_the_locale() {
     let said = super::view::said(Locale::Es, parse("2026-12-02 09:05").unwrap(), "UTC");
     assert!(

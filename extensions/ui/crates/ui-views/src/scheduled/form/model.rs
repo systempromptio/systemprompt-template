@@ -8,7 +8,8 @@ use systemprompt_ui_components::locale::Locale;
 use systemprompt_ui_components::theme::rune::TextEdit;
 use systemprompt_ui_components::zone_picker::ZoneState;
 
-use super::schedule::{IntervalUnit, RoutineTrigger};
+use super::convert::wall_in;
+use super::schedule::{IntervalUnit, RoutineTrigger, zone_names};
 use crate::scheduled::credentials::{CredentialHealth, CredentialKind};
 
 /// Whether the form makes a routine or edits one.
@@ -151,11 +152,12 @@ pub struct RoutineForm {
     pub days: [bool; 7],
     pub unit: IntervalUnit,
     pub zone: String,
+    pub zones: Vec<&'static str>,
     pub zone_picker: ZoneState,
     pub once: DateTimeState,
     pub choices: FormChoices,
-    pub agent: Option<usize>,
-    pub model: Option<usize>,
+    pub agent: Option<String>,
+    pub model: Option<String>,
     pub picker: Option<FormPicker>,
     pub location: FormLocation,
     pub inputs: Vec<IoRow>,
@@ -166,7 +168,7 @@ pub struct RoutineForm {
     pub fault: Option<String>,
     pub discard_open: bool,
     pub now: DateTime<Utc>,
-    pub opened: String,
+    pub opened: RoutineDraft,
 }
 
 // Why: minutes a new routine starts at past nine, none on the hour nor a
@@ -179,10 +181,9 @@ impl RoutineForm {
     #[must_use]
     pub fn create(choices: FormChoices, zone: &str, now: DateTime<Utc>, spread: usize) -> Self {
         let minute = SPREAD[spread % SPREAD.len()];
-        let wall = now.naive_utc();
-        let mut form = Self::blank(choices, zone, now, wall);
+        let mut form = Self::blank(choices, zone, now, wall_in(zone, now));
         form.time = TextEdit::new(format!("09:{minute:02}"));
-        form.opened = form.fingerprint();
+        form.opened = form.draft();
         form
     }
 
@@ -194,10 +195,10 @@ impl RoutineForm {
         zone: &str,
         now: DateTime<Utc>,
     ) -> Self {
-        let mut form = Self::blank(choices, zone, now, now.naive_utc());
+        let mut form = Self::blank(choices, zone, now, wall_in(zone, now));
         form.mode = FormMode::Edit;
         form.read(draft);
-        form.opened = form.fingerprint();
+        form.opened = form.draft();
         form
     }
 
@@ -216,6 +217,7 @@ impl RoutineForm {
             days: [false, true, false, false, false, false, false],
             unit: IntervalUnit::Minutes,
             zone: zone.to_owned(),
+            zones: zone_names(),
             zone_picker: ZoneState::default(),
             once: DateTimeState::new(wall, zone),
             choices,
@@ -231,7 +233,7 @@ impl RoutineForm {
             fault: None,
             discard_open: false,
             now,
-            opened: String::new(),
+            opened: RoutineDraft::default(),
         }
     }
 
@@ -239,10 +241,6 @@ impl RoutineForm {
     // then asks first.
     #[must_use]
     pub fn dirty(&self) -> bool {
-        self.fingerprint() != self.opened
-    }
-
-    pub(crate) fn fingerprint(&self) -> String {
-        format!("{:?}", self.draft())
+        self.draft() != self.opened
     }
 }

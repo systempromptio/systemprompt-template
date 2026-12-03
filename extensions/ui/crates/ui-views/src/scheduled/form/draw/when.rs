@@ -14,7 +14,7 @@ use super::{problem_line, problem_text, say, section};
 use crate::scheduled::form::intent::{RoutineFormHost, RoutineFormIntent as I, dispatch};
 use crate::scheduled::form::model::RoutineForm;
 use crate::scheduled::form::schedule::{IntervalUnit, RoutineTrigger};
-use crate::scheduled::form::validate::{RoutineFormField, shown};
+use crate::scheduled::form::validate::{Found, RoutineFormField, pick};
 use crate::scheduled::form::words::{RoutineFormWords as W, one};
 
 pub(super) const fn trigger_word(trigger: RoutineTrigger) -> W {
@@ -176,13 +176,18 @@ fn equivalent(t: &Tokens, form: &RoutineForm, size: SizeClass, l: Locale) -> Opt
     )
 }
 
-pub(super) fn when<S: RoutineFormHost>(t: &Tokens, form: &RoutineForm, size: SizeClass) -> El {
+pub(super) fn when<S: RoutineFormHost>(
+    t: &Tokens,
+    form: &RoutineForm,
+    size: SizeClass,
+    found: &Found,
+) -> El {
     let l = form.locale;
     let mut part = section(t, "when", say(l, W::When), size)
         .child(triggers::<S>(t, form, size))
         .children(detail::<S>(t, form, size));
     for field in [RoutineFormField::Schedule, RoutineFormField::Once] {
-        if let Some(problem) = shown(form, field) {
+        if let Some(problem) = pick(found, field) {
             part = part.child(problem_line(
                 t,
                 &format!("routine-{field:?}").to_lowercase(),

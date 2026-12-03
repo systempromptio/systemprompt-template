@@ -132,7 +132,7 @@ impl PdfPages {
         }
     }
 
-    pub fn go_to(&mut self, page: u32) -> Vec<PdfJob> {
+    pub(super) fn go_to(&mut self, page: u32) -> Vec<PdfJob> {
         let last = self.count.unwrap_or(1).max(1);
         self.page = page.clamp(1, last);
         self.jobs()
@@ -170,7 +170,7 @@ impl PdfPages {
             Ok((count, raster)) => {
                 let first = self.count.is_none();
                 self.count = Some(count);
-                self.keep(done.key, &raster);
+                self.keep(done.key, raster);
                 if first { self.jobs() } else { Vec::new() }
             },
             Err(fault) => {
@@ -208,9 +208,9 @@ impl PdfPages {
         )
     }
 
-    fn keep(&mut self, key: PdfPageKey, raster: &PageRaster) {
+    fn keep(&mut self, key: PdfPageKey, raster: PageRaster) {
         let image = Pixels::new();
-        image.set(raster.width, raster.height, raster.rgba.clone());
+        image.set(raster.width, raster.height, raster.rgba);
         self.kept.retain(|(k, _)| *k != key);
         if self.kept.len() == KEPT {
             self.kept.remove(0);

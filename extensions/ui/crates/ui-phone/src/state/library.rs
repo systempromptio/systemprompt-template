@@ -200,24 +200,22 @@ impl PhoneState {
         self.client.is_none()
     }
 
+    // Why: a list the client could not read: the rows already shown are
+    // put back, saying why; with none the list itself says it.
+    pub fn library_list_failed(&mut self, why: String) {
+        if self.library.documents.is_empty() && self.library.folders.is_empty() {
+            self.library.load = Load::Failed(why);
+            return;
+        }
+        self.library.load = Load::Ready;
+        self.announcements.push(why.clone());
+        self.notice = Some(why);
+    }
+
     // Why: the client's answer to a `LibraryIntent::List`: a first page
     // replaces the list, a later page (a cursor was sent) extends it, and
     // every new document asks for its picture.
-    pub fn library_listed(&mut self, listing: Result<DriveListing, String>, extends: bool) {
-        let listing = match listing {
-            Ok(listing) => listing,
-            // Why: a failed read puts back the rows already shown, saying why.
-            Err(why) if !self.library.documents.is_empty() || !self.library.folders.is_empty() => {
-                self.library.load = Load::Ready;
-                self.announcements.push(why.clone());
-                self.notice = Some(why);
-                return;
-            },
-            Err(why) => {
-                self.library.load = Load::Failed(why);
-                return;
-            },
-        };
+    pub fn library_listed(&mut self, listing: DriveListing, extends: bool) {
         let lib = &mut self.library;
         if !extends {
             lib.folders.clear();
@@ -265,15 +263,14 @@ impl PhoneState {
         }
     }
 
-    pub fn library_comments(&mut self, comments: Result<DriveComments, String>) {
+    pub fn library_comments(&mut self, comments: DriveComments) {
         let reader = &mut self.library.reader;
-        match comments {
-            Ok(comments) => {
-                reader.comments = comments;
-                reader.comments_load = Load::Ready;
-            },
-            Err(why) => reader.comments_load = Load::Failed(why),
-        }
+        reader.comments = comments;
+        reader.comments_load = Load::Ready;
+    }
+
+    pub fn library_comments_failed(&mut self, why: String) {
+        self.library.reader.comments_load = Load::Failed(why);
     }
 
     // Why: a reply taken clears the box; one refused keeps the draft.
@@ -289,11 +286,15 @@ impl PhoneState {
         }
     }
 
-    pub fn library_access(&mut self, access: Result<DriveAccess, String>) {
+    pub fn library_access(&mut self, access: DriveAccess) {
         let reader = &mut self.library.reader;
-        reader.share_load = access
-            .as_ref()
-            .map_or_else(|why| Load::Failed(why.clone()), |_| Load::Ready);
-        reader.access = access.ok();
+        reader.share_load = Load::Ready;
+        reader.access = Some(access);
+    }
+
+    pub fn library_access_failed(&mut self, why: String) {
+        let reader = &mut self.library.reader;
+        reader.share_load = Load::Failed(why);
+        reader.access = None;
     }
 }

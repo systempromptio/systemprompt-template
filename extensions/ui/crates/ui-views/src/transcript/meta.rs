@@ -97,7 +97,7 @@ pub(crate) fn compacted(t: &Tokens, l: Locale, size: SizeClass) -> El {
 // for, keyed on the row so the transcript's own open set holds it.
 pub(crate) fn error<S: 'static>(
     t: &Tokens,
-    (l, key, open): (Locale, &str, bool),
+    (l, key, open, retry): (Locale, &str, bool, bool),
     (message, error): (&str, &MessageError),
     size: SizeClass,
     send: Dispatch<S>,
@@ -134,8 +134,9 @@ pub(crate) fn error<S: 'static>(
         );
     }
     // Why: the retry is the view's own button, so it meets the hit target on
-    // a phone; the banner's built-in action is a small control.
-    if read.retryable {
+    // a phone; the banner's built-in action is a small control. It is drawn
+    // only where the host resends on Retry.
+    if read.retryable && retry {
         let target = RowRef(message.to_owned());
         foot = foot.child(
             row()

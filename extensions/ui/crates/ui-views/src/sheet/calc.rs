@@ -113,13 +113,11 @@ impl Calc {
                 let _ = model.new_sheet();
             }
             if let Some(name) = &page.name {
-                // Why: discard-ok: a name the engine refuses keeps its default; references to
-                // it by that name miss, as on the web.
+                // Why: discard-ok: a refused name keeps the engine's default, as on the web
                 model.rename_sheet_by_index(sheet(i), name).ok();
             }
             for ((row, col), input) in inputs(page) {
-                // Why: discard-ok: an input the engine cannot take stays as typed and the cell
-                // shows it raw.
+                // Why: discard-ok: an input the engine refuses shows raw, as typed
                 model.set_user_input(sheet(i), at(row), at(col), input).ok();
             }
         }

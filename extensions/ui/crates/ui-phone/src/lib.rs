@@ -4,8 +4,8 @@
 //!
 //! A host mounts [`entry::spec`] with a [`PhoneState`] it builds for its
 //! viewport ([`PhoneState::new`] for a live phone, [`PhoneState::offline`]
-//! for pictures and tests) and forwards resizes with
-//! [`PhoneState::set_viewport`]. What needs the device (secure storage,
+//! for pictures and tests); its root view reports a resize itself
+//! ([`PhoneState::set_viewport`]). What needs the device (secure storage,
 //! the push token, a pairing scan, opening an address, haptics) goes through
 //! the [`DevicePlatform`] it implements.
 //!

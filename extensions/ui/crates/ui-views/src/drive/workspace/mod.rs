@@ -23,8 +23,8 @@ mod words;
 
 pub use bindings::{doc_mode_bindings, workspace_bindings};
 pub use model::{
-    CommentFilter, DocBody, DocHeading, DocPanes, DocPresence, DocThread, DocThreads, SheetGrid,
-    SlideText, ThreadAnchor, WorkspaceDocument,
+    CommentFilter, DocBody, DocHeading, DocPanes, DocPresence, DocThread, DocThreads, ThreadAnchor,
+    WorkspaceDocument,
 };
 
 use systemprompt_ui_components::anchored_popover::{Access, AnchoredState};

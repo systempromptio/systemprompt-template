@@ -12,6 +12,7 @@
 
 mod act;
 mod browse;
+mod detail;
 mod device;
 mod knowledge;
 mod library;
@@ -296,8 +297,7 @@ where
     let weak = Arc::downgrade(inner);
     match systemprompt_mobile::runtime::runtime() {
         Ok(runtime) => {
-            // Why: discard-ok: the task reports its own failure through
-            // `Inner::push`; dropping the handle only detaches it.
+            // Why: discard-ok: the task reports its own failure.
             drop(runtime.spawn(async move {
                 if let Err(error) = work.await
                     && let Some(inner) = weak.upgrade()

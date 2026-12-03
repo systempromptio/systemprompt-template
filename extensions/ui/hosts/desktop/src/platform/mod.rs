@@ -32,13 +32,13 @@
 //!    clear of `Cx::chrome_insets`, and the native frame stays. `menus` are the
 //!    app's commands for the macOS menu bar; other systems reach them from the
 //!    window's own chords and palette.
-//! 4. `tray(identity, handle: AppHandle<S>, new_session: fn(&mut S, &mut Tx))
-//!    -> Option<TrayGuard>`: on the main thread, after [`window`] and before
+//! 4. `tray(app: App<S>, identity, new_session: fn(&mut S, &mut Tx)) ->
+//!    (App<S>, TrayGuard)`: on the main thread, after [`window`] and before
 //!    [`run`]; keep the returned guard alive until [`run`] returns. The tray
 //!    (Windows, Linux) or menu-bar item (macOS) with Show, New session and
-//!    Quit. `None` when the system has no tray; the reason is logged.
-//!    `show_tray(TrayStatus)` from the window's view keeps its tooltip and
-//!    status line current.
+//!    Quit, made once the window is ready; a system with no tray logs why and
+//!    the app runs without one. `show_tray(TrayStatus)` from the window's view
+//!    keeps its tooltip and status line current.
 //! 5. `run(app: App<S>, session: Session) -> Result<(), WindowError>`: in place
 //!    of `App::run`. A Wayland display that fails at start is retried once over
 //!    X11 in a fresh process.
@@ -148,7 +148,6 @@ pub fn before_window(identity: &'static Identity, own_root: Option<&Path>) -> Wi
     cursor::report();
     rune::set_app_id(identity.app_id());
     icon::install();
-    let entry = os::before_window(identity);
     // Why: only a launch argument on the build's own scheme is a link, so a
     // second launch hands its link to the first and a flag's URL value is
     // never taken for one.
@@ -159,6 +158,9 @@ pub fn before_window(identity: &'static Identity, own_root: Option<&Path>) -> Wi
         tracing::info!("another process of the app took this launch");
         return WindowStart::AlreadyRunning;
     }
+    // Why: after the claim, so a launch that hands its link to the running
+    // app exits at once instead of waiting on the desktop entry's writes.
+    let entry = os::before_window(identity);
     WindowStart::Primary(Session {
         threads: entry.into_iter().collect(),
         _log: log,
@@ -176,16 +178,10 @@ pub fn log_folder(identity: &'static Identity, own_root: Option<&Path>) -> Optio
 
 // Why: a failure of the event loop itself leaves no way to draw a Rune
 // window (an event loop is made once per process), so Windows, where a
-// windowed program has no console, shows the system's message box.
-#[cfg(target_os = "windows")]
+// windowed program has no console, shows the system's message box; other
+// systems leave it to standard error and the log.
 pub fn native_failure(title: &str, text: &str) {
-    // Why: discard-ok: the box has one button; its answer says nothing.
-    let _closed = rfd::MessageDialog::new()
-        .set_level(rfd::MessageLevel::Error)
-        .set_title(title)
-        .set_description(text)
-        .set_buttons(rfd::MessageButtons::Ok)
-        .show();
+    os::native_failure(title, text);
 }
 
 // Why: a headless command shares the window's log and TLS provider but
@@ -208,28 +204,15 @@ pub fn window<S: 'static>(
     let app = render::choose(app)
         .on_focus(focus_changed::<S>)
         .compositor(fx::Effects::default());
-    let app = os::window(app, titlebar);
-    #[cfg(target_os = "macos")]
-    let app = os::menus(app, menus);
-    #[cfg(not(target_os = "macos"))]
-    drop(menus);
+    let app = os::menus(os::window(app, titlebar), menus);
     fonts::check_on_first_frame(app, theme)
 }
 
-// Why: whether a system material lies under the window: Windows reports
-// the backdrop the system accepted; macOS has no window-wide backdrop, and
-// its vibrancy is live whenever the window opened transparent, drawn under
-// the frame's root (`NATIVE_MATERIAL`).
+// Why: whether a system material lies under the window, so the view clears
+// to transparent over it (`NATIVE_MATERIAL` on macOS, drawn under the
+// frame's root).
 pub fn material_live<S: 'static>(cx: &Cx<S>) -> bool {
-    #[cfg(target_os = "macos")]
-    {
-        let _ = cx;
-        os::material_live()
-    }
-    #[cfg(not(target_os = "macos"))]
-    {
-        cx.window_backdrop().is_active()
-    }
+    os::material_live(cx)
 }
 
 pub const NATIVE_MATERIAL: bool = cfg!(target_os = "macos");
@@ -280,6 +263,11 @@ pub fn run<S: 'static>(app: App<S>, session: Session) -> Result<(), WindowError>
         },
         Ok(()) => Ok(()),
     };
+    // Why: the log writer is in `session`; a failure logged after it drops
+    // never reaches the file, and a Finder launch has no standard error.
+    if let Err(error) = &result {
+        tracing::error!(%error, "the window's event loop failed");
+    }
     drop(session);
     result
 }

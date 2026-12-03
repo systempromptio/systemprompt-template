@@ -8,7 +8,6 @@ mod fr;
 mod nl;
 
 systemprompt_ui_components::catalogue_keys! {
-    /// A word or sentence the phone's knowledge pages draw.
     pub(crate) enum PhoneKnowledgeWords {
         Title,
         Spaces,

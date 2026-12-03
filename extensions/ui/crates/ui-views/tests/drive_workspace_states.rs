@@ -7,7 +7,7 @@ use systemprompt_ui_views::components::locale::Locale;
 use systemprompt_ui_views::components::theme::rune::motion_gate::Run;
 use systemprompt_ui_views::components::theme::rune::{Pixels, Runtime};
 use systemprompt_ui_views::drive::workspace::{
-    DocBody, SheetGrid, SlideText, WORKSPACE_KEY, WorkspaceIntent, workspace_bindings,
+    DocBody, WORKSPACE_KEY, WorkspaceIntent, workspace_bindings,
 };
 use systemprompt_ui_views::frame::SizeClass;
 use systemprompt_ui_views::transcript::RowRef;
@@ -31,23 +31,6 @@ fn bodies() -> Vec<(DocBody, &'static str)> {
                 image: None,
             },
             "pdf-bar",
-        ),
-        (
-            DocBody::Sheets(vec![SheetGrid {
-                name: "Prices".to_owned(),
-                rows: vec![
-                    vec!["Item".to_owned(), "Price".to_owned()],
-                    vec!["Desk".to_owned(), "120".to_owned()],
-                ],
-            }]),
-            "sheet-0",
-        ),
-        (
-            DocBody::Slides(vec![SlideText {
-                title: "Plan".to_owned(),
-                body: "Three steps".to_owned(),
-            }]),
-            "slide-0",
         ),
         (DocBody::Unknown, "workspace-download"),
         (

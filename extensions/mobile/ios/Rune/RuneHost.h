@@ -51,8 +51,19 @@ typedef struct SpRect {
 
 void sp_ui_prewarm(bool metal);
 SpHost *sp_ui_spike_create(const SpHostConfig *config);
-SpHost *sp_ui_phone_create(const SpHostConfig *config, const char *data_dir);
+// What the shell reads off the device for the instance, each NUL-terminated
+// UTF-8: UIDevice.systemVersion, UIDevice.name, CFBundleShortVersionString.
+typedef struct SpPhoneFacts {
+    const char *os_version;
+    const char *device_name;
+    const char *app_version;
+} SpPhoneFacts;
+
+SpHost *sp_ui_phone_create(const SpHostConfig *config, const char *data_dir, const SpPhoneFacts *facts);
 void sp_ui_phone_open_url(const char *url);
+// The app went to the background (false) or came back (true); the phone's
+// mobile core pauses and reopens its live streams. A no-op on the spike.
+void sp_ui_phone_presence(SpHost *host, bool foreground);
 
 // What the phone asked of the device since the last call: 1 the push token,
 // 2 a pairing scan, 4 start dictation, 8 stop dictation, 16 the notification
@@ -63,6 +74,9 @@ int8_t sp_ui_phone_theme(void);
 void sp_ui_phone_push_token(const char *hex);
 // A scanned code, or null when the camera was refused or there is none.
 void sp_ui_phone_pairing_scanned(const char *code);
+// The scanner ended with no code: refused when the camera was refused or
+// there is none, otherwise the person closed it.
+void sp_ui_phone_pairing_closed(bool refused);
 // kind: 0 words so far, 1 settled words, 2 nothing heard, 3 not available,
 // 4 no permission.
 void sp_ui_phone_dictation(uint8_t kind, const char *text);
@@ -93,7 +107,6 @@ void sp_ui_set_reduced_motion(SpHost *host, bool reduced);
 void sp_ui_set_safe_area(SpHost *host, float top, float right, float bottom, float left);
 void sp_ui_set_keyboard_inset(SpHost *host, float points);
 void sp_ui_set_keyboard_motion(SpHost *host, double duration, int64_t curve);
-bool sp_ui_keyboard_motion(SpHost *host, double *duration, int64_t *curve);
 uint32_t sp_ui_take_haptics(SpHost *host, uint8_t *out, uint32_t capacity);
 char *sp_ui_take_urls(SpHost *host);
 

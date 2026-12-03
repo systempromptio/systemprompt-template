@@ -178,13 +178,7 @@ pub(crate) fn explained(failure: &StartFailure, own_root: Option<&std::path::Pat
 fn native(product: &str, sentence: &str, log: Option<&PathBuf>) {
     let text = format!("{sentence}\n{}", log_line(log));
     eprintln!("{text}");
-    #[cfg(target_os = "windows")]
     platform::native_failure(product, &text);
-    #[cfg(not(target_os = "windows"))]
-    tracing::debug!(
-        product,
-        "no system message box is used here; standard error and the log carry it"
-    );
 }
 
 #[cfg(test)]

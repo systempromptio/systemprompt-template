@@ -2,11 +2,9 @@
 # 2026-12). Fix one and delete its line; a line no hit uses fails the gate.
 src/brain/proposals.rs
 src/docks/bindings.rs
-src/docks/order.rs
 src/frame/chords.rs
 src/frame/open_sessions.rs
 src/frame/revert.rs
 src/frame/work/fit.rs
 src/pickers/bindings.rs
 src/runs/start.rs
-src/transcript/approval.rs

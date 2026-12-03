@@ -97,7 +97,6 @@ pub(super) fn status_chip(
         .build(t)
 }
 
-/// Who does the phase, how it is checked, its round, time and files.
 pub(super) fn step_facts(step: &PlanStep, l: Locale) -> String {
     let who = match &step.executor {
         PlanExecutor::Agent { model } => W::WillAgent.say(l, &[("model", model.as_str())]),

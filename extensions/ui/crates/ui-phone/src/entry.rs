@@ -5,8 +5,8 @@
 //! A host builds the state for its viewport (`PhoneState::new` with a live
 //! [`crate::Client`], or `PhoneState::offline`) and hands it to Rune with
 //! this spec, for example `LayerHost::from_core_animation_layer(layer,
-//! &spec(), state, viewport, scale, dark, waker)` on iOS. On a resize it
-//! calls `PhoneState::set_viewport` through `Runtime::update`.
+//! &spec(), state, viewport, scale, dark, waker)` on iOS. A resize needs no
+//! call: the root view's layout reports the size (`PhoneState::set_viewport`).
 
 use systemprompt_ui_components::theme::rune::{AppSpec, Key, KeyEvent, Tx, Waker};
 use systemprompt_ui_components::theme::{Embedded, UiTheme, install};

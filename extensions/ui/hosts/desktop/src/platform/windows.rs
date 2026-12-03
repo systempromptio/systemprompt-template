@@ -10,7 +10,7 @@
 use std::path::PathBuf;
 
 use systemprompt_ui_views::components::theme::rune::{
-    self, App, Titlebar, WindowBackdrop, WindowOptions,
+    self, App, Cx, MenuItem, Titlebar, WindowBackdrop, WindowOptions,
 };
 
 use super::Identity;
@@ -41,6 +41,27 @@ pub(super) fn window<S: 'static>(app: App<S>, titlebar: Option<f32>) -> App<S> {
     }
 }
 
+// Why: the material under the window is the backdrop the system accepted.
+pub(super) fn material_live<S: 'static>(cx: &Cx<S>) -> bool {
+    cx.window_backdrop().is_active()
+}
+
+// Why: only macOS has an app menu bar; here the app's commands are reached
+// from the window's own chords and palette.
+pub(super) fn menus<S: 'static>(app: App<S>, _items: Vec<MenuItem<S>>) -> App<S> {
+    app
+}
+
+pub(super) fn native_failure(title: &str, text: &str) {
+    // Why: discard-ok: the box has one button; its answer says nothing.
+    let _closed = rfd::MessageDialog::new()
+        .set_level(rfd::MessageLevel::Error)
+        .set_title(title)
+        .set_description(text)
+        .set_buttons(rfd::MessageButtons::Ok)
+        .show();
+}
+
 // Why: `%LOCALAPPDATA%\systemprompt\<product>\logs`, beside the data root the
 // installer leaves in place on uninstall.
 pub(super) fn log_dir(identity: &Identity) -> Option<PathBuf> {
@@ -58,9 +79,9 @@ pub(super) fn log_dir(identity: &Identity) -> Option<PathBuf> {
 // for a walk, and the CPU renderer asks for none: Rune opens a transparent
 // window on the GPU whatever the renderer setting says.
 fn material<S: 'static>(app: App<S>) -> App<S> {
-    let var = |name| std::env::var(name).ok();
-    let cpu = var("HARNESS_RENDERER").is_some_and(|v| v.trim().eq_ignore_ascii_case("cpu"));
-    let backdrop = match var("HARNESS_MATERIAL").as_deref().map(str::trim) {
+    let cpu = super::render::cpu_pinned();
+    let material = std::env::var("HARNESS_MATERIAL").ok();
+    let backdrop = match material.as_deref().map(str::trim) {
         _ if cpu => return app,
         Some(v) if v.eq_ignore_ascii_case("none") => return app,
         Some(v) if v.eq_ignore_ascii_case("mica") => WindowBackdrop::Mica,

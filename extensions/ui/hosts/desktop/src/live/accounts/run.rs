@@ -1,7 +1,7 @@
 //! The instances' effects carried out on the tokio side: the account store's
 //! probe, browser sign-in, activation and removal, and the ledger's store.
 
-use std::sync::{Arc, OnceLock};
+use std::sync::{Arc, PoisonError};
 
 use systemprompt_harness::client::instances::{FileLedgerStore, InstanceBook, InstanceLedger};
 
@@ -14,16 +14,18 @@ use super::super::services::Services;
 use super::effect::{InstancesEffect, InstancesEvent};
 
 // Why: the ledger's file sits beside the window's state, opened on the
-// first read; one that could not be opened is named on each call.
-static BOOK: OnceLock<Result<InstanceBook, String>> = OnceLock::new();
-
-fn book(s: &Services) -> Result<&'static InstanceBook, LiveError> {
-    BOOK.get_or_init(|| {
-        let store = FileLedgerStore::new(s.paths.state.join("instances.json"));
-        InstanceBook::open(Arc::new(store)).map_err(|e| e.to_string())
-    })
-    .as_ref()
-    .map_err(|cause| LiveError::from(std::io::Error::other(cause.clone())))
+// first read; one that could not be opened is named and tried again on the
+// next call, so Retry can succeed.
+fn book(s: &Services) -> Result<InstanceBook, LiveError> {
+    let mut held = s.held.book.lock().unwrap_or_else(PoisonError::into_inner);
+    if let Some(book) = held.as_ref() {
+        return Ok(book.clone());
+    }
+    let store = FileLedgerStore::new(s.paths.state.join("instances.json"));
+    let book = InstanceBook::open(Arc::new(store))
+        .map_err(|e| LiveError::from(std::io::Error::other(e)))?;
+    *held = Some(book.clone());
+    Ok(book)
 }
 
 fn save(s: &Services, ledger: InstanceLedger) -> Result<(), LiveError> {
@@ -34,7 +36,7 @@ fn save(s: &Services, ledger: InstanceLedger) -> Result<(), LiveError> {
 
 async fn answer(s: &'static Services, effect: InstancesEffect) -> InstancesEvent {
     match effect {
-        InstancesEffect::Load => InstancesEvent::Loaded(book(s).map(InstanceBook::ledger)),
+        InstancesEffect::Load => InstancesEvent::Loaded(book(s).map(|book| book.ledger())),
         InstancesEffect::Save(ledger) => InstancesEvent::Saved(save(s, ledger)),
         InstancesEffect::ProbeAddress(address) => {
             let result = s.accounts.probe(&address).await;

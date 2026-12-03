@@ -13,7 +13,7 @@ use crate::view::library_not_offered;
 pub(super) fn apply(s: &mut PhoneState, update: LibraryUpdate) {
     match update {
         LibraryUpdate::Listed(snapshot) => listed(s, *snapshot),
-        LibraryUpdate::ListFailed(why) => s.library_listed(Err(why), false),
+        LibraryUpdate::ListFailed(why) => s.library_list_failed(why),
         LibraryUpdate::Opened(snapshot) => opened(s, *snapshot),
         LibraryUpdate::OpenFailed(why) => s.library.reader.body = ReaderBody::Failed(why),
         LibraryUpdate::Replied(refused) => s.library_replied(refused),
@@ -30,7 +30,7 @@ fn listed(s: &mut PhoneState, snapshot: DocumentListSnapshot) {
     match &snapshot.phase {
         FeaturePhase::Loading | FeaturePhase::Waiting => return,
         FeaturePhase::Error { fault } => {
-            s.library_listed(Err(fault_words(fault)), false);
+            s.library_list_failed(fault_words(fault));
             return;
         },
         FeaturePhase::Stale { fault, .. } => tell(s, fault_words(fault)),
@@ -45,7 +45,7 @@ fn listed(s: &mut PhoneState, snapshot: DocumentListSnapshot) {
         documents: snapshot.documents,
         next_cursor,
     };
-    s.library_listed(Ok(listing), false);
+    s.library_listed(listing, false);
 }
 
 fn opened(s: &mut PhoneState, snapshot: DocumentSnapshot) {
@@ -58,7 +58,7 @@ fn opened(s: &mut PhoneState, snapshot: DocumentSnapshot) {
     };
     let Some(detail) = snapshot.detail else {
         if let Some(why) = failed {
-            s.library_comments(Err(why.clone()));
+            s.library_comments_failed(why.clone());
             s.library.reader.body = ReaderBody::Failed(why);
         }
         return;
@@ -82,9 +82,9 @@ fn opened(s: &mut PhoneState, snapshot: DocumentSnapshot) {
         (None, None) => ReaderBody::Unreadable,
     };
     s.library_opened(detail, body);
-    s.library_comments(Ok(DriveComments {
+    s.library_comments(DriveComments {
         comments: snapshot.comments,
-    }));
+    });
 }
 
 fn unoffered(s: &mut PhoneState, what: LibraryUnoffered) {
@@ -93,11 +93,11 @@ fn unoffered(s: &mut PhoneState, what: LibraryUnoffered) {
         LibraryUnoffered::Scope => {
             s.library.folders.clear();
             s.library.documents.clear();
-            s.library_listed(Err(words), false);
+            s.library_list_failed(words);
         },
         LibraryUnoffered::Thumbnail(id) => s.library_thumbnail(&id, None),
         LibraryUnoffered::Page(page) => s.library_page(page, None),
-        LibraryUnoffered::Share => s.library_access(Err(words)),
+        LibraryUnoffered::Share => s.library_access_failed(words),
         LibraryUnoffered::CopyLink | LibraryUnoffered::Upload => tell(s, words),
     }
 }

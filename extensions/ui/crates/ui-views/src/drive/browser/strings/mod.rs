@@ -9,7 +9,6 @@ mod fr;
 mod nl;
 
 systemprompt_ui_components::catalogue_keys! {
-    /// A word or sentence the Drive browser draws.
     pub(crate) enum BrowserWords {
         Drive,
         Scopes,

@@ -5,7 +5,7 @@
 //! host saves when it quits.
 
 use std::io;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 const STORE_FILE: &str = "sessions.db";
 const ACCOUNTS_FILE: &str = "accounts.json";
@@ -87,4 +87,18 @@ impl LivePaths {
     pub fn drafts_file(&self) -> PathBuf {
         self.state.join(DRAFTS_FILE)
     }
+}
+
+// Why: a reader never sees a half-written file: it goes to a temporary file
+// beside it, named afresh for each write so two saves at once never share
+// one, and is moved over it.
+pub fn write_whole(path: &Path, bytes: &[u8]) -> io::Result<()> {
+    let temporary = path.with_extension(format!("{}.tmp", uuid::Uuid::new_v4().simple()));
+    std::fs::write(&temporary, bytes)?;
+    if let Err(error) = std::fs::rename(&temporary, path) {
+        // Why: discard-ok: a temporary file that cannot be removed is only litter.
+        let _left = std::fs::remove_file(&temporary);
+        return Err(error);
+    }
+    Ok(())
 }

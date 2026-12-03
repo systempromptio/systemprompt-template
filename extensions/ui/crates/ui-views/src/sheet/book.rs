@@ -98,29 +98,37 @@ impl SheetState {
     }
 
     pub(crate) fn start_rename(&mut self, index: usize) {
-        if !self.can_edit() || index >= self.pages.len() {
+        if !self.can_edit() {
             return;
         }
+        let Some(id) = self.pages.get(index).map(|p| p.id.clone()) else {
+            return;
+        };
         let name = self.sheet_name(index);
         self.rename_field = TextEdit::new(name.clone());
         self.rename_field.set_caret(name.len());
-        self.renaming = Some(index);
+        self.renaming = Some(id);
     }
 
+    // Why: the rename names a sheet, not a place in the tab row, so a sheet
+    // moved or deleted by a collaborator meanwhile is never renamed by
+    // mistake.
     pub(crate) fn finish_rename(&mut self, keep: bool) {
-        let Some(index) = self.renaming.take() else {
+        let Some(id) = self.renaming.take() else {
+            return;
+        };
+        let Some(index) = self.pages.iter().position(|p| p.id == id) else {
             return;
         };
         let name = self.rename_field.text.trim().to_owned();
         if !keep || name.is_empty() || name == self.sheet_name(index) {
             return;
         }
-        let page = &mut self.pages[index];
+        let Some(page) = self.pages.get_mut(index) else {
+            return;
+        };
         page.name = Some(name.clone());
-        self.edits.push(SheetEdit::RenameSheet {
-            sheet: page.id.clone(),
-            name,
-        });
+        self.edits.push(SheetEdit::RenameSheet { sheet: id, name });
         self.resync();
     }
 }

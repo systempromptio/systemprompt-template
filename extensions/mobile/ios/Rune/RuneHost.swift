@@ -140,6 +140,8 @@ final class RuneHost {
 
     func setDark(_ dark: Bool) { sp_ui_set_dark(raw, dark) }
 
+    func setPresence(foreground: Bool) { sp_ui_phone_presence(raw, foreground) }
+
     func setReducedMotion(_ reduced: Bool) { sp_ui_set_reduced_motion(raw, reduced) }
 
     func setSafeArea(_ insets: UIEdgeInsets) {
@@ -155,10 +157,16 @@ final class RuneHost {
         sp_ui_set_keyboard_motion(raw, duration, Int64(curve))
     }
 
+    /// Every haptic code waiting: the host hands out at most a buffer's worth
+    /// per call and keeps the rest, so a full buffer asks again.
     func takeHaptics() -> [UInt8] {
+        var all: [UInt8] = []
         var codes = [UInt8](repeating: 0, count: 32)
-        let count = sp_ui_take_haptics(raw, &codes, UInt32(codes.count))
-        return Array(codes.prefix(Int(count)))
+        while true {
+            let count = Int(sp_ui_take_haptics(raw, &codes, UInt32(codes.count)))
+            all.append(contentsOf: codes.prefix(count))
+            if count < codes.count { return all }
+        }
     }
 
     func takeURLs() -> [String] {

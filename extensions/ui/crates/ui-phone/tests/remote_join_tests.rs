@@ -2,7 +2,8 @@
 // link: a typed code read and paired, the sessions list filled from the
 // desktop's events, a session opened into its groups, a prompt, an answer,
 // an approval and a stop reaching the desktop, the desktop going away and
-// returning, revoked, a changed key, and unpair, all through the phone's poll.
+// returning, revoked, a changed key, unpair, and a scan closed or refused,
+// all through the phone's poll.
 
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
@@ -14,7 +15,10 @@ use systemprompt_mobile::{
 };
 use systemprompt_ui_phone::components::theme::rune::{Key, KeyEvent, Mods, Runtime};
 use systemprompt_ui_phone::live::RemoteJoin;
-use systemprompt_ui_phone::state::remote::{RemoteBlock, RemoteLink, RemotePairStep, RemoteScreen};
+use systemprompt_ui_phone::model::Camera;
+use systemprompt_ui_phone::state::remote::{
+    RemoteBlock, RemoteLink, RemotePairFailure, RemotePairStep, RemoteScreen,
+};
 use systemprompt_ui_phone::view::TOGGLE_KEY;
 use systemprompt_ui_phone::{Effect, PhoneState, Screen};
 use tokio::sync::mpsc::{UnboundedReceiver, UnboundedSender, unbounded_channel};
@@ -434,4 +438,30 @@ fn a_restarted_phone_keeps_its_desktop_without_pairing_again() {
     });
     assert!(rt.state.remote.paired.is_some());
     assert!(desk.paired_as.lock().expect("lock").is_none());
+}
+
+#[test]
+fn a_closed_or_refused_scan_leaves_the_pair_page_its_spinner() {
+    let desk = Desk::new();
+    let (state, _platform) = signed_in(COMPACT);
+    let link: Arc<dyn DesktopLink> = Arc::<Desk>::clone(&desk);
+    let mut state = state.with_remote(RemoteJoin::new(RemoteControl::new(link, false)));
+    state.open_remote();
+    let mut rt = run(state, COMPACT, false);
+    tap(&mut rt, "remote-pair-desktop");
+    tap(&mut rt, "pair-scan");
+    assert_eq!(rt.state.remote.step, RemotePairStep::Reading);
+    rt.state.type_pairing_code();
+    assert_eq!(rt.state.remote.step, RemotePairStep::Enter);
+    tap(&mut rt, "pair-scan");
+    rt.state.pairing_refused();
+    assert_eq!(
+        rt.state.remote.step,
+        RemotePairStep::Failed(RemotePairFailure::CameraDenied)
+    );
+    assert_eq!(
+        rt.state.camera,
+        Camera::Off,
+        "the sign-in's camera is untouched"
+    );
 }

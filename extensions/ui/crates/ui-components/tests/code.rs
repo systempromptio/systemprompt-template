@@ -6,6 +6,7 @@
 // tree.
 use serde_json::Value;
 use systemprompt_ui_components::code::CodeBlock;
+use systemprompt_ui_components::locale::Locale;
 use systemprompt_ui_components::theme::rune::{
     Cx, El, Env, Key, KeyEvent, Runtime, clipboard, col,
 };
@@ -202,4 +203,15 @@ fn scroll_views(v: &Value) -> usize {
         .get("children")
         .and_then(Value::as_array)
         .map_or(0, |c| c.iter().map(scroll_views).sum())
+}
+
+#[test]
+fn the_block_names_itself_in_the_locale() {
+    let block = CodeBlock::new("rust", "fn main() {}").language("rust");
+    assert_eq!(block.label(), "rust code");
+    assert_eq!(block.clone().locale(Locale::Es).label(), "C\u{f3}digo rust");
+    assert_eq!(
+        CodeBlock::new("plain", "x").locale(Locale::Nl).label(),
+        "Code"
+    );
 }

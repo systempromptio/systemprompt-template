@@ -23,7 +23,10 @@ const AGENT: &str = "build";
 const MINUTE: i64 = 60_000;
 const DAY: i64 = 86_400_000;
 
-#[expect(clippy::panic, reason = "a build-time invariant")]
+#[expect(
+    clippy::panic,
+    reason = "a fixture id that does not parse fails the tour at once"
+)]
 fn fixed<T, E: std::fmt::Display>(parse: fn(&str) -> Result<T, E>, prefix: &str, n: u64) -> T {
     parse(&format!("{prefix}_{n:026x}")).unwrap_or_else(|e| panic!("{e}"))
 }
@@ -131,7 +134,10 @@ impl History {
         self
     }
 
-    #[expect(clippy::panic, reason = "a build-time invariant")]
+    #[expect(
+        clippy::panic,
+        reason = "a fixture that replies before any prompt is a bug in it"
+    )]
     pub fn reply(&mut self, answer: Answer) -> &mut Self {
         let parent = self.messages.last().map_or_else(
             || panic!("a reply needs a prompt"),
@@ -170,7 +176,10 @@ impl History {
         self
     }
 
-    #[expect(clippy::panic, reason = "a build-time invariant")]
+    #[expect(
+        clippy::panic,
+        reason = "a fixture id that does not parse fails the tour at once"
+    )]
     pub fn call(&mut self) -> CallId {
         self.calls += 1;
         CallId::try_new(format!("call_{}", self.calls)).unwrap_or_else(|e| panic!("{e}"))

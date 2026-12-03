@@ -26,4 +26,4 @@ pub use state::{DriveActions, DriveFault, DriveVerb};
 pub use upload::{
     DriveUploadItem, DriveUploadJob, DriveUploads, UploadFault, UploadStage, UploadTicket, upload,
 };
-pub use watch::{DriveWatch, FOCUS_GAP, IDLE, PUSHED, WATCHED};
+pub use watch::{DriveWatch, FOCUS_GAP, IDLE, LEAST_WAIT, PUSHED, WATCHED};

@@ -1,7 +1,7 @@
 //! What this person may do with a document.
 //!
-//! Read from the access the listing states for them; a document offers only
-//! the actions it allows.
+//! Read from the access the open document or the listing states for them; a
+//! document offers only the actions it allows.
 
 use std::str::FromStr as _;
 
@@ -76,11 +76,15 @@ fn role(raw: &str) -> Option<AccessLevel> {
 impl DriveAbilities {
     #[must_use]
     pub fn of(item: &DocumentItem) -> Self {
+        item.my_access
+            .as_deref()
+            .map_or_else(Self::default, Self::stated)
+    }
+
+    #[must_use]
+    pub fn stated(raw: &str) -> Self {
         Self {
-            level: item
-                .my_access
-                .as_deref()
-                .and_then(|raw| AccessLevel::from_str(raw).ok().or_else(|| role(raw))),
+            level: AccessLevel::from_str(raw).ok().or_else(|| role(raw)),
         }
     }
 

@@ -15,7 +15,6 @@ use super::{PlanStanding, PlanStep, PlanStepStatus, PlansPanelIntent as I};
 
 type Send<S> = fn(&mut S, I);
 
-/// The presses a phase's status allows while its plan is live.
 fn step_presses(step: &PlanStep, standing: PlanStanding) -> Vec<(&'static str, W, ButtonKind, I)> {
     let id = step.id.clone();
     let live = !matches!(

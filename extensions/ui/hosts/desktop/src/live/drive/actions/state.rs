@@ -118,8 +118,17 @@ impl DriveActions {
         self.thumbnails.push((id, size, thumb));
     }
 
+    // Why: the open document states this person's access itself, so a
+    // document opened from a tab, a link or another folder is not judged by
+    // a listing that does not hold it; the listing answers for the rest.
     #[must_use]
     pub fn abilities(&self, id: &DocumentId) -> DriveAbilities {
+        if let Some(open) = self.open.as_ref().filter(|d| &d.document.id == id) {
+            let stated = DriveAbilities::stated(&open.my_access);
+            if stated.level.is_some() {
+                return stated;
+            }
+        }
         self.items
             .iter()
             .find(|i| &i.id == id)

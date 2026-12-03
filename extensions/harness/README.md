@@ -24,7 +24,7 @@ a second workspace, excluded from this one the way the root excludes its own
 the identity table, that no two builds share an app id, scheme, data root or
 display name, and the default instance per channel. `tests/tour/states.txt`
 is the old desktop tour's state list, kept only as the rows
-`extensions/ui/hosts/desktop/tour/PORTED.tsv` accounts for
+`extensions/ui/hosts/desktop-tour/tour/PORTED.tsv` accounts for
 (`scripts/check-tour-ledger.sh`).
 
 ## Configuration

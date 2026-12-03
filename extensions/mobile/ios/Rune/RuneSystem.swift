@@ -68,11 +68,13 @@ extension RuneViewController {
 
     @objc private func didEnterBackground() {
         inBackground = true
+        host?.setPresence(foreground: false)
         pauseFrames()
     }
 
     @objc private func willEnterForeground() {
         inBackground = false
+        host?.setPresence(foreground: true)
         Task { await PushRegistration.reportPermission() }
         noteInput()
     }

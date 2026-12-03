@@ -14,8 +14,8 @@ use systemprompt_ui_phone::{DevicePlatform, Effect, Intent, MemoryPlatform, Phon
 
 use crate::bridge::{
     self, Answer, REQUEST_DICTATION_START, REQUEST_DICTATION_STOP, REQUEST_PAIRING_SCAN,
-    REQUEST_PUSH_PERMISSION, REQUEST_PUSH_TOKEN, sp_ui_phone_dictation, sp_ui_phone_take_requests,
-    sp_ui_phone_theme,
+    REQUEST_PUSH_PERMISSION, REQUEST_PUSH_TOKEN, sp_ui_phone_dictation, sp_ui_phone_pairing_closed,
+    sp_ui_phone_take_requests, sp_ui_phone_theme,
 };
 use crate::phone::IosDevice;
 
@@ -56,6 +56,14 @@ fn answers_reach_the_phone_state_on_its_next_poll() {
     bridge::answer(Answer::ScanRefused);
     bridge::deliver(&mut state);
     assert_eq!(state.camera, Camera::Denied);
+    state.camera = Camera::Scanning;
+    sp_ui_phone_pairing_closed(false);
+    bridge::deliver(&mut state);
+    assert_eq!(
+        state.camera,
+        Camera::Off,
+        "a closed scanner leaves the code typed"
+    );
 
     state.start_dictation();
     assert!(platform.effects().contains(&Effect::DictationStarted));
@@ -69,6 +77,12 @@ fn answers_reach_the_phone_state_on_its_next_poll() {
     }
     bridge::deliver(&mut state);
     assert_eq!(state.composer.text, "Please tidy the docs");
+    // SAFETY: a NUL-terminated string.
+    unsafe { sp_ui_phone_dictation(9, last.as_ptr()) };
+    assert!(
+        !bridge::deliver(&mut state),
+        "a dictation report of an unknown kind is dropped"
+    );
 
     bridge::answer(Answer::PushPermission(PushPermission::Denied));
     bridge::answer(Answer::ReducedMotion(true));
@@ -90,4 +104,27 @@ fn answers_reach_the_phone_state_on_its_next_poll() {
     state.dark = None;
     bridge::note_theme(&state);
     assert_eq!(sp_ui_phone_theme(), -1);
+}
+
+#[test]
+fn what_the_device_keeps_survives_a_restart_and_a_bad_file_reads_as_nothing() {
+    let dir = std::env::temp_dir().join(format!("sp-ios-kept-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).expect("a scratch directory");
+    let device = IosDevice::in_dir(&dir);
+    assert!(device.write_kept("systemprompt.instance", "https://a.example"));
+    assert!(
+        !dir.join("device.json.partial").exists(),
+        "the write is renamed into place"
+    );
+    let again = IosDevice::in_dir(&dir);
+    assert_eq!(
+        again.read_kept("systemprompt.instance").as_deref(),
+        Some("https://a.example")
+    );
+    std::fs::write(dir.join("device.json"), b"{not json").expect("a broken file");
+    assert_eq!(
+        IosDevice::in_dir(&dir).read_kept("systemprompt.instance"),
+        None
+    );
+    std::fs::remove_dir_all(&dir).expect("the scratch directory is removed");
 }

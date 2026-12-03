@@ -7,8 +7,8 @@
 //! GPU-only effect asks for a device again then. The host names that mode
 //! explicitly so a Rune default change cannot drop the CPU path, and lets the
 //! user pin it: `HARNESS_RENDERER=cpu` (never hand over), `=gpu` (GPU only,
-//! no CPU fallback), `=auto` (CPU first, then the GPU). macOS always has
-//! Metal and ignores it.
+//! no CPU fallback), `=auto` (CPU first, then the GPU), on every system;
+//! on macOS `=cpu` also keeps the window opaque, without the vibrancy.
 //!
 //! The default is `auto` on every platform. On Windows the window once drew
 //! with letters and icons missing after Rune handed it to the GPU (NF-35):
@@ -31,10 +31,22 @@ pub(super) fn mode(value: Option<&str>) -> CpuFirst {
 
 const DEFAULT: CpuFirst = CpuFirst::Auto;
 
-pub(super) fn choose<S: 'static>(app: App<S>) -> App<S> {
+fn chosen() -> CpuFirst {
     // Why: discard-ok: an unset or non-UTF-8 override leaves the default mode.
     let value = std::env::var(VAR).ok();
-    let mode = mode(value.as_deref());
+    mode(value.as_deref())
+}
+
+// Why: a window pinned to the CPU renderer opens opaque, so the systems'
+// materials ask this rather than reading the override themselves; Linux
+// opens no material.
+#[cfg(any(target_os = "macos", target_os = "windows"))]
+pub(super) fn cpu_pinned() -> bool {
+    chosen() == CpuFirst::Only
+}
+
+pub(super) fn choose<S: 'static>(app: App<S>) -> App<S> {
+    let mode = chosen();
     tracing::info!(?mode, "the renderer mode");
     app.cpu_first(mode)
 }

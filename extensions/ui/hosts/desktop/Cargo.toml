@@ -16,7 +16,7 @@ path = "src/lib.rs"
 # workflow all name this binary.
 [[bin]]
 name = "harness"
-path = "src/main.rs"
+path = "src/bin/harness/main.rs"
 
 [features]
 # Why: wry on Linux links webkit2gtk-4.1, which a host without it cannot

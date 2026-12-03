@@ -9,7 +9,6 @@ mod fr;
 mod nl;
 
 systemprompt_ui_components::catalogue_keys! {
-    /// A word or sentence the phone's lapsed and refused sign-in steps draw.
     pub(crate) enum PhoneSignInWords {
         LapsedTitle,
         LapsedBody,

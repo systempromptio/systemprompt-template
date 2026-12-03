@@ -6,10 +6,10 @@
 use chrono::{NaiveDate, TimeZone, Utc};
 use systemprompt_ui_views::components::theme::rune::TextEdit;
 use systemprompt_ui_views::scheduled::form::{
-    CloudFarm, CronFault, FormLocation, FormProblem, IntervalUnit, IoRow, PresetRead, RoutineDraft,
-    RoutineForm, RoutineFormField, RoutineFormIntent as I, RoutineFormRequest, RoutineTrigger,
-    RoutineWhen, cadence_cron, clock, cron_fault, on_the_hour, preset_cron, preset_of, problems,
-    upcoming, zone_names,
+    CloudFarm, CronFault, FormChoices, FormLocation, FormProblem, IntervalUnit, IoRow, PresetRead,
+    RoutineDraft, RoutineForm, RoutineFormField, RoutineFormIntent as I, RoutineFormRequest,
+    RoutineTrigger, RoutineWhen, cadence_cron, clock, cron_fault, on_the_hour, preset_cron,
+    preset_of, problems, upcoming, zone_names,
 };
 
 use crate::scheduled_form_support::{choices, fresh, now};
@@ -196,7 +196,7 @@ fn the_cloud_rows_and_credentials_are_checked() {
 fn a_save_hands_the_host_the_routine_and_waits() {
     let mut form = ready();
     form.update(I::SetTrigger(RoutineTrigger::Weekdays));
-    form.update(I::PickAgent(Some(1)));
+    form.update(I::PickAgent(Some("writer".to_owned())));
     form.update(I::ToggleCredential(0));
     form.update(I::AddOutput);
     form.outputs[0].name = TextEdit::new("report");
@@ -260,8 +260,49 @@ fn an_edit_reads_the_routine_back_field_for_field() {
     assert_eq!(form.trigger, RoutineTrigger::Weekly);
     assert_eq!(form.time.text, "07:30");
     assert_eq!(form.zone, "Asia/Tokyo");
-    assert_eq!(form.agent, Some(0));
-    assert_eq!(form.model, Some(1));
+    assert_eq!(form.agent.as_deref(), Some("developer"));
+    assert_eq!(form.model.as_deref(), Some("claude-haiku"));
     assert!(!form.dirty());
     assert_eq!(form.draft(), draft);
+}
+
+#[test]
+fn an_edit_keeps_an_agent_and_model_the_host_does_not_list() {
+    let draft = RoutineDraft {
+        name: "Digest".to_owned(),
+        prompt: "Write the digest.".to_owned(),
+        agent: Some("researcher".to_owned()),
+        model: Some("retired-model".to_owned()),
+        enabled: true,
+        ..RoutineDraft::default()
+    };
+    let unlisted = FormChoices {
+        agents: Vec::new(),
+        models: Vec::new(),
+        ..choices()
+    };
+    let mut form = RoutineForm::edit(&draft, unlisted, "UTC", now());
+    assert!(!form.dirty());
+    form.name = TextEdit::new("Digest, renamed");
+    let Some(RoutineFormRequest::Save(saved)) = form.update(I::Save) else {
+        panic!("a valid form saves");
+    };
+    assert_eq!(saved.agent.as_deref(), Some("researcher"));
+    assert_eq!(saved.model.as_deref(), Some("retired-model"));
+}
+
+#[test]
+fn a_new_one_time_routine_starts_now_in_the_wall_clock_of_its_zone() {
+    for zone in ["Australia/Sydney", "America/Los_Angeles"] {
+        let mut form = RoutineForm::create(choices(), zone, now(), 0);
+        form.update(I::SetTrigger(RoutineTrigger::Once));
+        assert_eq!(
+            form.draft().when,
+            RoutineWhen::Once {
+                at: now(),
+                zone: zone.to_owned()
+            },
+            "{zone}"
+        );
+    }
 }

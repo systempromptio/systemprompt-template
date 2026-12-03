@@ -117,7 +117,10 @@ impl LiveApp {
                 }
             },
             UpdateEvent::Downloaded(result) => self.on_downloaded(result),
-            UpdateEvent::Installed(Ok(())) => self.push(Effect::Quit),
+            UpdateEvent::Installed(Ok(())) => {
+                super::super::platform_requests::quitting(self);
+                self.push(Effect::Quit);
+            },
             UpdateEvent::Installed(Err(failure)) => {
                 self.update.phase = self.update.settled.clone();
                 self.update_failed(
@@ -140,7 +143,7 @@ impl LiveApp {
         self.update.checked_at = Some(Utc::now());
         let checked = match result {
             Ok(checked) => checked,
-            Err(Failure::Off(why)) => return self.update_off(why),
+            Err(Failure::Off(why)) if !why.transient() => return self.update_off(why),
             Err(failure) => {
                 self.update.phase = match &self.update.settled {
                     UpdatePhase::Unknown | UpdatePhase::Checking => UpdatePhase::Failed {

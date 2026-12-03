@@ -42,10 +42,58 @@ pub(super) struct Tray {
     pub locale: Locale,
 }
 
-#[expect(
-    clippy::too_many_lines,
-    reason = "one element tree or match, read top to bottom"
-)]
+// Why: the line itself: the word and its figures while the sync runs, the
+// resting word otherwise.
+fn figures(
+    t: &Tokens,
+    (running, rest): (bool, &'static str),
+    (items, moved): (String, String),
+    (size, locale): (SizeClass, Locale),
+) -> El {
+    let k = &t.kit;
+    let meta = look::tabular(TextRole::Meta.style(t, size));
+    let figure = |key: &str, words: String| {
+        text(words)
+            .key(key.to_owned())
+            .font(meta)
+            .color(k.c.text_muted)
+            .a11y_hidden()
+    };
+    let line = row()
+        .key("sync-figures")
+        .w_full()
+        .min_h(height(t, size))
+        .gap(t.layout.space.xs)
+        .center_y();
+    if !running {
+        return line.child(
+            text(rest)
+                .key("sync-rest")
+                .font(TextRole::Meta.style(t, size))
+                .color(k.c.text_muted)
+                .shrink()
+                .min_w(t.layout.space.none)
+                .truncate()
+                .a11y_hidden(),
+        );
+    }
+    let line = line
+        .child(
+            text(W::Syncing.text(locale))
+                .font(TextRole::BodyStrong.style(t, size))
+                .color(k.c.text_base)
+                .a11y_hidden(),
+        )
+        .child(figure("sync-items", items));
+    // Why: a phone's one line keeps the count; the bytes are in the label
+    // and the bar.
+    if size.is_compact() {
+        line
+    } else {
+        line.child(figure("sync-bytes", moved))
+    }
+}
+
 pub(super) fn sync_line<S: 'static>(
     t: &Tokens,
     sync: &SyncProgress,
@@ -53,7 +101,6 @@ pub(super) fn sync_line<S: 'static>(
     size: SizeClass,
     send: Dispatch<S>,
 ) -> El {
-    let k = &t.kit;
     let s = &t.layout.space;
     let locale = tray.locale;
     let items = strings::items(locale, sync.items, sync.items_total);
@@ -71,48 +118,7 @@ pub(super) fn sync_line<S: 'static>(
     } else {
         rest.to_owned()
     };
-    let meta = look::tabular(TextRole::Meta.style(t, size));
-    let figure = |key: &str, words: String| {
-        text(words)
-            .key(key.to_owned())
-            .font(meta)
-            .color(k.c.text_muted)
-            .a11y_hidden()
-    };
-    let mut line = row()
-        .key("sync-figures")
-        .w_full()
-        .min_h(height(t, size))
-        .gap(s.xs)
-        .center_y();
-    line = if running {
-        let line = line
-            .child(
-                text(W::Syncing.text(locale))
-                    .font(TextRole::BodyStrong.style(t, size))
-                    .color(k.c.text_base)
-                    .a11y_hidden(),
-            )
-            .child(figure("sync-items", items));
-        // Why: a phone's one line keeps the count; the bytes are in the
-        // label and the bar.
-        if size.is_compact() {
-            line
-        } else {
-            line.child(figure("sync-bytes", moved))
-        }
-    } else {
-        line.child(
-            text(rest)
-                .key("sync-rest")
-                .font(TextRole::Meta.style(t, size))
-                .color(k.c.text_muted)
-                .shrink()
-                .min_w(s.none)
-                .truncate()
-                .a11y_hidden(),
-        )
-    };
+    let mut line = figures(t, (running, rest), (items, moved), (size, locale));
     let problems = !sync.conflicts.is_empty() || !sync.failures.is_empty();
     let folds = size.is_compact() && problems;
     if folds {

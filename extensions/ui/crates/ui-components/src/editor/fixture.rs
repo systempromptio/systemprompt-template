@@ -47,8 +47,8 @@ const WORDS: [&str; 32] = [
     "from",
 ];
 
-/// A fixed linear congruential sequence, so the fixture is the same on every
-/// machine without a dependency.
+// Why: a fixed linear congruential sequence, so the fixture is the same on
+// every machine without a dependency.
 struct Seq(u64);
 
 impl Seq {
@@ -136,8 +136,8 @@ pub(crate) fn paragraphs(texts: &[&str]) -> EditDoc {
     )
 }
 
-/// A document source held as a list of blocks, as a test's stand-in for
-/// the collaborative copy: it applies the editor's operations to itself.
+// Why: a document source held as a list of blocks, as a test's stand-in for
+// the collaborative copy: it applies the editor's operations to itself.
 pub(crate) struct VecSource(pub(crate) EditDoc);
 
 impl DocumentSource for VecSource {

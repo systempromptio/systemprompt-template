@@ -43,12 +43,14 @@ impl BlockEditor {
                         continue;
                     };
                     reload |= *key == caret.key;
-                    if let Some(mut b) = source.read_block(*key) {
-                        b.rev = doc.blocks[i].rev + 1;
+                    if let Some(b) = source.read_block(*key) {
                         doc.blocks[i] = b;
                     } else {
+                        // Why: the blocks below slide up, so the field's
+                        // loaded index names another block now.
                         doc.blocks.remove(i);
                         doc.shape += 1;
+                        reload = true;
                     }
                 }
             },

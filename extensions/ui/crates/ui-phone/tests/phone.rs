@@ -26,6 +26,7 @@ mod runs_tests;
 mod scenes;
 mod schedule_detail_tests;
 mod schedules_tests;
+mod session_flows;
 mod shell_tests;
 mod signin_tests;
 mod support;

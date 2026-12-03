@@ -169,7 +169,10 @@ mobile_release_signing() {
 }
 
 # Formatting and clippy over the binding crate, every warning an error.
-# Clippy runs for one Android target, so the JNI module is linted too.
+# Clippy runs for one Android target, so the JNI module is linted too, and
+# again over the Rune host in the UI workspace for that target, so its JNI
+# export and the Android halves of its device and GPU code are linted as the
+# library is built, not only on the host's own target.
 mobile_rust_lint() {
     local ndk target
     [ -n "${ANDROID_HOME:-}" ] || mobile_fail "no Android SDK found: set ANDROID_HOME"
@@ -181,6 +184,12 @@ mobile_rust_lint() {
         export CARGO_TARGET_DIR="$MOBILE_CORE/target" ANDROID_NDK_HOME="$ndk"
         cargo fmt --all -- --check
         cargo ndk --target "$target" --platform "$MOBILE_ANDROID_MIN_SDK" clippy --locked -- -D warnings
+    )
+    (
+        cd "$MOBILE_UI"
+        export CARGO_TARGET_DIR="$MOBILE_UI/target" ANDROID_NDK_HOME="$ndk"
+        cargo ndk --target "$target" --platform "$MOBILE_ANDROID_MIN_SDK" \
+            clippy -p systemprompt-ui-android --locked -- -D warnings
     )
 }
 

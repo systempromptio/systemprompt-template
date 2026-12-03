@@ -4,7 +4,7 @@
 #[path = "../../../tests/fixtures/tiny_pdf.rs"]
 mod tiny_pdf;
 
-use super::raster::{PageSize, PdfCapability, PdfFault, PdfFile, capability};
+use super::raster::{PdfCapability, PdfFault, PdfFile, capability};
 use tiny_pdf::{FixturePage, tiny_pdf};
 
 fn fixture() -> Vec<u8> {
@@ -38,7 +38,7 @@ fn without_pdfium_opening_says_so_rather_than_panicking() {
 }
 
 #[test]
-fn a_document_opens_measures_renders_and_reads() {
+fn a_document_opens_measures_and_renders() {
     if capability() == PdfCapability::Missing {
         return;
     }
@@ -46,24 +46,13 @@ fn a_document_opens_measures_renders_and_reads() {
     assert!(opened.is_ok(), "the fixture opens");
     let Ok(file) = opened else { return };
     assert_eq!(file.page_count(), 2);
-    assert_eq!(
-        file.page_sizes()[1],
-        PageSize {
-            width: 100.0,
-            height: 300.0
-        }
-    );
     let rendered = file.render(1, 1.5, 2.0);
     assert!(rendered.is_ok(), "the first page renders");
     let Ok(raster) = rendered else { return };
     assert_eq!((raster.width, raster.height), (600, 300));
     assert_eq!(raster.rgba.len(), 600 * 300 * 4);
     assert_eq!(
-        file.text(2).map(|text| text.trim().to_owned()),
-        Ok("World".to_owned())
-    );
-    assert_eq!(
-        file.text(3).err(),
+        file.render(3, 1.0, 1.0).err(),
         Some(PdfFault::NoSuchPage { page: 3, count: 2 })
     );
     assert_eq!(

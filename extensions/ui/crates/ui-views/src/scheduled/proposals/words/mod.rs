@@ -9,7 +9,6 @@ mod fr;
 mod nl;
 
 systemprompt_ui_components::catalogue_keys! {
-    /// A word or sentence a routine proposal card draws.
     pub(crate) enum ProposalWords {
         CreateTitle,
         CreateNote,

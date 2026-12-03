@@ -5,7 +5,7 @@
 //! family leads a list that ends in the theme's own, so a face the system
 //! lacks falls back to the theme's rather than to a stranger's.
 
-use std::sync::{Mutex, PoisonError, RwLock};
+use std::sync::{Arc, Mutex, PoisonError, RwLock};
 
 use rune::{Family, TextStyle};
 use rune_kit::Type;
@@ -48,7 +48,7 @@ struct Built {
     tokens: &'static Tokens,
 }
 
-static ACTIVE: RwLock<Option<TextPrefs>> = RwLock::new(None);
+static ACTIVE: RwLock<Option<Arc<TextPrefs>>> = RwLock::new(None);
 static BUILT: Mutex<Vec<Built>> = Mutex::new(Vec::new());
 static NAMES: Mutex<Vec<&'static str>> = Mutex::new(Vec::new());
 
@@ -56,17 +56,22 @@ static NAMES: Mutex<Vec<&'static str>> = Mutex::new(Vec::new());
 // defaults clear it, so the brand's own cache answers again.
 pub fn set_text(prefs: TextPrefs) {
     let prefs = prefs.normalised();
-    let chosen = (prefs != TextPrefs::default()).then_some(prefs);
+    let chosen = (prefs != TextPrefs::default()).then(|| Arc::new(prefs));
     *ACTIVE.write().unwrap_or_else(PoisonError::into_inner) = chosen;
 }
 
 #[must_use]
 pub fn text() -> TextPrefs {
+    chosen().map(|p| (*p).clone()).unwrap_or_default()
+}
+
+// Why: read on every `tokens` call, so the choice is shared, not copied;
+// `None` is the theme's own text.
+pub(crate) fn chosen() -> Option<Arc<TextPrefs>> {
     ACTIVE
         .read()
         .unwrap_or_else(PoisonError::into_inner)
         .clone()
-        .unwrap_or_default()
 }
 
 // Why: Rune names a family by `&'static str`; each list is leaked once and

@@ -18,7 +18,6 @@ use super::{
 
 pub(super) type Send<S> = fn(&mut S, RoutineProposalIntent);
 
-/// A kind's title, its note, and the word its Accept says.
 pub(super) const fn kind_words(kind: ProposalKind) -> (W, W, W) {
     match kind {
         ProposalKind::Create => (W::CreateTitle, W::CreateNote, W::Schedule),
@@ -63,7 +62,6 @@ fn value_words(value: &ProposalValue, l: Locale) -> String {
     }
 }
 
-/// A field in one sentence: its value, or what it was and what it becomes.
 pub(super) fn change_words(change: &ProposalChange, l: Locale) -> String {
     let field = field_word(change.field).text(l);
     let after = value_words(&change.value, l);
@@ -137,7 +135,6 @@ fn input<S: 'static>(t: &Tokens, card: &RoutineProposal, (size, send): (SizeClas
     part
 }
 
-/// Everything above the card's actions.
 pub(super) fn body<S: 'static>(
     t: &Tokens,
     card: &RoutineProposal,

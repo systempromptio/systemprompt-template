@@ -5,6 +5,8 @@
 
 use std::rc::Rc;
 
+use super::strings::DiffWords;
+use crate::locale::{Catalogue, Locale};
 use crate::theme::Tokens;
 use crate::theme::rune::{El, col, row, text};
 use crate::theme::rune_kit::diff::{DiffState, FileStatus};
@@ -20,21 +22,28 @@ pub struct ToggleLabels {
     pub expand: String,
 }
 
-impl Default for ToggleLabels {
-    fn default() -> Self {
+impl ToggleLabels {
+    #[must_use]
+    pub fn of(locale: Locale) -> Self {
         Self {
-            collapse: "Collapse file".to_owned(),
-            expand: "Expand file".to_owned(),
+            collapse: DiffWords::Collapse.text(locale).to_owned(),
+            expand: DiffWords::Expand.text(locale).to_owned(),
         }
     }
 }
 
-const fn status_word(status: FileStatus) -> Option<&'static str> {
+impl Default for ToggleLabels {
+    fn default() -> Self {
+        Self::of(Locale::default())
+    }
+}
+
+const fn status_word(status: FileStatus) -> Option<DiffWords> {
     match status {
-        FileStatus::Added => Some("Added"),
-        FileStatus::Deleted => Some("Deleted"),
-        FileStatus::Renamed => Some("Renamed"),
-        FileStatus::Copied => Some("Copied"),
+        FileStatus::Added => Some(DiffWords::Added),
+        FileStatus::Deleted => Some(DiffWords::Deleted),
+        FileStatus::Renamed => Some(DiffWords::Renamed),
+        FileStatus::Copied => Some(DiffWords::Copied),
         FileStatus::Modified => None,
     }
 }
@@ -44,6 +53,7 @@ const fn status_word(status: FileStatus) -> Option<&'static str> {
 pub(super) struct Header<S> {
     pub(super) tokens: Tokens,
     pub(super) labels: ToggleLabels,
+    pub(super) locale: Locale,
     pub(super) get_mut: GetMut<S>,
 }
 
@@ -92,6 +102,7 @@ impl<S: 'static> Header<S> {
                 FileStatus::Deleted => removed,
                 _ => k.c.text_muted,
             };
+            let word = word.text(self.locale);
             inner = inner.child(text(word).font(k.ty.small).color(color));
         }
         inner = inner.child(col().grow(1.0));

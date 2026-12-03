@@ -8,8 +8,6 @@
 //! kept, the credentials pane opened); the plans panel and its dock read the
 //! plan files under the open project.
 
-use std::sync::Mutex;
-
 use chrono::Utc;
 use systemprompt_routines::model::RunId;
 use systemprompt_routines::proposals::DeskEvent;
@@ -63,11 +61,11 @@ pub enum DesksEvent {
 
 // Why: one farm watch per applied instance, kept with the instance it was
 // made for; until one is applied a poll waits and asks again.
-static RUNS: Mutex<Option<(u64, RunsService)>> = Mutex::new(None);
-
 fn runs_service(s: &Services) -> Option<RunsService> {
     let instance = s.routines.instance();
-    let made = RUNS
+    let made = s
+        .held
+        .runs
         .lock()
         .ok()?
         .as_ref()
@@ -81,7 +79,7 @@ fn runs_service(s: &Services) -> Option<RunsService> {
         .farm()
         .ok()
         .map(|farm| RunsService::new(farm, Utc::now()));
-    *RUNS.lock().ok()? = fresh.clone().map(|service| (instance, service));
+    *s.held.runs.lock().ok()? = fresh.clone().map(|service| (instance, service));
     fresh
 }
 

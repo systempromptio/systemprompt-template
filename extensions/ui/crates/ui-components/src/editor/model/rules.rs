@@ -40,8 +40,8 @@ pub(crate) fn block_rule(head: &str) -> Option<BlockKind> {
     }
 }
 
-/// A closing delimiter's match: the delimiter's width, where the opening one
-/// starts and the mark the words between them take.
+// Why: a closing delimiter's match: the delimiter's width, where the opening
+// one starts and the mark the words between them take.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct MarkMatch {
     pub(crate) open: usize,
@@ -80,7 +80,11 @@ pub(crate) fn mark_rule(head: &str) -> Option<MarkMatch> {
 // starts as a web address does, and the link it points at.
 pub(crate) fn link_rule(head: &str) -> Option<(std::ops::Range<usize>, String)> {
     let body = head.strip_suffix(char::is_whitespace)?;
-    let start = body.rfind(char::is_whitespace).map_or(0, |i| i + 1);
+    let start = body
+        .char_indices()
+        .rev()
+        .find(|(_, c)| c.is_whitespace())
+        .map_or(0, |(i, c)| i + c.len_utf8());
     let word = body[start..].trim_end_matches(['.', ',', ';', ':', ')', '!', '?']);
     let href = if word.starts_with("https://") || word.starts_with("http://") {
         word.to_owned()

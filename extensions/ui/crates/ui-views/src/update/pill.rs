@@ -8,8 +8,9 @@ use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, LiveRegion};
 
 use super::words::UpdateFlowWords as W;
-use super::{UpdateFlowIntent, UpdatePillModel, UpdatePillPhase, clock};
+use super::{UpdateFlowIntent, UpdatePillModel, UpdatePillPhase};
 use crate::governance::touch_height;
+use crate::remote::clock;
 
 pub const UPDATE_PILL_KEY: &str = "update-pill";
 

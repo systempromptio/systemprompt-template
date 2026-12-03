@@ -10,6 +10,8 @@ use serde_json::{Map, Value};
 use systemprompt_harness::extension::{ExtensionId, SettingsAccess};
 use tokio::sync::watch;
 
+use super::paths::write_whole;
+
 const FILE: &str = "extension-settings.json";
 
 type Stored = BTreeMap<String, Map<String, Value>>;
@@ -41,7 +43,7 @@ impl ExtensionPrefs {
     fn save(&self, values: &Stored) {
         let written = serde_json::to_vec_pretty(values)
             .map_err(std::io::Error::from)
-            .and_then(|bytes| std::fs::write(&self.file, bytes));
+            .and_then(|bytes| write_whole(&self.file, &bytes));
         if let Err(error) = written {
             tracing::warn!(%error, file = %self.file.display(), "extension preferences not saved");
         }

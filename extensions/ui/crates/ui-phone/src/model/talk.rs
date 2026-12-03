@@ -53,6 +53,9 @@ pub struct ChatModel {
     pub ended: Option<String>,
     pub tools_open: Vec<usize>,
     pub session: Option<ContextId>,
+    // Why: the conversation this model draws, once the instance has named it
+    // (a new one is unnamed until its first send).
+    pub context: Option<ContextId>,
 }
 
 /// A session in the drawer's list: a run or a past conversation.

@@ -56,7 +56,8 @@ fn line(t: &Tokens, s: &SheetState, r: usize, win: GridWindow, ink: &Inks) -> El
     let tall = rows.size(r);
     // Why: a row sits at its place in the sheet, inside a layer the scroll
     // moves, so a scroll step changes one offset and reuses every row.
-    memo(format!("sp{r}"), (s.rev, win.cols, tall.to_bits()), || {
+    let key = (s.rev, win.cols, tall.to_bits(), s.locale, s.size);
+    memo(format!("sp{r}"), key, || {
         row()
             .key(format!("sp{r}"))
             .absolute(cols.start(win.cols.0), rows.start(r))

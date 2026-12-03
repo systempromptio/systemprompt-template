@@ -13,9 +13,10 @@ use super::fixture::fifty_pages;
 use super::model::DocPos;
 use super::state::BlockEditor;
 use super::tests_input::{DT, FIELD, SCROLL, VIEWPORT, press, rig, settle};
-use super::view::{row_key, tokens};
+use super::view::row_key;
 use crate::size_class::SizeClass;
 use crate::theme::rune::{Cx, El, Env, Key, Mods, Runtime, TextEdit, col, text_input};
+use crate::theme::{Embedded, Tokens, UiTheme};
 use crate::typography::TextRole;
 
 // Why: the budget numbers are the test's evidence, written where --nocapture
@@ -26,6 +27,10 @@ macro_rules! report {
         writeln!(std::io::stdout().lock(), $($arg)*).expect("stdout is writable");
     }};
 }
+fn tokens() -> &'static Tokens {
+    UiTheme::embedded(Embedded::Systemprompt).tokens(false)
+}
+
 const BUDGET_MS: f64 = 8.0;
 const SAMPLES: usize = 120;
 

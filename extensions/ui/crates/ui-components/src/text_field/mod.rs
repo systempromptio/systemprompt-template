@@ -179,8 +179,6 @@ impl TextFieldProps {
     }
 }
 
-/// What a field's box shows besides its input: invalid, the forced state a
-/// gallery story asks for, and whether the field holds focus now.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 struct Look {
     invalid: bool,

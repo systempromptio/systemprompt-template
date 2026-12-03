@@ -181,10 +181,14 @@ pub fn run(link: &'static ServiceLink, effect: WorkEffect) {
             let result = proposals(&s.drive, &document).await;
             WorkEvent::Proposals { document, result }
         }),
-        WorkEffect::LoadArtifacts(session) => spawn(link, async move {
-            let result = s.store.artifacts(&session).map_err(LiveError::from);
-            WorkEvent::Artifacts { session, result }
-        }),
+        // Why: the store reads its file in place; that waits on a blocking
+        // thread, not a runtime worker.
+        WorkEffect::LoadArtifacts(session) => {
+            link.runtime.spawn_blocking(move || {
+                let result = s.store.artifacts(&session).map_err(LiveError::from);
+                link.post(Event::Work(WorkEvent::Artifacts { session, result }));
+            });
+        },
         WorkEffect::SubmitForm {
             artifact,
             session,

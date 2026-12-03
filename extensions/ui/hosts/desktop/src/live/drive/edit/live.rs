@@ -12,7 +12,6 @@ use systemprompt_ui_views::editor::collab::{
     CollabMode, CollabRoster, CollabSession, CollabThrottle,
 };
 
-/// One update the session holds, with the edits that made it.
 #[derive(Debug, Clone)]
 pub(super) struct Unsent {
     pub(super) update: Vec<u8>,

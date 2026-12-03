@@ -12,7 +12,6 @@ mod fr;
 mod nl;
 
 systemprompt_ui_components::catalogue_keys! {
-    /// A word or sentence a knowledge base view draws.
     pub(crate) enum KnowledgeWords {
         Title,
         Description,

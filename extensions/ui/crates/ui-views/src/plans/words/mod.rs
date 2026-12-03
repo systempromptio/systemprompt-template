@@ -9,7 +9,6 @@ mod fr;
 mod nl;
 
 systemprompt_ui_components::catalogue_keys! {
-    /// A word or sentence the plans panel or the plans dock draws.
     pub(crate) enum PlanWords {
         Title,
         NoRunner,

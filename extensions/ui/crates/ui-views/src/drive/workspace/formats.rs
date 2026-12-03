@@ -1,26 +1,24 @@
 //! The viewers of the formats past text: an image and a PDF page from the
-//! pixels the host decodes, sheets and slides read only for now, a file of
-//! another kind offered for download, and a failed read.
+//! pixels the host decodes, a file of another kind offered for download,
+//! and a failed read.
 
 use systemprompt_ui_components::button::ButtonKind;
-use systemprompt_ui_components::locale::{Catalogue, Locale};
+use systemprompt_ui_components::locale::Catalogue;
 use systemprompt_ui_components::notice::InlineNotice;
-use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::skeleton::Skeleton;
-use systemprompt_ui_components::table::{DataTable, TableColumn};
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, Pixels, col, el, row};
 use systemprompt_ui_components::typography;
 
 use super::WorkspaceIntent;
 use super::bar::action;
-use super::model::{DocBody, SheetGrid, SlideText, WorkspaceDocument};
+use super::model::{DocBody, WorkspaceDocument};
 use super::viewer::{BODY_LINES, Ctx, download, note};
-use super::words::{WorkspaceWords as W, one};
+use super::words::WorkspaceWords as W;
 use crate::transcript::explain;
 
-// Why: the formats read without marks: sheets and slides read only for
-// now, a file of another kind offered for download, and a failed read.
+// Why: the formats read without marks: a file of another kind offered
+// for download, and a failed read.
 pub(super) fn read_only<S: 'static>(
     t: &Tokens,
     doc: &WorkspaceDocument,
@@ -29,27 +27,6 @@ pub(super) fn read_only<S: 'static>(
 ) -> El {
     let (size, locale, _) = cx;
     match &doc.body {
-        DocBody::Sheets(sheets) => slot
-            .child(note(
-                t,
-                "workspace-read-only",
-                W::ReadOnlyFormat.text(locale),
-                size,
-            ))
-            .children(sheets.iter().enumerate().map(|(i, g)| sheet(t, i, g))),
-        DocBody::Slides(slides) => slot
-            .child(note(
-                t,
-                "workspace-read-only",
-                W::ReadOnlyFormat.text(locale),
-                size,
-            ))
-            .children(
-                slides
-                    .iter()
-                    .enumerate()
-                    .map(|(i, s)| slide(t, i, s, (size, locale))),
-            ),
         DocBody::Unknown => slot
             .child(note(t, "workspace-unknown", W::Unknown.text(locale), size))
             .child(row().child(download(t, cx))),
@@ -132,36 +109,4 @@ pub(super) fn pdf_bar<S: 'static>(
         ))
         .child(el().grow(1.0))
         .child(download(t, cx))
-}
-
-fn sheet(t: &Tokens, i: usize, grid: &SheetGrid) -> El {
-    let mut rows = grid.rows.clone();
-    let head = if rows.is_empty() {
-        Vec::new()
-    } else {
-        rows.remove(0)
-    };
-    let columns = head
-        .into_iter()
-        .enumerate()
-        .map(|(j, name)| TableColumn::new(format!("col-{j}"), name, false))
-        .collect();
-    DataTable::new(format!("sheet-{i}"), grid.name.clone())
-        .caption(grid.name.clone())
-        .columns(columns)
-        .rows(rows)
-        .build(t)
-}
-
-fn slide(t: &Tokens, i: usize, text: &SlideText, (size, locale): (SizeClass, Locale)) -> El {
-    let number = (i + 1).to_string();
-    col()
-        .key(format!("slide-{i}"))
-        .role("group")
-        .label(one(W::Slide, locale, ("number", &number)))
-        .w_full()
-        .gap(t.layout.space.xs)
-        .child(typography::meta(t, size, one(W::Slide, locale, ("number", &number))).a11y_hidden())
-        .child(typography::item_title(t, size, text.title.clone()))
-        .child(typography::body(t, size, text.body.clone()).wrap())
 }

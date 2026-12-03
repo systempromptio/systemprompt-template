@@ -4,11 +4,11 @@
 //! to another block: each step is the operations that undo one edit, with
 //! the carets either side of it; typing in one place is one step per word.
 
-use super::doc::{EditDoc, KeyPos};
-use super::kind::BlockKey;
+use super::doc::{EditBlock, EditDoc, KeyPos};
+use super::kind::{BlockKey, BlockKind};
 use super::ops::EditOp;
 
-/// Where typing last left off, so the next character joins its step.
+// Why: where typing last left off, so the next character joins its step.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) struct TypedRun {
     pub(crate) block: BlockKey,
@@ -28,8 +28,8 @@ impl TypedRun {
     }
 }
 
-/// One undoable step: groups of undo operations in the order they were
-/// made (undone last first), and the carets before and after.
+// Why: one undoable step: groups of undo operations in the order they were
+// made (undone last first), and the carets before and after.
 #[derive(Debug, Clone)]
 pub(crate) struct Step {
     groups: Vec<Vec<EditOp>>,
@@ -38,7 +38,7 @@ pub(crate) struct Step {
     typing: Option<TypedRun>,
 }
 
-/// The undo and redo stacks, and the step being made.
+// Why: the undo and redo stacks, and the step being made.
 #[derive(Debug, Clone, Default)]
 pub(crate) struct EditHistory {
     undo: Vec<Step>,
@@ -54,8 +54,11 @@ impl EditDoc {
     }
 
     // Why: runs one operation as part of the step being made: applied to
-    // the copy, sent to the outbox, its undo kept.
+    // the copy, sent to the outbox, its undo kept. An edit that removed the
+    // last block is followed by a paragraph made the same way, so the
+    // source learns of it and an undo removes it again.
     pub(crate) fn run(&mut self, op: EditOp) -> bool {
+        self.announce();
         let Some(undo) = self.apply(&op) else {
             return false;
         };
@@ -63,6 +66,13 @@ impl EditDoc {
             groups.push(undo);
         }
         self.outbox.push(op);
+        if self.blocks.is_empty() {
+            let key = self.mint();
+            self.run(EditOp::InsertBlock {
+                after: None,
+                block: EditBlock::new(key, BlockKind::Paragraph, Vec::new()),
+            });
+        }
         true
     }
 
@@ -130,35 +140,46 @@ impl EditDoc {
         !self.history.redo.is_empty()
     }
 
+    // Why: a step whose blocks are all gone (a collaborator removed them)
+    // replays nothing; it is dropped and the one before it undone instead,
+    // so Undo never answers true having changed nothing.
     pub fn undo(&mut self) -> bool {
-        let Some(step) = self.history.undo.pop() else {
-            return false;
-        };
-        let groups = self.replay(&step);
-        self.anchor = self.resolve(step.before.0);
-        self.caret = self.resolve(step.before.1);
-        self.history.redo.push(Step {
-            groups,
-            before: step.before,
-            after: step.after,
-            typing: None,
-        });
-        true
+        while let Some(step) = self.history.undo.pop() {
+            let groups = self.replay(&step);
+            if groups.iter().all(Vec::is_empty) {
+                continue;
+            }
+            self.ensure_one();
+            self.anchor = self.resolve(step.before.0);
+            self.caret = self.resolve(step.before.1);
+            self.history.redo.push(Step {
+                groups,
+                before: step.before,
+                after: step.after,
+                typing: None,
+            });
+            return true;
+        }
+        false
     }
 
     pub fn redo(&mut self) -> bool {
-        let Some(step) = self.history.redo.pop() else {
-            return false;
-        };
-        let groups = self.replay(&step);
-        self.anchor = self.resolve(step.after.0);
-        self.caret = self.resolve(step.after.1);
-        self.history.undo.push(Step {
-            groups,
-            before: step.before,
-            after: step.after,
-            typing: None,
-        });
-        true
+        while let Some(step) = self.history.redo.pop() {
+            let groups = self.replay(&step);
+            if groups.iter().all(Vec::is_empty) {
+                continue;
+            }
+            self.ensure_one();
+            self.anchor = self.resolve(step.after.0);
+            self.caret = self.resolve(step.after.1);
+            self.history.undo.push(Step {
+                groups,
+                before: step.before,
+                after: step.after,
+                typing: None,
+            });
+            return true;
+        }
+        false
     }
 }

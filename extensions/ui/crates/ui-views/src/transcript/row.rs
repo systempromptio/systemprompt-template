@@ -9,7 +9,7 @@ use std::cell::Cell;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, col};
 
-use super::rows::RowKind;
+use super::rows::{RowKind, ToolRow};
 use super::tool::Run;
 use super::{
     Dispatch, TranscriptState, actions, approval_record, clock, held, message, meta, strings, tool,
@@ -111,10 +111,82 @@ fn with_actions<S: 'static>(
     ))
 }
 
-#[expect(
-    clippy::too_many_lines,
-    reason = "one element tree or match, read top to bottom"
-)]
+// Why: what a row draws and the padding above and below it.
+type Drawn = (El, f32, f32);
+
+// Why: a person's message, folded when long, with its times and actions.
+fn user_row<S: 'static>(
+    ctx: &Ctx<'_, S>,
+    (state, i): (&TranscriptState, usize),
+    (text, files): (&str, &[String]),
+    (ago_ms, at_ms): (i64, i64),
+) -> Drawn {
+    let fold = message::Fold::of(state, ctx.key, text, reading().collapse_long);
+    let lang = ctx.locale;
+    let (ago, at) = (strings::ago(lang, ago_ms), clock::absolute(lang, at_ms));
+    let user = message::user(ctx, text, files, (&ago, &at), &fold);
+    let blank = text.trim().is_empty();
+    let s = &ctx.t.layout.space;
+    let drawn = with_actions(ctx.t, state, (i, ctx.key, true, blank), user, ctx.send);
+    (drawn, s.md, s.md)
+}
+
+// Why: a reply's text, naming its agent when the reader asked for that.
+fn assistant_row<S: 'static>(
+    ctx: &Ctx<'_, S>,
+    (state, i): (&TranscriptState, usize),
+    (id, text): (&str, &str),
+    (streaming, agent): (bool, Option<&str>),
+) -> Drawn {
+    let reply = message::assistant::<S>(
+        ctx.t,
+        (ctx.locale, ctx.size),
+        message::AssistantReply {
+            key: ctx.key,
+            message: id,
+            source: text,
+            streaming,
+            agent: agent.filter(|_| reading().show_agent),
+        },
+    );
+    let s = &ctx.t.layout.space;
+    let drawn = with_actions(ctx.t, state, (i, id, false, streaming), reply, ctx.send);
+    (drawn, s.sm, s.sm)
+}
+
+// Why: a tool call in its run, padded only at the run's ends, with the
+// docks' waiting line under it while they hold its request.
+fn tool_row<S: 'static>(
+    ctx: &Ctx<'_, S>,
+    (state, i): (&TranscriptState, usize),
+    call: &ToolRow,
+) -> Drawn {
+    let s = &ctx.t.layout.space;
+    let run = Run {
+        first: !is_tool(state, i.checked_sub(1)),
+        last: !is_tool(state, Some(i + 1)),
+    };
+    let top = if run.first { s.xs } else { s.none };
+    let bottom = if run.last { s.xs } else { s.none };
+    let rule = state.denial_rules.get(&call.call).map(String::as_str);
+    let drawn = tool::tool(ctx, call, run, rule);
+    if !state.is_held(&call.call) {
+        return (drawn, top, bottom);
+    }
+    let waiting = col()
+        .key("tool-held")
+        .w_full()
+        .gap(s.xxs)
+        .child(drawn)
+        .child(held::waiting(
+            ctx.t,
+            (state.locale, &call.call),
+            ctx.size,
+            ctx.send,
+        ));
+    (waiting, top, bottom)
+}
+
 pub(crate) fn row<S: 'static>(
     t: &Tokens,
     state: &TranscriptState,
@@ -127,7 +199,6 @@ pub(crate) fn row<S: 'static>(
     };
     let s = &t.layout.space;
     let key = entry.key.as_str();
-    let read = reading();
     let lang = state.locale;
     let ctx = Ctx {
         t,
@@ -139,49 +210,19 @@ pub(crate) fn row<S: 'static>(
     };
     let (body, top, bottom) = match &entry.kind {
         RowKind::Earlier { more } => (meta::earlier(t, (lang, *more), size, send), s.sm, s.sm),
-        RowKind::Day { days_ago } => {
-            let label = strings::day(lang, *days_ago);
-            (meta::day(t, &label), s.xs, s.xs)
-        },
+        RowKind::Day { days_ago } => (meta::day(t, &strings::day(lang, *days_ago)), s.xs, s.xs),
         RowKind::User {
             text,
             files,
             ago_ms,
             at_ms,
-        } => {
-            let fold = message::Fold::of(state, key, text, read.collapse_long);
-            let (ago, at) = (strings::ago(lang, *ago_ms), clock::absolute(lang, *at_ms));
-            let user = message::user(&ctx, text, files, (&ago, &at), &fold);
-            let blank = text.trim().is_empty();
-            (
-                with_actions(t, state, (i, key, true, blank), user, send),
-                s.md,
-                s.md,
-            )
-        },
+        } => user_row(&ctx, (state, i), (text, files), (*ago_ms, *at_ms)),
         RowKind::Assistant {
             message: id,
             text,
             streaming,
             agent,
-        } => {
-            let reply = message::assistant::<S>(
-                t,
-                (lang, size),
-                message::AssistantReply {
-                    key,
-                    message: id,
-                    source: text,
-                    streaming: *streaming,
-                    agent: agent.as_deref().filter(|_| read.show_agent),
-                },
-            );
-            (
-                with_actions(t, state, (i, id, false, *streaming), reply, send),
-                s.sm,
-                s.sm,
-            )
-        },
+        } => assistant_row(&ctx, (state, i), (id, text), (*streaming, agent.as_deref())),
         RowKind::Reasoning {
             text,
             streaming,
@@ -191,46 +232,18 @@ pub(crate) fn row<S: 'static>(
             s.xxs,
             s.xxs,
         ),
-        RowKind::Tool(call) => {
-            let run = Run {
-                first: !is_tool(state, i.checked_sub(1)),
-                last: !is_tool(state, Some(i + 1)),
-            };
-            let top = if run.first { s.xs } else { s.none };
-            let bottom = if run.last { s.xs } else { s.none };
-            let rule = state.denial_rules.get(&call.call).map(String::as_str);
-            let drawn = tool::tool(&ctx, call, run, rule);
-            let drawn = if state.is_held(&call.call) {
-                col()
-                    .key("tool-held")
-                    .w_full()
-                    .gap(s.xxs)
-                    .child(drawn)
-                    .child(held::waiting(t, (state.locale, &call.call), size, send))
-            } else {
-                drawn
-            };
-            (drawn, top, bottom)
-        },
+        RowKind::Tool(call) => tool_row(&ctx, (state, i), call),
         // Why: a denial is already said on the tool's own row, with what to
         // do next; a record line would repeat it unless it carries the
         // person's reason.
         RowKind::Approval { call } => match state.record(call) {
-            Some(r) if r.has_line() => (
-                approval_record::record(t, state.locale, r, size),
-                s.sm,
-                s.sm,
-            ),
+            Some(r) if r.has_line() => (approval_record::record(t, lang, r, size), s.sm, s.sm),
             _ => (col(), s.none, s.none),
         },
-        RowKind::Held { call } => (
-            held::waiting(t, (state.locale, call), size, send),
-            s.xs,
-            s.xs,
-        ),
+        RowKind::Held { call } => (held::waiting(t, (lang, call), size, send), s.xs, s.xs),
         RowKind::Compacted => (meta::compacted(t, lang, size), s.sm, s.sm),
         RowKind::Error { message, error } => {
-            let at = (lang, key, ctx.open);
+            let at = (lang, key, ctx.open, state.retry);
             (meta::error(t, at, (message, error), size, send), s.sm, s.sm)
         },
         RowKind::Usage { figures, .. } => meta::usage(t, lang, figures, size)

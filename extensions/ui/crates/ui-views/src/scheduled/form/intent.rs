@@ -14,9 +14,9 @@ pub enum RoutineFormIntent {
     ToggleDay(usize),
     SetUnit(IntervalUnit),
     OpenAgents(bool),
-    PickAgent(Option<usize>),
+    PickAgent(Option<String>),
     OpenModels(bool),
-    PickModel(Option<usize>),
+    PickModel(Option<String>),
     SetZone(String),
     SetLocation(FormLocation),
     ToggleCredential(usize),
@@ -103,13 +103,13 @@ impl RoutineForm {
             },
             RoutineFormIntent::SetUnit(unit) => self.unit = unit,
             RoutineFormIntent::OpenAgents(open) => self.picker = open.then_some(FormPicker::Agents),
-            RoutineFormIntent::PickAgent(at) => {
-                self.agent = at.filter(|i| *i < self.choices.agents.len());
+            RoutineFormIntent::PickAgent(id) => {
+                self.agent = id;
                 self.picker = None;
             },
             RoutineFormIntent::OpenModels(open) => self.picker = open.then_some(FormPicker::Models),
-            RoutineFormIntent::PickModel(at) => {
-                self.model = at.filter(|i| *i < self.choices.models.len());
+            RoutineFormIntent::PickModel(id) => {
+                self.model = id;
                 self.picker = None;
             },
             RoutineFormIntent::SetZone(zone) => {
@@ -171,7 +171,7 @@ impl RoutineForm {
         } else {
             self.fault = None;
             self.attempted = false;
-            self.opened = self.fingerprint();
+            self.opened = self.draft();
         }
     }
 }

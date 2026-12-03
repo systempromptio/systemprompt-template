@@ -9,7 +9,6 @@ mod fr;
 mod nl;
 
 systemprompt_ui_components::catalogue_keys! {
-    /// A word or sentence the update views draw.
     pub(crate) enum UpdateFlowWords {
         PillNew,
         PillDownloading,

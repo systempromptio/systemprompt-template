@@ -36,12 +36,11 @@ fn locked<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
 }
 
 // Why: core's sealed store on Android; elsewhere (the host's own tests)
-// there is none, so the slot is always empty.
+// there is none, so the slot is always empty and holds nothing.
 #[cfg(target_os = "android")]
 type Sealed = systemprompt_mobile::platform::DeviceSlice;
 #[cfg(not(target_os = "android"))]
-#[derive(Debug)]
-enum Sealed {}
+type Sealed = std::convert::Infallible;
 
 #[cfg(target_os = "android")]
 fn open_sealed() -> Option<Sealed> {
@@ -51,7 +50,8 @@ fn open_sealed() -> Option<Sealed> {
 }
 
 #[cfg(not(target_os = "android"))]
-const fn open_sealed() -> Option<Sealed> {
+fn open_sealed() -> Option<Sealed> {
+    tracing::debug!("no sealed store off Android; nothing is kept");
     None
 }
 
@@ -69,38 +69,14 @@ fn store(sealed: &Sealed, key: &str, value: &str) -> bool {
         .is_ok()
 }
 
-#[cfg(target_os = "android")]
-fn delete(sealed: &Sealed, key: &str) {
-    if sealed.credentials().delete(STORE_SERVICE, key).is_err() {
-        tracing::warn!(key, "a key could not be removed from the sealed store");
-    }
+#[cfg(not(target_os = "android"))]
+const fn load(_sealed: &Sealed, _key: &str) -> Option<String> {
+    None
 }
 
 #[cfg(not(target_os = "android"))]
-#[expect(
-    clippy::uninhabited_references,
-    reason = "the off-Android stubs are unreachable by construction"
-)]
-const fn load(sealed: &Sealed, _key: &str) -> Option<String> {
-    match *sealed {}
-}
-
-#[cfg(not(target_os = "android"))]
-#[expect(
-    clippy::uninhabited_references,
-    reason = "the off-Android stubs are unreachable by construction"
-)]
-const fn store(sealed: &Sealed, _key: &str, _value: &str) -> bool {
-    match *sealed {}
-}
-
-#[cfg(not(target_os = "android"))]
-#[expect(
-    clippy::uninhabited_references,
-    reason = "the off-Android stubs are unreachable by construction"
-)]
-const fn delete(sealed: &Sealed, _key: &str) {
-    match *sealed {}
+const fn store(_sealed: &Sealed, _key: &str, _value: &str) -> bool {
+    false
 }
 
 /// The phone as the shell sees it on Android.
@@ -113,13 +89,6 @@ impl AndroidDevice {
     // Why: the store needs core's platform start-up, which the application
     // class ran before the activity made its view; without it nothing is kept.
     #[must_use]
-    #[cfg_attr(
-        not(target_os = "android"),
-        expect(
-            clippy::missing_const_for_fn,
-            reason = "opening the store is not const on Android"
-        )
-    )]
     pub fn open() -> Self {
         Self {
             sealed: open_sealed(),
@@ -136,20 +105,14 @@ fn services(ask: &str) -> Option<std::sync::Arc<dyn bridge::PhoneServices>> {
 }
 
 impl DevicePlatform for AndroidDevice {
-    fn read_secret(&self, key: &str) -> Option<String> {
+    fn read_kept(&self, key: &str) -> Option<String> {
         self.sealed.as_ref().and_then(|sealed| load(sealed, key))
     }
 
-    fn write_secret(&self, key: &str, value: &str) -> bool {
+    fn write_kept(&self, key: &str, value: &str) -> bool {
         self.sealed
             .as_ref()
             .is_some_and(|sealed| store(sealed, key, value))
-    }
-
-    fn delete_secret(&self, key: &str) {
-        if let Some(sealed) = &self.sealed {
-            delete(sealed, key);
-        }
     }
 
     fn request_push_token(&self) {

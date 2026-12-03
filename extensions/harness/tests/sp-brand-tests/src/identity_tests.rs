@@ -5,13 +5,16 @@ use systemprompt_harness_brand::{Brand, Channel, Identity, identity};
 #[test]
 fn internal_has_no_channel_label() {
     for brand in Brand::ALL {
-        assert_eq!(Identity::of(brand, Channel::Internal).channel_label(), None);
         assert_eq!(
-            Identity::of(brand, Channel::Canary).channel_label(),
+            Identity::of(brand, Channel::Internal).channel().label(),
+            None
+        );
+        assert_eq!(
+            Identity::of(brand, Channel::Canary).channel().label(),
             Some("Canary")
         );
         assert_eq!(
-            Identity::of(brand, Channel::Dev).channel_label(),
+            Identity::of(brand, Channel::Dev).channel().label(),
             Some("Dev")
         );
     }

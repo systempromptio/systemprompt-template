@@ -25,29 +25,6 @@ fn a_keyboard_change_without_animation_has_no_duration() {
     assert!(KeyboardMotion::from_uikit(f64::NAN, 7).duration.abs() < f64::EPSILON);
     let motion = KeyboardMotion::from_uikit(0.25, 7);
     assert!((motion.duration - 0.25).abs() < f64::EPSILON);
-    assert!((KeyboardMotion::from_uikit(0.0, 7).progress(0.0) - 1.0).abs() < f64::EPSILON);
-}
-
-#[test]
-fn every_curve_starts_at_zero_ends_at_one_and_never_goes_back() {
-    for raw in [0, 1, 2, 3, 7] {
-        let curve = KeyboardCurve::from_uikit(raw);
-        assert!(curve.progress(0.0).abs() < 1e-6, "{curve:?} at 0");
-        assert!((curve.progress(1.0) - 1.0).abs() < 1e-6, "{curve:?} at 1");
-        let mut last = 0.0;
-        for step in 1..=100 {
-            let now = curve.progress(f64::from(step) / 100.0);
-            assert!(now + 1e-9 >= last, "{curve:?} went back at {step}");
-            last = now;
-        }
-    }
-    let linear = KeyboardCurve::Linear.progress(0.3);
-    assert!((linear - 0.3).abs() < 1e-6, "{linear}");
-    let motion = KeyboardMotion::from_uikit(0.5, 0);
-    assert!(
-        (motion.progress(0.25) - 0.5).abs() < 1e-3,
-        "ease in-out is half way at half time"
-    );
 }
 
 #[test]

@@ -13,6 +13,7 @@
 use std::ffi::c_char;
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicI8, AtomicU32, Ordering};
+use std::time::{Duration, Instant};
 
 use systemprompt_ui_phone::PhoneState;
 use systemprompt_ui_phone::platform::{DictationReport, DictationStop, PushPermission};
@@ -27,13 +28,15 @@ pub const REQUEST_PUSH_PERMISSION: u32 = 1 << 4;
 pub const REQUEST_NOTIFICATION_SETTINGS: u32 = 1 << 5;
 
 // Why: a route a notification names can arrive before the session is
-// restored (a cold launch from the tap); it is retried on that many polls.
-const ROUTE_TRIES: u32 = 600;
+// restored (a cold launch from the tap); it waits that long for the phone to
+// open it and is then dropped, so a sign-in much later is not thrown to it.
+// Polls run only on frames, so a count of polls is no measure of time.
+const ROUTE_WAIT: Duration = Duration::from_secs(20);
 
 static REQUESTS: AtomicU32 = AtomicU32::new(0);
 static THEME: AtomicI8 = AtomicI8::new(-1);
 static ANSWERS: Mutex<Vec<Answer>> = Mutex::new(Vec::new());
-static PENDING_ROUTE: Mutex<Option<(String, u32)>> = Mutex::new(None);
+static PENDING_ROUTE: Mutex<Option<(String, Instant)>> = Mutex::new(None);
 
 /// One answer from the device, held for the next poll.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -41,6 +44,8 @@ pub enum Answer {
     PushToken(String),
     Scanned(String),
     ScanRefused,
+    // Why: the scanner closed with no code and no refusal (cancelled).
+    ScanClosed,
     Dictation(DictationReport),
     PushPermission(PushPermission),
     Route(String),
@@ -85,6 +90,17 @@ pub(crate) unsafe extern "C" fn sp_ui_phone_pairing_scanned(code: *const c_char)
     });
 }
 
+// Why: the scanner ended without a code: `refused` when the camera was
+// refused or there is none, otherwise the person closed it.
+#[unsafe(no_mangle)]
+pub extern "C" fn sp_ui_phone_pairing_closed(refused: bool) {
+    answer(if refused {
+        Answer::ScanRefused
+    } else {
+        Answer::ScanClosed
+    });
+}
+
 #[unsafe(no_mangle)]
 pub(crate) unsafe extern "C" fn sp_ui_phone_dictation(kind: u8, text: *const c_char) {
     let text = text_in(text);
@@ -97,8 +113,13 @@ pub(crate) unsafe extern "C" fn sp_ui_phone_dictation(kind: u8, text: *const c_c
         3 => DictationReport::Stopped {
             reason: DictationStop::NotAvailable,
         },
-        _ => DictationReport::Stopped {
+        4 => DictationReport::Stopped {
             reason: DictationStop::NoPermission,
+        },
+        // Why: a kind this library does not know says nothing it can trust.
+        _ => {
+            tracing::warn!(kind, "an unknown dictation report");
+            return;
         },
     };
     answer(Answer::Dictation(report));
@@ -136,12 +157,13 @@ pub fn deliver(state: &mut PhoneState) -> bool {
             Answer::PushToken(token) => state.push_token(token),
             Answer::Scanned(code) => state.pairing_scanned(code),
             Answer::ScanRefused => state.pairing_refused(),
+            Answer::ScanClosed => state.type_pairing_code(),
             Answer::Dictation(report) => state.dictation(report),
             Answer::PushPermission(permission) => state.push_permission(permission),
             Answer::ReducedMotion(reduced) => state.set_reduced_motion(reduced),
             Answer::Route(route) => {
                 if let Ok(mut pending) = PENDING_ROUTE.lock() {
-                    *pending = Some((route, ROUTE_TRIES));
+                    *pending = Some((route, Instant::now() + ROUTE_WAIT));
                 }
             },
         }
@@ -153,14 +175,14 @@ fn open_pending_route(state: &mut PhoneState) -> bool {
     let Ok(mut pending) = PENDING_ROUTE.lock() else {
         return false;
     };
-    let Some((route, tries)) = pending.take() else {
+    let Some((route, deadline)) = pending.take() else {
         return false;
     };
     if state.open_route(&route) {
         return true;
     }
-    if tries > 1 {
-        *pending = Some((route, tries - 1));
+    if Instant::now() < deadline {
+        *pending = Some((route, deadline));
     }
     false
 }

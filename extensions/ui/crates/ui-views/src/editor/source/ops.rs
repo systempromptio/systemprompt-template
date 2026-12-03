@@ -117,9 +117,13 @@ impl LiveSource {
     fn apply_structure(&mut self, op: &EditOp) -> Result<(), LiveSourceError> {
         match op {
             EditOp::InsertBlock { after, block } => self.insert(*after, block),
-            EditOp::DeleteBlock { block, .. } => match self.node(block.key)? {
-                Node::Row { table, row, .. } => Ok(self.replica.delete_table_row(&table, &row)?),
-                Node::Block(id) | Node::Table(id) => Ok(self.replica.delete_block(&id)?),
+            EditOp::DeleteBlock { block, .. } => {
+                match self.node(block.key)? {
+                    Node::Row { table, row, .. } => self.replica.delete_table_row(&table, &row)?,
+                    Node::Block(id) | Node::Table(id) => self.replica.delete_block(&id)?,
+                }
+                self.book.borrow_mut().forget(block.key);
+                Ok(())
             },
             EditOp::SplitBlock {
                 block,
@@ -237,6 +241,9 @@ impl LiveSource {
         let Some(row) = row.or(first) else {
             return Ok(());
         };
+        // Why: the new row takes the editor's key before the table is read,
+        // so the read finds it there instead of minting a key of its own.
+        self.book.borrow_mut().keys.insert(row.clone(), block.key);
         let read = self.blocks_of(&live);
         let book = self.book.borrow();
         let node = read

@@ -3,13 +3,11 @@
 
 use std::collections::BTreeMap;
 use std::io;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 use serde::{Deserialize, Serialize};
 
 use super::Saved;
-
-const FILE: &str = "desktop-window-frames.json";
 
 /// Every arrangement's window, and the arrangement seen last (the one a
 /// launch opens on before it can read the displays).
@@ -22,12 +20,9 @@ pub struct Frames {
 }
 
 impl Frames {
-    #[must_use]
-    pub fn file(root: &Path) -> PathBuf {
-        crate::live::paths::LivePaths::under(root.to_path_buf(), PathBuf::new())
-            .state
-            .join(FILE)
-    }
+    // Why: the file's name in the window's state directory, which the caller
+    // owns, so the platform layer names no app path of its own.
+    pub const FILE: &'static str = "desktop-window-frames.json";
 
     #[must_use]
     pub fn load(file: &Path) -> Self {

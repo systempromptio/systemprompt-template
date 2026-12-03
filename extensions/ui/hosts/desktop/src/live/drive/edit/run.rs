@@ -1,7 +1,7 @@
 //! The edit session's answers taken in, and its client calls carried out:
 //! join, push, the live channel, presence, the caret, leave and the timer.
 
-use std::sync::Mutex;
+use std::sync::PoisonError;
 use std::time::Duration;
 
 use systemprompt_drive::client::DriveClient;
@@ -9,16 +9,11 @@ use systemprompt_identifiers::DocumentId;
 use systemprompt_ui_views::editor::collab::{
     CollabEvent, CollabJoinAnswer, CollabLiveSignal, RETRY_MS,
 };
-use tokio::task::JoinHandle;
 
 use super::super::super::runner::ServiceLink;
 use super::super::super::{Effect, Event, LiveApp};
 use super::apply::feed;
 use super::{EditEffect, EditEvent, JoinRefusal, PushFailure, follow, wire};
-
-// Why: the one live channel open per document, stopped when the session
-// closes it; dropping the channel stops its reader.
-static CHANNELS: Mutex<Vec<(DocumentId, JoinHandle<()>)>> = Mutex::new(Vec::new());
 
 // Why: a call that could not reach the instance takes the session offline,
 // and a probe after the retry wait asks whether it answers again.
@@ -147,8 +142,10 @@ fn client(link: &ServiceLink) -> Option<DriveClient> {
     link.services.drive.client().ok()
 }
 
+// Why: the one live channel open per document, stopped when the session
+// closes it; dropping the channel stops its reader.
 fn open_live(link: &'static ServiceLink, id: DocumentId) {
-    close_live(&id);
+    close_live(link, &id);
     let task_id = id.clone();
     let task = link.runtime.spawn(async move {
         let channel = client(link).map(|c| c.collab_live(&task_id));
@@ -165,15 +162,22 @@ fn open_live(link: &'static ServiceLink, id: DocumentId) {
             event: None,
         }));
     });
-    if let Ok(mut open) = CHANNELS.lock() {
-        open.push((id, task));
-    }
+    let mut open = link
+        .services
+        .held
+        .channels
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner);
+    open.push((id, task));
 }
 
-fn close_live(id: &DocumentId) {
-    let Ok(mut open) = CHANNELS.lock() else {
-        return;
-    };
+fn close_live(link: &ServiceLink, id: &DocumentId) {
+    let mut open = link
+        .services
+        .held
+        .channels
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner);
     open.retain(|(at, task)| {
         if at == id {
             task.abort();
@@ -223,7 +227,7 @@ pub fn run(link: &'static ServiceLink, effect: EditEffect) {
             Some(EditEvent::Pushed { id, result })
         }),
         EditEffect::OpenLive(id) => open_live(link, id),
-        EditEffect::CloseLive(id) => close_live(&id),
+        EditEffect::CloseLive(id) => close_live(link, &id),
         EditEffect::Awareness { id, state } => answer(link, async move {
             if let Some(c) = drive
                 && let Err(error) = c.collab_awareness(&id, &state).await

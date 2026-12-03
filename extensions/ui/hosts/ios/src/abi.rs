@@ -19,6 +19,9 @@ systemprompt_ui_components::opaque_debug!(SpHost);
 /// An app mounted on a layer, behind the pointer the shell holds.
 pub struct SpHost {
     pub(crate) driver: Box<dyn Driver>,
+    // Why: the phone's mobile core, told when the app goes to and from the
+    // background; none for the spike.
+    pub(crate) app: Option<Arc<systemprompt_mobile::App>>,
 }
 
 #[repr(C)]
@@ -113,7 +116,7 @@ pub(crate) unsafe fn create<S: 'static>(
     };
     // SAFETY: the caller upholds `host::mount`'s contract.
     match unsafe { host::mount(mount, spec, state) } {
-        Ok(driver) => Box::into_raw(Box::new(SpHost { driver })),
+        Ok(driver) => Box::into_raw(Box::new(SpHost { driver, app: None })),
         Err(error) => {
             LAST_ERROR.with(|slot| *slot.borrow_mut() = Some(error));
             std::ptr::null_mut()

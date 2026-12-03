@@ -21,6 +21,8 @@ final class RuneViewController: UIViewController {
     private(set) lazy var accessibility = RuneAccessibility(controller: self)
     private(set) lazy var platform = RunePlatform(controller: self)
     private var link: CADisplayLink?
+    // Why: a host that did not start is not tried again on every layout pass.
+    private var startFailed = false
     private var wakeTimer: Timer?
     var inBackground = false
     private var focusGeneration: UInt32?
@@ -61,7 +63,7 @@ final class RuneViewController: UIViewController {
         if let host {
             host.resize(size, scale: scale)
             noteInput()
-        } else {
+        } else if !startFailed {
             start(size: size, scale: scale)
         }
     }
@@ -73,15 +75,32 @@ final class RuneViewController: UIViewController {
     }
 
     /// The phone app, or the gate spike's view when launched with `-spike`
-    /// (the hosted unit tests and the spike's UI test do).
-    private static let create: RuneHost.Create = { config in
+    /// (the hosted unit tests and the spike's UI test do). The phone is told
+    /// the device's system version, name and the app's version, which the
+    /// instance lists the device by.
+    private static func create() -> RuneHost.Create {
         if ProcessInfo.processInfo.arguments.contains("-spike") {
-            return sp_ui_spike_create(config)
+            return { sp_ui_spike_create($0) }
         }
-        let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-        let data = support.appendingPathComponent("systemprompt", isDirectory: true)
-        try? FileManager.default.createDirectory(at: data, withIntermediateDirectories: true)
-        return data.path.withCString { sp_ui_phone_create(config, $0) }
+        let device = UIDevice.current
+        let system = device.systemVersion
+        let name = device.name
+        let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
+        return { config in
+            let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+            let data = support.appendingPathComponent("systemprompt", isDirectory: true)
+            try? FileManager.default.createDirectory(at: data, withIntermediateDirectories: true)
+            return data.path.withCString { dir in
+                system.withCString { os in
+                    name.withCString { named in
+                        version.withCString { app in
+                            var facts = SpPhoneFacts(os_version: os, device_name: named, app_version: app)
+                            return sp_ui_phone_create(config, dir, &facts)
+                        }
+                    }
+                }
+            }
+        }
     }
 
     private func start(size: CGSize, scale: CGFloat) {
@@ -91,16 +110,21 @@ final class RuneViewController: UIViewController {
                 size: size,
                 scale: scale,
                 dark: traitCollection.userInterfaceStyle == .dark,
-                create: Self.create,
+                create: Self.create(),
                 wake: { [weak self] in self?.wake() }
             )
         } catch {
+            startFailed = true
             NSLog("Mobile: the Rune host did not start: %@", "\(error)")
             return
         }
         host?.setReducedMotion(UIAccessibility.isReduceMotionEnabled)
         host?.setSafeArea(surface.safeAreaInsets)
         let link = CADisplayLink(target: self, selector: #selector(tick))
+        // Why: a ProMotion screen holds a display link to 60 Hz unless it asks
+        // for more (Info.plist's CADisableMinimumFrameDurationOnPhone lets it);
+        // Rune's springs and the keyboard follow then draw at the screen's rate.
+        link.preferredFrameRateRange = CAFrameRateRange(minimum: 60, maximum: 120, preferred: 120)
         link.add(to: .main, forMode: .common)
         self.link = link
         step()

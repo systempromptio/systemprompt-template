@@ -59,6 +59,32 @@
       ]
     },
     {
+      "screen": "runs.schedule",
+      "state": "detail",
+      "scenario": 28,
+      "steps": [
+        {
+          "open": "runs.schedules"
+        },
+        {
+          "tap": {
+            "label": "Nightly triage",
+            "match": "contains"
+          }
+        }
+      ],
+      "expect": [
+        {
+          "label": "Cadence",
+          "match": "contains"
+        },
+        {
+          "label": "Run now",
+          "match": "contains"
+        }
+      ]
+    },
+    {
       "screen": "runs.new_schedule",
       "state": "create",
       "scenario": 28,

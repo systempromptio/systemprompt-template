@@ -1,8 +1,7 @@
 //! An approval request's facts, as the dock draws them in the composer's
-//! place and a settled request's body: who asked, the title, what yes will
-//! do, the exact subject in mono and the facts the answer rests on. The
-//! dock builds every action itself; nothing here answers a request. A fact
-//! core does not carry yet is not drawn.
+//! place: who asked, the title, what yes will do, the exact subject in mono and
+//! the facts the answer rests on. The dock builds every action itself; nothing
+//! here answers a request. A fact core does not carry yet is not drawn.
 
 use systemprompt_screens::tools::PermissionRequest;
 use systemprompt_ui_components::notice::InlineNotice;
@@ -12,8 +11,7 @@ use systemprompt_ui_components::theme::rune::{El, col, row, text};
 use systemprompt_ui_components::typography::TextRole;
 
 use super::approval_facts::facts;
-use super::approval_model::{ApprovalPhase, ApprovalRecord, PendingApproval};
-use super::approval_record::outcome;
+use super::approval_model::{ApprovalPhase, PendingApproval};
 use super::strings::{self, TranscriptWords as W, explain};
 use systemprompt_ui_components::locale::{Catalogue, Locale};
 
@@ -116,7 +114,7 @@ pub fn approval_facts_body(
         approval.facts.agent.as_deref(),
         &approval.request,
     )
-    .child(facts(t, (l, size), &approval.facts, false));
+    .child(facts(t, (l, size), &approval.facts));
     if let ApprovalPhase::Refused { cause } = &approval.phase {
         body = body.child(
             InlineNotice::new("approval-refused", explain(cause, W::NextApproval.text(l)))
@@ -125,18 +123,4 @@ pub fn approval_facts_body(
         );
     }
     body
-}
-
-// Why: a settled request read on a page of its own (a phone's request
-// page): the same lines, when it was decided, and the outcome where the
-// answers stood, so a request that lands decided keeps its size.
-pub fn approval_record_body(t: &Tokens, l: Locale, record: &ApprovalRecord, size: SizeClass) -> El {
-    let lines = request_lines(t, (l, size), record.facts.agent.as_deref(), &record.request)
-        .child(facts(t, (l, size), &record.facts, true));
-    col()
-        .key("approval-content")
-        .w_full()
-        .gap(t.layout.space.sm)
-        .child(lines)
-        .child(outcome(t, l, &record.outcome, size))
 }

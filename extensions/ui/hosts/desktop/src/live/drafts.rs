@@ -17,6 +17,7 @@ use systemprompt_engine::store::SessionId;
 use systemprompt_ui_views::components::theme::rune::TextEdit;
 
 use super::LiveApp;
+use super::paths::write_whole;
 
 // Why: session ids sort in creation order, so past the cap the oldest
 // sessions' drafts are the ones dropped; a draft is never unbounded state.
@@ -40,13 +41,9 @@ impl Drafts {
             .unwrap_or_default()
     }
 
-    // Why: a reader never sees a half-written file: it goes to a temporary
-    // file beside it that is moved over it.
     pub fn save(&self, path: &Path) -> io::Result<()> {
         let bytes = serde_json::to_vec_pretty(self).map_err(io::Error::other)?;
-        let temporary = path.with_extension(format!("{}.tmp", std::process::id()));
-        std::fs::write(&temporary, bytes)?;
-        std::fs::rename(&temporary, path)
+        write_whole(path, &bytes)
     }
 
     #[must_use]

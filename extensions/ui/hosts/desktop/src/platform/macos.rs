@@ -8,7 +8,7 @@ use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use systemprompt_ui_views::components::theme::rune::{
-    self, App, AppIcon, MenuItem, Titlebar, WindowOptions,
+    self, App, AppIcon, Cx, MenuItem, Titlebar, WindowOptions,
 };
 
 use super::Identity;
@@ -53,9 +53,9 @@ static TRANSPARENT: AtomicBool = AtomicBool::new(false);
 // for it), so the window only opens transparent. `HARNESS_MATERIAL=none`
 // and the CPU renderer keep it opaque, as on Windows.
 fn material<S: 'static>(app: App<S>) -> App<S> {
-    let is =
-        |name, value: &str| std::env::var(name).is_ok_and(|v| v.trim().eq_ignore_ascii_case(value));
-    if is("HARNESS_RENDERER", "cpu") || is("HARNESS_MATERIAL", "none") {
+    let opaque =
+        std::env::var("HARNESS_MATERIAL").is_ok_and(|v| v.trim().eq_ignore_ascii_case("none"));
+    if super::render::cpu_pinned() || opaque {
         return app;
     }
     TRANSPARENT.store(true, Ordering::Relaxed);
@@ -66,7 +66,9 @@ fn material<S: 'static>(app: App<S>) -> App<S> {
     })
 }
 
-pub(super) fn material_live() -> bool {
+// Why: macOS has no window-wide backdrop; its vibrancy is live whenever the
+// window opened transparent.
+pub(super) fn material_live<S: 'static>(_cx: &Cx<S>) -> bool {
     TRANSPARENT.load(Ordering::Relaxed)
 }
 
@@ -74,6 +76,13 @@ pub(super) fn material_live() -> bool {
 // each in its group's menu with its key equivalent.
 pub(super) fn menus<S: 'static>(app: App<S>, items: Vec<MenuItem<S>>) -> App<S> {
     items.into_iter().fold(app, App::menu_item)
+}
+
+pub(super) fn native_failure(title: &str, _text: &str) {
+    tracing::debug!(
+        title,
+        "no system message box is used here; standard error and the log carry it"
+    );
 }
 
 // Why: `~/Library/Logs/<product>`, where Console finds it.

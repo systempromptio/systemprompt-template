@@ -129,10 +129,12 @@ fn options_of(proposal: &ChatProposal) -> BTreeMap<String, Value> {
         options.insert(CONNECTORS.to_owned(), Value::from(connectors));
     }
     if let Some(servers) = some(proposal.cloud_connectors.as_ref()) {
-        options.insert(
-            SERVERS.to_owned(),
-            serde_json::to_value(servers).unwrap_or_default(),
-        );
+        match serde_json::to_value(servers) {
+            Ok(value) => {
+                options.insert(SERVERS.to_owned(), value);
+            },
+            Err(error) => tracing::warn!(%error, "the proposal's servers were not written"),
+        }
     }
     if let Some(secrets) = some(proposal.secrets.as_ref()).filter(|s| !s.is_empty()) {
         let map: Map<String, Value> = secrets

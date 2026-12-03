@@ -37,7 +37,7 @@ Three layers hold the app without knowing which toolkit draws it:
 | 25 | `25-attach-photo-and-file.json` | chat | Chat (sent) | none yet | ChatFlowTest, ComposerTextTest |
 | 26 | `26-attachment-over-limit.json` | chat | Chat (send refused) | none yet | ConversationViewModelTest |
 | 27 | `27-dictated-text.json` | chat | Chat (sent) | none yet | ConversationViewModelTest |
-| 28 | `28-schedule.json` | runs | Runs (schedule fired) | runs.schedules list, empty, saved, fired and stale; runs.new_schedule create | RunsFlowTest, CadenceTest |
+| 28 | `28-schedule.json` | runs | Runs (schedule fired) | runs.schedules list, empty, saved, fired and stale; runs.schedule detail; runs.new_schedule create | RunsFlowTest, CadenceTest |
 | 29 | `29-single-feature-composition.json` | composition | Home | shell.home populated, empty, large_text and cutout | ShellNavigationTest, LaunchTest, InsetsTest, RoutesTest, ScreensTest |
 
 Not carried as scenarios: `KeystoreSealerTest` (the Android Keystore sealer is the host's; the host runner keeps it), `TlsPolicyTest` (core `client-phone-tests` `tls_tests`), the gallery tests and `GalleryShell` (the headless compact tour of the shared views, which draws every state from a seed), and the JVM text, order and formatting tests of the deleted Compose modules (`ChatTextTest`, `TranscriptOrderTest`, `EventLineTest`, `RunsTextTest`, `DocumentsTextTest`, `PreferencesTextTest`, `ColourTokensTest`), which went with the Compose code they tested.

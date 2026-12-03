@@ -138,7 +138,9 @@ impl SheetState {
         self.show_head();
     }
 
-    fn clear(&mut self) {
+    // Why: only the cells that hold something are written, so clearing or
+    // cutting a whole sheet queues no edit for its empty cells.
+    pub(crate) fn clear(&mut self) {
         let writes: Vec<SheetCellWrite> = self
             .selection
             .range()
@@ -189,8 +191,20 @@ impl SheetState {
         let active = self.active;
         let page = &mut self.pages[active];
         let code = (format != NumberFormat::General).then(|| format.code().to_owned());
+        // Why: General is no format at all: it leaves no empty cell behind,
+        // and an empty cell given it is not added.
         for key in &cells {
-            page.cells.entry(*key).or_default().fmt.clone_from(&code);
+            let blank = page.cells.get_mut(key).map(|cell| {
+                cell.fmt.clone_from(&code);
+                cell.input.is_empty() && cell.style.is_none() && cell.fmt.is_none()
+            });
+            match blank {
+                Some(true) => {
+                    page.cells.remove(key);
+                },
+                None if code.is_some() => page.cells.entry(*key).or_default().fmt.clone_from(&code),
+                Some(false) | None => {},
+            }
         }
         self.edits.push(SheetEdit::SetFormat {
             sheet: page.id.clone(),

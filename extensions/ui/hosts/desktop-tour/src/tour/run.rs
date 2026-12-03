@@ -39,7 +39,7 @@ pub struct Plan<'a> {
 
 // Why: a cell runs the whole Rune layout and a Tab walk; the default
 // stack of a spawned thread is smaller than the main thread's.
-const STACK: usize = 64 * 1024 * 1024;
+pub(crate) const STACK: usize = 64 * 1024 * 1024;
 
 #[derive(Default)]
 struct Outcome {
@@ -185,7 +185,10 @@ fn chosen(groups: &[String]) -> Vec<&'static TourState> {
         .collect()
 }
 
-#[expect(clippy::panic, reason = "a build-time invariant")]
+#[expect(
+    clippy::panic,
+    reason = "the tour cannot run when the system refuses its worker threads"
+)]
 fn parallel(
     plan: &Plan<'_>,
     run: &[&'static TourState],

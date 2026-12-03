@@ -93,7 +93,11 @@ impl ComposerState {
     }
 }
 
-// Why: the name a chip shows for an attachment is also the key it keeps.
+// Why: an unnamed paste's key; its chip says it in the reader's words.
+const PASTED_KEY: &str = "pasted-file";
+
+// Why: the key an attachment keeps, its file name; an unnamed paste's chip
+// shows its own words over this key.
 #[must_use]
 pub fn attachment_name(input: &AttachmentInput) -> String {
     match input {
@@ -102,7 +106,7 @@ pub fn attachment_name(input: &AttachmentInput) -> String {
             |name| name.to_string_lossy().into_owned(),
         ),
         AttachmentInput::DataUrl { name, .. } => {
-            name.clone().unwrap_or_else(|| "Pasted file".to_owned())
+            name.clone().unwrap_or_else(|| PASTED_KEY.to_owned())
         },
     }
 }

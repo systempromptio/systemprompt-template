@@ -9,7 +9,6 @@ use rune::Family;
 use systemprompt_theme::{FontRole, ResolvedTheme, Schemes, ThemeDecl, resolve, validate};
 
 use crate::accent::{self, InstallOptions};
-use crate::colour;
 use crate::error::ThemeError;
 use crate::ext::Tokens;
 use crate::fixed::INTERFACE_FAMILIES;
@@ -17,7 +16,7 @@ use crate::fonts::{Embedded, Faces};
 use crate::kit::{self, Families};
 use crate::reader::{Reader, declared};
 use crate::rune_doc::rune_theme;
-use crate::text::{self, TextPrefs};
+use crate::{colour, text};
 
 // Why: Rune's name for the mono slot that loads the platform's monospaced
 // font on first use (`Family::SystemMono`), for `AppSpec::families`.
@@ -229,10 +228,11 @@ impl UiTheme {
     // cache; with none, the brand's own tokens.
     pub fn tokens(&'static self, dark: bool) -> &'static Tokens {
         let srgb = rune::theme::blends_srgb();
-        let prefs = text::text();
-        if prefs != TextPrefs::default() {
-            let slots = text::families(&prefs, &self.ui_family, &self.brand_family);
-            return text::cached(self, (dark, srgb), &prefs, || self.build(dark, srgb, slots));
+        if let Some(prefs) = text::chosen() {
+            return text::cached(self, (dark, srgb), &prefs, || {
+                let slots = text::families(&prefs, &self.ui_family, &self.brand_family);
+                self.build(dark, srgb, slots)
+            });
         }
         self.tokens[usize::from(dark)][usize::from(srgb)]
             .get_or_init(|| self.build(dark, srgb, self.family_slots()))

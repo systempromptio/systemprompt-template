@@ -7,9 +7,6 @@
 // no touches (Rune's surface gets them) and is the field's VoiceOver element.
 
 import UIKit
-import os
-
-private let textLog = Logger(subsystem: "io.systemprompt.mobile", category: "text")
 
 final class RuneTextPosition: UITextPosition {
     let offset: Int
@@ -104,7 +101,6 @@ final class RuneTextField: UIView, UITextInput {
     func syncFromHost() {
         guard marked == nil, !isSecureTextEntry, let (text, selection) = host?.focusedText() else { return }
         guard text != self.text || selection != selected else { return }
-        textLog.debug("sync from host \(text, privacy: .public) \(selection, privacy: .public)")
         inputDelegate?.selectionWillChange(self)
         inputDelegate?.textWillChange(self)
         storage.setString(text)
@@ -119,9 +115,6 @@ final class RuneTextField: UIView, UITextInput {
     var hasText: Bool { storage.length > 0 }
 
     func insertText(_ text: String) {
-        textLog.debug(
-            "insertText \(text, privacy: .public) marked \(String(describing: self.marked), privacy: .public)"
-        )
         replaceLocal(marked ?? selected, with: text)
         marked = nil
         host?.insertText(text)
@@ -129,7 +122,6 @@ final class RuneTextField: UIView, UITextInput {
     }
 
     func deleteBackward() {
-        textLog.debug("deleteBackward selected \(self.selected, privacy: .public)")
         if selected.length > 0 {
             replaceLocal(selected, with: "")
         } else if selected.location > 0 {
@@ -144,7 +136,6 @@ final class RuneTextField: UIView, UITextInput {
     var markedTextRange: UITextRange? { marked.map(RuneTextRange.init) }
 
     func setMarkedText(_ markedText: String?, selectedRange: NSRange) {
-        textLog.debug("setMarkedText \(markedText ?? "", privacy: .public) \(selectedRange, privacy: .public)")
         let text = markedText ?? ""
         let target = clamp(marked ?? selected)
         replaceLocal(target, with: text)
@@ -156,7 +147,6 @@ final class RuneTextField: UIView, UITextInput {
     }
 
     func unmarkText() {
-        textLog.debug("unmarkText \(String(describing: self.marked), privacy: .public)")
         guard marked != nil else { return }
         marked = nil
         host?.unmarkText()
@@ -169,7 +159,6 @@ final class RuneTextField: UIView, UITextInput {
         get { RuneTextRange(selected) }
         set {
             guard let range = newValue as? RuneTextRange else { return }
-            textLog.debug("set selectedTextRange \(range.range, privacy: .public)")
             selected = clamp(range.range)
         }
     }
@@ -184,7 +173,6 @@ final class RuneTextField: UIView, UITextInput {
     /// inserted. Rune takes no selection from the host at the pin.
     func replace(_ range: UITextRange, withText text: String) {
         guard let range = range as? RuneTextRange else { return }
-        textLog.debug("replace \(range.range, privacy: .public) with \(text, privacy: .public)")
         let target = clamp(range.range)
         let caret = selected.location + selected.length
         var count = 0

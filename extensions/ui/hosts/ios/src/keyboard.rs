@@ -6,10 +6,10 @@
 //! rather than jump to it.
 //!
 //! The Swift shell passes the two values through `sp_ui_set_keyboard_motion`
-//! before the inset itself; the host keeps the last motion
-//! (`host::Driver::keyboard_motion`) and hands it to the phone state
-//! (`PhoneState::set_keyboard_motion`) on its next poll. Rune itself has no
-//! setting for it at the pin.
+//! before the inset itself; the host hands the last motion to the phone state
+//! (`PhoneState::set_keyboard_motion`) on its next poll, which reads its
+//! duration for the theme's keyboard spring. Rune itself has no setting for it
+//! at the pin.
 
 /// The timing curve of a keyboard animation:
 ///
@@ -45,39 +45,6 @@ impl KeyboardCurve {
             Self::System(raw) => raw,
         }
     }
-
-    pub const fn control_points(self) -> [f64; 4] {
-        match self {
-            Self::EaseInOut => [0.42, 0.0, 0.58, 1.0],
-            Self::EaseIn => [0.42, 0.0, 1.0, 1.0],
-            Self::EaseOut => [0.0, 0.0, 0.58, 1.0],
-            Self::Linear => [0.0, 0.0, 1.0, 1.0],
-            Self::System(_) => [0.38, 0.7, 0.125, 1.0],
-        }
-    }
-
-    pub fn progress(self, t: f64) -> f64 {
-        let t = if t.is_nan() { 0.0 } else { t.clamp(0.0, 1.0) };
-        let [x1, y1, x2, y2] = self.control_points();
-        let cubic = |a: f64, b: f64, s: f64| {
-            let r = 1.0 - s;
-            let first = 3.0 * r * r * s * a;
-            let second = (3.0 * r * s * s).mul_add(b, first);
-            (s * s).mul_add(s, second)
-        };
-        // Why: x(s) is monotonic on [0, 1] for these control points, so
-        // bisection finds the parameter for t to well under a pixel.
-        let (mut low, mut high) = (0.0f64, 1.0f64);
-        for _ in 0..40 {
-            let mid = f64::midpoint(low, high);
-            if cubic(x1, x2, mid) < t {
-                low = mid;
-            } else {
-                high = mid;
-            }
-        }
-        cubic(y1, y2, f64::midpoint(low, high))
-    }
 }
 
 /// One keyboard animation: how long it takes, in seconds, and its curve.
@@ -97,12 +64,5 @@ impl KeyboardMotion {
             },
             curve: KeyboardCurve::from_uikit(curve),
         }
-    }
-
-    pub fn progress(self, elapsed: f64) -> f64 {
-        if self.duration <= 0.0 {
-            return 1.0;
-        }
-        self.curve.progress(elapsed / self.duration)
     }
 }

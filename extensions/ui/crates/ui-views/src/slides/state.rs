@@ -178,7 +178,7 @@ impl SlidesState {
             self.edit(deck, intent, &mut out);
         }
         match intent {
-            SlidesIntent::Present => {
+            SlidesIntent::Present if !deck.slides.is_empty() => {
                 self.presenting = Some(self.current);
                 self.editing = None;
                 out.request = Some(SlidesRequest::Present);

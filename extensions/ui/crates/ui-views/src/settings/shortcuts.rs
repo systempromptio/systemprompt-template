@@ -2,9 +2,9 @@
 //! searchable list, only the intents that have a key, each binding written
 //! as plain text in the platform's notation. An intent reached only from the
 //! command palette is listed there, not here. The frame's table names its
-//! commands; the other tables name an intent by its palette title or,
-//! failing that, by its variant in words. A phone has no keyboard to learn,
-//! so the section is not offered at Compact.
+//! commands; the other tables name an intent by its palette title in the
+//! reader's language or, failing that, by its variant in words. A phone has no
+//! keyboard to learn, so the section is not offered at Compact.
 
 use systemprompt_ui_components::locale::{Catalogue, Locale};
 use systemprompt_ui_components::shortcut::{Platform, format};
@@ -18,15 +18,17 @@ use super::strings::Words;
 use super::{SettingsHost, SettingsModel};
 use crate::approvals::approvals_bindings;
 use crate::artifact::artifact_bindings;
-use crate::brain::brain_bindings;
+use crate::brain::brain_bindings_in;
 use crate::composer::composer_bindings;
 use crate::drive::drive_bindings;
 use crate::frame::{destination_keys, frame_commands};
-use crate::governance::{governance_bindings, muted_line, touch_height};
-use crate::notifications::notification_bindings;
-use crate::runs::{agents_bindings, cancel_bindings, schedules_bindings, start_bindings};
+use crate::governance::{governance_bindings_in, muted_line, touch_height};
+use crate::notifications::notification_bindings_in;
+use crate::runs::{
+    agents_bindings_in, cancel_bindings_in, schedules_bindings_in, start_bindings_in,
+};
 use crate::signin::signin_bindings;
-use crate::transcript::{Binding, Reach, RowRef, transcript_bindings};
+use crate::transcript::{Binding, Reach, RowRef, transcript_bindings_in};
 
 /// One action and the binding that reaches it, in the neutral notation
 /// ("Mod+Shift+P"), if any.
@@ -116,8 +118,10 @@ fn from_table<I: Clone + std::fmt::Debug>(
     }
 }
 
-// Why: the groups with their titles in `l`; the other views' tables keep
-// the words they are written in.
+// Why: the groups with their titles and palette names in `l`. Drive's and
+// the artifact's tables have no language of their own yet, and the
+// composer's, sign-in's and approvals' English tables are still read here
+// until their tests take the language and the English forms go.
 #[must_use]
 pub fn shortcut_groups_in(l: Locale) -> Vec<ShortcutGroup> {
     let w = |key: Words| key.text(l);
@@ -126,30 +130,30 @@ pub fn shortcut_groups_in(l: Locale) -> Vec<ShortcutGroup> {
         rows: frame_commands()
             .iter()
             .map(|c| ShortcutRow {
-                action: c.label.to_owned(),
+                action: c.label_in(l).to_owned(),
                 keys: c.keybind.map(str::to_owned),
             })
             .chain(destination_keys().iter().map(|d| ShortcutRow {
-                action: d.label.to_owned(),
+                action: d.label_in(l).to_owned(),
                 keys: Some(d.keybind.to_owned()),
             }))
             .collect(),
     };
     vec![
         frame,
-        from_table(w(Words::GroupConversation), &transcript_bindings()),
+        from_table(w(Words::GroupConversation), &transcript_bindings_in(l)),
         from_table(w(Words::GroupComposer), &composer_bindings()),
-        from_table(w(Words::GroupBrain), &brain_bindings()),
+        from_table(w(Words::GroupBrain), &brain_bindings_in(l)),
         from_table(w(Words::GroupDrive), &drive_bindings()),
-        from_table(w(Words::GroupGovernance), &governance_bindings()),
-        from_table(w(Words::GroupInbox), &notification_bindings()),
+        from_table(w(Words::GroupGovernance), &governance_bindings_in(l)),
+        from_table(w(Words::GroupInbox), &notification_bindings_in(l)),
         from_table(w(Words::Settings), &super::bindings::bindings_in(l)),
         from_table(w(Words::GroupSignIn), &signin_bindings()),
         from_table(w(Words::GroupApprovals), &approvals_bindings()),
-        from_table(w(Words::GroupAgents), &agents_bindings()),
-        from_table(w(Words::GroupStartRun), &start_bindings()),
-        from_table(w(Words::GroupCancelRun), &cancel_bindings()),
-        from_table(w(Words::GroupSchedules), &schedules_bindings()),
+        from_table(w(Words::GroupAgents), &agents_bindings_in(l)),
+        from_table(w(Words::GroupStartRun), &start_bindings_in(l)),
+        from_table(w(Words::GroupCancelRun), &cancel_bindings_in(l)),
+        from_table(w(Words::GroupSchedules), &schedules_bindings_in(l)),
         from_table(w(Words::GroupArtifact), &artifact_bindings()),
     ]
 }

@@ -102,9 +102,10 @@ fn walk(
 // Why: the space whose documents a drag moves: the one holding the row the
 // keyboard is on, else the open document's, so one list's indices name
 // one space's rows.
+// Why: read over the lines a caller already flattened, so a draw walks
+// the tree once.
 #[must_use]
-pub fn active_space(tree: &DocTree) -> Option<usize> {
-    let lines = tree_lines(tree);
+pub fn active_space(tree: &DocTree, lines: &[TreeLine]) -> Option<usize> {
     let find = |id: &RowRef| lines.iter().find(|l| &l.id == id).map(|l| l.space);
     tree.focus
         .as_ref()
@@ -161,7 +162,7 @@ pub fn focus_after(tree: &DocTree, intent: &DocTreeIntent) -> Option<RowRef> {
 // space that allows moves takes a drop.
 #[must_use]
 pub fn dropped(tree: &DocTree, from: usize, to: usize) -> Option<DocMove> {
-    let index = active_space(tree)?;
+    let index = active_space(tree, &tree_lines(tree))?;
     let space = tree.spaces.get(index).filter(|s| s.allows_moves())?;
     let lines = space_lines(tree, index);
     let moved = lines.get(from).filter(|l| l.writable)?;

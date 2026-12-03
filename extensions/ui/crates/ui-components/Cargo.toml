@@ -10,7 +10,7 @@ publish.workspace = true
 [dependencies]
 systemprompt-screens = { workspace = true }
 systemprompt-ui-theme = { workspace = true }
-# Why: the schedule editor's zone names and next-run times.
+# Why: the date-time input's zone names and the hours a DST change skips.
 chrono = { workspace = true }
 chrono-tz = { workspace = true }
 croner = { workspace = true }

@@ -1,7 +1,8 @@
-// The camera reading a pairing code for the sign-in's pairing step: a
-// full-screen preview that takes the first QR code it sees and closes. A
-// device without a camera (the simulator) or a refused camera answers with
-// no code, and the phone's pairing step says the code is typed instead.
+// The camera reading a pairing code for the sign-in's pairing step or the
+// remote pairing page: a full-screen preview that takes the first QR code it
+// sees and closes. A device without a camera (the simulator) or a refused
+// camera answers refused, Cancel answers closed, and the step that asked
+// goes back to the typed code.
 
 import AVFoundation
 import UIKit
@@ -16,17 +17,27 @@ private final class Capture: @unchecked Sendable {
     func stop() { queue.async { self.session.stopRunning() } }
 }
 
+/// How a scan ended.
+enum PairingScan: Sendable {
+    case code(String)
+    case closed
+    case refused
+}
+
 final class PairingScanner: UIViewController, AVCaptureMetadataOutputObjectsDelegate {
-    typealias Found = @MainActor @Sendable (String?) -> Void
+    typealias Found = @MainActor @Sendable (PairingScan) -> Void
 
     private let capture = Capture()
     private let found: Found
     private var preview: AVCaptureVideoPreviewLayer?
     private var finished = false
+    // Why: a camera that cannot be read is found while the view loads, before
+    // it is on screen, where it cannot be dismissed yet.
+    private var unreadable = false
 
     static func present(from controller: UIViewController, found: @escaping Found) {
         guard AVCaptureDevice.default(for: .video) != nil else {
-            found(nil)
+            found(.refused)
             return
         }
         switch AVCaptureDevice.authorizationStatus(for: .video) {
@@ -37,11 +48,11 @@ final class PairingScanner: UIViewController, AVCaptureMetadataOutputObjectsDele
                 if await AVCaptureDevice.requestAccess(for: .video) {
                     show(from: controller, found: found)
                 } else {
-                    found(nil)
+                    found(.refused)
                 }
             }
         default:
-            found(nil)
+            found(.refused)
         }
     }
 
@@ -68,7 +79,7 @@ final class PairingScanner: UIViewController, AVCaptureMetadataOutputObjectsDele
             let input = try? AVCaptureDeviceInput(device: camera),
             session.canAddInput(input), session.canAddOutput(output)
         else {
-            close(nil)
+            unreadable = true
             return
         }
         session.addInput(input)
@@ -93,7 +104,7 @@ final class PairingScanner: UIViewController, AVCaptureMetadataOutputObjectsDele
         var style = UIButton.Configuration.filled()
         style.title = "Cancel"
         style.cornerStyle = .capsule
-        let cancel = UIButton(configuration: style, primaryAction: UIAction { [weak self] _ in self?.close(nil) })
+        let cancel = UIButton(configuration: style, primaryAction: UIAction { [weak self] _ in self?.close(.closed) })
         cancel.accessibilityIdentifier = "pairing-scan-cancel"
         for control in [hint, cancel] as [UIView] {
             control.translatesAutoresizingMaskIntoConstraints = false
@@ -120,6 +131,13 @@ final class PairingScanner: UIViewController, AVCaptureMetadataOutputObjectsDele
         capture.start()
     }
 
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        if unreadable {
+            close(.refused)
+        }
+    }
+
     override func viewWillDisappear(_ animated: Bool) {
         super.viewWillDisappear(animated)
         capture.stop()
@@ -132,15 +150,15 @@ final class PairingScanner: UIViewController, AVCaptureMetadataOutputObjectsDele
     ) {
         let codes = metadataObjects.compactMap { ($0 as? AVMetadataMachineReadableCodeObject)?.stringValue }
         guard let code = codes.first(where: { !$0.isEmpty }) else { return }
-        MainActor.assumeIsolated { self.close(code) }
+        MainActor.assumeIsolated { self.close(.code(code)) }
     }
 
-    private func close(_ code: String?) {
+    // Why: every end is reported, so the step that asked never waits on a
+    // scanner that is gone.
+    private func close(_ scan: PairingScan) {
         guard !finished else { return }
         finished = true
         let found = found
-        dismiss(animated: true) {
-            if let code { found(code) }
-        }
+        dismiss(animated: true) { found(scan) }
     }
 }

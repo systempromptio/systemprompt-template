@@ -10,7 +10,7 @@
 use std::path::PathBuf;
 use std::process::Command;
 
-use systemprompt_ui_views::components::theme::rune::{App, Titlebar};
+use systemprompt_ui_views::components::theme::rune::{App, Cx, MenuItem, Titlebar};
 
 use super::desktop_entry::{self, DesktopEntry, EntryError, HandlerDecision, XDG_MIME};
 use super::{Identity, icon};
@@ -44,6 +44,17 @@ pub(super) fn window<S: 'static>(app: App<S>, titlebar: Option<f32>) -> App<S> {
     }
 }
 
+// Why: the material under the window is the backdrop the system accepted.
+pub(super) fn material_live<S: 'static>(cx: &Cx<S>) -> bool {
+    cx.window_backdrop().is_active()
+}
+
+// Why: only macOS has an app menu bar; here the app's commands are reached
+// from the window's own chords and palette.
+pub(super) fn menus<S: 'static>(app: App<S>, _items: Vec<MenuItem<S>>) -> App<S> {
+    app
+}
+
 fn home() -> Option<PathBuf> {
     std::env::var_os("HOME")
         .filter(|h| !h.is_empty())
@@ -59,6 +70,13 @@ fn xdg(var: &str, fallback: &str) -> Option<PathBuf> {
 
 pub(super) fn log_dir(identity: &Identity) -> Option<PathBuf> {
     xdg("XDG_STATE_HOME", ".local/state").map(|d| d.join(identity.app_id()).join("logs"))
+}
+
+pub(super) fn native_failure(title: &str, _text: &str) {
+    tracing::debug!(
+        title,
+        "no system message box is used here; standard error and the log carry it"
+    );
 }
 
 #[derive(Debug, thiserror::Error)]

@@ -72,18 +72,15 @@ impl Identity {
     }
 
     #[must_use]
-    pub const fn brand(&self) -> Brand {
-        self.brand
-    }
-
-    #[must_use]
     pub const fn channel(&self) -> Channel {
         self.channel
     }
 
+    // Why: the product name is the Internal row's display name, so the table
+    // holds the one copy of it.
     #[must_use]
-    pub const fn product(&self) -> &'static str {
-        self.brand.product()
+    pub fn product(&self) -> &'static str {
+        Self::of(self.brand, Channel::Internal).display_name
     }
 
     #[must_use]
@@ -111,24 +108,14 @@ impl Identity {
         self.version
     }
 
-    #[must_use]
-    pub const fn channel_label(&self) -> Option<&'static str> {
-        self.channel.label()
-    }
-
-    /// The instance a first launch opens on, or `None` when the sign-in gate
-    /// must ask for one. A Dev build opens on the local server.
+    // Why: a Dev build opens on the local server; any other build opens on
+    // its brand's instance, or the sign-in gate asks for one when it has none.
     #[must_use]
     pub const fn default_instance(&self) -> Option<&'static str> {
         match self.channel {
             Channel::Dev => Some(DEV_INSTANCE),
             Channel::Internal | Channel::Canary => self.brand.default_instance(),
         }
-    }
-
-    #[must_use]
-    pub const fn governance_label(&self) -> &'static str {
-        self.brand.governance_label()
     }
 
     #[must_use]
