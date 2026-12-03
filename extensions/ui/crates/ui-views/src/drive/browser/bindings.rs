@@ -3,7 +3,7 @@
 
 use systemprompt_ui_components::locale::{Catalogue, Locale};
 
-use super::BrowserIntent;
+use super::{BrowserIntent, BrowserSort};
 use super::strings::BrowserWords as W;
 use crate::transcript::{Binding, IntoMake, Make, chord, palette};
 
@@ -29,6 +29,13 @@ pub fn browser_bindings(locale: Locale) -> Vec<Binding<BrowserIntent>> {
         palette(BrowserIntent::ToggleLayout, w(W::CmdLayout)),
         chord(BrowserIntent::CycleSort, "Mod+Alt+S"),
         palette(BrowserIntent::CycleSort, w(W::CmdSort)),
+        palette(BrowserIntent::ToggleSortMenu, w(W::CmdSortMenu)),
+        palette(
+            BrowserIntent::SortBy(BrowserSort::Updated),
+            w(W::CmdSortUpdated),
+        ),
+        palette(BrowserIntent::SortBy(BrowserSort::Name), w(W::CmdSortName)),
+        palette(BrowserIntent::SortBy(BrowserSort::Type), w(W::CmdSortType)),
         chord(BrowserIntent::ToggleFilters, "Mod+Alt+F"),
         palette(BrowserIntent::ToggleFilters, w(W::CmdFilters)),
         palette(BrowserIntent::Refilter, w(W::CmdFilter)),

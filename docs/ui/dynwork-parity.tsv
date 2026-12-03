@@ -209,7 +209,7 @@ source	systemprompt-dynapps@next:storage/files/js/workspace/drawer-sharing.js	wo
 source	systemprompt-dynapps@next:storage/files/js/workspace/drawer-versions.js	workspace	3	todo	
 source	systemprompt-dynapps@next:storage/files/js/workspace/drawer.js	workspace	3	done	extensions/ui/crates/ui-views/src/drive/workspace/drawer.rs extensions/ui/crates/ui-components/src/drawer_tabs/mod.rs
 source	systemprompt-dynapps@next:storage/files/js/workspace/editors.js	workspace	3	done	extensions/ui/hosts/desktop/src/live/drive/edit
-source	systemprompt-dynapps@next:storage/files/js/workspace/folder-picker.js	workspace	3	done	extensions/ui/crates/ui-views/src/drive/browser/edits.rs
+source	systemprompt-dynapps@next:storage/files/js/workspace/folder-picker.js	workspace	3	done	extensions/ui/crates/ui-views/src/drive/browser/edits.rs extensions/ui/crates/ui-views/src/drive/browser/footer.rs
 source	systemprompt-dynapps@next:storage/files/js/workspace/menu.js	workspace	3	done	extensions/ui/crates/ui-views/src/drive/workspace/bar.rs extensions/ui/crates/ui-views/src/drive/workspace/bindings.rs
 source	systemprompt-dynapps@next:storage/files/js/workspace/palette.js	workspace	3	done	extensions/ui/crates/ui-components/src/palette/mod.rs extensions/ui/hosts/desktop/src/live/palette.rs extensions/ui/crates/ui-views/src/drive/workspace/bindings.rs
 source	systemprompt-dynapps@next:storage/files/js/workspace/pane-dom.js	workspace	3	absent	2026-12-03 owner ruling: not ported. DOM helper vocabulary for building panes as text-only elements; Rune views need no equivalent.

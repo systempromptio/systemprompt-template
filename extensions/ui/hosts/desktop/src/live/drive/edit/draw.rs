@@ -146,17 +146,7 @@ fn body(
 
 // Why: the read or edit switch for a text document: Edit offered by access,
 // and while the session holds a replica its editor in the body, laid out in
-// the window's width; [`editing_in`] takes the document's own.
-#[must_use]
-pub fn editing(
-    app: &LiveApp,
-    t: &'static Tokens,
-    (id, size): (&DocumentId, SizeClass),
-    layer: &mut Vec<El>,
-) -> Option<DocEditing<LiveApp>> {
-    editing_in(app, t, (id, size, app.window.frame.width), layer)
-}
-
+// the width of the pane that holds it.
 #[must_use]
 pub fn editing_in(
     app: &LiveApp,

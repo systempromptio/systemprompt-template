@@ -4,6 +4,7 @@
 //! button at its end.
 
 use systemprompt_ui_components::drag_list::{Axis, DragItem, DragList, DragState};
+use systemprompt_ui_components::focus;
 use systemprompt_ui_components::icon_button::{IconButtonKind, IconButtonProps};
 use systemprompt_ui_components::layout::edge;
 use systemprompt_ui_components::locale::{Catalogue, Locale};
@@ -143,7 +144,7 @@ fn thumb<S: SlidesHost>(
     if current {
         item = item
             .fill(t.colors.interaction_selected)
-            .border(edge(t), t.kit.c.border_focus);
+            .border(edge(t), focus::color(t));
     }
     item
 }

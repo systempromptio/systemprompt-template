@@ -1,3 +1,5 @@
+//! The text-editing glyphs: type styles, lists, indents, inserts, history and links.
+
 use crate::theme::rune::Icon;
 
 pub static BOLD: Icon = Icon {

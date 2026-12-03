@@ -235,10 +235,8 @@ pub(super) fn sheet(
     let mut doc = document(app, id, name);
     seat.settle(app, &mut doc);
     let (parts, host) = (seat.parts(app, size), WORKSPACE_HOST);
-    match (edit::editing(app, t, (id, size), layer), seat) {
-        (Some(e), Seat::Centre) => {
-            drive_workspace_editing(t, &doc, (parts, false), host, (e, layer))
-        },
+    match (edit::editing_in(app, t, (id, size, parts.width), layer), seat) {
+        (Some(e), Seat::Centre) => drive_workspace_editing(t, &doc, (parts, false), host, (e, layer)),
         (None, Seat::Centre) => drive_workspace_centre(t, &doc, parts, host, layer),
         (e, Seat::Pane(_)) => {
             let more = app.drive.ui.workspace.more;

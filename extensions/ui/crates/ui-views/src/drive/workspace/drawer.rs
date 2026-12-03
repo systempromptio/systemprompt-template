@@ -1,5 +1,6 @@
 //! The workspace's side drawer: the kit's tabbed drawer with Comments,
-//! Details and History (and Proposals where changes wait), beside the
+//! Details and History (Proposals where changes wait, Sharing where the
+//! host hands the share card), beside the
 //! document at Regular and Wide and a page over it at Compact, or where the
 //! host asks for a page (the working pane, whatever the window). Each pane
 //! is a column of section cards with hairlines between their rows.
@@ -15,6 +16,7 @@ use systemprompt_ui_components::theme::rune::{El, ScrollSpec, col};
 use super::comments::comments;
 use super::history::history;
 use super::model::WorkspaceDocument;
+use super::sharing::no_sharing;
 use super::words::WorkspaceWords as W;
 use super::{WorkspaceHost, WorkspaceParts};
 use crate::drive::preview::muted;
@@ -24,10 +26,30 @@ const SIDE_KEY: &str = "workspace-side";
 
 const TABS: [DrawerTab; 3] = [DrawerTab::Comments, DrawerTab::Info, DrawerTab::Versions];
 
-fn tabs(proposals: bool) -> Vec<DrawerTab> {
+// Why: the cards the host draws for the tabs it backs: the changes waiting
+// on the document, and the share panel (`drive_workspace_sharing`).
+#[derive(Default)]
+pub(super) struct SideCards {
+    pub proposals: Option<El>,
+    pub sharing: Option<El>,
+}
+
+impl From<Option<El>> for SideCards {
+    fn from(proposals: Option<El>) -> Self {
+        Self {
+            proposals,
+            sharing: None,
+        }
+    }
+}
+
+fn tabs(proposals: bool, sharing: bool) -> Vec<DrawerTab> {
     let mut tabs = TABS.to_vec();
     if proposals {
         tabs.insert(2, DrawerTab::Proposals);
+    }
+    if sharing {
+        tabs.push(DrawerTab::Sharing);
     }
     tabs
 }
@@ -37,6 +59,7 @@ const fn word(tab: DrawerTab) -> W {
         DrawerTab::Comments => W::Comments,
         DrawerTab::Versions => W::History,
         DrawerTab::Proposals => W::Proposals,
+        DrawerTab::Sharing => W::Sharing,
         _ => W::Details,
     }
 }
@@ -45,9 +68,10 @@ fn pane<S: 'static>(
     t: &Tokens,
     doc: &WorkspaceDocument,
     (parts, host): (WorkspaceParts<'_>, WorkspaceHost<S>),
-    proposals: Option<El>,
+    cards: SideCards,
 ) -> El {
     let cx = (parts.size, doc.locale);
+    let SideCards { proposals, sharing } = cards;
     let cards = match parts.drawer.tab() {
         DrawerTab::Comments => vec![section_card(
             t,
@@ -64,6 +88,7 @@ fn pane<S: 'static>(
                 parts.size,
             )
         })],
+        DrawerTab::Sharing => vec![sharing.unwrap_or_else(|| no_sharing(t, cx))],
         _ => vec![details(t, doc, cx)],
     };
     col()
@@ -85,9 +110,9 @@ pub(super) fn drawer<S: DrawerTabsHost + 'static>(
     host: WorkspaceHost<S>,
     (layer, main, page): (&mut Vec<El>, El, bool),
 ) -> El {
-    let body = pane(t, doc, (parts, host), None);
+    let body = pane(t, doc, (parts, host), SideCards::default());
     DrawerTabs::new(DRAWER_KEY, parts.width)
-        .tabs(tabs(false))
+        .tabs(tabs(false, false))
         .panes(main, body)
         .locale(doc.locale)
         .size_class(if page { SizeClass::Compact } else { parts.size })
@@ -97,14 +122,15 @@ pub(super) fn drawer<S: DrawerTabsHost + 'static>(
 
 // Why: the drawer as the column the host draws beside the document in the
 // centre: the same tabs over the same panes, Proposals among them when the
-// host hands its cards.
+// host hands its cards, Sharing when it hands the share card.
 pub(super) fn side<S: DrawerTabsHost + 'static>(
     t: &Tokens,
     doc: &WorkspaceDocument,
     (parts, host): (WorkspaceParts<'_>, WorkspaceHost<S>),
-    proposals: Option<El>,
+    cards: impl Into<SideCards>,
 ) -> El {
-    let shown = tabs(proposals.is_some());
+    let cards = cards.into();
+    let shown = tabs(cards.proposals.is_some(), cards.sharing.is_some());
     let names = shown
         .iter()
         .map(|tab| word(*tab).text(doc.locale).to_owned())
@@ -152,7 +178,7 @@ pub(super) fn side<S: DrawerTabsHost + 'static>(
                 .w_full()
                 .grow(1.0)
                 .min_h(t.layout.space.none)
-                .child(pane(t, doc, (parts, host), proposals)),
+                .child(pane(t, doc, (parts, host), cards)),
         )
 }
 

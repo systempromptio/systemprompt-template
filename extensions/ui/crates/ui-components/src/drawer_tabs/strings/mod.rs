@@ -14,6 +14,7 @@ crate::catalogue_keys! {
         Versions,
         Proposals,
         LinkedChats,
+        Sharing,
         Drawer,
         Tabs,
     }

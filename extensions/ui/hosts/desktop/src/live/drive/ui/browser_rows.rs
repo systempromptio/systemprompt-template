@@ -94,8 +94,8 @@ fn item(app: &LiveApp, doc: &DocumentItem, now: DateTime<Utc>) -> BrowserItem {
     }
 }
 
-// Why: a folder carries its owner and no access level, so it is renamed
-// and moved by its owner only; the instance refuses anyone else.
+// Why: a folder carries its owner and no access level, so only its owner
+// renames or moves it; the instance refuses anyone else.
 fn folder_item(app: &LiveApp, folder: &DriveFolder, now: DateTime<Utc>) -> BrowserItem {
     let actions = &app.drive.actions;
     let owner = owner_of(actions, Some(&folder.owner_user_id));

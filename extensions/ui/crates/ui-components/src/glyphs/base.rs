@@ -1,3 +1,5 @@
+//! The general-purpose glyphs: navigation, status, devices and the shell's own marks.
+
 use crate::theme::rune::Icon;
 
 // Why: an inbox is a tray, a box open at the top with the notch a message

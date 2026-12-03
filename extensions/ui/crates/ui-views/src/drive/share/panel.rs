@@ -2,7 +2,7 @@
 //! it: the invite, the people, the reason the panel is live or shut, what
 //! the instance refused, the public links and invitations, and the foot.
 
-use systemprompt_ui_components::button::{ButtonKind, ButtonProps, ButtonSize};
+use systemprompt_ui_components::button::ButtonKind;
 use systemprompt_ui_components::locale::Catalogue;
 use systemprompt_ui_components::notice::InlineNotice;
 use systemprompt_ui_components::popover::{Placement, Popover};
@@ -112,27 +112,6 @@ fn foot<S: 'static>(t: &Tokens, panel: &SharePanel, host: ShareHost<S>) -> El {
         ));
     }
     foot
-}
-
-pub fn share_popover<S: 'static>(
-    t: &Tokens,
-    panel: &SharePanel,
-    fields: ShareFields<'_>,
-    (size, host): (SizeClass, ShareHost<S>),
-    layer: &mut Vec<El>,
-) -> El {
-    let l = panel.locale;
-    let send = host.send;
-    let intent = if panel.open {
-        ShareIntent::Close
-    } else {
-        ShareIntent::Open
-    };
-    let trigger = ButtonProps::new("share-open", W::Share.text(l))
-        .kind(ButtonKind::Ghost)
-        .size(ButtonSize::Small)
-        .view(t, move |s: &mut S| send(s, intent.clone()));
-    popover(t, panel, fields, (size, host), (trigger, layer))
 }
 
 // Why: the popover where the workspace bar's Share is the one visible

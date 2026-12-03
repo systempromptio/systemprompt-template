@@ -16,6 +16,7 @@ use systemprompt_ui_components::typography;
 use super::format::NumberFormat;
 use super::intent::{SheetHost, SheetIntent};
 use super::keys::{BAR_FIELD, field_key};
+use super::look::inks;
 use super::model::SheetAccess;
 use super::selection::cell_ref;
 use super::state::{BarMenu, SheetState};
@@ -161,7 +162,7 @@ pub(crate) fn formula_bar<S: SheetHost>(t: &Tokens, s: &SheetState) -> El {
         .key("sheet-ref-divider")
         .w(edge(t))
         .h(t.icons.md)
-        .fill(t.kit.c.border_muted)
+        .fill(inks(t).rule)
         .a11y_hidden();
     let field = TextFieldProps::new("sheet-bar", W::FormulaBar.text(l))
         .labelless()

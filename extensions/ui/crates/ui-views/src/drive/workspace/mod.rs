@@ -41,7 +41,7 @@ use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, TextEdit};
 
 use crate::transcript::RowRef;
-use shell::Place;
+use shell::WorkPlace;
 
 pub const WORKSPACE_KEY: &str = "drive-workspace";
 
@@ -156,12 +156,16 @@ pub fn drive_workspace_editing<S: DrawerTabsHost + 'static>(
     host: WorkspaceHost<S>,
     (editing, layer): (DocEditing<S>, &mut Vec<El>),
 ) -> El {
-    let place = if inline { Place::Beside } else { Place::Column };
+    let place = if inline {
+        WorkPlace::Beside
+    } else {
+        WorkPlace::Column
+    };
     shell::workspace(t, doc, (parts, place), host, (Some(editing), layer))
 }
 
 // Why: the document where it holds the centre column: its drawer is drawn
-// by the host in the column beside it ([`drive_workspace_side`]), and the
+// by the host in the column beside it ([`drive_workspace_side_with`]), and the
 // bar's drawer toggle only says whether that column shows it.
 pub fn drive_workspace_centre<S: DrawerTabsHost + 'static>(
     t: &Tokens,
@@ -170,7 +174,7 @@ pub fn drive_workspace_centre<S: DrawerTabsHost + 'static>(
     host: WorkspaceHost<S>,
     layer: &mut Vec<El>,
 ) -> El {
-    shell::workspace(t, doc, (parts, Place::Column), host, (None, layer))
+    shell::workspace(t, doc, (parts, WorkPlace::Column), host, (None, layer))
 }
 
 // Why: the document where it holds the working pane, which is narrow: the
@@ -188,20 +192,10 @@ pub fn drive_workspace_pane<S: DrawerTabsHost + 'static>(
     shell::workspace(
         t,
         doc,
-        (parts, Place::Pane { more }),
+        (parts, WorkPlace::Pane { more }),
         host,
         (editing, layer),
     )
-}
-
-// Why: the drawer's tabs as a column of their own, the centre's.
-pub fn drive_workspace_side<S: DrawerTabsHost + 'static>(
-    t: &Tokens,
-    doc: &WorkspaceDocument,
-    parts: WorkspaceParts<'_>,
-    host: WorkspaceHost<S>,
-) -> El {
-    drawer::side(t, doc, (parts, host), None)
 }
 
 // Why: the centre's drawer column with the changes waiting on the document

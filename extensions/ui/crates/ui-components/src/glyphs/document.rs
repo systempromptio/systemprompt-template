@@ -1,3 +1,5 @@
+//! The document glyphs: details, present, list and grid views, sort, upload and the file kinds.
+
 use crate::theme::rune::Icon;
 
 pub static DETAILS: Icon = Icon {

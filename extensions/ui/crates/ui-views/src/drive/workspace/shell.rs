@@ -13,7 +13,7 @@ use super::{
 
 // Why: where the workspace is drawn decides its bar and where its drawer goes.
 #[derive(Debug, Clone, Copy)]
-pub(super) enum Place {
+pub(super) enum WorkPlace {
     Beside,
     Column,
     Pane { more: bool },
@@ -32,7 +32,7 @@ fn narrowed(doc: &WorkspaceDocument) -> WorkspaceDocument {
 pub(super) fn workspace<S: DrawerTabsHost + 'static>(
     t: &Tokens,
     doc: &WorkspaceDocument,
-    (parts, place): (WorkspaceParts<'_>, Place),
+    (parts, place): (WorkspaceParts<'_>, WorkPlace),
     host: WorkspaceHost<S>,
     (editing, layer): (Option<DocEditing<S>>, &mut Vec<El>),
 ) -> El {
@@ -55,7 +55,7 @@ pub(super) fn workspace<S: DrawerTabsHost + 'static>(
             })
             .child(viewer::presenting(t, doc, parts.size, send));
     }
-    let pane = matches!(place, Place::Pane { .. });
+    let pane = matches!(place, WorkPlace::Pane { .. });
     let held;
     let doc = if pane && doc.panes.outline {
         held = narrowed(doc);
@@ -77,7 +77,7 @@ pub(super) fn workspace<S: DrawerTabsHost + 'static>(
     let live = editor.is_some();
     let main = match (editor, place) {
         (Some(editor), _) => editor,
-        (None, Place::Pane { .. }) => viewer::main(t, doc, parts.size, send),
+        (None, WorkPlace::Pane { .. }) => viewer::main(t, doc, parts.size, send),
         (None, _) => {
             let row = switch.as_ref().map_or_else(
                 || mode::held::<S>(t, doc.locale, parts.size),
@@ -93,13 +93,13 @@ pub(super) fn workspace<S: DrawerTabsHost + 'static>(
         },
     };
     let head = match place {
-        Place::Pane { more } => {
+        WorkPlace::Pane { more } => {
             let switch = switch.filter(|_| !live);
             pane_bar::bar(t, doc, parts.size, (send, switch, more), layer)
         },
-        Place::Beside | Place::Column => bar::bar(t, doc, parts, (send, status), layer),
+        WorkPlace::Beside | WorkPlace::Column => bar::bar(t, doc, parts, (send, status), layer),
     };
-    let body = if !matches!(place, Place::Column) && doc.panes.drawer {
+    let body = if !matches!(place, WorkPlace::Column) && doc.panes.drawer {
         drawer::drawer(t, doc, parts, host, (layer, main, pane))
     } else {
         main

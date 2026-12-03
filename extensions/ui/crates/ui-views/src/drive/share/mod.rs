@@ -20,7 +20,7 @@ pub use model::{
     Grantee, LinkOpens, OwnerTransfer, PendingInvite, PublicLinkLine, Revoking, ShareLevel,
     ShareOffer, SharePanel,
 };
-pub use panel::{SHARE_KEY, share_panel, share_popover, share_popover_anchored};
+pub use panel::{SHARE_KEY, share_panel, share_popover_anchored};
 pub use transfer::transfer_dialog;
 
 use systemprompt_ui_components::date_time::DateTimeState;
