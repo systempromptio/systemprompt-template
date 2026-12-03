@@ -108,7 +108,7 @@ CREATE INDEX IF NOT EXISTS idx_user_manual_roles_valid_until ON user_manual_role
 -- Each live group membership, and `unassigned` for every person given who
 -- holds none. Core owns the users table, so the caller passes its people in.
 CREATE OR REPLACE FUNCTION user_groups_of(people TEXT[])
-RETURNS TABLE (user_id TEXT, group_id TEXT) LANGUAGE sql STABLE AS $
+RETURNS TABLE (user_id TEXT, group_id TEXT) LANGUAGE sql STABLE AS $$
 SELECT DISTINCT gm.user_id, gm.group_id FROM group_members gm
 WHERE gm.revoked_at IS NULL AND gm.valid_from <= CURRENT_TIMESTAMP
   AND (gm.valid_until IS NULL OR gm.valid_until > CURRENT_TIMESTAMP)
@@ -118,7 +118,7 @@ WHERE NOT EXISTS (
     SELECT 1 FROM group_members gm WHERE gm.user_id = p.id
       AND gm.revoked_at IS NULL AND gm.valid_from <= CURRENT_TIMESTAMP
       AND (gm.valid_until IS NULL OR gm.valid_until > CURRENT_TIMESTAMP))
-$;
+$$;
 
 CREATE OR REPLACE VIEW user_projects AS
 SELECT DISTINCT pm.user_id, pm.project_id FROM project_members pm

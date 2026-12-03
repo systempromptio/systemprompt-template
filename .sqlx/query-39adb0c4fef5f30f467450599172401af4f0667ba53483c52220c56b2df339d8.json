@@ -1,0 +1,25 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT u.id AS \"id!\"\n           FROM UNNEST($3::TEXT[]) AS u(id)\n           WHERE ($1::TEXT[] IS NULL OR EXISTS (\n                     SELECT 1 FROM user_groups_of($3) ug\n                     WHERE ug.user_id = u.id AND ug.group_id = ANY($1)))\n             AND ($2::TEXT IS NULL OR EXISTS (\n                     SELECT 1 FROM project_members pm\n                     WHERE pm.user_id = u.id AND pm.project_id = $2))",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id!",
+        "type_info": "Text",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "TextArray",
+        "Text",
+        "TextArray"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "39adb0c4fef5f30f467450599172401af4f0667ba53483c52220c56b2df339d8"
+}
