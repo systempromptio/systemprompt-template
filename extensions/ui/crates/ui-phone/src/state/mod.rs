@@ -11,6 +11,7 @@ mod browse;
 mod host;
 pub mod knowledge;
 pub mod library;
+pub mod overlay;
 mod poll;
 pub mod remote;
 mod remote_join;
@@ -105,6 +106,8 @@ pub struct PhoneState {
     pub reduced_motion: bool,
     pub routes: RouteStack,
     pub drawer: DrawerState,
+    // Why: the toasts and the open sheet's pull (`view::overlay`).
+    pub overlay: overlay::OverlayState,
     pub admitted: Admitted,
     pub user: Option<String>,
     pub instance: Option<String>,
@@ -178,6 +181,7 @@ impl PhoneState {
             reduced_motion: false,
             routes: RouteStack::new(Screen::SignIn),
             drawer: DrawerState::default(),
+            overlay: overlay::OverlayState::default(),
             admitted: Admitted::default(),
             user: None,
             instance: None,
