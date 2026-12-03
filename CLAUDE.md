@@ -222,6 +222,8 @@ verify the exact next-push proof instead.
 
 **Theme source gates.** Four gates keep design values in the theme declaration: `check-colour-literals.sh` (G1, colour literals), `check-raw-metrics.sh` (G4, raw px/rem/dp sizes, radii, shadows), `check-motion-tokens.sh` (G5, durations, easings and springs not naming a `--sp-motion-*` or `ui_theme::Motion` token) and `check-toolkit-closure.sh` (G6, Rune only inside `extensions/ui`; its gpui half is report-only and has nothing left to report since the GPUI shell was deleted). Each runs in `lint-gates`, has a `--self-test` that `preflight-static` runs, and reads `scripts/<name>-exemptions.txt` (`path` or `path:ERE` entries; the lists only shrink, a stale entry fails). The generated token files and `extensions/ui/{themes,generated}/` are allowed by rule. Prose under `extensions/ui` is `README.md` only; reports go in `docs/ui/`.
 
+**Section closure.** `extensions/ui/crates/ui-sections` holds each section's state, intents, pure reducer and one port; the views (`ui-views`) draw a section and each host adapts its port. `check-section-closure.sh` (in `lint-gates`, with a `--self-test`) fails when the crate's manifest or source names a host crate, `systemprompt-engine`, `systemprompt-routines`, the harness, the mobile client or a drawing entry point; it takes no exemptions. The pattern is in `extensions/ui/README.md`.
+
 **Coverage floor + ratchet.** `just coverage` runs an instrumented llvm-cov
 pass over both workspaces (root, `tests/`) into `coverage-report/`
 (gitignored); `just coverage-check` enforces the tracked

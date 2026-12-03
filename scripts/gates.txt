@@ -46,6 +46,7 @@ check-console-routes
 check-themegen
 check-theme-digest
 check-toolkit-closure
+check-section-closure
 check-tour-ledger
 check-dynwork-parity
 check-ui-budgets
