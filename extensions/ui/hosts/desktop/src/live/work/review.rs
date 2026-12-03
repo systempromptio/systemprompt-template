@@ -26,7 +26,7 @@ pub enum Verdict {
 }
 
 /// Why a review did not land.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ReviewFailure {
     // Why: the server answered 403 (agent_forbidden): this credential may
     // not review, only a person's own session may.

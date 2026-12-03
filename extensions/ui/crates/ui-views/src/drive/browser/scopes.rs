@@ -8,7 +8,7 @@ use systemprompt_ui_components::glyphs;
 use systemprompt_ui_components::icon_button::{IconButtonKind, IconButtonProps};
 use systemprompt_ui_components::locale::Catalogue;
 use systemprompt_ui_components::size_class::SizeClass;
-use systemprompt_ui_components::tabs::SegmentedProps;
+use systemprompt_ui_components::tabs::segmented::SegmentedProps;
 use systemprompt_ui_components::text_field::TextFieldProps;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, row};

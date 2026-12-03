@@ -43,6 +43,8 @@ mod docks;
 mod drafts;
 mod drive;
 mod drive_actions;
+mod drive_browse;
+mod drive_browse_verbs;
 mod drive_desks;
 mod drive_desks_slots;
 mod drive_edit;

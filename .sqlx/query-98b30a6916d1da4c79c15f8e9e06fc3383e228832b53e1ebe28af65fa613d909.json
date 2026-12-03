@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO msg_members (conversation_id, user_id) VALUES ($1, $2)\n               ON CONFLICT (conversation_id, user_id) DO NOTHING",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "98b30a6916d1da4c79c15f8e9e06fc3383e228832b53e1ebe28af65fa613d909"
+}

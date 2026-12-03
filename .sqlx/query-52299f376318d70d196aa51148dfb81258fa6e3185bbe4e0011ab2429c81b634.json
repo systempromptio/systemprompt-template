@@ -1,0 +1,32 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO msg_conversations (id, kind, name, dm_key, created_by)\n               VALUES ($1, $2, $3, $4, $5)\n               ON CONFLICT DO NOTHING\n               RETURNING id AS \"id!: ConversationId\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id!: ConversationId",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "msg_conversations",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "52299f376318d70d196aa51148dfb81258fa6e3185bbe4e0011ab2429c81b634"
+}

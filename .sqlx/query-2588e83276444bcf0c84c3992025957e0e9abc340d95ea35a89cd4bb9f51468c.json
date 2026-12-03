@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO msg_attachments (message_id, document_id) VALUES ($1, $2)\n             ON CONFLICT (message_id, document_id) DO NOTHING",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "2588e83276444bcf0c84c3992025957e0e9abc340d95ea35a89cd4bb9f51468c"
+}

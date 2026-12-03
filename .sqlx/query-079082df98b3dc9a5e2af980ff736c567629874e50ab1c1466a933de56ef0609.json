@@ -1,0 +1,30 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE msg_members m\n               SET last_read_seq = GREATEST(m.last_read_seq, LEAST($3, c.last_seq))\n               FROM msg_conversations c\n               WHERE c.id = m.conversation_id AND m.conversation_id = $1 AND m.user_id = $2\n               RETURNING m.last_read_seq AS \"last_read_seq!\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "last_read_seq!",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "msg_members",
+            "name": "last_read_seq"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "079082df98b3dc9a5e2af980ff736c567629874e50ab1c1466a933de56ef0609"
+}

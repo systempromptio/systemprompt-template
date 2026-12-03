@@ -4,7 +4,6 @@
 // overflow menu with no Back and no side-panel row, and the same document in
 // the centre keeps its drawer as a column.
 
-use systemprompt_ui_views::components::theme::rune::motion_gate::Run;
 use systemprompt_ui_views::components::theme::rune::{Cx, El, Runtime, el};
 use systemprompt_ui_views::components::theme::rune_kit::root;
 use systemprompt_ui_views::drive::workspace::{
@@ -14,6 +13,7 @@ use systemprompt_ui_views::frame::SizeClass;
 
 use crate::drive_workspace_host::{HOST, WorkspaceApp};
 use crate::views_support::{BRAND, find, has, run};
+use crate::work_support::click;
 
 const PANE: (f32, f32) = (420.0, 800.0);
 
@@ -46,8 +46,12 @@ fn menu_open(app: &WorkspaceApp, _: &mut Cx<WorkspaceApp>) -> El {
     pane(app, true)
 }
 
+// Why: the drawer is a page over the pane when asked for, so a test that
+// presses the bar starts with it away.
 fn narrow() -> WorkspaceApp {
-    WorkspaceApp::new(BRAND, false, SizeClass::Compact, PANE)
+    let mut app = WorkspaceApp::new(BRAND, false, SizeClass::Compact, PANE);
+    app.doc.panes.drawer = false;
+    app
 }
 
 fn open(app: WorkspaceApp, view: fn(&WorkspaceApp, &mut Cx<WorkspaceApp>) -> El) -> Runtime<WorkspaceApp> {
@@ -81,7 +85,7 @@ fn the_drawer_in_a_pane_never_takes_a_column_beside_the_editor() {
         editor.rect[2],
         PANE.0
     );
-    assert!(has(&rt, "workspace-details"), "the drawer is a page over the editor");
+    assert!(has(&rt, "workspace-comments"), "the drawer is a page over the editor");
 }
 
 #[test]
@@ -115,8 +119,7 @@ fn the_overflow_menu_offers_info_present_share_and_open_in_the_drive() {
     ] {
         assert!(has(&rt, item), "{item} is missing from the menu");
     }
-    Run::tap(&mut rt, "workspace-more-drive");
-    rt.frame(0.0);
+    click(&mut rt, "workspace-more-drive");
     let sent = crate::views_support::read(&mut rt, |a| a.intents.clone());
     assert!(sent.contains(&WorkspaceIntent::OpenInDrive));
 }
@@ -124,8 +127,7 @@ fn the_overflow_menu_offers_info_present_share_and_open_in_the_drive() {
 #[test]
 fn the_trigger_asks_the_host_to_toggle_the_menu() {
     let mut rt = open(narrow(), closed);
-    Run::tap(&mut rt, "workspace-more");
-    rt.frame(0.0);
+    click(&mut rt, "workspace-more");
     let sent = crate::views_support::read(&mut rt, |a| a.intents.clone());
     assert!(sent.contains(&WorkspaceIntent::ToggleMore));
 }

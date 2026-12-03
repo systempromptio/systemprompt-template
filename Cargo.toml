@@ -8,6 +8,8 @@ members = [
     "extensions/web/site",
     "extensions/web/jobs",
     "extensions/mcp/systemprompt",
+    "extensions/messaging",
+    "extensions/member-kit",
 ]
 # The test workspace under tests/ is a separate workspace so it never compiles
 # when these extension crates are consumed as dependencies. Run it explicitly:
@@ -51,6 +53,8 @@ systemprompt-web-admin = { path = "extensions/web/admin" }
 systemprompt-web-content = { path = "extensions/web/content" }
 systemprompt-web-site = { path = "extensions/web/site" }
 systemprompt-web-jobs = { path = "extensions/web/jobs" }
+systemprompt-messaging = { path = "extensions/messaging" }
+systemprompt-member-kit = { path = "extensions/member-kit" }
 serde_jcs = "0.1"
 
 # Core runtime dependencies
@@ -239,6 +243,7 @@ systemprompt = { workspace = true }
 # Local extensions
 systemprompt-web-extension = { workspace = true }
 systemprompt-mcp-agent = { path = "extensions/mcp/systemprompt", optional = true }
+systemprompt-messaging = { workspace = true, optional = true }
 
 # A build names one flavour:
 #   cargo build --no-default-features --features flavour-<name>
@@ -286,6 +291,7 @@ flavour-full = [
     "flavour-site",
     "systemprompt/reference",
     "systemprompt/slack",
+    "dep:systemprompt-messaging",
 ]
 
 [lints]

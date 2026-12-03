@@ -24,5 +24,7 @@ pub fn composition() -> systemprompt::Composition {
     let composition = systemprompt::reference().with(web::WebExtension);
     #[cfg(feature = "flavour-mcp")]
     let composition = composition.with(mcp::SystempromptMcpExtension);
+    #[cfg(feature = "flavour-full")]
+    let composition = composition.with(systemprompt_messaging::MessagingExtension);
     composition
 }
