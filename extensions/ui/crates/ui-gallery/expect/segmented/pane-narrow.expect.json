@@ -1,0 +1,51 @@
+{
+  "story": "segmented/pane-narrow",
+  "purpose": "Five long translated options share a 320pt pane, the third chosen.",
+  "nodes": [
+    {
+      "key": "layout",
+      "role": "radio-group",
+      "label": "Disposition",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    },
+    {
+      "key": "segment0",
+      "role": "radio-button",
+      "label": "Vue d'ensemble"
+    },
+    {
+      "key": "segment1",
+      "role": "radio-button",
+      "label": "Connaissances"
+    },
+    {
+      "key": "segment2",
+      "role": "radio-button",
+      "label": "Graphe des relations",
+      "states": {
+        "checked": true
+      }
+    },
+    {
+      "key": "segment3",
+      "role": "radio-button",
+      "label": "Activité récente"
+    },
+    {
+      "key": "segment4",
+      "role": "radio-button",
+      "label": "Révision en attente"
+    }
+  ],
+  "focus": [
+    "segment2"
+  ]
+}

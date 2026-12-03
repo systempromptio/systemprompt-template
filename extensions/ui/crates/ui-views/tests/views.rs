@@ -50,6 +50,7 @@ mod editor_live_source_edits;
 mod editor_states;
 mod frame_app_menu;
 mod frame_columns;
+mod frame_scroll;
 mod frame_destinations;
 mod frame_details_pane;
 mod frame_edits;

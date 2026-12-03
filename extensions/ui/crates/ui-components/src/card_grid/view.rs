@@ -3,7 +3,8 @@
 //! there is no card or while the cards load, and, when the caller can
 //! reorder, a pointer drag that shows where the card will land and Alt with
 //! an arrow moving the focused card (a line at a time up and down),
-//! stopping at the first and last card.
+//! stopping at the first and last card. A measured grid takes its width
+//! from its container.
 
 use super::strings::GridWords;
 use super::{columns, landing, neighbour};
@@ -17,6 +18,12 @@ use crate::typography::caption;
 // Why: a card is the item a reorderable list holds, so the grid takes the
 // list's own item rather than a second record of the same shape.
 pub type GridCard = DragItem;
+
+type Measure<S> = fn(&mut S) -> &mut f32;
+
+// Why: a laid-out width that moved less than half a point is the same
+// width, so the grid does not run the view again for it.
+const SETTLED: f32 = 0.5;
 
 type Reorder<S> = (fn(&mut S) -> &mut DragState, fn(&mut S, usize, usize));
 
@@ -32,6 +39,7 @@ pub struct CardGrid<S> {
     reduced: bool,
     cards: Vec<GridCard>,
     reorder: Option<Reorder<S>>,
+    measure: Option<Measure<S>>,
 }
 
 impl<S: 'static> CardGrid<S> {
@@ -49,6 +57,7 @@ impl<S: 'static> CardGrid<S> {
             reduced: false,
             cards: Vec::new(),
             reorder: None,
+            measure: None,
         }
     }
 
@@ -95,6 +104,16 @@ impl<S: 'static> CardGrid<S> {
         self
     }
 
+    // Why: the grid fills its container and writes the width layout gave
+    // it to `width`; the caller passes that back to `new`, so the column
+    // count follows the room inside the page (a sidebar open or shut), not
+    // the window.
+    #[must_use]
+    pub const fn measured(mut self, width: fn(&mut S) -> &mut f32) -> Self {
+        self.measure = Some(width);
+        self
+    }
+
     // Why: the gap between cards: the space scale's medium step, a small
     // one at Compact.
     #[must_use]
@@ -108,13 +127,21 @@ impl<S: 'static> CardGrid<S> {
 
     pub fn build(mut self, t: &Tokens, state: &DragState) -> El {
         let gap = self.gap(t);
-        let mut grid = col()
+        let grid = col()
             .key(self.key.clone())
             .role("list")
             .label(self.label.clone())
-            .w(self.width)
             .gap(gap)
             .busy(self.busy);
+        let mut grid = match self.measure {
+            Some(width) => grid.w_full().on_layout(move |s: &mut S, rect: [f32; 4]| {
+                let held = width(s);
+                if (*held - rect[2]).abs() > SETTLED {
+                    *held = rect[2];
+                }
+            }),
+            None => grid.w(self.width),
+        };
         let quiet = if self.busy {
             Some(GridWords::Loading)
         } else if self.cards.is_empty() {

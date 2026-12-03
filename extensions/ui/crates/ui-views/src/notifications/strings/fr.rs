@@ -10,6 +10,7 @@ use super::NoticeWords;
 pub(super) const fn text(key: NoticeWords) -> &'static str {
     match key {
         NoticeWords::Inbox => "Boîte de réception",
+        NoticeWords::Summary => "Ce qui s'est passé en votre absence, le plus récent d'abord.",
         NoticeWords::List => "Notifications",
         NoticeWords::MarkAll => "Tout marquer comme lu",
         NoticeWords::More => "Afficher les plus anciennes",

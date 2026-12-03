@@ -6,7 +6,7 @@
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps};
 use systemprompt_ui_components::card::Card;
 use systemprompt_ui_components::indicators::Spinner;
-use systemprompt_ui_components::locale::Catalogue;
+use systemprompt_ui_components::locale::{Catalogue, Locale};
 use systemprompt_ui_components::notice::{Callout, CalloutTone, InlineNotice};
 use systemprompt_ui_components::qr::QrView;
 use systemprompt_ui_components::size_class::SizeClass;
@@ -60,6 +60,25 @@ fn steps(t: &Tokens, model: &RemotePageModel, size: SizeClass) -> El {
         .child(step(
             "remote-pair-step-compare",
             W::PairStepCompare.text(l).to_owned(),
+        ))
+}
+
+fn shown_actions<S: 'static>(t: &Tokens, l: Locale, send: Send<S>, size: SizeClass) -> El {
+    row()
+        .gap(t.layout.space.sm)
+        .child(button(
+            t,
+            ("remote-pair-refresh", W::PairRefresh.text(l)),
+            ButtonKind::Secondary,
+            (send, I::RefreshPairing),
+            size,
+        ))
+        .child(button(
+            t,
+            ("remote-pair-close", W::PairClose.text(l)),
+            ButtonKind::Primary,
+            (send, I::ClosePairing),
+            size,
         ))
 }
 
@@ -123,24 +142,7 @@ fn shown<S: 'static>(
             .live_region(LiveRegion::Polite),
         )
         .child(steps(t, model, size))
-        .child(
-            row()
-                .gap(t.layout.space.sm)
-                .child(button(
-                    t,
-                    ("remote-pair-refresh", W::PairRefresh.text(l)),
-                    ButtonKind::Secondary,
-                    (send, I::RefreshPairing),
-                    size,
-                ))
-                .child(button(
-                    t,
-                    ("remote-pair-close", W::PairClose.text(l)),
-                    ButtonKind::Primary,
-                    (send, I::ClosePairing),
-                    size,
-                )),
-        );
+        .child(shown_actions(t, l, send, size));
     let body = if size == SizeClass::Compact {
         col()
     } else {

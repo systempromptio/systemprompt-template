@@ -6,6 +6,8 @@ use systemprompt_ui_theme::Tokens;
 use systemprompt_ui_theme::rune::El;
 use systemprompt_ui_theme::rune_kit::{SegmentedControl, State};
 
+use super::fit;
+
 /// What a segmented control shows. The caller owns the selected index.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SegmentedProps {
@@ -14,6 +16,7 @@ pub struct SegmentedProps {
     options: Vec<String>,
     selected: Option<usize>,
     shown: Vec<(usize, State)>,
+    compact: bool,
 }
 
 impl SegmentedProps {
@@ -24,11 +27,19 @@ impl SegmentedProps {
             options,
             selected: None,
             shown: Vec::new(),
+            compact: false,
         }
     }
 
     pub const fn selected(mut self, selected: Option<usize>) -> Self {
         self.selected = selected;
+        self
+    }
+
+    // Why: the shorter control for a pane header, beside 24pt tools.
+    #[must_use]
+    pub const fn compact(mut self) -> Self {
+        self.compact = true;
         self
     }
 
@@ -52,9 +63,11 @@ impl SegmentedProps {
         for (index, shown) in &self.shown {
             control = control.segment_state(*index, *shown);
         }
-        control
+        let kit = fit::kit(tokens, self.compact);
+        let strip = control
             .on_pick(move |s: &mut S, index, _| on_select(s, index))
-            .build(&tokens.kit)
-            .key(self.key.clone())
+            .build(&kit)
+            .key(self.key.clone());
+        fit::inside_pane(strip)
     }
 }

@@ -1,5 +1,7 @@
-//! How many columns a card grid takes: as many as fit at the minimum column
-//! width with the gap between them, at least one, and the width each gets.
+//! How many columns a card grid takes.
+//!
+//! As many as fit at the minimum column width with the gap between them, at
+//! least one, and the width each gets. The width is the grid's container's when the grid is measured.
 
 mod strings;
 mod view;
