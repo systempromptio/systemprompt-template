@@ -286,12 +286,6 @@ impl PhoneState {
         }
     }
 
-    pub fn library_access(&mut self, access: DriveAccess) {
-        let reader = &mut self.library.reader;
-        reader.share_load = Load::Ready;
-        reader.access = Some(access);
-    }
-
     pub fn library_access_failed(&mut self, why: String) {
         let reader = &mut self.library.reader;
         reader.share_load = Load::Failed(why);

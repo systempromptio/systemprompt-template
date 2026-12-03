@@ -80,7 +80,14 @@ pub(super) fn log_dir(identity: &Identity) -> Option<PathBuf> {
 // window on the GPU whatever the renderer setting says.
 fn material<S: 'static>(app: App<S>) -> App<S> {
     let cpu = super::render::cpu_pinned();
-    let material = std::env::var("HARNESS_MATERIAL").ok();
+    let material = match std::env::var("HARNESS_MATERIAL") {
+        Ok(material) => Some(material),
+        Err(std::env::VarError::NotPresent) => None,
+        Err(error) => {
+            tracing::warn!(%error, "HARNESS_MATERIAL is not text; the default material is drawn");
+            None
+        },
+    };
     let backdrop = match material.as_deref().map(str::trim) {
         _ if cpu => return app,
         Some(v) if v.eq_ignore_ascii_case("none") => return app,

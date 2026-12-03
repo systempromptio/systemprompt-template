@@ -191,5 +191,6 @@ pub fn layer(app: &LiveApp, t: &Tokens, entries: &[PaletteEntry], layer: &mut Ve
     let events = PaletteEvents::new(state, Box::new(run)).on_close(dismissed);
     // Why: discard-ok: the trigger is the title bar's own palette button.
     let _trigger = CommandPalette::new(PALETTE_KEY, HostWords::Palette.text(app.locale), entries)
+        .locale(app.locale)
         .build(t, &app.palette, events, layer);
 }

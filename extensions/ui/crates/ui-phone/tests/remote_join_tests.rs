@@ -451,10 +451,12 @@ fn a_closed_or_refused_scan_leaves_the_pair_page_its_spinner() {
     tap(&mut rt, "remote-pair-desktop");
     tap(&mut rt, "pair-scan");
     assert_eq!(rt.state.remote.step, RemotePairStep::Reading);
-    rt.state.type_pairing_code();
+    // Why: through the runtime, as the host's report arrives, so the page
+    // redraws from the new step.
+    rt.update(|s, _| s.type_pairing_code());
     assert_eq!(rt.state.remote.step, RemotePairStep::Enter);
     tap(&mut rt, "pair-scan");
-    rt.state.pairing_refused();
+    rt.update(|s, _| s.pairing_refused());
     assert_eq!(
         rt.state.remote.step,
         RemotePairStep::Failed(RemotePairFailure::CameraDenied)

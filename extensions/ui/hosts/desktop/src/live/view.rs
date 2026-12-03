@@ -116,7 +116,7 @@ impl LiveApp {
     // person (NF-27).
     #[must_use]
     pub fn destinations(&self) -> Vec<Destination> {
-        let mut listed = destinations::sidebar(&self.admissions.model());
+        let mut listed = destinations::sidebar(&self.admissions.model(), self.locale);
         listed.extend(destinations::drive::entry(self));
         listed.extend(destinations::brain::entry(self));
         listed.extend(destinations::governance::entry(self));
@@ -167,7 +167,7 @@ fn search(app: &LiveApp, t: &'static Tokens) -> El {
 pub fn view(app: &LiveApp, cx: &mut Cx<LiveApp>) -> El {
     super::motion::environment(app, cx);
     set_reading(Reading::from(app.layout()));
-    crate::platform::show_tray(app.tray_status());
+    crate::platform::show_tray(app.tray_status(), app.locale);
     let t = current().tokens(app.dark(cx.system_dark()));
     let width = cx
         .layout_with("frame", |r| r[2])

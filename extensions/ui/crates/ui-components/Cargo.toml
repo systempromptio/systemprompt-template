@@ -13,7 +13,6 @@ systemprompt-ui-theme = { workspace = true }
 # Why: the date-time input's zone names and the hours a DST change skips.
 chrono = { workspace = true }
 chrono-tz = { workspace = true }
-croner = { workspace = true }
 # Why: the pairing code drawn as a module grid.
 qrcode = { workspace = true }
 

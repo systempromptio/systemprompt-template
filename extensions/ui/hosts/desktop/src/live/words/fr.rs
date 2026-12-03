@@ -43,5 +43,27 @@ pub(super) const fn text(key: HostWords) -> &'static str {
         HostWords::VersionReady => "La version {{version}} est prête",
         HostWords::VersionAvailable => "La version {{version}} est disponible",
         HostWords::UpdatedTo => "Mis à jour vers {{version}}",
+        HostWords::TrayShow => "Afficher {{app}}",
+        HostWords::TrayNewSession => "Nouvelle session",
+        HostWords::TrayQuit => "Quitter {{app}}",
+        HostWords::TrayRunningOne => "{{count}} session en cours",
+        HostWords::TrayRunningOther => "{{count}} sessions en cours",
+        HostWords::TrayAwaiting => "en attente de votre approbation",
+        HostWords::TrayUnreadOne => "{{count}} notification non lue",
+        HostWords::TrayUnreadOther => "{{count}} notifications non lues",
+        HostWords::TrayTooltip => "{{app}} : {{status}}",
+        HostWords::FailureCause => "{{app}} n'a pas pu démarrer : {{cause}}.",
+        HostWords::FailureArguments => {
+            "les arguments de lancement n'ont pas été compris ({{detail}})"
+        },
+        HostWords::FailureData => "ses données n'ont pas pu être ouvertes ({{detail}})",
+        HostWords::FailureDriver => "le pilote de test n'a pas pu démarrer ({{detail}})",
+        HostWords::FailureWindow => "la fenêtre n'a pas pu s'ouvrir ({{detail}})",
+        HostWords::FailureLogAt => "Le journal se trouve dans {{folder}}.",
+        HostWords::FailureNoLog => {
+            "Aucun fichier journal n'a pu être écrit ; la cause ci-dessus est tout ce qu'il y a."
+        },
+        HostWords::FailureOpenLog => "Ouvrir le dossier des journaux",
+        HostWords::FailureQuit => "Quitter",
     }
 }

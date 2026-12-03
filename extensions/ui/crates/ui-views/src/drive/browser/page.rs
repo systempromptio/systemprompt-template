@@ -1,6 +1,7 @@
-//! The Drive browser in the main area: the head, the uploads in flight, the
-//! bulk bar or the move picker, and the documents as a list or a grid in
-//! whichever state the read is in. Offline, the connection strip leads.
+//! The Drive browser in the main area: the head, what the last change told,
+//! the uploads in flight, the bulk bar or the move picker, the documents as a
+//! list or a grid in whichever state the read is in, and the sync under them.
+//! Offline, the connection strip leads.
 
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps};
 use systemprompt_ui_components::empty_state::EmptyState;
@@ -14,7 +15,9 @@ use super::super::model::DriveRead;
 use super::super::states::{StateWords, button, denied, failed, offline, placeholder_rows};
 use super::super::touch_target;
 use super::edits::{bulk, mover, rename};
+use super::footer::footer;
 use super::items::{grid, list_row};
+use super::notice::notice;
 use super::model::{BrowserLayout, BrowserPage, BrowserScope, Editing};
 use super::strings::BrowserWords as W;
 use super::uploads::uploads;
@@ -68,14 +71,19 @@ pub fn drive_browser<S: 'static>(
         DriveRead::Failed { .. } | DriveRead::Denied { .. }
     );
     if !blocked {
-        region = region.child(super::toolbar::head(t, page, host, size, layer));
+        region = region.child(super::toolbar::head(t, (page, input), host, size, layer));
+        region = region.children(notice(t, page, size, host.send));
         region = region.children(uploads(t, &page.uploads, (size, locale), host.send));
         if let Editing::Move { folders, .. } = &page.editing {
             region = region.child(mover(t, page, folders, size, host.send));
         }
         region = region.children(bulk(t, page, size, host.send));
     }
-    region.child(body(t, (page, input), host, size, layer))
+    region = region.child(body(t, (page, input), host, size, layer));
+    if matches!(page.read, DriveRead::Ready | DriveRead::Offline { .. }) {
+        region = region.children(footer(t, page, host, size));
+    }
+    region
 }
 
 pub(super) const fn gutter(t: &Tokens, size: SizeClass) -> f32 {
@@ -86,8 +94,8 @@ pub(super) const fn gutter(t: &Tokens, size: SizeClass) -> f32 {
     }
 }
 
-fn empty_words(page: &BrowserPage) -> W {
-    if page.filtered() {
+fn empty_words(page: &BrowserPage, searching: bool) -> W {
+    if page.filtered() || searching {
         return W::NoMatches;
     }
     match page.scope {
@@ -181,7 +189,11 @@ fn body<S: 'static>(
             denied(t, &words, size, ask)
         },
         DriveRead::Ready | DriveRead::Offline { .. } if page.items.is_empty() => {
-            EmptyState::new("browser-empty", empty_words(page).text(locale)).build(t)
+            EmptyState::new(
+                "browser-empty",
+                empty_words(page, !input.search.text.trim().is_empty()).text(locale),
+            )
+            .build(t)
         },
         DriveRead::Ready | DriveRead::Offline { .. } => match page.layout {
             BrowserLayout::Grid => {

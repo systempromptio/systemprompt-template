@@ -49,9 +49,13 @@ fn poll(
     }
     let motion = KEYBOARD_MOTION.lock().ok().and_then(|mut m| m.take());
     if let Some(motion) = motion {
-        let curve = u32::try_from(motion.curve.uikit_raw()).unwrap_or_default();
-        state.set_keyboard_motion(motion.duration as f32, curve);
-        any = true;
+        match u32::try_from(motion.curve.uikit_raw()) {
+            Ok(curve) => {
+                state.set_keyboard_motion(motion.duration as f32, curve);
+                any = true;
+            },
+            Err(error) => tracing::warn!(%error, "the keyboard's animation curve is out of range"),
+        }
     }
     any |= crate::bridge::deliver(state);
     let spec_poll = systemprompt_ui_phone::spec().poll;
@@ -111,8 +115,8 @@ impl IosDevice {
         }
     }
 
-    // Why: written beside the file and renamed over it, so a write cut short
-    // never leaves a half file that reads as nothing kept.
+    // Why: written beside the file and moved over it in one step, so a write
+    // that stops part way never leaves a half file that reads as nothing kept.
     fn save(&self, kept: &BTreeMap<String, String>) -> bool {
         let Some(file) = &self.file else {
             return true;
@@ -175,10 +179,11 @@ impl DevicePlatform for IosDevice {
     }
 }
 
-/// What the shell reads off the device for the instance: the system's
-/// version (`UIDevice.systemVersion`), the device's name (`UIDevice.name`)
-/// and the app's version (`CFBundleShortVersionString`), each NUL-terminated
-/// UTF-8.
+/// What the shell reads off the device for the instance.
+///
+/// The system's version (`UIDevice.systemVersion`), the device's name
+/// (`UIDevice.name`) and the app's version (`CFBundleShortVersionString`),
+/// each NUL-terminated UTF-8.
 #[repr(C)]
 #[derive(Debug)]
 pub struct SpPhoneFacts {

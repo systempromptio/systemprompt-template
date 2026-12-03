@@ -61,7 +61,6 @@ pub fn layout(state: &DiffState) -> DiffLayout {
 pub struct DiffView {
     key: String,
     label: String,
-    toggle: Option<ToggleLabels>,
     locale: Locale,
 }
 
@@ -70,7 +69,6 @@ impl DiffView {
         Self {
             key: key.into(),
             label: label.into(),
-            toggle: None,
             locale: Locale::default(),
         }
     }
@@ -78,12 +76,6 @@ impl DiffView {
     #[must_use]
     pub const fn locale(mut self, locale: Locale) -> Self {
         self.locale = locale;
-        self
-    }
-
-    #[must_use]
-    pub fn toggle_labels(mut self, labels: ToggleLabels) -> Self {
-        self.toggle = Some(labels);
         self
     }
 
@@ -112,10 +104,7 @@ impl DiffView {
         let (read, write) = (Rc::clone(&get), Rc::clone(&get_mut));
         let header = header::Header {
             tokens: t.clone(),
-            labels: self
-                .toggle
-                .clone()
-                .unwrap_or_else(|| ToggleLabels::of(self.locale)),
+            labels: ToggleLabels::of(self.locale),
             locale: self.locale,
             get_mut,
         };

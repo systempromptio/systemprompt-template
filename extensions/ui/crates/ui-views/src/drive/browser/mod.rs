@@ -1,18 +1,22 @@
 //! The Drive browser: a scope's documents in a list or a grid.
 //!
-//! Mine, Shared, Recent, a folder or a conversation, filtered by type and
-//! owner and sorted, with New and Upload, per-file upload progress, each
-//! document's menu (open, rename, move, copy, transfer, trash, restore,
-//! share), selection with bulk actions, and the loading, empty, offline,
-//! refused and failed states. A press never changes the Drive here; it hands
-//! the host a [`BrowserIntent`].
+//! Mine, Shared, Recent, a folder or a conversation, searched, filtered by
+//! type and owner and sorted, with the folders as rows that open and the path
+//! back, New and Upload, per-file upload progress, each document's menu
+//! (open, rename, move, copy, transfer, trash, restore, share), selection
+//! with bulk actions, the sync's line and folder, what a change told, and the
+//! loading, empty, offline, refused and failed states. A press never changes
+//! the Drive here; it hands the host a [`BrowserIntent`].
 
 mod bindings;
 mod edits;
+mod footer;
 mod items;
 mod menus;
 mod model;
+mod notice;
 mod page;
+mod scopes;
 mod strings;
 mod toolbar;
 mod uploads;
@@ -20,14 +24,26 @@ mod uploads;
 pub use bindings::browser_bindings;
 pub use items::item_key;
 pub use model::{
-    BrowserFilters, BrowserItem, BrowserLayout, BrowserPage, BrowserScope, BrowserSort,
-    BrowserUpload, DocType, Editing, FolderChoice, Owner, Thumb, UploadState,
+    Access, BrowserFilters, BrowserItem, BrowserLayout, BrowserNotice, BrowserPage, BrowserScope,
+    BrowserSort, BrowserUpload, DocType, Editing, FolderChoice, NoticeVerb, Owner, Thumb,
+    UploadState,
 };
 pub use page::{BROWSER_KEY, drive_browser};
 
+use systemprompt_ui_components::locale::{Catalogue, Locale};
 use systemprompt_ui_components::theme::rune::{El, TextEdit};
 
+use super::sync::SyncAct;
 use crate::transcript::RowRef;
+
+/// The name a new folder starts with, in the page's language.
+#[must_use]
+pub fn untitled_folder(locale: Locale) -> &'static str {
+    strings::BrowserWords::UntitledFolder.text(locale)
+}
+
+/// The Drive's root, as a folder the move picker and the path name.
+pub const ROOT_ROW: &str = super::crumbs::ROOT_ID;
 
 /// What a press or a key in the Drive browser asks the host to do.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -73,18 +89,40 @@ pub enum BrowserIntent {
     MoveSelected,
     Retry,
     AskForAccess,
+    Search,
+    ClearSearch,
+    LoadMore,
+    DismissNotice,
+    ChooseSyncFolder,
+    StopSync,
+    RetrySync,
+    ToggleSyncIssues,
+    Resolve(RowRef),
+}
+
+impl From<SyncAct> for BrowserIntent {
+    fn from(act: SyncAct) -> Self {
+        match act {
+            SyncAct::Retry => Self::RetrySync,
+            SyncAct::ToggleIssues => Self::ToggleSyncIssues,
+            SyncAct::Resolve(row) => Self::Resolve(row),
+            SyncAct::ChooseFolder => Self::ChooseSyncFolder,
+            SyncAct::Stop => Self::StopSync,
+        }
+    }
 }
 
 /// How a browser view hands an intent to the host's state.
 pub type Send<S> = fn(&mut S, BrowserIntent);
 
 /// The host's intent handler and its lenses onto the state the kit's
-/// controls write: the filters and the rename field.
+/// controls write: the filters, the rename field and the search field.
 #[derive(Debug)]
 pub struct BrowserHost<S> {
     pub send: Send<S>,
     pub filters: fn(&mut S) -> &mut BrowserFilters,
     pub rename: fn(&mut S, usize) -> &mut TextEdit,
+    pub search: fn(&mut S) -> &mut TextEdit,
 }
 
 impl<S> Clone for BrowserHost<S> {
@@ -95,10 +133,11 @@ impl<S> Clone for BrowserHost<S> {
 
 impl<S> Copy for BrowserHost<S> {}
 
-/// What the host lends one frame of the browser: the rename field's text and
-/// the slot it draws a ready thumbnail into.
+/// What the host lends one frame of the browser: the rename and search
+/// fields' text and the slot it draws a ready thumbnail into.
 pub struct BrowserInput<'a> {
     pub rename: &'a TextEdit,
+    pub search: &'a TextEdit,
     pub thumb: &'a dyn Fn(&RowRef) -> Option<El>,
 }
 

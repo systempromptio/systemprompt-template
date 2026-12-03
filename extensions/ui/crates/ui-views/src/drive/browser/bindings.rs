@@ -76,5 +76,14 @@ pub fn browser_bindings(locale: Locale) -> Vec<Binding<BrowserIntent>> {
         chord(BrowserIntent::Retry, "Mod+R"),
         palette(BrowserIntent::Retry, w(W::CmdReload)),
         palette(BrowserIntent::AskForAccess, w(W::CmdAsk)),
+        palette(BrowserIntent::Search, w(W::CmdSearch)),
+        palette(BrowserIntent::ClearSearch, w(W::CmdClearSearch)),
+        palette(BrowserIntent::LoadMore, w(W::CmdLoadMore)),
+        palette(BrowserIntent::DismissNotice, w(W::CmdDismissNotice)),
+        palette(BrowserIntent::ChooseSyncFolder, w(W::CmdChooseSyncFolder)),
+        palette(BrowserIntent::StopSync, w(W::CmdStopSync)),
+        palette(BrowserIntent::RetrySync, w(W::CmdRetrySync)),
+        palette(BrowserIntent::ToggleSyncIssues, w(W::CmdToggleSyncIssues)),
+        palette(BrowserIntent::Resolve, w(W::CmdResolve)),
     ]
 }

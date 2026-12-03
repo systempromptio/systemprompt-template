@@ -33,8 +33,15 @@ fn section(t: &Tokens, size: SizeClass, key: &str, title: &'static str, child: E
         .child(child)
 }
 
-fn code<S: 'static>(t: &Tokens, size: SizeClass, key: String, source: &str, language: &str) -> El {
+fn code<S: 'static>(
+    t: &Tokens,
+    (l, size): (Locale, SizeClass),
+    key: String,
+    source: &str,
+    language: &str,
+) -> El {
     CodeBlock::new(key, source.to_owned())
+        .locale(l)
         .language(language)
         .size_class(size)
         .wrap(super::row::reading().wrap_code)
@@ -90,7 +97,7 @@ pub(crate) fn body<S: 'static>(
             size,
             "input",
             W::Input.text(l),
-            code::<S>(t, size, format!("{key}-input"), &call.input, "json"),
+            code::<S>(t, (l, size), format!("{key}-input"), &call.input, "json"),
         ));
     }
     if let Some(diff) = &call.diff {
@@ -99,13 +106,13 @@ pub(crate) fn body<S: 'static>(
             size,
             "diff",
             W::Changes.text(l),
-            code::<S>(t, size, format!("{key}-diff"), diff, "diff"),
+            code::<S>(t, (l, size), format!("{key}-diff"), diff, "diff"),
         ));
     }
     if let Some(out) = call.output.as_deref().filter(|out| !out.trim().is_empty()) {
         let mut output = col().w_full().gap(s.xxs).child(code::<S>(
             t,
-            size,
+            (l, size),
             format!("{key}-output"),
             out,
             "text",

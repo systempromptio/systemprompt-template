@@ -5,7 +5,8 @@
 use std::collections::BTreeMap;
 
 use chrono::{DateTime, Utc};
-use serde_json::Value;
+use serde::Serialize;
+use serde::de::DeserializeOwned;
 use systemprompt_routines::clock::{CronProblem, ZonedCron, cron_problem};
 use systemprompt_routines::credentials::credential_refs;
 use systemprompt_routines::model::{
@@ -28,17 +29,29 @@ const ACCESS: &str = "access";
 // the instant, not the zone it was picked in.
 const UTC: &str = "UTC";
 
-fn strings(value: Option<&Value>) -> Vec<String> {
-    value
-        .and_then(|v| serde_json::from_value::<Vec<String>>(v.clone()).ok())
-        .unwrap_or_default()
+// Why: an option the form reads is one core keeps as open JSON; one of
+// another shape than the form's is read as unset and kept as it is.
+fn option_as<T: DeserializeOwned + Default>(definition: &RoutineDefinition, key: &str) -> T {
+    let Some(value) = definition.options.get(key) else {
+        return T::default();
+    };
+    match serde_json::from_value(value.clone()) {
+        Ok(read) => read,
+        Err(error) => {
+            tracing::debug!(%error, key, "a routine option is not of the form's shape");
+            T::default()
+        },
+    }
 }
 
-fn pairs(value: Option<&Value>) -> Vec<(String, String)> {
-    value
-        .and_then(|v| serde_json::from_value::<BTreeMap<String, String>>(v.clone()).ok())
-        .map(|map| map.into_iter().collect())
-        .unwrap_or_default()
+fn strings(definition: &RoutineDefinition, key: &str) -> Vec<String> {
+    option_as(definition, key)
+}
+
+fn pairs(definition: &RoutineDefinition, key: &str) -> Vec<(String, String)> {
+    option_as::<BTreeMap<String, String>>(definition, key)
+        .into_iter()
+        .collect()
 }
 
 fn when_of(definition: &RoutineDefinition) -> RoutineWhen {
@@ -71,8 +84,8 @@ pub(super) fn draft_of(definition: &RoutineDefinition) -> RoutineDraft {
         } else {
             FormLocation::Local
         },
-        inputs: pairs(definition.options.get(INPUTS)),
-        outputs: strings(definition.options.get(OUTPUTS)),
+        inputs: pairs(definition, INPUTS),
+        outputs: strings(definition, OUTPUTS),
         credentials: credential_refs(definition)
             .into_iter()
             .map(|r| r.name.as_str().to_owned())
@@ -116,14 +129,16 @@ fn instructions(base: &RoutineInstructions, text: String) -> RoutineInstructions
     }
 }
 
-fn set_option(options: &mut BTreeMap<String, Value>, key: &str, value: Option<Value>) {
-    match value {
-        Some(value) => {
-            options.insert(key.to_owned(), value);
+fn set_option<T: Serialize>(definition: &mut RoutineDefinition, key: &str, value: Option<T>) {
+    let Some(value) = value else {
+        definition.options.remove(key);
+        return;
+    };
+    match serde_json::to_value(value) {
+        Ok(value) => {
+            definition.options.insert(key.to_owned(), value);
         },
-        None => {
-            options.remove(key);
-        },
+        Err(error) => tracing::warn!(%error, key, "a routine option was not written"),
     }
 }
 
@@ -137,41 +152,30 @@ fn schedule_of(base: Option<&RoutineSchedule>, cron: String, zone: String) -> Ro
     }
 }
 
-fn write_options(options: &mut BTreeMap<String, Value>, draft: &RoutineDraft, named: &[String]) {
-    let cloud = (draft.location == FormLocation::Cloud).then(|| Value::from(CLOUD));
-    set_option(options, LOCATION, cloud);
-    let inputs: serde_json::Map<String, Value> = draft
+fn write_options(definition: &mut RoutineDefinition, draft: &RoutineDraft, named: &[String]) {
+    let cloud = (draft.location == FormLocation::Cloud).then_some(CLOUD);
+    set_option(definition, LOCATION, cloud);
+    let inputs: BTreeMap<&str, &str> = draft
         .inputs
         .iter()
-        .map(|(k, v)| (k.clone(), Value::from(v.clone())))
+        .map(|(k, v)| (k.as_str(), v.as_str()))
         .collect();
+    set_option(definition, INPUTS, (!inputs.is_empty()).then_some(inputs));
+    let outputs = &draft.outputs;
     set_option(
-        options,
-        INPUTS,
-        (!inputs.is_empty()).then(|| Value::Object(inputs)),
-    );
-    let outputs: Vec<Value> = draft.outputs.iter().cloned().map(Value::from).collect();
-    set_option(
-        options,
+        definition,
         OUTPUTS,
-        (!outputs.is_empty()).then(|| Value::Array(outputs)),
+        (!outputs.is_empty()).then_some(outputs),
     );
-    let mut variables = pairs(options.get(VARIABLES));
+    let mut variables = pairs(definition, VARIABLES);
     variables.retain(|(_, name)| draft.credentials.contains(name));
     for name in draft.credentials.iter().filter(|n| !named.contains(n)) {
         if !variables.iter().any(|(_, held)| held == name) {
             variables.push((variable_of(name), name.clone()));
         }
     }
-    let map: serde_json::Map<String, Value> = variables
-        .into_iter()
-        .map(|(k, v)| (k, Value::from(v)))
-        .collect();
-    set_option(
-        options,
-        VARIABLES,
-        (!map.is_empty()).then(|| Value::Object(map)),
-    );
+    let map: BTreeMap<String, String> = variables.into_iter().collect();
+    set_option(definition, VARIABLES, (!map.is_empty()).then_some(map));
 }
 
 // Why: the environment variable a granted credential is handed to the run
@@ -191,7 +195,7 @@ fn variable_of(name: &str) -> String {
 // Why: the names the definition holds other than as variables (the
 // repository's access and the MCP servers'), which the form does not edit.
 fn fixed_names(definition: &RoutineDefinition) -> Vec<String> {
-    let variables: Vec<String> = pairs(definition.options.get(VARIABLES))
+    let variables: Vec<String> = pairs(definition, VARIABLES)
         .into_iter()
         .map(|(_, name)| name)
         .collect();
@@ -231,7 +235,7 @@ pub(super) fn definition_of(
             });
         },
     }
-    write_options(&mut definition.options, draft, &named);
+    write_options(&mut definition, draft, &named);
     definition
 }
 
@@ -276,20 +280,13 @@ pub(super) fn grant(
     }
     match kind {
         RoutineCredentialKind::GitToken if definition.option_str(ACCESS).is_none() => {
-            granted
-                .options
-                .insert(ACCESS.to_owned(), Value::from(name.to_owned()));
+            set_option(&mut granted, ACCESS, Some(name));
         },
         RoutineCredentialKind::GitToken | RoutineCredentialKind::Generic => {
-            let mut variables = pairs(granted.options.get(VARIABLES));
-            variables.push((variable_of(name), name.to_owned()));
-            let map: serde_json::Map<String, Value> = variables
-                .into_iter()
-                .map(|(k, v)| (k, Value::from(v)))
-                .collect();
-            granted
-                .options
-                .insert(VARIABLES.to_owned(), Value::Object(map));
+            let mut variables: BTreeMap<String, String> =
+                pairs(&granted, VARIABLES).into_iter().collect();
+            variables.insert(variable_of(name), name.to_owned());
+            set_option(&mut granted, VARIABLES, Some(variables));
         },
         RoutineCredentialKind::McpToken | RoutineCredentialKind::McpUrl => {
             return Err(ScheduledProblem::GrantKind);

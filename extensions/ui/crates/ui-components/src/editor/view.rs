@@ -143,12 +143,12 @@ fn body<S: 'static>(
     t: &'static Tokens,
     s: &BlockEditor,
     i: usize,
-    active: bool,
     number: Option<usize>,
     lens: EditorLens<S>,
 ) -> El {
     let b = &s.doc.blocks()[i];
-    let field_cell = (active && !s.read_only).then_some(s.doc.caret().cell);
+    let active = i == s.doc.caret().block && !s.read_only;
+    let field_cell = active.then_some(s.doc.caret().cell);
     let content = if b.kind.is_atom() {
         let mut stack = col().w_full().child(atom(t, s.locale, b));
         if field_cell.is_some() {
@@ -198,11 +198,11 @@ fn version<'a>(
 fn block_row<S: 'static>(t: &'static Tokens, s: &BlockEditor, i: usize, lens: EditorLens<S>) -> El {
     let number = number(s, i);
     if i == s.doc.caret().block && !s.read_only {
-        return body(t, s, i, true, number, lens);
+        return body(t, s, i, number, lens);
     }
     let key = row_key(&s.id, s.doc.blocks()[i].key);
     memo(key, version(t, s, i, number), || {
-        body(t, s, i, false, number, lens)
+        body(t, s, i, number, lens)
     })
 }
 

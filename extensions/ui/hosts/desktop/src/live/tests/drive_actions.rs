@@ -228,8 +228,8 @@ fn the_watch_never_arms_a_zero_wait() {
     let _ = watch.answered(true, start);
     assert_eq!(watch.wait(start + WATCHED * 3), LEAST_WAIT);
     assert_eq!(
-        watch.wait(start + Duration::from_secs(5)),
-        WATCHED - Duration::from_secs(5)
+        Some(watch.wait(start + Duration::from_secs(5))),
+        WATCHED.checked_sub(Duration::from_secs(5))
     );
 }
 

@@ -25,6 +25,7 @@ fn book(s: &Services) -> Result<InstanceBook, LiveError> {
     let book = InstanceBook::open(Arc::new(store))
         .map_err(|e| LiveError::from(std::io::Error::other(e)))?;
     *held = Some(book.clone());
+    drop(held);
     Ok(book)
 }
 

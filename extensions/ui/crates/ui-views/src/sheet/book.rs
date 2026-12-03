@@ -111,7 +111,7 @@ impl SheetState {
     }
 
     // Why: the rename names a sheet, not a place in the tab row, so a sheet
-    // moved or deleted by a collaborator meanwhile is never renamed by
+    // moved or deleted by a collaborator meanwhile never takes the new name by
     // mistake.
     pub(crate) fn finish_rename(&mut self, keep: bool) {
         let Some(id) = self.renaming.take() else {

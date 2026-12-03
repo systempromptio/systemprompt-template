@@ -34,5 +34,5 @@ fn a_search_matches_each_word_ignoring_case_and_underscores() {
     assert_eq!(matching(&options, "chi asia"), [2]);
     assert_eq!(matching(&options, "e"), [0, 1]);
     assert_eq!(matching(&options, ""), [0, 1, 2]);
-    assert!(matching(&options, "z\u{fc}rich").is_empty());
+    assert_eq!(matching(&options, "z\u{fc}rich"), Vec::<usize>::new());
 }

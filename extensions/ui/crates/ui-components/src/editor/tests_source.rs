@@ -52,7 +52,7 @@ fn read_only_keeps_a_pointer_selection_when_the_host_takes_its_ops() {
     ed.set_read_only(true);
     ed.doc.place(at(0, 1), false);
     ed.doc.place(at(1, 2), true);
-    assert!(ed.take_ops().is_empty());
+    assert_eq!(ed.take_ops(), Vec::<EditOp>::new());
     assert_eq!((ed.doc().anchor(), ed.doc().caret()), (at(0, 1), at(1, 2)));
 }
 
@@ -70,7 +70,7 @@ fn a_block_removed_above_the_caret_leaves_its_neighbour_untouched() {
     ed.load();
     source.0 = EditDoc::new(vec![block(1, "two"), block(2, "three")]);
     ed.refresh(&source, &SourceChange::Blocks(vec![BlockKey(0)]));
-    assert!(ed.take_ops().is_empty());
+    assert_eq!(ed.take_ops(), Vec::<EditOp>::new());
     assert_eq!(texts(ed.doc()), ["two", "three"]);
     assert_eq!(ed.doc().caret(), at(0, 1));
 }
@@ -117,7 +117,7 @@ fn a_document_left_empty_announces_its_new_paragraph_and_undo_restores_it() {
 #[test]
 fn an_empty_source_hears_of_the_paragraph_with_the_first_edit() {
     let mut d = EditDoc::new(Vec::new());
-    assert!(d.take_ops().is_empty());
+    assert_eq!(d.take_ops(), Vec::<EditOp>::new());
     d.type_text("hi");
     let ops = d.take_ops();
     assert!(

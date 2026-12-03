@@ -16,7 +16,7 @@ use systemprompt_ui_components::theme::rune_kit::glyphs;
 use systemprompt_ui_components::typography::caption;
 
 use super::menus::row_menu;
-use super::model::{BrowserItem, BrowserPage, DocType, Owner, Thumb};
+use super::model::{Access, BrowserItem, BrowserPage, DocType, Owner, Thumb};
 use super::strings::BrowserWords as W;
 use super::{BrowserHost, BrowserInput, BrowserIntent};
 use crate::drive::ago_words;
@@ -65,20 +65,45 @@ pub(super) const fn type_word(kind: DocType) -> W {
     }
 }
 
+// Why: the owner is a person's name or You; a name not read yet is left
+// out, never replaced by something that is not a name.
 fn meta(item: &BrowserItem, locale: Locale) -> String {
     if item.trashed {
         return W::Trashed.text(locale).to_owned();
     }
     let owner = match &item.owner {
-        Owner::Me => W::OwnerMe.text(locale).to_owned(),
-        Owner::Person(name) => name.clone(),
+        Owner::Me => Some(W::OwnerMe.text(locale).to_owned()),
+        Owner::Person(name) => Some(name.clone()),
+        Owner::Unknown => None,
     };
     let when = ago_words(locale, item.modified.ago_ms);
-    format!(
-        "{}, {}",
-        W::OwnedBy.say(locale, &[("name", &owner)]),
-        W::Updated.say(locale, &[("when", &when)])
-    )
+    let updated = W::Updated.say(locale, &[("when", &when)]);
+    owner.map_or(updated.clone(), |owner| {
+        format!("{}, {updated}", W::OwnedBy.say(locale, &[("name", &owner)]))
+    })
+}
+
+const fn access_word(access: Access) -> W {
+    match access {
+        Access::Share => W::AccessShare,
+        Access::Edit => W::AccessEdit,
+        Access::Comment => W::AccessComment,
+        Access::View => W::AccessView,
+    }
+}
+
+// Why: the access level is its own quiet label beside the row, not a part
+// of the owner; the row's description carries it for a screen reader.
+fn access(t: &Tokens, item: &BrowserItem, size: SizeClass, locale: Locale) -> Option<El> {
+    let word = access_word(item.access?).text(locale);
+    Some(caption(t, size, word).key(format!("{}-access", item_key(item.id.as_str()))).a11y_hidden())
+}
+
+fn described(item: &BrowserItem, locale: Locale) -> String {
+    let said = meta(item, locale);
+    item.access.map_or(said.clone(), |a| {
+        format!("{said}, {}", access_word(a).text(locale))
+    })
 }
 
 fn select<S: 'static>(
@@ -91,13 +116,13 @@ fn select<S: 'static>(
     let send = host.send;
     let id = item.id.clone();
     // Why: the box's visible label is the document's name, so the name and
-    // its box are one control; the description says what it does.
+    // its box are one control and the name is the box's accessible name; no
+    // description is given, for the kit draws one as text.
     let boxed = CheckboxProps::new(
         format!("{}-select", item_key(id.as_str())),
         item.name.clone(),
         page.is_selected(&item.id),
     )
-    .description(W::Select.say(page.locale, &[("name", &item.name)]))
     .view(t, move |s: &mut S| {
         send(s, BrowserIntent::ToggleSelect(id.clone()));
     });
@@ -113,12 +138,13 @@ pub(super) fn list_row<S: 'static>(
 ) -> El {
     let send = host.send;
     let id = item.id.clone();
+    let opens = item.id.clone();
     let said = meta(item, page.locale);
     let mut line = row()
         .key(item_key(item.id.as_str()))
         .role("listitem")
         .label(item.name.clone())
-        .description(said.clone())
+        .description(described(item, page.locale))
         .w_full()
         .min_h(super::super::row_height(t, size))
         .gap(t.layout.space.xs)
@@ -139,6 +165,7 @@ pub(super) fn list_row<S: 'static>(
     if !size.is_compact() {
         line = line.child(caption(t, size, type_word(item.kind).text(page.locale)).a11y_hidden());
     }
+    line = line.children(access(t, item, size, page.locale));
     let open = super::super::states::button(
         t,
         &ButtonProps::new(
@@ -149,8 +176,12 @@ pub(super) fn list_row<S: 'static>(
         size,
         move |s: &mut S| send(s, BrowserIntent::Open(id.clone())),
     );
+    // Why: a press anywhere on the row opens it, as a card does; the Open
+    // button and the menu keep their own presses.
     line.child(open)
         .child(row_menu(t, page, item, (size, send), layer))
+        .focusable(true)
+        .on_press(move |s: &mut S| send(s, BrowserIntent::Open(opens.clone())))
 }
 
 fn thumb(t: &Tokens, item: &BrowserItem, input: &BrowserInput<'_>, locale: Locale) -> El {
@@ -215,11 +246,12 @@ pub(super) fn grid<S: 'static>(
         let foot = caption(t, size, meta(item, locale))
             .truncate()
             .a11y_hidden();
+        let foot = col().gap(t.layout.space.xxs).child(foot).children(access(t, item, size, locale));
         let body = col()
             .key(item_key(item.id.as_str()))
             .role("listitem")
             .label(item.name.clone())
-            .description(meta(item, locale))
+            .description(described(item, locale))
             .w_full()
             .gap(t.layout.space.xs)
             .child(top)

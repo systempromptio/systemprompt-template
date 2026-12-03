@@ -4,10 +4,9 @@
 
 use std::collections::BTreeMap;
 
-use systemprompt_engine::run::denied;
 use systemprompt_engine::store::{
-    AssistantMessage, CallId, JsonMap, Message, MessageError, MessageErrorKind, MessageId,
-    MessageWithParts, Part, PartBody, PartId, SessionId, ToolState, Usage, UserMessage,
+    AssistantMessage, CallId, JsonMap, Message, MessageError, MessageId, MessageWithParts, Part,
+    PartBody, PartId, SessionId, Usage, UserMessage,
 };
 use systemprompt_engine::tools::PermissionRequest;
 use systemprompt_ui_views::docks::DockState;
@@ -15,6 +14,7 @@ use systemprompt_ui_views::transcript::{
     ApprovalRecord, Load, Source, TranscriptRows, TranscriptState,
 };
 
+use super::parts::text;
 use super::session::held_calls;
 
 pub const NOW: i64 = 1_764_504_000_000;
@@ -217,81 +217,6 @@ impl History {
             held: held_calls(&self.dock),
             ..TranscriptState::default()
         }
-    }
-}
-
-pub fn text(s: &str) -> PartBody {
-    PartBody::Text {
-        text: s.to_owned(),
-        synthetic: false,
-    }
-}
-
-pub fn reasoning(s: &str) -> PartBody {
-    PartBody::Reasoning {
-        text: s.to_owned(),
-        provider_data: None,
-    }
-}
-
-pub fn obj(pairs: &[(&str, &str)]) -> JsonMap {
-    pairs
-        .iter()
-        .map(|(k, v)| ((*k).to_owned(), (*v).into()))
-        .collect()
-}
-
-pub fn tool(call: CallId, name: &str, state: ToolState) -> PartBody {
-    PartBody::Tool {
-        call_id: call,
-        tool: name.to_owned(),
-        state: Box::new(state),
-    }
-}
-
-pub fn done(input: JsonMap, output: &str, title: &str, metadata: JsonMap, ms: i64) -> ToolState {
-    ToolState::Completed {
-        input: input.into(),
-        output: output.to_owned(),
-        title: title.to_owned(),
-        metadata,
-        attachments: Vec::new(),
-        started: NOW - 3 * MINUTE,
-        ended: NOW - 3 * MINUTE + ms,
-    }
-}
-
-pub fn denied_by(by: &str, input: JsonMap, reason: &str) -> ToolState {
-    ToolState::Error {
-        input: input.into(),
-        error: "denied".to_owned(),
-        metadata: obj(&[(denied::KEY, by), (denied::REASON, reason)]),
-        started: NOW - MINUTE,
-        ended: NOW - MINUTE,
-    }
-}
-
-pub fn running(input: JsonMap) -> ToolState {
-    ToolState::Running {
-        input: input.into(),
-        title: None,
-        metadata: JsonMap::new(),
-        started: NOW - 5_000,
-    }
-}
-
-pub fn pending(input: JsonMap) -> ToolState {
-    ToolState::Pending {
-        input: input.into(),
-    }
-}
-
-pub fn error(kind: MessageErrorKind) -> MessageError {
-    MessageError {
-        kind,
-        message: "The provider returned 503 Service Unavailable".to_owned(),
-        status: Some(503),
-        retryable: true,
     }
 }
 

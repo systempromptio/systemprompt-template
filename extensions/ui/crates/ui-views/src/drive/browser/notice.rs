@@ -1,0 +1,64 @@
+//! What the browser tells after a change: a document moved to the trash with
+//! the one press that brings it back, or why a change did not hold, in words
+//! and with the instance's own cause. It stays until it is dismissed, undone
+//! or replaced by the next.
+
+use systemprompt_ui_components::button::{ButtonKind, ButtonProps};
+use systemprompt_ui_components::locale::Catalogue;
+use systemprompt_ui_components::notice::InlineNotice;
+use systemprompt_ui_components::size_class::SizeClass;
+use systemprompt_ui_components::theme::Tokens;
+use systemprompt_ui_components::theme::rune::{El, row};
+
+use super::model::{BrowserNotice, BrowserPage, NoticeVerb};
+use super::strings::BrowserWords as W;
+use super::{BrowserIntent, Send};
+use crate::drive::states::button;
+
+const fn failed_word(verb: NoticeVerb) -> W {
+    match verb {
+        NoticeVerb::Rename => W::NoticeRename,
+        NoticeVerb::Move => W::NoticeMove,
+        NoticeVerb::Trash => W::NoticeTrash,
+        NoticeVerb::Restore => W::NoticeRestore,
+        NoticeVerb::Copy => W::NoticeCopy,
+        NoticeVerb::NewFolder => W::NoticeNewFolder,
+    }
+}
+
+pub(super) fn notice<S: 'static>(
+    t: &Tokens,
+    page: &BrowserPage,
+    size: SizeClass,
+    send: Send<S>,
+) -> Option<El> {
+    let locale = page.locale;
+    let told = match page.notice.as_ref()? {
+        BrowserNotice::Trashed { id, name } => {
+            let id = id.clone();
+            InlineNotice::new("browser-notice", W::NoticeTrashed.say(locale, &[("name", name)]))
+                .action(W::Undo.text(locale), move |s: &mut S| {
+                    send(s, BrowserIntent::Restore(id.clone()));
+                })
+        },
+        BrowserNotice::Failed { verb, cause } => InlineNotice::new(
+            "browser-notice",
+            failed_word(*verb).say(locale, &[("cause", cause)]),
+        ),
+    };
+    let dismiss = button(
+        t,
+        &ButtonProps::new("browser-notice-dismiss", W::Dismiss.text(locale)).kind(ButtonKind::Ghost),
+        size,
+        move |s: &mut S| send(s, BrowserIntent::DismissNotice),
+    );
+    Some(
+        row()
+            .key("browser-notices")
+            .w_full()
+            .gap(t.layout.space.xs)
+            .center_y()
+            .child(told.size_class(size).build(t).grow(1.0))
+            .child(dismiss),
+    )
+}

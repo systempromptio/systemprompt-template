@@ -10,6 +10,7 @@ use std::path::PathBuf;
 use std::sync::OnceLock;
 
 use systemprompt_ui_views::components::button::{ButtonKind, ButtonProps};
+use systemprompt_ui_views::components::locale::{Catalogue, Locale};
 use systemprompt_ui_views::components::size_class::SizeClass;
 use systemprompt_ui_views::components::theme::rune::{App, AppSpec, Cx, El, Tx, col, row};
 use systemprompt_ui_views::components::theme::{UiTheme, current};
@@ -17,6 +18,8 @@ use systemprompt_ui_views::components::{surface, typography};
 
 use systemprompt_ui_desktop::live::drive::DriveError;
 use systemprompt_ui_desktop::live::launch::LaunchError;
+use systemprompt_ui_desktop::live::prefs::Prefs;
+use systemprompt_ui_desktop::live::toasts::words::HostWords as W;
 use systemprompt_ui_desktop::platform::{self, WindowError};
 
 use crate::cli::CliError;
@@ -26,8 +29,6 @@ use crate::cli::CliError;
 pub(crate) const HEADLESS: [&str; 3] = ["--snap", "--tree", "--script"];
 
 const SIZE: (f32, f32) = (460.0, 220.0);
-const OPEN_LOG: &str = "Open log folder";
-const QUIT: &str = "Quit";
 
 #[derive(Debug, thiserror::Error)]
 pub(crate) enum StartFailure {
@@ -49,17 +50,28 @@ impl StartFailure {
         !matches!(self, Self::Window(_))
     }
 
+    fn cause(&self, locale: Locale) -> String {
+        let (words, detail) = match self {
+            Self::Arguments(error) => (W::FailureArguments, error.to_string()),
+            Self::Data(error) => (W::FailureData, error.to_string()),
+            Self::Driver(error) => (W::FailureDriver, error.to_string()),
+            Self::Window(error) => (W::FailureWindow, error.to_string()),
+        };
+        words.say(locale, &[("detail", &detail)])
+    }
+
     #[must_use]
-    pub(crate) fn sentence(&self, product: &str) -> String {
-        format!("{product} could not start: {self}.")
+    pub(crate) fn sentence(&self, product: &str, locale: Locale) -> String {
+        let cause = self.cause(locale);
+        W::FailureCause.say(locale, &[("app", product), ("cause", &cause)])
     }
 }
 
 #[must_use]
-pub(crate) fn log_line(folder: Option<&PathBuf>) -> String {
+pub(crate) fn log_line(folder: Option<&PathBuf>, locale: Locale) -> String {
     folder.map_or_else(
-        || "No log file could be written; the cause above is all there is.".to_owned(),
-        |dir| format!("The log is in {}.", dir.display()),
+        || W::FailureNoLog.text(locale).to_owned(),
+        |dir| W::FailureLogAt.say(locale, &[("folder", &dir.display().to_string())]),
     )
 }
 
@@ -67,6 +79,7 @@ pub(crate) fn log_line(folder: Option<&PathBuf>) -> String {
 struct Shown {
     sentence: String,
     log: Option<PathBuf>,
+    locale: Locale,
     quit: bool,
 }
 
@@ -98,13 +111,13 @@ fn view(shown: &Shown, cx: &mut Cx<Shown>) -> El {
     let mut actions = row().key("start-failure-actions").gap(s.sm).center_y();
     if shown.log.is_some() {
         actions = actions.child(
-            ButtonProps::new("open-log", OPEN_LOG)
+            ButtonProps::new("open-log", W::FailureOpenLog.text(shown.locale))
                 .kind(ButtonKind::Secondary)
                 .view(t, open_log),
         );
     }
     actions = actions.child(
-        ButtonProps::new("quit", QUIT)
+        ButtonProps::new("quit", W::FailureQuit.text(shown.locale))
             .kind(ButtonKind::Primary)
             .view(t, |shown: &mut Shown| shown.quit = true),
     );
@@ -117,7 +130,10 @@ fn view(shown: &Shown, cx: &mut Cx<Shown>) -> El {
         .gap(s.md)
         .fill(surface::ground(t))
         .child(typography::body(t, size, shown.sentence.clone()).key("start-failure-cause"))
-        .child(typography::meta(t, size, log_line(shown.log.as_ref())).key("start-failure-log"))
+        .child(
+            typography::meta(t, size, log_line(shown.log.as_ref(), shown.locale))
+                .key("start-failure-log"),
+        )
         .child(actions)
 }
 
@@ -130,20 +146,24 @@ pub(crate) fn explain(
     own_root: Option<&std::path::Path>,
 ) {
     let identity = systemprompt_harness_brand::identity();
-    let sentence = failure.sentence(identity.display_name());
+    // Why: a start that fails may not have read the person's settings, so
+    // it speaks the system's language.
+    let locale = Prefs::default().locale();
+    let sentence = failure.sentence(identity.display_name(), locale);
     let log = platform::log_folder(identity, own_root);
     tracing::error!(%failure, "the app could not start");
     let shown = if failure.drawable() {
         Shown {
             sentence: sentence.clone(),
             log: log.clone(),
+            locale,
             quit: false,
         }
     } else {
-        return native(identity.display_name(), &sentence, log.as_ref());
+        return native(identity.display_name(), &sentence, (log.as_ref(), locale));
     };
     if SHOWN.set(shown).is_err() {
-        return native(identity.display_name(), &sentence, log.as_ref());
+        return native(identity.display_name(), &sentence, (log.as_ref(), locale));
     }
     let spec = AppSpec::new(identity.display_name(), SIZE, init, view);
     let ran = App::new(AppSpec {
@@ -156,7 +176,7 @@ pub(crate) fn explain(
     .try_run();
     if let Err(error) = ran {
         tracing::error!(%error, "the failure window could not open either");
-        native(identity.display_name(), &sentence, log.as_ref());
+        native(identity.display_name(), &sentence, (log.as_ref(), locale));
     }
 }
 
@@ -175,8 +195,8 @@ pub(crate) fn explained(failure: &StartFailure, own_root: Option<&std::path::Pat
     clippy::print_stderr,
     reason = "a start failure reaches a person at a terminal before any log exists"
 )]
-fn native(product: &str, sentence: &str, log: Option<&PathBuf>) {
-    let text = format!("{sentence}\n{}", log_line(log));
+fn native(product: &str, sentence: &str, (log, locale): (Option<&PathBuf>, Locale)) {
+    let text = format!("{sentence}\n{}", log_line(log, locale));
     eprintln!("{text}");
     platform::native_failure(product, &text);
 }
@@ -189,13 +209,17 @@ mod tests {
     fn each_failure_reads_as_one_sentence_and_only_the_window_is_undrawable() {
         let data = StartFailure::Data(LaunchError::Twice);
         assert_eq!(
-            data.sentence("Harness"),
+            data.sentence("Harness", Locale::En),
             "Harness could not start: its data could not be opened (the live app was opened twice)."
         );
         assert!(data.drawable());
         assert!(StartFailure::Arguments(CliError::Needs("--brand".to_owned())).drawable());
         assert!(!StartFailure::Window(WindowError::Rune("no display".to_owned())).drawable());
-        assert!(log_line(Some(&PathBuf::from("/logs"))).contains("/logs"));
-        assert!(log_line(None).starts_with("No log file"));
+        assert!(log_line(Some(&PathBuf::from("/logs")), Locale::En).contains("/logs"));
+        assert!(log_line(None, Locale::En).starts_with("No log file"));
+        assert_eq!(
+            data.sentence("Harness", Locale::Nl),
+            "Harness kon niet starten: de gegevens konden niet worden geopend (the live app was opened twice)."
+        );
     }
 }

@@ -6,10 +6,11 @@ use std::mem::discriminant;
 
 use systemprompt_screens::sidebar::{DayBucket, SessionEntry, SidebarModel, SidebarRow};
 use systemprompt_screens::store::{IdClock, SessionId};
+use systemprompt_ui_components::locale::Locale;
 use systemprompt_ui_views::components::theme::rune::{Key, Runtime};
 use systemprompt_ui_views::composer::ComposerIntent;
 use systemprompt_ui_views::pickers::{
-    PickerIntent, PickerKind, PickerList, picker_bindings, session_items,
+    PickerIntent, PickerKind, PickerList, picker_bindings_in, session_items,
 };
 use systemprompt_ui_views::transcript::RowRef;
 
@@ -147,7 +148,7 @@ fn every_intent_has_a_key_or_a_palette_entry() {
         PickerIntent::Close,
         PickerIntent::Retry,
     ];
-    let bound: Vec<_> = picker_bindings()
+    let bound: Vec<_> = picker_bindings_in(Locale::En)
         .iter()
         .filter_map(|b| b.intent(Some(row())))
         .map(|i| discriminant(&i))
@@ -158,7 +159,7 @@ fn every_intent_has_a_key_or_a_palette_entry() {
             "{intent:?} is unbound"
         );
     }
-    let kinds: Vec<PickerKind> = picker_bindings()
+    let kinds: Vec<PickerKind> = picker_bindings_in(Locale::En)
         .iter()
         .filter_map(|b| match b.intent(None) {
             Some(PickerIntent::Open(kind)) => Some(kind),

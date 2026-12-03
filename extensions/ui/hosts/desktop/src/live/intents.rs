@@ -4,6 +4,7 @@
 //! the picker's intents, each answered on the state at once and carried to the
 //! services as an effect where the engine must act.
 
+use systemprompt_engine::store::Message;
 use systemprompt_harness::client::screen::governance::Fix;
 use systemprompt_ui_views::components::theme::rune::TextEdit;
 use systemprompt_ui_views::composer::{ComposerHost, ComposerIntent, SendPhase};
@@ -131,6 +132,46 @@ pub fn transcript(app: &mut LiveApp, intent: TranscriptIntent) {
     {
         app.push(Effect::Load(id));
     }
+    if let TranscriptIntent::Retry(RowRef(reply)) = &intent {
+        retry_reply(app, reply);
+    }
+    // Why: the live window loads a session whole (its rows carry no earlier
+    // count), so Load earlier is never drawn and has nothing to read.
+    if intent == TranscriptIntent::LoadEarlier {
+        tracing::debug!("load earlier pressed on a session loaded whole");
+    }
+}
+
+// Why: Retry on a failed reply sends the prompt it answered once more,
+// through the composer's own send. A draft the person is writing is theirs:
+// the retry waits until the composer is empty rather than replace it.
+fn retry_reply(app: &mut LiveApp, reply: &str) {
+    let Some(prompt) = prompt_of(app, reply) else {
+        tracing::debug!("a retried reply has no prompt in the open session");
+        return;
+    };
+    let Some(text) = super::clipboard::message_text(app, &prompt) else {
+        return;
+    };
+    if !app.composer.is_empty() {
+        tracing::debug!("a retry waits for the composer's own draft");
+        return;
+    }
+    app.composer.draft = TextEdit::new(text);
+    retry_send(app);
+}
+
+fn prompt_of(app: &LiveApp, reply: &str) -> Option<String> {
+    app.open
+        .as_ref()?
+        .visible()
+        .iter()
+        .find_map(|m| match &m.message {
+            Message::Assistant(a) if a.id.as_str() == reply => {
+                Some(a.parent_id.as_str().to_owned())
+            },
+            _ => None,
+        })
 }
 
 pub fn dock(app: &mut LiveApp, intent: DockIntent) {

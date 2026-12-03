@@ -1,6 +1,6 @@
 //! The platform requests in the host loop: a save and its three ends, a
 //! folder chosen, Present taking and giving back full screen and the
-//! keep-awake hold, files dropped on a folder, and a notification's click.
+//! keep-awake hold, and files dropped on a folder.
 
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -9,7 +9,6 @@ use crate::platform::file_drop::{DropFolder, DropHover};
 use crate::platform::folder_picker::FolderRequest;
 use crate::platform::full_screen::PresentKey;
 use crate::platform::keep_awake::AwakeAsk;
-use crate::platform::notify_click::{ClickStep, Notice, NoticeKind, NoticeTarget};
 use crate::platform::save_dialog::SaveRequest;
 use systemprompt_ui_views::components::theme::rune::FileDialogError;
 
@@ -18,7 +17,7 @@ use super::super::platform_requests::{
     quitting, save,
 };
 use super::super::{Effect, Event, LiveApp};
-use super::{session, signed_in};
+use super::signed_in;
 
 fn platform(app: &mut LiveApp) -> Vec<PlatformEffect> {
     app.take_effects()
@@ -193,42 +192,4 @@ fn files_dropped_with_no_folder_under_them_upload_nothing() {
         "/a.txt".into(),
     ])));
     assert_eq!(app.platform.upload, None);
-}
-
-#[test]
-fn a_notice_click_brings_the_window_forward_then_opens_its_run() {
-    let mut app = signed_in();
-    let id = session(7);
-    let notice = Notice::Run {
-        kind: NoticeKind::Finished,
-        routine: "Digest".to_owned(),
-        run_title: "Monday".to_owned(),
-        target: NoticeTarget::Run {
-            backend: "local".to_owned(),
-            run: id.to_string(),
-        },
-    };
-    app.on(Event::Platform(PlatformEvent::NoticeClicked(notice)));
-    let forward = vec![ClickStep::Restore, ClickStep::Show, ClickStep::Focus];
-    assert!(app.take_effects().iter().any(
-        |e| matches!(e, Effect::Platform(PlatformEffect::Forward(steps)) if *steps == forward)
-    ));
-    assert!(app.current() == Some(&id) || app.restore.as_ref() == Some(&id));
-}
-
-#[test]
-fn a_while_closed_click_only_brings_the_window_forward() {
-    let mut app = signed_in();
-    let Some(notice) = Notice::while_closed(3) else {
-        panic!("three runs make a notice");
-    };
-    app.on(Event::Platform(PlatformEvent::NoticeClicked(notice)));
-    assert_eq!(
-        platform(&mut app),
-        vec![PlatformEffect::Forward(vec![
-            ClickStep::Restore,
-            ClickStep::Show,
-            ClickStep::Focus
-        ])]
-    );
 }

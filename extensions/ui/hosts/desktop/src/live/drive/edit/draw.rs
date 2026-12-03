@@ -4,7 +4,7 @@
 
 use systemprompt_identifiers::DocumentId;
 use systemprompt_ui_views::components::anchored_popover::{Access, AnchoredState};
-use systemprompt_ui_views::components::editor::{BlockEditor, EditorLens, editor_view};
+use systemprompt_ui_views::components::editor::{BlockEditor, EditorLens, editor_view_with};
 use systemprompt_ui_views::components::theme::Tokens;
 use systemprompt_ui_views::components::theme::rune::{El, TextEdit, col, row};
 use systemprompt_ui_views::components::typography;
@@ -91,7 +91,7 @@ fn carets(app: &LiveApp, t: &Tokens, live: &LiveEdit, size: SizeClass) -> Vec<El
         .collect()
 }
 
-fn body(app: &LiveApp, t: &Tokens, size: SizeClass, layer: &mut Vec<El>) -> Option<El> {
+fn body(app: &LiveApp, t: &'static Tokens, size: SizeClass, layer: &mut Vec<El>) -> Option<El> {
     let edit = &app.drive.ui.edit;
     let live = edit.live.as_ref()?;
     live.source.as_ref()?;
@@ -124,7 +124,7 @@ fn body(app: &LiveApp, t: &Tokens, size: SizeClass, layer: &mut Vec<El>) -> Opti
         .gap(t.layout.space.xs)
         .child(head)
         .children(carets(app, t, live, size))
-        .child(editor_view(&edit.editor, LENS));
+        .child(editor_view_with(t, &edit.editor, LENS));
     let parts = EditorParts {
         bubble: &edit.bubble,
         link: &edit.link,
@@ -139,7 +139,7 @@ fn body(app: &LiveApp, t: &Tokens, size: SizeClass, layer: &mut Vec<El>) -> Opti
 #[must_use]
 pub fn editing(
     app: &LiveApp,
-    t: &Tokens,
+    t: &'static Tokens,
     (id, size): (&DocumentId, SizeClass),
     layer: &mut Vec<El>,
 ) -> Option<DocEditing<LiveApp>> {

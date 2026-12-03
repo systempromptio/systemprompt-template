@@ -69,13 +69,10 @@ impl Hold {
                 if self.child.is_none() {
                     self.child = Some(spawn()?);
                 }
-                Ok(())
             },
-            AwakeAsk::Release => {
-                self.release();
-                Ok(())
-            },
+            AwakeAsk::Release => self.release(),
         }
+        Ok(())
     }
 
     fn release(&mut self) {

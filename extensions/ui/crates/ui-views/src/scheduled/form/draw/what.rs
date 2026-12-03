@@ -21,8 +21,8 @@ const PROMPT_ROWS: (usize, usize) = (4, 12);
 type Entries = Vec<(String, String)>;
 
 // Why: the routine stores an id; the person reads a name. The choices the
-// host lends come first, then the routine's own pick when the host lends it
-// no longer, so an edit never drops it unseen.
+// host lends come first, then the routine's own pick when the host's list
+// lacks it, so an edit never drops it unseen.
 fn entries(mut all: Entries, chosen: Option<&str>) -> Entries {
     if let Some(id) = chosen.filter(|id| !all.iter().any(|(lent, _)| lent == id)) {
         all.push((id.to_owned(), id.to_owned()));

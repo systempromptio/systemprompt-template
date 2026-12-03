@@ -116,8 +116,8 @@ impl Chart {
     #[must_use]
     pub fn is_empty(&self) -> bool {
         match self.kind {
-            ChartKind::Pie => self.series.first().is_none_or(|s| {
-                !s.points
+            ChartKind::Pie => !self.series.first().is_some_and(|s| {
+                s.points
                     .iter()
                     .any(|p| p.value.is_finite() && p.value > 0.0)
             }),

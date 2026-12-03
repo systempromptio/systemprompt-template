@@ -116,7 +116,7 @@ pub struct KnowledgeDocumentParts<'a> {
 pub(crate) type Cx = (SizeClass, systemprompt_ui_components::locale::Locale);
 
 fn ready<S: 'static>(
-    t: &Tokens,
+    t: &'static Tokens,
     page: &KnowledgeDocumentPage,
     (parts, host): (KnowledgeDocumentParts<'_>, KnowledgeDocumentHost<S>),
     layer: &mut Vec<El>,
@@ -193,7 +193,7 @@ fn blocked<S: 'static>(
 }
 
 pub fn knowledge_document<S: 'static>(
-    t: &Tokens,
+    t: &'static Tokens,
     page: &KnowledgeDocumentPage,
     parts: KnowledgeDocumentParts<'_>,
     host: KnowledgeDocumentHost<S>,

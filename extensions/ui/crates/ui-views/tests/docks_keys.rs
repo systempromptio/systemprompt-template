@@ -12,11 +12,12 @@
 
 use std::mem::discriminant;
 
+use systemprompt_ui_components::locale::Locale;
 use systemprompt_ui_views::components::theme::rune::{Key, KeyEvent, Mods, Runtime};
 use systemprompt_ui_views::composer::INPUT_KEY;
 use systemprompt_ui_views::docks::{
     DOCK_FOCUS, DockIntent, DockNotice, DockRequest, NoticeKind, PendingReview, SendFailure,
-    dock_bindings, option_ref,
+    dock_bindings_in, option_ref,
 };
 use systemprompt_ui_views::transcript::{ApprovalPhase, RowRef};
 
@@ -369,7 +370,7 @@ fn every_intent_has_a_key_or_a_palette_entry() {
         DockIntent::Expand,
         DockIntent::FocusDock,
     ];
-    let bound: Vec<_> = dock_bindings()
+    let bound: Vec<_> = dock_bindings_in(Locale::En)
         .iter()
         .filter_map(|b| b.intent(Some(row())))
         .map(|i| discriminant(&i))
@@ -385,7 +386,7 @@ fn every_intent_has_a_key_or_a_palette_entry() {
 #[test]
 fn no_escape_binding_denies() {
     use systemprompt_ui_views::transcript::Reach;
-    for binding in dock_bindings() {
+    for binding in dock_bindings_in(Locale::En) {
         if binding.reach == Reach::Chord("Escape") {
             let intent = binding.intent(Some(RowRef("call".to_owned())));
             assert!(!matches!(intent, Some(DockIntent::Deny { .. })));
@@ -396,7 +397,7 @@ fn no_escape_binding_denies() {
 #[test]
 fn every_chord_is_in_platform_notation() {
     use systemprompt_ui_views::transcript::Reach;
-    for binding in dock_bindings() {
+    for binding in dock_bindings_in(Locale::En) {
         if let Reach::Chord(keys) = binding.reach {
             assert!(
                 !keys.contains("Cmd") && !keys.contains("Ctrl"),

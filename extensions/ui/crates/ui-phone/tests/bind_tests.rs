@@ -303,7 +303,7 @@ fn a_sign_out_keeps_nothing_of_the_session_on_screen() {
         state.composer.text.is_empty(),
         "the draft goes with the session"
     );
-    assert!(state.library.query.text.is_empty());
+    assert_eq!(state.library.query.text, "");
     assert_eq!(
         state.viewport,
         crate::support::COMPACT,

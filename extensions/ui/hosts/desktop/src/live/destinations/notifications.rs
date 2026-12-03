@@ -21,7 +21,7 @@ use systemprompt_harness::members::notifications::{
 };
 use systemprompt_ui_views::components::glyphs as kit_glyphs;
 use systemprompt_ui_views::frame::work::DestinationView;
-use systemprompt_ui_views::frame::{Destination, admission_reason};
+use systemprompt_ui_views::frame::{Destination, admission_reason_in};
 use systemprompt_ui_views::governance::PageLoad;
 use systemprompt_ui_views::notifications::{InboxModel, Notice, NoticeMark, NotificationOpening};
 use systemprompt_ui_views::transcript::RowRef;
@@ -274,7 +274,7 @@ pub fn entry(app: &LiveApp) -> Option<Destination> {
         icon: &kit_glyphs::INBOX,
         count: (admitted && unread > 0).then_some(unread),
         selected: is_open(app),
-        unavailable: admission_reason(admission),
+        unavailable: admission_reason_in(admission, app.locale),
     })
 }
 

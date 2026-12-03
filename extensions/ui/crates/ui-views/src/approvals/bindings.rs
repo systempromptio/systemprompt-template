@@ -14,11 +14,6 @@ impl IntoMake<Self> for ApprovalsIntent {
 }
 
 #[must_use]
-pub fn approvals_bindings() -> Vec<Binding<ApprovalsIntent>> {
-    approvals_bindings_in(Locale::En)
-}
-
-#[must_use]
 pub fn approvals_bindings_in(locale: Locale) -> Vec<Binding<ApprovalsIntent>> {
     vec![
         palette(ApprovalsIntent::Open, word(locale, W::CmdOpen)),

@@ -1,16 +1,14 @@
 //! The window's platform requests in the host loop.
 //!
-//! Saving a document where the person
-//! chooses, choosing a folder, Present full screen, keeping the computer awake,
-//! files dropped onto the window and a notification's click. The reducer asks
-//! with [`PlatformEffect`]s and hears back through [`PlatformEvent`]s, so it is
-//! tested without a window; [`run`] carries each effect out through the
+//! Saving a document where the person chooses, choosing a folder, Present
+//! full screen, keeping the computer awake and files dropped onto the window.
+//! The reducer asks with [`PlatformEffect`]s and hears back through
+//! [`PlatformEvent`]s, so it is tested without a window; [`run`] carries each effect out through the
 //! window's own `Tx` or handle.
 
 use std::path::PathBuf;
 use std::sync::{Arc, PoisonError};
 
-use systemprompt_engine::store::SessionId;
 use systemprompt_ui_views::components::theme::rune::{
     FileDialogError, FileDialogResult, Key, KeyEvent, Tx,
 };
@@ -21,7 +19,6 @@ use crate::platform::file_drop::{DropUpload, FileDrop};
 use crate::platform::folder_picker::{self, FolderRequest};
 use crate::platform::full_screen::{self, Present, PresentEnd, PresentKey};
 use crate::platform::keep_awake::{AwakeAsk, KeepAwake};
-use crate::platform::notify_click::{ClickStep, Notice, route};
 use crate::platform::save_dialog::{self, SaveError, SaveRequest};
 
 // Why: the keep-awake lease Present takes, beside the runs' own ids.
@@ -37,8 +34,6 @@ pub enum PlatformEffect {
     ChooseFolder(FolderRequest),
     FullScreen(bool),
     KeepAwake(AwakeAsk),
-    // Why: a notification's click brings the window forward, step by step.
-    Forward(Vec<ClickStep>),
 }
 
 /// How a save ended.
@@ -56,7 +51,6 @@ pub enum PlatformEvent {
     FolderChosen(Result<Option<PathBuf>, FileDialogError>),
     FilesDropped(Vec<PathBuf>),
     FullScreenChanged(bool),
-    NoticeClicked(Notice),
 }
 
 /// The platform requests' state: full screen, Present, the keep-awake
@@ -195,33 +189,6 @@ pub fn on_platform(app: &mut LiveApp, event: PlatformEvent) {
                 end_present(app, why);
             }
         },
-        PlatformEvent::NoticeClicked(notice) => notice_clicked(app, &notice),
-    }
-}
-
-fn notice_clicked(app: &mut LiveApp, notice: &Notice) {
-    let (window, runs): (Vec<ClickStep>, Vec<ClickStep>) = route(notice)
-        .into_iter()
-        .partition(|step| !matches!(step, ClickStep::OpenRun { .. }));
-    ask(app, PlatformEffect::Forward(window));
-    for step in runs {
-        if let ClickStep::OpenRun { run, .. } = step {
-            open_run(app, &run);
-        }
-    }
-}
-
-// Why: a run's id names its session; before sign-in it opens once the list
-// arrives, as a link's session does.
-fn open_run(app: &mut LiveApp, run: &str) {
-    let Ok(session) = SessionId::parse(run) else {
-        tracing::warn!(%run, "a notification named a run that is no session");
-        return;
-    };
-    if app.live {
-        app.select(session);
-    } else {
-        app.restore = Some(session);
     }
 }
 
@@ -252,17 +219,6 @@ fn saved(link: &'static ServiceLink, result: FileDialogResult, bytes: Arc<[u8]>)
     }
 }
 
-fn forward(link: &'static ServiceLink, steps: &[ClickStep]) {
-    for step in steps {
-        match step {
-            // Why: Rune's focus restores a minimized window as it focuses.
-            ClickStep::Restore | ClickStep::Focus => link.handle.focus(),
-            ClickStep::Show => link.handle.show(),
-            ClickStep::OpenRun { .. } => {},
-        }
-    }
-}
-
 pub fn run(link: &'static ServiceLink, effect: PlatformEffect) {
     match effect {
         PlatformEffect::Save { request, bytes } => {
@@ -290,6 +246,5 @@ pub fn run(link: &'static ServiceLink, effect: PlatformEffect) {
                 tracing::warn!(%error, "the computer could not be kept awake");
             }
         },
-        PlatformEffect::Forward(steps) => forward(link, &steps),
     }
 }

@@ -360,7 +360,8 @@ fn the_share_pane_reads_access_and_copies_the_link() {
             .contains(&LibraryIntent::Share(DocumentId::new("d1")))
     );
     assert_eq!(state.library.reader.share_load, Load::Loading);
-    state.library_access(DriveAccess {
+    state.library.reader.share_load = Load::Ready;
+    state.library.reader.access = Some(DriveAccess {
         document_id: DocumentId::new("d1"),
         owner: "Ada".to_owned(),
         my_access: "view".to_owned(),

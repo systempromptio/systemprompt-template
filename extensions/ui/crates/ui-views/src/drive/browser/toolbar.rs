@@ -1,6 +1,6 @@
-//! The browser's head: the scope tabs (Mine, Shared, Recent, and this chat's
-//! when one is open), the open folder with the way up, New, Upload, list or
-//! grid, the order, and the type and owner filters on the kit's multiselect.
+//! The browser's head: the scopes and the search, the open folder with the
+//! way up, New, Upload, list or grid, the order, and the type and owner
+//! filters on the kit's multiselect.
 
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps};
 use systemprompt_ui_components::glyphs;
@@ -8,111 +8,17 @@ use systemprompt_ui_components::icon_button::{IconButtonKind, IconButtonProps};
 use systemprompt_ui_components::locale::{Catalogue, Locale};
 use systemprompt_ui_components::multiselect::{MultiChoice, MultiSelect, Pick};
 use systemprompt_ui_components::size_class::SizeClass;
-use systemprompt_ui_components::tabs::TabsProps;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, col, row};
 use systemprompt_ui_components::theme::rune_kit::glyphs as kit_glyphs;
-use systemprompt_ui_components::typography::section_title;
 
 use super::super::states::button;
 use super::items::{touch, type_word};
 use super::menus::new_menu;
-use super::model::{BrowserLayout, BrowserPage, BrowserScope, BrowserSort, DocType};
+use super::model::{BrowserLayout, BrowserPage, BrowserSort, DocType};
+use super::scopes::{place, scopes, search};
 use super::strings::BrowserWords as W;
-use super::{BrowserHost, BrowserIntent};
-
-// Why: the kit's tabs draw at a desktop control's height, under the touch
-// minimum, so at Compact the scopes are touch-sized buttons in one group.
-fn scope_buttons<S: 'static>(
-    t: &Tokens,
-    page: &BrowserPage,
-    labels: Vec<String>,
-    current: usize,
-    (size, send): (SizeClass, super::Send<S>),
-) -> El {
-    row()
-        .key("browser-scopes")
-        .role("group")
-        .label(W::Scopes.text(page.locale))
-        .gap(t.layout.space.xs)
-        .wrap()
-        .children(labels.into_iter().enumerate().map(|(index, label)| {
-            let kind = if index == current {
-                ButtonKind::Primary
-            } else {
-                ButtonKind::Ghost
-            };
-            button(
-                t,
-                &ButtonProps::new(format!("browser-scope-{index}"), label).kind(kind),
-                size,
-                move |s: &mut S| send(s, scope_intent(index)),
-            )
-        }))
-}
-
-const fn scope_intent(index: usize) -> BrowserIntent {
-    match index {
-        1 => BrowserIntent::ShowShared,
-        2 => BrowserIntent::ShowRecent,
-        3 => BrowserIntent::ShowConversation,
-        _ => BrowserIntent::ShowMine,
-    }
-}
-
-fn scopes<S: 'static>(t: &Tokens, page: &BrowserPage, host: BrowserHost<S>, size: SizeClass) -> El {
-    let locale = page.locale;
-    let mut labels = vec![
-        W::ScopeMine.text(locale).to_owned(),
-        W::ScopeShared.text(locale).to_owned(),
-        W::ScopeRecent.text(locale).to_owned(),
-    ];
-    if page.chat {
-        labels.push(W::ScopeChat.text(locale).to_owned());
-    }
-    let current = match page.scope {
-        BrowserScope::Mine | BrowserScope::Folder { .. } => 0,
-        BrowserScope::Shared => 1,
-        BrowserScope::Recent => 2,
-        BrowserScope::Conversation { .. } => 3,
-    };
-    let send = host.send;
-    if size.is_compact() {
-        return scope_buttons(t, page, labels, current, (size, send));
-    }
-    TabsProps::new("browser-scopes", W::Scopes.text(locale), labels)
-        .panel("browser-items")
-        .selected(current)
-        .view(t, move |s: &mut S, index| send(s, scope_intent(index)))
-}
-
-// Why: inside a folder the head names it and offers the way up, so the
-// path back never needs the pointer.
-fn place<S: 'static>(
-    t: &Tokens,
-    page: &BrowserPage,
-    host: BrowserHost<S>,
-    size: SizeClass,
-) -> Option<El> {
-    let BrowserScope::Folder { name, .. } = &page.scope else {
-        return None;
-    };
-    let send = host.send;
-    let up = IconButtonProps::new("browser-up", &glyphs::ARROW_LEFT, W::Up.text(page.locale))
-        .kind(IconButtonKind::Ghost)
-        .view(t, move |s: &mut S| send(s, BrowserIntent::Up));
-    let up = touch(t, up, size);
-    Some(
-        row()
-            .key("browser-place")
-            .gap(t.layout.space.xs)
-            .center_y()
-            .child(up)
-            .child(
-                section_title(t, size, W::FolderTitle.say(page.locale, &[("name", name)])).level(2),
-            ),
-    )
-}
+use super::{BrowserHost, BrowserInput, BrowserIntent};
 
 const fn sort_word(sort: BrowserSort) -> W {
     match sort {
@@ -267,16 +173,24 @@ fn filter_bar<S: 'static>(
 
 pub(super) fn head<S: 'static>(
     t: &Tokens,
-    page: &BrowserPage,
+    (page, input): (&BrowserPage, &BrowserInput<'_>),
     host: BrowserHost<S>,
     size: SizeClass,
     layer: &mut Vec<El>,
 ) -> El {
+    let find = row()
+        .key("browser-find")
+        .w_full()
+        .gap(t.layout.space.sm)
+        .center_y()
+        .wrap()
+        .child(scopes(t, page, host, size))
+        .child(search(t, page, (input, host), size));
     col()
         .key("browser-head")
         .w_full()
         .gap(t.layout.space.sm)
-        .child(scopes(t, page, host, size))
+        .child(find)
         .children(place(t, page, host, size))
         .child(actions(t, page, host, size, layer))
         .child(filter_bar(t, page, host, size))

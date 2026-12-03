@@ -226,6 +226,13 @@ pub fn follow(app: &mut LiveApp) {
     }
 }
 
+// Why: a PDF page is rendered at the window's device scale, so it is sharp
+// on a dense screen and again after the window moves to another one.
+pub fn pixel_ratio(app: &mut LiveApp, ratio: f64) {
+    let jobs = app.drive.ui.pdf.set_scale(1.0, ratio);
+    pdf_jobs(app, jobs);
+}
+
 pub(super) fn pdf_jobs(app: &mut LiveApp, jobs: Vec<PdfJob>) {
     if !jobs.is_empty() {
         app.push(Effect::DriveUi(DriveUiEffect::PdfJobs(jobs)));

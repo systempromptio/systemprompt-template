@@ -219,7 +219,7 @@ fn an_empty_deck_does_not_present() {
     a.deck.slides.clear();
     dispatch(&mut a, &SlidesIntent::Present);
     assert_eq!(a.state.presenting(), None);
-    assert!(a.requests.is_empty());
+    assert_eq!(a.requests, Vec::<SlidesRequest>::new());
 }
 
 #[test]

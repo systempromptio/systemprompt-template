@@ -4,8 +4,9 @@
 
 use std::mem::discriminant;
 
+use systemprompt_ui_components::locale::Locale;
 use systemprompt_ui_views::components::theme::rune::{Key, KeyEvent, Mods, Runtime, TextEdit};
-use systemprompt_ui_views::composer::{ComposerIntent, SendPhase, composer_bindings};
+use systemprompt_ui_views::composer::{ComposerIntent, SendPhase, composer_bindings_in};
 use systemprompt_ui_views::transcript::RowRef;
 
 use crate::conv::{BRAND, DESKTOP, Run, SessionHost, run_at};
@@ -80,7 +81,7 @@ fn every_intent_has_a_key_or_a_palette_entry() {
         ComposerIntent::Mention(row()),
         ComposerIntent::PasteImage,
     ];
-    let bound: Vec<_> = composer_bindings()
+    let bound: Vec<_> = composer_bindings_in(Locale::En)
         .iter()
         .filter_map(|b| b.intent(Some(row())))
         .map(|i| discriminant(&i))

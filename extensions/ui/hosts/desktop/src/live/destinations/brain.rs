@@ -35,7 +35,7 @@ use systemprompt_ui_views::components::graph::GraphState;
 use systemprompt_ui_views::components::theme::rune::TextEdit;
 use systemprompt_ui_views::components::theme::rune_kit::glyphs;
 use systemprompt_ui_views::frame::work::DestinationView;
-use systemprompt_ui_views::frame::{Destination, availability_reason};
+use systemprompt_ui_views::frame::{Destination, availability_reason_in};
 use systemprompt_ui_views::transcript::RowRef;
 
 use super::super::{LiveApp, work};
@@ -262,7 +262,7 @@ pub fn entry(app: &LiveApp) -> Option<Destination> {
         icon: &glyphs::SPARKLE,
         count: (open > 0).then_some(open),
         selected: is_open(app),
-        unavailable: availability_reason(app.brain.availability(true)),
+        unavailable: availability_reason_in(app.brain.availability(true), app.locale),
     })
 }
 

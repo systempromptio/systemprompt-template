@@ -4,7 +4,7 @@
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps};
 use systemprompt_ui_components::code::CodeBlock;
 use systemprompt_ui_components::dialog::{ActionKind, Dialog, DialogAction};
-use systemprompt_ui_components::editor::editor_view;
+use systemprompt_ui_components::editor::editor_view_with;
 use systemprompt_ui_components::empty_state::EmptyState;
 use systemprompt_ui_components::locale::{Catalogue, ago};
 use systemprompt_ui_components::markdown::Markdown;
@@ -150,7 +150,7 @@ fn conflict<S: 'static>(
 }
 
 fn edit<S: 'static>(
-    t: &Tokens,
+    t: &'static Tokens,
     page: &KnowledgeDocumentPage,
     (parts, host): (KnowledgeDocumentParts<'_>, KnowledgeDocumentHost<S>),
 ) -> El {
@@ -176,12 +176,12 @@ fn edit<S: 'static>(
             let again = button(("save-again", W::Save, ButtonKind::Secondary), cx);
             press(t, &again, I::Save, cx, host.send)
         }))
-        .child(editor_view(parts.editor, host.editor))
+        .child(editor_view_with(t, parts.editor, host.editor))
         .child(save_bar(t, page, cx, host.send))
 }
 
 pub(super) fn body<S: 'static>(
-    t: &Tokens,
+    t: &'static Tokens,
     page: &KnowledgeDocumentPage,
     (parts, host): (KnowledgeDocumentParts<'_>, KnowledgeDocumentHost<S>),
     _layer: &mut Vec<El>,
@@ -190,6 +190,7 @@ pub(super) fn body<S: 'static>(
     match page.modes.mode {
         KnowledgeMode::Edit => edit(t, page, (parts, host)),
         KnowledgeMode::Source => CodeBlock::new(KNOWLEDGE_SOURCE_KEY, page.body.clone())
+            .locale(l)
             .language("markdown")
             .wrap(true)
             .size_class(parts.size)

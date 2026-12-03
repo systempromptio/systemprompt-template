@@ -11,7 +11,8 @@ use systemprompt_ui_views::composer::SendPhase;
 use systemprompt_ui_views::docks::{Attempt, DockIntent, DockNotice, DockRequest};
 use systemprompt_ui_views::transcript::{Load, RowRef, TranscriptState};
 
-use super::history::{Answer, History, done, minutes_ago, obj, text, tool};
+use super::history::{Answer, History, minutes_ago};
+use super::parts::{done, obj, text, tool};
 use super::seed::{self, session_id};
 use super::session::{Conversation, apply_d};
 use super::{FrameApp, talks};

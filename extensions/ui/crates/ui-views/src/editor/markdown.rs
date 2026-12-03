@@ -160,6 +160,7 @@ impl EditorChrome {
 
 pub(super) fn view<S: 'static>(t: &Tokens, locale: Locale, size: SizeClass, markdown: &str) -> El {
     let code = CodeBlock::new("editor-markdown", markdown)
+        .locale(locale)
         .language("markdown")
         .wrap(true)
         .size_class(size)

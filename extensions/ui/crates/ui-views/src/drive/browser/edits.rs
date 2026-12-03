@@ -16,7 +16,8 @@ use super::super::states::button;
 use super::items::item_key;
 use super::model::{BrowserItem, BrowserPage, FolderChoice};
 use super::strings::BrowserWords as W;
-use super::{BrowserHost, BrowserInput, BrowserIntent};
+use super::{BrowserHost, BrowserInput, BrowserIntent, ROOT_ROW};
+use crate::transcript::RowRef;
 
 const fn keep<S>(_: &mut S) {}
 
@@ -136,6 +137,13 @@ pub(super) fn mover<S: 'static>(
     send: super::Send<S>,
 ) -> El {
     let locale = page.locale;
+    // Why: the Drive's own level is a place to move to, so a document in a
+    // folder can come out of it.
+    let root = FolderChoice {
+        id: RowRef(ROOT_ROW.to_owned()),
+        name: W::MoveRoot.text(locale).to_owned(),
+        depth: 0,
+    };
     col()
         .key("browser-move")
         .role("dialog")
@@ -149,6 +157,7 @@ pub(super) fn mover<S: 'static>(
                 .role("list")
                 .label(W::MoveTitle.text(locale))
                 .w_full()
+                .child(folder(t, &root, size, send))
                 .children(folders.iter().map(|f| folder(t, f, size, send))),
         )
         .child(row().child(act(
@@ -206,8 +215,10 @@ pub(super) fn bulk<S: 'static>(
             BrowserIntent::SelectAll,
         ));
     }
-    Some(
-        bar.child(act(
+    // Why: each bulk action is offered only when every row selected allows
+    // it, so none is refused in part.
+    if page.selection_allows(|i| i.can_edit) {
+        bar = bar.child(act(
             t,
             (
                 "browser-bulk-move",
@@ -217,8 +228,10 @@ pub(super) fn bulk<S: 'static>(
             size,
             send,
             BrowserIntent::MoveSelected,
-        ))
-        .child(act(
+        ));
+    }
+    if page.selection_allows(|i| i.can_trash) {
+        bar = bar.child(act(
             t,
             (
                 "browser-bulk-trash",
@@ -228,8 +241,10 @@ pub(super) fn bulk<S: 'static>(
             size,
             send,
             BrowserIntent::TrashSelected,
-        ))
-        .child(act(
+        ));
+    }
+    Some(
+        bar.child(act(
             t,
             (
                 "browser-bulk-clear",

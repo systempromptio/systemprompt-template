@@ -16,18 +16,15 @@ use systemprompt_ui_components::typography;
 
 use super::strings::Words;
 use super::{SettingsHost, SettingsModel};
-use crate::approvals::approvals_bindings;
+use crate::approvals::approvals_bindings_in;
 use crate::artifact::artifact_bindings;
 use crate::brain::brain_bindings_in;
-use crate::composer::composer_bindings;
-use crate::drive::drive_bindings;
+use crate::composer::composer_bindings_in;
+use crate::drive::drive_bindings_in;
 use crate::frame::{destination_keys, frame_commands};
 use crate::governance::{governance_bindings_in, muted_line, touch_height};
 use crate::notifications::notification_bindings_in;
-use crate::runs::{
-    agents_bindings_in, cancel_bindings_in, schedules_bindings_in, start_bindings_in,
-};
-use crate::signin::signin_bindings;
+use crate::signin::signin_bindings_in;
 use crate::transcript::{Binding, Reach, RowRef, transcript_bindings_in};
 
 /// One action and the binding that reaches it, in the neutral notation
@@ -142,18 +139,14 @@ pub fn shortcut_groups_in(l: Locale) -> Vec<ShortcutGroup> {
     vec![
         frame,
         from_table(w(Words::GroupConversation), &transcript_bindings_in(l)),
-        from_table(w(Words::GroupComposer), &composer_bindings()),
+        from_table(w(Words::GroupComposer), &composer_bindings_in(l)),
         from_table(w(Words::GroupBrain), &brain_bindings_in(l)),
-        from_table(w(Words::GroupDrive), &drive_bindings()),
+        from_table(w(Words::GroupDrive), &drive_bindings_in(l)),
         from_table(w(Words::GroupGovernance), &governance_bindings_in(l)),
         from_table(w(Words::GroupInbox), &notification_bindings_in(l)),
         from_table(w(Words::Settings), &super::bindings::bindings_in(l)),
-        from_table(w(Words::GroupSignIn), &signin_bindings()),
-        from_table(w(Words::GroupApprovals), &approvals_bindings()),
-        from_table(w(Words::GroupAgents), &agents_bindings_in(l)),
-        from_table(w(Words::GroupStartRun), &start_bindings_in(l)),
-        from_table(w(Words::GroupCancelRun), &cancel_bindings_in(l)),
-        from_table(w(Words::GroupSchedules), &schedules_bindings_in(l)),
+        from_table(w(Words::GroupSignIn), &signin_bindings_in(l)),
+        from_table(w(Words::GroupApprovals), &approvals_bindings_in(l)),
         from_table(w(Words::GroupArtifact), &artifact_bindings()),
     ]
 }

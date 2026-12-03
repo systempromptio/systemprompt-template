@@ -17,7 +17,7 @@ mod row;
 mod strings;
 mod view;
 
-pub use bindings::{approvals_bindings, approvals_bindings_in};
+pub use bindings::approvals_bindings_in;
 pub use view::{APPROVALS_HEADING, APPROVALS_KEY, approvals};
 
 use systemprompt_screens::governance::Ago;

@@ -14,8 +14,10 @@ use systemprompt_models::documents::AccessLevel;
 use systemprompt_ui_tour::capture;
 use systemprompt_ui_tour::cell::BRAND_SCHEME;
 use systemprompt_ui_views::components::editor::{
-    BlockEditor, BlockKind, EditBlock, EditCommand, EditMark, EditorLens, MarkSpan, editor_view,
+    BlockEditor, BlockKind, EditBlock, EditCommand, EditMark, EditorLens, MarkSpan,
+    editor_view_with,
 };
+use systemprompt_ui_views::components::theme::current;
 use systemprompt_ui_views::components::theme::rune::{Cx, El, Env, Key, KeyEvent, Mods, Runtime};
 use systemprompt_ui_views::drive::workspace::DocModeIntent;
 use systemprompt_ui_views::editor::collab::{
@@ -230,8 +232,9 @@ const LENS: EditorLens<LiveApp> = EditorLens {
     write: me_mut,
 };
 
-fn draw(app: &LiveApp, _: &mut Cx<LiveApp>) -> El {
-    editor_view(&app.drive.ui.edit.editor, LENS)
+fn draw(app: &LiveApp, cx: &mut Cx<LiveApp>) -> El {
+    let t = current().tokens(app.dark(cx.system_dark()));
+    editor_view_with(t, &app.drive.ui.edit.editor, LENS)
 }
 
 #[test]

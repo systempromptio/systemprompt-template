@@ -12,7 +12,7 @@
 use systemprompt_engine::store::SessionId;
 use systemprompt_ui_views::components::theme::Tokens;
 use systemprompt_ui_views::components::theme::rune::El;
-use systemprompt_ui_views::frame::{OpenMenu, SessionMenu, SessionMenuAction, delete_dialog};
+use systemprompt_ui_views::frame::{OpenMenu, SessionMenu, SessionMenuAction, delete_dialog_in};
 
 use super::error::LiveError;
 use super::{Effect, LiveApp, Page, intents};
@@ -64,12 +64,12 @@ pub fn delete_confirmation(app: &LiveApp, t: &Tokens, layer: &mut Vec<El>) {
         .as_ref()
         .and_then(|id| app.sessions.get(id))
         .map(|s| s.title.as_str());
-    delete_dialog(
+    delete_dialog_in(
         t,
-        app.confirm_delete.is_some(),
-        title,
+        (app.confirm_delete.is_some(), title),
         intents::frame,
         layer,
+        app.locale,
     );
 }
 

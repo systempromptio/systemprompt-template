@@ -78,10 +78,9 @@ simulator library is close to 1 GB.
   (`curve << 16` as `AnimationOptions`, the keyboard's private curve 7
   included), and the display link stays awake until the animation's end, so
   Rune draws every frame of it. The host keeps the motion
-  (`host::Driver::keyboard_motion`, `keyboard::KeyboardMotion`, with the curve's
-  `progress(t)`; `sp_ui_keyboard_motion` reads it back) and hands it to the
-  phone state (`PhoneState::set_keyboard_motion`) on its next poll, so docked
-  bottoms ride the keyboard on its own duration. Rune itself has no setting for
+  (`keyboard::KeyboardMotion`: the duration and UIKit's curve) and hands it to
+  the phone state (`PhoneState::set_keyboard_motion`) on its next poll, so
+  docked bottoms ride the keyboard on its own duration. Rune itself has no setting for
   it at the pin.
 - **Status bar** follows the resolved appearance (`traitCollection`): light
   content in dark, dark content in light, updated on the appearance change.
@@ -97,4 +96,25 @@ simulator library is close to 1 GB.
   warning, error, played with `UIFeedbackGenerator(view:)` on iOS 17.5 and
   later. Rune's own haptics and the phone shell's `DevicePlatform::haptic`
   (commit success, deny warning, refused error, the widening confirm step a
-  rigid tap) both arrive as these codes; the phone's were dropped before.
+  rigid tap) both arrive as these codes. `sp_ui_take_haptics(host, out,
+  capacity)` copies at most `capacity` waiting codes into `out` and returns
+  how many; the host keeps the rest for the next call, so the shell calls it
+  in a loop until it returns fewer than `capacity` (`RuneHost.takeHaptics`)
+  and no code is dropped.
+
+## The phone's C ABI beyond the frame
+
+- `sp_ui_phone_create(config, data_dir, facts)` mounts the phone. `facts` is
+  an `SpPhoneFacts` (`os_version`, `device_name`, `app_version`, each a
+  NUL-terminated UTF-8 string from `UIDevice.systemVersion`, `UIDevice.name`
+  and `CFBundleShortVersionString`); the instance lists the device by them.
+  The pointer, or any field, may be null or empty: the library falls back to
+  `unknown`, `iPhone` and its own crate version, so the core still opens.
+- `sp_ui_phone_presence(host, foreground)` is called from the app's
+  background (`false`) and foreground (`true`) notifications
+  (`RuneSystem.swift`); the mobile core pauses its live streams in the
+  background and reopens them in the foreground. A no-op on the spike.
+- `sp_ui_phone_pairing_closed(refused)` ends a pairing scan that read no
+  code: `true` when the camera was refused or there is none, `false` when
+  the person closed the scanner (`RunePlatform.swift`); a scanned code goes
+  to `sp_ui_phone_pairing_scanned` instead.

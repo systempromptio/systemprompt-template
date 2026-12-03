@@ -10,10 +10,8 @@ use systemprompt_engine::store::{CallId, JsonMap, MessageErrorKind, PartBody};
 use systemprompt_ui_views::docks::PendingQuestion;
 use systemprompt_ui_views::transcript::{RowKind, TranscriptState};
 
-use super::history::{
-    Answer, History, NOW, day_before, denied_by, done, error, minutes_ago, obj, pending, reasoning,
-    running, text, tool,
-};
+use super::history::{Answer, History, NOW, day_before, minutes_ago};
+use super::parts::{denied_by, done, error, obj, pending, reasoning, running, text, tool};
 use super::seed::session_id;
 
 const PLAN: &str = "The login form posts to `/session` but the handler reads the token from the query string. I will:\n\n1. Read the handler.\n2. Move the token to the request body.\n3. Run the tests.";
@@ -215,7 +213,10 @@ pub fn failed_reply() -> TranscriptState {
         error: Some(error(MessageErrorKind::Api)),
         usage: 0,
     });
-    c.state()
+    TranscriptState {
+        retry: true,
+        ..c.state()
+    }
 }
 
 // Why: older turns are still on the instance, so the list opens with the

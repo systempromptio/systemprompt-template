@@ -4,27 +4,18 @@
 
 use std::collections::BTreeMap;
 
-use serde_json::{Map, Value};
+use serde::Serialize;
 use systemprompt_routines::clock::parse_once;
 use systemprompt_routines::model::{
-    ChatNotify, ChatPermissions, ChatProposal, ChatRepeat, ChatWhere, JsNumber, OpenFields,
-    RoutineCheck, RoutineDefinition, RoutineEvent, RoutineInstructions, RoutineOnce, RoutineRetry,
-    RoutineSchedule,
+    ChatCloudConnector, ChatNotify, ChatPermissions, ChatProposal, ChatRepeat, ChatWhere, JsNumber,
+    OpenFields, RoutineCheck, RoutineDefinition, RoutineEvent, RoutineInstructions, RoutineOnce,
+    RoutineRetry, RoutineSchedule,
 };
 
-use super::super::convert::{CLOUD, LOCATION};
+use super::super::convert::CLOUD;
 
 // Why: what a proposal leaves unsaid runs where the device's clock says.
 const ZONE: &str = "UTC";
-const PERMISSIONS: &str = "permissions";
-const FOLDER: &str = "folder";
-const CONNECTORS: &str = "connectors";
-const REPOSITORY: &str = "repository";
-const BRANCH: &str = "branch";
-const ACCESS: &str = "access";
-const SERVERS: &str = "servers";
-const VARIABLES: &str = "envCredentials";
-const NOTIFY: &str = "notify";
 
 fn some<T: Clone>(value: Option<&Option<T>>) -> Option<T> {
     value.and_then(Option::as_ref).cloned()
@@ -95,55 +86,60 @@ fn retry_of(proposal: &ChatProposal) -> Option<RoutineRetry> {
     })
 }
 
-fn text_option(options: &mut BTreeMap<String, Value>, key: &str, value: Option<String>) {
-    if let Some(value) = value {
-        options.insert(key.to_owned(), Value::from(value));
+// Why: the options a proposal fills, under the keys core's backends read.
+#[derive(Serialize)]
+struct ProposalOptions {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    location: Option<&'static str>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    permissions: Option<ChatPermissions>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    folder: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    connectors: Option<Vec<String>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    repository: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    branch: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    access: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    servers: Option<Vec<ChatCloudConnector>>,
+    #[serde(rename = "envCredentials", skip_serializing_if = "Option::is_none")]
+    variables: Option<BTreeMap<String, String>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    notify: Option<ChatNotify>,
+}
+
+fn options_of(proposal: &ChatProposal) -> ProposalOptions {
+    let farm = some(proposal.r#where.as_ref()) == Some(ChatWhere::Farm);
+    ProposalOptions {
+        location: farm.then_some(CLOUD),
+        permissions: some(proposal.permissions.as_ref()),
+        folder: some(proposal.folder.as_ref()),
+        connectors: some(proposal.connectors.as_ref()),
+        repository: some(proposal.repository.as_ref()),
+        branch: some(proposal.branch.as_ref()),
+        access: some(proposal.repository_credential.as_ref()),
+        servers: some(proposal.cloud_connectors.as_ref()),
+        variables: some(proposal.secrets.as_ref())
+            .filter(|s| !s.is_empty())
+            .map(|secrets| {
+                secrets
+                    .into_iter()
+                    .map(|s| (s.variable, s.credential))
+                    .collect()
+            }),
+        notify: some(proposal.notify.as_ref()),
     }
 }
 
-fn options_of(proposal: &ChatProposal) -> BTreeMap<String, Value> {
-    let mut options = BTreeMap::new();
-    if some(proposal.r#where.as_ref()) == Some(ChatWhere::Farm) {
-        options.insert(LOCATION.to_owned(), Value::from(CLOUD));
+fn write_options(definition: &mut RoutineDefinition, proposal: &ChatProposal) {
+    match serde_json::to_value(options_of(proposal)) {
+        Ok(serde_json::Value::Object(map)) => definition.options.extend(map),
+        Ok(_) => tracing::warn!("the proposal's options are not an object"),
+        Err(error) => tracing::warn!(%error, "the proposal's options were not written"),
     }
-    let permissions = some(proposal.permissions.as_ref()).map(|p| match p {
-        ChatPermissions::Ask => "ask".to_owned(),
-        ChatPermissions::Bypass => "bypass".to_owned(),
-    });
-    text_option(&mut options, PERMISSIONS, permissions);
-    text_option(&mut options, FOLDER, some(proposal.folder.as_ref()));
-    text_option(&mut options, REPOSITORY, some(proposal.repository.as_ref()));
-    text_option(&mut options, BRANCH, some(proposal.branch.as_ref()));
-    text_option(
-        &mut options,
-        ACCESS,
-        some(proposal.repository_credential.as_ref()),
-    );
-    let notify = some(proposal.notify.as_ref()).map(|n| match n {
-        ChatNotify::Failures => "failures".to_owned(),
-        ChatNotify::Every => "every".to_owned(),
-        ChatNotify::Never => "never".to_owned(),
-    });
-    text_option(&mut options, NOTIFY, notify);
-    if let Some(connectors) = some(proposal.connectors.as_ref()) {
-        options.insert(CONNECTORS.to_owned(), Value::from(connectors));
-    }
-    if let Some(servers) = some(proposal.cloud_connectors.as_ref()) {
-        match serde_json::to_value(servers) {
-            Ok(value) => {
-                options.insert(SERVERS.to_owned(), value);
-            },
-            Err(error) => tracing::warn!(%error, "the proposal's servers were not written"),
-        }
-    }
-    if let Some(secrets) = some(proposal.secrets.as_ref()).filter(|s| !s.is_empty()) {
-        let map: Map<String, Value> = secrets
-            .into_iter()
-            .map(|s| (s.variable, Value::from(s.credential)))
-            .collect();
-        options.insert(VARIABLES.to_owned(), Value::Object(map));
-    }
-    options
 }
 
 #[must_use]
@@ -168,19 +164,21 @@ pub(super) fn definition_of(
         args: event.args.flatten(),
     });
     let timed = once.is_none() && event.is_none();
-    RoutineDefinition {
+    let mut definition = RoutineDefinition {
         name: name.unwrap_or_else(|| proposal.name.clone()),
         instructions,
         agent: None,
         model: None,
         schedule: schedule_of(proposal).filter(|_| timed),
         enabled: true,
-        options: options_of(proposal),
+        options: BTreeMap::new(),
         template: None,
         once,
         event,
         check: some(proposal.check.as_ref()).map(|command| RoutineCheck { command }),
         retry: retry_of(proposal),
         extra: OpenFields::new(),
-    }
+    };
+    write_options(&mut definition, proposal);
+    definition
 }

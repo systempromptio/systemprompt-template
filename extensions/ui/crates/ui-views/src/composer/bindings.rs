@@ -14,11 +14,6 @@ impl IntoMake<Self> for ComposerIntent {
 }
 
 #[must_use]
-pub fn composer_bindings() -> Vec<Binding<ComposerIntent>> {
-    composer_bindings_in(Locale::En)
-}
-
-#[must_use]
 pub fn composer_bindings_in(locale: Locale) -> Vec<Binding<ComposerIntent>> {
     let say = |key: W| key.text(locale);
     vec![

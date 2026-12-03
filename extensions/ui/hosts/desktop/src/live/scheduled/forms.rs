@@ -5,14 +5,15 @@
 
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use chrono::Utc;
+use chrono::{DateTime, Utc};
 use systemprompt_routines::store::LocalEdit;
 use systemprompt_ui_views::components::feedback::Tone;
 use systemprompt_ui_views::components::locale::Catalogue;
 use systemprompt_ui_views::components::toast::ToastSpec;
 use systemprompt_ui_views::scheduled::credentials::CredentialHealth;
 use systemprompt_ui_views::scheduled::form::{
-    FormChoices, FormCredential, RoutineDraft, RoutineForm, RoutineFormHost, RoutineFormRequest,
+    FormAgent, FormChoices, FormCredential, RoutineDraft, RoutineForm, RoutineFormHost,
+    RoutineFormRequest,
 };
 use systemprompt_ui_views::transcript::RowRef;
 
@@ -33,6 +34,19 @@ fn now_s() -> f64 {
         .map_or(0.0, |d| d.as_secs_f64())
 }
 
+// Why: an open form checks a once routine's moment against now and
+// previews the next runs from it, and offers the agents read since it
+// opened; the host's poll keeps both current.
+pub(crate) fn follow(app: &mut LiveApp, now: DateTime<Utc>) {
+    let agents = app.scheduled.form.is_some().then(|| agents(app));
+    if let (Some(form), Some(agents)) = (app.scheduled.form.as_mut(), agents) {
+        form.now = now;
+        if form.choices.agents != agents {
+            form.choices.agents = agents;
+        }
+    }
+}
+
 pub(super) fn toast(app: &mut LiveApp, title: W, problem: ScheduledProblem) {
     let locale = app.locale;
     let spec =
@@ -40,9 +54,30 @@ pub(super) fn toast(app: &mut LiveApp, title: W, problem: ScheduledProblem) {
     app.toast_at(spec, None, now_s());
 }
 
+// Why: a routine runs with an agent a session can start with, so the
+// form offers the primary agents the engine found for the open project.
+fn agents(app: &LiveApp) -> Vec<FormAgent> {
+    app.settings
+        .catalog
+        .held
+        .as_ref()
+        .map(|catalog| {
+            catalog
+                .agents
+                .iter()
+                .filter(|a| a.primary)
+                .map(|a| FormAgent {
+                    id: a.id.0.clone(),
+                    name: a.name.clone(),
+                })
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
 fn choices(app: &LiveApp, attached: &[String]) -> FormChoices {
     FormChoices {
-        agents: Vec::new(),
+        agents: agents(app),
         agent_required: false,
         models: app.models.iter().map(|m| m.id.clone()).collect(),
         credentials: app
@@ -65,6 +100,9 @@ fn choices(app: &LiveApp, attached: &[String]) -> FormChoices {
 fn show_form(app: &mut LiveApp, mut form: RoutineForm) {
     form.locale = app.locale;
     app.scheduled.form = Some(form);
+    if app.settings.catalog.held.is_none() {
+        app.read_catalog();
+    }
     app.scheduled.page = ScheduledPage::Form;
     app.push(Effect::Scheduled(ScheduledEffect::Credentials));
 }

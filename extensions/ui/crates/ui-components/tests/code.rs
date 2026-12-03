@@ -209,7 +209,7 @@ fn scroll_views(v: &Value) -> usize {
 fn the_block_names_itself_in_the_locale() {
     let block = CodeBlock::new("rust", "fn main() {}").language("rust");
     assert_eq!(block.label(), "rust code");
-    assert_eq!(block.clone().locale(Locale::Es).label(), "C\u{f3}digo rust");
+    assert_eq!(block.locale(Locale::Es).label(), "C\u{f3}digo rust");
     assert_eq!(
         CodeBlock::new("plain", "x").locale(Locale::Nl).label(),
         "Code"

@@ -63,10 +63,13 @@ fn pane_tabs(app: &LiveApp) -> Vec<LayerTab> {
         .into_iter()
         .map(|view| {
             let badge = (view == DestinationView::Inbox && unread > 0).then_some(unread);
-            LayerTab::new(format!("{PANE_LAYER}{}", id_of(view)), view.name())
-                .glyph(glyph(view))
-                .selected(shown == Some(view))
-                .badge(badge)
+            LayerTab::new(
+                format!("{PANE_LAYER}{}", id_of(view)),
+                view.name_in(app.locale),
+            )
+            .glyph(glyph(view))
+            .selected(shown == Some(view))
+            .badge(badge)
         })
         .collect();
     if details || app.current().is_some() {

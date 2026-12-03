@@ -6,7 +6,7 @@
 use systemprompt_ui_components::locale::Locale;
 use systemprompt_ui_components::multiselect::Pick;
 
-use super::super::model::{DriveRead, When};
+use super::super::model::{Crumb, DriveRead, SyncFolder, SyncProgress, When};
 use crate::transcript::RowRef;
 
 /// Which documents the browser lists.
@@ -69,11 +69,22 @@ impl DocType {
     }
 }
 
-/// Who owns a document.
+/// Who owns a document. A name the host has not read yet is `Unknown`, and
+/// the row then says nothing of its owner rather than something else.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Owner {
     Me,
     Person(String),
+    Unknown,
+}
+
+/// What a person may do with a document they do not own, as a quiet label.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Access {
+    Share,
+    Edit,
+    Comment,
+    View,
 }
 
 /// Where a document's thumbnail stands; the host draws a ready one into the
@@ -93,9 +104,13 @@ pub struct BrowserItem {
     pub name: String,
     pub kind: DocType,
     pub owner: Owner,
+    pub access: Option<Access>,
     pub modified: When,
     pub trashed: bool,
     pub can_edit: bool,
+    // Why: deleting and handing over a document both need the owner's level,
+    // so one flag offers Move to trash and Transfer.
+    pub can_trash: bool,
     pub thumb: Thumb,
 }
 
@@ -168,6 +183,25 @@ pub enum Editing {
     },
 }
 
+/// What the browser tells after a change: a document moved to the trash,
+/// which one press brings back, or why a change did not hold.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum BrowserNotice {
+    Trashed { id: RowRef, name: String },
+    Failed { verb: NoticeVerb, cause: String },
+}
+
+/// The change a failure met.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum NoticeVerb {
+    Rename,
+    Move,
+    Trash,
+    Restore,
+    Copy,
+    NewFolder,
+}
+
 /// The whole browser as the host hands it to the view.
 #[derive(Debug, Clone, PartialEq)]
 pub struct BrowserPage {
@@ -188,6 +222,14 @@ pub struct BrowserPage {
     pub editing: Editing,
     pub width: f32,
     pub ask: bool,
+    // Why: the folders from the Drive's root to the open one, the root left
+    // out; the head draws them as the way back.
+    pub path: Vec<Crumb>,
+    pub notice: Option<BrowserNotice>,
+    pub more: bool,
+    pub sync: SyncProgress,
+    pub sync_folder: SyncFolder,
+    pub issues_open: bool,
 }
 
 impl BrowserPage {
@@ -211,12 +253,27 @@ impl BrowserPage {
             editing: Editing::default(),
             width,
             ask: false,
+            path: Vec::new(),
+            notice: None,
+            more: false,
+            sync: SyncProgress::default(),
+            sync_folder: SyncFolder::default(),
+            issues_open: false,
         }
     }
 
     #[must_use]
     pub fn is_selected(&self, id: &RowRef) -> bool {
         self.selected.contains(id)
+    }
+
+    // Why: a bulk action is offered only when every row selected allows it.
+    #[must_use]
+    pub fn selection_allows(&self, allows: fn(&BrowserItem) -> bool) -> bool {
+        self.items
+            .iter()
+            .filter(|i| self.is_selected(&i.id))
+            .all(allows)
     }
 
     #[must_use]

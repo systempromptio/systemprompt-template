@@ -52,6 +52,7 @@ use super::{LiveApp, Page};
 pub use draw::page;
 pub use effect::{ScheduledEffect, ScheduledEvent, ScheduledProblem, run, run_on};
 pub use events::on_event;
+pub(crate) use forms::follow as follow_form;
 pub use intents::{intent, open};
 pub use words::ScheduledHostWords;
 

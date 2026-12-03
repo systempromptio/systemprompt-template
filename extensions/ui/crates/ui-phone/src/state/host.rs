@@ -11,6 +11,14 @@ use crate::model::Camera;
 use crate::platform::{DictationReport, DictationStop, PushPermission};
 use crate::route::{Screen, parse_route};
 
+// Why: what becomes of words the recogniser reports after a send ended
+// dictation: they are dropped, so they never land in the next message.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum LateWords {
+    Kept,
+    Dropped,
+}
+
 // Why: the keyboard curve a host reports is read for its duration alone
 // (the theme's keyboard spring); 0 is UIKit's ease-in-out, the standard
 // curve Android's IME animation also follows.
@@ -98,7 +106,7 @@ impl PhoneState {
 
     pub fn start_dictation(&mut self) {
         self.listening = true;
-        self.discard_dictation = false;
+        self.late_words = LateWords::Kept;
         self.platform.start_dictation();
     }
 
@@ -113,7 +121,7 @@ impl PhoneState {
     // next message: the recogniser still reports what it settled on after
     // the stop, and that report is dropped.
     pub(super) fn end_dictation(&mut self) {
-        self.discard_dictation = true;
+        self.late_words = LateWords::Dropped;
         if self.listening {
             self.stop_dictation();
         }
@@ -126,7 +134,7 @@ impl PhoneState {
             report,
             DictationReport::Listening { .. } | DictationReport::Heard { .. }
         );
-        if words && self.discard_dictation {
+        if words && self.late_words == LateWords::Dropped {
             self.listening = false;
             return;
         }

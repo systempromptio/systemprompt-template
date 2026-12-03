@@ -7,7 +7,6 @@
 //! press never changes the panel here, it hands the host a [`ShareIntent`].
 
 mod bindings;
-mod card;
 mod invites;
 mod links;
 mod model;
@@ -17,7 +16,6 @@ pub(crate) mod strings;
 mod transfer;
 
 pub use bindings::share_bindings;
-pub use card::{ShareCard, ShareCardHost, ShareCardIntent, ShareCardKind};
 pub use model::{
     Grantee, LinkOpens, OwnerTransfer, PendingInvite, PublicLinkLine, Revoking, ShareLevel,
     ShareOffer, SharePanel,

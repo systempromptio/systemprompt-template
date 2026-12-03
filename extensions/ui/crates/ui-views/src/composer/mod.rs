@@ -23,7 +23,7 @@ mod strings;
 mod suggest;
 
 pub use ambient::{HALO_KEY, MARK_KEY};
-pub use bindings::{composer_bindings, composer_bindings_in};
+pub use bindings::composer_bindings_in;
 pub use chips::MODEL_CHIP_KEY;
 pub use dock::{COMPOSER_KEY, COMPOSER_SURFACE_KEY, Placement, composer, composer_with};
 pub use effort::EFFORT_CHIP_KEY;

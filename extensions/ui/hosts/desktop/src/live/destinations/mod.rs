@@ -38,13 +38,14 @@ use systemprompt_harness::client::screen::destinations::{
 use systemprompt_ui_views::brain::brain_bindings;
 use systemprompt_ui_views::components::feedback::Tone;
 use systemprompt_ui_views::components::glyphs as kit_glyphs;
+use systemprompt_ui_views::components::locale::Locale;
 use systemprompt_ui_views::components::theme::rune::{Icon, KeyEvent};
 use systemprompt_ui_views::components::theme::rune_kit::glyphs;
 use systemprompt_ui_views::components::toast::ToastSpec;
 use systemprompt_ui_views::frame::work::DestinationView;
-use systemprompt_ui_views::frame::{Destination, admission_reason, page_key as table_key};
+use systemprompt_ui_views::frame::{Destination, admission_reason_in, page_key as table_key};
 use systemprompt_ui_views::governance::governance_bindings;
-use systemprompt_ui_views::notifications::{NOT_STATED, closed, notification_bindings};
+use systemprompt_ui_views::notifications::{NOT_STATED, closed_in, notification_bindings};
 
 use super::LiveApp;
 
@@ -104,7 +105,7 @@ fn face(destination: ExtensionDestination) -> (&'static str, &'static Icon) {
 // Why: The sidebar's destinations: only those the instance does not admit,
 // each disabled with its reason.
 #[must_use]
-pub fn sidebar(model: &DestinationsModel) -> Vec<Destination> {
+pub fn sidebar(model: &DestinationsModel, locale: Locale) -> Vec<Destination> {
     model
         .entries
         .iter()
@@ -117,7 +118,7 @@ pub fn sidebar(model: &DestinationsModel) -> Vec<Destination> {
                     icon,
                     count: None,
                     selected: false,
-                    unavailable: admission_reason(entry.admission),
+                    unavailable: admission_reason_in(entry.admission, locale),
                 })
             },
             DestinationAdmission::Admitted | DestinationAdmission::Unstated => None,
@@ -168,7 +169,7 @@ pub fn refusal(app: &LiveApp, view: DestinationView) -> Option<String> {
     };
     match admission {
         DestinationAdmission::Unstated => Some(NOT_STATED.to_owned()),
-        DestinationAdmission::NotAdmitted(_) => admission_reason(admission),
+        DestinationAdmission::NotAdmitted(_) => admission_reason_in(admission, app.locale),
         // Why: an admitted Brain the instance reports off still opens: its
         // page names the setting and who can change it.
         DestinationAdmission::Admitted => None,
@@ -188,7 +189,11 @@ pub fn refuse(app: &mut LiveApp, view: DestinationView) -> bool {
     let Some(why) = refusal(app, view) else {
         return false;
     };
-    let spec = ToastSpec::new(Tone::Warning, closed(view.name())).description(why);
+    let spec = ToastSpec::new(
+        Tone::Warning,
+        closed_in(app.locale, view.name_in(app.locale)),
+    )
+    .description(why);
     app.toast_at(spec, None, now_s());
     true
 }

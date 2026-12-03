@@ -12,13 +12,6 @@ impl IntoMake<Self> for SignInIntent {
     }
 }
 
-// Why: the table in English, for a caller that lists it before a language
-// is known.
-#[must_use]
-pub fn signin_bindings() -> Vec<Binding<SignInIntent>> {
-    signin_bindings_in(Locale::En)
-}
-
 #[must_use]
 pub fn signin_bindings_in(locale: Locale) -> Vec<Binding<SignInIntent>> {
     vec![

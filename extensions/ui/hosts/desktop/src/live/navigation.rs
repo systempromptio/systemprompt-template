@@ -13,10 +13,12 @@ use crate::platform::TrayStatus;
 
 const RECENT_MODELS: usize = 5;
 
-// Why: the live window offers each message's actions (Copy).
+// Why: the live window offers each message's actions (Copy) and resends a
+// failed reply's prompt on Retry.
 pub(super) fn fresh_transcript() -> TranscriptState {
     TranscriptState {
         message_actions: true,
+        retry: true,
         ..TranscriptState::default()
     }
 }

@@ -3,6 +3,8 @@
 
 use systemprompt_identifiers::DocumentId;
 use systemprompt_ui_views::components::drag_list::{move_item, step};
+use systemprompt_ui_views::components::theme::current;
+use systemprompt_ui_views::frame::SizeClass;
 use systemprompt_ui_views::frame::work::tabs::{DocTab, TabIntent};
 use systemprompt_ui_views::frame::work::{DestinationView, WorkIntent, WorkSubject};
 use systemprompt_ui_views::transcript::RowRef;
@@ -115,7 +117,14 @@ pub(crate) fn tab(app: &mut LiveApp, intent: TabIntent) {
     }
 }
 
-// Why: the drag list's drop, from one place in the strip to another.
+// Why: the drag list's drop, from one place in the strip to another. Its
+// indices are into the tabs the strip shows, read back through the split it
+// was drawn with; the split reads sizes only, which the scheme leaves alone.
 pub(crate) fn moved(app: &mut LiveApp, from: usize, to: usize) {
-    move_item(&mut app.drive.ui.tabs.tabs, from, to);
+    let t = current().tokens(app.dark(false));
+    let size = SizeClass::from_width(app.window.frame.width);
+    let (shown, _) = app.drive.ui.tabs.split(t, (super::draw::width(app), size));
+    if let (Some(&from), Some(&to)) = (shown.get(from), shown.get(to)) {
+        move_item(&mut app.drive.ui.tabs.tabs, from, to);
+    }
 }

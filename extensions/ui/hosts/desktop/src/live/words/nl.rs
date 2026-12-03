@@ -43,5 +43,25 @@ pub(super) const fn text(key: HostWords) -> &'static str {
         HostWords::VersionReady => "Versie {{version}} is klaar",
         HostWords::VersionAvailable => "Versie {{version}} is beschikbaar",
         HostWords::UpdatedTo => "Bijgewerkt naar {{version}}",
+        HostWords::TrayShow => "{{app}} tonen",
+        HostWords::TrayNewSession => "Nieuwe sessie",
+        HostWords::TrayQuit => "{{app}} afsluiten",
+        HostWords::TrayRunningOne => "{{count}} sessie actief",
+        HostWords::TrayRunningOther => "{{count}} sessies actief",
+        HostWords::TrayAwaiting => "wacht op je goedkeuring",
+        HostWords::TrayUnreadOne => "{{count}} ongelezen melding",
+        HostWords::TrayUnreadOther => "{{count}} ongelezen meldingen",
+        HostWords::TrayTooltip => "{{app}}: {{status}}",
+        HostWords::FailureCause => "{{app}} kon niet starten: {{cause}}.",
+        HostWords::FailureArguments => "de startargumenten werden niet begrepen ({{detail}})",
+        HostWords::FailureData => "de gegevens konden niet worden geopend ({{detail}})",
+        HostWords::FailureDriver => "het teststuurprogramma kon niet starten ({{detail}})",
+        HostWords::FailureWindow => "het venster kon niet worden geopend ({{detail}})",
+        HostWords::FailureLogAt => "Het logboek staat in {{folder}}.",
+        HostWords::FailureNoLog => {
+            "Er kon geen logbestand worden geschreven; de oorzaak hierboven is alles wat er is."
+        },
+        HostWords::FailureOpenLog => "Logmap openen",
+        HostWords::FailureQuit => "Afsluiten",
     }
 }

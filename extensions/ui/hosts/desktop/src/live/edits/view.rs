@@ -7,7 +7,9 @@
 
 use systemprompt_ui_views::components::theme::Tokens;
 use systemprompt_ui_views::components::theme::rune::{El, TextEdit};
-use systemprompt_ui_views::frame::{DiffHost, SizeClass, diff_page, rename_dialog, revert_dialog};
+use systemprompt_ui_views::frame::{
+    DiffHost, SizeClass, diff_page, rename_dialog_in, revert_dialog_in,
+};
 
 use super::super::{LiveApp, intents};
 
@@ -25,7 +27,8 @@ pub fn page(app: &LiveApp, t: &'static Tokens, size: SizeClass) -> Option<El> {
 }
 
 pub fn dialogs(app: &LiveApp, t: &Tokens, layer: &mut Vec<El>) {
-    revert_dialog(t, app.edits.confirm_revert.is_some(), intents::frame, layer);
+    let asking = app.edits.confirm_revert.is_some();
+    revert_dialog_in(t, asking, intents::frame, layer, app.locale);
     let renaming = app.edits.renaming.is_some().then_some(&app.edits.name);
-    rename_dialog(t, renaming, name_field, intents::frame, layer);
+    rename_dialog_in(t, (renaming, name_field), intents::frame, layer, app.locale);
 }

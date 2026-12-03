@@ -206,18 +206,7 @@ impl<'a> CommandPalette<'a> {
         let s = &t.layout.space;
         let width = t.kit.ty.ui.size * MEASURE;
         let lines = lines(self.entries, rank(self.entries, state.query()));
-        let ids: Rc<Vec<(String, bool)>> = Rc::new(
-            lines
-                .iter()
-                .filter_map(|l| match l {
-                    Line::Row(h) => {
-                        let entry = &self.entries[h.index];
-                        Some((entry.id.clone(), entry.unavailable.is_none()))
-                    },
-                    Line::Header(_) => None,
-                })
-                .collect(),
-        );
+        let ids = row_ids(self.entries, &lines);
         let locale = self.locale;
         let placeholder = self
             .placeholder
@@ -280,4 +269,21 @@ impl<'a> CommandPalette<'a> {
             .child(motion::still(panel));
         layer.push(motion::flyout(t, centre));
     }
+}
+
+// Why: each listed row's intent id and whether it can run, in list order,
+// which the field's key handling walks.
+fn row_ids(entries: &[PaletteEntry], lines: &[Line]) -> Rc<Vec<(String, bool)>> {
+    Rc::new(
+        lines
+            .iter()
+            .filter_map(|l| match l {
+                Line::Row(h) => {
+                    let entry = &entries[h.index];
+                    Some((entry.id.clone(), entry.unavailable.is_none()))
+                },
+                Line::Header(_) => None,
+            })
+            .collect(),
+    )
 }

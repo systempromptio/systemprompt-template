@@ -145,7 +145,7 @@ pub fn intent(app: &mut LiveApp, intent: NotificationIntent) {
                 app,
                 WorkIntent::Open(WorkSubject::Notice {
                     id: row.0,
-                    title: DestinationView::Inbox.name().to_owned(),
+                    title: DestinationView::Inbox.name_in(app.locale).to_owned(),
                 }),
             ),
         },

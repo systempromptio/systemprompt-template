@@ -1,6 +1,6 @@
 // The changes proposed to an open document: the tracked lines in the diff
-// colours, the author and message, and the one action, Review in the
-// browser, with no Accept, Reject or Accept all the app cannot carry out.
+// colours, the author and message, Accept and Reject, the card in flight,
+// a failure's reason, and the browser fallback for a refused credential.
 
 use systemprompt_identifiers::DocumentProposalId;
 use systemprompt_ui_views::components::theme::Embedded;
@@ -138,18 +138,43 @@ fn a_card_names_its_author_and_message() {
 }
 
 #[test]
-fn a_proposal_offers_one_review_in_the_browser_and_no_accept() {
+fn an_open_proposal_offers_accept_and_reject_and_no_browser_button() {
     for (brand, dark) in matrix() {
         let mut rt = run(Host::new(brand, dark, two_open()), view, dark);
         assert_labelled(&rt);
-        for gone in [
-            "proposal-accept-p1",
-            "proposal-reject-p1",
-            "proposal-accept-all",
-            "proposal-reload-p1",
-        ] {
+        for gone in ["proposal-review-p1", "proposal-where-p1", "proposal-accept-all"] {
             assert!(!has(&rt, gone), "{gone} is drawn");
         }
+        assert_eq!(
+            find(&rt, "proposal-accept-p1").label.as_deref(),
+            Some("Accept the change from Planner")
+        );
+        assert_eq!(
+            find(&rt, "proposal-reject-p2").label.as_deref(),
+            Some("Reject the change from Planner")
+        );
+        click(&mut rt, "proposal-accept-p2");
+        click(&mut rt, "proposal-reject-p1");
+        rt.update(|host, _| {
+            assert_eq!(
+                host.intents,
+                [
+                    DriveIntent::AcceptProposal(RowRef("p2".to_owned())),
+                    DriveIntent::RejectProposal(RowRef("p1".to_owned())),
+                ]
+            );
+        });
+    }
+}
+
+#[test]
+fn a_refused_proposal_falls_back_to_the_browser_and_says_where() {
+    for (brand, dark) in matrix() {
+        let cards = vec![card("p1", ProposalState::Refused)];
+        let mut rt = run(Host::new(brand, dark, cards), view, dark);
+        assert_labelled(&rt);
+        assert!(!has(&rt, "proposal-accept-p1"));
+        assert!(!has(&rt, "proposal-reject-p1"));
         assert_eq!(
             find(&rt, "proposal-review-p1").label.as_deref(),
             Some("Review the change from Planner in the browser")
@@ -158,7 +183,7 @@ fn a_proposal_offers_one_review_in_the_browser_and_no_accept() {
             find(&rt, "proposal-where-p1").text.as_deref(),
             Some("Edits are accepted in the browser, where you are signed in as yourself.")
         );
-        click(&mut rt, "proposal-review-p2");
+        click(&mut rt, "proposal-review-p1");
         rt.update(|host, _| {
             assert_eq!(
                 host.intents,
@@ -169,13 +194,38 @@ fn a_proposal_offers_one_review_in_the_browser_and_no_accept() {
 }
 
 #[test]
-fn focus_runs_down_the_cards_review_actions() {
+fn a_card_in_flight_holds_its_buttons_and_a_failure_keeps_them_with_its_reason() {
+    let busy = vec![card("p1", ProposalState::Accepting)];
+    let mut rt = run(Host::new(BRAND, false, busy), view, false);
+    assert!(find(&rt, "proposal-accept-p1").disabled);
+    assert!(find(&rt, "proposal-reject-p1").disabled);
+    click(&mut rt, "proposal-accept-p1");
+    rt.update(|host, _| assert!(host.intents.is_empty()));
+
+    let failed = ProposalState::Failed {
+        reason: "The answer did not reach the instance.".to_owned(),
+    };
+    let rt = run(Host::new(BRAND, false, vec![card("p1", failed)]), view, false);
+    assert!(!find(&rt, "proposal-accept-p1").disabled);
+    assert_eq!(
+        find(&rt, "proposal-reason-p1").text.as_deref(),
+        Some("The answer did not reach the instance.")
+    );
+}
+
+#[test]
+fn focus_runs_down_each_cards_accept_then_reject() {
     for (brand, dark) in matrix() {
         let rt = run(Host::new(brand, dark, two_open()), view, dark);
         assert_focus_in_visual_order(&rt);
         assert_eq!(
             focus_order(&rt),
-            ["proposal-review-p1", "proposal-review-p2"]
+            [
+                "proposal-accept-p1",
+                "proposal-reject-p1",
+                "proposal-accept-p2",
+                "proposal-reject-p2"
+            ]
         );
     }
 }

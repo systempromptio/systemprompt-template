@@ -9,6 +9,7 @@
 pub mod fixtures;
 pub mod history;
 mod open;
+pub mod parts;
 pub mod seed;
 pub mod seed_dock;
 pub mod seed_list;

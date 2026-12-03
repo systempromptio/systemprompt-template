@@ -129,8 +129,7 @@ pub struct PhoneState {
     pub composer: TextEdit,
     // Why: the recogniser is listening for the composer (the mic reads Stop).
     pub listening: bool,
-    // Why: a send ended dictation; words it still reports are dropped.
-    pub(crate) discard_dictation: bool,
+    pub(crate) late_words: host::LateWords,
     pub inbox: InboxModel,
     pub documents: DocumentsModel,
     // Why: the folders opened from the top (id, name), the last one shown.
@@ -210,7 +209,7 @@ impl PhoneState {
             chat: ChatModel::default(),
             composer: TextEdit::new(""),
             listening: false,
-            discard_dictation: false,
+            late_words: host::LateWords::Kept,
             inbox: InboxModel::default(),
             documents: DocumentsModel::default(),
             folders: Vec::new(),

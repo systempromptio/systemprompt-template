@@ -63,7 +63,7 @@ pub(crate) fn live(
     let (app, tray) = if own_root {
         (app, None)
     } else {
-        let (app, guard) = platform::tray(app, identity, live_app::new_session);
+        let (app, guard) = platform::tray(app, (identity, prefs.locale()), live_app::new_session);
         (app, Some(guard))
     };
     let ran = platform::run(app, session);

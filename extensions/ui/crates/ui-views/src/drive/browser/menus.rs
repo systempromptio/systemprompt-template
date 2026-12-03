@@ -1,5 +1,6 @@
 //! The browser's menus: each document's (open, rename, move, copy, copy the
-//! link, share, transfer, trash or restore, as its access allows) and New
+//! link, share, transfer, trash or restore, as its access allows; a folder's
+//! open, rename and move) and New
 //! (document, spreadsheet, presentation, folder). Each item hands the host an
 //! intent; a menu's open state is the host's.
 
@@ -13,7 +14,7 @@ use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::El;
 
 use super::items::item_key;
-use super::model::{BrowserItem, BrowserPage, Owner};
+use super::model::{BrowserItem, BrowserPage, DocType};
 use super::strings::BrowserWords as W;
 use super::{BrowserIntent, Send};
 use crate::transcript::RowRef;
@@ -29,18 +30,22 @@ fn actions(page: &BrowserPage, entry: &BrowserItem) -> Vec<Action> {
     if entry.trashed {
         return vec![("restore", W::Restore, BrowserIntent::Restore)];
     }
-    let mine = entry.owner == Owner::Me;
     let mut list: Vec<Action> = vec![("open", W::Open, BrowserIntent::Open)];
     if entry.can_edit {
         list.push(("rename", W::Rename, BrowserIntent::Rename));
         list.push(("move", W::Move, BrowserIntent::Move));
+    }
+    // Why: the instance copies, links, shares and trashes documents, not
+    // folders; a folder's menu opens, renames and moves it.
+    if entry.kind == DocType::Folder {
+        return list;
     }
     list.push(("copy", W::Copy, BrowserIntent::Copy));
     list.push(("link", W::CopyLink, BrowserIntent::CopyLink));
     if !matches!(page.read, super::super::DriveRead::Offline { .. }) {
         list.push(("share", W::Share, BrowserIntent::Share));
     }
-    if mine {
+    if entry.can_trash {
         list.push(("transfer", W::Transfer, BrowserIntent::Transfer));
         list.push(("trash", W::Trash, BrowserIntent::Trash));
     }
