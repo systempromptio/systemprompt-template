@@ -15,7 +15,7 @@ use systemprompt_ui_views::transcript::{Make, RowRef};
 
 use super::super::destinations::brain::BrainEffect;
 use super::super::destinations::notice_intents::open_notice;
-use super::super::destinations::notice_rows::{Lead, lead};
+use super::super::destinations::notice_rows::{Lead, feed, lead, subject};
 use super::super::destinations::notifications::{self, NoticeEvent};
 use super::super::destinations::{self, drive, unread_count};
 use super::super::effect::Listed;
@@ -172,7 +172,7 @@ fn opening_a_notice_the_feed_no_longer_holds_opens_its_detail_saying_so() {
         app.work.pane.current(),
         Some(WorkSubject::Notice { .. })
     ));
-    assert_eq!(app.notices.opening(), Some(NotificationOpening::Unknown));
+    assert_eq!(app.notifications.opening(), Some(NotificationOpening::Unknown));
 }
 
 #[test]
@@ -289,18 +289,12 @@ fn a_posted_message_is_one_row_pointing_at_the_thread_and_counted_apart_from_mes
     let mut app = everything();
     let posted = about("msg_conversation", "k1");
     app.on(Event::Notifications(NoticeEvent::Inbox(inbox_of(vec![
-        posted,
+        posted.clone(),
     ]))));
     let today = chrono::Local::now().date_naive();
-    let sessions = &app.sessions;
-    let with = app
-        .notices
-        .model((sessions, true), chrono::Utc::now(), today);
+    let with = feed(&app, chrono::Utc::now(), today).unwrap_or_else(|| panic!("a feed"));
     assert!(matches!(&with.notices[0].subject, Subject::Conversation(id) if id.0 == "k1"));
-    let without = app
-        .notices
-        .model((sessions, false), chrono::Utc::now(), today);
-    assert_eq!(without.notices[0].subject, Subject::Feed);
+    assert_eq!(subject(&posted, (&app.sessions, false)), Subject::Feed);
     assert_eq!(notifications::entry(&app).and_then(|d| d.count), Some(1));
     let messages = entries(&app).into_iter().find(|d| d.id == MESSAGES_ID);
     assert_eq!(

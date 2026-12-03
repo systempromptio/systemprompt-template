@@ -65,5 +65,18 @@ pub(super) const fn text(key: NoticeWords) -> &'static str {
         NoticeWords::CmdRevokePush => "Turn off push notifications",
         NoticeWords::CmdRetryMark => "Mark the notification read again",
         NoticeWords::CmdRetryOpening => "Open the notification again",
+        NoticeWords::PushAskTitle => "Get notified on this phone",
+        NoticeWords::PushDeniedTitle => "Notifications are off",
+        NoticeWords::PushFailedTitle => "Notifications could not be turned on",
+        NoticeWords::EmptyTitle => "You are all caught up.",
+        NoticeWords::EmptyNext => "Mentions, results and requests for you appear here.",
+        NoticeWords::Loading => "Loading notifications",
+        NoticeWords::StaleSince => "Shown from {{when}}. {{cause}}",
+        NoticeWords::Refresh => "Refresh",
+        NoticeWords::NotHere => "Not available here",
+        NoticeWords::UnreadMark => "Unread",
+        NoticeWords::RowSaid => "{{title}}, {{body}}, {{when}}",
+        NoticeWords::Detail => "Notification",
+        NoticeWords::Received => "{{day}}, {{when}}",
     }
 }

@@ -15,6 +15,7 @@ use systemprompt_ui_components::locale::Locale;
 use super::strings::{self, NoticeWords as W, word};
 use super::toasts::body_of;
 use super::{Dispatch, Notice, NoticeMark, NotificationIntent};
+use super::age;
 use crate::governance::{ago_in, two_line_height};
 
 pub(super) fn notice_row<S: 'static>(
@@ -66,7 +67,7 @@ pub(super) fn notice_row<S: 'static>(
                 .a11y_hidden(),
         );
     let age = match mark {
-        NoticeMark::Settled => ago_in(l, notice.ago),
+        NoticeMark::Settled => ago_in(l, age(notice.ago)),
         NoticeMark::Marking => word(l, W::Marking).to_owned(),
         NoticeMark::Refused => word(l, W::MarkRefused).to_owned(),
     };

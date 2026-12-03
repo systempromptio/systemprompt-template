@@ -13,7 +13,6 @@
 use std::collections::HashSet;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
-use chrono::{Local, Utc};
 use systemprompt_drive::sync::ConflictNotice;
 use systemprompt_engine::store::SessionId;
 use systemprompt_ui_views::components::feedback::Tone;
@@ -202,17 +201,15 @@ impl LiveApp {
         if notifications::is_open(self) {
             return;
         }
-        let model = self.notices.model(
-            (&self.sessions, super::members::admitted(self)),
-            Utc::now(),
-            Local::now().date_naive(),
-        );
-        let now = now_s();
-        for notice in model
-            .notices
+        let arrived: Vec<_> = self
+            .notifications
+            .notices()
             .iter()
             .filter(|n| n.unread && !known.contains(&n.id.0))
-        {
+            .cloned()
+            .collect();
+        let now = now_s();
+        for notice in &arrived {
             let subject = ToastSubject::Notice {
                 row: notice.id.clone(),
                 session: matches!(notice.subject, Subject::Session(_)),

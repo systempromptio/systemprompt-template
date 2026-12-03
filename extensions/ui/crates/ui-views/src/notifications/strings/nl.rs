@@ -3,6 +3,10 @@
 use super::NoticeWords;
 
 #[must_use]
+#[expect(
+    clippy::too_many_lines,
+    reason = "one arm per key of the catalogue, read top to bottom"
+)]
 pub(super) const fn text(key: NoticeWords) -> &'static str {
     match key {
         NoticeWords::Inbox => "Inbox",
@@ -67,5 +71,20 @@ pub(super) const fn text(key: NoticeWords) -> &'static str {
         NoticeWords::CmdRevokePush => "Pushmeldingen uitschakelen",
         NoticeWords::CmdRetryMark => "De melding opnieuw als gelezen markeren",
         NoticeWords::CmdRetryOpening => "De melding opnieuw openen",
+        NoticeWords::PushAskTitle => "Krijg meldingen op deze telefoon",
+        NoticeWords::PushDeniedTitle => "Meldingen staan uit",
+        NoticeWords::PushFailedTitle => "Meldingen konden niet worden ingeschakeld",
+        NoticeWords::EmptyTitle => "Je bent helemaal bij.",
+        NoticeWords::EmptyNext => {
+            "Vermeldingen, resultaten en verzoeken voor jou verschijnen hier."
+        },
+        NoticeWords::Loading => "Meldingen laden",
+        NoticeWords::StaleSince => "Getoond van {{when}}. {{cause}}",
+        NoticeWords::Refresh => "Vernieuwen",
+        NoticeWords::NotHere => "Hier niet beschikbaar",
+        NoticeWords::UnreadMark => "Ongelezen",
+        NoticeWords::RowSaid => "{{title}}, {{body}}, {{when}}",
+        NoticeWords::Detail => "Melding",
+        NoticeWords::Received => "{{day}}, {{when}}",
     }
 }

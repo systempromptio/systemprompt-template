@@ -8,17 +8,25 @@ use systemprompt_ui_views::components::theme::rune::edit::Mods;
 use systemprompt_ui_views::components::theme::rune::{Key, KeyEvent};
 use systemprompt_ui_views::drive::drive_bindings;
 use systemprompt_ui_views::frame::{FrameIntent, frame_commands};
-use systemprompt_ui_views::governance::{PageLoad, governance_bindings};
+use systemprompt_ui_sections::notifications::{Opened, Retry, Stay};
+use systemprompt_ui_views::governance::governance_bindings;
 use systemprompt_ui_views::notifications::{
-    NoticeMark, NotificationIntent, NotificationOpening, notification_bindings,
+    FeedLoad, NoticeMark, NotificationIntent, NotificationOpening, notification_bindings,
 };
 use systemprompt_ui_views::settings::shortcut_groups_in;
 use systemprompt_ui_views::transcript::{Binding, Reach, RowRef};
 
-use super::super::destinations::notifications::{self, ID, NoticeEffect, NoticeEvent, Retry};
+use super::super::destinations::notifications::{self, ID, NoticeEffect, NoticeEvent};
 use super::super::destinations::{self};
 use super::super::{Effect, Event, Page, intents};
 use super::{failed, signed_in};
+
+fn opened(id: &str) -> Opened {
+    Opened {
+        row: RowRef(id.to_owned()),
+        stay: Stay::Plain,
+    }
+}
 
 fn enabled(ids: &[&str]) -> Event {
     Event::Enabled(Some(ids.iter().map(|id| (*id).to_owned()).collect()))
@@ -77,48 +85,48 @@ fn opening_the_inbox_shows_it_and_asks_the_feed_for_what_is_new() {
 #[test]
 fn the_page_loads_until_the_feed_answers_and_names_a_withheld_feed() {
     let mut app = signed_in();
-    assert_eq!(app.notices.load(chrono::Utc::now()), PageLoad::Loading);
+    assert_eq!(app.notifications.load(), FeedLoad::Loading);
     let withheld = NotificationsHandle::new().snapshot();
     app.on(Event::Notifications(NoticeEvent::Inbox(withheld)));
     assert!(matches!(
-        app.notices.load(chrono::Utc::now()),
-        PageLoad::Failed { .. }
+        app.notifications.load(),
+        FeedLoad::Failed { .. }
     ));
-    assert_eq!(app.notices.unread(), 0);
+    assert_eq!(app.notifications.unread(), 0);
 }
 
 #[test]
 fn a_refused_mark_is_drawn_refused_and_retry_sends_it_again() {
     let mut app = signed_in();
     let row = RowRef("ntf_1".to_owned());
-    app.notices.marks.push((row.clone(), NoticeMark::Marking));
+    app.notifications.set_mark(&row, NoticeMark::Marking);
     app.on(Event::Notifications(NoticeEvent::Marked {
         row: Some(row.clone()),
         result: Err(failed("the instance refused the mark")),
     }));
-    assert_eq!(app.notices.mark(&row), NoticeMark::Refused);
+    assert_eq!(app.notifications.mark(&row), NoticeMark::Refused);
     assert!(
-        app.notices
+        app.notifications
+            .inbox()
             .action_failed
-            .as_deref()
             .is_some_and(|c| c.contains("refused"))
     );
     notifications::intent(&mut app, NotificationIntent::RetryMark);
-    assert!(app.notices.retry.is_none());
-    assert_eq!(app.notices.mark(&row), NoticeMark::Settled);
+    assert!(app.notifications.retry.is_none());
+    assert_eq!(app.notifications.mark(&row), NoticeMark::Settled);
 }
 
 #[test]
 fn a_mark_the_instance_takes_settles_the_row() {
     let mut app = signed_in();
     let row = RowRef("ntf_2".to_owned());
-    app.notices.marks.push((row.clone(), NoticeMark::Marking));
+    app.notifications.set_mark(&row, NoticeMark::Marking);
     app.on(Event::Notifications(NoticeEvent::Marked {
         row: None,
         result: Ok(()),
     }));
-    assert_eq!(app.notices.mark(&row), NoticeMark::Settled);
-    assert!(app.notices.action_failed.is_none());
+    assert_eq!(app.notifications.mark(&row), NoticeMark::Settled);
+    assert!(app.notifications.failed.is_none());
 }
 
 #[test]
@@ -175,9 +183,9 @@ fn the_inbox_keys_act_only_while_it_is_open() {
         &app.take_effects()[..],
         [Effect::Notifications(NoticeEffect::Refresh)]
     ));
-    app.notices.opening = Some(RowRef("ntf_9".to_owned()));
+    app.notifications.opening = Some(opened("ntf_9"));
     assert!(destinations::page_key(&mut app, &press(Key::Escape)));
-    assert!(app.notices.opening.is_none());
+    assert!(app.notifications.opening.is_none());
 }
 
 #[test]
@@ -187,33 +195,33 @@ fn a_failed_read_of_older_notices_is_drawn_and_retry_reads_again() {
         "the instance could not be reached",
     )))));
     assert!(
-        app.notices
+        app.notifications
+            .inbox()
             .action_failed
-            .as_deref()
             .is_some_and(|c| c.contains("reached"))
     );
-    assert_eq!(app.notices.retry, Some(Retry::Older));
+    assert_eq!(app.notifications.retry, Some(Retry::Older));
     notifications::intent(&mut app, NotificationIntent::RetryMark);
     assert!(matches!(
         &app.take_effects()[..],
         [Effect::Notifications(NoticeEffect::LoadOlder)]
     ));
-    app.notices.retry = Some(Retry::Older);
+    app.notifications.retry = Some(Retry::Older);
     app.on(Event::Notifications(NoticeEvent::Older(Ok(()))));
-    assert!(app.notices.action_failed.is_none());
-    assert!(app.notices.retry.is_none());
+    assert!(app.notifications.failed.is_none());
+    assert!(app.notifications.retry.is_none());
 }
 
 #[test]
 fn an_opening_for_a_notice_the_feed_no_longer_holds_says_so_and_closes() {
     let mut app = signed_in();
-    assert_eq!(app.notices.opening(), None);
-    app.notices.opening = Some(RowRef("ntf_gone".to_owned()));
-    assert_eq!(app.notices.opening(), Some(NotificationOpening::Unknown));
+    assert_eq!(app.notifications.opening(), None);
+    app.notifications.opening = Some(opened("ntf_gone"));
+    assert_eq!(app.notifications.opening(), Some(NotificationOpening::Unknown));
     notifications::intent(&mut app, NotificationIntent::RetryOpening);
     assert!(app.take_effects().is_empty());
     notifications::intent(&mut app, NotificationIntent::CloseOpening);
-    assert_eq!(app.notices.opening(), None);
+    assert_eq!(app.notifications.opening(), None);
 }
 
 #[test]

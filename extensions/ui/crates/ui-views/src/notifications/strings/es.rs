@@ -3,6 +3,10 @@
 use super::NoticeWords;
 
 #[must_use]
+#[expect(
+    clippy::too_many_lines,
+    reason = "one arm per key of the catalogue, read top to bottom"
+)]
 pub(super) const fn text(key: NoticeWords) -> &'static str {
     match key {
         NoticeWords::Inbox => "Bandeja de entrada",
@@ -67,5 +71,20 @@ pub(super) const fn text(key: NoticeWords) -> &'static str {
         NoticeWords::CmdRevokePush => "Desactivar las notificaciones push",
         NoticeWords::CmdRetryMark => "Volver a marcar la notificación como leída",
         NoticeWords::CmdRetryOpening => "Volver a abrir la notificación",
+        NoticeWords::PushAskTitle => "Recibe avisos en este teléfono",
+        NoticeWords::PushDeniedTitle => "Las notificaciones están desactivadas",
+        NoticeWords::PushFailedTitle => "No se pudieron activar las notificaciones",
+        NoticeWords::EmptyTitle => "Estás al día.",
+        NoticeWords::EmptyNext => {
+            "Aquí aparecen las menciones, los resultados y las solicitudes para ti."
+        },
+        NoticeWords::Loading => "Cargando notificaciones",
+        NoticeWords::StaleSince => "Mostrado desde {{when}}. {{cause}}",
+        NoticeWords::Refresh => "Actualizar",
+        NoticeWords::NotHere => "No disponible aquí",
+        NoticeWords::UnreadMark => "Sin leer",
+        NoticeWords::RowSaid => "{{title}}, {{body}}, {{when}}",
+        NoticeWords::Detail => "Notificación",
+        NoticeWords::Received => "{{day}}, {{when}}",
     }
 }

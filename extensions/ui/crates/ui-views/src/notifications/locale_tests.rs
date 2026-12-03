@@ -5,8 +5,7 @@ use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::rune::{Cx, El, Env, Runtime};
 use systemprompt_ui_components::theme::{Embedded, Tokens, UiTheme};
 
-use super::{InboxModel, NotificationIntent, inbox};
-use crate::governance::PageLoad;
+use super::{FeedLoad, InboxModel, NotificationIntent, inbox};
 
 // Why: a desktop window, wide enough that no label truncates.
 const WINDOW: (f32, f32) = (1280.0, 800.0);
@@ -34,7 +33,7 @@ fn view(model: &InboxModel, _: &mut Cx<InboxModel>) -> El {
 
 fn model(locale: Locale) -> InboxModel {
     InboxModel {
-        load: PageLoad::Ready,
+        load: FeedLoad::Ready,
         locale,
         ..InboxModel::default()
     }

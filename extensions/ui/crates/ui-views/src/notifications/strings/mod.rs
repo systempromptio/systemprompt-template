@@ -1,8 +1,8 @@
 //! Every word the inbox and its toasts show, one table per language, so the
 //! view bodies hold none.
 
-use systemprompt_screens::sidebar::DayBucket;
 use systemprompt_ui_components::locale::{Catalogue, Locale, Plural};
+use systemprompt_ui_sections::notifications::model::NoticeDay;
 
 mod en;
 mod es;
@@ -67,6 +67,19 @@ systemprompt_ui_components::catalogue_keys! {
         CmdRevokePush,
         CmdRetryMark,
         CmdRetryOpening,
+        PushAskTitle,
+        PushDeniedTitle,
+        PushFailedTitle,
+        EmptyTitle,
+        EmptyNext,
+        Loading,
+        StaleSince,
+        Refresh,
+        NotHere,
+        UnreadMark,
+        RowSaid,
+        Detail,
+        Received,
     }
 }
 
@@ -103,13 +116,13 @@ pub(crate) fn unread(locale: Locale, n: u64, capped: bool) -> String {
 }
 
 #[must_use]
-pub(crate) const fn day(bucket: DayBucket) -> NoticeWords {
+pub(crate) const fn day(bucket: NoticeDay) -> NoticeWords {
     match bucket {
-        DayBucket::Today => NoticeWords::Today,
-        DayBucket::Yesterday => NoticeWords::Yesterday,
-        DayBucket::PreviousWeek => NoticeWords::PreviousWeek,
-        DayBucket::PreviousMonth => NoticeWords::PreviousMonth,
-        DayBucket::Older => NoticeWords::Older,
+        NoticeDay::Today => NoticeWords::Today,
+        NoticeDay::Yesterday => NoticeWords::Yesterday,
+        NoticeDay::PreviousWeek => NoticeWords::PreviousWeek,
+        NoticeDay::PreviousMonth => NoticeWords::PreviousMonth,
+        NoticeDay::Older => NoticeWords::Older,
     }
 }
 

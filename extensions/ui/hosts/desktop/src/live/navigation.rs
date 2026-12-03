@@ -97,7 +97,7 @@ impl LiveApp {
                 .open
                 .as_ref()
                 .is_some_and(|o| !o.permissions.is_empty()),
-            unread: self.notices.unread(),
+            unread: self.notifications.unread(),
         }
     }
 

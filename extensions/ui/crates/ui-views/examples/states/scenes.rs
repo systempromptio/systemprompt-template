@@ -10,6 +10,7 @@ use systemprompt_ui_views::composer::ComposerState;
 use systemprompt_ui_views::frame::SizeClass;
 use systemprompt_ui_views::frame::work::ColumnDrag;
 use systemprompt_ui_views::governance::{GovernanceDetail, PageLoad};
+use systemprompt_ui_views::notifications::FeedLoad;
 use systemprompt_ui_views::notifications::InboxModel;
 use systemprompt_ui_views::settings::{
     RuleDraft, SaveBook, SaveState, SettingsSection, ThemeChoice,
@@ -38,6 +39,8 @@ pub(crate) struct Demo {
     pub(crate) address: TextEdit,
     pub(crate) section: Option<SettingsSection>,
     pub(crate) settings_load: PageLoad,
+    // Why: the inbox keeps its last notices offline; the frame says so.
+    pub(crate) inbox_offline: bool,
     pub(crate) draft: RuleDraft,
     pub(crate) theme: ThemeChoice,
     pub(crate) saves: SaveBook,
@@ -58,7 +61,8 @@ impl Default for Demo {
         let compact = CLASS.get().is_some_and(|c| c.is_compact());
         Self {
             page: Page::SignIn,
-            inbox: data::inbox(PageLoad::Ready, sessions.open()),
+            inbox: data::inbox(FeedLoad::Ready, sessions.open()),
+            inbox_offline: false,
             stage: SignInStage::Welcome,
             address: TextEdit::default(),
             section: (!compact).then_some(SettingsSection::Account),
@@ -98,7 +102,7 @@ const fn settings(s: &mut Demo, section: SettingsSection) {
     s.section = Some(section);
 }
 
-fn inbox(s: &mut Demo, load: PageLoad) {
+fn inbox(s: &mut Demo, load: FeedLoad) {
     s.page = Page::Inbox;
     s.inbox.load = load;
 }
@@ -245,10 +249,10 @@ pub(crate) const SCENES: &[Scene] = &[
             PageLoad::Refused(data::refusal("audit", "the audit log of every session")),
         );
     }),
-    ("inbox-ready", |s| inbox(s, PageLoad::Ready)),
-    ("inbox-loading", |s| inbox(s, PageLoad::Loading)),
+    ("inbox-ready", |s| inbox(s, FeedLoad::Ready)),
+    ("inbox-loading", |s| inbox(s, FeedLoad::Loading)),
     ("inbox-empty", |s| {
-        inbox(s, PageLoad::Ready);
+        inbox(s, FeedLoad::Ready);
         s.inbox.notices.clear();
         s.inbox.unread = 0;
         s.inbox.more = false;
@@ -256,20 +260,25 @@ pub(crate) const SCENES: &[Scene] = &[
     ("inbox-failed", |s| {
         inbox(
             s,
-            PageLoad::Failed {
+            FeedLoad::Failed {
                 cause: "The inbox did not answer".to_owned(),
             },
         );
     }),
-    ("inbox-offline", |s| inbox(s, PageLoad::Offline)),
+    ("inbox-offline", |s| {
+        inbox(s, FeedLoad::Ready);
+        s.inbox_offline = true;
+    }),
     ("inbox-refused", |s| {
         inbox(
             s,
-            PageLoad::Refused(data::refusal("inbox", "notifications on this device")),
+            FeedLoad::Refused {
+                reason: "Notifications are not available on this device.".to_owned(),
+            },
         );
     }),
     ("inbox-toast", |s| {
-        inbox(s, PageLoad::Ready);
+        inbox(s, FeedLoad::Ready);
         s.toasts.push(
             ToastSpec::new(Tone::Warning, "Approval needed")
                 .description("bash wants to run terraform apply in infra/")

@@ -1,14 +1,17 @@
-//! What a notification reads as: the words for a feed that cannot be read,
-//! its row reference, the subject its row draws, and where opening it leads
-//! in this window ([`Lead`]).
+//! What a notification reads as: the feed as the section's rows, why it
+//! cannot be read, the subject a row draws, and where opening it leads in
+//! this window ([`Lead`]).
 
-use chrono::{Local, Utc};
+use chrono::{DateTime, Local, NaiveDate, Utc};
 use systemprompt_device::view::SyncErrorKind;
 use systemprompt_engine::store::SessionId;
-use systemprompt_harness::client::screen::sidebar::SessionList;
-use systemprompt_harness::members::notifications::{Notification, NotificationId};
+use systemprompt_harness::client::screen::governance::{Ago, ago};
+use systemprompt_harness::client::screen::sidebar::{DayBucket, SessionList, bucket};
+use systemprompt_harness::members::notifications::{FeedStatus, Notification, NotificationId};
 use systemprompt_identifiers::{BrainFactId, DocumentId};
-use systemprompt_ui_views::notifications::{InboxModel, Subject};
+use systemprompt_ui_sections::notifications::{Feed, FeedStanding, NoticesProblem};
+use systemprompt_ui_views::components::locale::Elapsed;
+use systemprompt_ui_views::notifications::{InboxModel, Notice, NoticeDay, Subject};
 use systemprompt_ui_views::transcript::RowRef;
 
 use super::super::LiveApp;
@@ -35,23 +38,83 @@ pub enum Lead {
     Detail,
 }
 
-pub(super) const fn failing_words(kind: SyncErrorKind) -> &'static str {
+pub(super) const fn failing(kind: SyncErrorKind) -> NoticesProblem {
     match kind {
-        SyncErrorKind::Unreachable => "The instance cannot be reached.",
-        SyncErrorKind::RateLimited => {
-            "The instance asked this device to wait before reading again."
-        },
+        SyncErrorKind::Unreachable => NoticesProblem::Unreachable,
+        SyncErrorKind::RateLimited => NoticesProblem::RateLimited,
         SyncErrorKind::Refused | SyncErrorKind::HarnessNotEnabledForUser => {
-            "The instance refused to share your notifications."
+            NoticesProblem::Declined
         },
-        SyncErrorKind::HarnessHostWithheld => "The instance does not serve this app.",
+        SyncErrorKind::HarnessHostWithheld => NoticesProblem::HostWithheld,
         SyncErrorKind::KeyChanged
         | SyncErrorKind::BadSignature
         | SyncErrorKind::Stale
         | SyncErrorKind::Invalid
         | SyncErrorKind::Insecure
-        | SyncErrorKind::Service => "The instance's answer could not be read.",
+        | SyncErrorKind::Service => NoticesProblem::Unreadable,
     }
+}
+
+// Why: the section counts an age in the kit's units; core's reading keeps
+// days whole however many, so nothing is rounded to weeks on the way.
+fn elapsed(ago: Ago) -> Elapsed {
+    match ago {
+        Ago::JustNow => Elapsed::Now,
+        Ago::Minutes(n) => Elapsed::Minutes(u64::from(n)),
+        Ago::Hours(n) => Elapsed::Hours(u64::from(n)),
+        Ago::Days(n) => Elapsed::Days(u64::from(n)),
+    }
+}
+
+const fn day(bucket: DayBucket) -> NoticeDay {
+    match bucket {
+        DayBucket::Today => NoticeDay::Today,
+        DayBucket::Yesterday => NoticeDay::Yesterday,
+        DayBucket::PreviousWeek => NoticeDay::PreviousWeek,
+        DayBucket::PreviousMonth => NoticeDay::PreviousMonth,
+        DayBucket::Older => NoticeDay::Older,
+    }
+}
+
+fn standing(status: FeedStatus, fresh: Option<DateTime<Utc>>, now: DateTime<Utc>) -> FeedStanding {
+    match status {
+        FeedStatus::Withheld => FeedStanding::Closed(NoticesProblem::Disabled),
+        FeedStatus::NotServed => FeedStanding::Closed(NoticesProblem::NotServed),
+        FeedStatus::Connecting => FeedStanding::Connecting,
+        FeedStatus::Live { .. } => FeedStanding::Live,
+        FeedStatus::Failing { kind, .. } => FeedStanding::Failing {
+            problem: failing(kind),
+            since: fresh.map(|at| elapsed(ago(at, now))),
+        },
+    }
+}
+
+// Why: the inbox the extension holds as the section's feed, each notice
+// pointing at its thread while Messages is admitted. `None` before the
+// extension has published one.
+pub(in super::super) fn feed(app: &LiveApp, now: DateTime<Utc>, today: NaiveDate) -> Option<Feed> {
+    let inbox = app.notices.inbox.as_ref()?;
+    let seen = (&app.sessions, members::admitted(app));
+    let notices = inbox
+        .items()
+        .iter()
+        .map(|n| Notice {
+            id: row_of(&n.id),
+            title: n.title.clone(),
+            body: n.body.clone(),
+            day: day(bucket(today, n.created_at.with_timezone(&Local).date_naive())),
+            ago: elapsed(ago(n.created_at, now)),
+            unread: n.read_at.is_none(),
+            subject: subject(n, seen),
+        })
+        .collect();
+    Some(Feed {
+        notices,
+        unread: inbox.unread().count,
+        capped: inbox.unread().capped,
+        more: inbox.older_cursor().is_some(),
+        standing: standing(inbox.status(), app.notices.fresh, now),
+    })
 }
 
 pub(super) fn row_of(id: &NotificationId) -> RowRef {
@@ -95,12 +158,12 @@ fn document(notification: &Notification) -> Option<String> {
 // Why: what the row draws: a session this window lists, a conversation
 // while Messages is admitted (the row then points at the thread instead of
 // repeating the message), a document, an approval, or the feed itself.
-pub(super) fn subject(
+pub(in super::super) fn subject(
     notification: &Notification,
     (sessions, threads): (&SessionList, bool),
 ) -> Subject {
     if let Some(session) = listed_session(notification, sessions) {
-        return Subject::Session(session);
+        return Subject::Session(RowRef(session.to_string()));
     }
     if let Some(id) = ids(notification, &[CONVERSATION_SUBJECT])
         .next()
@@ -158,15 +221,8 @@ pub fn lead(app: &LiveApp, notification: &Notification) -> Lead {
         .map_or(Lead::Detail, |id| Lead::Fact(id.to_owned()))
 }
 
-// Why: the inbox as each of its pages draws it, its notices pointing at
-// their thread while Messages is admitted.
+// Why: the inbox as each of its pages draws it, from the section.
 #[must_use]
 pub fn inbox_model(app: &LiveApp) -> InboxModel {
-    let mut model = app.notices.model(
-        (&app.sessions, members::admitted(app)),
-        Utc::now(),
-        Local::now().date_naive(),
-    );
-    model.locale = app.locale;
-    model
+    app.notifications.inbox()
 }
