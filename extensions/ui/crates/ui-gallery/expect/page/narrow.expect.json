@@ -1,0 +1,71 @@
+{
+  "story": "page/narrow",
+  "purpose": "At 320pt the description wraps, the chips take a line of their own under a search field that keeps its least width, and a long value wraps in its card.",
+  "nodes": [
+    {
+      "key": "fit",
+      "role": "region",
+      "label": "Runs",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    },
+    {
+      "key": "fit-title",
+      "role": "heading",
+      "label": "Runs"
+    },
+    {
+      "key": "fit-add",
+      "role": "button",
+      "label": "Add"
+    },
+    {
+      "key": "fit-toolbar",
+      "role": "toolbar",
+      "label": "Toolbar"
+    },
+    {
+      "key": "fit-query",
+      "role": "text-input",
+      "label": "Search"
+    },
+    {
+      "key": "fit-filter-0",
+      "role": "button",
+      "label": "All",
+      "states": {
+        "checked": true
+      }
+    },
+    {
+      "key": "fit-filter-1",
+      "role": "button",
+      "label": "Failed"
+    },
+    {
+      "key": "fit-filter-2",
+      "role": "button",
+      "label": "Running"
+    },
+    {
+      "key": "fit-filter-3",
+      "role": "button",
+      "label": "Scheduled"
+    }
+  ],
+  "focus": [
+    "fit-add",
+    "fit-query",
+    "fit-filter-0",
+    "fit-filter-1",
+    "fit-filter-2",
+    "fit-filter-3"
+  ]
+}

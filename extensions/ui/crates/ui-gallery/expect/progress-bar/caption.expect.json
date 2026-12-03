@@ -1,0 +1,21 @@
+{
+  "story": "progress-bar/caption",
+  "purpose": "A progress bar that draws its label as a caption above the track.",
+  "nodes": [
+    {
+      "key": "upload",
+      "role": "progress-indicator",
+      "label": "Uploading",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    }
+  ],
+  "focus": []
+}

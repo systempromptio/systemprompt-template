@@ -1,6 +1,8 @@
 //! The page's header: its title at the page step (the section step in a
 //! pane or on a phone), one line on what the page holds, and its actions at
-//! the trailing edge.
+//! the trailing edge. The words take the room the actions leave and wrap
+//! inside it, so a long description wraps to the column instead of running
+//! past it.
 
 use super::{Place, is_tight};
 use crate::locale::{Catalogue, Locale};
@@ -42,6 +44,7 @@ impl PageHeader<'_> {
         let words = col()
             .key(format!("{key}-heading"))
             .grow(1.0)
+            .shrink()
             .min_w(s.none)
             .gap(s.xxs)
             .child(title)
@@ -65,7 +68,6 @@ impl PageHeader<'_> {
             .w_full()
             .gap(s.md)
             .items_start()
-            .flex_wrap()
             .child(words)
             .children(trailing)
     }

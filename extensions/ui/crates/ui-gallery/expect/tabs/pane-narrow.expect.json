@@ -1,0 +1,56 @@
+{
+  "story": "tabs/pane-narrow",
+  "purpose": "Five long translated tabs share a 320pt pane, labels truncated, the last one selected.",
+  "nodes": [
+    {
+      "key": "sections",
+      "role": "tab-list",
+      "label": "Sections",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    },
+    {
+      "key": "segment0",
+      "role": "tab",
+      "label": "Vue d'ensemble"
+    },
+    {
+      "key": "segment1",
+      "role": "tab",
+      "label": "Connaissances"
+    },
+    {
+      "key": "segment2",
+      "role": "tab",
+      "label": "Graphe des relations"
+    },
+    {
+      "key": "segment3",
+      "role": "tab",
+      "label": "Activité récente"
+    },
+    {
+      "key": "segment4",
+      "role": "tab",
+      "label": "Révision en attente",
+      "states": {
+        "selected": true
+      }
+    },
+    {
+      "key": "panel",
+      "role": "tab-panel",
+      "label": "Révision en attente"
+    }
+  ],
+  "focus": [
+    "segment4"
+  ]
+}

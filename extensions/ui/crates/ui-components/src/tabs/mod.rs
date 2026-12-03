@@ -4,6 +4,7 @@
 //! The same control in its radio-group form is [`segmented`], for a choice that
 //! is not navigation.
 
+mod fit;
 pub mod segmented;
 
 use systemprompt_ui_theme::Tokens;
@@ -20,6 +21,7 @@ pub struct TabsProps {
     selected: usize,
     panel: Option<String>,
     shown: Vec<(usize, State)>,
+    compact: bool,
 }
 
 impl TabsProps {
@@ -31,6 +33,7 @@ impl TabsProps {
             selected: 0,
             panel: None,
             shown: Vec::new(),
+            compact: false,
         }
     }
 
@@ -43,6 +46,13 @@ impl TabsProps {
     // can move from the tab to its content.
     pub fn panel(mut self, key: impl Into<String>) -> Self {
         self.panel = Some(key.into());
+        self
+    }
+
+    // Why: the shorter strip for a pane header or a drawer, beside 24pt tools.
+    #[must_use]
+    pub const fn compact(mut self) -> Self {
+        self.compact = true;
         self
     }
 
@@ -70,9 +80,11 @@ impl TabsProps {
         for (index, shown) in &self.shown {
             control = control.segment_state(*index, *shown);
         }
-        control
+        let kit = fit::kit(tokens, self.compact);
+        let strip = control
             .on_pick(move |s: &mut S, index, _| on_select(s, index))
-            .build(&tokens.kit)
-            .key(self.key.clone())
+            .build(&kit)
+            .key(self.key.clone());
+        fit::inside_pane(strip)
     }
 }

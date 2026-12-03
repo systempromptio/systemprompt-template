@@ -8,6 +8,7 @@
 # toolchain and system libraries differ.
 #   scripts/ui/snap-container.sh                 20-run variance, default cell
 #   scripts/ui/snap-container.sh CMD [ARGS...]   any command, e.g. bash scripts/ui/snap-variance.sh 20 --theme light
+# SNAP_MEMORY (e.g. 6g) caps the container's memory; unset, it has no cap.
 # The image is tagged with the Dockerfile's hash, so an edit rebuilds it.
 set -euo pipefail
 root="$(cd "$(dirname "$0")/../.." && pwd)"
@@ -18,11 +19,15 @@ docker image inspect "$tag" > /dev/null 2>&1 || docker build -t "$tag" "$context
 echo "snap-container: image $tag $(docker image inspect --format '{{.Id}}' "$tag")"
 [ "$#" -gt 0 ] || set -- bash scripts/ui/snap-variance.sh 20
 mkdir -p "$root/extensions/ui/target/container" "$root/extensions/ui/target/container-cargo-home"
-docker run --rm \
+limits=()
+[ -z "${SNAP_MEMORY:-}" ] || limits=(--memory "$SNAP_MEMORY" --memory-swap "$SNAP_MEMORY")
+docker run --rm "${limits[@]}" \
     --user "$(id -u):$(id -g)" \
     -e HOME=/tmp \
     -e CARGO_HOME="$root/extensions/ui/target/container-cargo-home" \
     -e CARGO_TARGET_DIR="$root/extensions/ui/target/container" \
     -e CARGO_BUILD_JOBS="${CARGO_BUILD_JOBS:-6}" \
+    -e CARGO_INCREMENTAL="${CARGO_INCREMENTAL:-0}" \
+    -e CARGO_GC_AUTO_FREQUENCY=never \
     -v "$root:$root" -w "$root" \
     "$tag" "$@"
