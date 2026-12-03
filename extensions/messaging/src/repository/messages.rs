@@ -23,14 +23,12 @@ pub(crate) struct NewMessage<'a> {
 
 #[derive(Debug, Clone)]
 pub(crate) struct MessageRepository {
-    read: Arc<PgPool>,
     write: Arc<PgPool>,
 }
 
 impl MessageRepository {
     pub(crate) fn new(db: &DbPool) -> Self {
         Self {
-            read: db.pool(),
             write: db.write_pool(),
         }
     }
@@ -136,7 +134,7 @@ impl MessageRepository {
             after_seq,
             limit,
         )
-        .fetch_all(self.read.as_ref())
+        .fetch_all(self.write.as_ref())
         .await?;
         rows.sort_by_key(|row| row.seq);
         Ok(rows)
@@ -208,27 +206,5 @@ impl MessageRepository {
         .execute(conn)
         .await?;
         Ok(done.rows_affected())
-    }
-
-    pub(crate) async fn list_conversation_documents(
-        &self,
-        conversation: &ConversationId,
-    ) -> Result<Vec<DocumentId>, sqlx::Error> {
-        sqlx::query_scalar!(
-            r#"SELECT DISTINCT d.document_id AS "document_id!: DocumentId"
-               FROM (SELECT a.document_id
-                     FROM msg_attachments a
-                     JOIN msg_messages x ON x.id = a.message_id
-                     WHERE x.conversation_id = $1 AND x.deleted_at IS NULL
-                     UNION
-                     SELECT x.card_id AS document_id
-                     FROM msg_messages x
-                     WHERE x.conversation_id = $1 AND x.deleted_at IS NULL
-                       AND x.card_kind = 'document') d
-               WHERE d.document_id IS NOT NULL"#,
-            conversation.as_str(),
-        )
-        .fetch_all(self.read.as_ref())
-        .await
     }
 }

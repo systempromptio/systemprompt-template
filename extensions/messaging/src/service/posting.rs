@@ -7,25 +7,19 @@
 //! so a message never names a document its readers cannot open.
 
 use systemprompt::identifiers::{DocumentId, JwtToken, UserId};
-#[cfg(not(feature = "agent-replies"))]
-use systemprompt_messaging_wire::system::AGENT_UNAVAILABLE;
 use systemprompt_messaging_wire::{AuthorKind, CardKind, MemberKind};
 
 use super::MessagingService;
+use super::mentions::member_agents;
 use crate::MessagingError;
 use crate::ids::{ChatMessageId, ConversationId};
 use crate::models::{
-    DEFAULT_PAGE, DM, HistoryQuery, MAX_PAGE, MessagePage, MessageView, PostMessage, ReadState, checked_body,
-    mentioned_names,
+    DEFAULT_PAGE, DM, HistoryQuery, MAX_PAGE, MessagePage, MessageView, PostMessage, ReadState,
+    checked_body,
 };
 use crate::notify::posted_event;
-use crate::repository::{ConversationRepository, MemberRow, MessageRepository, NewMessage};
+use crate::repository::{ConversationRepository, MessageRepository, NewMessage};
 use crate::rules::{SYSTEM_AUTHOR, checked_card, post_body};
-
-struct Mentions {
-    people: Vec<UserId>,
-    agents: Vec<String>,
-}
 
 const MAX_ATTACHMENTS: usize = 10;
 
@@ -76,16 +70,17 @@ impl MessagingService {
                 self.grants.share_view(bearer, document, &others).await?;
             }
         }
+        let agent_only = kind != DM && self.is_agent_only(conversation, user).await?;
         let (recipients, addressed_agents) = if kind == DM {
-            let agents = members
-                .iter()
-                .filter(|member| member.kind() == MemberKind::Agent)
-                .map(|member| member.id.clone())
-                .collect::<Vec<_>>();
-            (others, agents)
+            (others, member_agents(&members))
         } else {
             let mentions = self.mentioned(&members, user, &body).await?;
-            (mentions.people, mentions.agents)
+            let agents = if agent_only {
+                member_agents(&members)
+            } else {
+                mentions.agents
+            };
+            (mentions.people, agents)
         };
         let id = ChatMessageId::generate();
         let mut tx = self.conversations.begin().await?;
@@ -105,16 +100,21 @@ impl MessagingService {
             MessageRepository::insert_attachment(&mut tx, &id, document).await?;
         }
         if let Some(sink) = self.sink.as_ref().filter(|_| !recipients.is_empty()) {
-            let title = if kind == DM { "New direct message" } else { "You were mentioned" };
+            let title = if kind == DM {
+                "New direct message"
+            } else {
+                "You were mentioned"
+            };
             let event = posted_event(user, conversation, title.to_owned(), &body, &recipients)?;
             sink.emit(&mut tx, &event).await?;
         }
         ConversationRepository::update_last_read(&mut tx, conversation, user, seq).await?;
         ConversationRepository::notify(&mut tx, conversation).await?;
         tx.commit().await?;
+        self.apply_pending_grants(user, bearer, conversation).await;
         #[cfg(not(feature = "agent-replies"))]
         if !addressed_agents.is_empty() {
-            self.post_system(conversation, AGENT_UNAVAILABLE).await?;
+            self.note_agent_unavailable(conversation, seq).await;
         }
         #[cfg(feature = "agent-replies")]
         if !addressed_agents.is_empty() {
@@ -194,11 +194,11 @@ impl MessagingService {
         seq: i64,
     ) -> Result<ReadState, MessagingError> {
         let mut tx = self.conversations.begin().await?;
-        let last_read_seq = ConversationRepository::update_last_read(&mut tx, conversation, user, seq)
-            .await?
-            .ok_or(MessagingError::ConversationNotFound)?;
+        let last_read_seq =
+            ConversationRepository::update_last_read(&mut tx, conversation, user, seq)
+                .await?
+                .ok_or(MessagingError::ConversationNotFound)?;
         tx.commit().await?;
-        self.touch(conversation).await?;
         Ok(ReadState { last_read_seq })
     }
 
@@ -225,48 +225,13 @@ impl MessagingService {
             Err(error) => MessagingError::Database(error),
         }
     }
-
-    async fn mentioned(
-        &self,
-        members: &[MemberRow],
-        author: &UserId,
-        body: &str,
-    ) -> Result<Mentions, MessagingError> {
-        let names = mentioned_names(body);
-        if names.is_empty() {
-            return Ok(Mentions {
-                people: Vec::new(),
-                agents: Vec::new(),
-            });
-        }
-        let member_people: Vec<UserId> = members
-            .iter()
-            .filter(|member| member.kind() == MemberKind::User)
-            .map(|member| UserId::new(member.id.as_str()))
-            .collect();
-        let mut people: Vec<UserId> = self
-            .users
-            .find_by_ids(&member_people)
-            .await?
-            .into_iter()
-            .filter(|user| names.contains(&user.name.to_lowercase()))
-            .map(|user| user.id)
-            .collect();
-        people.retain(|candidate| candidate != author);
-        people.sort();
-        people.dedup();
-        let agents = members
-            .iter()
-            .filter(|member| member.kind() == MemberKind::Agent && names.contains(&member.id.to_lowercase()))
-            .map(|member| member.id.clone())
-            .collect();
-        Ok(Mentions { people, agents })
-    }
 }
 
 fn parse_documents(raw: &[String]) -> Result<Vec<DocumentId>, MessagingError> {
     if raw.len() > MAX_ATTACHMENTS {
-        return Err(MessagingError::Invalid("a message carries at most 10 attachments"));
+        return Err(MessagingError::Invalid(
+            "a message carries at most 10 attachments",
+        ));
     }
     let mut documents = raw
         .iter()

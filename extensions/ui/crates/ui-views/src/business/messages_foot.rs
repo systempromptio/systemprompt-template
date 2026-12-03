@@ -9,20 +9,23 @@ use systemprompt_ui_components::theme::rune::{El, TextEdit, row};
 
 use super::common::action;
 use super::messages_composer::composer;
+use super::messages_thread::problem_word;
 use super::strings::{BizWords as W, say, word};
 use super::{MessagesHost, MessagesIntent, ThreadAccess, ThreadView};
 use crate::governance::muted_line;
-use crate::transcript::RowRef;
 
 pub(super) fn foot<S: 'static>(
     t: &Tokens,
-    (thread, l, id): (&ThreadView, Locale, Option<RowRef>),
+    (thread, l): (&ThreadView, Locale),
     (draft, host): (&TextEdit, MessagesHost<S>),
     size: SizeClass,
 ) -> Vec<El> {
     let send = host.send;
     let s = &t.layout.space;
     let mut out = Vec::new();
+    if !thread.known || thread.problem.is_some() {
+        return out;
+    }
     if thread.thinking {
         out.push(muted_line(
             t,
@@ -33,7 +36,7 @@ pub(super) fn foot<S: 'static>(
     }
     if let Some(turns) = thread.turns {
         let count = turns.left.to_string();
-        let continue_step = turns.spent.then(|| {
+        let continue_step = (turns.spent && thread.can_refill).then(|| {
             action(
                 t,
                 ("thread-continue", word(l, W::Continue)),
@@ -58,23 +61,23 @@ pub(super) fn foot<S: 'static>(
                 .children(continue_step),
         );
     }
-    if let Some(cause) = thread.failed.as_ref() {
+    if let Some(problem) = thread.failed {
         out.push(muted_line(
             t,
             "thread-failed",
-            &say(l, W::ActionFailed, &[("cause", cause.as_str())]),
+            word(l, problem_word(problem)),
             size,
         ));
     }
     match thread.access {
         ThreadAccess::Reader => {
-            let join = id.map(|id| {
+            let join = (!thread.id.0.is_empty()).then(|| {
                 action(
                     t,
                     ("thread-join", word(l, W::Join)),
                     (ButtonKind::Primary, false),
                     send,
-                    MessagesIntent::Join(id),
+                    MessagesIntent::Join(thread.id.clone()),
                     size,
                 )
             });

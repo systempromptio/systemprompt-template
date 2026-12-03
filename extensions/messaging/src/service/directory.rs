@@ -1,11 +1,12 @@
-//! Who the caller can message, the public groups they can browse, and the
-//! turn budget of a conversation with agents.
+//! Who the caller can message (only the agents their permissions reach), the
+//! public groups they can browse, and the turn budget of a conversation with
+//! agents, which only a member, its creator or its turn owner refills.
 
 use systemprompt::identifiers::UserId;
-use systemprompt::users::{AccountKind, User};
+use systemprompt::users::User;
 use systemprompt_messaging_wire::MemberKind;
 
-use super::MessagingService;
+use super::{MessagingService, is_active_person};
 use crate::MessagingError;
 use crate::ids::ConversationId;
 use crate::models::{ChannelList, ConversationView, Directory, Person, RefillTurns};
@@ -40,13 +41,14 @@ impl MessagingService {
             .search_active_by_prefix(query, DIRECTORY_PAGE)
             .await?
             .into_iter()
-            .filter(|person| &person.id != user && matches!(person.account_kind, AccountKind::Person))
+            .filter(|person| &person.id != user && is_active_person(person))
             .map(person_of)
             .collect();
+        let held = self.held_permissions(user).await?;
         Ok(Directory {
             me,
             people,
-            agents: self.agents.list(query),
+            agents: self.agents.list(query, Some(&held)),
         })
     }
 
@@ -61,7 +63,7 @@ impl MessagingService {
         conversation: &ConversationId,
         request: RefillTurns,
     ) -> Result<ConversationView, MessagingError> {
-        self.require_access(conversation, user).await?;
+        self.require_steward(conversation, user).await?;
         let has_agent = self
             .conversations
             .list_members(conversation)
@@ -69,11 +71,17 @@ impl MessagingService {
             .iter()
             .any(|member| member.kind() == MemberKind::Agent);
         if !has_agent {
-            return Err(MessagingError::Invalid("only a conversation with agents has turns"));
+            return Err(MessagingError::Invalid(
+                "only a conversation with agents has turns",
+            ));
         }
         let mut tx = self.conversations.begin().await?;
-        ConversationRepository::set_turn_budget(&mut tx, conversation, refilled_turns(request.turns))
-            .await?;
+        ConversationRepository::set_turn_budget(
+            &mut tx,
+            conversation,
+            refilled_turns(request.turns),
+        )
+        .await?;
         #[cfg(feature = "agent-replies")]
         ConversationRepository::set_turn_owner(&mut tx, conversation, user).await?;
         ConversationRepository::notify(&mut tx, conversation).await?;

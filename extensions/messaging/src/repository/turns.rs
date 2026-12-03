@@ -12,6 +12,7 @@ const LOCK_PREFIX: &str = "msg_responder:";
 pub(crate) struct TurnFacts {
     pub kind: String,
     pub owner: String,
+    pub agent_only: bool,
 }
 
 pub(crate) struct ResponderLock {
@@ -66,11 +67,12 @@ impl ConversationRepository {
     ) -> Result<Option<TurnFacts>, sqlx::Error> {
         sqlx::query_as!(
             TurnFacts,
-            r#"SELECT kind AS "kind!", COALESCE(turn_owner, created_by) AS "owner!"
+            r#"SELECT kind AS "kind!", COALESCE(turn_owner, created_by) AS "owner!",
+                      agent_only AS "agent_only!"
                FROM msg_conversations WHERE id = $1"#,
             conversation.as_str(),
         )
-        .fetch_optional(self.read.as_ref())
+        .fetch_optional(self.write.as_ref())
         .await
     }
 

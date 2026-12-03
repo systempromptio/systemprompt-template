@@ -14,7 +14,8 @@ use systemprompt_ui_components::theme::rune::{El, ScrollSpec, TextEdit, col, row
 
 use super::common::{action, section};
 use super::messages_rail::agent_badge;
-use super::strings::{BizWords as W, say, word};
+use super::messages_thread::problem_word;
+use super::strings::{BizWords as W, word};
 use super::{GroupProblem, InviteeRow, MessagesHost, MessagesIntent, NewGroupView, PartyKind};
 use crate::governance::{muted_line, two_line_height};
 
@@ -87,14 +88,9 @@ pub(super) fn new_group<S: 'static>(
         .iter()
         .map(|p| invitee(t, (p, l), send, size))
         .collect();
-    let failed = form.failed.as_ref().map(|cause| {
-        muted_line(
-            t,
-            "new-group-failed",
-            &say(l, W::ActionFailed, &[("cause", cause.as_str())]),
-            size,
-        )
-    });
+    let failed = form
+        .failed
+        .map(|problem| muted_line(t, "new-group-failed", word(l, problem_word(problem)), size));
     let steps = row()
         .key("new-group-steps")
         .w_full()

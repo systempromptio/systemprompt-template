@@ -9,13 +9,13 @@ use crate::transcript::RowRef;
 
 /// Where the directory's read stands. Offline and denied are states of the
 /// page: the first says the instance cannot be reached, the second that this
-/// account may not read the directory.
+/// account may not read the directory. A directory that lists nobody is
+/// `Ready`: its sections each say what is missing.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub enum MembersLoad {
     #[default]
     Loading,
     Ready,
-    Empty,
     Denied,
     Offline,
     Failed {
@@ -32,7 +32,8 @@ pub struct GroupDraft {
 }
 
 /// The Members destination as drawn. A row's `selected` is whether it is
-/// chosen for the group.
+/// chosen for the group; `searching` is whether the rows shown are the ones a
+/// search kept, so a section with none says no one matches, not that none exist.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct MembersModel {
     pub locale: Locale,
@@ -42,4 +43,5 @@ pub struct MembersModel {
     pub agents: Vec<DirectoryRow>,
     pub opening: Option<RowRef>,
     pub group: GroupDraft,
+    pub searching: bool,
 }

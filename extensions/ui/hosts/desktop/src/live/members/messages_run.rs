@@ -1,8 +1,8 @@
 //! The Messages destination's calls to the messaging member.
 
 use systemprompt_messaging_wire::paths::{
-    AFTER_SEQ, BASE, CHANNELS, CONVERSATIONS, DIRECTORY, JOIN, LIMIT, MEMBER, MEMBERS, MESSAGES,
-    READ, TURNS, UNREAD,
+    BASE, BEFORE_SEQ, CHANNELS, CONVERSATION, CONVERSATIONS, DIRECTORY, JOIN, LIMIT, MEMBER,
+    MEMBERS, MESSAGES, READ, TURNS, UNREAD,
 };
 use systemprompt_messaging_wire::{
     AddMember, ChannelList, ConversationId, ConversationList, ConversationView, Directory,
@@ -15,8 +15,22 @@ use super::messages::{MessagesEffect, MessagesEvent};
 
 const PAGE: &str = "100";
 
-fn at(path: &str, id: &ConversationId) -> String {
-    format!("{BASE}{}", path.replace("{id}", id.as_str()))
+#[must_use]
+pub fn segment(value: &str) -> String {
+    let mut out = String::with_capacity(value.len());
+    for byte in value.bytes() {
+        if byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'_' | b'~') {
+            out.push(char::from(byte));
+        } else {
+            out.push_str(&format!("%{byte:02X}"));
+        }
+    }
+    out
+}
+
+#[must_use]
+pub fn at(path: &str, id: &ConversationId) -> String {
+    format!("{BASE}{}", path.replace("{id}", &segment(id.as_str())))
 }
 
 async fn list(client: &MembersClient) -> Result<(Vec<ConversationView>, u64), MembersError> {
@@ -38,15 +52,15 @@ async fn list(client: &MembersClient) -> Result<(Vec<ConversationView>, u64), Me
 async fn history(
     client: &MembersClient,
     id: &ConversationId,
-    after: Option<i64>,
+    before: Option<i64>,
 ) -> Result<Vec<MessageView>, MembersError> {
     let mut call = Call::get(
         "GET /api/messaging/conversations/{id}/messages",
         at(MESSAGES, id),
     )
     .with(LIMIT, PAGE);
-    if let Some(after) = after {
-        call = call.with(AFTER_SEQ, after.to_string());
+    if let Some(before) = before {
+        call = call.with(BEFORE_SEQ, before.to_string());
     }
     client
         .get::<MessagePage>(call)
@@ -73,9 +87,21 @@ pub async fn run(client: &MembersClient, effect: MessagesEffect) -> MessagesEven
             let result = history(client, &id, None).await;
             MessagesEvent::Thread { id, result }
         },
-        MessagesEffect::Since { id, after } => {
-            let result = history(client, &id, Some(after)).await;
-            MessagesEvent::Since { id, result }
+        MessagesEffect::Conversation(id) => {
+            let call = Call::get(
+                "GET /api/messaging/conversations/{id}",
+                at(CONVERSATION, &id),
+            );
+            let result = client.get::<ConversationView>(call).await;
+            MessagesEvent::Conversation { id, result }
+        },
+        MessagesEffect::Window(id) => {
+            let result = history(client, &id, None).await;
+            MessagesEvent::Window { id, result }
+        },
+        MessagesEffect::Earlier { id, before } => {
+            let result = history(client, &id, Some(before)).await;
+            MessagesEvent::Earlier { id, result }
         },
         MessagesEffect::Send {
             id,
@@ -114,7 +140,7 @@ pub async fn run(client: &MembersClient, effect: MessagesEffect) -> MessagesEven
         MessagesEffect::Leave { id, user } => {
             let call = Call::delete(
                 "DELETE /api/messaging/conversations/{id}/members/{user_id}",
-                at(MEMBER, &id).replace("{user_id}", user.as_str()),
+                at(MEMBER, &id).replace("{user_id}", &segment(user.as_str())),
             );
             let result = done(client, call, None::<&()>).await;
             MessagesEvent::Left { id, result }
@@ -155,7 +181,15 @@ pub fn refused(effect: MessagesEffect, cause: MembersError) -> MessagesEvent {
             id,
             result: Err(cause),
         },
-        MessagesEffect::Since { id, .. } => MessagesEvent::Since {
+        MessagesEffect::Conversation(id) => MessagesEvent::Conversation {
+            id,
+            result: Err(cause),
+        },
+        MessagesEffect::Window(id) => MessagesEvent::Window {
+            id,
+            result: Err(cause),
+        },
+        MessagesEffect::Earlier { id, .. } => MessagesEvent::Earlier {
             id,
             result: Err(cause),
         },

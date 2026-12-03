@@ -5,12 +5,13 @@
 //! frames were missed. Signing out or switching instance ends the stream
 //! in hand; the next instance followed starts afresh.
 
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use systemprompt_messaging_wire::StreamFrame;
 use systemprompt_messaging_wire::paths::{BASE, STREAM};
 
 use super::client::{Call, MembersClient};
+use super::error::MembersError;
 use super::extension::MembersHandle;
 use super::messages_sse::EventStream;
 
@@ -19,6 +20,12 @@ const FIRST_BACKOFF: Duration = Duration::from_secs(1);
 const MAX_BACKOFF: Duration = Duration::from_secs(30);
 const CHECK: Duration = Duration::from_secs(5);
 const IDLE: Duration = Duration::from_secs(60);
+const SETTLED: Duration = Duration::from_secs(5);
+
+#[must_use]
+pub fn next_backoff(backoff: Duration) -> Duration {
+    backoff.saturating_mul(2).min(MAX_BACKOFF)
+}
 
 fn call() -> Call {
     Call::get("GET /api/messaging/stream", format!("{BASE}{STREAM}"))
@@ -33,29 +40,31 @@ async fn read_all<F: Fn(StreamFrame)>(
     client: &MembersClient,
     stream: &mut EventStream,
     heard: &F,
-) {
+) -> bool {
+    let mut framed = false;
     loop {
         match tokio::time::timeout(CHECK, stream.next()).await {
             Ok(Ok(Some((event, data)))) => {
+                framed = true;
                 match StreamFrame::try_from((event.as_str(), data.as_str())) {
                     Ok(frame) => heard(frame),
                     Err(unknown) => tracing::debug!(%unknown, "a messaging frame was skipped"),
                 }
             },
-            Ok(Ok(None)) => return,
+            Ok(Ok(None)) => return framed,
             Ok(Err(cause)) => {
                 tracing::debug!(error = %cause, "the messaging stream broke");
-                return;
+                return framed;
             },
             Err(_) => {
                 if stream.idle() > IDLE {
                     tracing::debug!("the messaging stream went quiet");
-                    return;
+                    return framed;
                 }
             },
         }
         if !still(handle, client) {
-            return;
+            return framed;
         }
     }
 }
@@ -77,17 +86,28 @@ pub async fn follow<F: Fn(StreamFrame) + Send + Sync + 'static>(handle: MembersH
         followed = Some(client.clone());
         match client.stream(call()).await {
             Ok(mut stream) => {
-                backoff = FIRST_BACKOFF;
                 if again {
                     heard(StreamFrame::Resync);
                 }
-                read_all(&handle, &client, &mut stream, &heard).await;
-                tokio::time::sleep(FIRST_BACKOFF).await;
+                let opened = Instant::now();
+                let framed = read_all(&handle, &client, &mut stream, &heard).await;
+                if framed || opened.elapsed() >= SETTLED {
+                    backoff = FIRST_BACKOFF;
+                }
+                tokio::time::sleep(backoff).await;
+                backoff = next_backoff(backoff);
+            },
+            Err(MembersError::Forbidden) => {
+                tracing::debug!("the messaging stream was refused; waiting for other credentials");
+                while still(&handle, &client) {
+                    tokio::time::sleep(NO_INSTANCE).await;
+                }
+                followed = None;
             },
             Err(cause) => {
                 tracing::debug!(error = %cause, "the messaging stream did not open");
                 tokio::time::sleep(backoff).await;
-                backoff = backoff.saturating_mul(2).min(MAX_BACKOFF);
+                backoff = next_backoff(backoff);
             },
         }
     }

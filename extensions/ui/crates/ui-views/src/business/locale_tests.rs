@@ -8,9 +8,9 @@ use systemprompt_ui_components::theme::{Embedded, Tokens, UiTheme};
 use super::strings::{BizWords as W, say, word};
 use super::{
     AuthorKind, BrowseRow, BrowseView, CardKind, CardView, ConversationClass, ConversationRow,
-    DirectoryRow, InviteeRow, MessageLine, MessagesEdits, MessagesHost, MessagesIntent,
-    MessagesModel, NewGroupView, PartyKind, SystemCode, ThreadAccess, ThreadView, TurnBudget,
-    messages_page,
+    DirectoryRow, InviteeRow, MessageLine, MessageProblem, MessagesEdits, MessagesHost,
+    MessagesIntent, MessagesModel, NewGroupView, PartyKind, SystemCode, ThreadAccess,
+    ThreadProblem, ThreadView, TurnBudget, messages_page,
 };
 use crate::governance::PageLoad;
 use crate::transcript::RowRef;
@@ -48,6 +48,7 @@ fn messages(held: &Held, _: &mut Cx<Held>) -> El {
     let model = MessagesModel {
         locale: held.locale,
         load: PageLoad::Ready,
+        people_load: PageLoad::Ready,
         ..MessagesModel::default()
     };
     messages_page(tokens(), &model, edits(held), host(), SizeClass::Regular)
@@ -111,6 +112,7 @@ fn full(locale: Locale) -> MessagesModel {
             id: RowRef("card".to_owned()),
             kind: CardKind::Document,
             title: "card".to_owned(),
+            openable: true,
         }),
         mine: true,
         ..message("m-card", AuthorKind::Person)
@@ -122,6 +124,7 @@ fn full(locale: Locale) -> MessagesModel {
     MessagesModel {
         locale,
         load: PageLoad::Ready,
+        people_load: PageLoad::Ready,
         groups: vec![conversation("g", PartyKind::Group, true)],
         direct: vec![conversation("d", PartyKind::Person, false)],
         agents: vec![conversation("a", PartyKind::Agent, false)],
@@ -131,6 +134,8 @@ fn full(locale: Locale) -> MessagesModel {
             person("bot", PartyKind::Agent),
         ],
         thread: Some(ThreadView {
+            id: RowRef("g".to_owned()),
+            known: true,
             title: "g".to_owned(),
             class: ConversationClass::AgentOnly,
             access: ThreadAccess::Reader,
@@ -168,7 +173,7 @@ fn compose(held: &Held, _: &mut Cx<Held>) -> El {
                 kind: PartyKind::Agent,
                 checked: true,
             }],
-            failed: Some("x".to_owned()),
+            failed: Some(MessageProblem::Generic),
             ..NewGroupView::default()
         }),
         ..full(held.locale)
@@ -275,7 +280,7 @@ fn the_new_group_form_speaks_each_language() {
         );
         assert_eq!(
             label(held(locale), compose, "new-group-failed"),
-            say(locale, W::ActionFailed, &[("cause", "x")])
+            word(locale, W::ErrGeneric)
         );
     }
 }
@@ -291,5 +296,109 @@ fn the_browse_list_speaks_each_language() {
             label(held(locale), empty_browse, "browse-groups-empty"),
             word(locale, W::NoPublicGroups)
         );
+    }
+}
+
+fn with_thread(locale: Locale, change: fn(&mut ThreadView)) -> MessagesModel {
+    let mut model = full(locale);
+    if let Some(thread) = model.thread.as_mut() {
+        change(thread);
+    }
+    model
+}
+
+fn refillable(held: &Held, _: &mut Cx<Held>) -> El {
+    let model = with_thread(held.locale, |t| t.can_refill = true);
+    messages_page(tokens(), &model, edits(held), host(), SizeClass::Regular)
+}
+
+fn confirming(held: &Held, _: &mut Cx<Held>) -> El {
+    let model = with_thread(held.locale, |t| {
+        t.access = ThreadAccess::Member;
+        t.class = ConversationClass::Group;
+        t.can_leave = true;
+        t.confirm_leave = true;
+    });
+    messages_page(tokens(), &model, edits(held), host(), SizeClass::Regular)
+}
+
+fn missing_thread(held: &Held, _: &mut Cx<Held>) -> El {
+    let model = with_thread(held.locale, |t| t.problem = Some(ThreadProblem::Forbidden));
+    messages_page(tokens(), &model, edits(held), host(), SizeClass::Regular)
+}
+
+fn unknown_thread(held: &Held, _: &mut Cx<Held>) -> El {
+    let model = with_thread(held.locale, |t| {
+        t.known = false;
+        t.access = ThreadAccess::Member;
+    });
+    messages_page(tokens(), &model, edits(held), host(), SizeClass::Regular)
+}
+
+fn earlier(held: &Held, _: &mut Cx<Held>) -> El {
+    let model = with_thread(held.locale, |t| {
+        t.has_earlier = true;
+        if let Some(card) = t.messages.iter_mut().find_map(|m| m.card.as_mut()) {
+            card.kind = CardKind::Session;
+            card.openable = false;
+        }
+    });
+    messages_page(tokens(), &model, edits(held), host(), SizeClass::Regular)
+}
+
+fn present(state: Held, view: fn(&Held, &mut Cx<Held>) -> El, key: &str) -> bool {
+    let mut rt = Runtime::new(state, view, WINDOW, Env::new(false, SCALE));
+    rt.frame(0.0);
+    rt.elements()
+        .into_iter()
+        .any(|e| e.key.as_deref() == Some(key))
+}
+
+#[test]
+fn continue_is_offered_only_to_who_may_refill() {
+    assert!(!present(held(Locale::En), thread, "thread-continue"));
+    assert!(present(held(Locale::En), refillable, "thread-continue"));
+}
+
+#[test]
+fn leaving_a_group_asks_first() {
+    for locale in [Locale::En, Locale::Es, Locale::Fr, Locale::Nl] {
+        assert_eq!(
+            label(held(locale), confirming, "thread-leave-ask"),
+            say(locale, W::LeaveConfirm, &[("name", "g")])
+        );
+        assert!(present(held(locale), confirming, "thread-leave-cancel"));
+        assert!(!present(held(locale), confirming, "thread-leave"));
+    }
+}
+
+#[test]
+fn a_thread_that_cannot_be_read_says_why_and_offers_a_way_back() {
+    for locale in [Locale::En, Locale::Es, Locale::Fr, Locale::Nl] {
+        assert_eq!(
+            label(held(locale), missing_thread, "thread-missing-why"),
+            word(locale, W::ThreadForbidden)
+        );
+        assert!(present(held(locale), missing_thread, "thread-missing-back"));
+        assert!(!present(held(locale), missing_thread, "message-composer"));
+    }
+}
+
+#[test]
+fn a_thread_not_known_yet_draws_no_composer() {
+    assert!(!present(
+        held(Locale::En),
+        unknown_thread,
+        "message-composer"
+    ));
+    assert!(!present(held(Locale::En), unknown_thread, "thread-join"));
+}
+
+#[test]
+fn earlier_messages_and_a_session_held_elsewhere_are_said() {
+    for locale in [Locale::En, Locale::Es, Locale::Fr, Locale::Nl] {
+        assert!(present(held(locale), earlier, "thread-earlier"));
+        assert!(!present(held(locale), thread, "thread-earlier"));
+        assert!(present(held(locale), earlier, "message-m-card-card"));
     }
 }
