@@ -75,7 +75,6 @@ fn every_theme(mut check: impl FnMut(&str, &Tokens)) {
 fn fields(p: &PhoneColors) -> Vec<(&'static str, Color)> {
     let mut all = vec![
         ("canvas", p.canvas),
-        ("grouped_canvas", p.grouped_canvas),
         ("grouped_card", p.grouped_card),
         ("raised", p.raised),
         ("sheet", p.sheet),
@@ -106,13 +105,12 @@ fn fields(p: &PhoneColors) -> Vec<(&'static str, Color)> {
 // translucent surface over the page under it, a card over its grouped page.
 // The idle send control is left out: WCAG 1.4.3 exempts an inactive control.
 fn drawn_pairs(p: &PhoneColors) -> Vec<(&'static str, Color, Color, f32)> {
-    let card = over(p.grouped_card, p.grouped_canvas);
+    let card = over(p.grouped_card, p.canvas);
     let bubble = over(p.user_bubble, p.canvas);
     let selected = over(p.selected_row, p.canvas);
     let mut pairs = Vec::new();
     for (surface, bg) in [
         ("canvas", p.canvas),
-        ("grouped canvas", p.grouped_canvas),
         ("grouped card", card),
         ("raised", over(p.raised, p.canvas)),
         ("sheet", over(p.sheet, p.canvas)),
@@ -207,9 +205,7 @@ fn the_phone_draws_with_the_roles_the_desktop_draws_with() {
         ] {
             assert_eq!(phone, shared, "{at}: {name} left the shared role");
         }
-        for (name, ground) in [("canvas", p.canvas), ("grouped canvas", p.grouped_canvas)] {
-            assert!(ground.a >= 1.0, "{at}: the {name} is see-through");
-        }
+        assert!(p.canvas.a >= 1.0, "{at}: the canvas is see-through");
     });
 }
 
@@ -232,8 +228,8 @@ fn surfaces_and_tints_stand_apart() {
     brands(|at, t| {
         let p = &t.phone;
         assert_ne!(
-            over(p.grouped_card, p.grouped_canvas),
-            p.grouped_canvas,
+            over(p.grouped_card, p.canvas),
+            p.canvas,
             "{at}: a grouped card is its page"
         );
         let tints: std::collections::BTreeSet<String> =

@@ -16,6 +16,7 @@ use systemprompt_ui_components::theme::rune::{El, Key, KeyEvent, el, icon, row, 
 use systemprompt_ui_components::typography::TextRole;
 
 use super::super::{Dispatch, FrameIntent, SizeClass, hit_target, row_height, strings};
+use super::nav;
 use crate::composer::INPUT_KEY;
 
 // Why: the one edge every leaf title starts at, from the panel's edge; the
@@ -96,12 +97,10 @@ pub(super) fn session<S: 'static>(
     .label(title)
     .description(describe(entry, pending, locale))
     .focus_selected(entry.selected);
-    // Why: the one selection style (N5): the selection fill, which every
-    // list in the app shares, and the title in the base ink where the rest
-    // are muted, so it reads without colour alone. No rule, no mark.
-    if entry.selected {
-        root = root.fill(t.colors.interaction_selected);
-    }
+    // Why: the one selection style (N5): the sidebar's accent-tinted
+    // ground, and the title in the base ink where the rest are muted, so it
+    // reads without colour alone. No rule, no mark.
+    root = nav::ground(t, root, entry.selected);
     let ink = if entry.selected {
         k.c.text_base
     } else {
@@ -130,9 +129,7 @@ pub(super) fn session<S: 'static>(
     }
     let id = entry.id.clone();
     let keys = entry.clone();
-    let root = k
-        .interactive(root.focusable(true))
-        .focus_ring(s.xxs, -s.xxs, k.c.border_focus)
+    let root = nav::live(t, root)
         .on_key(move |state: &mut S, ev: &KeyEvent, _| disclose(state, ev, &keys, send));
     let compact = size.is_compact();
     root.on_press_tx(move |state: &mut S, tx| {

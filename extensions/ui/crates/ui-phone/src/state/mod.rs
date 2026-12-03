@@ -17,8 +17,11 @@ pub mod remote;
 mod remote_join;
 mod runs;
 pub mod scheduled;
+mod sections;
 pub mod sessions;
 pub mod settings;
+mod settings_facts;
+mod settings_port;
 
 use std::sync::Arc;
 
@@ -27,11 +30,13 @@ use systemprompt_identifiers::{CallId, ContextId};
 use systemprompt_ui_components::drawer::DrawerState;
 use systemprompt_ui_components::locale::Locale;
 use systemprompt_ui_components::theme::rune::{Live, TextEdit, Waker};
+use systemprompt_ui_sections::approvals::{ApprovalsState, Verdict};
+use systemprompt_ui_sections::notifications::NotificationsState;
 
 use crate::live::Client;
 use crate::model::{
-    Admitted, ApprovalsModel, ChatModel, Connection, DocumentModel, DocumentsModel, HomeModel,
-    InboxModel, PreferencesModel, RunDetailModel, RunsModel, SessionRow, SignInStage,
+    Admitted, ChatModel, Connection, DocumentModel, DocumentsModel, HomeModel, PreferencesModel,
+    RunDetailModel, RunsModel, SessionRow, SignInStage,
 };
 use crate::platform::{DevicePlatform, MemoryPlatform};
 use crate::route::{RouteStack, Screen};
@@ -51,9 +56,9 @@ pub enum Intent {
     CloseApproval,
     Decide {
         id: CallId,
-        allow: bool,
+        verdict: Verdict,
+        reason: Option<String>,
     },
-    AllowForSession(CallId),
     OpenRun(ContextId),
     CloseRun,
     CancelRun,
@@ -73,6 +78,8 @@ pub enum Intent {
     ChatRetry,
     MarkRead(String),
     MarkAllRead,
+    MoreInbox,
+    RevokePush,
     OpenDocument(String),
     Comment(String),
     SetTheme(crate::model::ThemeWord),
@@ -115,8 +122,8 @@ pub struct PhoneState {
     // Why: the drawer's session search.
     pub search: TextEdit,
     pub history: crate::model::HistoryModel,
-    pub approvals: ApprovalsModel,
-    pub confirm_widening: Option<CallId>,
+    // Why: Approvals as its section holds it; this phone is its host.
+    pub approvals: ApprovalsState,
     pub runs: RunsModel,
     pub run: RunDetailModel,
     pub steer: TextEdit,
@@ -130,7 +137,9 @@ pub struct PhoneState {
     // Why: the recogniser is listening for the composer (the mic reads Stop).
     pub listening: bool,
     pub(crate) late_words: host::LateWords,
-    pub inbox: InboxModel,
+    // Why: the inbox as its section holds it; this phone is its host.
+    pub notifications: NotificationsState,
+    pub(crate) heard: sections::Heard,
     pub documents: DocumentsModel,
     // Why: the folders opened from the top (id, name), the last one shown.
     pub folders: Vec<(String, String)>,
@@ -140,8 +149,7 @@ pub struct PhoneState {
     pub remote: remote::PhoneRemoteState,
     pub comment: TextEdit,
     pub preferences: PreferencesModel,
-    pub settings: settings::SettingsPage,
-    pub confirm_sign_out: bool,
+    pub settings: settings::PhoneSettings,
     // Why: intents not yet handed to the client.
     pub outbox: Vec<Intent>,
     // Why: every intent sent, kept when no client is attached, for tests.
@@ -189,8 +197,7 @@ impl PhoneState {
             sessions: Vec::new(),
             search: TextEdit::new(""),
             history: crate::model::HistoryModel::default(),
-            approvals: ApprovalsModel::default(),
-            confirm_widening: None,
+            approvals: ApprovalsState::default(),
             runs: RunsModel::default(),
             run: RunDetailModel::default(),
             steer: TextEdit::new(""),
@@ -202,7 +209,8 @@ impl PhoneState {
             composer: TextEdit::new(""),
             listening: false,
             late_words: host::LateWords::Kept,
-            inbox: InboxModel::default(),
+            notifications: NotificationsState::default(),
+            heard: sections::Heard::default(),
             documents: DocumentsModel::default(),
             folders: Vec::new(),
             document: DocumentModel::default(),
@@ -211,8 +219,7 @@ impl PhoneState {
             remote: remote::PhoneRemoteState::default(),
             comment: TextEdit::new(""),
             preferences: PreferencesModel::default(),
-            settings: settings::SettingsPage::default(),
-            confirm_sign_out: false,
+            settings: settings::PhoneSettings::default(),
             outbox: Vec::new(),
             sent: Vec::new(),
             announcements: Vec::new(),
@@ -233,6 +240,7 @@ impl PhoneState {
         client.start();
         state.signin = SignInStage::Launching;
         state.client = Some(client);
+        state.restore_look();
         state
     }
 
@@ -245,6 +253,7 @@ impl PhoneState {
         client.replay();
         state.signin = SignInStage::Launching;
         state.client = Some(client);
+        state.restore_look();
         state
     }
 

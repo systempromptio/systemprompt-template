@@ -15,7 +15,8 @@ home	New chat	shell.home
 chat	-	chat.agents,chat.conversation,chat.composer,chat.history
 approvals	Approvals	approvals.recent
 approval	-	approvals.request
-inbox	Inbox	inbox.feed,inbox.notification
+inbox	Inbox	inbox.feed
+notice	-	inbox.notification
 runs	Runs	runs.list
 start_run	-	runs.start
 run	-	runs.events,runs.outputs

@@ -64,7 +64,10 @@ fn choosing_schedules_reads_them_and_a_snapshot_becomes_the_sections_rows() {
     hear(&mut state, snapshot(three()));
     let rows = state.scheduled.shown();
     assert_eq!(rows.len(), 3);
-    assert!(rows.iter().all(|r| r.mine && r.place == RoutinePlace::Cloud));
+    assert!(
+        rows.iter()
+            .all(|r| r.mine && r.place == RoutinePlace::Cloud)
+    );
     let state_of = |id: &str| rows.iter().find(|r| r.id == at(id)).map(|r| r.state);
     assert_eq!(state_of(NIGHTLY), Some(RoutineState::Active));
     assert_eq!(state_of(WEEKLY), Some(RoutineState::Paused));
@@ -139,7 +142,10 @@ fn a_refused_change_is_put_back_felt_and_said_in_the_instances_words() {
     let mut rt = run(state, COMPACT, false);
     settle(&mut rt);
     let shown = words(&rt);
-    assert!(shown.contains("A policy of the instance refused this"), "{shown}");
+    assert!(
+        shown.contains("A policy of the instance refused this"),
+        "{shown}"
+    );
 }
 
 #[test]
@@ -184,13 +190,26 @@ fn the_form_is_pushed_with_the_phones_agents_and_a_save_creates_the_schedule() {
     assert!(asked(&state).contains(&Intent::Refresh(Screen::NewSchedule)));
     let form = state.scheduled.form.as_ref().expect("the form");
     let offered: Vec<&str> = form.choices.agents.iter().map(|a| a.id.as_str()).collect();
-    assert_eq!(offered, state.chat.agents.iter().map(String::as_str).collect::<Vec<_>>());
+    assert_eq!(
+        offered,
+        state
+            .chat
+            .agents
+            .iter()
+            .map(String::as_str)
+            .collect::<Vec<_>>()
+    );
     assert!(form.choices.agent_required && form.agent.is_some());
     assert_eq!(form.zone, "UTC");
     fill(&mut state, RoutineTrigger::Weekdays);
     form_dispatch(&mut state, RoutineFormIntent::Save);
     let sent = calls(&state);
-    let [ScheduleCall::Create { name, cron, agent, .. }] = sent.as_slice() else {
+    let [
+        ScheduleCall::Create {
+            name, cron, agent, ..
+        },
+    ] = sent.as_slice()
+    else {
         panic!("one create, not {sent:?}");
     };
     assert_eq!(name, "Weekday triage");
@@ -395,11 +414,21 @@ fn the_stack_follows_the_sections_page_and_back_is_the_sections() {
         &Screen::NewSchedule,
         "a form with a draft asks before it drops it"
     );
-    assert!(state.scheduled.form.as_ref().is_some_and(|f| f.discard_open));
+    assert!(
+        state
+            .scheduled
+            .form
+            .as_ref()
+            .is_some_and(|f| f.discard_open)
+    );
     form_dispatch(&mut state, RoutineFormIntent::ConfirmDiscard);
     let mut rt = run(state, COMPACT, false);
     settle(&mut rt);
-    assert_eq!(rt.state.routes.top(), &Screen::Schedules, "the poll follows");
+    assert_eq!(
+        rt.state.routes.top(),
+        &Screen::Schedules,
+        "the poll follows"
+    );
 }
 
 #[test]
@@ -424,7 +453,11 @@ fn leaving_and_choosing_schedules_again_starts_at_the_list() {
     assert_eq!(state.routes.top(), &Screen::Runs);
     let mut rt = run(state, COMPACT, false);
     settle(&mut rt);
-    assert_eq!(rt.state.routes.top(), &Screen::Runs, "another destination is left alone");
+    assert_eq!(
+        rt.state.routes.top(),
+        &Screen::Runs,
+        "another destination is left alone"
+    );
     rt.update(|s, _| s.go(Destination::Schedules));
     settle(&mut rt);
     assert_eq!(rt.state.routes.top(), &Screen::Schedules);

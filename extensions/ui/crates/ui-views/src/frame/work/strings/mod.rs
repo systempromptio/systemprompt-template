@@ -17,6 +17,7 @@ systemprompt_ui_components::catalogue_keys! {
         AskAbout,
         OpenInPane,
         Empty,
+        EmptyTitle,
         WorkingOn,
         ShowInPane,
         BackToConversation,

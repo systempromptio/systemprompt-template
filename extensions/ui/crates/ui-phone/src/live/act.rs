@@ -8,6 +8,7 @@ use systemprompt_mobile::{KeyTrust, MobileError, MobilePlatform, SignInPath};
 use systemprompt_models::documents::client::CommentRequest;
 use systemprompt_models::notifications::PushProvider;
 use systemprompt_models::sessions::ApprovalDecision;
+use systemprompt_ui_sections::approvals::Verdict;
 
 use super::detail::{follow_conversation, leave_conversation, open_run};
 use super::{Inner, Sink, Surfaces, Update, locked, open};
@@ -108,19 +109,18 @@ async fn run(inner: &Arc<Inner>, intent: Intent) -> Result<(), MobileError> {
                 .release_opened()
                 .await
         },
-        Intent::Decide { id: call, allow } => {
-            let decision = if allow {
-                ApprovalDecision::Allow
-            } else {
-                ApprovalDecision::Deny { feedback: None }
+        Intent::Decide {
+            id: call,
+            verdict,
+            reason,
+        } => {
+            let decision = match verdict {
+                Verdict::Once => ApprovalDecision::Allow,
+                Verdict::Lasting => ApprovalDecision::AllowForSession,
+                Verdict::Deny => ApprovalDecision::Deny { feedback: reason },
             };
             surface(inner, |s| s.approvals.as_ref())?
                 .decide(call, decision)
-                .await
-        },
-        Intent::AllowForSession(call) => {
-            surface(inner, |s| s.approvals.as_ref())?
-                .decide(call, ApprovalDecision::AllowForSession)
                 .await
         },
         Intent::OpenRun(context) => open_run(inner, context).await,
@@ -174,6 +174,12 @@ async fn library(inner: &Arc<Inner>, intent: Intent) -> Result<(), MobileError> 
                 .await
         },
         Intent::MarkAllRead => surface(inner, |s| s.inbox.as_ref())?.mark_all_read().await,
+        Intent::MoreInbox => surface(inner, |s| s.inbox.as_ref())?.next_page().await,
+        Intent::RevokePush => {
+            surface(inner, |s| s.inbox.as_ref())?
+                .revoke_push_token()
+                .await
+        },
         Intent::OpenDocument(document) => {
             let document = id(DocumentId::try_new(document))?;
             let view = surface(inner, |s| s.documents.as_ref())?.open(document)?;
@@ -256,6 +262,7 @@ async fn refresh(inner: &Arc<Inner>, screen: &Screen) -> Result<(), MobileError>
         },
         Screen::SignIn
         | Screen::Approval(_)
+        | Screen::Notice(_)
         | Screen::Preferences
         | Screen::Setting(_)
         | Screen::Library

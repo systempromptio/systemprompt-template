@@ -18,6 +18,7 @@ mod model;
 mod rows;
 mod states;
 mod strings;
+mod table;
 
 pub use bindings::{governance_bindings, governance_bindings_in};
 pub use centre::{DECISION_SEARCH_KEY, DECISIONS_TABLE_KEY, governance_centre};

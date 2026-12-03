@@ -1,101 +1,26 @@
-//! The approvals queue and the runs.
+//! The runs: the list, the start form's answer and one run's log.
 
 // JSON: a session event's body is the AG-UI payload as the instance sent it;
 // its shape varies by event type, so the line's text is searched for by field.
 use serde_json::Value;
-use systemprompt_harness::client::approvals::{DecidedApproval, Recording};
 use systemprompt_mobile::{
-    ApprovalsSnapshot, FeatureFault, RunDetailSnapshot, RunFilter, RunListSnapshot, RunStart,
-    SessionEvent, StreamPhase,
+    FeatureFault, RunDetailSnapshot, RunFilter, RunListSnapshot, RunStart, SessionEvent,
+    StreamPhase,
 };
 use systemprompt_models::agui::AgUiEventType;
 use systemprompt_models::sessions::{
-    ApprovalOutcome, ApprovalView, ExecutionMode, ModeAvailability, ModeUnavailable, PathAccess,
-    PolicyWidening, SessionState, SessionSummary,
+    ExecutionMode, ModeAvailability, ModeUnavailable, SessionState, SessionSummary,
 };
 
 use super::words::{fault_words, is_network, phase};
 use crate::clock::of_system;
 use crate::model::{
-    ApprovalRow, ApprovalsModel, Connection, DecidedRow, EventLine, RunDetailModel, RunRow,
-    RunScope, RunsModel, StartDraft, StartOutcome, Tone,
+    Connection, EventLine, RunDetailModel, RunRow, RunScope, RunsModel, StartDraft, StartOutcome,
+    Tone,
 };
 use crate::platform::HapticKind;
 use crate::route::Screen;
 use crate::state::PhoneState;
-
-fn widening(widening: &PolicyWidening) -> String {
-    match widening {
-        PolicyWidening::Path { path, access } => {
-            let access = match access {
-                PathAccess::Read => "read",
-                PathAccess::Write => "write",
-            };
-            format!("Grants {access} access to {}", path.as_path().display())
-        },
-        PolicyWidening::Destination(destination) => format!(
-            "Grants network access to {}:{}",
-            destination.host, destination.port
-        ),
-    }
-}
-
-fn pending(view: &ApprovalView, snapshot: &ApprovalsSnapshot) -> ApprovalRow {
-    ApprovalRow {
-        id: view.call_id.clone(),
-        tool: view.tool.clone(),
-        agent: view.agent.to_string(),
-        summary: view.summary.clone(),
-        widening: view.widening.as_ref().map(widening),
-        rule: view.rule.clone(),
-        requested_at: view.requested_at,
-        expires_at: view.expires_at,
-        deciding: snapshot.deciding.contains(&view.call_id),
-    }
-}
-
-fn decided(decided: &DecidedApproval) -> DecidedRow {
-    let (outcome, tone) = match (&decided.recording, &decided.outcome) {
-        (Recording::Expired, _) => ("Expired before a decision", Tone::Neutral),
-        (_, ApprovalOutcome::Allowed) => ("Allowed", Tone::Good),
-        (_, ApprovalOutcome::AllowedForSession) => ("Allowed for this session", Tone::Good),
-        (_, ApprovalOutcome::Denied { .. }) => ("Denied", Tone::Bad),
-        (_, ApprovalOutcome::TimedOut) => ("Timed out", Tone::Neutral),
-    };
-    DecidedRow {
-        id: decided.call_id.clone(),
-        tool: decided
-            .view
-            .as_ref()
-            .map_or_else(|| "A held call".to_owned(), |view| view.tool.clone()),
-        outcome: outcome.to_owned(),
-        tone,
-        by: decided
-            .decided_by_name
-            .clone()
-            .or_else(|| decided.decided_by.as_ref().map(ToString::to_string)),
-        at: decided.decided_at,
-        elsewhere: decided.recording == Recording::DecidedElsewhere,
-    }
-}
-
-#[must_use]
-pub fn approvals(snapshot: &ApprovalsSnapshot) -> ApprovalsModel {
-    ApprovalsModel {
-        phase: phase(&snapshot.phase),
-        pending: snapshot
-            .pending
-            .iter()
-            .map(|view| pending(view, snapshot))
-            .collect(),
-        decided: snapshot.decided.iter().map(decided).collect(),
-        opened: snapshot.opened.clone(),
-        fault: snapshot
-            .decision_fault
-            .as_ref()
-            .map(|fault| (fault.call_id.clone(), fault_words(&fault.fault))),
-    }
-}
 
 const fn state_words(state: &SessionState) -> (&'static str, Tone) {
     match state {

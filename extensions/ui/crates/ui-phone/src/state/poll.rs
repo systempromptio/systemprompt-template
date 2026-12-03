@@ -19,6 +19,10 @@ impl PhoneState {
             minute_turned = !clock::same_minute(now, self.now);
             changed |= minute_turned;
             self.now = now;
+            if minute_turned {
+                bind::hear_inbox(self);
+                bind::hear_approvals(self);
+            }
         }
         if let Some(client) = self.client.clone() {
             for update in client.drain() {
@@ -26,6 +30,7 @@ impl PhoneState {
                 changed = true;
             }
         }
+        self.refresh_settings();
         if !self.library.outbox.is_empty() {
             let asked = take(&mut self.library.outbox);
             self.outbox.extend(asked.into_iter().map(Intent::Library));

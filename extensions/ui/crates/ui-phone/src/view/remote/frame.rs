@@ -146,7 +146,7 @@ pub(super) fn page<S: PhoneRemoteHost>(
         .w_full()
         .h_full()
         .px(inset)
-        .fill(c.t.phone.grouped_canvas)
+        .fill(c.t.phone.canvas)
         .child(
             col()
                 .key("remote-scroll-box")

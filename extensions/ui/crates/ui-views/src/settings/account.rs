@@ -11,11 +11,11 @@ use systemprompt_ui_components::theme::rune::{El, col, el, row};
 use systemprompt_ui_components::typography;
 
 use super::acting::ActingAs;
-use super::layout::{card, divided};
+use super::layout::{card, divided, row_height};
 use super::save::{in_flight, refusal};
 use super::strings::{self, Words};
 use super::{ModelChoice, SettingsHost, SettingsIntent, SettingsModel};
-use crate::governance::{live_line, muted_line, touch_height};
+use crate::governance::{live_line, muted_line};
 
 pub(super) fn fact(
     (t, l): (&Tokens, Locale),
@@ -30,7 +30,7 @@ pub(super) fn fact(
         .role("group")
         .label(strings::fact(l, name, value))
         .w_full()
-        .min_h(touch_height(t, size))
+        .min_h(row_height(t, size))
         .gap(s.md)
         .center_y()
         .child(typography::body(t, size, name.to_owned()).a11y_hidden())
@@ -77,19 +77,19 @@ pub(super) fn account<S: 'static>(
         .w_full()
         .pt(s.sm)
         .gap(s.sm)
+        .center_y()
+        .child(row().grow(1.0))
         .child(
             ButtonProps::new("switch-instance", Words::Switch.text(l))
                 .kind(ButtonKind::Secondary)
                 .view(t, move |st: &mut S| {
                     send(st, SettingsIntent::SwitchInstance);
-                })
-                .min_h(touch_height(t, size)),
+                }),
         )
         .child(
             ButtonProps::new("sign-out", Words::SignOut.text(l))
                 .kind(ButtonKind::Danger)
-                .view(t, move |st: &mut S| send(st, SettingsIntent::SignOut))
-                .min_h(touch_height(t, size)),
+                .view(t, move |st: &mut S| send(st, SettingsIntent::SignOut)),
         );
     col()
         .key("account")
@@ -130,29 +130,39 @@ fn model_row<S: 'static>(
             k.c.layer_01
         })
         .a11y_hidden();
-    let item = row()
+    let mut item = row()
         .key(key)
         .role("radio")
         .label(strings::model(lang, &m.name, &m.provider))
         .checked(selected)
         .focusable(true)
         .w_full()
-        .min_h(touch_height(t, size))
+        .min_h(row_height(t, size))
         .px(s.sm)
         .gap(s.sm)
         .center_y()
-        .radius(k.radius.md)
+        .radius(t.layout.control_radius)
         .hover_fill(k.c.hover)
         .on_press(move |st: &mut S| send(st, SettingsIntent::SetDefaultModel(id.clone())))
         .child(dot)
         .child(
-            typography::body_strong(t, size, m.name.clone())
+            typography::body(t, size, m.name.clone())
                 .grow(1.0)
+                .shrink()
+                .min_w(s.none)
+                .truncate()
                 .a11y_hidden(),
         )
         .child(typography::meta(t, size, m.provider.clone()).a11y_hidden());
+    // Why: the list's one selection style: the selection fill behind the
+    // picked row as well as its filled dot.
+    if selected {
+        item = item
+            .fill(t.colors.interaction_selected)
+            .focus_selected(true);
+    }
     k.interactive(item)
-        .focus_ring(s.xxs, s.none, k.c.border_focus)
+        .focus_ring(s.xxs, -s.xxs, k.c.border_focus)
 }
 
 pub(super) fn models<S: 'static>(

@@ -228,9 +228,9 @@ fn home_lists_what_needs_you_and_the_recent_sessions() {
 fn an_empty_list_is_one_muted_line() {
     let (mut state, _) = signed_in(COMPACT);
     state.routes.reset(Screen::Inbox);
-    state.inbox.phase = systemprompt_ui_phone::model::ListPhase::Empty;
+    crate::support::with_inbox(&mut state, Vec::new());
     let rt = run(state, COMPACT, true);
-    let empty = find(&rt, "empty");
+    let empty = find(&rt, "inbox-empty");
     assert_eq!(
         empty.text_color,
         Some(current().tokens(true).phone.text_tertiary)

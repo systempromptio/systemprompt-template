@@ -10,7 +10,7 @@ use systemprompt_ui_components::notice::{Callout, CalloutTone};
 use systemprompt_ui_components::text_field::TextFieldProps;
 use systemprompt_ui_components::theme::rune::El;
 
-use super::super::states::grouped_page;
+use super::super::states::scroll_page;
 use super::super::{Ctx, control, touch};
 use super::form;
 use crate::model::StartOutcome;
@@ -114,5 +114,5 @@ pub(crate) fn start(c: &Ctx<'_>, s: &PhoneState) -> El {
     ];
     children.extend(outcome(c, s));
     children.push(send(c, s));
-    grouped_page(c, s, "start-run", "Start a run", children)
+    scroll_page(c, s, "start-run", "Start a run", children)
 }

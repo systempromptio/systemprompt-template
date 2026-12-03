@@ -55,6 +55,7 @@ fn facts(t: &Tokens, request: &WaitingApproval, (size, l): Cx) -> El {
     let head = row()
         .key("request-head")
         .w_full()
+        .min_h(size.hit_target(t))
         .gap(sp.sm)
         .center_y()
         .child(Avatar::new(request.agent.clone(), request.agent.clone()).build(t))

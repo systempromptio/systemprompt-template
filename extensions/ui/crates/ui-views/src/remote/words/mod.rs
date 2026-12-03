@@ -101,6 +101,29 @@ systemprompt_ui_components::catalogue_keys! {
         CmdAcknowledge,
         CmdOpenShared,
         CmdStopSharing,
+        PairTextUnnamed,
+        PairStepOpenUnnamed,
+        RelayConnectingUnnamed,
+        RelayConnectedUnnamed,
+        RelayNotOfferedUnnamed,
+        PairRefusedUnnamed,
+        RelayUnreachableUnnamed,
+        RelayRefusedUnnamed,
+        UnavailableTitle,
+        PairNeedsRelay,
+        DevicesEmptyTitle,
+    }
+}
+
+impl RemoteWords {
+    // Why: with no instance name known, the sentence names the instance in
+    // general instead of leaving its subject blank.
+    pub(crate) fn about(self, unnamed: Self, locale: Locale, instance: &str) -> String {
+        if instance.trim().is_empty() {
+            unnamed.text(locale).to_owned()
+        } else {
+            self.say(locale, &[("instance", instance)])
+        }
     }
 }
 

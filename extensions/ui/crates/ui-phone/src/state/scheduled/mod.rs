@@ -16,8 +16,7 @@ use systemprompt_ui_components::locale::Catalogue;
 use systemprompt_ui_components::toast::ToastSpec;
 use systemprompt_ui_sections::row::RowRef;
 use systemprompt_ui_sections::scheduled::form::{
-    FormAgent, FormChoices, FormLocation, RoutineForm, RoutineFormIntent,
-    dispatch as form_dispatch,
+    FormAgent, FormChoices, FormLocation, RoutineForm, RoutineFormIntent, dispatch as form_dispatch,
 };
 use systemprompt_ui_sections::scheduled::{
     Asked, ScheduledAnswer, ScheduledIntent, ScheduledPage, ScheduledPort, ScheduledProblem,

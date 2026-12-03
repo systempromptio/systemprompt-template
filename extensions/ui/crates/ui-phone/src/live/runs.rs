@@ -6,8 +6,7 @@ use std::sync::Arc;
 
 use systemprompt_identifiers::AgentName;
 use systemprompt_mobile::{
-    MobileError, RepositoryCheckout, RunFilter, RunList, StartRemoteSessionRequest,
-    WorkspaceSource,
+    MobileError, RepositoryCheckout, RunFilter, RunList, StartRemoteSessionRequest, WorkspaceSource,
 };
 use systemprompt_models::sessions::SessionState;
 

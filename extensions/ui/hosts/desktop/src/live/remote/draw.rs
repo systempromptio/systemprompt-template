@@ -1,10 +1,9 @@
-//! Remote control drawn into the window: its page in a scroll area in the
-//! centre, the live line beside the title bar's header, and its entries in
-//! the command palette.
+//! Remote control drawn into the window: its page, which scrolls itself,
+//! in the centre, the live line beside the title bar's header, and its
+//! entries in the command palette.
 
 use systemprompt_ui_views::components::locale::Catalogue;
 use systemprompt_ui_views::components::palette::PaletteEntry;
-use systemprompt_ui_views::components::scroll::ScrollArea;
 use systemprompt_ui_views::components::theme::Tokens;
 use systemprompt_ui_views::components::theme::rune::{El, TextEdit, row};
 use systemprompt_ui_views::frame::SizeClass;
@@ -38,11 +37,7 @@ pub fn page(app: &LiveApp, t: &'static Tokens, size: SizeClass, layer: &mut Vec<
         name: &app.remote.name,
         edit: name_field,
     };
-    let drawn = remote_page(t, &page_model(app), host, size, layer);
-    ScrollArea::new("remote-scroll")
-        .label(RemoteHostWords::Scroll.text(app.locale))
-        .child(drawn)
-        .build(t)
+    remote_page(t, &page_model(app), host, size, layer)
 }
 
 // Why: while a phone drives a session its line sits beside the header, as

@@ -37,7 +37,6 @@ fn button<S: 'static>(
 
 fn steps(t: &Tokens, model: &RemotePageModel, size: SizeClass) -> El {
     let l = model.locale;
-    let at = [("instance", model.instance.as_str())];
     let step = |key: &str, words: String| typography::body(t, size, words).key(key).wrap();
     col()
         .key("remote-pair-steps")
@@ -45,7 +44,10 @@ fn steps(t: &Tokens, model: &RemotePageModel, size: SizeClass) -> El {
         .label(W::PairSteps.text(l))
         .gap(t.layout.space.xs)
         .child(typography::item_title(t, size, W::PairSteps.text(l)).key("remote-pair-steps-title"))
-        .child(step("remote-pair-step-open", W::PairStepOpen.say(l, &at)))
+        .child(step(
+            "remote-pair-step-open",
+            W::PairStepOpen.about(W::PairStepOpenUnnamed, l, &model.instance),
+        ))
         .child(step(
             "remote-pair-step-scan",
             W::PairStepScan.text(l).to_owned(),
@@ -134,13 +136,13 @@ fn panel<S: 'static>(t: &Tokens, model: &RemotePageModel, send: Send<S>, size: S
     let l = model.locale;
     let refresh = move |s: &mut S| send(s, I::RefreshPairing);
     match &model.pairing {
-        PairingPanel::Closed => button(
+        PairingPanel::Closed => row().key("remote-pair-start").child(button(
             t,
             ("remote-pair", W::Pair.text(l)),
             ButtonKind::Primary,
             (send, I::Pair),
             size,
-        ),
+        )),
         PairingPanel::Creating => Spinner::default()
             .label(W::PairCreating.text(l))
             .build(t)
@@ -155,7 +157,7 @@ fn panel<S: 'static>(t: &Tokens, model: &RemotePageModel, send: Send<S>, size: S
             "remote-pair-refused",
             CalloutTone::Warning,
             W::Pair.text(l),
-            W::PairRefused.say(l, &[("instance", model.instance.as_str())]),
+            W::PairRefused.about(W::PairRefusedUnnamed, l, &model.instance),
         )
         .size_class(size)
         .build(t),
@@ -172,6 +174,8 @@ fn panel<S: 'static>(t: &Tokens, model: &RemotePageModel, send: Send<S>, size: S
     }
 }
 
+// Why: Pair keeps its intrinsic width at the leading edge; a disabled
+// Pair says why it waits instead of standing as a dead bar.
 pub(super) fn section<S: 'static>(
     t: &Tokens,
     model: &RemotePageModel,
@@ -182,18 +186,23 @@ pub(super) fn section<S: 'static>(
         return None;
     }
     let l = model.locale;
-    let mut card = Card::new("remote-pairing")
+    let card = Card::new("remote-pairing")
         .title(W::Pair.text(l), None)
-        .description(W::PairText.say(l, &[("instance", model.instance.as_str())]));
-    let inner = if model.can_pair() || model.pairing != PairingPanel::Closed {
-        panel(t, model, host.send, size)
+        .description(W::PairText.about(W::PairTextUnnamed, l, &model.instance));
+    let card = if model.can_pair() || model.pairing != PairingPanel::Closed {
+        card.child(panel(t, model, host.send, size))
     } else {
-        ButtonProps::new("remote-pair", W::Pair.text(l))
+        let waiting = ButtonProps::new("remote-pair", W::Pair.text(l))
             .kind(ButtonKind::Primary)
             .disabled(true)
             .view(t, |_: &mut S| {})
-            .min_h(touch_height(t, size))
+            .min_h(touch_height(t, size));
+        card.child(
+            typography::meta(t, size, W::PairNeedsRelay.text(l))
+                .key("remote-pair-waiting")
+                .wrap(),
+        )
+        .action(waiting)
     };
-    card = card.child(inner);
     Some(card.build(t))
 }

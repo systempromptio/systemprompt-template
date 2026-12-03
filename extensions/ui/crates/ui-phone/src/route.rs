@@ -33,6 +33,8 @@ pub enum Screen {
     ScheduleCredentials,
     Chat,
     Inbox,
+    // Why: one notice, by its id, pushed over the inbox.
+    Notice(String),
     Documents,
     Document(String),
     Library,
@@ -54,6 +56,7 @@ impl Screen {
         matches!(
             self,
             Self::Approval(_)
+                | Self::Notice(_)
                 | Self::Run(_)
                 | Self::StartRun
                 | Self::NewSchedule
@@ -93,6 +96,7 @@ impl Screen {
             Self::ScheduleCredentials => "screen-schedule-credentials",
             Self::Chat => "screen-chat",
             Self::Inbox => "screen-inbox",
+            Self::Notice(_) => "screen-notice",
             Self::Documents => "screen-documents",
             Self::Document(_) => "screen-document",
             Self::Library => "screen-library",
@@ -295,7 +299,7 @@ pub fn parse_route(text: &str) -> Option<(Screen, Option<Screen>)> {
         Screen::Runs => Some(Screen::Run(ContextId::try_new(id).ok()?)),
         Screen::Schedules => Some(Screen::Schedule(ScheduledJobId::new(id))),
         Screen::Documents => Some(Screen::Document(id.to_owned())),
-        Screen::Inbox => None,
+        Screen::Inbox => Some(Screen::Notice(id.to_owned())),
         _ => return None,
     };
     Some((root, top))

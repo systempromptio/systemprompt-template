@@ -14,7 +14,7 @@ use systemprompt_mobile::{
 use systemprompt_models::sessions::{
     ApprovalOutcome, ApprovalView, ExecutionMode, SessionProvenance,
 };
-use systemprompt_ui_phone::bind::{apply, approvals, preferences};
+use systemprompt_ui_phone::bind::{apply, preferences, queue};
 use systemprompt_ui_phone::live::Update;
 use systemprompt_ui_phone::model::{ListPhase, SignInStage};
 use systemprompt_ui_phone::{Intent, Screen};
@@ -62,9 +62,9 @@ fn the_rule_and_the_deciders_name_reach_the_model() {
         decision_fault: None,
         refreshed_at: None,
     };
-    let model = approvals(&snapshot);
-    assert_eq!(model.pending[0].rule.as_deref(), Some("edit src/**"));
-    assert_eq!(model.decided[0].by.as_deref(), Some("Ada Lovelace"));
+    let model = queue(&snapshot, now());
+    assert_eq!(model.waiting[0].rule.as_deref(), Some("edit src/**"));
+    assert_eq!(model.recent[0].by.as_deref(), Some("Ada Lovelace"));
 }
 
 #[test]
@@ -77,7 +77,7 @@ fn the_card_says_which_rule_holds_the_call() {
     state.routes.push(Screen::Approval(CallId::new("a1")));
     let rt = run(state, COMPACT, false);
     assert_eq!(
-        find(&rt, "request-rule").label.as_deref(),
+        find(&rt, "request-rule").text.as_deref(),
         Some("Held by edit src/**")
     );
 }

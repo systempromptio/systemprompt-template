@@ -1,70 +1,8 @@
-//! The inbox, the documents and the preferences.
+//! The documents and the preferences.
 
 use chrono::{DateTime, Utc};
 
 use super::ListPhase;
-use crate::platform::PushPermission;
-
-/// One notification.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct InboxRow {
-    pub id: String,
-    pub title: String,
-    pub body: String,
-    pub at: DateTime<Utc>,
-    pub unread: bool,
-}
-
-/// Where this device's push token stands with the instance.
-#[derive(Debug, Clone, PartialEq, Eq, Default)]
-pub enum PushRegistration {
-    #[default]
-    Unregistered,
-    Registering,
-    Registered,
-    Failed {
-        cause: String,
-    },
-}
-
-/// The inbox's one line about notifications on this phone.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum PushLine {
-    Ask,
-    Denied,
-    Registering,
-    Registered,
-    Failed { cause: String },
-}
-
-impl PushLine {
-    // Why: no line before the device has said, and none while allowed and
-    // not yet registered (the token is on its way).
-    #[must_use]
-    pub fn of(permission: Option<PushPermission>, registration: &PushRegistration) -> Option<Self> {
-        match (permission?, registration) {
-            (PushPermission::NotAsked, _) => Some(Self::Ask),
-            (PushPermission::Denied, _) => Some(Self::Denied),
-            (PushPermission::Granted, PushRegistration::Unregistered) => None,
-            (PushPermission::Granted, PushRegistration::Registering) => Some(Self::Registering),
-            (PushPermission::Granted, PushRegistration::Registered) => Some(Self::Registered),
-            (PushPermission::Granted, PushRegistration::Failed { cause }) => Some(Self::Failed {
-                cause: cause.clone(),
-            }),
-        }
-    }
-}
-
-/// The inbox. `marking` holds the ids of rows whose mark is in flight.
-#[derive(Debug, Clone, PartialEq, Eq, Default)]
-pub struct InboxModel {
-    pub phase: ListPhase,
-    pub rows: Vec<InboxRow>,
-    pub unread: u32,
-    pub fault: Option<String>,
-    pub marking: Vec<String>,
-    pub push: PushRegistration,
-}
 
 /// A folder or a document in a listing.
 #[derive(Debug, Clone, PartialEq, Eq)]

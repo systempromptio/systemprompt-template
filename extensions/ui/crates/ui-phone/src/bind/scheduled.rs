@@ -148,9 +148,10 @@ fn concerns(awaited: &Awaited, change: &ScheduleOutcome) -> bool {
             Awaited::Edit { id, .. } | Awaited::Run(id),
             ScheduleOutcome::Saved { schedule } | ScheduleOutcome::Fired { schedule, .. },
         ) => schedule == id,
-        (Awaited::Edit { id, .. } | Awaited::Run(id), ScheduleOutcome::Refused { schedule, .. }) => {
-            schedule.as_ref() == Some(id)
-        },
+        (
+            Awaited::Edit { id, .. } | Awaited::Run(id),
+            ScheduleOutcome::Refused { schedule, .. },
+        ) => schedule.as_ref() == Some(id),
     }
 }
 

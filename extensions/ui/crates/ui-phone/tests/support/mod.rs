@@ -13,7 +13,13 @@ use chrono::{DateTime, TimeDelta, TimeZone, Utc};
 use systemprompt_identifiers::{CallId, ContextId};
 use systemprompt_ui_phone::components::theme::rune::{Env, Runtime};
 use systemprompt_ui_phone::entry::install_theme;
-use systemprompt_ui_phone::model::{Admitted, ApprovalRow, ListPhase, RunRow, Tone};
+use systemprompt_ui_phone::components::locale::Elapsed;
+use systemprompt_ui_phone::model::{Admitted, ListPhase, RunRow, Tone};
+use systemprompt_ui_sections::approvals::model::WaitingApproval;
+use systemprompt_ui_sections::approvals::{Queue, QueueStanding};
+use systemprompt_ui_sections::notifications::model::{Notice, NoticeDay, Subject};
+use systemprompt_ui_sections::notifications::{Feed, FeedStanding};
+use systemprompt_ui_sections::row::RowRef;
 use systemprompt_ui_phone::{MemoryPlatform, PhoneState, Screen, view};
 pub(crate) use systemprompt_ui_tour::probe::{TOUCH, assert_labelled, assert_touch, find, has};
 
@@ -82,18 +88,44 @@ pub(crate) fn tap(rt: &mut Runtime<PhoneState>, key: &str) {
     rt.frame(1.0 / 60.0);
 }
 
-pub(crate) fn approval(id: &str, minutes: i64) -> ApprovalRow {
-    ApprovalRow {
-        id: CallId::new(id),
+const LAPSE_MINUTES: i64 = 30;
+
+// A call held `minutes` ago that lapses half an hour after it was asked.
+pub(crate) fn approval(id: &str, minutes: i64) -> WaitingApproval {
+    WaitingApproval {
+        call: RowRef(id.to_owned()),
         tool: "edit".to_owned(),
         agent: "builder".to_owned(),
         summary: "Edit src/lib.rs".to_owned(),
         widening: None,
         rule: None,
-        requested_at: minutes_ago(minutes),
-        expires_at: minutes_ago(minutes) + TimeDelta::minutes(30),
-        deciding: false,
+        asked: Elapsed::Minutes(minutes.unsigned_abs()),
+        lapses_in_ms: TimeDelta::minutes(LAPSE_MINUTES - minutes).num_milliseconds(),
     }
+}
+
+pub(crate) fn notice(id: &str, title: &str, body: &str, minutes: u64, unread: bool) -> Notice {
+    Notice {
+        id: RowRef(id.to_owned()),
+        title: title.to_owned(),
+        body: body.to_owned(),
+        day: NoticeDay::Today,
+        ago: Elapsed::from_seconds(minutes * 60),
+        unread,
+        subject: Subject::Feed,
+    }
+}
+
+// The inbox as the section holds it once the feed has answered.
+pub(crate) fn with_inbox(state: &mut PhoneState, notices: Vec<Notice>) {
+    let unread = notices.iter().filter(|n| n.unread).count();
+    state.notifications.feed = Some(Feed {
+        notices,
+        unread: u64::try_from(unread).expect("a count"),
+        capped: false,
+        more: false,
+        standing: FeedStanding::Live,
+    });
 }
 
 pub(crate) fn context(n: u8) -> ContextId {
@@ -114,11 +146,11 @@ pub(crate) fn run_row(n: u8, minutes: i64) -> RunRow {
     }
 }
 
-pub(crate) fn with_approvals(state: &mut PhoneState, rows: Vec<ApprovalRow>) {
-    state.approvals.phase = if rows.is_empty() {
-        ListPhase::Empty
-    } else {
-        ListPhase::Content
-    };
-    state.approvals.pending = rows;
+// The queue as the section holds it once the instance has answered.
+pub(crate) fn with_approvals(state: &mut PhoneState, rows: Vec<WaitingApproval>) {
+    state.approvals.queue = Some(Queue {
+        waiting: rows,
+        recent: Vec::new(),
+        standing: QueueStanding::Live,
+    });
 }

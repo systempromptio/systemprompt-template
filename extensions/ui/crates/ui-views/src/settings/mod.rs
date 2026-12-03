@@ -16,6 +16,7 @@ mod bindings;
 mod catalog;
 mod choice;
 mod editor;
+pub mod grouped;
 mod layout;
 mod model;
 mod nav;
@@ -56,74 +57,9 @@ use systemprompt_screens::config::Action;
 use systemprompt_ui_components::locale::Locale;
 use systemprompt_ui_components::theme::Embedded;
 use systemprompt_ui_components::theme::rune::TextEdit;
+pub use systemprompt_ui_sections::settings::{SettingsSection, ThemeChoice};
 
 use crate::transcript::RowRef;
-
-/// A section of the settings page, in the order the list shows them.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum SettingsSection {
-    Account,
-    Models,
-    Agents,
-    Servers,
-    Permissions,
-    Appearance,
-    Notifications,
-    Shortcuts,
-    Updates,
-    About,
-}
-
-impl SettingsSection {
-    pub const ALL: [Self; 10] = [
-        Self::Account,
-        Self::Models,
-        Self::Agents,
-        Self::Servers,
-        Self::Permissions,
-        Self::Appearance,
-        Self::Notifications,
-        Self::Shortcuts,
-        Self::Updates,
-        Self::About,
-    ];
-
-    #[must_use]
-    pub fn title(self) -> &'static str {
-        self.title_in(Locale::En)
-    }
-
-    #[must_use]
-    pub fn title_in(self, locale: Locale) -> &'static str {
-        strings::look::section(locale, self)
-    }
-
-    #[must_use]
-    pub const fn id(self) -> &'static str {
-        match self {
-            Self::Account => "account",
-            Self::Models => "models",
-            Self::Agents => "agents",
-            Self::Servers => "servers",
-            Self::Permissions => "permissions",
-            Self::Appearance => "appearance",
-            Self::Notifications => "notifications",
-            Self::Shortcuts => "shortcuts",
-            Self::Updates => "updates",
-            Self::About => "about",
-        }
-    }
-}
-
-/// The colour scheme the person picks. Core's own choice type sits behind
-/// its preferences feature, which this workspace does not link.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
-pub enum ThemeChoice {
-    #[default]
-    System,
-    Light,
-    Dark,
-}
 
 /// What a press or a key in settings asks the host to do.
 #[derive(Debug, Clone, PartialEq, Eq)]

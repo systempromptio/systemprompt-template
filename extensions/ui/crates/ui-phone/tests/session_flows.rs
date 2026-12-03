@@ -6,6 +6,7 @@ use systemprompt_scripted_instance::ScriptedInstance;
 use systemprompt_ui_phone::Screen;
 use systemprompt_ui_phone::components::theme::rune::TextEdit;
 use systemprompt_ui_phone::model::SignInStage;
+use systemprompt_ui_sections::settings::SettingsIntent;
 
 use crate::flows::{phone, sign_in, until};
 
@@ -18,8 +19,8 @@ async fn signs_out_and_reaches_the_sign_in_again() {
     let (mut rt, platform) = phone(&instance);
     sign_in(&mut rt, &platform, &instance).await;
     rt.update(|s, _| {
-        s.sign_out();
-        s.sign_out();
+        s.settings_intent(SettingsIntent::AskSignOut);
+        s.settings_intent(SettingsIntent::ConfirmSignOut);
     });
     until(&mut rt, "the sign-in again", |s| {
         s.routes.root() == &Screen::SignIn

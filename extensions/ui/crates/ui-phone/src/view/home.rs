@@ -21,7 +21,8 @@ use super::chat::composer;
 use super::nav::{glyph, glyph_box};
 use super::session_row::session_row;
 use super::words::ShellWords as W;
-use crate::route::Screen;
+use crate::model::Suggestion;
+use crate::route::{Destination, Screen};
 use crate::state::PhoneState;
 use crate::state::sessions;
 
@@ -30,21 +31,33 @@ const RECENT: usize = 3;
 pub(super) const GREETING_KEY: &str = "greeting";
 pub(super) const RECENTS_HEADING_KEY: &str = "recents-heading";
 
+// Why: the inbox and the approvals queue count from their sections once
+// those have read, so the card moves with a mark or a decision made here;
+// before that, and for every other destination, home's own summary counts.
+fn waiting_count(s: &PhoneState, suggestion: &Suggestion) -> usize {
+    match suggestion.destination {
+        Destination::Approvals if s.approvals.queue.is_some() => s.waiting_approvals(),
+        Destination::Inbox if s.notifications.feed.is_some() => s.unread_notices(),
+        _ => usize::try_from(suggestion.count).unwrap_or(usize::MAX),
+    }
+}
+
 fn needs_you(c: &Ctx<'_>, s: &PhoneState) -> Option<El> {
     let rows: Vec<El> = s
         .home
         .suggestions
         .iter()
-        .filter(|suggestion| suggestion.count > 0)
-        .map(|suggestion| {
+        .map(|suggestion| (suggestion, waiting_count(s, suggestion)))
+        .filter(|(_, count)| *count > 0)
+        .map(|(suggestion, count)| {
             let destination = suggestion.destination;
-            let waiting = W::Waiting.say(s.locale, &[("count", &suggestion.count.to_string())]);
+            let waiting = W::Waiting.say(s.locale, &[("count", &count.to_string())]);
             GroupedRow::new(
                 format!("suggest-{}", destination.key()),
                 suggestion.label.clone(),
             )
             .leading(glyph_box(c, glyph(destination)))
-            .meta(suggestion.count.to_string())
+            .meta(count.to_string())
             .chevron()
             .label(format!("{}, {waiting}", suggestion.label))
             .on_press_tx(move |s: &mut PhoneState, tx| {

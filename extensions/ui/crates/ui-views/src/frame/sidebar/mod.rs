@@ -11,6 +11,7 @@ mod empty;
 mod extras;
 mod foot;
 mod head;
+mod nav;
 mod new;
 mod open;
 pub mod projects;
@@ -159,6 +160,7 @@ fn content<S: 'static>(
         .grow(1.0)
         .shrink()
         .min_h(t.layout.space.none)
+        .clip_soft(t.layout.space.none)
         .child(parts.failed.map_or_else(
             || list(t, model, more, (size, send), locale),
             |cause| empty::failed(t, cause, size, send, locale),

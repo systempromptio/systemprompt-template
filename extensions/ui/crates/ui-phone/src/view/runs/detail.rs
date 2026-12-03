@@ -12,7 +12,7 @@ use systemprompt_ui_components::text_field::TextFieldProps;
 use systemprompt_ui_components::theme::rune::{El, LiveRegion, col, text};
 
 use super::super::Ctx;
-use super::super::states::{Empty, carded, empty_line, grouped_page};
+use super::super::states::{Empty, carded, empty_line, scroll_page};
 use crate::clock::{absolute, relative};
 use crate::model::EventLine;
 use crate::route::Screen;
@@ -209,5 +209,5 @@ pub(crate) fn detail(c: &Ctx<'_>, s: &PhoneState) -> El {
     );
     children.extend(outputs(c, s));
     children.extend(controls(c, s));
-    grouped_page(c, s, "run-detail", "Run", children)
+    scroll_page(c, s, "run-detail", "Run", children)
 }

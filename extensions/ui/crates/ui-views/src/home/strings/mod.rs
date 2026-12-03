@@ -17,6 +17,7 @@ systemprompt_ui_components::catalogue_keys! {
         AddProject,
         NewSession,
         GoTo,
+        Description,
     }
 }
 

@@ -42,7 +42,12 @@ pub(super) fn title(s: &PhoneState, screen: &Screen) -> String {
 // open belongs to the page on top, which draws it.
 fn under(c: &Ctx<'_>, s: &PhoneState) -> El {
     let mut unshown = Vec::new();
-    scheduled_root::<PhoneState>(c.t, &s.scheduled, (c.size, send), (&mut unshown, Vec::new()))
+    scheduled_root::<PhoneState>(
+        c.t,
+        &s.scheduled,
+        (c.size, send),
+        (&mut unshown, Vec::new()),
+    )
 }
 
 fn top(c: &Ctx<'_>, s: &PhoneState) -> El {
@@ -59,11 +64,5 @@ fn top(c: &Ctx<'_>, s: &PhoneState) -> El {
 pub(super) fn page(c: &Ctx<'_>, s: &PhoneState, screen: &Screen) -> El {
     let covered = *screen == Screen::Schedules && s.scheduled.page != ScheduledPage::List;
     let body = if covered { under(c, s) } else { top(c, s) };
-    states::page(
-        c,
-        s,
-        "scheduled",
-        W::Schedules.text(s.locale),
-        vec![body],
-    )
+    states::scroll_page(c, s, "scheduled", W::Schedules.text(s.locale), vec![body])
 }

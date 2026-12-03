@@ -12,8 +12,10 @@ pub mod document;
 pub mod language;
 pub mod model;
 pub mod modes;
+mod page;
 pub mod search;
 pub(crate) mod strings;
 pub mod tree;
 
 pub use model::{KnowledgeRead, KnowledgeRight, SpaceOrigin};
+pub use page::{ACCESS_WIDTH, KNOWLEDGE_PAGE_KEY, KnowledgeColumns, knowledge_page};

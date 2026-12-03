@@ -157,5 +157,9 @@ pub(super) const fn text(key: KnowledgeWords) -> &'static str {
         KnowledgeWords::CmdPickLanguage => "Rechercher dans une langue",
         KnowledgeWords::CmdAnyLanguage => "Rechercher dans toutes les langues",
         KnowledgeWords::CmdRetrySearch => "Relancer la recherche",
+        KnowledgeWords::PageTitle => "Connaissances",
+        KnowledgeWords::PageDescription => {
+            "Les documents de votre équipe dans des espaces : cherchez-les et interrogez-les, lisez-les et modifiez-les, et choisissez qui voit chacun."
+        },
     }
 }

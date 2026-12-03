@@ -128,5 +128,6 @@ pub(super) const fn text(key: AccountsWords) -> &'static str {
         AccountsWords::CmdDismiss => "Dismiss sign-in notice",
         AccountsWords::CmdRenew => "Renew session",
         AccountsWords::CmdNotNow => "Remind me later about the session",
+        AccountsWords::EmptyTitle => "No instances yet",
     }
 }

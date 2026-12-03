@@ -14,16 +14,6 @@ mod nl;
 
 systemprompt_ui_components::catalogue_keys! {
     pub(crate) enum LookWords {
-        SecAccount,
-        SecModels,
-        SecAgents,
-        SecServers,
-        SecPermissions,
-        SecAppearance,
-        SecNotifications,
-        SecShortcuts,
-        SecUpdates,
-        SecAbout,
         TabAccount,
         TabModels,
         TabAgents,
@@ -106,19 +96,7 @@ impl Catalogue for LookWords {
 
 #[must_use]
 pub(crate) fn section(l: Locale, section: SettingsSection) -> &'static str {
-    match section {
-        SettingsSection::Account => LookWords::SecAccount,
-        SettingsSection::Models => LookWords::SecModels,
-        SettingsSection::Agents => LookWords::SecAgents,
-        SettingsSection::Servers => LookWords::SecServers,
-        SettingsSection::Permissions => LookWords::SecPermissions,
-        SettingsSection::Appearance => LookWords::SecAppearance,
-        SettingsSection::Notifications => LookWords::SecNotifications,
-        SettingsSection::Shortcuts => LookWords::SecShortcuts,
-        SettingsSection::Updates => LookWords::SecUpdates,
-        SettingsSection::About => LookWords::SecAbout,
-    }
-    .text(l)
+    section.title_in(l)
 }
 
 // Why: the one line under a page's title saying what the page holds.
