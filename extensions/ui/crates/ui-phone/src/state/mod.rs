@@ -14,7 +14,7 @@ pub mod drive;
 pub mod governance;
 mod host;
 mod intent;
-pub mod knowledge;
+mod knowledge;
 pub mod overlay;
 mod poll;
 pub mod remote;
@@ -100,7 +100,8 @@ pub struct PhoneState {
     pub governance: systemprompt_ui_sections::governance::GovernanceState,
     // Why: the Brain as its section holds it; this phone is its host.
     pub brain: systemprompt_ui_sections::brain::BrainState,
-    pub knowledge: knowledge::PhoneKnowledgeState,
+    // Why: the knowledge base as its section holds it; this phone is its host.
+    pub knowledge: systemprompt_ui_sections::knowledge::KnowledgeState,
     pub remote: remote::PhoneRemoteState,
     pub comment: TextEdit,
     pub preferences: PreferencesModel,
@@ -178,7 +179,7 @@ impl PhoneState {
             drive_picking: None,
             governance: systemprompt_ui_sections::governance::GovernanceState::default(),
             brain: systemprompt_ui_sections::brain::BrainState::default(),
-            knowledge: knowledge::PhoneKnowledgeState::default(),
+            knowledge: systemprompt_ui_sections::knowledge::KnowledgeState::default(),
             remote: remote::PhoneRemoteState::default(),
             comment: TextEdit::new(""),
             preferences: PreferencesModel::default(),

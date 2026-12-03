@@ -7,7 +7,7 @@ use std::mem::take;
 use chrono::Utc;
 use systemprompt_ui_components::theme::rune::{LiveRegion, Tx};
 
-use super::{Intent, PhoneState};
+use super::PhoneState;
 use crate::{bind, clock};
 
 impl PhoneState {
@@ -32,10 +32,7 @@ impl PhoneState {
             }
         }
         self.refresh_settings();
-        if !self.knowledge.outbox.is_empty() {
-            let asked = take(&mut self.knowledge.outbox);
-            self.outbox.extend(asked.into_iter().map(Intent::Knowledge));
-        }
+        self.follow_knowledge();
         if let Some(text) = self.copying.take() {
             tx.copy(text);
         }

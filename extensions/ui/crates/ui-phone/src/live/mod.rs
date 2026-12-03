@@ -37,7 +37,7 @@ use systemprompt_ui_components::theme::rune::Waker;
 
 use crate::platform::DevicePlatform;
 
-pub use knowledge::KnowledgeUpdate;
+pub use knowledge::{carry as carry_knowledge, slug as knowledge_slug};
 pub use remote::{RemoteJoin, RemoteUpdate};
 pub(crate) use sink::Sink;
 pub use update::Update;
@@ -61,6 +61,7 @@ pub(crate) struct Surfaces {
     preferences: Option<Arc<Preferences>>,
     governance: Option<Arc<systemprompt_mobile::Governance>>,
     brain: Option<Arc<systemprompt_mobile::Brain>>,
+    knowledge: Option<systemprompt_knowledge_wire::client::SharedKnowledgeApi>,
     detail_watches: DetailWatches,
     drive: drive::DriveSurfaces,
     features_open: bool,

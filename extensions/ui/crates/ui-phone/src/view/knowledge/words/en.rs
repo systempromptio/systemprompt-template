@@ -12,9 +12,6 @@ pub(super) const fn text(key: PhoneKnowledgeWords) -> &'static str {
         PhoneKnowledgeWords::Empty => "No documents here.",
         PhoneKnowledgeWords::Failed => "Could not read the knowledge base.",
         PhoneKnowledgeWords::Retry => "Retry",
-        PhoneKnowledgeWords::NotOffered => {
-            "Not offered on this phone yet: its client has no call for the knowledge base."
-        },
         PhoneKnowledgeWords::Up => "Back to {{place}}",
         PhoneKnowledgeWords::SpaceKind => "Space",
         PhoneKnowledgeWords::DocumentKind => "Document",
@@ -35,8 +32,19 @@ pub(super) const fn text(key: PhoneKnowledgeWords) -> &'static str {
         PhoneKnowledgeWords::OpenFailed => "Could not open the document.",
         PhoneKnowledgeWords::BodyEmpty => "This document is empty.",
         PhoneKnowledgeWords::Language => "Language",
-        PhoneKnowledgeWords::ReadOnly => {
-            "Read only on the phone: its client has no call to save a document."
+        PhoneKnowledgeWords::NewPage => "New page",
+        PhoneKnowledgeWords::PageTitle => "Title",
+        PhoneKnowledgeWords::NeedTitle => "Give the page a title.",
+        PhoneKnowledgeWords::Create => "Add page",
+        PhoneKnowledgeWords::EditPage => "Edit",
+        PhoneKnowledgeWords::Body => "Text (Markdown)",
+        PhoneKnowledgeWords::Save => "Save",
+        PhoneKnowledgeWords::Bin => "Move to bin",
+        PhoneKnowledgeWords::BinAsk => "Move this page to the bin?",
+        PhoneKnowledgeWords::BinBody => {
+            "It leaves the knowledge base with the pages under it. Someone who manages the space can restore it."
         },
+        PhoneKnowledgeWords::Cancel => "Cancel",
+        PhoneKnowledgeWords::Actions => "Page actions",
     }
 }
