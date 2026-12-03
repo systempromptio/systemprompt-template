@@ -18,13 +18,58 @@ use crate::scheduled::{Dispatch, ScheduledIntent};
 
 pub const DELETE_DIALOG_KEY: &str = "scheduled-delete";
 
-fn item<S: 'static>(
-    key: String,
-    label: &str,
-    intent: ScheduledIntent,
-    send: Dispatch<S>,
-) -> MenuItem {
-    MenuItem::new(key, label).on_select(move |s: &mut S| send(s, intent.clone()))
+/// One command of a row's menu, as the popover lists it and as a host that
+/// presents the menu itself (a phone's sheet) does.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RowCommand {
+    pub key: String,
+    pub label: &'static str,
+    pub intent: ScheduledIntent,
+    pub disabled: bool,
+    pub danger: bool,
+}
+
+#[must_use]
+pub fn row_menu_label(r: &RoutineRow, l: Locale) -> String {
+    one(l, W::RowMenu, ("name", &r.name))
+}
+
+// Why: run now, move here for a task another device runs, pause or resume,
+// duplicate, then delete, in the order every host lists them.
+#[must_use]
+pub fn row_commands(r: &RoutineRow, l: Locale) -> Vec<RowCommand> {
+    let key = format!("routine-{}", r.id.as_str());
+    let id = || r.id.clone();
+    let command = |part: &str, words: W, intent: ScheduledIntent| RowCommand {
+        key: format!("{key}-{part}"),
+        label: word(l, words),
+        intent,
+        disabled: false,
+        danger: false,
+    };
+    let toggle = if r.state == RoutineState::Paused {
+        command("resume", W::Resume, ScheduledIntent::Resume(id()))
+    } else {
+        RowCommand {
+            disabled: matches!(r.state, RoutineState::Finished | RoutineState::Error),
+            ..command("pause", W::Pause, ScheduledIntent::Pause(id()))
+        }
+    };
+    let delete = RowCommand {
+        danger: true,
+        ..command("delete", W::Delete, ScheduledIntent::AskDelete(id()))
+    };
+    let move_here = r
+        .elsewhere
+        .then(|| command("move-here", W::MoveHere, ScheduledIntent::MoveHere(id())));
+    std::iter::once(command("run", W::RunNow, ScheduledIntent::RunNow(id())))
+        .chain(move_here)
+        .chain([
+            toggle,
+            command("duplicate", W::Duplicate, ScheduledIntent::Duplicate(id())),
+            delete,
+        ])
+        .collect()
 }
 
 pub(crate) fn row_menu<S: 'static>(
@@ -35,7 +80,7 @@ pub(crate) fn row_menu<S: 'static>(
     layer: &mut Vec<El>,
 ) -> El {
     let key = format!("routine-{}", r.id.as_str());
-    let label = one(l, W::RowMenu, ("name", &r.name));
+    let label = row_menu_label(r, l);
     let id = r.id.clone();
     let trigger = IconButtonProps::new(format!("{key}-more"), &glyphs::MORE, label.clone())
         .kind(IconButtonKind::Ghost)
@@ -46,60 +91,22 @@ pub(crate) fn row_menu<S: 'static>(
         })
         .min_w(icon_hit(t, size))
         .min_h(icon_hit(t, size));
-    let toggle = if r.state == RoutineState::Paused {
-        item(
-            format!("{key}-resume"),
-            word(l, W::Resume),
-            ScheduledIntent::Resume(r.id.clone()),
-            send,
-        )
-    } else {
-        item(
-            format!("{key}-pause"),
-            word(l, W::Pause),
-            ScheduledIntent::Pause(r.id.clone()),
-            send,
-        )
-        .disabled(matches!(
-            r.state,
-            RoutineState::Finished | RoutineState::Error
-        ))
-    };
     let mut menu = Menu::new(format!("{key}-menu"), label, trigger)
         .open(open)
-        .on_close(move |s: &mut S| send(s, ScheduledIntent::CloseMenu))
-        .item(item(
-            format!("{key}-run"),
-            word(l, W::RunNow),
-            ScheduledIntent::RunNow(r.id.clone()),
-            send,
-        ));
-    if r.elsewhere {
-        menu = menu.item(item(
-            format!("{key}-move-here"),
-            word(l, W::MoveHere),
-            ScheduledIntent::MoveHere(r.id.clone()),
-            send,
-        ));
+        .on_close(move |s: &mut S| send(s, ScheduledIntent::CloseMenu));
+    for command in row_commands(r, l) {
+        if command.danger {
+            menu = menu.separator(format!("{key}-menu-end"));
+        }
+        let intent = command.intent;
+        menu = menu.item(
+            MenuItem::new(command.key, command.label)
+                .on_select(move |s: &mut S| send(s, intent.clone()))
+                .disabled(command.disabled)
+                .danger(command.danger),
+        );
     }
-    menu.item(toggle)
-        .item(item(
-            format!("{key}-duplicate"),
-            word(l, W::Duplicate),
-            ScheduledIntent::Duplicate(r.id.clone()),
-            send,
-        ))
-        .separator(format!("{key}-menu-end"))
-        .item(
-            item(
-                format!("{key}-delete"),
-                word(l, W::Delete),
-                ScheduledIntent::AskDelete(r.id.clone()),
-                send,
-            )
-            .danger(true),
-        )
-        .build(t, layer)
+    menu.build(t, layer)
 }
 
 fn delete_title(model: &ScheduledList, ask: &DeleteAsk) -> String {

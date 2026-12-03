@@ -136,7 +136,7 @@ fn patch_a_scheduled_task_reads_by_its_latest_run() {
     let rows = app.scheduled.shown();
     assert!(rows[0].unread);
     assert_eq!(
-        rows[0].last.map(|l| l.state),
+        rows[0].last.and_then(|l| l.state),
         Some(systemprompt_ui_views::scheduled::model::RoutineRunState::Failed)
     );
     let entry = super::super::scheduled::entry(&app).unwrap_or_else(|| panic!("the entry"));

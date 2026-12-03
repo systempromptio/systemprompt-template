@@ -5,8 +5,10 @@
 //! [`route`] is the whole mapping, one arm per request. The surface at the
 //! pinned core rev refreshes, creates, pauses, resumes and fires; a request
 //! it has no call for is refused with the capability withheld, so serving
-//! one later (an update, a delete) is that request's arm turned into a
-//! [`ScheduleCall`] and the call's arm in [`act`].
+//! one later is that request's arm turned into a [`ScheduleCall`] and the
+//! call's arm in [`act`]. Owed by core's `RunSchedules` before the edit,
+//! delete and duplicate arms can be: an update and a delete call with their
+//! outcome, and a schedule's stored prompt and workspace to open a form on.
 
 use std::sync::Arc;
 
