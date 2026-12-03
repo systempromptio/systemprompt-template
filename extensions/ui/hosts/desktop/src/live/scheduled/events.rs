@@ -1,117 +1,89 @@
-//! How Scheduled takes in what the routines extension answers: a read of
-//! the store, the minute's tick, an edit kept or refused (put back with its
-//! failure named), a sync pass, a cloud run started and the credentials.
+//! What the routines extension answered, handed to the section: a read of
+//! the store as its rows, the minute's tick, an edit kept or refused, a sync
+//! pass, a run started and the credentials.
 
 use chrono::Utc;
-use systemprompt_ui_views::scheduled::credentials::CredentialsHost;
+use systemprompt_routines::store::StoredRoutines;
+use systemprompt_ui_sections::scheduled::{
+    Asked, ScheduledAnswer, ScheduledProblem, Ticket, answer,
+};
+use systemprompt_ui_views::transcript::RowRef;
 
-use super::super::{Effect, LiveApp};
-use super::credentials::listed;
-use super::effect::{ScheduledEffect, ScheduledEvent, ScheduledProblem};
-use super::forms::{saved, toast};
-use super::intents::read;
-use super::words::ScheduledHostWords as W;
-use super::{ScheduledPage, is_open};
+use super::super::LiveApp;
+use super::effect::ScheduledEvent;
+use super::{credentials, forms, is_open, rows};
 
 fn now_ms() -> i64 {
     Utc::now().timestamp_millis()
 }
 
-fn read_store(app: &mut LiveApp, store: systemprompt_routines::store::StoredRoutines) {
-    let s = &mut app.scheduled;
-    s.now = now_ms();
-    s.optimism.retain(|o| !o.settled);
-    s.store = Some(store);
-    let rows = s.rows();
-    s.selected.retain(|at| rows.iter().any(|r| &r.id == at));
-    if let ScheduledPage::Detail(at) = &s.page
-        && s.stored(at).is_none()
-    {
-        s.page = ScheduledPage::List;
-    }
+fn told(result: Result<ScheduledAnswer, ScheduledProblem>, asked: Asked) -> ScheduledAnswer {
+    result.unwrap_or_else(|problem| ScheduledAnswer::Refused { asked, problem })
 }
 
-fn ticked(app: &mut LiveApp) {
-    app.scheduled.watching = false;
-    app.scheduled.now = now_ms();
-    if is_open(app) {
-        read(app);
-    }
+fn read_store(app: &mut LiveApp, store: StoredRoutines) -> ScheduledAnswer {
+    let source = &mut app.scheduled_source;
+    source.now = now_ms();
+    source.store = Some(store);
+    ScheduledAnswer::Rows(rows::rows(source, app.scheduled.locale))
 }
 
-fn edited(app: &mut LiveApp, ticket: u64, result: Result<(), ScheduledProblem>) {
-    if app
-        .scheduled
+// Why: the store's answer to an edit: the form's save names the routine it
+// made or changed, any other edit is kept under its ticket.
+fn edited(
+    app: &mut LiveApp,
+    ticket: Ticket,
+    result: Result<(), ScheduledProblem>,
+) -> ScheduledAnswer {
+    let saved = app
+        .scheduled_source
         .saving
-        .as_ref()
-        .is_some_and(|(t, _)| *t == ticket)
-    {
-        saved(app, result);
-        app.push(Effect::Scheduled(ScheduledEffect::Read));
-        return;
-    }
-    match result {
-        Ok(()) => {
-            for o in app
-                .scheduled
-                .optimism
-                .iter_mut()
-                .filter(|o| o.ticket == ticket)
-            {
-                o.settled = true;
-            }
-        },
-        Err(problem) => {
-            app.scheduled.optimism.retain(|o| o.ticket != ticket);
-            toast(app, W::NotChanged, problem);
-        },
-    }
-    app.push(Effect::Scheduled(ScheduledEffect::Read));
-}
-
-fn synced(app: &mut LiveApp, result: Result<bool, ScheduledProblem>) {
-    match result {
-        Ok(offline) => {
-            app.scheduled.offline = offline;
-            app.scheduled.failed = None;
-        },
-        Err(problem) => app.scheduled.failed = Some(problem),
-    }
-    app.push(Effect::Scheduled(ScheduledEffect::Read));
-}
-
-fn launched(app: &mut LiveApp, result: Result<(), ScheduledProblem>) {
-    app.scheduled.launching = None;
-    match result {
-        Ok(()) => app.push(Effect::Scheduled(ScheduledEffect::Read)),
-        Err(problem) => toast(app, W::NotRun, problem),
-    }
+        .take_if(|(saving, _)| *saving == ticket)
+        .map(|(_, id)| id);
+    let kept = result.map(|()| {
+        saved.map_or(ScheduledAnswer::Kept(ticket), |id| ScheduledAnswer::Saved {
+            ticket,
+            id,
+        })
+    });
+    told(kept, Asked::Edit(ticket))
 }
 
 pub fn on_event(app: &mut LiveApp, event: ScheduledEvent) {
-    match event {
+    let heard = match event {
         ScheduledEvent::Read(store) => read_store(app, *store),
-        ScheduledEvent::Ticked => ticked(app),
+        ScheduledEvent::Ticked => {
+            app.scheduled_source.now = now_ms();
+            ScheduledAnswer::Ticked {
+                shown: is_open(app),
+            }
+        },
         ScheduledEvent::Edited { ticket, result } => edited(app, ticket, result),
-        ScheduledEvent::Synced(result) => synced(app, result),
-        ScheduledEvent::Launched { result, .. } => launched(app, result),
-        ScheduledEvent::Credentials(result) => listed(app, result),
-        ScheduledEvent::CredentialSaved(result) => {
-            let words = result.err().map(|p| {
-                systemprompt_ui_views::components::locale::Catalogue::text(p.words(), app.locale)
-                    .to_owned()
-            });
-            let done = words.is_none();
-            app.credentials_pane().finish_save(words);
-            if done {
-                app.push(Effect::Scheduled(ScheduledEffect::Credentials));
-            }
+        ScheduledEvent::Synced(result) => told(
+            result.map(|offline| ScheduledAnswer::Synced { offline }),
+            Asked::Sync,
+        ),
+        ScheduledEvent::Launched { id, result } => {
+            let at = RowRef(id.to_string());
+            told(
+                result.map(|()| ScheduledAnswer::Launched(at.clone())),
+                Asked::Run(at),
+            )
         },
+        ScheduledEvent::Credentials(result) => told(
+            result.map(|held| {
+                ScheduledAnswer::Credentials(credentials::held_rows(&app.scheduled_source, &held))
+            }),
+            Asked::Credentials,
+        ),
+        ScheduledEvent::CredentialSaved(result) => told(
+            result.map(|()| ScheduledAnswer::CredentialSaved),
+            Asked::SaveCredential,
+        ),
         ScheduledEvent::Revoked(result) => {
-            if let Err(problem) = result {
-                toast(app, W::CredentialNotChanged, problem);
-            }
-            app.push(Effect::Scheduled(ScheduledEffect::Credentials));
+            told(result.map(|()| ScheduledAnswer::Revoked), Asked::Revoke)
         },
-    }
+    };
+    answer(app, heard);
+    forms::toast_notice(app);
 }

@@ -28,6 +28,8 @@ channel-dev = ["systemprompt-harness-brand/channel-dev"]
 
 [dependencies]
 systemprompt-ui-views = { workspace = true }
+# Why: the sections whose ports this host serves (Scheduled first).
+systemprompt-ui-sections = { workspace = true }
 systemprompt-harness = { workspace = true, features = ["composition", "client-screens"] }
 systemprompt-engine = { workspace = true }
 systemprompt-device = { workspace = true }

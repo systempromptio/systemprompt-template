@@ -13,6 +13,7 @@
 mod error;
 mod hold;
 mod pages;
+pub mod pictures;
 mod reading;
 mod states;
 mod states_inbox;

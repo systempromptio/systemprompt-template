@@ -122,6 +122,7 @@ impl TextAreaProps {
             area,
             Look {
                 invalid: self.invalid,
+                disabled: false,
                 shown: State::Rest,
                 focused,
             },

@@ -1,0 +1,21 @@
+{
+  "story": "button/secondary-disabled",
+  "purpose": "A disabled secondary button: the disabled fill and ink, out of the Tab order.",
+  "nodes": [
+    {
+      "key": "cancel",
+      "role": "button",
+      "label": "Cancel",
+      "states": {
+        "disabled": true,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    }
+  ],
+  "focus": []
+}

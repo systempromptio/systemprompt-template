@@ -62,6 +62,7 @@ pub(crate) fn build(
     let effects = effects(&kit);
     let syntax = syntax(r);
     let chart = chart_colors(&kit, &syntax);
+    let phone = phone_colors(r, &kit.c);
     Tokens {
         kit,
         material,
@@ -83,7 +84,7 @@ pub(crate) fn build(
         },
         corners: r.corners(),
         shapes: shapes(r),
-        phone: phone_colors(r),
+        phone,
     }
 }
 
@@ -177,7 +178,10 @@ fn palette(r: &Reader<'_>) -> Palette {
         surface_raised_hover: surface(SurfaceRole::Hover),
         surface_float: ink,
         surface_disabled: interaction(InteractionRole::Disabled),
-        border_weak: border(BorderRole::Subtle),
+        // Why: rune-kit draws a resting checkbox, switch track and boxed
+        // field with this edge alone, so it is the control edge that reaches
+        // 3:1, never the subtle divider a control vanishes on.
+        border_weak: control(ControlRole::Border),
         border_hover: border(BorderRole::Strong),
         border_active: accent(AccentRole::Base),
         border_disabled: border(BorderRole::Subtle),

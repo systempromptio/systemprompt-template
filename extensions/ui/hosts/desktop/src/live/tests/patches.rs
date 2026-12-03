@@ -126,11 +126,14 @@ fn run(id: &str, state: &str, finished: i64, viewed: bool) -> serde_json::Value 
 #[test]
 fn patch_a_scheduled_task_reads_by_its_latest_run() {
     let mut app = signed_in();
-    app.scheduled.store = Some(store(&serde_json::json!([
-        run("task-old", "ok", 100, true),
-        run("task-new", "failed", 200, false),
-    ])));
-    let rows = app.scheduled.rows();
+    super::super::scheduled::on_event(
+        &mut app,
+        super::super::scheduled::ScheduledEvent::Read(Box::new(store(&serde_json::json!([
+            run("task-old", "ok", 100, true),
+            run("task-new", "failed", 200, false),
+        ])))),
+    );
+    let rows = app.scheduled.shown();
     assert!(rows[0].unread);
     assert_eq!(
         rows[0].last.map(|l| l.state),
@@ -138,11 +141,14 @@ fn patch_a_scheduled_task_reads_by_its_latest_run() {
     );
     let entry = super::super::scheduled::entry(&app).unwrap_or_else(|| panic!("the entry"));
     assert_eq!(entry.count, Some(1));
-    app.scheduled.store = Some(store(&serde_json::json!([
-        run("task-new", "ok", 200, true),
-        run("task-old", "failed", 100, false),
-    ])));
-    assert!(!app.scheduled.rows()[0].unread);
+    super::super::scheduled::on_event(
+        &mut app,
+        super::super::scheduled::ScheduledEvent::Read(Box::new(store(&serde_json::json!([
+            run("task-new", "ok", 200, true),
+            run("task-old", "failed", 100, false),
+        ])))),
+    );
+    assert!(!app.scheduled.shown()[0].unread);
     assert_eq!(
         super::super::scheduled::entry(&app).and_then(|e| e.count),
         None

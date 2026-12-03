@@ -126,7 +126,9 @@ fn compact(c: &Ctx<'_>, s: &PhoneState, screen: &Screen, main: El) -> El {
             .transition(Transition::none()),
     )
     .child(motion::still(main));
-    let mut layer = Vec::new();
+    // Why: what the screens opened stands over the stack and under the
+    // drawer, whose scrim and panel are pushed after it.
+    let mut layer = c.overlay.drain(c, s);
     let mut drawer = Drawer::new(DRAWER_KEY, "Navigation")
         .bind(drawer_of)
         .opener(TOGGLE_KEY)
@@ -159,17 +161,28 @@ fn compact(c: &Ctx<'_>, s: &PhoneState, screen: &Screen, main: El) -> El {
     }
 }
 
+// Why: a page with no drawer over it (sign-in, the sidebar's frame) under
+// what its screens opened.
+fn layered(c: &Ctx<'_>, s: &PhoneState, page: El) -> El {
+    col()
+        .key("layers")
+        .w_full()
+        .h_full()
+        .child(page)
+        .children(c.overlay.drain(c, s))
+}
+
 // Why: The frame around the screen on top of the stack.
 pub(super) fn frame(c: &Ctx<'_>, s: &PhoneState) -> El {
     let screen = s.routes.top().clone();
     if screen == Screen::SignIn {
-        return motion::still_root(signin::sign_in(c, s));
+        return motion::still_root(layered(c, s, signin::sign_in(c, s)));
     }
     let main = body(c, s, &screen);
     let frame = if c.size.is_compact() {
         compact(c, s, &screen, main)
     } else {
-        regular(c, s, main)
+        layered(c, s, regular(c, s, main))
     };
     motion::still_root(frame)
 }

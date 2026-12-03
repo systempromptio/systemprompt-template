@@ -28,6 +28,7 @@ mod cli;
 
 use std::sync::OnceLock;
 
+use systemprompt_ui_desktop::live::{LiveApp, view as live_view};
 use systemprompt_ui_desktop_tour::frame_app::{self, FrameApp, TourCell};
 use systemprompt_ui_desktop_tour::live::{self as live_tour, SceneError};
 use systemprompt_ui_desktop_tour::tour::run::Mode;
@@ -57,6 +58,7 @@ enum RunError {
 
 static HELLO: OnceLock<&'static Script<State>> = OnceLock::new();
 static FRAME: OnceLock<&'static Script<FrameApp>> = OnceLock::new();
+static LIVE: OnceLock<&'static Script<LiveApp>> = OnceLock::new();
 // Why: a seed reads the cell it is drawn in (the drawer starts shut on a
 // compact window), so a window names its brand and width as a tour cell does.
 static CELL: OnceLock<TourCell> = OnceLock::new();
@@ -73,6 +75,13 @@ fn frame_init() -> FrameApp {
     };
     CELL.get()
         .map_or_else(start, |cell| frame_app::with_cell(*cell, start))
+}
+
+// Why: a page state's seed always draws; with none set the window opens on
+// the first page, so a stray launch still shows a page.
+fn live_init() -> LiveApp {
+    LIVE.get()
+        .map_or_else(live_tour::pictures::settings_account, |s| s.start())
 }
 
 // Why: Rune's --size names the window in points; without it the state's
@@ -146,6 +155,15 @@ fn open(state: &TourState, brand: Embedded, mut rune: Vec<String>) -> Result<(),
                 &AppSpec::new(TITLE, size, frame_init, frame_app::view),
             );
         },
+        Screen::Live(script) => {
+            presses(state.id, script, &mut rune)?;
+            LIVE.set(script).map_err(|_twice| RunError::Twice)?;
+            launch(
+                theme,
+                rune,
+                &AppSpec::new(TITLE, size, live_init, live_view::view),
+            );
+        },
     }
     Ok(())
 }
@@ -203,7 +221,7 @@ fn main() {
         .map_err(RunError::from)
         .and_then(|cli| match &cli.run {
             Run::List => {
-                for s in tour::states() {
+                for s in tour::all() {
                     let (w, h) = s.regular();
                     let row = s.row.unwrap_or("-");
                     println!(
@@ -242,11 +260,11 @@ mod tests {
 
     #[test]
     fn every_state_is_registered_once_and_runs_somewhere() {
-        let mut ids: Vec<&str> = tour::states().map(|s| s.id).collect();
+        let mut ids: Vec<&str> = tour::all().map(|s| s.id).collect();
         let all = ids.len();
         ids.sort_unstable();
         ids.dedup();
         assert_eq!(ids.len(), all);
-        assert!(tour::states().all(|s| !s.schemes.is_empty()));
+        assert!(tour::all().all(|s| !s.schemes.is_empty()));
     }
 }

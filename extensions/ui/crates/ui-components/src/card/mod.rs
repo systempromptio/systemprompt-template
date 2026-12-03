@@ -1,15 +1,21 @@
 //! A raised container on the one surface: a title with an optional icon, a
 //! label, an optional figure, actions and any body.
 //!
+//! It is always the opaque
+//! raised surface with the theme's hairline edge, on content and on chrome
+//! alike, padded by the one card step, its title in the section title role.
+//!
 //! The figure is the card's headline, set largest in tabular digits, never
 //! above the theme's title step; the title names the card and the label says
 //! what the figure counts.
 
 use crate::feedback::Tone;
 use crate::layout::hairline;
+use crate::size_class::SizeClass;
 use crate::surface::{Elevation, Notch};
 use crate::theme::Tokens;
 use crate::theme::rune::{El, Icon, TextStyle, col, el, icon, row, text};
+use crate::typography::TextRole;
 
 // Why: OpenType tabular figures, so a changing count keeps its width.
 const TABULAR: &str = "'tnum' 1";
@@ -85,7 +91,7 @@ impl Card {
             .role("group")
             .padding(s.md)
             .gap(s.xs)
-            .fill(fill(t));
+            .fill(crate::surface::fill(t, Elevation::Raised));
         if let Some(tone) = self.tone {
             card = card.child(rule(t, tone));
         }
@@ -99,7 +105,7 @@ impl Card {
                 head.child(
                     text(title)
                         .key("title")
-                        .font(k.ty.ui_medium)
+                        .font(TextRole::SectionTitle.style(t, SizeClass::Regular))
                         .color(k.c.text_base)
                         .a11y_hidden(),
                 ),
@@ -109,8 +115,8 @@ impl Card {
             card = card.child(
                 text(description)
                     .key("description")
-                    .font(k.ty.small)
-                    .color(k.c.text_muted),
+                    .font(TextRole::Meta.style(t, SizeClass::Regular))
+                    .color(TextRole::Meta.ink(t)),
             );
         }
         if let Some(figure) = self.figure {
@@ -149,15 +155,4 @@ fn rule(t: &Tokens, tone: Tone) -> El {
         .radius(t.layout.radius_full)
         .fill(colour)
         .a11y_hidden()
-}
-
-// Why: on the window's material a card is a subtle tint with its hairline,
-// the glass reading through (Fluent's settings card on Mica), never an
-// opaque white box; on an opaque ground it is the raised surface.
-fn fill(t: &Tokens) -> crate::theme::rune::Color {
-    if crate::environment::get().material {
-        crate::button::control_fill(t)
-    } else {
-        crate::surface::fill(t, Elevation::Raised)
-    }
 }

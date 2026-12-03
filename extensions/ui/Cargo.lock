@@ -8062,6 +8062,7 @@ dependencies = [
  "systemprompt-routines",
  "systemprompt-scripted-instance",
  "systemprompt-traits",
+ "systemprompt-ui-sections",
  "systemprompt-ui-tour",
  "systemprompt-ui-views",
  "systemprompt-update",

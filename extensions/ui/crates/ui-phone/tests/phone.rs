@@ -20,6 +20,7 @@ mod library_flows;
 mod library_tests;
 mod look_tests;
 mod motion_tests;
+mod overlay_tests;
 mod pictures;
 mod registry_tests;
 mod remote_join_tests;

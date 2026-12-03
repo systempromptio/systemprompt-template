@@ -12,6 +12,7 @@ use systemprompt_routines::model::{
     RoutineSchedule,
 };
 use systemprompt_routines::store::{LocalEdit, StoredRoutines, apply_edit};
+use systemprompt_ui_sections::scheduled::Ticket;
 use systemprompt_ui_views::components::theme::rune::TextEdit;
 use systemprompt_ui_views::frame::FrameIntent;
 use systemprompt_ui_views::scheduled::ScheduledIntent;
@@ -111,13 +112,13 @@ fn row(at: &str) -> RowRef {
 
 fn state_of(app: &LiveApp, at: &str) -> Option<RoutineState> {
     app.scheduled
-        .rows()
+        .shown()
         .into_iter()
         .find(|r| r.id.0 == at)
         .map(|r| r.state)
 }
 
-fn edit_of(asked: &[ScheduledEffect]) -> (u64, LocalEdit) {
+fn edit_of(asked: &[ScheduledEffect]) -> (Ticket, LocalEdit) {
     asked
         .iter()
         .find_map(|e| match e {
@@ -181,7 +182,7 @@ fn a_routine_made_in_the_form_is_kept_and_shows_its_next_run() {
         ScheduledPage::Detail(RowRef(made.to_string()))
     );
     assert!(app.scheduled.form.is_none());
-    let rows = app.scheduled.rows();
+    let rows = app.scheduled.shown();
     assert_eq!(rows.len(), 1);
     assert!(rows[0].next.is_some());
 }
@@ -266,10 +267,10 @@ fn a_delete_waits_for_its_confirm_and_comes_back_when_refused() {
     intent(&mut app, ScheduledIntent::AskDelete(row(ROUTINE)));
     assert!(app.scheduled.confirm.is_some());
     assert_eq!(scheduled_effects(&mut app).len(), 0);
-    assert_eq!(app.scheduled.rows().len(), 1);
+    assert_eq!(app.scheduled.shown().len(), 1);
     intent(&mut app, ScheduledIntent::ConfirmDelete);
     assert!(app.scheduled.confirm.is_none());
-    assert_eq!(app.scheduled.rows().len(), 0);
+    assert_eq!(app.scheduled.shown().len(), 0);
     let (ticket, edit) = edit_of(&scheduled_effects(&mut app));
     assert!(matches!(edit, LocalEdit::Remove { .. }));
     heard(
@@ -279,7 +280,7 @@ fn a_delete_waits_for_its_confirm_and_comes_back_when_refused() {
             result: Err(ScheduledProblem::Detached),
         },
     );
-    assert_eq!(app.scheduled.rows().len(), 1);
+    assert_eq!(app.scheduled.shown().len(), 1);
 }
 
 #[test]
@@ -299,7 +300,7 @@ fn a_sync_pass_on_retry_merges_what_the_instance_sent() {
     );
     let merged = store_with(&[(ROUTINE, "Morning brief"), ("rtn_shared", "Team standup")]);
     heard(&mut app, ScheduledEvent::Read(Box::new(merged)));
-    let names: Vec<String> = app.scheduled.rows().into_iter().map(|r| r.name).collect();
+    let names: Vec<String> = app.scheduled.shown().into_iter().map(|r| r.name).collect();
     assert_eq!(names, ["Morning brief", "Team standup"]);
 }
 
@@ -375,6 +376,10 @@ fn an_edit_made_offline_is_kept_in_the_outbox() {
     heard(&mut app, ScheduledEvent::Read(Box::new(store)));
     assert_eq!(state_of(&app, ROUTINE), Some(RoutineState::Paused));
     assert_eq!(app.scheduled.list().load, ScheduledLoad::Offline);
-    let pending = app.scheduled.store.as_ref().map_or(0, |s| s.outbox().len());
+    let pending = app
+        .scheduled_source
+        .store
+        .as_ref()
+        .map_or(0, |s| s.outbox().len());
     assert!(pending >= 2, "{pending}");
 }

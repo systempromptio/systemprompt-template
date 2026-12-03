@@ -1,11 +1,11 @@
 //! What a button kind draws: the kit variant it rides on, its label ink and
 //! the fill that gives it a shape on any container: the secondary fill that
-//! separates a control from an opaque ground, the subtle control fill that
-//! replaces it over the window's material, and the danger fill white reads on.
+//! separates a control from an opaque ground (the same on content and on
+//! chrome over the material) and the danger fill white reads on.
 
 use systemprompt_ui_theme::Tokens;
 use systemprompt_ui_theme::rune::{Color, El, text};
-use systemprompt_ui_theme::rune_kit::{Button, ButtonVariant};
+use systemprompt_ui_theme::rune_kit::{Button, ButtonVariant, State};
 
 use super::ButtonKind;
 use crate::contrast::{self, ratio};
@@ -48,14 +48,46 @@ pub(crate) fn skin(t: &Tokens, kind: ButtonKind, el: El) -> El {
     }
 }
 
+// Why: a story's forced hover or press on a kind whose fill `skin` set:
+// the kit composed its overlay on the neutral fill `skin` replaced, so the
+// step is composed again here on the kind's own fill.
+pub(crate) fn forced(t: &Tokens, kind: ButtonKind, shown: State, el: El) -> El {
+    let c = &t.kit.c;
+    let base = match kind {
+        ButtonKind::Secondary => control_fill(t),
+        ButtonKind::Danger => danger_fill(t),
+        ButtonKind::Primary | ButtonKind::Ghost => return el,
+    };
+    match shown {
+        State::Hover => el.fill(t.kit.on(c.hover, base)),
+        State::Pressed => el.fill(t.kit.on(c.pressed, base)),
+        _ => el,
+    }
+}
+
+// Why: a disabled button of any kind is the dedicated disabled fill with
+// the disabled text colour, never the live fill at half opacity, which
+// read as an enabled button on a dark ground.
+pub(crate) fn disabled(t: &Tokens, el: El) -> El {
+    el.fill(t.kit.c.surface_disabled)
+}
+
+#[must_use]
+pub(crate) const fn disabled_ink(t: &Tokens) -> Color {
+    t.colors.text_disabled
+}
+
 // Why: The fill of a secondary button: the first raised layer that stands
 // off both grounds a control sits on, the window (`page`) and a card
-// (`layer_01`), since it has no outline to separate it.
+// (`layer_01`), since it has no outline to separate it. A theme whose
+// layers are translucent overlays has them composed over the window, so
+// the fill is opaque in every brand.
 #[must_use]
 pub fn secondary_fill(t: &Tokens) -> Color {
     let c = &t.kit.c;
     let weakest = |fill: Color| ratio(fill, c.page).min(ratio(fill, c.layer_01));
-    let candidates = [c.layer_02, c.layer_03, c.layer_04];
+    let candidates =
+        [c.layer_02, c.layer_03, c.layer_04].map(|layer| c.page.mix(layer.alpha(1.0), layer.a));
     candidates
         .into_iter()
         .find(|fill| weakest(*fill) >= SEPARATE)
@@ -64,7 +96,7 @@ pub fn secondary_fill(t: &Tokens) -> Color {
                 .into_iter()
                 .max_by(|a, b| weakest(*a).total_cmp(&weakest(*b)))
         })
-        .unwrap_or(c.layer_02)
+        .unwrap_or(candidates[0])
 }
 
 // Why: The fill white text sits on in a danger button, at AA: the theme's
@@ -79,22 +111,15 @@ pub fn danger_fill(t: &Tokens) -> Color {
     contrast::deepen(fill, c.white, c.black, contrast::TEXT)
 }
 
-// Why: Fluent's subtle control fill over the material: the text colour at a
-// few percent, so a secondary control darkens the glass in light and lifts
-// it in dark and the texture shows through, never an opaque white box. On
-// an opaque ground it is the secondary fill, which must stand off it alone.
+// Why: a control's fill is opaque on every ground: content is opaque, and a
+// translucent tint over the material left a control's contrast at the
+// wallpaper's mercy.
 #[must_use]
 pub fn control_fill(t: &Tokens) -> Color {
-    if crate::environment::get().material {
-        t.kit.c.text_base.alpha(SUBTLE_FILL)
-    } else {
-        secondary_fill(t)
-    }
+    secondary_fill(t)
 }
 
-// Why: the least luminance ratio at which two flat fills read as two
-// surfaces side by side.
-const SEPARATE: f32 = 1.1;
-
-// Why: Fluent's subtle fill strength, a tint the material reads through.
-const SUBTLE_FILL: f32 = 0.06;
+// Why: the least luminance ratio at which a secondary button's fill reads
+// as a resting shape beside the ground, a step above the bare 1.1 at which
+// two flat fills merely differ.
+const SEPARATE: f32 = 1.15;

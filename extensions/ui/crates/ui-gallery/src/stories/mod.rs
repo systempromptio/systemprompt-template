@@ -41,15 +41,20 @@ mod dynwork_text;
 mod dynwork_time;
 mod feedback;
 mod fields;
+mod file_table;
 mod fluent_effects;
 mod fluent_motion;
 mod grammar;
 pub(crate) mod kit;
 mod marks;
 mod overlays;
+mod page;
+mod page_states;
 pub(crate) mod port;
 pub(crate) mod rich;
+mod states;
 mod surfaces;
+mod workspace_chrome;
 
 pub fn all() -> &'static [Story] {
     static ALL: OnceLock<Vec<Story>> = OnceLock::new();
@@ -73,6 +78,11 @@ pub fn all() -> &'static [Story] {
             dynwork_panes::STORIES,
             dynwork_text::STORIES,
             dynwork_time::STORIES,
+            page::STORIES,
+            page_states::STORIES,
+            states::STORIES,
+            file_table::STORIES,
+            workspace_chrome::STORIES,
         ]
         .concat()
     })

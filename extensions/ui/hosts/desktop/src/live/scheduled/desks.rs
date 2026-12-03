@@ -11,6 +11,7 @@
 use chrono::Utc;
 use systemprompt_routines::model::RunId;
 use systemprompt_routines::proposals::DeskEvent;
+use systemprompt_ui_sections::scheduled::NoticeTitle;
 use systemprompt_ui_views::components::locale::Locale;
 use systemprompt_ui_views::plans::{PlanDockIntent, PlansPanelIntent};
 use systemprompt_ui_views::scheduled::proposals::RoutineProposalIntent;
@@ -20,11 +21,10 @@ use systemprompt_ui_views::transcript::RowRef;
 use super::super::runner::{ServiceLink, link};
 use super::super::services::Services;
 use super::super::{Effect, Event, LiveApp};
-use super::effect::{ScheduledEffect, ScheduledProblem};
+use super::effect::{ScheduledEffect, handle_problem};
 use super::plans::{PlansDesk, PlansEffect, PlansEvent, carry};
 use super::runs::proposals::{ProposalCards, ProposalOutcome};
 use super::runs::{POLL_IDLE, RunsDesk, RunsEffect, RunsEvent, RunsRoutine, RunsService};
-use super::words::ScheduledHostWords as W;
 use super::{ScheduledPage, forms, intents};
 use systemprompt_ui_views::scheduled::runs::RunAction;
 
@@ -217,12 +217,12 @@ pub fn proposal(app: &mut LiveApp, intent: RoutineProposalIntent) {
     let now = Utc::now().timestamp_millis();
     match app.desks.cards.on_intent(desk, intent, (fresh, now)) {
         Some(ProposalOutcome::Edit(edit)) => {
-            intents::send_edit(app, *edit, None);
+            intents::send_edit(app, *edit);
         },
         Some(ProposalOutcome::Run(id)) => intents::run_now(app, &RowRef(id.to_string())),
         Some(ProposalOutcome::Settings(settings)) => {
             if let Err(error) = link.services.routines.set_task_settings(settings) {
-                forms::toast(app, W::NotChanged, ScheduledProblem::from(&error));
+                forms::toast(app, NoticeTitle::NotChanged, handle_problem(&error));
             }
         },
         Some(ProposalOutcome::Credentials) => {

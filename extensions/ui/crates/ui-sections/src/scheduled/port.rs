@@ -106,7 +106,11 @@ pub enum ScheduledAnswer {
     },
 }
 
-/// What a host does for Scheduled.
+/// What a host does for Scheduled: lend the state and carry out a request.
+///
+/// A host may answer from inside `request` (what it already holds, or a
+/// refusal), so the reducer never touches the state a request concerns after
+/// asking it.
 pub trait ScheduledPort {
     fn scheduled(&mut self) -> &mut ScheduledState;
     fn request(&mut self, request: ScheduledRequest);

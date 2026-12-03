@@ -1,11 +1,12 @@
 //! Every theme under `extensions/ui/themes` reads as core's `ThemeDecl`,
 //! resolves in both schemes and clears the contrast pair table (gate G3);
 //! a pair the theme waives is allowed and printed. The css alias table tests
-//! live in `alias`.
+//! live in `alias`; the supplementary state table in `states`.
 #![cfg(test)]
 
 mod alias;
 mod dynwork;
+mod states;
 mod support;
 
 use std::fs;

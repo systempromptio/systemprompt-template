@@ -39,6 +39,7 @@ impl PhoneRemoteHost for Host {
 
 fn draw(h: &Host, _cx: &mut Cx<Host>) -> El {
     let theme = current();
+    let overlay = systemprompt_ui_phone::view::Overlay::new();
     let c = Ctx {
         t: theme.tokens(false),
         size: SizeClass::from_width(h.width),
@@ -46,6 +47,7 @@ fn draw(h: &Host, _cx: &mut Cx<Host>) -> El {
         reduced: true,
         insets: Insets::default(),
         keyboard: Spring::NONE,
+        overlay: &overlay,
     };
     remote::<Host>(&c, &h.remote)
 }
