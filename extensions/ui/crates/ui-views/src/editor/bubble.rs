@@ -11,7 +11,7 @@ use systemprompt_ui_components::theme::rune::{El, Icon, row};
 use systemprompt_ui_components::theme::rune_kit::glyphs as kit_glyphs;
 
 use super::bindings::shortcut;
-use super::float::float;
+use super::float::float_in;
 use super::model::{EditorChrome, InlineMark};
 use super::words::ChromeWords as W;
 use super::{EditorIntent, EditorParts, Send};
@@ -48,10 +48,8 @@ pub(super) fn bubble<S: 'static>(
     parts: EditorParts<'_>,
     send: Send<S>,
     layer: &mut Vec<El>,
-) {
-    let Some(at) = parts.bubble.spot() else {
-        return;
-    };
+) -> Option<El> {
+    let at = parts.bubble.spot()?;
     let locale = c.locale;
     let mut tools = row()
         .role("toolbar")
@@ -100,10 +98,10 @@ pub(super) fn bubble<S: 'static>(
         None,
         (send, EditorIntent::Comment),
     );
-    float(
+    Some(float_in(
         t,
         (BUBBLE_KEY, at, Placement::TopStart),
         tools.child(comment),
         layer,
-    );
+    ))
 }

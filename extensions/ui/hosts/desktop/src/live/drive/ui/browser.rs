@@ -121,13 +121,9 @@ pub(super) fn move_to(app: &mut LiveApp, folder: &RowRef) {
     };
     // Why: every choice the mover offers is the root or a folder, so a row
     // naming neither moves nothing rather than moving to the root.
-    let to = match destination(folder) {
-        Some(Destination::Root) => None,
-        Some(Destination::Folder(id)) => Some(id),
-        None => {
-            tracing::warn!(row = %folder.0, "the chosen place is neither a folder nor the root");
-            return;
-        },
+    let Some(to) = destination(folder) else {
+        tracing::warn!(row = %folder.0, "the chosen place is neither a folder nor the root");
+        return;
     };
     let to = to.folder();
     for row in &items {
