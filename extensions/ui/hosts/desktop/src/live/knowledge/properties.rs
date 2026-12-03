@@ -3,7 +3,7 @@
 
 use std::collections::BTreeMap;
 
-use systemprompt_models::knowledge::{
+use systemprompt_knowledge_wire::{
     PropertyDefinition, PropertyOption, PropertySchema, PropertyType, PropertyValue, PropertyValues,
 };
 use systemprompt_ui_views::components::theme::rune::TextEdit;

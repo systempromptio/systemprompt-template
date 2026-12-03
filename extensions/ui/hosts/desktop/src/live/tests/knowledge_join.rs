@@ -4,13 +4,13 @@
 //! and switches language, an edit is saved, a stale save shows the conflict
 //! and each choice works, and a search's answer opens its citation.
 
-use systemprompt_identifiers::{KnowledgeDocumentId, KnowledgeSpaceId, UserId};
-use systemprompt_knowledge_entry::client::KnowledgeApi;
-use systemprompt_knowledge_entry::client::fake::FakeKnowledge;
-use systemprompt_models::knowledge::exchange::KnowledgeCreate;
-use systemprompt_models::knowledge::{
-    KnowledgeVariantWrite, NewKnowledgeDocument, NewKnowledgeSpace, PropertyDefinition,
-    PropertySchema, PropertyType, RagMode,
+use systemprompt_identifiers::UserId;
+use systemprompt_knowledge_wire::client::KnowledgeApi;
+use systemprompt_knowledge_wire::client::fake::FakeKnowledge;
+use systemprompt_knowledge_wire::exchange::KnowledgeCreate;
+use systemprompt_knowledge_wire::{
+    KnowledgeDocumentId, KnowledgeSpaceId, KnowledgeVariantWrite, NewKnowledgeDocument,
+    NewKnowledgeSpace, PropertyDefinition, PropertySchema, PropertyType, RagMode,
 };
 use systemprompt_ui_views::frame::FrameIntent;
 use systemprompt_ui_views::knowledge::KnowledgeRead;
@@ -363,7 +363,7 @@ fn stale(rig: &mut Rig) {
     modes_intent(&mut rig.app, KnowledgeModesIntent::Edit);
     rig.app.knowledge.doc.title.text = "Mine".to_owned();
     rig.rt.block_on(async {
-        let save = systemprompt_models::knowledge::exchange::KnowledgeSave {
+        let save = systemprompt_knowledge_wire::exchange::KnowledgeSave {
             expected_revision: Some(1),
             variant: write(
                 "Theirs",

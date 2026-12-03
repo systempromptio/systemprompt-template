@@ -9,8 +9,9 @@ use std::sync::{Arc, OnceLock};
 use std::time::Duration;
 
 use systemprompt_device::client::Freshness;
-use systemprompt_identifiers::{KnowledgeAssetId, SessionToken};
-use systemprompt_knowledge_entry::client::KnowledgeClient;
+use systemprompt_identifiers::SessionToken;
+use systemprompt_knowledge_wire::KnowledgeAssetId;
+use systemprompt_knowledge_wire::client::KnowledgeClient;
 use systemprompt_ui_views::components::theme::rune::{FileDialogOptions, Tx};
 
 use super::super::runner::{ServiceLink, settle};

@@ -6,12 +6,13 @@
 use std::path::PathBuf;
 use std::sync::atomic::Ordering;
 
-use systemprompt_identifiers::{KnowledgeAssetId, KnowledgeDocumentId, UserId};
-use systemprompt_knowledge_entry::client::KnowledgeApi;
-use systemprompt_knowledge_entry::client::fake::FakeKnowledge;
-use systemprompt_models::knowledge::exchange::KnowledgeCreate;
-use systemprompt_models::knowledge::{
-    KnowledgeLevel, KnowledgeVariantWrite, NewKnowledgeDocument, NewKnowledgeSpace, RagMode,
+use systemprompt_identifiers::UserId;
+use systemprompt_knowledge_wire::client::KnowledgeApi;
+use systemprompt_knowledge_wire::client::fake::FakeKnowledge;
+use systemprompt_knowledge_wire::exchange::KnowledgeCreate;
+use systemprompt_knowledge_wire::{
+    KnowledgeAssetId, KnowledgeDocumentId, KnowledgeLevel, KnowledgeVariantWrite,
+    NewKnowledgeDocument, NewKnowledgeSpace, RagMode,
 };
 use systemprompt_ui_views::frame::FrameIntent;
 use systemprompt_ui_views::knowledge::console::KnowledgeConsoleIntent;
@@ -38,7 +39,7 @@ pub(super) struct Rig {
     asset: KnowledgeAssetId,
 }
 
-fn create(space: &systemprompt_identifiers::KnowledgeSpaceId, slug: &str) -> KnowledgeCreate {
+fn create(space: &systemprompt_knowledge_wire::KnowledgeSpaceId, slug: &str) -> KnowledgeCreate {
     KnowledgeCreate {
         document: NewKnowledgeDocument {
             space: space.clone(),
@@ -72,7 +73,7 @@ pub(super) fn rig() -> Rig {
                 name: "Engineering".to_owned(),
                 default_lang: "en".to_owned(),
                 langs: vec!["en".to_owned()],
-                properties: systemprompt_models::knowledge::PropertySchema::default(),
+                properties: systemprompt_knowledge_wire::PropertySchema::default(),
             })
             .await
             .unwrap_or_else(|e| panic!("{e}"));

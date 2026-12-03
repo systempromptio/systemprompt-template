@@ -5,9 +5,8 @@
 use std::collections::BTreeMap;
 
 use chrono::{DateTime, Utc};
-use systemprompt_identifiers::KnowledgeDocumentId;
-use systemprompt_models::knowledge::exchange::{KnowledgeAssetView, KnowledgeDocumentRead};
-use systemprompt_models::knowledge::{KnowledgeLevel, PropertyValues};
+use systemprompt_knowledge_wire::exchange::{KnowledgeAssetView, KnowledgeDocumentRead};
+use systemprompt_knowledge_wire::{KnowledgeDocumentId, KnowledgeLevel, PropertyValues};
 use systemprompt_ui_views::components::editor::BlockEditor;
 use systemprompt_ui_views::components::locale::{Catalogue, Elapsed, Locale};
 use systemprompt_ui_views::components::theme::rune::TextEdit;

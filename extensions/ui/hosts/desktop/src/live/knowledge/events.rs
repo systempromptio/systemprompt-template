@@ -38,7 +38,7 @@ fn created(
     app: &mut LiveApp,
     ticket: u64,
     result: Result<
-        Box<systemprompt_models::knowledge::exchange::KnowledgeDocumentRead>,
+        Box<systemprompt_knowledge_wire::exchange::KnowledgeDocumentRead>,
         KnowledgeProblem,
     >,
 ) {

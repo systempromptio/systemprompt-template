@@ -5,12 +5,11 @@
 use std::future::Future;
 use std::path::Path;
 
-use systemprompt_identifiers::KnowledgeDocumentId;
-use systemprompt_knowledge_entry::client::{
+use systemprompt_knowledge_wire::client::{
     KnowledgeApi, KnowledgeClientError, KnowledgeClientResult,
 };
-use systemprompt_models::knowledge::KnowledgeVariantWrite;
-use systemprompt_models::knowledge::exchange::{KnowledgeSave, KnowledgeTarget};
+use systemprompt_knowledge_wire::exchange::{KnowledgeSave, KnowledgeTarget};
+use systemprompt_knowledge_wire::{KnowledgeDocumentId, KnowledgeVariantWrite};
 
 use super::effect::{DocumentRead, KnowledgeCall, KnowledgeEvent, KnowledgeProblem};
 

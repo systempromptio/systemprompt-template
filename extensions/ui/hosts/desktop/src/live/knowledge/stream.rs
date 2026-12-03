@@ -8,8 +8,8 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
-use systemprompt_identifiers::KnowledgeAssetId;
-use systemprompt_knowledge_entry::client::{KnowledgeApi, KnowledgeDownloadStream};
+use systemprompt_knowledge_wire::KnowledgeAssetId;
+use systemprompt_knowledge_wire::client::{KnowledgeApi, KnowledgeDownloadStream};
 use systemprompt_ui_views::components::locale::Catalogue;
 
 use super::super::{Effect, LiveApp};

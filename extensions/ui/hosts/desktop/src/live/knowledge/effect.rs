@@ -10,16 +10,16 @@ use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
 use std::time::Duration;
 
-use systemprompt_identifiers::{KnowledgeAssetId, KnowledgeDocumentId};
-use systemprompt_knowledge_entry::client::KnowledgeClientError;
-use systemprompt_models::knowledge::exchange::{
+use systemprompt_knowledge_wire::client::KnowledgeClientError;
+use systemprompt_knowledge_wire::exchange::{
     KnowledgeAnswer, KnowledgeAssetView, KnowledgeConsole, KnowledgeCreate, KnowledgeDocumentRead,
     KnowledgePerson, KnowledgeQuestion, KnowledgeSave, KnowledgeSearchQuery,
     KnowledgeSearchResults, KnowledgeTarget, KnowledgeTree,
 };
-use systemprompt_models::knowledge::{
-    KnowledgeAccessPanel, KnowledgeDocumentMove, KnowledgeGrantChange, KnowledgeInheritChange,
-    KnowledgeRevision, KnowledgeSpace, KnowledgeVariant, NewKnowledgeSpace,
+use systemprompt_knowledge_wire::{
+    KnowledgeAccessPanel, KnowledgeAssetId, KnowledgeDocumentId, KnowledgeDocumentMove,
+    KnowledgeGrantChange, KnowledgeInheritChange, KnowledgeRevision, KnowledgeSpace,
+    KnowledgeVariant, NewKnowledgeSpace,
 };
 
 use super::stream::StreamStop;

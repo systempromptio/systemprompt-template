@@ -2,7 +2,7 @@
 // drill-down list, the search with its answer card, the reader with its
 // language switch, and every call the phone's client has no answer for.
 
-use systemprompt_models::knowledge::exchange::{
+use systemprompt_knowledge_wire::exchange::{
     KnowledgeAnswer, KnowledgeSearchMode, KnowledgeSearchResults, KnowledgeTextOnly,
 };
 use systemprompt_ui_phone::components::theme::rune::{Key, KeyEvent, TextEdit};

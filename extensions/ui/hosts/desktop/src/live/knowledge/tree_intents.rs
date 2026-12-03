@@ -2,10 +2,10 @@
 //! folder created, a rename, a move by drag, the trash and its restore, each
 //! drawn at once and put back with its failure named when it is refused.
 
-use systemprompt_identifiers::KnowledgeDocumentId;
-use systemprompt_models::knowledge::exchange::{KnowledgeCreate, KnowledgeTree};
-use systemprompt_models::knowledge::{
-    KnowledgeDocumentMove, KnowledgeVariantWrite, NewKnowledgeDocument, RagMode,
+use systemprompt_knowledge_wire::exchange::{KnowledgeCreate, KnowledgeTree};
+use systemprompt_knowledge_wire::{
+    KnowledgeDocumentId, KnowledgeDocumentMove, KnowledgeVariantWrite, NewKnowledgeDocument,
+    RagMode,
 };
 use systemprompt_ui_views::components::locale::Catalogue;
 use systemprompt_ui_views::knowledge::tree::{

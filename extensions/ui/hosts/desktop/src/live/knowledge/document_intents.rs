@@ -2,9 +2,10 @@
 //! modes, the language switch and create-from, the save with its conflict
 //! choice and the discard, and the files opened, chosen or dropped.
 
-use systemprompt_identifiers::KnowledgeDocumentId;
-use systemprompt_models::knowledge::exchange::KnowledgeSave;
-use systemprompt_models::knowledge::{KnowledgeRevision, KnowledgeVariant, KnowledgeVariantWrite};
+use systemprompt_knowledge_wire::exchange::KnowledgeSave;
+use systemprompt_knowledge_wire::{
+    KnowledgeDocumentId, KnowledgeRevision, KnowledgeVariant, KnowledgeVariantWrite,
+};
 use systemprompt_ui_views::components::locale::Catalogue;
 use systemprompt_ui_views::knowledge::document::{
     DocumentRevision, DocumentSave, KnowledgeDocumentIntent as I, split_pick,

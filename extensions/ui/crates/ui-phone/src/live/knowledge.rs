@@ -4,7 +4,7 @@
 
 use std::sync::Arc;
 
-use systemprompt_models::knowledge::exchange::{
+use systemprompt_knowledge_wire::exchange::{
     KnowledgeAnswer, KnowledgeDocumentRead, KnowledgeSearchResults, KnowledgeTree,
 };
 

@@ -3,8 +3,8 @@
 
 use std::path::PathBuf;
 
-use systemprompt_identifiers::KnowledgeDocumentId;
-use systemprompt_models::knowledge::exchange::KnowledgeAssetView;
+use systemprompt_knowledge_wire::KnowledgeDocumentId;
+use systemprompt_knowledge_wire::exchange::KnowledgeAssetView;
 use systemprompt_ui_views::knowledge::document::DocumentFile;
 use systemprompt_ui_views::transcript::RowRef;
 

@@ -4,7 +4,7 @@
 //! A press queues a [`PhoneKnowledgeIntent`]; the client answers through
 //! the `knowledge_*` methods with core's knowledge wire types.
 
-use systemprompt_models::knowledge::exchange::{
+use systemprompt_knowledge_wire::exchange::{
     KnowledgeAnswer, KnowledgeDocumentRead, KnowledgeSearchMode, KnowledgeSearchResults,
     KnowledgeTree,
 };
@@ -111,7 +111,7 @@ pub struct PhoneKnowledgeState {
     pub outbox: Vec<PhoneKnowledgeIntent>,
 }
 
-fn hit(hit: &systemprompt_models::knowledge::exchange::KnowledgeSearchHit) -> PhoneKnowledgeHit {
+fn hit(hit: &systemprompt_knowledge_wire::exchange::KnowledgeSearchHit) -> PhoneKnowledgeHit {
     PhoneKnowledgeHit {
         document: hit.document.as_str().to_owned(),
         title: hit.title.clone(),

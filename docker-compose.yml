@@ -3,7 +3,7 @@
 #   FLAVOUR=full docker compose -p sp-full up
 services:
   postgres:
-    image: postgres:18-alpine
+    image: pgvector/pgvector:pg18
     restart: unless-stopped
     environment:
       POSTGRES_USER: systemprompt

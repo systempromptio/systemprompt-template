@@ -1,8 +1,8 @@
 //! The open document drawn as the views' document page: its crumbs, its
 //! variant and revision, properties, files, modes and languages.
 
-use systemprompt_models::knowledge::KnowledgeLevel;
-use systemprompt_models::knowledge::exchange::KnowledgeDocumentRead;
+use systemprompt_knowledge_wire::KnowledgeLevel;
+use systemprompt_knowledge_wire::exchange::KnowledgeDocumentRead;
 use systemprompt_ui_views::components::locale::Locale;
 use systemprompt_ui_views::knowledge::document::{
     DocumentCrumb, DocumentRevision, DocumentSave, KnowledgeDocumentPage,

@@ -3,8 +3,8 @@
 //! space made by name. The console is offered once the route has answered,
 //! which it does only to a manager.
 
-use systemprompt_models::knowledge::exchange::KnowledgeConsole;
-use systemprompt_models::knowledge::{NewKnowledgeSpace, PropertySchema};
+use systemprompt_knowledge_wire::exchange::KnowledgeConsole;
+use systemprompt_knowledge_wire::{NewKnowledgeSpace, PropertySchema};
 use systemprompt_ui_views::components::locale::{Catalogue, Locale};
 use systemprompt_ui_views::components::theme::rune::TextEdit;
 use systemprompt_ui_views::knowledge::console::{

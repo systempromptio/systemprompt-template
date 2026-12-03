@@ -2,8 +2,8 @@
 //! views' panel: the grants with where each comes from, inheritance, what
 //! is being saved or failed, and one person's effective access explained.
 
-use systemprompt_models::knowledge::exchange::{KnowledgePerson, KnowledgeTarget};
-use systemprompt_models::knowledge::{
+use systemprompt_knowledge_wire::exchange::{KnowledgePerson, KnowledgeTarget};
+use systemprompt_knowledge_wire::{
     KnowledgeAccessPanel, KnowledgeLevel, KnowledgeSubject, KnowledgeSubjectKind,
 };
 use systemprompt_ui_views::components::locale::{Catalogue, Locale};

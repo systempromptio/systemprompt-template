@@ -2,8 +2,8 @@
 //! the filters by space and language, the results and the answer card
 //! drawn as the views' search, and a result or a citation opened.
 
-use systemprompt_identifiers::KnowledgeSpaceId;
-use systemprompt_models::knowledge::exchange::{
+use systemprompt_knowledge_wire::KnowledgeSpaceId;
+use systemprompt_knowledge_wire::exchange::{
     KnowledgeAnswer, KnowledgeQuestion, KnowledgeSearchHit, KnowledgeSearchMode,
     KnowledgeSearchQuery, KnowledgeSearchResults,
 };

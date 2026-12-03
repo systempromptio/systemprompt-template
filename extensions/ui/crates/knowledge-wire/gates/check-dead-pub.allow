@@ -1,0 +1,3 @@
+# The fake client's test entry points (add_person, inspect): called by the
+# hosts' tests only, which is what a fake is for.
+src/client/fake/mod.rs

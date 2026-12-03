@@ -2,8 +2,8 @@
 //! or added through the people search, inheritance turned on or off, each
 //! drawn at once and put back with its failure named when it is refused.
 
-use systemprompt_models::knowledge::exchange::{KnowledgePerson, KnowledgeTarget};
-use systemprompt_models::knowledge::{
+use systemprompt_knowledge_wire::exchange::{KnowledgePerson, KnowledgeTarget};
+use systemprompt_knowledge_wire::{
     KnowledgeAccessPanel, KnowledgeGrant, KnowledgeGrantChange, KnowledgeInheritChange,
     KnowledgeLevel, KnowledgeSubject,
 };

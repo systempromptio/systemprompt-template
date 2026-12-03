@@ -4,7 +4,7 @@
 //! a denied read, and a dropped connection that keeps the page with its notice.
 
 use systemprompt_identifiers::UserId;
-use systemprompt_models::knowledge::exchange::KnowledgePerson;
+use systemprompt_knowledge_wire::exchange::KnowledgePerson;
 use systemprompt_ui_views::knowledge::KnowledgeRead;
 use systemprompt_ui_views::knowledge::access::{
     AccessPhase, GrantLevel, GrantSource, GrantSubjectKind, KnowledgeAccessIntent,

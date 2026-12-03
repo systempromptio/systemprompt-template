@@ -2,8 +2,8 @@
 //! their documents in order, the tree changes not yet confirmed laid over
 //! them, and each row's children drawn once the row has first opened.
 
-use systemprompt_models::knowledge::KnowledgeLevel;
-use systemprompt_models::knowledge::exchange::{KnowledgeTreeEntry, KnowledgeTreeSpace};
+use systemprompt_knowledge_wire::KnowledgeLevel;
+use systemprompt_knowledge_wire::exchange::{KnowledgeTreeEntry, KnowledgeTreeSpace};
 use systemprompt_ui_views::components::locale::{Catalogue, Locale};
 use systemprompt_ui_views::knowledge::tree::{
     DocChildren, DocKind, DocTree, DocTreeNode, DocTreeSpace,

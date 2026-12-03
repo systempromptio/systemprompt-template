@@ -5,7 +5,7 @@
 //! trash and restore), the search with its answer card, the open document
 //! (its properties, files, modes, languages and the Markdown editor with its
 //! save, conflict and discard) and the access panel, all read and written
-//! through `systemprompt_knowledge_entry::client` as the signed-in account.
+//! through `systemprompt_knowledge_wire::client` as the signed-in account.
 //! A change is drawn at once and put back, with its failure named, when the
 //! instance refuses it.
 
@@ -36,7 +36,7 @@ mod tree;
 mod tree_intents;
 mod words;
 
-use systemprompt_models::knowledge::exchange::{
+use systemprompt_knowledge_wire::exchange::{
     KnowledgeTree, KnowledgeTreeEntry, KnowledgeTreeSpace,
 };
 use systemprompt_ui_views::components::drag_list::DragState;
