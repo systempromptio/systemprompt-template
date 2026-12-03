@@ -1,7 +1,10 @@
 //! The session list: the rows last read, which of them a change is in
 //! flight for, and the rows a search keeps, grouped by day.
 
+use std::collections::HashMap;
+
 use super::model::{Day, SessionRow};
+use super::naming;
 use super::problem::ConversationProblem;
 use super::state::Ticket;
 use crate::row::RowRef;
@@ -39,6 +42,10 @@ pub struct SessionList {
     pub more: bool,
     pub read_failed: Option<ConversationProblem>,
     pub changing: Vec<Changing>,
+    // Why: the titles made from a first prompt, for the conversations the
+    // instance has not titled; a read that lists one still unnamed takes
+    // its title from here.
+    pub derived: HashMap<RowRef, String>,
 }
 
 impl SessionList {
@@ -80,6 +87,29 @@ impl SessionList {
             }
         }
         groups
+    }
+
+    // Why: a conversation the instance left unnamed is titled by what was
+    // first asked in it, on its row now and on every later read.
+    pub(super) fn title_from(&mut self, id: &RowRef, prompt: &str) -> Option<String> {
+        let title = naming::title_from_prompt(prompt)?;
+        self.derived.insert(id.clone(), title.clone());
+        let unnamed =
+            |row: &&mut SessionRow| &row.id == id && naming::unnamed(&row.title, &row.agent);
+        if let Some(row) = self.rows.iter_mut().flatten().find(unnamed) {
+            row.title.clone_from(&title);
+        }
+        Some(title)
+    }
+
+    pub(super) fn name_unnamed(&self, rows: &mut [SessionRow]) {
+        for row in rows {
+            if let Some(title) = self.derived.get(&row.id)
+                && naming::unnamed(&row.title, &row.agent)
+            {
+                row.title.clone_from(title);
+            }
+        }
     }
 
     pub(super) fn undo(&mut self, undo: Undo) {

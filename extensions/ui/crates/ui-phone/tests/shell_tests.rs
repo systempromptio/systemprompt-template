@@ -239,5 +239,5 @@ fn a_sessions_state_is_in_its_rows_words_as_well_as_its_mark() {
     let mut rt = run(scenes::drawer(), COMPACT, false);
     settle(&mut rt);
     let shown = words(&rt);
-    assert!(shown.contains("Waiting for you · builder"), "{shown}");
+    assert!(shown.contains("Builder · Waiting for you"), "{shown}");
 }

@@ -59,8 +59,10 @@ pub use slots::{live_frame, pdf_body, thumb_key, thumb_slot};
 pub use tabs::opened;
 pub use watch::{answered, focused, follow, hinted};
 
+pub(crate) use browser::copy_link;
 #[cfg(test)]
 pub(crate) use browser::page as browser_page;
+pub(crate) use run::choose_files;
 #[cfg(test)]
 pub(crate) use browser_intents::browser as browser_intent;
 pub(crate) use browser_rows::rows as browser_rows;

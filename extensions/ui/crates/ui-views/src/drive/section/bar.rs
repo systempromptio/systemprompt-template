@@ -10,7 +10,7 @@ use systemprompt_ui_components::theme::rune::{El, el, row};
 use systemprompt_ui_components::theme::rune_kit::glyphs;
 use systemprompt_ui_components::typography;
 use systemprompt_ui_sections::drive::model::{DriveScope, SortKey};
-use systemprompt_ui_sections::drive::{DriveIntent, DrivePort, DriveState};
+use systemprompt_ui_sections::drive::{DriveIntent, DrivePort, DriveState, Upload, UploadStage};
 
 use super::kit::{act, held, press, props};
 use super::words::DriveWords as W;
@@ -20,6 +20,7 @@ fn sort_label(state: &DriveState) -> String {
     let key = match state.order.key {
         SortKey::Name => W::SortName,
         SortKey::Modified => W::SortModified,
+        SortKey::Kind => W::SortKind,
     };
     W::SortBy.say(state.locale, &[("key", key.text(state.locale))])
 }
@@ -108,8 +109,42 @@ pub(super) fn toolbar<P: DrivePort + 'static>(t: &Tokens, state: &DriveState, cx
     ))
 }
 
-// Why: what is in flight, what can still be undone and what did not go
-// through, each said once above the rows.
+fn upload_line<P: DrivePort + 'static>(
+    t: &Tokens,
+    state: &DriveState,
+    (at, upload): (usize, &Upload),
+    cx: Cx<P>,
+) -> Option<El> {
+    let l = state.locale;
+    let (size, send) = cx;
+    let name = [("name", upload.name.as_str())];
+    let key = if at == 0 {
+        "drive-uploading".to_owned()
+    } else {
+        format!("drive-uploading-{at}")
+    };
+    let (words, action, intent) = match upload.stage {
+        UploadStage::Sending => (
+            W::Uploading,
+            W::Cancel,
+            DriveIntent::CancelUpload(upload.ticket),
+        ),
+        UploadStage::Failed(_) => (
+            W::UploadFailed,
+            W::Retry,
+            DriveIntent::RetryUpload(upload.ticket),
+        ),
+        UploadStage::Done | UploadStage::Cancelled => return None,
+    };
+    Some(
+        InlineNotice::new(key, words.say(l, &name))
+            .size_class(size)
+            .action(action.text(l), press(send, intent))
+            .build(t),
+    )
+}
+
+
 pub(super) fn banners<P: DrivePort + 'static>(
     t: &Tokens,
     state: &DriveState,
@@ -117,14 +152,12 @@ pub(super) fn banners<P: DrivePort + 'static>(
 ) -> Vec<El> {
     let l = state.locale;
     let (size, send) = cx;
-    let mut out = Vec::new();
-    if let Some(name) = &state.uploading {
-        out.push(
-            InlineNotice::new("drive-uploading", W::Uploading.say(l, &[("name", name)]))
-                .size_class(size)
-                .build(t),
-        );
-    }
+    let mut out: Vec<El> = state
+        .uploads
+        .iter()
+        .enumerate()
+        .filter_map(|(at, upload)| upload_line(t, state, (at, upload), cx))
+        .collect();
     if let Some(trashed) = &state.trashed {
         out.push(
             InlineNotice::new(

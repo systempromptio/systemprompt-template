@@ -185,16 +185,27 @@ fn an_upload_names_the_folder_shown_and_says_when_it_fails() {
     fake.press(DriveIntent::AskCreate);
     let asked = fake.press(DriveIntent::Upload);
     assert_eq!(asked, [DriveRequest::Upload { parent: None }]);
-    fake.hear(DriveAnswer::Uploading("scan.pdf".to_owned()));
-    assert_eq!(fake.state.uploading.as_deref(), Some("scan.pdf"));
+    let ticket = fake.state.ticket();
+    fake.hear(DriveAnswer::Uploading {
+        ticket,
+        name: "scan.pdf".to_owned(),
+        total: 10,
+    });
+    assert!(fake.state.is_uploading());
     fake.hear(DriveAnswer::Refused {
-        asked: Asked::Upload,
+        asked: Asked::Upload(Some(ticket)),
         problem: DriveProblem::FileUnread,
     });
-    assert!(fake.state.uploading.is_none());
+    assert!(!fake.state.is_uploading());
     assert_eq!(
         fake.state.notice.map(|n| n.title),
         Some(NoticeTitle::NotUploaded)
     );
-    assert!(fake.hear(DriveAnswer::Uploaded(None)).is_empty());
+    assert!(
+        fake.hear(DriveAnswer::Uploaded {
+            ticket,
+            entry: None
+        })
+        .is_empty()
+    );
 }

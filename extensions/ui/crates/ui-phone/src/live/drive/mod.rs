@@ -14,7 +14,7 @@ use std::sync::Arc;
 
 use systemprompt_identifiers::{DocumentFolderId, DocumentId};
 use systemprompt_mobile::{DocumentList, DocumentView, Documents, MobileError};
-use systemprompt_ui_sections::drive::{Asked, DriveAnswer, DriveRequest};
+use systemprompt_ui_sections::drive::{Asked, DriveAnswer, DriveRequest, Ticket};
 use systemprompt_ui_sections::row::RowRef;
 
 use super::act::{id, surface};
@@ -32,6 +32,7 @@ pub enum DriveCall {
         revision: Option<RowRef>,
     },
     Upload {
+        ticket: Ticket,
         name: String,
         mime: String,
         bytes: Vec<u8>,
@@ -77,7 +78,10 @@ const fn asked(request: &DriveRequest) -> Asked {
         | DriveRequest::Copy { ticket, .. }
         | DriveRequest::Trash { ticket, .. }
         | DriveRequest::Restore { ticket, .. } => Asked::Edit(*ticket),
-        DriveRequest::Upload { .. } => Asked::Upload,
+        DriveRequest::Upload { .. } | DriveRequest::UploadFiles { .. } => Asked::Upload(None),
+        DriveRequest::RetryUpload(ticket) => Asked::Upload(Some(*ticket)),
+        DriveRequest::CancelUpload(ticket) => Asked::UploadCancel(*ticket),
+        DriveRequest::Download(_) => Asked::Download,
         DriveRequest::Open(_) => Asked::Open,
         DriveRequest::Body { .. } => Asked::Body,
         DriveRequest::Comment { .. } | DriveRequest::SettleComment { .. } => Asked::Comment,
@@ -90,8 +94,9 @@ const fn asked(request: &DriveRequest) -> Asked {
         | DriveRequest::Revoke { .. }
         | DriveRequest::RevokeInvite { .. }
         | DriveRequest::CreateLink(_)
-        | DriveRequest::RevokeLink { .. } => Asked::Share,
-        DriveRequest::CopyText(_) => Asked::CopyText,
+        | DriveRequest::RevokeLink { .. }
+        | DriveRequest::Transfer { .. } => Asked::Share,
+        DriveRequest::CopyText(_) | DriveRequest::CopyLink(_) => Asked::CopyText,
     }
 }
 
@@ -118,10 +123,17 @@ async fn ask(inner: &Arc<Inner>, request: DriveRequest) -> Heard {
         | DriveRequest::Revoke { .. }
         | DriveRequest::RevokeInvite { .. }
         | DriveRequest::CreateLink(_)
-        | DriveRequest::RevokeLink { .. }) => share::ask(inner, request).await,
+        | DriveRequest::RevokeLink { .. }
+        | DriveRequest::Transfer { .. }) => share::ask(inner, request).await,
         // Why: a file is picked and the clipboard written on the device;
         // neither reaches the client.
-        DriveRequest::Upload { .. } | DriveRequest::CopyText(_) => Ok(Vec::new()),
+        DriveRequest::Upload { .. }
+        | DriveRequest::UploadFiles { .. }
+        | DriveRequest::CancelUpload(_)
+        | DriveRequest::RetryUpload(_)
+        | DriveRequest::CopyLink(_)
+        | DriveRequest::Download(_)
+        | DriveRequest::CopyText(_) => Ok(Vec::new()),
         request => doc::ask(inner, request).await,
     }
 }
@@ -150,13 +162,14 @@ pub(super) async fn run(inner: &Arc<Inner>, call: DriveCall) -> Result<(), Mobil
             (Asked::Body, doc::converted(inner, id, revision).await)
         },
         DriveCall::Upload {
+            ticket,
             name,
             mime,
             bytes,
             parent,
         } => (
-            Asked::Upload,
-            list::upload(inner, (name, mime, bytes), parent.as_ref()).await,
+            Asked::Upload(Some(ticket)),
+            list::upload(inner, ticket, (name, mime, bytes), parent.as_ref()).await,
         ),
     };
     send(inner, asked, heard);

@@ -11,6 +11,7 @@ pub(super) const fn text(key: DriveSay) -> &'static str {
         DriveSay::NotShared => "El uso compartido no cambió",
         DriveSay::NotCommented => "El comentario no se publicó",
         DriveSay::NotRestored => "La revisión no se restauró",
+        DriveSay::NotDownloaded => "El archivo no se descargó",
         DriveSay::Unreachable => {
             "Ninguna instancia tiene sesión para llegar a Drive. Inicia sesión de nuevo y reintenta."
         },
@@ -32,5 +33,6 @@ pub(super) const fn text(key: DriveSay) -> &'static str {
         DriveSay::CanSharing => "Compartir",
         DriveSay::CanRevisions => "El historial de revisiones",
         DriveSay::CanComments => "Los comentarios",
+        DriveSay::CanDownload => "Descargar un archivo",
     }
 }

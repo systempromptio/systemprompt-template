@@ -3,7 +3,7 @@
 
 use std::sync::Arc;
 
-use systemprompt_identifiers::{DocumentInviteId, PublicLinkId};
+use systemprompt_identifiers::{DocumentInviteId, PublicLinkId, UserId};
 use systemprompt_ui_sections::drive::{DriveAnswer, DriveRequest};
 use systemprompt_ui_sections::row::RowRef;
 
@@ -68,6 +68,10 @@ pub(super) async fn ask(inner: &Arc<Inner>, request: DriveRequest) -> Heard {
         DriveRequest::RevokeLink { id: at, link } => {
             let link = id(PublicLinkId::try_new(link.as_str()))?;
             drive.revoke_public_link(document(&at)?, link).await?;
+        },
+        DriveRequest::Transfer { id: at, to } => {
+            let to = id(UserId::try_new(to.as_str()))?;
+            drop(drive.transfer(document(&at)?, to).await?);
         },
         _ => return Ok(Vec::new()),
     }

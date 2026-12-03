@@ -205,9 +205,9 @@ async fn a_folder_is_made_and_an_uploaded_file_is_opened_read_and_commented_on()
             bytes: b"# Notes\n\nHello from the phone.\n".to_vec(),
         }));
     });
-    assert_eq!(rt.state.drive.uploading.as_deref(), Some("notes.md"));
+    assert!(rt.state.drive.is_uploading());
     until(&mut rt, "the upload answered", |s| {
-        s.drive.uploading.is_none()
+        !s.drive.is_uploading()
     })
     .await;
     assert!(

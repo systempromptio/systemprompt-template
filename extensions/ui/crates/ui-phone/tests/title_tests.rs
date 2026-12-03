@@ -85,6 +85,6 @@ fn a_conversation_is_a_pushed_page_titled_by_its_agent() {
         s.conversation_intent(ConversationIntent::StartWith("writer".to_owned()));
     });
     settle(&mut rt);
-    assert_eq!(find(&rt, PAGE_TITLE_KEY).text.as_deref(), Some("writer"));
+    assert_eq!(find(&rt, PAGE_TITLE_KEY).text.as_deref(), Some("Writer"));
     assert!(has(&rt, BACK_KEY) && !has(&rt, TOGGLE_KEY));
 }

@@ -64,7 +64,10 @@ fn the_first_read_lands_whole_and_later_lines_enter() {
         vec![mine("Fix the build"), reply("Fixed.", true)],
     ))));
     let shown = fake.state.open.as_ref().expect("open");
-    assert_eq!((shown.settled, shown.heading()), (2, "Fix the build"));
+    assert_eq!(
+        (shown.settled, shown.heading().as_str()),
+        (2, "Fix the build")
+    );
     fake.hear(A::Transcript(Box::new(transcript(
         "a",
         vec![mine("Fix the build"), reply("Fixed.", true), mine("Thanks")],

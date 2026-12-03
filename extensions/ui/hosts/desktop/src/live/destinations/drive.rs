@@ -159,6 +159,8 @@ pub struct DriveState {
     pub actions: crate::live::drive::actions::DriveActions,
     // Why: the browser's, workspace's, share panel's and tabs' own state.
     pub ui: crate::live::drive::ui::DriveUi,
+    pub section: systemprompt_ui_sections::drive::DriveState,
+    pub session: crate::live::drive::port::DriveSession,
 }
 
 impl DriveState {

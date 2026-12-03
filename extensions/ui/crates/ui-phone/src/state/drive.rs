@@ -71,8 +71,23 @@ impl DrivePort for PhoneState {
                 if self.platform.pick_file() {
                     self.drive_picking = Some(Picking { parent });
                 } else {
-                    refuse(self, Asked::Upload, withheld(Capability::Upload));
+                    refuse(self, Asked::Upload(None), withheld(Capability::Upload));
                 }
+            },
+            DriveRequest::UploadFiles { .. } => {
+                refuse(self, Asked::Upload(None), withheld(Capability::Upload));
+            },
+            DriveRequest::RetryUpload(ticket) => {
+                refuse(self, Asked::Upload(Some(ticket)), withheld(Capability::Upload));
+            },
+            DriveRequest::CancelUpload(ticket) => {
+                refuse(self, Asked::UploadCancel(ticket), withheld(Capability::Upload));
+            },
+            DriveRequest::Download(_) => {
+                refuse(self, Asked::Download, withheld(Capability::Download));
+            },
+            DriveRequest::CopyLink(_) => {
+                refuse(self, Asked::CopyText, withheld(Capability::Clipboard));
             },
             DriveRequest::CopyText(text) => {
                 if !self.platform.copy_text(&text) {
@@ -109,13 +124,22 @@ impl PhoneState {
             return;
         };
         let Some(file) = file else {
-            answer(self, DriveAnswer::Uploaded(None));
             return;
         };
-        answer(self, DriveAnswer::Uploading(file.name.clone()));
+        let ticket = self.drive.ticket();
+        let total = u64::try_from(file.bytes.len()).unwrap_or(u64::MAX);
+        answer(
+            self,
+            DriveAnswer::Uploading {
+                ticket,
+                name: file.name.clone(),
+                total,
+            },
+        );
         call(
             self,
             DriveCall::Upload {
+                ticket,
                 name: file.name,
                 mime: file.mime,
                 bytes: file.bytes,

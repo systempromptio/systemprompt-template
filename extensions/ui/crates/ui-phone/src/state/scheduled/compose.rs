@@ -4,6 +4,7 @@
 //! schedule of the phone's runs there.
 
 use systemprompt_models::sessions::ScheduleDetail;
+use systemprompt_ui_sections::conversation::naming::agent_display;
 use systemprompt_ui_sections::scheduled::form::{
     FormAgent, FormChoices, FormLocation, FormMode, RoutineForm,
 };
@@ -19,7 +20,7 @@ pub(super) fn agents(s: &PhoneState) -> Vec<FormAgent> {
         .into_iter()
         .map(|agent| FormAgent {
             id: agent.clone(),
-            name: agent,
+            name: agent_display(&agent),
         })
         .collect()
 }

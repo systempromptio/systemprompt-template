@@ -12,6 +12,7 @@ use systemprompt_ui_components::theme::rune::{El, LiveRegion, ScrollPos, Tx, col
 use systemprompt_ui_components::typography::{body, meta};
 use systemprompt_ui_components::{focus, motion};
 use systemprompt_ui_sections::conversation::model::Line;
+use systemprompt_ui_sections::conversation::naming::agent_display;
 use systemprompt_ui_sections::conversation::transcript::{Transcript, TranscriptLoad};
 use systemprompt_ui_sections::conversation::{
     Capability, ConversationIntent as I, ConversationPort, ConversationState, Follow,
@@ -177,7 +178,7 @@ fn rows<P: ConversationPort + 'static>(
                 .map(|call| held::held(t, state.locale, size, call, decide)),
         );
     if open.lines.is_empty() && open.held.is_empty() && open.load != TranscriptLoad::Loading {
-        column = column.child(empty(t, size, &open.agent));
+        column = column.child(empty(t, size, &agent_display(&open.agent)));
     }
     column.children(callouts(t, state, open, size, host))
 }

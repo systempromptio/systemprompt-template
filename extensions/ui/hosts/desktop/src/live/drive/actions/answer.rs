@@ -56,6 +56,9 @@ pub enum DriveAnswer {
     FolderCreated {
         result: Result<DriveFolder, DriveProblem>,
     },
+    DocumentCreated {
+        result: Result<Box<DriveCreated>, DriveProblem>,
+    },
     OwnersNamed {
         result: Result<Vec<DrivePerson>, DriveProblem>,
     },

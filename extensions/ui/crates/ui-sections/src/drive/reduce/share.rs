@@ -1,6 +1,7 @@
 //! Sharing a document: its access read, people found by name, a person
 //! granted a level, an address invited, a public link made and copied, and
-//! each of them revoked.
+//! each of them revoked; the document handed to a new owner, and its own
+//! address copied.
 
 use systemprompt_ui_components::theme::rune::TextEdit;
 
@@ -133,6 +134,13 @@ pub(super) fn dispatch<P: DrivePort>(port: &mut P, intent: DriveIntent) {
                 link,
             })
         }),
+        DriveIntent::Transfer(person) => change(port, |share, _| {
+            Some(DriveRequest::Transfer {
+                id: share.document.clone(),
+                to: person,
+            })
+        }),
+        DriveIntent::CopyLink(id) => port.request(DriveRequest::CopyLink(id)),
         _ => {
             let made = share(port.drive()).and_then(|share| share.made.clone());
             if let Some(address) = made {

@@ -11,6 +11,7 @@ pub(super) const fn text(key: DriveSay) -> &'static str {
         DriveSay::NotShared => "Le partage n'a pas été modifié",
         DriveSay::NotCommented => "Le commentaire n'a pas été publié",
         DriveSay::NotRestored => "La révision n'a pas été restaurée",
+        DriveSay::NotDownloaded => "Le fichier n'a pas été téléchargé",
         DriveSay::Unreachable => {
             "Aucune instance n'est connectée pour atteindre le Drive. Reconnectez-vous, puis réessayez."
         },
@@ -32,5 +33,6 @@ pub(super) const fn text(key: DriveSay) -> &'static str {
         DriveSay::CanSharing => "Le partage",
         DriveSay::CanRevisions => "L'historique des révisions",
         DriveSay::CanComments => "Les commentaires",
+        DriveSay::CanDownload => "Le téléchargement d'un fichier",
     }
 }

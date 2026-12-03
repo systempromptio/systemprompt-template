@@ -175,6 +175,15 @@ impl DriveActions {
             DriveAnswer::Restored { result, .. } => {
                 self.only_fault(DriveVerb::Restore, result.map(drop));
             },
+            DriveAnswer::DocumentCreated { result } => match result {
+                Ok(created) => {
+                    let item = DocumentItem::from(&created.document);
+                    if item.folder_id == self.showing && !self.items.iter().any(|i| i.id == item.id) {
+                        self.items.insert(0, item);
+                    }
+                },
+                Err(problem) => self.fault(DriveVerb::CreateDocument, problem),
+            },
             DriveAnswer::Copied { result, .. } => match result {
                 Ok(created) => {
                     let item = DocumentItem::from(&created.document);

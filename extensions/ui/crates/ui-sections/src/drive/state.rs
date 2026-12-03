@@ -7,11 +7,11 @@ use systemprompt_ui_components::locale::Locale;
 use systemprompt_ui_components::theme::rune::TextEdit;
 
 use super::model::{
-    Comment, Crumb, DocKind, DriveScope, Entry, Opened, Order, RenderedPage, Revision, SortKey,
-    Target,
+    Comment, Crumb, DocKind, DriveScope, Entry, Opened, Order, RenderedPage, Revision, Target,
 };
 use super::problem::{DriveNotice, DriveProblem};
 use super::sharing::ShareState;
+use super::shown::{Filters, Layout, Upload};
 use crate::row::RowRef;
 
 /// One change on its way to the host, so its answer finds what it changed.
@@ -30,7 +30,7 @@ pub enum DrivePage {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum NameAsk {
     NewFolder,
-    NewDocument,
+    NewDocument(DocKind),
     Rename(Target),
 }
 
@@ -166,6 +166,9 @@ pub struct DriveState {
     // Why: the query the entries shown answer.
     pub query: String,
     pub order: Order,
+    pub layout: Layout,
+    pub filters: Filters,
+    pub filters_open: bool,
     // Why: `Some` while rows are being picked, empty before the first pick.
     pub selected: Option<Vec<RowRef>>,
     pub sheet: DriveSheet,
@@ -177,7 +180,7 @@ pub struct DriveState {
     pub page: DrivePage,
     pub reader: Option<Reader>,
     pub optimism: Vec<Optimism>,
-    pub uploading: Option<String>,
+    pub uploads: Vec<Upload>,
     pub trashed: Option<Trashed>,
     pub notice: Option<DriveNotice>,
     pub tickets: u64,
@@ -214,44 +217,11 @@ impl DriveState {
         !self.query.is_empty()
     }
 
-    fn pending(&self, id: &RowRef) -> Option<&Pending> {
+    pub(super) fn pending(&self, id: &RowRef) -> Option<&Pending> {
         self.optimism
             .iter()
             .rev()
             .find(|change| &change.id == id)
             .map(|change| &change.pending)
-    }
-
-    // Why: the rows as the page draws them: every change on its way already
-    // shown, folders first, then in the order chosen.
-    #[must_use]
-    pub fn shown(&self) -> Vec<Entry> {
-        let mut rows: Vec<Entry> = self
-            .entries
-            .iter()
-            .flatten()
-            .filter_map(|entry| match self.pending(&entry.id) {
-                Some(Pending::Removed) => None,
-                Some(Pending::Renamed(name)) => Some(Entry {
-                    name: name.clone(),
-                    ..entry.clone()
-                }),
-                None => Some(entry.clone()),
-            })
-            .collect();
-        let order = self.order;
-        rows.sort_by(|a, b| {
-            let by_key = match order.key {
-                SortKey::Name => a.name.to_lowercase().cmp(&b.name.to_lowercase()),
-                SortKey::Modified => a.modified.cmp(&b.modified),
-            };
-            let by_key = if order.descending {
-                by_key.reverse()
-            } else {
-                by_key
-            };
-            b.is_folder().cmp(&a.is_folder()).then(by_key)
-        });
-        rows
     }
 }

@@ -55,6 +55,7 @@ mod drive_join;
 mod drive_join_share;
 mod drive_menus;
 mod drive_parts;
+mod drive_port;
 mod drive_tab_drag;
 mod drive_tree;
 mod edits;

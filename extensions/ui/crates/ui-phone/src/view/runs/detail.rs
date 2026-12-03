@@ -10,6 +10,7 @@ use systemprompt_ui_components::grouped::{self, GroupedCard, GroupedRow, glyphs}
 use systemprompt_ui_components::notice::{Callout, CalloutTone};
 use systemprompt_ui_components::text_field::TextFieldProps;
 use systemprompt_ui_components::theme::rune::{El, LiveRegion, col, text};
+use systemprompt_ui_sections::conversation::naming::agent_display;
 
 use super::super::Ctx;
 use super::super::states::{Empty, carded, empty_line, scroll_page};
@@ -126,18 +127,19 @@ fn cancel(c: &Ctx<'_>, cancelling: bool) -> El {
 fn header(c: &Ctx<'_>, s: &PhoneState) -> Option<El> {
     let header = s.run.header.as_ref()?;
     let t = c.t;
+    let by = agent_display(&header.agent);
     let words = format!(
         "{} by {}, {}. Started {}.",
         header.mode,
-        header.agent,
+        by,
         header.state,
         absolute(header.created_at)
     );
     Some(
         GroupedCard::new("run-header", grouped::inset(t, None))
             .rows([GroupedRow::new("run-facts", header.state.clone())
-                .subtitle(format!("{} by {}", header.mode, header.agent))
-                .leading(Avatar::new(header.agent.clone(), header.agent.clone()).build(t))
+                .subtitle(format!("{} by {}", header.mode, by))
+                .leading(Avatar::new(header.agent.clone(), by).build(t))
                 .meta(relative(c.now, header.created_at))
                 .label(words)
                 .build(t)])
