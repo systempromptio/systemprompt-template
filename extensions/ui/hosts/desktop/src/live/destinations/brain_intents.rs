@@ -10,7 +10,7 @@ use systemprompt_harness::client::screen::brain::{
     BrainFailure, Decision, FactDetail, FactFilter, Load,
 };
 use systemprompt_harness::members::brain::{
-    BrainError, BrainFeed, BrainService, BrainStatus, FactQuery,
+    BrainError, BrainFeed, BrainService, BrainStatus,
 };
 use systemprompt_models::brain::FactStatus;
 use systemprompt_ui_views::brain::BrainIntent;
@@ -268,7 +268,7 @@ pub async fn run(service: BrainService, effect: BrainEffect) -> Event {
             filter,
             after,
         } => {
-            let query = FactQuery::from((&filter, after));
+            let query = filter.page(after);
             let result = service.facts(&query).await.map_err(|e| failure(&e));
             BrainEvent::Facts { generation, result }
         },

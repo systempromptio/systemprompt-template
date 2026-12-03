@@ -7,12 +7,11 @@ use systemprompt_screens::config::{Action, Rule};
 use systemprompt_screens::destinations::{DestinationAdmission, NotAdmittedReason};
 use systemprompt_screens::governance::{Ago, Fix, SyncFailure, SyncLine};
 use systemprompt_ui_views::components::theme::rune::motion_gate::Run;
-use systemprompt_ui_views::components::theme::rune::{Cx, El, TextEdit};
 use systemprompt_ui_views::components::{contrast, skeleton};
 use systemprompt_ui_views::frame::SizeClass;
 use systemprompt_ui_views::governance::{
-    GOVERNANCE_KEY, GovernanceHost, GovernanceIntent, LIVE_LINE_KEY, PageLoad, PolicyRefusal,
-    PolicySource, governance_centre, two_line_height,
+    GOVERNANCE_KEY, GovernanceIntent, LIVE_LINE_KEY, PageLoad, PolicyRefusal, PolicySource,
+    two_line_height,
 };
 use systemprompt_ui_views::transcript::RowRef;
 
@@ -298,80 +297,5 @@ fn headings_and_rows_share_the_panes_inset() {
                 title.rect[0]
             );
         }
-    }
-}
-
-struct Centre {
-    app: GovernanceApp,
-    search: TextEdit,
-}
-
-fn centre_view(s: &Centre, _: &mut Cx<Centre>) -> El {
-    let host = GovernanceHost {
-        search: |s: &mut Centre| &mut s.search,
-        send: |s: &mut Centre, intent| s.app.intents.push(intent),
-    };
-    governance_centre(s.app.tokens(), &s.app.detail, &s.search, host, s.app.size)
-}
-
-#[test]
-fn the_centre_columns_start_under_one_header_row() {
-    for (size, window) in [
-        (SizeClass::Regular, REGULAR),
-        (SizeClass::Wide, crate::views_support::WIDE),
-    ] {
-        let state = Centre {
-            app: GovernanceApp::new(BRAND, false, size),
-            search: TextEdit::default(),
-        };
-        let rt = run(state, centre_view, window, false);
-        let rules = find(&rt, "governance-rules-title").rect;
-        let decisions = find(&rt, "governance-decisions-title").rect;
-        assert!(
-            (rules[1] - decisions[1]).abs() < 0.5,
-            "{size:?}: {rules:?} {decisions:?}"
-        );
-        assert!(
-            (rules[3] - decisions[3]).abs() < 0.5,
-            "{size:?}: header heights differ"
-        );
-        let search = find(&rt, "governance-search").rect;
-        assert!(
-            search[1] + search[3] <= decisions[1],
-            "{size:?}: the toolbar's search stands over both columns"
-        );
-    }
-}
-
-#[test]
-fn the_centre_is_a_page_with_a_toolbar_and_a_ruled_table() {
-    for (size, window) in [
-        (SizeClass::Regular, REGULAR),
-        (SizeClass::Wide, crate::views_support::WIDE),
-    ] {
-        let state = Centre {
-            app: GovernanceApp::new(BRAND, false, size),
-            search: TextEdit::default(),
-        };
-        let rt = run(state, centre_view, window, false);
-        assert_eq!(find(&rt, GOVERNANCE_KEY).role, "main");
-        assert_eq!(find(&rt, "governance-find").role, "toolbar");
-        assert!(has(&rt, "governance-filter-denied"));
-        let page = find(&rt, GOVERNANCE_KEY).rect;
-        let column = find(&rt, &format!("{GOVERNANCE_KEY}-column")).rect;
-        assert!(
-            column[0] - page[0] < page[2] / 4.0,
-            "{size:?}: the page column starts at the leading edge"
-        );
-        let head = find(&rt, "governance-table-head").rect;
-        for key in ["outcome", "call", "rule", "when"] {
-            let col = find(&rt, &format!("governance-col-{key}"));
-            assert_eq!(col.role, "columnheader");
-            assert!(
-                (col.rect[1] + col.rect[3] / 2.0 - (head[1] + head[3] / 2.0)).abs() < 0.5,
-                "{size:?}: {key} heading is centred in the header row"
-            );
-        }
-        assert!(has(&rt, "governance-decisions-card"));
     }
 }

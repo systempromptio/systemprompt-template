@@ -32,6 +32,10 @@ impl DraftErrors {
 
 const ACTIONS: [Action; 3] = [Action::Allow, Action::Ask, Action::Deny];
 
+// Why: a permission and a pattern are short; their fields stop at a
+// reading width instead of running the card's whole width.
+const FIELD_MEASURE: f32 = 480.0;
+
 #[must_use]
 pub fn validate(draft: &RuleDraft, rules: &[RuleRow]) -> DraftErrors {
     validate_in(draft, rules, Locale::En)
@@ -74,11 +78,13 @@ pub(super) fn editor<S: 'static>(
     let permission = TextFieldProps::new("rule-permission", Words::Permission.text(l))
         .hint(Words::PermissionHint.text(l))
         .error(errors.permission)
-        .view(t, &model.draft.permission, host.permission);
+        .view(t, &model.draft.permission, host.permission)
+        .max_w(FIELD_MEASURE);
     let pattern = TextFieldProps::new("rule-pattern", Words::Pattern.text(l))
         .hint(Words::PatternHint.text(l))
         .error(errors.pattern)
-        .view(t, &model.draft.pattern, host.pattern);
+        .view(t, &model.draft.pattern, host.pattern)
+        .max_w(FIELD_MEASURE);
     let action = choices(
         t,
         Choices {

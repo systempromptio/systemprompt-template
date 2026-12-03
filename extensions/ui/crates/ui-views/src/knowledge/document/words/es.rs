@@ -26,6 +26,7 @@ pub(super) const fn text(key: DocumentWords) -> &'static str {
         DocumentWords::Refused => "No puedes abrir este documento",
         DocumentWords::Failed => "El documento no se cargó",
         DocumentWords::Retry => "Reintentar",
+        DocumentWords::NoDocumentTitle => "Ningún documento abierto",
         DocumentWords::NoDocument => "Elige un documento en el árbol.",
         DocumentWords::Title => "Título",
         DocumentWords::Editor => "Editar el Markdown",

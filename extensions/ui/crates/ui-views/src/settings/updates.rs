@@ -110,7 +110,7 @@ fn actions<S: 'static>(
 ) -> El {
     let support = access.support.map(|open| {
         ButtonProps::new("update-support", UpdateFlowWords::AboutSupport.text(l))
-            .kind(ButtonKind::Ghost)
+            .kind(ButtonKind::Secondary)
             .view(t, move |st: &mut S| open(st))
             .min_h(touch_height(t, size))
     });
@@ -171,9 +171,14 @@ pub(super) fn updates<S: 'static>(
         ));
     }
     rows.extend([auto, notes]);
+    // Why: the host's own rows (keep running when closed) are settings
+    // like the switches above, so they sit in a card of their own rather
+    // than loose on the page.
+    let more = (!access.more.is_empty())
+        .then(|| card(t, "updates-background", None, access.more.clone()));
     section
         .child(card(t, "updates", None, rows))
         .child(actions(t, size, access, extras.locale))
         .children(why)
-        .children(access.more.iter().cloned())
+        .children(more)
 }

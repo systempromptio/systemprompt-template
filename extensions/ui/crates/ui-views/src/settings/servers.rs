@@ -50,12 +50,12 @@ fn server_row(
                 .build(t),
         )
         .child(
-            typography::body_strong(t, size, r.name.clone())
+            typography::body(t, size, r.name.clone())
                 .key(format!("{key}-name"))
                 .grow(1.0)
                 .shrink()
                 .min_w(s.none)
-                .truncate(),
+                .wrap(),
         )
         .child(
             typography::meta(t, size, strings::source_word(l, r.source))
@@ -66,8 +66,9 @@ fn server_row(
         ServerState::Failed { cause } => Some(
             typography::meta(t, size, cause.clone())
                 .key(format!("{key}-cause"))
+                .color(t.kit.c.danger.fg)
                 .w_full()
-                .truncate()
+                .wrap()
                 .a11y_hidden(),
         ),
         _ => None,

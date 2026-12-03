@@ -146,6 +146,7 @@ fn the_inbox_asks_for_notifications_and_shows_where_they_stand() {
     rt.update(|s, _| s.push_permission(PushPermission::NotAsked));
     rt.frame(1.0 / 60.0);
     assert!(has(&rt, "push-ask"));
+    assert_touch(&rt);
     tap(&mut rt, "action");
     assert!(
         platform

@@ -7,10 +7,11 @@
 use systemprompt_ui_components::locale::{Catalogue, Locale};
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::Tokens;
-use systemprompt_ui_components::theme::rune::{El, col, el, row};
+use systemprompt_ui_components::theme::rune::{El, col, row};
 use systemprompt_ui_components::typography;
 
-use super::layout::row_height;
+use super::choice::dot;
+use super::layout::{divided, row_height};
 use super::save::{in_flight, refusal};
 use super::strings::{self, Words};
 use super::{AgentRow, CatalogSource, SettingsHost, SettingsIntent, SettingsModel};
@@ -38,7 +39,7 @@ fn words(
                 .gap(s.sm)
                 .center_y()
                 .child(
-                    typography::body_strong(t, size, name.to_owned())
+                    typography::body(t, size, name.to_owned())
                         .grow(1.0)
                         .shrink()
                         .min_w(s.none)
@@ -76,24 +77,7 @@ fn choice<S: 'static>(
     let send = host.send;
     let id = a.id.clone();
     let key = format!("agent-{}", a.id.as_str());
-    let dot = el()
-        .key(format!("{key}-dot"))
-        .size(s.sm, s.sm)
-        .radius(t.layout.radius_full)
-        .border(
-            t.icons.stroke,
-            if selected {
-                k.c.bg_accent
-            } else {
-                k.c.border_strong
-            },
-        )
-        .fill(if selected {
-            k.c.bg_accent
-        } else {
-            k.c.layer_01
-        })
-        .a11y_hidden();
+    let dot = dot(t, format!("{key}-dot"), selected);
     let mut item = row()
         .key(key.clone())
         .role("radio")
@@ -103,6 +87,7 @@ fn choice<S: 'static>(
         .w_full()
         .min_h(row_height(t, size))
         .px(s.sm)
+        .py(s.xs)
         .gap(s.sm)
         .center_y()
         .radius(t.layout.control_radius)
@@ -140,6 +125,7 @@ fn plain(
         .w_full()
         .min_h(row_height(t, size))
         .px(s.sm)
+        .py(s.xs)
         .center_y()
         .child(words((t, l), key, (name, source), what, size))
 }
@@ -165,11 +151,17 @@ fn leading<S: 'static>(
             .role("radiogroup")
             .label(Words::DefaultAgent.text(l))
             .w_full()
-            .gap(t.layout.space.xxs)
-            .children(primary.into_iter().map(|a| {
-                let selected = c.default_agent.as_ref() == Some(&a.id);
-                choice((t, l), a, selected, size, host)
-            }))
+            .children(divided(
+                t,
+                "agents",
+                primary
+                    .into_iter()
+                    .map(|a| {
+                        let selected = c.default_agent.as_ref() == Some(&a.id);
+                        choice((t, l), a, selected, size, host)
+                    })
+                    .collect(),
+            ))
             .children(in_flight(t, (model, l), AGENT_KEY, &state, size))
             .children(refusal((t, l), AGENT_KEY, &state, size))
     };
@@ -200,8 +192,7 @@ fn subagents(t: &Tokens, (model, l): (&SettingsModel<'_>, Locale), size: SizeCla
         .role("list")
         .label(Words::Subagents.text(l))
         .w_full()
-        .gap(t.layout.space.xxs)
-        .children(rows);
+        .children(divided(t, "subagents", rows));
     Some(group(t, "subagents", Words::Subagents.text(l), list, size))
 }
 
@@ -215,16 +206,22 @@ fn skills(t: &Tokens, (model, l): (&SettingsModel<'_>, Locale), size: SizeClass)
             .role("list")
             .label(Words::Skills.text(l))
             .w_full()
-            .gap(t.layout.space.xxs)
-            .children(skills.iter().map(|k| {
-                plain(
-                    (t, l),
-                    &format!("skill-{}", k.id.as_str()),
-                    (&k.name, k.source),
-                    &k.description,
-                    size,
-                )
-            }))
+            .children(divided(
+                t,
+                "skills",
+                skills
+                    .iter()
+                    .map(|k| {
+                        plain(
+                            (t, l),
+                            &format!("skill-{}", k.id.as_str()),
+                            (&k.name, k.source),
+                            &k.description,
+                            size,
+                        )
+                    })
+                    .collect(),
+            ))
     };
     group(t, "skills", Words::Skills.text(l), list, size)
 }

@@ -102,3 +102,20 @@ fn empty_sections_and_the_delete_confirm() {
     assert!(has(&rt, &format!("{DELETE_DIALOG_KEY}-dialog")));
     assert!(!scheduled_detail_bindings(Locale::Es).is_empty());
 }
+
+// Why: the way back sits at the page's leading edge above the title, the
+// facts on one card, and an empty section says what will fill it.
+#[test]
+fn the_back_link_leads_and_empty_sections_say_what_fills_them() {
+    let mut a = app(ScheduledLoad::Ready, SizeClass::Wide);
+    a.detail.runs.clear();
+    a.detail.history.clear();
+    let rt = run(a, view, REGULAR, false);
+    let back = find(&rt, "scheduled-back").rect;
+    let name = find(&rt, "scheduled-detail-name").rect;
+    assert!((back[0] - name[0]).abs() < 24.0, "back at {} by the title at {}", back[0], name[0]);
+    assert!(has(&rt, "group-scheduled-facts"));
+    assert!(has(&rt, &format!("{ENABLED_SWITCH_KEY}-row")));
+    assert!(has(&rt, "scheduled-runs-empty-line"));
+    assert!(has(&rt, "scheduled-history-empty-line"));
+}

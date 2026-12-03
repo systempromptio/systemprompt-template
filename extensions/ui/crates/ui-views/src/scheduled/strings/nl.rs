@@ -124,12 +124,18 @@ pub(super) const fn text(key: ScheduledWords) -> &'static str {
         ScheduledWords::NoCredentials => "Geen",
         ScheduledWords::RecentRuns => "Recente runs",
         ScheduledWords::NoRuns => "Nog geen runs.",
+        ScheduledWords::RunsEmptyLine => {
+            "Druk op Nu uitvoeren om het te proberen; elke run verschijnt hier."
+        },
         ScheduledWords::AllRuns => "Alle runs tonen",
         ScheduledWords::Enabled => "Ingeschakeld",
         ScheduledWords::EnabledHint => "Draait vanzelf als het tijd is.",
         ScheduledWords::Edit => "Bewerken",
         ScheduledWords::History => "Wijzigingsgeschiedenis",
         ScheduledWords::NoHistory => "Nog geen wijzigingen.",
+        ScheduledWords::HistoryEmptyLine => {
+            "Bewerkingen, pauzes en wijzigingen van het schema verschijnen hier."
+        },
         ScheduledWords::ChangeCreated => "{{who}} heeft de taak gemaakt",
         ScheduledWords::ChangeEdited => "{{who}} heeft de taak bewerkt",
         ScheduledWords::ChangeSchedule => "{{who}} heeft de planning gewijzigd",

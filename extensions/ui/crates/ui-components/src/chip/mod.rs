@@ -6,8 +6,11 @@
 //! chip has the same shape, the same insets and the same type, so a status and
 //! a filter read as one family.
 //!
-//! Selected, a chip fills with its tone's subtle colour; the accent fill is
-//! the one primary action's alone, so no chip ever takes it. The label never
+//! A filter chip unchosen is a quiet outline: no fill, the divider hairline
+//! and the base ink. Chosen, it takes the shared selection tint, an accent
+//! hairline and the accent ink at the medium weight, so the chosen one is
+//! always the louder of the two in either scheme. The accent fill is the
+//! one primary action's alone, so no chip ever takes it. The label never
 //! touches the border: the horizontal inset is at least half the pill's
 //! height, the run of its rounded end. Pressable on a phone, the chip's hit
 //! area is the theme's minimum target however small the pill draws.
@@ -185,19 +188,25 @@ impl Chip {
         // Why: a status chip always wears its tone; a filter chip is quiet
         // until it is chosen, then takes the tone's subtle fill.
         let filled = !pressable || self.selected;
-        // Why: a fill and no outline (native bar N5); an unchosen filter chip
-        // takes the secondary button's fill, the subtle control fill over the
-        // material, so it still reads off its row without a white box.
-        // Why: a chosen filter stands off an unchosen one by the shared
-        // selection tint, never the accent fill.
-        let (fill, ink) = if pressable && self.selected {
-            (Some(t.colors.interaction_selected), tone.fg)
+        // Why: an unchosen filter is a quiet outline, never a filled grey
+        // block that outweighs the chosen one; a chosen filter stands off it
+        // by the shared selection tint, an accent hairline and the accent
+        // ink, never the accent fill. A quiet tab keeps no edge either way.
+        let chosen = pressable && self.selected;
+        let (fill, edge, ink) = if chosen && self.quiet {
+            (Some(t.colors.interaction_selected), None, tone.fg)
+        } else if chosen {
+            (
+                Some(t.colors.interaction_selected),
+                Some(k.c.border_active),
+                k.c.text_accent,
+            )
         } else if filled {
-            (Some(tone.bg), tone.fg)
+            (Some(tone.bg), None, tone.fg)
         } else if self.quiet {
-            (None, k.c.text_muted)
+            (None, None, k.c.text_muted)
         } else {
-            (Some(crate::button::control_fill(t)), k.c.text_base)
+            (None, Some(k.c.border_base), k.c.text_base)
         };
         let height = self.size.height(t);
         let font = match self.size {
@@ -205,6 +214,14 @@ impl Chip {
             ChipSize::Md => TextRole::Meta,
         }
         .style(t, self.class);
+        let font = if chosen && !self.quiet {
+            TextStyle {
+                weight: k.ty.ui_medium.weight,
+                ..font
+            }
+        } else {
+            font
+        };
         let name = match self.count {
             Some(n) => format!("{}, {n}", self.label),
             None => self.label.clone(),
@@ -219,6 +236,9 @@ impl Chip {
             .a11y_hidden();
         if let Some(fill) = fill {
             pill = pill.fill(fill);
+        }
+        if let Some(edge) = edge {
+            pill = pill.border(t.layout.edge, edge);
         }
         // Why: a pressable chip is a control and keeps the control radius; a
         // static status mark is a label of state and stays a pill.

@@ -28,6 +28,10 @@ const fn source(row: &RuleRow) -> &'static str {
 // the row reads as pending without moving.
 const IN_FLIGHT: f32 = 0.6;
 
+// Why: the allow, ask and deny chips hold one width so every rule's scope
+// starts at the same edge.
+const CHIP_WIDTH: f32 = 64.0;
+
 fn rule_row<S: 'static>(
     t: &Tokens,
     (model, l): (&SettingsModel<'_>, Locale),
@@ -47,7 +51,11 @@ fn rule_row<S: 'static>(
         .py(s.xs)
         .gap(s.sm)
         .center_y()
-        .child(action_chip(t, format!("{key}-action"), r.rule.action, words, size).a11y_hidden())
+        .child(
+            row().min_w(CHIP_WIDTH).child(
+                action_chip(t, format!("{key}-action"), r.rule.action, words, size).a11y_hidden(),
+            ),
+        )
         .child(
             col()
                 .a11y_hidden()
@@ -76,7 +84,7 @@ fn rule_row<S: 'static>(
         let id = r.id.clone();
         line = line.child(
             ButtonProps::new(format!("{key}-remove"), Words::Remove.text(l))
-                .kind(ButtonKind::Ghost)
+                .kind(ButtonKind::Secondary)
                 .disabled(*state == SaveState::Saving)
                 .view(t, move |s: &mut S| {
                     send(s, SettingsIntent::RemoveRule(id.clone()));

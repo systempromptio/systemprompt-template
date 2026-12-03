@@ -1,7 +1,9 @@
 //! The Instances page on the page scaffold: its title and one line with
 //! Add instance as the page's one primary action, then the instances in the
 //! person's order on the kit's drag list inside a section card, each with
-//! its status and its actions. Loading is skeleton rows at a row's height;
+//! its status and its actions. Loading is skeleton rows in a row's own shape
+//! inside the same section card, and Add instance stays enabled while the
+//! list loads, since adding needs nothing the list holds;
 //! empty is the scaffold's empty state; offline and stale keep the rows
 //! under a line saying so; failed and a refusal by policy say why and what
 //! to do. A failed action is one line over the list. Removing asks first;
@@ -12,7 +14,8 @@ use systemprompt_ui_components::dialog::{ActionKind, Dialog, DialogAction};
 use systemprompt_ui_components::drag_list::{DragItem, DragList, DragState};
 use systemprompt_ui_components::locale::Catalogue;
 use systemprompt_ui_components::notice::InlineNotice;
-use systemprompt_ui_components::page::{Empty, Measure, Page, section_card};
+use systemprompt_ui_components::page::{Empty, Page, loading, section_card};
+use systemprompt_ui_components::skeleton::RowKind;
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::El;
@@ -22,8 +25,7 @@ use super::row::{AccountsLook, button, instance_row};
 use super::words::AccountsWords as W;
 use super::{AccountsIntent, InstancesEdits, InstancesHost, InstancesPage, send};
 use crate::governance::{
-    Failure, PageLoad, failed_in, muted_line, refused_in, skeleton_rows_in, stale_line_in,
-    touch_height, two_line_height,
+    Failure, PageLoad, failed_in, muted_line, refused_in, stale_line_in, touch_height,
 };
 
 pub const INSTANCES_KEY: &str = "instances";
@@ -45,10 +47,7 @@ fn add_action<S: InstancesHost>(look: AccountsLook<'_>, page: &InstancesPage) ->
     let (t, size, l) = (look.t, look.size, look.l);
     ButtonProps::new("instances-add-open", W::Add.text(l))
         .kind(ButtonKind::Primary)
-        .disabled(matches!(
-            page.load,
-            PageLoad::Loading | PageLoad::Refused(_)
-        ))
+        .disabled(matches!(page.load, PageLoad::Refused(_)))
         .view(t, |st: &mut S| send(st, AccountsIntent::OpenAdd))
         .min_h(touch_height(t, size))
 }
@@ -105,12 +104,16 @@ fn state<S: InstancesHost>(
 ) -> Vec<El> {
     let (t, size, l) = (look.t, look.size, look.l);
     match &page.load {
-        PageLoad::Loading => vec![skeleton_rows_in(
+        PageLoad::Loading => vec![section_card(
             t,
-            "instances-loading",
-            (SKELETON_ROWS, two_line_height(t, size)),
-            t.kit.c.layer_01,
-            l,
+            "instances",
+            (None, None),
+            vec![loading(
+                t,
+                "instances-loading",
+                (RowKind::Subtitled, SKELETON_ROWS),
+                l,
+            )],
         )],
         PageLoad::Failed { cause } => {
             let retry = button::<S>(
@@ -203,7 +206,6 @@ pub fn instances_page<S: InstancesHost>(
         .description(W::Description.text(l))
         .action(add_action::<S>(look, page))
         .focusable_title(true)
-        .measure(Measure::Form)
         .size_class(size)
         .locale(l)
         .children(failed)

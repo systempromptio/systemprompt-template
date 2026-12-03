@@ -1,0 +1,192 @@
+//! What the host heard back, taken into the section: a folder's entries, a
+//! change kept or refused with its reason, the open document's parts, and
+//! who reaches the document being shared.
+
+use super::super::model::Listing;
+use super::super::port::{Asked, DriveAnswer, DrivePort};
+use super::super::problem::{DriveNotice, DriveProblem, NoticeTitle};
+use super::super::state::{Body, DriveSheet, DriveState, Ticket};
+use super::{reader, reread, share};
+use crate::row::RowRef;
+
+fn notify(s: &mut DriveState, title: NoticeTitle, problem: DriveProblem) {
+    s.notice = Some(DriveNotice { title, problem });
+}
+
+// Why: a first page replaces the list and lets go of every change the host
+// kept (the read shows it now); a later page extends it.
+fn listed(s: &mut DriveState, listing: Listing, extends: bool) {
+    s.failed = None;
+    s.more = listing.more;
+    s.loading_more = false;
+    match (&mut s.entries, extends) {
+        (Some(held), true) => held.extend(listing.entries),
+        _ => {
+            s.entries = Some(listing.entries);
+            s.optimism.retain(|change| !change.settled);
+        },
+    }
+    if let Some(picked) = s.selected.take() {
+        let kept = picked.into_iter().filter(|id| s.entry(id).is_some());
+        s.selected = Some(kept.collect());
+    }
+}
+
+fn kept<P: DrivePort>(port: &mut P, ticket: Ticket) {
+    let s = port.drive();
+    for change in &mut s.optimism {
+        if change.ticket == ticket {
+            change.settled = true;
+        }
+    }
+    reread(port);
+}
+
+// Why: a change the host refused is put back, with its reason; what was to
+// be undone is forgotten with it.
+fn edit_refused<P: DrivePort>(port: &mut P, ticket: Ticket, problem: DriveProblem) {
+    let s = port.drive();
+    let back: Vec<RowRef> = s
+        .optimism
+        .iter()
+        .filter(|change| change.ticket == ticket)
+        .map(|change| change.id.clone())
+        .collect();
+    s.optimism.retain(|change| change.ticket != ticket);
+    if let Some(trashed) = &mut s.trashed {
+        trashed.ids.retain(|id| !back.contains(id));
+        if trashed.ids.is_empty() {
+            s.trashed = None;
+        }
+    }
+    notify(s, NoticeTitle::NotChanged, problem);
+}
+
+fn refused<P: DrivePort>(port: &mut P, asked: &Asked, problem: DriveProblem) {
+    let s = port.drive();
+    match asked {
+        Asked::Read => s.failed = Some(problem),
+        Asked::More => {
+            s.loading_more = false;
+            notify(s, NoticeTitle::NotOpened, problem);
+        },
+        Asked::Folders => {
+            if let DriveSheet::Move(picker) = &mut s.sheet {
+                picker.failed = Some(problem);
+            }
+        },
+        Asked::Edit(ticket) => edit_refused(port, *ticket, problem),
+        Asked::Upload => {
+            s.uploading = None;
+            notify(s, NoticeTitle::NotUploaded, problem);
+        },
+        Asked::Open | Asked::Body => {
+            if let Some(reader) = s.reader.as_mut()
+                && (*asked == Asked::Body || reader.body == Body::Loading)
+            {
+                reader.body = Body::Failed(problem);
+            }
+        },
+        Asked::Comment => {
+            if let Some(reader) = s.reader.as_mut() {
+                reader.sending = false;
+            }
+            notify(s, NoticeTitle::NotCommented, problem);
+            reader::reopen(port);
+        },
+        Asked::Revisions => {
+            if let Some(reader) = s.reader.as_mut() {
+                reader.revisions_failed = Some(problem);
+            }
+        },
+        Asked::RestoreRevision => notify(s, NoticeTitle::NotRestored, problem),
+        Asked::Access | Asked::Share | Asked::CopyText => match &mut s.sheet {
+            DriveSheet::Share(share) => {
+                share.working = false;
+                share.failed = Some(problem);
+            },
+            _ => notify(s, NoticeTitle::NotShared, problem),
+        },
+        Asked::People => {
+            if let DriveSheet::Share(share) = &mut s.sheet {
+                share.found.clear();
+            }
+        },
+    }
+}
+
+// Why: an answer about a document counts only while that document is open.
+fn reading<'a>(s: &'a mut DriveState, id: &RowRef) -> Option<&'a mut super::super::state::Reader> {
+    s.reader.as_mut().filter(|reader| &reader.id == id)
+}
+
+// Why: one answer taken in: the section moves, and what follows from it
+// (the folder read again, the access listed again) goes to the host.
+pub fn answer<P: DrivePort>(port: &mut P, answer: DriveAnswer) {
+    let s = port.drive();
+    match answer {
+        DriveAnswer::Listed { listing, extends } => listed(s, listing, extends),
+        DriveAnswer::Folders { parent, folders } => {
+            if let DriveSheet::Move(picker) = &mut s.sheet
+                && picker.trail.last().map(|crumb| &crumb.id) == parent.as_ref()
+            {
+                picker.folders = Some(folders);
+            }
+        },
+        DriveAnswer::Kept(ticket) | DriveAnswer::Created { ticket, .. } => kept(port, ticket),
+        DriveAnswer::Uploading(name) => s.uploading = Some(name),
+        DriveAnswer::Uploaded(entry) => {
+            s.uploading = None;
+            if entry.is_some() {
+                reread(port);
+            }
+        },
+        DriveAnswer::Opened(opened) => {
+            if let Some(reader) = reading(s, &opened.id) {
+                reader.name.clone_from(&opened.name);
+                reader.opened = Some(*opened);
+            }
+        },
+        DriveAnswer::Body { id, body } => {
+            if let Some(reader) = reading(s, &id) {
+                reader.body = body;
+            }
+        },
+        DriveAnswer::Comments { id, comments } => {
+            if let Some(reader) = reading(s, &id) {
+                reader.comments = Some(comments);
+            }
+        },
+        DriveAnswer::Commented => reader::commented(port),
+        DriveAnswer::Revisions { id, revisions } => {
+            if let Some(reader) = reading(s, &id) {
+                reader.revisions = Some(revisions);
+            }
+        },
+        DriveAnswer::RevisionRestored { id, proposed } => {
+            if let Some(reader) = reading(s, &id) {
+                reader.revisions = None;
+                reader.restore_proposed = proposed;
+                reader::reread(port);
+            }
+        },
+        DriveAnswer::Access { id, sharing } => {
+            if let DriveSheet::Share(share) = &mut s.sheet
+                && share.document == id
+            {
+                share.held = Some(*sharing);
+                share.failed = None;
+            }
+        },
+        DriveAnswer::People { query, found } => {
+            if let DriveSheet::Share(share) = &mut s.sheet
+                && share.query == query
+            {
+                share.found = found;
+            }
+        },
+        DriveAnswer::Shared => share::changed(port, None),
+        DriveAnswer::LinkMade(address) => share::changed(port, Some(address)),
+        DriveAnswer::Refused { asked, problem } => refused(port, &asked, problem),
+    }
+}

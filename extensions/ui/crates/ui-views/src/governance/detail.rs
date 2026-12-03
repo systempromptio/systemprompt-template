@@ -49,7 +49,9 @@ pub(super) fn rules<S: 'static>(
 ) -> El {
     let l = model.line.locale;
     let body = if model.applied.is_empty() {
+        // Why: the line stands at the rows' inset, under its heading's words.
         muted_line(t, "rules-empty", strings::word(l, W::NoRules), size)
+            .px(t.layout.space.md)
     } else {
         col().w_full().children(
             model
@@ -70,6 +72,7 @@ fn decisions<S: 'static>(
     let l = model.line.locale;
     let body = if model.decisions.is_empty() {
         muted_line(t, "decisions-empty", strings::word(l, W::NoDecisions), size)
+            .px(t.layout.space.md)
     } else {
         let mut rows = Vec::with_capacity(model.decisions.len());
         let mut last: Option<&str> = None;

@@ -288,3 +288,16 @@ fn the_tree_speaks_the_pages_language() {
     let rt = run(App::new(SizeClass::Regular, t), view, REGULAR, false);
     assert_eq!(find(&rt, DOC_TREE_KEY).label.as_deref(), Some("Documenten"));
 }
+
+// Why: no spaces is a designed state: a glyph, a title and the line that
+// says what will fill it.
+#[test]
+fn no_spaces_is_a_designed_empty_state() {
+    let mut empty = DocTree::new(KnowledgeRead::Ready);
+    empty.user = None;
+    let rt = run(App::new(SizeClass::Regular, empty), view, REGULAR, false);
+    assert_eq!(find(&rt, "doc-tree-empty").role, "status");
+    for key in ["doc-tree-empty-glyph", "doc-tree-empty-title", "doc-tree-empty-line"] {
+        assert!(has(&rt, key), "{key}");
+    }
+}

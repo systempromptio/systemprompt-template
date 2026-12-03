@@ -34,9 +34,10 @@ pub const SECTION_HEADING: &str = "settings-heading";
 
 const SKELETON_ROWS: usize = 5;
 
-// Why: the sidebar holds the longest short name with its glyph at the
-// theme's body size; the page beside it keeps the scaffold's form measure.
-const NAV_WIDTH: f32 = 220.0;
+// Why: the sidebar holds the longest short name (Notifications) with its
+// glyph and padding at the theme's body size and no more; the page beside
+// it keeps the scaffold's form measure.
+const NAV_WIDTH: f32 = 196.0;
 
 pub(super) fn row_key(section: SettingsSection) -> String {
     format!("section-{}", section.id())

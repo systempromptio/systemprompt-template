@@ -1,7 +1,8 @@
 //! Approvals as one window or one phone holds them.
 //!
-//! The queue last read, the request opened, the confirmation and the reason stage of an answer
-//! being made, every answer on its way and the last one refused.
+//! The queue last read, the request opened, the confirmation and the reason
+//! stage of an answer being made, every answer on its way and the last one
+//! refused.
 
 use systemprompt_ui_components::locale::{Elapsed, Locale};
 use systemprompt_ui_components::theme::rune::TextEdit;

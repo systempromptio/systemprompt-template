@@ -68,9 +68,9 @@ fn page_row<S: 'static>(
     } else {
         look::tab(l, section)
     };
-    // Why: the sidebar's one selection style: the selection fill and the
-    // title in the base ink where the rest are muted, so it reads without
-    // colour alone.
+    // Why: the app sidebar's one selection style: the shared selection
+    // ground, the title in the base ink where the rest are muted and the
+    // glyph in the accent ink, so it reads without colour alone.
     let ink = if selected || compact {
         k.c.text_base
     } else {
@@ -102,7 +102,7 @@ fn page_row<S: 'static>(
         .child(
             icon(glyph(section), t.icons.md)
                 .color(if selected {
-                    k.c.text_base
+                    k.c.icon_accent
                 } else {
                     k.c.icon_muted
                 })
