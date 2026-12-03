@@ -105,9 +105,12 @@ pub(super) fn home<S: 'static>(
     // control; marked expanded it read as a disclosure and as the opener of
     // whatever popup lay over it.
     let item = nav::ground(t, item, here);
-    let item = if here { item.current(Current::Page) } else { item };
-    let item = nav::live(t, item)
-        .on_press(move |state: &mut S| send(state, FrameIntent::OpenHome));
+    let item = if here {
+        item.current(Current::Page)
+    } else {
+        item
+    };
+    let item = nav::live(t, item).on_press(move |state: &mut S| send(state, FrameIntent::OpenHome));
     row().key("home-row").w_full().px(s.xs).child(tip(
         item,
         FrameWords::Home.text(locale),

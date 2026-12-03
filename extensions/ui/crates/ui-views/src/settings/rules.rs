@@ -60,11 +60,7 @@ fn rule_row<S: 'static>(
                         .w_full()
                         .gap(s.xs)
                         .center_y()
-                        .child(typography::body_strong(
-                            t,
-                            size,
-                            r.rule.permission.clone(),
-                        ))
+                        .child(typography::body_strong(t, size, r.rule.permission.clone()))
                         .child(
                             typography::mono(t, size, r.rule.pattern.clone())
                                 .key(format!("{key}-pattern"))

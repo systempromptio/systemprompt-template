@@ -43,13 +43,12 @@ pub(super) fn new_session<S: 'static>(
                 .truncate()
                 .a11y_hidden(),
         );
-    let item = nav::live(t, item)
-        .on_press_tx(move |state: &mut S, tx| {
-            send(state, FrameIntent::NewSession);
-            // Why: a new session is for typing in; its composer takes focus.
-            let ring = tx.focus_visible();
-            tx.focus_when_shown(INPUT_KEY, ring);
-        });
+    let item = nav::live(t, item).on_press_tx(move |state: &mut S, tx| {
+        send(state, FrameIntent::NewSession);
+        // Why: a new session is for typing in; its composer takes focus.
+        let ring = tx.focus_visible();
+        tx.focus_when_shown(INPUT_KEY, ring);
+    });
     row()
         .key("new-session-row")
         .w_full()

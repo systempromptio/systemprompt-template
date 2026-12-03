@@ -5,12 +5,12 @@
 //! once. The shortcuts page is not offered at Compact: a phone has no
 //! keyboard.
 
+use systemprompt_ui_components::glyphs as kit_glyphs;
 use systemprompt_ui_components::locale::{Catalogue, Locale};
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, Icon, Tx, col, icon, row, text};
 use systemprompt_ui_components::theme::rune_kit::glyphs;
-use systemprompt_ui_components::glyphs as kit_glyphs;
 use systemprompt_ui_components::typography::TextRole;
 
 use super::layout::{divided, row_height};
@@ -80,9 +80,9 @@ fn page_row<S: 'static>(
         .font(TextRole::Body.style(t, size))
         .color(ink)
         .key(format!("{}-title", row_key(section)))
-    .grow(1.0)
-    .truncate()
-    .a11y_hidden();
+        .grow(1.0)
+        .truncate()
+        .a11y_hidden();
     let mut item = row()
         .key(row_key(section))
         .role(if compact { "link" } else { "tab" })

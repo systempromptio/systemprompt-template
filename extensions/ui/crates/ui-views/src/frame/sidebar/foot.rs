@@ -188,5 +188,6 @@ pub(crate) fn destination<S: 'static>(
             nav::trailing_dot(t, "waiting", k.c.icon_accent)
         });
     }
-    nav::live(t, item).on_press(move |state: &mut S| send(state, FrameIntent::OpenDestination(id.clone())))
+    nav::live(t, item)
+        .on_press(move |state: &mut S| send(state, FrameIntent::OpenDestination(id.clone())))
 }

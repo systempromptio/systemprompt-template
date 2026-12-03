@@ -228,7 +228,11 @@ fn divider<S: 'static>(
     // column's width moves (N1). At rest it is the hairline between the
     // conversation and the column; hovered its band tints, pressed it takes
     // the selection, and while a drag holds it the line is the focus colour.
-    let ink = if holding { k.c.border_focus } else { k.c.border_base };
+    let ink = if holding {
+        k.c.border_focus
+    } else {
+        k.c.border_base
+    };
     let line = still(el().w(HAIRLINE).h_full().fill(ink).a11y_hidden());
     let grip = still(el().key(key));
     let grip = if holding {

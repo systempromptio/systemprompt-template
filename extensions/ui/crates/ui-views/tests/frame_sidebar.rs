@@ -551,5 +551,8 @@ fn waiting_dots_share_one_trailing_column() {
     let dot = at(&rt, "destination-approvals/waiting");
     assert!((width(&dot) - t.icons.md).abs() < 0.5, "{:?}", dot.rect);
     let end = row.rect[0] + width(&row) - (dot.rect[0] + width(&dot));
-    assert!((end - t.layout.space.xs).abs() < 0.5, "dot {end} from the end");
+    assert!(
+        (end - t.layout.space.xs).abs() < 0.5,
+        "dot {end} from the end"
+    );
 }

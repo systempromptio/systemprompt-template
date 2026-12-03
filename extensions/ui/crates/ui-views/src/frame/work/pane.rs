@@ -12,10 +12,10 @@
 use crate::frame::work::strings::WorkWords;
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps, ButtonSize};
 use systemprompt_ui_components::icon_button::{IconButtonKind, IconButtonProps};
-use systemprompt_ui_components::locale::{Catalogue, Locale};
-use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::list_row::ListRow;
+use systemprompt_ui_components::locale::{Catalogue, Locale};
 use systemprompt_ui_components::page::Empty;
+use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, Icon, col, el, icon, row};
 use systemprompt_ui_components::theme::rune_kit::glyphs as kit_glyphs;
 use systemprompt_ui_components::{glyphs, surface, typography};

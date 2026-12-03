@@ -192,10 +192,10 @@ fn settings_title(t: &Tokens, size: SizeClass, l: Locale) -> El {
     } else {
         typography::caption(t, size, words)
     }
-        .key("settings-title")
-        .role("heading")
-        .level(1)
-        .label(Words::Settings.text(l))
+    .key("settings-title")
+    .role("heading")
+    .level(1)
+    .label(Words::Settings.text(l))
 }
 
 // Why: a compact page has no header layer and covers the conversation, so

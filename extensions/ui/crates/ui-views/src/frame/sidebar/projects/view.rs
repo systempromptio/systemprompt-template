@@ -69,9 +69,7 @@ pub fn project_list<S: 'static>(
         .child(heading)
         .child(add);
     let body = match &state.load {
-        ProjectLoad::Loading => {
-            quiet(t, "projects-loading", W::Loading.text(l), size).busy(true)
-        },
+        ProjectLoad::Loading => quiet(t, "projects-loading", W::Loading.text(l), size).busy(true),
         ProjectLoad::Refused => quiet(t, "projects-refused", W::Refused.text(l), size),
         ProjectLoad::Failed(cause) => {
             let words = W::Failed.say(l, &[("cause", cause.as_str())]);
@@ -165,15 +163,14 @@ fn line(
     } else {
         root
     };
-    root
-        .child(
-            name.truncate()
-                .grow(1.0)
-                .shrink()
-                .min_w(t.layout.space.none)
-                .a11y_hidden(),
-        )
-        .child(typography::caption(t, size, count.to_string()).a11y_hidden())
+    root.child(
+        name.truncate()
+            .grow(1.0)
+            .shrink()
+            .min_w(t.layout.space.none)
+            .a11y_hidden(),
+    )
+    .child(typography::caption(t, size, count.to_string()).a11y_hidden())
 }
 
 fn project_row(t: &Tokens, state: &ProjectOrder, project: &SidebarProject, size: SizeClass) -> El {

@@ -72,7 +72,10 @@ pub fn home_page<S: 'static>(
     let side = side::side(t, &parts, menu, (size, send), layer);
     let sessions = sessions(t, model, &parts, (size, send), layer);
     let columns = if page::is_tight(Place::Centre, size) {
-        col().gap(page::rhythm(t, Place::Centre, size)).child(side).child(sessions)
+        col()
+            .gap(page::rhythm(t, Place::Centre, size))
+            .child(side)
+            .child(sessions)
     } else {
         row()
             .items_start()
@@ -148,7 +151,12 @@ fn sessions<S: 'static>(
             HomeWords::Sessions.text(locale),
             size,
         ))
-        .child(Card::new("home-sessions-card").child(body).build(t).w_full())
+        .child(
+            Card::new("home-sessions-card")
+                .child(body)
+                .build(t)
+                .w_full(),
+        )
 }
 
 struct Listing<'a, S> {

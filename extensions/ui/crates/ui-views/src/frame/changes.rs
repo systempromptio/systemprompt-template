@@ -6,8 +6,8 @@
 
 use crate::frame::edit_strings::EditWords;
 use systemprompt_ui_components::locale::{Catalogue, Locale};
-use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::page::divided;
+use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, col, row, text};
 use systemprompt_ui_components::typography::TextRole;
 

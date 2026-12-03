@@ -48,8 +48,18 @@ pub(super) fn side<S: 'static>(
             .key("home-places")
             .w_full()
             .gap(s.sm)
-            .child(heading(t, "home-places-label", HomeWords::GoTo.text(locale), size))
-            .child(section_card(t, "home-places-card", (None, None), vec![list]))
+            .child(heading(
+                t,
+                "home-places-label",
+                HomeWords::GoTo.text(locale),
+                size,
+            ))
+            .child(section_card(
+                t,
+                "home-places-card",
+                (None, None),
+                vec![list],
+            ))
     });
     let account = parts.signed_in.then(|| {
         menu.map_or_else(

@@ -5,16 +5,15 @@
 //! name and value, a choice, a switch with its words).
 
 use systemprompt_ui_components::locale::Locale;
-use systemprompt_ui_components::page;
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, col};
-use systemprompt_ui_components::typography;
+use systemprompt_ui_components::{page, typography};
 
 use super::SettingsSection;
 use super::push::heading;
-use crate::governance::touch_height;
 use super::strings::look;
+use crate::governance::touch_height;
 
 pub(super) use systemprompt_ui_components::page::divided;
 

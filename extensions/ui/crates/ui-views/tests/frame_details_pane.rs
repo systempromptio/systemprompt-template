@@ -50,15 +50,27 @@ fn the_details_are_a_definition_list_in_a_card_with_titled_sections() {
         }
         let project = find(&rt, "fact-project").rect;
         let model = find(&rt, "fact-model").rect;
-        assert!((project[0] - model[0]).abs() < 0.5, "the rows share one edge");
+        assert!(
+            (project[0] - model[0]).abs() < 0.5,
+            "the rows share one edge"
+        );
         assert!(has(&rt, "facts-rule-1"), "a hairline divides the rows");
         for title in ["todos-title", "changes-title"] {
             let heading = find(&rt, title);
             assert_eq!(heading.role, "heading");
-            assert!(heading.rect[1] > card[1] + card[3] - 0.5, "{title} follows the facts");
+            assert!(
+                heading.rect[1] > card[1] + card[3] - 0.5,
+                "{title} follows the facts"
+            );
         }
-        assert!(inside(find(&rt, "todos-card").rect, find(&rt, "no-todos").rect));
-        assert!(inside(find(&rt, "changes-card").rect, find(&rt, "no-changes").rect));
+        assert!(inside(
+            find(&rt, "todos-card").rect,
+            find(&rt, "no-todos").rect
+        ));
+        assert!(inside(
+            find(&rt, "changes-card").rect,
+            find(&rt, "no-changes").rect
+        ));
     }
 }
 
@@ -111,7 +123,10 @@ fn the_empty_pane_is_a_glyph_a_title_a_line_and_destination_rows() {
     for key in ["work-empty-drive", "work-empty-brain"] {
         let row = find(&rt, key);
         assert_eq!(row.role, "button", "{key}");
-        assert!(row.rect[3] <= 40.0, "{key} is a compact row, not a tall button");
+        assert!(
+            row.rect[3] <= 40.0,
+            "{key} is a compact row, not a tall button"
+        );
         assert!(inside(pane, row.rect), "{key}");
     }
     assert_eq!(

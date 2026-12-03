@@ -19,8 +19,8 @@ use systemprompt_ui_components::typography::TextRole;
 use super::super::account_menu::AccountMenu;
 use super::super::app_menu::AppMenu;
 use super::super::{SizeClass, row_height};
-use super::{leaf_inset, nav};
 use super::open::{OpenMenu, OpenSession};
+use super::{leaf_inset, nav};
 use crate::governance::stale_line;
 
 /// Whether more of the list can be read, and whether it is being read.
