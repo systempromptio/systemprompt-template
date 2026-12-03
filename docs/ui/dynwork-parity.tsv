@@ -1,6 +1,6 @@
 kind	source	area	phase	status	target
 contract	dynwork-desktop@main:dynwork/packages/gui/src/drive/contract.ts	drive	2	todo	
-contract	dynwork-desktop@main:dynwork/packages/server-plugin/src/drive/contract.ts	drive	2	todo	
+contract	dynwork-desktop@main:dynwork/packages/server-plugin/src/drive/contract.ts	drive	2	done	core:crates/shared/models/src/documents/client core:crates/shared/models/src/documents/drive.rs core:crates/domain/drive/src/client/types.rs
 source	dynwork-desktop@main:dynwork/packages/gui/src/drive/bridge.ts	drive	2	todo	
 source	dynwork-desktop@main:dynwork/packages/gui/src/drive/client.ts	drive	2	todo	
 source	dynwork-desktop@main:dynwork/packages/gui/src/drive/docx-vendor.ts	drive	2	todo	
@@ -32,32 +32,32 @@ source	dynwork-desktop@main:dynwork/packages/gui/src/views/drive/mention.ts	driv
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/drive/menus.tsx	drive	2	done	extensions/ui/crates/ui-views/src/drive/browser/menus.rs
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/drive/model.ts	drive	2	done	extensions/ui/hosts/desktop/src/live/drive/ui/browser.rs
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/drive/outline.ts	drive	2	done	extensions/ui/crates/ui-views/src/drive/workspace/index.rs
-source	dynwork-desktop@main:dynwork/packages/gui/src/views/drive/owner.tsx	drive	2	todo	
+source	dynwork-desktop@main:dynwork/packages/gui/src/views/drive/owner.tsx	drive	2	done	extensions/ui/crates/ui-views/src/drive/share/transfer.rs extensions/ui/crates/ui-views/src/drive/browser/menus.rs extensions/ui/hosts/desktop/src/live/drive/actions/call_share.rs
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/drive/panel.tsx	drive	2	done	extensions/ui/hosts/desktop/src/live/drive/ui/share.rs
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/drive/panes.ts	drive	2	todo	
-source	dynwork-desktop@main:dynwork/packages/gui/src/views/drive/parts.tsx	drive	2	todo	
-source	dynwork-desktop@main:dynwork/packages/gui/src/views/drive/pdf-viewer.tsx	drive	2	todo	
-source	dynwork-desktop@main:dynwork/packages/gui/src/views/drive/pdf.ts	drive	2	todo	
-source	dynwork-desktop@main:dynwork/packages/gui/src/views/drive/permissions-popover.tsx	drive	2	todo	
-source	dynwork-desktop@main:dynwork/packages/gui/src/views/drive/register.tsx	drive	2	todo	
+source	dynwork-desktop@main:dynwork/packages/gui/src/views/drive/parts.tsx	drive	2	done	extensions/ui/crates/ui-views/src/drive/row.rs extensions/ui/crates/ui-views/src/drive/workspace/mod.rs extensions/ui/crates/ui-views/src/drive/strings/mod.rs extensions/ui/hosts/desktop/src/live/drive/ui/workspace.rs
+source	dynwork-desktop@main:dynwork/packages/gui/src/views/drive/pdf-viewer.tsx	drive	2	done	extensions/ui/hosts/desktop/src/platform/pdf/mod.rs extensions/ui/hosts/desktop/src/platform/pdf/pages_tests.rs extensions/ui/hosts/desktop/src/live/drive/ui/slots.rs
+source	dynwork-desktop@main:dynwork/packages/gui/src/views/drive/pdf.ts	drive	2	done	extensions/ui/hosts/desktop/src/platform/pdf/zoom.rs extensions/ui/hosts/desktop/src/platform/pdf/tests.rs extensions/ui/hosts/desktop/src/live/tests/zoom.rs
+source	dynwork-desktop@main:dynwork/packages/gui/src/views/drive/permissions-popover.tsx	drive	2	done	extensions/ui/crates/ui-views/src/drive/live_page/view.rs extensions/ui/crates/ui-views/tests/drive_live_page.rs
+source	dynwork-desktop@main:dynwork/packages/gui/src/views/drive/register.tsx	drive	2	done	extensions/ui/hosts/desktop/src/live/destinations/drive.rs extensions/ui/hosts/desktop/src/live/drive/mod.rs
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/drive/row-menu.tsx	drive	2	done	extensions/ui/crates/ui-views/src/drive/browser/menus.rs
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/drive/share-popover.tsx	drive	2	done	extensions/ui/crates/ui-views/src/drive/share/panel.rs
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/drive/share.tsx	drive	2	done	extensions/ui/crates/ui-views/src/docks/share_card.rs
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/drive/spot.ts	drive	2	todo	
-source	dynwork-desktop@main:dynwork/packages/gui/src/views/drive/store.ts	drive	2	todo	
+source	dynwork-desktop@main:dynwork/packages/gui/src/views/drive/store.ts	drive	2	done	extensions/ui/hosts/desktop/src/live/drive/actions/state.rs extensions/ui/crates/ui-views/src/drive/browser/model.rs extensions/ui/hosts/desktop/src/live/drive/actions/watch.rs
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/drive/tab-label.tsx	drive	2	done	extensions/ui/crates/ui-views/src/frame/work/tabs.rs
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/drive/tabs.ts	drive	2	done	extensions/ui/crates/ui-views/src/frame/work/tabs.rs
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/drive/text-viewer.tsx	drive	2	done	extensions/ui/crates/ui-views/src/drive/workspace/viewer.rs
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/drive/text.ts	drive	2	done	extensions/ui/crates/ui-views/src/drive/workspace/viewer.rs
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/drive/thread-popup.tsx	drive	2	done	extensions/ui/crates/ui-views/src/drive/workspace/reply.rs
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/drive/thumbs.ts	drive	2	todo	
-source	dynwork-desktop@main:dynwork/packages/gui/src/views/drive/viewer.tsx	drive	2	todo	
+source	dynwork-desktop@main:dynwork/packages/gui/src/views/drive/viewer.tsx	drive	2	done	extensions/ui/crates/ui-views/src/drive/workspace/viewer.rs extensions/ui/crates/ui-views/src/drive/workspace/formats.rs extensions/ui/crates/ui-views/tests/drive_workspace_states.rs
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/drive/workspace.tsx	drive	2	done	extensions/ui/crates/ui-views/src/drive/workspace/mod.rs
 source	dynwork-desktop@main:dynwork/packages/server-plugin/src/documents.ts	drive	2	todo	
-source	dynwork-desktop@main:dynwork/packages/server-plugin/src/drive/agent.ts	drive	2	todo	
+source	dynwork-desktop@main:dynwork/packages/server-plugin/src/drive/agent.ts	drive	2	done	core:crates/app/harness/src/members/drive/agent.rs core:crates/app/harness/src/members/drive/tools
 source	dynwork-desktop@main:dynwork/packages/server-plugin/src/drive/answer.ts	drive	2	todo	
 source	dynwork-desktop@main:dynwork/packages/server-plugin/src/drive/artifacts.ts	drive	2	todo	
-source	dynwork-desktop@main:dynwork/packages/server-plugin/src/drive/backend.ts	drive	2	todo	
+source	dynwork-desktop@main:dynwork/packages/server-plugin/src/drive/backend.ts	drive	2	done	core:crates/domain/drive/src/client/mod.rs core:crates/domain/drive/src/client/documents.rs core:crates/domain/drive/src/error.rs
 source	dynwork-desktop@main:dynwork/packages/server-plugin/src/drive/capabilities.ts	drive	2	todo	
 source	dynwork-desktop@main:dynwork/packages/server-plugin/src/drive/cells.ts	drive	2	todo	
 source	dynwork-desktop@main:dynwork/packages/server-plugin/src/drive/fake-broker.ts	drive	2	todo	
@@ -71,17 +71,17 @@ source	dynwork-desktop@main:dynwork/packages/server-plugin/src/drive/rpc.ts	driv
 source	dynwork-desktop@main:dynwork/packages/server-plugin/src/drive/runtime.ts	drive	2	todo	
 source	dynwork-desktop@main:dynwork/packages/server-plugin/src/drive/service.ts	drive	2	todo	
 source	dynwork-desktop@main:dynwork/packages/server-plugin/src/drive/share.ts	drive	2	todo	
-source	dynwork-desktop@main:dynwork/packages/sp-client/src/drive.ts	drive	2	todo	
+source	dynwork-desktop@main:dynwork/packages/sp-client/src/drive.ts	drive	2	done	core:crates/domain/drive/src/client/mod.rs core:crates/domain/drive/src/client/documents.rs core:crates/domain/drive/src/client/uploads.rs core:crates/domain/drive/src/client/review.rs core:crates/domain/drive/src/client/collaboration.rs
 source	systemprompt-dynapps@next:storage/files/js/workspace/upload/complete.js	drive	2	todo	
-source	systemprompt-dynapps@next:storage/files/js/workspace/upload/errors.js	drive	2	todo	
-source	systemprompt-dynapps@next:storage/files/js/workspace/upload/hash.js	drive	2	todo	
-source	systemprompt-dynapps@next:storage/files/js/workspace/upload/import.js	drive	2	todo	
-source	systemprompt-dynapps@next:storage/files/js/workspace/upload/progress.js	drive	2	todo	
-source	systemprompt-dynapps@next:storage/files/js/workspace/upload/queue.js	drive	2	todo	
-source	systemprompt-dynapps@next:storage/files/js/workspace/upload/resume.js	drive	2	todo	
-source	systemprompt-dynapps@next:storage/files/js/workspace/upload/session.js	drive	2	todo	
-source	systemprompt-dynapps@next:storage/files/js/workspace/upload/sha256.js	drive	2	todo	
-source	systemprompt-dynapps@next:storage/files/js/workspace/upload/transport.js	drive	2	todo	
+source	systemprompt-dynapps@next:storage/files/js/workspace/upload/errors.js	drive	2	done	core:crates/domain/drive/src/error.rs
+source	systemprompt-dynapps@next:storage/files/js/workspace/upload/hash.js	drive	2	done	core:crates/domain/drive/src/hash.rs
+source	systemprompt-dynapps@next:storage/files/js/workspace/upload/import.js	drive	2	done	core:crates/domain/drive/src/client/uploads.rs
+source	systemprompt-dynapps@next:storage/files/js/workspace/upload/progress.js	drive	2	done	core:crates/domain/drive/src/upload.rs extensions/ui/crates/ui-views/src/drive/browser/uploads.rs
+source	systemprompt-dynapps@next:storage/files/js/workspace/upload/queue.js	drive	2	done	extensions/ui/hosts/desktop/src/live/drive/actions/upload.rs
+source	systemprompt-dynapps@next:storage/files/js/workspace/upload/resume.js	drive	2	done	core:crates/domain/drive/src/upload.rs
+source	systemprompt-dynapps@next:storage/files/js/workspace/upload/session.js	drive	2	done	core:crates/domain/drive/src/client/uploads.rs core:crates/entry/files/src/http/uploads/mod.rs
+source	systemprompt-dynapps@next:storage/files/js/workspace/upload/sha256.js	drive	2	done	core:crates/domain/drive/src/hash.rs
+source	systemprompt-dynapps@next:storage/files/js/workspace/upload/transport.js	drive	2	done	core:crates/domain/drive/src/client/uploads.rs
 strings	dynwork-desktop@main:dynwork/packages/gui/src/views/drive/en.ts	drive	2	done	extensions/ui/crates/ui-views/src/drive/strings/
 test	dynwork-desktop@main:dynwork/packages/gui/test/drive/client.test.ts	drive	2	todo	
 test	dynwork-desktop@main:dynwork/packages/gui/test/drive/docx.test.ts	drive	2	todo	
@@ -104,28 +104,28 @@ test	dynwork-desktop@main:dynwork/packages/gui/test/views/drive/links.test.ts	dr
 test	dynwork-desktop@main:dynwork/packages/gui/test/views/drive/live.test.ts	drive	2	todo	
 test	dynwork-desktop@main:dynwork/packages/gui/test/views/drive/marks.test.ts	drive	2	todo	
 test	dynwork-desktop@main:dynwork/packages/gui/test/views/drive/mention.test.ts	drive	2	todo	
-test	dynwork-desktop@main:dynwork/packages/gui/test/views/drive/model.test.ts	drive	2	todo	
+test	dynwork-desktop@main:dynwork/packages/gui/test/views/drive/model.test.ts	drive	2	done	extensions/ui/crates/ui-views/tests/drive_browser.rs extensions/ui/crates/ui-views/tests/drive_states.rs
 test	dynwork-desktop@main:dynwork/packages/gui/test/views/drive/outline.test.ts	drive	2	todo	
 test	dynwork-desktop@main:dynwork/packages/gui/test/views/drive/panes.test.ts	drive	2	todo	
-test	dynwork-desktop@main:dynwork/packages/gui/test/views/drive/pdf.test.ts	drive	2	todo	
-test	dynwork-desktop@main:dynwork/packages/gui/test/views/drive/permissions.test.ts	drive	2	todo	
+test	dynwork-desktop@main:dynwork/packages/gui/test/views/drive/pdf.test.ts	drive	2	done	extensions/ui/hosts/desktop/src/platform/pdf/tests.rs extensions/ui/hosts/desktop/src/platform/pdf/pages_tests.rs extensions/ui/hosts/desktop/src/live/tests/zoom.rs
+test	dynwork-desktop@main:dynwork/packages/gui/test/views/drive/permissions.test.ts	drive	2	done	extensions/ui/crates/ui-views/tests/drive_live_page.rs
 test	dynwork-desktop@main:dynwork/packages/gui/test/views/drive/polish.test.ts	drive	2	todo	
 test	dynwork-desktop@main:dynwork/packages/gui/test/views/drive/spot.test.ts	drive	2	todo	
 test	dynwork-desktop@main:dynwork/packages/gui/test/views/drive/store.test.ts	drive	2	todo	
-test	dynwork-desktop@main:dynwork/packages/gui/test/views/drive/strings.test.ts	drive	2	todo	
+test	dynwork-desktop@main:dynwork/packages/gui/test/views/drive/strings.test.ts	drive	2	done	extensions/ui/crates/ui-views/src/drive/locale_tests.rs
 test	dynwork-desktop@main:dynwork/packages/gui/test/views/drive/tabs.test.ts	drive	2	done	extensions/ui/crates/ui-views/tests/drive_share_tabs.rs
 test	dynwork-desktop@main:dynwork/packages/gui/test/views/drive/text.test.ts	drive	2	todo	
 test	dynwork-desktop@main:dynwork/packages/gui/test/views/drive/thumbs.test.ts	drive	2	todo	
 test	dynwork-desktop@main:dynwork/packages/gui/test/views/drive/viewer.test.ts	drive	2	todo	
 test	dynwork-desktop@main:dynwork/packages/server-plugin/test/documents-live.test.ts	drive	2	todo	
 test	dynwork-desktop@main:dynwork/packages/server-plugin/test/documents.test.ts	drive	2	todo	
-test	dynwork-desktop@main:dynwork/packages/server-plugin/test/drive/agent.test.ts	drive	2	todo	
+test	dynwork-desktop@main:dynwork/packages/server-plugin/test/drive/agent.test.ts	drive	2	done	core:crates/tests/unit/app/harness/src/members/drive/agent_tests.rs
 test	dynwork-desktop@main:dynwork/packages/server-plugin/test/drive/answer.test.ts	drive	2	todo	
 test	dynwork-desktop@main:dynwork/packages/server-plugin/test/drive/artifacts.test.ts	drive	2	todo	
-test	dynwork-desktop@main:dynwork/packages/server-plugin/test/drive/backend.test.ts	drive	2	todo	
+test	dynwork-desktop@main:dynwork/packages/server-plugin/test/drive/backend.test.ts	drive	2	done	core:crates/tests/unit/domain/drive/src/client_tests.rs
 test	dynwork-desktop@main:dynwork/packages/server-plugin/test/drive/capabilities.test.ts	drive	2	todo	
-test	dynwork-desktop@main:dynwork/packages/server-plugin/test/drive/cells.test.ts	drive	2	todo	
-test	dynwork-desktop@main:dynwork/packages/server-plugin/test/drive/comments.test.ts	drive	2	todo	
+test	dynwork-desktop@main:dynwork/packages/server-plugin/test/drive/cells.test.ts	drive	2	done	core:crates/tests/integration/files/src/documents_comments_cells.rs
+test	dynwork-desktop@main:dynwork/packages/server-plugin/test/drive/comments.test.ts	drive	2	done	core:crates/tests/integration/files/src/documents_comments.rs core:crates/tests/integration/files/src/documents_comments_refusals.rs core:crates/tests/integration/files/src/documents_comments_reopen.rs
 test	dynwork-desktop@main:dynwork/packages/server-plugin/test/drive/links.test.ts	drive	2	todo	
 test	dynwork-desktop@main:dynwork/packages/server-plugin/test/drive/live.test.ts	drive	2	todo	
 test	dynwork-desktop@main:dynwork/packages/server-plugin/test/drive/mentions.test.ts	drive	2	todo	
@@ -133,10 +133,10 @@ test	dynwork-desktop@main:dynwork/packages/server-plugin/test/drive/runtime.test
 test	dynwork-desktop@main:dynwork/packages/server-plugin/test/drive/service.test.ts	drive	2	todo	
 test	dynwork-desktop@main:dynwork/packages/server-plugin/test/drive/share.test.ts	drive	2	todo	
 test	dynwork-desktop@main:dynwork/packages/sp-client/test/drive-live.test.ts	drive	2	todo	
-test	dynwork-desktop@main:dynwork/packages/sp-client/test/drive.test.ts	drive	2	todo	
+test	dynwork-desktop@main:dynwork/packages/sp-client/test/drive.test.ts	drive	2	done	core:crates/tests/unit/domain/drive/src/client_tests.rs core:crates/tests/unit/domain/drive/src/upload_tests.rs
 source	systemprompt-dynapps@next:storage/files/js/workspace/live/bridge.js	live-pages	2	todo	
 source	systemprompt-dynapps@next:storage/files/js/workspace/live/labels.js	live-pages	2	todo	
-source	systemprompt-dynapps@next:storage/files/js/workspace/live/page.js	live-pages	2	todo	
+source	systemprompt-dynapps@next:storage/files/js/workspace/live/page.js	live-pages	2	done	extensions/ui/crates/ui-views/src/drive/live_page/mod.rs extensions/ui/hosts/desktop/src/live/drive/ui/draw.rs
 source	systemprompt-dynapps@next:storage/files/js/workspace/live/prompts.js	live-pages	2	todo	
 source	systemprompt-dynapps@next:storage/files/js/workspace/live/router.js	live-pages	2	todo	
 source	systemprompt-dynapps@next:storage/files/js/workspace/live/runtime-boot.js	live-pages	2	todo	
@@ -159,7 +159,7 @@ source	systemprompt-dynapps@next:storage/files/js/workspace/doc/markdown.js	edit
 source	systemprompt-dynapps@next:storage/files/js/workspace/doc/mention-token.js	editor	3	todo	
 source	systemprompt-dynapps@next:storage/files/js/workspace/doc/mentions.js	editor	3	todo	
 source	systemprompt-dynapps@next:storage/files/js/workspace/doc/menus.js	editor	3	done	extensions/ui/crates/ui-components/src/editor
-source	systemprompt-dynapps@next:storage/files/js/workspace/doc/model.js	editor	3	todo	
+source	systemprompt-dynapps@next:storage/files/js/workspace/doc/model.js	editor	3	done	core:crates/domain/drive/src/collab/rich/read.rs core:crates/domain/drive/src/collab/rich/model.rs extensions/ui/crates/ui-components/src/editor/model/kind.rs extensions/ui/crates/ui-components/src/editor/model/inline.rs
 source	systemprompt-dynapps@next:storage/files/js/workspace/doc/mount.js	editor	3	done	extensions/ui/hosts/desktop/src/live/drive/edit
 source	systemprompt-dynapps@next:storage/files/js/workspace/doc/opaque.js	editor	3	todo	
 source	systemprompt-dynapps@next:storage/files/js/workspace/doc/remote.js	editor	3	done	extensions/ui/crates/ui-views/src/editor/collab extensions/ui/hosts/desktop/src/live/drive/edit/draw.rs
@@ -180,7 +180,7 @@ source	systemprompt-dynapps@next:storage/files/js/workspace/sheet/layout.js	shee
 source	systemprompt-dynapps@next:storage/files/js/workspace/sheet/mount.js	sheet	3	done	extensions/ui/hosts/desktop/src/live/drive/sheet extensions/ui/hosts/desktop/src/live/drive/ui/desks.rs
 source	systemprompt-dynapps@next:storage/files/js/workspace/sheet/presence.js	sheet	3	todo	
 source	systemprompt-dynapps@next:storage/files/js/workspace/sheet/projection.js	sheet	3	todo	
-source	systemprompt-dynapps@next:storage/files/js/workspace/sheet/replica.js	sheet	3	todo	
+source	systemprompt-dynapps@next:storage/files/js/workspace/sheet/replica.js	sheet	3	done	core:crates/domain/drive/src/collab/sheet.rs core:crates/domain/drive/src/collab/sheet/book.rs extensions/ui/hosts/desktop/src/live/drive/sheet/copy.rs extensions/ui/hosts/desktop/src/live/drive/sheet/tests.rs
 source	systemprompt-dynapps@next:storage/files/js/workspace/sheet/selection.js	sheet	3	done	extensions/ui/crates/ui-views/src/sheet
 source	systemprompt-dynapps@next:storage/files/js/workspace/sheet/style.js	sheet	3	todo	
 source	systemprompt-dynapps@next:storage/files/js/workspace/slides/cursors.js	slides	3	todo	
@@ -189,39 +189,39 @@ source	systemprompt-dynapps@next:storage/files/js/workspace/slides/editor.js	sli
 source	systemprompt-dynapps@next:storage/files/js/workspace/slides/filmstrip.js	slides	3	done	extensions/ui/crates/ui-views/src/slides
 source	systemprompt-dynapps@next:storage/files/js/workspace/slides/frames.js	slides	3	done	extensions/ui/crates/ui-views/src/slides
 source	systemprompt-dynapps@next:storage/files/js/workspace/slides/mount.js	slides	3	done	extensions/ui/hosts/desktop/src/live/drive/slides extensions/ui/hosts/desktop/src/live/drive/ui/desks.rs
-source	systemprompt-dynapps@next:storage/files/js/workspace/slides/paragraphs.js	slides	3	todo	
+source	systemprompt-dynapps@next:storage/files/js/workspace/slides/paragraphs.js	slides	3	done	core:crates/domain/drive/src/collab/deck/mod.rs extensions/ui/hosts/desktop/src/live/drive/slides/deck.rs extensions/ui/hosts/desktop/src/live/drive/slides/tests.rs
 source	systemprompt-dynapps@next:storage/files/js/workspace/slides/present.js	slides	3	done	extensions/ui/crates/ui-views/src/slides extensions/ui/hosts/desktop/src/live/drive/ui/desks.rs
-source	systemprompt-dynapps@next:storage/files/js/workspace/slides/shape-text.js	slides	3	todo	
+source	systemprompt-dynapps@next:storage/files/js/workspace/slides/shape-text.js	slides	3	done	extensions/ui/crates/ui-views/src/slides/shape.rs extensions/ui/crates/ui-views/src/slides/state.rs
 source	systemprompt-dynapps@next:storage/files/js/workspace/slides/stage.js	slides	3	done	extensions/ui/crates/ui-views/src/slides
-source	systemprompt-dynapps@next:storage/files/js/documents/documents-api.js	workspace	3	todo	
-source	systemprompt-dynapps@next:storage/files/js/documents/documents-events.js	workspace	3	todo	
+source	systemprompt-dynapps@next:storage/files/js/documents/documents-api.js	workspace	3	done	core:crates/domain/drive/src/client/documents.rs core:crates/domain/drive/src/client/collaboration.rs core:crates/domain/drive/src/client/lifecycle.rs core:crates/domain/drive/src/client/review.rs core:crates/domain/drive/src/client/collab_session.rs
+source	systemprompt-dynapps@next:storage/files/js/documents/documents-events.js	workspace	3	done	core:crates/domain/drive/src/client/live.rs extensions/ui/hosts/desktop/src/live/drive/actions/watch.rs
 source	systemprompt-dynapps@next:storage/files/js/workspace/commands.js	workspace	3	todo	
 source	systemprompt-dynapps@next:storage/files/js/workspace/drawer-access-requests.js	workspace	3	todo	
 source	systemprompt-dynapps@next:storage/files/js/workspace/drawer-access.js	workspace	3	todo	
 source	systemprompt-dynapps@next:storage/files/js/workspace/drawer-class.js	workspace	3	todo	
 source	systemprompt-dynapps@next:storage/files/js/workspace/drawer-comments.js	workspace	3	todo	
-source	systemprompt-dynapps@next:storage/files/js/workspace/drawer-details.js	workspace	3	todo	
+source	systemprompt-dynapps@next:storage/files/js/workspace/drawer-details.js	workspace	3	done	extensions/ui/crates/ui-views/src/drive/workspace/drawer.rs
 source	systemprompt-dynapps@next:storage/files/js/workspace/drawer-owner.js	workspace	3	todo	
 source	systemprompt-dynapps@next:storage/files/js/workspace/drawer-proposals.js	workspace	3	todo	
 source	systemprompt-dynapps@next:storage/files/js/workspace/drawer-request-access.js	workspace	3	todo	
-source	systemprompt-dynapps@next:storage/files/js/workspace/drawer-share.js	workspace	3	todo	
-source	systemprompt-dynapps@next:storage/files/js/workspace/drawer-sharing.js	workspace	3	todo	
+source	systemprompt-dynapps@next:storage/files/js/workspace/drawer-share.js	workspace	3	done	extensions/ui/crates/ui-views/src/drive/share/people.rs extensions/ui/crates/ui-views/src/drive/share/model.rs extensions/ui/crates/ui-views/src/drive/share/invites.rs extensions/ui/crates/ui-views/src/drive/share/links.rs
+source	systemprompt-dynapps@next:storage/files/js/workspace/drawer-sharing.js	workspace	3	done	extensions/ui/crates/ui-views/src/drive/share/panel.rs extensions/ui/crates/ui-views/src/drive/share/mod.rs
 source	systemprompt-dynapps@next:storage/files/js/workspace/drawer-versions.js	workspace	3	todo	
-source	systemprompt-dynapps@next:storage/files/js/workspace/drawer.js	workspace	3	todo	
+source	systemprompt-dynapps@next:storage/files/js/workspace/drawer.js	workspace	3	done	extensions/ui/crates/ui-views/src/drive/workspace/drawer.rs extensions/ui/crates/ui-components/src/drawer_tabs/mod.rs
 source	systemprompt-dynapps@next:storage/files/js/workspace/editors.js	workspace	3	done	extensions/ui/hosts/desktop/src/live/drive/edit
-source	systemprompt-dynapps@next:storage/files/js/workspace/folder-picker.js	workspace	3	todo	
-source	systemprompt-dynapps@next:storage/files/js/workspace/menu.js	workspace	3	todo	
-source	systemprompt-dynapps@next:storage/files/js/workspace/palette.js	workspace	3	todo	
+source	systemprompt-dynapps@next:storage/files/js/workspace/folder-picker.js	workspace	3	done	extensions/ui/crates/ui-views/src/drive/browser/edits.rs extensions/ui/crates/ui-views/src/drive/folder.rs
+source	systemprompt-dynapps@next:storage/files/js/workspace/menu.js	workspace	3	done	extensions/ui/crates/ui-views/src/drive/workspace/bar.rs extensions/ui/crates/ui-views/src/drive/workspace/bindings.rs
+source	systemprompt-dynapps@next:storage/files/js/workspace/palette.js	workspace	3	done	extensions/ui/crates/ui-components/src/palette/mod.rs extensions/ui/hosts/desktop/src/live/palette.rs extensions/ui/crates/ui-views/src/drive/workspace/bindings.rs
 source	systemprompt-dynapps@next:storage/files/js/workspace/pane-dom.js	workspace	3	todo	
 source	systemprompt-dynapps@next:storage/files/js/workspace/panes.js	workspace	3	todo	
-source	systemprompt-dynapps@next:storage/files/js/workspace/people-picker.js	workspace	3	todo	
-source	systemprompt-dynapps@next:storage/files/js/workspace/people.js	workspace	3	todo	
+source	systemprompt-dynapps@next:storage/files/js/workspace/people-picker.js	workspace	3	done	extensions/ui/crates/ui-components/src/mention_field/mod.rs extensions/ui/crates/ui-views/src/drive/share/people.rs core:crates/domain/drive/src/client/review.rs
+source	systemprompt-dynapps@next:storage/files/js/workspace/people.js	workspace	3	done	core:crates/domain/drive/src/client/review.rs extensions/ui/crates/ui-views/src/drive/share/model.rs
 source	systemprompt-dynapps@next:storage/files/js/workspace/presence.js	workspace	3	done	extensions/ui/crates/ui-views/src/editor/collab
-source	systemprompt-dynapps@next:storage/files/js/workspace/rail.js	workspace	3	todo	
+source	systemprompt-dynapps@next:storage/files/js/workspace/rail.js	workspace	3	done	extensions/ui/crates/ui-views/src/drive/workspace/index.rs extensions/ui/crates/ui-views/src/sheet/tabs.rs extensions/ui/crates/ui-views/src/slides/filmstrip.rs
 source	systemprompt-dynapps@next:storage/files/js/workspace/registry.js	workspace	3	todo	
-source	systemprompt-dynapps@next:storage/files/js/workspace/shell.js	workspace	3	todo	
+source	systemprompt-dynapps@next:storage/files/js/workspace/shell.js	workspace	3	done	extensions/ui/crates/ui-views/src/drive/workspace/mod.rs extensions/ui/hosts/desktop/src/live/drive/ui/workspace.rs extensions/ui/hosts/desktop/src/live/drive/ui/workspace_intents.rs
 contract	dynwork-desktop@conversation-plans:dynwork/packages/server-plugin/schema/dynwork.plans.json	plans	4	todo	
-contract	dynwork-desktop@conversation-plans:dynwork/packages/server-plugin/src/plans/contract.ts	plans	4	todo	
+contract	dynwork-desktop@conversation-plans:dynwork/packages/server-plugin/src/plans/contract.ts	plans	4	done	core:crates/app/routines/src/plans/contract.rs core:crates/app/routines/src/plans/state.rs core:crates/tests/unit/app/routines/src/plans_tests.rs
 source	dynwork-desktop@conversation-plans:dynwork/packages/gui/src/plans/actions.ts	plans	4	todo	
 source	dynwork-desktop@conversation-plans:dynwork/packages/gui/src/plans/changes.tsx	plans	4	todo	
 source	dynwork-desktop@conversation-plans:dynwork/packages/gui/src/plans/controls.tsx	plans	4	todo	
@@ -229,7 +229,7 @@ source	dynwork-desktop@conversation-plans:dynwork/packages/gui/src/plans/dock.ts
 source	dynwork-desktop@conversation-plans:dynwork/packages/gui/src/plans/look.ts	plans	4	done	extensions/ui/crates/ui-views/src/plans/look.rs
 source	dynwork-desktop@conversation-plans:dynwork/packages/gui/src/plans/messages.ts	plans	4	todo	
 source	dynwork-desktop@conversation-plans:dynwork/packages/gui/src/plans/model-select.tsx	plans	4	todo	
-source	dynwork-desktop@conversation-plans:dynwork/packages/gui/src/plans/panel.tsx	plans	4	todo	
+source	dynwork-desktop@conversation-plans:dynwork/packages/gui/src/plans/panel.tsx	plans	4	done	extensions/ui/crates/ui-views/src/plans/panel.rs extensions/ui/crates/ui-views/src/plans/plan.rs extensions/ui/crates/ui-views/tests/plans_views.rs
 source	dynwork-desktop@conversation-plans:dynwork/packages/gui/src/plans/plans.css	plans	4	todo	
 source	dynwork-desktop@conversation-plans:dynwork/packages/gui/src/plans/register.tsx	plans	4	todo	
 source	dynwork-desktop@conversation-plans:dynwork/packages/gui/src/plans/viewers.tsx	plans	4	todo	
@@ -275,8 +275,8 @@ source	dynwork-desktop@main:dynwork/packages/gui/src/routines/i18n/said.ts	sched
 source	dynwork-desktop@main:dynwork/packages/gui/src/routines/ipc.ts	scheduled	4	todo	
 source	dynwork-desktop@main:dynwork/packages/gui/src/routines/main.ts	scheduled	4	todo	
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/agents/agents.css	scheduled	4	todo	
-source	dynwork-desktop@main:dynwork/packages/gui/src/views/agents/backend-choice.ts	scheduled	4	todo	
-source	dynwork-desktop@main:dynwork/packages/gui/src/views/agents/choose.tsx	scheduled	4	todo	
+source	dynwork-desktop@main:dynwork/packages/gui/src/views/agents/backend-choice.ts	scheduled	4	done	extensions/ui/crates/ui-views/src/scheduled/form/model.rs extensions/ui/crates/ui-views/src/scheduled/form/validate.rs
+source	dynwork-desktop@main:dynwork/packages/gui/src/views/agents/choose.tsx	scheduled	4	done	extensions/ui/crates/ui-views/src/scheduled/form/draw/what.rs extensions/ui/crates/ui-views/src/pickers
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/agents/cloud-chat.ts	scheduled	4	todo	
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/agents/cloud.tsx	scheduled	4	todo	
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/agents/credentials-form.ts	scheduled	4	done	extensions/ui/crates/ui-views/src/scheduled/credentials extensions/ui/hosts/desktop/src/live/scheduled/credentials.rs
@@ -289,20 +289,20 @@ source	dynwork-desktop@main:dynwork/packages/gui/src/views/agents/fields.ts	sche
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/agents/focus.ts	scheduled	4	todo	
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/agents/form.ts	scheduled	4	done	extensions/ui/crates/ui-views/src/scheduled/form extensions/ui/hosts/desktop/src/live/scheduled/forms.rs
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/agents/format.ts	scheduled	4	todo	
-source	dynwork-desktop@main:dynwork/packages/gui/src/views/agents/guard.ts	scheduled	4	todo	
-source	dynwork-desktop@main:dynwork/packages/gui/src/views/agents/index.tsx	scheduled	4	todo	
+source	dynwork-desktop@main:dynwork/packages/gui/src/views/agents/guard.ts	scheduled	4	done	extensions/ui/crates/ui-views/src/scheduled/form/bindings.rs extensions/ui/crates/ui-views/src/scheduled/form/intent.rs
+source	dynwork-desktop@main:dynwork/packages/gui/src/views/agents/index.tsx	scheduled	4	done	extensions/ui/crates/ui-views/src/scheduled/mod.rs extensions/ui/crates/ui-views/src/scheduled/list/mod.rs extensions/ui/crates/ui-views/src/scheduled/detail/mod.rs extensions/ui/crates/ui-views/src/scheduled/runs/viewer.rs extensions/ui/hosts/desktop/src/live/scheduled/draw.rs extensions/ui/crates/ui-views/tests/scheduled_list_states.rs
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/agents/intent.ts	scheduled	4	todo	
-source	dynwork-desktop@main:dynwork/packages/gui/src/views/agents/keys.ts	scheduled	4	todo	
+source	dynwork-desktop@main:dynwork/packages/gui/src/views/agents/keys.ts	scheduled	4	done	extensions/ui/crates/ui-views/src/scheduled/list/bindings.rs extensions/ui/crates/ui-views/src/scheduled/list/rows.rs
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/agents/list.tsx	scheduled	4	done	extensions/ui/crates/ui-views/src/scheduled/list extensions/ui/hosts/desktop/src/live/scheduled/intents.rs
-source	dynwork-desktop@main:dynwork/packages/gui/src/views/agents/model.ts	scheduled	4	todo	
+source	dynwork-desktop@main:dynwork/packages/gui/src/views/agents/model.ts	scheduled	4	done	extensions/ui/crates/ui-views/src/scheduled/model.rs extensions/ui/crates/ui-views/src/scheduled/list/filter.rs extensions/ui/hosts/desktop/src/live/scheduled/rows.rs extensions/ui/hosts/desktop/src/live/scheduled/convert.rs extensions/ui/crates/ui-views/tests/scheduled_list_host.rs
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/agents/new-menu.tsx	scheduled	4	todo	
-source	dynwork-desktop@main:dynwork/packages/gui/src/views/agents/parts.tsx	scheduled	4	todo	
+source	dynwork-desktop@main:dynwork/packages/gui/src/views/agents/parts.tsx	scheduled	4	done	extensions/ui/crates/ui-views/src/scheduled/detail/facts.rs extensions/ui/crates/ui-views/src/scheduled/list/rows.rs
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/agents/prompt-select.tsx	scheduled	4	todo	
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/agents/proposal-rows.ts	scheduled	4	done	extensions/ui/crates/ui-views/src/scheduled/proposals extensions/ui/hosts/desktop/src/live/scheduled/runs/proposals.rs
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/agents/proposal.css	scheduled	4	todo	
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/agents/proposal.tsx	scheduled	4	done	extensions/ui/crates/ui-views/src/scheduled/proposals/card.rs extensions/ui/hosts/desktop/src/live/scheduled/runs/proposals.rs
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/agents/routine.ts	scheduled	4	done	extensions/ui/crates/ui-views/src/scheduled/list extensions/ui/hosts/desktop/src/live/scheduled/rows.rs
-source	dynwork-desktop@main:dynwork/packages/gui/src/views/agents/schedule.ts	scheduled	4	todo	
+source	dynwork-desktop@main:dynwork/packages/gui/src/views/agents/schedule.ts	scheduled	4	done	extensions/ui/crates/ui-views/src/scheduled/form/schedule.rs extensions/ui/crates/ui-views/src/scheduled/strings/schedule.rs extensions/ui/crates/ui-views/tests/scheduled_form_rules.rs
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/agents/viewer.tsx	scheduled	4	done	extensions/ui/crates/ui-views/src/scheduled/runs/viewer.rs extensions/ui/hosts/desktop/src/live/scheduled/runs/desk.rs
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/routines/index.tsx	scheduled	4	done	extensions/ui/crates/ui-views/src/scheduled/list extensions/ui/hosts/desktop/src/live/scheduled/draw.rs
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/runs/enter.ts	scheduled	4	todo	
@@ -311,35 +311,35 @@ source	dynwork-desktop@main:dynwork/packages/gui/src/views/runs/open.ts	schedule
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/runs/panel.tsx	scheduled	4	done	extensions/ui/crates/ui-views/src/scheduled/runs/panel.rs extensions/ui/hosts/desktop/src/live/scheduled/runs/desk.rs
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/runs/runs.css	scheduled	4	todo	
 source	dynwork-desktop@main:dynwork/packages/server-plugin/src/cloud.ts	scheduled	4	todo	
-source	dynwork-desktop@main:dynwork/packages/server-plugin/src/routines/backend.ts	scheduled	4	todo	
-source	dynwork-desktop@main:dynwork/packages/server-plugin/src/routines/chat.ts	scheduled	4	todo	
-source	dynwork-desktop@main:dynwork/packages/server-plugin/src/routines/client.ts	scheduled	4	todo	
-source	dynwork-desktop@main:dynwork/packages/server-plugin/src/routines/cron.ts	scheduled	4	todo	
-source	dynwork-desktop@main:dynwork/packages/server-plugin/src/routines/definition.ts	scheduled	4	todo	
+source	dynwork-desktop@main:dynwork/packages/server-plugin/src/routines/backend.ts	scheduled	4	done	core:crates/app/harness/src/members/routines/handle.rs core:crates/app/routines/src/farm/mod.rs core:crates/app/routines/src/store/mod.rs
+source	dynwork-desktop@main:dynwork/packages/server-plugin/src/routines/chat.ts	scheduled	4	done	core:crates/app/routines/src/proposals/tools/mod.rs core:crates/app/routines/src/proposals/tools/specs.rs core:crates/app/routines/src/proposals/tools/schema.rs core:crates/app/routines/src/proposals/desk.rs
+source	dynwork-desktop@main:dynwork/packages/server-plugin/src/routines/client.ts	scheduled	4	done	core:crates/app/harness/src/members/routines/handle.rs
+source	dynwork-desktop@main:dynwork/packages/server-plugin/src/routines/cron.ts	scheduled	4	done	core:crates/app/routines/src/clock/cron.rs core:crates/tests/unit/app/routines/src/cron.rs core:crates/tests/unit/app/routines/src/clock_dst.rs
+source	dynwork-desktop@main:dynwork/packages/server-plugin/src/routines/definition.ts	scheduled	4	done	core:crates/app/routines/src/model/definition.rs core:crates/tests/unit/app/routines/src/model_roundtrip.rs
 source	dynwork-desktop@main:dynwork/packages/server-plugin/src/routines/demo.ts	scheduled	4	todo	
-source	dynwork-desktop@main:dynwork/packages/server-plugin/src/routines/fake.ts	scheduled	4	todo	
+source	dynwork-desktop@main:dynwork/packages/server-plugin/src/routines/fake.ts	scheduled	4	done	core:crates/app/routines/src/farm/fake.rs core:crates/app/routines/src/farm/fake_runs.rs core:crates/app/routines/src/chats/fake.rs
 source	dynwork-desktop@main:dynwork/packages/server-plugin/src/routines/farm/agent.ts	scheduled	4	todo	
 source	dynwork-desktop@main:dynwork/packages/server-plugin/src/routines/farm/backend.ts	scheduled	4	todo	
-source	dynwork-desktop@main:dynwork/packages/server-plugin/src/routines/farm/client.ts	scheduled	4	todo	
+source	dynwork-desktop@main:dynwork/packages/server-plugin/src/routines/farm/client.ts	scheduled	4	done	core:crates/app/routines/src/farm/client.rs core:crates/app/routines/src/farm/transport.rs core:crates/app/routines/src/farm/rpc.rs core:crates/tests/unit/app/routines/src/farm_tests.rs
 source	dynwork-desktop@main:dynwork/packages/server-plugin/src/routines/farm/cloud.ts	scheduled	4	todo	
 source	dynwork-desktop@main:dynwork/packages/server-plugin/src/routines/farm/credential-rules.ts	scheduled	4	done	extensions/ui/crates/ui-views/src/scheduled/credentials extensions/ui/hosts/desktop/src/live/scheduled/credentials.rs
-source	dynwork-desktop@main:dynwork/packages/server-plugin/src/routines/farm/credentials.ts	scheduled	4	todo	
-source	dynwork-desktop@main:dynwork/packages/server-plugin/src/routines/farm/errors.ts	scheduled	4	todo	
+source	dynwork-desktop@main:dynwork/packages/server-plugin/src/routines/farm/credentials.ts	scheduled	4	done	core:crates/app/routines/src/farm/credentials.rs core:crates/app/routines/src/credentials/mod.rs core:crates/tests/unit/app/routines/src/farm_credentials.rs extensions/ui/crates/ui-views/tests/scheduled_credentials_rules.rs
+source	dynwork-desktop@main:dynwork/packages/server-plugin/src/routines/farm/errors.ts	scheduled	4	done	core:crates/app/routines/src/farm/error.rs
 source	dynwork-desktop@main:dynwork/packages/server-plugin/src/routines/farm/fields.ts	scheduled	4	todo	
 source	dynwork-desktop@main:dynwork/packages/server-plugin/src/routines/local/backend.ts	scheduled	4	todo	
 source	dynwork-desktop@main:dynwork/packages/server-plugin/src/routines/local/clock.ts	scheduled	4	done	extensions/ui/hosts/desktop/src/live/scheduled
 source	dynwork-desktop@main:dynwork/packages/server-plugin/src/routines/local/command.ts	scheduled	4	todo	
 source	dynwork-desktop@main:dynwork/packages/server-plugin/src/routines/local/events.ts	scheduled	4	todo	
-source	dynwork-desktop@main:dynwork/packages/server-plugin/src/routines/local/store.ts	scheduled	4	todo	
-source	dynwork-desktop@main:dynwork/packages/server-plugin/src/routines/local/sync.ts	scheduled	4	todo	
-source	dynwork-desktop@main:dynwork/packages/server-plugin/src/routines/once.ts	scheduled	4	todo	
+source	dynwork-desktop@main:dynwork/packages/server-plugin/src/routines/local/store.ts	scheduled	4	done	core:crates/app/routines/src/store/records.rs core:crates/app/routines/src/store/file.rs core:crates/app/routines/src/store/storage.rs core:crates/app/routines/src/store/outbox.rs core:crates/tests/unit/app/routines/src/store_file.rs
+source	dynwork-desktop@main:dynwork/packages/server-plugin/src/routines/local/sync.ts	scheduled	4	done	core:crates/app/routines/src/store/sync.rs core:crates/app/routines/src/store/sync_send.rs core:crates/app/routines/src/store/exchange.rs core:crates/app/routines/src/store/remote.rs core:crates/app/harness/src/members/routines/clock.rs core:crates/tests/unit/app/routines/src/sync.rs core:crates/tests/unit/app/routines/src/sync_conflict.rs core:crates/tests/unit/app/routines/src/sync_exchange.rs
+source	dynwork-desktop@main:dynwork/packages/server-plugin/src/routines/once.ts	scheduled	4	done	core:crates/app/routines/src/clock/once.rs core:crates/tests/unit/app/routines/src/once.rs
 source	dynwork-desktop@main:dynwork/packages/server-plugin/src/routines/rpc.ts	scheduled	4	todo	
 source	dynwork-desktop@main:dynwork/packages/server-plugin/src/routines/service.ts	scheduled	4	todo	
 source	dynwork-desktop@main:dynwork/packages/server-plugin/src/routines/untrusted.ts	scheduled	4	todo	
 source	dynwork-desktop@main:dynwork/packages/server-plugin/src/routines/validate.ts	scheduled	4	todo	
 strings	dynwork-desktop@main:dynwork/packages/gui/src/routines/i18n/en.ts	scheduled	4	todo	
 strings	dynwork-desktop@main:dynwork/packages/gui/src/views/agents/en.ts	scheduled	4	todo	
-strings	dynwork-desktop@main:dynwork/packages/gui/src/views/runs/en.ts	scheduled	4	todo	
+strings	dynwork-desktop@main:dynwork/packages/gui/src/views/runs/en.ts	scheduled	4	done	extensions/ui/crates/ui-views/src/runs/strings/en.rs extensions/ui/crates/ui-views/src/scheduled/runs/words/en.rs
 test	dynwork-desktop@main:dynwork/packages/gui/test/routines/chat.test.ts	scheduled	4	todo	
 test	dynwork-desktop@main:dynwork/packages/gui/test/routines/cloud-progress-view.test.ts	scheduled	4	todo	
 test	dynwork-desktop@main:dynwork/packages/gui/test/routines/contract.test.ts	scheduled	4	todo	
@@ -354,7 +354,7 @@ test	dynwork-desktop@main:dynwork/packages/gui/test/routines/main.test.ts	schedu
 test	dynwork-desktop@main:dynwork/packages/gui/test/routines/sidebar.test.ts	scheduled	4	done	extensions/ui/hosts/desktop/src/live/scheduled/rows.rs extensions/ui/hosts/desktop/src/live/tests/patches.rs
 test	dynwork-desktop@main:dynwork/packages/gui/test/views/agents/backend-choice.test.ts	scheduled	4	todo	
 test	dynwork-desktop@main:dynwork/packages/gui/test/views/agents/cloud-chat.test.ts	scheduled	4	todo	
-test	dynwork-desktop@main:dynwork/packages/gui/test/views/agents/credentials-form.test.ts	scheduled	4	todo	
+test	dynwork-desktop@main:dynwork/packages/gui/test/views/agents/credentials-form.test.ts	scheduled	4	done	extensions/ui/crates/ui-views/tests/scheduled_credentials_rules.rs extensions/ui/crates/ui-views/tests/scheduled_credentials_view.rs
 test	dynwork-desktop@main:dynwork/packages/gui/test/views/agents/escape.test.ts	scheduled	4	todo	
 test	dynwork-desktop@main:dynwork/packages/gui/test/views/agents/fields.test.ts	scheduled	4	todo	
 test	dynwork-desktop@main:dynwork/packages/gui/test/views/agents/form.test.ts	scheduled	4	todo	
@@ -378,7 +378,7 @@ test	dynwork-desktop@main:dynwork/packages/server-plugin/test/routines/chat.test
 test	dynwork-desktop@main:dynwork/packages/server-plugin/test/routines/clock.test.ts	scheduled	4	todo	
 test	dynwork-desktop@main:dynwork/packages/server-plugin/test/routines/connectors.test.ts	scheduled	4	todo	
 test	dynwork-desktop@main:dynwork/packages/server-plugin/test/routines/contract-next.test.ts	scheduled	4	todo	
-test	dynwork-desktop@main:dynwork/packages/server-plugin/test/routines/cron.test.ts	scheduled	4	todo	
+test	dynwork-desktop@main:dynwork/packages/server-plugin/test/routines/cron.test.ts	scheduled	4	done	core:crates/tests/unit/app/routines/src/cron.rs
 test	dynwork-desktop@main:dynwork/packages/server-plugin/test/routines/fake.test.ts	scheduled	4	todo	
 test	dynwork-desktop@main:dynwork/packages/server-plugin/test/routines/farm-backend-account.test.ts	scheduled	4	todo	
 test	dynwork-desktop@main:dynwork/packages/server-plugin/test/routines/farm-backend-agents.test.ts	scheduled	4	todo	
@@ -419,7 +419,7 @@ strings	dynwork-desktop@main:dynwork/packages/gui/src/views/brain/en.ts	brain	5	
 test	dynwork-desktop@main:dynwork/packages/gui/test/views/brain/model.test.ts	brain	5	todo	
 test	dynwork-desktop@main:dynwork/packages/gui/test/views/brain/store.test.ts	brain	5	done	extensions/ui/hosts/desktop/src/live/tests/knowledge_join.rs extensions/ui/hosts/desktop/src/live/tests/knowledge_join_access.rs
 contract	dynwork-desktop@main:dynwork/packages/ui/src/contract.ts	look	6	todo	
-source	dynwork-desktop@main:dynwork/packages/branding/src/identity.ts	look	6	todo	
+source	dynwork-desktop@main:dynwork/packages/branding/src/identity.ts	look	6	done	extensions/harness/brand/src/identity.rs extensions/harness/brand/src/channel.rs
 source	dynwork-desktop@main:dynwork/packages/branding/src/lockup.css	look	6	todo	
 source	dynwork-desktop@main:dynwork/packages/branding/src/lockup.tsx	look	6	todo	
 source	dynwork-desktop@main:dynwork/packages/branding/src/logo.tsx	look	6	todo	
@@ -428,7 +428,7 @@ source	dynwork-desktop@main:dynwork/packages/branding/src/outline.ts	look	6	todo
 source	dynwork-desktop@main:dynwork/packages/branding/src/wordmark.css	look	6	todo	
 source	dynwork-desktop@main:dynwork/packages/branding/src/wordmark.tsx	look	6	todo	
 source	dynwork-desktop@main:dynwork/packages/ui/legacy/bubble.css	look	6	todo	
-source	dynwork-desktop@main:dynwork/packages/ui/motion/motion.css	look	6	todo	
+source	dynwork-desktop@main:dynwork/packages/ui/motion/motion.css	look	6	done	extensions/ui/themes/dynwork/theme.json extensions/ui/crates/ui-theme/src/kit_motion.rs
 source	dynwork-desktop@main:dynwork/packages/ui/overrides/busy.css	look	6	todo	
 source	dynwork-desktop@main:dynwork/packages/ui/overrides/button.css	look	6	todo	
 source	dynwork-desktop@main:dynwork/packages/ui/overrides/chat-parts.css	look	6	todo	
@@ -472,14 +472,14 @@ source	dynwork-desktop@main:dynwork/packages/ui/src/contexts.ts	look	6	todo
 source	dynwork-desktop@main:dynwork/packages/ui/src/flag-view.tsx	look	6	todo	
 source	dynwork-desktop@main:dynwork/packages/ui/src/flag.ts	look	6	todo	
 source	dynwork-desktop@main:dynwork/packages/ui/src/foot.ts	look	6	todo	
-source	dynwork-desktop@main:dynwork/packages/ui/src/hero.ts	look	6	todo	
+source	dynwork-desktop@main:dynwork/packages/ui/src/hero.ts	look	6	done	extensions/ui/crates/ui-views/src/home/hero/phrase.rs extensions/ui/crates/ui-views/tests/hero_view.rs
 source	dynwork-desktop@main:dynwork/packages/ui/src/splash.ts	look	6	todo	
 source	dynwork-desktop@main:dynwork/packages/ui/src/status-preview.ts	look	6	todo	
 source	dynwork-desktop@main:dynwork/packages/ui/src/status.ts	look	6	todo	
 source	dynwork-desktop@main:dynwork/packages/ui/src/theme.ts	look	6	todo	
-source	dynwork-desktop@main:dynwork/packages/ui/src/tokens.ts	look	6	todo	
+source	dynwork-desktop@main:dynwork/packages/ui/src/tokens.ts	look	6	done	extensions/ui/themes/dynwork/theme.json extensions/ui/themes/dynwork/pins.tsv extensions/ui/crates/ui-theme/tests/load.rs
 source	dynwork-desktop@main:dynwork/packages/ui/src/typing.ts	look	6	todo	
-source	dynwork-desktop@main:dynwork/packages/ui/tokens/tokens.css	look	6	todo	
+source	dynwork-desktop@main:dynwork/packages/ui/tokens/tokens.css	look	6	done	extensions/ui/themes/dynwork/theme.json
 test	dynwork-desktop@main:dynwork/packages/branding/test/icons.test.ts	look	6	todo	
 test	dynwork-desktop@main:dynwork/packages/branding/test/identity.test.ts	look	6	todo	
 test	dynwork-desktop@main:dynwork/packages/branding/test/logo.test.ts	look	6	todo	
@@ -494,7 +494,7 @@ test	dynwork-desktop@main:dynwork/packages/ui/test/conversation.test.ts	look	6	t
 test	dynwork-desktop@main:dynwork/packages/ui/test/flag.test.ts	look	6	todo	
 test	dynwork-desktop@main:dynwork/packages/ui/test/fonts.test.ts	look	6	todo	
 test	dynwork-desktop@main:dynwork/packages/ui/test/foot.test.ts	look	6	todo	
-test	dynwork-desktop@main:dynwork/packages/ui/test/hero.test.ts	look	6	todo	
+test	dynwork-desktop@main:dynwork/packages/ui/test/hero.test.ts	look	6	done	extensions/ui/crates/ui-views/tests/hero_view.rs
 test	dynwork-desktop@main:dynwork/packages/ui/test/kit.test.ts	look	6	todo	
 test	dynwork-desktop@main:dynwork/packages/ui/test/motion.test.ts	look	6	todo	
 test	dynwork-desktop@main:dynwork/packages/ui/test/narrow.test.ts	look	6	todo	
@@ -506,13 +506,13 @@ test	dynwork-desktop@main:dynwork/packages/ui/test/splash.test.ts	look	6	todo
 test	dynwork-desktop@main:dynwork/packages/ui/test/status-preview.test.ts	look	6	todo	
 test	dynwork-desktop@main:dynwork/packages/ui/test/status.test.ts	look	6	todo	
 test	dynwork-desktop@main:dynwork/packages/ui/test/theme.test.ts	look	6	todo	
-test	dynwork-desktop@main:dynwork/packages/ui/test/tokens.test.ts	look	6	todo	
+test	dynwork-desktop@main:dynwork/packages/ui/test/tokens.test.ts	look	6	done	extensions/ui/crates/ui-theme/tests/load.rs extensions/ui/crates/ui-theme/tests/coverage.rs
 test	dynwork-desktop@main:dynwork/packages/ui/test/typing.test.ts	look	6	todo	
 test	dynwork-desktop@main:dynwork/packages/ui/test/views.test.ts	look	6	todo	
 contract	dynwork-desktop@main:dynwork/packages/gui/src/accounts/contract.ts	shell	6	todo	
 contract	dynwork-desktop@main:dynwork/packages/gui/src/update-test/contract.ts	shell	6	todo	
-contract	dynwork-desktop@main:dynwork/packages/server-plugin/src/accounts/contract.ts	shell	6	todo	
-contract	dynwork-desktop@main:dynwork/packages/server-plugin/src/contract.ts	shell	6	todo	
+contract	dynwork-desktop@main:dynwork/packages/server-plugin/src/accounts/contract.ts	shell	6	done	core:crates/infra/device/src/accounts/mod.rs core:crates/infra/device/src/view.rs
+contract	dynwork-desktop@main:dynwork/packages/server-plugin/src/contract.ts	shell	6	done	core:crates/infra/device/src/protocol/mod.rs core:crates/infra/device/src/protocol/manifest.rs core:crates/app/harness/src/projection/model.rs core:crates/app/harness/src/sync/ports.rs
 source	dynwork-desktop@main:dynwork/packages/gui/src/about/about.css	shell	6	done	extensions/ui/crates/ui-views/src/update/about.rs
 source	dynwork-desktop@main:dynwork/packages/gui/src/about/about.tsx	shell	6	done	extensions/ui/crates/ui-views/src/update/about.rs
 source	dynwork-desktop@main:dynwork/packages/gui/src/about/model.ts	shell	6	done	extensions/ui/hosts/desktop/src/live/update/flow.rs
@@ -525,29 +525,29 @@ source	dynwork-desktop@main:dynwork/packages/gui/src/accounts/person.ts	shell	6	
 source	dynwork-desktop@main:dynwork/packages/gui/src/accounts/renderer.ts	shell	6	todo	
 source	dynwork-desktop@main:dynwork/packages/gui/src/accounts/ui/accounts.css	shell	6	todo	
 source	dynwork-desktop@main:dynwork/packages/gui/src/accounts/ui/add.tsx	shell	6	done	extensions/ui/crates/ui-views/src/accounts/add.rs extensions/ui/hosts/desktop/src/live/accounts/add.rs
-source	dynwork-desktop@main:dynwork/packages/gui/src/accounts/ui/controller.ts	shell	6	todo	
+source	dynwork-desktop@main:dynwork/packages/gui/src/accounts/ui/controller.ts	shell	6	done	extensions/ui/crates/ui-views/src/accounts/bindings.rs extensions/ui/hosts/desktop/src/live/accounts/intents.rs core:crates/app/harness/src/client/instances/page.rs
 source	dynwork-desktop@main:dynwork/packages/gui/src/accounts/ui/lapse.tsx	shell	6	done	extensions/ui/crates/ui-views/src/accounts/notices.rs extensions/ui/hosts/desktop/src/live/accounts/events.rs
 source	dynwork-desktop@main:dynwork/packages/gui/src/accounts/ui/model.ts	shell	6	todo	
 source	dynwork-desktop@main:dynwork/packages/gui/src/accounts/ui/page.tsx	shell	6	done	extensions/ui/crates/ui-views/src/accounts/page.rs extensions/ui/hosts/desktop/src/live/accounts/mod.rs
 source	dynwork-desktop@main:dynwork/packages/gui/src/accounts/ui/person.tsx	shell	6	todo	
 source	dynwork-desktop@main:dynwork/packages/gui/src/accounts/ui/pill.tsx	shell	6	done	extensions/ui/crates/ui-views/src/accounts/pill.rs extensions/ui/hosts/desktop/src/live/accounts/draw.rs
-source	dynwork-desktop@main:dynwork/packages/gui/src/accounts/ui/register.tsx	shell	6	todo	
+source	dynwork-desktop@main:dynwork/packages/gui/src/accounts/ui/register.tsx	shell	6	done	extensions/ui/crates/ui-views/src/accounts/page.rs extensions/ui/crates/ui-views/src/settings/account.rs extensions/ui/crates/ui-views/src/frame/account_menu.rs
 source	dynwork-desktop@main:dynwork/packages/gui/src/accounts/ui/text.ts	shell	6	done	extensions/ui/crates/ui-views/src/accounts/words/mod.rs
-source	dynwork-desktop@main:dynwork/packages/gui/src/accounts/vault.ts	shell	6	todo	
+source	dynwork-desktop@main:dynwork/packages/gui/src/accounts/vault.ts	shell	6	done	core:crates/infra/device/src/secure/sealer.rs core:crates/infra/device/src/secure/sealed.rs core:crates/infra/device/src/accounts/store.rs
 source	dynwork-desktop@main:dynwork/packages/gui/src/brand.css	shell	6	todo	
 source	dynwork-desktop@main:dynwork/packages/gui/src/linux-install/linux-install.ts	shell	6	todo	
-source	dynwork-desktop@main:dynwork/packages/gui/src/naming/naming.ts	shell	6	todo	
+source	dynwork-desktop@main:dynwork/packages/gui/src/naming/naming.ts	shell	6	done	extensions/ui/crates/ui-views/src/update/words/es.rs extensions/ui/crates/ui-views/src/update/words/fr.rs extensions/ui/crates/ui-views/src/update/words/nl.rs
 source	dynwork-desktop@main:dynwork/packages/gui/src/rollout/rollout.ts	shell	6	done	extensions/ui/hosts/desktop/src/live/update/rollout.rs extensions/ui/hosts/desktop/src/live/update/install_id.rs
 source	dynwork-desktop@main:dynwork/packages/gui/src/service.ts	shell	6	todo	
-source	dynwork-desktop@main:dynwork/packages/gui/src/signin/accounts.ts	shell	6	todo	
+source	dynwork-desktop@main:dynwork/packages/gui/src/signin/accounts.ts	shell	6	done	core:crates/app/harness/src/client/instances/address.rs core:crates/app/harness/src/client/instances/probe.rs core:crates/app/harness/src/client/sign_in/state.rs
 source	dynwork-desktop@main:dynwork/packages/gui/src/signin/connect.css	shell	6	todo	
-source	dynwork-desktop@main:dynwork/packages/gui/src/signin/connect.tsx	shell	6	todo	
+source	dynwork-desktop@main:dynwork/packages/gui/src/signin/connect.tsx	shell	6	done	extensions/ui/crates/ui-views/src/signin/choose.rs extensions/ui/crates/ui-views/src/signin/view.rs extensions/ui/crates/ui-views/tests/signin_choose.rs
 source	dynwork-desktop@main:dynwork/packages/gui/src/signin/copy.ts	shell	6	done	extensions/ui/crates/ui-views/src/signin/strings
 source	dynwork-desktop@main:dynwork/packages/gui/src/signin/flag.ts	shell	6	todo	
-source	dynwork-desktop@main:dynwork/packages/gui/src/signin/flow.ts	shell	6	todo	
-source	dynwork-desktop@main:dynwork/packages/gui/src/signin/gate.tsx	shell	6	todo	
+source	dynwork-desktop@main:dynwork/packages/gui/src/signin/flow.ts	shell	6	done	core:crates/app/harness/src/client/sign_in/mod.rs core:crates/app/harness/src/client/sign_in/flows.rs extensions/ui/crates/ui-views/src/signin/stages.rs
+source	dynwork-desktop@main:dynwork/packages/gui/src/signin/gate.tsx	shell	6	done	extensions/ui/hosts/desktop/src/live/gate.rs extensions/ui/crates/ui-views/src/signin/splash.rs extensions/ui/crates/ui-views/tests/signin_stages.rs
 source	dynwork-desktop@main:dynwork/packages/gui/src/signin/index.ts	shell	6	todo	
-source	dynwork-desktop@main:dynwork/packages/gui/src/signin/real.ts	shell	6	todo	
+source	dynwork-desktop@main:dynwork/packages/gui/src/signin/real.ts	shell	6	done	extensions/ui/hosts/desktop/src/live/sync_wait.rs extensions/ui/hosts/desktop/src/live/tests/sync_wait.rs
 source	dynwork-desktop@main:dynwork/packages/gui/src/signin/signin.css	shell	6	todo	
 source	dynwork-desktop@main:dynwork/packages/gui/src/signin/visibility.ts	shell	6	todo	
 source	dynwork-desktop@main:dynwork/packages/gui/src/sync/bridge.ts	shell	6	todo	
@@ -560,57 +560,57 @@ source	dynwork-desktop@main:dynwork/packages/gui/src/views/brand.css	shell	6	tod
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/brand.tsx	shell	6	todo	
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/channel.ts	shell	6	todo	
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/clock.tsx	shell	6	todo	
-source	dynwork-desktop@main:dynwork/packages/gui/src/views/device.ts	shell	6	todo	
-source	dynwork-desktop@main:dynwork/packages/gui/src/views/entries.ts	shell	6	todo	
+source	dynwork-desktop@main:dynwork/packages/gui/src/views/device.ts	shell	6	done	core:crates/app/harness/src/client/instances/naming.rs
+source	dynwork-desktop@main:dynwork/packages/gui/src/views/entries.ts	shell	6	done	extensions/ui/crates/ui-views/src/frame/sidebar/foot.rs extensions/ui/crates/ui-views/src/frame/destination_keys.rs extensions/ui/crates/ui-views/tests/frame_destinations.rs
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/glass/glass.mm	shell	6	todo	
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/glass/glass.ts	shell	6	todo	
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/nav.css	shell	6	todo	
-source	dynwork-desktop@main:dynwork/packages/gui/src/views/nav.tsx	shell	6	todo	
+source	dynwork-desktop@main:dynwork/packages/gui/src/views/nav.tsx	shell	6	done	extensions/ui/crates/ui-views/src/frame/sidebar/mod.rs extensions/ui/crates/ui-views/src/frame/sidebar/row.rs extensions/ui/crates/ui-views/tests/frame_sidebar.rs
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/preview.tsx	shell	6	todo	
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/primary.css	shell	6	todo	
-source	dynwork-desktop@main:dynwork/packages/gui/src/views/register.tsx	shell	6	todo	
-source	dynwork-desktop@main:dynwork/packages/gui/src/views/route.tsx	shell	6	todo	
+source	dynwork-desktop@main:dynwork/packages/gui/src/views/register.tsx	shell	6	done	extensions/ui/crates/ui-views/src/frame/mod.rs extensions/ui/hosts/desktop/src/live/view.rs
+source	dynwork-desktop@main:dynwork/packages/gui/src/views/route.tsx	shell	6	done	extensions/ui/crates/ui-views/src/frame/destination_keys.rs extensions/ui/hosts/desktop/src/live/navigation.rs
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/shell.tsx	shell	6	todo	
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/titlebar.css	shell	6	todo	
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/v2.ts	shell	6	todo	
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/vibrancy.css	shell	6	todo	
-source	dynwork-desktop@main:dynwork/packages/server-plugin/src/accounts/accounts.ts	shell	6	todo	
-source	dynwork-desktop@main:dynwork/packages/server-plugin/src/accounts/client.ts	shell	6	todo	
-source	dynwork-desktop@main:dynwork/packages/server-plugin/src/accounts/loopback.ts	shell	6	todo	
-source	dynwork-desktop@main:dynwork/packages/server-plugin/src/accounts/service.ts	shell	6	todo	
-source	dynwork-desktop@main:dynwork/packages/server-plugin/src/accounts/store.ts	shell	6	todo	
-source	dynwork-desktop@main:dynwork/packages/server-plugin/src/background.ts	shell	6	todo	
-source	dynwork-desktop@main:dynwork/packages/server-plugin/src/bundles.ts	shell	6	todo	
-source	dynwork-desktop@main:dynwork/packages/server-plugin/src/client.ts	shell	6	todo	
+source	dynwork-desktop@main:dynwork/packages/server-plugin/src/accounts/accounts.ts	shell	6	done	core:crates/infra/device/src/accounts/handle.rs core:crates/infra/device/src/accounts/renewal.rs core:crates/infra/device/src/accounts/browser_sign_in.rs core:crates/infra/device/src/accounts/manage.rs
+source	dynwork-desktop@main:dynwork/packages/server-plugin/src/accounts/client.ts	shell	6	done	core:crates/infra/device/src/client/signin.rs core:crates/infra/device/src/accounts/browser.rs
+source	dynwork-desktop@main:dynwork/packages/server-plugin/src/accounts/loopback.ts	shell	6	done	core:crates/infra/device/src/client/loopback/mod.rs core:crates/infra/device/src/client/loopback/request.rs core:crates/infra/device/src/client/loopback/page.rs
+source	dynwork-desktop@main:dynwork/packages/server-plugin/src/accounts/service.ts	shell	6	done	core:crates/infra/device/src/accounts/signin.rs core:crates/infra/device/src/accounts/completion.rs core:crates/infra/device/src/accounts/error.rs
+source	dynwork-desktop@main:dynwork/packages/server-plugin/src/accounts/store.ts	shell	6	done	core:crates/infra/device/src/accounts/store.rs core:crates/infra/device/src/accounts/state.rs core:crates/infra/device/src/accounts/sync_state.rs core:crates/infra/device/src/accounts/error.rs
+source	dynwork-desktop@main:dynwork/packages/server-plugin/src/background.ts	shell	6	done	core:crates/app/routines/src/settings.rs extensions/ui/hosts/desktop/src/platform/keep_running.rs
+source	dynwork-desktop@main:dynwork/packages/server-plugin/src/bundles.ts	shell	6	done	core:crates/app/harness/src/projection/bundle.rs core:crates/app/harness/src/sync/bundles.rs
+source	dynwork-desktop@main:dynwork/packages/server-plugin/src/client.ts	shell	6	done	core:crates/infra/device/src/client/http.rs core:crates/infra/device/src/client/instance.rs
 source	dynwork-desktop@main:dynwork/packages/server-plugin/src/config.ts	shell	6	todo	
-source	dynwork-desktop@main:dynwork/packages/server-plugin/src/gateway.ts	shell	6	todo	
+source	dynwork-desktop@main:dynwork/packages/server-plugin/src/gateway.ts	shell	6	done	core:crates/app/harness/src/projection/gateway.rs core:crates/app/harness/src/governance/models.rs core:crates/app/harness/src/governance/control/governor.rs
 source	dynwork-desktop@main:dynwork/packages/server-plugin/src/guard.ts	shell	6	todo	
 source	dynwork-desktop@main:dynwork/packages/server-plugin/src/index.ts	shell	6	todo	
-source	dynwork-desktop@main:dynwork/packages/server-plugin/src/instructions.ts	shell	6	todo	
+source	dynwork-desktop@main:dynwork/packages/server-plugin/src/instructions.ts	shell	6	done	core:crates/app/harness/src/projection/rules.rs
 source	dynwork-desktop@main:dynwork/packages/server-plugin/src/lease.ts	shell	6	todo	
-source	dynwork-desktop@main:dynwork/packages/server-plugin/src/mapping.ts	shell	6	todo	
-source	dynwork-desktop@main:dynwork/packages/server-plugin/src/secure.ts	shell	6	todo	
+source	dynwork-desktop@main:dynwork/packages/server-plugin/src/mapping.ts	shell	6	done	core:crates/app/harness/src/projection/plan.rs
+source	dynwork-desktop@main:dynwork/packages/server-plugin/src/secure.ts	shell	6	done	core:crates/app/harness/src/client/instances/address.rs core:crates/infra/device/src/protocol/origin.rs
 source	dynwork-desktop@main:dynwork/packages/server-plugin/src/shell.ts	shell	6	todo	
-source	dynwork-desktop@main:dynwork/packages/server-plugin/src/skills.ts	shell	6	todo	
-source	dynwork-desktop@main:dynwork/packages/server-plugin/src/sync/bundles.ts	shell	6	todo	
-source	dynwork-desktop@main:dynwork/packages/server-plugin/src/sync/engine.ts	shell	6	todo	
-source	dynwork-desktop@main:dynwork/packages/server-plugin/src/sync/heartbeat.ts	shell	6	todo	
-source	dynwork-desktop@main:dynwork/packages/server-plugin/src/sync/instance.ts	shell	6	todo	
-source	dynwork-desktop@main:dynwork/packages/server-plugin/src/sync/plugin.ts	shell	6	todo	
-source	dynwork-desktop@main:dynwork/packages/server-plugin/src/sync/port.ts	shell	6	todo	
-source	dynwork-desktop@main:dynwork/packages/server-plugin/src/sync/runtime.ts	shell	6	todo	
-source	dynwork-desktop@main:dynwork/packages/server-plugin/src/sync/service.ts	shell	6	todo	
-source	dynwork-desktop@main:dynwork/packages/server-plugin/src/telemetry.ts	shell	6	todo	
-source	dynwork-desktop@main:dynwork/packages/server-plugin/src/usage.ts	shell	6	todo	
+source	dynwork-desktop@main:dynwork/packages/server-plugin/src/skills.ts	shell	6	done	core:crates/app/harness/src/projection/skill_md.rs core:crates/app/harness/src/projection/managed.rs core:crates/app/harness/src/projection/ledger.rs
+source	dynwork-desktop@main:dynwork/packages/server-plugin/src/sync/bundles.ts	shell	6	done	core:crates/app/harness/src/sync/bundles.rs
+source	dynwork-desktop@main:dynwork/packages/server-plugin/src/sync/engine.ts	shell	6	done	core:crates/app/harness/src/sync/engine.rs core:crates/app/harness/src/sync/cadence.rs core:crates/app/harness/src/sync/planner.rs core:crates/app/harness/src/sync/account_loop.rs
+source	dynwork-desktop@main:dynwork/packages/server-plugin/src/sync/heartbeat.ts	shell	6	done	core:crates/app/harness/src/sync/heartbeat.rs
+source	dynwork-desktop@main:dynwork/packages/server-plugin/src/sync/instance.ts	shell	6	done	core:crates/infra/device/src/accounts/slug.rs core:crates/app/harness/src/projection/gateway.rs
+source	dynwork-desktop@main:dynwork/packages/server-plugin/src/sync/plugin.ts	shell	6	done	core:crates/app/harness/src/sync/target.rs core:crates/app/harness/src/extension/applier.rs
+source	dynwork-desktop@main:dynwork/packages/server-plugin/src/sync/port.ts	shell	6	done	core:crates/app/harness/src/sync/ports.rs
+source	dynwork-desktop@main:dynwork/packages/server-plugin/src/sync/runtime.ts	shell	6	done	core:crates/app/harness/src/sync/runtime/mod.rs core:crates/app/harness/src/sync/runtime/install.rs core:crates/app/harness/src/sync/runtime/deliver.rs
+source	dynwork-desktop@main:dynwork/packages/server-plugin/src/sync/service.ts	shell	6	done	core:crates/app/harness/src/sync/supervisor.rs core:crates/app/harness/src/sync/engine.rs
+source	dynwork-desktop@main:dynwork/packages/server-plugin/src/telemetry.ts	shell	6	done	core:crates/app/harness/src/governance/telemetry.rs core:crates/app/harness/src/governance/control/observer.rs core:crates/app/harness/src/governance/hooks.rs
+source	dynwork-desktop@main:dynwork/packages/server-plugin/src/usage.ts	shell	6	done	core:crates/app/harness/src/governance/usage.rs
 source	dynwork-desktop@main:dynwork/packages/sp-client/src/client-id.ts	shell	6	todo	
-source	dynwork-desktop@main:dynwork/packages/sp-client/src/client.ts	shell	6	todo	
-source	dynwork-desktop@main:dynwork/packages/sp-client/src/consumer.ts	shell	6	todo	
-source	dynwork-desktop@main:dynwork/packages/sp-client/src/errors.ts	shell	6	todo	
+source	dynwork-desktop@main:dynwork/packages/sp-client/src/client.ts	shell	6	done	core:crates/infra/device/src/client/signin.rs core:crates/infra/device/src/client/manifest.rs core:crates/infra/device/src/client/reads.rs core:crates/infra/device/src/client/loopback/mod.rs
+source	dynwork-desktop@main:dynwork/packages/sp-client/src/consumer.ts	shell	6	done	core:crates/infra/device/src/client/consumer.rs core:crates/infra/device/src/protocol/receipts.rs core:crates/app/harness/src/sync/runtime/device.rs
+source	dynwork-desktop@main:dynwork/packages/sp-client/src/errors.ts	shell	6	done	core:crates/infra/device/src/client/error.rs core:crates/tests/unit/infra/device/src/client/error_tests.rs
 source	dynwork-desktop@main:dynwork/packages/sp-client/src/index.ts	shell	6	todo	
-source	dynwork-desktop@main:dynwork/packages/sp-client/src/jcs.ts	shell	6	todo	
+source	dynwork-desktop@main:dynwork/packages/sp-client/src/jcs.ts	shell	6	done	core:crates/infra/device/src/protocol/jcs.rs
 source	dynwork-desktop@main:dynwork/packages/sp-client/src/person.ts	shell	6	todo	
-source	dynwork-desktop@main:dynwork/packages/sp-client/src/plugins.ts	shell	6	todo	
-source	dynwork-desktop@main:dynwork/packages/sp-client/src/schema.ts	shell	6	todo	
+source	dynwork-desktop@main:dynwork/packages/sp-client/src/plugins.ts	shell	6	done	core:crates/infra/device/src/client/reads.rs core:crates/tests/unit/infra/device/src/client/reads_tests.rs
+source	dynwork-desktop@main:dynwork/packages/sp-client/src/schema.ts	shell	6	done	core:crates/infra/device/src/protocol/wire.rs core:crates/infra/device/src/protocol/manifest.rs core:crates/infra/device/src/protocol/lenient.rs
 source	dynwork-desktop@main:dynwork/packages/sp-client/src/server.ts	shell	6	todo	
 strings	dynwork-desktop@main:dynwork/packages/gui/src/about/i18n/en.ts	shell	6	done	extensions/ui/crates/ui-views/src/update/words
 strings	dynwork-desktop@main:dynwork/packages/gui/src/accounts/i18n/en.ts	shell	6	done	extensions/ui/crates/ui-views/src/accounts/words/en.rs
@@ -627,15 +627,15 @@ test	dynwork-desktop@main:dynwork/packages/gui/test/rollout/rollout.test.ts	shel
 test	dynwork-desktop@main:dynwork/packages/gui/test/service/service-layout.test.ts	shell	6	todo	
 test	dynwork-desktop@main:dynwork/packages/gui/test/signin/flag.test.ts	shell	6	todo	
 test	dynwork-desktop@main:dynwork/packages/gui/test/signin/flow.test.ts	shell	6	todo	
-test	dynwork-desktop@main:dynwork/packages/gui/test/signin/look.test.ts	shell	6	todo	
+test	dynwork-desktop@main:dynwork/packages/gui/test/signin/look.test.ts	shell	6	done	extensions/ui/crates/ui-views/tests/signin_splash.rs extensions/ui/crates/ui-views/tests/signin_states.rs
 test	dynwork-desktop@main:dynwork/packages/gui/test/signin/real.test.ts	shell	6	todo	
 test	dynwork-desktop@main:dynwork/packages/gui/test/signin/visibility.test.ts	shell	6	todo	
 test	dynwork-desktop@main:dynwork/packages/gui/test/sync/bridge.test.ts	shell	6	todo	
-test	dynwork-desktop@main:dynwork/packages/gui/test/ui/controller.test.ts	shell	6	todo	
-test	dynwork-desktop@main:dynwork/packages/gui/test/ui/i18n.test.ts	shell	6	todo	
+test	dynwork-desktop@main:dynwork/packages/gui/test/ui/controller.test.ts	shell	6	done	extensions/ui/crates/ui-views/tests/accounts_views.rs extensions/ui/hosts/desktop/src/live/tests/accounts_instances.rs extensions/ui/hosts/desktop/src/live/tests/key_trust.rs
+test	dynwork-desktop@main:dynwork/packages/gui/test/ui/i18n.test.ts	shell	6	done	extensions/ui/crates/ui-views/tests/accounts_views.rs extensions/ui/crates/ui-views/src/accounts/words/mod.rs
 test	dynwork-desktop@main:dynwork/packages/gui/test/ui/languages.test.ts	shell	6	todo	
 test	dynwork-desktop@main:dynwork/packages/gui/test/ui/look.test.ts	shell	6	todo	
-test	dynwork-desktop@main:dynwork/packages/gui/test/ui/model.test.ts	shell	6	todo	
+test	dynwork-desktop@main:dynwork/packages/gui/test/ui/model.test.ts	shell	6	done	core:crates/tests/unit/app/harness/src/client/screen/governance_tests.rs core:crates/tests/unit/app/harness/src/client/instances/page_tests.rs core:crates/tests/unit/app/harness/src/client/instances/pill_tests.rs extensions/ui/crates/ui-views/tests/accounts_views.rs
 test	dynwork-desktop@main:dynwork/packages/gui/test/ui/register.test.ts	shell	6	todo	
 test	dynwork-desktop@main:dynwork/packages/gui/test/update-test/contract.test.ts	shell	6	todo	
 test	dynwork-desktop@main:dynwork/packages/gui/test/views/channel.test.ts	shell	6	todo	
@@ -643,91 +643,91 @@ test	dynwork-desktop@main:dynwork/packages/gui/test/views/device.test.ts	shell	6
 test	dynwork-desktop@main:dynwork/packages/gui/test/views/nav.test.ts	shell	6	todo	
 test	dynwork-desktop@main:dynwork/packages/gui/test/views/preview.test.ts	shell	6	todo	
 test	dynwork-desktop@main:dynwork/packages/gui/test/views/route.test.ts	shell	6	todo	
-test	dynwork-desktop@main:dynwork/packages/gui/test/views/shell.test.ts	shell	6	todo	
+test	dynwork-desktop@main:dynwork/packages/gui/test/views/shell.test.ts	shell	6	done	extensions/ui/crates/ui-views/src/frame/mod.rs extensions/ui/crates/ui-views/tests/frame_sidebar.rs extensions/ui/crates/ui-views/tests/frame_titlebar.rs
 test	dynwork-desktop@main:dynwork/packages/gui/test/views/strings.test.ts	shell	6	todo	
-test	dynwork-desktop@main:dynwork/packages/server-plugin/test/accounts/accounts.test.ts	shell	6	todo	
+test	dynwork-desktop@main:dynwork/packages/server-plugin/test/accounts/accounts.test.ts	shell	6	done	core:crates/tests/unit/infra/device/src/accounts/sign_in_tests.rs core:crates/tests/unit/infra/device/src/accounts/store_tests.rs core:crates/tests/unit/infra/device/src/accounts/key_trust_tests.rs core:crates/tests/unit/infra/device/src/client/loopback_tests.rs
 test	dynwork-desktop@main:dynwork/packages/server-plugin/test/accounts/background.test.ts	shell	6	todo	
-test	dynwork-desktop@main:dynwork/packages/server-plugin/test/accounts/lapse.test.ts	shell	6	todo	
+test	dynwork-desktop@main:dynwork/packages/server-plugin/test/accounts/lapse.test.ts	shell	6	done	core:crates/tests/unit/infra/device/src/accounts/lifecycle_tests.rs core:crates/tests/unit/app/harness/src/client/instances/ledger_tests.rs core:crates/tests/unit/app/harness/src/client/instances/notice_tests.rs extensions/ui/hosts/desktop/src/live/tests/accounts_notices.rs
 test	dynwork-desktop@main:dynwork/packages/server-plugin/test/accounts/loopback.test.ts	shell	6	todo	
 test	dynwork-desktop@main:dynwork/packages/server-plugin/test/accounts/service.test.ts	shell	6	todo	
-test	dynwork-desktop@main:dynwork/packages/server-plugin/test/accounts/sessions.test.ts	shell	6	todo	
-test	dynwork-desktop@main:dynwork/packages/server-plugin/test/accounts/store.test.ts	shell	6	todo	
+test	dynwork-desktop@main:dynwork/packages/server-plugin/test/accounts/sessions.test.ts	shell	6	done	core:crates/tests/unit/infra/device/src/accounts/schedule_tests.rs core:crates/tests/unit/infra/device/src/client/credentials_tests.rs core:crates/tests/unit/infra/device/src/accounts/lifecycle_tests.rs
+test	dynwork-desktop@main:dynwork/packages/server-plugin/test/accounts/store.test.ts	shell	6	done	core:crates/tests/unit/infra/device/src/accounts/store_tests.rs core:crates/tests/unit/infra/device/src/accounts/sign_in_tests.rs core:crates/tests/unit/infra/device/src/accounts/key_trust_tests.rs core:crates/tests/unit/infra/device/src/secure/sealer_tests.rs
 test	dynwork-desktop@main:dynwork/packages/server-plugin/test/automations-off.test.ts	shell	6	todo	
 test	dynwork-desktop@main:dynwork/packages/server-plugin/test/background-live.test.ts	shell	6	todo	
-test	dynwork-desktop@main:dynwork/packages/server-plugin/test/bundles.test.ts	shell	6	todo	
-test	dynwork-desktop@main:dynwork/packages/server-plugin/test/config.test.ts	shell	6	todo	
+test	dynwork-desktop@main:dynwork/packages/server-plugin/test/bundles.test.ts	shell	6	done	core:crates/tests/unit/app/harness/src/projection/bundle_tests.rs core:crates/tests/unit/app/harness/src/projection/apply_tests.rs
+test	dynwork-desktop@main:dynwork/packages/server-plugin/test/config.test.ts	shell	6	done	core:crates/tests/unit/app/harness/src/projection/defaults_tests.rs
 test	dynwork-desktop@main:dynwork/packages/server-plugin/test/contract.test.ts	shell	6	todo	
 test	dynwork-desktop@main:dynwork/packages/server-plugin/test/events-governance-live.test.ts	shell	6	todo	
 test	dynwork-desktop@main:dynwork/packages/server-plugin/test/events-live.test.ts	shell	6	todo	
 test	dynwork-desktop@main:dynwork/packages/server-plugin/test/gateway/client.test.ts	shell	6	todo	
 test	dynwork-desktop@main:dynwork/packages/server-plugin/test/gateway/gateway.test.ts	shell	6	todo	
 test	dynwork-desktop@main:dynwork/packages/server-plugin/test/gateway/live.test.ts	shell	6	todo	
-test	dynwork-desktop@main:dynwork/packages/server-plugin/test/gateway/rules.test.ts	shell	6	todo	
+test	dynwork-desktop@main:dynwork/packages/server-plugin/test/gateway/rules.test.ts	shell	6	done	core:crates/tests/unit/app/harness/src/projection/rules_tests.rs core:crates/tests/unit/app/harness/src/projection/apply_tests.rs
 test	dynwork-desktop@main:dynwork/packages/server-plugin/test/gateway/switch.test.ts	shell	6	todo	
 test	dynwork-desktop@main:dynwork/packages/server-plugin/test/guard.test.ts	shell	6	todo	
-test	dynwork-desktop@main:dynwork/packages/server-plugin/test/instructions.test.ts	shell	6	todo	
+test	dynwork-desktop@main:dynwork/packages/server-plugin/test/instructions.test.ts	shell	6	done	core:crates/tests/unit/app/harness/src/projection/rules_tests.rs core:crates/tests/unit/app/harness/src/projection/apply_tests.rs
 test	dynwork-desktop@main:dynwork/packages/server-plugin/test/live.test.ts	shell	6	todo	
-test	dynwork-desktop@main:dynwork/packages/server-plugin/test/mapping.test.ts	shell	6	todo	
-test	dynwork-desktop@main:dynwork/packages/server-plugin/test/runtime-live.test.ts	shell	6	todo	
+test	dynwork-desktop@main:dynwork/packages/server-plugin/test/mapping.test.ts	shell	6	done	core:crates/tests/unit/app/harness/src/projection/plan_tests.rs core:crates/tests/unit/app/harness/src/projection/mcp_tests.rs core:crates/tests/unit/infra/device/src/protocol/host_tests.rs
+test	dynwork-desktop@main:dynwork/packages/server-plugin/test/runtime-live.test.ts	shell	6	done	core:crates/tests/unit/app/harness/src/projection/runtime_tests.rs
 test	dynwork-desktop@main:dynwork/packages/server-plugin/test/schema.test.ts	shell	6	todo	
 test	dynwork-desktop@main:dynwork/packages/server-plugin/test/service-lease.test.ts	shell	6	todo	
 test	dynwork-desktop@main:dynwork/packages/server-plugin/test/service-script.test.ts	shell	6	todo	
 test	dynwork-desktop@main:dynwork/packages/server-plugin/test/shell.test.ts	shell	6	todo	
-test	dynwork-desktop@main:dynwork/packages/server-plugin/test/skills.test.ts	shell	6	todo	
+test	dynwork-desktop@main:dynwork/packages/server-plugin/test/skills.test.ts	shell	6	done	core:crates/tests/unit/app/harness/src/projection/skill_md_tests.rs core:crates/tests/unit/app/harness/src/projection/plan_tests.rs core:crates/tests/unit/app/harness/src/projection/apply_tests.rs
 test	dynwork-desktop@main:dynwork/packages/server-plugin/test/sync/bundles.test.ts	shell	6	todo	
-test	dynwork-desktop@main:dynwork/packages/server-plugin/test/sync/engine.test.ts	shell	6	todo	
-test	dynwork-desktop@main:dynwork/packages/server-plugin/test/sync/heartbeat.test.ts	shell	6	todo	
-test	dynwork-desktop@main:dynwork/packages/server-plugin/test/sync/instance.test.ts	shell	6	todo	
+test	dynwork-desktop@main:dynwork/packages/server-plugin/test/sync/engine.test.ts	shell	6	done	core:crates/tests/unit/app/harness/src/sync/cadence_tests.rs core:crates/tests/unit/app/harness/src/sync/planner_tests.rs core:crates/tests/unit/app/harness/src/sync/poll_tests.rs core:crates/tests/unit/app/harness/src/sync/acceptance_tests.rs core:crates/tests/unit/infra/device/src/protocol/version_tests.rs
+test	dynwork-desktop@main:dynwork/packages/server-plugin/test/sync/heartbeat.test.ts	shell	6	done	core:crates/tests/unit/app/harness/src/sync/heartbeat_tests.rs
+test	dynwork-desktop@main:dynwork/packages/server-plugin/test/sync/instance.test.ts	shell	6	done	core:crates/tests/unit/app/harness/src/projection/gateway_tests.rs
 test	dynwork-desktop@main:dynwork/packages/server-plugin/test/sync/live.test.ts	shell	6	todo	
-test	dynwork-desktop@main:dynwork/packages/server-plugin/test/sync/runtime.test.ts	shell	6	todo	
+test	dynwork-desktop@main:dynwork/packages/server-plugin/test/sync/runtime.test.ts	shell	6	done	core:crates/tests/unit/app/harness/src/sync/runtime_tests.rs core:crates/tests/unit/app/harness/src/sync/outbox_tests.rs
 test	dynwork-desktop@main:dynwork/packages/server-plugin/test/sync/service.test.ts	shell	6	todo	
 test	dynwork-desktop@main:dynwork/packages/server-plugin/test/telemetry-live.test.ts	shell	6	todo	
-test	dynwork-desktop@main:dynwork/packages/server-plugin/test/telemetry.test.ts	shell	6	todo	
+test	dynwork-desktop@main:dynwork/packages/server-plugin/test/telemetry.test.ts	shell	6	done	core:crates/tests/unit/app/harness/src/governance/events_tests.rs core:crates/tests/unit/app/harness/src/governance/hook_token_tests.rs core:crates/tests/unit/infra/device/src/protocol/hooks_tests.rs core:crates/tests/unit/infra/device/src/protocol/names_tests.rs
 test	dynwork-desktop@main:dynwork/packages/sp-client/test/consumer-live.test.ts	shell	6	todo	
-test	dynwork-desktop@main:dynwork/packages/sp-client/test/consumer.test.ts	shell	6	todo	
-test	dynwork-desktop@main:dynwork/packages/sp-client/test/fake.test.ts	shell	6	todo	
-test	dynwork-desktop@main:dynwork/packages/sp-client/test/jcs.test.ts	shell	6	todo	
+test	dynwork-desktop@main:dynwork/packages/sp-client/test/consumer.test.ts	shell	6	done	core:crates/tests/unit/infra/device/src/protocol/consumer_tests.rs core:crates/tests/unit/infra/device/src/client/consumer_tests.rs
+test	dynwork-desktop@main:dynwork/packages/sp-client/test/fake.test.ts	shell	6	done	core:crates/tests/unit/infra/device/src/client/signin_tests.rs core:crates/tests/unit/infra/device/src/protocol/auth_tests.rs core:crates/tests/unit/infra/device/src/client/client_tests.rs core:crates/tests/unit/infra/device/src/client/loopback_tests.rs
+test	dynwork-desktop@main:dynwork/packages/sp-client/test/jcs.test.ts	shell	6	done	core:crates/tests/unit/infra/device/src/protocol/jcs_tests.rs
 test	dynwork-desktop@main:dynwork/packages/sp-client/test/live.test.ts	shell	6	todo	
 test	dynwork-desktop@main:dynwork/packages/sp-client/test/manifest.test.ts	shell	6	todo	
 test	dynwork-desktop@main:dynwork/packages/sp-client/test/person.test.ts	shell	6	todo	
 test	dynwork-desktop@main:dynwork/packages/sp-client/test/plugins.test.ts	shell	6	todo	
-test	dynwork-desktop@main:dynwork/packages/sp-client/test/signature.test.ts	shell	6	todo	
+test	dynwork-desktop@main:dynwork/packages/sp-client/test/signature.test.ts	shell	6	done	core:crates/tests/unit/infra/device/src/client/manifest_tests.rs core:crates/tests/unit/infra/device/src/protocol/names_tests.rs
 contract	dynwork-desktop@main:dynwork/packages/gui/src/remote/contract.ts	remote	7	done	extensions/ui/hosts/desktop/src/live/remote/run.rs
-contract	dynwork-desktop@main:dynwork/packages/server-plugin/src/remote/contract.ts	remote	7	todo	
+contract	dynwork-desktop@main:dynwork/packages/server-plugin/src/remote/contract.ts	remote	7	done	core:crates/app/harness/src/members/remote/view.rs core:crates/app/harness/src/members/remote/handle.rs core:crates/app/harness/src/members/remote/ledger.rs
 source	dynwork-desktop@main:dynwork/packages/gui/src/remote/bridge.ts	remote	7	done	extensions/ui/hosts/desktop/src/live/remote/run.rs
 source	dynwork-desktop@main:dynwork/packages/gui/src/remote/legacy.ts	remote	7	todo	
 source	dynwork-desktop@main:dynwork/packages/gui/src/remote/main.ts	remote	7	done	extensions/ui/hosts/desktop/src/live/remote/run.rs
 source	dynwork-desktop@main:dynwork/packages/gui/src/remote/ui/model.ts	remote	7	todo	
 source	dynwork-desktop@main:dynwork/packages/gui/src/remote/ui/page.tsx	remote	7	done	extensions/ui/crates/ui-views/src/remote/page.rs
-source	dynwork-desktop@main:dynwork/packages/gui/src/remote/ui/register.tsx	remote	7	todo	
-source	dynwork-desktop@main:dynwork/packages/mobile-model/src/index.ts	remote	7	todo	
-source	dynwork-desktop@main:dynwork/packages/mobile-model/src/project.ts	remote	7	todo	
-source	dynwork-desktop@main:dynwork/packages/mobile-model/src/reduce.ts	remote	7	todo	
-source	dynwork-desktop@main:dynwork/packages/mobile-model/src/rules.ts	remote	7	todo	
+source	dynwork-desktop@main:dynwork/packages/gui/src/remote/ui/register.tsx	remote	7	done	extensions/ui/crates/ui-views/src/remote/page.rs extensions/ui/hosts/desktop/src/live/remote/draw.rs
+source	dynwork-desktop@main:dynwork/packages/mobile-model/src/index.ts	remote	7	done	core:crates/app/mobile/src/model/mod.rs
+source	dynwork-desktop@main:dynwork/packages/mobile-model/src/project.ts	remote	7	done	core:crates/app/mobile/src/model/project.rs core:crates/app/mobile/src/model/turns.rs
+source	dynwork-desktop@main:dynwork/packages/mobile-model/src/reduce.ts	remote	7	done	core:crates/app/mobile/src/model/reduce.rs
+source	dynwork-desktop@main:dynwork/packages/mobile-model/src/rules.ts	remote	7	done	core:crates/app/mobile/src/model/rules.rs core:crates/app/mobile/src/model/blocks.rs core:crates/app/mobile/src/model/cards.rs
 source	dynwork-desktop@main:dynwork/packages/mobile-model/src/shapes.ts	remote	7	todo	
-source	dynwork-desktop@main:dynwork/packages/mobile-model/src/state.ts	remote	7	todo	
-source	dynwork-desktop@main:dynwork/packages/mobile-model/src/view.ts	remote	7	todo	
-source	dynwork-desktop@main:dynwork/packages/remote/src/bytes.ts	remote	7	todo	
-source	dynwork-desktop@main:dynwork/packages/remote/src/control.ts	remote	7	todo	
-source	dynwork-desktop@main:dynwork/packages/remote/src/envelope.ts	remote	7	todo	
-source	dynwork-desktop@main:dynwork/packages/remote/src/errors.ts	remote	7	todo	
-source	dynwork-desktop@main:dynwork/packages/remote/src/frame.ts	remote	7	todo	
-source	dynwork-desktop@main:dynwork/packages/remote/src/index.ts	remote	7	todo	
-source	dynwork-desktop@main:dynwork/packages/remote/src/keys.ts	remote	7	todo	
-source	dynwork-desktop@main:dynwork/packages/remote/src/mux.ts	remote	7	todo	
-source	dynwork-desktop@main:dynwork/packages/remote/src/noise.ts	remote	7	todo	
-source	dynwork-desktop@main:dynwork/packages/remote/src/peer.ts	remote	7	todo	
-source	dynwork-desktop@main:dynwork/packages/remote/src/presence.ts	remote	7	todo	
-source	dynwork-desktop@main:dynwork/packages/remote/src/session.ts	remote	7	todo	
-source	dynwork-desktop@main:dynwork/packages/remote/src/socket.ts	remote	7	todo	
-source	dynwork-desktop@main:dynwork/packages/server-plugin/src/remote/allowlist.ts	remote	7	todo	
+source	dynwork-desktop@main:dynwork/packages/mobile-model/src/state.ts	remote	7	done	core:crates/app/mobile/src/model/state.rs
+source	dynwork-desktop@main:dynwork/packages/mobile-model/src/view.ts	remote	7	done	core:crates/app/mobile/src/model/view.rs core:crates/app/mobile/src/model/view_cards.rs
+source	dynwork-desktop@main:dynwork/packages/remote/src/bytes.ts	remote	7	done	core:crates/shared/remote/src/bytes.rs
+source	dynwork-desktop@main:dynwork/packages/remote/src/control.ts	remote	7	done	core:crates/shared/remote/src/relay.rs core:crates/shared/remote/src/desktop/router.rs
+source	dynwork-desktop@main:dynwork/packages/remote/src/envelope.ts	remote	7	done	core:crates/shared/remote/src/envelope.rs
+source	dynwork-desktop@main:dynwork/packages/remote/src/errors.ts	remote	7	done	core:crates/shared/remote/src/error.rs
+source	dynwork-desktop@main:dynwork/packages/remote/src/frame.ts	remote	7	done	core:crates/shared/remote/src/frame.rs
+source	dynwork-desktop@main:dynwork/packages/remote/src/index.ts	remote	7	done	core:crates/shared/remote/src/lib.rs
+source	dynwork-desktop@main:dynwork/packages/remote/src/keys.ts	remote	7	done	core:crates/shared/remote/src/keys.rs core:crates/shared/remote/src/pairing.rs
+source	dynwork-desktop@main:dynwork/packages/remote/src/mux.ts	remote	7	done	core:crates/shared/remote/src/mux/mod.rs core:crates/shared/remote/src/mux/inbound.rs core:crates/shared/remote/src/mux/outbound.rs
+source	dynwork-desktop@main:dynwork/packages/remote/src/noise.ts	remote	7	done	core:crates/shared/remote/src/noise.rs
+source	dynwork-desktop@main:dynwork/packages/remote/src/peer.ts	remote	7	done	core:crates/shared/remote/src/peer.rs core:crates/shared/remote/src/phone.rs core:crates/shared/remote/src/desktop/mod.rs
+source	dynwork-desktop@main:dynwork/packages/remote/src/presence.ts	remote	7	done	core:crates/shared/remote/src/relay.rs core:crates/shared/remote/src/desktop/router.rs
+source	dynwork-desktop@main:dynwork/packages/remote/src/session.ts	remote	7	done	core:crates/shared/remote/src/session/mod.rs core:crates/shared/remote/src/session/handshake.rs core:crates/shared/remote/src/session/accept.rs
+source	dynwork-desktop@main:dynwork/packages/remote/src/socket.ts	remote	7	done	core:crates/shared/remote/src/socket.rs core:crates/shared/remote/src/channel.rs
+source	dynwork-desktop@main:dynwork/packages/server-plugin/src/remote/allowlist.ts	remote	7	done	core:crates/app/harness/src/members/remote/access.rs
 source	dynwork-desktop@main:dynwork/packages/server-plugin/src/remote/client.ts	remote	7	todo	
 source	dynwork-desktop@main:dynwork/packages/server-plugin/src/remote/proxy.ts	remote	7	todo	
-source	dynwork-desktop@main:dynwork/packages/server-plugin/src/remote/relay.ts	remote	7	todo	
-source	dynwork-desktop@main:dynwork/packages/server-plugin/src/remote/service.ts	remote	7	todo	
-source	dynwork-desktop@main:dynwork/packages/server-plugin/src/remote/store.ts	remote	7	todo	
-source	dynwork-desktop@main:dynwork/packages/server-plugin/src/remote/tunnel.ts	remote	7	todo	
-source	dynwork-desktop@main:dynwork/packages/sp-client/src/mobile.ts	remote	7	todo	
+source	dynwork-desktop@main:dynwork/packages/server-plugin/src/remote/relay.ts	remote	7	done	core:crates/app/harness/src/members/remote/http_relay.rs
+source	dynwork-desktop@main:dynwork/packages/server-plugin/src/remote/service.ts	remote	7	done	core:crates/app/harness/src/members/remote/service.rs core:crates/app/harness/src/members/remote/identity.rs
+source	dynwork-desktop@main:dynwork/packages/server-plugin/src/remote/store.ts	remote	7	done	core:crates/app/harness/src/members/remote/ledger.rs
+source	dynwork-desktop@main:dynwork/packages/server-plugin/src/remote/tunnel.ts	remote	7	done	core:crates/app/harness/src/members/remote/tunnel.rs core:crates/app/harness/src/members/remote/service.rs core:crates/app/harness/src/members/remote/relay.rs core:crates/app/harness/src/members/remote/peers.rs
+source	dynwork-desktop@main:dynwork/packages/sp-client/src/mobile.ts	remote	7	done	core:crates/app/mobile/src/sign_in/mod.rs core:crates/entry/relay/src/mobile/params.rs core:crates/entry/relay/src/mobile/token.rs
 strings	dynwork-desktop@main:dynwork/packages/gui/src/remote/i18n/en.ts	remote	7	done	extensions/ui/crates/ui-views/src/remote/words extensions/ui/crates/ui-phone/src/view/remote/words
 test	dynwork-desktop@main:dynwork/packages/gui/test/remote/bridge.test.ts	remote	7	todo	
 test	dynwork-desktop@main:dynwork/packages/gui/test/remote/isolation.test.ts	remote	7	todo	
@@ -739,17 +739,17 @@ test	dynwork-desktop@main:dynwork/packages/mobile-model/test/rules.test.ts	remot
 test	dynwork-desktop@main:dynwork/packages/mobile-model/test/scenarios.test.ts	remote	7	todo	
 test	dynwork-desktop@main:dynwork/packages/mobile-model/test/shapes.test.ts	remote	7	todo	
 test	dynwork-desktop@main:dynwork/packages/mobile-model/test/usage.test.ts	remote	7	todo	
-test	dynwork-desktop@main:dynwork/packages/remote/test/control.test.ts	remote	7	todo	
-test	dynwork-desktop@main:dynwork/packages/remote/test/frame.test.ts	remote	7	todo	
-test	dynwork-desktop@main:dynwork/packages/remote/test/keys.test.ts	remote	7	todo	
+test	dynwork-desktop@main:dynwork/packages/remote/test/control.test.ts	remote	7	done	core:crates/tests/unit/shared/remote/src/codec_tests.rs core:crates/tests/unit/shared/remote/src/channel_tests.rs
+test	dynwork-desktop@main:dynwork/packages/remote/test/frame.test.ts	remote	7	done	core:crates/tests/unit/shared/remote/src/codec_tests.rs
+test	dynwork-desktop@main:dynwork/packages/remote/test/keys.test.ts	remote	7	done	core:crates/tests/unit/shared/remote/src/keys_tests.rs core:crates/tests/unit/shared/remote/src/codec_tests.rs
 test	dynwork-desktop@main:dynwork/packages/remote/test/live/relay.test.ts	remote	7	todo	
-test	dynwork-desktop@main:dynwork/packages/remote/test/mux.test.ts	remote	7	todo	
-test	dynwork-desktop@main:dynwork/packages/remote/test/noise.test.ts	remote	7	todo	
+test	dynwork-desktop@main:dynwork/packages/remote/test/mux.test.ts	remote	7	done	core:crates/tests/unit/shared/remote/src/mux_tests.rs
+test	dynwork-desktop@main:dynwork/packages/remote/test/noise.test.ts	remote	7	done	core:crates/tests/unit/shared/remote/src/noise_tests.rs
 test	dynwork-desktop@main:dynwork/packages/remote/test/peer.test.ts	remote	7	todo	
-test	dynwork-desktop@main:dynwork/packages/remote/test/session.test.ts	remote	7	todo	
+test	dynwork-desktop@main:dynwork/packages/remote/test/session.test.ts	remote	7	done	core:crates/tests/unit/shared/remote/src/session_tests.rs
 test	dynwork-desktop@main:dynwork/packages/server-plugin/test/remote/allowlist.test.ts	remote	7	todo	
 test	dynwork-desktop@main:dynwork/packages/server-plugin/test/remote/live.test.ts	remote	7	todo	
 test	dynwork-desktop@main:dynwork/packages/server-plugin/test/remote/service.test.ts	remote	7	todo	
 test	dynwork-desktop@main:dynwork/packages/server-plugin/test/remote/tunnel.test.ts	remote	7	todo	
-test	dynwork-desktop@main:dynwork/packages/sp-client/test/mobile/fake.test.ts	remote	7	todo	
-test	dynwork-desktop@main:dynwork/packages/sp-client/test/mobile/live.test.ts	remote	7	todo	
+test	dynwork-desktop@main:dynwork/packages/sp-client/test/mobile/fake.test.ts	remote	7	done	core:crates/tests/unit/entry/relay/src/mobile_params_tests.rs core:crates/tests/unit/entry/relay/src/mobile_flow_tests.rs core:crates/tests/unit/app/mobile/src/address.rs core:crates/tests/unit/app/mobile/src/sign_in.rs
+test	dynwork-desktop@main:dynwork/packages/sp-client/test/mobile/live.test.ts	remote	7	done	core:crates/tests/unit/entry/relay/src/mobile_flow_tests.rs core:crates/tests/unit/domain/relay/src/pg_mobile_tests.rs

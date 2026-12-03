@@ -4,9 +4,9 @@
 # when a row is not six tab-separated fields; a kind is not test, source,
 # contract or strings; a status is not todo, done or absent; a source is listed
 # twice; a done row names no target or a target path that does not exist (a
-# target written core:<path> is looked up in the sibling core checkout, CORE_DIR
-# or ../systemprompt-core, and is taken on trust with a count when no checkout
-# is there); an
+# target written core:<path> is looked up at the pinned rev, bridge/CORE_REF, in
+# the first of CORE_DIR, ../systemprompt-core and ../core-future that holds that
+# commit, and is taken on trust with a count when none does); an
 # absent row gives no dated reason ("YYYY-MM-DD why"). With --strict a todo row
 # fails too: the close-out of the port runs it that way.
 #   scripts/check-dynwork-parity.sh              check the repository
@@ -21,15 +21,20 @@ ledger=docs/ui/dynwork-parity.tsv
 check() {
     local root="$1" strict="$2"
     [ -f "$root/$ledger" ] || { echo "check-dynwork-parity: $ledger is missing"; return 1; }
-    local core="${CORE_DIR:-$root/../systemprompt-core}"
-    [ -d "$core" ] || core=""
-    awk -F'\t' -v root="$root" -v strict="$strict" -v core="$core" '
+    local core="" ref="" candidate
+    [ -f "$root/bridge/CORE_REF" ] && ref="$(tr -d '[:space:]' < "$root/bridge/CORE_REF")"
+    for candidate in "${CORE_DIR:-}" "$root/../systemprompt-core" "$root/../core-future"; do
+        [ -n "$candidate" ] && [ -n "$ref" ] || continue
+        if git -C "$candidate" cat-file -e "$ref^{commit}" 2>/dev/null; then core="$candidate"; break; fi
+    done
+    awk -F'\t' -v root="$root" -v strict="$strict" -v core="$core" -v ref="$ref" '
         function bad(msg) { print "check-dynwork-parity: line " FNR ": " msg; errs++ }
         function exists(path,   cmd, rc, base) {
             base = root
             if (path ~ /^core:/) {
                 if (core == "") { trusted++; return 1 }
-                base = core; path = substr(path, 6)
+                cmd = "git -C \"" core "\" cat-file -e \"" ref ":" substr(path, 6) "\" 2>/dev/null"
+                rc = system(cmd); close(cmd); return rc == 0
             }
             cmd = "test -e \"" base "/" path "\""; rc = system(cmd); close(cmd); return rc == 0
         }
@@ -73,8 +78,18 @@ self_test() {
     case_ "done missing target" 1 'test\ta\tdrive\t2\tdone\tx/gone.rs\n'
     case_ "core target without a checkout" 0 'test\ta\tdrive\t2\tdone\tcore:crates/gone.rs\n'
     mkdir -p "$tmp/core/crates"; : > "$tmp/core/crates/there.rs"
-    CORE_DIR="$tmp/core" case_ "core target present" 0 'test\ta\tdrive\t2\tdone\tcore:crates/there.rs\n'
-    CORE_DIR="$tmp/core" case_ "core target missing" 1 'test\ta\tdrive\t2\tdone\tcore:crates/gone.rs\n'
+    git -C "$tmp/core" init -q && git -C "$tmp/core" add -A
+    git -C "$tmp/core" -c user.name=t -c user.email=t@t commit -q -m t
+    core_case() {
+        local name="$1" want="$2" body="$3" got=0
+        rm -rf "$tmp/r"; mkdir -p "$tmp/r/docs/ui" "$tmp/r/bridge"
+        git -C "$tmp/core" rev-parse HEAD > "$tmp/r/bridge/CORE_REF"
+        printf "$hdr$body" > "$tmp/r/$ledger"
+        CORE_DIR="$tmp/core" check "$tmp/r" 0 >/dev/null 2>&1 || got=1
+        [ "$got" = "$want" ] || { echo "self-test failed: $name"; fails=1; }
+    }
+    core_case "core target present" 0 'test\ta\tdrive\t2\tdone\tcore:crates/there.rs\n'
+    core_case "core target missing" 1 'test\ta\tdrive\t2\tdone\tcore:crates/gone.rs\n'
     case_ "absent with reason" 0 'source\ta\tdrive\t2\tabsent\t2026-12-02 brand asset\n'
     case_ "absent without reason" 1 'source\ta\tdrive\t2\tabsent\tno\n'
     case_ "duplicate" 1 'test\ta\tdrive\t2\ttodo\t\ntest\ta\tdrive\t2\ttodo\t\n'
