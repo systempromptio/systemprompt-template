@@ -21,6 +21,7 @@ mod glyph;
 use fill::ink;
 pub use fill::{control_fill, danger_fill, secondary_fill};
 pub(crate) use fill::{kit_button, skin};
+use fill::{disabled_ink, forced};
 pub use glyph::Glyph;
 
 /// How much a button stands out among its neighbours.
@@ -140,27 +141,35 @@ impl ButtonProps {
 
     pub fn view<S: 'static>(&self, tokens: &Tokens, on_press: impl Fn(&mut S) + 'static) -> El {
         let kit = &tokens.kit;
-        // Why: the dim is drawn here rather than by the kit, which lands its
-        // dim at once as a static layer while the fill springs, so a button
+        // Why: the disabled look is drawn here rather than by the kit, which
+        // dims at once as a static layer while the fill springs, so a button
         // turning from disabled to enabled (Send as a draft appears) steps
-        // out and back. Here the dim and the fill move on the control token,
-        // and one state cross-fades into the other.
+        // out and back. Here the disabled fill and ink move on the control
+        // token, and one state cross-fades into the other.
         let mut button = kit_button(tokens, self.kind, self.label.clone())
             .control_size(self.size.control())
             .state(self.shown);
-        if self.busy || self.glyph.is_some() {
+        if self.busy || self.glyph.is_some() || self.disabled {
             button = button.label_with(label_row(tokens, self));
         }
         if !self.busy && !self.disabled {
             button = button.on_press(on_press);
         }
-        let dim = if self.disabled { DISABLED_OPACITY } else { 1.0 };
-        let el = skin(tokens, self.kind, button.build(kit))
+        let el = forced(
+            tokens,
+            self.kind,
+            self.shown,
+            skin(tokens, self.kind, button.build(kit)),
+        );
+        let el = if self.disabled {
+            fill::disabled(tokens, el)
+        } else {
+            el
+        };
+        let el = el
             .key(self.key.clone())
             .busy(self.busy)
-            .disabled(self.disabled)
-            .opacity(dim)
-            .opacity_motion(tokens.motion.control);
+            .disabled(self.disabled);
         // Why: a story's forced focus draws the kit's outline; it takes the
         // one ring's colour, as live keyboard focus does below.
         let el = if self.shown == State::Focus {
@@ -203,7 +212,11 @@ type LabelFn = Box<dyn FnOnce(TextStyle, Color) -> El>;
 // keeps its words and lays the spinner over them, so the width never moves.
 fn label_row(t: &Tokens, props: &ButtonProps) -> LabelFn {
     let label = props.label.clone();
-    let own = ink(t, props.kind);
+    let own = if props.disabled {
+        Some(disabled_ink(t))
+    } else {
+        ink(t, props.kind)
+    };
     let side = t.icons.sm;
     let gap = t.layout.space.xs;
     let busy = props.busy;
@@ -251,6 +264,3 @@ fn label_ink(t: &Tokens, kind: ButtonKind) -> Color {
 
 // Why: words under a busy spinner keep their width but are not drawn.
 const HIDDEN: f32 = 0.0;
-
-// Why: the dim a disabled button takes, the kit's own for a neutral button.
-const DISABLED_OPACITY: f32 = 0.5;

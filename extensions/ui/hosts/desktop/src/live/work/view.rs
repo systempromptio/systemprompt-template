@@ -10,7 +10,7 @@
 //! which Escape sends back and then closes; the subject chip over the composer;
 //! and the fit of the window's width.
 
-use chrono::{Local, Utc};
+use chrono::Utc;
 use systemprompt_ui_views::artifact::{ArtifactHost, FormDraft, artifact};
 use systemprompt_ui_views::brain::{BrainHost, brain_page, fact_detail};
 use systemprompt_ui_views::components::empty_state::EmptyState;
@@ -24,6 +24,7 @@ use systemprompt_ui_views::frame::{SizeClass, details_panel_with};
 use systemprompt_ui_views::governance::{GovernanceHost, detail, governance_centre};
 use systemprompt_ui_views::notifications::{inbox, opening};
 
+use super::super::destinations::notice_rows::inbox_model;
 use super::super::destinations::{brain, governance, notifications};
 use super::super::drive::ui as drive_ui;
 use super::super::members::view as members_view;
@@ -131,10 +132,7 @@ fn decision_body(app: &LiveApp, t: &'static Tokens, id: &str, size: SizeClass) -
 
 // Why: the inbox held to one notice, with where opening it stands under it.
 fn notice_body(app: &LiveApp, t: &'static Tokens, id: &str, size: SizeClass) -> El {
-    let mut model = app
-        .notices
-        .model(&app.sessions, Utc::now(), Local::now().date_naive());
-    model.locale = app.locale;
+    let mut model = inbox_model(app);
     model.notices.retain(|n| n.id.0 == id);
     model.more = false;
     let opened = app.notices.opening.as_ref().is_some_and(|row| row.0 == id);
@@ -150,10 +148,7 @@ fn notice_body(app: &LiveApp, t: &'static Tokens, id: &str, size: SizeClass) -> 
 // Why: in the centre the list stays while the pane shows the notice opened
 // from it and where opening it stands.
 fn notices_body(app: &LiveApp, t: &'static Tokens, size: SizeClass, place: Place) -> El {
-    let mut model = app
-        .notices
-        .model(&app.sessions, Utc::now(), Local::now().date_naive());
-    model.locale = app.locale;
+    let mut model = inbox_model(app);
     model.place = place;
     let beside = place == Place::Centre
         && app.work.side.open
@@ -211,6 +206,7 @@ pub fn section_body(
         DestinationView::Governance => governance_body(app, t, size, Place::Centre),
         DestinationView::Inbox => notices_body(app, t, size, Place::Centre),
         DestinationView::Messages => members_view::messages_body(app, t, size, Place::Centre),
+        DestinationView::Members => members_view::members_body(app, t, size, Place::Centre),
     };
     let section = row()
         .key("section-page")
@@ -250,6 +246,9 @@ pub fn pane_body(t: &'static Tokens, app: &LiveApp, size: SizeClass, layer: &mut
         WorkSubject::Destination(DestinationView::Inbox) => notices_body(app, t, size, Place::Pane),
         WorkSubject::Destination(DestinationView::Messages) => {
             members_view::messages_body(app, t, size, Place::Pane)
+        },
+        WorkSubject::Destination(DestinationView::Members) => {
+            members_view::members_body(app, t, size, Place::Pane)
         },
         WorkSubject::Notice { id, .. } => notice_body(app, t, id, size),
         WorkSubject::Document { id, .. } => drive_ui::document_body(app, t, (id, size), layer),

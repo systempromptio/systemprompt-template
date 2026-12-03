@@ -13,6 +13,7 @@
 //! | [`staggered`] | a list's rows on its first showing | [`entrance`] 20 ms apart, at most 8 |
 //! | [`connected`] | a session's title: Home row, tab, header | a matched flight on `slow` |
 //! | [`connected_instance`] | the chosen instance: its row on the gate, the next step's head | a matched flight on `slow`, once |
+//! | [`connected_mark`] | the brand mark: the launch page, then the page it opens | a matched flight on `slow`, once |
 //! | [`step_swap`] | a sign-in step's body and actions | a cross-fade in place on `fast` |
 //! | [`ambient`] | the signed-out splash's and the empty session's wash | a slow drift, stopped while a run is in flight and under reduced motion |
 //!
@@ -169,6 +170,16 @@ pub const INSTANCE: &str = "instance:";
 #[must_use]
 pub fn connected_instance(t: &Tokens, el: El, place: &str, id: &str) -> El {
     matched(t, el, INSTANCE, place, id)
+}
+
+pub const MARK: &str = "mark:";
+
+// Why: the launch's connected animation: the brand mark a phone opens on
+// flies to its place on the page that follows, on `slow`, once. `place`
+// tells the two ends apart (`launch`, `home`); only one is ever on screen.
+#[must_use]
+pub fn connected_mark(t: &Tokens, el: El, place: &str) -> El {
+    matched(t, el, MARK, place, "brand")
 }
 
 // Why: a sign-in step replaces the one before it in place (section 4.1):

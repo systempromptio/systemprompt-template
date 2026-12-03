@@ -16,14 +16,23 @@ use super::{Notice, Subject};
 // and leaves on its own; the inbox keeps it after it goes.
 const SECONDS: f64 = 6.0;
 
+pub(super) fn body_of(notice: &Notice, locale: Locale) -> String {
+    match notice.subject {
+        Subject::Conversation(_) => word(locale, W::InMessages).to_owned(),
+        _ => notice.body.clone(),
+    }
+}
+
 #[must_use]
 pub fn notice_toast_in(notice: &Notice, locale: Locale) -> ToastSpec {
     let tone = match notice.subject {
         Subject::Approval(_) => Tone::Warning,
-        Subject::Session(_) | Subject::Document(_) | Subject::Feed => Tone::Info,
+        Subject::Session(_) | Subject::Document(_) | Subject::Conversation(_) | Subject::Feed => {
+            Tone::Info
+        },
     };
     ToastSpec::new(tone, notice.title.clone())
-        .description(notice.body.clone())
+        .description(body_of(notice, locale))
         .undo(word(locale, W::Open))
         .timeout(SECONDS)
 }

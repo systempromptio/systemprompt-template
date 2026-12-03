@@ -15,7 +15,7 @@ use super::super::members::ids::{ChatMessageId, ConversationId, MemberUserId};
 use super::super::members::messages::{self, MessagesEffect, MessagesEvent};
 use super::super::members::messages_run::refused;
 use super::super::members::palette::{palette_entries, run_palette};
-use super::super::members::wire_messages::{ConversationView, MessageView};
+use super::super::members::wire_messages::{AuthorKind, ConversationView, MessageView, Mode};
 use super::super::members::{MESSAGES_ID, MemberEffect, MemberEvent, entries};
 use super::super::{Effect, Event, LiveApp, work};
 use super::signed_in;
@@ -42,6 +42,7 @@ fn conversation(unread: i64) -> ConversationView {
         members: vec![MemberUserId::new("u1")],
         last_seq: 3,
         unread,
+        mode: Mode::H2h,
     }
 }
 
@@ -50,6 +51,8 @@ fn message(seq: i64) -> MessageView {
         id: ChatMessageId::new(format!("m{seq}")),
         seq,
         author_id: MemberUserId::new("u1"),
+        author_kind: AuthorKind::Person,
+        agent_label: None,
         body: "hello".to_owned(),
         attachments: Vec::new(),
         created_at: Utc::now(),
@@ -99,7 +102,7 @@ fn an_opened_thread_is_marked_read_to_its_newest_message() {
         [MessagesEffect::MarkRead { seq: 3, .. }]
     ));
     assert_eq!(app.members.messages.unread, 0);
-    let thread = app.members.messages.model(app.locale, false).thread;
+    let thread = app.members.messages.model(app.locale, false, &[]).thread;
     assert!(thread.is_some_and(|t| t.load == PageLoad::Ready
         && t.messages.len() == 2
         && t.title == "#sales"));

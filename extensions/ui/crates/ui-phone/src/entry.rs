@@ -9,7 +9,7 @@
 //! call: the root view's layout reports the size (`PhoneState::set_viewport`).
 
 use systemprompt_ui_components::theme::rune::{AppSpec, Key, KeyEvent, Tx, Waker};
-use systemprompt_ui_components::theme::{Embedded, UiTheme, install};
+use systemprompt_ui_components::theme::{Embedded, UiTheme, current, install};
 
 use crate::state::PhoneState;
 use crate::view;
@@ -32,11 +32,13 @@ fn on_key(state: &mut PhoneState, key: &KeyEvent, _tx: &mut Tx) -> bool {
     state.remote_key(key) || (key.key == Key::Escape && state.back())
 }
 
-// Why: installs the embedded systemprompt theme, once, before the first frame.
+// Why: installs the build's brand (`Embedded::BUILD`, the desktop's default
+// too) once, before the first frame, unless a host installed one already;
+// the person's colour theme lies over it, and the view picks the scheme
+// from their choice or the system's on every frame (`view::view`).
 pub fn install_theme() -> &'static UiTheme {
-    let theme = UiTheme::embedded(Embedded::Systemprompt);
-    install(theme);
-    theme
+    install(UiTheme::embedded(Embedded::BUILD));
+    current()
 }
 
 #[must_use]

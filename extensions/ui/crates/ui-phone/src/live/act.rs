@@ -241,14 +241,21 @@ async fn refresh(inner: &Arc<Inner>, screen: &Screen) -> Result<(), MobileError>
                 .refresh()
                 .await
         },
-        Screen::Home => surface(inner, |s| s.home.as_ref())?.refresh().await,
+        Screen::Home => {
+            let listed = open::agents(inner).await;
+            surface(inner, |s| s.home.as_ref())?.refresh().await?;
+            listed
+        },
         Screen::Run(_) => surface(inner, |s| s.run.as_ref())?.refresh().await,
         Screen::Document(_) => surface(inner, |s| s.document.as_ref())?.refresh().await,
-        Screen::Chat => surface(inner, |s| s.history.as_ref())?.refresh().await,
+        Screen::Chat => {
+            let listed = open::agents(inner).await;
+            surface(inner, |s| s.history.as_ref())?.refresh().await?;
+            listed
+        },
+        Screen::StartRun | Screen::NewSchedule => open::agents(inner).await,
         Screen::SignIn
         | Screen::Approval(_)
-        | Screen::StartRun
-        | Screen::NewSchedule
         | Screen::Preferences
         | Screen::Setting(_)
         | Screen::Library

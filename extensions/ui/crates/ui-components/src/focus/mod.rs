@@ -5,7 +5,6 @@
 //! Every interactive kit component draws it under focus-visible (keyboard
 //! focus) and no other ring.
 
-use crate::contrast::{self, ratio};
 use crate::theme::Tokens;
 use crate::theme::rune::{Color, El};
 
@@ -45,20 +44,11 @@ pub const fn surfaces(t: &Tokens) -> [Color; 4] {
     [c.page, c.layer_01, c.surface_raised, c.layer_02]
 }
 
-// Why: The ring's colour: the theme's focus border when it reaches the
-// non-text contrast on every surface, else the accent text colour, else the
-// base text colour, whichever first reaches it on the weakest pairing.
+// Why: The ring's colour is always the theme's focus border, the colour
+// rune-kit's own rings take, so every ring in the window is one colour and
+// never the text's. The theme's contrast gate holds it at the non-text
+// contrast on every surface above.
 #[must_use]
-pub fn color(t: &Tokens) -> Color {
-    let c = &t.kit.c;
-    let weakest = |ink: Color| {
-        surfaces(t)
-            .into_iter()
-            .map(|s| ratio(ink, s))
-            .fold(f32::INFINITY, f32::min)
-    };
-    [c.border_focus, c.text_accent, c.text_base]
-        .into_iter()
-        .find(|ink| weakest(*ink) >= contrast::NON_TEXT)
-        .unwrap_or(c.text_base)
+pub const fn color(t: &Tokens) -> Color {
+    t.kit.c.border_focus
 }

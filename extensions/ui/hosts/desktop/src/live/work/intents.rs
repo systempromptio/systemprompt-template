@@ -36,6 +36,7 @@ pub(super) fn read_destination(app: &mut LiveApp, view: DestinationView) {
         DestinationView::Brain => brain::read(app),
         DestinationView::Governance => governance::read(app),
         DestinationView::Messages => members::messages::read(app),
+        DestinationView::Members => members::people::read(app),
     }
 }
 

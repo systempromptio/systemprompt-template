@@ -35,6 +35,7 @@ systemprompt_ui_components::catalogue_keys! {
         Brain,
         Governance,
         Messages,
+        Members,
         SessionDetails,
         Chat,
         Proposals,

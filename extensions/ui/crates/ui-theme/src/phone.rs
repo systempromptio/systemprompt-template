@@ -1,11 +1,14 @@
-//! The phone's colour roles: the surfaces, text tiers and marks a touch
-//! screen draws with, read from the brand's `phone-*` extras. They are
-//! declared per scheme in `themes/<brand>/theme.json`, so a fork restyles
-//! the phone with data alone, as it does the kit.
+//! The phone's colour roles: the names a touch screen's views draw with,
+//! each a projection of a shared role, the same kit palette every host
+//! reads, so a brand or a colour theme restyles the phone and the desktop
+//! with one declaration. Two things no role carries are the brand's extras,
+//! declared per scheme and shared by every host: the `avatar-tint-N` tints
+//! and `surface-grouped`, the ground a grouped page's cards sit on.
 
 use rune::Color;
+use rune_kit::Palette;
 
-use crate::reader::Reader;
+use crate::reader::{AVATAR_TINT, GROUPED_GROUND, Reader};
 
 pub const AVATAR_TINTS: usize = 8;
 
@@ -48,32 +51,39 @@ impl PhoneColors {
     }
 }
 
-pub(crate) fn phone_colors(r: &Reader<'_>) -> PhoneColors {
-    let x = |name: &str| r.extra(&format!("phone-{name}"));
+// Why: rune-kit's palette is the shared roles as every host draws them, the
+// system accent already followed (`accent::follow`), so the phone's fill,
+// ring and unread mark move with the desktop's. The role each slot holds is
+// set in `kit::palette`: page is surface.app, bg_deep surface.sunken,
+// layer_01 surface.raised, layer_02 surface.hover (the desktop's own user
+// message), layer_04 surface.selected, border_base border.divider,
+// border_muted border.subtle, text_weak text.muted, border_active
+// accent.base, bg_accent accent.fill, surface_disabled interaction.disabled.
+pub(crate) fn phone_colors(r: &Reader<'_>, c: &Palette) -> PhoneColors {
     PhoneColors {
-        canvas: x("canvas"),
-        grouped_canvas: x("grouped-canvas"),
-        grouped_card: x("grouped-card"),
-        raised: x("raised"),
-        sheet: x("sheet"),
-        hairline: x("hairline"),
-        row_divider: x("row-divider"),
-        user_bubble: x("user-bubble"),
-        code_band: x("code-band"),
-        inline_code: x("inline-code"),
-        selected_row: x("selected-row"),
-        pressed: x("pressed"),
-        text_strong: x("text-strong"),
-        text: x("text"),
-        text_body: x("text-body"),
-        text_secondary: x("text-secondary"),
-        text_tertiary: x("text-tertiary"),
-        signal: x("signal"),
-        focus_ring: x("focus-ring"),
-        send_fill: x("send-fill"),
-        send_fg: x("send-fg"),
-        send_idle: x("send-idle"),
-        scrim: x("scrim"),
-        avatars: std::array::from_fn(|i| x(&format!("avatar-{i}"))),
+        canvas: c.page,
+        grouped_canvas: r.ground(GROUPED_GROUND),
+        grouped_card: c.layer_01,
+        raised: c.layer_01,
+        sheet: c.layer_01,
+        hairline: c.border_base,
+        row_divider: c.border_muted,
+        user_bubble: c.layer_02,
+        code_band: c.bg_deep,
+        inline_code: c.bg_deep,
+        selected_row: c.layer_04,
+        pressed: c.pressed,
+        text_strong: c.text_base,
+        text: c.text_base,
+        text_body: c.text_base,
+        text_secondary: c.text_muted,
+        text_tertiary: c.text_weak,
+        signal: c.border_active,
+        focus_ring: c.border_focus,
+        send_fill: c.bg_accent,
+        send_fg: c.text_contrast,
+        send_idle: c.surface_disabled,
+        scrim: c.scrim,
+        avatars: std::array::from_fn(|i| r.extra(&format!("{AVATAR_TINT}{i}"))),
     }
 }

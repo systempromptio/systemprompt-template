@@ -75,6 +75,8 @@ pub struct Composer {
     agent: Option<String>,
     state: SendState,
     trailing: Option<El>,
+    unavailable: Option<String>,
+    flight: Option<(String, String)>,
 }
 
 impl Composer {
@@ -87,6 +89,8 @@ impl Composer {
             agent: None,
             state: SendState::Empty,
             trailing: None,
+            unavailable: None,
+            flight: None,
         }
     }
 
@@ -117,6 +121,24 @@ impl Composer {
         self
     }
 
+    // Why: a composer that cannot send now (no agent to talk to, a feature
+    // the instance does not admit) keeps its place and says why in the
+    // field's stead: nothing is typed, picked or sent.
+    #[must_use]
+    pub fn unavailable(mut self, reason: impl Into<String>) -> Self {
+        self.unavailable = Some(reason.into());
+        self
+    }
+
+    // Why: the agent's name on the chip is one end of the connected flight
+    // to the header of the conversation a send opens
+    // ([`crate::motion::connected`]).
+    #[must_use]
+    pub fn connect(mut self, place: impl Into<String>, id: impl Into<String>) -> Self {
+        self.flight = Some((place.into(), id.into()));
+        self
+    }
+
     pub fn view<S: 'static, A, B, C>(
         &self,
         t: &Tokens,
@@ -136,22 +158,37 @@ impl Composer {
         } = actions;
         let p = &t.phone;
         let s = &t.layout.space;
-        let field = text_input(edit, t.kit.ty.body)
-            .key(self.key.clone())
-            .label(self.label.clone())
-            .placeholder(self.placeholder.clone(), p.text_tertiary)
-            .caret(p.focus_ring, t.colors.selection)
-            .color(p.text)
-            .on_edit(on_edit)
-            .w_full();
         let mut controls = row().key("composer-controls").w_full().center_y();
-        if let Some(agent) = &self.agent {
-            controls = controls.child(agent_chip(t, agent, on_agent));
-        }
-        let end = self
-            .trailing
-            .as_ref()
-            .map_or_else(|| self.send(t, on_send, on_stop), Clone::clone);
+        let field = if let Some(reason) = &self.unavailable {
+            text(reason.clone())
+                .key(self.key.clone())
+                .role("status")
+                .label(format!("{}: {reason}", self.label))
+                .font(t.kit.ty.body)
+                .color(p.text_tertiary)
+                .wrap()
+                .w_full()
+        } else {
+            if let Some(agent) = &self.agent {
+                controls = controls.child(agent_chip(t, agent, self.flight.as_ref(), on_agent));
+            }
+            auto_grow(
+                text_input(edit, t.kit.ty.body)
+                    .key(self.key.clone())
+                    .label(self.label.clone())
+                    .placeholder(self.placeholder.clone(), p.text_tertiary)
+                    .caret(p.focus_ring, t.colors.selection)
+                    .color(p.text)
+                    .on_edit(on_edit)
+                    .w_full(),
+                1,
+                MAX_LINES,
+            )
+        };
+        let end = match (&self.trailing, &self.unavailable) {
+            (Some(end), None) => end.clone(),
+            _ => self.send(t, on_send, on_stop),
+        };
         controls = controls.child(el().grow(1.0)).child(end);
         let capsule = col()
             .key("composer-capsule")
@@ -164,7 +201,7 @@ impl Composer {
             .pr(s.xxs)
             .pt(s.sm)
             .pb(s.xxs)
-            .child(auto_grow(field, 1, MAX_LINES))
+            .child(field)
             .child(controls);
         crate::focus::ring_within(t, capsule)
     }
@@ -176,7 +213,11 @@ impl Composer {
         on_stop: impl Fn(&mut S) + 'static,
     ) -> El {
         let p = &t.phone;
-        let state = self.state;
+        let state = if self.unavailable.is_some() {
+            SendState::Empty
+        } else {
+            self.state
+        };
         let (key, words, glyph) = if state.stops() {
             (STOP_KEY, "Stop", &glyphs::STOP)
         } else {
@@ -225,10 +266,16 @@ impl Composer {
 fn agent_chip<S: 'static>(
     t: &Tokens,
     agent: &str,
+    flight: Option<&(String, String)>,
     on_agent: impl Fn(&mut S, &mut Tx) + 'static,
 ) -> El {
     let p = &t.phone;
     let s = &t.layout.space;
+    let name = text(agent.to_owned())
+        .key("agent-name")
+        .font(t.kit.ty.text_small_medium)
+        .color(p.text_secondary)
+        .a11y_hidden();
     let chip = row()
         .key(AGENT_KEY)
         .role("button")
@@ -240,13 +287,10 @@ fn agent_chip<S: 'static>(
         .radius(t.layout.control_radius)
         .focusable(true)
         .press_fill(p.pressed)
-        .child(
-            text(agent.to_owned())
-                .key("agent-name")
-                .font(t.kit.ty.text_small_medium)
-                .color(p.text_secondary)
-                .a11y_hidden(),
-        )
+        .child(match flight {
+            Some((place, id)) => crate::motion::connected(t, name, place, id),
+            None => name,
+        })
         .child(
             icon(t.kit.glyph.chevron_down, t.icons.sm)
                 .color(p.text_tertiary)

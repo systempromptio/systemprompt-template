@@ -205,7 +205,7 @@ How each group is declared:
 
 | Group | Declared as |
 |---|---|
-| Colours no role carries (page, chart, rank, badge, sidebar, platform, terminal, client) | `extras`, per scheme (278 keys, including one per scheme-dependent shadow layer) |
+| Colours no role carries (page, chart, rank, badge, sidebar, platform, terminal, client) | `extras`, per scheme (287 keys, including one per scheme-dependent shadow layer) |
 | Gradients | `gradients`, per scheme; `--sp-bg-main-accent-tl` and `-br` (the template's `none`) are a two-stop transparent gradient, and the gradient names whose value is a plain colour alias that colour |
 | Channel triplets (`-rgb`, `-hsl`, `--sp-brand-hue`) | `channels` of the colour of the same name where its bytes equal the triplet, otherwise of an extra holding the triplet's own colour |
 | Corners | `corners` (the site's notched sets in px, `xl` from the template's rule over the theme's radius) and `radius_extra` (`xxl`, `card-radius-main`, `card-radius-notch`) |

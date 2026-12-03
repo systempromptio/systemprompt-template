@@ -1,0 +1,23 @@
+{
+  "story": "button/secondary-focus",
+  "purpose": "The focus ring forced on a secondary button, in the focus border.",
+  "nodes": [
+    {
+      "key": "cancel",
+      "role": "button",
+      "label": "Cancel",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    }
+  ],
+  "focus": [
+    "cancel"
+  ]
+}

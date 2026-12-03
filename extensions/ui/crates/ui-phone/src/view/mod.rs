@@ -14,11 +14,13 @@ pub mod remote;
 mod runs;
 mod schedule;
 mod schedules;
+mod session_row;
 mod shell;
 mod signin;
 mod stack;
 mod states;
 mod tokens;
+mod words;
 
 use chrono::{DateTime, Utc};
 use systemprompt_ui_components::button::ButtonSize;

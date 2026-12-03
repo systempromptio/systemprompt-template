@@ -18,8 +18,11 @@ use systemprompt_theme::{
 pub(crate) const PAGE: Role = Role::Surface(SurfaceRole::App);
 
 // Why: the extras map also holds the web console's named colours, which no
-// native view reads; only the phone's roles are native tokens (gate G8).
-const PHONE_EXTRA: &str = "phone-";
+// native view reads; only these are native tokens (gate G8): the avatar
+// tints by prefix, and the ground a grouped page's cards sit on.
+pub(crate) const AVATAR_TINT: &str = "avatar-tint-";
+pub(crate) const GROUPED_GROUND: &str = "surface-grouped";
+const NATIVE_EXTRAS: [&str; 2] = [AVATAR_TINT, GROUPED_GROUND];
 
 pub(crate) struct Reader<'a> {
     theme: &'a ResolvedTheme,
@@ -66,7 +69,11 @@ pub(crate) fn declared(theme: &ResolvedTheme) -> BTreeSet<String> {
             .light
             .keys()
             .chain(theme.extras.dark.keys())
-            .filter(|key| key.as_str().starts_with(PHONE_EXTRA)),
+            .filter(|key| {
+                NATIVE_EXTRAS
+                    .iter()
+                    .any(|native| key.as_str().starts_with(native))
+            }),
     ));
     if theme.shapes.is_some() {
         all.extend(named("shape", ShapeName::ALL));
@@ -126,16 +133,35 @@ impl<'a> Reader<'a> {
         self.colors.color(&role.to_string())
     }
 
-    // Why: an extra the brand does not declare is drawn in the page's
-    // colour rather than stopping the app; the phone-roles test names it.
-    pub(crate) fn extra(&self, name: &str) -> Color {
+    fn declared_extra(&self, name: &str) -> Option<Rgba> {
         self.mark("extra", name);
         self.theme
             .extras
             .get(self.scheme)
             .iter()
             .find(|(key, _)| key.as_str() == name)
-            .map_or_else(|| self.color(PAGE), |(_, color)| toolkit_color(color.srgb))
+            .map(|(_, color)| color.srgb)
+    }
+
+    // Why: an extra the brand does not declare is drawn in the page's
+    // colour rather than stopping the app; the coverage test names it.
+    pub(crate) fn extra(&self, name: &str) -> Color {
+        self.declared_extra(name)
+            .map_or_else(|| self.color(PAGE), toolkit_color)
+    }
+
+    // Why: a page's ground is opaque, since a pushed page slides over the
+    // one it covers. An extra that names a role some colour theme declares
+    // translucent is laid over the page here, in sRGB, as core composes the
+    // pairs it validates.
+    pub(crate) fn ground(&self, name: &str) -> Color {
+        let roles = match self.scheme {
+            SchemeName::Light => &self.theme.light,
+            SchemeName::Dark => &self.theme.dark,
+        };
+        self.mark("color", PAGE);
+        let page = roles.get(PAGE).srgb;
+        toolkit_color(self.declared_extra(name).map_or(page, |top| top.over(page)))
     }
 
     pub(crate) fn space(&self, step: SpaceStep) -> f32 {

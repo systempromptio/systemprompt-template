@@ -47,3 +47,13 @@ impl PhoneState {
         changed
     }
 }
+
+impl std::fmt::Debug for PhoneState {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("PhoneState")
+            .field("viewport", &self.viewport)
+            .field("routes", &self.routes)
+            .field("admitted", &self.admitted)
+            .finish_non_exhaustive()
+    }
+}

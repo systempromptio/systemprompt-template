@@ -180,13 +180,13 @@ fn a_question_answered_elsewhere_leaves_the_dock() {
 fn only_destinations_the_instance_does_not_admit_are_listed_disabled() {
     let mut app = signed_in();
     // Why: Scheduled and Settings are listed for a signed-in person and work.
-    // Why: the Messages destination is listed whatever the instance admits;
-    // the rule under test is the extension destinations'.
+    // Why: the Members and Messages destinations are listed whatever the
+    // instance admits; the rule under test is the extension destinations'.
     let ids = |app: &LiveApp| -> Vec<String> {
         app.destinations()
             .into_iter()
             .map(|d| d.id)
-            .filter(|id| id != "messages")
+            .filter(|id| id != "messages" && id != "members")
             .collect()
     };
     assert_eq!(ids(&app), ["scheduled", "knowledge", "settings"]);
@@ -194,7 +194,7 @@ fn only_destinations_the_instance_does_not_admit_are_listed_disabled() {
     let listed: Vec<_> = app
         .destinations()
         .into_iter()
-        .filter(|d| d.id != "messages")
+        .filter(|d| d.id != "messages" && d.id != "members")
         .collect();
     assert_eq!(
         ids(&app),

@@ -9,7 +9,9 @@
 //! analytic one, which follows each corner's radius. Every corner is continuous
 //! (Fluent's, native bar N5).
 //!
-//! [`material`] is Fluent's material for what is not content: chrome sits
+//! [`material`] is Fluent's material for what is not content: chrome alone
+//! (the sidebar, the title bar) and the window ground show the live material;
+//! every content layer ([`content`]) and card is opaque. Chrome sits
 //! on the window's own material, and a transient surface (a flyout, a
 //! dialog) is a tint over a blur of what lies behind it, opaque where the
 //! environment asks for less (`crate::environment`).
@@ -219,15 +221,12 @@ pub fn material(t: &Tokens, el: El, kind: Material) -> El {
     }
 }
 
-// Why: the conversation's layer: over a live material it is the faintly
-// tinted surface fill, otherwise the window ground it always was.
+// Why: a content layer (the conversation, a pane, the composer's dock) is
+// the opaque app ground whether or not a material is live, so no wallpaper
+// shows under text.
 #[must_use]
 pub fn content(t: &Tokens, el: El) -> El {
-    if crate::environment::get().material {
-        el.fill(t.material.surface)
-    } else {
-        el
-    }
+    el.fill(t.material.surface)
 }
 
 // Why: the frame root's ground: on macOS, where Rune hosts the material as

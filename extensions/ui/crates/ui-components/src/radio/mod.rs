@@ -1,10 +1,19 @@
-//! A labelled group of radio buttons on rune-kit's `RadioGroup`: one choice
-//! of a few, all visible. Arrow keys move the choice inside the group and Tab
-//! leaves it, as the kit's focus group has it.
+//! A labelled group of radio buttons: one choice of a few, all visible.
+//!
+//! Arrow keys move the choice inside the group and Tab leaves it, as Rune's
+//! focus group has it. The control is drawn here rather than by rune-kit's
+//! `RadioGroup`, whose unchecked ring is its strong border, a heavy ring in
+//! both schemes; here the ring is the control edge, hover steps it, and a
+//! checked control is the accent fill with a dot in the ink that reads on it.
+
+mod item;
 
 use systemprompt_ui_theme::Tokens;
-use systemprompt_ui_theme::rune::El;
-use systemprompt_ui_theme::rune_kit::{RadioGroup, RadioItem};
+use systemprompt_ui_theme::rune::{El, col, text};
+use systemprompt_ui_theme::rune_kit::State;
+
+use crate::size_class::SizeClass;
+use crate::typography::TextRole;
 
 /// One choice in a radio group.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -45,6 +54,7 @@ pub struct RadioGroupProps {
     selected: Option<usize>,
     disabled: bool,
     invalid: bool,
+    shown: Vec<(usize, State)>,
 }
 
 impl RadioGroupProps {
@@ -61,6 +71,7 @@ impl RadioGroupProps {
             selected: None,
             disabled: false,
             invalid: false,
+            shown: Vec::new(),
         }
     }
 
@@ -84,33 +95,74 @@ impl RadioGroupProps {
         self
     }
 
+    // Why: a gallery story forces hover, press or focus on one option; live
+    // input drives them otherwise.
+    pub fn option_shown(mut self, index: usize, shown: State) -> Self {
+        self.shown.push((index, shown));
+        self
+    }
+
     pub fn view<S: 'static>(
         &self,
         tokens: &Tokens,
         on_select: impl Fn(&mut S, usize) + Clone + 'static,
     ) -> El {
-        let mut group = RadioGroup::new()
+        let s = &tokens.layout.space;
+        let quiet = TextRole::Meta;
+        let mut root = col()
+            .key(self.key.clone())
+            .role("radiogroup")
             .label(self.label.clone())
-            .disabled(self.disabled)
-            .invalid(self.invalid);
+            .focus_group()
+            .gap(s.xs)
+            .child(
+                text(self.label.clone())
+                    .key("label")
+                    .font(TextRole::BodyStrong.style(tokens, SizeClass::Regular))
+                    .color(tokens.kit.c.text_base)
+                    .a11y_hidden(),
+            );
         if let Some(d) = &self.description {
-            group = group.description(d.clone());
+            let ink = if self.invalid {
+                tokens.kit.c.danger.fg
+            } else {
+                quiet.ink(tokens)
+            };
+            root = root.description(d.clone()).child(
+                text(d.clone())
+                    .key("description")
+                    .font(quiet.style(tokens, SizeClass::Regular))
+                    .color(ink)
+                    .wrap()
+                    .a11y_hidden(),
+            );
         }
+        let n = self.options.len();
+        let mut items = col().key("items").gap(s.sm);
         for (i, option) in self.options.iter().enumerate() {
             let pick = on_select.clone();
-            let mut item = RadioItem::new(option.label.clone(), self.selected == Some(i))
-                .disabled(option.disabled)
-                .on_select(move |s: &mut S| pick(s, i));
-            if let Some(d) = &option.description {
-                item = item.description(d.clone());
-            }
-            group = group.item(item);
+            let shown = self
+                .shown
+                .iter()
+                .rev()
+                .find(|(at, _)| *at == i)
+                .map_or(State::Rest, |(_, state)| *state);
+            let look = item::Look {
+                checked: self.selected == Some(i),
+                disabled: self.disabled || option.disabled,
+                invalid: self.invalid,
+                shown,
+            };
+            let row = item::build(
+                tokens,
+                (&option.label, option.description.as_deref()),
+                look,
+                move |st: &mut S| pick(st, i),
+            );
+            items = items.child(row.key(format!("item{i}")).position_in_set(i + 1, n));
         }
-        // Why: the kit draws an invalid group in the danger colours but leaves
-        // the group node's invalid flag unset, so a reader would not hear it.
-        group
-            .build(&tokens.kit)
-            .key(self.key.clone())
+        root.child(items)
+            .disabled(self.disabled)
             .invalid(self.invalid)
     }
 }

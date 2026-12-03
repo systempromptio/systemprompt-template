@@ -43,6 +43,12 @@
 #                                    has no reduced-motion flag). Advisory, needs Vulkan
 #   scripts/ui/tour.sh --states-sheet   the systemprompt light and dark regular PNG of every
 #                                    state under target/tour/states/sheet/
+#   scripts/ui/tour.sh --pages-sheet [ID...]  every page state (group "pages": each page the
+#                                    window draws, in its frame, from fixture data with no
+#                                    server) in systemprompt light and dark at 1440x900 and
+#                                    1000x700 under target/tour/pages/, listed in
+#                                    pages/index.tsv and laid out in pages/index.html.
+#                                    Advisory, needs Vulkan
 set -euo pipefail
 root="$(cd "$(dirname "$0")/../.." && pwd)"
 ui="$root/extensions/ui"
@@ -127,6 +133,44 @@ states_sheet() {
     echo "ui-tour: state contact sheet, $n PNGs, index ${dir#"$root"/}/index.tsv"
 }
 
+# Why: the styling review compares each page in both schemes at a large
+# and a small desktop window, side by side.
+page_sizes="1440x900 1000x700"
+
+pages_sheet() {
+    local bin dir="$out/pages" n=0 ids id scheme size name
+    bin="$(desktop)"
+    rm -rf "$dir"
+    mkdir -p "$dir"
+    if [ "$#" -gt 0 ]; then ids="$*"; else ids="$("$bin" --list | awk -F'\t' '$2 == "pages" { print $1 }')"; fi
+    printf 'state\tscheme\tsize\tpath\n' > "$dir/index.tsv"
+    {
+        printf '<!doctype html>\n<meta charset="utf-8">\n<title>Page states</title>\n'
+        printf '<style>figure{display:inline-block;margin:0 1em 1em 0}img{width:480px}</style>\n'
+    } > "$dir/index.html"
+    for id in $ids; do
+        window_ready "$bin" "$id" < /dev/null || continue
+        printf '<h2>%s</h2>\n' "$id" >> "$dir/index.html"
+        for size in $page_sizes; do
+            for scheme in $schemes; do
+                name="$id-$scheme-$size"
+                render_state "$bin" "$id" systemprompt "$scheme" "$size" "$name" "$dir" || true
+                rm -f "$dir/$name.json"
+                if [ -s "$dir/$name.png" ]; then
+                    rm -f "$dir/$name.log"
+                    printf '%s\t%s\t%s\t%s\n' "$id" "$scheme" "$size" "$name.png" >> "$dir/index.tsv"
+                    printf '<figure><img src="%s.png" alt="%s"><figcaption>%s %s</figcaption></figure>\n' \
+                        "$name" "$name" "$scheme" "$size" >> "$dir/index.html"
+                    n=$((n + 1))
+                else
+                    echo "ui-tour: $name drew no picture; see ${dir#"$root"/}/$name.log" >&2
+                fi
+            done
+        done
+    done
+    echo "ui-tour: page contact sheet, $n PNGs, index ${dir#"$root"/}/index.tsv and index.html"
+}
+
 gallery() {
     bash "$cargo_sh" build-gallery >&2
     echo "${CARGO_TARGET_DIR:-$ui/target}/debug/systemprompt-ui-gallery"
@@ -189,6 +233,7 @@ case "$mode" in
     --states-update) states update "$@" ;;
     --states-pixels) states_pixels "$@" ;;
     --states-sheet) states_sheet ;;
+    --pages-sheet) pages_sheet "$@" ;;
     all)
         tree check
         states check
@@ -196,7 +241,7 @@ case "$mode" in
         states_pixels
         ;;
     *)
-        echo "usage: scripts/ui/tour.sh [--check|--update|--pixels [ID...]|--sheet|--states-check|--states-update|--states-pixels [ID...]|--states-sheet]" >&2
+        echo "usage: scripts/ui/tour.sh [--check|--update|--pixels [ID...]|--sheet|--states-check|--states-update|--states-pixels [ID...]|--states-sheet|--pages-sheet [ID...]]" >&2
         exit 2
         ;;
 esac
