@@ -27,6 +27,7 @@ pub mod governance;
 pub mod governance_intents;
 pub mod governance_list;
 pub mod notice_intents;
+mod notice_port;
 pub mod notice_rows;
 pub mod notifications;
 
@@ -221,5 +222,5 @@ pub fn unread_count(app: &LiveApp) -> usize {
     if !notifications::admitted(app) {
         return 0;
     }
-    usize::try_from(app.notices.unread()).unwrap_or(usize::MAX)
+    usize::try_from(app.notifications.unread()).unwrap_or(usize::MAX)
 }

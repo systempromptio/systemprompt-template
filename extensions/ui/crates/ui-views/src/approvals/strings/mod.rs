@@ -2,8 +2,7 @@
 
 use systemprompt_ui_components::locale::{Catalogue, Locale};
 
-use super::RecentOutcome;
-use crate::transcript::ApprovalDecision;
+use super::{Decision, Lasting, RecentApproval, RecentOutcome, Widening};
 
 mod en;
 mod es;
@@ -32,6 +31,40 @@ systemprompt_ui_components::catalogue_keys! {
         WaitingLabel,
         CmdOpen,
         CmdReload,
+        Allow,
+        AllowSession,
+        AllowAlways,
+        Deny,
+        DenyWithReason,
+        Reason,
+        ReasonPlaceholder,
+        SendDeny,
+        Cancel,
+        ConfirmAllow,
+        WidensTitle,
+        WidensNext,
+        GrantRead,
+        GrantWrite,
+        GrantNetwork,
+        AskedBy,
+        HeldBy,
+        AskedWhen,
+        Request,
+        NotSent,
+        StillWaiting,
+        Gone,
+        Sending,
+        Loading,
+        EmptyTitle,
+        EmptyNext,
+        Expired,
+        ByWho,
+        NotHere,
+        StaleSince,
+        Refresh,
+        WaitingCount,
+        RowSaid,
+        Decided,
     }
 }
 
@@ -72,24 +105,62 @@ pub(crate) fn lapses(locale: Locale, ms: i64) -> String {
     }
 }
 
-const fn decision(decision: ApprovalDecision) -> ApprovalWords {
+const fn decision(decision: Decision) -> ApprovalWords {
     match decision {
-        ApprovalDecision::Allowed => ApprovalWords::Allowed,
-        ApprovalDecision::AllowedForSession => ApprovalWords::AllowedForSession,
-        ApprovalDecision::AllowedAlways => ApprovalWords::AllowedAlways,
-        ApprovalDecision::Denied => ApprovalWords::Denied,
+        Decision::Allowed => ApprovalWords::Allowed,
+        Decision::AllowedForSession => ApprovalWords::AllowedForSession,
+        Decision::AllowedAlways => ApprovalWords::AllowedAlways,
+        Decision::Denied => ApprovalWords::Denied,
     }
 }
 
 #[must_use]
 pub(crate) fn outcome(locale: Locale, outcome: RecentOutcome) -> String {
-    let by = |key: ApprovalWords, d: ApprovalDecision| {
+    let by = |key: ApprovalWords, d: Decision| {
         key.say(locale, &[("decision", decision(d).text(locale))])
     };
     match outcome {
         RecentOutcome::Decided(d) => by(ApprovalWords::ByYou, d),
         RecentOutcome::DecidedElsewhere(d) => by(ApprovalWords::Elsewhere, d),
         RecentOutcome::TimedOut => word(locale, ApprovalWords::TimedOut).to_owned(),
+        RecentOutcome::Expired => word(locale, ApprovalWords::Expired).to_owned(),
+    }
+}
+
+// Why: a decision another person took names them; one of this person's,
+// here or on another device, already says so.
+#[must_use]
+pub(crate) fn ended(locale: Locale, decided: &RecentApproval) -> String {
+    match (&decided.by, decided.outcome) {
+        (Some(who), RecentOutcome::DecidedElsewhere(d)) => ApprovalWords::ByWho.say(
+            locale,
+            &[("outcome", decision(d).text(locale)), ("who", who)],
+        ),
+        (_, outcome) => self::outcome(locale, outcome),
+    }
+}
+
+#[must_use]
+pub(crate) fn grant(locale: Locale, widening: &Widening) -> String {
+    match widening {
+        Widening::Path { path, write: false } => {
+            ApprovalWords::GrantRead.say(locale, &[("path", path)])
+        },
+        Widening::Path { path, write: true } => {
+            ApprovalWords::GrantWrite.say(locale, &[("path", path)])
+        },
+        Widening::Destination { host, port } => ApprovalWords::GrantNetwork.say(
+            locale,
+            &[("host", host), ("port", port.to_string().as_str())],
+        ),
+    }
+}
+
+#[must_use]
+pub(crate) const fn lasting(lasting: Lasting) -> ApprovalWords {
+    match lasting {
+        Lasting::Session => ApprovalWords::AllowSession,
+        Lasting::Always => ApprovalWords::AllowAlways,
     }
 }
 
