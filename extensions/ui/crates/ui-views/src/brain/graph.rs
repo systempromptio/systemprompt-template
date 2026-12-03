@@ -9,10 +9,10 @@ use systemprompt_ui_components::graph::{
     NodeRole,
 };
 use systemprompt_ui_components::locale::{Catalogue, Locale, Plural};
-use systemprompt_ui_components::page::{Empty, ListDetail, Place as PagePlace};
+use systemprompt_ui_components::page::Empty;
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::Tokens;
-use systemprompt_ui_components::theme::rune::{El, col};
+use systemprompt_ui_components::theme::rune::{El, col, row};
 use systemprompt_ui_components::typography;
 
 use super::graph_bar::bar;
@@ -27,6 +27,7 @@ pub const BRAIN_GRAPH_KEY: &str = "brain-graph";
 const HUB_GROWTH: f32 = 0.03;
 const FOLD_AT: usize = 12;
 const LOADING_ROWS: usize = 3;
+const LEAST_ROWS: f32 = 8.0;
 
 const fn extent(size: SizeClass, place: Place) -> [f32; 2] {
     match (place, size) {
@@ -193,10 +194,13 @@ fn canvas<S: 'static>(
     .locale(locale)
     .size_class(size)
     .extras(extras)
+    .fill(t.layout.row_tall * LEAST_ROWS)
     .build(t, &model, &page.graph);
     col()
         .key("brain-graph-canvas")
-        .w_full()
+        .grow(1.0)
+        .min_w(t.layout.space.none)
+        .min_h(t.layout.space.none)
         .gap(t.layout.space.xs)
         .child(
             typography::meta(t, size, count_line(graph, locale))
@@ -244,23 +248,32 @@ pub(super) fn graph_tab<S: 'static>(
         );
         return out;
     }
-    let place = match page.place {
-        Place::Centre => PagePlace::Centre,
-        Place::Pane => PagePlace::Pane,
-    };
     let drawn = canvas(t, page, graph, (size, locale), host);
     let Some(open) = page.subjects.open.as_ref() else {
-        out.push(drawn);
+        out.push(drawn.w_full());
         return out;
     };
-    out.push(
-        ListDetail::new("brain-graph-page", drawn)
-            .list_width(extent(size, page.place)[0])
-            .detail(Some(inspector(t, page, open, (size, locale), host.send)))
-            .place(place)
-            .size_class(size)
-            .locale(locale)
-            .build(t),
-    );
+    let side = inspector(t, page, open, (size, locale), host.send);
+    let beside = page.place == Place::Centre && size == SizeClass::Wide;
+    let area = if beside {
+        row()
+            .key("brain-graph-page")
+            .w_full()
+            .grow(1.0)
+            .min_h(t.layout.space.none)
+            .gap(t.layout.space.md)
+            .child(drawn)
+            .child(side.w(t.layout.sidebar_width))
+    } else {
+        col()
+            .key("brain-graph-page")
+            .w_full()
+            .grow(1.0)
+            .min_h(t.layout.space.none)
+            .gap(t.layout.space.md)
+            .child(drawn.w_full())
+            .child(side.w_full())
+    };
+    out.push(area);
     out
 }

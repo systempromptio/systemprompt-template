@@ -13,7 +13,7 @@ use systemprompt_ui_views::frame::work::ColumnDrag;
 use systemprompt_ui_views::transcript::RowRef;
 
 use crate::frame_state::FrameDemo;
-use crate::{data, data_more};
+use systemprompt_ui_views::brain::fixtures::{data, data_more};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Mode {
@@ -73,17 +73,17 @@ fn on(s: &mut BrainDemo, tab: BrainTab) {
 fn fact(s: &mut BrainDemo, acts: impl FnOnce(&mut FactActs)) {
     on(s, BrainTab::Facts);
     s.shown = Mode::Fact;
-    s.brain.selected = Some(RowRef("f2".to_owned()));
+    s.brain.selected = Some(RowRef("f1".to_owned()));
     let mut held = FactActs {
-        row: data::facts().into_iter().find(|f| f.id.as_str() == "f2"),
+        row: data::facts().into_iter().find(|f| f.id.as_str() == "f1"),
         can_erase: true,
         can_edit: true,
         ..FactActs::default()
     };
     acts(&mut held);
     s.brain.open = Some(FactOpen {
-        id: RowRef("f2".to_owned()),
-        title: "Decision · zenith".to_owned(),
+        id: RowRef("f1".to_owned()),
+        title: "Decision · acme".to_owned(),
         body: data::ready(data::body()),
         locale: Locale::En,
         why: Load::Idle,
@@ -169,6 +169,7 @@ pub(crate) const SCENES: &[Scene] = &[
         let fields = kinds[1]
             .fields
             .iter()
+            .filter(|f| f.name != kinds[1].subject)
             .map(|f| FieldInput {
                 fixed: false,
                 ..FieldInput::of(f, "")

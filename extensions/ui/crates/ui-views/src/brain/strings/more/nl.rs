@@ -76,7 +76,7 @@ pub(super) const fn text(key: MoreWords) -> &'static str {
         MoreWords::FieldOptional => "{{label}} (optioneel)",
         MoreWords::HintDate => "Een datum, zoals 2026-12-31",
         MoreWords::HintNumber => "Een getal",
-        MoreWords::HintEntity => "Wie of wat het noemt, als soort:id",
+        MoreWords::HintEntity => "Een ander onderwerp waar dit feit naar verwijst, als soort:id",
         MoreWords::HintChoice => "Een van de waarden die deze soort declareert",
         MoreWords::Yes => "Ja",
         MoreWords::No => "Nee",

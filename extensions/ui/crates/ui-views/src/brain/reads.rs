@@ -70,7 +70,6 @@ pub(super) fn per_row(page: &super::model::BrainPage, size: SizeClass, most: usi
     match (narrow, size) {
         (true, _) => most.div_ceil(2).min(2).max(1),
         (false, SizeClass::Wide) => most,
-        (false, _) if most >= 4 => most,
         (false, _) => most.min(2),
     }
 }

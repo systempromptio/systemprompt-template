@@ -80,7 +80,7 @@ pub(super) const fn text(key: MoreWords) -> &'static str {
         MoreWords::FieldOptional => "{{label}} (facultatif)",
         MoreWords::HintDate => "Une date, comme 2026-12-31",
         MoreWords::HintNumber => "Un nombre",
-        MoreWords::HintEntity => "Qui ou quoi il nomme, comme type:id",
+        MoreWords::HintEntity => "Un autre sujet auquel ce fait renvoie, comme type:id",
         MoreWords::HintChoice => "L'une des valeurs que ce type déclare",
         MoreWords::Yes => "Oui",
         MoreWords::No => "Non",

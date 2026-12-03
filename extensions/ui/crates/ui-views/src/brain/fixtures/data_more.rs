@@ -1,18 +1,24 @@
 //! The recalls, disputes, proposals and subject graph the pictures draw.
 
-use systemprompt_ui_views::brain::{
+use crate::brain::{
     Dispute, MemoryProposal, ProposalEffect, Recall, RecallDay, RecallFact, RecallOpen,
     RecallOutcome, SubjectGraph, SubjectLink, SubjectNode, Withheld, WithheldCount,
 };
-use systemprompt_ui_views::drive::When;
-use systemprompt_ui_views::transcript::RowRef;
+use crate::drive::When;
+use crate::transcript::RowRef;
 
 const MIN: i64 = 60_000;
 
+const NOW: i64 = 9 * 60 + 54;
+const DAY: i64 = 24 * 60;
+
 fn when(ago: i64) -> When {
+    let at = NOW - ago / MIN;
+    let day = 3 + at.div_euclid(DAY);
+    let minute = at.rem_euclid(DAY);
     When {
         ago_ms: ago,
-        absolute: "3 Dec 2026, 09:40".to_owned(),
+        absolute: format!("{day} Dec 2026, {:02}:{:02}", minute / 60, minute % 60),
     }
 }
 
@@ -20,7 +26,8 @@ fn r(id: &str) -> RowRef {
     RowRef(id.to_owned())
 }
 
-pub(crate) fn recalls() -> Vec<RecallDay> {
+#[must_use]
+pub fn recalls() -> Vec<RecallDay> {
     let rc = |id: &str, client: &str, session: &str, ago, given, held| Recall {
         id: r(id),
         when: when(ago),
@@ -36,7 +43,7 @@ pub(crate) fn recalls() -> Vec<RecallDay> {
             date: "3 Dec 2026".to_owned(),
             days_ago: 0,
             recalls: vec![
-                rc("r1", "Claude Code", "a91f02c4", 14 * MIN, 6, 3),
+                rc("r1", "Claude Code", "a91f02c4", 14 * MIN, 3, 3),
                 rc("r2", "Claude Desktop", "77be1d90", 52 * MIN, 4, 0),
             ],
         },
@@ -49,7 +56,8 @@ pub(crate) fn recalls() -> Vec<RecallDay> {
     ]
 }
 
-pub(crate) fn recall_open() -> RecallOpen {
+#[must_use]
+pub fn recall_open() -> RecallOpen {
     let g = |id: &str, statement: &str, kind: &str, outcome| RecallFact {
         id: r(id),
         statement: statement.to_owned(),
@@ -90,7 +98,8 @@ pub(crate) fn recall_open() -> RecallOpen {
     }
 }
 
-pub(crate) fn disputes() -> Vec<Dispute> {
+#[must_use]
+pub fn disputes() -> Vec<Dispute> {
     vec![
         Dispute {
             id: r("d1"),
@@ -111,7 +120,8 @@ pub(crate) fn disputes() -> Vec<Dispute> {
     ]
 }
 
-pub(crate) fn proposals() -> Vec<MemoryProposal> {
+#[must_use]
+pub fn proposals() -> Vec<MemoryProposal> {
     vec![
         MemoryProposal {
             id: r("p1"),
@@ -132,7 +142,8 @@ pub(crate) fn proposals() -> Vec<MemoryProposal> {
     ]
 }
 
-pub(crate) fn graph(truncated: bool) -> SubjectGraph {
+#[must_use]
+pub fn graph(truncated: bool) -> SubjectGraph {
     let n = |id: &str, label: &str, facts, kind: &str| SubjectNode {
         id: id.to_owned(),
         label: label.to_owned(),

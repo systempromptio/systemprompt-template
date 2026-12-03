@@ -33,6 +33,7 @@ pub(super) struct Spot {
     pub text: String,
     pub rect: [f32; 4],
     pub rank: Rank,
+    pub plate: bool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -72,17 +73,33 @@ fn covers(rect: [f32; 4], disc: &Disc<'_>) -> bool {
     (disc.at[0] - nx).hypot(disc.at[1] - ny) < disc.radius
 }
 
-const SAMPLES: usize = 12;
-
 pub(super) type Segment = ([f32; 2], [f32; 2]);
 
-fn crosses(rect: [f32; 4], (from, to): Segment) -> bool {
-    (0..=SAMPLES).any(|step| {
-        let share = step as f32 / SAMPLES as f32;
-        let across = (to[0] - from[0]).mul_add(share, from[0]);
-        let down = (to[1] - from[1]).mul_add(share, from[1]);
-        across > rect[0] && across < rect[0] + rect[2] && down > rect[1] && down < rect[1] + rect[3]
-    })
+pub(super) fn crosses(rect: [f32; 4], (from, to): Segment) -> bool {
+    let delta = [to[0] - from[0], to[1] - from[1]];
+    let mut enter = 0.0_f32;
+    let mut leave = 1.0_f32;
+    for axis in 0..2 {
+        let (low, high) = (rect[axis], rect[axis] + rect[axis + 2]);
+        if delta[axis].abs() <= f32::EPSILON {
+            if from[axis] <= low || from[axis] >= high {
+                return false;
+            }
+            continue;
+        }
+        let a = (low - from[axis]) / delta[axis];
+        let b = (high - from[axis]) / delta[axis];
+        enter = enter.max(a.min(b));
+        leave = leave.min(a.max(b));
+        if enter >= leave {
+            return false;
+        }
+    }
+    true
+}
+
+fn crossings(rect: [f32; 4], segments: &[Segment]) -> usize {
+    segments.iter().filter(|s| crosses(rect, **s)).count()
 }
 
 fn clamp(v: f32, size: f32, span: f32) -> f32 {
@@ -93,24 +110,37 @@ fn clamp(v: f32, size: f32, span: f32) -> f32 {
     }
 }
 
-fn candidates(ask: &Ask, label: [f32; 2], m: &Metrics, bounds: [f32; 2]) -> [[f32; 4]; 4] {
+const STEPS: [f32; 3] = [0.0, 1.0, 2.0];
+
+fn candidates(ask: &Ask, label: [f32; 2], m: &Metrics, bounds: [f32; 2]) -> Vec<[f32; 4]> {
     let [wide, tall] = label;
     let [across, down] = ask.at;
     let reach = ask.radius + m.gap;
-    let spots = [
-        [across - wide / 2.0, down + reach],
-        [across + reach, down - tall / 2.0],
-        [across - reach - wide, down - tall / 2.0],
-        [across - wide / 2.0, down - reach - tall],
-    ];
-    spots.map(|[left, top]| {
-        [
-            clamp(left, wide, bounds[0]),
-            clamp(top, tall, bounds[1]),
-            wide.min(bounds[0]),
-            tall,
-        ]
-    })
+    let mut spots = Vec::with_capacity(STEPS.len() * 8);
+    for step in STEPS {
+        let more = step * tall;
+        spots.extend([
+            [across - wide / 2.0, down + reach + more],
+            [across - wide / 2.0, down - reach - tall - more],
+            [across + reach, down - tall / 2.0 + more],
+            [across - reach - wide, down - tall / 2.0 + more],
+            [across + reach, down - tall / 2.0 - more],
+            [across - reach - wide, down - tall / 2.0 - more],
+            [across + reach / 2.0, down + reach + more],
+            [across - wide - reach / 2.0, down + reach + more],
+        ]);
+    }
+    spots
+        .into_iter()
+        .map(|[left, top]| {
+            [
+                clamp(left, wide, bounds[0]),
+                clamp(top, tall, bounds[1]),
+                wide.min(bounds[0]),
+                tall,
+            ]
+        })
+        .collect()
 }
 
 fn order(a: &Ask, b: &Ask) -> Ordering {
@@ -143,22 +173,28 @@ pub(super) fn place(
                 || ask.rank == Rank::Link
                 || segments.iter().all(|s| !crosses(*r, *s))
         };
+        let least_crossed = |pool: Vec<&[f32; 4]>| {
+            pool.into_iter()
+                .min_by_key(|r| crossings(**r, segments))
+                .map(|r| (*r, ask.rank != Rank::Edge && ask.rank != Rank::Link && crossings(*r, segments) > 0))
+        };
         let chosen = options
             .iter()
             .find(|r| clear_of_labels(r) && clear_of_discs(r) && clear_of_edges(r))
-            .or_else(|| options.iter().find(|r| clear_of_labels(r) && clear_of_discs(r)))
+            .map(|r| (*r, false))
+            .or_else(|| least_crossed(options.iter().filter(|r| clear_of_labels(r) && clear_of_discs(r)).collect()))
             .or_else(|| {
                 (ask.rank <= Rank::Bridge)
-                    .then(|| options.iter().find(|r| clear_of_labels(r)))
+                    .then(|| least_crossed(options.iter().filter(|r| clear_of_labels(r)).collect()))
                     .flatten()
-            })
-            .copied();
-        if let Some(rect) = chosen {
+            });
+        if let Some((rect, plate)) = chosen {
             placed.push(Spot {
                 id: ask.id,
                 text,
                 rect,
                 rank: ask.rank,
+                plate,
             });
         }
     }

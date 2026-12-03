@@ -3,8 +3,6 @@
 //!   cargo run -p systemprompt-ui-views --example brain -- --scene <state>
 //!       --theme light|dark --snap <png> [--size `WxH`]
 
-mod data;
-mod data_more;
 #[expect(
     dead_code,
     reason = "the views' shared fixture; this example reads only the sidebar's destinations"

@@ -63,6 +63,7 @@ pub fn brain_page<S: 'static>(
         W::Brain.text(locale)
     };
     let mut scaffold = Page::new(BRAIN_KEY, title)
+        .scrolls(page.tab != BrainTab::Graph || page.availability != Availability::Ready)
         .place(place)
         .size_class(size)
         .locale(locale);
@@ -118,6 +119,8 @@ pub fn brain_page<S: 'static>(
                 .role("tabpanel")
                 .label(strings::tab(locale, page.tab))
                 .w_full()
+                .grow(1.0)
+                .min_h(t.layout.space.none)
                 .gap(t.layout.space.md)
                 .children(body),
         )
@@ -139,7 +142,7 @@ fn narrow_tabs<S: 'static>(t: &Tokens, page: &BrainPage, size: SizeClass, send: 
                 format!("brain-section-{}", tab_name(picked)),
                 strings::tab(locale, picked),
             )
-            .size(ChipSize::Md)
+            .size(ChipSize::Sm)
             .selected(picked == page.tab)
             .size_class(size)
             .on_press(move |state: &mut S| send(state, BrainIntent::Tab(picked)))
@@ -150,7 +153,7 @@ fn narrow_tabs<S: 'static>(t: &Tokens, page: &BrainPage, size: SizeClass, send: 
 
 fn tabs<S: 'static>(t: &Tokens, page: &BrainPage, size: SizeClass, send: Dispatch<S>) -> El {
     let locale = page.locale;
-    if page.place == Place::Pane || size.is_compact() {
+    if page.place == Place::Pane || size != SizeClass::Wide {
         return narrow_tabs(t, page, size, send);
     }
     let names = BrainTab::ALL

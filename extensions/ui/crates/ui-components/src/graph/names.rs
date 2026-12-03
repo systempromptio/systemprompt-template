@@ -149,6 +149,11 @@ impl<S: 'static> GraphView<S> {
                         .key(format!("{}-edge-{ends}", self.key))
                         .radius(t.layout.control_radius)
                         .fill(t.kit.c.surface_raised),
+                    None if spot.plate => base
+                        .key(format!("{}-name-{}", self.key, spot.id))
+                        .radius(t.layout.control_radius)
+                        .fill(t.kit.c.bg_base)
+                        .opacity(scene.opacity(&spot.id)),
                     None => base
                         .key(format!("{}-name-{}", self.key, spot.id))
                         .opacity(scene.opacity(&spot.id)),

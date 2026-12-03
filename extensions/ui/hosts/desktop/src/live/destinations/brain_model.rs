@@ -12,18 +12,22 @@ use systemprompt_ui_views::components::locale::Locale;
 use super::brain::{BrainState, LABEL, row};
 use super::brain_rows::{body, card, fact_row, map_load};
 use super::brain_views_rows::{
-    dispute, kind_info, overview, recall_days, recall_open, replay, subject_graph, title,
+    dispute, kind_info, kind_name_of, overview, recall_days, recall_open, replay, subject_graph,
     topic_info,
 };
 
 impl BrainState {
+    pub(super) fn kind_title(&self, id: &str) -> String {
+        kind_name_of(self.reads.kinds.ready().map(Vec::as_slice), id)
+    }
+
     pub(super) fn row_of(
         &self,
         fact: &systemprompt_models::brain::BrainFact,
         now: DateTime<Utc>,
     ) -> FactRow {
         let mut shown = fact_row(fact, now);
-        shown.kind_name = title(fact.kind.as_str());
+        shown.kind_name = self.kind_title(fact.kind.as_str());
         shown.owned = self.owns(fact);
         shown
     }
@@ -81,13 +85,19 @@ impl BrainState {
         let detail = self.detail.as_ref()?;
         let title = self.known_fact(&detail.id).map_or_else(
             || LABEL.to_owned(),
-            |f| format!("{} · {}", title(f.kind.as_str()), f.subject.id),
+            |f| format!("{} · {}", self.kind_title(f.kind.as_str()), f.subject.id),
         );
         Some(FactOpen {
             locale: Locale::En,
             id: row(detail.id.as_str()),
             title,
-            body: map_load(&detail.fact, |fact| body(fact, &detail.timeline, now)),
+            body: map_load(&detail.fact, |fact| {
+                let mut shown = body(fact, &detail.timeline, now);
+                if let Some(kind) = shown.fields.iter_mut().find(|(name, _)| name == "Kind") {
+                    kind.1 = self.kind_title(fact.kind.as_str());
+                }
+                shown
+            }),
             why: self.why.clone(),
             acts: self.acts(now),
         })
@@ -160,7 +170,9 @@ impl BrainState {
             topic: self.topic.clone(),
             tab: self.tab,
             disputing: self.disputing.clone(),
-            overview: map_load(&self.reads.overview, |o| overview(o, awaiting)),
+            overview: map_load(&self.reads.overview, |o| {
+                overview(o, awaiting, self.reads.kinds.ready().map(Vec::as_slice))
+            }),
             recalls: map_load(&self.reads.recalls, |r| recall_days(r, now)),
             recalls_more: self.reads.recalls_next.is_some(),
             audience: self.audience,

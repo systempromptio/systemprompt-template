@@ -1,10 +1,16 @@
-//! The laid-out graph framed in its box: scaled about its centre so the
-//! nodes and the names under them fill the box with a margin.
+//! The laid-out graph framed in its box: each axis scaled about the centre
+//! so the nodes and the names under them fill the box with a margin, the two
+//! scales kept within a bound of each other so the shape still reads.
 
 use super::GraphLayout;
 
 const LEAST: f32 = 0.5;
-const MOST: f32 = 1.8;
+const MOST: f32 = 4.0;
+const STRETCH: f32 = 3.0;
+
+fn scale_for(room: f32, span: f32) -> Option<f32> {
+    (span > f32::EPSILON).then(|| (room / span).clamp(LEAST, MOST))
+}
 
 #[must_use]
 pub(super) fn framed(mut placed: GraphLayout, [wide, high]: [f32; 2], (pad, below): (f32, f32)) -> GraphLayout {
@@ -13,19 +19,29 @@ pub(super) fn framed(mut placed: GraphLayout, [wide, high]: [f32; 2], (pad, belo
     }
     let mut low = [f32::INFINITY; 2];
     let mut top = [f32::NEG_INFINITY; 2];
+    let mut reach = 0.0_f32;
     for (id, at) in &placed.points {
-        let reach = placed.radii.get(id).copied().unwrap_or_default();
-        low = [low[0].min(at[0] - reach), low[1].min(at[1] - reach)];
-        top = [top[0].max(at[0] + reach), top[1].max(at[1] + reach + below)];
+        reach = reach.max(placed.radii.get(id).copied().unwrap_or_default());
+        low = [low[0].min(at[0]), low[1].min(at[1])];
+        top = [top[0].max(at[0]), top[1].max(at[1])];
     }
-    let span = [(top[0] - low[0]).max(f32::EPSILON), (top[1] - low[1]).max(f32::EPSILON)];
-    let room = [pad.mul_add(-2.0, wide).max(f32::EPSILON), pad.mul_add(-2.0, high).max(f32::EPSILON)];
-    let scale = (room[0] / span[0]).min(room[1] / span[1]).clamp(LEAST, MOST);
+    let room = [
+        reach.mul_add(-2.0, pad.mul_add(-2.0, wide)).max(f32::EPSILON),
+        (reach.mul_add(-2.0, pad.mul_add(-2.0, high)) - below).max(f32::EPSILON),
+    ];
+    let across = scale_for(room[0], top[0] - low[0]);
+    let down = scale_for(room[1], top[1] - low[1]);
+    let (sx, sy) = match (across, down) {
+        (Some(x), Some(y)) => (x.min(y * STRETCH), y.min(x * STRETCH)),
+        (Some(x), None) => (x, x),
+        (None, Some(y)) => (y, y),
+        (None, None) => (1.0, 1.0),
+    };
     let middle = [f32::midpoint(low[0], top[0]), f32::midpoint(low[1], top[1])];
     for at in placed.points.values_mut() {
         *at = [
-            (at[0] - middle[0]).mul_add(scale, wide / 2.0),
-            (at[1] - middle[1]).mul_add(scale, high / 2.0),
+            (at[0] - middle[0]).mul_add(sx, wide / 2.0),
+            (at[1] - middle[1]).mul_add(sy, (high - below) / 2.0),
         ];
     }
     placed

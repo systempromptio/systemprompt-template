@@ -20,6 +20,7 @@ use crate::governance::muted_line;
 
 pub(super) const INSPECTOR_KEY: &str = "subject-inspector";
 const LOADING_ROWS: usize = 3;
+const TITLE_LINES: usize = 2;
 
 pub(super) fn inspector<S: 'static>(
     t: &Tokens,
@@ -63,6 +64,7 @@ pub(super) fn inspector<S: 'static>(
                 strings::status(locale, fact.status)
             ))
             .tall()
+            .title_lines(TITLE_LINES)
             .size_class(size)
             .on_press(move |state: &mut S| send(state, BrainIntent::OpenFact(id.clone())))
             .build(t)

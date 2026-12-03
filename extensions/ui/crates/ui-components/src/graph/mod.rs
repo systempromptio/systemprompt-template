@@ -108,6 +108,7 @@ pub struct GraphState {
     pub expanded: BTreeSet<String>,
     pub spotlight: Option<(String, FocusDepth)>,
     pub matches: Option<BTreeSet<String>>,
+    pub room: Option<[f32; 2]>,
     grip: Option<[f32; 2]>,
 }
 
@@ -121,6 +122,7 @@ impl Default for GraphState {
             expanded: BTreeSet::new(),
             spotlight: None,
             matches: None,
+            room: None,
             grip: None,
         }
     }

@@ -2,19 +2,25 @@
 //! fact's body and fields.
 
 use systemprompt_screens::brain::Load;
-use systemprompt_ui_views::brain::{
+use crate::brain::{
     BrainOverview, FactBody, FactFieldKind, FactRow, FactState, FieldInput, FieldsForm, FilterChip,
     KindField, KindHealth, KindInfo, TimelineLine, TopicInfo,
 };
-use systemprompt_ui_views::drive::When;
-use systemprompt_ui_views::transcript::RowRef;
+use crate::drive::When;
+use crate::transcript::RowRef;
 
 const MIN: i64 = 60_000;
 
+const NOW: i64 = 9 * 60 + 54;
+const DAY: i64 = 24 * 60;
+
 fn when(ago: i64) -> When {
+    let at = NOW - ago / MIN;
+    let day = 3 + at.div_euclid(DAY);
+    let minute = at.rem_euclid(DAY);
     When {
         ago_ms: ago,
-        absolute: "3 Dec 2026, 09:40".to_owned(),
+        absolute: format!("{day} Dec 2026, {:02}:{:02}", minute / 60, minute % 60),
     }
 }
 
@@ -32,7 +38,8 @@ fn field(name: &str, label: &str, kind: FactFieldKind, required: bool) -> KindFi
     }
 }
 
-pub(crate) fn kinds() -> Vec<KindInfo> {
+#[must_use]
+pub fn kinds() -> Vec<KindInfo> {
     let k = |id: &str, name: &str, subject: &str, fields| KindInfo {
         id: id.to_owned(),
         name: name.to_owned(),
@@ -72,7 +79,8 @@ pub(crate) fn kinds() -> Vec<KindInfo> {
     ]
 }
 
-pub(crate) fn topics() -> Vec<TopicInfo> {
+#[must_use]
+pub fn topics() -> Vec<TopicInfo> {
     [
         ("billing", "Billing"),
         ("renewals", "Renewals"),
@@ -114,7 +122,8 @@ fn fact(
     }
 }
 
-pub(crate) fn facts() -> Vec<FactRow> {
+#[must_use]
+pub fn facts() -> Vec<FactRow> {
     let d = ("decision", "Decision");
     let p = ("preference", "Preference");
     let c = ("price_point", "Price point");
@@ -176,7 +185,8 @@ pub(crate) fn facts() -> Vec<FactRow> {
     ]
 }
 
-pub(crate) fn filters(on: Option<FactState>) -> Vec<FilterChip> {
+#[must_use]
+pub fn filters(on: Option<FactState>) -> Vec<FilterChip> {
     FactState::ALL
         .iter()
         .map(|s| FilterChip {
@@ -187,7 +197,8 @@ pub(crate) fn filters(on: Option<FactState>) -> Vec<FilterChip> {
         .collect()
 }
 
-pub(crate) fn overview() -> BrainOverview {
+#[must_use]
+pub fn overview() -> BrainOverview {
     let k = |kind: &str, name: &str, facts, recalled, cited, corrected, due| KindHealth {
         kind: kind.to_owned(),
         name: name.to_owned(),
@@ -220,7 +231,8 @@ pub(crate) fn overview() -> BrainOverview {
     }
 }
 
-pub(crate) fn body() -> FactBody {
+#[must_use]
+pub fn body() -> FactBody {
     FactBody {
         statement: "Acme renews on the enterprise tier each March, with the price fixed for the first year.".to_owned(),
         source: "The renewal call on 12 November, confirmed by Dana Whitfield".to_owned(),
@@ -237,7 +249,8 @@ pub(crate) fn body() -> FactBody {
     }
 }
 
-pub(crate) fn editing() -> FieldsForm {
+#[must_use]
+pub fn editing() -> FieldsForm {
     let kinds = kinds();
     let texts = [
         "acme",
@@ -255,6 +268,7 @@ pub(crate) fn editing() -> FieldsForm {
     }
 }
 
-pub(crate) const fn ready<T>(value: T) -> Load<T> {
+#[must_use]
+pub const fn ready<T>(value: T) -> Load<T> {
     Load::Ready(value)
 }
