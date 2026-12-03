@@ -35,6 +35,7 @@ mod approvals_drawn;
 mod asks;
 mod brain;
 mod brain_instance;
+mod brain_reads;
 mod closed_tabs;
 mod columns;
 mod composer;

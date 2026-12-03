@@ -1,70 +1,23 @@
-//! The Brain's review count, recall history source, never-recalled kinds and tab intents.
+//! The Brain's tab intents: kinds, topics, recalls, disputes and proposal
+//! replays.
 
-use chrono::{DateTime, Utc};
-use systemprompt_harness::client::screen::brain::ProposalInbox;
-use systemprompt_models::brain::client::FactWhy;
-use systemprompt_models::brain::{FactStatus, WithheldReason};
-use systemprompt_ui_views::brain::{
-    BLOAT_ANALYSIS, BrainIntent, CoreRead, RecallDay, WhyBody, Withheld,
-};
-use systemprompt_ui_views::components::multiselect::Pick;
-
-use super::super::LiveApp;
-use super::brain::BrainState;
-use systemprompt_harness::client::screen::brain::{FactListing, Load};
+use systemprompt_harness::client::screen::brain::{FactListing, Load, ProposalInbox};
 use systemprompt_harness::members::brain::BrainFeed;
-use systemprompt_ui_views::brain::{BrainLayout, BrainTab, RecallAudience};
+use systemprompt_identifiers::{BrainDisputeId, BrainRecallId};
+use systemprompt_models::brain::WithheldReason;
+use systemprompt_models::brain::client::{DisputeOutcome, FactWhy, ResolveRequest};
+use systemprompt_ui_views::brain::{
+    BrainIntent, BrainLayout, BrainTab, FieldsForm, GraphPanel, RecallAudience, Resolution,
+    Resolving, WhyBody, Withheld,
+};
 use systemprompt_ui_views::components::graph::GraphState;
+use systemprompt_ui_views::components::multiselect::Pick;
 use systemprompt_ui_views::components::theme::rune::TextEdit;
+use systemprompt_ui_views::transcript::RowRef;
 
-const KIND_FIELD: &str = "kind";
-const KIND_WORD: &str = "Kind ";
-
-#[must_use]
-pub const fn recalls(_: &BrainState) -> CoreRead<Vec<RecallDay>> {
-    CoreRead::NotAvailable
-}
-
-pub(super) fn never_recalled(inbox: &ProposalInbox) -> Vec<String> {
-    inbox
-        .open()
-        .filter(|p| p.analysis == BLOAT_ANALYSIS)
-        .filter_map(|p| {
-            p.body
-                .get(KIND_FIELD)
-                .and_then(serde_json::Value::as_str)
-                .map(str::to_owned)
-                .or_else(|| {
-                    p.summary
-                        .strip_prefix(KIND_WORD)
-                        .and_then(|rest| rest.split_whitespace().next())
-                        .map(str::to_owned)
-                })
-        })
-        .collect()
-}
-
-impl BrainState {
-    #[must_use]
-    pub fn review_count(&self, now: DateTime<Utc>) -> usize {
-        let due = self
-            .listing
-            .facts
-            .ready()
-            .into_iter()
-            .flatten()
-            .filter(|f| {
-                !f.status.is_terminal() && (f.status == FactStatus::Stale || f.is_review_due(now))
-            })
-            .count();
-        let proposals = self
-            .inbox
-            .open()
-            .filter(|p| p.analysis != BLOAT_ANALYSIS)
-            .count();
-        self.opened.len() + due + proposals
-    }
-}
+use super::super::{Effect, LiveApp};
+use super::brain::{BrainEffect, BrainReads, BrainState};
+use super::brain_views::{read_recalls, read_tab};
 
 pub(super) const fn withheld(reason: WithheldReason) -> Withheld {
     match reason {
@@ -100,22 +53,104 @@ pub(super) fn why_body(why: &FactWhy) -> WhyBody {
     }
 }
 
+fn open_recall(app: &mut LiveApp, at: RowRef) {
+    let Ok(id) = BrainRecallId::try_new(at.0) else {
+        return;
+    };
+    if app
+        .brain
+        .reads
+        .recall
+        .as_ref()
+        .is_some_and(|(held, _)| *held == id)
+    {
+        app.brain.reads.recall = None;
+        return;
+    }
+    app.brain.reads.recall = Some((id.clone(), Load::Loading));
+    app.push(Effect::Brain(BrainEffect::Recall(id)));
+}
+
+fn resolve(app: &mut LiveApp, outcome: Resolution) {
+    let Some(resolving) = app.brain.resolving.as_mut().filter(|r| r.sending.is_none()) else {
+        return;
+    };
+    let Ok(id) = BrainDisputeId::try_new(resolving.id.0.clone()) else {
+        return;
+    };
+    let Some(fact_id) = app
+        .brain
+        .reads
+        .disputes
+        .ready()
+        .and_then(|all| all.iter().find(|d| d.id == id))
+        .map(|d| d.fact_id.clone())
+    else {
+        return;
+    };
+    let note = resolving.note.text.trim().to_owned();
+    resolving.sending = Some(outcome);
+    resolving.refused = None;
+    let request = ResolveRequest {
+        fact_id,
+        outcome: match outcome {
+            Resolution::Upheld => DisputeOutcome::Upheld,
+            Resolution::Dismissed => DisputeOutcome::Dismissed,
+        },
+        note: (!note.is_empty()).then_some(note),
+    };
+    app.push(Effect::Brain(BrainEffect::Resolve {
+        id,
+        request: Box::new(request),
+    }));
+}
+
+fn replay(app: &mut LiveApp, at: &RowRef) {
+    let Some(id) = app.brain.proposal_id(at) else {
+        return;
+    };
+    app.brain.reads.replay = Some((id.clone(), Load::Loading));
+    app.push(Effect::Brain(BrainEffect::Replay(id)));
+}
+
 pub(super) fn intent(app: &mut LiveApp, intent: BrainIntent) {
     match intent {
-        BrainIntent::Tab(tab) => app.brain.tab = tab,
+        BrainIntent::Tab(tab) => {
+            app.brain.tab = tab;
+            read_tab(app);
+        },
         BrainIntent::Kinds(pick) => app.brain.kinds = pick,
         BrainIntent::OpenKind(kind) => {
             app.brain.kinds = Pick::Some(vec![kind.0]);
             app.brain.tab = BrainTab::Facts;
         },
-        BrainIntent::Audience(audience) => app.brain.audience = audience,
-        BrainIntent::OpenRecall(at) => {
-            app.brain.open_recall = if app.brain.open_recall.as_ref() == Some(&at) {
+        BrainIntent::Topic(topic) => {
+            app.brain.topic = if app.brain.topic.as_deref() == Some(topic.0.as_str()) {
                 None
             } else {
-                Some(at)
+                Some(topic.0)
             };
         },
+        BrainIntent::Audience(audience) => {
+            app.brain.audience = audience;
+            read_recalls(app, None);
+        },
+        BrainIntent::OpenRecall(at) => open_recall(app, at),
+        BrainIntent::MoreRecalls => {
+            if let Some(after) = app.brain.reads.recalls_next.clone() {
+                read_recalls(app, Some(after));
+            }
+        },
+        BrainIntent::AskResolve(at) => {
+            app.brain.resolving = Some(Resolving {
+                id: at,
+                ..Resolving::default()
+            });
+        },
+        BrainIntent::Resolve(outcome) => resolve(app, outcome),
+        BrainIntent::CancelResolve => app.brain.resolving = None,
+        BrainIntent::Replay(at) => replay(app, &at),
+        BrainIntent::CloseReplay => app.brain.reads.replay = None,
         _ => {},
     }
 }
@@ -128,21 +163,29 @@ impl Default for BrainState {
             inbox: ProposalInbox::default(),
             detail: None,
             search: TextEdit::default(),
+            searched: None,
             decided: None,
             invalid_search: None,
             layout: BrainLayout::default(),
             graph: GraphState::default(),
+            panel: GraphPanel::default(),
+            find: TextEdit::default(),
             acting: None,
             refused: None,
             removing: None,
+            erasing: None,
+            editing: None,
+            edit_form: FieldsForm::default(),
             tab: BrainTab::default(),
             kinds: Pick::All,
+            topic: None,
             disputing: None,
             why: Load::Idle,
-            opened: Vec::new(),
             form: None,
             audience: RecallAudience::default(),
-            open_recall: None,
+            resolving: None,
+            reads: BrainReads::default(),
+            me: None,
         }
     }
 }

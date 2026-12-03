@@ -1,19 +1,23 @@
-//! The Brain as a destination: its state, effects, events and the page model.
+//! The Brain as a destination: its state, effects, events and its sidebar
+//! entry.
 
-use chrono::{DateTime, Utc};
+use chrono::Utc;
 use systemprompt_harness::client::screen::brain::{
-    Availability, BrainFailure, FactDetail, FactFilter, FactListing, Load, ProposalInbox,
+    Availability, BrainFailure, FactDetail, FactListing, Load, ProposalInbox,
 };
 use systemprompt_harness::client::screen::destinations::{
     DestinationAdmission, ExtensionDestination,
 };
 use systemprompt_harness::members::brain::{BrainFeed, BrainStatus};
-use systemprompt_identifiers::{BrainDisputeId, BrainFactId, BrainProposalId};
-use systemprompt_models::brain::client::{FactPage, FactWhy};
-use systemprompt_models::brain::{BrainFact, BrainProposal, EnteredFact, FactRevision, FactStatus};
+use systemprompt_identifiers::{BrainFactId, BrainProposalId, BrainRecallId, UserId};
+use systemprompt_models::brain::client::ReplayReport;
+use systemprompt_models::brain::views::{
+    BrainGraph, BrainOverview, DisputeView, KindView, OverviewScope, RecallDetail, RecallSummary,
+    TopicView,
+};
+use systemprompt_models::brain::{BrainFact, FactScope, SubjectKey};
 use systemprompt_ui_views::brain::{
-    BrainLayout, BrainLink, BrainOverview, BrainPage, BrainTab, CoreRead, Dispute, DisputeReason,
-    FactAction, FactActs, FactForm, FactOpen, FilterChip, Place, ProposalQueue, RecallAudience,
+    BrainLayout, BrainTab, FactAction, FactForm, FieldsForm, GraphPanel, RecallAudience, Resolving,
     WhyBody,
 };
 use systemprompt_ui_views::components::graph::GraphState;
@@ -25,66 +29,41 @@ use systemprompt_ui_views::frame::{Destination, availability_reason_in};
 use systemprompt_ui_views::transcript::RowRef;
 
 use super::super::{LiveApp, work};
-pub use super::brain_form::{form_statement, form_subject};
 pub use super::brain_intents::{intent, read, run, show_fact};
-use super::brain_review::{never_recalled, recalls};
-use super::brain_rows::{body, card, fact_row, map_load};
+pub use super::brain_parts::part_keys;
+pub use super::brain_slots::BRAIN_HOST;
+pub use super::brain_wire::{BrainEffect, BrainEvent};
 
 pub const ID: &str = "brain";
-const LABEL: &str = "Brain";
+pub(super) const LABEL: &str = "Brain";
+
 #[derive(Debug, Clone)]
-pub enum BrainEffect {
-    Facts {
-        generation: u64,
-        filter: FactFilter,
-        after: Option<String>,
-    },
-    Proposals,
-    Fact(BrainFactId),
-    Decide {
-        id: BrainProposalId,
-        approve: bool,
-    },
-    Act {
-        id: BrainFactId,
-        action: FactAction,
-    },
-    Why(BrainFactId),
-    Enter(Box<EnteredFact>),
+pub struct SearchState {
+    pub generation: u64,
+    pub hits: Load<Vec<BrainFact>>,
 }
+
 #[derive(Debug, Clone)]
-pub enum BrainEvent {
-    Feed(BrainFeed),
-    Facts {
-        generation: u64,
-        result: Result<FactPage, BrainFailure>,
-    },
-    Proposals(Result<Vec<BrainProposal>, BrainFailure>),
-    Fact {
-        id: BrainFactId,
-        fact: Box<Result<BrainFact, BrainFailure>>,
-        timeline: Result<Vec<FactRevision>, BrainFailure>,
-    },
-    Decided {
-        id: BrainProposalId,
-        result: Result<(), BrainFailure>,
-    },
-    Acted {
-        id: BrainFactId,
-        action: FactAction,
-        result: Result<(), BrainFailure>,
-    },
-    Disputed {
-        id: BrainFactId,
-        reason: DisputeReason,
-        result: Result<BrainDisputeId, BrainFailure>,
-    },
-    Why {
-        id: BrainFactId,
-        result: Box<Result<FactWhy, BrainFailure>>,
-    },
-    Entered(Result<(), BrainFailure>),
+pub struct SubjectFacts {
+    pub subject: SubjectKey,
+    pub label: String,
+    pub facts: Load<Vec<BrainFact>>,
 }
+
+#[derive(Debug, Clone, Default)]
+pub struct BrainReads {
+    pub overview: Load<BrainOverview>,
+    pub kinds: Load<Vec<KindView>>,
+    pub topics: Load<Vec<TopicView>>,
+    pub recalls: Load<Vec<RecallSummary>>,
+    pub recalls_next: Option<String>,
+    pub recall: Option<(BrainRecallId, Load<RecallDetail>)>,
+    pub disputes: Load<Vec<DisputeView>>,
+    pub graph: Load<BrainGraph>,
+    pub subject: Option<SubjectFacts>,
+    pub replay: Option<(BrainProposalId, Load<ReplayReport>)>,
+}
+
 #[derive(Debug, Clone)]
 pub struct BrainState {
     pub feed: BrainFeed,
@@ -92,21 +71,29 @@ pub struct BrainState {
     pub inbox: ProposalInbox,
     pub detail: Option<FactDetail>,
     pub search: TextEdit,
+    pub searched: Option<SearchState>,
     pub decided: Option<RowRef>,
     pub invalid_search: Option<String>,
     pub layout: BrainLayout,
     pub graph: GraphState,
+    pub panel: GraphPanel,
+    pub find: TextEdit,
     pub acting: Option<(BrainFactId, FactAction)>,
     pub refused: Option<(BrainFactId, FactAction, BrainFailure)>,
     pub removing: Option<RowRef>,
+    pub erasing: Option<RowRef>,
+    pub editing: Option<BrainFactId>,
+    pub edit_form: FieldsForm,
     pub tab: BrainTab,
     pub kinds: Pick,
+    pub topic: Option<String>,
     pub disputing: Option<RowRef>,
     pub why: Load<WhyBody>,
-    pub opened: Vec<Dispute>,
     pub form: Option<FactForm>,
     pub audience: RecallAudience,
-    pub open_recall: Option<RowRef>,
+    pub resolving: Option<Resolving>,
+    pub reads: BrainReads,
+    pub me: Option<UserId>,
 }
 
 pub(super) fn row<T: AsRef<str>>(id: T) -> RowRef {
@@ -127,13 +114,55 @@ impl BrainState {
         }
     }
 
-    pub(in super::super) fn fact_id(&self, at: &RowRef) -> Option<BrainFactId> {
+    #[must_use]
+    pub fn admin(&self) -> bool {
+        self.reads
+            .overview
+            .ready()
+            .is_some_and(|o| o.scope == OverviewScope::Global)
+    }
+
+    #[must_use]
+    pub fn owns(&self, fact: &BrainFact) -> bool {
+        let Some(me) = &self.me else {
+            return false;
+        };
+        matches!(&fact.scope, FactScope::User(owner) if owner == me)
+            || fact.owner_user_id.as_ref() == Some(me)
+    }
+
+    pub(in super::super) fn known_fact(&self, id: &BrainFactId) -> Option<&BrainFact> {
+        let searched = self
+            .searched
+            .as_ref()
+            .and_then(|s| s.hits.ready())
+            .into_iter()
+            .flatten();
+        let subject = self
+            .reads
+            .subject
+            .as_ref()
+            .and_then(|s| s.facts.ready())
+            .into_iter()
+            .flatten();
+        let detail = self
+            .detail
+            .as_ref()
+            .and_then(|d| d.fact.ready())
+            .into_iter();
         self.listing
             .facts
-            .ready()?
-            .iter()
-            .find(|f| f.id.as_str() == at.0)
-            .map(|f| f.id.clone())
+            .ready()
+            .into_iter()
+            .flatten()
+            .chain(searched)
+            .chain(subject)
+            .chain(detail)
+            .find(|f| f.id == *id)
+    }
+
+    pub(in super::super) fn fact_id(&self, at: &RowRef) -> Option<BrainFactId> {
+        BrainFactId::try_new(at.0.clone()).ok()
     }
 
     pub fn proposal_id(&self, at: &RowRef) -> Option<BrainProposalId> {
@@ -142,134 +171,8 @@ impl BrainState {
             .find(|p| p.id.as_str() == at.0)
             .map(|p| p.id.clone())
     }
-
-    fn queue(&self, now: DateTime<Utc>) -> ProposalQueue {
-        let cards = map_load(&self.inbox.proposals, |_| {
-            self.inbox.open().map(|p| card(p, now)).collect()
-        });
-        ProposalQueue {
-            cards,
-            pending: self
-                .inbox
-                .pending
-                .as_ref()
-                .map(|(id, d)| (row(id.as_str()), *d)),
-            outcome: self.decided.clone().zip(self.inbox.outcome),
-        }
-    }
-
-    fn open_fact(&self, now: DateTime<Utc>) -> Option<FactOpen> {
-        let detail = self.detail.as_ref()?;
-        let listed = self.listing.fact(&detail.id);
-        let title = detail
-            .fact
-            .ready()
-            .or(listed)
-            .map_or_else(|| LABEL.to_owned(), |f| f.subject.to_string());
-        Some(FactOpen {
-            locale: systemprompt_ui_views::components::locale::Locale::En,
-            id: row(detail.id.as_str()),
-            title,
-            body: map_load(&detail.fact, |fact| body(fact, &detail.timeline, now)),
-            why: self.why.clone(),
-            acts: FactActs {
-                row: listed.map(|f| fact_row(f, now)),
-                acting: self
-                    .acting
-                    .as_ref()
-                    .filter(|(id, _)| *id == detail.id)
-                    .map(|(_, a)| *a),
-                refused: self
-                    .refused
-                    .as_ref()
-                    .filter(|(id, ..)| *id == detail.id)
-                    .map(|(.., f)| *f),
-                removing: self
-                    .removing
-                    .as_ref()
-                    .is_some_and(|r| r.0 == detail.id.as_str()),
-                disputing: self
-                    .disputing
-                    .as_ref()
-                    .is_some_and(|r| r.0 == detail.id.as_str()),
-            },
-        })
-    }
-    #[must_use]
-    pub fn link(&self) -> BrainLink {
-        let unreachable =
-            |failure: Option<&BrainFailure>| failure == Some(&BrainFailure::Unreachable);
-        let facts = match &self.listing.facts {
-            Load::Failed(failure) => Some(failure),
-            _ => None,
-        };
-        let proposals = match &self.inbox.proposals {
-            Load::Failed(failure) => Some(failure),
-            _ => None,
-        };
-        if unreachable(facts) || unreachable(proposals) {
-            BrainLink::Offline { saved: None }
-        } else {
-            BrainLink::Online
-        }
-    }
-
-    #[must_use]
-    pub fn model(&self, admitted: bool, now: DateTime<Utc>) -> BrainPage {
-        let filter = &self.listing.filter;
-        let rows: Vec<_> = self
-            .listing
-            .facts
-            .ready()
-            .map(|facts| facts.iter().map(|f| fact_row(f, now)).collect())
-            .unwrap_or_default();
-        let overview =
-            BrainOverview::from_facts(&rows, self.review_count(now), &never_recalled(&self.inbox));
-        BrainPage {
-            locale: systemprompt_ui_views::components::locale::Locale::En,
-            availability: self.availability(admitted),
-            link: self.link(),
-            facts: map_load(&self.listing.facts, |_| rows.clone()),
-            kinds: self.kinds.clone(),
-            tab: self.tab,
-            disputing: self.disputing.clone(),
-            overview,
-            recalls: recalls(self),
-            audience: self.audience,
-            open_recall: self.open_recall.clone(),
-            disputes: CoreRead::NotAvailable,
-            opened: self.opened.clone(),
-            form: self.form.clone(),
-            admin: false,
-            filters: FactStatus::ALL
-                .into_iter()
-                .map(|s| FilterChip {
-                    id: row(s.as_str()),
-                    label: s.as_str().to_owned(),
-                    on: filter.has_status(s),
-                })
-                .collect(),
-            searching: filter.kind.is_some() || filter.subject.is_some(),
-            more: self.listing.next.is_some(),
-            selected: self.listing.selected.as_ref().map(|id| row(id.as_str())),
-            queue: self.queue(now),
-            open: self.open_fact(now),
-            invalid_search: self.invalid_search.clone(),
-            place: Place::Pane,
-            layout: self.layout,
-            acting: self
-                .acting
-                .as_ref()
-                .map(|(id, action)| (row(id.as_str()), *action)),
-            refused: self
-                .refused
-                .as_ref()
-                .map(|(id, action, failure)| (row(id.as_str()), *action, *failure)),
-            removing: self.removing.clone(),
-            graph: self.graph.clone(),
-        }
-    }
 }
+
 #[must_use]
 pub fn entry(app: &LiveApp) -> Option<Destination> {
     if !admitted(app) {
@@ -293,6 +196,7 @@ pub fn admitted(app: &LiveApp) -> bool {
             && e.admission == DestinationAdmission::Admitted
     })
 }
+
 #[must_use]
 pub fn is_open(app: &LiveApp) -> bool {
     work::shows(app, DestinationView::Brain)

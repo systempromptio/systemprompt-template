@@ -124,6 +124,13 @@ fn the_brain_reads_once_the_service_confirms_it_is_enabled() {
 fn a_decision_is_drawn_in_flight_and_a_refusal_stays_on_its_card() {
     let mut app = admitted_and_ready();
     app.on(Event::Brain(BrainEvent::Proposals(Ok(vec![proposal()]))));
+    assert_eq!(
+        brain::entry(&app).and_then(|d| d.count),
+        None,
+        "a member is not asked to decide proposals"
+    );
+    app.on(super::brain_reads::overview("global"));
+    app.take_effects();
     assert_eq!(brain::entry(&app).and_then(|d| d.count), Some(1));
     let card = RowRef(PROPOSAL.to_owned());
     brain::intent(&mut app, BrainIntent::Accept(card.clone()));

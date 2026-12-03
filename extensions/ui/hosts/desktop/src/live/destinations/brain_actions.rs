@@ -1,21 +1,16 @@
 //! What a person does to one fact, sent to the service one change at a time.
 
-use chrono::{Local, Utc};
 use systemprompt_harness::client::screen::brain::BrainFailure;
 use systemprompt_harness::members::brain::BrainService;
 use systemprompt_identifiers::{BrainDisputeId, BrainFactId};
-use systemprompt_ui_views::brain::{
-    BrainIntent, BrainLayout, BrainTab, Dispute, DisputeReason, FactAction,
-};
-use systemprompt_ui_views::components::graph::GraphIntent;
-use systemprompt_ui_views::drive::When;
+use systemprompt_ui_views::brain::{BrainIntent, BrainLayout, BrainTab, DisputeReason, FactAction};
 use systemprompt_ui_views::transcript::RowRef;
 
 use super::super::{Effect, LiveApp};
 use super::brain::{BrainEffect, BrainEvent};
-use super::brain_intents::{failure, open_fact, reload_facts};
+use super::brain_intents::{close_fact, failure, reload_facts};
+use super::brain_views::{read_tab, refresh_views};
 const REMOVED_BY_HAND: &str = "Removed by a person from the Brain page";
-const WHEN_FORMAT: &str = "%e %b %Y, %H:%M";
 
 const fn reason_text(reason: DisputeReason) -> &'static str {
     match reason {
@@ -24,7 +19,7 @@ const fn reason_text(reason: DisputeReason) -> &'static str {
         DisputeReason::NotOurs => "Disputed from the Brain page: it is about someone else",
     }
 }
-fn act(app: &mut LiveApp, at: &RowRef, action: FactAction) {
+pub(super) fn act(app: &mut LiveApp, at: &RowRef, action: FactAction) {
     if app.brain.acting.is_some() {
         return;
     }
@@ -47,15 +42,6 @@ fn toggle_pin(app: &mut LiveApp, at: &RowRef) {
         Some(true) => act(app, at, FactAction::Unpin),
         Some(false) => act(app, at, FactAction::Pin),
         None => {},
-    }
-}
-fn graph(app: &mut LiveApp, intent: GraphIntent) {
-    let GraphIntent::Select(id) = intent else {
-        return;
-    };
-    let at = RowRef(id);
-    if app.brain.fact_id(&at).is_some() {
-        open_fact(app, &at);
     }
 }
 fn remove(app: &mut LiveApp, at: &RowRef) {
@@ -90,8 +76,8 @@ pub(super) fn intent(app: &mut LiveApp, intent: BrainIntent) {
             } else {
                 BrainTab::Facts
             };
+            read_tab(app);
         },
-        BrainIntent::Graph(intent) => graph(app, intent),
         _ => {},
     }
 }
@@ -105,8 +91,18 @@ pub(super) fn acted(
         app.brain.acting = None;
     }
     match result {
+        Ok(()) if action == FactAction::Erase => {
+            if app.brain.detail.as_ref().is_some_and(|d| d.id == id) {
+                close_fact(app);
+            }
+            reload_facts(app);
+            refresh_views(app, false);
+        },
         Ok(()) => {
             reload_facts(app);
+            if matches!(action, FactAction::Dispute(_)) {
+                refresh_views(app, false);
+            }
             if app.brain.detail.as_ref().is_some_and(|d| d.id == id) {
                 app.push(Effect::Brain(BrainEffect::Fact(id)));
             }
@@ -121,29 +117,7 @@ pub(super) fn disputed(
     reason: DisputeReason,
     result: Result<BrainDisputeId, BrainFailure>,
 ) {
-    match result {
-        Ok(dispute) => {
-            let now = Utc::now();
-            let statement = app
-                .brain
-                .listing
-                .fact(&id)
-                .map(|f| f.statement.clone())
-                .unwrap_or_default();
-            app.brain.opened.push(Dispute {
-                id: RowRef(dispute.to_string()),
-                fact: RowRef(id.as_str().to_owned()),
-                statement,
-                reason,
-                when: When {
-                    ago_ms: 0,
-                    absolute: now.with_timezone(&Local).format(WHEN_FORMAT).to_string(),
-                },
-            });
-            acted(app, id, FactAction::Dispute(reason), Ok(()));
-        },
-        Err(failure) => acted(app, id, FactAction::Dispute(reason), Err(failure)),
-    }
+    acted(app, id, FactAction::Dispute(reason), result.map(|_| ()));
 }
 
 pub(super) async fn run(service: &BrainService, id: BrainFactId, action: FactAction) -> BrainEvent {
@@ -160,6 +134,14 @@ pub(super) async fn run(service: &BrainService, id: BrainFactId, action: FactAct
         FactAction::Retract => service.retract(&id, REMOVED_BY_HAND).await,
         FactAction::Pin => service.pin(&id).await,
         FactAction::Unpin => service.unpin(&id).await,
+        FactAction::Erase => {
+            let result = service.erase(&id).await;
+            return BrainEvent::Acted {
+                result: result.map_err(|e| failure(&e)),
+                id,
+                action,
+            };
+        },
     };
     BrainEvent::Acted {
         result: result.map(|_| ()).map_err(|e| failure(&e)),
