@@ -25,18 +25,27 @@ use crate::theme::Tokens;
 use crate::theme::rune::{El, row};
 use crate::typography::{TextRole, role};
 
-pub(crate) type Action = Box<dyn FnOnce(&Tokens) -> El>;
+pub(crate) type Action = Box<dyn FnOnce(&Tokens, SizeClass) -> El>;
 
 pub(crate) fn action<S: 'static>(
     kind: ButtonKind,
     label: String,
     f: impl Fn(&mut S) + 'static,
 ) -> Action {
-    Box::new(move |t: &Tokens| {
-        ButtonProps::new("action", label)
-            .kind(kind)
-            .size(ButtonSize::Small)
-            .view(t, f)
+    // Why: a dense control where a pointer presses it; at Compact it is
+    // held to the touch target.
+    Box::new(move |t: &Tokens, class: SizeClass| {
+        let button = ButtonProps::new("action", label).kind(kind);
+        if class.is_compact() {
+            let hit = class.hit_target(t);
+            button
+                .size(ButtonSize::Large)
+                .view(t, f)
+                .min_h(hit)
+                .min_w(hit)
+        } else {
+            button.size(ButtonSize::Small).view(t, f)
+        }
     })
 }
 
@@ -93,7 +102,7 @@ impl InlineNotice {
                     .a11y_hidden(),
             );
         if let Some(action) = self.action {
-            el = el.child(action(t));
+            el = el.child(action(t, self.class));
         }
         el
     }
@@ -190,7 +199,7 @@ impl ConnectionStrip {
             )
             .child(copy);
         if let Some(action) = self.action {
-            band = band.child(action(t));
+            band = band.child(action(t, self.class));
         }
         band
     }

@@ -11,6 +11,7 @@ use systemprompt_engine::run::CallId;
 use systemprompt_harness::client::screen::destinations::DestinationAdmission;
 use systemprompt_harness::client::screen::governance::{DecisionRecord, PolicySource, Ruling};
 use systemprompt_harness::governance::{instance_call_id, instance_decisions};
+use systemprompt_identifiers::{McpToolName, TraceId};
 use systemprompt_models::bridge::governance_decisions::{DecisionVerdict, GovernanceDecisionView};
 use systemprompt_scripted_instance::ScriptedInstance;
 use systemprompt_ui_views::frame::FrameIntent;
@@ -31,12 +32,12 @@ fn row(
 ) -> GovernanceDecisionView {
     GovernanceDecisionView {
         id: id.to_owned(),
-        session_id: native_session_id(session(1).as_str()).as_str().to_owned(),
-        tool_name: tool.to_owned(),
+        session_id: native_session_id(session(1).as_str()),
+        tool_name: McpToolName::new(tool),
         verdict,
         policy: "blocklist".to_owned(),
         reason: reason.to_owned(),
-        trace_id: Some(format!("trace_{id}")),
+        trace_id: Some(TraceId::new(format!("trace_{id}"))),
         decided_at: Utc::now() - TimeDelta::seconds(ago),
     }
 }
