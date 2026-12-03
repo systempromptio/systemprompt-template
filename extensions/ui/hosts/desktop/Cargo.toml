@@ -37,6 +37,7 @@ systemprompt-identifiers = { workspace = true }
 # Why: the Drive client's read view and its sync status, named by the Drive destination.
 systemprompt-drive = { workspace = true, features = ["collab"] }
 systemprompt-routines = { workspace = true }
+systemprompt-knowledge-entry = { workspace = true }
 systemprompt-harness-brand = { workspace = true }
 # Why: the self-update's feed, verified download and install; its calls take
 # the reqwest client they run on.
