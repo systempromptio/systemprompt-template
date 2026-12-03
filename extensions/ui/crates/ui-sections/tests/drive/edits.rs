@@ -22,10 +22,8 @@ fn ticket_of(request: &DriveRequest) -> Ticket {
 }
 
 fn type_name(fake: &mut Fake, name: &str) {
-    let DriveSheet::Name(form) = &mut fake.state.sheet else {
-        panic!("the name form is not open");
-    };
-    form.field.text = name.to_owned();
+    assert!(matches!(fake.state.sheet, DriveSheet::Name(_)));
+    fake.state.naming.text = name.to_owned();
 }
 
 #[test]

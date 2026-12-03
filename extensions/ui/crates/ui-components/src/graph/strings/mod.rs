@@ -16,6 +16,21 @@ crate::catalogue_keys! {
         ZoomIn,
         ZoomOut,
         Reset,
+        Legend,
+        LegendTone,
+        LegendSolid,
+        LegendDashed,
+        RoleHub,
+        RoleLeaf,
+        RoleBridge,
+        Group,
+        DescribeOne,
+        DescribeOther,
+        ExpandOne,
+        ExpandOther,
+        Badge,
+        ClearFocus,
+        Keys,
     }
 }
 

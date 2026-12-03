@@ -1,18 +1,27 @@
-//! Every word the Brain page shows, one table per language, so the view
-//! bodies hold none.
+//! Every word the Brain page shows, one table per language.
 
 use systemprompt_ui_components::locale::{Catalogue, Locale};
 
 mod en;
 mod es;
+mod figures;
 mod fr;
+mod more;
 mod nl;
 mod say;
+mod words;
+
+pub(crate) use figures::{count, number, percent};
+pub(crate) use more::MoreWords;
 
 pub use say::origin;
 pub(crate) use say::{
     decided, deciding, decision, description, fact_meta, failure, from, invalid_search, layout,
     named, next, pending, saved, timeline_label,
+};
+pub(crate) use words::{
+    accepting, audience, reason, recall_counts, recall_line, status, tab, terms, why_withheld,
+    withheld,
 };
 
 systemprompt_ui_components::catalogue_keys! {
@@ -38,7 +47,6 @@ systemprompt_ui_components::catalogue_keys! {
         DeniedTitle,
         Denied,
         NextDenied,
-        AskAccess,
         InvalidSearch,
         WithheldTitle,
         Withheld,
@@ -101,7 +109,6 @@ systemprompt_ui_components::catalogue_keys! {
         CmdClearFilters,
         CmdReload,
         CmdOpenInstance,
-        CmdAsk,
         OpenFact,
         Confirm,
         Confirming,
@@ -126,6 +133,110 @@ systemprompt_ui_components::catalogue_keys! {
         CmdShowCards,
         CmdShowGraph,
         CmdClearGraph,
+        Description,
+        AddFact,
+        Tabs,
+        TabOverview,
+        TabActivity,
+        TabReview,
+        CmdTabOverview,
+        CmdTabFacts,
+        CmdTabGraph,
+        CmdTabActivity,
+        CmdTabReview,
+        List,
+        CmdShowList,
+        Kinds,
+        CmdAllKinds,
+        CmdOpenKind,
+        Status,
+        StatusCandidate,
+        StatusProposed,
+        StatusConfirmed,
+        StatusDisputed,
+        StatusStale,
+        StatusSuperseded,
+        StatusRetired,
+        WithheldScope,
+        WithheldSource,
+        WithheldAgentCapped,
+        WithheldStale,
+        WithheldReviewDue,
+        WithheldDisputed,
+        WithheldQuota,
+        WithheldMaxFacts,
+        WithheldBudget,
+        WithheldLowScore,
+        WithheldContextCap,
+        WithheldUnknownName,
+        WithheldNoSignal,
+        WithheldUnavailable,
+        LiveFacts,
+        AwaitingReview,
+        NotMeasured,
+        KindTable,
+        ColKind,
+        ColRecalled,
+        ColCited,
+        ColCorrected,
+        ColUse,
+        NeverRecalled,
+        OverviewEmpty,
+        Why,
+        WhyLoading,
+        WhyRecalled,
+        WhyWithheld,
+        WhyTerms,
+        TermBase,
+        TermSubject,
+        TermWorkflow,
+        TermRecency,
+        TermUsage,
+        TermTotal,
+        Actions,
+        Dispute,
+        Disputing,
+        DisputeAsk,
+        ReasonWrong,
+        ReasonOutdated,
+        ReasonNotOurs,
+        CmdDispute,
+        CmdAskDispute,
+        FormNoKinds,
+        FormSubject,
+        FormSubjectHint,
+        FormSend,
+        FormSending,
+        FormCancel,
+        FormRefused,
+        CmdAddFact,
+        CmdSubmitFact,
+        CmdCloseForm,
+        CmdFormKind,
+        Audience,
+        Mine,
+        Everyone,
+        CmdMine,
+        CmdEveryone,
+        RecallsEmpty,
+        RecallLine,
+        RecallCounts,
+        Injected,
+        WithheldHead,
+        Cited,
+        Ignored,
+        WasWrong,
+        CmdOpenRecall,
+        ReviewTitle,
+        Disputes,
+        NoDisputes,
+        ReviewDue,
+        NothingDue,
+        Reconfirm,
+        Retire,
+        NoProposals,
+        AcceptConfig,
+        AcceptFacts,
     }
 }
 

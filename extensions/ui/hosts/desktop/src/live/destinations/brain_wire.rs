@@ -1,0 +1,125 @@
+//! What the Brain destination asks of the service and what it hears back.
+
+use systemprompt_harness::client::screen::brain::{BrainFailure, FactFilter};
+use systemprompt_harness::members::brain::{BrainFeed, GraphQuery};
+use systemprompt_identifiers::{BrainDisputeId, BrainFactId, BrainProposalId, BrainRecallId};
+use systemprompt_models::brain::client::{FactPage, FactWhy, ReplayReport, ResolveRequest};
+use systemprompt_models::brain::views::{
+    BrainGraph, BrainOverview, DisputePage, KindView, RecallDetail, RecallPage, SearchResults,
+    TopicView,
+};
+use systemprompt_models::brain::{BrainFact, BrainProposal, EnteredFact, FactRevision, SubjectKey};
+use systemprompt_ui_views::brain::{DisputeReason, FactAction};
+
+#[derive(Debug, Clone)]
+pub enum BrainEffect {
+    Facts {
+        generation: u64,
+        filter: FactFilter,
+        after: Option<String>,
+    },
+    Search {
+        generation: u64,
+        query: String,
+        filter: FactFilter,
+    },
+    Proposals,
+    Fact(BrainFactId),
+    Decide {
+        id: BrainProposalId,
+        approve: bool,
+    },
+    Act {
+        id: BrainFactId,
+        action: FactAction,
+    },
+    Why(BrainFactId),
+    Enter(Box<EnteredFact>),
+    Overview,
+    Kinds,
+    Topics,
+    Recalls {
+        mine: bool,
+        after: Option<String>,
+    },
+    Recall(BrainRecallId),
+    Graph(Box<GraphQuery>),
+    Subject(SubjectKey),
+    Disputes,
+    Resolve {
+        id: BrainDisputeId,
+        request: Box<ResolveRequest>,
+    },
+    Replay(BrainProposalId),
+    Edit {
+        id: BrainFactId,
+        fields: Box<serde_json::Map<String, serde_json::Value>>,
+    },
+}
+
+#[derive(Debug, Clone)]
+pub enum BrainEvent {
+    Feed(BrainFeed),
+    Facts {
+        generation: u64,
+        result: Result<FactPage, BrainFailure>,
+    },
+    Searched {
+        generation: u64,
+        result: Result<SearchResults, BrainFailure>,
+    },
+    Proposals(Result<Vec<BrainProposal>, BrainFailure>),
+    Fact {
+        id: BrainFactId,
+        fact: Box<Result<BrainFact, BrainFailure>>,
+        timeline: Result<Vec<FactRevision>, BrainFailure>,
+    },
+    Decided {
+        id: BrainProposalId,
+        result: Result<(), BrainFailure>,
+    },
+    Acted {
+        id: BrainFactId,
+        action: FactAction,
+        result: Result<(), BrainFailure>,
+    },
+    Disputed {
+        id: BrainFactId,
+        reason: DisputeReason,
+        result: Result<BrainDisputeId, BrainFailure>,
+    },
+    Why {
+        id: BrainFactId,
+        result: Box<Result<FactWhy, BrainFailure>>,
+    },
+    Entered(Result<(), BrainFailure>),
+    Overview(Box<Result<BrainOverview, BrainFailure>>),
+    Kinds(Result<Vec<KindView>, BrainFailure>),
+    Topics(Result<Vec<TopicView>, BrainFailure>),
+    Recalls {
+        appending: bool,
+        result: Result<RecallPage, BrainFailure>,
+    },
+    Recall {
+        id: BrainRecallId,
+        result: Box<Result<RecallDetail, BrainFailure>>,
+    },
+    Graph(Box<Result<BrainGraph, BrainFailure>>),
+    Subject {
+        subject: SubjectKey,
+        result: Result<FactPage, BrainFailure>,
+    },
+    Disputes(Result<DisputePage, BrainFailure>),
+    Resolved {
+        id: BrainDisputeId,
+        result: Result<(), BrainFailure>,
+    },
+    Replayed {
+        id: BrainProposalId,
+        result: Box<Result<ReplayReport, BrainFailure>>,
+    },
+    Edited {
+        id: BrainFactId,
+        result: Result<(), BrainFailure>,
+    },
+}

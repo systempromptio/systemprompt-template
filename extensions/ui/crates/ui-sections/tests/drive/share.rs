@@ -39,7 +39,7 @@ fn bea() -> Person {
 #[test]
 fn people_are_found_for_what_is_typed_and_a_stale_answer_dropped() {
     let mut fake = sharing();
-    share(&mut fake).search.text = "be".to_owned();
+    fake.state.people.text = "be".to_owned();
     let asked = fake.press(DriveIntent::FindPeople);
     assert_eq!(
         asked,
@@ -83,7 +83,7 @@ fn a_grant_goes_out_at_the_level_chosen_and_the_access_is_read_again() {
 fn an_address_nobody_carries_is_invited() {
     let mut fake = sharing();
     assert!(fake.press(DriveIntent::InviteTyped).is_empty());
-    share(&mut fake).search.text = "cy@example.com".to_owned();
+    fake.state.people.text = "cy@example.com".to_owned();
     let asked = fake.press(DriveIntent::InviteTyped);
     assert!(matches!(
         asked.as_slice(),

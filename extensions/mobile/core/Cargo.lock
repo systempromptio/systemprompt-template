@@ -1924,7 +1924,7 @@ dependencies = [
 [[package]]
 name = "systemprompt-client"
 version = "0.88.0"
-source = "git+https://github.com/systempromptio/systemprompt-core?rev=87fc3310833308a349a54b0847bb63ae2b37f313#87fc3310833308a349a54b0847bb63ae2b37f313"
+source = "git+https://github.com/systempromptio/systemprompt-core?rev=1dbf03e1fb3fdf76bc458cf952eb3b827e8adf7b#1dbf03e1fb3fdf76bc458cf952eb3b827e8adf7b"
 dependencies = [
  "chrono",
  "futures",
@@ -1944,7 +1944,7 @@ dependencies = [
 [[package]]
 name = "systemprompt-device"
 version = "0.88.0"
-source = "git+https://github.com/systempromptio/systemprompt-core?rev=87fc3310833308a349a54b0847bb63ae2b37f313#87fc3310833308a349a54b0847bb63ae2b37f313"
+source = "git+https://github.com/systempromptio/systemprompt-core?rev=1dbf03e1fb3fdf76bc458cf952eb3b827e8adf7b#1dbf03e1fb3fdf76bc458cf952eb3b827e8adf7b"
 dependencies = [
  "async-trait",
  "aws-lc-rs",
@@ -1983,7 +1983,7 @@ dependencies = [
 [[package]]
 name = "systemprompt-harness"
 version = "0.88.0"
-source = "git+https://github.com/systempromptio/systemprompt-core?rev=87fc3310833308a349a54b0847bb63ae2b37f313#87fc3310833308a349a54b0847bb63ae2b37f313"
+source = "git+https://github.com/systempromptio/systemprompt-core?rev=1dbf03e1fb3fdf76bc458cf952eb3b827e8adf7b#1dbf03e1fb3fdf76bc458cf952eb3b827e8adf7b"
 dependencies = [
  "async-trait",
  "base64",
@@ -2010,7 +2010,7 @@ dependencies = [
 [[package]]
 name = "systemprompt-identifiers"
 version = "0.88.0"
-source = "git+https://github.com/systempromptio/systemprompt-core?rev=87fc3310833308a349a54b0847bb63ae2b37f313#87fc3310833308a349a54b0847bb63ae2b37f313"
+source = "git+https://github.com/systempromptio/systemprompt-core?rev=1dbf03e1fb3fdf76bc458cf952eb3b827e8adf7b#1dbf03e1fb3fdf76bc458cf952eb3b827e8adf7b"
 dependencies = [
  "chrono",
  "schemars",
@@ -2023,7 +2023,7 @@ dependencies = [
 [[package]]
 name = "systemprompt-mobile"
 version = "0.88.0"
-source = "git+https://github.com/systempromptio/systemprompt-core?rev=87fc3310833308a349a54b0847bb63ae2b37f313#87fc3310833308a349a54b0847bb63ae2b37f313"
+source = "git+https://github.com/systempromptio/systemprompt-core?rev=1dbf03e1fb3fdf76bc458cf952eb3b827e8adf7b#1dbf03e1fb3fdf76bc458cf952eb3b827e8adf7b"
 dependencies = [
  "chrono",
  "jni",
@@ -2058,7 +2058,7 @@ dependencies = [
 [[package]]
 name = "systemprompt-models"
 version = "0.88.0"
-source = "git+https://github.com/systempromptio/systemprompt-core?rev=87fc3310833308a349a54b0847bb63ae2b37f313#87fc3310833308a349a54b0847bb63ae2b37f313"
+source = "git+https://github.com/systempromptio/systemprompt-core?rev=1dbf03e1fb3fdf76bc458cf952eb3b827e8adf7b#1dbf03e1fb3fdf76bc458cf952eb3b827e8adf7b"
 dependencies = [
  "async-trait",
  "base64",
@@ -2088,7 +2088,7 @@ dependencies = [
 [[package]]
 name = "systemprompt-provider-contracts"
 version = "0.88.0"
-source = "git+https://github.com/systempromptio/systemprompt-core?rev=87fc3310833308a349a54b0847bb63ae2b37f313#87fc3310833308a349a54b0847bb63ae2b37f313"
+source = "git+https://github.com/systempromptio/systemprompt-core?rev=1dbf03e1fb3fdf76bc458cf952eb3b827e8adf7b#1dbf03e1fb3fdf76bc458cf952eb3b827e8adf7b"
 dependencies = [
  "async-trait",
  "chrono",
@@ -2105,7 +2105,7 @@ dependencies = [
 [[package]]
 name = "systemprompt-screens"
 version = "0.88.0"
-source = "git+https://github.com/systempromptio/systemprompt-core?rev=87fc3310833308a349a54b0847bb63ae2b37f313#87fc3310833308a349a54b0847bb63ae2b37f313"
+source = "git+https://github.com/systempromptio/systemprompt-core?rev=1dbf03e1fb3fdf76bc458cf952eb3b827e8adf7b#1dbf03e1fb3fdf76bc458cf952eb3b827e8adf7b"
 dependencies = [
  "chrono",
  "schemars",
@@ -2119,7 +2119,7 @@ dependencies = [
 [[package]]
 name = "systemprompt-traits"
 version = "0.88.0"
-source = "git+https://github.com/systempromptio/systemprompt-core?rev=87fc3310833308a349a54b0847bb63ae2b37f313#87fc3310833308a349a54b0847bb63ae2b37f313"
+source = "git+https://github.com/systempromptio/systemprompt-core?rev=1dbf03e1fb3fdf76bc458cf952eb3b827e8adf7b#1dbf03e1fb3fdf76bc458cf952eb3b827e8adf7b"
 dependencies = [
  "arc-swap",
  "async-trait",

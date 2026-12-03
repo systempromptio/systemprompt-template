@@ -35,10 +35,9 @@ pub enum NameAsk {
 }
 
 /// The name form: a new folder's or document's name, or an entry's new one.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct NameForm {
     pub ask: NameAsk,
-    pub field: TextEdit,
     pub error: Option<DriveProblem>,
 }
 
@@ -126,7 +125,6 @@ pub struct Reader {
     pub opened: Option<Opened>,
     pub body: Body,
     pub comments: Option<Vec<Comment>>,
-    pub comment: TextEdit,
     pub sending: bool,
     pub revisions: Option<Vec<Revision>>,
     pub revisions_failed: Option<DriveProblem>,
@@ -171,6 +169,11 @@ pub struct DriveState {
     // Why: `Some` while rows are being picked, empty before the first pick.
     pub selected: Option<Vec<RowRef>>,
     pub sheet: DriveSheet,
+    // Why: what is typed into the open sheet's field: a name, a person to
+    // find, a comment. They stand here so a view always has a field to lend.
+    pub naming: TextEdit,
+    pub people: TextEdit,
+    pub commenting: TextEdit,
     pub page: DrivePage,
     pub reader: Option<Reader>,
     pub optimism: Vec<Optimism>,

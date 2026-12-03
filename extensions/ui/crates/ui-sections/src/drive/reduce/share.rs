@@ -28,15 +28,17 @@ fn open<P: DrivePort>(port: &mut P, id: RowRef) {
     let Some(name) = listed.or(read) else {
         return;
     };
+    s.people = TextEdit::default();
     s.sheet = DriveSheet::Share(Box::new(ShareState::of(id.clone(), name)));
     port.request(DriveRequest::Access(id));
 }
 
 fn find<P: DrivePort>(port: &mut P) {
-    let Some(share) = share(port.drive()) else {
+    let s = port.drive();
+    let query = s.people.text.trim().to_owned();
+    let Some(share) = share(s) else {
         return;
     };
-    let query = share.search.text.trim().to_owned();
     share.query.clone_from(&query);
     if query.is_empty() {
         share.found.clear();
@@ -47,14 +49,19 @@ fn find<P: DrivePort>(port: &mut P) {
 }
 
 // Why: one change to who reaches the document, one at a time.
-fn change<P: DrivePort>(port: &mut P, request: impl FnOnce(&ShareState) -> Option<DriveRequest>) {
-    let Some(share) = share(port.drive()) else {
+fn change<P: DrivePort>(
+    port: &mut P,
+    request: impl FnOnce(&ShareState, &str) -> Option<DriveRequest>,
+) {
+    let s = port.drive();
+    let typed = s.people.text.clone();
+    let Some(share) = share(s) else {
         return;
     };
     if share.working {
         return;
     }
-    let Some(request) = request(share) else {
+    let Some(request) = request(share, &typed) else {
         return;
     };
     share.working = true;
@@ -65,11 +72,12 @@ fn change<P: DrivePort>(port: &mut P, request: impl FnOnce(&ShareState) -> Optio
 // Why: a change the host kept: the search starts over and the access is
 // read again.
 pub(super) fn changed<P: DrivePort>(port: &mut P, made: Option<String>) {
-    let Some(share) = share(port.drive()) else {
+    let s = port.drive();
+    s.people = TextEdit::default();
+    let Some(share) = share(s) else {
         return;
     };
     share.working = false;
-    share.search = TextEdit::default();
     share.query.clear();
     share.found.clear();
     if made.is_some() {
@@ -88,38 +96,38 @@ pub(super) fn dispatch<P: DrivePort>(port: &mut P, intent: DriveIntent) {
                 share.level = level;
             }
         },
-        DriveIntent::ShareWith(person) => change(port, |share| {
+        DriveIntent::ShareWith(person) => change(port, |share, _| {
             Some(DriveRequest::Share {
                 id: share.document.clone(),
                 person,
                 level: share.level,
             })
         }),
-        DriveIntent::InviteTyped => change(port, |share| {
-            share.invitable().map(|email| DriveRequest::Invite {
+        DriveIntent::InviteTyped => change(port, |share, typed| {
+            share.invitable(typed).map(|email| DriveRequest::Invite {
                 id: share.document.clone(),
                 email: email.to_owned(),
                 level: share.level,
             })
         }),
-        DriveIntent::Revoke(grant) => change(port, |share| {
+        DriveIntent::Revoke(grant) => change(port, |share, _| {
             Some(DriveRequest::Revoke {
                 id: share.document.clone(),
                 grant,
             })
         }),
-        DriveIntent::RevokeInvite(invite) => change(port, |share| {
+        DriveIntent::RevokeInvite(invite) => change(port, |share, _| {
             Some(DriveRequest::RevokeInvite {
                 id: share.document.clone(),
                 invite,
             })
         }),
         DriveIntent::CreateLink => {
-            change(port, |share| {
+            change(port, |share, _| {
                 Some(DriveRequest::CreateLink(share.document.clone()))
             });
         },
-        DriveIntent::RevokeLink(link) => change(port, |share| {
+        DriveIntent::RevokeLink(link) => change(port, |share, _| {
             Some(DriveRequest::RevokeLink {
                 id: share.document.clone(),
                 link,

@@ -10,5 +10,22 @@ pub(super) const fn text(key: GraphWords) -> &'static str {
         GraphWords::ZoomIn => "Zoom avant",
         GraphWords::ZoomOut => "Zoom arrière",
         GraphWords::Reset => "Réinitialiser la vue",
+        GraphWords::Legend => "Légende",
+        GraphWords::LegendTone => "{{label}}, couleur",
+        GraphWords::LegendSolid => "{{label}}, trait plein",
+        GraphWords::LegendDashed => "{{label}}, trait pointillé",
+        GraphWords::RoleHub => "Pôle",
+        GraphWords::RoleLeaf => "Élément",
+        GraphWords::RoleBridge => "Lien",
+        GraphWords::Group => "Groupe {{number}}",
+        GraphWords::DescribeOne => "{{role}} dans {{group}}, {{count}} connexion",
+        GraphWords::DescribeOther => "{{role}} dans {{group}}, {{count}} connexions",
+        GraphWords::ExpandOne => "Afficher {{count}} nœud masqué",
+        GraphWords::ExpandOther => "Afficher {{count}} nœuds masqués",
+        GraphWords::Badge => "+{{count}}",
+        GraphWords::ClearFocus => "Tout afficher",
+        GraphWords::Keys => {
+            "Les flèches passent d'un voisin à l'autre, F met en avant, E déplie ou replie, plus et moins zooment, 0 cadre, Échap efface"
+        },
     }
 }

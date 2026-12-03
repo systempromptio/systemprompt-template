@@ -1,141 +1,170 @@
-//! The facts as a graph, as the centre draws them: each subject a hub with
-//! its facts around it, each topic a node between the subjects whose facts
-//! are filed under it, and a dashed line between facts drawn from the same
-//! document, session or run.
-//!
-//! The facts carry no links of their own, so these are the ties the graph
-//! draws: what a fact is about, what it is filed under and where it came
-//! from. A fact is coloured by its kind. Pressing a fact opens it in the
-//! detail; the kit's graph keeps the pan, the zoom and the selection.
+//! The Graph tab: the subjects core links, one node each, sized by how many
+//! facts are about it and grouped and coloured by the kind most of them are.
 
 use std::collections::{BTreeMap, BTreeSet};
 
+use systemprompt_screens::brain::Load;
 use systemprompt_ui_components::graph::{
-    EdgeStyle, GraphEdge, GraphHost, GraphModel, GraphNode, GraphView, NodeRole,
+    EdgeStyle, GraphEdge, GraphExtras, GraphHost, GraphModel, GraphNode, GraphView, LayoutKind,
+    NodeRole,
 };
-use systemprompt_ui_components::locale::{Catalogue, Locale};
+use systemprompt_ui_components::locale::{Catalogue, Locale, Plural};
+use systemprompt_ui_components::page::{Empty, ListDetail, Place as PagePlace};
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, col};
 use systemprompt_ui_components::typography;
 
-use super::model::{BrainPage, FactRow};
-use super::strings::BrainWords as W;
+use super::graph_bar::bar;
+use super::graph_side::inspector;
+use super::model::{BrainPage, Place, SubjectGraph, SubjectNode};
+use super::page::{intro, read_state};
+use super::strings::{BrainWords as W, MoreWords as M, count};
 use super::{BrainHost, BrainIntent};
 
 pub const BRAIN_GRAPH_KEY: &str = "brain-graph";
 
-const SUBJECT: &str = "subject:";
-const TOPIC: &str = "topic:";
+const HUB_GROWTH: f32 = 0.03;
+const FOLD_AT: usize = 12;
+const LOADING_ROWS: usize = 3;
 
-// Why: a hub's colour is the first of the series, so the kinds its facts
-// are coloured by start at the second and never read as a subject.
-const HUB_TONE: usize = 0;
-// Why: a pinned fact is drawn larger, as the one the Brain always recalls.
-const PINNED_WEIGHT: f32 = 1.5;
-// Why: a subject with many facts reads as the larger hub; the kit clamps
-// what this can reach.
-const HUB_GROWTH: f32 = 0.1;
-
-// Why: the box the graph is laid out in at each size: wider than tall, as
-// the centre is, and never wider than the narrowest centre the frame keeps.
-const fn extent(size: SizeClass) -> [f32; 2] {
-    match size {
-        SizeClass::Compact => [340.0, 420.0],
-        SizeClass::Regular => [720.0, 520.0],
-        SizeClass::Wide => [1040.0, 620.0],
+const fn extent(size: SizeClass, place: Place) -> [f32; 2] {
+    match (place, size) {
+        (Place::Pane, _) => [288.0, 360.0],
+        (Place::Centre, SizeClass::Compact) => [340.0, 420.0],
+        (Place::Centre, SizeClass::Regular | SizeClass::Wide) => [600.0, 460.0],
     }
 }
 
-fn index<'a>(names: impl Iterator<Item = &'a str>) -> BTreeMap<&'a str, usize> {
-    let ordered: BTreeSet<&str> = names.collect();
-    ordered
-        .into_iter()
-        .enumerate()
-        .map(|(i, n)| (n, i))
+fn degrees(graph: &SubjectGraph) -> BTreeMap<&str, usize> {
+    let mut out: BTreeMap<&str, usize> = BTreeMap::new();
+    for link in &graph.links {
+        *out.entry(link.from.as_str()).or_default() += 1;
+        *out.entry(link.to.as_str()).or_default() += 1;
+    }
+    out
+}
+
+fn hubs<'a>(graph: &'a SubjectGraph, groups: &BTreeMap<&str, usize>) -> BTreeMap<usize, &'a str> {
+    let links = degrees(graph);
+    let mut best: BTreeMap<usize, (&SubjectNode, usize)> = BTreeMap::new();
+    for node in &graph.nodes {
+        let group = groups
+            .get(node.kind().unwrap_or_default())
+            .copied()
+            .unwrap_or_default();
+        let degree = links.get(node.id.as_str()).copied().unwrap_or_default();
+        let better = best.get(&group).is_none_or(|(held, held_degree)| {
+            (degree, node.facts, std::cmp::Reverse(&node.id))
+                > (*held_degree, held.facts, std::cmp::Reverse(&held.id))
+        });
+        if better {
+            best.insert(group, (node, degree));
+        }
+    }
+    best.into_iter()
+        .map(|(g, (n, _))| (g, n.id.as_str()))
         .collect()
 }
 
-fn count(facts: &[FactRow], subject: &str) -> f32 {
-    let held = facts.iter().filter(|f| f.subject == subject).count();
-    f32::from(u16::try_from(held).unwrap_or(u16::MAX))
-}
-
-// Why: the same facts always give the same graph: subjects, kinds and
-// topics are taken in name order, never in the order the list arrived.
 #[must_use]
-pub fn graph_model(facts: &[FactRow]) -> GraphModel {
-    let subjects = index(facts.iter().map(|f| f.subject.as_str()));
-    let kinds = index(facts.iter().map(|f| f.kind.as_str()));
-    let topics = index(
-        facts
-            .iter()
-            .flat_map(|f| f.topics.iter().map(String::as_str)),
-    );
-    let mut nodes = Vec::new();
+pub fn graph_model(
+    graph: &SubjectGraph,
+    name: impl Fn(&str) -> String,
+    layout: LayoutKind,
+) -> (GraphModel, GraphExtras) {
+    let kinds: BTreeSet<&str> = graph
+        .nodes
+        .iter()
+        .map(|n| n.kind().unwrap_or_default())
+        .collect();
+    let groups: BTreeMap<&str, usize> = kinds.iter().enumerate().map(|(i, k)| (*k, i)).collect();
+    let hub_of = hubs(graph, &groups);
+    let mut sizes: BTreeMap<usize, usize> = BTreeMap::new();
+    let mut extras = GraphExtras::default().layout(layout);
+    for (kind, group) in &groups {
+        let label = name(kind);
+        extras = extras.tone(*group, label.clone()).group_name(*group, label);
+    }
+    let nodes: Vec<GraphNode> = graph
+        .nodes
+        .iter()
+        .map(|node| {
+            let group = groups
+                .get(node.kind().unwrap_or_default())
+                .copied()
+                .unwrap_or_default();
+            *sizes.entry(group).or_default() += 1;
+            let hub = hub_of.get(&group) == Some(&node.id.as_str());
+            GraphNode {
+                id: node.id.clone(),
+                label: node.label.clone(),
+                group,
+                role: if hub { NodeRole::Hub } else { NodeRole::Leaf },
+                tone: group,
+                weight: f32::from(u16::try_from(node.facts).unwrap_or(u16::MAX))
+                    .mul_add(HUB_GROWTH, 1.0),
+            }
+        })
+        .collect();
+    for (group, hub) in &hub_of {
+        if sizes.get(group).copied().unwrap_or_default() > FOLD_AT {
+            extras = extras.collapsible(*hub);
+        }
+    }
+    let known: BTreeSet<&str> = graph.nodes.iter().map(|n| n.id.as_str()).collect();
+    let mut seen = BTreeSet::new();
     let mut edges = Vec::new();
-    for (subject, group) in &subjects {
-        nodes.push(GraphNode {
-            id: format!("{SUBJECT}{subject}"),
-            label: (*subject).to_owned(),
-            group: *group,
-            role: NodeRole::Hub,
-            tone: HUB_TONE,
-            weight: count(facts, subject).mul_add(HUB_GROWTH, 1.0),
-        });
-    }
-    for (topic, at) in &topics {
-        nodes.push(GraphNode {
-            id: format!("{TOPIC}{topic}"),
-            label: (*topic).to_owned(),
-            group: subjects.len() + at,
-            role: NodeRole::Bridge,
-            tone: HUB_TONE,
-            weight: 1.0,
-        });
-    }
-    let mut last_from: BTreeMap<&str, &str> = BTreeMap::new();
-    for fact in facts {
-        let id = fact.id.as_str();
-        nodes.push(GraphNode {
-            id: id.to_owned(),
-            label: fact.statement.clone(),
-            group: subjects.get(fact.subject.as_str()).copied().unwrap_or(0),
-            role: NodeRole::Leaf,
-            tone: kinds.get(fact.kind.as_str()).copied().unwrap_or(0) + 1,
-            weight: if fact.pinned { PINNED_WEIGHT } else { 1.0 },
-        });
+    for link in &graph.links {
+        if link.from == link.to
+            || !known.contains(link.from.as_str())
+            || !known.contains(link.to.as_str())
+            || !seen.insert((link.from.as_str(), link.to.as_str()))
+        {
+            continue;
+        }
+        extras = extras.label_edge(&link.from, &link.to, link.label.clone());
         edges.push(GraphEdge {
-            from: id.to_owned(),
-            to: format!("{SUBJECT}{}", fact.subject),
+            from: link.from.clone(),
+            to: link.to.clone(),
             style: EdgeStyle::Solid,
         });
-        for topic in &fact.topics {
-            edges.push(GraphEdge {
-                from: id.to_owned(),
-                to: format!("{TOPIC}{topic}"),
-                style: EdgeStyle::Solid,
-            });
-        }
-        // Why: facts from one source are joined as a chain, each to the one
-        // before it, so a long session draws a thread and not a mesh.
-        if let Some(source) = fact.source_key.as_deref()
-            && let Some(before) = last_from.insert(source, id)
-        {
-            edges.push(GraphEdge {
-                from: before.to_owned(),
-                to: id.to_owned(),
-                style: EdgeStyle::Dashed,
-            });
-        }
     }
-    GraphModel { nodes, edges }
+    (GraphModel { nodes, edges }, extras)
 }
 
-pub(super) fn fact_graph<S: 'static>(
+fn drawn_links(graph: &SubjectGraph) -> usize {
+    let known: BTreeSet<&str> = graph.nodes.iter().map(|n| n.id.as_str()).collect();
+    graph
+        .links
+        .iter()
+        .filter(|l| {
+            l.from != l.to && known.contains(l.from.as_str()) && known.contains(l.to.as_str())
+        })
+        .map(|l| (l.from.as_str(), l.to.as_str()))
+        .collect::<BTreeSet<_>>()
+        .len()
+}
+
+pub(super) fn count_line(graph: &SubjectGraph, locale: Locale) -> String {
+    let counted = |one: M, other: M, n: usize| {
+        let key = Plural::new(one, other).key(locale, u64::try_from(n).unwrap_or(u64::MAX));
+        key.say(locale, &[("count", &count(locale, n))])
+    };
+    let subjects = counted(M::SubjectsOne, M::SubjectsOther, graph.nodes.len());
+    let links = counted(M::LinksOne, M::LinksOther, drawn_links(graph));
+    let key = if graph.truncated {
+        M::GraphCountCut
+    } else {
+        M::GraphCount
+    };
+    key.say(locale, &[("subjects", &subjects), ("links", &links)])
+}
+
+fn canvas<S: 'static>(
     t: &Tokens,
     page: &BrainPage,
-    facts: &[FactRow],
+    graph: &SubjectGraph,
     (size, locale): (SizeClass, Locale),
     host: BrainHost<S>,
 ) -> El {
@@ -143,23 +172,97 @@ pub(super) fn fact_graph<S: 'static>(
     let lens = GraphHost::new(host.graph, move |state: &mut S, intent| {
         send(state, BrainIntent::Graph(intent));
     });
+    let (model, extras) = graph_model(
+        graph,
+        |kind| {
+            if kind.is_empty() {
+                M::Unsorted.text(locale).to_owned()
+            } else {
+                page.kind_name(kind).to_owned()
+            }
+        },
+        page.subjects.layout,
+    );
     let view = GraphView::new(
         BRAIN_GRAPH_KEY,
         W::GraphLabel.text(locale),
-        extent(size),
+        extent(size, page.place),
         lens,
     )
     .locale(locale)
     .size_class(size)
-    .build(t, &graph_model(facts), &page.graph);
+    .extras(extras)
+    .build(t, &model, &page.graph);
     col()
-        .key("brain-graph-page")
+        .key("brain-graph-canvas")
         .w_full()
-        .gap(t.layout.space.sm)
+        .gap(t.layout.space.xs)
         .child(
-            typography::meta(t, size, W::GraphHint.text(locale))
-                .key("brain-graph-hint")
+            typography::meta(t, size, count_line(graph, locale))
+                .key("brain-graph-count")
                 .wrap(),
         )
         .child(view)
+}
+
+pub(super) fn graph_tab<S: 'static>(
+    t: &Tokens,
+    page: &BrainPage,
+    (size, locale): (SizeClass, Locale),
+    host: BrainHost<S>,
+) -> Vec<El> {
+    let mut out = vec![intro(t, "graph-intro", M::GraphIntro.text(locale), size)];
+    let loads = matches!(
+        page.subjects.graph,
+        Load::Ready(_) | Load::Loading | Load::Idle
+    );
+    if loads {
+        out.push(bar(t, page, (size, locale), host));
+    }
+    if let Some(state) = read_state(
+        t,
+        BRAIN_GRAPH_KEY,
+        &page.subjects.graph,
+        (size, locale),
+        (LOADING_ROWS, host.send),
+    ) {
+        out.push(state);
+        return out;
+    }
+    let Load::Ready(graph) = &page.subjects.graph else {
+        return out;
+    };
+    if graph.nodes.is_empty() {
+        out.push(
+            Empty::new(
+                "brain-graph-empty",
+                M::GraphEmptyTitle.text(locale),
+                M::GraphEmpty.text(locale),
+            )
+            .build(t, size),
+        );
+        return out;
+    }
+    let place = match page.place {
+        Place::Centre => PagePlace::Centre,
+        Place::Pane => PagePlace::Pane,
+    };
+    let opened = page
+        .subjects
+        .open
+        .as_ref()
+        .map(|open| inspector(t, page, open, (size, locale), host.send));
+    out.push(
+        ListDetail::new(
+            "brain-graph-page",
+            canvas(t, page, graph, (size, locale), host),
+        )
+        .list_width(extent(size, page.place)[0])
+        .detail(opened)
+        .place(place)
+        .size_class(size)
+        .locale(locale)
+        .build(t),
+    );
+    out
 }

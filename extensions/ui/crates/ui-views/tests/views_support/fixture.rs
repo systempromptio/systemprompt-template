@@ -315,15 +315,18 @@ pub(crate) fn facts() -> Vec<FactRow> {
         id: RowRef(id.to_owned()),
         statement: statement.to_owned(),
         kind: kind.to_owned(),
+        kind_name: kind.to_owned(),
         subject: subject.to_owned(),
         source: source.to_owned(),
-        status: "Confirmed".to_owned(),
+        status: systemprompt_ui_views::brain::FactState::Confirmed,
         pinned,
         when: when(ago),
         topics: Vec::new(),
         source_key: None,
         can_confirm: false,
         can_remove: true,
+        owned: false,
+        review: None,
     };
     vec![
         f(
@@ -384,6 +387,7 @@ pub(crate) fn cards() -> Vec<MemoryProposal> {
         kind: kind.to_owned(),
         source: source.to_owned(),
         when: when(ago),
+        change: systemprompt_ui_views::brain::ProposalEffect::FactActions,
     };
     vec![
         c(
@@ -414,6 +418,7 @@ pub(crate) fn brain(facts: Load<Vec<FactRow>>) -> BrainPage {
             pending: None,
             outcome: None,
         },
+        admin: true,
         ..BrainPage::default()
     }
 }
@@ -429,6 +434,8 @@ pub(crate) fn fact_open(id: &str, body: Load<FactBody>) -> FactOpen {
         id: fact.id.clone(),
         title: fact.statement.clone(),
         body,
+        why: Load::Idle,
+        acts: systemprompt_ui_views::brain::FactActs::default(),
     }
 }
 

@@ -38,11 +38,8 @@ fn send<P: DrivePort>(
 }
 
 fn ask_name(s: &mut DriveState, ask: NameAsk, name: &str) {
-    s.sheet = DriveSheet::Name(NameForm {
-        ask,
-        field: TextEdit::new(name),
-        error: None,
-    });
+    s.naming = TextEdit::new(name);
+    s.sheet = DriveSheet::Name(NameForm { ask, error: None });
 }
 
 fn checked(typed: &str) -> Result<String, DriveProblem> {
@@ -61,7 +58,7 @@ fn submit<P: DrivePort>(port: &mut P) {
     let DriveSheet::Name(form) = &mut s.sheet else {
         return;
     };
-    let name = match checked(&form.field.text) {
+    let name = match checked(&s.naming.text) {
         Ok(name) => name,
         Err(problem) => {
             form.error = Some(problem);

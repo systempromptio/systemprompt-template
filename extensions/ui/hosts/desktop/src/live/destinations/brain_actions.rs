@@ -1,29 +1,25 @@
-//! What a person does to one fact from its card, and how the centre lays
-//! the facts out:
-//!
-//! Confirm, Pin and Remove sent to the brain extension's service one at a
-//! time and drawn in flight until the instance answers, Remove only once its
-//! card has asked, the instance's answer taken in (the facts read again, or
-//! the refusal kept for the card), the centre's switch between cards and the
-//! graph, and a fact opened from its node.
+//! What a person does to one fact, sent to the service one change at a time.
 
 use systemprompt_harness::client::screen::brain::BrainFailure;
 use systemprompt_harness::members::brain::BrainService;
-use systemprompt_identifiers::BrainFactId;
-use systemprompt_ui_views::brain::{BrainIntent, FactAction};
-use systemprompt_ui_views::components::graph::GraphIntent;
+use systemprompt_identifiers::{BrainDisputeId, BrainFactId};
+use systemprompt_ui_views::brain::{BrainIntent, BrainLayout, BrainTab, DisputeReason, FactAction};
 use systemprompt_ui_views::transcript::RowRef;
 
 use super::super::{Effect, LiveApp};
 use super::brain::{BrainEffect, BrainEvent};
-use super::brain_intents::{failure, open_fact, reload_facts};
-
-// Why: the reason the instance records on a fact removed from its card.
+use super::brain_intents::{close_fact, failure, reload_facts};
+use super::brain_views::{read_tab, refresh_views};
 const REMOVED_BY_HAND: &str = "Removed by a person from the Brain page";
 
-// Why: one change on a fact at a time: the card draws it in flight and
-// holds its other buttons until the instance answers.
-fn act(app: &mut LiveApp, at: &RowRef, action: FactAction) {
+const fn reason_text(reason: DisputeReason) -> &'static str {
+    match reason {
+        DisputeReason::Wrong => "Disputed from the Brain page: it is wrong",
+        DisputeReason::Outdated => "Disputed from the Brain page: it is out of date",
+        DisputeReason::NotOurs => "Disputed from the Brain page: it is about someone else",
+    }
+}
+pub(super) fn act(app: &mut LiveApp, at: &RowRef, action: FactAction) {
     if app.brain.acting.is_some() {
         return;
     }
@@ -32,6 +28,7 @@ fn act(app: &mut LiveApp, at: &RowRef, action: FactAction) {
     };
     app.brain.refused = None;
     app.brain.removing = None;
+    app.brain.disputing = None;
     app.brain.acting = Some((id.clone(), action));
     app.push(Effect::Brain(BrainEffect::Act { id, action }));
 }
@@ -47,22 +44,6 @@ fn toggle_pin(app: &mut LiveApp, at: &RowRef) {
         None => {},
     }
 }
-
-// Why: a node of the graph is a fact by its id, or a subject or topic the
-// graph named itself; only a fact opens. The graph has already written its
-// own pan, zoom and selection through its lens.
-fn graph(app: &mut LiveApp, intent: GraphIntent) {
-    let GraphIntent::Select(id) = intent else {
-        return;
-    };
-    let at = RowRef(id);
-    if app.brain.fact_id(&at).is_some() {
-        open_fact(app, &at);
-    }
-}
-
-// Why: Remove is sent only for the fact whose card has asked, so no key,
-// palette entry or stale press retires a fact unasked.
 fn remove(app: &mut LiveApp, at: &RowRef) {
     if app.brain.removing.as_ref() == Some(at) {
         act(app, at, FactAction::Retract);
@@ -77,17 +58,29 @@ pub(super) fn intent(app: &mut LiveApp, intent: BrainIntent) {
             app.brain.refused = None;
             app.brain.removing = Some(at);
         },
-        BrainIntent::KeepFact => app.brain.removing = None,
+        BrainIntent::KeepFact => {
+            app.brain.removing = None;
+            app.brain.disputing = None;
+        },
         BrainIntent::Remove(at) => remove(app, &at),
-        BrainIntent::Show(layout) => app.brain.layout = layout,
-        BrainIntent::Graph(intent) => graph(app, intent),
+        BrainIntent::AskDispute(at) => {
+            app.brain.refused = None;
+            app.brain.removing = None;
+            app.brain.disputing = Some(at);
+        },
+        BrainIntent::Dispute(at, reason) => act(app, &at, FactAction::Dispute(reason)),
+        BrainIntent::Show(layout) => {
+            app.brain.layout = layout;
+            app.brain.tab = if layout == BrainLayout::Graph {
+                BrainTab::Graph
+            } else {
+                BrainTab::Facts
+            };
+            read_tab(app);
+        },
         _ => {},
     }
 }
-
-// Why: the fact changed on the instance, so the list is read again rather
-// than waiting on the feed, and the open fact with it; a refusal is kept
-// for the card to draw.
 pub(super) fn acted(
     app: &mut LiveApp,
     id: BrainFactId,
@@ -98,8 +91,18 @@ pub(super) fn acted(
         app.brain.acting = None;
     }
     match result {
+        Ok(()) if action == FactAction::Erase => {
+            if app.brain.detail.as_ref().is_some_and(|d| d.id == id) {
+                close_fact(app);
+            }
+            reload_facts(app);
+            refresh_views(app, false);
+        },
         Ok(()) => {
             reload_facts(app);
+            if matches!(action, FactAction::Dispute(_)) {
+                refresh_views(app, false);
+            }
             if app.brain.detail.as_ref().is_some_and(|d| d.id == id) {
                 app.push(Effect::Brain(BrainEffect::Fact(id)));
             }
@@ -108,12 +111,37 @@ pub(super) fn acted(
     }
 }
 
+pub(super) fn disputed(
+    app: &mut LiveApp,
+    id: BrainFactId,
+    reason: DisputeReason,
+    result: Result<BrainDisputeId, BrainFailure>,
+) {
+    acted(app, id, FactAction::Dispute(reason), result.map(|_| ()));
+}
+
 pub(super) async fn run(service: &BrainService, id: BrainFactId, action: FactAction) -> BrainEvent {
     let result = match action {
+        FactAction::Dispute(reason) => {
+            let result = service.dispute(&id, reason_text(reason)).await;
+            return BrainEvent::Disputed {
+                result: result.map_err(|e| failure(&e)),
+                id,
+                reason,
+            };
+        },
         FactAction::Confirm => service.confirm(&id).await,
         FactAction::Retract => service.retract(&id, REMOVED_BY_HAND).await,
         FactAction::Pin => service.pin(&id).await,
         FactAction::Unpin => service.unpin(&id).await,
+        FactAction::Erase => {
+            let result = service.erase(&id).await;
+            return BrainEvent::Acted {
+                result: result.map_err(|e| failure(&e)),
+                id,
+                action,
+            };
+        },
     };
     BrainEvent::Acted {
         result: result.map(|_| ()).map_err(|e| failure(&e)),

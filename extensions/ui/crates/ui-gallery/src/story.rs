@@ -58,6 +58,7 @@ pub struct Gallery {
     pub pane: PaneState,
     pub form: systemprompt_ui_components::form::FormDraft,
     pub port: crate::stories::port::Port,
+    pub graph: systemprompt_ui_components::graph::GraphState,
 }
 
 impl Gallery {
@@ -75,6 +76,7 @@ impl Gallery {
             pane: crate::stories::kit::pane(),
             form: systemprompt_ui_components::form::FormDraft::default(),
             port: crate::stories::port::Port::default(),
+            graph: systemprompt_ui_components::graph::GraphState::default(),
         }
     }
 
