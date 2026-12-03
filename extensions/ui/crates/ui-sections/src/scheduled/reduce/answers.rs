@@ -104,8 +104,8 @@ fn refused<P: ScheduledPort>(port: &mut P, asked: &Asked, problem: ScheduledProb
     }
 }
 
-/// One answer taken in: the section moves, and what follows from it (the
-/// next read, the credentials listed again) goes to the host.
+// Why: one answer taken in: the section moves, and what follows from it
+// (the next read, the credentials listed again) goes to the host.
 pub fn answer<P: ScheduledPort>(port: &mut P, answer: ScheduledAnswer) {
     match answer {
         ScheduledAnswer::Rows(read) => rows(port, read),

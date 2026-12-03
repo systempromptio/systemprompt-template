@@ -232,7 +232,8 @@ impl<'a, S: 'static> RowEditor<'a, S> {
         let button = ButtonProps::new(format!("{}-add", self.key), add_word.text(self.locale))
             .kind(ButtonKind::Secondary)
             .disabled(full || self.disabled || self.busy)
-            .view(t, move |s: &mut S| add(s));
+            .view(t, move |s: &mut S| add(s))
+            .min_h(self.class.rows(t).hit);
         editor = editor.child(fit(self.class, button));
         if let (true, Some(max)) = (full, self.max) {
             let reason = RowWords::Full.say(self.locale, &[("max", &max.to_string())]);
