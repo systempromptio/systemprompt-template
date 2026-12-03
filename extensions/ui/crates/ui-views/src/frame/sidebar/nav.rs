@@ -9,6 +9,7 @@
 //! line up down the column. Labels and empty lines are captions at the
 //! titles' edge.
 
+use systemprompt_ui_components::layout::hairline_rule;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{Color, El, el, row, text};
 use systemprompt_ui_components::typography::TextRole;
@@ -96,9 +97,6 @@ pub(super) fn caption_line(t: &Tokens, key: &str, words: &str, size: SizeClass) 
 // draws onto the first destination.
 pub(super) fn rule(t: &Tokens) -> El {
     row().key("foot-rule").w_full().px(t.layout.space.sm).child(
-        el().w_full()
-            .h(t.layout.hairline)
-            .fill(t.kit.c.border_muted)
-            .a11y_hidden(),
+        hairline_rule(t, "foot-rule-line"),
     )
 }

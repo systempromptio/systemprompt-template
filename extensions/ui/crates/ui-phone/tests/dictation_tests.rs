@@ -4,30 +4,27 @@
 // while listening, and gone while a reply streams.
 
 use systemprompt_ui_phone::components::theme::rune::{Haptic, TextEdit};
-use systemprompt_ui_phone::model::{ChatLine, ListPhase};
 use systemprompt_ui_phone::platform::Effect;
 use systemprompt_ui_phone::{DictationReport, DictationStop, PhoneState, Screen};
 
+use systemprompt_ui_sections::conversation::ConversationIntent;
+use systemprompt_ui_sections::conversation::transcript::Turn;
+
 use crate::support::{
-    COMPACT, TOUCH, assert_labelled, assert_touch, find, has, run, signed_in, tap,
+    COMPACT, TOUCH, assert_labelled, assert_touch, find, has, open, open_chat, reply, run,
+    signed_in, tap, with_agents,
 };
 
 fn home() -> PhoneState {
     let (mut state, _) = signed_in(COMPACT);
-    state.chat.agents = vec!["builder".to_owned()];
+    with_agents(&mut state, &["builder"]);
     state
 }
 
 fn conversation() -> PhoneState {
     let mut state = home();
     state.routes.reset(Screen::Chat);
-    state.chat.open = true;
-    "builder".clone_into(&mut state.chat.agent);
-    state.chat.phase = ListPhase::Content;
-    state.chat.lines = vec![ChatLine::Agent {
-        text: "Fixed.".to_owned(),
-        complete: true,
-    }];
+    open_chat(&mut state, vec![reply("Fixed.", true)]);
     state
 }
 
@@ -53,11 +50,11 @@ fn the_mic_takes_sends_place_on_home_and_in_a_conversation() {
 #[test]
 fn a_draft_brings_send_back_and_a_streaming_reply_shows_stop() {
     let mut drafted = conversation();
-    drafted.composer = TextEdit::new("Fix the build");
+    drafted.conversation.draft = TextEdit::new("Fix the build");
     let rt = run(drafted, COMPACT, false);
     assert!(has(&rt, "send") && !has(&rt, "dictate"));
     let mut streaming = conversation();
-    streaming.chat.streaming = true;
+    open(&mut streaming).turn = Turn::Streaming;
     let rt = run(streaming, COMPACT, false);
     assert!(has(&rt, "stop") && !has(&rt, "dictate"));
 }
@@ -65,7 +62,7 @@ fn a_draft_brings_send_back_and_a_streaming_reply_shows_stop() {
 #[test]
 fn tapping_the_mic_starts_then_stops_dictation() {
     let (mut state, platform) = signed_in(COMPACT);
-    state.chat.agents = vec!["builder".to_owned()];
+    with_agents(&mut state, &["builder"]);
     let mut rt = run(state, COMPACT, false);
     tap(&mut rt, "dictate");
     assert!(rt.state.listening);
@@ -91,7 +88,7 @@ fn tapping_the_mic_starts_then_stops_dictation() {
 #[test]
 fn listening_follows_the_recogniser_and_ends_with_a_send() {
     let (mut state, platform) = signed_in(COMPACT);
-    state.chat.agents = vec!["builder".to_owned()];
+    with_agents(&mut state, &["builder"]);
     state.dictation(DictationReport::Listening {
         heard: "fix".to_owned(),
     });
@@ -106,7 +103,8 @@ fn listening_follows_the_recogniser_and_ends_with_a_send() {
     });
     assert!(!state.listening);
     state.start_dictation();
-    state.home_send();
+    state.conversation.draft = TextEdit::new("Fix the build");
+    state.conversation_intent(ConversationIntent::Send);
     assert!(!state.listening);
     assert_eq!(
         platform.effects().last(),
@@ -118,7 +116,7 @@ fn listening_follows_the_recogniser_and_ends_with_a_send() {
 #[test]
 fn listening_with_a_draft_keeps_the_mic_to_stop() {
     let mut state = conversation();
-    state.composer = TextEdit::new("Fix");
+    state.conversation.draft = TextEdit::new("Fix");
     state.listening = true;
     let rt = run(state, COMPACT, false);
     assert_eq!(
@@ -131,22 +129,22 @@ fn listening_with_a_draft_keeps_the_mic_to_stop() {
 #[test]
 fn words_settled_after_a_send_do_not_land_in_the_next_message() {
     let (mut state, _platform) = signed_in(COMPACT);
-    state.chat.agents = vec!["builder".to_owned()];
+    with_agents(&mut state, &["builder"]);
     state.start_dictation();
-    state.composer = TextEdit::new("Fix the build");
-    state.home_send();
+    state.conversation.draft = TextEdit::new("Fix the build");
+    state.conversation_intent(ConversationIntent::Send);
     state.dictation(DictationReport::Heard {
         words: "fix the build".to_owned(),
     });
     assert_eq!(
-        state.composer.text, "Fix the build",
+        state.conversation.draft.text, "Fix the build",
         "the late words are dropped"
     );
     assert!(!state.listening);
-    state.composer = TextEdit::new("");
+    state.conversation.draft = TextEdit::new("");
     state.start_dictation();
     state.dictation(DictationReport::Heard {
         words: "and the docs".to_owned(),
     });
-    assert_eq!(state.composer.text, "and the docs");
+    assert_eq!(state.conversation.draft.text, "and the docs");
 }

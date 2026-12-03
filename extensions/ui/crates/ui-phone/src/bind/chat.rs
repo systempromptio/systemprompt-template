@@ -1,219 +1,218 @@
-//! Chat: the past conversations and one conversation.
+//! Chat: from the client's snapshots to what the Conversation section
+//! hears of its list: the sessions (past conversations and runs together,
+//! newest first), a change's outcome, and the agents.
 
+use chrono::{DateTime, Utc};
+use systemprompt_identifiers::ContextId;
 use systemprompt_mobile::{
-    AgentDirectorySnapshot, ChatHistorySnapshot, ChatSendFault, ConversationSnapshot,
-    ConversationStatus, StreamPhase, TranscriptItem,
+    AgentDirectorySnapshot, AgentProfile, ChatHistorySnapshot, ConversationChange,
+    ConversationStatus,
 };
-use systemprompt_models::agui::{AgUiEvent, MessageRole};
+use systemprompt_screens::sidebar::{DayBucket, bucket};
+use systemprompt_ui_sections::conversation::model::{
+    AgentChoice, Day, SessionKind, SessionRow, SessionStanding,
+};
+use systemprompt_ui_sections::conversation::sessions::SessionsHeard;
+use systemprompt_ui_sections::conversation::{
+    self, Asked, ConversationAnswer, ConversationProblem,
+};
+use systemprompt_ui_sections::row::RowRef;
 
-use super::queue::stream_connection;
 use super::words::{fault_words, phase};
-use crate::model::{ChatLine, ChatModel, HeldCard, HistoryModel, SessionRow, Tone};
+use crate::clock::elapsed;
+use crate::model::{ListPhase, RunRow, Tone};
 use crate::state::PhoneState;
 
-const fn status_tone(status: &ConversationStatus) -> Tone {
+// Why: how many of an agent's examples an empty conversation offers.
+const SUGGESTIONS: usize = 3;
+
+const fn status(status: &ConversationStatus) -> SessionStanding {
     match status {
-        ConversationStatus::Running => Tone::Active,
-        ConversationStatus::AwaitingApproval => Tone::Waiting,
-        ConversationStatus::Completed => Tone::Good,
-        ConversationStatus::Failed => Tone::Bad,
+        ConversationStatus::Running => SessionStanding::Running,
+        ConversationStatus::AwaitingApproval => SessionStanding::Waiting,
+        ConversationStatus::Completed => SessionStanding::Done,
+        ConversationStatus::Failed => SessionStanding::Failed,
         ConversationStatus::Idle | ConversationStatus::Offline | ConversationStatus::Cancelled => {
-            Tone::Neutral
+            SessionStanding::Idle
         },
     }
 }
 
-// Why: a directory not read yet lists nothing, which is not "no agents":
-// only a read that answered, or one that lists someone, replaces the list.
-pub(super) fn agents(s: &mut PhoneState, snapshot: &AgentDirectorySnapshot) {
-    if snapshot.refreshed_at.is_some() || !snapshot.agents.is_empty() {
-        s.set_agents(snapshot.agents.iter().map(|a| a.name.clone()).collect());
+const fn tone(tone: Tone) -> SessionStanding {
+    match tone {
+        Tone::Active => SessionStanding::Running,
+        Tone::Waiting => SessionStanding::Waiting,
+        Tone::Bad => SessionStanding::Failed,
+        Tone::Good => SessionStanding::Done,
+        Tone::Neutral => SessionStanding::Idle,
     }
 }
 
-pub(super) fn history(s: &mut PhoneState, snapshot: &ChatHistorySnapshot) {
-    s.history = HistoryModel {
-        phase: phase(&snapshot.phase),
-        agent: snapshot.agent.as_ref().map(ToString::to_string),
-        more: snapshot.has_more,
+// Why: core's sidebar buckets (`systemprompt_screens::sidebar`) folded to
+// the three a phone's drawer has room for.
+fn day(now: DateTime<Utc>, at: DateTime<Utc>) -> Day {
+    match bucket(now.date_naive(), at.date_naive()) {
+        DayBucket::Today => Day::Today,
+        DayBucket::Yesterday => Day::Yesterday,
+        DayBucket::PreviousWeek | DayBucket::PreviousMonth | DayBucket::Older => Day::Earlier,
+    }
+}
+
+pub(super) fn row_ref(id: &ContextId) -> RowRef {
+    RowRef(id.to_string())
+}
+
+// Why: runs and past conversations, newest first. Every phone chat is a
+// `Remote` session, so it is listed by both; it is shown once, as the
+// conversation, which opens its transcript.
+#[must_use]
+pub fn sessions(
+    history: Option<&ChatHistorySnapshot>,
+    runs: &[RunRow],
+    now: DateTime<Utc>,
+) -> Vec<SessionRow> {
+    let chats = history.map_or(&[][..], |h| h.conversations.as_slice());
+    let listed = |id: &ContextId| chats.iter().any(|chat| chat.context_id == *id);
+    let row = |id: &ContextId, kind, standing, at: DateTime<Utc>| SessionRow {
+        id: row_ref(id),
+        title: String::new(),
+        agent: String::new(),
+        kind,
+        standing,
+        day: day(now, at),
+        updated: elapsed(now, at),
     };
-    s.sessions = snapshot
-        .conversations
+    let mut all: Vec<(DateTime<Utc>, SessionRow)> = runs
         .iter()
-        .map(|past| SessionRow {
-            id: past.context_id.clone(),
-            title: past.title.clone(),
-            mode: "Chat".to_owned(),
-            tone: status_tone(&past.status),
-            run: false,
-            updated_at: past.updated_at,
-            agent: past.agent.to_string(),
+        .filter(|run| !listed(&run.id))
+        .map(|run| {
+            let base = row(&run.id, SessionKind::Run, tone(run.tone), run.updated_at);
+            let found = SessionRow {
+                title: run.title.clone(),
+                agent: run.agent.clone(),
+                ..base
+            };
+            (run.updated_at, found)
         })
+        .chain(chats.iter().map(|chat| {
+            let kind = SessionKind::Chat;
+            let base = row(
+                &chat.context_id,
+                kind,
+                status(&chat.status),
+                chat.updated_at,
+            );
+            let found = SessionRow {
+                title: chat.title.clone(),
+                agent: chat.agent.to_string(),
+                ..base
+            };
+            (chat.updated_at, found)
+        }))
         .collect();
+    all.sort_by_key(|(at, _)| std::cmp::Reverse(*at));
+    all.into_iter().map(|(_, row)| row).collect()
 }
 
-fn at(index: u32) -> usize {
-    usize::try_from(index).unwrap_or(usize::MAX)
-}
-
-// Why: core's session stream opens with a MESSAGES_SNAPSHOT that holds what
-// this device sent as the session's own user messages, and core then drops
-// its sent entries from the transcript; a stream opened before the prompt
-// was recorded carries it again as a live user message beside the sent
-// entry. A user message is my line unless a sent entry already drew it.
-fn lines(snapshot: &ConversationSnapshot) -> Vec<ChatLine> {
-    let mut drawn: Vec<&str> = snapshot
-        .transcript
+fn choices(agents: &[AgentProfile]) -> Vec<AgentChoice> {
+    agents
         .iter()
-        .filter_map(|item| match item {
-            TranscriptItem::Sent { index } => snapshot.sent.get(at(*index)),
-            _ => None,
-        })
-        .map(|sent| sent.text.trim())
-        .collect();
-    snapshot
-        .transcript
-        .iter()
-        .filter_map(|item| match *item {
-            TranscriptItem::Sent { index } => {
-                snapshot.sent.get(at(index)).map(|sent| ChatLine::Me {
-                    text: sent.text.clone(),
-                    at: Some(sent.at),
-                })
-            },
-            TranscriptItem::Message { index } => {
-                let message = snapshot.messages.get(at(index))?;
-                if message.role != MessageRole::User {
-                    return Some(ChatLine::Agent {
-                        text: message.text.clone(),
-                        complete: message.complete,
-                    });
-                }
-                let text = message.text.trim();
-                if let Some(seen) = drawn.iter().position(|sent| *sent == text) {
-                    drawn.remove(seen);
-                    return None;
-                }
-                Some(ChatLine::Me {
-                    text: message.text.clone(),
-                    at: snapshot
-                        .sent
-                        .iter()
-                        .find(|sent| sent.text.trim() == text)
-                        .map(|sent| sent.at),
-                })
-            },
-            TranscriptItem::Tool { index } => {
-                snapshot.tools.get(at(index)).map(|tool| ChatLine::Tool {
-                    name: tool.name.clone(),
-                    finished: tool.finished,
-                })
-            },
+        .map(|agent| AgentChoice {
+            name: agent.name.clone(),
+            description: agent.description.clone(),
         })
         .collect()
 }
 
-fn send_fault(fault: &ChatSendFault) -> Option<String> {
-    match fault {
-        ChatSendFault::Empty => None,
-        ChatSendFault::AttachmentsUploading => {
-            Some("An attachment is still uploading. Send when it is done.".to_owned())
-        },
-        ChatSendFault::AttachmentsRefused => {
-            Some("An attachment was refused. Remove it to send.".to_owned())
-        },
-        ChatSendFault::AttachmentsAfterStart => {
-            Some("Attachments go with the first message only.".to_owned())
-        },
-        ChatSendFault::Refused { fault } => Some(fault_words(fault)),
+// Why: what an empty conversation offers: the examples of the agent a send
+// starts with.
+fn suggestions(agents: &[AgentProfile]) -> Vec<String> {
+    let first = agents.first().into_iter();
+    first
+        .flat_map(|agent| agent.skills.iter())
+        .flat_map(|skill| skill.examples.iter())
+        .filter(|example| !example.trim().is_empty())
+        .take(SUGGESTIONS)
+        .cloned()
+        .collect()
+}
+
+// Why: a directory not read yet lists nothing, which is not "no agents":
+// only a read that answered, or one that lists someone, replaces the list.
+pub(super) fn agents(s: &mut PhoneState, agents: &[AgentProfile], answered: bool) {
+    if answered || !agents.is_empty() {
+        s.conversation.suggestions = suggestions(agents);
+        s.set_agents(choices(agents));
     }
 }
 
-fn run_error_words(code: Option<&str>) -> String {
-    match code {
-        Some("role_failed") => "The agent stopped before it finished.",
-        Some("role_refused") => "The instance could not start the agent in its sandbox.",
-        Some("role_timed_out") => "The agent did not answer in time.",
-        Some("written_bytes_exceeded") => "The agent wrote more than the session allows.",
-        _ => "The session stopped with an error.",
-    }
-    .to_owned()
+pub(super) fn directory(s: &mut PhoneState, snapshot: &AgentDirectorySnapshot) {
+    agents(s, &snapshot.agents, snapshot.refreshed_at.is_some());
 }
 
-// Why: core's session stream ends at the session's end without saying how it
-// ended; a RUN_ERROR in the log says why, and a log that ends on my line was
-// never answered (a session swept after its server stopped records no event).
-fn ended(snapshot: &ConversationSnapshot, lines: &[ChatLine]) -> Option<String> {
-    let error = snapshot
-        .events
-        .iter()
-        .rev()
-        .find_map(|event| match event.agui() {
-            Some(AgUiEvent::RunError { payload, .. }) => Some(payload.code),
-            _ => None,
-        });
-    if let Some(code) = error {
-        return Some(run_error_words(code.as_deref()));
-    }
-    let unanswered = matches!(lines.last(), Some(ChatLine::Me { .. }));
-    (snapshot.stream == StreamPhase::Finished && unanswered)
-        .then(|| "The session ended without a reply.".to_owned())
-}
-
-// Why: the lines already on screen when `next` replaces `shown`: those of the
-// same conversation (or of the one just started, which the instance names
-// with its first snapshot), and all of them for a conversation newly opened,
-// so only what arrives while it is watched enters.
-pub(super) fn settled(shown: &ChatModel, next: &ChatModel) -> usize {
-    let same = match (&shown.context, &next.context) {
-        (Some(shown), Some(next)) => shown == next,
-        (None, _) => shown.open && shown.session.is_none(),
-        (Some(_), None) => false,
+// Why: core's history names the last change it settled and the
+// conversations a change is still in flight for; the section's own record
+// of what it sent finds the ticket that outcome answers.
+fn settled(s: &PhoneState, snapshot: &ChatHistorySnapshot) -> Option<ConversationAnswer> {
+    let (conversation, refusal) = match snapshot.last_change.as_ref()? {
+        ConversationChange::Renamed { conversation }
+        | ConversationChange::Archived { conversation }
+        | ConversationChange::Restored { conversation }
+        | ConversationChange::Deleted { conversation } => (conversation, None),
+        ConversationChange::Refused {
+            conversation,
+            fault,
+        } => (conversation, Some(fault)),
     };
-    if same {
-        shown.lines.len().min(next.lines.len())
-    } else {
-        next.lines.len()
+    if snapshot.changing.contains(conversation) {
+        return None;
     }
+    let row = row_ref(conversation);
+    let sent = s.conversation.sessions.changing.iter();
+    let ticket = sent.rev().find(|change| change.row == row)?.ticket;
+    Some(
+        refusal.map_or(ConversationAnswer::Changed(ticket), |fault| {
+            ConversationAnswer::Refused {
+                asked: Asked::Change(ticket),
+                problem: ConversationProblem::Said(fault_words(fault)),
+            }
+        }),
+    )
 }
 
-#[must_use]
-pub fn conversation(snapshot: &ConversationSnapshot, agents: &[String]) -> ChatModel {
-    let lines = lines(snapshot);
-    ChatModel {
-        ended: ended(snapshot, &lines),
-        agent: snapshot.agent.to_string(),
-        agents: agents.to_vec(),
-        open: true,
-        phase: phase(&snapshot.phase),
-        lines,
-        held: snapshot
-            .held
-            .iter()
-            .map(|held| HeldCard {
-                id: held.call_id.clone(),
-                tool: held.tool.clone(),
-                summary: held.summary.clone(),
-                expires_at: held.expires_at,
-            })
-            .collect(),
-        streaming: matches!(snapshot.stream, StreamPhase::Live | StreamPhase::Connecting)
-            && snapshot
-                .messages
-                .last()
-                .is_some_and(|message| !message.complete),
-        sending: snapshot.sending,
-        stopping: snapshot.stopping,
-        sent: snapshot.sent.len(),
-        connection: stream_connection(&snapshot.stream),
-        fault: snapshot
-            .send_fault
-            .as_ref()
-            .and_then(send_fault)
-            .or_else(|| snapshot.control_fault.as_ref().map(fault_words)),
-        tools_open: Vec::new(),
-        settled: 0,
-        session: None,
-        context: snapshot.context_id.clone(),
+pub(super) fn history(s: &mut PhoneState, snapshot: ChatHistorySnapshot) {
+    s.history_agent = snapshot.agent.as_ref().map(ToString::to_string);
+    if let Some(answer) = settled(s, &snapshot) {
+        conversation::answer(s, answer);
     }
+    s.heard.history = Some(snapshot);
+    hear(s);
+}
+
+// Why: the session list as the section hears it, read again from the last
+// snapshots whenever one changes or the minute turns (a row's day and age
+// are words of now). A read that failed with nothing listed is a refusal;
+// one still loading with nothing listed says nothing yet.
+pub(crate) fn hear(s: &mut PhoneState) {
+    let history = s.heard.history.as_ref();
+    let read = history.map_or(ListPhase::Loading, |h| phase(&h.phase));
+    let archived_view = history.is_some_and(|h| h.archived);
+    let runs: &[RunRow] = if archived_view { &[] } else { &s.runs.rows };
+    let rows = sessions(history, runs, s.now);
+    let more = history.is_some_and(|h| h.has_more);
+    let archived = history.is_some_and(|h| h.archived);
+    let answer = match read {
+        ListPhase::Error { cause, .. } if rows.is_empty() => ConversationAnswer::Refused {
+            asked: Asked::Sessions,
+            problem: ConversationProblem::Said(cause),
+        },
+        ListPhase::Loading if rows.is_empty() => return,
+        _ => ConversationAnswer::Sessions(Box::new(SessionsHeard {
+            rows,
+            archived,
+            more,
+        })),
+    };
+    conversation::answer(s, answer);
+    s.settle_conversation();
 }

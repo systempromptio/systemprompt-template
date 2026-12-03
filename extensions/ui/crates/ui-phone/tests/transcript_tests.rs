@@ -8,15 +8,22 @@ use std::time::SystemTime;
 
 use systemprompt_identifiers::{AgentName, MessageId};
 use systemprompt_mobile::{
-    ChatMessage, ComposerSnapshot, ConversationSnapshot, FeaturePhase, SentMessage, SessionEvent,
-    StreamPhase, TranscriptItem,
+    ChatHistorySnapshot, ChatMessage, ComposerSnapshot, ConversationSnapshot, ConversationStatus,
+    FeaturePhase, PastConversation, SentMessage, SessionEvent, StreamPhase, TranscriptItem,
 };
 use systemprompt_models::agui::{AgUiEvent, AgUiEventType, MessageRole, RunErrorPayload};
-use systemprompt_ui_phone::bind::{apply, conversation};
+use systemprompt_ui_phone::PhoneState;
+use systemprompt_ui_phone::bind::{apply, conversation, sessions};
+use systemprompt_ui_phone::clock::absolute;
 use systemprompt_ui_phone::live::Update;
-use systemprompt_ui_phone::model::{ChatLine, SessionRow, Tone};
+use systemprompt_ui_sections::conversation::model::{Line, SessionKind};
+use systemprompt_ui_sections::conversation::transcript::Transcript;
 
-use crate::support::{COMPACT, context, has, now, run, run_row, signed_in};
+use crate::support::{COMPACT, context, has, now, row_of, run, run_row, signed_in};
+
+fn phone() -> PhoneState {
+    signed_in(COMPACT).0
+}
 
 const PROMPT: &str = "What is 17 plus 25?";
 
@@ -58,13 +65,13 @@ fn snapshot(transcript: Vec<TranscriptItem>, messages: Vec<ChatMessage>) -> Conv
     }
 }
 
-fn reply() -> Vec<ChatLine> {
+fn reply() -> Vec<Line> {
     vec![
-        ChatLine::Me {
+        Line::Mine {
             text: PROMPT.to_owned(),
-            at: Some(now()),
+            at: Some(absolute(now())),
         },
-        ChatLine::Agent {
+        Line::Reply {
             text: "42".to_owned(),
             complete: true,
         },
@@ -74,6 +81,7 @@ fn reply() -> Vec<ChatLine> {
 #[test]
 fn my_line_survives_the_opening_snapshot() {
     let model = conversation(
+        &phone(),
         &snapshot(
             vec![
                 TranscriptItem::Message { index: 0 },
@@ -84,7 +92,6 @@ fn my_line_survives_the_opening_snapshot() {
                 message(MessageRole::Assistant, "42"),
             ],
         ),
-        &[],
     );
     assert_eq!(model.lines, reply());
 }
@@ -92,6 +99,7 @@ fn my_line_survives_the_opening_snapshot() {
 #[test]
 fn a_prompt_replayed_live_beside_my_sent_line_is_drawn_once() {
     let model = conversation(
+        &phone(),
         &snapshot(
             vec![
                 TranscriptItem::Sent { index: 0 },
@@ -103,7 +111,6 @@ fn a_prompt_replayed_live_beside_my_sent_line_is_drawn_once() {
                 message(MessageRole::Assistant, "42"),
             ],
         ),
-        &[],
     );
     assert_eq!(model.lines, reply());
 }
@@ -111,15 +118,15 @@ fn a_prompt_replayed_live_beside_my_sent_line_is_drawn_once() {
 #[test]
 fn a_user_line_this_device_did_not_send_has_no_time() {
     let model = conversation(
+        &phone(),
         &snapshot(
             vec![TranscriptItem::Message { index: 0 }],
             vec![message(MessageRole::User, "Sent from the desktop")],
         ),
-        &[],
     );
     assert_eq!(
         model.lines,
-        vec![ChatLine::Me {
+        vec![Line::Mine {
             text: "Sent from the desktop".to_owned(),
             at: None,
         }]
@@ -150,7 +157,7 @@ fn a_run_error_says_why_the_session_stopped() {
         at: SystemTime::now(),
         body: serde_json::to_string(&error).expect("an event body"),
     }];
-    let model = conversation(&stopped, &[]);
+    let model = conversation(&phone(), &stopped);
     assert_eq!(
         model.ended.as_deref(),
         Some("The agent stopped before it finished.")
@@ -160,10 +167,14 @@ fn a_run_error_says_why_the_session_stopped() {
 #[test]
 fn a_stream_that_ends_on_my_line_was_never_answered() {
     let mut unanswered = mine_only();
-    assert_eq!(conversation(&unanswered, &[]).ended, None, "still live");
+    assert_eq!(
+        conversation(&phone(), &unanswered).ended,
+        None,
+        "still live"
+    );
     unanswered.stream = StreamPhase::Finished;
     assert_eq!(
-        conversation(&unanswered, &[]).ended.as_deref(),
+        conversation(&phone(), &unanswered).ended.as_deref(),
         Some("The session ended without a reply.")
     );
 }
@@ -174,7 +185,7 @@ fn a_stopped_session_shows_its_callout_with_a_new_chat() {
     state.routes.reset(systemprompt_ui_phone::Screen::Chat);
     let mut unanswered = mine_only();
     unanswered.stream = StreamPhase::Finished;
-    state.chat = conversation(&unanswered, &[]);
+    state.conversation.open = Some(conversation(&state, &unanswered));
     let rt = run(state, COMPACT, false);
     assert!(has(&rt, "chat-ended"));
 }
@@ -182,16 +193,28 @@ fn a_stopped_session_shows_its_callout_with_a_new_chat() {
 #[test]
 fn a_chat_that_is_also_a_run_is_listed_once() {
     let (mut state, _) = signed_in(COMPACT);
-    state.runs.rows = vec![run_row(3, 2)];
-    state.sessions = vec![SessionRow {
-        id: context(3),
-        title: "Fix the build".to_owned(),
-        mode: "Chat".to_owned(),
-        tone: Tone::Good,
-        run: false,
-        updated_at: now(),
-        agent: "builder".to_owned(),
-    }];
+    let history = ChatHistorySnapshot {
+        phase: FeaturePhase::Content,
+        agent: None,
+        archived: false,
+        changing: Vec::new(),
+        last_change: None,
+        conversations: vec![PastConversation {
+            context_id: context(3),
+            title: "Fix the build".to_owned(),
+            agent: AgentName::try_new("builder").expect("an agent name"),
+            status: ConversationStatus::Completed,
+            pending_approvals: 0,
+            created_at: now(),
+            updated_at: now(),
+        }],
+        has_more: false,
+        refreshed_at: Some(now()),
+    };
+    let rows = sessions(Some(&history), &[run_row(3, 2), run_row(4, 5)], now());
+    let kinds: Vec<SessionKind> = rows.iter().map(|row| row.kind).collect();
+    assert_eq!(kinds, vec![SessionKind::Chat, SessionKind::Run]);
+    state.conversation.sessions.rows = Some(rows);
     let rt = run(state, COMPACT, false);
     let rows = rt
         .elements()
@@ -206,14 +229,15 @@ fn a_chat_that_is_also_a_run_is_listed_once() {
 #[test]
 fn a_draft_clears_when_its_conversation_takes_the_send_and_not_otherwise() {
     let (mut state, _) = signed_in(COMPACT);
-    state.composer.text = "half a thought".to_owned();
+    state.conversation.draft.text = "half a thought".to_owned();
     let mut other = snapshot(Vec::new(), Vec::new());
     other.context_id = Some(context(2));
     apply(&mut state, Update::Conversation(other));
     assert_eq!(
-        state.composer.text, "half a thought",
+        state.conversation.draft.text, "half a thought",
         "another conversation opened"
     );
+    state.conversation.open = Some(Transcript::with("builder", Some(row_of(2))));
     let mut before = snapshot(Vec::new(), Vec::new());
     before.context_id = Some(context(2));
     before.sent.clear();
@@ -221,5 +245,8 @@ fn a_draft_clears_when_its_conversation_takes_the_send_and_not_otherwise() {
     after.context_id = Some(context(2));
     apply(&mut state, Update::Conversation(before));
     apply(&mut state, Update::Conversation(after));
-    assert!(state.composer.text.is_empty(), "the send was taken");
+    assert!(
+        state.conversation.draft.text.is_empty(),
+        "the send was taken"
+    );
 }

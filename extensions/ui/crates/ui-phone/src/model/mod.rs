@@ -10,10 +10,7 @@ pub use preferences::{PreferencesModel, ThemeWord};
 pub use queue::{
     EventLine, RunDetailModel, RunRow, RunScope, RunsModel, StartDraft, StartOutcome, Tone,
 };
-pub use talk::{
-    Camera, ChatLine, ChatModel, HeldCard, HistoryModel, HomeModel, SessionRow, SignInProblem,
-    SignInStage, Suggestion,
-};
+pub use talk::{Camera, HomeModel, SignInProblem, SignInStage, Suggestion};
 
 use chrono::{DateTime, Utc};
 

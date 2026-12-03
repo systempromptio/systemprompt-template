@@ -193,10 +193,10 @@ fn the_form_is_pushed_with_the_phones_agents_and_a_save_creates_the_schedule() {
     assert_eq!(
         offered,
         state
-            .chat
+            .conversation
             .agents
             .iter()
-            .map(String::as_str)
+            .map(|agent| agent.name.as_str())
             .collect::<Vec<_>>()
     );
     assert!(form.choices.agent_required && form.agent.is_some());
@@ -213,7 +213,7 @@ fn the_form_is_pushed_with_the_phones_agents_and_a_save_creates_the_schedule() {
         panic!("one create, not {sent:?}");
     };
     assert_eq!(name, "Weekday triage");
-    assert_eq!(Some(agent), state.chat.agents.first());
+    assert_eq!(Some(agent), state.agent_names().first());
     assert!(cron.ends_with("9 * * 1-5"), "{cron}");
     let mut busy = snapshot(three());
     busy.changing = vec![None];

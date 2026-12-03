@@ -19,7 +19,8 @@ pub(crate) fn agents(
     pick: fn(&mut PhoneState, String),
 ) -> El {
     let t = c.t;
-    if s.chat.agents.is_empty() {
+    let agents = s.agent_names();
+    if agents.is_empty() {
         let empty = Empty {
             what: "agents",
             title: "No agent is available.",
@@ -28,7 +29,7 @@ pub(crate) fn agents(
         };
         return empty_line(c, &empty).key(format!("{prefix}-no-agents"));
     }
-    let rows = s.chat.agents.iter().map(|agent| {
+    let rows = agents.iter().map(|agent| {
         let on = chosen == Some(agent.as_str());
         let name = agent.clone();
         let mut entry = GroupedRow::new(format!("{prefix}-agent-{agent}"), agent.clone())

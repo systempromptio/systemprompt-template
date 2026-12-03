@@ -6,6 +6,7 @@
 
 mod approvals_tests;
 mod bind_tests;
+mod chat_flows;
 mod chat_tests;
 mod clock_tests;
 mod device_tests;
@@ -31,6 +32,7 @@ mod remote_tests;
 mod runs_tests;
 mod scenes;
 mod scheduled_tests;
+mod session_actions_tests;
 mod session_flows;
 mod shell_tests;
 mod signin_tests;

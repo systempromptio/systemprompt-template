@@ -6,6 +6,8 @@ use systemprompt_ui_phone::state::remote::RemoteScreen;
 use systemprompt_ui_phone::view::{BACK_KEY, CONNECTION_DOT_KEY, PAGE_TITLE_KEY, TOGGLE_KEY};
 use systemprompt_ui_phone::{PhoneState, Screen};
 
+use systemprompt_ui_sections::conversation::ConversationIntent;
+
 use crate::scenes;
 use crate::support::{COMPACT, find, has, run, settle, tap};
 use systemprompt_ui_phone::components::theme::rune::Runtime;
@@ -79,7 +81,9 @@ fn a_long_title_is_cut_to_the_bar() {
 #[test]
 fn a_conversation_is_a_pushed_page_titled_by_its_agent() {
     let mut rt = run(scenes::home(), COMPACT, false);
-    rt.update(|s, _| s.start_chat("writer".to_owned()));
+    rt.update(|s, _| {
+        s.conversation_intent(ConversationIntent::StartWith("writer".to_owned()));
+    });
     settle(&mut rt);
     assert_eq!(find(&rt, PAGE_TITLE_KEY).text.as_deref(), Some("writer"));
     assert!(has(&rt, BACK_KEY) && !has(&rt, TOGGLE_KEY));

@@ -149,13 +149,14 @@ impl PhoneState {
             DictationReport::Heard { words } => {
                 let words = words.trim();
                 if !words.is_empty() {
-                    let draft = self.composer.text.trim_end();
+                    let draft = self.conversation.draft.text.trim_end();
                     let joined = if draft.is_empty() {
                         words.to_owned()
                     } else {
                         format!("{draft} {words}")
                     };
-                    self.composer = systemprompt_ui_components::theme::rune::TextEdit::new(joined);
+                    self.conversation.draft =
+                        systemprompt_ui_components::theme::rune::TextEdit::new(joined);
                 }
             },
             DictationReport::Stopped {
