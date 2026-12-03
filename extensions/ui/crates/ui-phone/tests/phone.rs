@@ -12,6 +12,8 @@ mod dictation_tests;
 mod drawer_tests;
 mod flows;
 mod follow_tests;
+mod brain_flows;
+mod brain_tests;
 mod governance_flows;
 mod governance_tests;
 mod home_tests;

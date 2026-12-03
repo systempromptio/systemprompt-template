@@ -4,7 +4,7 @@
 use systemprompt_ui_components::locale::Locale;
 use systemprompt_ui_sections::brain::{
     BrainAnswer as A, BrainIntent as I, BrainRequest as R, DraftProblem, EnterDraft, FactAct,
-    FieldLine, Over, ProposalState, Subject, Verdict, Write, field_lines, parse_fields,
+    FieldLine, Over, ProposalState, Ruling, Subject, Write, field_lines, parse_fields,
 };
 
 use super::{Fake, at, proposal, three};
@@ -176,10 +176,19 @@ fn only_an_open_proposal_is_decided_and_one_at_a_time() {
     assert_eq!(fake.press(I::Approve(at("p3"))), [], "already decided");
     let sent = R::Decide {
         proposal: at("p1"),
-        verdict: Verdict::Reject,
+        verdict: Ruling::Reject,
     };
     assert_eq!(fake.press(I::Reject(at("p1"))), [sent]);
-    assert_eq!(fake.state.deciding_on(&at("p1")), Some(Verdict::Reject));
+    assert_eq!(fake.state.deciding_on(&at("p1")), Some(Ruling::Reject));
     assert_eq!(fake.state.deciding_on(&at("p2")), None);
     assert_eq!(fake.press(I::Approve(at("p2"))), [], "one is in flight");
+}
+
+#[test]
+fn a_request_names_what_its_refusal_answers() {
+    use systemprompt_ui_sections::brain::{Asked, FactFilter};
+    assert_eq!(R::Narrow(FactFilter::default()).asked(), Some(Asked::Read));
+    assert_eq!(R::Open(at("a")).asked(), Some(Asked::Fact));
+    assert_eq!(R::Erase(at("a")).asked(), Some(Asked::Erase));
+    assert_eq!(R::Close.asked(), None);
 }

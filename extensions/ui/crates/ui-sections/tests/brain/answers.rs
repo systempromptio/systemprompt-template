@@ -4,7 +4,7 @@ use systemprompt_ui_components::locale::Locale;
 use systemprompt_ui_sections::brain::{
     Asked, BrainAnswer as A, BrainIntent as I, BrainLoad, BrainNotice, BrainProblem,
     BrainRequest as R, Capability, Done, FactAct, FactRead, FactStatus, Over, ProposalState,
-    Verdict,
+    Ruling,
 };
 
 use super::{Fake, at, fact, facts, noon, proposal, three};
@@ -163,7 +163,7 @@ fn a_decision_answered_frees_the_queue_and_the_proposals_are_replaced() {
     let mut fake = Fake::default();
     fake.hear(A::Proposals(vec![proposal("p1", ProposalState::Open)]));
     fake.press(I::Approve(at("p1")));
-    fake.hear(A::Done(Done::Decided(Verdict::Approve)));
+    fake.hear(A::Done(Done::Decided(Ruling::Approve)));
     assert_eq!(fake.state.deciding, None);
     fake.hear(A::Proposals(vec![proposal("p1", ProposalState::Approved)]));
     assert_eq!(fake.state.open_proposals(), 0);

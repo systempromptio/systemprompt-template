@@ -9,7 +9,7 @@ pub use answer::answer;
 
 use super::draft::{DraftProblem, EnterDraft, field_lines, parse_fields};
 use super::intent::BrainIntent;
-use super::model::{FactAct, ProposalState, Verdict};
+use super::model::{FactAct, ProposalState, Ruling};
 use super::port::{BrainPort, BrainRequest};
 use super::state::{FactOpen, Over, Write};
 use crate::row::RowRef;
@@ -178,7 +178,7 @@ fn erase<P: BrainPort>(port: &mut P) {
 }
 
 // Why: one decision at a time, and only on a proposal still open.
-fn decide<P: BrainPort>(port: &mut P, proposal: RowRef, verdict: Verdict) {
+fn decide<P: BrainPort>(port: &mut P, proposal: RowRef, verdict: Ruling) {
     let s = port.brain();
     let open = s
         .proposals_in(ProposalState::Open)
@@ -251,7 +251,7 @@ pub fn dispatch<P: BrainPort>(port: &mut P, intent: BrainIntent) {
             s.over = None;
             s.draft_problem = None;
         },
-        BrainIntent::Approve(at) => decide(port, at, Verdict::Approve),
-        BrainIntent::Reject(at) => decide(port, at, Verdict::Reject),
+        BrainIntent::Approve(at) => decide(port, at, Ruling::Approve),
+        BrainIntent::Reject(at) => decide(port, at, Ruling::Reject),
     }
 }

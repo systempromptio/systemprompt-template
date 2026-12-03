@@ -62,4 +62,6 @@ pub enum Intent {
     Library(library::LibraryIntent),
     Knowledge(knowledge::PhoneKnowledgeIntent),
     Governance(governance::GovernanceCall),
+    // Why: a request of the Brain section, carried out as the client's own.
+    Brain(systemprompt_ui_sections::brain::BrainRequest),
 }

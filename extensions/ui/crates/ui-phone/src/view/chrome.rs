@@ -84,6 +84,8 @@ fn title(screen: &Screen, s: &PhoneState) -> String {
         Screen::Notice(_) => "Notification".to_owned(),
         Screen::Governance => super::governance::TITLE.to_owned(),
         Screen::Decision(_) => super::governance::DECISION_TITLE.to_owned(),
+        Screen::Brain => super::brain::TITLE.to_owned(),
+        Screen::Fact(_) => super::brain::FACT_TITLE.to_owned(),
         Screen::Documents => "Documents".to_owned(),
         Screen::Document(_) => s.document.name.clone(),
         Screen::Library => super::library::library_title(s).to_owned(),

@@ -7,6 +7,7 @@
 //! Nothing is drawn as done before the instance says so.
 
 mod actions;
+mod brain;
 mod browse;
 pub mod governance;
 mod host;
@@ -88,6 +89,8 @@ pub struct PhoneState {
     pub notifications: NotificationsState,
     pub(crate) heard: sections::Heard,
     pub governance: systemprompt_ui_sections::governance::GovernanceState,
+    // Why: the Brain as its section holds it; this phone is its host.
+    pub brain: systemprompt_ui_sections::brain::BrainState,
     pub documents: DocumentsModel,
     // Why: the folders opened from the top (id, name), the last one shown.
     pub folders: Vec<(String, String)>,
@@ -164,6 +167,7 @@ impl PhoneState {
             notifications: NotificationsState::default(),
             heard: sections::Heard::default(),
             governance: systemprompt_ui_sections::governance::GovernanceState::default(),
+            brain: systemprompt_ui_sections::brain::BrainState::default(),
             documents: DocumentsModel::default(),
             folders: Vec::new(),
             document: DocumentModel::default(),
