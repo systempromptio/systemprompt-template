@@ -107,9 +107,10 @@ fn load_of(app: &LiveApp) -> MembersLoad {
     }
     match (&state.people_load, &state.directory_error) {
         (PageLoad::Failed { .. }, Some(MembersError::Forbidden)) => MembersLoad::Denied,
-        (PageLoad::Failed { .. }, Some(MembersError::Unreachable(_) | MembersError::NoInstance)) => {
-            MembersLoad::Offline
-        },
+        (
+            PageLoad::Failed { .. },
+            Some(MembersError::Unreachable(_) | MembersError::NoInstance),
+        ) => MembersLoad::Offline,
         (PageLoad::Failed { cause }, _) => MembersLoad::Failed {
             cause: cause.clone(),
         },

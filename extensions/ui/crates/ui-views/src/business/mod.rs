@@ -11,6 +11,8 @@
 mod common;
 #[cfg(test)]
 mod locale_tests;
+#[cfg(test)]
+mod locale_tests_thread;
 mod members;
 mod members_bindings;
 mod members_state;

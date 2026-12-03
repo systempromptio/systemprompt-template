@@ -164,24 +164,47 @@ fn an_offline_or_failed_read_hands_the_host_a_retry() {
 #[test]
 fn no_people_no_agents_and_no_match_are_three_different_lines_in_each_language() {
     let want = [
-        (Locale::En, "No other people on this instance yet.", "No agents you can message yet.", "No members match."),
-        (Locale::Es, "Todavía no hay otras personas en esta instancia.", "Todavía no hay agentes a los que puedas escribir.", "Ningún miembro coincide."),
-        (Locale::Fr, "Personne d'autre n'est encore sur cette instance.", "Aucun agent à qui écrire pour le moment.", "Aucun membre ne correspond."),
-        (Locale::Nl, "Nog geen andere mensen op deze instance.", "Nog geen agents om een bericht te sturen.", "Geen leden gevonden."),
+        (
+            Locale::En,
+            "No other people on this instance yet.",
+            "No agents you can message yet.",
+            "No members match.",
+        ),
+        (
+            Locale::Es,
+            "Todavía no hay otras personas en esta instancia.",
+            "Todavía no hay agentes a los que puedas escribir.",
+            "Ningún miembro coincide.",
+        ),
+        (
+            Locale::Fr,
+            "Personne d'autre n'est encore sur cette instance.",
+            "Aucun agent à qui écrire pour le moment.",
+            "Aucun membre ne correspond.",
+        ),
+        (
+            Locale::Nl,
+            "Nog geen andere mensen op deze instance.",
+            "Nog geen agents om een bericht te sturen.",
+            "Geen leden gevonden.",
+        ),
     ];
     for (locale, no_people, no_agents, no_match) in want {
-        let bare = MembersModel {
-            locale,
-            ..ready(0)
-        };
+        let bare = MembersModel { locale, ..ready(0) };
         let none = MembersModel {
             people: Vec::new(),
             agents: Vec::new(),
             ..bare.clone()
         };
         let rt = app(none.clone());
-        assert_eq!(find(&rt, "members-people-empty").label.as_deref(), Some(no_people));
-        assert_eq!(find(&rt, "members-agents-empty").label.as_deref(), Some(no_agents));
+        assert_eq!(
+            find(&rt, "members-people-empty").label.as_deref(),
+            Some(no_people)
+        );
+        assert_eq!(
+            find(&rt, "members-agents-empty").label.as_deref(),
+            Some(no_agents)
+        );
         let searched = MembersModel {
             searching: true,
             ..none

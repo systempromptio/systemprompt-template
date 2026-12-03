@@ -61,12 +61,12 @@ fn head<S: 'static>(
         Vec::new()
     } else if thread.confirm_leave {
         vec![
-            typography::meta(
+            muted_line(
                 t,
+                "thread-leave-ask",
+                &say(l, W::LeaveConfirm, &[("name", thread.title.as_str())]),
                 size,
-                say(l, W::LeaveConfirm, &[("name", thread.title.as_str())]),
-            )
-            .key("thread-leave-ask"),
+            ),
             action(
                 t,
                 ("thread-leave-confirm", word(l, W::Leave)),

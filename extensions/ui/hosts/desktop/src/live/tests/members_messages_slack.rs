@@ -771,7 +771,7 @@ fn ids_in_paths_are_escaped() {
         "/conversations/{id}",
         &ConversationId::new("../x?y"),
     );
-    assert_eq!(at, "/api/messaging/conversations/..%2Fx%3Fy");
+    assert_eq!(at, "/api/messaging/conversations/%2E%2E%2Fx%3Fy");
     assert_eq!(
         next_backoff(Duration::from_secs(16)),
         Duration::from_secs(30)

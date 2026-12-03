@@ -13,7 +13,10 @@ fn held() -> super::super::LiveApp {
     let mut app = opened();
     heard(&mut app, MessagesEvent::Directory(Ok(directory())));
     for row in ["user:u-ada", "agent:scout"] {
-        people::intent(&mut app, MembersIntent::ToggleSelect(RowRef(row.to_owned())));
+        people::intent(
+            &mut app,
+            MembersIntent::ToggleSelect(RowRef(row.to_owned())),
+        );
     }
     app.members.people.search.replace_text("ada");
     app.members.people.group_name.replace_text("launch");

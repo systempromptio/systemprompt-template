@@ -159,7 +159,13 @@ fn listing<S: 'static>(
     size: SizeClass,
 ) -> El {
     let l = model.locale;
-    let none = |missing: W| if model.searching { W::NoMembers } else { missing };
+    let none = |missing: W| {
+        if model.searching {
+            W::NoMembers
+        } else {
+            missing
+        }
+    };
     let groups = [
         (
             ("members-people", W::PeopleSection, none(W::MembersNoPeople)),

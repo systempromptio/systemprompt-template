@@ -74,6 +74,7 @@ pub fn messages_bindings_in(locale: Locale) -> Vec<Binding<MessagesIntent>> {
         palette(MessagesIntent::CancelNew, say(W::Cancel)),
         palette(MessagesIntent::Join, say(W::Join)),
         palette(MessagesIntent::Leave, say(W::Leave)),
+        palette(MessagesIntent::CancelLeave, say(W::Cancel)),
         palette(MessagesIntent::AddMember, say(W::AddMember)),
         palette(MessagesIntent::Continue, say(W::Continue)),
         palette(MessagesIntent::OpenCard, say(W::OpenSharedItem)),

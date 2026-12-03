@@ -171,7 +171,10 @@ fn the_selection_starts_a_named_group_through_messages() {
     heard(&mut app, MessagesEvent::Directory(Ok(directory())));
     app.take_effects();
     for row in ["user:u-ada", "agent:scout", "user:u-bo", "user:u-bo"] {
-        people::intent(&mut app, MembersIntent::ToggleSelect(RowRef(row.to_owned())));
+        people::intent(
+            &mut app,
+            MembersIntent::ToggleSelect(RowRef(row.to_owned())),
+        );
     }
     assert_eq!(model(&app).group.chosen, 2);
     app.members.people.group_name.replace_text("Launch-Team");
@@ -197,7 +200,10 @@ fn a_bad_group_name_starts_nothing_and_is_said() {
         &mut app,
         MembersIntent::ToggleSelect(RowRef("user:u-ada".to_owned())),
     );
-    app.members.people.group_name.replace_text("not a valid name!");
+    app.members
+        .people
+        .group_name
+        .replace_text("not a valid name!");
     people::intent(&mut app, MembersIntent::CreateGroup);
     assert!(effects(&mut app).is_empty());
     assert!(model(&app).group.bad_name);
