@@ -47,6 +47,10 @@ pub(super) async fn run(inner: &Arc<Inner>, intent: Intent) -> Result<(), Mobile
                 .await
         },
         Intent::MoreHistory => surface(inner, |s| s.history.as_ref())?.next_page().await,
+        Intent::Knowledge(intent) => {
+            super::knowledge::run(inner, &intent);
+            Ok(())
+        },
         _ => Ok(()),
     }
 }

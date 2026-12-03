@@ -9,6 +9,7 @@
 mod actions;
 mod browse;
 mod host;
+pub mod knowledge;
 pub mod library;
 mod poll;
 mod runs;
@@ -89,6 +90,7 @@ pub enum Intent {
     FilterHistory(Option<String>),
     MoreHistory,
     Library(library::LibraryIntent),
+    Knowledge(knowledge::PhoneKnowledgeIntent),
 }
 
 /// The phone's whole state.
@@ -132,6 +134,7 @@ pub struct PhoneState {
     pub folders: Vec<(String, String)>,
     pub document: DocumentModel,
     pub library: library::LibraryState,
+    pub knowledge: knowledge::PhoneKnowledgeState,
     pub comment: TextEdit,
     pub preferences: PreferencesModel,
     pub settings: settings::SettingsPage,
@@ -207,6 +210,7 @@ impl PhoneState {
             folders: Vec::new(),
             document: DocumentModel::default(),
             library: library::LibraryState::default(),
+            knowledge: knowledge::PhoneKnowledgeState::default(),
             comment: TextEdit::new(""),
             preferences: PreferencesModel::default(),
             settings: settings::SettingsPage::default(),

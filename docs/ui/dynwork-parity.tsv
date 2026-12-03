@@ -406,18 +406,18 @@ test	dynwork-desktop@main:dynwork/packages/server-plugin/test/routines/timeout.t
 test	dynwork-desktop@main:dynwork/packages/server-plugin/test/routines/tools-live.test.ts	scheduled	4	todo	
 test	dynwork-desktop@main:dynwork/packages/server-plugin/test/routines/validate.test.ts	scheduled	4	todo	
 test	dynwork-desktop@main:dynwork/packages/server-plugin/test/runs-live.test.ts	scheduled	4	todo	
-source	dynwork-desktop@main:dynwork/packages/gui/src/views/brain/access.tsx	brain	5	todo	
-source	dynwork-desktop@main:dynwork/packages/gui/src/views/brain/body.tsx	brain	5	todo	
+source	dynwork-desktop@main:dynwork/packages/gui/src/views/brain/access.tsx	brain	5	done	extensions/ui/crates/ui-views/src/knowledge/access/mod.rs
+source	dynwork-desktop@main:dynwork/packages/gui/src/views/brain/body.tsx	brain	5	done	extensions/ui/crates/ui-views/src/knowledge/document/
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/brain/brain.css	brain	5	todo	
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/brain/demo.ts	brain	5	todo	
-source	dynwork-desktop@main:dynwork/packages/gui/src/views/brain/document.tsx	brain	5	todo	
-source	dynwork-desktop@main:dynwork/packages/gui/src/views/brain/index.tsx	brain	5	todo	
+source	dynwork-desktop@main:dynwork/packages/gui/src/views/brain/document.tsx	brain	5	done	extensions/ui/crates/ui-views/src/knowledge/document/
+source	dynwork-desktop@main:dynwork/packages/gui/src/views/brain/index.tsx	brain	5	done	extensions/ui/hosts/desktop/src/live/knowledge/
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/brain/model.ts	brain	5	todo	
-source	dynwork-desktop@main:dynwork/packages/gui/src/views/brain/store.ts	brain	5	todo	
-source	dynwork-desktop@main:dynwork/packages/gui/src/views/brain/tree.tsx	brain	5	todo	
-strings	dynwork-desktop@main:dynwork/packages/gui/src/views/brain/en.ts	brain	5	done	extensions/ui/crates/ui-views/src/brain/strings/
+source	dynwork-desktop@main:dynwork/packages/gui/src/views/brain/store.ts	brain	5	done	extensions/ui/hosts/desktop/src/live/knowledge/
+source	dynwork-desktop@main:dynwork/packages/gui/src/views/brain/tree.tsx	brain	5	done	extensions/ui/crates/ui-views/src/knowledge/tree/ extensions/ui/crates/ui-views/src/knowledge/search/
+strings	dynwork-desktop@main:dynwork/packages/gui/src/views/brain/en.ts	brain	5	done	extensions/ui/crates/ui-views/src/knowledge/strings/ extensions/ui/crates/ui-views/src/brain/strings/
 test	dynwork-desktop@main:dynwork/packages/gui/test/views/brain/model.test.ts	brain	5	todo	
-test	dynwork-desktop@main:dynwork/packages/gui/test/views/brain/store.test.ts	brain	5	todo	
+test	dynwork-desktop@main:dynwork/packages/gui/test/views/brain/store.test.ts	brain	5	done	extensions/ui/hosts/desktop/src/live/tests/knowledge_join.rs extensions/ui/hosts/desktop/src/live/tests/knowledge_join_access.rs
 contract	dynwork-desktop@main:dynwork/packages/ui/src/contract.ts	look	6	todo	
 source	dynwork-desktop@main:dynwork/packages/branding/src/identity.ts	look	6	todo	
 source	dynwork-desktop@main:dynwork/packages/branding/src/lockup.css	look	6	todo	

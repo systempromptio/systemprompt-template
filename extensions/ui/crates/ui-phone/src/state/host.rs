@@ -152,7 +152,9 @@ impl PhoneState {
             Screen::Documents
             | Screen::Document(_)
             | Screen::Library
-            | Screen::LibraryDocument(_) => self.admitted.documents,
+            | Screen::LibraryDocument(_)
+            | Screen::Knowledge
+            | Screen::KnowledgeDocument(_) => self.admitted.documents,
             Screen::Preferences | Screen::Setting(_) => self.admitted.preferences,
             Screen::Chat => self.admitted.chat,
             Screen::Home => true,

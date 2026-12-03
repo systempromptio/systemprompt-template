@@ -94,6 +94,8 @@ pub enum Effect {
     Scheduled(super::scheduled::ScheduledEffect),
     // Why: the runs views' farm calls and the plans' file changes.
     Desks(super::scheduled::desks::DesksEffect),
+    // Why: the knowledge base page's client calls, file dialog and downloads.
+    Knowledge(super::knowledge::KnowledgeEffect),
     // Why: Settings' read and writes of the permission rules.
     Rules(RulesEffect),
     // Why: Settings' read of the MCP servers the engine runs.
@@ -193,6 +195,7 @@ pub enum Event {
     Drive(DriveEvent),
     Scheduled(super::scheduled::ScheduledEvent),
     Desks(super::scheduled::desks::DesksEvent),
+    Knowledge(super::knowledge::KnowledgeEvent),
     Rules(RulesEvent),
     Servers(ServersEvent),
     Catalog(CatalogEvent),

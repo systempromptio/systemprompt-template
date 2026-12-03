@@ -55,6 +55,8 @@ fn title(screen: &Screen, s: &PhoneState) -> String {
         Screen::Document(_) => s.document.name.clone(),
         Screen::Library => super::library::library_title(s).to_owned(),
         Screen::LibraryDocument(_) => super::library::reader_title(s),
+        Screen::Knowledge => super::knowledge::knowledge_title(s).to_owned(),
+        Screen::KnowledgeDocument(_) => super::knowledge::reader_title(s),
         Screen::Preferences => "Settings".to_owned(),
         Screen::Setting(section) => section.title().to_owned(),
     }

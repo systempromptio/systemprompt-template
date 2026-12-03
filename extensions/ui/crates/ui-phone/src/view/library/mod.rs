@@ -138,7 +138,7 @@ pub(super) fn documents(c: &Ctx<'_>, s: &PhoneState) -> El {
         next: "Documents shared with you appear here.",
         leading: Some(Avatar::default_side(c.t)),
     };
-    let mut children = vec![library_entry(c, s)];
+    let mut children = vec![library_entry(c, s), super::knowledge::entry(c, s)];
     if let Some((_, name)) = s.folders.last() {
         let above = s
             .folders

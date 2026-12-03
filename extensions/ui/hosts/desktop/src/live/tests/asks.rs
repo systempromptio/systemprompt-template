@@ -182,7 +182,7 @@ fn only_destinations_the_instance_does_not_admit_are_listed_disabled() {
     // Why: Scheduled and Settings are listed for a signed-in person and work.
     let ids =
         |app: &LiveApp| -> Vec<String> { app.destinations().into_iter().map(|d| d.id).collect() };
-    assert_eq!(ids(&app), ["scheduled", "settings"]);
+    assert_eq!(ids(&app), ["scheduled", "knowledge", "settings"]);
     app.on(Event::Enabled(Some(vec!["drive".to_owned()])));
     let listed = app.destinations();
     assert_eq!(
@@ -192,11 +192,12 @@ fn only_destinations_the_instance_does_not_admit_are_listed_disabled() {
             "governance",
             "drive",
             "scheduled",
+            "knowledge",
             "notifications",
             "settings"
         ]
     );
-    let working = |id: &str| matches!(id, "drive" | "scheduled" | "settings");
+    let working = |id: &str| matches!(id, "drive" | "scheduled" | "knowledge" | "settings");
     assert!(
         listed
             .iter()
@@ -212,7 +213,7 @@ fn only_destinations_the_instance_does_not_admit_are_listed_disabled() {
         },
     });
     app.on(Event::Discovered(drive));
-    assert_eq!(ids(&app), ["drive", "scheduled", "settings"]);
+    assert_eq!(ids(&app), ["drive", "scheduled", "knowledge", "settings"]);
     app.on(Event::Accounts(account(AccountStatus::SignedOut)));
     assert!(app.destinations().is_empty());
 }

@@ -28,6 +28,7 @@ pub mod history;
 pub mod instance_down;
 pub mod intents;
 pub mod key_trust;
+pub mod knowledge;
 pub mod launch;
 pub mod layers;
 pub mod layout;
@@ -172,6 +173,8 @@ pub struct LiveApp {
     pub drive: destinations::drive::DriveState,
     pub scheduled: scheduled::ScheduledState,
     pub desks: scheduled::desks::ScheduledDesks,
+    // Why: Brain as DynWork names it, the knowledge base's page.
+    pub knowledge: knowledge::KnowledgeState,
     // Why: the palette, and the project switcher's recent folders.
     pub palette: PaletteState,
     pub recent_projects: Vec<PathBuf>,
@@ -276,6 +279,7 @@ impl LiveApp {
             drive: destinations::drive::DriveState::default(),
             scheduled: scheduled::ScheduledState::default(),
             desks: scheduled::desks::ScheduledDesks::default(),
+            knowledge: knowledge::KnowledgeState::default(),
             palette: PaletteState::default(),
             recent_projects: prefs.recent_projects,
             work,

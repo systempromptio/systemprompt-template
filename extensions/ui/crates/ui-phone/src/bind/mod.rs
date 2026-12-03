@@ -7,6 +7,7 @@
 mod cadence;
 mod chat;
 mod drive;
+mod knowledge;
 mod library;
 mod queue;
 mod schedules;
@@ -94,17 +95,21 @@ pub fn apply(s: &mut PhoneState, update: Update) {
             s.dark = s.preferences.theme.dark();
         },
         Update::Library(update) => drive::apply(s, update),
+        Update::Knowledge(update) => knowledge::apply(s, update),
         Update::SignInUnavailable(cause) => s.signin = SignInStage::Unavailable { cause },
         Update::CleartextRefused(address) => {
             s.signin =
                 SignInStage::Problem(crate::model::SignInProblem::CleartextRefused { address });
         },
         Update::SignedOut => signed_out(s),
-        Update::Failed(words) => {
-            s.announcements.push(words.clone());
-            s.notice = Some(words);
-        },
+        Update::Failed(words) => failed(s, words),
     }
+}
+
+// Why: a call that failed outside any screen's own state, shown once.
+fn failed(s: &mut PhoneState, words: String) {
+    s.announcements.push(words.clone());
+    s.notice = Some(words);
 }
 
 // Why: back to the sign-in, with nothing of the session kept on screen.

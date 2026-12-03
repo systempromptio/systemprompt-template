@@ -62,7 +62,7 @@ impl MarkdownSource {
         self.blocks[i].cells.get_mut(cell)
     }
 
-    // Why: an operation naming a block this copy no longer has is skipped,
+    // Why: an operation naming a block absent from this copy is skipped,
     // as the live source does for a block a collaborator removed.
     pub fn apply(&mut self, ops: &[EditOp]) {
         for op in ops {

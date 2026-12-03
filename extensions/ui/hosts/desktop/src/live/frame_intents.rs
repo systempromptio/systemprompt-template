@@ -119,6 +119,9 @@ pub fn frame(app: &mut LiveApp, intent: FrameIntent) {
             status_intent(app, &intent);
         },
         FrameIntent::OpenDestination(id) if id == SETTINGS_ID => app.open_settings(None),
+        FrameIntent::OpenDestination(id) if id == super::knowledge::ID => {
+            super::knowledge::open(app);
+        },
         FrameIntent::OpenDestination(id) if id == super::scheduled::ID => {
             super::scheduled::open(app);
         },

@@ -28,6 +28,10 @@ impl PhoneState {
             let asked = take(&mut self.library.outbox);
             self.outbox.extend(asked.into_iter().map(Intent::Library));
         }
+        if !self.knowledge.outbox.is_empty() {
+            let asked = take(&mut self.knowledge.outbox);
+            self.outbox.extend(asked.into_iter().map(Intent::Knowledge));
+        }
         if !self.outbox.is_empty() {
             let queued = take(&mut self.outbox);
             match &self.client {

@@ -13,6 +13,7 @@
 mod act;
 mod browse;
 mod device;
+mod knowledge;
 mod library;
 mod open;
 mod runs;
@@ -33,6 +34,7 @@ use systemprompt_ui_components::theme::rune::Waker;
 
 use crate::platform::DevicePlatform;
 
+pub use knowledge::KnowledgeUpdate;
 pub use library::{LibraryUnoffered, LibraryUpdate};
 pub(crate) use sink::Sink;
 
@@ -57,6 +59,7 @@ pub enum Update {
     Document(Box<DocumentSnapshot>),
     Preferences(PreferencesSnapshot),
     Library(LibraryUpdate),
+    Knowledge(KnowledgeUpdate),
     // Why: no sign-in can start on this device (no secure storage), and why.
     SignInUnavailable(String),
     // Why: the address was refused before any connection (plain HTTP).

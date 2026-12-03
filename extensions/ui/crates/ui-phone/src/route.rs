@@ -35,6 +35,9 @@ pub enum Screen {
     Document(String),
     Library,
     LibraryDocument(systemprompt_identifiers::DocumentId),
+    Knowledge,
+    // Why: one knowledge document, by its id, pushed over the knowledge base.
+    KnowledgeDocument(String),
     Preferences,
     // Why: one page of Settings, pushed over the list as any page is.
     Setting(SettingsSection),
@@ -54,6 +57,8 @@ impl Screen {
                 | Self::Document(_)
                 | Self::Library
                 | Self::LibraryDocument(_)
+                | Self::Knowledge
+                | Self::KnowledgeDocument(_)
                 | Self::Setting(_)
         )
     }
@@ -78,6 +83,8 @@ impl Screen {
             Self::Document(_) => "screen-document",
             Self::Library => "screen-library",
             Self::LibraryDocument(_) => "screen-library-document",
+            Self::Knowledge => "screen-knowledge",
+            Self::KnowledgeDocument(_) => "screen-knowledge-document",
             Self::Preferences => "screen-preferences",
             Self::Setting(_) => "screen-setting",
         }

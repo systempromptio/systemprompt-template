@@ -249,7 +249,9 @@ async fn refresh(inner: &Arc<Inner>, screen: &Screen) -> Result<(), MobileError>
         | Screen::Preferences
         | Screen::Setting(_)
         | Screen::Library
-        | Screen::LibraryDocument(_) => Ok(()),
+        | Screen::LibraryDocument(_)
+        | Screen::Knowledge
+        | Screen::KnowledgeDocument(_) => Ok(()),
     }
 }
 

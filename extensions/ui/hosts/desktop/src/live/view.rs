@@ -121,6 +121,7 @@ impl LiveApp {
         listed.extend(destinations::brain::entry(self));
         listed.extend(destinations::governance::entry(self));
         listed.extend(super::scheduled::entry(self));
+        listed.extend(super::knowledge::entry(self));
         listed.extend(destinations::notifications::entry(self));
         if !self.needs_sign_in() {
             listed.push(self.settings_row());

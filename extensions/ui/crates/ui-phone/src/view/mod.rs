@@ -7,6 +7,7 @@ mod approvals;
 mod chat;
 mod chrome;
 mod home;
+mod knowledge;
 mod library;
 mod nav;
 mod runs;
