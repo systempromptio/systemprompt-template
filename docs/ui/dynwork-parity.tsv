@@ -1,15 +1,15 @@
 kind	source	area	phase	status	target
-contract	dynwork-desktop@main:dynwork/packages/gui/src/drive/contract.ts	drive	2	todo	
+contract	dynwork-desktop@main:dynwork/packages/gui/src/drive/contract.ts	drive	2	absent	2026-12-03 owner ruling: not ported. Electron IPC channel definitions (Drive, Shares, Seen, Frames, LivePages) between renderer and main; the native host calls core DriveClient in process, so no IPC contract is needed. The frame report shapes live in the webview report parser.
 contract	dynwork-desktop@main:dynwork/packages/server-plugin/src/drive/contract.ts	drive	2	done	core:crates/shared/models/src/documents/client core:crates/shared/models/src/documents/drive.rs core:crates/domain/drive/src/client/types.rs
-source	dynwork-desktop@main:dynwork/packages/gui/src/drive/bridge.ts	drive	2	todo	
-source	dynwork-desktop@main:dynwork/packages/gui/src/drive/client.ts	drive	2	todo	
-source	dynwork-desktop@main:dynwork/packages/gui/src/drive/docx-vendor.ts	drive	2	todo	
-source	dynwork-desktop@main:dynwork/packages/gui/src/drive/docx-view.ts	drive	2	todo	
+source	dynwork-desktop@main:dynwork/packages/gui/src/drive/bridge.ts	drive	2	absent	2026-12-03 owner ruling: not ported. Renderer-to-main RPC bridge with refresh and person-ask relay; the native host reaches the Drive in process through its actions layer.
+source	dynwork-desktop@main:dynwork/packages/gui/src/drive/client.ts	drive	2	absent	2026-12-03 owner ruling: not ported. Electron window connection holder for the IPC client; no native counterpart needed.
+source	dynwork-desktop@main:dynwork/packages/gui/src/drive/docx-vendor.ts	drive	2	absent	2026-12-03 owner ruling: not ported. SRI pin list for the vendored web docx editor modules and wasm; the native app does not load the web editor.
+source	dynwork-desktop@main:dynwork/packages/gui/src/drive/docx-view.ts	drive	2	absent	2026-12-03 owner ruling: not ported. Electron session partition hosting the hidden docx renderer page; an Electron-only seam.
 source	dynwork-desktop@main:dynwork/packages/gui/src/drive/docx.ts	drive	2	todo	
 source	dynwork-desktop@main:dynwork/packages/gui/src/drive/frames.ts	drive	2	todo	
-source	dynwork-desktop@main:dynwork/packages/gui/src/drive/main.ts	drive	2	todo	
+source	dynwork-desktop@main:dynwork/packages/gui/src/drive/main.ts	drive	2	absent	2026-12-03 owner ruling: not ported. Electron main-process wiring of the drive service to accounts and windows; the native host composes this in hosts/desktop live/drive.
 source	dynwork-desktop@main:dynwork/packages/gui/src/drive/present.ts	drive	2	done	extensions/ui/hosts/desktop/src/platform/full_screen.rs
-source	dynwork-desktop@main:dynwork/packages/gui/src/drive/thumb-view.ts	drive	2	todo	
+source	dynwork-desktop@main:dynwork/packages/gui/src/drive/thumb-view.ts	drive	2	absent	2026-12-03 owner ruling: not ported. Offscreen Electron renderer that draws thumbnails client-side; core renders thumbnails server-side, so the client renderer is not needed.
 source	dynwork-desktop@main:dynwork/packages/gui/src/drive/thumbs.ts	drive	2	todo	
 source	dynwork-desktop@main:dynwork/packages/gui/src/drive/watch.ts	drive	2	done	extensions/ui/hosts/desktop/src/live/drive/ui/watch.rs
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/drive/body.ts	drive	2	done	extensions/ui/hosts/desktop/src/live/drive/ui/workspace.rs
@@ -19,7 +19,7 @@ source	dynwork-desktop@main:dynwork/packages/gui/src/views/drive/comment-popup.t
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/drive/comments.tsx	drive	2	done	extensions/ui/crates/ui-views/src/drive/workspace/comments.rs
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/drive/count.tsx	drive	2	done	extensions/ui/crates/ui-views/src/drive/browser/edits.rs
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/drive/doc-menu.tsx	drive	2	done	extensions/ui/crates/ui-views/src/drive/browser/menus.rs
-source	dynwork-desktop@main:dynwork/packages/gui/src/views/drive/drive.css	drive	2	todo	
+source	dynwork-desktop@main:dynwork/packages/gui/src/views/drive/drive.css	drive	2	absent	2026-12-03 owner ruling: not ported. Web stylesheet; its values are theme tokens and Rune layout in the native views.
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/drive/filter-menu.tsx	drive	2	done	extensions/ui/crates/ui-views/src/drive/browser/toolbar.rs
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/drive/index.tsx	drive	2	done	extensions/ui/hosts/desktop/src/live/drive/ui/draw.rs
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/drive/invites.tsx	drive	2	done	extensions/ui/hosts/desktop/src/live/drive/ui/share_links.rs extensions/ui/crates/ui-views/src/drive/share/invites.rs
@@ -55,20 +55,20 @@ source	dynwork-desktop@main:dynwork/packages/gui/src/views/drive/viewer.tsx	driv
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/drive/workspace.tsx	drive	2	done	extensions/ui/crates/ui-views/src/drive/workspace/mod.rs
 source	dynwork-desktop@main:dynwork/packages/server-plugin/src/documents.ts	drive	2	todo	
 source	dynwork-desktop@main:dynwork/packages/server-plugin/src/drive/agent.ts	drive	2	done	core:crates/app/harness/src/members/drive/agent.rs core:crates/app/harness/src/members/drive/tools
-source	dynwork-desktop@main:dynwork/packages/server-plugin/src/drive/answer.ts	drive	2	todo	
+source	dynwork-desktop@main:dynwork/packages/server-plugin/src/drive/answer.ts	drive	2	absent	2026-12-03 owner ruling: not ported. JSON encoder shim stripping undefined keys for the Effect RPC codec; serde handles this.
 source	dynwork-desktop@main:dynwork/packages/server-plugin/src/drive/artifacts.ts	drive	2	todo	
 source	dynwork-desktop@main:dynwork/packages/server-plugin/src/drive/backend.ts	drive	2	done	core:crates/domain/drive/src/client/mod.rs core:crates/domain/drive/src/client/documents.rs core:crates/domain/drive/src/error.rs
-source	dynwork-desktop@main:dynwork/packages/server-plugin/src/drive/capabilities.ts	drive	2	todo	
+source	dynwork-desktop@main:dynwork/packages/server-plugin/src/drive/capabilities.ts	drive	2	absent	2026-12-03 owner ruling: not ported. Per-instance feature switches for 0.83/0.84 servers awaiting deliveries; the native app targets the pinned core which has them all.
 source	dynwork-desktop@main:dynwork/packages/server-plugin/src/drive/cells.ts	drive	2	todo	
-source	dynwork-desktop@main:dynwork/packages/server-plugin/src/drive/fake-broker.ts	drive	2	todo	
-source	dynwork-desktop@main:dynwork/packages/server-plugin/src/drive/fake.ts	drive	2	todo	
+source	dynwork-desktop@main:dynwork/packages/server-plugin/src/drive/fake-broker.ts	drive	2	absent	2026-12-03 owner ruling: not ported. Test fake of the live-page broker.
+source	dynwork-desktop@main:dynwork/packages/server-plugin/src/drive/fake.ts	drive	2	absent	2026-12-03 owner ruling: not ported. Test fake of the instance; core has the scripted instance for this.
 source	dynwork-desktop@main:dynwork/packages/server-plugin/src/drive/live.ts	drive	2	todo	
 source	dynwork-desktop@main:dynwork/packages/server-plugin/src/drive/mail.ts	drive	2	todo	
 source	dynwork-desktop@main:dynwork/packages/server-plugin/src/drive/mark.ts	drive	2	todo	
 source	dynwork-desktop@main:dynwork/packages/server-plugin/src/drive/mentions.ts	drive	2	todo	
 source	dynwork-desktop@main:dynwork/packages/server-plugin/src/drive/person.ts	drive	2	todo	
-source	dynwork-desktop@main:dynwork/packages/server-plugin/src/drive/rpc.ts	drive	2	todo	
-source	dynwork-desktop@main:dynwork/packages/server-plugin/src/drive/runtime.ts	drive	2	todo	
+source	dynwork-desktop@main:dynwork/packages/server-plugin/src/drive/rpc.ts	drive	2	absent	2026-12-03 owner ruling: not ported. RPC method table between plugin and window; no process boundary in the native host.
+source	dynwork-desktop@main:dynwork/packages/server-plugin/src/drive/runtime.ts	drive	2	absent	2026-12-03 owner ruling: not ported. Plugin lease and saved-state adoption across the OpenCode plugin process; the harness drive member owns lifecycle natively.
 source	dynwork-desktop@main:dynwork/packages/server-plugin/src/drive/service.ts	drive	2	todo	
 source	dynwork-desktop@main:dynwork/packages/server-plugin/src/drive/share.ts	drive	2	todo	
 source	dynwork-desktop@main:dynwork/packages/sp-client/src/drive.ts	drive	2	done	core:crates/domain/drive/src/client/mod.rs core:crates/domain/drive/src/client/documents.rs core:crates/domain/drive/src/client/uploads.rs core:crates/domain/drive/src/client/review.rs core:crates/domain/drive/src/client/collaboration.rs
@@ -83,8 +83,8 @@ source	systemprompt-dynapps@next:storage/files/js/workspace/upload/session.js	dr
 source	systemprompt-dynapps@next:storage/files/js/workspace/upload/sha256.js	drive	2	done	core:crates/domain/drive/src/hash.rs
 source	systemprompt-dynapps@next:storage/files/js/workspace/upload/transport.js	drive	2	done	core:crates/domain/drive/src/client/uploads.rs
 strings	dynwork-desktop@main:dynwork/packages/gui/src/views/drive/en.ts	drive	2	done	extensions/ui/crates/ui-views/src/drive/strings/
-test	dynwork-desktop@main:dynwork/packages/gui/test/drive/client.test.ts	drive	2	todo	
-test	dynwork-desktop@main:dynwork/packages/gui/test/drive/docx.test.ts	drive	2	todo	
+test	dynwork-desktop@main:dynwork/packages/gui/test/drive/client.test.ts	drive	2	absent	2026-12-03 owner ruling: not ported. Tests the Electron window connection holder, which has no native counterpart.
+test	dynwork-desktop@main:dynwork/packages/gui/test/drive/docx.test.ts	drive	2	absent	2026-12-03 owner ruling: not ported. Tests the vendored web docx renderer page and its load policy, an Electron-only seam.
 test	dynwork-desktop@main:dynwork/packages/gui/test/drive/download.test.ts	drive	2	todo	
 test	dynwork-desktop@main:dynwork/packages/gui/test/drive/frames.test.ts	drive	2	todo	
 test	dynwork-desktop@main:dynwork/packages/gui/test/drive/invites.test.ts	drive	2	todo	
@@ -98,7 +98,7 @@ test	dynwork-desktop@main:dynwork/packages/gui/test/views/drive/agent.test.ts	dr
 test	dynwork-desktop@main:dynwork/packages/gui/test/views/drive/body.test.ts	drive	2	todo	
 test	dynwork-desktop@main:dynwork/packages/gui/test/views/drive/chat.test.ts	drive	2	todo	
 test	dynwork-desktop@main:dynwork/packages/gui/test/views/drive/comments.test.ts	drive	2	todo	
-test	dynwork-desktop@main:dynwork/packages/gui/test/views/drive/docx.test.ts	drive	2	todo	
+test	dynwork-desktop@main:dynwork/packages/gui/test/views/drive/docx.test.ts	drive	2	absent	2026-12-03 owner ruling: not ported. Tests marks on the web docx editor's blocks, which the native rich view does not use.
 test	dynwork-desktop@main:dynwork/packages/gui/test/views/drive/invites.test.ts	drive	2	todo	
 test	dynwork-desktop@main:dynwork/packages/gui/test/views/drive/links.test.ts	drive	2	todo	
 test	dynwork-desktop@main:dynwork/packages/gui/test/views/drive/live.test.ts	drive	2	todo	
@@ -120,17 +120,17 @@ test	dynwork-desktop@main:dynwork/packages/gui/test/views/drive/viewer.test.ts	d
 test	dynwork-desktop@main:dynwork/packages/server-plugin/test/documents-live.test.ts	drive	2	todo	
 test	dynwork-desktop@main:dynwork/packages/server-plugin/test/documents.test.ts	drive	2	todo	
 test	dynwork-desktop@main:dynwork/packages/server-plugin/test/drive/agent.test.ts	drive	2	done	core:crates/tests/unit/app/harness/src/members/drive/agent_tests.rs
-test	dynwork-desktop@main:dynwork/packages/server-plugin/test/drive/answer.test.ts	drive	2	todo	
+test	dynwork-desktop@main:dynwork/packages/server-plugin/test/drive/answer.test.ts	drive	2	absent	2026-12-03 owner ruling: not ported. Tests the RPC encoder shim.
 test	dynwork-desktop@main:dynwork/packages/server-plugin/test/drive/artifacts.test.ts	drive	2	todo	
 test	dynwork-desktop@main:dynwork/packages/server-plugin/test/drive/backend.test.ts	drive	2	done	core:crates/tests/unit/domain/drive/src/client_tests.rs
-test	dynwork-desktop@main:dynwork/packages/server-plugin/test/drive/capabilities.test.ts	drive	2	todo	
+test	dynwork-desktop@main:dynwork/packages/server-plugin/test/drive/capabilities.test.ts	drive	2	absent	2026-12-03 owner ruling: not ported. Tests per-version capability switches that the pinned core makes moot.
 test	dynwork-desktop@main:dynwork/packages/server-plugin/test/drive/cells.test.ts	drive	2	done	core:crates/tests/integration/files/src/documents_comments_cells.rs
 test	dynwork-desktop@main:dynwork/packages/server-plugin/test/drive/comments.test.ts	drive	2	done	core:crates/tests/integration/files/src/documents_comments.rs core:crates/tests/integration/files/src/documents_comments_refusals.rs core:crates/tests/integration/files/src/documents_comments_reopen.rs
 test	dynwork-desktop@main:dynwork/packages/server-plugin/test/drive/links.test.ts	drive	2	todo	
 test	dynwork-desktop@main:dynwork/packages/server-plugin/test/drive/live.test.ts	drive	2	todo	
 test	dynwork-desktop@main:dynwork/packages/server-plugin/test/drive/mentions.test.ts	drive	2	todo	
-test	dynwork-desktop@main:dynwork/packages/server-plugin/test/drive/runtime.test.ts	drive	2	todo	
-test	dynwork-desktop@main:dynwork/packages/server-plugin/test/drive/service.test.ts	drive	2	todo	
+test	dynwork-desktop@main:dynwork/packages/server-plugin/test/drive/runtime.test.ts	drive	2	absent	2026-12-03 owner ruling: not ported. Tests the plugin lease and process runtime, an OpenCode-only seam.
+test	dynwork-desktop@main:dynwork/packages/server-plugin/test/drive/service.test.ts	drive	2	absent	2026-12-03 owner ruling: not ported. Tests the RPC service wrapper.
 test	dynwork-desktop@main:dynwork/packages/server-plugin/test/drive/share.test.ts	drive	2	todo	
 test	dynwork-desktop@main:dynwork/packages/sp-client/test/drive-live.test.ts	drive	2	todo	
 test	dynwork-desktop@main:dynwork/packages/sp-client/test/drive.test.ts	drive	2	done	core:crates/tests/unit/domain/drive/src/client_tests.rs core:crates/tests/unit/domain/drive/src/upload_tests.rs
@@ -212,13 +212,13 @@ source	systemprompt-dynapps@next:storage/files/js/workspace/editors.js	workspace
 source	systemprompt-dynapps@next:storage/files/js/workspace/folder-picker.js	workspace	3	done	extensions/ui/crates/ui-views/src/drive/browser/edits.rs extensions/ui/crates/ui-views/src/drive/folder.rs
 source	systemprompt-dynapps@next:storage/files/js/workspace/menu.js	workspace	3	done	extensions/ui/crates/ui-views/src/drive/workspace/bar.rs extensions/ui/crates/ui-views/src/drive/workspace/bindings.rs
 source	systemprompt-dynapps@next:storage/files/js/workspace/palette.js	workspace	3	done	extensions/ui/crates/ui-components/src/palette/mod.rs extensions/ui/hosts/desktop/src/live/palette.rs extensions/ui/crates/ui-views/src/drive/workspace/bindings.rs
-source	systemprompt-dynapps@next:storage/files/js/workspace/pane-dom.js	workspace	3	todo	
-source	systemprompt-dynapps@next:storage/files/js/workspace/panes.js	workspace	3	todo	
+source	systemprompt-dynapps@next:storage/files/js/workspace/pane-dom.js	workspace	3	absent	2026-12-03 owner ruling: not ported. DOM helper vocabulary for building panes as text-only elements; Rune views need no equivalent.
+source	systemprompt-dynapps@next:storage/files/js/workspace/panes.js	workspace	3	absent	2026-12-03 owner ruling: not ported. Mounts drawer panes into the web block editor page's rail; the native workspace has one drawer.
 source	systemprompt-dynapps@next:storage/files/js/workspace/people-picker.js	workspace	3	done	extensions/ui/crates/ui-components/src/mention_field/mod.rs extensions/ui/crates/ui-views/src/drive/share/people.rs core:crates/domain/drive/src/client/review.rs
 source	systemprompt-dynapps@next:storage/files/js/workspace/people.js	workspace	3	done	core:crates/domain/drive/src/client/review.rs extensions/ui/crates/ui-views/src/drive/share/model.rs
 source	systemprompt-dynapps@next:storage/files/js/workspace/presence.js	workspace	3	done	extensions/ui/crates/ui-views/src/editor/collab
 source	systemprompt-dynapps@next:storage/files/js/workspace/rail.js	workspace	3	done	extensions/ui/crates/ui-views/src/drive/workspace/index.rs extensions/ui/crates/ui-views/src/sheet/tabs.rs extensions/ui/crates/ui-views/src/slides/filmstrip.rs
-source	systemprompt-dynapps@next:storage/files/js/workspace/registry.js	workspace	3	todo	
+source	systemprompt-dynapps@next:storage/files/js/workspace/registry.js	workspace	3	absent	2026-12-03 owner ruling: not ported. The web workspace's runtime registration surface for editors, tabs and commands; the native views wire these statically through intent tables.
 source	systemprompt-dynapps@next:storage/files/js/workspace/shell.js	workspace	3	done	extensions/ui/crates/ui-views/src/drive/workspace/mod.rs extensions/ui/hosts/desktop/src/live/drive/ui/workspace.rs extensions/ui/hosts/desktop/src/live/drive/ui/workspace_intents.rs
 contract	dynwork-desktop@conversation-plans:dynwork/packages/server-plugin/schema/dynwork.plans.json	plans	4	todo	
 contract	dynwork-desktop@conversation-plans:dynwork/packages/server-plugin/src/plans/contract.ts	plans	4	done	core:crates/app/routines/src/plans/contract.rs core:crates/app/routines/src/plans/state.rs core:crates/tests/unit/app/routines/src/plans_tests.rs
@@ -230,14 +230,14 @@ source	dynwork-desktop@conversation-plans:dynwork/packages/gui/src/plans/look.ts
 source	dynwork-desktop@conversation-plans:dynwork/packages/gui/src/plans/messages.ts	plans	4	todo	
 source	dynwork-desktop@conversation-plans:dynwork/packages/gui/src/plans/model-select.tsx	plans	4	todo	
 source	dynwork-desktop@conversation-plans:dynwork/packages/gui/src/plans/panel.tsx	plans	4	done	extensions/ui/crates/ui-views/src/plans/panel.rs extensions/ui/crates/ui-views/src/plans/plan.rs extensions/ui/crates/ui-views/tests/plans_views.rs
-source	dynwork-desktop@conversation-plans:dynwork/packages/gui/src/plans/plans.css	plans	4	todo	
+source	dynwork-desktop@conversation-plans:dynwork/packages/gui/src/plans/plans.css	plans	4	absent	2026-12-03 owner ruling: not ported. Stylesheet whose values became theme tokens in the Rune views.
 source	dynwork-desktop@conversation-plans:dynwork/packages/gui/src/plans/register.tsx	plans	4	todo	
 source	dynwork-desktop@conversation-plans:dynwork/packages/gui/src/plans/viewers.tsx	plans	4	todo	
 source	dynwork-desktop@conversation-plans:dynwork/packages/server-plugin/src/plans/before.ts	plans	4	todo	
 source	dynwork-desktop@conversation-plans:dynwork/packages/server-plugin/src/plans/decisions.ts	plans	4	todo	
 source	dynwork-desktop@conversation-plans:dynwork/packages/server-plugin/src/plans/definition.ts	plans	4	todo	
 source	dynwork-desktop@conversation-plans:dynwork/packages/server-plugin/src/plans/files.ts	plans	4	todo	
-source	dynwork-desktop@conversation-plans:dynwork/packages/server-plugin/src/plans/flag.ts	plans	4	todo	
+source	dynwork-desktop@conversation-plans:dynwork/packages/server-plugin/src/plans/flag.ts	plans	4	absent	2026-12-03 owner ruling: not ported. Release-channel flag gating plans to canary/dev; a build-channel seam, not behaviour.
 source	dynwork-desktop@conversation-plans:dynwork/packages/server-plugin/src/plans/machine.ts	plans	4	todo	
 source	dynwork-desktop@conversation-plans:dynwork/packages/server-plugin/src/plans/message.ts	plans	4	todo	
 source	dynwork-desktop@conversation-plans:dynwork/packages/server-plugin/src/plans/rpc.ts	plans	4	todo	
@@ -251,14 +251,14 @@ strings	dynwork-desktop@conversation-plans:dynwork/packages/gui/src/plans/i18n/e
 test	dynwork-desktop@conversation-plans:dynwork/packages/gui/test/plans/actions.test.tsx	plans	4	todo	
 test	dynwork-desktop@conversation-plans:dynwork/packages/gui/test/plans/changes.test.tsx	plans	4	todo	
 test	dynwork-desktop@conversation-plans:dynwork/packages/gui/test/plans/dock.test.tsx	plans	4	todo	
-test	dynwork-desktop@conversation-plans:dynwork/packages/gui/test/plans/flag.test.ts	plans	4	todo	
+test	dynwork-desktop@conversation-plans:dynwork/packages/gui/test/plans/flag.test.ts	plans	4	absent	2026-12-03 owner ruling: not ported. Tests channel gating of plans, a build-channel seam.
 test	dynwork-desktop@conversation-plans:dynwork/packages/gui/test/plans/look.test.ts	plans	4	todo	
 test	dynwork-desktop@conversation-plans:dynwork/packages/gui/test/plans/messages.test.tsx	plans	4	todo	
 test	dynwork-desktop@conversation-plans:dynwork/packages/gui/test/plans/panel.test.tsx	plans	4	done	extensions/ui/crates/ui-views/tests/plans_views.rs
 test	dynwork-desktop@conversation-plans:dynwork/packages/server-plugin/test/plans/decisions.test.ts	plans	4	todo	
 test	dynwork-desktop@conversation-plans:dynwork/packages/server-plugin/test/plans/files.test.ts	plans	4	todo	
 test	dynwork-desktop@conversation-plans:dynwork/packages/server-plugin/test/plans/machine.test.ts	plans	4	todo	
-test	dynwork-desktop@conversation-plans:dynwork/packages/server-plugin/test/plans/probe-live.test.ts	plans	4	todo	
+test	dynwork-desktop@conversation-plans:dynwork/packages/server-plugin/test/plans/probe-live.test.ts	plans	4	absent	2026-12-03 owner ruling: not ported. Probes OpenCode session behaviour (automation-run prefix, session.wait) for the plugin; OpenCode-only seam.
 test	dynwork-desktop@conversation-plans:dynwork/packages/server-plugin/test/plans/rpc.test.ts	plans	4	todo	
 test	dynwork-desktop@conversation-plans:dynwork/packages/server-plugin/test/plans/runner-live.test.ts	plans	4	todo	
 test	dynwork-desktop@conversation-plans:dynwork/packages/server-plugin/test/plans/runner.test.ts	plans	4	todo	
@@ -269,12 +269,12 @@ test	dynwork-desktop@conversation-plans:dynwork/packages/server-plugin/test/plan
 contract	dynwork-desktop@main:dynwork/packages/gui/src/routines/contract.ts	scheduled	4	todo	
 contract	dynwork-desktop@main:dynwork/packages/server-plugin/src/routines/contract.ts	scheduled	4	todo	
 source	dynwork-desktop@main:dynwork/packages/gui/src/routines/chat.ts	scheduled	4	todo	
-source	dynwork-desktop@main:dynwork/packages/gui/src/routines/client.ts	scheduled	4	todo	
+source	dynwork-desktop@main:dynwork/packages/gui/src/routines/client.ts	scheduled	4	absent	2026-12-03 owner ruling: not ported. Solid signal holding the live Ipc client for views; the native shell reaches RoutinesHandle directly, so there is no window/main Ipc to hand over.
 source	dynwork-desktop@main:dynwork/packages/gui/src/routines/farm/conversation.ts	scheduled	4	todo	
-source	dynwork-desktop@main:dynwork/packages/gui/src/routines/i18n/said.ts	scheduled	4	todo	
+source	dynwork-desktop@main:dynwork/packages/gui/src/routines/i18n/said.ts	scheduled	4	absent	2026-12-03 owner ruling: not ported. Reverse-maps main English text to translation keys because main wrote English over Ipc; the native port uses typed word enums per locale so no reverse lookup is needed.
 source	dynwork-desktop@main:dynwork/packages/gui/src/routines/ipc.ts	scheduled	4	todo	
 source	dynwork-desktop@main:dynwork/packages/gui/src/routines/main.ts	scheduled	4	todo	
-source	dynwork-desktop@main:dynwork/packages/gui/src/views/agents/agents.css	scheduled	4	todo	
+source	dynwork-desktop@main:dynwork/packages/gui/src/views/agents/agents.css	scheduled	4	absent	2026-12-03 owner ruling: not ported. Stylesheet whose sizes and colours became theme tokens and Rune layout in the scheduled views.
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/agents/backend-choice.ts	scheduled	4	done	extensions/ui/crates/ui-views/src/scheduled/form/model.rs extensions/ui/crates/ui-views/src/scheduled/form/validate.rs
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/agents/choose.tsx	scheduled	4	done	extensions/ui/crates/ui-views/src/scheduled/form/draw/what.rs extensions/ui/crates/ui-views/src/pickers
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/agents/cloud-chat.ts	scheduled	4	todo	
@@ -282,9 +282,9 @@ source	dynwork-desktop@main:dynwork/packages/gui/src/views/agents/cloud.tsx	sche
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/agents/credentials-form.ts	scheduled	4	done	extensions/ui/crates/ui-views/src/scheduled/credentials extensions/ui/hosts/desktop/src/live/scheduled/credentials.rs
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/agents/credentials.tsx	scheduled	4	done	extensions/ui/crates/ui-views/src/scheduled/credentials extensions/ui/hosts/desktop/src/live/scheduled/credentials.rs
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/agents/detail.tsx	scheduled	4	done	extensions/ui/crates/ui-views/src/scheduled/detail extensions/ui/hosts/desktop/src/live/scheduled/rows.rs
-source	dynwork-desktop@main:dynwork/packages/gui/src/views/agents/editor.css	scheduled	4	todo	
+source	dynwork-desktop@main:dynwork/packages/gui/src/views/agents/editor.css	scheduled	4	absent	2026-12-03 owner ruling: not ported. Form stylesheet; its sizes and breakpoints became theme tokens and Rune layout.
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/agents/editor.tsx	scheduled	4	todo	
-source	dynwork-desktop@main:dynwork/packages/gui/src/views/agents/escape.ts	scheduled	4	todo	
+source	dynwork-desktop@main:dynwork/packages/gui/src/views/agents/escape.ts	scheduled	4	absent	2026-12-03 owner ruling: not ported. DOM shim marking dropdowns as Escape owners in the web dialog stack; Rune bindings route Escape per layer.
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/agents/fields.ts	scheduled	4	todo	
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/agents/focus.ts	scheduled	4	todo	
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/agents/form.ts	scheduled	4	done	extensions/ui/crates/ui-views/src/scheduled/form extensions/ui/hosts/desktop/src/live/scheduled/forms.rs
@@ -299,7 +299,7 @@ source	dynwork-desktop@main:dynwork/packages/gui/src/views/agents/new-menu.tsx	s
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/agents/parts.tsx	scheduled	4	done	extensions/ui/crates/ui-views/src/scheduled/detail/facts.rs extensions/ui/crates/ui-views/src/scheduled/list/rows.rs
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/agents/prompt-select.tsx	scheduled	4	todo	
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/agents/proposal-rows.ts	scheduled	4	done	extensions/ui/crates/ui-views/src/scheduled/proposals extensions/ui/hosts/desktop/src/live/scheduled/runs/proposals.rs
-source	dynwork-desktop@main:dynwork/packages/gui/src/views/agents/proposal.css	scheduled	4	todo	
+source	dynwork-desktop@main:dynwork/packages/gui/src/views/agents/proposal.css	scheduled	4	absent	2026-12-03 owner ruling: not ported. Proposal card stylesheet, replaced by Rune drawing in proposals/card.rs and theme tokens.
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/agents/proposal.tsx	scheduled	4	done	extensions/ui/crates/ui-views/src/scheduled/proposals/card.rs extensions/ui/hosts/desktop/src/live/scheduled/runs/proposals.rs
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/agents/routine.ts	scheduled	4	done	extensions/ui/crates/ui-views/src/scheduled/list extensions/ui/hosts/desktop/src/live/scheduled/rows.rs
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/agents/schedule.ts	scheduled	4	done	extensions/ui/crates/ui-views/src/scheduled/form/schedule.rs extensions/ui/crates/ui-views/src/scheduled/strings/schedule.rs extensions/ui/crates/ui-views/tests/scheduled_form_rules.rs
@@ -309,14 +309,14 @@ source	dynwork-desktop@main:dynwork/packages/gui/src/views/runs/enter.ts	schedul
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/runs/model.ts	scheduled	4	todo	
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/runs/open.ts	scheduled	4	todo	
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/runs/panel.tsx	scheduled	4	done	extensions/ui/crates/ui-views/src/scheduled/runs/panel.rs extensions/ui/hosts/desktop/src/live/scheduled/runs/desk.rs
-source	dynwork-desktop@main:dynwork/packages/gui/src/views/runs/runs.css	scheduled	4	todo	
+source	dynwork-desktop@main:dynwork/packages/gui/src/views/runs/runs.css	scheduled	4	absent	2026-12-03 owner ruling: not ported. Runs panel stylesheet replaced by theme tokens and Rune layout.
 source	dynwork-desktop@main:dynwork/packages/server-plugin/src/cloud.ts	scheduled	4	todo	
 source	dynwork-desktop@main:dynwork/packages/server-plugin/src/routines/backend.ts	scheduled	4	done	core:crates/app/harness/src/members/routines/handle.rs core:crates/app/routines/src/farm/mod.rs core:crates/app/routines/src/store/mod.rs
 source	dynwork-desktop@main:dynwork/packages/server-plugin/src/routines/chat.ts	scheduled	4	done	core:crates/app/routines/src/proposals/tools/mod.rs core:crates/app/routines/src/proposals/tools/specs.rs core:crates/app/routines/src/proposals/tools/schema.rs core:crates/app/routines/src/proposals/desk.rs
 source	dynwork-desktop@main:dynwork/packages/server-plugin/src/routines/client.ts	scheduled	4	done	core:crates/app/harness/src/members/routines/handle.rs
 source	dynwork-desktop@main:dynwork/packages/server-plugin/src/routines/cron.ts	scheduled	4	done	core:crates/app/routines/src/clock/cron.rs core:crates/tests/unit/app/routines/src/cron.rs core:crates/tests/unit/app/routines/src/clock_dst.rs
 source	dynwork-desktop@main:dynwork/packages/server-plugin/src/routines/definition.ts	scheduled	4	done	core:crates/app/routines/src/model/definition.rs core:crates/tests/unit/app/routines/src/model_roundtrip.rs
-source	dynwork-desktop@main:dynwork/packages/server-plugin/src/routines/demo.ts	scheduled	4	todo	
+source	dynwork-desktop@main:dynwork/packages/server-plugin/src/routines/demo.ts	scheduled	4	absent	2026-12-03 owner ruling: not ported. Fictional demo routines for a mockup; the port has fakes for tests and the app needs no demo backend.
 source	dynwork-desktop@main:dynwork/packages/server-plugin/src/routines/fake.ts	scheduled	4	done	core:crates/app/routines/src/farm/fake.rs core:crates/app/routines/src/farm/fake_runs.rs core:crates/app/routines/src/chats/fake.rs
 source	dynwork-desktop@main:dynwork/packages/server-plugin/src/routines/farm/agent.ts	scheduled	4	todo	
 source	dynwork-desktop@main:dynwork/packages/server-plugin/src/routines/farm/backend.ts	scheduled	4	todo	
@@ -333,7 +333,7 @@ source	dynwork-desktop@main:dynwork/packages/server-plugin/src/routines/local/ev
 source	dynwork-desktop@main:dynwork/packages/server-plugin/src/routines/local/store.ts	scheduled	4	done	core:crates/app/routines/src/store/records.rs core:crates/app/routines/src/store/file.rs core:crates/app/routines/src/store/storage.rs core:crates/app/routines/src/store/outbox.rs core:crates/tests/unit/app/routines/src/store_file.rs
 source	dynwork-desktop@main:dynwork/packages/server-plugin/src/routines/local/sync.ts	scheduled	4	done	core:crates/app/routines/src/store/sync.rs core:crates/app/routines/src/store/sync_send.rs core:crates/app/routines/src/store/exchange.rs core:crates/app/routines/src/store/remote.rs core:crates/app/harness/src/members/routines/clock.rs core:crates/tests/unit/app/routines/src/sync.rs core:crates/tests/unit/app/routines/src/sync_conflict.rs core:crates/tests/unit/app/routines/src/sync_exchange.rs
 source	dynwork-desktop@main:dynwork/packages/server-plugin/src/routines/once.ts	scheduled	4	done	core:crates/app/routines/src/clock/once.rs core:crates/tests/unit/app/routines/src/once.rs
-source	dynwork-desktop@main:dynwork/packages/server-plugin/src/routines/rpc.ts	scheduled	4	todo	
+source	dynwork-desktop@main:dynwork/packages/server-plugin/src/routines/rpc.ts	scheduled	4	absent	2026-12-03 owner ruling: not ported. The dynwork.routines RPC schema between service and window; the native client calls RoutinesHandle in-process.
 source	dynwork-desktop@main:dynwork/packages/server-plugin/src/routines/service.ts	scheduled	4	todo	
 source	dynwork-desktop@main:dynwork/packages/server-plugin/src/routines/untrusted.ts	scheduled	4	todo	
 source	dynwork-desktop@main:dynwork/packages/server-plugin/src/routines/validate.ts	scheduled	4	todo	
@@ -348,7 +348,7 @@ test	dynwork-desktop@main:dynwork/packages/gui/test/routines/farm-conversation-l
 test	dynwork-desktop@main:dynwork/packages/gui/test/routines/farm-conversation-real.test.ts	scheduled	4	todo	
 test	dynwork-desktop@main:dynwork/packages/gui/test/routines/farm-conversation.test.ts	scheduled	4	todo	
 test	dynwork-desktop@main:dynwork/packages/gui/test/routines/farm-errors.test.ts	scheduled	4	todo	
-test	dynwork-desktop@main:dynwork/packages/gui/test/routines/handover.test.ts	scheduled	4	todo	
+test	dynwork-desktop@main:dynwork/packages/gui/test/routines/handover.test.ts	scheduled	4	absent	2026-12-03 owner ruling: not ported. A source-hygiene test that the TypeScript tree carries no farm handover markers; it guards that repository, not app behaviour.
 test	dynwork-desktop@main:dynwork/packages/gui/test/routines/ipc.test.ts	scheduled	4	todo	
 test	dynwork-desktop@main:dynwork/packages/gui/test/routines/main.test.ts	scheduled	4	todo	
 test	dynwork-desktop@main:dynwork/packages/gui/test/routines/sidebar.test.ts	scheduled	4	done	extensions/ui/hosts/desktop/src/live/scheduled/rows.rs extensions/ui/hosts/desktop/src/live/tests/patches.rs
@@ -368,7 +368,7 @@ test	dynwork-desktop@main:dynwork/packages/gui/test/views/agents/schedule.test.t
 test	dynwork-desktop@main:dynwork/packages/gui/test/views/agents/triggers.test.ts	scheduled	4	todo	
 test	dynwork-desktop@main:dynwork/packages/gui/test/views/runs/enter.test.ts	scheduled	4	todo	
 test	dynwork-desktop@main:dynwork/packages/gui/test/views/runs/model.test.ts	scheduled	4	todo	
-test	dynwork-desktop@main:dynwork/packages/server-plugin/test/cloud-homes.test.ts	scheduled	4	todo	
+test	dynwork-desktop@main:dynwork/packages/server-plugin/test/cloud-homes.test.ts	scheduled	4	absent	2026-12-03 owner ruling: not ported. Tests the OpenCode server plugin's home folder for a user versus the superuser; a native client has no such seam.
 test	dynwork-desktop@main:dynwork/packages/server-plugin/test/cloud-live.test.ts	scheduled	4	todo	
 test	dynwork-desktop@main:dynwork/packages/server-plugin/test/cloud-repair.test.ts	scheduled	4	todo	
 test	dynwork-desktop@main:dynwork/packages/server-plugin/test/cloud-stranded.test.ts	scheduled	4	todo	
@@ -388,7 +388,7 @@ test	dynwork-desktop@main:dynwork/packages/server-plugin/test/routines/farm-clie
 test	dynwork-desktop@main:dynwork/packages/server-plugin/test/routines/farm-cloud.test.ts	scheduled	4	todo	
 test	dynwork-desktop@main:dynwork/packages/server-plugin/test/routines/farm-credentials.test.ts	scheduled	4	todo	
 test	dynwork-desktop@main:dynwork/packages/server-plugin/test/routines/farm-payload.test.ts	scheduled	4	todo	
-test	dynwork-desktop@main:dynwork/packages/server-plugin/test/routines/farm.test.ts	scheduled	4	todo	
+test	dynwork-desktop@main:dynwork/packages/server-plugin/test/routines/farm.test.ts	scheduled	4	absent	2026-12-03 owner ruling: not ported. Tests the pre-farm skeleton backend that answered not-implemented; the port went straight to the real farm client.
 test	dynwork-desktop@main:dynwork/packages/server-plugin/test/routines/live.test.ts	scheduled	4	todo	
 test	dynwork-desktop@main:dynwork/packages/server-plugin/test/routines/local-check.test.ts	scheduled	4	todo	
 test	dynwork-desktop@main:dynwork/packages/server-plugin/test/routines/local-command.test.ts	scheduled	4	todo	
@@ -399,17 +399,17 @@ test	dynwork-desktop@main:dynwork/packages/server-plugin/test/routines/local-onc
 test	dynwork-desktop@main:dynwork/packages/server-plugin/test/routines/local-retry.test.ts	scheduled	4	todo	
 test	dynwork-desktop@main:dynwork/packages/server-plugin/test/routines/local.test.ts	scheduled	4	todo	
 test	dynwork-desktop@main:dynwork/packages/server-plugin/test/routines/permissions.test.ts	scheduled	4	todo	
-test	dynwork-desktop@main:dynwork/packages/server-plugin/test/routines/registry.test.ts	scheduled	4	todo	
+test	dynwork-desktop@main:dynwork/packages/server-plugin/test/routines/registry.test.ts	scheduled	4	absent	2026-12-03 owner ruling: not ported. The pluggable backend registry let a real backend replace its fake; the port has a fixed local store and farm client, no registry.
 test	dynwork-desktop@main:dynwork/packages/server-plugin/test/routines/service.test.ts	scheduled	4	todo	
 test	dynwork-desktop@main:dynwork/packages/server-plugin/test/routines/sync.test.ts	scheduled	4	todo	
 test	dynwork-desktop@main:dynwork/packages/server-plugin/test/routines/timeout.test.ts	scheduled	4	todo	
 test	dynwork-desktop@main:dynwork/packages/server-plugin/test/routines/tools-live.test.ts	scheduled	4	todo	
 test	dynwork-desktop@main:dynwork/packages/server-plugin/test/routines/validate.test.ts	scheduled	4	todo	
-test	dynwork-desktop@main:dynwork/packages/server-plugin/test/runs-live.test.ts	scheduled	4	todo	
+test	dynwork-desktop@main:dynwork/packages/server-plugin/test/runs-live.test.ts	scheduled	4	absent	2026-12-03 owner ruling: not ported. The automation-run session prefix that keeps OpenCode from waking the anchor is an OpenCode-only seam.
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/brain/access.tsx	brain	5	done	extensions/ui/crates/ui-views/src/knowledge/access/mod.rs
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/brain/body.tsx	brain	5	done	extensions/ui/crates/ui-views/src/knowledge/document/
-source	dynwork-desktop@main:dynwork/packages/gui/src/views/brain/brain.css	brain	5	todo	
-source	dynwork-desktop@main:dynwork/packages/gui/src/views/brain/demo.ts	brain	5	todo	
+source	dynwork-desktop@main:dynwork/packages/gui/src/views/brain/brain.css	brain	5	absent	2026-12-03 owner ruling: not ported. Stylesheet for the web Brain view; its values are theme tokens in the native knowledge views.
+source	dynwork-desktop@main:dynwork/packages/gui/src/views/brain/demo.ts	brain	5	absent	2026-12-03 owner ruling: not ported. Built-in demo data from a mockup; the native knowledge views read real spaces from core.
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/brain/document.tsx	brain	5	done	extensions/ui/crates/ui-views/src/knowledge/document/
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/brain/index.tsx	brain	5	done	extensions/ui/hosts/desktop/src/live/knowledge/
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/brain/model.ts	brain	5	todo	
@@ -418,46 +418,46 @@ source	dynwork-desktop@main:dynwork/packages/gui/src/views/brain/tree.tsx	brain	
 strings	dynwork-desktop@main:dynwork/packages/gui/src/views/brain/en.ts	brain	5	done	extensions/ui/crates/ui-views/src/knowledge/strings/ extensions/ui/crates/ui-views/src/brain/strings/
 test	dynwork-desktop@main:dynwork/packages/gui/test/views/brain/model.test.ts	brain	5	todo	
 test	dynwork-desktop@main:dynwork/packages/gui/test/views/brain/store.test.ts	brain	5	done	extensions/ui/hosts/desktop/src/live/tests/knowledge_join.rs extensions/ui/hosts/desktop/src/live/tests/knowledge_join_access.rs
-contract	dynwork-desktop@main:dynwork/packages/ui/src/contract.ts	look	6	todo	
+contract	dynwork-desktop@main:dynwork/packages/ui/src/contract.ts	look	6	absent	2026-12-03 owner ruling: not ported. Checks CSS override hooks against OpenCode data-component/data-slot sources; the native views have no upstream DOM to restyle.
 source	dynwork-desktop@main:dynwork/packages/branding/src/identity.ts	look	6	done	extensions/harness/brand/src/identity.rs extensions/harness/brand/src/channel.rs
 source	dynwork-desktop@main:dynwork/packages/branding/src/lockup.css	look	6	todo	
 source	dynwork-desktop@main:dynwork/packages/branding/src/lockup.tsx	look	6	todo	
 source	dynwork-desktop@main:dynwork/packages/branding/src/logo.tsx	look	6	todo	
 source	dynwork-desktop@main:dynwork/packages/branding/src/new-session-wordmark.tsx	look	6	todo	
 source	dynwork-desktop@main:dynwork/packages/branding/src/outline.ts	look	6	todo	
-source	dynwork-desktop@main:dynwork/packages/branding/src/wordmark.css	look	6	todo	
+source	dynwork-desktop@main:dynwork/packages/branding/src/wordmark.css	look	6	absent	2026-12-03 owner ruling: not ported. A dark-mode opacity override of an upstream DOM layer; no native equivalent needed.
 source	dynwork-desktop@main:dynwork/packages/branding/src/wordmark.tsx	look	6	todo	
-source	dynwork-desktop@main:dynwork/packages/ui/legacy/bubble.css	look	6	todo	
+source	dynwork-desktop@main:dynwork/packages/ui/legacy/bubble.css	look	6	absent	2026-12-03 owner ruling: not ported. The flag-off pre-redesign bubble look; the native port ships only the redesign.
 source	dynwork-desktop@main:dynwork/packages/ui/motion/motion.css	look	6	done	extensions/ui/themes/dynwork/theme.json extensions/ui/crates/ui-theme/src/kit_motion.rs
 source	dynwork-desktop@main:dynwork/packages/ui/overrides/busy.css	look	6	todo	
-source	dynwork-desktop@main:dynwork/packages/ui/overrides/button.css	look	6	todo	
+source	dynwork-desktop@main:dynwork/packages/ui/overrides/button.css	look	6	absent	2026-12-03 owner ruling: not ported. Pill buttons, variants, press scale and focus ring are kit values in the dynwork theme declaration.
 source	dynwork-desktop@main:dynwork/packages/ui/overrides/chat-parts.css	look	6	todo	
 source	dynwork-desktop@main:dynwork/packages/ui/overrides/chat-size.css	look	6	todo	
 source	dynwork-desktop@main:dynwork/packages/ui/overrides/composer.css	look	6	todo	
-source	dynwork-desktop@main:dynwork/packages/ui/overrides/contexts.css	look	6	todo	
+source	dynwork-desktop@main:dynwork/packages/ui/overrides/contexts.css	look	6	absent	2026-12-03 owner ruling: not ported. Specificity fixes for OpenCode contexts (search field pills); the native kit draws one search field look from tokens.
 source	dynwork-desktop@main:dynwork/packages/ui/overrides/conversation.css	look	6	todo	
-source	dynwork-desktop@main:dynwork/packages/ui/overrides/dialog.css	look	6	todo	
-source	dynwork-desktop@main:dynwork/packages/ui/overrides/input.css	look	6	todo	
-source	dynwork-desktop@main:dynwork/packages/ui/overrides/menu.css	look	6	todo	
+source	dynwork-desktop@main:dynwork/packages/ui/overrides/dialog.css	look	6	absent	2026-12-03 owner ruling: not ported. Dialog radius, shadow, backdrop and padding are theme tokens of the kit sheet dialog.
+source	dynwork-desktop@main:dynwork/packages/ui/overrides/input.css	look	6	absent	2026-12-03 owner ruling: not ported. Text field border, radius and focus ring are theme tokens.
+source	dynwork-desktop@main:dynwork/packages/ui/overrides/menu.css	look	6	absent	2026-12-03 owner ruling: not ported. Menu box and row metrics are theme tokens of the kit menu.
 source	dynwork-desktop@main:dynwork/packages/ui/overrides/model-picker.css	look	6	todo	
 source	dynwork-desktop@main:dynwork/packages/ui/overrides/narrow.css	look	6	todo	
-source	dynwork-desktop@main:dynwork/packages/ui/overrides/popover.css	look	6	todo	
-source	dynwork-desktop@main:dynwork/packages/ui/overrides/select.css	look	6	todo	
-source	dynwork-desktop@main:dynwork/packages/ui/overrides/settings.css	look	6	todo	
-source	dynwork-desktop@main:dynwork/packages/ui/overrides/shell.css	look	6	todo	
-source	dynwork-desktop@main:dynwork/packages/ui/overrides/sidebar.css	look	6	todo	
-source	dynwork-desktop@main:dynwork/packages/ui/overrides/switch.css	look	6	todo	
-source	dynwork-desktop@main:dynwork/packages/ui/overrides/toast.css	look	6	todo	
-source	dynwork-desktop@main:dynwork/packages/ui/overrides/tooltip.css	look	6	todo	
-source	dynwork-desktop@main:dynwork/packages/ui/script/chat-parts.ts	look	6	todo	
-source	dynwork-desktop@main:dynwork/packages/ui/script/font.ts	look	6	todo	
-source	dynwork-desktop@main:dynwork/packages/ui/script/foot.ts	look	6	todo	
-source	dynwork-desktop@main:dynwork/packages/ui/script/tokens.ts	look	6	todo	
+source	dynwork-desktop@main:dynwork/packages/ui/overrides/popover.css	look	6	absent	2026-12-03 owner ruling: not ported. Popover surface values are theme tokens.
+source	dynwork-desktop@main:dynwork/packages/ui/overrides/select.css	look	6	absent	2026-12-03 owner ruling: not ported. Select values are theme tokens.
+source	dynwork-desktop@main:dynwork/packages/ui/overrides/settings.css	look	6	absent	2026-12-03 owner ruling: not ported. Settings card and row typography restyle OpenCode classes; native settings take theme tokens.
+source	dynwork-desktop@main:dynwork/packages/ui/overrides/shell.css	look	6	absent	2026-12-03 owner ruling: not ported. Window ground, region cards and 6 px insets are surface roles and layout tokens in the theme.
+source	dynwork-desktop@main:dynwork/packages/ui/overrides/sidebar.css	look	6	absent	2026-12-03 owner ruling: not ported. Sidebar row and active pill colours are surface roles in the theme.
+source	dynwork-desktop@main:dynwork/packages/ui/overrides/switch.css	look	6	absent	2026-12-03 owner ruling: not ported. Switch values and its control spring are theme tokens.
+source	dynwork-desktop@main:dynwork/packages/ui/overrides/toast.css	look	6	absent	2026-12-03 owner ruling: not ported. Toast inversion is the dw-toast extras in the theme.
+source	dynwork-desktop@main:dynwork/packages/ui/overrides/tooltip.css	look	6	absent	2026-12-03 owner ruling: not ported. Tooltip values are theme tokens.
+source	dynwork-desktop@main:dynwork/packages/ui/script/chat-parts.ts	look	6	absent	2026-12-03 owner ruling: not ported. Build script writing SVG assets for CSS; native draws in Rune.
+source	dynwork-desktop@main:dynwork/packages/ui/script/font.ts	look	6	absent	2026-12-03 owner ruling: not ported. Build-time font advance measurement for generating CSS container queries.
+source	dynwork-desktop@main:dynwork/packages/ui/script/foot.ts	look	6	absent	2026-12-03 owner ruling: not ported. Build script writing foot.css.
+source	dynwork-desktop@main:dynwork/packages/ui/script/tokens.ts	look	6	absent	2026-12-03 owner ruling: not ported. Build script turning tokens.json into CSS; the theme JSON is read directly.
 source	dynwork-desktop@main:dynwork/packages/ui/src/appearance-view.tsx	look	6	todo	
 source	dynwork-desktop@main:dynwork/packages/ui/src/channel.ts	look	6	todo	
 source	dynwork-desktop@main:dynwork/packages/ui/src/chat-parts.ts	look	6	todo	
 source	dynwork-desktop@main:dynwork/packages/ui/src/chat-size.ts	look	6	todo	
-source	dynwork-desktop@main:dynwork/packages/ui/src/components/foot.css	look	6	todo	
+source	dynwork-desktop@main:dynwork/packages/ui/src/components/foot.css	look	6	absent	2026-12-03 owner ruling: not ported. Generated container queries; the behaviour is the foot fit (foot.ts).
 source	dynwork-desktop@main:dynwork/packages/ui/src/components/hero.tsx	look	6	todo	
 source	dynwork-desktop@main:dynwork/packages/ui/src/components/isotipo-build.css	look	6	todo	
 source	dynwork-desktop@main:dynwork/packages/ui/src/components/isotipo-build.tsx	look	6	todo	
@@ -466,11 +466,11 @@ source	dynwork-desktop@main:dynwork/packages/ui/src/components/splash.css	look	6
 source	dynwork-desktop@main:dynwork/packages/ui/src/components/splash.tsx	look	6	todo	
 source	dynwork-desktop@main:dynwork/packages/ui/src/components/status-pill.css	look	6	todo	
 source	dynwork-desktop@main:dynwork/packages/ui/src/components/status-pill.tsx	look	6	todo	
-source	dynwork-desktop@main:dynwork/packages/ui/src/components/view-shell.css	look	6	todo	
+source	dynwork-desktop@main:dynwork/packages/ui/src/components/view-shell.css	look	6	absent	2026-12-03 owner ruling: not ported. View header and sub-navigation styling are kit tokens.
 source	dynwork-desktop@main:dynwork/packages/ui/src/components/view-shell.tsx	look	6	todo	
-source	dynwork-desktop@main:dynwork/packages/ui/src/contexts.ts	look	6	todo	
-source	dynwork-desktop@main:dynwork/packages/ui/src/flag-view.tsx	look	6	todo	
-source	dynwork-desktop@main:dynwork/packages/ui/src/flag.ts	look	6	todo	
+source	dynwork-desktop@main:dynwork/packages/ui/src/contexts.ts	look	6	absent	2026-12-03 owner ruling: not ported. An inventory of OpenCode CSS contexts for specificity; no native meaning.
+source	dynwork-desktop@main:dynwork/packages/ui/src/flag-view.tsx	look	6	absent	2026-12-03 owner ruling: not ported. The redesign flag toggle; the native port ships only the redesigned look.
+source	dynwork-desktop@main:dynwork/packages/ui/src/flag.ts	look	6	absent	2026-12-03 owner ruling: not ported. The dynwork-ui-v2 flag switches CSS; native has no old look to switch to.
 source	dynwork-desktop@main:dynwork/packages/ui/src/foot.ts	look	6	todo	
 source	dynwork-desktop@main:dynwork/packages/ui/src/hero.ts	look	6	done	extensions/ui/crates/ui-views/src/home/hero/phrase.rs extensions/ui/crates/ui-views/tests/hero_view.rs
 source	dynwork-desktop@main:dynwork/packages/ui/src/splash.ts	look	6	todo	
@@ -485,13 +485,13 @@ test	dynwork-desktop@main:dynwork/packages/branding/test/identity.test.ts	look	6
 test	dynwork-desktop@main:dynwork/packages/branding/test/logo.test.ts	look	6	todo	
 test	dynwork-desktop@main:dynwork/packages/branding/test/theme.test.ts	look	6	todo	
 test	dynwork-desktop@main:dynwork/packages/ui/test/busy-mark.test.ts	look	6	todo	
-test	dynwork-desktop@main:dynwork/packages/ui/test/cascade.test.ts	look	6	todo	
+test	dynwork-desktop@main:dynwork/packages/ui/test/cascade.test.ts	look	6	absent	2026-12-03 owner ruling: not ported. Tests CSS specificity against OpenCode contexts.
 test	dynwork-desktop@main:dynwork/packages/ui/test/channel.test.ts	look	6	todo	
 test	dynwork-desktop@main:dynwork/packages/ui/test/chat-parts.test.ts	look	6	todo	
 test	dynwork-desktop@main:dynwork/packages/ui/test/chat-size.test.ts	look	6	todo	
-test	dynwork-desktop@main:dynwork/packages/ui/test/contract.test.ts	look	6	todo	
+test	dynwork-desktop@main:dynwork/packages/ui/test/contract.test.ts	look	6	absent	2026-12-03 owner ruling: not ported. Tests OpenCode hook existence.
 test	dynwork-desktop@main:dynwork/packages/ui/test/conversation.test.ts	look	6	todo	
-test	dynwork-desktop@main:dynwork/packages/ui/test/flag.test.ts	look	6	todo	
+test	dynwork-desktop@main:dynwork/packages/ui/test/flag.test.ts	look	6	absent	2026-12-03 owner ruling: not ported. The redesign flag is not ported.
 test	dynwork-desktop@main:dynwork/packages/ui/test/fonts.test.ts	look	6	todo	
 test	dynwork-desktop@main:dynwork/packages/ui/test/foot.test.ts	look	6	todo	
 test	dynwork-desktop@main:dynwork/packages/ui/test/hero.test.ts	look	6	done	extensions/ui/crates/ui-views/tests/hero_view.rs
@@ -517,13 +517,13 @@ source	dynwork-desktop@main:dynwork/packages/gui/src/about/about.css	shell	6	don
 source	dynwork-desktop@main:dynwork/packages/gui/src/about/about.tsx	shell	6	done	extensions/ui/crates/ui-views/src/update/about.rs
 source	dynwork-desktop@main:dynwork/packages/gui/src/about/model.ts	shell	6	done	extensions/ui/hosts/desktop/src/live/update/flow.rs
 source	dynwork-desktop@main:dynwork/packages/gui/src/about/register.tsx	shell	6	done	extensions/ui/hosts/desktop/src/live/update/view.rs
-source	dynwork-desktop@main:dynwork/packages/gui/src/accounts/bridge.ts	shell	6	todo	
-source	dynwork-desktop@main:dynwork/packages/gui/src/accounts/index.ts	shell	6	todo	
-source	dynwork-desktop@main:dynwork/packages/gui/src/accounts/ipc.ts	shell	6	todo	
+source	dynwork-desktop@main:dynwork/packages/gui/src/accounts/bridge.ts	shell	6	absent	2026-12-03 owner ruling: not ported. The renderer-to-service subscription with retry and resubscribe exists because accounts lived in a separate service process; the Rune app reads the accounts change feed in process (core:crates/infra/device/src/accounts/handle.rs).
+source	dynwork-desktop@main:dynwork/packages/gui/src/accounts/index.ts	shell	6	absent	2026-12-03 owner ruling: not ported. Plugin definition and re-exports for the OpenCode GUI plugin host; no behaviour.
+source	dynwork-desktop@main:dynwork/packages/gui/src/accounts/ipc.ts	shell	6	absent	2026-12-03 owner ruling: not ported. Electron IPC implementation of the accounts contract; the native app calls the accounts API directly.
 source	dynwork-desktop@main:dynwork/packages/gui/src/accounts/main.ts	shell	6	todo	
 source	dynwork-desktop@main:dynwork/packages/gui/src/accounts/person.ts	shell	6	todo	
-source	dynwork-desktop@main:dynwork/packages/gui/src/accounts/renderer.ts	shell	6	todo	
-source	dynwork-desktop@main:dynwork/packages/gui/src/accounts/ui/accounts.css	shell	6	todo	
+source	dynwork-desktop@main:dynwork/packages/gui/src/accounts/renderer.ts	shell	6	absent	2026-12-03 owner ruling: not ported. Renderer-side IPC client handle; an Electron process seam.
+source	dynwork-desktop@main:dynwork/packages/gui/src/accounts/ui/accounts.css	shell	6	absent	2026-12-03 owner ruling: not ported. Stylesheet whose values became theme tokens; the accounts views draw with ui-theme.
 source	dynwork-desktop@main:dynwork/packages/gui/src/accounts/ui/add.tsx	shell	6	done	extensions/ui/crates/ui-views/src/accounts/add.rs extensions/ui/hosts/desktop/src/live/accounts/add.rs
 source	dynwork-desktop@main:dynwork/packages/gui/src/accounts/ui/controller.ts	shell	6	done	extensions/ui/crates/ui-views/src/accounts/bindings.rs extensions/ui/hosts/desktop/src/live/accounts/intents.rs core:crates/app/harness/src/client/instances/page.rs
 source	dynwork-desktop@main:dynwork/packages/gui/src/accounts/ui/lapse.tsx	shell	6	done	extensions/ui/crates/ui-views/src/accounts/notices.rs extensions/ui/hosts/desktop/src/live/accounts/events.rs
@@ -534,46 +534,46 @@ source	dynwork-desktop@main:dynwork/packages/gui/src/accounts/ui/pill.tsx	shell	
 source	dynwork-desktop@main:dynwork/packages/gui/src/accounts/ui/register.tsx	shell	6	done	extensions/ui/crates/ui-views/src/accounts/page.rs extensions/ui/crates/ui-views/src/settings/account.rs extensions/ui/crates/ui-views/src/frame/account_menu.rs
 source	dynwork-desktop@main:dynwork/packages/gui/src/accounts/ui/text.ts	shell	6	done	extensions/ui/crates/ui-views/src/accounts/words/mod.rs
 source	dynwork-desktop@main:dynwork/packages/gui/src/accounts/vault.ts	shell	6	done	core:crates/infra/device/src/secure/sealer.rs core:crates/infra/device/src/secure/sealed.rs core:crates/infra/device/src/accounts/store.rs
-source	dynwork-desktop@main:dynwork/packages/gui/src/brand.css	shell	6	todo	
+source	dynwork-desktop@main:dynwork/packages/gui/src/brand.css	shell	6	absent	2026-12-03 owner ruling: not ported. Brand colour variables, now theme tokens in ui-theme.
 source	dynwork-desktop@main:dynwork/packages/gui/src/linux-install/linux-install.ts	shell	6	todo	
 source	dynwork-desktop@main:dynwork/packages/gui/src/naming/naming.ts	shell	6	done	extensions/ui/crates/ui-views/src/update/words/es.rs extensions/ui/crates/ui-views/src/update/words/fr.rs extensions/ui/crates/ui-views/src/update/words/nl.rs
 source	dynwork-desktop@main:dynwork/packages/gui/src/rollout/rollout.ts	shell	6	done	extensions/ui/hosts/desktop/src/live/update/rollout.rs extensions/ui/hosts/desktop/src/live/update/install_id.rs
-source	dynwork-desktop@main:dynwork/packages/gui/src/service.ts	shell	6	todo	
+source	dynwork-desktop@main:dynwork/packages/gui/src/service.ts	shell	6	absent	2026-12-03 owner ruling: not ported. Layout of the separate OpenCode background service (ports, XDG dirs, plugin path); the Rune app runs no such service.
 source	dynwork-desktop@main:dynwork/packages/gui/src/signin/accounts.ts	shell	6	done	core:crates/app/harness/src/client/instances/address.rs core:crates/app/harness/src/client/instances/probe.rs core:crates/app/harness/src/client/sign_in/state.rs
-source	dynwork-desktop@main:dynwork/packages/gui/src/signin/connect.css	shell	6	todo	
+source	dynwork-desktop@main:dynwork/packages/gui/src/signin/connect.css	shell	6	absent	2026-12-03 owner ruling: not ported. Stylesheet of the connect form, now theme tokens.
 source	dynwork-desktop@main:dynwork/packages/gui/src/signin/connect.tsx	shell	6	done	extensions/ui/crates/ui-views/src/signin/choose.rs extensions/ui/crates/ui-views/src/signin/view.rs extensions/ui/crates/ui-views/tests/signin_choose.rs
 source	dynwork-desktop@main:dynwork/packages/gui/src/signin/copy.ts	shell	6	done	extensions/ui/crates/ui-views/src/signin/strings
-source	dynwork-desktop@main:dynwork/packages/gui/src/signin/flag.ts	shell	6	todo	
+source	dynwork-desktop@main:dynwork/packages/gui/src/signin/flag.ts	shell	6	absent	2026-12-03 owner ruling: not ported. Removes a localStorage key left by the old mock sign-in; there is no renderer storage to migrate.
 source	dynwork-desktop@main:dynwork/packages/gui/src/signin/flow.ts	shell	6	done	core:crates/app/harness/src/client/sign_in/mod.rs core:crates/app/harness/src/client/sign_in/flows.rs extensions/ui/crates/ui-views/src/signin/stages.rs
 source	dynwork-desktop@main:dynwork/packages/gui/src/signin/gate.tsx	shell	6	done	extensions/ui/hosts/desktop/src/live/gate.rs extensions/ui/crates/ui-views/src/signin/splash.rs extensions/ui/crates/ui-views/tests/signin_stages.rs
-source	dynwork-desktop@main:dynwork/packages/gui/src/signin/index.ts	shell	6	todo	
+source	dynwork-desktop@main:dynwork/packages/gui/src/signin/index.ts	shell	6	absent	2026-12-03 owner ruling: not ported. Re-exports only.
 source	dynwork-desktop@main:dynwork/packages/gui/src/signin/real.ts	shell	6	done	extensions/ui/hosts/desktop/src/live/sync_wait.rs extensions/ui/hosts/desktop/src/live/tests/sync_wait.rs
-source	dynwork-desktop@main:dynwork/packages/gui/src/signin/signin.css	shell	6	todo	
+source	dynwork-desktop@main:dynwork/packages/gui/src/signin/signin.css	shell	6	absent	2026-12-03 owner ruling: not ported. Stylesheet of the sign-in screen, now theme tokens.
 source	dynwork-desktop@main:dynwork/packages/gui/src/signin/visibility.ts	shell	6	todo	
-source	dynwork-desktop@main:dynwork/packages/gui/src/sync/bridge.ts	shell	6	todo	
-source	dynwork-desktop@main:dynwork/packages/gui/src/update-test/main-off.ts	shell	6	todo	
+source	dynwork-desktop@main:dynwork/packages/gui/src/sync/bridge.ts	shell	6	absent	2026-12-03 owner ruling: not ported. Renderer-to-service sync subscription with service retry; the sync engine runs in process.
+source	dynwork-desktop@main:dynwork/packages/gui/src/update-test/main-off.ts	shell	6	absent	2026-12-03 owner ruling: not ported. Empty stub swapped in for builds that are not update tests; a Vite build seam.
 source	dynwork-desktop@main:dynwork/packages/gui/src/update-test/main.ts	shell	6	done	extensions/ui/hosts/desktop/src/live/update/prompt.rs extensions/ui/hosts/desktop/src/live/tests/update_prompt.rs
-source	dynwork-desktop@main:dynwork/packages/gui/src/update-test/renderer-off.ts	shell	6	todo	
+source	dynwork-desktop@main:dynwork/packages/gui/src/update-test/renderer-off.ts	shell	6	absent	2026-12-03 owner ruling: not ported. Empty stub swapped in for builds that are not update tests; a Vite build seam.
 source	dynwork-desktop@main:dynwork/packages/gui/src/update-test/renderer.ts	shell	6	done	extensions/ui/hosts/desktop/src/live/update/flow.rs extensions/ui/hosts/desktop/src/live/tests/update_prompt.rs
-source	dynwork-desktop@main:dynwork/packages/gui/src/views/badges.css	shell	6	todo	
-source	dynwork-desktop@main:dynwork/packages/gui/src/views/brand.css	shell	6	todo	
+source	dynwork-desktop@main:dynwork/packages/gui/src/views/badges.css	shell	6	absent	2026-12-03 owner ruling: not ported. Badge styles, now theme tokens.
+source	dynwork-desktop@main:dynwork/packages/gui/src/views/brand.css	shell	6	absent	2026-12-03 owner ruling: not ported. Sidebar brand styles, now theme tokens.
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/brand.tsx	shell	6	todo	
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/channel.ts	shell	6	todo	
-source	dynwork-desktop@main:dynwork/packages/gui/src/views/clock.tsx	shell	6	todo	
+source	dynwork-desktop@main:dynwork/packages/gui/src/views/clock.tsx	shell	6	absent	2026-12-03 owner ruling: not ported. A custom SVG clock icon for the Scheduled row; the native glyph set provides it.
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/device.ts	shell	6	done	core:crates/app/harness/src/client/instances/naming.rs
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/entries.ts	shell	6	done	extensions/ui/crates/ui-views/src/frame/sidebar/foot.rs extensions/ui/crates/ui-views/src/frame/destination_keys.rs extensions/ui/crates/ui-views/tests/frame_destinations.rs
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/glass/glass.mm	shell	6	todo	
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/glass/glass.ts	shell	6	todo	
-source	dynwork-desktop@main:dynwork/packages/gui/src/views/nav.css	shell	6	todo	
+source	dynwork-desktop@main:dynwork/packages/gui/src/views/nav.css	shell	6	absent	2026-12-03 owner ruling: not ported. Navigation styles, now theme tokens.
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/nav.tsx	shell	6	done	extensions/ui/crates/ui-views/src/frame/sidebar/mod.rs extensions/ui/crates/ui-views/src/frame/sidebar/row.rs extensions/ui/crates/ui-views/tests/frame_sidebar.rs
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/preview.tsx	shell	6	todo	
-source	dynwork-desktop@main:dynwork/packages/gui/src/views/primary.css	shell	6	todo	
+source	dynwork-desktop@main:dynwork/packages/gui/src/views/primary.css	shell	6	absent	2026-12-03 owner ruling: not ported. Primary button styles, now theme tokens.
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/register.tsx	shell	6	done	extensions/ui/crates/ui-views/src/frame/mod.rs extensions/ui/hosts/desktop/src/live/view.rs
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/route.tsx	shell	6	done	extensions/ui/crates/ui-views/src/frame/destination_keys.rs extensions/ui/hosts/desktop/src/live/navigation.rs
-source	dynwork-desktop@main:dynwork/packages/gui/src/views/shell.tsx	shell	6	todo	
-source	dynwork-desktop@main:dynwork/packages/gui/src/views/titlebar.css	shell	6	todo	
-source	dynwork-desktop@main:dynwork/packages/gui/src/views/v2.ts	shell	6	todo	
-source	dynwork-desktop@main:dynwork/packages/gui/src/views/vibrancy.css	shell	6	todo	
+source	dynwork-desktop@main:dynwork/packages/gui/src/views/shell.tsx	shell	6	absent	2026-12-03 owner ruling: not ported. A re-export of the view shell from the ui package.
+source	dynwork-desktop@main:dynwork/packages/gui/src/views/titlebar.css	shell	6	absent	2026-12-03 owner ruling: not ported. Titlebar styles, now theme tokens and the native titlebar.
+source	dynwork-desktop@main:dynwork/packages/gui/src/views/v2.ts	shell	6	absent	2026-12-03 owner ruling: not ported. The redesign feature flag; the port draws the redesign only.
+source	dynwork-desktop@main:dynwork/packages/gui/src/views/vibrancy.css	shell	6	absent	2026-12-03 owner ruling: not ported. Transparent chrome over Electron vibrancy; the native window effect replaces it.
 source	dynwork-desktop@main:dynwork/packages/server-plugin/src/accounts/accounts.ts	shell	6	done	core:crates/infra/device/src/accounts/handle.rs core:crates/infra/device/src/accounts/renewal.rs core:crates/infra/device/src/accounts/browser_sign_in.rs core:crates/infra/device/src/accounts/manage.rs
 source	dynwork-desktop@main:dynwork/packages/server-plugin/src/accounts/client.ts	shell	6	done	core:crates/infra/device/src/client/signin.rs core:crates/infra/device/src/accounts/browser.rs
 source	dynwork-desktop@main:dynwork/packages/server-plugin/src/accounts/loopback.ts	shell	6	done	core:crates/infra/device/src/client/loopback/mod.rs core:crates/infra/device/src/client/loopback/request.rs core:crates/infra/device/src/client/loopback/page.rs
@@ -587,10 +587,10 @@ source	dynwork-desktop@main:dynwork/packages/server-plugin/src/gateway.ts	shell	
 source	dynwork-desktop@main:dynwork/packages/server-plugin/src/guard.ts	shell	6	todo	
 source	dynwork-desktop@main:dynwork/packages/server-plugin/src/index.ts	shell	6	todo	
 source	dynwork-desktop@main:dynwork/packages/server-plugin/src/instructions.ts	shell	6	done	core:crates/app/harness/src/projection/rules.rs
-source	dynwork-desktop@main:dynwork/packages/server-plugin/src/lease.ts	shell	6	todo	
+source	dynwork-desktop@main:dynwork/packages/server-plugin/src/lease.ts	shell	6	absent	2026-12-03 owner ruling: not ported. The client lease kept a separate background service from running app-only work after the window closed; the native app runs that work in its own process.
 source	dynwork-desktop@main:dynwork/packages/server-plugin/src/mapping.ts	shell	6	done	core:crates/app/harness/src/projection/plan.rs
 source	dynwork-desktop@main:dynwork/packages/server-plugin/src/secure.ts	shell	6	done	core:crates/app/harness/src/client/instances/address.rs core:crates/infra/device/src/protocol/origin.rs
-source	dynwork-desktop@main:dynwork/packages/server-plugin/src/shell.ts	shell	6	todo	
+source	dynwork-desktop@main:dynwork/packages/server-plugin/src/shell.ts	shell	6	absent	2026-12-03 owner ruling: not ported. Restores the user XDG variables the OpenCode service overrode for its shells; there is no such service environment in the port.
 source	dynwork-desktop@main:dynwork/packages/server-plugin/src/skills.ts	shell	6	done	core:crates/app/harness/src/projection/skill_md.rs core:crates/app/harness/src/projection/managed.rs core:crates/app/harness/src/projection/ledger.rs
 source	dynwork-desktop@main:dynwork/packages/server-plugin/src/sync/bundles.ts	shell	6	done	core:crates/app/harness/src/sync/bundles.rs
 source	dynwork-desktop@main:dynwork/packages/server-plugin/src/sync/engine.ts	shell	6	done	core:crates/app/harness/src/sync/engine.rs core:crates/app/harness/src/sync/cadence.rs core:crates/app/harness/src/sync/planner.rs core:crates/app/harness/src/sync/account_loop.rs
@@ -606,31 +606,31 @@ source	dynwork-desktop@main:dynwork/packages/sp-client/src/client-id.ts	shell	6	
 source	dynwork-desktop@main:dynwork/packages/sp-client/src/client.ts	shell	6	done	core:crates/infra/device/src/client/signin.rs core:crates/infra/device/src/client/manifest.rs core:crates/infra/device/src/client/reads.rs core:crates/infra/device/src/client/loopback/mod.rs
 source	dynwork-desktop@main:dynwork/packages/sp-client/src/consumer.ts	shell	6	done	core:crates/infra/device/src/client/consumer.rs core:crates/infra/device/src/protocol/receipts.rs core:crates/app/harness/src/sync/runtime/device.rs
 source	dynwork-desktop@main:dynwork/packages/sp-client/src/errors.ts	shell	6	done	core:crates/infra/device/src/client/error.rs core:crates/tests/unit/infra/device/src/client/error_tests.rs
-source	dynwork-desktop@main:dynwork/packages/sp-client/src/index.ts	shell	6	todo	
+source	dynwork-desktop@main:dynwork/packages/sp-client/src/index.ts	shell	6	absent	2026-12-03 owner ruling: not ported. A TypeScript barrel re-exporting modules; no behaviour, the Rust crate root plays this role.
 source	dynwork-desktop@main:dynwork/packages/sp-client/src/jcs.ts	shell	6	done	core:crates/infra/device/src/protocol/jcs.rs
 source	dynwork-desktop@main:dynwork/packages/sp-client/src/person.ts	shell	6	todo	
 source	dynwork-desktop@main:dynwork/packages/sp-client/src/plugins.ts	shell	6	done	core:crates/infra/device/src/client/reads.rs core:crates/tests/unit/infra/device/src/client/reads_tests.rs
 source	dynwork-desktop@main:dynwork/packages/sp-client/src/schema.ts	shell	6	done	core:crates/infra/device/src/protocol/wire.rs core:crates/infra/device/src/protocol/manifest.rs core:crates/infra/device/src/protocol/lenient.rs
-source	dynwork-desktop@main:dynwork/packages/sp-client/src/server.ts	shell	6	todo	
+source	dynwork-desktop@main:dynwork/packages/sp-client/src/server.ts	shell	6	absent	2026-12-03 owner ruling: not ported. A TypeScript entry that re-exports the client without the phone module for plugin packaging; a native build has no such seam.
 strings	dynwork-desktop@main:dynwork/packages/gui/src/about/i18n/en.ts	shell	6	done	extensions/ui/crates/ui-views/src/update/words
 strings	dynwork-desktop@main:dynwork/packages/gui/src/accounts/i18n/en.ts	shell	6	done	extensions/ui/crates/ui-views/src/accounts/words/en.rs
 strings	dynwork-desktop@main:dynwork/packages/gui/src/views/en.ts	shell	6	todo	
 test	dynwork-desktop@main:dynwork/packages/gui/test/about/model.test.ts	shell	6	done	extensions/ui/crates/ui-views/tests/update_flow.rs
 test	dynwork-desktop@main:dynwork/packages/gui/test/accounts/bridge.test.ts	shell	6	todo	
-test	dynwork-desktop@main:dynwork/packages/gui/test/accounts/client.test.ts	shell	6	todo	
+test	dynwork-desktop@main:dynwork/packages/gui/test/accounts/client.test.ts	shell	6	absent	2026-12-03 owner ruling: not ported. Pins the HTTP RPC from the Electron window to the plugin sidecar; the native app calls the harness in-process, so no such wire exists.
 test	dynwork-desktop@main:dynwork/packages/gui/test/accounts/ipc.test.ts	shell	6	todo	
 test	dynwork-desktop@main:dynwork/packages/gui/test/accounts/person.test.ts	shell	6	todo	
-test	dynwork-desktop@main:dynwork/packages/gui/test/accounts/registration.test.ts	shell	6	todo	
+test	dynwork-desktop@main:dynwork/packages/gui/test/accounts/registration.test.ts	shell	6	absent	2026-12-03 owner ruling: not ported. Tests OpenCode built-in registration and window-entry composition in Electron/Solid; the native shell has no plugin registry.
 test	dynwork-desktop@main:dynwork/packages/gui/test/linux-install/linux-install.test.ts	shell	6	todo	
-test	dynwork-desktop@main:dynwork/packages/gui/test/naming/naming.test.ts	shell	6	todo	
+test	dynwork-desktop@main:dynwork/packages/gui/test/naming/naming.test.ts	shell	6	absent	2026-12-03 owner ruling: not ported. Rewrites OpenCode to DynWork in upstream catalogs; the native app has its own strings and no upstream catalog to rename.
 test	dynwork-desktop@main:dynwork/packages/gui/test/rollout/rollout.test.ts	shell	6	done	extensions/ui/hosts/desktop/src/live/tests/update_prompt.rs
-test	dynwork-desktop@main:dynwork/packages/gui/test/service/service-layout.test.ts	shell	6	todo	
-test	dynwork-desktop@main:dynwork/packages/gui/test/signin/flag.test.ts	shell	6	todo	
+test	dynwork-desktop@main:dynwork/packages/gui/test/service/service-layout.test.ts	shell	6	absent	2026-12-03 owner ruling: not ported. Specifies the sidecar service ports, paths and channel layout of the Electron+OpenCode service; native data roots are covered separately by data_root_tests.
+test	dynwork-desktop@main:dynwork/packages/gui/test/signin/flag.test.ts	shell	6	absent	2026-12-03 owner ruling: not ported. Migrates away a mock sign-in localStorage key; web storage only.
 test	dynwork-desktop@main:dynwork/packages/gui/test/signin/flow.test.ts	shell	6	todo	
 test	dynwork-desktop@main:dynwork/packages/gui/test/signin/look.test.ts	shell	6	done	extensions/ui/crates/ui-views/tests/signin_splash.rs extensions/ui/crates/ui-views/tests/signin_states.rs
 test	dynwork-desktop@main:dynwork/packages/gui/test/signin/real.test.ts	shell	6	todo	
 test	dynwork-desktop@main:dynwork/packages/gui/test/signin/visibility.test.ts	shell	6	todo	
-test	dynwork-desktop@main:dynwork/packages/gui/test/sync/bridge.test.ts	shell	6	todo	
+test	dynwork-desktop@main:dynwork/packages/gui/test/sync/bridge.test.ts	shell	6	absent	2026-12-03 owner ruling: not ported. Tests the window-to-plugin sync bridge over the sidecar lease and event stream; the native harness runs the sync engine in-process.
 test	dynwork-desktop@main:dynwork/packages/gui/test/ui/controller.test.ts	shell	6	done	extensions/ui/crates/ui-views/tests/accounts_views.rs extensions/ui/hosts/desktop/src/live/tests/accounts_instances.rs extensions/ui/hosts/desktop/src/live/tests/key_trust.rs
 test	dynwork-desktop@main:dynwork/packages/gui/test/ui/i18n.test.ts	shell	6	done	extensions/ui/crates/ui-views/tests/accounts_views.rs extensions/ui/crates/ui-views/src/accounts/words/mod.rs
 test	dynwork-desktop@main:dynwork/packages/gui/test/ui/languages.test.ts	shell	6	todo	
@@ -646,20 +646,20 @@ test	dynwork-desktop@main:dynwork/packages/gui/test/views/route.test.ts	shell	6	
 test	dynwork-desktop@main:dynwork/packages/gui/test/views/shell.test.ts	shell	6	done	extensions/ui/crates/ui-views/src/frame/mod.rs extensions/ui/crates/ui-views/tests/frame_sidebar.rs extensions/ui/crates/ui-views/tests/frame_titlebar.rs
 test	dynwork-desktop@main:dynwork/packages/gui/test/views/strings.test.ts	shell	6	todo	
 test	dynwork-desktop@main:dynwork/packages/server-plugin/test/accounts/accounts.test.ts	shell	6	done	core:crates/tests/unit/infra/device/src/accounts/sign_in_tests.rs core:crates/tests/unit/infra/device/src/accounts/store_tests.rs core:crates/tests/unit/infra/device/src/accounts/key_trust_tests.rs core:crates/tests/unit/infra/device/src/client/loopback_tests.rs
-test	dynwork-desktop@main:dynwork/packages/server-plugin/test/accounts/background.test.ts	shell	6	todo	
+test	dynwork-desktop@main:dynwork/packages/server-plugin/test/accounts/background.test.ts	shell	6	absent	2026-12-03 owner ruling: not ported. Lease-driven secret retention in a sidecar that outlives the window; the native app holds secrets in-process with no lease.
 test	dynwork-desktop@main:dynwork/packages/server-plugin/test/accounts/lapse.test.ts	shell	6	done	core:crates/tests/unit/infra/device/src/accounts/lifecycle_tests.rs core:crates/tests/unit/app/harness/src/client/instances/ledger_tests.rs core:crates/tests/unit/app/harness/src/client/instances/notice_tests.rs extensions/ui/hosts/desktop/src/live/tests/accounts_notices.rs
 test	dynwork-desktop@main:dynwork/packages/server-plugin/test/accounts/loopback.test.ts	shell	6	todo	
 test	dynwork-desktop@main:dynwork/packages/server-plugin/test/accounts/service.test.ts	shell	6	todo	
 test	dynwork-desktop@main:dynwork/packages/server-plugin/test/accounts/sessions.test.ts	shell	6	done	core:crates/tests/unit/infra/device/src/accounts/schedule_tests.rs core:crates/tests/unit/infra/device/src/client/credentials_tests.rs core:crates/tests/unit/infra/device/src/accounts/lifecycle_tests.rs
 test	dynwork-desktop@main:dynwork/packages/server-plugin/test/accounts/store.test.ts	shell	6	done	core:crates/tests/unit/infra/device/src/accounts/store_tests.rs core:crates/tests/unit/infra/device/src/accounts/sign_in_tests.rs core:crates/tests/unit/infra/device/src/accounts/key_trust_tests.rs core:crates/tests/unit/infra/device/src/secure/sealer_tests.rs
-test	dynwork-desktop@main:dynwork/packages/server-plugin/test/automations-off.test.ts	shell	6	todo	
+test	dynwork-desktop@main:dynwork/packages/server-plugin/test/automations-off.test.ts	shell	6	absent	2026-12-03 owner ruling: not ported. Checks upstream OpenCode Automations are disabled in the sidecar config; there is no OpenCode service.
 test	dynwork-desktop@main:dynwork/packages/server-plugin/test/background-live.test.ts	shell	6	todo	
 test	dynwork-desktop@main:dynwork/packages/server-plugin/test/bundles.test.ts	shell	6	done	core:crates/tests/unit/app/harness/src/projection/bundle_tests.rs core:crates/tests/unit/app/harness/src/projection/apply_tests.rs
 test	dynwork-desktop@main:dynwork/packages/server-plugin/test/config.test.ts	shell	6	done	core:crates/tests/unit/app/harness/src/projection/defaults_tests.rs
-test	dynwork-desktop@main:dynwork/packages/server-plugin/test/contract.test.ts	shell	6	todo	
+test	dynwork-desktop@main:dynwork/packages/server-plugin/test/contract.test.ts	shell	6	absent	2026-12-03 owner ruling: not ported. Pins the OpenCode plugin hooks and transforms DynWork registers; the native harness has no OpenCode plugin API.
 test	dynwork-desktop@main:dynwork/packages/server-plugin/test/events-governance-live.test.ts	shell	6	todo	
 test	dynwork-desktop@main:dynwork/packages/server-plugin/test/events-live.test.ts	shell	6	todo	
-test	dynwork-desktop@main:dynwork/packages/server-plugin/test/gateway/client.test.ts	shell	6	todo	
+test	dynwork-desktop@main:dynwork/packages/server-plugin/test/gateway/client.test.ts	shell	6	absent	2026-12-03 owner ruling: not ported. Tests main pushing JWTs to the sidecar plugin over HTTP and reading its event stream; in-process natively.
 test	dynwork-desktop@main:dynwork/packages/server-plugin/test/gateway/gateway.test.ts	shell	6	todo	
 test	dynwork-desktop@main:dynwork/packages/server-plugin/test/gateway/live.test.ts	shell	6	todo	
 test	dynwork-desktop@main:dynwork/packages/server-plugin/test/gateway/rules.test.ts	shell	6	done	core:crates/tests/unit/app/harness/src/projection/rules_tests.rs core:crates/tests/unit/app/harness/src/projection/apply_tests.rs
@@ -669,9 +669,9 @@ test	dynwork-desktop@main:dynwork/packages/server-plugin/test/instructions.test.
 test	dynwork-desktop@main:dynwork/packages/server-plugin/test/live.test.ts	shell	6	todo	
 test	dynwork-desktop@main:dynwork/packages/server-plugin/test/mapping.test.ts	shell	6	done	core:crates/tests/unit/app/harness/src/projection/plan_tests.rs core:crates/tests/unit/app/harness/src/projection/mcp_tests.rs core:crates/tests/unit/infra/device/src/protocol/host_tests.rs
 test	dynwork-desktop@main:dynwork/packages/server-plugin/test/runtime-live.test.ts	shell	6	done	core:crates/tests/unit/app/harness/src/projection/runtime_tests.rs
-test	dynwork-desktop@main:dynwork/packages/server-plugin/test/schema.test.ts	shell	6	todo	
-test	dynwork-desktop@main:dynwork/packages/server-plugin/test/service-lease.test.ts	shell	6	todo	
-test	dynwork-desktop@main:dynwork/packages/server-plugin/test/service-script.test.ts	shell	6	todo	
+test	dynwork-desktop@main:dynwork/packages/server-plugin/test/schema.test.ts	shell	6	absent	2026-12-03 owner ruling: not ported. Checks committed JSON Schema files for the TS RPC contracts; Rust types are the contract natively.
+test	dynwork-desktop@main:dynwork/packages/server-plugin/test/service-lease.test.ts	shell	6	absent	2026-12-03 owner ruling: not ported. The client lease of the sidecar service; the native app has no separate service process.
+test	dynwork-desktop@main:dynwork/packages/server-plugin/test/service-script.test.ts	shell	6	absent	2026-12-03 owner ruling: not ported. Starts the OpenCode service without Electron from a script; dev tooling with no native counterpart.
 test	dynwork-desktop@main:dynwork/packages/server-plugin/test/shell.test.ts	shell	6	todo	
 test	dynwork-desktop@main:dynwork/packages/server-plugin/test/skills.test.ts	shell	6	done	core:crates/tests/unit/app/harness/src/projection/skill_md_tests.rs core:crates/tests/unit/app/harness/src/projection/plan_tests.rs core:crates/tests/unit/app/harness/src/projection/apply_tests.rs
 test	dynwork-desktop@main:dynwork/packages/server-plugin/test/sync/bundles.test.ts	shell	6	todo	
@@ -695,7 +695,7 @@ test	dynwork-desktop@main:dynwork/packages/sp-client/test/signature.test.ts	shel
 contract	dynwork-desktop@main:dynwork/packages/gui/src/remote/contract.ts	remote	7	done	extensions/ui/hosts/desktop/src/live/remote/run.rs
 contract	dynwork-desktop@main:dynwork/packages/server-plugin/src/remote/contract.ts	remote	7	done	core:crates/app/harness/src/members/remote/view.rs core:crates/app/harness/src/members/remote/handle.rs core:crates/app/harness/src/members/remote/ledger.rs
 source	dynwork-desktop@main:dynwork/packages/gui/src/remote/bridge.ts	remote	7	done	extensions/ui/hosts/desktop/src/live/remote/run.rs
-source	dynwork-desktop@main:dynwork/packages/gui/src/remote/legacy.ts	remote	7	todo	
+source	dynwork-desktop@main:dynwork/packages/gui/src/remote/legacy.ts	remote	7	absent	2026-12-03 owner ruling: not ported. Reads the pre-service Electron main store for adoption; its own RUNE note says a Rune install has no such store.
 source	dynwork-desktop@main:dynwork/packages/gui/src/remote/main.ts	remote	7	done	extensions/ui/hosts/desktop/src/live/remote/run.rs
 source	dynwork-desktop@main:dynwork/packages/gui/src/remote/ui/model.ts	remote	7	todo	
 source	dynwork-desktop@main:dynwork/packages/gui/src/remote/ui/page.tsx	remote	7	done	extensions/ui/crates/ui-views/src/remote/page.rs
@@ -704,7 +704,7 @@ source	dynwork-desktop@main:dynwork/packages/mobile-model/src/index.ts	remote	7	
 source	dynwork-desktop@main:dynwork/packages/mobile-model/src/project.ts	remote	7	done	core:crates/app/mobile/src/model/project.rs core:crates/app/mobile/src/model/turns.rs
 source	dynwork-desktop@main:dynwork/packages/mobile-model/src/reduce.ts	remote	7	done	core:crates/app/mobile/src/model/reduce.rs
 source	dynwork-desktop@main:dynwork/packages/mobile-model/src/rules.ts	remote	7	done	core:crates/app/mobile/src/model/rules.rs core:crates/app/mobile/src/model/blocks.rs core:crates/app/mobile/src/model/cards.rs
-source	dynwork-desktop@main:dynwork/packages/mobile-model/src/shapes.ts	remote	7	todo	
+source	dynwork-desktop@main:dynwork/packages/mobile-model/src/shapes.ts	remote	7	absent	2026-12-03 owner ruling: not ported. Structure differ for the OpenCode session recorder script; the port reads core transcripts and keeps fixed fixtures, no recorder.
 source	dynwork-desktop@main:dynwork/packages/mobile-model/src/state.ts	remote	7	done	core:crates/app/mobile/src/model/state.rs
 source	dynwork-desktop@main:dynwork/packages/mobile-model/src/view.ts	remote	7	done	core:crates/app/mobile/src/model/view.rs core:crates/app/mobile/src/model/view_cards.rs
 source	dynwork-desktop@main:dynwork/packages/remote/src/bytes.ts	remote	7	done	core:crates/shared/remote/src/bytes.rs
@@ -721,7 +721,7 @@ source	dynwork-desktop@main:dynwork/packages/remote/src/presence.ts	remote	7	don
 source	dynwork-desktop@main:dynwork/packages/remote/src/session.ts	remote	7	done	core:crates/shared/remote/src/session/mod.rs core:crates/shared/remote/src/session/handshake.rs core:crates/shared/remote/src/session/accept.rs
 source	dynwork-desktop@main:dynwork/packages/remote/src/socket.ts	remote	7	done	core:crates/shared/remote/src/socket.rs core:crates/shared/remote/src/channel.rs
 source	dynwork-desktop@main:dynwork/packages/server-plugin/src/remote/allowlist.ts	remote	7	done	core:crates/app/harness/src/members/remote/access.rs
-source	dynwork-desktop@main:dynwork/packages/server-plugin/src/remote/client.ts	remote	7	todo	
+source	dynwork-desktop@main:dynwork/packages/server-plugin/src/remote/client.ts	remote	7	absent	2026-12-03 owner ruling: not ported. Electron main typed RPC caller over loopback; its RUNE note says a Rune client calls the member directly.
 source	dynwork-desktop@main:dynwork/packages/server-plugin/src/remote/proxy.ts	remote	7	done	core:crates/app/harness/src/members/remote/serve.rs core:crates/app/harness/src/members/remote/access.rs core:crates/app/harness/src/members/remote/turns.rs
 source	dynwork-desktop@main:dynwork/packages/server-plugin/src/remote/relay.ts	remote	7	done	core:crates/app/harness/src/members/remote/http_relay.rs
 source	dynwork-desktop@main:dynwork/packages/server-plugin/src/remote/service.ts	remote	7	done	core:crates/app/harness/src/members/remote/service.rs core:crates/app/harness/src/members/remote/identity.rs
@@ -729,15 +729,15 @@ source	dynwork-desktop@main:dynwork/packages/server-plugin/src/remote/store.ts	r
 source	dynwork-desktop@main:dynwork/packages/server-plugin/src/remote/tunnel.ts	remote	7	done	core:crates/app/harness/src/members/remote/tunnel.rs core:crates/app/harness/src/members/remote/service.rs core:crates/app/harness/src/members/remote/relay.rs core:crates/app/harness/src/members/remote/peers.rs
 source	dynwork-desktop@main:dynwork/packages/sp-client/src/mobile.ts	remote	7	done	core:crates/app/mobile/src/sign_in/mod.rs core:crates/entry/relay/src/mobile/params.rs core:crates/entry/relay/src/mobile/token.rs
 strings	dynwork-desktop@main:dynwork/packages/gui/src/remote/i18n/en.ts	remote	7	done	extensions/ui/crates/ui-views/src/remote/words extensions/ui/crates/ui-phone/src/view/remote/words
-test	dynwork-desktop@main:dynwork/packages/gui/test/remote/bridge.test.ts	remote	7	todo	
-test	dynwork-desktop@main:dynwork/packages/gui/test/remote/isolation.test.ts	remote	7	todo	
+test	dynwork-desktop@main:dynwork/packages/gui/test/remote/bridge.test.ts	remote	7	absent	2026-12-03 owner ruling: not ported. Tests the Electron window/main/service lease and legacy-store adoption, which the native harness does not have.
+test	dynwork-desktop@main:dynwork/packages/gui/test/remote/isolation.test.ts	remote	7	absent	2026-12-03 owner ruling: not ported. Tests the macOS install-channel script and the DynWork service port override, build tooling with no native counterpart.
 test	dynwork-desktop@main:dynwork/packages/gui/test/remote/model-selection.test.ts	remote	7	todo	
 test	dynwork-desktop@main:dynwork/packages/gui/test/remote/model.test.ts	remote	7	todo	
-test	dynwork-desktop@main:dynwork/packages/mobile-model/test/fixtures.test.ts	remote	7	todo	
+test	dynwork-desktop@main:dynwork/packages/mobile-model/test/fixtures.test.ts	remote	7	absent	2026-12-03 owner ruling: not ported. Checks the Hermes bundle and the OpenCode recorder output; the port ships converted fixtures read by remote_model tests.
 test	dynwork-desktop@main:dynwork/packages/mobile-model/test/reduce.test.ts	remote	7	todo	
 test	dynwork-desktop@main:dynwork/packages/mobile-model/test/rules.test.ts	remote	7	todo	
 test	dynwork-desktop@main:dynwork/packages/mobile-model/test/scenarios.test.ts	remote	7	todo	
-test	dynwork-desktop@main:dynwork/packages/mobile-model/test/shapes.test.ts	remote	7	todo	
+test	dynwork-desktop@main:dynwork/packages/mobile-model/test/shapes.test.ts	remote	7	absent	2026-12-03 owner ruling: not ported. Tests the recorder shape differ, which was not ported (see shapes.ts).
 test	dynwork-desktop@main:dynwork/packages/mobile-model/test/usage.test.ts	remote	7	todo	
 test	dynwork-desktop@main:dynwork/packages/remote/test/control.test.ts	remote	7	done	core:crates/tests/unit/shared/remote/src/codec_tests.rs core:crates/tests/unit/shared/remote/src/channel_tests.rs
 test	dynwork-desktop@main:dynwork/packages/remote/test/frame.test.ts	remote	7	done	core:crates/tests/unit/shared/remote/src/codec_tests.rs

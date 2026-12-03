@@ -1,6 +1,6 @@
 # DynWork parity: rows proposed as not ported
 
-The parity ledger (`docs/ui/dynwork-parity.tsv`) holds one row per DynWork test, source file, contract and string table. An audit on 2026-12-03 read every open row against the port. The 119 rows below have no behaviour a native app needs, in the audit's reading: CSS whose values became theme tokens, Electron and OpenCode seams, web build scripts, type shims, test fakes and demo fixtures. Each stays `todo` in the ledger until the owner rules; a row the owner accepts becomes `absent` with the dated reason, a row the owner rejects goes back to the build list.
+The parity ledger (`docs/ui/dynwork-parity.tsv`) holds one row per DynWork test, source file, contract and string table. An audit on 2026-12-03 read every open row against the port. The 119 rows below have no behaviour a native app needs, in the audit's reading: CSS whose values became theme tokens, Electron and OpenCode seams, web build scripts, type shims, test fakes and demo fixtures. **Ruled on 2026-12-03: the owner accepted all 119.** Each is `absent` in the ledger with this reason, dated.
 
 Sources are relative to their repository (`dynwork-desktop@main` or `systemprompt-dynapps@next`).
 
