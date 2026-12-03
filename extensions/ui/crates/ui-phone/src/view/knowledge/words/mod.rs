@@ -16,7 +16,6 @@ systemprompt_ui_components::catalogue_keys! {
         Empty,
         Failed,
         Retry,
-        NotOffered,
         Up,
         SpaceKind,
         DocumentKind,
@@ -37,7 +36,18 @@ systemprompt_ui_components::catalogue_keys! {
         OpenFailed,
         BodyEmpty,
         Language,
-        ReadOnly,
+        NewPage,
+        PageTitle,
+        NeedTitle,
+        Create,
+        EditPage,
+        Body,
+        Save,
+        Bin,
+        BinAsk,
+        BinBody,
+        Cancel,
+        Actions,
     }
 }
 

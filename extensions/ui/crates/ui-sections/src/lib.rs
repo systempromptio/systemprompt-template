@@ -15,6 +15,7 @@ pub mod brain;
 pub mod conversation;
 pub mod drive;
 pub mod governance;
+pub mod knowledge;
 pub mod notifications;
 pub mod row;
 pub mod scheduled;

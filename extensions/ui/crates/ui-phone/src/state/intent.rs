@@ -5,7 +5,7 @@ use systemprompt_identifiers::{CallId, ContextId};
 use systemprompt_ui_sections::approvals::Verdict;
 use systemprompt_ui_sections::conversation::SessionChange;
 
-use super::{governance, knowledge};
+use super::governance;
 use crate::route::Screen;
 
 /// What a press asks the client to do.
@@ -60,7 +60,7 @@ pub enum Intent {
         change: SessionChange,
     },
     Drive(Box<crate::live::drive::DriveCall>),
-    Knowledge(knowledge::PhoneKnowledgeIntent),
+    Knowledge(systemprompt_ui_sections::knowledge::KnowledgeRequest),
     Governance(governance::GovernanceCall),
     // Why: a request of the Brain section, carried out as the client's own.
     Brain(systemprompt_ui_sections::brain::BrainRequest),
