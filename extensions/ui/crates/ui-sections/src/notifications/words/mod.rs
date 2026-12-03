@@ -1,5 +1,5 @@
-//! Every sentence the Notifications section itself says, one table per language:
-//! the failures it names and what a host cannot serve yet.
+//! Every sentence the Notifications section itself says, one table per
+//! language: the failures it names and what a host cannot serve yet.
 
 use systemprompt_ui_components::locale::{Catalogue, Locale};
 
