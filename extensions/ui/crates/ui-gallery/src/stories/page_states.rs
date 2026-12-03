@@ -40,7 +40,7 @@ fn empty(t: &Tokens, size: SizeClass) -> El {
         "No runs yet",
         "Schedule a run and it shows here.",
     )
-    .glyph(&glyphs::HOME)
+    .glyph(&glyphs::INBOX)
     .action(secondary(t, "schedule", "Schedule a run"))
     .build(t, size);
     page(t, size, state)

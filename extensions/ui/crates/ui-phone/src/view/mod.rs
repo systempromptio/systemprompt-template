@@ -6,13 +6,14 @@ mod account;
 mod approvals;
 mod chat;
 mod chrome;
+mod drive;
 mod governance;
 mod home;
 mod knowledge;
-mod library;
 mod nav;
 mod notices;
 pub mod overlay;
+mod preferences;
 pub mod remote;
 mod runs;
 mod scheduled;
@@ -35,9 +36,8 @@ pub use chrome::{
     BACK_KEY, CONNECTION_DOT_KEY, CONVERSATION_MENU_KEY, HEADER_RULE_KEY, MARK_ALL_READ_KEY,
     PAGE_TITLE_KEY, TOGGLE_KEY,
 };
-pub use library::SHEET_KEY;
-pub(crate) use library::not_offered as library_not_offered;
 pub use overlay::Overlay;
+pub use preferences::SHEET_KEY;
 pub(crate) use scheduled::words as scheduled_words;
 pub use shell::DRAWER_KEY;
 pub use stack::{KEYBOARD_LIFT_KEY, layer_key};

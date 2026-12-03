@@ -2,7 +2,6 @@
 // inner Back, a pushed page shows Back and a root the drawer toggle, and a
 // long title is cut to the bar.
 
-use systemprompt_ui_phone::model::ListPhase;
 use systemprompt_ui_phone::state::remote::RemoteScreen;
 use systemprompt_ui_phone::view::{BACK_KEY, CONNECTION_DOT_KEY, PAGE_TITLE_KEY, TOGGLE_KEY};
 use systemprompt_ui_phone::{PhoneState, Screen};
@@ -10,7 +9,7 @@ use systemprompt_ui_phone::{PhoneState, Screen};
 use systemprompt_ui_sections::conversation::ConversationIntent;
 
 use crate::scenes;
-use crate::support::{COMPACT, find, has, run, settle, signed_in, tap};
+use crate::support::{COMPACT, find, has, run, settle, tap};
 use systemprompt_ui_phone::components::theme::rune::Runtime;
 
 fn shown(rt: &Runtime<PhoneState>, words: &str) -> usize {
@@ -55,12 +54,12 @@ fn pairing_is_titled_once_and_the_bars_back_returns_to_the_desktops() {
 
 #[test]
 fn a_long_title_is_cut_to_the_bar() {
-    let (mut state, _) = signed_in(COMPACT);
-    state.routes.reset(Screen::Documents);
-    state.routes.push(Screen::Document("d1".to_owned()));
-    state.document.phase = ListPhase::Content;
-    state.document.name =
-        "Quarterly platform reliability review and the follow-up actions for every team".to_owned();
+    let state = scenes::drive::opened(
+        scenes::drive::NOTES,
+        "Quarterly platform reliability review and the follow-up actions for every team",
+        systemprompt_ui_sections::drive::model::DocKind::Markdown,
+        systemprompt_ui_sections::drive::Body::Loading,
+    );
     let rt = run(state, COMPACT, false);
     let title = find(&rt, PAGE_TITLE_KEY).rect;
     let back = find(&rt, BACK_KEY).rect;

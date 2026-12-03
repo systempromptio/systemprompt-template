@@ -3,6 +3,7 @@
 
 #![allow(dead_code, reason = "each test module uses its own part")]
 
+pub(crate) mod drive;
 pub(crate) mod governance;
 pub(crate) mod scheduled;
 
@@ -10,7 +11,7 @@ use systemprompt_identifiers::CallId;
 use systemprompt_ui_phone::components::locale::Elapsed;
 use systemprompt_ui_phone::components::theme::rune::TextEdit;
 use systemprompt_ui_phone::model::{
-    CommentLine, DocRow, EventLine, ListPhase, SignInStage, Suggestion, Tone,
+    EventLine, ListPhase, SignInStage, Suggestion, Tone,
 };
 use systemprompt_ui_phone::state::remote::{PhoneRemoteLoad, RemoteScreen};
 use systemprompt_ui_phone::{Destination, PhoneState, PushPermission, Screen};
@@ -354,44 +355,6 @@ pub(crate) fn notice_detail() -> PhoneState {
     state
 }
 
-pub(crate) fn documents() -> PhoneState {
-    let mut state = home();
-    state.routes.reset(Screen::Documents);
-    state.documents.phase = ListPhase::Content;
-    state.documents.rows = vec![
-        DocRow {
-            id: "f1".to_owned(),
-            name: "Plans".to_owned(),
-            folder: true,
-            updated_at: None,
-        },
-        DocRow {
-            id: "d1".to_owned(),
-            name: "Roadmap".to_owned(),
-            folder: false,
-            updated_at: Some(minutes_ago(60)),
-        },
-    ];
-    state
-}
-
-pub(crate) fn document() -> PhoneState {
-    let mut state = documents();
-    state.routes.push(Screen::Document("d1".to_owned()));
-    "d1".clone_into(&mut state.document.id);
-    "Roadmap".clone_into(&mut state.document.name);
-    state.document.path = Some("Plans/Roadmap.md".to_owned());
-    state.document.phase = ListPhase::Content;
-    state.document.comments = vec![CommentLine {
-        id: "c1".to_owned(),
-        author: "ada".to_owned(),
-        body: "Looks good".to_owned(),
-        at: Some(minutes_ago(5)),
-        resolved: false,
-    }];
-    state
-}
-
 pub(crate) fn preferences() -> PhoneState {
     let mut state = home();
     state.routes.reset(Screen::Preferences);
@@ -526,8 +489,24 @@ pub(crate) const ALL: &[(&str, Scene)] = &[
     ("inbox-push-ask", inbox_push_ask),
     ("inbox-push-failed", inbox_push_failed),
     ("notice", notice_detail),
-    ("documents", documents),
-    ("document", document),
+    ("drive", drive::drive),
+    ("drive-loading", drive::drive_loading),
+    ("drive-empty", drive::drive_empty),
+    ("drive-error", drive::drive_error),
+    ("drive-folder", drive::drive_folder),
+    ("drive-menu", drive::drive_menu),
+    ("drive-create", drive::drive_create),
+    ("drive-rename", drive::drive_rename),
+    ("drive-trash", drive::drive_trash),
+    ("drive-refused", drive::drive_refused),
+    ("drive-markdown", drive::drive_markdown),
+    ("drive-text", drive::drive_text),
+    ("drive-page", drive::drive_page),
+    ("drive-document-loading", drive::drive_document_loading),
+    ("drive-no-preview", drive::drive_no_preview),
+    ("drive-comments", drive::drive_comments),
+    ("drive-revisions", drive::drive_revisions),
+    ("drive-share", drive::drive_share),
     ("preferences", preferences),
     ("appearance", appearance),
     ("account", account),

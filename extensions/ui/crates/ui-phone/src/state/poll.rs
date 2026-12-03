@@ -32,10 +32,6 @@ impl PhoneState {
             }
         }
         self.refresh_settings();
-        if !self.library.outbox.is_empty() {
-            let asked = take(&mut self.library.outbox);
-            self.outbox.extend(asked.into_iter().map(Intent::Library));
-        }
         if !self.knowledge.outbox.is_empty() {
             let asked = take(&mut self.knowledge.outbox);
             self.outbox.extend(asked.into_iter().map(Intent::Knowledge));

@@ -60,6 +60,7 @@ mod frame_header_chip;
 mod frame_menubar;
 mod frame_offers;
 mod frame_pane_tabs;
+mod frame_scroll;
 mod frame_sidebar;
 mod frame_status;
 mod frame_still;

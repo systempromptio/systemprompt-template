@@ -17,6 +17,48 @@ use crate::frame::{
     destination_row, row_height, tip,
 };
 
+fn places<S: 'static>(
+    t: &Tokens,
+    parts: &HomeParts<'_, S>,
+    size: SizeClass,
+    send: Dispatch<S>,
+) -> Option<El> {
+    if parts.destinations.is_empty() {
+        return None;
+    }
+    let s = &t.layout.space;
+    let locale = parts.status.locale;
+    let list = col()
+        .key("destinations")
+        .role("list")
+        .label(HomeWords::GoTo.text(locale))
+        .w_full()
+        .focus_group()
+        .children(
+            parts
+                .destinations
+                .iter()
+                .map(|d| destination_row(t, d, size, send, locale)),
+        );
+    let places = col()
+        .key("home-places")
+        .w_full()
+        .gap(s.sm)
+        .child(heading(
+            t,
+            "home-places-label",
+            HomeWords::GoTo.text(locale),
+            size,
+        ))
+        .child(section_card(
+            t,
+            "home-places-card",
+            (None, None),
+            vec![list],
+        ));
+    Some(places)
+}
+
 pub(super) fn side<S: 'static>(
     t: &Tokens,
     parts: &HomeParts<'_, S>,
@@ -32,36 +74,7 @@ pub(super) fn side<S: 'static>(
         (None, None),
         vec![project_row(t, parts.project, (size, send), locale)],
     );
-    let places = (!parts.destinations.is_empty()).then(|| {
-        let list = col()
-            .key("destinations")
-            .role("list")
-            .label(HomeWords::GoTo.text(locale))
-            .w_full()
-            .focus_group()
-            .children(
-                parts
-                    .destinations
-                    .iter()
-                    .map(|d| destination_row(t, d, size, send, locale)),
-            );
-        col()
-            .key("home-places")
-            .w_full()
-            .gap(s.sm)
-            .child(heading(
-                t,
-                "home-places-label",
-                HomeWords::GoTo.text(locale),
-                size,
-            ))
-            .child(section_card(
-                t,
-                "home-places-card",
-                (None, None),
-                vec![list],
-            ))
-    });
+    let places = places(t, parts, size, send);
     let account = parts.signed_in.then(|| {
         menu.map_or_else(
             || account(t, size, &parts.status, send),

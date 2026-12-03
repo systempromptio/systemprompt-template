@@ -9,11 +9,11 @@
 mod actions;
 mod browse;
 pub mod conversation;
+pub mod drive;
 pub mod governance;
 mod host;
 mod intent;
 pub mod knowledge;
-pub mod library;
 pub mod overlay;
 mod poll;
 pub mod remote;
@@ -37,8 +37,7 @@ use systemprompt_ui_sections::notifications::NotificationsState;
 
 use crate::live::Client;
 use crate::model::{
-    Admitted, Connection, DocumentModel, DocumentsModel, HomeModel, PreferencesModel,
-    RunDetailModel, RunsModel, SignInStage,
+    Admitted, Connection, HomeModel, PreferencesModel, RunDetailModel, RunsModel, SignInStage,
 };
 use crate::platform::{DevicePlatform, MemoryPlatform};
 use crate::route::{RouteStack, Screen};
@@ -95,12 +94,9 @@ pub struct PhoneState {
     // Why: the inbox as its section holds it; this phone is its host.
     pub notifications: NotificationsState,
     pub(crate) heard: sections::Heard,
+    pub drive: systemprompt_ui_sections::drive::DriveState,
+    pub(crate) drive_picking: Option<drive::Picking>,
     pub governance: systemprompt_ui_sections::governance::GovernanceState,
-    pub documents: DocumentsModel,
-    // Why: the folders opened from the top (id, name), the last one shown.
-    pub folders: Vec<(String, String)>,
-    pub document: DocumentModel,
-    pub library: library::LibraryState,
     pub knowledge: knowledge::PhoneKnowledgeState,
     pub remote: remote::PhoneRemoteState,
     pub comment: TextEdit,
@@ -175,11 +171,9 @@ impl PhoneState {
             late_words: host::LateWords::Kept,
             notifications: NotificationsState::default(),
             heard: sections::Heard::default(),
+            drive: systemprompt_ui_sections::drive::DriveState::default(),
+            drive_picking: None,
             governance: systemprompt_ui_sections::governance::GovernanceState::default(),
-            documents: DocumentsModel::default(),
-            folders: Vec::new(),
-            document: DocumentModel::default(),
-            library: library::LibraryState::default(),
             knowledge: knowledge::PhoneKnowledgeState::default(),
             remote: remote::PhoneRemoteState::default(),
             comment: TextEdit::new(""),

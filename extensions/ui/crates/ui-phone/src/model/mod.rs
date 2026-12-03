@@ -2,13 +2,11 @@
 //! the client snapshots by [`crate::bind`] and from fixtures by tests. No core
 //! type reaches a view.
 
-mod library;
+mod preferences;
 mod queue;
 mod talk;
 
-pub use library::{
-    CommentLine, DocRow, DocumentModel, DocumentsModel, PreferencesModel, ThemeWord,
-};
+pub use preferences::{PreferencesModel, ThemeWord};
 pub use queue::{
     EventLine, RunDetailModel, RunRow, RunScope, RunsModel, StartDraft, StartOutcome, Tone,
 };

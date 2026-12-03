@@ -1,29 +1,26 @@
-//! The inbox page: a heading with Mark all read as an icon button, the push
-//! line where the host has push, then the notices grouped under their day,
-//! newest first. Loading is skeleton rows at the row's own height; empty is
-//! one muted line; stale is the rows under one quiet line saying when they
-//! were last fresh and why; a refused mark is one line with a retry; failed
-//! and a refusal by policy each say why and what to do.
+//! The inbox page on the shared page scaffold: its title, one line on what it
+//! holds and Mark all read at the trailing edge, then the push line where the
+//! host has push, then the notices grouped under their day, newest first,
+//! with a hairline between rows. Loading is skeleton rows at the row's own
+//! height; empty is the kit's designed empty state; stale is the rows under
+//! one quiet line saying when they were last fresh and why; a refused mark
+//! is one line with a retry; failed and a refusal by policy each say why and
+//! what to do.
 
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps, ButtonSize};
-use systemprompt_ui_components::icon_button::{IconButtonKind, IconButtonProps};
-use systemprompt_ui_components::layout::SectionHeader;
+use systemprompt_ui_components::locale::Locale;
+use systemprompt_ui_components::page::{self, Empty, Page};
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, LiveRegion, col, row};
-use systemprompt_ui_components::theme::rune_kit::glyphs;
-use systemprompt_ui_components::typography;
-
-use systemprompt_ui_components::locale::Locale;
 
 use super::push::{action_failed, push_banner};
-use super::row::notice_row;
+use super::row::{day_heading, divided, notice_row, title_inset};
 use super::strings::{self, NoticeWords as W, word};
 use super::{Dispatch, FeedLoad, InboxModel, NoticeDay, NotificationIntent, age};
 use crate::frame::work::Place;
 use crate::governance::{
-    Failure, failed_in, icon_hit, icon_size, muted_line, skeleton_rows_in, stale_line_in,
-    touch_height, two_line_height,
+    Failure, failed_in, muted_line, skeleton_rows_in, stale_line_in, touch_height, two_line_height,
 };
 
 pub const INBOX_KEY: &str = "inbox";
@@ -48,6 +45,8 @@ impl<S> Clone for Ctx<'_, S> {
 
 impl<S> Copy for Ctx<'_, S> {}
 
+// Why: a page action or a row's follow-up keeps its own width; only its
+// height grows to the touch target on a phone.
 fn button<S: 'static>(
     c: Ctx<'_, S>,
     key: &str,
@@ -63,55 +62,25 @@ fn button<S: 'static>(
         .min_h(touch_height(t, size))
 }
 
-fn header<S: 'static>(t: &Tokens, model: &InboxModel, size: SizeClass, send: Dispatch<S>) -> El {
-    let s = &t.layout.space;
-    let l = model.locale;
-    let title = word(l, W::Inbox);
-    // Why: Mark all read speaks for a list that has arrived; while it
-    // loads, fails or is refused it would act on a guess. The unread count
-    // is the bar's label, not a figure drawn in the chrome.
-    let known = matches!(
-        model.load,
+// Why: Mark all read speaks for a list that has arrived; while it loads,
+// fails or is refused it would act on a guess.
+const fn known(load: &FeedLoad) -> bool {
+    matches!(
+        load,
         FeedLoad::Ready | FeedLoad::Empty | FeedLoad::Stale { .. }
-    );
-    let mut bar = row()
-        .key("inbox-header")
-        .w_full()
-        .min_h(touch_height(t, size))
-        .gap(s.sm)
-        .center_y()
-        .child(
-            typography::section_title(t, size, title)
-                .key(INBOX_HEADING)
-                .role("heading")
-                .label(title)
-                .level(1)
-                .focusable(true)
-                .truncate()
-                .shrink()
-                .min_w(s.none),
-        )
-        .children(known.then(|| {
-            col()
-                .key("inbox-count")
-                .role("status")
-                .label(strings::unread(l, model.unread, model.capped))
-                .live_region(LiveRegion::Polite)
-        }))
-        .child(row().grow(1.0));
-    if known && model.unread > 0 {
-        bar = bar.child(
-            IconButtonProps::new("mark-all", &glyphs::CHECK, word(l, W::MarkAll))
-                .kind(IconButtonKind::Ghost)
-                .size(icon_size(size))
-                .view(t, move |state: &mut S| {
-                    send(state, NotificationIntent::MarkAllRead);
-                })
-                .min_w(icon_hit(t, size))
-                .min_h(icon_hit(t, size)),
-        );
-    }
-    bar
+    )
+}
+
+// Why: the unread count is the page's label for assistive tech, not a
+// figure drawn in the chrome.
+fn count(model: &InboxModel) -> Option<El> {
+    known(&model.load).then(|| {
+        col()
+            .key("inbox-count")
+            .role("status")
+            .label(strings::unread(model.locale, model.unread, model.capped))
+            .live_region(LiveRegion::Polite)
+    })
 }
 
 fn groups<S: 'static>(
@@ -135,13 +104,14 @@ fn groups<S: 'static>(
             // language, so the host and the tests find it by one name.
             let named = strings::day(day);
             let (id, words) = (word(Locale::En, named), word(l, named));
+            let group = format!("inbox-day-{id}");
             col()
-                .key(format!("inbox-day-{id}"))
+                .key(group.clone())
                 .role("list")
                 .label(words)
                 .w_full()
-                .child(SectionHeader::new(format!("inbox-day-{id}-title"), words).build(t))
-                .children(rows)
+                .child(day_heading(t, size, format!("{group}-title"), words))
+                .children(divided(t, &group, rows))
         })
         .collect()
 }
@@ -152,32 +122,33 @@ fn content<S: 'static>(
     size: SizeClass,
     send: Dispatch<S>,
 ) -> Vec<El> {
+    let l = model.locale;
     if model.load == FeedLoad::Empty || model.notices.is_empty() {
-        return vec![muted_line(
-            t,
-            "inbox-empty",
-            word(model.locale, W::Empty),
-            size,
-        )];
+        return vec![
+            Empty::new("inbox-empty", word(l, W::EmptyTitle), word(l, W::EmptyNext))
+                .glyph(&systemprompt_ui_components::glyphs::INBOX)
+                .build(t, size),
+        ];
     }
     let mut out = groups(t, model, size, send);
     if model.more {
-        out.push(button(
+        let more = button(
             Ctx { t, size, send },
             "inbox-more",
-            word(model.locale, W::More),
+            word(l, W::More),
             ButtonKind::Secondary,
             NotificationIntent::LoadMore,
-        ));
+        );
+        out.push(
+            row()
+                .key("inbox-more-row")
+                .w_full()
+                .pl(title_inset(t))
+                .pt(t.layout.space.sm)
+                .child(more),
+        );
     }
     out
-}
-
-const fn gutter(t: &Tokens, place: Place, size: SizeClass) -> f32 {
-    match place {
-        Place::Centre if !size.is_compact() => t.layout.space.lg,
-        Place::Centre | Place::Pane => t.layout.space.none,
-    }
 }
 
 fn by_load<S: 'static>(
@@ -223,7 +194,10 @@ fn by_load<S: 'static>(
                 ButtonKind::Secondary,
                 NotificationIntent::AskForAccess,
             );
-            vec![muted_line(t, "inbox-refused", reason, size), ask]
+            vec![
+                muted_line(t, "inbox-refused", reason, size),
+                row().key("inbox-ask-row").child(ask),
+            ]
         },
         FeedLoad::Ready | FeedLoad::Empty => content(t, model, size, send),
         FeedLoad::Stale { since, cause } => {
@@ -240,7 +214,14 @@ fn by_load<S: 'static>(
     }
 }
 
-// Why: the page in the working pane, whose frame gives it its gutter.
+const fn page_place(place: Place) -> page::Place {
+    match place {
+        Place::Centre => page::Place::Centre,
+        Place::Pane => page::Place::Pane,
+    }
+}
+
+// Why: the page in the working pane.
 pub fn inbox<S: 'static>(t: &Tokens, model: &InboxModel, size: SizeClass, send: Dispatch<S>) -> El {
     inbox_in(t, model, (Place::Pane, size), send)
 }
@@ -251,15 +232,15 @@ pub fn inbox_in<S: 'static>(
     (place, size): (Place, SizeClass),
     send: Dispatch<S>,
 ) -> El {
-    let s = &t.layout.space;
     let l = model.locale;
     let body = col()
         .key("inbox-body")
         .role("region")
         .label(word(l, W::List))
         .w_full()
-        .gap(s.md)
-        .child(header(t, model, size, send))
+        .min_w(t.layout.space.none)
+        .gap(t.layout.space.md)
+        .children(count(model))
         .children(
             model
                 .push
@@ -271,16 +252,23 @@ pub fn inbox_in<S: 'static>(
                 .action_failed
                 .as_deref()
                 .map(|cause| action_failed(t, cause, (size, l), send)),
-        );
-    let body = body.children(by_load(t, model, size, send));
-    // Why: the page is drawn unfilled so it sits on the pane's material, and
-    // may shrink to the pane's narrowest width.
-    col()
-        .key(INBOX_KEY)
-        .w_full()
-        .min_w(s.none)
-        .h_full()
-        .px(gutter(t, place, size))
-        .py(s.lg)
-        .child(crate::look::column("inbox-column", body))
+        )
+        .children(by_load(t, model, size, send));
+    let mut page = Page::new(INBOX_KEY, word(l, W::Inbox))
+        .description(word(l, W::Summary))
+        .child(body)
+        .place(page_place(place))
+        .size_class(size)
+        .focusable_title(true)
+        .locale(l);
+    if known(&model.load) && model.unread > 0 {
+        page = page.action(button(
+            Ctx { t, size, send },
+            "mark-all",
+            word(l, W::MarkAll),
+            ButtonKind::Secondary,
+            NotificationIntent::MarkAllRead,
+        ));
+    }
+    page.build(t)
 }

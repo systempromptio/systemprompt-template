@@ -14,9 +14,9 @@ mod act;
 mod browse;
 mod detail;
 pub(crate) mod device;
+pub mod drive;
 mod governance;
 mod knowledge;
-mod library;
 mod open;
 mod remote;
 mod remote_faults;
@@ -29,8 +29,7 @@ use std::future::Future;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use systemprompt_mobile::{
-    AgentDirectory, App, Approvals, Chat, ChatConversation, ChatHistory, DocumentList,
-    DocumentView, Documents, FeatureWatch, Home, Inbox, MobileError, Preferences, RunDetail,
+    AgentDirectory, App, Approvals, Chat, ChatConversation, ChatHistory, Documents, FeatureWatch, Home, Inbox, MobileError, Preferences, RunDetail,
     RunList, Runs, Session, SignIn, SignInOptions,
 };
 use systemprompt_ui_components::theme::rune::Waker;
@@ -38,7 +37,6 @@ use systemprompt_ui_components::theme::rune::Waker;
 use crate::platform::DevicePlatform;
 
 pub use knowledge::KnowledgeUpdate;
-pub use library::{LibraryUnoffered, LibraryUpdate};
 pub use remote::{RemoteJoin, RemoteUpdate};
 pub(crate) use sink::Sink;
 pub use update::Update;
@@ -59,12 +57,10 @@ pub(crate) struct Surfaces {
     conversation: Option<Arc<ChatConversation>>,
     inbox: Option<Arc<Inbox>>,
     documents: Option<Arc<Documents>>,
-    document_list: Option<Arc<DocumentList>>,
-    document: Option<Arc<DocumentView>>,
     preferences: Option<Arc<Preferences>>,
     governance: Option<Arc<systemprompt_mobile::Governance>>,
     detail_watches: DetailWatches,
-    library: library::LibrarySurfaces,
+    drive: drive::DriveSurfaces,
     features_open: bool,
 }
 
@@ -74,7 +70,6 @@ pub(crate) struct Surfaces {
 pub(crate) struct DetailWatches {
     run: Option<Arc<FeatureWatch>>,
     conversation: Option<Arc<FeatureWatch>>,
-    document: Option<Arc<FeatureWatch>>,
 }
 
 // Why: intents waiting for the one worker that runs them in order.
@@ -221,16 +216,6 @@ impl Client {
                     .map(|v| Update::Conversation(v.state())),
             );
             updates.extend(s.inbox.as_ref().map(|v| Update::Inbox(v.state())));
-            updates.extend(
-                s.document_list
-                    .as_ref()
-                    .map(|v| Update::Documents(v.state())),
-            );
-            updates.extend(
-                s.document
-                    .as_ref()
-                    .map(|v| Update::Document(Box::new(v.state()))),
-            );
             updates.extend(
                 s.preferences
                     .as_ref()

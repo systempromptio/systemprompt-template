@@ -23,6 +23,7 @@ pub struct Port {
     pub note: TextEdit,
     pub drag: DragState,
     pub drawer: DrawerTabsState,
+    pub grid_width: f32,
 }
 
 impl std::fmt::Debug for Port {
@@ -47,6 +48,7 @@ impl Default for Port {
             note: TextEdit::default(),
             drag: DragState::default(),
             drawer: DrawerTabsState::new(320.0, 320.0, 720.0),
+            grid_width: 0.0,
         }
     }
 }

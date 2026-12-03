@@ -1,22 +1,75 @@
-//! One inbox row in the kit's two-line list row anatomy: the unread dot in
-//! the leading slot, the title over the body, the age as the trailing meta.
-//! The row says unread in its label, so the dot is never the only sign. A
-//! mark in flight draws the row read at once with a quiet "Saving" in place
-//! of its age; a mark the instance refused draws it as it was, with "Not
-//! saved", undoing what the press drew.
+//! One inbox row: the unread dot and the notice's type glyph in the leading
+//! slot, the title with its age on the same line at the trailing edge, the
+//! preview under it. An unread row's title is strong and its preview reads at
+//! full ink; a read row's title is regular and its preview muted. The row
+//! says unread in its label, so the dot is never the only sign. A mark in
+//! flight draws the row read at once with a quiet "Saving" in place of its
+//! age; a mark the instance refused draws it as it was, with "Not saved",
+//! undoing what the press drew.
 
+use systemprompt_ui_components::layout::edge_rule;
 use systemprompt_ui_components::locale::Locale;
 use systemprompt_ui_components::reference::reference_row;
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::Tokens;
-use systemprompt_ui_components::theme::rune::{El, col, el, row};
-use systemprompt_ui_components::typography;
+use systemprompt_ui_components::theme::rune::{El, Icon, col, el, icon, row};
+use systemprompt_ui_components::theme::rune_kit::glyphs as kit_glyphs;
+use systemprompt_ui_components::{focus, glyphs, typography};
 
 use super::strings::{self, NoticeWords as W, word};
-use super::{Dispatch, Notice, NoticeMark, NotificationIntent, age};
+use super::{Dispatch, Notice, NoticeMark, NotificationIntent, Subject, age};
 use crate::governance::{ago_in, two_line_height};
 
-fn copy(t: &Tokens, notice: &Notice, key: &str, (size, unread): (SizeClass, bool)) -> El {
+// Why: where a row's title starts, measured from the row's leading edge:
+// the row's inset, the dot, the gap to the glyph, the glyph and the gap to
+// the copy. The day headings, the reference chips and Show older start
+// there too, so every line of the list shares one leading edge.
+pub(super) const fn title_inset(t: &Tokens) -> f32 {
+    let s = &t.layout.space;
+    s.sm + s.xs + s.xs + t.icons.sm + s.sm
+}
+
+fn glyph_of(subject: &Subject) -> &'static Icon {
+    match subject {
+        Subject::Session(_) => &glyphs::CHAT,
+        Subject::Approval(_) => &glyphs::SHIELD_CHECK,
+        Subject::Document(_) => &kit_glyphs::FILE,
+        Subject::Feed => &glyphs::INBOX,
+    }
+}
+
+fn lead(t: &Tokens, notice: &Notice, key: &str, unread: bool) -> El {
+    let s = &t.layout.space;
+    let k = &t.kit;
+    // Why: a read row's dot is left unfilled, so the glyph keeps its place
+    // and every title starts at the same edge.
+    let dot = el()
+        .key(format!("{key}-unread"))
+        .size(s.xs, s.xs)
+        .radius(t.layout.radius_full)
+        .a11y_hidden();
+    let dot = if unread { dot.fill(k.c.bg_accent) } else { dot };
+    row()
+        .key(format!("{key}-lead"))
+        .gap(s.xs)
+        .center_y()
+        .a11y_hidden()
+        .child(dot)
+        .child(
+            icon(glyph_of(&notice.subject), t.icons.sm)
+                .key(format!("{key}-glyph"))
+                .color(k.c.icon_muted)
+                .a11y_hidden(),
+        )
+}
+
+fn copy(
+    t: &Tokens,
+    notice: &Notice,
+    key: &str,
+    (size, unread): (SizeClass, bool),
+    when: String,
+) -> El {
     let s = &t.layout.space;
     let title = if unread {
         typography::body_strong(t, size, notice.title.clone())
@@ -25,20 +78,37 @@ fn copy(t: &Tokens, notice: &Notice, key: &str, (size, unread): (SizeClass, bool
     }
     .key(format!("{key}-title"))
     .truncate()
+    .grow(1.0)
+    .shrink()
+    .min_w(s.none)
     .a11y_hidden();
+    let preview = typography::meta(t, size, notice.body.clone());
+    let preview = if unread {
+        preview.color(t.kit.c.text_base)
+    } else {
+        preview
+    };
+    // Why: the age shares the title's line and sits on its bottom edge, the
+    // nearest the layout comes to its baseline.
+    let line = row()
+        .key(format!("{key}-line"))
+        .w_full()
+        .gap(s.sm)
+        .items_end()
+        .child(title)
+        .child(
+            typography::meta(t, size, when)
+                .key(format!("{key}-age"))
+                .a11y_hidden(),
+        );
     col()
         .key(format!("{key}-copy"))
         .grow(1.0)
         .shrink()
         .min_w(s.none)
         .gap(s.xxs)
-        .child(title.shrink().min_w(s.none))
-        .child(
-            typography::meta(t, size, notice.body.clone())
-                .key(format!("{key}-body"))
-                .truncate()
-                .a11y_hidden(),
-        )
+        .child(line)
+        .child(preview.key(format!("{key}-body")).truncate().a11y_hidden())
 }
 
 pub(super) fn notice_row<S: 'static>(
@@ -55,20 +125,7 @@ pub(super) fn notice_row<S: 'static>(
     let s = &t.layout.space;
     let key = format!("notice-{}", notice.id.as_str());
     let id = notice.id.clone();
-    // Why: a read row's dot is left unfilled, so it shows the surface under
-    // it whether the inbox sits on content or on the pane's material.
-    let marker = el()
-        .key(format!("{key}-unread"))
-        .size(s.xs, s.xs)
-        .radius(t.layout.radius_full)
-        .a11y_hidden();
-    let marker = if unread {
-        marker.fill(k.c.bg_accent)
-    } else {
-        marker
-    };
-    let copy = copy(t, notice, &key, (size, unread));
-    let age = match mark {
+    let when = match mark {
         NoticeMark::Settled => ago_in(l, age(notice.ago)),
         NoticeMark::Marking => word(l, W::Marking).to_owned(),
         NoticeMark::Refused => word(l, W::MarkRefused).to_owned(),
@@ -77,7 +134,7 @@ pub(super) fn notice_row<S: 'static>(
         .key(key.clone())
         .role("button")
         .label(strings::row_label(l, &notice.title, unread))
-        .description(format!("{}, {age}", notice.body))
+        .description(format!("{}, {when}", notice.body))
         .focusable(true)
         .w_full()
         .min_h(two_line_height(t, size))
@@ -85,24 +142,14 @@ pub(super) fn notice_row<S: 'static>(
         .gap(s.sm)
         .center_y()
         .radius(t.layout.control_radius)
-        .hover_fill(k.c.hover)
         .on_press(move |state: &mut S| send(state, NotificationIntent::Open(id.clone())))
-        .child(
-            col()
-                .key(format!("{key}-lead"))
-                .w(s.xs)
-                .center()
-                .child(marker),
-        )
-        .child(copy)
-        .child(
-            typography::meta(t, size, age)
-                .key(format!("{key}-age"))
-                .a11y_hidden(),
-        );
+        .child(lead(t, notice, &key, unread))
+        .child(copy(t, notice, &key, (size, unread), when));
+    // Why: the kit's state ladder and the one ring, sitting on the row's
+    // edge as the list row's does, so it never overlaps a neighbour.
     let item = k
         .interactive(item)
-        .focus_ring(s.xxs, s.none, k.c.border_focus);
+        .focus_ring(focus::width(t), s.none, focus::color(t));
     let said = format!("{}\n{}", notice.title, notice.body);
     match reference_row(
         t,
@@ -115,7 +162,38 @@ pub(super) fn notice_row<S: 'static>(
             .w_full()
             .gap(s.xxs)
             .child(item)
-            .child(chips.pl(s.sm + s.xs + s.sm)),
+            .child(chips.pl(title_inset(t))),
         None => item,
     }
+}
+
+pub(super) fn day_heading(t: &Tokens, size: SizeClass, key: String, words: &str) -> El {
+    typography::caption(t, size, words.to_owned())
+        .key(key)
+        .role("heading")
+        .level(2)
+        .label(words.to_owned())
+        .pl(title_inset(t))
+        .pt(t.layout.space.sm)
+        .pb(t.layout.space.xxs)
+        .truncate()
+}
+
+// Why: the hairline starts at the titles' edge, so the dividers read as
+// part of the list and not as rules across the glyph column.
+pub(super) fn divided(t: &Tokens, group: &str, rows: Vec<El>) -> Vec<El> {
+    let mut out = Vec::with_capacity(rows.len() * 2);
+    for (i, r) in rows.into_iter().enumerate() {
+        if i > 0 {
+            out.push(
+                row()
+                    .key(format!("{group}-rule-{i}"))
+                    .w_full()
+                    .pl(title_inset(t))
+                    .child(edge_rule(t, format!("{group}-rule-{i}-line"))),
+            );
+        }
+        out.push(r);
+    }
+    out
 }

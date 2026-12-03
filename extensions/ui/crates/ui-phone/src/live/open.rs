@@ -7,8 +7,8 @@
 use std::sync::Arc;
 
 use systemprompt_mobile::{
-    AgentDirectory, Approvals, ChatHistory, DocumentList, Feature, Inbox, MobileError, Preferences,
-    RunList, RunSchedules,
+    AgentDirectory, Approvals, ChatHistory, Feature, Inbox, MobileError, Preferences, RunList,
+    RunSchedules,
 };
 
 use super::device::{Browser, INSTANCE_KEY, Kept};
@@ -112,7 +112,7 @@ enum Opened {
     Runs(Arc<RunList>, Arc<RunSchedules>),
     Chat(Arc<ChatHistory>, Arc<AgentDirectory>),
     Inbox(Arc<Inbox>),
-    Documents(Arc<DocumentList>),
+    Documents,
     Preferences(Arc<Preferences>),
 }
 
@@ -152,13 +152,8 @@ fn keep(inner: &Arc<Inner>, feature: Feature) -> Result<Opened, MobileError> {
             Opened::Inbox(inbox)
         },
         Feature::Documents => {
-            let documents = app.documents()?;
-            let list = documents.list()?;
-            let mut surfaces = inner.surfaces();
-            surfaces.documents = Some(documents);
-            surfaces.document_list = Some(Arc::clone(&list));
-            drop(surfaces);
-            Opened::Documents(list)
+            inner.surfaces().documents = Some(app.documents()?);
+            Opened::Documents
         },
         Feature::Preferences => {
             let preferences = app.preferences(Arc::new(Kept(Arc::clone(&inner.platform))))?;
@@ -205,10 +200,8 @@ async fn follow(inner: &Arc<Inner>, surface: Opened) -> Result<(), MobileError> 
             inner.platform.request_push_token();
             inbox.refresh().await
         },
-        Opened::Documents(list) => {
-            inner.hold(list.watch(sink).await?);
-            list.refresh().await
-        },
+        // Why: the Drive section reads its listing when it is entered.
+        Opened::Documents => Ok(()),
         Opened::Preferences(preferences) => {
             inner.hold(preferences.watch(sink).await?);
             Ok(())

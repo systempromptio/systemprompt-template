@@ -113,7 +113,12 @@ fn the_back_link_leads_and_empty_sections_say_what_fills_them() {
     let rt = run(a, view, REGULAR, false);
     let back = find(&rt, "scheduled-back").rect;
     let name = find(&rt, "scheduled-detail-name").rect;
-    assert!((back[0] - name[0]).abs() < 24.0, "back at {} by the title at {}", back[0], name[0]);
+    assert!(
+        (back[0] - name[0]).abs() < 24.0,
+        "back at {} by the title at {}",
+        back[0],
+        name[0]
+    );
     assert!(has(&rt, "group-scheduled-facts"));
     assert!(has(&rt, &format!("{ENABLED_SWITCH_KEY}-row")));
     assert!(has(&rt, "scheduled-runs-empty-line"));

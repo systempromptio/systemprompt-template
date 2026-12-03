@@ -70,7 +70,9 @@ fn stage(t: &Tokens, model: &UpdateFlowModel, size: SizeClass) -> Option<El> {
                 || W::DownloadingSoon.text(l).to_owned(),
                 |p| W::Downloading.say(l, &[("percent", &p.to_string())]),
             );
-            let bar = ProgressBar::new("update-flow-progress").label(words);
+            let bar = ProgressBar::new("update-flow-progress")
+                .label(words)
+                .caption();
             match percent {
                 Some(p) => bar.fraction(f32::from(*p) / 100.0),
                 None => bar,

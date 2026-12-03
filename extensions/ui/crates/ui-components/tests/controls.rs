@@ -13,6 +13,8 @@ mod button;
 mod checkbox;
 #[path = "controls/icon_button.rs"]
 mod icon_button;
+#[path = "controls/pane_fit.rs"]
+mod pane_fit;
 #[path = "controls/pointer.rs"]
 mod pointer;
 #[path = "controls/radio.rs"]

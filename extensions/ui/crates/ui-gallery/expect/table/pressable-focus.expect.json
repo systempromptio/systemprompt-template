@@ -1,0 +1,33 @@
+{
+  "story": "table/pressable-focus",
+  "purpose": "The selected row holding keyboard focus after one Tab, ringed on its edge.",
+  "nodes": [
+    {
+      "key": "table-row-1",
+      "role": "row",
+      "label": "South 860",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": true,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    },
+    {
+      "key": "table-cell-1-0",
+      "role": "cell",
+      "label": "South"
+    },
+    {
+      "key": "table-cell-1-1",
+      "role": "cell",
+      "label": "860"
+    }
+  ],
+  "focus": [
+    "table-row-1"
+  ]
+}

@@ -88,6 +88,14 @@ pub(crate) fn session_in(state: SessionState) -> (ContextId, SessionScript) {
 }
 
 pub(crate) fn phone(instance: &ScriptedInstance) -> (Runtime<PhoneState>, Arc<MemoryPlatform>) {
+    phone_on(instance, Arc::new(MemoryPlatform::default()))
+}
+
+// A phone on a device of the test's choosing.
+pub(crate) fn phone_on(
+    instance: &ScriptedInstance,
+    platform: Arc<MemoryPlatform>,
+) -> (Runtime<PhoneState>, Arc<MemoryPlatform>) {
     systemprompt_ui_phone::entry::install_theme();
     let data = std::env::temp_dir().join(format!(
         "systemprompt-ui-phone-flows-{}-{}",
@@ -107,7 +115,6 @@ pub(crate) fn phone(instance: &ScriptedInstance) -> (Runtime<PhoneState>, Arc<Me
         &data,
     )
     .expect("the app opens");
-    let platform = Arc::new(MemoryPlatform::default());
     let client = Client::new(
         app,
         Arc::<MemoryPlatform>::clone(&platform),

@@ -206,8 +206,6 @@ impl PhoneState {
             Screen::Inbox | Screen::Notice(_) => self.admitted.inbox,
             Screen::Documents
             | Screen::Document(_)
-            | Screen::Library
-            | Screen::LibraryDocument(_)
             | Screen::Knowledge
             | Screen::KnowledgeDocument(_) => self.admitted.documents,
             Screen::Preferences | Screen::Setting(_) => self.admitted.preferences,

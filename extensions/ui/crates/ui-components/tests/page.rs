@@ -63,7 +63,7 @@ fn page_view(_: &(), cx: &mut Cx<()>) -> El {
     let t = scheme_tokens(cx);
     Page::new("models", "Models")
         .description("The models this instance offers.")
-        .action(ButtonProps::new("add", "Add").view(t, |_: &mut ()| {}))
+        .action(ButtonProps::new("add", "Add").view(t, |(): &mut ()| {}))
         .child(section_card(t, "keys", (Some("Keys"), None), rows(t)))
         .build(t)
 }
@@ -154,7 +154,7 @@ fn split(compact: bool, open: bool) -> El {
 
 #[test]
 fn a_list_and_its_detail_sit_side_by_side_at_a_desktop_size() {
-    let rt = runtime(WIDE, |_, _| split(false, true));
+    let rt = runtime(WIDE, |(), _| split(false, true));
     let list = element(&rt, "mail-list");
     let detail = element(&rt, "mail-detail");
     assert!(detail.rect[0] >= list.rect[0] + list.rect[2] - 0.5);
@@ -163,15 +163,15 @@ fn a_list_and_its_detail_sit_side_by_side_at_a_desktop_size() {
 
 #[test]
 fn a_compact_list_and_detail_is_one_column() {
-    let open = runtime(NARROW, |_, _| split(true, true));
+    let open = runtime(NARROW, |(), _| split(true, true));
     assert!(has(&open, "one") && !has(&open, "rows"));
-    let closed = runtime(NARROW, |_, _| split(true, false));
+    let closed = runtime(NARROW, |(), _| split(true, false));
     assert!(has(&closed, "rows") && !has(&closed, "one"));
 }
 
 fn states(_: &(), cx: &mut Cx<()>) -> El {
     let t = scheme_tokens(cx);
-    let retry = ButtonProps::new("retry", "Retry").view(t, |_: &mut ()| {});
+    let retry = ButtonProps::new("retry", "Retry").view(t, |(): &mut ()| {});
     Page::new("states", "States")
         .toolbar(Toolbar::new("bar").action(text("act").key("act")).build(t))
         .child(loading(t, "loading", (RowKind::Title, 3), Locale::En))

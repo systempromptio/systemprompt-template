@@ -5,7 +5,7 @@ use systemprompt_identifiers::{CallId, ContextId};
 use systemprompt_ui_sections::approvals::Verdict;
 use systemprompt_ui_sections::conversation::SessionChange;
 
-use super::{governance, knowledge, library};
+use super::{governance, knowledge};
 use crate::route::Screen;
 
 /// What a press asks the client to do.
@@ -47,17 +47,11 @@ pub enum Intent {
     MarkAllRead,
     MoreInbox,
     RevokePush,
-    OpenDocument(String),
-    Comment(String),
     SetTheme(crate::model::ThemeWord),
     SetNotifications(bool),
     PushToken(String),
     SignOut,
     SyncNow,
-    OpenFolder(Option<String>),
-    MoreDocuments,
-    ResolveComment(String),
-    ReopenComment(String),
     FilterHistory(Option<String>),
     MoreHistory,
     ArchivedHistory(bool),
@@ -65,7 +59,7 @@ pub enum Intent {
         id: ContextId,
         change: SessionChange,
     },
-    Library(library::LibraryIntent),
+    Drive(Box<crate::live::drive::DriveCall>),
     Knowledge(knowledge::PhoneKnowledgeIntent),
     Governance(governance::GovernanceCall),
 }
