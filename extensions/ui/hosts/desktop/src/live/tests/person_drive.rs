@@ -27,6 +27,7 @@ impl Browser for NoBrowser {
 }
 
 fn accounts(dir: &std::path::Path) -> Accounts {
+    let _installed = rustls::crypto::ring::default_provider().install_default();
     let http = HttpClient::new("harness-test").unwrap_or_else(|e| panic!("{e}"));
     Accounts::open(AccountsConfig {
         http,
