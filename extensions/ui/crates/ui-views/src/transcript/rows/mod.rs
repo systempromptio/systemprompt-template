@@ -121,7 +121,7 @@ pub fn rows_from(source: Source<'_>) -> Vec<Row> {
             None => rows.push(user(entry, &id, source.now_ms)),
             Some(reply) => {
                 let live = reply.completed_at.is_none() && reply.error.is_none();
-                assistant(&mut rows, entry, live, source.records);
+                assistant(&mut rows, entry, live, source.records, source.now_ms);
                 if let Some(error) = &reply.error {
                     rows.push(Row {
                         key: format!("{id}-error"),
@@ -226,6 +226,7 @@ fn assistant(
     entry: &MessageWithParts,
     live: bool,
     records: &[ApprovalRecord],
+    now_ms: i64,
 ) {
     let last = entry.parts.iter().rposition(|part| {
         matches!(
@@ -251,6 +252,7 @@ fn assistant(
                 RowKind::Reasoning {
                     text: text.clone(),
                     streaming,
+                    elapsed_ms: streaming.then(|| (now_ms - part.created_at).max(0)),
                 }
             },
             PartBody::Tool {

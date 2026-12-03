@@ -182,9 +182,15 @@ pub(crate) fn row<S: 'static>(
                 s.sm,
             )
         },
-        RowKind::Reasoning { text, streaming } => {
-            (message::reasoning(&ctx, text, *streaming), s.xxs, s.xxs)
-        },
+        RowKind::Reasoning {
+            text,
+            streaming,
+            elapsed_ms,
+        } => (
+            message::reasoning(&ctx, text, (*streaming, *elapsed_ms)),
+            s.xxs,
+            s.xxs,
+        ),
         RowKind::Tool(call) => {
             let run = Run {
                 first: !is_tool(state, i.checked_sub(1)),

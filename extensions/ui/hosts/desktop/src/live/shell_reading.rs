@@ -2,6 +2,7 @@
 //! docked composer, or the empty session's centred composer under the
 //! welcome.
 
+use systemprompt_engine::store::Session;
 use systemprompt_ui_views::components::theme::Tokens;
 use systemprompt_ui_views::components::theme::rune::{El, col};
 use systemprompt_ui_views::composer::{EmptyParts, Placement, composer_with, empty_session_with};
@@ -34,6 +35,18 @@ fn composer_place(app: &LiveApp, t: &'static Tokens, size: SizeClass, slot: El) 
     }
 }
 
+// Why: a child is a subagent's unless its metadata marks it a conversation
+// (a scheduled task's run), which keeps the full composer (DynWork patch 7,
+// `isSubagentSession`).
+pub(super) fn is_subagent(session: &Session) -> bool {
+    session.parent_id.is_some()
+        && session
+            .metadata
+            .get("conversation")
+            .and_then(serde_json::Value::as_bool)
+            != Some(true)
+}
+
 pub(super) fn reading(
     app: &LiveApp,
     t: &'static Tokens,
@@ -43,7 +56,11 @@ pub(super) fn reading(
     let mut chips = app.composer.clone();
     chips.model = app.model_name().map(str::to_owned);
     chips.picking_model = app.picker.kind() == Some(PickerKind::Model);
-    if app.open.is_some() {
+    if let Some(open) = app.open.as_ref() {
+        // Why: a subagent's session is read, not written to.
+        if open.session.as_ref().is_some_and(is_subagent) {
+            return (transcript(t, &app.transcript, T_HOST, size), None);
+        }
         let docked = composer_with(
             t,
             &chips,

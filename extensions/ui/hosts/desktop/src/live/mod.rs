@@ -11,6 +11,7 @@ pub mod app_commands;
 pub mod approvals;
 pub mod attachments;
 pub mod clipboard;
+pub mod cloud_models;
 pub mod composer;
 mod construct;
 pub mod destinations;
@@ -137,6 +138,8 @@ pub struct LiveApp {
     // Why: core stamps a reply's start and end but not its first token; the
     // window notes, by message id, when it first saw one stream in.
     pub first_tokens: BTreeMap<String, i64>,
+    // Why: a second's wake is on its way for a streaming thought's clock.
+    pub thinking_tick: bool,
     pub composer: ComposerState,
     pub dock: DockState,
     pub picker: PickerState,

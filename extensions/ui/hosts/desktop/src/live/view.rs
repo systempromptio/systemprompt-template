@@ -148,7 +148,7 @@ impl LiveApp {
             return PickerList::Failed { cause };
         }
         PickerList::Ready(model_items(
-            &self.models,
+            &self.pickable_models(),
             self.model.as_deref(),
             &self.recent_models,
         ))

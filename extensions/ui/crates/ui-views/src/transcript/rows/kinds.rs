@@ -39,9 +39,12 @@ pub enum RowKind {
         streaming: bool,
         agent: Option<String>,
     },
+    // Why: a streaming thought keeps the milliseconds it has run, from its
+    // part's start to the build, which its header draws (DynWork patch 5).
     Reasoning {
         text: String,
         streaming: bool,
+        elapsed_ms: Option<i64>,
     },
     Tool(Box<ToolRow>),
     // Why: a settled approval's record, after its call.

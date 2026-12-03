@@ -15,7 +15,7 @@ pub use counts::tokens;
 pub use say::explain;
 pub(crate) use say::{
     ago, day, decided, decided_elsewhere, decision, duration, earlier, lapses, reconnecting,
-    reply_figures, toggle, unseen, will_happen,
+    reply_figures, thinking_for, toggle, unseen, will_happen,
 };
 
 systemprompt_ui_components::catalogue_keys! {
@@ -32,6 +32,7 @@ systemprompt_ui_components::catalogue_keys! {
         MessageActions,
         Reasoning,
         ReasoningLive,
+        ReasoningFor,
         Working,
         ShowDetails,
         HideDetails,

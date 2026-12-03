@@ -25,6 +25,7 @@ pub fn project_order_bindings(locale: Locale) -> Vec<Binding<ProjectOrderIntent>
         palette(ProjectOrderIntent::MoveLast, W::CmdLast.text(locale)),
         palette(ProjectOrderIntent::OpenOther, W::CmdOther.text(locale)),
         palette(ProjectOrderIntent::Retry, W::Retry.text(locale)),
+        palette(ProjectOrderIntent::Add, W::Add.text(locale)),
         chord(ProjectOrderIntent::CancelDrag, "Escape"),
         palette(ProjectOrderIntent::CancelDrag, W::CmdCancel.text(locale)),
     ]

@@ -58,6 +58,7 @@ pub fn probed(
     offer: &DestinationsModel,
     clients: &DiscoveryClients,
 ) {
+    app.note_floor(clients);
     let Some(gate) = app.gate.as_mut() else {
         return;
     };

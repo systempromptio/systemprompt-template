@@ -92,6 +92,13 @@ pub(crate) fn ago(locale: Locale, ms: i64) -> String {
     }
 }
 
+// Why: a streaming thought counts whole seconds, as DynWork's working pill
+// does (patch 5).
+#[must_use]
+pub(crate) fn thinking_for(locale: Locale, ms: i64) -> String {
+    W::ReasoningFor.say(locale, &[("seconds", &(ms.max(0) / 1000).to_string())])
+}
+
 // Why: units are symbols in every language; only the decimal mark moves.
 #[must_use]
 pub(crate) fn duration(locale: Locale, ms: i64) -> String {

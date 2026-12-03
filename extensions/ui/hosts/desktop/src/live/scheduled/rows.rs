@@ -40,12 +40,16 @@ fn ran_at(run: &StoredRun) -> i64 {
     run.finished.or(run.started).or(run.due).unwrap_or(0)
 }
 
+// Why: newest first, so a task reads as unread or failed by its latest run
+// whatever order the store keeps (DynWork patch 11, `finishedBy`).
 fn runs_of<'a>(store: &'a StoredRoutines, routine: &StoredRoutine) -> Vec<&'a StoredRun> {
-    store
+    let mut runs: Vec<&StoredRun> = store
         .runs
         .iter()
         .filter(|run| run.routine == routine.id)
-        .collect()
+        .collect();
+    runs.sort_by_key(|run| std::cmp::Reverse(ran_at(run)));
+    runs
 }
 
 #[must_use]

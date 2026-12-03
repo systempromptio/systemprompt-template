@@ -54,11 +54,7 @@ impl LiveApp {
             Event::Discovered(offer) => self.on_discovered(offer),
             Event::Enabled(enabled) => self.on_enabled(enabled),
             Event::Sessions(result) => self.listed(result),
-            Event::ProjectChosen(Ok(Some(directory))) => {
-                if links::open_project(self, directory.clone()) {
-                    self.remember_project(directory);
-                }
-            },
+            Event::ProjectChosen(Ok(Some(directory))) => self.project_chosen(directory),
             Event::ProjectChosen(Ok(None)) => {},
             Event::ProjectChosen(Err(cause)) | Event::Started(Err(cause)) => {
                 self.composer.failed(cause.to_string());
@@ -90,6 +86,7 @@ impl LiveApp {
             Event::ToastsDue => self.toasts_due(),
             Event::LogsRevealed(result) => self.logs_revealed(result),
             Event::CopiedElapsed(key) => self.copied_elapsed(&key),
+            Event::ThinkingTicked => self.thinking_ticked(),
         }
         self.follow_busy();
         self.sync_dock();
@@ -126,6 +123,17 @@ impl LiveApp {
         }
     }
 
+    fn project_chosen(&mut self, directory: std::path::PathBuf) {
+        if links::open_project(self, directory.clone()) {
+            self.remember_project(directory);
+        }
+    }
+
+    fn thinking_ticked(&mut self) {
+        self.thinking_tick = false;
+        self.rebuild();
+    }
+
     fn copied_elapsed(&mut self, key: &str) {
         if self.transcript.copied.as_deref() == Some(key) {
             self.transcript.copied = None;
@@ -150,6 +158,8 @@ impl LiveApp {
         {
             self.model = None;
         }
+        let mut models = models;
+        super::cloud_models::cloud_last(&mut models);
         self.models = models;
     }
 
@@ -160,6 +170,7 @@ impl LiveApp {
     pub(super) fn on_accounts(&mut self, snapshot: AccountsSnapshot) {
         let needs = snapshot.needs_sign_in();
         self.accounts = snapshot;
+        self.follow_rollout_org();
         self.close_settled_review();
         if needs && self.gate.is_none() {
             let stage = if self.accounts.accounts.is_empty() {

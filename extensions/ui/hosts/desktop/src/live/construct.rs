@@ -66,6 +66,7 @@ impl LiveApp {
             open: None,
             transcript: navigation::fresh_transcript(),
             first_tokens: BTreeMap::new(),
+            thinking_tick: false,
             composer: ComposerState {
                 model: None,
                 draft: TextEdit::new(drafts.take(None)),

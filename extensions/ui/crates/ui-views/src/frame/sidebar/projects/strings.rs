@@ -21,6 +21,7 @@ systemprompt_ui_components::catalogue_keys! {
         CmdLast,
         CmdOther,
         CmdCancel,
+        Add,
     }
 }
 
@@ -43,6 +44,7 @@ impl Catalogue for ProjectWords {
             (Locale::En, Self::CmdLast) => "Move this project to the end",
             (Locale::En, Self::CmdOther) => "Show the sessions in no project",
             (Locale::En, Self::CmdCancel) => "Stop moving the project",
+            (Locale::En, Self::Add) => "Add project",
             (Locale::Es, Self::Heading) => "Proyectos",
             (Locale::Es, Self::Row) => "{{name}}, {{count}} sesiones",
             (Locale::Es, Self::Loading) => "Leyendo tus proyectos",
@@ -61,6 +63,7 @@ impl Catalogue for ProjectWords {
             (Locale::Es, Self::CmdLast) => "Mover este proyecto al final",
             (Locale::Es, Self::CmdOther) => "Mostrar las sesiones sin proyecto",
             (Locale::Es, Self::CmdCancel) => "Dejar de mover el proyecto",
+            (Locale::Es, Self::Add) => "Añadir proyecto",
             (Locale::Fr, Self::Heading) => "Projets",
             (Locale::Fr, Self::Loading) => "Lecture de vos projets",
             (Locale::Fr, Self::Empty) => "Aucun projet pour le moment",
@@ -78,6 +81,7 @@ impl Catalogue for ProjectWords {
             (Locale::Fr, Self::CmdLast) => "Placer ce projet à la fin",
             (Locale::Fr, Self::CmdOther) => "Afficher les sessions sans projet",
             (Locale::Fr, Self::CmdCancel) => "Arrêter de déplacer le projet",
+            (Locale::Fr, Self::Add) => "Ajouter un projet",
             (Locale::Nl, Self::Heading) => "Projecten",
             (Locale::Nl, Self::Row) => "{{name}}, {{count}} sessies",
             (Locale::Nl, Self::Loading) => "Je projecten worden gelezen",
@@ -96,6 +100,7 @@ impl Catalogue for ProjectWords {
             (Locale::Nl, Self::CmdLast) => "Dit project onderaan zetten",
             (Locale::Nl, Self::CmdOther) => "Sessies zonder project tonen",
             (Locale::Nl, Self::CmdCancel) => "Stoppen met het project verplaatsen",
+            (Locale::Nl, Self::Add) => "Project toevoegen",
         }
     }
 }

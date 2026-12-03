@@ -47,7 +47,26 @@ pub fn project_list<S: 'static>(
         .role("heading")
         .level(3)
         .label(W::Heading.text(l))
-        .w_full();
+        .grow(1.0)
+        .shrink()
+        .min_w(t.layout.space.none);
+    let send = host.send;
+    let add = IconButtonProps::new("projects-add", &glyphs::FOLDER_PLUS, W::Add.text(l))
+        .kind(IconButtonKind::Ghost)
+        .view(t, move |s: &mut S| send(s, ProjectOrderIntent::Add));
+    let hit = crate::look::hit(t, size);
+    let add = if size.is_compact() {
+        add.min_w(hit).min_h(hit)
+    } else {
+        add
+    };
+    let heading = row()
+        .key("projects-heading-row")
+        .w_full()
+        .center_y()
+        .gap(t.layout.space.xs)
+        .child(heading)
+        .child(add);
     let body = match &state.load {
         ProjectLoad::Loading => {
             muted_line(t, "projects-loading", W::Loading.text(l), size).busy(true)

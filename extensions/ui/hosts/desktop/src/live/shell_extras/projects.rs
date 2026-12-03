@@ -160,7 +160,11 @@ fn send<S: ExtrasHost>(s: &mut S, intent: ProjectOrderIntent) {
             }
         },
         ProjectOrderIntent::CancelDrag => s.extras().projects.order.drag = DragState::default(),
-        ProjectOrderIntent::OpenOther | ProjectOrderIntent::Retry => {},
+        ProjectOrderIntent::Add => s.add_project(),
+        ProjectOrderIntent::Retry => s.retry_projects(),
+        // Why: every engine session belongs to a project, so the host never
+        // lists an «other» row and its entry is not offered.
+        ProjectOrderIntent::OpenOther => {},
         moved => {
             if let Some(change) = s.extras().projects.apply(&moved) {
                 s.save_order(&change);

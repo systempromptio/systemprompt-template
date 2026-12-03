@@ -22,6 +22,8 @@ struct Host {
     ledger: InstanceLedger,
     focused: usize,
     opened: Vec<ProjectId>,
+    added: usize,
+    retried: usize,
 }
 
 impl ExtrasHost for Host {
@@ -39,6 +41,14 @@ impl ExtrasHost for Host {
 
     fn save_order(&mut self, change: &ProjectMove) {
         change.on(&mut self.ledger);
+    }
+
+    fn add_project(&mut self) {
+        self.added += 1;
+    }
+
+    fn retry_projects(&mut self) {
+        self.retried += 1;
     }
 }
 
@@ -66,6 +76,8 @@ fn host(ledger: InstanceLedger) -> Host {
         ledger,
         focused: 0,
         opened: Vec::new(),
+        added: 0,
+        retried: 0,
     }
 }
 
@@ -197,4 +209,15 @@ fn the_servers_png_thumbnail_decodes_at_each_planned_size() {
         assert!(thumbs.answered(key.clone(), &answer).is_some());
         assert!(thumbs.image(&key).is_some());
     }
+}
+
+#[test]
+fn add_project_opens_the_folder_picker_and_retry_reads_again() {
+    let mut host = host(InstanceLedger::default());
+    let send = project_host::<Host>().send;
+    send(&mut host, ProjectOrderIntent::Add);
+    send(&mut host, ProjectOrderIntent::Retry);
+    send(&mut host, ProjectOrderIntent::OpenOther);
+    assert_eq!((host.added, host.retried), (1, 1));
+    assert!(host.opened.is_empty(), "no «other» row to open");
 }

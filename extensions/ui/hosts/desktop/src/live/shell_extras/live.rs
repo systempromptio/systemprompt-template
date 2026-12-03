@@ -6,7 +6,9 @@ use systemprompt_identifiers::engine::ProjectId;
 use systemprompt_ui_views::components::locale::Catalogue;
 use systemprompt_ui_views::components::palette::PaletteEntry;
 use systemprompt_ui_views::components::theme::rune::{Chord, KeyEvent};
-use systemprompt_ui_views::frame::projects::project_order_bindings;
+use systemprompt_ui_views::frame::projects::{
+    ProjectLoad, ProjectOrder, ProjectOrderIntent, project_order_bindings,
+};
 use systemprompt_ui_views::home::hero::hero_bindings_in;
 use systemprompt_ui_views::transcript::{Binding, Reach, RowRef};
 use systemprompt_ui_views::update::update_flow_bindings_in;
@@ -45,6 +47,14 @@ impl ExtrasHost for LiveApp {
 
     fn save_order(&mut self, change: &ProjectMove) {
         self.edit_ledger(|l| change.on(l));
+    }
+
+    fn add_project(&mut self) {
+        self.push(Effect::ChooseProject);
+    }
+
+    fn retry_projects(&mut self) {
+        self.list_sessions();
     }
 }
 
@@ -114,6 +124,19 @@ fn listed<I: Clone>(
         .collect()
 }
 
+// Why: Add is always offered; Retry only after a failed read; the «other»
+// row's entry only while it is listed; a move only with projects to move.
+const fn project_offered(order: &ProjectOrder, intent: &ProjectOrderIntent) -> bool {
+    match intent {
+        ProjectOrderIntent::Add => true,
+        ProjectOrderIntent::Retry => {
+            matches!(order.load, ProjectLoad::Failed(_) | ProjectLoad::Offline)
+        },
+        ProjectOrderIntent::OpenOther => order.other.is_some(),
+        _ => !order.projects.is_empty(),
+    }
+}
+
 #[must_use]
 pub fn palette_entries(app: &LiveApp) -> Vec<PaletteEntry> {
     let locale = app.locale;
@@ -124,15 +147,36 @@ pub fn palette_entries(app: &LiveApp) -> Vec<PaletteEntry> {
     if app.shell_extras.hero.showing().is_some() {
         all.extend(listed(&hero_bindings_in(locale), None, (HERO, general)));
     }
-    if !app.shell_extras.projects.order.projects.is_empty() {
-        let bindings = project_order_bindings(locale);
-        all.extend(listed(&bindings, row.as_ref(), (PROJECTS, view)));
-    }
-    all.extend(listed(
-        &update_flow_bindings_in(locale),
-        None,
-        (UPDATE, general),
-    ));
+    let order = &app.shell_extras.projects.order;
+    all.extend(
+        listed(
+            &project_order_bindings(locale),
+            row.as_ref(),
+            (PROJECTS, view),
+        )
+        .into_iter()
+        .filter(|entry| {
+            chosen(
+                &project_order_bindings(locale),
+                &entry.id,
+                PROJECTS,
+                row.clone(),
+            )
+            .is_some_and(|intent| project_offered(order, &intent))
+        }),
+    );
+    let update: Vec<PaletteEntry> = update_flow_bindings_in(locale)
+        .iter()
+        .enumerate()
+        .filter_map(|(at, b)| match b.reach {
+            Reach::Palette(title) => b
+                .intent(None)
+                .filter(|intent| app.update_offers(intent))
+                .map(|_| PaletteEntry::new(format!("{UPDATE}{at}"), title, general)),
+            Reach::Chord(_) => None,
+        })
+        .collect();
+    all.extend(update);
     all
 }
 
@@ -160,7 +204,9 @@ pub fn run_palette(app: &mut LiveApp, id: &str) -> bool {
     ) {
         (project_host::<LiveApp>().send)(app, intent);
     } else if let Some(intent) = chosen(&update_flow_bindings_in(locale), id, UPDATE, None) {
-        app.update_flow_intent(intent);
+        if app.update_offers(&intent) {
+            app.update_flow_intent(intent);
+        }
     } else {
         return false;
     }

@@ -35,6 +35,17 @@ pub fn folder_name(directory: &Path) -> String {
     )
 }
 
+// Why: a folder under the person's home reads from `~`, as DynWork's tab
+// preview does (`homeRelative`); any other folder keeps its whole path.
+#[must_use]
+pub fn home_relative(directory: &Path, home: Option<&Path>) -> String {
+    match home.and_then(|h| directory.strip_prefix(h).ok()) {
+        Some(rest) if rest.as_os_str().is_empty() => "~".to_owned(),
+        Some(rest) => format!("~{}{}", std::path::MAIN_SEPARATOR, rest.display()),
+        None => directory.display().to_string(),
+    }
+}
+
 impl LiveApp {
     pub(super) fn open_project_switcher(&mut self) {
         let opener = if SizeClass::from_width(self.window.frame.width).is_compact() {
@@ -66,6 +77,10 @@ impl LiveApp {
             .collect();
         let current = self.project.as_deref().map(folder_name);
         let mut items = project_items(&entries, current.as_deref(), &recent);
+        let home = dirs::home_dir();
+        for (item, entry) in items.iter_mut().zip(&entries) {
+            item.hint = Some(home_relative(&entry.directory, home.as_deref()));
+        }
         items.push(PickerItem::new(CHOOSE_FOLDER, CHOOSE_FOLDER_LABEL, ACTIONS));
         PickerList::Ready(items)
     }

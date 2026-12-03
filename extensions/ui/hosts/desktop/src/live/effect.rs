@@ -179,6 +179,8 @@ pub enum Effect {
     // Why: a message's Copy reads Copied for a moment; the window is woken
     // to clear it.
     ForgetCopied(String),
+    // Why: a streaming thought's running time moves a second at a time.
+    TickThinking,
 }
 
 #[derive(Debug, Clone)]
@@ -266,6 +268,7 @@ pub enum Event {
     PrefsSaved(Result<(), LiveError>),
     ToastsDue,
     CopiedElapsed(String),
+    ThinkingTicked,
     // Why: why the log folder did not open, if it did not.
     LogsRevealed(Result<(), LiveError>),
 }

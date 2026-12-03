@@ -165,6 +165,37 @@ impl LiveApp {
         }
     }
 
+    // Why: the palette lists only what the update's phase allows: the
+    // choices on an offered version while it waits, Retry and the download
+    // page after a failed restart, the close note's two while it shows.
+    #[must_use]
+    pub fn update_offers(&self, intent: &UpdateFlowIntent) -> bool {
+        let u = &self.update;
+        let offered = u.prompt.state.version().is_some_and(|v| !v.is_empty());
+        let stage = self.flow_stage();
+        let waiting = offered
+            && matches!(
+                stage,
+                UpdateFlowStage::Ready | UpdateFlowStage::Tonight | UpdateFlowStage::OnQuit
+            );
+        let required = u.prompt.seconds_left(self.now()).is_some();
+        let failed = matches!(stage, UpdateFlowStage::Failed { .. });
+        match intent {
+            UpdateFlowIntent::Open => offered && !u.flow.open,
+            UpdateFlowIntent::Later | UpdateFlowIntent::Tonight | UpdateFlowIntent::OnQuit => {
+                waiting && !required
+            },
+            UpdateFlowIntent::RestartNow => waiting,
+            UpdateFlowIntent::Retry | UpdateFlowIntent::DownloadPage => failed,
+            UpdateFlowIntent::Check => !matches!(
+                u.phase,
+                UpdatePhase::Disabled | UpdatePhase::Checking | UpdatePhase::Installing { .. }
+            ),
+            UpdateFlowIntent::KeepRunning | UpdateFlowIntent::QuitInstead => u.flow.close_note,
+            UpdateFlowIntent::ToggleKeepRunning | UpdateFlowIntent::Support => true,
+        }
+    }
+
     pub fn update_flow_intent(&mut self, intent: UpdateFlowIntent) {
         match intent {
             UpdateFlowIntent::Open => self.update.flow.open = true,

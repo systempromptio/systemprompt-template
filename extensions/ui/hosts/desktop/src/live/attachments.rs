@@ -190,6 +190,7 @@ impl LiveApp {
     pub fn composer_extras(&self) -> ComposerExtras {
         ComposerExtras {
             dropping: self.composing.dragging,
+            model_chip: !self.model_locked(),
             ..ComposerExtras::default()
         }
     }

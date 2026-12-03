@@ -35,6 +35,10 @@ pub trait ExtrasHost {
     fn focus_composer(&mut self);
     fn open_project(&mut self, project: &ProjectId);
     fn save_order(&mut self, change: &ProjectMove);
+    // Why: the platform's folder picker, whose folder becomes a project.
+    fn add_project(&mut self);
+    // Why: the sessions the projects come from, read again.
+    fn retry_projects(&mut self);
 }
 
 // Why: the project list sits between the search field and the session

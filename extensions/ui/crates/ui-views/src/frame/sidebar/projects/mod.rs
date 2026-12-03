@@ -118,4 +118,7 @@ pub enum ProjectOrderIntent {
     OpenOther,
     Retry,
     CancelDrag,
+    // Why: a folder chosen in the platform's picker becomes a project
+    // (DynWork's Add project item).
+    Add,
 }

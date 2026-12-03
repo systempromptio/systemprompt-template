@@ -341,6 +341,6 @@ fn sidebar_order_a_press_opens_the_project_and_the_bindings_cover_every_intent()
         vec![ProjectOrderIntent::Open(RowRef(all[1].to_string()))]
     );
     for locale in [Locale::En, Locale::Es, Locale::Fr, Locale::Nl] {
-        assert_eq!(project_order_bindings(locale).len(), 12);
+        assert_eq!(project_order_bindings(locale).len(), 13);
     }
 }

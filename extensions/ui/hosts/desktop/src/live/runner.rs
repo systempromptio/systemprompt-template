@@ -28,6 +28,7 @@ use crate::platform::keep_awake::Hold;
 const CHOOSE_PROJECT: &str = "Choose a folder";
 // Why: how long a message's Copy reads Copied.
 const COPIED_FOR: Duration = Duration::from_millis(1500);
+const THINKING_TICK: Duration = Duration::from_secs(1);
 
 systemprompt_ui_views::components::opaque_debug!(ServiceLink);
 
@@ -287,6 +288,10 @@ impl ServiceLink {
             Effect::ForgetCopied(key) => self.spawn(async move {
                 tokio::time::sleep(COPIED_FOR).await;
                 Event::CopiedElapsed(key)
+            }),
+            Effect::TickThinking => self.spawn(async move {
+                tokio::time::sleep(THINKING_TICK).await;
+                Event::ThinkingTicked
             }),
         }
     }

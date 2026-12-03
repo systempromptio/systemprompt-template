@@ -200,7 +200,11 @@ pub(crate) fn pending(t: &Tokens, l: Locale, size: SizeClass) -> El {
 
 pub(crate) const PENDING_KEY: &str = "reply-pending";
 
-pub(crate) fn reasoning<S: 'static>(ctx: &Ctx<'_, S>, source: &str, streaming: bool) -> El {
+pub(crate) fn reasoning<S: 'static>(
+    ctx: &Ctx<'_, S>,
+    source: &str,
+    (streaming, elapsed_ms): (bool, Option<i64>),
+) -> El {
     let Ctx {
         t,
         locale: l,
@@ -211,11 +215,12 @@ pub(crate) fn reasoning<S: 'static>(ctx: &Ctx<'_, S>, source: &str, streaming: b
     } = *ctx;
     let k = &t.kit;
     let s = &t.layout.space;
-    let name = if streaming {
-        W::ReasoningLive.text(l)
-    } else {
-        W::Reasoning.text(l)
+    let name = match (streaming, elapsed_ms) {
+        (true, Some(ms)) => strings::thinking_for(l, ms),
+        (true, None) => W::ReasoningLive.text(l).to_owned(),
+        (false, _) => W::Reasoning.text(l).to_owned(),
     };
+    let name = name.as_str();
     let glyph = if open {
         &glyphs::CHEVRON_DOWN
     } else {

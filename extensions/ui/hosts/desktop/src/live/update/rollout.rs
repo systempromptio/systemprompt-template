@@ -5,6 +5,7 @@
 //! install id's bucket, the instance's organization and floor. A release
 //! held back reads as up to date; one the floor forces is required.
 
+use systemprompt_models::bridge::clients::DiscoveryClients;
 use systemprompt_update::rollout::{RolloutBucket, RolloutCheck, decide};
 use systemprompt_update::{ReleaseManifest, UpdatePhase};
 
@@ -48,6 +49,25 @@ impl LiveApp {
         UpdatePhase::UpToDate {
             version: self.update.policy.version.clone(),
         }
+    }
+
+    // Why: the rollout weighs the signed-in account's organization (live/
+    // gate); none while no account is active.
+    pub(in crate::live) fn follow_rollout_org(&mut self) {
+        let active = self.accounts.active.as_ref();
+        self.update.rollout.organization = self
+            .accounts
+            .accounts
+            .iter()
+            .find(|a| Some(&a.id) == active)
+            .and_then(|a| a.org.clone());
+    }
+
+    // Why: the floor is the minimum version the instance's discovery states
+    // for this platform's desktop app (live/update).
+    pub(in crate::live) fn note_floor(&mut self, clients: &DiscoveryClients) {
+        self.update.rollout.floor = super::floor::platform()
+            .and_then(|p| clients.version_floors().floor(p).map(ToString::to_string));
     }
 
     pub(super) const fn set_install_id(&mut self, id: &uuid::Uuid) {

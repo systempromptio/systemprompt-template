@@ -351,7 +351,7 @@ test	dynwork-desktop@main:dynwork/packages/gui/test/routines/farm-errors.test.ts
 test	dynwork-desktop@main:dynwork/packages/gui/test/routines/handover.test.ts	scheduled	4	todo	
 test	dynwork-desktop@main:dynwork/packages/gui/test/routines/ipc.test.ts	scheduled	4	todo	
 test	dynwork-desktop@main:dynwork/packages/gui/test/routines/main.test.ts	scheduled	4	todo	
-test	dynwork-desktop@main:dynwork/packages/gui/test/routines/sidebar.test.ts	scheduled	4	todo	
+test	dynwork-desktop@main:dynwork/packages/gui/test/routines/sidebar.test.ts	scheduled	4	done	extensions/ui/hosts/desktop/src/live/scheduled/rows.rs extensions/ui/hosts/desktop/src/live/tests/patches.rs
 test	dynwork-desktop@main:dynwork/packages/gui/test/views/agents/backend-choice.test.ts	scheduled	4	todo	
 test	dynwork-desktop@main:dynwork/packages/gui/test/views/agents/cloud-chat.test.ts	scheduled	4	todo	
 test	dynwork-desktop@main:dynwork/packages/gui/test/views/agents/credentials-form.test.ts	scheduled	4	todo	

@@ -128,6 +128,7 @@ mod transcript_caption;
 mod transcript_intents;
 mod transcript_scroll;
 mod transcript_states;
+mod transcript_thinking;
 mod update_flow;
 mod views_support;
 mod work_pane;

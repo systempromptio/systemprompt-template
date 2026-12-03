@@ -239,3 +239,22 @@ fn closing_with_keep_running_keeps_the_app_and_says_so_once() {
     app.update_flow_intent(UpdateFlowIntent::ToggleKeepRunning);
     assert_eq!(app.close_choice(), CloseChoice::Quit);
 }
+
+#[test]
+fn the_palette_offers_only_what_the_phase_allows() {
+    let idle = app(SavedUpdate::default());
+    assert!(!idle.update_offers(&UpdateFlowIntent::RestartNow));
+    assert!(!idle.update_offers(&UpdateFlowIntent::Retry));
+    assert!(idle.update_offers(&UpdateFlowIntent::Support));
+    let mut waiting = ready(SavedUpdate::default());
+    assert!(waiting.update_offers(&UpdateFlowIntent::RestartNow));
+    assert!(waiting.update_offers(&UpdateFlowIntent::Later));
+    assert!(!waiting.update_offers(&UpdateFlowIntent::Retry));
+    waiting.take_effects();
+    waiting.update_flow_intent(UpdateFlowIntent::RestartNow);
+    waiting.on(Event::Update(UpdateEvent::Installed(Err(
+        Failure::Message("locked".to_owned()),
+    ))));
+    assert!(waiting.update_offers(&UpdateFlowIntent::Retry));
+    assert!(!waiting.update_offers(&UpdateFlowIntent::Later));
+}

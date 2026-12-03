@@ -41,18 +41,18 @@ fn the_welcome_shows_over_the_empty_session_and_keeps_its_phrase() {
     assert_eq!(app.shell_extras.hero.showing(), None);
 }
 
+// Why: with no version offered the flow's Open is not listed; the
+// keep-running toggle always is, and runs as its row does.
 #[test]
 fn the_palette_lists_the_update_flow_and_runs_its_entry() {
     let mut app = signed_in();
     let entries = shell_extras::palette_entries(&app);
-    let open = entries
-        .iter()
-        .find(|e| e.id.starts_with("UpdateFlow:"))
-        .map(|e| e.id.clone());
-    assert!(open.is_some());
-    assert!(!app.update.flow.open);
-    if let Some(id) = open {
-        palette::run(&mut app, &id);
-    }
-    assert!(app.update.flow.open);
+    let listed = |id: &str| entries.iter().any(|e| e.id == id);
+    assert!(!listed("UpdateFlow:0"), "Open waits for an offered version");
+    assert!(listed("UpdateFlow:8"));
+    let before = app.update.saved.keep_running;
+    palette::run(&mut app, "UpdateFlow:8");
+    assert_eq!(app.update.saved.keep_running, !before);
+    palette::run(&mut app, "UpdateFlow:0");
+    assert!(!app.update.flow.open, "an entry not offered does nothing");
 }

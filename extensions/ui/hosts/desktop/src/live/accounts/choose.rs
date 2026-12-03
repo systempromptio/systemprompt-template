@@ -32,11 +32,27 @@ pub fn choose_stage(app: &LiveApp) -> Option<SignInStage> {
             agents: 0,
             servers: 0,
         })
+        .map(|row| with_counts(app, row))
         .collect();
     (instances.len() > 1).then(|| SignInStage::Choose {
         selected: app.accounts.active.as_ref().map(row_id),
         instances,
     })
+}
+
+// Why: core keeps what a sync applied only for the active instance, so its
+// row carries those counts and every other row says none yet.
+fn with_counts(app: &LiveApp, mut row: ChoosableInstance) -> ChoosableInstance {
+    if let Some(SyncStatus::Synced {
+        account, counts, ..
+    }) = &app.sync
+        && row_id(account) == row.id
+    {
+        row.skills = counts.skills;
+        row.agents = counts.agents;
+        row.servers = counts.mcp;
+    }
+    row
 }
 
 // Why: on the Choose step a row is selected, not probed; `false` leaves

@@ -78,7 +78,9 @@ pub fn composer(app: &mut LiveApp, intent: ComposerIntent) {
             }
             app.composer.phase = SendPhase::Idle;
         },
-        ComposerIntent::PickModel => app.picker.open(PickerKind::Model, MODEL_CHIP),
+        ComposerIntent::PickModel if !app.model_locked() => {
+            app.picker.open(PickerKind::Model, MODEL_CHIP);
+        },
         ComposerIntent::Attach => app.push(Effect::Composer(ComposerEffect::Choose)),
         ComposerIntent::PasteImage => app.push(Effect::Composer(ComposerEffect::Paste)),
         ComposerIntent::RemoveAttachment(RowRef(name)) => app.remove_attachment(&name),
@@ -88,8 +90,9 @@ pub fn composer(app: &mut LiveApp, intent: ComposerIntent) {
         ComposerIntent::Mention(RowRef(path)) => app.use_mention(&path),
         ComposerIntent::EditLast => app.edit_last(),
         // Why: the empty session is given no suggestions and the window has
-        // no dictation, so neither is drawn.
-        ComposerIntent::UseSuggestion(_) | ComposerIntent::Dictate => {},
+        // no dictation, so neither is drawn; a cloud chat's model is locked.
+        ComposerIntent::PickModel | ComposerIntent::UseSuggestion(_) | ComposerIntent::Dictate => {
+        },
     }
 }
 

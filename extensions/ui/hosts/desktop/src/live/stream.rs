@@ -7,7 +7,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use systemprompt_engine::run::EngineEvent;
 use systemprompt_engine::store::{Change, MessageWithParts, PartBody};
 use systemprompt_harness::client::screen::transcript::ModelEffect;
-use systemprompt_ui_views::transcript::{Load, Source, TranscriptRows};
+use systemprompt_ui_views::transcript::{Load, RowKind, Source, TranscriptRows};
 
 use super::{Effect, LiveApp};
 
@@ -33,6 +33,7 @@ impl LiveApp {
                 },
                 _ => {},
             }
+            self.reconcile_model(change);
             if let Some(open) = self.open.as_mut() {
                 effect = effect.merge(open.apply_change(change));
             }
@@ -50,6 +51,23 @@ impl LiveApp {
         self.settle(effect);
         self.follow_changes();
         super::destinations::governance::follow_decided(self, changes);
+    }
+
+    // Why: a model another client commits to the open session (the phone,
+    // through the prompt API) replaces a different local choice, so the chip
+    // shows the session's model (DynWork patch 6, `commit.reconciled`).
+    fn reconcile_model(&mut self, change: &Change) {
+        let (Change::SessionUpdated(session), Some(open)) = (change, self.open.as_ref()) else {
+            return;
+        };
+        let before = open.session.as_ref().and_then(|s| s.model.as_ref());
+        if session.id == open.id
+            && session.model.is_some()
+            && session.model.as_ref() != before
+            && session.model != self.model
+        {
+            self.model = None;
+        }
     }
 
     pub(super) fn on_events(&mut self, events: &[EngineEvent]) {
@@ -128,9 +146,22 @@ impl LiveApp {
             now_ms: now,
             earlier: 0,
         });
-        self.transcript.set_rows(rows);
+        let thinking = rows.rows.iter().any(|row| {
+            matches!(
+                row.kind,
+                RowKind::Reasoning {
+                    streaming: true,
+                    ..
+                }
+            )
+        });
         if open.loaded {
             self.transcript.load = Load::Ready;
+        }
+        self.transcript.set_rows(rows);
+        if thinking && !self.thinking_tick {
+            self.thinking_tick = true;
+            self.push(Effect::TickThinking);
         }
     }
 }

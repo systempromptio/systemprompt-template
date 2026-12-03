@@ -21,6 +21,7 @@ pub(super) const fn text(key: TranscriptWords) -> &'static str {
         TranscriptWords::MessageActions => "Actions du message",
         TranscriptWords::Reasoning => "Raisonnement",
         TranscriptWords::ReasoningLive => "Raisonnement en cours",
+        TranscriptWords::ReasoningFor => "Raisonnement en cours · {{seconds}} s",
         TranscriptWords::Working | TranscriptWords::Running => "En cours",
         TranscriptWords::ShowDetails => "Afficher les détails : {{what}}",
         TranscriptWords::HideDetails => "Masquer les détails : {{what}}",
