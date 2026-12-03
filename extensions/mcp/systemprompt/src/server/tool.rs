@@ -61,7 +61,9 @@ impl McpToolHandler for SystempromptToolHandler<'_> {
         let artifact = match serde_json::from_str::<CliArtifact>(&output.stdout) {
             Ok(artifact) => artifact,
             Err(e) => {
-                tracing::warn!(error = %e, "CLI stdout is not a CliArtifact, returning as text");
+                if output.stdout.trim_start().starts_with('{') {
+                    tracing::warn!(error = %e, "CLI printed JSON that is not a CliArtifact, returning as text");
+                }
                 CliArtifact::text(TextArtifact::new(&output.stdout).with_title("Command Output"))
             },
         };
