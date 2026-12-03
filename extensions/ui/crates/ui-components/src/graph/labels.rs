@@ -206,7 +206,7 @@ pub(super) fn place(
                 )
             })
             .or_else(|| {
-                (ask.rank <= Rank::Bridge)
+                (ask.rank <= Rank::Bridge && ask.rank != Rank::Link)
                     .then(|| least_crossed(options.iter().filter(|r| clear_of_labels(r)).collect()))
                     .flatten()
             })
