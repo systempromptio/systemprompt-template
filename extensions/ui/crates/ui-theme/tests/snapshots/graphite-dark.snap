@@ -1513,7 +1513,7 @@ layout: Layout {
     sidebar_width: 280.0,
     control_radius: 4.0,
     surface_radius: 8.0,
-    hairline: 1.5,
+    hairline: 0.75,
     edge: 0.75,
 }
 icons: Icons {
