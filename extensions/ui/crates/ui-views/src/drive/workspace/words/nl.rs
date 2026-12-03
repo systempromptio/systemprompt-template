@@ -127,7 +127,7 @@ pub(super) const fn text(key: WorkspaceWords) -> &'static str {
         WorkspaceWords::Rename => "Naam wijzigen",
         WorkspaceWords::Move => "Verplaatsen",
         WorkspaceWords::Restore => "Herstellen",
-        WorkspaceWords::RestoreRevision => "De revisie {label} herstellen",
+        WorkspaceWords::RestoreRevision => "De revisie {{label}} herstellen",
         WorkspaceWords::CmdRename => "De naam van dit document wijzigen",
         WorkspaceWords::CmdMove => "Dit document naar een andere map verplaatsen",
     }

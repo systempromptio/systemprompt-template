@@ -161,14 +161,16 @@ pub fn editor_chrome<S: 'static>(
     if let Some(tools) = table::tools(t, chrome, size, send) {
         root = root.child(tools);
     }
-    // Why: the bubble sits over the page, so its stops come after the page's
-    // and before the status line under it.
+    // Why: the bubble and the caret menus sit over the page, so their stops
+    // come after the page's and before the status line under it.
     let bubble = bubble::bubble(t, chrome, parts, send, layer);
-    menus::slash(t, chrome, size, send, layer);
-    menus::mention(t, chrome, size, send, layer);
+    let slash = menus::slash(t, chrome, size, send, layer);
+    let mention = menus::mention(t, chrome, size, send, layer);
     link(t, chrome, parts, host, layer);
     root.child(canvas::page(t, size, body))
         .children(bubble)
+        .children(slash)
+        .children(mention)
         .child(status::status(t, chrome, size, send))
 }
 

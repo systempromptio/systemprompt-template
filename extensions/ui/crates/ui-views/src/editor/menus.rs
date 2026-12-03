@@ -10,7 +10,7 @@ use systemprompt_ui_components::theme::rune::{El, col};
 use systemprompt_ui_components::typography;
 
 use super::buttons::{toggled, tool};
-use super::float::float;
+use super::float::float_in;
 use super::keys::{mention_people, slash_items};
 use super::model::{CaretMenu, EditorChrome};
 use super::words::{ChromeWords as W, one};
@@ -39,10 +39,8 @@ pub(super) fn slash<S: 'static>(
     size: SizeClass,
     send: Send<S>,
     layer: &mut Vec<El>,
-) {
-    let Some(CaretMenu { query, active, at }) = &c.slash else {
-        return;
-    };
+) -> Option<El> {
+    let CaretMenu { query, active, at } = c.slash.as_ref()?;
     let locale = c.locale;
     let rows = slash_items(query, locale)
         .into_iter()
@@ -63,7 +61,12 @@ pub(super) fn slash<S: 'static>(
         .collect();
     let empty = typography::meta(t, size, one(W::SlashEmpty, locale, ("query", query)));
     let menu = list(t, W::Slash.text(locale), rows, Some(empty));
-    float(t, (SLASH_KEY, *at, Placement::BottomStart), menu, layer);
+    Some(float_in(
+        t,
+        (SLASH_KEY, *at, Placement::BottomStart),
+        menu,
+        layer,
+    ))
 }
 
 pub(super) fn mention<S: 'static>(
@@ -72,10 +75,8 @@ pub(super) fn mention<S: 'static>(
     size: SizeClass,
     send: Send<S>,
     layer: &mut Vec<El>,
-) {
-    let Some(CaretMenu { query, active, at }) = &c.mention else {
-        return;
-    };
+) -> Option<El> {
+    let CaretMenu { query, active, at } = c.mention.as_ref()?;
     let locale = c.locale;
     let rows = mention_people(query, &c.people)
         .into_iter()
@@ -96,5 +97,10 @@ pub(super) fn mention<S: 'static>(
         .collect();
     let empty = typography::meta(t, size, one(W::MentionEmpty, locale, ("query", query)));
     let menu = list(t, W::Mention.text(locale), rows, Some(empty));
-    float(t, (MENTION_KEY, *at, Placement::BottomStart), menu, layer);
+    Some(float_in(
+        t,
+        (MENTION_KEY, *at, Placement::BottomStart),
+        menu,
+        layer,
+    ))
 }

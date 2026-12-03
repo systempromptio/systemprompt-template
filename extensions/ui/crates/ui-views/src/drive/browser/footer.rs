@@ -53,7 +53,15 @@ pub(super) fn footer<S: 'static>(
         .w_full()
         .pt(s.sm)
         .gap(s.xs)
-        .border_sides([t.layout.hairline, s.none, s.none, s.none], t.kit.c.border_muted)
+        .border_sides(
+            [t.layout.hairline, s.none, s.none, s.none],
+            t.kit.c.border_muted,
+        )
         .child(sync_line(t, &page.sync.progress, tray, size, press))
-        .child(folder_line(t, &page.sync.folder, (size, page.locale), press))
+        .child(folder_line(
+            t,
+            &page.sync.folder,
+            (size, page.locale),
+            press,
+        ))
 }
