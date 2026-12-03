@@ -9,6 +9,7 @@
 mod actions;
 mod browse;
 pub mod drive;
+pub mod drive_device;
 pub mod governance;
 mod host;
 mod intent;
