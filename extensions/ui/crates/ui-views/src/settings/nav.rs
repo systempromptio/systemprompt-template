@@ -34,7 +34,7 @@ pub fn offered_in(offers: &SettingsOffers<'_>, size: SizeClass) -> Vec<SettingsS
         .collect()
 }
 
-const fn glyph(section: SettingsSection) -> &'static Icon {
+pub(crate) const fn glyph(section: SettingsSection) -> &'static Icon {
     match section {
         SettingsSection::Account => &kit_glyphs::INSTANCE,
         SettingsSection::Models => &glyphs::SPARKLE,

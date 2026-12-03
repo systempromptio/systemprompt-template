@@ -108,6 +108,7 @@ mod scheduled_list_states;
 mod scheduled_page;
 mod scheduled_proposals_card;
 mod scheduled_runs_views;
+mod settings_grouped;
 mod settings_host;
 mod settings_locale;
 mod settings_panes;
