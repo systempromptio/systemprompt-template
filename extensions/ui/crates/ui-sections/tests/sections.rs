@@ -3,6 +3,7 @@
 #![cfg(test)]
 
 mod approvals;
+mod conversation;
 mod drive;
 mod governance;
 mod notifications;
