@@ -2,7 +2,7 @@
 //! and how many were held back for each reason.
 
 use systemprompt_screens::brain::Load;
-use systemprompt_ui_components::button::ButtonKind;
+use systemprompt_ui_components::button::{ButtonKind, ButtonProps};
 use systemprompt_ui_components::card::Card;
 use systemprompt_ui_components::layout::SectionHeader;
 use systemprompt_ui_components::list_row::ListRow;
@@ -11,11 +11,11 @@ use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, col};
 
-use super::cards::small;
-use super::model::{BrainPage, DisputeReason, RecallFact, RecallOpen, RecallOutcome};
+use super::model::{BrainPage, RecallFact, RecallOpen, RecallOutcome};
 use super::page::read_state;
 use super::strings::{BrainWords as W, MoreWords as M, count};
 use super::{BrainIntent, Dispatch, strings};
+use crate::drive::states::button;
 use crate::governance::muted_line;
 use crate::transcript::RowRef;
 
@@ -51,20 +51,18 @@ fn given<S: 'static>(
         fact.statement.clone(),
     )
     .subtitle(said)
-    .trailing(small(
-        t,
-        (
-            &format!("wrong-{}", fact.id.as_str()),
+    .trailing({
+        let target = fact.id.clone();
+        let props = ButtonProps::new(
+            format!("wrong-{}", fact.id.as_str()),
             W::WasWrong.text(locale),
-            ButtonKind::Ghost,
-        ),
-        (false, false),
-        size,
-        (
-            send,
-            BrainIntent::Dispute(fact.id.clone(), DisputeReason::Wrong),
-        ),
-    ))
+        )
+        .kind(ButtonKind::Secondary);
+        button(t, &props, size, move |state: &mut S| {
+            send(state, BrainIntent::OpenFact(target.clone()));
+            send(state, BrainIntent::AskDispute(target.clone()));
+        })
+    })
     .tall()
     .size_class(size)
     .on_press(move |state: &mut S| send(state, BrainIntent::OpenFact(id.clone())))

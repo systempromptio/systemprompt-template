@@ -206,7 +206,11 @@ impl Chip {
         if chosen && self.quiet {
             (Some(t.colors.interaction_selected), None, tone.fg)
         } else if chosen {
-            (Some(t.colors.interaction_selected), None, k.c.text_accent)
+            (
+                Some(t.colors.interaction_selected),
+                Some(k.c.text_accent),
+                k.c.text_accent,
+            )
         } else if filled {
             (Some(tone.bg), None, tone.fg)
         } else if self.quiet {

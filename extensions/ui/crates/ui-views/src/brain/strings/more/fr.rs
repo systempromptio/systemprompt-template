@@ -76,10 +76,10 @@ pub(super) const fn text(key: MoreWords) -> &'static str {
         MoreWords::Cancel => "Annuler",
         MoreWords::ResolveRefused => "La contestation n'a pas été tranchée",
         MoreWords::DisputeSaid => "{{kind}} : {{reason}}",
-        MoreWords::Replay => "Essayer sur les événements passés",
-        MoreWords::ReplayTitle => "Ce que cette proposition aurait fait",
+        MoreWords::Replay => "Rejouer les 30 derniers jours",
+        MoreWords::ReplayTitle => "Ce qu'ont fait les règles actuelles sur les 30 derniers jours",
         MoreWords::ReplaySaid => {
-            "Événements rejoués sur les 30 derniers jours : {{events}}. Nouveaux : {{create}}, révisés : {{revise}}, contestés : {{dispute}}, inchangés : {{unchanged}}."
+            "Événements relus avec les règles actuelles sur les 30 derniers jours : {{events}}. Ils créeraient {{create}}, réviseraient {{revise}} et contesteraient {{dispute}} faits ; {{unchanged}} restent tels quels. Rien n'a été modifié."
         },
         MoreWords::ReplayFailed => "Impossibles à rejouer : {{skipped}}.",
         MoreWords::Close => "Fermer",
@@ -118,7 +118,7 @@ pub(super) const fn text(key: MoreWords) -> &'static str {
         MoreWords::CmdUphold => "Brain : retenir la contestation et retirer le fait",
         MoreWords::CmdDismiss => "Brain : rejeter la contestation, le fait demeure",
         MoreWords::CmdCancelResolve => "Brain : arrêter de trancher",
-        MoreWords::CmdReplay => "Brain : essayer cette proposition sur les événements passés",
+        MoreWords::CmdReplay => "Brain : rejouer les 30 derniers jours avec les règles actuelles",
         MoreWords::CmdCloseReplay => "Brain : fermer la relecture",
         MoreWords::CmdAskErase => "Brain : effacer ce fait",
         MoreWords::CmdErase => "Brain : effacer ce fait définitivement",

@@ -18,6 +18,10 @@ const EDGE_NAMES_ZOOM: f32 = 2.0;
 const EDGE: &str = "edge:";
 const BETWEEN: char = '~';
 
+fn inside([x, y]: [f32; 2], [wide, high]: [f32; 2]) -> bool {
+    (0.0..=wide).contains(&x) && (0.0..=high).contains(&y)
+}
+
 fn rank(id: &str, role: NodeRole, scene: &Scene<'_>, state: &GraphState) -> Rank {
     if scene.selected == Some(id) {
         Rank::Selected
@@ -62,7 +66,7 @@ impl<S: 'static> GraphView<S> {
             let Some(&(at, radius)) = scene.at.get(node.id.as_str()) else {
                 continue;
             };
-            if !scene.spotted(&node.id) {
+            if !scene.spotted(&node.id) || !inside(at, self.size) {
                 continue;
             }
             let rank = rank(&node.id, node.role, scene, state);

@@ -39,11 +39,15 @@ pub enum BrainEffect {
     Kinds,
     Topics,
     Recalls {
+        generation: u64,
         mine: bool,
         after: Option<String>,
     },
     Recall(BrainRecallId),
-    Graph(Box<GraphQuery>),
+    Graph {
+        generation: u64,
+        query: Box<GraphQuery>,
+    },
     Subject(SubjectKey),
     Disputes,
     Resolve {
@@ -97,6 +101,7 @@ pub enum BrainEvent {
     Kinds(Result<Vec<KindView>, BrainFailure>),
     Topics(Result<Vec<TopicView>, BrainFailure>),
     Recalls {
+        generation: u64,
         appending: bool,
         result: Result<RecallPage, BrainFailure>,
     },
@@ -104,7 +109,10 @@ pub enum BrainEvent {
         id: BrainRecallId,
         result: Box<Result<RecallDetail, BrainFailure>>,
     },
-    Graph(Box<Result<BrainGraph, BrainFailure>>),
+    Graph {
+        generation: u64,
+        result: Box<Result<BrainGraph, BrainFailure>>,
+    },
     Subject {
         subject: SubjectKey,
         result: Result<FactPage, BrainFailure>,

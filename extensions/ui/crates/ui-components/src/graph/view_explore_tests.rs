@@ -89,7 +89,7 @@ fn a_node_is_announced_with_its_role_group_and_degree() {
     let tree = rt.accessibility_json();
     assert_eq!(
         field(node(&tree, "brain-node-c"), "description"),
-        Some("Item in People, 2 connections")
+        Some("Node c: Item in People, 2 connections")
     );
 }
 

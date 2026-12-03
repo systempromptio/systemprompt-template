@@ -104,10 +104,12 @@ fn the_brain_graph_keeps_every_name_off_every_edge_and_fills_its_box() {
                 spot.id,
                 spot.rect
             );
-            assert_eq!(
-                spot.plate,
-                !struck.is_empty(),
-                "{room:?}: {} plate",
+            let (at, radius) = scene.at[spot.id.as_str()];
+            let [x, y, w, h] = spot.rect;
+            let gap = (at[0].clamp(x, x + w) - at[0]).hypot(at[1].clamp(y, y + h) - at[1]);
+            assert!(
+                gap <= radius + m.gap + m.line + 1.0,
+                "{room:?}: {} drifts {gap} from its node",
                 spot.id
             );
         }
@@ -163,5 +165,35 @@ fn a_framed_layout_fills_its_box_with_a_margin() {
     assert!(
         (centre[1] - BOX[1] / 2.0).abs() < BOX[1] / 3.0,
         "not left in the lower half"
+    );
+}
+
+#[test]
+fn a_focused_neighbourhood_is_framed_to_fill_the_box() {
+    let model = brain_eleven();
+    let room = [620.0, 480.0];
+    let keep = super::neighbourhood(&model, "client:acme", super::FocusDepth::One);
+    let placed = framed(clustered(&model, room), room, (20.0, 16.0));
+    let (pan, zoom) = super::fit(&placed, &keep, room).unwrap_or_else(|| panic!("a fit"));
+    let state = GraphState {
+        pan,
+        zoom,
+        ..GraphState::default()
+    };
+    let xs: Vec<f32> = keep
+        .iter()
+        .filter_map(|id| placed.point(id))
+        .map(|p| state.place(p, room)[0])
+        .collect();
+    assert!(
+        xs.iter().all(|x| (0.0..=room[0]).contains(x)),
+        "focused nodes stay inside"
+    );
+    let wide =
+        xs.iter().copied().fold(f32::MIN, f32::max) - xs.iter().copied().fold(f32::MAX, f32::min);
+    assert!(
+        wide >= room[0] * 0.5,
+        "the neighbourhood spans {wide} of {}",
+        room[0]
     );
 }

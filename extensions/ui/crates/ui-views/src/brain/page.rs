@@ -75,7 +75,9 @@ pub fn brain_page<S: 'static>(
             .child(gate(t, page.availability, (size, locale)))
             .build(t);
     }
-    if page.form.is_none() && page.facts.ready().is_some() {
+    let refused = matches!(page.overview.failure(), Some(BrainFailure::Forbidden))
+        || matches!(page.facts.failure(), Some(BrainFailure::Forbidden));
+    if page.form.is_none() && page.facts.ready().is_some() && !refused {
         scaffold = scaffold.action(act(
             t,
             ("brain-add", W::AddFact.text(locale)),

@@ -16,7 +16,8 @@ use super::framing::framed;
 use super::host::GraphHost;
 use super::strings::GraphWords;
 use super::{
-    GraphExtras, GraphLayout, GraphModel, GraphNode, GraphState, layout_with, visible_subgraph,
+    GraphExtras, GraphLayout, GraphModel, GraphNode, GraphState, fit, layout_with, neighbourhood,
+    visible_subgraph,
 };
 use crate::locale::{Catalogue, Locale};
 use crate::size_class::SizeClass;
@@ -160,7 +161,8 @@ impl<S: 'static> GraphView<S> {
             model: visible.model.clone(),
             size: self.size,
         });
-        let scene = Scene::new(&frame.model, &frame.placed, state, self.size);
+        let shown = self.shown(&frame.model, &frame.placed, state);
+        let scene = Scene::new(&frame.model, &frame.placed, &shown, self.size);
         let mut nodes: Vec<&GraphNode> = frame.model.nodes.iter().collect();
         nodes.sort_by(|a, b| a.id.cmp(&b.id));
         nodes.dedup_by(|a, b| a.id == b.id);
@@ -206,6 +208,19 @@ impl<S: 'static> GraphView<S> {
         .children(badges)
         .child(self.controls(t, state))
         .children(self.legend(t))
+    }
+
+    fn shown(&self, model: &GraphModel, placed: &GraphLayout, state: &GraphState) -> GraphState {
+        let mut shown = state.clone();
+        let untouched = state.pan.iter().all(|v| v.abs() < f32::EPSILON)
+            && (state.zoom - 1.0).abs() < f32::EPSILON;
+        if let Some((id, depth)) = state.spotlight.as_ref().filter(|_| untouched)
+            && let Some((pan, zoom)) = fit(placed, &neighbourhood(model, id, *depth), self.size)
+        {
+            shown.pan = pan;
+            shown.zoom = zoom;
+        }
+        shown
     }
 
     fn placed(&self, t: &Tokens, model: &GraphModel) -> GraphLayout {

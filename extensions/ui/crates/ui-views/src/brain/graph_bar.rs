@@ -1,7 +1,6 @@
 //! The row above the graph: find a subject, how far to look, the arrangement,
 //! fit, and the kinds and topics to narrow it to.
 
-use systemprompt_ui_components::button::ButtonKind;
 use systemprompt_ui_components::chip::{Chip, ChipSize};
 use systemprompt_ui_components::graph::{FocusDepth, LayoutKind};
 use systemprompt_ui_components::locale::{Catalogue, Locale};
@@ -11,7 +10,6 @@ use systemprompt_ui_components::text_field::TextFieldProps;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, col, row};
 
-use super::cards::small;
 use super::model::BrainPage;
 use super::strings::MoreWords as M;
 use super::{BrainHost, BrainIntent, Dispatch};
@@ -136,21 +134,13 @@ pub(super) fn bar<S: 'static>(
         locale,
         (send, BrainIntent::GraphLayout),
     );
-    let fit = small(
-        t,
-        ("graph-fit", M::Fit.text(locale), ButtonKind::Ghost),
-        (false, false),
-        size,
-        (send, BrainIntent::GraphFit),
-    );
     let controls = row()
         .key("graph-bar")
         .w_full()
         .gap(t.layout.space.sm)
         .flex_wrap()
         .child(depth)
-        .child(layout)
-        .child(fit);
+        .child(layout);
     col()
         .key("graph-bar-area")
         .w_full()

@@ -28,7 +28,7 @@ const FIXED: &[&str] = &[
     "graph-find",
     "graph-depth",
     "graph-layout",
-    "graph-fit",
+    "brain-graph-zoom-reset",
     "graph-filters",
     "brain-graph-count",
     "brain-graph-canvas",
