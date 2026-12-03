@@ -23,7 +23,7 @@ use systemprompt_device::client::{
 use systemprompt_device::protocol::Jwt;
 use url::Url;
 
-use super::error::{MembersError, from_answer};
+use super::error::{MembersError, Unread, from_answer};
 use super::messages_sse::EventStream;
 
 const TIMEOUT: Duration = Duration::from_secs(30);
@@ -175,14 +175,9 @@ impl MembersClient {
     }
 
     fn url(&self, call: &Call) -> Result<Url, MembersError> {
-        let mut url = self
-            .base
-            .join(&call.path)
-            .map_err(|e| MembersError::Protocol(e.to_string()))?;
+        let mut url = self.base.join(&call.path).map_err(Unread::from)?;
         if url.origin() != self.base.origin() {
-            return Err(MembersError::Protocol(
-                "the path left the instance".to_owned(),
-            ));
+            return Err(Unread::LeftInstance.into());
         }
         if !call.query.is_empty() {
             let mut pairs = url.query_pairs_mut();
@@ -203,7 +198,7 @@ impl MembersClient {
         body: Option<&(impl Serialize + Sync)>,
     ) -> Result<T, MembersError> {
         let bytes = self.send(call, body).await?;
-        serde_json::from_slice(&bytes).map_err(|e| MembersError::Protocol(e.to_string()))
+        serde_json::from_slice(&bytes).map_err(|e| MembersError::from(Unread::from(e)))
     }
 
     pub async fn send(
@@ -215,7 +210,7 @@ impl MembersClient {
         let payload = body
             .map(serde_json::to_vec)
             .transpose()
-            .map_err(|e| MembersError::Protocol(e.to_string()))?;
+            .map_err(Unread::from)?;
         let answer = with_jwt(&*self.credentials, |jwt| {
             self.once(&call, url.clone(), payload.clone(), jwt)
         })

@@ -12,6 +12,7 @@ systemprompt_ui_components::catalogue_keys! {
     // Why: one key per word or sentence the spreadsheet draws.
     pub(crate) enum SheetWords {
         Grid,
+        Toolbar,
         FormulaBar,
         CellRef,
         EditCell,
@@ -20,6 +21,8 @@ systemprompt_ui_components::catalogue_keys! {
         AddSheet,
         RenameField,
         ReadOnly,
+        Rows,
+        Columns,
         Formats,
         FormatGeneral,
         FormatNumber,

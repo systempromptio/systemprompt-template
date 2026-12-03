@@ -160,6 +160,10 @@ async fn run(inner: &Arc<Inner>, intent: Intent) -> Result<(), MobileError> {
         },
         Intent::Schedule(call) => super::scheduled::act(inner, call).await,
         Intent::Drive(call) => super::drive::run(inner, *call).await,
+        Intent::Governance(call) => {
+            super::governance::run(inner, call).await;
+            Ok(())
+        },
         intent => library(inner, intent).await,
     }
 }
@@ -234,6 +238,8 @@ async fn refresh(inner: &Arc<Inner>, screen: &Screen) -> Result<(), MobileError>
         Screen::SignIn
         | Screen::Approval(_)
         | Screen::Notice(_)
+        | Screen::Governance
+        | Screen::Decision(_)
         | Screen::Preferences
         | Screen::Setting(_)
         | Screen::Knowledge

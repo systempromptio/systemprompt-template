@@ -32,6 +32,7 @@ pub(super) const fn label(destination: Destination) -> &'static str {
         Destination::Inbox => "Inbox",
         Destination::Runs => "Runs",
         Destination::Schedules => "Schedules",
+        Destination::Governance => "Governance",
         Destination::Documents => "Documents",
         Destination::Preferences => "Settings",
     }
@@ -44,6 +45,7 @@ pub(super) fn glyph(destination: Destination) -> &'static Icon {
         Destination::Inbox => &sp_glyphs::INBOX,
         Destination::Runs => &glyphs::PLAY,
         Destination::Schedules => &sp_glyphs::REFRESH,
+        Destination::Governance => &sp_glyphs::INSTANCE,
         Destination::Documents => &kit_glyphs::FILE_TEXT,
         Destination::Preferences => &sp_glyphs::GEAR,
     }
@@ -56,6 +58,7 @@ pub(super) fn count(s: &PhoneState, destination: Destination) -> usize {
         Destination::Inbox => s.unread_notices(),
         Destination::Runs
         | Destination::Schedules
+        | Destination::Governance
         | Destination::Documents
         | Destination::Preferences => 0,
     }

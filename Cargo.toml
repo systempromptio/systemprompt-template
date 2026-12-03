@@ -41,8 +41,8 @@ documentation = "https://systemprompt.io/documentation"
 # ============================================
 # CORE FACADE (single dependency for all systemprompt-core)
 # ============================================
-systemprompt = { version = "0.87.0", git = "https://github.com/systempromptio/systemprompt-core", rev = "14bc92fd5deb54341df4a949d9951c7a8e778303", default-features = false, features = ["core"] }
-systemprompt-extension = { version = "0.87.0", git = "https://github.com/systempromptio/systemprompt-core", rev = "14bc92fd5deb54341df4a949d9951c7a8e778303" }
+systemprompt = { version = "0.88.0", git = "https://github.com/systempromptio/systemprompt-core", rev = "09a0aca1f0e35a74ef55653d9c52ce282a6b4038", default-features = false, features = ["core"] }
+systemprompt-extension = { version = "0.88.0", git = "https://github.com/systempromptio/systemprompt-core", rev = "09a0aca1f0e35a74ef55653d9c52ce282a6b4038" }
 
 # ============================================
 # LOCAL EXTENSIONS

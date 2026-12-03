@@ -49,7 +49,7 @@ pub struct RuleLine {
 /// One decision: the tool the call named, what it acted on (a command, a
 /// path; empty when the call names none), the outcome and when.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Decision {
+pub struct DecisionRow {
     pub id: RowRef,
     pub tool: String,
     pub subject: String,
@@ -81,7 +81,7 @@ pub enum DecisionFilter {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct GovernanceRead {
     pub rules: Vec<RuleLine>,
-    pub decisions: Vec<Decision>,
+    pub decisions: Vec<DecisionRow>,
     pub more: bool,
     pub at: DateTime<Utc>,
 }

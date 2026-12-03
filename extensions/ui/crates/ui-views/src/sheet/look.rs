@@ -15,7 +15,7 @@ pub(crate) struct Inks {
     pub(crate) error: Color,
 }
 
-pub(crate) fn inks(t: &Tokens) -> Inks {
+pub(crate) const fn inks(t: &Tokens) -> Inks {
     let c = &t.kit.c;
     Inks {
         rule: c.border_muted,

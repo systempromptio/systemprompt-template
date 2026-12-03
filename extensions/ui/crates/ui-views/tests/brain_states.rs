@@ -6,8 +6,9 @@
 use systemprompt_screens::brain::{Availability, BrainFailure, Decision, DecisionOutcome, Load};
 use systemprompt_screens::states::{ScreenState, ScreenStates};
 use systemprompt_ui_views::brain::{
-    BRAIN_KEY, BrainLink, BrainPage, QUEUE_KEY, fact_key, proposal_key,
+    BRAIN_KEY, BrainLink, BrainPage, BrainTab, FACTS_KEY, QUEUE_KEY, proposal_key,
 };
+use systemprompt_ui_views::components::theme::rune::Runtime;
 use systemprompt_ui_views::frame::SizeClass;
 
 use crate::brain_host::{BrainApp, card, view};
@@ -67,14 +68,15 @@ fn pages() -> Vec<(&'static str, BrainPage)> {
             }),
         ),
         (
-            "brain-ask",
+            "brain-denied",
             with(|p| p.facts = Load::Failed(BrainFailure::Forbidden)),
         ),
         ("brain-more", with(|p| p.more = true)),
-        (QUEUE_KEY, ready.clone()),
+        (QUEUE_KEY, with(|p| p.tab = BrainTab::Review)),
         (
             "refused",
             with(|p| {
+                p.tab = BrainTab::Review;
                 p.queue.outcome = Some((
                     card("p1"),
                     DecisionOutcome::Failed(Decision::Approve, BrainFailure::Conflict),
@@ -154,10 +156,12 @@ fn the_skeleton_stands_where_the_facts_land() {
             let mut app = BrainApp::new(brand, dark, size);
             app.page.queue.cards = Load::Ready(Vec::new());
             let ready = run(app, view, window, dark);
-            let placeholder = find(&loading, "brain-loading-row-0").rect;
-            let first = find(&ready, &fact_key("f1")).rect;
+            let below = |rt: &Runtime<BrainApp>, key: &str| {
+                let bar = find(rt, "brain-find-area").rect;
+                find(rt, key).rect[1] - (bar[1] + bar[3])
+            };
             assert!(
-                (placeholder[1] - first[1]).abs() < 0.5,
+                (below(&loading, "brain-loading") - below(&ready, FACTS_KEY)).abs() < 0.5,
                 "{size:?}: no shift on arrival"
             );
         }
@@ -167,24 +171,20 @@ fn the_skeleton_stands_where_the_facts_land() {
 #[test]
 fn a_card_in_flight_holds_its_decision_and_a_refusal_says_why() {
     let mut app = BrainApp::new(BRAND, false, SizeClass::Regular);
+    app.page.tab = BrainTab::Review;
     app.page.queue.pending = Some((card("p1"), Decision::Approve));
     let rt = run(app, view, REGULAR, false);
     let held = find(&rt, &proposal_key("p1"));
     assert!(held.description.is_some());
-    assert!(
-        has(&rt, &format!("{}-r", proposal_key("p1"))),
-        "both choices stay in place, held"
-    );
+    assert!(has(&rt, "reject"), "both choices stay in place, held");
     let mut app = BrainApp::new(BRAND, false, SizeClass::Regular);
+    app.page.tab = BrainTab::Review;
     app.page.queue.outcome = Some((
         card("p1"),
         DecisionOutcome::Failed(Decision::Approve, BrainFailure::Conflict),
     ));
     let rt = run(app, view, REGULAR, false);
-    assert!(
-        has(&rt, &format!("{}-a", proposal_key("p1"))),
-        "both choices are back"
-    );
+    assert!(has(&rt, "accept"), "both choices are back");
     let result = find(&rt, "queue-result");
     assert_eq!(result.role, "status");
     assert!(

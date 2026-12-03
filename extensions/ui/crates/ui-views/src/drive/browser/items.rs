@@ -1,9 +1,7 @@
-//! One document as the browser draws it: a list row (selection box, kind
-//! glyph and name, owner and update time, its menu) or a grid card (the
-//! thumbnail slot over the same). The rename editor takes the name's place
-//! on the row being renamed.
+//! One document as a grid card (its selection box and name, its menu, the
+//! thumbnail slot and one quiet line of owner and time), and the words and
+//! glyphs the table's cells share with it.
 
-use systemprompt_ui_components::button::{ButtonKind, ButtonProps};
 use systemprompt_ui_components::card_grid::{CardGrid, GridCard};
 use systemprompt_ui_components::checkbox::CheckboxProps;
 use systemprompt_ui_components::drag_list::DragState;
@@ -65,18 +63,36 @@ pub(super) const fn type_word(kind: DocType) -> W {
     }
 }
 
+pub(super) fn owner_name(item: &BrowserItem, locale: Locale) -> Option<String> {
+    match &item.owner {
+        Owner::Me => Some(W::OwnerMe.text(locale).to_owned()),
+        Owner::Person(name) => Some(name.clone()),
+        Owner::Unknown => None,
+    }
+}
+
+// Why: the card's one visible line: the owner and the time, or Trashed.
+fn short(item: &BrowserItem, locale: Locale) -> String {
+    if item.trashed {
+        return W::Trashed.text(locale).to_owned();
+    }
+    let when = ago_words(locale, item.modified.ago_ms);
+    match owner_name(item, locale) {
+        Some(owner) => W::MetaLine.say(locale, &[("owner", &owner), ("when", &when)]),
+        None => when,
+    }
+}
+
 // Why: the owner is a person's name or You; a name not read yet is left
 // out, never replaced by something that is not a name.
-fn meta(item: &BrowserItem, locale: Locale) -> String {
+pub(super) fn meta(item: &BrowserItem, locale: Locale) -> String {
     if item.trashed {
         return W::Trashed.text(locale).to_owned();
     }
     let when = ago_words(locale, item.modified.ago_ms);
     let updated = W::Updated.say(locale, &[("when", &when)]);
-    let owner = match &item.owner {
-        Owner::Me => W::OwnerMe.text(locale).to_owned(),
-        Owner::Person(name) => name.clone(),
-        Owner::Unknown => return updated,
+    let Some(owner) = owner_name(item, locale) else {
+        return updated;
     };
     format!("{}, {updated}", W::OwnedBy.say(locale, &[("name", &owner)]))
 }
@@ -92,7 +108,12 @@ const fn access_word(access: Access) -> W {
 
 // Why: the access level is its own quiet label beside the row, not a part
 // of the owner; the row's description carries it for a screen reader.
-fn access(t: &Tokens, item: &BrowserItem, size: SizeClass, locale: Locale) -> Option<El> {
+pub(super) fn access(
+    t: &Tokens,
+    item: &BrowserItem,
+    size: SizeClass,
+    locale: Locale,
+) -> Option<El> {
     let word = access_word(item.access?).text(locale);
     Some(
         caption(t, size, word)
@@ -101,7 +122,7 @@ fn access(t: &Tokens, item: &BrowserItem, size: SizeClass, locale: Locale) -> Op
     )
 }
 
-fn described(item: &BrowserItem, locale: Locale) -> String {
+pub(super) fn described(item: &BrowserItem, locale: Locale) -> String {
     let said = meta(item, locale);
     let Some(a) = item.access else {
         return said;
@@ -130,61 +151,6 @@ fn select<S: 'static>(
         send(s, BrowserIntent::ToggleSelect(id.clone()));
     });
     touch(t, boxed, size)
-}
-
-pub(super) fn list_row<S: 'static>(
-    t: &Tokens,
-    (page, item): (&BrowserPage, &BrowserItem),
-    host: BrowserHost<S>,
-    size: SizeClass,
-    layer: &mut Vec<El>,
-) -> El {
-    let send = host.send;
-    let id = item.id.clone();
-    let opens = item.id.clone();
-    let said = meta(item, page.locale);
-    let mut line = row()
-        .key(item_key(item.id.as_str()))
-        .role("listitem")
-        .label(item.name.clone())
-        .description(described(item, page.locale))
-        .w_full()
-        .min_h(super::super::row_height(t, size))
-        .gap(t.layout.space.xs)
-        .center_y()
-        .child(
-            icon(glyph(item.kind), t.icons.md)
-                .color(t.kit.c.icon_muted)
-                .a11y_hidden(),
-        )
-        .child(
-            col()
-                .grow(1.0)
-                .shrink()
-                .min_w(t.layout.space.none)
-                .child(select(t, page, item, host, size))
-                .child(caption(t, size, said).truncate().a11y_hidden()),
-        );
-    if !size.is_compact() {
-        line = line.child(caption(t, size, type_word(item.kind).text(page.locale)).a11y_hidden());
-    }
-    line = line.children(access(t, item, size, page.locale));
-    let open = super::super::states::button(
-        t,
-        &ButtonProps::new(
-            format!("{}-open", item_key(id.as_str())),
-            W::Open.text(page.locale),
-        )
-        .kind(ButtonKind::Ghost),
-        size,
-        move |s: &mut S| send(s, BrowserIntent::Open(id.clone())),
-    );
-    // Why: a press anywhere on the row opens it, as a card does; the Open
-    // button and the menu keep their own presses.
-    line.child(open)
-        .child(row_menu(t, page, item, (size, send), layer))
-        .focusable(true)
-        .on_press(move |s: &mut S| send(s, BrowserIntent::Open(opens.clone())))
 }
 
 fn thumb(t: &Tokens, item: &BrowserItem, input: &BrowserInput<'_>, locale: Locale) -> El {
@@ -224,7 +190,7 @@ pub(super) fn grid<S: 'static>(
     // Why: the host gives the page's width; the grid gets it less the page's
     // gutters on both sides.
     let room = 2.0f32
-        .mul_add(-super::page::gutter(t, size), page.width)
+        .mul_add(-super::page::gutter(t, page, size), page.width)
         .max(CARD_MIN);
     let mut grid = CardGrid::<S>::new("browser-grid", W::Items.text(locale), room, CARD_MIN)
         .locale(locale)
@@ -246,7 +212,7 @@ pub(super) fn grid<S: 'static>(
                     .child(select(t, page, item, host, size)),
             )
             .child(row_menu(t, page, item, (size, send), layer));
-        let foot = caption(t, size, meta(item, locale))
+        let foot = caption(t, size, short(item, locale))
             .truncate()
             .a11y_hidden();
         let foot = col()

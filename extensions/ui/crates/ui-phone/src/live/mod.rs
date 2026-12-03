@@ -15,6 +15,7 @@ mod browse;
 mod detail;
 pub(crate) mod device;
 pub mod drive;
+mod governance;
 mod knowledge;
 mod open;
 mod remote;
@@ -22,16 +23,14 @@ mod remote_faults;
 mod runs;
 pub mod scheduled;
 mod sink;
+mod update;
 
 use std::future::Future;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use systemprompt_mobile::{
-    AgentDirectory, AgentDirectorySnapshot, App, Approvals, ApprovalsSnapshot, Chat,
-    ChatConversation, ChatHistory, ChatHistorySnapshot, ConversationSnapshot, Documents,
-    FeatureWatch, Home, HomeSnapshot, Inbox, InboxSnapshot, MobileError, Preferences,
-    PreferencesSnapshot, RunDetail, RunDetailSnapshot, RunList, RunListSnapshot, Runs, Session,
-    SessionSnapshot, SignIn, SignInOptions, SignInSnapshot,
+    AgentDirectory, App, Approvals, Chat, ChatConversation, ChatHistory, Documents, FeatureWatch, Home, Inbox, MobileError, Preferences, RunDetail,
+    RunList, Runs, Session, SignIn, SignInOptions,
 };
 use systemprompt_ui_components::theme::rune::Waker;
 
@@ -40,34 +39,7 @@ use crate::platform::DevicePlatform;
 pub use knowledge::KnowledgeUpdate;
 pub use remote::{RemoteJoin, RemoteUpdate};
 pub(crate) use sink::Sink;
-
-/// One snapshot, or a failed call, on its way to the UI thread.
-#[derive(Debug, Clone)]
-pub enum Update {
-    SignIn(SignInSnapshot),
-    Session(SessionSnapshot),
-    Home(HomeSnapshot),
-    Approvals(ApprovalsSnapshot),
-    Runs(RunListSnapshot),
-    Run(RunDetailSnapshot),
-    Schedules(systemprompt_mobile::RunSchedulesSnapshot),
-    // Why: a start refused before it was sent, its repository address
-    // carrying a credential, is said on the start form, not as a notice.
-    StartAddressFault,
-    History(ChatHistorySnapshot),
-    Agents(AgentDirectorySnapshot),
-    Conversation(ConversationSnapshot),
-    Inbox(InboxSnapshot),
-    Preferences(PreferencesSnapshot),
-    Drive(Box<systemprompt_ui_sections::drive::DriveAnswer>),
-    Knowledge(KnowledgeUpdate),
-    // Why: no sign-in can start on this device (no secure storage), and why.
-    SignInUnavailable(String),
-    // Why: the address was refused before any connection (plain HTTP).
-    CleartextRefused(String),
-    SignedOut,
-    Failed(String),
-}
+pub use update::Update;
 
 #[derive(Default)]
 pub(crate) struct Surfaces {
@@ -86,6 +58,7 @@ pub(crate) struct Surfaces {
     inbox: Option<Arc<Inbox>>,
     documents: Option<Arc<Documents>>,
     preferences: Option<Arc<Preferences>>,
+    governance: Option<Arc<systemprompt_mobile::Governance>>,
     detail_watches: DetailWatches,
     drive: drive::DriveSurfaces,
     features_open: bool,

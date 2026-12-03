@@ -4,6 +4,7 @@
 #![allow(dead_code, reason = "each test module uses its own part")]
 
 pub(crate) mod drive;
+pub(crate) mod governance;
 pub(crate) mod scheduled;
 
 use chrono::TimeDelta;
@@ -447,6 +448,16 @@ pub(crate) const ALL: &[(&str, Scene)] = &[
     ("new-schedule-blank", scheduled::new_schedule_blank),
     ("new-schedule-cron", scheduled::new_schedule_cron),
     ("new-schedule-refused", scheduled::new_schedule_refused),
+    ("governance", governance::governance),
+    ("governance-loading", governance::governance_loading),
+    ("governance-more", governance::governance_more),
+    ("governance-empty", governance::governance_empty),
+    ("governance-denied", governance::governance_denied),
+    ("governance-filter", governance::governance_filter),
+    ("governance-decision", governance::governance_decision),
+    ("governance-withheld", governance::governance_withheld),
+    ("governance-failed", governance::governance_failed),
+    ("governance-stale", governance::governance_stale),
     ("inbox", inbox),
     ("inbox-empty", inbox_empty),
     ("inbox-push-ask", inbox_push_ask),

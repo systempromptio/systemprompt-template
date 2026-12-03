@@ -7,6 +7,7 @@
 mod approvals;
 mod chat;
 pub mod drive;
+pub mod governance;
 mod inbox;
 mod knowledge;
 mod lapse;
@@ -75,6 +76,7 @@ pub fn apply(s: &mut PhoneState, update: Update) {
             s.dark = s.preferences.theme.dark();
         },
         Update::Knowledge(update) => knowledge::apply(s, update),
+        Update::Governance(answer) => systemprompt_ui_sections::governance::answer(s, *answer),
         Update::SignInUnavailable(cause) => s.signin = SignInStage::Unavailable { cause },
         Update::CleartextRefused(address) => {
             s.signin =

@@ -85,6 +85,8 @@ pub const fn route(screen: &Screen) -> &'static str {
         Screen::Chat => "chat",
         Screen::Inbox => "inbox",
         Screen::Notice(_) => "notice",
+        Screen::Governance => "governance",
+        Screen::Decision(_) => "decision",
         Screen::Documents | Screen::Knowledge | Screen::KnowledgeDocument(_) => "documents",
         Screen::Document(_) => "document",
         Screen::Preferences | Screen::Setting(_) => "preferences",

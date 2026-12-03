@@ -3,8 +3,8 @@
 
 use systemprompt_ui_components::locale::{Catalogue, Locale};
 
-use super::BrowserIntent;
 use super::strings::BrowserWords as W;
+use super::{BrowserIntent, BrowserSort};
 use crate::transcript::{Binding, IntoMake, Make, chord, palette};
 
 impl IntoMake<Self> for BrowserIntent {
@@ -15,6 +15,14 @@ impl IntoMake<Self> for BrowserIntent {
 
 #[must_use]
 pub fn browser_bindings(locale: Locale) -> Vec<Binding<BrowserIntent>> {
+    let mut all = view_bindings(locale);
+    all.extend(item_bindings(locale));
+    all
+}
+
+// Why: the intents on the list as a whole: scopes, layout, sort, filters
+// and New.
+fn view_bindings(locale: Locale) -> Vec<Binding<BrowserIntent>> {
     let w = |word: W| word.text(locale);
     vec![
         palette(BrowserIntent::ShowMine, w(W::CmdMine)),
@@ -29,6 +37,13 @@ pub fn browser_bindings(locale: Locale) -> Vec<Binding<BrowserIntent>> {
         palette(BrowserIntent::ToggleLayout, w(W::CmdLayout)),
         chord(BrowserIntent::CycleSort, "Mod+Alt+S"),
         palette(BrowserIntent::CycleSort, w(W::CmdSort)),
+        palette(BrowserIntent::ToggleSortMenu, w(W::CmdSortMenu)),
+        palette(
+            BrowserIntent::SortBy(BrowserSort::Updated),
+            w(W::CmdSortUpdated),
+        ),
+        palette(BrowserIntent::SortBy(BrowserSort::Name), w(W::CmdSortName)),
+        palette(BrowserIntent::SortBy(BrowserSort::Type), w(W::CmdSortType)),
         chord(BrowserIntent::ToggleFilters, "Mod+Alt+F"),
         palette(BrowserIntent::ToggleFilters, w(W::CmdFilters)),
         palette(BrowserIntent::Refilter, w(W::CmdFilter)),
@@ -40,6 +55,14 @@ pub fn browser_bindings(locale: Locale) -> Vec<Binding<BrowserIntent>> {
         palette(BrowserIntent::NewSlides, w(W::CmdNewSlides)),
         chord(BrowserIntent::NewFolder, "Mod+Shift+N"),
         palette(BrowserIntent::NewFolder, w(W::CmdNewFolder)),
+    ]
+}
+
+// Why: the intents on the focused or selected documents and the page's
+// notices, uploads and sync.
+fn item_bindings(locale: Locale) -> Vec<Binding<BrowserIntent>> {
+    let w = |word: W| word.text(locale);
+    vec![
         chord(BrowserIntent::Upload, "Mod+U"),
         palette(BrowserIntent::Upload, w(W::CmdUpload)),
         palette(BrowserIntent::CancelUpload, w(W::CmdCancelUpload)),

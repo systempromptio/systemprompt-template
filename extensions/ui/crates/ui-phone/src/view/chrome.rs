@@ -82,6 +82,8 @@ fn title(screen: &Screen, s: &PhoneState) -> String {
         },
         Screen::Inbox => "Inbox".to_owned(),
         Screen::Notice(_) => "Notification".to_owned(),
+        Screen::Governance => super::governance::TITLE.to_owned(),
+        Screen::Decision(_) => super::governance::DECISION_TITLE.to_owned(),
         Screen::Documents | Screen::Document(_) => super::drive::title(s, screen),
         Screen::Knowledge => super::knowledge::knowledge_title(s).to_owned(),
         Screen::KnowledgeDocument(_) => super::knowledge::reader_title(s),

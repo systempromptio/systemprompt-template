@@ -3,8 +3,11 @@
 // every row, name and toolbar inside the pane's width.
 
 use systemprompt_ui_views::components::theme::rune::{Cx, El, ElementInfo, Runtime, col};
-use systemprompt_ui_views::drive::{drive_page, entry_key};
+use systemprompt_ui_views::drive::{
+    DriveEntry, DrivePage, DriveRead, EntryKind, EntrySync, When, drive_page, entry_key,
+};
 use systemprompt_ui_views::frame::SizeClass;
+use systemprompt_ui_views::transcript::RowRef;
 
 use crate::drive_host::{DriveApp, HOST};
 use crate::views_support::{BRAND, find, run};
@@ -84,7 +87,7 @@ fn the_tree_nests_documents_under_their_folders_at_the_pane_width() {
 #[test]
 fn the_last_of_forty_rows_scrolls_into_a_short_pane_above_the_sync_line() {
     let mut app = DriveApp::new(BRAND, false, SizeClass::Regular);
-    app.page = crate::drive_scroll::large(40);
+    app.page = large(40);
     let mut rt = run(app, pane, (PANE, 500.0), false);
     crate::views_support::settle(&mut rt);
     let tree = find(&rt, systemprompt_ui_views::drive::TREE_KEY).rect;
@@ -107,4 +110,30 @@ fn the_last_of_forty_rows_scrolls_into_a_short_pane_above_the_sync_line() {
         sync[1] + sync[3] <= 500.5,
         "the sync line stays in view: {sync:?}"
     );
+}
+
+// A folder of `n` documents.
+fn large(n: usize) -> DrivePage {
+    let entries = (0..n)
+        .map(|i| DriveEntry {
+            id: RowRef(format!("doc-{i}")),
+            name: format!("Meeting notes {i:04}.md"),
+            kind: EntryKind::Markdown,
+            depth: 0,
+            has_children: false,
+            expanded: false,
+            access: None,
+            modified: When {
+                ago_ms: i as i64 * 60_000,
+                absolute: "30 November 2026 at 09:12".to_owned(),
+            },
+            sync: EntrySync::Synced,
+        })
+        .collect();
+    DrivePage {
+        read: DriveRead::Ready,
+        entries,
+        version: n as u64,
+        ..DrivePage::default()
+    }
 }

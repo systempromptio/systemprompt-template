@@ -269,6 +269,7 @@ fn a_run_streams_its_events_in_words() {
             provenance: SessionProvenance::Instance,
             state: SessionState::AwaitingApproval,
             pending_approvals: 1,
+            archived: false,
             created_at: now(),
             updated_at: now(),
         }),

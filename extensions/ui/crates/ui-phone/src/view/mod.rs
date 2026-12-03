@@ -7,6 +7,7 @@ mod approvals;
 mod chat;
 mod chrome;
 mod drive;
+mod governance;
 mod home;
 mod knowledge;
 mod nav;

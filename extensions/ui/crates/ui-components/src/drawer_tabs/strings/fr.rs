@@ -10,6 +10,7 @@ pub(super) const fn text(key: DrawerWords) -> &'static str {
         DrawerWords::Versions => "Versions",
         DrawerWords::Proposals => "Propositions",
         DrawerWords::LinkedChats => "Discussions liées",
+        DrawerWords::Sharing => "Partage",
         DrawerWords::Drawer => "Détails du document",
         DrawerWords::Tabs => "Vues des détails du document",
     }

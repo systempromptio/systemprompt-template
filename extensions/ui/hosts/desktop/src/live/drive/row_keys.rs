@@ -3,11 +3,16 @@
 
 use systemprompt_models::brain::FactStatus;
 use systemprompt_ui_views::brain::{fact_key, proposal_key};
-use systemprompt_ui_views::drive::{PreviewThreads, entry_key};
+use systemprompt_ui_views::drive::PreviewThreads;
 use systemprompt_ui_views::pickers::PickerList;
 
 use super::super::LiveApp;
 use super::part_list::{MENU_ITEMS, MENUS, PALETTE_ENTRIES};
+
+// Why: the browser table's row key, as the kit's table view draws it.
+pub(super) fn browser_row(id: &str) -> String {
+    format!("browser-items-row-{id}")
+}
 
 fn governance_keys(app: &LiveApp, keys: &mut Vec<String>) {
     let Some(read) = &app.governance.read else {
@@ -49,13 +54,12 @@ pub(crate) fn row_keys(app: &LiveApp) -> Vec<String> {
     if let Some(proposals) = app.brain.inbox.proposals.ready() {
         keys.extend(proposals.iter().map(|p| proposal_key(p.id.as_str())));
     }
+    keys.extend(super::super::destinations::brain::part_keys(app));
     governance_keys(app, &mut keys);
     keys.extend(
-        app.drive
-            .page
-            .entries
+        super::ui::browser_rows(app, chrono::Utc::now())
             .iter()
-            .map(|e| entry_key(e.id.as_str())),
+            .map(|i| browser_row(i.id.as_str())),
     );
     if let Some(PreviewThreads::Ready(threads)) =
         app.drive.page.preview.as_ref().map(|p| &p.threads)

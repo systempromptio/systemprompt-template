@@ -24,6 +24,13 @@ fn focus_grid(rt: &mut Runtime<SheetApp>) {
     settle(rt);
 }
 
+fn press(rt: &mut Runtime<SheetApp>, key: &str) {
+    let (x, y) = rt.find(key).unwrap_or_else(|| panic!("{key} is drawn"));
+    rt.pointer_down(x, y);
+    rt.pointer_up(x, y);
+    settle(rt);
+}
+
 fn small() -> Runtime<SheetApp> {
     let mut rt = run(app(
         vec![
@@ -151,6 +158,52 @@ fn view_only_access_draws_its_notice_and_opens_no_draft() {
     plain(&mut rt, Key::Text("2".into()));
     settle(&mut rt);
     assert_eq!(rt.state.sheet.editing(), None);
+}
+
+#[test]
+fn the_rows_menu_opens_inserts_a_row_and_closes() {
+    let mut rt = small();
+    assert!(rt.find("sheet-row-below").is_none());
+    press(&mut rt, "sheet-rows");
+    assert!(rt.find("sheet-row-below").is_some());
+    assert!(
+        rt.find("sheet-column-right").is_none(),
+        "one menu at a time"
+    );
+    press(&mut rt, "sheet-row-below");
+    assert!(rt.find("sheet-row-below").is_none());
+    let inserted = rt
+        .state
+        .sheet
+        .take_edits()
+        .into_iter()
+        .any(|e| matches!(e, SheetEdit::InsertLine { at: 1, .. }));
+    assert!(inserted, "the row went in below the active one");
+}
+
+#[test]
+fn opening_the_columns_menu_closes_the_rows_menu() {
+    let mut rt = small();
+    press(&mut rt, "sheet-rows");
+    press(&mut rt, "sheet-columns");
+    // Why: an open menu takes the press outside it to close itself, so the
+    // Columns trigger answers the press after that one.
+    assert!(rt.find("sheet-row-above").is_none());
+    press(&mut rt, "sheet-columns");
+    assert!(rt.find("sheet-column-left").is_some());
+    assert!(rt.find("sheet-row-above").is_none());
+}
+
+#[test]
+fn view_only_access_leaves_the_structure_menus_shut() {
+    let mut rt = run(app(
+        vec![page("s1", (5, 5), &[((0, 0), "1")])],
+        SheetAccess::View,
+    ));
+    press(&mut rt, "sheet-rows");
+    press(&mut rt, "sheet-columns");
+    assert!(rt.find("sheet-row-above").is_none());
+    assert!(rt.find("sheet-column-left").is_none());
 }
 
 #[test]

@@ -92,8 +92,6 @@ pub(crate) fn offline(
     })
 }
 
-// A list with no tasks at all is this line and the way to make the first,
-// with no head over a table that has no rows.
 pub(crate) fn empty<S: 'static>(
     t: &Tokens,
     (size, l): (SizeClass, Locale),

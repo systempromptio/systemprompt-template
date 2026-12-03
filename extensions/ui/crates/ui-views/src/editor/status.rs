@@ -1,6 +1,8 @@
-//! The line under the body: where the edits stand (saving, saved, unsaved,
-//! offline with how many wait, access changed), the word count, the
-//! Markdown toggle, and why the body is read only when it is.
+//! The line under the page: the retry while offline, the word count, the
+//! Markdown toggle, and why the body is read only when it is. Where the
+//! edits stand (saving, saved, unsaved, offline with how many wait, access
+//! changed) is a value the workspace bar shows: [`EditorChrome::save_status`]
+//! and [`save_chip`].
 
 use systemprompt_ui_components::chip::{Chip, ChipTone};
 use systemprompt_ui_components::locale::Catalogue;
@@ -10,26 +12,47 @@ use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, col, el, row};
 use systemprompt_ui_components::typography;
 
+use super::buttons::{toggled, tool};
 use super::model::{DocSave, EditAccess, EditorChrome, ReadReason};
-use super::toolbar::{toggled, tool};
 use super::words::{ChromeWords as W, one};
 use super::{EditorIntent, Send};
 
 pub(super) const STATUS_KEY: &str = "editor-status";
 
-fn saving(c: &EditorChrome, size: SizeClass) -> Chip {
-    let locale = c.locale;
-    let (label, tone) = match c.save {
-        DocSave::Saved => (W::Saved.text(locale).to_owned(), ChipTone::Success),
-        DocSave::Saving => (W::Saving.text(locale).to_owned(), ChipTone::Info),
-        DocSave::Unsaved => (W::Unsaved.text(locale).to_owned(), ChipTone::Neutral),
-        DocSave::Offline { queued } => (
-            one(W::Offline, locale, ("count", &queued.to_string())),
-            ChipTone::Warning,
-        ),
-        DocSave::AccessChanged => (W::AccessChanged.text(locale).to_owned(), ChipTone::Danger),
-    };
-    Chip::new("editor-save", label).tone(tone).size_class(size)
+/// Where the edits stand, as words and a tone.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SaveStatus {
+    pub label: String,
+    pub tone: ChipTone,
+}
+
+impl EditorChrome {
+    #[must_use]
+    pub fn save_status(&self) -> SaveStatus {
+        let locale = self.locale;
+        let (label, tone) = match self.save {
+            DocSave::Saved => (W::Saved.text(locale).to_owned(), ChipTone::Success),
+            DocSave::Saving => (W::Saving.text(locale).to_owned(), ChipTone::Info),
+            DocSave::Unsaved => (W::Unsaved.text(locale).to_owned(), ChipTone::Neutral),
+            DocSave::Offline { queued } => (
+                one(W::Offline, locale, ("count", &queued.to_string())),
+                ChipTone::Warning,
+            ),
+            DocSave::AccessChanged => (W::AccessChanged.text(locale).to_owned(), ChipTone::Danger),
+        };
+        SaveStatus { label, tone }
+    }
+}
+
+pub const SAVE_KEY: &str = "editor-save";
+
+#[must_use]
+pub fn save_chip(t: &Tokens, c: &EditorChrome, size: SizeClass) -> El {
+    let SaveStatus { label, tone } = c.save_status();
+    Chip::new(SAVE_KEY, label)
+        .tone(tone)
+        .size_class(size)
+        .build(t)
 }
 
 const fn reason(why: ReadReason) -> W {
@@ -55,8 +78,7 @@ pub(super) fn status<S: 'static>(
         .label(W::Status.text(locale))
         .w_full()
         .gap(t.layout.space.sm)
-        .center_y()
-        .child(saving(c, size).build(t));
+        .center_y();
     if matches!(c.save, DocSave::Offline { .. }) {
         line = line.child(tool(
             t,

@@ -45,3 +45,5 @@ storage/files/css/feature-base-hero.css
 storage/files/css/homepage-hero.css
 storage/files/css/homepage-showreel.css
 storage/files/css/requirements-review.css
+# reference-token tests: `#123` and `#café` are issue references in prose, not colours
+extensions/ui/crates/ui-components/src/reference/tests.rs:#(123|1234|café)

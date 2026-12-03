@@ -1,41 +1,49 @@
 //! The open document's workspace, as dynapps draws it:
 //!
-//! the bar (back, title, who else is here, the index and marks toggles,
-//! Present, Share and the read or edit mode), the index beside the
-//! document, the viewer its format needs, the side drawer with Info,
-//! Comments and Versions, and the comment popup anchored where the reader
-//! comments. The mode switch offers Edit by the reader's access; while
-//! editing, the host's editor takes the viewer's place. A press never
-//! changes the document here; it hands the host a [`WorkspaceIntent`] or a
-//! [`DocModeIntent`].
+//! one top bar (back, the name and its menu, the format, where the edits
+//! stand, who else is here, the contents, comments, present and details
+//! icons, and Share), under it the row the body supplies (the read or edit
+//! switch while reading, the editor's toolbar ending in it while editing),
+//! then the contents rail, the document and the tabbed drawer. A press
+//! never changes the document here; it hands the host a [`WorkspaceIntent`]
+//! or a [`DocModeIntent`].
 
 mod bar;
 mod bindings;
 mod comments;
 mod drawer;
 mod formats;
+mod history;
 mod index;
+mod mention;
+mod mode;
 mod model;
 mod pane_bar;
 mod popup;
 mod reply;
+mod sharing;
+mod shell;
 mod viewer;
 mod words;
 
 pub use bindings::{doc_mode_bindings, workspace_bindings};
+pub(crate) use mention::mention_text;
+pub use mode::doc_mode_switch;
 pub use model::{
-    CommentFilter, DocBody, DocHeading, DocPanes, DocPresence, DocThread, DocThreads, ThreadAnchor,
-    WorkspaceDocument,
+    BarMenus, CommentFilter, DocBody, DocHeading, DocPanes, DocPresence, DocThread, DocThreads,
+    ThreadAnchor, WorkspaceDocument,
 };
+pub use sharing::drive_workspace_sharing;
 
 use systemprompt_ui_components::anchored_popover::{Access, AnchoredState};
-use systemprompt_ui_components::drawer_tabs::{DrawerTabsHost, DrawerTabsState};
+use systemprompt_ui_components::drawer_tabs::{DrawerTab, DrawerTabsHost, DrawerTabsState};
 use systemprompt_ui_components::mention_field::MentionState;
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::Tokens;
-use systemprompt_ui_components::theme::rune::{El, Key, KeyEvent, TextEdit, col};
+use systemprompt_ui_components::theme::rune::{El, TextEdit};
 
 use crate::transcript::RowRef;
+use shell::WorkPlace;
 
 pub const WORKSPACE_KEY: &str = "drive-workspace";
 
@@ -46,11 +54,16 @@ pub enum WorkspaceIntent {
     ToggleOutline,
     ToggleMarks,
     ToggleDrawer,
-    // Why: the pane's overflow menu opens and closes by this.
+    // Why: the drawer opened on this tab, or put away when it already shows
+    // it.
+    OpenTab(DrawerTab),
+    // Why: the pane's overflow menu, and the bar's More menu below Regular,
+    // open and close by this.
     ToggleMore,
     // Why: Escape or a press outside the menu closes it by this, so a press
     // on the trigger at the same time cannot reopen it.
     CloseMore,
+    ToggleNameMenu,
     // Why: the document held in the working pane moves to the Drive's centre.
     OpenInDrive,
     GoToHeading(RowRef),
@@ -60,6 +73,12 @@ pub enum WorkspaceIntent {
     ExitPresent,
     Share,
     Download,
+    // Why: the name menu's Rename and Move, carried out by the Drive
+    // browser's own rename field and folder picker.
+    Rename,
+    Move,
+    // Why: the revision the document is put back to; a new revision on top.
+    Restore(RowRef),
     PreviousPage,
     NextPage,
     // Why: the paragraph the reader asks to comment on; the host offers
@@ -89,12 +108,14 @@ pub enum DocModeIntent {
 /// How the mode switch hands an intent to the host's state.
 pub type ModeSend<S> = fn(&mut S, DocModeIntent);
 
-/// The mode switch as the host offers it, and its editor while editing.
+/// The mode switch as the host offers it, and its editor while editing,
+/// with where the editor's edits stand for the bar (`editor::save_chip`).
 pub struct DocEditing<S> {
     pub can_edit: bool,
     pub editing: bool,
     pub send: ModeSend<S>,
     pub editor: Option<El>,
+    pub status: Option<El>,
 }
 
 systemprompt_ui_components::opaque_debug!(DocEditing<S>; S);
@@ -129,7 +150,9 @@ pub struct WorkspaceParts<'a> {
 
 // Why: the workspace with its mode switch live; `inline` says whether the
 // drawer is drawn beside the body (false where the host draws it in a
-// column of its own, as [`drive_workspace_centre`] does).
+// column of its own, as [`drive_workspace_centre`] does). Overlays (the
+// comment popup, the drawer as a page at Compact) mount in `layer`, the
+// overlay the host places at its root.
 pub fn drive_workspace_editing<S: DrawerTabsHost + 'static>(
     t: &Tokens,
     doc: &WorkspaceDocument,
@@ -137,13 +160,17 @@ pub fn drive_workspace_editing<S: DrawerTabsHost + 'static>(
     host: WorkspaceHost<S>,
     (editing, layer): (DocEditing<S>, &mut Vec<El>),
 ) -> El {
-    let place = if inline { Place::Beside } else { Place::Column };
-    workspace(t, doc, (parts, place), host, (Some(editing), layer))
+    let place = if inline {
+        WorkPlace::Beside
+    } else {
+        WorkPlace::Column
+    };
+    shell::workspace(t, doc, (parts, place), host, (Some(editing), layer))
 }
 
 // Why: the document where it holds the centre column: its drawer is drawn
-// by the host in the column beside it ([`drive_workspace_side`]), and the
-// bar's drawer toggle only says whether that column shows it.
+// by the host in the column beside it ([`drive_workspace_side_shared`]), and
+// the bar's drawer toggle only says whether that column shows it.
 pub fn drive_workspace_centre<S: DrawerTabsHost + 'static>(
     t: &Tokens,
     doc: &WorkspaceDocument,
@@ -151,7 +178,7 @@ pub fn drive_workspace_centre<S: DrawerTabsHost + 'static>(
     host: WorkspaceHost<S>,
     layer: &mut Vec<El>,
 ) -> El {
-    workspace(t, doc, (parts, Place::Column), host, (None, layer))
+    shell::workspace(t, doc, (parts, WorkPlace::Column), host, (None, layer))
 }
 
 // Why: the document where it holds the working pane, which is narrow: the
@@ -166,77 +193,29 @@ pub fn drive_workspace_pane<S: DrawerTabsHost + 'static>(
     host: WorkspaceHost<S>,
     (editing, layer): (Option<DocEditing<S>>, &mut Vec<El>),
 ) -> El {
-    workspace(
+    shell::workspace(
         t,
         doc,
-        (parts, Place::Pane { more }),
+        (parts, WorkPlace::Pane { more }),
         host,
         (editing, layer),
     )
 }
 
-// Why: the drawer's details, comments and history as a column of their own.
-pub fn drive_workspace_side<S: 'static>(
+// Why: the centre's drawer column: Proposals among its tabs when the host
+// hands the changes waiting on the document, Sharing when it hands the card
+// [`drive_workspace_sharing`] draws.
+pub fn drive_workspace_side_shared<S: DrawerTabsHost + 'static>(
     t: &Tokens,
     doc: &WorkspaceDocument,
     parts: WorkspaceParts<'_>,
     host: WorkspaceHost<S>,
+    (proposals, sharing): (Option<El>, Option<El>),
 ) -> El {
-    drawer::side(t, doc, parts, host)
-}
-
-// Why: where the workspace is drawn decides its bar and where its drawer goes.
-#[derive(Debug, Clone, Copy)]
-enum Place {
-    Beside,
-    Column,
-    Pane { more: bool },
-}
-
-fn workspace<S: DrawerTabsHost + 'static>(
-    t: &Tokens,
-    doc: &WorkspaceDocument,
-    (parts, place): (WorkspaceParts<'_>, Place),
-    host: WorkspaceHost<S>,
-    (editing, layer): (Option<DocEditing<S>>, &mut Vec<El>),
-) -> El {
-    let send = host.send;
-    let root = col()
-        .key(WORKSPACE_KEY)
-        .role("region")
-        .label(doc.name.clone())
-        .w_full()
-        .h_full()
-        .min_h(t.layout.space.none);
-    if doc.presenting {
-        return root
-            .on_key(move |state: &mut S, ev: &KeyEvent, _| {
-                if ev.key != Key::Escape {
-                    return false;
-                }
-                send(state, WorkspaceIntent::ExitPresent);
-                true
-            })
-            .child(viewer::presenting(t, doc, parts.size, send));
-    }
-    let pane = matches!(place, Place::Pane { .. });
-    popup::comment_popup(t, doc, parts, host, layer);
-    let switch = editing.as_ref().map(|e| bar::Switch {
-        can_edit: e.can_edit,
-        editing: e.editing,
-        send: e.send,
-    });
-    let main = editing
-        .and_then(|e| e.editor.filter(|_| e.editing))
-        .unwrap_or_else(|| viewer::main(t, doc, parts.size, send));
-    let head = match place {
-        Place::Pane { more } => pane_bar::bar(t, doc, parts.size, (send, switch, more), layer),
-        Place::Beside | Place::Column => bar::bar(t, doc, parts.size, (send, switch)),
-    };
-    let body = if !matches!(place, Place::Column) && doc.panes.drawer {
-        drawer::drawer(t, doc, parts, host, (layer, main, pane))
-    } else {
-        main
-    };
-    root.child(head).child(body)
+    drawer::side(
+        t,
+        doc,
+        (parts, host),
+        drawer::SideCards { proposals, sharing },
+    )
 }

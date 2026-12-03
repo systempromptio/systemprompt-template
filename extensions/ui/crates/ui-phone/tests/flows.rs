@@ -57,6 +57,7 @@ fn session() -> (ContextId, SessionScript) {
         provenance: SessionProvenance::Instance,
         state: SessionState::Running,
         pending_approvals: 0,
+        archived: false,
         created_at: at,
         updated_at: at,
     };

@@ -18,7 +18,7 @@ pub mod state;
 pub mod words;
 
 pub use intent::GovernanceIntent;
-pub use model::{Decision, DecisionFilter, GovernanceRead, Outcome, RuleLine, RuleSource};
+pub use model::{DecisionFilter, DecisionRow, GovernanceRead, Outcome, RuleLine, RuleSource};
 pub use port::{Asked, GovernanceAnswer, GovernancePort, GovernanceRequest};
 pub use problem::{Capability, GovernanceProblem};
 pub use reduce::{answer, dispatch, enter};

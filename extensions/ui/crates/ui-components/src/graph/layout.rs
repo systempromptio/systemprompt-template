@@ -16,8 +16,8 @@ use super::bridges::{joined, place_bridges};
 use super::{GraphModel, GraphNode, NodeRole};
 
 // Why: a hub's and a leaf's radius as a share of the box's shorter side.
-const HUB: f32 = 0.055;
-const LEAF: f32 = 0.016;
+pub(super) const HUB: f32 = 0.055;
+pub(super) const LEAF: f32 = 0.016;
 // Why: the clear space around a leaf, as a share of its radius.
 pub(super) const GAP: f32 = 0.5;
 // Why: the share of its disc a cluster fills, the rest being the room the
@@ -63,7 +63,18 @@ pub(super) struct Cluster<'a> {
     pub(super) extent: f32,
 }
 
-const fn sane(v: f32) -> f32 {
+impl Cluster<'_> {
+    pub(super) const fn site(at: [f32; 2], extent: f32) -> Self {
+        Self {
+            hub: None,
+            leaves: Vec::new(),
+            at,
+            extent,
+        }
+    }
+}
+
+pub(super) const fn sane(v: f32) -> f32 {
     if v.is_finite() { v.max(0.0) } else { 0.0 }
 }
 
@@ -176,7 +187,7 @@ fn place_cluster(out: &mut GraphLayout, cluster: &mut Cluster<'_>, room: f32, un
 
 // Why: a coordinate held `radius` inside `0..=span`; a node wider than the
 // box takes the middle.
-fn inside(v: f32, radius: f32, span: f32) -> f32 {
+pub(super) fn inside(v: f32, radius: f32, span: f32) -> f32 {
     if radius * 2.0 >= span {
         span / 2.0
     } else {

@@ -19,6 +19,7 @@ use systemprompt::manifest::ConfigView;
 use systemprompt::manifest::services::InstallServicesView;
 use systemprompt::mcp::host::ToolsetSlot;
 use systemprompt::notifications::NotificationsSlot;
+use systemprompt::users::UserRepository;
 use systemprompt_member_kit::DynTeamFeed;
 
 use crate::agents::AgentDirectory;
@@ -28,7 +29,7 @@ use crate::handlers::route_set;
 use crate::mcp;
 use crate::notify::{ConversationVisibility, MessagePostedRouter};
 use crate::realtime::MessagingNotifier;
-use crate::repository::ConversationRepository;
+use crate::repository::{ConversationRepository, MessageRepository};
 use crate::service::MessagingService;
 
 const SCHEMAS: &[(&str, &str)] = &[
@@ -91,7 +92,9 @@ impl Extension for MessagingExtension {
             let config = r.get::<Arc<ConfigView>>()?;
             let notifier = MessagingNotifier::spawn(r.tasks(), db.notifications());
             let service = MessagingService::new(
-                &db,
+                ConversationRepository::new(&db),
+                MessageRepository::new(&db),
+                UserRepository::new(&db),
                 r.optional::<DynNotificationSink>(),
                 DocumentGrants::new(&config.api_internal_url),
                 AgentDirectory::new(r.get::<InstallServicesView>()?),
@@ -102,7 +105,11 @@ impl Extension for MessagingExtension {
             Ok(Arc::new(service))
         })
         .provide::<DynTeamFeed, _>(|r: &Resolved<'_>| {
-            let feed: DynTeamFeed = Arc::new(ChannelFeed::new(&r.get::<DbPool>()?));
+            let db = r.get::<DbPool>()?;
+            let feed: DynTeamFeed = Arc::new(ChannelFeed::new(
+                ConversationRepository::new(&db),
+                UserRepository::new(&db),
+            ));
             Ok(feed)
         })
         .routes(route_set());

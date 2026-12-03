@@ -93,6 +93,7 @@ impl DrawerTabs {
             DrawerTab::Versions => DrawerWords::Versions,
             DrawerTab::Proposals => DrawerWords::Proposals,
             DrawerTab::LinkedChats => DrawerWords::LinkedChats,
+            DrawerTab::Sharing => DrawerWords::Sharing,
         }
     }
 

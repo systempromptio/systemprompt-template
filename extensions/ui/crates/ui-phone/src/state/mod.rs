@@ -9,7 +9,9 @@
 mod actions;
 mod browse;
 pub mod drive;
+pub mod governance;
 mod host;
+mod intent;
 pub mod knowledge;
 pub mod overlay;
 mod poll;
@@ -26,11 +28,10 @@ mod settings_port;
 use std::sync::Arc;
 
 use chrono::{DateTime, Utc};
-use systemprompt_identifiers::{CallId, ContextId};
 use systemprompt_ui_components::drawer::DrawerState;
 use systemprompt_ui_components::locale::Locale;
 use systemprompt_ui_components::theme::rune::{Live, TextEdit, Waker};
-use systemprompt_ui_sections::approvals::{ApprovalsState, Verdict};
+use systemprompt_ui_sections::approvals::ApprovalsState;
 use systemprompt_ui_sections::notifications::NotificationsState;
 
 use crate::live::Client;
@@ -41,55 +42,7 @@ use crate::model::{
 use crate::platform::{DevicePlatform, MemoryPlatform};
 use crate::route::{RouteStack, Screen};
 
-/// What a press asks the client to do.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum Intent {
-    SubmitAddress(String),
-    ChooseBrowser,
-    ChoosePairing,
-    PairingCode(String),
-    BrowserReturned(String),
-    SignInBack,
-    TrustKey,
-    Refresh(Screen),
-    OpenApproval(CallId),
-    CloseApproval,
-    Decide {
-        id: CallId,
-        verdict: Verdict,
-        reason: Option<String>,
-    },
-    OpenRun(ContextId),
-    CloseRun,
-    CancelRun,
-    SteerRun(String),
-    MoreRuns,
-    FilterRuns(crate::model::RunScope),
-    StartRun {
-        agent: String,
-        prompt: String,
-        repository: Option<(String, String)>,
-    },
-    Schedule(crate::live::scheduled::ScheduleCall),
-    StartChat(String),
-    OpenChat(ContextId),
-    ChatSend(String),
-    ChatStop,
-    ChatRetry,
-    MarkRead(String),
-    MarkAllRead,
-    MoreInbox,
-    RevokePush,
-    SetTheme(crate::model::ThemeWord),
-    SetNotifications(bool),
-    PushToken(String),
-    SignOut,
-    SyncNow,
-    FilterHistory(Option<String>),
-    MoreHistory,
-    Drive(Box<crate::live::drive::DriveCall>),
-    Knowledge(knowledge::PhoneKnowledgeIntent),
-}
+pub use intent::Intent;
 
 /// The phone's whole state.
 pub struct PhoneState {
@@ -136,6 +89,7 @@ pub struct PhoneState {
     pub(crate) heard: sections::Heard,
     pub drive: systemprompt_ui_sections::drive::DriveState,
     pub(crate) drive_picking: Option<drive::Picking>,
+    pub governance: systemprompt_ui_sections::governance::GovernanceState,
     pub knowledge: knowledge::PhoneKnowledgeState,
     pub remote: remote::PhoneRemoteState,
     pub comment: TextEdit,
@@ -208,6 +162,7 @@ impl PhoneState {
             heard: sections::Heard::default(),
             drive: systemprompt_ui_sections::drive::DriveState::default(),
             drive_picking: None,
+            governance: systemprompt_ui_sections::governance::GovernanceState::default(),
             knowledge: knowledge::PhoneKnowledgeState::default(),
             remote: remote::PhoneRemoteState::default(),
             comment: TextEdit::new(""),

@@ -15,8 +15,8 @@ use systemprompt_drive::client::DriveClient;
 use systemprompt_drive::error::DriveError;
 use systemprompt_engine::store::{Artifact, SessionId};
 use systemprompt_harness::client::screen::drive::DriveFailure;
-use systemprompt_harness::members::work::bind_work;
 use systemprompt_harness::members::drive::{DriveHandle, DriveWithheld};
+use systemprompt_harness::members::work::bind_work;
 use systemprompt_identifiers::DocumentId;
 use systemprompt_models::documents::client::{DocumentLiveEvent, DriveProposalDetail};
 use systemprompt_models::work::WorkContext;
@@ -28,7 +28,7 @@ use super::super::destinations::drive::DriveProblem;
 use super::super::effect::Outgoing;
 use super::super::error::LiveError;
 use super::super::runner::ServiceLink;
-use super::review::{ReviewFailure, Verdict, answer, name_all};
+use super::review::{ProposalVerdict, ReviewFailure, answer, name_all};
 
 // Why: the status the Drive gives a proposal that still waits on a person.
 const OPEN: &str = "open";
@@ -50,7 +50,7 @@ pub enum WorkEffect {
     Review {
         document: String,
         proposal: String,
-        verdict: Verdict,
+        verdict: ProposalVerdict,
     },
     LoadArtifacts(SessionId),
     // Why: a submitted form goes to the session as a message of its own,
@@ -74,7 +74,7 @@ pub enum WorkEvent {
     Reviewed {
         document: String,
         proposal: String,
-        verdict: Verdict,
+        verdict: ProposalVerdict,
         result: Result<(), ReviewFailure>,
     },
     Artifacts {
@@ -90,6 +90,8 @@ pub enum WorkEvent {
         artifact: String,
         result: Result<(), LiveError>,
     },
+    // Why: whether the person's UI session is held, heard once per change.
+    PersonHeld(bool),
 }
 
 static WATCH: Mutex<Option<JoinHandle<()>>> = Mutex::new(None);
@@ -200,7 +202,7 @@ pub fn run(link: &'static ServiceLink, effect: WorkEffect) {
             proposal,
             verdict,
         } => spawn(link, async move {
-            let result = answer(&s.drive, (&document, &proposal), verdict).await;
+            let result = answer((&s.drive, &s.person), (&document, &proposal), verdict).await;
             WorkEvent::Reviewed {
                 document,
                 proposal,

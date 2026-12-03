@@ -4,7 +4,7 @@
 use systemprompt_ui_components::locale::Locale;
 use systemprompt_ui_components::theme::rune::{Cx, El, Env, Runtime};
 
-use super::locale_tests::{Held, SCALE, WINDOW, edits, full, held, host, label, thread, tokens};
+use super::locale_tests::{Probe, SCALE, WINDOW, edits, full, held, host, label, thread, tokens};
 use super::strings::{BizWords as W, say, word};
 use super::{
     CardKind, ConversationClass, MessagesModel, ThreadAccess, ThreadProblem, ThreadView,
@@ -20,12 +20,12 @@ fn with_thread(locale: Locale, change: fn(&mut ThreadView)) -> MessagesModel {
     model
 }
 
-fn refillable(held: &Held, _: &mut Cx<Held>) -> El {
+fn refillable(held: &Probe, _: &mut Cx<Probe>) -> El {
     let model = with_thread(held.locale, |t| t.can_refill = true);
     messages_page(tokens(), &model, edits(held), host(), SizeClass::Regular)
 }
 
-fn confirming(held: &Held, _: &mut Cx<Held>) -> El {
+fn confirming(held: &Probe, _: &mut Cx<Probe>) -> El {
     let model = with_thread(held.locale, |t| {
         t.access = ThreadAccess::Member;
         t.class = ConversationClass::Group;
@@ -35,12 +35,12 @@ fn confirming(held: &Held, _: &mut Cx<Held>) -> El {
     messages_page(tokens(), &model, edits(held), host(), SizeClass::Regular)
 }
 
-fn missing_thread(held: &Held, _: &mut Cx<Held>) -> El {
+fn missing_thread(held: &Probe, _: &mut Cx<Probe>) -> El {
     let model = with_thread(held.locale, |t| t.problem = Some(ThreadProblem::Forbidden));
     messages_page(tokens(), &model, edits(held), host(), SizeClass::Regular)
 }
 
-fn unknown_thread(held: &Held, _: &mut Cx<Held>) -> El {
+fn unknown_thread(held: &Probe, _: &mut Cx<Probe>) -> El {
     let model = with_thread(held.locale, |t| {
         t.known = false;
         t.access = ThreadAccess::Member;
@@ -48,7 +48,7 @@ fn unknown_thread(held: &Held, _: &mut Cx<Held>) -> El {
     messages_page(tokens(), &model, edits(held), host(), SizeClass::Regular)
 }
 
-fn earlier(held: &Held, _: &mut Cx<Held>) -> El {
+fn earlier(held: &Probe, _: &mut Cx<Probe>) -> El {
     let model = with_thread(held.locale, |t| {
         t.has_earlier = true;
         if let Some(card) = t.messages.iter_mut().find_map(|m| m.card.as_mut()) {
@@ -59,7 +59,7 @@ fn earlier(held: &Held, _: &mut Cx<Held>) -> El {
     messages_page(tokens(), &model, edits(held), host(), SizeClass::Regular)
 }
 
-fn present(state: Held, view: fn(&Held, &mut Cx<Held>) -> El, key: &str) -> bool {
+fn present(state: Probe, view: fn(&Probe, &mut Cx<Probe>) -> El, key: &str) -> bool {
     let mut rt = Runtime::new(state, view, WINDOW, Env::new(false, SCALE));
     rt.frame(0.0);
     rt.elements()

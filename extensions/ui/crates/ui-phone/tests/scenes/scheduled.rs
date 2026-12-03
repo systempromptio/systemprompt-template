@@ -42,6 +42,7 @@ pub(crate) fn summary(id: &str, name: &str, cron: &str, state: ScheduleState) ->
         state,
         next_fire_at: Some(now() + TimeDelta::hours(21)),
         last_fired_at: Some(minutes_ago(180)),
+        consecutive_failures: 0,
         created_at: minutes_ago(60 * 24),
     }
 }
@@ -54,6 +55,7 @@ pub(crate) fn snapshot(schedules: Vec<ScheduleSummary>) -> RunSchedulesSnapshot 
             FeaturePhase::Content
         },
         schedules,
+        opened: None,
         changing: Vec::new(),
         last_change: None,
         refreshed_at: Some(now()),

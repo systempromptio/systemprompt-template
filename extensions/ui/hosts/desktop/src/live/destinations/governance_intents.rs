@@ -1,38 +1,80 @@
-//! The Governance page's presses and its read:
+//! The Governance page's presses and what its reads answered:
 //!
-//! Retry, the sync's fix and the instance applied to the live state, and the
-//! read carried out over the user's and the project's settings files and the
-//! governor's log.
+//! the sync's fix and the instance applied to the live state, every other
+//! press handed to the section, and a read begun, then settled into the
+//! section's rows.
 
-use chrono::Utc;
-use std::collections::HashSet;
-use std::io::ErrorKind;
-use std::path::Path;
-use systemprompt_engine::config::{Layout, Paths, Rule};
-use systemprompt_engine::run::CallId;
 use systemprompt_engine::store::{Change, PartBody, SessionId, ToolState};
-use systemprompt_harness::client::screen::governance::{DecisionRecord, PolicySource};
-use systemprompt_harness::client::screen::settings::parse_file;
-use systemprompt_harness::governance::Governance;
+use systemprompt_ui_sections::governance::{
+    Asked, DecisionFilter, GovernanceAnswer, GovernanceIntent as Asks, GovernanceProblem, answer,
+    dispatch,
+};
 use systemprompt_ui_views::frame::FrameIntent;
 use systemprompt_ui_views::frame::work::{WorkIntent, WorkSubject};
-use systemprompt_ui_views::governance::{DecisionFilter, GovernanceIntent};
+use systemprompt_ui_views::governance::GovernanceIntent;
 use systemprompt_ui_views::settings::SettingsSection;
 use systemprompt_ui_views::transcript::RowRef;
 
-use super::super::{Effect, Event, LiveApp, intents, work};
-
-// Why: the most decisions one read asks the instance for; the detail draws a
-// session's recent decisions, not its whole history.
-const DECISIONS_READ: u32 = 100;
+use super::super::{Effect, LiveApp, intents, work};
 use super::governance::{
-    GovernanceEffect, GovernanceEvent, GovernanceRead, ReadFailure, admission, admitted, is_open,
-    line,
+    GovernanceEffect, GovernanceEvent, GovernanceRead, ReadFailure, admitted, is_open,
 };
+use super::governance_list::rows;
 
 fn reread(app: &mut LiveApp) {
+    dispatch(app, Asks::Refresh);
+}
+
+// Why: a read is for one session; what was read for another is dropped
+// before the next answers.
+pub fn begin(app: &mut LiveApp, session: Option<SessionId>) {
+    if app.governance.session != session {
+        app.governance.read = None;
+        answer(app, GovernanceAnswer::Rescoped);
+    }
+    app.governance.session = session;
+    app.governance.failed = None;
+}
+
+fn problem(failure: &ReadFailure) -> GovernanceProblem {
+    match failure {
+        ReadFailure::Unreadable(file) => GovernanceProblem::SettingsUnreadable(file.clone()),
+        ReadFailure::Invalid(file) => GovernanceProblem::SettingsInvalid(file.clone()),
+    }
+}
+
+// Why: a read that answered for the session the window is still on is
+// handed to the section as its rows, or as why it failed.
+pub fn settle(
+    app: &mut LiveApp,
+    session: Option<&SessionId>,
+    result: Result<GovernanceRead, ReadFailure>,
+) {
+    if session != app.governance.session.as_ref() {
+        return;
+    }
+    match result {
+        Ok(read) => {
+            let heard = rows(session, &read);
+            app.governance.read = Some(read);
+            app.governance.failed = None;
+            answer(app, GovernanceAnswer::Read(Box::new(heard)));
+        },
+        Err(failure) => {
+            let problem = problem(&failure);
+            app.governance.failed = Some(failure);
+            let asked = Asked::Read;
+            answer(app, GovernanceAnswer::Refused { asked, problem });
+        },
+    }
+}
+
+// Why: the section's read carried out: for the open session, in the app's
+// language, over the settings files and the governor's log.
+pub(super) fn read_now(app: &mut LiveApp) {
     let session = app.current().cloned();
-    app.governance.begin(session.clone());
+    begin(app, session.clone());
+    app.governance.section.locale = app.locale;
     let effect = read_effect(app, session);
     app.push(effect);
 }
@@ -100,42 +142,37 @@ pub fn follow_admission(app: &mut LiveApp) {
     }
 }
 
+// Why: the line's presses are the frame's; every other press is the
+// section's, which asks this window for what it needs.
 pub fn intent(app: &mut LiveApp, intent: GovernanceIntent) {
     tracing::debug!(surface = "governance", intent = ?std::mem::discriminant(&intent), "a press reaches the host");
-    match intent {
-        GovernanceIntent::FixSync(fix) => intents::frame(app, FrameIntent::FixSync(fix)),
-        GovernanceIntent::OpenInstance => app.open_settings(Some(SettingsSection::Account)),
-        GovernanceIntent::RetryLoad => reread(app),
-        GovernanceIntent::OpenDecision(id) => open_decision(app, &id),
-        // Why: a rule is written where Settings lists the permission rules.
-        GovernanceIntent::OpenRule(_) | GovernanceIntent::OpenRules => {
-            app.open_settings(Some(SettingsSection::Permissions));
+    let asked = match intent {
+        GovernanceIntent::FixSync(fix) => return intents::frame(app, FrameIntent::FixSync(fix)),
+        GovernanceIntent::OpenInstance => {
+            return app.open_settings(Some(SettingsSection::Account));
         },
-        // Why: the instance offers no access request route, so the page
-        // draws no Ask for access and no key reaches it (N13).
-        GovernanceIntent::AskForAccess(_) => {},
-        GovernanceIntent::SearchDecisions => {
-            app.governance.query = app.governance.search.text.trim().to_owned();
-        },
-        GovernanceIntent::ClearDecisionSearch => {
-            app.governance.search.clear();
-            app.governance.query.clear();
-        },
-        GovernanceIntent::ShowAllDecisions => app.governance.filter = DecisionFilter::All,
-        GovernanceIntent::ShowAllowed => app.governance.filter = DecisionFilter::Allowed,
-        GovernanceIntent::ShowDenied => app.governance.filter = DecisionFilter::Denied,
-        GovernanceIntent::ShowThisSession => app.governance.filter = DecisionFilter::Session,
-    }
+        GovernanceIntent::RetryLoad => Asks::Refresh,
+        GovernanceIntent::OpenDecision(id) => Asks::Open(id),
+        GovernanceIntent::OpenRule(id) => Asks::OpenRule(id),
+        GovernanceIntent::OpenRules => Asks::OpenRules,
+        GovernanceIntent::AskForAccess(id) => Asks::AskAccess(id),
+        GovernanceIntent::SearchDecisions => Asks::Search,
+        GovernanceIntent::ClearDecisionSearch => Asks::ClearSearch,
+        GovernanceIntent::ShowAllDecisions => Asks::Show(DecisionFilter::All),
+        GovernanceIntent::ShowAllowed => Asks::Show(DecisionFilter::Allowed),
+        GovernanceIntent::ShowDenied => Asks::Show(DecisionFilter::Denied),
+        GovernanceIntent::ShowThisSession => Asks::Show(DecisionFilter::Session),
+    };
+    dispatch(app, asked);
 }
 
 // Why: a decision row opens that decision in the working pane, titled by
 // the tool and what it was asked to do, as the row names it.
 pub fn open_decision(app: &mut LiveApp, id: &RowRef) {
-    let model = app.governance.model(admission(app), line(app), Utc::now());
-    let Some(title) = model
-        .decisions
-        .iter()
-        .find(|d| &d.id == id)
+    let Some(title) = app
+        .governance
+        .section
+        .decision(id)
         .map(|d| format!("{} {}", d.tool, d.subject))
     else {
         return;
@@ -152,116 +189,7 @@ pub fn open_decision(app: &mut LiveApp, id: &RowRef) {
 impl LiveApp {
     pub(in super::super) fn on_governance(&mut self, event: GovernanceEvent) {
         match event {
-            GovernanceEvent::Read { session, result } => {
-                self.governance.settle(session.as_ref(), result);
-            },
+            GovernanceEvent::Read { session, result } => settle(self, session.as_ref(), result),
         }
     }
-}
-
-// Why: a settings file that does not exist sets no rules.
-fn file_rules(path: &Path, home: &Path) -> Result<Vec<Rule>, ReadFailure> {
-    let shown = path.display().to_string();
-    let text = match std::fs::read_to_string(path) {
-        Ok(text) => text,
-        Err(error) if error.kind() == ErrorKind::NotFound => return Ok(Vec::new()),
-        Err(error) => {
-            tracing::warn!(%error, path = %shown, "a settings file could not be read");
-            return Err(ReadFailure::Unreadable(shown));
-        },
-    };
-    let rules = parse_file(&text, home).map_err(|error| {
-        tracing::warn!(%error, path = %shown, "a settings file holds no valid rules");
-        ReadFailure::Invalid(shown)
-    })?;
-    Ok(rules.entries.into_iter().map(|entry| entry.rule).collect())
-}
-
-fn layers(
-    layout: &Layout,
-    paths: &Paths,
-    project: Option<&Path>,
-) -> Result<Vec<(PolicySource, Vec<Rule>)>, ReadFailure> {
-    let mut held = vec![(
-        PolicySource::User,
-        file_rules(&layout.global_settings(paths), &paths.home)?,
-    )];
-    if let Some(dir) = project {
-        let mut rules = Vec::new();
-        for file in layout.project_settings(dir) {
-            rules.extend(file_rules(&file, &paths.home)?);
-        }
-        held.push((PolicySource::Project, rules));
-    }
-    Ok(held)
-}
-
-// Why: the instance's record is the decisions' source of truth, so they
-// outlive a relaunch; the governor's in-memory log adds only what the
-// instance has not recorded yet (a call keyed the same, or decided after the
-// newest row it returned), oldest first as the log keeps them.
-#[must_use]
-pub fn merged(remote: Vec<DecisionRecord>, local: Vec<DecisionRecord>) -> Vec<DecisionRecord> {
-    let newest = remote.iter().map(|r| r.at).max();
-    let mut calls: HashSet<CallId> = HashSet::new();
-    // Why: the instance can answer one call twice (read for two sessions, or
-    // a retried hook); a call is listed once, at its newest decision.
-    let mut remote = remote;
-    remote.sort_by_key(|r| std::cmp::Reverse(r.at));
-    remote.retain(|r| calls.insert(r.call.clone()));
-    let mut all = remote;
-    all.extend(
-        local
-            .into_iter()
-            .filter(|l| !calls.contains(&l.call) && newest.is_none_or(|n| l.at > n)),
-    );
-    all.sort_by_key(|r| r.at);
-    all
-}
-
-async fn decisions(
-    governance: &Governance,
-    open: Option<&SessionId>,
-    known: &[SessionId],
-) -> Vec<DecisionRecord> {
-    let mut sessions = known.to_vec();
-    if let Some(id) = open.filter(|id| !known.contains(id)) {
-        sessions.push(id.clone());
-    }
-    let local: Vec<DecisionRecord> = sessions
-        .iter()
-        .flat_map(|id| governance.decisions(id))
-        .collect();
-    match governance
-        .instance_user_decisions(&sessions, DECISIONS_READ)
-        .await
-    {
-        Ok(remote) => merged(remote, local),
-        Err(error) => {
-            tracing::warn!(%error, "the instance's decisions could not be read; the local log stands");
-            local
-        },
-    }
-}
-
-// Why: the settings files are small and read where they lie; the decisions
-// are the instance's record merged with the governor's in-memory log.
-pub async fn run(
-    governance: &Governance,
-    layout: &Layout,
-    paths: &Paths,
-    effect: GovernanceEffect,
-) -> Event {
-    let GovernanceEffect::Read {
-        session,
-        project,
-        known,
-    } = effect;
-    let held = decisions(governance, session.as_ref(), &known).await;
-    let result = layers(layout, paths, project.as_deref()).map(|layers| GovernanceRead {
-        layers,
-        decisions: held,
-        at: Utc::now(),
-    });
-    Event::Governance(GovernanceEvent::Read { session, result })
 }

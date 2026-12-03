@@ -15,7 +15,7 @@ use systemprompt_ui_views::governance::{self as views, GovernanceIntent, LiveLin
 use systemprompt_ui_views::transcript::RowRef;
 
 use super::super::destinations::governance::{
-    self, GovernanceEffect, GovernanceEvent, GovernanceRead, GovernanceState, ID, ReadFailure,
+    self, GovernanceEffect, GovernanceEvent, GovernanceRead, ID, ReadFailure,
 };
 use super::super::destinations::page_key;
 use super::super::{Effect, Event, intents, work};
@@ -113,30 +113,35 @@ fn opening_reads_and_a_failure_before_any_answer_is_drawn_with_retry() {
 
 #[test]
 fn an_empty_read_is_empty_and_a_later_failure_keeps_it_stale() {
-    let mut state = GovernanceState::default();
-    state.begin(None);
-    state.settle(None, Ok(read(Vec::new(), Vec::new())));
-    assert_eq!(state.load(Utc::now()), PageLoad::Empty);
-    state.settle(
+    let mut app = signed_in();
+    governance::begin(&mut app, None);
+    governance::settle(&mut app, None, Ok(read(Vec::new(), Vec::new())));
+    assert_eq!(app.governance.load(Utc::now()), PageLoad::Empty);
+    governance::settle(
+        &mut app,
         None,
         Ok(read(
             vec![Rule::new("bash", "git *", Action::Allow)],
             Vec::new(),
         )),
     );
-    assert_eq!(state.load(Utc::now()), PageLoad::Ready);
-    state.settle(
+    assert_eq!(app.governance.load(Utc::now()), PageLoad::Ready);
+    governance::settle(
+        &mut app,
         None,
         Err(ReadFailure::Unreadable("settings.json".to_owned())),
     );
-    assert!(matches!(state.load(Utc::now()), PageLoad::Stale { .. }));
+    assert!(matches!(
+        app.governance.load(Utc::now()),
+        PageLoad::Stale { .. }
+    ));
 }
 
 #[test]
 fn the_session_decisions_are_drawn_newest_first_and_another_session_is_dropped() {
-    let mut state = GovernanceState::default();
+    let mut app = signed_in();
     let open = session(1);
-    state.begin(Some(open.clone()));
+    governance::begin(&mut app, Some(open.clone()));
     let denied = DecisionRecord {
         session: open.clone(),
         call: CallId::try_new("call_1".to_owned()).unwrap_or_else(|e| panic!("{e}")),
@@ -147,19 +152,23 @@ fn the_session_decisions_are_drawn_newest_first_and_another_session_is_dropped()
         },
         at: Utc::now(),
     };
-    state.settle(
+    governance::settle(
+        &mut app,
         Some(&session(2)),
         Ok(read(Vec::new(), vec![denied.clone()])),
     );
-    assert_eq!(state.load(Utc::now()), PageLoad::Loading);
-    state.settle(
+    assert_eq!(app.governance.load(Utc::now()), PageLoad::Loading);
+    governance::settle(
+        &mut app,
         Some(&open),
         Ok(read(
             vec![Rule::new("read", "*", Action::Allow)],
             vec![denied],
         )),
     );
-    let model = state.model(DestinationAdmission::Admitted, line(), Utc::now());
+    let model = app
+        .governance
+        .model(DestinationAdmission::Admitted, line(), Utc::now());
     assert_eq!(model.applied.len(), 1);
     assert_eq!(model.decisions.len(), 1);
     assert_eq!(model.decisions[0].rule.action, Action::Deny);
@@ -234,9 +243,8 @@ fn a_decision_row_opens_that_decision_in_the_working_pane() {
         },
         at: Utc::now(),
     };
-    app.governance.begin(Some(open.clone()));
-    app.governance
-        .settle(Some(&open), Ok(read(Vec::new(), vec![denied])));
+    governance::begin(&mut app, Some(open.clone()));
+    governance::settle(&mut app, Some(&open), Ok(read(Vec::new(), vec![denied])));
     let model = app
         .governance
         .model(DestinationAdmission::Admitted, line(), Utc::now());
@@ -298,7 +306,7 @@ fn a_denied_call_is_listed_with_its_rule() {
         },
         at: Utc::now(),
     };
-    app.governance.begin(Some(open.clone()));
+    governance::begin(&mut app, Some(open.clone()));
     app.on(Event::Governance(GovernanceEvent::Read {
         session: Some(open),
         result: Ok(read(Vec::new(), vec![denied])),
@@ -408,14 +416,14 @@ fn decisions_are_listed_across_sessions_with_the_open_one_first() {
     ];
     let mut app = signed_in();
     app.on(enabled(&[ID]));
-    app.governance.begin(None);
+    governance::begin(&mut app, None);
     app.on(Event::Governance(GovernanceEvent::Read {
         session: None,
         result: Ok(read(Vec::new(), log.clone())),
     }));
     assert_eq!(listed_calls(&app), ["call_b", "call_c", "call_a", "call_d"]);
     let open = session(1);
-    app.governance.begin(Some(open.clone()));
+    governance::begin(&mut app, Some(open.clone()));
     app.on(Event::Governance(GovernanceEvent::Read {
         session: Some(open),
         result: Ok(read(Vec::new(), log)),

@@ -9,7 +9,6 @@ mod fr;
 mod nl;
 
 systemprompt_ui_components::catalogue_keys! {
-    /// A word the Messages and Members destinations draw.
     pub(crate) enum BizWords {
         Retry,
         Refresh,

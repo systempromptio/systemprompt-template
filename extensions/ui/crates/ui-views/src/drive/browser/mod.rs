@@ -19,14 +19,15 @@ mod notice;
 mod page;
 mod scopes;
 mod strings;
+mod table;
 mod toolbar;
 mod uploads;
 
 pub use bindings::browser_bindings;
 pub use items::item_key;
 pub use model::{
-    Access, BrowserFilters, BrowserItem, BrowserLayout, BrowserPage, BrowserScope, BrowserSort,
-    BrowserSync, DocType, Owner, Thumb,
+    Access, BrowserFilters, BrowserItem, BrowserLayout, BrowserOpen, BrowserPage, BrowserScope,
+    BrowserSort, BrowserSync, DocType, Owner, Thumb,
 };
 pub use model_edits::{
     BrowserNotice, BrowserUpload, Editing, FolderChoice, NoticeVerb, UploadState,
@@ -39,13 +40,11 @@ use systemprompt_ui_components::theme::rune::{El, TextEdit};
 use super::sync::SyncAct;
 use crate::transcript::RowRef;
 
-/// The name a new folder starts with, in the page's language.
 #[must_use]
 pub fn untitled_folder(locale: Locale) -> &'static str {
     strings::BrowserWords::UntitledFolder.text(locale)
 }
 
-/// The Drive's root, as a folder the move picker and the path name.
 pub const ROOT_ROW: &str = super::crumbs::ROOT_ID;
 
 /// What a press or a key in the Drive browser asks the host to do.
@@ -59,6 +58,8 @@ pub enum BrowserIntent {
     Open(RowRef),
     ToggleLayout,
     CycleSort,
+    ToggleSortMenu,
+    SortBy(BrowserSort),
     ToggleFilters,
     Refilter,
     ClearFilters,

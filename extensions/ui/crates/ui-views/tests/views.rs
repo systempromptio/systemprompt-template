@@ -69,6 +69,7 @@ mod frame_tour;
 mod frame_zones;
 mod governance_centre;
 mod governance_host;
+mod governance_section;
 mod governance_states;
 mod hello_tree;
 mod hero_view;

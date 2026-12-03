@@ -35,6 +35,9 @@ pub enum Screen {
     Inbox,
     // Why: one notice, by its id, pushed over the inbox.
     Notice(String),
+    Governance,
+    // Why: one decision, by its id, pushed over Governance.
+    Decision(String),
     Documents,
     Document(String),
     Knowledge,
@@ -55,6 +58,7 @@ impl Screen {
             self,
             Self::Approval(_)
                 | Self::Notice(_)
+                | Self::Decision(_)
                 | Self::Run(_)
                 | Self::StartRun
                 | Self::NewSchedule
@@ -93,6 +97,8 @@ impl Screen {
             Self::Chat => "screen-chat",
             Self::Inbox => "screen-inbox",
             Self::Notice(_) => "screen-notice",
+            Self::Governance => "screen-governance",
+            Self::Decision(_) => "screen-decision",
             Self::Documents => "screen-documents",
             Self::Document(_) => "screen-document",
             Self::Knowledge => "screen-knowledge",
@@ -111,16 +117,18 @@ pub enum Destination {
     Inbox,
     Runs,
     Schedules,
+    Governance,
     Documents,
     Preferences,
 }
 
 impl Destination {
-    pub const ALL: [Self; 6] = [
+    pub const ALL: [Self; 7] = [
         Self::Approvals,
         Self::Inbox,
         Self::Runs,
         Self::Schedules,
+        Self::Governance,
         Self::Documents,
         Self::Preferences,
     ];
@@ -132,6 +140,7 @@ impl Destination {
             Self::Inbox => Screen::Inbox,
             Self::Runs => Screen::Runs,
             Self::Schedules => Screen::Schedules,
+            Self::Governance => Screen::Governance,
             Self::Documents => Screen::Documents,
             Self::Preferences => Screen::Preferences,
         }
@@ -144,6 +153,7 @@ impl Destination {
             Self::Inbox => "nav-inbox",
             Self::Runs => "nav-runs",
             Self::Schedules => "nav-schedules",
+            Self::Governance => "nav-governance",
             Self::Documents => "nav-documents",
             Self::Preferences => "nav-preferences",
         }
@@ -252,49 +262,4 @@ impl RouteStack {
         self.stack = vec![root];
         self.back_drag = None;
     }
-}
-
-// Why: the screens a route text names (a notification's or a link's): the
-// destination, and the page over it. The forms are the Android app's
-// (`approvals/request/<id>`, `runs/run/<id>`, `documents/document/<id>`,
-// `inbox/notification/<id>`), and `<destination>/<id>` as well. An empty
-// part or an unknown destination names nothing.
-#[must_use]
-pub fn parse_route(text: &str) -> Option<(Screen, Option<Screen>)> {
-    let text = text.trim();
-    let (destination, page) = match text.split_once('/') {
-        Some((destination, page)) => (destination, Some(page)),
-        None => (text, None),
-    };
-    // Why: home is the new chat, so `chat` names the agent picker over it.
-    if destination == "chat" {
-        return page.is_none().then_some((Screen::Home, Some(Screen::Chat)));
-    }
-    let root = match destination {
-        "home" => Screen::Home,
-        "approvals" => Screen::Approvals,
-        "inbox" => Screen::Inbox,
-        "runs" => Screen::Runs,
-        "schedules" => Screen::Schedules,
-        "documents" => Screen::Documents,
-        "preferences" | "settings" => Screen::Preferences,
-        "remote" => Screen::Remote,
-        _ => return None,
-    };
-    let Some(page) = page else {
-        return Some((root, None));
-    };
-    let id = page.rsplit_once('/').map_or(page, |(_, id)| id);
-    if id.is_empty() {
-        return None;
-    }
-    let top = match root {
-        Screen::Approvals => Some(Screen::Approval(CallId::new(id))),
-        Screen::Runs => Some(Screen::Run(ContextId::try_new(id).ok()?)),
-        Screen::Schedules => Some(Screen::Schedule(ScheduledJobId::new(id))),
-        Screen::Documents => Some(Screen::Document(id.to_owned())),
-        Screen::Inbox => Some(Screen::Notice(id.to_owned())),
-        _ => return None,
-    };
-    Some((root, top))
 }
