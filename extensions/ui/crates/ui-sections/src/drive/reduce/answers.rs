@@ -6,7 +6,7 @@ use super::super::model::Listing;
 use super::super::port::{Asked, DriveAnswer, DrivePort};
 use super::super::problem::{DriveNotice, DriveProblem, NoticeTitle};
 use super::super::state::{Body, DriveSheet, DriveState, Ticket};
-use super::{reader, reread, share};
+use super::{reader, reread, share, uploads};
 use crate::row::RowRef;
 
 fn notify(s: &mut DriveState, title: NoticeTitle, problem: DriveProblem) {
@@ -76,10 +76,9 @@ fn refused<P: DrivePort>(port: &mut P, asked: &Asked, problem: DriveProblem) {
             }
         },
         Asked::Edit(ticket) => edit_refused(port, *ticket, problem),
-        Asked::Upload => {
-            s.uploading = None;
-            notify(s, NoticeTitle::NotUploaded, problem);
-        },
+        Asked::Upload(ticket) => uploads::refused(s, *ticket, problem),
+        Asked::UploadCancel(ticket) => uploads::cancel_refused(s, *ticket, problem),
+        Asked::Download => notify(s, NoticeTitle::NotDownloaded, problem),
         Asked::Open | Asked::Body => {
             if let Some(reader) = s.reader.as_mut()
                 && (*asked == Asked::Body || reader.body == Body::Loading)
@@ -134,13 +133,17 @@ pub fn answer<P: DrivePort>(port: &mut P, answer: DriveAnswer) {
             }
         },
         DriveAnswer::Kept(ticket) | DriveAnswer::Created { ticket, .. } => kept(port, ticket),
-        DriveAnswer::Uploading(name) => s.uploading = Some(name),
-        DriveAnswer::Uploaded(entry) => {
-            s.uploading = None;
-            if entry.is_some() {
-                reread(port);
-            }
-        },
+        DriveAnswer::Uploading {
+            ticket,
+            name,
+            total,
+        } => uploads::sending(s, ticket, name, total),
+        DriveAnswer::UploadProgress {
+            ticket,
+            sent,
+            total,
+        } => uploads::progress(s, ticket, sent, total),
+        DriveAnswer::Uploaded { ticket, entry } => uploads::landed(port, ticket, entry.is_some()),
         DriveAnswer::Opened(opened) => {
             if let Some(reader) = reading(s, &opened.id) {
                 reader.name.clone_from(&opened.name);

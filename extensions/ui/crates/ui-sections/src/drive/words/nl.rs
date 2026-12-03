@@ -11,6 +11,7 @@ pub(super) const fn text(key: DriveSay) -> &'static str {
         DriveSay::NotShared => "Het delen is niet gewijzigd",
         DriveSay::NotCommented => "De opmerking is niet geplaatst",
         DriveSay::NotRestored => "De revisie is niet hersteld",
+        DriveSay::NotDownloaded => "Het bestand is niet gedownload",
         DriveSay::Unreachable => {
             "Geen instantie is aangemeld om de Drive te bereiken. Meld je opnieuw aan en probeer het opnieuw."
         },
@@ -32,5 +33,6 @@ pub(super) const fn text(key: DriveSay) -> &'static str {
         DriveSay::CanSharing => "Delen",
         DriveSay::CanRevisions => "De revisiegeschiedenis",
         DriveSay::CanComments => "Opmerkingen",
+        DriveSay::CanDownload => "Een bestand downloaden",
     }
 }

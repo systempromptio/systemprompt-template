@@ -218,7 +218,7 @@ pub(super) fn open(app: &mut LiveApp, row: &RowRef) {
     work::work(app, WorkIntent::Open(subject));
 }
 
-pub(super) fn copy_link(app: &mut LiveApp, row: &RowRef) {
+pub(crate) fn copy_link(app: &mut LiveApp, row: &RowRef) {
     let (Some(id), Some(account)) = (id_of(row), app.accounts.active_account()) else {
         return;
     };
@@ -239,7 +239,9 @@ pub(super) fn retry_upload(app: &mut LiveApp, row: &RowRef) {
         return;
     };
     let old = uploads.items.remove(at);
-    for job in uploads.enqueue(&[old.path], old.folder.as_ref(), None) {
+    let jobs = uploads.enqueue(&[old.path], old.folder.as_ref(), None);
+    super::super::port::uploads_began(app, &jobs);
+    for job in jobs {
         app.push(Effect::DriveUpload(job));
     }
 }

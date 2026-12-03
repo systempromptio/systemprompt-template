@@ -78,6 +78,7 @@ pub fn focused(app: &mut LiveApp) {
 // settles the watch, a grant change reads the grants again, and the first
 // comments mark the threads read.
 pub fn answered(app: &mut LiveApp, answer: DriveAnswer) {
+    super::super::port::heard(app, &answer);
     browser_notice::heard(app, &answer);
     let follow_up = match &answer {
         DriveAnswer::Listed { generation, result }

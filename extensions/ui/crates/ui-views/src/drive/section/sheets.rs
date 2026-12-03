@@ -11,7 +11,7 @@ use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, Icon, TextEdit, icon, row};
 use systemprompt_ui_components::theme::rune_kit::glyphs;
 use systemprompt_ui_components::typography;
-use systemprompt_ui_sections::drive::model::{Access, Entry, SortKey};
+use systemprompt_ui_sections::drive::model::{Access, DocKind, Entry, SortKey};
 use systemprompt_ui_sections::drive::{
     DriveIntent, DrivePort, DriveState, MovePicker, NameAsk, NameForm,
 };
@@ -125,7 +125,21 @@ pub(super) fn create<P: DrivePort + 'static>(t: &Tokens, state: &DriveState, cx:
             ("drive-new-document", W::NewDocument.text(l)),
             Some(&glyphs::FILE_TEXT),
             cx,
-            DriveIntent::AskNewDocument,
+            DriveIntent::AskNewDocument(DocKind::Markdown),
+        ),
+        command(
+            t,
+            ("drive-new-sheet", W::NewSheet.text(l)),
+            Some(&glyphs::FILE_TEXT),
+            cx,
+            DriveIntent::AskNewDocument(DocKind::Sheet),
+        ),
+        command(
+            t,
+            ("drive-new-deck", W::NewDeck.text(l)),
+            Some(&glyphs::FILE_TEXT),
+            cx,
+            DriveIntent::AskNewDocument(DocKind::Slides),
         ),
         command(
             t,
@@ -147,6 +161,7 @@ pub(super) fn sort<P: DrivePort + 'static>(t: &Tokens, state: &DriveState, cx: C
     [
         ("drive-sort-name", W::SortName, SortKey::Name),
         ("drive-sort-modified", W::SortModified, SortKey::Modified),
+        ("drive-sort-kind", W::SortKind, SortKey::Kind),
     ]
     .into_iter()
     .map(|(key, words, by)| {
@@ -172,7 +187,7 @@ pub(super) fn name<P: DrivePort + 'static>(
         });
     let save = match form.ask {
         NameAsk::Rename(_) => W::Save,
-        NameAsk::NewFolder | NameAsk::NewDocument => W::Create,
+        NameAsk::NewFolder | NameAsk::NewDocument(_) => W::Create,
     };
     let buttons = row()
         .key("drive-name-actions")

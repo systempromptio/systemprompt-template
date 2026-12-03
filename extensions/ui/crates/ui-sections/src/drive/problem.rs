@@ -15,6 +15,7 @@ pub enum Capability {
     Sharing,
     Revisions,
     Comments,
+    Download,
 }
 
 impl Capability {
@@ -28,6 +29,7 @@ impl Capability {
             Self::Sharing => DriveSay::CanSharing,
             Self::Revisions => DriveSay::CanRevisions,
             Self::Comments => DriveSay::CanComments,
+            Self::Download => DriveSay::CanDownload,
         }
     }
 }
@@ -89,6 +91,7 @@ pub enum NoticeTitle {
     NotShared,
     NotCommented,
     NotRestored,
+    NotDownloaded,
 }
 
 impl NoticeTitle {
@@ -101,6 +104,7 @@ impl NoticeTitle {
             Self::NotShared => DriveSay::NotShared,
             Self::NotCommented => DriveSay::NotCommented,
             Self::NotRestored => DriveSay::NotRestored,
+            Self::NotDownloaded => DriveSay::NotDownloaded,
         }
     }
 }

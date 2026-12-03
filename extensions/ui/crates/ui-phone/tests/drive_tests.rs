@@ -186,18 +186,30 @@ fn a_picked_file_is_uploaded_to_the_folder_shown_and_a_closed_picker_sends_nothi
         mime: "text/markdown".to_owned(),
         bytes: b"# Notes".to_vec(),
     }));
-    assert_eq!(state.drive.uploading.as_deref(), Some("notes.md"));
+    assert_eq!(state.drive.uploads[0].name, "notes.md");
+    assert!(state.drive.is_uploading());
     let sent = calls(&mut state);
-    assert!(
-        matches!(sent.as_slice(), [DriveCall::Upload { name, parent: None, .. }] if name == "notes.md"),
-        "{sent:?}"
+    let ticket = match sent.as_slice() {
+        [DriveCall::Upload {
+            ticket,
+            name,
+            parent: None,
+            ..
+        }] if name == "notes.md" => *ticket,
+        _ => panic!("{sent:?}"),
+    };
+    hear(
+        &mut state,
+        DriveAnswer::Uploaded {
+            ticket,
+            entry: None,
+        },
     );
-    hear(&mut state, DriveAnswer::Uploaded(None));
     drop(calls(&mut state));
     state.drive_intent(DriveIntent::Upload);
     state.file_picked(None);
     assert!(calls(&mut state).is_empty());
-    assert_eq!(state.drive.uploading, None);
+    assert!(!state.drive.is_uploading());
     state.file_picked(None);
     assert!(
         calls(&mut state).is_empty(),

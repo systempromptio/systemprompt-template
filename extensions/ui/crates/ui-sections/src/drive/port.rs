@@ -29,11 +29,18 @@ pub enum DriveRequest {
         ticket: Ticket,
         name: String,
         parent: Option<RowRef>,
+        kind: DocKind,
     },
     // Why: the host asks its own file picker, then brings the file in.
     Upload {
         parent: Option<RowRef>,
     },
+    UploadFiles {
+        parent: Option<RowRef>,
+        names: Vec<String>,
+    },
+    CancelUpload(Ticket),
+    RetryUpload(Ticket),
     Rename {
         ticket: Ticket,
         target: Target,
@@ -58,6 +65,12 @@ pub enum DriveRequest {
         ticket: Ticket,
         id: RowRef,
     },
+    Transfer {
+        id: RowRef,
+        to: RowRef,
+    },
+    CopyLink(RowRef),
+    Download(RowRef),
     Open(RowRef),
     Body {
         id: RowRef,
@@ -118,7 +131,9 @@ pub enum Asked {
     More,
     Folders,
     Edit(Ticket),
-    Upload,
+    Upload(Option<Ticket>),
+    UploadCancel(Ticket),
+    Download,
     Open,
     Body,
     Comment,
@@ -147,9 +162,20 @@ pub enum DriveAnswer {
         ticket: Ticket,
         entry: Box<Entry>,
     },
-    Uploading(String),
-    // Why: `None` when the person closed the picker without a file.
-    Uploaded(Option<Box<Entry>>),
+    Uploading {
+        ticket: Ticket,
+        name: String,
+        total: u64,
+    },
+    UploadProgress {
+        ticket: Ticket,
+        sent: u64,
+        total: u64,
+    },
+    Uploaded {
+        ticket: Ticket,
+        entry: Option<Box<Entry>>,
+    },
     Opened(Box<Opened>),
     Body {
         id: RowRef,

@@ -4,7 +4,9 @@ use systemprompt_drive::ListQuery;
 use systemprompt_identifiers::{
     ContextId, DocumentFolderId, DocumentId, DocumentRevisionId, UserId,
 };
-use systemprompt_models::documents::client::{CreateFolderRequest, DriveListing, DriveScope};
+use systemprompt_models::documents::client::{
+    CreateDocumentRequest, CreateFolderRequest, DriveListing, DriveScope,
+};
 
 use super::answer::DriveAnswer;
 use super::call_share::{Client, fail};
@@ -107,6 +109,28 @@ pub(super) async fn create_folder(
     };
     let result = async { drive?.create_folder(&request).await.map_err(|e| fail(&e)) }.await;
     DriveAnswer::FolderCreated { result }
+}
+
+pub(super) async fn create_document(
+    drive: Client<'_>,
+    name: String,
+    template_id: String,
+    folder: Option<DocumentFolderId>,
+) -> DriveAnswer {
+    let request = CreateDocumentRequest {
+        template_id,
+        name,
+        folder_id: folder,
+    };
+    let result = async {
+        drive?
+            .create_document(&request, None)
+            .await
+            .map(Box::new)
+            .map_err(|e| fail(&e))
+    }
+    .await;
+    DriveAnswer::DocumentCreated { result }
 }
 
 pub(super) async fn owners(drive: Client<'_>, users: Vec<UserId>) -> DriveAnswer {

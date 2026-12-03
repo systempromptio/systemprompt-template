@@ -133,7 +133,7 @@ pub fn drive_list(app: &LiveApp, t: &'static Tokens, size: SizeClass, layer: &mu
         search: &ui.search,
         thumb: &thumb,
     };
-    drive_browser(t, (&page, &input), BROWSER_HOST, size, layer)
+    super::super::port::drop_zone(drive_browser(t, (&page, &input), BROWSER_HOST, size, layer))
 }
 
 // Why: the Share popover on an anchor with no size; the workspace bar's

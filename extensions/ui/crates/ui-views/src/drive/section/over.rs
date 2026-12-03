@@ -122,7 +122,7 @@ pub fn drive_over<P: DrivePort + 'static>(
         DriveSheet::Name(form) => {
             let title = match form.ask {
                 NameAsk::NewFolder => W::NewFolder,
-                NameAsk::NewDocument => W::NewDocument,
+                NameAsk::NewDocument(kind) => W::new_document(kind),
                 NameAsk::Rename(_) => W::RenameTitle,
             };
             sheet(

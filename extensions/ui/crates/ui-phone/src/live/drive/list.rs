@@ -6,14 +6,12 @@ use std::sync::Arc;
 
 use systemprompt_mobile::{DocumentList, DocumentListSnapshot, MobileError};
 use systemprompt_ui_sections::drive::model::{DriveScope, Target};
-use systemprompt_ui_sections::drive::{Asked, DriveAnswer, DriveRequest};
+use systemprompt_ui_sections::drive::{
+    Asked, Capability, DriveAnswer, DriveProblem, DriveRequest, Ticket,
+};
 use systemprompt_ui_sections::row::RowRef;
 
 use super::{Heard, Inner, document, documents, folder, one_folder, read};
-
-// Why: the template a new document starts from: an empty Markdown file,
-// which the phone reads and every host edits.
-const NEW_DOCUMENT: &str = "blank-markdown";
 
 fn browsed(inner: &Inner) -> Result<Arc<DocumentList>, MobileError> {
     let held = inner.surfaces().drive.list.clone();
@@ -110,6 +108,7 @@ pub(super) async fn folders(inner: &Arc<Inner>, parent: Option<RowRef>) -> Heard
 
 pub(super) async fn upload(
     inner: &Arc<Inner>,
+    ticket: Ticket,
     (name, mime, bytes): (String, String, Vec<u8>),
     parent: Option<&RowRef>,
 ) -> Heard {
@@ -117,7 +116,10 @@ pub(super) async fn upload(
         .upload(name, mime, bytes, folder(parent)?)
         .await?;
     let entry = read::document(&made.document, &[]);
-    Ok(vec![DriveAnswer::Uploaded(Some(Box::new(entry)))])
+    Ok(vec![DriveAnswer::Uploaded {
+        ticket,
+        entry: Some(Box::new(entry)),
+    }])
 }
 
 pub(super) async fn edit(inner: &Arc<Inner>, request: DriveRequest) -> Heard {
@@ -141,10 +143,19 @@ pub(super) async fn edit(inner: &Arc<Inner>, request: DriveRequest) -> Heard {
             ticket,
             name,
             parent,
+            kind,
         } => {
+            let Some(template) = kind.template() else {
+                return Ok(vec![DriveAnswer::Refused {
+                    asked: Asked::Edit(ticket),
+                    problem: DriveProblem::Withheld {
+                        capability: Capability::NewDocument,
+                    },
+                }]);
+            };
             let at = folder(parent.as_ref())?;
             let made = drive
-                .create_document(NEW_DOCUMENT.to_owned(), name, at)
+                .create_document(template.to_owned(), name, at)
                 .await?;
             created(ticket, read::document(&made.document, &[]))
         },
