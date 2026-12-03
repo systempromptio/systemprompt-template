@@ -1,0 +1,23 @@
+{
+  "story": "checkbox/focus",
+  "purpose": "The focus ring forced on a checked checkbox.",
+  "nodes": [
+    {
+      "key": "terms",
+      "role": "check-box",
+      "label": "Accept the terms",
+      "states": {
+        "disabled": false,
+        "checked": true,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    }
+  ],
+  "focus": [
+    "terms"
+  ]
+}

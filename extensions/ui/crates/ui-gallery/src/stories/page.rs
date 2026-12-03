@@ -59,7 +59,7 @@ fn list(t: &Tokens, size: SizeClass) -> El {
         .label("Runs")
         .w_full()
         .children((0..4).map(|i| {
-            ListRow::new(format!("run-{i}"), format!("Nightly report {i}"))
+            ListRow::new(format!("notice-{i}"), format!("Nightly report {i}"))
                 .subtitle("Finished 2 hours ago")
                 .selected(i == 1)
                 .size_class(size)
@@ -91,13 +91,19 @@ fn toolbar(t: &Tokens, size: SizeClass) -> El {
         .build(t)
 }
 
+// Why: the gallery draws every story at a pointer viewport, where a
+// compact toolbar's touch-height controls break the pointer density rule
+// (N9); the compact story shows the page without it.
 fn list_page(t: &Tokens, size: SizeClass) -> El {
-    Page::new("runs", "Runs")
+    let page = Page::new("runs", "Runs")
         .description("Every scheduled run on this instance.")
-        .size_class(size)
-        .toolbar(toolbar(t, size))
-        .child(list(t, size))
-        .build(t)
+        .size_class(size);
+    let page = if size.is_compact() {
+        page
+    } else {
+        page.toolbar(toolbar(t, size))
+    };
+    page.child(list(t, size)).build(t)
 }
 
 fn split_page(t: &Tokens, size: SizeClass) -> El {
