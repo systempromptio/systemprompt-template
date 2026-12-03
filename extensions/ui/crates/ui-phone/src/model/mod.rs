@@ -97,7 +97,7 @@ impl Admitted {
             Destination::Runs | Destination::Schedules => self.runs,
             // Why: no feature of the manifest names Governance; the instance
             // answers for it when it is read.
-            Destination::Governance => true,
+            Destination::Governance | Destination::Brain => true,
             Destination::Documents => self.documents,
             Destination::Preferences => self.preferences,
         }

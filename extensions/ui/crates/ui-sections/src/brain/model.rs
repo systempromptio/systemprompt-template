@@ -68,6 +68,21 @@ pub struct FieldLine {
     pub value: String,
 }
 
+/// Where a fact came from.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub enum Origin {
+    // Why: a person entered it.
+    Entered,
+    Document,
+    Comment,
+    Session,
+    Run,
+    // Why: drawn from many sessions over a window.
+    Aggregate,
+    // Why: another system, by the name the instance gives it.
+    External(String),
+}
+
 /// One fact: what it states about which subject, where it stands and what
 /// the host lets a person do to it.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -76,8 +91,7 @@ pub struct FactRow {
     pub statement: String,
     pub kind: String,
     pub subject: String,
-    // Why: where the fact came from, as the host words it.
-    pub origin: String,
+    pub origin: Origin,
     pub status: FactStatus,
     pub pinned: bool,
     pub observed: DateTime<Utc>,
@@ -88,7 +102,7 @@ pub struct FactRow {
 
 /// What changed a fact at one revision.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum Change {
+pub enum FactChange {
     Created,
     Revised,
     Merged,
@@ -109,7 +123,7 @@ pub enum Change {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct TimelineLine {
     pub revision: u32,
-    pub change: Change,
+    pub change: FactChange,
     pub actor: Option<String>,
     pub status: FactStatus,
     pub at: DateTime<Utc>,
@@ -132,7 +146,7 @@ pub enum ProposalState {
 
 /// A person's answer to a proposal.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum Verdict {
+pub enum Ruling {
     Approve,
     Reject,
 }

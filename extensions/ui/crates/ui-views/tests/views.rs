@@ -9,6 +9,7 @@ mod brain_design;
 mod brain_host;
 mod brain_keys;
 mod brain_rows;
+mod brain_section;
 mod brain_states;
 mod business_members;
 mod common;

@@ -27,9 +27,24 @@ pub struct ScheduledSource {
 
 const fn subject(awaited: &Awaited) -> Option<&ScheduledJobId> {
     match awaited {
-        Awaited::Edit { id, .. } | Awaited::Run(id) => Some(id),
+        Awaited::Edit { id, .. }
+        | Awaited::Update { id, .. }
+        | Awaited::Open { id, .. }
+        | Awaited::Run(id) => Some(id),
         Awaited::Save { .. } => None,
     }
+}
+
+// Why: an open that went through moves no change; the client holding the
+// schedule opened is its report.
+fn opened(awaited: &Awaited, snapshot: &RunSchedulesSnapshot) -> bool {
+    let Awaited::Open { id, .. } = awaited else {
+        return false;
+    };
+    snapshot
+        .opened
+        .as_ref()
+        .is_some_and(|detail| &detail.summary.id == id)
 }
 
 impl ScheduledSource {
@@ -50,7 +65,10 @@ impl ScheduledSource {
                 waiting.seen = true;
                 return true;
             }
-            if !(waiting.seen || snapshot.last_change != waiting.since) {
+            if !(waiting.seen
+                || opened(&waiting.awaited, snapshot)
+                || snapshot.last_change != waiting.since)
+            {
                 return true;
             }
             done.push(waiting.awaited.clone());

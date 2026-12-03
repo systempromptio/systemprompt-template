@@ -137,6 +137,7 @@ fn row(
             ago: Elapsed::from_seconds(seconds(ran_at(run), now)),
         }),
         next: next_run(&definition, now).map(|at| Until::from_seconds(seconds(now, at))),
+        failures: 0,
         unread: latest.is_some_and(|run| run.state.finished() && !run.viewed),
         elsewhere: elsewhere(source, stored),
     }

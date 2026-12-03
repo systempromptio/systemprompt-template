@@ -28,6 +28,7 @@ pub fn parse_route(text: &str) -> Option<(Screen, Option<Screen>)> {
         "runs" => Screen::Runs,
         "schedules" => Screen::Schedules,
         "governance" => Screen::Governance,
+        "brain" => Screen::Brain,
         "documents" => Screen::Documents,
         "preferences" | "settings" => Screen::Preferences,
         "remote" => Screen::Remote,
@@ -47,6 +48,7 @@ pub fn parse_route(text: &str) -> Option<(Screen, Option<Screen>)> {
         Screen::Documents => Some(Screen::Document(id.to_owned())),
         Screen::Inbox => Some(Screen::Notice(id.to_owned())),
         Screen::Governance => Some(Screen::Decision(id.to_owned())),
+        Screen::Brain => Some(Screen::Fact(id.to_owned())),
         _ => return None,
     };
     Some((root, top))

@@ -4,6 +4,7 @@
 
 mod account;
 mod approvals;
+mod brain;
 mod chat;
 mod chrome;
 mod drive;

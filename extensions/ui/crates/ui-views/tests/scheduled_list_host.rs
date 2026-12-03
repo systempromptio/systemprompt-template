@@ -52,6 +52,7 @@ pub(crate) fn routine(id: &str, name: &str, state: RoutineState) -> RoutineRow {
             ago: Elapsed::Hours(2),
         }),
         next: Some(Until::Hours(3)),
+        failures: 0,
         unread: false,
         elsewhere: false,
     }

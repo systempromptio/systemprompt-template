@@ -8,8 +8,8 @@ use systemprompt_ui_components::theme::rune::TextEdit;
 
 use super::draft::DraftProblem;
 use super::model::{
-    BrainTab, FactAct, FactFilter, FactRow, FactsRead, ProposalRow, ProposalState, TimelineLine,
-    Verdict,
+    BrainTab, FactAct, FactFilter, FactRow, FactsRead, ProposalRow, ProposalState, Ruling,
+    TimelineLine,
 };
 use super::port::Done;
 use super::problem::BrainProblem;
@@ -76,8 +76,8 @@ impl BrainNotice {
             Self::Done(Done::Entered) => BrainSay::DidEnter,
             Self::Done(Done::Edited) => BrainSay::DidEdit,
             Self::Done(Done::Erased(_)) => BrainSay::DidErase,
-            Self::Done(Done::Decided(Verdict::Approve)) => BrainSay::DidApprove,
-            Self::Done(Done::Decided(Verdict::Reject)) => BrainSay::DidReject,
+            Self::Done(Done::Decided(Ruling::Approve)) => BrainSay::DidApprove,
+            Self::Done(Done::Decided(Ruling::Reject)) => BrainSay::DidReject,
         };
         key.text(locale).to_owned()
     }
@@ -98,7 +98,7 @@ pub struct BrainState {
     pub opened: Option<FactOpen>,
     pub proposals: Option<Vec<ProposalRow>>,
     pub proposals_failed: Option<BrainProblem>,
-    pub deciding: Option<(RowRef, Verdict)>,
+    pub deciding: Option<(RowRef, Ruling)>,
     pub over: Option<Over>,
     pub acting: Option<FactAct>,
     pub saving: Option<Write>,
@@ -137,7 +137,7 @@ impl BrainState {
     }
 
     #[must_use]
-    pub fn narrowed(&self) -> bool {
+    pub const fn narrowed(&self) -> bool {
         !self.query.is_empty() || !self.filter.is_empty()
     }
 
@@ -171,7 +171,7 @@ impl BrainState {
     }
 
     #[must_use]
-    pub fn deciding_on(&self, id: &RowRef) -> Option<Verdict> {
+    pub fn deciding_on(&self, id: &RowRef) -> Option<Ruling> {
         self.deciding
             .as_ref()
             .filter(|(at, _)| at == id)

@@ -54,6 +54,7 @@ systemprompt_ui_components::catalogue_keys! {
         UntilDays,
         NotScheduled,
         NeverRan,
+        FailedInARow,
         RowMenu,
         RunNow,
         Pause,

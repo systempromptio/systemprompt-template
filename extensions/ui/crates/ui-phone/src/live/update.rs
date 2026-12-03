@@ -6,6 +6,7 @@ use systemprompt_mobile::{
     HomeSnapshot, InboxSnapshot, PreferencesSnapshot,
     RunDetailSnapshot, RunListSnapshot, SessionSnapshot, SignInSnapshot,
 };
+use systemprompt_ui_sections::brain::BrainAnswer;
 use systemprompt_ui_sections::governance::GovernanceAnswer;
 
 use super::KnowledgeUpdate;
@@ -33,6 +34,8 @@ pub enum Update {
     Knowledge(KnowledgeUpdate),
     // Why: what a Governance read answered, as its section hears it.
     Governance(Box<GovernanceAnswer>),
+    // Why: what the Brain's host heard back, as its section hears it.
+    Brain(Box<BrainAnswer>),
     // Why: no sign-in can start on this device (no secure storage), and why.
     SignInUnavailable(String),
     // Why: the address was refused before any connection (plain HTTP).

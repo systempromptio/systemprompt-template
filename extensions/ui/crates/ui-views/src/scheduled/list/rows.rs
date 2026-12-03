@@ -28,15 +28,22 @@ pub fn next_words(r: &RoutineRow, l: Locale) -> String {
         .map_or_else(|| word(l, W::NotScheduled).to_owned(), |n| until(l, n))
 }
 
+// Why: how the last run went and when; fires that failed one after another
+// are counted from the second, the first being what the state says.
 #[must_use]
 pub fn last_words(r: &RoutineRow, l: Locale) -> String {
-    r.last.map_or_else(
+    let last = r.last.map_or_else(
         || word(l, W::NeverRan).to_owned(),
         |x| match x.state {
             Some(state) => run_line(l, state, x.ago),
             None => since(l, x.ago),
         },
-    )
+    );
+    if r.failures < 2 {
+        return last;
+    }
+    let failed = one(l, W::FailedInARow, ("count", &r.failures.to_string()));
+    format!("{last} · {failed}")
 }
 
 fn spoken(r: &RoutineRow, l: Locale) -> String {
@@ -122,26 +129,26 @@ pub(crate) fn routine_row<S: 'static>(
         .on_press(move |s: &mut S| send(s, ScheduledIntent::Open(open_id.clone())))
         .child(edge(t, size, Some(select)));
     if size.is_compact() {
-        let line = format!("{} · {}", next_words(r, l), last_words(r, l));
+        // Why: the next and the last run each take a line of their own,
+        // named and wrapping, so neither is cut at a phone's width.
+        let when = |part: &str, label: W, words: String| {
+            typography::meta(t, size, format!("{}: {words}", word(l, label)))
+                .key(format!("{key}-{part}"))
+                .a11y_hidden()
+                .wrap()
+                .shrink()
+                .min_w(t.layout.space.none)
+        };
         let stack = col()
             .grow(1.0)
             .shrink()
             .min_w(t.layout.space.none)
             .gap(t.layout.space.xxs)
+            .py(t.layout.space.xs)
             .child(name.truncate())
-            .child(
-                row()
-                    .gap(t.layout.space.xs)
-                    .center_y()
-                    .child(status_chip(t, format!("{key}-status"), r, (size, l)).a11y_hidden())
-                    .child(
-                        typography::meta(t, size, line)
-                            .key(format!("{key}-when"))
-                            .a11y_hidden()
-                            .shrink()
-                            .truncate(),
-                    ),
-            );
+            .child(status_chip(t, format!("{key}-status"), r, (size, l)).a11y_hidden())
+            .child(when("next", W::ColNext, next_words(r, l)))
+            .child(when("last", W::ColLast, last_words(r, l)));
         return base.child(stack).child(edge(t, size, Some(menu)));
     }
     base.child(cell(name, WIDE_CELL, t))

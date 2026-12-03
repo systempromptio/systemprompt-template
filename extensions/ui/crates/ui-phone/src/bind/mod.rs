@@ -5,6 +5,7 @@
 //! sign-in).
 
 mod approvals;
+pub mod brain;
 mod chat;
 pub mod drive;
 pub mod governance;
@@ -66,6 +67,7 @@ pub fn apply(s: &mut PhoneState, update: Update) {
         },
         Update::Knowledge(update) => knowledge::apply(s, update),
         Update::Governance(answer) => systemprompt_ui_sections::governance::answer(s, *answer),
+        Update::Brain(answer) => systemprompt_ui_sections::brain::answer(s, *answer),
         Update::SignInUnavailable(cause) => s.signin = SignInStage::Unavailable { cause },
         Update::CleartextRefused(address) => {
             s.signin =

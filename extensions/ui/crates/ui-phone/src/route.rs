@@ -38,6 +38,9 @@ pub enum Screen {
     Governance,
     // Why: one decision, by its id, pushed over Governance.
     Decision(String),
+    Brain,
+    // Why: one fact, by its id, pushed over the Brain.
+    Fact(String),
     Documents,
     Document(String),
     Knowledge,
@@ -59,6 +62,7 @@ impl Screen {
             Self::Approval(_)
                 | Self::Notice(_)
                 | Self::Decision(_)
+                | Self::Fact(_)
                 | Self::Run(_)
                 | Self::StartRun
                 | Self::NewSchedule
@@ -99,6 +103,8 @@ impl Screen {
             Self::Notice(_) => "screen-notice",
             Self::Governance => "screen-governance",
             Self::Decision(_) => "screen-decision",
+            Self::Brain => "screen-brain",
+            Self::Fact(_) => "screen-fact",
             Self::Documents => "screen-documents",
             Self::Document(_) => "screen-document",
             Self::Knowledge => "screen-knowledge",
@@ -118,20 +124,29 @@ pub enum Destination {
     Runs,
     Schedules,
     Governance,
+    Brain,
     Documents,
     Preferences,
 }
 
 impl Destination {
-    pub const ALL: [Self; 7] = [
+    pub const ALL: [Self; 8] = [
         Self::Approvals,
         Self::Inbox,
         Self::Runs,
         Self::Schedules,
         Self::Governance,
+        Self::Brain,
         Self::Documents,
         Self::Preferences,
     ];
+
+    // Why: home suggests the destinations a person returns to for what
+    // waits there, not the ones they go to deliberately.
+    #[must_use]
+    pub const fn suggested(self) -> bool {
+        !matches!(self, Self::Preferences | Self::Governance | Self::Brain)
+    }
 
     #[must_use]
     pub const fn screen(self) -> Screen {
@@ -141,6 +156,7 @@ impl Destination {
             Self::Runs => Screen::Runs,
             Self::Schedules => Screen::Schedules,
             Self::Governance => Screen::Governance,
+            Self::Brain => Screen::Brain,
             Self::Documents => Screen::Documents,
             Self::Preferences => Screen::Preferences,
         }
@@ -154,6 +170,7 @@ impl Destination {
             Self::Runs => "nav-runs",
             Self::Schedules => "nav-schedules",
             Self::Governance => "nav-governance",
+            Self::Brain => "nav-brain",
             Self::Documents => "nav-documents",
             Self::Preferences => "nav-preferences",
         }

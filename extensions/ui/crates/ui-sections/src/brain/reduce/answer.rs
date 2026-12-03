@@ -25,7 +25,13 @@ fn done<P: BrainPort>(port: &mut P, done: Done) {
             s.saving = None;
             put_away(s, Over::Edit);
         },
-        Done::Erased(_) => s.saving = None,
+        // Why: an erased fact leaves the list at once, before the next read.
+        Done::Erased(id) => {
+            s.saving = None;
+            if let Some(read) = s.facts.as_mut() {
+                read.rows.retain(|row| &row.id != id);
+            }
+        },
         Done::Decided(_) => s.deciding = None,
     }
     let erased = match &done {
@@ -91,7 +97,7 @@ pub fn answer<P: BrainPort>(port: &mut P, answer: BrainAnswer) {
             s.proposals = Some(rows);
         },
         BrainAnswer::Fact(read) => {
-            // Why: an answer for a fact no longer open is dropped.
+            // Why: an answer for a fact that is not the open one is dropped.
             let open = port.brain().opened.as_mut();
             if let Some(open) = open.filter(|open| open.id == read.row.id) {
                 open.failed = None;
