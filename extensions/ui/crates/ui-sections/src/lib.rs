@@ -12,3 +12,4 @@
 
 pub mod row;
 pub mod scheduled;
+pub mod settings;
