@@ -15,7 +15,6 @@ use super::super::super::destinations::drive;
 use super::super::super::{LiveApp, work};
 use super::draw::{parts, share_trigger, sheet};
 
-/// Where a document is drawn, and the width it has there.
 #[derive(Debug, Clone, Copy)]
 pub(super) enum Seat {
     Centre,

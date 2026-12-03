@@ -280,7 +280,7 @@
     {
       "key": "toggle-prt_00000000000000000000000013",
       "role": "button",
-      "label": "Show details: question "
+      "label": "Show details: question"
     },
     {
       "key": "toggle-prt_00000000000000000000000013/tool-state",

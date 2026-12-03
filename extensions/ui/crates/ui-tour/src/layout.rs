@@ -14,7 +14,7 @@ pub const TOLERANCE: f32 = 0.5;
 /// font size and whether truncation cut it.
 ///
 /// `scrolls_x` marks a sideways scroll viewport and `accent` a fill in the
-/// theme's accent colour.
+/// theme's accent colour, a status mark (see `is_status_mark`) never counting.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Geometry {
     pub chain: Vec<String>,
@@ -24,6 +24,18 @@ pub struct Geometry {
     pub text_cut: bool,
     pub scrolls_x: bool,
     pub accent: bool,
+}
+
+/// Largest side of a status mark, in points: the dot of `StatusDot` and the
+/// sidebar's waiting dot are 6 to 8.
+const MARK_MAX: f32 = 12.0;
+
+/// A small fully round fill: a status mark, not a control. A dot may take the
+/// accent in a brand whose status tone is the accent, and it is still not a
+/// primary action, so `one_primary` does not count it.
+pub fn is_status_mark(rect: [f32; 4], radius: f32) -> bool {
+    let [_, _, w, h] = rect;
+    w > 0.0 && h > 0.0 && w.max(h) <= MARK_MAX && radius >= w.min(h) / 2.0 - TOLERANCE
 }
 
 fn ends_with(chain: &[String], parts: &[&str]) -> bool {

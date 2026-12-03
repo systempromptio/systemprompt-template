@@ -14,7 +14,6 @@ pub(super) struct Label {
 pub(super) fn of(call: &ToolRow) -> Label {
     let summary = &call.summary;
     if summary.kind != ToolKind::External {
-        // a title the tool gave is shown only when the subject does not say it
         let main = match (&summary.title, &summary.subject) {
             (Some(title), Some(subject)) if title != subject => {
                 format!("{} {title}", summary.name)

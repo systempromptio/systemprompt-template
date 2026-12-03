@@ -5,7 +5,7 @@
 use std::collections::VecDeque;
 use std::time::{Duration, Instant};
 
-use super::error::MembersError;
+use super::error::{MembersError, Unread};
 
 const LINE_LIMIT: usize = 64 * 1024;
 const DEFAULT_EVENT: &str = "message";
@@ -25,9 +25,7 @@ impl SseParser {
                 let line = std::mem::take(&mut self.line);
                 self.ended(&line, &mut out);
             } else if self.line.len() >= LINE_LIMIT {
-                return Err(MembersError::Protocol(
-                    "a stream line is longer than this app reads".to_owned(),
-                ));
+                return Err(Unread::LineTooLong.into());
             } else {
                 self.line.push(byte);
             }

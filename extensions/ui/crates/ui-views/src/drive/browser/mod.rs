@@ -39,13 +39,11 @@ use systemprompt_ui_components::theme::rune::{El, TextEdit};
 use super::sync::SyncAct;
 use crate::transcript::RowRef;
 
-/// The name a new folder starts with, in the page's language.
 #[must_use]
 pub fn untitled_folder(locale: Locale) -> &'static str {
     strings::BrowserWords::UntitledFolder.text(locale)
 }
 
-/// The Drive's root, as a folder the move picker and the path name.
 pub const ROOT_ROW: &str = super::crumbs::ROOT_ID;
 
 /// What a press or a key in the Drive browser asks the host to do.

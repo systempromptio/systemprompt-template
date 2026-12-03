@@ -31,7 +31,35 @@ pub enum MembersError {
     #[error("The instance could not answer: {0}")]
     Unreachable(String),
     #[error("The instance answered in a form this app does not read: {0}")]
-    Protocol(String),
+    Protocol(#[from] Unread),
+}
+
+/// What this app could not read of an instance's answer or of the path it
+/// would call.
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
+pub enum Unread {
+    #[error("the path left the instance")]
+    LeftInstance,
+    #[error("a stream line is longer than this app reads")]
+    LineTooLong,
+    #[error("the path is not a path: {0}")]
+    BadPath(#[from] url::ParseError),
+    #[error("line {line}, column {column}: {class:?}")]
+    Json {
+        line: usize,
+        column: usize,
+        class: serde_json::error::Category,
+    },
+}
+
+impl From<serde_json::Error> for Unread {
+    fn from(error: serde_json::Error) -> Self {
+        Self::Json {
+            line: error.line(),
+            column: error.column(),
+            class: error.classify(),
+        }
+    }
 }
 
 impl From<ClientError> for MembersError {
@@ -58,7 +86,13 @@ pub fn from_answer(status: u16, body: &[u8]) -> MembersError {
         #[serde(default)]
         message: Option<String>,
     }
-    let parsed = serde_json::from_slice::<Body>(body).ok();
+    let parsed = match serde_json::from_slice::<Body>(body) {
+        Ok(parsed) => Some(parsed),
+        Err(error) => {
+            tracing::debug!(%error, status, "the instance's refusal is not the members' shape");
+            None
+        },
+    };
     let code = parsed
         .as_ref()
         .and_then(|b| b.code.as_deref().or(b.error.as_deref()));

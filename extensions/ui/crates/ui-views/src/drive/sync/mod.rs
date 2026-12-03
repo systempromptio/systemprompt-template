@@ -14,7 +14,6 @@ pub(super) use folder::folder_line;
 pub use line::SYNC_KEY;
 pub(super) use line::{Tray, sync_line};
 
-/// What a press on the sync line or its folder asks for.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(super) enum SyncAct {
     Retry,
