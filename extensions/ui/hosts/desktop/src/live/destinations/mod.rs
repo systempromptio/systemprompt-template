@@ -13,7 +13,10 @@
 
 pub mod brain;
 pub mod brain_actions;
+pub mod brain_filter;
+pub mod brain_form;
 pub mod brain_intents;
+pub mod brain_review;
 pub mod brain_rows;
 pub mod drive;
 pub mod drive_folder;

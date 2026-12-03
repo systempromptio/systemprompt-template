@@ -1,28 +1,22 @@
-//! The Brain as a page in the main area:
-//!
-//! whether it can be used here, the review queue of memory proposals with
-//! one-key decisions drawn in flight and rolled back visibly on refusal, and
-//! the facts with search and filters.
-//!
-//! An open fact shows in the inspector (Wide), an overlay (Regular) or a pushed
-//! page (Compact).
-//!
-//! In the centre the facts are cards, each confirmed, pinned or removed
-//! where it stands, or a graph of the facts around their subjects and topics.
-//!
-//! The host owns a [`BrainPage`] and lends the view a [`BrainHost`]. A press
-//! never changes the Brain here; it hands the host a [`BrainIntent`], and a
-//! decision also plays its haptic.
+//! The Brain page: team memory as five tabs, and the intents its presses send.
 
+mod activity;
 mod bindings;
 mod cards;
 mod detail;
+mod detail_acts;
 mod facts;
+mod form;
 mod graph;
 mod model;
+mod model_rows;
+mod model_tabs;
+mod overview;
 mod page;
 mod proposals;
+mod review;
 mod strings;
+mod toolbar;
 
 pub use bindings::{ACCEPT_KEY, REJECT_KEY, brain_bindings, brain_bindings_in};
 pub use cards::CARDS_KEY;
@@ -30,21 +24,24 @@ pub use detail::{FACT_HEADING_KEY, fact_detail};
 pub use facts::{FACTS_KEY, fact_key};
 pub use graph::{BRAIN_GRAPH_KEY, graph_model};
 pub use model::{
-    BrainLayout, BrainLink, BrainPage, FactAction, FactBody, FactOpen, FactOrigin, FactRow,
-    FilterChip, MemoryProposal, Place, ProposalQueue, TimelineLine,
+    BLOAT_ANALYSIS, BrainLayout, BrainLink, BrainOverview, BrainPage, BrainTab, CoreRead, Dispute,
+    DisputeReason, FactAction, FactActs, FactBody, FactForm, FactOpen, FactOrigin, FactRow,
+    FactState, FilterChip, KindHealth, MemoryProposal, Place, ProposalEffect, ProposalQueue,
+    Recall, RecallAudience, RecallDay, RecallFact, TimelineLine, WhyBody, Withheld, WithheldFact,
 };
-pub use page::{BRAIN_KEY, brain_page};
+pub use page::{BRAIN_KEY, TABS_KEY, brain_page, tab_key};
 pub use proposals::{DECIDE_HAPTIC, QUEUE_KEY, proposal_key, settled_haptic};
 pub use strings::origin as origin_words;
 
 use systemprompt_ui_components::graph::{GraphIntent, GraphState};
+use systemprompt_ui_components::multiselect::Pick;
 use systemprompt_ui_components::theme::rune::TextEdit;
 
 use crate::transcript::RowRef;
 
-/// What a press or a key on the Brain page asks the host to do.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum BrainIntent {
+    Tab(BrainTab),
     OpenFact(RowRef),
     CloseFact,
     Accept(RowRef),
@@ -54,27 +51,44 @@ pub enum BrainIntent {
     AskRemove(RowRef),
     KeepFact,
     Remove(RowRef),
+    AskDispute(RowRef),
+    Dispute(RowRef, DisputeReason),
     Show(BrainLayout),
     Graph(GraphIntent),
     ToggleFilter(RowRef),
+    Kinds(Pick),
+    OpenKind(RowRef),
     ClearFilters,
     Search,
     LoadMore,
     RetryLoad,
     OpenInstance,
-    AskForAccess,
+    AddFact,
+    FormKind(RowRef),
+    SubmitFact,
+    CloseForm,
+    Audience(RecallAudience),
+    OpenRecall(RowRef),
 }
 
-/// How a Brain view hands an intent to the host's state.
+impl BrainIntent {
+    #[must_use]
+    pub const fn dispute(id: RowRef) -> Self {
+        Self::Dispute(id, DisputeReason::Wrong)
+    }
+}
+
 pub type Dispatch<S> = fn(&mut S, BrainIntent);
 
-/// The host's lens onto its search text and the graph's own pan, zoom and
-/// selection, and its intent handler.
+type Lens<S> = for<'a> fn(&'a mut S) -> &'a mut TextEdit;
+
 #[derive(Debug)]
 pub struct BrainHost<S> {
-    pub search: for<'a> fn(&'a mut S) -> &'a mut TextEdit,
+    pub search: Lens<S>,
     pub graph: fn(&mut S) -> &mut GraphState,
     pub send: Dispatch<S>,
+    pub subject: Lens<S>,
+    pub statement: Lens<S>,
 }
 
 impl<S> Clone for BrainHost<S> {
@@ -92,3 +106,7 @@ mod locale_tests;
 #[cfg(test)]
 #[path = "centre_tests.rs"]
 mod centre_tests;
+
+#[cfg(test)]
+#[path = "tab_tests.rs"]
+mod tab_tests;

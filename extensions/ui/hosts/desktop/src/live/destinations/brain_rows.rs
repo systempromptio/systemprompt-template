@@ -1,5 +1,4 @@
-//! The Brain's rows as the page draws them: a fact's row and its open
-//! body with its timeline, a proposal's card, and a load mapped through.
+//! The Brain's rows as the page draws them, reduced from core's records.
 
 use chrono::{DateTime, Local, Utc};
 use systemprompt_harness::client::screen::brain::Load;
@@ -7,7 +6,8 @@ use systemprompt_models::brain::{
     BrainFact, BrainProposal, FactRevision, FactSource, FactStatus, ProposalKind,
 };
 use systemprompt_ui_views::brain::{
-    FactBody, FactOrigin, FactRow, MemoryProposal, TimelineLine, origin_words,
+    FactBody, FactOrigin, FactRow, FactState, MemoryProposal, ProposalEffect, TimelineLine,
+    origin_words,
 };
 use systemprompt_ui_views::drive::When;
 
@@ -41,19 +41,31 @@ pub(super) fn fact_row(fact: &BrainFact, now: DateTime<Utc>) -> FactRow {
         kind: fact.kind.as_str().to_owned(),
         subject: fact.subject.to_string(),
         source: origin_words(&origin(&fact.source)),
-        status: fact.status.as_str().to_owned(),
+        status: state(fact.status),
         pinned: fact.pinned,
         when: when(fact.observed_at, now),
         topics: fact.topics.iter().map(ToString::to_string).collect(),
         source_key: source_key(&fact.source),
         can_confirm: !fact.status.is_terminal() && fact.status != FactStatus::Confirmed,
         can_remove: !fact.status.is_terminal(),
+        review: fact
+            .review_after
+            .filter(|_| fact.is_review_due(now))
+            .map(|due| when(due, now)),
     }
 }
 
-// Why: facts drawn from one document, session or run are tied in the graph;
-// a fact entered by hand, from another system or summed across sessions
-// shares its source with none in particular.
+const fn state(status: FactStatus) -> FactState {
+    match status {
+        FactStatus::Candidate => FactState::Candidate,
+        FactStatus::Proposed => FactState::Proposed,
+        FactStatus::Confirmed => FactState::Confirmed,
+        FactStatus::Disputed => FactState::Disputed,
+        FactStatus::Stale => FactState::Stale,
+        FactStatus::Superseded => FactState::Superseded,
+        FactStatus::Retired => FactState::Retired,
+    }
+}
 fn source_key(source: &FactSource) -> Option<String> {
     match source {
         FactSource::Document { document_id, .. } | FactSource::Comment { document_id, .. } => {
@@ -66,9 +78,6 @@ fn source_key(source: &FactSource) -> Option<String> {
         | FactSource::Aggregate { .. } => None,
     }
 }
-
-// Why: a row names where a fact came from in words; the source's ids and
-// keys stay in the detail, which shows the source's own label.
 fn origin(source: &FactSource) -> FactOrigin {
     match source {
         FactSource::Document { .. } => FactOrigin::Document,
@@ -95,6 +104,10 @@ pub(super) fn card(proposal: &BrainProposal, now: DateTime<Utc>) -> MemoryPropos
         kind: proposal_kind(proposal.kind).to_owned(),
         source: proposal.analysis.clone(),
         when: when(proposal.created_at, now),
+        change: match proposal.kind {
+            ProposalKind::ConfigDiff => ProposalEffect::ConfigDiff,
+            ProposalKind::FactActions => ProposalEffect::FactActions,
+        },
     }
 }
 

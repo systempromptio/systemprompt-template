@@ -1,23 +1,28 @@
-//! The facts: a search field, the filters as the kit's pressable chips, and
-//! the list, each fact the kit list row's two-line
-//! anatomy: what it says over its kind, source and time in the
-//! meta role. Opening one shows it in the detail.
+//! The facts of the Facts tab, grouped by kind as rows or cards.
 
-use systemprompt_ui_components::chip::{Chip, ChipSize};
+use std::collections::BTreeMap;
+
+use systemprompt_ui_components::button::ButtonKind;
+use systemprompt_ui_components::chip::{Chip, ChipSize, ChipTone};
+use systemprompt_ui_components::layout::SectionHeader;
+use systemprompt_ui_components::list_row::ListRow;
 use systemprompt_ui_components::locale::{Catalogue, Locale};
+use systemprompt_ui_components::multiselect::Pick;
 use systemprompt_ui_components::size_class::SizeClass;
-use systemprompt_ui_components::text_field::TextFieldProps;
 use systemprompt_ui_components::theme::Tokens;
-use systemprompt_ui_components::theme::rune::{El, TextEdit, col, icon, row, text};
+use systemprompt_ui_components::theme::rune::{El, LiveRegion, TextEdit, col, icon, row};
 use systemprompt_ui_components::theme::rune_kit::glyphs;
-use systemprompt_ui_components::typography::TextRole;
 
+use super::cards::cards;
 use super::detail::FACT_HEADING_KEY;
-use super::model::{FactRow, FilterChip};
+use super::model::{BrainLayout, BrainPage, FactRow, FactState, Place};
+use super::page::{act, fact_state};
 use super::strings::BrainWords as W;
+use super::toolbar::toolbar;
 use super::{BrainHost, BrainIntent, Dispatch, strings};
+use crate::drive::states::more;
 use crate::drive::{ago_words, touch_target};
-use crate::look;
+use crate::governance::muted_line;
 
 pub const FACTS_KEY: &str = "brain-facts";
 pub(crate) const FACT_SEARCH_KEY: &str = "brain-search";
@@ -27,18 +32,12 @@ pub fn fact_key(id: &str) -> String {
     format!("fact-{id}")
 }
 
-// Why: a fact reads as two lines (what it says over where it is from): the
-// kit list row's tall height, never under a touch target.
-pub(super) const fn two_line(t: &Tokens, size: SizeClass) -> f32 {
-    t.layout.row_tall.max(touch_target(t, size))
-}
-
 pub(super) fn frame(t: &Tokens, key: String, size: SizeClass) -> El {
     let s = &t.layout.space;
     row()
         .key(key)
         .w_full()
-        .min_h(two_line(t, size))
+        .min_h(t.layout.row_tall.max(touch_target(t, size)))
         .px(s.md)
         .py(s.xs)
         .gap(s.md)
@@ -46,139 +45,186 @@ pub(super) fn frame(t: &Tokens, key: String, size: SizeClass) -> El {
         .radius(t.kit.radius.md)
 }
 
-pub(super) fn search<S: 'static>(
-    t: &Tokens,
-    edit: &TextEdit,
-    filters: &[FilterChip],
-    host: BrainHost<S>,
-    (size, locale): (SizeClass, Locale),
-) -> El {
-    let s = &t.layout.space;
-    let send = host.send;
-    let field = TextFieldProps::new(FACT_SEARCH_KEY, W::Search.text(locale))
-        .labelless()
-        .placeholder(W::SearchHint.text(locale))
-        .view_with(t, edit, host.search, |input| {
-            input.on_submit(move |state: &mut S, _| send(state, BrainIntent::Search))
-        })
-        .min_h(touch_target(t, size));
-    let chips = row()
-        .key("brain-filters")
-        .role("group")
-        .label(W::Filters.text(locale))
-        .w_full()
-        .gap(s.xs)
-        .flex_wrap()
-        .children(filters.iter().map(|chip| filter(t, chip, size, send)));
-    col()
-        .key("brain-find")
-        .role("search")
-        .label(W::Search.text(locale))
-        .w_full()
-        .gap(s.xs)
-        .child(field)
-        .child(chips)
+pub(super) const fn tone(state: FactState) -> ChipTone {
+    match state {
+        FactState::Confirmed => ChipTone::Success,
+        FactState::Disputed => ChipTone::Danger,
+        FactState::Stale => ChipTone::Warning,
+        FactState::Candidate | FactState::Proposed => ChipTone::Info,
+        FactState::Superseded | FactState::Retired => ChipTone::Neutral,
+    }
 }
 
-// Why: a filter is the kit's pressable chip: quiet until chosen, then in
-// its subtle fill.
-fn filter<S: 'static>(t: &Tokens, chip: &FilterChip, size: SizeClass, send: Dispatch<S>) -> El {
-    let id = chip.id.clone();
-    Chip::new(format!("filter-{}", chip.id.as_str()), chip.label.clone())
-        .size(ChipSize::Md)
-        .selected(chip.on)
+pub(super) fn status_chip(t: &Tokens, fact: &FactRow, (size, locale): (SizeClass, Locale)) -> El {
+    Chip::new("status", strings::status(locale, fact.status))
+        .size(ChipSize::Sm)
+        .tone(tone(fact.status))
         .size_class(size)
-        .on_press(move |state: &mut S| send(state, BrainIntent::ToggleFilter(id.clone())))
         .build(t)
-        // Why: the kit chip's phone target is the theme's minimum, which a
-        // dense brand sets under a finger's 44 pt; the row's target holds.
-        .min_h(touch_target(t, size))
 }
 
-pub(super) fn list<S: 'static>(
+#[must_use]
+pub(super) fn shown<'a>(facts: &'a [FactRow], kinds: &Pick) -> Vec<&'a FactRow> {
+    facts
+        .iter()
+        .filter(|f| match kinds {
+            Pick::All => true,
+            Pick::Some(picked) => picked.contains(&f.kind),
+        })
+        .collect()
+}
+
+#[must_use]
+pub(super) fn grouped<'a>(facts: &[&'a FactRow]) -> Vec<(&'a str, Vec<&'a FactRow>)> {
+    let mut groups: BTreeMap<&str, Vec<&FactRow>> = BTreeMap::new();
+    for fact in facts {
+        groups.entry(fact.kind.as_str()).or_default().push(fact);
+    }
+    groups.into_iter().collect()
+}
+
+pub(super) fn facts_tab<S: 'static>(
     t: &Tokens,
-    facts: &[FactRow],
-    selected: Option<&crate::transcript::RowRef>,
-    (size, locale): (SizeClass, Locale),
+    page: &BrainPage,
+    edit: &TextEdit,
+    host: BrainHost<S>,
+    size: SizeClass,
+) -> Vec<El> {
+    let locale = page.locale;
+    let mut out = Vec::new();
+    if page.facts.ready().is_some() || page.facts.is_loading() {
+        out.push(toolbar(t, page, edit, host, size));
+    }
+    if let Some(cause) = &page.invalid_search {
+        out.push(
+            muted_line(
+                t,
+                "brain-search-invalid",
+                &strings::invalid_search(locale, cause),
+                size,
+            )
+            .live_region(LiveRegion::Polite),
+        );
+    }
+    out.push(fact_state(t, page, size, host.send).unwrap_or_else(|| {
+        let facts = page.facts.ready().map_or(&[][..], Vec::as_slice);
+        groups(t, page, &shown(facts, &page.kinds), size, host.send)
+    }));
+    if page.more && page.facts.ready().is_some_and(|f| !f.is_empty()) {
+        let load = act(
+            t,
+            ("brain-more", W::LoadMore.text(locale)),
+            ButtonKind::Secondary,
+            size,
+            (host.send, BrainIntent::LoadMore),
+        );
+        out.push(more(t, "brain-partial", W::MoreToLoad.text(locale), load));
+    }
+    out
+}
+
+fn groups<S: 'static>(
+    t: &Tokens,
+    page: &BrainPage,
+    facts: &[&FactRow],
+    size: SizeClass,
     send: Dispatch<S>,
 ) -> El {
-    col()
+    let locale = page.locale;
+    let mut root = col()
         .key(FACTS_KEY)
         .role("list")
         .label(W::Facts.text(locale))
         .w_full()
-        .focus_group()
-        .children(
-            facts
-                .iter()
-                .map(|fact| one(t, fact, selected == Some(&fact.id), (size, locale), send)),
-        )
+        .gap(t.layout.space.md)
+        .focus_group();
+    if facts.is_empty() {
+        return root.child(muted_line(
+            t,
+            "brain-no-kind",
+            W::NoMatches.text(locale),
+            size,
+        ));
+    }
+    for (kind, members) in grouped(facts) {
+        let head = SectionHeader::new(format!("kind-{kind}"), kind)
+            .count(members.len())
+            .build(t);
+        let body = if page.place == Place::Pane || page.layout == BrainLayout::List {
+            list(t, page, (kind, &members), size, send)
+        } else {
+            cards(t, page, (kind, &members), (size, locale), send)
+        };
+        root = root.child(
+            col()
+                .key(format!("group-{kind}"))
+                .w_full()
+                .gap(t.layout.space.xs)
+                .child(head)
+                .child(body),
+        );
+    }
+    root
 }
 
-fn one<S: 'static>(
+fn list<S: 'static>(
     t: &Tokens,
-    fact: &FactRow,
-    selected: bool,
-    (size, locale): (SizeClass, Locale),
+    page: &BrainPage,
+    (kind, facts): (&str, &[&FactRow]),
+    size: SizeClass,
     send: Dispatch<S>,
 ) -> El {
-    let k = &t.kit;
-    let s = &t.layout.space;
-    let ago = ago_words(locale, fact.when.ago_ms);
-    // Why: a fact is its words, so they wrap to a second line before they
-    // are cut.
-    let statement = text(fact.statement.clone())
-        .font(TextRole::Body.style(t, size))
-        .color(k.c.text_base)
-        .wrap()
-        .max_lines(2)
-        .a11y_hidden()
-        .key("statement");
-    let meta = strings::fact_meta(locale, &fact.kind, &fact.source, &ago);
-    let copy = col()
-        .grow(1.0)
-        .shrink()
-        .min_w(s.none)
-        .child(statement)
-        .child(
-            text(meta)
-                .font(look::tabular(TextRole::Meta.style(t, size)))
-                .color(TextRole::Meta.ink(t))
-                .wrap()
-                .max_lines(2)
-                .a11y_hidden(),
-        );
-    let mut root = frame(t, fact_key(fact.id.as_str()), size)
-        .role("listitem")
-        .label(fact.statement.clone())
-        .description(strings::description(
-            locale,
-            fact.pinned,
-            &fact.status,
-            &strings::fact_meta(locale, &fact.kind, &fact.source, &fact.when.absolute),
-        ))
-        .focus_selected(selected)
-        .child(copy);
-    if selected {
-        root = root.fill(t.colors.interaction_selected);
-    }
-    if fact.pinned {
-        root = root.child(
-            icon(&glyphs::STAR_FILLED, t.icons.sm)
-                .color(k.c.icon_muted)
-                .a11y_hidden(),
-        );
-    }
-    let id = fact.id.clone();
-    k.interactive(root.focusable(true))
-        .focus_ring(
-            systemprompt_ui_components::focus::width(t),
-            s.none,
-            systemprompt_ui_components::focus::color(t),
-        )
-        .on_press_tx(move |state: &mut S, tx| {
-            send(state, BrainIntent::OpenFact(id.clone()));
-            let ring = tx.focus_visible();
-            tx.focus_when_shown(FACT_HEADING_KEY, ring);
-        })
+    let locale = page.locale;
+    col()
+        .key(format!("rows-{kind}"))
+        .w_full()
+        .children(facts.iter().map(|fact| {
+            let ago = ago_words(locale, fact.when.ago_ms);
+            let id = fact.id.clone();
+            let compact = size.is_compact();
+            let from = strings::from(locale, &fact.source, &ago);
+            let subtitle = if compact {
+                strings::description(locale, false, strings::status(locale, fact.status), &from)
+            } else {
+                from
+            };
+            let mut trailing = row().key("trailing").gap(t.layout.space.xs).center_y();
+            if !compact {
+                trailing = trailing.child(status_chip(t, fact, (size, locale)));
+            }
+            if fact.pinned {
+                trailing = trailing.child(
+                    icon(&glyphs::STAR_FILLED, t.icons.sm)
+                        .color(t.kit.c.icon_muted)
+                        .a11y_hidden(),
+                );
+            }
+            let built = ListRow::new(fact_key(fact.id.as_str()), fact.statement.clone())
+                .subtitle(subtitle)
+                .trailing(trailing)
+                .selected(page.selected.as_ref() == Some(&fact.id))
+                .tall()
+                .size_class(size)
+                .build(t)
+                .focusable(true);
+            t.kit
+                .interactive(built)
+                .focus_ring(
+                    systemprompt_ui_components::focus::width(t),
+                    t.layout.space.none,
+                    systemprompt_ui_components::focus::color(t),
+                )
+                .on_press_tx(move |state: &mut S, tx| {
+                    send(state, BrainIntent::OpenFact(id.clone()));
+                    let ring = tx.focus_visible();
+                    tx.focus_when_shown(FACT_HEADING_KEY, ring);
+                })
+                .role("listitem")
+                .description(strings::description(
+                    locale,
+                    fact.pinned,
+                    strings::status(locale, fact.status),
+                    &strings::fact_meta(locale, &fact.kind, &fact.source, &fact.when.absolute),
+                ))
+        }))
 }

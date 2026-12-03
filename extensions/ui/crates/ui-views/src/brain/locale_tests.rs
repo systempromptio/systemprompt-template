@@ -40,6 +40,8 @@ fn view(app: &App, _: &mut Cx<App>) -> El {
         search,
         graph,
         send,
+        subject: search,
+        statement: search,
     };
     brain_page(
         tokens(Embedded::Systemprompt, false),

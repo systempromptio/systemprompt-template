@@ -89,6 +89,8 @@ pub(crate) const HOST: BrainHost<BrainApp> = BrainHost {
     search: |a| &mut a.search,
     graph: |a| &mut a.page.graph,
     send: apply,
+    subject: |a| &mut a.search,
+    statement: |a| &mut a.search,
 };
 
 // Why: the detail's slot is always there, so the page keeps its width.
@@ -104,12 +106,13 @@ pub(crate) fn view(app: &BrainApp, _: &mut Cx<BrainApp>) -> El {
         .key("host")
         .w_full()
         .h_full()
-        .child(row().key("main").grow(1.0).h_full().child(brain_page(
-            t,
-            &app.page,
-            &app.search,
-            HOST,
-            app.size,
-        )))
+        .child(
+            row()
+                .key("main")
+                .grow(1.0)
+                .min_w(t.layout.space.none)
+                .h_full()
+                .child(brain_page(t, &app.page, &app.search, HOST, app.size)),
+        )
         .child(slot)
 }

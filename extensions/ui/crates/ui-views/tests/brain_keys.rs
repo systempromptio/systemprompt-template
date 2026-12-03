@@ -1,18 +1,21 @@
-// The Brain by keyboard: one key accepts or rejects the focused proposal
-// and plays the decision haptic, Enter on a fact opens it with focus on its
-// heading, Escape closes it back to the row; every intent is reachable.
-
 use systemprompt_screens::brain::{BrainFailure, Decision, DecisionOutcome};
 use systemprompt_ui_views::brain::{
-    BrainIntent, DECIDE_HAPTIC, FACT_HEADING_KEY, brain_bindings, fact_key, proposal_key,
-    settled_haptic,
+    BrainIntent, BrainLayout, BrainTab, DECIDE_HAPTIC, DisputeReason, FACT_HEADING_KEY,
+    RecallAudience, brain_bindings, fact_key, proposal_key, settled_haptic,
 };
+use systemprompt_ui_views::components::multiselect::Pick;
 use systemprompt_ui_views::components::theme::rune::{Haptic, HapticOutcome, Key, Runtime};
 use systemprompt_ui_views::frame::SizeClass;
 use systemprompt_ui_views::transcript::RowRef;
 
 use crate::brain_host::{BrainApp, card, settle_decision, view};
 use crate::views_support::{BRAND, REGULAR, focused, press, read, run, settle};
+
+fn review() -> BrainApp {
+    let mut app = BrainApp::new(BRAND, false, SizeClass::Regular);
+    app.page.tab = BrainTab::Review;
+    app
+}
 
 fn focus(rt: &mut Runtime<BrainApp>, key: &str) {
     rt.update(|_, tx| tx.focus(key.to_owned(), true));
@@ -21,12 +24,7 @@ fn focus(rt: &mut Runtime<BrainApp>, key: &str) {
 
 #[test]
 fn one_key_accepts_and_the_haptics_follow_the_answer() {
-    let mut rt = run(
-        BrainApp::new(BRAND, false, SizeClass::Regular),
-        view,
-        REGULAR,
-        false,
-    );
+    let mut rt = run(review(), view, REGULAR, false);
     focus(&mut rt, &proposal_key("p1"));
     press(&mut rt, Key::Text("a".to_owned()));
     assert!(read(&mut rt, |a| a
@@ -47,12 +45,7 @@ fn one_key_accepts_and_the_haptics_follow_the_answer() {
 
 #[test]
 fn one_key_rejects_and_a_refusal_plays_the_error() {
-    let mut rt = run(
-        BrainApp::new(BRAND, false, SizeClass::Regular),
-        view,
-        REGULAR,
-        false,
-    );
+    let mut rt = run(review(), view, REGULAR, false);
     focus(&mut rt, &proposal_key("p2"));
     press(&mut rt, Key::Text("r".to_owned()));
     assert!(read(&mut rt, |a| a
@@ -80,12 +73,7 @@ fn one_key_rejects_and_a_refusal_plays_the_error() {
 
 #[test]
 fn a_held_card_takes_no_second_decision() {
-    let mut rt = run(
-        BrainApp::new(BRAND, false, SizeClass::Regular),
-        view,
-        REGULAR,
-        false,
-    );
+    let mut rt = run(review(), view, REGULAR, false);
     focus(&mut rt, &proposal_key("p1"));
     press(&mut rt, Key::Text("a".to_owned()));
     press(&mut rt, Key::Text("r".to_owned()));
@@ -125,7 +113,18 @@ fn every_intent_has_a_key_or_a_palette_entry() {
         BrainIntent::LoadMore,
         BrainIntent::RetryLoad,
         BrainIntent::OpenInstance,
-        BrainIntent::AskForAccess,
+        BrainIntent::Tab(BrainTab::Review),
+        BrainIntent::Show(BrainLayout::List),
+        BrainIntent::Kinds(Pick::All),
+        BrainIntent::OpenKind(x()),
+        BrainIntent::AskDispute(x()),
+        BrainIntent::Dispute(x(), DisputeReason::Wrong),
+        BrainIntent::AddFact,
+        BrainIntent::FormKind(x()),
+        BrainIntent::SubmitFact,
+        BrainIntent::CloseForm,
+        BrainIntent::Audience(RecallAudience::Everyone),
+        BrainIntent::OpenRecall(x()),
     ];
     for want in sample {
         assert!(

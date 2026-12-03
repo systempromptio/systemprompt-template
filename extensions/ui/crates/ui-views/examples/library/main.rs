@@ -52,6 +52,8 @@ const BRAIN: BrainHost<LibraryDemo> = BrainHost {
     search: |s| &mut s.brain_search,
     graph: |s| &mut s.brain.graph,
     send: brain_send,
+    subject: |s| &mut s.brain_search,
+    statement: |s| &mut s.brain_search,
 };
 
 #[expect(

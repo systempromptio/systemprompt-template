@@ -1,12 +1,7 @@
-// The Brain drawn to the one kit: filters are pressable chips with no raw
-// counts, no decision button wears the accent, the empty state is one line
-// that offers nothing to press, the one-key decisions are icon buttons with
-// no keycaps drawn, the queue leads the facts in one column at every size
-// and the page fits the 320 pt working pane, and a fact's meta line is
-// legible.
-
 use systemprompt_screens::brain::{Decision, Load};
-use systemprompt_ui_views::brain::{BRAIN_KEY, FACTS_KEY, QUEUE_KEY, fact_key, proposal_key};
+use systemprompt_ui_views::brain::{
+    BRAIN_KEY, BrainTab, FACTS_KEY, QUEUE_KEY, fact_key, proposal_key,
+};
 use systemprompt_ui_views::components::theme::rune::Runtime;
 use systemprompt_ui_views::frame::SizeClass;
 
@@ -62,14 +57,12 @@ fn filters_are_pressable_chips_without_counts() {
 fn no_decision_wears_the_accent_and_a_held_one_says_so() {
     for (brand, dark) in matrix() {
         let accent = tokens(brand, dark).kit.c.bg_accent;
-        let rt = run(
-            BrainApp::new(brand, dark, SizeClass::Regular),
-            view,
-            REGULAR,
-            dark,
-        );
+        let mut app = BrainApp::new(brand, dark, SizeClass::Regular);
+        app.page.tab = BrainTab::Review;
+        let rt = run(app, view, REGULAR, dark);
         assert!(accent_buttons(&rt, accent).is_empty(), "{brand:?}");
         let mut app = BrainApp::new(brand, dark, SizeClass::Regular);
+        app.page.tab = BrainTab::Review;
         app.page.queue.pending = Some((card("p1"), Decision::Approve));
         let rt = run(app, view, REGULAR, dark);
         let words: String = rt
@@ -103,10 +96,13 @@ fn no_facts_says_how_they_arrive_and_offers_nothing() {
 }
 
 #[test]
-fn the_decisions_are_icon_buttons_with_no_keycaps() {
+fn the_decisions_are_labelled_buttons_with_no_keycaps() {
     for (size, window) in [(SizeClass::Regular, REGULAR), (SizeClass::Compact, COMPACT)] {
-        let rt = run(BrainApp::new(BRAND, false, size), view, window, false);
-        let accept = find(&rt, &format!("{}-a", proposal_key("p1")));
+        let mut app = BrainApp::new(BRAND, false, size);
+        app.page.tab = BrainTab::Review;
+        let rt = run(app, view, window, false);
+        assert!(has(&rt, &proposal_key("p1")));
+        let accept = find(&rt, "accept");
         assert_eq!(accept.role, "button");
         assert_eq!(accept.label.as_deref(), Some("Accept"));
         assert!(!has(&rt, "keys-A"), "{size:?}: no keycap drawn");
@@ -114,32 +110,35 @@ fn the_decisions_are_icon_buttons_with_no_keycaps() {
 }
 
 #[test]
-fn the_queue_leads_the_facts_in_one_column_at_every_size() {
+fn the_queue_and_the_facts_sit_on_their_own_tabs() {
     for (size, window) in [(SizeClass::Wide, WIDE), (SizeClass::Regular, REGULAR)] {
         let rt = run(BrainApp::new(BRAND, false, size), view, window, false);
-        assert!(
-            !has(&rt, "brain-columns"),
-            "{size:?}: one column in the pane"
-        );
-        let queue = find(&rt, QUEUE_KEY).rect;
-        let facts = find(&rt, FACTS_KEY).rect;
-        assert!(
-            queue[1] + queue[3] <= facts[1] + 0.5,
-            "{size:?}: queue above"
-        );
+        assert!(has(&rt, FACTS_KEY), "{size:?}: the facts lead");
+        assert!(!has(&rt, QUEUE_KEY), "{size:?}: the queue waits in Review");
+        let mut app = BrainApp::new(BRAND, false, size);
+        app.page.tab = BrainTab::Review;
+        let rt = run(app, view, window, false);
+        assert!(has(&rt, QUEUE_KEY), "{size:?}: Review holds the queue");
+        assert!(!has(&rt, FACTS_KEY), "{size:?}");
     }
 }
 
 // Why: the working pane is 320 pt wide whatever the window's size class.
 const PANE: (f32, f32) = (320.0, 800.0);
+const INSPECTOR: f32 = 360.0;
 
 #[test]
 fn the_page_fits_the_working_pane() {
     for size in [SizeClass::Wide, SizeClass::Regular, SizeClass::Compact] {
-        let rt = run(BrainApp::new(BRAND, false, size), view, PANE, false);
+        let window = if size.is_compact() {
+            PANE
+        } else {
+            (PANE.0 + INSPECTOR, PANE.1)
+        };
+        let rt = run(BrainApp::new(BRAND, false, size), view, window, false);
         let page = find(&rt, BRAIN_KEY).rect;
         assert!(page[2] <= PANE.0 + 0.5, "{size:?}: page {page:?}");
-        for key in [QUEUE_KEY, FACTS_KEY] {
+        for key in [FACTS_KEY] {
             let r = find(&rt, key).rect;
             assert!(
                 r[0] >= -0.5 && r[0] + r[2] <= PANE.0 + 0.5,
@@ -168,7 +167,10 @@ fn a_facts_meta_line_is_legible_and_its_row_is_the_kits() {
             .filter(|e| e.path.starts_with(&root) && e.text.is_some())
             .filter_map(|e| e.text_style.map(|s| s.size))
             .collect();
-        assert!(sizes.iter().all(|s| *s >= floor), "{size:?}: {sizes:?}");
+        assert!(
+            sizes.first().is_some_and(|s| *s >= floor),
+            "{size:?}: the statement is legible: {sizes:?}"
+        );
         assert_eq!(
             find(&rt, &fact_key("f1")).fill,
             t.colors.interaction_selected

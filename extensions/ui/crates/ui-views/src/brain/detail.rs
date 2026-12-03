@@ -1,6 +1,4 @@
-//! The open fact as the inspector shows it: its statement as the heading, where
-//! it came from and when (absolute here), its fields and its revision timeline.
-//! Focus goes back to the row on close.
+//! The open fact: its statement, fields, actions, why it is recalled and its timeline.
 
 use systemprompt_screens::brain::Load;
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps};
@@ -13,6 +11,7 @@ use systemprompt_ui_components::theme::rune::{El, Key, KeyEvent, ScrollSpec, col
 use systemprompt_ui_components::theme::rune_kit::glyphs;
 use systemprompt_ui_components::typography;
 
+use super::detail_acts::{acts, why};
 use super::facts::fact_key;
 use super::model::{FactBody, FactOpen};
 use super::strings::BrainWords as W;
@@ -54,7 +53,7 @@ fn fact_body<S: 'static>(t: &Tokens, open: &FactOpen, size: SizeClass, send: Dis
             };
             failed(t, &words, size, retry)
         },
-        Load::Ready(body) => ready(t, body, (size, locale)),
+        Load::Ready(body) => ready(t, open, body, (size, locale), send),
     }
 }
 
@@ -66,8 +65,6 @@ pub fn fact_detail<S: 'static>(
 ) -> El {
     let locale = open.locale;
     let s = &t.layout.space;
-    // Why: a detail pane's title is a section title, not the page's: the
-    // page behind it keeps the one page title.
     let heading = typography::section_title(t, size, open.title.clone())
         .key(FACT_HEADING_KEY)
         .level(1)
@@ -87,8 +84,6 @@ pub fn fact_detail<S: 'static>(
         .gap(s.xs)
         .center_y()
         .child(col().grow(1.0).shrink().min_w(s.none).child(heading));
-    // Why: at Compact the frame's pushed page leads with its own back
-    // button; a second close would be two ways to do one thing.
     if !size.is_compact() {
         bar = bar.child(
             IconButtonProps::new("fact-close", &glyphs::CLOSE, W::CloseFact.text(locale))
@@ -133,7 +128,13 @@ fn heading(t: &Tokens, words: &str, size: SizeClass) -> El {
         .level(2)
 }
 
-fn ready(t: &Tokens, body: &FactBody, (size, locale): (SizeClass, Locale)) -> El {
+fn ready<S: 'static>(
+    t: &Tokens,
+    open: &FactOpen,
+    body: &FactBody,
+    (size, locale): (SizeClass, Locale),
+    send: Dispatch<S>,
+) -> El {
     let s = &t.layout.space;
     let about = col()
         .key("fact-about")
@@ -182,6 +183,9 @@ fn ready(t: &Tokens, body: &FactBody, (size, locale): (SizeClass, Locale)) -> El
     if !body.fields.is_empty() {
         all = all.child(fields);
     }
+    all = all
+        .children(acts(t, &open.acts, (size, locale), send))
+        .children(why(t, &open.why, (size, locale)));
     all.child(
         col()
             .w_full()

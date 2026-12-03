@@ -202,14 +202,11 @@ fn the_page_is_offline_while_the_instance_cannot_be_reached_and_asks_for_nothing
     ))));
     let model = app.brain.model(true, chrono::Utc::now());
     assert_eq!(model.link, BrainLink::Offline { saved: None });
-    assert!(!model.ask);
     app.on(Event::Brain(BrainEvent::Proposals(Ok(Vec::new()))));
     assert_eq!(
         app.brain.model(true, chrono::Utc::now()).link,
         BrainLink::Online
     );
-    brain::intent(&mut app, BrainIntent::AskForAccess);
-    assert!(app.take_effects().is_empty());
 }
 
 #[test]

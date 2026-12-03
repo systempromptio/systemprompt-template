@@ -1,20 +1,21 @@
-//! What the Brain page draws. Availability, the read's state (`Load` with
-//! `BrainFailure`) and the decision in flight (`Decision`,
-//! `DecisionOutcome`) are core's own screen types. The fact and proposal
-//! records (`systemprompt_models::brain`) are not a dependency of this crate,
-//! so the host reduces each to the row the page draws, keyed by its id.
+//! What the Brain page draws: its facts, the open fact and the page state.
 
 pub use crate::frame::work::Place;
-use systemprompt_screens::brain::{Availability, BrainFailure, Decision, DecisionOutcome, Load};
+use systemprompt_screens::brain::{Availability, BrainFailure, Load};
 use systemprompt_screens::states::{ScreenState, ScreenStates};
 use systemprompt_ui_components::graph::GraphState;
 use systemprompt_ui_components::locale::Locale;
+use systemprompt_ui_components::multiselect::Pick;
 
+pub use super::model_rows::{FactState, MemoryProposal, ProposalQueue};
+pub use super::model_tabs::{
+    BLOAT_ANALYSIS, BrainOverview, BrainTab, CoreRead, Dispute, DisputeReason, FactForm,
+    KindHealth, ProposalEffect, Recall, RecallAudience, RecallDay, RecallFact, WhyBody, Withheld,
+    WithheldFact,
+};
 use crate::drive::When;
 use crate::transcript::RowRef;
 
-/// One fact in the list: what it says, its kind and subject, where it came
-/// from and when.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct FactRow {
     pub id: RowRef,
@@ -22,42 +23,49 @@ pub struct FactRow {
     pub kind: String,
     pub subject: String,
     pub source: String,
-    pub status: String,
+    pub status: FactState,
     pub pinned: bool,
     pub when: When,
-    // Why: what ties this fact to others in the graph: the topics it is
-    // filed under and the one document, session or run it was drawn from.
     pub topics: Vec<String>,
     pub source_key: Option<String>,
-    // Why: a fact already confirmed offers no Confirm, and one retired or
-    // superseded offers nothing: the instance would refuse both.
     pub can_confirm: bool,
     pub can_remove: bool,
+    pub review: Option<When>,
 }
 
-/// What a person can do to one fact from its card.
+impl FactRow {
+    #[must_use]
+    pub const fn can_dispute(&self) -> bool {
+        self.status.is_live() && !matches!(self.status, FactState::Disputed)
+    }
+
+    #[must_use]
+    pub const fn needs_review(&self) -> bool {
+        self.status.is_live() && (self.review.is_some() || matches!(self.status, FactState::Stale))
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum FactAction {
     Confirm,
     Retract,
     Pin,
     Unpin,
+    Dispute(DisputeReason),
 }
 
-/// How the centre lays the facts out.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum BrainLayout {
     #[default]
     Cards,
+    List,
     Graph,
 }
 
 impl BrainLayout {
-    pub const ALL: [Self; 2] = [Self::Cards, Self::Graph];
+    pub const LISTED: [Self; 2] = [Self::List, Self::Cards];
 }
 
-/// Where a fact came from, as its row names it: the class of its source
-/// without the ids, which the detail keeps.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum FactOrigin {
     Entered,
@@ -69,7 +77,6 @@ pub enum FactOrigin {
     External(String),
 }
 
-/// A filter the list can be narrowed by (a status, a kind), on or off.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct FilterChip {
     pub id: RowRef,
@@ -77,7 +84,6 @@ pub struct FilterChip {
     pub on: bool,
 }
 
-/// One revision in a fact's timeline.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct TimelineLine {
     pub id: RowRef,
@@ -86,7 +92,6 @@ pub struct TimelineLine {
     pub when: When,
 }
 
-/// The open fact as the detail shows it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct FactBody {
     pub statement: String,
@@ -96,61 +101,25 @@ pub struct FactBody {
     pub timeline: Vec<TimelineLine>,
 }
 
-/// The open fact: its id and its read.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct FactActs {
+    pub row: Option<FactRow>,
+    pub acting: Option<FactAction>,
+    pub refused: Option<BrainFailure>,
+    pub removing: bool,
+    pub disputing: bool,
+}
+
 #[derive(Debug, Clone, PartialEq)]
 pub struct FactOpen {
     pub id: RowRef,
     pub title: String,
     pub body: Load<FactBody>,
     pub locale: Locale,
+    pub why: Load<WhyBody>,
+    pub acts: FactActs,
 }
 
-/// One memory proposal: what will be remembered, what kind of change it
-/// is, and where it came from.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct MemoryProposal {
-    pub id: RowRef,
-    pub remember: String,
-    pub kind: String,
-    pub source: String,
-    pub when: When,
-}
-
-/// The review queue, in the shape of core's `ProposalInbox`: the open
-/// proposals, the decision in flight and how the last one ended.
-#[derive(Debug, Clone, PartialEq, Default)]
-pub struct ProposalQueue {
-    pub cards: Load<Vec<MemoryProposal>>,
-    pub pending: Option<(RowRef, Decision)>,
-    pub outcome: Option<(RowRef, DecisionOutcome)>,
-}
-
-impl ProposalQueue {
-    #[must_use]
-    pub fn open_count(&self) -> usize {
-        self.cards.ready().map_or(0, Vec::len)
-    }
-
-    #[must_use]
-    pub fn pending_on(&self, id: &RowRef) -> Option<Decision> {
-        self.pending
-            .as_ref()
-            .filter(|(p, _)| p == id)
-            .map(|(_, d)| *d)
-    }
-
-    #[must_use]
-    pub fn refused_on(&self, id: &RowRef) -> Option<(Decision, BrainFailure)> {
-        match &self.outcome {
-            Some((p, DecisionOutcome::Failed(decision, failure))) if p == id => {
-                Some((*decision, *failure))
-            },
-            _ => None,
-        }
-    }
-}
-
-/// Whether the page reads live, or shows what was saved while offline.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub enum BrainLink {
     #[default]
@@ -160,34 +129,36 @@ pub enum BrainLink {
     },
 }
 
-/// Everything the Brain page draws.
 #[derive(Debug, Clone, PartialEq)]
 pub struct BrainPage {
     pub availability: Availability,
     pub link: BrainLink,
     pub facts: Load<Vec<FactRow>>,
     pub filters: Vec<FilterChip>,
+    pub kinds: Pick,
     pub searching: bool,
     pub more: bool,
     pub selected: Option<RowRef>,
     pub queue: ProposalQueue,
     pub open: Option<FactOpen>,
-    // Why: why the last search was not taken as a filter, drawn under the
-    // field; `None` while the search stands.
     pub invalid_search: Option<String>,
-    // Why: Ask for access is drawn only where the host can send the ask.
-    pub ask: bool,
     pub locale: Locale,
     pub place: Place,
+    pub tab: BrainTab,
     pub layout: BrainLayout,
-    // Why: the change in flight on a fact, drawn on its card until the
-    // instance answers, and the one it last refused, drawn there with why.
     pub acting: Option<(RowRef, FactAction)>,
     pub refused: Option<(RowRef, FactAction, BrainFailure)>,
-    // Why: Remove is asked twice, since a retired fact does not come back;
-    // this is the fact whose card is asking.
     pub removing: Option<RowRef>,
+    pub disputing: Option<RowRef>,
     pub graph: GraphState,
+    pub overview: BrainOverview,
+    pub recalls: CoreRead<Vec<RecallDay>>,
+    pub audience: RecallAudience,
+    pub open_recall: Option<RowRef>,
+    pub disputes: CoreRead<Vec<Dispute>>,
+    pub opened: Vec<Dispute>,
+    pub form: Option<FactForm>,
+    pub admin: bool,
 }
 
 impl BrainPage {
@@ -206,6 +177,23 @@ impl BrainPage {
             .filter(|(at, ..)| at == id)
             .map(|(.., failure)| *failure)
     }
+
+    #[must_use]
+    pub fn due(&self) -> Vec<&FactRow> {
+        self.facts
+            .ready()
+            .map(|facts| facts.iter().filter(|f| f.needs_review()).collect())
+            .unwrap_or_default()
+    }
+
+    #[must_use]
+    pub fn review_count(&self) -> usize {
+        let listed = match &self.disputes {
+            CoreRead::Read(Load::Ready(disputes)) => disputes.len(),
+            _ => self.opened.len(),
+        };
+        listed + self.due().len() + self.queue.open_count()
+    }
 }
 
 impl Default for BrainPage {
@@ -215,20 +203,30 @@ impl Default for BrainPage {
             link: BrainLink::Online,
             facts: Load::Loading,
             filters: Vec::new(),
+            kinds: Pick::All,
             searching: false,
             more: false,
             selected: None,
             queue: ProposalQueue::default(),
             open: None,
             invalid_search: None,
-            ask: true,
             locale: Locale::En,
             place: Place::Pane,
+            tab: BrainTab::Facts,
             layout: BrainLayout::Cards,
             acting: None,
             refused: None,
             removing: None,
+            disputing: None,
             graph: GraphState::default(),
+            overview: BrainOverview::default(),
+            recalls: CoreRead::NotAvailable,
+            audience: RecallAudience::Mine,
+            open_recall: None,
+            disputes: CoreRead::NotAvailable,
+            opened: Vec::new(),
+            form: None,
+            admin: false,
         }
     }
 }

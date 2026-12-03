@@ -43,6 +43,8 @@ const BRAIN_HOST: BrainHost<LiveApp> = BrainHost {
     search: brain_search,
     graph: brain_graph,
     send: brain::intent,
+    subject: brain::form_subject,
+    statement: brain::form_statement,
 };
 
 // Why: the form the pane shows borrows the draft of the artifact shown.

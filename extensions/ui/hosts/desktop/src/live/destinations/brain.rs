@@ -1,21 +1,4 @@
-//! Brain as a destination: the facts and the review queue of memory proposals,
-//!
-//! drawn from the brain extension's service (core attaches the applied
-//! instance's brain and probes whether it is enabled), with each decision drawn
-//! in flight until the instance answers.
-//!
-//! Listed in the sidebar once the instance admits the extension, with the open
-//! proposals as its count; a Brain the instance does not admit is listed
-//! disabled with its reason by [`super::sidebar`]; absent while nothing has
-//! said.
-//!
-//! The listing, the inbox and the open fact are core's screen machines
-//! (`FactListing`, `ProposalInbox`, `FactDetail`); this file reduces them
-//! to the rows the page draws: as cards or a graph in the centre while the
-//! Brain is the section in hand, or as a list in the working pane beside a
-//! conversation (`work::view`), with a fact opened from either shown in the
-//! pane. A fact confirmed, pinned or removed from its card is drawn in flight
-//! until the instance answers, and the facts are read again when it does.
+//! The Brain as a destination: its state, effects, events and the page model.
 
 use chrono::{DateTime, Utc};
 use systemprompt_harness::client::screen::brain::{
@@ -25,13 +8,16 @@ use systemprompt_harness::client::screen::destinations::{
     DestinationAdmission, ExtensionDestination,
 };
 use systemprompt_harness::members::brain::{BrainFeed, BrainStatus};
-use systemprompt_identifiers::{BrainFactId, BrainProposalId};
-use systemprompt_models::brain::client::FactPage;
-use systemprompt_models::brain::{BrainFact, BrainProposal, FactRevision, FactStatus};
+use systemprompt_identifiers::{BrainDisputeId, BrainFactId, BrainProposalId};
+use systemprompt_models::brain::client::{FactPage, FactWhy};
+use systemprompt_models::brain::{BrainFact, BrainProposal, EnteredFact, FactRevision, FactStatus};
 use systemprompt_ui_views::brain::{
-    BrainLayout, BrainLink, BrainPage, FactAction, FactOpen, FilterChip, Place, ProposalQueue,
+    BrainLayout, BrainLink, BrainOverview, BrainPage, BrainTab, CoreRead, Dispute, DisputeReason,
+    FactAction, FactActs, FactForm, FactOpen, FilterChip, Place, ProposalQueue, RecallAudience,
+    WhyBody,
 };
 use systemprompt_ui_views::components::graph::GraphState;
+use systemprompt_ui_views::components::multiselect::Pick;
 use systemprompt_ui_views::components::theme::rune::TextEdit;
 use systemprompt_ui_views::components::theme::rune_kit::glyphs;
 use systemprompt_ui_views::frame::work::DestinationView;
@@ -39,17 +25,15 @@ use systemprompt_ui_views::frame::{Destination, availability_reason_in};
 use systemprompt_ui_views::transcript::RowRef;
 
 use super::super::{LiveApp, work};
+pub use super::brain_form::{form_statement, form_subject};
 pub use super::brain_intents::{intent, read, run, show_fact};
+use super::brain_review::{never_recalled, recalls};
 use super::brain_rows::{body, card, fact_row, map_load};
 
 pub const ID: &str = "brain";
 const LABEL: &str = "Brain";
-
-/// What the Brain page asks the service to do.
 #[derive(Debug, Clone)]
 pub enum BrainEffect {
-    // Why: `generation` is the listing's read it answers, so an answer to a
-    // superseded read is dropped.
     Facts {
         generation: u64,
         filter: FactFilter,
@@ -65,10 +49,9 @@ pub enum BrainEffect {
         id: BrainFactId,
         action: FactAction,
     },
+    Why(BrainFactId),
+    Enter(Box<EnteredFact>),
 }
-
-/// What comes back: the service's feed, and the instance's answer to a
-/// read or a decision, reduced to what the person can act on.
 #[derive(Debug, Clone)]
 pub enum BrainEvent {
     Feed(BrainFeed),
@@ -91,31 +74,39 @@ pub enum BrainEvent {
         action: FactAction,
         result: Result<(), BrainFailure>,
     },
+    Disputed {
+        id: BrainFactId,
+        reason: DisputeReason,
+        result: Result<BrainDisputeId, BrainFailure>,
+    },
+    Why {
+        id: BrainFactId,
+        result: Box<Result<FactWhy, BrainFailure>>,
+    },
+    Entered(Result<(), BrainFailure>),
 }
-
-/// The Brain as this window holds it.
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone)]
 pub struct BrainState {
     pub feed: BrainFeed,
     pub listing: FactListing,
     pub inbox: ProposalInbox,
     pub detail: Option<FactDetail>,
     pub search: TextEdit,
-    // Why: core's inbox keeps how the last decision ended but not on which
-    // proposal; the queue draws the outcome on its card.
     pub decided: Option<RowRef>,
-    // Why: why the last search was not taken as a filter, drawn in place
-    // under the field until a search is taken or the filters are cleared.
     pub invalid_search: Option<String>,
-    // Why: how the centre lays the facts out, and the graph's own pan,
-    // zoom and selection, kept while the window lives.
     pub layout: BrainLayout,
     pub graph: GraphState,
-    // Why: the change in flight on a fact, the one the instance last
-    // refused, and the fact whose card is asking before it is removed.
     pub acting: Option<(BrainFactId, FactAction)>,
     pub refused: Option<(BrainFactId, FactAction, BrainFailure)>,
     pub removing: Option<RowRef>,
+    pub tab: BrainTab,
+    pub kinds: Pick,
+    pub disputing: Option<RowRef>,
+    pub why: Load<WhyBody>,
+    pub opened: Vec<Dispute>,
+    pub form: Option<FactForm>,
+    pub audience: RecallAudience,
+    pub open_recall: Option<RowRef>,
 }
 
 pub(super) fn row<T: AsRef<str>>(id: T) -> RowRef {
@@ -180,11 +171,30 @@ impl BrainState {
             id: row(detail.id.as_str()),
             title,
             body: map_load(&detail.fact, |fact| body(fact, &detail.timeline, now)),
+            why: self.why.clone(),
+            acts: FactActs {
+                row: listed.map(|f| fact_row(f, now)),
+                acting: self
+                    .acting
+                    .as_ref()
+                    .filter(|(id, _)| *id == detail.id)
+                    .map(|(_, a)| *a),
+                refused: self
+                    .refused
+                    .as_ref()
+                    .filter(|(id, ..)| *id == detail.id)
+                    .map(|(.., f)| *f),
+                removing: self
+                    .removing
+                    .as_ref()
+                    .is_some_and(|r| r.0 == detail.id.as_str()),
+                disputing: self
+                    .disputing
+                    .as_ref()
+                    .is_some_and(|r| r.0 == detail.id.as_str()),
+            },
         })
     }
-
-    // Why: the page is offline while the instance cannot be reached on the
-    // last read of the facts or the queue; any other answer means it can.
     #[must_use]
     pub fn link(&self) -> BrainLink {
         let unreachable =
@@ -207,13 +217,30 @@ impl BrainState {
     #[must_use]
     pub fn model(&self, admitted: bool, now: DateTime<Utc>) -> BrainPage {
         let filter = &self.listing.filter;
+        let rows: Vec<_> = self
+            .listing
+            .facts
+            .ready()
+            .map(|facts| facts.iter().map(|f| fact_row(f, now)).collect())
+            .unwrap_or_default();
+        let overview =
+            BrainOverview::from_facts(&rows, self.review_count(now), &never_recalled(&self.inbox));
         BrainPage {
             locale: systemprompt_ui_views::components::locale::Locale::En,
             availability: self.availability(admitted),
             link: self.link(),
-            facts: map_load(&self.listing.facts, |facts| {
-                facts.iter().map(|f| fact_row(f, now)).collect()
-            }),
+            facts: map_load(&self.listing.facts, |_| rows.clone()),
+            kinds: self.kinds.clone(),
+            tab: self.tab,
+            disputing: self.disputing.clone(),
+            overview,
+            recalls: recalls(self),
+            audience: self.audience,
+            open_recall: self.open_recall.clone(),
+            disputes: CoreRead::NotAvailable,
+            opened: self.opened.clone(),
+            form: self.form.clone(),
+            admin: false,
             filters: FactStatus::ALL
                 .into_iter()
                 .map(|s| FilterChip {
@@ -228,9 +255,6 @@ impl BrainState {
             queue: self.queue(now),
             open: self.open_fact(now),
             invalid_search: self.invalid_search.clone(),
-            // Why: the instance offers no route to ask for access, so the
-            // denial says who to ask and draws no button (N13).
-            ask: false,
             place: Place::Pane,
             layout: self.layout,
             acting: self
@@ -246,16 +270,12 @@ impl BrainState {
         }
     }
 }
-
-// Why: the sidebar's entry while the instance admits the Brain, with the
-// open proposals as its count; one it does not admit is listed disabled by
-// the shared sidebar, so this adds nothing then.
 #[must_use]
 pub fn entry(app: &LiveApp) -> Option<Destination> {
     if !admitted(app) {
         return None;
     }
-    let open = u64::try_from(app.brain.inbox.open_count()).unwrap_or(u64::MAX);
+    let open = u64::try_from(app.brain.review_count(Utc::now())).unwrap_or(u64::MAX);
     Some(Destination {
         id: ID.to_owned(),
         label: LABEL.to_owned(),
@@ -273,8 +293,6 @@ pub fn admitted(app: &LiveApp) -> bool {
             && e.admission == DestinationAdmission::Admitted
     })
 }
-
-// Why: the Brain shows in the working pane, its list or a fact.
 #[must_use]
 pub fn is_open(app: &LiveApp) -> bool {
     work::shows(app, DestinationView::Brain)
