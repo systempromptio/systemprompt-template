@@ -69,6 +69,16 @@ The owner reviewed the Brain page and ruled a rebuild: five tabs (Overview, Fact
 - **Core's Brain read routes**: branch `pin/brain-reads` off the pin (`/overview`, `/recalls`, `/graph`, `/search`, `/disputes`, `/kinds`, `/topics`, and their `BrainClient` methods). The pin moves only when both other sessions are told.
 - Left to the styling session: the outer column, title and gutter of the Brain page (the scaffold), the tour's picture of it, and the states of every kit control the page uses.
 
+## Taken by the Drive session (owner's ruling, 2026-12-03 11:52 CET)
+
+The owner reviewed the Drive on the installed Windows build against the web workspace (dynapps: one top bar, icon toolbar groups, outline, canvas and drawer, coloured carets) and ruled a native rebuild of the Drive surfaces to that standard, built on the shared primitives: the styling session's page scaffold and control states, and core's Drive types (no template copies of core types are added; a missing type is asked of the core session). It takes over the Drive browser and document view from the desktop-repair session as that session has pushed them (`1bbbee88`), and merges anything that session pushes there afterwards rather than overwriting it. It holds, until it says otherwise:
+
+- **The Drive views**: `crates/ui-views/src/{drive,editor,sheet,slides}/**`, `crates/ui-views/src/frame/work/tabs.rs`, and their tests (`crates/ui-views/tests/{drive_*,editor_*,frame_pane_tabs,work_pane}.rs`).
+- **The Drive's host wiring**: `hosts/desktop/src/live/drive/**`; in the shared `live/*` files, added lines only.
+- **Kit pieces it adds**: `crates/ui-components/src/toolbar/**` (icon tool groups with overflow, for editors; not the page's toolbar), `crates/ui-components/src/page_head/**` (the document workspace's top bar), `crates/ui-components/src/glyphs/**` (formatting and document icons), and in `crates/ui-components/src/table/` the files `{column,grid,head,row,tests}.rs` and `strings/` (`TableView`: element cells, a sortable header, selection, row activation), with their gallery stories. `DataTable` stays the styling session's and stays source-compatible.
+- Not edited until the styling session announces its commit: `crates/ui-components/src/lib.rs`, `crates/ui-gallery/src/stories/mod.rs`, the `mod` lines for `TableView` in `table/mod.rs`, and anything under `crates/ui-views` or `hosts/desktop` (its integration build compiles this checkout).
+- Left to the styling session: the outer column, title and gutter of the Drive browser (the scaffold), the tour's pictures, the states of every kit control. Left to the web session: merging `future` into web `next`; walk part keys (`drive`, `drive-tree`, `drive-search`, `drive-sort`, `entry-*`) are kept or announced.
+
 ## Owed first (before any new wave)
 
 These close out work that is already pushed.
