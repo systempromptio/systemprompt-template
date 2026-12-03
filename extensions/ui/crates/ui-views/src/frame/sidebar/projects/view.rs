@@ -12,7 +12,6 @@ use systemprompt_ui_components::{glyphs, typography};
 
 use super::strings::ProjectWords as W;
 use super::{ProjectLoad, ProjectOrder, ProjectOrderIntent, SidebarProject};
-use crate::governance::muted_line;
 
 pub const PROJECT_LIST_KEY: &str = "sidebar-projects";
 
@@ -60,18 +59,18 @@ pub fn project_list<S: 'static>(
     } else {
         add
     };
+    let inset = super::super::leaf_inset(t) - t.layout.space.xs;
     let heading = row()
         .key("projects-heading-row")
         .w_full()
+        .pl(inset)
         .center_y()
         .gap(t.layout.space.xs)
         .child(heading)
         .child(add);
     let body = match &state.load {
-        ProjectLoad::Loading => {
-            muted_line(t, "projects-loading", W::Loading.text(l), size).busy(true)
-        },
-        ProjectLoad::Refused => muted_line(t, "projects-refused", W::Refused.text(l), size),
+        ProjectLoad::Loading => quiet(t, "projects-loading", W::Loading.text(l), size).busy(true),
+        ProjectLoad::Refused => quiet(t, "projects-refused", W::Refused.text(l), size),
         ProjectLoad::Failed(cause) => {
             let words = W::Failed.say(l, &[("cause", cause.as_str())]);
             failed(t, (&words, "projects-failed"), (size, l), host.send)
@@ -83,7 +82,7 @@ pub fn project_list<S: 'static>(
             host.send,
         ),
         ProjectLoad::Ready if state.projects.is_empty() && state.other.is_none() => {
-            muted_line(t, "projects-empty", W::Empty.text(l), size)
+            quiet(t, "projects-empty", W::Empty.text(l), size)
         },
         ProjectLoad::Ready | ProjectLoad::Offline => listed(t, state, size, host, layer),
     };
@@ -126,7 +125,7 @@ fn listed<S: 'static>(
         out = out.child(other_row(t, l, count, (size, host.send)));
     }
     if state.load == ProjectLoad::Offline {
-        out = out.child(muted_line(t, "projects-offline", W::Offline.text(l), size));
+        out = out.child(quiet(t, "projects-offline", W::Offline.text(l), size));
     }
     out
 }
@@ -147,21 +146,31 @@ fn line(
     } else {
         typography::body(t, size, name.to_owned())
     };
-    row()
+    let s = &t.layout.space;
+    let root = row()
         .key(key)
         .w_full()
-        .min_h(crate::look::hit(t, size))
-        .gap(t.layout.space.xs)
+        .min_h(size.rows(t).row)
+        .pl(super::super::leaf_inset(t) - s.xs)
+        .pr(s.xs)
+        .gap(s.xs)
         .center_y()
-        .focus_selected(chosen)
-        .child(
-            name.truncate()
-                .grow(1.0)
-                .shrink()
-                .min_w(t.layout.space.none)
-                .a11y_hidden(),
-        )
-        .child(typography::caption(t, size, count.to_string()).a11y_hidden())
+        .radius(t.layout.control_radius)
+        .focus_selected(chosen);
+    // Why: the chosen project carries the sidebar's one selection ground.
+    let root = if chosen {
+        root.fill(t.colors.accent_subtle)
+    } else {
+        root
+    };
+    root.child(
+        name.truncate()
+            .grow(1.0)
+            .shrink()
+            .min_w(t.layout.space.none)
+            .a11y_hidden(),
+    )
+    .child(typography::caption(t, size, count.to_string()).a11y_hidden())
 }
 
 fn project_row(t: &Tokens, state: &ProjectOrder, project: &SidebarProject, size: SizeClass) -> El {
@@ -205,10 +214,24 @@ fn failed<S: 'static>(
         .gap(t.layout.space.xs)
         .center_y()
         .child(
-            muted_line(t, key, words, size)
+            quiet(t, key, words, size)
                 .grow(1.0)
                 .shrink()
                 .min_w(t.layout.space.none),
         )
         .child(retry)
+}
+
+// Why: an empty or waiting project list is a quiet caption at the titles'
+// edge, as the session list's are.
+fn quiet(t: &Tokens, key: &str, words: &str, size: SizeClass) -> El {
+    let s = &t.layout.space;
+    typography::caption(t, size, words.to_owned())
+        .key(key.to_owned())
+        .role("status")
+        .label(words.to_owned())
+        .wrap()
+        .w_full()
+        .py(s.xs)
+        .pl(super::super::leaf_inset(t) - s.xs)
 }

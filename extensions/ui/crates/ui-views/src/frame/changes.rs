@@ -1,15 +1,17 @@
 //! The Changes section of the details panel: the files the open session
 //! changed, each with its added and removed line counts, each opening its
-//! diff as a page. Before the host has read them the section is left out;
-//! a session that changed nothing is one muted line.
+//! diff as a page, in a section card under its title like the Todos. Before
+//! the host has read them the section is left out; a session that changed
+//! nothing is one muted line inside the card.
 
 use crate::frame::edit_strings::EditWords;
 use systemprompt_ui_components::locale::{Catalogue, Locale};
+use systemprompt_ui_components::page::divided;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, col, row, text};
 use systemprompt_ui_components::typography::TextRole;
 
-use super::details::{DetailFacts, details_panel, heading};
+use super::details::{DetailFacts, details_panel, empty_line, heading, section};
 use super::{Dispatch, FrameIntent, SizeClass, edit_strings as words, row_height};
 
 /// One file the open session changed, as the host read it from the engine.
@@ -79,19 +81,14 @@ fn changes_list<S: 'static>(
         .label(EditWords::ChangedFiles.text(locale))
         .w_full();
     if files.is_empty() {
-        return list.child(
-            text(EditWords::NoChanges.text(locale))
-                .key("no-changes")
-                .font(TextRole::Body.style(t, size))
-                .color(t.kit.c.text_muted)
-                .truncate(),
-        );
+        let none = empty_line(t, "no-changes", EditWords::NoChanges.text(locale), size);
+        return section(t, "changes", list.child(none));
     }
-    list.children(
-        files
-            .iter()
-            .map(|file| changed_row(t, file, (size, locale), send)),
-    )
+    let rows = files
+        .iter()
+        .map(|file| changed_row(t, file, (size, locale), send))
+        .collect();
+    section(t, "changes", list.children(divided(t, "changes", rows)))
 }
 
 // Why: the details panel with the open session's changed files under its

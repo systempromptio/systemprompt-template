@@ -1,7 +1,8 @@
-//! Brain's page in the centre: the search over the tree on one side, the
-//! open document beside it with its access and file buttons, and the access
-//! panel beside that while it is open; stacked one above the other when the
-//! window is narrow. Files dropped on the document are added to it.
+//! Knowledge's page in the centre, on the page scaffold: the open
+//! document's actions in the header, then the search over the tree, the
+//! open document, and the access panel while it is open, as three columns
+//! with gutters; stacked when the window is narrow. Files dropped on the
+//! document are added to it.
 
 use std::path::PathBuf;
 
@@ -10,8 +11,9 @@ use systemprompt_ui_views::components::drag_list::DragState;
 use systemprompt_ui_views::components::editor::{BlockEditor, EditorLens};
 use systemprompt_ui_views::components::locale::Catalogue;
 use systemprompt_ui_views::components::mention_field::Person;
+use systemprompt_ui_views::components::page::Place;
 use systemprompt_ui_views::components::theme::Tokens;
-use systemprompt_ui_views::components::theme::rune::{El, TextEdit, Tx, col, row};
+use systemprompt_ui_views::components::theme::rune::{El, TextEdit, Tx, col};
 use systemprompt_ui_views::frame::SizeClass;
 use systemprompt_ui_views::knowledge::access::{
     KnowledgeAccessFields, KnowledgeAccessHost, knowledge_access,
@@ -21,6 +23,7 @@ use systemprompt_ui_views::knowledge::document::{
 };
 use systemprompt_ui_views::knowledge::search::{DocSearchHost, knowledge_search};
 use systemprompt_ui_views::knowledge::tree::{DocTreeHost, DocTreeInput, knowledge_tree};
+use systemprompt_ui_views::knowledge::{KnowledgeColumns, knowledge_page};
 
 use super::super::LiveApp;
 use super::access::access_view;
@@ -120,7 +123,12 @@ fn side(app: &LiveApp, t: &'static Tokens, size: SizeClass, layer: &mut Vec<El>)
         .child(knowledge_tree(t, (&tree, &input), TREE, size, layer))
 }
 
-fn tools(app: &LiveApp, t: &'static Tokens) -> El {
+// Why: the open document's two actions stand at the page header's
+// trailing edge; with no document open there is nothing for them to act on.
+fn tools(app: &LiveApp, t: &'static Tokens) -> Vec<El> {
+    if app.knowledge.doc.id.is_none() {
+        return Vec::new();
+    }
     let l = app.locale;
     let open = app.knowledge.access.open;
     let access = ButtonProps::new(
@@ -128,16 +136,12 @@ fn tools(app: &LiveApp, t: &'static Tokens) -> El {
         if open { W::CloseAccess } else { W::Access }.text(l),
     )
     .kind(ButtonKind::Secondary)
-    .view(t, |s: &mut LiveApp| toggle_access(s));
+    .view(t, |s: &mut LiveApp| toggle_access(s))
+    .expanded(open);
     let upload = ButtonProps::new("knowledge-add-file", W::AddFile.text(l))
         .kind(ButtonKind::Ghost)
         .view(t, |s: &mut LiveApp| choose_files(s));
-    row()
-        .key("knowledge-tools")
-        .gap(t.layout.space.sm)
-        .flex_wrap()
-        .child(access)
-        .child(upload)
+    vec![upload, access]
 }
 
 fn document(app: &LiveApp, t: &'static Tokens, size: SizeClass, layer: &mut Vec<El>) -> El {
@@ -156,7 +160,6 @@ fn document(app: &LiveApp, t: &'static Tokens, size: SizeClass, layer: &mut Vec<
         .w_full()
         .min_h(t.layout.space.none)
         .gap(t.layout.space.sm)
-        .children(app.knowledge.doc.id.is_some().then(|| tools(app, t)))
         .children(download_row(app, t, size))
         .child(knowledge_document(t, &page, parts, DOCUMENT, layer))
         .on_drop_files(|app: &mut LiveApp, files: &[PathBuf], _: &mut Tx| {
@@ -176,30 +179,17 @@ fn access(app: &LiveApp, t: &'static Tokens, size: SizeClass, layer: &mut Vec<El
 }
 
 pub fn page(app: &LiveApp, t: &'static Tokens, size: SizeClass, layer: &mut Vec<El>) -> El {
-    let left = side(app, t, size, layer);
-    let doc = document(app, t, size, layer);
-    let panel = app
-        .knowledge
-        .access
-        .open
-        .then(|| access(app, t, size, layer));
-    if size.is_compact() {
-        return col()
-            .key("knowledge-page")
-            .w_full()
-            .gap(t.layout.space.md)
-            .child(left)
-            .child(doc)
-            .children(panel);
-    }
-    row()
-        .key("knowledge-page")
-        .w_full()
-        .h_full()
-        .gap(t.layout.space.lg)
-        .child(left.grow(1.0).shrink().min_w(t.layout.space.none))
-        .child(doc.grow(2.0).shrink().min_w(t.layout.space.none))
-        .children(panel.map(|p| p.grow(1.0).shrink().min_w(t.layout.space.none)))
+    let columns = KnowledgeColumns {
+        side: side(app, t, size, layer),
+        document: document(app, t, size, layer),
+        access: app
+            .knowledge
+            .access
+            .open
+            .then(|| access(app, t, size, layer)),
+        actions: tools(app, t),
+    };
+    knowledge_page(t, columns, (Place::Centre, size), app.locale)
 }
 
 // Why: the centre's whole-page destinations: Brain while it shows, else

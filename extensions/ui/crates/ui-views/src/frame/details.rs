@@ -1,18 +1,26 @@
 //! What the details panel shows for the open session: its project, model
 //! and mode, the tokens and cost the store holds for it, the todo list it
 //! last wrote, the governance line and where its record on the instance
-//! stands. Each fact the host does not have is
-//! left out; an empty todo list is one muted line.
+//! stands. A definition list in a section card: the names in an aligned
+//! column in secondary text, the values in primary text, a hairline between
+//! rows. Todos and Changes follow under section titles, each in its own
+//! card. Each fact the host does not have is left out; an empty todo list is
+//! one muted line inside its card.
 
 use crate::frame::strings::FrameWords;
 use systemprompt_screens::governance::SyncLine;
 use systemprompt_screens::transcript::{TodoLine, TodoProgress};
+use systemprompt_ui_components::card::Card;
 use systemprompt_ui_components::locale::{Catalogue, Locale};
+use systemprompt_ui_components::page::divided;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, ScrollSpec, col, row, text};
 use systemprompt_ui_components::typography::TextRole;
 
 use super::{SizeClass, row_height, strings};
+
+// Why: the name column's width, so every value starts on one edge.
+const NAME_COLUMN: f32 = 96.0;
 
 /// The open session's facts, as plain data the host reads from its store.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -44,12 +52,15 @@ fn fact(
         .label(strings::fact_line(locale, name, &value))
         .w_full()
         .min_h(row_height(t, size))
-        .gap(s.sm)
+        .py(s.xs)
+        .gap(s.md)
         .center_y()
         .child(
             text(name.to_owned())
                 .font(TextRole::Body.style(t, size))
                 .color(k.c.text_muted)
+                .w(NAME_COLUMN)
+                .truncate()
                 .a11y_hidden(),
         )
         .child(
@@ -91,6 +102,7 @@ fn todo(t: &Tokens, index: usize, line: &TodoLine, size: SizeClass, locale: Loca
         ))
         .w_full()
         .min_h(row_height(t, size))
+        .py(t.layout.space.xs)
         .center_y()
         .child(
             text(line.content.clone())
@@ -103,27 +115,38 @@ fn todo(t: &Tokens, index: usize, line: &TodoLine, size: SizeClass, locale: Loca
 }
 
 fn todos(t: &Tokens, lines: &[TodoLine], size: SizeClass, locale: Locale) -> El {
-    let k = &t.kit;
     let list = col()
         .key("todos")
         .role("list")
         .label(FrameWords::FactTodos.text(locale))
         .w_full();
     if lines.is_empty() {
-        return list.child(
-            text(FrameWords::NoTodos.text(locale))
-                .key("no-todos")
-                .font(TextRole::Body.style(t, size))
-                .color(k.c.text_muted)
-                .truncate(),
-        );
+        let none = empty_line(t, "no-todos", FrameWords::NoTodos.text(locale), size);
+        return section(t, "todos", list.child(none));
     }
-    list.children(
-        lines
-            .iter()
-            .enumerate()
-            .map(|(i, line)| todo(t, i, line, size, locale)),
-    )
+    let rows = lines
+        .iter()
+        .enumerate()
+        .map(|(i, line)| todo(t, i, line, size, locale))
+        .collect();
+    section(t, "todos", list.children(divided(t, "todos", rows)))
+}
+
+// Why: a section's empty line keeps a row's height, so an empty card is as
+// tall as one row and reads as "nothing here", not as a missing card.
+pub(super) fn empty_line(t: &Tokens, key: &str, words: &str, size: SizeClass) -> El {
+    text(words.to_owned())
+        .key(key.to_owned())
+        .font(TextRole::Body.style(t, size))
+        .color(t.kit.c.text_muted)
+        .min_h(row_height(t, size))
+        .py(t.layout.space.xs)
+        .truncate()
+}
+
+// Why: the card that holds one section's list on the raised surface.
+pub(super) fn section(t: &Tokens, key: &str, list: El) -> El {
+    Card::new(format!("{key}-card")).child(list).build(t)
 }
 
 pub(super) fn heading(t: &Tokens, key: &str, words: &str, size: SizeClass) -> El {
@@ -131,8 +154,8 @@ pub(super) fn heading(t: &Tokens, key: &str, words: &str, size: SizeClass) -> El
         .key(key.to_owned())
         .role("heading")
         .level(3)
-        .font(TextRole::Meta.style(t, size))
-        .color(t.kit.c.text_muted)
+        .font(TextRole::SectionTitle.style(t, size))
+        .color(t.kit.c.text_base)
         .pt(t.layout.space.sm)
 }
 
@@ -140,11 +163,7 @@ pub(super) fn heading(t: &Tokens, key: &str, words: &str, size: SizeClass) -> El
 pub fn details_panel(t: &Tokens, facts: &DetailFacts, size: SizeClass) -> El {
     let s = &t.layout.space;
     let locale = facts.locale;
-    let mut facts_list = col()
-        .key("facts")
-        .role("list")
-        .label(FrameWords::Details.text(locale))
-        .w_full();
+    let mut rows = Vec::new();
     let named = [
         (
             "project",
@@ -174,10 +193,10 @@ pub fn details_panel(t: &Tokens, facts: &DetailFacts, size: SizeClass) -> El {
     ];
     for (key, name, value) in named {
         if let Some(value) = value {
-            facts_list = facts_list.child(fact(t, (key, name), value, size, locale));
+            rows.push(fact(t, (key, name), value, size, locale));
         }
     }
-    facts_list = facts_list.child(fact(
+    rows.push(fact(
         t,
         ("governance", FrameWords::FactGovernance.text(locale)),
         strings::sync(locale, facts.governance),
@@ -185,7 +204,7 @@ pub fn details_panel(t: &Tokens, facts: &DetailFacts, size: SizeClass) -> El {
         locale,
     ));
     if let Some(record) = facts.record.clone() {
-        facts_list = facts_list.child(fact(
+        rows.push(fact(
             t,
             ("record", FrameWords::FactRecord.text(locale)),
             record,
@@ -193,15 +212,21 @@ pub fn details_panel(t: &Tokens, facts: &DetailFacts, size: SizeClass) -> El {
             locale,
         ));
     }
+    let facts_list = col()
+        .key("facts")
+        .role("list")
+        .label(FrameWords::Details.text(locale))
+        .w_full()
+        .children(divided(t, "facts", rows));
     col()
         .key("details")
         .w_full()
         .grow(1.0)
         .min_h(s.none)
-        .px(s.md)
-        .pb(s.md)
+        .padding(s.md)
+        .gap(s.sm)
         .scroll(ScrollSpec::default())
-        .child(facts_list)
+        .child(section(t, "facts", facts_list))
         .child(heading(
             t,
             "todos-title",

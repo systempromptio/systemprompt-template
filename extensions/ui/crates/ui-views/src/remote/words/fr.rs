@@ -134,5 +134,30 @@ pub(super) const fn text(key: RemoteWords) -> &'static str {
         RemoteWords::CmdAcknowledge => "Ignorer l'alerte de clé",
         RemoteWords::CmdOpenShared => "Ouvrir la session partagée",
         RemoteWords::CmdStopSharing => "Arrêter de partager la session",
+        RemoteWords::PairTextUnnamed => {
+            "Scannez ce code avec l'application sur votre téléphone, connectée à votre instance, ou tapez le code sous Saisir le code manuellement. Il ne fonctionne qu'une fois."
+        },
+        RemoteWords::PairStepOpenUnnamed => {
+            "1. Ouvrez l'application et connectez-vous à votre instance."
+        },
+        RemoteWords::RelayConnectingUnnamed => "Connexion à votre instance…",
+        RemoteWords::RelayConnectedUnnamed => "Connecté par votre instance",
+        RemoteWords::RelayNotOfferedUnnamed => {
+            "Cette instance ne propose pas le contrôle à distance."
+        },
+        RemoteWords::PairRefusedUnnamed => {
+            "Cette instance ne vous permet pas d'associer des téléphones."
+        },
+        RemoteWords::RelayUnreachableUnnamed => {
+            "Le relais de votre instance est injoignable ; nouvelle tentative"
+        },
+        RemoteWords::RelayRefusedUnnamed => {
+            "Votre instance a refusé le contrôle à distance ; nouvelle tentative"
+        },
+        RemoteWords::UnavailableTitle => "Le contrôle à distance est indisponible pour le moment",
+        RemoteWords::PairNeedsRelay => {
+            "L'association s'ouvre une fois le contrôle à distance connecté à votre instance."
+        },
+        RemoteWords::DevicesEmptyTitle => "Aucun téléphone associé",
     }
 }

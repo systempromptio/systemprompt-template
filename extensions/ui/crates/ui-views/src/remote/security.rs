@@ -1,9 +1,12 @@
-//! The security notes: this computer's key to compare on the phone, what a
-//! phone can and cannot do, and the warning when a paired phone's key has
-//! changed.
+//! The security card: this computer's key in mono to compare on the phone
+//! with what to do when it differs, what a phone can and cannot do as meta
+//! lines, hairlines between them, and the warning above them when a paired
+//! phone's key has changed.
 
+use systemprompt_ui_components::card::Card;
 use systemprompt_ui_components::locale::Catalogue;
 use systemprompt_ui_components::notice::{Callout, CalloutTone};
+use systemprompt_ui_components::page::divided;
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, LiveRegion, col};
@@ -11,6 +14,17 @@ use systemprompt_ui_components::typography;
 
 use super::words::RemoteWords as W;
 use super::{RemoteHost, RemoteIntent as I, RemotePageModel};
+
+fn fact(t: &Tokens, size: SizeClass, key: &str, children: Vec<El>) -> El {
+    let s = &t.layout.space;
+    col()
+        .key(format!("{key}-row"))
+        .w_full()
+        .min_h(size.row_height(t))
+        .py(s.xs)
+        .gap(s.xxs)
+        .children(children)
+}
 
 pub(super) fn section<S: 'static>(
     t: &Tokens,
@@ -20,19 +34,10 @@ pub(super) fn section<S: 'static>(
 ) -> El {
     let l = model.locale;
     let send = host.send;
-    let line = |key: &str, words: String| typography::body(t, size, words).key(key).wrap();
-    let mut part = col()
-        .key("remote-security")
-        .role("group")
-        .label(W::SecurityTitle.text(l))
-        .w_full()
-        .gap(t.layout.space.sm)
-        .child(
-            typography::section_title(t, size, W::SecurityTitle.text(l))
-                .key("remote-security-title"),
-        );
+    let meta = |key: &str, words: &str| typography::meta(t, size, words).key(key).wrap();
+    let mut card = Card::new("remote-security").title(W::SecurityTitle.text(l), None);
     if let Some(name) = &model.key_changed {
-        part = part.child(
+        card = card.child(
             Callout::new(
                 "remote-key-changed",
                 CalloutTone::Danger,
@@ -47,9 +52,13 @@ pub(super) fn section<S: 'static>(
             .live_region(LiveRegion::Assertive),
         );
     }
+    let mut rows = Vec::new();
     if let Some(fingerprint) = &model.fingerprint {
-        part = part
-            .child(
+        rows.push(fact(
+            t,
+            size,
+            "remote-fingerprint",
+            vec![
                 typography::mono(
                     t,
                     size,
@@ -57,13 +66,26 @@ pub(super) fn section<S: 'static>(
                 )
                 .key("remote-fingerprint")
                 .wrap(),
-            )
-            .child(
-                typography::meta(t, size, W::FingerprintHint.text(l))
-                    .key("remote-fingerprint-hint")
-                    .wrap(),
-            );
+                meta("remote-fingerprint-hint", W::FingerprintHint.text(l)),
+            ],
+        ));
     }
-    part.child(line("remote-can", W::CanDo.text(l).to_owned()))
-        .child(line("remote-cannot", W::CannotDo.text(l).to_owned()))
+    rows.push(fact(
+        t,
+        size,
+        "remote-can",
+        vec![meta("remote-can", W::CanDo.text(l))],
+    ));
+    rows.push(fact(
+        t,
+        size,
+        "remote-cannot",
+        vec![meta("remote-cannot", W::CannotDo.text(l))],
+    ));
+    card.child(col().key("remote-security-rows").w_full().children(divided(
+        t,
+        "remote-security",
+        rows,
+    )))
+    .build(t)
 }

@@ -23,6 +23,7 @@ pub(crate) use say::{
 systemprompt_ui_components::catalogue_keys! {
     pub(crate) enum GovernanceWords {
         Line,
+        Summary,
         Detail,
         Rules,
         Decisions,

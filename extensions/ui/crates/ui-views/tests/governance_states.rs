@@ -337,8 +337,41 @@ fn the_centre_columns_start_under_one_header_row() {
         );
         let search = find(&rt, "governance-search").rect;
         assert!(
-            search[1] >= decisions[1] + decisions[3],
-            "{size:?}: search under the header"
+            search[1] + search[3] <= decisions[1],
+            "{size:?}: the toolbar's search stands over both columns"
         );
+    }
+}
+
+#[test]
+fn the_centre_is_a_page_with_a_toolbar_and_a_ruled_table() {
+    for (size, window) in [
+        (SizeClass::Regular, REGULAR),
+        (SizeClass::Wide, crate::views_support::WIDE),
+    ] {
+        let state = Centre {
+            app: GovernanceApp::new(BRAND, false, size),
+            search: TextEdit::default(),
+        };
+        let rt = run(state, centre_view, window, false);
+        assert_eq!(find(&rt, GOVERNANCE_KEY).role, "main");
+        assert_eq!(find(&rt, "governance-find").role, "toolbar");
+        assert!(has(&rt, "governance-filter-denied"));
+        let page = find(&rt, GOVERNANCE_KEY).rect;
+        let column = find(&rt, &format!("{GOVERNANCE_KEY}-column")).rect;
+        assert!(
+            column[0] - page[0] < page[2] / 4.0,
+            "{size:?}: the page column starts at the leading edge"
+        );
+        let head = find(&rt, "governance-table-head").rect;
+        for key in ["outcome", "call", "rule", "when"] {
+            let col = find(&rt, &format!("governance-col-{key}"));
+            assert_eq!(col.role, "columnheader");
+            assert!(
+                (col.rect[1] + col.rect[3] / 2.0 - (head[1] + head[3] / 2.0)).abs() < 0.5,
+                "{size:?}: {key} heading is centred in the header row"
+            );
+        }
+        assert!(has(&rt, "governance-decisions-card"));
     }
 }

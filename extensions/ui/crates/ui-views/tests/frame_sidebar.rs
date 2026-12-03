@@ -72,11 +72,10 @@ fn the_selected_row_is_marked() {
         let rt = run(host, sidebar_view, DESKTOP);
         let row = find(&rt, &key);
         assert!(row.item_selected);
-        // One quiet fill, the selection every list shares, and nothing else:
-        // no rule at its edge, no outline.
-        assert_eq!(row.fill, t.colors.interaction_selected);
-        assert!(row.fill.a < 0.5, "a solid selection fill");
-        assert_ne!(row.fill, t.colors.accent_subtle);
+        // One accent-tinted ground, the sidebar's selection, and nothing
+        // else: no rule at its edge, no outline.
+        assert_eq!(row.fill, t.colors.accent_subtle);
+        assert_ne!(row.fill, t.colors.interaction_selected);
         assert!(row.border_color.is_none(), "an outline on the selection");
         assert!(!has(&rt, "selected-rule"));
         assert!(
@@ -517,4 +516,43 @@ fn an_idle_session_draws_no_dot() {
             "a dot on a session that is not running"
         );
     }
+}
+
+// A hairline parts the sessions from the destinations, and the session slot
+// ends above it in every list state, so an empty line never sits on the
+// first destination however short the window.
+#[test]
+fn a_hairline_parts_the_sessions_from_the_destinations() {
+    for (brand, dark) in matrix() {
+        let mut host = Host::new(brand, dark);
+        host.empty = Some(EmptyList::NoSessions);
+        let t = host.tokens();
+        let rt = run(host, sidebar_view, DESKTOP);
+        let rule = find(&rt, "foot-rule");
+        let slot = find(&rt, "session-slot");
+        let first = find(&rt, "destination-approvals");
+        assert!(slot.rect[1] + height(&slot) <= rule.rect[1] + 0.5);
+        assert!(rule.rect[1] + height(&rule) <= first.rect[1] + 0.5);
+        assert!(slot.clips, "the slot clips what it cannot hold");
+        let line = find(&rt, "sessions-empty");
+        assert_eq!(line.role, "status");
+        assert_eq!(line.text_color, Some(t.kit.c.text_muted));
+    }
+}
+
+// A destination with something waiting puts its dot in the rows' trailing
+// slot, one icon wide, ending where every row's trailing inset ends.
+#[test]
+fn waiting_dots_share_one_trailing_column() {
+    let host = Host::new(BRAND, false);
+    let t = host.tokens();
+    let rt = run(host, sidebar_view, DESKTOP);
+    let row = find(&rt, "destination-approvals");
+    let dot = at(&rt, "destination-approvals/waiting");
+    assert!((width(&dot) - t.icons.md).abs() < 0.5, "{:?}", dot.rect);
+    let end = row.rect[0] + width(&row) - (dot.rect[0] + width(&dot));
+    assert!(
+        (end - t.layout.space.xs).abs() < 0.5,
+        "dot {end} from the end"
+    );
 }

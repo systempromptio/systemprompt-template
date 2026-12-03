@@ -1,12 +1,12 @@
 //! The Home page's sessions by day: each day's label over its rows, the
-//! top-level sessions only, in one scrolling list.
+//! top-level sessions only, in one list inside the sessions card; the page
+//! scrolls it.
 
 use systemprompt_screens::sidebar::{DayBucket, SidebarRow};
 use systemprompt_ui_components::locale::Catalogue;
 use systemprompt_ui_components::motion;
 use systemprompt_ui_components::theme::Tokens;
-use systemprompt_ui_components::theme::rune::{El, ScrollSpec, col, text};
-use systemprompt_ui_components::theme::rune_kit::{ScrollBar, ScrollBarStyle};
+use systemprompt_ui_components::theme::rune::{El, col, text};
 use systemprompt_ui_components::typography::TextRole;
 
 use super::strings::HomeWords;
@@ -40,16 +40,10 @@ pub(super) fn list<S: 'static>(
             SidebarRow::Session(_) => {},
         }
     }
-    let style = ScrollBarStyle::native(t.colors.scrollbar_thumb, t.colors.scrollbar_thumb_hover);
     col()
         .key("home-session-list")
         .label(HomeWords::Sessions.text(locale))
         .w_full()
-        .grow(1.0)
-        .shrink()
-        .min_h(s.none)
-        .scroll(ScrollSpec::default())
-        .scroll_edge_fade(s.lg)
         .children(days.into_iter().map(|(day, rows)| {
             let label = crate::frame::strings::day(locale, day);
             col()
@@ -69,8 +63,6 @@ pub(super) fn list<S: 'static>(
                 )
                 .children(rows)
         }))
-        .scroll_bar_styled(style)
         .role("listbox")
         .focus_group()
-        .pb(s.sm)
 }

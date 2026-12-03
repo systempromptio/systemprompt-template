@@ -9,6 +9,7 @@
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps};
 use systemprompt_ui_components::layout::hairline;
 use systemprompt_ui_components::locale::{Catalogue, Locale};
+use systemprompt_ui_components::page::{self as scaffold, Measure, Place};
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, ScrollSpec, col, row};
@@ -34,9 +35,8 @@ pub const SECTION_HEADING: &str = "settings-heading";
 const SKELETON_ROWS: usize = 5;
 
 // Why: the sidebar holds the longest short name with its glyph at the
-// theme's body size, and a page reads at a prose measure beside it.
+// theme's body size; the page beside it keeps the scaffold's form measure.
 const NAV_WIDTH: f32 = 220.0;
-const PAGE_WIDTH: f32 = 760.0;
 
 pub(super) fn row_key(section: SettingsSection) -> String {
     format!("section-{}", section.id())
@@ -182,12 +182,20 @@ fn settings_root(l: Locale) -> El {
         .h_full()
 }
 
+// Why: at Compact the list page is titled like any page; beside the open
+// page the nav column carries a caption-weight title so the page's own
+// heading leads.
 fn settings_title(t: &Tokens, size: SizeClass, l: Locale) -> El {
-    typography::page_title(t, size, Words::Settings.text(l))
-        .key("settings-title")
-        .role("heading")
-        .level(1)
-        .label(Words::Settings.text(l))
+    let words = Words::Settings.text(l);
+    if size.is_compact() {
+        typography::page_title(t, size, words)
+    } else {
+        typography::caption(t, size, words)
+    }
+    .key("settings-title")
+    .role("heading")
+    .level(1)
+    .label(Words::Settings.text(l))
 }
 
 // Why: a compact page has no header layer and covers the conversation, so
@@ -247,7 +255,7 @@ pub fn settings_with<S: 'static>(
         .w(NAV_WIDTH)
         .h_full()
         .padding(s.md)
-        .gap(s.md)
+        .gap(s.sm)
         .border_sides([s.none, hairline(t), s.none, s.none], t.kit.c.border_muted)
         .child(settings_title(t, size, l))
         .child(sidebar(t, (section, l), &model.offers, size, host));
@@ -258,15 +266,16 @@ pub fn settings_with<S: 'static>(
         .grow(1.0)
         .min_w(s.none)
         .h_full()
+        .fill(t.kit.c.page)
         .scroll(ScrollSpec::default())
         .child(
             col()
                 .key("settings-column")
                 .w_full()
-                .max_w(PAGE_WIDTH)
-                .px(s.xl)
-                .py(s.xl)
-                .gap(s.lg)
+                .max_w(Measure::Form.width())
+                .px(scaffold::gutter(t, Place::Centre, size))
+                .py(scaffold::gutter(t, Place::Centre, size))
+                .gap(scaffold::rhythm(t, Place::Centre, size))
                 .child(header(t, (section, l), size, false))
                 .child(body(t, (section, model), size, host, extras)),
         );

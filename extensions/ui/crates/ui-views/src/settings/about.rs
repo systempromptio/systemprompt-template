@@ -1,18 +1,18 @@
-//! The about section: the version, the build and the core it runs on, and
-//! a copy of them for a support request.
+//! The about section: the version, the build and the core it runs on as
+//! fact rows, and a labelled copy of them for a support request at the
+//! card's trailing edge.
 
-use systemprompt_ui_components::icon_button::{IconButtonKind, IconButtonProps};
+use systemprompt_ui_components::button::{ButtonKind, ButtonProps};
 use systemprompt_ui_components::locale::{Catalogue, Locale};
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::Tokens;
-use systemprompt_ui_components::theme::rune::{El, col};
+use systemprompt_ui_components::theme::rune::{El, col, row};
 use systemprompt_ui_components::theme::rune_kit::glyphs;
 
 use super::account::fact;
 use super::layout::card;
 use super::strings::Words;
 use super::{SettingsHost, SettingsIntent, SettingsModel};
-use crate::governance::{icon_hit, icon_size};
 
 pub(super) fn about<S: 'static>(
     t: &Tokens,
@@ -22,6 +22,12 @@ pub(super) fn about<S: 'static>(
 ) -> El {
     let a = model.about;
     let send = host.send;
+    let copy = ButtonProps::new("copy-diagnostics", Words::Copy.text(l))
+        .kind(ButtonKind::Secondary)
+        .glyph(&glyphs::COPY)
+        .view(t, move |st: &mut S| {
+            send(st, SettingsIntent::CopyDiagnostics);
+        });
     col()
         .key("about")
         .w_full()
@@ -43,13 +49,11 @@ pub(super) fn about<S: 'static>(
             ],
         ))
         .child(
-            IconButtonProps::new("copy-diagnostics", &glyphs::COPY, Words::Copy.text(l))
-                .kind(IconButtonKind::Ghost)
-                .size(icon_size(size))
-                .view(t, move |st: &mut S| {
-                    send(st, SettingsIntent::CopyDiagnostics);
-                })
-                .min_w(icon_hit(t, size))
-                .min_h(icon_hit(t, size)),
+            row()
+                .key("about-actions")
+                .w_full()
+                .center_y()
+                .child(row().grow(1.0))
+                .child(copy),
         )
 }

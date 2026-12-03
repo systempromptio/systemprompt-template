@@ -10,6 +10,9 @@ use super::GovernanceWords;
 pub(super) const fn text(key: GovernanceWords) -> &'static str {
     match key {
         GovernanceWords::Line => "Governance",
+        GovernanceWords::Summary => {
+            "The rules in force for this session and every decision they took."
+        },
         GovernanceWords::Detail => "Governance for this session",
         GovernanceWords::Rules => "Rules for this session",
         GovernanceWords::Decisions => "Recent decisions",

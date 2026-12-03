@@ -1,26 +1,30 @@
 //! The working pane's frame: the body the caller draws for the subject,
-//! on the window's material, with a document's or an artifact's body tinted
-//! as content. The pane's controls (Back and Forward through its history,
+//! on the opaque content surface whatever the subject is, so no material
+//! shows under the pane's text; the column divider draws the hairline to the
+//! conversation. The pane's controls (Back and Forward through its history,
 //! "Ask about this" when the subject binds the conversation, and Close) are
 //! built here for the header's pane layer, which places them; the pane has
 //! no header row of its own; at Compact, where the header has no pane
-//! layer, they sit in a row at the top of the pushed page. An empty pane says
-//! what it is for and offers each destination the host admits, each opening it
-//! here.
+//! layer, they sit in a row at the top of the pushed page. An empty pane is a
+//! designed empty state: a glyph, a title and one line, then each destination
+//! the host admits as a list row with its icon, each opening it here.
 
 use crate::frame::work::strings::WorkWords;
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps, ButtonSize};
-use systemprompt_ui_components::empty_state::EmptyState;
 use systemprompt_ui_components::icon_button::{IconButtonKind, IconButtonProps};
+use systemprompt_ui_components::list_row::ListRow;
 use systemprompt_ui_components::locale::{Catalogue, Locale};
+use systemprompt_ui_components::page::Empty;
 use systemprompt_ui_components::theme::Tokens;
-use systemprompt_ui_components::theme::rune::{El, Icon, col, el, row};
+use systemprompt_ui_components::theme::rune::{El, Icon, col, el, icon, row};
 use systemprompt_ui_components::theme::rune_kit::glyphs as kit_glyphs;
-use systemprompt_ui_components::{glyphs, surface};
+use systemprompt_ui_components::{glyphs, surface, typography};
 
 use super::super::titlebar::{control_size, sized};
 use super::super::{SizeClass, hit_target};
-use super::{DestinationView, WorkDispatch, WorkIntent, WorkPane, WorkSubject, strings};
+use super::{
+    DestinationView, WorkDispatch, WorkIntent, WorkPane, WorkSubject, strings, subject_icon,
+};
 
 pub const PANE_DESTINATIONS: [DestinationView; 6] = [
     DestinationView::Drive,
@@ -127,6 +131,25 @@ const fn action_key(view: DestinationView) -> &'static str {
     }
 }
 
+fn destination_row<S: 'static>(
+    t: &Tokens,
+    view: DestinationView,
+    (size, locale): (SizeClass, Locale),
+    send: WorkDispatch<S>,
+) -> El {
+    let subject = WorkSubject::Destination(view);
+    let glyph = icon(subject_icon(&subject), t.icons.md).color(t.kit.c.icon_muted);
+    ListRow::new(action_key(view), view.name_in(locale))
+        .leading(glyph)
+        .size_class(size)
+        .on_press(move |state: &mut S| send(state, WorkIntent::Open(subject.clone())))
+        .build(t)
+        .role("button")
+        .label(strings::open_in_pane(locale, view.name_in(locale)))
+}
+
+// Why: the status group keeps the sentence as its name, so a reader hears
+// what the pane is for, not only that nothing is open.
 fn empty<S: 'static>(
     t: &Tokens,
     offered: &[DestinationView],
@@ -134,34 +157,38 @@ fn empty<S: 'static>(
     send: WorkDispatch<S>,
 ) -> El {
     let s = &t.layout.space;
-    let actions = offered.iter().copied().map(|view| {
-        ButtonProps::new(
-            action_key(view),
-            strings::open_in_pane(locale, view.name_in(locale)),
+    let intro = Empty::new(
+        "work-empty",
+        WorkWords::EmptyTitle.text(locale),
+        WorkWords::Empty.text(locale),
+    )
+    .glyph(&kit_glyphs::FILE_TEXT)
+    .build(t, size)
+    .label(WorkWords::Empty.text(locale));
+    let state = col().key("work-empty-state").w_full().pt(s.md).child(intro);
+    if offered.is_empty() {
+        return state;
+    }
+    let rows = offered
+        .iter()
+        .map(|view| destination_row(t, *view, (size, locale), send));
+    state
+        .child(
+            typography::meta(t, size, WorkWords::OpenInPane.text(locale))
+                .key("work-empty-caption")
+                .a11y_hidden()
+                .px(s.md)
+                .pb(s.xs),
         )
-        .kind(ButtonKind::Secondary)
-        .size(ButtonSize::Small)
-        .view(t, move |state: &mut S| {
-            send(state, WorkIntent::Open(WorkSubject::Destination(view)));
-        })
-        .min_h(hit_target(t, size))
-    });
-    col()
-        .key("work-empty-state")
-        .w_full()
-        .pt(s.md)
-        .gap(s.sm)
-        .child(EmptyState::new("work-empty", WorkWords::Empty.text(locale)).build(t))
         .child(
             col()
                 .key("work-empty-actions")
-                .role("list")
+                .role("group")
                 .label(WorkWords::OpenInPane.text(locale))
                 .w_full()
-                .px(s.md)
-                .gap(s.xs)
+                .px(s.xs)
                 .focus_group()
-                .children(actions),
+                .children(rows),
         )
 }
 
@@ -197,10 +224,10 @@ pub fn work_pane<S: 'static>(
     work_pane_offering(t, pane, body, &PANE_DESTINATIONS, (size, send))
 }
 
-// Why: The pane around `body`, the caller's drawing of the current subject.
-// The frame has no fill, so the window's material shows; only a document's
-// or an artifact's body is tinted as content. With no subject the body is
-// not drawn and the pane offers the destinations in `offered`.
+// Why: The pane around `body`, the caller's drawing of the current subject,
+// on the opaque content surface for every subject and for the empty state.
+// With no subject the body is not drawn and the pane offers the
+// destinations in `offered`.
 #[must_use]
 pub fn work_pane_offering<S: 'static>(
     t: &Tokens,
@@ -211,15 +238,18 @@ pub fn work_pane_offering<S: 'static>(
 ) -> El {
     let s = &t.layout.space;
     let locale = pane.locale;
-    let shell = col()
-        .key("work-pane")
-        .role("complementary")
-        .label(WorkWords::WorkPane.text(locale))
-        .w_full()
-        .h_full();
-    let Some(subject) = pane.current() else {
+    let shell = surface::content(
+        t,
+        col()
+            .key("work-pane")
+            .role("complementary")
+            .label(WorkWords::WorkPane.text(locale))
+            .w_full()
+            .h_full(),
+    );
+    if pane.current().is_none() {
         return shell.child(empty(t, offered, (size, locale), send));
-    };
+    }
     // Why: at Compact the header has no pane layer; the pushed page's own
     // controls sit under its bar, so every size reaches every pane control.
     let shell = if size.is_compact() {
@@ -233,9 +263,5 @@ pub fn work_pane_offering<S: 'static>(
         .grow(1.0)
         .min_h(s.none)
         .child(body);
-    let frame = match subject {
-        WorkSubject::Document { .. } | WorkSubject::Artifact { .. } => surface::content(t, frame),
-        _ => frame,
-    };
     shell.child(frame)
 }

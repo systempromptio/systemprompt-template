@@ -121,20 +121,20 @@ fn view(shown: &Shown, cx: &mut Cx<Shown>) -> El {
             .kind(ButtonKind::Primary)
             .view(t, |shown: &mut Shown| shown.quit = true),
     );
-    col()
+    let body = col()
         .key("start-failure")
         .role("alert")
         .w_full()
         .h_full()
         .padding(s.lg)
         .gap(s.md)
-        .fill(surface::ground(t))
         .child(typography::body(t, size, shown.sentence.clone()).key("start-failure-cause"))
         .child(
             typography::meta(t, size, log_line(shown.log.as_ref(), shown.locale))
                 .key("start-failure-log"),
         )
-        .child(actions)
+        .child(actions);
+    surface::content(t, body)
 }
 
 // Why: every failure is written to the log; a drawable one opens the

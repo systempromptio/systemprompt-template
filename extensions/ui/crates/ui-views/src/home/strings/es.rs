@@ -13,5 +13,6 @@ pub(super) const fn text(key: HomeWords) -> &'static str {
         HomeWords::AddProject => "Abrir una carpeta",
         HomeWords::NewSession => "Nueva sesión",
         HomeWords::GoTo => "Ir a",
+        HomeWords::Description => "Tu proyecto y las sesiones que has abierto en él.",
     }
 }

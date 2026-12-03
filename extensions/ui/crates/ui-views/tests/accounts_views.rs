@@ -382,7 +382,22 @@ fn accounts_the_page_speaks_each_language() {
         let mut app = regular();
         app.page.locale = locale;
         let rt = open(app);
-        assert_eq!(label(&rt, "instances-heading"), title);
+        assert_eq!(label(&rt, "instances-title"), title);
     }
     let _ = InstanceStatus::default();
+}
+
+#[test]
+fn instances_sit_on_the_page_scaffold_with_add_as_its_one_action() {
+    let rt = open(regular());
+    for key in [
+        "instances-title",
+        "instances-description",
+        "instances-actions",
+        "instances-add-open",
+        "group-instances",
+        "instances-list",
+    ] {
+        assert!(has(&rt, key), "{key}");
+    }
 }

@@ -144,3 +144,16 @@ fn the_rows_sit_under_group_headers_and_the_arrows_move_the_accent() {
         "the panel is centred: {panel:?}"
     );
 }
+
+// The active row carries the one selection style, the quiet selection
+// fill the pickers use, and no accent rule down its leading edge.
+#[test]
+fn the_active_row_has_one_selection_style_and_no_edge_rule() {
+    let rt = opened(0);
+    assert!(
+        !rt.elements()
+            .iter()
+            .any(|e| e.key.as_deref() == Some("active-rule")),
+        "no edge rule on the active row"
+    );
+}

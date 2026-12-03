@@ -130,5 +130,24 @@ pub(super) const fn text(key: RemoteWords) -> &'static str {
         RemoteWords::CmdAcknowledge => "Descartar el aviso de clave",
         RemoteWords::CmdOpenShared => "Abrir la sesión compartida",
         RemoteWords::CmdStopSharing => "Dejar de compartir la sesión",
+        RemoteWords::PairTextUnnamed => {
+            "Escanea este código con la aplicación del teléfono, con sesión iniciada en tu instancia, o escribe el código en Introducir el código manualmente. Funciona una sola vez."
+        },
+        RemoteWords::PairStepOpenUnnamed => {
+            "1. Abre la aplicación e inicia sesión en tu instancia."
+        },
+        RemoteWords::RelayConnectingUnnamed => "Conectando con tu instancia…",
+        RemoteWords::RelayConnectedUnnamed => "Conectado a través de tu instancia",
+        RemoteWords::RelayNotOfferedUnnamed => "Esta instancia no ofrece control remoto.",
+        RemoteWords::PairRefusedUnnamed => "Esta instancia no te permite emparejar teléfonos.",
+        RemoteWords::RelayUnreachableUnnamed => {
+            "No se puede contactar con el relé de tu instancia; reintentando"
+        },
+        RemoteWords::RelayRefusedUnnamed => "Tu instancia rechazó el control remoto; reintentando",
+        RemoteWords::UnavailableTitle => "El control remoto no está disponible ahora",
+        RemoteWords::PairNeedsRelay => {
+            "El emparejamiento se abre cuando el control remoto está conectado a tu instancia."
+        },
+        RemoteWords::DevicesEmptyTitle => "Ningún teléfono emparejado",
     }
 }

@@ -18,7 +18,7 @@ use super::super::badge::badge;
 use super::super::session_menu::{OpenRow, SessionMenu, SessionMenuAccess, open_menu};
 use super::super::titlebar::control_size;
 use super::super::{Dispatch, FrameIntent, SizeClass, row_height, tip};
-use super::leaf_inset;
+use super::{leaf_inset, nav};
 
 /// One open session: its id, its title (`None` reads as untitled), the
 /// project it belongs to (its first letter is the row's badge), whether a
@@ -138,16 +138,11 @@ fn open_row<S: 'static>(
                 .a11y_hidden(),
         );
     }
-    root = if entry.selected {
-        root.fill(t.colors.interaction_selected)
-    } else {
-        root.hover_fill(k.c.hover)
-    };
+    root = nav::ground(t, root, entry.selected);
     root = root.child(close(t, &entry.id, entry.selected, send, locale));
     let pressed = entry.id.clone();
     let keyed = entry.id.clone();
-    k.interactive(root.focusable(true))
-        .focus_ring(s.xxs, -s.xxs, k.c.border_focus)
+    nav::live(t, root)
         .on_key(move |state: &mut S, ev: &KeyEvent, _| {
             if matches!(ev.key, Key::Delete | Key::Backspace) {
                 send(state, FrameIntent::CloseSession(keyed.clone()));
