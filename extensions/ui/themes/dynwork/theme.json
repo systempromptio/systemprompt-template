@@ -250,11 +250,7 @@
           "role": "text.on_accent"
         },
         "thumb": {
-          "oklch": [
-            1.0,
-            0,
-            0
-          ]
+          "role": "text.secondary"
         }
       },
       "status": {
@@ -762,11 +758,7 @@
           "role": "text.on_accent"
         },
         "thumb": {
-          "oklch": [
-            1.0,
-            0,
-            0
-          ]
+          "role": "text.secondary"
         }
       },
       "status": {

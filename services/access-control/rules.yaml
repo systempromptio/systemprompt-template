@@ -118,13 +118,19 @@ entities:
       role: [user]
 
   # ─── MCP servers ──────────────────────────────────────────────────────────
+  # One server carries every toolset. Which of its tools a caller sees is
+  # declared per toolset in services/mcp/systemprompt.yaml (`access`): the
+  # messages toolset (extensions/messaging) for every signed-in member, the
+  # systemprompt CLI toolset for the admin scope only.
   - entity: mcp_server/systemprompt
     default: open
     why: >-
-      The platform MCP server shipped with enterprise-demo; its tools are
-      gated a second time by oauth.scopes in services/mcp/systemprompt.yaml.
+      The platform MCP server shipped with enterprise-demo: team messages for
+      every member, acting only as the signed-in caller on conversations they
+      belong to. Its admin CLI toolset is gated a second time by per-toolset
+      access in services/mcp/systemprompt.yaml.
     allow:
-      role: [user]
+      role: [user, admin]
 
   # ─── Model routes ─────────────────────────────────────────────────────────
   - entity: gateway_route/*

@@ -10,12 +10,26 @@ mcp_servers:
     tool_policy: allow
     display_in_web: true
     removable: false
-    description: systemprompt.io MCP Server - Execute CLI commands (admin only)
+    description: systemprompt.io MCP Server - team messages for every signed-in member; the CLI for administrators
     oauth:
       required: true
       scopes:
-      - admin
+      - user
       audience: mcp
       client_id: null
+    # A toolset this build does not compile (extensions/messaging is linked in
+    # flavour-full only) is skipped with a warning, so the one file serves every
+    # flavour. Who may call a tool: its toolset's `access`, else oauth.scopes.
     toolsets:
+    # extensions/messaging: the team's conversations, as the signed-in user
+    - id: messages
+    # extensions/mcp/systemprompt: the CLI passthrough
     - id: systemprompt
+      access:
+        scopes:
+        - admin
+    tools:
+      messages_post:
+        tool_policy: prompt
+      messages_start:
+        tool_policy: prompt

@@ -422,8 +422,7 @@
           "role": "text.on_accent"
         },
         "thumb": {
-          "ramp": "mono",
-          "step": 1000
+          "role": "text.secondary"
         }
       },
       "status": {
@@ -829,8 +828,7 @@
           "role": "surface.app"
         },
         "thumb": {
-          "ramp": "mono",
-          "step": 1000
+          "role": "text.secondary"
         }
       },
       "status": {

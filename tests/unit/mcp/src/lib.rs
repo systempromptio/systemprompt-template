@@ -9,11 +9,20 @@
 //! - the passthrough result bound: the overflow decision, the pointer sent in
 //!   place of a stored oversize result, and the trimming fallback
 //! - Gemini declarability of every listed tool's input schema
+//! - `systemprompt-messaging`'s pure rules (DM pair key, body and channel-name
+//!   limits, mentions, excerpts), its error's HTTP status / body and MCP error
+//!   code, and its identifiers
 
 #[cfg(test)]
 mod filter_hallucinated_args;
 #[cfg(test)]
 mod gemini_schema;
+#[cfg(test)]
+mod messaging_errors;
+#[cfg(test)]
+mod messaging_ids;
+#[cfg(test)]
+mod messaging_rules;
 #[cfg(test)]
 mod systemprompt_error;
 #[cfg(test)]

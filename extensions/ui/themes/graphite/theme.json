@@ -57,7 +57,7 @@
         "placeholder": {"role": "text.muted"},
         "checked": {"role": "border.focus"},
         "on_checked": {"role": "text.on_accent"},
-        "thumb": {"role": "surface.raised"}
+        "thumb": {"role": "text.secondary"}
       },
       "status": {
         "success": {
@@ -170,7 +170,7 @@
         "placeholder": {"role": "text.muted"},
         "checked": {"role": "border.focus"},
         "on_checked": {"role": "text.on_accent"},
-        "thumb": {"role": "surface.raised"}
+        "thumb": {"role": "text.secondary"}
       },
       "status": {
         "success": {
