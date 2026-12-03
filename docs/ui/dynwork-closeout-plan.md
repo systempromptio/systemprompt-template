@@ -1,0 +1,131 @@
+# DynWork port: the close-out plan (phase 8)
+
+State as of 2026-12-03 10:40 CET. This is the working plan for what remains of the DynWork port. The running log of what happened is the "DynWork port" entries of section 11 in core's `documentation/future/README.md`; this file is the plan those entries refer to. Update the status column here when a wave or a part of one lands.
+
+## Where it stands
+
+| Item | State |
+|---|---|
+| Template `future` | `a5688f17`, every workspace pinned to core `14bc92fd5d` |
+| Core `future` | carries three seam commits of this phase, not verified at that head (see "Owed first") |
+| Ledger `docs/ui/dynwork-parity.tsv` | 754 rows: 298 done, 119 absent by the owner's ruling, 337 todo |
+| Worklist `docs/ui/dynwork-audit-2026-12-03.tsv` | per-row verdict, targets and note for every open row: 243 partial, 94 missing |
+| Open rows by area (partial / missing) | drive 48/6, docs 20/14, look 28/28, scheduled with plans 90/35, shell 44/11, remote 13/0 |
+
+| Wave | What | Status |
+|---|---|---|
+| Step 0 | Start-up, the flaky phone test, the owner's decisions | done |
+| A | The hosts use the core APIs that landed at `d54c32553f` | done, except the Remote page's live line |
+| Seams | Core seams the owner's ruling calls for | written and pushed, not verified |
+| B1 | Core halves of the ledger gaps | not started, apart from the seams |
+| B2 | Template build and join, by area | not started |
+| B3 | The open test rows | not started |
+| C | Things that have never run | not started |
+| D | Close | not started |
+
+## The owner's rulings (2026-12-03)
+
+1. All 119 not-ported proposals are accepted: `absent` in the ledger (`docs/ui/dynwork-not-ported-proposals.md`).
+2. Architecture, in the owner's words: "we use drive and brain in core, they are our primitives, implementation should be in the extension, seams (only key things) should be cleanly landed in core". So DynWork-specific features live in template extensions built on core's Drive and Brain; core takes only the few general seams they need. Core's Brain of facts keeps the name Brain; nothing else is called Brain. The knowledge base is titled Knowledge.
+3. Plans are not read-only: "we have remote execution in core, build the proper seam and extension".
+4. A mention inside a document is a real mark in core's document model.
+5. Knowledge access levels as the lane chose them stand; group grants are to work. They use the web extension's existing groups through its subject attribute provider, so core gains no groups.
+6. Docx goes through the library core already uses, never a second one.
+7. Update defaults stay: Later 4 h, Tonight 02:00 local, required countdown 60 s.
+8. The local compose Postgres is `pgvector/pgvector:pg18` (done).
+
+Decisions taken on the smallest-seam reading of ruling 2, to be confirmed or overturned by the owner: a knowledge node is a Drive folder with one Drive document per language; the indexing trigger is a reconcile job in the extension, with no extra core hook; signed links are Drive public links; the old `knowledge_*` tables are dropped with the core crates, since no instance ever ran them. Not extended to the other DynWork crates already in core (routines, remote, relay, live pages): the owner has not said whether they move.
+
+## Owed first (before any new wave)
+
+These close out work that is already pushed.
+
+1. **Verify the three core seams** on a core head that compiles (the CI session's `s/green` merge): `b94fce8bf2` remote live line, `0e1df9e3e7` run executor, `fea3418060` folder inherit switch and mention mark.
+   - Run the five integration tests in `crates/tests/integration/files/src/documents_inherit_grants.rs`: they have never run.
+   - Compile the last move of the audit methods from `members/remote/ledger.rs` to `history.rs`.
+   - Make the inherit cut correct for devices: `path_changes`, `grant_gains`, `grant_removals`, `folder_paths`, `folder_trash`, `grant_events` and `drive_audience::folder_holders` still walk the uncut ancestor chain.
+   - Wire `new_mentions` into `documents/service/landing.rs`.
+   - Add the `sharing_stopped` event to the phone model (`crates/app/mobile/src/model/state.rs`).
+2. **Pin the template** to that verified core head (`just core-pin`), fixing the public items the CI session renamed: `bind_work` moved to `members::work`; `RoutinesError`, `ThumbnailRefusal` and `UpdateError` variants became struct variants.
+3. **Finish wave A**: the desktop Remote page reads `view.driving`, `view.recent` and `view.key_changed` and calls `stop_sharing`, `stop_sharing_all` and `acknowledge_key_change`; a Remote entry in Settings.
+
+## Wave B: the ledger gaps
+
+Input for every lane: its rows from `docs/ui/dynwork-audit-2026-12-03.tsv` with the audit notes. A lane closes a row by building it with tests, or reports why it cannot.
+
+### B1: core, then pin
+
+Seams only, per ruling 2. Each is a general capability of a core primitive.
+
+| Part | Where | State |
+|---|---|---|
+| Run executor for extensions that run agent sessions | `crates/app/harness/src/members/routines` | written (`0e1df9e3e7`); Remote withheld until a host attaches a sessions client; a remote run's end carries no text; a local run cannot resume |
+| Folder inherit switch | `crates/domain/files` | written (`fea3418060`), unverified |
+| Mention mark | `crates/domain/files`, `crates/shared/models/src/documents` | written (`fea3418060`); Drive's live model (`collab/rich/model.rs`) has no mention entry yet |
+| @Agent mention follower and share-card settle | harness Drive member | not started |
+| Guard over the app's data folders | `crates/domain/engine` | not started |
+| Person UI session with renewal | `crates/infra/device` | not started |
+| Access requests and classification | Drive client | not started |
+| Live-page runtime served by core's frame route | `crates/app/documents/src/live_pages`, `crates/entry/files` | not started |
+| Linux install fallback | `crates/infra/update` | not started |
+| Phone tokens through OAuth issuance; a person's token for relay revoke on unpair | relay entry, mobile | not started |
+| Remove the knowledge crates from core | `crates/domain/knowledge`, `crates/entry/knowledge`, `shared/models/src/knowledge`, `identifiers/src/knowledge.rs`, `CoreId::KnowledgeHttp` | after the template extension stands |
+
+### B1 in the template: the two extensions
+
+| Part | Design | State |
+|---|---|---|
+| Knowledge client contract | `extensions/ui/crates/knowledge-wire` | done |
+| Knowledge server on Drive (extension, MCP toolset, tests), admin routes under `/api/v1/knowledge/admin` | `docs/ui/dynwork-knowledge-extension-design.md` | not started; needs the inherit switch pinned |
+| Phone knowledge calls in `extensions/mobile/core` | same | not started |
+| Plans runner crate `extensions/ui/crates/plans-runner`, its host join and views | `docs/ui/dynwork-plans-runner-design.md` | not started; needs the executor pinned |
+| Native editor's mention entry; docx through core's codec | none yet | not started |
+
+### B2: template build and join
+
+Area chains run in parallel; lanes inside a chain run in order because they share directories. Shared host files (`live/{effect,reduce,runner,mod,services,shell}.rs`) take added lines only; an integration lane closes each run.
+
+1. Drive, then docs (workspace, live pages, editor, sheet, slides, knowledge).
+2. Scheduled list and form, then runs, proposals and plans.
+3. Shell accounts and sign-in, then shell sync, channel label, status simulator, glass.
+4. Look.
+5. Remote.
+
+Known gaps to carry into these lanes: no web pane delivers frame messages to the live-page router on this platform (needs a raw passthrough in the pane report parser and a window loop that owns a `PaneHost`); write-call approval for live pages is not wired; a slash command sent from a draft does not carry the effort level.
+
+### B3: tests
+
+The roughly 260 test rows still open: for each, the named port test exists and passes, or the lane writes it.
+
+After each run: re-run the audit lanes over the rows still open, mark what is done, push.
+
+## Wave C: things that have never run
+
+- The desktop-tour test binary's hang, diagnosed and fixed, so `ui-test` runs without the exclusion (`live::states_tests` alone takes about 8 minutes; the whole binary never ends).
+- A live instance: `just server-status`, then `just stop` and `just start`; then Drive, the editor with two harness windows, Scheduled, knowledge and the relay over HTTP per `scripts/harness/e2e/README.md`.
+- Knowledge search with vectors on the local pgvector image; pdfium fetched for a real PDF render test.
+- Tours re-recorded; motion budgets measured (`extensions/ui/budgets.json`).
+- Knowledge web admin pages in `extensions/web/admin`.
+- Never tried anywhere: a real window, a phone or emulator, the web pane, `wss`, the Postgres relay store.
+
+## Wave D: close
+
+- `scripts/check-dynwork-parity.sh --strict` at zero, or every open row carrying the owner's decision.
+- CHANGELOG entries and changelog fragments in both repos; `just schema-baseline` if the workspace version moved.
+- Section 11's final entry, with the Windows walk on the rig, the macOS asks (web pane, glass, keep-running, tray) and the mobile session's asks (emulator run with a paired desktop, camera scan seam, bindings for the `remote` and knowledge features).
+- Throwaway workspaces removed.
+
+## How the runs work
+
+- Two workflow runs per wave (build, then join plus integration), Opus lanes, under 10 lanes a run.
+- Core lanes compile in throwaway workspaces under the scratchpad with members symlinked into core; never cargo in the core checkout; rustfmt file by file only (rustfmt on a `mod.rs` reformats the modules it declares).
+- The core path patch stays off: push core, then `just core-pin`, whenever the UI needs new core code.
+- The orchestrator verifies on the pinned tree before every push: `ui-check`, `ui-clippy`, `ui-fmt-check`, `ui-test`, `check-dead-pub`, `check-intent-coverage`, parity, `core-pin --check`; root build and `preflight-static` reported with upstream reds named.
+- Commit core by explicit path, after `git status` shows no other session's merge in progress; compare modified files against HEAD ignoring whitespace and commas and revert format-only diffs.
+- After merging `origin/future` in the template, run `cargo metadata --locked` in `extensions/ui`: another session can move the root pin without the UI workspace.
+- Read the first line of every lane report: a message the owner types mid-run reaches the lanes, and one lane dropped its brief to answer it.
+- Clean build folders and throwaway targets after every wave (`internal/clean.md` in core).
+
+## Size
+
+Wave B about 6M to 8M subagent tokens across three runs; C and D about 2M. If tokens are short, the order of value is: "Owed first", the two extensions, B2 for drive, docs and shell, then the rest.
