@@ -1,29 +1,28 @@
-//! The routine form and the credentials pane joined to the store and the
-//! farm: a form opened on a new or an existing routine, its save checked by
-//! core's reading of the schedule and kept through the store, and the pane's
-//! save, revoke and grant.
+//! The routine form joined to this window and the store: the form the
+//! section asks for built on a new or an existing routine with the agents,
+//! models and credentials this window offers, and its save checked by core's
+//! reading of the schedule and sent to the store.
 
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use chrono::{DateTime, Utc};
 use systemprompt_routines::store::LocalEdit;
+use systemprompt_ui_sections::scheduled::{
+    Asked, NoticeTitle, ScheduledAnswer, ScheduledNotice, ScheduledProblem, Ticket, answer,
+};
 use systemprompt_ui_views::components::feedback::Tone;
 use systemprompt_ui_views::components::locale::Catalogue;
 use systemprompt_ui_views::components::toast::ToastSpec;
 use systemprompt_ui_views::scheduled::credentials::CredentialHealth;
 use systemprompt_ui_views::scheduled::form::{
-    FormAgent, FormChoices, FormCredential, RoutineDraft, RoutineForm, RoutineFormHost,
-    RoutineFormRequest,
+    FormAgent, FormChoices, FormCredential, RoutineDraft, RoutineForm, RoutineWhen,
 };
 use systemprompt_ui_views::transcript::RowRef;
 
-use super::super::{Effect, LiveApp};
-use super::ScheduledPage;
-use super::convert::{definition_of, draft_of, schedule_words};
-use super::credentials::held_kind;
-use super::effect::{ScheduledEffect, ScheduledProblem};
-use super::intents::{fresh_id, send_edit};
-use super::words::ScheduledHostWords as W;
+use super::super::LiveApp;
+use super::convert::{definition_of, draft_of, schedule_fault};
+use super::intents::{fresh_id, id_of, send};
+use super::port::refuse;
 
 // Why: the zone a new routine starts in; the form's zone picker changes it.
 const ZONE: &str = "UTC";
@@ -36,22 +35,35 @@ fn now_s() -> f64 {
 
 // Why: an open form checks a once routine's moment against now and
 // previews the next runs from it, and offers the agents read since it
-// opened; the host's poll keeps both current.
+// opened; the host's poll keeps both current, and the section in the
+// app's language.
 pub(crate) fn follow(app: &mut LiveApp, now: DateTime<Utc>) {
+    let locale = app.locale;
+    app.scheduled.locale = locale;
+    app.scheduled.credentials.locale = locale;
     let agents = app.scheduled.form.is_some().then(|| agents(app));
     if let (Some(form), Some(agents)) = (app.scheduled.form.as_mut(), agents) {
         form.now = now;
+        form.locale = locale;
         if form.choices.agents != agents {
             form.choices.agents = agents;
         }
     }
 }
 
-pub(super) fn toast(app: &mut LiveApp, title: W, problem: ScheduledProblem) {
+pub(super) fn toast(app: &mut LiveApp, title: NoticeTitle, problem: ScheduledProblem) {
     let locale = app.locale;
     let spec =
-        ToastSpec::new(Tone::Warning, title.text(locale)).description(problem.words().text(locale));
+        ToastSpec::new(Tone::Warning, title.words().text(locale)).description(problem.text(locale));
     app.toast_at(spec, None, now_s());
+}
+
+// Why: the notice the section left over a change that did not go through,
+// shown as this window shows one: a toast.
+pub(super) fn toast_notice(app: &mut LiveApp) {
+    if let Some(ScheduledNotice { title, problem }) = app.scheduled.notice.take() {
+        toast(app, title, problem);
+    }
 }
 
 // Why: a routine runs with an agent a session can start with, so the
@@ -82,12 +94,13 @@ fn choices(app: &LiveApp, attached: &[String]) -> FormChoices {
         models: app.models.iter().map(|m| m.id.clone()).collect(),
         credentials: app
             .scheduled
-            .held
+            .credentials
+            .items
             .iter()
-            .filter(|held| !held.cloud)
+            .filter(|held| !held.managed)
             .map(|held| FormCredential {
                 name: held.name.clone(),
-                kind: held_kind(held),
+                kind: held.kind,
                 health: CredentialHealth::Ready,
                 attached: attached.contains(&held.name),
             })
@@ -97,140 +110,70 @@ fn choices(app: &LiveApp, attached: &[String]) -> FormChoices {
     }
 }
 
-fn show_form(app: &mut LiveApp, mut form: RoutineForm) {
-    form.locale = app.locale;
-    app.scheduled.form = Some(form);
+fn form_on(app: &LiveApp, at: Option<&RowRef>) -> Option<RoutineForm> {
+    let Some(at) = at else {
+        let spread = app
+            .scheduled_source
+            .store
+            .as_ref()
+            .map_or(0, |s| s.routines.len());
+        return Some(RoutineForm::create(
+            choices(app, &[]),
+            ZONE,
+            Utc::now(),
+            spread,
+        ));
+    };
+    let draft = draft_of(&app.scheduled_source.stored(at)?.definition);
+    let zone = match &draft.when {
+        RoutineWhen::Cron { zone, .. } => zone.clone(),
+        _ => ZONE.to_owned(),
+    };
+    let choices = choices(app, &draft.credentials);
+    Some(RoutineForm::edit(&draft, choices, &zone, Utc::now()))
+}
+
+// Why: the form the section asked for, on a new routine or the one named;
+// the agents it offers are read if this window has not read them yet.
+pub(super) fn compose(app: &mut LiveApp, at: Option<RowRef>) {
+    let Some(form) = form_on(app, at.as_ref()) else {
+        return;
+    };
     if app.settings.catalog.held.is_none() {
         app.read_catalog();
     }
-    app.scheduled.page = ScheduledPage::Form;
-    app.push(Effect::Scheduled(ScheduledEffect::Credentials));
-}
-
-pub(super) fn open_create(app: &mut LiveApp) {
-    app.scheduled.editing = None;
-    let spread = app.scheduled.store.as_ref().map_or(0, |s| s.routines.len());
-    let form = RoutineForm::create(choices(app, &[]), ZONE, Utc::now(), spread);
-    show_form(app, form);
-}
-
-pub(super) fn open_edit(app: &mut LiveApp, at: &RowRef) {
-    let Some(stored) = app.scheduled.stored(at).cloned() else {
-        return;
-    };
-    let draft = draft_of(&stored.definition);
-    let zone = match &draft.when {
-        systemprompt_ui_views::scheduled::form::RoutineWhen::Cron { zone, .. } => zone.clone(),
-        _ => ZONE.to_owned(),
-    };
-    let form = RoutineForm::edit(&draft, choices(app, &draft.credentials), &zone, Utc::now());
-    app.scheduled.editing = Some(stored.id);
-    show_form(app, form);
-}
-
-// Why: Back leaves the page in hand for the one under it: the credentials
-// pane for the form that opened it, the form for its routine or the list.
-pub(super) fn back(app: &mut LiveApp) {
-    let s = &mut app.scheduled;
-    s.page = match s.page {
-        ScheduledPage::Credentials if s.form.is_some() => ScheduledPage::Form,
-        ScheduledPage::Form => {
-            s.form = None;
-            s.editing.take().map_or(ScheduledPage::List, |id| {
-                ScheduledPage::Detail(RowRef(id.to_string()))
-            })
+    answer(
+        app,
+        ScheduledAnswer::Compose {
+            editing: at,
+            form: Box::new(form),
         },
-        _ => ScheduledPage::List,
-    };
+    );
 }
 
-fn save(app: &mut LiveApp, draft: &RoutineDraft) {
-    let base = app
-        .scheduled
-        .editing
-        .as_ref()
-        .and_then(|id| app.scheduled.stored(&RowRef(id.to_string())))
+// Why: core's reading of the schedule is checked once more before the
+// draft is kept; a new routine is given its id here.
+pub(super) fn save(
+    app: &mut LiveApp,
+    ticket: Ticket,
+    editing: Option<&RowRef>,
+    draft: &RoutineDraft,
+) {
+    let base = editing
+        .and_then(|at| app.scheduled_source.stored(at))
         .map(|s| s.definition.clone());
     let definition = definition_of(draft, base.as_ref());
-    if let Some(problem) = schedule_words(&definition) {
-        let words = problem.text(app.locale).to_owned();
-        if let Some(form) = app.scheduled.form.as_mut() {
-            form.finish_save(Some(words));
-        }
-        return;
+    if let Some(fault) = schedule_fault(&definition) {
+        return refuse(app, Asked::Edit(ticket), ScheduledProblem::Schedule(fault));
     }
-    let editing = app.scheduled.editing.clone();
-    let Some(id) = editing.or_else(fresh_id) else {
-        return;
+    let Some(id) = editing.map_or_else(fresh_id, id_of) else {
+        return refuse(app, Asked::Edit(ticket), ScheduledProblem::Store);
     };
-    let edit = if app.scheduled.editing.is_some() {
-        LocalEdit::Update {
-            id: id.clone(),
-            definition,
-        }
+    app.scheduled_source.saving = Some((ticket, RowRef(id.to_string())));
+    let edit = if editing.is_some() {
+        LocalEdit::Update { id, definition }
     } else {
-        LocalEdit::Create {
-            id: id.clone(),
-            definition,
-        }
+        LocalEdit::Create { id, definition }
     };
-    let ticket = send_edit(app, edit, None);
-    app.scheduled.saving = Some((ticket, id));
-}
-
-// Why: the store's answer to the form's save: kept, the routine's page;
-// refused, the form stays with the failure named.
-pub(super) fn saved(app: &mut LiveApp, result: Result<(), ScheduledProblem>) {
-    let locale = app.locale;
-    let Some((_, id)) = app.scheduled.saving.take() else {
-        return;
-    };
-    match result {
-        Ok(()) => {
-            app.scheduled.form = None;
-            app.scheduled.editing = None;
-            app.scheduled.page = ScheduledPage::Detail(RowRef(id.to_string()));
-        },
-        Err(problem) => {
-            if let Some(form) = app.scheduled.form.as_mut() {
-                form.finish_save(Some(problem.words().text(locale).to_owned()));
-            }
-        },
-    }
-}
-
-fn form_request(app: &mut LiveApp, request: RoutineFormRequest) {
-    match request {
-        RoutineFormRequest::Save(draft) => save(app, &draft),
-        RoutineFormRequest::Close => back(app),
-        RoutineFormRequest::ManageCredentials => {
-            app.scheduled.page = ScheduledPage::Credentials;
-            app.scheduled.credentials.locale = app.locale;
-            app.push(Effect::Scheduled(ScheduledEffect::Credentials));
-        },
-        RoutineFormRequest::Retry => app.push(Effect::Scheduled(ScheduledEffect::Credentials)),
-    }
-}
-
-pub(super) fn refresh_choices(app: &mut LiveApp) {
-    let Some(attached) = app.scheduled.form.as_ref().map(|f| f.draft().credentials) else {
-        return;
-    };
-    let fresh = choices(app, &attached);
-    if let Some(form) = app.scheduled.form.as_mut() {
-        form.choices.credentials = fresh.credentials;
-        form.choices.cloud = fresh.cloud;
-    }
-}
-
-impl RoutineFormHost for LiveApp {
-    fn routine_form(&mut self) -> &mut RoutineForm {
-        self.scheduled
-            .form
-            .get_or_insert_with(|| RoutineForm::create(FormChoices::default(), ZONE, Utc::now(), 0))
-    }
-
-    fn routine_form_request(&mut self, request: RoutineFormRequest) {
-        form_request(self, request);
-    }
+    send(app, ticket, edit);
 }

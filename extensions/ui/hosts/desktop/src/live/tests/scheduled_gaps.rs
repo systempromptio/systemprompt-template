@@ -25,7 +25,7 @@ use systemprompt_ui_views::transcript::RowRef;
 use super::super::Effect;
 use super::super::scheduled::plans::{PlansDesk, PlansEffect, carry};
 use super::super::scheduled::runs::{RunsDesk, RunsEffect, RunsEvent, RunsRoutine, RunsService};
-use super::super::scheduled::{ScheduledEffect, ScheduledHostWords, intent};
+use super::super::scheduled::{ScheduledEffect, ScheduledEvent, ScheduledHostWords, intent};
 use super::signed_in;
 
 fn clock() -> DateTime<Utc> {
@@ -135,9 +135,9 @@ fn move_to_this_computer_goes_to_the_store() {
         device: DeviceId::try_new("a".repeat(32)).unwrap_or_else(|e| panic!("{e}")),
         name: "Desk".to_owned(),
     };
-    app.scheduled.store = Some(store);
-    app.scheduled.here = Some(here.clone());
-    assert!(app.scheduled.rows()[0].elsewhere);
+    app.scheduled_source.here = Some(here.clone());
+    super::super::scheduled::on_event(&mut app, ScheduledEvent::Read(Box::new(store)));
+    assert!(app.scheduled.shown()[0].elsewhere);
     intent(
         &mut app,
         ScheduledIntent::MoveHere(RowRef("rtn_morning".to_owned())),

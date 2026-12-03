@@ -185,6 +185,7 @@ pub struct LiveApp {
     // Why: the Messages destination.
     pub members: members::MembersState,
     pub scheduled: scheduled::ScheduledState,
+    pub scheduled_source: scheduled::ScheduledSource,
     pub desks: scheduled::desks::ScheduledDesks,
     // Why: Brain as DynWork names it, the knowledge base's page.
     pub knowledge: knowledge::KnowledgeState,

@@ -17,7 +17,7 @@ use systemprompt_routines::store::{LocalEdit, StoredRoutines, SyncDevice};
 
 use super::super::Event;
 use super::super::services::Services;
-use super::words::ScheduledHostWords as W;
+use systemprompt_ui_sections::scheduled::{ScheduledProblem, Ticket};
 
 // Why: the next-run times are drawn to the minute, so the page is read
 // again at least once a minute even when nothing in the store changed.
@@ -30,7 +30,7 @@ pub enum ScheduledEffect {
     // Why: wakes the page on a store change or the next minute.
     Watch,
     Edit {
-        ticket: u64,
+        ticket: Ticket,
         edit: Box<LocalEdit>,
     },
     Sync,
@@ -47,88 +47,34 @@ pub enum ScheduledEffect {
     Revoke(String),
 }
 
-/// Why a Scheduled request did not go through, as the page names it.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
-pub enum ScheduledProblem {
-    #[error("no applied instance reaches routines")]
-    Withheld,
-    #[error("the routines store is not attached")]
-    Detached,
-    #[error("the routines store could not be written")]
-    Store,
-    #[error("the routine is not in the store")]
-    Gone,
-    #[error("the farm did not answer")]
-    Cloud,
-    #[error("a local routine cannot be run on demand yet")]
-    LocalRun,
-    #[error("this kind of credential is granted from the form")]
-    GrantKind,
-    #[error("the credential name is reserved")]
-    Reserved,
-    #[error("a credential of this name is of another kind")]
-    OtherKind,
-    #[error("a credential of this name exists")]
-    Taken,
-    #[error("the farm rejected the credential")]
-    Rejected,
-    #[error("the credential is not valid")]
-    Invalid,
-}
-
-impl ScheduledProblem {
-    #[must_use]
-    pub const fn words(self) -> W {
-        match self {
-            Self::Withheld => W::Withheld,
-            Self::Detached => W::Detached,
-            Self::Store => W::Store,
-            Self::Gone => W::Gone,
-            Self::Cloud => W::Cloud,
-            Self::LocalRun => W::LocalRun,
-            Self::GrantKind => W::GrantKind,
-            Self::Reserved => W::Reserved,
-            Self::OtherKind => W::OtherKind,
-            Self::Taken => W::Taken,
-            Self::Rejected => W::Rejected,
-            Self::Invalid => W::Invalid,
-        }
+// Why: the store's and the farm's failures as the section names them.
+pub(super) const fn handle_problem(error: &RoutinesHandleError) -> ScheduledProblem {
+    match error {
+        RoutinesHandleError::Withheld => ScheduledProblem::Unreachable,
+        RoutinesHandleError::Detached | RoutinesHandleError::NoEngine => ScheduledProblem::Detached,
+        RoutinesHandleError::NoQuestion
+        | RoutinesHandleError::Store(RoutinesError::UnknownRoutine(_)) => ScheduledProblem::Gone,
+        RoutinesHandleError::Store(_)
+        | RoutinesHandleError::Settings(_)
+        | RoutinesHandleError::Encode(_) => ScheduledProblem::Store,
     }
 }
 
-impl From<&RoutinesHandleError> for ScheduledProblem {
-    fn from(error: &RoutinesHandleError) -> Self {
-        match error {
-            RoutinesHandleError::Withheld => Self::Withheld,
-            RoutinesHandleError::Detached | RoutinesHandleError::NoEngine => Self::Detached,
-            RoutinesHandleError::NoQuestion
-            | RoutinesHandleError::Store(RoutinesError::UnknownRoutine(_)) => Self::Gone,
-            RoutinesHandleError::Store(_)
-            | RoutinesHandleError::Settings(_)
-            | RoutinesHandleError::Encode(_) => Self::Store,
-        }
-    }
+const fn farm_problem(_: &FarmError) -> ScheduledProblem {
+    ScheduledProblem::Cloud
 }
 
-impl From<&FarmError> for ScheduledProblem {
-    fn from(_: &FarmError) -> Self {
-        Self::Cloud
-    }
-}
-
-impl From<&CredentialSaveError> for ScheduledProblem {
-    fn from(error: &CredentialSaveError) -> Self {
-        match error {
-            CredentialSaveError::Reserved => Self::Reserved,
-            CredentialSaveError::Invalid(_) => Self::Invalid,
-            CredentialSaveError::OtherKind => Self::OtherKind,
-            CredentialSaveError::Taken => Self::Taken,
-            CredentialSaveError::Rejected => Self::Rejected,
-            CredentialSaveError::Link
-            | CredentialSaveError::Unreachable(_)
-            | CredentialSaveError::Failed(_)
-            | CredentialSaveError::Farm(_) => Self::Cloud,
-        }
+const fn save_problem(error: &CredentialSaveError) -> ScheduledProblem {
+    match error {
+        CredentialSaveError::Reserved => ScheduledProblem::Reserved,
+        CredentialSaveError::Invalid(_) => ScheduledProblem::Invalid,
+        CredentialSaveError::OtherKind => ScheduledProblem::OtherKind,
+        CredentialSaveError::Taken => ScheduledProblem::Taken,
+        CredentialSaveError::Rejected => ScheduledProblem::Rejected,
+        CredentialSaveError::Link
+        | CredentialSaveError::Unreachable(_)
+        | CredentialSaveError::Failed(_)
+        | CredentialSaveError::Farm(_) => ScheduledProblem::Cloud,
     }
 }
 
@@ -138,7 +84,7 @@ pub enum ScheduledEvent {
     Read(Box<StoredRoutines>),
     Ticked,
     Edited {
-        ticket: u64,
+        ticket: Ticket,
         result: Result<(), ScheduledProblem>,
     },
     // Why: `Ok(true)` when the pass ran but the instance did not answer.
@@ -180,7 +126,7 @@ async fn sync(handle: &RoutinesHandle, accounts: &Accounts) -> ScheduledEvent {
     let result = match handle.sync(device, now_ms()).await {
         Ok(report) => Ok(report.offline),
         Err(RoutinesHandleError::Withheld) => Ok(true),
-        Err(error) => Err(ScheduledProblem::from(&error)),
+        Err(error) => Err(handle_problem(&error)),
     };
     ScheduledEvent::Synced(result)
 }
@@ -188,7 +134,7 @@ async fn sync(handle: &RoutinesHandle, accounts: &Accounts) -> ScheduledEvent {
 async fn save_credential(handle: &RoutinesHandle, save: &CredentialSave) -> ScheduledEvent {
     let farm = match handle.farm() {
         Ok(farm) => farm,
-        Err(error) => return ScheduledEvent::CredentialSaved(Err((&error).into())),
+        Err(error) => return ScheduledEvent::CredentialSaved(Err(handle_problem(&error))),
     };
     // Why: the upload link is the farm's own; DynWork never follows a redirect.
     let http = reqwest::Client::builder()
@@ -198,7 +144,7 @@ async fn save_credential(handle: &RoutinesHandle, save: &CredentialSave) -> Sche
         return ScheduledEvent::CredentialSaved(Err(ScheduledProblem::Cloud));
     };
     let result = farm.save_credential(&http, save).await;
-    ScheduledEvent::CredentialSaved(result.map_err(|e| (&e).into()))
+    ScheduledEvent::CredentialSaved(result.map_err(|e| save_problem(&e)))
 }
 
 async fn launch(handle: &RoutinesHandle, id: RoutineId, request: &FarmLaunch) -> ScheduledEvent {
@@ -207,24 +153,27 @@ async fn launch(handle: &RoutinesHandle, id: RoutineId, request: &FarmLaunch) ->
             .launch(request)
             .await
             .map(|_| ())
-            .map_err(|e| (&e).into()),
-        Err(error) => Err((&error).into()),
+            .map_err(|e| farm_problem(&e)),
+        Err(error) => Err(handle_problem(&error)),
     };
     ScheduledEvent::Launched { id, result }
 }
 
 async fn credentials(handle: &RoutinesHandle) -> ScheduledEvent {
     let result = match handle.farm() {
-        Ok(farm) => farm.list_credentials().await.map_err(|e| (&e).into()),
-        Err(error) => Err((&error).into()),
+        Ok(farm) => farm.list_credentials().await.map_err(|e| farm_problem(&e)),
+        Err(error) => Err(handle_problem(&error)),
     };
     ScheduledEvent::Credentials(result)
 }
 
 async fn revoke(handle: &RoutinesHandle, name: &str) -> ScheduledEvent {
     let result = match handle.farm() {
-        Ok(farm) => farm.delete_credential(name).await.map_err(|e| (&e).into()),
-        Err(error) => Err((&error).into()),
+        Ok(farm) => farm
+            .delete_credential(name)
+            .await
+            .map_err(|e| save_problem(&e)),
+        Err(error) => Err(handle_problem(&error)),
     };
     ScheduledEvent::Revoked(result)
 }
@@ -245,7 +194,7 @@ pub async fn run(handle: RoutinesHandle, accounts: Accounts, effect: ScheduledEf
             let result = handle.edit(*edit, now_ms()).await;
             ScheduledEvent::Edited {
                 ticket,
-                result: result.map_err(|e| (&e).into()),
+                result: result.map_err(|e| handle_problem(&e)),
             }
         },
         ScheduledEffect::Sync => sync(&handle, &accounts).await,
@@ -257,7 +206,7 @@ pub async fn run(handle: RoutinesHandle, accounts: Accounts, effect: ScheduledEf
             let result = handle.run_now(&id, now_ms()).await;
             ScheduledEvent::Launched {
                 id,
-                result: result.map(|_| ()).map_err(|e| (&e).into()),
+                result: result.map(|_| ()).map_err(|e| handle_problem(&e)),
             }
         },
         ScheduledEffect::Credentials => credentials(&handle).await,

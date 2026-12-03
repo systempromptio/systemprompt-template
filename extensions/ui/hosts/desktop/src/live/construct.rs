@@ -98,6 +98,7 @@ impl LiveApp {
             drive: destinations::drive::DriveState::default(),
             members: members::MembersState::default(),
             scheduled: scheduled::ScheduledState::default(),
+            scheduled_source: scheduled::ScheduledSource::default(),
             desks: scheduled::desks::ScheduledDesks::default(),
             knowledge: knowledge::KnowledgeState::default(),
             palette: PaletteState::default(),

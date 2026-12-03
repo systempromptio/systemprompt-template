@@ -5,16 +5,17 @@ use systemprompt_routines::clock::{finished, next_run};
 use systemprompt_routines::credentials::credential_refs;
 use systemprompt_routines::model::{RoutineInstructions, RoutineRunState as CoreRun};
 use systemprompt_routines::store::{StoredRoutine, StoredRoutines, StoredRun};
+use systemprompt_ui_sections::scheduled::RoutineFacts;
 use systemprompt_ui_views::components::locale::{Catalogue, Elapsed, Locale};
 use systemprompt_ui_views::scheduled::model::{
     CronSchedule, LastRun, RoutinePlace, RoutineRow, RoutineRunState, RoutineState, RunSummary,
-    ScheduledDetail, ScheduledLoad, Until,
+    Until,
 };
 use systemprompt_ui_views::transcript::RowRef;
 
+use super::ScheduledSource;
 use super::convert::{CLOUD, LOCATION};
 use super::words::ScheduledHostWords as W;
-use super::{ScheduledPending, ScheduledState};
 
 const RECENT: usize = 5;
 
@@ -62,11 +63,8 @@ pub(super) fn instructions_text(instructions: &RoutineInstructions) -> String {
     }
 }
 
-fn state_of(stored: &StoredRoutine, pending: Option<&ScheduledPending>) -> RoutineState {
-    let enabled = match pending {
-        Some(ScheduledPending::Enabled(on)) => *on,
-        _ => stored.definition.enabled,
-    };
+fn state_of(stored: &StoredRoutine) -> RoutineState {
+    let enabled = stored.definition.enabled;
     if stored.conflict.is_some() || stored.reason.is_some() {
         RoutineState::Error
     } else if finished(stored) {
@@ -96,36 +94,40 @@ pub(super) fn place(stored: &StoredRoutine) -> RoutinePlace {
 
 // Why: DynWork offers Move to this computer on a local task another device
 // runs, or none does.
-fn elsewhere(state: &ScheduledState, stored: &StoredRoutine) -> bool {
+fn elsewhere(source: &ScheduledSource, stored: &StoredRoutine) -> bool {
     if place(stored) != RoutinePlace::Local {
         return false;
     }
     match &stored.owner {
         None => false,
         Some(None) => true,
-        Some(Some(owner)) => state
+        Some(Some(owner)) => source
             .here
             .as_ref()
             .is_none_or(|here| here.device != owner.device),
     }
 }
 
-fn row(state: &ScheduledState, store: &StoredRoutines, stored: &StoredRoutine) -> RoutineRow {
-    let now = state.now;
-    let pending = state.pending_of(&stored.id);
+fn row(
+    source: &ScheduledSource,
+    store: &StoredRoutines,
+    stored: &StoredRoutine,
+    locale: Locale,
+) -> RoutineRow {
+    let now = source.now;
     let runs = runs_of(store, stored);
     let latest = runs.first();
-    let enabled = matches!(state_of(stored, pending), RoutineState::Active);
+    let state = state_of(stored);
     let mut definition = stored.definition.clone();
-    definition.enabled = enabled;
+    definition.enabled = matches!(state, RoutineState::Active);
     RoutineRow {
         id: RowRef(stored.id.to_string()),
         name: stored.definition.name.clone(),
-        owner: owner(stored, state.locale),
+        owner: owner(stored, locale),
         mine: stored.owner.as_ref().is_none_or(Option::is_some),
         shared: stored.account.is_some(),
         place: place(stored),
-        state: state_of(stored, pending),
+        state,
         schedule: stored.definition.schedule.as_ref().map(|s| CronSchedule {
             cron: s.cron.clone(),
             zone: s.timezone.clone(),
@@ -136,62 +138,54 @@ fn row(state: &ScheduledState, store: &StoredRoutines, stored: &StoredRoutine) -
         }),
         next: next_run(&definition, now).map(|at| Until::from_seconds(seconds(now, at))),
         unread: latest.is_some_and(|run| run.state.finished() && !run.viewed),
-        elsewhere: elsewhere(state, stored),
+        elsewhere: elsewhere(source, stored),
     }
 }
 
-impl ScheduledState {
-    // Why: the routines the store holds, less those a delete has taken off
-    // the page while it goes out.
-    #[must_use]
-    pub fn rows(&self) -> Vec<RoutineRow> {
-        let Some(store) = &self.store else {
-            return Vec::new();
-        };
-        store
-            .routines
-            .iter()
-            .filter(|stored| {
-                !matches!(self.pending_of(&stored.id), Some(ScheduledPending::Removed))
-            })
-            .map(|stored| row(self, store, stored))
-            .collect()
-    }
+// Why: every routine the store holds as the section's rows; what a change
+// in flight draws ahead is the section's to add.
+#[must_use]
+pub(super) fn rows(source: &ScheduledSource, locale: Locale) -> Vec<RoutineRow> {
+    let Some(store) = &source.store else {
+        return Vec::new();
+    };
+    store
+        .routines
+        .iter()
+        .map(|stored| row(source, store, stored, locale))
+        .collect()
+}
 
-    #[must_use]
-    pub fn detail_of(&self, id: &RowRef, load: ScheduledLoad) -> Option<ScheduledDetail> {
-        let store = self.store.as_ref()?;
-        let stored = self.stored(id)?;
-        let now = self.now;
-        let runs = runs_of(store, stored)
-            .into_iter()
-            .take(RECENT)
-            .map(|run| RunSummary {
-                id: RowRef(run.id.to_string()),
-                state: run_state(run.state),
-                ago: Elapsed::from_seconds(seconds(ran_at(run), now)),
-                minutes: run
-                    .started
-                    .zip(run.finished)
-                    .map(|(from, to)| seconds(from, to) / 60),
-            })
-            .collect();
-        let definition = &stored.definition;
-        Some(ScheduledDetail {
-            locale: self.locale,
-            load,
-            routine: row(self, store, stored),
-            prompt: instructions_text(&definition.instructions),
-            agent: definition.agent.clone().unwrap_or_default(),
-            model: definition.model.clone().unwrap_or_default(),
-            credentials: credential_refs(definition)
-                .into_iter()
-                .map(|r| r.name.as_str().to_owned())
-                .collect(),
-            runs,
-            history: Vec::new(),
-            confirm: self.confirm.is_some(),
-            busy: self.launching.as_ref() == Some(&stored.id),
+// Why: what the detail of one routine reads beyond its row.
+#[must_use]
+pub(super) fn facts(source: &ScheduledSource, id: &RowRef) -> Option<RoutineFacts> {
+    let store = source.store.as_ref()?;
+    let stored = source.stored(id)?;
+    let now = source.now;
+    let runs = runs_of(store, stored)
+        .into_iter()
+        .take(RECENT)
+        .map(|run| RunSummary {
+            id: RowRef(run.id.to_string()),
+            state: run_state(run.state),
+            ago: Elapsed::from_seconds(seconds(ran_at(run), now)),
+            minutes: run
+                .started
+                .zip(run.finished)
+                .map(|(from, to)| seconds(from, to) / 60),
         })
-    }
+        .collect();
+    let definition = &stored.definition;
+    Some(RoutineFacts {
+        id: id.clone(),
+        prompt: instructions_text(&definition.instructions),
+        agent: definition.agent.clone().unwrap_or_default(),
+        model: definition.model.clone().unwrap_or_default(),
+        credentials: credential_refs(definition)
+            .into_iter()
+            .map(|r| r.name.as_str().to_owned())
+            .collect(),
+        runs,
+        history: Vec::new(),
+    })
 }

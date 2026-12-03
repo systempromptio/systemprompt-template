@@ -13,11 +13,10 @@ use systemprompt_routines::model::{
     OpenFields, RoutineCredentialKind, RoutineDefinition, RoutineInstructions, RoutineOnce,
     RoutineSchedule,
 };
+use systemprompt_ui_sections::scheduled::{ScheduleFault, ScheduledProblem};
 use systemprompt_ui_views::scheduled::form::{FormLocation, RoutineDraft, RoutineWhen};
 
-use super::effect::ScheduledProblem;
 use super::rows::instructions_text;
-use super::words::ScheduledHostWords as W;
 
 pub(super) const LOCATION: &str = "location";
 pub(super) const CLOUD: &str = "cloud";
@@ -239,27 +238,29 @@ pub(super) fn definition_of(
     definition
 }
 
-const fn cron_words(problem: CronProblem) -> W {
+const fn cron_fault(problem: CronProblem) -> ScheduleFault {
     match problem {
-        CronProblem::Count => W::CronCount,
-        CronProblem::Minute => W::CronMinute,
-        CronProblem::Hour => W::CronHour,
-        CronProblem::Day => W::CronDay,
-        CronProblem::Month => W::CronMonth,
-        CronProblem::Weekday => W::CronWeekday,
-        CronProblem::Never => W::CronNever,
+        CronProblem::Count => ScheduleFault::Count,
+        CronProblem::Minute => ScheduleFault::Minute,
+        CronProblem::Hour => ScheduleFault::Hour,
+        CronProblem::Day => ScheduleFault::Day,
+        CronProblem::Month => ScheduleFault::Month,
+        CronProblem::Weekday => ScheduleFault::Weekday,
+        CronProblem::Never => ScheduleFault::Never,
     }
 }
 
 // Why: core's reading of the schedule is the one the clock runs by, so a
 // save the form let through is checked by it once more before it is kept.
 #[must_use]
-pub(super) fn schedule_words(definition: &RoutineDefinition) -> Option<W> {
+pub(super) fn schedule_fault(definition: &RoutineDefinition) -> Option<ScheduleFault> {
     let schedule = definition.schedule.as_ref()?;
     if let Some(problem) = cron_problem(&schedule.cron) {
-        return Some(cron_words(problem));
+        return Some(cron_fault(problem));
     }
-    ZonedCron::from_schedule(schedule).err().map(|_| W::Zone)
+    ZonedCron::from_schedule(schedule)
+        .err()
+        .map(|_| ScheduleFault::Zone)
 }
 
 // Why: a credential granted to a routine is named in its definition: a git
