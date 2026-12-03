@@ -1,33 +1,33 @@
 //! Posting, editing, deleting, paging and read state of messages.
 //!
-//! A post allocates the conversation's next `seq`, writes the message (with
-//! how it was posted, decided by the caller from the request's actor) and its
+//! A post allocates the conversation's next `seq`, writes the message and its
 //! attachments, appends one `message.posted` event for its recipients to the
 //! notifications outbox and sends the realtime `NOTIFY`, all in one
 //! transaction. Attached documents are shared with the other members first,
 //! so a message never names a document its readers cannot open.
 
 use systemprompt::identifiers::{DocumentId, JwtToken, UserId};
+#[cfg(not(feature = "agent-replies"))]
+use systemprompt_messaging_wire::system::AGENT_UNAVAILABLE;
+use systemprompt_messaging_wire::{AuthorKind, CardKind, MemberKind};
 
 use super::MessagingService;
 use crate::MessagingError;
-use crate::authorship::PostedBy;
 use crate::ids::{ChatMessageId, ConversationId};
 use crate::models::{
     DEFAULT_PAGE, DM, HistoryQuery, MAX_PAGE, MessagePage, MessageView, PostMessage, ReadState, checked_body,
     mentioned_names,
 };
 use crate::notify::posted_event;
-use crate::repository::{ConversationRepository, MessageRepository, NewMessage};
+use crate::repository::{ConversationRepository, MemberRow, MessageRepository, NewMessage};
+use crate::rules::{SYSTEM_AUTHOR, checked_card, post_body};
+
+struct Mentions {
+    people: Vec<UserId>,
+    agents: Vec<String>,
+}
 
 const MAX_ATTACHMENTS: usize = 10;
-
-#[derive(Debug, Clone)]
-pub(crate) struct Author<'a> {
-    pub user: &'a UserId,
-    pub posted_by: PostedBy,
-    pub bearer: Option<&'a JwtToken>,
-}
 
 impl MessagingService {
     pub(crate) async fn history(
@@ -36,7 +36,7 @@ impl MessagingService {
         conversation: &ConversationId,
         query: HistoryQuery,
     ) -> Result<MessagePage, MessagingError> {
-        self.member_kind(conversation, user).await?;
+        self.require_access(conversation, user).await?;
         let limit = query.limit.unwrap_or(DEFAULT_PAGE).clamp(1, MAX_PAGE);
         let rows = self
             .messages
@@ -49,24 +49,26 @@ impl MessagingService {
 
     pub(crate) async fn post(
         &self,
-        author: Author<'_>,
+        user: &UserId,
+        bearer: Option<&JwtToken>,
         conversation: &ConversationId,
         message: &PostMessage,
     ) -> Result<MessageView, MessagingError> {
-        let Author {
-            user,
-            posted_by,
-            bearer,
-        } = author;
         let kind = self.member_kind(conversation, user).await?;
-        let body = checked_body(&message.body)?;
-        let documents = parse_documents(&message.attachments)?;
-        let others: Vec<UserId> = self
-            .conversations
-            .list_member_ids(conversation)
-            .await?
-            .into_iter()
-            .filter(|member| member != user)
+        let card = checked_card(message.card.as_ref())?;
+        let body = post_body(&message.body, card.as_ref())?;
+        let attachments = parse_documents(&message.attachments)?;
+        let mut documents = attachments.clone();
+        if let Some(card) = card.as_ref().filter(|card| card.kind == CardKind::Document) {
+            documents.push(DocumentId::try_new(card.id.as_str())?);
+            documents.sort();
+            documents.dedup();
+        }
+        let members = self.conversations.list_members(conversation).await?;
+        let others: Vec<UserId> = members
+            .iter()
+            .filter(|member| member.kind() == MemberKind::User && member.id != user.as_str())
+            .map(|member| UserId::new(member.id.as_str()))
             .collect();
         if !documents.is_empty() && !others.is_empty() {
             let bearer = bearer.ok_or(MessagingError::NoBearer)?;
@@ -74,25 +76,32 @@ impl MessagingService {
                 self.grants.share_view(bearer, document, &others).await?;
             }
         }
-        let recipients = if kind == DM {
-            others
+        let (recipients, addressed_agents) = if kind == DM {
+            let agents = members
+                .iter()
+                .filter(|member| member.kind() == MemberKind::Agent)
+                .map(|member| member.id.clone())
+                .collect::<Vec<_>>();
+            (others, agents)
         } else {
-            self.mentioned(conversation, user, &body).await?
+            let mentions = self.mentioned(&members, user, &body).await?;
+            (mentions.people, mentions.agents)
         };
         let id = ChatMessageId::generate();
         let mut tx = self.conversations.begin().await?;
-        let seq = MessageRepository::insert_message(
+        let seq = MessageRepository::insert_authored_message(
             &mut tx,
             NewMessage {
                 id: &id,
                 conversation,
-                author: user,
-                posted_by: &posted_by,
+                author: user.as_str(),
+                author_kind: AuthorKind::User,
                 body: &body,
+                card: card.as_ref(),
             },
         )
         .await?;
-        for document in &documents {
+        for document in &attachments {
             MessageRepository::insert_attachment(&mut tx, &id, document).await?;
         }
         if let Some(sink) = self.sink.as_ref().filter(|_| !recipients.is_empty()) {
@@ -101,6 +110,38 @@ impl MessagingService {
             sink.emit(&mut tx, &event).await?;
         }
         ConversationRepository::update_last_read(&mut tx, conversation, user, seq).await?;
+        ConversationRepository::notify(&mut tx, conversation).await?;
+        tx.commit().await?;
+        #[cfg(not(feature = "agent-replies"))]
+        if !addressed_agents.is_empty() {
+            self.post_system(conversation, AGENT_UNAVAILABLE).await?;
+        }
+        #[cfg(feature = "agent-replies")]
+        if !addressed_agents.is_empty() {
+            self.respond_after(conversation, Some(id.clone()));
+        }
+        self.message(conversation, &id).await
+    }
+
+    pub(crate) async fn post_system(
+        &self,
+        conversation: &ConversationId,
+        body: &str,
+    ) -> Result<MessageView, MessagingError> {
+        let id = ChatMessageId::generate();
+        let mut tx = self.conversations.begin().await?;
+        MessageRepository::insert_authored_message(
+            &mut tx,
+            NewMessage {
+                id: &id,
+                conversation,
+                author: SYSTEM_AUTHOR,
+                author_kind: AuthorKind::System,
+                body,
+                card: None,
+            },
+        )
+        .await?;
         ConversationRepository::notify(&mut tx, conversation).await?;
         tx.commit().await?;
         self.message(conversation, &id).await
@@ -187,27 +228,39 @@ impl MessagingService {
 
     async fn mentioned(
         &self,
-        conversation: &ConversationId,
+        members: &[MemberRow],
         author: &UserId,
         body: &str,
-    ) -> Result<Vec<UserId>, MessagingError> {
+    ) -> Result<Mentions, MessagingError> {
         let names = mentioned_names(body);
         if names.is_empty() {
-            return Ok(Vec::new());
+            return Ok(Mentions {
+                people: Vec::new(),
+                agents: Vec::new(),
+            });
         }
-        let members = self.conversations.list_member_ids(conversation).await?;
-        let mut users: Vec<UserId> = self
+        let member_people: Vec<UserId> = members
+            .iter()
+            .filter(|member| member.kind() == MemberKind::User)
+            .map(|member| UserId::new(member.id.as_str()))
+            .collect();
+        let mut people: Vec<UserId> = self
             .users
-            .find_by_ids(&members)
+            .find_by_ids(&member_people)
             .await?
             .into_iter()
             .filter(|user| names.contains(&user.name.to_lowercase()))
             .map(|user| user.id)
             .collect();
-        users.retain(|candidate| candidate != author);
-        users.sort();
-        users.dedup();
-        Ok(users)
+        people.retain(|candidate| candidate != author);
+        people.sort();
+        people.dedup();
+        let agents = members
+            .iter()
+            .filter(|member| member.kind() == MemberKind::Agent && names.contains(&member.id.to_lowercase()))
+            .map(|member| member.id.clone())
+            .collect();
+        Ok(Mentions { people, agents })
     }
 }
 

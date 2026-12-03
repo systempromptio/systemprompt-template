@@ -14,7 +14,6 @@ pub(super) const fn text(key: NoticeWords) -> &'static str {
         NoticeWords::Retry => "Opnieuw proberen",
         NoticeWords::Toasts => "Meldingen terwijl je werkt",
         NoticeWords::Open => "Openen",
-        NoticeWords::InMessages => "Nieuw bericht, open het in Berichten",
         NoticeWords::UnreadRow => "Ongelezen: {{title}}",
         NoticeWords::AllRead => "Alles gelezen",
         NoticeWords::UnreadOne | NoticeWords::UnreadOther => "{{count}} ongelezen",
@@ -67,5 +66,6 @@ pub(super) const fn text(key: NoticeWords) -> &'static str {
         NoticeWords::CmdRevokePush => "Pushmeldingen uitschakelen",
         NoticeWords::CmdRetryMark => "De melding opnieuw als gelezen markeren",
         NoticeWords::CmdRetryOpening => "De melding opnieuw openen",
+        NoticeWords::CmdOpenReference => "Het genoemde gesprek openen",
     }
 }

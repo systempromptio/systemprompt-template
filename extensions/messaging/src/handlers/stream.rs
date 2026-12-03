@@ -4,9 +4,10 @@
 //! `event: conversation` with the conversation id as data, from which the
 //! client re-reads that conversation and its newest messages. `event: resync`
 //! asks the client to re-read everything, sent when the replica's `LISTEN`
-//! link comes back or the stream fell behind the fan-out. Membership is checked
-//! when each frame is sent, so a member removed from a channel stops hearing
-//! about it at once.
+//! link comes back or the stream fell behind the fan-out. Read access is
+//! checked when each frame is sent (a member, or a reader of a public channel
+//! or agent-only conversation), so a member removed from a private channel
+//! stops hearing about it at once.
 
 use std::convert::Infallible;
 
@@ -60,7 +61,7 @@ async fn next_frame(cursor: &mut Cursor) -> Option<Event> {
     loop {
         match cursor.wakes.recv().await {
             Ok(Wake::Conversation(conversation)) => {
-                match cursor.state.service().is_member(&conversation, &cursor.user).await {
+                match cursor.state.service().can_read(&conversation, &cursor.user).await {
                     Ok(true) => {
                         return Some(
                             Event::default()
@@ -70,7 +71,7 @@ async fn next_frame(cursor: &mut Cursor) -> Option<Event> {
                     },
                     Ok(false) => {},
                     Err(error) => {
-                        tracing::warn!(%error, "messaging stream membership check failed");
+                        tracing::warn!(%error, "messaging stream access check failed");
                         return Some(Event::default().event("resync").data("{}"));
                     },
                 }

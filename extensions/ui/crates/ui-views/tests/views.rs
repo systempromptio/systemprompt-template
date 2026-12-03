@@ -11,7 +11,6 @@ mod brain_keys;
 mod brain_rows;
 mod brain_states;
 mod business_members;
-mod business_messages;
 mod common;
 mod composer_keys;
 mod composer_offers;

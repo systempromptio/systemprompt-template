@@ -14,7 +14,7 @@ use systemprompt_ui_views::frame::work::{WorkIntent, WorkSubject};
 use systemprompt_ui_views::transcript::RowRef;
 
 use super::super::work::review::Verdict;
-use super::super::{Effect, LiveApp, work};
+use super::super::{Effect, LiveApp, members, work};
 use super::drive::{DriveEffect, admission, admitted, is_open, key_of, sort_of};
 use super::drive_folder::{choose_folder, stop_sync};
 use super::drive_levels::{read_level, read_open_levels};
@@ -225,6 +225,9 @@ pub fn intent(app: &mut LiveApp, intent: DriveIntent) {
         DriveIntent::CancelReply => cancel_reply(app),
         DriveIntent::SendReply => send_reply(app),
         DriveIntent::ResolveThread(row) => resolve_thread(app, &row),
+        DriveIntent::OpenReference(reference) => {
+            members::messages::open_reference(app, reference);
+        },
     }
     app.rebuild_drive();
 }

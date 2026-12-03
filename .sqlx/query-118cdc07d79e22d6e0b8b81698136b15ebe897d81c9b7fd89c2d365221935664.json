@@ -1,0 +1,135 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT c.id AS \"id!: ConversationId\",\n                      c.kind AS \"kind!\",\n                      c.name,\n                      c.visibility AS \"visibility!\",\n                      c.turn_budget AS \"turn_budget!\",\n                      ARRAY(SELECT o.user_id FROM msg_members o WHERE o.conversation_id = c.id\n                            ORDER BY o.member_kind DESC, o.user_id) AS \"members!\",\n                      ARRAY(SELECT o.member_kind FROM msg_members o WHERE o.conversation_id = c.id\n                            ORDER BY o.member_kind DESC, o.user_id) AS \"member_kinds!\",\n                      c.last_seq AS \"last_seq!\",\n                      COALESCE(m.last_read_seq, 0) AS \"last_read_seq!\",\n                      CASE WHEN m.user_id IS NULL THEN 0::BIGINT ELSE\n                          (SELECT count(*) FROM msg_messages x\n                           WHERE x.conversation_id = c.id AND x.seq > m.last_read_seq\n                             AND NOT (x.author_kind = 'user' AND x.author_id = m.user_id)\n                             AND x.deleted_at IS NULL) END AS \"unread!\",\n                      (m.user_id IS NOT NULL) AS \"is_member!\",\n                      c.created_at AS \"created_at!\"\n               FROM msg_conversations c\n               LEFT JOIN msg_members m\n                      ON m.conversation_id = c.id AND m.user_id = $1 AND m.member_kind = 'user'\n               WHERE m.user_id IS NOT NULL\n                  OR (c.kind = 'channel'\n                      AND EXISTS (SELECT 1 FROM msg_members a\n                                  WHERE a.conversation_id = c.id AND a.member_kind = 'agent')\n                      AND NOT EXISTS (SELECT 1 FROM msg_members p\n                                      WHERE p.conversation_id = c.id AND p.member_kind = 'user'))\n               ORDER BY c.kind DESC, c.last_seq DESC, c.created_at",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id!: ConversationId",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "msg_conversations",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "kind!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "msg_conversations",
+            "name": "kind"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "msg_conversations",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "visibility!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "msg_conversations",
+            "name": "visibility"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "turn_budget!",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "msg_conversations",
+            "name": "turn_budget"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "members!",
+        "type_info": "TextArray",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 6,
+        "name": "member_kinds!",
+        "type_info": "TextArray",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 7,
+        "name": "last_seq!",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "msg_conversations",
+            "name": "last_seq"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "last_read_seq!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 9,
+        "name": "unread!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 10,
+        "name": "is_member!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 11,
+        "name": "created_at!",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "msg_conversations",
+            "name": "created_at"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      true,
+      false,
+      false,
+      null,
+      null,
+      false,
+      null,
+      null,
+      null,
+      false
+    ]
+  },
+  "hash": "118cdc07d79e22d6e0b8b81698136b15ebe897d81c9b7fd89c2d365221935664"
+}

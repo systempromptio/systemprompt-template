@@ -10,5 +10,7 @@
 //! adapt its port to what they run on, and answer what they cannot serve
 //! with a stated refusal.
 
+pub mod approvals;
+pub mod notifications;
 pub mod row;
 pub mod scheduled;

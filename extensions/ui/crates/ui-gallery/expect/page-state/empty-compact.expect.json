@@ -1,0 +1,38 @@
+{
+  "story": "page-state/empty-compact",
+  "purpose": "The same on a phone.",
+  "nodes": [
+    {
+      "key": "runs-empty",
+      "role": "status",
+      "label": "No runs yet",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    },
+    {
+      "key": "runs",
+      "role": "main",
+      "label": "Runs"
+    },
+    {
+      "key": "runs-title",
+      "role": "heading",
+      "label": "Runs"
+    },
+    {
+      "key": "schedule",
+      "role": "button",
+      "label": "Schedule a run"
+    }
+  ],
+  "focus": [
+    "schedule"
+  ]
+}

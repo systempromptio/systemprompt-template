@@ -5,10 +5,10 @@
 use futures_util::future::try_join_all;
 use systemprompt::identifiers::UserId;
 use systemprompt::users::UserStatus;
+use systemprompt_messaging_wire::MemberKind;
 
 use super::MessagingService;
 use crate::MessagingError;
-use crate::directory::messageable;
 use crate::ids::ConversationId;
 use crate::models::{
     ConversationSummary, ConversationView, HistoryQuery, LastMessage, MessageView, Person, ReadState,
@@ -17,10 +17,7 @@ use crate::notify::excerpt_of;
 
 impl MessagingService {
     pub(crate) async fn require_caller(&self, user: &UserId) -> Result<(), MessagingError> {
-        match self.users.find_by_id(user).await? {
-            Some(account) if account.status == UserStatus::Active => Ok(()),
-            _ => Err(MessagingError::Invalid("the caller must be an active user")),
-        }
+        self.require_active(std::slice::from_ref(user)).await
     }
 
     pub(crate) async fn list_people(&self, ids: &[UserId]) -> Result<Vec<Person>, MessagingError> {
@@ -53,7 +50,9 @@ impl MessagingService {
             .collect();
         let mut ids: Vec<UserId> = views
             .iter()
-            .flat_map(|view| view.members.iter().cloned())
+            .flat_map(|view| view.members.iter())
+            .filter(|member| member.kind == MemberKind::User)
+            .map(|member| UserId::new(member.id.as_str()))
             .collect();
         ids.sort();
         ids.dedup();
@@ -82,7 +81,11 @@ impl MessagingService {
         };
         let people = everyone
             .iter()
-            .filter(|person| conversation.members.contains(&person.id))
+            .filter(|person| {
+                conversation.members.iter().any(|member| {
+                    member.kind == MemberKind::User && member.id.as_str() == person.id.as_str()
+                })
+            })
             .cloned()
             .collect();
         Ok(ConversationSummary {
@@ -122,7 +125,7 @@ impl MessagingService {
             }
         };
         found
-            .filter(messageable)
+            .filter(|user| user.status == UserStatus::Active)
             .map(|user| user.id)
             .ok_or_else(|| MessagingError::UnknownMember(reference.trim().to_owned()))
     }
@@ -132,8 +135,6 @@ fn last_message_of(message: MessageView) -> LastMessage {
     LastMessage {
         seq: message.seq,
         author_id: message.author_id,
-        author_kind: message.author_kind,
-        agent_label: message.agent_label,
         excerpt: excerpt_of(&message.body),
         deleted: message.deleted_at.is_some(),
         created_at: message.created_at,

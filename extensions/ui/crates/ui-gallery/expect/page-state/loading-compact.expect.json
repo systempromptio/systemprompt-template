@@ -1,0 +1,31 @@
+{
+  "story": "page-state/loading-compact",
+  "purpose": "The same at the phone's row height.",
+  "nodes": [
+    {
+      "key": "runs-loading",
+      "role": "status",
+      "label": "Loading",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": true
+      }
+    },
+    {
+      "key": "runs",
+      "role": "main",
+      "label": "Runs"
+    },
+    {
+      "key": "runs-title",
+      "role": "heading",
+      "label": "Runs"
+    }
+  ],
+  "focus": []
+}

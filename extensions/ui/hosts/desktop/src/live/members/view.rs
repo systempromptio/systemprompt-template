@@ -2,7 +2,7 @@
 //! state with the lenses their fields edit through.
 
 use systemprompt_ui_views::business::{
-    MembersEdits, MembersHost, MessagesHost, members_page, messages_page,
+    MembersEdits, MembersHost, MessagesEdits, MessagesHost, members_page, messages_page,
 };
 use systemprompt_ui_views::components::theme::Tokens;
 use systemprompt_ui_views::components::theme::rune::{El, TextEdit};
@@ -16,45 +16,66 @@ const fn message_draft(app: &mut LiveApp) -> &mut TextEdit {
     &mut app.members.messages.draft
 }
 
-const fn member_search(app: &mut LiveApp) -> &mut TextEdit {
+const fn message_group_name(app: &mut LiveApp) -> &mut TextEdit {
+    &mut app.members.messages.group_name
+}
+
+const fn message_opening(app: &mut LiveApp) -> &mut TextEdit {
+    &mut app.members.messages.opening
+}
+
+const fn message_search(app: &mut LiveApp) -> &mut TextEdit {
+    &mut app.members.messages.search
+}
+
+const fn people_search(app: &mut LiveApp) -> &mut TextEdit {
     &mut app.members.people.search
 }
 
-const fn group_name(app: &mut LiveApp) -> &mut TextEdit {
+const fn people_group_name(app: &mut LiveApp) -> &mut TextEdit {
     &mut app.members.people.group_name
 }
+
+const MEMBERS_HOST: MembersHost<LiveApp> = MembersHost {
+    send: people::intent,
+    search: people_search,
+    group_name: people_group_name,
+};
 
 const MESSAGES_HOST: MessagesHost<LiveApp> = MessagesHost {
     send: messages::intent,
     draft: message_draft,
-};
-
-const MEMBERS_HOST: MembersHost<LiveApp> = MembersHost {
-    send: people::intent,
-    search: member_search,
-    group_name,
+    name: message_group_name,
+    opening: message_opening,
+    search: message_search,
 };
 
 #[must_use]
 pub fn messages_body(app: &LiveApp, t: &'static Tokens, size: SizeClass, place: Place) -> El {
     let held = &app.members.messages;
-    let mut model = held.model(
-        app.locale,
-        app.drive.open.is_some(),
-        &app.members.people.members,
-    );
+    let mut model = held.model(app.locale, app.drive.open.is_some());
     model.place = place;
-    messages_page(t, &model, &held.draft, MESSAGES_HOST, size)
+    let edits = MessagesEdits {
+        draft: &held.draft,
+        name: &held.group_name,
+        opening: &held.opening,
+        search: &held.search,
+    };
+    messages_page(t, &model, edits, MESSAGES_HOST, size)
 }
 
 #[must_use]
 pub fn members_body(app: &LiveApp, t: &'static Tokens, size: SizeClass, place: Place) -> El {
     let held = &app.members.people;
-    let mut model = held.model(app.locale);
-    model.place = place;
     let edits = MembersEdits {
         search: &held.search,
         group: &held.group_name,
     };
-    members_page(t, &model, edits, MEMBERS_HOST, size)
+    members_page(
+        t,
+        &people::model(app, app.locale, place),
+        edits,
+        MEMBERS_HOST,
+        size,
+    )
 }

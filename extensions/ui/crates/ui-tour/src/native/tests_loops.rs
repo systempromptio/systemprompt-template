@@ -135,18 +135,21 @@ fn header_with(keys: &[&str], effects: bool) -> Capture {
 }
 
 #[test]
-fn the_header_holds_the_shimmer_or_the_dot_and_never_both() {
+fn the_header_holds_the_quiet_run_dot_and_never_a_shimmer() {
     assert!(loops::indicator(&header_with(&["run"], false)).is_ok());
-    assert!(loops::indicator(&header_with(&["shimmer"], true)).is_ok());
-    assert!(loops::indicator(&header_with(&["run", "shimmer"], true)).is_err());
     assert!(
-        loops::indicator(&header_with(&["run"], true)).is_err(),
-        "dot with effects"
+        loops::indicator(&header_with(&["run"], true)).is_ok(),
+        "the dot with effects on"
+    );
+    assert!(
+        loops::indicator(&header_with(&["shimmer"], true)).is_err(),
+        "shimmer with effects on"
     );
     assert!(
         loops::indicator(&header_with(&["shimmer"], false)).is_err(),
-        "shimmer without"
+        "shimmer with effects off"
     );
+    assert!(loops::indicator(&header_with(&["run", "shimmer"], true)).is_err());
     let mut reduced = header_with(&["run"], true);
     reduced.witness.reduced = true;
     assert!(

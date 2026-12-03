@@ -6,7 +6,6 @@
 
 mod conversations;
 mod messages;
-mod people;
 mod stream;
 
 use std::sync::Arc;
@@ -15,10 +14,11 @@ use axum::http::Method;
 use systemprompt::extension::RouteGroup;
 use systemprompt::extension::prelude::*;
 use systemprompt::extension::router::{ApiBase, BasePath, BodyLimit, RouteLimits, RouteSet, RouteSpec};
+use systemprompt_messaging_wire::paths;
 
 use crate::service::MessagingService;
 
-pub(crate) const API_BASE: &str = "/api/messaging";
+pub(crate) const API_BASE: &str = paths::BASE;
 
 const LIMITS: RouteLimits = RouteLimits {
     rate: RateLimit::new("messaging", RateBudget::Contexts),
@@ -48,38 +48,21 @@ impl FromState for MessagingState {
 
 pub(crate) fn route_set() -> RouteSet {
     RouteSet::at::<MessagingState>(BasePath::Api(ApiBase::Extension(API_BASE)), RouteGroup::Extensions)
-        .route(Method::GET, "/conversations", conversations::list, USER)
-        .route(Method::POST, "/conversations", conversations::create, USER)
-        .route(Method::GET, "/conversations/{id}", conversations::show, USER)
-        .route(
-            Method::POST,
-            "/conversations/{id}/members",
-            conversations::add_member,
-            USER,
-        )
-        .route(
-            Method::DELETE,
-            "/conversations/{id}/members/{user_id}",
-            conversations::remove_member,
-            USER,
-        )
-        .route(Method::GET, "/conversations/{id}/messages", messages::history, USER)
-        .route(Method::POST, "/conversations/{id}/messages", messages::post, USER)
-        .route(
-            Method::PATCH,
-            "/conversations/{id}/messages/{message_id}",
-            messages::edit,
-            USER,
-        )
-        .route(
-            Method::DELETE,
-            "/conversations/{id}/messages/{message_id}",
-            messages::delete,
-            USER,
-        )
-        .route(Method::POST, "/conversations/{id}/read", messages::mark_read, USER)
-        .route(Method::GET, "/unread", conversations::unread, USER)
-        .route(Method::GET, "/people", people::list, USER)
-        .route(Method::GET, "/stream", stream::stream, STREAM)
+        .route(Method::GET, paths::CONVERSATIONS, conversations::list, USER)
+        .route(Method::POST, paths::CONVERSATIONS, conversations::create, USER)
+        .route(Method::GET, paths::CONVERSATION, conversations::show, USER)
+        .route(Method::POST, paths::MEMBERS, conversations::add_member, USER)
+        .route(Method::DELETE, paths::MEMBER, conversations::remove_member, USER)
+        .route(Method::GET, paths::MESSAGES, messages::history, USER)
+        .route(Method::POST, paths::MESSAGES, messages::post, USER)
+        .route(Method::PATCH, paths::MESSAGE, messages::edit, USER)
+        .route(Method::DELETE, paths::MESSAGE, messages::delete, USER)
+        .route(Method::POST, paths::READ, messages::mark_read, USER)
+        .route(Method::POST, paths::JOIN, conversations::join, USER)
+        .route(Method::POST, paths::TURNS, conversations::refill_turns, USER)
+        .route(Method::GET, paths::DIRECTORY, conversations::directory, USER)
+        .route(Method::GET, paths::CHANNELS, conversations::channels, USER)
+        .route(Method::GET, paths::UNREAD, conversations::unread, USER)
+        .route(Method::GET, paths::STREAM, stream::stream, STREAM)
         .build()
 }

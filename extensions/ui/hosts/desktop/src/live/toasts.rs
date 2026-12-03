@@ -202,11 +202,9 @@ impl LiveApp {
         if notifications::is_open(self) {
             return;
         }
-        let model = self.notices.model(
-            (&self.sessions, super::members::admitted(self)),
-            Utc::now(),
-            Local::now().date_naive(),
-        );
+        let model = self
+            .notices
+            .model(&self.sessions, Utc::now(), Local::now().date_naive());
         let now = now_s();
         for notice in model
             .notices

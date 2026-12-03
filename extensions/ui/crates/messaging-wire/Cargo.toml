@@ -1,0 +1,27 @@
+[package]
+name = "systemprompt-messaging-wire"
+version.workspace = true
+edition.workspace = true
+rust-version = "1.96"
+authors.workspace = true
+license.workspace = true
+publish = false
+description = "The client-side contract of the messaging extension: identifiers, route paths and the serde types its routes and stream exchange."
+
+[lints]
+workspace = true
+
+[features]
+default = []
+schema = ["dep:schemars"]
+sqlx = ["dep:sqlx"]
+generate = ["dep:uuid"]
+
+[dependencies]
+systemprompt-identifiers = { workspace = true }
+chrono = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+schemars = { version = "1", optional = true, features = ["derive", "chrono04"] }
+sqlx = { version = "0.9", default-features = false, optional = true, features = ["macros", "postgres"] }
+uuid = { workspace = true, optional = true }

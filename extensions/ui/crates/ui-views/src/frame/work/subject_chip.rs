@@ -31,7 +31,9 @@ pub fn subject_icon(subject: &WorkSubject) -> &'static Icon {
             &glyphs::SHIELD_CHECK
         },
         WorkSubject::Document { .. } | WorkSubject::DocumentSide { .. } => &kit_glyphs::FILE_TEXT,
-        WorkSubject::Destination(DestinationView::Messages) => &glyphs::CHAT,
+        WorkSubject::Destination(DestinationView::Messages) | WorkSubject::Conversation { .. } => {
+            &glyphs::AGENT
+        },
         WorkSubject::Destination(DestinationView::Members) => &glyphs::PEOPLE,
         WorkSubject::Artifact { .. } => &kit_glyphs::FILE,
         WorkSubject::Change { .. } => &kit_glyphs::FILE_CODE,

@@ -24,6 +24,8 @@ pub use opening::{OPENING_KEY, opening, opening_in};
 pub use strings::{NOT_STATED, closed, closed_in};
 pub use toasts::{notice_toast_in, toasts, toasts_in};
 
+use systemprompt_ui_components::reference::Reference;
+
 use crate::transcript::RowRef;
 
 /// What a press or a key in the inbox asks the host to do.
@@ -42,6 +44,7 @@ pub enum NotificationIntent {
     RetryMark,
     RetryOpening,
     CloseOpening,
+    OpenReference(Reference),
 }
 
 /// How the inbox hands an intent to the host's state.

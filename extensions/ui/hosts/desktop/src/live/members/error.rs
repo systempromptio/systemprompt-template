@@ -1,9 +1,9 @@
-//! Why a call to the messaging member's routes failed, cheap to clone so an
+//! Why a call to a business member's route failed, cheap to clone so an
 //! event can carry it.
 
 use systemprompt_device::client::ClientError;
 
-/// A failed call to the Messages routes.
+/// A failed call to the Pages, SEO, CRM or Messages routes.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum MembersError {
     #[error("No instance is signed in")]
@@ -12,6 +12,12 @@ pub enum MembersError {
     NotServed,
     #[error("This account may not do that here")]
     Forbidden,
+    #[error("The instance takes this step only from a browser session")]
+    HumanRequired,
+    #[error("The page changed since this draft began")]
+    StaleBase,
+    #[error("Join the conversation to do that")]
+    NotAMember,
     #[error("{0}")]
     Refused(String),
     #[error("The instance could not answer: {0}")]
@@ -29,22 +35,37 @@ impl From<ClientError> for MembersError {
     }
 }
 
-// Why: the members answer {error, code?}; a route the instance does not
-// serve answers 404 or 405 with no body of ours.
+// Why: the members answer {error, code?} and the messaging member
+// {error: <key>, message}; the code or key names the states this app draws
+// on their own (a step only a browser takes, a stale base, a conversation
+// only its members post to), and the message is the cause said otherwise.
 #[must_use]
 pub fn from_answer(status: u16, body: &[u8]) -> MembersError {
     #[derive(serde::Deserialize)]
     struct Body {
         #[serde(default)]
         error: Option<String>,
+        #[serde(default)]
+        code: Option<String>,
+        #[serde(default)]
+        message: Option<String>,
     }
     let parsed = serde_json::from_slice::<Body>(body).ok();
-    match status {
-        403 => MembersError::Forbidden,
-        404 | 405 if parsed.is_none() => MembersError::NotServed,
+    let code = parsed
+        .as_ref()
+        .and_then(|b| b.code.as_deref().or(b.error.as_deref()));
+    match (status, code) {
+        (_, Some("human_required")) => MembersError::HumanRequired,
+        (_, Some("stale_base")) => MembersError::StaleBase,
+        (403, Some("not_a_member")) => MembersError::NotAMember,
+        (403, _) => parsed
+            .and_then(|b| b.message.or(b.error))
+            .filter(|e| e.contains("person") || e.contains("human"))
+            .map_or(MembersError::Forbidden, |_| MembersError::HumanRequired),
+        (404 | 405, None) if parsed.is_none() => MembersError::NotServed,
         _ => MembersError::Refused(
             parsed
-                .and_then(|b| b.error)
+                .and_then(|b| b.message.or(b.error))
                 .unwrap_or_else(|| format!("the instance answered {status}")),
         ),
     }

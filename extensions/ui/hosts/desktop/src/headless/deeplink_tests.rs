@@ -206,3 +206,17 @@ fn screen_links_name_an_extension_and_optionally_one_of_its_screens() -> TestRes
     );
     Ok(())
 }
+
+#[test]
+fn conversation_links_carry_their_id() {
+    assert_eq!(
+        parse(SCHEME, "sp-harness://conversation?id=k1"),
+        Ok(Link::OpenConversation {
+            id: ConversationId::new("k1")
+        })
+    );
+    assert_eq!(
+        parse(SCHEME, "sp-harness://conversation?id=%20"),
+        Err(LinkError::MissingParameter { name: "id" })
+    );
+}

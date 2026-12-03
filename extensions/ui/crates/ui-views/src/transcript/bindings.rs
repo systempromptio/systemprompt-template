@@ -3,6 +3,7 @@
 //! takes the focused row when it is reached by key.
 
 use systemprompt_ui_components::locale::{Catalogue, Locale};
+use systemprompt_ui_components::reference::Reference;
 
 use super::strings::TranscriptWords as W;
 use super::{RowRef, TranscriptIntent};
@@ -36,6 +37,13 @@ impl<I, F: Fn(RowRef) -> I + 'static> IntoMake<I> for F {
 impl IntoMake<Self> for TranscriptIntent {
     fn into_make(self) -> Make<Self> {
         Make::Plain(self)
+    }
+}
+
+impl TranscriptIntent {
+    #[must_use]
+    pub fn open_reference(row: RowRef) -> Self {
+        Self::OpenReference(Reference::from_row(row.as_str()))
     }
 }
 
@@ -91,5 +99,6 @@ pub fn transcript_bindings_in(locale: Locale) -> Vec<Binding<TranscriptIntent>> 
         palette(TranscriptIntent::RetryLoad, say(W::PaletteReload)),
         palette(TranscriptIntent::CopyMessage, say(W::PaletteCopy)),
         palette(TranscriptIntent::RevertTo, say(W::PaletteRevert)),
+        palette(TranscriptIntent::open_reference, say(W::PaletteOpenReference)),
     ]
 }

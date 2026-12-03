@@ -99,6 +99,7 @@ fn body(app: &FrameApp, t: &'static Tokens, size: SizeClass, layer: &mut Vec<El>
         WorkSubject::Destination(_)
         | WorkSubject::DocumentSide { .. }
         | WorkSubject::Fact { .. }
+        | WorkSubject::Conversation { .. }
         | WorkSubject::Notice { .. }
         | WorkSubject::Decision { .. }
         | WorkSubject::Change { .. } => nothing(t),

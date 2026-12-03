@@ -48,6 +48,7 @@ pub mod offers;
 pub mod open;
 mod outbox;
 pub mod palette;
+mod palette_messages;
 pub mod paths;
 pub mod platform_requests;
 pub mod prefs;

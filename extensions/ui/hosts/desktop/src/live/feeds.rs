@@ -11,6 +11,9 @@ use tokio::sync::broadcast::{self};
 use tokio::sync::watch;
 
 use super::destinations::{brain, drive, notifications};
+use super::members::MemberEvent;
+use super::members::messages::MessagesEvent;
+use super::members::messages_feed;
 use super::runner::ServiceLink;
 use super::scheduled::desks;
 use super::{Event, LiveApp};
@@ -53,6 +56,12 @@ impl ServiceLink {
         self.batched(s.routines.desk().subscribe(), |heard| {
             Event::Desks(desks::DesksEvent::Heard(heard))
         });
+        self.runtime
+            .spawn(messages_feed::follow(s.members.clone(), move |frame| {
+                self.post(Event::Members(MemberEvent::Messages(
+                    MessagesEvent::Stream(frame),
+                )));
+            }));
         self.handle.update(move |app: &mut LiveApp, _: &mut Tx| {
             app.desks.cards.seed(self.services.routines.desk());
         });

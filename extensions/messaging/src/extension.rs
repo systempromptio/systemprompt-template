@@ -1,10 +1,10 @@
 //! [`MessagingExtension`]: the messaging member and its composition root.
 //!
-//! It contributes the four messaging tables and their migrations under
-//! `schema/migrations/`, the `#team` seed, the user purge
+//! It contributes the four messaging tables, the `#team` seed, the user purge
 //! and owner reassignment of every user-keyed column, the `message.posted`
 //! router and `msg_conversation` visibility on the notifications slot, and
-//! the route set and the `messages` MCP toolset. Its provide fn builds the repositories over the kernel's
+//! the route set, the `messages` MCP toolset and the team feed other members
+//! post through. Its provide fn builds the repositories over the kernel's
 //! pool, starts the replica's realtime fan-out on the pool's `LISTEN` hub and
 //! reads the notification sink when the notifications member is admitted.
 
@@ -16,15 +16,19 @@ use systemprompt::extension::{
     DynNotificationSink, NotificationRouter, ReassignAction, ResourceVisibility,
 };
 use systemprompt::manifest::ConfigView;
+use systemprompt::manifest::services::InstallServicesView;
 use systemprompt::mcp::host::ToolsetSlot;
 use systemprompt::notifications::NotificationsSlot;
+use systemprompt_member_kit::DynTeamFeed;
 
+use crate::agents::AgentDirectory;
+use crate::feed::ChannelFeed;
 use crate::grants::DocumentGrants;
 use crate::handlers::route_set;
 use crate::mcp;
 use crate::notify::{ConversationVisibility, MessagePostedRouter};
 use crate::realtime::MessagingNotifier;
-use crate::repository::{ConversationRepository, MessagingRepositories};
+use crate::repository::ConversationRepository;
 use crate::service::MessagingService;
 
 const SCHEMAS: &[(&str, &str)] = &[
@@ -33,6 +37,15 @@ const SCHEMAS: &[(&str, &str)] = &[
     ("msg_messages", include_str!("../schema/msg_messages.sql")),
     ("msg_attachments", include_str!("../schema/msg_attachments.sql")),
 ];
+
+const USER_MEMBERS: PurgePredicate = PurgePredicate {
+    column: "member_kind",
+    any_of: &["user"],
+};
+const USER_AUTHORS: PurgePredicate = PurgePredicate {
+    column: "author_kind",
+    any_of: &["user"],
+};
 
 #[derive(Debug, Clone, Copy, Default)]
 pub struct MessagingExtension;
@@ -61,16 +74,26 @@ impl Extension for MessagingExtension {
         ));
         contribute_ownership(c);
         contribute_notifications(c);
+        #[cfg(feature = "agent-replies")]
+        c.conferral(systemprompt::extension::reserved::InstallConferral::AgentInvocations);
         c.provide::<Arc<MessagingService>, _>(|r: &Resolved<'_>| {
             let db = r.get::<DbPool>()?;
             let config = r.get::<Arc<ConfigView>>()?;
             let notifier = MessagingNotifier::spawn(r.tasks(), db.notifications());
-            Ok(Arc::new(MessagingService::new(
-                MessagingRepositories::new(&db),
+            let service = MessagingService::new(
+                &db,
                 r.optional::<DynNotificationSink>(),
                 DocumentGrants::new(&config.api_internal_url),
+                AgentDirectory::new(r.get::<InstallServicesView>()?),
                 notifier,
-            )))
+            );
+            #[cfg(feature = "agent-replies")]
+            let service = service.with_agent_replies(agent_replies(r));
+            Ok(Arc::new(service))
+        })
+        .provide::<DynTeamFeed, _>(|r: &Resolved<'_>| {
+            let feed: DynTeamFeed = Arc::new(ChannelFeed::new(&r.get::<DbPool>()?));
+            Ok(feed)
         })
         .routes(route_set());
         c.slot::<ToolsetSlot>().toolset(mcp::TOOLSET_ID, mcp::build);
@@ -78,16 +101,28 @@ impl Extension for MessagingExtension {
     }
 }
 
+#[cfg(feature = "agent-replies")]
+fn agent_replies(r: &Resolved<'_>) -> crate::service::AgentReplies {
+    let invoker = match r.agent_invoker() {
+        Ok(invoker) => Some(invoker),
+        Err(error) => {
+            tracing::warn!(%error, "agent replies are unavailable on this host");
+            None
+        },
+    };
+    crate::service::AgentReplies::new(invoker, r.tasks().clone())
+}
+
 fn contribute_ownership(c: &mut Contributions<'_>) {
     c.user_purge(UserPurgeTable {
         table: "msg_members",
         column: "user_id",
-        predicate: None,
+        predicate: Some(USER_MEMBERS),
     })
     .user_purge(UserPurgeTable {
         table: "msg_messages",
         column: "author_id",
-        predicate: None,
+        predicate: Some(USER_AUTHORS),
     })
     .owner_reassignment(OwnerReassignment {
         table: "msg_members",

@@ -1,0 +1,23 @@
+{
+  "story": "checkbox/hover",
+  "purpose": "The hover step forced on an unchecked checkbox.",
+  "nodes": [
+    {
+      "key": "terms",
+      "role": "check-box",
+      "label": "Accept the terms",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    }
+  ],
+  "focus": [
+    "terms"
+  ]
+}

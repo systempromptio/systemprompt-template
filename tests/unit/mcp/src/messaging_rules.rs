@@ -1,80 +1,170 @@
-//! The messaging member's pure rules: the DM pair key, body and channel-name
-//! validation, `@username` mentions and the notification excerpt.
-
 use systemprompt::identifiers::UserId;
 use systemprompt_messaging::rules::{
-    MAX_BODY_CHARS, checked_body, checked_channel_name, dm_key, excerpt_of, mentioned_names,
+    access, agent_dm_key, agent_matches, author_kind_of, author_kind_str, card_kind_of,
+    card_kind_str, card_of, checked_card, conversation_class, dm_key, effective_visibility,
+    is_agent_only, post_body, refilled_turns, visibility_of, visibility_str,
+};
+use systemprompt_messaging_wire::system::{DEFAULT_TURN_BUDGET, MAX_TURN_BUDGET};
+use systemprompt_messaging_wire::{
+    Access, AuthorKind, Card, CardKind, ConversationClass, ConversationKind, MemberKind, Visibility,
 };
 
-#[test]
-fn dm_key_is_the_same_from_either_side() {
-    let alice = UserId::new("user-a");
-    let bob = UserId::new("user-b");
-    assert_eq!(dm_key(&alice, &bob), dm_key(&bob, &alice));
-    assert_eq!(dm_key(&alice, &bob), "user-a|user-b");
+const USER: MemberKind = MemberKind::User;
+const AGENT: MemberKind = MemberKind::Agent;
+
+fn card(kind: CardKind, id: &str, title: &str) -> Card {
+    Card {
+        kind,
+        id: id.to_owned(),
+        title: title.to_owned(),
+    }
 }
 
 #[test]
-fn dm_key_differs_for_different_pairs() {
-    let alice = UserId::new("user-a");
-    let bob = UserId::new("user-b");
-    let carol = UserId::new("user-c");
-    assert_ne!(dm_key(&alice, &bob), dm_key(&alice, &carol));
-    assert_ne!(dm_key(&alice, &bob), dm_key(&bob, &carol));
+fn a_dm_of_two_people_is_direct() {
+    assert_eq!(conversation_class(ConversationKind::Dm, &[USER, USER]), ConversationClass::Direct);
 }
 
 #[test]
-fn body_is_trimmed() {
-    assert_eq!(checked_body("  hello \n").unwrap(), "hello");
+fn a_dm_with_an_agent_is_agent() {
+    assert_eq!(conversation_class(ConversationKind::Dm, &[USER, AGENT]), ConversationClass::Agent);
 }
 
 #[test]
-fn empty_or_blank_body_is_refused() {
-    assert!(checked_body("").is_err());
-    assert!(checked_body(" \n\t ").is_err());
+fn a_channel_with_a_person_is_a_group() {
+    assert_eq!(conversation_class(ConversationKind::Channel, &[USER]), ConversationClass::Group);
+    assert_eq!(
+        conversation_class(ConversationKind::Channel, &[USER, AGENT]),
+        ConversationClass::Group
+    );
 }
 
 #[test]
-fn body_limit_counts_characters_not_bytes() {
-    let at_limit = "é".repeat(MAX_BODY_CHARS);
-    assert_eq!(checked_body(&at_limit).unwrap().chars().count(), MAX_BODY_CHARS);
-    let over = "é".repeat(MAX_BODY_CHARS + 1);
-    assert!(checked_body(&over).is_err());
+fn a_channel_of_agents_only_is_agent_only_and_public() {
+    let class = conversation_class(ConversationKind::Channel, &[AGENT, AGENT]);
+    assert_eq!(class, ConversationClass::AgentOnly);
+    assert_eq!(effective_visibility(class, Visibility::Private), Visibility::Public);
+    assert_eq!(
+        effective_visibility(ConversationClass::Group, Visibility::Private),
+        Visibility::Private
+    );
 }
 
 #[test]
-fn channel_name_is_normalised() {
-    assert_eq!(checked_channel_name(" #Team ").unwrap(), "team");
-    assert_eq!(checked_channel_name("dev-ops_2").unwrap(), "dev-ops_2");
+fn a_member_always_has_member_access() {
+    assert_eq!(
+        access(true, ConversationKind::Dm, Visibility::Private, &[USER, USER]),
+        Some(Access::Member)
+    );
 }
 
 #[test]
-fn channel_name_outside_the_alphabet_or_length_is_refused() {
-    assert!(checked_channel_name("").is_err());
-    assert!(checked_channel_name("#").is_err());
-    assert!(checked_channel_name("two words").is_err());
-    assert!(checked_channel_name("caf\u{e9}").is_err());
-    assert!(checked_channel_name(&"a".repeat(41)).is_err());
-    assert!(checked_channel_name(&"a".repeat(40)).is_ok());
+fn a_public_channel_is_readable_without_membership() {
+    assert_eq!(
+        access(false, ConversationKind::Channel, Visibility::Public, &[USER]),
+        Some(Access::Reader)
+    );
 }
 
 #[test]
-fn mentions_are_lowercased_deduplicated_and_sorted() {
-    let names = mentioned_names("@Bob, can you and @alice look? Thanks @bob. (@carol)");
-    assert_eq!(names, vec!["alice", "bob", "carol"]);
+fn a_private_channel_and_a_dm_are_hidden_from_non_members() {
+    assert_eq!(access(false, ConversationKind::Channel, Visibility::Private, &[USER]), None);
+    assert_eq!(access(false, ConversationKind::Dm, Visibility::Public, &[USER, AGENT]), None);
 }
 
 #[test]
-fn an_email_address_is_not_a_mention() {
-    assert!(mentioned_names("write to alice@example.com").is_empty());
-    assert!(mentioned_names("a lone @ sign").is_empty());
+fn an_agent_only_conversation_is_readable_even_when_stored_private() {
+    assert_eq!(
+        access(false, ConversationKind::Channel, Visibility::Private, &[AGENT]),
+        Some(Access::Reader)
+    );
 }
 
 #[test]
-fn excerpt_keeps_short_bodies_and_cuts_long_ones() {
-    let short = "x".repeat(200);
-    assert_eq!(excerpt_of(&short), short);
-    let long = "y".repeat(201);
-    let cut = excerpt_of(&long);
-    assert_eq!(cut, format!("{}...", "y".repeat(200)));
+fn an_emptied_private_channel_is_hidden() {
+    assert_eq!(access(false, ConversationKind::Channel, Visibility::Private, &[]), None);
+}
+
+#[test]
+fn a_person_dm_key_is_the_sorted_pair() {
+    let a = UserId::new("alice");
+    let b = UserId::new("bob");
+    assert_eq!(dm_key(&a, &b), "alice|bob");
+    assert_eq!(dm_key(&b, &a), "alice|bob");
+}
+
+#[test]
+fn an_agent_dm_key_names_the_person_and_the_agent() {
+    assert_eq!(agent_dm_key(&UserId::new("alice"), "helper"), "alice|agent:helper");
+    assert_ne!(agent_dm_key(&UserId::new("alice"), "bob"), dm_key(&UserId::new("alice"), &UserId::new("bob")));
+}
+
+#[test]
+fn a_channel_of_only_agents_is_agent_only() {
+    let me = UserId::new("me");
+    assert!(is_agent_only(&me, &[], &["helper".to_owned()]));
+    assert!(is_agent_only(&me, std::slice::from_ref(&me), &["helper".to_owned()]));
+    assert!(!is_agent_only(&me, &[UserId::new("bob")], &["helper".to_owned()]));
+    assert!(!is_agent_only(&me, &[], &[]));
+}
+
+#[test]
+fn a_refill_is_clamped_to_the_budget() {
+    assert_eq!(refilled_turns(None), DEFAULT_TURN_BUDGET);
+    assert_eq!(refilled_turns(Some(0)), 1);
+    assert_eq!(refilled_turns(Some(500)), MAX_TURN_BUDGET);
+    assert_eq!(refilled_turns(Some(5)), 5);
+}
+
+#[test]
+fn a_card_is_trimmed_and_kept() {
+    let checked = checked_card(Some(&card(CardKind::Document, " doc-1 ", " Plan ")));
+    assert!(checked.is_ok_and(|c| c == Some(card(CardKind::Document, "doc-1", "Plan"))));
+    assert!(checked_card(None).is_ok_and(|c| c.is_none()));
+}
+
+#[test]
+fn a_card_needs_an_id_and_a_title_within_their_caps() {
+    assert!(checked_card(Some(&card(CardKind::Session, "", "Title"))).is_err());
+    assert!(checked_card(Some(&card(CardKind::Session, "s1", "   "))).is_err());
+    let long = "x".repeat(201);
+    assert!(checked_card(Some(&card(CardKind::Approval, &long, "Title"))).is_err());
+    assert!(checked_card(Some(&card(CardKind::Approval, "a1", &long))).is_err());
+}
+
+#[test]
+fn an_empty_body_with_a_card_takes_the_card_title() {
+    let c = card(CardKind::Session, "s1", "Release review");
+    assert!(post_body("  ", Some(&c)).is_ok_and(|body| body == "Release review"));
+    assert!(post_body("look", Some(&c)).is_ok_and(|body| body == "look"));
+    assert!(post_body("", None).is_err());
+}
+
+#[test]
+fn stored_kinds_round_trip() {
+    for kind in [CardKind::Session, CardKind::Document, CardKind::Approval] {
+        assert_eq!(card_kind_of(card_kind_str(kind)), Some(kind));
+    }
+    for kind in [AuthorKind::User, AuthorKind::Agent, AuthorKind::System] {
+        assert_eq!(author_kind_of(author_kind_str(kind)), kind);
+    }
+    for visibility in [Visibility::Public, Visibility::Private] {
+        assert_eq!(visibility_of(visibility_str(visibility)), visibility);
+    }
+}
+
+#[test]
+fn a_card_is_read_only_when_every_column_is_set() {
+    assert!(card_of(Some("document"), Some("d1".to_owned()), Some("Doc".to_owned())).is_some());
+    assert!(card_of(Some("document"), None, Some("Doc".to_owned())).is_none());
+    assert!(card_of(None, None, None).is_none());
+    assert!(card_of(Some("other"), Some("d1".to_owned()), Some("Doc".to_owned())).is_none());
+}
+
+#[test]
+fn an_agent_matches_by_name_or_display_name() {
+    assert!(agent_matches("", "helper", "Helper"));
+    assert!(agent_matches("HEL", "helper", "Assistant"));
+    assert!(agent_matches("assist", "helper", "Assistant"));
+    assert!(!agent_matches("sales", "helper", "Assistant"));
 }

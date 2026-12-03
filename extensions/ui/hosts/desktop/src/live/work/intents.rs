@@ -6,6 +6,7 @@
 //! the watch that follow.
 
 use systemprompt_identifiers::DocumentId;
+use systemprompt_messaging_wire::ConversationId;
 use systemprompt_ui_views::frame::work::{DestinationView, Side, WorkIntent, WorkSubject};
 use systemprompt_ui_views::transcript::RowRef;
 
@@ -80,6 +81,7 @@ fn arrive(app: &mut LiveApp) {
         WorkSubject::Notice { id, .. } => notifications::show(app, &RowRef(id)),
         WorkSubject::Destination(view) => read_destination(app, view),
         WorkSubject::Decision { .. } => governance::show_decision(app),
+        WorkSubject::Conversation { .. } => members::messages::read(app),
         WorkSubject::Artifact { .. } | WorkSubject::SessionDetails { .. } => {},
     }
 }
@@ -145,6 +147,10 @@ pub fn work(app: &mut LiveApp, intent: WorkIntent) {
             open_document(app, &id, &title);
             load_proposals(app, &id);
             super::centre::settle_side(app);
+        },
+        WorkIntent::Open(WorkSubject::Conversation { id, .. }) => {
+            members::messages::open_conversation(app, ConversationId::new(id));
+            return;
         },
         WorkIntent::Open(subject) => open(app, subject),
         WorkIntent::Back => {

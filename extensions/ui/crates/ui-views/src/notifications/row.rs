@@ -5,6 +5,7 @@
 //! of its age; a mark the instance refused draws it as it was, with "Not
 //! saved", undoing what the press drew.
 
+use systemprompt_ui_components::reference::reference_row;
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, col, el, row};
@@ -13,7 +14,6 @@ use systemprompt_ui_components::typography;
 use systemprompt_ui_components::locale::Locale;
 
 use super::strings::{self, NoticeWords as W, word};
-use super::toasts::body_of;
 use super::{Dispatch, Notice, NoticeMark, NotificationIntent};
 use crate::governance::{ago_in, two_line_height};
 
@@ -51,7 +51,6 @@ pub(super) fn notice_row<S: 'static>(
     .key(format!("{key}-title"))
     .truncate()
     .a11y_hidden();
-    let body = body_of(notice, l);
     let copy = col()
         .key(format!("{key}-copy"))
         .grow(1.0)
@@ -60,7 +59,7 @@ pub(super) fn notice_row<S: 'static>(
         .gap(s.xxs)
         .child(title.shrink().min_w(s.none))
         .child(
-            typography::meta(t, size, body.clone())
+            typography::meta(t, size, notice.body.clone())
                 .key(format!("{key}-body"))
                 .truncate()
                 .a11y_hidden(),
@@ -74,7 +73,7 @@ pub(super) fn notice_row<S: 'static>(
         .key(key.clone())
         .role("button")
         .label(strings::row_label(l, &notice.title, unread))
-        .description(format!("{body}, {age}"))
+        .description(format!("{}, {age}", notice.body))
         .focusable(true)
         .w_full()
         .min_h(two_line_height(t, size))
@@ -97,6 +96,22 @@ pub(super) fn notice_row<S: 'static>(
                 .key(format!("{key}-age"))
                 .a11y_hidden(),
         );
-    k.interactive(item)
-        .focus_ring(s.xxs, s.none, k.c.border_focus)
+    let item = k
+        .interactive(item)
+        .focus_ring(s.xxs, s.none, k.c.border_focus);
+    let said = format!("{}\n{}", notice.title, notice.body);
+    match reference_row(
+        t,
+        (&key, &said),
+        size,
+        (send, NotificationIntent::OpenReference),
+    ) {
+        Some(chips) => col()
+            .key(format!("{key}-with-refs"))
+            .w_full()
+            .gap(s.xxs)
+            .child(item)
+            .child(chips.pl(s.sm + s.xs + s.sm)),
+        None => item,
+    }
 }
