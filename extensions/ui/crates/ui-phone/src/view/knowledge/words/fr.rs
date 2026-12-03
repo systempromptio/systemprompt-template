@@ -11,6 +11,7 @@ pub(super) const fn text(key: PhoneKnowledgeWords) -> &'static str {
         PhoneKnowledgeWords::NoSpaces => "Aucun espace que vous pouvez lire.",
         PhoneKnowledgeWords::Empty => "Aucun document ici.",
         PhoneKnowledgeWords::Failed => "Impossible de lire la base de connaissances.",
+        PhoneKnowledgeWords::NotHere => "Indisponible ici",
         PhoneKnowledgeWords::Retry => "Réessayer",
         PhoneKnowledgeWords::Up => "Retour à {{place}}",
         PhoneKnowledgeWords::SpaceKind => "Espace",

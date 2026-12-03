@@ -89,7 +89,7 @@ impl GovernanceState {
         let l = self.locale;
         match (&self.read, &self.failed) {
             (None, None) => GovernanceLoad::Loading,
-            (None, Some(problem @ GovernanceProblem::Withheld { .. })) => GovernanceLoad::Refused {
+            (None, Some(problem)) if problem.is_standing() => GovernanceLoad::Refused {
                 reason: problem.text(l),
             },
             (None, Some(problem)) => GovernanceLoad::Failed {

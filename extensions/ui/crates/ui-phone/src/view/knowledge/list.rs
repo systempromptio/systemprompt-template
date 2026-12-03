@@ -4,9 +4,10 @@
 
 use systemprompt_ui_components::avatar::Avatar;
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps};
+use systemprompt_ui_components::empty_state::Withheld;
 use systemprompt_ui_components::glyphs::CHEVRON_LEFT;
 use systemprompt_ui_components::grouped::{self, GroupedCard, GroupedRow};
-use systemprompt_ui_components::notice::InlineNotice;
+use systemprompt_ui_components::notice::{Callout, CalloutTone};
 use systemprompt_ui_components::theme::rune::{El, col};
 use systemprompt_ui_components::theme::rune_kit::glyphs as kit;
 use systemprompt_ui_sections::knowledge::{KnowledgeIntent, KnowledgeLoad, PageNode, Place};
@@ -125,13 +126,24 @@ fn listing(c: &Ctx<'_>, s: &PhoneState) -> Vec<El> {
         ],
         // Why: a reason that stands is stated; anything else may be tried
         // again.
-        KnowledgeLoad::Failed(problem) if problem.is_standing() => {
-            vec![status(c, "kb-withheld", problem.text(s.locale))]
+        KnowledgeLoad::Failed(problem) if problem.is_standing() || problem.is_absent() => {
+            let why = problem.text(s.locale);
+            let said = Withheld::new("kb-withheld", &kit::FILE_TEXT, word(s, W::NotHere), why);
+            let said = if problem.is_absent() {
+                said.retry(
+                    "kb-retry",
+                    word(s, W::Retry),
+                    send(KnowledgeIntent::Refresh),
+                )
+            } else {
+                said
+            };
+            vec![said.build(c.t)]
         },
         KnowledgeLoad::Failed(problem) => {
             let why = problem.text(s.locale);
             vec![
-                InlineNotice::new("kb-failed", format!("{} {why}", word(s, W::Failed)))
+                Callout::new("kb-failed", CalloutTone::Danger, word(s, W::Failed), why)
                     .size_class(c.size)
                     .action(word(s, W::Retry), send(KnowledgeIntent::Refresh))
                     .build(c.t),
