@@ -88,6 +88,7 @@ pub(crate) fn row(id: &str) -> RoutineRow {
         schedule: None,
         last: None,
         next: None,
+        failures: 0,
         unread: false,
         elsewhere: false,
     }

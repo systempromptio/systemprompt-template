@@ -6,15 +6,14 @@
 //! connection strip, in the warning tone while it retries and the danger
 //! tone while offline.
 
-use systemprompt_ui_components::glyphs;
 use systemprompt_ui_components::icon_button::{IconButtonKind, IconButtonProps};
 use systemprompt_ui_components::layout::hairline;
 use systemprompt_ui_components::locale::Catalogue;
-use systemprompt_ui_components::motion;
 use systemprompt_ui_components::notice::CONNECTION_STRIP_KEY;
 use systemprompt_ui_components::theme::rune::{El, col, el, row, text};
 use systemprompt_ui_components::theme::rune_kit::{glyphs as kit_glyphs, shell as kit_shell};
 use systemprompt_ui_components::typography::{TextRole, role};
+use systemprompt_ui_components::{glyphs, motion};
 use systemprompt_ui_sections::notifications::NotificationIntent;
 
 use super::Ctx;
@@ -22,8 +21,8 @@ use super::words::ShellWords as W;
 use crate::clock::relative;
 use crate::model::Connection;
 use crate::route::Screen;
-use crate::state::remote::RemoteScreen;
 use crate::state::PhoneState;
+use crate::state::remote::RemoteScreen;
 
 pub const TOGGLE_KEY: &str = "toggle-drawer";
 pub const BACK_KEY: &str = "back";
@@ -62,7 +61,7 @@ fn title(screen: &Screen, s: &PhoneState) -> String {
         Screen::SignIn => "Sign in".to_owned(),
         Screen::Home => s.instance.clone().unwrap_or_else(|| "Home".to_owned()),
         Screen::Approvals => "Approvals".to_owned(),
-        Screen::Approval(_) => "Request".to_owned(),
+        Screen::Approval(_) => W::Request.text(s.locale).to_owned(),
         Screen::Runs => "Runs".to_owned(),
         Screen::StartRun => "Start a run".to_owned(),
         Screen::Schedules
@@ -81,8 +80,8 @@ fn title(screen: &Screen, s: &PhoneState) -> String {
                 W::NewChat.text(s.locale).to_owned()
             }
         },
-        Screen::Inbox => "Inbox".to_owned(),
-        Screen::Notice(_) => "Notification".to_owned(),
+        Screen::Inbox => W::Inbox.text(s.locale).to_owned(),
+        Screen::Notice(_) => W::Notification.text(s.locale).to_owned(),
         Screen::Documents => "Documents".to_owned(),
         Screen::Document(_) => s.document.name.clone(),
         Screen::Library => super::library::library_title(s).to_owned(),

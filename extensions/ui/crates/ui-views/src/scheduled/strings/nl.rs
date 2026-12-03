@@ -48,6 +48,7 @@ pub(super) const fn text(key: ScheduledWords) -> &'static str {
         ScheduledWords::UntilDays => "over {{count}} dagen",
         ScheduledWords::NotScheduled => "Niet gepland",
         ScheduledWords::NeverRan => "Nooit gedraaid",
+        ScheduledWords::FailedInARow => "{{count}} keer achter elkaar mislukt",
         ScheduledWords::RowMenu => "Acties voor {{name}}",
         ScheduledWords::RunNow => "Nu uitvoeren",
         ScheduledWords::Pause => "Pauzeren",

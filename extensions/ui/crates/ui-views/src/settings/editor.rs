@@ -14,7 +14,7 @@ use super::choice::{Choices, choices};
 use super::save::{in_flight, refusal};
 use super::strings::{self, Words};
 use super::{RuleDraft, RuleRow, SettingsHost, SettingsIntent, SettingsModel};
-use crate::governance::action_word;
+use crate::governance::{action_word, touch_height};
 
 /// What is wrong with a draft, field by field.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
@@ -108,7 +108,8 @@ pub(super) fn editor<S: 'static>(
     let add = ButtonProps::new("rule-add", Words::Add.text(l))
         .kind(ButtonKind::Primary)
         .busy(saving == super::SaveState::Saving)
-        .view(t, move |state: &mut S| send(state, SettingsIntent::AddRule));
+        .view(t, move |state: &mut S| send(state, SettingsIntent::AddRule))
+        .min_h(touch_height(t, size));
     // Why: the card already carries the form's title; Add sits at its
     // intrinsic width on the trailing edge, as a dialog's commit does.
     let actions = row()

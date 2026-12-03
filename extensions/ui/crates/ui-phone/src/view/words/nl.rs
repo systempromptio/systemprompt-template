@@ -31,5 +31,8 @@ pub(super) const fn text(key: ShellWords) -> &'static str {
         ShellWords::NeedsYou => "Wacht op jou",
         ShellWords::Waiting => "{{count}} wachten",
         ShellWords::Notices => "Meldingen",
+        ShellWords::Inbox => "Inbox",
+        ShellWords::Notification => "Melding",
+        ShellWords::Request => "Verzoek",
     }
 }

@@ -37,6 +37,9 @@ systemprompt_ui_components::catalogue_keys! {
         NeedsYou,
         Waiting,
         Notices,
+        Inbox,
+        Notification,
+        Request,
     }
 }
 

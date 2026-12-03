@@ -4,6 +4,7 @@
 //! sheet over the request.
 
 use systemprompt_identifiers::CallId;
+use systemprompt_ui_components::locale::Catalogue;
 use systemprompt_ui_components::theme::rune::{El, TextEdit};
 use systemprompt_ui_sections::approvals::ApprovalsIntent;
 use systemprompt_ui_sections::approvals::model::RequestFace;
@@ -15,6 +16,7 @@ use systemprompt_ui_views::approvals::{
 use super::Ctx;
 use super::overlay::Sheet;
 use super::states::scroll_page;
+use super::words::ShellWords;
 use crate::state::PhoneState;
 
 const fn reason(s: &mut PhoneState) -> &mut TextEdit {
@@ -51,5 +53,6 @@ pub(super) fn request(c: &Ctx<'_>, s: &PhoneState, id: &CallId) -> El {
         c.size,
         (HOST, Confirming::Host),
     );
-    scroll_page(c, s, "approval-card", "Request", cards)
+    let title = ShellWords::Request.text(s.locale);
+    scroll_page(c, s, "approval-card", title, cards)
 }

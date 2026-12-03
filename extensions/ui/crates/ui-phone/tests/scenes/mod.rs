@@ -7,12 +7,12 @@ pub(crate) mod scheduled;
 
 use chrono::TimeDelta;
 use systemprompt_identifiers::CallId;
+use systemprompt_ui_phone::components::locale::Elapsed;
 use systemprompt_ui_phone::components::theme::rune::TextEdit;
 use systemprompt_ui_phone::model::{
     ChatLine, CommentLine, DocRow, EventLine, HeldCard, ListPhase, SessionRow, SignInStage,
     Suggestion, Tone,
 };
-use systemprompt_ui_phone::components::locale::Elapsed;
 use systemprompt_ui_phone::state::remote::{PhoneRemoteLoad, RemoteScreen};
 use systemprompt_ui_phone::{Destination, PhoneState, PushPermission, Screen};
 use systemprompt_ui_sections::approvals::ApprovalsIntent;
@@ -76,7 +76,13 @@ pub(crate) fn home() -> PhoneState {
         &mut state,
         vec![
             notice("n1", "Run finished", "Fix the build finished", 3, true),
-            notice("n2", "Mentioned you", "ada: can you look at this", 80, false),
+            notice(
+                "n2",
+                "Mentioned you",
+                "ada: can you look at this",
+                80,
+                false,
+            ),
             notice(
                 "n3",
                 "Schedule ran",
@@ -476,6 +482,9 @@ pub(crate) const ALL: &[(&str, Scene)] = &[
     ("schedule", scheduled::schedule),
     ("schedule-delete", scheduled::schedule_delete),
     ("new-schedule", scheduled::new_schedule),
+    ("edit-schedule", scheduled::edit_schedule),
+    ("schedules-failing", scheduled::schedules_failing),
+    ("new-schedule-zone", scheduled::new_schedule_zone),
     ("new-schedule-blank", scheduled::new_schedule_blank),
     ("new-schedule-cron", scheduled::new_schedule_cron),
     ("new-schedule-refused", scheduled::new_schedule_refused),

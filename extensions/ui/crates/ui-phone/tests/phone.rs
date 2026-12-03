@@ -27,6 +27,7 @@ mod remote_join_tests;
 mod remote_tests;
 mod runs_tests;
 mod scenes;
+mod scheduled_edit_tests;
 mod scheduled_tests;
 mod session_flows;
 mod shell_tests;

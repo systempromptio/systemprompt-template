@@ -14,7 +14,7 @@ use super::layout::row_height;
 use super::save::{in_flight, refusal};
 use super::strings::{self, Words};
 use super::{RuleRow, SaveState, SettingsHost, SettingsIntent, SettingsModel};
-use crate::governance::{action_chip, action_word, muted_line, source_words};
+use crate::governance::{action_chip, action_word, muted_line, source_words, touch_height};
 
 fn scope(row: &RuleRow) -> String {
     format!("{} {}", row.rule.permission, row.rule.pattern)
@@ -51,11 +51,9 @@ fn rule_row<S: 'static>(
         .py(s.xs)
         .gap(s.sm)
         .center_y()
-        .child(
-            row().min_w(CHIP_WIDTH).child(
-                action_chip(t, format!("{key}-action"), r.rule.action, words, size).a11y_hidden(),
-            ),
-        )
+        .child(row().min_w(CHIP_WIDTH).child(
+            action_chip(t, format!("{key}-action"), r.rule.action, words, size).a11y_hidden(),
+        ))
         .child(
             col()
                 .a11y_hidden()
@@ -88,7 +86,8 @@ fn rule_row<S: 'static>(
                 .disabled(*state == SaveState::Saving)
                 .view(t, move |s: &mut S| {
                     send(s, SettingsIntent::RemoveRule(id.clone()));
-                }),
+                })
+                .min_h(touch_height(t, size)),
         );
     } else {
         line = line.child(

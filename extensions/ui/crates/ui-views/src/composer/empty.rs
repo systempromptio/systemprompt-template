@@ -57,6 +57,7 @@ fn suggestion<S: 'static>(
     Chip::new(format!("suggestion-{i}"), words.to_owned())
         .size(ChipSize::Md)
         .size_class(size)
+        .command(true)
         .on_press(move |state: &mut S| send(state, ComposerIntent::UseSuggestion(target.clone())))
         .build(t)
 }
