@@ -68,14 +68,24 @@ pub(super) fn browse<S: 'static>(
             .iter()
             .map(|g| group(t, (g, l), send, size))
             .collect();
-        section(t, ("browse-groups", title), rows, (size, word(l, W::NoPublicGroups)))
+        section(
+            t,
+            ("browse-groups", title),
+            rows,
+            (size, word(l, W::NoPublicGroups)),
+        )
     });
     let head = row()
         .key("browse-head")
         .w_full()
         .gap(s.sm)
         .center_y()
-        .child(typography::item_title(t, size, title).truncate().shrink().min_w(s.none))
+        .child(
+            typography::item_title(t, size, title)
+                .truncate()
+                .shrink()
+                .min_w(s.none),
+        )
         .child(row().grow(1.0))
         .child(action(
             t,

@@ -39,6 +39,7 @@
 [workspace]
 members = [
     "crates/knowledge-wire",
+    "crates/messaging-wire",
     "crates/ui-theme",
     "crates/ui-components",
     "crates/ui-sections",
@@ -185,6 +186,9 @@ systemprompt-device = { version = "0.87.0", git = "https://github.com/systemprom
 systemprompt-drive = { version = "0.87.0", git = "https://github.com/systempromptio/systemprompt-core", rev = "14bc92fd5deb54341df4a949d9951c7a8e778303", default-features = false }
 systemprompt-routines = { version = "0.87.0", git = "https://github.com/systempromptio/systemprompt-core", rev = "14bc92fd5deb54341df4a949d9951c7a8e778303" }
 systemprompt-knowledge-wire = { path = "crates/knowledge-wire" }
+# The messaging extension's client contract: a member of this workspace so a
+# desktop-only checkout resolves it; the server takes it by path.
+systemprompt-messaging-wire = { path = "crates/messaging-wire" }
 systemprompt-traits = { version = "0.87.0", git = "https://github.com/systempromptio/systemprompt-core", rev = "14bc92fd5deb54341df4a949d9951c7a8e778303" }
 # The plain screen models every view reads: the one core crate the views are
 # moving onto (blocker B1), so they build for a phone.

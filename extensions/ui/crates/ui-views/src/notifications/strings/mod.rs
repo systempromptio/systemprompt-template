@@ -20,7 +20,6 @@ systemprompt_ui_components::catalogue_keys! {
         Retry,
         Toasts,
         Open,
-        InMessages,
         UnreadRow,
         AllRead,
         UnreadOne,
@@ -67,6 +66,7 @@ systemprompt_ui_components::catalogue_keys! {
         CmdRevokePush,
         CmdRetryMark,
         CmdRetryOpening,
+        CmdOpenReference,
     }
 }
 

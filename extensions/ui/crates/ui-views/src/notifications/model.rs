@@ -19,9 +19,6 @@ pub enum Subject {
     Session(SessionId),
     Approval(RowRef),
     Document(RowRef),
-    // Why: a message posted in a conversation: the row opens the thread in
-    // Messages and says so in place of repeating the message.
-    Conversation(RowRef),
     Feed,
 }
 

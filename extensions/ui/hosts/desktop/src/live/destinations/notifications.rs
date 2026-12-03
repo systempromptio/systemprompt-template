@@ -177,7 +177,7 @@ impl Notices {
     #[must_use]
     pub fn model(
         &self,
-        (sessions, threads): (&SessionList, bool),
+        sessions: &SessionList,
         now: DateTime<Utc>,
         today: NaiveDate,
     ) -> InboxModel {
@@ -194,7 +194,7 @@ impl Notices {
                 day: bucket(today, n.created_at.with_timezone(&Local).date_naive()),
                 ago: ago(n.created_at, now),
                 unread: n.read_at.is_none(),
-                subject: subject(n, (sessions, threads)),
+                subject: subject(n, sessions),
             })
             .collect();
         InboxModel {

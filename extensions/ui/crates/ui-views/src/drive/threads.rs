@@ -8,6 +8,7 @@ use systemprompt_ui_components::button::{ButtonKind, ButtonProps, ButtonSize};
 use systemprompt_ui_components::chip::ChipTone;
 use systemprompt_ui_components::locale::{Catalogue, Locale};
 use systemprompt_ui_components::notice::InlineNotice;
+use systemprompt_ui_components::reference::reference_row;
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::skeleton::Skeleton;
 use systemprompt_ui_components::text_field::TextFieldProps;
@@ -71,10 +72,16 @@ fn thread_button<S: 'static>(
         .min_h(look::control_height(t, size).max(target(t, size)))
 }
 
-fn comment_row(t: &Tokens, line: &CommentLine, (size, locale): (SizeClass, Locale)) -> El {
+fn comment_row<S: 'static>(
+    t: &Tokens,
+    line: &CommentLine,
+    (size, locale): (SizeClass, Locale),
+    send: Dispatch<S>,
+) -> El {
+    let key = format!("comment-{}", line.id.as_str());
     let ago = strings::ago(locale, line.when.ago_ms);
     col()
-        .key(format!("comment-{}", line.id.as_str()))
+        .key(key.clone())
         .role("listitem")
         .label(strings::comment_label(
             locale,
@@ -94,6 +101,12 @@ fn comment_row(t: &Tokens, line: &CommentLine, (size, locale): (SizeClass, Local
                 .wrap()
                 .a11y_hidden(),
         )
+        .children(reference_row(
+            t,
+            (&key, &line.body),
+            size,
+            (send, DriveIntent::OpenReference),
+        ))
 }
 
 fn refusal_notice(
@@ -186,7 +199,7 @@ fn thread<S: 'static>(
                     thread
                         .comments
                         .iter()
-                        .map(|c| comment_row(t, c, (size, locale))),
+                        .map(|c| comment_row(t, c, (size, locale), send)),
                 ),
         );
     if thread.resolved {

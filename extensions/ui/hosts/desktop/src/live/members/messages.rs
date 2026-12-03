@@ -18,12 +18,11 @@ use systemprompt_ui_views::frame::work::DestinationView;
 use systemprompt_ui_views::governance::PageLoad;
 
 use super::super::{Effect, LiveApp, work};
-use super::MemberEffect;
 use super::error::MembersError;
-use super::messages_compose as compose;
 pub use super::messages_compose::open_reference;
 pub use super::messages_heard::heard;
 use super::messages_names::{directory_people, member_of};
+use super::{MemberEffect, messages_compose as compose};
 
 #[derive(Debug, Clone)]
 pub enum MessagesEffect {

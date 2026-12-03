@@ -58,8 +58,8 @@ pub(super) fn composer<S: 'static>(
         (ButtonKind::Primary, thread.sending),
         send,
         MessagesIntent::Send,
-            size,
-        ));
+        size,
+    ));
     col()
         .key("message-composer")
         .role("form")

@@ -121,6 +121,7 @@ systemprompt_ui_components::catalogue_keys! {
         PaletteReload,
         PaletteCopy,
         PaletteRevert,
+        PaletteOpenReference,
     }
 }
 

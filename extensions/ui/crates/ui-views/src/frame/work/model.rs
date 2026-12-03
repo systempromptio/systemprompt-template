@@ -90,6 +90,7 @@ pub enum WorkSubject {
     // changes proposed to it) while the document itself is in the centre.
     DocumentSide { id: String, title: String },
     Fact { id: String, title: String },
+    Conversation { id: String, title: String },
     Notice { id: String, title: String },
     Decision { id: String, title: String },
     Artifact { id: String, title: String },
@@ -111,6 +112,7 @@ impl WorkSubject {
             Self::Document { title, .. }
             | Self::DocumentSide { title, .. }
             | Self::Fact { title, .. }
+            | Self::Conversation { title, .. }
             | Self::Notice { title, .. }
             | Self::Decision { title, .. }
             | Self::Artifact { title, .. } => title,

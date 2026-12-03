@@ -6,13 +6,22 @@
 
 use systemprompt_ui_components::locale::Locale;
 
+use systemprompt_ui_components::reference::Reference;
+
 use super::NotificationIntent;
 use super::strings::{NoticeWords as W, word};
-use crate::transcript::{Binding, IntoMake, Make, chord, palette};
+use crate::transcript::{Binding, IntoMake, Make, RowRef, chord, palette};
 
 impl IntoMake<Self> for NotificationIntent {
     fn into_make(self) -> Make<Self> {
         Make::Plain(self)
+    }
+}
+
+impl NotificationIntent {
+    #[must_use]
+    pub fn open_reference(row: RowRef) -> Self {
+        Self::OpenReference(Reference::from_row(row.as_str()))
     }
 }
 
@@ -38,6 +47,7 @@ pub fn notification_bindings_in(locale: Locale) -> Vec<Binding<NotificationInten
         palette(NotificationIntent::RetryOpening, say(W::CmdRetryOpening)),
         chord(NotificationIntent::CloseOpening, "Escape"),
         palette(NotificationIntent::CloseOpening, say(W::BackToInbox)),
+        palette(NotificationIntent::open_reference, say(W::CmdOpenReference)),
     ]
 }
 

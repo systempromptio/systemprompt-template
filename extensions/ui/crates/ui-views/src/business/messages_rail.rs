@@ -134,11 +134,8 @@ fn people<S: 'static>(
 ) -> El {
     let l = model.locale;
     let add = can_add(model);
-    let field = TextFieldProps::new("people-search", word(l, W::SearchPeople)).view(
-        t,
-        search,
-        host.search,
-    );
+    let field =
+        TextFieldProps::new("people-search", word(l, W::SearchPeople)).view(t, search, host.search);
     let rows = model
         .people
         .iter()

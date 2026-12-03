@@ -46,6 +46,7 @@ pub mod pointer;
 pub mod popover;
 pub mod qr;
 pub mod radio;
+pub mod reference;
 pub mod row_editor;
 pub mod scroll;
 pub mod select;

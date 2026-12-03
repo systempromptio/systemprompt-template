@@ -18,9 +18,7 @@ use super::common::{Flow, PageFrame, action, page, section};
 use super::members_state::state;
 use super::messages_rail::agent_badge;
 use super::strings::{BizWords as W, say, word};
-use super::{
-    DirectoryRow, MembersHost, MembersIntent, MembersLoad, MembersModel, PartyKind,
-};
+use super::{DirectoryRow, MembersHost, MembersIntent, MembersLoad, MembersModel, PartyKind};
 use crate::governance::{muted_line, touch_height, two_line_height};
 use crate::transcript::RowRef;
 
@@ -193,8 +191,8 @@ pub fn members_page<S: 'static>(
         edits.search,
         host.search,
     );
-    let listed = state(t, (&model.load, l), send, size)
-        .unwrap_or_else(|| listing(t, model, host, size));
+    let listed =
+        state(t, (&model.load, l), send, size).unwrap_or_else(|| listing(t, model, host, size));
     let group = (model.group.chosen > 0 && model.load == MembersLoad::Ready)
         .then(|| group_bar(t, (model, l), (edits.group, host), size));
     let frame = PageFrame {

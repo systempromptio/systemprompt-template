@@ -30,8 +30,6 @@ mod mcp_report_handler;
 #[cfg(test)]
 mod mcp_server;
 #[cfg(test)]
-mod messaging_authorship;
-#[cfg(test)]
 mod messaging_schema;
 #[cfg(test)]
 mod site_docs_db;

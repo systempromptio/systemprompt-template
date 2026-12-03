@@ -5,6 +5,7 @@
 use std::path::PathBuf;
 
 use systemprompt_device::accounts::AccountsSnapshot;
+use systemprompt_messaging_wire::ConversationId;
 use systemprompt_ui_views::components::theme::rune::TextEdit;
 use systemprompt_ui_views::frame::FrameIntent;
 use systemprompt_ui_views::signin::SignInStage;
@@ -194,6 +195,17 @@ fn a_link_to_what_the_window_lacks_changes_nothing() {
     assert!(!app.picker.is_open());
     assert!(app.take_effects().is_empty());
 }
+#[test]
+fn a_conversation_link_opens_its_thread_once_signed_in() {
+    let mut app = signed_in();
+    let id = ConversationId::new("k1");
+    apply(&mut app, Link::OpenConversation { id: id.clone() }, false);
+    assert_eq!(app.members.messages.open.as_ref().map(|t| &t.id), Some(&id));
+    let mut gated = app_signed_out();
+    apply(&mut gated, Link::OpenConversation { id }, false);
+    assert!(gated.members.messages.open.is_none());
+}
+
 #[test]
 fn a_failed_session_list_names_its_cause_and_retries() {
     let mut app = signed_in();

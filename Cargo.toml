@@ -54,6 +54,7 @@ systemprompt-web-content = { path = "extensions/web/content" }
 systemprompt-web-site = { path = "extensions/web/site" }
 systemprompt-web-jobs = { path = "extensions/web/jobs" }
 systemprompt-messaging = { path = "extensions/messaging" }
+systemprompt-messaging-wire = { path = "extensions/ui/crates/messaging-wire" }
 systemprompt-member-kit = { path = "extensions/member-kit" }
 serde_jcs = "0.1"
 

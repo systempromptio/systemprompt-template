@@ -86,9 +86,7 @@ pub(super) fn page(t: &Tokens, frame: &PageFrame<'_>, trailing: Vec<El>, body: V
         .items_center();
     match frame.flow {
         Flow::Scroll => {
-            region = region
-                .scroll(ScrollSpec::default())
-                .scroll_edge_fade(s.lg);
+            region = region.scroll(ScrollSpec::default()).scroll_edge_fade(s.lg);
         },
         Flow::Fill => {
             column = column.h_full().min_h(s.none);
