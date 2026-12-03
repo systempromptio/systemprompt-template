@@ -1,3 +1,6 @@
+//! The reference scan: which marks count, which are skipped, and how a row
+//! reads back as a reference.
+
 use super::{KnownReferences, Reference, distinct, references, references_known, set_known};
 
 fn groups() -> Vec<String> {

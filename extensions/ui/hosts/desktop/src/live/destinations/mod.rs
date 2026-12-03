@@ -37,7 +37,7 @@ use systemprompt_harness::client::screen::destinations::{
     DestinationAdmission, DestinationsModel, ExtensionDestination, NotAdmittedReason,
 };
 use systemprompt_ui_views::brain::brain_bindings;
-use systemprompt_ui_views::business::messages_bindings_in;
+use systemprompt_ui_views::business::{members_bindings_in, messages_bindings_in};
 use systemprompt_ui_views::components::feedback::Tone;
 use systemprompt_ui_views::components::glyphs as kit_glyphs;
 use systemprompt_ui_views::components::locale::Locale;
@@ -150,6 +150,13 @@ pub fn page_key(app: &mut LiveApp, ev: &KeyEvent) -> bool {
             ev,
             &messages_bindings_in(app.locale),
             super::members::messages::intent,
+        )
+    } else if super::work::shows(app, DestinationView::Members) {
+        table_key(
+            app,
+            ev,
+            &members_bindings_in(app.locale),
+            super::members::people::intent,
         )
     } else {
         false

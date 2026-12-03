@@ -172,7 +172,7 @@ fn the_selection_starts_a_named_group_through_messages() {
         people::intent(&mut app, MembersIntent::ToggleSelect(RowRef(row.to_owned())));
     }
     assert_eq!(model(&app).group.chosen, 2);
-    app.members.people.group_name.replace_text("Launch Team");
+    app.members.people.group_name.replace_text("Launch-Team");
     people::intent(&mut app, MembersIntent::CreateGroup);
     assert!(work::shows(&app, DestinationView::Messages));
     let made = effects(&mut app);

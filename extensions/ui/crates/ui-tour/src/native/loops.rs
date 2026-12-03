@@ -1,10 +1,10 @@
 //! Section 4's one running indicator: while a run is in flight (the
-//! session header draws its `run` dot or its shimmer, or the composer
-//! offers Stop) exactly one element's own loop is cycling on the last frame,
-//! and the session header holds exactly one of the shimmer and the run dot
-//! (NF-43): the shimmer where effects run, the dot where they do not; with no
-//! run none is but the ambient wash of the splash and the empty session page,
-//! and under reduced motion none is either. A loading placeholder
+//! session header draws its `run` dot, or the composer offers Stop) exactly
+//! one element's own loop is cycling on the last frame, and the session
+//! header holds the quiet run dot and never a shimmer (NF-43): the dot is
+//! the header's one indicator with effects on or off; with no run none is
+//! but the ambient wash of the splash and the empty session page, and under
+//! reduced motion none is either. A loading placeholder
 //! is busy but still by design (N1), so busy alone asks for no loop. A loop
 //! is read from the frames (`witness`), since a loop at rest keeps a phase.
 
@@ -48,21 +48,18 @@ pub(super) fn run_in_flight(all: &[Drawn]) -> bool {
     })
 }
 
-// Why: NF-43, one running indicator in the header: the shimmer replaces
-// the dot where effects run, and the dot stands where they do not.
+// Why: NF-43, one running indicator in the header: the quiet run dot,
+// with effects on or off; the thinking shimmer is not drawn in the header.
 pub(super) fn indicator(got: &Capture) -> Result<(), RuleViolation> {
     let all = &got.drawn;
     let header = all.iter().any(|d| keyed(d, HEADER));
     if !header || !run_in_flight(all) {
         return Ok(());
     }
-    let effects = got.witness.effects && !got.witness.reduced;
     let wrong = match (in_header(all, SHIMMER), in_header(all, RUN_DOT)) {
-        (true, true) => Some("draws the shimmer and the run dot; one indicator runs"),
+        (true, _) => Some("draws a shimmer; the header's one indicator is the run dot"),
         (false, false) => Some("shows no indicator while a run is in flight"),
-        (true, false) if !effects => Some("shimmers with effects off, where the dot stands"),
-        (false, true) if effects => Some("draws the run dot where the shimmer runs"),
-        _ => None,
+        (false, true) => None,
     };
     wrong.map_or(Ok(()), |why| {
         Err(RuleViolation::new(format!("the session header {why}")))
