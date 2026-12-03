@@ -35,8 +35,8 @@ use systemprompt_ui_components::page::Empty;
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::skeleton::Skeleton;
 use systemprompt_ui_components::theme::Tokens;
-use systemprompt_ui_components::theme::rune::{El, TextEdit, col, row};
 use systemprompt_ui_components::theme::rune_kit::glyphs as kit_glyphs;
+use systemprompt_ui_components::theme::rune::{El, TextEdit, col, row};
 
 use super::language::LanguageSend;
 use super::modes::ModesSend;
@@ -155,13 +155,15 @@ fn blocked<S: 'static>(
 ) -> Option<El> {
     let (size, l) = cx;
     let el = match &page.load {
-        KnowledgeLoad::Nothing => Empty::new(
-            KNOWLEDGE_STATE_KEY,
-            W::NoDocumentTitle.text(l),
-            W::NoDocument.text(l),
-        )
-        .glyph(&kit_glyphs::FILE_TEXT)
-        .build(t, size),
+        KnowledgeLoad::Nothing => {
+            Empty::new(
+                KNOWLEDGE_STATE_KEY,
+                W::NoDocumentTitle.text(l),
+                W::NoDocument.text(l),
+            )
+            .glyph(&kit_glyphs::FILE_TEXT)
+            .build(t, size)
+        },
         KnowledgeLoad::Loading => Skeleton::new(KNOWLEDGE_STATE_KEY, W::Loading.text(l))
             .lines(6)
             .build(t),

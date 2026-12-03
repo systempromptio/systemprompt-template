@@ -1,38 +1,34 @@
-//! Phases, faults and errors in sentences: what happened and what to do.
+//! Phases, faults and errors as what a screen says: each fault of the
+//! client is one key of the phone's fault words, worded in the language the
+//! phone is in; a call that failed outside any screen crosses from its
+//! thread typed and is worded where the state hears it.
 
 use systemprompt_mobile::{FeatureFault, FeaturePhase, MobileError, SignInFault};
+use systemprompt_ui_components::locale::{Catalogue, Locale};
 
+use super::faults::FaultWords as F;
 use crate::clock::of_system;
 use crate::model::ListPhase;
 
 // Why: A feature fault as the sentence a screen shows.
 #[must_use]
-pub fn fault_words(fault: &FeatureFault) -> String {
-    match fault {
-        FeatureFault::CredentialRefused => {
-            "The instance no longer accepts this sign-in. Sign in again.".to_owned()
-        },
-        FeatureFault::Forbidden { .. } => "The instance does not allow this for you.".to_owned(),
-        FeatureFault::PolicyDenied => {
-            "A policy of the instance refused this. Ask your administrator.".to_owned()
-        },
-        FeatureFault::NotFound { .. } => "The instance no longer has this.".to_owned(),
-        FeatureFault::Limit { .. } => "A limit of the instance refused this.".to_owned(),
-        FeatureFault::BelowMinimumVersion => {
-            "This app is older than the instance accepts. Update it.".to_owned()
-        },
-        FeatureFault::Network { .. } => {
-            "The instance could not be reached. It is tried again when you retry.".to_owned()
-        },
+pub fn fault_words(locale: Locale, fault: &FeatureFault) -> String {
+    let key = match fault {
+        FeatureFault::CredentialRefused => F::CredentialRefused,
+        FeatureFault::Forbidden { .. } => F::Forbidden,
+        FeatureFault::PolicyDenied => F::PolicyDenied,
+        FeatureFault::NotFound { .. } => F::NotFound,
+        FeatureFault::Limit { .. } => F::Limit,
+        FeatureFault::BelowMinimumVersion => F::BelowMinimumVersion,
+        FeatureFault::Network { .. } => F::Network,
         FeatureFault::Protocol {
             status: Some(status),
         } => {
-            format!("The instance answered with an error ({status}). Try again.")
+            return F::ProtocolStatus.say(locale, &[("status", &status.to_string())]);
         },
-        FeatureFault::Protocol { status: None } => {
-            "The instance answered in a way this app does not read. Try again.".to_owned()
-        },
-    }
+        FeatureFault::Protocol { status: None } => F::Protocol,
+    };
+    key.text(locale).to_owned()
 }
 
 #[must_use]
@@ -42,7 +38,7 @@ pub(super) const fn is_network(fault: &FeatureFault) -> bool {
 
 // Why: A machine's phase as the list phase a screen draws.
 #[must_use]
-pub fn phase(phase: &FeaturePhase) -> ListPhase {
+pub fn phase(locale: Locale, phase: &FeaturePhase) -> ListPhase {
     match phase {
         FeaturePhase::Loading => ListPhase::Loading,
         FeaturePhase::Empty => ListPhase::Empty,
@@ -50,73 +46,81 @@ pub fn phase(phase: &FeaturePhase) -> ListPhase {
         FeaturePhase::Waiting => ListPhase::Waiting,
         FeaturePhase::Stale { since, fault } => ListPhase::Stale {
             since: of_system(*since),
-            why: fault_words(fault),
+            why: fault_words(locale, fault),
         },
         FeaturePhase::Error { fault } => ListPhase::Error {
-            cause: fault_words(fault),
+            cause: fault_words(locale, fault),
             offline: is_network(fault),
         },
     }
 }
 
-// Why: An exported call's error as a sentence.
+/// A call that failed outside any screen's own state, as it crosses from
+/// the client's thread: typed, and worded where the state hears it.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Failure {
+    Known(F),
+    Fault(FeatureFault),
+    // Why: core words an error this app has no key for.
+    Core(String),
+}
+
+impl Failure {
+    #[must_use]
+    pub fn of(error: &MobileError) -> Self {
+        match error {
+            MobileError::SecureStorageUnavailable => Self::Known(F::NoSecureStorage),
+            MobileError::Network => Self::Known(F::Unreachable),
+            MobileError::NotSignedIn => Self::Known(F::SignedOut),
+            MobileError::FeatureNotAdmitted { .. } => Self::Known(F::NotOnPhone),
+            MobileError::Faulted { fault } => Self::Fault(fault.clone()),
+            other => {
+                let words = other.to_string();
+                let mut chars = words.chars();
+                Self::Core(chars.next().map_or_else(String::new, |first| {
+                    format!("{}{}.", first.to_uppercase(), chars.as_str())
+                }))
+            },
+        }
+    }
+
+    #[must_use]
+    pub fn text(&self, locale: Locale) -> String {
+        match self {
+            Self::Known(key) => key.text(locale).to_owned(),
+            Self::Fault(fault) => fault_words(locale, fault),
+            Self::Core(words) => words.clone(),
+        }
+    }
+}
+
+// Why: a host words an error before any state (and so any language) exists.
 #[must_use]
 pub fn error_words(error: &MobileError) -> String {
-    match error {
-        MobileError::SecureStorageUnavailable => {
-            "This device has no secure storage the app can keep a sign-in in.".to_owned()
-        },
-        MobileError::Network => "The instance could not be reached. Try again.".to_owned(),
-        MobileError::NotSignedIn => "You are signed out. Sign in again.".to_owned(),
-        MobileError::FeatureNotAdmitted { .. } => {
-            "The instance does not offer this on the phone.".to_owned()
-        },
-        MobileError::Faulted { fault } => fault_words(fault),
-        other => {
-            let words = other.to_string();
-            let mut chars = words.chars();
-            chars.next().map_or_else(String::new, |first| {
-                format!("{}{}.", first.to_uppercase(), chars.as_str())
-            })
-        },
-    }
+    Failure::of(error).text(Locale::En)
 }
 
 // Why: Why a sign-in step failed, and what to do.
 #[must_use]
-pub fn sign_in_fault_words(fault: &SignInFault) -> String {
-    let words = match fault {
-        SignInFault::UnusableAddress => {
-            "That is not an address. Type the instance's address, such as acme.systemprompt.io."
-        },
-        SignInFault::NotAnInstance => {
-            "No instance answers at that address. Check it and try again."
-        },
-        SignInFault::Unreachable => {
-            "The instance could not be reached. Check the connection and try again."
-        },
-        SignInFault::Incompatible => "This app cannot sign in to that instance. Update the app.",
+pub fn sign_in_fault_words(locale: Locale, fault: &SignInFault) -> String {
+    let key = match fault {
+        SignInFault::UnusableAddress => F::AddressUnusable,
+        SignInFault::NotAnInstance => F::NotAnInstance,
+        SignInFault::Unreachable => F::Unreachable,
+        SignInFault::Incompatible => F::Incompatible,
         SignInFault::Locked { instance } => {
-            return format!("Your organisation locks this phone to {instance}. Sign in there.");
+            return F::Locked.say(locale, &[("instance", instance)]);
         },
-        SignInFault::OutOfStep => "The sign-in went out of step. Start again.",
-        SignInFault::ForeignRedirect => "The browser came back from somewhere else. Start again.",
-        SignInFault::Refused => {
-            "The instance refused the sign-in. Try again or ask your administrator."
-        },
-        SignInFault::CodeExpired => {
-            "That code has expired or was used. Get a new code and try again."
-        },
-        SignInFault::CodeRejected => "That code was never issued. Check it and try again.",
-        SignInFault::RateLimited { .. } => "Too many tries. Wait a minute, then try again.",
-        SignInFault::Passkey { .. } => {
-            "The passkey sign-in did not finish. Use the browser instead."
-        },
-        SignInFault::Vault { .. } => "This phone could not keep the sign-in securely.",
-        SignInFault::NothingKept => "Nothing is kept to restore. Sign in.",
-        SignInFault::CertificateRefused { .. } => {
-            "The instance's certificate was refused. Ask your administrator."
-        },
+        SignInFault::OutOfStep => F::OutOfStep,
+        SignInFault::ForeignRedirect => F::ForeignRedirect,
+        SignInFault::Refused => F::SignInRefused,
+        SignInFault::CodeExpired => F::CodeExpired,
+        SignInFault::CodeRejected => F::CodeRejected,
+        SignInFault::RateLimited { .. } => F::RateLimited,
+        SignInFault::Passkey { .. } => F::Passkey,
+        SignInFault::Vault { .. } => F::Vault,
+        SignInFault::NothingKept => F::NothingKept,
+        SignInFault::CertificateRefused { .. } => F::CertificateRefused,
     };
-    words.to_owned()
+    key.text(locale).to_owned()
 }

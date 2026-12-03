@@ -27,15 +27,17 @@ use crate::typography::{TextRole, role};
 
 pub(crate) type Action = Box<dyn FnOnce(&Tokens, SizeClass) -> El>;
 
+pub(crate) const ACTION_KEY: &str = "action";
+
 pub(crate) fn action<S: 'static>(
     kind: ButtonKind,
-    label: String,
+    (key, label): (String, String),
     f: impl Fn(&mut S) + 'static,
 ) -> Action {
     // Why: a dense control where a pointer presses it; at Compact it is
     // held to the touch target.
     Box::new(move |t: &Tokens, class: SizeClass| {
-        let button = ButtonProps::new("action", label).kind(kind);
+        let button = ButtonProps::new(key, label).kind(kind);
         if class.is_compact() {
             let hit = class.hit_target(t);
             button
@@ -77,11 +79,22 @@ impl InlineNotice {
 
     #[must_use]
     pub fn action<S: 'static>(
-        mut self,
+        self,
         label: impl Into<String>,
         f: impl Fn(&mut S) + 'static,
     ) -> Self {
-        self.action = Some(action(ButtonKind::Ghost, label.into(), f));
+        self.action_keyed(ACTION_KEY, label, f)
+    }
+
+    // Why: a page with several notices names each one's action.
+    #[must_use]
+    pub fn action_keyed<S: 'static>(
+        mut self,
+        key: impl Into<String>,
+        label: impl Into<String>,
+        f: impl Fn(&mut S) + 'static,
+    ) -> Self {
+        self.action = Some(action(ButtonKind::Ghost, (key.into(), label.into()), f));
         self
     }
 
@@ -151,7 +164,8 @@ impl ConnectionStrip {
         label: impl Into<String>,
         f: impl Fn(&mut S) + 'static,
     ) -> Self {
-        self.action = Some(action(ButtonKind::Secondary, label.into(), f));
+        let words = (ACTION_KEY.to_owned(), label.into());
+        self.action = Some(action(ButtonKind::Secondary, words, f));
         self
     }
 

@@ -100,10 +100,7 @@ pub(super) fn feed(app: &LiveApp, now: DateTime<Utc>, today: NaiveDate) -> Optio
             id: row_of(&n.id),
             title: n.title.clone(),
             body: n.body.clone(),
-            day: day(bucket(
-                today,
-                n.created_at.with_timezone(&Local).date_naive(),
-            )),
+            day: day(bucket(today, n.created_at.with_timezone(&Local).date_naive())),
             ago: elapsed(ago(n.created_at, now)),
             unread: n.read_at.is_none(),
             subject: subject(n, &app.sessions),

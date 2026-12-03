@@ -5,8 +5,11 @@
 
 use std::sync::Arc;
 
+use systemprompt_ui_components::locale::Catalogue;
+
 use super::PhoneState;
 use super::remote::{RemotePairFailure, RemotePairStep};
+use crate::bind::faults::FaultWords as F;
 use crate::model::Camera;
 use crate::platform::{DictationReport, DictationStop, PushPermission};
 use crate::route::Screen;
@@ -161,13 +164,13 @@ impl PhoneState {
             },
             DictationReport::Stopped {
                 reason: DictationStop::NotAvailable,
-            } => self.notice = Some("Dictation is not available on this phone.".to_owned()),
+            } => {
+                self.notice = Some(F::DictationUnavailable.text(self.locale).to_owned());
+            },
             DictationReport::Stopped {
                 reason: DictationStop::NoPermission,
             } => {
-                self.notice = Some(
-                    "Dictation needs the microphone. Allow it in the phone's settings.".to_owned(),
-                );
+                self.notice = Some(F::DictationNoMic.text(self.locale).to_owned());
             },
         }
     }

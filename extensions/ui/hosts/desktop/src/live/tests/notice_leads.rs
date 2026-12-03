@@ -172,10 +172,7 @@ fn opening_a_notice_the_feed_no_longer_holds_opens_its_detail_saying_so() {
         app.work.pane.current(),
         Some(WorkSubject::Notice { .. })
     ));
-    assert_eq!(
-        app.notifications.opening(),
-        Some(NotificationOpening::Unknown)
-    );
+    assert_eq!(app.notifications.opening(), Some(NotificationOpening::Unknown));
 }
 
 #[test]

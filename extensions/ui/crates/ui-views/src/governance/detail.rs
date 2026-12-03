@@ -50,7 +50,8 @@ pub(super) fn rules<S: 'static>(
     let l = model.line.locale;
     let body = if model.applied.is_empty() {
         // Why: the line stands at the rows' inset, under its heading's words.
-        muted_line(t, "rules-empty", strings::word(l, W::NoRules), size).px(t.layout.space.md)
+        muted_line(t, "rules-empty", strings::word(l, W::NoRules), size)
+            .px(t.layout.space.md)
     } else {
         col().w_full().children(
             model

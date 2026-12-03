@@ -4,6 +4,7 @@
 
 use systemprompt_ui_components::avatar::Avatar;
 use systemprompt_ui_components::chip::Chip;
+use systemprompt_ui_components::glyphs as sp_glyphs;
 use systemprompt_ui_components::grouped::{self, GroupedCard, GroupedRow};
 use systemprompt_ui_components::theme::rune::{El, row};
 use systemprompt_ui_sections::conversation::ConversationIntent as I;
@@ -74,6 +75,7 @@ fn past(c: &Ctx<'_>, s: &PhoneState) -> Vec<El> {
             ListPhase::Loading
         };
         let empty = Empty {
+            glyph: &sp_glyphs::CHAT,
             what: "past conversations",
             title: "No conversations yet.",
             next: "Start one with an agent above.",
@@ -117,6 +119,7 @@ pub(super) fn page(c: &Ctx<'_>, s: &PhoneState) -> El {
         ListPhase::Content
     };
     let empty = Empty {
+        glyph: &sp_glyphs::AGENT,
         what: "agents",
         title: "No agent is available.",
         next: "Agents the instance offers you appear here.",

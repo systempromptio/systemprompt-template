@@ -153,12 +153,7 @@ fn inputs<S: RoutineFormHost>(t: &Tokens, form: &RoutineForm, size: SizeClass) -
     } else {
         editor
     };
-    titled(
-        t,
-        ("inputs-section", say(form.locale, W::Inputs)),
-        size,
-        editor.build(t),
-    )
+    titled(t, ("inputs-section", say(form.locale, W::Inputs)), size, editor.build(t))
 }
 
 // Why: each row list under its own title, so "Add" says what it adds; the
@@ -205,12 +200,7 @@ fn outputs<S: RoutineFormHost>(t: &Tokens, form: &RoutineForm, size: SizeClass) 
     } else {
         editor
     };
-    titled(
-        t,
-        ("outputs-section", say(form.locale, W::Outputs)),
-        size,
-        editor.build(t),
-    )
+    titled(t, ("outputs-section", say(form.locale, W::Outputs)), size, editor.build(t))
 }
 
 pub(super) fn rows<S: RoutineFormHost>(t: &Tokens, form: &RoutineForm, at: At<'_>) -> El {

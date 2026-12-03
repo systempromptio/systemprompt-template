@@ -44,21 +44,9 @@ const SEARCH_MIN: f32 = 240.0;
 
 // Why: the outcome switch's segments in order, and the filter each picks.
 const OUTCOMES: [(W, DecisionFilter, GovernanceIntent); 3] = [
-    (
-        W::FilterAll,
-        DecisionFilter::All,
-        GovernanceIntent::ShowAllDecisions,
-    ),
-    (
-        W::Allowed,
-        DecisionFilter::Allowed,
-        GovernanceIntent::ShowAllowed,
-    ),
-    (
-        W::Denied,
-        DecisionFilter::Denied,
-        GovernanceIntent::ShowDenied,
-    ),
+    (W::FilterAll, DecisionFilter::All, GovernanceIntent::ShowAllDecisions),
+    (W::Allowed, DecisionFilter::Allowed, GovernanceIntent::ShowAllowed),
+    (W::Denied, DecisionFilter::Denied, GovernanceIntent::ShowDenied),
 ];
 
 fn outcomes<S: 'static>(t: &Tokens, now: DecisionFilter, l: Locale, send: Dispatch<S>) -> El {
@@ -67,17 +55,13 @@ fn outcomes<S: 'static>(t: &Tokens, now: DecisionFilter, l: Locale, send: Dispat
         .map(|(words, _, _)| strings::word(l, *words).to_owned())
         .collect();
     let selected = OUTCOMES.iter().position(|(_, which, _)| *which == now);
-    SegmentedProps::new(
-        "governance-filter-outcome",
-        strings::word(l, W::Filters),
-        options,
-    )
-    .selected(selected)
-    .view(t, move |state: &mut S, index: usize| {
-        if let Some((_, _, intent)) = OUTCOMES.get(index) {
-            send(state, intent.clone());
-        }
-    })
+    SegmentedProps::new("governance-filter-outcome", strings::word(l, W::Filters), options)
+        .selected(selected)
+        .view(t, move |state: &mut S, index: usize| {
+            if let Some((_, _, intent)) = OUTCOMES.get(index) {
+                send(state, intent.clone());
+            }
+        })
 }
 
 // Why: this session's decisions are a scope, not an outcome, so they are a
@@ -90,16 +74,13 @@ fn session<S: 'static>(t: &Tokens, now: DecisionFilter, (size, l): Cx, send: Dis
     } else {
         GovernanceIntent::ShowThisSession
     };
-    Chip::new(
-        "governance-filter-session",
-        strings::word(l, W::FilterSession),
-    )
-    .size(ChipSize::Md)
-    .selected(on)
-    .size_class(size)
-    .on_press(move |state: &mut S| send(state, intent.clone()))
-    .build(t)
-    .min_h(touch_height(t, size))
+    Chip::new("governance-filter-session", strings::word(l, W::FilterSession))
+        .size(ChipSize::Md)
+        .selected(on)
+        .size_class(size)
+        .on_press(move |state: &mut S| send(state, intent.clone()))
+        .build(t)
+        .min_h(touch_height(t, size))
 }
 
 fn find<S: 'static>(
@@ -149,9 +130,7 @@ fn rules_card<S: 'static>(t: &Tokens, model: &GovernanceDetail, cx: Cx, send: Di
     if model.applied.is_empty() {
         let open = ButtonProps::new("governance-open-rules", strings::word(l, W::CmdRules))
             .kind(ButtonKind::Secondary)
-            .view(t, move |state: &mut S| {
-                send(state, GovernanceIntent::OpenRules)
-            })
+            .view(t, move |state: &mut S| send(state, GovernanceIntent::OpenRules))
             .min_h(touch_height(t, size));
         return card
             .child(

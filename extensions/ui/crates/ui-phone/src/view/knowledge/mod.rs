@@ -1,10 +1,11 @@
-//! The knowledge base on the phone, in one column: the spaces and their
-//! documents as a drill-down list under a search with its answer card, and a
-//! pushed reader with the document's language switch. Editing is not
-//! offered: the phone's client has no call to save a document.
+//! The knowledge base on the grouped ground, drawn from its section: the
+//! spaces as a drill-down list with the search and its answer above it, one
+//! page pushed over the list as rendered Markdown in one of its languages,
+//! and what stands over either (a new page's title, an edit on a bottom
+//! sheet, the question before the bin).
 
-mod act;
 mod list;
+mod over;
 mod reader;
 mod search;
 mod words;
@@ -14,8 +15,10 @@ pub(crate) use reader::reader;
 
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps};
 use systemprompt_ui_components::locale::{Arg, Catalogue};
-use systemprompt_ui_components::theme::rune::El;
+use systemprompt_ui_components::notice::InlineNotice;
+use systemprompt_ui_components::theme::rune::{El, LiveRegion};
 use systemprompt_ui_components::typography::{TextRole, role};
+use systemprompt_ui_sections::knowledge::KnowledgeIntent;
 
 use super::{Ctx, control, touch};
 use crate::state::PhoneState;
@@ -34,15 +37,12 @@ pub(crate) fn knowledge_title(s: &PhoneState) -> &'static str {
 }
 
 pub(crate) fn reader_title(s: &PhoneState) -> String {
-    let page = &s.knowledge.page;
-    if page.title.is_empty() {
-        knowledge_title(s).to_owned()
-    } else {
-        page.title.clone()
-    }
+    s.knowledge
+        .page()
+        .map_or_else(|| knowledge_title(s).to_owned(), |page| page.title.clone())
 }
 
-// Why: the knowledge base's way in, beside the Library's on the Documents page.
+// Why: the knowledge base's way in, on the Documents page.
 pub(crate) fn entry(c: &Ctx<'_>, s: &PhoneState) -> El {
     touch(
         ButtonProps::new("open-knowledge", knowledge_title(s))
@@ -50,6 +50,37 @@ pub(crate) fn entry(c: &Ctx<'_>, s: &PhoneState) -> El {
             .kind(ButtonKind::Secondary)
             .view(c.t, PhoneState::knowledge_enter),
         c,
+    )
+}
+
+fn send(intent: KnowledgeIntent) -> impl Fn(&mut PhoneState) + Clone + 'static {
+    move |s: &mut PhoneState| s.knowledge_intent(intent.clone())
+}
+
+fn button(
+    c: &Ctx<'_>,
+    (key, words, kind): (&str, &str, ButtonKind),
+    busy: bool,
+    intent: KnowledgeIntent,
+) -> El {
+    touch(
+        ButtonProps::new(key.to_owned(), words.to_owned())
+            .size(control(c.size))
+            .kind(kind)
+            .busy(busy)
+            .view(c.t, send(intent)),
+        c,
+    )
+}
+
+// Why: what was last done or refused, said once above the page.
+fn notice(c: &Ctx<'_>, s: &PhoneState) -> Option<El> {
+    let said = s.knowledge.notice?.text(s.locale);
+    Some(
+        InlineNotice::new("kb-notice", said)
+            .size_class(c.size)
+            .build(c.t)
+            .live_region(LiveRegion::Polite),
     )
 }
 

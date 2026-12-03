@@ -54,10 +54,11 @@ pub(crate) fn title_bar<S: 'static>(
 }
 
 // Why: a strip of chips wraps where there is room for its lines and is
-// one line that scrolls sideways at Compact.
-fn strip(el: El, size: SizeClass) -> El {
+// one line that scrolls sideways at Compact, its cut edge fading so the
+// chips past it read as more to reach.
+fn strip(t: &Tokens, el: El, size: SizeClass) -> El {
     if size.is_compact() {
-        el.scroll_x()
+        el.scroll_x().scroll_edge_fade(t.layout.space.lg)
     } else {
         el.flex_wrap()
     }
@@ -78,7 +79,7 @@ pub(crate) fn tabs<S: 'static>(
         .label(word(l, W::TabsLabel))
         .w_full()
         .gap(t.layout.space.xs);
-    strip(tabs, size).children(ScheduledTab::ALL.into_iter().enumerate().map(|(i, tab)| {
+    strip(t, tabs, size).children(ScheduledTab::ALL.into_iter().enumerate().map(|(i, tab)| {
         Chip::new(format!("scheduled-tab-{i}"), word(l, tab_key(tab)))
             .size(ChipSize::Md)
             .selected(tab == model.tab)
@@ -183,6 +184,7 @@ pub(crate) fn filters<S: 'static>(
         (ScheduledIntent::PickStates, send),
     );
     let mut chips = strip(
+        t,
         row()
             .key("scheduled-filters")
             .w_full()

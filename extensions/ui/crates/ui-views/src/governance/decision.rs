@@ -23,20 +23,12 @@ fn facts(t: &Tokens, d: &GovernorDecision, size: SizeClass, l: Locale) -> El {
     let call = format!("{} {}", d.tool, d.subject);
     let when = strings::ago_in(l, d.ago);
     let mut rows = vec![
-        fact_row(
-            t,
-            size,
-            "decision-fact-call",
-            (strings::word(l, W::ColCall), call.as_str()),
-        ),
+        fact_row(t, size, "decision-fact-call", (strings::word(l, W::ColCall), call.as_str())),
         fact_row(
             t,
             size,
             "decision-fact-rule",
-            (
-                strings::word(l, W::ColRule),
-                strings::scope(l, &d.rule).as_str(),
-            ),
+            (strings::word(l, W::ColRule), strings::scope(l, &d.rule).as_str()),
         ),
         fact_row(
             t,
@@ -44,12 +36,7 @@ fn facts(t: &Tokens, d: &GovernorDecision, size: SizeClass, l: Locale) -> El {
             "decision-fact-source",
             (strings::word(l, W::SetBy), strings::source_in(l, d.source)),
         ),
-        fact_row(
-            t,
-            size,
-            "decision-fact-when",
-            (strings::word(l, W::ColWhen), when.as_str()),
-        ),
+        fact_row(t, size, "decision-fact-when", (strings::word(l, W::ColWhen), when.as_str())),
     ];
     if d.rule.action == Action::Deny {
         rows.push(fact_row(
@@ -87,13 +74,9 @@ pub fn decision_detail<S: 'static>(
     };
     let outcome = strings::decided(l, d.rule.action);
     let key = format!("decision-{}", d.id.as_str());
-    let chip = row().key("decision-outcome").child(action_chip(
-        t,
-        format!("{key}-action"),
-        d.rule.action,
-        outcome,
-        size,
-    ));
+    let chip = row()
+        .key("decision-outcome")
+        .child(action_chip(t, format!("{key}-action"), d.rule.action, outcome, size));
     let ask = (model.ask && d.rule.action == Action::Deny).then(|| {
         let id = d.id.clone();
         ButtonProps::new(format!("{key}-ask"), strings::word(l, W::AskAccess))

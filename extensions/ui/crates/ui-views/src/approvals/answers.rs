@@ -151,13 +151,7 @@ pub(super) fn answers<S: 'static>(
         ),
     );
     out.push(
-        action(
-            "deny-with-reason",
-            W::DenyWithReason,
-            ButtonKind::Ghost,
-            None,
-        )
-        .build(
+        action("deny-with-reason", W::DenyWithReason, ButtonKind::Ghost, None).build(
             t,
             size,
             call(send, ApprovalsIntent::OpenReason(call_id.clone())),
@@ -165,3 +159,4 @@ pub(super) fn answers<S: 'static>(
     );
     out
 }
+

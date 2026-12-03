@@ -222,11 +222,7 @@ pub(super) fn what<S: RoutineFormHost>(
         .child(if size.is_compact() {
             chips::<S>(
                 t,
-                (
-                    "routine-model",
-                    say(l, W::Model),
-                    Some(say(l, W::ModelDefault)),
-                ),
+                ("routine-model", say(l, W::Model), Some(say(l, W::ModelDefault))),
                 (model_entries(form), form.model.as_deref()),
                 I::PickModel,
             )

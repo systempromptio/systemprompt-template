@@ -6,7 +6,7 @@
 use systemprompt_ui_components::avatar::Avatar;
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps};
 use systemprompt_ui_components::feedback::Tone as Status;
-use systemprompt_ui_components::grouped::{self, GroupedCard, GroupedRow};
+use systemprompt_ui_components::grouped::{self, GroupedCard, GroupedRow, glyphs};
 use systemprompt_ui_components::notice::{Callout, CalloutTone};
 use systemprompt_ui_components::text_field::TextFieldProps;
 use systemprompt_ui_components::theme::rune::{El, LiveRegion, col, text};
@@ -152,6 +152,7 @@ fn outputs(c: &Ctx<'_>, s: &PhoneState) -> Vec<El> {
     }
     let body = if model.outputs.is_empty() {
         let empty = Empty {
+            glyph: &glyphs::PLAY,
             what: "outputs",
             title: "No outputs yet.",
             next: "What the run returns appears here.",
@@ -188,6 +189,7 @@ pub(crate) fn detail(c: &Ctx<'_>, s: &PhoneState) -> El {
         .map(|event| event_row(c, event, "event"))
         .collect();
     let empty = Empty {
+        glyph: &glyphs::PLAY,
         what: "the run",
         title: "Nothing has happened yet.",
         next: "Events appear here as the run streams them.",

@@ -10,12 +10,14 @@ mod words;
 
 use chrono::{DateTime, Utc};
 use systemprompt_ui_components::button::ButtonKind;
+use systemprompt_ui_components::glyphs;
 use systemprompt_ui_components::grouped::{self, GroupedCard, GroupedRow};
 use systemprompt_ui_components::locale::{Catalogue, Locale};
 use systemprompt_ui_components::notice::{Callout, CalloutTone, InlineNotice};
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, LiveRegion, col};
+use systemprompt_ui_components::theme::rune_kit::glyphs as kit_glyphs;
 use systemprompt_ui_sections::governance::{
     DecisionFilter, DecisionRow, GovernanceIntent, GovernanceLoad, GovernanceState,
 };
@@ -26,7 +28,7 @@ pub use words::CardWords;
 
 use self::look::{call, day_of, mark, when};
 use self::words::CardWords as W;
-use crate::compact::{Action, empty_line, skeleton_card};
+use crate::compact::{Action, Nothing, skeleton_card};
 
 pub const DECISION_CARDS_KEY: &str = "governance-cards";
 pub const FILTER_ROW_KEY: &str = "governance-filter";
@@ -150,12 +152,20 @@ fn listed<S: 'static>(
     let rows = state.listed(None);
     let mut out = vec![filter_row(t, state, send)];
     if rows.is_empty() {
-        let words = if state.narrowed() {
-            W::NoMatch.text(l).to_owned()
+        let (glyph, title, next) = if state.narrowed() {
+            (&kit_glyphs::SEARCH, W::NoMatch.text(l), "")
         } else {
-            format!("{} {}", W::EmptyTitle.text(l), W::EmptyNext.text(l))
+            (&glyphs::SCALES, W::EmptyTitle.text(l), W::EmptyNext.text(l))
         };
-        out.push(empty_line(t, "governance-empty", words));
+        out.push(
+            Nothing {
+                key: "governance-empty",
+                glyph,
+                title,
+                next,
+            }
+            .build(t),
+        );
         return out;
     }
     out.extend(day_cards(t, &rows, (now, size, l), send));
@@ -182,18 +192,7 @@ fn by_load<S: 'static>(
 ) -> Vec<El> {
     let l = state.locale;
     let say = |key: W| key.text(l).to_owned();
-    // Why: reading again is a full touch-height button under the notice,
-    // whose own action is a dense one.
-    let retry = |key: &'static str, words: &'static str| {
-        Action {
-            key,
-            words,
-            kind: ButtonKind::Secondary,
-            busy: false,
-            disabled: false,
-        }
-        .build(t, size, press(send, GovernanceIntent::Refresh))
-    };
+    let again = || press(send, GovernanceIntent::Refresh);
     match state.load() {
         GovernanceLoad::Loading => {
             vec![skeleton_card(
@@ -211,8 +210,13 @@ fn by_load<S: 'static>(
                 cause,
             )
             .size_class(size)
+            .action_keyed(
+                "governance-retry",
+                ButtonKind::Secondary,
+                W::Retry.text(l),
+                again(),
+            )
             .build(t),
-            retry("governance-retry", W::Retry.text(l)),
         ],
         GovernanceLoad::Refused { reason } => vec![
             Callout::new(
@@ -230,8 +234,8 @@ fn by_load<S: 'static>(
             let mut out = vec![
                 InlineNotice::new("governance-stale", words)
                     .size_class(size)
+                    .action_keyed("governance-refresh", W::Refresh.text(l), again())
                     .build(t),
-                retry("governance-refresh", W::Refresh.text(l)),
             ];
             out.extend(listed(t, state, (now, size), send));
             out

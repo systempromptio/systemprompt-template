@@ -48,7 +48,7 @@ pub(super) fn toolbar<P: DrivePort + 'static>(t: &Tokens, state: &DriveState, cx
         )
         .disabled(!adds)
         .view(t, press(cx.1, DriveIntent::AskCreate));
-        return bar
+        let bar = bar
             .child(act(
                 t,
                 ("drive-sort", &sort, ButtonKind::Ghost),
@@ -56,8 +56,14 @@ pub(super) fn toolbar<P: DrivePort + 'static>(t: &Tokens, state: &DriveState, cx
                 cx,
                 DriveIntent::AskSort,
             ))
-            .child(el().grow(1.0))
-            .child(held(t, size, new));
+            .child(el().grow(1.0));
+        // Why: a Compact bar shows New only where something can be added;
+        // a wider one keeps its place and draws it unavailable.
+        return if adds || !size.is_compact() {
+            bar.child(held(t, size, new))
+        } else {
+            bar
+        };
     };
     let count = W::SelectedCount.say(l, &[("count", &picked.len().to_string())]);
     let none = picked.is_empty();

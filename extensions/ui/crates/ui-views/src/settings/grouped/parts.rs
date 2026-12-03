@@ -7,9 +7,9 @@ use systemprompt_ui_components::grouped::{self, GroupedCard, GroupedRow};
 use systemprompt_ui_components::locale::{Catalogue, Locale};
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::Tokens;
+use systemprompt_ui_components::typography::TextRole;
 use systemprompt_ui_components::theme::rune::{Color, El, Icon, col, icon, text};
 use systemprompt_ui_components::theme::rune_kit::glyphs as kit_glyphs;
-use systemprompt_ui_components::typography::TextRole;
 use systemprompt_ui_sections::settings::{
     Change, Held, SettingsIntent, SettingsProblem, SettingsState,
 };

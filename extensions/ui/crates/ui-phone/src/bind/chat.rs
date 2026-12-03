@@ -174,7 +174,7 @@ fn settled(s: &PhoneState, snapshot: &ChatHistorySnapshot) -> Option<Conversatio
         refusal.map_or(ConversationAnswer::Changed(ticket), |fault| {
             ConversationAnswer::Refused {
                 asked: Asked::Change(ticket),
-                problem: ConversationProblem::Said(fault_words(fault)),
+                problem: ConversationProblem::Said(fault_words(s.locale, fault)),
             }
         }),
     )
@@ -195,7 +195,7 @@ pub(super) fn history(s: &mut PhoneState, snapshot: ChatHistorySnapshot) {
 // one still loading with nothing listed says nothing yet.
 pub(crate) fn hear(s: &mut PhoneState) {
     let history = s.heard.history.as_ref();
-    let read = history.map_or(ListPhase::Loading, |h| phase(&h.phase));
+    let read = history.map_or(ListPhase::Loading, |h| phase(s.locale, &h.phase));
     let archived_view = history.is_some_and(|h| h.archived);
     let runs: &[RunRow] = if archived_view { &[] } else { &s.runs.rows };
     let rows = sessions(history, runs, s.now);

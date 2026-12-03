@@ -6,6 +6,7 @@
 pub(crate) mod brain;
 pub(crate) mod drive;
 pub(crate) mod governance;
+pub(crate) mod knowledge;
 pub(crate) mod scheduled;
 
 use systemprompt_identifiers::CallId;
@@ -493,6 +494,17 @@ pub(crate) const ALL: &[(&str, Scene)] = &[
     ("brain-fact-edit", brain::brain_fact_edit),
     ("brain-fact-erase", brain::brain_fact_erase),
     ("brain-enter", brain::brain_enter),
+    ("knowledge", knowledge::knowledge),
+    ("knowledge-loading", knowledge::knowledge_loading),
+    ("knowledge-space", knowledge::knowledge_space),
+    ("knowledge-new", knowledge::knowledge_new),
+    ("knowledge-search", knowledge::knowledge_search),
+    ("knowledge-failed", knowledge::knowledge_failed),
+    ("knowledge-withheld", knowledge::knowledge_withheld),
+    ("knowledge-page", knowledge::knowledge_page),
+    ("knowledge-page-read-only", knowledge::knowledge_page_read_only),
+    ("knowledge-page-edit", knowledge::knowledge_page_edit),
+    ("knowledge-page-bin", knowledge::knowledge_page_bin),
     ("governance", governance::governance),
     ("governance-loading", governance::governance_loading),
     ("governance-more", governance::governance_more),

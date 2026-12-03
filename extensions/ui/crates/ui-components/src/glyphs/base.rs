@@ -144,6 +144,22 @@ pub static INSTANCE: Icon = Icon {
     body: r#"<rect x="2" y="2.5" width="12" height="4.5" rx="1" stroke="currentColor" fill="none"/><rect x="2" y="9" width="12" height="4.5" rx="1" stroke="currentColor" fill="none"/><circle cx="4.75" cy="4.75" r="0.75" fill="currentColor"/><circle cx="4.75" cy="11.25" r="0.75" fill="currentColor"/>"#,
 };
 
+// Why: governance is a pair of scales, a call weighed against the policy;
+// the shield is an approval's and the server an instance's.
+pub static SCALES: Icon = Icon {
+    name: "sp-scales",
+    view: 16.0,
+    body: r#"<path d="M8 2.5V13.5M5 13.5H11M2.5 4.5H13.5" stroke="currentColor" stroke-linecap="round" fill="none"/><path d="M4 4.5L2 9.5C2 10.6 2.9 11.25 4 11.25C5.1 11.25 6 10.6 6 9.5L4 4.5ZM12 4.5L10 9.5C10 10.6 10.9 11.25 12 11.25C13.1 11.25 14 10.6 14 9.5L12 4.5Z" stroke="currentColor" stroke-linejoin="round" fill="none"/>"#,
+};
+
+// Why: a schedule is a clock face, a time the work is due; the circular
+// arrow is a retry.
+pub static CLOCK: Icon = Icon {
+    name: "sp-clock",
+    view: 16.0,
+    body: r#"<circle cx="8" cy="8" r="6.5" stroke="currentColor" fill="none"/><path d="M8 4.5V8L10.5 9.5" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" fill="none"/>"#,
+};
+
 // Why: an update is an arrow up in a ring, something to install; a circled
 // cross beside a title reads as dismiss, and an update is not a failure.
 pub static UPDATE: Icon = Icon {

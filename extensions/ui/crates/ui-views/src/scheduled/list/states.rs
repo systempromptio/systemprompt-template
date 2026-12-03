@@ -4,6 +4,8 @@
 //! or narrowed list as one muted line.
 
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps};
+use systemprompt_ui_components::empty_state::EmptyState;
+use systemprompt_ui_components::glyphs;
 use systemprompt_ui_components::locale::Locale;
 use systemprompt_ui_components::notice::{Callout, CalloutTone, InlineNotice};
 use systemprompt_ui_components::size_class::SizeClass;
@@ -53,17 +55,14 @@ pub(crate) fn blocked<S: 'static>(
                 word(l, W::FailedTitle),
                 cause,
             )
-            .next_step(word(l, W::FailedNext))
             .size_class(size)
-            .build(t)
-            .child(
-                row().key("scheduled-retry-row").child(
-                    ButtonProps::new("scheduled-retry", word(l, W::Retry))
-                        .kind(ButtonKind::Secondary)
-                        .view(t, move |s: &mut S| send(s, ScheduledIntent::Retry))
-                        .min_h(touch_height(t, size)),
-                ),
-            ),
+            .action_keyed(
+                "scheduled-retry",
+                ButtonKind::Secondary,
+                word(l, W::Retry),
+                move |s: &mut S| send(s, ScheduledIntent::Retry),
+            )
+            .build(t),
         ),
         ScheduledLoad::Refused { reason } => Some(
             Callout::new(
@@ -97,17 +96,28 @@ pub(crate) fn empty<S: 'static>(
     (size, l): (SizeClass, Locale),
     send: Dispatch<S>,
 ) -> El {
-    col()
+    let new = |kind| {
+        ButtonProps::new("scheduled-empty-new", word(l, W::NewTask))
+            .kind(kind)
+            .view(t, move |s: &mut S| send(s, ScheduledIntent::NewTask))
+            .min_h(touch_height(t, size))
+    };
+    let state = col()
         .key("scheduled-empty-state")
         .w_full()
-        .gap(t.layout.space.sm)
+        .gap(t.layout.space.sm);
+    // Why: a Compact page with nothing on it is the one headed block every
+    // empty list shows, its way forward centred under it.
+    if size.is_compact() {
+        return state
+            .child(
+                EmptyState::new("scheduled-empty", String::new())
+                    .headed(&glyphs::CLOCK, word(l, W::Empty))
+                    .build(t),
+            )
+            .child(row().w_full().justify_center().child(new(ButtonKind::Secondary)));
+    }
+    state
         .child(muted_line(t, "scheduled-empty", word(l, W::Empty), size))
-        .child(
-            row().child(
-                ButtonProps::new("scheduled-empty-new", word(l, W::NewTask))
-                    .kind(ButtonKind::Secondary)
-                    .view(t, move |s: &mut S| send(s, ScheduledIntent::NewTask))
-                    .min_h(touch_height(t, size)),
-            ),
-        )
+        .child(row().child(new(ButtonKind::Secondary)))
 }

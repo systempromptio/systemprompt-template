@@ -12,11 +12,7 @@ use crate::live::person::PersonDrive;
     clippy::too_many_lines,
     reason = "one match over every request, read top to bottom"
 )]
-pub async fn call(
-    handle: &DriveHandle,
-    person: &PersonDrive,
-    request: DriveRequest,
-) -> DriveAnswer {
+pub async fn call(handle: &DriveHandle, person: &PersonDrive, request: DriveRequest) -> DriveAnswer {
     let client = if request.is_person_act() {
         person.client(handle)
     } else {

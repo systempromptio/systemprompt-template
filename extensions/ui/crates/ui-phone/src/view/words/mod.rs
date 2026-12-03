@@ -19,6 +19,7 @@ systemprompt_ui_components::catalogue_keys! {
         SearchSessions,
         Sessions,
         Recent,
+        Sections,
         Settings,
         SignedIn,
         Synced,

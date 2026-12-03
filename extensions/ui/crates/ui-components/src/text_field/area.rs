@@ -125,6 +125,7 @@ impl TextAreaProps {
                 disabled: false,
                 shown: State::Rest,
                 focused,
+                soft: false,
             },
         )
     }

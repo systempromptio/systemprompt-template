@@ -3,6 +3,7 @@
 //! registration in flight, held, revoked or failed, each with its one way
 //! forward.
 
+use systemprompt_ui_components::button::ButtonKind;
 use systemprompt_ui_components::locale::Locale;
 use systemprompt_ui_components::notice::{Callout, CalloutTone, InlineNotice};
 use systemprompt_ui_components::size_class::SizeClass;
@@ -12,6 +13,9 @@ use systemprompt_ui_components::theme::rune::El;
 use super::strings::{self, NoticeWords as W, word};
 use super::{Dispatch, NotificationIntent, PushBanner, age};
 use crate::governance::ago_in;
+
+// Why: allowing is the one thing the ask is for, so it is its primary.
+const PUSH_ALLOW_KEY: &str = "push-allow";
 
 pub(super) fn quiet(key: &str, words: String, size: SizeClass) -> InlineNotice {
     InlineNotice::new(key.to_owned(), words).size_class(size)
@@ -50,7 +54,12 @@ pub(super) fn push_line<S: 'static>(
             say(W::PushAsk),
         )
         .size_class(size)
-        .action(say(W::PushAllow), call(send, NotificationIntent::AllowPush))
+        .action_keyed(
+            PUSH_ALLOW_KEY,
+            ButtonKind::Primary,
+            say(W::PushAllow),
+            call(send, NotificationIntent::AllowPush),
+        )
         .build(t),
         PushBanner::Denied => Callout::new(
             "push-denied",

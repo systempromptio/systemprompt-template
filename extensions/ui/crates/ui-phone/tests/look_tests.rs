@@ -236,22 +236,26 @@ fn home_lists_what_needs_you_and_the_recent_sessions() {
     assert!(has(&rt, &format!("recent-{}", context(3))));
     let greeting = find(&rt, "greeting").rect;
     let card = find(&rt, "needs-you").rect;
-    assert!(
-        card[1] < greeting[1],
-        "what needs you is above the greeting"
-    );
+    assert!(greeting[1] < card[1], "the greeting leads what needs you");
 }
 
 #[test]
-fn an_empty_list_is_one_muted_line() {
+fn an_empty_list_is_a_headed_block_centred_on_the_page() {
     let (mut state, _) = signed_in(COMPACT);
     state.routes.reset(Screen::Inbox);
     crate::support::with_inbox(&mut state, Vec::new());
     let rt = run(state, COMPACT, true);
     let empty = find(&rt, "inbox-empty");
+    assert!(empty.label.as_ref().is_some_and(|said| !said.is_empty()));
+    let middle = empty.rect[0] + empty.rect[2] / 2.0;
+    assert!(
+        (middle - COMPACT.0 / 2.0).abs() < 1.0,
+        "the block is centred: {:?}",
+        empty.rect
+    );
     assert_eq!(
-        empty.text_color,
-        Some(current().tokens(true).phone.text_tertiary)
+        find(&rt, "line").text_color,
+        Some(current().tokens(true).phone.text_secondary)
     );
 }
 

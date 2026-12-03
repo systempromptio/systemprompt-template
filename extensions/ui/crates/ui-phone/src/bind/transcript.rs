@@ -16,6 +16,8 @@ use systemprompt_ui_sections::row::RowRef;
 
 use super::chat::row_ref;
 use super::queue::stream_connection;
+use systemprompt_ui_components::locale::{Catalogue, Locale};
+use super::faults::FaultWords as F;
 use super::words::{fault_words, phase};
 use crate::clock::{absolute, elapsed};
 use crate::model::ListPhase;
@@ -96,37 +98,36 @@ fn entries(snapshot: &ConversationSnapshot) -> Vec<Heard> {
         .collect()
 }
 
-fn send_fault(fault: &ChatSendFault) -> Option<String> {
-    match fault {
-        ChatSendFault::Empty => None,
-        ChatSendFault::AttachmentsUploading => {
-            Some("An attachment is still uploading. Send when it is done.".to_owned())
-        },
-        ChatSendFault::AttachmentsRefused => {
-            Some("An attachment was refused. Remove it to send.".to_owned())
-        },
-        ChatSendFault::AttachmentsAfterStart => {
-            Some("Attachments go with the first message only.".to_owned())
-        },
-        ChatSendFault::Refused { fault } => Some(fault_words(fault)),
-    }
+fn send_fault(locale: Locale, fault: &ChatSendFault) -> Option<String> {
+    let key = match fault {
+        ChatSendFault::Empty => return None,
+        ChatSendFault::AttachmentsUploading => F::AttachmentUploading,
+        ChatSendFault::AttachmentsRefused => F::AttachmentRefused,
+        ChatSendFault::AttachmentsAfterStart => F::AttachmentsFirstOnly,
+        ChatSendFault::Refused { fault } => return Some(fault_words(locale, fault)),
+    };
+    Some(key.text(locale).to_owned())
 }
 
-fn run_error_words(code: Option<&str>) -> String {
+// Why: core names why a run stopped by its RUN_ERROR code.
+fn run_error(code: Option<&str>) -> F {
     match code {
-        Some("role_failed") => "The agent stopped before it finished.",
-        Some("role_refused") => "The instance could not start the agent in its sandbox.",
-        Some("role_timed_out") => "The agent did not answer in time.",
-        Some("written_bytes_exceeded") => "The agent wrote more than the session allows.",
-        _ => "The session stopped with an error.",
+        Some("role_failed") => F::AgentStopped,
+        Some("role_refused") => F::AgentNotStarted,
+        Some("role_timed_out") => F::AgentTimedOut,
+        Some("written_bytes_exceeded") => F::WroteTooMuch,
+        _ => F::SessionError,
     }
-    .to_owned()
 }
 
 // Why: core's session stream ends at the session's end without saying how it
 // ended; a RUN_ERROR in the log says why, and a log that ends on my line was
 // never answered (a session swept after its server stopped records no event).
-fn ended(snapshot: &ConversationSnapshot, last_is_mine: bool) -> Option<String> {
+fn ended(
+    locale: Locale,
+    snapshot: &ConversationSnapshot,
+    last_is_mine: bool,
+) -> Option<String> {
     let error = snapshot
         .events
         .iter()
@@ -136,10 +137,10 @@ fn ended(snapshot: &ConversationSnapshot, last_is_mine: bool) -> Option<String> 
             _ => None,
         });
     if let Some(code) = error {
-        return Some(run_error_words(code.as_deref()));
+        return Some(run_error(code.as_deref()).text(locale).to_owned());
     }
     (snapshot.stream == StreamPhase::Finished && last_is_mine)
-        .then(|| "The session ended without a reply.".to_owned())
+        .then(|| F::NoReply.text(locale).to_owned())
 }
 
 // Why: a call the approvals queue already lists is that row (it knows what
@@ -186,19 +187,25 @@ pub fn conversation(s: &PhoneState, snapshot: &ConversationSnapshot) -> Transcri
         .as_ref()
         .and_then(|row| s.conversation.sessions.row(row))
         .map(|row| row.title.clone());
-    let fault = snapshot.send_fault.as_ref().and_then(send_fault);
-    let fault = fault.or_else(|| snapshot.control_fault.as_ref().map(fault_words));
+    let fault = snapshot
+        .send_fault
+        .as_ref()
+        .and_then(|fault| send_fault(s.locale, fault));
+    let fault = fault.or_else(|| snapshot
+            .control_fault
+            .as_ref()
+            .map(|fault| fault_words(s.locale, fault)));
     Transcript {
         conversation,
         title: title.unwrap_or_default(),
-        load: match phase(&snapshot.phase) {
+        load: match phase(s.locale, &snapshot.phase) {
             ListPhase::Loading => TranscriptLoad::Loading,
             ListPhase::Error { cause, .. } if entries.is_empty() => {
                 TranscriptLoad::Failed { cause }
             },
             _ => TranscriptLoad::Ready,
         },
-        ended: ended(snapshot, last_is_mine),
+        ended: ended(s.locale, snapshot, last_is_mine),
         held: snapshot
             .held
             .iter()
