@@ -36,11 +36,12 @@ fn locked<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
 }
 
 // Why: core's sealed store on Android; elsewhere (the host's own tests)
-// there is none, so the slot is always empty and holds nothing.
+// there is none, so the slot's type has no values and is always empty.
 #[cfg(target_os = "android")]
 type Sealed = systemprompt_mobile::platform::DeviceSlice;
 #[cfg(not(target_os = "android"))]
-type Sealed = std::convert::Infallible;
+#[derive(Debug)]
+enum Sealed {}
 
 #[cfg(target_os = "android")]
 fn open_sealed() -> Option<Sealed> {
