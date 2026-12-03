@@ -91,10 +91,10 @@ final class RuneViewController: UIViewController {
             let data = support.appendingPathComponent("systemprompt", isDirectory: true)
             try? FileManager.default.createDirectory(at: data, withIntermediateDirectories: true)
             return data.path.withCString { dir in
-                system.withCString { os in
+                system.withCString { osVersion in
                     name.withCString { named in
                         version.withCString { app in
-                            var facts = SpPhoneFacts(os_version: os, device_name: named, app_version: app)
+                            var facts = SpPhoneFacts(os_version: osVersion, device_name: named, app_version: app)
                             return sp_ui_phone_create(config, dir, &facts)
                         }
                     }
