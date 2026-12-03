@@ -12,12 +12,14 @@ pub mod credentials;
 pub mod detail;
 pub mod form;
 pub mod list;
+mod page;
 pub mod proposals;
 pub mod runs;
 pub mod strings;
 
 use systemprompt_ui_components::theme::rune::TextEdit;
 
+pub use page::{SCHEDULED_CREDENTIALS_PAGE_KEY, SCHEDULED_NOTICE_KEY, scheduled_page};
 pub use systemprompt_ui_sections::scheduled::{ScheduledIntent, model};
 
 /// How a Scheduled view hands an intent to the host's state.

@@ -118,8 +118,8 @@ fn list_intent(s: &mut ScheduledState, intent: ScheduledIntent) {
     }
 }
 
-/// One intent carried out: the section moves, and what it asks goes to the
-/// host. A notice left by the last change is gone once the person acts.
+// Why: one intent carried out: the section moves, and what it asks goes to
+// the host. A notice left by the last change is gone once the person acts.
 pub fn dispatch<P: ScheduledPort>(port: &mut P, intent: ScheduledIntent) {
     port.scheduled().notice = None;
     match intent {
