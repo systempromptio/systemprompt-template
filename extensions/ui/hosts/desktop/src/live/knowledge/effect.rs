@@ -171,7 +171,10 @@ impl From<&KnowledgeClientError> for KnowledgeProblem {
         match error {
             KnowledgeClientError::Transport(_) => Self::Offline,
             KnowledgeClientError::RevisionConflict(_) => Self::Conflict,
-            KnowledgeClientError::Input(_) | KnowledgeClientError::Id(_) => Self::Invalid,
+            // Why: a name already taken beside it is an input the person corrects.
+            KnowledgeClientError::Input(_)
+            | KnowledgeClientError::Id(_)
+            | KnowledgeClientError::SlugTaken { .. } => Self::Invalid,
             KnowledgeClientError::Url(_) | KnowledgeClientError::Undecodable(_) => Self::Failed,
             KnowledgeClientError::Refused { status, key, .. } => key
                 .as_deref()
