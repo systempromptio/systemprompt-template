@@ -266,8 +266,8 @@ pub fn settings_with<S: 'static>(
         .label(look::section(l, section))
         .grow(1.0)
         .min_w(s.none)
-        .h_full()
-        .fill(t.kit.c.page)
+        .h_full();
+    let panel = scaffold::ground(t, panel)
         .scroll(ScrollSpec::default())
         .child(
             col()
