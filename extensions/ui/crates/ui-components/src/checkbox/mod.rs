@@ -15,6 +15,7 @@ pub struct CheckboxProps {
     checked: bool,
     mixed: bool,
     disabled: bool,
+    label_hidden: bool,
     shown: State,
 }
 
@@ -27,6 +28,7 @@ impl CheckboxProps {
             checked,
             mixed: false,
             disabled: false,
+            label_hidden: false,
             shown: State::Rest,
         }
     }
@@ -46,6 +48,13 @@ impl CheckboxProps {
         self
     }
 
+    // Why: a box in a table row is named by its label to a reader and
+    // draws the box alone.
+    pub const fn label_hidden(mut self, hidden: bool) -> Self {
+        self.label_hidden = hidden;
+        self
+    }
+
     pub const fn shown(mut self, shown: State) -> Self {
         self.shown = shown;
         self
@@ -58,6 +67,9 @@ impl CheckboxProps {
             .state(self.shown)
             .disabled(self.disabled)
             .on_toggle(on_toggle);
+        if self.label_hidden {
+            checkbox = checkbox.hide_label();
+        }
         if let Some(d) = &self.description {
             checkbox = checkbox.description(d.clone());
         }

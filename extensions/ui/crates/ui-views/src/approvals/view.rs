@@ -14,10 +14,11 @@ use super::row::{recent_row, waiting_row};
 use systemprompt_ui_components::locale::Locale;
 
 use super::strings::{ApprovalWords as W, word};
-use super::{ApprovalsIntent, ApprovalsModel, Dispatch, WaitingApproval};
+use super::{ApprovalsIntent, ApprovalsModel, Dispatch, QueueLoad, WaitingApproval};
+use crate::notifications::age;
 use crate::governance::{
-    Failure, PageLoad, failed_in, muted_line, refused_in, skeleton_rows_in, stale_line_in,
-    touch_height, two_line_height,
+    Failure, failed_in, muted_line, skeleton_rows_in, stale_line_in, touch_height,
+    two_line_height,
 };
 
 pub const APPROVALS_KEY: &str = "approvals";
@@ -115,14 +116,14 @@ pub fn approvals<S: 'static>(
         .gap(s.md)
         .child(header(t, size, l));
     let body = match &model.load {
-        PageLoad::Loading => body.child(skeleton_rows_in(
+        QueueLoad::Loading => body.child(skeleton_rows_in(
             t,
             "approvals-loading",
             (SKELETON_ROWS, two_line_height(t, size)),
             t.kit.c.layer_01,
             l,
         )),
-        PageLoad::Failed { cause } => body.child(failed_in(
+        QueueLoad::Failed { cause } => body.child(failed_in(
             t,
             &Failure {
                 key: "approvals-failed",
@@ -133,25 +134,19 @@ pub fn approvals<S: 'static>(
             retry(t, "approvals-retry", (size, l), send),
             l,
         )),
-        PageLoad::Refused(refusal) => body.child(refused_in(
-            t,
-            ("approvals-refused", refusal),
-            size,
-            retry(t, "approvals-retry", (size, l), send),
-            l,
-        )),
-        PageLoad::Stale { since, cause } => body
+        QueueLoad::Refused { reason } => {
+            body.child(muted_line(t, "approvals-refused", reason, size))
+        },
+        QueueLoad::Stale { since, cause } => body
             .child(stale_line_in(
                 t,
                 "approvals-stale",
-                (*since, cause),
+                (age(*since), cause),
                 size,
                 l,
             ))
             .children(lists(t, model, size, send)),
-        PageLoad::Empty | PageLoad::Offline | PageLoad::Ready => {
-            body.children(lists(t, model, size, send))
-        },
+        QueueLoad::Ready => body.children(lists(t, model, size, send)),
     };
     col()
         .key(APPROVALS_KEY)

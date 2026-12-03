@@ -34,6 +34,9 @@ impl PhoneState {
             self.confirm_sign_out = false;
             return true;
         }
+        if self.scheduled_back() {
+            return true;
+        }
         let leaving = self.routes.top().clone();
         if !self.routes.back() {
             return false;
@@ -57,6 +60,9 @@ impl PhoneState {
         self.drawer.close();
         self.confirm_sign_out = false;
         self.send(Intent::Refresh(screen));
+        if destination == Destination::Schedules {
+            self.enter_schedules();
+        }
     }
 
     pub fn open_approval(&mut self, id: CallId) {

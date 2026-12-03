@@ -73,6 +73,7 @@ impl LiveApp {
                 ..ComposerState::default()
             },
             dock: DockState::default(),
+            approvals: super::approvals_port::ApprovalsDesk::default(),
             picker: PickerState::default(),
             models: Vec::new(),
             models_loaded: false,
@@ -93,6 +94,7 @@ impl LiveApp {
             settings: SettingsState::with_layout(prefs.scheme.into(), prefs.layout.into())
                 .with_look(prefs.look.into()),
             notices: destinations::notifications::Notices::default(),
+            notifications: systemprompt_ui_sections::notifications::NotificationsState::default(),
             brain: destinations::brain::BrainState::default(),
             governance: destinations::governance::GovernanceState::default(),
             drive: destinations::drive::DriveState::default(),

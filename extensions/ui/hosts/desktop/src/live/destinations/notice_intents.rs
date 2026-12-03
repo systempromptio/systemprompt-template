@@ -1,122 +1,85 @@
-//! The inbox's presses and effects:
+//! The inbox's presses, answers and effects:
 //!
-//! a notice opened (its session in the centre, its document, fact or decision
-//! in the working pane, else its row's detail) or marked, Mark all read, Retry,
-//! Load more and the opening applied to the live state, and each effect carried
-//! out on the notifications extension's handle.
+//! a press handed to the section, a notice opened where this window keeps its
+//! subject (its session in the centre, its document, fact or decision in the
+//! working pane, else its row's detail), what the notifications extension
+//! answered handed back to the section, and each effect carried out on the
+//! extension's handle.
 
+use chrono::{Local, Utc};
 use systemprompt_harness::client::screen::brain::FactDetail;
-use systemprompt_harness::members::notifications::{Inbox, Notification, NotificationsHandle};
+use systemprompt_harness::members::notifications::{Notification, NotificationsHandle};
 use systemprompt_identifiers::BrainFactId;
 use systemprompt_messaging_wire::ConversationId;
-use systemprompt_ui_views::frame::work::{DestinationView, WorkIntent, WorkSubject};
-use systemprompt_ui_views::notifications::{NoticeMark, NotificationIntent};
+use systemprompt_ui_sections::notifications::{
+    Asked, MarkScope, NoticesProblem, NotificationsAnswer, Stay, answer, dispatch, enter,
+};
+use systemprompt_ui_views::frame::work::{WorkIntent, WorkSubject};
+use systemprompt_ui_views::notifications::NotificationIntent;
 use systemprompt_ui_views::transcript::RowRef;
 
 use super::super::error::LiveError;
 use super::super::{Effect, Event, LiveApp, members, work};
 use super::brain::BrainEffect;
-use super::notice_rows::{Lead, lead};
-use super::notifications::{NoticeEffect, NoticeEvent, Retry, admitted, row_of};
+use super::notice_rows::{Lead, feed, lead};
+use super::notifications::{NoticeEffect, NoticeEvent, admitted};
+
+// Why: the section's rows are this window's reading of the inbox: their
+// ages, and their subjects by the sessions it lists, as of now.
+pub(super) fn hear_feed(app: &mut LiveApp) {
+    if let Some(feed) = feed(app, Utc::now(), Local::now().date_naive()) {
+        answer(app, NotificationsAnswer::Feed(Box::new(feed)));
+    }
+}
 
 // Why: the inbox shows as last held and asks the feed for what is new.
 pub fn read(app: &mut LiveApp) {
     if !admitted(app) {
         return;
     }
-    app.notices.opening = None;
-    app.push(Effect::Notifications(NoticeEffect::Refresh));
+    hear_feed(app);
+    enter(app, app.locale);
 }
 
-fn mark(app: &mut LiveApp, row: &RowRef) {
-    let Some(id) = app
-        .notices
-        .find(row)
-        .filter(|n| n.read_at.is_none())
-        .map(|n| n.id.clone())
-    else {
-        return;
-    };
-    if app.notices.mark(row) == NoticeMark::Marking {
-        return;
-    }
-    app.notices.set_mark(row, NoticeMark::Marking);
-    app.push(Effect::Notifications(NoticeEffect::Mark {
-        row: Some(row.clone()),
-        ids: vec![id],
-    }));
-}
-
-fn mark_all(app: &mut LiveApp) {
-    let unread: Vec<RowRef> = app
-        .notices
-        .inbox
-        .iter()
-        .flat_map(Inbox::items)
-        .filter(|n| n.read_at.is_none())
-        .map(|n| row_of(&n.id))
-        .collect();
-    if unread.is_empty() {
-        return;
-    }
-    for row in &unread {
-        app.notices.set_mark(row, NoticeMark::Marking);
-    }
-    app.push(Effect::Notifications(NoticeEffect::Mark {
-        row: None,
-        ids: Vec::new(),
-    }));
-}
-
-// Why: a notice the pane shows is marked read and opened, which says
-// where it leads.
+// Why: a notice the pane shows is marked read and stays on its own detail,
+// which says where it leads; one about nothing is its row alone.
 pub fn show(app: &mut LiveApp, row: &RowRef) {
-    mark(app, row);
-    app.notices.opening = Some(row.clone());
+    let plain = app.notices.find(row).is_none_or(|n| n.subjects.is_empty());
+    dispatch(app, NotificationIntent::MarkRead(row.clone()));
+    let stay = if plain { Stay::Plain } else { Stay::Elsewhere };
+    answer(
+        app,
+        NotificationsAnswer::Stays {
+            row: row.clone(),
+            stay,
+        },
+    );
 }
 
-// Why: the opening page's Retry sends its notice's refused mark again.
-fn retry_opening(app: &mut LiveApp) {
-    let Some(row) = app.notices.opening.clone() else {
-        return;
-    };
-    if app.notices.mark(&row) != NoticeMark::Refused {
-        return;
-    }
-    app.notices.set_mark(&row, NoticeMark::Settled);
-    app.notices.retry = None;
-    mark(app, &row);
-}
-
-// Why: a notice opens its subject where this window keeps it, marked read
-// on the way: its session in the centre, a document, fact or decision in
-// the working pane, its conversation's thread in Messages; one with no page
-// here opens its row's detail.
-pub fn open_notice(app: &mut LiveApp, row: &RowRef, notice: &Notification) {
+// Why: a notice opens its subject where this window keeps it (the section
+// has marked it read on the way): its session in the centre, its conversation's thread in
+// Messages, a document, fact or decision in the working pane; one with no
+// page here opens its row's detail.
+pub(in super::super) fn open_notice(app: &mut LiveApp, row: &RowRef, notice: &Notification) {
     let title = notice.title.clone();
     let subject = match lead(app, notice) {
         Lead::Session(id) => {
-            mark(app, row);
             app.select(id);
             return;
         },
+        Lead::Conversation(id) => {
+            members::messages::open_conversation(app, ConversationId::new(id));
+            return;
+        },
         Lead::Fact(id) => {
-            mark(app, row);
             open_fact(app, id, title);
             return;
         },
         Lead::Document(id) => {
-            mark(app, row);
             WorkSubject::Document { id, title }
         },
         Lead::Decision(id) => {
-            mark(app, row);
             WorkSubject::Decision { id, title }
-        },
-        Lead::Conversation(id) => {
-            mark(app, row);
-            members::messages::open_conversation(app, ConversationId::new(id));
-            return;
         },
         Lead::Detail => WorkSubject::Notice {
             id: row.0.clone(),
@@ -145,74 +108,40 @@ fn open_fact(app: &mut LiveApp, id: String, title: String) {
 
 pub fn intent(app: &mut LiveApp, intent: NotificationIntent) {
     tracing::debug!(surface = "notifications", intent = ?std::mem::discriminant(&intent), "a press reaches the host");
-    match intent {
-        NotificationIntent::Open(row) => match app.notices.find(&row).cloned() {
-            Some(notice) => open_notice(app, &row, &notice),
-            None => work::work(
-                app,
-                WorkIntent::Open(WorkSubject::Notice {
-                    id: row.0,
-                    title: DestinationView::Inbox.name_in(app.locale).to_owned(),
-                }),
-            ),
-        },
-        NotificationIntent::MarkRead(row) => mark(app, &row),
-        NotificationIntent::MarkAllRead => mark_all(app),
-        NotificationIntent::Refresh => app.push(Effect::Notifications(NoticeEffect::Refresh)),
-        NotificationIntent::LoadMore => app.push(Effect::Notifications(NoticeEffect::LoadOlder)),
-        NotificationIntent::RetryMark => match app.notices.retry.take() {
-            Some(Retry::One(row)) => {
-                app.notices.set_mark(&row, NoticeMark::Settled);
-                mark(app, &row);
-            },
-            Some(Retry::All) => mark_all(app),
-            Some(Retry::Older) => app.push(Effect::Notifications(NoticeEffect::LoadOlder)),
-            None => {},
-        },
-        NotificationIntent::RetryOpening => retry_opening(app),
-        NotificationIntent::OpenReference(reference) => {
-            members::messages::open_reference(app, reference);
-        },
-        NotificationIntent::CloseOpening => {
-            app.notices.opening = None;
-            work::leave_detail(app, |s| matches!(s, WorkSubject::Notice { .. }));
-        },
-        // Why: this host draws none of these: its feed is never refused by
-        // policy (a withheld feed says so in words), it has no push banner,
-        // and the inbox's key table offers none, so only a phone raises them.
-        NotificationIntent::AskForAccess
-        | NotificationIntent::AllowPush
-        | NotificationIntent::OpenPushSettings
-        | NotificationIntent::RegisterPush
-        | NotificationIntent::RevokePush => {
-            tracing::warn!(
-                surface = "notifications",
-                "a phone's push press reached the desktop"
-            );
-        },
-    }
+    dispatch(app, intent);
+}
+
+fn said(cause: &LiveError) -> NoticesProblem {
+    NoticesProblem::Said(cause.to_string())
 }
 
 impl LiveApp {
     pub(in super::super) fn on_notices(&mut self, event: NoticeEvent) {
-        match event {
+        let heard = match event {
             NoticeEvent::Inbox(inbox) => {
                 let known = self.known_notices();
-                self.notices.heard_inbox(inbox);
+                self.notices.heard(inbox);
+                hear_feed(self);
                 self.toast_arrivals(known);
+                return;
             },
-            NoticeEvent::Marked { row, result } => self.notices.marked(row, result),
-            NoticeEvent::Older(Ok(())) => {
-                if self.notices.retry == Some(Retry::Older) {
-                    self.notices.retry = None;
-                    self.notices.action_failed = None;
+            NoticeEvent::Marked { row, result } => {
+                let scope = row.map_or(MarkScope::All, MarkScope::One);
+                match result {
+                    Ok(()) => NotificationsAnswer::Marked(scope),
+                    Err(cause) => NotificationsAnswer::Refused {
+                        asked: Asked::Mark(scope),
+                        problem: said(&cause),
+                    },
                 }
             },
-            NoticeEvent::Older(Err(cause)) => {
-                self.notices.action_failed = Some(cause.to_string());
-                self.notices.retry = Some(Retry::Older);
+            NoticeEvent::Older(Ok(())) => NotificationsAnswer::Older,
+            NoticeEvent::Older(Err(cause)) => NotificationsAnswer::Refused {
+                asked: Asked::Older,
+                problem: said(&cause),
             },
-        }
+        };
+        answer(self, heard);
     }
 }
 

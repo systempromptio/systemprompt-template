@@ -205,6 +205,7 @@ impl PhoneState {
             | Screen::StartRun
             | Screen::Schedules
             | Screen::NewSchedule
+            | Screen::ScheduleCredentials
             | Screen::Schedule(_) => self.admitted.runs,
             Screen::Inbox => self.admitted.inbox,
             Screen::Documents
@@ -226,6 +227,9 @@ impl PhoneState {
         self.confirm_widening = None;
         self.confirm_cancel = false;
         self.routes.reset(root.clone());
+        if root == Screen::Schedules {
+            self.enter_schedules();
+        }
         self.send(Intent::Refresh(root));
         if let Some(id) = text.trim().strip_prefix("inbox/notification/") {
             self.send(Intent::MarkRead(id.to_owned()));
@@ -234,7 +238,7 @@ impl PhoneState {
             Some(Screen::Approval(id)) => self.open_approval(id),
             Some(Screen::Run(id)) => self.open_run(id),
             Some(Screen::Document(id)) => self.open_document(id),
-            Some(Screen::Schedule(id)) => self.open_schedule(id),
+            Some(Screen::Schedule(id)) => self.open_schedule(&id),
             Some(Screen::Chat) => self.pick_agent(),
             _ => {},
         }

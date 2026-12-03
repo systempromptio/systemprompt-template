@@ -13,9 +13,11 @@ use crate::{bind, clock};
 impl PhoneState {
     pub fn poll(&mut self, tx: &mut Tx) -> bool {
         let mut changed = false;
+        let mut minute_turned = false;
         if !self.fixed_clock {
             let now = Utc::now();
-            changed |= !clock::same_minute(now, self.now);
+            minute_turned = !clock::same_minute(now, self.now);
+            changed |= minute_turned;
             self.now = now;
         }
         if let Some(client) = self.client.clone() {
@@ -34,6 +36,7 @@ impl PhoneState {
         }
         changed |= self.poll_remote();
         changed |= self.overlay.tick(tx);
+        changed |= self.follow_scheduled(minute_turned);
         if !self.outbox.is_empty() {
             let queued = take(&mut self.outbox);
             match &self.client {

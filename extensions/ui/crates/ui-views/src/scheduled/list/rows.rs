@@ -92,6 +92,7 @@ pub(crate) fn routine_row<S: 'static>(
         one(l, W::Select, ("name", &r.name)),
         picked,
     )
+    .label_hidden(true)
     .view(t, move |s: &mut S| {
         send(s, ScheduledIntent::ToggleSelect(pick_id.clone()));
     })
@@ -122,18 +123,19 @@ pub(crate) fn routine_row<S: 'static>(
             .shrink()
             .min_w(t.layout.space.none)
             .gap(t.layout.space.xxs)
+            .child(name.truncate())
             .child(
                 row()
                     .gap(t.layout.space.xs)
                     .center_y()
-                    .child(name.shrink().truncate())
-                    .child(status_chip(t, format!("{key}-status"), r, (size, l)).a11y_hidden()),
-            )
-            .child(
-                typography::meta(t, size, line)
-                    .key(format!("{key}-when"))
-                    .a11y_hidden()
-                    .truncate(),
+                    .child(status_chip(t, format!("{key}-status"), r, (size, l)).a11y_hidden())
+                    .child(
+                        typography::meta(t, size, line)
+                            .key(format!("{key}-when"))
+                            .a11y_hidden()
+                            .shrink()
+                            .truncate(),
+                    ),
             );
         return base.child(stack).child(edge(t, size, Some(menu)));
     }

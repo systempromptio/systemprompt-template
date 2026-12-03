@@ -22,7 +22,7 @@ use systemprompt_ui_views::frame::work::{
 };
 use systemprompt_ui_views::frame::{SizeClass, details_panel_with};
 use systemprompt_ui_views::governance::{GovernanceHost, detail, governance_centre};
-use systemprompt_ui_views::notifications::{inbox, opening};
+use systemprompt_ui_views::notifications::{inbox, inbox_in, opening};
 
 use super::super::destinations::notice_rows::inbox_model;
 use super::super::destinations::{brain, governance, notifications};
@@ -135,7 +135,11 @@ fn notice_body(app: &LiveApp, t: &'static Tokens, id: &str, size: SizeClass) -> 
     let mut model = inbox_model(app);
     model.notices.retain(|n| n.id.0 == id);
     model.more = false;
-    let opened = app.notices.opening.as_ref().is_some_and(|row| row.0 == id);
+    let opened = app
+        .notifications
+        .opening
+        .as_ref()
+        .is_some_and(|opened| opened.row.0 == id);
     let state = model.opening.take().filter(|_| opened);
     col()
         .key("work-notice")
@@ -148,13 +152,12 @@ fn notice_body(app: &LiveApp, t: &'static Tokens, id: &str, size: SizeClass) -> 
 // Why: in the centre the list stays while the pane shows the notice opened
 // from it and where opening it stands.
 fn notices_body(app: &LiveApp, t: &'static Tokens, size: SizeClass, place: Place) -> El {
-    let mut model = inbox_model(app);
-    model.place = place;
+    let model = inbox_model(app);
     let beside = place == Place::Centre
         && app.work.side.open
         && matches!(app.work.pane.current(), Some(WorkSubject::Notice { .. }));
     model.opening.as_ref().filter(|_| !beside).map_or_else(
-        || inbox(t, &model, size, notifications::intent),
+        || inbox_in(t, &model, (place, size), notifications::intent),
         |state| opening(t, state, size, notifications::intent),
     )
 }

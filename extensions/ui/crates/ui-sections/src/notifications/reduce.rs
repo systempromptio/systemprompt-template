@@ -104,6 +104,9 @@ pub fn dispatch<P: NotificationsPort>(port: &mut P, intent: NotificationIntent) 
         NotificationIntent::LoadMore => port.request(NotificationsRequest::Older),
         NotificationIntent::RetryMark => retry_mark(port),
         NotificationIntent::RetryOpening => retry_opening(port),
+        NotificationIntent::OpenReference(reference) => {
+            port.request(NotificationsRequest::Reference(reference));
+        },
         NotificationIntent::CloseOpening => {
             port.notifications().opening = None;
             port.request(NotificationsRequest::Close);
