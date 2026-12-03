@@ -81,6 +81,8 @@ fn title(screen: &Screen, s: &PhoneState) -> String {
         Screen::Notice(_) => W::Notification.text(s.locale).to_owned(),
         Screen::Governance => super::governance::TITLE.to_owned(),
         Screen::Decision(_) => super::governance::DECISION_TITLE.to_owned(),
+        Screen::Brain => super::brain::TITLE.to_owned(),
+        Screen::Fact(_) => super::brain::FACT_TITLE.to_owned(),
         Screen::Documents | Screen::Document(_) => super::drive::title(s, screen),
         Screen::Knowledge => super::knowledge::knowledge_title(s).to_owned(),
         Screen::KnowledgeDocument(_) => super::knowledge::reader_title(s),

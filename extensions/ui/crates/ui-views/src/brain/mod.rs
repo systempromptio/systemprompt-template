@@ -3,6 +3,7 @@
 mod activity;
 mod bindings;
 mod cards;
+pub mod compact;
 mod detail;
 mod detail_acts;
 mod detail_edit;

@@ -19,6 +19,7 @@ pub mod brain_form;
 mod brain_graph;
 pub mod brain_intents;
 mod brain_model;
+mod brain_palette;
 mod brain_parts;
 pub mod brain_review;
 pub mod brain_rows;

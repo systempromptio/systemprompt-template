@@ -1,5 +1,6 @@
-//! What a person types into the Brain's forms, read into what is sent: a
-//! new fact's kind, subject and fields, and the fields of an open fact. A
+//! What a person types into the Brain's forms, read into what is sent.
+//!
+//! A new fact's kind, subject and fields, and the fields of an open fact. A
 //! field is one line, `name: value`; the instance holds each kind's
 //! declaration and types the values.
 
@@ -10,7 +11,7 @@ use super::words::BrainSay;
 
 /// What a fact is about: a kind of thing and which one.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
-pub struct Subject {
+pub struct About {
     pub kind: String,
     pub id: String,
 }
@@ -19,7 +20,7 @@ pub struct Subject {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct EnterDraft {
     pub kind: String,
-    pub subject: Subject,
+    pub subject: About,
     pub fields: Vec<FieldLine>,
 }
 
@@ -85,9 +86,9 @@ pub fn field_lines(fields: &[FieldLine]) -> String {
         .join("\n")
 }
 
-fn subject(text: &str) -> Result<Subject, DraftProblem> {
+fn subject(text: &str) -> Result<About, DraftProblem> {
     match text.trim().split_once(':') {
-        Some((kind, id)) if !kind.trim().is_empty() && !id.trim().is_empty() => Ok(Subject {
+        Some((kind, id)) if !kind.trim().is_empty() && !id.trim().is_empty() => Ok(About {
             kind: kind.trim().to_owned(),
             id: id.trim().to_owned(),
         }),

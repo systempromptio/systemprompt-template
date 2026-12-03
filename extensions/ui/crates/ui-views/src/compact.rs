@@ -7,7 +7,8 @@ use systemprompt_ui_components::empty_state::EmptyState;
 use systemprompt_ui_components::grouped::{self, GroupedCard};
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::Tokens;
-use systemprompt_ui_components::theme::rune::{El, Icon, TextStyle, col, el, row};
+use systemprompt_ui_components::theme::rune::{El, Icon, TextStyle, col, el, row, text};
+use systemprompt_ui_components::typography::TextRole;
 
 // Why: enough placeholder rows to fill a phone's first screen.
 const SKELETON_ROWS: usize = 6;
@@ -79,6 +80,20 @@ impl Nothing<'_> {
             .headed(self.glyph, self.title.to_owned())
             .build(t)
     }
+}
+
+// Why: a line inside a card that has nothing under one of its headings,
+// where a headed block would outweigh the card.
+pub(crate) fn empty_line(t: &Tokens, key: &str, words: String) -> El {
+    text(words.clone())
+        .key(key.to_owned())
+        .role("status")
+        .label(words)
+        .font(TextRole::Body.style(t, SizeClass::Compact))
+        .color(t.phone.text_tertiary)
+        .wrap()
+        .w_full()
+        .px(t.layout.space.md)
 }
 
 // Why: the kit sizes a button for the desktop's dense rows; a Compact page

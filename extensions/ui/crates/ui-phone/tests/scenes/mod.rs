@@ -3,6 +3,7 @@
 
 #![allow(dead_code, reason = "each test module uses its own part")]
 
+pub(crate) mod brain;
 pub(crate) mod drive;
 pub(crate) mod governance;
 pub(crate) mod scheduled;
@@ -477,6 +478,21 @@ pub(crate) const ALL: &[(&str, Scene)] = &[
     ("new-schedule-blank", scheduled::new_schedule_blank),
     ("new-schedule-cron", scheduled::new_schedule_cron),
     ("new-schedule-refused", scheduled::new_schedule_refused),
+    ("brain", brain::brain),
+    ("brain-loading", brain::brain_loading),
+    ("brain-more", brain::brain_more),
+    ("brain-empty", brain::brain_empty),
+    ("brain-disabled", brain::brain_disabled),
+    ("brain-failed", brain::brain_failed),
+    ("brain-stale", brain::brain_stale),
+    ("brain-filter", brain::brain_filter),
+    ("brain-review", brain::brain_review),
+    ("brain-review-empty", brain::brain_review_empty),
+    ("brain-fact", brain::brain_fact),
+    ("brain-fact-dispute", brain::brain_fact_dispute),
+    ("brain-fact-edit", brain::brain_fact_edit),
+    ("brain-fact-erase", brain::brain_fact_erase),
+    ("brain-enter", brain::brain_enter),
     ("governance", governance::governance),
     ("governance-loading", governance::governance_loading),
     ("governance-more", governance::governance_more),

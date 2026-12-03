@@ -7,9 +7,11 @@
 //! Nothing is drawn as done before the instance says so.
 
 mod actions;
+mod brain;
 mod browse;
 pub mod conversation;
 pub mod drive;
+pub mod drive_device;
 pub mod governance;
 mod host;
 mod intent;
@@ -97,6 +99,8 @@ pub struct PhoneState {
     pub drive: systemprompt_ui_sections::drive::DriveState,
     pub(crate) drive_picking: Option<drive::Picking>,
     pub governance: systemprompt_ui_sections::governance::GovernanceState,
+    // Why: the Brain as its section holds it; this phone is its host.
+    pub brain: systemprompt_ui_sections::brain::BrainState,
     pub knowledge: knowledge::PhoneKnowledgeState,
     pub remote: remote::PhoneRemoteState,
     pub comment: TextEdit,
@@ -174,6 +178,7 @@ impl PhoneState {
             drive: systemprompt_ui_sections::drive::DriveState::default(),
             drive_picking: None,
             governance: systemprompt_ui_sections::governance::GovernanceState::default(),
+            brain: systemprompt_ui_sections::brain::BrainState::default(),
             knowledge: knowledge::PhoneKnowledgeState::default(),
             remote: remote::PhoneRemoteState::default(),
             comment: TextEdit::new(""),

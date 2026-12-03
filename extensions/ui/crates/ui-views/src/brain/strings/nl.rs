@@ -64,7 +64,7 @@ pub(super) const fn text(key: BrainWords) -> &'static str {
         BrainWords::Proposals => "Geheugenvoorstellen",
         BrainWords::Accept => "Accepteren",
         BrainWords::Reject => "Afwijzen",
-        BrainWords::Accepting => "Wordt onthouden",
+        BrainWords::Accepting => "Vastleggen",
         BrainWords::Rejecting => "Wordt afgewezen",
         BrainWords::Approved => "Voorstel geaccepteerd; de Brain onthoudt het nu.",
         BrainWords::Rejected => "Voorstel afgewezen; er is niets onthouden.",
@@ -228,7 +228,7 @@ pub(super) const fn text(key: BrainWords) -> &'static str {
         BrainWords::RecallsEmpty => {
             "Oproepen worden vastgelegd telkens als een agentsessie het Brain vraagt wat het weet; nog geen enkele heeft het gevraagd."
         },
-        BrainWords::RecallLine => "{{client}}, sessie {{session}}",
+        BrainWords::RecallLine => "{{client}} · {{time}}",
         BrainWords::RecallCounts => "{{injected}} gegeven, {{withheld}} achtergehouden",
         BrainWords::Injected => "Aan de agent gegeven",
         BrainWords::WithheldHead => "Achtergehouden",
@@ -246,9 +246,7 @@ pub(super) const fn text(key: BrainWords) -> &'static str {
         BrainWords::Reconfirm => "Opnieuw bevestigen",
         BrainWords::Retire => "Intrekken",
         BrainWords::NoProposals => "Er wachten geen voorstellen.",
-        BrainWords::AcceptConfig => {
-            "Accepteren past deze configuratiewijziging toe op de instantie."
-        },
-        BrainWords::AcceptFacts => "Accepteren voert deze wijzigingen aan de feiten uit.",
+        BrainWords::AcceptConfig => "Accepteren legt je besluit vast; voer het door door de Brain-configuratie bij te werken.",
+        BrainWords::AcceptFacts => "Accepteren legt je besluit vast. De wijzigingen worden nog niet automatisch doorgevoerd.",
     }
 }

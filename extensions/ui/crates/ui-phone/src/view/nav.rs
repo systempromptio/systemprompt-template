@@ -36,6 +36,7 @@ pub(super) const fn label(destination: Destination) -> &'static str {
         Destination::Runs => "Runs",
         Destination::Schedules => "Schedules",
         Destination::Governance => "Governance",
+        Destination::Brain => super::brain::TITLE,
         Destination::Documents => "Documents",
         Destination::Preferences => "Settings",
     }
@@ -49,6 +50,7 @@ pub(super) fn glyph(destination: Destination) -> &'static Icon {
         Destination::Runs => &glyphs::PLAY,
         Destination::Schedules => &sp_glyphs::CLOCK,
         Destination::Governance => &sp_glyphs::SCALES,
+        Destination::Brain => &kit_glyphs::SPARKLE,
         Destination::Documents => &kit_glyphs::FILE_TEXT,
         Destination::Preferences => &sp_glyphs::GEAR,
     }
@@ -62,6 +64,7 @@ pub(super) fn count(s: &PhoneState, destination: Destination) -> usize {
         Destination::Runs
         | Destination::Schedules
         | Destination::Governance
+        | Destination::Brain
         | Destination::Documents
         | Destination::Preferences => 0,
     }

@@ -3,7 +3,7 @@
 
 use super::draft::EnterDraft;
 use super::model::{
-    FactAct, FactFilter, FactRow, FactsRead, FieldLine, ProposalRow, TimelineLine, Verdict,
+    FactAct, FactFilter, FactRow, FactsRead, FieldLine, ProposalRow, Ruling, TimelineLine,
 };
 use super::problem::BrainProblem;
 use super::state::BrainState;
@@ -34,8 +34,27 @@ pub enum BrainRequest {
     Erase(RowRef),
     Decide {
         proposal: RowRef,
-        verdict: Verdict,
+        verdict: Ruling,
     },
+}
+
+impl BrainRequest {
+    // Why: what a refusal of this request answers; putting the open fact
+    // away is never refused.
+    #[must_use]
+    pub const fn asked(&self) -> Option<Asked> {
+        match self {
+            Self::Read | Self::Narrow(_) => Some(Asked::Read),
+            Self::More => Some(Asked::More),
+            Self::Open(_) => Some(Asked::Fact),
+            Self::Close => None,
+            Self::Act { act, .. } => Some(Asked::Act(*act)),
+            Self::Enter(_) => Some(Asked::Enter),
+            Self::Edit { .. } => Some(Asked::Edit),
+            Self::Erase(_) => Some(Asked::Erase),
+            Self::Decide { .. } => Some(Asked::Decide),
+        }
+    }
 }
 
 /// The request a refusal answers.
@@ -60,7 +79,7 @@ pub enum Done {
     Entered,
     Edited,
     Erased(RowRef),
-    Decided(Verdict),
+    Decided(Ruling),
 }
 
 /// The open fact as the host read it.

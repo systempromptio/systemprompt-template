@@ -129,6 +129,10 @@ pub(super) fn recall_days(recalls: &[RecallSummary], now: DateTime<Utc>) -> Vec<
                 when: when(recall.at, now),
                 client: recall.client.clone(),
                 session: session(recall),
+            project: recall
+                .project
+                .clone()
+                .or_else(|| recall.workflow.as_ref().map(ToString::to_string)),
                 given: recall.injected_count,
                 held: recall.withheld_count,
             });

@@ -11,6 +11,7 @@
 //! sent, so "start a conversation, then send" holds.
 
 mod act;
+mod brain;
 mod browse;
 mod detail;
 pub(crate) mod device;
@@ -59,6 +60,7 @@ pub(crate) struct Surfaces {
     documents: Option<Arc<Documents>>,
     preferences: Option<Arc<Preferences>>,
     governance: Option<Arc<systemprompt_mobile::Governance>>,
+    brain: Option<Arc<systemprompt_mobile::Brain>>,
     detail_watches: DetailWatches,
     drive: drive::DriveSurfaces,
     features_open: bool,

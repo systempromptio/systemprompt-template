@@ -4,6 +4,7 @@
 use systemprompt_identifiers::ContextId;
 use systemprompt_ui_components::theme::rune::TextEdit;
 use systemprompt_ui_sections::approvals::{self, ApprovalsIntent};
+use systemprompt_ui_sections::brain::{self, BrainIntent};
 use systemprompt_ui_sections::governance::{self, GovernanceIntent};
 use systemprompt_ui_sections::notifications::{self, NotificationIntent};
 use systemprompt_ui_sections::settings::SettingsIntent;
@@ -44,6 +45,7 @@ impl PhoneState {
         if self.scheduled_back()
             || self.drive_back()
             || self.governance_back()
+            || self.brain_back()
             || self.conversation_back()
         {
             return true;
@@ -56,6 +58,7 @@ impl PhoneState {
             Screen::Approval(_) => self.approvals_intent(ApprovalsIntent::Close),
             Screen::Notice(_) => self.notice_intent(NotificationIntent::CloseOpening),
             Screen::Decision(_) => self.governance_intent(GovernanceIntent::Close),
+            Screen::Fact(_) => self.brain_intent(BrainIntent::Close),
             Screen::Run(_) => self.send(Intent::CloseRun),
             Screen::Setting(_) => self.follow_settings_route(),
             Screen::Chat => self.new_chat(),
@@ -84,6 +87,7 @@ impl PhoneState {
             Screen::Inbox => notifications::enter(self, self.locale),
             Screen::Approvals => approvals::enter(self, self.locale),
             Screen::Governance => governance::enter(self, self.locale),
+            Screen::Brain => brain::enter(self, self.locale),
             screen => {
                 let entered = screen.clone();
                 self.send(Intent::Refresh(screen));

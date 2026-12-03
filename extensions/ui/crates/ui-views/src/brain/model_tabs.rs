@@ -144,6 +144,7 @@ pub struct Recall {
     pub when: When,
     pub client: String,
     pub session: String,
+    pub project: Option<String>,
     pub given: u32,
     pub held: u32,
 }

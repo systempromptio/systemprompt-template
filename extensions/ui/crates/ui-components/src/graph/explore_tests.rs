@@ -10,7 +10,7 @@ use super::{
     clustered, fit, layout_with, neighbourhood, visible_subgraph,
 };
 
-const BOX: [f32; 2] = [720.0, 540.0];
+pub(super) const BOX: [f32; 2] = [720.0, 540.0];
 
 fn node(id: &str, group: usize, role: NodeRole) -> GraphNode {
     GraphNode {
@@ -31,7 +31,7 @@ fn edge(from: &str, to: &str) -> GraphEdge {
     }
 }
 
-fn star(hubs: usize, sizes: &[usize]) -> GraphModel {
+pub(super) fn star(hubs: usize, sizes: &[usize]) -> GraphModel {
     let mut m = GraphModel::default();
     for h in 0..hubs {
         let hub = format!("hub-{h}");
@@ -210,7 +210,7 @@ fn the_scene_dims_what_search_and_focus_leave_out() {
     assert!(scene.opacity("leaf-1-002") > scene.opacity("hub-0"));
 }
 
-fn metrics() -> Metrics {
+pub(super) fn metrics() -> Metrics {
     Metrics {
         glyph: 7.0,
         line: 16.0,
@@ -219,7 +219,7 @@ fn metrics() -> Metrics {
     }
 }
 
-fn ask(id: &str, at: [f32; 2], rank: Rank) -> Ask {
+pub(super) fn ask(id: &str, at: [f32; 2], rank: Rank) -> Ask {
     Ask {
         id: id.to_owned(),
         text: format!("label for {id}"),
@@ -258,7 +258,7 @@ fn visible_labels_never_overlap_nor_leave_the_box() {
             radius: placed.radius(id),
         })
         .collect();
-    let spots = place(asks, &discs, &metrics(), BOX);
+    let spots = place(asks, (&discs, &[]), &metrics(), BOX);
     assert!(spots.iter().any(|s| s.rank == Rank::Hub));
     for (i, a) in spots.iter().enumerate() {
         let [x, y, w, h] = a.rect;
@@ -278,14 +278,14 @@ fn the_higher_priority_label_wins_a_clash() {
             ask("leaf", [100.0, 100.0], Rank::Leaf),
             ask("chosen", [101.0, 101.0], Rank::Selected),
         ],
-        &[],
+        (&[], &[]),
         &metrics(),
         BOX,
     );
     assert_eq!(spots[0].id, "chosen");
     let corner = place(
         vec![ask("edge", [BOX[0], BOX[1]], Rank::Hub)],
-        &[],
+        (&[], &[]),
         &metrics(),
         BOX,
     );

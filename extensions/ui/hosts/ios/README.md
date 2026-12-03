@@ -9,7 +9,9 @@ ABI (`abi`, `abi_text`, `abi_out`, `phone`; header
 marked text, focus and the focused field, the accessibility list and its
 actions, system settings in (appearance, reduced motion, safe area, the
 keyboard's inset and the duration and curve of its animation), haptics and URL
-requests out. `sp_ui_phone_create` mounts the phone shell
+requests out; for the phone, a picked file in (`files`), copied text out, and
+the web pane over a document's rendered page (`pane`, `abi_phone`): which
+page, where its slot is, and the document with its content security policy. `sp_ui_phone_create` mounts the phone shell
 (`systemprompt-ui-phone`) over core's `systemprompt-mobile`, which this crate
 links with every feature slice, so the library carries the whole UniFFI
 surface and the app's generated Swift bindings call into it; `sp_ui_spike_create`

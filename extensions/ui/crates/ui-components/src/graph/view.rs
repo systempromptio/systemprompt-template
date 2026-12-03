@@ -12,6 +12,7 @@
 use std::rc::Rc;
 
 use super::draw::{Scene, edges};
+use super::framing::framed;
 use super::host::GraphHost;
 use super::strings::GraphWords;
 use super::{
@@ -110,7 +111,11 @@ impl<S: 'static> GraphView<S> {
         }
         let visible = visible_subgraph(model, &self.extras.collapsible, &state.expanded);
         let frame = Rc::new(Frame {
-            placed: layout_with(self.extras.layout, &visible.model, self.size),
+            placed: framed(
+                layout_with(self.extras.layout, &visible.model, self.size),
+                self.size,
+                (t.layout.space.xl, self.metrics(t).line),
+            ),
             model: visible.model.clone(),
             size: self.size,
         });

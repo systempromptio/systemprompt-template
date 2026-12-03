@@ -20,6 +20,7 @@ use crate::drive::touch_target;
 use crate::transcript::RowRef;
 
 pub(super) const GRAPH_FIND_KEY: &str = "graph-find";
+const FIND_MIN: f32 = 200.0;
 const DEPTHS: [FocusDepth; 2] = [FocusDepth::One, FocusDepth::Two];
 const LAYOUTS: [LayoutKind; 2] = [LayoutKind::Clustered, LayoutKind::Radial];
 
@@ -105,7 +106,8 @@ pub(super) fn bar<S: 'static>(
         .view_with(t, edit, host.find, |input| {
             input.on_submit(move |state: &mut S, _| send(state, BrainIntent::GraphFind))
         })
-        .min_h(touch_target(t, size));
+        .min_h(touch_target(t, size))
+        .min_w(FIND_MIN);
     let depth = switch(
         t,
         ("graph-depth", M::Depth),

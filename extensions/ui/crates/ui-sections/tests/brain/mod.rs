@@ -8,7 +8,8 @@ mod writes;
 use chrono::{DateTime, TimeZone, Utc};
 use systemprompt_ui_sections::brain::{
     BrainAnswer, BrainIntent, BrainPort, BrainRequest, BrainState, FactAct, FactRead, FactRow,
-    FactStatus, FactsRead, FieldLine, ProposalKind, ProposalRow, ProposalState, answer, dispatch,
+    FactStatus, FactsRead, FieldLine, Origin, ProposalKind, ProposalRow, ProposalState, answer,
+    dispatch,
 };
 use systemprompt_ui_sections::row::RowRef;
 
@@ -82,7 +83,7 @@ pub(crate) fn fact(id: &str, status: FactStatus) -> FactRow {
         statement: format!("Fact {id} holds"),
         kind: "decision".to_owned(),
         subject: format!("client:{id}"),
-        origin: "Entered by Ada".to_owned(),
+        origin: Origin::Entered,
         status,
         pinned: false,
         observed: noon(),

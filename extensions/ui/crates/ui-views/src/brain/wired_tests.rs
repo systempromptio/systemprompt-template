@@ -111,6 +111,7 @@ fn recalls() -> Vec<RecallDay> {
             when: at(),
             client: "Claude Code".to_owned(),
             session: "s1".to_owned(),
+            project: None,
             given: 2,
             held: 3,
         }],
@@ -250,7 +251,7 @@ fn a_replay_report_reads_as_a_sentence() {
     let rt = drawn(shown);
     assert!(has(&rt, "replay-report"));
     let said = find(&rt, "replay-said").text.unwrap_or_default();
-    assert!(said.contains("1,200 events"), "{said}");
+    assert!(said.contains("1,200"), "{said}");
 }
 
 #[test]

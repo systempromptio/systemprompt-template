@@ -51,6 +51,17 @@ const FIXED: &[&str] = &[
     "replay-report",
     "replay-close",
     "act-edit",
+    "act-confirm",
+    "act-pin",
+    "act-dispute",
+    "act-remove",
+    "dispute-0",
+    "dispute-1",
+    "dispute-2",
+    "dispute-no",
+    "dispute-ask",
+    "fact-why",
+    "why-body",
     "act-erase",
     "erase-yes",
     "erase-no",
@@ -89,6 +100,12 @@ fn reads(app: &LiveApp, keys: &mut Vec<String>) {
     }
     for recall in reads.recalls.ready().into_iter().flatten() {
         keys.push(format!("recall-{}", recall.id.as_str()));
+    }
+    if let Some((id, _)) = &reads.recall {
+        keys.push(format!("recall-open-{}", id.as_str()));
+    }
+    if let Some(found) = app.brain.searched.as_ref().and_then(|s| s.hits.ready()) {
+        keys.extend(found.iter().map(|f| format!("fact-{}", f.id.as_str())));
     }
     if let Some((_, detail)) = &reads.recall {
         for fact in detail.ready().into_iter().flat_map(|d| d.injected.iter()) {
