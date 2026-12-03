@@ -59,6 +59,16 @@ The owner reviewed the installed Windows build and ruled a styling pass: Mica on
 - **The headless picture of every page**: `hosts/desktop-tour/**`, `scripts/ui/tour.sh`.
 - Not started, and waiting on the repair session's units: moving each destination onto the scaffold (`live/work/view.rs` `section_body`, Home, Brain, Governance, Inbox, Scheduled, Knowledge, Remote, Accounts, the sidebar, the details pane, the composer and overlays). The repair session's Drive browser, document view, scheduled list, title bar, switch, settings rows, Governance alignment and transcript tool rows are taken as they land.
 
+## Taken by the Brain session (owner's ruling, 2026-12-03 11:50 CET)
+
+The owner reviewed the Brain page and ruled a rebuild: five tabs (Overview, Facts, Graph, Activity, Review), a graph drawn from core's real subject links, the recalls made for the signed-in person, per-kind health, and actions that reach core (dispute, resolve, edit fields, enter, erase). It builds on the kit as it stands and on the styling session's page scaffold when that lands; it does not write a page shell of its own. It holds, until it says otherwise:
+
+- **The Brain views**: `crates/ui-views/src/brain/**` and their tests (`crates/ui-views/tests/brain_*`).
+- **The Brain's host wiring**: `hosts/desktop/src/live/destinations/brain*.rs`; in the shared `live/*` files, added lines only.
+- **The kit graph**: `crates/ui-components/src/graph/**` and its gallery story (edge labels, a legend, collapse and expand, focus, label collision).
+- **Core's Brain read routes**: branch `pin/brain-reads` off the pin (`/overview`, `/recalls`, `/graph`, `/search`, `/disputes`, `/kinds`, `/topics`, and their `BrainClient` methods). The pin moves only when both other sessions are told.
+- Left to the styling session: the outer column, title and gutter of the Brain page (the scaffold), the tour's picture of it, and the states of every kit control the page uses.
+
 ## Owed first (before any new wave)
 
 These close out work that is already pushed.
