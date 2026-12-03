@@ -509,7 +509,7 @@ test	dynwork-desktop@main:dynwork/packages/ui/test/theme.test.ts	look	6	todo
 test	dynwork-desktop@main:dynwork/packages/ui/test/tokens.test.ts	look	6	done	extensions/ui/crates/ui-theme/tests/load.rs extensions/ui/crates/ui-theme/tests/coverage.rs
 test	dynwork-desktop@main:dynwork/packages/ui/test/typing.test.ts	look	6	todo	
 test	dynwork-desktop@main:dynwork/packages/ui/test/views.test.ts	look	6	todo	
-contract	dynwork-desktop@main:dynwork/packages/gui/src/accounts/contract.ts	shell	6	todo	
+contract	dynwork-desktop@main:dynwork/packages/gui/src/accounts/contract.ts	shell	6	done	core:crates/infra/device/src/view.rs core:crates/infra/device/src/accounts/snapshot.rs core:crates/app/harness/src/sync/counts.rs
 contract	dynwork-desktop@main:dynwork/packages/gui/src/update-test/contract.ts	shell	6	todo	
 contract	dynwork-desktop@main:dynwork/packages/server-plugin/src/accounts/contract.ts	shell	6	done	core:crates/infra/device/src/accounts/mod.rs core:crates/infra/device/src/view.rs
 contract	dynwork-desktop@main:dynwork/packages/server-plugin/src/contract.ts	shell	6	done	core:crates/infra/device/src/protocol/mod.rs core:crates/infra/device/src/protocol/manifest.rs core:crates/app/harness/src/projection/model.rs core:crates/app/harness/src/sync/ports.rs
@@ -722,7 +722,7 @@ source	dynwork-desktop@main:dynwork/packages/remote/src/session.ts	remote	7	done
 source	dynwork-desktop@main:dynwork/packages/remote/src/socket.ts	remote	7	done	core:crates/shared/remote/src/socket.rs core:crates/shared/remote/src/channel.rs
 source	dynwork-desktop@main:dynwork/packages/server-plugin/src/remote/allowlist.ts	remote	7	done	core:crates/app/harness/src/members/remote/access.rs
 source	dynwork-desktop@main:dynwork/packages/server-plugin/src/remote/client.ts	remote	7	todo	
-source	dynwork-desktop@main:dynwork/packages/server-plugin/src/remote/proxy.ts	remote	7	todo	
+source	dynwork-desktop@main:dynwork/packages/server-plugin/src/remote/proxy.ts	remote	7	done	core:crates/app/harness/src/members/remote/serve.rs core:crates/app/harness/src/members/remote/access.rs core:crates/app/harness/src/members/remote/turns.rs
 source	dynwork-desktop@main:dynwork/packages/server-plugin/src/remote/relay.ts	remote	7	done	core:crates/app/harness/src/members/remote/http_relay.rs
 source	dynwork-desktop@main:dynwork/packages/server-plugin/src/remote/service.ts	remote	7	done	core:crates/app/harness/src/members/remote/service.rs core:crates/app/harness/src/members/remote/identity.rs
 source	dynwork-desktop@main:dynwork/packages/server-plugin/src/remote/store.ts	remote	7	done	core:crates/app/harness/src/members/remote/ledger.rs

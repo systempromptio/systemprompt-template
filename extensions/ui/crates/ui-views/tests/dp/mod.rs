@@ -57,6 +57,7 @@ pub(crate) fn models() -> Vec<ModelSpec> {
         })
     };
     let spec = |id: &str, name: &str, context: u32, output: u32| ModelSpec {
+        effort: Vec::new(),
         provider: by("anthropic", None),
         id: id.to_owned(),
         name: name.to_owned(),

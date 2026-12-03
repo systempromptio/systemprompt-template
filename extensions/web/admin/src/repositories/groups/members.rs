@@ -69,6 +69,24 @@ impl GroupsRepository {
         Ok(rows)
     }
 
+    pub async fn count_group_members(
+        &self,
+        group_id: &GroupId,
+    ) -> Result<i64, crate::repositories::RepoError> {
+        let count = sqlx::query_scalar!(
+            r#"
+        SELECT COUNT(DISTINCT ug.user_id)::BIGINT AS "count!"
+        FROM user_groups_of($2) ug
+        WHERE ug.group_id = $1
+        "#,
+            group_id.as_str(),
+            &self.core.person_ids(None).await?
+        )
+        .fetch_one(&self.pool)
+        .await?;
+        Ok(count)
+    }
+
     // Why: reads `user_groups_of`, not the table, so a user with no rows
     // resolves to `unassigned` here exactly as they do in a listing. The
     // `group` authz dimension binds to this, so the two cannot disagree.

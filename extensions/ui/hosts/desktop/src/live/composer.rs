@@ -234,6 +234,7 @@ pub async fn deliver(
                 attachments: submission.attachments,
                 agent: None,
                 model,
+                effort: None,
                 delivery: submission.delivery,
                 form: submission.form,
             })
