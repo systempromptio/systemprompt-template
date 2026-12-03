@@ -36,6 +36,18 @@ State as of 2026-12-03 10:40 CET. This is the working plan for what remains of t
 
 Decisions taken on the smallest-seam reading of ruling 2, to be confirmed or overturned by the owner: a knowledge node is a Drive folder with one Drive document per language; the indexing trigger is a reconcile job in the extension, with no extra core hook; signed links are Drive public links; the old `knowledge_*` tables are dropped with the core crates, since no instance ever ran them. Not extended to the other DynWork crates already in core (routines, remote, relay, live pages): the owner has not said whether they move.
 
+## Taken by the desktop-repair session (owner's ruling, 2026-12-03 11:05 CET)
+
+The owner tested the macOS desktop and ruled that a second session fixes what the test showed, in these files, pushing each unit. Close-out lanes build on what it pushes and do not rewrite these in parallel:
+
+- **Drive browser**: one navigable browser in the centre (`crates/ui-views/src/drive/browser/**`, `hosts/desktop/src/live/drive/ui/{draw,browser,browser_intents}.rs`); the old page is no longer stacked under it.
+- **Document view**: a size class from the document's own width, the drawer as tabs in a narrow pane, Accept and Reject on the proposal card (`drive/workspace/**`, `drive/proposal.rs`, `live/work/{view,draw,convert,intents}.rs`, `live/drive/ui/centre.rs`).
+- **Scheduled list layout** (`scheduled/list/**`, `live/scheduled/draw.rs`); not `scheduled/form/**`.
+- **Person UI session** (B1's row): `crates/infra/device` and the harness host surface.
+- Also: light scheme under a dark system, title bar and status dots, switch and settings rows, Governance alignment, transcript tool rows, the question dock's free text.
+- Landed in core: `drive_trash`, `drive_rename`, `drive_move` tools (`e5f1733bf8`), the question tool's `free_text` (`713dabba4d`), MCP tool titles (`4bcc5c26a9`). Landed here: `just harness-seed` (`9a8a466fc`).
+- Next from that session: Members and Messages destinations (an MCP server extension over core's members read and comms feed).
+
 ## Owed first (before any new wave)
 
 These close out work that is already pushed.
