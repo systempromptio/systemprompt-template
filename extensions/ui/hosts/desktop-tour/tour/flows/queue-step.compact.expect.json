@@ -144,7 +144,7 @@
     {
       "key": "toggle-prt_00000000000000000000000014",
       "role": "button",
-      "label": "Show details: question "
+      "label": "Show details: question"
     },
     {
       "key": "toggle-prt_00000000000000000000000014/tool-state",

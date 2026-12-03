@@ -11,7 +11,8 @@ use systemprompt_ui_components::motion;
 use systemprompt_ui_components::theme::rune::{Drag, El, Phase, Transition, Tx, col, row};
 
 use super::{
-    Ctx, approvals, chat, home, knowledge, library, notices, remote, runs, scheduled, signin,
+    Ctx, approvals, chat, governance, home, knowledge, library, notices, remote, runs, scheduled,
+    signin,
 };
 use crate::route::Screen;
 use crate::state::PhoneState;
@@ -42,6 +43,8 @@ fn screen_view(c: &Ctx<'_>, s: &PhoneState, screen: &Screen) -> El {
         Screen::Chat => chat::chat(c, s),
         Screen::Inbox => notices::inbox(c, s),
         Screen::Notice(id) => notices::notice(c, s, id),
+        Screen::Governance => governance::decisions(c, s),
+        Screen::Decision(id) => governance::decision(c, s, id),
         Screen::Documents => library::documents(c, s),
         Screen::Document(_) => library::document(c, s),
         Screen::Library => library::library(c, s),

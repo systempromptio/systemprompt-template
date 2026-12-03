@@ -241,8 +241,12 @@ pub fn open(
     // Why: a driven copy opens without taking the keyboard from whatever
     // the person at the machine is working in.
     let app = if inactive { app.open_inactive() } else { app };
-    crate::platform::appearance::follow(&app.handle(), prefs.scheme.into());
-    let link = runner::connect(services, runtime.handle().clone(), app.handle())?;
+    let applied = crate::platform::appearance::follow(
+        &app.handle(),
+        crate::platform::appearance::NONE,
+        prefs.scheme.into(),
+    );
+    let link = runner::connect(services, runtime.handle().clone(), app.handle(), applied)?;
     link.follow();
     super::remote::watch(link);
     super::update::run::start(link);

@@ -5,11 +5,12 @@
 
 use std::sync::Arc;
 
-use super::remote::{RemotePairFailure, RemotePairStep};
 use super::PhoneState;
+use super::remote::{RemotePairFailure, RemotePairStep};
 use crate::model::Camera;
 use crate::platform::{DictationReport, DictationStop, PushPermission};
-use crate::route::{Screen, parse_route};
+use crate::route::Screen;
+use crate::route_text::parse_route;
 
 // Why: what becomes of words the recogniser reports after a send ended
 // dictation: they are dropped, so they never land in the next message.
@@ -210,7 +211,7 @@ impl PhoneState {
             | Screen::KnowledgeDocument(_) => self.admitted.documents,
             Screen::Preferences | Screen::Setting(_) => self.admitted.preferences,
             Screen::Chat => self.admitted.chat,
-            Screen::Home | Screen::Remote => true,
+            Screen::Home | Screen::Remote | Screen::Governance | Screen::Decision(_) => true,
             Screen::SignIn => false,
         };
         let chat = page == Some(Screen::Chat);
@@ -223,6 +224,7 @@ impl PhoneState {
         match page {
             Some(Screen::Approval(id)) => self.open_approval(&id),
             Some(Screen::Notice(id)) => self.open_notification(id),
+            Some(Screen::Decision(id)) => self.open_decision(id),
             Some(Screen::Run(id)) => self.open_run(id),
             Some(Screen::Document(id)) => self.open_document(id),
             Some(Screen::Schedule(id)) => self.open_schedule(&id),

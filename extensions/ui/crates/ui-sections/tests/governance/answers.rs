@@ -34,7 +34,10 @@ fn a_failed_first_read_is_a_failure_and_a_later_one_leaves_the_rows_stale() {
     );
     fake.hear(A::Read(Box::new(read(three(), false))));
     assert_eq!(fake.state.load(), GovernanceLoad::Ready);
-    fake.hear(refused(Asked::Read, GovernanceProblem::Unreadable(Some(502))));
+    fake.hear(refused(
+        Asked::Read,
+        GovernanceProblem::Unreadable(Some(502)),
+    ));
     assert_eq!(
         fake.state.load(),
         GovernanceLoad::Stale {
@@ -49,7 +52,10 @@ fn a_failed_first_read_is_a_failure_and_a_later_one_leaves_the_rows_stale() {
 fn a_host_that_serves_no_decisions_reads_as_refused_with_the_reason() {
     let mut fake = Fake::default();
     let capability = Capability::Decisions;
-    fake.hear(refused(Asked::Read, GovernanceProblem::Withheld { capability }));
+    fake.hear(refused(
+        Asked::Read,
+        GovernanceProblem::Withheld { capability },
+    ));
     assert_eq!(
         fake.state.load(),
         GovernanceLoad::Refused {
@@ -114,7 +120,10 @@ fn every_problem_is_said_in_every_language() {
     for locale in [Locale::En, Locale::Es, Locale::Fr, Locale::Nl] {
         for problem in &problems {
             let said = problem.text(locale);
-            assert!(!said.is_empty() && !said.contains("{{"), "{problem:?} in {locale:?}: {said}");
+            assert!(
+                !said.is_empty() && !said.contains("{{"),
+                "{problem:?} in {locale:?}: {said}"
+            );
         }
     }
     let _ = GovernanceState::default();

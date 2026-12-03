@@ -7,6 +7,7 @@
 mod approvals;
 mod chat;
 mod drive;
+pub mod governance;
 mod inbox;
 mod knowledge;
 mod lapse;
@@ -17,9 +18,9 @@ pub mod scheduled;
 mod talk;
 mod words;
 
-pub use chat::conversation;
 pub(crate) use approvals::hear as hear_approvals;
 pub use approvals::queue;
+pub use chat::conversation;
 pub(crate) use inbox::hear as hear_inbox;
 pub use inbox::{feed, push_standing};
 pub use library::{document, documents, preferences};
@@ -91,6 +92,7 @@ pub fn apply(s: &mut PhoneState, update: Update) {
         },
         Update::Library(update) => drive::apply(s, update),
         Update::Knowledge(update) => knowledge::apply(s, update),
+        Update::Governance(answer) => systemprompt_ui_sections::governance::answer(s, *answer),
         Update::SignInUnavailable(cause) => s.signin = SignInStage::Unavailable { cause },
         Update::CleartextRefused(address) => {
             s.signin =

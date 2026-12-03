@@ -3,16 +3,17 @@
 
 #![allow(dead_code, reason = "each test module uses its own part")]
 
+pub(crate) mod governance;
 pub(crate) mod scheduled;
 
 use chrono::TimeDelta;
 use systemprompt_identifiers::CallId;
+use systemprompt_ui_phone::components::locale::Elapsed;
 use systemprompt_ui_phone::components::theme::rune::TextEdit;
 use systemprompt_ui_phone::model::{
     ChatLine, CommentLine, DocRow, EventLine, HeldCard, ListPhase, SessionRow, SignInStage,
     Suggestion, Tone,
 };
-use systemprompt_ui_phone::components::locale::Elapsed;
 use systemprompt_ui_phone::state::remote::{PhoneRemoteLoad, RemoteScreen};
 use systemprompt_ui_phone::{Destination, PhoneState, PushPermission, Screen};
 use systemprompt_ui_sections::approvals::ApprovalsIntent;
@@ -76,7 +77,13 @@ pub(crate) fn home() -> PhoneState {
         &mut state,
         vec![
             notice("n1", "Run finished", "Fix the build finished", 3, true),
-            notice("n2", "Mentioned you", "ada: can you look at this", 80, false),
+            notice(
+                "n2",
+                "Mentioned you",
+                "ada: can you look at this",
+                80,
+                false,
+            ),
             notice(
                 "n3",
                 "Schedule ran",
@@ -479,6 +486,16 @@ pub(crate) const ALL: &[(&str, Scene)] = &[
     ("new-schedule-blank", scheduled::new_schedule_blank),
     ("new-schedule-cron", scheduled::new_schedule_cron),
     ("new-schedule-refused", scheduled::new_schedule_refused),
+    ("governance", governance::governance),
+    ("governance-loading", governance::governance_loading),
+    ("governance-more", governance::governance_more),
+    ("governance-empty", governance::governance_empty),
+    ("governance-denied", governance::governance_denied),
+    ("governance-filter", governance::governance_filter),
+    ("governance-decision", governance::governance_decision),
+    ("governance-withheld", governance::governance_withheld),
+    ("governance-failed", governance::governance_failed),
+    ("governance-stale", governance::governance_stale),
     ("inbox", inbox),
     ("inbox-empty", inbox_empty),
     ("inbox-push-ask", inbox_push_ask),

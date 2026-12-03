@@ -6,7 +6,7 @@ use chrono::{DateTime, Utc};
 use systemprompt_ui_components::locale::Locale;
 use systemprompt_ui_components::theme::rune::TextEdit;
 
-use super::model::{Decision, DecisionFilter, GovernanceRead, Outcome};
+use super::model::{DecisionFilter, DecisionRow, GovernanceRead, Outcome};
 use super::problem::GovernanceProblem;
 use crate::row::RowRef;
 
@@ -16,17 +16,10 @@ pub enum GovernanceLoad {
     Loading,
     Ready,
     Empty,
-    Failed {
-        cause: String,
-    },
+    Failed { cause: String },
     // Why: rows kept after a read that failed, with when they were fresh.
-    Stale {
-        since: DateTime<Utc>,
-        cause: String,
-    },
-    Refused {
-        reason: String,
-    },
+    Stale { since: DateTime<Utc>, cause: String },
+    Refused { reason: String },
 }
 
 /// The Governance section.
@@ -46,7 +39,7 @@ pub struct GovernanceState {
     pub notice: Option<GovernanceProblem>,
 }
 
-fn matches(decision: &Decision, query: &str) -> bool {
+fn matches(decision: &DecisionRow, query: &str) -> bool {
     let query = query.to_lowercase();
     let policy = decision.policy.as_deref().unwrap_or_default();
     [decision.tool.as_str(), decision.subject.as_str(), policy]
@@ -56,12 +49,12 @@ fn matches(decision: &Decision, query: &str) -> bool {
 
 impl GovernanceState {
     #[must_use]
-    pub fn decision(&self, id: &RowRef) -> Option<&Decision> {
+    pub fn decision(&self, id: &RowRef) -> Option<&DecisionRow> {
         self.read.as_ref()?.decisions.iter().find(|d| &d.id == id)
     }
 
     #[must_use]
-    pub fn decisions(&self) -> &[Decision] {
+    pub fn decisions(&self) -> &[DecisionRow] {
         self.read.as_ref().map_or(&[], |read| &read.decisions)
     }
 
@@ -78,7 +71,7 @@ impl GovernanceState {
     // Why: the decisions the filter and the search leave, in the host's
     // order. `own` is the session the host has open, for the session filter.
     #[must_use]
-    pub fn listed(&self, own: Option<&RowRef>) -> Vec<&Decision> {
+    pub fn listed(&self, own: Option<&RowRef>) -> Vec<&DecisionRow> {
         self.decisions()
             .iter()
             .filter(|d| match self.filter {
@@ -96,10 +89,8 @@ impl GovernanceState {
         let l = self.locale;
         match (&self.read, &self.failed) {
             (None, None) => GovernanceLoad::Loading,
-            (None, Some(problem @ GovernanceProblem::Withheld { .. })) => {
-                GovernanceLoad::Refused {
-                    reason: problem.text(l),
-                }
+            (None, Some(problem @ GovernanceProblem::Withheld { .. })) => GovernanceLoad::Refused {
+                reason: problem.text(l),
             },
             (None, Some(problem)) => GovernanceLoad::Failed {
                 cause: problem.text(l),

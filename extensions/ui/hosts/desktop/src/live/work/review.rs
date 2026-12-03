@@ -21,7 +21,7 @@ use super::{WorkEffect, reduce, strings};
 
 /// How the person answers a proposed change.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Verdict {
+pub enum ProposalVerdict {
     Accept,
     Reject,
 }
@@ -55,7 +55,7 @@ pub(crate) fn failure(error: &DriveError) -> ReviewFailure {
 pub(super) async fn answer(
     (handle, person): (&DriveHandle, &PersonDrive),
     (document, proposal): (&str, &str),
-    verdict: Verdict,
+    verdict: ProposalVerdict,
 ) -> Result<(), ReviewFailure> {
     let document = super::effects::document_id(document).map_err(ReviewFailure::Failed)?;
     let proposal = DocumentProposalId::try_new(proposal.to_owned())
@@ -63,8 +63,8 @@ pub(super) async fn answer(
     let drive = person_client(handle, person)
         .map_err(|DriveWithheld| ReviewFailure::Failed(DriveProblem::Withheld))?;
     match verdict {
-        Verdict::Accept => drive.accept_proposal(&document, &proposal).await,
-        Verdict::Reject => drive.reject_proposal(&document, &proposal, None).await,
+        ProposalVerdict::Accept => drive.accept_proposal(&document, &proposal).await,
+        ProposalVerdict::Reject => drive.reject_proposal(&document, &proposal, None).await,
     }
     .map(|_| ())
     .map_err(|error| failure(&error))
@@ -94,7 +94,7 @@ fn document_of(app: &LiveApp, proposal: &str) -> Option<String> {
         .map(|(document, _)| document.clone())
 }
 
-pub fn decide(app: &mut LiveApp, proposal: &RowRef, verdict: Verdict) {
+pub fn decide(app: &mut LiveApp, proposal: &RowRef, verdict: ProposalVerdict) {
     let Some(document) = document_of(app, &proposal.0) else {
         return;
     };
@@ -105,8 +105,8 @@ pub fn decide(app: &mut LiveApp, proposal: &RowRef, verdict: Verdict) {
         return;
     }
     card.state = match verdict {
-        Verdict::Accept => ProposalState::Accepting,
-        Verdict::Reject => ProposalState::Rejecting,
+        ProposalVerdict::Accept => ProposalState::Accepting,
+        ProposalVerdict::Reject => ProposalState::Rejecting,
     };
     app.push(Effect::Work(WorkEffect::Review {
         document,
@@ -118,7 +118,7 @@ pub fn decide(app: &mut LiveApp, proposal: &RowRef, verdict: Verdict) {
 pub fn reviewed(
     app: &mut LiveApp,
     (document, proposal): (&str, &str),
-    verdict: Verdict,
+    verdict: ProposalVerdict,
     result: Result<(), ReviewFailure>,
 ) {
     let state = match result {
@@ -126,7 +126,7 @@ pub fn reviewed(
             if let Some(card) = card_mut(app, document, proposal) {
                 card.state = ProposalState::Open;
             }
-            if verdict == Verdict::Accept {
+            if verdict == ProposalVerdict::Accept {
                 reduce::reload_preview(app, document);
             }
             super::intents::load_proposals(app, document);

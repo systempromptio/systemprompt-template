@@ -9,7 +9,6 @@
 //! feed has already notified whoever it concerns.
 
 use async_trait::async_trait;
-use systemprompt::database::DbPool;
 use systemprompt::identifiers::UserId;
 use systemprompt::users::UserRepository;
 use systemprompt_member_kit::{TeamFeed, TeamFeedError};
@@ -27,10 +26,10 @@ pub(crate) struct ChannelFeed {
 }
 
 impl ChannelFeed {
-    pub(crate) fn new(db: &DbPool) -> Self {
+    pub(crate) const fn new(conversations: ConversationRepository, users: UserRepository) -> Self {
         Self {
-            conversations: ConversationRepository::new(db),
-            users: UserRepository::new(db),
+            conversations,
+            users,
         }
     }
 

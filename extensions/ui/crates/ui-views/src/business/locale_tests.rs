@@ -9,8 +9,8 @@ use super::strings::{BizWords as W, say, word};
 use super::{
     AuthorKind, BrowseRow, BrowseView, CardKind, CardView, ConversationClass, ConversationRow,
     DirectoryRow, InviteeRow, MessageLine, MessageProblem, MessagesEdits, MessagesHost,
-    MessagesIntent, MessagesModel, NewGroupView, PartyKind, SystemCode, ThreadAccess,
-    ThreadView, TurnBudget, messages_page,
+    MessagesIntent, MessagesModel, NewGroupView, PartyKind, SystemCode, ThreadAccess, ThreadView,
+    TurnBudget, messages_page,
 };
 use crate::governance::PageLoad;
 use crate::transcript::RowRef;
@@ -23,16 +23,16 @@ pub(super) fn tokens() -> &'static Tokens {
 }
 
 #[derive(Default)]
-pub(super) struct Held {
+pub(super) struct Probe {
     pub(super) locale: Locale,
     pub(super) text: TextEdit,
 }
 
-const fn text(held: &mut Held) -> &mut TextEdit {
+const fn text(held: &mut Probe) -> &mut TextEdit {
     &mut held.text
 }
 
-pub(super) fn label(state: Held, view: fn(&Held, &mut Cx<Held>) -> El, key: &str) -> String {
+pub(super) fn label(state: Probe, view: fn(&Probe, &mut Cx<Probe>) -> El, key: &str) -> String {
     let mut rt = Runtime::new(state, view, WINDOW, Env::new(false, SCALE));
     rt.frame(0.0);
     rt.elements()
@@ -42,9 +42,9 @@ pub(super) fn label(state: Held, view: fn(&Held, &mut Cx<Held>) -> El, key: &str
         .unwrap_or_default()
 }
 
-fn ignore_messages(_: &mut Held, _: MessagesIntent) {}
+fn ignore_messages(_: &mut Probe, _: MessagesIntent) {}
 
-fn messages(held: &Held, _: &mut Cx<Held>) -> El {
+fn messages(held: &Probe, _: &mut Cx<Probe>) -> El {
     let model = MessagesModel {
         locale: held.locale,
         load: PageLoad::Ready,
@@ -54,7 +54,7 @@ fn messages(held: &Held, _: &mut Cx<Held>) -> El {
     messages_page(tokens(), &model, edits(held), host(), SizeClass::Regular)
 }
 
-pub(super) const fn edits(held: &Held) -> MessagesEdits<'_> {
+pub(super) const fn edits(held: &Probe) -> MessagesEdits<'_> {
     MessagesEdits {
         draft: &held.text,
         name: &held.text,
@@ -63,7 +63,7 @@ pub(super) const fn edits(held: &Held) -> MessagesEdits<'_> {
     }
 }
 
-pub(super) const fn host() -> MessagesHost<Held> {
+pub(super) const fn host() -> MessagesHost<Probe> {
     MessagesHost {
         send: ignore_messages,
         draft: text,
@@ -153,7 +153,7 @@ pub(super) fn full(locale: Locale) -> MessagesModel {
     }
 }
 
-pub(super) fn thread(held: &Held, _: &mut Cx<Held>) -> El {
+pub(super) fn thread(held: &Probe, _: &mut Cx<Probe>) -> El {
     messages_page(
         tokens(),
         &full(held.locale),
@@ -163,7 +163,7 @@ pub(super) fn thread(held: &Held, _: &mut Cx<Held>) -> El {
     )
 }
 
-fn compose(held: &Held, _: &mut Cx<Held>) -> El {
+fn compose(held: &Probe, _: &mut Cx<Probe>) -> El {
     let model = MessagesModel {
         compose: Some(NewGroupView {
             invitees: vec![InviteeRow {
@@ -181,7 +181,7 @@ fn compose(held: &Held, _: &mut Cx<Held>) -> El {
     messages_page(tokens(), &model, edits(held), host(), SizeClass::Regular)
 }
 
-fn browsing(held: &Held, _: &mut Cx<Held>) -> El {
+fn browsing(held: &Probe, _: &mut Cx<Probe>) -> El {
     let model = MessagesModel {
         browse: Some(BrowseView {
             load: PageLoad::Ready,
@@ -197,7 +197,7 @@ fn browsing(held: &Held, _: &mut Cx<Held>) -> El {
     messages_page(tokens(), &model, edits(held), host(), SizeClass::Regular)
 }
 
-fn empty_browse(held: &Held, _: &mut Cx<Held>) -> El {
+fn empty_browse(held: &Probe, _: &mut Cx<Probe>) -> El {
     let model = MessagesModel {
         browse: Some(BrowseView {
             load: PageLoad::Ready,
@@ -208,10 +208,10 @@ fn empty_browse(held: &Held, _: &mut Cx<Held>) -> El {
     messages_page(tokens(), &model, edits(held), host(), SizeClass::Regular)
 }
 
-pub(super) fn held(locale: Locale) -> Held {
-    Held {
+pub(super) fn held(locale: Locale) -> Probe {
+    Probe {
         locale,
-        ..Held::default()
+        ..Probe::default()
     }
 }
 

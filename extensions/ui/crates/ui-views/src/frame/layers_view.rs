@@ -33,7 +33,6 @@ impl LayerFit {
         label_all: true,
     };
 
-    // The page's layer sits in the centre, which has no room check of its own.
     pub(super) const PAGE: Self = Self {
         history: true,
         label_selected: true,

@@ -38,6 +38,8 @@ pub mod drive_threads;
 pub mod governance;
 pub mod governance_intents;
 pub mod governance_list;
+mod governance_port;
+mod governance_read;
 pub mod notice_intents;
 mod notice_port;
 pub mod notice_rows;
