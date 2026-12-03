@@ -134,11 +134,11 @@ test	dynwork-desktop@main:dynwork/packages/server-plugin/test/drive/service.test
 test	dynwork-desktop@main:dynwork/packages/server-plugin/test/drive/share.test.ts	drive	2	todo	
 test	dynwork-desktop@main:dynwork/packages/sp-client/test/drive-live.test.ts	drive	2	todo	
 test	dynwork-desktop@main:dynwork/packages/sp-client/test/drive.test.ts	drive	2	done	core:crates/tests/unit/domain/drive/src/client_tests.rs core:crates/tests/unit/domain/drive/src/upload_tests.rs
-source	systemprompt-dynapps@next:storage/files/js/workspace/live/bridge.js	live-pages	2	todo	
+source	systemprompt-dynapps@next:storage/files/js/workspace/live/bridge.js	live-pages	2	todo	extensions/ui/hosts/desktop/src/live/drive/ui/live_frame/flow.rs extensions/ui/hosts/desktop/src/live/drive/ui/live_frame/seam.rs
 source	systemprompt-dynapps@next:storage/files/js/workspace/live/labels.js	live-pages	2	todo	
 source	systemprompt-dynapps@next:storage/files/js/workspace/live/page.js	live-pages	2	done	extensions/ui/crates/ui-views/src/drive/live_page/mod.rs extensions/ui/hosts/desktop/src/live/drive/ui/draw.rs
 source	systemprompt-dynapps@next:storage/files/js/workspace/live/prompts.js	live-pages	2	todo	
-source	systemprompt-dynapps@next:storage/files/js/workspace/live/router.js	live-pages	2	todo	
+source	systemprompt-dynapps@next:storage/files/js/workspace/live/router.js	live-pages	2	todo	extensions/ui/hosts/desktop/src/live/drive/ui/live_frame/router.rs extensions/ui/hosts/desktop/src/live/drive/ui/live_frame/flow.rs
 source	systemprompt-dynapps@next:storage/files/js/workspace/live/runtime-boot.js	live-pages	2	todo	
 source	systemprompt-dynapps@next:storage/files/js/workspace/live/runtime-core.js	live-pages	2	todo	
 source	systemprompt-dynapps@next:storage/files/js/workspace/live/runtime-mcp.js	live-pages	2	todo	
@@ -412,7 +412,7 @@ source	dynwork-desktop@main:dynwork/packages/gui/src/views/brain/brain.css	brain
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/brain/demo.ts	brain	5	absent	2026-12-03 owner ruling: not ported. Built-in demo data from a mockup; the native knowledge views read real spaces from core.
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/brain/document.tsx	brain	5	done	extensions/ui/crates/ui-views/src/knowledge/document/
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/brain/index.tsx	brain	5	done	extensions/ui/hosts/desktop/src/live/knowledge/
-source	dynwork-desktop@main:dynwork/packages/gui/src/views/brain/model.ts	brain	5	todo	
+source	dynwork-desktop@main:dynwork/packages/gui/src/views/brain/model.ts	brain	5	todo	extensions/ui/hosts/desktop/src/live/knowledge/console.rs extensions/ui/hosts/desktop/src/live/knowledge/stream.rs extensions/ui/hosts/desktop/src/live/knowledge/guard.rs
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/brain/store.ts	brain	5	done	extensions/ui/hosts/desktop/src/live/knowledge/
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/brain/tree.tsx	brain	5	done	extensions/ui/crates/ui-views/src/knowledge/tree/ extensions/ui/crates/ui-views/src/knowledge/search/
 strings	dynwork-desktop@main:dynwork/packages/gui/src/views/brain/en.ts	brain	5	done	extensions/ui/crates/ui-views/src/knowledge/strings/ extensions/ui/crates/ui-views/src/brain/strings/
@@ -433,7 +433,7 @@ source	dynwork-desktop@main:dynwork/packages/ui/overrides/busy.css	look	6	todo
 source	dynwork-desktop@main:dynwork/packages/ui/overrides/button.css	look	6	absent	2026-12-03 owner ruling: not ported. Pill buttons, variants, press scale and focus ring are kit values in the dynwork theme declaration.
 source	dynwork-desktop@main:dynwork/packages/ui/overrides/chat-parts.css	look	6	todo	
 source	dynwork-desktop@main:dynwork/packages/ui/overrides/chat-size.css	look	6	todo	
-source	dynwork-desktop@main:dynwork/packages/ui/overrides/composer.css	look	6	todo	
+source	dynwork-desktop@main:dynwork/packages/ui/overrides/composer.css	look	6	todo	extensions/ui/crates/ui-views/src/composer/effort.rs
 source	dynwork-desktop@main:dynwork/packages/ui/overrides/contexts.css	look	6	absent	2026-12-03 owner ruling: not ported. Specificity fixes for OpenCode contexts (search field pills); the native kit draws one search field look from tokens.
 source	dynwork-desktop@main:dynwork/packages/ui/overrides/conversation.css	look	6	todo	
 source	dynwork-desktop@main:dynwork/packages/ui/overrides/dialog.css	look	6	absent	2026-12-03 owner ruling: not ported. Dialog radius, shadow, backdrop and padding are theme tokens of the kit sheet dialog.
@@ -521,7 +521,7 @@ source	dynwork-desktop@main:dynwork/packages/gui/src/accounts/bridge.ts	shell	6	
 source	dynwork-desktop@main:dynwork/packages/gui/src/accounts/index.ts	shell	6	absent	2026-12-03 owner ruling: not ported. Plugin definition and re-exports for the OpenCode GUI plugin host; no behaviour.
 source	dynwork-desktop@main:dynwork/packages/gui/src/accounts/ipc.ts	shell	6	absent	2026-12-03 owner ruling: not ported. Electron IPC implementation of the accounts contract; the native app calls the accounts API directly.
 source	dynwork-desktop@main:dynwork/packages/gui/src/accounts/main.ts	shell	6	todo	
-source	dynwork-desktop@main:dynwork/packages/gui/src/accounts/person.ts	shell	6	todo	
+source	dynwork-desktop@main:dynwork/packages/gui/src/accounts/person.ts	shell	6	todo	extensions/ui/hosts/desktop/src/live/accounts/people.rs
 source	dynwork-desktop@main:dynwork/packages/gui/src/accounts/renderer.ts	shell	6	absent	2026-12-03 owner ruling: not ported. Renderer-side IPC client handle; an Electron process seam.
 source	dynwork-desktop@main:dynwork/packages/gui/src/accounts/ui/accounts.css	shell	6	absent	2026-12-03 owner ruling: not ported. Stylesheet whose values became theme tokens; the accounts views draw with ui-theme.
 source	dynwork-desktop@main:dynwork/packages/gui/src/accounts/ui/add.tsx	shell	6	done	extensions/ui/crates/ui-views/src/accounts/add.rs extensions/ui/hosts/desktop/src/live/accounts/add.rs
@@ -529,7 +529,7 @@ source	dynwork-desktop@main:dynwork/packages/gui/src/accounts/ui/controller.ts	s
 source	dynwork-desktop@main:dynwork/packages/gui/src/accounts/ui/lapse.tsx	shell	6	done	extensions/ui/crates/ui-views/src/accounts/notices.rs extensions/ui/hosts/desktop/src/live/accounts/events.rs
 source	dynwork-desktop@main:dynwork/packages/gui/src/accounts/ui/model.ts	shell	6	todo	
 source	dynwork-desktop@main:dynwork/packages/gui/src/accounts/ui/page.tsx	shell	6	done	extensions/ui/crates/ui-views/src/accounts/page.rs extensions/ui/hosts/desktop/src/live/accounts/mod.rs
-source	dynwork-desktop@main:dynwork/packages/gui/src/accounts/ui/person.tsx	shell	6	todo	
+source	dynwork-desktop@main:dynwork/packages/gui/src/accounts/ui/person.tsx	shell	6	todo	extensions/ui/crates/ui-views/src/settings/acting.rs extensions/ui/hosts/desktop/src/live/accounts/people.rs
 source	dynwork-desktop@main:dynwork/packages/gui/src/accounts/ui/pill.tsx	shell	6	done	extensions/ui/crates/ui-views/src/accounts/pill.rs extensions/ui/hosts/desktop/src/live/accounts/draw.rs
 source	dynwork-desktop@main:dynwork/packages/gui/src/accounts/ui/register.tsx	shell	6	done	extensions/ui/crates/ui-views/src/accounts/page.rs extensions/ui/crates/ui-views/src/settings/account.rs extensions/ui/crates/ui-views/src/frame/account_menu.rs
 source	dynwork-desktop@main:dynwork/packages/gui/src/accounts/ui/text.ts	shell	6	done	extensions/ui/crates/ui-views/src/accounts/words/mod.rs

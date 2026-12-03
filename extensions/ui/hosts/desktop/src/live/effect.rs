@@ -60,6 +60,7 @@ pub struct Listed {
 pub struct Outgoing {
     pub submission: Submission,
     pub model: Option<String>,
+    pub effort: Option<systemprompt_engine::llm::EffortLevel>,
 }
 
 #[derive(Debug, Clone)]

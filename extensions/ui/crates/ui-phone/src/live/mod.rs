@@ -164,6 +164,7 @@ impl Client {
     #[must_use]
     pub fn new(app: Arc<App>, platform: Arc<dyn DevicePlatform>, options: SignInOptions) -> Self {
         Self {
+            remote: RemoteJoin::new(app.remote_control()),
             inner: Arc::new(Inner {
                 app,
                 platform,
@@ -174,7 +175,6 @@ impl Client {
                 watches: Mutex::new(Vec::new()),
                 intents: Mutex::new(Intents::default()),
             }),
-            remote: RemoteJoin::new(systemprompt_mobile::relay_remote_control()),
         }
     }
 

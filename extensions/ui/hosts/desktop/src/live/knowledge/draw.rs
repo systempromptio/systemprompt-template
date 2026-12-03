@@ -25,6 +25,7 @@ use systemprompt_ui_views::knowledge::tree::{DocTreeHost, DocTreeInput, knowledg
 use super::super::LiveApp;
 use super::access::access_view;
 use super::access_intents::{access_intent, add_field, toggle_access};
+use super::console_view::{console, console_entry, download_row};
 use super::document_intents::{document_intent, language_intent, modes_intent};
 use super::document_view::document_page;
 use super::files::{add_files, choose_files};
@@ -108,6 +109,7 @@ fn side(app: &LiveApp, t: &'static Tokens, size: SizeClass, layer: &mut Vec<El>)
         .w_full()
         .min_h(t.layout.space.none)
         .gap(t.layout.space.md)
+        .children(console_entry(app, t))
         .child(knowledge_search(
             t,
             &search,
@@ -139,6 +141,9 @@ fn tools(app: &LiveApp, t: &'static Tokens) -> El {
 }
 
 fn document(app: &LiveApp, t: &'static Tokens, size: SizeClass, layer: &mut Vec<El>) -> El {
+    if app.knowledge.console.open {
+        return console(app, t, size);
+    }
     let page = document_page(&app.knowledge, app.locale);
     let parts = KnowledgeDocumentParts {
         editor: &app.knowledge.doc.editor,
@@ -152,6 +157,7 @@ fn document(app: &LiveApp, t: &'static Tokens, size: SizeClass, layer: &mut Vec<
         .min_h(t.layout.space.none)
         .gap(t.layout.space.sm)
         .children(app.knowledge.doc.id.is_some().then(|| tools(app, t)))
+        .children(download_row(app, t, size))
         .child(knowledge_document(t, &page, parts, DOCUMENT, layer))
         .on_drop_files(|app: &mut LiveApp, files: &[PathBuf], _: &mut Tx| {
             add_files(app, files.to_vec());

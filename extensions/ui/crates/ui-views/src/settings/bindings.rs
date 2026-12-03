@@ -48,6 +48,8 @@ pub(super) fn bindings_in(l: Locale) -> Vec<Binding<SettingsIntent>> {
         ),
         palette(SettingsIntent::SetBrand(BRAND), w(Words::CmdBrand)),
         palette(SettingsIntent::CopyDiagnostics, w(Words::Copy)),
+        palette(SettingsIntent::RenewSession, w(Words::ActingRenew)),
+        palette(SettingsIntent::CancelRenew, w(Words::ActingCancel)),
         chord(SettingsIntent::RetryLoad, "Mod+R"),
         palette(SettingsIntent::RetryLoad, w(Words::CmdRetry)),
     ]

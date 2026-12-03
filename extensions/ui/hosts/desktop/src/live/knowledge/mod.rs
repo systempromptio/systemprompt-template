@@ -11,6 +11,8 @@
 
 mod access;
 mod access_intents;
+mod console;
+mod console_view;
 mod document;
 mod document_intents;
 mod document_view;
@@ -18,11 +20,18 @@ mod draw;
 mod effect;
 mod events;
 mod files;
+mod follow;
+mod guard;
 mod keys;
+#[cfg(test)]
+mod leave_tests;
 mod properties;
 mod run;
 mod search;
 mod service;
+mod stream;
+#[cfg(test)]
+mod tests;
 mod tree;
 mod tree_intents;
 mod words;
@@ -42,6 +51,7 @@ use super::{LiveApp, Page};
 
 pub use access::{AccessDesk, access_view};
 pub use access_intents::{access_intent, add_field, toggle_access};
+pub use console::{ConsoleDesk, console_intent, console_page, open_console, slug};
 pub use document::DocDesk;
 pub use document_intents::{document_intent, language_intent, modes_intent};
 pub use document_view::document_page;
@@ -49,10 +59,12 @@ pub use draw::{centre_page, page};
 pub use effect::{DocumentRead, KnowledgeCall, KnowledgeEffect, KnowledgeEvent, KnowledgeProblem};
 pub use events::on_event;
 pub use files::{add_files, choose_files};
+pub use guard::{Leave, may_leave};
 pub use keys::page_key;
 pub use run::run;
 pub use search::{SearchDesk, search_intent, search_page};
 pub use service::{KnowledgeLine, carry};
+pub use stream::{DownloadDesk, SLICE, StreamStop, cancel_download, stream_into, write_stream};
 pub use tree::doc_tree;
 pub use tree_intents::{moved, read_tree, tree_intent};
 pub use words::KnowledgeHostWords;
@@ -101,6 +113,11 @@ pub struct KnowledgeState {
     pub search: SearchDesk,
     pub doc: DocDesk,
     pub access: AccessDesk,
+    pub console: ConsoleDesk,
+    pub download: Option<DownloadDesk>,
+    // Why: where the person was going when the unsaved guard asked.
+    pub leaving: Option<Leave>,
+    pub follow_round: u64,
     pub tickets: u64,
 }
 
@@ -160,4 +177,6 @@ pub fn entry(app: &LiveApp) -> Option<Destination> {
 pub fn open(app: &mut LiveApp) {
     app.page = Page::Destination(ID.to_owned());
     read_tree(app);
+    console::read_console(app);
+    follow::start(app);
 }

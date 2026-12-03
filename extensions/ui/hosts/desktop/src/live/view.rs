@@ -243,6 +243,7 @@ pub fn view(app: &LiveApp, cx: &mut Cx<LiveApp>) -> El {
 fn window_key(app: &mut LiveApp, ev: &KeyEvent) -> bool {
     super::menubar::key(app, ev)
         || app.escape_status_flyout(&ev.key)
+        || app.escape_efforts(&ev.key)
         || destinations::page_key(app, ev)
         || super::accounts::page_key(app, ev)
         || super::shell_extras::shell_key(app, ev)

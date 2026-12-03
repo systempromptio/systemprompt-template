@@ -13,7 +13,7 @@ use systemprompt_ui_views::components::zone_picker::ZoneState;
 use systemprompt_ui_views::drive::browser::{
     BrowserFilters, BrowserHost, BrowserInput, drive_browser,
 };
-use systemprompt_ui_views::drive::live_page::{LivePage, live_page};
+use systemprompt_ui_views::drive::live_page::live_page;
 use systemprompt_ui_views::drive::share::{ShareFields, ShareHost, share_popover};
 use systemprompt_ui_views::drive::workspace::{
     WorkspaceHost, WorkspaceParts, drive_workspace, drive_workspace_centre, drive_workspace_editing,
@@ -177,21 +177,14 @@ pub(super) fn head(
 }
 
 fn live(app: &LiveApp, t: &'static Tokens, (id, name): (&DocumentId, &str), size: SizeClass) -> El {
-    let page = LivePage {
-        locale: app.locale,
-        document: id.clone(),
-        name: name.to_owned(),
-        publisher: app
-            .drive
-            .actions
-            .open
-            .as_ref()
-            .map(|d| d.document.owner_user_id.to_string())
-            .unwrap_or_default(),
-        servers: Vec::new(),
-        prompt: None,
-        frame: super::live_frame(app.drive.ui.live_slot.view()),
-    };
+    let publisher = app
+        .drive
+        .actions
+        .open
+        .as_ref()
+        .map(|d| d.document.owner_user_id.to_string())
+        .unwrap_or_default();
+    let page = super::live_frame::page(app, (id, name), publisher);
     live_page(t, &page, (size, keys::live))
 }
 

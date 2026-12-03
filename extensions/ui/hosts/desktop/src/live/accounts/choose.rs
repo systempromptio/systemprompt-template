@@ -40,10 +40,20 @@ pub fn choose_stage(app: &LiveApp) -> Option<SignInStage> {
     })
 }
 
-// Why: core keeps what a sync applied only for the active instance, so its
-// row carries those counts and every other row says none yet.
+// Why: the sync engine's counts per instance first; the active
+// instance's last applied sync when they have not arrived yet.
 fn with_counts(app: &LiveApp, mut row: ChoosableInstance) -> ChoosableInstance {
-    if let Some(SyncStatus::Synced {
+    if let Some(counts) = app
+        .instances
+        .counts
+        .iter()
+        .find(|(id, _)| row_id(id) == row.id)
+        .map(|(_, counts)| counts)
+    {
+        row.skills = counts.skills;
+        row.agents = counts.agents;
+        row.servers = counts.mcp;
+    } else if let Some(SyncStatus::Synced {
         account, counts, ..
     }) = &app.sync
         && row_id(account) == row.id
@@ -85,7 +95,7 @@ pub fn finish(app: &mut LiveApp) {
     if let Some(gate) = app.gate.as_mut() {
         gate.stage = SignInStage::Finalizing {
             synced: 0,
-            total: 1,
+            total: 0,
         };
     }
     app.push(Effect::Instances(InstancesEffect::Choose(id)));
@@ -141,11 +151,38 @@ pub fn finalized(app: &mut LiveApp) {
         .gate
         .as_ref()
         .is_some_and(|g| matches!(g.stage, SignInStage::Finalizing { .. }));
+    if finalizing {
+        progress(app);
+    }
     let synced = matches!(&app.sync, Some(SyncStatus::Synced { account, .. })
         if app.accounts.active.as_ref() == Some(account));
     if finalizing && synced {
         app.gate = None;
         app.signed_in();
         app.follow_key_offer();
+    }
+}
+
+// Why: Finalizing counts the running sync's items applied out of its
+// total, as the chosen instance's sync reports them.
+fn progress(app: &mut LiveApp) {
+    let Some(SyncStatus::Syncing {
+        account,
+        applied,
+        total,
+    }) = &app.sync
+    else {
+        return;
+    };
+    if app.accounts.active.as_ref() != Some(account) || *total == 0 {
+        return;
+    }
+    let count = |n: u32| u16::try_from(n).unwrap_or(u16::MAX);
+    let stage = SignInStage::Finalizing {
+        synced: count(*applied),
+        total: count(*total),
+    };
+    if let Some(gate) = app.gate.as_mut() {
+        gate.stage = stage;
     }
 }

@@ -50,6 +50,7 @@ fn submit(app: &mut LiveApp) {
     let outgoing = Outgoing {
         submission: Submission::form(convert::form_submission(&form), Delivery::default()),
         model: app.model.clone(),
+        effort: None,
     };
     app.push(Effect::Work(WorkEffect::SubmitForm {
         artifact: id,

@@ -42,6 +42,7 @@ pub fn follow_accounts(app: &mut LiveApp) {
         app.instances.requested = true;
         app.push(Effect::Instances(InstancesEffect::Load));
     }
+    super::launch_floor::follow(app);
     let active = app.accounts.active.clone();
     let was = std::mem::replace(&mut app.instances.last_active, active.clone());
     if was.is_some() && active.is_some() && was != active && app.live && app.gate.is_none() {
@@ -143,5 +144,8 @@ pub fn on_event(app: &mut LiveApp, heard: InstancesEvent) {
                 Err(cause) => app.instances.failed = Some(cause.to_string()),
             }
         },
+        InstancesEvent::People(until) => super::people::observed(app, &until),
+        InstancesEvent::Counts(counts) => app.instances.counts = counts,
+        InstancesEvent::FloorRead(clients) => super::launch_floor::read(app, &clients),
     }
 }

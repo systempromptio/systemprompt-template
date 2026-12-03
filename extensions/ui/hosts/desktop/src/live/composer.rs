@@ -13,9 +13,10 @@
 use std::collections::{BTreeMap, HashMap};
 use std::path::PathBuf;
 
+use systemprompt_engine::llm::EffortLevel;
 use systemprompt_engine::run::{AttachmentInput, CommandInfo, CommandInput, PromptInput};
 use systemprompt_engine::store::{Message, SessionId};
-use systemprompt_harness::client::screen::composer::{CommandCall, Intent, classify};
+use systemprompt_harness::client::screen::composer::{CommandCall, Intent, Submission, classify};
 use systemprompt_ui_views::components::theme::rune::TextEdit;
 use systemprompt_ui_views::composer::{
     AttachmentDetail, INPUT_KEY, Refusal, Trigger, attachment_name, trigger, with_command,
@@ -48,6 +49,7 @@ pub struct Composing {
     pub files: Option<Result<Vec<PathBuf>, LiveError>>,
     pub dragging: bool,
     parked: HashMap<Option<SessionId>, Parked>,
+    pub(super) efforts: super::effort::Efforts,
 }
 
 impl LiveApp {
@@ -192,6 +194,27 @@ impl LiveApp {
     }
 }
 
+// Why: a prompt goes to the chosen model at the draft's effort level, `None`
+// leaving the model's default.
+pub(super) fn prompt_input(
+    id: SessionId,
+    directory: PathBuf,
+    submission: Submission,
+    (model, effort): (Option<String>, Option<EffortLevel>),
+) -> PromptInput {
+    PromptInput {
+        session_id: id,
+        directory,
+        text: submission.text,
+        attachments: submission.attachments,
+        agent: None,
+        model,
+        effort,
+        delivery: submission.delivery,
+        form: submission.form,
+    }
+}
+
 // Why: a draft that names a command the engine offers for the folder runs
 // it (with no attachments, as the harness classifies it); anything else is
 // a prompt with its attachments.
@@ -201,7 +224,11 @@ pub async fn deliver(
     directory: PathBuf,
     outgoing: Outgoing,
 ) -> Result<(), LiveError> {
-    let Outgoing { submission, model } = outgoing;
+    let Outgoing {
+        submission,
+        model,
+        effort,
+    } = outgoing;
     let commands = if submission.text.trim_start().starts_with('/') {
         s.engine.commands(&directory).await?
     } else {
@@ -227,17 +254,7 @@ pub async fn deliver(
             .map(drop),
         Intent::Prompt(submission) => s
             .engine
-            .prompt(PromptInput {
-                session_id: id,
-                directory,
-                text: submission.text,
-                attachments: submission.attachments,
-                agent: None,
-                model,
-                effort: None,
-                delivery: submission.delivery,
-                form: submission.form,
-            })
+            .prompt(prompt_input(id, directory, submission, (model, effort)))
             .await
             .map(drop),
     };

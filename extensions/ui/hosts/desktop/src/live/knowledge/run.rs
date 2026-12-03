@@ -1,14 +1,15 @@
 //! The knowledge effects carried out on the tokio side: a call over a
 //! client built for it from the signed-in account (its address and a
 //! session token fresh for a minute, as the update feed's is), the system's
-//! file dialog, and a downloaded file kept in the downloads folder.
+//! file dialog, a file streamed into the downloads folder, and the timer
+//! that reads the tree again.
 
-use std::path::Path;
-use std::sync::OnceLock;
+use std::sync::atomic::AtomicBool;
+use std::sync::{Arc, OnceLock};
 use std::time::Duration;
 
 use systemprompt_device::client::Freshness;
-use systemprompt_identifiers::SessionToken;
+use systemprompt_identifiers::{KnowledgeAssetId, SessionToken};
 use systemprompt_knowledge_entry::client::KnowledgeClient;
 use systemprompt_ui_views::components::theme::rune::{FileDialogOptions, Tx};
 
@@ -17,6 +18,7 @@ use super::super::services::Services;
 use super::super::{Event, LiveApp};
 use super::effect::{KnowledgeEffect, KnowledgeEvent, KnowledgeProblem};
 use super::service::{KnowledgeLine, carry};
+use super::stream::{StreamStop, kept_path, stream_into};
 
 const TOKEN_MARGIN: Duration = Duration::from_secs(60);
 
@@ -40,23 +42,58 @@ async fn client(s: &Services) -> Result<KnowledgeClient, KnowledgeProblem> {
         .map_err(|e| KnowledgeProblem::from(&e))
 }
 
-fn keep(name: &str, bytes: &[u8]) {
-    let Some(folder) = dirs::download_dir() else {
-        tracing::warn!("no downloads folder to keep a knowledge file in");
-        return;
-    };
-    // Why: the name the instance gave, never a path it could climb out by.
-    let name = Path::new(name)
-        .file_name()
-        .map_or_else(|| "download".into(), |n| n.to_string_lossy().into_owned());
-    let path = folder.join(name);
-    if let Err(error) = std::fs::write(&path, bytes) {
-        tracing::warn!(%error, "a knowledge file could not be kept");
-        return;
-    }
-    if let Err(error) = open::that_detached(&path) {
-        tracing::warn!(%error, "a kept knowledge file could not be opened");
-    }
+// Why: progress posted when it moves a whole percent, or every slice when the
+// size is not known, so a large file does not flood the window.
+fn stream(
+    link: &'static ServiceLink,
+    ticket: u64,
+    asset: KnowledgeAssetId,
+    name: String,
+    cancel: Arc<AtomicBool>,
+) {
+    link.runtime.spawn(async move {
+        let Some(folder) = dirs::download_dir() else {
+            let result = Err(StreamStop::Unwritable);
+            link.post(Event::Knowledge(KnowledgeEvent::Streamed {
+                ticket,
+                result,
+            }));
+            return;
+        };
+        let to = kept_path(&folder, &name);
+        let result = match client(&link.services).await {
+            Ok(api) => {
+                let mut shown = None;
+                let report = |received: u64, total: Option<u64>| {
+                    let step = total
+                        .filter(|t| *t > 0)
+                        .map(|t| received.saturating_mul(100) / t);
+                    if step.is_none() || step != shown {
+                        shown = step;
+                        let heard = KnowledgeEvent::Progress {
+                            ticket,
+                            received,
+                            total,
+                        };
+                        link.post(Event::Knowledge(heard));
+                    }
+                };
+                stream_into(&api, &asset, &to, &cancel, report)
+                    .await
+                    .map(|_| to)
+            },
+            Err(problem) => Err(StreamStop::Problem(problem)),
+        };
+        if let Ok(path) = &result
+            && let Err(error) = open::that_detached(path)
+        {
+            tracing::warn!(%error, "a kept knowledge file could not be opened");
+        }
+        link.post(Event::Knowledge(KnowledgeEvent::Streamed {
+            ticket,
+            result,
+        }));
+    });
 }
 
 pub fn run(link: &'static ServiceLink, effect: KnowledgeEffect) {
@@ -82,8 +119,17 @@ pub fn run(link: &'static ServiceLink, effect: KnowledgeEffect) {
                 },
             );
         }),
-        KnowledgeEffect::Keep { name, bytes } => {
-            link.runtime.spawn_blocking(move || keep(&name, &bytes));
+        KnowledgeEffect::Stream {
+            ticket,
+            asset,
+            name,
+            cancel,
+        } => stream(link, ticket, asset, name, cancel),
+        KnowledgeEffect::Follow { round, after } => {
+            link.runtime.spawn(async move {
+                tokio::time::sleep(after).await;
+                link.post(Event::Knowledge(KnowledgeEvent::FollowDue(round)));
+            });
         },
     }
 }

@@ -1,5 +1,6 @@
 //! The knowledge base's requests. The phone's client (`systemprompt-mobile`)
-//! has no knowledge call yet, so each request is answered as not offered.
+//! has no knowledge call and hands out no bearer token for core's knowledge
+//! client, so each request is answered as not offered.
 
 use std::sync::Arc;
 

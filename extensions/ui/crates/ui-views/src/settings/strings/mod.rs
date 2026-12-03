@@ -30,6 +30,13 @@ systemprompt_ui_components::catalogue_keys! {
         Organisation,
         Switch,
         SignOut,
+        ActingTitle,
+        ActingBadgeOn,
+        ActingRenewing,
+        ActingOn,
+        ActingSoon,
+        ActingRenew,
+        ActingCancel,
         Fact,
         DefaultModel,
         NoModels,
@@ -127,6 +134,21 @@ const TOOLS: Plural<Words> = Plural::new(Words::ConnectedOne, Words::ConnectedOt
 #[must_use]
 pub(crate) fn fact(l: Locale, name: &str, value: &str) -> String {
     Words::Fact.say(l, &[("name", name), ("value", value)])
+}
+
+// Why: the row says how the person's session stands: renewing, ending
+// within a day, or on until its end.
+#[must_use]
+pub(crate) fn acting(l: Locale, a: &super::ActingAs) -> String {
+    if a.renewing {
+        return Words::ActingRenewing.text(l).to_owned();
+    }
+    let key = if a.soon {
+        Words::ActingSoon
+    } else {
+        Words::ActingOn
+    };
+    key.say(l, &[("person", &a.person), ("time", &a.until)])
 }
 
 #[must_use]

@@ -73,6 +73,9 @@ fn window_command(app: &mut LiveApp, intent: &FrameIntent) {
 
 pub fn frame(app: &mut LiveApp, intent: FrameIntent) {
     pressed("frame", &intent);
+    if !super::knowledge::may_leave(app, super::knowledge::Leave::Frame(intent.clone())) {
+        return;
+    }
     match intent {
         FrameIntent::Work(intent) => work::work(app, intent),
         FrameIntent::NewSession => {

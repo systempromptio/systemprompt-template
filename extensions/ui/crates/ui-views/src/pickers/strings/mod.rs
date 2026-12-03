@@ -33,6 +33,7 @@ systemprompt_ui_components::catalogue_keys! {
         Free,
         Reasoning,
         Vision,
+        Effort,
         Other,
         Gateway,
         Details,

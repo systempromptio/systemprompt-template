@@ -17,7 +17,7 @@ use systemprompt_ui_components::{effects, glyphs, text_field};
 
 use super::extras::{self, ComposerExtras};
 use super::strings::{self, ComposerWords as W};
-use super::{ComposerHost, ComposerIntent, ComposerState, SendPhase, chips, input};
+use super::{ComposerHost, ComposerIntent, ComposerState, SendPhase, chips, effort, input};
 use crate::look;
 use crate::transcript::not_sent;
 use systemprompt_ui_components::locale::{Catalogue, Locale};
@@ -216,6 +216,10 @@ fn surface<S: 'static>(
     let model = more
         .model_chip
         .then(|| chips::model(t, composer, size, send));
+    let effort = (more.model_chip && !composer.efforts.is_empty())
+        .then(|| effort::chip(t, composer, size, send));
+    let levels =
+        (effort.is_some() && composer.picking_effort).then(|| effort::levels(t, composer, send));
     let footer = row()
         .key("composer-footer")
         .w_full()
@@ -224,6 +228,7 @@ fn surface<S: 'static>(
         .children(attach)
         .children(mic)
         .children(model)
+        .children(effort)
         .child(row().grow(1.0))
         // Why: the figure is whole or absent; a phone's row cannot hold it
         // beside the model and Send, and its tooltip is secondary.
@@ -236,6 +241,7 @@ fn surface<S: 'static>(
         .child(send_button(t, composer, size, host));
     let el = el
         .child(input::input(t, composer, size, host))
+        .children(levels)
         .child(footer);
     // Why: the surface is the one soft field the draft and its toolbar
     // make: the content layer's fill over a live material, the kit field's

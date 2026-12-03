@@ -54,7 +54,7 @@ fn two_instances_choose_and_finish() {
         stage(&app),
         Some(SignInStage::Finalizing {
             synced: 0,
-            total: 1
+            total: 0
         })
     );
     assert!(matches!(

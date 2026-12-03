@@ -210,9 +210,12 @@ pub fn apply_c(app: &mut FrameApp, intent: ComposerIntent) {
                 app.talk.composer.draft = TextEdit::new(&words);
             }
         },
-        // Why: the file picker, the model picker and editing the last
-        // message are other lanes' docks; the composer has nothing to change.
+        // Why: the file picker, the model picker, the effort levels and
+        // editing the last message are other lanes' docks; the composer has
+        // nothing to change.
         ComposerIntent::EditLast
+        | ComposerIntent::PickEffort
+        | ComposerIntent::Effort(_)
         | ComposerIntent::Attach
         | ComposerIntent::RemoveAttachment(_)
         | ComposerIntent::PickModel

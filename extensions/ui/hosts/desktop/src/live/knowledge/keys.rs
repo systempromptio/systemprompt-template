@@ -4,6 +4,7 @@
 use systemprompt_ui_views::components::theme::rune::{Chord, KeyEvent};
 use systemprompt_ui_views::frame::page_key as table_key;
 use systemprompt_ui_views::knowledge::access::knowledge_access_bindings;
+use systemprompt_ui_views::knowledge::console::knowledge_console_bindings;
 use systemprompt_ui_views::knowledge::document::knowledge_document_bindings;
 use systemprompt_ui_views::knowledge::language::knowledge_language_bindings;
 use systemprompt_ui_views::knowledge::modes::knowledge_modes_bindings;
@@ -13,6 +14,7 @@ use systemprompt_ui_views::transcript::{Binding, Reach, RowRef};
 
 use super::super::LiveApp;
 use super::access_intents::access_intent;
+use super::console::console_intent;
 use super::document_intents::{document_intent, language_intent, modes_intent};
 use super::search::search_intent;
 use super::tree_intents::tree_intent;
@@ -48,13 +50,16 @@ pub fn page_key(app: &mut LiveApp, ev: &KeyEvent) -> bool {
         .and_then(|at| k.search.page.hits().get(at).map(|h| h.document.clone()));
     let access_row = k.access.explain.clone();
     let doc_open = k.doc.id.is_some();
-    (k.access.open
-        && row_key(
-            app,
-            ev,
-            (&knowledge_access_bindings(l), access_row),
-            access_intent,
-        ))
+    let console_open = k.console.open;
+    let access_open = k.access.open;
+    (console_open && table_key(app, ev, &knowledge_console_bindings(l), console_intent))
+        || (access_open
+            && row_key(
+                app,
+                ev,
+                (&knowledge_access_bindings(l), access_row),
+                access_intent,
+            ))
         || (doc_open
             && (table_key(app, ev, &knowledge_document_bindings(l), document_intent)
                 || table_key(app, ev, &knowledge_modes_bindings(l), modes_intent)

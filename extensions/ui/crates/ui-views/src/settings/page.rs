@@ -53,7 +53,9 @@ pub(super) fn body<S: 'static>(
     let governance = host.governance;
     let l = extras.locale;
     let content = || match section {
-        SettingsSection::Account => account::account(t, (model, l), size, host),
+        SettingsSection::Account => {
+            account::account(t, (model, l), size, host, extras.acting.as_ref())
+        },
         SettingsSection::Models => account::models(t, (model, l), size, host),
         SettingsSection::Agents => agents::agents(t, (model, l), size, host),
         SettingsSection::Servers => servers::servers(t, (model, l), size),

@@ -6,19 +6,23 @@
 //! own file dialog and the download written to disk ride beside them.
 
 use std::path::PathBuf;
+use std::sync::Arc;
+use std::sync::atomic::AtomicBool;
+use std::time::Duration;
 
 use systemprompt_identifiers::{KnowledgeAssetId, KnowledgeDocumentId};
 use systemprompt_knowledge_entry::client::KnowledgeClientError;
 use systemprompt_models::knowledge::exchange::{
-    KnowledgeAnswer, KnowledgeAssetView, KnowledgeCreate, KnowledgeDocumentRead, KnowledgePerson,
-    KnowledgeQuestion, KnowledgeSave, KnowledgeSearchQuery, KnowledgeSearchResults,
-    KnowledgeTarget, KnowledgeTree,
+    KnowledgeAnswer, KnowledgeAssetView, KnowledgeConsole, KnowledgeCreate, KnowledgeDocumentRead,
+    KnowledgePerson, KnowledgeQuestion, KnowledgeSave, KnowledgeSearchQuery,
+    KnowledgeSearchResults, KnowledgeTarget, KnowledgeTree,
 };
 use systemprompt_models::knowledge::{
     KnowledgeAccessPanel, KnowledgeDocumentMove, KnowledgeGrantChange, KnowledgeInheritChange,
-    KnowledgeRevision, KnowledgeVariant,
+    KnowledgeRevision, KnowledgeSpace, KnowledgeVariant, NewKnowledgeSpace,
 };
 
+use super::stream::StreamStop;
 use super::words::KnowledgeHostWords as W;
 
 /// One call to the knowledge client.
@@ -73,10 +77,9 @@ pub enum KnowledgeCall {
         document: KnowledgeDocumentId,
         path: PathBuf,
     },
-    Download {
-        asset: KnowledgeAssetId,
-        name: String,
-    },
+    // Why: the admin console's figures, answered only to a manager.
+    Console,
+    CreateSpace(Box<NewKnowledgeSpace>),
 }
 
 /// What the Brain destination asks of the services.
@@ -85,8 +88,20 @@ pub enum KnowledgeEffect {
     Call(KnowledgeCall),
     // Why: the system's file dialog, for files to add to the open document.
     ChooseFiles,
-    // Why: a downloaded file written to the downloads folder and opened.
-    Keep { name: String, bytes: Vec<u8> },
+    // Why: a file streamed to the downloads folder and opened, stopped
+    // between slices when `cancel` is set.
+    Stream {
+        ticket: u64,
+        asset: KnowledgeAssetId,
+        name: String,
+        cancel: Arc<AtomicBool>,
+    },
+    // Why: the tree read again after `after` while the page shows; `round`
+    // drops a superseded wait.
+    Follow {
+        round: u64,
+        after: Duration,
+    },
 }
 
 /// Why a knowledge call did not go through.
@@ -232,9 +247,17 @@ pub enum KnowledgeEvent {
         document: KnowledgeDocumentId,
         result: Result<Box<KnowledgeAssetView>, KnowledgeProblem>,
     },
-    Downloaded {
-        name: String,
-        result: Result<Vec<u8>, KnowledgeProblem>,
+    Progress {
+        ticket: u64,
+        received: u64,
+        total: Option<u64>,
     },
+    Streamed {
+        ticket: u64,
+        result: Result<PathBuf, StreamStop>,
+    },
+    Console(Result<KnowledgeConsole, KnowledgeProblem>),
+    SpaceCreated(Result<Box<KnowledgeSpace>, KnowledgeProblem>),
+    FollowDue(u64),
     FilesChosen(Vec<PathBuf>),
 }

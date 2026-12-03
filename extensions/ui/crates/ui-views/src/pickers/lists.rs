@@ -70,6 +70,11 @@ pub fn model_items_in(
             if m.supports.reasoning {
                 item.tags.push(PickWords::Reasoning.text(l).to_owned());
             }
+            // Why: a model whose card lists effort levels takes an effort, so
+            // the composer offers its effort chip once it is chosen.
+            if !m.effort.is_empty() {
+                item.tags.push(PickWords::Effort.text(l).to_owned());
+            }
             if m.supports.images {
                 item.tags.push(PickWords::Vision.text(l).to_owned());
             }
@@ -224,4 +229,47 @@ pub fn command_items_in(l: Locale, commands: &[CommandInfo], recent: &[String]) 
             }
         })
         .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use systemprompt_screens::run::{EffortLevel, ModelSpec, Protocol, Supports};
+    use systemprompt_ui_components::locale::Locale;
+
+    fn model(id: &str, effort: &[&str]) -> ModelSpec {
+        ModelSpec {
+            id: id.to_owned(),
+            name: id.to_owned(),
+            protocol: Protocol::Messages,
+            context_window: 0,
+            max_output: 0,
+            supports: Supports::default(),
+            cost: None,
+            provider: None,
+            effort: effort.iter().copied().map(EffortLevel::new).collect(),
+        }
+    }
+
+    #[test]
+    fn a_model_that_takes_an_effort_says_so_in_each_language() {
+        let models = [model("opus", &["low", "high"]), model("plain", &[])];
+        for (l, word) in [
+            (Locale::En, "Effort"),
+            (Locale::Es, "Esfuerzo"),
+            (Locale::Fr, "Effort"),
+            (Locale::Nl, "Inspanning"),
+        ] {
+            let items = super::model_items_in(l, &models, None, &[]);
+            assert!(
+                items[0].tags.iter().any(|t| t == word),
+                "{l:?}: {:?}",
+                items[0].tags
+            );
+            assert!(
+                !items[1].tags.iter().any(|t| t == word),
+                "{l:?}: {:?}",
+                items[1].tags
+            );
+        }
+    }
 }

@@ -13,11 +13,14 @@ mod draw;
 mod effect;
 mod events;
 mod intents;
+mod launch_floor;
 mod model;
+mod people;
 mod run;
 
 use systemprompt_device::protocol::ids::AccountId;
 use systemprompt_harness::client::instances::{InstanceLedger, InstanceObservations};
+use systemprompt_harness::sync::AccountCounts;
 use systemprompt_ui_views::accounts::{
     AccountsIntent, AddProbe, InstancesEdits, InstancesHost, RenameProblem, SignInOutcome as Ended,
 };
@@ -31,6 +34,7 @@ pub use effect::{InstancesEffect, InstancesEvent};
 pub use events::{follow_accounts, on_event, sync_heard};
 pub use intents::intent;
 pub use model::{expiry_model, lapse_model, page_model, pill_model};
+pub use people::{acting, clock};
 pub use run::run;
 
 pub const ID: &str = "instances";
@@ -40,8 +44,9 @@ pub const ID: &str = "instances";
 /// The ledger as last read and changed, what probes and the session have
 /// shown, the page's own state (the add dialog, the row whose name is
 /// edited, its menu and removal), the pill's menu, the lapse banner
-/// dismissed and the expiry shown, and the sign-in again in flight with how
-/// the last one ended.
+/// dismissed and the expiry shown, the sign-in again in flight with how
+/// the last one ended, what the sync applied per instance and the instance
+/// whose floor was read.
 #[derive(Debug, Clone, Default)]
 pub struct InstancesDesk {
     pub ledger: InstanceLedger,
@@ -65,6 +70,8 @@ pub struct InstancesDesk {
     pub reconnecting: Option<AccountId>,
     pub outcome: Option<Ended>,
     pub last_active: Option<AccountId>,
+    pub counts: AccountCounts,
+    pub floor_read: Option<AccountId>,
 }
 
 #[must_use]

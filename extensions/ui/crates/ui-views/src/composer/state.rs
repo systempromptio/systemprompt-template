@@ -5,7 +5,7 @@
 
 use std::collections::BTreeMap;
 use systemprompt_screens::composer::Submission;
-use systemprompt_screens::run::AttachmentInput;
+use systemprompt_screens::run::{AttachmentInput, EffortLevel};
 
 use systemprompt_ui_components::locale::Locale;
 use systemprompt_ui_components::theme::rune::TextEdit;
@@ -41,6 +41,12 @@ pub struct ComposerState {
     pub model: Option<String>,
     pub tokens: Option<u64>,
     pub picking_model: bool,
+    // Why: the effort levels the chosen model offers (empty hides the effort
+    // chip), the one chosen for this draft (`None` the model's default) and
+    // whether the levels are open under the chip.
+    pub efforts: Vec<EffortLevel>,
+    pub effort: Option<EffortLevel>,
+    pub picking_effort: bool,
     pub locale: Locale,
 }
 

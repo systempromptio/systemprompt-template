@@ -201,6 +201,7 @@ pub struct SettingsExtras<'a, S> {
     pub prefs: Option<PrefsAccess<'a, S>>,
     pub updates: Option<super::UpdatesAccess<'a, S>>,
     pub notifications: Option<Notifications<S>>,
+    pub acting: Option<super::ActingAs>,
     pub locale: Locale,
 }
 
@@ -210,6 +211,7 @@ impl<S> Default for SettingsExtras<'_, S> {
             prefs: None,
             updates: None,
             notifications: None,
+            acting: None,
             locale: Locale::En,
         }
     }

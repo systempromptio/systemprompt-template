@@ -10,6 +10,7 @@ use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, col, el, row};
 use systemprompt_ui_components::typography;
 
+use super::acting::ActingAs;
 use super::layout::{card, divided};
 use super::save::{in_flight, refusal};
 use super::strings::{self, Words};
@@ -48,6 +49,7 @@ pub(super) fn account<S: 'static>(
     (model, l): (&SettingsModel<'_>, Locale),
     size: SizeClass,
     host: SettingsHost<S>,
+    acting: Option<&ActingAs>,
 ) -> El {
     let s = &t.layout.space;
     let a = model.account;
@@ -95,6 +97,7 @@ pub(super) fn account<S: 'static>(
         .gap(s.md)
         .child(live_line(t, &a.line, size, host.governance))
         .child(card(t, "account", None, vec![facts, actions]))
+        .children(acting.map(|row| super::acting::acting(t, (row, l), size, host)))
 }
 
 fn model_row<S: 'static>(

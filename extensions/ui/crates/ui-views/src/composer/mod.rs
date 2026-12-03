@@ -11,6 +11,7 @@ mod bindings;
 mod chips;
 mod context;
 mod dock;
+mod effort;
 mod empty;
 mod extras;
 mod held;
@@ -25,6 +26,7 @@ pub use ambient::{HALO_KEY, MARK_KEY};
 pub use bindings::{composer_bindings, composer_bindings_in};
 pub use chips::MODEL_CHIP_KEY;
 pub use dock::{COMPOSER_KEY, COMPOSER_SURFACE_KEY, Placement, composer, composer_with};
+pub use effort::EFFORT_CHIP_KEY;
 pub use empty::{EmptyParts, empty_session, empty_session_with};
 pub use extras::{ComposerExtras, Dictating, Upload, UploadPhase};
 pub use held::{AttachmentDetail, AttachmentKind, Refusal, attachment_size};
@@ -43,6 +45,10 @@ pub enum ComposerIntent {
     Attach,
     RemoveAttachment(RowRef),
     PickModel,
+    // Why: the effort chip opens and closes its levels; a level names the
+    // chosen one by its id, `default` for the model's own.
+    PickEffort,
+    Effort(RowRef),
     UseSuggestion(RowRef),
     Dictate,
     // Why: "/" at the start of the draft and "@" before a word open the

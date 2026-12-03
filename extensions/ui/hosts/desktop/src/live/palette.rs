@@ -141,6 +141,10 @@ fn section(id: &str) -> Option<SettingsSection> {
 // is closed first so a layer the entry opens is the one on top.
 pub fn run(app: &mut LiveApp, id: &str) {
     app.palette.close();
+    let moves = id.starts_with(SECTION) || super::remote::opens(id);
+    if moves && !super::knowledge::may_leave(app, super::knowledge::Leave::Palette(id.to_owned())) {
+        return;
+    }
     if super::shell_extras::run_palette(app, id) || super::remote::run_palette(app, id) {
         return;
     }

@@ -7,6 +7,7 @@
 
 mod about;
 mod account;
+mod acting;
 mod agents;
 mod appearance;
 mod appearance_layout;
@@ -29,6 +30,7 @@ mod shortcuts;
 mod strings;
 mod updates;
 
+pub use acting::ActingAs;
 pub use appearance::LANGUAGE_KEY;
 pub use catalog::{AgentRow, CatalogSource, ServerRow, ServerState, SettingsCatalog, SkillRow};
 pub use editor::{DraftErrors, validate};
@@ -140,6 +142,8 @@ pub enum SettingsIntent {
     CopyDiagnostics,
     RetryLoad,
     SetLocale(Locale),
+    RenewSession,
+    CancelRenew,
 }
 
 /// How settings hands an intent to the host's state.

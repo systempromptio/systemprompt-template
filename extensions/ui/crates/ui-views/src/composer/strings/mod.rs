@@ -55,6 +55,16 @@ systemprompt_ui_components::catalogue_keys! {
         PaletteCommand,
         PaletteMention,
         PalettePaste,
+        EffortChip,
+        EffortLabel,
+        EffortLevels,
+        EffortDefault,
+        EffortLow,
+        EffortMedium,
+        EffortHigh,
+        EffortMax,
+        PaletteEffort,
+        PaletteEffortLevel,
     }
 }
 

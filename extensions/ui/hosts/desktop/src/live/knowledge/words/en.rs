@@ -6,6 +6,12 @@ use super::KnowledgeHostWords;
 pub(super) const fn text(key: KnowledgeHostWords) -> &'static str {
     match key {
         KnowledgeHostWords::Title => "Knowledge",
+        KnowledgeHostWords::Console => "Console",
+        KnowledgeHostWords::Downloading => "Downloading {{name}}: {{percent}}%",
+        KnowledgeHostWords::DownloadingBytes => "Downloading {{name}}: {{received}} bytes",
+        KnowledgeHostWords::CancelDownload => "Cancel download",
+        KnowledgeHostWords::Unwritable => "The file could not be written on this computer.",
+        KnowledgeHostWords::NotCreatedSpace => "The space was not created",
         KnowledgeHostWords::Access => "Access",
         KnowledgeHostWords::CloseAccess => "Close access",
         KnowledgeHostWords::AddFile => "Add a file",

@@ -7,6 +7,7 @@
 //! languages, read from each view model's `locale`.
 
 pub mod access;
+pub mod console;
 pub mod document;
 pub mod language;
 pub mod model;

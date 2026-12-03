@@ -10,15 +10,18 @@ use systemprompt_ui_views::transcript::RowRef;
 
 use super::super::LiveApp;
 use super::access_intents::{on_access, on_people};
+use super::console::{on_console, on_space_created};
 use super::document::{DocDesk, on_read};
 use super::document_intents::{on_conflict, on_saved};
 use super::effect::{KnowledgeEvent, KnowledgeProblem};
-use super::files::{add_files, on_downloaded, on_uploaded};
+use super::files::{add_files, on_uploaded};
+use super::follow::on_follow;
 use super::search::{on_answered, on_searched};
+use super::stream::{on_progress, on_streamed};
 use super::tree_intents::{on_changed, on_tree, read_tree};
 use super::words::KnowledgeHostWords as W;
 
-fn now_s() -> f64 {
+pub(super) fn now_s() -> f64 {
     SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .map_or(0.0, |d| d.as_secs_f64())
@@ -86,7 +89,15 @@ pub fn on_event(app: &mut LiveApp, event: KnowledgeEvent) {
         KnowledgeEvent::Searched(result) => on_searched(app, result),
         KnowledgeEvent::Answered(result) => on_answered(app, result),
         KnowledgeEvent::Uploaded { document, result } => on_uploaded(app, &document, result),
-        KnowledgeEvent::Downloaded { name, result } => on_downloaded(app, name, result),
+        KnowledgeEvent::Progress {
+            ticket,
+            received,
+            total,
+        } => on_progress(app, ticket, received, total),
+        KnowledgeEvent::Streamed { ticket, result } => on_streamed(app, ticket, &result),
+        KnowledgeEvent::Console(result) => on_console(app, result),
+        KnowledgeEvent::SpaceCreated(result) => on_space_created(app, result.map(|_| ())),
+        KnowledgeEvent::FollowDue(round) => on_follow(app, round),
         KnowledgeEvent::FilesChosen(paths) => add_files(app, paths),
     }
 }

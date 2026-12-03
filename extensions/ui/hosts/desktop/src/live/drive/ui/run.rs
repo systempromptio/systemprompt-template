@@ -40,6 +40,8 @@ pub enum DriveUiEffect {
         source: PdfSource,
     },
     PdfJobs(Vec<PdfJob>),
+    // Why: the open live page's permissions, consent and tool calls.
+    Live(super::live_frame::LiveCall),
 }
 
 /// What the system answers.
@@ -55,6 +57,7 @@ pub enum DriveUiEvent {
         bytes: Option<Vec<u8>>,
     },
     PdfRendered,
+    Live(super::live_frame::LiveHeard),
 }
 
 pub(crate) fn choose_files(app: &mut LiveApp) {
@@ -97,6 +100,7 @@ pub fn on_event(app: &mut LiveApp, event: &DriveUiEvent) {
             app.drive.ui.pdf.fetch_failed(source, PdfFault::Engine);
         },
         DriveUiEvent::PdfRendered => rendered(app),
+        DriveUiEvent::Live(heard) => super::live_frame::on_event(app, heard.clone()),
     }
 }
 
@@ -181,5 +185,6 @@ pub fn run(link: &'static ServiceLink, effect: DriveUiEffect) {
             source,
         } => fetch(link, (document, revision, source)),
         DriveUiEffect::PdfJobs(jobs) => render(link, jobs),
+        DriveUiEffect::Live(call) => super::live_frame::run(link, call),
     }
 }

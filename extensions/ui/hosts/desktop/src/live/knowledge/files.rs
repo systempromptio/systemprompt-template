@@ -38,7 +38,7 @@ pub(super) fn open_file(app: &mut LiveApp, id: &str) {
         return;
     };
     let (asset, name) = (asset.id.clone(), asset.name.clone());
-    send(app, KnowledgeCall::Download { asset, name });
+    super::stream::start(app, asset, name);
 }
 
 pub fn choose_files(app: &mut LiveApp) {
@@ -75,16 +75,5 @@ pub(super) fn on_uploaded(
         },
         Ok(_) => {},
         Err(problem) => toast(app, W::NotUploaded, problem),
-    }
-}
-
-pub(super) fn on_downloaded(
-    app: &mut LiveApp,
-    name: String,
-    result: Result<Vec<u8>, KnowledgeProblem>,
-) {
-    match result {
-        Ok(bytes) => app.push(Effect::Knowledge(KnowledgeEffect::Keep { name, bytes })),
-        Err(problem) => toast(app, W::NotDownloaded, problem),
     }
 }

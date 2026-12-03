@@ -50,5 +50,15 @@ pub(super) const fn text(key: ComposerWords) -> &'static str {
         ComposerWords::PaletteCommand => "Run the focused command",
         ComposerWords::PaletteMention => "Mention the focused file",
         ComposerWords::PalettePaste => "Attach the copied image",
+        ComposerWords::EffortChip => "Effort: {{level}}",
+        ComposerWords::EffortLabel => "Effort: {{level}}, change the effort",
+        ComposerWords::EffortLevels => "Effort levels",
+        ComposerWords::EffortDefault => "Automatic",
+        ComposerWords::EffortLow => "Low",
+        ComposerWords::EffortMedium => "Medium",
+        ComposerWords::EffortHigh => "High",
+        ComposerWords::EffortMax => "Maximum",
+        ComposerWords::PaletteEffort => "Choose the effort",
+        ComposerWords::PaletteEffortLevel => "Use an effort level",
     }
 }

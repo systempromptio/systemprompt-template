@@ -7,10 +7,11 @@ use std::sync::{Arc, Weak};
 use systemprompt_identifiers::{DocumentCommentId, DocumentFolderId, DocumentId};
 use systemprompt_mobile::{
     DocumentList, DocumentListListener, DocumentListSnapshot, DocumentListener, DocumentSnapshot,
-    DocumentView, Documents, FeatureWatch, MobileError,
+    DocumentView, FeatureWatch, MobileError,
 };
 use systemprompt_models::documents::client::{CommentRequest, DriveScope};
 
+use super::act::surface;
 use super::{Inner, Update};
 use crate::bind::{error_words, fault_words};
 use crate::state::library::LibraryIntent;
@@ -111,20 +112,12 @@ pub(super) async fn run(inner: &Arc<Inner>, intent: LibraryIntent) -> Result<(),
     Ok(())
 }
 
-// Why: the features open on their own tasks after the session admits them,
-// so a press can arrive before the Documents task has kept its handle; the
-// app hands out the same slice either way, and refuses it when not admitted.
-fn documents(inner: &Arc<Inner>) -> Result<Arc<Documents>, MobileError> {
-    let held = inner.surfaces().documents.clone();
-    held.map_or_else(|| inner.app.documents(), Ok)
-}
-
 async fn listing(inner: &Arc<Inner>) -> Result<Arc<DocumentList>, MobileError> {
     let held = inner.surfaces().library.list.clone();
     if let Some(list) = held {
         return Ok(list);
     }
-    let list = documents(inner)?.list()?;
+    let list = surface(inner, |s| s.documents.as_ref())?.list()?;
     let watch = list.watch(LibrarySink::of(inner)).await?;
     let mut surfaces = inner.surfaces();
     surfaces.library.list = Some(Arc::clone(&list));
@@ -165,7 +158,7 @@ async fn list(
 }
 
 async fn open(inner: &Arc<Inner>, id: DocumentId) -> Result<(), MobileError> {
-    let view = documents(inner)?.open(id)?;
+    let view = surface(inner, |s| s.documents.as_ref())?.open(id)?;
     let watch = view.watch(LibrarySink::of(inner)).await?;
     let old = {
         let mut surfaces = inner.surfaces();

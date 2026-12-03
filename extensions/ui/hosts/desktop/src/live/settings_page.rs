@@ -78,6 +78,7 @@ pub fn page(app: &LiveApp, t: &'static Tokens, size: SizeClass, reduced_motion: 
             &update,
             (t, size),
         )),
+        acting: super::accounts::acting(app),
         locale: app.locale,
         ..SettingsExtras::default()
     };

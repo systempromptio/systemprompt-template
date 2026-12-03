@@ -155,7 +155,8 @@ fn open_desk(app: &mut LiveApp, id: &DocumentId, at: DocFace) {
                 Err(error) => tracing::warn!(%error, "the deck did not start"),
             }
         },
-        DocFace::Workspace | DocFace::Live => {},
+        DocFace::Live => super::live_frame::opened(app, id.clone()),
+        DocFace::Workspace => {},
     }
 }
 

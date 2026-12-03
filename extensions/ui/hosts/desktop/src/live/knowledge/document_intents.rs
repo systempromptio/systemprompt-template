@@ -133,8 +133,11 @@ pub fn document_intent(app: &mut LiveApp, intent: I) {
         I::OpenFile(row) => super::files::open_file(app, &row.0),
         I::Save | I::KeepMine => save(app),
         I::Discard => leave_edit(app, KnowledgeMode::Read),
-        I::ConfirmDiscard => discard(app),
-        I::KeepEditing => doc.confirm_discard = false,
+        I::ConfirmDiscard => {
+            discard(app);
+            super::guard::discarded(app);
+        },
+        I::KeepEditing => super::guard::kept(app),
         I::TakeTheirs => {
             doc.save = DocumentSave::Clean;
             doc.conflict_at = None;

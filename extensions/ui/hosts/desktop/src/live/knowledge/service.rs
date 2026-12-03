@@ -222,11 +222,9 @@ pub async fn carry(line: KnowledgeLine<'_>, call_: KnowledgeCall) -> KnowledgeEv
             KnowledgeEvent::Answered(call(line, |a| a.answer(&question)).await.map(Box::new))
         },
         KnowledgeCall::Upload { document, path } => upload(line, &document, &path).await,
-        KnowledgeCall::Download { asset, name } => KnowledgeEvent::Downloaded {
-            name,
-            result: call(line, |a| a.download_asset(&asset))
-                .await
-                .map(|d| d.bytes),
+        KnowledgeCall::Console => KnowledgeEvent::Console(call(line, KnowledgeApi::console).await),
+        KnowledgeCall::CreateSpace(space) => {
+            KnowledgeEvent::SpaceCreated(call(line, |a| a.create_space(&space)).await.map(Box::new))
         },
     }
 }

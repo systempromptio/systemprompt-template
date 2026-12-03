@@ -36,5 +36,7 @@ pub fn composer_bindings_in(locale: Locale) -> Vec<Binding<ComposerIntent>> {
         palette(ComposerIntent::Command, say(W::PaletteCommand)),
         palette(ComposerIntent::Mention, say(W::PaletteMention)),
         palette(ComposerIntent::PasteImage, say(W::PalettePaste)),
+        palette(ComposerIntent::PickEffort, say(W::PaletteEffort)),
+        palette(ComposerIntent::Effort, say(W::PaletteEffortLevel)),
     ]
 }

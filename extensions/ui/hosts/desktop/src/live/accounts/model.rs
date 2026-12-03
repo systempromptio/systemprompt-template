@@ -1,6 +1,6 @@
 //! The views' models, read from core's ledger, page, status and notices.
 
-use chrono::{DateTime, Local, Utc};
+use chrono::{DateTime, Utc};
 use systemprompt_harness::client::instances::{
     InstanceLedger, InstanceName, InstanceStatus as Core, LapseReason, PageInputs,
     ReconnectFailure, expiry_notice, instance_name, instance_status, instances_page, lapse_notice,
@@ -188,7 +188,7 @@ pub fn expiry_model(app: &LiveApp) -> Option<ExpiryNotice> {
     )?;
     Some(ExpiryNotice {
         id: row_id(&core.account),
-        until: core.until.with_timezone(&Local).format("%H:%M").to_string(),
+        until: super::people::clock(core.until, app.locale),
         renewing: app.instances.renewing,
         outcome: app.instances.outcome.filter(|_| !app.instances.renewing),
         locale: app.locale,

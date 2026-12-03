@@ -24,6 +24,17 @@ pub(super) const fn text(key: Words) -> &'static str {
         Words::Organisation => "Organisatie",
         Words::Switch => "Andere instantie kiezen",
         Words::SignOut => "Afmelden",
+        Words::ActingTitle => "Namens jou handelen in de Drive",
+        Words::ActingBadgeOn => "Aan",
+        Words::ActingRenewing => "Je sessie wordt vernieuwd",
+        Words::ActingRenew => "Nu vernieuwen",
+        Words::ActingCancel => "Annuleren",
+        Words::ActingOn => {
+            "De app kan tot {{time}} als {{person}} handelen in de Drive. De sessie vernieuwt zichzelf op de achtergrond."
+        },
+        Words::ActingSoon => {
+            "De app kan tot {{time}} als {{person}} handelen in de Drive. Vernieuw nu, zodat je dan niet hoeft te stoppen."
+        },
         Words::Fact => "{{name}}: {{value}}",
         Words::DefaultModel => "Standaardmodel",
         Words::NoModels => {

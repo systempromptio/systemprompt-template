@@ -56,6 +56,7 @@ pub(super) fn reading(
     let mut chips = app.composer.clone();
     chips.model = app.model_name().map(str::to_owned);
     chips.picking_model = app.picker.kind() == Some(PickerKind::Model);
+    app.effort_chip(&mut chips);
     if let Some(open) = app.open.as_ref() {
         // Why: a subagent's session is read, not written to.
         if open.session.as_ref().is_some_and(is_subagent) {

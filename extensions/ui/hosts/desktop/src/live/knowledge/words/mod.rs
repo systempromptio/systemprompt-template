@@ -12,6 +12,12 @@ systemprompt_ui_views::components::catalogue_keys! {
     /// A word or sentence the Brain host side draws.
     pub enum KnowledgeHostWords {
         Title,
+        Console,
+        Downloading,
+        DownloadingBytes,
+        CancelDownload,
+        Unwritable,
+        NotCreatedSpace,
         Access,
         CloseAccess,
         AddFile,

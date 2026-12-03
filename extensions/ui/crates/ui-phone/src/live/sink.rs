@@ -44,11 +44,15 @@ impl SignInListener for Sink {
 impl SessionListener for Sink {
     fn changed(&self, state: SessionSnapshot) {
         let admitted = state.features.is_some() && state.signed_out.is_none();
-        self.push(Update::Session(state));
-        if admitted && let Some(inner) = self.0.upgrade() {
-            let opening = Arc::clone(&inner);
-            spawn(&inner, async move { open::features(&opening) });
+        // Why: the surfaces are kept before the UI thread hears of the
+        // admission, so a press made on the first frame finds its handle.
+        if admitted
+            && let Some(inner) = self.0.upgrade()
+            && let Err(error) = open::features(&inner)
+        {
+            inner.push(Update::Failed(crate::bind::error_words(&error)));
         }
+        self.push(Update::Session(state));
     }
 }
 

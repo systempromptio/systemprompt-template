@@ -52,5 +52,15 @@ pub(super) const fn text(key: ComposerWords) -> &'static str {
         ComposerWords::PaletteCommand => "De geselecteerde opdracht uitvoeren",
         ComposerWords::PaletteMention => "Het geselecteerde bestand vermelden",
         ComposerWords::PalettePaste => "De gekopieerde afbeelding bijvoegen",
+        ComposerWords::EffortChip => "Inspanning: {{level}}",
+        ComposerWords::EffortLabel => "Inspanning: {{level}}, de inspanning wijzigen",
+        ComposerWords::EffortLevels => "Inspanningsniveaus",
+        ComposerWords::EffortDefault => "Automatisch",
+        ComposerWords::EffortLow => "Laag",
+        ComposerWords::EffortMedium => "Gemiddeld",
+        ComposerWords::EffortHigh => "Hoog",
+        ComposerWords::EffortMax => "Maximaal",
+        ComposerWords::PaletteEffort => "Inspanning kiezen",
+        ComposerWords::PaletteEffortLevel => "Een inspanningsniveau gebruiken",
     }
 }

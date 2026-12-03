@@ -418,3 +418,20 @@ fn a_scan_asks_the_camera_and_its_code_reads_on_the_pair_page() {
         matches!(s.remote.step, RemotePairStep::Confirm(_))
     });
 }
+
+#[test]
+fn a_restarted_phone_keeps_its_desktop_without_pairing_again() {
+    let desk = Desk::new();
+    let (state, _) = signed_in(COMPACT);
+    let link: Arc<dyn DesktopLink> = Arc::<Desk>::clone(&desk);
+    // Why: a control made over a vault that kept the desktop starts paired,
+    // as App::remote_control does after a restart.
+    let mut state = state.with_remote(RemoteJoin::new(RemoteControl::new(link, true)));
+    state.open_remote();
+    let mut rt = run(state, COMPACT, false);
+    wait(&mut rt, "the kept desktop", |s| {
+        s.remote.desktops.len() == 1
+    });
+    assert!(rt.state.remote.paired.is_some());
+    assert!(desk.paired_as.lock().expect("lock").is_none());
+}

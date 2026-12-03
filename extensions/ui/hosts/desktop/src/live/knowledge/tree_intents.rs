@@ -187,8 +187,9 @@ fn open_row(app: &mut LiveApp, row: RowRef) {
         }
         return;
     }
-    app.knowledge.focus = Some(row.clone());
-    document::open(app, &row.0, None);
+    if super::guard::clear_to_leave(app, super::Leave::Document(row.0.clone())) {
+        super::guard::go(app, super::Leave::Document(row.0));
+    }
 }
 
 pub fn tree_intent(app: &mut LiveApp, intent: DocTreeIntent) {

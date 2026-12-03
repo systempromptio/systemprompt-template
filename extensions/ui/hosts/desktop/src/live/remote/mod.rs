@@ -21,7 +21,7 @@ use systemprompt_ui_views::transcript::RowRef;
 
 use super::{LiveApp, Page};
 
-pub use draw::{page, palette_entries, run_palette, with_live};
+pub use draw::{opens, page, palette_entries, run_palette, with_live};
 pub use effect::{PairFailure, RemoteEffect, RemoteEvent};
 pub use intents::{intent, on_event};
 pub use model::page_model;

@@ -48,6 +48,7 @@ fn send(app: &mut LiveApp) {
     let outgoing = Outgoing {
         submission: app.composer.submission(app.delivery()),
         model: app.model.clone(),
+        effort: app.sent_effort(),
     };
     app.composer.phase = SendPhase::Sending;
     let effect = match app.open.as_ref() {
@@ -89,6 +90,8 @@ pub fn composer(app: &mut LiveApp, intent: ComposerIntent) {
         ComposerIntent::Command(RowRef(name)) => app.use_command(&name),
         ComposerIntent::Mention(RowRef(path)) => app.use_mention(&path),
         ComposerIntent::EditLast => app.edit_last(),
+        ComposerIntent::PickEffort => app.toggle_efforts(),
+        ComposerIntent::Effort(RowRef(level)) => app.choose_effort(&level),
         // Why: the empty session is given no suggestions and the window has
         // no dictation, so neither is drawn; a cloud chat's model is locked.
         ComposerIntent::PickModel | ComposerIntent::UseSuggestion(_) | ComposerIntent::Dictate => {
@@ -194,6 +197,7 @@ pub fn picker(app: &mut LiveApp, intent: PickerIntent) {
         PickerIntent::Close => app.composing.suggesting = None,
         PickerIntent::Open(_) => {},
     }
+    app.settle_effort();
 }
 
 pub const T_HOST: TranscriptHost<LiveApp> = TranscriptHost {

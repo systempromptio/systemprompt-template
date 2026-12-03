@@ -6,7 +6,10 @@
 
 use std::sync::Arc;
 
-use systemprompt_mobile::{Feature, MobileError};
+use systemprompt_mobile::{
+    AgentDirectory, Approvals, ChatHistory, DocumentList, Feature, Inbox, MobileError, Preferences,
+    RunList, RunSchedules,
+};
 
 use super::device::{Browser, INSTANCE_KEY, Kept};
 use super::{Inner, Sink, Update};
@@ -44,6 +47,9 @@ pub(super) async fn session(inner: Arc<Inner>) -> Result<(), MobileError> {
     Ok(())
 }
 
+// Why: every admitted surface is kept before the session's admission reaches
+// the UI thread, so no press can arrive ahead of the handle it needs; only
+// the watching and the first read of each surface run as tasks.
 pub(super) fn features(inner: &Arc<Inner>) -> Result<(), MobileError> {
     let session = {
         let mut surfaces = inner.surfaces();
@@ -54,15 +60,20 @@ pub(super) fn features(inner: &Arc<Inner>) -> Result<(), MobileError> {
         surfaces.session.clone()
     };
     let admission = inner.app.feature_admission()?;
-    // Why: each surface opens as its own task so a slow refresh on one never
-    // holds the rows of another; no surface reads another's while opening.
+    let opened = admission
+        .admitted
+        .into_iter()
+        .map(|feature| keep(inner, feature))
+        .collect::<Result<Vec<_>, _>>()?;
+    // Why: each surface starts as its own task so a slow refresh on one never
+    // holds the rows of another; no surface reads another's while starting.
     if let Some(session) = session {
         let task = Arc::clone(inner);
         super::spawn(inner, async move { home(&task, &session).await });
     }
-    for feature in admission.admitted {
+    for surface in opened {
         let task = Arc::clone(inner);
-        super::spawn(inner, async move { feature_surface(&task, feature).await });
+        super::spawn(inner, async move { follow(&task, surface).await });
     }
     Ok(())
 }
@@ -77,67 +88,97 @@ async fn home(
     home.refresh().await
 }
 
-async fn feature_surface(inner: &Arc<Inner>, feature: Feature) -> Result<(), MobileError> {
+// Why: a surface kept in `Surfaces`, on its way to being watched and read.
+enum Opened {
+    Approvals(Arc<Approvals>),
+    Runs(Arc<RunList>, Arc<RunSchedules>),
+    Chat(Arc<ChatHistory>, Arc<AgentDirectory>),
+    Inbox(Arc<Inbox>),
+    Documents(Arc<DocumentList>),
+    Preferences(Arc<Preferences>),
+}
+
+fn keep(inner: &Arc<Inner>, feature: Feature) -> Result<Opened, MobileError> {
     let app = &inner.app;
-    let sink = Sink::of(inner);
-    match feature {
+    Ok(match feature {
         Feature::Approvals => {
             let approvals = app.approvals()?;
             inner.surfaces().approvals = Some(Arc::clone(&approvals));
-            inner.hold(approvals.watch(sink).await?);
-            approvals.refresh().await
+            Opened::Approvals(approvals)
         },
         Feature::Runs => {
             let runs = app.runs()?;
             let list = runs.list()?;
             let schedules = runs.schedules()?;
-            {
-                let mut surfaces = inner.surfaces();
-                surfaces.runs = Some(runs);
-                surfaces.run_list = Some(Arc::clone(&list));
-                surfaces.schedules = Some(Arc::clone(&schedules));
-            }
-            inner.hold(list.watch(Arc::<Sink>::clone(&sink)).await?);
-            inner.hold(schedules.watch(sink).await?);
-            list.refresh().await?;
-            schedules.refresh().await
+            let mut surfaces = inner.surfaces();
+            surfaces.runs = Some(runs);
+            surfaces.run_list = Some(Arc::clone(&list));
+            surfaces.schedules = Some(Arc::clone(&schedules));
+            drop(surfaces);
+            Opened::Runs(list, schedules)
         },
         Feature::Chat => {
             let chat = app.chat()?;
             let history = chat.history()?;
             let agents = chat.agents()?;
-            {
-                let mut surfaces = inner.surfaces();
-                surfaces.chat = Some(chat);
-                surfaces.history = Some(Arc::clone(&history));
-                surfaces.agents = Some(Arc::clone(&agents));
-            }
+            let mut surfaces = inner.surfaces();
+            surfaces.chat = Some(chat);
+            surfaces.history = Some(Arc::clone(&history));
+            surfaces.agents = Some(Arc::clone(&agents));
+            drop(surfaces);
+            Opened::Chat(history, agents)
+        },
+        Feature::Inbox => {
+            let inbox = app.inbox()?;
+            inner.surfaces().inbox = Some(Arc::clone(&inbox));
+            Opened::Inbox(inbox)
+        },
+        Feature::Documents => {
+            let documents = app.documents()?;
+            let list = documents.list()?;
+            let mut surfaces = inner.surfaces();
+            surfaces.documents = Some(documents);
+            surfaces.document_list = Some(Arc::clone(&list));
+            drop(surfaces);
+            Opened::Documents(list)
+        },
+        Feature::Preferences => {
+            let preferences = app.preferences(Arc::new(Kept(Arc::clone(&inner.platform))))?;
+            inner.surfaces().preferences = Some(Arc::clone(&preferences));
+            Opened::Preferences(preferences)
+        },
+    })
+}
+
+async fn follow(inner: &Arc<Inner>, surface: Opened) -> Result<(), MobileError> {
+    let sink = Sink::of(inner);
+    match surface {
+        Opened::Approvals(approvals) => {
+            inner.hold(approvals.watch(sink).await?);
+            approvals.refresh().await
+        },
+        Opened::Runs(list, schedules) => {
+            inner.hold(list.watch(Arc::<Sink>::clone(&sink)).await?);
+            inner.hold(schedules.watch(sink).await?);
+            list.refresh().await?;
+            schedules.refresh().await
+        },
+        Opened::Chat(history, agents) => {
             inner.hold(history.watch(Arc::<Sink>::clone(&sink)).await?);
             inner.hold(agents.watch(sink).await?);
             agents.refresh().await?;
             history.refresh().await
         },
-        Feature::Inbox => {
-            let inbox = app.inbox()?;
-            inner.surfaces().inbox = Some(Arc::clone(&inbox));
+        Opened::Inbox(inbox) => {
             inner.hold(inbox.watch(sink).await?);
             inner.platform.request_push_token();
             inbox.refresh().await
         },
-        Feature::Documents => {
-            let documents = app.documents()?;
-            let list = documents.list()?;
-            {
-                let mut surfaces = inner.surfaces();
-                surfaces.documents = Some(documents);
-                surfaces.document_list = Some(Arc::clone(&list));
-            }
+        Opened::Documents(list) => {
             inner.hold(list.watch(sink).await?);
             list.refresh().await
         },
-        Feature::Preferences => {
-            let preferences = app.preferences(Arc::new(Kept(Arc::clone(&inner.platform))))?;
-            inner.surfaces().preferences = Some(Arc::clone(&preferences));
+        Opened::Preferences(preferences) => {
             inner.hold(preferences.watch(sink).await?);
             Ok(())
         },

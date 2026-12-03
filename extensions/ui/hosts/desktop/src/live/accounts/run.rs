@@ -58,6 +58,9 @@ async fn answer(s: &'static Services, effect: InstancesEffect) -> InstancesEvent
             let result = s.accounts.remove(&account).map_err(LiveError::from);
             InstancesEvent::Removed { account, result }
         },
+        InstancesEffect::ReadFloor(url) => {
+            InstancesEvent::FloorRead(Box::new(super::super::update::floor::clients(&url).await))
+        },
         // Why: opened on the window's side before any task is spawned.
         InstancesEffect::OpenInstance(_) => InstancesEvent::Saved(Ok(())),
     }
@@ -70,13 +73,18 @@ pub fn run(link: &'static ServiceLink, effect: InstancesEffect) {
         }
         return;
     }
+    if matches!(effect, InstancesEffect::Load) {
+        super::people::follow(link);
+    }
     let s = &link.services;
-    // Why: the answer is applied on the window's thread, as an `Event` is.
-    link.runtime.spawn(async move {
-        let heard = answer(s, effect).await;
-        link.handle.update(move |app: &mut LiveApp, _: &mut Tx| {
-            super::on_event(app, heard);
-            settle(app);
-        });
+    link.runtime
+        .spawn(async move { deliver(link, answer(s, effect).await) });
+}
+
+// Why: the answer is applied on the window's thread, as an `Event` is.
+pub(super) fn deliver(link: &'static ServiceLink, heard: InstancesEvent) {
+    link.handle.update(move |app: &mut LiveApp, _: &mut Tx| {
+        super::on_event(app, heard);
+        settle(app);
     });
 }

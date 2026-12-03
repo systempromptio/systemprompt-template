@@ -1,6 +1,7 @@
 //! Presses on the Settings page and its account line, applied to the live
 //! state: the intents ui-views sends, and the host table that routes them.
 
+use systemprompt_ui_views::accounts::AccountsIntent;
 use systemprompt_ui_views::frame::FrameIntent;
 use systemprompt_ui_views::governance::GovernanceIntent;
 use systemprompt_ui_views::settings::{SaveState, SettingsHost, SettingsIntent, SettingsSection};
@@ -17,6 +18,8 @@ pub fn apply(app: &mut LiveApp, intent: SettingsIntent) {
         SettingsIntent::Back => app.back(),
         SettingsIntent::SwitchInstance => super::accounts::open(app),
         SettingsIntent::SignOut => app.sign_out(),
+        SettingsIntent::RenewSession => super::accounts::intent(app, AccountsIntent::RenewSession),
+        SettingsIntent::CancelRenew => super::accounts::intent(app, AccountsIntent::CancelSignIn),
         SettingsIntent::SetDefaultModel(RowRef(id)) => app.choose_model(id),
         SettingsIntent::SetDefaultAgent(id) => app.choose_agent(&id),
         SettingsIntent::SetDraftAction(action) => app.settings.draft.action = action,

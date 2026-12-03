@@ -182,7 +182,7 @@ async fn a_refresh_that_fails_puts_the_rows_back() {
         .await
         .expect("the instance starts");
     let (mut rt, _platform) = Box::pin(library(&instance)).await;
-    assert!(rt.state.notice.is_none());
+    assert_eq!(rt.state.notice, None);
     instance.shutdown().await.expect("the instance stops");
     tap(&mut rt, "library-refresh");
     assert_eq!(rt.state.library.load, Load::Loading);

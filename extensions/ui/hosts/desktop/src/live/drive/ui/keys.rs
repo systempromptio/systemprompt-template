@@ -17,21 +17,14 @@ use systemprompt_ui_views::sheet::sheet_bindings;
 use systemprompt_ui_views::slides::slides_bindings;
 
 use super::super::super::destinations::drive;
-use super::super::super::{Effect, LiveApp, work};
-use super::super::actions::DriveRequest;
+use super::super::super::{LiveApp, work};
 use super::super::edit;
 use super::super::sheet::sheet_intent;
 use super::workspace::{DocFace, face};
 use super::{browser_intents, desks, share, tabs, workspace_intents};
 
-// Why: a live page's prompt waits on the web pane, which this build does
-// not join, so only Retry has anything to do: read the document again.
 pub(crate) fn live(app: &mut LiveApp, intent: LiveIntent) {
-    if intent == LiveIntent::Retry
-        && let Some(id) = app.drive.open.as_ref().map(|o| o.id.clone())
-    {
-        app.push(Effect::DriveAction(DriveRequest::Open(id)));
-    }
+    super::live_frame::intent(app, intent);
 }
 
 fn document_key(app: &mut LiveApp, ev: &KeyEvent) -> bool {

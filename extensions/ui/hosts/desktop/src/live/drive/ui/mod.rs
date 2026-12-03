@@ -14,6 +14,7 @@ mod desk_live;
 mod desks;
 mod draw;
 mod keys;
+mod live_frame;
 mod run;
 mod share;
 mod share_links;
@@ -167,6 +168,8 @@ pub struct DriveUi {
     pub pdf: crate::platform::pdf::pages::PdfPages,
     pub thumbs: crate::platform::thumbs::Thumbs,
     pub live_slot: crate::platform::webview::slot::LiveSlot,
+    // Why: the open live page's consent, calls and replies for its frame.
+    pub live: live_frame::LiveDesk,
     // Why: whether this window counts as one watcher of the Drive now.
     pub watching: bool,
     pub watch_round: u64,

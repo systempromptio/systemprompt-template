@@ -1,9 +1,14 @@
 //! What the instances ask the services to do, and what comes back.
 
+use std::collections::HashMap;
+
+use chrono::{DateTime, Utc};
 use systemprompt_device::accounts::ProbeResult;
 use systemprompt_device::protocol::ids::AccountId;
 use systemprompt_device::view::SignInOutcome;
 use systemprompt_harness::client::instances::InstanceLedger;
+use systemprompt_harness::sync::AccountCounts;
+use systemprompt_models::bridge::clients::DiscoveryClients;
 
 use super::super::error::LiveError;
 
@@ -29,6 +34,9 @@ pub enum InstancesEffect {
     Remove(AccountId),
     // Why: the instance's own page in the system browser, where access is asked for.
     OpenInstance(String),
+    // Why: the active instance's apps section, read for its floor on a
+    // launch already signed in.
+    ReadFloor(String),
 }
 
 /// What the services answered.
@@ -54,4 +62,10 @@ pub enum InstancesEvent {
         account: AccountId,
         result: Result<(), LiveError>,
     },
+    // Why: until when each instance's person session runs, as the account
+    // store holds it now.
+    People(HashMap<AccountId, DateTime<Utc>>),
+    // Why: what the sync last applied on each instance.
+    Counts(AccountCounts),
+    FloorRead(Box<DiscoveryClients>),
 }
