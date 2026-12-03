@@ -11,6 +11,7 @@
 //! with a stated refusal.
 
 pub mod approvals;
+pub mod brain;
 pub mod drive;
 pub mod governance;
 pub mod notifications;
