@@ -14,9 +14,10 @@ use systemprompt_ui_components::typography;
 use systemprompt_screens::brain::Load;
 
 use super::cards::small;
+use super::detail_edit::{editor, erasure, governing};
 use super::model::{DisputeReason, FactAction, FactActs, FactRow, WhyBody};
 use super::strings::BrainWords as W;
-use super::{BrainIntent, Dispatch, strings};
+use super::{BrainHost, BrainIntent, Dispatch, strings};
 use crate::drive::pair;
 
 const WHY_LINES: usize = 2;
@@ -63,7 +64,12 @@ pub(super) fn why(
     )
 }
 
-fn asking(t: &Tokens, (key, ask): (&str, &str), answers: Vec<El>, size: SizeClass) -> El {
+pub(super) fn asking(
+    t: &Tokens,
+    (key, ask): (&str, &str),
+    answers: Vec<El>,
+    size: SizeClass,
+) -> El {
     col()
         .key(key.to_owned())
         .w_full()
@@ -202,8 +208,9 @@ pub(super) fn acts<S: 'static>(
     t: &Tokens,
     acts: &FactActs,
     (size, locale): (SizeClass, Locale),
-    send: Dispatch<S>,
+    host: BrainHost<S>,
 ) -> Option<El> {
+    let send = host.send;
     let fact = acts.row.as_ref()?;
     let mut root = col()
         .key("fact-acts")
@@ -224,16 +231,25 @@ pub(super) fn acts<S: 'static>(
         );
     }
     let asking_now = acts.acting.is_none();
-    let body = if acts.disputing && asking_now {
-        reasons(t, fact, (size, locale), send)
-    } else if acts.removing && asking_now {
-        removal(t, fact, (size, locale), send)
-    } else {
-        row()
-            .key("act-row")
-            .gap(t.layout.space.xs)
-            .flex_wrap()
-            .children(buttons(t, fact, acts.acting, (size, locale), send))
+    let asked = || {
+        if acts.disputing && asking_now {
+            reasons(t, fact, (size, locale), send)
+        } else if acts.removing && asking_now {
+            removal(t, fact, (size, locale), send)
+        } else if acts.erasing && asking_now {
+            erasure(t, fact, (size, locale), send)
+        } else {
+            row()
+                .key("act-row")
+                .gap(t.layout.space.xs)
+                .flex_wrap()
+                .children(buttons(t, fact, acts.acting, (size, locale), send))
+                .children(governing(t, acts, fact, (size, locale), send))
+        }
     };
+    let body = acts
+        .editing
+        .as_ref()
+        .map_or_else(asked, |form| editor(t, form, (size, locale), host));
     Some(root.child(body))
 }

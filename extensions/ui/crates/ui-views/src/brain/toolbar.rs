@@ -1,4 +1,5 @@
-//! The row above the facts: search, kinds, translated status chips and the list or cards switch.
+//! The row above the facts: search, kinds, translated status chips and the list
+//! or cards switch.
 
 use systemprompt_ui_components::chip::{Chip, ChipSize};
 use systemprompt_ui_components::locale::{Catalogue, Locale};
@@ -15,14 +16,22 @@ use super::model::{BrainLayout, BrainPage, FactState, FilterChip, Place};
 use super::strings::BrainWords as W;
 use super::{BrainHost, BrainIntent, Dispatch, strings};
 use crate::drive::touch_target;
+use crate::transcript::RowRef;
 
-fn kinds_of(page: &BrainPage) -> Vec<&str> {
-    let mut kinds: Vec<&str> = page
+fn kinds_of(page: &BrainPage) -> Vec<(&str, &str)> {
+    if !page.kind_list.is_empty() {
+        return page
+            .kind_list
+            .iter()
+            .map(|k| (k.id.as_str(), k.name.as_str()))
+            .collect();
+    }
+    let mut kinds: Vec<(&str, &str)> = page
         .facts
         .ready()
         .into_iter()
         .flatten()
-        .map(|f| f.kind.as_str())
+        .map(|f| (f.kind.as_str(), f.kind_name.as_str()))
         .collect();
     kinds.sort_unstable();
     kinds.dedup();
@@ -56,14 +65,35 @@ fn kind_chips<S: 'static>(
 ) -> Vec<El> {
     kinds_of(page)
         .into_iter()
-        .map(|kind| {
+        .map(|(kind, name)| {
             let next = toggled(&page.kinds, kind);
             let on = matches!(&page.kinds, Pick::Some(picked) if picked.iter().any(|k| k == kind));
-            Chip::new(format!("kind-filter-{kind}"), kind)
+            Chip::new(format!("kind-filter-{kind}"), name)
                 .size(ChipSize::Md)
                 .selected(on)
                 .size_class(size)
                 .on_press(move |state: &mut S| send(state, BrainIntent::Kinds(next.clone())))
+                .build(t)
+                .min_h(touch_target(t, size))
+        })
+        .collect()
+}
+
+fn topic_chips<S: 'static>(
+    t: &Tokens,
+    page: &BrainPage,
+    size: SizeClass,
+    send: Dispatch<S>,
+) -> Vec<El> {
+    page.topics
+        .iter()
+        .map(|topic| {
+            let at = RowRef(topic.id.clone());
+            Chip::new(format!("topic-filter-{}", topic.id), topic.name.clone())
+                .size(ChipSize::Md)
+                .selected(page.topic.as_deref() == Some(topic.id.as_str()))
+                .size_class(size)
+                .on_press(move |state: &mut S| send(state, BrainIntent::Topic(at.clone())))
                 .build(t)
                 .min_h(touch_target(t, size))
         })
@@ -144,7 +174,12 @@ pub(super) fn toolbar<S: 'static>(
         .w_full()
         .gap(t.layout.space.xs)
         .flex_wrap()
-        .children(kinds.into_iter().chain(statuses));
+        .children(
+            kinds
+                .into_iter()
+                .chain(statuses)
+                .chain(topic_chips(t, page, size, send)),
+        );
     col()
         .key("brain-find-area")
         .w_full()

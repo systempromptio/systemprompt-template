@@ -1,4 +1,4 @@
-//! The Add a fact form.
+//! The Add a fact form: the kind, the subject and the kind's own fields.
 
 use systemprompt_ui_components::button::ButtonKind;
 use systemprompt_ui_components::card::Card;
@@ -12,8 +12,9 @@ use systemprompt_ui_components::theme::rune::{El, col, row};
 use systemprompt_ui_components::typography;
 
 use super::cards::small;
+use super::fields::{FieldHost, inputs};
 use super::model::FactForm;
-use super::strings::BrainWords as W;
+use super::strings::{BrainWords as W, MoreWords as M};
 use super::{BrainHost, BrainIntent, strings};
 use crate::drive::touch_target;
 use crate::transcript::RowRef;
@@ -39,10 +40,10 @@ fn kinds<S: 'static>(
         .gap(t.layout.space.xs)
         .flex_wrap()
         .children(form.kinds.iter().map(|kind| {
-            let at = RowRef(kind.clone());
-            Chip::new(format!("form-kind-{kind}"), kind.clone())
+            let at = RowRef(kind.id.clone());
+            Chip::new(format!("form-kind-{}", kind.id), kind.name.clone())
                 .size(ChipSize::Md)
-                .selected(form.kind.as_ref() == Some(kind))
+                .selected(form.kind.as_deref() == Some(kind.id.as_str()))
                 .size_class(size)
                 .on_press(move |state: &mut S| send(state, BrainIntent::FormKind(at.clone())))
                 .build(t)
@@ -57,32 +58,41 @@ pub(super) fn fact_form<S: 'static>(
     (size, locale): (SizeClass, Locale),
 ) -> El {
     let send = host.send;
-    let subject = TextFieldProps::new("form-subject", W::FormSubject.text(locale))
-        .hint(W::FormSubjectHint.text(locale))
-        .error(form.invalid.clone())
-        .view_with(t, &form.subject, host.subject, |input| input);
-    let statement = TextFieldProps::new("form-statement", W::FormStatement.text(locale)).view_with(
-        t,
-        &form.statement,
-        host.statement,
-        |input| input.on_submit(move |state: &mut S, _| send(state, BrainIntent::SubmitFact)),
-    );
-    let label = if form.sending {
-        W::FormSending
-    } else {
-        W::FormSend
-    };
-    let ready = form.kind.is_some()
-        && !form.subject.text.trim().is_empty()
-        && !form.statement.text.trim().is_empty();
     let mut body = col()
         .key("form-body")
         .w_full()
         .gap(t.layout.space.sm)
-        .child(kinds(t, form, host, (size, locale)))
-        .child(subject)
-        .child(statement);
-    if let Some(failure) = form.refused {
+        .child(kinds(t, form, host, (size, locale)));
+    match form.picked() {
+        None => {
+            body = body.child(
+                typography::meta(t, size, M::FormPickKind.text(locale))
+                    .key("form-pick")
+                    .wrap(),
+            );
+        },
+        Some(kind) => {
+            let subject = TextFieldProps::new(
+                "form-subject",
+                M::FormSubjectOf.say(locale, &[("subject", &kind.subject)]),
+            )
+            .hint(W::FormSubjectHint.text(locale))
+            .error(form.fields.invalid.clone())
+            .view(t, &form.subject, host.subject);
+            body = body.child(subject).children(inputs(
+                t,
+                &form.fields,
+                (size, locale),
+                FieldHost {
+                    prefix: "form",
+                    slot: host.field,
+                    send,
+                    flag: BrainIntent::FormFlag,
+                },
+            ));
+        },
+    }
+    if let Some(failure) = form.fields.refused {
         body = body.child(
             Callout::new(
                 "form-refused",
@@ -95,13 +105,17 @@ pub(super) fn fact_form<S: 'static>(
             .build(t),
         );
     }
+    let sending = form.fields.sending;
+    let label = if sending { W::FormSending } else { W::FormSend };
+    let ready =
+        form.picked().is_some() && !form.subject.text.trim().is_empty() && form.fields.ready();
     Card::new(FORM_KEY)
         .title(W::AddFact.text(locale), None)
         .child(body)
         .action(small(
             t,
             ("form-send", label.text(locale), ButtonKind::Primary),
-            (!ready || form.sending, form.sending),
+            (!ready || sending, sending),
             size,
             (send, BrainIntent::SubmitFact),
         ))

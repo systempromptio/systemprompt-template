@@ -171,7 +171,6 @@ pub(super) const fn text(key: BrainWords) -> &'static str {
         BrainWords::WithheldNoSignal => "nada en el trabajo apuntaba a él",
         BrainWords::WithheldUnavailable => "no se pudo leer el Brain en ese momento",
         BrainWords::LiveFacts => "Hechos vigentes",
-        BrainWords::UsedRecently => "Usados en 30 días",
         BrainWords::AwaitingReview => "Pendientes de revisión",
         BrainWords::NotMeasured => "Aún sin medir",
         BrainWords::KindTable => "Hechos por tipo",
@@ -204,12 +203,9 @@ pub(super) const fn text(key: BrainWords) -> &'static str {
         BrainWords::ReasonNotOurs => "Trata de otra persona",
         BrainWords::CmdDispute => "Disputar este hecho",
         BrainWords::CmdAskDispute => "Decir por qué este hecho es incorrecto",
-        BrainWords::FormNoKinds => {
-            "Los tipos que admite esta instancia aparecen cuando se cargan sus hechos."
-        },
+        BrainWords::FormNoKinds => "Esta instancia no declara tipos de hecho que puedas añadir.",
         BrainWords::FormSubject => "Tema",
-        BrainWords::FormSubjectHint => "De qué trata, como tipo:id, por ejemplo project:atlas",
-        BrainWords::FormStatement => "Qué es cierto",
+        BrainWords::FormSubjectHint => "Su id, por ejemplo acme",
         BrainWords::FormSend => "Añadir",
         BrainWords::FormSending => "Añadiendo",
         BrainWords::FormCancel => "Cancelar",
@@ -223,24 +219,22 @@ pub(super) const fn text(key: BrainWords) -> &'static str {
         BrainWords::Everyone => "Todos",
         BrainWords::CmdMine => "Mostrar mis recuerdos",
         BrainWords::CmdEveryone => "Mostrar los recuerdos de todos",
-        BrainWords::RecallsLater => {
-            "El historial de recuerdos llega con la próxima actualización del núcleo"
+        BrainWords::RecallsEmpty => {
+            "Las recuperaciones se registran cada vez que una sesión de agente pregunta al Brain lo que sabe; ninguna ha preguntado todavía."
         },
-        BrainWords::RecallsEmpty => "Aún no hay recuerdos.",
         BrainWords::RecallLine => "{{client}}, sesión {{session}}",
         BrainWords::RecallCounts => "{{injected}} dados, {{withheld}} retenidos",
         BrainWords::Injected => "Dados al agente",
         BrainWords::WithheldHead => "Retenidos",
         BrainWords::Cited => "Citado",
-        BrainWords::Ignored => "Ignorado",
+        BrainWords::Ignored => "Dado pero no usado",
         BrainWords::WasWrong => "Eso era incorrecto",
         BrainWords::CmdOpenRecall => "Abrir este recuerdo",
-        BrainWords::ReviewTitle => "Lo que necesita una decisión tuya",
-        BrainWords::Disputes => "Disputas",
-        BrainWords::DisputesLater => {
-            "La lista completa de disputas llega con la próxima actualización del núcleo"
+        BrainWords::ReviewTitle => {
+            "Lo que necesita una decisión: hechos en disputa, hechos pendientes de revisión y propuestas."
         },
-        BrainWords::NoDisputes => "No se han abierto disputas desde aquí.",
+        BrainWords::Disputes => "Disputas",
+        BrainWords::NoDisputes => "No hay disputas abiertas.",
         BrainWords::ReviewDue => "Revisión pendiente",
         BrainWords::NothingDue => "Ningún hecho tiene revisión pendiente.",
         BrainWords::Reconfirm => "Volver a confirmar",

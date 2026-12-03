@@ -1,0 +1,131 @@
+//! The Brain's words for its wired reads and governing actions, in Dutch.
+
+use super::MoreWords;
+
+#[expect(
+    clippy::too_many_lines,
+    reason = "one arm per key of the catalogue, read top to bottom"
+)]
+#[must_use]
+pub(super) const fn text(key: MoreWords) -> &'static str {
+    match key {
+        MoreWords::ReadRefused => {
+            "Je account mag dit deel van het Brain niet zien; een beheerder bepaalt wie het leest."
+        },
+        MoreWords::OverviewIntro => "Hoeveel de agents van je team weten en of ze het gebruiken.",
+        MoreWords::RecalledRecently => "Opgeroepen in de afgelopen 30 dagen",
+        MoreWords::Disputed => "Betwist",
+        MoreWords::ColFacts => "Actuele feiten",
+        MoreWords::NeverRecalledTitle => "{{kind}}: nooit opgeroepen",
+        MoreWords::NeverRecalledWhy => {
+            "Deze feiten zijn actueel, maar nog geen agentsessie heeft er een gekregen. Oproepen houdt ze misschien tegen, of geen sessie vraagt naar hun onderwerpen."
+        },
+        MoreWords::NeverRecalledNext => {
+            "Open de feiten en lees Waarom het wordt opgeroepen bij een ervan."
+        },
+        MoreWords::OpenItsFacts => "Feiten openen",
+        MoreWords::InUse => "In gebruik",
+        MoreWords::OverviewEmptyTitle => "Nog niets bekend",
+        MoreWords::FactsIntro => "Zoek een feit, zie waar het vandaan komt en handel ernaar.",
+        MoreWords::GraphIntro => {
+            "De onderwerpen van je feiten en de verbanden die feiten ertussen leggen."
+        },
+        MoreWords::GraphEmptyTitle => "Nog geen verbanden",
+        MoreWords::GraphEmpty => {
+            "Verbanden komen van feiten waarvan de velden een ander onderwerp noemen, zoals een besluit dat zijn klant noemt. Voeg zulke feiten toe of bevestig ze en ze verschijnen hier."
+        },
+        MoreWords::SubjectsOne => "{{count}} onderwerp",
+        MoreWords::SubjectsOther => "{{count}} onderwerpen",
+        MoreWords::LinksOne => "{{count}} verband",
+        MoreWords::LinksOther => "{{count}} verbanden",
+        MoreWords::GraphCount => "{{subjects}}, {{links}}",
+        MoreWords::GraphCountCut => "{{subjects}}, {{links}}; de meest verbonden worden getoond",
+        MoreWords::Unsorted => "Geen soort",
+        MoreWords::GraphFind => "Een onderwerp zoeken",
+        MoreWords::GraphFindHint => "Naam of soort:id, dan Enter",
+        MoreWords::Depth => "Hoe ver te kijken",
+        MoreWords::DepthOne => "Buren",
+        MoreWords::DepthTwo => "Twee stappen",
+        MoreWords::Layout => "Indeling",
+        MoreWords::Clustered => "Per soort",
+        MoreWords::Radial => "Radiaal",
+        MoreWords::Fit => "Passend maken",
+        MoreWords::GraphFilters => "De graaf beperken",
+        MoreWords::SubjectFacts => "Feiten over dit onderwerp",
+        MoreWords::SubjectNone => "Geen feiten die je kunt zien gaan over dit onderwerp.",
+        MoreWords::BackToGraph => "Terug naar de graaf",
+        MoreWords::ActivityIntro => "Wat het Brain elke agentsessie gaf, en wat het achterhield.",
+        MoreWords::CorrectedWord => "De agent heeft het gecorrigeerd",
+        MoreWords::CitedWord => "De agent heeft het geciteerd",
+        MoreWords::MoreRecalls => "Eerdere oproepen laden",
+        MoreWords::NothingHeld => "Er is niets achtergehouden.",
+        MoreWords::NothingGiven => "Er zijn geen feiten gegeven.",
+        MoreWords::FactsHeld => "{{count}} feiten",
+        MoreWords::Resolve => "Afhandelen",
+        MoreWords::ResolveAsk => {
+            "Beslis over deze betwisting. Toekennen trekt het feit in; afwijzen laat het feit zoals het is."
+        },
+        MoreWords::ResolveNote => "Notitie voor het verslag (optioneel)",
+        MoreWords::Uphold => "Toekennen: feit intrekken",
+        MoreWords::Dismiss => "Afwijzen: het feit blijft",
+        MoreWords::Resolving => "Bezig…",
+        MoreWords::Cancel => "Annuleren",
+        MoreWords::ResolveRefused => "De betwisting is niet afgehandeld",
+        MoreWords::DisputeSaid => "{{kind}}: {{reason}}",
+        MoreWords::Replay => "Op eerdere gebeurtenissen proberen",
+        MoreWords::ReplayTitle => "Wat dit voorstel zou hebben gedaan",
+        MoreWords::ReplaySaid => {
+            "In de afgelopen 30 dagen, uit {{events}} gebeurtenissen, zou het {{create}} feiten hebben gemaakt, {{revise}} herzien, {{dispute}} betwistingen geopend en {{unchanged}} ongewijzigd gelaten."
+        },
+        MoreWords::ReplayFailed => {
+            "{{skipped}} gebeurtenissen konden niet opnieuw worden afgespeeld."
+        },
+        MoreWords::Close => "Sluiten",
+        MoreWords::FieldOptional => "{{label}} (optioneel)",
+        MoreWords::HintDate => "Een datum, zoals 2026-12-31",
+        MoreWords::HintNumber => "Een getal",
+        MoreWords::HintEntity => "Wie of wat het noemt, als soort:id",
+        MoreWords::HintChoice => "Een van de waarden die deze soort declareert",
+        MoreWords::Yes => "Ja",
+        MoreWords::No => "Nee",
+        MoreWords::FixedField => "{{label}} (identificeert het feit, kan niet veranderen)",
+        MoreWords::FormSubjectOf => "Over welke {{subject}} het gaat",
+        MoreWords::FormPickKind => "Kies eerst de soort feit; de velden volgen.",
+        MoreWords::EditFields => "Velden bewerken",
+        MoreWords::SaveFields => "Velden opslaan",
+        MoreWords::Saving => "Opslaan…",
+        MoreWords::Erase => "Wissen",
+        MoreWords::Erasing => "Wissen…",
+        MoreWords::EraseAsk => {
+            "Dit feit definitief wissen? Het wordt verwijderd met zijn hele geschiedenis en kan nooit meer worden vastgelegd. Dit kan niet ongedaan worden gemaakt."
+        },
+        MoreWords::EraseYes => "Definitief wissen",
+        MoreWords::EditRefused => "De velden zijn niet opgeslagen",
+        MoreWords::CmdMoreRecalls => "Brain: eerdere oproepen laden",
+        MoreWords::CmdTopic => "Brain: feiten op dit onderwerp filteren",
+        MoreWords::CmdGraphKind => "Brain-graaf: alleen deze soort tonen",
+        MoreWords::CmdGraphTopic => "Brain-graaf: alleen dit onderwerp tonen",
+        MoreWords::CmdDepthOne => "Brain-graaf: alleen buren",
+        MoreWords::CmdDepthTwo => "Brain-graaf: twee stappen",
+        MoreWords::CmdClustered => "Brain-graaf: per soort indelen",
+        MoreWords::CmdRadial => "Brain-graaf: radiaal indelen",
+        MoreWords::CmdGraphFind => "Brain-graaf: een onderwerp zoeken",
+        MoreWords::CmdGraphFit => "Brain-graaf: passend maken",
+        MoreWords::CmdCloseSubject => "Brain-graaf: onderwerp sluiten",
+        MoreWords::CmdAskResolve => "Brain: deze betwisting afhandelen",
+        MoreWords::CmdUphold => "Brain: betwisting toekennen en feit intrekken",
+        MoreWords::CmdDismiss => "Brain: betwisting afwijzen, het feit blijft",
+        MoreWords::CmdCancelResolve => "Brain: stoppen met afhandelen",
+        MoreWords::CmdReplay => "Brain: dit voorstel op eerdere gebeurtenissen proberen",
+        MoreWords::CmdCloseReplay => "Brain: herhaling sluiten",
+        MoreWords::CmdAskErase => "Brain: dit feit wissen",
+        MoreWords::CmdErase => "Brain: dit feit definitief wissen",
+        MoreWords::CmdEditFields => "Brain: velden van dit feit bewerken",
+        MoreWords::CmdSaveFields => "Brain: velden opslaan",
+        MoreWords::CmdCancelEdit => "Brain: stoppen met velden bewerken",
+        MoreWords::CmdFormFlag => "Brain: dit veld van het nieuwe feit omzetten",
+        MoreWords::CmdEditFlag => "Brain: dit veld van het feit omzetten",
+        MoreWords::Today => "Vandaag",
+        MoreWords::Yesterday => "Gisteren",
+    }
+}

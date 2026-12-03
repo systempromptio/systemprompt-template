@@ -1,11 +1,8 @@
-//! What the Overview, Activity and Review tabs and the Add a fact form draw.
-
-use std::collections::BTreeMap;
+//! What the Overview, Activity and Review tabs and the fact forms draw.
 
 use systemprompt_screens::brain::{BrainFailure, Load};
 use systemprompt_ui_components::theme::rune::TextEdit;
 
-use super::model::{FactRow, FactState};
 use crate::drive::When;
 use crate::transcript::RowRef;
 
@@ -29,12 +26,6 @@ impl BrainTab {
         Self::Activity,
         Self::Review,
     ];
-}
-
-#[derive(Debug, Clone, PartialEq)]
-pub enum CoreRead<T> {
-    NotAvailable,
-    Read(Load<T>),
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -82,54 +73,36 @@ pub struct WhyBody {
 #[derive(Debug, Clone, PartialEq)]
 pub struct KindHealth {
     pub kind: String,
-    pub facts: usize,
-    pub recalled: Option<u64>,
+    pub name: String,
+    pub facts: u64,
+    pub recalled: u64,
     pub cited: Option<f64>,
     pub corrected: Option<f64>,
-    pub review_due: usize,
-    pub never_recalled: bool,
+    pub review_due: u64,
+    pub disputes: u64,
+}
+
+impl KindHealth {
+    #[must_use]
+    pub const fn never_recalled(&self) -> bool {
+        self.facts > 0 && self.recalled == 0
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct BrainOverview {
-    pub live: usize,
-    pub used: Option<usize>,
-    pub awaiting: usize,
-    pub disputed: usize,
+    pub live: u64,
+    pub recalled: u64,
+    pub recalls: u64,
+    pub awaiting: u64,
+    pub disputed: u64,
     pub kinds: Vec<KindHealth>,
 }
 
 impl BrainOverview {
     #[must_use]
-    pub fn from_facts(facts: &[FactRow], awaiting: usize, never: &[String]) -> Self {
-        let mut kinds: BTreeMap<&str, KindHealth> = BTreeMap::new();
-        for fact in facts.iter().filter(|f| f.status.is_live()) {
-            let health = kinds
-                .entry(fact.kind.as_str())
-                .or_insert_with(|| KindHealth {
-                    kind: fact.kind.clone(),
-                    facts: 0,
-                    recalled: None,
-                    cited: None,
-                    corrected: None,
-                    review_due: 0,
-                    never_recalled: never.contains(&fact.kind),
-                });
-            health.facts += 1;
-            if fact.needs_review() {
-                health.review_due += 1;
-            }
-        }
-        Self {
-            live: facts.iter().filter(|f| f.status.is_live()).count(),
-            used: None,
-            awaiting,
-            disputed: facts
-                .iter()
-                .filter(|f| f.status == FactState::Disputed)
-                .count(),
-            kinds: kinds.into_values().collect(),
-        }
+    pub fn never_recalled(&self) -> Vec<&KindHealth> {
+        self.kinds.iter().filter(|k| k.never_recalled()).collect()
     }
 }
 
@@ -144,18 +117,25 @@ impl RecallAudience {
     pub const ALL: [Self; 2] = [Self::Mine, Self::Everyone];
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum RecallOutcome {
+    Cited,
+    Corrected,
+    Unused,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct RecallFact {
     pub id: RowRef,
     pub statement: String,
-    pub cited: bool,
+    pub kind: String,
+    pub outcome: RecallOutcome,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct WithheldFact {
-    pub id: RowRef,
-    pub statement: String,
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct WithheldCount {
     pub reason: Withheld,
+    pub count: u32,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -164,13 +144,21 @@ pub struct Recall {
     pub when: When,
     pub client: String,
     pub session: String,
-    pub injected: Vec<RecallFact>,
-    pub withheld: Vec<WithheldFact>,
+    pub given: u32,
+    pub held: u32,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RecallOpen {
+    pub given: Vec<RecallFact>,
+    pub withheld: Vec<WithheldCount>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct RecallDay {
     pub day: String,
+    pub date: String,
+    pub days_ago: i64,
     pub recalls: Vec<Recall>,
 }
 
@@ -179,17 +167,132 @@ pub struct Dispute {
     pub id: RowRef,
     pub fact: RowRef,
     pub statement: String,
-    pub reason: DisputeReason,
+    pub kind: String,
+    pub reason: String,
     pub when: When,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Resolution {
+    Upheld,
+    Dismissed,
+}
+
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct Resolving {
+    pub id: RowRef,
+    pub note: TextEdit,
+    pub sending: Option<Resolution>,
+    pub refused: Option<BrainFailure>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ReplaySummary {
+    pub events: u64,
+    pub create: u64,
+    pub revise: u64,
+    pub dispute: u64,
+    pub unchanged: u64,
+    pub failed: u64,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct Replay {
+    pub id: RowRef,
+    pub report: Load<ReplaySummary>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum FactFieldKind {
+    Text,
+    Entity,
+    Date,
+    Number,
+    Bool,
+    Choice,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct KindField {
+    pub name: String,
+    pub label: String,
+    pub kind: FactFieldKind,
+    pub required: bool,
+    pub fixed: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct KindInfo {
+    pub id: String,
+    pub name: String,
+    pub subject: String,
+    pub fields: Vec<KindField>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TopicInfo {
+    pub id: String,
+    pub name: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct FieldInput {
+    pub name: String,
+    pub label: String,
+    pub kind: Option<FactFieldKind>,
+    pub required: bool,
+    pub fixed: bool,
+    pub edit: TextEdit,
+    pub flag: bool,
+}
+
+impl FieldInput {
+    #[must_use]
+    pub fn of(field: &KindField, text: &str) -> Self {
+        Self {
+            name: field.name.clone(),
+            label: field.label.clone(),
+            kind: Some(field.kind),
+            required: field.required,
+            fixed: field.fixed,
+            edit: TextEdit::new(text),
+            flag: matches!(text, "true" | "yes"),
+        }
+    }
+
+    #[must_use]
+    pub fn filled(&self) -> bool {
+        self.kind == Some(FactFieldKind::Bool) || !self.edit.text.trim().is_empty()
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct FieldsForm {
+    pub fields: Vec<FieldInput>,
+    pub sending: bool,
+    pub refused: Option<BrainFailure>,
+    pub invalid: Option<String>,
+}
+
+impl FieldsForm {
+    #[must_use]
+    pub fn ready(&self) -> bool {
+        !self.sending && self.fields.iter().all(|f| !f.required || f.filled())
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct FactForm {
-    pub kinds: Vec<String>,
+    pub kinds: Vec<KindInfo>,
     pub kind: Option<String>,
     pub subject: TextEdit,
-    pub statement: TextEdit,
-    pub sending: bool,
-    pub refused: Option<BrainFailure>,
-    pub invalid: Option<String>,
+    pub fields: FieldsForm,
+}
+
+impl FactForm {
+    #[must_use]
+    pub fn picked(&self) -> Option<&KindInfo> {
+        let kind = self.kind.as_deref()?;
+        self.kinds.iter().find(|k| k.id == kind)
+    }
 }

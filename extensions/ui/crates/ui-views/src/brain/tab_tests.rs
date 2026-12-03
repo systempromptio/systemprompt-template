@@ -1,4 +1,5 @@
-//! The Brain's tabs, grouping by kind, the proposals filter and translated status chips.
+//! The Brain's tabs, grouping by kind, the proposals filter and translated
+//! status chips.
 
 use systemprompt_screens::brain::Load;
 use systemprompt_ui_components::locale::Locale;
@@ -9,8 +10,8 @@ use super::centre_tests::{drawn, fact, page};
 use super::facts::{grouped, shown};
 use super::model::FactState;
 use super::{
-    BLOAT_ANALYSIS, BrainLayout, BrainTab, FactForm, FilterChip, MemoryProposal, ProposalEffect,
-    ProposalQueue, TABS_KEY, proposal_key, strings, tab_key,
+    BLOAT_ANALYSIS, BrainLayout, BrainTab, FactForm, FilterChip, KindInfo, MemoryProposal,
+    ProposalEffect, ProposalQueue, TABS_KEY, proposal_key, strings, tab_key,
 };
 use crate::drive::When;
 use crate::transcript::RowRef;
@@ -61,11 +62,11 @@ fn facts_are_grouped_by_kind_in_name_order() {
     ];
     facts[1].kind = "budget".to_owned();
     facts.push(fact("c", "client:zenith", &[], None));
-    let all = shown(&facts, &Pick::All);
+    let all = shown(&facts, &Pick::All, None);
     let groups = grouped(&all);
     let names: Vec<(&str, usize)> = groups.iter().map(|(k, f)| (*k, f.len())).collect();
     assert_eq!(names, vec![("budget", 1), ("decision", 2)]);
-    let only = shown(&facts, &Pick::Some(vec!["budget".to_owned()]));
+    let only = shown(&facts, &Pick::Some(vec!["budget".to_owned()]), None);
     assert_eq!(only.len(), 1);
     let mut page = page(BrainLayout::List);
     page.facts = Load::Ready(facts);
@@ -80,6 +81,7 @@ fn bloat_rows_never_reach_review() {
     assert_eq!(queue.open_count(), 1);
     let mut shown = page(BrainLayout::Cards);
     shown.tab = BrainTab::Review;
+    shown.admin = true;
     shown.queue = queue;
     let rt = drawn(shown);
     assert!(has(&rt, &proposal_key("keep")));
@@ -110,8 +112,9 @@ fn status_chips_are_translated() {
 fn activity_says_when_recalls_arrive() {
     let mut shown = page(BrainLayout::Cards);
     shown.tab = BrainTab::Activity;
+    shown.recalls = Load::Ready(Vec::new());
     let rt = drawn(shown);
-    assert!(has(&rt, "brain-recalls"));
+    assert!(has(&rt, "brain-recalls-empty"));
     assert!(
         !has(&rt, "brain-audience"),
         "only an admin picks whose recalls"
@@ -123,7 +126,12 @@ fn the_add_form_shows_once_asked() {
     let mut shown = page(BrainLayout::Cards);
     assert!(has(&drawn(shown.clone()), "brain-add"));
     shown.form = Some(FactForm {
-        kinds: vec!["decision".to_owned()],
+        kinds: vec![KindInfo {
+            id: "decision".to_owned(),
+            name: "Decision".to_owned(),
+            subject: "project".to_owned(),
+            fields: Vec::new(),
+        }],
         ..FactForm::default()
     });
     let rt = drawn(shown);

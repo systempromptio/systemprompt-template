@@ -16,8 +16,8 @@ use systemprompt_ui_components::theme::rune_kit::glyphs;
 use super::cards::cards;
 use super::detail::FACT_HEADING_KEY;
 use super::model::{BrainLayout, BrainPage, FactRow, FactState, Place};
-use super::page::{act, fact_state};
-use super::strings::BrainWords as W;
+use super::page::{act, fact_state, intro};
+use super::strings::{BrainWords as W, MoreWords as M};
 use super::toolbar::toolbar;
 use super::{BrainHost, BrainIntent, Dispatch, strings};
 use crate::drive::states::more;
@@ -64,13 +64,18 @@ pub(super) fn status_chip(t: &Tokens, fact: &FactRow, (size, locale): (SizeClass
 }
 
 #[must_use]
-pub(super) fn shown<'a>(facts: &'a [FactRow], kinds: &Pick) -> Vec<&'a FactRow> {
+pub(super) fn shown<'a>(
+    facts: &'a [FactRow],
+    kinds: &Pick,
+    topic: Option<&str>,
+) -> Vec<&'a FactRow> {
     facts
         .iter()
         .filter(|f| match kinds {
             Pick::All => true,
             Pick::Some(picked) => picked.contains(&f.kind),
         })
+        .filter(|f| topic.is_none_or(|on| f.topics.iter().any(|t| t == on)))
         .collect()
 }
 
@@ -91,7 +96,7 @@ pub(super) fn facts_tab<S: 'static>(
     size: SizeClass,
 ) -> Vec<El> {
     let locale = page.locale;
-    let mut out = Vec::new();
+    let mut out = vec![intro(t, "facts-intro", M::FactsIntro.text(locale), size)];
     if page.facts.ready().is_some() || page.facts.is_loading() {
         out.push(toolbar(t, page, edit, host, size));
     }
@@ -108,7 +113,13 @@ pub(super) fn facts_tab<S: 'static>(
     }
     out.push(fact_state(t, page, size, host.send).unwrap_or_else(|| {
         let facts = page.facts.ready().map_or(&[][..], Vec::as_slice);
-        groups(t, page, &shown(facts, &page.kinds), size, host.send)
+        groups(
+            t,
+            page,
+            &shown(facts, &page.kinds, page.topic.as_deref()),
+            size,
+            host.send,
+        )
     }));
     if page.more && page.facts.ready().is_some_and(|f| !f.is_empty()) {
         let load = act(
@@ -147,7 +158,7 @@ fn groups<S: 'static>(
         ));
     }
     for (kind, members) in grouped(facts) {
-        let head = SectionHeader::new(format!("kind-{kind}"), kind)
+        let head = SectionHeader::new(format!("kind-{kind}"), page.kind_name(kind))
             .count(members.len())
             .build(t);
         let body = if page.place == Place::Pane || page.layout == BrainLayout::List {
@@ -224,7 +235,7 @@ fn list<S: 'static>(
                     locale,
                     fact.pinned,
                     strings::status(locale, fact.status),
-                    &strings::fact_meta(locale, &fact.kind, &fact.source, &fact.when.absolute),
+                    &strings::fact_meta(locale, &fact.kind_name, &fact.source, &fact.when.absolute),
                 ))
         }))
 }

@@ -1,12 +1,12 @@
 //! Every Brain intent on a key or in the command palette.
 
-use systemprompt_ui_components::graph::GraphIntent;
+use systemprompt_ui_components::graph::{FocusDepth, GraphIntent, LayoutKind};
 use systemprompt_ui_components::locale::{Catalogue, Locale};
 use systemprompt_ui_components::multiselect::Pick;
 
 use super::BrainIntent;
-use super::model::{BrainLayout, BrainTab, RecallAudience};
-use super::strings::BrainWords as W;
+use super::model::{BrainLayout, BrainTab, RecallAudience, Resolution};
+use super::strings::{BrainWords as W, MoreWords as M};
 use crate::transcript::{Binding, IntoMake, Make, chord, palette};
 
 impl IntoMake<Self> for BrainIntent {
@@ -70,6 +70,58 @@ fn tabs(locale: Locale) -> Vec<Binding<BrainIntent>> {
             W::CmdEveryone.text(locale),
         ),
         palette(BrainIntent::OpenRecall, W::CmdOpenRecall.text(locale)),
+        palette(BrainIntent::MoreRecalls, M::CmdMoreRecalls.text(locale)),
+    ]
+}
+
+fn graph(locale: Locale) -> Vec<Binding<BrainIntent>> {
+    vec![
+        palette(BrainIntent::GraphKind, M::CmdGraphKind.text(locale)),
+        palette(BrainIntent::GraphTopic, M::CmdGraphTopic.text(locale)),
+        palette(
+            BrainIntent::GraphDepth(FocusDepth::One),
+            M::CmdDepthOne.text(locale),
+        ),
+        palette(
+            BrainIntent::GraphDepth(FocusDepth::Two),
+            M::CmdDepthTwo.text(locale),
+        ),
+        palette(
+            BrainIntent::GraphLayout(LayoutKind::Clustered),
+            M::CmdClustered.text(locale),
+        ),
+        palette(
+            BrainIntent::GraphLayout(LayoutKind::Radial),
+            M::CmdRadial.text(locale),
+        ),
+        palette(BrainIntent::GraphFind, M::CmdGraphFind.text(locale)),
+        palette(BrainIntent::GraphFit, M::CmdGraphFit.text(locale)),
+        palette(BrainIntent::CloseSubject, M::CmdCloseSubject.text(locale)),
+    ]
+}
+
+fn review(locale: Locale) -> Vec<Binding<BrainIntent>> {
+    vec![
+        palette(BrainIntent::AskResolve, M::CmdAskResolve.text(locale)),
+        palette(
+            BrainIntent::Resolve(Resolution::Upheld),
+            M::CmdUphold.text(locale),
+        ),
+        palette(
+            BrainIntent::Resolve(Resolution::Dismissed),
+            M::CmdDismiss.text(locale),
+        ),
+        palette(BrainIntent::CancelResolve, M::CmdCancelResolve.text(locale)),
+        palette(BrainIntent::Replay, M::CmdReplay.text(locale)),
+        palette(BrainIntent::CloseReplay, M::CmdCloseReplay.text(locale)),
+        palette(BrainIntent::AskErase, M::CmdAskErase.text(locale)),
+        palette(BrainIntent::Erase, M::CmdErase.text(locale)),
+        palette(BrainIntent::EditFields, M::CmdEditFields.text(locale)),
+        palette(BrainIntent::SaveFields, M::CmdSaveFields.text(locale)),
+        palette(BrainIntent::CancelEdit, M::CmdCancelEdit.text(locale)),
+        palette(BrainIntent::FormFlag, M::CmdFormFlag.text(locale)),
+        palette(BrainIntent::EditFlag, M::CmdEditFlag.text(locale)),
+        palette(BrainIntent::Topic, M::CmdTopic.text(locale)),
     ]
 }
 
@@ -108,5 +160,7 @@ pub fn brain_bindings_in(locale: Locale) -> Vec<Binding<BrainIntent>> {
     ];
     table.extend(tabs(locale));
     table.extend(facts(locale));
+    table.extend(graph(locale));
+    table.extend(review(locale));
     table
 }

@@ -175,7 +175,6 @@ pub(super) const fn text(key: BrainWords) -> &'static str {
         BrainWords::WithheldNoSignal => "niets in het werk wees ernaar",
         BrainWords::WithheldUnavailable => "het Brain kon op dat moment niet worden gelezen",
         BrainWords::LiveFacts => "Geldige feiten",
-        BrainWords::UsedRecently => "Gebruikt in 30 dagen",
         BrainWords::AwaitingReview => "Wacht op beoordeling",
         BrainWords::NotMeasured => "Nog niet gemeten",
         BrainWords::KindTable => "Feiten per soort",
@@ -209,13 +208,10 @@ pub(super) const fn text(key: BrainWords) -> &'static str {
         BrainWords::CmdDispute => "Dit feit betwisten",
         BrainWords::CmdAskDispute => "Zeggen waarom dit feit niet klopt",
         BrainWords::FormNoKinds => {
-            "De soorten die deze instantie aanneemt verschijnen zodra de feiten zijn geladen."
+            "Deze instantie declareert geen soorten feiten die je kunt toevoegen."
         },
         BrainWords::FormSubject => "Onderwerp",
-        BrainWords::FormSubjectHint => {
-            "Waar het over gaat, als soort:id, bijvoorbeeld project:atlas"
-        },
-        BrainWords::FormStatement => "Wat er klopt",
+        BrainWords::FormSubjectHint => "Het id, bijvoorbeeld acme",
         BrainWords::FormSend => "Toevoegen",
         BrainWords::FormSending => "Bezig met toevoegen",
         BrainWords::FormCancel => "Annuleren",
@@ -229,24 +225,22 @@ pub(super) const fn text(key: BrainWords) -> &'static str {
         BrainWords::Everyone => "Iedereen",
         BrainWords::CmdMine => "Mijn ophalingen tonen",
         BrainWords::CmdEveryone => "Ieders ophalingen tonen",
-        BrainWords::RecallsLater => {
-            "De geschiedenis van ophalingen komt met de volgende kernupdate"
+        BrainWords::RecallsEmpty => {
+            "Oproepen worden vastgelegd telkens als een agentsessie het Brain vraagt wat het weet; nog geen enkele heeft het gevraagd."
         },
-        BrainWords::RecallsEmpty => "Nog geen ophalingen.",
         BrainWords::RecallLine => "{{client}}, sessie {{session}}",
         BrainWords::RecallCounts => "{{injected}} gegeven, {{withheld}} achtergehouden",
         BrainWords::Injected => "Aan de agent gegeven",
         BrainWords::WithheldHead => "Achtergehouden",
         BrainWords::Cited => "Geciteerd",
-        BrainWords::Ignored => "Genegeerd",
+        BrainWords::Ignored => "Gegeven maar niet gebruikt",
         BrainWords::WasWrong => "Dat klopte niet",
         BrainWords::CmdOpenRecall => "Deze ophaling openen",
-        BrainWords::ReviewTitle => "Wat een beslissing van jou nodig heeft",
-        BrainWords::Disputes => "Geschillen",
-        BrainWords::DisputesLater => {
-            "De volledige lijst met geschillen komt met de volgende kernupdate"
+        BrainWords::ReviewTitle => {
+            "Wat een beslissing nodig heeft: betwiste feiten, feiten die herzien moeten worden en voorstellen."
         },
-        BrainWords::NoDisputes => "Hier zijn geen geschillen geopend.",
+        BrainWords::Disputes => "Geschillen",
+        BrainWords::NoDisputes => "Geen open betwistingen.",
         BrainWords::ReviewDue => "Te beoordelen",
         BrainWords::NothingDue => "Geen feit hoeft te worden beoordeeld.",
         BrainWords::Reconfirm => "Opnieuw bevestigen",

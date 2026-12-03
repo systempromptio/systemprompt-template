@@ -90,7 +90,10 @@ pub(crate) const HOST: BrainHost<BrainApp> = BrainHost {
     graph: |a| &mut a.page.graph,
     send: apply,
     subject: |a| &mut a.search,
-    statement: |a| &mut a.search,
+    field: |a, _| &mut a.search,
+    edit_field: |a, _| &mut a.search,
+    note: |a| &mut a.search,
+    find: |a| &mut a.search,
 };
 
 // Why: the detail's slot is always there, so the page keeps its width.
@@ -99,7 +102,7 @@ pub(crate) fn view(app: &BrainApp, _: &mut Cx<BrainApp>) -> El {
     let width = if app.size.is_compact() { 0.0 } else { 360.0 };
     let slot = row().key("inspector-slot").w(width).h_full();
     let slot = match &app.page.open {
-        Some(open) => slot.child(fact_detail(t, open, app.size, apply)),
+        Some(open) => slot.child(fact_detail(t, open, app.size, HOST)),
         None => slot,
     };
     row()

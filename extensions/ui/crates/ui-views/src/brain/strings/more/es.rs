@@ -1,0 +1,129 @@
+//! The Brain's words for its wired reads and governing actions, in Spanish.
+
+use super::MoreWords;
+
+#[expect(
+    clippy::too_many_lines,
+    reason = "one arm per key of the catalogue, read top to bottom"
+)]
+#[must_use]
+pub(super) const fn text(key: MoreWords) -> &'static str {
+    match key {
+        MoreWords::ReadRefused => {
+            "Tu cuenta no puede ver esta parte del Brain; un administrador decide quién la lee."
+        },
+        MoreWords::OverviewIntro => "Cuánto saben los agentes de tu equipo y si lo usan.",
+        MoreWords::RecalledRecently => "Recordados en los últimos 30 días",
+        MoreWords::Disputed => "En disputa",
+        MoreWords::ColFacts => "Hechos vigentes",
+        MoreWords::NeverRecalledTitle => "{{kind}}: nunca recordado",
+        MoreWords::NeverRecalledWhy => {
+            "Estos hechos están vigentes, pero ninguna sesión de agente ha recibido uno todavía. La recuperación puede estar reteniéndolos, o ninguna sesión pregunta por sus temas."
+        },
+        MoreWords::NeverRecalledNext => {
+            "Abre sus hechos y lee Por qué se recuerda en uno de ellos."
+        },
+        MoreWords::OpenItsFacts => "Abrir sus hechos",
+        MoreWords::InUse => "En uso",
+        MoreWords::OverviewEmptyTitle => "Aún no se sabe nada",
+        MoreWords::FactsIntro => "Busca un hecho, mira de dónde viene y actúa sobre él.",
+        MoreWords::GraphIntro => {
+            "Los temas de tus hechos y los vínculos que los hechos trazan entre ellos."
+        },
+        MoreWords::GraphEmptyTitle => "Aún no hay vínculos",
+        MoreWords::GraphEmpty => {
+            "Los vínculos vienen de hechos cuyos campos nombran otro tema, como una decisión que nombra a su cliente. Añade o confirma esos hechos y aparecerán aquí."
+        },
+        MoreWords::SubjectsOne => "{{count}} tema",
+        MoreWords::SubjectsOther => "{{count}} temas",
+        MoreWords::LinksOne => "{{count}} vínculo",
+        MoreWords::LinksOther => "{{count}} vínculos",
+        MoreWords::GraphCount => "{{subjects}}, {{links}}",
+        MoreWords::GraphCountCut => "{{subjects}}, {{links}}; se muestran los más conectados",
+        MoreWords::Unsorted => "Sin tipo",
+        MoreWords::GraphFind => "Buscar un tema",
+        MoreWords::GraphFindHint => "Nombre o tipo:id, luego Intro",
+        MoreWords::Depth => "Hasta dónde mirar",
+        MoreWords::DepthOne => "Vecinos",
+        MoreWords::DepthTwo => "Dos pasos",
+        MoreWords::Layout => "Disposición",
+        MoreWords::Clustered => "Por tipo",
+        MoreWords::Radial => "Radial",
+        MoreWords::Fit => "Ajustar a la vista",
+        MoreWords::GraphFilters => "Acotar el grafo",
+        MoreWords::SubjectFacts => "Hechos sobre este tema",
+        MoreWords::SubjectNone => "Ningún hecho visible para ti trata de este tema.",
+        MoreWords::BackToGraph => "Volver al grafo",
+        MoreWords::ActivityIntro => "Lo que el Brain dio a cada sesión de agente y lo que retuvo.",
+        MoreWords::CorrectedWord => "El agente lo corrigió",
+        MoreWords::CitedWord => "El agente lo citó",
+        MoreWords::MoreRecalls => "Cargar recuperaciones anteriores",
+        MoreWords::NothingHeld => "No se retuvo nada.",
+        MoreWords::NothingGiven => "No se dio ningún hecho.",
+        MoreWords::FactsHeld => "{{count}} hechos",
+        MoreWords::Resolve => "Resolver",
+        MoreWords::ResolveAsk => {
+            "Decide esta disputa. Aceptarla retira el hecho; desestimarla mantiene el hecho tal como está."
+        },
+        MoreWords::ResolveNote => "Nota para el registro (opcional)",
+        MoreWords::Uphold => "Aceptar: retirar el hecho",
+        MoreWords::Dismiss => "Desestimar: el hecho se mantiene",
+        MoreWords::Resolving => "Resolviendo…",
+        MoreWords::Cancel => "Cancelar",
+        MoreWords::ResolveRefused => "La disputa no se resolvió",
+        MoreWords::DisputeSaid => "{{kind}}: {{reason}}",
+        MoreWords::Replay => "Probar con eventos pasados",
+        MoreWords::ReplayTitle => "Lo que habría hecho esta propuesta",
+        MoreWords::ReplaySaid => {
+            "En los últimos 30 días, a partir de {{events}} eventos, habría creado {{create}} hechos, revisado {{revise}}, abierto {{dispute}} disputas y dejado {{unchanged}} sin cambios."
+        },
+        MoreWords::ReplayFailed => "{{skipped}} eventos no se pudieron reproducir.",
+        MoreWords::Close => "Cerrar",
+        MoreWords::FieldOptional => "{{label}} (opcional)",
+        MoreWords::HintDate => "Una fecha, como 2026-12-31",
+        MoreWords::HintNumber => "Un número",
+        MoreWords::HintEntity => "A quién o qué nombra, como tipo:id",
+        MoreWords::HintChoice => "Uno de los valores que declara este tipo",
+        MoreWords::Yes => "Sí",
+        MoreWords::No => "No",
+        MoreWords::FixedField => "{{label}} (identifica el hecho, no puede cambiar)",
+        MoreWords::FormSubjectOf => "Sobre qué {{subject}} trata",
+        MoreWords::FormPickKind => "Elige primero el tipo de hecho; sus campos aparecerán después.",
+        MoreWords::EditFields => "Editar campos",
+        MoreWords::SaveFields => "Guardar campos",
+        MoreWords::Saving => "Guardando…",
+        MoreWords::Erase => "Borrar",
+        MoreWords::Erasing => "Borrando…",
+        MoreWords::EraseAsk => {
+            "¿Borrar este hecho para siempre? Se elimina con todo su historial y nunca podrá registrarse de nuevo. No se puede deshacer."
+        },
+        MoreWords::EraseYes => "Borrar para siempre",
+        MoreWords::EditRefused => "Los campos no se guardaron",
+        MoreWords::CmdMoreRecalls => "Brain: cargar recuperaciones anteriores",
+        MoreWords::CmdTopic => "Brain: filtrar hechos por este tema",
+        MoreWords::CmdGraphKind => "Grafo del Brain: mostrar solo este tipo",
+        MoreWords::CmdGraphTopic => "Grafo del Brain: mostrar solo este tema",
+        MoreWords::CmdDepthOne => "Grafo del Brain: solo vecinos",
+        MoreWords::CmdDepthTwo => "Grafo del Brain: dos pasos",
+        MoreWords::CmdClustered => "Grafo del Brain: ordenar por tipo",
+        MoreWords::CmdRadial => "Grafo del Brain: disposición radial",
+        MoreWords::CmdGraphFind => "Grafo del Brain: buscar un tema",
+        MoreWords::CmdGraphFit => "Grafo del Brain: ajustar a la vista",
+        MoreWords::CmdCloseSubject => "Grafo del Brain: cerrar el tema",
+        MoreWords::CmdAskResolve => "Brain: resolver esta disputa",
+        MoreWords::CmdUphold => "Brain: aceptar la disputa y retirar el hecho",
+        MoreWords::CmdDismiss => "Brain: desestimar la disputa, el hecho se mantiene",
+        MoreWords::CmdCancelResolve => "Brain: dejar de resolver",
+        MoreWords::CmdReplay => "Brain: probar esta propuesta con eventos pasados",
+        MoreWords::CmdCloseReplay => "Brain: cerrar la reproducción",
+        MoreWords::CmdAskErase => "Brain: borrar este hecho",
+        MoreWords::CmdErase => "Brain: borrar este hecho para siempre",
+        MoreWords::CmdEditFields => "Brain: editar los campos de este hecho",
+        MoreWords::CmdSaveFields => "Brain: guardar los campos",
+        MoreWords::CmdCancelEdit => "Brain: dejar de editar campos",
+        MoreWords::CmdFormFlag => "Brain: cambiar este campo del hecho nuevo",
+        MoreWords::CmdEditFlag => "Brain: cambiar este campo del hecho",
+        MoreWords::Today => "Hoy",
+        MoreWords::Yesterday => "Ayer",
+    }
+}

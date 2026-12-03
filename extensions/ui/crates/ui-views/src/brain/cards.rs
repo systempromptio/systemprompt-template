@@ -1,4 +1,5 @@
-//! The facts as cards in the kit's card grid, each with what a person can do to it.
+//! The facts as cards in the kit's card grid, each with what a person can do to
+//! it.
 
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps, ButtonSize};
 use systemprompt_ui_components::card::Card;

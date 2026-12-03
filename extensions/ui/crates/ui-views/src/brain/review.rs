@@ -1,6 +1,5 @@
 //! The Review tab: disputes, facts due for review and proposals.
 
-use systemprompt_screens::brain::Load;
 use systemprompt_ui_components::button::ButtonKind;
 use systemprompt_ui_components::layout::SectionHeader;
 use systemprompt_ui_components::list_row::ListRow;
@@ -11,12 +10,13 @@ use systemprompt_ui_components::theme::rune::{El, col, row};
 use systemprompt_ui_components::typography;
 
 use super::cards::small;
+use super::disputes::disputes;
 use super::facts::fact_key;
-use super::model::{BrainPage, CoreRead, Dispute, FactAction, FactRow};
+use super::model::{BrainPage, FactAction, FactRow};
+use super::page::intro;
 use super::proposals::queue;
 use super::strings::BrainWords as W;
-use super::{BrainIntent, Dispatch, strings};
-use crate::drive::ago_words;
+use super::{BrainHost, BrainIntent, Dispatch, strings};
 use crate::governance::muted_line;
 
 pub(super) const REVIEW_KEY: &str = "brain-review";
@@ -34,47 +34,6 @@ fn section(t: &Tokens, key: &str, title: &str, count: usize, rows: Vec<El>) -> E
                 .build(t),
         )
         .children(rows)
-}
-
-fn dispute_row(t: &Tokens, dispute: &Dispute, (size, locale): (SizeClass, Locale)) -> El {
-    let said = format!(
-        "{}, {}",
-        strings::reason(locale, dispute.reason),
-        ago_words(locale, dispute.when.ago_ms)
-    );
-    ListRow::new(
-        format!("dispute-{}", dispute.id.as_str()),
-        dispute.statement.clone(),
-    )
-    .subtitle(said)
-    .size_class(size)
-    .build(t)
-}
-
-fn disputes(t: &Tokens, page: &BrainPage, at: (SizeClass, Locale)) -> El {
-    let (size, locale) = at;
-    let listed: Vec<&Dispute> = match &page.disputes {
-        CoreRead::Read(Load::Ready(all)) => all.iter().collect(),
-        _ => page.opened.iter().collect(),
-    };
-    let mut rows: Vec<El> = listed.iter().map(|d| dispute_row(t, d, at)).collect();
-    if rows.is_empty() {
-        rows.push(muted_line(
-            t,
-            "disputes-none",
-            W::NoDisputes.text(locale),
-            size,
-        ));
-    }
-    if matches!(page.disputes, CoreRead::NotAvailable) {
-        rows.push(muted_line(
-            t,
-            "disputes-later",
-            W::DisputesLater.text(locale),
-            size,
-        ));
-    }
-    section(t, "disputes", W::Disputes.text(locale), listed.len(), rows)
 }
 
 fn due_row<S: 'static>(
@@ -160,8 +119,9 @@ pub(super) fn review<S: 'static>(
     t: &Tokens,
     page: &BrainPage,
     (size, locale): (SizeClass, Locale),
-    send: Dispatch<S>,
+    host: BrainHost<S>,
 ) -> Vec<El> {
+    let send = host.send;
     let due = page.due();
     let mut due_rows: Vec<El> = due
         .iter()
@@ -170,24 +130,32 @@ pub(super) fn review<S: 'static>(
     if due_rows.is_empty() {
         due_rows.push(muted_line(t, "due-none", W::NothingDue.text(locale), size));
     }
-    let open = page.queue.open_count();
-    let proposals = if open == 0 {
-        muted_line(t, "proposals-none", W::NoProposals.text(locale), size)
-    } else {
-        queue(t, &page.queue, (size, locale), send)
-    };
-    vec![
-        typography::body(t, size, W::ReviewTitle.text(locale))
-            .key("review-title")
-            .wrap(),
-        disputes(t, page, (size, locale)),
-        section(t, "due", W::ReviewDue.text(locale), due.len(), due_rows),
+    let (open_disputes, dispute_rows) = disputes(t, page, (size, locale), host);
+    let mut out = vec![
+        intro(t, "review-intro", W::ReviewTitle.text(locale), size),
         section(
+            t,
+            "disputes",
+            W::Disputes.text(locale),
+            open_disputes,
+            dispute_rows,
+        ),
+        section(t, "due", W::ReviewDue.text(locale), due.len(), due_rows),
+    ];
+    if page.admin {
+        let open = page.queue.open_count();
+        let proposals = if open == 0 {
+            muted_line(t, "proposals-none", W::NoProposals.text(locale), size)
+        } else {
+            queue(t, page, (size, locale), send)
+        };
+        out.push(section(
             t,
             "proposals",
             W::Proposals.text(locale),
             open,
             vec![proposals],
-        ),
-    ]
+        ));
+    }
+    out
 }

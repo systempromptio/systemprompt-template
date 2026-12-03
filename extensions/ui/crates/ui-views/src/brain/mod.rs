@@ -5,15 +5,23 @@ mod bindings;
 mod cards;
 mod detail;
 mod detail_acts;
+mod detail_edit;
+mod disputes;
 mod facts;
+mod fields;
 mod form;
 mod graph;
+mod graph_bar;
+mod graph_side;
 mod model;
+mod model_graph;
 mod model_rows;
 mod model_tabs;
 mod overview;
 mod page;
 mod proposals;
+mod reads;
+mod recall;
 mod review;
 mod strings;
 mod toolbar;
@@ -24,16 +32,19 @@ pub use detail::{FACT_HEADING_KEY, fact_detail};
 pub use facts::{FACTS_KEY, fact_key};
 pub use graph::{BRAIN_GRAPH_KEY, graph_model};
 pub use model::{
-    BLOAT_ANALYSIS, BrainLayout, BrainLink, BrainOverview, BrainPage, BrainTab, CoreRead, Dispute,
-    DisputeReason, FactAction, FactActs, FactBody, FactForm, FactOpen, FactOrigin, FactRow,
-    FactState, FilterChip, KindHealth, MemoryProposal, Place, ProposalEffect, ProposalQueue,
-    Recall, RecallAudience, RecallDay, RecallFact, TimelineLine, WhyBody, Withheld, WithheldFact,
+    BLOAT_ANALYSIS, BrainLayout, BrainLink, BrainOverview, BrainPage, BrainTab, Dispute,
+    DisputeReason, FactAction, FactActs, FactBody, FactFieldKind, FactForm, FactOpen, FactOrigin,
+    FactRow, FactState, FieldInput, FieldsForm, FilterChip, GraphPanel, KindField, KindHealth,
+    KindInfo, MemoryProposal, Place, ProposalEffect, ProposalQueue, Recall, RecallAudience,
+    RecallDay, RecallFact, RecallOpen, RecallOutcome, Replay, ReplaySummary, Resolution, Resolving,
+    SubjectGraph, SubjectLink, SubjectNode, SubjectOpen, TimelineLine, TopicInfo, WhyBody,
+    Withheld, WithheldCount,
 };
 pub use page::{BRAIN_KEY, TABS_KEY, brain_page, tab_key};
 pub use proposals::{DECIDE_HAPTIC, QUEUE_KEY, proposal_key, settled_haptic};
 pub use strings::origin as origin_words;
 
-use systemprompt_ui_components::graph::{GraphIntent, GraphState};
+use systemprompt_ui_components::graph::{FocusDepth, GraphIntent, GraphState, LayoutKind};
 use systemprompt_ui_components::multiselect::Pick;
 use systemprompt_ui_components::theme::rune::TextEdit;
 
@@ -69,6 +80,27 @@ pub enum BrainIntent {
     CloseForm,
     Audience(RecallAudience),
     OpenRecall(RowRef),
+    MoreRecalls,
+    Topic(RowRef),
+    GraphKind(RowRef),
+    GraphTopic(RowRef),
+    GraphDepth(FocusDepth),
+    GraphLayout(LayoutKind),
+    GraphFind,
+    GraphFit,
+    CloseSubject,
+    AskResolve(RowRef),
+    Resolve(Resolution),
+    CancelResolve,
+    Replay(RowRef),
+    CloseReplay,
+    AskErase(RowRef),
+    Erase(RowRef),
+    EditFields(RowRef),
+    SaveFields,
+    CancelEdit,
+    FormFlag(RowRef),
+    EditFlag(RowRef),
 }
 
 impl BrainIntent {
@@ -81,6 +113,7 @@ impl BrainIntent {
 pub type Dispatch<S> = fn(&mut S, BrainIntent);
 
 type Lens<S> = for<'a> fn(&'a mut S) -> &'a mut TextEdit;
+type Slot<S> = for<'a> fn(&'a mut S, usize) -> &'a mut TextEdit;
 
 #[derive(Debug)]
 pub struct BrainHost<S> {
@@ -88,7 +121,10 @@ pub struct BrainHost<S> {
     pub graph: fn(&mut S) -> &mut GraphState,
     pub send: Dispatch<S>,
     pub subject: Lens<S>,
-    pub statement: Lens<S>,
+    pub field: Slot<S>,
+    pub edit_field: Slot<S>,
+    pub note: Lens<S>,
+    pub find: Lens<S>,
 }
 
 impl<S> Clone for BrainHost<S> {
@@ -110,3 +146,15 @@ mod centre_tests;
 #[cfg(test)]
 #[path = "tab_tests.rs"]
 mod tab_tests;
+
+#[cfg(test)]
+#[path = "wired_tests.rs"]
+mod wired_tests;
+
+#[cfg(test)]
+#[path = "graph_tests.rs"]
+mod graph_tests;
+
+#[cfg(test)]
+#[path = "detail_tests.rs"]
+mod detail_tests;

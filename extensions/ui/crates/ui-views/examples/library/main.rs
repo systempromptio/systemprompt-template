@@ -53,7 +53,10 @@ const BRAIN: BrainHost<LibraryDemo> = BrainHost {
     graph: |s| &mut s.brain.graph,
     send: brain_send,
     subject: |s| &mut s.brain_search,
-    statement: |s| &mut s.brain_search,
+    field: |s, _| &mut s.brain_search,
+    edit_field: |s, _| &mut s.brain_search,
+    note: |s| &mut s.brain_search,
+    find: |s| &mut s.brain_search,
 };
 
 #[expect(
@@ -122,7 +125,7 @@ fn view(state: &LibraryDemo, cx: &mut Cx<LibraryDemo>) -> El {
                 .brain
                 .open
                 .as_ref()
-                .map(|f| fact_detail(t, f, size, brain_send)),
+                .map(|f| fact_detail(t, f, size, BRAIN)),
         ),
     };
     let mut parts = FrameParts::new(

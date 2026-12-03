@@ -315,6 +315,7 @@ pub(crate) fn facts() -> Vec<FactRow> {
         id: RowRef(id.to_owned()),
         statement: statement.to_owned(),
         kind: kind.to_owned(),
+        kind_name: kind.to_owned(),
         subject: subject.to_owned(),
         source: source.to_owned(),
         status: systemprompt_ui_views::brain::FactState::Confirmed,
@@ -324,6 +325,7 @@ pub(crate) fn facts() -> Vec<FactRow> {
         source_key: None,
         can_confirm: false,
         can_remove: true,
+        owned: false,
         review: None,
     };
     vec![
@@ -416,6 +418,7 @@ pub(crate) fn brain(facts: Load<Vec<FactRow>>) -> BrainPage {
             pending: None,
             outcome: None,
         },
+        admin: true,
         ..BrainPage::default()
     }
 }

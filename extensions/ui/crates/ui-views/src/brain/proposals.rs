@@ -1,7 +1,8 @@
 //! The proposals awaiting a decision, with labelled Accept and Reject.
 
-use systemprompt_screens::brain::{Decision, DecisionOutcome};
+use systemprompt_screens::brain::{Decision, DecisionOutcome, Load};
 use systemprompt_ui_components::button::ButtonKind;
+use systemprompt_ui_components::card::Card;
 use systemprompt_ui_components::list_row::ListRow;
 use systemprompt_ui_components::locale::{Catalogue, Locale};
 use systemprompt_ui_components::notice::{Callout, CalloutTone};
@@ -14,8 +15,9 @@ use systemprompt_ui_components::typography;
 
 use super::bindings::{ACCEPT_KEY, REJECT_KEY};
 use super::cards::small;
-use super::model::{MemoryProposal, ProposalQueue};
-use super::strings::BrainWords as W;
+use super::model::{BrainPage, MemoryProposal, Replay};
+use super::page::read_state;
+use super::strings::{BrainWords as W, MoreWords as M, number};
 use super::{BrainIntent, Dispatch, strings};
 use crate::drive::ago_words;
 use crate::transcript::{RowRef, explain};
@@ -46,10 +48,11 @@ const fn intent(decision: Decision, id: RowRef) -> BrainIntent {
 
 pub(super) fn queue<S: 'static>(
     t: &Tokens,
-    queue: &ProposalQueue,
+    page: &BrainPage,
     (size, locale): (SizeClass, Locale),
     send: Dispatch<S>,
 ) -> El {
+    let queue = &page.queue;
     let cards = queue.decidable();
     let result = queue.outcome.as_ref().map(|(_, outcome)| match outcome {
         DecisionOutcome::Done(decision) => strings::decided(locale, *decision).to_owned(),
@@ -75,7 +78,7 @@ pub(super) fn queue<S: 'static>(
         .children(
             cards
                 .into_iter()
-                .map(|card| one(t, queue, card, (size, locale), send)),
+                .map(|card| one(t, page, card, (size, locale), send)),
         )
 }
 
@@ -107,16 +110,67 @@ fn decide<S: 'static>(
         .center_y()
         .child(button(Decision::Approve, "accept", ButtonKind::Secondary))
         .child(button(Decision::Reject, "reject", ButtonKind::Ghost))
+        .child(small(
+            t,
+            ("replay", M::Replay.text(locale), ButtonKind::Ghost),
+            (pending.is_some(), false),
+            size,
+            (send, BrainIntent::Replay(id.clone())),
+        ))
+}
+
+fn replayed<S: 'static>(
+    t: &Tokens,
+    replay: &Replay,
+    (size, locale): (SizeClass, Locale),
+    send: Dispatch<S>,
+) -> El {
+    let body =
+        read_state(t, "replay", &replay.report, (size, locale), (1, send)).unwrap_or_else(|| {
+            let Load::Ready(report) = &replay.report else {
+                return col().key("replay-said");
+            };
+            let n = |v: u64| number(locale, v);
+            let mut said = M::ReplaySaid.say(
+                locale,
+                &[
+                    ("events", &n(report.events)),
+                    ("create", &n(report.create)),
+                    ("revise", &n(report.revise)),
+                    ("dispute", &n(report.dispute)),
+                    ("unchanged", &n(report.unchanged)),
+                ],
+            );
+            if report.failed > 0 {
+                said = format!(
+                    "{said} {}",
+                    M::ReplayFailed.say(locale, &[("skipped", &n(report.failed))])
+                );
+            }
+            typography::body(t, size, said).key("replay-said").wrap()
+        });
+    Card::new("replay-report")
+        .title(M::ReplayTitle.text(locale), None)
+        .child(body)
+        .action(small(
+            t,
+            ("replay-close", M::Close.text(locale), ButtonKind::Ghost),
+            (false, false),
+            size,
+            (send, BrainIntent::CloseReplay),
+        ))
+        .build(t)
 }
 
 fn one<S: 'static>(
     t: &Tokens,
-    queue: &ProposalQueue,
+    page: &BrainPage,
     card: &MemoryProposal,
     (size, locale): (SizeClass, Locale),
     send: Dispatch<S>,
 ) -> El {
     let s = &t.layout.space;
+    let queue = &page.queue;
     let pending = queue.pending_on(&card.id);
     let ago = ago_words(locale, card.when.ago_ms);
     let mut item = col()
@@ -140,6 +194,9 @@ fn one<S: 'static>(
                 .px(s.md)
                 .wrap(),
         );
+    if let Some(replay) = page.replay.as_ref().filter(|r| r.id == card.id) {
+        item = item.child(replayed(t, replay, (size, locale), send));
+    }
     if let Some((_, failure)) = queue.refused_on(&card.id) {
         item = item.child(
             Callout::new(

@@ -6,12 +6,17 @@ use systemprompt_screens::states::{ScreenState, ScreenStates};
 use systemprompt_ui_components::graph::GraphState;
 use systemprompt_ui_components::locale::Locale;
 use systemprompt_ui_components::multiselect::Pick;
+use systemprompt_ui_components::theme::rune::TextEdit;
 
-pub use super::model_rows::{FactState, MemoryProposal, ProposalQueue};
+pub use super::model_graph::{GraphPanel, SubjectGraph, SubjectLink, SubjectNode, SubjectOpen};
+pub use super::model_rows::{
+    FactBody, FactOrigin, FactState, FilterChip, MemoryProposal, ProposalQueue, TimelineLine,
+};
 pub use super::model_tabs::{
-    BLOAT_ANALYSIS, BrainOverview, BrainTab, CoreRead, Dispute, DisputeReason, FactForm,
-    KindHealth, ProposalEffect, Recall, RecallAudience, RecallDay, RecallFact, WhyBody, Withheld,
-    WithheldFact,
+    BLOAT_ANALYSIS, BrainOverview, BrainTab, Dispute, DisputeReason, FactFieldKind, FactForm,
+    FieldInput, FieldsForm, KindField, KindHealth, KindInfo, ProposalEffect, Recall,
+    RecallAudience, RecallDay, RecallFact, RecallOpen, RecallOutcome, Replay, ReplaySummary,
+    Resolution, Resolving, TopicInfo, WhyBody, Withheld, WithheldCount,
 };
 use crate::drive::When;
 use crate::transcript::RowRef;
@@ -21,6 +26,7 @@ pub struct FactRow {
     pub id: RowRef,
     pub statement: String,
     pub kind: String,
+    pub kind_name: String,
     pub subject: String,
     pub source: String,
     pub status: FactState,
@@ -30,6 +36,7 @@ pub struct FactRow {
     pub source_key: Option<String>,
     pub can_confirm: bool,
     pub can_remove: bool,
+    pub owned: bool,
     pub review: Option<When>,
 }
 
@@ -52,6 +59,7 @@ pub enum FactAction {
     Pin,
     Unpin,
     Dispute(DisputeReason),
+    Erase,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -66,48 +74,17 @@ impl BrainLayout {
     pub const LISTED: [Self; 2] = [Self::List, Self::Cards];
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum FactOrigin {
-    Entered,
-    Session,
-    Document,
-    Comment,
-    Run,
-    Aggregate,
-    External(String),
-}
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct FilterChip {
-    pub id: RowRef,
-    pub label: String,
-    pub on: bool,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct TimelineLine {
-    pub id: RowRef,
-    pub change: String,
-    pub by: String,
-    pub when: When,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct FactBody {
-    pub statement: String,
-    pub source: String,
-    pub when: When,
-    pub fields: Vec<(String, String)>,
-    pub timeline: Vec<TimelineLine>,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq, Default)]
+#[derive(Debug, Clone, PartialEq, Default)]
 pub struct FactActs {
     pub row: Option<FactRow>,
     pub acting: Option<FactAction>,
     pub refused: Option<BrainFailure>,
     pub removing: bool,
     pub disputing: bool,
+    pub can_erase: bool,
+    pub can_edit: bool,
+    pub erasing: bool,
+    pub editing: Option<FieldsForm>,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -136,6 +113,9 @@ pub struct BrainPage {
     pub facts: Load<Vec<FactRow>>,
     pub filters: Vec<FilterChip>,
     pub kinds: Pick,
+    pub kind_list: Vec<KindInfo>,
+    pub topics: Vec<TopicInfo>,
+    pub topic: Option<String>,
     pub searching: bool,
     pub more: bool,
     pub selected: Option<RowRef>,
@@ -151,12 +131,16 @@ pub struct BrainPage {
     pub removing: Option<RowRef>,
     pub disputing: Option<RowRef>,
     pub graph: GraphState,
-    pub overview: BrainOverview,
-    pub recalls: CoreRead<Vec<RecallDay>>,
+    pub subjects: GraphPanel,
+    pub find: TextEdit,
+    pub overview: Load<BrainOverview>,
+    pub recalls: Load<Vec<RecallDay>>,
+    pub recalls_more: bool,
     pub audience: RecallAudience,
-    pub open_recall: Option<RowRef>,
-    pub disputes: CoreRead<Vec<Dispute>>,
-    pub opened: Vec<Dispute>,
+    pub open_recall: Option<(RowRef, Load<RecallOpen>)>,
+    pub disputes: Load<Vec<Dispute>>,
+    pub resolving: Option<Resolving>,
+    pub replay: Option<Replay>,
     pub form: Option<FactForm>,
     pub admin: bool,
 }
@@ -188,11 +172,33 @@ impl BrainPage {
 
     #[must_use]
     pub fn review_count(&self) -> usize {
-        let listed = match &self.disputes {
-            CoreRead::Read(Load::Ready(disputes)) => disputes.len(),
-            _ => self.opened.len(),
+        let disputes = match (&self.disputes, &self.overview) {
+            (Load::Ready(disputes), _) => disputes.len(),
+            (_, Load::Ready(view)) => usize::try_from(view.disputed).unwrap_or(usize::MAX),
+            _ => 0,
         };
-        listed + self.due().len() + self.queue.open_count()
+        let proposals = if self.admin {
+            self.queue.open_count()
+        } else {
+            0
+        };
+        disputes + self.due().len() + proposals
+    }
+
+    #[must_use]
+    pub fn kind_name<'a>(&'a self, kind: &'a str) -> &'a str {
+        self.kind_list
+            .iter()
+            .find(|k| k.id == kind)
+            .map(|k| k.name.as_str())
+            .or_else(|| {
+                self.facts
+                    .ready()?
+                    .iter()
+                    .find(|f| f.kind == kind)
+                    .map(|f| f.kind_name.as_str())
+            })
+            .unwrap_or(kind)
     }
 }
 
@@ -204,6 +210,9 @@ impl Default for BrainPage {
             facts: Load::Loading,
             filters: Vec::new(),
             kinds: Pick::All,
+            kind_list: Vec::new(),
+            topics: Vec::new(),
+            topic: None,
             searching: false,
             more: false,
             selected: None,
@@ -219,12 +228,16 @@ impl Default for BrainPage {
             removing: None,
             disputing: None,
             graph: GraphState::default(),
-            overview: BrainOverview::default(),
-            recalls: CoreRead::NotAvailable,
+            subjects: GraphPanel::default(),
+            find: TextEdit::default(),
+            overview: Load::Idle,
+            recalls: Load::Idle,
+            recalls_more: false,
             audience: RecallAudience::Mine,
             open_recall: None,
-            disputes: CoreRead::NotAvailable,
-            opened: Vec::new(),
+            disputes: Load::Idle,
+            resolving: None,
+            replay: None,
             form: None,
             admin: false,
         }

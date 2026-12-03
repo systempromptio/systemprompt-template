@@ -1,4 +1,5 @@
-//! The Brain page on the kit's page scaffold: availability, the tabs and the panel shown.
+//! The Brain page on the kit's page scaffold: availability, the tabs and the
+//! panel shown.
 
 use systemprompt_screens::brain::{Availability, BrainFailure, Load};
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps};
@@ -13,7 +14,7 @@ use systemprompt_ui_components::theme::rune::{El, TextEdit, col, row};
 use super::activity::activity;
 use super::facts::{facts_tab, frame};
 use super::form::fact_form;
-use super::graph::fact_graph;
+use super::graph::graph_tab;
 use super::model::{BrainLink, BrainPage, BrainTab, Place};
 use super::overview::overview;
 use super::review::review;
@@ -95,9 +96,9 @@ pub fn brain_page<S: 'static>(
     let body = match page.tab {
         BrainTab::Overview => overview(t, page, (size, locale), host.send),
         BrainTab::Facts => facts_tab(t, page, edit, host, size),
-        BrainTab::Graph => graph_tab(t, page, size, host),
+        BrainTab::Graph => graph_tab(t, page, (size, locale), host),
         BrainTab::Activity => activity(t, page, (size, locale), host.send),
-        BrainTab::Review => review(t, page, (size, locale), host.send),
+        BrainTab::Review => review(t, page, (size, locale), host),
     };
     scaffold
         .child(
@@ -159,20 +160,7 @@ fn tabs<S: 'static>(t: &Tokens, page: &BrainPage, size: SizeClass, send: Dispatc
         })
 }
 
-fn graph_tab<S: 'static>(
-    t: &Tokens,
-    page: &BrainPage,
-    size: SizeClass,
-    host: BrainHost<S>,
-) -> Vec<El> {
-    fact_state(t, page, size, host.send).map_or_else(
-        || {
-            let facts = page.facts.ready().map_or(&[][..], Vec::as_slice);
-            vec![fact_graph(t, page, facts, (size, page.locale), host)]
-        },
-        |state| vec![state],
-    )
-}
+pub(super) use super::reads::{intro, read_state};
 
 pub(super) fn act<S: 'static>(
     t: &Tokens,

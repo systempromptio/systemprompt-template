@@ -105,6 +105,9 @@ pub(crate) fn recall_line(locale: Locale, client: &str, session: &str) -> String
 
 #[must_use]
 pub(crate) fn recall_counts(locale: Locale, injected: usize, withheld: usize) -> String {
-    let (given, held) = (injected.to_string(), withheld.to_string());
+    let (given, held) = (
+        super::figures::count(locale, injected),
+        super::figures::count(locale, withheld),
+    );
     W::RecallCounts.say(locale, &[("injected", &given), ("withheld", &held)])
 }

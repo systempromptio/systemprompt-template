@@ -4,10 +4,15 @@ use systemprompt_ui_components::locale::{Catalogue, Locale};
 
 mod en;
 mod es;
+mod figures;
 mod fr;
+mod more;
 mod nl;
 mod say;
 mod words;
+
+pub(crate) use figures::{count, number, percent};
+pub(crate) use more::MoreWords;
 
 pub use say::origin;
 pub(crate) use say::{
@@ -167,7 +172,6 @@ systemprompt_ui_components::catalogue_keys! {
         WithheldNoSignal,
         WithheldUnavailable,
         LiveFacts,
-        UsedRecently,
         AwaitingReview,
         NotMeasured,
         KindTable,
@@ -201,7 +205,6 @@ systemprompt_ui_components::catalogue_keys! {
         FormNoKinds,
         FormSubject,
         FormSubjectHint,
-        FormStatement,
         FormSend,
         FormSending,
         FormCancel,
@@ -215,7 +218,6 @@ systemprompt_ui_components::catalogue_keys! {
         Everyone,
         CmdMine,
         CmdEveryone,
-        RecallsLater,
         RecallsEmpty,
         RecallLine,
         RecallCounts,
@@ -227,7 +229,6 @@ systemprompt_ui_components::catalogue_keys! {
         CmdOpenRecall,
         ReviewTitle,
         Disputes,
-        DisputesLater,
         NoDisputes,
         ReviewDue,
         NothingDue,

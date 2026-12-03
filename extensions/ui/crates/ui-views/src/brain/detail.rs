@@ -1,4 +1,5 @@
-//! The open fact: its statement, fields, actions, why it is recalled and its timeline.
+//! The open fact: its statement, fields, actions, why it is recalled and its
+//! timeline.
 
 use systemprompt_screens::brain::Load;
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps};
@@ -15,7 +16,7 @@ use super::detail_acts::{acts, why};
 use super::facts::fact_key;
 use super::model::{FactBody, FactOpen};
 use super::strings::BrainWords as W;
-use super::{BrainIntent, Dispatch, strings};
+use super::{BrainHost, BrainIntent, strings};
 use crate::drive::states::{StateWords, button, failed};
 use crate::drive::{ago_words, dated, pair, touch_target};
 
@@ -24,8 +25,9 @@ pub const FACT_HEADING_KEY: &str = "brain-fact-heading";
 
 const BODY_LINES: usize = 3;
 
-fn fact_body<S: 'static>(t: &Tokens, open: &FactOpen, size: SizeClass, send: Dispatch<S>) -> El {
+fn fact_body<S: 'static>(t: &Tokens, open: &FactOpen, size: SizeClass, host: BrainHost<S>) -> El {
     let locale = open.locale;
+    let send = host.send;
     match &open.body {
         Load::Idle | Load::Loading => col()
             .key("fact-loading")
@@ -53,7 +55,7 @@ fn fact_body<S: 'static>(t: &Tokens, open: &FactOpen, size: SizeClass, send: Dis
             };
             failed(t, &words, size, retry)
         },
-        Load::Ready(body) => ready(t, open, body, (size, locale), send),
+        Load::Ready(body) => ready(t, open, body, (size, locale), host),
     }
 }
 
@@ -61,9 +63,10 @@ pub fn fact_detail<S: 'static>(
     t: &Tokens,
     open: &FactOpen,
     size: SizeClass,
-    send: Dispatch<S>,
+    host: BrainHost<S>,
 ) -> El {
     let locale = open.locale;
+    let send = host.send;
     let s = &t.layout.space;
     let heading = typography::section_title(t, size, open.title.clone())
         .key(FACT_HEADING_KEY)
@@ -91,7 +94,7 @@ pub fn fact_detail<S: 'static>(
                 .view(t, move |state: &mut S| send(state, BrainIntent::CloseFact)),
         );
     }
-    let body = fact_body(t, open, size, send);
+    let body = fact_body(t, open, size, host);
     col()
         .key(FACT_DETAIL_KEY)
         .role("document")
@@ -133,7 +136,7 @@ fn ready<S: 'static>(
     open: &FactOpen,
     body: &FactBody,
     (size, locale): (SizeClass, Locale),
-    send: Dispatch<S>,
+    host: BrainHost<S>,
 ) -> El {
     let s = &t.layout.space;
     let about = col()
@@ -184,7 +187,7 @@ fn ready<S: 'static>(
         all = all.child(fields);
     }
     all = all
-        .children(acts(t, &open.acts, (size, locale), send))
+        .children(acts(t, &open.acts, (size, locale), host))
         .children(why(t, &open.why, (size, locale)));
     all.child(
         col()

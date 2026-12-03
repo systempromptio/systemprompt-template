@@ -179,7 +179,6 @@ pub(super) const fn text(key: BrainWords) -> &'static str {
         BrainWords::WithheldNoSignal => "rien dans le travail n'y renvoyait",
         BrainWords::WithheldUnavailable => "le Brain n'a pas pu être lu à ce moment",
         BrainWords::LiveFacts => "Faits en vigueur",
-        BrainWords::UsedRecently => "Utilisés sur 30 jours",
         BrainWords::AwaitingReview => "En attente d'examen",
         BrainWords::NotMeasured => "Pas encore mesuré",
         BrainWords::KindTable => "Faits par type",
@@ -213,13 +212,10 @@ pub(super) const fn text(key: BrainWords) -> &'static str {
         BrainWords::CmdDispute => "Contester ce fait",
         BrainWords::CmdAskDispute => "Dire pourquoi ce fait est faux",
         BrainWords::FormNoKinds => {
-            "Les types que cette instance accepte apparaissent une fois ses faits chargés."
+            "Cette instance ne déclare aucun type de fait que vous pouvez ajouter."
         },
         BrainWords::FormSubject => "Sujet",
-        BrainWords::FormSubjectHint => {
-            "Ce qu'il concerne, sous la forme type:id, par exemple project:atlas"
-        },
-        BrainWords::FormStatement => "Ce qui est vrai",
+        BrainWords::FormSubjectHint => "Son identifiant, par exemple acme",
         BrainWords::FormSend => "Ajouter",
         BrainWords::FormSending => "Ajout",
         BrainWords::FormCancel => "Annuler",
@@ -233,24 +229,22 @@ pub(super) const fn text(key: BrainWords) -> &'static str {
         BrainWords::Everyone => "Tout le monde",
         BrainWords::CmdMine => "Afficher mes rappels",
         BrainWords::CmdEveryone => "Afficher les rappels de tout le monde",
-        BrainWords::RecallsLater => {
-            "L'historique des rappels arrive avec la prochaine mise à jour du cœur"
+        BrainWords::RecallsEmpty => {
+            "Les rappels sont enregistrés chaque fois qu'une session d'agent demande au Brain ce qu'il sait ; aucune ne l'a encore fait."
         },
-        BrainWords::RecallsEmpty => "Pas encore de rappels.",
         BrainWords::RecallLine => "{{client}}, session {{session}}",
         BrainWords::RecallCounts => "{{injected}} donnés, {{withheld}} retenus",
         BrainWords::Injected => "Donnés à l'agent",
         BrainWords::WithheldHead => "Retenus",
         BrainWords::Cited => "Cité",
-        BrainWords::Ignored => "Ignoré",
+        BrainWords::Ignored => "Donné mais pas utilisé",
         BrainWords::WasWrong => "C'était faux",
         BrainWords::CmdOpenRecall => "Ouvrir ce rappel",
-        BrainWords::ReviewTitle => "Ce qui attend votre décision",
-        BrainWords::Disputes => "Contestations",
-        BrainWords::DisputesLater => {
-            "La liste complète des contestations arrive avec la prochaine mise à jour du cœur"
+        BrainWords::ReviewTitle => {
+            "Ce qui attend une décision : faits contestés, faits à revoir et propositions."
         },
-        BrainWords::NoDisputes => "Aucune contestation ouverte d'ici.",
+        BrainWords::Disputes => "Contestations",
+        BrainWords::NoDisputes => "Aucune contestation ouverte.",
         BrainWords::ReviewDue => "À réexaminer",
         BrainWords::NothingDue => "Aucun fait n'est à réexaminer.",
         BrainWords::Reconfirm => "Reconfirmer",

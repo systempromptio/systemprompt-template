@@ -108,3 +108,38 @@ impl ProposalQueue {
         }
     }
 }
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum FactOrigin {
+    Entered,
+    Session,
+    Document,
+    Comment,
+    Run,
+    Aggregate,
+    External(String),
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct FilterChip {
+    pub id: RowRef,
+    pub label: String,
+    pub on: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TimelineLine {
+    pub id: RowRef,
+    pub change: String,
+    pub by: String,
+    pub when: When,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct FactBody {
+    pub statement: String,
+    pub source: String,
+    pub when: When,
+    pub fields: Vec<(String, String)>,
+    pub timeline: Vec<TimelineLine>,
+}
