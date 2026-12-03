@@ -31,6 +31,7 @@ systemprompt_ui_components::catalogue_keys! {
         Refused,
         Failed,
         Retry,
+        NoDocumentTitle,
         NoDocument,
         Title,
         Editor,

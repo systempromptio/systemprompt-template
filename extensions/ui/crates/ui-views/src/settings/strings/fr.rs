@@ -83,6 +83,7 @@ pub(super) const fn text(key: Words) -> &'static str {
         Words::Listed => "{{name}}, {{source}}, {{what}}",
         Words::Push => "Notifications push",
         Words::PushAbout => "Approbations en attente, réponses et exécutions terminées",
+        Words::NoPushTitle => "Les notifications ne sont pas disponibles sur cet appareil",
         Words::NoPush => "Cet appareil ne reçoit pas les notifications de l'application.",
         Words::Search => "Rechercher un raccourci",
         Words::SearchHint => "Filtrer par action ou touche",

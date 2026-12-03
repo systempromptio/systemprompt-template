@@ -1,5 +1,6 @@
 //! The Home page's narrow column: the project card, the destinations card
-//! while the sidebar is closed, and the account row under them.
+//! while the sidebar is closed, and the instance under its own heading in a
+//! card of its own, so it reads as a section and not a stray row.
 
 use systemprompt_ui_components::glyphs;
 use systemprompt_ui_components::icon_button::{IconButtonKind, IconButtonProps};
@@ -84,7 +85,24 @@ pub(super) fn side<S: 'static>(
                 .child(project),
         )
         .children(places)
-        .children(account.map(|a| col().key("account-slot").w_full().child(a)))
+        .children(account.map(|a| {
+            col()
+                .key("home-instance")
+                .w_full()
+                .gap(s.sm)
+                .child(heading(
+                    t,
+                    "home-instance-label",
+                    HomeWords::Instance.text(locale),
+                    size,
+                ))
+                .child(section_card(
+                    t,
+                    "home-instance-card",
+                    (None, None),
+                    vec![col().key("account-slot").w_full().child(a)],
+                ))
+        }))
 }
 
 // Why: the project's letter and name, with Open a folder beside them.

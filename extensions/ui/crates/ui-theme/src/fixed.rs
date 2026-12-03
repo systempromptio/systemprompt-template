@@ -106,8 +106,8 @@ pub(crate) const TOAST_TIMEOUT: f64 = 6.0;
 // Why: the sidebar's open width in tall rows, the width the desktop frame
 // was drawn at.
 pub(crate) const SIDEBAR_WIDTH_IN_ROWS: f32 = 7.0;
-// Why: a box's outline is half a rule's weight, one device pixel at 2x, so a
-// box reads as outlined rather than framed.
+// Why: a rule and a box's outline are half the icon stroke, one point (one
+// device pixel at 1x), so a divider and a box read as hairlines, not bars.
 pub(crate) const EDGE_OF_HAIRLINE: f32 = 0.5;
 // Why: the reader's size step (Settings, Text size) moves every type role by
 // this factor per step, about a point at the body sizes, so the ramp keeps

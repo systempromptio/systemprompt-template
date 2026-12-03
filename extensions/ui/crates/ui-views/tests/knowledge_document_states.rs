@@ -211,3 +211,20 @@ fn picks_travel_as_one_row_and_every_language_has_a_table() {
         assert_eq!(knowledge_document_bindings(l).len(), 19);
     }
 }
+
+// Why: with no document open the pane says so with a glyph, a title and
+// the way to open one, not a lone line.
+#[test]
+fn no_document_open_is_a_designed_empty_state() {
+    let rt = run(
+        app(KnowledgeLoad::Nothing, KnowledgeMode::Read, SizeClass::Regular),
+        view,
+        REGULAR,
+        false,
+    );
+    assert_eq!(
+        find(&rt, KNOWLEDGE_STATE_KEY).label.as_deref(),
+        Some("No document open")
+    );
+    assert!(has(&rt, &format!("{KNOWLEDGE_STATE_KEY}-line")));
+}

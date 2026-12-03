@@ -124,5 +124,8 @@ pub(super) fn accounts(o: &Observed) -> Result<LiveApp, SceneError> {
     if !accounts::is_open(&app) {
         return Err(SceneError::Unmet("the instances page did not open"));
     }
+    // Why: the reading holds the instances already; the page pictured as
+    // a skeleton was the fixture never marking the ledger heard.
+    app.instances.loaded = true;
     Ok(settled(app))
 }

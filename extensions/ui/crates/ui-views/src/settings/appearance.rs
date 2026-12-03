@@ -10,7 +10,7 @@ use systemprompt_ui_components::theme::rune::{El, col, el, row};
 use systemprompt_ui_components::theme::{Embedded, Tokens, UiTheme};
 use systemprompt_ui_components::typography;
 
-use super::choice::{Choices, choices, dot};
+use super::choice::{Choices, bare, choices, dot};
 use super::prefs::{ColourTheme, Pref, PrefsAccess, SettingsExtras};
 use super::save::{in_flight, refusal};
 use super::strings::{LookWords, look};
@@ -94,6 +94,11 @@ fn colour_themes<S: 'static>(
                     .grow(1.0)
                     .a11y_hidden(),
             );
+        let item = if on {
+            item.fill(t.colors.interaction_selected).focus_selected(true)
+        } else {
+            item
+        };
         k.interactive(item)
             .focus_ring(s.xxs, s.none, k.c.border_focus)
     });
@@ -105,7 +110,7 @@ fn colour_themes<S: 'static>(
         .gap(s.xxs)
         .focus_group()
         .child(
-            typography::body_strong(t, size, LookWords::ColourTheme.text(l))
+            typography::meta(t, size, LookWords::ColourTheme.text(l))
                 .key("colour-theme-label")
                 .a11y_hidden(),
         )
@@ -171,7 +176,7 @@ fn language<S: 'static>(
     size: SizeClass,
     host: SettingsHost<S>,
 ) -> El {
-    let pick = choices(
+    let pick = bare(
         t,
         Choices {
             key: LANGUAGE_KEY,
@@ -182,6 +187,7 @@ fn language<S: 'static>(
                 .collect(),
             selected: Locale::ALL.iter().position(|x| *x == l),
         },
+        &[],
         size,
         host.send,
     );
