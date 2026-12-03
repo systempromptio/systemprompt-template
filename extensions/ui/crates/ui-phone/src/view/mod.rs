@@ -10,6 +10,7 @@ mod home;
 mod knowledge;
 mod library;
 mod nav;
+mod notices;
 pub mod overlay;
 pub mod remote;
 mod runs;

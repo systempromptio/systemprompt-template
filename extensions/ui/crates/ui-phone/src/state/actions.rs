@@ -1,7 +1,9 @@
 //! What a press does: the local change at once (a push, the drawer, a
 //! confirm step, a haptic) and the intent queued for the client.
 
-use systemprompt_identifiers::{CallId, ContextId};
+use systemprompt_identifiers::ContextId;
+use systemprompt_ui_sections::approvals::{self, ApprovalsIntent};
+use systemprompt_ui_sections::notifications::{self, NotificationIntent};
 use systemprompt_ui_components::theme::rune::TextEdit;
 
 use super::{Intent, PhoneState};
@@ -23,7 +25,12 @@ impl PhoneState {
             self.drawer.close();
             return true;
         }
-        if self.confirm_widening.take().is_some() {
+        if self.approvals.confirm.is_some() {
+            self.approvals_intent(ApprovalsIntent::CancelWiden);
+            return true;
+        }
+        if self.approvals.reasoning.is_some() {
+            self.approvals_intent(ApprovalsIntent::CancelReason);
             return true;
         }
         if self.confirm_cancel {
@@ -39,7 +46,8 @@ impl PhoneState {
             return false;
         }
         match leaving {
-            Screen::Approval(_) => self.send(Intent::CloseApproval),
+            Screen::Approval(_) => self.approvals_intent(ApprovalsIntent::Close),
+            Screen::Notice(_) => self.notice_intent(NotificationIntent::CloseOpening),
             Screen::Run(_) => self.send(Intent::CloseRun),
             _ => {},
         }
@@ -52,43 +60,20 @@ impl PhoneState {
 
     // Why: chooses a destination: the stack starts again from it.
     pub fn go(&mut self, destination: Destination) {
-        let screen = destination.screen();
-        self.routes.reset(screen.clone());
         self.drawer.close();
         self.confirm_sign_out = false;
-        self.send(Intent::Refresh(screen));
+        self.go_root(destination.screen());
     }
 
-    pub fn open_approval(&mut self, id: CallId) {
-        self.confirm_widening = None;
-        self.routes.push(Screen::Approval(id.clone()));
-        self.send(Intent::OpenApproval(id));
-    }
-
-    // Why: allow or deny. An allow that widens the sandbox asks once more, with
-    // the root it grants named, before it is sent (two actions, X12).
-    pub fn decide(&mut self, id: CallId, allow: bool) {
-        let widens = self
-            .approvals
-            .pending_row(&id)
-            .is_some_and(|row| row.widening.is_some());
-        if allow && widens && self.confirm_widening.as_ref() != Some(&id) {
-            self.confirm_widening = Some(id);
-            self.platform.haptic(HapticKind::Snap);
-            return;
+    // Why: the stack starts again from `screen`, which reads what it shows;
+    // the inbox and the approvals queue are entered through their sections.
+    pub(crate) fn go_root(&mut self, screen: Screen) {
+        self.routes.reset(screen.clone());
+        match screen {
+            Screen::Inbox => notifications::enter(self, self.locale),
+            Screen::Approvals => approvals::enter(self, self.locale),
+            screen => self.send(Intent::Refresh(screen)),
         }
-        self.confirm_widening = None;
-        self.platform.haptic(if allow {
-            HapticKind::Commit
-        } else {
-            HapticKind::Deny
-        });
-        self.send(Intent::Decide { id, allow });
-    }
-
-    pub fn allow_for_session(&mut self, id: CallId) {
-        self.platform.haptic(HapticKind::Commit);
-        self.send(Intent::AllowForSession(id));
     }
 
     pub fn open_run(&mut self, id: ContextId) {
@@ -161,10 +146,6 @@ impl PhoneState {
 
     pub fn set_theme(&mut self, theme: ThemeWord) {
         self.send(Intent::SetTheme(theme));
-    }
-
-    pub fn open_notification(&mut self, id: String) {
-        self.send(Intent::MarkRead(id));
     }
 }
 

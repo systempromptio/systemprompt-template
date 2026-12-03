@@ -15,8 +15,13 @@ impl PhoneState {
         let mut changed = false;
         if !self.fixed_clock {
             let now = Utc::now();
-            changed |= !clock::same_minute(now, self.now);
+            let turned = !clock::same_minute(now, self.now);
             self.now = now;
+            if turned {
+                bind::hear_inbox(self);
+                bind::hear_approvals(self);
+            }
+            changed |= turned;
         }
         if let Some(client) = self.client.clone() {
             for update in client.drain() {

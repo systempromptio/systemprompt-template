@@ -15,6 +15,7 @@ use systemprompt_ui_components::notice::CONNECTION_STRIP_KEY;
 use systemprompt_ui_components::theme::rune::{Color, El, col, el, row, text};
 use systemprompt_ui_components::theme::rune_kit::{glyphs as kit_glyphs, shell as kit_shell};
 use systemprompt_ui_components::typography::{TextRole, role};
+use systemprompt_ui_sections::notifications::NotificationIntent;
 
 use super::Ctx;
 use super::words::ShellWords as W;
@@ -22,7 +23,7 @@ use crate::clock::relative;
 use crate::model::Connection;
 use crate::route::Screen;
 use crate::state::remote::RemoteScreen;
-use crate::state::{Intent, PhoneState};
+use crate::state::PhoneState;
 
 pub const TOGGLE_KEY: &str = "toggle-drawer";
 pub const BACK_KEY: &str = "back";
@@ -80,6 +81,7 @@ fn title(screen: &Screen, s: &PhoneState) -> String {
             }
         },
         Screen::Inbox => "Inbox".to_owned(),
+        Screen::Notice(_) => "Notification".to_owned(),
         Screen::Documents => "Documents".to_owned(),
         Screen::Document(_) => s.document.name.clone(),
         Screen::Library => super::library::library_title(s).to_owned(),
@@ -103,7 +105,7 @@ fn leading(c: &Ctx<'_>, s: &PhoneState, screen: &Screen) -> Option<El> {
             s.back();
         })
     } else if c.size.is_compact() {
-        let waiting = s.approvals.pending.len() + s.inbox.unread as usize;
+        let waiting = s.waiting_approvals() + s.unread_notices();
         let label = if waiting > 0 {
             format!("Open navigation, {waiting} waiting")
         } else {
@@ -121,13 +123,15 @@ fn leading(c: &Ctx<'_>, s: &PhoneState, screen: &Screen) -> Option<El> {
 }
 
 fn action(c: &Ctx<'_>, s: &PhoneState, screen: &Screen) -> Option<El> {
-    if *screen != Screen::Inbox || s.inbox.unread == 0 {
+    if *screen != Screen::Inbox || s.unread_notices() == 0 {
         return None;
     }
     let button = IconButtonProps::new(MARK_ALL_READ_KEY, &kit_glyphs::CHECK, "Mark all as read")
         .kind(IconButtonKind::Ghost)
         .size(super::control(c.size))
-        .view(c.t, |s: &mut PhoneState| s.send(Intent::MarkAllRead));
+        .view(c.t, |s: &mut PhoneState| {
+            s.notice_intent(NotificationIntent::MarkAllRead);
+        });
     Some(super::touch(button, c))
 }
 

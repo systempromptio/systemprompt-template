@@ -21,6 +21,7 @@ name = "systemprompt_ui_phone"
 systemprompt-ui-components = { workspace = true }
 # Why: the views every host shares (Settings first), so the phone draws the
 # same pages, cards and rows as the desktop; they build for the phone targets.
+systemprompt-ui-sections = { workspace = true }
 systemprompt-ui-views = { workspace = true }
 systemprompt-screens = { workspace = true }
 # Why: not the workspace entry, which turns on client-screens; that slice

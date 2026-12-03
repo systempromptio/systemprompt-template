@@ -10,21 +10,40 @@ mod start;
 
 use systemprompt_ui_components::avatar::Avatar;
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps};
-use systemprompt_ui_components::grouped::GroupedRow;
+use systemprompt_ui_components::feedback::Tone as Status;
+use systemprompt_ui_components::grouped::{self, GroupedRow};
 use systemprompt_ui_components::notice::{Callout, CalloutTone, InlineNotice};
 use systemprompt_ui_components::theme::rune::{El, Haptic, TextStyle, col, row, text};
 
 use super::Ctx;
-use super::approvals::tone_mark;
 use super::states::{Empty, carded, grouped_page};
 use crate::clock::{absolute, relative};
-use crate::model::{RunRow, RunScope, StartOutcome};
+use crate::model::{RunRow, RunScope, StartOutcome, Tone};
 use crate::route::Screen;
 use crate::state::{Intent, PhoneState};
 
 pub(super) use detail::detail;
 pub(super) use form::agents;
 pub(super) use start::start;
+
+// Why: a run's state at a glance; a neutral one carries no mark.
+fn tone_mark(c: &Ctx<'_>, key: &str, tone: Tone, words: &str) -> Option<El> {
+    let t = c.t;
+    let color = match tone {
+        Tone::Neutral => return None,
+        Tone::Active => t.phone.signal,
+        Tone::Waiting => Status::Warning.colors(t).solid,
+        Tone::Good => Status::Success.colors(t).solid,
+        Tone::Bad => Status::Danger.colors(t).solid,
+    };
+    Some(grouped::mark(
+        t,
+        key.to_owned(),
+        words.to_owned(),
+        color,
+        false,
+    ))
+}
 
 // Why: every run started here is Remote, so the row names a mode only
 // when it is another; the run's page says Remote in its header.

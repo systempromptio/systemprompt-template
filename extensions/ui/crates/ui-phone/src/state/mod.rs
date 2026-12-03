@@ -16,6 +16,7 @@ mod poll;
 pub mod remote;
 mod remote_join;
 mod runs;
+mod sections;
 pub mod sessions;
 pub mod settings;
 
@@ -26,11 +27,13 @@ use systemprompt_identifiers::{CallId, ContextId, ScheduledJobId};
 use systemprompt_ui_components::drawer::DrawerState;
 use systemprompt_ui_components::locale::Locale;
 use systemprompt_ui_components::theme::rune::{Live, TextEdit, Waker};
+use systemprompt_ui_sections::approvals::{ApprovalsState, Verdict};
+use systemprompt_ui_sections::notifications::NotificationsState;
 
 use crate::live::Client;
 use crate::model::{
-    Admitted, ApprovalsModel, ChatModel, Connection, DocumentModel, DocumentsModel, HomeModel,
-    InboxModel, PreferencesModel, RunDetailModel, RunsModel, SessionRow, SignInStage,
+    Admitted, ChatModel, Connection, DocumentModel, DocumentsModel, HomeModel, PreferencesModel,
+    RunDetailModel, RunsModel, SessionRow, SignInStage,
 };
 use crate::platform::{DevicePlatform, MemoryPlatform};
 use crate::route::{RouteStack, Screen};
@@ -50,9 +53,9 @@ pub enum Intent {
     CloseApproval,
     Decide {
         id: CallId,
-        allow: bool,
+        verdict: Verdict,
+        reason: Option<String>,
     },
-    AllowForSession(CallId),
     OpenRun(ContextId),
     CloseRun,
     CancelRun,
@@ -80,6 +83,8 @@ pub enum Intent {
     ChatRetry,
     MarkRead(String),
     MarkAllRead,
+    MoreInbox,
+    RevokePush,
     OpenDocument(String),
     Comment(String),
     SetTheme(crate::model::ThemeWord),
@@ -122,8 +127,8 @@ pub struct PhoneState {
     // Why: the drawer's session search.
     pub search: TextEdit,
     pub history: crate::model::HistoryModel,
-    pub approvals: ApprovalsModel,
-    pub confirm_widening: Option<CallId>,
+    // Why: Approvals as its section holds it; this phone is its host.
+    pub approvals: ApprovalsState,
     pub runs: RunsModel,
     pub run: RunDetailModel,
     pub steer: TextEdit,
@@ -136,7 +141,9 @@ pub struct PhoneState {
     // Why: the recogniser is listening for the composer (the mic reads Stop).
     pub listening: bool,
     pub(crate) late_words: host::LateWords,
-    pub inbox: InboxModel,
+    // Why: the inbox as its section holds it; this phone is its host.
+    pub notifications: NotificationsState,
+    pub(crate) heard: sections::Heard,
     pub documents: DocumentsModel,
     // Why: the folders opened from the top (id, name), the last one shown.
     pub folders: Vec<(String, String)>,
@@ -195,8 +202,7 @@ impl PhoneState {
             sessions: Vec::new(),
             search: TextEdit::new(""),
             history: crate::model::HistoryModel::default(),
-            approvals: ApprovalsModel::default(),
-            confirm_widening: None,
+            approvals: ApprovalsState::default(),
             runs: RunsModel::default(),
             run: RunDetailModel::default(),
             steer: TextEdit::new(""),
@@ -208,7 +214,8 @@ impl PhoneState {
             composer: TextEdit::new(""),
             listening: false,
             late_words: host::LateWords::Kept,
-            inbox: InboxModel::default(),
+            notifications: NotificationsState::default(),
+            heard: sections::Heard::default(),
             documents: DocumentsModel::default(),
             folders: Vec::new(),
             document: DocumentModel::default(),

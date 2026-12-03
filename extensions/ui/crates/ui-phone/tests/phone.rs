@@ -14,6 +14,7 @@ mod drawer_tests;
 mod flows;
 mod follow_tests;
 mod home_tests;
+mod inbox_tests;
 mod knowledge_tests;
 mod lapse_tests;
 mod library_flows;

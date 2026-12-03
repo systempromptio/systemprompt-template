@@ -1,57 +1,11 @@
-// The inbox, the documents and the preferences.
+// The documents and the preferences.
 
 use systemprompt_ui_phone::components::theme::rune::TextEdit;
-use systemprompt_ui_phone::model::{
-    CommentLine, DocRow, InboxRow, ListPhase, PushRegistration, ThemeWord,
-};
-use systemprompt_ui_phone::view::{MARK_ALL_READ_KEY, PAGE_TITLE_KEY};
-use systemprompt_ui_phone::{Effect, Intent, PushPermission, Screen};
+use systemprompt_ui_phone::model::{CommentLine, DocRow, ListPhase, ThemeWord};
+use systemprompt_ui_phone::{Intent, Screen};
 use systemprompt_ui_views::settings::{PUSH_KEY, SettingsSection};
 
 use crate::support::{COMPACT, find, has, minutes_ago, run, settle, signed_in, tap, words};
-
-#[test]
-fn the_inbox_marks_unread_and_reads_them() {
-    let (mut state, _) = signed_in(COMPACT);
-    state.routes.reset(Screen::Inbox);
-    state.inbox.phase = ListPhase::Content;
-    state.inbox.unread = 1;
-    state.inbox.rows = vec![InboxRow {
-        id: "n1".to_owned(),
-        title: "Run finished".to_owned(),
-        body: "Fix the build finished".to_owned(),
-        at: minutes_ago(3),
-        unread: true,
-    }];
-    let mut rt = run(state, COMPACT, false);
-    let label = find(&rt, "note-n1").label.unwrap_or_default();
-    assert!(
-        label.contains("unread") && label.contains("08:57 UTC"),
-        "{label}"
-    );
-    assert!(words(&rt).contains("New"));
-    let mark = find(&rt, MARK_ALL_READ_KEY).rect;
-    let title = find(&rt, PAGE_TITLE_KEY).rect;
-    assert!(
-        mark[1] < find(&rt, "note-n1").rect[1] && mark[0] > title[0],
-        "mark all as read is the header's trailing action: {mark:?}"
-    );
-    tap(&mut rt, "note-n1");
-    tap(&mut rt, "mark-all-read");
-    assert_eq!(
-        rt.state.sent,
-        vec![Intent::MarkRead("n1".to_owned()), Intent::MarkAllRead]
-    );
-}
-
-#[test]
-fn an_empty_inbox_says_so() {
-    let (mut state, _) = signed_in(COMPACT);
-    state.routes.reset(Screen::Inbox);
-    state.inbox.phase = ListPhase::Empty;
-    let rt = run(state, COMPACT, false);
-    assert!(words(&rt).contains("You are all caught up"));
-}
 
 #[test]
 fn a_document_opens_and_a_refused_comment_keeps_its_draft() {
@@ -161,60 +115,6 @@ fn preferences_choose_a_scheme_and_sign_out() {
             Intent::SignOut
         ]
     );
-}
-
-#[test]
-fn the_inbox_asks_for_notifications_and_shows_where_they_stand() {
-    let (mut state, platform) = signed_in(COMPACT);
-    state.routes.reset(Screen::Inbox);
-    state.inbox.phase = ListPhase::Empty;
-    let mut rt = run(state, COMPACT, false);
-    assert!(!has(&rt, "push-ask"), "no line before the device says");
-    rt.update(|s, _| s.push_permission(PushPermission::NotAsked));
-    rt.frame(1.0 / 60.0);
-    tap(&mut rt, "action");
-    assert!(
-        platform
-            .effects()
-            .contains(&Effect::PushPermissionRequested)
-    );
-    rt.update(|s, _| s.push_permission(PushPermission::Denied));
-    rt.frame(1.0 / 60.0);
-    tap(&mut rt, "action");
-    assert!(
-        platform
-            .effects()
-            .contains(&Effect::NotificationSettingsOpened)
-    );
-    rt.update(|s, _| {
-        s.push_permission(PushPermission::Granted);
-        s.inbox.push = PushRegistration::Failed {
-            cause: "The instance could not be reached.".to_owned(),
-        };
-    });
-    rt.frame(1.0 / 60.0);
-    assert!(platform.effects().contains(&Effect::PushTokenRequested));
-    assert!(has(&rt, "push-failed"));
-    rt.update(|s, _| s.inbox.push = PushRegistration::Registered);
-    rt.frame(1.0 / 60.0);
-    assert!(has(&rt, "push-registered"));
-}
-
-#[test]
-fn a_row_being_marked_says_so() {
-    let (mut state, _) = signed_in(COMPACT);
-    state.routes.reset(Screen::Inbox);
-    state.inbox.phase = ListPhase::Content;
-    state.inbox.rows = vec![InboxRow {
-        id: "n1".to_owned(),
-        title: "Run finished".to_owned(),
-        body: "Fix the build finished".to_owned(),
-        at: minutes_ago(3),
-        unread: true,
-    }];
-    state.inbox.marking = vec!["n1".to_owned()];
-    let rt = run(state, COMPACT, false);
-    assert!(has(&rt, "marking") && !has(&rt, "new"));
 }
 
 #[test]

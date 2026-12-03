@@ -1,8 +1,7 @@
-//! The approvals queue and the runs: rows, the opened card and the run's
-//! log.
+//! The runs: rows, the start form and one run's log.
 
 use chrono::{DateTime, Utc};
-use systemprompt_identifiers::{CallId, ContextId};
+use systemprompt_identifiers::ContextId;
 use systemprompt_ui_components::theme::rune::TextEdit;
 
 use super::{Connection, ListPhase};
@@ -16,65 +15,6 @@ pub enum Tone {
     Waiting,
     Good,
     Bad,
-}
-
-/// One held call waiting for a decision. `summary` is the instance's
-/// redaction of its input; `widening` names what an allow would grant
-/// beyond the sandbox.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct ApprovalRow {
-    pub id: CallId,
-    pub tool: String,
-    pub agent: String,
-    pub summary: String,
-    pub widening: Option<String>,
-    pub rule: Option<String>,
-    pub requested_at: DateTime<Utc>,
-    pub expires_at: DateTime<Utc>,
-    pub deciding: bool,
-}
-
-/// A call the instance recorded an outcome for, by this device or another.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct DecidedRow {
-    pub id: CallId,
-    pub tool: String,
-    pub outcome: String,
-    pub tone: Tone,
-    pub by: Option<String>,
-    pub at: DateTime<Utc>,
-    pub elsewhere: bool,
-}
-
-/// The approval queue.
-#[derive(Debug, Clone, PartialEq, Eq, Default)]
-pub struct ApprovalsModel {
-    pub phase: ListPhase,
-    pub pending: Vec<ApprovalRow>,
-    pub decided: Vec<DecidedRow>,
-    pub opened: Option<CallId>,
-    // Why: the call whose last decision failed, and why, in a sentence.
-    pub fault: Option<(CallId, String)>,
-}
-
-impl ApprovalsModel {
-    #[must_use]
-    pub fn pending_row(&self, id: &CallId) -> Option<&ApprovalRow> {
-        self.pending.iter().find(|row| row.id == *id)
-    }
-
-    #[must_use]
-    pub fn decided_row(&self, id: &CallId) -> Option<&DecidedRow> {
-        self.decided.iter().find(|row| row.id == *id)
-    }
-
-    #[must_use]
-    pub fn fault_for(&self, id: &CallId) -> Option<&str> {
-        self.fault
-            .as_ref()
-            .filter(|(call, _)| call == id)
-            .map(|(_, why)| why.as_str())
-    }
 }
 
 /// One run as the list shows it.

@@ -6,7 +6,7 @@
 use std::sync::Arc;
 
 use super::remote::{RemotePairFailure, RemotePairStep};
-use super::{Intent, PhoneState};
+use super::PhoneState;
 use crate::model::Camera;
 use crate::platform::{DictationReport, DictationStop, PushPermission};
 use crate::route::{Screen, parse_route};
@@ -178,14 +178,7 @@ impl PhoneState {
         if granted_now && self.admitted.inbox {
             self.platform.request_push_token();
         }
-    }
-
-    pub fn request_push_permission(&mut self) {
-        self.platform.request_push_permission();
-    }
-
-    pub fn open_notification_settings(&mut self) {
-        self.platform.open_notification_settings();
+        crate::bind::hear_inbox(self);
     }
 
     // Why: opens the route a notification or a link names, over its
@@ -206,7 +199,7 @@ impl PhoneState {
             | Screen::Schedules
             | Screen::NewSchedule
             | Screen::Schedule(_) => self.admitted.runs,
-            Screen::Inbox => self.admitted.inbox,
+            Screen::Inbox | Screen::Notice(_) => self.admitted.inbox,
             Screen::Documents
             | Screen::Document(_)
             | Screen::Library
@@ -223,15 +216,11 @@ impl PhoneState {
             return false;
         }
         self.drawer.close();
-        self.confirm_widening = None;
         self.confirm_cancel = false;
-        self.routes.reset(root.clone());
-        self.send(Intent::Refresh(root));
-        if let Some(id) = text.trim().strip_prefix("inbox/notification/") {
-            self.send(Intent::MarkRead(id.to_owned()));
-        }
+        self.go_root(root);
         match page {
-            Some(Screen::Approval(id)) => self.open_approval(id),
+            Some(Screen::Approval(id)) => self.open_approval(&id),
+            Some(Screen::Notice(id)) => self.open_notification(id),
             Some(Screen::Run(id)) => self.open_run(id),
             Some(Screen::Document(id)) => self.open_document(id),
             Some(Screen::Schedule(id)) => self.open_schedule(id),

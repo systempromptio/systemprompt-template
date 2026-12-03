@@ -181,16 +181,6 @@ fn phased(
     }
 }
 
-pub(super) fn listed(
-    c: &Ctx<'_>,
-    phase: &ListPhase,
-    rows: Vec<El>,
-    empty: &Empty,
-    screen: &Screen,
-) -> Vec<El> {
-    phased(c, phase, empty, screen, || rows)
-}
-
 pub(super) fn carded(
     c: &Ctx<'_>,
     phase: &ListPhase,

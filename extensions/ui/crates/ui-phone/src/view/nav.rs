@@ -50,10 +50,10 @@ pub(super) fn glyph(destination: Destination) -> &'static Icon {
 }
 
 #[must_use]
-pub(super) const fn count(s: &PhoneState, destination: Destination) -> usize {
+pub(super) fn count(s: &PhoneState, destination: Destination) -> usize {
     match destination {
-        Destination::Approvals => s.approvals.pending.len(),
-        Destination::Inbox => s.inbox.unread as usize,
+        Destination::Approvals => s.waiting_approvals(),
+        Destination::Inbox => s.unread_notices(),
         Destination::Runs
         | Destination::Schedules
         | Destination::Documents

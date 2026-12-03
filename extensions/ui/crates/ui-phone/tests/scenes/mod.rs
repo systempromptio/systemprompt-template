@@ -7,15 +7,24 @@ use chrono::TimeDelta;
 use systemprompt_identifiers::{CallId, ScheduledJobId};
 use systemprompt_ui_phone::components::theme::rune::TextEdit;
 use systemprompt_ui_phone::model::{
-    ChatLine, CommentLine, DecidedRow, DocRow, EventLine, HeldCard, InboxRow, ListPhase,
-    ScheduleNote, ScheduleRow, SessionRow, SignInStage, Suggestion, Tone,
+    ChatLine, CommentLine, DocRow, EventLine, HeldCard, ListPhase, ScheduleNote, ScheduleRow,
+    SessionRow, SignInStage, Suggestion, Tone,
 };
 use systemprompt_ui_phone::state::remote::{PhoneRemoteLoad, RemoteScreen};
-use systemprompt_ui_phone::{Destination, PhoneState, Screen};
+use systemprompt_ui_phone::components::locale::Elapsed;
+use systemprompt_ui_phone::{Destination, PhoneState, PushPermission, Screen};
+use systemprompt_ui_sections::approvals::ApprovalsIntent;
+use systemprompt_ui_sections::approvals::model::{
+    Decision, RecentApproval, RecentOutcome, Widening,
+};
+use systemprompt_ui_sections::notifications::model::NoticeDay;
+use systemprompt_ui_sections::notifications::{NoticesProblem, PushStanding};
+use systemprompt_ui_sections::row::RowRef;
 use systemprompt_ui_views::settings::SettingsSection;
 
 use crate::support::{
-    COMPACT, approval, context, minutes_ago, now, phone, run_row, signed_in, with_approvals,
+    COMPACT, approval, context, minutes_ago, notice, now, phone, run_row, signed_in,
+    with_approvals, with_inbox,
 };
 
 const REPLY: &str = "The stream drops because `stream.ts` only reconnects on an **error** event.\n\n```ts\nconst QUIET_MS = 25_000\n```\n\nTreat silence as failure and reconnect with backoff.";
@@ -53,7 +62,29 @@ pub(crate) fn home() -> PhoneState {
         },
     ];
     with_approvals(&mut state, vec![approval("a1", 5), approval("a2", 9)]);
-    state.inbox.unread = 3;
+    let mut yesterday = notice(
+        "n4",
+        "Approval needed",
+        "builder wants to edit src/lib.rs",
+        60 * 26,
+        true,
+    );
+    yesterday.day = NoticeDay::Yesterday;
+    with_inbox(
+        &mut state,
+        vec![
+            notice("n1", "Run finished", "Fix the build finished", 3, true),
+            notice("n2", "Mentioned you", "ada: can you look at this", 80, false),
+            notice(
+                "n3",
+                "Schedule ran",
+                "Weekday triage finished with two findings worth a look",
+                60 * 5,
+                true,
+            ),
+            yesterday,
+        ],
+    );
     state.runs.rows = vec![run_row(1, 2)];
     state.sessions = vec![
         session(
@@ -177,15 +208,38 @@ pub(crate) fn agents() -> PhoneState {
 pub(crate) fn approvals() -> PhoneState {
     let mut state = home();
     state.routes.reset(Screen::Approvals);
-    state.approvals.decided = vec![DecidedRow {
-        id: CallId::new("a0"),
-        tool: "deploy".to_owned(),
-        outcome: "Allowed".to_owned(),
-        tone: Tone::Good,
-        by: Some("ada".to_owned()),
-        at: minutes_ago(40),
-        elsewhere: false,
-    }];
+    if let Some(queue) = state.approvals.queue.as_mut() {
+        queue.recent = vec![RecentApproval {
+            call: RowRef("a0".to_owned()),
+            tool: "deploy".to_owned(),
+            summary: "Deploy to staging".to_owned(),
+            outcome: RecentOutcome::Decided(Decision::Allowed),
+            by: Some("ada".to_owned()),
+            ago: Elapsed::Minutes(40),
+        }];
+    }
+    state
+}
+
+pub(crate) fn approvals_empty() -> PhoneState {
+    let mut state = home();
+    state.routes.reset(Screen::Approvals);
+    with_approvals(&mut state, Vec::new());
+    state
+}
+
+pub(crate) fn widening() -> PhoneState {
+    let mut state = home();
+    let mut wide = approval("a1", 5);
+    wide.widening = Some(Widening::Path {
+        path: "/srv/data".to_owned(),
+        write: true,
+    });
+    with_approvals(&mut state, vec![wide]);
+    state.routes.reset(Screen::Approvals);
+    state.routes.push(Screen::Approval(CallId::new("a1")));
+    state.approvals.opened = Some(RowRef("a1".to_owned()));
+    state.approvals_intent(ApprovalsIntent::Allow(RowRef("a1".to_owned())));
     state
 }
 
@@ -282,23 +336,33 @@ pub(crate) fn new_schedule() -> PhoneState {
 pub(crate) fn inbox() -> PhoneState {
     let mut state = home();
     state.routes.reset(Screen::Inbox);
-    state.inbox.phase = ListPhase::Content;
-    state.inbox.rows = vec![
-        InboxRow {
-            id: "n1".to_owned(),
-            title: "Run finished".to_owned(),
-            body: "Fix the build finished".to_owned(),
-            at: minutes_ago(3),
-            unread: true,
-        },
-        InboxRow {
-            id: "n2".to_owned(),
-            title: "Mentioned you".to_owned(),
-            body: "ada: can you look at this".to_owned(),
-            at: minutes_ago(80),
-            unread: false,
-        },
-    ];
+    state
+}
+
+pub(crate) fn inbox_empty() -> PhoneState {
+    let mut state = inbox();
+    with_inbox(&mut state, Vec::new());
+    state
+}
+
+pub(crate) fn inbox_push_ask() -> PhoneState {
+    let mut state = inbox();
+    state.push_permission(PushPermission::NotAsked);
+    state
+}
+
+pub(crate) fn inbox_push_failed() -> PhoneState {
+    let mut state = inbox();
+    state.notifications.push = Some(PushStanding::Failed {
+        problem: NoticesProblem::Unreachable,
+        can_register: true,
+    });
+    state
+}
+
+pub(crate) fn notice_detail() -> PhoneState {
+    let mut state = inbox();
+    state.routes.push(Screen::Notice("n3".to_owned()));
     state
 }
 
@@ -386,13 +450,19 @@ pub(crate) const ALL: &[(&str, Scene)] = &[
     ("listening", listening),
     ("agents", agents),
     ("approvals", approvals),
+    ("approvals-empty", approvals_empty),
     ("approval", request),
+    ("approval-widening", widening),
     ("runs", runs),
     ("run", run),
     ("start", start),
     ("schedules", schedules),
     ("new-schedule", new_schedule),
     ("inbox", inbox),
+    ("inbox-empty", inbox_empty),
+    ("inbox-push-ask", inbox_push_ask),
+    ("inbox-push-failed", inbox_push_failed),
+    ("notice", notice_detail),
     ("documents", documents),
     ("document", document),
     ("preferences", preferences),

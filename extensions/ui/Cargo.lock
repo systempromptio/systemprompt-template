@@ -8152,6 +8152,7 @@ dependencies = [
  "systemprompt-screens",
  "systemprompt-scripted-instance",
  "systemprompt-ui-components",
+ "systemprompt-ui-sections",
  "systemprompt-ui-tour",
  "systemprompt-ui-views",
  "tokio",

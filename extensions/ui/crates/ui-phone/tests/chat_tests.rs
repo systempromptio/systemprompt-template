@@ -113,7 +113,8 @@ fn a_held_call_is_decided_inline_without_leaving_the_chat() {
     tap(&mut rt, "held-allow-c9");
     assert!(rt.state.sent.contains(&Intent::Decide {
         id: CallId::new("c9"),
-        allow: true
+        verdict: systemprompt_ui_sections::approvals::Verdict::Once,
+        reason: None,
     }));
     assert_eq!(rt.state.routes.top(), &Screen::Chat, "no navigation");
     assert_eq!(platform.haptics(), vec![HapticKind::Commit]);

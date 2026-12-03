@@ -4,9 +4,11 @@
 //! snapshot implies (a completed sign-in goes home, a sign-out returns to the
 //! sign-in).
 
+mod approvals;
 mod cadence;
 mod chat;
 mod drive;
+mod inbox;
 mod knowledge;
 mod lapse;
 mod library;
@@ -18,8 +20,12 @@ mod words;
 
 pub use cadence::cadence_words;
 pub use chat::conversation;
-pub use library::{document, documents, inbox, preferences};
-pub use queue::{approvals, run, run_row, runs};
+pub use approvals::queue;
+pub(crate) use approvals::hear as hear_approvals;
+pub use inbox::{feed, push_standing};
+pub(crate) use inbox::hear as hear_inbox;
+pub use library::{document, documents, preferences};
+pub use queue::{run, run_row, runs};
 pub use schedules::schedules;
 pub use talk::sign_in_stage;
 pub use words::{error_words, fault_words, phase, sign_in_fault_words};
@@ -41,16 +47,7 @@ pub fn apply(s: &mut PhoneState, update: Update) {
         },
         Update::Session(snapshot) => talk::session(s, &snapshot),
         Update::Home(snapshot) => talk::home(s, &snapshot),
-        Update::Approvals(snapshot) => {
-            let next = approvals(&snapshot);
-            if next.fault.is_some() && next.fault != s.approvals.fault {
-                s.platform().haptic(HapticKind::Refused);
-                if let Some((_, why)) = &next.fault {
-                    s.announcements.push(why.clone());
-                }
-            }
-            s.approvals = next;
-        },
+        Update::Approvals(snapshot) => approvals::changed(s, snapshot),
         Update::Runs(snapshot) => queue::runs_changed(s, &snapshot),
         Update::Schedules(snapshot) => schedules::changed(s, &snapshot),
         Update::StartAddressFault => {
@@ -74,7 +71,7 @@ pub fn apply(s: &mut PhoneState, update: Update) {
             next.session = s.chat.session.take();
             s.chat = next;
         },
-        Update::Inbox(snapshot) => s.inbox = inbox(&snapshot),
+        Update::Inbox(snapshot) => inbox::changed(s, snapshot),
         Update::Documents(snapshot) => {
             s.documents = documents(&snapshot);
             if s.documents.folder.is_none() {

@@ -39,6 +39,13 @@ pub use systemprompt_ui_sections::approvals::model::{
 };
 pub use view::{APPROVALS_HEADING, APPROVALS_KEY, approvals};
 
+// Why: the title of the widening confirmation, for a host that shows
+// [`widening_cards`] its own way.
+#[must_use]
+pub fn confirm_title(locale: systemprompt_ui_components::locale::Locale) -> &'static str {
+    strings::word(locale, strings::ApprovalWords::ConfirmAllow)
+}
+
 /// How the approvals page hands an intent to the host's state.
 pub type Dispatch<S> = fn(&mut S, ApprovalsIntent);
 

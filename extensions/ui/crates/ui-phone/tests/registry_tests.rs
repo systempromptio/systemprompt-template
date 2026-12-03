@@ -26,6 +26,7 @@ fn every_screen() -> Vec<Screen> {
         Screen::Schedule(ScheduledJobId::new("s1")),
         Screen::Chat,
         Screen::Inbox,
+        Screen::Notice("n1".to_owned()),
         Screen::Documents,
         Screen::Document("d1".to_owned()),
         Screen::Preferences,

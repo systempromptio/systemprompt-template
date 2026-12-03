@@ -208,7 +208,7 @@ async fn signs_in_by_the_browser_and_decides_an_approval_once() {
     let (mut rt, platform) = phone(&instance);
     sign_in(&mut rt, &platform, &instance).await;
     assert!(rt.state.admitted.approvals);
-    until(&mut rt, "the held call", |s| s.approvals.pending.len() == 1).await;
+    until(&mut rt, "the held call", |s| s.waiting_approvals() == 1).await;
     rt.update(|s, _| s.go(Destination::Approvals));
     rt.frame(1.0 / 60.0);
     let row = format!("approval-{}", held.call_id);
@@ -219,7 +219,8 @@ async fn signs_in_by_the_browser_and_decides_an_approval_once() {
     .await;
     tap(&mut rt, "allow");
     until(&mut rt, "the recorded decision", |s| {
-        s.approvals.pending.is_empty() && s.approvals.decided.len() == 1
+        s.waiting_approvals() == 0
+            && s.approvals.queue.as_ref().is_some_and(|q| q.recent.len() == 1)
     })
     .await;
     rt.frame(1.0 / 60.0);
