@@ -101,6 +101,20 @@ fn the_pages_are_a_sidebar_at_regular_and_a_list_at_compact() {
     }
 }
 
+// The open page carries the app sidebar's one selection ground and its
+// glyph the accent ink, in either scheme.
+#[test]
+fn the_open_page_wears_the_one_nav_selection() {
+    for (brand, dark) in matrix() {
+        let mut app = SettingsApp::new(brand, dark, SizeClass::Regular);
+        app.section = Some(SettingsSection::Appearance);
+        let t = app.tokens();
+        let rt = run(app, view, REGULAR, dark);
+        assert_eq!(find(&rt, "section-appearance").fill, t.colors.interaction_selected);
+        assert_ne!(find(&rt, "section-account").fill, t.colors.interaction_selected);
+    }
+}
+
 #[test]
 fn at_compact_settings_opens_on_its_list() {
     for (brand, dark) in matrix() {

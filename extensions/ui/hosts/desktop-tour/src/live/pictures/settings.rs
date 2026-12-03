@@ -37,8 +37,14 @@ pub(super) fn account(o: &Observed) -> Result<LiveApp, SceneError> {
     at(o, SettingsSection::Account)
 }
 
+// Why: a signed-in person has a default model, the one new sessions start
+// with; the picture shows it chosen as the live window does once one is set.
 pub(super) fn models(o: &Observed) -> Result<LiveApp, SceneError> {
-    at(o, SettingsSection::Models)
+    let mut app = open(o, SettingsSection::Models)?;
+    if app.model.is_none() {
+        app.model = app.models.first().map(|m| m.id.clone());
+    }
+    Ok(settled(app))
 }
 
 fn agent(id: &str, name: &str, description: Option<&str>, primary: bool) -> AgentRow {

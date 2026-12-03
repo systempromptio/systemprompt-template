@@ -97,8 +97,8 @@ pub(super) fn session<S: 'static>(
     .label(title)
     .description(describe(entry, pending, locale))
     .focus_selected(entry.selected);
-    // Why: the one selection style (N5): the sidebar's accent-tinted
-    // ground, and the title in the base ink where the rest are muted, so it
+    // Why: the one selection style (N5): the shared selection ground, and
+    // the title in the base ink where the rest are muted, so it
     // reads without colour alone. No rule, no mark.
     root = nav::ground(t, root, entry.selected);
     let ink = if entry.selected {

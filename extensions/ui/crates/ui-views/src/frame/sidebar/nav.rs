@@ -2,8 +2,9 @@
 //! Home, the session rows, the open sessions, Load more and the
 //! destinations: one height, one leading inset, one icon size and one
 //! radius; hover and pressed from the kit, the keyboard ring in the focus
-//! ink, and the selection an accent-tinted ground with the name in the base
-//! ink and the glyph in the accent ink, in either scheme. A trailing mark
+//! ink, and the selection the one selection ground every nav list shares
+//! (the settings list too) with the name in the base ink and the glyph in
+//! the accent ink: a soft accent tint in light, a calm neutral lift in dark. A trailing mark
 //! (an unread dot) sits in one fixed slot at the row's end, so the marks
 //! line up down the column. Labels and empty lines are captions at the
 //! titles' edge.
@@ -28,11 +29,12 @@ pub(super) fn frame(t: &Tokens, key: String, size: SizeClass) -> El {
         .radius(t.layout.control_radius)
 }
 
-// Why: the one selection mark: the brand's accent at its subtle step, which
-// holds its contrast on the chrome material in light and dark.
+// Why: the one selection mark of every nav list, the interaction selected
+// role: the accent tint in light and a neutral lift in dark, never the
+// accent's darkest subtle step, which reads as a maroon block on chrome.
 pub(super) fn ground(t: &Tokens, root: El, selected: bool) -> El {
     if selected {
-        root.fill(t.colors.accent_subtle)
+        root.fill(t.colors.interaction_selected)
     } else {
         root
     }

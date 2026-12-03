@@ -90,12 +90,14 @@ pub enum DecisionFilter {
 }
 
 /// How the page is drawn where it has the width: where it stands, which
-/// decisions its table lists and whether a search narrows them.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+/// decisions its table lists, whether a search narrows them and which
+/// decision is open in the working pane, drawn on the selection ground.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct DecisionsWide {
     pub place: Place,
     pub filter: DecisionFilter,
     pub searching: bool,
+    pub selected: Option<RowRef>,
 }
 
 /// The inspector's governance detail for the open session. `admission` is

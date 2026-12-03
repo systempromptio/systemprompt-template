@@ -73,6 +73,7 @@ systemprompt_ui_components::catalogue_keys! {
         Retry,
         Spaces,
         TreeEmpty,
+        TreeEmptyLine,
         SpaceEmpty,
         ChildrenLoading,
         ChildrenFailed,

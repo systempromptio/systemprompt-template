@@ -83,9 +83,10 @@ pub(crate) fn layout(r: &Reader<'_>) -> Layout {
         sidebar_width: r.row_tall() * SIDEBAR_WIDTH_IN_ROWS,
         control_radius: CONTROL_RADIUS,
         surface_radius: SURFACE_RADIUS,
-        // Why: the declaration has no rule width; the icon stroke is the
-        // thinnest line it names.
-        hairline: r.stroke(),
+        // Why: the declaration has no rule width; a rule and a box's edge are
+        // both half the icon stroke, one point, so a pane divider, a row
+        // separator and a field's edge are one hairline and never a bar.
+        hairline: r.stroke() * EDGE_OF_HAIRLINE,
         edge: r.stroke() * EDGE_OF_HAIRLINE,
     }
 }
