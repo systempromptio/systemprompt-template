@@ -118,7 +118,7 @@ pub fn composer<P: ConversationPort + 'static>(
     // chip is there only where a send starts a new one.
     let agent = state.starting_agent().filter(|_| state.open.is_none());
     if let Some(agent) = agent.filter(|a| !a.name.is_empty()) {
-        props = props.agent(agent.name.clone());
+        props = props.agent(agent.label());
     }
     if state.can(Capability::Mentions) {
         let words = W::Mention.text(locale);

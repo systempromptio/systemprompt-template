@@ -32,7 +32,7 @@ fn press(intent: I) -> impl Fn(&mut PhoneState) + Clone + 'static {
 fn session_menu(c: &Ctx<'_>, s: &PhoneState, st: &ConversationState, found: &SessionRow) {
     let l = st.locale;
     let id = &found.id;
-    let (title, _) = found.heading();
+    let title = found.heading().title;
     let mut sheet = Sheet::new("session-menu", title, press(I::CloseMenu));
     if st.can(Capability::Rename) {
         let rename = press(I::StartRename(id.clone()));
@@ -91,11 +91,11 @@ fn rename(c: &Ctx<'_>, s: &PhoneState, st: &ConversationState) {
 
 fn delete(c: &Ctx<'_>, st: &ConversationState, found: &SessionRow) {
     let l = st.locale;
-    let (title, _) = found.heading();
+    let title = found.heading().title;
     let ask = Confirm {
         key: "delete-conversation",
         title: W::DeleteTitle.text(l).to_owned(),
-        body: W::DeleteBody.say(l, &[("title", title)]),
+        body: W::DeleteBody.say(l, &[("title", title.as_str())]),
         cancel: W::Cancel.text(l).to_owned(),
         confirm: W::Delete.text(l).to_owned(),
         destructive: true,
@@ -113,8 +113,9 @@ fn agents(c: &Ctx<'_>, s: &PhoneState, st: &ConversationState) {
     for agent in &st.agents {
         let name = agent.name.as_str();
         let on = chosen == Some(name);
-        let mut item = ListRow::new(format!("pick-{name}"), name)
-            .leading(Avatar::new(name, name).build(c.t))
+        let label = agent.label();
+        let mut item = ListRow::new(format!("pick-{name}"), label.clone())
+            .leading(Avatar::new(name, label).build(c.t))
             .selected(on)
             .size_class(c.size)
             .flush()

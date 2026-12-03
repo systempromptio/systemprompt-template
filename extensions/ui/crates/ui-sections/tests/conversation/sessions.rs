@@ -57,7 +57,7 @@ fn opening_a_conversation_shows_it_at_once_and_asks_the_host() {
     let open = fake.state.open.as_ref().expect("a transcript");
     assert_eq!(open.conversation, Some(at("a")));
     assert_eq!(
-        (open.agent.as_str(), open.heading()),
+        (open.agent.as_str(), open.heading().as_str()),
         ("builder", "Fix the build")
     );
     assert_eq!(fake.state.search.text, "");
@@ -94,7 +94,7 @@ fn a_rename_is_drawn_at_once_and_sent_trimmed() {
     );
     assert_eq!(fake.titles()[0], "Green build");
     assert_eq!(
-        fake.state.open.as_ref().map(|o| o.heading()),
+        fake.state.open.as_ref().map(|o| o.heading()).as_deref(),
         Some("Green build")
     );
     assert!(fake.state.sessions.is_changing(&at("a")));

@@ -3,6 +3,7 @@
 
 use systemprompt_ui_components::theme::rune::TextEdit;
 
+use super::super::naming;
 use super::super::port::{Asked, ConversationAnswer, ConversationPort, ConversationRequest};
 use super::super::problem::ConversationProblem;
 use super::super::sessions::{SessionsHeard, Undo};
@@ -42,6 +43,7 @@ fn heard_sessions(s: &mut ConversationState, heard: SessionsHeard) {
     if s.deleting.as_ref().is_some_and(|row| !listed(row)) {
         s.deleting = None;
     }
+    s.sessions.name_unnamed(&mut rows);
     s.sessions.rows = Some(rows);
     s.sessions.archived = archived;
     s.sessions.more = more;
@@ -61,8 +63,14 @@ fn heard_transcript(s: &mut ConversationState, mut next: Transcript) {
     } else {
         shown.lines.len().min(next.lines.len())
     };
-    if next.title.trim().is_empty() {
+    if naming::unnamed(&next.title, &next.agent) {
         next.title.clone_from(&shown.title);
+    }
+    if naming::unnamed(&next.title, &next.agent)
+        && let (Some(row), Some(prompt)) = (next.conversation.clone(), next.first_prompt())
+        && let Some(title) = s.sessions.title_from(&row, prompt)
+    {
+        next.title = title;
     }
     let took = next.sent > shown.sent && next.send_failed.is_none();
     let newly_failed = next.send_failed.is_some() && next.send_failed != shown.send_failed;

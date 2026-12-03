@@ -104,7 +104,7 @@ impl PhoneState {
                     .iter()
                     .map(|agent| AgentRow {
                         id: RowRef(agent.name.clone()),
-                        name: agent.name.clone(),
+                        name: agent.label(),
                         about: Some(agent.description.clone()).filter(|about| !about.is_empty()),
                     })
                     .collect(),

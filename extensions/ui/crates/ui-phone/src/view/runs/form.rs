@@ -7,6 +7,7 @@ use systemprompt_ui_components::glyphs as sp_glyphs;
 use systemprompt_ui_components::grouped::{self, GroupedCard, GroupedRow};
 use systemprompt_ui_components::theme::rune::{El, Haptic, icon};
 use systemprompt_ui_components::theme::rune_kit::glyphs as kit_glyphs;
+use systemprompt_ui_sections::conversation::naming::agent_display;
 
 use super::super::Ctx;
 use super::super::states::{Empty, empty_line};
@@ -34,10 +35,11 @@ pub(crate) fn agents(
     let rows = agents.iter().map(|agent| {
         let on = chosen == Some(agent.as_str());
         let name = agent.clone();
-        let mut entry = GroupedRow::new(format!("{prefix}-agent-{agent}"), agent.clone())
-            .leading(Avatar::new(agent.clone(), agent.clone()).build(t))
+        let shown = agent_display(agent);
+        let mut entry = GroupedRow::new(format!("{prefix}-agent-{agent}"), shown.clone())
+            .leading(Avatar::new(agent.clone(), shown.clone()).build(t))
             .selected(on)
-            .label(agent.clone());
+            .label(shown);
         if on {
             entry = entry.trailing(
                 icon(&kit_glyphs::CHECK, t.icons.md)

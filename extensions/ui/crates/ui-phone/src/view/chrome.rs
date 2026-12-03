@@ -14,6 +14,8 @@ use systemprompt_ui_components::theme::rune::{El, col, el, row, text};
 use systemprompt_ui_components::theme::rune_kit::{glyphs as kit_glyphs, shell as kit_shell};
 use systemprompt_ui_components::typography::{TextRole, role};
 use systemprompt_ui_components::{glyphs, motion};
+use systemprompt_ui_sections::conversation::naming::heading;
+use systemprompt_ui_sections::conversation::transcript::Transcript;
 use systemprompt_ui_sections::conversation::{Capability, ConversationIntent};
 use systemprompt_ui_sections::notifications::NotificationIntent;
 use systemprompt_ui_views::conversation::ConversationWords;
@@ -68,15 +70,15 @@ fn title(screen: &Screen, s: &PhoneState) -> String {
         | Screen::NewSchedule
         | Screen::Schedule(_)
         | Screen::ScheduleCredentials => super::scheduled::title(s, screen),
-        Screen::Run(_) => s
-            .run
-            .header
-            .as_ref()
-            .map_or_else(|| "Run".to_owned(), |header| header.title.clone()),
-        Screen::Chat => s.conversation.open.as_ref().map_or_else(
-            || W::NewChat.text(s.locale).to_owned(),
-            |open| open.heading().to_owned(),
+        Screen::Run(_) => s.run.header.as_ref().map_or_else(
+            || "Run".to_owned(),
+            |header| heading(&header.title, &header.agent).title,
         ),
+        Screen::Chat => s
+            .conversation
+            .open
+            .as_ref()
+            .map_or_else(|| W::NewChat.text(s.locale).to_owned(), Transcript::heading),
         Screen::Inbox => W::Inbox.text(s.locale).to_owned(),
         Screen::Notice(_) => W::Notification.text(s.locale).to_owned(),
         Screen::Governance => super::governance::TITLE.to_owned(),
