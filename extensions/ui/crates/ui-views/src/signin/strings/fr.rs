@@ -140,5 +140,30 @@ pub(super) const fn text(key: SignInWords) -> &'static str {
             "Enterprise Demo {{version}} · Version de démonstration, sous licence systemprompt.io"
         },
         SignInWords::Cancel => "Annuler",
+        SignInWords::DeniedTitle => "Refusée dans le navigateur",
+        SignInWords::DeniedCause => "La connexion a été refusée dans le navigateur",
+        SignInWords::DeniedNext => "Réessayez et acceptez la connexion sur la page qui s'ouvre.",
+        SignInWords::AccountsTitle => "Comptes non chargés",
+        SignInWords::AccountsCause => {
+            "Cette application n'a pas pu charger les comptes conservés sur cet appareil"
+        },
+        SignInWords::AccountsNext => "Réessayez.",
+        SignInWords::Choose => "Choisissez une instance",
+        SignInWords::ChooseBody => {
+            "Choisissez l'instance avec laquelle travaille cet espace. Vous pourrez en ajouter d'autres plus tard dans les Paramètres."
+        },
+        SignInWords::ChooseList => "Instance",
+        SignInWords::Finish => "Terminer",
+        SignInWords::Finalizing => "Finalisation de la configuration",
+        SignInWords::FinalizingBody => {
+            "Synchronisation de vos skills et agents ({{synced}}/{{total}})"
+        },
+        SignInWords::SkillsOne => "{{count}} skill",
+        SignInWords::SkillsOther => "{{count}} skills",
+        SignInWords::AgentsOne => "{{count}} agent",
+        SignInWords::AgentsOther => "{{count}} agents",
+        SignInWords::ServersOne => "{{count}} serveur MCP",
+        SignInWords::ServersOther => "{{count}} serveurs MCP",
+        SignInWords::Counts => "{{skills}} · {{agents}} · {{servers}}",
     }
 }

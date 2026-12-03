@@ -259,5 +259,10 @@ pub(super) fn step<S: 'static>(
             pinned,
         } => super::hold::key_trust(c, instance, offered, pinned.as_deref()),
         SignInStage::Sync { instance, hold } => super::hold::sync(c, instance, hold),
+        SignInStage::Choose {
+            instances,
+            selected,
+        } => super::choose::choose(c, instances, selected.as_ref()),
+        SignInStage::Finalizing { synced, total } => super::choose::finalizing(c, *synced, *total),
     }
 }

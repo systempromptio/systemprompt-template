@@ -30,6 +30,8 @@ pub(super) const fn text(key: HoldWords) -> &'static str {
         HoldWords::CmdTrust => "De sleutel van de instantie vertrouwen",
         HoldWords::CmdSignOut => "Uitloggen",
         HoldWords::CmdUpdate => "De app-update ophalen",
+        HoldWords::CmdCancel => "De aanmelding in de browser annuleren",
+        HoldWords::CmdFinish => "Voltooien met deze instantie",
         HoldWords::Managed => "De instantie van je organisatie",
         HoldWords::ManagedBody => {
             "Je organisatie beheert dit apparaat en heeft ingesteld bij welke instantie het inlogt."

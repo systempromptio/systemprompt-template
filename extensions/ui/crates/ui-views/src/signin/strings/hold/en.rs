@@ -30,6 +30,8 @@ pub(super) const fn text(key: HoldWords) -> &'static str {
         HoldWords::CmdTrust => "Trust the instance's key",
         HoldWords::CmdSignOut => "Sign out",
         HoldWords::CmdUpdate => "Get the app update",
+        HoldWords::CmdCancel => "Cancel the browser sign-in",
+        HoldWords::CmdFinish => "Finish with this instance",
         HoldWords::Managed => "Your organisation's instance",
         HoldWords::ManagedBody => {
             "Your organisation manages this device and has set the instance it signs in to."

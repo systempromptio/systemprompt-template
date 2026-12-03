@@ -112,12 +112,19 @@ pub(super) fn browser<S: 'static>(
             SignInIntent::OpenBrowser,
         ));
     }
+    // Why: while the browser has the sign-in, the way out is Cancel, which
+    // drops the attempt's answer; Back only before it opens.
+    let (key, label, intent) = if waiting {
+        ("cancel", W::Cancel, SignInIntent::Cancel)
+    } else {
+        ("back", W::Back, SignInIntent::Back)
+    };
     actions.push(button(
         c,
-        "back",
-        W::Back.text(c.locale),
+        key,
+        label.text(c.locale),
         ButtonKind::Ghost,
-        SignInIntent::Back,
+        intent,
     ));
     Step {
         heading: if waiting {

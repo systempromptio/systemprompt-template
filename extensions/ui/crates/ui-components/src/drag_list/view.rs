@@ -4,6 +4,8 @@
 //! Vertical for a list, horizontal for a filmstrip. Under reduced motion
 //! the items land at once.
 
+use super::item::indicator;
+use super::state::neighbour;
 use super::strings::DragWords;
 use super::{DragItem, DragState, landing};
 use crate::icon_button::{IconButtonKind, IconButtonProps};
@@ -11,7 +13,7 @@ use crate::locale::{Catalogue, Locale};
 use crate::menu::{Menu, MenuItem};
 use crate::size_class::SizeClass;
 use crate::theme::Tokens;
-use crate::theme::rune::{Drag, El, Key, KeyEvent, Phase, col, el, row};
+use crate::theme::rune::{Drag, El, Key, KeyEvent, Phase, col, row};
 use crate::typography::caption;
 
 /// Which way the items run.
@@ -34,6 +36,7 @@ pub struct DragList<S> {
     items: Vec<DragItem>,
     access: fn(&mut S) -> &mut DragState,
     moved: fn(&mut S, usize, usize),
+    pressed: Option<fn(&mut S, usize)>,
 }
 
 impl<S: 'static> DragList<S> {
@@ -54,7 +57,16 @@ impl<S: 'static> DragList<S> {
             items: Vec::new(),
             access,
             moved,
+            pressed: None,
         }
+    }
+
+    // Why: a press that did not travel opens the item; the cell holds the
+    // drag, so the item's body cannot take the press itself.
+    #[must_use]
+    pub const fn pressed(mut self, pressed: fn(&mut S, usize)) -> Self {
+        self.pressed = Some(pressed);
+        self
     }
 
     #[must_use]
@@ -152,6 +164,9 @@ impl<S: 'static> DragList<S> {
         if state.held() == Some(index) {
             cell = cell.fill(t.colors.interaction_selected);
         }
+        if let Some(pressed) = self.pressed {
+            cell = cell.on_press(move |s: &mut S| pressed(s, index));
+        }
         let (access, moved, axis) = (self.access, self.moved, self.axis);
         let gap = space.xs;
         cell = cell
@@ -220,6 +235,13 @@ impl<S: 'static> DragList<S> {
                 drag.open_menu(index);
             }
         });
+        // Why: a phone's finger needs the class's whole hit target.
+        let trigger = if self.class.is_compact() {
+            let hit = self.class.rows(t).hit;
+            trigger.min_w(hit).min_h(hit)
+        } else {
+            trigger
+        };
         let (back, on) = match self.axis {
             Axis::Vertical => (DragWords::MoveUp, DragWords::MoveDown),
             Axis::Horizontal => (DragWords::MoveLeft, DragWords::MoveRight),
@@ -256,33 +278,6 @@ struct Place<'a> {
     state: &'a DragState,
     index: usize,
     len: usize,
-}
-
-const fn neighbour(index: usize, later: bool, len: usize) -> Option<usize> {
-    if later {
-        if index + 1 < len {
-            Some(index + 1)
-        } else {
-            None
-        }
-    } else {
-        index.checked_sub(1)
-    }
-}
-
-// Why: the line where a held item will land, in the focus colour and
-// the focus ring's width, across the list's cross axis.
-fn indicator(t: &Tokens, key: &str, axis: Axis) -> El {
-    let width = crate::focus::width(t);
-    let line = el()
-        .key(format!("{key}-drop"))
-        .fill(crate::focus::color(t))
-        .radius(t.layout.radius_full)
-        .a11y_hidden();
-    match axis {
-        Axis::Vertical => line.w_full().h(width),
-        Axis::Horizontal => line.h_full().w(width),
-    }
 }
 
 impl<S> std::fmt::Debug for DragList<S> {

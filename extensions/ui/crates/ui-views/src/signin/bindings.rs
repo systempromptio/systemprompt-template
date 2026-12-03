@@ -57,5 +57,10 @@ pub fn signin_bindings_in(locale: Locale) -> Vec<Binding<SignInIntent>> {
         palette(SignInIntent::TrustKey, H::CmdTrust.text(locale)),
         palette(SignInIntent::SignOut, H::CmdSignOut.text(locale)),
         palette(SignInIntent::OpenUpdate, H::CmdUpdate.text(locale)),
+        // Why: Escape stays Back's; cancelling a browser wait is its own
+        // button and command so the two never answer one key.
+        palette(SignInIntent::Cancel, H::CmdCancel.text(locale)),
+        chord(SignInIntent::Finish, "Enter"),
+        palette(SignInIntent::Finish, H::CmdFinish.text(locale)),
     ]
 }

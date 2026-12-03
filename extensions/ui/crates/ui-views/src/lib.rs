@@ -1,6 +1,7 @@
 //! Views for the native UI: the hello view the desktop host shows, and the
 //! window frame drawn from core's screen models.
 
+pub mod accounts;
 pub mod approvals;
 pub mod artifact;
 pub mod brain;
@@ -24,5 +25,6 @@ pub mod sheet;
 pub mod signin;
 pub mod slides;
 pub mod transcript;
+pub mod update;
 
 pub use systemprompt_ui_components as components;

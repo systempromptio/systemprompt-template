@@ -24,7 +24,7 @@ fn tokens(l: Locale, n: u32) -> Option<String> {
 fn provider(l: Locale, p: Option<&ModelProvider>) -> String {
     p.map_or_else(
         || PickWords::Other.text(l).to_owned(),
-        |p| strings::provider(p.id.as_str(), p.name.as_deref()),
+        |p| strings::provider(l, p.id.as_str(), p.name.as_deref()),
     )
 }
 

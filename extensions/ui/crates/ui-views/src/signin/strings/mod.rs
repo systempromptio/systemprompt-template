@@ -100,6 +100,25 @@ systemprompt_ui_components::catalogue_keys! {
         PitchSecure,
         BrandFoot,
         Cancel,
+        DeniedTitle,
+        DeniedCause,
+        DeniedNext,
+        AccountsTitle,
+        AccountsCause,
+        AccountsNext,
+        Choose,
+        ChooseBody,
+        ChooseList,
+        Finish,
+        Finalizing,
+        FinalizingBody,
+        SkillsOne,
+        SkillsOther,
+        AgentsOne,
+        AgentsOther,
+        ServersOne,
+        ServersOther,
+        Counts,
     }
 }
 
@@ -166,6 +185,42 @@ pub(crate) const PITCH_LINES: [SignInWords; 3] = [
 ];
 
 pub(crate) use key::grouped;
+
+// Why: what an instance offers to sync, one counted phrase per kind.
+#[must_use]
+pub(crate) fn counts(locale: Locale, skills: u32, agents: u32, servers: u32) -> String {
+    let say = |one, other, n: u32| {
+        systemprompt_ui_components::locale::Plural::new(one, other).say(locale, u64::from(n), &[])
+    };
+    SignInWords::Counts.say(
+        locale,
+        &[
+            (
+                "skills",
+                &say(SignInWords::SkillsOne, SignInWords::SkillsOther, skills),
+            ),
+            (
+                "agents",
+                &say(SignInWords::AgentsOne, SignInWords::AgentsOther, agents),
+            ),
+            (
+                "servers",
+                &say(SignInWords::ServersOne, SignInWords::ServersOther, servers),
+            ),
+        ],
+    )
+}
+
+#[must_use]
+pub(crate) fn finalizing(locale: Locale, synced: u16, total: u16) -> String {
+    SignInWords::FinalizingBody.say(
+        locale,
+        &[
+            ("synced", &synced.to_string()),
+            ("total", &total.to_string()),
+        ],
+    )
+}
 
 #[cfg(test)]
 mod tests {

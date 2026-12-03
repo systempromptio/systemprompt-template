@@ -30,6 +30,8 @@ pub(super) const fn text(key: HoldWords) -> &'static str {
         HoldWords::CmdTrust => "Faire confiance à la clé de l'instance",
         HoldWords::CmdSignOut => "Se déconnecter",
         HoldWords::CmdUpdate => "Obtenir la mise à jour de l'application",
+        HoldWords::CmdCancel => "Annuler la connexion dans le navigateur",
+        HoldWords::CmdFinish => "Terminer avec cette instance",
         HoldWords::Managed => "L'instance de votre organisation",
         HoldWords::ManagedBody => {
             "Votre organisation gère cet appareil et a défini l'instance à laquelle il se connecte."

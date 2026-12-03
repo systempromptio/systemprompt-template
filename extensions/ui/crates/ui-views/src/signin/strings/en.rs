@@ -126,5 +126,26 @@ pub(super) const fn text(key: SignInWords) -> &'static str {
             "Enterprise Demo {{version}} · Demo build, licensed by systemprompt.io"
         },
         SignInWords::Cancel => "Cancel",
+        SignInWords::DeniedTitle => "Sign-in declined",
+        SignInWords::DeniedCause => "The sign-in was declined in the browser",
+        SignInWords::DeniedNext => "Try again, and accept the sign-in on the page that opens.",
+        SignInWords::AccountsTitle => "Accounts not loaded",
+        SignInWords::AccountsCause => "This app could not load the accounts kept on this device",
+        SignInWords::AccountsNext => "Try again.",
+        SignInWords::Choose => "Choose an instance",
+        SignInWords::ChooseBody => {
+            "Choose the instance this workspace works with. You can add more later in Settings."
+        },
+        SignInWords::ChooseList => "Instance",
+        SignInWords::Finish => "Finish",
+        SignInWords::Finalizing => "Finishing setup",
+        SignInWords::FinalizingBody => "Syncing your skills and agents ({{synced}}/{{total}})",
+        SignInWords::SkillsOne => "{{count}} skill",
+        SignInWords::SkillsOther => "{{count}} skills",
+        SignInWords::AgentsOne => "{{count}} agent",
+        SignInWords::AgentsOther => "{{count}} agents",
+        SignInWords::ServersOne => "{{count}} MCP server",
+        SignInWords::ServersOther => "{{count}} MCP servers",
+        SignInWords::Counts => "{{skills}} · {{agents}} · {{servers}}",
     }
 }

@@ -43,7 +43,15 @@ pub(super) fn problem<S: 'static>(c: StepCx<'_, S>, problem: &SignInProblem) -> 
     // Why: trying again cannot cure a version the instance refuses, so an
     // incompatible instance leads with another instance and only offers a
     // second look; every other failure leads with trying again.
-    let actions = if incompatible {
+    let actions = if *problem == SignInProblem::AccountsUnavailable {
+        vec![button(
+            c,
+            "retry",
+            W::Retry.text(c.locale),
+            ButtonKind::Primary,
+            SignInIntent::Retry,
+        )]
+    } else if incompatible {
         vec![
             button(
                 c,

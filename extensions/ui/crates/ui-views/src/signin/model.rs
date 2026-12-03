@@ -9,7 +9,9 @@ use systemprompt_screens::sign_in::{SignInFaultKind, SignInStepKind, SignInView}
 use systemprompt_ui_components::locale::Locale;
 use systemprompt_ui_components::theme::rune::TextEdit;
 
-use super::stages::{PairingFault, PairingStep, SignInPath, SignOutNotice, SyncHold};
+use super::stages::{
+    ChoosableInstance, PairingFault, PairingStep, SignInPath, SignOutNotice, SyncHold,
+};
 use crate::transcript::RowRef;
 
 /// What the window reserves: at its bottom edge the on-screen keyboard and the
@@ -51,6 +53,11 @@ pub enum SignInProblem {
     // Why: the app update stopped before the installer had it; `reason` is
     // the updater's own sentence, which names its next step.
     UpdateFailed { reason: String },
+    // Why: the person declined the sign-in on the browser's page.
+    Denied,
+    // Why: the accounts this device keeps did not load; only trying again
+    // helps, so no other instance is offered.
+    AccountsUnavailable,
 }
 
 /// The step on screen.
@@ -106,6 +113,16 @@ pub enum SignInStage {
         instance: String,
         hold: SyncHold,
     },
+    // Why: after sign-in, the instance this workspace works with, each
+    // offered with what it syncs; `selected` is the row Finish takes.
+    Choose {
+        instances: Vec<ChoosableInstance>,
+        selected: Option<RowRef>,
+    },
+    Finalizing {
+        synced: u16,
+        total: u16,
+    },
 }
 
 impl SignInStage {
@@ -127,6 +144,8 @@ impl SignInStage {
             Self::Pairing { .. } => "pairing",
             Self::KeyTrust { .. } => "key-trust",
             Self::Sync { .. } => "sync",
+            Self::Choose { .. } => "choose",
+            Self::Finalizing { .. } => "finalizing",
         }
     }
 }

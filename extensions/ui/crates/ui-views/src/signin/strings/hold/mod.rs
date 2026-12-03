@@ -31,6 +31,8 @@ systemprompt_ui_components::catalogue_keys! {
         CmdTrust,
         CmdSignOut,
         CmdUpdate,
+        CmdCancel,
+        CmdFinish,
         Managed,
         ManagedBody,
         Restoring,

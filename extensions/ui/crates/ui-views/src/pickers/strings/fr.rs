@@ -30,6 +30,7 @@ pub(super) const fn text(key: PickWords) -> &'static str {
         PickWords::Reasoning => "Raisonnement",
         PickWords::Vision => "Vision",
         PickWords::Other => "Autres",
+        PickWords::Gateway => "Gouvernance",
         PickWords::Details => "Détails",
         PickWords::Retry => "Réessayer",
         PickWords::Offline => {

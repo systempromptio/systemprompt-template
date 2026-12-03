@@ -6,6 +6,7 @@
 //! the sessions with New session at its trailing edge and lists them by day.
 //! Search lives here only. A row's press opens its session in a tab.
 
+pub mod hero;
 mod list;
 #[cfg(test)]
 mod locale_tests;

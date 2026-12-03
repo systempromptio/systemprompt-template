@@ -2,6 +2,8 @@
 // and link once: each part's tests live in their own file.
 #![cfg(test)]
 
+mod accounts_host;
+mod accounts_views;
 mod artifacts;
 mod brain_design;
 mod brain_host;
@@ -64,6 +66,7 @@ mod frame_zones;
 mod governance_host;
 mod governance_states;
 mod hello_tree;
+mod hero_view;
 mod knowledge_access_panel;
 mod knowledge_access_states;
 mod knowledge_access_support;
@@ -78,6 +81,7 @@ mod knowledge_tree_states;
 mod knowledge_tree_walk;
 mod notifications_host;
 mod notifications_states;
+mod patch_provider_name;
 mod pickers_composer;
 #[path = "dp/pickers_groups.rs"]
 mod pickers_groups;
@@ -109,6 +113,8 @@ mod sheet_budget;
 mod sheet_model;
 mod sheet_support;
 mod sheet_view;
+mod sidebar_order_view;
+mod signin_choose;
 mod signin_host;
 mod signin_key_trust;
 mod signin_keys;
@@ -122,6 +128,7 @@ mod transcript_caption;
 mod transcript_intents;
 mod transcript_scroll;
 mod transcript_states;
+mod update_flow;
 mod views_support;
 mod work_pane;
 mod work_support;

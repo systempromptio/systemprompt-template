@@ -30,6 +30,8 @@ pub(super) const fn text(key: HoldWords) -> &'static str {
         HoldWords::CmdTrust => "Confiar en la clave de la instancia",
         HoldWords::CmdSignOut => "Cerrar sesión",
         HoldWords::CmdUpdate => "Obtener la actualización de la aplicación",
+        HoldWords::CmdCancel => "Cancelar el inicio de sesión en el navegador",
+        HoldWords::CmdFinish => "Terminar con esta instancia",
         HoldWords::Managed => "La instancia de tu organización",
         HoldWords::ManagedBody => {
             "Tu organización gestiona este dispositivo y ha fijado la instancia en la que inicia sesión."

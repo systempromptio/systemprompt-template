@@ -34,6 +34,8 @@ const fn fixed(problem: &SignInProblem) -> Option<(W, W, W)> {
         SignInProblem::NoHarnessHost => (W::NoHostTitle, W::NoHostCause, W::NoHostNext),
         SignInProblem::NotEnabled => (W::NotEnabledTitle, W::NotEnabledCause, W::NotEnabledNext),
         SignInProblem::Unexpected => (W::UnexpectedTitle, W::UnexpectedCause, W::UnexpectedNext),
+        SignInProblem::Denied => (W::DeniedTitle, W::DeniedCause, W::DeniedNext),
+        SignInProblem::AccountsUnavailable => (W::AccountsTitle, W::AccountsCause, W::AccountsNext),
         SignInProblem::Unreachable { .. }
         | SignInProblem::CleartextRefused { .. }
         | SignInProblem::CertificateRefused { .. }

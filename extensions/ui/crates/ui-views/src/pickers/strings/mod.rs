@@ -34,6 +34,7 @@ systemprompt_ui_components::catalogue_keys! {
         Reasoning,
         Vision,
         Other,
+        Gateway,
         Details,
         Retry,
         Offline,
@@ -112,10 +113,13 @@ impl Catalogue for PickWords {
 }
 
 // Why: a provider's display name: the known catalog ids by their brand,
-// then the name the instance gives, then the id title-cased.
+// then the name the instance gives, then the id title-cased. The gateway's
+// own id, which the instance does not name while it lists no models for it,
+// reads as Governance, never as the product's id.
 #[must_use]
-pub(crate) fn provider(id: &str, name: Option<&str>) -> String {
+pub(crate) fn provider(l: Locale, id: &str, name: Option<&str>) -> String {
     match id.to_ascii_lowercase().as_str() {
+        "systemprompt" if name.is_none() => PickWords::Gateway.text(l).to_owned(),
         "anthropic" => "Anthropic".to_owned(),
         "openai" => "OpenAI".to_owned(),
         "google" | "gemini" => "Google".to_owned(),

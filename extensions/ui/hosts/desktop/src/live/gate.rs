@@ -139,7 +139,9 @@ fn back(app: &mut LiveApp) {
         | SignInStage::BelowMinimum { .. } => {
             gate.stage = instance_step(false, None);
         },
-        SignInStage::Instance { .. } => gate.stage = SignInStage::Welcome,
+        SignInStage::Instance { .. } | SignInStage::Choose { .. } => {
+            gate.stage = SignInStage::Welcome;
+        },
         // Why: a key review is answered by trusting the key or signing
         // out, never stepped back from (`key_trust`); an update in flight
         // may already be with the installer, so the window waits for it; the
@@ -152,7 +154,8 @@ fn back(app: &mut LiveApp) {
         | SignInStage::Restoring { .. }
         | SignInStage::Managed { .. }
         | SignInStage::Options { .. }
-        | SignInStage::Pairing { .. } => {},
+        | SignInStage::Pairing { .. }
+        | SignInStage::Finalizing { .. } => {},
     }
 }
 
@@ -188,7 +191,7 @@ pub fn apply(app: &mut LiveApp, intent: SignInIntent) {
                 app.push(Effect::SignIn(url));
             }
         },
-        SignInIntent::Back => back(app),
+        SignInIntent::Back | SignInIntent::Cancel => back(app),
         // Why: a key that could not be kept is asked for again from its
         // review; a refusal at the address (no harness served) goes back to
         // the address; any other retries the browser step.
@@ -230,7 +233,8 @@ pub fn apply(app: &mut LiveApp, intent: SignInIntent) {
         | SignInIntent::ChoosePairing
         | SignInIntent::ScanCode
         | SignInIntent::TypeCode
-        | SignInIntent::SubmitCode => {},
+        | SignInIntent::SubmitCode
+        | SignInIntent::Finish => {},
     }
 }
 

@@ -87,8 +87,8 @@ pub use session_menu::{
 };
 pub use sidebar::{
     Destination, ListExtras, MoreRows, OpenMenu, OpenSession, SidebarParts, admission_reason,
-    admission_reason_in, availability_reason, availability_reason_in, sidebar, sidebar_layered,
-    sidebar_with,
+    admission_reason_in, availability_reason, availability_reason_in, projects, sidebar,
+    sidebar_layered, sidebar_with,
 };
 pub use status_bar::{UpdateBar, titlebar_updating};
 pub use systemprompt_ui_components::size_class::SizeClass;

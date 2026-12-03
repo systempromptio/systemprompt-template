@@ -30,6 +30,7 @@ pub(super) const fn text(key: PickWords) -> &'static str {
         PickWords::Reasoning => "Reasoning",
         PickWords::Vision => "Vision",
         PickWords::Other => "Other",
+        PickWords::Gateway => "Governance",
         PickWords::Details => "Details",
         PickWords::Retry => "Try again",
         PickWords::Offline => "You are offline. The list loads when the connection returns.",

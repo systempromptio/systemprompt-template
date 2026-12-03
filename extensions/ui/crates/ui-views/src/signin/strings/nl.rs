@@ -140,5 +140,28 @@ pub(super) const fn text(key: SignInWords) -> &'static str {
             "Enterprise Demo {{version}} · Demoversie, in licentie gegeven door systemprompt.io"
         },
         SignInWords::Cancel => "Annuleren",
+        SignInWords::DeniedTitle => "Aanmelding geweigerd",
+        SignInWords::DeniedCause => "De aanmelding is in de browser geweigerd",
+        SignInWords::DeniedNext => {
+            "Probeer het opnieuw en accepteer de aanmelding op de pagina die opent."
+        },
+        SignInWords::AccountsTitle => "Accounts niet geladen",
+        SignInWords::AccountsCause => "Deze app kon de accounts op dit apparaat niet laden",
+        SignInWords::AccountsNext => "Probeer het opnieuw.",
+        SignInWords::Choose => "Kies een instantie",
+        SignInWords::ChooseBody => {
+            "Kies de instantie waarmee deze werkruimte werkt. Je kunt er later meer toevoegen in Instellingen."
+        },
+        SignInWords::ChooseList => "Instantie",
+        SignInWords::Finish => "Voltooien",
+        SignInWords::Finalizing => "Configuratie voltooien",
+        SignInWords::FinalizingBody => "Je skills en agents synchroniseren ({{synced}}/{{total}})",
+        SignInWords::SkillsOne => "{{count}} skill",
+        SignInWords::SkillsOther => "{{count}} skills",
+        SignInWords::AgentsOne => "{{count}} agent",
+        SignInWords::AgentsOther => "{{count}} agents",
+        SignInWords::ServersOne => "{{count}} MCP-server",
+        SignInWords::ServersOther => "{{count}} MCP-servers",
+        SignInWords::Counts => "{{skills}} · {{agents}} · {{servers}}",
     }
 }

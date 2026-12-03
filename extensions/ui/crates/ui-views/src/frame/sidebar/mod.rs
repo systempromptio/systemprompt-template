@@ -13,6 +13,7 @@ mod foot;
 mod head;
 mod new;
 mod open;
+pub mod projects;
 mod row;
 mod search;
 mod section;

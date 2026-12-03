@@ -73,3 +73,15 @@ pub fn landing(from: usize, travel: f32, pitch: f32, len: usize) -> usize {
     let last = (len - 1) as f32;
     (from as f32 + steps).clamp(0.0, last) as usize
 }
+
+pub(super) const fn neighbour(index: usize, later: bool, len: usize) -> Option<usize> {
+    if later {
+        if index + 1 < len {
+            Some(index + 1)
+        } else {
+            None
+        }
+    } else {
+        index.checked_sub(1)
+    }
+}

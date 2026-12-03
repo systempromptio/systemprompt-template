@@ -30,6 +30,7 @@ pub(super) const fn text(key: PickWords) -> &'static str {
         PickWords::Reasoning => "Razonamiento",
         PickWords::Vision => "Visión",
         PickWords::Other => "Otros",
+        PickWords::Gateway => "Gobernanza",
         PickWords::Details => "Detalles",
         PickWords::Retry => "Reintentar",
         PickWords::Offline => "No tienes conexión. La lista se cargará cuando vuelva la conexión.",

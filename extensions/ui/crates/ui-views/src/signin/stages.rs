@@ -1,6 +1,9 @@
 //! The phone's sign-in steps beyond the browser: the ways an instance
-//! offers to sign in, the pairing code, the manifest key and the first
-//! sync. Each is a plain value the step builders draw.
+//! offers to sign in, the pairing code, the manifest key, the first sync
+//! and the instance chosen after sign-in. Each is a plain value the step
+//! builders draw.
+
+use crate::transcript::RowRef;
 
 /// One of the ways the instance offers to sign in.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -57,4 +60,15 @@ pub enum SyncHold {
     Failed(SyncCause),
     PinUnwritable,
     BuildRefused { missing: Vec<String> },
+}
+
+/// An instance offered after sign-in, with what it would sync.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ChoosableInstance {
+    pub id: RowRef,
+    pub name: String,
+    pub host: String,
+    pub skills: u32,
+    pub agents: u32,
+    pub servers: u32,
 }
