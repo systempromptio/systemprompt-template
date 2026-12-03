@@ -74,12 +74,14 @@ fn covers(rect: [f32; 4], disc: &Disc<'_>) -> bool {
 
 const SAMPLES: usize = 12;
 
-fn crosses(rect: [f32; 4], (a, b): ([f32; 2], [f32; 2])) -> bool {
-    (0..=SAMPLES).any(|i| {
-        let k = i as f32 / SAMPLES as f32;
-        let x = (b[0] - a[0]).mul_add(k, a[0]);
-        let y = (b[1] - a[1]).mul_add(k, a[1]);
-        x > rect[0] && x < rect[0] + rect[2] && y > rect[1] && y < rect[1] + rect[3]
+pub(super) type Segment = ([f32; 2], [f32; 2]);
+
+fn crosses(rect: [f32; 4], (from, to): Segment) -> bool {
+    (0..=SAMPLES).any(|step| {
+        let share = step as f32 / SAMPLES as f32;
+        let across = (to[0] - from[0]).mul_add(share, from[0]);
+        let down = (to[1] - from[1]).mul_add(share, from[1]);
+        across > rect[0] && across < rect[0] + rect[2] && down > rect[1] && down < rect[1] + rect[3]
     })
 }
 
@@ -121,7 +123,7 @@ fn order(a: &Ask, b: &Ask) -> Ordering {
 #[must_use]
 pub(super) fn place(
     mut asks: Vec<Ask>,
-    (discs, segments): (&[Disc<'_>], &[([f32; 2], [f32; 2])]),
+    (discs, segments): (&[Disc<'_>], &[Segment]),
     m: &Metrics,
     bounds: [f32; 2],
 ) -> Vec<Spot> {
@@ -129,10 +131,10 @@ pub(super) fn place(
     let mut placed: Vec<Spot> = Vec::with_capacity(asks.len());
     for ask in asks {
         let text = ellipsis(&ask.text, m.budget);
-        if ask.rank >= Rank::Link && ask.rank != Rank::Leaf && text != ask.text {
+        if matches!(ask.rank, Rank::Link | Rank::Edge) && text != ask.text {
             continue;
         }
-        let size = [text.chars().count() as f32 * m.glyph + m.gap * 2.0, m.line];
+        let size = [m.gap.mul_add(2.0, text.chars().count() as f32 * m.glyph), m.line];
         let options = candidates(&ask, size, m, bounds);
         let clear_of_labels = |r: &[f32; 4]| placed.iter().all(|s| !overlaps(*r, s.rect));
         let clear_of_discs = |r: &[f32; 4]| discs.iter().all(|d| d.id == ask.id || !covers(*r, d));

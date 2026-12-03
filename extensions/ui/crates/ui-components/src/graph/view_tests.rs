@@ -80,7 +80,10 @@ fn nodes_are_named_buttons_inside_the_box() {
         assert!(left >= 0.0 && top >= 0.0 && left + wide <= SIZE.0 && top + high <= SIZE.1);
     }
     assert!(element(&rt, "brain-name-a").is_some(), "a hub is named");
-    assert!(element(&rt, "brain-name-c").is_none(), "a leaf is not");
+    assert!(
+        element(&rt, "brain-name-c").is_some(),
+        "a small graph names its leaves too"
+    );
 }
 
 #[test]
