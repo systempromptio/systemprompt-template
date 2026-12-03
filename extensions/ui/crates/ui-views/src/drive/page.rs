@@ -79,33 +79,8 @@ pub fn drive_page<S: 'static>(
         column = column.child(toolbar(t, page, search, host, size));
     }
     column = column.child(body(t, page, host, size));
-    if content && !page.entries.is_empty() {
-        if page.more {
-            let load = act(
-                t,
-                ("drive-more", W::LoadMore.text(locale)),
-                ButtonKind::Secondary,
-                size,
-                move |s: &mut S| {
-                    send(s, DriveIntent::LoadMore);
-                },
-            );
-            column = column.child(more(t, "drive-partial", W::LoadingMore.text(locale), load));
-        }
-        let tray = Tray {
-            paused: matches!(page.read, DriveRead::Offline { .. }),
-            open: page.issues_open,
-            locale,
-        };
-        column = column.child(sync_line(t, &page.sync, tray, size, to_intent(send)));
-    }
     if content {
-        column = column.child(folder_line(
-            t,
-            &page.folder,
-            (size, locale),
-            to_intent(send),
-        ));
+        column = column.children(footer(t, page, send, size));
     }
     let mut region = region(t, locale);
     if let DriveRead::Offline { saved } = &page.read {
@@ -122,6 +97,45 @@ pub fn drive_page<S: 'static>(
         ));
     }
     region.child(column)
+}
+
+// Why: under the tree once it has rows: Load more while the instance holds
+// more and the sync's line; the sync folder's line stands even with none.
+fn footer<S: 'static>(
+    t: &Tokens,
+    page: &DrivePage,
+    send: super::Dispatch<S>,
+    size: SizeClass,
+) -> Vec<El> {
+    let locale = page.locale;
+    let mut out = Vec::new();
+    if !page.entries.is_empty() {
+        if page.more {
+            let load = act(
+                t,
+                ("drive-more", W::LoadMore.text(locale)),
+                ButtonKind::Secondary,
+                size,
+                move |s: &mut S| {
+                    send(s, DriveIntent::LoadMore);
+                },
+            );
+            out.push(more(t, "drive-partial", W::LoadingMore.text(locale), load));
+        }
+        let tray = Tray {
+            paused: matches!(page.read, DriveRead::Offline { .. }),
+            open: page.issues_open,
+            locale,
+        };
+        out.push(sync_line(t, &page.sync, tray, size, to_intent(send)));
+    }
+    out.push(folder_line(
+        t,
+        &page.folder,
+        (size, locale),
+        to_intent(send),
+    ));
+    out
 }
 
 // Why: the sync line's presses are the page's own intents.

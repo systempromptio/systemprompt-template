@@ -236,7 +236,7 @@ fn the_search_is_in_the_browser_and_clears() {
 #[test]
 fn the_sync_line_and_its_folder_are_the_browsers() {
     let mut synced = page();
-    synced.sync.failures = vec![SyncIssue {
+    synced.sync.progress.failures = vec![SyncIssue {
         id: RowRef("sync".to_owned()),
         name: "Drive".to_owned(),
         cause: "The folder is full".to_owned(),

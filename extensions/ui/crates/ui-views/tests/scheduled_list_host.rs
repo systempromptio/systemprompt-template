@@ -167,8 +167,7 @@ pub(crate) fn view(app: &ScheduledApp, _: &mut Cx<ScheduledApp>) -> El {
             &app.list,
             (&app.search, HOST),
             app.size,
-            &mut layer,
-            Vec::new(),
+            (&mut layer, Vec::new()),
         )
     };
     root(page, layer)

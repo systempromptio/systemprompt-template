@@ -204,7 +204,7 @@ fn a_card_in_flight_holds_its_buttons_and_a_failure_keeps_them_with_its_reason()
     assert!(!find(&rt, "proposal-accept-p1").focusable);
     assert!(!find(&rt, "proposal-reject-p1").focusable);
     click(&mut rt, "proposal-accept-p1");
-    rt.update(|host, _| assert!(host.intents.is_empty()));
+    rt.update(|host, _| assert_eq!(host.intents, Vec::<DriveIntent>::new()));
 
     let failed = ProposalState::Failed {
         reason: "The answer did not reach the instance.".to_owned(),

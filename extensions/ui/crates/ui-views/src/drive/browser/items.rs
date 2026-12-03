@@ -71,16 +71,14 @@ fn meta(item: &BrowserItem, locale: Locale) -> String {
     if item.trashed {
         return W::Trashed.text(locale).to_owned();
     }
-    let owner = match &item.owner {
-        Owner::Me => Some(W::OwnerMe.text(locale).to_owned()),
-        Owner::Person(name) => Some(name.clone()),
-        Owner::Unknown => None,
-    };
     let when = ago_words(locale, item.modified.ago_ms);
     let updated = W::Updated.say(locale, &[("when", &when)]);
-    owner.map_or(updated.clone(), |owner| {
-        format!("{}, {updated}", W::OwnedBy.say(locale, &[("name", &owner)]))
-    })
+    let owner = match &item.owner {
+        Owner::Me => W::OwnerMe.text(locale).to_owned(),
+        Owner::Person(name) => name.clone(),
+        Owner::Unknown => return updated,
+    };
+    format!("{}, {updated}", W::OwnedBy.say(locale, &[("name", &owner)]))
 }
 
 const fn access_word(access: Access) -> W {
@@ -105,9 +103,10 @@ fn access(t: &Tokens, item: &BrowserItem, size: SizeClass, locale: Locale) -> Op
 
 fn described(item: &BrowserItem, locale: Locale) -> String {
     let said = meta(item, locale);
-    item.access.map_or(said.clone(), |a| {
-        format!("{said}, {}", access_word(a).text(locale))
-    })
+    let Some(a) = item.access else {
+        return said;
+    };
+    format!("{said}, {}", access_word(a).text(locale))
 }
 
 fn select<S: 'static>(

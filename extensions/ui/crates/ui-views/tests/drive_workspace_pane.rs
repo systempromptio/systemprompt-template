@@ -34,7 +34,13 @@ fn pane(app: &WorkspaceApp, more: bool) -> El {
         send: |_: &mut WorkspaceApp, _: DocModeIntent| {},
         editor: Some(el().key("test-editor").w_full().h_full()),
     };
-    let page = drive_workspace_pane(t, &app.doc, parts, HOST, (Some(editing), more), &mut layer);
+    let page = drive_workspace_pane(
+        t,
+        &app.doc,
+        (parts, more),
+        HOST,
+        (Some(editing), &mut layer),
+    );
     root(page, layer)
 }
 

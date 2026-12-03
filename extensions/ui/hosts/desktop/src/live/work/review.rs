@@ -55,9 +55,9 @@ pub(super) async fn answer(
     (document, proposal): (&str, &str),
     verdict: Verdict,
 ) -> Result<(), ReviewFailure> {
-    let invalid = || ReviewFailure::Failed(super::effects::INVALID);
-    let document = DocumentId::try_new(document.to_owned()).map_err(|_| invalid())?;
-    let proposal = DocumentProposalId::try_new(proposal.to_owned()).map_err(|_| invalid())?;
+    let document = super::effects::document_id(document).map_err(ReviewFailure::Failed)?;
+    let proposal = DocumentProposalId::try_new(proposal.to_owned())
+        .map_err(|_invalid| ReviewFailure::Failed(super::effects::INVALID))?;
     let drive = person_client(handle)
         .map_err(|DriveWithheld| ReviewFailure::Failed(DriveProblem::Withheld))?;
     match verdict {

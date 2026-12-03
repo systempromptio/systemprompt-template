@@ -12,7 +12,7 @@ use systemprompt_ui_views::drive::workspace::{
 use systemprompt_ui_views::frame::SizeClass;
 use systemprompt_ui_views::transcript::RowRef;
 
-use crate::drive_workspace_host::{WorkspaceApp, markdown, view};
+use crate::drive_workspace_host::{WorkspaceApp, centre, markdown, view};
 use crate::views_support::{
     BRAND, REGULAR, assert_state, assert_still, find, has, matrix, run, sizes,
 };
@@ -91,7 +91,7 @@ fn at_compact_the_drawer_is_a_page_with_the_comments() {
 
 #[test]
 fn the_mode_switch_holds_edit_back_and_says_why() {
-    let rt = open(regular());
+    let rt = run(regular(), centre, REGULAR, false);
     assert!(has(&rt, "workspace-mode"));
     assert!(
         find(&rt, "workspace-mode-reason")

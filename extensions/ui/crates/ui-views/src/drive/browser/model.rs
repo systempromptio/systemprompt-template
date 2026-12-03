@@ -148,6 +148,15 @@ impl Default for BrowserFilters {
     }
 }
 
+/// The sync under the documents: how far it has got, the folder it keeps on
+/// this device, and whether its problem rows are open.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct BrowserSync {
+    pub progress: SyncProgress,
+    pub folder: SyncFolder,
+    pub issues_open: bool,
+}
+
 /// The whole browser as the host hands it to the view.
 #[derive(Debug, Clone, PartialEq)]
 pub struct BrowserPage {
@@ -173,9 +182,7 @@ pub struct BrowserPage {
     pub path: Vec<Crumb>,
     pub notice: Option<BrowserNotice>,
     pub more: bool,
-    pub sync: SyncProgress,
-    pub sync_folder: SyncFolder,
-    pub issues_open: bool,
+    pub sync: BrowserSync,
 }
 
 impl BrowserPage {
@@ -202,9 +209,7 @@ impl BrowserPage {
             path: Vec::new(),
             notice: None,
             more: false,
-            sync: SyncProgress::default(),
-            sync_folder: SyncFolder::default(),
-            issues_open: false,
+            sync: BrowserSync::default(),
         }
     }
 

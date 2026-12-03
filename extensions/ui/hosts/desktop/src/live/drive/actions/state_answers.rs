@@ -82,12 +82,40 @@ impl DriveActions {
     }
 
     pub fn on_answer(&mut self, answer: DriveAnswer) {
-        if let Some(sharing) = self.on_document(answer) {
+        let Some(rest) = self.on_document(answer) else {
+            return;
+        };
+        if let Some(sharing) = self.on_folder(rest) {
             self.on_sharing(sharing);
         }
     }
 
-    // Why: the listing and lifecycle answers; any other is handed back.
+    // Why: the folder answers; any other is handed back.
+    fn on_folder(&mut self, answer: DriveAnswer) -> Option<DriveAnswer> {
+        match answer {
+            DriveAnswer::FolderRenamed { result, .. } => {
+                self.only_fault(DriveVerb::RenameFolder, result.map(drop));
+            },
+            DriveAnswer::FolderMoved { result, .. } => {
+                self.only_fault(DriveVerb::MoveFolder, result.map(drop));
+            },
+            DriveAnswer::Subfolders { parent, result } => match result {
+                Ok(folders) => self.keep_folders(parent, folders),
+                Err(problem) => self.fault(DriveVerb::Subfolders, problem),
+            },
+            DriveAnswer::FolderCreated { result } => match result {
+                Ok(folder) => {
+                    self.me = Some(folder.owner_user_id.clone());
+                    self.add_folder(folder);
+                },
+                Err(problem) => self.fault(DriveVerb::CreateFolder, problem),
+            },
+            other => return Some(other),
+        }
+        None
+    }
+
+    // Why: the listing and document lifecycle answers; any other is handed back.
     fn on_document(&mut self, answer: DriveAnswer) -> Option<DriveAnswer> {
         match answer {
             DriveAnswer::Listed { generation, result } => {
@@ -137,23 +165,6 @@ impl DriveActions {
                 },
                 Err(problem) => self.fault(DriveVerb::Transfer, problem),
             },
-            DriveAnswer::FolderRenamed { result, .. } => {
-                self.only_fault(DriveVerb::RenameFolder, result.map(drop));
-            },
-            DriveAnswer::FolderMoved { result, .. } => {
-                self.only_fault(DriveVerb::MoveFolder, result.map(drop));
-            },
-            DriveAnswer::Subfolders { parent, result } => match result {
-                Ok(folders) => self.keep_folders(parent, folders),
-                Err(problem) => self.fault(DriveVerb::Subfolders, problem),
-            },
-            DriveAnswer::FolderCreated { result } => match result {
-                Ok(folder) => {
-                    self.me = Some(folder.owner_user_id.clone());
-                    self.add_folder(folder);
-                },
-                Err(problem) => self.fault(DriveVerb::CreateFolder, problem),
-            },
             DriveAnswer::OwnersNamed { result } => match result {
                 Ok(people) => self.keep_owner_names(people),
                 Err(problem) => {
@@ -178,7 +189,7 @@ impl DriveActions {
         None
     }
 
-    // Why: what `on_document` handed back: sharing, people, comments,
+    // Why: what `on_folder` handed back: sharing, people, comments,
     // thumbnails and uploads.
     #[expect(
         clippy::too_many_lines,
@@ -266,7 +277,7 @@ impl DriveActions {
                 self.uploads.progress(ticket, progress);
             },
             DriveAnswer::Uploaded { ticket, result } => self.uploaded(ticket, result),
-            // Why: `on_document` applied every other answer already.
+            // Why: `on_document` and `on_folder` applied every other answer already.
             _ => {},
         }
     }

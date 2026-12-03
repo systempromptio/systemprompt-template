@@ -162,10 +162,9 @@ pub fn drive_workspace_centre<S: DrawerTabsHost + 'static>(
 pub fn drive_workspace_pane<S: DrawerTabsHost + 'static>(
     t: &Tokens,
     doc: &WorkspaceDocument,
-    parts: WorkspaceParts<'_>,
+    (parts, more): (WorkspaceParts<'_>, bool),
     host: WorkspaceHost<S>,
-    (editing, more): (Option<DocEditing<S>>, bool),
-    layer: &mut Vec<El>,
+    (editing, layer): (Option<DocEditing<S>>, &mut Vec<El>),
 ) -> El {
     workspace(
         t,

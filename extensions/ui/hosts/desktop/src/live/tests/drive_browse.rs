@@ -81,7 +81,11 @@ fn folders_open_from_their_row_and_the_path_leads_back_by_crumb_and_by_key() {
         r,
         DriveRequest::List { scope, folder: Some(f), .. } if scope.as_str() == "folder" && f.as_str() == ACME
     )));
-    assert!(asked.iter().any(|r| matches!(r, DriveRequest::Subfolders(Some(f)) if f.as_str() == ACME)));
+    assert!(
+        asked
+            .iter()
+            .any(|r| matches!(r, DriveRequest::Subfolders(Some(f)) if f.as_str() == ACME))
+    );
     assert_eq!(crumbs(&app), ["Acme"]);
 
     answer(&mut app, Some(ACME), vec![folder(Q1, Some(ACME), "Q1")]);
@@ -135,18 +139,24 @@ fn the_search_is_asked_again_by_every_read_until_it_is_cleared() {
         DriveRequest::Search { text, .. } if text == "plan"
     )));
     assert!(
-        !asked.iter().any(|r| matches!(r, DriveRequest::Subfolders(_))),
+        !asked
+            .iter()
+            .any(|r| matches!(r, DriveRequest::Subfolders(_))),
         "a search lists documents, not folders"
     );
     browser_intent(&mut app, BrowserIntent::Retry);
-    assert!(requests(&mut app)
-        .iter()
-        .any(|r| matches!(r, DriveRequest::Search { .. })));
+    assert!(
+        requests(&mut app)
+            .iter()
+            .any(|r| matches!(r, DriveRequest::Search { .. }))
+    );
     browser_intent(&mut app, BrowserIntent::ClearSearch);
-    assert!(app.drive.ui.browser.search.text.is_empty());
-    assert!(requests(&mut app)
-        .iter()
-        .any(|r| matches!(r, DriveRequest::List { .. })));
+    assert_eq!(app.drive.ui.browser.search.text, "");
+    assert!(
+        requests(&mut app)
+            .iter()
+            .any(|r| matches!(r, DriveRequest::List { .. }))
+    );
 }
 
 #[test]
@@ -155,14 +165,20 @@ fn the_place_search_and_selection_survive_a_document_opened_and_left() {
     answer(&mut app, None, vec![folder(ACME, None, "Acme")]);
     browser_intent(&mut app, BrowserIntent::Open(row(ACME)));
     app.drive.ui.browser.search.text = "plan".to_owned();
-    browser_intent(&mut app, BrowserIntent::ToggleSelect(RowRef(DOC.to_owned())));
+    browser_intent(
+        &mut app,
+        BrowserIntent::ToggleSelect(RowRef(DOC.to_owned())),
+    );
     requests(&mut app);
 
     let subject = WorkSubject::Document {
         id: DOC.to_owned(),
         title: "Plan.md".to_owned(),
     };
-    work::work(&mut app, systemprompt_ui_views::frame::work::WorkIntent::Open(subject));
+    work::work(
+        &mut app,
+        systemprompt_ui_views::frame::work::WorkIntent::Open(subject),
+    );
     work::leave_detail(&mut app, |s| matches!(s, WorkSubject::Document { .. }));
 
     let page = browser_page(&app, 1.0);

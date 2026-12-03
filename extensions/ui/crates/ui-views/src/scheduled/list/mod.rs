@@ -89,8 +89,7 @@ pub fn scheduled_list_under<S: 'static>(
     model: &ScheduledList,
     (edit, host): (&TextEdit, ScheduledHost<S>),
     size: SizeClass,
-    layer: &mut Vec<El>,
-    under_title: Vec<El>,
+    (layer, under_title): (&mut Vec<El>, Vec<El>),
 ) -> El {
     let l = model.locale;
     let s = &t.layout.space;

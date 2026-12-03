@@ -3,8 +3,7 @@
 
 use systemprompt_ui_views::drive::DriveIntent;
 use systemprompt_ui_views::drive::browser::{
-    BrowserFilters, BrowserIntent, BrowserLayout, BrowserNotice, BrowserScope, BrowserSort,
-    Editing,
+    BrowserFilters, BrowserIntent, BrowserLayout, BrowserNotice, BrowserScope, BrowserSort, Editing,
 };
 use systemprompt_ui_views::transcript::RowRef;
 
@@ -153,7 +152,7 @@ pub(crate) fn browser(app: &mut LiveApp, intent: BrowserIntent) {
         BrowserIntent::ShowRecent => show(app, BrowserScope::Recent),
         BrowserIntent::Up => up(app),
         BrowserIntent::Open(row) => open(app, &row),
-        BrowserIntent::Retry => list(app),
+        BrowserIntent::Retry | BrowserIntent::Search => list(app),
         BrowserIntent::Upload => run::choose_files(app),
         BrowserIntent::CancelUpload(row) => cancel_upload(app, &row),
         BrowserIntent::RetryUpload(row) => retry_upload(app, &row),
@@ -174,7 +173,6 @@ pub(crate) fn browser(app: &mut LiveApp, intent: BrowserIntent) {
             trash_rows(app, rows);
         },
         BrowserIntent::NewFolder => new_folder(app),
-        BrowserIntent::Search => list(app),
         BrowserIntent::ClearSearch => clear_search(app),
         BrowserIntent::LoadMore => load_more(app),
         BrowserIntent::UndoTrash => undo(app),

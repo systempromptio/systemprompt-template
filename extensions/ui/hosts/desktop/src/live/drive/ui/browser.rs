@@ -92,11 +92,27 @@ pub(super) fn mover(app: &mut LiveApp, items: Vec<RowRef>) {
     app.drive.ui.browser.editing = Editing::Move { items, folders };
 }
 
-fn destination(folder: &RowRef) -> Option<Option<DocumentFolderId>> {
-    if folder.as_str() == ROOT_ROW {
-        return Some(None);
+// Why: where the mover puts the rows; the root is no folder, so a request
+// names it by naming none.
+enum Destination {
+    Root,
+    Folder(DocumentFolderId),
+}
+
+impl Destination {
+    fn folder(self) -> Option<DocumentFolderId> {
+        match self {
+            Self::Root => None,
+            Self::Folder(id) => Some(id),
+        }
     }
-    folder_of(folder).map(Some)
+}
+
+fn destination(folder: &RowRef) -> Option<Destination> {
+    if folder.as_str() == ROOT_ROW {
+        return Some(Destination::Root);
+    }
+    folder_of(folder).map(Destination::Folder)
 }
 
 pub(super) fn move_to(app: &mut LiveApp, folder: &RowRef) {
@@ -109,6 +125,7 @@ pub(super) fn move_to(app: &mut LiveApp, folder: &RowRef) {
         tracing::warn!(row = %folder.0, "the chosen place is neither a folder nor the root");
         return;
     };
+    let to = to.folder();
     for row in &items {
         if let Some(id) = folder_of(row) {
             let can = app
@@ -135,15 +152,18 @@ pub(super) fn move_to(app: &mut LiveApp, folder: &RowRef) {
 
 pub(super) fn rename(app: &mut LiveApp, row: &RowRef) {
     let actions = &app.drive.actions;
-    let name = match folder_of(row) {
-        Some(id) => actions.find_folder(&id).map(|f| f.name.clone()),
-        None => actions
-            .items
-            .iter()
-            .find(|i| i.id.as_str() == row.0)
-            .map(|i| i.name.clone()),
-    }
-    .unwrap_or_default();
+    let name = folder_of(row)
+        .map_or_else(
+            || {
+                actions
+                    .items
+                    .iter()
+                    .find(|i| i.id.as_str() == row.0)
+                    .map(|i| i.name.clone())
+            },
+            |id| actions.find_folder(&id).map(|f| f.name.clone()),
+        )
+        .unwrap_or_default();
     let ui = &mut app.drive.ui.browser;
     ui.rename = TextEdit::new(name);
     ui.editing = Editing::Rename(row.clone());

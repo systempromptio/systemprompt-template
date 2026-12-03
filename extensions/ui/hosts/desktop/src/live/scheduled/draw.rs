@@ -36,8 +36,7 @@ fn list(app: &LiveApp, t: &Tokens, size: SizeClass, layer: &mut Vec<El>) -> El {
         &model,
         (&app.scheduled.search, HOST),
         size,
-        layer,
-        under_title,
+        (layer, under_title),
     )
 }
 

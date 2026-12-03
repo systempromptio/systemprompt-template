@@ -57,12 +57,15 @@ fn with_card() -> LiveApp {
 }
 
 fn state(app: &LiveApp) -> ProposalState {
-    app.work
+    let Some(card) = app
+        .work
         .proposals
         .get(DOCUMENT)
         .and_then(|held| held.cards.first())
-        .map(|card| card.state.clone())
-        .unwrap_or_else(|| panic!("the card is gone"))
+    else {
+        panic!("the card is gone");
+    };
+    card.state.clone()
 }
 
 fn answered(app: &mut LiveApp, verdict: Verdict, result: Result<(), ReviewFailure>) {
@@ -99,7 +102,7 @@ fn accept_and_reject_mark_the_card_in_flight_and_queue_one_review() {
         ProposalState::Accepting,
         "a card in flight is not answered twice"
     );
-    assert!(reviews(&app.take_effects()).is_empty());
+    assert_eq!(reviews(&app.take_effects()), Vec::<Verdict>::new());
 }
 
 #[test]

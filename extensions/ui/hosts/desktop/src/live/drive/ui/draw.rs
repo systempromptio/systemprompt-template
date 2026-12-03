@@ -28,8 +28,8 @@ use super::super::super::LiveApp;
 use super::super::super::destinations::drive;
 use super::super::actions::DriveVerb;
 use super::super::edit;
-use super::workspace::{self, DocFace, document, face};
 use super::pane::Seat;
+use super::workspace::{self, DocFace, document, face};
 use super::{browser, browser_intents, keys, share, tabs, workspace_intents};
 
 const fn search(app: &mut LiveApp) -> &mut TextEdit {
@@ -163,7 +163,12 @@ pub(super) fn head(
         .w_full()
         .gap(t.layout.space.xs)
         .center_y()
-        .child(el().grow(1.0).shrink().min_w(t.layout.space.none).child(strip))
+        .child(
+            el().grow(1.0)
+                .shrink()
+                .min_w(t.layout.space.none)
+                .child(strip),
+        )
         .child(share)
 }
 
@@ -231,11 +236,13 @@ pub(super) fn sheet(
     seat.settle(app, &mut doc);
     let (parts, host) = (seat.parts(app, size), WORKSPACE_HOST);
     match (edit::editing(app, t, (id, size), layer), seat) {
-        (Some(e), Seat::Centre) => drive_workspace_editing(t, &doc, (parts, false), host, (e, layer)),
+        (Some(e), Seat::Centre) => {
+            drive_workspace_editing(t, &doc, (parts, false), host, (e, layer))
+        },
         (None, Seat::Centre) => drive_workspace_centre(t, &doc, parts, host, layer),
         (e, Seat::Pane(_)) => {
             let more = app.drive.ui.workspace.more;
-            drive_workspace_pane(t, &doc, parts, host, (e, more), layer)
+            drive_workspace_pane(t, &doc, (parts, more), host, (e, layer))
         },
     }
 }

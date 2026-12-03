@@ -200,25 +200,29 @@ fn body<S: 'static>(
             };
             EmptyState::new("browser-empty", words).build(t)
         },
-        DriveRead::Ready | DriveRead::Offline { .. } => match page.layout {
-            BrowserLayout::Grid => {
-                col()
-                    .key("browser-items")
-                    .w_full()
-                    .child(grid(t, (page, input), host, size, layer))
-            },
-            BrowserLayout::List => col()
-                .key("browser-items")
-                .role("list")
-                .label(W::Items.text(locale))
-                .w_full()
-                .children(page.items.iter().map(|item| {
-                    if page.editing == Editing::Rename(item.id.clone()) {
-                        rename(t, page, item, (input, host), size)
-                    } else {
-                        list_row(t, (page, item), host, size, layer)
-                    }
-                })),
-        },
+        DriveRead::Ready | DriveRead::Offline { .. } => items(t, (page, input), host, size, layer),
+    }
+}
+
+fn items<S: 'static>(
+    t: &'static Tokens,
+    (page, input): (&BrowserPage, &BrowserInput<'_>),
+    host: BrowserHost<S>,
+    size: SizeClass,
+    layer: &mut Vec<El>,
+) -> El {
+    let column = col().key("browser-items").w_full();
+    match page.layout {
+        BrowserLayout::Grid => column.child(grid(t, (page, input), host, size, layer)),
+        BrowserLayout::List => column
+            .role("list")
+            .label(W::Items.text(page.locale))
+            .children(page.items.iter().map(|item| {
+                if page.editing == Editing::Rename(item.id.clone()) {
+                    rename(t, page, item, (input, host), size)
+                } else {
+                    list_row(t, (page, item), host, size, layer)
+                }
+            })),
     }
 }

@@ -35,10 +35,10 @@ pub(super) fn footer<S: 'static>(
     }
     let tray = Tray {
         paused: matches!(page.read, DriveRead::Offline { .. }),
-        open: page.issues_open,
+        open: page.sync.issues_open,
         locale,
     };
-    out.push(sync_line(t, &page.sync, tray, size, press));
-    out.push(folder_line(t, &page.sync_folder, (size, locale), press));
+    out.push(sync_line(t, &page.sync.progress, tray, size, press));
+    out.push(folder_line(t, &page.sync.folder, (size, locale), press));
     out
 }

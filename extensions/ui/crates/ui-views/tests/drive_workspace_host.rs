@@ -11,8 +11,9 @@ use systemprompt_ui_views::components::theme::rune::{Cx, El, TextEdit};
 use systemprompt_ui_views::components::theme::rune_kit::root;
 use systemprompt_ui_views::components::theme::{Embedded, Tokens};
 use systemprompt_ui_views::drive::workspace::{
-    CommentFilter, DocBody, DocHeading, DocPanes, DocPresence, DocThread, DocThreads, ThreadAnchor,
-    WorkspaceDocument, WorkspaceHost, WorkspaceIntent, WorkspaceParts, drive_workspace_centre,
+    CommentFilter, DocBody, DocEditing, DocHeading, DocModeIntent, DocPanes, DocPresence,
+    DocThread, DocThreads, ThreadAnchor, WorkspaceDocument, WorkspaceHost, WorkspaceIntent,
+    WorkspaceParts, drive_workspace_centre, drive_workspace_editing,
 };
 use systemprompt_ui_views::drive::{CommentLine, RevisionLine, ThreadAct, When};
 use systemprompt_ui_views::frame::SizeClass;
@@ -191,6 +192,26 @@ pub(crate) const HOST: WorkspaceHost<WorkspaceApp> = WorkspaceHost {
 };
 
 pub(crate) fn view(app: &WorkspaceApp, _: &mut Cx<WorkspaceApp>) -> El {
+    let t = app.tokens();
+    let mut layer = Vec::new();
+    let parts = WorkspaceParts {
+        drawer: &app.drawer,
+        popup: &app.popup,
+        note: &app.note,
+        reply: &app.reply,
+        size: app.size,
+        width: app.width,
+    };
+    let editing = DocEditing {
+        can_edit: false,
+        editing: false,
+        send: |_: &mut WorkspaceApp, _: DocModeIntent| {},
+        editor: None,
+    };
+    let page = drive_workspace_editing(t, &app.doc, (parts, true), HOST, (editing, &mut layer));
+    root(page, layer)
+}
+pub(crate) fn centre(app: &WorkspaceApp, _: &mut Cx<WorkspaceApp>) -> El {
     let t = app.tokens();
     let mut layer = Vec::new();
     let parts = WorkspaceParts {

@@ -121,7 +121,7 @@ pub(super) fn problem(error: &DriveError) -> DriveProblem {
     DriveProblem::Failed(DriveFailure::from(error))
 }
 
-fn document_id(document: &str) -> Result<DocumentId, DriveProblem> {
+pub(super) fn document_id(document: &str) -> Result<DocumentId, DriveProblem> {
     DocumentId::try_new(document.to_owned()).map_err(|_invalid| INVALID)
 }
 

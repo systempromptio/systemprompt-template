@@ -227,8 +227,8 @@ pub(crate) fn page(app: &LiveApp, width: f32) -> BrowserPage {
     page.path = path(app);
     page.more = app.drive.actions.cursor.is_some();
     page.uploads = app.drive.actions.uploads.items.iter().map(upload).collect();
-    page.sync = progress(&app.drive.sync);
-    page.sync_folder = sync_folder(app.drive.folder, app.drive.sync.root.as_deref());
-    page.issues_open = app.drive.issues_open;
+    page.sync.progress = progress(&app.drive.sync);
+    page.sync.folder = sync_folder(app.drive.folder, app.drive.sync.root.as_deref());
+    page.sync.issues_open = app.drive.issues_open;
     page
 }
