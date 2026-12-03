@@ -31,9 +31,7 @@ pub(super) const fn text(key: MoreWords) -> &'static str {
             "De onderwerpen van je feiten en de verbanden die feiten ertussen leggen."
         },
         MoreWords::GraphEmptyTitle => "Nog geen verbanden",
-        MoreWords::GraphEmpty => {
-            "Verbanden komen van feiten waarvan de velden een ander onderwerp noemen, zoals een besluit dat zijn klant noemt. Voeg zulke feiten toe of bevestig ze en ze verschijnen hier."
-        },
+        MoreWords::GraphEmpty => "Verbanden komen van feiten waarvan de velden een ander onderwerp noemen, zoals een besluit dat zijn klant noemt. Zodra zulke feiten bestaan, verschijnen ze hier.",
         MoreWords::SubjectsOne => "{{count}} onderwerp",
         MoreWords::SubjectsOther => "{{count}} onderwerpen",
         MoreWords::LinksOne => "{{count}} verband",
@@ -62,9 +60,7 @@ pub(super) const fn text(key: MoreWords) -> &'static str {
         MoreWords::NothingGiven => "Er zijn geen feiten gegeven.",
         MoreWords::FactsHeld => "{{count}} feiten",
         MoreWords::Resolve => "Afhandelen",
-        MoreWords::ResolveAsk => {
-            "Beslis over deze betwisting. Toekennen trekt het feit in; afwijzen laat het feit zoals het is."
-        },
+        MoreWords::ResolveAsk => "Beslis over deze betwisting. Toekennen trekt het feit in. Afwijzen bevestigt het feit opnieuw zodra er geen andere betwisting meer openstaat.",
         MoreWords::ResolveNote => "Notitie voor het verslag (optioneel)",
         MoreWords::Uphold => "Toekennen: feit intrekken",
         MoreWords::Dismiss => "Afwijzen: het feit blijft",
@@ -74,12 +70,8 @@ pub(super) const fn text(key: MoreWords) -> &'static str {
         MoreWords::DisputeSaid => "{{kind}}: {{reason}}",
         MoreWords::Replay => "Op eerdere gebeurtenissen proberen",
         MoreWords::ReplayTitle => "Wat dit voorstel zou hebben gedaan",
-        MoreWords::ReplaySaid => {
-            "In de afgelopen 30 dagen, uit {{events}} gebeurtenissen, zou het {{create}} feiten hebben gemaakt, {{revise}} herzien, {{dispute}} betwistingen geopend en {{unchanged}} ongewijzigd gelaten."
-        },
-        MoreWords::ReplayFailed => {
-            "{{skipped}} gebeurtenissen konden niet opnieuw worden afgespeeld."
-        },
+        MoreWords::ReplaySaid => "Opnieuw afgespeelde gebeurtenissen in de afgelopen 30 dagen: {{events}}. Nieuw: {{create}}, herzien: {{revise}}, betwist: {{dispute}}, ongewijzigd: {{unchanged}}.",
+        MoreWords::ReplayFailed => "Niet af te spelen: {{skipped}}.",
         MoreWords::Close => "Sluiten",
         MoreWords::FieldOptional => "{{label}} (optioneel)",
         MoreWords::HintDate => "Een datum, zoals 2026-12-31",
@@ -96,9 +88,7 @@ pub(super) const fn text(key: MoreWords) -> &'static str {
         MoreWords::Saving => "Opslaan…",
         MoreWords::Erase => "Wissen",
         MoreWords::Erasing => "Wissen…",
-        MoreWords::EraseAsk => {
-            "Dit feit definitief wissen? Het wordt verwijderd met zijn hele geschiedenis en kan nooit meer worden vastgelegd. Dit kan niet ongedaan worden gemaakt."
-        },
+        MoreWords::EraseAsk => "Dit feit definitief wissen? Het wordt verwijderd en kan nooit meer worden vastgelegd. Dit kan niet ongedaan worden gemaakt.",
         MoreWords::EraseYes => "Definitief wissen",
         MoreWords::EditRefused => "De velden zijn niet opgeslagen",
         MoreWords::CmdMoreRecalls => "Brain: eerdere oproepen laden",
@@ -129,5 +119,7 @@ pub(super) const fn text(key: MoreWords) -> &'static str {
         MoreWords::Yesterday => "Gisteren",
         MoreWords::AllStatuses => "Alle",
         MoreWords::FactsHeldOne => "{{count}} feit",
+        MoreWords::SessionLine => "Sessie {{session}}",
+        MoreWords::OpenKindFacts => "De feiten van een soort openen",
     }
 }

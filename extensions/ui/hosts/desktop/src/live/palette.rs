@@ -86,6 +86,7 @@ pub fn entries(app: &LiveApp, offers: FrameOffers, listed: &[Destination]) -> Ve
     let signed_in = !app.needs_sign_in();
     if signed_in {
         all.extend(messages_entries(app));
+        all.extend(super::destinations::brain::palette_entries(app));
     }
     all.extend(update_entries(app));
     let general = say(HostWords::GroupGeneral);
@@ -156,6 +157,7 @@ pub fn run(app: &mut LiveApp, id: &str) {
     if super::shell_extras::run_palette(app, id)
         || super::remote::run_palette(app, id)
         || palette_messages::run(app, id)
+        || super::destinations::brain::run_palette(app, id)
     {
         return;
     }

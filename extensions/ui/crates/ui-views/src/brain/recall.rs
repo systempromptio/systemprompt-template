@@ -132,7 +132,7 @@ fn body<S: 'static>(
 pub(super) fn opened<S: 'static>(
     t: &Tokens,
     page: &BrainPage,
-    (id, open): (&RowRef, &Load<RecallOpen>),
+    (id, session, open): (&RowRef, &str, &Load<RecallOpen>),
     (size, locale): (SizeClass, Locale),
     send: Dispatch<S>,
 ) -> El {
@@ -145,6 +145,7 @@ pub(super) fn opened<S: 'static>(
         },
     };
     Card::new(format!("recall-open-{}", id.as_str()))
+        .description(M::SessionLine.say(locale, &[("session", session)]))
         .child(inner)
         .build(t)
 }

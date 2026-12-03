@@ -30,6 +30,7 @@ use systemprompt_ui_views::transcript::RowRef;
 
 use super::super::{LiveApp, work};
 pub use super::brain_intents::{intent, read, run, show_fact};
+pub use super::brain_palette::{palette_entries, run_palette};
 pub use super::brain_parts::part_keys;
 pub use super::brain_slots::BRAIN_HOST;
 pub use super::brain_wire::{BrainEffect, BrainEvent};

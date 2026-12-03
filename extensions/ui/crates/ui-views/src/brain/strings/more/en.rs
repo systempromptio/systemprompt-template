@@ -31,9 +31,7 @@ pub(super) const fn text(key: MoreWords) -> &'static str {
             "The subjects your facts are about, and the links facts draw between them."
         },
         MoreWords::GraphEmptyTitle => "No links yet",
-        MoreWords::GraphEmpty => {
-            "Links come from facts whose fields name another subject, such as a decision that names its client. Add or confirm such facts and they appear here."
-        },
+        MoreWords::GraphEmpty => "Links come from facts whose fields name another subject, such as a decision that names its client. When such facts exist, they appear here.",
         MoreWords::SubjectsOne => "{{count}} subject",
         MoreWords::SubjectsOther => "{{count}} subjects",
         MoreWords::LinksOne => "{{count}} link",
@@ -64,9 +62,7 @@ pub(super) const fn text(key: MoreWords) -> &'static str {
         MoreWords::NothingGiven => "No facts were given.",
         MoreWords::FactsHeld => "{{count}} facts",
         MoreWords::Resolve => "Resolve",
-        MoreWords::ResolveAsk => {
-            "Decide this dispute. Upholding it retires the fact; dismissing it keeps the fact as it is."
-        },
+        MoreWords::ResolveAsk => "Decide this dispute. Upholding it retires the fact. Dismissing it confirms the fact again once no other dispute about it is open.",
         MoreWords::ResolveNote => "Note for the record (optional)",
         MoreWords::Uphold => "Uphold: retire the fact",
         MoreWords::Dismiss => "Dismiss: the fact stands",
@@ -76,10 +72,8 @@ pub(super) const fn text(key: MoreWords) -> &'static str {
         MoreWords::DisputeSaid => "{{kind}}: {{reason}}",
         MoreWords::Replay => "Try on past events",
         MoreWords::ReplayTitle => "What this proposal would have done",
-        MoreWords::ReplaySaid => {
-            "Over the last 30 days, from {{events}} events, it would have created {{create}} facts, revised {{revise}}, opened {{dispute}} disputes and left {{unchanged}} unchanged."
-        },
-        MoreWords::ReplayFailed => "{{skipped}} events could not be replayed.",
+        MoreWords::ReplaySaid => "Events replayed over the last 30 days: {{events}}. New: {{create}}, revised: {{revise}}, disputed: {{dispute}}, unchanged: {{unchanged}}.",
+        MoreWords::ReplayFailed => "Could not replay: {{skipped}}.",
         MoreWords::Close => "Close",
         MoreWords::FieldOptional => "{{label}} (optional)",
         MoreWords::HintDate => "A date, as 2026-12-31",
@@ -96,9 +90,7 @@ pub(super) const fn text(key: MoreWords) -> &'static str {
         MoreWords::Saving => "Saving…",
         MoreWords::Erase => "Erase",
         MoreWords::Erasing => "Erasing…",
-        MoreWords::EraseAsk => {
-            "Erase this fact permanently? It is deleted with its whole history and can never be recorded again. This cannot be undone."
-        },
+        MoreWords::EraseAsk => "Erase this fact permanently? It is deleted and can never be recorded again. This cannot be undone.",
         MoreWords::EraseYes => "Erase for good",
         MoreWords::EditRefused => "The fields were not saved",
         MoreWords::CmdMoreRecalls => "Brain: load earlier recalls",
@@ -129,5 +121,7 @@ pub(super) const fn text(key: MoreWords) -> &'static str {
         MoreWords::Yesterday => "Yesterday",
         MoreWords::AllStatuses => "All",
         MoreWords::FactsHeldOne => "{{count}} fact",
+        MoreWords::SessionLine => "Session {{session}}",
+        MoreWords::OpenKindFacts => "Open a kind's facts",
     }
 }
