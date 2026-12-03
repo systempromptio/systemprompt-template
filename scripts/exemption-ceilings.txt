@@ -52,7 +52,7 @@ scripts/admin-link-exemptions.txt 10
 scripts/asset-reachability-exemptions.txt 11
 scripts/colour-literals-exemptions.txt 36
 scripts/frontend-standards-exemptions.txt 3
-scripts/kit-bypass-exemptions.txt 43
+scripts/kit-bypass-exemptions.txt 38
 scripts/mobile/parity-exemptions.txt 2
 scripts/motion-tokens-exemptions.txt 45
 scripts/raw-metrics-exemptions.txt 222

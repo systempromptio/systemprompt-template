@@ -41,12 +41,11 @@ fn owner(s: &PhoneState) -> &'static str {
 }
 
 fn agents(s: &PhoneState) -> Vec<FormAgent> {
-    s.chat
-        .agents
-        .iter()
+    s.agent_names()
+        .into_iter()
         .map(|agent| FormAgent {
             id: agent.clone(),
-            name: agent.clone(),
+            name: agent,
         })
         .collect()
 }
@@ -88,7 +87,7 @@ fn compose(s: &mut PhoneState) {
     let mut form = RoutineForm::create(choices, ZONE, s.now, spread);
     form.chrome = s.scheduled.chrome;
     form.location = FormLocation::Cloud;
-    form.agent = s.chat.agents.first().cloned();
+    form.agent = s.agent_names().into_iter().next();
     form.opened = form.draft();
     s.send(Intent::Refresh(Screen::NewSchedule));
     answer(

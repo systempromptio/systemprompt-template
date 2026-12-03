@@ -16,22 +16,25 @@ mod queue;
 pub(crate) mod remote;
 pub mod scheduled;
 mod talk;
+mod transcript;
 mod words;
 
 pub(crate) use approvals::hear as hear_approvals;
 pub use approvals::queue;
-pub use chat::conversation;
+pub(crate) use chat::hear as hear_sessions;
+pub use chat::sessions;
 pub(crate) use inbox::hear as hear_inbox;
 pub use inbox::{feed, push_standing};
 pub use library::{document, documents, preferences};
 pub use queue::{run, run_row, runs};
 pub use talk::sign_in_stage;
+pub use transcript::conversation;
 pub use words::{error_words, fault_words, phase, sign_in_fault_words};
 
 use systemprompt_ui_components::theme::rune::TextEdit;
 
 use crate::live::Update;
-use crate::model::{ChatModel, SignInStage};
+use crate::model::SignInStage;
 use crate::platform::HapticKind;
 use crate::route::Screen;
 use crate::state::PhoneState;
@@ -54,21 +57,9 @@ pub fn apply(s: &mut PhoneState, update: Update) {
             s.platform().haptic(HapticKind::Refused);
         },
         Update::Run(snapshot) => s.run = run(&snapshot),
-        Update::History(snapshot) => chat::history(s, &snapshot),
-        Update::Agents(snapshot) => chat::agents(s, &snapshot),
-        Update::Conversation(snapshot) => {
-            let mut next = conversation(&snapshot, &s.chat.agents);
-            if took_send(&s.chat, &next) {
-                s.composer = TextEdit::new("");
-            }
-            if next.fault.is_some() && next.fault != s.chat.fault {
-                s.platform().haptic(HapticKind::Refused);
-            }
-            next.settled = chat::settled(&s.chat, &next);
-            next.tools_open = std::mem::take(&mut s.chat.tools_open);
-            next.session = s.chat.session.take();
-            s.chat = next;
-        },
+        Update::History(snapshot) => chat::history(s, snapshot),
+        Update::Agents(snapshot) => chat::directory(s, &snapshot),
+        Update::Conversation(snapshot) => transcript::changed(s, &snapshot),
         Update::Inbox(snapshot) => inbox::changed(s, snapshot),
         Update::Documents(snapshot) => {
             s.documents = documents(&snapshot);
@@ -101,19 +92,6 @@ pub fn apply(s: &mut PhoneState, update: Update) {
         Update::SignedOut => signed_out(s),
         Update::Failed(words) => failed(s, words),
     }
-}
-
-// Why: the draft clears only when the conversation on screen took a send:
-// the same conversation with more sent, or the one just started (open, and
-// not one picked from the list) taking its first. Another conversation's
-// snapshot, opened over a draft, leaves the draft.
-fn took_send(shown: &ChatModel, next: &ChatModel) -> bool {
-    let same = match (&shown.context, &next.context) {
-        (Some(shown), Some(next)) => shown == next,
-        (None, _) => shown.open && shown.session.is_none(),
-        (Some(_), None) => false,
-    };
-    same && next.sent > shown.sent && next.fault.is_none()
 }
 
 // Why: a call that failed outside any screen's own state, shown once.

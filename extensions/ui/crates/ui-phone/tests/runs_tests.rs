@@ -179,7 +179,7 @@ fn the_start_form_starts_a_run_once_and_is_felt() {
     let (mut state, platform) = signed_in(COMPACT);
     state.routes.reset(Screen::Runs);
     state.runs.phase = ListPhase::Empty;
-    state.chat.agents = vec!["builder".to_owned()];
+    crate::support::with_agents(&mut state, &["builder"]);
     let mut rt = run(state, COMPACT, false);
     tap(&mut rt, "start-run");
     settle(&mut rt);
@@ -210,7 +210,7 @@ fn the_start_form_starts_a_run_once_and_is_felt() {
 #[test]
 fn backing_out_of_the_start_form_keeps_its_draft() {
     let mut state = listed();
-    state.chat.agents = vec!["builder".to_owned(), "writer".to_owned()];
+    crate::support::with_agents(&mut state, &["builder", "writer"]);
     let mut rt = run(state, COMPACT, false);
     tap(&mut rt, "start-run");
     settle(&mut rt);
@@ -228,7 +228,7 @@ fn backing_out_of_the_start_form_keeps_its_draft() {
 #[test]
 fn a_repository_with_a_branch_defaults_to_main() {
     let mut state = listed();
-    state.chat.agents = vec!["builder".to_owned()];
+    crate::support::with_agents(&mut state, &["builder"]);
     state.open_start();
     state.start_draft.prompt = TextEdit::new("Fix it");
     state.start_draft.repository = TextEdit::new("https://github.com/acme/app");
@@ -243,7 +243,7 @@ fn a_repository_with_a_branch_defaults_to_main() {
 #[test]
 fn an_address_fault_is_said_on_the_form_and_a_start_links_to_its_run() {
     let mut state = listed();
-    state.chat.agents = vec!["builder".to_owned()];
+    crate::support::with_agents(&mut state, &["builder"]);
     state.open_start();
     state.start_draft.address_fault = true;
     let rt = run(state, COMPACT, false);
@@ -260,7 +260,7 @@ fn an_address_fault_is_said_on_the_form_and_a_start_links_to_its_run() {
 #[test]
 fn a_refused_start_is_said_and_an_unavailable_mode_names_why() {
     let mut state = listed();
-    state.chat.agents = vec!["builder".to_owned()];
+    crate::support::with_agents(&mut state, &["builder"]);
     state.open_start();
     state.start_draft.asked = true;
     state.runs.started = Some(StartOutcome::Refused {

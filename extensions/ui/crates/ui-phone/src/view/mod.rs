@@ -16,7 +16,6 @@ pub mod overlay;
 pub mod remote;
 mod runs;
 mod scheduled;
-mod session_row;
 mod shell;
 mod signin;
 mod stack;
@@ -33,7 +32,8 @@ use systemprompt_ui_components::theme::{Tokens, current};
 use systemprompt_ui_sections::settings::MotionChoice;
 
 pub use chrome::{
-    BACK_KEY, CONNECTION_DOT_KEY, HEADER_RULE_KEY, MARK_ALL_READ_KEY, PAGE_TITLE_KEY, TOGGLE_KEY,
+    BACK_KEY, CONNECTION_DOT_KEY, CONVERSATION_MENU_KEY, HEADER_RULE_KEY, MARK_ALL_READ_KEY,
+    PAGE_TITLE_KEY, TOGGLE_KEY,
 };
 pub use library::SHEET_KEY;
 pub(crate) use library::not_offered as library_not_offered;

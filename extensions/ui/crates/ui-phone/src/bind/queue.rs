@@ -140,6 +140,7 @@ pub(crate) fn runs_changed(s: &mut PhoneState, snapshot: &RunListSnapshot) {
         }
     }
     s.runs = next;
+    super::chat::hear(s);
 }
 
 const fn kind_words(kind: &AgUiEventType) -> &'static str {
