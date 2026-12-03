@@ -8,6 +8,7 @@
 
 mod actions;
 mod browse;
+pub mod governance;
 mod host;
 pub mod knowledge;
 pub mod library;
@@ -95,6 +96,7 @@ pub enum Intent {
     MoreHistory,
     Library(library::LibraryIntent),
     Knowledge(knowledge::PhoneKnowledgeIntent),
+    Governance(governance::GovernanceCall),
 }
 
 /// The phone's whole state.
@@ -140,6 +142,7 @@ pub struct PhoneState {
     // Why: the inbox as its section holds it; this phone is its host.
     pub notifications: NotificationsState,
     pub(crate) heard: sections::Heard,
+    pub governance: systemprompt_ui_sections::governance::GovernanceState,
     pub documents: DocumentsModel,
     // Why: the folders opened from the top (id, name), the last one shown.
     pub folders: Vec<(String, String)>,
@@ -211,6 +214,7 @@ impl PhoneState {
             late_words: host::LateWords::Kept,
             notifications: NotificationsState::default(),
             heard: sections::Heard::default(),
+            governance: systemprompt_ui_sections::governance::GovernanceState::default(),
             documents: DocumentsModel::default(),
             folders: Vec::new(),
             document: DocumentModel::default(),

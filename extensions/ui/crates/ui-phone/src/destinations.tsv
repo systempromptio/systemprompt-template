@@ -23,6 +23,8 @@ run	-	runs.events,runs.outputs
 schedules	Schedules	runs.schedules
 new_schedule	-	runs.new_schedule
 schedule	-	runs.schedule
+governance	Governance	governance.decisions
+decision	-	governance.decision
 documents	Documents	documents.list
 document	-	documents.document
 preferences	Settings	preferences.settings

@@ -6,6 +6,7 @@ mod account;
 mod approvals;
 mod chat;
 mod chrome;
+mod governance;
 mod home;
 mod knowledge;
 mod library;

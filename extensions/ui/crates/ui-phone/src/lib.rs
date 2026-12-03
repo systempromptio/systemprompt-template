@@ -21,6 +21,7 @@ pub mod model;
 pub mod platform;
 pub mod registry;
 pub mod route;
+pub mod route_text;
 pub mod state;
 pub mod view;
 
@@ -30,6 +31,7 @@ pub use platform::{
     DevicePlatform, DictationReport, DictationStop, Effect, HapticKind, MemoryPlatform,
     PushPermission,
 };
-pub use route::{Destination, RouteStack, Screen, parse_route};
+pub use route::{Destination, RouteStack, Screen};
+pub use route_text::parse_route;
 pub use state::{Intent, PhoneState};
 pub use systemprompt_ui_components as components;
