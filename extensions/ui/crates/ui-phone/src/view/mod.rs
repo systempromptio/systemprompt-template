@@ -10,6 +10,7 @@ mod home;
 mod knowledge;
 mod library;
 mod nav;
+pub mod remote;
 mod runs;
 mod schedule;
 mod schedules;

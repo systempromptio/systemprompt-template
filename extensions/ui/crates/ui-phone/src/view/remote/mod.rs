@@ -1,0 +1,41 @@
+//! Remote control on the phone, in one column: pairing with a desktop, the
+//! paired desktops, and one desktop's sessions driven from the phone.
+//!
+//! The pages draw a [`PhoneRemoteState`] for any host state that holds one
+//! ([`PhoneRemoteHost`]); a press changes the local state and queues a
+//! [`crate::state::remote::PhoneRemoteIntent`] for the join to carry out.
+
+mod act;
+mod bindings;
+mod blocks;
+mod desktops;
+mod frame;
+pub mod model;
+mod needs;
+mod pair;
+mod session;
+mod sessions;
+mod words;
+
+pub use bindings::{RemoteKeyIntent, remote_bindings};
+
+use systemprompt_ui_components::theme::rune::El;
+
+use super::Ctx;
+use crate::state::remote::{PhoneRemoteHost, PhoneRemoteState, RemoteScreen};
+
+// Why: the one entry a host mounts: the page the state's screen names.
+pub fn remote<S: PhoneRemoteHost>(c: &Ctx<'_>, r: &PhoneRemoteState) -> El {
+    match r.screen {
+        RemoteScreen::Pair => pair::pair::<S>(c, r),
+        RemoteScreen::Desktops => desktops::desktops::<S>(c, r),
+        RemoteScreen::Sessions => sessions::sessions::<S>(c, r),
+        RemoteScreen::Session => session::session::<S>(c, r),
+    }
+}
+
+// Why: the page's title, for a host that draws its own header.
+#[must_use]
+pub fn remote_title(r: &PhoneRemoteState) -> String {
+    frame::title(r)
+}

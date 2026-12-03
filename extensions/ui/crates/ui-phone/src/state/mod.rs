@@ -12,6 +12,7 @@ mod host;
 pub mod knowledge;
 pub mod library;
 mod poll;
+pub mod remote;
 mod runs;
 pub mod settings;
 

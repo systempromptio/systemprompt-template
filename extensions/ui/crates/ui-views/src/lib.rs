@@ -18,6 +18,7 @@ mod look;
 pub mod notifications;
 pub mod pickers;
 pub mod plans;
+pub mod remote;
 pub mod runs;
 pub mod scheduled;
 pub mod settings;

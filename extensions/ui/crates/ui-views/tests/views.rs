@@ -89,6 +89,7 @@ mod pickers_keys;
 mod pickers_locale;
 mod pickers_states;
 mod plans_views;
+mod remote_page;
 #[path = "dp/requests.rs"]
 mod requests;
 mod scheduled_credentials_rules;
