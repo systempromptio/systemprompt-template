@@ -12,7 +12,7 @@ pub(super) use document::document;
 pub(crate) use drive::not_offered;
 pub(super) use drive::{library, library_title, reader, reader_title};
 pub use preferences::SHEET_KEY;
-pub(super) use preferences::{preferences, setting, sheet};
+pub(super) use preferences::{open_settings_sheet, preferences, setting};
 
 use systemprompt_ui_components::avatar::Avatar;
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps};

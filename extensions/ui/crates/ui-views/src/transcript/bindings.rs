@@ -99,6 +99,9 @@ pub fn transcript_bindings_in(locale: Locale) -> Vec<Binding<TranscriptIntent>> 
         palette(TranscriptIntent::RetryLoad, say(W::PaletteReload)),
         palette(TranscriptIntent::CopyMessage, say(W::PaletteCopy)),
         palette(TranscriptIntent::RevertTo, say(W::PaletteRevert)),
-        palette(TranscriptIntent::open_reference, say(W::PaletteOpenReference)),
+        palette(
+            TranscriptIntent::open_reference,
+            say(W::PaletteOpenReference),
+        ),
     ]
 }

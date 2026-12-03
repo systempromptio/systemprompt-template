@@ -5,24 +5,12 @@
 use systemprompt_ui_components::locale::Catalogue;
 use systemprompt_ui_components::text_field::TextFieldProps;
 use systemprompt_ui_components::theme::Tokens;
-use systemprompt_ui_components::theme::rune::{El, col, text};
+use systemprompt_ui_components::theme::rune::{El, col};
 use systemprompt_ui_sections::settings::{SettingsIntent, SettingsState, Sheet};
 
 use super::GroupedHost;
 use super::parts::{Choice, Group, action, choice, footnote, press, said};
 use super::words::PageWords;
-
-fn title(t: &Tokens, words: String) -> El {
-    text(words.clone())
-        .key("sheet-title")
-        .role("heading")
-        .label(words)
-        .font(t.kit.ty.ui_medium)
-        .color(t.kit.c.text_base)
-        .wrap()
-        .w_full()
-        .px(t.layout.space.md)
-}
 
 fn problem(t: &Tokens, state: &SettingsState) -> Option<El> {
     let problem = state.sheet_problem?;
@@ -41,7 +29,7 @@ fn cancel<S: 'static>(t: &Tokens, state: &SettingsState, host: GroupedHost<S>) -
     Group::new("sheet-cancel", vec![row]).draw(t)
 }
 
-fn instances<S: 'static>(t: &Tokens, state: &SettingsState, host: GroupedHost<S>) -> Vec<El> {
+fn instances<S: 'static>(t: &Tokens, state: &SettingsState, host: GroupedHost<S>) -> SettingsSheet {
     let l = state.locale;
     let mut rows: Vec<El> = state
         .instances
@@ -64,13 +52,13 @@ fn instances<S: 'static>(t: &Tokens, state: &SettingsState, host: GroupedHost<S>
         t.kit.c.text_accent,
         press(host.send, SettingsIntent::AddInstance),
     ));
-    vec![
-        title(t, PageWords::Instances.text(l).to_owned()),
-        Group::new("instances", rows).draw(t),
-    ]
+    SettingsSheet {
+        title: PageWords::Instances.text(l).to_owned(),
+        body: vec![Group::new("instances", rows).draw(t)],
+    }
 }
 
-fn add<S: 'static>(t: &Tokens, state: &SettingsState, host: GroupedHost<S>) -> Vec<El> {
+fn add<S: 'static>(t: &Tokens, state: &SettingsState, host: GroupedHost<S>) -> SettingsSheet {
     let l = state.locale;
     let field = TextFieldProps::new("instance-address", PageWords::AddressLabel.text(l))
         .placeholder(PageWords::AddressHint.text(l))
@@ -82,18 +70,20 @@ fn add<S: 'static>(t: &Tokens, state: &SettingsState, host: GroupedHost<S>) -> V
         t.kit.c.text_accent,
         press(host.send, SettingsIntent::SubmitInstance),
     );
-    vec![
-        title(t, PageWords::AddInstance.text(l).to_owned()),
-        col()
-            .key("address")
-            .w_full()
-            .px(t.layout.space.md)
-            .child(field),
-        Group::new("submit", vec![submit.busy(state.busy)]).draw(t),
-    ]
+    SettingsSheet {
+        title: PageWords::AddInstance.text(l).to_owned(),
+        body: vec![
+            col()
+                .key("address")
+                .w_full()
+                .px(t.layout.space.md)
+                .child(field),
+            Group::new("submit", vec![submit.busy(state.busy)]).draw(t),
+        ],
+    }
 }
 
-fn sign_out<S: 'static>(t: &Tokens, state: &SettingsState, host: GroupedHost<S>) -> Vec<El> {
+fn sign_out<S: 'static>(t: &Tokens, state: &SettingsState, host: GroupedHost<S>) -> SettingsSheet {
     let l = state.locale;
     let instance = state
         .account
@@ -112,33 +102,42 @@ fn sign_out<S: 'static>(t: &Tokens, state: &SettingsState, host: GroupedHost<S>)
         press(host.send, SettingsIntent::ConfirmSignOut),
     );
     let body = PageWords::SignOutBody.say(l, &[("device", state.device.name(l))]);
-    vec![
-        title(t, PageWords::SignOutAsk.say(l, &[("instance", instance)])),
-        footnote(t, "sheet-body".to_owned(), body),
-        Group::new("confirm", vec![confirm.busy(state.busy)]).draw(t),
-    ]
+    SettingsSheet {
+        title: PageWords::SignOutAsk.say(l, &[("instance", instance)]),
+        body: vec![
+            footnote(t, "sheet-body".to_owned(), body),
+            Group::new("confirm", vec![confirm.busy(state.busy)]).draw(t),
+        ],
+    }
 }
 
-// Why: the host owns the scrim, the edge the sheet rises from and its safe
-// area; None means no sheet is up.
+/// A sheet's title and what it holds under it.
+pub struct SettingsSheet {
+    pub title: String,
+    pub body: Vec<El>,
+}
+
+impl std::fmt::Debug for SettingsSheet {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("SettingsSheet")
+            .field("title", &self.title)
+            .finish_non_exhaustive()
+    }
+}
+
+// Why: the host owns the sheet itself: its scrim, the edge it rises from,
+// its title's place and its safe area. None means no sheet is up.
 pub fn settings_sheet<S: 'static>(
     t: &Tokens,
     state: &SettingsState,
     host: GroupedHost<S>,
-) -> Option<El> {
-    let content = match state.sheet? {
+) -> Option<SettingsSheet> {
+    let mut sheet = match state.sheet? {
         Sheet::Instances => instances(t, state, host),
         Sheet::AddInstance => add(t, state, host),
         Sheet::SignOut => sign_out(t, state, host),
     };
-    Some(
-        col()
-            .key("settings-sheet")
-            .role("dialog")
-            .w_full()
-            .gap(t.layout.space.md)
-            .children(content)
-            .children(problem(t, state))
-            .child(cancel(t, state, host)),
-    )
+    sheet.body.extend(problem(t, state));
+    sheet.body.push(cancel(t, state, host));
+    Some(sheet)
 }

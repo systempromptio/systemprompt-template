@@ -24,7 +24,7 @@ use systemprompt_ui_components::theme::rune::{El, TextEdit, col};
 use systemprompt_ui_sections::settings::{SettingsIntent, SettingsSection, SettingsState};
 
 pub use root::summary;
-pub use sheet::settings_sheet;
+pub use sheet::{SettingsSheet, settings_sheet};
 
 pub const NOTICE_KEY: &str = "settings-notice";
 

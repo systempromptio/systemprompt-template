@@ -166,6 +166,7 @@ fn settings_lists_every_page_keeps_a_choice_and_asks_before_signing_out() {
     settle(&mut rt);
     assert!(!has(&rt, SHEET_KEY));
     tap(&mut rt, "sign-out");
+    settle(&mut rt);
     tap(&mut rt, "confirm-sign-out");
     assert_eq!(
         rt.state.sent,

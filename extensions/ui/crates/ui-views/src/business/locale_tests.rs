@@ -5,13 +5,13 @@ use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::rune::{Cx, El, Env, Runtime, TextEdit};
 use systemprompt_ui_components::theme::{Embedded, Tokens, UiTheme};
 
+use super::strings::{BizWords as W, say, word};
 use super::{
     AuthorKind, BrowseRow, BrowseView, CardKind, CardView, ConversationClass, ConversationRow,
     DirectoryRow, InviteeRow, MessageLine, MessagesEdits, MessagesHost, MessagesIntent,
     MessagesModel, NewGroupView, PartyKind, SystemCode, ThreadAccess, ThreadView, TurnBudget,
     messages_page,
 };
-use super::strings::{BizWords as W, say, word};
 use crate::governance::PageLoad;
 use crate::transcript::RowRef;
 
@@ -126,13 +126,19 @@ fn full(locale: Locale) -> MessagesModel {
         direct: vec![conversation("d", PartyKind::Person, false)],
         agents: vec![conversation("a", PartyKind::Agent, false)],
         agent_conversations: vec![conversation("ac", PartyKind::Group, false)],
-        people: vec![person("p", PartyKind::Person), person("bot", PartyKind::Agent)],
+        people: vec![
+            person("p", PartyKind::Person),
+            person("bot", PartyKind::Agent),
+        ],
         thread: Some(ThreadView {
             title: "g".to_owned(),
             class: ConversationClass::AgentOnly,
             access: ThreadAccess::Reader,
             members: "3".to_owned(),
-            turns: Some(TurnBudget { left: 0, spent: true }),
+            turns: Some(TurnBudget {
+                left: 0,
+                spent: true,
+            }),
             thinking: true,
             load: PageLoad::Ready,
             messages: vec![message("m-agent", AuthorKind::Agent), system, card],
@@ -143,7 +149,13 @@ fn full(locale: Locale) -> MessagesModel {
 }
 
 fn thread(held: &Held, _: &mut Cx<Held>) -> El {
-    messages_page(tokens(), &full(held.locale), edits(held), host(), SizeClass::Regular)
+    messages_page(
+        tokens(),
+        &full(held.locale),
+        edits(held),
+        host(),
+        SizeClass::Regular,
+    )
 }
 
 fn compose(held: &Held, _: &mut Cx<Held>) -> El {
@@ -207,7 +219,10 @@ fn the_conversations_speak_each_language() {
         (Locale::Nl, word(Locale::Nl, W::NoGroups)),
     ];
     for (locale, empty) in want {
-        assert_eq!(label(held(locale), messages, "messages-groups-empty"), empty);
+        assert_eq!(
+            label(held(locale), messages, "messages-groups-empty"),
+            empty
+        );
         assert_eq!(
             label(held(locale), messages, "messages-direct-empty"),
             word(locale, W::NoDirect)

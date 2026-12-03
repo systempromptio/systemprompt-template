@@ -32,11 +32,15 @@ fn view(app: &App, _: &mut Cx<App>) -> El {
         Some(section) => settings_page(t, &app.state, section, HOST),
         None => settings_root(t, &app.state, HOST),
     };
-    col()
-        .key("host")
-        .w_full()
-        .child(page)
-        .children(settings_sheet(t, &app.state, HOST))
+    let sheet = settings_sheet(t, &app.state, HOST).map(|sheet| {
+        col()
+            .key("settings-sheet")
+            .role("dialog")
+            .label(sheet.title)
+            .w_full()
+            .children(sheet.body)
+    });
+    col().key("host").w_full().child(page).children(sheet)
 }
 
 fn phone() -> SettingsState {
@@ -153,9 +157,8 @@ fn signing_out_stands_apart_and_its_sheet_names_the_instance() {
     let mut state = phone();
     state.sheet = Some(Sheet::SignOut);
     let mut rt = open(state, Some(SettingsSection::Account));
-    assert_eq!(find(&rt, "settings-sheet").role, "dialog");
     assert_eq!(
-        find(&rt, "sheet-title").label.as_deref(),
+        find(&rt, "settings-sheet").label.as_deref(),
         Some("Sign out of Acme?")
     );
     tap(&mut rt, "confirm-sign-out");

@@ -4,20 +4,21 @@
 //! The list of pages is the Settings destination; each page is pushed on
 //! the phone's own stack, so it slides in, comes back with the edge swipe
 //! and the system Back, and its title sits in the phone's header. A sheet
-//! (the instances, signing out) rises from the bottom over the frame.
+//! (the instances, signing out) is the overlay layer's bottom sheet.
 
-use systemprompt_ui_components::motion;
-use systemprompt_ui_components::theme::rune::{El, col, el};
+use systemprompt_ui_components::theme::rune::El;
 use systemprompt_ui_sections::settings::{SettingsIntent, SettingsSection};
 use systemprompt_ui_views::settings::grouped::{
     GroupedHost, settings_page, settings_root, settings_sheet,
 };
 
 use super::super::Ctx;
+use super::super::overlay::Sheet;
 use super::super::states::scroll_page;
 use crate::state::PhoneState;
 
-pub const SHEET_KEY: &str = "settings-sheet-panel";
+const SHEET: &str = "settings";
+pub const SHEET_KEY: &str = "settings-sheet";
 
 const HOST: GroupedHost<PhoneState> = GroupedHost {
     send: PhoneState::settings_intent,
@@ -38,38 +39,15 @@ fn close(s: &mut PhoneState) {
     s.settings_intent(SettingsIntent::CloseSheet);
 }
 
-// Why: the sheet floats over the frame as a card clear of the home
-// indicator and the keyboard; a press on the scrim closes it.
-pub(crate) fn sheet(c: &Ctx<'_>, s: &PhoneState) -> Vec<El> {
+// Why: opened by the frame, once, since at Compact the page under the top
+// one is drawn too and would open the same sheet again.
+pub(crate) fn open_settings_sheet(c: &Ctx<'_>, s: &PhoneState) {
     let Some(content) = settings_sheet(c.t, &s.settings.page, HOST) else {
-        return Vec::new();
+        return;
     };
-    let t = c.t;
-    let sp = &t.layout.space;
-    let panel = col()
-        .key(SHEET_KEY)
-        .w_full()
-        .py(sp.lg)
-        .px(sp.sm)
-        .radius(t.layout.surface_radius)
-        .fill(t.phone.canvas)
-        .child(content)
-        .modal(true, close);
-    let scrim = el()
-        .key("settings-sheet-scrim")
-        .absolute(sp.none, sp.none)
-        .w_full()
-        .h_full()
-        .fill(t.phone.scrim)
-        .a11y_hidden();
-    let holder = col()
-        .key("settings-sheet-layer")
-        .absolute(sp.none, sp.none)
-        .w_full()
-        .h_full()
-        .px(sp.sm)
-        .pb(c.insets.lift() + sp.sm)
-        .child(el().key("settings-sheet-space").grow(1.0))
-        .child(motion::still(panel));
-    vec![motion::overlay(t, scrim), motion::dialog(t, holder)]
+    let sheet = content
+        .body
+        .into_iter()
+        .fold(Sheet::new(SHEET, content.title, close), Sheet::child);
+    c.overlay.sheet(c, s, sheet);
 }

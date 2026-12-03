@@ -72,8 +72,12 @@ pub(super) const fn text(key: BizWords) -> &'static str {
         BizWords::StartDirectMessage => "Bericht aan de gekozen persoon of agent",
         BizWords::OpenSharedItem => "Gedeeld item openen",
         BizWords::OpenGroupReference => "Genoemde groep openen",
-        BizWords::BadGroupName => "Een groepsnaam heeft 1 tot 40 kleine letters, cijfers, streepjes of underscores.",
-        BizWords::AgentOnlyNeedsAgent => "Een gesprek met alleen agents heeft minstens één agent nodig.",
+        BizWords::BadGroupName => {
+            "Een groepsnaam heeft 1 tot 40 kleine letters, cijfers, streepjes of underscores."
+        },
+        BizWords::AgentOnlyNeedsAgent => {
+            "Een gesprek met alleen agents heeft minstens één agent nodig."
+        },
         BizWords::OpeningMessage => "Openingsbericht",
         BizWords::OpeningHint => "De agents beginnen bij dit bericht.",
         BizWords::Members => "Leden",

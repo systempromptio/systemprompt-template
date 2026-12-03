@@ -133,12 +133,7 @@ impl Sheet {
             dragging: s.overlay.is_pulling(),
             settle: motion::sheet(c.t, c.reduced),
         };
-        let scrim = motion::dim(
-            c.t,
-            format!("{}-scrim", self.key),
-            c.t.phone.scrim,
-            cover,
-        );
+        let scrim = motion::dim(c.t, format!("{}-scrim", self.key), c.t.phone.scrim, cover);
         let round = c.t.layout.surface_radius;
         let grabber = self.grabber(c, travel);
         let title = self.title(c);

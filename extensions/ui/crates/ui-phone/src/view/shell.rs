@@ -179,10 +179,11 @@ pub(super) fn frame(c: &Ctx<'_>, s: &PhoneState) -> El {
         return motion::still_root(layered(c, s, signin::sign_in(c, s)));
     }
     let main = body(c, s, &screen);
+    library::open_settings_sheet(c, s);
     let frame = if c.size.is_compact() {
         compact(c, s, &screen, main)
     } else {
         layered(c, s, regular(c, s, main))
     };
-    motion::still_root(frame.children(library::sheet(c, s)))
+    motion::still_root(frame)
 }

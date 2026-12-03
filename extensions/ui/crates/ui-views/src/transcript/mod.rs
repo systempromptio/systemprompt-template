@@ -55,8 +55,8 @@ pub use row::{Reading, reading, set_reading};
 pub use rows::{ReplyFigures, Row, RowKind, Source, ToolRow, TranscriptRows, rows_from};
 pub use state::{Load, ShapeKind, ShapeRow, TranscriptState};
 pub use strings::{explain, tokens as tokens_words};
-pub use viewport::{TRANSCRIPT_KEY, transcript};
 use systemprompt_ui_components::reference::Reference;
+pub use viewport::{TRANSCRIPT_KEY, transcript};
 
 pub use systemprompt_ui_sections::row::RowRef;
 

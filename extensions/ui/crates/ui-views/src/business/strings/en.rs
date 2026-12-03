@@ -72,7 +72,9 @@ pub(super) const fn text(key: BizWords) -> &'static str {
         BizWords::StartDirectMessage => "Message the chosen person or agent",
         BizWords::OpenSharedItem => "Open the shared item",
         BizWords::OpenGroupReference => "Open the referenced group",
-        BizWords::BadGroupName => "A group name is 1 to 40 lowercase letters, digits, hyphens or underscores.",
+        BizWords::BadGroupName => {
+            "A group name is 1 to 40 lowercase letters, digits, hyphens or underscores."
+        },
         BizWords::AgentOnlyNeedsAgent => "An agent-only conversation needs at least one agent.",
         BizWords::OpeningMessage => "Opening message",
         BizWords::OpeningHint => "The agents start from this message.",

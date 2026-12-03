@@ -74,8 +74,12 @@ pub(super) const fn text(key: BizWords) -> &'static str {
         BizWords::StartDirectMessage => "Écrire à la personne ou à l'agent choisi",
         BizWords::OpenSharedItem => "Ouvrir l'élément partagé",
         BizWords::OpenGroupReference => "Ouvrir le groupe cité",
-        BizWords::BadGroupName => "Un nom de groupe compte de 1 à 40 lettres minuscules, chiffres, tirets ou tirets bas.",
-        BizWords::AgentOnlyNeedsAgent => "Une conversation entre agents seulement demande au moins un agent.",
+        BizWords::BadGroupName => {
+            "Un nom de groupe compte de 1 à 40 lettres minuscules, chiffres, tirets ou tirets bas."
+        },
+        BizWords::AgentOnlyNeedsAgent => {
+            "Une conversation entre agents seulement demande au moins un agent."
+        },
         BizWords::OpeningMessage => "Message d'ouverture",
         BizWords::OpeningHint => "Les agents partent de ce message.",
         BizWords::Members => "Membres",
