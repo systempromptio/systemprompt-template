@@ -18,6 +18,7 @@ mod messages;
 mod messages_bindings;
 mod messages_browse;
 mod messages_composer;
+mod messages_foot;
 mod messages_new;
 mod messages_rail;
 mod messages_thread;

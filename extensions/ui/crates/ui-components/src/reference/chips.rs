@@ -1,3 +1,6 @@
+//! The chip row under a text that names groups or people: one chip per
+//! distinct reference, each pressing to open that conversation.
+
 use super::{Reference, distinct, references_known};
 use crate::chip::{Chip, ChipTone};
 use crate::size_class::SizeClass;

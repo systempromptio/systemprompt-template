@@ -16,12 +16,12 @@ use systemprompt_ui_components::theme::rune::{El, ScrollSpec, TextEdit, col, row
 use systemprompt_ui_components::typography;
 
 use super::common::{action, load_state, pressable};
-use super::messages_composer::composer;
+use super::messages_foot::foot;
 use super::messages_rail::agent_badge;
 use super::strings::{BizWords as W, say, word};
 use super::{
-    AuthorKind, CardKind, ConversationClass, MessageLine, MessagesHost, MessagesIntent,
-    SystemCode, ThreadAccess, ThreadView,
+    AuthorKind, CardKind, ConversationClass, MessageLine, MessagesHost, MessagesIntent, SystemCode,
+    ThreadAccess, ThreadView,
 };
 use crate::governance::{muted_line, two_line_height};
 use crate::transcript::RowRef;
@@ -62,7 +62,12 @@ fn line<S: 'static>(
         meta = format!("{meta}, {}", word(l, W::Edited));
     }
     let body = if m.deleted {
-        muted_line(t, &format!("{key}-deleted"), word(l, W::MessageDeleted), size)
+        muted_line(
+            t,
+            &format!("{key}-deleted"),
+            word(l, W::MessageDeleted),
+            size,
+        )
     } else {
         typography::body(t, size, m.body.clone()).wrap()
     };
@@ -81,9 +86,15 @@ fn line<S: 'static>(
     let refs = if m.deleted {
         None
     } else {
-        reference_row(t, (&key, &m.body), size, (send, MessagesIntent::OpenReference))
+        reference_row(
+            t,
+            (&key, &m.body),
+            size,
+            (send, MessagesIntent::OpenReference),
+        )
     };
-    let badge = (m.author_kind == AuthorKind::Agent).then(|| agent_badge(t, format!("{key}-agent"), l));
+    let badge =
+        (m.author_kind == AuthorKind::Agent).then(|| agent_badge(t, format!("{key}-agent"), l));
     let mut text = col()
         .grow(1.0)
         .shrink()
@@ -135,7 +146,10 @@ fn head<S: 'static>(
         about.push(thread.members.clone());
     }
     let leave = (thread.access == ThreadAccess::Member
-        && matches!(thread.class, ConversationClass::Group | ConversationClass::AgentOnly))
+        && matches!(
+            thread.class,
+            ConversationClass::Group | ConversationClass::AgentOnly
+        ))
     .then(|| {
         action(
             t,
@@ -152,8 +166,8 @@ fn head<S: 'static>(
         (ButtonKind::Ghost, false),
         send,
         MessagesIntent::CloseThread,
-            size,
-        ));
+        size,
+    ));
     row()
         .key("thread-head")
         .w_full()
@@ -179,86 +193,6 @@ fn head<S: 'static>(
         .child(row().grow(1.0))
         .children(leave)
         .children(back)
-}
-
-fn foot<S: 'static>(
-    t: &Tokens,
-    (thread, l, id): (&ThreadView, Locale, Option<RowRef>),
-    (draft, host): (&TextEdit, MessagesHost<S>),
-    size: SizeClass,
-) -> Vec<El> {
-    let send = host.send;
-    let s = &t.layout.space;
-    let mut out = Vec::new();
-    if thread.thinking {
-        out.push(muted_line(
-            t,
-            "thread-thinking",
-            &say(l, W::AgentThinking, &[("name", thread.title.as_str())]),
-            size,
-        ));
-    }
-    if let Some(turns) = thread.turns {
-        let count = turns.left.to_string();
-        let continue_step = turns.spent.then(|| {
-            action(
-                t,
-                ("thread-continue", word(l, W::Continue)),
-                (ButtonKind::Secondary, false),
-                send,
-                MessagesIntent::Continue,
-            size,
-        )
-        });
-        out.push(
-            row()
-                .key("thread-turns")
-                .w_full()
-                .gap(s.sm)
-                .center_y()
-                .child(muted_line(
-                    t,
-                    "thread-turns-left",
-                    &say(l, W::TurnsLeft, &[("count", count.as_str())]),
-                    size,
-                ))
-                .children(continue_step),
-        );
-    }
-    if let Some(cause) = thread.failed.as_ref() {
-        out.push(muted_line(
-            t,
-            "thread-failed",
-            &say(l, W::ActionFailed, &[("cause", cause.as_str())]),
-            size,
-        ));
-    }
-    match thread.access {
-        ThreadAccess::Reader => {
-            let join = id.map(|id| {
-                action(
-                    t,
-                    ("thread-join", word(l, W::Join)),
-                    (ButtonKind::Primary, false),
-                    send,
-                    MessagesIntent::Join(id),
-            size,
-        )
-            });
-            out.push(
-                row()
-                    .key("thread-reader")
-                    .w_full()
-                    .gap(s.sm)
-                    .center_y()
-                    .child(muted_line(t, "thread-reader-notice", word(l, W::ReaderNotice), size))
-                    .child(row().grow(1.0))
-                    .children(join),
-            );
-        },
-        ThreadAccess::Member => out.push(composer(t, (thread, l), draft, host, size)),
-    }
-    out
 }
 
 pub(super) fn thread_view<S: 'static>(

@@ -8,8 +8,8 @@
 
 use systemprompt_identifiers::DocumentId;
 use systemprompt_messaging_wire::{
-    Card, ChannelSummary, ConversationId, ConversationKind, ConversationView, CreateConversation,
-    Directory, MemberId, MemberKind, MemberRef, MessageView, StreamFrame,
+    ChannelSummary, ConversationId, ConversationKind, ConversationView, CreateConversation,
+    Directory, MemberKind, MemberRef, MessageView,
 };
 use systemprompt_ui_views::business::{GroupProblem, MessagesIntent};
 use systemprompt_ui_views::components::reference::KnownReferences;
@@ -19,81 +19,11 @@ use systemprompt_ui_views::governance::PageLoad;
 
 use super::super::{Effect, LiveApp, work};
 use super::error::MembersError;
+pub use super::messages_calls::{MessagesEffect, MessagesEvent};
 pub use super::messages_compose::open_reference;
 pub use super::messages_heard::heard;
 use super::messages_names::{directory_people, member_of};
 use super::{MemberEffect, messages_compose as compose};
-
-#[derive(Debug, Clone)]
-pub enum MessagesEffect {
-    List,
-    Directory,
-    Thread(ConversationId),
-    Since {
-        id: ConversationId,
-        after: i64,
-    },
-    Send {
-        id: ConversationId,
-        body: String,
-        attachments: Vec<DocumentId>,
-        card: Option<Card>,
-    },
-    MarkRead {
-        id: ConversationId,
-        seq: i64,
-    },
-    Create(CreateConversation),
-    Join(ConversationId),
-    Leave {
-        id: ConversationId,
-        user: MemberId,
-    },
-    AddMember {
-        id: ConversationId,
-        member: MemberRef,
-    },
-    Browse,
-    Refill(ConversationId),
-}
-
-#[derive(Debug, Clone)]
-pub enum MessagesEvent {
-    Listed(Result<(Vec<ConversationView>, u64), MembersError>),
-    Directory(Result<Directory, MembersError>),
-    Thread {
-        id: ConversationId,
-        result: Result<Vec<MessageView>, MembersError>,
-    },
-    Since {
-        id: ConversationId,
-        result: Result<Vec<MessageView>, MembersError>,
-    },
-    Sent {
-        id: ConversationId,
-        result: Result<MessageView, MembersError>,
-    },
-    Marked(Result<(), MembersError>),
-    Created(Result<ConversationView, MembersError>),
-    Joined {
-        id: ConversationId,
-        result: Result<(), MembersError>,
-    },
-    Left {
-        id: ConversationId,
-        result: Result<(), MembersError>,
-    },
-    MemberAdded {
-        id: ConversationId,
-        result: Result<(), MembersError>,
-    },
-    Browsed(Result<Vec<ChannelSummary>, MembersError>),
-    Refilled {
-        id: ConversationId,
-        result: Result<(), MembersError>,
-    },
-    Stream(StreamFrame),
-}
 
 #[derive(Debug, Clone)]
 pub struct OpenThread {

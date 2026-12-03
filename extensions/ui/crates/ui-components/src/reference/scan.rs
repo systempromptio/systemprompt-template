@@ -1,3 +1,6 @@
+//! Finding references in a text: `#group` and `@person` marks that name a
+//! known group or person, in the order they are written.
+
 use std::ops::Range;
 
 use super::{KnownReferences, Reference, with_known};
