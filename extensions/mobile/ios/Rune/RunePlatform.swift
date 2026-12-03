@@ -1,8 +1,9 @@
 // What the phone asks of the device between frames, served by UIKit: an
 // address to open (the browser sign-in in an ASWebAuthenticationSession that
 // shares Safari's cookies and passkeys, anything else through the system),
-// the push token, a pairing scan and dictation, each answered through the
-// host's sp_ui_phone_* calls; and the theme the phone draws in, which the
+// the push token, a pairing scan, dictation and a file to upload, each
+// answered through the host's sp_ui_phone_* calls; text the phone copied,
+// which goes to the pasteboard; and the theme the phone draws in, which the
 // window's appearance follows, so the status bar, the keyboard and the
 // system's own sheets match the page drawn under them.
 
@@ -16,6 +17,14 @@ enum PhoneRequest {
     static let stopDictation: UInt32 = 1 << 3
     static let pushPermission: UInt32 = 1 << 4
     static let notificationSettings: UInt32 = 1 << 5
+    static let filePick: UInt32 = 1 << 6
+}
+
+/// How a pick ended with no file, as sp_ui_phone_file_pick_ended names it.
+enum PickEnd {
+    static let closed: UInt8 = 0
+    static let tooLarge: UInt8 = 1
+    static let unreadable: UInt8 = 2
 }
 
 // Why: ASWebAuthenticationSession may call its completion handler off the
@@ -37,16 +46,20 @@ final class RunePlatform: NSObject, ASWebAuthenticationPresentationContextProvid
     private weak var controller: RuneViewController?
     private var browser: ASWebAuthenticationSession?
     private lazy var dictation = Dictation { [weak self] report, text in self?.dictated(report, text) }
+    private lazy var files = FilePicker(limit: Int(clamping: sp_ui_phone_file_limit()))
 
     init(controller: RuneViewController) {
         self.controller = controller
     }
 
     /// After each frame: the addresses and requests the phone made in it,
-    /// and the theme it drew in.
-    func serve(urls: [String]) {
+    /// the text it copied, and the theme it drew in.
+    func serve(urls: [String], copied: String?) {
         for address in urls {
             open(address)
+        }
+        if let copied {
+            UIPasteboard.general.string = copied
         }
         let asked = sp_ui_phone_take_requests()
         if asked & PhoneRequest.pushToken != 0 {
@@ -66,6 +79,9 @@ final class RunePlatform: NSObject, ASWebAuthenticationPresentationContextProvid
         }
         if asked & PhoneRequest.stopDictation != 0 {
             dictation.stop()
+        }
+        if asked & PhoneRequest.filePick != 0, let controller {
+            files.present(from: controller) { [weak self] pick in self?.picked(pick) }
         }
         followTheme()
     }
@@ -112,6 +128,19 @@ final class RunePlatform: NSObject, ASWebAuthenticationPresentationContextProvid
         case .code(let code): code.withCString { sp_ui_phone_pairing_scanned($0) }
         case .closed: sp_ui_phone_pairing_closed(false)
         case .refused: sp_ui_phone_pairing_closed(true)
+        }
+        controller?.wake()
+    }
+
+    private func picked(_ pick: FilePick) {
+        switch pick {
+        case .file(let name, let mime, let bytes):
+            bytes.withUnsafeBytes { raw in
+                sp_ui_phone_file_picked(name, mime, raw.bindMemory(to: UInt8.self).baseAddress, raw.count)
+            }
+        case .closed: sp_ui_phone_file_pick_ended(PickEnd.closed)
+        case .tooLarge: sp_ui_phone_file_pick_ended(PickEnd.tooLarge)
+        case .unreadable: sp_ui_phone_file_pick_ended(PickEnd.unreadable)
         }
         controller?.wake()
     }

@@ -124,10 +124,6 @@ final class RuneHost {
         return (Self.rect(field), Self.rect(caret))
     }
 
-    private static func rect(_ rect: SpRect) -> CGRect {
-        CGRect(x: CGFloat(rect.x), y: CGFloat(rect.y), width: CGFloat(rect.width), height: CGFloat(rect.height))
-    }
-
     func accessibilitySnapshot() -> (json: Data, changed: Bool) {
         var changed = false
         let json = Self.take(sp_ui_a11y_snapshot(raw, &changed)) ?? "{}"
@@ -172,5 +168,21 @@ final class RuneHost {
     func takeURLs() -> [String] {
         guard let lines = Self.take(sp_ui_take_urls(raw)) else { return [] }
         return lines.split(separator: "\n").map(String.init)
+    }
+
+    /// The text the phone copied in the last frame, for the pasteboard.
+    func takeCopy() -> String? { Self.take(sp_ui_phone_take_copy(raw)) }
+
+    /// The web pane over the Drive's page slot as of the last frame.
+    func pane() -> SpPane {
+        var out = SpPane()
+        sp_ui_pane(raw, &out)
+        return out
+    }
+
+    func paneDocument() -> String? { Self.take(sp_ui_pane_document(raw)) }
+
+    static func rect(_ rect: SpRect) -> CGRect {
+        CGRect(x: CGFloat(rect.x), y: CGFloat(rect.y), width: CGFloat(rect.width), height: CGFloat(rect.height))
     }
 }

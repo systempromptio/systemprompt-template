@@ -98,6 +98,15 @@ fn answers_reach_the_phone_state_on_its_next_poll() {
     assert!(bridge::deliver(&mut state));
     assert_eq!(state.routes.top(), &Screen::Approvals);
 
+    assert!(device.pick_file(), "the shell has a picker");
+    assert_eq!(sp_ui_phone_take_requests(), bridge::REQUEST_FILE_PICK);
+    bridge::answer(Answer::FileClosed);
+    assert!(
+        bridge::deliver(&mut state),
+        "a pick nobody waits on is taken"
+    );
+    assert_eq!(state.drive.notice, None);
+
     state.dark = Some(true);
     bridge::note_theme(&state);
     assert_eq!(sp_ui_phone_theme(), 1);
