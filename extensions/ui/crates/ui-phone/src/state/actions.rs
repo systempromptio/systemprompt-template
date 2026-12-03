@@ -9,7 +9,6 @@ use systemprompt_ui_sections::notifications::{self, NotificationIntent};
 use systemprompt_ui_sections::settings::SettingsIntent;
 
 use super::{Intent, PhoneState};
-use crate::platform::HapticKind;
 use crate::route::{Destination, Screen};
 
 #[expect(clippy::needless_pass_by_ref_mut, reason = "a Rune view signature")]
@@ -42,7 +41,11 @@ impl PhoneState {
             self.settings_intent(SettingsIntent::CloseSheet);
             return true;
         }
-        if self.scheduled_back() || self.drive_back() || self.governance_back() {
+        if self.scheduled_back()
+            || self.drive_back()
+            || self.governance_back()
+            || self.conversation_back()
+        {
             return true;
         }
         let leaving = self.routes.top().clone();
@@ -55,6 +58,7 @@ impl PhoneState {
             Screen::Decision(_) => self.governance_intent(GovernanceIntent::Close),
             Screen::Run(_) => self.send(Intent::CloseRun),
             Screen::Setting(_) => self.follow_settings_route(),
+            Screen::Chat => self.new_chat(),
             _ => {},
         }
         true
@@ -112,16 +116,6 @@ impl PhoneState {
     pub fn steer_run(&mut self) {
         if let Some(text) = take_text(&mut self.steer) {
             self.send(Intent::SteerRun(text));
-        }
-    }
-
-    // Why: sends the composer's text; the draft stays until the instance has
-    // taken it, so a failed send keeps it.
-    pub fn chat_send(&mut self) {
-        if let Some(text) = take_text(&mut self.composer) {
-            self.end_dictation();
-            self.platform.haptic(HapticKind::Commit);
-            self.send(Intent::ChatSend(text));
         }
     }
 

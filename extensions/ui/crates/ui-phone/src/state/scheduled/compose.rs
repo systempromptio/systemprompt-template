@@ -15,12 +15,11 @@ use crate::live::scheduled::{Awaited, Purpose, ScheduleCall, ZONE, row_ref};
 use crate::route::Screen;
 
 pub(super) fn agents(s: &PhoneState) -> Vec<FormAgent> {
-    s.chat
-        .agents
-        .iter()
+    s.agent_names()
+        .into_iter()
         .map(|agent| FormAgent {
             id: agent.clone(),
-            name: agent.clone(),
+            name: agent,
         })
         .collect()
 }
@@ -52,7 +51,7 @@ fn show(s: &mut PhoneState, editing: Option<&ScheduleDetail>, mut form: RoutineF
 pub(super) fn fresh(s: &mut PhoneState) {
     let spread = s.scheduled.rows.as_ref().map_or(0, Vec::len);
     let mut form = RoutineForm::create(choices(s), ZONE, s.now, spread);
-    form.agent = s.chat.agents.first().cloned();
+    form.agent = s.agent_names().into_iter().next();
     show(s, None, form);
 }
 
