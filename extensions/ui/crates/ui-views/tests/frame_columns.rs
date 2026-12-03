@@ -246,7 +246,7 @@ fn a_resting_divider_is_one_subtle_hairline() {
         for key in ["divider-sidebar", "divider-pane"] {
             let lines: Vec<_> = rt
                 .elements()
-                .iter()
+                .into_iter()
                 .filter(|e| e.path.contains(key) && e.key.as_deref() != Some(key))
                 .collect();
             assert!(!lines.is_empty(), "{key} draws its line");
