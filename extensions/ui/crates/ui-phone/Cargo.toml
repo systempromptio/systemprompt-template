@@ -25,7 +25,7 @@ systemprompt-ui-views = { workspace = true }
 systemprompt-screens = { workspace = true }
 # Why: not the workspace entry, which turns on client-screens; that slice
 # links the engine, which does not build for the phone targets.
-systemprompt-harness = { version = "0.87.0", git = "https://github.com/systempromptio/systemprompt-core", rev = "ed2bbc8239648eaf2298ec50bb14132a11420f04", default-features = false, features = ["client"] }
+systemprompt-harness = { version = "0.87.0", git = "https://github.com/systempromptio/systemprompt-core", rev = "b6595bf9987c5f17199569a64246fe8ff64e34c1", default-features = false, features = ["client"] }
 systemprompt-mobile = { workspace = true, features = ["chat", "runs", "approvals", "inbox", "documents", "preferences"] }
 # Why: the device answers the shell reads (the push permission, dictation)
 # are the binding library's, which the Android activity raises over UniFFI.
