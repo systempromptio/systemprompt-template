@@ -10,9 +10,9 @@
 # generated from that library by the `uniffi-bindgen` binary below and are
 # never committed (../shared/build-android.sh).
 #
-# The core entry is a git dependency on the rev in bridge/CORE_REF, in the
-# same form as the root's core entries; scripts/core-pin.sh moves and checks
-# it with them.
+# The core entry is a git dependency on the UI workspace's rev (ui-phone links
+# this crate by path), in the same form as its core entries;
+# scripts/core-pin.sh moves and checks it with them.
 #
 # rust-toolchain.toml, rustfmt.toml, clippy.toml and deny.toml are the
 # template's: rustup, rustfmt, clippy and cargo-deny each find them by walking
@@ -84,7 +84,7 @@ required-features = ["cli"]
 # One package, so its dependencies are declared here and not in a
 # [workspace.dependencies] table. scripts/core-pin.sh rewrites the rev.
 [dependencies]
-systemprompt-mobile = { version = "0.87.0", git = "https://github.com/systempromptio/systemprompt-core", rev = "14bc92fd5deb54341df4a949d9951c7a8e778303" }
+systemprompt-mobile = { version = "0.88.0", git = "https://github.com/systempromptio/systemprompt-core", rev = "87fc3310833308a349a54b0847bb63ae2b37f313" }
 uniffi = "0.33"
 
 # Why: the Kotlin half of the certificate verifier is packaged by the app at
