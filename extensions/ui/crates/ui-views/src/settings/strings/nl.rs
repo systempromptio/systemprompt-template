@@ -92,8 +92,6 @@ pub(super) const fn text(key: Words) -> &'static str {
         Words::Build => "Build",
         Words::Core => "Kern",
         Words::Copy => "Diagnose kopiëren",
-        Words::Cohort => "Uitrolgroep",
-        Words::Support => "Ondersteuning",
         Words::CmdSignOut => "Afmelden bij deze instantie",
         Words::CmdModel => "Het geselecteerde model als standaard instellen",
         Words::CmdAgent => "De geselecteerde agent als standaard instellen",

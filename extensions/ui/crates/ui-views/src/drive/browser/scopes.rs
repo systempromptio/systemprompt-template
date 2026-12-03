@@ -129,7 +129,7 @@ pub(super) fn search<S: 'static>(
             W::ClearSearch.text(locale),
         )
         .kind(IconButtonKind::Ghost)
-            .view(t, move |s: &mut S| send(s, BrowserIntent::ClearSearch));
+        .view(t, move |s: &mut S| send(s, BrowserIntent::ClearSearch));
         line = line.child(touch(t, clear, size));
     }
     line

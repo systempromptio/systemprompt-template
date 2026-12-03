@@ -198,8 +198,9 @@ const CENTRE_KEEPS: f32 = 10.0;
 // Why: the pane's tabs come first in the trail: every admitted tab is
 // drawn whole with its label while the zone has room, then only the
 // selected tab keeps its words, then none, glyph alone with its name in its
-// tooltip; Back and Forward lead them only when they fit beside. `fixed` counts the
-// zone's own controls after the layer (search, status, the pane toggle).
+// tooltip; Back and Forward lead them only when they fit beside. `fixed`
+// counts the zone's own controls after the layer (search, status, the pane
+// toggle).
 fn pane_fit(
     t: &Tokens,
     pane: &HeaderLayers,

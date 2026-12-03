@@ -12,14 +12,14 @@ use systemprompt_ui_components::theme::rune::{El, col};
 use systemprompt_ui_components::typography;
 
 use super::super::model::DriveRead;
-use super::super::strings::DriveWords;
 use super::super::states::{StateWords, button, denied, failed, offline, placeholder_rows};
+use super::super::strings::DriveWords;
 use super::super::touch_target;
 use super::edits::{bulk, mover, rename};
 use super::footer::footer;
 use super::items::{grid, list_row};
-use super::notice::notice;
 use super::model::{BrowserLayout, BrowserPage, BrowserScope, Editing};
+use super::notice::notice;
 use super::strings::BrowserWords as W;
 use super::uploads::uploads;
 use super::{BrowserHost, BrowserInput, BrowserIntent};

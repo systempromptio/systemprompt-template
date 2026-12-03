@@ -1,6 +1,6 @@
 //! The desktop update as `DynWork` shows it: the title bar pill, the update
 //! flow dialog, the keep-running-when-closed row with its first-close
-//! explanation, and the update part of About.
+//! explanation, and the models of the update part of About.
 //!
 //! The pill reads the update's phase (available, downloading with its
 //! progress, ready, required with a countdown, failed with retry); a version
@@ -10,18 +10,17 @@
 //! updater's state onto these models; a press hands it an intent and
 //! changes nothing here.
 
-mod about;
 mod bindings;
 mod close;
 mod flow;
 mod pill;
 mod words;
 
-pub use about::{UPDATE_ABOUT_KEY, update_about};
 pub use bindings::update_flow_bindings_in;
 pub use close::{KEEP_RUNNING_KEY, KEEP_RUNNING_NOTE_KEY, keep_running_note, keep_running_row};
 pub use flow::{UPDATE_FLOW_KEY, update_flow};
 pub use pill::{UPDATE_PILL_KEY, update_pill};
+pub(crate) use words::UpdateFlowWords;
 
 use systemprompt_ui_components::locale::Locale;
 

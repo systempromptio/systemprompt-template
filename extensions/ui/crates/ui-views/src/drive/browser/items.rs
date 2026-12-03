@@ -96,7 +96,11 @@ const fn access_word(access: Access) -> W {
 // of the owner; the row's description carries it for a screen reader.
 fn access(t: &Tokens, item: &BrowserItem, size: SizeClass, locale: Locale) -> Option<El> {
     let word = access_word(item.access?).text(locale);
-    Some(caption(t, size, word).key(format!("{}-access", item_key(item.id.as_str()))).a11y_hidden())
+    Some(
+        caption(t, size, word)
+            .key(format!("{}-access", item_key(item.id.as_str())))
+            .a11y_hidden(),
+    )
 }
 
 fn described(item: &BrowserItem, locale: Locale) -> String {
@@ -246,7 +250,10 @@ pub(super) fn grid<S: 'static>(
         let foot = caption(t, size, meta(item, locale))
             .truncate()
             .a11y_hidden();
-        let foot = col().gap(t.layout.space.xxs).child(foot).children(access(t, item, size, locale));
+        let foot = col()
+            .gap(t.layout.space.xxs)
+            .child(foot)
+            .children(access(t, item, size, locale));
         let body = col()
             .key(item_key(item.id.as_str()))
             .role("listitem")

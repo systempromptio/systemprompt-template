@@ -12,12 +12,13 @@
 
 use std::mem::discriminant;
 
+use systemprompt_screens::run::Question;
 use systemprompt_ui_components::locale::Locale;
 use systemprompt_ui_views::components::theme::rune::{Key, KeyEvent, Mods, Runtime};
 use systemprompt_ui_views::composer::INPUT_KEY;
 use systemprompt_ui_views::docks::{
-    DOCK_FOCUS, DockIntent, DockNotice, DockRequest, NoticeKind, PendingReview, SendFailure,
-    dock_bindings_in, option_ref,
+    DOCK_FOCUS, DockIntent, DockNotice, DockRequest, NoticeKind, PendingQuestion, PendingReview,
+    SendFailure, dock_bindings_in, option_ref,
 };
 use systemprompt_ui_views::transcript::{ApprovalPhase, RowRef};
 
@@ -242,6 +243,27 @@ fn down_walks_into_the_options() {
     press(&mut rt, Key::Down);
     settle(&mut rt);
     assert_eq!(focused(&rt), Some(option_ref("call_q", 0).0));
+}
+
+#[test]
+fn down_with_no_options_walks_into_the_own_words_field() {
+    let mut host = DpHost::new(BRAND, false, DESKTOP);
+    host.dock.push_question(PendingQuestion::new(
+        "call_q",
+        vec![Question {
+            question: "What should the report be called?".to_owned(),
+            header: "Name".to_owned(),
+            options: Vec::new(),
+            multiple: false,
+            free_text: false,
+        }],
+        false,
+    ));
+    let mut rt = run_at(host, DESKTOP);
+    arrive(&mut rt);
+    press(&mut rt, Key::Down);
+    settle(&mut rt);
+    assert_eq!(focused(&rt).as_deref(), Some("dock-own-call_q"));
 }
 
 #[test]

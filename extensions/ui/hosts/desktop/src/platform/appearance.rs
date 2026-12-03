@@ -11,8 +11,11 @@ use std::sync::atomic::{AtomicU8, Ordering};
 use systemprompt_ui_views::components::theme::rune::{AppHandle, ColorScheme};
 use systemprompt_ui_views::settings::ThemeChoice;
 
-const NONE: u8 = u8::MAX;
+/// What `follow` has applied so far: nothing.
+pub const NONE: u8 = u8::MAX;
 
+// Why: APPLIED is per process, because Rune's `AppHandle` (the external
+// system) holds one app-wide scheme.
 static APPLIED: AtomicU8 = AtomicU8::new(NONE);
 
 /// The native scheme a choice stands for; System gives the choice back to the
@@ -24,6 +27,14 @@ pub const fn scheme_of(choice: ThemeChoice) -> ColorScheme {
         ThemeChoice::Light => ColorScheme::Light,
         ThemeChoice::Dark => ColorScheme::Dark,
     }
+}
+
+/// The decision `follow` takes for a choice given what was applied before:
+/// what is applied now, and whether the system is asked at all (only when the
+/// choice changed).
+#[must_use]
+pub const fn apply_step(applied: u8, choice: ThemeChoice) -> (u8, bool) {
+    (code(choice), applied != code(choice))
 }
 
 const fn code(choice: ThemeChoice) -> u8 {
@@ -39,7 +50,9 @@ const fn code(choice: ThemeChoice) -> u8 {
 // Windows and Linux, windows made later included), so one call serves all
 // three; it is asked only when the choice changed, at start-up and after.
 pub fn follow<S: 'static>(handle: &AppHandle<S>, choice: ThemeChoice) {
-    if APPLIED.swap(code(choice), Ordering::Relaxed) == code(choice) {
+    let (now, apply) = apply_step(APPLIED.load(Ordering::Relaxed), choice);
+    APPLIED.store(now, Ordering::Relaxed);
+    if !apply {
         return;
     }
     tracing::debug!(?choice, "the window's native appearance follows the choice");

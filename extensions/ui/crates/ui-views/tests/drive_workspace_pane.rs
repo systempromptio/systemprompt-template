@@ -54,7 +54,10 @@ fn narrow() -> WorkspaceApp {
     app
 }
 
-fn open(app: WorkspaceApp, view: fn(&WorkspaceApp, &mut Cx<WorkspaceApp>) -> El) -> Runtime<WorkspaceApp> {
+fn open(
+    app: WorkspaceApp,
+    view: fn(&WorkspaceApp, &mut Cx<WorkspaceApp>) -> El,
+) -> Runtime<WorkspaceApp> {
     run(app, view, PANE, false)
 }
 
@@ -70,7 +73,10 @@ fn the_editor_in_a_narrow_pane_has_the_panes_whole_width() {
         editor.rect[2],
         PANE.0
     );
-    assert!(!has(&rt, "workspace-index"), "the contents column stays out of the pane");
+    assert!(
+        !has(&rt, "workspace-index"),
+        "the contents column stays out of the pane"
+    );
 }
 
 #[test]
@@ -85,7 +91,10 @@ fn the_drawer_in_a_pane_never_takes_a_column_beside_the_editor() {
         editor.rect[2],
         PANE.0
     );
-    assert!(has(&rt, "workspace-comments"), "the drawer is a page over the editor");
+    assert!(
+        has(&rt, "workspace-comments"),
+        "the drawer is a page over the editor"
+    );
 }
 
 #[test]
@@ -100,12 +109,20 @@ fn the_pane_bar_is_one_compact_row_without_back_or_the_side_panel_toggle() {
     ] {
         assert!(!has(&rt, gone), "{gone} is drawn in the pane");
     }
-    for kept in ["workspace-title", "workspace-mode-read", "workspace-mode", "workspace-more"] {
+    for kept in [
+        "workspace-title",
+        "workspace-mode-read",
+        "workspace-mode",
+        "workspace-more",
+    ] {
         assert!(has(&rt, kept), "{kept} is missing");
     }
     let title = find(&rt, "workspace-title").rect;
     let more = find(&rt, "workspace-more").rect;
-    assert!((title[1] - more[1]).abs() < title[3].max(more[3]), "title and menu share a row");
+    assert!(
+        (title[1] - more[1]).abs() < title[3].max(more[3]),
+        "title and menu share a row"
+    );
 }
 
 #[test]

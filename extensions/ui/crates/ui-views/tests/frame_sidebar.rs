@@ -107,7 +107,10 @@ fn a_dot_in_a_row_only_ever_means_running() {
             .colors(t)
             .solid;
         assert_eq!(dot.fill, neutral, "the neutral status-dot ink");
-        assert!(dot.rect[2] <= t.layout.space.sm + 0.5, "a small dot");
+        assert!(
+            dot.rect[2] <= t.layout.space.sm + 0.5,
+            "a dot no wider than the small space step"
+        );
         assert!(dot.loop_phase.is_none());
     }
 }

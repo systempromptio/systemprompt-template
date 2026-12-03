@@ -40,7 +40,7 @@ fn frame(t: &Tokens, key: String, depth: u8, size: SizeClass) -> El {
 // Why: the mode a session runs in and what it waits on are chips at its
 // trailing edge, a failure in the danger tone; each shrinks before the title
 // does not. A dot means one thing, running: the kit's status dot in the
-// neutral tone, quieter than the title, so it never reads as a second
+// neutral tone rather than the accent, so it never reads as a second
 // selection mark. It holds still: the open session's header carries the
 // window's one running loop (section 4).
 fn with_marks(

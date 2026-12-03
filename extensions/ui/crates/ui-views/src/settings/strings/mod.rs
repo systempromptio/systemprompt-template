@@ -86,8 +86,6 @@ systemprompt_ui_components::catalogue_keys! {
         Build,
         Core,
         Copy,
-        Support,
-        Cohort,
         CmdSignOut,
         CmdModel,
         CmdAgent,

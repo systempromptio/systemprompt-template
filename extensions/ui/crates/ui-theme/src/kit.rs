@@ -163,7 +163,11 @@ fn palette(r: &Reader<'_>) -> Palette {
         depth_bottom: surface(SurfaceRole::Panel),
         white: Color::WHITE,
         black: Color::BLACK,
-        knob: control(ControlRole::Thumb),
+        // Why: the off switch rests this knob on layer_04, so it takes the
+        // secondary icon ink (Windows' strong control fill), which holds 3:1
+        // against that track in every scheme; the thumb role went near-black
+        // on the dark graphite track.
+        knob: icon(IconRole::Secondary),
         knob_on: text(TextRole::OnAccent),
         success: state(r, Tone::Success),
         warning: state(r, Tone::Warning),

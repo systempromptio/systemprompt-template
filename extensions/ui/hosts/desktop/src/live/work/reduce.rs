@@ -172,7 +172,10 @@ fn proposals_read(
         .drain(..)
         .filter(|c| {
             c.state.busy()
-                || matches!(c.state, ProposalState::Conflict { .. } | ProposalState::Refused)
+                || matches!(
+                    c.state,
+                    ProposalState::Conflict { .. } | ProposalState::Refused
+                )
         })
         .map(|c| (c.id, c.state))
         .collect();

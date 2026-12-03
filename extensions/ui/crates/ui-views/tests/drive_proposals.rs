@@ -142,7 +142,11 @@ fn an_open_proposal_offers_accept_and_reject_and_no_browser_button() {
     for (brand, dark) in matrix() {
         let mut rt = run(Host::new(brand, dark, two_open()), view, dark);
         assert_labelled(&rt);
-        for gone in ["proposal-review-p1", "proposal-where-p1", "proposal-accept-all"] {
+        for gone in [
+            "proposal-review-p1",
+            "proposal-where-p1",
+            "proposal-accept-all",
+        ] {
             assert!(!has(&rt, gone), "{gone} is drawn");
         }
         assert_eq!(
@@ -205,7 +209,11 @@ fn a_card_in_flight_holds_its_buttons_and_a_failure_keeps_them_with_its_reason()
     let failed = ProposalState::Failed {
         reason: "The answer did not reach the instance.".to_owned(),
     };
-    let rt = run(Host::new(BRAND, false, vec![card("p1", failed)]), view, false);
+    let rt = run(
+        Host::new(BRAND, false, vec![card("p1", failed)]),
+        view,
+        false,
+    );
     assert!(find(&rt, "proposal-accept-p1").focusable);
     assert_eq!(
         find(&rt, "proposal-reason-p1").text.as_deref(),

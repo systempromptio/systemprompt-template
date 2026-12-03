@@ -33,6 +33,7 @@ pub(super) fn notice<S: 'static>(
     send: Send<S>,
 ) -> Option<El> {
     let locale = page.locale;
+    let mut undo = None;
     let told = match page.notice.as_ref()? {
         BrowserNotice::Trashed { items, name } => {
             let said = if items.len() == 1 {
@@ -40,10 +41,13 @@ pub(super) fn notice<S: 'static>(
             } else {
                 W::NoticeTrashedMany.say(locale, &[("count", &items.len().to_string())])
             };
-            InlineNotice::new("browser-notice", said).action(
-                W::Undo.text(locale),
+            undo = Some(button(
+                t,
+                &ButtonProps::new("browser-notice-undo", W::Undo.text(locale)),
+                size,
                 move |s: &mut S| send(s, BrowserIntent::UndoTrash),
-            )
+            ));
+            InlineNotice::new("browser-notice", said)
         },
         BrowserNotice::Failed { verb, cause } => InlineNotice::new(
             "browser-notice",
@@ -52,7 +56,8 @@ pub(super) fn notice<S: 'static>(
     };
     let dismiss = button(
         t,
-        &ButtonProps::new("browser-notice-dismiss", W::Dismiss.text(locale)).kind(ButtonKind::Ghost),
+        &ButtonProps::new("browser-notice-dismiss", W::Dismiss.text(locale))
+            .kind(ButtonKind::Ghost),
         size,
         move |s: &mut S| send(s, BrowserIntent::DismissNotice),
     );
@@ -63,6 +68,7 @@ pub(super) fn notice<S: 'static>(
             .gap(t.layout.space.xs)
             .center_y()
             .child(told.size_class(size).build(t).grow(1.0))
+            .children(undo)
             .child(dismiss),
     )
 }

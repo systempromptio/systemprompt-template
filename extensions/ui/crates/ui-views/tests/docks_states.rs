@@ -231,10 +231,12 @@ fn a_question_with_no_options_takes_only_the_typed_answer() {
             header: "Name".to_owned(),
             options: Vec::new(),
             multiple: false,
-            free_text: true,
+            free_text: false,
         }],
-        true,
+        false,
     ));
+    let q = host.dock.question("call_q").expect("a question");
+    assert!(q.takes_own_words(), "no options means own words only");
     let mut rt = run_at(host, DESKTOP);
     settle(&mut rt);
     assert!(has(&rt, "dock-own-call_q"), "the input is shown");

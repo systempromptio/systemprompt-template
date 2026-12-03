@@ -6,7 +6,7 @@ use systemprompt_ui_views::components::theme::rune::ColorScheme;
 use systemprompt_ui_views::settings::ThemeChoice;
 
 use super::signed_in;
-use crate::platform::appearance::scheme_of;
+use crate::platform::appearance::{NONE, apply_step, scheme_of};
 
 #[test]
 fn light_chosen_under_a_dark_system_is_light_everywhere() {
@@ -32,4 +32,16 @@ fn system_follows_the_system_again() {
     assert!(app.dark(true));
     assert!(!app.dark(false));
     assert_eq!(scheme_of(app.settings.theme), ColorScheme::System);
+}
+
+#[test]
+fn the_system_is_asked_only_when_the_choice_changes() {
+    let mut applied = NONE;
+    let mut asked = Vec::new();
+    for choice in [ThemeChoice::Light, ThemeChoice::Light, ThemeChoice::System] {
+        let (now, apply) = apply_step(applied, choice);
+        applied = now;
+        asked.push(apply);
+    }
+    assert_eq!(asked, [true, false, true]);
 }

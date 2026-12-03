@@ -88,8 +88,6 @@ pub(super) const fn text(key: Words) -> &'static str {
         Words::Build => "Build",
         Words::Core => "Core",
         Words::Copy => "Copy diagnostics",
-        Words::Cohort => "Rollout group",
-        Words::Support => "Support",
         Words::CmdSignOut => "Sign out of this instance",
         Words::CmdModel => "Make the focused model the default",
         Words::CmdAgent => "Make the focused agent the default",

@@ -4,10 +4,10 @@
 //! and the drawer a page over the editor in place of a column squeezing it.
 
 use systemprompt_identifiers::DocumentId;
-use systemprompt_ui_views::drive::proposals;
-use systemprompt_ui_views::drive::workspace::{WorkspaceDocument, WorkspaceParts};
 use systemprompt_ui_views::components::theme::Tokens;
 use systemprompt_ui_views::components::theme::rune::{El, col, el};
+use systemprompt_ui_views::drive::proposals;
+use systemprompt_ui_views::drive::workspace::{WorkspaceDocument, WorkspaceParts};
 use systemprompt_ui_views::frame::SizeClass;
 use systemprompt_ui_views::frame::work::Shown;
 
@@ -67,7 +67,13 @@ pub(super) fn class_of(app: &LiveApp, window: SizeClass) -> (SizeClass, f32) {
 
 // Why: the Share popover anchors to its trigger, which the pane's overflow
 // menu stands in for, so the trigger is mounted with no size of its own.
-fn share(app: &LiveApp, t: &'static Tokens, at: (&DocumentId, &str), size: SizeClass, layer: &mut Vec<El>) -> El {
+fn share(
+    app: &LiveApp,
+    t: &'static Tokens,
+    at: (&DocumentId, &str),
+    size: SizeClass,
+    layer: &mut Vec<El>,
+) -> El {
     el().key("work-document-share")
         .size(t.layout.space.none, t.layout.space.none)
         .clip_soft(t.layout.space.none)

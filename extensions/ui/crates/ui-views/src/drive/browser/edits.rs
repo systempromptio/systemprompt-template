@@ -243,17 +243,15 @@ pub(super) fn bulk<S: 'static>(
             BrowserIntent::TrashSelected,
         ));
     }
-    Some(
-        bar.child(act(
-            t,
-            (
-                "browser-bulk-clear",
-                W::ClearSelection.text(locale),
-                ButtonKind::Ghost,
-            ),
-            size,
-            send,
-            BrowserIntent::ClearSelection,
-        )),
-    )
+    Some(bar.child(act(
+        t,
+        (
+            "browser-bulk-clear",
+            W::ClearSelection.text(locale),
+            ButtonKind::Ghost,
+        ),
+        size,
+        send,
+        BrowserIntent::ClearSelection,
+    )))
 }

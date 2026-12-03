@@ -15,8 +15,9 @@ use systemprompt_ui_components::typography;
 use super::SettingsExtras;
 use super::account::fact;
 use super::layout::card;
-use super::strings::Words;
 use crate::frame::{Dispatch, FrameIntent, UpdateLine, UpdateView, update_strings as words};
+use crate::governance::touch_height;
+use crate::update::UpdateFlowWords;
 
 /// What the Updates section reads and how its controls reach the host.
 ///
@@ -101,11 +102,17 @@ fn switches<S: 'static>(t: &Tokens, size: SizeClass, access: &UpdatesAccess<'_, 
 
 // Why: the button and Support sit side by side at the leading edge, each as
 // wide as its words, so neither stretches across the section.
-fn actions<S: 'static>(t: &Tokens, access: &UpdatesAccess<'_, S>, l: Locale) -> El {
+fn actions<S: 'static>(
+    t: &Tokens,
+    size: SizeClass,
+    access: &UpdatesAccess<'_, S>,
+    l: Locale,
+) -> El {
     let support = access.support.map(|open| {
-        ButtonProps::new("update-support", Words::Support.text(l))
+        ButtonProps::new("update-support", UpdateFlowWords::AboutSupport.text(l))
             .kind(ButtonKind::Ghost)
             .view(t, move |st: &mut S| open(st))
+            .min_h(touch_height(t, size))
     });
     row()
         .key("update-actions")
@@ -158,7 +165,7 @@ pub(super) fn updates<S: 'static>(
         rows.push(fact(
             tl,
             "fact-update-cohort",
-            Words::Cohort.text(extras.locale),
+            UpdateFlowWords::AboutCohort.text(extras.locale),
             cohort,
             size,
         ));
@@ -166,7 +173,7 @@ pub(super) fn updates<S: 'static>(
     rows.extend([auto, notes]);
     section
         .child(card(t, "updates", None, rows))
-        .child(actions(t, access, extras.locale))
+        .child(actions(t, size, access, extras.locale))
         .children(why)
         .children(access.more.iter().cloned())
 }

@@ -2,7 +2,7 @@
 // phase (none while quiet or held back by the rollout), the flow dialog in
 // every stage and notes state with the presses each allows, the required
 // path with no dismiss, the keep-running row and its first-close note, the
-// update part of About, and the words in each language.
+// words in each language.
 
 use systemprompt_ui_views::components::locale::Locale;
 use systemprompt_ui_views::components::theme::rune::motion_gate::Run;
@@ -10,10 +10,10 @@ use systemprompt_ui_views::components::theme::rune::{Cx, El, Runtime, col};
 use systemprompt_ui_views::components::theme::rune_kit::root;
 use systemprompt_ui_views::frame::SizeClass;
 use systemprompt_ui_views::update::{
-    KEEP_RUNNING_KEY, KEEP_RUNNING_NOTE_KEY, KeepRunningModel, UPDATE_ABOUT_KEY, UPDATE_FLOW_KEY,
-    UPDATE_PILL_KEY, UpdateAboutModel, UpdateAboutStatus, UpdateFlowIntent, UpdateFlowModel,
-    UpdateFlowStage, UpdateNotes, UpdatePillModel, UpdatePillPhase, keep_running_note,
-    keep_running_row, update_about, update_flow, update_flow_bindings_in, update_pill,
+    KEEP_RUNNING_KEY, KEEP_RUNNING_NOTE_KEY, KeepRunningModel, UPDATE_FLOW_KEY, UPDATE_PILL_KEY,
+    UpdateFlowIntent, UpdateFlowModel, UpdateFlowStage, UpdateNotes, UpdatePillModel,
+    UpdatePillPhase, keep_running_note, keep_running_row, update_flow, update_flow_bindings_in,
+    update_pill,
 };
 
 use crate::views_support::{
@@ -27,7 +27,6 @@ struct App {
     pill: UpdatePillModel,
     flow: UpdateFlowModel,
     keep: KeepRunningModel,
-    about: UpdateAboutModel,
     sent: Vec<UpdateFlowIntent>,
 }
 
@@ -44,8 +43,7 @@ fn view(app: &App, _: &mut Cx<App>) -> El {
         .key("page")
         .w_full()
         .children(update_pill(t, &app.pill, send, app.size))
-        .child(keep_running_row(t, &app.keep, send))
-        .child(update_about(t, &app.about, send, app.size));
+        .child(keep_running_row(t, &app.keep, send));
     root(page, layer)
 }
 
@@ -63,12 +61,6 @@ fn app(size: SizeClass) -> App {
         keep: KeepRunningModel {
             app: "Enterprise Demo".to_owned(),
             ..KeepRunningModel::default()
-        },
-        about: UpdateAboutModel {
-            app: "Enterprise Demo".to_owned(),
-            version: "1.3.2".to_owned(),
-            channel: "stable".to_owned(),
-            ..UpdateAboutModel::default()
         },
         sent: Vec::new(),
     }
@@ -276,49 +268,6 @@ fn update_keep_running_row_toggles_and_the_first_close_note_answers() {
     assert!(!has(&rt, &format!("{KEEP_RUNNING_NOTE_KEY}-dialog")));
     tap(&mut rt, KEEP_RUNNING_KEY);
     assert_eq!(sent(&mut rt), vec![UpdateFlowIntent::ToggleKeepRunning]);
-}
-
-#[test]
-fn update_about_shows_version_channel_cohort_and_the_button_for_its_status() {
-    let statuses = [
-        UpdateAboutStatus::Hidden,
-        UpdateAboutStatus::Idle,
-        UpdateAboutStatus::Checking,
-        UpdateAboutStatus::Current,
-        UpdateAboutStatus::Failed,
-        UpdateAboutStatus::Downloading {
-            version: "1.4.0".to_owned(),
-        },
-        UpdateAboutStatus::Available {
-            version: "1.4.0".to_owned(),
-            install: true,
-        },
-        UpdateAboutStatus::Available {
-            version: "1.4.0".to_owned(),
-            install: false,
-        },
-    ];
-    for (size, window) in sizes() {
-        for status in statuses.clone() {
-            let mut a = app(size);
-            a.about.cohort = Some("early".to_owned());
-            let hidden = status == UpdateAboutStatus::Hidden;
-            a.about.status = status;
-            let rt = run(a, view, window, false);
-            assert_still(&rt);
-            assert_labelled(&rt);
-            assert!(has(&rt, UPDATE_ABOUT_KEY) && has(&rt, "update-about-cohort"));
-            assert_eq!(has(&rt, "update-about-action"), !hidden);
-        }
-    }
-    let mut a = app(SizeClass::Regular);
-    a.about.status = UpdateAboutStatus::Available {
-        version: "1.4.0".to_owned(),
-        install: false,
-    };
-    let mut rt = run(a, view, crate::views_support::REGULAR, false);
-    tap(&mut rt, "update-about-action");
-    assert_eq!(sent(&mut rt), vec![UpdateFlowIntent::DownloadPage]);
 }
 
 #[test]

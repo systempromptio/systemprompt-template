@@ -90,7 +90,12 @@ fn question_intents(
     Some(match &ev.key {
         Key::Enter => vec![DockIntent::Answer(call)],
         Key::Down => {
-            tx.focus(option_ref(&q.call, 0).0, true);
+            let first = if q.current().is_some_and(|x| x.options.is_empty()) {
+                format!("dock-own-{}", q.call)
+            } else {
+                option_ref(&q.call, 0).0
+            };
+            tx.focus(first, true);
             Vec::new()
         },
         Key::Text(c) => {

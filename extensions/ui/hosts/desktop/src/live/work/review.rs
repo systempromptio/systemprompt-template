@@ -68,7 +68,11 @@ pub(super) async fn answer(
     .map_err(|error| failure(&error))
 }
 
-fn card_mut<'a>(app: &'a mut LiveApp, document: &str, proposal: &str) -> Option<&'a mut ProposalCard> {
+fn card_mut<'a>(
+    app: &'a mut LiveApp,
+    document: &str,
+    proposal: &str,
+) -> Option<&'a mut ProposalCard> {
     app.work
         .proposals
         .get_mut(document)?

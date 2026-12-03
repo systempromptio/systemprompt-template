@@ -154,7 +154,7 @@ pub fn titlebar(
 pub fn settings_access<'a>(
     app: &LiveApp,
     view: &'a UpdateView,
-    (t, _): (&'static Tokens, SizeClass),
+    t: &'static Tokens,
 ) -> UpdatesAccess<'a, LiveApp> {
     UpdatesAccess {
         view,

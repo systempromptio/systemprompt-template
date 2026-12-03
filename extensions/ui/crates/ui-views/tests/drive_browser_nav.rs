@@ -8,7 +8,7 @@ use systemprompt_ui_views::components::theme::Embedded;
 use systemprompt_ui_views::components::theme::rune::{Cx, El, Runtime, TextEdit, col};
 use systemprompt_ui_views::drive::browser::{
     Access, BrowserHost, BrowserInput, BrowserIntent, BrowserItem, BrowserNotice, BrowserPage,
-    BrowserScope, DocType, Owner, NoticeVerb, Thumb, drive_browser, item_key,
+    BrowserScope, DocType, NoticeVerb, Owner, Thumb, drive_browser, item_key,
 };
 use systemprompt_ui_views::drive::{Crumb, DriveRead, FOLDER_KEY, SYNC_KEY, SyncIssue};
 use systemprompt_ui_views::frame::SizeClass;
@@ -93,7 +93,12 @@ fn view(app: &App, _: &mut Cx<App>) -> El {
     };
     let mut layer = Vec::new();
     let page = drive_browser(t, (&app.page, &input), HOST, app.size, &mut layer);
-    col().key("host").w_full().h_full().child(page).children(layer)
+    col()
+        .key("host")
+        .w_full()
+        .h_full()
+        .child(page)
+        .children(layer)
 }
 
 fn click(rt: &mut Runtime<App>, key: &str) {
@@ -147,12 +152,17 @@ fn the_owner_is_a_name_and_the_access_a_quiet_label_of_its_own() {
         "{drawn:?}"
     );
     assert!(
-        !drawn.iter().any(|w| w.contains("Owner: edit") || w.contains("Owner: view")),
+        !drawn
+            .iter()
+            .any(|w| w.contains("Owner: edit") || w.contains("Owner: view")),
         "an access level is never an owner: {drawn:?}"
     );
     assert!(has(&rt, &format!("{}-access", item_key("plan"))));
     assert!(drawn.iter().any(|w| w == "Can edit"));
-    assert!(!has(&rt, &format!("{}-access", item_key("msa"))), "an owner needs none");
+    assert!(
+        !has(&rt, &format!("{}-access", item_key("msa"))),
+        "an owner needs none"
+    );
     assert!(
         drawn.iter().any(|w| w.starts_with("Updated")),
         "an owner not read yet is left out: {drawn:?}"
@@ -247,7 +257,10 @@ fn a_bulk_action_is_offered_only_when_every_row_allows_it() {
     chosen.page.selected = vec![RowRef("msa".to_owned()), RowRef("plan".to_owned())];
     let rt = run(chosen, view, REGULAR, false);
     assert!(has(&rt, "browser-bulk-move"), "both may be moved");
-    assert!(!has(&rt, "browser-bulk-trash"), "one is not this person's to trash");
+    assert!(
+        !has(&rt, "browser-bulk-trash"),
+        "one is not this person's to trash"
+    );
     let mut readable = app(SizeClass::Regular, page());
     readable.page.selected = vec![RowRef("memo".to_owned())];
     let rt = run(readable, view, REGULAR, false);

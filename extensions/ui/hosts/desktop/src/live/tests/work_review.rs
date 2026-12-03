@@ -11,11 +11,11 @@ use systemprompt_ui_views::drive::{DriveIntent, ProposalState};
 use systemprompt_ui_views::frame::work::{DestinationView, WorkIntent};
 use systemprompt_ui_views::transcript::RowRef;
 
-use super::super::destinations::drive::{DriveProblem, intent as drive_intent};
+use super::super::destinations::drive::{DriveProblem, ID, intent as drive_intent};
 use super::super::drive::ui::workspace_intent;
 use super::super::work::review::{ReviewFailure, Verdict, name_proposers};
 use super::super::work::{WorkEffect, WorkEvent, work, work_event};
-use super::super::{Effect, LiveApp, Page};
+use super::super::{Effect, Event, LiveApp, Page};
 use super::work_pane::{DOCUMENT, document, open_session};
 
 const P1: &str = "11111111-1111-4111-8111-111111111111";
@@ -93,7 +93,11 @@ fn accept_and_reject_mark_the_card_in_flight_and_queue_one_review() {
     assert_eq!(state(&app), ProposalState::Accepting);
     assert_eq!(reviews(&app.take_effects()), [Verdict::Accept]);
     drive_intent(&mut app, DriveIntent::RejectProposal(RowRef(P1.to_owned())));
-    assert_eq!(state(&app), ProposalState::Accepting, "a card in flight is not answered twice");
+    assert_eq!(
+        state(&app),
+        ProposalState::Accepting,
+        "a card in flight is not answered twice"
+    );
     assert!(reviews(&app.take_effects()).is_empty());
 }
 
@@ -121,10 +125,11 @@ fn a_landed_answer_reads_the_proposals_again() {
     assert_eq!(state(&app), ProposalState::Rejecting);
     app.take_effects();
     answered(&mut app, Verdict::Reject, Ok(()));
-    assert!(app
-        .take_effects()
-        .iter()
-        .any(|e| matches!(e, Effect::Work(WorkEffect::LoadProposals(id)) if id == DOCUMENT)));
+    assert!(
+        app.take_effects()
+            .iter()
+            .any(|e| matches!(e, Effect::Work(WorkEffect::LoadProposals(id)) if id == DOCUMENT))
+    );
 }
 
 #[test]
@@ -139,7 +144,11 @@ fn a_conflict_and_a_failure_keep_the_card_open_with_their_reason() {
     );
     assert!(matches!(state(&app), ProposalState::Failed { .. }));
     drive_intent(&mut app, DriveIntent::AcceptProposal(RowRef(P1.to_owned())));
-    assert_eq!(reviews(&app.take_effects()), [Verdict::Accept], "a failed card can be tried again");
+    assert_eq!(
+        reviews(&app.take_effects()),
+        [Verdict::Accept],
+        "a failed card can be tried again"
+    );
 }
 
 #[test]
@@ -162,6 +171,7 @@ fn the_panes_menu_opens_and_open_in_the_drive_moves_the_document_to_the_centre()
     workspace_intent(&mut app, WorkspaceIntent::ToggleDrawer);
     assert!(!app.drive.ui.workspace.more, "a choice closes the menu");
     assert!(app.drive.ui.workspace.info, "Info shows the drawer page");
+    app.on(Event::Enabled(Some(vec![ID.to_owned()])));
     workspace_intent(&mut app, WorkspaceIntent::OpenInDrive);
     assert_eq!(app.page, Page::Section(DestinationView::Drive));
     assert!(!app.work.side.open, "the pane lets the document go");

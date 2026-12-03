@@ -210,7 +210,6 @@ fn table<S: 'static>(t: &Tokens, model: &GovernanceDetail, cx: Cx, send: Dispatc
     let body = col()
         .key(DECISIONS_TABLE_KEY)
         .role("table")
-        .label(strings::word(l, W::Decisions))
         .w_full()
         .gap(t.layout.space.xxs)
         .child(head(t, cx));
@@ -281,8 +280,7 @@ pub fn governance_centre<S: 'static>(
                         "governance-decisions-title",
                         strings::word(l, W::Decisions),
                     )
-                    .build(t)
-                    .a11y_hidden(),
+                    .build(t),
                 )
                 .child(find(t, model, edit, host, cx))
                 .child(table(t, model, cx, host.send)),

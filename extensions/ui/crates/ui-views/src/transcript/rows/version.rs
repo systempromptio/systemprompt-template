@@ -1,6 +1,13 @@
 //! The version of the transcript's rows: a hash of every key and of what each
 //! row shows under its key, so the virtual list rebuilds a row whose content
 //! moved while its key stood still.
+//!
+//! The virtual list keeps a built row for as long as the list's version and
+//! the row's key are unchanged. A key alone is not enough: a tool call keeps
+//! its part's id from pending to done and a reply grows under one id, so a
+//! row whose key is stable but whose content changed would stay drawn as it
+//! was. Hashing the content into the version is what makes the list rebuild
+//! it.
 
 use std::collections::BTreeSet;
 use std::collections::hash_map::DefaultHasher;
