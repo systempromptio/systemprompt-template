@@ -2,13 +2,13 @@
 //! it: the invite, the people, the reason the panel is live or shut, what
 //! the instance refused, the public links and invitations, and the foot.
 
-use systemprompt_ui_components::button::{ButtonKind, ButtonProps, ButtonSize};
+use systemprompt_ui_components::button::ButtonKind;
 use systemprompt_ui_components::locale::Catalogue;
 use systemprompt_ui_components::notice::InlineNotice;
 use systemprompt_ui_components::popover::{Placement, Popover};
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::Tokens;
-use systemprompt_ui_components::theme::rune::{El, col, row};
+use systemprompt_ui_components::theme::rune::{El, col, el, row};
 use systemprompt_ui_components::typography;
 
 use super::invites::invites;
@@ -114,24 +114,30 @@ fn foot<S: 'static>(t: &Tokens, panel: &SharePanel, host: ShareHost<S>) -> El {
     foot
 }
 
-pub fn share_popover<S: 'static>(
+// Why: the popover where the workspace bar's Share is the one visible
+// trigger: this mounts it on an anchor with no size of its own, which the
+// host places at the bar's trailing edge, so Share is never drawn twice.
+pub fn share_popover_anchored<S: 'static>(
     t: &Tokens,
     panel: &SharePanel,
     fields: ShareFields<'_>,
     (size, host): (SizeClass, ShareHost<S>),
     layer: &mut Vec<El>,
 ) -> El {
+    let s = &t.layout.space;
+    let anchor = el().key("share-open").size(s.none, s.none).a11y_hidden();
+    popover(t, panel, fields, (size, host), (anchor, layer))
+}
+
+fn popover<S: 'static>(
+    t: &Tokens,
+    panel: &SharePanel,
+    fields: ShareFields<'_>,
+    (size, host): (SizeClass, ShareHost<S>),
+    (trigger, layer): (El, &mut Vec<El>),
+) -> El {
     let l = panel.locale;
     let send = host.send;
-    let intent = if panel.open {
-        ShareIntent::Close
-    } else {
-        ShareIntent::Open
-    };
-    let trigger = ButtonProps::new("share-open", W::Share.text(l))
-        .kind(ButtonKind::Ghost)
-        .size(ButtonSize::Small)
-        .view(t, move |s: &mut S| send(s, intent.clone()));
     let mut popover = Popover::new("share-popover", trigger)
         .title(panel.name.clone())
         .label(W::ShareTitle.say(l, &[("name", panel.name.as_str())]))

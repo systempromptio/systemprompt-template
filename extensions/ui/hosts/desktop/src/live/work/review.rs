@@ -15,6 +15,7 @@ use systemprompt_ui_views::drive::{ProposalCard, ProposalState};
 use systemprompt_ui_views::transcript::RowRef;
 
 use super::super::destinations::drive::DriveProblem;
+use super::super::person::PersonDrive;
 use super::super::{Effect, LiveApp};
 use super::{WorkEffect, reduce, strings};
 
@@ -36,10 +37,11 @@ pub enum ReviewFailure {
 }
 
 // Why: the Drive client that answers a review. A review is a person's act:
-// the host designates a person's client here once its sign-in can make one;
-// until then it is the one client the host holds.
-fn person_client(handle: &DriveHandle) -> Result<DriveClient, DriveWithheld> {
-    handle.client()
+// the person's UI session answers it when the sign-in opened one; without it
+// the agent client asks and the instance refuses, so the card falls back to
+// the browser.
+fn person_client(handle: &DriveHandle, person: &PersonDrive) -> Result<DriveClient, DriveWithheld> {
+    person.client(handle)
 }
 
 pub(crate) fn failure(error: &DriveError) -> ReviewFailure {
@@ -51,14 +53,14 @@ pub(crate) fn failure(error: &DriveError) -> ReviewFailure {
 }
 
 pub(super) async fn answer(
-    handle: &DriveHandle,
+    (handle, person): (&DriveHandle, &PersonDrive),
     (document, proposal): (&str, &str),
     verdict: Verdict,
 ) -> Result<(), ReviewFailure> {
     let document = super::effects::document_id(document).map_err(ReviewFailure::Failed)?;
     let proposal = DocumentProposalId::try_new(proposal.to_owned())
         .map_err(|_invalid| ReviewFailure::Failed(super::effects::INVALID))?;
-    let drive = person_client(handle)
+    let drive = person_client(handle, person)
         .map_err(|DriveWithheld| ReviewFailure::Failed(DriveProblem::Withheld))?;
     match verdict {
         Verdict::Accept => drive.accept_proposal(&document, &proposal).await,
@@ -143,6 +145,21 @@ pub fn reviewed(
     };
     if let Some(card) = card_mut(app, document, proposal) {
         card.state = state;
+    }
+}
+
+// Why: a person session just held lets the person answer a card the agent
+// credential was refused on, so each refused card is offered again.
+pub fn person_held(app: &mut LiveApp, held: bool) {
+    if !held {
+        return;
+    }
+    for load in app.work.proposals.values_mut() {
+        for card in &mut load.cards {
+            if card.state == ProposalState::Refused {
+                card.state = ProposalState::Open;
+            }
+        }
     }
 }
 

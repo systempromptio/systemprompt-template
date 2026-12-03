@@ -20,7 +20,7 @@ use tokio::runtime::Handle;
 
 use super::composer::deliver;
 use super::destinations::{brain, drive, governance, notifications};
-use super::listing::{discover, list, load};
+use super::listing::{discover, list, load, rediscover};
 use super::services::Services;
 use super::{Effect, Event, LiveApp, rules, settings_agents, settings_servers, sync_wait};
 use crate::platform::keep_awake::Hold;
@@ -123,7 +123,7 @@ impl ServiceLink {
             Effect::Instances(effect) => super::accounts::run(self, effect),
             Effect::Remote(effect) => super::remote::run(self, effect),
             Effect::DriveAction(request) => {
-                self.spawn(super::drive::actions::answered(s.drive.clone(), request));
+                self.spawn(super::drive::actions::answered(s, request));
             },
             Effect::DriveUi(effect) => super::drive::ui::run(self, effect),
             Effect::DriveEdit(effect) => super::drive::edit::run(self, effect),
@@ -159,9 +159,8 @@ impl ServiceLink {
                 }
             }),
             Effect::FloorUpdate(address) => self.spawn(super::update::floor::run(self, address)),
-            Effect::Discover(address) => {
-                self.spawn(async move { Event::Discovered(discover(s, &address).await) });
-            },
+            Effect::Discover(address) => self.spawn(rediscover(s, address, 0)),
+            Effect::DiscoverAgain(address, attempt) => self.spawn(rediscover(s, address, attempt)),
             Effect::SyncNow => s.sync.sync_now(),
             Effect::SignIn(url) => self.spawn(async move {
                 Event::SignInEnded(s.accounts.sign_in_browser(&url, true).outcome().await)

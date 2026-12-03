@@ -1,76 +1,60 @@
-//! The browser's head: the scopes and the search, the open folder with the
-//! way up, New, Upload, list or grid, the order, and the type and owner
-//! filters on the kit's multiselect.
+//! The browser's one toolbar row: the scopes, the search, the filter
+//! switch, the order and list or grid; while documents are selected the bulk
+//! bar stands in its place. Inside a folder the path leads it, and the type
+//! and owner filters unfold under it on the kit's multiselect.
 
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps};
 use systemprompt_ui_components::glyphs;
 use systemprompt_ui_components::icon_button::{IconButtonKind, IconButtonProps};
 use systemprompt_ui_components::locale::{Catalogue, Locale};
 use systemprompt_ui_components::multiselect::{MultiChoice, MultiSelect, Pick};
+use systemprompt_ui_components::page::Toolbar;
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::Tokens;
-use systemprompt_ui_components::theme::rune::{El, col, row};
-use systemprompt_ui_components::theme::rune_kit::glyphs as kit_glyphs;
+use systemprompt_ui_components::theme::rune::{El, Icon, col, row};
 
 use super::super::states::button;
+use super::edits::bulk;
 use super::items::{touch, type_word};
-use super::menus::new_menu;
-use super::model::{BrowserLayout, BrowserPage, BrowserSort, DocType};
+use super::menus::sort_menu;
+use super::model::{BrowserLayout, BrowserPage, DocType};
 use super::scopes::{place, scopes, search};
 use super::strings::BrowserWords as W;
 use super::{BrowserHost, BrowserInput, BrowserIntent};
 
-const fn sort_word(sort: BrowserSort) -> W {
-    match sort {
-        BrowserSort::Updated => W::SortUpdated,
-        BrowserSort::Name => W::SortName,
-        BrowserSort::Type => W::SortType,
-    }
-}
-
-fn actions<S: 'static>(
-    t: &Tokens,
-    page: &BrowserPage,
-    host: BrowserHost<S>,
-    size: SizeClass,
-    layer: &mut Vec<El>,
-) -> El {
-    let locale = page.locale;
+fn layout<S: 'static>(t: &Tokens, page: &BrowserPage, host: BrowserHost<S>, size: SizeClass) -> El {
     let send = host.send;
-    let (glyph, label) = match page.layout {
-        BrowserLayout::List => (&glyphs::GRID, W::ViewGrid),
-        BrowserLayout::Grid => (&glyphs::MENU, W::ViewList),
+    let l = page.locale;
+    let one = |key: &str, glyph: &'static Icon, word: W, shows: BrowserLayout| {
+        let on = page.layout == shows;
+        let pressed = IconButtonProps::new(key.to_owned(), glyph, word.text(l))
+            .kind(IconButtonKind::Ghost)
+            .pressed(on)
+            .view(t, move |s: &mut S| {
+                if !on {
+                    send(s, BrowserIntent::ToggleLayout);
+                }
+            });
+        touch(t, pressed, size)
     };
-    let layout = IconButtonProps::new("browser-layout", glyph, label.text(locale))
-        .kind(IconButtonKind::Ghost)
-        .view(t, move |s: &mut S| send(s, BrowserIntent::ToggleLayout));
-    let layout = touch(t, layout, size);
-    let order = W::SortBy.say(locale, &[("order", sort_word(page.sort).text(locale))]);
-    let sort = button(
-        t,
-        &ButtonProps::new("browser-sort", order).kind(ButtonKind::Ghost),
-        size,
-        move |s: &mut S| send(s, BrowserIntent::CycleSort),
-    );
-    let upload = IconButtonProps::new(
-        "browser-upload",
-        &kit_glyphs::ARROW_RIGHT,
-        W::Upload.text(locale),
-    )
-    .kind(IconButtonKind::Ghost)
-    .view(t, move |s: &mut S| send(s, BrowserIntent::Upload));
-    let upload = touch(t, upload, size);
     row()
-        .key("browser-actions")
-        .w_full()
-        .gap(t.layout.space.xs)
+        .key("browser-layout")
+        .role("group")
+        .label(W::Layout.text(l))
+        .gap(t.layout.space.xxs)
         .center_y()
-        .wrap()
-        .child(new_menu(t, page, (size, send), layer))
-        .child(upload)
-        .child(row().grow(1.0))
-        .child(sort)
-        .child(layout)
+        .child(one(
+            "browser-layout-list",
+            &glyphs::VIEW_LIST,
+            W::ViewList,
+            BrowserLayout::List,
+        ))
+        .child(one(
+            "browser-layout-grid",
+            &glyphs::VIEW_GRID,
+            W::ViewGrid,
+            BrowserLayout::Grid,
+        ))
 }
 
 fn choices(locale: Locale) -> Vec<MultiChoice> {
@@ -130,27 +114,27 @@ fn filters<S: 'static>(
     .child(owners.grow(1.0))
 }
 
-// Why: the filters fold behind one button, as DynWork's filter menu does,
-// so the list keeps the height; a filter in force keeps its clear button.
-fn filter_bar<S: 'static>(
+// Why: the filters fold behind one switch, as the web Drive's filter menu
+// does, so the list keeps the height; a filter in force keeps its clear.
+fn filter_switches<S: 'static>(
     t: &Tokens,
     page: &BrowserPage,
     host: BrowserHost<S>,
     size: SizeClass,
-) -> El {
+) -> Vec<El> {
     let locale = page.locale;
     let send = host.send;
-    let mut line = row().gap(t.layout.space.xs).center_y().child(
+    let mut out = vec![
         button(
             t,
             &ButtonProps::new("browser-filter", W::Filters.text(locale)).kind(ButtonKind::Ghost),
             size,
             move |s: &mut S| send(s, BrowserIntent::ToggleFilters),
         )
-        .expanded(page.filters_open),
-    );
+        .expanded(page.open.filters),
+    ];
     if page.filtered() {
-        line = line.child(button(
+        out.push(button(
             t,
             &ButtonProps::new("browser-clear-filters", W::ClearFilters.text(locale))
                 .kind(ButtonKind::Ghost),
@@ -158,17 +142,34 @@ fn filter_bar<S: 'static>(
             move |s: &mut S| send(s, BrowserIntent::ClearFilters),
         ));
     }
-    let mut group = col()
-        .key("browser-filters")
-        .role("group")
-        .label(W::Filters.text(locale))
-        .w_full()
-        .gap(t.layout.space.xs)
-        .child(line);
-    if page.filters_open {
-        group = group.child(filters(t, page, host, size));
+    out
+}
+
+fn bar<S: 'static>(
+    t: &Tokens,
+    (page, input): (&BrowserPage, &BrowserInput<'_>),
+    host: BrowserHost<S>,
+    size: SizeClass,
+    layer: &mut Vec<El>,
+) -> El {
+    if let Some(chosen) = bulk(t, page, size, host.send) {
+        return chosen;
     }
-    group
+    let mut bar = Toolbar::new("browser-toolbar")
+        .size_class(size)
+        .locale(page.locale);
+    // Why: the scopes are a row of their own over the toolbar, and at
+    // Compact so is the search, so each keeps its line and the reading
+    // order holds however the row wraps.
+    if !size.is_compact() {
+        bar = bar.search(search(t, page, (input, host), size));
+    }
+    for switch in filter_switches(t, page, host, size) {
+        bar = bar.action(switch);
+    }
+    bar.action(sort_menu(t, page, (size, host.send), layer))
+        .action(layout(t, page, host, size))
+        .build(t)
 }
 
 pub(super) fn head<S: 'static>(
@@ -178,20 +179,31 @@ pub(super) fn head<S: 'static>(
     size: SizeClass,
     layer: &mut Vec<El>,
 ) -> El {
-    let find = row()
-        .key("browser-find")
-        .w_full()
-        .gap(t.layout.space.sm)
-        .center_y()
-        .wrap()
-        .child(scopes(t, page, host, size))
-        .child(search(t, page, (input, host), size));
-    col()
+    let mut group = col()
         .key("browser-head")
         .w_full()
         .gap(t.layout.space.sm)
-        .child(find)
         .children(place(t, page, host, size))
-        .child(actions(t, page, host, size, layer))
-        .child(filter_bar(t, page, host, size))
+        .children(page.selected.is_empty().then(|| {
+            row()
+                .key("browser-scopes-line")
+                .w_full()
+                .child(scopes(t, page, host, size))
+        }))
+        .children(
+            (size.is_compact() && page.selected.is_empty())
+                .then(|| search(t, page, (input, host), size)),
+        )
+        .child(bar(t, (page, input), host, size, layer));
+    if page.open.filters && page.selected.is_empty() {
+        group = group.child(
+            col()
+                .key("browser-filters")
+                .role("group")
+                .label(W::Filters.text(page.locale))
+                .w_full()
+                .child(filters(t, page, host, size)),
+        );
+    }
+    group
 }

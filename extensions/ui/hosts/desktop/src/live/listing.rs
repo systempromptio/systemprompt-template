@@ -45,6 +45,19 @@ pub async fn discover(s: &Services, address: &str) -> DestinationsModel {
         })
 }
 
+// Why: the wait doubles from one second per attempt up to a minute.
+#[must_use]
+pub fn probe_wait(attempt: u32) -> std::time::Duration {
+    std::time::Duration::from_secs(1u64 << attempt.min(6)).min(std::time::Duration::from_secs(60))
+}
+
+pub async fn rediscover(s: &Services, address: String, attempt: u32) -> super::Event {
+    if attempt > 0 {
+        tokio::time::sleep(probe_wait(attempt)).await;
+    }
+    super::Event::Discovered(discover(s, &address).await)
+}
+
 // Why: a session as the window opens it: its row, messages and what waits on
 // it.
 pub async fn load(s: &Services, id: &SessionId) -> Result<Loaded, EngineError> {

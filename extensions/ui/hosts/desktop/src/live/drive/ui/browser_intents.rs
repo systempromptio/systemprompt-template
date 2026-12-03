@@ -120,6 +120,11 @@ fn view_intent(app: &mut LiveApp, intent: BrowserIntent) {
                 BrowserSort::Type => BrowserSort::Updated,
             };
         },
+        BrowserIntent::ToggleSortMenu => ui.sort_open = !ui.sort_open,
+        BrowserIntent::SortBy(order) => {
+            ui.sort = order;
+            ui.sort_open = false;
+        },
         BrowserIntent::ToggleFilters => ui.filters_open = !ui.filters_open,
         BrowserIntent::ClearFilters => ui.filters = BrowserFilters::default(),
         BrowserIntent::ToggleNewMenu => ui.new_open = !ui.new_open,

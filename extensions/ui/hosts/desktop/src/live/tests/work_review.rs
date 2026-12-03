@@ -123,6 +123,16 @@ fn a_refused_accept_leaves_the_card_on_its_browser_fallback_even_after_a_re_read
 }
 
 #[test]
+fn a_person_session_newly_held_offers_a_refused_card_again() {
+    let mut app = with_card();
+    answered(&mut app, Verdict::Accept, Err(ReviewFailure::Refused));
+    work_event(&mut app, WorkEvent::PersonHeld(false));
+    assert_eq!(state(&app), ProposalState::Refused);
+    work_event(&mut app, WorkEvent::PersonHeld(true));
+    assert_eq!(state(&app), ProposalState::Open);
+}
+
+#[test]
 fn a_landed_answer_reads_the_proposals_again() {
     let mut app = with_card();
     drive_intent(&mut app, DriveIntent::RejectProposal(RowRef(P1.to_owned())));

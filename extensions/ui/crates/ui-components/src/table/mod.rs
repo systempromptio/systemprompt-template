@@ -22,10 +22,19 @@ use crate::theme::rune::{El, col, row, text};
 use crate::theme::rune_kit::{ScrollBar, ScrollBarStyle};
 use crate::typography::TextRole;
 
+mod column;
 mod figures;
+mod grid;
+mod head;
+mod row;
+mod strings;
+#[cfg(test)]
+mod tests;
 
+pub use column::{Cell, ColumnPriority, ColumnWidth, SortDirection, ViewColumn, ViewRow};
 use figures::width;
 pub use figures::{figure, tabular};
+pub use grid::TableView;
 
 /// One column of a [`DataTable`]: its key, its heading and whether its
 /// values are figures.

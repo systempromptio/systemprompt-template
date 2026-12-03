@@ -82,7 +82,11 @@ fn head<S: SheetHost>(t: &Tokens, s: &SheetState, axis: usize, i: usize) -> Opti
             .justify_center()
             .fill(fill)
             .border(t.layout.hairline, ink.rule)
-            .child(typography::meta(t, s.size, name).a11y_hidden())
+            .child(
+                typography::meta(t, s.size, name)
+                    .color(t.kit.c.text_muted)
+                    .a11y_hidden(),
+            )
             .child(handle),
     )
 }

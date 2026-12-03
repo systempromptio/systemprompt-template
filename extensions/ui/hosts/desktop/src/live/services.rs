@@ -44,6 +44,7 @@ use super::extension_services;
 use super::held::Held;
 use super::members::{MembersExtension, MembersHandle};
 use super::paths::LivePaths;
+use super::person::PersonDrive;
 use super::publishing_run::DevicePublishing;
 
 // Why: only the extensions this window wires end to end (N13); a headless
@@ -109,6 +110,7 @@ pub struct Services {
     pub store: Store,
     pub engine: Engine,
     pub accounts: Accounts,
+    pub person: PersonDrive,
     pub sync: SyncEngine,
     pub notifications: NotificationsHandle,
     pub brain: BrainService,
@@ -169,6 +171,7 @@ impl Services {
             device_name: identity.device_label(&computer_name()),
         })
         .map_err(StartError::Accounts)?;
+        let person = PersonDrive::take(&accounts, http.clone());
         let cancel = CancellationToken::new();
         let governance = Governance::new(&cancel);
         let governor: Arc<dyn Governor> = Arc::<Governance>::clone(&governance);
@@ -268,6 +271,7 @@ impl Services {
             store,
             engine,
             accounts,
+            person,
             sync,
             notifications,
             brain,

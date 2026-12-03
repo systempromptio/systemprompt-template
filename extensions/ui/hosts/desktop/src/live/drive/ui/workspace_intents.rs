@@ -7,6 +7,7 @@ use std::sync::Arc;
 use systemprompt_identifiers::{DocumentCommentId, DocumentId};
 use systemprompt_models::documents::client::DriveAnchor;
 use systemprompt_ui_views::components::anchored_popover::Anchor;
+use systemprompt_ui_views::components::drawer_tabs::DrawerTab;
 use systemprompt_ui_views::components::mention_field::MentionState;
 use systemprompt_ui_views::components::theme::rune::TextEdit;
 use systemprompt_ui_views::drive::DriveIntent;
@@ -16,7 +17,7 @@ use systemprompt_ui_views::transcript::RowRef;
 use super::super::super::destinations::drive;
 use super::super::super::{Effect, LiveApp, platform_requests, work};
 use super::super::actions::DriveRequest;
-use super::{share, workspace};
+use super::{share, workspace, workspace_place};
 use crate::platform::save_dialog::SaveRequest;
 
 fn open_id(app: &LiveApp) -> Option<(DocumentId, String)> {
@@ -174,6 +175,29 @@ fn show_info(app: &mut LiveApp) {
     ui.drawer.set_open(true);
 }
 
+// Why: a bar icon opens the drawer on its tab; pressed again on the tab
+// already shown it puts the drawer away.
+fn open_tab(app: &mut LiveApp, tab: DrawerTab, centred: bool) {
+    let ui = &mut app.drive.ui.workspace;
+    let same = ui.drawer.tab() == tab;
+    ui.drawer.select(tab);
+    if centred {
+        if same && work::centre::side_shown(app) {
+            work::centre::toggle_side(app);
+        } else {
+            work::centre::show_side(app);
+        }
+        return;
+    }
+    if same && ui.panes.drawer && ui.drawer.is_open() {
+        ui.info = false;
+        ui.drawer.set_open(false);
+    } else {
+        ui.panes.drawer = true;
+        show_info(app);
+    }
+}
+
 pub(crate) fn workspace(app: &mut LiveApp, intent: WorkspaceIntent) {
     tracing::debug!(surface = "drive-workspace", intent = ?std::mem::discriminant(&intent), "a press reaches the host");
     let centred = work::centre::document(app).is_some();
@@ -183,14 +207,23 @@ pub(crate) fn workspace(app: &mut LiveApp, intent: WorkspaceIntent) {
     ) {
         app.drive.ui.workspace.more = false;
     }
+    if !matches!(intent, WorkspaceIntent::ToggleNameMenu) {
+        app.drive.ui.workspace.name_menu = false;
+    }
     let panes = &mut app.drive.ui.workspace.panes;
     match intent {
         WorkspaceIntent::ToggleMore => app.drive.ui.workspace.more = !app.drive.ui.workspace.more,
         WorkspaceIntent::CloseMore => app.drive.ui.workspace.more = false,
+        WorkspaceIntent::ToggleNameMenu => {
+            let ui = &mut app.drive.ui.workspace;
+            ui.name_menu = !ui.name_menu;
+        },
+        WorkspaceIntent::OpenTab(tab) => open_tab(app, tab, centred),
         WorkspaceIntent::OpenInDrive => work::pane_doc::open_in_drive(app),
         WorkspaceIntent::ToggleDrawer if centred => work::centre::toggle_side(app),
         WorkspaceIntent::OpenThread(_) if centred => {
             app.drive.ui.workspace.filter = CommentFilter::Open;
+            app.drive.ui.workspace.drawer.select(DrawerTab::Comments);
             work::centre::show_side(app);
         },
         WorkspaceIntent::Back => drive::intent(app, DriveIntent::ClosePreview),
@@ -206,11 +239,15 @@ pub(crate) fn workspace(app: &mut LiveApp, intent: WorkspaceIntent) {
             }
         },
         WorkspaceIntent::Download => download(app),
+        WorkspaceIntent::Rename => workspace_place::place(app, false),
+        WorkspaceIntent::Move => workspace_place::place(app, true),
+        WorkspaceIntent::Restore(row) => workspace_place::restore(app, &row),
         WorkspaceIntent::PreviousPage => page(app, false),
         WorkspaceIntent::NextPage => page(app, true),
         WorkspaceIntent::CommentOn(row) => comment_on(app, &row),
         WorkspaceIntent::SendComment => send_comment(app),
         WorkspaceIntent::OpenThread(_) => {
+            app.drive.ui.workspace.drawer.select(DrawerTab::Comments);
             show_info(app);
             app.drive.ui.workspace.filter = CommentFilter::Open;
         },

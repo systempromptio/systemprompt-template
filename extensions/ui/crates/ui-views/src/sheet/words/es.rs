@@ -6,6 +6,7 @@ use super::SheetWords;
 pub(super) const fn text(key: SheetWords) -> &'static str {
     match key {
         SheetWords::Grid => "Hoja de cálculo",
+        SheetWords::Toolbar => "Herramientas de la hoja",
         SheetWords::FormulaBar => "Contenido de la celda",
         SheetWords::CellRef => "Celda seleccionada",
         SheetWords::EditCell => "Editar celda",
@@ -14,6 +15,8 @@ pub(super) const fn text(key: SheetWords) -> &'static str {
         SheetWords::AddSheet => "Añadir hoja",
         SheetWords::RenameField => "Nombre de la hoja",
         SheetWords::ReadOnly => "Solo lectura: puedes leer esta hoja pero no cambiarla",
+        SheetWords::Rows => "Filas",
+        SheetWords::Columns => "Columnas",
         SheetWords::Formats => "Formato de número",
         SheetWords::FormatGeneral => "General",
         SheetWords::FormatNumber => "Número",

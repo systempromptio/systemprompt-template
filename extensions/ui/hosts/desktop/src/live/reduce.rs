@@ -99,6 +99,7 @@ impl LiveApp {
     ) {
         self.admissions.offer = offer;
         self.follow_admissions();
+        super::destinations::follow_discovery(self);
     }
 
     fn on_enabled(&mut self, enabled: Option<Vec<String>>) {
@@ -110,6 +111,7 @@ impl LiveApp {
     fn on_sync(&mut self, status: SyncStatus) {
         if matches!(status, SyncStatus::Synced { .. }) {
             self.push(Effect::LoadModels);
+            super::destinations::discover_on_sync(self);
         }
         self.sync_heard(&status);
         self.sync = Some(status);
