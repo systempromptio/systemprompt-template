@@ -10,7 +10,7 @@ use super::{
     AuthorKind, BrowseRow, BrowseView, CardKind, CardView, ConversationClass, ConversationRow,
     DirectoryRow, InviteeRow, MessageLine, MessageProblem, MessagesEdits, MessagesHost,
     MessagesIntent, MessagesModel, NewGroupView, PartyKind, SystemCode, ThreadAccess,
-    ThreadProblem, ThreadView, TurnBudget, messages_page,
+    ThreadView, TurnBudget, messages_page,
 };
 use crate::governance::PageLoad;
 use crate::transcript::RowRef;
