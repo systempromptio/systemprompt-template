@@ -76,6 +76,7 @@ fn conversation(id: &str, kind: ConversationKind, name: Option<&str>) -> Convers
         turn_budget: None,
         created_at: Utc::now(),
         access: Access::Member,
+        can_refill: false,
     }
 }
 

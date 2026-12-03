@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "DELETE FROM msg_members WHERE conversation_id = $1 AND user_id = $2",
+  "query": "DELETE FROM msg_pending_grants WHERE conversation_id = $1 AND member_id = $2",
   "describe": {
     "columns": [],
     "parameters": {
@@ -11,5 +11,5 @@
     },
     "nullable": []
   },
-  "hash": "64cdcd293eb976729cc977db12b4e5e939c98b0afb6c07c1a186bcf3c33cba02"
+  "hash": "ed64243fc0230d4712391b3cb024aaa12cca4077ea9e4d3def54c4a347f7c698"
 }

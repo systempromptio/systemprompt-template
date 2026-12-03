@@ -74,8 +74,12 @@ pub(super) const fn text(key: BizWords) -> &'static str {
         BizWords::StartDirectMessage => "Escribir a la persona o agente elegido",
         BizWords::OpenSharedItem => "Abrir el elemento compartido",
         BizWords::OpenGroupReference => "Abrir el grupo mencionado",
-        BizWords::BadGroupName => "El nombre de un grupo tiene de 1 a 40 letras minúsculas, cifras, guiones o guiones bajos.",
-        BizWords::AgentOnlyNeedsAgent => "Una conversación solo de agentes necesita al menos un agente.",
+        BizWords::BadGroupName => {
+            "El nombre de un grupo tiene de 1 a 40 letras minúsculas, cifras, guiones o guiones bajos."
+        },
+        BizWords::AgentOnlyNeedsAgent => {
+            "Una conversación solo de agentes necesita al menos un agente."
+        },
         BizWords::OpeningMessage => "Mensaje inicial",
         BizWords::OpeningHint => "Los agentes empiezan a partir de este mensaje.",
         BizWords::Members => "Miembros",
@@ -87,11 +91,45 @@ pub(super) const fn text(key: BizWords) -> &'static str {
             "No se puede acceder a la instancia. Los miembros aparecerán aquí cuando vuelva."
         },
         BizWords::NoMembers => "Ningún miembro coincide.",
+        BizWords::MembersNoPeople => "Todavía no hay otras personas en esta instancia.",
+        BizWords::MembersNoAgents => "Todavía no hay agentes a los que puedas escribir.",
         BizWords::SelectedCount => "{{count}} seleccionados",
         BizWords::StartGroup => "Crear un grupo",
         BizWords::ClearSelection => "Borrar la selección",
         BizWords::Opening => "Abriendo",
         BizWords::CmdMessageFirst => "Enviar mensaje al primer miembro",
         BizWords::CmdToggleFirst => "Seleccionar al primer miembro",
+        BizWords::LeaveConfirm => "¿Salir de {{name}}?",
+        BizWords::LoadEarlier => "Cargar mensajes anteriores",
+        BizWords::LoadingEarlier => "Cargando mensajes anteriores",
+        BizWords::ThreadNotFound => "Esta conversación no existe o se eliminó.",
+        BizWords::ThreadForbidden => "No tienes acceso a esta conversación.",
+        BizWords::CardNotHere => "Esta sesión no está en este ordenador.",
+        BizWords::ErrNotAMember => "Únete a la conversación para hacerlo.",
+        BizWords::ErrNotAChannel => "Un mensaje directo conserva sus dos miembros.",
+        BizWords::ErrChannelExists => "Ya existe un grupo con ese nombre.",
+        BizWords::ErrUnknownMember => "No hay nadie con ese nombre en la organización.",
+        BizWords::ErrUnknownAgent => "No hay ningún agente con ese nombre.",
+        BizWords::ErrInvalid => "La solicitud no era válida.",
+        BizWords::ErrForbidden => "Tu cuenta no puede hacer eso aquí.",
+        BizWords::ErrNotFound => "No se encontró la conversación.",
+        BizWords::ErrNotAuthor => "Solo el autor puede cambiar ese mensaje.",
+        BizWords::ErrNotCreator => "Solo quien creó el grupo puede quitar miembros.",
+        BizWords::ErrShareRefused => "No se pudo compartir el documento.",
+        BizWords::ErrNoAccount => {
+            "Los datos de tu cuenta aún no se han cargado. Inténtalo de nuevo en un momento."
+        },
+        BizWords::ErrUnreachable => "No se pudo contactar con la instancia. Inténtalo de nuevo.",
+        BizWords::ErrNotServed => "Esta instancia no ofrece mensajería.",
+        BizWords::ErrGeneric => "Algo salió mal. Inténtalo de nuevo.",
+        BizWords::Today => "Hoy",
+        BizWords::Yesterday => "Ayer",
+        BizWords::ComposerTo => "Mensaje para {{name}}",
+        BizWords::PaneHint => {
+            "Elige a una persona para escribirle o crea un grupo para hablar con varias."
+        },
+        BizWords::AllRead => "Todo al día",
+        BizWords::PeopleFailed => "No se pudo cargar a las personas.",
+        BizWords::LoadingPeople => "Cargando personas",
     }
 }

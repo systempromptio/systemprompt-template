@@ -4,8 +4,9 @@
 //! A DM or a new member is named by a [`MemberRef`]; a bare user id, as a
 //! client that predates agents sends it, still names a person. A channel is
 //! created private unless asked otherwise, may carry an opening message for
-//! its agents, and an agent-only conversation's turns are refilled with
-//! [`RefillTurns`].
+//! its agents, is agent-only only when `agent_only` asks for it (then it
+//! names agents and no people), and an agent-only conversation's turns are
+//! refilled with [`RefillTurns`].
 
 use serde::{Deserialize, Deserializer, Serialize};
 use systemprompt_identifiers::UserId;
@@ -29,6 +30,8 @@ pub enum CreateConversation {
         members: Vec<MemberRef>,
         #[serde(default)]
         opening: Option<String>,
+        #[serde(default)]
+        agent_only: bool,
     },
 }
 

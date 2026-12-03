@@ -19,6 +19,7 @@ mod messages_bindings;
 mod messages_browse;
 mod messages_composer;
 mod messages_foot;
+mod messages_lines;
 mod messages_new;
 mod messages_rail;
 mod messages_thread;
@@ -29,12 +30,15 @@ mod strings;
 pub use members::{MembersEdits, members_page};
 pub use members_bindings::members_bindings_in;
 pub use messages::messages_page;
-pub use messages_bindings::{messages_bindings, messages_bindings_in, share_to_in};
+pub use messages_bindings::{
+    day_in, message_problem_in, messages_bindings, messages_bindings_in, share_to_in,
+};
 pub use model_members::{GroupDraft, MembersLoad, MembersModel};
 pub use model_messages::{
     AttachmentChip, AuthorKind, BrowseRow, BrowseView, CardKind, CardView, ConversationClass,
-    ConversationRow, DirectoryRow, GroupProblem, InviteeRow, MessageLine, MessagesModel,
-    NewGroupView, PartyKind, SystemCode, ThreadAccess, ThreadView, TurnBudget,
+    ConversationRow, DirectoryRow, GroupProblem, InviteeRow, MessageLine, MessageProblem,
+    MessagesModel, NewGroupView, PartyKind, SystemCode, ThreadAccess, ThreadProblem, ThreadView,
+    TurnBudget,
 };
 
 use systemprompt_ui_components::reference::Reference;
@@ -67,6 +71,8 @@ pub enum MessagesIntent {
     Continue,
     OpenCard(RowRef),
     OpenReference(Reference),
+    CancelLeave,
+    LoadEarlier,
 }
 
 /// What a press in the Members destination asks the host to do.

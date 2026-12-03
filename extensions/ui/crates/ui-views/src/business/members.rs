@@ -159,16 +159,23 @@ fn listing<S: 'static>(
     size: SizeClass,
 ) -> El {
     let l = model.locale;
+    let none = |missing: W| if model.searching { W::NoMembers } else { missing };
     let groups = [
-        ("members-people", W::PeopleSection, &model.people),
-        ("members-agents", W::AgentsSection, &model.agents),
+        (
+            ("members-people", W::PeopleSection, none(W::MembersNoPeople)),
+            &model.people,
+        ),
+        (
+            ("members-agents", W::AgentsSection, none(W::MembersNoAgents)),
+            &model.agents,
+        ),
     ];
-    let sections = groups.into_iter().map(|(key, title, rows)| {
+    let sections = groups.into_iter().map(|((key, title, empty), rows)| {
         let rows = rows
             .iter()
             .map(|m| member_row(t, (m, l), (host, model.opening.as_ref()), size))
             .collect();
-        section(t, (key, word(l, title)), rows, (size, word(l, W::NoPeople)))
+        section(t, (key, word(l, title)), rows, (size, word(l, empty)))
     });
     col()
         .key("members-list")

@@ -8,7 +8,8 @@
 use systemprompt_engine::store::SessionId;
 use systemprompt_identifiers::DocumentId;
 use systemprompt_messaging_wire::{
-    Card, CardKind, ConversationId, CreateConversation, MemberId, MemberRef, Visibility,
+    Access, Card, CardKind, ConversationId, ConversationKind, ConversationView, CreateConversation,
+    MemberId, MemberRef, Visibility,
 };
 use systemprompt_ui_views::business::GroupProblem;
 use systemprompt_ui_views::components::reference::Reference;
@@ -17,8 +18,9 @@ use systemprompt_ui_views::governance::PageLoad;
 use systemprompt_ui_views::transcript::RowRef;
 
 use super::super::{LiveApp, work};
+use super::error::MembersError;
 use super::messages::{
-    BrowseState, ComposeState, MessagesEffect, open_conversation, push, start_dm,
+    BrowseState, ComposeState, MessagesEffect, open_conversation, push, read_directory, start_dm,
 };
 use super::messages_names::{directory_people, member_of};
 
@@ -41,7 +43,7 @@ pub fn begin(app: &mut LiveApp) {
     state.opening.replace_text(String::new());
     state.compose = Some(ComposeState::default());
     if state.directory.is_none() {
-        push(app, MessagesEffect::Directory);
+        read_directory(app);
     }
 }
 
@@ -57,7 +59,6 @@ pub fn set_agent_only(app: &mut LiveApp, on: bool) {
     if let Some(form) = app.members.messages.compose.as_mut() {
         form.agent_only = on;
         if on {
-            form.public = true;
             form.invitees.retain(|m| matches!(m, MemberRef::Agent(_)));
         }
     }
@@ -116,6 +117,7 @@ pub fn create(app: &mut LiveApp) {
         visibility,
         members: form.invitees.clone(),
         opening: (form.agent_only && !opening.is_empty()).then_some(opening),
+        agent_only: form.agent_only,
     };
     push(app, MessagesEffect::Create(create));
 }
@@ -146,14 +148,44 @@ fn open_id(app: &LiveApp) -> Option<ConversationId> {
     app.members.messages.open.as_ref().map(|t| t.id.clone())
 }
 
+fn shown(app: &LiveApp) -> Option<&ConversationView> {
+    let state = &app.members.messages;
+    let thread = state.open.as_ref()?;
+    state
+        .conversations
+        .iter()
+        .find(|c| c.id == thread.id)
+        .or(thread.view.as_ref())
+}
+
+fn asks_first(app: &LiveApp) -> bool {
+    shown(app).is_some_and(|c| {
+        c.kind == ConversationKind::Channel
+            && c.visibility == Visibility::Private
+            && c.access == Access::Member
+    })
+}
+
 pub fn leave(app: &mut LiveApp) {
+    let Some(id) = open_id(app) else {
+        return;
+    };
+    if asks_first(app) && !app.members.messages.leave_confirm {
+        app.members.messages.leave_confirm = true;
+        return;
+    }
+    app.members.messages.leave_confirm = false;
     let me = app
         .members
         .messages
         .directory
         .as_ref()
         .map(|d| MemberId::new(d.me.id.as_str()));
-    let (Some(id), Some(user)) = (open_id(app), me) else {
+    let Some(user) = me else {
+        if let Some(thread) = app.members.messages.open.as_mut() {
+            thread.failed = Some(MembersError::NoIdentity);
+        }
+        read_directory(app);
         return;
     };
     push(app, MessagesEffect::Leave { id, user });
@@ -167,6 +199,9 @@ pub fn add_member(app: &mut LiveApp, row: &RowRef) {
 }
 
 pub fn refill(app: &mut LiveApp) {
+    if !shown(app).is_some_and(|c| c.can_refill) {
+        return;
+    }
     if let Some(id) = open_id(app) {
         push(app, MessagesEffect::Refill(id));
     }

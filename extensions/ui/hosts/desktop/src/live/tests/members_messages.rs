@@ -50,6 +50,7 @@ fn conversation(unread: i64) -> ConversationView {
         turn_budget: None,
         created_at: Utc::now(),
         access: Access::Member,
+        can_refill: false,
     }
 }
 

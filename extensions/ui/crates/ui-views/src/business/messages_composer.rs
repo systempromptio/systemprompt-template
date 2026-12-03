@@ -32,6 +32,7 @@ pub(super) fn composer<S: 'static>(
         .build(t)
     });
     let area = TextAreaProps::new("message-draft", word(l, W::ComposerLabel))
+        .placeholder(say(l, W::ComposerTo, &[("name", thread.title.as_str())]))
         .grow(2, 8)
         .view_with::<S, _>(t, &t.kit, AreaDraft::new::<S>(draft, host.draft), |area| {
             area

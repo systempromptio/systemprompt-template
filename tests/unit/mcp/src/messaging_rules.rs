@@ -1,8 +1,11 @@
 use systemprompt::identifiers::UserId;
+use systemprompt::models::auth::Permission;
 use systemprompt_messaging::rules::{
-    access, agent_dm_key, agent_matches, author_kind_of, author_kind_str, card_kind_of,
-    card_kind_str, card_of, checked_card, conversation_class, dm_key, effective_visibility,
-    is_agent_only, post_body, refilled_turns, visibility_of, visibility_str,
+    access, agent_dm_key, agent_matches, agent_unavailable_already, author_kind_of,
+    author_kind_str, caller_permissions, card_kind_of, card_kind_str, card_of, checked_agent_only,
+    checked_card, conversation_class, dm_key, effective_visibility, may_refill, may_steer,
+    may_use_agent, member_kind_str, member_target, post_body, refilled_turns, visibility_of,
+    visibility_str,
 };
 use systemprompt_messaging_wire::system::{DEFAULT_TURN_BUDGET, MAX_TURN_BUDGET};
 use systemprompt_messaging_wire::{
@@ -22,30 +25,44 @@ fn card(kind: CardKind, id: &str, title: &str) -> Card {
 
 #[test]
 fn a_dm_of_two_people_is_direct() {
-    assert_eq!(conversation_class(ConversationKind::Dm, &[USER, USER]), ConversationClass::Direct);
-}
-
-#[test]
-fn a_dm_with_an_agent_is_agent() {
-    assert_eq!(conversation_class(ConversationKind::Dm, &[USER, AGENT]), ConversationClass::Agent);
-}
-
-#[test]
-fn a_channel_with_a_person_is_a_group() {
-    assert_eq!(conversation_class(ConversationKind::Channel, &[USER]), ConversationClass::Group);
     assert_eq!(
-        conversation_class(ConversationKind::Channel, &[USER, AGENT]),
-        ConversationClass::Group
+        conversation_class(ConversationKind::Dm, false, &[USER, USER]),
+        ConversationClass::Direct
     );
 }
 
 #[test]
-fn a_channel_of_agents_only_is_agent_only_and_public() {
-    let class = conversation_class(ConversationKind::Channel, &[AGENT, AGENT]);
-    assert_eq!(class, ConversationClass::AgentOnly);
-    assert_eq!(effective_visibility(class, Visibility::Private), Visibility::Public);
+fn a_dm_with_an_agent_is_agent() {
     assert_eq!(
-        effective_visibility(ConversationClass::Group, Visibility::Private),
+        conversation_class(ConversationKind::Dm, false, &[USER, AGENT]),
+        ConversationClass::Agent
+    );
+}
+
+#[test]
+fn a_channel_not_created_agent_only_is_a_group_whoever_is_in_it() {
+    for members in [&[USER][..], &[USER, AGENT], &[AGENT], &[]] {
+        assert_eq!(
+            conversation_class(ConversationKind::Channel, false, members),
+            ConversationClass::Group
+        );
+    }
+}
+
+#[test]
+fn a_channel_created_agent_only_stays_agent_only_when_people_join() {
+    for members in [&[AGENT][..], &[AGENT, USER], &[USER]] {
+        assert_eq!(
+            conversation_class(ConversationKind::Channel, true, members),
+            ConversationClass::AgentOnly
+        );
+    }
+    assert_eq!(
+        effective_visibility(true, Visibility::Private),
+        Visibility::Public
+    );
+    assert_eq!(
+        effective_visibility(false, Visibility::Private),
         Visibility::Private
     );
 }
@@ -53,7 +70,7 @@ fn a_channel_of_agents_only_is_agent_only_and_public() {
 #[test]
 fn a_member_always_has_member_access() {
     assert_eq!(
-        access(true, ConversationKind::Dm, Visibility::Private, &[USER, USER]),
+        access(true, ConversationKind::Dm, Visibility::Private, false),
         Some(Access::Member)
     );
 }
@@ -61,28 +78,103 @@ fn a_member_always_has_member_access() {
 #[test]
 fn a_public_channel_is_readable_without_membership() {
     assert_eq!(
-        access(false, ConversationKind::Channel, Visibility::Public, &[USER]),
+        access(false, ConversationKind::Channel, Visibility::Public, false),
         Some(Access::Reader)
     );
 }
 
 #[test]
 fn a_private_channel_and_a_dm_are_hidden_from_non_members() {
-    assert_eq!(access(false, ConversationKind::Channel, Visibility::Private, &[USER]), None);
-    assert_eq!(access(false, ConversationKind::Dm, Visibility::Public, &[USER, AGENT]), None);
+    assert_eq!(
+        access(false, ConversationKind::Channel, Visibility::Private, false),
+        None
+    );
+    assert_eq!(
+        access(false, ConversationKind::Dm, Visibility::Public, false),
+        None
+    );
+    assert_eq!(
+        access(false, ConversationKind::Dm, Visibility::Private, true),
+        None
+    );
 }
 
 #[test]
 fn an_agent_only_conversation_is_readable_even_when_stored_private() {
     assert_eq!(
-        access(false, ConversationKind::Channel, Visibility::Private, &[AGENT]),
+        access(false, ConversationKind::Channel, Visibility::Private, true),
         Some(Access::Reader)
     );
 }
 
 #[test]
-fn an_emptied_private_channel_is_hidden() {
-    assert_eq!(access(false, ConversationKind::Channel, Visibility::Private, &[]), None);
+fn a_private_group_left_with_only_agents_stays_hidden() {
+    assert_eq!(
+        access(false, ConversationKind::Channel, Visibility::Private, false),
+        None
+    );
+}
+
+#[test]
+fn only_a_member_the_creator_or_the_turn_owner_steers() {
+    assert!(may_steer(true, false, false));
+    assert!(may_steer(false, true, false));
+    assert!(may_steer(false, false, true));
+    assert!(!may_steer(false, false, false));
+}
+
+#[test]
+fn a_reader_cannot_refill_and_nobody_refills_without_agents() {
+    assert!(may_refill(true, false, true));
+    assert!(may_refill(false, true, true));
+    assert!(!may_refill(false, false, true));
+    assert!(!may_refill(true, true, false));
+}
+
+#[test]
+fn an_agent_needs_a_scope_the_caller_holds() {
+    let user = caller_permissions(&["user".to_owned()]);
+    let admin = caller_permissions(&["admin".to_owned(), "user".to_owned()]);
+    assert_eq!(caller_permissions(&[]), vec![Permission::User]);
+    assert_eq!(
+        caller_permissions(&["a2a".to_owned()]),
+        vec![Permission::User]
+    );
+    assert!(may_use_agent(&user, false, &[Permission::Admin]));
+    assert!(may_use_agent(&user, true, &[Permission::User]));
+    assert!(!may_use_agent(&user, true, &[Permission::Admin]));
+    assert!(may_use_agent(&admin, true, &[Permission::Admin]));
+    assert!(!may_use_agent(&admin, true, &[]));
+}
+
+#[test]
+fn a_member_segment_names_a_person_or_an_agent() {
+    assert_eq!(member_target("u1"), (USER, "u1".to_owned()));
+    assert_eq!(member_target("agent:scout"), (AGENT, "scout".to_owned()));
+    assert_eq!(member_kind_str(USER), "user");
+    assert_eq!(member_kind_str(AGENT), "agent");
+}
+
+#[test]
+fn agent_unavailable_is_said_once_in_a_row() {
+    let code = "agent_unavailable";
+    assert!(!agent_unavailable_already(&[], code));
+    assert!(agent_unavailable_already(
+        &[
+            (AuthorKind::User, "again"),
+            (AuthorKind::System, code),
+            (AuthorKind::User, "hi")
+        ],
+        code
+    ));
+    assert!(!agent_unavailable_already(
+        &[
+            (AuthorKind::User, "again"),
+            (AuthorKind::Agent, "hello"),
+            (AuthorKind::System, code)
+        ],
+        code
+    ));
 }
 
 #[test]
@@ -95,17 +187,34 @@ fn a_person_dm_key_is_the_sorted_pair() {
 
 #[test]
 fn an_agent_dm_key_names_the_person_and_the_agent() {
-    assert_eq!(agent_dm_key(&UserId::new("alice"), "helper"), "alice|agent:helper");
-    assert_ne!(agent_dm_key(&UserId::new("alice"), "bob"), dm_key(&UserId::new("alice"), &UserId::new("bob")));
+    assert_eq!(
+        agent_dm_key(&UserId::new("alice"), "helper"),
+        "alice|agent:helper"
+    );
+    assert_ne!(
+        agent_dm_key(&UserId::new("alice"), "bob"),
+        dm_key(&UserId::new("alice"), &UserId::new("bob"))
+    );
 }
 
 #[test]
-fn a_channel_of_only_agents_is_agent_only() {
+fn a_channel_is_agent_only_only_when_asked() {
     let me = UserId::new("me");
-    assert!(is_agent_only(&me, &[], &["helper".to_owned()]));
-    assert!(is_agent_only(&me, std::slice::from_ref(&me), &["helper".to_owned()]));
-    assert!(!is_agent_only(&me, &[UserId::new("bob")], &["helper".to_owned()]));
-    assert!(!is_agent_only(&me, &[], &[]));
+    let helper = ["helper".to_owned()];
+    assert!(matches!(
+        checked_agent_only(false, &me, &[], &helper),
+        Ok(false)
+    ));
+    assert!(matches!(
+        checked_agent_only(true, &me, &[], &helper),
+        Ok(true)
+    ));
+    assert!(matches!(
+        checked_agent_only(true, &me, std::slice::from_ref(&me), &helper),
+        Ok(true)
+    ));
+    assert!(checked_agent_only(true, &me, &[UserId::new("bob")], &helper).is_err());
+    assert!(checked_agent_only(true, &me, &[], &[]).is_err());
 }
 
 #[test]
@@ -155,7 +264,14 @@ fn stored_kinds_round_trip() {
 
 #[test]
 fn a_card_is_read_only_when_every_column_is_set() {
-    assert!(card_of(Some("document"), Some("d1".to_owned()), Some("Doc".to_owned())).is_some());
+    assert!(
+        card_of(
+            Some("document"),
+            Some("d1".to_owned()),
+            Some("Doc".to_owned())
+        )
+        .is_some()
+    );
     assert!(card_of(Some("document"), None, Some("Doc".to_owned())).is_none());
     assert!(card_of(None, None, None).is_none());
     assert!(card_of(Some("other"), Some("d1".to_owned()), Some("Doc".to_owned())).is_none());

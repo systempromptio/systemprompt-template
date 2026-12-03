@@ -14,9 +14,11 @@ pub enum MessagesEffect {
     List,
     Directory,
     Thread(ConversationId),
-    Since {
+    Conversation(ConversationId),
+    Window(ConversationId),
+    Earlier {
         id: ConversationId,
-        after: i64,
+        before: i64,
     },
     Send {
         id: ConversationId,
@@ -50,7 +52,15 @@ pub enum MessagesEvent {
         id: ConversationId,
         result: Result<Vec<MessageView>, MembersError>,
     },
-    Since {
+    Conversation {
+        id: ConversationId,
+        result: Result<ConversationView, MembersError>,
+    },
+    Window {
+        id: ConversationId,
+        result: Result<Vec<MessageView>, MembersError>,
+    },
+    Earlier {
         id: ConversationId,
         result: Result<Vec<MessageView>, MembersError>,
     },

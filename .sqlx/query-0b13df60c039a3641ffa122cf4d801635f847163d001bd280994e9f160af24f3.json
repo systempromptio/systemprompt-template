@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT c.id AS \"id!: ConversationId\",\n                      c.kind AS \"kind!\",\n                      c.name,\n                      c.visibility AS \"visibility!\",\n                      c.turn_budget AS \"turn_budget!\",\n                      ARRAY(SELECT o.user_id FROM msg_members o WHERE o.conversation_id = c.id\n                            ORDER BY o.member_kind DESC, o.user_id) AS \"members!\",\n                      ARRAY(SELECT o.member_kind FROM msg_members o WHERE o.conversation_id = c.id\n                            ORDER BY o.member_kind DESC, o.user_id) AS \"member_kinds!\",\n                      c.last_seq AS \"last_seq!\",\n                      COALESCE(m.last_read_seq, 0) AS \"last_read_seq!\",\n                      CASE WHEN m.user_id IS NULL THEN 0::BIGINT ELSE\n                          (SELECT count(*) FROM msg_messages x\n                           WHERE x.conversation_id = c.id AND x.seq > m.last_read_seq\n                             AND NOT (x.author_kind = 'user' AND x.author_id = m.user_id)\n                             AND x.deleted_at IS NULL) END AS \"unread!\",\n                      (m.user_id IS NOT NULL) AS \"is_member!\",\n                      c.created_at AS \"created_at!\"\n               FROM msg_conversations c\n               LEFT JOIN msg_members m\n                      ON m.conversation_id = c.id AND m.user_id = $1 AND m.member_kind = 'user'\n               WHERE c.id = $2",
+  "query": "SELECT c.id AS \"id!: ConversationId\",\n                      c.kind AS \"kind!\",\n                      c.name,\n                      c.visibility AS \"visibility!\",\n                      c.turn_budget AS \"turn_budget!\",\n                      ARRAY(SELECT o.user_id FROM msg_members o WHERE o.conversation_id = c.id\n                            ORDER BY o.member_kind DESC, o.user_id) AS \"members!\",\n                      ARRAY(SELECT o.member_kind FROM msg_members o WHERE o.conversation_id = c.id\n                            ORDER BY o.member_kind DESC, o.user_id) AS \"member_kinds!\",\n                      c.last_seq AS \"last_seq!\",\n                      COALESCE(m.last_read_seq, 0) AS \"last_read_seq!\",\n                      CASE WHEN m.user_id IS NULL THEN 0::BIGINT ELSE\n                          (SELECT count(*) FROM msg_messages x\n                           WHERE x.conversation_id = c.id AND x.seq > m.last_read_seq\n                             AND NOT (x.author_kind = 'user' AND x.author_id = m.user_id)\n                             AND x.deleted_at IS NULL) END AS \"unread!\",\n                      (m.user_id IS NOT NULL) AS \"is_member!\",\n                      c.agent_only AS \"agent_only!\",\n                      COALESCE(c.created_by = $1 OR c.turn_owner = $1, false) AS \"steers!\",\n                      c.created_at AS \"created_at!\"\n               FROM msg_conversations c\n               LEFT JOIN msg_members m\n                      ON m.conversation_id = c.id AND m.user_id = $1 AND m.member_kind = 'user'\n               WHERE c.id = $2",
   "describe": {
     "columns": [
       {
@@ -101,6 +101,23 @@
       },
       {
         "ordinal": 11,
+        "name": "agent_only!",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "msg_conversations",
+            "name": "agent_only"
+          }
+        }
+      },
+      {
+        "ordinal": 12,
+        "name": "steers!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 13,
         "name": "created_at!",
         "type_info": "Timestamptz",
         "origin": {
@@ -129,8 +146,10 @@
       null,
       null,
       null,
+      false,
+      null,
       false
     ]
   },
-  "hash": "b449ccc34982dadd1d3615c90165a60f1921cbd81b7dc7f0ca2570faf0cbc7e0"
+  "hash": "0b13df60c039a3641ffa122cf4d801635f847163d001bd280994e9f160af24f3"
 }

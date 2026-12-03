@@ -53,7 +53,10 @@ const MESSAGES_HOST: MessagesHost<LiveApp> = MessagesHost {
 #[must_use]
 pub fn messages_body(app: &LiveApp, t: &'static Tokens, size: SizeClass, place: Place) -> El {
     let held = &app.members.messages;
-    let mut model = held.model(app.locale, app.drive.open.is_some());
+    let knows = |id: &str| {
+        systemprompt_engine::store::SessionId::parse(id).is_ok_and(|s| app.sessions.contains(&s))
+    };
+    let mut model = held.model_in(app.locale, app.drive.open.is_some(), &knows);
     model.place = place;
     let edits = MessagesEdits {
         draft: &held.draft,

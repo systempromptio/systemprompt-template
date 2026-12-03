@@ -52,6 +52,31 @@ pub enum CardKind {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ThreadProblem {
+    NotFound,
+    Forbidden,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum MessageProblem {
+    NotAMember,
+    NotAChannel,
+    ChannelExists,
+    UnknownMember,
+    UnknownAgent,
+    Invalid,
+    Forbidden,
+    NotFound,
+    NotAuthor,
+    NotCreator,
+    ShareRefused,
+    NoAccount,
+    Unreachable,
+    NotServed,
+    Generic,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SystemCode {
     AgentUnavailable,
     TurnBudgetSpent,
@@ -113,7 +138,7 @@ pub struct NewGroupView {
     pub invitees: Vec<InviteeRow>,
     pub busy: bool,
     pub problem: Option<GroupProblem>,
-    pub failed: Option<String>,
+    pub failed: Option<MessageProblem>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -121,6 +146,7 @@ pub struct CardView {
     pub id: RowRef,
     pub kind: CardKind,
     pub title: String,
+    pub openable: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
@@ -136,6 +162,8 @@ pub struct MessageLine {
     pub attachments: Vec<String>,
     pub card: Option<CardView>,
     pub system: Option<SystemCode>,
+    pub day: Option<String>,
+    pub grouped: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -152,6 +180,9 @@ pub struct TurnBudget {
 
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct ThreadView {
+    pub id: RowRef,
+    pub known: bool,
+    pub problem: Option<ThreadProblem>,
     pub title: String,
     pub class: ConversationClass,
     pub access: ThreadAccess,
@@ -164,7 +195,12 @@ pub struct ThreadView {
     pub attachments: Vec<AttachmentChip>,
     pub sending: bool,
     pub can_attach: bool,
-    pub failed: Option<String>,
+    pub failed: Option<MessageProblem>,
+    pub can_refill: bool,
+    pub can_leave: bool,
+    pub confirm_leave: bool,
+    pub has_earlier: bool,
+    pub loading_earlier: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
@@ -173,6 +209,7 @@ pub struct MessagesModel {
     pub place: Place,
     pub load: PageLoad,
     pub unread: u32,
+    pub people_load: PageLoad,
     pub me: Option<DirectoryRow>,
     pub conversations: Vec<ConversationRow>,
     pub groups: Vec<ConversationRow>,

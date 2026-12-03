@@ -8,12 +8,16 @@
 
 mod directory;
 mod members;
+mod mentions;
 mod people;
 mod posting;
 #[cfg(feature = "agent-replies")]
 mod reply;
 #[cfg(feature = "agent-replies")]
 mod responder;
+mod roster;
+#[cfg(not(feature = "agent-replies"))]
+mod unavailable;
 
 #[cfg(feature = "agent-replies")]
 pub(crate) use responder::AgentReplies;
@@ -21,7 +25,8 @@ pub(crate) use responder::AgentReplies;
 use systemprompt::database::DbPool;
 use systemprompt::extension::DynNotificationSink;
 use systemprompt::identifiers::UserId;
-use systemprompt::users::{UserRepository, UserStatus};
+use systemprompt::models::auth::Permission;
+use systemprompt::users::{AccountKind, User, UserRepository, UserStatus};
 use systemprompt_messaging_wire::{Access, ConversationKind};
 
 use crate::MessagingError;
@@ -31,7 +36,7 @@ use crate::ids::ConversationId;
 use crate::models::{ConversationList, ConversationView, UnreadCounts, UnreadEntry};
 use crate::realtime::MessagingNotifier;
 use crate::repository::{ConversationRepository, MessageRepository};
-use crate::rules::{access, member_kind_of, visibility_of};
+use crate::rules::{access, caller_permissions, visibility_of};
 
 #[derive(Clone)]
 pub(crate) struct MessagingService {
@@ -90,15 +95,18 @@ impl MessagingService {
         conversation: &ConversationId,
         user: &UserId,
     ) -> Result<Option<Access>, MessagingError> {
-        let Some(facts) = self.conversations.find_access_facts(conversation, user).await? else {
+        let Some(facts) = self
+            .conversations
+            .find_access_facts(conversation, user)
+            .await?
+        else {
             return Ok(None);
         };
-        let kinds: Vec<_> = facts.member_kinds.iter().map(String::as_str).map(member_kind_of).collect();
         Ok(access(
             facts.is_member,
             ConversationKind::from_stored(&facts.kind),
             visibility_of(&facts.visibility),
-            &kinds,
+            facts.agent_only,
         ))
     }
 
@@ -139,7 +147,11 @@ impl MessagingService {
         conversation: &ConversationId,
         user: &UserId,
     ) -> Result<String, MessagingError> {
-        if let Some(kind) = self.conversations.find_kind_if_member(conversation, user).await? {
+        if let Some(kind) = self
+            .conversations
+            .find_kind_if_member(conversation, user)
+            .await?
+        {
             return Ok(kind);
         }
         if self.can_read(conversation, user).await? {
@@ -180,13 +192,6 @@ impl MessagingService {
             .ok_or(MessagingError::ConversationNotFound)
     }
 
-    async fn touch(&self, conversation: &ConversationId) -> Result<(), MessagingError> {
-        let mut tx = self.conversations.begin().await?;
-        ConversationRepository::notify(&mut tx, conversation).await?;
-        tx.commit().await?;
-        Ok(())
-    }
-
     async fn require_active(&self, users: &[UserId]) -> Result<(), MessagingError> {
         if users.is_empty() {
             return Ok(());
@@ -196,19 +201,38 @@ impl MessagingService {
             .find_by_ids(users)
             .await?
             .into_iter()
-            .filter(|user| user.status == UserStatus::Active)
+            .filter(is_active_person)
             .count();
         if found == users.len() {
             Ok(())
         } else {
-            Err(MessagingError::Invalid("every member must be an active user"))
+            Err(MessagingError::Invalid(
+                "every member must be an active person",
+            ))
         }
     }
 
-    fn require_agent(&self, name: &str) -> Result<String, MessagingError> {
+    async fn held_permissions(&self, user: &UserId) -> Result<Vec<Permission>, MessagingError> {
+        let roles = self
+            .users
+            .find_by_id(user)
+            .await?
+            .map(|found| found.roles)
+            .unwrap_or_default();
+        Ok(caller_permissions(&roles))
+    }
+
+    async fn require_agent(&self, user: &UserId, name: &str) -> Result<String, MessagingError> {
+        let held = self.held_permissions(user).await?;
         self.agents
-            .find(name)
+            .find(name, Some(&held))
             .map(|agent| agent.name)
             .ok_or_else(|| MessagingError::UnknownAgent(name.trim().to_owned()))
     }
+}
+
+pub(crate) fn is_active_person(user: &User) -> bool {
+    user.status == UserStatus::Active
+        && matches!(user.account_kind, AccountKind::Person)
+        && !user.is_bot
 }
