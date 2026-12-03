@@ -22,7 +22,6 @@ extensions/ui/crates/ui-views/src/drive/proposal.rs:colour: predates the kit she
 extensions/ui/crates/ui-views/src/frame/badge.rs:colour: predates the kit shell; move it onto the component
 extensions/ui/crates/ui-views/src/frame/sidebar/foot.rs:colour: predates the kit shell; move it onto the component
 extensions/ui/crates/ui-views/src/frame/sidebar/open.rs:colour: predates the kit shell; move it onto the component
-extensions/ui/crates/ui-views/src/frame/window.rs:colour: predates the kit shell; move it onto the component
 extensions/ui/crates/ui-views/src/frame/work/overlay.rs:colour: predates the kit shell; move it onto the component
 extensions/ui/crates/ui-views/src/frame/work/pushed.rs:colour: predates the kit shell; move it onto the component
 extensions/ui/crates/ui-views/src/hello/mod.rs:colour: predates the kit shell; move it onto the component
