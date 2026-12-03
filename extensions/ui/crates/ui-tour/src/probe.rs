@@ -123,7 +123,9 @@ fn in_reading_order(a: [f32; 4], b: [f32; 4]) -> bool {
 // only ever admits a pair the first refuses over a stop scrolled away.
 pub fn assert_focus_in_visual_order<S: 'static>(rt: &Runtime<S>) {
     let all = rt.elements();
-    let laid_out: Vec<ElementInfo> = stops(rt).filter(|e| e.rect[2] > 0.0).collect();
+    let laid_out: Vec<ElementInfo> = stops(rt)
+        .filter(|e| e.rect[2] > 0.0 && e.visible[3] > 0.0)
+        .collect();
     for pair in laid_out.windows(2) {
         let (a, b) = (&pair[0], &pair[1]);
         assert!(

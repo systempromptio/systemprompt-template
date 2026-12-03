@@ -78,9 +78,14 @@
       "label": "Added: The enterprise tier opens to ten customers on 14 August."
     },
     {
-      "key": "proposal-review-prop-summary",
+      "key": "proposal-accept-prop-summary",
       "role": "button",
-      "label": "Review the change from Planner in the browser"
+      "label": "Accept the change from Planner"
+    },
+    {
+      "key": "proposal-reject-prop-summary",
+      "role": "button",
+      "label": "Reject the change from Planner"
     },
     {
       "key": "proposal-prop-date/proposal-lines",
@@ -103,9 +108,14 @@
       "label": "Added: Ships on 14 August."
     },
     {
-      "key": "proposal-review-prop-date",
+      "key": "proposal-accept-prop-date",
       "role": "button",
-      "label": "Review the change from Planner in the browser"
+      "label": "Accept the change from Planner"
+    },
+    {
+      "key": "proposal-reject-prop-date",
+      "role": "button",
+      "label": "Reject the change from Planner"
     },
     {
       "key": "drive-preview",
@@ -164,8 +174,10 @@
   "focus": [
     "work-ask",
     "work-close",
-    "proposal-review-prop-summary",
-    "proposal-review-prop-date",
+    "proposal-accept-prop-summary",
+    "proposal-reject-prop-summary",
+    "proposal-accept-prop-date",
+    "proposal-reject-prop-date",
     "drive-preview-heading",
     "preview-open",
     "pane-back"

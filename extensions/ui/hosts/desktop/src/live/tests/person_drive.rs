@@ -27,6 +27,7 @@ impl Browser for NoBrowser {
 }
 
 fn accounts(dir: &std::path::Path) -> Accounts {
+    let _installed = rustls::crypto::ring::default_provider().install_default();
     let http = HttpClient::new("harness-test").unwrap_or_else(|e| panic!("{e}"));
     Accounts::open(AccountsConfig {
         http,
@@ -53,12 +54,11 @@ fn the_host_takes_the_person_session_once_and_nothing_after_it_can() {
     let http = HttpClient::new("harness-test").unwrap_or_else(|e| panic!("{e}"));
 
     let host = PersonDrive::take(&accounts, http.clone());
-    assert!(host.is_taken());
     assert!(!host.is_held(), "no account is signed in");
     assert!(host.changes().is_some());
 
     let shared = accounts.clone();
-    assert!(!PersonDrive::take(&shared, http).is_taken());
+    assert!(PersonDrive::take(&shared, http).changes().is_none());
     assert!(shared.take_person_sessions(person_ui_client()).is_none());
     let _ = std::fs::remove_dir_all(&dir);
 }
@@ -66,10 +66,12 @@ fn the_host_takes_the_person_session_once_and_nothing_after_it_can() {
 #[test]
 fn without_a_session_a_withheld_drive_stays_withheld() {
     let person = PersonDrive::default();
-    assert!(!person.is_taken());
     assert!(!person.is_held());
     assert!(person.changes().is_none());
-    assert!(matches!(person.client(&DriveHandle::new()), Err(DriveWithheld)));
+    assert!(matches!(
+        person.client(&DriveHandle::new()),
+        Err(DriveWithheld)
+    ));
 }
 
 #[test]
@@ -115,4 +117,3 @@ fn the_persons_acts_are_the_ones_the_instance_answers_only_for_a_person() {
         assert!(!request.is_person_act(), "{request:?}");
     }
 }
-

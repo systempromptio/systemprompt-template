@@ -1,11 +1,8 @@
-//! The working pane as the shell draws it:
-//!
-//! the body for the subject shown (a destination's list, a document's preview
+//! The working pane as the shell draws it: the body for the subject shown (a destination's list, a document's preview
 //! under its proposed changes, an artifact, a change's diff, the session's
 //! details, a fact, a decision or a notice), built from what the window holds
 //! by the views the destinations already draw (a decision and a notice as their
 //! destination's own views over that one item);
-//!
 //! the pane's frame around it, offering the admitted destinations while empty,
 //! which Escape sends back and then closes; the subject chip over the composer;
 //! and the fit of the window's width.
@@ -20,8 +17,11 @@ use systemprompt_ui_views::frame::work::{
     DestinationView, Fit, Place, WorkSubject, fit, subject_chip, work_pane_offering,
 };
 use systemprompt_ui_views::frame::{SizeClass, details_panel_with};
-use systemprompt_ui_views::governance::{GovernanceHost, detail, governance_centre};
+use systemprompt_ui_views::governance::{
+    GovernanceHost, decision_detail, detail, governance_centre, narrow,
+};
 use systemprompt_ui_views::notifications::{inbox, inbox_in, opening};
+use systemprompt_ui_views::transcript::RowRef;
 
 use super::super::destinations::notice_rows::inbox_model;
 use super::super::destinations::{brain, governance, notifications};
@@ -69,7 +69,7 @@ fn brain_body(
 }
 
 const fn governance_search(app: &mut LiveApp) -> &mut TextEdit {
-    &mut app.governance.search
+    &mut app.governance.section.search
 }
 
 const GOVERNANCE_HOST: GovernanceHost<LiveApp> = GovernanceHost {
@@ -84,7 +84,11 @@ fn governance_body(app: &LiveApp, t: &'static Tokens, size: SizeClass, place: Pl
         Utc::now(),
     );
     if place == Place::Centre {
-        governance::narrow(&app.governance, app.current(), &mut model);
+        let own = app.current().map(|session| RowRef(session.to_string()));
+        narrow(&app.governance.section, own.as_ref(), &mut model);
+        if let Some(WorkSubject::Decision { id, .. }) = app.work.pane.current() {
+            model.wide.selected = Some(RowRef(id.clone()));
+        }
     }
     // Why: a group is named by its session's title, as the sidebar names it.
     for d in &mut model.decisions {
@@ -95,9 +99,13 @@ fn governance_body(app: &LiveApp, t: &'static Tokens, size: SizeClass, place: Pl
             .and_then(|id| app.sessions.get(&id).map(|s| s.title.clone()));
     }
     match place {
-        Place::Centre => {
-            governance_centre(t, &model, &app.governance.search, GOVERNANCE_HOST, size)
-        },
+        Place::Centre => governance_centre(
+            t,
+            &model,
+            &app.governance.section.search,
+            GOVERNANCE_HOST,
+            size,
+        ),
         Place::Pane => detail(t, &model, size, governance::intent),
     }
 }
@@ -112,7 +120,7 @@ fn decision_body(app: &LiveApp, t: &'static Tokens, id: &str, size: SizeClass) -
     model.decisions.retain(|d| d.id.0 == id);
     let rules: Vec<_> = model.decisions.iter().map(|d| d.rule.clone()).collect();
     model.applied.retain(|a| rules.contains(&a.rule));
-    detail(t, &model, size, governance::intent)
+    decision_detail(t, &model, size, governance::intent)
 }
 
 // Why: the inbox held to one notice, with where opening it stands under it.

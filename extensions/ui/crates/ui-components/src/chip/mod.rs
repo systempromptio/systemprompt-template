@@ -18,7 +18,7 @@
 use crate::feedback::Tone;
 use crate::size_class::SizeClass;
 use crate::theme::Tokens;
-use crate::theme::rune::{El, Icon, TextStyle, icon, row, text};
+use crate::theme::rune::{Color, El, Icon, TextStyle, icon, row, text};
 use crate::typography::TextRole;
 
 /// A chip's colour family. `AccentSubtle` is the brand's tint, never its
@@ -191,34 +191,37 @@ impl Chip {
         self
     }
 
-    pub fn build(self, t: &Tokens) -> El {
+    fn look(&self, t: &Tokens) -> (Option<Color>, Option<Color>, Color) {
         let k = &t.kit;
-        let s = &t.layout.space;
         let tone = self.tone.tone().colors(t);
         let pressable = self.press.is_some();
         // Why: a status chip always wears its tone; a filter chip is quiet
         // until it is chosen, then takes the tone's subtle fill.
         let filled = !pressable || self.selected || self.command;
-        // Why: an unchosen filter is a quiet outline, never a filled grey
-        // block that outweighs the chosen one; a chosen filter stands off it
-        // by the shared selection tint, an accent hairline and the accent
-        // ink, never the accent fill. A quiet tab keeps no edge either way.
+        // Why: an unchosen filter stands on the opaque control fill with no
+        // outline, as every control but the primary does, so it reads on
+        // glass; a chosen filter stands off it by the shared selection tint
+        // and the accent ink, never the accent fill.
         let chosen = pressable && self.selected;
-        let (fill, edge, ink) = if chosen && self.quiet {
+        if chosen && self.quiet {
             (Some(t.colors.interaction_selected), None, tone.fg)
         } else if chosen {
-            (
-                Some(t.colors.interaction_selected),
-                Some(k.c.border_active),
-                k.c.text_accent,
-            )
+            (Some(t.colors.interaction_selected), None, k.c.text_accent)
         } else if filled {
             (Some(tone.bg), None, tone.fg)
         } else if self.quiet {
             (None, None, k.c.text_muted)
         } else {
-            (None, Some(k.c.border_base), k.c.text_base)
-        };
+            (Some(crate::button::control_fill(t)), None, k.c.text_base)
+        }
+    }
+
+    pub fn build(self, t: &Tokens) -> El {
+        let k = &t.kit;
+        let s = &t.layout.space;
+        let pressable = self.press.is_some();
+        let chosen = pressable && self.selected;
+        let (fill, edge, ink) = self.look(t);
         let height = self.size.height(t);
         let font = match self.size {
             ChipSize::Sm => TextRole::Caption,

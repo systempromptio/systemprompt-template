@@ -14,7 +14,7 @@ use systemprompt_ui_views::transcript::RowRef;
 
 use super::super::destinations::drive::{DriveProblem, ID, intent as drive_intent};
 use super::super::drive::ui::workspace_intent;
-use super::super::work::review::{ReviewFailure, Verdict, failure, name_proposers};
+use super::super::work::review::{ProposalVerdict, ReviewFailure, failure, name_proposers};
 use super::super::work::{WorkEffect, WorkEvent, work, work_event};
 use super::super::{Effect, Event, LiveApp, Page};
 use super::work_pane::{DOCUMENT, document, open_session};
@@ -68,7 +68,7 @@ fn state(app: &LiveApp) -> ProposalState {
     card.state.clone()
 }
 
-fn answered(app: &mut LiveApp, verdict: Verdict, result: Result<(), ReviewFailure>) {
+fn answered(app: &mut LiveApp, verdict: ProposalVerdict, result: Result<(), ReviewFailure>) {
     work_event(
         app,
         WorkEvent::Reviewed {
@@ -80,7 +80,7 @@ fn answered(app: &mut LiveApp, verdict: Verdict, result: Result<(), ReviewFailur
     );
 }
 
-fn reviews(effects: &[Effect]) -> Vec<Verdict> {
+fn reviews(effects: &[Effect]) -> Vec<ProposalVerdict> {
     effects
         .iter()
         .filter_map(|e| match e {
@@ -95,14 +95,14 @@ fn accept_and_reject_mark_the_card_in_flight_and_queue_one_review() {
     let mut app = with_card();
     drive_intent(&mut app, DriveIntent::AcceptProposal(RowRef(P1.to_owned())));
     assert_eq!(state(&app), ProposalState::Accepting);
-    assert_eq!(reviews(&app.take_effects()), [Verdict::Accept]);
+    assert_eq!(reviews(&app.take_effects()), [ProposalVerdict::Accept]);
     drive_intent(&mut app, DriveIntent::RejectProposal(RowRef(P1.to_owned())));
     assert_eq!(
         state(&app),
         ProposalState::Accepting,
         "a card in flight is not answered twice"
     );
-    assert_eq!(reviews(&app.take_effects()), Vec::<Verdict>::new());
+    assert_eq!(reviews(&app.take_effects()), Vec::<ProposalVerdict>::new());
 }
 
 #[test]
@@ -110,7 +110,11 @@ fn a_refused_accept_leaves_the_card_on_its_browser_fallback_even_after_a_re_read
     let mut app = with_card();
     drive_intent(&mut app, DriveIntent::AcceptProposal(RowRef(P1.to_owned())));
     app.take_effects();
-    answered(&mut app, Verdict::Accept, Err(ReviewFailure::Refused));
+    answered(
+        &mut app,
+        ProposalVerdict::Accept,
+        Err(ReviewFailure::Refused),
+    );
     assert_eq!(state(&app), ProposalState::Refused);
     work_event(
         &mut app,
@@ -125,7 +129,11 @@ fn a_refused_accept_leaves_the_card_on_its_browser_fallback_even_after_a_re_read
 #[test]
 fn a_person_session_newly_held_offers_a_refused_card_again() {
     let mut app = with_card();
-    answered(&mut app, Verdict::Accept, Err(ReviewFailure::Refused));
+    answered(
+        &mut app,
+        ProposalVerdict::Accept,
+        Err(ReviewFailure::Refused),
+    );
     work_event(&mut app, WorkEvent::PersonHeld(false));
     assert_eq!(state(&app), ProposalState::Refused);
     work_event(&mut app, WorkEvent::PersonHeld(true));
@@ -138,7 +146,7 @@ fn a_landed_answer_reads_the_proposals_again() {
     drive_intent(&mut app, DriveIntent::RejectProposal(RowRef(P1.to_owned())));
     assert_eq!(state(&app), ProposalState::Rejecting);
     app.take_effects();
-    answered(&mut app, Verdict::Reject, Ok(()));
+    answered(&mut app, ProposalVerdict::Reject, Ok(()));
     assert!(
         app.take_effects()
             .iter()
@@ -149,18 +157,22 @@ fn a_landed_answer_reads_the_proposals_again() {
 #[test]
 fn a_conflict_and_a_failure_keep_the_card_open_with_their_reason() {
     let mut app = with_card();
-    answered(&mut app, Verdict::Accept, Err(ReviewFailure::Conflict));
+    answered(
+        &mut app,
+        ProposalVerdict::Accept,
+        Err(ReviewFailure::Conflict),
+    );
     assert!(matches!(state(&app), ProposalState::Conflict { .. }));
     answered(
         &mut app,
-        Verdict::Accept,
+        ProposalVerdict::Accept,
         Err(ReviewFailure::Failed(DriveProblem::Withheld)),
     );
     assert!(matches!(state(&app), ProposalState::Failed { .. }));
     drive_intent(&mut app, DriveIntent::AcceptProposal(RowRef(P1.to_owned())));
     assert_eq!(
         reviews(&app.take_effects()),
-        [Verdict::Accept],
+        [ProposalVerdict::Accept],
         "a failed card can be tried again"
     );
 }
@@ -196,7 +208,7 @@ fn a_landed_answer_frees_the_card_so_a_failed_re_read_cannot_leave_it_stuck() {
     let mut app = with_card();
     drive_intent(&mut app, DriveIntent::AcceptProposal(RowRef(P1.to_owned())));
     app.take_effects();
-    answered(&mut app, Verdict::Accept, Ok(()));
+    answered(&mut app, ProposalVerdict::Accept, Ok(()));
     assert_eq!(state(&app), ProposalState::Open);
 }
 

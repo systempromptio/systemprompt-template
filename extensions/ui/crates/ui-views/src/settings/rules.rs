@@ -14,7 +14,7 @@ use super::layout::row_height;
 use super::save::{in_flight, refusal};
 use super::strings::{self, Words};
 use super::{RuleRow, SaveState, SettingsHost, SettingsIntent, SettingsModel};
-use crate::governance::{action_chip, action_word, muted_line, source_words, touch_height};
+use crate::governance::{action_chip, action_word, muted_line, source_words};
 
 fn scope(row: &RuleRow) -> String {
     format!("{} {}", row.rule.permission, row.rule.pattern)
@@ -31,6 +31,28 @@ const IN_FLIGHT: f32 = 0.6;
 // Why: the allow, ask and deny chips hold one width so every rule's scope
 // starts at the same edge.
 const CHIP_WIDTH: f32 = 64.0;
+
+fn trailing<S: 'static>(
+    t: &Tokens,
+    (r, l): (&RuleRow, Locale),
+    (key, saving): (&str, bool),
+    size: SizeClass,
+    send: super::Dispatch<S>,
+) -> El {
+    if !r.editable {
+        return typography::meta(t, size, strings::managed(l, r.source))
+            .key(format!("{key}-managed"))
+            .a11y_hidden();
+    }
+    let id = r.id.clone();
+    ButtonProps::new(format!("{key}-remove"), Words::Remove.text(l))
+        .kind(ButtonKind::Secondary)
+        .disabled(saving)
+        .view(t, move |s: &mut S| {
+            send(s, SettingsIntent::RemoveRule(id.clone()));
+        })
+        .min_h(row_height(t, size))
+}
 
 fn rule_row<S: 'static>(
     t: &Tokens,
@@ -78,24 +100,13 @@ fn rule_row<S: 'static>(
                 .child(typography::meta(t, size, source(r)).key(format!("{key}-source"))),
         )
         .children(in_flight(t, (model, l), &key, state, size));
-    if r.editable {
-        let id = r.id.clone();
-        line = line.child(
-            ButtonProps::new(format!("{key}-remove"), Words::Remove.text(l))
-                .kind(ButtonKind::Secondary)
-                .disabled(*state == SaveState::Saving)
-                .view(t, move |s: &mut S| {
-                    send(s, SettingsIntent::RemoveRule(id.clone()));
-                })
-                .min_h(touch_height(t, size)),
-        );
-    } else {
-        line = line.child(
-            typography::meta(t, size, strings::managed(l, r.source))
-                .key(format!("{key}-managed"))
-                .a11y_hidden(),
-        );
-    }
+    line = line.child(trailing(
+        t,
+        (r, l),
+        (&key, *state == SaveState::Saving),
+        size,
+        send,
+    ));
     col()
         .key(key.clone())
         .role("listitem")

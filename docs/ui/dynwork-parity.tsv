@@ -294,7 +294,7 @@ source	dynwork-desktop@main:dynwork/packages/gui/src/views/agents/index.tsx	sche
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/agents/intent.ts	scheduled	4	todo	
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/agents/keys.ts	scheduled	4	done	extensions/ui/crates/ui-views/src/scheduled/list/bindings.rs extensions/ui/crates/ui-views/src/scheduled/list/rows.rs
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/agents/list.tsx	scheduled	4	done	extensions/ui/crates/ui-views/src/scheduled/list extensions/ui/hosts/desktop/src/live/scheduled/intents.rs
-source	dynwork-desktop@main:dynwork/packages/gui/src/views/agents/model.ts	scheduled	4	done	extensions/ui/crates/ui-views/src/scheduled/model.rs extensions/ui/crates/ui-views/src/scheduled/list/filter.rs extensions/ui/hosts/desktop/src/live/scheduled/rows.rs extensions/ui/hosts/desktop/src/live/scheduled/convert.rs extensions/ui/crates/ui-views/tests/scheduled_list_host.rs
+source	dynwork-desktop@main:dynwork/packages/gui/src/views/agents/model.ts	scheduled	4	done	extensions/ui/crates/ui-sections/src/scheduled/model.rs extensions/ui/crates/ui-sections/src/scheduled/list.rs extensions/ui/hosts/desktop/src/live/scheduled/rows.rs extensions/ui/hosts/desktop/src/live/scheduled/convert.rs extensions/ui/crates/ui-views/tests/scheduled_list_host.rs
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/agents/new-menu.tsx	scheduled	4	todo	
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/agents/parts.tsx	scheduled	4	done	extensions/ui/crates/ui-views/src/scheduled/detail/facts.rs extensions/ui/crates/ui-views/src/scheduled/list/rows.rs
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/agents/prompt-select.tsx	scheduled	4	todo	

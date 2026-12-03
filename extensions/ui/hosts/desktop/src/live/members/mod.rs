@@ -15,7 +15,6 @@
 pub mod client;
 pub mod error;
 pub mod extension;
-pub mod ids;
 pub mod messages;
 pub mod messages_calls;
 pub mod messages_compose;

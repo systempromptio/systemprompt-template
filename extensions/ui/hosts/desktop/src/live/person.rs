@@ -59,11 +59,6 @@ impl PersonDrive {
     }
 
     #[must_use]
-    pub fn is_taken(&self) -> bool {
-        self.session.is_some()
-    }
-
-    #[must_use]
     pub fn is_held(&self) -> bool {
         self.session.as_ref().is_some_and(PersonSession::is_held)
     }

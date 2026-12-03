@@ -183,9 +183,16 @@ fn remote_the_pairing_card_holds_everything_inside_it() {
         "remote-pair-step-compare",
     ] {
         let r = find(&rt, key).rect;
-        assert!(r[0] + r[2] <= right, "{key} ends at {} past {right}", r[0] + r[2]);
+        assert!(
+            r[0] + r[2] <= right,
+            "{key} ends at {} past {right}",
+            r[0] + r[2]
+        );
     }
     let code = find(&rt, "remote-pair-code").rect;
     let copy = find(&rt, "remote-pair-copy").rect;
-    assert!((code[1] - copy[1]).abs() < copy[3], "Copy sits beside the code");
+    assert!(
+        (code[1] - copy[1]).abs() < copy[3],
+        "Copy sits beside the code"
+    );
 }

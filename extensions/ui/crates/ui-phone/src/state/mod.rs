@@ -8,9 +8,11 @@
 
 mod actions;
 mod browse;
+pub mod drive;
+pub mod governance;
 mod host;
+mod intent;
 pub mod knowledge;
-pub mod library;
 pub mod overlay;
 mod poll;
 pub mod remote;
@@ -26,76 +28,21 @@ mod settings_port;
 use std::sync::Arc;
 
 use chrono::{DateTime, Utc};
-use systemprompt_identifiers::{CallId, ContextId};
 use systemprompt_ui_components::drawer::DrawerState;
 use systemprompt_ui_components::locale::Locale;
 use systemprompt_ui_components::theme::rune::{Live, TextEdit, Waker};
-use systemprompt_ui_sections::approvals::{ApprovalsState, Verdict};
+use systemprompt_ui_sections::approvals::ApprovalsState;
 use systemprompt_ui_sections::notifications::NotificationsState;
 
 use crate::live::Client;
 use crate::model::{
-    Admitted, ChatModel, Connection, DocumentModel, DocumentsModel, HomeModel, PreferencesModel,
-    RunDetailModel, RunsModel, SessionRow, SignInStage,
+    Admitted, ChatModel, Connection, HomeModel, PreferencesModel, RunDetailModel, RunsModel,
+    SessionRow, SignInStage,
 };
 use crate::platform::{DevicePlatform, MemoryPlatform};
 use crate::route::{RouteStack, Screen};
 
-/// What a press asks the client to do.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum Intent {
-    SubmitAddress(String),
-    ChooseBrowser,
-    ChoosePairing,
-    PairingCode(String),
-    BrowserReturned(String),
-    SignInBack,
-    TrustKey,
-    Refresh(Screen),
-    OpenApproval(CallId),
-    CloseApproval,
-    Decide {
-        id: CallId,
-        verdict: Verdict,
-        reason: Option<String>,
-    },
-    OpenRun(ContextId),
-    CloseRun,
-    CancelRun,
-    SteerRun(String),
-    MoreRuns,
-    FilterRuns(crate::model::RunScope),
-    StartRun {
-        agent: String,
-        prompt: String,
-        repository: Option<(String, String)>,
-    },
-    Schedule(crate::live::scheduled::ScheduleCall),
-    StartChat(String),
-    OpenChat(ContextId),
-    ChatSend(String),
-    ChatStop,
-    ChatRetry,
-    MarkRead(String),
-    MarkAllRead,
-    MoreInbox,
-    RevokePush,
-    OpenDocument(String),
-    Comment(String),
-    SetTheme(crate::model::ThemeWord),
-    SetNotifications(bool),
-    PushToken(String),
-    SignOut,
-    SyncNow,
-    OpenFolder(Option<String>),
-    MoreDocuments,
-    ResolveComment(String),
-    ReopenComment(String),
-    FilterHistory(Option<String>),
-    MoreHistory,
-    Library(library::LibraryIntent),
-    Knowledge(knowledge::PhoneKnowledgeIntent),
-}
+pub use intent::Intent;
 
 /// The phone's whole state.
 pub struct PhoneState {
@@ -140,11 +87,9 @@ pub struct PhoneState {
     // Why: the inbox as its section holds it; this phone is its host.
     pub notifications: NotificationsState,
     pub(crate) heard: sections::Heard,
-    pub documents: DocumentsModel,
-    // Why: the folders opened from the top (id, name), the last one shown.
-    pub folders: Vec<(String, String)>,
-    pub document: DocumentModel,
-    pub library: library::LibraryState,
+    pub drive: systemprompt_ui_sections::drive::DriveState,
+    pub(crate) drive_picking: Option<drive::Picking>,
+    pub governance: systemprompt_ui_sections::governance::GovernanceState,
     pub knowledge: knowledge::PhoneKnowledgeState,
     pub remote: remote::PhoneRemoteState,
     pub comment: TextEdit,
@@ -215,10 +160,9 @@ impl PhoneState {
             late_words: host::LateWords::Kept,
             notifications: NotificationsState::default(),
             heard: sections::Heard::default(),
-            documents: DocumentsModel::default(),
-            folders: Vec::new(),
-            document: DocumentModel::default(),
-            library: library::LibraryState::default(),
+            drive: systemprompt_ui_sections::drive::DriveState::default(),
+            drive_picking: None,
+            governance: systemprompt_ui_sections::governance::GovernanceState::default(),
             knowledge: knowledge::PhoneKnowledgeState::default(),
             remote: remote::PhoneRemoteState::default(),
             comment: TextEdit::new(""),

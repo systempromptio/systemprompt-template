@@ -184,10 +184,10 @@ impl LiveApp {
         if self.governance.read.is_none() && self.governance.failed.is_none() {
             return;
         }
-        let session = self.current().cloned();
-        self.governance.begin(session.clone());
-        let effect = super::destinations::governance_intents::read_effect(self, session);
-        self.push(effect);
+        systemprompt_ui_sections::governance::dispatch(
+            self,
+            systemprompt_ui_sections::governance::GovernanceIntent::Refresh,
+        );
     }
 }
 

@@ -4,7 +4,10 @@
 use crate::feedback::Tone;
 use crate::theme::Tokens;
 use crate::theme::rune::{Color, El, Icon, LoopSpec, el, icon, row};
-use crate::theme::rune_kit::Progress;
+
+mod progress;
+
+pub use progress::ProgressBar;
 
 // Why: the dimmest point of the activity pulse, as a fraction of full
 // opacity; the pulse's period is the theme's `pulse` loop token.
@@ -177,46 +180,6 @@ fn dots(side: f32, ink: Color) -> El {
                 .radius(dot)
                 .fill(ink)
         }))
-}
-
-/// A thin progress bar: a fraction from 0 to 1, or indeterminate (busy).
-#[derive(Debug)]
-pub struct ProgressBar {
-    key: String,
-    fraction: Option<f32>,
-    label: Option<String>,
-}
-
-impl ProgressBar {
-    pub fn new(key: impl Into<String>) -> Self {
-        Self {
-            key: key.into(),
-            fraction: None,
-            label: None,
-        }
-    }
-
-    #[must_use]
-    pub const fn fraction(mut self, fraction: f32) -> Self {
-        self.fraction = Some(fraction);
-        self
-    }
-
-    #[must_use]
-    pub fn label(mut self, label: impl Into<String>) -> Self {
-        self.label = Some(label.into());
-        self
-    }
-
-    pub fn build(self, t: &Tokens) -> El {
-        let mut bar = Progress::new(self.fraction);
-        if let Some(label) = self.label {
-            bar = bar.label(label);
-        }
-        bar.build(&t.kit)
-            .key(self.key)
-            .busy(self.fraction.is_none())
-    }
 }
 
 /// A small dot in a tone for a status (connected, syncing, failed). With

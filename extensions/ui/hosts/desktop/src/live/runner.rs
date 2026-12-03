@@ -6,6 +6,7 @@
 //! thread and wakes the window. Feeds are drained in batches at most once a
 //! frame, so a streaming reply costs one update per frame, not one per token.
 
+use std::sync::atomic::{AtomicU8, Ordering};
 use std::sync::{Mutex, OnceLock};
 use std::time::Duration;
 
@@ -37,6 +38,7 @@ pub struct ServiceLink {
     pub(super) runtime: Handle,
     pub(super) handle: AppHandle<LiveApp>,
     pub(super) hold: Mutex<Hold>,
+    applied: AtomicU8,
 }
 
 static LINK: OnceLock<ServiceLink> = OnceLock::new();
@@ -45,12 +47,14 @@ pub fn connect(
     services: Services,
     runtime: Handle,
     handle: AppHandle<LiveApp>,
+    applied: u8,
 ) -> Result<&'static ServiceLink, LaunchError> {
     let link = ServiceLink {
         services,
         runtime,
         handle,
         hold: Mutex::new(Hold::default()),
+        applied: AtomicU8::new(applied),
     };
     if LINK.set(link).is_err() {
         return Err(LaunchError::Twice);
@@ -71,7 +75,9 @@ pub fn settle(app: &mut LiveApp) {
     super::shell_extras::follow_hero(app);
     let effects = app.take_effects();
     if let Some(link) = link() {
-        crate::platform::appearance::follow(&link.handle, app.settings.theme);
+        let applied = link.applied.load(Ordering::Relaxed);
+        let now = crate::platform::appearance::follow(&link.handle, applied, app.settings.theme);
+        link.applied.store(now, Ordering::Relaxed);
         for effect in effects {
             link.run(effect);
         }

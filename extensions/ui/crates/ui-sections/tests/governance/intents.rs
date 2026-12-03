@@ -89,7 +89,10 @@ fn a_host_without_rules_or_access_says_so_and_the_next_press_clears_it() {
     fake.refuses = Some(withheld(Capability::Rules));
     assert_eq!(fake.press(I::OpenRules), [R::Rules(None)]);
     assert_eq!(fake.state.notice, Some(withheld(Capability::Rules)));
-    assert_eq!(fake.press(I::OpenRule(at("0.1"))), [R::Rules(Some(at("0.1")))]);
+    assert_eq!(
+        fake.press(I::OpenRule(at("0.1"))),
+        [R::Rules(Some(at("0.1")))]
+    );
     fake.refuses = Some(withheld(Capability::Access));
     assert_eq!(fake.press(I::AskAccess(at("b"))), [R::AskAccess(at("b"))]);
     let said = fake.state.notice.clone().map(|p| p.text(Locale::En));

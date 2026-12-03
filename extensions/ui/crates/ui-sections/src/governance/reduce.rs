@@ -103,7 +103,7 @@ pub fn answer<P: GovernancePort>(port: &mut P, answer: GovernanceAnswer) {
             s.failed = None;
             s.reading_older = false;
             s.read = Some(*read);
-            // Why: a decision the read no longer lists has no page to show.
+            // Why: a decision missing from the read has no page to show.
             let gone = s.opened.as_ref().is_some_and(|at| s.decision(at).is_none());
             if gone {
                 close(port);

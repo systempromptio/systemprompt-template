@@ -1,0 +1,33 @@
+{
+  "story": "table/pressable",
+  "purpose": "Rows that act: the selected row is the one tab stop, arrows rove, Enter and Space press.",
+  "nodes": [
+    {
+      "key": "table-row-1",
+      "role": "row",
+      "label": "South 860",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": true,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    },
+    {
+      "key": "table-cell-1-0",
+      "role": "cell",
+      "label": "South"
+    },
+    {
+      "key": "table-cell-1-1",
+      "role": "cell",
+      "label": "860"
+    }
+  ],
+  "focus": [
+    "table-row-1"
+  ]
+}

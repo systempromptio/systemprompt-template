@@ -1,7 +1,8 @@
 //! The body's unit: a section card holding one group's rows, hairlines
 //! between them and none at the card's edges, and the two row anatomies a
 //! card holds most: a setting (its label, help under it, the control at the
-//! trailing edge) and a fact (a name and its value).
+//! trailing edge) and a fact (a name and its value, which shrinks and
+//! wraps, inside a word when it must, rather than run past a narrow pane).
 
 use crate::card::Card;
 use crate::layout::edge_rule;
@@ -110,6 +111,8 @@ pub fn fact_row(t: &Tokens, size: SizeClass, key: &str, (name, value): (&str, &s
         .child(
             typography::body(t, size, value)
                 .key(format!("{key}-value"))
-                .wrap(),
+                .shrink()
+                .min_w(s.none)
+                .wrap_anywhere(),
         )
 }

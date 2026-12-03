@@ -116,6 +116,19 @@ fn a_run_of_tool_rows_reads_as_one_group() {
     }
 }
 
+// On a phone the column cannot hold a path cut at its head and still be
+// read, so a tool's subject wraps there and is never cut.
+#[test]
+fn a_tool_subject_wraps_on_a_phone() {
+    let rt = run_at(SessionHost::sized(BRAND, false, PHONE), PHONE);
+    let subjects = keyed(&rt, "tool-subject");
+    assert!(!subjects.is_empty(), "the fixture's calls name a subject");
+    for subject in subjects {
+        assert!(!subject.truncate, "a phone cuts the subject");
+        assert!(!subject.text_cut, "a phone cuts the subject");
+    }
+}
+
 // A request waiting on the person never renders under the rows, at any
 // size: the docks hold it in the composer's place, and its call carries a
 // quiet waiting line instead.
