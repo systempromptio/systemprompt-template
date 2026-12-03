@@ -8,8 +8,9 @@ use systemprompt_identifiers::{CallId, ScheduledJobId};
 use systemprompt_ui_phone::components::theme::rune::TextEdit;
 use systemprompt_ui_phone::model::{
     ChatLine, CommentLine, DecidedRow, DocRow, EventLine, HeldCard, InboxRow, ListPhase,
-    ScheduleNote, ScheduleRow, SessionRow, Suggestion, Tone,
+    ScheduleNote, ScheduleRow, SessionRow, SignInStage, Suggestion, Tone,
 };
+use systemprompt_ui_phone::state::remote::{PhoneRemoteLoad, RemoteScreen};
 use systemprompt_ui_phone::{Destination, PhoneState, Screen};
 use systemprompt_ui_views::settings::SettingsSection;
 
@@ -67,9 +68,50 @@ pub(crate) fn home() -> PhoneState {
     state
 }
 
+// A phone just signed in: nothing waits and nothing is recent.
+pub(crate) fn home_empty() -> PhoneState {
+    let (mut state, _) = signed_in(COMPACT);
+    state.chat.agents = vec!["builder".to_owned()];
+    state
+}
+
+// An instance that does not offer chat: the composer stays and says why.
+pub(crate) fn home_no_chat() -> PhoneState {
+    let mut state = home();
+    state.admitted.chat = false;
+    state.chat.agents.clear();
+    state
+}
+
 pub(crate) fn drawer() -> PhoneState {
     let mut state = home();
     state.drawer.open();
+    state
+}
+
+pub(crate) fn drawer_search() -> PhoneState {
+    let mut state = drawer();
+    state.search = TextEdit::new("sidebar");
+    state
+}
+
+pub(crate) fn remote() -> PhoneState {
+    let mut state = home();
+    state.routes.reset(Screen::Remote);
+    state.remote.load = PhoneRemoteLoad::Ready;
+    state
+}
+
+pub(crate) fn remote_pair() -> PhoneState {
+    let mut state = remote();
+    state.remote.screen = RemoteScreen::Pair;
+    state
+}
+
+// A live phone's first frames, before the client has answered.
+pub(crate) fn launch() -> PhoneState {
+    let (mut state, _) = phone(COMPACT);
+    state.signin = SignInStage::Launching;
     state
 }
 
@@ -333,7 +375,13 @@ pub(crate) type Scene = fn() -> PhoneState;
 // Every scene by name.
 pub(crate) const ALL: &[(&str, Scene)] = &[
     ("home", home),
+    ("home-empty", home_empty),
+    ("home-no-chat", home_no_chat),
+    ("launch", launch),
     ("drawer", drawer),
+    ("drawer-search", drawer_search),
+    ("remote", remote),
+    ("remote-pair", remote_pair),
     ("chat", conversation),
     ("listening", listening),
     ("agents", agents),

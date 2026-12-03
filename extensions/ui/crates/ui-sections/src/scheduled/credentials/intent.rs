@@ -1,3 +1,5 @@
+//! The credentials pane's intents and how the pane moves with each.
+//!
 //! What a press or a key in the credentials pane asks for, how the pane
 //! moves with it, and what the host is asked to do. The secret leaves its
 //! field as it is sent: whatever happens next, the pane keeps no copy.
@@ -6,7 +8,7 @@ use systemprompt_ui_components::theme::rune::TextEdit;
 
 use super::model::{CredentialKind, CredentialsAsk, CredentialsLoad, CredentialsPane, SecretValue};
 use super::rules::{CredentialField, CredentialProblem, Existing, credential_problems, existing};
-use crate::transcript::RowRef;
+use crate::row::RowRef;
 
 /// A change the person asks of the credentials pane.
 #[derive(Debug, Clone, PartialEq, Eq)]

@@ -248,7 +248,7 @@ fn a_typed_code_pairs_and_the_desktop_fills_the_list() {
         .clone();
     assert!(desktop.online);
     assert_eq!(desktop.instance, "https://demo.example");
-    tap(&mut rt, "remote-back");
+    tap(&mut rt, "back");
     assert!(words(&rt).contains("Renaming it from the phone is not offered yet"));
 }
 
@@ -397,7 +397,7 @@ fn a_desktop_that_answers_with_another_key_asks_to_pair_again() {
 fn unpair_forgets_the_desktop() {
     let desk = Desk::new();
     let mut rt = listed(&desk);
-    tap(&mut rt, "remote-back");
+    tap(&mut rt, "back");
     let id = rt.state.remote.desktops[0].id.clone();
     tap(&mut rt, &format!("desktop-unpair-{id}"));
     tap(&mut rt, &format!("desktop-unpair-yes-{id}"));

@@ -11,10 +11,9 @@ mod add;
 mod bindings;
 mod dialogs;
 mod draw;
-mod intent;
-mod model;
-mod rules;
 mod words;
+
+use systemprompt_ui_sections::scheduled::credentials::{intent, model, rules};
 
 pub use bindings::credentials_bindings_in;
 pub use draw::{CREDENTIALS_KEY, credentials_pane, kind_word};

@@ -5,7 +5,7 @@ use systemprompt_identifiers::{CallId, ContextId};
 use systemprompt_ui_components::theme::rune::TextEdit;
 
 use super::{Intent, PhoneState};
-use crate::model::{SessionRow, ThemeWord};
+use crate::model::ThemeWord;
 use crate::platform::HapticKind;
 use crate::route::{Destination, Screen};
 
@@ -57,32 +57,6 @@ impl PhoneState {
         self.drawer.close();
         self.confirm_sign_out = false;
         self.send(Intent::Refresh(screen));
-    }
-
-    pub fn go_home(&mut self) {
-        self.routes.reset(Screen::Home);
-        self.drawer.close();
-    }
-
-    pub fn new_chat(&mut self) {
-        self.chat.open = false;
-        self.chat.session = None;
-        self.chat.tools_open.clear();
-        self.routes.reset(Screen::Chat);
-        self.drawer.close();
-    }
-
-    pub fn open_session(&mut self, row: &SessionRow) {
-        self.drawer.close();
-        if row.run {
-            self.routes.reset(Screen::Runs);
-            self.open_run(row.id.clone());
-        } else {
-            self.routes.reset(Screen::Chat);
-            self.chat.session = Some(row.id.clone());
-            self.chat.tools_open.clear();
-            self.send(Intent::OpenChat(row.id.clone()));
-        }
     }
 
     pub fn open_approval(&mut self, id: CallId) {
@@ -140,13 +114,6 @@ impl PhoneState {
         }
     }
 
-    pub fn start_chat(&mut self, agent: String) {
-        self.chat.session = None;
-        self.chat.tools_open.clear();
-        self.routes.reset(Screen::Chat);
-        self.send(Intent::StartChat(agent));
-    }
-
     // Why: sends the composer's text; the draft stays until the instance has
     // taken it, so a failed send keeps it.
     pub fn chat_send(&mut self) {
@@ -155,21 +122,6 @@ impl PhoneState {
             self.platform.haptic(HapticKind::Commit);
             self.send(Intent::ChatSend(text));
         }
-    }
-
-    // Why: home's composer: the first send starts a conversation with the
-    // first agent and moves to it.
-    pub fn home_send(&mut self) {
-        let Some(agent) = self.chat.agents.first().cloned() else {
-            return;
-        };
-        let Some(text) = take_text(&mut self.composer) else {
-            return;
-        };
-        self.end_dictation();
-        self.platform.haptic(HapticKind::Commit);
-        self.start_chat(agent);
-        self.send(Intent::ChatSend(text));
     }
 
     pub fn submit_address(&mut self) {

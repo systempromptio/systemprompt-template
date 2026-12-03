@@ -11,7 +11,8 @@ use systemprompt_ui_components::typography;
 
 use super::head::{NARROW_CELL, WIDE_CELL, cell, edge};
 use super::menu::row_menu;
-use super::status::{routine_status, status_chip, status_key};
+use super::routine_status;
+use super::status::{status_chip, status_key};
 use crate::governance::{touch_height, two_line_height};
 use crate::scheduled::model::{RoutineRow, ScheduledList};
 use crate::scheduled::strings::{ScheduledWords as W, one, run_line, until, word};

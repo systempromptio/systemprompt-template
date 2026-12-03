@@ -9,15 +9,19 @@
 use systemprompt_ui_components::glyphs;
 use systemprompt_ui_components::icon_button::{IconButtonKind, IconButtonProps};
 use systemprompt_ui_components::layout::hairline;
+use systemprompt_ui_components::locale::Catalogue;
+use systemprompt_ui_components::motion;
 use systemprompt_ui_components::notice::CONNECTION_STRIP_KEY;
 use systemprompt_ui_components::theme::rune::{Color, El, col, el, row, text};
 use systemprompt_ui_components::theme::rune_kit::{glyphs as kit_glyphs, shell as kit_shell};
 use systemprompt_ui_components::typography::{TextRole, role};
 
 use super::Ctx;
+use super::words::ShellWords as W;
 use crate::clock::relative;
 use crate::model::Connection;
 use crate::route::Screen;
+use crate::state::remote::RemoteScreen;
 use crate::state::{Intent, PhoneState};
 
 pub const TOGGLE_KEY: &str = "toggle-drawer";
@@ -26,6 +30,31 @@ pub const PAGE_TITLE_KEY: &str = "page-title";
 pub const CONNECTION_DOT_KEY: &str = "connection-dot";
 pub const HEADER_RULE_KEY: &str = "header-rule";
 pub const MARK_ALL_READ_KEY: &str = "mark-all-read";
+// Why: the flight id of a conversation the instance has not named yet: the
+// agent on home's composer flies to the header of the chat a send opens.
+pub(super) const NEW_CHAT_FLIGHT: &str = "new";
+
+// Why: the id a page's title shares with the row (or the composer's agent)
+// that opened it, so the title arrives from there (`motion::connected`).
+fn flight(s: &PhoneState, screen: &Screen) -> Option<String> {
+    match screen {
+        Screen::Chat if s.chat.open => Some(
+            s.chat
+                .session
+                .as_ref()
+                .or(s.chat.context.as_ref())
+                .map_or_else(|| NEW_CHAT_FLIGHT.to_owned(), ToString::to_string),
+        ),
+        Screen::Run(id) => Some(id.to_string()),
+        _ => None,
+    }
+}
+
+// Why: the remote pages keep their own stack under one route, so the bar's
+// way back on them pops that stack; its root shows the drawer toggle.
+fn remote_pushed(s: &PhoneState, screen: &Screen) -> bool {
+    *screen == Screen::Remote && s.remote.screen != RemoteScreen::Desktops
+}
 
 fn title(screen: &Screen, s: &PhoneState) -> String {
     match screen {
@@ -47,7 +76,7 @@ fn title(screen: &Screen, s: &PhoneState) -> String {
             if s.chat.open {
                 s.chat.agent.clone()
             } else {
-                "New chat".to_owned()
+                W::NewChat.text(s.locale).to_owned()
             }
         },
         Screen::Inbox => "Inbox".to_owned(),
@@ -64,13 +93,15 @@ fn title(screen: &Screen, s: &PhoneState) -> String {
 }
 
 fn leading(c: &Ctx<'_>, s: &PhoneState, screen: &Screen) -> Option<El> {
-    let button = if screen.is_pushed() {
-        IconButtonProps::new(BACK_KEY, &glyphs::CHEVRON_LEFT, "Back")
-            .kind(IconButtonKind::Ghost)
-            .size(super::control(c.size))
-            .view(c.t, |s: &mut PhoneState| {
-                s.back();
-            })
+    let back = IconButtonProps::new(BACK_KEY, &glyphs::CHEVRON_LEFT, "Back")
+        .kind(IconButtonKind::Ghost)
+        .size(super::control(c.size));
+    let button = if remote_pushed(s, screen) {
+        back.view(c.t, |s: &mut PhoneState| s.remote.back())
+    } else if screen.is_pushed() {
+        back.view(c.t, |s: &mut PhoneState| {
+            s.back();
+        })
     } else if c.size.is_compact() {
         let waiting = s.approvals.pending.len() + s.inbox.unread as usize;
         let label = if waiting > 0 {
@@ -157,18 +188,21 @@ pub(super) fn header(c: &Ctx<'_>, s: &PhoneState, screen: &Screen) -> El {
     } else {
         words.clone()
     };
-    bar = bar.child(
-        text(shown)
-            .key(PAGE_TITLE_KEY)
-            .font(c.t.headings.title)
-            .color(p.text_strong)
-            .role("heading")
-            .level(1)
-            .label(words)
-            .truncate()
-            .grow(1.0)
-            .shrink(),
-    );
+    let title = text(shown)
+        .key(PAGE_TITLE_KEY)
+        .font(c.t.headings.title)
+        .color(p.text_strong)
+        .role("heading")
+        .level(1)
+        .label(words)
+        .truncate()
+        .grow(1.0)
+        .shrink()
+        .min_w(sp.none);
+    bar = bar.child(match flight(s, screen) {
+        Some(id) => motion::connected(c.t, title, "header", &id).grow(1.0),
+        None => title,
+    });
     if let Some(button) = action(c, s, screen) {
         bar = bar.child(button);
     }

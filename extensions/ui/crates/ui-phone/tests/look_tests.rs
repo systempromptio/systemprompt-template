@@ -194,7 +194,10 @@ fn home_lists_what_needs_you_and_the_recent_sessions() {
     assert!(has(&rt, &format!("recent-{}", context(3))));
     let greeting = find(&rt, "greeting").rect;
     let card = find(&rt, "needs-you").rect;
-    assert!(greeting[1] < card[1], "the greeting heads the page");
+    assert!(
+        card[1] < greeting[1],
+        "what needs you is above the greeting"
+    );
 }
 
 #[test]

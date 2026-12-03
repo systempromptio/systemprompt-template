@@ -13,12 +13,12 @@ fn text(edit: &TextEdit) -> String {
 
 // Why: the wall clock in a zone at an instant, as a person there reads it;
 // UTC's for a zone that cannot be read.
-pub(crate) fn wall_in(zone_name: &str, at: DateTime<Utc>) -> NaiveDateTime {
+pub fn wall_in(zone_name: &str, at: DateTime<Utc>) -> NaiveDateTime {
     zone(zone_name).map_or_else(|| at.naive_utc(), |tz| at.with_timezone(&tz).naive_local())
 }
 
 impl RoutineForm {
-    pub(crate) fn preset(&self) -> PresetRead {
+    pub fn preset(&self) -> PresetRead {
         PresetRead {
             trigger: self.trigger,
             time: text(&self.time),
@@ -31,7 +31,7 @@ impl RoutineForm {
 
     // Why: the cron the schedule fields write, or nothing for a routine
     // that does not repeat or one not written yet.
-    pub(crate) fn cron_text(&self) -> Option<String> {
+    pub fn cron_text(&self) -> Option<String> {
         match self.trigger {
             RoutineTrigger::Manual | RoutineTrigger::Once => None,
             RoutineTrigger::Cron => {
@@ -44,7 +44,7 @@ impl RoutineForm {
 
     // Why: the instant a one-time routine runs, its wall time read in its
     // zone; a time the clocks skip becomes the first real minute after.
-    pub(crate) fn once_at(&self) -> Option<DateTime<Utc>> {
+    pub fn once_at(&self) -> Option<DateTime<Utc>> {
         let tz = zone(&self.zone)?;
         Some(place(self.once.wall, tz).instant().with_timezone(&Utc))
     }
@@ -97,7 +97,7 @@ impl RoutineForm {
         }
     }
 
-    pub(crate) fn read(&mut self, draft: &RoutineDraft) {
+    pub fn read(&mut self, draft: &RoutineDraft) {
         self.name = TextEdit::new(&draft.name);
         self.prompt = TextEdit::new(&draft.prompt);
         self.agent.clone_from(&draft.agent);

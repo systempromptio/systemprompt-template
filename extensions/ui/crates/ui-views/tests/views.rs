@@ -105,6 +105,7 @@ mod scheduled_form_view;
 mod scheduled_list_host;
 mod scheduled_list_layout;
 mod scheduled_list_states;
+mod scheduled_page;
 mod scheduled_proposals_card;
 mod scheduled_runs_views;
 mod settings_host;

@@ -83,13 +83,14 @@ fn body(c: &Ctx<'_>, s: &PhoneState, screen: &Screen) -> El {
 
 fn regular(c: &Ctx<'_>, s: &PhoneState, main: El) -> El {
     let sp = &c.t.layout.space;
+    // Why: the navigation keeps the system's top and bottom insets clear
+    // itself (`nav::nav`), the same at Compact and Regular.
     let width = c.t.layout.row_tall * SIDEBAR_IN_ROWS;
     let sidebar = col()
         .key("sidebar")
         .w(width)
         .h_full()
-        .pt(c.insets.top)
-        .padding(sp.md)
+        .px(sp.xs)
         .fill(c.t.phone.canvas)
         .border_sides(
             [sp.none, hairline(c.t), sp.none, sp.none],

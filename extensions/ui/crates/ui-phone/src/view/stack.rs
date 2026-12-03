@@ -105,7 +105,7 @@ pub(super) fn page(c: &Ctx<'_>, s: &PhoneState, screen: &Screen) -> El {
         return compact(c, s, screen);
     }
     let detail = screen_view(c, s, screen).key(screen.key());
-    if !screen.is_pushed() {
+    if !screen.beside_its_list() {
         return detail;
     }
     let root = s.routes.root();
