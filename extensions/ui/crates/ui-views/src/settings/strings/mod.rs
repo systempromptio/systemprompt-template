@@ -77,6 +77,7 @@ systemprompt_ui_components::catalogue_keys! {
         Listed,
         Push,
         PushAbout,
+        NoPushTitle,
         NoPush,
         Search,
         SearchHint,

@@ -1,8 +1,9 @@
 // The settings frame on the page scaffold: the open page's column keeps the
 // form measure and sits at the leading edge after the nav column, the rule
 // editor's Add is an intrinsic-width button on the trailing edge, a rule
-// writes its pattern apart and is removed by a labelled button, and About's
-// copy is a labelled button rather than a bare glyph.
+// writes its pattern apart and is removed by a labelled button, About's
+// copy is a labelled button inside the card under its facts, a fact's value
+// sits beside its name, and a choice with no lines is one compact row.
 
 use systemprompt_ui_views::components::page::FORM_MEASURE;
 use systemprompt_ui_views::frame::SizeClass;
@@ -49,14 +50,29 @@ fn a_rule_shows_its_pattern_apart_and_a_labelled_remove() {
 }
 
 #[test]
-fn about_copies_its_facts_with_a_labelled_trailing_button() {
+fn about_copies_its_facts_with_a_labelled_button_inside_the_card() {
     let rt = run(opened(SettingsSection::About), view, REGULAR, false);
     let copy = find(&rt, "copy-diagnostics");
     assert_eq!(copy.label.as_deref(), Some("Copy diagnostics"));
     let card = find(&rt, "group-about").rect;
+    let fact = find(&rt, "fact-version").rect;
     assert!(
-        ((copy.rect[0] + copy.rect[2]) - (card[0] + card[2])).abs() <= EDGE,
+        copy.rect[1] + copy.rect[3] <= card[1] + card[3] + EDGE,
         "{:?} {card:?}",
         copy.rect
     );
+    assert!(
+        (copy.rect[0] - fact[0]).abs() <= EDGE,
+        "{:?} {fact:?}",
+        copy.rect
+    );
+}
+
+#[test]
+fn the_colour_scheme_is_one_compact_row_of_choices() {
+    let rt = run(opened(SettingsSection::Appearance), view, REGULAR, false);
+    let first = find(&rt, "scheme-0").rect;
+    let last = find(&rt, "scheme-2").rect;
+    assert!((first[1] - last[1]).abs() <= EDGE, "{first:?} {last:?}");
+    assert!(last[0] > first[0] + first[2], "{first:?} {last:?}");
 }

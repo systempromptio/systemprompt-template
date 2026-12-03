@@ -1,6 +1,6 @@
 //! The about section: the version, the build and the core it runs on as
-//! fact rows, and a labelled copy of them for a support request at the
-//! card's trailing edge.
+//! fact rows, and a labelled copy of them for a support request inside the
+//! card, under the facts it copies, at the leading edge.
 
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps};
 use systemprompt_ui_components::locale::{Catalogue, Locale};
@@ -31,7 +31,6 @@ pub(super) fn about<S: 'static>(
     col()
         .key("about")
         .w_full()
-        .gap(t.layout.space.md)
         .child(card(
             t,
             "about",
@@ -46,14 +45,12 @@ pub(super) fn about<S: 'static>(
                 ),
                 fact((t, l), "fact-build", Words::Build.text(l), &a.build, size),
                 fact((t, l), "fact-core", Words::Core.text(l), &a.core, size),
+                row()
+                    .key("about-actions")
+                    .w_full()
+                    .py(t.layout.space.sm)
+                    .center_y()
+                    .child(copy),
             ],
         ))
-        .child(
-            row()
-                .key("about-actions")
-                .w_full()
-                .center_y()
-                .child(row().grow(1.0))
-                .child(copy),
-        )
 }

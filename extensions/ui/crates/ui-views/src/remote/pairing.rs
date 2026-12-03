@@ -22,6 +22,10 @@ use crate::governance::touch_height;
 
 type Send<S> = fn(&mut S, I);
 
+// Why: the narrowest the code and the steps still read at beside the QR;
+// a card narrower than the QR and this wraps the steps under it.
+const BESIDE_MIN: f32 = 280.0;
+
 fn button<S: 'static>(
     t: &Tokens,
     (key, label): (&str, &str),
@@ -37,9 +41,10 @@ fn button<S: 'static>(
 
 fn steps(t: &Tokens, model: &RemotePageModel, size: SizeClass) -> El {
     let l = model.locale;
-    let step = |key: &str, words: String| typography::body(t, size, words).key(key).wrap();
+    let step = |key: &str, words: String| typography::body(t, size, words).key(key).w_full().wrap();
     col()
         .key("remote-pair-steps")
+        .w_full()
         .role("group")
         .label(W::PairSteps.text(l))
         .gap(t.layout.space.xs)
@@ -74,7 +79,7 @@ fn shown<S: 'static>(
     let copy = button(
         t,
         ("remote-pair-copy", copy_word.text(l)),
-        ButtonKind::Ghost,
+        ButtonKind::Secondary,
         (send, I::CopyCode),
         size,
     );
@@ -82,16 +87,32 @@ fn shown<S: 'static>(
         .label(W::PairQr.text(l))
         .locale(l)
         .size_class(size)
-        .action(copy)
         .build(t);
+    let typed = W::PairCode.say(l, &[("code", code.code.as_str())]);
+    // Why: the code has no break in it; it gives way in the middle, whole
+    // in its label, with Copy at its trailing edge so it never leaves the card.
+    let code_row = row()
+        .key("remote-pair-code-row")
+        .w_full()
+        .gap(t.layout.space.sm)
+        .center_y()
+        .child(
+            typography::mono(t, size, typed.clone())
+                .key("remote-pair-code")
+                .label(typed)
+                .grow(1.0)
+                .shrink()
+                .min_w(t.layout.space.none)
+                .truncate_middle(),
+        )
+        .child(copy);
     let beside = col()
         .key("remote-pair-beside")
+        .grow(1.0)
+        .shrink()
+        .min_w(BESIDE_MIN)
         .gap(t.layout.space.sm)
-        .child(
-            typography::mono(t, size, W::PairCode.say(l, &[("code", code.code.as_str())]))
-                .key("remote-pair-code")
-                .wrap(),
-        )
+        .child(code_row)
         .child(
             typography::meta(
                 t,
@@ -123,7 +144,7 @@ fn shown<S: 'static>(
     let body = if size == SizeClass::Compact {
         col()
     } else {
-        row().items_start()
+        row().items_start().flex_wrap()
     };
     body.key("remote-pair-shown")
         .w_full()
@@ -186,9 +207,20 @@ pub(super) fn section<S: 'static>(
         return None;
     }
     let l = model.locale;
+    // Why: the card's own description does not wrap; the line is drawn
+    // here, wrapped to the card, so it never runs past its edge.
     let card = Card::new("remote-pairing")
         .title(W::Pair.text(l), None)
-        .description(W::PairText.about(W::PairTextUnnamed, l, &model.instance));
+        .child(
+            typography::meta(
+                t,
+                size,
+                W::PairText.about(W::PairTextUnnamed, l, &model.instance),
+            )
+            .key("remote-pairing-description")
+            .w_full()
+            .wrap(),
+        );
     let card = if model.can_pair() || model.pairing != PairingPanel::Closed {
         card.child(panel(t, model, host.send, size))
     } else {

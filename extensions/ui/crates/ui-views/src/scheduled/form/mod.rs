@@ -15,7 +15,7 @@ mod words;
 use systemprompt_ui_sections::scheduled::form::{intent, model, schedule, validate};
 
 pub use bindings::routine_form_bindings_in;
-pub use draw::{ROUTINE_FORM_KEY, routine_form};
+pub use draw::{ROUTINE_FORM_KEY, ROUTINE_PAGE_KEY, routine_form};
 pub use intent::{RoutineFormHost, RoutineFormIntent, RoutineFormRequest, dispatch};
 pub use model::{
     CloudFarm, FormAgent, FormChoices, FormCredential, FormLoad, FormLocation, FormMode,

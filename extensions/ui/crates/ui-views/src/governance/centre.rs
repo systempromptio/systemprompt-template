@@ -1,22 +1,27 @@
 //! Governance where it holds the centre column, on the page scaffold: the
 //! page's title and one line on what it holds, a toolbar with the search
-//! field and the filters for what was allowed, what was denied and what
-//! this session asked, then the rules in force in a leading column and the
-//! decisions as a table in a card beside them. A row opens its decision in
-//! the working pane. While the page loads, fails or is refused, and at
-//! Compact, it is the detail.
+//! field, a segmented switch for every, allowed or denied decision and a
+//! separate toggle for this session's, then two section cards under one
+//! heading style: the rules in force and the decisions as a table. Where the
+//! page is wide the two stand side by side, one to two; elsewhere the rules
+//! stand over the decisions so the table has the page's width. A row opens
+//! its decision in the working pane. While the page loads, fails or is
+//! refused, and at Compact, it is the detail.
 
+use systemprompt_ui_components::button::{ButtonKind, ButtonProps};
 use systemprompt_ui_components::card::Card;
 use systemprompt_ui_components::chip::{Chip, ChipSize};
-use systemprompt_ui_components::layout::SectionHeader;
-use systemprompt_ui_components::page::{Page, Place, Toolbar};
+use systemprompt_ui_components::locale::Locale;
+use systemprompt_ui_components::page::{Empty, Page, Place, Toolbar};
 use systemprompt_ui_components::size_class::SizeClass;
+use systemprompt_ui_components::tabs::segmented::SegmentedProps;
 use systemprompt_ui_components::text_field::TextFieldProps;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, TextEdit, col, row};
 
-use super::detail::{detail, rules};
+use super::detail::detail;
 use super::model::DecisionFilter;
+use super::rows::rule_row;
 use super::states::{stale_line_in, touch_height};
 use super::strings::{self, GovernanceWords as W};
 use super::table::{Cx, table};
@@ -29,18 +34,47 @@ pub use super::table::DECISIONS_TABLE_KEY;
 pub const DECISION_SEARCH_KEY: &str = "governance-search";
 
 // Why: the rules column reads a rule per line and the decisions want the
-// room; the two share the page's width one to two.
+// room; side by side the two share the page's width one to two.
 const RULES_SHARE: f32 = 1.0;
 const DECISIONS_SHARE: f32 = 2.0;
+// Why: the search field keeps room for a few words of a query; below it
+// the toolbar wraps the switch onto the next line rather than squeezing
+// the field to a stub.
+const SEARCH_MIN: f32 = 240.0;
 
-fn filter<S: 'static>(
-    t: &Tokens,
-    (key, words, intent): (&str, W, GovernanceIntent),
-    on: bool,
-    (size, l): Cx,
-    send: Dispatch<S>,
-) -> El {
-    Chip::new(format!("governance-filter-{key}"), strings::word(l, words))
+// Why: the outcome switch's segments in order, and the filter each picks.
+const OUTCOMES: [(W, DecisionFilter, GovernanceIntent); 3] = [
+    (W::FilterAll, DecisionFilter::All, GovernanceIntent::ShowAllDecisions),
+    (W::Allowed, DecisionFilter::Allowed, GovernanceIntent::ShowAllowed),
+    (W::Denied, DecisionFilter::Denied, GovernanceIntent::ShowDenied),
+];
+
+fn outcomes<S: 'static>(t: &Tokens, now: DecisionFilter, l: Locale, send: Dispatch<S>) -> El {
+    let options = OUTCOMES
+        .iter()
+        .map(|(words, _, _)| strings::word(l, *words).to_owned())
+        .collect();
+    let selected = OUTCOMES.iter().position(|(_, which, _)| *which == now);
+    SegmentedProps::new("governance-filter-outcome", strings::word(l, W::Filters), options)
+        .selected(selected)
+        .view(t, move |state: &mut S, index: usize| {
+            if let Some((_, _, intent)) = OUTCOMES.get(index) {
+                send(state, intent.clone());
+            }
+        })
+}
+
+// Why: this session's decisions are a scope, not an outcome, so they are a
+// toggle of their own beside the switch; pressing it again shows every
+// decision.
+fn session<S: 'static>(t: &Tokens, now: DecisionFilter, (size, l): Cx, send: Dispatch<S>) -> El {
+    let on = now == DecisionFilter::Session;
+    let intent = if on {
+        GovernanceIntent::ShowAllDecisions
+    } else {
+        GovernanceIntent::ShowThisSession
+    };
+    Chip::new("governance-filter-session", strings::word(l, W::FilterSession))
         .size(ChipSize::Md)
         .selected(on)
         .size_class(size)
@@ -67,49 +101,58 @@ fn find<S: 'static>(
                 send(state, GovernanceIntent::SearchDecisions);
             })
         })
-        .min_h(touch_height(t, size));
+        .min_h(touch_height(t, size))
+        .min_w(SEARCH_MIN);
     let now = model.wide.filter;
-    let chips = [
-        (
-            "all",
-            W::FilterAll,
-            GovernanceIntent::ShowAllDecisions,
-            DecisionFilter::All,
-        ),
-        (
-            "allowed",
-            W::Allowed,
-            GovernanceIntent::ShowAllowed,
-            DecisionFilter::Allowed,
-        ),
-        (
-            "denied",
-            W::Denied,
-            GovernanceIntent::ShowDenied,
-            DecisionFilter::Denied,
-        ),
-        (
-            "session",
-            W::FilterSession,
-            GovernanceIntent::ShowThisSession,
-            DecisionFilter::Session,
-        ),
-    ];
     let filters = row()
         .key("governance-filters")
         .role("group")
         .label(strings::word(l, W::Filters))
-        .gap(s.xs)
+        .gap(s.sm)
+        .center_y()
         .flex_wrap()
-        .children(chips.into_iter().map(|(key, words, intent, which)| {
-            filter(t, (key, words, intent), now == which, cx, send)
-        }));
+        .child(outcomes(t, now, l, send))
+        .child(session(t, now, cx, send));
     Toolbar::new("governance-find")
         .search(field)
         .filter(filters)
         .size_class(size)
         .locale(l)
         .build(t)
+}
+
+// Why: no rules of the session's own is a state to design, not a stray
+// line: it says the instance default holds and leads to where rules are
+// written.
+fn rules_card<S: 'static>(t: &Tokens, model: &GovernanceDetail, cx: Cx, send: Dispatch<S>) -> El {
+    let (size, l) = cx;
+    let card = Card::new("governance-rules-card").title(strings::word(l, W::Rules), None);
+    if model.applied.is_empty() {
+        let open = ButtonProps::new("governance-open-rules", strings::word(l, W::CmdRules))
+            .kind(ButtonKind::Secondary)
+            .view(t, move |state: &mut S| send(state, GovernanceIntent::OpenRules))
+            .min_h(touch_height(t, size));
+        return card
+            .child(
+                Empty::new(
+                    "rules-empty",
+                    strings::word(l, W::RulesDefault),
+                    strings::word(l, W::NoRules),
+                )
+                .action(open)
+                .build(t, size),
+            )
+            .build(t);
+    }
+    card.child(
+        col()
+            .key("governance-rules")
+            .role("list")
+            .label(strings::word(l, W::Rules))
+            .w_full()
+            .children(model.applied.iter().map(|a| rule_row(t, a, cx, send))),
+    )
+    .build(t)
 }
 
 pub fn governance_centre<S: 'static>(
@@ -139,37 +182,41 @@ pub fn governance_centre<S: 'static>(
         )),
         _ => None,
     };
+    let rules = rules_card(t, model, cx, host.send);
     let decisions = Card::new("governance-decisions-card")
+        .title(strings::word(l, W::Decisions), None)
         .child(table(t, model, cx, host.send))
         .build(t);
-    let columns = row()
-        .key("governance-columns")
-        .w_full()
-        .gap(s.lg)
-        .child(
-            col()
-                .key("governance-leading")
-                .grow(RULES_SHARE)
-                .shrink()
-                .min_w(s.none)
-                .child(rules(t, model, size, host.send)),
-        )
-        .child(
-            col()
-                .key("governance-trailing")
-                .grow(DECISIONS_SHARE)
-                .shrink()
-                .min_w(s.none)
-                .gap(s.sm)
-                .child(
-                    SectionHeader::new(
-                        "governance-decisions-title",
-                        strings::word(l, W::Decisions),
-                    )
-                    .build(t),
-                )
-                .child(decisions),
-        );
+    let columns = if size.is_wide() {
+        row()
+            .key("governance-columns")
+            .w_full()
+            .gap(s.lg)
+            .items_start()
+            .child(
+                col()
+                    .key("governance-leading")
+                    .grow(RULES_SHARE)
+                    .shrink()
+                    .min_w(s.none)
+                    .child(rules),
+            )
+            .child(
+                col()
+                    .key("governance-trailing")
+                    .grow(DECISIONS_SHARE)
+                    .shrink()
+                    .min_w(s.none)
+                    .child(decisions),
+            )
+    } else {
+        col()
+            .key("governance-columns")
+            .w_full()
+            .gap(s.lg)
+            .child(col().key("governance-leading").w_full().child(rules))
+            .child(col().key("governance-trailing").w_full().child(decisions))
+    };
     Page::new(GOVERNANCE_KEY, strings::word(l, W::Line))
         .description(strings::word(l, W::Summary))
         .toolbar(find(t, model, edit, host, cx))

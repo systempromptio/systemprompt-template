@@ -15,24 +15,24 @@ use super::{
 use crate::governance::PageLoad;
 use crate::transcript::RowRef;
 
-const WINDOW: (f32, f32) = (1280.0, 800.0);
-const SCALE: f32 = 2.0;
+pub(super) const WINDOW: (f32, f32) = (1280.0, 800.0);
+pub(super) const SCALE: f32 = 2.0;
 
-fn tokens() -> &'static Tokens {
+pub(super) fn tokens() -> &'static Tokens {
     UiTheme::embedded(Embedded::Systemprompt).tokens(false)
 }
 
 #[derive(Default)]
-struct Held {
-    locale: Locale,
-    text: TextEdit,
+pub(super) struct Held {
+    pub(super) locale: Locale,
+    pub(super) text: TextEdit,
 }
 
 const fn text(held: &mut Held) -> &mut TextEdit {
     &mut held.text
 }
 
-fn label(state: Held, view: fn(&Held, &mut Cx<Held>) -> El, key: &str) -> String {
+pub(super) fn label(state: Held, view: fn(&Held, &mut Cx<Held>) -> El, key: &str) -> String {
     let mut rt = Runtime::new(state, view, WINDOW, Env::new(false, SCALE));
     rt.frame(0.0);
     rt.elements()
@@ -54,7 +54,7 @@ fn messages(held: &Held, _: &mut Cx<Held>) -> El {
     messages_page(tokens(), &model, edits(held), host(), SizeClass::Regular)
 }
 
-const fn edits(held: &Held) -> MessagesEdits<'_> {
+pub(super) const fn edits(held: &Held) -> MessagesEdits<'_> {
     MessagesEdits {
         draft: &held.text,
         name: &held.text,
@@ -63,7 +63,7 @@ const fn edits(held: &Held) -> MessagesEdits<'_> {
     }
 }
 
-const fn host() -> MessagesHost<Held> {
+pub(super) const fn host() -> MessagesHost<Held> {
     MessagesHost {
         send: ignore_messages,
         draft: text,
@@ -106,7 +106,7 @@ fn message(id: &str, author_kind: AuthorKind) -> MessageLine {
     }
 }
 
-fn full(locale: Locale) -> MessagesModel {
+pub(super) fn full(locale: Locale) -> MessagesModel {
     let card = MessageLine {
         card: Some(CardView {
             id: RowRef("card".to_owned()),
@@ -153,7 +153,7 @@ fn full(locale: Locale) -> MessagesModel {
     }
 }
 
-fn thread(held: &Held, _: &mut Cx<Held>) -> El {
+pub(super) fn thread(held: &Held, _: &mut Cx<Held>) -> El {
     messages_page(
         tokens(),
         &full(held.locale),
@@ -208,7 +208,7 @@ fn empty_browse(held: &Held, _: &mut Cx<Held>) -> El {
     messages_page(tokens(), &model, edits(held), host(), SizeClass::Regular)
 }
 
-fn held(locale: Locale) -> Held {
+pub(super) fn held(locale: Locale) -> Held {
     Held {
         locale,
         ..Held::default()
@@ -296,109 +296,5 @@ fn the_browse_list_speaks_each_language() {
             label(held(locale), empty_browse, "browse-groups-empty"),
             word(locale, W::NoPublicGroups)
         );
-    }
-}
-
-fn with_thread(locale: Locale, change: fn(&mut ThreadView)) -> MessagesModel {
-    let mut model = full(locale);
-    if let Some(thread) = model.thread.as_mut() {
-        change(thread);
-    }
-    model
-}
-
-fn refillable(held: &Held, _: &mut Cx<Held>) -> El {
-    let model = with_thread(held.locale, |t| t.can_refill = true);
-    messages_page(tokens(), &model, edits(held), host(), SizeClass::Regular)
-}
-
-fn confirming(held: &Held, _: &mut Cx<Held>) -> El {
-    let model = with_thread(held.locale, |t| {
-        t.access = ThreadAccess::Member;
-        t.class = ConversationClass::Group;
-        t.can_leave = true;
-        t.confirm_leave = true;
-    });
-    messages_page(tokens(), &model, edits(held), host(), SizeClass::Regular)
-}
-
-fn missing_thread(held: &Held, _: &mut Cx<Held>) -> El {
-    let model = with_thread(held.locale, |t| t.problem = Some(ThreadProblem::Forbidden));
-    messages_page(tokens(), &model, edits(held), host(), SizeClass::Regular)
-}
-
-fn unknown_thread(held: &Held, _: &mut Cx<Held>) -> El {
-    let model = with_thread(held.locale, |t| {
-        t.known = false;
-        t.access = ThreadAccess::Member;
-    });
-    messages_page(tokens(), &model, edits(held), host(), SizeClass::Regular)
-}
-
-fn earlier(held: &Held, _: &mut Cx<Held>) -> El {
-    let model = with_thread(held.locale, |t| {
-        t.has_earlier = true;
-        if let Some(card) = t.messages.iter_mut().find_map(|m| m.card.as_mut()) {
-            card.kind = CardKind::Session;
-            card.openable = false;
-        }
-    });
-    messages_page(tokens(), &model, edits(held), host(), SizeClass::Regular)
-}
-
-fn present(state: Held, view: fn(&Held, &mut Cx<Held>) -> El, key: &str) -> bool {
-    let mut rt = Runtime::new(state, view, WINDOW, Env::new(false, SCALE));
-    rt.frame(0.0);
-    rt.elements()
-        .into_iter()
-        .any(|e| e.key.as_deref() == Some(key))
-}
-
-#[test]
-fn continue_is_offered_only_to_who_may_refill() {
-    assert!(!present(held(Locale::En), thread, "thread-continue"));
-    assert!(present(held(Locale::En), refillable, "thread-continue"));
-}
-
-#[test]
-fn leaving_a_group_asks_first() {
-    for locale in [Locale::En, Locale::Es, Locale::Fr, Locale::Nl] {
-        assert_eq!(
-            label(held(locale), confirming, "thread-leave-ask"),
-            say(locale, W::LeaveConfirm, &[("name", "g")])
-        );
-        assert!(present(held(locale), confirming, "thread-leave-cancel"));
-        assert!(!present(held(locale), confirming, "thread-leave"));
-    }
-}
-
-#[test]
-fn a_thread_that_cannot_be_read_says_why_and_offers_a_way_back() {
-    for locale in [Locale::En, Locale::Es, Locale::Fr, Locale::Nl] {
-        assert_eq!(
-            label(held(locale), missing_thread, "thread-missing-why"),
-            word(locale, W::ThreadForbidden)
-        );
-        assert!(present(held(locale), missing_thread, "thread-missing-back"));
-        assert!(!present(held(locale), missing_thread, "message-composer"));
-    }
-}
-
-#[test]
-fn a_thread_not_known_yet_draws_no_composer() {
-    assert!(!present(
-        held(Locale::En),
-        unknown_thread,
-        "message-composer"
-    ));
-    assert!(!present(held(Locale::En), unknown_thread, "thread-join"));
-}
-
-#[test]
-fn earlier_messages_and_a_session_held_elsewhere_are_said() {
-    for locale in [Locale::En, Locale::Es, Locale::Fr, Locale::Nl] {
-        assert!(present(held(locale), earlier, "thread-earlier"));
-        assert!(!present(held(locale), thread, "thread-earlier"));
-        assert!(present(held(locale), earlier, "message-m-card-card"));
     }
 }

@@ -211,7 +211,7 @@ pub struct Space {
 }
 
 /// Layout tokens the kit has no field for. `hairline` is a rule's width and
-/// `edge` a box's outline, half of it.
+/// `edge` a box's outline, the same one point.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Layout {
     pub space: Space,

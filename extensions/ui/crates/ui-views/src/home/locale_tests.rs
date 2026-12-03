@@ -86,6 +86,10 @@ fn the_home_page_stands_on_the_scaffold_with_new_session_in_its_header() {
         "group-home-project-card",
         "home-sessions",
         "home-sessions-card",
+        "sessions-empty",
+        "sessions-empty-glyph",
+        "sessions-empty-title",
+        "home-empty-new-session",
     ] {
         assert!(
             got.iter().any(|k| k == part),
@@ -97,6 +101,19 @@ fn the_home_page_stands_on_the_scaffold_with_new_session_in_its_header() {
             !got.iter().any(|k| k == gone),
             "the home page still draws {gone}"
         );
+    }
+}
+
+#[test]
+fn an_empty_project_names_what_is_missing_in_each_language() {
+    let want = [
+        (Locale::En, "No sessions yet"),
+        (Locale::Es, "Aún no hay sesiones"),
+        (Locale::Fr, "Aucune session pour l’instant"),
+        (Locale::Nl, "Nog geen sessies"),
+    ];
+    for (locale, title) in want {
+        assert_eq!(label(Page { locale }, view, "sessions-empty"), title);
     }
 }
 

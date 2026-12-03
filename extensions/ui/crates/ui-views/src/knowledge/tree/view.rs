@@ -7,8 +7,10 @@ use systemprompt_ui_components::button::{ButtonKind, ButtonProps, ButtonSize};
 use systemprompt_ui_components::drag_list::{DragItem, DragList};
 use systemprompt_ui_components::empty_state::EmptyState;
 use systemprompt_ui_components::locale::Catalogue;
+use systemprompt_ui_components::page::Empty;
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::Tokens;
+use systemprompt_ui_components::theme::rune_kit::glyphs as kit_glyphs;
 use systemprompt_ui_components::theme::rune::{El, Key, KeyEvent, ScrollSpec, Tx, col, row};
 use systemprompt_ui_components::typography;
 
@@ -267,7 +269,11 @@ pub fn knowledge_tree<S: 'static>(
     }
     root = root.child(shelf::toolbar(t, tree, size, host.send));
     root = if tree.spaces.is_empty() {
-        root.child(EmptyState::new("doc-tree-empty", W::TreeEmpty.text(l)).build(t))
+        root.child(
+            Empty::new("doc-tree-empty", W::TreeEmpty.text(l), W::TreeEmptyLine.text(l))
+                .glyph(&kit_glyphs::FOLDER)
+                .build(t, size),
+        )
     } else {
         root.child(lines_view(t, tree, (input, host, size), layer))
     };

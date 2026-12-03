@@ -72,10 +72,10 @@ fn the_selected_row_is_marked() {
         let rt = run(host, sidebar_view, DESKTOP);
         let row = find(&rt, &key);
         assert!(row.item_selected);
-        // One accent-tinted ground, the sidebar's selection, and nothing
+        // The one selection ground every nav list shares, and nothing
         // else: no rule at its edge, no outline.
-        assert_eq!(row.fill, t.colors.accent_subtle);
-        assert_ne!(row.fill, t.colors.interaction_selected);
+        assert_eq!(row.fill, t.colors.interaction_selected);
+        assert_ne!(row.fill, t.colors.accent_subtle);
         assert!(row.border_color.is_none(), "an outline on the selection");
         assert!(!has(&rt, "selected-rule"));
         assert!(
