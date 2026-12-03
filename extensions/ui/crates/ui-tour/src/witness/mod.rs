@@ -32,10 +32,12 @@ const STAGGER_FRAMES: usize = 2;
 const STAGGER_LIMIT: usize = 9 + STAGGER_FRAMES;
 // Why: the key prefixes a connected animation's elements carry: a
 // session's title (ui-components `motion::connected`) and the gate's chosen
-// instance (`motion::connected_instance`).
-const CONNECTED: [&str; 2] = [
+// instance (`motion::connected_instance`) and the launch's brand mark
+// (`motion::connected_mark`).
+const CONNECTED: [&str; 3] = [
     systemprompt_ui_components::motion::CONNECTED,
     systemprompt_ui_components::motion::INSTANCE,
+    systemprompt_ui_components::motion::MARK,
 ];
 
 fn lands_connected(key: &str) -> bool {

@@ -107,6 +107,7 @@ pub struct GroupedRow {
     title_ink: Option<Color>,
     label: Option<String>,
     press: Option<Attach>,
+    flight: Option<(String, String)>,
 }
 
 impl GroupedRow {
@@ -123,6 +124,7 @@ impl GroupedRow {
             title_ink: None,
             label: None,
             press: None,
+            flight: None,
         }
     }
 
@@ -174,6 +176,15 @@ impl GroupedRow {
         self
     }
 
+    // Why: the row's title is one end of the connected flight to the header
+    // of the page the row opens ([`crate::motion::connected`]); `id` is the
+    // same on both ends.
+    #[must_use]
+    pub fn connected(mut self, place: impl Into<String>, id: impl Into<String>) -> Self {
+        self.flight = Some((place.into(), id.into()));
+        self
+    }
+
     #[must_use]
     pub fn on_press<S: 'static>(mut self, f: impl Fn(&mut S) + 'static) -> Self {
         self.press = Some(Box::new(move |e: El| e.on_press(f)));
@@ -188,19 +199,26 @@ impl GroupedRow {
 
     pub fn build(self, t: &Tokens) -> El {
         let p = &t.phone;
+        let title = text(self.title.clone())
+            .key("title")
+            .font(t.kit.ty.body)
+            .color(self.title_ink.unwrap_or(p.text))
+            .truncate();
         let mut copy = col()
             .key("copy")
             .grow(1.0)
             .shrink()
             .min_w(t.layout.space.none)
             .a11y_hidden()
-            .child(
-                text(self.title.clone())
-                    .key("title")
-                    .font(t.kit.ty.body)
-                    .color(self.title_ink.unwrap_or(p.text))
-                    .truncate(),
-            );
+            .child(match &self.flight {
+                Some((place, id)) => crate::motion::connected(
+                    t,
+                    title.shrink().min_w(t.layout.space.none),
+                    place,
+                    id,
+                ),
+                None => title,
+            });
         if let Some(subtitle) = self.subtitle {
             copy = copy.child(
                 text(subtitle)
