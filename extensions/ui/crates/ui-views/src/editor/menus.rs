@@ -9,10 +9,10 @@ use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, col};
 use systemprompt_ui_components::typography;
 
+use super::buttons::{toggled, tool};
 use super::float::float;
 use super::keys::{mention_people, slash_items};
 use super::model::{CaretMenu, EditorChrome};
-use super::toolbar::{toggled, tool};
 use super::words::{ChromeWords as W, one};
 use super::{EditorIntent, Send};
 use crate::transcript::RowRef;

@@ -27,6 +27,7 @@ mod tabs;
 mod watch;
 mod workspace;
 mod workspace_intents;
+mod workspace_place;
 
 use chrono::{Duration as Days, Utc};
 use systemprompt_identifiers::{DocumentId, UserId};
@@ -83,6 +84,7 @@ pub struct BrowserUi {
     pub sort: BrowserSort,
     pub filters: BrowserFilters,
     pub filters_open: bool,
+    pub sort_open: bool,
     pub selected: Vec<RowRef>,
     pub menu: Option<RowRef>,
     pub new_open: bool,
@@ -116,6 +118,7 @@ pub struct WorkspaceUi {
     // asks for, and `more` is whether that menu is open.
     pub info: bool,
     pub more: bool,
+    pub name_menu: bool,
 }
 
 impl Default for WorkspaceUi {
@@ -135,6 +138,7 @@ impl Default for WorkspaceUi {
             drawer: DrawerTabsState::from_tokens(current().tokens(false)),
             info: false,
             more: false,
+            name_menu: false,
         }
     }
 }

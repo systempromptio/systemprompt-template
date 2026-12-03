@@ -19,6 +19,7 @@ mod notice;
 mod page;
 mod scopes;
 mod strings;
+mod table;
 mod toolbar;
 mod uploads;
 
@@ -59,6 +60,8 @@ pub enum BrowserIntent {
     Open(RowRef),
     ToggleLayout,
     CycleSort,
+    ToggleSortMenu,
+    SortBy(BrowserSort),
     ToggleFilters,
     Refilter,
     ClearFilters,

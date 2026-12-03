@@ -1,85 +1,34 @@
 //! The document tabs beside a chat in the working pane.
 //!
-//! One tab per open document, pressed to show it, closed by its own button,
-//! reordered through the kit's drag list, and those past the pane's width
-//! listed in an overflow menu. The selected tab always stays in the strip.
+//! One tab per open document: its glyph, truncated name and a close that
+//! shows on hover and on the selected tab; the selected one stands on the app
+//! surface with an accent under it. A hairline runs under the strip, and one
+//! overflow menu at its end lists the tabs it has no room for. A tab is
+//! reordered by a drag, Alt with an arrow, or the palette; the selected tab
+//! always stays in the strip.
+
+mod cell;
+mod overflow;
+mod words;
 
 use systemprompt_identifiers::DocumentId;
-use systemprompt_ui_components::drag_list::{Axis, DragItem, DragList, DragState};
-use systemprompt_ui_components::icon_button::{IconButtonKind, IconButtonProps};
+use systemprompt_ui_components::drag_list::DragState;
 use systemprompt_ui_components::locale::{Catalogue, Locale};
-use systemprompt_ui_components::menu::{Menu, MenuItem};
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, row};
-use systemprompt_ui_components::theme::rune_kit::glyphs as kit_glyphs;
-use systemprompt_ui_components::{glyphs, typography};
 
+use self::cell::{Place, cell, hairline};
+use self::overflow::overflow;
+pub(crate) use self::words::TabWords;
 use crate::transcript::{Binding, IntoMake, Make, RowRef, chord, palette};
 
-// Why: a tab's width in body-text ems, a short document name and its close.
+// Why: every tab is at most this wide, in body-text ems: a short document
+// name, its glyph and its close.
 const TAB_EMS: f32 = 10.0;
 
-systemprompt_ui_components::catalogue_keys! {
-    pub(crate) enum TabWords {
-        Strip,
-        Close,
-        More,
-        CmdNext,
-        CmdPrevious,
-        CmdClose,
-        CmdSelect,
-        CmdEarlier,
-        CmdLater,
-        CmdOverflow,
-    }
-}
-
-impl Catalogue for TabWords {
-    fn text(self, locale: Locale) -> &'static str {
-        match (locale, self) {
-            (Locale::En, Self::Strip) => "Open documents",
-            (Locale::En, Self::Close) => "Close {{name}}",
-            (Locale::En, Self::More) => "{{count}} more documents",
-            (Locale::En, Self::CmdNext) => "Show the next document",
-            (Locale::En, Self::CmdPrevious) => "Show the previous document",
-            (Locale::En, Self::CmdClose) => "Close this document's tab",
-            (Locale::En, Self::CmdSelect) => "Show this document",
-            (Locale::En, Self::CmdEarlier) => "Move this tab earlier",
-            (Locale::En, Self::CmdLater) => "Move this tab later",
-            (Locale::En, Self::CmdOverflow) => "List every open document",
-            (Locale::Es, Self::Strip) => "Documentos abiertos",
-            (Locale::Es, Self::Close) => "Cerrar {{name}}",
-            (Locale::Es, Self::More) => "{{count}} documentos más",
-            (Locale::Es, Self::CmdNext) => "Mostrar el documento siguiente",
-            (Locale::Es, Self::CmdPrevious) => "Mostrar el documento anterior",
-            (Locale::Es, Self::CmdClose) => "Cerrar la pestaña de este documento",
-            (Locale::Es, Self::CmdSelect) => "Mostrar este documento",
-            (Locale::Es, Self::CmdEarlier) => "Mover esta pestaña antes",
-            (Locale::Es, Self::CmdLater) => "Mover esta pestaña después",
-            (Locale::Es, Self::CmdOverflow) => "Listar todos los documentos abiertos",
-            (Locale::Fr, Self::Strip) => "Documents ouverts",
-            (Locale::Fr, Self::Close) => "Fermer {{name}}",
-            (Locale::Fr, Self::More) => "{{count}} autres documents",
-            (Locale::Fr, Self::CmdNext) => "Afficher le document suivant",
-            (Locale::Fr, Self::CmdPrevious) => "Afficher le document précédent",
-            (Locale::Fr, Self::CmdClose) => "Fermer l'onglet de ce document",
-            (Locale::Fr, Self::CmdSelect) => "Afficher ce document",
-            (Locale::Fr, Self::CmdEarlier) => "Déplacer cet onglet plus tôt",
-            (Locale::Fr, Self::CmdLater) => "Déplacer cet onglet plus loin",
-            (Locale::Fr, Self::CmdOverflow) => "Lister tous les documents ouverts",
-            (Locale::Nl, Self::Strip) => "Open documenten",
-            (Locale::Nl, Self::Close) => "{{name}} sluiten",
-            (Locale::Nl, Self::More) => "Nog {{count}} documenten",
-            (Locale::Nl, Self::CmdNext) => "Het volgende document tonen",
-            (Locale::Nl, Self::CmdPrevious) => "Het vorige document tonen",
-            (Locale::Nl, Self::CmdClose) => "Het tabblad van dit document sluiten",
-            (Locale::Nl, Self::CmdSelect) => "Dit document tonen",
-            (Locale::Nl, Self::CmdEarlier) => "Dit tabblad naar voren schuiven",
-            (Locale::Nl, Self::CmdLater) => "Dit tabblad naar achteren schuiven",
-            (Locale::Nl, Self::CmdOverflow) => "Alle open documenten tonen",
-        }
-    }
+fn tab_width(t: &Tokens) -> f32 {
+    t.kit.ty.ui.size * TAB_EMS
 }
 
 /// One open document's tab.
@@ -106,8 +55,7 @@ impl DocTabs {
     #[must_use]
     pub fn split(&self, t: &Tokens, (width, size): (f32, SizeClass)) -> (Vec<usize>, Vec<usize>) {
         let control = crate::look::control_height(t, size);
-        let em = t.kit.ty.ui.size;
-        let pitch = em.mul_add(TAB_EMS, t.layout.space.xs.mul_add(2.0, control));
+        let pitch = tab_width(t);
         let room = ((width - control) / pitch).floor().max(1.0);
         #[expect(
             clippy::cast_possible_truncation,
@@ -183,46 +131,6 @@ impl<S> Clone for TabHost<S> {
 
 impl<S> Copy for TabHost<S> {}
 
-fn tab<S: 'static>(
-    t: &Tokens,
-    tabs: &DocTabs,
-    doc: &DocTab,
-    (size, send): (SizeClass, fn(&mut S, TabIntent)),
-) -> El {
-    let l = tabs.locale;
-    let id = doc.id.as_str();
-    let chosen = tabs.selected.as_ref() == Some(&doc.id);
-    let (pick, shut) = (RowRef(id.to_owned()), RowRef(id.to_owned()));
-    let close = IconButtonProps::new(
-        format!("doc-tab-close-{id}"),
-        &kit_glyphs::CLOSE,
-        TabWords::Close.say(l, &[("name", doc.title.as_str())]),
-    )
-    .kind(IconButtonKind::Ghost)
-    .view(t, move |s: &mut S| send(s, TabIntent::Close(shut.clone())));
-    let name = if chosen {
-        typography::body_strong(t, size, doc.title.clone())
-    } else {
-        typography::body(t, size, doc.title.clone())
-    };
-    row()
-        .key(format!("doc-tab-{id}"))
-        .role("tab")
-        .label(doc.title.clone())
-        .focus_selected(chosen)
-        .w(t.kit.ty.ui.size * TAB_EMS)
-        .gap(t.layout.space.xxs)
-        .center_y()
-        .child(
-            name.truncate()
-                .grow(1.0)
-                .shrink()
-                .min_w(t.layout.space.none),
-        )
-        .child(close)
-        .on_press(move |s: &mut S| send(s, TabIntent::Select(pick.clone())))
-}
-
 #[must_use]
 pub fn doc_tabs<S: 'static>(
     t: &Tokens,
@@ -233,67 +141,27 @@ pub fn doc_tabs<S: 'static>(
 ) -> El {
     let l = tabs.locale;
     let (shown, rest) = tabs.split(t, (width, size));
-    let mut list = DragList::new("doc-tabs", TabWords::Strip.text(l), host.drag, host.moved)
-        .axis(Axis::Horizontal)
-        .locale(l)
-        .size_class(size);
-    for i in shown {
-        let doc = &tabs.tabs[i];
-        list = list.item(DragItem {
-            id: doc.id.as_str().to_owned(),
-            label: doc.title.clone(),
-            body: tab(t, tabs, doc, (size, host.send)),
-        });
+    let len = shown.len();
+    let mut strip = row()
+        .key("doc-tabs")
+        .role("list")
+        .label(TabWords::Strip.text(l))
+        .shrink()
+        .min_w(t.layout.space.none);
+    for (index, i) in shown.into_iter().enumerate() {
+        let place = Place { index, len, size };
+        strip = strip.child(cell(t, tabs, &tabs.tabs[i], (place, host)));
     }
-    let strip = list.build(t, &tabs.drag, layer);
     let mut bar = row()
         .key("doc-tab-strip")
         .role("tablist")
         .label(TabWords::Strip.text(l))
         .w_full()
+        .min_h(crate::look::control_height(t, size))
         .center_y()
         .child(strip);
     if !rest.is_empty() {
         bar = bar.child(overflow(t, tabs, &rest, host.send, layer));
     }
-    bar
-}
-
-fn overflow<S: 'static>(
-    t: &Tokens,
-    tabs: &DocTabs,
-    rest: &[usize],
-    send: fn(&mut S, TabIntent),
-    layer: &mut Vec<El>,
-) -> El {
-    let l = tabs.locale;
-    let count = rest.len().to_string();
-    let label = TabWords::More.say(l, &[("count", count.as_str())]);
-    let trigger = IconButtonProps::new("doc-tab-more", &glyphs::MORE, label.clone())
-        .kind(IconButtonKind::Ghost)
-        .expanded(tabs.overflow)
-        .view(t, move |s: &mut S| send(s, TabIntent::ToggleOverflow));
-    let mut menu = Menu::new("doc-tab-overflow", label, trigger)
-        .open(tabs.overflow)
-        .on_close(move |s: &mut S| send(s, TabIntent::ToggleOverflow));
-    for i in rest {
-        let doc = &tabs.tabs[*i];
-        let row = RowRef(doc.id.as_str().to_owned());
-        menu = menu.item(
-            MenuItem::new(
-                format!("doc-tab-more-{}", doc.id.as_str()),
-                doc.title.clone(),
-            )
-            .on_select(move |s: &mut S| send(s, TabIntent::Select(row.clone()))),
-        );
-    }
-    menu.build(t, layer)
-}
-
-#[cfg(test)]
-mod tests {
-    #[test]
-    fn every_language_answers_every_key_with_the_same_placeholders() {
-        systemprompt_ui_components::locale::parity::assert_parity::<super::TabWords>();
-    }
+    hairline(t, bar)
 }

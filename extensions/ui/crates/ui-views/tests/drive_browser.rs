@@ -10,7 +10,7 @@ use systemprompt_ui_views::components::theme::rune::{Cx, El, TextEdit, col, text
 use systemprompt_ui_views::drive::DriveRead;
 use systemprompt_ui_views::drive::browser::{
     BROWSER_KEY, BrowserFilters, BrowserHost, BrowserInput, BrowserIntent, BrowserItem,
-    BrowserLayout, BrowserPage, BrowserScope, BrowserUpload, DocType, Editing, FolderChoice, Owner,
+    BrowserLayout, BrowserPage, BrowserScope, BrowserSort, BrowserUpload, DocType, Editing, FolderChoice, Owner,
     Thumb, UploadState, browser_bindings, drive_browser, item_key,
 };
 use systemprompt_ui_views::frame::SizeClass;
@@ -18,7 +18,7 @@ use systemprompt_ui_views::transcript::RowRef;
 
 use crate::views_support::fixture::when;
 use crate::views_support::{
-    BRAND, REGULAR, assert_state, assert_still, find, has, matrix, run, sizes, tokens,
+    BRAND, REGULAR, assert_state, assert_still, find, has, matrix, read, run, sizes, tokens,
 };
 
 struct App {
@@ -43,6 +43,7 @@ fn item(id: &str, name: &str, kind: DocType, owner: Owner) -> BrowserItem {
         trashed: false,
         can_edit: true,
         thumb: Thumb::None,
+        editors: Vec::new(),
     }
 }
 
@@ -58,6 +59,7 @@ fn items() -> Vec<BrowserItem> {
     old.trashed = true;
     let mut deck = item("deck", "Kick-off.pptx", DocType::Slides, Owner::Me);
     deck.thumb = Thumb::Ready;
+    deck.editors = vec!["Ana".to_owned(), "Ben".to_owned()];
     vec![
         item("contracts", "Contracts", DocType::Folder, Owner::Me),
         item("msa", "Master agreement.docx", DocType::Document, Owner::Me),
@@ -86,6 +88,11 @@ fn apply(app: &mut App, intent: BrowserIntent) {
         },
         BrowserIntent::OpenMenu(id) => app.page.menu = Some(id),
         BrowserIntent::CloseMenu => app.page.menu = None,
+        BrowserIntent::ToggleSortMenu => app.page.sort_open = !app.page.sort_open,
+        BrowserIntent::SortBy(order) => {
+            app.page.sort = order;
+            app.page.sort_open = false;
+        },
         BrowserIntent::ToggleLayout => {
             app.page.layout = match app.page.layout {
                 BrowserLayout::List => BrowserLayout::Grid,
@@ -189,7 +196,8 @@ fn every_state_draws_at_every_size_brand_and_scheme() {
                 let rt = run(app, view, window, dark);
                 assert_still(&rt);
                 assert_state(&rt, size);
-                assert_eq!(find(&rt, BROWSER_KEY).role, "region");
+                let role = find(&rt, BROWSER_KEY).role;
+                assert!(role == "region" || role == "main", "{role}");
                 assert!(has(&rt, key), "{size:?} draws {key}");
             }
         }
@@ -217,6 +225,76 @@ fn a_row_names_its_document_and_its_menu_follows_access() {
 }
 
 #[test]
+fn the_list_is_a_table_with_its_columns_and_faces() {
+    let rt = run(
+        App::new(BRAND, false, SizeClass::Regular, REGULAR.0),
+        view,
+        REGULAR,
+        false,
+    );
+    assert_eq!(find(&rt, "browser-items").role, "table");
+    assert!(has(&rt, "browser-items-row-msa"));
+    assert!(has(&rt, &format!("{}-faces", item_key("deck"))));
+    assert!(!has(&rt, &format!("{}-faces", item_key("msa"))));
+    assert!(!has(&rt, &format!("{}-open", item_key("msa"))), "no Open text button");
+    assert!(has(&rt, "browser-sort") && has(&rt, "browser-layout-grid"));
+}
+
+#[test]
+fn a_header_press_sorts_by_its_column() {
+    let app = App::new(BRAND, false, SizeClass::Regular, REGULAR.0);
+    let mut rt = run(app, view, REGULAR, false);
+    let rect = find(&rt, "browser-items-head-0").rect;
+    let (x, y) = (rect[0] + rect[2] / 2.0, rect[1] + rect[3] / 2.0);
+    rt.pointer_down(x, y);
+    rt.pointer_up(x, y);
+    rt.frame(0.0);
+    let sent = read(&mut rt, |a| a.intents.clone());
+    assert_eq!(sent, [BrowserIntent::SortBy(BrowserSort::Name)]);
+}
+
+#[test]
+fn the_sort_button_opens_the_orders_and_one_is_chosen() {
+    let app = App::new(BRAND, false, SizeClass::Regular, REGULAR.0);
+    let mut rt = run(app, view, REGULAR, false);
+    assert!(!has(&rt, "browser-sort-name"), "the orders wait behind the button");
+    let rect = find(&rt, "browser-sort").rect;
+    let (x, y) = (rect[0] + rect[2] / 2.0, rect[1] + rect[3] / 2.0);
+    rt.pointer_down(x, y);
+    rt.pointer_up(x, y);
+    rt.frame(0.0);
+    assert!(has(&rt, "browser-sort-updated") && has(&rt, "browser-sort-type"));
+    let rect = find(&rt, "browser-sort-name").rect;
+    let (x, y) = (rect[0] + rect[2] / 2.0, rect[1] + rect[3] / 2.0);
+    rt.pointer_down(x, y);
+    rt.pointer_up(x, y);
+    rt.frame(0.0);
+    let sent = read(&mut rt, |a| a.intents.clone());
+    assert_eq!(
+        sent,
+        [
+            BrowserIntent::ToggleSortMenu,
+            BrowserIntent::SortBy(BrowserSort::Name)
+        ]
+    );
+    assert!(!has(&rt, "browser-sort-name"), "choosing an order closes the menu");
+}
+
+#[test]
+fn a_row_press_selects_it_and_does_not_open_it() {
+    let app = App::new(BRAND, false, SizeClass::Regular, REGULAR.0);
+    let mut rt = run(app, view, REGULAR, false);
+    let rect = find(&rt, "browser-items-row-msa").rect;
+    let (x, y) = (rect[0] + rect[2] / 2.0, rect[1] + rect[3] / 2.0);
+    rt.pointer_down(x, y);
+    rt.pointer_up(x, y);
+    rt.frame(0.0);
+    let sent = read(&mut rt, |a| a.intents.clone());
+    assert!(sent.contains(&BrowserIntent::ToggleSelect(RowRef("msa".to_owned()))));
+    assert!(!sent.iter().any(|i| matches!(i, BrowserIntent::Open(_))));
+}
+
+#[test]
 fn a_trashed_document_offers_restore_only() {
     let mut app = App::new(BRAND, false, SizeClass::Regular, REGULAR.0);
     app.page.menu = Some(RowRef("old".to_owned()));
@@ -241,7 +319,7 @@ fn a_selection_brings_the_bulk_bar() {
 fn the_selection_box_sends_its_document() {
     let app = App::new(BRAND, false, SizeClass::Regular, REGULAR.0);
     let mut rt = run(app, view, REGULAR, false);
-    let rect = find(&rt, &format!("{}-select", item_key("msa"))).rect;
+    let rect = find(&rt, "browser-items-select-msa").rect;
     let (x, y) = (rect[0] + rect[2] / 2.0, rect[1] + rect[3] / 2.0);
     rt.pointer_down(x, y);
     rt.pointer_up(x, y);

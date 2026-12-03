@@ -1,13 +1,14 @@
-//! The spreadsheet drawn: the formula bar, the frozen column headers, the
-//! row headers beside the cell area, the sheet tabs, and a notice when the
-//! reader may only view.
+//! The spreadsheet drawn: the tool row, the formula line, the frozen column
+//! headers, the row headers beside the cell area, the sheet tabs, and a
+//! notice when the reader may only view.
 
 use systemprompt_ui_components::locale::Catalogue;
+use systemprompt_ui_components::surface::{Elevation, fill};
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, col, row};
 use systemprompt_ui_components::typography;
 
-use super::bar::formula_bar;
+use super::bar::{formula_bar, tool_row};
 use super::grid::cells;
 use super::heads::{column_heads, row_heads};
 use super::intent::SheetHost;
@@ -29,6 +30,14 @@ pub fn sheet_view<S: SheetHost>(t: &Tokens, s: &SheetState, layer: &mut Vec<El>)
         .min_h(t.layout.space.none)
         .child(row_heads::<S>(t, s))
         .child(cells::<S>(t, s));
+    let surface = col()
+        .key("sheet-surface")
+        .w_full()
+        .grow(1.0)
+        .min_h(t.layout.space.none)
+        .fill(fill(t, Elevation::Raised))
+        .child(column_heads::<S>(t, s))
+        .child(body);
     let mut frame = col()
         .key(SHEET_KEY)
         .label(W::Grid.text(s.locale))
@@ -43,8 +52,8 @@ pub fn sheet_view<S: SheetHost>(t: &Tokens, s: &SheetState, layer: &mut Vec<El>)
         );
     }
     frame
-        .child(formula_bar::<S>(t, s, layer))
-        .child(column_heads::<S>(t, s))
-        .child(body)
+        .child(tool_row::<S>(t, s, layer))
+        .child(formula_bar::<S>(t, s))
+        .child(surface)
         .child(sheet_tabs::<S>(t, s, layer))
 }

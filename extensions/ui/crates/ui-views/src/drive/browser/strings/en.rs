@@ -89,13 +89,10 @@ pub(super) const fn text(key: BrowserWords) -> &'static str {
         BrowserWords::ThumbLoading => "Loading the preview",
         BrowserWords::Unavailable => "Drive unavailable",
         BrowserWords::Retry => "Try again",
-        BrowserWords::NextLoad => "Check the connection, then try again.",
         BrowserWords::OfflineTitle => "Offline",
         BrowserWords::Offline => "Showing what this device saved; changes wait for the connection.",
-        BrowserWords::DeniedTitle => "Drive blocked by policy",
         BrowserWords::Denied => "Your organisation's policy keeps the Drive closed on this device",
         BrowserWords::DeniedRule => "The rule {{rule}} keeps the Drive closed on this device",
-        BrowserWords::NextDenied => "Ask an administrator for access to the Drive.",
         BrowserWords::AskAccess => "Ask for access",
         BrowserWords::CmdMine => "Show my documents",
         BrowserWords::CmdShared => "Show documents shared with me",
@@ -169,5 +166,14 @@ pub(super) const fn text(key: BrowserWords) -> &'static str {
             "{{count}} moved to the trash, {{skipped}} could not be moved"
         },
         BrowserWords::CmdUndoTrash => "Undo moving to the trash",
+        BrowserWords::ColName => "Name",
+        BrowserWords::ColOwner => "Owner",
+        BrowserWords::ColEditing => "Editing now",
+        BrowserWords::ColUpdated => "Updated",
+        BrowserWords::ColActions => "Actions",
+        BrowserWords::Layout => "View",
+        BrowserWords::EmptyHint => "Create a document or upload a file to see it here.",
+        BrowserWords::MetaLine => "{{owner}} · {{when}}",
+        BrowserWords::EditingBy => "{{names}} editing now",
     }
 }

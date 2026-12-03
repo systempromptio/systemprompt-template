@@ -75,6 +75,23 @@ fn the_deck_draws_at_every_size_brand_and_scheme() {
 }
 
 #[test]
+fn a_narrow_bar_moves_its_secondary_tools_into_more_and_choosing_one_closes_it() {
+    let room = (280.0, 800.0);
+    let mut rt = run(SlidesApp::new(SizeClass::Compact, room), view, room, false);
+    assert!(has(&rt, "slides-add") && has(&rt, "slides-present"));
+    assert!(!has(&rt, "slides-duplicate"), "a secondary tool left the row");
+    assert!(has(&rt, "slides-bar-more"));
+    tap(&mut rt, "slides-bar-more");
+    assert!(has(&rt, "slides-duplicate"), "the menu is open");
+    tap(&mut rt, "slides-duplicate");
+    assert!(matches!(
+        ops(&mut rt).first(),
+        Some(SlideOp::DuplicateSlide { .. })
+    ));
+    assert!(!has(&rt, "slides-duplicate"), "choosing a tool closes the menu");
+}
+
+#[test]
 fn an_empty_or_read_only_deck_says_so() {
     let mut empty = regular();
     empty.deck.slides.clear();

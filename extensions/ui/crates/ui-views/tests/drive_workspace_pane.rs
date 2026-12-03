@@ -1,7 +1,7 @@
 // The open document in the working pane: a narrow pane gives the editor its
 // whole width with the drawer a page behind the menu's Info (never a column
-// beside it), one compact bar carries the title, Read and Edit and an
-// overflow menu with no Back and no side-panel row, and the same document in
+// beside it), one compact bar carries the title, Read and Edit (left to
+// the editor's toolbar while an editor is live) and an overflow menu with no Back and no side-panel row, and the same document in
 // the centre keeps its drawer as a column.
 
 use systemprompt_ui_views::components::theme::rune::{Cx, El, Runtime, el};
@@ -17,7 +17,7 @@ use crate::work_support::click;
 
 const PANE: (f32, f32) = (420.0, 800.0);
 
-fn pane(app: &WorkspaceApp, more: bool) -> El {
+fn pane(app: &WorkspaceApp, (more, live): (bool, bool)) -> El {
     let t = app.tokens();
     let mut layer = Vec::new();
     let parts = WorkspaceParts {
@@ -30,9 +30,10 @@ fn pane(app: &WorkspaceApp, more: bool) -> El {
     };
     let editing = DocEditing {
         can_edit: true,
-        editing: true,
+        editing: live,
         send: |_: &mut WorkspaceApp, _: DocModeIntent| {},
-        editor: Some(el().key("test-editor").w_full().h_full()),
+        editor: live.then(|| el().key("test-editor").w_full().h_full()),
+        status: None,
     };
     let page = drive_workspace_pane(
         t,
@@ -45,11 +46,15 @@ fn pane(app: &WorkspaceApp, more: bool) -> El {
 }
 
 fn closed(app: &WorkspaceApp, _: &mut Cx<WorkspaceApp>) -> El {
-    pane(app, false)
+    pane(app, (false, true))
 }
 
 fn menu_open(app: &WorkspaceApp, _: &mut Cx<WorkspaceApp>) -> El {
-    pane(app, true)
+    pane(app, (true, true))
+}
+
+fn reading(app: &WorkspaceApp, _: &mut Cx<WorkspaceApp>) -> El {
+    pane(app, (false, false))
 }
 
 // Why: the drawer is a page over the pane when asked for, so a test that
@@ -112,15 +117,12 @@ fn the_pane_bar_is_one_compact_row_without_back_or_the_side_panel_toggle() {
         "workspace-present",
         "workspace-share",
         "workspace-outline-toggle",
+        "workspace-mode-read",
+        "workspace-mode",
     ] {
         assert!(!has(&rt, gone), "{gone} is drawn in the pane");
     }
-    for kept in [
-        "workspace-title",
-        "workspace-mode-read",
-        "workspace-mode",
-        "workspace-more",
-    ] {
+    for kept in ["workspace-title", "workspace-more"] {
         assert!(has(&rt, kept), "{kept} is missing");
     }
     let title = find(&rt, "workspace-title").rect;
@@ -153,4 +155,13 @@ fn the_trigger_asks_the_host_to_toggle_the_menu() {
     click(&mut rt, "workspace-more");
     let sent = crate::views_support::read(&mut rt, |a| a.intents.clone());
     assert!(sent.contains(&WorkspaceIntent::ToggleMore));
+}
+
+#[test]
+fn the_pane_bar_holds_read_and_edit_only_while_no_editor_carries_them() {
+    let rt = open(narrow(), reading);
+    for kept in ["workspace-mode-read", "workspace-mode"] {
+        assert!(has(&rt, kept), "{kept} is missing while reading");
+    }
+    assert!(!has(&rt, "test-editor"));
 }

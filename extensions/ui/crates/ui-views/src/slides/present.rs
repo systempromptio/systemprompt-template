@@ -4,10 +4,12 @@
 //! advances, and Escape ends it; the host maps Present and its end to the
 //! platform's full screen request.
 
-use systemprompt_ui_components::button::{ButtonKind, ButtonProps, ButtonSize, fit};
+use systemprompt_ui_components::icon_button::{IconButtonKind, IconButtonProps};
 use systemprompt_ui_components::locale::Catalogue;
+use systemprompt_ui_components::surface::{Elevation, Notch, content, shape as surface};
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, Key, KeyEvent, col, row};
+use systemprompt_ui_components::theme::rune_kit::glyphs as kit_glyphs;
 use systemprompt_ui_components::typography;
 
 use super::geometry::{DeckScale, SLIDE_HEIGHT, SLIDE_WIDTH};
@@ -15,7 +17,6 @@ use super::model::SlideDeck;
 use super::shape::{placed, words};
 use super::words::{SlidesWords as W, of};
 use super::{PRESENT_KEY, SlidesHost, SlidesIntent, SlidesRoom, SlidesState, dispatch};
-use crate::look::control_height;
 
 // Why: the presenter keys, as the web deck reads them.
 fn presenter_key(key: &Key) -> Option<SlidesIntent> {
@@ -56,11 +57,13 @@ pub fn slides_present<S: SlidesHost>(
             )));
         }
     }
-    let exit = ButtonProps::new("slides-present-exit", W::ExitPresent.text(locale))
-        .kind(ButtonKind::Ghost)
-        .size(ButtonSize::Small)
-        .view(t, |s: &mut S| dispatch(s, &SlidesIntent::ExitPresent));
-    let exit = fit(room.size, exit.min_h(control_height(t, room.size)));
+    let exit = IconButtonProps::new(
+        "slides-present-exit",
+        &kit_glyphs::CLOSE,
+        W::ExitPresent.text(locale),
+    )
+    .kind(IconButtonKind::Ghost)
+    .view(t, |s: &mut S| dispatch(s, &SlidesIntent::ExitPresent));
     let foot = row()
         .key("slides-present-foot")
         .w_full()
@@ -73,7 +76,8 @@ pub fn slides_present<S: SlidesHost>(
         ))
         .child(row().grow(1.0))
         .child(exit);
-    col()
+    let page = surface(t, card, Elevation::Raised, Notch::Small);
+    let stage = col()
         .key(PRESENT_KEY)
         .role("dialog")
         .label(W::Deck.text(locale))
@@ -92,6 +96,7 @@ pub fn slides_present<S: SlidesHost>(
                 true
             })
         })
-        .child(card)
-        .child(foot)
+        .child(page)
+        .child(foot);
+    content(t, stage)
 }

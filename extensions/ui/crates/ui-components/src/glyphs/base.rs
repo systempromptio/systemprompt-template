@@ -1,9 +1,3 @@
-//! Glyphs the kit's set lacks, drawn on its 16 pt grid with a 1 pt stroke in
-//! `currentColor`, so they sit beside `rune_kit::glyphs` and take the same icon
-//! colours.
-//!
-//! Each is named for the thing it draws, not for a screen.
-
 use crate::theme::rune::Icon;
 
 // Why: an inbox is a tray, a box open at the top with the notch a message

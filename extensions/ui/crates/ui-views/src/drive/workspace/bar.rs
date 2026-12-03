@@ -1,25 +1,29 @@
-//! The workspace's bar: back to the Drive, the document's name, who else
-//! has it open, the toggles for the index, the marks and the drawer,
-//! Present, Share, and the read or edit switch, Edit held back with its
-//! reason where the reader may not edit.
+//! The workspace's one top bar, the kit's workspace bar: back to the Drive,
+//! the document's name opening its menu (download, the marks), the format
+//! badge, where the edits stand, then who else has it open, the icon
+//! actions (contents, comments, present, details) and Share, the one
+//! primary button, held back with its reason where the reader may not share.
 
 use systemprompt_ui_components::avatar::Avatar;
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps, ButtonSize};
-use systemprompt_ui_components::chip::{Chip, ChipTone};
-use systemprompt_ui_components::locale::{Catalogue, Locale};
+use systemprompt_ui_components::drawer_tabs::DrawerTab;
+use systemprompt_ui_components::locale::Catalogue;
+use systemprompt_ui_components::menu::MenuItem;
+use systemprompt_ui_components::page_head::WorkspaceBar;
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, col, el, row};
-use systemprompt_ui_components::typography;
+use systemprompt_ui_components::toolbar::Tool;
+use systemprompt_ui_components::{glyphs, typography};
 
 use super::model::WorkspaceDocument;
 use super::words::{WorkspaceWords as W, count, one};
-use super::{DocModeIntent, ModeSend, Send, WorkspaceIntent};
+use super::{ModeSend, Send, WorkspaceIntent, WorkspaceParts};
 use crate::drive::touch_target;
+use crate::editor::DocSave;
 use crate::look;
 
-const BAR_KEY: &str = "workspace-bar";
-const MODE_KEY: &str = "workspace-mode";
+pub(super) const BAR_KEY: &str = "workspace-bar";
 
 pub(super) struct Switch<S> {
     pub(super) can_edit: bool,
@@ -42,14 +46,6 @@ pub(super) fn action<S: 'static>(
         .disabled(disabled)
         .view(t, move |state: &mut S| send(state, intent.clone()))
         .min_h(look::control_height(t, size).max(touch_target(t, size)))
-}
-
-const fn toggle(shown: bool) -> ButtonKind {
-    if shown {
-        ButtonKind::Secondary
-    } else {
-        ButtonKind::Ghost
-    }
 }
 
 fn presence(t: &Tokens, doc: &WorkspaceDocument, size: SizeClass) -> Option<El> {
@@ -76,208 +72,153 @@ fn presence(t: &Tokens, doc: &WorkspaceDocument, size: SizeClass) -> Option<El> 
     Some(faces)
 }
 
-// Why: editing is a later phase: Read is the mode, Edit is shown held
-// back with its reason beside it, so the reader knows it is coming.
-fn mode<S: 'static>(t: &Tokens, locale: Locale, size: SizeClass) -> El {
-    let edit = ButtonProps::new(MODE_KEY, W::ModeEdit.text(locale))
-        .kind(ButtonKind::Ghost)
-        .size(ButtonSize::Small)
-        .disabled(true)
-        .view(t, |_: &mut S| {})
-        .min_h(look::control_height(t, size).max(touch_target(t, size)));
-    let read = Chip::new("workspace-mode-read", W::ModeRead.text(locale))
-        .tone(ChipTone::Info)
-        .size_class(size)
-        .build(t);
-    row()
-        .key("workspace-mode-group")
-        .role("group")
-        .label(W::Mode.text(locale))
-        .w_full()
-        .gap(t.layout.space.xs)
-        .center_y()
-        .child(read)
-        .child(edit)
-        .child(
-            typography::meta(t, size, W::EditLater.text(locale))
-                .key("workspace-mode-reason")
-                .grow(1.0)
-                .shrink()
-                .min_w(t.layout.space.none)
-                .wrap(),
-        )
+fn saved(t: &Tokens, doc: &WorkspaceDocument, size: SizeClass) -> Option<El> {
+    let l = doc.locale;
+    let words = match doc.save? {
+        DocSave::Saved => W::Saved.text(l).to_owned(),
+        DocSave::Saving => W::Saving.text(l).to_owned(),
+        DocSave::Unsaved => W::Unsaved.text(l).to_owned(),
+        DocSave::Offline { queued } => count(W::Offline, l, queued),
+        DocSave::AccessChanged => W::AccessChanged.text(l).to_owned(),
+    };
+    Some(
+        typography::meta(t, size, words)
+            .key("workspace-save")
+            .role("status")
+            .truncate(),
+    )
 }
 
-// Why: Read and Edit as two buttons, the one in force filled; Edit is
-// disabled, with its reason beside it, below edit access.
-fn live_mode<S: 'static>(t: &Tokens, locale: Locale, size: SizeClass, switch: &Switch<S>) -> El {
-    let send = switch.send;
-    let height = look::control_height(t, size).max(touch_target(t, size));
-    let read = ButtonProps::new("workspace-mode-read", W::ModeRead.text(locale))
-        .kind(toggle(!switch.editing))
-        .size(ButtonSize::Small)
-        .view(t, move |s: &mut S| send(s, DocModeIntent::Read))
-        .min_h(height);
-    let edit = ButtonProps::new(MODE_KEY, W::ModeEdit.text(locale))
-        .kind(toggle(switch.editing))
-        .size(ButtonSize::Small)
-        .disabled(!switch.can_edit)
-        .view(t, move |s: &mut S| send(s, DocModeIntent::Edit))
-        .min_h(height);
-    let mut group = row()
-        .key("workspace-mode-group")
-        .role("group")
-        .label(W::Mode.text(locale))
-        .w_full()
-        .gap(t.layout.space.xs)
-        .center_y()
-        .child(read)
-        .child(edit);
-    if !switch.can_edit {
-        group = group.child(
-            typography::meta(t, size, W::EditLevel.text(locale))
-                .key("workspace-mode-reason")
-                .grow(1.0)
-                .shrink()
-                .min_w(t.layout.space.none)
-                .wrap(),
+fn name_menu<S: 'static>(doc: &WorkspaceDocument, send: Send<S>) -> Vec<MenuItem> {
+    let l = doc.locale;
+    let mut items = vec![
+        MenuItem::new("workspace-name-download", W::Download.text(l))
+            .icon(&glyphs::UPLOAD)
+            .on_select(move |s: &mut S| send(s, WorkspaceIntent::Download)),
+    ];
+    if doc.can_rename {
+        items.push(
+            MenuItem::new("workspace-name-rename", W::Rename.text(l))
+                .on_select(move |s: &mut S| send(s, WorkspaceIntent::Rename)),
         );
     }
-    group
+    if doc.can_move {
+        items.push(
+            MenuItem::new("workspace-name-move", W::Move.text(l))
+                .on_select(move |s: &mut S| send(s, WorkspaceIntent::Move)),
+        );
+    }
+    if doc.body.takes_comments() {
+        items.push(
+            MenuItem::new("workspace-marks-toggle", W::ShowMarks.text(l))
+                .checked(doc.panes.marks)
+                .on_select(move |s: &mut S| send(s, WorkspaceIntent::ToggleMarks)),
+        );
+    }
+    items
 }
 
-fn toggles<S: 'static>(t: &Tokens, doc: &WorkspaceDocument, size: SizeClass, send: Send<S>) -> El {
-    let locale = doc.locale;
-    let p = doc.panes;
-    let mut tools = row()
-        .key("workspace-tools")
-        .gap(t.layout.space.xs)
-        .center_y();
+fn showing(doc: &WorkspaceDocument, parts: WorkspaceParts<'_>, tab: DrawerTab) -> bool {
+    doc.panes.drawer && parts.drawer.is_open() && parts.drawer.tab() == tab
+}
+
+fn tools(doc: &WorkspaceDocument, parts: WorkspaceParts<'_>) -> Vec<Tool<WorkspaceIntent>> {
+    let l = doc.locale;
+    let mut tools = Vec::new();
     if !doc.outline.is_empty() {
-        let word = if p.outline {
+        let word = if doc.panes.outline {
             W::HideOutline
         } else {
             W::ShowOutline
         };
-        tools = tools.child(action(
-            t,
-            (
+        tools.push(
+            Tool::icon(
                 "workspace-outline-toggle",
-                word.text(locale),
-                toggle(p.outline),
-            ),
-            (false, size),
-            (send, WorkspaceIntent::ToggleOutline),
-        ));
+                &glyphs::OUTLINE,
+                word.text(l),
+                WorkspaceIntent::ToggleOutline,
+            )
+            .toggled(doc.panes.outline),
+        );
     }
-    if doc.body.takes_comments() {
-        let word = if p.marks { W::HideMarks } else { W::ShowMarks };
-        tools = tools.child(action(
-            t,
-            ("workspace-marks-toggle", word.text(locale), toggle(p.marks)),
-            (false, size),
-            (send, WorkspaceIntent::ToggleMarks),
-        ));
-    }
-    let word = if p.drawer {
-        W::HideDrawer
-    } else {
-        W::ShowDrawer
-    };
+    tools.push(
+        Tool::icon(
+            "workspace-comments-toggle",
+            &glyphs::COMMENT,
+            W::Comments.text(l),
+            WorkspaceIntent::OpenTab(DrawerTab::Comments),
+        )
+        .toggled(showing(doc, parts, DrawerTab::Comments)),
+    );
+    tools.push(Tool::icon(
+        "workspace-present",
+        &glyphs::PRESENT,
+        W::Present.text(l),
+        WorkspaceIntent::Present,
+    ));
+    tools.push(
+        Tool::icon(
+            "workspace-drawer-toggle",
+            &glyphs::DETAILS,
+            W::Details.text(l),
+            WorkspaceIntent::OpenTab(DrawerTab::Info),
+        )
+        .toggled(showing(doc, parts, DrawerTab::Info)),
+    );
     tools
-        .child(action(
-            t,
-            (
-                "workspace-drawer-toggle",
-                word.text(locale),
-                toggle(p.drawer),
-            ),
-            (false, size),
-            (send, WorkspaceIntent::ToggleDrawer),
-        ))
-        .child(action(
-            t,
-            (
-                "workspace-present",
-                W::Present.text(locale),
-                ButtonKind::Secondary,
-            ),
-            (false, size),
-            (send, WorkspaceIntent::Present),
-        ))
-        .child(action(
-            t,
-            (
-                "workspace-share",
-                W::Share.text(locale),
-                ButtonKind::Primary,
-            ),
-            (!doc.can_share, size),
-            (send, WorkspaceIntent::Share),
-        ))
 }
 
 pub(super) fn bar<S: 'static>(
     t: &Tokens,
     doc: &WorkspaceDocument,
-    size: SizeClass,
-    (send, switch): (Send<S>, Option<Switch<S>>),
+    parts: WorkspaceParts<'_>,
+    (send, status): (Send<S>, Option<El>),
+    layer: &mut Vec<El>,
 ) -> El {
-    let s = &t.layout.space;
-    let locale = doc.locale;
-    let title = typography::item_title(t, size, doc.name.clone())
-        .key("workspace-title")
-        .role("heading")
-        .level(1)
-        .truncate();
-    let mut top = row()
-        .key("workspace-title-row")
-        .w_full()
-        .gap(s.sm)
-        .center_y()
-        .child(action(
-            t,
-            (
-                "workspace-back",
-                W::BackToDrive.text(locale),
-                ButtonKind::Ghost,
-            ),
-            (false, size),
-            (send, WorkspaceIntent::Back),
-        ))
-        .child(row().grow(1.0).shrink().min_w(s.none).child(title));
-    if let Some(faces) = presence(t, doc, size) {
-        top = top.child(faces);
+    let (size, l) = (parts.size, doc.locale);
+    let mut bar = WorkspaceBar::new(BAR_KEY, doc.name.clone())
+        .locale(l)
+        .size_class(size)
+        .part_keys("workspace-back", "workspace-title", "workspace-share")
+        .back(&glyphs::ARROW_LEFT, WorkspaceIntent::Back)
+        .name_menu(name_menu(doc, send), doc.menus.name)
+        .primary(W::Share.text(l), WorkspaceIntent::Share)
+        .primary_disabled(!doc.can_share)
+        .more_open(doc.menus.more);
+    if !doc.format.is_empty() {
+        bar = bar.badge(doc.format.clone());
     }
-    // Why: the toolbar keeps one line at every width; the reason Share is
-    // held back is a line of its own under it, outside the toolbar.
-    let under = row()
-        .key("workspace-actions")
-        .role("toolbar")
-        .label(W::Bar.text(locale))
+    if let Some(status) = status.or_else(|| saved(t, doc, size)) {
+        bar = bar.status(status);
+    }
+    if let Some(faces) = presence(t, doc, size) {
+        bar = bar.faces(faces);
+    }
+    for tool in tools(doc, parts) {
+        bar = bar.action(tool);
+    }
+    let bar = bar.build(
+        t,
+        layer,
+        move |s: &mut S, intent: WorkspaceIntent| send(s, intent),
+        move |s: &mut S, _: bool| send(s, WorkspaceIntent::ToggleNameMenu),
+        move |s: &mut S, _: bool| send(s, WorkspaceIntent::ToggleMore),
+    );
+    let mut head = col()
+        .key("workspace-head")
+        .label(W::Bar.text(l))
         .w_full()
-        .gap(s.sm)
-        .center_y()
-        .child(toggles(t, doc, size, send))
-        .child(el().grow(1.0));
-    let mut bar = col()
-        .key(BAR_KEY)
-        .w_full()
-        .px(s.md)
-        .py(s.sm)
-        .gap(s.sm)
-        .child(top)
-        .child(under);
+        .child(bar);
     if !doc.can_share {
-        bar = bar.child(
-            typography::meta(t, size, W::ShareLevel.text(locale))
+        let s = &t.layout.space;
+        head = head.child(
+            typography::meta(t, size, W::ShareLevel.text(l))
                 .key("workspace-share-reason")
                 .w_full()
+                .px(s.md)
+                .py(s.xs)
                 .wrap(),
         );
     }
-    bar.child(switch.map_or_else(
-        || mode::<S>(t, locale, size),
-        |sw| live_mode(t, locale, size, &sw),
-    ))
+    head
 }

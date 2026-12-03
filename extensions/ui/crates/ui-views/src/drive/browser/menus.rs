@@ -1,8 +1,9 @@
 //! The browser's menus: each document's (open, rename, move, copy, copy the
 //! link, share, transfer, trash or restore, as its access allows; a folder's
 //! open, rename and move) and New
-//! (document, spreadsheet, presentation, folder). Each item hands the host an
-//! intent; a menu's open state is the host's.
+//! (document, spreadsheet, presentation, folder, upload) and the order, the
+//! current one checked. Each item hands the host an intent; a menu's open
+//! state is the host's.
 
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps};
 use systemprompt_ui_components::glyphs;
@@ -14,7 +15,7 @@ use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::El;
 
 use super::items::item_key;
-use super::model::{BrowserItem, BrowserPage, DocType};
+use super::model::{BrowserItem, BrowserPage, BrowserSort, DocType};
 use super::strings::BrowserWords as W;
 use super::{BrowserIntent, Send};
 use crate::transcript::RowRef;
@@ -130,6 +131,60 @@ pub(super) fn new_menu<S: 'static>(
             intent,
             send,
         ));
+    }
+    menu = menu.item(item(
+        "browser-upload".to_owned(),
+        W::Upload.text(locale),
+        BrowserIntent::Upload,
+        send,
+    ));
+    menu.build(t, layer)
+}
+
+const ORDERS: [(&str, BrowserSort); 3] = [
+    ("updated", BrowserSort::Updated),
+    ("name", BrowserSort::Name),
+    ("type", BrowserSort::Type),
+];
+
+pub(super) const fn sort_word(sort: BrowserSort) -> W {
+    match sort {
+        BrowserSort::Updated => W::SortUpdated,
+        BrowserSort::Name => W::SortName,
+        BrowserSort::Type => W::SortType,
+    }
+}
+
+pub(super) fn sort_menu<S: 'static>(
+    t: &Tokens,
+    page: &BrowserPage,
+    (size, send): (SizeClass, Send<S>),
+    layer: &mut Vec<El>,
+) -> El {
+    let l = page.locale;
+    let label = W::SortBy.say(l, &[("order", sort_word(page.sort).text(l))]);
+    let trigger = IconButtonProps::new("browser-sort", &glyphs::SORT, label.clone())
+        .kind(IconButtonKind::Ghost)
+        .pressed(page.sort_open)
+        .view(t, move |s: &mut S| send(s, BrowserIntent::ToggleSortMenu));
+    let trigger = super::items::touch(t, trigger, size);
+    let mut menu = Menu::new("browser-sort-menu", label, trigger)
+        .open(page.sort_open)
+        .row_height(
+            size.is_compact()
+                .then(|| super::super::touch_target(t, size)),
+        )
+        .on_close(move |s: &mut S| send(s, BrowserIntent::ToggleSortMenu));
+    for (key, order) in ORDERS {
+        menu = menu.item(
+            item(
+                format!("browser-sort-{key}"),
+                sort_word(order).text(l),
+                BrowserIntent::SortBy(order),
+                send,
+            )
+            .checked(page.sort == order),
+        );
     }
     menu.build(t, layer)
 }

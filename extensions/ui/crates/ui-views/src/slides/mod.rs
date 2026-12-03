@@ -1,7 +1,7 @@
 //! The deck editor, as the web workspace draws a presentation:
 //!
-//! the filmstrip of slide thumbnails with add, duplicate, delete and a
-//! drag-to-reorder list, the stage where a shape is selected, moved and
+//! the tool row of icon groups, the filmstrip rail of slide thumbnails with
+//! a drag-to-reorder list and an add button at its end, the stage where a shape is selected, moved and
 //! resized by its grips with snapping and its text edited in place, the
 //! slide's layout and speaker notes, and Present, the deck full screen one
 //! slide at a time. State arrives as a typed [`SlideDeck`]; an edit leaves
@@ -11,12 +11,14 @@ mod bindings;
 mod filmstrip;
 mod geometry;
 mod model;
+mod notes;
 mod ops;
 mod present;
 mod shape;
 mod stage;
 mod state;
 mod steps;
+mod tools;
 mod words;
 
 pub use bindings::slides_bindings;

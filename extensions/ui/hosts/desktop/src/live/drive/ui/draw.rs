@@ -14,7 +14,7 @@ use systemprompt_ui_views::drive::browser::{
     BrowserFilters, BrowserHost, BrowserInput, drive_browser,
 };
 use systemprompt_ui_views::drive::live_page::live_page;
-use systemprompt_ui_views::drive::share::{ShareFields, ShareHost, share_popover};
+use systemprompt_ui_views::drive::share::{ShareFields, ShareHost, share_popover_anchored};
 use systemprompt_ui_views::drive::workspace::{
     WorkspaceHost, WorkspaceParts, drive_workspace_centre, drive_workspace_editing,
     drive_workspace_pane,
@@ -126,8 +126,8 @@ pub fn drive_list(app: &LiveApp, t: &'static Tokens, size: SizeClass, layer: &mu
     drive_browser(t, (&page, &input), BROWSER_HOST, size, layer)
 }
 
-// Why: the Share popover with the button it opens from; the centre's head
-// shows it, and the pane's overflow menu opens it from a trigger it hides.
+// Why: the Share popover on an anchor with no size; the workspace bar's
+// Share and the pane's overflow menu open it, so it draws no button.
 pub(super) fn share_trigger(
     app: &LiveApp,
     t: &'static Tokens,
@@ -144,7 +144,7 @@ pub(super) fn share_trigger(
         expiry: &app.drive.ui.share.expiry,
         zones: &zones,
     };
-    share_popover(t, &panel, fields, (size, SHARE_HOST), layer)
+    share_popover_anchored(t, &panel, fields, (size, SHARE_HOST), layer)
 }
 
 pub(super) fn head(

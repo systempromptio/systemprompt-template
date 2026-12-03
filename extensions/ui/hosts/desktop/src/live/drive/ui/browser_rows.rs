@@ -12,6 +12,7 @@ use systemprompt_ui_views::drive::browser::{
     Thumb, UploadState,
 };
 use systemprompt_ui_views::drive::{Crumb, DriveRead};
+use systemprompt_ui_views::editor::collab::PresenceMode;
 use systemprompt_ui_views::transcript::RowRef;
 
 use super::super::super::LiveApp;
@@ -19,8 +20,11 @@ use super::super::super::destinations::drive::{DriveProblem, words};
 use super::super::super::destinations::drive_folder::sync_folder;
 use super::super::super::destinations::drive_model::{folder_row, when};
 use super::super::super::destinations::drive_preview::progress;
-use super::super::actions::{DriveAbility, DriveActions, UploadFault, UploadStage};
+use super::super::actions::{
+    DriveAbility, DriveActions, UploadFault, UploadStage,
+};
 use super::browser_nav::{folder_of, searching};
+use super::workspace::peers;
 use super::picks;
 
 fn doc_type(item: &DocumentItem) -> DocType {
@@ -82,11 +86,16 @@ fn item(app: &LiveApp, doc: &DocumentItem, now: DateTime<Utc>) -> BrowserItem {
         can_edit: abilities.allows(DriveAbility::Rename),
         can_trash: abilities.allows(DriveAbility::Trash),
         thumb: if ready { Thumb::Ready } else { Thumb::None },
+        editors: peers(app, &doc.id)
+            .into_iter()
+            .filter(|p| p.state.mode == PresenceMode::Editing)
+            .map(|p| p.state.name.clone())
+            .collect(),
     }
 }
 
-// Why: a folder carries its owner and no access level, so its name and
-// place are changed by its owner only; the instance refuses anyone else.
+// Why: a folder carries its owner and no access level, so it is renamed
+// and moved by its owner only; the instance refuses anyone else.
 fn folder_item(app: &LiveApp, folder: &DriveFolder, now: DateTime<Utc>) -> BrowserItem {
     let actions = &app.drive.actions;
     let owner = owner_of(actions, Some(&folder.owner_user_id));
@@ -101,6 +110,7 @@ fn folder_item(app: &LiveApp, folder: &DriveFolder, now: DateTime<Utc>) -> Brows
         trashed: false,
         can_trash: false,
         thumb: Thumb::None,
+        editors: Vec::new(),
     }
 }
 
@@ -218,6 +228,7 @@ pub(crate) fn page(app: &LiveApp, width: f32) -> BrowserPage {
     page.sort = ui.sort;
     page.filters = ui.filters.clone();
     page.filters_open = ui.filters_open;
+    page.sort_open = ui.sort_open;
     page.selected.clone_from(&ui.selected);
     page.menu.clone_from(&ui.menu);
     page.new_open = ui.new_open;

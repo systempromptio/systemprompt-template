@@ -96,6 +96,21 @@ systemprompt_ui_components::catalogue_keys! {
         CmdOpenInDrive,
         CmdMore,
         CmdCloseMore,
+        DocumentMenu,
+        Saved,
+        Saving,
+        Unsaved,
+        Offline,
+        AccessChanged,
+        Proposals,
+        NoProposals,
+        Panels,
+        Rename,
+        Move,
+        Restore,
+        RestoreRevision,
+        CmdRename,
+        CmdMove,
     }
 }
 

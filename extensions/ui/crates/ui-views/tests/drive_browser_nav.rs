@@ -49,6 +49,7 @@ fn row(id: &str, name: &str, kind: DocType) -> BrowserItem {
         can_edit: true,
         can_trash: kind != DocType::Folder,
         thumb: Thumb::None,
+        editors: Vec::new(),
     }
 }
 
@@ -139,18 +140,25 @@ fn a_row_prints_no_words_meant_for_a_screen_reader() {
         !drawn.iter().any(|w| w.starts_with("Select ")),
         "no \"Select name\" line: {drawn:?}"
     );
-    let boxed = find(&rt, &format!("{}-select", item_key("msa")));
-    assert_eq!(boxed.label.as_deref(), Some("Master agreement"));
+    assert!(
+        !drawn.iter().any(|w| w.starts_with("Owner:") || w.starts_with("Updated ")),
+        "the owner and time lines are labels, not text: {drawn:?}"
+    );
+    let boxed = find(&rt, "browser-items-select-msa");
+    assert!(
+        boxed.label.as_deref().is_some_and(|l| l.contains("Master agreement")),
+        "{:?}",
+        boxed.label
+    );
 }
 
 #[test]
 fn the_owner_is_a_name_and_the_access_a_quiet_label_of_its_own() {
     let rt = run(app(SizeClass::Regular, page()), view, REGULAR, false);
     let drawn = words(&rt);
-    assert!(
-        drawn.iter().any(|w| w.starts_with("Owner: Ana,")),
-        "{drawn:?}"
-    );
+    assert!(drawn.iter().any(|w| w == "Ana"), "{drawn:?}");
+    let owner = find(&rt, "browser-items-cell-plan-1");
+    assert_eq!(owner.label.as_deref(), Some("Owner: Ana"));
     assert!(
         !drawn
             .iter()
@@ -164,18 +172,21 @@ fn the_owner_is_a_name_and_the_access_a_quiet_label_of_its_own() {
         "an owner needs none"
     );
     assert!(
-        drawn.iter().any(|w| w.starts_with("Updated")),
-        "an owner not read yet is left out: {drawn:?}"
+        !has(&rt, &format!("{}-owner", item_key("memo"))),
+        "an owner not read yet is left out"
     );
+    assert!(has(&rt, &format!("{}-updated", item_key("memo"))));
 }
 
 #[test]
 fn a_folder_row_opens_on_a_press_and_offers_open_rename_and_move() {
     let mut rt = run(app(SizeClass::Regular, page()), view, REGULAR, false);
-    click(&mut rt, &format!("{}-open", item_key("folder:contracts")));
-    assert_eq!(
-        sent(&mut rt),
-        [BrowserIntent::Open(RowRef("folder:contracts".to_owned()))]
+    let row = "browser-items-row-folder:contracts";
+    click(&mut rt, row);
+    click(&mut rt, row);
+    assert!(
+        sent(&mut rt).contains(&BrowserIntent::Open(RowRef("folder:contracts".to_owned()))),
+        "a double press opens the folder"
     );
     let mut folder = app(SizeClass::Regular, page());
     folder.page.menu = Some(RowRef("folder:contracts".to_owned()));

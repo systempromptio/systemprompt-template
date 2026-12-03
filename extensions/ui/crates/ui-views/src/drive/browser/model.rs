@@ -113,6 +113,9 @@ pub struct BrowserItem {
     // so one flag offers Move to trash and Transfer.
     pub can_trash: bool,
     pub thumb: Thumb,
+    // Why: the names of the people with the document open for editing now,
+    // drawn as faces on its row.
+    pub editors: Vec<String>,
 }
 
 /// List or grid.
@@ -169,6 +172,7 @@ pub struct BrowserPage {
     pub sort: BrowserSort,
     pub filters: BrowserFilters,
     pub filters_open: bool,
+    pub sort_open: bool,
     pub owners: Vec<String>,
     pub selected: Vec<RowRef>,
     pub menu: Option<RowRef>,
@@ -198,6 +202,7 @@ impl BrowserPage {
             sort: BrowserSort::default(),
             filters: BrowserFilters::default(),
             filters_open: false,
+            sort_open: false,
             owners: Vec::new(),
             selected: Vec::new(),
             menu: None,

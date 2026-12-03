@@ -11,9 +11,9 @@ use systemprompt_ui_views::components::theme::rune::{Cx, El, TextEdit};
 use systemprompt_ui_views::components::theme::rune_kit::root;
 use systemprompt_ui_views::components::theme::{Embedded, Tokens};
 use systemprompt_ui_views::drive::workspace::{
-    CommentFilter, DocBody, DocEditing, DocHeading, DocModeIntent, DocPanes, DocPresence,
-    DocThread, DocThreads, ThreadAnchor, WorkspaceDocument, WorkspaceHost, WorkspaceIntent,
-    WorkspaceParts, drive_workspace_centre, drive_workspace_editing,
+    BarMenus, CommentFilter, DocBody, DocEditing, DocHeading, DocModeIntent, DocPanes,
+    DocPresence, DocThread, DocThreads, ThreadAnchor, WorkspaceDocument, WorkspaceHost,
+    WorkspaceIntent, WorkspaceParts, drive_workspace_centre, drive_workspace_editing,
 };
 use systemprompt_ui_views::drive::{CommentLine, RevisionLine, ThreadAct, When};
 use systemprompt_ui_views::frame::SizeClass;
@@ -91,6 +91,10 @@ pub(crate) fn document(body: DocBody) -> WorkspaceDocument {
         ],
         can_comment: true,
         can_share: true,
+        can_rename: true,
+        can_move: true,
+        can_restore: true,
+        head: None,
         outline: vec![
             DocHeading {
                 id: RowRef("h-1".to_owned()),
@@ -124,6 +128,9 @@ pub(crate) fn document(body: DocBody) -> WorkspaceDocument {
         }],
         panes: DocPanes::default(),
         presenting: false,
+        format: "MD".to_owned(),
+        save: None,
+        menus: BarMenus::default(),
     }
 }
 
@@ -178,6 +185,8 @@ pub(crate) fn apply(app: &mut WorkspaceApp, intent: WorkspaceIntent) {
         },
         WorkspaceIntent::Present => app.doc.presenting = true,
         WorkspaceIntent::ExitPresent => app.doc.presenting = false,
+        WorkspaceIntent::ToggleNameMenu => app.doc.menus.name = !app.doc.menus.name,
+        WorkspaceIntent::OpenTab(tab) => app.drawer.select(tab),
         _ => {},
     }
 }

@@ -49,6 +49,8 @@ pub fn workspace_bindings(locale: Locale) -> Vec<Binding<WorkspaceIntent>> {
         palette(WorkspaceIntent::CloseMore, W::CmdCloseMore.text(locale)),
         palette(WorkspaceIntent::OpenInDrive, W::CmdOpenInDrive.text(locale)),
         palette(WorkspaceIntent::Download, W::CmdDownload.text(locale)),
+        palette(WorkspaceIntent::Rename, W::CmdRename.text(locale)),
+        palette(WorkspaceIntent::Move, W::CmdMove.text(locale)),
         chord(WorkspaceIntent::PreviousPage, "PageUp"),
         palette(WorkspaceIntent::PreviousPage, W::CmdPrevious.text(locale)),
         chord(WorkspaceIntent::NextPage, "PageDown"),

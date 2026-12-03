@@ -1,7 +1,9 @@
 //! The document editor's chrome, as the web workspace draws it.
 //!
-//! The format toolbar (paragraph style, marks, lists, link, inserts, undo
-//! and redo, the rest behind More at Compact), the bubble over a selection,
+//! The format toolbar (paragraph style, undo and redo, marks, link, lists,
+//! inserts, the mode switch at its end, the low priority tools behind More
+//! when the row runs short), the body as a page on the canvas, the bubble
+//! over a selection,
 //! the slash menu, the link editor, the table tools, the mention picker,
 //! the Markdown source view, the word count and the saving and access
 //! states. The body itself is the editor kit's; the chrome wraps it. A press
@@ -11,6 +13,8 @@ pub mod collab;
 
 mod bindings;
 mod bubble;
+mod buttons;
+mod canvas;
 mod float;
 mod keys;
 mod markdown;
@@ -30,6 +34,7 @@ pub use model::{
     ReadReason, TableSpot,
 };
 pub use source::{LiveSource, LiveSourceError};
+pub use status::{SAVE_KEY, SaveStatus, save_chip};
 
 use systemprompt_ui_components::anchored_popover::{Access, AnchoredPopover, AnchoredState};
 use systemprompt_ui_components::locale::Catalogue;
@@ -37,6 +42,7 @@ use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, KeyEvent, TextEdit, col};
 
+use crate::drive::workspace::ModeSend;
 use crate::transcript::RowRef;
 use words::ChromeWords as W;
 
@@ -84,6 +90,7 @@ pub struct EditorHost<S> {
     pub chrome: fn(&mut S) -> &mut EditorChrome,
     pub link: Access<S>,
     pub send: Send<S>,
+    pub mode: ModeSend<S>,
 }
 
 impl<S> Clone for EditorHost<S> {
@@ -95,13 +102,17 @@ impl<S> Clone for EditorHost<S> {
 impl<S> Copy for EditorHost<S> {}
 
 /// What the host holds for the chrome's kit parts this frame: the bubble
-/// over the selection, the link popover and its address field.
+/// over the selection, the link popover and its address field, the width
+/// the editor's own pane is laid out in (not the window's), and the read or
+/// edit switch, `(can_edit, editing)`, when the host offers one.
 #[derive(Debug, Clone, Copy)]
 pub struct EditorParts<'a> {
     pub bubble: &'a AnchoredState,
     pub link: &'a AnchoredState,
     pub address: &'a TextEdit,
     pub size: SizeClass,
+    pub width: f32,
+    pub mode: Option<(bool, bool)>,
 }
 
 // Why: the body is the editor kit's view (or anything the host draws); the
@@ -135,8 +146,16 @@ pub fn editor_chrome<S: 'static>(
             send(state, intent);
             true
         });
+    let mode = parts.mode.map(|switch| (switch, host.mode));
     if chrome.access.editable() && chrome.source.is_none() {
-        root = root.child(toolbar::toolbar(t, chrome, size, send, layer));
+        let room = toolbar::Room {
+            width: parts.width,
+            size,
+            mode,
+        };
+        root = root.child(toolbar::toolbar(t, chrome, room, send, layer));
+    } else if let Some((switch, pick)) = mode {
+        root = root.child(canvas::mode_row(t, (chrome.locale, size), switch, pick));
     }
     if let Some(tools) = table::tools(t, chrome, size, send) {
         root = root.child(tools);
@@ -145,7 +164,7 @@ pub fn editor_chrome<S: 'static>(
     menus::slash(t, chrome, size, send, layer);
     menus::mention(t, chrome, size, send, layer);
     link(t, chrome, parts, host, layer);
-    root.child(body)
+    root.child(canvas::page(t, size, body))
         .child(status::status(t, chrome, size, send))
 }
 

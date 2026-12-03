@@ -4,8 +4,7 @@
 
 use systemprompt_ui_components::locale::Catalogue;
 use systemprompt_ui_components::theme::Tokens;
-use systemprompt_ui_components::theme::rune::{Drag, El, Phase, el, memo, row};
-use systemprompt_ui_components::typography;
+use systemprompt_ui_components::theme::rune::{Drag, El, Phase, el, memo, row, text};
 
 use super::intent::SheetHost;
 use super::look::inks;
@@ -82,7 +81,12 @@ fn head<S: SheetHost>(t: &Tokens, s: &SheetState, axis: usize, i: usize) -> Opti
             .justify_center()
             .fill(fill)
             .border(t.layout.hairline, ink.rule)
-            .child(typography::meta(t, s.size, name).a11y_hidden())
+            .child(
+                text(name)
+                    .font(t.kit.ty.small_medium)
+                    .color(t.kit.c.text_muted)
+                    .a11y_hidden(),
+            )
             .child(handle),
     )
 }

@@ -89,17 +89,14 @@ pub(super) const fn text(key: BrowserWords) -> &'static str {
         BrowserWords::ThumbLoading => "Voorbeeld wordt geladen",
         BrowserWords::Unavailable => "Drive niet beschikbaar",
         BrowserWords::Retry => "Opnieuw proberen",
-        BrowserWords::NextLoad => "Controleer de verbinding en probeer het opnieuw.",
         BrowserWords::OfflineTitle => "Offline",
         BrowserWords::Offline => {
             "Je ziet wat dit apparaat heeft bewaard; wijzigingen wachten op de verbinding."
         },
-        BrowserWords::DeniedTitle => "Drive geblokkeerd door beleid",
         BrowserWords::Denied => {
             "Het beleid van je organisatie houdt de Drive dicht op dit apparaat"
         },
         BrowserWords::DeniedRule => "De regel {{rule}} houdt de Drive dicht op dit apparaat",
-        BrowserWords::NextDenied => "Vraag een beheerder om toegang tot de Drive.",
         BrowserWords::AskAccess => "Toegang vragen",
         BrowserWords::CmdMine => "Mijn documenten tonen",
         BrowserWords::CmdShared => "Met mij gedeelde documenten tonen",
@@ -175,5 +172,14 @@ pub(super) const fn text(key: BrowserWords) -> &'static str {
             "{{count}} naar de prullenbak verplaatst, {{skipped}} konden niet worden verplaatst"
         },
         BrowserWords::CmdUndoTrash => "Het verplaatsen naar de prullenbak ongedaan maken",
+        BrowserWords::ColName => "Naam",
+        BrowserWords::ColOwner => "Eigenaar",
+        BrowserWords::ColEditing => "Nu aan het bewerken",
+        BrowserWords::ColUpdated => "Bijgewerkt",
+        BrowserWords::ColActions => "Acties",
+        BrowserWords::Layout => "Weergave",
+        BrowserWords::EmptyHint => "Maak een document of upload een bestand om het hier te zien.",
+        BrowserWords::MetaLine => "{{owner}} · {{when}}",
+        BrowserWords::EditingBy => "{{names}} nu aan het bewerken",
     }
 }

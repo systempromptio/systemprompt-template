@@ -9,9 +9,12 @@ use systemprompt_identifiers::DocumentId;
 use systemprompt_models::documents::client::DriveComment;
 use systemprompt_ui_views::components::mention_field::Person;
 use systemprompt_ui_views::drive::workspace::{
-    DocBody, DocHeading, DocThread, DocThreads, ThreadAnchor, WorkspaceDocument,
+    BarMenus, DocBody, DocHeading, DocPresence, DocThread, DocThreads, ThreadAnchor,
+    WorkspaceDocument,
 };
 use systemprompt_ui_views::drive::{CommentLine, PreviewBody, ThreadAct};
+use systemprompt_ui_views::editor::DocSave;
+use systemprompt_ui_views::editor::collab::CollabPeer;
 use systemprompt_ui_views::transcript::RowRef;
 
 use super::super::super::LiveApp;
@@ -176,9 +179,19 @@ pub(crate) fn document(app: &LiveApp, id: &DocumentId, name: &str) -> WorkspaceD
         id: RowRef(id.to_string()),
         name: name.to_owned(),
         locale: app.locale,
-        presence: Vec::new(),
+        presence: peers(app, id)
+            .into_iter()
+            .map(|p| DocPresence {
+                id: RowRef(p.key.row()),
+                name: p.state.name.clone(),
+            })
+            .collect(),
         can_comment: abilities.allows(DriveAbility::Comment),
         can_share: abilities.allows(DriveAbility::Share),
+        can_rename: abilities.allows(DriveAbility::Rename),
+        can_move: abilities.allows(DriveAbility::Move),
+        can_restore: abilities.allows(DriveAbility::Restore),
+        head: head(app, id),
         outline: outline(&body),
         reading: ui.reading,
         threads: threads(app),
@@ -198,8 +211,52 @@ pub(crate) fn document(app: &LiveApp, id: &DocumentId, name: &str) -> WorkspaceD
         revisions: preview.map(|p| p.revisions.clone()).unwrap_or_default(),
         panes: ui.panes,
         presenting: ui.presenting,
+        format: badge(app, id),
+        save: save(app, id),
+        menus: BarMenus {
+            name: ui.name_menu,
+            more: ui.more,
+        },
         body,
     }
+}
+
+fn head(app: &LiveApp, id: &DocumentId) -> Option<RowRef> {
+    app.drive
+        .open
+        .as_ref()
+        .filter(|o| &o.id == id)
+        .and_then(|o| o.read.as_ref())
+        .and_then(|r| r.detail.as_ref().ok())
+        .map(|d| RowRef(d.head.id.to_string()))
+}
+
+// Why: the badge names the format as the file does, its extension in
+// capitals; a document with no format named shows none.
+fn badge(app: &LiveApp, id: &DocumentId) -> String {
+    format_of(app, id).0.to_uppercase()
+}
+
+fn save(app: &LiveApp, id: &DocumentId) -> Option<DocSave> {
+    let edit = &app.drive.ui.edit;
+    edit.live
+        .as_ref()
+        .filter(|l| &l.id == id)
+        .map(|_| edit.chrome.save)
+}
+
+// Why: the others in the document's live edit session now; only the open
+// document has one, so every other document has none.
+#[must_use]
+pub(crate) fn peers<'a>(app: &'a LiveApp, id: &DocumentId) -> Vec<&'a CollabPeer> {
+    app.drive
+        .ui
+        .edit
+        .live
+        .as_ref()
+        .filter(|l| &l.id == id)
+        .map(|l| l.roster.visible(l.clock()))
+        .unwrap_or_default()
 }
 
 // Why: the node a new comment on a paragraph is pinned to.

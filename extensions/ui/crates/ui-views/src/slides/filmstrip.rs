@@ -1,13 +1,17 @@
-//! The filmstrip: one thumbnail per slide (its number, and its shapes at
+//! The filmstrip rail: one thumbnail per slide (its number, and its shapes at
 //! thumbnail size with their first words), picked by a press and reordered
-//! by the kit's drag list, its move menu or Alt with an arrow.
+//! by the kit's drag list, its move menu or Alt with an arrow, with an add
+//! button at its end.
 
 use systemprompt_ui_components::drag_list::{Axis, DragItem, DragList, DragState};
+use systemprompt_ui_components::icon_button::{IconButtonKind, IconButtonProps};
+use systemprompt_ui_components::layout::edge;
 use systemprompt_ui_components::locale::{Catalogue, Locale};
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::surface::{Elevation, Notch, shape as surface};
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, ScrollSpec, col, row};
+use systemprompt_ui_components::theme::rune_kit::glyphs as kit_glyphs;
 use systemprompt_ui_components::typography;
 
 use super::geometry::{DeckScale, SLIDE_HEIGHT, SLIDE_WIDTH};
@@ -41,7 +45,7 @@ pub(super) fn filmstrip<S: SlidesHost>(
     let thumb_width = if compact {
         t.layout.sidebar_width / 2.0
     } else {
-        t.layout.sidebar_width - space.xxl
+        space.sm.mul_add(-2.0, t.layout.sidebar_width - space.xxl)
     };
     let scale = DeckScale::fit(thumb_width, thumb_width);
     let mut list = DragList::new(
@@ -72,17 +76,36 @@ pub(super) fn filmstrip<S: SlidesHost>(
             ),
         });
     }
-    let strip = col()
+    let mut strip = col()
         .key("slides-filmstrip")
         .role("navigation")
         .label(W::Filmstrip.text(deck.locale))
+        .padding(space.sm)
+        .gap(space.sm)
         .scroll(ScrollSpec::default())
         .child(list.build(t, &state.film, layer));
-    if compact {
-        strip.w_full()
-    } else {
-        strip.w(t.layout.sidebar_width).h_full().min_h(space.none)
+    if deck.editable {
+        strip = strip.child(add::<S>(t, deck.locale));
     }
+    let rule = t.kit.c.border_muted;
+    if compact {
+        strip
+            .w_full()
+            .border_sides([space.none, space.none, edge(t), space.none], rule)
+    } else {
+        strip
+            .w(t.layout.sidebar_width)
+            .h_full()
+            .min_h(space.none)
+            .border_sides([space.none, edge(t), space.none, space.none], rule)
+    }
+}
+
+fn add<S: SlidesHost>(t: &Tokens, locale: Locale) -> El {
+    let button = IconButtonProps::new("slides-film-add", &kit_glyphs::PLUS, W::AddSlide.text(locale))
+        .kind(IconButtonKind::Ghost)
+        .view(t, |s: &mut S| dispatch(s, &SlidesIntent::AddSlide));
+    row().key("slides-film-end").w_full().center().child(button)
 }
 
 fn thumb<S: SlidesHost>(
@@ -107,15 +130,20 @@ fn thumb<S: SlidesHost>(
         )));
     }
     let row_ref = RowRef(slide.id.as_str().to_owned());
+    let rest = t.material.surface;
     let mut item = row()
         .key(format!("slides-film-{i}"))
         .gap(t.layout.space.xs)
+        .padding(t.layout.space.xxs)
         .radius(t.layout.control_radius)
+        .border(edge(t), rest)
         .child(typography::caption(t, size, (i + 1).to_string()).a11y_hidden())
         .child(surface(t, card, Elevation::Raised, Notch::Small))
         .on_press(move |s: &mut S| dispatch(s, &SlidesIntent::PickSlide(row_ref.clone())));
     if current {
-        item = item.fill(t.colors.interaction_selected);
+        item = item
+            .fill(t.colors.interaction_selected)
+            .border(edge(t), t.kit.c.border_focus);
     }
     item
 }

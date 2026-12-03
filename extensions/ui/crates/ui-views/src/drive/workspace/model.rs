@@ -8,6 +8,7 @@ use systemprompt_ui_components::mention_field::Person;
 use systemprompt_ui_components::theme::rune::Pixels;
 
 use crate::drive::{CommentLine, RevisionLine, ThreadAct};
+use crate::editor::DocSave;
 use crate::transcript::RowRef;
 
 /// The document open in the workspace.
@@ -19,6 +20,12 @@ pub struct WorkspaceDocument {
     pub presence: Vec<DocPresence>,
     pub can_comment: bool,
     pub can_share: bool,
+    pub can_rename: bool,
+    pub can_move: bool,
+    // Why: Restore is offered on every revision but `head`, the one the
+    // document already stands at.
+    pub can_restore: bool,
+    pub head: Option<RowRef>,
     pub outline: Vec<DocHeading>,
     pub reading: Option<usize>,
     pub body: DocBody,
@@ -30,6 +37,20 @@ pub struct WorkspaceDocument {
     pub revisions: Vec<RevisionLine>,
     pub panes: DocPanes,
     pub presenting: bool,
+    // Why: the format's short name the bar's badge shows ("MD", "PDF"),
+    // empty where the host does not know it.
+    pub format: String,
+    // Why: where the edits stand while the session edits; none while reading.
+    pub save: Option<DocSave>,
+    pub menus: BarMenus,
+}
+
+/// Which of the bar's menus is open: the name's, and the More menu the
+/// icon actions fold into below Regular.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct BarMenus {
+    pub name: bool,
+    pub more: bool,
 }
 
 /// Someone else with the document open now.
