@@ -1,0 +1,54 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT c.id AS \"id!: ConversationId\",\n                      c.name AS \"name!\",\n                      (SELECT count(*) FROM msg_members o\n                       WHERE o.conversation_id = c.id AND o.member_kind = 'user') AS \"member_count!\",\n                      EXISTS (SELECT 1 FROM msg_members o\n                              WHERE o.conversation_id = c.id AND o.user_id = $1\n                                AND o.member_kind = 'user') AS \"joined!\"\n               FROM msg_conversations c\n               WHERE c.kind = 'channel' AND c.visibility = 'public' AND c.name IS NOT NULL\n                 AND (EXISTS (SELECT 1 FROM msg_members p\n                              WHERE p.conversation_id = c.id AND p.member_kind = 'user')\n                      OR NOT EXISTS (SELECT 1 FROM msg_members a\n                                     WHERE a.conversation_id = c.id AND a.member_kind = 'agent'))\n               ORDER BY lower(c.name)",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id!: ConversationId",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "msg_conversations",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "name!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "msg_conversations",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "member_count!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 3,
+        "name": "joined!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text"
+      ]
+    },
+    "nullable": [
+      false,
+      true,
+      null,
+      null
+    ]
+  },
+  "hash": "bdeb6573d3f5a4125a08009d00ad001094a00dc7d42d0d334f7dc09a61b6703c"
+}

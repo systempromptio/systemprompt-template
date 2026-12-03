@@ -1,244 +1,156 @@
-//! The Members destination: everyone the messaging member lists for this
-//! account, a search, the Message action that opens (or starts) the direct
-//! message in Messages, and the selection that starts a named group. It is
-//! read on open, on Refresh, Retry and Search, and a page further on Load
-//! more; a read that fails says why in place of the rows when none were
-//! shown, offline or denied, and quietly above them when some were.
+//! The Members destination: the people and agents of the signed-in
+//! instance, read as the Messages directory is read, with a Message press per
+//! row that opens or starts the direct conversation through Messages' own
+//! calls, and a selection that starts a named group the same way. It holds
+//! only what the page edits (the search, the group's name, the selection);
+//! the directory itself is Messages' state.
 
-use systemprompt_ui_views::business::{GroupProblem, MembersIntent, MembersLoad};
+use systemprompt_messaging_wire::MemberRef;
+use systemprompt_ui_views::business::{
+    DirectoryRow, GroupDraft, MembersIntent, MembersLoad, MembersModel, PartyKind,
+};
+use systemprompt_ui_views::components::locale::Locale;
 use systemprompt_ui_views::components::theme::rune::TextEdit;
+use systemprompt_ui_views::frame::work::{DestinationView, Place};
 
-use super::super::{Effect, LiveApp};
+use super::super::{LiveApp, work};
 use super::error::MembersError;
-use super::ids::MemberUserId;
-use super::wire_messages::ConversationView;
-use super::wire_people::{Person, PersonPage};
-use super::{MemberEffect, messages};
-
-const NAME_MAX: usize = 40;
-
-#[derive(Debug, Clone)]
-pub enum PeopleEffect {
-    List {
-        query: String,
-        cursor: Option<String>,
-    },
-    StartDm(MemberUserId),
-    StartGroup {
-        name: String,
-        members: Vec<MemberUserId>,
-    },
-}
-
-#[derive(Debug, Clone)]
-pub enum PeopleEvent {
-    Listed {
-        appended: bool,
-        result: Result<PersonPage, MembersError>,
-    },
-    Started {
-        group: bool,
-        result: Result<ConversationView, MembersError>,
-    },
-}
+use super::messages::{self, ComposeState, MessagesEffect};
+use super::messages_compose::{checked_name, create};
+use super::messages_names::{DirectoryEntry, directory_people, member_of, member_row};
 
 #[derive(Debug, Default)]
 pub struct PeopleState {
-    pub load: MembersLoad,
-    pub members: Vec<Person>,
-    pub next: Option<String>,
-    pub query: String,
-    pub requested: bool,
-    pub selected: Vec<MemberUserId>,
-    pub opening: Option<MemberUserId>,
-    pub creating: bool,
-    pub problem: Option<GroupProblem>,
-    pub failed: Option<String>,
     pub search: TextEdit,
     pub group_name: TextEdit,
-}
-
-fn push(app: &mut LiveApp, effect: PeopleEffect) {
-    app.push(Effect::Members(MemberEffect::People(effect)));
+    pub chosen: Vec<MemberRef>,
+    pub bad_name: bool,
 }
 
 pub fn read(app: &mut LiveApp) {
-    let state = &mut app.members.people;
-    state.query = state.search.text.trim().to_owned();
-    state.requested = true;
-    state.failed = None;
-    if state.members.is_empty() {
-        state.load = MembersLoad::Loading;
-    }
-    let query = state.query.clone();
-    push(
-        app,
-        PeopleEffect::List {
-            query,
-            cursor: None,
-        },
-    );
+    messages::read(app);
 }
 
-// Why: the directory names the authors in Messages, so the first thread
-// opened reads it even when Members never was.
-pub fn ensure(app: &mut LiveApp) {
-    if !app.members.people.requested {
-        read(app);
-    }
+fn refresh(app: &mut LiveApp) {
+    messages::push(app, MessagesEffect::List);
+    messages::push(app, MessagesEffect::Directory);
 }
 
-// Why: the instance spells a group name the way its own rule does, so a name
-// refused here would be refused there.
-fn checked_name(text: &str) -> Option<String> {
-    let name = text.trim().trim_start_matches('#').to_ascii_lowercase();
-    let valid = (1..=NAME_MAX).contains(&name.len())
-        && name
-            .bytes()
-            .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-' || b == b'_');
-    valid.then_some(name)
-}
-
-fn message(app: &mut LiveApp, id: &MemberUserId) {
-    let state = &mut app.members.people;
-    let Some(member) = state.members.iter().find(|m| m.id == *id) else {
-        return;
-    };
-    if let Some(existing) = member.dm_conversation_id.clone() {
-        messages::open_conversation(app, existing);
-        return;
-    }
-    if state.opening.is_some() {
-        return;
-    }
-    state.opening = Some(id.clone());
-    state.failed = None;
-    push(app, PeopleEffect::StartDm(id.clone()));
-}
-
-fn toggle(app: &mut LiveApp, id: MemberUserId) {
-    let state = &mut app.members.people;
-    state.problem = None;
-    if let Some(at) = state.selected.iter().position(|s| *s == id) {
-        state.selected.remove(at);
+fn toggle(app: &mut LiveApp, member: MemberRef) {
+    let chosen = &mut app.members.people.chosen;
+    if let Some(at) = chosen.iter().position(|m| *m == member) {
+        chosen.remove(at);
     } else {
-        state.selected.push(id);
+        chosen.push(member);
     }
 }
 
-fn create_group(app: &mut LiveApp) {
-    let state = &mut app.members.people;
-    if state.creating {
+// Why: the group is made by Messages' own new-group step, so the page that
+// shows the result, and any refusal of the name, is Messages'.
+fn start_group(app: &mut LiveApp) {
+    let people = &mut app.members.people;
+    if people.chosen.is_empty() {
         return;
     }
-    let Some(name) = checked_name(&state.group_name.text) else {
-        state.problem = Some(GroupProblem::BadName);
+    let Some(name) = checked_name(&people.group_name.text) else {
+        people.bad_name = true;
         return;
     };
-    if state.selected.len() < 2 {
-        state.problem = Some(GroupProblem::NeedsMore);
-        return;
-    }
-    state.problem = None;
-    state.failed = None;
-    state.creating = true;
-    let members = state.selected.clone();
-    push(app, PeopleEffect::StartGroup { name, members });
+    let invitees = std::mem::take(&mut people.chosen);
+    people.bad_name = false;
+    people.group_name.replace_text(String::new());
+    work::open_destination(app, DestinationView::Messages);
+    let state = &mut app.members.messages;
+    state.group_name.replace_text(name);
+    state.opening.replace_text(String::new());
+    state.compose = Some(ComposeState {
+        invitees,
+        ..ComposeState::default()
+    });
+    create(app);
 }
 
 pub fn intent(app: &mut LiveApp, intent: MembersIntent) {
     tracing::debug!(surface = "members", intent = ?std::mem::discriminant(&intent), "a press reaches the host");
     match intent {
-        MembersIntent::Refresh | MembersIntent::Retry | MembersIntent::Search => read(app),
-        MembersIntent::LoadMore => {
-            let state = &app.members.people;
-            if let Some(cursor) = state.next.clone() {
-                let query = state.query.clone();
-                push(
-                    app,
-                    PeopleEffect::List {
-                        query,
-                        cursor: Some(cursor),
-                    },
-                );
+        MembersIntent::Refresh | MembersIntent::Retry => refresh(app),
+        MembersIntent::Message(row) => {
+            if let Some(member) = member_of(&row) {
+                messages::start_dm(app, member);
             }
         },
-        MembersIntent::Message(row) => message(app, &MemberUserId::new(row.0)),
-        MembersIntent::ToggleSelect(row) => toggle(app, MemberUserId::new(row.0)),
-        MembersIntent::ClearSelection => {
-            let state = &mut app.members.people;
-            state.selected.clear();
-            state.problem = None;
+        MembersIntent::ToggleSelect(row) => {
+            if let Some(member) = member_of(&row) {
+                toggle(app, member);
+            }
         },
-        MembersIntent::CreateGroup => create_group(app),
+        MembersIntent::ClearSelection => {
+            app.members.people.chosen.clear();
+            app.members.people.bad_name = false;
+        },
+        MembersIntent::CreateGroup => start_group(app),
     }
 }
 
-fn read_ended(state: &mut PeopleState, cause: &MembersError) {
-    if !state.members.is_empty() {
-        state.failed = Some(cause.to_string());
-        return;
-    }
-    state.load = match cause {
-        MembersError::Forbidden => MembersLoad::Denied,
-        MembersError::Unreachable(_) => MembersLoad::Offline,
-        other => MembersLoad::Failed {
+fn found(entry: &DirectoryEntry, search: &str) -> bool {
+    search.is_empty()
+        || entry.name.to_lowercase().contains(search)
+        || entry.handle.to_lowercase().contains(search)
+}
+
+fn load_of(app: &LiveApp, empty: bool) -> MembersLoad {
+    let state = &app.members.messages;
+    match (&state.directory, &state.directory_error) {
+        (Some(_), _) if empty => MembersLoad::Empty,
+        (Some(_), _) => MembersLoad::Ready,
+        (None, Some(MembersError::Forbidden)) => MembersLoad::Denied,
+        (None, Some(MembersError::Unreachable(_) | MembersError::NoInstance)) => {
+            MembersLoad::Offline
+        },
+        (None, Some(other)) => MembersLoad::Failed {
             cause: other.to_string(),
         },
+        (None, None) => MembersLoad::Loading,
+    }
+}
+
+#[must_use]
+pub fn model(app: &LiveApp, locale: Locale, place: Place) -> MembersModel {
+    let held = &app.members.people;
+    let search = held.search.text.trim().to_lowercase();
+    let entries: Vec<DirectoryEntry> = app
+        .members
+        .messages
+        .directory
+        .as_ref()
+        .map(directory_people)
+        .unwrap_or_default()
+        .into_iter()
+        .filter(|e| found(e, &search))
+        .collect();
+    let rows = |kind: PartyKind| -> Vec<DirectoryRow> {
+        entries
+            .iter()
+            .filter(|e| e.kind == kind)
+            .map(|e| DirectoryRow {
+                id: member_row(&e.member),
+                name: e.name.clone(),
+                handle: e.handle.clone(),
+                kind: e.kind,
+                selected: held.chosen.contains(&e.member),
+            })
+            .collect()
     };
-}
-
-fn listed(state: &mut PeopleState, appended: bool, result: Result<PersonPage, MembersError>) {
-    match result {
-        Ok(page) => {
-            if appended {
-                for person in page.members {
-                    if !state.members.iter().any(|m| m.id == person.id) {
-                        state.members.push(person);
-                    }
-                }
-            } else {
-                state.members = page.members;
-            }
-            state.next = page.next_cursor;
-            state.failed = None;
-            state.load = if state.members.is_empty() {
-                MembersLoad::Empty
-            } else {
-                MembersLoad::Ready
-            };
+    MembersModel {
+        locale,
+        place,
+        load: load_of(app, entries.is_empty()),
+        people: rows(PartyKind::Person),
+        agents: rows(PartyKind::Agent),
+        opening: app.members.messages.starting.as_ref().map(member_row),
+        group: GroupDraft {
+            chosen: u32::try_from(held.chosen.len()).unwrap_or(u32::MAX),
+            bad_name: held.bad_name,
         },
-        Err(cause) => read_ended(state, &cause),
-    }
-}
-
-fn started(app: &mut LiveApp, group: bool, result: Result<ConversationView, MembersError>) {
-    let state = &mut app.members.people;
-    let with = state.opening.take();
-    state.creating = false;
-    match result {
-        Ok(conversation) => {
-            if group {
-                state.selected.clear();
-                state.group_name.replace_text(String::new());
-            } else if let Some(person) =
-                with.and_then(|id| state.members.iter_mut().find(|m| m.id == id))
-            {
-                person.dm_conversation_id = Some(conversation.id.clone());
-            }
-            let id = conversation.id.clone();
-            messages::adopt(app, conversation);
-            messages::open_conversation(app, id);
-        },
-        Err(cause) => state.failed = Some(cause.to_string()),
-    }
-}
-
-pub fn heard(app: &mut LiveApp, event: PeopleEvent) {
-    match event {
-        PeopleEvent::Listed { appended, result } => {
-            listed(&mut app.members.people, appended, result);
-        },
-        PeopleEvent::Started { group, result } => started(app, group, result),
     }
 }

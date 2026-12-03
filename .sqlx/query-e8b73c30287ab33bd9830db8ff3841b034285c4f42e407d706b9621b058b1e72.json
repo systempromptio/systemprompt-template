@@ -1,0 +1,168 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT x.id AS \"id!: ChatMessageId\",\n                      x.conversation_id AS \"conversation_id!: ConversationId\",\n                      x.seq AS \"seq!\",\n                      x.author_id AS \"author_id!\",\n                      x.author_kind AS \"author_kind!\",\n                      x.body AS \"body!\",\n                      ARRAY(SELECT a.document_id FROM msg_attachments a\n                            WHERE a.message_id = x.id ORDER BY a.document_id) AS \"attachments!\",\n                      x.card_kind,\n                      x.card_id,\n                      x.card_title,\n                      x.created_at AS \"created_at!\",\n                      x.edited_at,\n                      x.deleted_at\n               FROM msg_messages x\n               WHERE x.conversation_id = $1 AND x.id = $2",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id!: ChatMessageId",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "msg_messages",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "conversation_id!: ConversationId",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "msg_messages",
+            "name": "conversation_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "seq!",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "msg_messages",
+            "name": "seq"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "author_id!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "msg_messages",
+            "name": "author_id"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "author_kind!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "msg_messages",
+            "name": "author_kind"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "body!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "msg_messages",
+            "name": "body"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "attachments!",
+        "type_info": "TextArray",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 7,
+        "name": "card_kind",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "msg_messages",
+            "name": "card_kind"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "card_id",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "msg_messages",
+            "name": "card_id"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "card_title",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "msg_messages",
+            "name": "card_title"
+          }
+        }
+      },
+      {
+        "ordinal": 10,
+        "name": "created_at!",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "msg_messages",
+            "name": "created_at"
+          }
+        }
+      },
+      {
+        "ordinal": 11,
+        "name": "edited_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "msg_messages",
+            "name": "edited_at"
+          }
+        }
+      },
+      {
+        "ordinal": 12,
+        "name": "deleted_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "msg_messages",
+            "name": "deleted_at"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      null,
+      true,
+      true,
+      true,
+      false,
+      true,
+      true
+    ]
+  },
+  "hash": "e8b73c30287ab33bd9830db8ff3841b034285c4f42e407d706b9621b058b1e72"
+}

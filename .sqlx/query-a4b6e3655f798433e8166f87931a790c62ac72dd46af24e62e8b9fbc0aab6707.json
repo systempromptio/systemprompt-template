@@ -1,0 +1,55 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT c.kind AS \"kind!\",\n                      c.visibility AS \"visibility!\",\n                      EXISTS (SELECT 1 FROM msg_members m\n                              WHERE m.conversation_id = c.id AND m.user_id = $2\n                                AND m.member_kind = 'user') AS \"is_member!\",\n                      ARRAY(SELECT o.member_kind FROM msg_members o\n                            WHERE o.conversation_id = c.id) AS \"member_kinds!\"\n               FROM msg_conversations c\n               WHERE c.id = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "kind!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "msg_conversations",
+            "name": "kind"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "visibility!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "msg_conversations",
+            "name": "visibility"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "is_member!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 3,
+        "name": "member_kinds!",
+        "type_info": "TextArray",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      null,
+      null
+    ]
+  },
+  "hash": "a4b6e3655f798433e8166f87931a790c62ac72dd46af24e62e8b9fbc0aab6707"
+}

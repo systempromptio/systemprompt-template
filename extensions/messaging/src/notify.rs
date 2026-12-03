@@ -105,7 +105,7 @@ pub(crate) fn posted_event(
     Ok(event)
 }
 
-pub fn excerpt_of(body: &str) -> String {
+pub(crate) fn excerpt_of(body: &str) -> String {
     const MAX: usize = 200;
     if body.chars().count() <= MAX {
         return body.to_owned();

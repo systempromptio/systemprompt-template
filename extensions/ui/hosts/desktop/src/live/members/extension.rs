@@ -1,10 +1,10 @@
 //! The host-side extension that follows the signed-in instance for the
-//! Messages destination, and the handle the window's effects read it from.
+//! business destinations, and the handle the window's effects read it from.
 //!
 //! It is `required`, so its applier takes every applied instance: core's
-//! manifest names the harness extensions it admits, and the install member
-//! this destination calls (messaging) is not among them. Whether it is
-//! served is learnt from its routes.
+//! manifest names the harness extensions it admits, and the install members
+//! these destinations call (page-editor, seo, crm, crm-google, messaging)
+//! are not among them. Whether a member is served is learnt from its routes.
 
 use std::sync::{Arc, RwLock};
 
@@ -42,7 +42,7 @@ impl MembersHandle {
     }
 }
 
-/// The Messages destination's instance-side half.
+/// The business destinations' instance-side half.
 #[derive(Debug, Default)]
 pub struct MembersExtension {
     handle: MembersHandle,

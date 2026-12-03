@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE msg_conversations SET visibility = $2, turn_budget = $3 WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Int4"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "bbd03928aeb50dfaeddb4c6573ea524aa5110450f0b22f6dc4099aeba026025c"
+}

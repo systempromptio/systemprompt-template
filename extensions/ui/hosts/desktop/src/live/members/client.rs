@@ -1,8 +1,9 @@
-//! The one HTTP path from this window to the messaging member's routes.
+//! The one HTTP path from this window to the business members' routes.
 //!
 //! Core's harness client has typed clients for its own members only (Drive,
-//! Brain, notifications); the install member messaging serves plain
-//! `/api/messaging` routes it does not know. So this client follows the notifications client's rules by hand:
+//! Brain, notifications); the install members (page-editor, seo, crm,
+//! crm-google, messaging) serve plain `/api/<member>` routes it does not
+//! know. So this client follows the notifications client's rules by hand:
 //! the account's bearer from its `CredentialSource` through `with_jwt`
 //! (minted again once on a 401), the instance's own origin, no redirects
 //! (the shared `HttpClient` refuses them), a bounded answer, and a
@@ -23,8 +24,10 @@ use systemprompt_device::protocol::Jwt;
 use url::Url;
 
 use super::error::{MembersError, from_answer};
+use super::messages_sse::EventStream;
 
 const TIMEOUT: Duration = Duration::from_secs(30);
+const STREAM_TIMEOUT: Duration = Duration::from_secs(60 * 60);
 const LIMIT: usize = 4 * 1024 * 1024;
 
 /// One request: its method, its path on the instance and its query.
@@ -56,6 +59,22 @@ impl Call {
     }
 
     #[must_use]
+    pub fn delete(endpoint: &'static str, path: impl Into<String>) -> Self {
+        Self {
+            method: Method::DELETE,
+            ..Self::get(endpoint, path)
+        }
+    }
+
+    #[must_use]
+    pub fn put(endpoint: &'static str, path: impl Into<String>) -> Self {
+        Self {
+            method: Method::PUT,
+            ..Self::get(endpoint, path)
+        }
+    }
+
+    #[must_use]
     pub fn with(mut self, name: &'static str, value: impl Into<String>) -> Self {
         let value = value.into();
         if !value.is_empty() {
@@ -70,7 +89,7 @@ struct Answer {
     body: Vec<u8>,
 }
 
-/// The signed-in instance's messaging routes. Cheap to clone; the credential
+/// The signed-in instance's business routes. Cheap to clone; the credential
 /// stays with its `CredentialSource`.
 #[derive(Clone)]
 pub struct MembersClient {
@@ -95,6 +114,64 @@ impl MembersClient {
             http,
             credentials,
         }
+    }
+
+    // Why: a web page of the instance, for the steps a browser session
+    // takes (approve, publish, send) and the page preview.
+    #[must_use]
+    pub fn page_url(&self, path: &str) -> Option<Url> {
+        self.base.join(path).ok()
+    }
+
+    #[must_use]
+    pub fn same(&self, other: &Self) -> bool {
+        self.base == other.base && Arc::ptr_eq(&self.credentials, &other.credentials)
+    }
+
+    pub async fn stream(&self, call: Call) -> Result<EventStream, MembersError> {
+        let url = self.url(&call)?;
+        let endpoint = call.endpoint;
+        let mut response = with_jwt(&*self.credentials, |jwt| {
+            self.connect(endpoint, url.clone(), jwt)
+        })
+        .await?;
+        let status = response.status().as_u16();
+        if (200..300).contains(&status) {
+            return Ok(EventStream::new(response));
+        }
+        let mut body = Vec::new();
+        while let Ok(Some(chunk)) = response.chunk().await {
+            if body.len().saturating_add(chunk.len()) > LIMIT {
+                break;
+            }
+            body.extend_from_slice(&chunk);
+        }
+        Err(from_answer(status, &body))
+    }
+
+    async fn connect(
+        &self,
+        endpoint: &'static str,
+        url: Url,
+        jwt: Jwt,
+    ) -> Result<reqwest::Response, ClientError> {
+        let response = self
+            .http
+            .reqwest()
+            .get(url)
+            .bearer_auth(jwt.expose())
+            .header(ACCEPT, "text/event-stream")
+            .timeout(STREAM_TIMEOUT)
+            .send()
+            .await
+            .map_err(|e| transport(endpoint, e))?;
+        if response.status().as_u16() == 401 {
+            return Err(ClientError::Unauthorized {
+                endpoint,
+                error_key: None,
+            });
+        }
+        Ok(response)
     }
 
     fn url(&self, call: &Call) -> Result<Url, MembersError> {

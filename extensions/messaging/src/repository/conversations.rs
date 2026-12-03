@@ -1,4 +1,5 @@
-//! Conversations, their members, read state and the realtime `NOTIFY`.
+//! Reading conversations, their members and read state, and the realtime
+//! `NOTIFY`; the statements that change them are in `writes`.
 
 use std::sync::Arc;
 
@@ -6,8 +7,12 @@ use sqlx::{PgConnection, PgPool};
 use systemprompt::database::DbPool;
 use systemprompt::identifiers::UserId;
 
-use super::{ConversationRow, EVENTS_CHANNEL, MessagingTx, UnreadRow};
+use super::{
+    AccessRow, ConversationHeadRow, ConversationRow, EVENTS_CHANNEL, MemberRow, MessagingTx,
+    UnreadRow,
+};
 use crate::ids::ConversationId;
+use crate::models::ChannelSummary;
 
 #[derive(Debug, Clone)]
 pub(crate) struct ConversationRepository {
@@ -36,17 +41,30 @@ impl ConversationRepository {
             r#"SELECT c.id AS "id!: ConversationId",
                       c.kind AS "kind!",
                       c.name,
-                      ARRAY(SELECT o.user_id FROM msg_members o
-                            WHERE o.conversation_id = c.id ORDER BY o.user_id) AS "members!",
+                      c.visibility AS "visibility!",
+                      c.turn_budget AS "turn_budget!",
+                      ARRAY(SELECT o.user_id FROM msg_members o WHERE o.conversation_id = c.id
+                            ORDER BY o.member_kind DESC, o.user_id) AS "members!",
+                      ARRAY(SELECT o.member_kind FROM msg_members o WHERE o.conversation_id = c.id
+                            ORDER BY o.member_kind DESC, o.user_id) AS "member_kinds!",
                       c.last_seq AS "last_seq!",
-                      m.last_read_seq AS "last_read_seq!",
-                      (SELECT count(*) FROM msg_messages x
-                       WHERE x.conversation_id = c.id AND x.seq > m.last_read_seq
-                         AND x.author_id <> m.user_id AND x.deleted_at IS NULL) AS "unread!",
+                      COALESCE(m.last_read_seq, 0) AS "last_read_seq!",
+                      CASE WHEN m.user_id IS NULL THEN 0::BIGINT ELSE
+                          (SELECT count(*) FROM msg_messages x
+                           WHERE x.conversation_id = c.id AND x.seq > m.last_read_seq
+                             AND NOT (x.author_kind = 'user' AND x.author_id = m.user_id)
+                             AND x.deleted_at IS NULL) END AS "unread!",
+                      (m.user_id IS NOT NULL) AS "is_member!",
                       c.created_at AS "created_at!"
                FROM msg_conversations c
-               JOIN msg_members m ON m.conversation_id = c.id
-               WHERE m.user_id = $1
+               LEFT JOIN msg_members m
+                      ON m.conversation_id = c.id AND m.user_id = $1 AND m.member_kind = 'user'
+               WHERE m.user_id IS NOT NULL
+                  OR (c.kind = 'channel'
+                      AND EXISTS (SELECT 1 FROM msg_members a
+                                  WHERE a.conversation_id = c.id AND a.member_kind = 'agent')
+                      AND NOT EXISTS (SELECT 1 FROM msg_members p
+                                      WHERE p.conversation_id = c.id AND p.member_kind = 'user'))
                ORDER BY c.kind DESC, c.last_seq DESC, c.created_at"#,
             user.as_str(),
         )
@@ -54,7 +72,7 @@ impl ConversationRepository {
         .await
     }
 
-    pub(crate) async fn find_member_view(
+    pub(crate) async fn find_view(
         &self,
         conversation: &ConversationId,
         user: &UserId,
@@ -64,17 +82,48 @@ impl ConversationRepository {
             r#"SELECT c.id AS "id!: ConversationId",
                       c.kind AS "kind!",
                       c.name,
-                      ARRAY(SELECT o.user_id FROM msg_members o
-                            WHERE o.conversation_id = c.id ORDER BY o.user_id) AS "members!",
+                      c.visibility AS "visibility!",
+                      c.turn_budget AS "turn_budget!",
+                      ARRAY(SELECT o.user_id FROM msg_members o WHERE o.conversation_id = c.id
+                            ORDER BY o.member_kind DESC, o.user_id) AS "members!",
+                      ARRAY(SELECT o.member_kind FROM msg_members o WHERE o.conversation_id = c.id
+                            ORDER BY o.member_kind DESC, o.user_id) AS "member_kinds!",
                       c.last_seq AS "last_seq!",
-                      m.last_read_seq AS "last_read_seq!",
-                      (SELECT count(*) FROM msg_messages x
-                       WHERE x.conversation_id = c.id AND x.seq > m.last_read_seq
-                         AND x.author_id <> m.user_id AND x.deleted_at IS NULL) AS "unread!",
+                      COALESCE(m.last_read_seq, 0) AS "last_read_seq!",
+                      CASE WHEN m.user_id IS NULL THEN 0::BIGINT ELSE
+                          (SELECT count(*) FROM msg_messages x
+                           WHERE x.conversation_id = c.id AND x.seq > m.last_read_seq
+                             AND NOT (x.author_kind = 'user' AND x.author_id = m.user_id)
+                             AND x.deleted_at IS NULL) END AS "unread!",
+                      (m.user_id IS NOT NULL) AS "is_member!",
                       c.created_at AS "created_at!"
                FROM msg_conversations c
-               JOIN msg_members m ON m.conversation_id = c.id
-               WHERE c.id = $1 AND m.user_id = $2"#,
+               LEFT JOIN msg_members m
+                      ON m.conversation_id = c.id AND m.user_id = $1 AND m.member_kind = 'user'
+               WHERE c.id = $2"#,
+            user.as_str(),
+            conversation.as_str(),
+        )
+        .fetch_optional(self.write.as_ref())
+        .await
+    }
+
+    pub(crate) async fn find_access_facts(
+        &self,
+        conversation: &ConversationId,
+        user: &UserId,
+    ) -> Result<Option<AccessRow>, sqlx::Error> {
+        sqlx::query_as!(
+            AccessRow,
+            r#"SELECT c.kind AS "kind!",
+                      c.visibility AS "visibility!",
+                      EXISTS (SELECT 1 FROM msg_members m
+                              WHERE m.conversation_id = c.id AND m.user_id = $2
+                                AND m.member_kind = 'user') AS "is_member!",
+                      ARRAY(SELECT o.member_kind FROM msg_members o
+                            WHERE o.conversation_id = c.id) AS "member_kinds!"
+               FROM msg_conversations c
+               WHERE c.id = $1"#,
             conversation.as_str(),
             user.as_str(),
         )
@@ -91,7 +140,7 @@ impl ConversationRepository {
             r#"SELECT c.kind AS "kind!"
                FROM msg_conversations c
                JOIN msg_members m ON m.conversation_id = c.id
-               WHERE c.id = $1 AND m.user_id = $2"#,
+               WHERE c.id = $1 AND m.user_id = $2 AND m.member_kind = 'user'"#,
             conversation.as_str(),
             user.as_str(),
         )
@@ -99,10 +148,21 @@ impl ConversationRepository {
         .await
     }
 
-    pub(crate) async fn find_dm(
+    pub(crate) async fn find_head(
         &self,
-        dm_key: &str,
-    ) -> Result<Option<ConversationId>, sqlx::Error> {
+        conversation: &ConversationId,
+    ) -> Result<Option<ConversationHeadRow>, sqlx::Error> {
+        sqlx::query_as!(
+            ConversationHeadRow,
+            r#"SELECT created_by AS "created_by!: UserId"
+               FROM msg_conversations WHERE id = $1"#,
+            conversation.as_str(),
+        )
+        .fetch_optional(self.read.as_ref())
+        .await
+    }
+
+    pub(crate) async fn find_dm(&self, dm_key: &str) -> Result<Option<ConversationId>, sqlx::Error> {
         sqlx::query_scalar!(
             r#"SELECT id AS "id!: ConversationId" FROM msg_conversations WHERE dm_key = $1"#,
             dm_key,
@@ -111,86 +171,43 @@ impl ConversationRepository {
         .await
     }
 
-    pub(crate) async fn list_member_ids(
+    pub(crate) async fn list_members(
         &self,
         conversation: &ConversationId,
-    ) -> Result<Vec<UserId>, sqlx::Error> {
-        sqlx::query_scalar!(
-            r#"SELECT user_id AS "user_id!: UserId" FROM msg_members
-               WHERE conversation_id = $1 ORDER BY user_id"#,
+    ) -> Result<Vec<MemberRow>, sqlx::Error> {
+        sqlx::query_as!(
+            MemberRow,
+            r#"SELECT user_id AS "id!", member_kind AS "kind!" FROM msg_members
+               WHERE conversation_id = $1 ORDER BY member_kind DESC, user_id"#,
             conversation.as_str(),
         )
         .fetch_all(self.write.as_ref())
         .await
     }
 
-    pub(crate) async fn insert_conversation(
-        conn: &mut PgConnection,
-        new: NewConversation<'_>,
-    ) -> Result<Option<ConversationId>, sqlx::Error> {
-        sqlx::query_scalar!(
-            r#"INSERT INTO msg_conversations (id, kind, name, dm_key, created_by)
-               VALUES ($1, $2, $3, $4, $5)
-               ON CONFLICT DO NOTHING
-               RETURNING id AS "id!: ConversationId""#,
-            new.id.as_str(),
-            new.kind,
-            new.name,
-            new.dm_key,
-            new.created_by.as_str(),
-        )
-        .fetch_optional(conn)
-        .await
-    }
-
-    pub(crate) async fn insert_member(
-        conn: &mut PgConnection,
-        conversation: &ConversationId,
+    pub(crate) async fn list_public_channels(
+        &self,
         user: &UserId,
-    ) -> Result<u64, sqlx::Error> {
-        let done = sqlx::query!(
-            r#"INSERT INTO msg_members (conversation_id, user_id) VALUES ($1, $2)
-               ON CONFLICT (conversation_id, user_id) DO NOTHING"#,
-            conversation.as_str(),
-            user.as_str(),
-        )
-        .execute(conn)
-        .await?;
-        Ok(done.rows_affected())
-    }
-
-    pub(crate) async fn delete_member(
-        conn: &mut PgConnection,
-        conversation: &ConversationId,
-        user: &UserId,
-    ) -> Result<u64, sqlx::Error> {
-        let done = sqlx::query!(
-            "DELETE FROM msg_members WHERE conversation_id = $1 AND user_id = $2",
-            conversation.as_str(),
-            user.as_str(),
-        )
-        .execute(conn)
-        .await?;
-        Ok(done.rows_affected())
-    }
-
-    pub(crate) async fn update_last_read(
-        conn: &mut PgConnection,
-        conversation: &ConversationId,
-        user: &UserId,
-        seq: i64,
-    ) -> Result<Option<i64>, sqlx::Error> {
-        sqlx::query_scalar!(
-            r#"UPDATE msg_members m
-               SET last_read_seq = GREATEST(m.last_read_seq, LEAST($3, c.last_seq))
+    ) -> Result<Vec<ChannelSummary>, sqlx::Error> {
+        sqlx::query_as!(
+            ChannelSummary,
+            r#"SELECT c.id AS "id!: ConversationId",
+                      c.name AS "name!",
+                      (SELECT count(*) FROM msg_members o
+                       WHERE o.conversation_id = c.id AND o.member_kind = 'user') AS "member_count!",
+                      EXISTS (SELECT 1 FROM msg_members o
+                              WHERE o.conversation_id = c.id AND o.user_id = $1
+                                AND o.member_kind = 'user') AS "joined!"
                FROM msg_conversations c
-               WHERE c.id = m.conversation_id AND m.conversation_id = $1 AND m.user_id = $2
-               RETURNING m.last_read_seq AS "last_read_seq!""#,
-            conversation.as_str(),
+               WHERE c.kind = 'channel' AND c.visibility = 'public' AND c.name IS NOT NULL
+                 AND (EXISTS (SELECT 1 FROM msg_members p
+                              WHERE p.conversation_id = c.id AND p.member_kind = 'user')
+                      OR NOT EXISTS (SELECT 1 FROM msg_members a
+                                     WHERE a.conversation_id = c.id AND a.member_kind = 'agent'))
+               ORDER BY lower(c.name)"#,
             user.as_str(),
-            seq,
         )
-        .fetch_optional(conn)
+        .fetch_all(self.read.as_ref())
         .await
     }
 
@@ -200,9 +217,10 @@ impl ConversationRepository {
             r#"SELECT m.conversation_id AS "conversation_id!: ConversationId",
                       (SELECT count(*) FROM msg_messages x
                        WHERE x.conversation_id = m.conversation_id AND x.seq > m.last_read_seq
-                         AND x.author_id <> m.user_id AND x.deleted_at IS NULL) AS "unread!"
+                         AND NOT (x.author_kind = 'user' AND x.author_id = m.user_id)
+                         AND x.deleted_at IS NULL) AS "unread!"
                FROM msg_members m
-               WHERE m.user_id = $1
+               WHERE m.user_id = $1 AND m.member_kind = 'user'
                ORDER BY m.conversation_id"#,
             user.as_str(),
         )

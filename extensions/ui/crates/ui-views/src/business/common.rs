@@ -21,15 +21,22 @@ use crate::look::control_height;
 const PAGE_MAX_WIDTH: f32 = 1360.0;
 const SKELETON_ROWS: usize = 6;
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum Flow {
+    Scroll,
+    Fill,
+}
+
 #[derive(Debug, Clone, Copy)]
 pub(super) struct PageFrame<'a> {
     pub key: &'a str,
     pub title: &'a str,
     pub place: Place,
     pub size: SizeClass,
+    pub flow: Flow,
 }
 
-const fn gutter(t: &Tokens, place: Place, size: SizeClass) -> f32 {
+pub(super) const fn gutter(t: &Tokens, place: Place, size: SizeClass) -> f32 {
     match place {
         Place::Centre if !size.is_compact() => t.layout.space.lg,
         Place::Centre | Place::Pane => t.layout.space.sm,
@@ -58,7 +65,7 @@ pub(super) fn page(t: &Tokens, frame: &PageFrame<'_>, trailing: Vec<El>, body: V
         .child(heading)
         .child(row().grow(1.0))
         .children(trailing);
-    let column = col()
+    let mut column = col()
         .key(format!("{}-column", frame.key))
         .w_full()
         .max_w(PAGE_MAX_WIDTH)
@@ -68,7 +75,7 @@ pub(super) fn page(t: &Tokens, frame: &PageFrame<'_>, trailing: Vec<El>, body: V
         .gap(s.md)
         .child(header)
         .children(body);
-    col()
+    let mut region = col()
         .key(frame.key.to_owned())
         .role("region")
         .label(frame.title)
@@ -76,10 +83,18 @@ pub(super) fn page(t: &Tokens, frame: &PageFrame<'_>, trailing: Vec<El>, body: V
         .min_w(s.none)
         .h_full()
         .min_h(s.none)
-        .items_center()
-        .scroll(ScrollSpec::default())
-        .scroll_edge_fade(s.lg)
-        .child(column)
+        .items_center();
+    match frame.flow {
+        Flow::Scroll => {
+            region = region
+                .scroll(ScrollSpec::default())
+                .scroll_edge_fade(s.lg);
+        },
+        Flow::Fill => {
+            column = column.h_full().min_h(s.none);
+        },
+    }
+    region.child(column)
 }
 
 // Why: loading, a failed read and an empty page stand where the content

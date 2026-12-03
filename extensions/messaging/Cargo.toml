@@ -9,10 +9,15 @@ repository.workspace = true
 homepage.workspace = true
 publish = false
 
+[features]
+default = []
+agent-replies = []
+
 [dependencies]
 # Audit: the member surface (extension router, api), the database pool and its
 # LISTEN hub, and the notifications slot this member contributes to.
 systemprompt-member-kit = { workspace = true }
+systemprompt-messaging-wire = { workspace = true, features = ["schema", "sqlx", "generate"] }
 systemprompt = { workspace = true, features = ["api", "database", "mcp", "notifications"] }
 # The toolset contract (`McpToolset`, `McpToolHandler`) sits behind this crate's `mcp` feature.
 systemprompt-extension = { workspace = true, features = ["mcp"] }
@@ -31,7 +36,6 @@ thiserror = { workspace = true }
 tracing = { workspace = true }
 
 [build-dependencies]
-# Embeds schema/migrations/ for `extension_migrations!()`.
 systemprompt-extension = { workspace = true }
 
 [lints]

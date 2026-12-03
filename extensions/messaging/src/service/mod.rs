@@ -1,42 +1,49 @@
-//! What a signed-in member may do to the conversations they belong to.
+//! What a signed-in member may do to the conversations they can reach.
 //!
-//! Every call names the caller, and every conversation is reached through the
-//! caller's membership: a conversation the caller is not in answers
-//! `conversation_not_found`, never `forbidden`. A write commits with its
-//! realtime `NOTIFY` in one transaction, so a stream wakes only for what
-//! landed.
+//! Every call names the caller. A conversation is reached through the
+//! caller's membership, or read without it when it is a public channel or an
+//! agent-only conversation; anything else answers `conversation_not_found`,
+//! never `forbidden`. A write commits with its realtime `NOTIFY` in one
+//! transaction, so a stream wakes only for what landed.
 
 mod directory;
 mod members;
 mod people;
 mod posting;
+#[cfg(feature = "agent-replies")]
+mod reply;
+#[cfg(feature = "agent-replies")]
+mod responder;
 
-pub use members::dm_key;
-pub(crate) use posting::Author;
+#[cfg(feature = "agent-replies")]
+pub(crate) use responder::AgentReplies;
 
+use systemprompt::database::DbPool;
 use systemprompt::extension::DynNotificationSink;
 use systemprompt::identifiers::UserId;
-use systemprompt::users::UserRepository;
+use systemprompt::users::{UserRepository, UserStatus};
+use systemprompt_messaging_wire::{Access, ConversationKind};
 
 use crate::MessagingError;
-use crate::directory::messageable;
+use crate::agents::AgentDirectory;
 use crate::grants::DocumentGrants;
 use crate::ids::ConversationId;
 use crate::models::{ConversationList, ConversationView, UnreadCounts, UnreadEntry};
 use crate::realtime::MessagingNotifier;
-use crate::repository::{
-    ConversationRepository, DirectoryRepository, MessageRepository, MessagingRepositories,
-};
+use crate::repository::{ConversationRepository, MessageRepository};
+use crate::rules::{access, member_kind_of, visibility_of};
 
 #[derive(Clone)]
 pub(crate) struct MessagingService {
     conversations: ConversationRepository,
     messages: MessageRepository,
-    directory: DirectoryRepository,
     users: UserRepository,
     sink: Option<DynNotificationSink>,
     grants: DocumentGrants,
+    agents: AgentDirectory,
     notifier: MessagingNotifier,
+    #[cfg(feature = "agent-replies")]
+    replies: Option<AgentReplies>,
 }
 
 impl std::fmt::Debug for MessagingService {
@@ -49,49 +56,64 @@ impl std::fmt::Debug for MessagingService {
 
 impl MessagingService {
     pub(crate) fn new(
-        repositories: MessagingRepositories,
+        db: &DbPool,
         sink: Option<DynNotificationSink>,
         grants: DocumentGrants,
+        agents: AgentDirectory,
         notifier: MessagingNotifier,
     ) -> Self {
-        let MessagingRepositories {
-            conversations,
-            messages,
-            directory,
-            users,
-        } = repositories;
         Self {
-            conversations,
-            messages,
-            directory,
-            users,
+            conversations: ConversationRepository::new(db),
+            messages: MessageRepository::new(db),
+            users: UserRepository::new(db),
             sink: sink.filter(|sink| sink.is_available()),
             grants,
+            agents,
             notifier,
+            #[cfg(feature = "agent-replies")]
+            replies: None,
         }
+    }
+
+    #[cfg(feature = "agent-replies")]
+    pub(crate) fn with_agent_replies(mut self, replies: AgentReplies) -> Self {
+        self.replies = Some(replies);
+        self
     }
 
     pub(crate) const fn notifier(&self) -> &MessagingNotifier {
         &self.notifier
     }
 
-    pub(crate) async fn is_member(
+    pub(crate) async fn find_access(
+        &self,
+        conversation: &ConversationId,
+        user: &UserId,
+    ) -> Result<Option<Access>, MessagingError> {
+        let Some(facts) = self.conversations.find_access_facts(conversation, user).await? else {
+            return Ok(None);
+        };
+        let kinds: Vec<_> = facts.member_kinds.iter().map(String::as_str).map(member_kind_of).collect();
+        Ok(access(
+            facts.is_member,
+            ConversationKind::from_stored(&facts.kind),
+            visibility_of(&facts.visibility),
+            &kinds,
+        ))
+    }
+
+    pub(crate) async fn can_read(
         &self,
         conversation: &ConversationId,
         user: &UserId,
     ) -> Result<bool, MessagingError> {
-        Ok(self
-            .conversations
-            .find_kind_if_member(conversation, user)
-            .await?
-            .is_some())
+        Ok(self.find_access(conversation, user).await?.is_some())
     }
 
     pub(crate) async fn list(&self, user: &UserId) -> Result<ConversationList, MessagingError> {
         let rows = self.conversations.list_for_user(user).await?;
-        let views = rows.into_iter().map(ConversationView::from).collect();
         Ok(ConversationList {
-            conversations: self.with_modes(views).await?,
+            conversations: rows.into_iter().map(ConversationView::from).collect(),
         })
     }
 
@@ -117,8 +139,22 @@ impl MessagingService {
         conversation: &ConversationId,
         user: &UserId,
     ) -> Result<String, MessagingError> {
-        self.conversations
-            .find_kind_if_member(conversation, user)
+        if let Some(kind) = self.conversations.find_kind_if_member(conversation, user).await? {
+            return Ok(kind);
+        }
+        if self.can_read(conversation, user).await? {
+            Err(MessagingError::NotAMember)
+        } else {
+            Err(MessagingError::ConversationNotFound)
+        }
+    }
+
+    async fn require_access(
+        &self,
+        conversation: &ConversationId,
+        user: &UserId,
+    ) -> Result<Access, MessagingError> {
+        self.find_access(conversation, user)
             .await?
             .ok_or(MessagingError::ConversationNotFound)
     }
@@ -136,14 +172,12 @@ impl MessagingService {
         conversation: &ConversationId,
         user: &UserId,
     ) -> Result<ConversationView, MessagingError> {
-        let view = self
-            .conversations
-            .find_member_view(conversation, user)
+        self.require_access(conversation, user).await?;
+        self.conversations
+            .find_view(conversation, user)
             .await?
             .map(ConversationView::from)
-            .ok_or(MessagingError::ConversationNotFound)?;
-        let mut views = self.with_modes(vec![view]).await?;
-        views.pop().ok_or(MessagingError::ConversationNotFound)
+            .ok_or(MessagingError::ConversationNotFound)
     }
 
     async fn touch(&self, conversation: &ConversationId) -> Result<(), MessagingError> {
@@ -154,19 +188,27 @@ impl MessagingService {
     }
 
     async fn require_active(&self, users: &[UserId]) -> Result<(), MessagingError> {
+        if users.is_empty() {
+            return Ok(());
+        }
         let found = self
             .users
             .find_by_ids(users)
             .await?
             .into_iter()
-            .filter(messageable)
+            .filter(|user| user.status == UserStatus::Active)
             .count();
         if found == users.len() {
             Ok(())
         } else {
-            Err(MessagingError::Invalid(
-                "every member must be an active person; service accounts cannot be messaged",
-            ))
+            Err(MessagingError::Invalid("every member must be an active user"))
         }
+    }
+
+    fn require_agent(&self, name: &str) -> Result<String, MessagingError> {
+        self.agents
+            .find(name)
+            .map(|agent| agent.name)
+            .ok_or_else(|| MessagingError::UnknownAgent(name.trim().to_owned()))
     }
 }

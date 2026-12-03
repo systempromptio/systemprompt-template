@@ -1,5 +1,5 @@
-//! The thread's composer: the draft, the documents waiting to go with it
-//! and its Send and attach steps.
+//! The thread's composer: its draft, the attachments it carries and its send
+//! and attach steps.
 
 use systemprompt_ui_components::button::ButtonKind;
 use systemprompt_ui_components::chip::{Chip, ChipTone};
@@ -58,8 +58,8 @@ pub(super) fn composer<S: 'static>(
         (ButtonKind::Primary, thread.sending),
         send,
         MessagesIntent::Send,
-        size,
-    ));
+            size,
+        ));
     col()
         .key("message-composer")
         .role("form")
