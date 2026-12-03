@@ -10,9 +10,9 @@ use systemprompt_ui_components::page::Empty;
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::tabs::segmented::SegmentedProps;
 use systemprompt_ui_components::theme::Tokens;
-use systemprompt_ui_components::theme::rune::{El, col};
+use systemprompt_ui_components::theme::rune::{El, col, row};
 
-use super::model::{BrainPage, RecallAudience, RecallDay};
+use super::model::{BrainPage, Recall, RecallAudience, RecallDay};
 use super::page::{act, intro, read_state};
 use super::recall::opened;
 use super::strings::{BrainWords as W, MoreWords as M};
@@ -29,13 +29,27 @@ fn audience<S: 'static>(t: &Tokens, page: &BrainPage, send: Dispatch<S>) -> El {
         .map(|a| strings::audience(locale, *a).to_owned())
         .collect();
     let picked = RecallAudience::ALL.iter().position(|a| *a == page.audience);
-    SegmentedProps::new("brain-audience", W::Audience.text(locale), options)
+    let switch = SegmentedProps::new("brain-audience", W::Audience.text(locale), options)
         .selected(picked)
         .view(t, move |state: &mut S, index: usize| {
             if let Some(audience) = RecallAudience::ALL.get(index) {
                 send(state, BrainIntent::Audience(*audience));
             }
-        })
+        });
+    row().key("brain-audience-row").child(switch)
+}
+
+fn title(recall: &Recall, locale: Locale) -> String {
+    let time = recall
+        .when
+        .absolute
+        .rsplit_once(", ")
+        .map_or(recall.when.absolute.as_str(), |(_, time)| time);
+    let line = strings::recall_line(locale, &recall.client, time);
+    recall.project.as_ref().map_or_else(
+        || line.clone(),
+        |project| format!("{line} \u{b7} {project}"),
+    )
 }
 
 fn day<S: 'static>(
@@ -67,7 +81,7 @@ fn day<S: 'static>(
         root = root.child(
             ListRow::new(
                 format!("recall-{}", recall.id.as_str()),
-                strings::recall_line(locale, &recall.client, &recall.session),
+                title(recall, locale),
             )
             .subtitle(strings::recall_counts(
                 locale,
@@ -83,7 +97,13 @@ fn day<S: 'static>(
             .description(recall.when.absolute.clone()),
         );
         if let Some((at, load)) = open {
-            root = root.child(opened(t, page, (at, load), (size, locale), send));
+            root = root.child(opened(
+                t,
+                page,
+                (at, &recall.session, load),
+                (size, locale),
+                send,
+            ));
         }
     }
     root

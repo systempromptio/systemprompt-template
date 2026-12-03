@@ -30,6 +30,7 @@ use systemprompt_ui_views::transcript::RowRef;
 
 use super::super::{LiveApp, work};
 pub use super::brain_intents::{intent, read, run, show_fact};
+pub use super::brain_palette::{palette_entries, run_palette};
 pub use super::brain_parts::part_keys;
 pub use super::brain_slots::BRAIN_HOST;
 pub use super::brain_wire::{BrainEffect, BrainEvent};
@@ -100,6 +101,10 @@ pub(super) fn row<T: AsRef<str>>(id: T) -> RowRef {
     RowRef(id.as_ref().to_owned())
 }
 
+pub(in super::super) fn fact_id(at: &RowRef) -> Option<BrainFactId> {
+    BrainFactId::try_new(at.0.clone()).ok()
+}
+
 impl BrainState {
     #[must_use]
     pub const fn availability(&self, admitted: bool) -> Availability {
@@ -159,10 +164,6 @@ impl BrainState {
             .chain(subject)
             .chain(detail)
             .find(|f| f.id == *id)
-    }
-
-    pub(in super::super) fn fact_id(&self, at: &RowRef) -> Option<BrainFactId> {
-        BrainFactId::try_new(at.0.clone()).ok()
     }
 
     pub fn proposal_id(&self, at: &RowRef) -> Option<BrainProposalId> {

@@ -3,6 +3,7 @@
 //! registration in flight, held, revoked or failed, each with its one way
 //! forward.
 
+use systemprompt_ui_components::button::ButtonKind;
 use systemprompt_ui_components::locale::Locale;
 use systemprompt_ui_components::notice::{Callout, CalloutTone, InlineNotice};
 use systemprompt_ui_components::size_class::SizeClass;
@@ -13,11 +14,17 @@ use super::strings::{self, NoticeWords as W, word};
 use super::{Dispatch, NotificationIntent, PushBanner, age};
 use crate::governance::ago_in;
 
+// Why: allowing is the one thing the ask is for, so it is its primary.
+const PUSH_ALLOW_KEY: &str = "push-allow";
+
 pub(super) fn quiet(key: &str, words: String, size: SizeClass) -> InlineNotice {
     InlineNotice::new(key.to_owned(), words).size_class(size)
 }
 
-pub(super) fn call<S: 'static>(send: Dispatch<S>, intent: NotificationIntent) -> impl Fn(&mut S) + 'static {
+pub(super) fn call<S: 'static>(
+    send: Dispatch<S>,
+    intent: NotificationIntent,
+) -> impl Fn(&mut S) + 'static {
     move |state: &mut S| send(state, intent.clone())
 }
 
@@ -31,7 +38,10 @@ pub(super) fn push_line<S: 'static>(
     let say = |key: W| word(l, key).to_owned();
     let register = |notice: InlineNotice, can: bool| {
         if can {
-            notice.action(say(W::PushRegister), call(send, NotificationIntent::RegisterPush))
+            notice.action(
+                say(W::PushRegister),
+                call(send, NotificationIntent::RegisterPush),
+            )
         } else {
             notice
         }
@@ -44,7 +54,12 @@ pub(super) fn push_line<S: 'static>(
             say(W::PushAsk),
         )
         .size_class(size)
-        .action(say(W::PushAllow), call(send, NotificationIntent::AllowPush))
+        .action_keyed(
+            PUSH_ALLOW_KEY,
+            ButtonKind::Primary,
+            say(W::PushAllow),
+            call(send, NotificationIntent::AllowPush),
+        )
         .build(t),
         PushBanner::Denied => Callout::new(
             "push-denied",
@@ -61,9 +76,7 @@ pub(super) fn push_line<S: 'static>(
         PushBanner::Unavailable => {
             quiet("push-unavailable", say(W::PushUnavailable), size).build(t)
         },
-        PushBanner::Ready => {
-            register(quiet("push-ready", say(W::PushReady), size), true).build(t)
-        },
+        PushBanner::Ready => register(quiet("push-ready", say(W::PushReady), size), true).build(t),
         PushBanner::Registering => quiet("push-registering", say(W::PushRegistering), size)
             .build(t)
             .busy(true),
@@ -72,7 +85,10 @@ pub(super) fn push_line<S: 'static>(
             strings::push_registered(l, provider, &ago_in(l, age(*ago))),
             size,
         )
-        .action(say(W::PushRevoke), call(send, NotificationIntent::RevokePush))
+        .action(
+            say(W::PushRevoke),
+            call(send, NotificationIntent::RevokePush),
+        )
         .build(t),
         PushBanner::Revoked { can_register } => register(
             quiet("push-revoked", say(W::PushRevoked), size),

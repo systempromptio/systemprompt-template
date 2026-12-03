@@ -9,10 +9,10 @@ use systemprompt_ui_components::graph::{
     NodeRole,
 };
 use systemprompt_ui_components::locale::{Catalogue, Locale, Plural};
-use systemprompt_ui_components::page::{Empty, ListDetail, Place as PagePlace};
+use systemprompt_ui_components::page::Empty;
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::Tokens;
-use systemprompt_ui_components::theme::rune::{El, col};
+use systemprompt_ui_components::theme::rune::{El, col, row};
 use systemprompt_ui_components::typography;
 
 use super::graph_bar::bar;
@@ -27,12 +27,15 @@ pub const BRAIN_GRAPH_KEY: &str = "brain-graph";
 const HUB_GROWTH: f32 = 0.03;
 const FOLD_AT: usize = 12;
 const LOADING_ROWS: usize = 3;
+const LEAST_ROWS: f32 = 8.0;
+const PANE_ROWS: f32 = 5.0;
 
 const fn extent(size: SizeClass, place: Place) -> [f32; 2] {
     match (place, size) {
         (Place::Pane, _) => [288.0, 360.0],
         (Place::Centre, SizeClass::Compact) => [340.0, 420.0],
-        (Place::Centre, SizeClass::Regular | SizeClass::Wide) => [600.0, 460.0],
+        (Place::Centre, SizeClass::Regular) => [540.0, 400.0],
+        (Place::Centre, SizeClass::Wide) => [600.0, 540.0],
     }
 }
 
@@ -192,10 +195,20 @@ fn canvas<S: 'static>(
     .locale(locale)
     .size_class(size)
     .extras(extras)
+    .fill(
+        t.layout.row_tall
+            * if page.place == Place::Pane {
+                PANE_ROWS
+            } else {
+                LEAST_ROWS
+            },
+    )
     .build(t, &model, &page.graph);
     col()
         .key("brain-graph-canvas")
-        .w_full()
+        .grow(1.0)
+        .min_w(t.layout.space.none)
+        .min_h(t.layout.space.none)
         .gap(t.layout.space.xs)
         .child(
             typography::meta(t, size, count_line(graph, locale))
@@ -203,6 +216,15 @@ fn canvas<S: 'static>(
                 .wrap(),
         )
         .child(view)
+}
+
+pub(super) fn inspector_beside(page: &BrainPage, size: SizeClass) -> bool {
+    page.place == Place::Centre && !size.is_compact()
+}
+
+pub(super) fn graph_fills(page: &BrainPage, size: SizeClass) -> bool {
+    page.tab == super::BrainTab::Graph
+        && (page.subjects.open.is_none() || inspector_beside(page, size))
 }
 
 pub(super) fn graph_tab<S: 'static>(
@@ -243,26 +265,32 @@ pub(super) fn graph_tab<S: 'static>(
         );
         return out;
     }
-    let place = match page.place {
-        Place::Centre => PagePlace::Centre,
-        Place::Pane => PagePlace::Pane,
+    let drawn = canvas(t, page, graph, (size, locale), host);
+    let Some(open) = page.subjects.open.as_ref() else {
+        out.push(drawn.w_full());
+        return out;
     };
-    let opened = page
-        .subjects
-        .open
-        .as_ref()
-        .map(|open| inspector(t, page, open, (size, locale), host.send));
-    out.push(
-        ListDetail::new(
-            "brain-graph-page",
-            canvas(t, page, graph, (size, locale), host),
-        )
-        .list_width(extent(size, page.place)[0])
-        .detail(opened)
-        .place(place)
-        .size_class(size)
-        .locale(locale)
-        .build(t),
-    );
+    let opened = inspector(t, page, open, (size, locale), host.send);
+    let beside = inspector_beside(page, size);
+    let area = if beside {
+        row()
+            .key("brain-graph-page")
+            .w_full()
+            .grow(1.0)
+            .min_h(t.layout.space.none)
+            .gap(t.layout.space.md)
+            .child(drawn)
+            .child(opened.w(t.layout.sidebar_width))
+    } else {
+        col()
+            .key("brain-graph-page")
+            .w_full()
+            .grow(1.0)
+            .min_h(t.layout.space.none)
+            .gap(t.layout.space.md)
+            .child(drawn.w_full())
+            .child(opened.w_full())
+    };
+    out.push(area);
     out
 }

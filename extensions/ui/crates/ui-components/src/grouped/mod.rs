@@ -105,6 +105,7 @@ pub struct GroupedRow {
     trailing: Vec<El>,
     chevron: bool,
     selected: bool,
+    dense: bool,
     title_ink: Option<Color>,
     label: Option<String>,
     press: Option<Attach>,
@@ -122,6 +123,7 @@ impl GroupedRow {
             trailing: Vec::new(),
             chevron: false,
             selected: false,
+            dense: false,
             title_ink: None,
             label: None,
             press: None,
@@ -165,6 +167,14 @@ impl GroupedRow {
         self
     }
 
+    // Why: a tile of a two-column group: the touch target's height, the
+    // tighter inset and the interface step, so two fit a drawer's width.
+    #[must_use]
+    pub const fn dense(mut self) -> Self {
+        self.dense = true;
+        self
+    }
+
     #[must_use]
     pub const fn title_ink(mut self, ink: Color) -> Self {
         self.title_ink = Some(ink);
@@ -200,9 +210,14 @@ impl GroupedRow {
 
     pub fn build(self, t: &Tokens) -> El {
         let p = &t.phone;
+        let s = &t.layout.space;
         let title = text(self.title.clone())
             .key("title")
-            .font(t.kit.ty.body)
+            .font(if self.dense {
+                t.kit.ty.ui
+            } else {
+                t.kit.ty.body
+            })
             .color(self.title_ink.unwrap_or(p.text))
             .truncate();
         let mut copy = col()
@@ -230,6 +245,12 @@ impl GroupedRow {
             );
         }
         let mut root = frame(t, self.key).label(self.label.unwrap_or(self.title));
+        if self.dense {
+            root = root
+                .min_h(SizeClass::Compact.hit_target(t))
+                .px(s.sm)
+                .gap(s.xs);
+        }
         if self.selected {
             root = root
                 .fill(p.selected_row)

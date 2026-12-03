@@ -11,7 +11,6 @@ use systemprompt_ui_sections::approvals::Verdict;
 
 use super::detail::{follow_conversation, leave_conversation, open_run};
 use super::{Inner, Surfaces, Update, locked, open};
-use crate::bind::error_words;
 use crate::model::ThemeWord;
 use crate::route::Screen;
 use crate::state::Intent;
@@ -30,7 +29,7 @@ pub(super) async fn work(inner: Arc<Inner>) {
             return;
         };
         if let Err(error) = run(&inner, intent).await {
-            inner.push(Update::Failed(error_words(&error)));
+            inner.push(Update::Failed(crate::bind::Failure::of(&error)));
         }
     }
 }

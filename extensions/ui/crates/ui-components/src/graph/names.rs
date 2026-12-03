@@ -9,9 +9,10 @@ use crate::theme::rune::{El, el};
 use crate::typography::{TextRole, caption};
 
 const NAME_SPAN: f32 = 3.0;
-const GLYPH_SHARE: f32 = 0.56;
+const GLYPH_SHARE: f32 = 0.62;
 const LINE_SHARE: f32 = 1.4;
-const LEAST_BUDGET: usize = 6;
+const LEAST_BUDGET: usize = 24;
+const FEW_NODES: usize = 30;
 const LEAF_NAMES_ZOOM: f32 = 1.6;
 const EDGE_NAMES_ZOOM: f32 = 2.0;
 const EDGE: &str = "edge:";
@@ -66,6 +67,7 @@ impl<S: 'static> GraphView<S> {
             }
             let rank = rank(&node.id, node.role, scene, state);
             let wanted = rank != Rank::Leaf
+                || model.nodes.len() < FEW_NODES
                 || scene.zoom >= LEAF_NAMES_ZOOM
                 || scene.lit(&node.id)
                 || scene.spotlit();
@@ -120,9 +122,19 @@ impl<S: 'static> GraphView<S> {
             .iter()
             .map(|(id, &(at, radius))| Disc { id, at, radius })
             .collect();
+        let segments: Vec<([f32; 2], [f32; 2])> = model
+            .edges
+            .iter()
+            .filter_map(|e| {
+                Some((
+                    scene.at.get(e.from.as_str())?.0,
+                    scene.at.get(e.to.as_str())?.0,
+                ))
+            })
+            .collect();
         let spots = place(
             self.asks(model, scene, state),
-            &discs,
+            (&discs, &segments),
             &self.metrics(t),
             self.size,
         );
@@ -142,6 +154,11 @@ impl<S: 'static> GraphView<S> {
                         .key(format!("{}-edge-{ends}", self.key))
                         .radius(t.layout.control_radius)
                         .fill(t.kit.c.surface_raised),
+                    None if spot.plate => base
+                        .key(format!("{}-name-{}", self.key, spot.id))
+                        .radius(t.layout.control_radius)
+                        .fill(t.kit.c.bg_base)
+                        .opacity(scene.opacity(&spot.id)),
                     None => base
                         .key(format!("{}-name-{}", self.key, spot.id))
                         .opacity(scene.opacity(&spot.id)),

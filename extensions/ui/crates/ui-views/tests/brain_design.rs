@@ -78,7 +78,7 @@ fn each_tab_has_at_most_one_primary_and_a_held_decision_says_so() {
             .filter_map(|e| e.text)
             .collect::<Vec<_>>()
             .join(" ");
-        assert!(words.contains("Remembering"), "{brand:?}: {words}");
+        assert!(words.contains("Recording"), "{brand:?}: {words}");
     }
 }
 

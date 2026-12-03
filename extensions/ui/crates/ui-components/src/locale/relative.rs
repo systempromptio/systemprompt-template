@@ -72,6 +72,24 @@ pub fn ago(locale: Locale, elapsed: Elapsed) -> String {
     }
 }
 
+// Why: the same time as [`ago`] in the few characters a Compact row's
+// trailing column has; the row's spoken label keeps the long form.
+#[must_use]
+pub fn ago_short(locale: Locale, elapsed: Elapsed) -> String {
+    let counted = |key: LocaleWords, n: u64| key.say(locale, &[("count", n.to_string().as_str())]);
+    match elapsed {
+        Elapsed::Now
+        | Elapsed::Minutes(0)
+        | Elapsed::Hours(0)
+        | Elapsed::Days(0)
+        | Elapsed::Weeks(0) => LocaleWords::Now.text(locale).to_owned(),
+        Elapsed::Minutes(n) => counted(LocaleWords::ShortMinutes, n),
+        Elapsed::Hours(n) => counted(LocaleWords::ShortHours, n),
+        Elapsed::Days(n) => counted(LocaleWords::ShortDays, n),
+        Elapsed::Weeks(n) => counted(LocaleWords::ShortWeeks, n),
+    }
+}
+
 /// A month of the year.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Month {

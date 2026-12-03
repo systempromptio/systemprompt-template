@@ -23,7 +23,7 @@ pub(super) fn act(app: &mut LiveApp, at: &RowRef, action: FactAction) {
     if app.brain.acting.is_some() {
         return;
     }
-    let Some(id) = app.brain.fact_id(at) else {
+    let Some(id) = crate::live::destinations::brain::fact_id(at) else {
         return;
     };
     app.brain.refused = None;
@@ -34,9 +34,7 @@ pub(super) fn act(app: &mut LiveApp, at: &RowRef, action: FactAction) {
 }
 
 fn toggle_pin(app: &mut LiveApp, at: &RowRef) {
-    let pinned = app
-        .brain
-        .fact_id(at)
+    let pinned = crate::live::destinations::brain::fact_id(at)
         .and_then(|id| app.brain.listing.fact(&id).map(|fact| fact.pinned));
     match pinned {
         Some(true) => act(app, at, FactAction::Unpin),

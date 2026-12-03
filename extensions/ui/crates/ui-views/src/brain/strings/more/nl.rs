@@ -32,7 +32,7 @@ pub(super) const fn text(key: MoreWords) -> &'static str {
         },
         MoreWords::GraphEmptyTitle => "Nog geen verbanden",
         MoreWords::GraphEmpty => {
-            "Verbanden komen van feiten waarvan de velden een ander onderwerp noemen, zoals een besluit dat zijn klant noemt. Voeg zulke feiten toe of bevestig ze en ze verschijnen hier."
+            "Verbanden komen van feiten waarvan de velden een ander onderwerp noemen, zoals een besluit dat zijn klant noemt. Zodra zulke feiten bestaan, verschijnen ze hier."
         },
         MoreWords::SubjectsOne => "{{count}} onderwerp",
         MoreWords::SubjectsOther => "{{count}} onderwerpen",
@@ -42,7 +42,7 @@ pub(super) const fn text(key: MoreWords) -> &'static str {
         MoreWords::GraphCountCut => "{{subjects}}, {{links}}; de meest verbonden worden getoond",
         MoreWords::Unsorted => "Geen soort",
         MoreWords::GraphFind => "Een onderwerp zoeken",
-        MoreWords::GraphFindHint => "Een onderwerp zoeken",
+        MoreWords::GraphFindHint => "Een onderwerp zoeken op naam of soort:id",
         MoreWords::Depth => "Hoe ver te kijken",
         MoreWords::DepthOne => "Buren",
         MoreWords::DepthTwo => "Twee stappen",
@@ -63,7 +63,7 @@ pub(super) const fn text(key: MoreWords) -> &'static str {
         MoreWords::FactsHeld => "{{count}} feiten",
         MoreWords::Resolve => "Afhandelen",
         MoreWords::ResolveAsk => {
-            "Beslis over deze betwisting. Toekennen trekt het feit in; afwijzen laat het feit zoals het is."
+            "Beslis over deze betwisting. Toekennen trekt het feit in. Afwijzen bevestigt het feit opnieuw zodra er geen andere betwisting meer openstaat."
         },
         MoreWords::ResolveNote => "Notitie voor het verslag (optioneel)",
         MoreWords::Uphold => "Toekennen: feit intrekken",
@@ -75,16 +75,14 @@ pub(super) const fn text(key: MoreWords) -> &'static str {
         MoreWords::Replay => "Op eerdere gebeurtenissen proberen",
         MoreWords::ReplayTitle => "Wat dit voorstel zou hebben gedaan",
         MoreWords::ReplaySaid => {
-            "In de afgelopen 30 dagen, uit {{events}} gebeurtenissen, zou het {{create}} feiten hebben gemaakt, {{revise}} herzien, {{dispute}} betwistingen geopend en {{unchanged}} ongewijzigd gelaten."
+            "Opnieuw afgespeelde gebeurtenissen in de afgelopen 30 dagen: {{events}}. Nieuw: {{create}}, herzien: {{revise}}, betwist: {{dispute}}, ongewijzigd: {{unchanged}}."
         },
-        MoreWords::ReplayFailed => {
-            "{{skipped}} gebeurtenissen konden niet opnieuw worden afgespeeld."
-        },
+        MoreWords::ReplayFailed => "Niet af te spelen: {{skipped}}.",
         MoreWords::Close => "Sluiten",
         MoreWords::FieldOptional => "{{label}} (optioneel)",
         MoreWords::HintDate => "Een datum, zoals 2026-12-31",
         MoreWords::HintNumber => "Een getal",
-        MoreWords::HintEntity => "Wie of wat het noemt, als soort:id",
+        MoreWords::HintEntity => "Een ander onderwerp waar dit feit naar verwijst, als soort:id",
         MoreWords::HintChoice => "Een van de waarden die deze soort declareert",
         MoreWords::Yes => "Ja",
         MoreWords::No => "Nee",
@@ -97,7 +95,7 @@ pub(super) const fn text(key: MoreWords) -> &'static str {
         MoreWords::Erase => "Wissen",
         MoreWords::Erasing => "Wissen…",
         MoreWords::EraseAsk => {
-            "Dit feit definitief wissen? Het wordt verwijderd met zijn hele geschiedenis en kan nooit meer worden vastgelegd. Dit kan niet ongedaan worden gemaakt."
+            "Dit feit definitief wissen? Het wordt verwijderd en kan nooit meer worden vastgelegd. Dit kan niet ongedaan worden gemaakt."
         },
         MoreWords::EraseYes => "Definitief wissen",
         MoreWords::EditRefused => "De velden zijn niet opgeslagen",
@@ -129,5 +127,7 @@ pub(super) const fn text(key: MoreWords) -> &'static str {
         MoreWords::Yesterday => "Gisteren",
         MoreWords::AllStatuses => "Alle",
         MoreWords::FactsHeldOne => "{{count}} feit",
+        MoreWords::SessionLine => "Sessie {{session}}",
+        MoreWords::OpenKindFacts => "De feiten van een soort openen",
     }
 }

@@ -9,17 +9,16 @@ use systemprompt_ui_components::typography::{TextRole, role};
 
 use super::super::Ctx;
 use super::words::PhoneKnowledgeWords as W;
-use super::{say, status, word};
+use super::{say, send, status, word};
 use crate::state::PhoneState;
-use crate::state::knowledge::{PhoneKnowledgeAnswer, PhoneKnowledgeHit, PhoneKnowledgeLoad};
+use systemprompt_ui_sections::knowledge::{Answering, KnowledgeIntent, KnowledgeLoad, SearchHit};
 
-fn hit_row(c: &Ctx<'_>, key: String, title: &str, hit: &PhoneKnowledgeHit) -> El {
-    let id = hit.document.clone();
+fn hit_row(c: &Ctx<'_>, key: String, title: &str, hit: &SearchHit) -> El {
     GroupedRow::new(key, title.to_owned())
         .subtitle(hit.snippet.clone())
         .label(format!("{title}, {}", hit.snippet))
         .chevron()
-        .on_press(move |s: &mut PhoneState| s.knowledge_open(id.clone()))
+        .on_press(send(KnowledgeIntent::Open(hit.document.clone())))
         .build(c.t)
 }
 
@@ -27,16 +26,18 @@ fn answer(c: &Ctx<'_>, s: &PhoneState) -> Option<El> {
     let key = "kb-answer";
     let line = |words: &str| Some(status(c, key, words.to_owned()));
     match &s.knowledge.answer {
-        PhoneKnowledgeAnswer::None => None,
-        PhoneKnowledgeAnswer::Asking => line(word(s, W::Asking)).map(|e| e.busy(true)),
-        PhoneKnowledgeAnswer::NotFound => line(word(s, W::NotFound)),
-        PhoneKnowledgeAnswer::NotOffered => line(word(s, W::NotOffered)),
-        PhoneKnowledgeAnswer::Failed(why) => Some(
-            InlineNotice::new(key, format!("{} {why}", word(s, W::AnswerFailed)))
-                .size_class(c.size)
-                .build(c.t),
-        ),
-        PhoneKnowledgeAnswer::Answered { text, sources } => {
+        Answering::None => None,
+        Answering::Asking => line(word(s, W::Asking)).map(|e| e.busy(true)),
+        Answering::NotFound => line(word(s, W::NotFound)),
+        Answering::Failed(problem) => {
+            let why = problem.text(s.locale);
+            Some(
+                InlineNotice::new(key, format!("{} {why}", word(s, W::AnswerFailed)))
+                    .size_class(c.size)
+                    .build(c.t),
+            )
+        },
+        Answering::Answered { text, sources } => {
             let rows = sources.iter().map(|(number, hit)| {
                 let title = say(
                     s,
@@ -76,20 +77,20 @@ fn answer(c: &Ctx<'_>, s: &PhoneState) -> Option<El> {
 
 fn hits(c: &Ctx<'_>, s: &PhoneState) -> Vec<El> {
     let kb = &s.knowledge;
-    match &kb.searched {
-        PhoneKnowledgeLoad::Idle => Vec::new(),
-        PhoneKnowledgeLoad::Loading => {
+    match kb.searched {
+        KnowledgeLoad::Idle => Vec::new(),
+        KnowledgeLoad::Loading => {
             vec![status(c, "kb-hits", word(s, W::Searching).to_owned()).busy(true)]
         },
-        PhoneKnowledgeLoad::NotOffered => {
-            vec![status(c, "kb-hits", word(s, W::NotOffered).to_owned())]
+        KnowledgeLoad::Failed(problem) => {
+            let why = problem.text(s.locale);
+            vec![
+                InlineNotice::new("kb-hits", format!("{} {why}", word(s, W::SearchFailed)))
+                    .size_class(c.size)
+                    .build(c.t),
+            ]
         },
-        PhoneKnowledgeLoad::Failed(why) => vec![
-            InlineNotice::new("kb-hits", format!("{} {why}", word(s, W::SearchFailed)))
-                .size_class(c.size)
-                .build(c.t),
-        ],
-        PhoneKnowledgeLoad::Ready if kb.hits.is_empty() => {
+        KnowledgeLoad::Ready if kb.hits.is_empty() => {
             let query = kb.query.text.trim().to_owned();
             vec![status(
                 c,
@@ -97,7 +98,7 @@ fn hits(c: &Ctx<'_>, s: &PhoneState) -> Vec<El> {
                 say(s, W::NoHits, &[("query", &query)]),
             )]
         },
-        PhoneKnowledgeLoad::Ready => {
+        KnowledgeLoad::Ready => {
             let mut out = vec![grouped::section_label(
                 c.t,
                 "kb-hits-heading",
@@ -128,7 +129,11 @@ pub(super) fn search(c: &Ctx<'_>, s: &PhoneState) -> Vec<El> {
             c.t,
             &s.knowledge.query,
             |s: &mut PhoneState| &mut s.knowledge.query,
-            |input| input.on_submit(|s: &mut PhoneState, _| s.knowledge_search()),
+            |input| {
+                input.on_submit(|s: &mut PhoneState, _| {
+                    s.knowledge_intent(KnowledgeIntent::Search);
+                })
+            },
         );
     let mut out = vec![field];
     out.extend(answer(c, s));

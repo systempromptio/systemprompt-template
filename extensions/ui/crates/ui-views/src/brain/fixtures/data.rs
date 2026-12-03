@@ -1,20 +1,26 @@
 //! The Brain the pictures draw: kinds, topics, facts, an overview and one
 //! fact's body and fields.
 
-use systemprompt_screens::brain::Load;
-use systemprompt_ui_views::brain::{
+use crate::brain::{
     BrainOverview, FactBody, FactFieldKind, FactRow, FactState, FieldInput, FieldsForm, FilterChip,
     KindField, KindHealth, KindInfo, TimelineLine, TopicInfo,
 };
-use systemprompt_ui_views::drive::When;
-use systemprompt_ui_views::transcript::RowRef;
+use crate::drive::When;
+use crate::transcript::RowRef;
+use systemprompt_screens::brain::Load;
 
 const MIN: i64 = 60_000;
 
+const NOW: i64 = 9 * 60 + 54;
+const DAY: i64 = 24 * 60;
+
 fn when(ago: i64) -> When {
+    let at = NOW - ago / MIN;
+    let day = 3 + at.div_euclid(DAY);
+    let minute = at.rem_euclid(DAY);
     When {
         ago_ms: ago,
-        absolute: "3 Dec 2026, 09:40".to_owned(),
+        absolute: format!("{day} Dec 2026, {:02}:{:02}", minute / 60, minute % 60),
     }
 }
 
@@ -32,7 +38,8 @@ fn field(name: &str, label: &str, kind: FactFieldKind, required: bool) -> KindFi
     }
 }
 
-pub(crate) fn kinds() -> Vec<KindInfo> {
+#[must_use]
+pub fn kinds() -> Vec<KindInfo> {
     let k = |id: &str, name: &str, subject: &str, fields| KindInfo {
         id: id.to_owned(),
         name: name.to_owned(),
@@ -72,7 +79,8 @@ pub(crate) fn kinds() -> Vec<KindInfo> {
     ]
 }
 
-pub(crate) fn topics() -> Vec<TopicInfo> {
+#[must_use]
+pub fn topics() -> Vec<TopicInfo> {
     [
         ("billing", "Billing"),
         ("renewals", "Renewals"),
@@ -87,12 +95,10 @@ pub(crate) fn topics() -> Vec<TopicInfo> {
 }
 
 fn fact(
-    id: &str,
-    statement: &str,
+    (id, statement): (&str, &str),
     (kind, name): (&str, &str),
     subject: &str,
-    state: FactState,
-    ago: i64,
+    (state, ago): (FactState, i64),
     topics: &[&str],
 ) -> FactRow {
     FactRow {
@@ -114,69 +120,71 @@ fn fact(
     }
 }
 
-pub(crate) fn facts() -> Vec<FactRow> {
+#[must_use]
+pub fn facts() -> Vec<FactRow> {
     let d = ("decision", "Decision");
     let p = ("preference", "Preference");
     let c = ("price_point", "Price point");
     vec![
         fact(
-            "f1",
-            "Acme renews on the enterprise tier each March, with the price fixed for the first year",
+            (
+                "f1",
+                "Acme renews on the enterprise tier each March, with the price fixed for the first year",
+            ),
             d,
             "client:acme",
-            FactState::Confirmed,
-            2 * 60 * MIN,
+            (FactState::Confirmed, 2 * 60 * MIN),
             &["renewals"],
         ),
         fact(
-            "f2",
-            "Zenith moved its billing contact to the finance inbox in October",
+            (
+                "f2",
+                "Zenith moved its billing contact to the finance inbox in October",
+            ),
             d,
             "client:zenith",
-            FactState::Proposed,
-            26 * 60 * MIN,
+            (FactState::Proposed, 26 * 60 * MIN),
             &["billing"],
         ),
         fact(
-            "f3",
-            "Invoices go to the finance inbox, never to the account owner",
+            (
+                "f3",
+                "Invoices go to the finance inbox, never to the account owner",
+            ),
             p,
             "person:dana",
-            FactState::Confirmed,
-            3 * 24 * 60 * MIN,
+            (FactState::Confirmed, 3 * 24 * 60 * MIN),
             &["billing"],
         ),
         fact(
-            "f4",
-            "Release notes are written in plain English with no marketing phrasing",
+            (
+                "f4",
+                "Release notes are written in plain English with no marketing phrasing",
+            ),
             p,
             "person:ada",
-            FactState::Candidate,
-            8 * 24 * 60 * MIN,
+            (FactState::Candidate, 8 * 24 * 60 * MIN),
             &["writing"],
         ),
         fact(
-            "f5",
-            "Acme pays 48,000 a year on the enterprise tier",
+            ("f5", "Acme pays 48,000 a year on the enterprise tier"),
             c,
             "client:acme",
-            FactState::Disputed,
-            40 * MIN,
+            (FactState::Disputed, 40 * MIN),
             &["billing"],
         ),
         fact(
-            "f6",
-            "Northwind asked for net 60 payment terms",
+            ("f6", "Northwind asked for net 60 payment terms"),
             d,
             "client:northwind",
-            FactState::Stale,
-            45 * 24 * 60 * MIN,
+            (FactState::Stale, 45 * 24 * 60 * MIN),
             &["billing"],
         ),
     ]
 }
 
-pub(crate) fn filters(on: Option<FactState>) -> Vec<FilterChip> {
+#[must_use]
+pub fn filters(on: Option<FactState>) -> Vec<FilterChip> {
     FactState::ALL
         .iter()
         .map(|s| FilterChip {
@@ -187,7 +195,8 @@ pub(crate) fn filters(on: Option<FactState>) -> Vec<FilterChip> {
         .collect()
 }
 
-pub(crate) fn overview() -> BrainOverview {
+#[must_use]
+pub fn overview() -> BrainOverview {
     let k = |kind: &str, name: &str, facts, recalled, cited, corrected, due| KindHealth {
         kind: kind.to_owned(),
         name: name.to_owned(),
@@ -220,7 +229,8 @@ pub(crate) fn overview() -> BrainOverview {
     }
 }
 
-pub(crate) fn body() -> FactBody {
+#[must_use]
+pub fn body() -> FactBody {
     FactBody {
         statement: "Acme renews on the enterprise tier each March, with the price fixed for the first year.".to_owned(),
         source: "The renewal call on 12 November, confirmed by Dana Whitfield".to_owned(),
@@ -237,7 +247,8 @@ pub(crate) fn body() -> FactBody {
     }
 }
 
-pub(crate) fn editing() -> FieldsForm {
+#[must_use]
+pub fn editing() -> FieldsForm {
     let kinds = kinds();
     let texts = [
         "acme",
@@ -255,6 +266,7 @@ pub(crate) fn editing() -> FieldsForm {
     }
 }
 
-pub(crate) const fn ready<T>(value: T) -> Load<T> {
+#[must_use]
+pub const fn ready<T>(value: T) -> Load<T> {
     Load::Ready(value)
 }

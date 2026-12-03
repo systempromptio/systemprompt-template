@@ -38,7 +38,7 @@ pub(super) async fn run(inner: &Arc<Inner>, intent: Intent) -> Result<(), Mobile
             }
         },
         Intent::Knowledge(intent) => {
-            super::knowledge::run(inner, &intent);
+            super::knowledge::run(inner, intent).await;
             Ok(())
         },
         _ => Ok(()),

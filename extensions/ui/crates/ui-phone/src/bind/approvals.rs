@@ -14,17 +14,18 @@ use systemprompt_ui_sections::approvals::{
 };
 use systemprompt_ui_sections::row::RowRef;
 
+use systemprompt_ui_components::locale::Locale;
 use super::words::fault_words;
 use crate::clock::{elapsed, of_system};
 use crate::state::PhoneState;
 
 const UNNAMED_CALL: &str = "A held call";
 
-fn problem(fault: &FeatureFault) -> ApprovalsProblem {
+fn problem(locale: Locale, fault: &FeatureFault) -> ApprovalsProblem {
     match fault {
         FeatureFault::Network { .. } => ApprovalsProblem::Unreachable,
         FeatureFault::NotFound { .. } => ApprovalsProblem::Gone,
-        other => ApprovalsProblem::Said(fault_words(other)),
+        other => ApprovalsProblem::Said(fault_words(locale, other)),
     }
 }
 
@@ -84,27 +85,27 @@ fn recent(decided: &DecidedApproval, now: DateTime<Utc>) -> RecentApproval {
     }
 }
 
-fn standing(phase: &FeaturePhase, now: DateTime<Utc>) -> QueueStanding {
+fn standing(locale: Locale, phase: &FeaturePhase, now: DateTime<Utc>) -> QueueStanding {
     match phase {
         FeaturePhase::Loading => QueueStanding::Connecting,
         FeaturePhase::Empty | FeaturePhase::Content | FeaturePhase::Waiting => QueueStanding::Live,
         FeaturePhase::Stale { since, fault } => QueueStanding::Failing {
-            problem: problem(fault),
+            problem: problem(locale, fault),
             since: Some(elapsed(now, of_system(*since))),
         },
         FeaturePhase::Error { fault } => QueueStanding::Failing {
-            problem: problem(fault),
+            problem: problem(locale, fault),
             since: None,
         },
     }
 }
 
 #[must_use]
-pub fn queue(snapshot: &ApprovalsSnapshot, now: DateTime<Utc>) -> Queue {
+pub fn queue(locale: Locale, snapshot: &ApprovalsSnapshot, now: DateTime<Utc>) -> Queue {
     Queue {
         waiting: snapshot.pending.iter().map(|v| waiting(v, now)).collect(),
         recent: snapshot.decided.iter().map(|d| recent(d, now)).collect(),
-        standing: standing(&snapshot.phase, now),
+        standing: standing(locale, &snapshot.phase, now),
     }
 }
 
@@ -112,7 +113,7 @@ pub fn queue(snapshot: &ApprovalsSnapshot, now: DateTime<Utc>) -> Queue {
 // or the minute turning each read it again.
 pub(crate) fn hear(s: &mut PhoneState) {
     if let Some(snapshot) = s.heard.approvals.as_ref() {
-        let queue = queue(snapshot, s.now);
+        let queue = queue(s.locale, snapshot, s.now);
         answer(s, ApprovalsAnswer::Queue(Box::new(queue)));
     }
 }
@@ -127,7 +128,7 @@ pub(crate) fn changed(s: &mut PhoneState, snapshot: ApprovalsSnapshot) {
     hear(s);
     if let Some(refused) = refused {
         let call = RowRef(refused.call_id.to_string());
-        let problem = problem(&refused.fault);
+        let problem = problem(s.locale, &refused.fault);
         s.announcements.push(problem.text(s.locale));
         let sent = s.approvals.deciding.iter().find(|d| d.call == call);
         match sent.map(|d| d.ticket) {

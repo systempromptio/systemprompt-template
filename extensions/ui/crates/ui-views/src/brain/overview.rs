@@ -12,8 +12,9 @@ use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::table::{DataTable, TableColumn};
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, col, row};
+use systemprompt_ui_components::typography;
 
-use super::model::{BrainOverview, BrainPage, KindHealth};
+use super::model::{BrainOverview, BrainPage, KindHealth, Place};
 use super::page::{act, intro, read_state, tiles};
 use super::reads::{grid_rows, per_row};
 use super::strings::{BrainWords as W, MoreWords as M, number, percent};
@@ -58,6 +59,26 @@ fn rate(value: Option<f64>, locale: Locale) -> String {
     value.map_or_else(|| NOT_MEASURED.to_owned(), |r| percent(locale, r))
 }
 
+const CITED: usize = 3;
+const CORRECTED: usize = 4;
+
+const fn hidden(page: &BrainPage, size: SizeClass) -> &'static [usize] {
+    match (page.place, size) {
+        (Place::Pane, _) | (_, SizeClass::Compact) => &[CITED, CORRECTED],
+        (_, SizeClass::Regular) => &[CORRECTED],
+        (_, SizeClass::Wide) => &[],
+    }
+}
+
+fn shown<T>(cells: Vec<T>, hidden: &[usize]) -> Vec<T> {
+    cells
+        .into_iter()
+        .enumerate()
+        .filter(|(i, _)| !hidden.contains(i))
+        .map(|(_, c)| c)
+        .collect()
+}
+
 fn kind_row(kind: &KindHealth, locale: Locale) -> Vec<String> {
     vec![
         kind.name.clone(),
@@ -99,21 +120,30 @@ fn never<S: 'static>(
 
 fn table<S: 'static>(
     t: &Tokens,
-    view: &BrainOverview,
+    (page, view): (&BrainPage, &BrainOverview),
     (size, locale): (SizeClass, Locale),
     send: Dispatch<S>,
 ) -> El {
+    let hide = hidden(page, size);
     let column = |key: &str, words: &str, numeric: bool| TableColumn::new(key, words, numeric);
     let grid = DataTable::new(format!("{OVERVIEW_KEY}-kinds"), W::KindTable.text(locale))
-        .columns(vec![
-            column("kind", W::ColKind.text(locale), false),
-            column("facts", M::ColFacts.text(locale), true),
-            column("recalled", W::ColRecalled.text(locale), true),
-            column("cited", W::ColCited.text(locale), true),
-            column("corrected", W::ColCorrected.text(locale), true),
-            column("due", W::ReviewDue.text(locale), true),
-        ])
-        .rows(view.kinds.iter().map(|k| kind_row(k, locale)).collect())
+        .columns(shown(
+            vec![
+                column("kind", W::ColKind.text(locale), false),
+                column("facts", M::ColFacts.text(locale), true),
+                column("recalled", W::ColRecalled.text(locale), true),
+                column("cited", W::ColCited.text(locale), true),
+                column("corrected", W::ColCorrected.text(locale), true),
+                column("due", W::ReviewDue.text(locale), true),
+            ],
+            hide,
+        ))
+        .rows(
+            view.kinds
+                .iter()
+                .map(|k| shown(kind_row(k, locale), hide))
+                .collect(),
+        )
         .empty(W::OverviewEmpty.text(locale))
         .build(t);
     let picks = row()
@@ -122,10 +152,12 @@ fn table<S: 'static>(
         .label(W::CmdOpenKind.text(locale))
         .gap(t.layout.space.xs)
         .flex_wrap()
+        .center_y()
+        .child(typography::meta(t, size, M::OpenKindFacts.text(locale)).key("open-kind-label"))
         .children(view.kinds.iter().map(|k| {
             let at = RowRef(k.kind.clone());
             Chip::new(format!("open-kind-{}", k.kind), k.name.clone())
-                .size(ChipSize::Md)
+                .size(ChipSize::Sm)
                 .count(u32::try_from(k.facts).unwrap_or(u32::MAX))
                 .size_class(size)
                 .on_press(move |state: &mut S| send(state, BrainIntent::OpenKind(at.clone())))
@@ -197,6 +229,6 @@ pub(super) fn overview<S: 'static>(
             .into_iter()
             .map(|k| never(t, k, (size, locale), send)),
     );
-    out.push(table(t, view, (size, locale), send));
+    out.push(table(t, (page, view), (size, locale), send));
     out
 }

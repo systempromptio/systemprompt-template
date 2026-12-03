@@ -12,9 +12,6 @@ pub(super) const fn text(key: PhoneKnowledgeWords) -> &'static str {
         PhoneKnowledgeWords::Empty => "Hier staan geen documenten.",
         PhoneKnowledgeWords::Failed => "De kennisbank kon niet worden gelezen.",
         PhoneKnowledgeWords::Retry => "Opnieuw",
-        PhoneKnowledgeWords::NotOffered => {
-            "Nog niet beschikbaar op deze telefoon: de client heeft geen aanroep voor de kennisbank."
-        },
         PhoneKnowledgeWords::Up => "Terug naar {{place}}",
         PhoneKnowledgeWords::SpaceKind => "Ruimte",
         PhoneKnowledgeWords::DocumentKind => "Document",
@@ -35,8 +32,19 @@ pub(super) const fn text(key: PhoneKnowledgeWords) -> &'static str {
         PhoneKnowledgeWords::OpenFailed => "Het document kon niet worden geopend.",
         PhoneKnowledgeWords::BodyEmpty => "Dit document is leeg.",
         PhoneKnowledgeWords::Language => "Taal",
-        PhoneKnowledgeWords::ReadOnly => {
-            "Alleen lezen op de telefoon: de client heeft geen aanroep om een document op te slaan."
+        PhoneKnowledgeWords::NewPage => "Nieuwe pagina",
+        PhoneKnowledgeWords::PageTitle => "Titel",
+        PhoneKnowledgeWords::NeedTitle => "Geef de pagina een titel.",
+        PhoneKnowledgeWords::Create => "Pagina toevoegen",
+        PhoneKnowledgeWords::EditPage => "Bewerken",
+        PhoneKnowledgeWords::Body => "Tekst (Markdown)",
+        PhoneKnowledgeWords::Save => "Opslaan",
+        PhoneKnowledgeWords::Bin => "Naar prullenbak",
+        PhoneKnowledgeWords::BinAsk => "Deze pagina naar de prullenbak verplaatsen?",
+        PhoneKnowledgeWords::BinBody => {
+            "Ze verlaat de kennisbank met de pagina's eronder. Wie de ruimte beheert, kan haar terugzetten."
         },
+        PhoneKnowledgeWords::Cancel => "Annuleren",
+        PhoneKnowledgeWords::Actions => "Pagina-acties",
     }
 }

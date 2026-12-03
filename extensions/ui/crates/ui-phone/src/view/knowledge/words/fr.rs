@@ -12,9 +12,6 @@ pub(super) const fn text(key: PhoneKnowledgeWords) -> &'static str {
         PhoneKnowledgeWords::Empty => "Aucun document ici.",
         PhoneKnowledgeWords::Failed => "Impossible de lire la base de connaissances.",
         PhoneKnowledgeWords::Retry => "Réessayer",
-        PhoneKnowledgeWords::NotOffered => {
-            "Pas encore proposé sur ce téléphone : son client n'a aucun appel pour la base de connaissances."
-        },
         PhoneKnowledgeWords::Up => "Retour à {{place}}",
         PhoneKnowledgeWords::SpaceKind => "Espace",
         PhoneKnowledgeWords::DocumentKind => "Document",
@@ -35,8 +32,19 @@ pub(super) const fn text(key: PhoneKnowledgeWords) -> &'static str {
         PhoneKnowledgeWords::OpenFailed => "Impossible d'ouvrir le document.",
         PhoneKnowledgeWords::BodyEmpty => "Ce document est vide.",
         PhoneKnowledgeWords::Language => "Langue",
-        PhoneKnowledgeWords::ReadOnly => {
-            "Lecture seule sur le téléphone : son client n'a aucun appel pour enregistrer un document."
+        PhoneKnowledgeWords::NewPage => "Nouvelle page",
+        PhoneKnowledgeWords::PageTitle => "Titre",
+        PhoneKnowledgeWords::NeedTitle => "Donnez un titre à la page.",
+        PhoneKnowledgeWords::Create => "Ajouter la page",
+        PhoneKnowledgeWords::EditPage => "Modifier",
+        PhoneKnowledgeWords::Body => "Texte (Markdown)",
+        PhoneKnowledgeWords::Save => "Enregistrer",
+        PhoneKnowledgeWords::Bin => "Mettre à la corbeille",
+        PhoneKnowledgeWords::BinAsk => "Mettre cette page à la corbeille ?",
+        PhoneKnowledgeWords::BinBody => {
+            "Elle quitte la base de connaissances avec les pages qu'elle contient. Une personne qui gère l'espace peut la restaurer."
         },
+        PhoneKnowledgeWords::Cancel => "Annuler",
+        PhoneKnowledgeWords::Actions => "Actions de la page",
     }
 }

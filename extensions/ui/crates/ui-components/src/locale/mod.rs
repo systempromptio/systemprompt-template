@@ -20,7 +20,7 @@ mod tests;
 pub use catalogue::{Arg, Catalogue, Keys};
 pub use fill::{fill, placeholders, single_brace};
 pub use plural::{Form, Plural};
-pub use relative::{Elapsed, Month, ago, date};
+pub use relative::{Elapsed, Month, ago, ago_short, date};
 
 /// A language the app is written in. English is the source every other
 /// table is checked against.

@@ -34,6 +34,7 @@ pub struct ListRow {
     tall: bool,
     flush: bool,
     middle: bool,
+    lines: usize,
     class: SizeClass,
     press: Option<Attach>,
 }
@@ -52,6 +53,7 @@ impl ListRow {
             tall: false,
             flush: false,
             middle: false,
+            lines: 1,
             class: SizeClass::Regular,
             press: None,
         }
@@ -92,6 +94,12 @@ impl ListRow {
     #[must_use]
     pub const fn disabled(mut self, disabled: bool) -> Self {
         self.disabled = disabled;
+        self
+    }
+
+    #[must_use]
+    pub const fn title_lines(mut self, lines: usize) -> Self {
+        self.lines = lines;
         self
     }
 
@@ -155,14 +163,15 @@ impl ListRow {
         } else {
             TextRole::Body
         };
-        let mut copy = copy_column(t).a11y_hidden().child(
+        let title = clamped(
             text(self.title.clone())
                 .key("title")
                 .font(title_role.style(t, SizeClass::Regular))
                 .color(title_ink)
-                .w_full()
-                .truncate(),
+                .w_full(),
+            self.lines,
         );
+        let mut copy = copy_column(t).a11y_hidden().child(title);
         let mut description = String::new();
         if let Some(subtitle) = self.subtitle {
             description.clone_from(&subtitle);
@@ -219,6 +228,14 @@ impl ListRow {
             Some(press) => press(root.press_on_return(), key),
             None => root,
         }
+    }
+}
+
+fn clamped(title: El, lines: usize) -> El {
+    if lines > 1 {
+        title.max_lines(lines)
+    } else {
+        title.truncate()
     }
 }
 

@@ -47,7 +47,7 @@ pub fn read(app: &mut LiveApp) {
 }
 
 pub fn show_fact(app: &mut LiveApp, at: &RowRef) {
-    let Some(id) = app.brain.fact_id(at) else {
+    let Some(id) = crate::live::destinations::brain::fact_id(at) else {
         return;
     };
     app.brain.listing.selected = Some(id.clone());
@@ -60,7 +60,7 @@ pub fn show_fact(app: &mut LiveApp, at: &RowRef) {
 }
 
 pub(super) fn open_fact(app: &mut LiveApp, at: &RowRef) {
-    let Some(id) = app.brain.fact_id(at) else {
+    let Some(id) = crate::live::destinations::brain::fact_id(at) else {
         return;
     };
     let title = app

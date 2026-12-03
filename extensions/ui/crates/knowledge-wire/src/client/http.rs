@@ -57,6 +57,11 @@ impl KnowledgeClient {
         Ok(Self { http, base, token })
     }
 
+    // Why: for a host with no HTTP client of its own to share.
+    pub fn connect(base_url: &str, token: SessionToken) -> KnowledgeClientResult<Self> {
+        Self::new(base_url, token, Client::new())
+    }
+
     #[must_use]
     pub fn base_url(&self) -> &str {
         self.base.as_str()

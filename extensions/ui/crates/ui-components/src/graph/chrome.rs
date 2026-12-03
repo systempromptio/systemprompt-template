@@ -15,6 +15,8 @@ use crate::theme::rune_kit::glyphs::{FIT, MINUS, PLUS};
 use crate::typography::caption;
 
 const LEGEND_SPAN: f32 = 2.5;
+const BESIDE_SHARE: f32 = 3.0;
+const LEGEND_ROWS_BELOW: f32 = 1.0;
 const BADGE_CORNER: f32 = std::f32::consts::FRAC_1_SQRT_2;
 const BADGE_SPAN: f32 = 2.0;
 const DASH_PIECES: f32 = 5.0;
@@ -105,6 +107,22 @@ impl<S: 'static> GraphView<S> {
         bar
     }
 
+    pub(super) fn chrome_reach(&self, t: &Tokens) -> f32 {
+        let space = &t.layout.space;
+        let rows = self.extras.legend.len().max(1) as f32;
+        let line = self.metrics(t).line;
+        let bar = t.layout.min_hit_target + space.xs;
+        if self.legend_below(t) {
+            bar + LEGEND_ROWS_BELOW.mul_add(line + space.xs, space.sm * 2.0)
+        } else {
+            rows.mul_add(line + space.xs, space.sm * 2.0).max(bar)
+        }
+    }
+
+    fn legend_below(&self, t: &Tokens) -> bool {
+        self.size[0] < t.layout.space.xxxl * LEGEND_SPAN * BESIDE_SHARE
+    }
+
     pub(super) fn legend(&self, t: &Tokens) -> Option<El> {
         if self.extras.legend.is_empty() {
             return None;
@@ -112,6 +130,11 @@ impl<S: 'static> GraphView<S> {
         let space = &t.layout.space;
         let width = space.xxxl * LEGEND_SPAN;
         let left = (self.size[0] - width - space.xs).max(space.none);
+        let top = if self.legend_below(t) {
+            t.layout.min_hit_target + space.sm
+        } else {
+            space.xs
+        };
         let entries = self.extras.legend.iter().enumerate().map(|(i, entry)| {
             let label = [("label", entry.label.as_str())];
             let (swatch, name) = match entry.mark {
@@ -145,14 +168,27 @@ impl<S: 'static> GraphView<S> {
                         .a11y_hidden(),
                 )
         });
+        let below = self.legend_below(t);
+        let (left, width) = if below {
+            (
+                space.xs,
+                space.xs.mul_add(-2.0, self.size[0]).max(space.none),
+            )
+        } else {
+            (left, width)
+        };
+        let frame = if below {
+            row().flex_wrap().gap(space.sm)
+        } else {
+            col().gap(space.xxs)
+        };
         Some(
-            col()
+            frame
                 .key(format!("{}-legend", self.key))
                 .role("list")
                 .label(GraphWords::Legend.text(self.locale))
-                .absolute(left, space.xs)
+                .absolute(left, top)
                 .w(width)
-                .gap(space.xxs)
                 .px(space.xs)
                 .py(space.xs)
                 .radius(t.layout.control_radius)

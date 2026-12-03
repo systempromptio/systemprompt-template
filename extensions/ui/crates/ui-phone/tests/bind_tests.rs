@@ -1,6 +1,7 @@
 // The bindings: client snapshots to view models, built from contract values
 // the way the client reports them.
 
+use systemprompt_ui_phone::components::locale::Locale;
 use std::time::{Duration, SystemTime};
 
 use chrono::TimeDelta;
@@ -41,6 +42,13 @@ fn view(call: &CallId) -> ApprovalView {
 }
 
 #[test]
+fn every_language_words_every_fault_with_the_same_placeholders() {
+    systemprompt_ui_phone::components::locale::parity::assert_parity::<
+        systemprompt_ui_phone::bind::faults::FaultWords,
+    >();
+}
+
+#[test]
 fn an_approval_in_flight_and_a_refused_decision_reach_the_model() {
     let call = CallId::try_new("call-1").expect("a call id");
     let snapshot = ApprovalsSnapshot {
@@ -55,7 +63,7 @@ fn an_approval_in_flight_and_a_refused_decision_reach_the_model() {
         }),
         refreshed_at: None,
     };
-    let model = queue(&snapshot, now());
+    let model = queue(Locale::En, &snapshot, now());
     assert_eq!(model.standing, QueueStanding::Live);
     assert_eq!(model.waiting.len(), 1);
     assert_eq!(model.waiting[0].agent, "builder");
@@ -81,19 +89,19 @@ fn phases_map_to_what_a_screen_draws_and_a_network_fault_is_offline() {
     let network = FeatureFault::Network {
         failure: TransportFailure::Connect,
     };
-    assert_eq!(phase(&FeaturePhase::Loading), ListPhase::Loading);
+    assert_eq!(phase(Locale::En, &FeaturePhase::Loading), ListPhase::Loading);
     assert!(matches!(
-        phase(&FeaturePhase::Error {
+        phase(Locale::En, &FeaturePhase::Error {
             fault: network.clone()
         }),
         ListPhase::Error { offline: true, .. }
     ));
     assert!(matches!(
-        phase(&FeaturePhase::Error { fault: FeatureFault::Protocol { status: Some(500) } }),
+        phase(Locale::En, &FeaturePhase::Error { fault: FeatureFault::Protocol { status: Some(500) } }),
         ListPhase::Error { offline: false, ref cause } if cause.contains("500")
     ));
     assert!(matches!(
-        phase(&FeaturePhase::Stale {
+        phase(Locale::En, &FeaturePhase::Stale {
             since,
             fault: network
         }),
@@ -124,7 +132,7 @@ fn snapshot(step: SignInStep, phase: SignInPhase) -> SignInSnapshot {
 
 #[test]
 fn sign_in_steps_become_the_card_stages() {
-    let options = sign_in_stage(&snapshot(
+    let options = sign_in_stage(Locale::En, &snapshot(
         SignInStep::Options {
             paths: vec![SignInPath::Browser],
         },
@@ -138,7 +146,7 @@ fn sign_in_steps_become_the_card_stages() {
             pairing: false
         }
     );
-    let refused = sign_in_stage(&snapshot(
+    let refused = sign_in_stage(Locale::En, &snapshot(
         SignInStep::Pairing,
         SignInPhase::Error {
             fault: SignInFault::CodeExpired,
@@ -148,11 +156,11 @@ fn sign_in_steps_become_the_card_stages() {
         matches!(refused, SignInStage::Pairing { problem: Some(ref why), .. } if why.contains("expired"))
     );
     assert_eq!(
-        sign_in_stage(&snapshot(SignInStep::SignedIn, SignInPhase::Content)),
+        sign_in_stage(Locale::En, &snapshot(SignInStep::SignedIn, SignInPhase::Content)),
         SignInStage::Syncing
     );
     assert_eq!(
-        sign_in_stage(&snapshot(
+        sign_in_stage(Locale::En, &snapshot(
             SignInStep::Exchanging { path: None },
             SignInPhase::Waiting
         )),
@@ -163,10 +171,10 @@ fn sign_in_steps_become_the_card_stages() {
     let mut locked = snapshot(SignInStep::EnterAddress, SignInPhase::Empty);
     locked.locked_instance = Some("https://acme.example".to_owned());
     assert!(matches!(
-        sign_in_stage(&locked),
+        sign_in_stage(Locale::En, &locked),
         SignInStage::Managed { ref address, checking: false, .. } if address == "https://acme.example"
     ));
-    let incompatible = sign_in_stage(&snapshot(
+    let incompatible = sign_in_stage(Locale::En, &snapshot(
         SignInStep::EnterAddress,
         SignInPhase::Error {
             fault: SignInFault::Incompatible,
@@ -178,7 +186,7 @@ fn sign_in_steps_become_the_card_stages() {
             missing: Vec::new()
         })
     );
-    let update = sign_in_stage(&snapshot(
+    let update = sign_in_stage(Locale::En, &snapshot(
         SignInStep::BelowMinimumVersion {
             floor: "2.0.0".to_owned(),
             running: "1.0.0".to_owned(),
@@ -230,7 +238,7 @@ fn a_route_names_a_destination_and_the_page_over_it() {
 
 #[test]
 fn the_push_line_follows_the_permission_and_the_registration() {
-    let standing = |permission, push: &PushState| push_standing(permission, push, now());
+    let standing = |permission, push: &PushState| push_standing(Locale::En, permission, push, now());
     assert_eq!(standing(None, &PushState::Unregistered), None);
     assert_eq!(
         standing(Some(PushPermission::NotAsked), &PushState::Registering),
@@ -285,7 +293,7 @@ fn a_run_streams_its_events_in_words() {
         cancelling: false,
         control_fault: None,
     };
-    let model = run(&snapshot);
+    let model = run(Locale::En, &snapshot);
     assert_eq!(model.events[0].text, "Done");
     assert_eq!(model.events[0].kind, "Message");
     assert_eq!(model.connection, Connection::Reconnecting { attempt: 2 });

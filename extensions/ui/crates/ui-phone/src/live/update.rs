@@ -9,8 +9,6 @@ use systemprompt_mobile::{
 use systemprompt_ui_sections::brain::BrainAnswer;
 use systemprompt_ui_sections::governance::GovernanceAnswer;
 
-use super::KnowledgeUpdate;
-
 /// One snapshot, or a failed call, on its way to the UI thread.
 #[derive(Debug, Clone)]
 pub enum Update {
@@ -31,15 +29,16 @@ pub enum Update {
     Preferences(PreferencesSnapshot),
     // Why: what a Drive call answered, as its section hears it.
     Drive(Box<systemprompt_ui_sections::drive::DriveAnswer>),
-    Knowledge(KnowledgeUpdate),
+    // Why: what a knowledge call answered, as its section hears it.
+    Knowledge(Box<systemprompt_ui_sections::knowledge::KnowledgeAnswer>),
     // Why: what a Governance read answered, as its section hears it.
     Governance(Box<GovernanceAnswer>),
     // Why: what the Brain's host heard back, as its section hears it.
     Brain(Box<BrainAnswer>),
     // Why: no sign-in can start on this device (no secure storage), and why.
-    SignInUnavailable(String),
+    SignInUnavailable(crate::bind::Failure),
     // Why: the address was refused before any connection (plain HTTP).
     CleartextRefused(String),
     SignedOut,
-    Failed(String),
+    Failed(crate::bind::Failure),
 }

@@ -128,7 +128,7 @@ fn status_group<S: 'static>(
             send(
                 state,
                 BrainIntent::ToggleFilter(RowRef(ALL_STATUSES.to_owned())),
-            )
+            );
         })
         .build(t);
     let chips = page.filters.iter().filter_map(|chip| {

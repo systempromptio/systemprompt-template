@@ -62,7 +62,7 @@ pub(super) const fn text(key: BrainWords) -> &'static str {
         BrainWords::Proposals => "Propuestas de memoria",
         BrainWords::Accept => "Aceptar",
         BrainWords::Reject => "Rechazar",
-        BrainWords::Accepting => "Recordando",
+        BrainWords::Accepting => "Registrando",
         BrainWords::Rejecting => "Rechazando",
         BrainWords::Approved => "Propuesta aceptada; el Brain ya la recuerda.",
         BrainWords::Rejected => "Propuesta rechazada; no se ha recordado nada.",
@@ -222,7 +222,7 @@ pub(super) const fn text(key: BrainWords) -> &'static str {
         BrainWords::RecallsEmpty => {
             "Las recuperaciones se registran cada vez que una sesión de agente pregunta al Brain lo que sabe; ninguna ha preguntado todavía."
         },
-        BrainWords::RecallLine => "{{client}}, sesión {{session}}",
+        BrainWords::RecallLine => "{{client}} · {{time}}",
         BrainWords::RecallCounts => "{{injected}} dados, {{withheld}} retenidos",
         BrainWords::Injected => "Dados al agente",
         BrainWords::WithheldHead => "Retenidos",
@@ -240,7 +240,11 @@ pub(super) const fn text(key: BrainWords) -> &'static str {
         BrainWords::Reconfirm => "Volver a confirmar",
         BrainWords::Retire => "Retirar",
         BrainWords::NoProposals => "No hay propuestas pendientes.",
-        BrainWords::AcceptConfig => "Aceptar aplica este cambio de configuración a la instancia.",
-        BrainWords::AcceptFacts => "Aceptar realiza estos cambios en los hechos.",
+        BrainWords::AcceptConfig => {
+            "Aceptar registra tu decisión; aplícala actualizando la configuración del Brain."
+        },
+        BrainWords::AcceptFacts => {
+            "Aceptar registra tu decisión. Los cambios aún no se aplican automáticamente."
+        },
     }
 }

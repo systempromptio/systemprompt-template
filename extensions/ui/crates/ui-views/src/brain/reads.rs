@@ -68,9 +68,8 @@ pub(super) fn read_state<T, S: 'static>(
 pub(super) fn per_row(page: &super::model::BrainPage, size: SizeClass, most: usize) -> usize {
     let narrow = page.place == super::model::Place::Pane || size.is_compact();
     match (narrow, size) {
-        (true, _) => most.div_ceil(2).min(2).max(1),
+        (true, _) => most.div_ceil(2).clamp(1, 2),
         (false, SizeClass::Wide) => most,
-        (false, _) if most >= 4 => most,
         (false, _) => most.min(2),
     }
 }

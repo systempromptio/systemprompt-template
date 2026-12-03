@@ -13,6 +13,7 @@ mod cluster;
 mod draw;
 mod explore;
 mod extras;
+mod framing;
 mod host;
 mod labels;
 mod layout;
@@ -35,6 +36,8 @@ use std::collections::BTreeSet;
 
 #[cfg(test)]
 mod explore_tests;
+#[cfg(test)]
+mod fit_tests;
 #[cfg(test)]
 mod tests;
 #[cfg(test)]
@@ -105,6 +108,7 @@ pub struct GraphState {
     pub expanded: BTreeSet<String>,
     pub spotlight: Option<(String, FocusDepth)>,
     pub matches: Option<BTreeSet<String>>,
+    pub room: Option<[f32; 2]>,
     grip: Option<[f32; 2]>,
 }
 
@@ -118,6 +122,7 @@ impl Default for GraphState {
             expanded: BTreeSet::new(),
             spotlight: None,
             matches: None,
+            room: None,
             grip: None,
         }
     }

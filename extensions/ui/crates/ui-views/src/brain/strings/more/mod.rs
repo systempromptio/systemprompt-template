@@ -112,6 +112,8 @@ systemprompt_ui_components::catalogue_keys! {
         Yesterday,
         AllStatuses,
         FactsHeldOne,
+        SessionLine,
+        OpenKindFacts,
     }
 }
 

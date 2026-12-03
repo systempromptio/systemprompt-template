@@ -3,13 +3,15 @@
 use systemprompt_harness::client::preferences::ThemeChoice;
 use systemprompt_mobile::PreferencesSnapshot;
 
+use systemprompt_ui_components::locale::Locale;
+
 use super::words::phase;
 use crate::model::{PreferencesModel, ThemeWord};
 
 #[must_use]
-pub fn preferences(snapshot: &PreferencesSnapshot) -> PreferencesModel {
+pub fn preferences(locale: Locale, snapshot: &PreferencesSnapshot) -> PreferencesModel {
     PreferencesModel {
-        phase: phase(&snapshot.phase),
+        phase: phase(locale, &snapshot.phase),
         theme: match snapshot.settings.theme {
             ThemeChoice::System => ThemeWord::System,
             ThemeChoice::Light => ThemeWord::Light,

@@ -12,6 +12,7 @@
 use std::rc::Rc;
 
 use super::draw::{Scene, edges};
+use super::framing::framed;
 use super::host::GraphHost;
 use super::strings::GraphWords;
 use super::{
@@ -36,7 +37,10 @@ pub struct GraphView<S> {
     pub(super) reduced: bool,
     pub(super) host: GraphHost<S>,
     pub(super) extras: GraphExtras,
+    fill: Option<f32>,
 }
+
+const SETTLE: f32 = 0.5;
 
 pub(super) struct Frame {
     pub model: GraphModel,
@@ -64,7 +68,17 @@ impl<S: 'static> GraphView<S> {
             reduced: false,
             host,
             extras: GraphExtras::default(),
+            fill: None,
         }
+    }
+
+    // Why: the graph takes the room its column gives it, at least `least`
+    // tall; `size` is then only the first frame's guess until the box is
+    // measured.
+    #[must_use]
+    pub const fn fill(mut self, least: f32) -> Self {
+        self.fill = Some(least);
+        self
     }
 
     #[must_use]
@@ -93,6 +107,38 @@ impl<S: 'static> GraphView<S> {
     }
 
     pub fn build(&self, t: &Tokens, model: &GraphModel, state: &GraphState) -> El {
+        let Some(least) = self.fill else {
+            return self.drawn(t, model, state);
+        };
+        let sized = Self {
+            key: self.key.clone(),
+            label: self.label.clone(),
+            size: state.room.unwrap_or(self.size),
+            locale: self.locale,
+            class: self.class,
+            reduced: self.reduced,
+            host: self.host.clone(),
+            extras: self.extras.clone(),
+            fill: None,
+        };
+        let access = self.host.access;
+        sized
+            .drawn(t, model, state)
+            .w_full()
+            .grow(1.0)
+            .min_h(least)
+            .on_layout(move |s: &mut S, rect: [f32; 4]| {
+                let graph = access(s);
+                let moved = graph.room.is_none_or(|[w, h]| {
+                    (w - rect[2]).abs() > SETTLE || (h - rect[3]).abs() > SETTLE
+                });
+                if moved && rect[2] > 0.0 && rect[3] > 0.0 {
+                    graph.room = Some([rect[2], rect[3]]);
+                }
+            })
+    }
+
+    fn drawn(&self, t: &Tokens, model: &GraphModel, state: &GraphState) -> El {
         let [w, h] = self.size;
         let none = t.layout.space.none;
         let root = el()
@@ -110,7 +156,7 @@ impl<S: 'static> GraphView<S> {
         }
         let visible = visible_subgraph(model, &self.extras.collapsible, &state.expanded);
         let frame = Rc::new(Frame {
-            placed: layout_with(self.extras.layout, &visible.model, self.size),
+            placed: self.placed(t, &visible.model),
             model: visible.model.clone(),
             size: self.size,
         });
@@ -160,6 +206,21 @@ impl<S: 'static> GraphView<S> {
         .children(badges)
         .child(self.controls(t, state))
         .children(self.legend(t))
+    }
+
+    fn placed(&self, t: &Tokens, model: &GraphModel) -> GraphLayout {
+        let [wide, high] = self.size;
+        let top = self.chrome_reach(t).min(high / 2.0);
+        let inner = [wide, high - top];
+        let mut placed = framed(
+            layout_with(self.extras.layout, model, inner),
+            inner,
+            (t.layout.space.xl, self.metrics(t).line),
+        );
+        for at in placed.points.values_mut() {
+            at[1] += top;
+        }
+        placed
     }
 
     pub(super) fn fade(&self, t: &Tokens) -> Anim {

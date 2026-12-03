@@ -1,13 +1,14 @@
 //! What the grouped Compact pages share: the placeholder card a list shows
-//! while it loads, the one muted line of an empty list and a control held to
+//! while it loads, the headed block of an empty list and a control held to
 //! the touch target, for a host whose chrome owns the title and the scroll.
 
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps, ButtonSize};
+use systemprompt_ui_components::empty_state::EmptyState;
 use systemprompt_ui_components::grouped::{self, GroupedCard};
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::Tokens;
+use systemprompt_ui_components::theme::rune::{El, Icon, TextStyle, col, el, row, text};
 use systemprompt_ui_components::typography::TextRole;
-use systemprompt_ui_components::theme::rune::{El, TextStyle, col, el, row, text};
 
 // Why: enough placeholder rows to fill a phone's first screen.
 const SKELETON_ROWS: usize = 6;
@@ -64,6 +65,25 @@ pub(crate) fn skeleton_card(t: &Tokens, key: &str, label: &str, leading: Option<
         )
 }
 
+/// An empty list of a Compact page: its glyph over what it is and what
+/// fills it.
+pub(crate) struct Nothing<'a> {
+    pub key: &'a str,
+    pub glyph: &'static Icon,
+    pub title: &'a str,
+    pub next: &'a str,
+}
+
+impl Nothing<'_> {
+    pub(crate) fn build(&self, t: &Tokens) -> El {
+        EmptyState::new(self.key.to_owned(), self.next.to_owned())
+            .headed(self.glyph, self.title.to_owned())
+            .build(t)
+    }
+}
+
+// Why: a line inside a card that has nothing under one of its headings,
+// where a headed block would outweigh the card.
 pub(crate) fn empty_line(t: &Tokens, key: &str, words: String) -> El {
     text(words.clone())
         .key(key.to_owned())

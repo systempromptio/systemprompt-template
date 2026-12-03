@@ -13,7 +13,7 @@ use systemprompt_mobile::{
 
 use super::device::{Browser, INSTANCE_KEY, Kept};
 use super::{Inner, Sink, Surfaces, Update, locked};
-use crate::bind::error_words;
+use crate::bind::Failure;
 
 pub(super) async fn start(inner: Arc<Inner>) -> Result<(), MobileError> {
     if inner.app.session().is_ok() {
@@ -23,7 +23,7 @@ pub(super) async fn start(inner: Arc<Inner>) -> Result<(), MobileError> {
     let sign_in = match inner.app.sign_in(inner.options.clone(), browser) {
         Ok(sign_in) => sign_in,
         Err(error) => {
-            inner.push(Update::SignInUnavailable(error_words(&error)));
+            inner.push(Update::SignInUnavailable(Failure::of(&error)));
             return Ok(());
         },
     };

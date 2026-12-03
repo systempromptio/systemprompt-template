@@ -5,7 +5,7 @@
 use systemprompt_ui_components::avatar::Avatar;
 use systemprompt_ui_components::feedback::Tone as Status;
 use systemprompt_ui_components::grouped::{self, GroupedRow};
-use systemprompt_ui_components::locale::{Catalogue, Locale, ago};
+use systemprompt_ui_components::locale::{Catalogue, Locale, ago, ago_short};
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, Haptic, PointerPress, Tx};
@@ -103,11 +103,14 @@ pub fn session_row<P: ConversationPort + 'static>(
 ) -> El {
     let (title, agent) = row.heading();
     let state = standing_words(row.standing).map(|w| w.text(locale));
-    let subtitle = match (state, agent) {
-        (Some(state), Some(agent)) => Some(format!("{state} · {agent}")),
-        (Some(state), None) => Some(state.to_owned()),
-        (None, agent) => agent.map(str::to_owned),
-    };
+    // Why: under the title, what the session is doing, whose it is and
+    // when it last moved, each only where there is something to say.
+    let when = ago_short(locale, row.updated);
+    let subtitle = [state, agent, Some(when.as_str())]
+        .into_iter()
+        .flatten()
+        .collect::<Vec<_>>()
+        .join(" · ");
     let open = row.id.clone();
     let mut item = GroupedRow::new(format!("{}-{}", look.prefix, row.id), title)
         .leading(Avatar::new(row.id.as_str(), title).build(t))
@@ -117,9 +120,7 @@ pub fn session_row<P: ConversationPort + 'static>(
             tx.haptic(Haptic::Selection);
             send(p, I::OpenSession(open.clone()));
         });
-    if let Some(subtitle) = subtitle {
-        item = item.subtitle(subtitle);
-    }
+    item = item.subtitle(subtitle);
     if let Some(mark) = mark(t, locale, row.standing, look.pulse) {
         item = item.trailing(mark);
     }

@@ -42,11 +42,38 @@ const fn field_kind(kind: FieldType) -> FactFieldKind {
     }
 }
 
+const ARTICLES: [&str; 3] = ["A ", "An ", "The "];
+
+#[must_use]
+pub(super) fn kind_name(kind: &KindView) -> String {
+    let Some(said) = kind
+        .description
+        .as_deref()
+        .map(str::trim)
+        .filter(|d| !d.is_empty())
+    else {
+        return title(kind.kind.as_str());
+    };
+    let bare = ARTICLES
+        .iter()
+        .find_map(|a| said.strip_prefix(a))
+        .unwrap_or(said)
+        .trim_end_matches('.');
+    title(bare)
+}
+
+#[must_use]
+pub(super) fn kind_name_of(kinds: Option<&[KindView]>, id: &str) -> String {
+    kinds
+        .and_then(|all| all.iter().find(|k| k.kind.as_str() == id))
+        .map_or_else(|| title(id), kind_name)
+}
+
 #[must_use]
 pub(super) fn kind_info(kind: &KindView) -> KindInfo {
     KindInfo {
         id: kind.kind.as_str().to_owned(),
-        name: title(kind.kind.as_str()),
+        name: kind_name(kind),
         subject: kind.subject.clone(),
         fields: kind
             .fields
@@ -75,7 +102,11 @@ fn whole(n: i64) -> u64 {
 }
 
 #[must_use]
-pub(super) fn overview(view: &CoreOverview, awaiting: usize) -> BrainOverview {
+pub(super) fn overview(
+    view: &CoreOverview,
+    awaiting: usize,
+    kinds: Option<&[KindView]>,
+) -> BrainOverview {
     BrainOverview {
         live: whole(view.totals.live()),
         recalled: whole(view.injected_30d),
@@ -87,7 +118,7 @@ pub(super) fn overview(view: &CoreOverview, awaiting: usize) -> BrainOverview {
             .iter()
             .map(|k| KindHealth {
                 kind: k.kind.as_str().to_owned(),
-                name: title(k.kind.as_str()),
+                name: kind_name_of(kinds, k.kind.as_str()),
                 facts: whole(k.live),
                 recalled: whole(k.injected),
                 cited: k.cited_rate,
@@ -129,6 +160,10 @@ pub(super) fn recall_days(recalls: &[RecallSummary], now: DateTime<Utc>) -> Vec<
                 when: when(recall.at, now),
                 client: recall.client.clone(),
                 session: session(recall),
+                project: recall
+                    .project
+                    .clone()
+                    .or_else(|| recall.workflow.as_ref().map(ToString::to_string)),
                 given: recall.injected_count,
                 held: recall.withheld_count,
             });

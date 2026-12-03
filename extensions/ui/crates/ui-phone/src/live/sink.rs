@@ -54,7 +54,7 @@ impl SessionListener for Sink {
                 // admission, so a press made on the first frame finds its handle.
                 && let Err(error) = open::features(&inner)
             {
-                inner.push(Update::Failed(crate::bind::error_words(&error)));
+                inner.push(Update::Failed(crate::bind::Failure::of(&error)));
             }
         }
         self.push(Update::Session(state));

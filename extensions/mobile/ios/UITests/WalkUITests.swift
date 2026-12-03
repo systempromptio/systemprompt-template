@@ -13,7 +13,8 @@ final class WalkUITests: XCTestCase {
 
     private static let destinations = [
         "nav-inbox", "nav-approvals", "nav-runs", "nav-schedules",
-        "nav-documents", "nav-remote", "nav-preferences",
+        "nav-governance", "nav-brain", "nav-documents", "nav-remote",
+        "nav-preferences",
     ]
 
     override func setUp() {
@@ -145,17 +146,16 @@ final class WalkUITests: XCTestCase {
     func testWalkEveryDetail() throws {
         let app = try launched()
         detail(app, Self.home, "recent-", 0, "20-conversation")
-        detail(app, "nav-inbox", "note-", 0, "21-inbox-note")
+        detail(app, "nav-inbox", "notice-", 0, "21-inbox-note")
         detail(app, "nav-runs", "filter-active", 0, "22-runs-active")
         detail(app, "nav-runs", "filter-finished", 0, "23-runs-finished")
         detail(app, "nav-runs", "run-", 0, "24-run")
         detail(app, "nav-schedules", "scheduled-new", 0, "25-schedule-new")
         detail(app, "nav-schedules", "routine-", 0, "25-schedule-detail")
-        detail(app, "nav-documents", "open-library", 0, "26-drive")
         detail(app, "nav-documents", "open-knowledge", 0, "27-knowledge")
-        detail(app, "nav-documents", "doc-", 0, "28-folder")
-        detail(app, "nav-documents", "doc-", 2, "29-document-docx")
-        detail(app, "nav-documents", "doc-", 3, "30-document-markdown")
+        detail(app, "nav-documents", "drive-entry-", 0, "28-folder")
+        detail(app, "nav-documents", "drive-entry-", 2, "29-document-docx")
+        detail(app, "nav-documents", "drive-entry-", 3, "30-document-markdown")
         detail(app, "nav-remote", "remote-pair-desktop", 0, "31-remote-pair")
         keyed(app, "toggle-drawer").tap()
         sleep(1)
@@ -187,7 +187,86 @@ final class WalkUITests: XCTestCase {
         detail(app, "nav-runs", "run-", 0, "24-run")
         for (index, name) in [(2, "29-document-docx"), (3, "30-document-markdown")] {
             relaunch(app)
-            detail(app, "nav-documents", "doc-", index, name)
+            detail(app, "nav-documents", "drive-entry-", index, name)
+        }
+    }
+
+    /// Taps the first element whose key starts with `prefix` on the page
+    /// already showing and keeps what it opens, without leaving the page. A
+    /// page that has no such element (a feature the instance does not admit,
+    /// an empty list) is logged and skipped.
+    @MainActor
+    private func over(_ app: XCUIApplication, _ prefix: String, _ name: String, held: Bool = false) -> Bool {
+        guard let key = identifiers(app, prefix: prefix).first else {
+            print("WALK-MISSING \(name): no \(prefix)")
+            return false
+        }
+        let element = keyed(app, key)
+        guard element.exists else { return false }
+        if held {
+            element.press(forDuration: 1.0)
+        } else {
+            element.tap()
+        }
+        sleep(2)
+        keep("walk-\(name)")
+        tree(app, name)
+        return true
+    }
+
+    /// Closes a sheet by its scrim, where the sheet has one.
+    @MainActor
+    private func dismiss(_ app: XCUIApplication) {
+        let named = NSPredicate(format: "identifier ENDSWITH '-scrim'")
+        let scrim = app.descendants(matching: .any).matching(named).firstMatch
+        if scrim.exists {
+            scrim.tap()
+            sleep(1)
+        }
+    }
+
+    /// What the pages open over themselves: the sheets of a chat, a Drive
+    /// row's menu and its scopes, a governance decision, a schedule opened
+    /// and edited, a Brain fact and each Settings page.
+    @MainActor
+    func testWalkSheetsAndPages() throws {
+        let app = try launched()
+        if over(app, "composer-agent", "40-agent-picker") { dismiss(app) }
+        relaunch(app)
+        if over(app, "recent-", "41-conversation") {
+            if over(app, "conversation-menu", "42-title-menu") { dismiss(app) }
+            if over(app, "line-", "43-message-sheet", held: true) { dismiss(app) }
+        }
+        relaunch(app)
+        detail(app, "nav-governance", "decision-", 0, "44-governance-decision")
+        relaunch(app)
+        if open(app, destination: "nav-documents") {
+            sleep(3)
+            keep("walk-45-drive-scopes")
+            tree(app, "45-drive-scopes")
+            if over(app, "drive-menu-", "46-drive-row-menu") { dismiss(app) }
+        }
+        relaunch(app)
+        if open(app, destination: "nav-schedules") {
+            sleep(3)
+            if over(app, "routine-", "47-schedule-detail") {
+                _ = over(app, "scheduled-edit", "48-schedule-edit")
+            }
+        }
+        relaunch(app)
+        detail(app, "nav-brain", "fact-", 0, "49-brain-fact")
+        relaunch(app)
+        guard open(app, destination: "nav-preferences") else { return }
+        sleep(2)
+        let sections = identifiers(app, prefix: "section-")
+        for (index, key) in sections.enumerated() {
+            let row = keyed(app, key)
+            guard row.exists else { continue }
+            row.tap()
+            sleep(2)
+            keep("walk-5\(index)-settings-\(key)")
+            tree(app, "5\(index)-settings-\(key)")
+            back(app)
         }
     }
 }

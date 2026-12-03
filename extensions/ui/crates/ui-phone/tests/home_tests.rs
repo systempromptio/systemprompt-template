@@ -1,5 +1,5 @@
-// Home is a new chat: what needs you and the recent sessions above the
-// greeting, the composer always docked at the foot (saying why when it cannot
+// Home is a new chat: the greeting leading what needs you and the recent
+// sessions, the composer always docked at the foot (saying why when it cannot
 // send), the first send and a recent row each pushing a conversation over
 // home, and the agents the instance lists reaching the forms that wait on
 // them.
@@ -14,12 +14,12 @@ use crate::support::{
 };
 
 #[test]
-fn what_needs_you_and_the_recents_sit_above_the_greeting_and_the_composer_at_the_foot() {
+fn the_greeting_leads_what_needs_you_and_the_recents_and_the_composer_is_at_the_foot() {
     let rt = run(scenes::home(), COMPACT, false);
     let top = |key: &str| find(&rt, key).rect[1];
+    assert!(top("greeting") < top("needs-you"));
     assert!(top("needs-you") < top("recents-heading"));
-    assert!(top("recents-heading") < top("greeting"));
-    assert!(top("greeting") < top("composer"));
+    assert!(top("recents-heading") < top("composer"));
     let dock = find(&rt, "composer-dock").rect;
     assert!(
         (dock[1] + dock[3] - COMPACT.1).abs() < 1.0,

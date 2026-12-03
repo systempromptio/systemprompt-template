@@ -22,7 +22,13 @@ fn inbox() -> PhoneState {
         &mut state,
         vec![
             notice("n1", "Run finished", "Fix the build finished", 3, true),
-            notice("n2", "Mentioned you", "ada: can you look at this", 80, false),
+            notice(
+                "n2",
+                "Mentioned you",
+                "ada: can you look at this",
+                80,
+                false,
+            ),
         ],
     );
     state
@@ -34,8 +40,14 @@ fn an_unread_notice_is_marked_and_the_header_offers_mark_all() {
     let row = find(&rt, "notice-n1");
     assert_touch(&rt);
     let label = row.label.unwrap_or_default();
-    assert!(label.contains("Unread") && label.contains("Fix the build"), "{label}");
-    assert!(has(&rt, "inbox-day-Today"), "the notices are grouped by day");
+    assert!(
+        label.contains("Unread") && label.contains("Fix the build"),
+        "{label}"
+    );
+    assert!(
+        has(&rt, "inbox-day-Today"),
+        "the notices are grouped by day"
+    );
     let mark = find(&rt, MARK_ALL_READ_KEY).rect;
     let title = find(&rt, PAGE_TITLE_KEY).rect;
     assert!(
@@ -147,7 +159,7 @@ fn the_inbox_asks_for_notifications_and_shows_where_they_stand() {
     rt.frame(1.0 / 60.0);
     assert!(has(&rt, "push-ask"));
     assert_touch(&rt);
-    tap(&mut rt, "action");
+    tap(&mut rt, "push-allow");
     assert!(
         platform
             .effects()

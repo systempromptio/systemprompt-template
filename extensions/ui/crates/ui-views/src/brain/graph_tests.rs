@@ -129,7 +129,7 @@ fn the_tab_draws_the_toolbar_canvas_and_count() {
         "graph-layout",
         "graph-fit",
         "brain-graph-count",
-        "brain-graph-page",
+        "brain-graph-canvas",
     ] {
         assert!(has(&rt, key), "no {key}");
     }

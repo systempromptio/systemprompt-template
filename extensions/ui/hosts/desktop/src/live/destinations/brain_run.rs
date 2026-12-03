@@ -2,9 +2,7 @@
 //! with.
 
 use chrono::{Duration, Utc};
-use systemprompt_harness::members::brain::{
-    BrainService, DisputeQuery, RecallsQuery, SearchQuery,
-};
+use systemprompt_harness::members::brain::{BrainService, DisputeQuery, RecallsQuery, SearchQuery};
 use systemprompt_models::brain::client::ReplayRequest;
 use systemprompt_models::brain::views::DisputeState;
 
@@ -132,6 +130,12 @@ async fn writes(service: &BrainService, effect: BrainEffect) -> BrainEvent {
         BrainEffect::Proposals => {
             BrainEvent::Proposals(service.proposals(None).await.map_err(|e| failure(&e)))
         },
+        other => Box::pin(opened(service, other)).await,
+    }
+}
+
+async fn opened(service: &BrainService, effect: BrainEffect) -> BrainEvent {
+    match effect {
         BrainEffect::Fact(id) => {
             let (fact, timeline) = tokio::join!(service.fact(&id), service.timeline(&id));
             BrainEvent::Fact {

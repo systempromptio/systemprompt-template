@@ -4,7 +4,9 @@
 use systemprompt_harness::client::screen::brain::{BrainFailure, FactFilter};
 use systemprompt_identifiers::UserId;
 use systemprompt_models::brain::{EnteredFact, EnteredStatus, FactScope, SubjectKey};
-use systemprompt_ui_views::brain::{BrainIntent, FactForm, FieldInput, FieldsForm};
+use systemprompt_ui_views::brain::{
+    BrainIntent, FactFieldKind, FactForm, FieldInput, FieldsForm, KindField, KindInfo,
+};
 use systemprompt_ui_views::components::multiselect::Pick;
 use systemprompt_ui_views::components::theme::rune::TextEdit;
 
@@ -36,12 +38,17 @@ pub(super) fn form_field(app: &mut LiveApp, index: usize) -> &mut TextEdit {
     &mut form.fields.fields[index].edit
 }
 
+fn names_subject(kind: &KindInfo, field: &KindField) -> bool {
+    field.kind == FactFieldKind::Entity && field.name == kind.subject
+}
+
 fn fields_of(form: &FactForm) -> FieldsForm {
     let fields = form
         .picked()
         .map(|kind| {
             kind.fields
                 .iter()
+                .filter(|field| !names_subject(kind, field))
                 .map(|field| {
                     let mut input = FieldInput::of(field, "");
                     input.fixed = false;
@@ -105,10 +112,17 @@ fn submit(app: &mut LiveApp) {
     form.fields.invalid = None;
     form.fields.refused = None;
     form.fields.sending = true;
+    let mut fields = typed(&form.fields);
+    if let Some(named) = info.fields.iter().find(|f| names_subject(&info, f)) {
+        fields.insert(
+            named.name.clone(),
+            serde_json::Value::String(subject.to_string()),
+        );
+    }
     let fact = EnteredFact {
         kind,
         subject,
-        fields: typed(&form.fields),
+        fields,
         scope: FactScope::User(owner),
         topics: Vec::new(),
         status: EnteredStatus::Candidate,

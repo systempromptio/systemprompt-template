@@ -5,7 +5,6 @@ use systemprompt_ui_components::button::ButtonKind;
 use systemprompt_ui_components::chip::{Chip, ChipSize};
 use systemprompt_ui_components::graph::{FocusDepth, LayoutKind};
 use systemprompt_ui_components::locale::{Catalogue, Locale};
-use systemprompt_ui_components::page::Toolbar;
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::tabs::segmented::SegmentedProps;
 use systemprompt_ui_components::text_field::TextFieldProps;
@@ -20,6 +19,7 @@ use crate::drive::touch_target;
 use crate::transcript::RowRef;
 
 pub(super) const GRAPH_FIND_KEY: &str = "graph-find";
+const FIND_SHARE: f32 = 1.5;
 const DEPTHS: [FocusDepth; 2] = [FocusDepth::One, FocusDepth::Two];
 const LAYOUTS: [LayoutKind; 2] = [LayoutKind::Clustered, LayoutKind::Radial];
 
@@ -105,7 +105,9 @@ pub(super) fn bar<S: 'static>(
         .view_with(t, edit, host.find, |input| {
             input.on_submit(move |state: &mut S, _| send(state, BrainIntent::GraphFind))
         })
-        .min_h(touch_target(t, size));
+        .min_h(touch_target(t, size))
+        .w_full()
+        .max_w(t.layout.sidebar_width * FIND_SHARE);
     let depth = switch(
         t,
         ("graph-depth", M::Depth),
@@ -141,18 +143,19 @@ pub(super) fn bar<S: 'static>(
         size,
         (send, BrainIntent::GraphFit),
     );
-    let bar = Toolbar::new("graph-bar")
-        .search(field)
-        .segmented(depth)
-        .action(layout)
-        .action(fit)
-        .size_class(size)
-        .locale(locale)
-        .build(t);
+    let controls = row()
+        .key("graph-bar")
+        .w_full()
+        .gap(t.layout.space.sm)
+        .flex_wrap()
+        .child(depth)
+        .child(layout)
+        .child(fit);
     col()
         .key("graph-bar-area")
         .w_full()
         .gap(t.layout.space.xs)
-        .child(bar)
+        .child(field)
+        .child(controls)
         .child(narrowing(t, page, size, send))
 }

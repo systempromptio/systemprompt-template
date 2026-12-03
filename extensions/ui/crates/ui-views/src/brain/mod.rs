@@ -10,6 +10,7 @@ mod detail_edit;
 mod disputes;
 mod facts;
 mod fields;
+pub mod fixtures;
 mod form;
 mod graph;
 mod graph_bar;
