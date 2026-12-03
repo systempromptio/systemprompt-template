@@ -30,5 +30,6 @@ pub(super) const fn text(key: ShellWords) -> &'static str {
         ShellWords::Starting => "Iniciando",
         ShellWords::NeedsYou => "Te necesitan",
         ShellWords::Waiting => "{{count}} en espera",
+        ShellWords::Notices => "Avisos",
     }
 }

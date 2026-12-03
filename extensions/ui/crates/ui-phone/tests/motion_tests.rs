@@ -238,6 +238,7 @@ fn the_header_is_one_flat_row_with_a_ghost_toggle_a_dot_and_no_rule_at_the_top()
 fn dock_view(s: &PhoneState, cx: &mut Cx<PhoneState>) -> El {
     let t = current().tokens(false);
     let reduced = cx.is_reduced_motion();
+    let overlay = systemprompt_ui_phone::view::Overlay::new();
     let c = Ctx {
         t,
         size: systemprompt_ui_phone::components::size_class::SizeClass::from_width(s.viewport.0),
@@ -248,6 +249,7 @@ fn dock_view(s: &PhoneState, cx: &mut Cx<PhoneState>) -> El {
             ..Insets::default()
         },
         keyboard: motion::keyboard_spring(t, s.keyboard_motion, reduced || s.reduced_motion),
+        overlay: &overlay,
     };
     let dock = el().key("dock").w_full().h(t.density.compact.hit);
     col()

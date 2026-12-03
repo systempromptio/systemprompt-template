@@ -36,6 +36,7 @@ systemprompt_ui_components::catalogue_keys! {
         Starting,
         NeedsYou,
         Waiting,
+        Notices,
     }
 }
 
