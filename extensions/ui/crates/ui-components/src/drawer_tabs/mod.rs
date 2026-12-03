@@ -1,4 +1,5 @@
-//! A side drawer with tabs: Info, Comments, Versions, Proposals, Linked chats.
+//! A side drawer with tabs: Info, Comments, Versions, Proposals, Linked
+//! chats, Sharing.
 //!
 //! A tab strip over one body, beside the main pane at Regular and
 //! Wide behind the split's grip, its width clamped to the caller's bounds,
@@ -31,15 +32,17 @@ pub enum DrawerTab {
     Versions,
     Proposals,
     LinkedChats,
+    Sharing,
 }
 
 impl DrawerTab {
-    pub const ALL: [Self; 5] = [
+    pub const ALL: [Self; 6] = [
         Self::Info,
         Self::Comments,
         Self::Versions,
         Self::Proposals,
         Self::LinkedChats,
+        Self::Sharing,
     ];
 }
 

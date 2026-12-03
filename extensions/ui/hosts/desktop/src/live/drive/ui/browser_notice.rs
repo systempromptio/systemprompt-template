@@ -8,7 +8,7 @@ use systemprompt_ui_views::components::theme::rune::TextEdit;
 use systemprompt_ui_views::drive::browser::{BrowserNotice, Editing, NoticeVerb};
 use systemprompt_ui_views::transcript::RowRef;
 
-use super::super::super::destinations::drive::{DriveProblem, words};
+use super::super::super::destinations::drive::{DriveEffect, DriveProblem, words};
 use super::super::super::destinations::drive_model::folder_row;
 use super::super::super::{Effect, LiveApp};
 use super::super::actions::{DriveAnswer, DriveRequest};
@@ -116,7 +116,16 @@ pub(super) fn heard(app: &mut LiveApp, answer: &DriveAnswer) {
         DriveAnswer::Untrashed {
             result: Err(problem),
             ..
+        }
+        | DriveAnswer::Restored {
+            result: Err(problem),
+            ..
         } => fail(app, NoticeVerb::Restore, *problem),
+        DriveAnswer::Restored { id, result: Ok(_) } => {
+            if app.drive.open.as_ref().is_some_and(|o| &o.id == id) {
+                app.push(Effect::Drive(DriveEffect::Preview(id.clone())));
+            }
+        },
         DriveAnswer::Copied {
             result: Err(problem),
             ..

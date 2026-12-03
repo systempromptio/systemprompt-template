@@ -86,6 +86,15 @@ pub(crate) const HOST: DriveHost<DriveApp> = DriveHost {
 // (the frame's own pane motion is the frame's tests' to check).
 pub(crate) fn view(app: &DriveApp, _: &mut Cx<DriveApp>) -> El {
     let t = app.tokens();
+    // Why: at Compact the preview is a page of its own over the list, as
+    // the host pushes it.
+    if let (true, Some(preview)) = (app.size.is_compact(), &app.page.preview) {
+        return row()
+            .key("host")
+            .w_full()
+            .h_full()
+            .child(drive_preview(t, preview, app.size, apply));
+    }
     let width = if app.size.is_compact() { 0.0 } else { 360.0 };
     let slot = row().key("inspector-slot").w(width).h_full();
     let slot = match &app.page.preview {

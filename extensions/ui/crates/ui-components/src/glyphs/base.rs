@@ -1,8 +1,5 @@
-//! Glyphs the kit's set lacks, drawn on its 16 pt grid with a 1 pt stroke in
-//! `currentColor`, so they sit beside `rune_kit::glyphs` and take the same icon
-//! colours.
-//!
-//! Each is named for the thing it draws, not for a screen.
+//! The general-purpose glyphs: navigation, status, devices and the shell's own
+//! marks.
 
 use crate::theme::rune::Icon;
 

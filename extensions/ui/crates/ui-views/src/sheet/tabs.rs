@@ -4,7 +4,9 @@
 
 use systemprompt_ui_components::drag_list::{Axis, DragItem, DragList, DragState};
 use systemprompt_ui_components::icon_button::{IconButtonKind, IconButtonProps};
+use systemprompt_ui_components::layout::edge;
 use systemprompt_ui_components::locale::Catalogue;
+use systemprompt_ui_components::surface::{Elevation, fill};
 use systemprompt_ui_components::text_field::TextFieldProps;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, Key, KeyEvent, TextEdit, Tx, row};
@@ -58,15 +60,22 @@ fn tab<S: SheetHost>(t: &Tokens, s: &SheetState, i: usize) -> El {
     } else {
         typography::body(t, s.size, name.clone())
     };
-    row()
+    let tab = row()
         .key(format!("sheet-tab-{i}"))
         .role("tab")
         .label(name)
         .focus_selected(i == s.active)
         .px(t.layout.space.sm)
+        .py(t.layout.space.xxs)
         .center_y()
-        .child(words.truncate())
-        .on_press(move |s: &mut S| s.sheet().select_sheet(i))
+        .radius(t.layout.control_radius)
+        .child(words.truncate());
+    let tab = if i == s.active {
+        tab.fill(t.colors.interaction_selected)
+    } else {
+        tab
+    };
+    tab.on_press(move |s: &mut S| s.sheet().select_sheet(i))
         .on_double_press(move |s: &mut S| s.sheet().start_rename(i))
 }
 
@@ -91,9 +100,20 @@ pub(crate) fn sheet_tabs<S: SheetHost>(t: &Tokens, s: &SheetState, layer: &mut V
         .role("tablist")
         .label(W::Tabs.text(l))
         .w_full()
+        .min_h(s.size.bar_height(t))
         .gap(t.layout.space.xs)
         .px(t.layout.space.sm)
         .center_y()
+        .fill(fill(t, Elevation::Flat))
+        .border_sides(
+            [
+                edge(t),
+                t.layout.space.none,
+                t.layout.space.none,
+                t.layout.space.none,
+            ],
+            t.kit.c.border_base,
+        )
         .child(strip);
     if !view {
         let add = IconButtonProps::new("sheet-add", &glyphs::PLUS, W::AddSheet.text(l))

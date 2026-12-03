@@ -1,8 +1,10 @@
 // The open document's workspace: every format's viewer at every size,
 // brand and scheme, labelled and still; the mode switch holding Edit back
 // with its reason; the comments' filter, marks, reply, resolve and reopen;
-// the comment popup; Present; and every intent bound in every language.
+// the comment popup; Present; Rename, Move and Restore; and every intent
+// bound in every language.
 
+use systemprompt_ui_views::components::drawer_tabs::DrawerTab;
 use systemprompt_ui_views::components::locale::Locale;
 use systemprompt_ui_views::components::theme::rune::motion_gate::Run;
 use systemprompt_ui_views::components::theme::rune::{Pixels, Runtime};
@@ -12,7 +14,7 @@ use systemprompt_ui_views::drive::workspace::{
 use systemprompt_ui_views::frame::SizeClass;
 use systemprompt_ui_views::transcript::RowRef;
 
-use crate::drive_workspace_host::{WorkspaceApp, centre, markdown, view};
+use crate::drive_workspace_host::{WorkspaceApp, markdown, view};
 use crate::views_support::{
     BRAND, REGULAR, assert_state, assert_still, find, has, matrix, run, sizes,
 };
@@ -91,8 +93,8 @@ fn at_compact_the_drawer_is_a_page_with_the_comments() {
 
 #[test]
 fn the_mode_switch_holds_edit_back_and_says_why() {
-    let rt = run(regular(), centre, REGULAR, false);
-    assert!(has(&rt, "workspace-mode"));
+    let rt = open(regular());
+    assert!(has(&rt, "workspace-mode-group"));
     assert!(
         find(&rt, "workspace-mode-reason")
             .text
@@ -207,8 +209,73 @@ fn present_shows_the_document_alone_with_the_way_out() {
 }
 
 #[test]
+fn the_bar_is_one_row_with_share_drawn_once() {
+    let rt = open(regular());
+    let back = find(&rt, "workspace-back").rect;
+    for key in [
+        "workspace-title",
+        "workspace-outline-toggle",
+        "workspace-comments-toggle",
+        "workspace-present",
+        "workspace-drawer-toggle",
+        "workspace-share",
+    ] {
+        let at = find(&rt, key).rect;
+        assert!(
+            (at[1] - back[1]).abs() < back[3].max(at[3]),
+            "{key} shares the bar's row"
+        );
+    }
+    assert!(!has(&rt, "share-open"), "Share is the bar's alone");
+}
+
+#[test]
+fn the_bar_icons_open_the_drawer_on_their_tab_and_the_name_opens_its_menu() {
+    let mut rt = open(regular());
+    tap(&mut rt, "workspace-drawer-toggle");
+    tap(&mut rt, "workspace-title");
+    let intents = sent(&mut rt);
+    assert!(intents.contains(&WorkspaceIntent::OpenTab(DrawerTab::Info)));
+    assert!(intents.contains(&WorkspaceIntent::ToggleNameMenu));
+    assert!(has(&rt, "workspace-name-download"));
+    assert!(has(&rt, "group-workspace-details"));
+}
+
+#[test]
 fn every_language_binds_every_intent() {
     for locale in [Locale::En, Locale::Es, Locale::Fr, Locale::Nl] {
         assert!(!workspace_bindings(locale).is_empty());
     }
+}
+
+#[test]
+fn the_name_menu_renames_and_moves_only_where_the_reader_may() {
+    let mut rt = open(regular());
+    tap(&mut rt, "workspace-title");
+    assert!(has(&rt, "workspace-name-rename"));
+    assert!(has(&rt, "workspace-name-move"));
+    tap(&mut rt, "workspace-name-rename");
+    assert!(sent(&mut rt).contains(&WorkspaceIntent::Rename));
+    let mut app = regular();
+    app.doc.can_rename = false;
+    app.doc.can_move = false;
+    app.doc.menus.name = true;
+    let rt = open(app);
+    assert!(!has(&rt, "workspace-name-rename"));
+    assert!(!has(&rt, "workspace-name-move"));
+}
+
+#[test]
+fn history_restores_a_revision_but_not_the_head() {
+    let mut app = regular();
+    app.drawer.select(DrawerTab::Versions);
+    let mut rt = open(app);
+    tap(&mut rt, "revision-restore-r-1");
+    assert!(sent(&mut rt).contains(&WorkspaceIntent::Restore(RowRef("r-1".to_owned()))));
+    let mut app = regular();
+    app.drawer.select(DrawerTab::Versions);
+    app.doc.head = Some(RowRef("r-1".to_owned()));
+    let rt = open(app);
+    assert!(has(&rt, "revision-r-1"));
+    assert!(!has(&rt, "revision-restore-r-1"));
 }

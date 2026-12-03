@@ -6,7 +6,6 @@
 use std::collections::BTreeMap;
 
 use systemprompt_ui_views::components::theme::rune::Cx;
-use systemprompt_ui_views::drive::{EntryKind, entry_key};
 use systemprompt_ui_views::frame::{PANE_DETAILS, PANE_LAYER};
 
 use super::super::{LiveApp, OpenSession, Page, work};
@@ -111,21 +110,26 @@ fn aliases(app: &LiveApp, off: &[String], rects: &mut BTreeMap<String, [f32; 4]>
     }
     // Why: a tree's first row is a folder wherever there is one, so the
     // first document is reported again under a name a step can press.
-    let document = app
-        .drive
-        .page
-        .entries
+    let items = super::ui::browser_rows(app, chrono::Utc::now());
+    let document = items
         .iter()
-        .find(|e| e.kind != EntryKind::Folder)
-        .and_then(|e| rects.get(&entry_key(e.id.as_str())).copied());
+        .find(|i| i.kind.value() != "folder")
+        .and_then(|i| {
+            rects
+                .get(&super::row_keys::browser_row(i.id.as_str()))
+                .copied()
+        });
     if let Some(rect) = document {
         rects.insert("document-first".to_owned(), rect);
     }
     // Why: a row's key is its id, which a step cannot know; the row is
     // reported again under its name.
-    for entry in &app.drive.page.entries {
-        if let Some(rect) = rects.get(&entry_key(entry.id.as_str())).copied() {
-            rects.insert(format!("entry-name-{}", entry.name), rect);
+    for item in &items {
+        if let Some(rect) = rects
+            .get(&super::row_keys::browser_row(item.id.as_str()))
+            .copied()
+        {
+            rects.insert(format!("entry-name-{}", item.name), rect);
         }
     }
     // Why: the sidebar lists the open sessions in the order they were

@@ -108,3 +108,17 @@ fn bounds_from_the_theme_hold_the_drawer_panel() {
     state.select(DrawerTab::LinkedChats);
     assert_eq!(state.tab(), DrawerTab::LinkedChats);
 }
+
+#[test]
+fn the_sharing_tab_shows_its_body_in_every_language() {
+    let mut rt = runtime(State::new(SizeClass::Regular), view);
+    click_named(&mut rt, "Sharing");
+    assert_eq!(rt.state.drawer.tab(), DrawerTab::Sharing);
+    let tree = rt.accessibility_json();
+    assert_eq!(field(node(&tree, "dw-body"), "name"), Some("Sharing"));
+    assert_eq!(DrawerTab::ALL.last(), Some(&DrawerTab::Sharing));
+    for locale in [Locale::En, Locale::Es, Locale::Fr, Locale::Nl] {
+        let word = super::strings::DrawerWords::Sharing;
+        assert_ne!(crate::locale::Catalogue::text(word, locale), "");
+    }
+}

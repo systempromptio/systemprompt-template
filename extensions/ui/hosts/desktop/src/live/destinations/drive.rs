@@ -195,10 +195,12 @@ pub const fn words(problem: DriveProblem) -> &'static str {
             DriveFailure::SignedOut => "Sign in again to read the Drive.",
             DriveFailure::Unreachable => "The instance cannot be reached.",
             DriveFailure::NotFound => "The Drive has no such document or folder.",
-            DriveFailure::Forbidden | DriveFailure::PersonOnly | DriveFailure::SuggestOnly => {
-                "You do not have access to this."
+            DriveFailure::Forbidden => "You do not have access to this.",
+            DriveFailure::PersonOnly => "Only a person can do this; an agent is refused it.",
+            DriveFailure::SuggestOnly => "An agent may only suggest changes to this, not edit it.",
+            DriveFailure::Conflict => {
+                "The instance refused this as a clash: the name may be taken or the document changed; check and try again."
             },
-            DriveFailure::Conflict => "The document changed on the instance; read it again.",
             DriveFailure::Cancelled => "The read was cancelled.",
             DriveFailure::Invalid => "The instance refused the request as invalid.",
             DriveFailure::Failed => "The instance's answer could not be read.",

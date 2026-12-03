@@ -47,3 +47,17 @@ To add a section, copy `scheduled/`: the module in `ui-sections` with its
 reducer tests under `tests/` against a recording port, the views drawing
 from its state, then one adapter per host. `scripts/check-section-closure.sh`
 keeps `ui-sections` free of host crates, engines and drawing types.
+
+## Signing in: the agent and the person
+
+The desktop signs in through the instance's device-link page. The key it gets
+back is the agent credential: the engine, its tools and the projected MCP
+servers act with it, and the instance treats them as an agent. When the
+instance declares the desktop's `person_ui` OAuth client
+(`services/identity/harness-person-ui.yaml`, matching
+`hosts/desktop/src/live/person.rs`), the same approval also opens the
+person's own UI session, held only by the host (`PersonDrive` in
+`Services`). Accepting or rejecting a proposal, sharing, renaming, moving,
+trashing and restoring, and a new folder then go through it. Without one (a
+PAT sign-in, an instance that declares no such client) those acts use the
+agent credential, and a refused card falls back to reviewing in the browser.

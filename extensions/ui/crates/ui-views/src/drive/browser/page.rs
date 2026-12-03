@@ -1,27 +1,31 @@
-//! The Drive browser in the main area: the head, what the last change told,
-//! the uploads in flight, the bulk bar or the move picker, the documents as a
-//! list or a grid in whichever state the read is in, and the sync under them.
-//! Offline, the connection strip leads.
+//! The Drive browser on the shared page scaffold: the title with New at its
+//! trailing edge, the path and the one toolbar row under it, then what the
+//! last change told, the uploads in flight, the move picker or the rename
+//! field, the documents as a table or a grid in whichever state the read is
+//! in, and the quiet sync strip at the foot. Offline, the connection strip
+//! leads the body.
 
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps};
-use systemprompt_ui_components::empty_state::EmptyState;
 use systemprompt_ui_components::locale::{Catalogue, Locale};
+use systemprompt_ui_components::page::{self, Empty, FORM_MEASURE, Page, Place};
 use systemprompt_ui_components::size_class::SizeClass;
+use systemprompt_ui_components::skeleton::RowKind;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, col};
-use systemprompt_ui_components::typography;
+use systemprompt_ui_components::theme::rune_kit::glyphs as kit_glyphs;
 
 use super::super::model::DriveRead;
-use super::super::states::{StateWords, button, denied, failed, offline, placeholder_rows};
+use super::super::states::{button, offline};
 use super::super::strings::DriveWords;
-use super::super::touch_target;
-use super::edits::{bulk, mover, rename};
-use super::footer::footer;
-use super::items::{grid, list_row};
+use super::edits::{mover, rename};
+use super::footer::{footer, more};
+use super::items::grid;
+use super::menus::new_menu;
 use super::model::{BrowserLayout, BrowserPage, BrowserScope};
 use super::model_edits::Editing;
 use super::notice::notice;
 use super::strings::BrowserWords as W;
+use super::table::{ITEMS_KEY, table};
 use super::uploads::uploads;
 use super::{BrowserHost, BrowserInput, BrowserIntent};
 
@@ -29,6 +33,20 @@ pub const BROWSER_KEY: &str = "drive-browser";
 
 // Why: about a window of the densest list, so loading reads as rows arriving.
 const SKELETON_ROWS: usize = 8;
+
+// Why: a browser narrower than a form's measure is a side pane's, and takes
+// the pane's title step and tight gutter.
+fn place_of(page: &BrowserPage, size: SizeClass) -> Place {
+    if size.is_compact() || page.width < FORM_MEASURE {
+        Place::Pane
+    } else {
+        Place::Centre
+    }
+}
+
+pub(super) fn gutter(t: &Tokens, page: &BrowserPage, size: SizeClass) -> f32 {
+    page::gutter(t, place_of(page, size), size)
+}
 
 pub fn drive_browser<S: 'static>(
     t: &'static Tokens,
@@ -38,24 +56,24 @@ pub fn drive_browser<S: 'static>(
     layer: &mut Vec<El>,
 ) -> El {
     let locale = page.locale;
-    let s = &t.layout.space;
-    let gutter = gutter(t, size);
-    let mut region = col()
-        .key(BROWSER_KEY)
-        .role("region")
-        .label(W::Drive.text(locale))
-        .w_full()
-        .h_full()
-        .min_h(s.none)
-        .gap(s.sm)
-        .px(gutter)
-        .pt(s.md)
-        .pb(s.sm);
+    let blocked = matches!(
+        page.read,
+        DriveRead::Failed { .. } | DriveRead::Denied { .. }
+    );
+    let mut sheet = Page::new(BROWSER_KEY, W::Drive.text(locale))
+        .place(place_of(page, size))
+        .size_class(size)
+        .locale(locale);
+    if !blocked {
+        sheet = sheet
+            .action(new_menu(t, page, (size, host.send), layer))
+            .toolbar(super::toolbar::head(t, (page, input), host, size, layer));
+    }
     if let DriveRead::Offline { saved } = &page.read {
         let words = saved
             .clone()
             .unwrap_or_else(|| W::Offline.text(locale).to_owned());
-        region = region.child(offline(
+        sheet = sheet.child(offline(
             t,
             "browser-offline",
             W::OfflineTitle.text(locale),
@@ -63,37 +81,25 @@ pub fn drive_browser<S: 'static>(
             size,
         ));
     }
-    region = region.child(
-        typography::section_title(t, size, W::Drive.text(locale))
-            .key("browser-title")
-            .level(1),
-    );
-    let blocked = matches!(
-        page.read,
-        DriveRead::Failed { .. } | DriveRead::Denied { .. }
-    );
     if !blocked {
-        region = region.child(super::toolbar::head(t, (page, input), host, size, layer));
-        region = region.children(notice(t, page, size, host.send));
-        region = region.children(uploads(t, &page.uploads, (size, locale), host.send));
+        sheet = sheet
+            .children(notice(t, page, size, host.send))
+            .children(uploads(t, &page.uploads, (size, locale), host.send));
         if let Editing::Move { folders, .. } = &page.editing {
-            region = region.child(mover(t, page, folders, size, host.send));
+            sheet = sheet.child(mover(t, page, folders, size, host.send));
         }
-        region = region.children(bulk(t, page, size, host.send));
+        if let Editing::Rename(id) = &page.editing {
+            let item = page.items.iter().find(|i| &i.id == id);
+            sheet = sheet.children(item.map(|item| rename(t, page, item, (input, host), size)));
+        }
     }
-    region = region.child(body(t, (page, input), host, size, layer));
+    sheet = sheet.child(body(t, (page, input), host, size, layer));
     if matches!(page.read, DriveRead::Ready | DriveRead::Offline { .. }) {
-        region = region.children(footer(t, page, host, size));
+        sheet = sheet
+            .children(more(t, page, host, size))
+            .child(footer(t, page, host, size));
     }
-    region
-}
-
-pub(super) const fn gutter(t: &Tokens, size: SizeClass) -> f32 {
-    if size.is_compact() {
-        t.layout.space.md
-    } else {
-        t.layout.space.lg
-    }
+    sheet.build(t)
 }
 
 fn empty_words(page: &BrowserPage) -> W {
@@ -141,19 +147,11 @@ fn body<S: 'static>(
 ) -> El {
     let locale = page.locale;
     match &page.read {
-        DriveRead::Loading => placeholder_rows(
+        DriveRead::Loading => page::loading(
             t,
             "browser-loading",
-            W::Loading.text(locale),
-            SKELETON_ROWS,
-            |i| {
-                col()
-                    .key(format!("browser-loading-row-{i}"))
-                    .w_full()
-                    .min_h(touch_target(t, size))
-                    .px(t.layout.space.sm)
-                    .center_y()
-            },
+            (RowKind::Title, SKELETON_ROWS),
+            locale,
         ),
         DriveRead::Failed { cause } => {
             let again = retry(
@@ -163,13 +161,17 @@ fn body<S: 'static>(
                 host,
                 BrowserIntent::Retry,
             );
-            let words = StateWords {
-                key: "browser-failed",
-                title: W::Unavailable.text(locale),
-                cause,
-                next: W::NextLoad.text(locale),
-            };
-            failed(t, &words, size, again)
+            page::failed(
+                t,
+                (
+                    "browser-failed",
+                    W::Unavailable.text(locale),
+                    cause.as_str(),
+                ),
+                size,
+                again,
+                locale,
+            )
         },
         DriveRead::Denied { rule } => {
             let ask = page.ask.then(|| {
@@ -182,47 +184,27 @@ fn body<S: 'static>(
                 )
             });
             let cause = denied_cause(locale, rule.as_deref());
-            let words = StateWords {
-                key: "browser-denied",
-                title: W::DeniedTitle.text(locale),
-                cause: &cause,
-                next: W::NextDenied.text(locale),
-            };
-            denied(t, &words, size, ask)
+            page::refused(t, ("browser-denied", cause.as_str()), size, ask, locale)
         },
         DriveRead::Ready | DriveRead::Offline { .. } if page.items.is_empty() => {
             // Why: a search that finds nothing says so in the Drive's own
             // words, not those of a filter.
-            let words = if input.search.text.trim().is_empty() {
+            let title = if input.search.text.trim().is_empty() {
                 empty_words(page).text(locale)
             } else {
                 DriveWords::NoMatches.text(locale)
             };
-            EmptyState::new("browser-empty", words).build(t)
+            Empty::new("browser-empty", title, W::EmptyHint.text(locale))
+                .glyph(&kit_glyphs::FOLDER)
+                .build(t, size)
         },
-        DriveRead::Ready | DriveRead::Offline { .. } => items(t, (page, input), host, size, layer),
-    }
-}
-
-fn items<S: 'static>(
-    t: &'static Tokens,
-    (page, input): (&BrowserPage, &BrowserInput<'_>),
-    host: BrowserHost<S>,
-    size: SizeClass,
-    layer: &mut Vec<El>,
-) -> El {
-    let column = col().key("browser-items").w_full();
-    match page.layout {
-        BrowserLayout::Grid => column.child(grid(t, (page, input), host, size, layer)),
-        BrowserLayout::List => column
-            .role("list")
-            .label(W::Items.text(page.locale))
-            .children(page.items.iter().map(|item| {
-                if page.editing == Editing::Rename(item.id.clone()) {
-                    rename(t, page, item, (input, host), size)
-                } else {
-                    list_row(t, (page, item), host, size, layer)
-                }
-            })),
+        DriveRead::Ready | DriveRead::Offline { .. } => match page.layout {
+            BrowserLayout::Grid => col()
+                .key(ITEMS_KEY)
+                .label(W::Items.text(locale))
+                .w_full()
+                .child(grid(t, (page, input), host, size, layer)),
+            BrowserLayout::List => table(t, page, host, size, layer),
+        },
     }
 }

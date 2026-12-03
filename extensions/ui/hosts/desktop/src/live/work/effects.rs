@@ -90,6 +90,8 @@ pub enum WorkEvent {
         artifact: String,
         result: Result<(), LiveError>,
     },
+    // Why: whether the person's UI session is held, heard once per change.
+    PersonHeld(bool),
 }
 
 static WATCH: Mutex<Option<JoinHandle<()>>> = Mutex::new(None);
@@ -200,7 +202,7 @@ pub fn run(link: &'static ServiceLink, effect: WorkEffect) {
             proposal,
             verdict,
         } => spawn(link, async move {
-            let result = answer(&s.drive, (&document, &proposal), verdict).await;
+            let result = answer((&s.drive, &s.person), (&document, &proposal), verdict).await;
             WorkEvent::Reviewed {
                 document,
                 proposal,

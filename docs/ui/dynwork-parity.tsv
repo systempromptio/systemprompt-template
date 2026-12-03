@@ -45,8 +45,8 @@ source	dynwork-desktop@main:dynwork/packages/gui/src/views/drive/share-popover.t
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/drive/share.tsx	drive	2	done	extensions/ui/crates/ui-views/src/drive/share/panel.rs
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/drive/spot.ts	drive	2	todo	
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/drive/store.ts	drive	2	done	extensions/ui/hosts/desktop/src/live/drive/actions/state.rs extensions/ui/crates/ui-views/src/drive/browser/model.rs extensions/ui/hosts/desktop/src/live/drive/actions/watch.rs
-source	dynwork-desktop@main:dynwork/packages/gui/src/views/drive/tab-label.tsx	drive	2	done	extensions/ui/crates/ui-views/src/frame/work/tabs.rs
-source	dynwork-desktop@main:dynwork/packages/gui/src/views/drive/tabs.ts	drive	2	done	extensions/ui/crates/ui-views/src/frame/work/tabs.rs
+source	dynwork-desktop@main:dynwork/packages/gui/src/views/drive/tab-label.tsx	drive	2	done	extensions/ui/crates/ui-views/src/frame/work/tabs/mod.rs
+source	dynwork-desktop@main:dynwork/packages/gui/src/views/drive/tabs.ts	drive	2	done	extensions/ui/crates/ui-views/src/frame/work/tabs/mod.rs
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/drive/text-viewer.tsx	drive	2	done	extensions/ui/crates/ui-views/src/drive/workspace/viewer.rs
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/drive/text.ts	drive	2	done	extensions/ui/crates/ui-views/src/drive/workspace/viewer.rs
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/drive/thread-popup.tsx	drive	2	done	extensions/ui/crates/ui-views/src/drive/workspace/reply.rs
@@ -209,7 +209,7 @@ source	systemprompt-dynapps@next:storage/files/js/workspace/drawer-sharing.js	wo
 source	systemprompt-dynapps@next:storage/files/js/workspace/drawer-versions.js	workspace	3	todo	
 source	systemprompt-dynapps@next:storage/files/js/workspace/drawer.js	workspace	3	done	extensions/ui/crates/ui-views/src/drive/workspace/drawer.rs extensions/ui/crates/ui-components/src/drawer_tabs/mod.rs
 source	systemprompt-dynapps@next:storage/files/js/workspace/editors.js	workspace	3	done	extensions/ui/hosts/desktop/src/live/drive/edit
-source	systemprompt-dynapps@next:storage/files/js/workspace/folder-picker.js	workspace	3	done	extensions/ui/crates/ui-views/src/drive/browser/edits.rs
+source	systemprompt-dynapps@next:storage/files/js/workspace/folder-picker.js	workspace	3	done	extensions/ui/crates/ui-views/src/drive/browser/edits.rs extensions/ui/crates/ui-views/src/drive/browser/footer.rs
 source	systemprompt-dynapps@next:storage/files/js/workspace/menu.js	workspace	3	done	extensions/ui/crates/ui-views/src/drive/workspace/bar.rs extensions/ui/crates/ui-views/src/drive/workspace/bindings.rs
 source	systemprompt-dynapps@next:storage/files/js/workspace/palette.js	workspace	3	done	extensions/ui/crates/ui-components/src/palette/mod.rs extensions/ui/hosts/desktop/src/live/palette.rs extensions/ui/crates/ui-views/src/drive/workspace/bindings.rs
 source	systemprompt-dynapps@next:storage/files/js/workspace/pane-dom.js	workspace	3	absent	2026-12-03 owner ruling: not ported. DOM helper vocabulary for building panes as text-only elements; Rune views need no equivalent.

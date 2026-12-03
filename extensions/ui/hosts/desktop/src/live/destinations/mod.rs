@@ -72,14 +72,52 @@ const GOVERNANCE: &str = "Governance";
 pub struct Admissions {
     pub offer: DestinationsModel,
     pub enabled: Option<Vec<String>>,
+    // Why: how many discoveries in a row have stated nothing; the next
+    // waits longer, and none is asked past PROBE_LIMIT.
+    pub probes: u32,
 }
+
+pub const PROBE_LIMIT: u32 = 6;
 
 impl Default for Admissions {
     fn default() -> Self {
         Self {
             offer: DestinationsModel::unstated(),
             enabled: None,
+            probes: 0,
         }
+    }
+}
+
+// Why: a discovery that stated nothing (a slow or failed probe) is asked
+// again after a growing wait, so one failure does not hide the destinations
+// for the session; a stated offer stops it.
+pub(super) fn follow_discovery(app: &mut LiveApp) {
+    if app.admissions.offer != DestinationsModel::unstated() {
+        app.admissions.probes = 0;
+        return;
+    }
+    if app.admissions.probes >= PROBE_LIMIT {
+        return;
+    }
+    let Some(account) = app.accounts.active_account() else {
+        return;
+    };
+    app.admissions.probes += 1;
+    let address = account.url.clone();
+    app.push(super::Effect::DiscoverAgain(address, app.admissions.probes));
+}
+
+// Why: a sync that lands is a sign the instance answers again, so an
+// unstated offer is asked for at once and its retries start over.
+pub(super) fn discover_on_sync(app: &mut LiveApp) {
+    if app.admissions.offer != DestinationsModel::unstated() {
+        return;
+    }
+    if let Some(account) = app.accounts.active_account() {
+        let address = account.url.clone();
+        app.admissions.probes = 0;
+        app.push(super::Effect::Discover(address));
     }
 }
 

@@ -3,21 +3,25 @@
 //! word that there is none); the document's details; and its revisions, each
 //! with who made it and when.
 
-use systemprompt_ui_components::button::{ButtonKind, ButtonProps};
+use systemprompt_ui_components::button::ButtonKind;
 use systemprompt_ui_components::icon_button::{IconButtonKind, IconButtonProps};
 use systemprompt_ui_components::locale::{Catalogue, Locale};
 use systemprompt_ui_components::markdown::Markdown;
 use systemprompt_ui_components::notice::InlineNotice;
+use systemprompt_ui_components::page::loading;
 use systemprompt_ui_components::size_class::SizeClass;
-use systemprompt_ui_components::skeleton::Skeleton;
+use systemprompt_ui_components::skeleton::RowKind;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, Key, KeyEvent, ScrollSpec, col, row, text};
 use systemprompt_ui_components::theme::rune_kit::glyphs;
 use systemprompt_ui_components::typography::{self, TextRole};
 
+mod card;
+
+use self::card::{card, open_button};
 use super::lines::{dated, pair};
 use super::model::{DrivePreview, PreviewBody, RevisionLine};
-use super::row::{entry_key, ident, target};
+use super::row::{entry_key, ident};
 use super::strings::DriveWords as W;
 use super::threads::{ReplyBox, threads};
 use super::{Dispatch, DriveIntent, strings};
@@ -91,8 +95,11 @@ pub(super) fn preview_with<S: 'static>(
                 .w_full()
                 .max_w(MEASURE)
                 .gap(s.lg)
-                .child(body::<S>(t, &preview.body, (size, locale)))
-                .child(details(t, &preview.facts, (size, locale)))
+                .child(body::<S>(t, preview, size, send))
+                .children(
+                    (!matches!(preview.body, PreviewBody::None))
+                        .then(|| details(t, &preview.facts, (size, locale))),
+                )
                 .child(revisions(t, &preview.revisions, (size, locale)))
                 .child(threads(t, &preview.threads, reply, (size, locale), send)),
         );
@@ -120,13 +127,6 @@ fn header<S: 'static>(
             s.none,
             systemprompt_ui_components::focus::color(t),
         );
-    let open = ButtonProps::new("preview-open", W::OpenInBrowser.text(locale))
-        .kind(ButtonKind::Secondary)
-        .view(t, {
-            let id = preview.id.clone();
-            move |state: &mut S| send(state, DriveIntent::OpenInBrowser(id.clone()))
-        })
-        .min_h(look::control_height(t, size).max(target(t, size)));
     // Why: the name has the panel's width (the inspector is narrow at Wide
     // and a phone is narrow everywhere), with close beside it where the
     // frame does not lead with its own back button, and the action under it.
@@ -149,30 +149,39 @@ fn header<S: 'static>(
             }),
         );
     }
-    col()
+    // Why: a file with no body carries its own Open in the card below.
+    let head = col()
         .key("preview-header")
         .w_full()
         .px(s.md)
         .py(s.sm)
         .gap(s.sm)
-        .child(top)
-        .child(row().w_full().child(open))
+        .child(top);
+    if matches!(preview.body, PreviewBody::None) {
+        return head;
+    }
+    head.child(
+        row()
+            .w_full()
+            .child(open_button(t, preview, (ButtonKind::Secondary, size), send)),
+    )
 }
 
-fn body<S: 'static>(t: &Tokens, body: &PreviewBody, (size, locale): (SizeClass, Locale)) -> El {
+fn body<S: 'static>(t: &Tokens, preview: &DrivePreview, size: SizeClass, send: Dispatch<S>) -> El {
     let k = &t.kit;
+    let locale = preview.locale;
     let slot = col().key("preview-body").w_full();
-    match body {
+    match &preview.body {
         PreviewBody::Loading => slot
             .role("status")
             .label(W::PreviewLoading.text(locale))
             .busy(true)
-            .child(
-                Skeleton::new("preview-lines", W::PreviewLoading.text(locale))
-                    .lines(BODY_LINES)
-                    .build(t)
-                    .a11y_hidden(),
-            ),
+            .child(loading(
+                t,
+                "preview-lines",
+                (RowKind::Title, BODY_LINES),
+                locale,
+            )),
         PreviewBody::Markdown { source, truncated } => {
             let mut slot = slot.child(
                 Markdown::new("preview-markdown", source.clone())
@@ -197,7 +206,7 @@ fn body<S: 'static>(t: &Tokens, body: &PreviewBody, (size, locale): (SizeClass, 
                 .color(k.c.text_base)
                 .wrap(),
         ),
-        PreviewBody::None => slot.child(muted(t, "preview-none", W::NoBody.text(locale), size)),
+        PreviewBody::None => slot.child(card::<S>(t, preview, size, send)),
         // Why: the preview is one part of the page that failed; the header's
         // Open in the browser is the way on, so the notice carries no action.
         PreviewBody::Failed { cause } => slot.child(

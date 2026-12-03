@@ -49,6 +49,7 @@ pub struct SlidesState {
     pub(super) presenting: Option<usize>,
     pub(super) film: DragState,
     pub(super) drag: Option<FrameDrag>,
+    pub(super) more_open: bool,
 }
 
 impl SlidesState {
