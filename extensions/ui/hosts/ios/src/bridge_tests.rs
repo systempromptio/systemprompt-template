@@ -67,7 +67,7 @@ fn answers_reach_the_phone_state_on_its_next_poll() {
 
     state.start_dictation();
     assert!(platform.effects().contains(&Effect::DictationStarted));
-    state.composer.text = "Please".to_owned();
+    state.conversation.draft = systemprompt_ui_components::theme::rune::TextEdit::new("Please");
     let partial = CString::new("tidy the").expect("no NUL");
     let last = CString::new("tidy the docs").expect("no NUL");
     // SAFETY: both are NUL-terminated strings.
@@ -76,7 +76,7 @@ fn answers_reach_the_phone_state_on_its_next_poll() {
         sp_ui_phone_dictation(1, last.as_ptr());
     }
     bridge::deliver(&mut state);
-    assert_eq!(state.composer.text, "Please tidy the docs");
+    assert_eq!(state.conversation.draft.text, "Please tidy the docs");
     // SAFETY: a NUL-terminated string.
     unsafe { sp_ui_phone_dictation(9, last.as_ptr()) };
     assert!(
