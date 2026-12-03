@@ -297,7 +297,11 @@ fn no_spaces_is_a_designed_empty_state() {
     empty.user = None;
     let rt = run(App::new(SizeClass::Regular, empty), view, REGULAR, false);
     assert_eq!(find(&rt, "doc-tree-empty").role, "status");
-    for key in ["doc-tree-empty-glyph", "doc-tree-empty-title", "doc-tree-empty-line"] {
+    for key in [
+        "doc-tree-empty-glyph",
+        "doc-tree-empty-title",
+        "doc-tree-empty-line",
+    ] {
         assert!(has(&rt, key), "{key}");
     }
 }

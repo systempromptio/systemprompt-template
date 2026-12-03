@@ -33,11 +33,11 @@ fn narrow(t: &Tokens, g: &Gallery) -> El {
     let size = SizeClass::Regular;
     let mut bar = Toolbar::new("fit-toolbar")
         .size_class(size)
-        .search(TextFieldProps::new("fit-search", "Search").input_key("fit-query").view(
-            t,
-            &g.empty,
-            |s: &mut Gallery| &mut s.empty,
-        ))
+        .search(
+            TextFieldProps::new("fit-search", "Search")
+                .input_key("fit-query")
+                .view(t, &g.empty, |s: &mut Gallery| &mut s.empty),
+        )
         .search_min_width(SEARCH_LEAST);
     for (i, name) in FILTERS.iter().enumerate() {
         bar = bar.filter(
@@ -60,14 +60,17 @@ fn narrow(t: &Tokens, g: &Gallery) -> El {
         ),
     ];
     let pane = Page::new("fit", "Runs")
-        .description(
-            "Every scheduled run on this instance, with who owns it and where it reports.",
-        )
+        .description("Every scheduled run on this instance, with who owns it and where it reports.")
         .place(Place::Pane)
         .size_class(size)
         .action(ButtonProps::new("fit-add", "Add").view(t, ignore))
         .toolbar(bar.build(t))
-        .child(section_card(t, "fit-run", (Some("Nightly report"), None), facts))
+        .child(section_card(
+            t,
+            "fit-run",
+            (Some("Nightly report"), None),
+            facts,
+        ))
         .build(t);
     page(t, col().w(NARROW).h_full().child(pane))
 }
@@ -92,7 +95,14 @@ fn beside(t: &Tokens, g: &Gallery) -> El {
         .grow(1.0)
         .min_w(t.layout.space.none)
         .child(grid.build(t, &DragState::default()));
-    page(t, row().w_full().gap(t.layout.space.md).child(sidebar).child(room))
+    page(
+        t,
+        row()
+            .w_full()
+            .gap(t.layout.space.md)
+            .child(sidebar)
+            .child(room),
+    )
 }
 
 pub(super) const STORIES: &[Story] = &[

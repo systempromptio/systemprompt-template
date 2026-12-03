@@ -7,8 +7,6 @@
 //! age; a mark the instance refused draws it as it was, with "Not saved",
 //! undoing what the press drew.
 
-use systemprompt_ui_components::focus;
-use systemprompt_ui_components::glyphs;
 use systemprompt_ui_components::layout::edge_rule;
 use systemprompt_ui_components::locale::Locale;
 use systemprompt_ui_components::reference::reference_row;
@@ -16,7 +14,7 @@ use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, Icon, col, el, icon, row};
 use systemprompt_ui_components::theme::rune_kit::glyphs as kit_glyphs;
-use systemprompt_ui_components::typography;
+use systemprompt_ui_components::{focus, glyphs, typography};
 
 use super::strings::{self, NoticeWords as W, word};
 use super::{Dispatch, Notice, NoticeMark, NotificationIntent, Subject, age};
@@ -65,7 +63,13 @@ fn lead(t: &Tokens, notice: &Notice, key: &str, unread: bool) -> El {
         )
 }
 
-fn copy(t: &Tokens, notice: &Notice, key: &str, (size, unread): (SizeClass, bool), when: String) -> El {
+fn copy(
+    t: &Tokens,
+    notice: &Notice,
+    key: &str,
+    (size, unread): (SizeClass, bool),
+    when: String,
+) -> El {
     let s = &t.layout.space;
     let title = if unread {
         typography::body_strong(t, size, notice.title.clone())
@@ -104,12 +108,7 @@ fn copy(t: &Tokens, notice: &Notice, key: &str, (size, unread): (SizeClass, bool
         .min_w(s.none)
         .gap(s.xxs)
         .child(line)
-        .child(
-            preview
-                .key(format!("{key}-body"))
-                .truncate()
-                .a11y_hidden(),
-        )
+        .child(preview.key(format!("{key}-body")).truncate().a11y_hidden())
 }
 
 pub(super) fn notice_row<S: 'static>(

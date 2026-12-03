@@ -6,7 +6,9 @@ use systemprompt_ui_views::components::locale::Locale;
 use systemprompt_ui_views::components::page::{Page, Place};
 use systemprompt_ui_views::components::theme::rune::{Cx, El, Env, Runtime, col, el, text};
 use systemprompt_ui_views::components::theme::{Embedded, Tokens, UiTheme};
-use systemprompt_ui_views::frame::work::{ColumnDrag, ColumnEvents, Columns, Side, SideWant, WorkIntent, columns, fit};
+use systemprompt_ui_views::frame::work::{
+    ColumnDrag, ColumnEvents, Columns, Side, SideWant, WorkIntent, columns, fit,
+};
 
 const WINDOW: (f32, f32) = (1440.0, 700.0);
 const ROWS: usize = 60;
@@ -81,7 +83,10 @@ fn wheel_moves(in_pane: bool) -> (f32, f32) {
         .into_iter()
         .find(|e| e.key.as_deref() == Some("tall-page"))
         .map_or_else(|| panic!("no page"), |e| e.rect);
-    assert!(page[3] <= WINDOW.1 + 0.5, "the page is window-sized: {page:?}");
+    assert!(
+        page[3] <= WINDOW.1 + 0.5,
+        "the page is window-sized: {page:?}"
+    );
     let foot = format!("tall-row-{}", ROWS - 5);
     let before = y_of(&rt, &foot);
     let (x, y) = (page[0] + page[2] / 2.0, page[1] + page[3] / 2.0);

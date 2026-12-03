@@ -156,7 +156,10 @@ fn a_progress_bar_is_a_quiet_track_with_the_primary_fill_and_no_caption() {
         assert_eq!(name(&h.node("upload")), "Uploading");
         assert!(!h.has_element("caption"), "the label is not drawn");
         assert!(h.busy("pending"));
-        for e in live(&h).iter().filter(|e| e.key.as_deref() == Some("track")) {
+        for e in live(&h)
+            .iter()
+            .filter(|e| e.key.as_deref() == Some("track"))
+        {
             assert!(e.border_color.is_none(), "the track has no outline");
             assert_eq!(e.fill, control_fill(t));
         }

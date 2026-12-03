@@ -10,8 +10,8 @@ mod list_row;
 mod table;
 
 use systemprompt_ui_components::theme::rune::{Cx, El, ElementInfo, Env, Key, KeyEvent, Runtime};
-pub use systemprompt_ui_tour::probe::scheme_tokens;
 use systemprompt_ui_components::theme::{Embedded, Tokens, UiTheme};
+pub use systemprompt_ui_tour::probe::scheme_tokens;
 
 pub const NARROW: (f32, f32) = (320.0, 480.0);
 const STEP: f64 = 1.0 / 60.0;

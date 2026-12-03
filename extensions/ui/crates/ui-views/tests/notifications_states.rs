@@ -144,7 +144,10 @@ fn an_unread_row_is_drawn_apart_from_a_read_one() {
     let title = find(&rt, "notice-n3-title").rect;
     let heading = find(&rt, "inbox-day-Yesterday-title").rect;
     let more = find(&rt, "inbox-more").rect;
-    assert!((title[0] - more[0]).abs() < 0.5, "Show older starts at the titles");
+    assert!(
+        (title[0] - more[0]).abs() < 0.5,
+        "Show older starts at the titles"
+    );
     assert!(heading[0] <= title[0] + 0.5);
     assert!(more[2] < title[2], "Show older keeps its own width");
 }

@@ -34,9 +34,9 @@ mod tests;
 
 pub use column::{Cell, ColumnPriority, ColumnWidth, SortDirection, ViewColumn, ViewRow};
 use figures::width;
-use press::{RowPress, pressable};
 pub use figures::{figure, tabular};
 pub use grid::TableView;
+use press::{RowPress, pressable};
 
 /// One column of a [`DataTable`]: its key, its heading and whether its
 /// values are figures.
@@ -136,12 +136,7 @@ impl DataTable {
         if self.press.is_some() {
             grid = grid.focus_group();
         }
-        grid = grid.child(header(
-            t,
-            &self.key,
-            &self.columns,
-            &widths,
-        ));
+        grid = grid.child(header(t, &self.key, &self.columns, &widths));
         for (r, cells) in self.rows.iter().enumerate() {
             let line = body_row(t, &self.key, (r, cells), &self.columns, &widths);
             let line = mark(t, line, r, self.selected == Some(r));

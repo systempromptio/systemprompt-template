@@ -167,15 +167,22 @@ fn the_session_toggle_turns_back_to_every_decision() {
 const PANE: (f32, f32) = (320.0, 700.0);
 
 fn decision_view(s: &GovernanceApp, _: &mut Cx<GovernanceApp>) -> El {
-    decision_detail(s.tokens(), &s.detail, s.size, |s: &mut GovernanceApp, intent| {
-        s.intents.push(intent);
-    })
+    decision_detail(
+        s.tokens(),
+        &s.detail,
+        s.size,
+        |s: &mut GovernanceApp, intent| {
+            s.intents.push(intent);
+        },
+    )
 }
 
 #[test]
 fn an_opened_decision_is_a_record_of_fact_rows_that_fits_the_pane() {
     let mut app = GovernanceApp::new(BRAND, false, SizeClass::Regular);
-    app.detail.decisions.retain(|d| d.id == RowRef("d2".to_owned()));
+    app.detail
+        .decisions
+        .retain(|d| d.id == RowRef("d2".to_owned()));
     let mut rt = run(app, decision_view, PANE, false);
     let page = find(&rt, DECISION_KEY).rect;
     for key in [

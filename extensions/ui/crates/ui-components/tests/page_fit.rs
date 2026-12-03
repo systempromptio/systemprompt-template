@@ -15,7 +15,9 @@ use systemprompt_ui_components::page::{
     LIST_WIDTH, PAGE_MAX, Page, Place, Toolbar, fact_row, section_card,
 };
 use systemprompt_ui_components::size_class::SizeClass;
-use systemprompt_ui_components::theme::rune::{Cx, El, ElementInfo, Env, Runtime, col, el, row, text};
+use systemprompt_ui_components::theme::rune::{
+    Cx, El, ElementInfo, Env, Runtime, col, el, row, text,
+};
 use systemprompt_ui_components::theme::{Embedded, Tokens, UiTheme};
 
 const WIDTHS: [f32; 3] = [320.0, 1000.0, 1440.0];
@@ -24,7 +26,8 @@ const SLACK: f32 = 0.5;
 const COMPACT_BELOW: f32 = 600.0;
 const SEARCH_LEAST: f32 = 160.0;
 const CARD_LEAST: f32 = 180.0;
-const VALUE: &str = "https://reports.internal.example/api/v1/scheduled-runs/nightly-report-for-every-region";
+const VALUE: &str =
+    "https://reports.internal.example/api/v1/scheduled-runs/nightly-report-for-every-region";
 
 fn tokens() -> &'static Tokens {
     UiTheme::embedded(Embedded::Systemprompt).tokens(false)
@@ -53,7 +56,10 @@ fn element<S: 'static>(rt: &Runtime<S>, key: &str) -> ElementInfo {
 }
 
 fn focused<S: 'static>(rt: &Runtime<S>) -> Option<String> {
-    rt.elements().into_iter().find(|e| e.focused).and_then(|e| e.key)
+    rt.elements()
+        .into_iter()
+        .find(|e| e.focused)
+        .and_then(|e| e.key)
 }
 
 fn nothing_past<S: 'static>(rt: &Runtime<S>, width: f32) {
@@ -82,8 +88,19 @@ fn fit_view(s: &Fit, _: &mut Cx<Fit>) -> El {
         .size_class(size)
         .search(el().key("query").w_full().h(t.layout.space.xl))
         .search_min_width(SEARCH_LEAST);
-    for name in ["All", "Failed", "Running", "Scheduled", "Cancelled", "Archived"] {
-        bar = bar.filter(Chip::new(format!("chip-{name}"), name).on_press(|_: &mut Fit| {}).build(t));
+    for name in [
+        "All",
+        "Failed",
+        "Running",
+        "Scheduled",
+        "Cancelled",
+        "Archived",
+    ] {
+        bar = bar.filter(
+            Chip::new(format!("chip-{name}"), name)
+                .on_press(|_: &mut Fit| {})
+                .build(t),
+        );
     }
     Page::new("fit", "Runs")
         .description("Every scheduled run on this instance, with who owns it, where it reports and when it last finished.")
@@ -114,15 +131,25 @@ fn the_search_keeps_its_least_width_and_the_chips_wrap_under_it() {
     for width in WIDTHS {
         let rt = runtime(Fit { width }, fit_view, width);
         let search = element(&rt, "bar-search");
-        assert!(search.rect[2] >= SEARCH_LEAST - SLACK, "{width}: {:?}", search.rect);
+        assert!(
+            search.rect[2] >= SEARCH_LEAST - SLACK,
+            "{width}: {:?}",
+            search.rect
+        );
         let filters = element(&rt, "bar-filters");
         let filters_end = filters.rect[0] + filters.rect[2];
         assert!(filters_end <= width + SLACK);
         if width <= WIDTHS[0] {
-            assert!(filters.rect[1] >= search.rect[1] + search.rect[3] - SLACK, "chips on a line of their own");
+            assert!(
+                filters.rect[1] >= search.rect[1] + search.rect[3] - SLACK,
+                "chips on a line of their own"
+            );
             let first = element(&rt, "chip-All");
             let last = element(&rt, "chip-Archived");
-            assert!(last.rect[1] > first.rect[1], "the chips wrap among themselves");
+            assert!(
+                last.rect[1] > first.rect[1],
+                "the chips wrap among themselves"
+            );
         }
     }
 }
@@ -134,12 +161,20 @@ fn the_description_and_a_long_value_wrap_inside_the_column() {
         let column = element(&rt, "fit-column");
         for key in ["fit-description", "endpoint-value"] {
             let e = element(&rt, key);
-            assert!(e.rect[0] + e.rect[2] <= column.rect[0] + column.rect[2] + SLACK, "{key} at {width}: {:?}", e.rect);
+            assert!(
+                e.rect[0] + e.rect[2] <= column.rect[0] + column.rect[2] + SLACK,
+                "{key} at {width}: {:?}",
+                e.rect
+            );
         }
         if width <= WIDTHS[0] {
             let value = element(&rt, "endpoint-value");
             let line = value.text_style.as_ref().map_or(0.0, |s| s.line_height);
-            assert!(value.rect[3] > line + SLACK, "the value wraps: {:?}", value.rect);
+            assert!(
+                value.rect[3] > line + SLACK,
+                "the value wraps: {:?}",
+                value.rect
+            );
         }
     }
 }
@@ -164,7 +199,10 @@ fn grid_view(s: &Grid, _: &mut Cx<Grid>) -> El {
             body: text(name),
         });
     }
-    let sidebar = col().key("sidebar").w(LIST_WIDTH.min(s.window / 2.0)).h_full();
+    let sidebar = col()
+        .key("sidebar")
+        .w(LIST_WIDTH.min(s.window / 2.0))
+        .h_full();
     let room = col()
         .key("room")
         .grow(1.0)
@@ -174,7 +212,15 @@ fn grid_view(s: &Grid, _: &mut Cx<Grid>) -> El {
 }
 
 fn grid(window: f32) -> Runtime<Grid> {
-    runtime(Grid { width: window, window, drag: DragState::default() }, grid_view, window)
+    runtime(
+        Grid {
+            width: window,
+            window,
+            drag: DragState::default(),
+        },
+        grid_view,
+        window,
+    )
 }
 
 #[test]
@@ -183,9 +229,17 @@ fn a_measured_grid_takes_its_columns_from_the_room_beside_the_sidebar() {
     for window in WIDTHS {
         let rt = grid(window);
         let room = element(&rt, "cards").rect[2];
-        assert!((rt.state.width - room).abs() <= SLACK, "{window}: held {} laid {room}", rt.state.width);
+        assert!(
+            (rt.state.width - room).abs() <= SLACK,
+            "{window}: held {} laid {room}",
+            rt.state.width
+        );
         assert!(room < window, "narrower than the window");
-        let gap = if size_for(window).is_compact() { t.layout.space.sm } else { t.layout.space.md };
+        let gap = if size_for(window).is_compact() {
+            t.layout.space.sm
+        } else {
+            t.layout.space.md
+        };
         let want = columns(room, CARD_LEAST, gap).0;
         let first = element(&rt, "cards-card-a").rect[1];
         let line = ["a", "b", "c", "d", "e", "f", "g"]
@@ -208,7 +262,11 @@ fn a_press_holds_the_card_fills_it_and_moves_focus_to_it() {
         rt.frame(2.0);
         assert_eq!(rt.state.drag.held(), Some(1), "{window}");
         assert_eq!(focused(&rt).as_deref(), Some("cards-card-b"), "{window}");
-        assert_ne!(element(&rt, "cards-card-b").fill, idle, "the held card takes the selection fill");
+        assert_ne!(
+            element(&rt, "cards-card-b").fill,
+            idle,
+            "the held card takes the selection fill"
+        );
         rt.pointer_up(x, y);
         rt.frame(3.0);
         assert_eq!(rt.state.drag.held(), None);

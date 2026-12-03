@@ -45,10 +45,13 @@ impl Eq for RowPress {}
 // Space press it, and the press moves keyboard focus to it; its ring sits on
 // its edge as a list row's does, so it never covers the next row's hairline.
 pub(super) fn pressable(t: &Tokens, line: El, press: &RowPress, r: usize, key: String) -> El {
-    let ring = t.kit.interactive(line.focusable(true).press_on_return()).focus_ring(
-        crate::focus::width(t),
-        t.layout.space.none,
-        crate::focus::color(t),
-    );
+    let ring = t
+        .kit
+        .interactive(line.focusable(true).press_on_return())
+        .focus_ring(
+            crate::focus::width(t),
+            t.layout.space.none,
+            crate::focus::color(t),
+        );
     (press.0)(ring, r, key)
 }

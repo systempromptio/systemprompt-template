@@ -166,7 +166,12 @@ impl ListRow {
         let mut description = String::new();
         if let Some(subtitle) = self.subtitle {
             description.clone_from(&subtitle);
-            copy = copy.child(subtitle_line(t, subtitle, (self.middle, self.class), detail_ink));
+            copy = copy.child(subtitle_line(
+                t,
+                subtitle,
+                (self.middle, self.class),
+                detail_ink,
+            ));
         }
         let key = self.key.clone();
         let mut root = frame(t, self.key, self.tall)

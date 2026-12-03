@@ -217,7 +217,11 @@ fn picks_travel_as_one_row_and_every_language_has_a_table() {
 #[test]
 fn no_document_open_is_a_designed_empty_state() {
     let rt = run(
-        app(KnowledgeLoad::Nothing, KnowledgeMode::Read, SizeClass::Regular),
+        app(
+            KnowledgeLoad::Nothing,
+            KnowledgeMode::Read,
+            SizeClass::Regular,
+        ),
         view,
         REGULAR,
         false,

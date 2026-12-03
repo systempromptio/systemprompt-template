@@ -40,7 +40,11 @@ fn tabs(t: &Tokens, props: &TabsProps) -> El {
         col()
             .gap(t.layout.space.sm)
             .child(props.view(t, |_: &mut Gallery, _| {}))
-            .child(el().key("panel").role("tabpanel").label("Révision en attente")),
+            .child(
+                el().key("panel")
+                    .role("tabpanel")
+                    .label("Révision en attente"),
+            ),
     )
 }
 

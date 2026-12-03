@@ -54,7 +54,10 @@ fn a_press_selects_the_row_and_moves_focus_to_it() {
     assert_eq!(rt.state.picked, Some(2));
     assert_eq!(focused(&rt).as_deref(), Some("table-row-2"));
     let t = crate::scheme_tokens_static();
-    assert_eq!(element(&rt, "table-row-2").fill, t.colors.interaction_selected);
+    assert_eq!(
+        element(&rt, "table-row-2").fill,
+        t.colors.interaction_selected
+    );
 }
 
 #[test]
