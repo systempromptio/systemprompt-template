@@ -69,12 +69,12 @@ pub fn knowledge_page(
     }
     let edge = hairline(t);
     let rule = t.kit.c.border_muted;
-    let side = column(t, "knowledge-side-column", W::Tree, l)
+    let tree = column(t, "knowledge-side-column", W::Tree, l)
         .w(LIST_WIDTH)
         .pr(s.md)
         .border_sides([s.none, edge, s.none, s.none], rule)
         .child(columns.side);
-    let document = column(t, "knowledge-document-column", W::DocumentColumn, l)
+    let document = column(t, "knowledge-document-column", W::Document, l)
         .grow(1.0)
         .px(s.lg)
         .child(columns.document);
@@ -91,7 +91,7 @@ pub fn knowledge_page(
                 .key("knowledge-columns")
                 .w_full()
                 .h_full()
-                .child(side)
+                .child(tree)
                 .child(document)
                 .children(access),
         )

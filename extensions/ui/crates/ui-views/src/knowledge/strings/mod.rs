@@ -17,7 +17,6 @@ systemprompt_ui_components::catalogue_keys! {
         Description,
         PageTitle,
         PageDescription,
-        DocumentColumn,
         Search,
         SearchHint,
         SearchEmpty,

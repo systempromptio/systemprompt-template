@@ -159,6 +159,5 @@ pub(super) const fn text(key: KnowledgeWords) -> &'static str {
         KnowledgeWords::PageDescription => {
             "Los documentos de tu equipo en espacios: búscalos y pregúntales, léelos y edítalos, y elige quién ve cada uno."
         },
-        KnowledgeWords::DocumentColumn => "Documento",
     }
 }

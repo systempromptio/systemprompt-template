@@ -44,7 +44,7 @@ pub(super) fn card(t: &Tokens, key: &str, title: Option<&str>, rows: Vec<El>) ->
 
 // Why: a pointer row sits in the 32-36pt band; a phone keeps its touch
 // height.
-pub(super) fn row_height(t: &Tokens, size: SizeClass) -> f32 {
+pub(super) const fn row_height(t: &Tokens, size: SizeClass) -> f32 {
     if size.is_compact() {
         touch_height(t, size)
     } else {

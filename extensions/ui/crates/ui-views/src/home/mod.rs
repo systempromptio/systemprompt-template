@@ -1,8 +1,9 @@
-//! The Home page a desktop window with tabs opens on its Home button, laid
-//! out on the page scaffold: the title, one line on what it holds and New
-//! session as the page's one primary action in the header, the search as its
-//! toolbar when the host gives one, then two columns anchored to the leading
-//! edge.
+//! The Home page a desktop window with tabs opens on its Home button.
+//!
+//! It is laid out on the page scaffold: the title, one line on what it holds
+//! and New session as the page's one primary action in the header, the search
+//! as its toolbar when the host gives one, then two columns anchored to the
+//! leading edge.
 //!
 //! The narrow column holds the project card (its letter and its name, with
 //! Open a folder beside it), the destinations card while the sidebar is
@@ -69,18 +70,18 @@ pub fn home_page<S: 'static>(
             .min_w(s.none)
             .child(col().grow(1.0).shrink().min_w(s.none).child(f))
     });
-    let side = side::side(t, &parts, menu, (size, send), layer);
+    let narrow = side::side(t, &parts, menu, (size, send), layer);
     let sessions = sessions(t, model, &parts, (size, send), layer);
     let columns = if page::is_tight(Place::Centre, size) {
         col()
             .gap(page::rhythm(t, Place::Centre, size))
-            .child(side)
+            .child(narrow)
             .child(sessions)
     } else {
         row()
             .items_start()
             .gap(page::rhythm(t, Place::Centre, size))
-            .child(side.w(page::LIST_WIDTH))
+            .child(narrow.w(page::LIST_WIDTH))
             .child(sessions.grow(1.0).shrink().min_w(s.none))
     };
     let mut home = Page::new("home-page", HomeWords::HomePage.text(locale))
