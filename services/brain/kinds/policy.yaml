@@ -1,0 +1,10 @@
+# A policy: a standing rule of how the organisation works. Declared for the
+# local seed (just harness-seed); a fork replaces it with its own kinds.
+
+kind: policy
+subject: project
+description: "A standing rule the organisation follows."
+fields:
+  text: { type: text, required: true, max_len: 500 }
+statement: "{text}"
+identity: [subject, text]

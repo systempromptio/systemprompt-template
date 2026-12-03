@@ -1075,6 +1075,14 @@ e2e-seed *ARGS:
 seed-mock *ARGS:
     PROFILE={{FLAVOUR}} bash scripts/seed-mock-data.sh {{ARGS}}
 
+# Fill a fresh LOCAL instance so the desktop app has rows on every screen: the brain and notifications planes applied, twelve org-scope Brain facts over the statuses, three stream notices, Drive folders and documents, Knowledge, and three extra members. Idempotent; refuses a non-local instance; HTTP APIs and the CLI only (scripts/harness/seed-local.sh)
+harness-seed INSTANCE="http://localhost:8080" PROFILE="full": (flavour-stage PROFILE)
+    bash scripts/harness/seed-local.sh {{INSTANCE}} {{PROFILE}}
+
+# Stage a flavour's services tree again, so a change under services/ reaches the profile that reads the staged copy (the one place besides `just setup` that stages; scripts/flavour-stage-services.sh)
+flavour-stage FLAVOUR:
+    bash scripts/flavour-stage-services.sh {{FLAVOUR}} .systemprompt/flavours/{{FLAVOUR}}/services
+
 # The browser tier as a gate. It needs a live stack, which nothing here can
 # start for you (the server on this clone may be shared), so this fails
 # loudly with the command to run rather than skipping quietly — a gate that

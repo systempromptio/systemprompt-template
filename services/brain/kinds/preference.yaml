@@ -1,0 +1,11 @@
+# A preference: how one customer likes to work with the team. Declared so the
+# local seed (just harness-seed) has a second subject kind to show on the Brain
+# screen. A fork replaces it with the kinds its work needs.
+
+kind: preference
+subject: customer
+description: "How a customer prefers to be worked with."
+fields:
+  text: { type: text, required: true, max_len: 500 }
+statement: "{text}"
+identity: [subject, text]

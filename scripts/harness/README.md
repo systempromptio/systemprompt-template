@@ -13,6 +13,7 @@ needs stays inline in `harness.just`.
 | `cargo.sh` | runs `resolve`, `check`, `test`, `clippy`, `fmt-check` or `deny` from inside `extensions/harness` and then `extensions/harness/tests`, so rustup resolves the workspace's own toolchain (`fmt-check` uses the template's, for its `rustfmt.toml`); both build into `extensions/harness/target` unless `CARGO_TARGET_DIR` is set. `build-release` builds the `harness` binary from inside `extensions/ui` into `extensions/ui/target/release` |
 | `walk/walk.sh` | the scripted walk of the real Windows window, run from WSL with no person in it: bundles HEAD to the Windows checkout and builds it there, signs a copy of the app in on its own data root (`harness --data-root`, a token minted on the local instance), runs each `walk/steps/*.json` against the window through `walk/walk.ps1` (pointer presses posted to that one window, typed keys and part positions through `harness --drive`), and writes the frames and `sheet.png` (`walk/sheet.py`) under `captures/<commit>/` on the Windows side. A segment named `*.fresh` starts signed out. The installed app is never touched |
 | `seed-destinations.sh` | seeds Drive, Brain and Inbox rows on the local instance for the walk's user; see below |
+| `seed-local.sh` (with `seed-lib.sh`, `seed-local-*.sh`) | `just harness-seed`: a general local seed so the desktop app has rows to test with; see "Seeding a fresh local instance" |
 | `evidence/run`, `evidence/run.ps1` | the evidence run on macOS and Windows: the steps in `evidence/steps.txt` into an untracked `evidence/<host>-<timestamp>/` folder, `evidence/index.sh` writes its page |
 
 ## Seeding the destination pages
@@ -34,6 +35,31 @@ analysis then proposes retiring that kind. `HARNESS_SEED_ONLY` seeds some parts 
 governance, inbox), `HARNESS_SEED_GOV_SESSIONS` names the sessions the governance calls are made
 under, and `HARNESS_SEED_REQUIRE_PROPOSAL=1` fails when no proposal is open afterwards. A route that answers an error ends the run
 naming it; a 404 from `/api/v1/brain` means the profile has the brain off.
+
+## Seeding a fresh local instance
+
+`just harness-seed [INSTANCE] [PROFILE]` (default `http://localhost:8080`, profile `full`) runs
+`seed-local.sh`. It refuses any instance that is not `localhost`, `127.0.0.1` or `::1`, needs the
+profile's flavour build (`target/flavour-<profile>/debug/systemprompt`), seeds only through the HTTP APIs
+and the `systemprompt` CLI, and finds what an earlier run left by subject and text, title, name or slug, so
+a second run seeds nothing twice. It mints keys the way `seed-destinations.sh` does (a PAT from the CLI,
+exchanged at `/v1/auth/bridge/pat`; the JSON APIs refuse the PAT itself). `HARNESS_SEED_ONLY` takes any of
+`planes members brain notify drive knowledge`.
+
+| Part | Seeds |
+|---|---|
+| planes | `admin config planes apply --plane brain` and `--plane notifications`, `--mode insert-only`, so the kinds in `services/brain/kinds/` (`note`, `preference`, `policy`, `risk`) exist before a fact names them |
+| members | `harness-ada` and `harness-grace` (people) and `harness-guest` (role `anonymous`), by `admin users create` |
+| brain | twelve facts of four kinds at **org scope**, which every signed-in member reads (a user-scope fact is its author's alone): 2 candidate, 2 proposed, 5 confirmed, 1 disputed, 2 retired. **Stale and superseded are not seeded**: stale is set only when a document revision lands under a fact extracted from that document, superseded only by the store folding a revision; no route or command does either |
+| notify | three `stream.published` notices on `instance-updates` for the admin, published by `harness-announcer` (admin role only while the seed runs), since nobody is told of their own notice. The kinds a person's act raises (share, mention, issue) are not seeded: core refuses them to a script's bridge credential |
+| drive | folders "Team space" and "Client work", five documents (Markdown, text, CSV, HTML, Word); nothing is shared, for the same reason |
+| knowledge | the space "Harness handbook", four documents (one nested), readable by role `user` |
+
+**Scheduled tasks are not seeded.** The desktop reads them from the routines API at
+`/api/dynwork/routines/v1` (`GET changes`, `PUT routines/{id}` with an `If-Match` revision, `PUT runs/{id}`),
+which Governance serves. Neither core nor this template mounts that route, so no script can create a task on
+this instance; the desktop's own local store (`systemprompt-routines`) is a file on the device, not reachable
+from a seed. Seed tasks by creating them in the app, or once an instance serves that API.
 
 ## The walk's segments
 

@@ -1,0 +1,12 @@
+# A risk: something that could go wrong, with how serious it is. The one
+# declared kind with an enum field, so the Brain screen shows a fact whose
+# fields are not all text. Declared for the local seed (just harness-seed).
+
+kind: risk
+subject: project
+description: "Something that could go wrong, and how serious it is."
+fields:
+  text: { type: text, required: true, max_len: 500 }
+  severity: { type: enum, required: true, values: [low, medium, high] }
+statement: "{severity} risk: {text}"
+identity: [subject, text]
