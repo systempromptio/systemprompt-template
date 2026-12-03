@@ -1,0 +1,64 @@
+{
+  "story": "page/list-detail",
+  "purpose": "The list at its readable width, the detail growing, a hairline between.",
+  "nodes": [
+    {
+      "key": "inbox",
+      "role": "main",
+      "label": "Inbox",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    },
+    {
+      "key": "inbox-title",
+      "role": "heading",
+      "label": "Inbox"
+    },
+    {
+      "key": "inbox-split-list",
+      "role": "region",
+      "label": "List"
+    },
+    {
+      "key": "notice-0",
+      "role": "list-box-option",
+      "label": "Nightly report 0"
+    },
+    {
+      "key": "notice-1",
+      "role": "list-box-option",
+      "label": "Nightly report 1",
+      "states": {
+        "selected": true
+      }
+    },
+    {
+      "key": "notice-2",
+      "role": "list-box-option",
+      "label": "Nightly report 2"
+    },
+    {
+      "key": "notice-3",
+      "role": "list-box-option",
+      "label": "Nightly report 3"
+    },
+    {
+      "key": "inbox-split-detail",
+      "role": "region",
+      "label": "Detail"
+    }
+  ],
+  "focus": [
+    "notice-0",
+    "notice-1",
+    "notice-2",
+    "notice-3"
+  ]
+}

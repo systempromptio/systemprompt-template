@@ -18,10 +18,9 @@ use crate::size_class::SizeClass;
 mod fill;
 mod glyph;
 
-use fill::ink;
 pub use fill::{control_fill, danger_fill, secondary_fill};
+use fill::{disabled_ink, forced, ink};
 pub(crate) use fill::{kit_button, skin};
-use fill::{disabled_ink, forced};
 pub use glyph::Glyph;
 
 /// How much a button stands out among its neighbours.

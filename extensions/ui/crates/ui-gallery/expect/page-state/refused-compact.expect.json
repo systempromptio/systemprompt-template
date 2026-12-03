@@ -1,0 +1,38 @@
+{
+  "story": "page-state/refused-compact",
+  "purpose": "The same on a phone.",
+  "nodes": [
+    {
+      "key": "runs-refused",
+      "role": "status",
+      "label": "Not permitted",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    },
+    {
+      "key": "runs",
+      "role": "main",
+      "label": "Runs"
+    },
+    {
+      "key": "runs-title",
+      "role": "heading",
+      "label": "Runs"
+    },
+    {
+      "key": "ask",
+      "role": "button",
+      "label": "Ask for access"
+    }
+  ],
+  "focus": [
+    "ask"
+  ]
+}

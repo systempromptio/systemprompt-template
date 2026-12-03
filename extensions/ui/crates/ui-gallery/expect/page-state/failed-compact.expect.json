@@ -1,0 +1,38 @@
+{
+  "story": "page-state/failed-compact",
+  "purpose": "The same on a phone.",
+  "nodes": [
+    {
+      "key": "runs-failed",
+      "role": "alert",
+      "label": "Runs are unavailable",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    },
+    {
+      "key": "runs",
+      "role": "main",
+      "label": "Runs"
+    },
+    {
+      "key": "runs-title",
+      "role": "heading",
+      "label": "Runs"
+    },
+    {
+      "key": "retry",
+      "role": "button",
+      "label": "Retry"
+    }
+  ],
+  "focus": [
+    "retry"
+  ]
+}

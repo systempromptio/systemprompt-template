@@ -1,0 +1,38 @@
+{
+  "story": "page-state/empty",
+  "purpose": "A glyph, a title, one line and the action that fills the page.",
+  "nodes": [
+    {
+      "key": "runs-empty",
+      "role": "status",
+      "label": "No runs yet",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    },
+    {
+      "key": "runs",
+      "role": "main",
+      "label": "Runs"
+    },
+    {
+      "key": "runs-title",
+      "role": "heading",
+      "label": "Runs"
+    },
+    {
+      "key": "schedule",
+      "role": "button",
+      "label": "Schedule a run"
+    }
+  ],
+  "focus": [
+    "schedule"
+  ]
+}

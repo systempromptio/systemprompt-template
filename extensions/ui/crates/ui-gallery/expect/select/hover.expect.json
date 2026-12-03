@@ -1,0 +1,23 @@
+{
+  "story": "select/hover",
+  "purpose": "The hover step forced on a closed select.",
+  "nodes": [
+    {
+      "key": "model-trigger",
+      "role": "combo-box",
+      "label": "Model",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    }
+  ],
+  "focus": [
+    "model-trigger"
+  ]
+}

@@ -11,7 +11,7 @@ use crate::typography;
 
 use super::strings::PageWords;
 
-pub(super) struct Header<'a> {
+pub(super) struct PageHeader<'a> {
     pub key: &'a str,
     pub title: &'a str,
     pub description: Option<&'a str>,
@@ -21,7 +21,7 @@ pub(super) struct Header<'a> {
     pub locale: Locale,
 }
 
-impl Header<'_> {
+impl PageHeader<'_> {
     pub(super) fn build(self, t: &Tokens, actions: Vec<El>) -> El {
         let s = &t.layout.space;
         let key = self.key;

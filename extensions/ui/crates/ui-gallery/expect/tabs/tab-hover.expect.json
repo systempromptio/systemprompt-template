@@ -1,0 +1,41 @@
+{
+  "story": "tabs/tab-hover",
+  "purpose": "The hover step forced on an unselected tab beside the selected one.",
+  "nodes": [
+    {
+      "key": "sections",
+      "role": "tab-list",
+      "label": "Settings sections",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    },
+    {
+      "key": "segment0",
+      "role": "tab",
+      "label": "General"
+    },
+    {
+      "key": "segment1",
+      "role": "tab",
+      "label": "Network",
+      "states": {
+        "selected": true
+      }
+    },
+    {
+      "key": "segment2",
+      "role": "tab",
+      "label": "Security"
+    }
+  ],
+  "focus": [
+    "segment1"
+  ]
+}

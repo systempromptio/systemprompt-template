@@ -1,0 +1,42 @@
+{
+  "story": "page/settings-compact",
+  "purpose": "The same page on a phone: the section title step, the tight gutter.",
+  "nodes": [
+    {
+      "key": "account",
+      "role": "main",
+      "label": "Account",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    },
+    {
+      "key": "account-title",
+      "role": "heading",
+      "label": "Account"
+    },
+    {
+      "key": "sounds",
+      "role": "switch",
+      "label": "Sounds",
+      "states": {
+        "checked": true
+      }
+    },
+    {
+      "key": "digest",
+      "role": "switch",
+      "label": "Daily digest"
+    }
+  ],
+  "focus": [
+    "sounds",
+    "digest"
+  ]
+}

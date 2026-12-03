@@ -1,0 +1,41 @@
+{
+  "story": "radio/pressed",
+  "purpose": "The pressed step forced on the first, unchecked option.",
+  "nodes": [
+    {
+      "key": "model",
+      "role": "radio-group",
+      "label": "Model",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    },
+    {
+      "key": "item0",
+      "role": "radio-button",
+      "label": "Fast"
+    },
+    {
+      "key": "item1",
+      "role": "radio-button",
+      "label": "Balanced",
+      "states": {
+        "checked": true
+      }
+    },
+    {
+      "key": "item2",
+      "role": "radio-button",
+      "label": "Thorough"
+    }
+  ],
+  "focus": [
+    "item1"
+  ]
+}

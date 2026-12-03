@@ -193,7 +193,7 @@ impl Page {
     pub fn build(self, t: &Tokens) -> El {
         let (place, size) = (self.place, self.size);
         let edge = gutter(t, place, size);
-        let head = header::Header {
+        let head = header::PageHeader {
             key: &self.key,
             title: &self.title,
             description: self.description.as_deref(),
