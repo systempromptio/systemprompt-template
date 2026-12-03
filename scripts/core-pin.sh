@@ -1,13 +1,15 @@
 #!/usr/bin/env bash
 # Pins systemprompt-core by git rev. bridge/CORE_REF holds the one rev; every
-# core crate the root, tests/ and extensions/mobile/core manifests name (each
-# is a separate workspace) is a git dependency on that rev, so core's own
+# core crate the root and tests/ manifests name (each is a separate
+# workspace) is a git dependency on that rev, so core's own
 # inter-crate dependencies resolve inside the same git source and each
 # lockfile carries exactly one copy of every systemprompt-* crate.
 #
 # The native UI workspace (extensions/ui, with its theme crate and themegen;
 # its desktop host is the `harness` app) is pinned the same way, and its rev
-# is the one its own manifests name. While that rev equals bridge/CORE_REF the
+# is the one its own manifests name. The phone apps' binding workspace
+# (extensions/mobile/core) belongs to that group: ui-phone links it by path,
+# so the two must name one rev or two copies of systemprompt-mobile link. While that rev equals bridge/CORE_REF the
 # UI workspace FOLLOWS: moving the pin moves it with the root. While it
 # differs (the desktop app needs core's device crates before the root adopts
 # them) it is APART: it is checked against its own rev, a root move leaves it
@@ -24,10 +26,10 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 url=https://github.com/systempromptio/systemprompt-core
 ref_file=bridge/CORE_REF
-manifests=(Cargo.toml tests/Cargo.toml extensions/mobile/core/Cargo.toml)
-locks=(Cargo.lock tests/Cargo.lock extensions/mobile/core/Cargo.lock)
-ui_manifests=(extensions/ui/Cargo.toml extensions/ui/crates/ui-theme/Cargo.toml extensions/ui/crates/ui-phone/Cargo.toml extensions/ui/tools/themegen/Cargo.toml)
-ui_locks=(extensions/ui/Cargo.lock)
+manifests=(Cargo.toml tests/Cargo.toml)
+locks=(Cargo.lock tests/Cargo.lock)
+ui_manifests=(extensions/ui/Cargo.toml extensions/ui/crates/ui-theme/Cargo.toml extensions/ui/crates/ui-phone/Cargo.toml extensions/ui/tools/themegen/Cargo.toml extensions/mobile/core/Cargo.toml)
+ui_locks=(extensions/ui/Cargo.lock extensions/mobile/core/Cargo.lock)
 
 core_entries() {
     grep -E '^systemprompt[a-z-]* = \{' "$1" | grep -vE 'path = |workspace = true' || true
@@ -159,6 +161,7 @@ rewrite() {
 move_ui() {
     rewrite "$1" "${ui_manifests[@]}"
     (cd extensions/ui && cargo metadata --format-version 1 >/dev/null)
+    cargo metadata --manifest-path extensions/mobile/core/Cargo.toml --format-version 1 >/dev/null
 }
 
 require_pin() {

@@ -1,63 +1,13 @@
-//! The inbox, the documents and the preferences.
+//! The documents and the preferences.
 
 use systemprompt_harness::client::preferences::ThemeChoice;
-use systemprompt_mobile::{
-    DocumentListSnapshot, DocumentSnapshot, InboxSnapshot, PreferencesSnapshot, PushState,
-};
+use systemprompt_mobile::{DocumentListSnapshot, DocumentSnapshot, PreferencesSnapshot};
 
 use super::words::{fault_words, phase};
 use crate::clock::parse;
 use crate::model::{
-    CommentLine, DocRow, DocumentModel, DocumentsModel, InboxModel, InboxRow, PreferencesModel,
-    PushRegistration, ThemeWord,
+    CommentLine, DocRow, DocumentModel, DocumentsModel, PreferencesModel, ThemeWord,
 };
-
-fn registration(push: &PushState) -> PushRegistration {
-    match push {
-        PushState::Unregistered => PushRegistration::Unregistered,
-        PushState::Registering => PushRegistration::Registering,
-        PushState::Registered { .. } => PushRegistration::Registered,
-        PushState::Refused { .. } => PushRegistration::Failed {
-            cause: "The phone gave a push token the app cannot use.".to_owned(),
-        },
-        PushState::Revoked => PushRegistration::Failed {
-            cause: "Notifications were stopped for this phone.".to_owned(),
-        },
-        PushState::Failed { fault } => PushRegistration::Failed {
-            cause: fault_words(fault),
-        },
-    }
-}
-
-#[must_use]
-pub fn inbox(snapshot: &InboxSnapshot) -> InboxModel {
-    InboxModel {
-        phase: phase(&snapshot.phase),
-        rows: snapshot
-            .notifications
-            .iter()
-            .map(|notification| InboxRow {
-                id: notification.id.to_string(),
-                title: notification.title.clone(),
-                body: notification.body.clone(),
-                at: notification.last_event_at,
-                unread: notification.read_at.is_none(),
-            })
-            .collect(),
-        unread: u32::try_from(snapshot.unread.max(0)).unwrap_or(u32::MAX),
-        fault: snapshot
-            .action_fault
-            .as_ref()
-            .map(|mark| fault_words(&mark.fault)),
-        marking: snapshot
-            .marking
-            .iter()
-            .flat_map(|marking| marking.ids.iter())
-            .map(ToString::to_string)
-            .collect(),
-        push: registration(&snapshot.push),
-    }
-}
 
 #[must_use]
 pub fn documents(snapshot: &DocumentListSnapshot) -> DocumentsModel {

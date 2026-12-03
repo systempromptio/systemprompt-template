@@ -1,6 +1,8 @@
 //! The one port a host serves for Notifications: lend the section's state
 //! and carry out a request. What it heard back comes in as an answer.
 
+use systemprompt_ui_components::reference::Reference;
+
 use super::problem::NoticesProblem;
 use super::state::{Feed, NotificationsState, PushStanding, Stay};
 use crate::row::RowRef;
@@ -34,6 +36,9 @@ pub enum NotificationsRequest {
     // with no page for it answers that the notice stays.
     Open(RowRef),
     Close,
+    // Why: what a notice names, opened in the host's own pages; a host
+    // with none leaves it.
+    Reference(Reference),
     AskAccess,
     Push(PushAsk),
 }

@@ -1,5 +1,6 @@
-use systemprompt_ui_components::text_field::TextFieldProps;
-use systemprompt_ui_components::theme::rune::{Cx, El, Key, TextEdit, col};
+use systemprompt_ui_components::text_field::{self, TextFieldProps};
+use systemprompt_ui_components::theme::current;
+use systemprompt_ui_components::theme::rune::{Color, Cx, El, Key, TextEdit, col};
 
 use super::harness::{Harness, children_with_role, has_state, name, role, text, tokens};
 
@@ -108,29 +109,41 @@ fn tab_follows_the_visual_order_and_skips_the_disabled_field() {
     assert!(h.focus_visible("name") || h.focus_within("name"));
 }
 
-fn focus_edge(h: &Harness<Form>, field: &str) -> bool {
-    h.rt.elements().iter().any(|e| {
-        e.key.as_deref() == Some("focus-edge")
-            && e.path.contains(&format!("{field}-shell"))
-            && !e.exiting
-    })
+fn shell_edge(h: &Harness<Form>, field: &str) -> Option<Color> {
+    let key = format!("{field}-shell");
+    h.rt.elements()
+        .iter()
+        .find(|e| e.key.as_deref() == Some(key.as_str()) && !e.exiting)
+        .and_then(|e| e.border_color)
 }
 
-// A click focuses the field the way Fluent's text box shows it: the bottom
-// edge turns the focus colour, and no keyboard ring is drawn around it.
+fn has_bar(h: &Harness<Form>) -> bool {
+    h.rt.elements()
+        .iter()
+        .any(|e| e.key.as_deref() == Some("focus-edge"))
+}
+
+// A resting field has one quiet even edge and no bar under it; a click turns
+// that edge the focus colour all round, and no side grows heavier.
 #[test]
-fn a_click_marks_the_bottom_edge_and_draws_no_ring() {
+fn a_click_turns_the_one_edge_the_focus_colour_and_draws_no_bar() {
     let mut h = Harness::new(form(None), view, false);
-    assert!(
-        !focus_edge(&h, "email"),
-        "a resting field has no focus edge"
+    let t = current().tokens(false);
+    let resting = shell_edge(&h, "email");
+    assert!(resting.is_some(), "a resting field has an edge");
+    assert_ne!(
+        resting,
+        Some(text_field::indicator(t)),
+        "a resting field shows the focus colour"
     );
+    assert!(!has_bar(&h), "a resting field has a heavier bottom bar");
     h.click("email-input");
     assert!(h.rt.state.email.focused, "the click focused the field");
-    assert!(
-        focus_edge(&h, "email"),
-        "the focused field marks its bottom edge"
+    assert_eq!(shell_edge(&h, "email"), Some(text_field::indicator(t)));
+    assert_eq!(
+        shell_edge(&h, "name"),
+        resting,
+        "only the focused field is marked"
     );
-    assert!(!focus_edge(&h, "name"), "only the focused field is marked");
-    assert!(!h.focus_visible("email"), "a click draws no keyboard ring");
+    assert!(!has_bar(&h), "a focused field draws a bottom bar");
 }

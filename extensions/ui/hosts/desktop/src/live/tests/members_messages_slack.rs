@@ -82,6 +82,7 @@ fn conversation(id: &str, class: ConversationClass, members: Vec<Member>) -> Con
         turn_budget: None,
         created_at: Utc::now(),
         access: Access::Member,
+        can_refill: false,
     }
 }
 
@@ -246,7 +247,7 @@ fn an_agent_dm_is_started_and_shows_the_agent_answering() {
     assert!(model.thread.as_ref().is_some_and(|t| t.thinking));
     heard(
         &mut app,
-        MessagesEvent::Since {
+        MessagesEvent::Window {
             id: ConversationId::new("a1"),
             result: Ok(vec![message("a1", 2, "scout", AuthorKind::Agent, "here")]),
         },
@@ -414,6 +415,7 @@ fn continue_refills_an_agent_only_conversation() {
         vec![member("scout", MemberKind::Agent)],
     );
     bots.turn_budget = Some(0);
+    bots.can_refill = true;
     let mut app = ready(vec![bots]);
     open_thread(&mut app, "bots", Vec::new());
     let model = app.members.messages.model(app.locale, false);
@@ -459,13 +461,13 @@ fn stream_frames_keep_the_badge_and_the_open_thread_current() {
         &mut app,
         MessagesEvent::Stream(StreamFrame::Conversation(ConversationId::new("d1"))),
     );
-    assert!(matches!(
-        effects(&mut app).as_slice(),
-        [MessagesEffect::List, MessagesEffect::Since { after: 2, .. }]
-    ));
+    assert!(
+        matches!(effects(&mut app).as_slice(), [MessagesEffect::Window(id)] if id.as_str() == "d1"),
+        "open: one read of the newest page, no relist"
+    );
     heard(
         &mut app,
-        MessagesEvent::Since {
+        MessagesEvent::Window {
             id: ConversationId::new("d1"),
             result: Ok(vec![message("d1", 3, "u-ada", AuthorKind::User, "again")]),
         },
@@ -476,7 +478,7 @@ fn stream_frames_keep_the_badge_and_the_open_thread_current() {
     ));
     heard(&mut app, MessagesEvent::Stream(StreamFrame::Resync));
     assert!(
-        matches!(effects(&mut app).as_slice(), [MessagesEffect::List, MessagesEffect::Thread(id)] if id.as_str() == "d1")
+        matches!(effects(&mut app).as_slice(), [MessagesEffect::List, MessagesEffect::Window(id)] if id.as_str() == "d1")
     );
 }
 
@@ -494,5 +496,284 @@ fn server_sent_events_are_read_across_chunks() {
     assert_eq!(
         frames,
         [StreamFrame::Conversation(ConversationId::new("k1"))]
+    );
+}
+
+#[test]
+fn signing_out_or_switching_account_forgets_the_messages() {
+    let mut app = ready(vec![ada_dm()]);
+    open_thread(
+        &mut app,
+        "d1",
+        vec![message("d1", 1, "u-ada", AuthorKind::User, "hi")],
+    );
+    app.signed_out(Ok(()));
+    assert!(app.members.messages.conversations.is_empty());
+    assert!(app.members.messages.directory.is_none());
+    assert!(app.members.messages.open.is_none());
+    assert!(messages::known_references(&app).people.is_empty());
+    let mut app = ready(vec![ada_dm()]);
+    app.members.messages.owner = Some("another account".to_owned());
+    messages::follow_account(&mut app);
+    assert!(app.members.messages.conversations.is_empty());
+    heard(
+        &mut app,
+        MessagesEvent::Stream(StreamFrame::Ready { unread: 0 }),
+    );
+    let sent = effects(&mut app);
+    assert!(sent.iter().any(|e| matches!(e, MessagesEffect::Directory)));
+    assert!(sent.iter().any(|e| matches!(e, MessagesEffect::List)));
+}
+
+#[test]
+fn a_conversation_not_listed_is_read_and_drawn_without_a_composer_until_known() {
+    let mut app = ready(Vec::new());
+    messages::open_conversation(&mut app, ConversationId::new("g9"));
+    let sent = effects(&mut app);
+    assert!(
+        sent.iter()
+            .any(|e| matches!(e, MessagesEffect::Conversation(id) if id.as_str() == "g9"))
+    );
+    let thread = app
+        .members
+        .messages
+        .model(app.locale, false)
+        .thread
+        .unwrap_or_default();
+    assert!(!thread.known);
+    assert_ne!(thread.title, "g9");
+    let mut group = conversation(
+        "g9",
+        ConversationClass::Group,
+        vec![member("u-ada", MemberKind::User)],
+    );
+    group.access = Access::Reader;
+    group.visibility = Visibility::Public;
+    heard(
+        &mut app,
+        MessagesEvent::Conversation {
+            id: ConversationId::new("g9"),
+            result: Ok(group),
+        },
+    );
+    let thread = app
+        .members
+        .messages
+        .model(app.locale, false)
+        .thread
+        .unwrap_or_default();
+    assert!(thread.known && thread.access == ThreadAccess::Reader && thread.id.0 == "g9");
+    assert_eq!(thread.title, "#g9");
+}
+
+#[test]
+fn a_conversation_refused_or_gone_says_so() {
+    let mut app = ready(Vec::new());
+    messages::open_conversation(&mut app, ConversationId::new("gone"));
+    heard(
+        &mut app,
+        MessagesEvent::Thread {
+            id: ConversationId::new("gone"),
+            result: Err(super::super::members::error::from_answer(
+                404,
+                br#"{"error":"conversation_not_found","message":"conversation not found"}"#,
+            )),
+        },
+    );
+    let thread = app
+        .members
+        .messages
+        .model(app.locale, false)
+        .thread
+        .unwrap_or_default();
+    assert_eq!(
+        thread.problem,
+        Some(systemprompt_ui_views::business::ThreadProblem::NotFound)
+    );
+}
+
+#[test]
+fn an_ordinary_group_of_agents_is_not_agent_only() {
+    let mut app = ready(Vec::new());
+    messages::intent(&mut app, MessagesIntent::NewGroup);
+    messages::intent(&mut app, MessagesIntent::SetAgentOnly(true));
+    messages::intent(&mut app, MessagesIntent::SetAgentOnly(false));
+    messages::intent(
+        &mut app,
+        MessagesIntent::ToggleInvite(RowRef("agent:scout".to_owned())),
+    );
+    app.members.messages.group_name.replace_text("crew");
+    messages::intent(&mut app, MessagesIntent::CreateGroup);
+    assert!(effects(&mut app).iter().any(|e| matches!(
+        e,
+        MessagesEffect::Create(CreateConversation::Channel {
+            visibility: Visibility::Private,
+            agent_only: false,
+            ..
+        })
+    )));
+}
+
+#[test]
+fn continue_waits_for_the_right_to_refill() {
+    let mut bots = conversation(
+        "bots",
+        ConversationClass::AgentOnly,
+        vec![member("scout", MemberKind::Agent)],
+    );
+    bots.turn_budget = Some(0);
+    let mut app = ready(vec![bots]);
+    open_thread(&mut app, "bots", Vec::new());
+    assert!(
+        !app.members
+            .messages
+            .model(app.locale, false)
+            .thread
+            .is_some_and(|t| t.can_refill)
+    );
+    messages::intent(&mut app, MessagesIntent::Continue);
+    assert!(effects(&mut app).is_empty());
+}
+
+#[test]
+fn edits_reach_the_open_thread_and_earlier_pages_stay() {
+    let mut app = ready(vec![ada_dm()]);
+    open_thread(
+        &mut app,
+        "d1",
+        vec![message("d1", 5, "u-ada", AuthorKind::User, "hi")],
+    );
+    messages::intent(&mut app, MessagesIntent::LoadEarlier);
+    assert!(matches!(
+        effects(&mut app).as_slice(),
+        [MessagesEffect::Earlier { before: 5, .. }]
+    ));
+    heard(
+        &mut app,
+        MessagesEvent::Earlier {
+            id: ConversationId::new("d1"),
+            result: Ok(vec![message("d1", 4, "u-ada", AuthorKind::User, "old")]),
+        },
+    );
+    let mut edited = message("d1", 5, "u-ada", AuthorKind::User, "hi there");
+    edited.edited_at = Some(Utc::now());
+    heard(
+        &mut app,
+        MessagesEvent::Window {
+            id: ConversationId::new("d1"),
+            result: Ok(vec![edited]),
+        },
+    );
+    assert!(
+        effects(&mut app).is_empty(),
+        "nothing new: no mark-read again"
+    );
+    let thread = app
+        .members
+        .messages
+        .model(app.locale, false)
+        .thread
+        .unwrap_or_default();
+    assert!(
+        matches!(thread.messages.as_slice(), [a, b] if a.body == "old" && b.body == "hi there" && b.edited)
+    );
+    assert!(thread.has_earlier);
+}
+
+#[test]
+fn a_spent_or_failed_agent_turn_stops_the_thinking_line() {
+    let dm = conversation(
+        "a1",
+        ConversationClass::Agent,
+        vec![
+            member("u-me", MemberKind::User),
+            member("scout", MemberKind::Agent),
+        ],
+    );
+    let mut app = ready(vec![dm]);
+    open_thread(
+        &mut app,
+        "a1",
+        vec![
+            message("a1", 1, "u-me", AuthorKind::User, "plan?"),
+            message("a1", 2, "system", AuthorKind::System, "agent_unavailable"),
+        ],
+    );
+    assert!(
+        !app.members
+            .messages
+            .model(app.locale, false)
+            .thread
+            .is_some_and(|t| t.thinking)
+    );
+}
+
+#[test]
+fn leaving_a_private_group_asks_and_needs_my_id() {
+    let group = conversation(
+        "g3",
+        ConversationClass::Group,
+        vec![member("u-me", MemberKind::User)],
+    );
+    let mut app = ready(vec![group]);
+    open_thread(&mut app, "g3", Vec::new());
+    messages::intent(&mut app, MessagesIntent::Leave);
+    assert!(effects(&mut app).is_empty());
+    assert!(
+        app.members
+            .messages
+            .model(app.locale, false)
+            .thread
+            .is_some_and(|t| t.confirm_leave)
+    );
+    messages::intent(&mut app, MessagesIntent::CancelLeave);
+    messages::intent(&mut app, MessagesIntent::Leave);
+    app.members.messages.directory = None;
+    messages::intent(&mut app, MessagesIntent::Leave);
+    assert!(matches!(
+        effects(&mut app).as_slice(),
+        [MessagesEffect::Directory]
+    ));
+    assert!(
+        app.members
+            .messages
+            .model(app.locale, false)
+            .thread
+            .is_some_and(|t| t.failed.is_some())
+    );
+}
+
+#[test]
+fn a_session_card_this_window_lacks_is_not_openable() {
+    let mut app = ready(vec![ada_dm()]);
+    let mut shared = message("d1", 1, "u-ada", AuthorKind::User, "");
+    shared.card = Some(systemprompt_messaging_wire::Card {
+        kind: systemprompt_messaging_wire::CardKind::Session,
+        id: "s-elsewhere".to_owned(),
+        title: "Elsewhere".to_owned(),
+    });
+    open_thread(&mut app, "d1", vec![shared]);
+    let model = app.members.messages.model_in(app.locale, false, &|_| false);
+    assert!(model.thread.is_some_and(|t| {
+        t.messages
+            .first()
+            .and_then(|m| m.card.as_ref())
+            .is_some_and(|c| !c.openable)
+    }));
+}
+
+#[test]
+fn ids_in_paths_are_escaped() {
+    use std::time::Duration;
+
+    use super::super::members::messages_feed::next_backoff;
+    let at = super::super::members::messages_run::at(
+        "/conversations/{id}",
+        &ConversationId::new("../x?y"),
+    );
+    assert_eq!(at, "/api/messaging/conversations/%2E%2E%2Fx%3Fy");
+    assert_eq!(
+        next_backoff(Duration::from_secs(16)),
+        Duration::from_secs(30)
     );
 }

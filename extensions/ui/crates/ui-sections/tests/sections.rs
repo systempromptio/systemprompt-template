@@ -3,5 +3,8 @@
 #![cfg(test)]
 
 mod approvals;
+mod drive;
+mod governance;
 mod notifications;
 mod scheduled;
+mod settings;

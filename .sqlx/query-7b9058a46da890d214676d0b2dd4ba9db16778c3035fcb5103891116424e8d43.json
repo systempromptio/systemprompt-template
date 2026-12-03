@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM msg_pending_grants\n             WHERE conversation_id = $1 AND sharer_id = $2 AND document_id = $3 AND member_id = $4",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "7b9058a46da890d214676d0b2dd4ba9db16778c3035fcb5103891116424e8d43"
+}

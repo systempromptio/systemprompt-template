@@ -9,7 +9,7 @@ use systemprompt_messaging_wire::{
 use crate::ids::{ChatMessageId, ConversationId};
 use crate::models::{ConversationView, MessageView};
 use crate::rules::{
-    author_kind_of, card_of, conversation_class, effective_visibility, member_kind_of,
+    author_kind_of, card_of, conversation_class, effective_visibility, may_refill, member_kind_of,
     visibility_of,
 };
 
@@ -26,6 +26,8 @@ pub(crate) struct ConversationRow {
     pub last_read_seq: i64,
     pub unread: i64,
     pub is_member: bool,
+    pub agent_only: bool,
+    pub steers: bool,
     pub created_at: DateTime<Utc>,
 }
 
@@ -35,19 +37,25 @@ impl From<ConversationRow> for ConversationView {
         let members: Vec<Member> = row
             .members
             .into_iter()
-            .zip(row.member_kinds.iter().map(String::as_str).chain(std::iter::repeat("user")))
+            .zip(
+                row.member_kinds
+                    .iter()
+                    .map(String::as_str)
+                    .chain(std::iter::repeat("user")),
+            )
             .map(|(id, stored)| Member {
                 id: MemberId::new(id),
                 kind: member_kind_of(stored),
             })
             .collect();
         let kinds: Vec<MemberKind> = members.iter().map(|member| member.kind).collect();
-        let class = conversation_class(kind, &kinds);
+        let class = conversation_class(kind, row.agent_only, &kinds);
+        let has_agent = kinds.contains(&MemberKind::Agent);
         Self {
             id: row.id,
             kind,
             class,
-            visibility: effective_visibility(class, visibility_of(&row.visibility)),
+            visibility: effective_visibility(row.agent_only, visibility_of(&row.visibility)),
             name: row.name,
             members,
             last_seq: row.last_seq,
@@ -55,14 +63,21 @@ impl From<ConversationRow> for ConversationView {
             unread: row.unread,
             turn_budget: (class == ConversationClass::AgentOnly).then_some(row.turn_budget),
             created_at: row.created_at,
-            access: if row.is_member { Access::Member } else { Access::Reader },
+            access: if row.is_member {
+                Access::Member
+            } else {
+                Access::Reader
+            },
+            can_refill: may_refill(row.is_member, row.steers, has_agent),
         }
     }
 }
 
 #[derive(Debug)]
 pub(crate) struct ConversationHeadRow {
+    pub kind: String,
     pub created_by: UserId,
+    pub turn_owner: Option<UserId>,
 }
 
 #[derive(Debug)]
@@ -70,7 +85,7 @@ pub(crate) struct AccessRow {
     pub kind: String,
     pub visibility: String,
     pub is_member: bool,
-    pub member_kinds: Vec<String>,
+    pub agent_only: bool,
 }
 
 #[derive(Debug)]
@@ -83,6 +98,22 @@ impl MemberRow {
     pub(crate) fn kind(&self) -> MemberKind {
         member_kind_of(&self.kind)
     }
+}
+
+#[derive(Debug)]
+pub(crate) struct NewestRow {
+    pub conversation_id: ConversationId,
+    pub seq: i64,
+    pub author_id: String,
+    pub body: String,
+    pub created_at: DateTime<Utc>,
+    pub deleted_at: Option<DateTime<Utc>>,
+}
+
+#[derive(Debug)]
+pub(crate) struct PendingGrantRow {
+    pub document_id: DocumentId,
+    pub member_id: UserId,
 }
 
 #[derive(Debug)]

@@ -7,6 +7,7 @@
 
 mod conversations;
 mod feed;
+mod grants;
 mod messages;
 mod rows;
 #[cfg(feature = "agent-replies")]
@@ -16,7 +17,8 @@ mod writes;
 pub(crate) use conversations::{ConversationRepository, NewConversation};
 pub(crate) use messages::{MessageRepository, NewMessage};
 pub(crate) use rows::{
-    AccessRow, ConversationHeadRow, ConversationRow, MemberRow, MessageRow, UnreadRow,
+    AccessRow, ConversationHeadRow, ConversationRow, MemberRow, MessageRow, NewestRow,
+    PendingGrantRow, UnreadRow,
 };
 
 #[cfg(feature = "agent-replies")]

@@ -1,8 +1,8 @@
 //! The Members destination: the directory Messages reads, listed as people
 //! and agents, a Message press that opens or starts the direct conversation
 //! through Messages' own calls, and a selection that starts a group the
-//! same way. Its states (loading, empty, denied, offline) come from the
-//! directory's read.
+//! same way. Its states (loading, denied, offline) come from the directory's
+//! read; a directory with nobody in it is ready, and says so per group.
 
 use systemprompt_identifiers::UserId;
 use systemprompt_messaging_wire::{
@@ -18,7 +18,7 @@ use super::super::members::{MEMBERS_ID, MESSAGES_ID, MemberEffect, MemberEvent, 
 use super::super::{Effect, Event, LiveApp, work};
 use super::signed_in;
 
-fn effects(app: &mut LiveApp) -> Vec<MessagesEffect> {
+pub(super) fn effects(app: &mut LiveApp) -> Vec<MessagesEffect> {
     app.take_effects()
         .into_iter()
         .filter_map(|e| match e {
@@ -28,7 +28,7 @@ fn effects(app: &mut LiveApp) -> Vec<MessagesEffect> {
         .collect()
 }
 
-fn heard(app: &mut LiveApp, event: MessagesEvent) {
+pub(super) fn heard(app: &mut LiveApp, event: MessagesEvent) {
     app.on(Event::Members(MemberEvent::Messages(event)));
 }
 
@@ -40,7 +40,7 @@ fn person(id: &str, name: &str) -> Person {
     }
 }
 
-fn directory() -> Directory {
+pub(super) fn directory() -> Directory {
     Directory {
         me: person("u-me", "Me"),
         people: vec![
@@ -56,14 +56,14 @@ fn directory() -> Directory {
     }
 }
 
-fn opened() -> LiveApp {
+pub(super) fn opened() -> LiveApp {
     let mut app = signed_in();
     app.take_effects();
     work::open_destination(&mut app, DestinationView::Members);
     app
 }
 
-fn model(app: &LiveApp) -> systemprompt_ui_views::business::MembersModel {
+pub(super) fn model(app: &LiveApp) -> systemprompt_ui_views::business::MembersModel {
     people::model(app, app.locale, Place::Pane)
 }
 
@@ -99,7 +99,9 @@ fn the_search_narrows_both_groups_and_an_empty_answer_says_so() {
     let page = model(&app);
     assert!(page.people.is_empty() && page.agents.len() == 1);
     app.members.people.search.replace_text("nobody");
-    assert_eq!(model(&app).load, MembersLoad::Empty);
+    let none = model(&app);
+    assert!(none.people.is_empty() && none.agents.is_empty());
+    assert!(none.searching && none.load == MembersLoad::Ready);
 }
 
 #[test]
@@ -169,10 +171,13 @@ fn the_selection_starts_a_named_group_through_messages() {
     heard(&mut app, MessagesEvent::Directory(Ok(directory())));
     app.take_effects();
     for row in ["user:u-ada", "agent:scout", "user:u-bo", "user:u-bo"] {
-        people::intent(&mut app, MembersIntent::ToggleSelect(RowRef(row.to_owned())));
+        people::intent(
+            &mut app,
+            MembersIntent::ToggleSelect(RowRef(row.to_owned())),
+        );
     }
     assert_eq!(model(&app).group.chosen, 2);
-    app.members.people.group_name.replace_text("Launch Team");
+    app.members.people.group_name.replace_text("Launch-Team");
     people::intent(&mut app, MembersIntent::CreateGroup);
     assert!(work::shows(&app, DestinationView::Messages));
     let made = effects(&mut app);
@@ -195,7 +200,10 @@ fn a_bad_group_name_starts_nothing_and_is_said() {
         &mut app,
         MembersIntent::ToggleSelect(RowRef("user:u-ada".to_owned())),
     );
-    app.members.people.group_name.replace_text("not a valid name!");
+    app.members
+        .people
+        .group_name
+        .replace_text("not a valid name!");
     people::intent(&mut app, MembersIntent::CreateGroup);
     assert!(effects(&mut app).is_empty());
     assert!(model(&app).group.bad_name);

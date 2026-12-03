@@ -10,6 +10,7 @@ use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::text_field::TextFieldProps;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, TextEdit, col, row};
+use systemprompt_ui_components::typography;
 
 use super::common::{action, load_state, pressable, section};
 use super::strings::{BizWords as W, say, word};
@@ -37,22 +38,23 @@ fn conversation_row<S: 'static>(
     } else {
         c.avatar_id.as_str()
     };
+    let face = if c.kind == PartyKind::Group {
+        Avatar::new(avatar_id, "#")
+    } else {
+        Avatar::new(avatar_id, c.title.clone())
+    };
     let mut entry = ListRow::new(key.clone(), c.title.clone())
-        .leading(Avatar::new(avatar_id, c.title.clone()).build(t))
+        .leading(face.build(t))
         .selected(c.selected);
-    if c.kind == PartyKind::Group {
-        entry = entry.meta(word(l, if c.public { W::Public } else { W::Private }));
+    if c.kind == PartyKind::Group && !c.public {
+        entry = entry.subtitle(word(l, W::Private));
     }
     if c.unread > 0 {
         let count = c.unread.to_string();
         entry = entry.trailing(
-            Chip::new(
-                format!("{key}-unread"),
-                say(l, W::Unread, &[("count", count.as_str())]),
-            )
-            .count(c.unread)
-            .tone(ChipTone::AccentSubtle)
-            .build(t),
+            Chip::new(format!("{key}-unread"), count)
+                .tone(ChipTone::AccentSubtle)
+                .build(t),
         );
     }
     pressable(entry, size, send, MessagesIntent::Open(c.id.clone()))
@@ -134,24 +136,37 @@ fn people<S: 'static>(
 ) -> El {
     let l = model.locale;
     let add = can_add(model);
-    let field =
-        TextFieldProps::new("people-search", word(l, W::SearchPeople)).view(t, search, host.search);
-    let rows = model
-        .people
-        .iter()
-        .map(|p| person_row(t, (p, l), (host.send, add), size))
-        .collect();
+    let field = TextFieldProps::new("people-search", word(l, W::SearchPeople))
+        .placeholder(word(l, W::SearchPeople))
+        .labelless()
+        .view(t, search, host.search);
+    let send = host.send;
+    let state = load_state(
+        t,
+        ("people-read", word(l, W::PeopleSection)),
+        &model.people_load,
+        (size, l),
+        move |s: &mut S| send(s, MessagesIntent::Refresh),
+    );
+    let list = state.unwrap_or_else(|| {
+        let rows = model
+            .people
+            .iter()
+            .map(|p| person_row(t, (p, l), (send, add), size))
+            .collect();
+        section(
+            t,
+            ("people-list", word(l, W::PeopleSection)),
+            rows,
+            (size, word(l, W::NoPeople)),
+        )
+    });
     col()
         .key("people")
         .w_full()
         .gap(t.layout.space.xs)
         .child(field)
-        .child(section(
-            t,
-            ("people-list", word(l, W::PeopleSection)),
-            rows,
-            (size, word(l, W::NoPeople)),
-        ))
+        .child(list)
 }
 
 pub(super) fn rail<S: 'static>(
@@ -163,10 +178,25 @@ pub(super) fn rail<S: 'static>(
     let l = model.locale;
     let send = host.send;
     let s = &t.layout.space;
+    let summary = if model.unread > 0 {
+        let count = model.unread.to_string();
+        say(l, W::Unread, &[("count", count.as_str())])
+    } else {
+        word(l, W::AllRead).to_owned()
+    };
     let steps = row()
         .key("rail-steps")
         .w_full()
         .gap(s.xs)
+        .center_y()
+        .child(
+            typography::meta(t, size, summary)
+                .key("rail-unread")
+                .truncate()
+                .shrink()
+                .min_w(s.none),
+        )
+        .child(row().grow(1.0))
         .child(action(
             t,
             ("rail-new-group", word(l, W::NewGroup)),

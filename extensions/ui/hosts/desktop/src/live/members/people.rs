@@ -12,10 +12,11 @@ use systemprompt_ui_views::business::{
 use systemprompt_ui_views::components::locale::Locale;
 use systemprompt_ui_views::components::theme::rune::TextEdit;
 use systemprompt_ui_views::frame::work::{DestinationView, Place};
+use systemprompt_ui_views::governance::PageLoad;
 
 use super::super::{LiveApp, work};
 use super::error::MembersError;
-use super::messages::{self, ComposeState, MessagesEffect};
+use super::messages::{self, ComposeState};
 use super::messages_compose::{checked_name, create};
 use super::messages_names::{DirectoryEntry, directory_people, member_of, member_row};
 
@@ -31,9 +32,10 @@ pub fn read(app: &mut LiveApp) {
     messages::read(app);
 }
 
+// Why: Members reads only the directory; the conversations are Messages'
+// and are re-listed by its own refresh.
 fn refresh(app: &mut LiveApp) {
-    messages::push(app, MessagesEffect::List);
-    messages::push(app, MessagesEffect::Directory);
+    messages::read_directory(app);
 }
 
 fn toggle(app: &mut LiveApp, member: MemberRef) {
@@ -98,19 +100,21 @@ fn found(entry: &DirectoryEntry, search: &str) -> bool {
         || entry.handle.to_lowercase().contains(search)
 }
 
-fn load_of(app: &LiveApp, empty: bool) -> MembersLoad {
+fn load_of(app: &LiveApp) -> MembersLoad {
     let state = &app.members.messages;
-    match (&state.directory, &state.directory_error) {
-        (Some(_), _) if empty => MembersLoad::Empty,
-        (Some(_), _) => MembersLoad::Ready,
-        (None, Some(MembersError::Forbidden)) => MembersLoad::Denied,
-        (None, Some(MembersError::Unreachable(_) | MembersError::NoInstance)) => {
-            MembersLoad::Offline
+    if state.directory.is_some() {
+        return MembersLoad::Ready;
+    }
+    match (&state.people_load, &state.directory_error) {
+        (PageLoad::Failed { .. }, Some(MembersError::Forbidden)) => MembersLoad::Denied,
+        (
+            PageLoad::Failed { .. },
+            Some(MembersError::Unreachable(_) | MembersError::NoInstance),
+        ) => MembersLoad::Offline,
+        (PageLoad::Failed { cause }, _) => MembersLoad::Failed {
+            cause: cause.clone(),
         },
-        (None, Some(other)) => MembersLoad::Failed {
-            cause: other.to_string(),
-        },
-        (None, None) => MembersLoad::Loading,
+        _ => MembersLoad::Loading,
     }
 }
 
@@ -144,7 +148,8 @@ pub fn model(app: &LiveApp, locale: Locale, place: Place) -> MembersModel {
     MembersModel {
         locale,
         place,
-        load: load_of(app, entries.is_empty()),
+        load: load_of(app),
+        searching: !search.is_empty(),
         people: rows(PartyKind::Person),
         agents: rows(PartyKind::Agent),
         opening: app.members.messages.starting.as_ref().map(member_row),

@@ -7,15 +7,20 @@ use systemprompt_ui_components::button::{ButtonKind, ButtonProps};
 use systemprompt_ui_components::locale::{Catalogue, Locale};
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::Tokens;
-use systemprompt_ui_components::theme::rune::{El, col, el, row};
+use systemprompt_ui_components::theme::rune::{El, col, row};
 use systemprompt_ui_components::typography;
 
 use super::acting::ActingAs;
-use super::layout::{card, divided};
+use super::choice::dot;
+use super::layout::{card, divided, row_height};
 use super::save::{in_flight, refusal};
 use super::strings::{self, Words};
 use super::{ModelChoice, SettingsHost, SettingsIntent, SettingsModel};
-use crate::governance::{live_line, muted_line, touch_height};
+use crate::governance::{live_line, muted_line};
+
+// Why: a fact's name holds a column of its own so the value starts beside
+// it at the form measure, not at the card's far edge.
+const FACT_NAME_WIDTH: f32 = 160.0;
 
 pub(super) fn fact(
     (t, l): (&Tokens, Locale),
@@ -30,13 +35,19 @@ pub(super) fn fact(
         .role("group")
         .label(strings::fact(l, name, value))
         .w_full()
-        .min_h(touch_height(t, size))
+        .min_h(row_height(t, size))
         .gap(s.md)
         .center_y()
-        .child(typography::body(t, size, name.to_owned()).a11y_hidden())
-        .child(row().grow(1.0))
         .child(
-            typography::meta(t, size, value.to_owned())
+            typography::meta(t, size, name.to_owned())
+                .w(FACT_NAME_WIDTH)
+                .shrink()
+                .truncate()
+                .a11y_hidden(),
+        )
+        .child(
+            typography::body(t, size, value.to_owned())
+                .grow(1.0)
                 .shrink()
                 .min_w(s.none)
                 .truncate()
@@ -77,26 +88,29 @@ pub(super) fn account<S: 'static>(
         .w_full()
         .pt(s.sm)
         .gap(s.sm)
+        .center_y()
         .child(
             ButtonProps::new("switch-instance", Words::Switch.text(l))
                 .kind(ButtonKind::Secondary)
                 .view(t, move |st: &mut S| {
                     send(st, SettingsIntent::SwitchInstance);
-                })
-                .min_h(touch_height(t, size)),
+                }),
         )
         .child(
             ButtonProps::new("sign-out", Words::SignOut.text(l))
                 .kind(ButtonKind::Danger)
-                .view(t, move |st: &mut S| send(st, SettingsIntent::SignOut))
-                .min_h(touch_height(t, size)),
+                .view(t, move |st: &mut S| send(st, SettingsIntent::SignOut)),
         );
     col()
         .key("account")
         .w_full()
         .gap(s.md)
-        .child(live_line(t, &a.line, size, host.governance))
-        .child(card(t, "account", None, vec![facts, actions]))
+        .child(card(
+            t,
+            "account",
+            None,
+            vec![live_line(t, &a.line, size, host.governance), facts, actions],
+        ))
         .children(acting.map(|row| super::acting::acting(t, (row, l), size, host)))
 }
 
@@ -112,47 +126,40 @@ fn model_row<S: 'static>(
     let send = host.send;
     let id = m.id.clone();
     let key = format!("model-{}", m.id.as_str());
-    let dot = el()
-        .key(format!("{key}-dot"))
-        .size(s.sm, s.sm)
-        .radius(t.layout.radius_full)
-        .border(
-            t.icons.stroke,
-            if selected {
-                k.c.bg_accent
-            } else {
-                k.c.border_strong
-            },
-        )
-        .fill(if selected {
-            k.c.bg_accent
-        } else {
-            k.c.layer_01
-        })
-        .a11y_hidden();
-    let item = row()
+    let dot = dot(t, format!("{key}-dot"), selected);
+    let mut item = row()
         .key(key)
         .role("radio")
         .label(strings::model(lang, &m.name, &m.provider))
         .checked(selected)
         .focusable(true)
         .w_full()
-        .min_h(touch_height(t, size))
+        .min_h(row_height(t, size))
         .px(s.sm)
         .gap(s.sm)
         .center_y()
-        .radius(k.radius.md)
+        .radius(t.layout.control_radius)
         .hover_fill(k.c.hover)
         .on_press(move |st: &mut S| send(st, SettingsIntent::SetDefaultModel(id.clone())))
         .child(dot)
         .child(
-            typography::body_strong(t, size, m.name.clone())
+            typography::body(t, size, m.name.clone())
                 .grow(1.0)
+                .shrink()
+                .min_w(s.none)
+                .truncate()
                 .a11y_hidden(),
         )
         .child(typography::meta(t, size, m.provider.clone()).a11y_hidden());
+    // Why: the list's one selection style: the selection fill behind the
+    // picked row as well as its filled dot.
+    if selected {
+        item = item
+            .fill(t.colors.interaction_selected)
+            .focus_selected(true);
+    }
     k.interactive(item)
-        .focus_ring(s.xxs, s.none, k.c.border_focus)
+        .focus_ring(s.xxs, -s.xxs, k.c.border_focus)
 }
 
 pub(super) fn models<S: 'static>(

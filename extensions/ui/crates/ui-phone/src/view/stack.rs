@@ -11,7 +11,7 @@ use systemprompt_ui_components::motion;
 use systemprompt_ui_components::theme::rune::{Drag, El, Phase, Transition, Tx, col, row};
 
 use super::{
-    Ctx, approvals, chat, home, knowledge, library, remote, runs, schedule, schedules, signin,
+    Ctx, approvals, chat, home, knowledge, library, notices, remote, runs, scheduled, signin,
 };
 use crate::route::Screen;
 use crate::state::PhoneState;
@@ -31,15 +31,17 @@ fn screen_view(c: &Ctx<'_>, s: &PhoneState, screen: &Screen) -> El {
         Screen::SignIn => signin::sign_in(c, s),
         Screen::Home => home::home(c, s),
         Screen::Approvals => approvals::queue(c, s),
-        Screen::Approval(id) => approvals::card(c, s, id),
+        Screen::Approval(id) => approvals::request(c, s, id),
         Screen::Runs => runs::list(c, s),
         Screen::Run(_) => runs::detail(c, s),
         Screen::StartRun => runs::start(c, s),
-        Screen::Schedules => schedules::page(c, s),
-        Screen::NewSchedule => schedules::new_schedule(c, s),
-        Screen::Schedule(id) => schedule::detail(c, s, id),
+        Screen::Schedules
+        | Screen::NewSchedule
+        | Screen::Schedule(_)
+        | Screen::ScheduleCredentials => scheduled::page(c, s, screen),
         Screen::Chat => chat::chat(c, s),
-        Screen::Inbox => library::inbox(c, s),
+        Screen::Inbox => notices::inbox(c, s),
+        Screen::Notice(id) => notices::notice(c, s, id),
         Screen::Documents => library::documents(c, s),
         Screen::Document(_) => library::document(c, s),
         Screen::Library => library::library(c, s),

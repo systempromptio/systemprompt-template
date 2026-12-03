@@ -1,4 +1,4 @@
-//! What the start form and the schedule form share: the agent to run as a
+//! The start form's agent: the agent to run as a
 //! grouped list of choices, each a touch-sized row with a check on the one
 //! chosen.
 

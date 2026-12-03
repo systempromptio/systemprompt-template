@@ -180,9 +180,6 @@ impl PhoneState {
         if self.start_draft.agent.is_none() {
             self.start_draft.agent = agents.first().cloned();
         }
-        if self.schedule_draft.agent.is_none() {
-            self.schedule_draft.agent = agents.first().cloned();
-        }
         self.chat.agents = agents;
     }
 
@@ -190,5 +187,6 @@ impl PhoneState {
     pub fn open_account(&mut self) {
         self.go(Destination::Preferences);
         self.routes.push(Screen::Setting(SettingsSection::Account));
+        self.follow_settings_route();
     }
 }

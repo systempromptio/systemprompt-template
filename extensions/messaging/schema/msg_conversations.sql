@@ -9,6 +9,7 @@ CREATE TABLE IF NOT EXISTS msg_conversations (
     visibility TEXT NOT NULL DEFAULT 'private',
     turn_budget INT NOT NULL DEFAULT 0,
     turn_owner TEXT,
+    agent_only BOOLEAN NOT NULL DEFAULT false,
     CONSTRAINT msg_conversations_dm_key_check CHECK ((kind = 'dm') = (dm_key IS NOT NULL)),
     CONSTRAINT msg_conversations_channel_name_check CHECK (kind = 'dm' OR name IS NOT NULL),
     CONSTRAINT msg_conversations_visibility_check CHECK (visibility IN ('public', 'private')),

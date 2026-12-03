@@ -40,7 +40,7 @@ impl MessagingService {
                         .map_or_else(|| row.author_id.clone(), |user| user.name.clone()),
                     AuthorKind::Agent => self
                         .agents
-                        .find(&row.author_id)
+                        .find(&row.author_id, None)
                         .map_or_else(|| row.author_id.clone(), |agent| agent.display_name),
                     AuthorKind::System => SYSTEM_AUTHOR.to_owned(),
                 };

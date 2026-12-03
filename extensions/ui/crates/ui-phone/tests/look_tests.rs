@@ -1,7 +1,7 @@
-// The look: no text under its contrast floor on its surface on any screen
-// in either scheme, phone rows at least the touch target with their
-// avatar, the composer's send idle with no draft, my bubble trailing, a
-// run of tools folded into one row, and the haptics a press plays.
+// The look: no text of an active control under its contrast floor on its
+// surface on any screen in either scheme, phone rows at least the touch target
+// with their avatar, the composer's send idle with no draft, my bubble
+// trailing, a run of tools folded into one row, and the haptics a press plays.
 
 use systemprompt_ui_phone::components::contrast::{NON_TEXT, TEXT, ratio};
 use systemprompt_ui_phone::components::theme::current;
@@ -15,8 +15,36 @@ use crate::support::{COMPACT, TOUCH, context, find, has, run, settle, signed_in,
 // non-text ratio (WCAG 1.4.3).
 const LARGE: f32 = 18.0;
 
-const fn opaque(c: Color) -> Color {
-    Color { a: 1.0, ..c }
+// The transfer curve of sRGB, one channel each way.
+fn encoded(linear: f32) -> f32 {
+    if linear <= 0.003_130_8 {
+        linear * 12.92
+    } else {
+        1.055 * linear.powf(1.0 / 2.4) - 0.055
+    }
+}
+
+fn linear(encoded: f32) -> f32 {
+    if encoded <= 0.040_45 {
+        encoded / 12.92
+    } else {
+        ((encoded + 0.055) / 1.055).powf(2.4)
+    }
+}
+
+// A translucent colour laid over an opaque one as the renderer lays it:
+// its targets hold encoded values, so the blend is between those. A
+// picture of a status chip (14% of its tone over the dark canvas)
+// measures (26, 48, 37), which this predicts and a blend in linear light
+// (26, 90, 65) does not.
+fn over(under: Color, top: Color) -> Color {
+    let blend = |u: f32, t: f32| linear(encoded(u) + (encoded(t) - encoded(u)) * top.a);
+    Color {
+        r: blend(under.r, top.r),
+        g: blend(under.g, top.g),
+        b: blend(under.b, top.b),
+        a: 1.0,
+    }
 }
 
 fn ground(all: &[ElementInfo], at: usize, page: Color) -> Color {
@@ -30,7 +58,22 @@ fn ground(all: &[ElementInfo], at: usize, page: Color) -> Color {
         .into_iter()
         .rev()
         .filter(|fill| fill.a > 0.0)
-        .fold(page, |under, fill| under.mix(opaque(fill), fill.a))
+        .fold(page, over)
+}
+
+// A disabled control's words have no floor (WCAG 1.4.3 exempts an inactive
+// component). The components draw one with the theme's disabled ink on its
+// disabled fill, so that pairing is what names it; the disabled ink on any
+// other ground is still measured.
+fn inactive(all: &[ElementInfo], at: usize, ink: Color, dark: bool) -> bool {
+    let tokens = current().tokens(dark);
+    let mut next = Some(at);
+    let mut on_disabled_fill = false;
+    while let Some(i) = next {
+        on_disabled_fill |= all[i].fill == tokens.kit.c.surface_disabled;
+        next = all[i].parent;
+    }
+    ink == tokens.colors.text_disabled && on_disabled_fill
 }
 
 fn floor(e: &ElementInfo) -> f32 {
@@ -52,12 +95,11 @@ fn faint(
         if !shown || !drawn || e.exiting || e.opacity < 0.99 || e.layer_opacity < 0.99 {
             continue;
         }
+        if inactive(&all, i, ink, dark) {
+            continue;
+        }
         let under = ground(&all, i, page);
-        let ink = if ink.a < 1.0 {
-            under.mix(opaque(ink), ink.a)
-        } else {
-            ink
-        };
+        let ink = if ink.a < 1.0 { over(under, ink) } else { ink };
         let got = ratio(ink, under);
         if got + 0.01 < floor(e) {
             out.push(format!(
@@ -204,9 +246,9 @@ fn home_lists_what_needs_you_and_the_recent_sessions() {
 fn an_empty_list_is_one_muted_line() {
     let (mut state, _) = signed_in(COMPACT);
     state.routes.reset(Screen::Inbox);
-    state.inbox.phase = systemprompt_ui_phone::model::ListPhase::Empty;
+    crate::support::with_inbox(&mut state, Vec::new());
     let rt = run(state, COMPACT, true);
-    let empty = find(&rt, "empty");
+    let empty = find(&rt, "inbox-empty");
     assert_eq!(
         empty.text_color,
         Some(current().tokens(true).phone.text_tertiary)

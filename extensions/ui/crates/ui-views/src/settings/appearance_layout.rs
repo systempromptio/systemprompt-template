@@ -10,7 +10,7 @@ use systemprompt_ui_components::theme::rune::El;
 
 use super::SettingsModel;
 use super::appearance::{control, group};
-use super::choice::{Choices, described};
+use super::choice::{Choices, bare, described};
 use super::prefs::{FollowUp, Pref, PrefsAccess};
 use super::strings::{LookWords, look};
 use crate::frame::TimelineWidth;
@@ -37,10 +37,22 @@ pub(super) struct Segment<'a, V> {
 
 pub(super) fn segmented<S: 'static, V: Copy + PartialEq>(
     t: &Tokens,
-    (model, l): (&SettingsModel<'_>, Locale),
+    model: (&SettingsModel<'_>, Locale),
     access: &PrefsAccess<'_, S>,
     size: SizeClass,
     spec: Segment<'_, V>,
+) -> El {
+    segmented_as(t, model, access, size, (spec, true))
+}
+
+// Why: `shown` false where the preference is the card's one setting, so
+// the card's title is its only heading.
+fn segmented_as<S: 'static, V: Copy + PartialEq>(
+    t: &Tokens,
+    (model, l): (&SettingsModel<'_>, Locale),
+    access: &PrefsAccess<'_, S>,
+    size: SizeClass,
+    (spec, shown): (Segment<'_, V>, bool),
 ) -> El {
     let Segment {
         key,
@@ -51,18 +63,17 @@ pub(super) fn segmented<S: 'static, V: Copy + PartialEq>(
         pref,
     } = spec;
     let about: Vec<&'static str> = values.iter().map(|v| words(l, *v).1).collect();
-    let set = described(
-        t,
-        Choices {
-            key,
-            label,
-            options: values.iter().map(|v| (words(l, *v).0, pref(*v))).collect(),
-            selected: values.iter().position(|v| *v == current),
-        },
-        &about,
-        size,
-        access.set,
-    );
+    let set = Choices {
+        key,
+        label,
+        options: values.iter().map(|v| (words(l, *v).0, pref(*v))).collect(),
+        selected: values.iter().position(|v| *v == current),
+    };
+    let set = if shown {
+        described(t, set, &about, size, access.set)
+    } else {
+        bare(t, set, &about, size, access.set)
+    };
     control(t, key, set, (model, l), size)
 }
 
@@ -93,19 +104,22 @@ pub(super) fn layout<S: 'static>(
     size: SizeClass,
 ) -> El {
     let (lang, l) = (model.1, access.prefs.layout);
-    let width = segmented(
+    let width = segmented_as(
         t,
         model,
         access,
         size,
-        Segment {
-            key: "timeline",
-            label: LookWords::Timeline.text(lang),
-            values: &WIDTHS[..],
-            current: l.timeline,
-            words: look::timeline,
-            pref: Pref::Timeline,
-        },
+        (
+            Segment {
+                key: "timeline",
+                label: LookWords::Timeline.text(lang),
+                values: &WIDTHS[..],
+                current: l.timeline,
+                words: look::timeline,
+                pref: Pref::Timeline,
+            },
+            false,
+        ),
     );
     group(
         t,

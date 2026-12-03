@@ -1,8 +1,9 @@
 //! What the inbox views read.
 //!
-//! A notification as a row with the day it falls under and its age, where a mark of it stands, the one line about
-//! this device's push notifications and where an opened notification leads.
-//! The host maps what it holds onto these; nothing here reads core.
+//! A notification as a row with the day it falls under and its age, where a
+//! mark of it stands, the one line about this device's push notifications and
+//! where an opened notification leads. The host maps what it holds onto these;
+//! nothing here reads core.
 
 use systemprompt_ui_components::locale::{Elapsed, Locale};
 
@@ -24,9 +25,6 @@ pub enum Subject {
     Session(RowRef),
     Approval(RowRef),
     Document(RowRef),
-    // Why: a message posted in a conversation: the row opens the thread in
-    // Messages and says so in place of repeating the message.
-    Conversation(RowRef),
     Feed,
 }
 

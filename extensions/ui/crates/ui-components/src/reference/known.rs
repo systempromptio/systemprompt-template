@@ -1,3 +1,6 @@
+//! The groups and people a reference may name, held for the frame being
+//! drawn so a `#word` or `@word` only becomes a chip when it is real.
+
 use std::cell::RefCell;
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]

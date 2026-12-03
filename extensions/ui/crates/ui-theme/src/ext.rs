@@ -141,10 +141,11 @@ const KEYBOARD_EASING: Easing = Easing::cubic(0.38, 0.7, 0.125, 1.0);
 /// Fluent's materials for one scheme (native bar N5):
 ///
 /// `ground` is what the window clears to over Mica Alt (transparent), `surface`
-/// the conversation layer's translucent fill over it, `overlay_tint` how much
-/// of a transient surface's fill stays over the blur behind it, `overlay_blur`
-/// that blur's sigma in points, and `overlay_radius` a flyout's and a dialog's
-/// corner.
+/// the opaque fill of every content layer over it (the conversation, a full
+/// page, a destination in the centre; chrome alone shows the material),
+/// `overlay_tint` how much of a transient surface's fill stays over the blur
+/// behind it, `overlay_blur` that blur's sigma in points, and `overlay_radius`
+/// a flyout's and a dialog's corner.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Materials {
     pub ground: Color,
@@ -210,7 +211,7 @@ pub struct Space {
 }
 
 /// Layout tokens the kit has no field for. `hairline` is a rule's width and
-/// `edge` a box's outline, half of it.
+/// `edge` a box's outline, the same one point.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Layout {
     pub space: Space,

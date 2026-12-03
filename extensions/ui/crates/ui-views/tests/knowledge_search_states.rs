@@ -273,6 +273,6 @@ fn the_search_speaks_the_pages_language() {
     let rt = run(App::new(SizeClass::Regular, p), view, REGULAR, false);
     assert_eq!(
         find(&rt, DOC_SEARCH_KEY).label.as_deref(),
-        Some("Rechercher dans le brain")
+        Some("Rechercher dans les connaissances")
     );
 }

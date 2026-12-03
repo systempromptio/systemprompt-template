@@ -6,7 +6,6 @@
 
 mod approvals_tests;
 mod bind_tests;
-mod cadence_tests;
 mod chat_tests;
 mod clock_tests;
 mod dictation_tests;
@@ -14,6 +13,7 @@ mod drawer_tests;
 mod flows;
 mod follow_tests;
 mod home_tests;
+mod inbox_tests;
 mod knowledge_tests;
 mod lapse_tests;
 mod library_flows;
@@ -27,8 +27,7 @@ mod remote_join_tests;
 mod remote_tests;
 mod runs_tests;
 mod scenes;
-mod schedule_detail_tests;
-mod schedules_tests;
+mod scheduled_tests;
 mod session_flows;
 mod shell_tests;
 mod signin_tests;

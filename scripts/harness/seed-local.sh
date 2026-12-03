@@ -10,7 +10,7 @@
 # defaults to HARNESS_WALK_PROFILE or full and names the flavour build
 # (target/flavour-PROFILE/debug/systemprompt) and its profile. HARNESS_WALK_ADMIN
 # (a user id) picks the account the rows belong to, default the first admin.
-# HARNESS_SEED_ONLY (planes, members, brain, notify, drive, knowledge, space
+# HARNESS_SEED_ONLY (planes, members, brain, notify, drive, knowledge, messages, space
 # separated) seeds only those parts.
 #
 # Everything goes through the public HTTP APIs and the systemprompt CLI, never
@@ -25,6 +25,8 @@
 #   notify     three stream notices for the admin
 #   drive      two folders, five documents of mixed formats
 #   knowledge  one space of four documents
+#   messages   one direct message and one private group, both sides posting
+#              (full flavour only; skipped where /api/messaging is absent)
 #
 # Not seeded: Scheduled tasks. The desktop reads them from the routines API at
 # /api/dynwork/routines/v1 (changes feed; PUT routines/{id}, runs/{id}), which
@@ -50,6 +52,7 @@ wants() {
 . "$here/seed-local-drive.sh"
 . "$here/seed-local-notify.sh"
 . "$here/seed-local-knowledge.sh"
+. "$here/seed-local-messages.sh"
 
 seed_init
 echo "==> seeding $instance (profile $profile) as $admin"
@@ -77,6 +80,7 @@ if wants brain; then seed_brain; fi
 if wants drive; then seed_drive; fi
 if wants knowledge; then seed_knowledge; fi
 if wants notify; then seed_notifications; fi
+if wants messages; then seed_messages; fi
 
 row skipped "scheduled tasks: no route on this instance serves them (/api/dynwork/routines/v1 is Governance's); nothing seeded"
 echo "==> $seeded seeded, $found found, $skipped skipped"

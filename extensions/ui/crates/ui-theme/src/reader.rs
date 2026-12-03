@@ -19,10 +19,9 @@ pub(crate) const PAGE: Role = Role::Surface(SurfaceRole::App);
 
 // Why: the extras map also holds the web console's named colours, which no
 // native view reads; only these are native tokens (gate G8): the avatar
-// tints by prefix, and the ground a grouped page's cards sit on.
+// tints by prefix.
 pub(crate) const AVATAR_TINT: &str = "avatar-tint-";
-pub(crate) const GROUPED_GROUND: &str = "surface-grouped";
-const NATIVE_EXTRAS: [&str; 2] = [AVATAR_TINT, GROUPED_GROUND];
+const NATIVE_EXTRAS: [&str; 1] = [AVATAR_TINT];
 
 pub(crate) struct Reader<'a> {
     theme: &'a ResolvedTheme,
@@ -148,20 +147,6 @@ impl<'a> Reader<'a> {
     pub(crate) fn extra(&self, name: &str) -> Color {
         self.declared_extra(name)
             .map_or_else(|| self.color(PAGE), toolkit_color)
-    }
-
-    // Why: a page's ground is opaque, since a pushed page slides over the
-    // one it covers. An extra that names a role some colour theme declares
-    // translucent is laid over the page here, in sRGB, as core composes the
-    // pairs it validates.
-    pub(crate) fn ground(&self, name: &str) -> Color {
-        let roles = match self.scheme {
-            SchemeName::Light => &self.theme.light,
-            SchemeName::Dark => &self.theme.dark,
-        };
-        self.mark("color", PAGE);
-        let page = roles.get(PAGE).srgb;
-        toolkit_color(self.declared_extra(name).map_or(page, |top| top.over(page)))
     }
 
     pub(crate) fn space(&self, step: SpaceStep) -> f32 {

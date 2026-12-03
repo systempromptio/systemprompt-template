@@ -122,5 +122,20 @@ pub(super) const fn text(key: RemoteWords) -> &'static str {
         RemoteWords::CmdAcknowledge => "Dismiss the key warning",
         RemoteWords::CmdOpenShared => "Open the shared session",
         RemoteWords::CmdStopSharing => "Stop sharing the session",
+        RemoteWords::PairTextUnnamed => {
+            "Scan this code with the app on your phone, signed in to your instance, or type the code under Enter the code manually. It works once."
+        },
+        RemoteWords::PairStepOpenUnnamed => "1. Open the app and sign in to your instance.",
+        RemoteWords::RelayConnectingUnnamed => "Connecting to your instance…",
+        RemoteWords::RelayConnectedUnnamed => "Connected through your instance",
+        RemoteWords::RelayNotOfferedUnnamed => "This instance does not offer remote control.",
+        RemoteWords::PairRefusedUnnamed => "This instance does not let you pair phones.",
+        RemoteWords::RelayUnreachableUnnamed => "Can't reach the relay of your instance; retrying",
+        RemoteWords::RelayRefusedUnnamed => "Your instance refused remote control; retrying",
+        RemoteWords::UnavailableTitle => "Remote control is unavailable right now",
+        RemoteWords::PairNeedsRelay => {
+            "Pairing opens once remote control is connected to your instance."
+        },
+        RemoteWords::DevicesEmptyTitle => "No paired phones",
     }
 }

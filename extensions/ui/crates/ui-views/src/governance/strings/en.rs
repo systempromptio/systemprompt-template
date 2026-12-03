@@ -10,6 +10,9 @@ use super::GovernanceWords;
 pub(super) const fn text(key: GovernanceWords) -> &'static str {
     match key {
         GovernanceWords::Line => "Governance",
+        GovernanceWords::Summary => {
+            "The rules in force for this session and every decision they took."
+        },
         GovernanceWords::Detail => "Governance for this session",
         GovernanceWords::Rules => "Rules for this session",
         GovernanceWords::Decisions => "Recent decisions",
@@ -108,5 +111,11 @@ pub(super) const fn text(key: GovernanceWords) -> &'static str {
         GovernanceWords::CmdShowAllowed => "Show allowed decisions",
         GovernanceWords::CmdShowDenied => "Show denied decisions",
         GovernanceWords::CmdShowSession => "Show this session's decisions",
+        GovernanceWords::RulesDefault => "The instance default applies",
+        GovernanceWords::NoDecisionsLine => {
+            "No decisions yet. Every tool call the agent makes is checked and listed here."
+        },
+        GovernanceWords::SetBy => "Set by",
+        GovernanceWords::Reason => "Why",
     }
 }

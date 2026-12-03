@@ -70,5 +70,30 @@ pub(super) const fn text(key: ScheduledSay) -> &'static str {
         ScheduledSay::CanCredentials => "La gestion des identifiants",
         ScheduledSay::CanRuns => "L'historique des exécutions",
         ScheduledSay::CanZone => "Le choix d'un fuseau horaire",
+        ScheduledSay::CanUnscheduled => "Une tâche sans planification récurrente",
+        ScheduledSay::CanModel => "Le choix d'un modèle",
+        ScheduledSay::CanIo => "Les entrées et les sorties",
+        ScheduledSay::CanStartPaused => "La création d'une tâche en pause",
+        ScheduledSay::InstanceSignIn => {
+            "L'instance n'accepte plus cette connexion. Reconnectez-vous."
+        },
+        ScheduledSay::InstanceForbidden => "L'instance ne vous autorise pas à faire cela.",
+        ScheduledSay::InstancePolicy => {
+            "Une règle de l'instance l'a refusé. Contactez votre administrateur."
+        },
+        ScheduledSay::InstanceGone => "L'instance n'a plus cet élément. La liste a été relue.",
+        ScheduledSay::InstanceLimit => "Une limite de l'instance l'a refusé.",
+        ScheduledSay::InstanceTooOld => {
+            "Cette application est plus ancienne que ce que l'instance accepte. Mettez-la à jour."
+        },
+        ScheduledSay::InstanceNetwork => {
+            "L'instance est injoignable. Vérifiez la connexion, puis réessayez."
+        },
+        ScheduledSay::InstanceStatus => {
+            "L'instance a répondu par une erreur ({{status}}). Réessayez."
+        },
+        ScheduledSay::InstanceAnswer => {
+            "L'instance a répondu d'une façon que cette application ne lit pas. Réessayez."
+        },
     }
 }

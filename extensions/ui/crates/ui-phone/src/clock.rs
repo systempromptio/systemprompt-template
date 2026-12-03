@@ -4,6 +4,7 @@
 //! absolute time (X16). Both read the `now` the state carries, never the wall
 //! clock, so a test that fixes it gets the same words.
 
+use systemprompt_ui_components::locale::Elapsed;
 use std::time::SystemTime;
 
 use chrono::{DateTime, Datelike, Utc};
@@ -71,4 +72,11 @@ pub fn parse(text: &str) -> Option<DateTime<Utc>> {
 #[must_use]
 pub const fn same_minute(a: DateTime<Utc>, b: DateTime<Utc>) -> bool {
     a.timestamp().div_euclid(60) == b.timestamp().div_euclid(60)
+}
+
+// Why: how long ago `at` was, in the kit's whole units; an instant ahead of
+// the clock reads as now.
+#[must_use]
+pub fn elapsed(now: DateTime<Utc>, at: DateTime<Utc>) -> Elapsed {
+    Elapsed::from_seconds(u64::try_from((now - at).num_seconds()).unwrap_or(0))
 }

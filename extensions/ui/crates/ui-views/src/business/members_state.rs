@@ -1,6 +1,6 @@
 //! The Members page's states in place of its rows: loading as skeleton rows,
-//! a failed read as the callout with its retry, and an empty, denied or
-//! offline directory as one muted line (offline with its retry).
+//! a failed read as the callout with its retry, and a denied or offline
+//! directory as one muted line (offline with its retry).
 
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps};
 use systemprompt_ui_components::locale::Locale;
@@ -41,7 +41,6 @@ pub(super) fn state<S: 'static>(
             };
             Some(failed_in(t, &failure, size, again, l))
         },
-        MembersLoad::Empty => Some(muted_line(t, "members-empty", word(l, W::NoMembers), size)),
         MembersLoad::Denied => Some(muted_line(
             t,
             "members-denied",

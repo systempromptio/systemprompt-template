@@ -1,14 +1,15 @@
 //! The phone's colour roles: the names a touch screen's views draw with,
 //! each a projection of a shared role, the same kit palette every host
 //! reads, so a brand or a colour theme restyles the phone and the desktop
-//! with one declaration. Two things no role carries are the brand's extras,
-//! declared per scheme and shared by every host: the `avatar-tint-N` tints
-//! and `surface-grouped`, the ground a grouped page's cards sit on.
+//! with one declaration. Every page is drawn on the one canvas, the shared
+//! page role; what stands on it (a card, a bubble, a sheet) is raised from
+//! it. The one thing no role carries is the brand's `avatar-tint-N` extras,
+//! declared per scheme and shared by every host.
 
 use rune::Color;
 use rune_kit::Palette;
 
-use crate::reader::{AVATAR_TINT, GROUPED_GROUND, Reader};
+use crate::reader::{AVATAR_TINT, Reader};
 
 pub const AVATAR_TINTS: usize = 8;
 
@@ -16,7 +17,6 @@ pub const AVATAR_TINTS: usize = 8;
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct PhoneColors {
     pub canvas: Color,
-    pub grouped_canvas: Color,
     pub grouped_card: Color,
     pub raised: Color,
     pub sheet: Color,
@@ -62,7 +62,6 @@ impl PhoneColors {
 pub(crate) fn phone_colors(r: &Reader<'_>, c: &Palette) -> PhoneColors {
     PhoneColors {
         canvas: c.page,
-        grouped_canvas: r.ground(GROUPED_GROUND),
         grouped_card: c.layer_01,
         raised: c.layer_01,
         sheet: c.layer_01,

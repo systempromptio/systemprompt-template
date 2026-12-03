@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM msg_members WHERE conversation_id = $1 AND user_id = $2 AND member_kind = $3",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "ff8fbced9b2279b5dad62ff5f09a04a4d665feeaefae624bd472511eddd9bd0a"
+}

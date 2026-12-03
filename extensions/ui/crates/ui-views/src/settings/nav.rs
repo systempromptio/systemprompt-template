@@ -5,18 +5,18 @@
 //! once. The shortcuts page is not offered at Compact: a phone has no
 //! keyboard.
 
+use systemprompt_ui_components::glyphs as kit_glyphs;
 use systemprompt_ui_components::locale::{Catalogue, Locale};
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::Tokens;
-use systemprompt_ui_components::theme::rune::{El, Icon, Tx, col, icon, row};
+use systemprompt_ui_components::theme::rune::{El, Icon, Tx, col, icon, row, text};
 use systemprompt_ui_components::theme::rune_kit::glyphs;
-use systemprompt_ui_components::{glyphs as kit_glyphs, typography};
+use systemprompt_ui_components::typography::TextRole;
 
-use super::layout::divided;
+use super::layout::{divided, row_height};
 use super::page::{SECTION_HEADING, row_key};
 use super::strings::{Words, look};
 use super::{SettingsHost, SettingsIntent, SettingsOffers, SettingsSection};
-use crate::governance::touch_height;
 
 #[must_use]
 pub fn offered(size: SizeClass) -> Vec<SettingsSection> {
@@ -34,7 +34,7 @@ pub fn offered_in(offers: &SettingsOffers<'_>, size: SizeClass) -> Vec<SettingsS
         .collect()
 }
 
-const fn glyph(section: SettingsSection) -> &'static Icon {
+pub(crate) const fn glyph(section: SettingsSection) -> &'static Icon {
     match section {
         SettingsSection::Account => &kit_glyphs::INSTANCE,
         SettingsSection::Models => &glyphs::SPARKLE,
@@ -68,22 +68,28 @@ fn page_row<S: 'static>(
     } else {
         look::tab(l, section)
     };
-    let title = if selected {
-        typography::body_strong(t, size, words)
+    // Why: the app sidebar's one selection style: the shared selection
+    // ground, the title in the base ink where the rest are muted and the
+    // glyph in the accent ink, so it reads without colour alone.
+    let ink = if selected || compact {
+        k.c.text_base
     } else {
-        typography::body(t, size, words)
-    }
-    .key(format!("{}-title", row_key(section)))
-    .grow(1.0)
-    .truncate()
-    .a11y_hidden();
+        k.c.text_muted
+    };
+    let title = text(words.to_owned())
+        .font(TextRole::Body.style(t, size))
+        .color(ink)
+        .key(format!("{}-title", row_key(section)))
+        .grow(1.0)
+        .truncate()
+        .a11y_hidden();
     let mut item = row()
         .key(row_key(section))
         .role(if compact { "link" } else { "tab" })
         .label(look::section(l, section))
         .focusable(true)
         .w_full()
-        .min_h(touch_height(t, size))
+        .min_h(row_height(t, size))
         .px(s.sm)
         .gap(s.sm)
         .center_y()
@@ -96,7 +102,7 @@ fn page_row<S: 'static>(
         .child(
             icon(glyph(section), t.icons.md)
                 .color(if selected {
-                    k.c.text_base
+                    k.c.icon_accent
                 } else {
                     k.c.icon_muted
                 })
@@ -116,7 +122,7 @@ fn page_row<S: 'static>(
         );
     }
     k.interactive(item)
-        .focus_ring(s.xxs, s.none, k.c.border_focus)
+        .focus_ring(s.xxs, -s.xxs, k.c.border_focus)
 }
 
 pub(super) fn list<S: 'static>(

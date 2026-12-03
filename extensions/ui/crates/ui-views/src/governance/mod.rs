@@ -10,6 +10,7 @@
 
 mod bindings;
 mod centre;
+mod decision;
 mod detail;
 mod line;
 #[cfg(test)]
@@ -18,9 +19,11 @@ mod model;
 mod rows;
 mod states;
 mod strings;
+mod table;
 
 pub use bindings::{governance_bindings, governance_bindings_in};
 pub use centre::{DECISION_SEARCH_KEY, DECISIONS_TABLE_KEY, governance_centre};
+pub use decision::{DECISION_KEY, decision_detail};
 pub use detail::{GOVERNANCE_KEY, detail};
 pub use line::{LIVE_LINE_KEY, line_label, live_line};
 pub use model::{

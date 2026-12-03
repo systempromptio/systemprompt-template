@@ -1,89 +1,30 @@
-//! The inbox (with its line about notifications on this phone), the
-//! documents by folder and page, and one document on the grouped ground,
-//! and the preferences as grouped sections. A row whose action is in flight
-//! says so.
+//! The documents by folder and page, and one document on the grouped
+//! ground, and the preferences as grouped sections. A row whose action is in
+//! flight says so.
 
 mod document;
 mod drive;
 mod preferences;
-mod push;
 
 pub(super) use document::document;
 pub(crate) use drive::not_offered;
 pub(super) use drive::{library, library_title, reader, reader_title};
-pub(super) use preferences::{preferences, setting};
+pub use preferences::SHEET_KEY;
+pub(super) use preferences::{open_settings_sheet, preferences, setting};
 
 use systemprompt_ui_components::avatar::Avatar;
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps};
 use systemprompt_ui_components::grouped::{self, GroupedRow};
-use systemprompt_ui_components::notice::InlineNotice;
 use systemprompt_ui_components::theme::rune::El;
 use systemprompt_ui_components::theme::rune_kit::glyphs as kit_glyphs;
 
 use super::Ctx;
 use super::nav::glyph_box;
-use super::states::{Empty, carded, grouped_page};
+use super::states::{Empty, carded, scroll_page};
 use crate::clock::{absolute, relative};
-use crate::model::{InboxRow, ListPhase, PushLine};
+use crate::model::ListPhase;
 use crate::route::Screen;
 use crate::state::PhoneState;
-
-fn note_row(c: &Ctx<'_>, item: &InboxRow, marking: bool) -> El {
-    let id = item.id.clone();
-    let state = if item.unread { "unread" } else { "read" };
-    let words = format!(
-        "{}, {}, {state}, {}",
-        item.title,
-        item.body,
-        absolute(item.at)
-    );
-    let mut entry = GroupedRow::new(format!("note-{}", item.id), item.title.clone())
-        .subtitle(item.body.clone())
-        .meta(relative(c.now, item.at))
-        .label(words);
-    if marking {
-        entry = entry.trailing(grouped::mark(
-            c.t,
-            "marking",
-            "Marking as read",
-            c.t.phone.text_tertiary,
-            true,
-        ));
-    } else if item.unread {
-        entry = entry.trailing(grouped::mark(c.t, "new", "New", c.t.phone.signal, false));
-    }
-    entry
-        .on_press(move |s: &mut PhoneState| s.open_notification(id.clone()))
-        .build(c.t)
-}
-
-pub(super) fn inbox(c: &Ctx<'_>, s: &PhoneState) -> El {
-    let model = &s.inbox;
-    let rows = model
-        .rows
-        .iter()
-        .map(|item| note_row(c, item, model.marking.contains(&item.id)))
-        .collect();
-    let empty = Empty {
-        what: "the inbox",
-        title: "You are all caught up.",
-        next: "Mentions, results and requests for you appear here.",
-        leading: None,
-    };
-    let mut children = Vec::new();
-    if let Some(line) = PushLine::of(s.push_permission, &model.push) {
-        children.push(push::line(c, &line));
-    }
-    if let Some(why) = &model.fault {
-        children.push(
-            InlineNotice::new("inbox-fault", why.clone())
-                .size_class(c.size)
-                .build(c.t),
-        );
-    }
-    children.extend(carded(c, &model.phase, rows, &empty, &Screen::Inbox));
-    grouped_page(c, s, "inbox-list", "Inbox", children)
-}
 
 // Why: the Library's way in from the Documents page.
 fn library_entry(c: &Ctx<'_>, s: &PhoneState) -> El {
@@ -169,5 +110,5 @@ pub(super) fn documents(c: &Ctx<'_>, s: &PhoneState) -> El {
             c,
         ));
     }
-    grouped_page(c, s, "documents-list", "Documents", children)
+    scroll_page(c, s, "documents-list", "Documents", children)
 }

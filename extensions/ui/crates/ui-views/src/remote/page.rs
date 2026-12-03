@@ -1,17 +1,20 @@
-//! The remote control page: its header, the load states, the switch with
-//! what it means, the relay's state, and the sections below it; the
-//! turn-on question and the revoke question go on the layer.
+//! The remote control page on the page scaffold: its title and one line,
+//! the load states, a notice when the instance offers none, the connection
+//! card (the switch and the relay's state), then the live line, pairing,
+//! the paired phones and security; the two questions go on the layer.
 
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps, ButtonSize};
 use systemprompt_ui_components::dialog::{ActionKind, Dialog, DialogAction};
 use systemprompt_ui_components::feedback::Tone;
-use systemprompt_ui_components::indicators::{Spinner, StatusDot};
+use systemprompt_ui_components::indicators::StatusDot;
 use systemprompt_ui_components::locale::Catalogue;
 use systemprompt_ui_components::notice::{Callout, CalloutTone, InlineNotice};
+use systemprompt_ui_components::page::{self, Measure, Page, form_row, section_card};
 use systemprompt_ui_components::size_class::SizeClass;
+use systemprompt_ui_components::skeleton::RowKind;
 use systemprompt_ui_components::switch::SwitchProps;
 use systemprompt_ui_components::theme::Tokens;
-use systemprompt_ui_components::theme::rune::{El, LiveRegion, col, row};
+use systemprompt_ui_components::theme::rune::{El, LiveRegion, row};
 use systemprompt_ui_components::typography;
 
 use super::words::RemoteWords as W;
@@ -23,19 +26,9 @@ use crate::governance::touch_height;
 
 pub const REMOTE_PAGE_KEY: &str = "remote-page";
 
-fn header(t: &Tokens, model: &RemotePageModel, size: SizeClass) -> El {
-    let l = model.locale;
-    col()
-        .key("remote-header")
-        .w_full()
-        .gap(t.layout.space.xs)
-        .child(typography::page_title(t, size, W::Title.text(l)).key("remote-title"))
-        .child(
-            typography::body(t, size, W::Description.text(l))
-                .key("remote-description")
-                .wrap(),
-        )
-}
+// Why: the skeleton stands in for the connection card and the first rows
+// below it.
+const LOADING_ROWS: usize = 3;
 
 fn load<S: 'static>(
     t: &Tokens,
@@ -47,41 +40,126 @@ fn load<S: 'static>(
     let send = host.send;
     Some(match &model.load {
         RemoteLoad::Ready => return None,
-        RemoteLoad::Loading => Spinner::default()
-            .label(W::Loading.text(l))
-            .build(t)
-            .key("remote-loading"),
+        RemoteLoad::Loading => {
+            page::loading(t, "remote-loading", (RowKind::Subtitled, LOADING_ROWS), l)
+        },
         RemoteLoad::Offline => InlineNotice::new("remote-offline", W::Offline.text(l))
             .size_class(size)
             .build(t)
             .live_region(LiveRegion::Polite),
-        RemoteLoad::Failed { reason } => InlineNotice::new(
-            "remote-failed",
-            W::Unavailable.say(l, &[("reason", reason.as_str())]),
-        )
-        .size_class(size)
-        .action(W::Retry.text(l), move |s: &mut S| send(s, I::Retry))
-        .build(t)
-        .live_region(LiveRegion::Assertive),
+        RemoteLoad::Failed { reason } => {
+            let retry = ButtonProps::new("remote-retry", W::Retry.text(l))
+                .kind(ButtonKind::Secondary)
+                .view(t, move |s: &mut S| send(s, I::Retry))
+                .min_h(touch_height(t, size));
+            page::failed(
+                t,
+                (
+                    "remote-failed",
+                    W::UnavailableTitle.text(l),
+                    reason.as_str(),
+                ),
+                size,
+                retry,
+                l,
+            )
+        },
     })
 }
 
 fn relay_words(model: &RemotePageModel) -> (String, Tone) {
     let l = model.locale;
-    let at = [("instance", model.instance.as_str())];
+    let at = |named: W, unnamed: W| named.about(unnamed, l, &model.instance);
     match model.relay {
         RelayState::Off => (W::RelayOff.text(l).to_owned(), Tone::Neutral),
         RelayState::Idle => (W::RelayIdle.text(l).to_owned(), Tone::Neutral),
-        RelayState::Connecting => (W::RelayConnecting.say(l, &at), Tone::Info),
-        RelayState::Connected => (W::RelayConnected.say(l, &at), Tone::Success),
-        RelayState::Unreachable => (W::RelayUnreachable.say(l, &at), Tone::Warning),
-        RelayState::Refused => (W::RelayRefused.say(l, &at), Tone::Danger),
+        RelayState::Connecting => (
+            at(W::RelayConnecting, W::RelayConnectingUnnamed),
+            Tone::Info,
+        ),
+        RelayState::Connected => (
+            at(W::RelayConnected, W::RelayConnectedUnnamed),
+            Tone::Success,
+        ),
+        RelayState::Unreachable => (
+            at(W::RelayUnreachable, W::RelayUnreachableUnnamed),
+            Tone::Warning,
+        ),
+        RelayState::Refused => (at(W::RelayRefused, W::RelayRefusedUnnamed), Tone::Danger),
         RelayState::Insecure => (W::RelayInsecure.text(l).to_owned(), Tone::Danger),
-        RelayState::NotOffered(_) => (W::RelayNotOffered.say(l, &at), Tone::Neutral),
+        RelayState::NotOffered(_) => (
+            at(W::RelayNotOffered, W::RelayNotOfferedUnnamed),
+            Tone::Neutral,
+        ),
     }
 }
 
-fn relay<S: 'static>(
+// Why: an instance that offers no remote control is said once, as a
+// notice above the sections, not as a status row.
+fn not_offered(t: &Tokens, model: &RemotePageModel, size: SizeClass) -> Option<El> {
+    let RelayState::NotOffered(why) = model.relay else {
+        return None;
+    };
+    let l = model.locale;
+    let reason = match why {
+        RemoteNotOffered::NoRelay => W::ReasonNoRelay,
+        RemoteNotOffered::Policy => W::ReasonPolicy,
+        RemoteNotOffered::SignedOut => W::ReasonSignedOut,
+    };
+    let (words, _) = relay_words(model);
+    Some(
+        Callout::new("remote-relay", CalloutTone::Info, words, reason.text(l))
+            .size_class(size)
+            .build(t),
+    )
+}
+
+fn relay_line<S: 'static>(
+    t: &Tokens,
+    model: &RemotePageModel,
+    host: RemoteHost<'_, S>,
+    size: SizeClass,
+) -> Option<El> {
+    if matches!(model.relay, RelayState::NotOffered(_)) {
+        return None;
+    }
+    let l = model.locale;
+    let send = host.send;
+    let (words, tone) = relay_words(model);
+    let retry = matches!(model.relay, RelayState::Unreachable | RelayState::Refused).then(|| {
+        ButtonProps::new("remote-relay-retry", W::Retry.text(l))
+            .kind(ButtonKind::Secondary)
+            .size(ButtonSize::Small)
+            .view(t, move |s: &mut S| send(s, I::Retry))
+            .min_h(touch_height(t, size))
+    });
+    let status = row()
+        .key("remote-relay-status")
+        .gap(t.layout.space.sm)
+        .center_y()
+        .child(
+            StatusDot::new("remote-relay-dot", tone, words.clone())
+                .pulse(model.relay == RelayState::Connecting)
+                .build(t),
+        )
+        .child(
+            typography::body(t, size, words)
+                .key("remote-relay-words")
+                .wrap()
+                .live_region(LiveRegion::Polite),
+        );
+    let line = form_row(
+        t,
+        size,
+        ("remote-relay", W::RelayTitle.text(l), None),
+        status.children(retry),
+    );
+    Some(line)
+}
+
+// Why: the switch and the connection it opens read as one group of
+// settings, the switch's words leading and the control trailing.
+fn connection<S: 'static>(
     t: &Tokens,
     model: &RemotePageModel,
     host: RemoteHost<'_, S>,
@@ -89,57 +167,17 @@ fn relay<S: 'static>(
 ) -> El {
     let l = model.locale;
     let send = host.send;
-    let (words, tone) = relay_words(model);
-    if let RelayState::NotOffered(why) = model.relay {
-        let reason = match why {
-            RemoteNotOffered::NoRelay => W::ReasonNoRelay,
-            RemoteNotOffered::Policy => W::ReasonPolicy,
-            RemoteNotOffered::SignedOut => W::ReasonSignedOut,
-        };
-        return Callout::new("remote-relay", CalloutTone::Info, words, reason.text(l))
-            .size_class(size)
-            .build(t);
-    }
-    let line = row()
-        .key("remote-relay")
-        .role("group")
-        .label(W::RelayTitle.text(l))
-        .w_full()
-        .gap(t.layout.space.sm)
-        .items_center()
-        .child(
-            StatusDot::new("remote-relay-dot", tone, words.clone())
-                .pulse(model.relay == RelayState::Connecting)
-                .build(t),
-        )
-        .child(
-            typography::meta(t, size, words)
-                .key("remote-relay-words")
-                .wrap()
-                .live_region(LiveRegion::Polite),
-        );
-    if matches!(model.relay, RelayState::Unreachable | RelayState::Refused) {
-        let retry = ButtonProps::new("remote-relay-retry", W::Retry.text(l))
-            .kind(ButtonKind::Secondary)
-            .size(ButtonSize::Small)
-            .view(t, move |s: &mut S| send(s, I::Retry))
-            .min_h(touch_height(t, size));
-        return line.child(retry);
-    }
-    line
-}
-
-fn toggle<S: 'static>(t: &Tokens, model: &RemotePageModel, host: RemoteHost<'_, S>) -> El {
-    let l = model.locale;
-    let send = host.send;
     let help = if model.enabled {
         W::ToggleOn
     } else {
         W::ToggleOff
     };
-    SwitchProps::new("remote-toggle", W::ToggleTitle.text(l), model.enabled)
+    let toggle = SwitchProps::new("remote-toggle", W::ToggleTitle.text(l), model.enabled)
         .description(help.text(l))
-        .view(t, move |s: &mut S| send(s, I::Toggle))
+        .row(t, size, move |s: &mut S| send(s, I::Toggle));
+    let mut rows = vec![toggle];
+    rows.extend(relay_line(t, model, host, size));
+    section_card(t, "remote-connection", (None, None), rows)
 }
 
 fn ask_enable<S: 'static>(
@@ -215,22 +253,22 @@ pub fn remote_page<S: 'static>(
     size: SizeClass,
     layer: &mut Vec<El>,
 ) -> El {
-    let page = col()
-        .key(REMOTE_PAGE_KEY)
-        .role("region")
-        .label(W::Title.text(model.locale))
-        .w_full()
-        .gap(t.layout.space.lg)
-        .child(header(t, model, size));
+    let l = model.locale;
+    let page = Page::new(REMOTE_PAGE_KEY, W::Title.text(l))
+        .description(W::Description.text(l))
+        .measure(Measure::Form)
+        .size_class(size)
+        .locale(l);
     if let Some(state) = load(t, model, host, size) {
-        return page.child(state);
+        return page.child(state).build(t);
     }
     ask_enable(t, model, host, layer);
     ask_revoke(t, model, host, layer);
-    page.child(toggle(t, model, host))
-        .child(relay(t, model, host, size))
+    page.children(not_offered(t, model, size))
+        .child(connection(t, model, host, size))
         .children(live::remote_live(t, model, host.send, size))
         .children(pairing::section(t, model, host, size))
         .child(devices::section(t, model, host, size))
         .child(security::section(t, model, host, size))
+        .build(t)
 }

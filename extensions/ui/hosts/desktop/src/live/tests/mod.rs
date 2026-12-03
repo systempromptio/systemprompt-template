@@ -78,6 +78,7 @@ mod members_messages;
 mod members_messages_refs;
 mod members_messages_slack;
 mod members_people;
+mod members_people_edges;
 mod menubar;
 mod motion;
 mod navigation_commands;

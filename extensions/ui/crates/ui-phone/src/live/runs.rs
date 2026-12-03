@@ -1,5 +1,4 @@
-//! Running the runs list's and the schedules' intents: the filter, a start,
-//! and creating, pausing, resuming and firing a schedule now. A start whose
+//! Running the runs list's intents: the filter and a start. A start whose
 //! repository address carries a credential is refused here, before it is
 //! sent, and said on the start form rather than as a notice.
 
@@ -7,8 +6,7 @@ use std::sync::Arc;
 
 use systemprompt_identifiers::AgentName;
 use systemprompt_mobile::{
-    CreateScheduleRequest, MobileError, RepositoryCheckout, RunFilter, RunList, RunSchedules,
-    ScheduleCadence, StartRemoteSessionRequest, WorkspaceSource,
+    MobileError, RepositoryCheckout, RunFilter, RunList, StartRemoteSessionRequest, WorkspaceSource,
 };
 use systemprompt_models::sessions::SessionState;
 
@@ -20,14 +18,6 @@ fn list(inner: &Inner) -> Result<Arc<RunList>, MobileError> {
     inner
         .surfaces()
         .run_list
-        .clone()
-        .ok_or(MobileError::NotFound)
-}
-
-fn schedules(inner: &Inner) -> Result<Arc<RunSchedules>, MobileError> {
-    inner
-        .surfaces()
-        .schedules
         .clone()
         .ok_or(MobileError::NotFound)
 }
@@ -87,24 +77,6 @@ pub(super) async fn act(inner: &Arc<Inner>, intent: Intent) -> Result<(), Mobile
             };
             start(inner, request).await
         },
-        Intent::CreateSchedule {
-            name,
-            agent: who,
-            prompt,
-            cron,
-        } => {
-            let request = CreateScheduleRequest {
-                name,
-                agent: agent(who)?,
-                prompt,
-                workspace: WorkspaceSource::None,
-                cadence: ScheduleCadence { cron },
-            };
-            schedules(inner)?.create(request).await
-        },
-        Intent::PauseSchedule(id) => schedules(inner)?.pause(id).await,
-        Intent::ResumeSchedule(id) => schedules(inner)?.resume(id).await,
-        Intent::RunScheduleNow(id) => schedules(inner)?.run_now(id).await,
         _ => Ok(()),
     }
 }

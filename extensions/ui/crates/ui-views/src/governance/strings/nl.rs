@@ -10,6 +10,9 @@ use super::GovernanceWords;
 pub(super) const fn text(key: GovernanceWords) -> &'static str {
     match key {
         GovernanceWords::Line => "Governance",
+        GovernanceWords::Summary => {
+            "De regels die voor deze sessie gelden en elke beslissing die ze namen."
+        },
         GovernanceWords::Detail => "Governance voor deze sessie",
         GovernanceWords::Rules => "Regels voor deze sessie",
         GovernanceWords::Decisions => "Recente beslissingen",
@@ -110,5 +113,11 @@ pub(super) const fn text(key: GovernanceWords) -> &'static str {
         GovernanceWords::CmdShowAllowed => "Toegestane beslissingen tonen",
         GovernanceWords::CmdShowDenied => "Geweigerde beslissingen tonen",
         GovernanceWords::CmdShowSession => "Beslissingen van deze sessie tonen",
+        GovernanceWords::RulesDefault => "De standaard van de instantie geldt",
+        GovernanceWords::NoDecisionsLine => {
+            "Nog geen beslissingen. Elke toolaanroep van de agent wordt gecontroleerd en hier getoond."
+        },
+        GovernanceWords::SetBy => "Ingesteld door",
+        GovernanceWords::Reason => "Waarom",
     }
 }

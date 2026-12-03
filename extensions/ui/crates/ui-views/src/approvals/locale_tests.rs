@@ -5,8 +5,7 @@ use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::rune::{Cx, El, Env, Runtime};
 use systemprompt_ui_components::theme::{Embedded, Tokens, UiTheme};
 
-use super::{APPROVALS_HEADING, ApprovalsIntent, ApprovalsModel, approvals};
-use crate::governance::PageLoad;
+use super::{APPROVALS_HEADING, ApprovalsIntent, ApprovalsModel, QueueLoad, approvals};
 
 // Why: a desktop window, wide enough that no label truncates.
 const WINDOW: (f32, f32) = (1280.0, 800.0);
@@ -34,7 +33,7 @@ fn view(model: &ApprovalsModel, _: &mut Cx<ApprovalsModel>) -> El {
 
 fn model(locale: Locale) -> ApprovalsModel {
     ApprovalsModel {
-        load: PageLoad::Ready,
+        load: QueueLoad::Ready,
         locale,
         ..ApprovalsModel::default()
     }

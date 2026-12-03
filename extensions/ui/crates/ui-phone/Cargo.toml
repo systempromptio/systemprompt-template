@@ -21,12 +21,15 @@ name = "systemprompt_ui_phone"
 systemprompt-ui-components = { workspace = true }
 # Why: the views every host shares (Settings first), so the phone draws the
 # same pages, cards and rows as the desktop; they build for the phone targets.
+systemprompt-ui-sections = { workspace = true }
 systemprompt-ui-views = { workspace = true }
+# Why: the sections whose ports the phone serves (Scheduled first): their
+# state, intents and reducers, the same ones the desktop serves.
 systemprompt-screens = { workspace = true }
 # Why: not the workspace entry, which turns on client-screens; that slice
 # links the engine, which does not build for the phone targets.
-systemprompt-harness = { version = "0.87.0", git = "https://github.com/systempromptio/systemprompt-core", rev = "ea1f720b8a876908d9f182b3529ac65ec420b635", default-features = false, features = ["client"] }
-systemprompt-mobile = { workspace = true, features = ["chat", "runs", "approvals", "inbox", "documents", "preferences", "remote"] }
+systemprompt-harness = { version = "0.88.0", git = "https://github.com/systempromptio/systemprompt-core", rev = "1dbf03e1fb3fdf76bc458cf952eb3b827e8adf7b", default-features = false, features = ["client"] }
+systemprompt-mobile = { workspace = true, features = ["chat", "runs", "approvals", "inbox", "documents", "preferences", "remote", "brain", "governance", "knowledge"] }
 # Why: the device answers the shell reads (the push permission, dictation)
 # are the binding library's, which the Android activity raises over UniFFI.
 systemprompt-mobile-app = { path = "../../../mobile/core" }

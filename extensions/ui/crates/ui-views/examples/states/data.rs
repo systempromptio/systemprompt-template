@@ -4,13 +4,13 @@
 use systemprompt_screens::config::{Action, Rule};
 use systemprompt_screens::destinations::DestinationAdmission;
 use systemprompt_screens::governance::{Ago, InstanceName, SyncLine};
-use systemprompt_screens::sidebar::DayBucket;
 use systemprompt_screens::store::SessionId;
 use systemprompt_ui_views::governance::{
     AppliedRule, GovernanceDetail, GovernorDecision, LastDecision, LiveLine, PageLoad,
     PolicyRefusal, PolicySource,
 };
-use systemprompt_ui_views::notifications::{InboxModel, Notice, Subject};
+use systemprompt_ui_views::components::locale::Elapsed;
+use systemprompt_ui_views::notifications::{FeedLoad, InboxModel, Notice, NoticeDay, Subject};
 use systemprompt_ui_views::settings::{AboutFacts, AccountFacts, ModelChoice, RuleRow};
 use systemprompt_ui_views::signin::KnownInstance;
 use systemprompt_ui_views::transcript::RowRef;
@@ -195,7 +195,7 @@ pub(crate) fn governance(load: PageLoad) -> GovernanceDetail {
     }
 }
 
-pub(crate) fn inbox(load: PageLoad, session: &SessionId) -> InboxModel {
+pub(crate) fn inbox(load: FeedLoad, session: &SessionId) -> InboxModel {
     let n = |i: &str, title: &str, body: &str, day, ago, unread, subject| Notice {
         id: id(i),
         title: title.to_owned(),
@@ -206,15 +206,14 @@ pub(crate) fn inbox(load: PageLoad, session: &SessionId) -> InboxModel {
         subject,
     };
     InboxModel {
-        place: systemprompt_ui_views::frame::work::Place::Pane,
         load,
         notices: vec![
             n(
                 "n1",
                 "Approval needed",
                 "bash wants to run terraform apply in infra/",
-                DayBucket::Today,
-                Ago::Minutes(2),
+                NoticeDay::Today,
+                Elapsed::Minutes(2),
                 true,
                 Subject::Approval(id("call-7")),
             ),
@@ -222,17 +221,17 @@ pub(crate) fn inbox(load: PageLoad, session: &SessionId) -> InboxModel {
                 "n2",
                 "Run finished",
                 "Fix the login flow finished with 3 files changed",
-                DayBucket::Today,
-                Ago::Minutes(14),
+                NoticeDay::Today,
+                Elapsed::Minutes(14),
                 true,
-                Subject::Session(session.clone()),
+                Subject::Session(id(&session.to_string())),
             ),
             n(
                 "n3",
                 "Mentioned you",
                 "Priya asked for a review of the release notes",
-                DayBucket::Today,
-                Ago::Hours(2),
+                NoticeDay::Today,
+                Elapsed::Hours(2),
                 true,
                 Subject::Document(id("doc-1")),
             ),
@@ -240,8 +239,8 @@ pub(crate) fn inbox(load: PageLoad, session: &SessionId) -> InboxModel {
                 "n4",
                 "Document shared",
                 "Quarterly access review was shared with you",
-                DayBucket::Yesterday,
-                Ago::Days(1),
+                NoticeDay::Yesterday,
+                Elapsed::Days(1),
                 false,
                 Subject::Document(id("doc-2")),
             ),
@@ -249,8 +248,8 @@ pub(crate) fn inbox(load: PageLoad, session: &SessionId) -> InboxModel {
                 "n5",
                 "Policy updated",
                 "The organisation policy now asks before webfetch",
-                DayBucket::PreviousWeek,
-                Ago::Days(4),
+                NoticeDay::PreviousWeek,
+                Elapsed::Days(4),
                 false,
                 Subject::Feed,
             ),

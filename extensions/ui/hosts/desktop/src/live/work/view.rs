@@ -15,13 +15,13 @@ use systemprompt_ui_views::artifact::{ArtifactHost, FormDraft, artifact};
 use systemprompt_ui_views::brain::{brain_page, fact_detail};
 use systemprompt_ui_views::components::empty_state::EmptyState;
 use systemprompt_ui_views::components::theme::Tokens;
-use systemprompt_ui_views::components::theme::rune::{El, Key, KeyEvent, TextEdit, col, el, row};
+use systemprompt_ui_views::components::theme::rune::{El, Key, KeyEvent, TextEdit, col};
 use systemprompt_ui_views::frame::work::{
     DestinationView, Fit, Place, WorkSubject, fit, subject_chip, work_pane_offering,
 };
 use systemprompt_ui_views::frame::{SizeClass, details_panel_with};
 use systemprompt_ui_views::governance::{GovernanceHost, detail, governance_centre};
-use systemprompt_ui_views::notifications::{inbox, opening};
+use systemprompt_ui_views::notifications::{inbox, inbox_in, opening};
 
 use super::super::destinations::notice_rows::inbox_model;
 use super::super::destinations::{brain, governance, notifications};
@@ -120,7 +120,11 @@ fn notice_body(app: &LiveApp, t: &'static Tokens, id: &str, size: SizeClass) -> 
     let mut model = inbox_model(app);
     model.notices.retain(|n| n.id.0 == id);
     model.more = false;
-    let opened = app.notices.opening.as_ref().is_some_and(|row| row.0 == id);
+    let opened = app
+        .notifications
+        .opening
+        .as_ref()
+        .is_some_and(|opened| opened.row.0 == id);
     let state = model.opening.take().filter(|_| opened);
     col()
         .key("work-notice")
@@ -133,13 +137,12 @@ fn notice_body(app: &LiveApp, t: &'static Tokens, id: &str, size: SizeClass) -> 
 // Why: in the centre the list stays while the pane shows the notice opened
 // from it and where opening it stands.
 fn notices_body(app: &LiveApp, t: &'static Tokens, size: SizeClass, place: Place) -> El {
-    let mut model = inbox_model(app);
-    model.place = place;
+    let model = inbox_model(app);
     let beside = place == Place::Centre
         && app.work.side.open
         && matches!(app.work.pane.current(), Some(WorkSubject::Notice { .. }));
     model.opening.as_ref().filter(|_| !beside).map_or_else(
-        || inbox(t, &model, size, notifications::intent),
+        || inbox_in(t, &model, (place, size), notifications::intent),
         |state| opening(t, state, size, notifications::intent),
     )
 }
@@ -168,9 +171,9 @@ fn details_body(app: &LiveApp, t: &'static Tokens, size: SizeClass) -> El {
 }
 
 // Why: a section's own view as the centre draws it: the same page the pane
-// lists, at the centre's size, held in the middle of the column so a page
-// with a measure does not hang off its leading edge. The Drive's browser has
-// no measure of its own and takes the whole width.
+// lists, at the centre's size, filling the centre and anchored to its leading
+// edge. Each page owns its heading, gutter and measure, so the host adds no
+// spacers around it and no second title over it.
 #[must_use]
 pub fn section_body(
     t: &'static Tokens,
@@ -178,12 +181,10 @@ pub fn section_body(
     size: SizeClass,
     view: DestinationView,
 ) -> El {
-    let mut fills = false;
     let page = match view {
         DestinationView::Drive => {
             let mut layer = Vec::new();
             let document = drive_ui::document_centre(app, t, size, &mut layer);
-            fills = document.is_none();
             let page = document.unwrap_or_else(|| drive_ui::drive_list(app, t, size, &mut layer));
             col().w_full().h_full().child(page).children(layer)
         },
@@ -193,20 +194,15 @@ pub fn section_body(
         DestinationView::Messages => members_view::messages_body(app, t, size, Place::Centre),
         DestinationView::Members => members_view::members_body(app, t, size, Place::Centre),
     };
-    let section = row()
+    let section = col()
         .key("section-page")
         .role("region")
         .label(view.name_in(app.locale))
         .w_full()
         .h_full()
-        .min_h(t.layout.space.none);
-    if fills {
-        return section.child(page);
-    }
-    section
-        .child(el().grow(1.0))
-        .child(page)
-        .child(el().grow(1.0))
+        .min_h(t.layout.space.none)
+        .child(page);
+    systemprompt_ui_views::components::surface::content(t, section)
 }
 
 // Why: the body for the subject the pane shows; an empty pane draws its own

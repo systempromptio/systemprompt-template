@@ -2,18 +2,20 @@
 //! inputs, outputs and credentials, whether it is active, and the footer
 //! with Save and Cancel; the discard confirm in the overlay layer.
 
+mod attach;
+mod footer;
 mod rest;
 mod what;
 mod when;
 mod zone;
 
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps, ButtonSize};
-use systemprompt_ui_components::dialog::{ActionKind, Dialog, DialogAction};
 use systemprompt_ui_components::locale::{Catalogue, Locale};
 use systemprompt_ui_components::notice::InlineNotice;
+use systemprompt_ui_components::page::{Measure, Page};
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::Tokens;
-use systemprompt_ui_components::theme::rune::{El, LiveRegion, col, row};
+use systemprompt_ui_components::theme::rune::{El, LiveRegion, ScrollSpec, col, row};
 use systemprompt_ui_components::typography;
 
 use super::intent::{RoutineFormHost, RoutineFormIntent as I, dispatch};
@@ -24,6 +26,7 @@ use super::words::{RoutineFormWords as W, one};
 use crate::governance::touch_height;
 
 pub const ROUTINE_FORM_KEY: &str = "routine-form";
+pub const ROUTINE_PAGE_KEY: &str = "routine-page";
 
 // Why: the size a section draws at and the problems the form shows now,
 // read once per draw.
@@ -97,19 +100,39 @@ pub(super) fn problem_line(t: &Tokens, key: &str, words: String, size: SizeClass
 }
 
 pub(super) fn section(t: &Tokens, key: &str, title: &str, size: SizeClass) -> El {
+    section_with(t, (key, title), size, None)
+}
+
+// Why: a section's own action (add, manage) sits at its title's trailing
+// edge at its intrinsic width, never as a slab across the form.
+pub(super) fn section_with(
+    t: &Tokens,
+    (key, title): (&str, &str),
+    size: SizeClass,
+    trailing: Option<El>,
+) -> El {
+    let heading = row()
+        .key(format!("routine-{key}-head"))
+        .w_full()
+        .gap(t.layout.space.sm)
+        .center_y()
+        .child(
+            typography::item_title(t, size, title.to_owned())
+                .key(format!("routine-{key}-title"))
+                .role("heading")
+                .label(title.to_owned())
+                .level(2)
+                .grow(1.0)
+                .min_w(t.layout.space.none),
+        )
+        .children(trailing);
     col()
         .key(format!("routine-{key}"))
         .role("group")
         .label(title.to_owned())
         .w_full()
         .gap(t.layout.space.sm)
-        .child(
-            typography::item_title(t, size, title.to_owned())
-                .key(format!("routine-{key}-title"))
-                .role("heading")
-                .label(title.to_owned())
-                .level(2),
-        )
+        .child(heading)
 }
 
 fn notice<S: RoutineFormHost>(t: &Tokens, form: &RoutineForm, size: SizeClass) -> Option<El> {
@@ -148,87 +171,11 @@ fn notice<S: RoutineFormHost>(t: &Tokens, form: &RoutineForm, size: SizeClass) -
     )
 }
 
-fn footer<S: RoutineFormHost>(
-    t: &Tokens,
-    form: &RoutineForm,
-    size: SizeClass,
-    found: &Found,
-) -> El {
-    let l = form.locale;
-    let mut lines = col()
-        .key("routine-footer-lines")
-        .grow(1.0)
-        .gap(t.layout.space.xs);
-    if form.attempted && !found.is_empty() {
-        lines = lines.child(problem_line(
-            t,
-            "routine-attention",
-            say(l, W::Attention).to_owned(),
-            size,
-        ));
-    }
-    if let Some(cause) = &form.fault {
-        lines = lines.child(problem_line(
-            t,
-            "routine-fault",
-            one(W::SaveFailed, l, ("cause", cause)),
-            size,
-        ));
-    }
-    if form.dirty() {
-        lines = lines.child(typography::caption(t, size, say(l, W::Dirty)).key("routine-dirty"));
-    }
-    let save_label = if form.saving { W::Saving } else { W::Save };
-    let cancel = button(
-        t,
-        ("routine-cancel", say(l, W::Cancel), ButtonKind::Ghost),
-        (form.saving, false, size),
-        |s: &mut S| dispatch(s, I::Cancel),
-    );
-    let save = button(
-        t,
-        ("routine-save", say(l, save_label), ButtonKind::Primary),
-        (!form.can_save(), form.saving, size),
-        |s: &mut S| dispatch(s, I::Save),
-    );
-    let buttons = row()
-        .key("routine-actions")
-        .gap(t.layout.space.sm)
-        .justify_end()
-        .child(cancel)
-        .child(save);
-    let bar = if size.is_compact() {
-        col()
-    } else {
-        row().center_y()
-    };
-    bar.key("routine-footer")
-        .w_full()
-        .gap(t.layout.space.sm)
-        .child(lines)
-        .child(buttons)
-}
-
-fn discard<S: RoutineFormHost>(t: &Tokens, form: &RoutineForm, layer: &mut Vec<El>) {
-    let l = form.locale;
-    Dialog::new("routine-discard", say(l, W::DiscardTitle))
-        .open(form.discard_open)
-        .description(say(l, W::DiscardText))
-        .on_close(|s: &mut S| dispatch(s, I::KeepEditing))
-        .action(
-            DialogAction::new("routine-discard-keep", say(l, W::DiscardKeep))
-                .on_press(|s: &mut S| dispatch(s, I::KeepEditing)),
-        )
-        .action(
-            DialogAction::new("routine-discard-confirm", say(l, W::DiscardConfirm))
-                .kind(ActionKind::Danger)
-                .on_press(|s: &mut S| dispatch(s, I::ConfirmDiscard)),
-        )
-        .build(t, layer);
-}
-
-// Why: the whole form at a size class; selects and the discard confirm
-// mount in `layer`, which the host places at its root.
+// Why: the whole form at a size class on its own page (title, line,
+// gutter and the form measure), its fields scrolling under the header and
+// the footer with Save and Cancel held below them, so the window never
+// cuts it off; selects and the discard confirm mount in `layer`, which the
+// host places at its root.
 pub fn routine_form<S: RoutineFormHost>(
     t: &Tokens,
     form: &RoutineForm,
@@ -244,39 +191,52 @@ pub fn routine_form<S: RoutineFormHost>(
             W::TitleCreate
         },
     );
-    let mut body = col()
+    let page = Page::new(ROUTINE_PAGE_KEY, title)
+        .description(say(l, W::Description))
+        .measure(Measure::Form)
+        .size_class(size)
+        .locale(l)
+        .scrolls(false);
+    let mut fields = col()
+        .key("routine-form-fields")
+        .w_full()
+        .gap(t.layout.space.lg);
+    if let Some(line) = notice::<S>(t, form, size) {
+        fields = fields.child(line);
+    }
+    let body = col()
         .key(ROUTINE_FORM_KEY)
         .role("form")
         .label(title)
         .busy(form.saving)
         .w_full()
-        .gap(t.layout.space.md)
-        .child(
-            typography::section_title(t, size, title)
-                .key("routine-form-title")
-                .role("heading")
-                .label(title)
-                .level(1),
-        )
-        .child(
-            typography::caption(t, size, say(l, W::Description)).key("routine-form-description"),
-        );
-    if let Some(line) = notice::<S>(t, form, size) {
-        body = body.child(line);
-    }
+        .grow(1.0)
+        .min_h(t.layout.space.none);
     if matches!(
         form.load,
         FormLoad::Refused { .. } | FormLoad::Failed { .. }
     ) {
-        return body;
+        return page.child(body.child(fields)).build(t);
     }
-    discard::<S>(t, form, layer);
+    footer::discard::<S>(t, form, layer);
     let found = shown(form);
-    body.child(what::what::<S>(t, form, (size, &found), layer))
+    let fields = fields
+        .child(what::what::<S>(t, form, (size, &found), layer))
         .child(when::when::<S>(t, form, size, &found))
         .child(rest::place::<S>(t, form, (size, &found)))
         .child(rest::rows::<S>(t, form, (size, &found)))
-        .child(rest::credentials::<S>(t, form, (size, &found)))
-        .child(rest::active::<S>(t, form, size))
-        .child(footer::<S>(t, form, size, &found))
+        .child(attach::credentials::<S>(t, form, (size, &found)))
+        .child(attach::active::<S>(t, form, size));
+    let scroll = col()
+        .key("routine-form-scroll")
+        .w_full()
+        .grow(1.0)
+        .min_h(t.layout.space.none)
+        .scroll(ScrollSpec::default())
+        .child(fields);
+    page.child(
+        body.child(scroll)
+            .child(footer::footer::<S>(t, form, size, &found)),
+    )
+    .build(t)
 }

@@ -3,28 +3,23 @@
 //! the people and agents filtered by the search field, the browse list and
 //! the new-group form.
 
-use chrono::{DateTime, Local, Utc};
 use systemprompt_messaging_wire::{
-    Access, AuthorKind, CardKind, ConversationClass, ConversationKind, ConversationView,
-    MemberKind, MemberRef, MessageView, Visibility, system,
+    Access, AuthorKind, ConversationClass, ConversationKind, ConversationView, MemberKind,
+    MemberRef, Visibility,
 };
 use systemprompt_ui_views::business::{
-    AttachmentChip, AuthorKind as LineAuthor, BrowseRow, BrowseView, CardKind as LineCard,
-    CardView, ConversationClass as RailClass, ConversationRow, DirectoryRow, InviteeRow,
-    MessageLine, MessagesModel, NewGroupView, PartyKind, SystemCode, ThreadAccess, ThreadView,
+    AttachmentChip, BrowseRow, BrowseView, ConversationClass as RailClass, ConversationRow,
+    DirectoryRow, InviteeRow, MessagesModel, NewGroupView, PartyKind, ThreadAccess, ThreadView,
     TurnBudget,
 };
 use systemprompt_ui_views::components::locale::Locale;
+use systemprompt_ui_views::governance::PageLoad;
 use systemprompt_ui_views::transcript::RowRef;
 
 use super::messages::{MessagesState, OpenThread};
 use super::messages_names::{DirectoryEntry, Names, directory_people, member_row, same_member};
-
-fn when(at: DateTime<Utc>) -> String {
-    at.with_timezone(&Local)
-        .format("%Y-%m-%d %H:%M")
-        .to_string()
-}
+pub use super::messages_thread_lines::problem;
+use super::messages_thread_lines::{lines, mine};
 
 const fn rail_class(class: ConversationClass) -> RailClass {
     match class {
@@ -43,52 +38,6 @@ const fn party(class: ConversationClass) -> PartyKind {
     }
 }
 
-fn system_code(m: &MessageView) -> Option<SystemCode> {
-    if m.author_kind != AuthorKind::System {
-        return None;
-    }
-    match m.body.as_str() {
-        system::AGENT_UNAVAILABLE => Some(SystemCode::AgentUnavailable),
-        system::TURN_BUDGET_SPENT => Some(SystemCode::TurnBudgetSpent),
-        _ => None,
-    }
-}
-
-fn mine(names: Names<'_>, m: &MessageView) -> bool {
-    m.author_kind == AuthorKind::User && names.me() == Some(m.author_id.as_str())
-}
-
-fn line(names: Names<'_>, m: &MessageView) -> MessageLine {
-    MessageLine {
-        id: RowRef(m.id.to_string()),
-        author: match m.author_kind {
-            AuthorKind::Agent => names.agent(m.author_id.as_str()),
-            AuthorKind::User | AuthorKind::System => names.person(m.author_id.as_str()),
-        },
-        author_kind: match m.author_kind {
-            AuthorKind::User => LineAuthor::Person,
-            AuthorKind::Agent => LineAuthor::Agent,
-            AuthorKind::System => LineAuthor::System,
-        },
-        mine: mine(names, m),
-        body: m.body.clone(),
-        when: when(m.created_at),
-        edited: m.edited_at.is_some(),
-        deleted: m.deleted_at.is_some(),
-        attachments: m.attachments.iter().map(ToString::to_string).collect(),
-        card: m.card.as_ref().map(|card| CardView {
-            id: RowRef(card.id.clone()),
-            kind: match card.kind {
-                CardKind::Session => LineCard::Session,
-                CardKind::Document => LineCard::Document,
-                CardKind::Approval => LineCard::Approval,
-            },
-            title: card.title.clone(),
-        }),
-        system: system_code(m),
-    }
-}
-
 fn mentions_agent(c: &ConversationView, body: &str) -> bool {
     body.split(|ch: char| {
         ch.is_whitespace() || matches!(ch, ',' | ';' | ':' | '!' | '?' | '(' | ')')
@@ -103,15 +52,10 @@ fn mentions_agent(c: &ConversationView, body: &str) -> bool {
 }
 
 fn thinking(names: Names<'_>, c: &ConversationView, t: &OpenThread) -> bool {
-    let Some(last) = t
-        .messages
-        .iter()
-        .rev()
-        .find(|m| m.author_kind != AuthorKind::System && m.deleted_at.is_none())
-    else {
+    let Some(last) = t.messages.iter().rev().find(|m| m.deleted_at.is_none()) else {
         return false;
     };
-    if !mine(names, last) {
+    if last.author_kind == AuthorKind::System || !mine(names, last) {
         return false;
     }
     c.class == ConversationClass::Agent || mentions_agent(c, &last.body)
@@ -136,11 +80,25 @@ fn found(entry: &DirectoryEntry, search: &str) -> bool {
 }
 
 impl MessagesState {
-    fn thread(&self, names: Names<'_>, can_attach: bool) -> Option<ThreadView> {
+    fn thread(
+        &self,
+        names: Names<'_>,
+        (locale, can_attach): (Locale, bool),
+        knows: &dyn Fn(&str) -> bool,
+    ) -> Option<ThreadView> {
         let t = self.open.as_ref()?;
-        let shown = self.conversations.iter().find(|c| c.id == t.id);
+        let shown = self
+            .conversations
+            .iter()
+            .find(|c| c.id == t.id)
+            .or(t.view.as_ref());
+        let member = shown.is_some_and(|c| c.access == Access::Member);
+        let first = t.messages.iter().map(|m| m.seq).min();
         Some(ThreadView {
-            title: shown.map_or_else(|| t.id.to_string(), |c| names.title(c)),
+            id: RowRef(t.id.to_string()),
+            known: shown.is_some(),
+            problem: t.problem,
+            title: shown.map_or_else(String::new, |c| names.title(c)),
             class: shown.map_or(RailClass::Group, |c| rail_class(c.class)),
             access: match shown.map(|c| c.access) {
                 Some(Access::Reader) => ThreadAccess::Reader,
@@ -154,7 +112,7 @@ impl MessagesState {
             }),
             thinking: shown.is_some_and(|c| thinking(names, c, t)),
             load: t.load.clone(),
-            messages: t.messages.iter().map(|m| line(names, m)).collect(),
+            messages: lines(names, locale, &t.messages, knows),
             attachments: self
                 .attachments
                 .iter()
@@ -165,7 +123,18 @@ impl MessagesState {
                 .collect(),
             sending: t.sending,
             can_attach,
-            failed: t.failed.clone(),
+            failed: t.failed.as_ref().map(problem),
+            can_refill: shown.is_some_and(|c| c.can_refill),
+            can_leave: member
+                && shown.is_some_and(|c| {
+                    matches!(
+                        c.class,
+                        ConversationClass::Group | ConversationClass::AgentOnly
+                    )
+                }),
+            confirm_leave: self.leave_confirm,
+            has_earlier: !t.exhausted && first.is_some_and(|seq| seq > 1),
+            loading_earlier: t.earlier,
         })
     }
 
@@ -209,12 +178,22 @@ impl MessagesState {
             invitees,
             busy: form.busy,
             problem: form.problem,
-            failed: form.failed.clone(),
+            failed: form.failed.as_ref().map(problem),
         })
     }
 
     #[must_use]
     pub fn model(&self, locale: Locale, can_attach: bool) -> MessagesModel {
+        self.model_in(locale, can_attach, &|_| true)
+    }
+
+    #[must_use]
+    pub fn model_in(
+        &self,
+        locale: Locale,
+        can_attach: bool,
+        knows: &dyn Fn(&str) -> bool,
+    ) -> MessagesModel {
         let names = Names {
             directory: self.directory.as_ref(),
         };
@@ -242,6 +221,11 @@ impl MessagesState {
             locale,
             load: self.load.clone(),
             unread: u32::try_from(self.unread).unwrap_or(u32::MAX),
+            people_load: if self.directory.is_some() {
+                PageLoad::Ready
+            } else {
+                self.people_load.clone()
+            },
             me: self.directory.as_ref().map(|d| DirectoryRow {
                 id: member_row(&MemberRef::User(d.me.id.clone())),
                 name: names.person(d.me.id.as_str()),
@@ -273,7 +257,7 @@ impl MessagesState {
                     .collect(),
             }),
             compose: self.compose_view(),
-            thread: self.thread(names, can_attach),
+            thread: self.thread(names, (locale, can_attach), knows),
         }
     }
 }

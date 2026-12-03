@@ -1,0 +1,199 @@
+// The governance centre on the page scaffold: two section cards under one
+// heading style, beside each other where the page is wide and stacked
+// elsewhere, a table whose outcome, call and age never overlap at the
+// smallest desktop window, a designed empty rules state and a session
+// toggle apart from the outcome switch.
+
+use systemprompt_ui_views::components::theme::rune::motion_gate::Run;
+use systemprompt_ui_views::components::theme::rune::{Cx, El, Runtime, TextEdit};
+use systemprompt_ui_views::frame::SizeClass;
+use systemprompt_ui_views::governance::{
+    DECISION_KEY, GOVERNANCE_KEY, GovernanceHost, GovernanceIntent, decision_detail,
+    governance_centre,
+};
+use systemprompt_ui_views::transcript::RowRef;
+
+use crate::governance_host::GovernanceApp;
+use crate::views_support::{BRAND, REGULAR, find, has, read, run};
+
+struct Centre {
+    app: GovernanceApp,
+    search: TextEdit,
+}
+
+fn centre_view(s: &Centre, _: &mut Cx<Centre>) -> El {
+    let host = GovernanceHost {
+        search: |s: &mut Centre| &mut s.search,
+        send: |s: &mut Centre, intent| s.app.intents.push(intent),
+    };
+    governance_centre(s.app.tokens(), &s.app.detail, &s.search, host, s.app.size)
+}
+
+// Why: the centre drawn where the window leaves the content column about
+// as wide as at the smallest desktop window with the sidebar open.
+const NARROW: (f32, f32) = (720.0, 700.0);
+
+fn card_title(rt: &Runtime<Centre>, card: &str) -> [f32; 4] {
+    let card = find(rt, card);
+    rt.elements()
+        .into_iter()
+        .find(|e| e.key.as_deref() == Some("title") && e.path.starts_with(&card.path))
+        .unwrap_or_else(|| panic!("{:?} has no title", card.key))
+        .rect
+}
+
+#[test]
+fn the_rules_and_decisions_are_two_cards_beside_or_above_each_other() {
+    for (size, window) in [
+        (SizeClass::Regular, NARROW),
+        (SizeClass::Regular, REGULAR),
+        (SizeClass::Wide, crate::views_support::WIDE),
+    ] {
+        let state = Centre {
+            app: GovernanceApp::new(BRAND, false, size),
+            search: TextEdit::default(),
+        };
+        let rt = run(state, centre_view, window, false);
+        let rules = card_title(&rt, "governance-rules-card");
+        let decisions = card_title(&rt, "governance-decisions-card");
+        assert!(
+            (rules[3] - decisions[3]).abs() < 0.5,
+            "{size:?}: the two headings share one style"
+        );
+        if size.is_wide() {
+            assert!(
+                (rules[1] - decisions[1]).abs() < 0.5,
+                "{size:?}: side by side the headings share a line"
+            );
+        } else {
+            assert!(
+                (rules[0] - decisions[0]).abs() < 0.5 && rules[1] < decisions[1],
+                "{size:?}: stacked, the rules stand over the decisions at one edge"
+            );
+        }
+        let search = find(&rt, "governance-search").rect;
+        assert!(
+            search[1] + search[3] <= rules[1].min(decisions[1]),
+            "{size:?}: the toolbar's search stands over both cards"
+        );
+    }
+}
+
+#[test]
+fn the_centre_is_a_page_with_a_toolbar_and_a_ruled_table() {
+    for (size, window) in [
+        (SizeClass::Regular, NARROW),
+        (SizeClass::Regular, REGULAR),
+        (SizeClass::Wide, crate::views_support::WIDE),
+    ] {
+        let state = Centre {
+            app: GovernanceApp::new(BRAND, false, size),
+            search: TextEdit::default(),
+        };
+        let rt = run(state, centre_view, window, false);
+        assert_eq!(find(&rt, GOVERNANCE_KEY).role, "main");
+        assert_eq!(find(&rt, "governance-find").role, "toolbar");
+        assert!(has(&rt, "governance-filter-outcome"));
+        assert!(has(&rt, "governance-filter-session"));
+        let page = find(&rt, GOVERNANCE_KEY).rect;
+        let column = find(&rt, &format!("{GOVERNANCE_KEY}-column")).rect;
+        assert!(
+            column[0] - page[0] < page[2] / 4.0,
+            "{size:?}: the page column starts at the leading edge"
+        );
+        let head = find(&rt, "governance-table-head").rect;
+        assert_eq!(
+            has(&rt, "governance-col-rule"),
+            size.is_wide(),
+            "{size:?}: the rule has a column only where the page is wide"
+        );
+        for key in ["outcome", "call", "when"] {
+            let col = find(&rt, &format!("governance-col-{key}"));
+            assert_eq!(col.role, "columnheader");
+            assert!(
+                (col.rect[1] + col.rect[3] / 2.0 - (head[1] + head[3] / 2.0)).abs() < 0.5,
+                "{size:?}: {key} heading is centred in the header row"
+            );
+        }
+        let chip = find(&rt, "decision-d1-action").rect;
+        let call = find(&rt, "decision-d1-call").rect;
+        let when = find(&rt, "decision-d1-when").rect;
+        assert!(
+            chip[0] + chip[2] < call[0] && call[0] + call[2] <= when[0],
+            "{size:?}: the outcome pill, the call and the age never overlap"
+        );
+        assert!(has(&rt, "decision-d1-rule"), "{size:?}: the rule is shown");
+        assert!(has(&rt, "governance-decisions-card"));
+    }
+}
+
+#[test]
+fn no_rules_of_its_own_is_a_designed_state_that_leads_to_the_rules() {
+    let mut app = GovernanceApp::new(BRAND, false, SizeClass::Regular);
+    app.detail.applied.clear();
+    let state = Centre {
+        app,
+        search: TextEdit::default(),
+    };
+    let mut rt = run(state, centre_view, REGULAR, false);
+    assert_eq!(find(&rt, "rules-empty").role, "status");
+    assert!(has(&rt, "rules-empty-title"));
+    Run::tap(&mut rt, "governance-open-rules");
+    rt.frame(0.0);
+    assert!(read(&mut rt, |s: &Centre| s
+        .app
+        .intents
+        .contains(&GovernanceIntent::OpenRules)));
+}
+
+#[test]
+fn the_session_toggle_turns_back_to_every_decision() {
+    let mut app = GovernanceApp::new(BRAND, false, SizeClass::Regular);
+    app.detail.wide.filter = systemprompt_ui_views::governance::DecisionFilter::Session;
+    let state = Centre {
+        app,
+        search: TextEdit::default(),
+    };
+    let mut rt = run(state, centre_view, REGULAR, false);
+    Run::tap(&mut rt, "governance-filter-session");
+    rt.frame(0.0);
+    assert!(read(&mut rt, |s: &Centre| s
+        .app
+        .intents
+        .contains(&GovernanceIntent::ShowAllDecisions)));
+}
+
+// Why: the narrowest the working pane is drawn.
+const PANE: (f32, f32) = (320.0, 700.0);
+
+fn decision_view(s: &GovernanceApp, _: &mut Cx<GovernanceApp>) -> El {
+    decision_detail(s.tokens(), &s.detail, s.size, |s: &mut GovernanceApp, intent| {
+        s.intents.push(intent);
+    })
+}
+
+#[test]
+fn an_opened_decision_is_a_record_of_fact_rows_that_fits_the_pane() {
+    let mut app = GovernanceApp::new(BRAND, false, SizeClass::Regular);
+    app.detail.decisions.retain(|d| d.id == RowRef("d2".to_owned()));
+    let mut rt = run(app, decision_view, PANE, false);
+    let page = find(&rt, DECISION_KEY).rect;
+    for key in [
+        "decision-fact-call",
+        "decision-fact-rule",
+        "decision-fact-source",
+        "decision-fact-when",
+        "decision-fact-why",
+    ] {
+        let fact = find(&rt, key).rect;
+        assert!(
+            fact[0] >= page[0] && fact[0] + fact[2] <= page[0] + page[2] + 0.5,
+            "{key} stays inside the pane"
+        );
+    }
+    Run::tap(&mut rt, "decision-d2-ask");
+    rt.frame(0.0);
+    assert!(read(&mut rt, |a: &GovernanceApp| a.intents.contains(
+        &GovernanceIntent::AskForAccess(RowRef("d2".to_owned()))
+    )));
+}

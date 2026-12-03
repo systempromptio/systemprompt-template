@@ -4,8 +4,9 @@
 use systemprompt_ui_components::locale::Locale;
 use systemprompt_ui_components::reference::Reference;
 
-use super::MessagesIntent;
+use super::messages_thread::problem_word;
 use super::strings::{BizWords as W, say, word};
+use super::{MessageProblem, MessagesIntent};
 use crate::transcript::{Binding, IntoMake, Make, RowRef, chord, palette};
 
 impl IntoMake<Self> for MessagesIntent {
@@ -24,6 +25,20 @@ impl MessagesIntent {
 #[must_use]
 pub fn share_to_in(locale: Locale, name: &str) -> String {
     say(locale, W::ShareTo, &[("name", name)])
+}
+
+#[must_use]
+pub fn message_problem_in(locale: Locale, problem: MessageProblem) -> &'static str {
+    word(locale, problem_word(problem))
+}
+
+#[must_use]
+pub fn day_in(locale: Locale, days_ago: i64, date: &str) -> String {
+    match days_ago {
+        0 => word(locale, W::Today).to_owned(),
+        1 => word(locale, W::Yesterday).to_owned(),
+        _ => date.to_owned(),
+    }
 }
 
 #[must_use]
@@ -59,9 +74,11 @@ pub fn messages_bindings_in(locale: Locale) -> Vec<Binding<MessagesIntent>> {
         palette(MessagesIntent::CancelNew, say(W::Cancel)),
         palette(MessagesIntent::Join, say(W::Join)),
         palette(MessagesIntent::Leave, say(W::Leave)),
+        palette(MessagesIntent::CancelLeave, say(W::Cancel)),
         palette(MessagesIntent::AddMember, say(W::AddMember)),
         palette(MessagesIntent::Continue, say(W::Continue)),
         palette(MessagesIntent::OpenCard, say(W::OpenSharedItem)),
         palette(MessagesIntent::open_reference, say(W::OpenGroupReference)),
+        palette(MessagesIntent::LoadEarlier, say(W::LoadEarlier)),
     ]
 }

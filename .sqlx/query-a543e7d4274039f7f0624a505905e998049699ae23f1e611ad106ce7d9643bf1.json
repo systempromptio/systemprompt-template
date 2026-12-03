@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO msg_pending_grants (conversation_id, document_id, sharer_id, member_id)\n               SELECT DISTINCT $1, d.document_id, d.author_id, $2\n               FROM (SELECT a.document_id, x.author_id\n                     FROM msg_attachments a\n                     JOIN msg_messages x ON x.id = a.message_id\n                     WHERE x.conversation_id = $1 AND x.deleted_at IS NULL AND x.author_kind = 'user'\n                     UNION\n                     SELECT x.card_id AS document_id, x.author_id\n                     FROM msg_messages x\n                     WHERE x.conversation_id = $1 AND x.deleted_at IS NULL\n                       AND x.author_kind = 'user' AND x.card_kind = 'document') d\n               WHERE d.document_id IS NOT NULL AND d.author_id <> $2\n               ON CONFLICT DO NOTHING",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "a543e7d4274039f7f0624a505905e998049699ae23f1e611ad106ce7d9643bf1"
+}

@@ -1,6 +1,6 @@
-//! The list's rows: one row per routine with its selection box, name, status chip, next
-//! and last run in the locale's relative time, owner and menu. At Compact
-//! the columns fold into one line under the name.
+//! The list's rows: one row per routine with its selection box, name, status
+//! chip, next and last run in the locale's relative time, owner and menu. At
+//! Compact the columns fold into one line under the name.
 
 use systemprompt_ui_components::checkbox::CheckboxProps;
 use systemprompt_ui_components::locale::Locale;
@@ -14,8 +14,8 @@ use super::menu::row_menu;
 use super::routine_status;
 use super::status::{status_chip, status_key};
 use crate::governance::{touch_height, two_line_height};
-use crate::scheduled::model::{RoutineRow, ScheduledList};
-use crate::scheduled::strings::{ScheduledWords as W, one, run_line, until, word};
+use crate::scheduled::model::{PageChrome, RoutineRow, ScheduledList};
+use crate::scheduled::strings::{ScheduledWords as W, one, run_line, since, until, word};
 use crate::scheduled::{Dispatch, ScheduledIntent};
 
 pub const ROUTINES_TABLE_KEY: &str = "scheduled-table";
@@ -32,7 +32,10 @@ pub fn next_words(r: &RoutineRow, l: Locale) -> String {
 pub fn last_words(r: &RoutineRow, l: Locale) -> String {
     r.last.map_or_else(
         || word(l, W::NeverRan).to_owned(),
-        |x| run_line(l, x.state, x.ago),
+        |x| match x.state {
+            Some(state) => run_line(l, state, x.ago),
+            None => since(l, x.ago),
+        },
     )
 }
 
@@ -92,11 +95,14 @@ pub(crate) fn routine_row<S: 'static>(
         one(l, W::Select, ("name", &r.name)),
         picked,
     )
+    .label_hidden(true)
     .view(t, move |s: &mut S| {
         send(s, ScheduledIntent::ToggleSelect(pick_id.clone()));
     })
     .min_h(touch_height(t, size));
-    let open = model.menu.as_ref() == Some(&r.id);
+    // Why: a host that presents a row's menu itself (a phone's sheet) is
+    // handed the commands; the popover stays shut under it.
+    let open = model.menu.as_ref() == Some(&r.id) && model.chrome == PageChrome::InPage;
     let menu = row_menu(t, r, (open, size, l), send, layer);
     let name = typography::body_strong(t, size, r.name.clone())
         .key(format!("{key}-name"))
@@ -122,18 +128,19 @@ pub(crate) fn routine_row<S: 'static>(
             .shrink()
             .min_w(t.layout.space.none)
             .gap(t.layout.space.xxs)
+            .child(name.truncate())
             .child(
                 row()
                     .gap(t.layout.space.xs)
                     .center_y()
-                    .child(name.shrink().truncate())
-                    .child(status_chip(t, format!("{key}-status"), r, (size, l)).a11y_hidden()),
-            )
-            .child(
-                typography::meta(t, size, line)
-                    .key(format!("{key}-when"))
-                    .a11y_hidden()
-                    .truncate(),
+                    .child(status_chip(t, format!("{key}-status"), r, (size, l)).a11y_hidden())
+                    .child(
+                        typography::meta(t, size, line)
+                            .key(format!("{key}-when"))
+                            .a11y_hidden()
+                            .shrink()
+                            .truncate(),
+                    ),
             );
         return base.child(stack).child(edge(t, size, Some(menu)));
     }

@@ -5,17 +5,41 @@
 //! of its age; a mark the instance refused draws it as it was, with "Not
 //! saved", undoing what the press drew.
 
+use systemprompt_ui_components::locale::Locale;
 use systemprompt_ui_components::reference::reference_row;
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, col, el, row};
 use systemprompt_ui_components::typography;
 
-use systemprompt_ui_components::locale::Locale;
-
 use super::strings::{self, NoticeWords as W, word};
-use super::{Dispatch, Notice, NoticeMark, NotificationIntent};
+use super::{Dispatch, Notice, NoticeMark, NotificationIntent, age};
 use crate::governance::{ago_in, two_line_height};
+
+fn copy(t: &Tokens, notice: &Notice, key: &str, (size, unread): (SizeClass, bool)) -> El {
+    let s = &t.layout.space;
+    let title = if unread {
+        typography::body_strong(t, size, notice.title.clone())
+    } else {
+        typography::body(t, size, notice.title.clone())
+    }
+    .key(format!("{key}-title"))
+    .truncate()
+    .a11y_hidden();
+    col()
+        .key(format!("{key}-copy"))
+        .grow(1.0)
+        .shrink()
+        .min_w(s.none)
+        .gap(s.xxs)
+        .child(title.shrink().min_w(s.none))
+        .child(
+            typography::meta(t, size, notice.body.clone())
+                .key(format!("{key}-body"))
+                .truncate()
+                .a11y_hidden(),
+        )
+}
 
 pub(super) fn notice_row<S: 'static>(
     t: &Tokens,
@@ -43,29 +67,9 @@ pub(super) fn notice_row<S: 'static>(
     } else {
         marker
     };
-    let title = if unread {
-        typography::body_strong(t, size, notice.title.clone())
-    } else {
-        typography::body(t, size, notice.title.clone())
-    }
-    .key(format!("{key}-title"))
-    .truncate()
-    .a11y_hidden();
-    let copy = col()
-        .key(format!("{key}-copy"))
-        .grow(1.0)
-        .shrink()
-        .min_w(s.none)
-        .gap(s.xxs)
-        .child(title.shrink().min_w(s.none))
-        .child(
-            typography::meta(t, size, notice.body.clone())
-                .key(format!("{key}-body"))
-                .truncate()
-                .a11y_hidden(),
-        );
+    let copy = copy(t, notice, &key, (size, unread));
     let age = match mark {
-        NoticeMark::Settled => ago_in(l, notice.ago),
+        NoticeMark::Settled => ago_in(l, age(notice.ago)),
         NoticeMark::Marking => word(l, W::Marking).to_owned(),
         NoticeMark::Refused => word(l, W::MarkRefused).to_owned(),
     };

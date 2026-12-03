@@ -382,7 +382,35 @@ fn accounts_the_page_speaks_each_language() {
         let mut app = regular();
         app.page.locale = locale;
         let rt = open(app);
-        assert_eq!(label(&rt, "instances-heading"), title);
+        assert_eq!(label(&rt, "instances-title"), title);
     }
     let _ = InstanceStatus::default();
+}
+
+// Why: adding an instance needs nothing the list holds, so Add stays live
+// while the list loads, and the skeleton stands in the list's own card.
+#[test]
+fn instances_can_be_added_while_the_list_loads() {
+    let mut app = regular();
+    app.page.load = PageLoad::Loading;
+    let mut rt = open(app);
+    assert!(has(&rt, "group-instances"));
+    assert!(has(&rt, "instances-loading"));
+    tap(&mut rt, "instances-add-open");
+    assert_eq!(sent(&mut rt), vec![I::OpenAdd]);
+}
+
+#[test]
+fn instances_sit_on_the_page_scaffold_with_add_as_its_one_action() {
+    let rt = open(regular());
+    for key in [
+        "instances-title",
+        "instances-description",
+        "instances-actions",
+        "instances-add-open",
+        "group-instances",
+        "instances-list",
+    ] {
+        assert!(has(&rt, key), "{key}");
+    }
 }

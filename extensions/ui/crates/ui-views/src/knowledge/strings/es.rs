@@ -13,7 +13,7 @@ pub(super) const fn text(key: KnowledgeWords) -> &'static str {
         KnowledgeWords::Description => {
             "Documentación de Odoo Knowledge, en los espacios que tu usuario de Odoo puede abrir."
         },
-        KnowledgeWords::Search => "Buscar en el brain",
+        KnowledgeWords::Search => "Buscar en el conocimiento",
         KnowledgeWords::SearchHint => {
             "Haz una pregunta completa, por ejemplo «cuánto tiempo se guardan las copias»."
         },
@@ -83,6 +83,9 @@ pub(super) const fn text(key: KnowledgeWords) -> &'static str {
         KnowledgeWords::Retry => "Reintentar",
         KnowledgeWords::Spaces => "Espacios",
         KnowledgeWords::TreeEmpty => "Todavía no hay espacios.",
+        KnowledgeWords::TreeEmptyLine => {
+            "Aquí aparecen los espacios compartidos contigo, cada uno con sus documentos."
+        },
         KnowledgeWords::SpaceEmpty => "Este espacio aún no tiene documentos.",
         KnowledgeWords::ChildrenLoading => "Cargando los documentos",
         KnowledgeWords::ChildrenFailed => "Estos documentos no se cargaron.",
@@ -155,5 +158,9 @@ pub(super) const fn text(key: KnowledgeWords) -> &'static str {
         KnowledgeWords::CmdPickLanguage => "Buscar en un idioma",
         KnowledgeWords::CmdAnyLanguage => "Buscar en cualquier idioma",
         KnowledgeWords::CmdRetrySearch => "Buscar de nuevo",
+        KnowledgeWords::PageTitle => "Conocimiento",
+        KnowledgeWords::PageDescription => {
+            "Los documentos de tu equipo en espacios: búscalos y pregúntales, léelos y edítalos, y elige quién ve cada uno."
+        },
     }
 }

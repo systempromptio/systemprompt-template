@@ -82,6 +82,23 @@ impl Sheet {
         self.child(row)
     }
 
+    // Why: a command the menu lists but cannot carry out now: drawn in
+    // its place, not pressable.
+    #[must_use]
+    pub fn unavailable(
+        self,
+        c: &Ctx<'_>,
+        key: impl Into<String>,
+        label: impl Into<String>,
+    ) -> Self {
+        let row = ListRow::new(key, label)
+            .size_class(c.size)
+            .flush()
+            .disabled(true)
+            .build(c.t);
+        self.child(row)
+    }
+
     fn grabber(&self, c: &Ctx<'_>, travel: f32) -> El {
         let sp = &c.t.layout.space;
         let lookahead = c.t.motion.release_lookahead;
@@ -133,12 +150,7 @@ impl Sheet {
             dragging: s.overlay.is_pulling(),
             settle: motion::sheet(c.t, c.reduced),
         };
-        let scrim = motion::dim(
-            c.t,
-            format!("{}-scrim", self.key),
-            c.t.phone.scrim,
-            cover,
-        );
+        let scrim = motion::dim(c.t, format!("{}-scrim", self.key), c.t.phone.scrim, cover);
         let round = c.t.layout.surface_radius;
         let grabber = self.grabber(c, travel);
         let title = self.title(c);

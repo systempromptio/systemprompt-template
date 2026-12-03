@@ -9,7 +9,7 @@ use systemprompt_ui_components::theme::rune::{El, TextStyle, col, row, text};
 use systemprompt_ui_components::{focus, grouped, motion};
 
 use super::super::Ctx;
-use super::super::states::{Empty, carded, grouped_page};
+use super::super::states::{Empty, carded, scroll_page};
 use crate::clock::absolute;
 use crate::model::{CommentLine, DocumentModel};
 use crate::route::Screen;
@@ -190,5 +190,5 @@ pub(crate) fn document(c: &Ctx<'_>, s: &PhoneState) -> El {
             .view(t, PhoneState::post_comment),
         c,
     ));
-    grouped_page(c, s, "document", "Document", children)
+    scroll_page(c, s, "document", "Document", children)
 }

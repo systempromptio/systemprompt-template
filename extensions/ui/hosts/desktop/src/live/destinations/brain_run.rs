@@ -3,7 +3,7 @@
 
 use chrono::{Duration, Utc};
 use systemprompt_harness::members::brain::{
-    BrainService, DisputeQuery, FactQuery, RecallsQuery, SearchQuery,
+    BrainService, DisputeQuery, RecallsQuery, SearchQuery,
 };
 use systemprompt_models::brain::client::ReplayRequest;
 use systemprompt_models::brain::views::DisputeState;
@@ -111,7 +111,7 @@ async fn writes(service: &BrainService, effect: BrainEffect) -> BrainEvent {
             filter,
             after,
         } => {
-            let query = FactQuery::from((&filter, after));
+            let query = filter.page(after);
             let result = service.facts(&query).await.map_err(|e| failure(&e));
             BrainEvent::Facts { generation, result }
         },

@@ -5,7 +5,6 @@
 //! were last fresh and why; a refused mark is one line with a retry; failed
 //! and a refusal by policy each say why and what to do.
 
-use systemprompt_screens::sidebar::DayBucket;
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps, ButtonSize};
 use systemprompt_ui_components::icon_button::{IconButtonKind, IconButtonProps};
 use systemprompt_ui_components::layout::SectionHeader;
@@ -20,11 +19,11 @@ use systemprompt_ui_components::locale::Locale;
 use super::push::{action_failed, push_banner};
 use super::row::notice_row;
 use super::strings::{self, NoticeWords as W, word};
-use super::{Dispatch, InboxModel, NotificationIntent};
+use super::{Dispatch, FeedLoad, InboxModel, NoticeDay, NotificationIntent, age};
 use crate::frame::work::Place;
 use crate::governance::{
-    Failure, PageLoad, failed_in, icon_hit, icon_size, muted_line, refused_in, skeleton_rows_in,
-    stale_line_in, touch_height, two_line_height,
+    Failure, failed_in, icon_hit, icon_size, muted_line, skeleton_rows_in, stale_line_in,
+    touch_height, two_line_height,
 };
 
 pub const INBOX_KEY: &str = "inbox";
@@ -73,7 +72,7 @@ fn header<S: 'static>(t: &Tokens, model: &InboxModel, size: SizeClass, send: Dis
     // is the bar's label, not a figure drawn in the chrome.
     let known = matches!(
         model.load,
-        PageLoad::Ready | PageLoad::Offline | PageLoad::Empty | PageLoad::Stale { .. }
+        FeedLoad::Ready | FeedLoad::Empty | FeedLoad::Stale { .. }
     );
     let mut bar = row()
         .key("inbox-header")
@@ -122,7 +121,7 @@ fn groups<S: 'static>(
     send: Dispatch<S>,
 ) -> Vec<El> {
     let l = model.locale;
-    let mut out: Vec<(DayBucket, Vec<El>)> = Vec::new();
+    let mut out: Vec<(NoticeDay, Vec<El>)> = Vec::new();
     for notice in &model.notices {
         let el = notice_row(t, notice, model.mark(&notice.id), (size, l), send);
         match out.last_mut() {
@@ -153,7 +152,7 @@ fn content<S: 'static>(
     size: SizeClass,
     send: Dispatch<S>,
 ) -> Vec<El> {
-    if model.load == PageLoad::Empty || model.notices.is_empty() {
+    if model.load == FeedLoad::Empty || model.notices.is_empty() {
         return vec![muted_line(
             t,
             "inbox-empty",
@@ -181,10 +180,80 @@ const fn gutter(t: &Tokens, place: Place, size: SizeClass) -> f32 {
     }
 }
 
+fn by_load<S: 'static>(
+    t: &Tokens,
+    model: &InboxModel,
+    size: SizeClass,
+    send: Dispatch<S>,
+) -> Vec<El> {
+    let l = model.locale;
+    match &model.load {
+        FeedLoad::Loading => vec![skeleton_rows_in(
+            t,
+            "inbox-loading",
+            (SKELETON_ROWS, two_line_height(t, size)),
+            t.kit.c.layer_01,
+            l,
+        )],
+        FeedLoad::Failed { cause } => {
+            let retry = button(
+                Ctx { t, size, send },
+                "inbox-retry",
+                word(l, W::Retry),
+                ButtonKind::Secondary,
+                NotificationIntent::Refresh,
+            );
+            vec![failed_in(
+                t,
+                &Failure {
+                    key: "inbox-failed",
+                    title: word(l, W::Unavailable),
+                    cause,
+                },
+                size,
+                retry,
+                l,
+            )]
+        },
+        FeedLoad::Refused { reason } => {
+            let ask = button(
+                Ctx { t, size, send },
+                "inbox-ask",
+                crate::governance::ask_access(l),
+                ButtonKind::Secondary,
+                NotificationIntent::AskForAccess,
+            );
+            vec![muted_line(t, "inbox-refused", reason, size), ask]
+        },
+        FeedLoad::Ready | FeedLoad::Empty => content(t, model, size, send),
+        FeedLoad::Stale { since, cause } => {
+            let mut out = vec![stale_line_in(
+                t,
+                "inbox-stale",
+                (age(*since), cause),
+                size,
+                l,
+            )];
+            out.extend(content(t, model, size, send));
+            out
+        },
+    }
+}
+
+// Why: the page in the working pane, whose frame gives it its gutter.
 pub fn inbox<S: 'static>(t: &Tokens, model: &InboxModel, size: SizeClass, send: Dispatch<S>) -> El {
+    inbox_in(t, model, (Place::Pane, size), send)
+}
+
+pub fn inbox_in<S: 'static>(
+    t: &Tokens,
+    model: &InboxModel,
+    (place, size): (Place, SizeClass),
+    send: Dispatch<S>,
+) -> El {
     let s = &t.layout.space;
     let l = model.locale;
-    let mut body = col()
+    let body = col()
         .key("inbox-body")
         .role("region")
         .label(word(l, W::List))
@@ -203,51 +272,7 @@ pub fn inbox<S: 'static>(t: &Tokens, model: &InboxModel, size: SizeClass, send: 
                 .as_deref()
                 .map(|cause| action_failed(t, cause, (size, l), send)),
         );
-    body = match &model.load {
-        PageLoad::Loading => body.child(skeleton_rows_in(
-            t,
-            "inbox-loading",
-            (SKELETON_ROWS, two_line_height(t, size)),
-            t.kit.c.layer_01,
-            l,
-        )),
-        PageLoad::Failed { cause } => {
-            let retry = button(
-                Ctx { t, size, send },
-                "inbox-retry",
-                word(l, W::Retry),
-                ButtonKind::Secondary,
-                NotificationIntent::Refresh,
-            );
-            body.child(failed_in(
-                t,
-                &Failure {
-                    key: "inbox-failed",
-                    title: word(l, W::Unavailable),
-                    cause,
-                },
-                size,
-                retry,
-                l,
-            ))
-        },
-        PageLoad::Refused(refusal) => {
-            let ask = button(
-                Ctx { t, size, send },
-                "inbox-ask",
-                crate::governance::ask_access(l),
-                ButtonKind::Secondary,
-                NotificationIntent::AskForAccess,
-            );
-            body.child(refused_in(t, ("inbox-refused", refusal), size, ask, l))
-        },
-        PageLoad::Offline | PageLoad::Ready | PageLoad::Empty => {
-            body.children(content(t, model, size, send))
-        },
-        PageLoad::Stale { since, cause } => body
-            .child(stale_line_in(t, "inbox-stale", (*since, cause), size, l))
-            .children(content(t, model, size, send)),
-    };
+    let body = body.children(by_load(t, model, size, send));
     // Why: the page is drawn unfilled so it sits on the pane's material, and
     // may shrink to the pane's narrowest width.
     col()
@@ -255,7 +280,7 @@ pub fn inbox<S: 'static>(t: &Tokens, model: &InboxModel, size: SizeClass, send: 
         .w_full()
         .min_w(s.none)
         .h_full()
-        .px(gutter(t, model.place, size))
+        .px(gutter(t, place, size))
         .py(s.lg)
         .child(crate::look::column("inbox-column", body))
 }

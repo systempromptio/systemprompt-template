@@ -4,7 +4,6 @@
 use axum::extract::{Path, Query, State};
 use axum::http::StatusCode;
 use axum::{Extension, Json};
-use systemprompt::identifiers::UserId;
 use systemprompt::models::RequestContext;
 
 use super::MessagingState;
@@ -36,7 +35,9 @@ pub(super) async fn show(
     Extension(req_ctx): Extension<RequestContext>,
     Path(id): Path<ConversationId>,
 ) -> Result<Json<ConversationView>, MessagingError> {
-    Ok(Json(state.service().conversation(req_ctx.user_id(), &id).await?))
+    Ok(Json(
+        state.service().conversation(req_ctx.user_id(), &id).await?,
+    ))
 }
 
 pub(super) async fn add_member(
@@ -55,7 +56,7 @@ pub(super) async fn add_member(
 pub(super) async fn remove_member(
     State(state): State<MessagingState>,
     Extension(req_ctx): Extension<RequestContext>,
-    Path((id, target)): Path<(ConversationId, UserId)>,
+    Path((id, target)): Path<(ConversationId, String)>,
 ) -> Result<StatusCode, MessagingError> {
     state
         .service()
@@ -76,7 +77,12 @@ pub(super) async fn join(
     Extension(req_ctx): Extension<RequestContext>,
     Path(id): Path<ConversationId>,
 ) -> Result<Json<ConversationView>, MessagingError> {
-    Ok(Json(state.service().join(req_ctx.user_id(), &id).await?))
+    Ok(Json(
+        state
+            .service()
+            .join(req_ctx.user_id(), req_ctx.auth_token(), &id)
+            .await?,
+    ))
 }
 
 pub(super) async fn refill_turns(

@@ -11,6 +11,9 @@
 //! with a stated refusal.
 
 pub mod approvals;
+pub mod drive;
+pub mod governance;
 pub mod notifications;
 pub mod row;
 pub mod scheduled;
+pub mod settings;

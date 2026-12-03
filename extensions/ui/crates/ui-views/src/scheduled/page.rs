@@ -12,6 +12,7 @@ use systemprompt_ui_components::notice::{Callout, CalloutTone};
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, TextEdit, col};
+use systemprompt_ui_sections::scheduled::model::PageChrome;
 use systemprompt_ui_sections::scheduled::{
     ScheduledIntent, ScheduledPage, ScheduledPort, ScheduledState,
 };
@@ -49,19 +50,21 @@ fn credentials<P: ScheduledPort + 'static>(
     (size, send): (SizeClass, Dispatch<P>),
     layer: &mut Vec<El>,
 ) -> El {
-    let back = ButtonProps::new(
-        "scheduled-credentials-back",
-        word(state.locale, ScheduledWords::Back),
-    )
-    .kind(ButtonKind::Ghost)
-    .glyph(&glyphs::CHEVRON_LEFT)
-    .view(t, move |s: &mut P| send(s, ScheduledIntent::Back))
-    .min_h(crate::frame::hit_target(t, size));
+    let back = (state.chrome == PageChrome::InPage).then(|| {
+        ButtonProps::new(
+            "scheduled-credentials-back",
+            word(state.locale, ScheduledWords::Back),
+        )
+        .kind(ButtonKind::Ghost)
+        .glyph(&glyphs::CHEVRON_LEFT)
+        .view(t, move |s: &mut P| send(s, ScheduledIntent::Back))
+        .min_h(crate::frame::hit_target(t, size))
+    });
     col()
         .key(SCHEDULED_CREDENTIALS_PAGE_KEY)
         .w_full()
         .gap(t.layout.space.md)
-        .child(back)
+        .children(back)
         .child(credentials_pane::<P>(t, &state.credentials, size, layer))
 }
 
@@ -102,6 +105,17 @@ fn shown<P: ScheduledPort + 'static>(
         ScheduledPage::Runs | ScheduledPage::Run | ScheduledPage::Plans => return None,
     };
     Some(page)
+}
+
+// Why: the list alone, whatever page the section shows: what a phone keeps
+// drawn under a page pushed over it.
+pub fn scheduled_root<P: ScheduledPort + 'static>(
+    t: &Tokens,
+    state: &ScheduledState,
+    cx: (SizeClass, Dispatch<P>),
+    slots: (&mut Vec<El>, Vec<El>),
+) -> El {
+    list(t, state, cx, slots)
 }
 
 // Why: `None` is a page the host draws itself (its runs and plans);

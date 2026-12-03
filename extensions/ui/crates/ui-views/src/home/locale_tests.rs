@@ -66,6 +66,57 @@ fn view(page: &Page, _: &mut Cx<Page>) -> El {
     )
 }
 
+fn keys(locale: Locale) -> Vec<String> {
+    let mut rt = Runtime::new(Page { locale }, view, WINDOW, Env::new(false, SCALE));
+    rt.frame(0.0);
+    rt.elements().into_iter().filter_map(|e| e.key).collect()
+}
+
+#[test]
+fn the_home_page_stands_on_the_scaffold_with_new_session_in_its_header() {
+    let got = keys(Locale::En);
+    for part in [
+        "home-page-column",
+        "home-page-title",
+        "home-page-description",
+        "home-page-actions",
+        "home-new-session",
+        "home-columns",
+        "home-projects",
+        "group-home-project-card",
+        "home-sessions",
+        "home-sessions-card",
+        "sessions-empty",
+        "sessions-empty-glyph",
+        "sessions-empty-title",
+        "home-empty-new-session",
+    ] {
+        assert!(
+            got.iter().any(|k| k == part),
+            "the home page draws no {part}"
+        );
+    }
+    for gone in ["home-column", "home-sessions-head"] {
+        assert!(
+            !got.iter().any(|k| k == gone),
+            "the home page still draws {gone}"
+        );
+    }
+}
+
+#[test]
+fn an_empty_project_names_what_is_missing_in_each_language() {
+    let want = [
+        (Locale::En, "No sessions yet"),
+        (Locale::Es, "Aún no hay sesiones"),
+        (Locale::Fr, "Aucune session pour l’instant"),
+        (Locale::Nl, "Nog geen sessies"),
+    ];
+    for (locale, title) in want {
+        assert_eq!(label(Page { locale }, view, "sessions-empty"), title);
+    }
+}
+
 #[test]
 fn the_home_page_speaks_each_language() {
     let want = [

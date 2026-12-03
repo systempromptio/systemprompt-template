@@ -3,11 +3,13 @@
 //!
 //! `kind` is the stored shape (a direct message or a channel); `class` is
 //! the server's reading of who is in it, which picks the rail section:
-//! `group` (a channel with people), `direct` (two people), `agent` (a
-//! person and an agent) and `agent_only` (a channel with no people, always
-//! public). `access` says whether the caller belongs (`member`) or only reads
-//! a public group or agent-only conversation (`reader`). Fields a server
-//! that predates them leaves out take their defaults.
+//! `group` (a channel), `direct` (two people), `agent` (a person and an
+//! agent) and `agent_only` (a channel created agent-only, always public; it
+//! stays agent-only when people join it). `access` says whether the caller
+//! belongs (`member`) or only reads a public group or agent-only
+//! conversation (`reader`); `can_refill` says whether the caller may refill
+//! its agents' turns. Fields a server that predates them leaves out take
+//! their defaults.
 
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
@@ -105,6 +107,8 @@ pub struct ConversationView {
     pub created_at: DateTime<Utc>,
     #[serde(default)]
     pub access: Access,
+    #[serde(default)]
+    pub can_refill: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]

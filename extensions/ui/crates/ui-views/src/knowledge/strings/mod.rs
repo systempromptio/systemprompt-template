@@ -15,6 +15,8 @@ systemprompt_ui_components::catalogue_keys! {
     pub(crate) enum KnowledgeWords {
         Title,
         Description,
+        PageTitle,
+        PageDescription,
         Search,
         SearchHint,
         SearchEmpty,
@@ -71,6 +73,7 @@ systemprompt_ui_components::catalogue_keys! {
         Retry,
         Spaces,
         TreeEmpty,
+        TreeEmptyLine,
         SpaceEmpty,
         ChildrenLoading,
         ChildrenFailed,

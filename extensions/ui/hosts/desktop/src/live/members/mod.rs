@@ -17,13 +17,17 @@ pub mod error;
 pub mod extension;
 pub mod ids;
 pub mod messages;
+pub mod messages_calls;
 pub mod messages_compose;
+pub mod messages_failed;
 pub mod messages_feed;
 pub mod messages_heard;
 pub mod messages_model;
 pub mod messages_names;
 pub mod messages_run;
 pub mod messages_sse;
+pub mod messages_state;
+pub mod messages_thread_lines;
 pub mod people;
 pub mod view;
 

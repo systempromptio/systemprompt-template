@@ -128,5 +128,26 @@ pub(super) const fn text(key: RemoteWords) -> &'static str {
         RemoteWords::CmdAcknowledge => "Sleutelwaarschuwing sluiten",
         RemoteWords::CmdOpenShared => "Gedeelde sessie openen",
         RemoteWords::CmdStopSharing => "Stoppen met het delen van de sessie",
+        RemoteWords::PairTextUnnamed => {
+            "Scan deze code met de app op je telefoon, aangemeld bij je instantie, of typ de code onder Code handmatig invoeren. Hij werkt één keer."
+        },
+        RemoteWords::PairStepOpenUnnamed => "1. Open de app en meld je aan bij je instantie.",
+        RemoteWords::RelayConnectingUnnamed => "Verbinden met je instantie…",
+        RemoteWords::RelayConnectedUnnamed => "Verbonden via je instantie",
+        RemoteWords::RelayNotOfferedUnnamed => "Deze instantie biedt geen bediening op afstand.",
+        RemoteWords::PairRefusedUnnamed => {
+            "Deze instantie staat niet toe dat je telefoons koppelt."
+        },
+        RemoteWords::RelayUnreachableUnnamed => {
+            "De relay van je instantie is onbereikbaar; opnieuw proberen"
+        },
+        RemoteWords::RelayRefusedUnnamed => {
+            "Je instantie weigerde bediening op afstand; opnieuw proberen"
+        },
+        RemoteWords::UnavailableTitle => "Bediening op afstand is nu niet beschikbaar",
+        RemoteWords::PairNeedsRelay => {
+            "Koppelen wordt mogelijk zodra bediening op afstand met je instantie verbonden is."
+        },
+        RemoteWords::DevicesEmptyTitle => "Geen gekoppelde telefoons",
     }
 }

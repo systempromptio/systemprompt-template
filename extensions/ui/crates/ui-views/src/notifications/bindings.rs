@@ -6,22 +6,13 @@
 
 use systemprompt_ui_components::locale::Locale;
 
-use systemprompt_ui_components::reference::Reference;
-
 use super::NotificationIntent;
 use super::strings::{NoticeWords as W, word};
-use crate::transcript::{Binding, IntoMake, Make, RowRef, chord, palette};
+use crate::transcript::{Binding, IntoMake, Make, chord, palette};
 
 impl IntoMake<Self> for NotificationIntent {
     fn into_make(self) -> Make<Self> {
         Make::Plain(self)
-    }
-}
-
-impl NotificationIntent {
-    #[must_use]
-    pub fn open_reference(row: RowRef) -> Self {
-        Self::OpenReference(Reference::from_row(row.as_str()))
     }
 }
 

@@ -14,6 +14,7 @@ use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, col, row};
 use systemprompt_ui_components::typography;
 
+use super::layout::row_height;
 use super::strings::Words;
 use super::{SettingsHost, SettingsModel};
 use crate::approvals::approvals_bindings_in;
@@ -22,7 +23,7 @@ use crate::brain::brain_bindings_in;
 use crate::composer::composer_bindings_in;
 use crate::drive::drive_bindings_in;
 use crate::frame::{destination_keys, frame_commands};
-use crate::governance::{governance_bindings_in, muted_line, touch_height};
+use crate::governance::{governance_bindings_in, muted_line};
 use crate::notifications::notification_bindings_in;
 use crate::signin::signin_bindings_in;
 use crate::transcript::{Binding, Reach, RowRef, transcript_bindings_in};
@@ -174,7 +175,7 @@ fn shortcut(
         .role("listitem")
         .label(Words::ShortcutLabel.say(l, &[("action", &r.action), ("keys", &said)]))
         .w_full()
-        .min_h(touch_height(t, size))
+        .min_h(row_height(t, size))
         .px(t.layout.space.sm)
         .gap(t.layout.space.md)
         .center_y()
@@ -186,7 +187,7 @@ fn shortcut(
                 .truncate()
                 .a11y_hidden(),
         )
-        .child(typography::meta(t, size, said).a11y_hidden())
+        .child(typography::mono(t, size, said).a11y_hidden())
 }
 
 pub(super) fn shortcuts<S: 'static>(

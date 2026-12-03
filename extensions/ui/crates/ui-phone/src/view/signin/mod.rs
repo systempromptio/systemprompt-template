@@ -207,6 +207,6 @@ pub(super) fn sign_in(c: &Ctx<'_>, s: &PhoneState) -> El {
         .h_full()
         .items_center()
         .justify_center()
-        .fill(c.t.phone.grouped_canvas)
+        .fill(c.t.phone.canvas)
         .child(shape(c.t, card, Elevation::Floating, Notch::Large))
 }

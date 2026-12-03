@@ -122,7 +122,6 @@ fn state(load: MembersLoad) -> MembersModel {
 fn each_state_says_itself_in_place_of_the_rows() {
     for (load, key) in [
         (MembersLoad::Loading, "members-loading"),
-        (MembersLoad::Empty, "members-empty"),
         (MembersLoad::Denied, "members-denied"),
         (MembersLoad::Offline, "members-offline"),
         (
@@ -163,24 +162,71 @@ fn an_offline_or_failed_read_hands_the_host_a_retry() {
 }
 
 #[test]
-fn the_empty_directory_is_said_in_each_language() {
+fn no_people_no_agents_and_no_match_are_three_different_lines_in_each_language() {
     let want = [
-        (Locale::En, "No members match."),
-        (Locale::Es, "Ningún miembro coincide."),
-        (Locale::Fr, "Aucun membre ne correspond."),
-        (Locale::Nl, "Geen leden gevonden."),
+        (
+            Locale::En,
+            "No other people on this instance yet.",
+            "No agents you can message yet.",
+            "No members match.",
+        ),
+        (
+            Locale::Es,
+            "Todavía no hay otras personas en esta instancia.",
+            "Todavía no hay agentes a los que puedas escribir.",
+            "Ningún miembro coincide.",
+        ),
+        (
+            Locale::Fr,
+            "Personne d'autre n'est encore sur cette instance.",
+            "Aucun agent à qui écrire pour le moment.",
+            "Aucun membre ne correspond.",
+        ),
+        (
+            Locale::Nl,
+            "Nog geen andere mensen op deze instance.",
+            "Nog geen agents om een bericht te sturen.",
+            "Geen leden gevonden.",
+        ),
     ];
-    for (locale, empty) in want {
-        let model = MembersModel {
-            locale,
-            load: MembersLoad::Empty,
-            ..MembersModel::default()
+    for (locale, no_people, no_agents, no_match) in want {
+        let bare = MembersModel { locale, ..ready(0) };
+        let none = MembersModel {
+            people: Vec::new(),
+            agents: Vec::new(),
+            ..bare.clone()
         };
+        let rt = app(none.clone());
         assert_eq!(
-            find(&app(model), "members-empty").label.as_deref(),
-            Some(empty)
+            find(&rt, "members-people-empty").label.as_deref(),
+            Some(no_people)
         );
+        assert_eq!(
+            find(&rt, "members-agents-empty").label.as_deref(),
+            Some(no_agents)
+        );
+        let searched = MembersModel {
+            searching: true,
+            ..none
+        };
+        let rt = app(searched);
+        for key in ["members-people-empty", "members-agents-empty"] {
+            assert_eq!(find(&rt, key).label.as_deref(), Some(no_match));
+        }
     }
+}
+
+#[test]
+fn a_search_with_no_match_keeps_the_group_bar_while_a_selection_is_held() {
+    let model = MembersModel {
+        people: Vec::new(),
+        agents: Vec::new(),
+        searching: true,
+        ..ready(2)
+    };
+    let rt = app(model);
+    assert!(has(&rt, "members-group") && has(&rt, "members-start-group"));
+    assert!(has(&rt, "members-people-empty") && has(&rt, "members-agents-empty"));
 }
 
 #[test]
@@ -290,7 +336,6 @@ fn every_state_passes_the_checks_at_each_size_in_both_schemes() {
             for model in [
                 ready(2),
                 state(MembersLoad::Loading),
-                state(MembersLoad::Empty),
                 state(MembersLoad::Denied),
                 state(MembersLoad::Offline),
             ] {

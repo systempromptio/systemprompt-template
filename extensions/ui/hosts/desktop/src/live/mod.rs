@@ -9,6 +9,7 @@ pub mod account;
 pub mod accounts;
 pub mod app_commands;
 pub mod approvals;
+pub mod approvals_port;
 pub mod attachments;
 pub mod clipboard;
 pub mod cloud_models;
@@ -48,6 +49,7 @@ pub mod offers;
 pub mod open;
 mod outbox;
 pub mod palette;
+mod palette_messages;
 pub mod paths;
 pub mod platform_requests;
 pub mod prefs;
@@ -146,6 +148,8 @@ pub struct LiveApp {
     pub thinking_tick: bool,
     pub composer: ComposerState,
     pub dock: DockState,
+    // Why: Approvals as its section holds it, served through its port.
+    pub approvals: approvals_port::ApprovalsDesk,
     pub picker: PickerState,
     pub models: Vec<ModelSpec>,
     pub models_loaded: bool,
@@ -176,6 +180,8 @@ pub struct LiveApp {
     pub settings: SettingsState,
     // Why: the notifications inbox, the one extension destination wired.
     pub notices: destinations::notifications::Notices,
+    // Why: the inbox as the section holds it, served through its port.
+    pub notifications: systemprompt_ui_sections::notifications::NotificationsState,
     // Why: the Brain's facts, review queue and open fact.
     pub brain: destinations::brain::BrainState,
     // Why: the open session's rules in force and the governor's decisions.

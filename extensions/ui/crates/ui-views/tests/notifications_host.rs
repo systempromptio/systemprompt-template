@@ -2,16 +2,13 @@
 // notice opened. An opened session draws a stand-in header in place of the
 // inbox, at once.
 
-use systemprompt_screens::governance::Ago;
-use systemprompt_screens::sidebar::DayBucket;
-use systemprompt_screens::store::{IdClock, SessionId};
+use systemprompt_ui_views::components::locale::Elapsed;
 use systemprompt_ui_views::components::theme::rune::{Cx, El, col, row, text};
 use systemprompt_ui_views::components::theme::{Embedded, Tokens};
 use systemprompt_ui_views::components::toast::ToastQueue;
 use systemprompt_ui_views::frame::SizeClass;
-use systemprompt_ui_views::governance::PageLoad;
 use systemprompt_ui_views::notifications::{
-    InboxModel, Notice, NotificationIntent, Subject, inbox, toasts,
+    FeedLoad, InboxModel, Notice, NoticeDay, NotificationIntent, Subject, inbox, toasts,
 };
 use systemprompt_ui_views::transcript::RowRef;
 
@@ -23,11 +20,11 @@ pub(crate) struct InboxApp {
     pub size: SizeClass,
     pub model: InboxModel,
     pub queue: ToastQueue,
-    pub opened: Option<SessionId>,
+    pub opened: Option<RowRef>,
     pub intents: Vec<NotificationIntent>,
 }
 
-fn notice(id: &str, title: &str, day: DayBucket, ago: Ago, subject: Subject) -> Notice {
+fn notice(id: &str, title: &str, day: NoticeDay, ago: Elapsed, subject: Subject) -> Notice {
     Notice {
         id: RowRef(id.to_owned()),
         title: title.to_owned(),
@@ -39,24 +36,23 @@ fn notice(id: &str, title: &str, day: DayBucket, ago: Ago, subject: Subject) -> 
     }
 }
 
-pub(crate) fn model(load: PageLoad) -> InboxModel {
-    let session = SessionId::mint(&IdClock::new());
+pub(crate) fn model(load: FeedLoad) -> InboxModel {
+    let session = RowRef("ses_run".to_owned());
     InboxModel {
-        place: systemprompt_ui_views::frame::work::Place::Pane,
         load,
         notices: vec![
             notice(
                 "n1",
                 "Run finished",
-                DayBucket::Today,
-                Ago::Minutes(4),
+                NoticeDay::Today,
+                Elapsed::Minutes(4),
                 Subject::Session(session),
             ),
             notice(
                 "n2",
                 "Approval needed",
-                DayBucket::Today,
-                Ago::Hours(1),
+                NoticeDay::Today,
+                Elapsed::Hours(1),
                 Subject::Approval(RowRef("call-7".to_owned())),
             ),
             Notice {
@@ -64,8 +60,8 @@ pub(crate) fn model(load: PageLoad) -> InboxModel {
                 ..notice(
                     "n3",
                     "Document shared",
-                    DayBucket::Yesterday,
-                    Ago::Days(1),
+                    NoticeDay::Yesterday,
+                    Elapsed::Days(1),
                     Subject::Document(RowRef("doc-2".to_owned())),
                 )
             },
@@ -83,7 +79,7 @@ impl InboxApp {
             brand,
             dark,
             size,
-            model: model(PageLoad::Ready),
+            model: model(FeedLoad::Ready),
             queue: ToastQueue::new(3),
             opened: None,
             intents: Vec::new(),

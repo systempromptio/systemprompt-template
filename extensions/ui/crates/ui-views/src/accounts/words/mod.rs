@@ -20,6 +20,7 @@ systemprompt_ui_components::catalogue_keys! {
         Description,
         Dismiss,
         Empty,
+        EmptyTitle,
         ExpiryTitle,
         ExpiryBody,
         LapseExpired,

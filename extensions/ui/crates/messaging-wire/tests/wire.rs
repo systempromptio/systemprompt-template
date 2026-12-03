@@ -16,6 +16,7 @@ fn a_conversation_from_a_server_without_agents_parses() {
         && v.visibility == Visibility::Private
         && v.access == Access::Member
         && v.members.len() == 2
+        && !v.can_refill
         && v.members.iter().all(|m| m.kind == MemberKind::User)));
 }
 
@@ -69,4 +70,14 @@ fn stream_frames_parse_as_the_server_sends_them() {
         Ok(StreamFrame::Resync)
     );
     assert!(StreamFrame::try_from(("other", "")).is_err());
+}
+
+#[test]
+fn a_channel_request_is_not_agent_only_unless_asked() {
+    let plain: Result<CreateConversation, _> =
+        serde_json::from_str(r#"{"kind":"channel","name":"ops","members":[{"kind":"agent","id":"scout"}]}"#);
+    assert!(plain.is_ok_and(|c| matches!(c, CreateConversation::Channel { agent_only: false, .. })));
+    let asked: Result<CreateConversation, _> =
+        serde_json::from_str(r#"{"kind":"channel","name":"ops","agent_only":true}"#);
+    assert!(asked.is_ok_and(|c| matches!(c, CreateConversation::Channel { agent_only: true, .. })));
 }

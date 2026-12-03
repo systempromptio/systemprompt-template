@@ -7,7 +7,8 @@ use chrono::TimeDelta;
 use systemprompt_client::TransportFailure;
 use systemprompt_identifiers::{AgentName, CallId, ContextId, ScheduledJobId};
 use systemprompt_mobile::{
-    ApprovalsSnapshot, DecisionFault, FeatureFault, FeaturePhase, InstanceFacts, RunDetailSnapshot,
+    ApprovalsSnapshot, DecisionFault, FeatureFault, FeaturePhase, InstanceFacts, PushState,
+    RunDetailSnapshot,
     SessionEvent, SignInFault, SignInPath, SignInPhase, SignInSnapshot, SignInStep, StreamPhase,
     UpdateOffer, VersionFloors,
 };
@@ -15,10 +16,10 @@ use systemprompt_models::agui::AgUiEventType;
 use systemprompt_models::sessions::{
     ApprovalView, ExecutionMode, SessionProvenance, SessionState, SessionSummary,
 };
-use systemprompt_ui_phone::bind::{approvals, phase, run, sign_in_stage};
-use systemprompt_ui_phone::model::{
-    Connection, ListPhase, PushLine, PushRegistration, SignInProblem, SignInStage,
-};
+use systemprompt_ui_phone::bind::{phase, push_standing, queue, run, sign_in_stage};
+use systemprompt_ui_phone::model::{Connection, ListPhase, SignInProblem, SignInStage};
+use systemprompt_ui_sections::approvals::QueueStanding;
+use systemprompt_ui_sections::notifications::PushStanding;
 use systemprompt_ui_phone::{PushPermission, Screen, parse_route};
 
 use crate::support::now;
@@ -55,13 +56,23 @@ fn an_approval_in_flight_and_a_refused_decision_reach_the_model() {
         }),
         refreshed_at: None,
     };
-    let model = approvals(&snapshot);
-    assert_eq!(model.phase, ListPhase::Waiting);
-    assert_eq!(model.pending.len(), 1);
-    assert!(model.pending[0].deciding);
-    assert_eq!(model.pending[0].agent, "builder");
-    assert_eq!(model.opened.as_ref(), Some(&call));
-    let why = model.fault_for(&call).expect("the refusal");
+    let model = queue(&snapshot, now());
+    assert_eq!(model.standing, QueueStanding::Live);
+    assert_eq!(model.waiting.len(), 1);
+    assert_eq!(model.waiting[0].agent, "builder");
+    assert_eq!(model.waiting[0].call.0, call.to_string());
+    assert_eq!(
+        model.waiting[0].lapses_in_ms,
+        TimeDelta::minutes(25).num_milliseconds()
+    );
+    let (mut state, _) = crate::support::signed_in(crate::support::COMPACT);
+    systemprompt_ui_phone::bind::apply(
+        &mut state,
+        systemprompt_ui_phone::live::Update::Approvals(snapshot),
+    );
+    let (held, why) = state.approvals.fault.clone().expect("the refusal");
+    assert_eq!(held.0, call.to_string());
+    let why = why.text(state.locale);
     assert!(why.contains("policy"), "{why}");
 }
 
@@ -211,7 +222,7 @@ fn a_route_names_a_destination_and_the_page_over_it() {
     );
     assert_eq!(
         parse_route("inbox/notification/n1"),
-        Some((Screen::Inbox, None))
+        Some((Screen::Inbox, Some(Screen::Notice("n1".to_owned()))))
     );
     for nothing in ["", "/x", "approvals/", "nowhere", "home/x"] {
         assert_eq!(parse_route(nothing), None, "{nothing}");
@@ -220,34 +231,27 @@ fn a_route_names_a_destination_and_the_page_over_it() {
 
 #[test]
 fn the_push_line_follows_the_permission_and_the_registration() {
-    assert_eq!(PushLine::of(None, &PushRegistration::Unregistered), None);
+    let standing = |permission, push: &PushState| push_standing(permission, push, now());
+    assert_eq!(standing(None, &PushState::Unregistered), None);
     assert_eq!(
-        PushLine::of(
-            Some(PushPermission::NotAsked),
-            &PushRegistration::Registered
-        ),
-        Some(PushLine::Ask)
+        standing(Some(PushPermission::NotAsked), &PushState::Registering),
+        Some(PushStanding::Ask)
     );
     assert_eq!(
-        PushLine::of(
-            Some(PushPermission::Denied),
-            &PushRegistration::Unregistered
-        ),
-        Some(PushLine::Denied)
+        standing(Some(PushPermission::Denied), &PushState::Unregistered),
+        Some(PushStanding::Denied)
     );
     assert_eq!(
-        PushLine::of(
-            Some(PushPermission::Granted),
-            &PushRegistration::Unregistered
-        ),
+        standing(Some(PushPermission::Granted), &PushState::Unregistered),
         None
     );
     assert_eq!(
-        PushLine::of(
-            Some(PushPermission::Granted),
-            &PushRegistration::Registering
-        ),
-        Some(PushLine::Registering)
+        standing(Some(PushPermission::Granted), &PushState::Registering),
+        Some(PushStanding::Registering)
+    );
+    assert_eq!(
+        standing(Some(PushPermission::Granted), &PushState::Revoked),
+        Some(PushStanding::Revoked { can_register: true })
     );
 }
 

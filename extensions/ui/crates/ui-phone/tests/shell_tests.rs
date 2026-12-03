@@ -71,7 +71,10 @@ fn the_drawer_offers_only_what_the_instance_admits() {
 fn the_toggle_names_what_waits() {
     let (mut state, _) = signed_in(COMPACT);
     with_approvals(&mut state, vec![approval("a1", 5), approval("a2", 9)]);
-    state.inbox.unread = 1;
+    crate::support::with_inbox(
+        &mut state,
+        vec![crate::support::notice("n1", "Run finished", "Done", 3, true)],
+    );
     let rt = run(state, COMPACT, false);
     let label = find(&rt, TOGGLE_KEY).label.unwrap_or_default();
     assert!(label.contains("3 waiting"), "{label}");

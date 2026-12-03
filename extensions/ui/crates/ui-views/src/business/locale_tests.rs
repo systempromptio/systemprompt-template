@@ -5,34 +5,34 @@ use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::rune::{Cx, El, Env, Runtime, TextEdit};
 use systemprompt_ui_components::theme::{Embedded, Tokens, UiTheme};
 
+use super::strings::{BizWords as W, say, word};
 use super::{
     AuthorKind, BrowseRow, BrowseView, CardKind, CardView, ConversationClass, ConversationRow,
-    DirectoryRow, InviteeRow, MessageLine, MessagesEdits, MessagesHost, MessagesIntent,
-    MessagesModel, NewGroupView, PartyKind, SystemCode, ThreadAccess, ThreadView, TurnBudget,
-    messages_page,
+    DirectoryRow, InviteeRow, MessageLine, MessageProblem, MessagesEdits, MessagesHost,
+    MessagesIntent, MessagesModel, NewGroupView, PartyKind, SystemCode, ThreadAccess,
+    ThreadView, TurnBudget, messages_page,
 };
-use super::strings::{BizWords as W, say, word};
 use crate::governance::PageLoad;
 use crate::transcript::RowRef;
 
-const WINDOW: (f32, f32) = (1280.0, 800.0);
-const SCALE: f32 = 2.0;
+pub(super) const WINDOW: (f32, f32) = (1280.0, 800.0);
+pub(super) const SCALE: f32 = 2.0;
 
-fn tokens() -> &'static Tokens {
+pub(super) fn tokens() -> &'static Tokens {
     UiTheme::embedded(Embedded::Systemprompt).tokens(false)
 }
 
 #[derive(Default)]
-struct Held {
-    locale: Locale,
-    text: TextEdit,
+pub(super) struct Held {
+    pub(super) locale: Locale,
+    pub(super) text: TextEdit,
 }
 
 const fn text(held: &mut Held) -> &mut TextEdit {
     &mut held.text
 }
 
-fn label(state: Held, view: fn(&Held, &mut Cx<Held>) -> El, key: &str) -> String {
+pub(super) fn label(state: Held, view: fn(&Held, &mut Cx<Held>) -> El, key: &str) -> String {
     let mut rt = Runtime::new(state, view, WINDOW, Env::new(false, SCALE));
     rt.frame(0.0);
     rt.elements()
@@ -48,12 +48,13 @@ fn messages(held: &Held, _: &mut Cx<Held>) -> El {
     let model = MessagesModel {
         locale: held.locale,
         load: PageLoad::Ready,
+        people_load: PageLoad::Ready,
         ..MessagesModel::default()
     };
     messages_page(tokens(), &model, edits(held), host(), SizeClass::Regular)
 }
 
-const fn edits(held: &Held) -> MessagesEdits<'_> {
+pub(super) const fn edits(held: &Held) -> MessagesEdits<'_> {
     MessagesEdits {
         draft: &held.text,
         name: &held.text,
@@ -62,7 +63,7 @@ const fn edits(held: &Held) -> MessagesEdits<'_> {
     }
 }
 
-const fn host() -> MessagesHost<Held> {
+pub(super) const fn host() -> MessagesHost<Held> {
     MessagesHost {
         send: ignore_messages,
         draft: text,
@@ -105,12 +106,13 @@ fn message(id: &str, author_kind: AuthorKind) -> MessageLine {
     }
 }
 
-fn full(locale: Locale) -> MessagesModel {
+pub(super) fn full(locale: Locale) -> MessagesModel {
     let card = MessageLine {
         card: Some(CardView {
             id: RowRef("card".to_owned()),
             kind: CardKind::Document,
             title: "card".to_owned(),
+            openable: true,
         }),
         mine: true,
         ..message("m-card", AuthorKind::Person)
@@ -122,17 +124,26 @@ fn full(locale: Locale) -> MessagesModel {
     MessagesModel {
         locale,
         load: PageLoad::Ready,
+        people_load: PageLoad::Ready,
         groups: vec![conversation("g", PartyKind::Group, true)],
         direct: vec![conversation("d", PartyKind::Person, false)],
         agents: vec![conversation("a", PartyKind::Agent, false)],
         agent_conversations: vec![conversation("ac", PartyKind::Group, false)],
-        people: vec![person("p", PartyKind::Person), person("bot", PartyKind::Agent)],
+        people: vec![
+            person("p", PartyKind::Person),
+            person("bot", PartyKind::Agent),
+        ],
         thread: Some(ThreadView {
+            id: RowRef("g".to_owned()),
+            known: true,
             title: "g".to_owned(),
             class: ConversationClass::AgentOnly,
             access: ThreadAccess::Reader,
             members: "3".to_owned(),
-            turns: Some(TurnBudget { left: 0, spent: true }),
+            turns: Some(TurnBudget {
+                left: 0,
+                spent: true,
+            }),
             thinking: true,
             load: PageLoad::Ready,
             messages: vec![message("m-agent", AuthorKind::Agent), system, card],
@@ -142,8 +153,14 @@ fn full(locale: Locale) -> MessagesModel {
     }
 }
 
-fn thread(held: &Held, _: &mut Cx<Held>) -> El {
-    messages_page(tokens(), &full(held.locale), edits(held), host(), SizeClass::Regular)
+pub(super) fn thread(held: &Held, _: &mut Cx<Held>) -> El {
+    messages_page(
+        tokens(),
+        &full(held.locale),
+        edits(held),
+        host(),
+        SizeClass::Regular,
+    )
 }
 
 fn compose(held: &Held, _: &mut Cx<Held>) -> El {
@@ -156,7 +173,7 @@ fn compose(held: &Held, _: &mut Cx<Held>) -> El {
                 kind: PartyKind::Agent,
                 checked: true,
             }],
-            failed: Some("x".to_owned()),
+            failed: Some(MessageProblem::Generic),
             ..NewGroupView::default()
         }),
         ..full(held.locale)
@@ -191,7 +208,7 @@ fn empty_browse(held: &Held, _: &mut Cx<Held>) -> El {
     messages_page(tokens(), &model, edits(held), host(), SizeClass::Regular)
 }
 
-fn held(locale: Locale) -> Held {
+pub(super) fn held(locale: Locale) -> Held {
     Held {
         locale,
         ..Held::default()
@@ -207,7 +224,10 @@ fn the_conversations_speak_each_language() {
         (Locale::Nl, word(Locale::Nl, W::NoGroups)),
     ];
     for (locale, empty) in want {
-        assert_eq!(label(held(locale), messages, "messages-groups-empty"), empty);
+        assert_eq!(
+            label(held(locale), messages, "messages-groups-empty"),
+            empty
+        );
         assert_eq!(
             label(held(locale), messages, "messages-direct-empty"),
             word(locale, W::NoDirect)
@@ -260,7 +280,7 @@ fn the_new_group_form_speaks_each_language() {
         );
         assert_eq!(
             label(held(locale), compose, "new-group-failed"),
-            say(locale, W::ActionFailed, &[("cause", "x")])
+            word(locale, W::ErrGeneric)
         );
     }
 }

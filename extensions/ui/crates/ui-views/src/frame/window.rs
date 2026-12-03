@@ -3,8 +3,9 @@
 //! columns; it is the window's only banner: neither the sidebar nor the
 //! working pane draws a header row of its own. Under it the columns as the
 //! [`Fit`] shares the window's width: the sidebar on the window's material,
-//! the conversation as tinted content holding a centred reading column with
+//! the conversation as opaque content holding a centred reading column with
 //! the composer docked at its foot (centred in the page on the home state),
+//! a full page (a destination, settings) on the same opaque content,
 //! and the working pane, docked or floating over the conversation. At
 //! Compact the sidebar is a drawer and the working pane a pushed page.
 //! Opening, closing and resizing a side changes its column's width on the
@@ -206,7 +207,10 @@ fn regular<K, S: 'static>(
     };
     let width = measure(layout.timeline, s.lg.mul_add(-2.0, fit.chat));
     let content = if full_page {
-        col().key("page").w_full().h_full().child(main)
+        systemprompt_ui_components::surface::content(
+            t,
+            col().key("page").w_full().h_full().child(main),
+        )
     } else {
         let column = reading(t, home, (main, composer), s.lg, (Some(width), locale));
         systemprompt_ui_components::surface::content(
@@ -267,7 +271,6 @@ fn compact<K, S: 'static>(
         .role("main")
         .w_full()
         .h_full()
-        .fill(t.kit.c.bg_base)
         .child(titlebar)
         .children(session_head.map(|h| head(t, h, gutter, None)))
         .child(reading(t, home, (main, composer), gutter, (None, locale)));
@@ -279,7 +282,12 @@ fn compact<K, S: 'static>(
         reduced: reduced_motion,
         locale,
     };
-    let stack = drawer::compact(t, &d, column, sidebar);
+    let stack = drawer::compact(
+        t,
+        &d,
+        systemprompt_ui_components::surface::content(t, column),
+        sidebar,
+    );
     let work = events.work;
     root.child(stack)
         .children(pane.map(|pane| pushed(t, pane, work, locale)))

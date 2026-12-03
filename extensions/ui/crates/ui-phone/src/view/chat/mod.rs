@@ -23,7 +23,7 @@ use systemprompt_ui_components::typography::body;
 
 use super::Ctx;
 use super::chrome::NEW_CHAT_FLIGHT;
-use super::states::{Empty, carded, page};
+use super::states::{Empty, carded, scroll_page};
 use super::words::ShellWords as W;
 use crate::model::ListPhase;
 use crate::route::Screen;
@@ -138,7 +138,7 @@ fn agents(c: &Ctx<'_>, s: &PhoneState) -> El {
     };
     let mut children = carded(c, &phase, rows, &empty, &Screen::Chat);
     children.extend(history::past(c, s));
-    page(c, s, "agents", "Agents", children)
+    scroll_page(c, s, "agents", "Agents", children)
 }
 
 // Why: an open conversation with nothing said yet: the agent it is with,

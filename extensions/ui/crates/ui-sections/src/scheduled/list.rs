@@ -43,7 +43,7 @@ pub fn routine_status(row: &RoutineRow) -> RoutineStatus {
     {
         return RoutineStatus::Invalid;
     }
-    match row.last.map(|l| l.state) {
+    match row.last.and_then(|l| l.state) {
         Some(RoutineRunState::Queued) => RoutineStatus::Queued,
         Some(RoutineRunState::Running) => RoutineStatus::Running,
         Some(s) if s.is_broken() => RoutineStatus::Failing,
@@ -71,7 +71,10 @@ fn matches_state(filter: &str, row: &RoutineRow) -> bool {
             StatusFilter::Active => row.state == RoutineState::Active,
             StatusFilter::Paused => row.state == RoutineState::Paused,
             StatusFilter::Failing => status == RoutineStatus::Failing,
-            StatusFilter::Running => row.last.is_some_and(|l| l.state.is_live()),
+            StatusFilter::Running => row
+                .last
+                .and_then(|l| l.state)
+                .is_some_and(RoutineRunState::is_live),
         })
 }
 

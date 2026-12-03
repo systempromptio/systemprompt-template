@@ -80,10 +80,11 @@ pub const fn route(screen: &Screen) -> &'static str {
         Screen::Run(_) => "run",
         Screen::StartRun => "start_run",
         Screen::Schedules => "schedules",
-        Screen::NewSchedule => "new_schedule",
+        Screen::NewSchedule | Screen::ScheduleCredentials => "new_schedule",
         Screen::Schedule(_) => "schedule",
         Screen::Chat => "chat",
         Screen::Inbox => "inbox",
+        Screen::Notice(_) => "notice",
         Screen::Documents
         | Screen::Library
         | Screen::LibraryDocument(_)
