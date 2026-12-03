@@ -1,27 +1,58 @@
-//! Governance's requests. The phone's client (`systemprompt-mobile`) at the
-//! pinned core has no governance surface, so each read is answered as
-//! withheld on this phone, with the reason said on the page.
+//! Governance's requests against the client's governance surface: opened
+//! and watched on the first read, then read again or asked for older
+//! decisions. A surface that cannot be opened or a call that fails is
+//! answered to the section as the problem its page says.
 
 use std::sync::Arc;
 
-use systemprompt_ui_sections::governance::{
-    Asked, Capability, GovernanceAnswer, GovernanceProblem,
-};
+use chrono::Utc;
+use systemprompt_mobile::{Governance, MobileError};
+use systemprompt_ui_sections::governance::{Asked, GovernanceAnswer};
 
 use super::{Inner, Update};
+use crate::bind::governance::{answers, error_problem};
 use crate::state::governance::GovernanceCall;
 
-// Why: owed to the core pin: `App::governance` (snapshot, watch, refresh,
-// more) exists on core's next commit. Until the pin carries it every read
-// says so.
-pub(super) fn run(inner: &Arc<Inner>, call: GovernanceCall) {
+// Why: no feature of the manifest admits Governance, so its surface is
+// opened by the first read, and kept for the session.
+async fn opened(inner: &Arc<Inner>) -> Result<Arc<Governance>, MobileError> {
+    if let Some(held) = inner.surfaces().governance.clone() {
+        return Ok(held);
+    }
+    let governance = inner.app.governance()?;
+    let sink = Arc::downgrade(inner);
+    let watch = governance
+        .watch(move |snapshot| {
+            let Some(inner) = sink.upgrade() else {
+                return;
+            };
+            for answer in answers(&snapshot, Utc::now()) {
+                inner.push(Update::Governance(Box::new(answer)));
+            }
+        })
+        .await?;
+    inner.hold(watch);
+    inner.surfaces().governance = Some(Arc::clone(&governance));
+    Ok(governance)
+}
+
+async fn carry(inner: &Arc<Inner>, call: GovernanceCall) -> Result<(), MobileError> {
+    let governance = opened(inner).await?;
+    match call {
+        GovernanceCall::Read => governance.refresh().await,
+        GovernanceCall::Older => governance.more().await,
+    }
+}
+
+pub(super) async fn run(inner: &Arc<Inner>, call: GovernanceCall) {
+    let Err(error) = carry(inner, call).await else {
+        return;
+    };
     let asked = match call {
         GovernanceCall::Read => Asked::Read,
         GovernanceCall::Older => Asked::Older,
     };
-    let problem = GovernanceProblem::Withheld {
-        capability: Capability::Decisions,
-    };
+    let problem = error_problem(&error);
     let answer = GovernanceAnswer::Refused { asked, problem };
     inner.push(Update::Governance(Box::new(answer)));
 }

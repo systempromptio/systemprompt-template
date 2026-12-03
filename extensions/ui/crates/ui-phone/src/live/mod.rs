@@ -62,6 +62,7 @@ pub(crate) struct Surfaces {
     document_list: Option<Arc<DocumentList>>,
     document: Option<Arc<DocumentView>>,
     preferences: Option<Arc<Preferences>>,
+    governance: Option<Arc<systemprompt_mobile::Governance>>,
     detail_watches: DetailWatches,
     library: library::LibrarySurfaces,
     features_open: bool,

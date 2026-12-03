@@ -167,3 +167,78 @@ fn a_route_text_opens_governance() {
     assert!(state.open_route("governance"));
     assert_eq!(state.routes.top(), &Screen::Governance);
 }
+
+// The client's snapshot as the section hears it.
+mod heard {
+    use std::time::SystemTime;
+
+    use chrono::Utc;
+    use systemprompt_identifiers::{McpToolName, NativeSessionId};
+    use systemprompt_mobile::{FeatureFault, FeaturePhase, GovernanceSnapshot};
+    use systemprompt_models::bridge::governance_decisions::{
+        DecisionVerdict, GovernanceDecisionView,
+    };
+    use systemprompt_ui_phone::bind::governance::answers;
+    use systemprompt_ui_sections::governance::{
+        Asked, GovernanceAnswer, GovernanceProblem, Outcome,
+    };
+
+    fn snapshot(phase: FeaturePhase) -> GovernanceSnapshot {
+        GovernanceSnapshot {
+            phase,
+            session: None,
+            decisions: vec![GovernanceDecisionView {
+                id: "gd_1".to_owned(),
+                session_id: NativeSessionId::new("session-1"),
+                tool_name: McpToolName::new("bash"),
+                verdict: DecisionVerdict::Warn,
+                policy: "rate_limit".to_owned(),
+                reason: String::new(),
+                trace_id: None,
+                decided_at: Utc::now(),
+            }],
+            exhausted: false,
+            refreshed_at: None,
+        }
+    }
+
+    #[test]
+    fn content_is_a_read_with_the_verdict_the_policy_and_whether_more_remain() {
+        let heard = answers(&snapshot(FeaturePhase::Content), Utc::now());
+        let [GovernanceAnswer::Read(read)] = &heard[..] else {
+            panic!("one read: {heard:?}");
+        };
+        assert!(read.more, "not exhausted, so older remain");
+        let row = &read.decisions[0];
+        assert_eq!(row.outcome, Outcome::Warned);
+        assert_eq!(row.policy.as_deref(), Some("rate_limit"));
+        assert_eq!(row.reason, None, "an empty reason is no reason");
+    }
+
+    #[test]
+    fn stale_keeps_the_rows_and_says_why_and_an_error_or_loading_keeps_nothing() {
+        let fault = FeatureFault::PolicyDenied;
+        let since = SystemTime::now();
+        let stale = answers(&snapshot(FeaturePhase::Stale { since, fault }), Utc::now());
+        assert!(matches!(
+            &stale[..],
+            [
+                GovernanceAnswer::Read(_),
+                GovernanceAnswer::Refused {
+                    asked: Asked::Read,
+                    problem: GovernanceProblem::Policy
+                }
+            ]
+        ));
+        let fault = FeatureFault::CredentialRefused;
+        let failed = answers(&snapshot(FeaturePhase::Error { fault }), Utc::now());
+        assert!(matches!(
+            &failed[..],
+            [GovernanceAnswer::Refused {
+                problem: GovernanceProblem::SignIn,
+                ..
+            }]
+        ));
+        assert!(answers(&snapshot(FeaturePhase::Loading), Utc::now()).is_empty());
+    }
+}

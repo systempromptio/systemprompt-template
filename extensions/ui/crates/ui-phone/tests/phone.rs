@@ -12,6 +12,7 @@ mod dictation_tests;
 mod drawer_tests;
 mod flows;
 mod follow_tests;
+mod governance_flows;
 mod governance_tests;
 mod home_tests;
 mod inbox_tests;

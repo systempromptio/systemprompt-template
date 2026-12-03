@@ -7,6 +7,7 @@
 mod approvals;
 mod chat;
 mod drive;
+pub mod governance;
 mod inbox;
 mod knowledge;
 mod lapse;
