@@ -8,15 +8,15 @@
 use systemprompt_ui_components::locale::{Catalogue, Locale};
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::Tokens;
-use systemprompt_ui_components::theme::rune::{El, Icon, Tx, col, icon, row};
+use systemprompt_ui_components::theme::rune::{El, Icon, Tx, col, icon, row, text};
 use systemprompt_ui_components::theme::rune_kit::glyphs;
-use systemprompt_ui_components::{glyphs as kit_glyphs, typography};
+use systemprompt_ui_components::glyphs as kit_glyphs;
+use systemprompt_ui_components::typography::TextRole;
 
-use super::layout::divided;
+use super::layout::{divided, row_height};
 use super::page::{SECTION_HEADING, row_key};
 use super::strings::{Words, look};
 use super::{SettingsHost, SettingsIntent, SettingsOffers, SettingsSection};
-use crate::governance::touch_height;
 
 #[must_use]
 pub fn offered(size: SizeClass) -> Vec<SettingsSection> {
@@ -68,12 +68,18 @@ fn page_row<S: 'static>(
     } else {
         look::tab(l, section)
     };
-    let title = if selected {
-        typography::body_strong(t, size, words)
+    // Why: the sidebar's one selection style: the selection fill and the
+    // title in the base ink where the rest are muted, so it reads without
+    // colour alone.
+    let ink = if selected || compact {
+        k.c.text_base
     } else {
-        typography::body(t, size, words)
-    }
-    .key(format!("{}-title", row_key(section)))
+        k.c.text_muted
+    };
+    let title = text(words.to_owned())
+        .font(TextRole::Body.style(t, size))
+        .color(ink)
+        .key(format!("{}-title", row_key(section)))
     .grow(1.0)
     .truncate()
     .a11y_hidden();
@@ -83,7 +89,7 @@ fn page_row<S: 'static>(
         .label(look::section(l, section))
         .focusable(true)
         .w_full()
-        .min_h(touch_height(t, size))
+        .min_h(row_height(t, size))
         .px(s.sm)
         .gap(s.sm)
         .center_y()
@@ -116,7 +122,7 @@ fn page_row<S: 'static>(
         );
     }
     k.interactive(item)
-        .focus_ring(s.xxs, s.none, k.c.border_focus)
+        .focus_ring(s.xxs, -s.xxs, k.c.border_focus)
 }
 
 pub(super) fn list<S: 'static>(

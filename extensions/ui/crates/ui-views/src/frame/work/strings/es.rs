@@ -14,6 +14,7 @@ pub(super) const fn text(key: WorkWords) -> &'static str {
         WorkWords::Empty => {
             "Abre un documento, un dato, una decisión o un cambio y aparecerá aquí junto a la conversación."
         },
+        WorkWords::EmptyTitle => "Nada abierto aquí",
         WorkWords::WorkingOn => "Trabajando en",
         WorkWords::ShowInPane => "Lo muestra en el panel de trabajo",
         WorkWords::BackToConversation => "Volver a la conversación",

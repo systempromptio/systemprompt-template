@@ -19,7 +19,7 @@ use systemprompt_ui_components::typography::TextRole;
 use super::super::account_menu::AccountMenu;
 use super::super::app_menu::AppMenu;
 use super::super::{SizeClass, row_height};
-use super::leaf_inset;
+use super::{leaf_inset, nav};
 use super::open::{OpenMenu, OpenSession};
 use crate::governance::stale_line;
 
@@ -89,7 +89,6 @@ pub(super) fn more<S: 'static>(
     locale: Locale,
 ) -> El {
     let k = &t.kit;
-    let s = &t.layout.space;
     let loading = more == MoreRows::Loading;
     let words = if loading {
         FrameWords::LoadingMore.text(locale)
@@ -105,7 +104,7 @@ pub(super) fn more<S: 'static>(
         .min_h(row_height(t, size))
         .pl(leaf_inset(t))
         .center_y()
-        .radius(k.radius.md)
+        .radius(t.layout.control_radius)
         .child(
             text(words)
                 .font(TextRole::Meta.style(t, size))
@@ -113,10 +112,7 @@ pub(super) fn more<S: 'static>(
                 .a11y_hidden(),
         );
     match load.filter(|_| !loading) {
-        Some(load) => k
-            .interactive(el.focusable(true).hover_fill(k.c.hover))
-            .focus_ring(s.xxs, -s.xxs, k.c.border_focus)
-            .on_press(move |state: &mut S| load(state)),
+        Some(load) => nav::live(t, el).on_press(move |state: &mut S| load(state)),
         None => el.disabled(loading),
     }
 }

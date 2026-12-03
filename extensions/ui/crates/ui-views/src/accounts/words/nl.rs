@@ -132,5 +132,6 @@ pub(super) const fn text(key: AccountsWords) -> &'static str {
         AccountsWords::CmdDismiss => "Aanmeldmelding sluiten",
         AccountsWords::CmdRenew => "Sessie vernieuwen",
         AccountsWords::CmdNotNow => "Later herinneren",
+        AccountsWords::EmptyTitle => "Nog geen instanties",
     }
 }

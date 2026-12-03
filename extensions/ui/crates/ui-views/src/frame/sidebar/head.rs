@@ -15,8 +15,8 @@ use systemprompt_ui_components::typography::TextRole;
 
 use super::super::app_menu::{AppMenu, app_menu};
 use super::super::work::WorkIntent;
-use super::super::{Dispatch, FrameIntent, SizeClass, hit_target, row_height, strings, tip};
-use super::leaf_inset;
+use super::super::{Dispatch, FrameIntent, SizeClass, hit_target, strings, tip};
+use super::{leaf_inset, nav};
 
 // Why: the drawer's head row: the brand mark at the leaf inset with the
 // product name beside it, ending with the drawer's close, under its own key,
@@ -82,20 +82,12 @@ pub(super) fn home<S: 'static>(
 ) -> El {
     let k = &t.kit;
     let s = &t.layout.space;
-    let item = row()
-        .key("home")
+    let item = nav::frame(t, "home".to_owned(), size)
         .role("button")
         .label(FrameWords::Home.text(locale))
-        .w_full()
-        .min_h(row_height(t, size))
-        .pl(leaf_inset(t) - s.xs)
-        .pr(s.xs)
-        .gap(s.xs)
-        .center_y()
-        .radius(t.layout.control_radius)
         .child(
             icon(&glyphs::GRID, t.icons.md)
-                .color(k.c.icon_muted)
+                .color(nav::glyph_ink(t, here))
                 .a11y_hidden(),
         )
         .child(
@@ -112,15 +104,9 @@ pub(super) fn home<S: 'static>(
     // Why: Home being the page is the current page, not an expanded
     // control; marked expanded it read as a disclosure and as the opener of
     // whatever popup lay over it.
-    let item = if here {
-        item.fill(t.colors.interaction_selected)
-            .current(Current::Page)
-    } else {
-        item
-    };
-    let item = k
-        .interactive(item.focusable(true))
-        .focus_ring(s.xxs, -s.xxs, k.c.border_focus)
+    let item = nav::ground(t, item, here);
+    let item = if here { item.current(Current::Page) } else { item };
+    let item = nav::live(t, item)
         .on_press(move |state: &mut S| send(state, FrameIntent::OpenHome));
     row().key("home-row").w_full().px(s.xs).child(tip(
         item,

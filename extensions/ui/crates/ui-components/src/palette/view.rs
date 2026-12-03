@@ -33,8 +33,8 @@ pub fn keycaps(t: &Tokens, binding: &str) -> El {
         }))
 }
 
-// Why: The label in runs, the characters the query matched in the accent's
-// text colour at the medium weight.
+// Why: The label in runs, the characters the query matched at the medium
+// weight in the same ink, so a hit reads without a second colour.
 fn label(t: &Tokens, entry: &str, matched: &[usize], off: bool) -> El {
     let k = &t.kit;
     let mut runs: Vec<(String, bool)> = Vec::new();
@@ -53,7 +53,7 @@ fn label(t: &Tokens, entry: &str, matched: &[usize], off: bool) -> El {
             let (font, ink) = if off {
                 (k.ty.ui, k.c.text_faint)
             } else if hit {
-                (k.ty.ui_medium, k.c.text_accent)
+                (k.ty.ui_medium, k.c.text_base)
             } else {
                 (k.ty.ui, k.c.text_base)
             };
@@ -62,8 +62,8 @@ fn label(t: &Tokens, entry: &str, matched: &[usize], off: bool) -> El {
 }
 
 // Why: One entry's row, the theme's dense row height (U7). The active row
-// takes the accent's subtle fill and a rule of the brand orange down its
-// leading edge.
+// takes the one selection style (N5), the quiet selection fill the sidebar
+// and the pickers use, with no accent rule down its edge.
 pub(super) fn option(t: &Tokens, entry: &PaletteEntry, matched: &[usize], active: bool) -> El {
     let k = &t.kit;
     let s = &t.layout.space;
@@ -89,14 +89,7 @@ pub(super) fn option(t: &Tokens, entry: &PaletteEntry, matched: &[usize], active
         r = r.disabled(true);
     }
     if active {
-        r = r.fill(t.colors.accent_subtle).child(
-            el().key("active-rule")
-                .pin(Some(s.none), Some(s.xs), None, Some(s.xs))
-                .w(hairline(t))
-                .radius(t.layout.radius_full)
-                .fill(k.c.icon_accent)
-                .a11y_hidden(),
-        );
+        r = r.fill(t.colors.interaction_selected);
     }
     r
 }

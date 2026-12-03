@@ -9,8 +9,8 @@ use systemprompt_ui_components::theme::rune::{El, icon, row, text};
 use systemprompt_ui_components::theme::rune_kit::glyphs;
 use systemprompt_ui_components::typography::TextRole;
 
-use super::super::{Dispatch, FrameIntent, SizeClass, row_height, tip};
-use super::leaf_inset;
+use super::super::{Dispatch, FrameIntent, SizeClass, tip};
+use super::nav;
 use crate::composer::INPUT_KEY;
 
 pub(super) fn new_session<S: 'static>(
@@ -24,17 +24,9 @@ pub(super) fn new_session<S: 'static>(
     // Why: one filled accent action per screen, and that is the composer's
     // Send: New session is a row like the sessions under it, its glyph on
     // the session titles' edge.
-    let item = row()
-        .key("new-session")
+    let item = nav::frame(t, "new-session".to_owned(), size)
         .role("button")
         .label(FrameWords::NewSession.text(locale))
-        .w_full()
-        .min_h(row_height(t, size))
-        .pl(leaf_inset(t) - s.xs)
-        .pr(s.xs)
-        .gap(s.xs)
-        .center_y()
-        .radius(t.layout.control_radius)
         .child(
             icon(&glyphs::PLUS, t.icons.md)
                 .color(k.c.icon_muted)
@@ -51,9 +43,7 @@ pub(super) fn new_session<S: 'static>(
                 .truncate()
                 .a11y_hidden(),
         );
-    let item = k
-        .interactive(item.focusable(true))
-        .focus_ring(s.xxs, -s.xxs, k.c.border_focus)
+    let item = nav::live(t, item)
         .on_press_tx(move |state: &mut S, tx| {
             send(state, FrameIntent::NewSession);
             // Why: a new session is for typing in; its composer takes focus.

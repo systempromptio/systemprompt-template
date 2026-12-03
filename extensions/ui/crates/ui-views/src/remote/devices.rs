@@ -1,18 +1,18 @@
-//! The paired phones: name, platform, presence and last seen for each, with
-//! rename in a kit field and revoke; revoke all under the list; and the
-//! empty list.
+//! The paired phones as a card of list rows: name, platform, presence and
+//! last seen for each, with rename in a kit field and revoke, hairlines
+//! between rows; revoke all as the card's action; and the empty list.
 
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps, ButtonSize};
-use systemprompt_ui_components::empty_state::EmptyState;
+use systemprompt_ui_components::card::Card;
 use systemprompt_ui_components::feedback::Tone;
 use systemprompt_ui_components::indicators::StatusDot;
 use systemprompt_ui_components::list_row::ListRow;
 use systemprompt_ui_components::locale::{Catalogue, Locale};
+use systemprompt_ui_components::page::{Empty, divided};
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::text_field::TextFieldProps;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, col, row};
-use systemprompt_ui_components::typography;
 
 use super::words::RemoteWords as W;
 use super::{PairedPhone, RemoteHost, RemoteIntent as I, RemotePageModel, RemotePlatform};
@@ -138,33 +138,39 @@ pub(super) fn section<S: 'static>(
     size: SizeClass,
 ) -> El {
     let l = model.locale;
-    let mut part = col()
-        .key("remote-phones")
-        .role("group")
-        .label(W::DevicesTitle.text(l))
-        .w_full()
-        .gap(t.layout.space.sm)
-        .child(
-            typography::section_title(t, size, W::DevicesTitle.text(l)).key("remote-phones-title"),
-        );
+    let card = Card::new("remote-phones").title(W::DevicesTitle.text(l), None);
     if model.phones.is_empty() {
-        return part
-            .child(EmptyState::new("remote-phones-empty", W::DevicesEmpty.text(l)).build(t));
+        return card
+            .child(
+                Empty::new(
+                    "remote-phones-empty",
+                    W::DevicesEmptyTitle.text(l),
+                    W::DevicesEmpty.text(l),
+                )
+                .build(t, size),
+            )
+            .build(t);
     }
-    part = part.children(
-        model
-            .phones
-            .iter()
-            .map(|p| phone_row(t, model, p, host, size)),
-    );
-    if model.phones.len() > 1 {
-        part = part.child(small(
+    let rows = model
+        .phones
+        .iter()
+        .map(|p| phone_row(t, model, p, host, size))
+        .collect();
+    let card = card.child(col().key("remote-phones-rows").w_full().children(divided(
+        t,
+        "remote-phones",
+        rows,
+    )));
+    let card = if model.phones.len() > 1 {
+        card.action(small(
             t,
             ("remote-revoke-all".to_owned(), W::RevokeAll.text(l)),
             ButtonKind::Danger,
             (host.send, I::RevokeAll),
             size,
-        ));
-    }
-    part
+        ))
+    } else {
+        card
+    };
+    card.build(t)
 }

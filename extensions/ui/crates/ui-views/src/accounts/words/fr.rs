@@ -134,5 +134,6 @@ pub(super) const fn text(key: AccountsWords) -> &'static str {
         AccountsWords::CmdDismiss => "Ignorer l'avis de connexion",
         AccountsWords::CmdRenew => "Renouveler la session",
         AccountsWords::CmdNotNow => "Me le rappeler plus tard",
+        AccountsWords::EmptyTitle => "Aucune instance pour l'instant",
     }
 }

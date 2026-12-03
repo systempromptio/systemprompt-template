@@ -10,10 +10,11 @@ use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, col, el, row};
 use systemprompt_ui_components::typography;
 
+use super::layout::row_height;
 use super::save::{in_flight, refusal};
 use super::strings::{self, Words};
 use super::{AgentRow, CatalogSource, SettingsHost, SettingsIntent, SettingsModel};
-use crate::governance::{muted_line, touch_height};
+use crate::governance::muted_line;
 
 const AGENT_KEY: &str = "default-agent";
 
@@ -93,14 +94,14 @@ fn choice<S: 'static>(
             k.c.layer_01
         })
         .a11y_hidden();
-    let item = row()
+    let mut item = row()
         .key(key.clone())
         .role("radio")
         .label(strings::listed(lang, &a.name, a.source, about(a, lang)))
         .checked(selected)
         .focusable(true)
         .w_full()
-        .min_h(touch_height(t, size))
+        .min_h(row_height(t, size))
         .px(s.sm)
         .gap(s.sm)
         .center_y()
@@ -115,8 +116,13 @@ fn choice<S: 'static>(
             about(a, lang),
             size,
         ));
+    if selected {
+        item = item
+            .fill(t.colors.interaction_selected)
+            .focus_selected(true);
+    }
     k.interactive(item)
-        .focus_ring(s.xxs, s.none, k.c.border_focus)
+        .focus_ring(s.xxs, -s.xxs, k.c.border_focus)
 }
 
 fn plain(
@@ -132,7 +138,7 @@ fn plain(
         .role("listitem")
         .label(strings::listed(l, name, source, what))
         .w_full()
-        .min_h(touch_height(t, size))
+        .min_h(row_height(t, size))
         .px(s.sm)
         .center_y()
         .child(words((t, l), key, (name, source), what, size))

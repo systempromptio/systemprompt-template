@@ -1,7 +1,8 @@
 //! The sidebar's foot: the destinations the caller admits, in its order,
-//! each an icon and its name in the muted ink (a dot marks one with
-//! something waiting), and under them the account row: the instance's
-//! control and its name (the sync state is the header row's). At
+//! under a hairline, each an icon and its name (a dot in the rows'
+//! trailing slot marks one with something waiting), and under them the
+//! account row: the instance's control and its name (the sync state is the
+//! header row's). At
 //! Compact the destinations are one row of icons, so on a phone's height
 //! the foot takes two lines and the list keeps the rest.
 
@@ -14,7 +15,7 @@ use systemprompt_ui_components::theme::rune::{El, Icon, col, el, icon, row, text
 use systemprompt_ui_components::typography::TextRole;
 
 use super::super::{Dispatch, FrameIntent, SizeClass, hit_target, row_height, strings};
-use super::leaf_inset;
+use super::{leaf_inset, nav};
 
 /// One place the sidebar's foot opens:
 ///
@@ -103,15 +104,18 @@ pub(super) fn foot<S: 'static>(
                 .iter()
                 .map(|d| destination(t, d, size, send, locale)),
         );
-    // Why: the list and the foot sit on one material; the gap above the
-    // destinations parts them, where a rule drew a bright line on the glass.
+    // Why: the list and the foot sit on one material; a hairline in the
+    // muted border ink, inset to the rows, parts them with the small step
+    // either side, so at a short window the last session never sits on the
+    // first destination.
     let mut foot = col()
         .key("sidebar-foot")
         .w_full()
-        .pt(s.sm)
+        .pt(s.xs)
         .pb(s.xs)
         .gap(s.xxs)
-        .child(list);
+        .child(nav::rule(t))
+        .child(list.pt(s.xs));
     if let Some(account) = account {
         foot = foot.child(account.px(s.xs));
     }
@@ -132,10 +136,9 @@ pub(crate) fn destination<S: 'static>(
     let waiting = d.count.filter(|n| *n > 0 && off.is_none());
     let name = waiting.map_or_else(|| d.label.clone(), |n| strings::count(locale, &d.label, n));
     let selected = d.selected && off.is_none();
-    let (ink, glyph) = match (off, selected) {
-        (Some(_), _) => (k.c.text_faint, k.c.text_faint),
-        (None, true) => (k.c.text_base, k.c.icon_muted),
-        (None, false) => (k.c.text_muted, k.c.icon_muted),
+    let (ink, glyph) = match off {
+        Some(_) => (k.c.text_faint, k.c.text_faint),
+        None => (k.c.text_base, nav::glyph_ink(t, selected)),
     };
     let tip = off.map_or_else(
         || name.clone(),
@@ -149,7 +152,7 @@ pub(crate) fn destination<S: 'static>(
         .min_h(row_height(t, size))
         .gap(s.xs)
         .center_y()
-        .radius(k.radius.sm)
+        .radius(t.layout.control_radius)
         .child(icon(d.icon, t.icons.md).color(glyph).a11y_hidden());
     // Why: at Compact the tile is a square touch target holding the icon,
     // and the name is the link's and the tooltip's.
@@ -171,20 +174,19 @@ pub(crate) fn destination<S: 'static>(
     if let Some(why) = off {
         return item.description(why.to_owned()).disabled(true);
     }
-    item = item.focus_selected(selected).hover_fill(k.c.hover);
-    if selected {
-        item = item.fill(t.colors.interaction_selected);
-    }
+    item = nav::ground(t, item.focus_selected(selected), selected);
     if waiting.is_some() {
-        item = item.child(
+        // Why: on the list the dot takes the rows' one trailing slot, so the
+        // dots line up; on the compact tile it sits beside the icon.
+        item = item.child(if size.is_compact() {
             el().key("waiting")
                 .size(s.xs, s.xs)
                 .radius(t.layout.radius_full)
                 .fill(k.c.icon_accent)
-                .a11y_hidden(),
-        );
+                .a11y_hidden()
+        } else {
+            nav::trailing_dot(t, "waiting", k.c.icon_accent)
+        });
     }
-    k.interactive(item.focusable(true))
-        .focus_ring(s.xxs, -s.xxs, k.c.border_focus)
-        .on_press(move |state: &mut S| send(state, FrameIntent::OpenDestination(id.clone())))
+    nav::live(t, item).on_press(move |state: &mut S| send(state, FrameIntent::OpenDestination(id.clone())))
 }

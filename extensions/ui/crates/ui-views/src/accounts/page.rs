@@ -1,19 +1,21 @@
-//! The Instances page: a heading with Add instance, then the instances in
-//! the person's order on the kit's drag list, each with its status and its
-//! actions. Loading is skeleton rows at a row's height; empty is one muted
-//! line; offline and stale keep the rows under a line saying so; failed and
-//! a refusal by policy say why and what to do. A failed action is one line
-//! over the list. Removing asks first; adding opens the address dialog.
+//! The Instances page on the page scaffold: its title and one line with
+//! Add instance as the page's one primary action, then the instances in the
+//! person's order on the kit's drag list inside a section card, each with
+//! its status and its actions. Loading is skeleton rows at a row's height;
+//! empty is the scaffold's empty state; offline and stale keep the rows
+//! under a line saying so; failed and a refusal by policy say why and what
+//! to do. A failed action is one line over the list. Removing asks first;
+//! adding opens the address dialog.
 
-use systemprompt_ui_components::button::{ButtonKind, ButtonProps, ButtonSize, fit};
+use systemprompt_ui_components::button::{ButtonKind, ButtonProps};
 use systemprompt_ui_components::dialog::{ActionKind, Dialog, DialogAction};
 use systemprompt_ui_components::drag_list::{DragItem, DragList, DragState};
 use systemprompt_ui_components::locale::Catalogue;
 use systemprompt_ui_components::notice::InlineNotice;
+use systemprompt_ui_components::page::{Empty, Measure, Page, section_card};
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::Tokens;
-use systemprompt_ui_components::theme::rune::{El, col, row};
-use systemprompt_ui_components::typography;
+use systemprompt_ui_components::theme::rune::El;
 
 use super::add::add_dialog;
 use super::row::{AccountsLook, button, instance_row};
@@ -39,45 +41,25 @@ fn moved<S: InstancesHost>(state: &mut S, from: usize, to: usize) {
     state.instances_reorder(from, to);
 }
 
-fn header<S: InstancesHost>(look: AccountsLook<'_>, page: &InstancesPage) -> El {
+fn add_action<S: InstancesHost>(look: AccountsLook<'_>, page: &InstancesPage) -> El {
     let (t, size, l) = (look.t, look.size, look.l);
-    let s = &t.layout.space;
-    let title = W::Title.text(l);
-    let add = ButtonProps::new("instances-add-open", W::Add.text(l))
-        .kind(ButtonKind::Secondary)
-        .size(ButtonSize::Small)
+    ButtonProps::new("instances-add-open", W::Add.text(l))
+        .kind(ButtonKind::Primary)
         .disabled(matches!(
             page.load,
             PageLoad::Loading | PageLoad::Refused(_)
         ))
         .view(t, |st: &mut S| send(st, AccountsIntent::OpenAdd))
-        .min_h(touch_height(t, size));
-    let heading = col()
-        .key("instances-heading-copy")
-        .grow(1.0)
-        .shrink()
-        .min_w(s.none)
-        .gap(s.xxs)
-        .child(
-            typography::section_title(t, size, title)
-                .key("instances-heading")
-                .role("heading")
-                .label(title)
-                .level(1)
-                .focusable(true)
-                .truncate(),
-        )
-        .child(typography::meta(t, size, W::Description.text(l)).wrap());
-    let bar = if size.is_compact() {
-        col()
-    } else {
-        row().center_y()
-    };
-    bar.key("instances-header")
-        .w_full()
-        .gap(s.sm)
-        .child(heading)
-        .child(fit(size, add))
+        .min_h(touch_height(t, size))
+}
+
+fn empty(look: AccountsLook<'_>) -> El {
+    Empty::new(
+        "instances-empty",
+        W::EmptyTitle.text(look.l),
+        W::Empty.text(look.l),
+    )
+    .build(look.t, look.size)
 }
 
 fn list<S: InstancesHost>(
@@ -99,7 +81,8 @@ fn list<S: InstancesHost>(
             body: instance_row::<S>(look, page, (r, &edits.name), layer),
         });
     }
-    list.build(look.t, &edits.drag, layer)
+    let list = list.build(look.t, &edits.drag, layer);
+    section_card(look.t, "instances", (None, None), vec![list])
 }
 
 fn rows<S: InstancesHost>(
@@ -109,12 +92,7 @@ fn rows<S: InstancesHost>(
     layer: &mut Vec<El>,
 ) -> Vec<El> {
     if page.rows.is_empty() {
-        return vec![muted_line(
-            look.t,
-            "instances-empty",
-            W::Empty.text(look.l),
-            look.size,
-        )];
+        return vec![empty(look)];
     }
     vec![list::<S>(look, page, parts, layer)]
 }
@@ -157,7 +135,7 @@ fn state<S: InstancesHost>(
             );
             vec![refused_in(t, ("instances-refused", refusal), size, ask, l)]
         },
-        PageLoad::Empty => vec![muted_line(t, "instances-empty", W::Empty.text(l), size)],
+        PageLoad::Empty => vec![empty(look)],
         PageLoad::Ready => rows::<S>(look, page, parts, layer),
         PageLoad::Offline => {
             let mut out = vec![muted_line(t, "instances-offline", W::Offline.text(l), size)];
@@ -211,37 +189,27 @@ pub fn instances_page<S: InstancesHost>(
     (size, reduced): (SizeClass, bool),
     layer: &mut Vec<El>,
 ) -> El {
-    let s = &t.layout.space;
-    let look = AccountsLook {
-        t,
-        size,
-        l: page.locale,
-    };
+    let l = page.locale;
+    let look = AccountsLook { t, size, l };
     let failed = page.failed.as_deref().map(|cause| {
         InlineNotice::new(
             "instances-action-failed",
-            W::ActionFailed.say(page.locale, &[("cause", cause)]),
+            W::ActionFailed.say(l, &[("cause", cause)]),
         )
         .size_class(size)
         .build(t)
     });
-    let body = col()
-        .key("instances-body")
-        .role("region")
-        .label(W::Title.text(page.locale))
-        .w_full()
-        .gap(s.md)
-        .child(header::<S>(look, page))
+    let built = Page::new(INSTANCES_KEY, W::Title.text(l))
+        .description(W::Description.text(l))
+        .action(add_action::<S>(look, page))
+        .focusable_title(true)
+        .measure(Measure::Form)
+        .size_class(size)
+        .locale(l)
         .children(failed)
-        .children(state::<S>(look, page, (edits, reduced), layer));
+        .children(state::<S>(look, page, (edits, reduced), layer))
+        .build(t);
     add_dialog::<S>(look, (page.adding.as_ref(), &edits.url), layer);
     remove_dialog::<S>(t, page, layer);
-    col()
-        .key(INSTANCES_KEY)
-        .w_full()
-        .min_w(s.none)
-        .h_full()
-        .py(s.lg)
-        .px(if size.is_compact() { s.md } else { s.lg })
-        .child(crate::look::column("instances-column", body))
+    built
 }

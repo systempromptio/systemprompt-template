@@ -164,7 +164,13 @@ pub fn columns<S: 'static>(
             let wide = (now + HAIRLINE - grip).max(s.none);
             Some((
                 column(t, key, wide, motion, content),
-                divider(t, (side, width), r, (send, drag), c.locale),
+                divider(
+                    t,
+                    (side, width, c.drag.width(side).is_some()),
+                    r,
+                    (send, drag),
+                    c.locale,
+                ),
             ))
         },
         Shown::Overlay(_) | Shown::Hidden | Shown::Closed => None,
@@ -203,7 +209,7 @@ pub fn columns<S: 'static>(
 
 fn divider<S: 'static>(
     t: &Tokens,
-    (side, width): (Side, f32),
+    (side, width, holding): (Side, f32, bool),
     r: Range,
     (send, access): (WorkDispatch<S>, ColumnAccess<S>),
     locale: Locale,
@@ -219,15 +225,18 @@ fn divider<S: 'static>(
         Side::Pane => ("divider-pane", WorkWords::ResizePane.text(locale), -1.0),
     };
     // Why: the divider arrives with its column and lands at once; only the
-    // column's width moves (N1).
-    let line = still(
-        el().w(HAIRLINE)
-            .h_full()
-            .fill(k.c.border_base)
-            .a11y_hidden(),
-    );
-    still(el().key(key))
-        .role("separator")
+    // column's width moves (N1). At rest it is the hairline between the
+    // conversation and the column; hovered its band tints, pressed it takes
+    // the selection, and while a drag holds it the line is the focus colour.
+    let ink = if holding { k.c.border_focus } else { k.c.border_base };
+    let line = still(el().w(HAIRLINE).h_full().fill(ink).a11y_hidden());
+    let grip = still(el().key(key));
+    let grip = if holding {
+        grip.fill(t.colors.interaction_selected)
+    } else {
+        grip
+    };
+    grip.role("separator")
         .label(label)
         .range_value(f64::from(width), f64::from(r.min), f64::from(r.max))
         .range_step(f64::from(STEP))
@@ -236,9 +245,10 @@ fn divider<S: 'static>(
         .center()
         .cursor(pointer::RESIZE_COLUMN)
         .focusable(true)
+        .hover_fill(k.c.hover)
+        .press_fill(t.colors.interaction_selected)
         .focus_fill(t.colors.selection)
         .focus_ring(HAIRLINE * 2.0, -HAIRLINE, k.c.border_focus)
-        .hover(t.colors.selection)
         .child(line)
         .on_drag(move |st: &mut S, d: &mut Drag, _| {
             let held = access(st);

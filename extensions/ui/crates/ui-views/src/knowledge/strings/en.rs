@@ -155,5 +155,10 @@ pub(super) const fn text(key: KnowledgeWords) -> &'static str {
         KnowledgeWords::CmdPickLanguage => "Search in a language",
         KnowledgeWords::CmdAnyLanguage => "Search in any language",
         KnowledgeWords::CmdRetrySearch => "Search again",
+        KnowledgeWords::PageTitle => "Knowledge",
+        KnowledgeWords::PageDescription => {
+            "Your team's documents in spaces: search and ask them, read and edit them, and choose who sees each one."
+        },
+        KnowledgeWords::DocumentColumn => "Document",
     }
 }

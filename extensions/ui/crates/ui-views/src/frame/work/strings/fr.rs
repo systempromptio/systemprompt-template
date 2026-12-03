@@ -14,6 +14,7 @@ pub(super) const fn text(key: WorkWords) -> &'static str {
         WorkWords::Empty => {
             "Ouvrez un document, un fait, une décision ou une modification : il s'affiche ici, à côté de la conversation."
         },
+        WorkWords::EmptyTitle => "Rien d'ouvert ici",
         WorkWords::WorkingOn => "En cours :",
         WorkWords::ShowInPane => "L'affiche dans le volet de travail",
         WorkWords::BackToConversation => "Retour à la conversation",
