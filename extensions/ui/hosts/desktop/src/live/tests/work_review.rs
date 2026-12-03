@@ -5,6 +5,7 @@
 //! failure keep the card open with their reason. A proposer is named by the
 //! people lookup, and the pane's menu opens the document in the Drive.
 
+use systemprompt_drive::error::DriveError;
 use systemprompt_models::documents::client::{DrivePerson, DriveProposalDetail};
 use systemprompt_ui_views::drive::workspace::WorkspaceIntent;
 use systemprompt_ui_views::drive::{DriveIntent, ProposalState};
@@ -13,7 +14,7 @@ use systemprompt_ui_views::transcript::RowRef;
 
 use super::super::destinations::drive::{DriveProblem, ID, intent as drive_intent};
 use super::super::drive::ui::workspace_intent;
-use super::super::work::review::{ReviewFailure, Verdict, name_proposers};
+use super::super::work::review::{ReviewFailure, Verdict, failure, name_proposers};
 use super::super::work::{WorkEffect, WorkEvent, work, work_event};
 use super::super::{Effect, Event, LiveApp, Page};
 use super::work_pane::{DOCUMENT, document, open_session};
@@ -175,4 +176,36 @@ fn the_panes_menu_opens_and_open_in_the_drive_moves_the_document_to_the_centre()
     workspace_intent(&mut app, WorkspaceIntent::OpenInDrive);
     assert_eq!(app.page, Page::Section(DestinationView::Drive));
     assert!(!app.work.side.open, "the pane lets the document go");
+}
+
+#[test]
+fn a_landed_answer_frees_the_card_so_a_failed_re_read_cannot_leave_it_stuck() {
+    let mut app = with_card();
+    drive_intent(&mut app, DriveIntent::AcceptProposal(RowRef(P1.to_owned())));
+    app.take_effects();
+    answered(&mut app, Verdict::Accept, Ok(()));
+    assert_eq!(state(&app), ProposalState::Open);
+}
+
+#[test]
+fn a_plain_forbidden_is_a_failure_not_a_trip_to_the_browser() {
+    let forbidden = failure(&DriveError::Forbidden {
+        endpoint: "accept",
+        error_key: None,
+    });
+    assert!(
+        matches!(forbidden, ReviewFailure::Failed(_)),
+        "{forbidden:?}"
+    );
+}
+
+#[test]
+fn the_menu_closes_by_its_own_intent_and_never_reopens_by_it() {
+    let mut app = with_card();
+    workspace_intent(&mut app, WorkspaceIntent::ToggleMore);
+    assert!(app.drive.ui.workspace.more);
+    workspace_intent(&mut app, WorkspaceIntent::CloseMore);
+    assert!(!app.drive.ui.workspace.more);
+    workspace_intent(&mut app, WorkspaceIntent::CloseMore);
+    assert!(!app.drive.ui.workspace.more);
 }

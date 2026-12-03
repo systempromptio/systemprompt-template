@@ -42,7 +42,7 @@ fn person_client(handle: &DriveHandle) -> Result<DriveClient, DriveWithheld> {
     handle.client()
 }
 
-fn failure(error: &DriveError) -> ReviewFailure {
+pub(crate) fn failure(error: &DriveError) -> ReviewFailure {
     match error {
         DriveError::AgentRefused { .. } => ReviewFailure::Refused,
         DriveError::Conflict { .. } => ReviewFailure::Conflict,

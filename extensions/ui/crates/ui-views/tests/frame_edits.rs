@@ -10,7 +10,7 @@ use systemprompt_ui_views::components::theme::current;
 use systemprompt_ui_views::components::theme::rune::{Cx, El, Env, Runtime, TextEdit, col};
 use systemprompt_ui_views::frame::{
     ChangedFile, DetailFacts, DiffHost, DiffPage, DiffRow, FrameIntent, details_panel_with,
-    diff_page, rename_dialog, revert_dialog, reverted_strip,
+    diff_page, rename_dialog_in, revert_dialog, reverted_strip,
 };
 
 use crate::common::{BRAND, DESKTOP, Host, Run, apply, assert_labelled, find, has, run};
@@ -111,12 +111,12 @@ fn naming_send(s: &mut Naming, intent: FrameIntent) {
 
 fn rename_view(s: &Naming, _: &mut Cx<Naming>) -> El {
     let mut layer = Vec::new();
-    rename_dialog(
+    rename_dialog_in(
         current().tokens(false),
-        Some(&s.name),
-        naming_field,
+        (Some(&s.name), naming_field),
         naming_send,
         &mut layer,
+        systemprompt_ui_views::components::locale::Locale::En,
     );
     col().w_full().h_full().children(layer)
 }

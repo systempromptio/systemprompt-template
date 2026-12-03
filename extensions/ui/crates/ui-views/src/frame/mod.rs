@@ -80,7 +80,7 @@ pub use menubar::{
 };
 pub use menubar_view::{MenuBarAccess, WindowMenuBar};
 pub use open_sessions::{Landing, OpenSessions};
-pub use rename::{rename_dialog, rename_dialog_in};
+pub use rename::rename_dialog_in;
 pub use revert::{revert_dialog, revert_dialog_in, reverted_strip, reverted_strip_in};
 pub use session_menu::{
     MenuPlace, SessionMenu, SessionMenuAccess, SessionMenuAction, delete_dialog, delete_dialog_in,
@@ -94,7 +94,7 @@ pub use status_bar::{UpdateBar, titlebar_updating};
 pub use systemprompt_ui_components::size_class::SizeClass;
 pub use titlebar::{BarExtras, TitleBarStatus, title_bar_height, titlebar, titlebar_with};
 pub use update::{StatusMark, UpdateLine, UpdateView};
-pub use whats_new::{WhatsNew, WhatsNewHost, whats_new_dialog, whats_new_dialog_in};
+pub use whats_new::{WhatsNew, WhatsNewHost, whats_new_dialog_in};
 
 pub(crate) use account_menu::account_with_menu;
 pub(crate) use badge::badge;

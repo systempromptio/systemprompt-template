@@ -44,6 +44,7 @@ mod drafts;
 mod drive;
 mod drive_actions;
 mod drive_browse;
+mod drive_browse_firsts;
 mod drive_browse_verbs;
 mod drive_desks;
 mod drive_desks_slots;
@@ -123,8 +124,8 @@ mod work_artifact_keys;
 mod work_artifacts;
 mod work_pane;
 mod work_proposals;
-mod work_review;
 mod work_receipts;
+mod work_review;
 mod zoom;
 
 use systemprompt_device::accounts::{AccountsSnapshot, ProbeResult, ProbedInstance};

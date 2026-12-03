@@ -15,10 +15,9 @@ extensions/ui/crates/ui-phone/gates/lint-json-value.allow 1
 extensions/ui/crates/ui-theme/gates/check-dead-pub.allow 1
 extensions/ui/crates/ui-theme/gates/lint-core-globals.allow 11
 extensions/ui/crates/ui-tour/gates/lint-json-value.allow 5
-extensions/ui/crates/ui-views/gates/check-dead-pub.allow 8
+extensions/ui/crates/ui-views/gates/check-dead-pub.allow 7
 extensions/ui/crates/ui-views/gates/check-duplicate-types.allow 1
 extensions/ui/crates/ui-views/gates/lint-core-globals.allow 5
-extensions/ui/crates/ui-views/gates/lint-inline-comments.allow 1
 extensions/ui/hosts/android/gates/lint-core-globals.allow 8
 extensions/ui/hosts/android/gates/lint-env-vars.allow 1
 extensions/ui/hosts/desktop-tour/gates/lint-core-globals.allow 3
@@ -53,7 +52,7 @@ scripts/admin-link-exemptions.txt 10
 scripts/asset-reachability-exemptions.txt 11
 scripts/colour-literals-exemptions.txt 36
 scripts/frontend-standards-exemptions.txt 3
-scripts/kit-bypass-exemptions.txt 48
+scripts/kit-bypass-exemptions.txt 45
 scripts/mobile/parity-exemptions.txt 2
 scripts/motion-tokens-exemptions.txt 45
 scripts/raw-metrics-exemptions.txt 222

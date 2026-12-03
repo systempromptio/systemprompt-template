@@ -37,16 +37,6 @@ impl<S> Clone for WhatsNewHost<S> {
 impl<S> Copy for WhatsNewHost<S> {}
 
 // Why: drawn while the host holds a release to present.
-pub fn whats_new_dialog<S: 'static>(
-    t: &Tokens,
-    shown: Option<&WhatsNew>,
-    host: WhatsNewHost<S>,
-    layer: &mut Vec<El>,
-) {
-    whats_new_dialog_in(t, shown, host, layer, Locale::En);
-}
-
-// Why: as [`whats_new_dialog`], in the person's language.
 pub fn whats_new_dialog_in<S: 'static>(
     t: &Tokens,
     shown: Option<&WhatsNew>,

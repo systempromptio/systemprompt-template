@@ -13,17 +13,6 @@ use systemprompt_ui_components::theme::rune::{El, TextEdit};
 use super::{Dispatch, FrameIntent};
 
 // Why: the rename dialog, drawn while `asking` holds the host's field.
-pub fn rename_dialog<S: 'static>(
-    t: &Tokens,
-    asking: Option<&TextEdit>,
-    field: fn(&mut S) -> &mut TextEdit,
-    send: Dispatch<S>,
-    layer: &mut Vec<El>,
-) {
-    rename_dialog_in(t, (asking, field), send, layer, Locale::En);
-}
-
-// Why: as [`rename_dialog`], in the person's language.
 pub fn rename_dialog_in<S: 'static>(
     t: &Tokens,
     (asking, field): (Option<&TextEdit>, fn(&mut S) -> &mut TextEdit),
