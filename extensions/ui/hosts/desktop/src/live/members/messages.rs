@@ -8,11 +8,13 @@ use systemprompt_ui_views::business::MessagesIntent;
 use systemprompt_ui_views::components::theme::rune::TextEdit;
 use systemprompt_ui_views::governance::PageLoad;
 
-use super::super::{Effect, LiveApp};
+use systemprompt_ui_views::frame::work::DestinationView;
+
+use super::super::{Effect, LiveApp, work};
 use super::error::MembersError;
 use super::ids::ConversationId;
 use super::wire_messages::{ConversationView, MessageView};
-use super::{MemberEffect, read_failed};
+use super::{MemberEffect, people, read_failed};
 
 #[derive(Debug, Clone)]
 pub enum MessagesEffect {
@@ -61,6 +63,7 @@ pub struct MessagesState {
     pub open: Option<OpenThread>,
     pub draft: TextEdit,
     pub attachments: Vec<(DocumentId, String)>,
+    pub earlier_shown: bool,
 }
 
 pub fn read(app: &mut LiveApp) {
@@ -70,9 +73,29 @@ pub fn read(app: &mut LiveApp) {
     app.push(Effect::Members(MemberEffect::Messages(
         MessagesEffect::List,
     )));
+    people::ensure(app);
+}
+
+// Why: a conversation is opened from elsewhere (a member's Message action, a
+// notification) as Messages' own thread, with the list read beside it.
+pub fn open_conversation(app: &mut LiveApp, id: ConversationId) {
+    work::open_destination(app, DestinationView::Messages);
+    open(app, id);
+}
+
+// Why: a conversation the caller just started is listed at once, so its
+// thread has a title before the list is read again.
+pub fn adopt(app: &mut LiveApp, conversation: ConversationView) {
+    let state = &mut app.members.messages;
+    if state.conversations.iter().any(|c| c.id == conversation.id) {
+        return;
+    }
+    state.conversations.insert(0, conversation);
+    state.load = PageLoad::Ready;
 }
 
 fn open(app: &mut LiveApp, id: ConversationId) {
+    app.members.messages.earlier_shown = false;
     app.members.messages.open = Some(OpenThread {
         id: id.clone(),
         load: PageLoad::Loading,
@@ -131,6 +154,10 @@ pub fn intent(app: &mut LiveApp, intent: MessagesIntent) {
         },
         MessagesIntent::Send => send(app),
         MessagesIntent::AttachOpenDocument => attach(app),
+        MessagesIntent::ToggleEarlier => {
+            let shown = &mut app.members.messages.earlier_shown;
+            *shown = !*shown;
+        },
         MessagesIntent::RemoveAttachment(row) => {
             app.members
                 .messages

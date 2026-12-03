@@ -32,7 +32,7 @@ fn admits(app: &LiveApp, view: DestinationView) -> bool {
         DestinationView::Drive => drive::admitted(app),
         DestinationView::Brain => brain::admitted(app),
         DestinationView::Governance => governance::admitted(app),
-        DestinationView::Messages => members::admitted(app),
+        DestinationView::Messages | DestinationView::Members => members::admitted(app),
     }
 }
 
@@ -52,7 +52,8 @@ fn glyph(view: DestinationView) -> &'static Icon {
         DestinationView::Brain => &glyphs::SPARKLE,
         DestinationView::Governance => &kit_glyphs::SHIELD_CHECK,
         DestinationView::Inbox => &kit_glyphs::INBOX,
-        DestinationView::Messages => &kit_glyphs::AGENT,
+        DestinationView::Messages => &kit_glyphs::CHAT,
+        DestinationView::Members => &kit_glyphs::PEOPLE,
     }
 }
 

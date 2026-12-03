@@ -13,6 +13,7 @@ use systemprompt_ui_components::typography;
 use systemprompt_ui_components::locale::Locale;
 
 use super::strings::{self, NoticeWords as W, word};
+use super::toasts::body_of;
 use super::{Dispatch, Notice, NoticeMark, NotificationIntent};
 use crate::governance::{ago_in, two_line_height};
 
@@ -50,6 +51,7 @@ pub(super) fn notice_row<S: 'static>(
     .key(format!("{key}-title"))
     .truncate()
     .a11y_hidden();
+    let body = body_of(notice, l);
     let copy = col()
         .key(format!("{key}-copy"))
         .grow(1.0)
@@ -58,7 +60,7 @@ pub(super) fn notice_row<S: 'static>(
         .gap(s.xxs)
         .child(title.shrink().min_w(s.none))
         .child(
-            typography::meta(t, size, notice.body.clone())
+            typography::meta(t, size, body.clone())
                 .key(format!("{key}-body"))
                 .truncate()
                 .a11y_hidden(),
@@ -72,7 +74,7 @@ pub(super) fn notice_row<S: 'static>(
         .key(key.clone())
         .role("button")
         .label(strings::row_label(l, &notice.title, unread))
-        .description(format!("{}, {age}", notice.body))
+        .description(format!("{body}, {age}"))
         .focusable(true)
         .w_full()
         .min_h(two_line_height(t, size))

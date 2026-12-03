@@ -9,7 +9,7 @@ use systemprompt_harness::members::notifications::{Notification, NotificationsHa
 use systemprompt_ui_views::frame::FrameIntent;
 use systemprompt_ui_views::frame::work::{DestinationView, WorkSubject};
 use systemprompt_ui_views::notifications::{
-    NOT_STATED, NotificationIntent, NotificationOpening, closed, notification_bindings,
+    NOT_STATED, NotificationIntent, NotificationOpening, Subject, closed, notification_bindings,
 };
 use systemprompt_ui_views::transcript::{Make, RowRef};
 
@@ -19,6 +19,8 @@ use super::super::destinations::notice_rows::{Lead, lead};
 use super::super::destinations::notifications::{self, NoticeEvent};
 use super::super::destinations::{self, drive, unread_count};
 use super::super::effect::Listed;
+use super::super::members::messages::MessagesEffect;
+use super::super::members::{MESSAGES_ID, MemberEffect, entries};
 use super::super::{Effect, Event, LiveApp, intents};
 use super::inbox::{fed, inbox_of};
 use super::sessions::row;
@@ -263,4 +265,47 @@ fn the_unread_figure_follows_read_and_unread() {
     app.on(Event::Notifications(NoticeEvent::Inbox(inbox_of(none))));
     assert_eq!(unread_count(&app), 0);
     assert_eq!(notifications::entry(&app).and_then(|d| d.count), None);
+}
+
+#[test]
+fn a_notice_about_a_conversation_opens_its_thread_in_messages() {
+    let mut app = everything();
+    let n = about("msg_conversation", "k1");
+    assert_eq!(lead(&app, &n), Lead::Conversation("k1".to_owned()));
+    open_notice(&mut app, &row_ref(), &n);
+    assert!(super::super::work::shows(&app, DestinationView::Messages));
+    assert_eq!(
+        app.members.messages.open.as_ref().map(|t| t.id.as_str()),
+        Some("k1")
+    );
+    assert!(app.take_effects().iter().any(|e| matches!(
+        e,
+        Effect::Members(MemberEffect::Messages(MessagesEffect::Thread(id))) if id.as_str() == "k1"
+    )));
+}
+
+#[test]
+fn a_posted_message_is_one_row_pointing_at_the_thread_and_counted_apart_from_messages() {
+    let mut app = everything();
+    let posted = about("msg_conversation", "k1");
+    app.on(Event::Notifications(NoticeEvent::Inbox(inbox_of(vec![
+        posted,
+    ]))));
+    let today = chrono::Local::now().date_naive();
+    let sessions = &app.sessions;
+    let with = app
+        .notices
+        .model((sessions, true), chrono::Utc::now(), today);
+    assert!(matches!(&with.notices[0].subject, Subject::Conversation(id) if id.0 == "k1"));
+    let without = app
+        .notices
+        .model((sessions, false), chrono::Utc::now(), today);
+    assert_eq!(without.notices[0].subject, Subject::Feed);
+    assert_eq!(notifications::entry(&app).and_then(|d| d.count), Some(1));
+    let messages = entries(&app).into_iter().find(|d| d.id == MESSAGES_ID);
+    assert_eq!(
+        messages.and_then(|d| d.count),
+        None,
+        "its own source says none"
+    );
 }

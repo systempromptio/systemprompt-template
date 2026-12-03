@@ -4,8 +4,8 @@
 // palette entry.
 
 use systemprompt_ui_views::business::{
-    AttachmentChip, ConversationRow, MessageLine, MessagesHost, MessagesIntent, MessagesModel,
-    ThreadView, messages_bindings_in, messages_page,
+    AttachmentChip, AuthorKind, ConversationMode, ConversationRow, MessageLine, MessagesHost,
+    MessagesIntent, MessagesModel, ThreadView, messages_bindings_in, messages_page,
 };
 use systemprompt_ui_views::components::locale::Locale;
 use systemprompt_ui_views::components::theme::rune::{Cx, El, Runtime, TextEdit};
@@ -14,12 +14,14 @@ use systemprompt_ui_views::frame::work::Place;
 use systemprompt_ui_views::governance::PageLoad;
 use systemprompt_ui_views::transcript::{Reach, RowRef};
 
-use crate::views_support::{BRAND, REGULAR, find, has, run, settle, tokens};
+use crate::views_support::{BRAND, REGULAR, assert_state, find, has, run, settle, sizes, tokens};
 
 struct App {
     model: MessagesModel,
     text: TextEdit,
     intents: Vec<MessagesIntent>,
+    class: SizeClass,
+    dark: bool,
 }
 
 fn send(app: &mut App, intent: MessagesIntent) {
@@ -33,25 +35,35 @@ const fn draft(app: &mut App) -> &mut TextEdit {
 fn view(app: &App, _: &mut Cx<App>) -> El {
     let host = MessagesHost { send, draft };
     messages_page(
-        tokens(BRAND, false),
+        tokens(BRAND, app.dark),
         &app.model,
         &app.text,
         host,
-        SizeClass::Regular,
+        app.class,
     )
 }
 
-fn app(model: MessagesModel) -> Runtime<App> {
+fn app_at(
+    model: MessagesModel,
+    (class, dims): (SizeClass, (f32, f32)),
+    dark: bool,
+) -> Runtime<App> {
     run(
         App {
             model,
             text: TextEdit::default(),
             intents: Vec::new(),
+            class,
+            dark,
         },
         view,
-        REGULAR,
-        false,
+        dims,
+        dark,
     )
+}
+
+fn app(model: MessagesModel) -> Runtime<App> {
+    app_at(model, (SizeClass::Regular, REGULAR), false)
 }
 
 fn click(rt: &mut Runtime<App>, key: &str) {
@@ -73,6 +85,7 @@ fn list(unread: u32) -> MessagesModel {
             title: "#sales".to_owned(),
             unread,
             selected: false,
+            mode: ConversationMode::H2h,
         }],
         ..MessagesModel::default()
     }
@@ -90,8 +103,8 @@ fn thread(can_attach: bool, load: PageLoad) -> MessagesModel {
             body: "hello".to_owned(),
             when: "2026-12-03 09:00".to_owned(),
             edited: true,
-            deleted: false,
             attachments: vec!["Plan".to_owned()],
+            ..MessageLine::default()
         }],
         attachments: vec![AttachmentChip {
             id: RowRef("d1".to_owned()),
@@ -203,8 +216,174 @@ fn every_intent_has_a_palette_entry_in_every_language() {
             .inspect(|b| assert!(matches!(b.reach, Reach::Palette(title) if !title.is_empty())))
             .filter_map(|b| b.intent(row.clone()))
             .collect();
-        assert_eq!(made.len(), 7);
+        assert_eq!(made.len(), 8);
+        assert!(made.contains(&MessagesIntent::ToggleEarlier));
         assert!(made.contains(&MessagesIntent::Open(RowRef("k1".to_owned()))));
         assert!(made.contains(&MessagesIntent::RemoveAttachment(RowRef("k1".to_owned()))));
+    }
+}
+
+fn said(id: &str, author: &str, agent: Option<&str>) -> MessageLine {
+    MessageLine {
+        id: RowRef(id.to_owned()),
+        author: author.to_owned(),
+        author_kind: if agent.is_some() {
+            AuthorKind::Agent
+        } else {
+            AuthorKind::Person
+        },
+        agent: agent.map(str::to_owned),
+        body: format!("body of {id}"),
+        when: "2026-12-03 09:00".to_owned(),
+        ..MessageLine::default()
+    }
+}
+
+fn thread_of(
+    mode: ConversationMode,
+    lines: Vec<MessageLine>,
+    earlier_shown: bool,
+) -> MessagesModel {
+    let mut model = list(0);
+    model.thread = Some(ThreadView {
+        title: "#ops".to_owned(),
+        mode,
+        earlier_shown,
+        load: PageLoad::Ready,
+        messages: lines,
+        ..ThreadView::default()
+    });
+    model
+}
+
+fn label(rt: &Runtime<App>, key: &str) -> String {
+    find(rt, key).label.unwrap_or_default()
+}
+
+#[test]
+fn a_persons_words_are_a_plain_line_with_no_agent_cue() {
+    let rt = app(thread_of(
+        ConversationMode::H2h,
+        vec![said("m1", "Ana", None)],
+        false,
+    ));
+    assert!(has(&rt, "message-m1"));
+    assert!(!has(&rt, "message-m1-agent"));
+    assert!(label(&rt, "message-m1").starts_with("Ana, "));
+    assert!(!has(&rt, "thread-machine"));
+}
+
+#[test]
+fn a_message_an_agent_wrote_for_a_person_says_who_wrote_it_for_whom() {
+    let rt = app(thread_of(
+        ConversationMode::A2h,
+        vec![said("m1", "Ana", None), said("m2", "Ana", Some("scribe"))],
+        false,
+    ));
+    assert_eq!(label(&rt, "message-m2-agent"), "Agent");
+    assert!(label(&rt, "message-m2").starts_with("Written by scribe for Ana"));
+    assert!(!has(&rt, "message-m1-agent"));
+}
+
+#[test]
+fn the_agent_line_is_said_in_each_language() {
+    let want = [
+        (Locale::En, "Written by scribe for Ana"),
+        (Locale::Es, "Escrito por scribe para Ana"),
+        (Locale::Fr, "Écrit par scribe pour Ana"),
+        (Locale::Nl, "Geschreven door scribe voor Ana"),
+    ];
+    for (locale, line) in want {
+        let mut model = thread_of(
+            ConversationMode::A2h,
+            vec![said("m2", "Ana", Some("scribe"))],
+            false,
+        );
+        model.locale = locale;
+        let rt = app(model);
+        assert!(label(&rt, "message-m2").starts_with(line), "{locale:?}");
+    }
+}
+
+fn machine_lines() -> Vec<MessageLine> {
+    (1..=6)
+        .map(|n| {
+            said(
+                &format!("m{n}"),
+                "Ana",
+                Some(if n % 2 == 0 { "planner" } else { "builder" }),
+            )
+        })
+        .collect()
+}
+
+#[test]
+fn an_agents_only_thread_keeps_its_last_lines_and_says_both_sides_are_agents() {
+    let mut rt = app(thread_of(ConversationMode::A2a, machine_lines(), false));
+    assert!(label(&rt, "thread-machine-note").contains("Both sides"));
+    assert!(label(&rt, "thread-mode").contains("Agent to agent"));
+    for hidden in ["message-m1", "message-m2"] {
+        assert!(!has(&rt, hidden), "{hidden} is folded");
+    }
+    for shown in ["message-m3", "message-m4", "message-m5", "message-m6"] {
+        assert!(has(&rt, shown), "{shown} is drawn");
+    }
+    assert_eq!(label(&rt, "thread-earlier"), "Show 2 earlier lines");
+    assert!(has(&rt, "message-send"), "a person can step in");
+    click(&mut rt, "thread-earlier");
+    assert_eq!(rt.state.intents, [MessagesIntent::ToggleEarlier]);
+}
+
+#[test]
+fn the_folded_lines_show_when_asked_and_fold_again() {
+    let rt = app(thread_of(ConversationMode::A2a, machine_lines(), true));
+    assert!(has(&rt, "message-m1") && has(&rt, "message-m6"));
+    assert_eq!(label(&rt, "thread-earlier"), "Show fewer lines");
+    let short = app(thread_of(
+        ConversationMode::A2a,
+        machine_lines()[..3].to_vec(),
+        false,
+    ));
+    assert!(!has(&short, "thread-earlier"), "nothing to fold");
+}
+
+#[test]
+fn the_list_names_each_conversation_mode() {
+    let mut model = list(0);
+    model.conversations = [
+        ("k1", ConversationMode::H2h),
+        ("k2", ConversationMode::A2h),
+        ("k3", ConversationMode::A2a),
+    ]
+    .into_iter()
+    .map(|(id, mode)| ConversationRow {
+        id: RowRef(id.to_owned()),
+        title: id.to_owned(),
+        mode,
+        ..ConversationRow::default()
+    })
+    .collect();
+    let rt = app(model);
+    assert_eq!(label(&rt, "conversation-mode-k1"), "Person to person");
+    assert_eq!(label(&rt, "conversation-mode-k2"), "Agent and person");
+    assert_eq!(label(&rt, "conversation-mode-k3"), "Agent to agent");
+}
+
+#[test]
+fn every_kind_of_sender_passes_the_state_checks_at_each_size_in_both_schemes() {
+    for (class, dims) in sizes() {
+        for dark in [false, true] {
+            for (mode, lines) in [
+                (ConversationMode::H2h, vec![said("m1", "Ana", None)]),
+                (
+                    ConversationMode::A2h,
+                    vec![said("m2", "Ana", Some("scribe"))],
+                ),
+                (ConversationMode::A2a, machine_lines()),
+            ] {
+                let rt = app_at(thread_of(mode, lines, false), (class, dims), dark);
+                assert_state(&rt, class);
+            }
+        }
     }
 }

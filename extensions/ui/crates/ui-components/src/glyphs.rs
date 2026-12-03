@@ -162,3 +162,19 @@ pub static ARROW_LEFT: Icon = Icon {
     view: 16.0,
     body: r#"<path d="M13 8H3M7.25 3.75L3 8L7.25 12.25" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" fill="none"/>"#,
 };
+
+// Why: Messages is a speech bubble with its tail, so it reads apart from the
+// inbox's tray and the agent's robot head.
+pub static CHAT: Icon = Icon {
+    name: "sp-chat",
+    view: 16.0,
+    body: r#"<path d="M2.5 3H13.5V11H7L4 13.5V11H2.5Z" stroke="currentColor" stroke-linejoin="round" fill="none"/>"#,
+};
+
+// Why: Members is two heads over their shoulders, the one place a person is
+// drawn here; the kit has no people glyph.
+pub static PEOPLE: Icon = Icon {
+    name: "sp-people",
+    view: 16.0,
+    body: r#"<circle cx="6" cy="5.5" r="2.25" stroke="currentColor" fill="none"/><path d="M1.5 13C1.5 10.5 3.5 9 6 9C8.5 9 10.5 10.5 10.5 13" stroke="currentColor" stroke-linecap="round" fill="none"/><circle cx="11.25" cy="6" r="1.75" stroke="currentColor" fill="none"/><path d="M11.5 9.25C13.25 9.4 14.5 10.5 14.5 12.5" stroke="currentColor" stroke-linecap="round" fill="none"/>"#,
+};

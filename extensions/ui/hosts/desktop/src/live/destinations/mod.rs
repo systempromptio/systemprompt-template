@@ -166,7 +166,7 @@ pub fn refusal(app: &LiveApp, view: DestinationView) -> Option<String> {
         DestinationView::Drive => admission_of(app, ExtensionDestination::Drive),
         DestinationView::Brain => admission_of(app, ExtensionDestination::Brain),
         DestinationView::Governance => admission_of(app, ExtensionDestination::Governance),
-        DestinationView::Messages => super::members::admission(app),
+        DestinationView::Messages | DestinationView::Members => super::members::admission(app),
     };
     match admission {
         DestinationAdmission::Unstated => Some(NOT_STATED.to_owned()),

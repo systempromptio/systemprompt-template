@@ -14,6 +14,7 @@ pub(super) const fn text(key: NoticeWords) -> &'static str {
         NoticeWords::Retry => "Réessayer",
         NoticeWords::Toasts => "Notifications pendant votre travail",
         NoticeWords::Open => "Ouvrir",
+        NoticeWords::InMessages => "Nouveau message, ouvrez-le dans Messages",
         NoticeWords::UnreadRow => "Non lue : {{title}}",
         NoticeWords::AllRead => "Tout est lu",
         NoticeWords::UnreadOne => "{{count}} non lue",

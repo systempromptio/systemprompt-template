@@ -13,6 +13,7 @@ use systemprompt_ui_views::notifications::{NoticeMark, NotificationIntent};
 use systemprompt_ui_views::transcript::RowRef;
 
 use super::super::error::LiveError;
+use super::super::members::{self, ids::ConversationId};
 use super::super::{Effect, Event, LiveApp, work};
 use super::brain::BrainEffect;
 use super::notice_rows::{Lead, lead};
@@ -88,14 +89,20 @@ fn retry_opening(app: &mut LiveApp) {
 }
 
 // Why: a notice opens its subject where this window keeps it, marked read
-// on the way: its session in the centre, a document, fact or decision in
-// the working pane; one with no page here opens its row's detail.
+// on the way: its session in the centre, its conversation's thread in
+// Messages, a document, fact or decision in the working pane; one with no
+// page here opens its row's detail.
 pub fn open_notice(app: &mut LiveApp, row: &RowRef, notice: &Notification) {
     let title = notice.title.clone();
     let subject = match lead(app, notice) {
         Lead::Session(id) => {
             mark(app, row);
             app.select(id);
+            return;
+        },
+        Lead::Conversation(id) => {
+            mark(app, row);
+            members::messages::open_conversation(app, ConversationId::new(id));
             return;
         },
         Lead::Fact(id) => {

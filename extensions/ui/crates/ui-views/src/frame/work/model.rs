@@ -17,6 +17,7 @@ pub enum DestinationView {
     Brain,
     Governance,
     Messages,
+    Members,
 }
 
 impl DestinationView {
@@ -27,6 +28,7 @@ impl DestinationView {
             Self::Brain => WorkWords::Brain,
             Self::Governance => WorkWords::Governance,
             Self::Messages => WorkWords::Messages,
+            Self::Members => WorkWords::Members,
         }
     }
 
