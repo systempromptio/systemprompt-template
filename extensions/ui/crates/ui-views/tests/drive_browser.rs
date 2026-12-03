@@ -27,6 +27,7 @@ struct App {
     size: SizeClass,
     page: BrowserPage,
     rename: TextEdit,
+    search: TextEdit,
     intents: Vec<BrowserIntent>,
 }
 
@@ -35,7 +36,9 @@ fn item(id: &str, name: &str, kind: DocType, owner: Owner) -> BrowserItem {
         id: RowRef(id.to_owned()),
         name: name.to_owned(),
         kind,
+        can_trash: owner == Owner::Me,
         owner,
+        access: None,
         modified: when(3_600_000),
         trashed: false,
         can_edit: true,
@@ -97,6 +100,7 @@ const HOST: BrowserHost<App> = BrowserHost {
     send: apply,
     filters,
     rename: |a, _| &mut a.rename,
+    search: |a| &mut a.search,
 };
 
 fn filters(app: &mut App) -> &mut BrowserFilters {
@@ -111,6 +115,7 @@ impl App {
             size,
             page: page(DriveRead::Ready, width),
             rename: TextEdit::default(),
+            search: TextEdit::default(),
             intents: Vec::new(),
         }
     }
@@ -124,6 +129,7 @@ fn view(app: &App, _: &mut Cx<App>) -> El {
     let t = tokens(app.brand, app.dark);
     let input = BrowserInput {
         rename: &app.rename,
+        search: &app.search,
         thumb: &thumb,
     };
     let mut layer = Vec::new();

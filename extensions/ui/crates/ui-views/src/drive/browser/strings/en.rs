@@ -163,5 +163,7 @@ pub(super) const fn text(key: BrowserWords) -> &'static str {
         BrowserWords::CmdRetrySync => "Sync again",
         BrowserWords::CmdToggleSyncIssues => "Show or hide the sync problems",
         BrowserWords::CmdResolve => "Resolve this sync conflict",
+        BrowserWords::NoticeTrashedMany => "{{count}} documents are in the trash",
+        BrowserWords::CmdUndoTrash => "Undo moving to the trash",
     }
 }

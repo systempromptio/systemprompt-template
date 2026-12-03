@@ -169,5 +169,7 @@ pub(super) const fn text(key: BrowserWords) -> &'static str {
         BrowserWords::CmdRetrySync => "Sincronizar de nuevo",
         BrowserWords::CmdToggleSyncIssues => "Mostrar u ocultar los problemas de sincronización",
         BrowserWords::CmdResolve => "Resolver este conflicto de sincronización",
+        BrowserWords::NoticeTrashedMany => "{{count}} documentos están en la papelera",
+        BrowserWords::CmdUndoTrash => "Deshacer el paso a la papelera",
     }
 }

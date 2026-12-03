@@ -3,13 +3,15 @@
 //! The open document's sharing, people and comments, the thumbnails read,
 //! the uploads, the watch and every failure named by the action it met.
 
+use std::collections::HashMap;
+
 use systemprompt_drive::client::{
     DriveInvite, DriveInviteMade, DrivePublicLink, DrivePublicLinkMade, DriveThumbnail,
 };
 use systemprompt_drive::view::DocumentItem;
 use systemprompt_identifiers::{DocumentCommentId, DocumentFolderId, DocumentId, UserId};
 use systemprompt_models::documents::client::{
-    DriveComment, DriveDetail, DriveGrant, DrivePerson, DriveScope, ThumbnailSize,
+    DriveComment, DriveDetail, DriveFolder, DriveGrant, DrivePerson, DriveScope, ThumbnailSize,
 };
 
 use super::abilities::{DriveAbilities, DriveAbility};
@@ -34,6 +36,9 @@ pub enum DriveVerb {
     RenameFolder,
     Move,
     MoveFolder,
+    Subfolders,
+    CreateFolder,
+    Owners,
     Trash,
     Untrash,
     Restore,
@@ -74,6 +79,14 @@ pub struct DriveActions {
     pub cursor: Option<String>,
     pub scope: Option<DriveScope>,
     pub showing: Option<DocumentFolderId>,
+    // Why: the folders read so far, by their parent (`None` is the Drive's
+    // root), the browser's rows and the move picker's choices.
+    pub folders: HashMap<Option<DocumentFolderId>, Vec<DriveFolder>>,
+    // Why: who owns each document listed, and the names read for owners; the
+    // owner of a document this person owns is them.
+    pub owners: HashMap<DocumentId, UserId>,
+    pub owner_names: HashMap<UserId, Option<String>>,
+    pub me: Option<UserId>,
     pub generation: u64,
     pub optimism: Optimism,
     pub open: Option<Box<DriveDetail>>,

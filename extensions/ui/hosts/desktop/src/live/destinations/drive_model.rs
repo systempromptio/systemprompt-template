@@ -45,7 +45,7 @@ pub fn picked(row: &RowRef) -> Option<Picked<'_>> {
         .or_else(|| row.0.strip_prefix(DOCUMENT).map(Picked::Document))
 }
 
-fn folder_row(id: &DocumentFolderId) -> RowRef {
+pub(crate) fn folder_row(id: &DocumentFolderId) -> RowRef {
     RowRef(format!("{FOLDER}{id}"))
 }
 

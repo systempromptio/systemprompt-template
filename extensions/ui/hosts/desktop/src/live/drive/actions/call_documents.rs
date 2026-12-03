@@ -4,7 +4,9 @@ use systemprompt_drive::ListQuery;
 use systemprompt_identifiers::{
     ContextId, DocumentFolderId, DocumentId, DocumentRevisionId, UserId,
 };
-use systemprompt_models::documents::client::{DriveListing, DriveScope};
+use systemprompt_models::documents::client::{
+    CreateFolderRequest, DriveListing, DriveScope,
+};
 
 use super::call_share::{Client, fail};
 use super::optimism::OpTicket;
@@ -89,6 +91,29 @@ pub(super) async fn rename_folder(
 ) -> DriveAnswer {
     let result = async { drive?.rename_folder(&id, &name).await.map_err(|e| fail(&e)) }.await;
     DriveAnswer::FolderRenamed { id, result }
+}
+
+pub(super) async fn subfolders(drive: Client<'_>, parent: Option<DocumentFolderId>) -> DriveAnswer {
+    let result = async { drive?.folders(parent.as_ref()).await.map_err(|e| fail(&e)) }.await;
+    DriveAnswer::Subfolders { parent, result }
+}
+
+pub(super) async fn create_folder(
+    drive: Client<'_>,
+    name: String,
+    parent: Option<DocumentFolderId>,
+) -> DriveAnswer {
+    let request = CreateFolderRequest {
+        name,
+        parent_id: parent,
+    };
+    let result = async { drive?.create_folder(&request).await.map_err(|e| fail(&e)) }.await;
+    DriveAnswer::FolderCreated { result }
+}
+
+pub(super) async fn owners(drive: Client<'_>, users: Vec<UserId>) -> DriveAnswer {
+    let result = async { drive?.people(&users, None).await.map_err(|e| fail(&e)) }.await;
+    DriveAnswer::OwnersNamed { result }
 }
 
 pub(super) async fn move_document(

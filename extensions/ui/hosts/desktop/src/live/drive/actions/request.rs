@@ -53,6 +53,15 @@ pub enum DriveRequest {
         id: DocumentFolderId,
         to: Option<DocumentFolderId>,
     },
+    // Why: the folders directly under one parent (`None` is the Drive's
+    // root), read on their own so the browser draws them beside the listing.
+    Subfolders(Option<DocumentFolderId>),
+    CreateFolder {
+        name: String,
+        parent: Option<DocumentFolderId>,
+    },
+    // Why: the names of the people who own the listed documents.
+    Owners(Vec<UserId>),
     Trash {
         ticket: OpTicket,
         id: DocumentId,
@@ -173,6 +182,16 @@ pub enum DriveAnswer {
     FolderMoved {
         id: DocumentFolderId,
         result: Result<DriveFolder, DriveProblem>,
+    },
+    Subfolders {
+        parent: Option<DocumentFolderId>,
+        result: Result<Vec<DriveFolder>, DriveProblem>,
+    },
+    FolderCreated {
+        result: Result<DriveFolder, DriveProblem>,
+    },
+    OwnersNamed {
+        result: Result<Vec<DrivePerson>, DriveProblem>,
     },
     Trashed {
         ticket: OpTicket,

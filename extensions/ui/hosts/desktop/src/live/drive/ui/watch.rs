@@ -10,6 +10,7 @@ use super::super::super::destinations::drive::is_open;
 use super::super::super::{Effect, LiveApp};
 use super::super::actions::{DriveAnswer, DriveRequest};
 use super::browser::list;
+use super::browser_notice;
 use super::run::DriveUiEffect;
 
 fn open_document(app: &LiveApp) -> Option<DocumentId> {
@@ -77,6 +78,7 @@ pub fn focused(app: &mut LiveApp) {
 // settles the watch, a grant change reads the grants again, and the first
 // comments mark the threads read.
 pub fn answered(app: &mut LiveApp, answer: DriveAnswer) {
+    browser_notice::heard(app, &answer);
     let follow_up = match &answer {
         DriveAnswer::Listed { generation, result }
         | DriveAnswer::Searched { generation, result }
@@ -115,6 +117,7 @@ pub fn answered(app: &mut LiveApp, answer: DriveAnswer) {
         _ => None,
     };
     app.drive.actions.on_answer(answer);
+    browser_notice::after(app);
     match follow_up {
         Some(Some(request)) => app.push(Effect::DriveAction(request)),
         Some(None) => read(app),

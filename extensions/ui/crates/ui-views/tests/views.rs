@@ -35,6 +35,7 @@ mod drive_share_panel;
 mod drive_share_tabs;
 mod drive_states;
 mod drive_workspace_host;
+mod drive_workspace_pane;
 mod drive_workspace_states;
 mod editor_collab_awareness;
 mod editor_collab_presence;

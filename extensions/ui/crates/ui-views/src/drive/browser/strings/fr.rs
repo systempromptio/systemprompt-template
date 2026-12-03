@@ -169,5 +169,7 @@ pub(super) const fn text(key: BrowserWords) -> &'static str {
         BrowserWords::CmdRetrySync => "Resynchroniser",
         BrowserWords::CmdToggleSyncIssues => "Afficher ou masquer les problèmes de synchronisation",
         BrowserWords::CmdResolve => "Résoudre ce conflit de synchronisation",
+        BrowserWords::NoticeTrashedMany => "{{count}} documents sont dans la corbeille",
+        BrowserWords::CmdUndoTrash => "Annuler le passage à la corbeille",
     }
 }

@@ -14,6 +14,8 @@ mod request;
 mod run;
 mod state;
 mod state_answers;
+mod state_folders;
+mod state_uploads;
 mod upload;
 mod watch;
 

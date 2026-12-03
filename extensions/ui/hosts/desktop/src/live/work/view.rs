@@ -188,7 +188,8 @@ fn details_body(app: &LiveApp, t: &'static Tokens, size: SizeClass) -> El {
 
 // Why: a section's own view as the centre draws it: the same page the pane
 // lists, at the centre's size, held in the middle of the column so a page
-// with a measure does not hang off its leading edge.
+// with a measure does not hang off its leading edge. The Drive's browser has
+// no measure of its own and takes the whole width.
 #[must_use]
 pub fn section_body(
     t: &'static Tokens,
@@ -196,24 +197,30 @@ pub fn section_body(
     size: SizeClass,
     view: DestinationView,
 ) -> El {
+    let mut fills = false;
     let page = match view {
         DestinationView::Drive => {
             let mut layer = Vec::new();
-            let page = drive_ui::document_centre(app, t, size, &mut layer)
-                .unwrap_or_else(|| drive_ui::drive_list(app, t, size, &mut layer));
+            let document = drive_ui::document_centre(app, t, size, &mut layer);
+            fills = document.is_none();
+            let page = document.unwrap_or_else(|| drive_ui::drive_list(app, t, size, &mut layer));
             col().w_full().h_full().child(page).children(layer)
         },
         DestinationView::Brain => brain_body(app, t, size, (false, Place::Centre)),
         DestinationView::Governance => governance_body(app, t, size, Place::Centre),
         DestinationView::Inbox => notices_body(app, t, size, Place::Centre),
     };
-    row()
+    let section = row()
         .key("section-page")
         .role("region")
         .label(view.name_in(app.locale))
         .w_full()
         .h_full()
-        .min_h(t.layout.space.none)
+        .min_h(t.layout.space.none);
+    if fills {
+        return section.child(page);
+    }
+    section
         .child(el().grow(1.0))
         .child(page)
         .child(el().grow(1.0))

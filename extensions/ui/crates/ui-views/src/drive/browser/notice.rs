@@ -34,12 +34,16 @@ pub(super) fn notice<S: 'static>(
 ) -> Option<El> {
     let locale = page.locale;
     let told = match page.notice.as_ref()? {
-        BrowserNotice::Trashed { id, name } => {
-            let id = id.clone();
-            InlineNotice::new("browser-notice", W::NoticeTrashed.say(locale, &[("name", name)]))
-                .action(W::Undo.text(locale), move |s: &mut S| {
-                    send(s, BrowserIntent::Restore(id.clone()));
-                })
+        BrowserNotice::Trashed { items, name } => {
+            let said = if items.len() == 1 {
+                W::NoticeTrashed.say(locale, &[("name", name)])
+            } else {
+                W::NoticeTrashedMany.say(locale, &[("count", &items.len().to_string())])
+            };
+            InlineNotice::new("browser-notice", said).action(
+                W::Undo.text(locale),
+                move |s: &mut S| send(s, BrowserIntent::UndoTrash),
+            )
         },
         BrowserNotice::Failed { verb, cause } => InlineNotice::new(
             "browser-notice",

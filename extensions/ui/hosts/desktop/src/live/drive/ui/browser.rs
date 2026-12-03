@@ -1,145 +1,31 @@
-//! The Drive browser's page built from the actions' listing, and each of
-//! its presses carried out.
+//! The Drive browser's verbs carried out on the live state: a scope shown and
+//! read, a row opened, renamed or moved, a link copied, an upload retried.
+//! Each write goes to the actions, which offer it only while this person's
+//! access allows it; a write they refuse is told as a notice, never dropped.
 
-use chrono::Utc;
-use systemprompt_drive::view::DocumentItem;
-use systemprompt_harness::client::screen::drive::{DriveFailure, FolderNode, web_link};
+use systemprompt_harness::client::screen::drive::web_link;
 use systemprompt_identifiers::{DocumentFolderId, DocumentId};
 use systemprompt_models::documents::client::DriveScope;
 use systemprompt_ui_views::components::theme::rune::TextEdit;
-use systemprompt_ui_views::drive::DriveRead;
 use systemprompt_ui_views::drive::browser::{
-    BrowserItem, BrowserPage, BrowserScope, BrowserSort, BrowserUpload, DocType, Editing,
-    FolderChoice, Owner, Thumb, UploadState,
+    BrowserScope, Editing, FolderChoice, NoticeVerb, ROOT_ROW,
 };
 use systemprompt_ui_views::frame::work::{WorkIntent, WorkSubject};
 use systemprompt_ui_views::transcript::RowRef;
 
-use super::super::super::destinations::drive::{DriveProblem, words};
-use super::super::super::destinations::drive_model::when;
+use super::super::super::destinations::drive_model::{Picked, folder_row, picked};
 use super::super::super::{Effect, LiveApp, work};
-use super::super::actions::{DriveAbility, DriveRequest, UploadFault, UploadStage, UploadTicket};
-use super::picks;
+use super::super::actions::{DriveRequest, UploadTicket};
+use super::browser_nav::{enter, folder_of, refresh_folders, searching};
+use super::browser_notice::{refuse, trashed};
 
-fn doc_type(item: &DocumentItem) -> DocType {
-    let mime = item.mime_type.as_str();
-    match item.format.as_str() {
-        "markdown" | "md" => DocType::Markdown,
-        "html" => DocType::Html,
-        "pdf" => DocType::Pdf,
-        "sheet" | "csv" | "xlsx" => DocType::Sheet,
-        "slides" | "pptx" => DocType::Slides,
-        "document" | "docx" | "text" => DocType::Document,
-        _ if mime.starts_with("image/") => DocType::Image,
-        _ if mime == "application/pdf" => DocType::Pdf,
-        _ => DocType::Other,
-    }
-}
+pub(crate) use super::browser_rows::page;
 
-fn item(app: &LiveApp, doc: &DocumentItem) -> BrowserItem {
-    let actions = &app.drive.actions;
-    let owner = if doc.my_access.as_deref() == Some("owner") {
-        Owner::Me
-    } else {
-        Owner::Person(doc.my_access.clone().unwrap_or_default())
-    };
-    let thumb = if actions.thumbnails.iter().any(|(id, _, _)| id == &doc.id) {
-        Thumb::Ready
-    } else {
-        Thumb::None
-    };
-    BrowserItem {
-        id: RowRef(doc.id.to_string()),
-        name: doc.name.clone(),
-        kind: doc_type(doc),
-        owner,
-        modified: when(&doc.updated_at, Utc::now()),
-        trashed: false,
-        can_edit: actions.abilities(&doc.id).allows(DriveAbility::Rename),
-        thumb,
-    }
-}
-
-fn upload(item: &super::super::actions::DriveUploadItem) -> BrowserUpload {
-    #[expect(
-        clippy::cast_precision_loss,
-        reason = "a share of a file's bytes, drawn as a bar"
-    )]
-    let state = match &item.stage {
-        UploadStage::Queued => UploadState::Sending { fraction: 0.0 },
-        UploadStage::Sending { sent, total } => UploadState::Sending {
-            fraction: if *total == 0 {
-                0.0
-            } else {
-                *sent as f32 / *total as f32
-            },
-        },
-        UploadStage::Done(_) => UploadState::Done,
-        UploadStage::Failed(fault) => UploadState::Failed {
-            cause: match fault {
-                UploadFault::Problem(problem) => words(*problem).to_owned(),
-                UploadFault::Unreadable | UploadFault::Cancelled => String::new(),
-            },
-        },
-    };
-    BrowserUpload {
-        id: RowRef(item.ticket.0.to_string()),
-        name: item.name.clone(),
-        state,
-    }
-}
-
-fn read(app: &LiveApp) -> DriveRead {
-    let actions = &app.drive.actions;
-    if app.drive.ui.browser.listing && actions.items.is_empty() {
-        return DriveRead::Loading;
-    }
-    match actions.faults.last().map(|f| f.problem) {
-        Some(DriveProblem::Failed(
-            DriveFailure::Forbidden | DriveFailure::PersonOnly | DriveFailure::SuggestOnly,
-        )) if actions.items.is_empty() => DriveRead::Denied { rule: None },
-        Some(problem) if actions.items.is_empty() && !app.drive.ui.browser.listing => {
-            DriveRead::Failed {
-                cause: words(problem).to_owned(),
-            }
-        },
-        _ => DriveRead::Ready,
-    }
-}
-
-#[must_use]
-pub(crate) fn page(app: &LiveApp, width: f32) -> BrowserPage {
-    let ui = &app.drive.ui.browser;
-    let mut page = BrowserPage::new(read(app), width);
-    page.locale = app.locale;
-    page.scope = ui.scope.clone();
-    page.layout = ui.layout;
-    page.sort = ui.sort;
-    page.filters = ui.filters.clone();
-    page.filters_open = ui.filters_open;
-    page.selected.clone_from(&ui.selected);
-    page.menu.clone_from(&ui.menu);
-    page.new_open = ui.new_open;
-    page.editing = ui.editing.clone();
-    let mut items: Vec<BrowserItem> = app
-        .drive
-        .actions
-        .items
-        .iter()
-        .map(|d| item(app, d))
-        .collect();
-    items.retain(|i| picks(&ui.filters.types, i.kind.value()));
-    match ui.sort {
-        BrowserSort::Updated => items.sort_by_key(|i| i.modified.ago_ms),
-        BrowserSort::Name => items.sort_by_key(|i| i.name.to_lowercase()),
-        BrowserSort::Type => items.sort_by_key(|i| i.kind.value()),
-    }
-    page.items = items;
-    page.uploads = app.drive.actions.uploads.items.iter().map(upload).collect();
-    page
-}
-
+// Why: a folder's row is not a document's, so it names no document.
 pub(super) fn id_of(row: &RowRef) -> Option<DocumentId> {
+    if matches!(picked(row), Some(Picked::Folder(_))) {
+        return None;
+    }
     DocumentId::try_new(row.0.clone()).ok()
 }
 
@@ -149,96 +35,153 @@ pub(super) fn send(app: &mut LiveApp, request: Option<DriveRequest>) {
     }
 }
 
-// Why: the scope the browser shows asked for afresh, the watch's read too.
-pub(crate) fn list(app: &mut LiveApp) {
-    let (scope, folder) = match &app.drive.ui.browser.scope {
+fn scope_of(scope: &BrowserScope) -> (DriveScope, Option<DocumentFolderId>) {
+    match scope {
         BrowserScope::Shared => (DriveScope::Shared, None),
         BrowserScope::Recent => (DriveScope::Recent, None),
-        BrowserScope::Folder { id, .. } => (
-            DriveScope::Folder,
-            DocumentFolderId::try_new(id.0.clone()).ok(),
-        ),
+        BrowserScope::Folder { id, .. } => (DriveScope::Folder, folder_of(id)),
         BrowserScope::Mine | BrowserScope::Conversation { .. } => (DriveScope::Mine, None),
-    };
+    }
+}
+
+// Why: the scope the browser shows asked for afresh with its folders, the
+// watch's read too; a search in the field is asked again rather than the
+// scope, so a read on the watch's cadence never replaces its matches.
+pub(crate) fn list(app: &mut LiveApp) {
     app.drive.ui.browser.listing = true;
-    let request = app.drive.actions.list(scope, folder);
+    refresh_folders(app);
+    let (scope, folder) = scope_of(&app.drive.ui.browser.scope);
+    let request = if searching(app) {
+        let text = app.drive.ui.browser.search.text.trim().to_owned();
+        let scope = if scope == DriveScope::Folder {
+            DriveScope::Mine
+        } else {
+            scope
+        };
+        app.drive.actions.search(text, scope)
+    } else {
+        app.drive.actions.list(scope, folder)
+    };
     app.push(Effect::DriveAction(request));
 }
 
 pub(super) fn show(app: &mut LiveApp, scope: BrowserScope) {
-    app.drive.ui.browser.scope = scope;
-    app.drive.ui.browser.selected.clear();
+    let ui = &mut app.drive.ui.browser;
+    ui.scope = scope;
+    ui.selected.clear();
+    ui.editing = Editing::Idle;
+    ui.search.clear();
     list(app);
 }
 
-fn folders(nodes: &[FolderNode], depth: u32, out: &mut Vec<FolderChoice>) {
-    for node in nodes {
-        out.push(FolderChoice {
-            id: RowRef(node.id.to_string()),
-            name: node.name.clone(),
+pub(super) fn mover(app: &mut LiveApp, items: Vec<RowRef>) {
+    // Why: a folder cannot be moved into itself.
+    let moving: Vec<DocumentFolderId> = items.iter().filter_map(folder_of).collect();
+    let folders = app
+        .drive
+        .actions
+        .folder_choices()
+        .into_iter()
+        .filter(|(id, _, _)| !moving.contains(id))
+        .map(|(id, name, depth)| FolderChoice {
+            id: folder_row(&id),
+            name,
             depth,
-        });
-        folders(&node.children, depth.saturating_add(1), out);
-    }
+        })
+        .collect();
+    app.drive.ui.browser.editing = Editing::Move { items, folders };
 }
 
-pub(super) fn mover(app: &mut LiveApp, items: Vec<RowRef>) {
-    let mut choices = Vec::new();
-    if let Some(nodes) = app.drive.browse.folders.ready() {
-        folders(nodes, 0, &mut choices);
+fn destination(folder: &RowRef) -> Option<Option<DocumentFolderId>> {
+    if folder.as_str() == ROOT_ROW {
+        return Some(None);
     }
-    app.drive.ui.browser.editing = Editing::Move {
-        items,
-        folders: choices,
-    };
+    folder_of(folder).map(Some)
 }
 
 pub(super) fn move_to(app: &mut LiveApp, folder: &RowRef) {
     let Editing::Move { items, .. } = std::mem::take(&mut app.drive.ui.browser.editing) else {
         return;
     };
-    // Why: every choice the mover offers is a folder, so a row with no folder
-    // id moves nothing rather than moving to the root.
-    let to = match DocumentFolderId::try_new(folder.0.clone()) {
-        Ok(to) => to,
-        Err(error) => {
-            tracing::warn!(%error, "the chosen folder has no folder id; nothing moves");
-            return;
-        },
+    // Why: every choice the mover offers is the root or a folder, so a row
+    // naming neither moves nothing rather than moving to the root.
+    let Some(to) = destination(folder) else {
+        tracing::warn!(row = %folder.0, "the chosen place is neither a folder nor the root");
+        return;
     };
-    for id in items.iter().filter_map(id_of) {
-        let request = app.drive.actions.move_to(&id, Some(to.clone()));
-        send(app, request);
+    for row in &items {
+        if let Some(id) = folder_of(row) {
+            let can = app
+                .drive
+                .actions
+                .find_folder(&id)
+                .is_some_and(|f| app.drive.actions.is_me(&f.owner_user_id));
+            if can {
+                app.push(Effect::DriveAction(DriveRequest::MoveFolder {
+                    id,
+                    to: to.clone(),
+                }));
+            } else {
+                refuse(app, NoticeVerb::Move);
+            }
+        } else if let Some(id) = id_of(row) {
+            match app.drive.actions.move_to(&id, to.clone()) {
+                Some(request) => app.push(Effect::DriveAction(request)),
+                None => refuse(app, NoticeVerb::Move),
+            }
+        }
     }
 }
 
 pub(super) fn rename(app: &mut LiveApp, row: &RowRef) {
-    let name = app
-        .drive
-        .actions
-        .items
-        .iter()
-        .find(|i| i.id.as_str() == row.0)
-        .map(|i| i.name.clone())
-        .unwrap_or_default();
+    let actions = &app.drive.actions;
+    let name = match folder_of(row) {
+        Some(id) => actions.find_folder(&id).map(|f| f.name.clone()),
+        None => actions
+            .items
+            .iter()
+            .find(|i| i.id.as_str() == row.0)
+            .map(|i| i.name.clone()),
+    }
+    .unwrap_or_default();
     let ui = &mut app.drive.ui.browser;
     ui.rename = TextEdit::new(name);
     ui.editing = Editing::Rename(row.clone());
     ui.menu = None;
 }
 
+// Why: an empty name keeps the field open, as nothing can be renamed to it;
+// any other name is asked of the instance and shown at once, and a refusal
+// puts the old name back and says why.
 pub(super) fn save_rename(app: &mut LiveApp) {
-    let Editing::Rename(row) = std::mem::take(&mut app.drive.ui.browser.editing) else {
+    let Editing::Rename(row) = app.drive.ui.browser.editing.clone() else {
         return;
     };
-    let name = app.drive.ui.browser.rename.text.clone();
-    if let Some(id) = id_of(&row) {
-        let request = app.drive.actions.rename(&id, &name);
-        send(app, request);
+    let name = app.drive.ui.browser.rename.text.trim().to_owned();
+    if name.is_empty() {
+        return;
+    }
+    app.drive.ui.browser.editing = Editing::Idle;
+    if let Some(id) = folder_of(&row) {
+        let actions = &mut app.drive.actions;
+        if actions.rename_folder(&id, &name) {
+            app.push(Effect::DriveAction(DriveRequest::RenameFolder { id, name }));
+        } else {
+            refuse(app, NoticeVerb::Rename);
+        }
+    } else if let Some(id) = id_of(&row) {
+        match app.drive.actions.rename(&id, &name) {
+            Some(request) => app.push(Effect::DriveAction(request)),
+            None => refuse(app, NoticeVerb::Rename),
+        }
     }
 }
 
 pub(super) fn open(app: &mut LiveApp, row: &RowRef) {
+    if let Some(id) = folder_of(row) {
+        enter(app, &id);
+        return;
+    }
     let Some(doc) = app
         .drive
         .actions
@@ -281,14 +224,30 @@ pub(super) fn retry_upload(app: &mut LiveApp, row: &RowRef) {
     }
 }
 
-pub(super) fn each_selected(app: &mut LiveApp, act: fn(&mut LiveApp, &DocumentId)) {
-    let chosen = std::mem::take(&mut app.drive.ui.browser.selected);
-    for id in chosen.iter().filter_map(id_of) {
-        act(app, &id);
+// Why: a document moved to the trash leaves the listing at once, and the
+// notice offers the one press that brings it back; a folder is not trashed
+// by this window.
+pub(super) fn trash_rows(app: &mut LiveApp, rows: Vec<RowRef>) {
+    let mut done = Vec::new();
+    for row in rows {
+        let Some(id) = id_of(&row) else {
+            continue;
+        };
+        let name = app
+            .drive
+            .actions
+            .items
+            .iter()
+            .find(|i| i.id == id)
+            .map(|i| i.name.clone())
+            .unwrap_or_default();
+        match app.drive.actions.trash(&id) {
+            Some(request) => {
+                app.push(Effect::DriveAction(request));
+                done.push((row, name));
+            },
+            None => refuse(app, NoticeVerb::Trash),
+        }
     }
-}
-
-pub(super) fn trash(app: &mut LiveApp, id: &DocumentId) {
-    let request = app.drive.actions.trash(id);
-    send(app, request);
+    trashed(app, done);
 }

@@ -9,6 +9,9 @@
 
 mod browser;
 mod browser_intents;
+mod browser_nav;
+mod browser_notice;
+mod browser_rows;
 mod centre;
 mod desk_live;
 mod desks;
@@ -35,7 +38,7 @@ use systemprompt_ui_views::components::multiselect::Pick;
 use systemprompt_ui_views::components::theme::current;
 use systemprompt_ui_views::components::theme::rune::TextEdit;
 use systemprompt_ui_views::drive::browser::{
-    BrowserFilters, BrowserLayout, BrowserScope, BrowserSort, Editing,
+    BrowserFilters, BrowserLayout, BrowserNotice, BrowserScope, BrowserSort, Editing,
 };
 use systemprompt_ui_views::drive::share::{OwnerTransfer, Revoking};
 use systemprompt_ui_views::drive::workspace::{CommentFilter, DocPanes};
@@ -85,6 +88,10 @@ pub struct BrowserUi {
     pub new_open: bool,
     pub editing: Editing,
     pub rename: TextEdit,
+    // Why: the search field's text, kept across a document opened and left.
+    pub search: TextEdit,
+    // Why: what the last change told, until it is dismissed or replaced.
+    pub notice: Option<BrowserNotice>,
     // Why: a list asked for and not yet answered draws loading.
     pub listing: bool,
 }

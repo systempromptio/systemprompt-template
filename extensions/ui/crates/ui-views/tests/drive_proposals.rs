@@ -197,8 +197,8 @@ fn a_refused_proposal_falls_back_to_the_browser_and_says_where() {
 fn a_card_in_flight_holds_its_buttons_and_a_failure_keeps_them_with_its_reason() {
     let busy = vec![card("p1", ProposalState::Accepting)];
     let mut rt = run(Host::new(BRAND, false, busy), view, false);
-    assert!(find(&rt, "proposal-accept-p1").disabled);
-    assert!(find(&rt, "proposal-reject-p1").disabled);
+    assert!(!find(&rt, "proposal-accept-p1").focusable);
+    assert!(!find(&rt, "proposal-reject-p1").focusable);
     click(&mut rt, "proposal-accept-p1");
     rt.update(|host, _| assert!(host.intents.is_empty()));
 
@@ -206,7 +206,7 @@ fn a_card_in_flight_holds_its_buttons_and_a_failure_keeps_them_with_its_reason()
         reason: "The answer did not reach the instance.".to_owned(),
     };
     let rt = run(Host::new(BRAND, false, vec![card("p1", failed)]), view, false);
-    assert!(!find(&rt, "proposal-accept-p1").disabled);
+    assert!(find(&rt, "proposal-accept-p1").focusable);
     assert_eq!(
         find(&rt, "proposal-reason-p1").text.as_deref(),
         Some("The answer did not reach the instance.")

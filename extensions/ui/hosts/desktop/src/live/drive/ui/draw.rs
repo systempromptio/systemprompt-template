@@ -1,6 +1,6 @@
-//! The Drive's new views as the working pane and the centre draw them: the
-//! browser over the Drive's folder page, and an open document under its
-//! tabs and Share, as its workspace or, for an HTML page, its live page.
+//! The Drive's views as the working pane and the centre draw them: the
+//! browser, and an open document under its tabs and Share, as its
+//! workspace or, for an HTML page, its live page.
 
 use systemprompt_identifiers::DocumentId;
 use systemprompt_ui_views::components::anchored_popover::{Access, AnchoredState};
@@ -19,9 +19,7 @@ use systemprompt_ui_views::drive::workspace::{
     WorkspaceHost, WorkspaceParts, drive_workspace_centre, drive_workspace_editing,
     drive_workspace_pane,
 };
-use systemprompt_ui_views::drive::{
-    DriveHost, DrivePage, ReplyBox, drive_page, drive_preview_replying,
-};
+use systemprompt_ui_views::drive::{ReplyBox, drive_preview_replying};
 use systemprompt_ui_views::frame::SizeClass;
 use systemprompt_ui_views::frame::work::tabs::{TabHost, doc_tabs};
 use systemprompt_ui_views::transcript::RowRef;
@@ -34,12 +32,8 @@ use super::workspace::{self, DocFace, document, face};
 use super::pane::Seat;
 use super::{browser, browser_intents, keys, share, tabs, workspace_intents};
 
-const fn drive_read(app: &LiveApp) -> &DrivePage {
-    &app.drive.page
-}
-
-const fn drive_search(app: &mut LiveApp) -> &mut TextEdit {
-    &mut app.drive.search
+const fn search(app: &mut LiveApp) -> &mut TextEdit {
+    &mut app.drive.ui.browser.search
 }
 
 const fn filters(app: &mut LiveApp) -> &mut BrowserFilters {
@@ -86,15 +80,11 @@ const fn drag(app: &mut LiveApp) -> &mut DragState {
     &mut app.drive.ui.tabs.drag
 }
 
-const DRIVE_HOST: DriveHost<LiveApp> = DriveHost {
-    read: drive_read,
-    search: drive_search,
-    send: drive::intent,
-};
 const BROWSER_HOST: BrowserHost<LiveApp> = BrowserHost {
     send: browser_intents::browser,
     filters,
     rename,
+    search,
 };
 pub(super) const WORKSPACE_HOST: WorkspaceHost<LiveApp> = WorkspaceHost {
     popup: Access {
@@ -121,29 +111,19 @@ pub(super) fn width(app: &LiveApp) -> f32 {
     app.work.side.width.max(app.window.frame.width / 2.0)
 }
 
-// Why: the browser leads; the folder page under it keeps search, the
-// tree and the sync, which the browser does not draw yet.
+// Why: the browser is the Drive's one list: search, folders and their path,
+// the sync and every verb on a row are drawn and handled there.
 #[must_use]
 pub fn drive_list(app: &LiveApp, t: &'static Tokens, size: SizeClass, layer: &mut Vec<El>) -> El {
     let page = browser::page(app, width(app));
     let thumb = |row: &RowRef| super::desks::thumb(app, row);
+    let ui = &app.drive.ui.browser;
     let input = BrowserInput {
-        rename: &app.drive.ui.browser.rename,
+        rename: &ui.rename,
+        search: &ui.search,
         thumb: &thumb,
     };
-    let browser = drive_browser(t, (&page, &input), BROWSER_HOST, size, layer);
-    col()
-        .key("drive-views")
-        .w_full()
-        .gap(t.layout.space.sm)
-        .child(browser)
-        .child(drive_page(
-            t,
-            &app.drive.page,
-            &app.drive.search,
-            DRIVE_HOST,
-            size,
-        ))
+    drive_browser(t, (&page, &input), BROWSER_HOST, size, layer)
 }
 
 // Why: the Share popover with the button it opens from; the centre's head

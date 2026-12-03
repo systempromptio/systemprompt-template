@@ -92,7 +92,7 @@ pub(super) fn preview(state: &DriveState, open: &OpenDocument, now: DateTime<Utc
     }
 }
 
-pub(super) fn progress(status: &DriveStatus) -> SyncProgress {
+pub(crate) fn progress(status: &DriveStatus) -> SyncProgress {
     SyncProgress {
         running: status.phase == SyncPhase::Syncing,
         items: u64::try_from(status.counts.synced).unwrap_or(u64::MAX),

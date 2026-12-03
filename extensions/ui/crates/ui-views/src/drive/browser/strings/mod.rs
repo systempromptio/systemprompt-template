@@ -158,6 +158,8 @@ systemprompt_ui_components::catalogue_keys! {
         CmdRetrySync,
         CmdToggleSyncIssues,
         CmdResolve,
+        NoticeTrashedMany,
+        CmdUndoTrash,
     }
 }
 

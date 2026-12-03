@@ -12,6 +12,7 @@ use systemprompt_ui_components::theme::rune::{El, col};
 use systemprompt_ui_components::typography;
 
 use super::super::model::DriveRead;
+use super::super::strings::DriveWords;
 use super::super::states::{StateWords, button, denied, failed, offline, placeholder_rows};
 use super::super::touch_target;
 use super::edits::{bulk, mover, rename};
@@ -94,8 +95,8 @@ pub(super) const fn gutter(t: &Tokens, size: SizeClass) -> f32 {
     }
 }
 
-fn empty_words(page: &BrowserPage, searching: bool) -> W {
-    if page.filtered() || searching {
+fn empty_words(page: &BrowserPage) -> W {
+    if page.filtered() {
         return W::NoMatches;
     }
     match page.scope {
@@ -189,11 +190,14 @@ fn body<S: 'static>(
             denied(t, &words, size, ask)
         },
         DriveRead::Ready | DriveRead::Offline { .. } if page.items.is_empty() => {
-            EmptyState::new(
-                "browser-empty",
-                empty_words(page, !input.search.text.trim().is_empty()).text(locale),
-            )
-            .build(t)
+            // Why: a search that finds nothing says so in the Drive's own
+            // words, not those of a filter.
+            let words = if input.search.text.trim().is_empty() {
+                empty_words(page).text(locale)
+            } else {
+                DriveWords::NoMatches.text(locale)
+            };
+            EmptyState::new("browser-empty", words).build(t)
         },
         DriveRead::Ready | DriveRead::Offline { .. } => match page.layout {
             BrowserLayout::Grid => {

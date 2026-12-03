@@ -98,6 +98,7 @@ pub enum BrowserIntent {
     RetrySync,
     ToggleSyncIssues,
     Resolve(RowRef),
+    UndoTrash,
 }
 
 impl From<SyncAct> for BrowserIntent {

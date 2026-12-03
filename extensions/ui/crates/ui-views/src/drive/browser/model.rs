@@ -183,11 +183,12 @@ pub enum Editing {
     },
 }
 
-/// What the browser tells after a change: a document moved to the trash,
-/// which one press brings back, or why a change did not hold.
+/// What the browser tells after a change: documents moved to the trash,
+/// which one press brings back (`name` is the first's), or why a change did
+/// not hold.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum BrowserNotice {
-    Trashed { id: RowRef, name: String },
+    Trashed { items: Vec<RowRef>, name: String },
     Failed { verb: NoticeVerb, cause: String },
 }
 

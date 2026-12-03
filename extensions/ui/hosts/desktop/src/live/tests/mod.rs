@@ -121,6 +121,7 @@ mod work_artifact_keys;
 mod work_artifacts;
 mod work_pane;
 mod work_proposals;
+mod work_review;
 mod work_receipts;
 mod zoom;
 

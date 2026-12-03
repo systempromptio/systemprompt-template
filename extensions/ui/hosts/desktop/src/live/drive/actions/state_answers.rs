@@ -3,15 +3,13 @@
 //! A listing for the read it answers, a write settled or put back, and every
 //! failure named.
 
-use systemprompt_drive::client::DriveThumbnail;
 use systemprompt_drive::view::DocumentItem;
 use systemprompt_identifiers::{DocumentCommentId, DocumentId};
-use systemprompt_models::documents::client::{DriveComment, DriveListing, ThumbnailSize};
+use systemprompt_models::documents::client::{DriveComment, DriveListing};
 
 use super::optimism::OpTicket;
 use super::request::DriveAnswer;
 use super::state::{DriveActions, DriveVerb};
-use super::upload::UploadFault;
 use crate::live::destinations::drive::DriveProblem;
 
 impl DriveActions {
@@ -27,6 +25,7 @@ impl DriveActions {
         match result {
             Ok(listing) => {
                 let paged = self.cursor.is_some();
+                self.record_owners(&listing.documents, paged);
                 let fresh = listing.documents.iter().map(DocumentItem::from);
                 if paged {
                     self.items.extend(fresh);
@@ -78,28 +77,6 @@ impl DriveActions {
                     *slot = prior;
                 }
                 self.fault(verb, problem);
-            },
-        }
-    }
-
-    fn uploaded(
-        &mut self,
-        ticket: super::upload::UploadTicket,
-        result: Result<Box<systemprompt_models::documents::client::DriveCreated>, UploadFault>,
-    ) {
-        match result {
-            Ok(created) => {
-                let item = DocumentItem::from(&created.document);
-                self.uploads.finished(ticket, Ok(item.id.clone()));
-                if item.folder_id == self.showing && !self.items.iter().any(|i| i.id == item.id) {
-                    self.items.insert(0, item);
-                }
-            },
-            Err(fault) => {
-                if let UploadFault::Problem(problem) = fault {
-                    self.fault(DriveVerb::Upload, problem);
-                }
-                self.uploads.finished(ticket, Err(fault));
             },
         }
     }
@@ -165,6 +142,21 @@ impl DriveActions {
             },
             DriveAnswer::FolderMoved { result, .. } => {
                 self.only_fault(DriveVerb::MoveFolder, result.map(drop));
+            },
+            DriveAnswer::Subfolders { parent, result } => match result {
+                Ok(folders) => self.keep_folders(parent, folders),
+                Err(problem) => self.fault(DriveVerb::Subfolders, problem),
+            },
+            DriveAnswer::FolderCreated { result } => match result {
+                Ok(folder) => self.add_folder(folder),
+                Err(problem) => self.fault(DriveVerb::CreateFolder, problem),
+            },
+            DriveAnswer::OwnersNamed { result } => match result {
+                Ok(people) => self.keep_owner_names(people),
+                Err(problem) => {
+                    self.forget_unnamed();
+                    self.fault(DriveVerb::Owners, problem);
+                },
             },
             DriveAnswer::Restored { result, .. } => {
                 self.only_fault(DriveVerb::Restore, result.map(drop));
@@ -273,18 +265,6 @@ impl DriveActions {
             DriveAnswer::Uploaded { ticket, result } => self.uploaded(ticket, result),
             // Why: `on_document` applied every other answer already.
             _ => {},
-        }
-    }
-
-    fn thumbnail(
-        &mut self,
-        id: DocumentId,
-        size: ThumbnailSize,
-        result: Result<Box<DriveThumbnail>, DriveProblem>,
-    ) {
-        match result {
-            Ok(thumb) => self.keep_thumbnail(id, size, *thumb),
-            Err(problem) => self.fault(DriveVerb::Thumbnail, problem),
         }
     }
 
