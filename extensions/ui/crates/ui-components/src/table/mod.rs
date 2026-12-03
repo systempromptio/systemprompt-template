@@ -8,7 +8,7 @@
 //! digits, rows alternate between the surface and the first layer, a row
 //! under the pointer takes the hover overlay, the selected row the accent
 //! tinted selection ground, the header is set small in the medium weight and
-//! the secondary ink over a hairline, a caption
+//! the secondary ink over a one point rule, a caption
 //! under the table counts the rows, and a table with no rows says so in one
 //! line under its header. Rune-kit's `Table` is not used: it reads its rows
 //! from the caller's state through accessors and needs a bounded viewport to
@@ -169,7 +169,7 @@ fn header(t: &Tokens, key: &str, columns: &[TableColumn], widths: &[f32]) -> El 
         .row_index(0)
         .sticky_top(t.layout.space.none)
         .fill(c.page)
-        .border_sides([none, none, t.layout.hairline, none], c.border_base);
+        .border_sides([none, none, t.layout.edge, none], c.border_base);
     for (i, column) in columns.iter().enumerate() {
         let style = t.kit.ty.small_medium;
         let words = text(column.label.clone())
@@ -205,7 +205,7 @@ fn body_row(
         .key(format!("{key}-row-{r}"))
         .role("row")
         .row_index(r + 1)
-        .border_sides([none, none, t.layout.hairline, none], c.border_muted);
+        .border_sides([none, none, t.layout.edge, none], c.border_muted);
     for (i, column) in columns.iter().enumerate() {
         let value = cells.get(i).cloned().unwrap_or_default();
         let style = TextRole::Body.style(t, SizeClass::Regular);

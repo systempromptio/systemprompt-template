@@ -159,7 +159,7 @@ fn line(
         .focus_selected(chosen);
     // Why: the chosen project carries the sidebar's one selection ground.
     let root = if chosen {
-        root.fill(t.colors.accent_subtle)
+        root.fill(t.colors.interaction_selected)
     } else {
         root
     };

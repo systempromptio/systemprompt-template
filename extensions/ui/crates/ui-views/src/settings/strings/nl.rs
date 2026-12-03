@@ -83,6 +83,7 @@ pub(super) const fn text(key: Words) -> &'static str {
         Words::Listed => "{{name}}, {{source}}, {{what}}",
         Words::Push => "Pushmeldingen",
         Words::PushAbout => "Goedkeuringen die op je wachten, antwoorden en runs die klaar zijn",
+        Words::NoPushTitle => "Meldingen zijn niet beschikbaar op dit apparaat",
         Words::NoPush => "Dit apparaat ontvangt geen meldingen van de app.",
         Words::Search => "Sneltoetsen zoeken",
         Words::SearchHint => "Filter op actie of toets",

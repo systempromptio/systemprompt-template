@@ -124,12 +124,18 @@ pub(super) const fn text(key: ScheduledWords) -> &'static str {
         ScheduledWords::NoCredentials => "Ninguna",
         ScheduledWords::RecentRuns => "Ejecuciones recientes",
         ScheduledWords::NoRuns => "Aún no hay ejecuciones.",
+        ScheduledWords::RunsEmptyLine => {
+            "Pulsa Ejecutar ahora para probarla; cada ejecución aparece aquí."
+        },
         ScheduledWords::AllRuns => "Ver todas las ejecuciones",
         ScheduledWords::Enabled => "Activada",
         ScheduledWords::EnabledHint => "Se ejecuta sola cuando le toca.",
         ScheduledWords::Edit => "Editar",
         ScheduledWords::History => "Historial de cambios",
         ScheduledWords::NoHistory => "Aún no hay cambios.",
+        ScheduledWords::HistoryEmptyLine => {
+            "Aquí aparecen las ediciones, pausas y cambios de horario."
+        },
         ScheduledWords::ChangeCreated => "{{who}} creó la tarea",
         ScheduledWords::ChangeEdited => "{{who}} editó la tarea",
         ScheduledWords::ChangeSchedule => "{{who}} cambió la programación",

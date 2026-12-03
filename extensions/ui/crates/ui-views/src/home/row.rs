@@ -1,6 +1,8 @@
-//! One session on the Home page: the project's letter, the title in the
-//! strong body weight, the project's name muted after it and, while a run
-//! goes, the running dot. A press opens the session in its tab; the session
+//! One session on the Home page: the title in the regular body weight with
+//! the row's flexible width and, while a run goes, the running dot. Home
+//! lists one project's sessions, so the project's letter and name are not
+//! repeated on every row; the hover fill and the selected fill are the nav
+//! lists' own. A press opens the session in its tab; the session
 //! menu opens from its trigger on hover or focus, or a secondary press.
 
 use systemprompt_screens::sidebar::SessionEntry;
@@ -12,7 +14,7 @@ use systemprompt_ui_components::typography::TextRole;
 use super::Listing;
 use crate::frame::strings::FrameWords;
 use crate::frame::{
-    Dispatch, FrameIntent, MenuAt, MenuPlace, SessionMenu, SizeClass, badge, menu_trigger,
+    Dispatch, FrameIntent, MenuAt, MenuPlace, SessionMenu, SizeClass, menu_trigger,
     row_height, session_menu_at, toggle_menu,
 };
 use systemprompt_ui_components::locale::{Catalogue, Locale};
@@ -24,7 +26,7 @@ pub(super) fn session<S: 'static>(
     (size, send): (SizeClass, Dispatch<S>),
     layer: &mut Vec<El>,
 ) -> El {
-    let (project, locale) = (at.project, at.locale);
+    let locale = at.locale;
     let k = &t.kit;
     let s = &t.layout.space;
     let title = entry
@@ -43,13 +45,13 @@ pub(super) fn session<S: 'static>(
         .center_y()
         .radius(t.layout.control_radius)
         .hover_fill(k.c.hover)
-        .child(badge(t, project, size))
         .child(motion::connected(
             t,
             text(title.to_owned())
                 .key("title")
-                .font(TextRole::BodyStrong.style(t, size))
+                .font(TextRole::Body.style(t, size))
                 .color(k.c.text_base)
+                .grow(1.0)
                 .shrink()
                 .min_w(s.none)
                 .truncate()
@@ -58,19 +60,6 @@ pub(super) fn session<S: 'static>(
             "row",
             entry.id.as_ref(),
         ));
-    if let Some(name) = project {
-        root = root.child(
-            text(name.to_owned())
-                .key("project")
-                .font(TextRole::Body.style(t, size))
-                .color(k.c.text_muted)
-                .shrink()
-                .min_w(s.none)
-                .truncate()
-                .a11y_hidden(),
-        );
-    }
-    root = root.child(el().grow(1.0));
     if entry.busy {
         root = root.description(FrameWords::Running.text(locale)).child(
             el().key("running")

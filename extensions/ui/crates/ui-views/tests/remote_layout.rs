@@ -10,7 +10,7 @@ use systemprompt_ui_views::components::theme::rune_kit::root;
 use systemprompt_ui_views::frame::SizeClass;
 use systemprompt_ui_views::remote::{
     PairingPanel, REMOTE_PAGE_KEY, RelayState, RemoteHost, RemoteIntent, RemoteLoad,
-    RemoteNotOffered, RemotePageModel, remote_page,
+    RemoteNotOffered, RemotePageModel, ShownPairingCode, remote_page,
 };
 
 use crate::views_support::{BRAND, REGULAR, assert_labelled, find, has, run, tokens};
@@ -158,4 +158,34 @@ fn remote_with_no_instance_name_every_sentence_keeps_its_subject() {
             .iter()
             .any(|l| l == "This instance does not offer remote control.")
     );
+}
+
+// Why: nothing in "Pair a phone" runs past its card: the line wraps, the
+// code gives way in the middle with Copy beside it, the steps wrap.
+#[test]
+fn remote_the_pairing_card_holds_everything_inside_it() {
+    let mut a = app("acme.example", RelayState::Connected);
+    a.page.pairing = PairingPanel::Shown(ShownPairingCode {
+        payload: "systemprompt://pair/acme.example/7f3a9c2e4b1d".to_owned(),
+        code: "systemprompt://pair/acme.example/7f3a9c2e4b1d".to_owned(),
+        seconds_left: 120,
+        copied: false,
+    });
+    let rt = run(a, view, (REGULAR.0, REGULAR.1 * 2.0), false);
+    let card = find(&rt, "remote-pairing").rect;
+    let right = card[0] + card[2] + 0.5;
+    for key in [
+        "remote-pairing-description",
+        "remote-pair-code",
+        "remote-pair-copy",
+        "remote-pair-step-open",
+        "remote-pair-step-scan",
+        "remote-pair-step-compare",
+    ] {
+        let r = find(&rt, key).rect;
+        assert!(r[0] + r[2] <= right, "{key} ends at {} past {right}", r[0] + r[2]);
+    }
+    let code = find(&rt, "remote-pair-code").rect;
+    let copy = find(&rt, "remote-pair-copy").rect;
+    assert!((code[1] - copy[1]).abs() < copy[3], "Copy sits beside the code");
 }

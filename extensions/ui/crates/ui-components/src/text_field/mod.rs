@@ -4,11 +4,11 @@
 //!
 //! The shell is what makes a field read as a field on every ground (NF-49): the
 //! opaque control background on every ground (chrome over the material too)
-//! and, at rest, an edge reaching the non-text contrast with a heavier bottom
-//! edge, as a Fluent text box has. While the field holds focus its bottom edge
-//! is the focus colour, which carries the non-text contrast (the danger colour
-//! while invalid); the focus ring around the box is drawn for keyboard focus
-//! alone. Typing, selection and composition are Rune's own field; the caller
+//! and, at rest, one even edge on all four sides, the quietest stroke that
+//! reaches the non-text contrast. While the field holds focus that edge is the
+//! focus colour all round and a ring of the focus width lies just outside it
+//! (the danger colour while invalid); the keyboard's own ring is drawn for
+//! keyboard focus alone. Typing, selection and composition are Rune's own field; the caller
 //! owns the `TextEdit` and lends it each frame.
 
 mod area;
@@ -16,7 +16,7 @@ mod area;
 pub use area::{AreaDraft, TextAreaProps};
 
 use systemprompt_ui_theme::Tokens;
-use systemprompt_ui_theme::rune::{Color, El, Icon, TextEdit, col, el, row};
+use systemprompt_ui_theme::rune::{Color, El, Icon, TextEdit, col, row};
 
 use crate::button::Glyph;
 use systemprompt_ui_theme::rune_kit::{Field, State, TextInput};
@@ -190,11 +190,11 @@ struct Look {
 
 // Why: the box a field is. rune-kit's boxed input fills with the panel's
 // own colour and its only edge at rest is a 6% shadow, so on a panel it
-// reads as bare text; the plain input sits in this box instead. Its edge
-// climbs the state ladder: the resting edge, the strong edge on hover, the
-// focus colour all round with the heavier bottom bar while it holds focus
-// (pointer or keyboard), the danger colour while invalid and the disabled
-// roles while disabled; the ring is the keyboard's alone (N2).
+// reads as bare text; the plain input sits in this box instead. Its one
+// even edge climbs the state ladder: the resting edge, the strong edge on
+// hover, the focus colour with the focus ring outside it while it holds
+// focus (pointer or keyboard), the danger colour while invalid and the
+// disabled roles while disabled. No side is ever heavier than another.
 fn shell(t: &Tokens, key: String, input: El, look: Look) -> El {
     let l = &t.layout;
     let c = &t.kit.c;
@@ -216,7 +216,6 @@ fn shell(t: &Tokens, key: String, input: El, look: Look) -> El {
     };
     let width = crate::focus::width(t);
     let marked = !look.disabled && (look.invalid || focused);
-    let bottom = if marked { l.space.none } else { l.hairline };
     let boxed = col().key(key).w_full().fill(ground);
     let boxed = if look.disabled || marked {
         boxed
@@ -229,18 +228,14 @@ fn shell(t: &Tokens, key: String, input: El, look: Look) -> El {
         .radius(l.control_radius)
         .continuous_corners()
         .clip_rounded(l.control_radius)
-        .border_sides([l.edge, l.edge, bottom, l.edge], line)
-        .focus_visible_within_ring(width, -width, crate::focus::color(t))
+        .border(l.edge, line)
         .child(row().key("field-row").w_full().center_y().child(input));
-    let boxed = if marked {
-        let ink = if look.invalid {
-            c.danger.fg
-        } else {
-            indicator(t)
-        };
-        boxed.child(el().key("focus-edge").w_full().h(width).fill(ink))
-    } else {
-        boxed
+    // Why: the ring follows any focus inside the box, the pointer's too, so
+    // a clicked field shows where typing goes; never at rest.
+    let boxed = match look {
+        Look { disabled: true, .. } => boxed,
+        Look { invalid: true, .. } => boxed.focus_within_ring(width, -width, c.danger.fg),
+        _ => boxed.focus_within_ring(width, -width, indicator(t)),
     };
     crate::motion::pressable(t, boxed)
 }
@@ -249,7 +244,7 @@ fn shell(t: &Tokens, key: String, input: El, look: Look) -> El {
 pub fn field_edge(t: &Tokens, el: El) -> El {
     let l = &t.layout;
     let width = crate::focus::width(t);
-    el.border_sides([l.edge, l.edge, l.hairline, l.edge], edge(t))
+    el.border(l.edge, edge(t))
         .focus_visible_within_ring(width, -width, crate::focus::color(t))
 }
 
@@ -265,7 +260,7 @@ fn hover_fill(t: &Tokens) -> Color {
     t.kit.on(t.kit.c.hover, fill(t))
 }
 
-// Why: the focused field's bottom edge, the focus colour, which reaches the
+// Why: the focused field's edge and ring, the focus colour, which reaches the
 // non-text contrast on every ground a field sits on.
 #[must_use]
 pub const fn indicator(t: &Tokens) -> Color {

@@ -234,6 +234,30 @@ fn every_brand_labels_the_dividers() {
     }
 }
 
+// At rest each divider draws one hairline in the subtle border role and no
+// band of its own over its side's ground.
+#[test]
+fn a_resting_divider_is_one_subtle_hairline() {
+    for dark in [false, true] {
+        let mut host = Host::new(1440.0, true, true, Side::Sidebar);
+        host.dark = dark;
+        let t = tokens(BRAND, dark);
+        let rt = start(host);
+        for key in ["divider-sidebar", "divider-pane"] {
+            let lines: Vec<_> = rt
+                .elements()
+                .iter()
+                .filter(|e| e.path.contains(key) && e.key.as_deref() != Some(key))
+                .collect();
+            assert!(!lines.is_empty(), "{key} draws its line");
+            for line in lines {
+                assert!(line.rect[2] <= 1.0 + f32::EPSILON, "{key}: {:?}", line.rect);
+                assert_eq!(line.fill, t.kit.c.border_muted, "{key}");
+            }
+        }
+    }
+}
+
 #[test]
 fn a_pane_that_cannot_dock_floats_and_its_scrim_closes_it() {
     let host = Host::new(800.0, false, true, Side::Pane);

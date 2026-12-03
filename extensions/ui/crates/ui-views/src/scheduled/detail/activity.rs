@@ -4,12 +4,14 @@
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps};
 use systemprompt_ui_components::chip::Chip;
 use systemprompt_ui_components::locale::Locale;
+use systemprompt_ui_components::page::Empty;
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, col, row};
-use systemprompt_ui_components::typography;
+use systemprompt_ui_components::theme::rune_kit::glyphs as kit_glyphs;
+use systemprompt_ui_components::{glyphs, typography};
 
-use crate::governance::{muted_line, touch_height, two_line_height};
+use crate::governance::{touch_height, two_line_height};
 use crate::scheduled::list::run_tone;
 use crate::scheduled::model::{ChangeEntry, RoutineChange, RunSummary, ScheduledDetail};
 use crate::scheduled::strings::{ScheduledWords as W, count, one, run_key, since, word};
@@ -73,12 +75,15 @@ pub(crate) fn runs<S: 'static>(
         .w_full()
         .gap(t.layout.space.xxs);
     list = if model.runs.is_empty() {
-        list.child(muted_line(
-            t,
-            "scheduled-runs-empty",
-            word(l, W::NoRuns),
-            size,
-        ))
+        list.child(
+            Empty::new(
+                "scheduled-runs-empty",
+                word(l, W::NoRuns),
+                word(l, W::RunsEmptyLine),
+            )
+            .glyph(&glyphs::REFRESH)
+            .build(t, size),
+        )
     } else {
         list.children(model.runs.iter().map(|r| run_row(t, r, cx, send)))
     };
@@ -89,12 +94,14 @@ pub(crate) fn runs<S: 'static>(
         .child(typography::section_title(t, size, word(l, W::RecentRuns)).role("heading"))
         .child(list)
         .child(
-            ButtonProps::new("scheduled-all-runs", word(l, W::AllRuns))
-                .kind(ButtonKind::Ghost)
-                .view(t, move |s: &mut S| {
-                    send(s, ScheduledIntent::AllRuns(id.clone()));
-                })
-                .min_h(touch_height(t, size)),
+            row().key("scheduled-all-runs-row").w_full().child(
+                ButtonProps::new("scheduled-all-runs", word(l, W::AllRuns))
+                    .kind(ButtonKind::Secondary)
+                    .view(t, move |s: &mut S| {
+                        send(s, ScheduledIntent::AllRuns(id.clone()));
+                    })
+                    .min_h(touch_height(t, size)),
+            ),
         )
 }
 
@@ -132,12 +139,15 @@ pub(crate) fn history(t: &Tokens, model: &ScheduledDetail, cx: Cx) -> El {
         .w_full()
         .gap(t.layout.space.xxs);
     let list = if model.history.is_empty() {
-        list.child(muted_line(
-            t,
-            "scheduled-history-empty",
-            word(l, W::NoHistory),
-            size,
-        ))
+        list.child(
+            Empty::new(
+                "scheduled-history-empty",
+                word(l, W::NoHistory),
+                word(l, W::HistoryEmptyLine),
+            )
+            .glyph(&kit_glyphs::FILE_TEXT)
+            .build(t, size),
+        )
     } else {
         list.children(model.history.iter().map(|e| change_row(t, e, cx)))
     };

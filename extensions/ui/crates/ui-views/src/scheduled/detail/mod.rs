@@ -14,6 +14,7 @@ pub use facts::ENABLED_SWITCH_KEY;
 
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps};
 use systemprompt_ui_components::locale::Locale;
+use systemprompt_ui_components::page::{Place, gutter};
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, col, row};
@@ -158,15 +159,16 @@ pub fn scheduled_detail<S: 'static>(
         .glyph(&glyphs::CHEVRON_LEFT)
         .view(t, move |st: &mut S| send(st, ScheduledIntent::Back))
         .min_h(touch_height(t, size));
+    let edge = gutter(t, Place::Centre, size);
     col()
         .key(SCHEDULED_DETAIL_KEY)
         .role("region")
         .label(word(l, W::DetailLabel))
         .w_full()
-        .px(if size.is_compact() { s.md } else { s.lg })
-        .py(s.md)
+        .px(edge)
+        .py(edge)
         .gap(s.md)
-        .child(back)
+        .child(row().key("scheduled-back-row").w_full().child(back))
         .children(offline(t, &model.load, cx))
         .child(body(t, model, cx, send))
 }

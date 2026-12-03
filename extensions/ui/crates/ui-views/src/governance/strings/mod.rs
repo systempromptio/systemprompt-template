@@ -116,6 +116,10 @@ systemprompt_ui_components::catalogue_keys! {
         CmdShowAllowed,
         CmdShowDenied,
         CmdShowSession,
+        RulesDefault,
+        NoDecisionsLine,
+        SetBy,
+        Reason,
     }
 }
 
