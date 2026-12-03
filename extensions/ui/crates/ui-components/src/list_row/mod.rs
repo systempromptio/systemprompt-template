@@ -17,8 +17,10 @@ type Attach = Box<dyn FnOnce(El, String) -> El>;
 
 crate::opaque_debug!(ListRow);
 
-/// A list row. With a press handler and not disabled it is a tab stop that
-/// Enter and Space activate. A long title truncates inside its column, so
+/// A list row.
+///
+/// With a press handler and not disabled it is a tab stop that Enter and
+/// Space activate. A long title truncates inside its column, so
 /// the meta and trailing parts keep their place at any width.
 pub struct ListRow {
     key: String,
@@ -209,7 +211,7 @@ impl ListRow {
             crate::focus::color(t),
         );
         match self.press {
-            Some(press) => press(root, key),
+            Some(press) => press(root.press_on_return(), key),
             None => root,
         }
     }

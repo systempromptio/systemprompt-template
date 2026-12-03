@@ -106,7 +106,8 @@ fn assert_inside_pane(h: &Harness<Pane>, control: &str) {
 
 #[test]
 fn five_long_tabs_stay_inside_a_320pt_pane_with_the_selected_tab_shown() {
-    for view in [tabs_view as fn(&Pane, &mut Cx<Pane>) -> El, compact_view] {
+    let views: [fn(&Pane, &mut Cx<Pane>) -> El; 2] = [tabs_view, compact_view];
+    for view in views {
         for dark in [false, true] {
             let state = Pane {
                 tab: LONG.len() - 1,

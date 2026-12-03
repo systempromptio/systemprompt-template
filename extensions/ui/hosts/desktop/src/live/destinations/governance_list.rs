@@ -14,7 +14,7 @@ use systemprompt_engine::store::SessionId;
 use systemprompt_harness::client::screen::governance::{
     self as screen, DecisionRecord, session_governance,
 };
-use systemprompt_ui_views::frame::work::Place;
+use systemprompt_ui_views::frame::work::{Place, WorkSubject};
 use systemprompt_ui_views::governance::{DecisionFilter, GovernanceDetail, GovernorDecision};
 use systemprompt_ui_views::transcript::RowRef;
 
@@ -95,4 +95,10 @@ pub fn narrow(state: &GovernanceState, open: Option<&SessionId>, model: &mut Gov
         };
         kept && (state.query.is_empty() || matches(d, &state.query))
     });
+}
+
+pub fn mark_open(subject: Option<&WorkSubject>, model: &mut GovernanceDetail) {
+    if let Some(WorkSubject::Decision { id, .. }) = subject {
+        model.wide.selected = Some(RowRef(id.clone()));
+    }
 }

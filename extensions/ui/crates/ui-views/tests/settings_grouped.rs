@@ -28,10 +28,10 @@ const HOST: GroupedHost<App> = GroupedHost {
 
 fn view(app: &App, _: &mut Cx<App>) -> El {
     let t = tokens(BRAND, false);
-    let page = match app.state.open {
-        Some(section) => settings_page(t, &app.state, section, HOST),
-        None => settings_root(t, &app.state, HOST),
-    };
+    let page = app.state.open.map_or_else(
+        || settings_root(t, &app.state, HOST),
+        |section| settings_page(t, &app.state, section, HOST),
+    );
     let sheet = settings_sheet(t, &app.state, HOST).map(|sheet| {
         col()
             .key("settings-sheet")
@@ -139,7 +139,7 @@ fn a_withheld_page_says_why_without_a_retry_and_a_failed_read_offers_one() {
     });
     state.servers = Held::Refused(SettingsProblem::Offline);
     let rt = open(state.clone(), Some(SettingsSection::Models));
-    let reason = find(&rt, "reason").label.clone().unwrap_or_default();
+    let reason = find(&rt, "reason").label.unwrap_or_default();
     assert!(reason.contains("this phone"), "{reason}");
     assert!(!has(&rt, "retry"));
     let mut rt = open(state, Some(SettingsSection::Servers));

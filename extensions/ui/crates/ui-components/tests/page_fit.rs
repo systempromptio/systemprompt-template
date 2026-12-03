@@ -61,8 +61,9 @@ fn nothing_past<S: 'static>(rt: &Runtime<S>, width: f32) {
         if e.exiting || e.rect[2] <= 0.0 {
             continue;
         }
+        let end = e.rect[0] + e.rect[2];
         assert!(
-            e.rect[0] + e.rect[2] <= width + SLACK,
+            end <= width + SLACK,
             "{:?} runs past {width}: {:?}",
             e.key,
             e.rect
@@ -115,7 +116,8 @@ fn the_search_keeps_its_least_width_and_the_chips_wrap_under_it() {
         let search = element(&rt, "bar-search");
         assert!(search.rect[2] >= SEARCH_LEAST - SLACK, "{width}: {:?}", search.rect);
         let filters = element(&rt, "bar-filters");
-        assert!(filters.rect[0] + filters.rect[2] <= width + SLACK);
+        let filters_end = filters.rect[0] + filters.rect[2];
+        assert!(filters_end <= width + SLACK);
         if width <= WIDTHS[0] {
             assert!(filters.rect[1] >= search.rect[1] + search.rect[3] - SLACK, "chips on a line of their own");
             let first = element(&rt, "chip-All");

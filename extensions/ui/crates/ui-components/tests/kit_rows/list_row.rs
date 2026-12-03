@@ -46,11 +46,16 @@ fn a_long_title_truncates_and_keeps_the_trailing_parts_in_the_row() {
         .elements()
         .into_iter()
         .rfind(|e| e.key.as_deref() == Some("title"))
-        .map(|e| e.rect)
-        .unwrap_or_else(|| panic!("no title in the long row"));
-    assert!(title[0] + title[2] <= row[0] + row[2], "the title leaves the row");
+        .map_or_else(|| panic!("no title in the long row"), |e| e.rect);
+    assert!(
+        title[0] + title[2] <= row[0] + row[2],
+        "the title leaves the row"
+    );
     let meta = element(&rt, "meta").rect;
-    assert!(title[0] + title[2] <= meta[0], "the title runs under the meta");
+    assert!(
+        title[0] + title[2] <= meta[0],
+        "the title runs under the meta"
+    );
 }
 
 #[test]

@@ -243,9 +243,9 @@ fn a_resting_divider_is_one_subtle_hairline() {
         host.dark = dark;
         let t = tokens(BRAND, dark);
         let rt = start(host);
+        let all = rt.elements();
         for key in ["divider-sidebar", "divider-pane"] {
-            let lines: Vec<_> = rt
-                .elements()
+            let lines: Vec<_> = all
                 .iter()
                 .filter(|e| e.path.contains(key) && e.key.as_deref() != Some(key))
                 .collect();

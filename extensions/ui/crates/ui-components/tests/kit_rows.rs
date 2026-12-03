@@ -79,10 +79,10 @@ pub fn inside<S: 'static>(rt: &Runtime<S>, container: &str, keys: &[&str]) {
     let edge = box_[0] + box_[2];
     for k in keys {
         let r = element(rt, k).rect;
+        let end = r[0] + r[2];
         assert!(
-            r[0] + r[2] <= edge + SLACK,
-            "{k} ends at {} past {container}'s edge {edge}",
-            r[0] + r[2]
+            end <= edge + SLACK,
+            "{k} ends at {end} past {container}'s edge {edge}"
         );
         assert!(r[2] <= box_[2] + SLACK, "{k} is wider than {container}");
     }

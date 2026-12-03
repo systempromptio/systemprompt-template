@@ -100,6 +100,7 @@ fn governance_body(app: &LiveApp, t: &'static Tokens, size: SizeClass, place: Pl
     );
     if place == Place::Centre {
         governance::narrow(&app.governance, app.current(), &mut model);
+        governance::mark_open(app.work.pane.current(), &mut model);
     }
     // Why: a group is named by its session's title, as the sidebar names it.
     for d in &mut model.decisions {
@@ -127,7 +128,7 @@ fn decision_body(app: &LiveApp, t: &'static Tokens, id: &str, size: SizeClass) -
     model.decisions.retain(|d| d.id.0 == id);
     let rules: Vec<_> = model.decisions.iter().map(|d| d.rule.clone()).collect();
     model.applied.retain(|a| rules.contains(&a.rule));
-    detail(t, &model, size, governance::intent)
+    systemprompt_ui_views::governance::decision_detail(t, &model, size, governance::intent)
 }
 
 // Why: the inbox held to one notice, with where opening it stands under it.
