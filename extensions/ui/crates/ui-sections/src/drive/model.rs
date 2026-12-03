@@ -30,7 +30,7 @@ pub enum Reading {
 }
 
 /// What a document is, as its row's glyph and its reader need to know.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Default)]
 pub enum DocKind {
     Markdown,
     Text,
@@ -73,6 +73,18 @@ impl DocKind {
             Self::Text
         } else {
             Self::Other
+        }
+    }
+
+    #[must_use]
+    pub const fn template(self) -> Option<&'static str> {
+        match self {
+            Self::Markdown => Some("blank-markdown"),
+            Self::Text => Some("blank-text"),
+            Self::Word => Some("blank-docx"),
+            Self::Sheet => Some("blank-xlsx"),
+            Self::Slides => Some("blank-pptx"),
+            Self::Pdf | Self::Image | Self::Other => None,
         }
     }
 
@@ -166,6 +178,7 @@ pub enum SortKey {
     #[default]
     Name,
     Modified,
+    Kind,
 }
 
 /// The list's order; folders always stand before documents.

@@ -1,6 +1,8 @@
 //! What a press or a key in the Drive asks for.
 
-use super::model::{Access, DriveScope, SortKey};
+use super::model::{Access, DocKind, DriveScope, SortKey};
+use super::shown::Layout;
+use super::state::Ticket;
 use crate::row::RowRef;
 
 /// What a press or a key in a Drive view asks the section to do.
@@ -15,14 +17,24 @@ pub enum DriveIntent {
     ClearSearch,
     AskSort,
     SortBy(SortKey),
+    SortDir(bool),
+    SetLayout(Layout),
+    ToggleFilters,
+    SetKinds(Vec<DocKind>),
+    SetOwners(Vec<String>),
+    ClearFilters,
     Refresh,
     More,
     ToggleMenu(RowRef),
     CloseSheet,
     AskCreate,
     AskNewFolder,
-    AskNewDocument,
+    AskNewDocument(DocKind),
     Upload,
+    Dropped(Vec<String>),
+    CancelUpload(Ticket),
+    RetryUpload(Ticket),
+    DismissUploads,
     AskRename(RowRef),
     SubmitName,
     AskMove(RowRef),
@@ -33,6 +45,7 @@ pub enum DriveIntent {
     AskTrash(RowRef),
     ConfirmTrash,
     UndoTrash,
+    Restore(RowRef),
     DismissTrashed,
     Select(RowRef),
     ToggleSelect(RowRef),
@@ -59,5 +72,8 @@ pub enum DriveIntent {
     CopyMadeLink,
     RevokeLink(RowRef),
     RevokeInvite(RowRef),
+    Transfer(RowRef),
+    CopyLink(RowRef),
+    Download(RowRef),
     DismissNotice,
 }

@@ -5,10 +5,13 @@
 //! through the port.
 
 mod answers;
+mod arrange;
 mod browse;
 mod edits;
 mod reader;
 mod share;
+mod trash;
+mod uploads;
 
 use systemprompt_ui_components::locale::Locale;
 
@@ -83,6 +86,11 @@ pub fn dispatch<P: DrivePort>(port: &mut P, intent: DriveIntent) {
         I::ClearSearch => browse::clear_search(port),
         I::AskSort => port.drive().sheet = DriveSheet::Sort,
         I::SortBy(key) => browse::sort_by(port.drive(), key),
+        I::SortDir(descending) => arrange::sort_dir(port.drive(), descending),
+        I::SetLayout(layout) => port.drive().layout = layout,
+        I::ToggleFilters | I::SetKinds(_) | I::SetOwners(_) | I::ClearFilters => {
+            arrange::filters(port.drive(), intent);
+        },
         I::Refresh => {
             port.drive().failed = None;
             reread(port);
@@ -91,10 +99,14 @@ pub fn dispatch<P: DrivePort>(port: &mut P, intent: DriveIntent) {
         I::ToggleMenu(id) => browse::toggle_menu(port.drive(), id),
         I::CloseSheet => port.drive().sheet = DriveSheet::None,
         I::AskCreate => port.drive().sheet = DriveSheet::Create,
-        I::AskNewFolder | I::AskNewDocument | I::AskRename(_) | I::SubmitName => {
+        I::AskNewFolder | I::AskNewDocument(_) | I::AskRename(_) | I::SubmitName => {
             edits::name(port, intent);
         },
-        I::Upload => edits::upload(port),
+        I::Upload => uploads::pick(port),
+        I::Dropped(names) => uploads::dropped(port, names),
+        I::CancelUpload(ticket) => uploads::cancel(port, ticket),
+        I::RetryUpload(ticket) => uploads::retry(port, ticket),
+        I::DismissUploads => uploads::dismiss(port.drive()),
         I::AskMove(_)
         | I::AskCopy(_)
         | I::AskMoveSelected
@@ -102,8 +114,9 @@ pub fn dispatch<P: DrivePort>(port: &mut P, intent: DriveIntent) {
         | I::PickerUp
         | I::PickerConfirm => edits::picker(port, intent),
         I::AskTrash(_) | I::AskTrashSelected | I::ConfirmTrash | I::UndoTrash => {
-            edits::trash(port, intent);
+            trash::trash(port, intent);
         },
+        I::Restore(id) => trash::restore(port, id),
         I::DismissTrashed => port.drive().trashed = None,
         I::Select(_) | I::ToggleSelect(_) | I::SelectAll | I::ClearSelection => {
             browse::select(port.drive(), intent);
@@ -126,7 +139,10 @@ pub fn dispatch<P: DrivePort>(port: &mut P, intent: DriveIntent) {
         | I::CreateLink
         | I::CopyMadeLink
         | I::RevokeLink(_)
-        | I::RevokeInvite(_) => share::dispatch(port, intent),
+        | I::RevokeInvite(_)
+        | I::Transfer(_)
+        | I::CopyLink(_) => share::dispatch(port, intent),
+        I::Download(id) => port.request(DriveRequest::Download(id)),
         I::DismissNotice => port.drive().notice = None,
     }
 }

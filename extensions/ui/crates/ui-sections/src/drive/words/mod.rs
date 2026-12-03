@@ -18,6 +18,7 @@ systemprompt_ui_components::catalogue_keys! {
         NotShared,
         NotCommented,
         NotRestored,
+        NotDownloaded,
         Unreachable,
         NameEmpty,
         NameSeparator,
@@ -33,6 +34,7 @@ systemprompt_ui_components::catalogue_keys! {
         CanSharing,
         CanRevisions,
         CanComments,
+        CanDownload,
     }
 }
 

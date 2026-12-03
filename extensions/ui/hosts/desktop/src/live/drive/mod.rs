@@ -32,6 +32,7 @@ pub mod edit;
 // Why: the browser, workspace, share panel and tabs joined to the window.
 mod part_list;
 mod parts;
+pub(crate) mod port;
 mod row_keys;
 // Why: a workbook and a deck opened live, joined to the sheet and deck views.
 pub mod sheet;

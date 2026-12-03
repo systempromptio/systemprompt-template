@@ -17,14 +17,18 @@ pub(super) const fn text(key: DriveWords) -> &'static str {
         DriveWords::Path => "Pad",
         DriveWords::SortName => "Naam",
         DriveWords::SortModified => "Laatst gewijzigd",
+        DriveWords::SortKind => "Type",
         DriveWords::SortBy => "Sorteren: {{key}}",
         DriveWords::SortTitle => "Sorteren op",
         DriveWords::New => "Nieuw",
         DriveWords::NewTitle => "Toevoegen aan deze map",
         DriveWords::NewFolder => "Nieuwe map",
         DriveWords::NewDocument => "Nieuw document",
+        DriveWords::NewSheet => "Nieuwe spreadsheet",
+        DriveWords::NewDeck => "Nieuwe presentatie",
         DriveWords::Upload => "Een bestand uploaden",
         DriveWords::Uploading => "{{name}} wordt geüpload…",
+        DriveWords::UploadFailed => "{{name}} is niet geüpload",
         DriveWords::Loading => "Documenten laden",
         DriveWords::EmptyFolder => {
             "Deze map is leeg. Voeg een map, document of bestand toe met Nieuw."

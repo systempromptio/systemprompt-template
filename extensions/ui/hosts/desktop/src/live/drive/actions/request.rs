@@ -51,6 +51,11 @@ pub enum DriveRequest {
         name: String,
         parent: Option<DocumentFolderId>,
     },
+    CreateDocument {
+        name: String,
+        template: String,
+        folder: Option<DocumentFolderId>,
+    },
     // Why: the names of the people who own the listed documents.
     Owners(Vec<UserId>),
     Trash {
@@ -154,6 +159,7 @@ impl DriveRequest {
                 | Self::Move { .. }
                 | Self::MoveFolder { .. }
                 | Self::CreateFolder { .. }
+                | Self::CreateDocument { .. }
                 | Self::Trash { .. }
                 | Self::Untrash(_)
                 | Self::Transfer { .. }

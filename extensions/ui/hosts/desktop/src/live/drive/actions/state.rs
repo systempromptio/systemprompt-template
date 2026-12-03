@@ -38,6 +38,7 @@ pub enum DriveVerb {
     MoveFolder,
     Subfolders,
     CreateFolder,
+    CreateDocument,
     Owners,
     Trash,
     Untrash,

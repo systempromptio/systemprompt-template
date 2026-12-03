@@ -16,6 +16,7 @@ pub mod port;
 pub mod problem;
 pub mod reduce;
 pub mod sharing;
+pub mod shown;
 pub mod state;
 pub mod words;
 
@@ -23,6 +24,7 @@ pub use intent::DriveIntent;
 pub use port::{Asked, DriveAnswer, DrivePort, DriveRequest};
 pub use problem::{Capability, DriveNotice, DriveProblem, NoticeTitle};
 pub use reduce::{answer, dispatch, enter};
+pub use shown::{Filters, Layout, Upload, UploadStage};
 pub use state::{
     Body, DrivePage, DriveSheet, DriveState, MovePicker, NameAsk, NameForm, Optimism, Pending,
     Reader, Ticket, TrashAsk, Trashed,

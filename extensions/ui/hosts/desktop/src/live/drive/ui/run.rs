@@ -2,21 +2,25 @@
 //! watch's timer and the files chosen to upload.
 
 use std::path::PathBuf;
+use std::sync::Arc;
 use std::time::Duration;
 
 use rune::FileDialogError;
 use systemprompt_drive::client::ContentFormat;
 use systemprompt_identifiers::{DocumentFolderId, DocumentId, DocumentRevisionId};
 use systemprompt_ui_views::components::theme::rune::{FileDialogOptions, Tx};
+use systemprompt_ui_sections::drive::{Asked, DriveAnswer, DriveProblem, answer};
+use systemprompt_ui_sections::scheduled::InstanceFault;
 use systemprompt_ui_views::drive::browser::BrowserScope;
 
 use super::super::super::runner::{ServiceLink, link, settle};
-use super::super::super::{Effect, Event, LiveApp};
+use super::super::super::{Effect, Event, LiveApp, platform_requests};
 use super::super::sheet::pasted;
 use super::{desks, watch};
 use crate::platform::pdf::pages::{PdfJob, PdfSource};
 use crate::platform::pdf::raster::PdfFault;
 use crate::platform::pdf::worker::{PdfWorker, PdfiumRaster};
+use crate::platform::save_dialog::SaveRequest;
 
 /// What the Drive's views ask of the system.
 #[derive(Debug, Clone)]
@@ -38,6 +42,10 @@ pub enum DriveUiEffect {
     PdfJobs(Vec<PdfJob>),
     // Why: the open live page's permissions, consent and tool calls.
     Live(super::live_frame::LiveCall),
+    Download {
+        document: DocumentId,
+        name: String,
+    },
 }
 
 /// What the system answers.
@@ -54,6 +62,10 @@ pub enum DriveUiEvent {
     },
     PdfRendered,
     Live(super::live_frame::LiveHeard),
+    Downloaded {
+        name: String,
+        bytes: Option<Vec<u8>>,
+    },
 }
 
 pub(crate) fn choose_files(app: &mut LiveApp) {
@@ -65,14 +77,29 @@ fn chosen(app: &mut LiveApp, paths: &[PathBuf]) {
         BrowserScope::Folder { id, .. } => DocumentFolderId::try_new(id.0.clone()).ok(),
         _ => None,
     };
-    for job in app
+    let jobs = app
         .drive
         .actions
         .uploads
-        .enqueue(paths, folder.as_ref(), None)
-    {
+        .enqueue(paths, folder.as_ref(), None);
+    super::super::port::uploads_began(app, &jobs);
+    for job in jobs {
         app.push(Effect::DriveUpload(job));
     }
+}
+
+fn downloaded(app: &mut LiveApp, name: &str, bytes: Option<&Vec<u8>>) {
+    let Some(bytes) = bytes else {
+        let problem = DriveProblem::Instance(InstanceFault::Answer(None));
+        answer(app, DriveAnswer::Refused { asked: Asked::Download, problem });
+        return;
+    };
+    let request = SaveRequest {
+        title: name.to_owned(),
+        file_name: name.to_owned(),
+        directory: None,
+    };
+    platform_requests::save(app, request, Arc::from(bytes.clone()));
 }
 
 pub fn on_event(app: &mut LiveApp, event: &DriveUiEvent) {
@@ -97,6 +124,7 @@ pub fn on_event(app: &mut LiveApp, event: &DriveUiEvent) {
         },
         DriveUiEvent::PdfRendered => rendered(app),
         DriveUiEvent::Live(heard) => super::live_frame::on_event(app, heard.clone()),
+        DriveUiEvent::Downloaded { name, bytes } => downloaded(app, name, bytes.as_ref()),
     }
 }
 
@@ -179,5 +207,21 @@ pub fn run(link: &'static ServiceLink, effect: DriveUiEffect) {
         } => fetch(link, (document, revision, source)),
         DriveUiEffect::PdfJobs(jobs) => render(link, jobs),
         DriveUiEffect::Live(call) => super::live_frame::run(link, call),
+        DriveUiEffect::Download { document, name } => download(link, document, name),
     }
+}
+
+fn download(link: &'static ServiceLink, document: DocumentId, name: String) {
+    link.runtime.spawn(async move {
+        let bytes = match link.services.drive.client() {
+            Ok(client) => client
+                .content(&document, ContentFormat::Stored, None)
+                .await
+                .map(|read| read.bytes.to_vec())
+                .map_err(|error| tracing::warn!(%error, "the document was not read to save"))
+                .ok(),
+            Err(_) => None,
+        };
+        link.post(Event::DriveUi(DriveUiEvent::Downloaded { name, bytes }));
+    });
 }

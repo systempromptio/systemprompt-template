@@ -2,10 +2,12 @@
 // hands its host is kept in order, and nothing is carried out.
 
 mod answers;
+mod arrange;
 mod browse;
 mod edits;
 mod reader;
 mod share;
+mod uploads;
 mod words;
 
 use systemprompt_ui_sections::drive::model::{Access, DocKind, Entry, EntryKind, Listing};

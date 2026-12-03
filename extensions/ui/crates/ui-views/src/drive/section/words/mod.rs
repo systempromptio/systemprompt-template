@@ -3,6 +3,7 @@
 //! title) is its own catalogue in `systemprompt_ui_sections::drive`.
 
 use systemprompt_ui_components::locale::{Catalogue, Locale};
+use systemprompt_ui_sections::drive::model::DocKind;
 
 mod en;
 mod es;
@@ -24,14 +25,18 @@ systemprompt_ui_components::catalogue_keys! {
         Path,
         SortName,
         SortModified,
+        SortKind,
         SortBy,
         SortTitle,
         New,
         NewTitle,
         NewFolder,
         NewDocument,
+        NewSheet,
+        NewDeck,
         Upload,
         Uploading,
+        UploadFailed,
         Loading,
         EmptyFolder,
         EmptyRecent,
@@ -140,6 +145,22 @@ impl Catalogue for DriveWords {
             Locale::Es => es::text(self),
             Locale::Fr => fr::text(self),
             Locale::Nl => nl::text(self),
+        }
+    }
+}
+
+impl DriveWords {
+    #[must_use]
+    pub const fn new_document(kind: DocKind) -> Self {
+        match kind {
+            DocKind::Sheet => Self::NewSheet,
+            DocKind::Slides => Self::NewDeck,
+            DocKind::Markdown
+            | DocKind::Text
+            | DocKind::Word
+            | DocKind::Pdf
+            | DocKind::Image
+            | DocKind::Other => Self::NewDocument,
         }
     }
 }

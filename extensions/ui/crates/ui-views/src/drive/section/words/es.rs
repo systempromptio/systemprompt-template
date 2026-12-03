@@ -17,14 +17,18 @@ pub(super) const fn text(key: DriveWords) -> &'static str {
         DriveWords::Path => "Ruta",
         DriveWords::SortName => "Nombre",
         DriveWords::SortModified => "Última modificación",
+        DriveWords::SortKind => "Tipo",
         DriveWords::SortBy => "Orden: {{key}}",
         DriveWords::SortTitle => "Ordenar por",
         DriveWords::New => "Nuevo",
         DriveWords::NewTitle => "Añadir a esta carpeta",
         DriveWords::NewFolder => "Carpeta nueva",
         DriveWords::NewDocument => "Documento nuevo",
+        DriveWords::NewSheet => "Hoja de cálculo nueva",
+        DriveWords::NewDeck => "Presentación nueva",
         DriveWords::Upload => "Subir un archivo",
         DriveWords::Uploading => "Subiendo {{name}}…",
+        DriveWords::UploadFailed => "{{name}} no se subió",
         DriveWords::Loading => "Cargando documentos",
         DriveWords::EmptyFolder => {
             "Esta carpeta está vacía. Añade una carpeta, un documento o un archivo con Nuevo."

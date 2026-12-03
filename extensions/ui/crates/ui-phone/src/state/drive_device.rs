@@ -56,7 +56,7 @@ impl PhoneState {
             return;
         }
         self.heard_drive(DriveAnswer::Refused {
-            asked: Asked::Upload,
+            asked: Asked::Upload(None),
             problem: problem(refusal),
         });
     }
