@@ -12,9 +12,8 @@
 
 use chrono::Utc;
 use systemprompt_ui_views::artifact::{ArtifactHost, FormDraft, artifact};
-use systemprompt_ui_views::brain::{BrainHost, brain_page, fact_detail};
+use systemprompt_ui_views::brain::{brain_page, fact_detail};
 use systemprompt_ui_views::components::empty_state::EmptyState;
-use systemprompt_ui_views::components::graph::GraphState;
 use systemprompt_ui_views::components::theme::Tokens;
 use systemprompt_ui_views::components::theme::rune::{El, Key, KeyEvent, TextEdit, col};
 use systemprompt_ui_views::frame::work::{
@@ -31,20 +30,6 @@ use super::super::drive::ui as drive_ui;
 use super::super::members::view as members_view;
 use super::super::{LiveApp, intents as live_intents};
 use super::{forms, intents, strings};
-
-const fn brain_search(app: &mut LiveApp) -> &mut TextEdit {
-    &mut app.brain.search
-}
-
-const fn brain_graph(app: &mut LiveApp) -> &mut GraphState {
-    &mut app.brain.graph
-}
-
-const BRAIN_HOST: BrainHost<LiveApp> = BrainHost {
-    search: brain_search,
-    graph: brain_graph,
-    send: brain::intent,
-};
 
 // Why: the form the pane shows borrows the draft of the artifact shown.
 fn draft(app: &mut LiveApp) -> &mut FormDraft {
@@ -79,8 +64,8 @@ fn brain_body(
         open.locale = app.locale;
     }
     model.open.as_ref().filter(|_| fact).map_or_else(
-        || brain_page(t, &model, &app.brain.search, BRAIN_HOST, size),
-        |open| fact_detail(t, open, size, brain::intent),
+        || brain_page(t, &model, &app.brain.search, brain::BRAIN_HOST, size),
+        |open| fact_detail(t, open, size, brain::BRAIN_HOST),
     )
 }
 

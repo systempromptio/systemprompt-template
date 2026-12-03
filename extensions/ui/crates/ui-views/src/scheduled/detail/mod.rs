@@ -21,7 +21,7 @@ use systemprompt_ui_components::theme::rune::{El, col, row};
 use systemprompt_ui_components::{glyphs, typography};
 
 use super::list::{blocked, delete_dialog, loading, offline, status_chip};
-use super::model::{ScheduledDetail, ScheduledLoad};
+use super::model::{PageChrome, ScheduledDetail, ScheduledLoad};
 use super::strings::{ScheduledWords as W, one, word};
 use super::{Dispatch, ScheduledIntent};
 use crate::governance::touch_height;
@@ -59,13 +59,14 @@ fn header<S: 'static>(t: &Tokens, model: &ScheduledDetail, cx: Cx, send: Dispatc
                 .w_full()
                 .gap(t.layout.space.sm)
                 .center_y()
-                .child(
+                // Why: a host's bar already says the name.
+                .children((model.chrome == PageChrome::InPage).then(|| {
                     typography::page_title(t, size, r.name.clone())
                         .key("scheduled-detail-name")
                         .role("heading")
                         .shrink()
-                        .truncate(),
-                )
+                        .truncate()
+                }))
                 .child(status_chip(t, "scheduled-detail-status".to_owned(), r, cx)),
         )
         .child(
@@ -154,11 +155,16 @@ pub fn scheduled_detail<S: 'static>(
     let s = &t.layout.space;
     let title = one(l, W::DeleteTitle, ("name", &model.routine.name));
     delete_dialog(t, (title, model.confirm, l), send, layer);
-    let back = ButtonProps::new("scheduled-back", word(l, W::Back))
-        .kind(ButtonKind::Ghost)
-        .glyph(&glyphs::CHEVRON_LEFT)
-        .view(t, move |st: &mut S| send(st, ScheduledIntent::Back))
-        .min_h(touch_height(t, size));
+    // Why: a host's bar holds the way back; the page offers its own
+    // only where none does.
+    let back = (model.chrome == PageChrome::InPage).then(|| {
+        let back = ButtonProps::new("scheduled-back", word(l, W::Back))
+            .kind(ButtonKind::Ghost)
+            .glyph(&glyphs::CHEVRON_LEFT)
+            .view(t, move |st: &mut S| send(st, ScheduledIntent::Back))
+            .min_h(touch_height(t, size));
+        row().key("scheduled-back-row").w_full().child(back)
+    });
     let edge = gutter(t, Place::Centre, size);
     col()
         .key(SCHEDULED_DETAIL_KEY)
@@ -168,7 +174,7 @@ pub fn scheduled_detail<S: 'static>(
         .px(edge)
         .py(edge)
         .gap(s.md)
-        .child(row().key("scheduled-back-row").w_full().child(back))
+        .children(back)
         .children(offline(t, &model.load, cx))
         .child(body(t, model, cx, send))
 }

@@ -33,7 +33,7 @@ final class WalkUITests: XCTestCase {
 
     @MainActor
     private func back(_ app: XCUIApplication) {
-        let named = NSPredicate(format: "identifier ENDSWITH '-back' OR label == 'Back'")
+        let named = NSPredicate(format: "identifier == 'back' OR identifier ENDSWITH '-back' OR label == 'Back'")
         let button = app.descendants(matching: .any).matching(named).firstMatch
         if button.waitForExistence(timeout: 3) {
             button.tap()
@@ -149,7 +149,8 @@ final class WalkUITests: XCTestCase {
         detail(app, "nav-runs", "filter-active", 0, "22-runs-active")
         detail(app, "nav-runs", "filter-finished", 0, "23-runs-finished")
         detail(app, "nav-runs", "run-", 0, "24-run")
-        detail(app, "nav-schedules", "new-schedule", 0, "25-schedule-new")
+        detail(app, "nav-schedules", "scheduled-new", 0, "25-schedule-new")
+        detail(app, "nav-schedules", "routine-", 0, "25-schedule-detail")
         detail(app, "nav-documents", "open-library", 0, "26-drive")
         detail(app, "nav-documents", "open-knowledge", 0, "27-knowledge")
         detail(app, "nav-documents", "doc-", 0, "28-folder")

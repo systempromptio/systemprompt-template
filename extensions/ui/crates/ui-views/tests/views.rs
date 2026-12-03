@@ -33,6 +33,7 @@ mod drive_live_page;
 mod drive_pane;
 mod drive_proposals;
 mod drive_scroll;
+mod drive_section;
 mod drive_share_panel;
 mod drive_share_tabs;
 mod drive_states;

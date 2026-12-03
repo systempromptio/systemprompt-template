@@ -8,20 +8,37 @@
 //! draws it.
 
 mod bridges;
+mod chrome;
+mod cluster;
 mod draw;
+mod explore;
+mod extras;
 mod host;
+mod labels;
 mod layout;
+mod names;
+mod nav;
+mod node;
 mod strings;
 mod view;
+mod visible;
 
+pub use cluster::{clustered, layout_with};
+pub use explore::fit;
+pub use extras::{FocusDepth, GraphExtras, LayoutKind, LegendEntry, LegendMark};
 pub use host::{GraphHost, GraphIntent};
 pub use layout::{GraphLayout, layout};
 pub use view::GraphView;
+pub use visible::{VisibleGraph, neighbourhood, visible_subgraph};
 
 use std::collections::BTreeSet;
 
 #[cfg(test)]
+mod explore_tests;
+#[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod view_explore_tests;
 #[cfg(test)]
 mod view_tests;
 
@@ -85,6 +102,9 @@ pub struct GraphState {
     pub zoom: f32,
     pub selected: Option<String>,
     pub hovered: Option<String>,
+    pub expanded: BTreeSet<String>,
+    pub spotlight: Option<(String, FocusDepth)>,
+    pub matches: Option<BTreeSet<String>>,
     grip: Option<[f32; 2]>,
 }
 
@@ -95,6 +115,9 @@ impl Default for GraphState {
             zoom: 1.0,
             selected: None,
             hovered: None,
+            expanded: BTreeSet::new(),
+            spotlight: None,
+            matches: None,
             grip: None,
         }
     }

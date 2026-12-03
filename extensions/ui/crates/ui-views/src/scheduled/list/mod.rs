@@ -15,7 +15,7 @@ mod toolbar;
 
 pub use bindings::scheduled_list_bindings;
 pub use links::{PageLink, page_links};
-pub use menu::{DELETE_DIALOG_KEY, delete_dialog};
+pub use menu::{DELETE_DIALOG_KEY, RowCommand, delete_dialog, row_commands, row_menu_label};
 pub use rows::{ROUTINES_TABLE_KEY, last_words, next_words};
 pub(crate) use states::{blocked, empty, loading, offline};
 pub use status::{run_tone, status_chip, status_key, status_tone};
@@ -112,7 +112,7 @@ pub fn scheduled_list_under<S: 'static>(
         .px(if size.is_compact() { s.md } else { s.lg })
         .py(s.md)
         .gap(s.md)
-        .child(toolbar::title_bar(t, (size, l), send))
+        .child(toolbar::title_bar(t, (size, l), model.chrome, send))
         .children(under_title)
         .child(toolbar::tabs(t, model, size, send))
         .child(panel)

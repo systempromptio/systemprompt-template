@@ -10,9 +10,9 @@ use systemprompt_ui_views::frame::SizeClass;
 use systemprompt_ui_views::scheduled::detail::scheduled_detail;
 use systemprompt_ui_views::scheduled::list::scheduled_list_under;
 use systemprompt_ui_views::scheduled::model::{
-    ChangeEntry, CronSchedule, LastRun, ListOrder, RoutineChange, RoutinePlace, RoutineRow,
-    RoutineRunState, RoutineState, RunSummary, ScheduledDetail, ScheduledList, ScheduledLoad,
-    ScheduledTab, Until,
+    ChangeEntry, CronSchedule, LastRun, ListOrder, PageChrome, RoutineChange, RoutinePlace,
+    RoutineRow, RoutineRunState, RoutineState, RunSummary, ScheduledDetail, ScheduledList,
+    ScheduledLoad, ScheduledTab, Until,
 };
 use systemprompt_ui_views::scheduled::{ScheduledHost, ScheduledIntent};
 use systemprompt_ui_views::transcript::RowRef;
@@ -48,7 +48,7 @@ pub(crate) fn routine(id: &str, name: &str, state: RoutineState) -> RoutineRow {
         state,
         schedule: Some(at("0 9 * * *")),
         last: Some(LastRun {
-            state: RoutineRunState::Ok,
+            state: Some(RoutineRunState::Ok),
             ago: Elapsed::Hours(2),
         }),
         next: Some(Until::Hours(3)),
@@ -61,7 +61,7 @@ pub(crate) fn rows() -> Vec<RoutineRow> {
     let mut failing = routine("r2", "Weekly report", RoutineState::Active);
     failing.schedule = Some(at("0 7 * * 1,3,5"));
     failing.last = Some(LastRun {
-        state: RoutineRunState::Failed,
+        state: Some(RoutineRunState::Failed),
         ago: Elapsed::Days(1),
     });
     failing.next = Some(Until::Minutes(40));
@@ -85,6 +85,7 @@ pub(crate) fn rows() -> Vec<RoutineRow> {
 pub(crate) fn list(load: ScheduledLoad) -> ScheduledList {
     ScheduledList {
         locale: Locale::En,
+        chrome: PageChrome::InPage,
         load,
         tab: ScheduledTab::Mine,
         rows: rows(),
@@ -101,6 +102,7 @@ pub(crate) fn list(load: ScheduledLoad) -> ScheduledList {
 pub(crate) fn detail(load: ScheduledLoad) -> ScheduledDetail {
     ScheduledDetail {
         locale: Locale::En,
+        chrome: PageChrome::InPage,
         load,
         routine: routine("r1", "Morning brief", RoutineState::Active),
         prompt: "Summarise yesterday's tickets.".to_owned(),

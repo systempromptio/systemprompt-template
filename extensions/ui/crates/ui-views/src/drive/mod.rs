@@ -22,6 +22,7 @@ mod proposal;
 mod proposal_model;
 mod proposal_review;
 mod row;
+pub mod section;
 pub mod share;
 pub(crate) mod states;
 mod strings;

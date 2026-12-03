@@ -1,7 +1,7 @@
-// The look: no text under its contrast floor on its surface on any screen
-// in either scheme, phone rows at least the touch target with their
-// avatar, the composer's send idle with no draft, my bubble trailing, a
-// run of tools folded into one row, and the haptics a press plays.
+// The look: no text of an active control under its contrast floor on its
+// surface on any screen in either scheme, phone rows at least the touch target
+// with their avatar, the composer's send idle with no draft, my bubble
+// trailing, a run of tools folded into one row, and the haptics a press plays.
 
 use systemprompt_ui_phone::components::contrast::{NON_TEXT, TEXT, ratio};
 use systemprompt_ui_phone::components::theme::current;
@@ -61,6 +61,21 @@ fn ground(all: &[ElementInfo], at: usize, page: Color) -> Color {
         .fold(page, over)
 }
 
+// A disabled control's words have no floor (WCAG 1.4.3 exempts an inactive
+// component). The components draw one with the theme's disabled ink on its
+// disabled fill, so that pairing is what names it; the disabled ink on any
+// other ground is still measured.
+fn inactive(all: &[ElementInfo], at: usize, ink: Color, dark: bool) -> bool {
+    let tokens = current().tokens(dark);
+    let mut next = Some(at);
+    let mut on_disabled_fill = false;
+    while let Some(i) = next {
+        on_disabled_fill |= all[i].fill == tokens.kit.c.surface_disabled;
+        next = all[i].parent;
+    }
+    ink == tokens.colors.text_disabled && on_disabled_fill
+}
+
 fn floor(e: &ElementInfo) -> f32 {
     let size = e.text_style.as_ref().map_or(0.0, |style| style.size);
     if size >= LARGE { NON_TEXT } else { TEXT }
@@ -78,6 +93,9 @@ fn faint(
         let shown = e.text.as_deref().is_some_and(|t| !t.trim().is_empty());
         let drawn = e.rect[2] > 0.0 && e.rect[3] > 0.0 && e.visible[2] > 0.0 && e.visible[3] > 0.0;
         if !shown || !drawn || e.exiting || e.opacity < 0.99 || e.layer_opacity < 0.99 {
+            continue;
+        }
+        if inactive(&all, i, ink, dark) {
             continue;
         }
         let under = ground(&all, i, page);

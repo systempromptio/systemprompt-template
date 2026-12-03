@@ -11,9 +11,10 @@
 use chrono::{DateTime, Utc};
 use systemprompt_mobile::{FeatureFault, FeaturePhase, RunSchedulesSnapshot, ScheduleOutcome};
 use systemprompt_models::sessions::{SchedulePauseReason, ScheduleState, ScheduleSummary};
+use systemprompt_ui_components::locale::Elapsed;
 use systemprompt_ui_sections::row::RowRef;
 use systemprompt_ui_sections::scheduled::model::{
-    CronSchedule, RoutinePlace, RoutineRow, RoutineState, Until,
+    CronSchedule, LastRun, RoutinePlace, RoutineRow, RoutineState, Until,
 };
 use systemprompt_ui_sections::scheduled::{
     Asked, InstanceFault, RoutineFacts, ScheduledAnswer, ScheduledProblem,
@@ -46,6 +47,10 @@ fn until(now: DateTime<Utc>, at: DateTime<Utc>) -> Until {
     Until::from_seconds(u64::try_from((at - now).num_seconds()).unwrap_or(0))
 }
 
+fn since(now: DateTime<Utc>, at: DateTime<Utc>) -> Elapsed {
+    Elapsed::from_seconds(u64::try_from((now - at).num_seconds()).unwrap_or(0))
+}
+
 fn row(summary: &ScheduleSummary, now: DateTime<Utc>, owner: &str) -> RoutineRow {
     RoutineRow {
         id: row_ref(&summary.id),
@@ -60,8 +65,11 @@ fn row(summary: &ScheduleSummary, now: DateTime<Utc>, owner: &str) -> RoutineRow
             zone: ZONE.to_owned(),
         }),
         // Why: the client says when a schedule last fired, not how that run
-        // ended, and a row's last run is a state; it is left unsaid.
-        last: None,
+        // ended, so the row says when and no state.
+        last: summary.last_fired_at.map(|at| LastRun {
+            state: None,
+            ago: since(now, at),
+        }),
         next: summary.next_fire_at.map(|at| until(now, at)),
         unread: false,
         elsewhere: false,

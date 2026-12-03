@@ -1,7 +1,8 @@
 //! The inbox as one window or one phone holds it.
 //!
-//! The feed last read, every mark drawn before the instance has kept it, the last change it refused,
-//! the notice opened and where this device's push notifications stand.
+//! The feed last read, every mark drawn before the instance has kept it, the
+//! last change it refused, the notice opened and where this device's push
+//! notifications stand.
 
 use systemprompt_ui_components::locale::{Catalogue, Elapsed, Locale};
 

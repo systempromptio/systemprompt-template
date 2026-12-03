@@ -5,7 +5,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use super::{EdgeStyle, GraphLayout, GraphModel, GraphState, neighbours};
+use super::{EdgeStyle, GraphLayout, GraphModel, GraphState, neighbourhood, neighbours};
 use crate::theme::Tokens;
 use crate::theme::rune::{LineCap, Shape};
 
@@ -17,6 +17,7 @@ const DASH_GAP: f32 = 2.5;
 const MOST_DASHES: usize = 256;
 // Why: how much of itself a node away from the lit ones keeps.
 const DIM: f32 = 0.3;
+const FADED: f32 = 0.12;
 
 // Why: one frame of the graph: each node's centre and radius as drawn, the
 // node the view emphasises, and it with its neighbours.
@@ -24,7 +25,10 @@ pub(super) struct Scene<'a> {
     pub at: BTreeMap<&'a str, ([f32; 2], f32)>,
     pub focus: Option<&'a str>,
     pub selected: Option<&'a str>,
+    pub zoom: f32,
     lit: BTreeSet<String>,
+    spot: Option<BTreeSet<String>>,
+    matches: Option<BTreeSet<String>>,
 }
 
 impl<'a> Scene<'a> {
@@ -50,22 +54,53 @@ impl<'a> Scene<'a> {
             set.insert(id.to_owned());
             set
         });
+        let spot = state
+            .spotlight
+            .as_ref()
+            .filter(|(id, _)| at.contains_key(id.as_str()))
+            .map(|(id, depth)| neighbourhood(model, id, *depth));
         Self {
             focus,
             selected: state.selected.as_deref().filter(known),
+            zoom: state.zoom,
             at,
             lit,
+            spot,
+            matches: state.matches.clone(),
         }
     }
 
     // Why: with a node emphasised, it and its neighbours stay whole and
     // every other node falls back.
     pub(super) fn opacity(&self, id: &str) -> f32 {
-        if self.focus.is_none() || self.lit.contains(id) {
+        let lit = if self.focus.is_none() || self.lit.contains(id) {
             1.0
         } else {
             DIM
-        }
+        };
+        let found = if self.is_found(id) { 1.0 } else { DIM };
+        let spotted = if self.spotted(id) { 1.0 } else { FADED };
+        lit.min(found).min(spotted)
+    }
+
+    pub(super) fn spotted(&self, id: &str) -> bool {
+        self.spot.as_ref().is_none_or(|set| set.contains(id))
+    }
+
+    pub(super) fn is_found(&self, id: &str) -> bool {
+        self.matches.as_ref().is_none_or(|set| set.contains(id))
+    }
+
+    pub(super) const fn searching(&self) -> bool {
+        self.matches.is_some()
+    }
+
+    pub(super) fn lit(&self, id: &str) -> bool {
+        self.lit.contains(id)
+    }
+
+    pub(super) const fn spotlit(&self) -> bool {
+        self.spot.is_some()
     }
 }
 
@@ -87,7 +122,7 @@ pub(super) fn edges(t: &Tokens, model: &GraphModel, scene: &Scene<'_>) -> Shape 
             .is_some_and(|id| id == edge.from || id == edge.to);
         let (width, ink) = if lit {
             (t.icons.stroke, c.text_base)
-        } else if scene.focus.is_some() {
+        } else if scene.focus.is_some() || !(scene.spotted(&edge.from) && scene.spotted(&edge.to)) {
             (t.layout.hairline, c.border_base)
         } else {
             (t.layout.hairline, c.border_strong)

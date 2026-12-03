@@ -9,38 +9,39 @@
 //! fingers pan. Arrows move between nodes in id order. Under reduced motion
 //! the fall-back lands at once.
 
+use std::rc::Rc;
+
 use super::draw::{Scene, edges};
-use super::host::{GraphHost, GraphIntent};
+use super::host::GraphHost;
 use super::strings::GraphWords;
-use super::{GraphModel, GraphNode, GraphState, NodeRole, layout};
-use crate::button::ButtonSize;
-use crate::chart::series_color;
-use crate::icon_button::{IconButtonKind, IconButtonProps};
+use super::{
+    GraphExtras, GraphLayout, GraphModel, GraphNode, GraphState, layout_with, visible_subgraph,
+};
 use crate::locale::{Catalogue, Locale};
 use crate::size_class::SizeClass;
 use crate::theme::Tokens;
-use crate::theme::rune::{
-    Anim, Drag, El, Icon, Key, KeyEvent, MagnifyEvent, Phase, WheelEvent, canvas, col, el, row,
-};
-use crate::theme::rune_kit::glyphs::{FIT, MINUS, PLUS};
+use crate::theme::rune::{Anim, Drag, El, MagnifyEvent, Phase, WheelEvent, canvas, el};
 use crate::typography::caption;
-
-// Why: a name under a disc gets this many of the widest space step before
-// it is cut short.
-const NAME_SPAN: f32 = 3.0;
 // Why: Rune's own measure of a precise wheel: this many points of travel
 // double the size.
 const WHEEL_SPAN: f32 = 200.0;
 
 /// A graph in a box of the caller's size.
 pub struct GraphView<S> {
-    key: String,
+    pub(super) key: String,
     label: String,
-    size: [f32; 2],
-    locale: Locale,
-    class: SizeClass,
-    reduced: bool,
-    host: GraphHost<S>,
+    pub(super) size: [f32; 2],
+    pub(super) locale: Locale,
+    pub(super) class: SizeClass,
+    pub(super) reduced: bool,
+    pub(super) host: GraphHost<S>,
+    pub(super) extras: GraphExtras,
+}
+
+pub(super) struct Frame {
+    pub model: GraphModel,
+    pub placed: GraphLayout,
+    pub size: [f32; 2],
 }
 
 crate::opaque_debug!(GraphView<S>; S);
@@ -62,6 +63,7 @@ impl<S: 'static> GraphView<S> {
             class: SizeClass::Regular,
             reduced: false,
             host,
+            extras: GraphExtras::default(),
         }
     }
 
@@ -84,6 +86,12 @@ impl<S: 'static> GraphView<S> {
         self
     }
 
+    #[must_use]
+    pub fn extras(mut self, extras: GraphExtras) -> Self {
+        self.extras = extras;
+        self
+    }
+
     pub fn build(&self, t: &Tokens, model: &GraphModel, state: &GraphState) -> El {
         let [w, h] = self.size;
         let none = t.layout.space.none;
@@ -91,6 +99,7 @@ impl<S: 'static> GraphView<S> {
             .key(self.key.clone())
             .role("group")
             .label(self.label.clone())
+            .description(GraphWords::Keys.text(self.locale))
             .size(w, h)
             .clip_rounded(t.layout.surface_radius);
         if model.nodes.is_empty() {
@@ -99,12 +108,17 @@ impl<S: 'static> GraphView<S> {
                 .center()
                 .child(caption(t, self.class, words).key(format!("{}-empty", self.key)));
         }
-        let placed = layout(model, self.size);
-        let scene = Scene::new(model, &placed, state, self.size);
-        let mut nodes: Vec<&GraphNode> = model.nodes.iter().collect();
+        let visible = visible_subgraph(model, &self.extras.collapsible, &state.expanded);
+        let frame = Rc::new(Frame {
+            placed: layout_with(self.extras.layout, &visible.model, self.size),
+            model: visible.model.clone(),
+            size: self.size,
+        });
+        let scene = Scene::new(&frame.model, &frame.placed, state, self.size);
+        let mut nodes: Vec<&GraphNode> = frame.model.nodes.iter().collect();
         nodes.sort_by(|a, b| a.id.cmp(&b.id));
         nodes.dedup_by(|a, b| a.id == b.id);
-        let lines = canvas(edges(t, model, &scene))
+        let lines = canvas(edges(t, &frame.model, &scene))
             .key(format!("{}-edges", self.key))
             .absolute(none, none)
             .size(w, h)
@@ -114,7 +128,11 @@ impl<S: 'static> GraphView<S> {
             .absolute(none, none)
             .size(w, h)
             .focus_group()
-            .children(nodes.iter().filter_map(|n| self.node(t, n, &scene)));
+            .children(nodes.iter().filter_map(|n| self.node(t, n, &scene, &frame)));
+        let badges: Vec<El> = nodes
+            .iter()
+            .filter_map(|n| self.badge(t, n, &scene, visible.hidden_under(&n.id)))
+            .collect();
         let access = self.host.access;
         root.on_wheel(move |s: &mut S, e: WheelEvent, _| {
             let graph = access(s);
@@ -137,12 +155,14 @@ impl<S: 'static> GraphView<S> {
         })
         .child(self.ground(t))
         .child(lines)
-        .children(nodes.iter().filter_map(|n| self.name(t, n, &scene)))
+        .children(self.names(t, &frame.model, &scene, state))
         .child(discs)
-        .child(self.controls(t))
+        .children(badges)
+        .child(self.controls(t, state))
+        .children(self.legend(t))
     }
 
-    fn fade(&self, t: &Tokens) -> Anim {
+    pub(super) fn fade(&self, t: &Tokens) -> Anim {
         if self.reduced {
             Anim::INSTANT
         } else {
@@ -174,125 +194,5 @@ impl<S: 'static> GraphView<S> {
                     },
                 }
             })
-    }
-
-    fn node(&self, t: &Tokens, node: &GraphNode, scene: &Scene<'_>) -> Option<El> {
-        let &(at, radius) = scene.at.get(node.id.as_str())?;
-        let selected = scene.selected == Some(node.id.as_str());
-        let (press, keys, access) = (self.host.clone(), self.host.clone(), self.host.access);
-        let (id, hovered) = (node.id.clone(), node.id.clone());
-        let mut disc = el()
-            .key(format!("{}-node-{}", self.key, node.id))
-            .role("button")
-            .label(node.label.clone())
-            .absolute(at[0] - radius, at[1] - radius)
-            .size(radius * 2.0, radius * 2.0)
-            .radius(t.layout.radius_full)
-            .fill(series_color(t, node.tone))
-            .opacity(scene.opacity(&node.id))
-            .opacity_motion(self.fade(t))
-            .focusable(true)
-            .focus_selected(selected)
-            .press_on_return()
-            .on_press(move |s: &mut S| {
-                let intent = if (press.access)(s).select(&id) {
-                    GraphIntent::Select(id.clone())
-                } else {
-                    GraphIntent::Clear
-                };
-                press.send(s, intent);
-            })
-            .on_hover_change(move |s: &mut S, inside, _| access(s).hover(&hovered, inside))
-            .on_key(move |s: &mut S, ev: &KeyEvent, _| {
-                let graph = (keys.access)(s);
-                match &ev.key {
-                    Key::Escape => return keys.let_go(s),
-                    Key::Text(typed) => match typed.as_str() {
-                        "+" | "=" => graph.zoom_in(),
-                        "-" => graph.zoom_out(),
-                        "0" => graph.reset(),
-                        _ => return false,
-                    },
-                    _ => return false,
-                }
-                true
-            });
-        if selected {
-            disc = disc.border(t.icons.stroke, t.kit.c.text_base);
-        }
-        if node.role == NodeRole::Leaf {
-            disc = disc.help(node.label.clone());
-        }
-        Some(crate::focus::ring(t, disc))
-    }
-
-    // Why: a hub or a bridge is named under its disc, and a leaf only
-    // while it is the one emphasised; the disc carries the name for a
-    // reader, so the words under it are hidden from one.
-    fn name(&self, t: &Tokens, node: &GraphNode, scene: &Scene<'_>) -> Option<El> {
-        let &(at, radius) = scene.at.get(node.id.as_str())?;
-        if node.role == NodeRole::Leaf && scene.focus != Some(node.id.as_str()) {
-            return None;
-        }
-        let space = &t.layout.space;
-        let width = space.xxxl * NAME_SPAN;
-        Some(
-            col()
-                .key(format!("{}-name-{}", self.key, node.id))
-                .absolute(at[0] - width / 2.0, at[1] + radius + space.xxs)
-                .w(width)
-                .items_center()
-                .opacity(scene.opacity(&node.id))
-                .opacity_motion(self.fade(t))
-                .a11y_hidden()
-                .child(caption(t, self.class, node.label.clone()).truncate()),
-        )
-    }
-
-    fn controls(&self, t: &Tokens) -> El {
-        let space = &t.layout.space;
-        let access = self.host.access;
-        let size = if self.class.is_compact() {
-            ButtonSize::Medium
-        } else {
-            ButtonSize::Small
-        };
-        let button =
-            |name: &str, glyph: &'static Icon, word: GraphWords, act: fn(&mut GraphState)| {
-                IconButtonProps::new(
-                    format!("{}-{name}", self.key),
-                    glyph,
-                    word.text(self.locale),
-                )
-                .kind(IconButtonKind::Ghost)
-                .size(size)
-                .view(t, move |s: &mut S| act(access(s)))
-            };
-        row()
-            .key(format!("{}-zoom", self.key))
-            .role("toolbar")
-            .label(GraphWords::Zoom.text(self.locale))
-            .absolute(space.xs, space.xs)
-            .gap(space.xxs)
-            .radius(t.layout.control_radius)
-            .fill(t.kit.c.surface_raised)
-            .child(button(
-                "zoom-in",
-                &PLUS,
-                GraphWords::ZoomIn,
-                GraphState::zoom_in,
-            ))
-            .child(button(
-                "zoom-out",
-                &MINUS,
-                GraphWords::ZoomOut,
-                GraphState::zoom_out,
-            ))
-            .child(button(
-                "zoom-reset",
-                &FIT,
-                GraphWords::Reset,
-                GraphState::reset,
-            ))
     }
 }

@@ -78,7 +78,7 @@ pub(super) fn described<S: 'static, I: Clone + 'static>(
     group(t, set, about, size, (send, true))
 }
 
-fn option<S: 'static, I: Clone + 'static>(
+fn option<S: 'static>(
     t: &Tokens,
     (key, i, on): (&str, usize, bool),
     (words, line): (String, Option<&'static str>),
