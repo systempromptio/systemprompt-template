@@ -3,11 +3,8 @@
 
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps, ButtonSize};
 use systemprompt_ui_components::card::Card;
-use systemprompt_ui_components::card_grid::{CardGrid, GridCard};
-use systemprompt_ui_components::drag_list::DragState;
 use systemprompt_ui_components::locale::{Catalogue, Locale};
 use systemprompt_ui_components::notice::{Callout, CalloutTone};
-use systemprompt_ui_components::page::{PAGE_MAX, Place as PagePlace, gutter};
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, col, row, text};
@@ -15,7 +12,8 @@ use systemprompt_ui_components::typography::{self, TextRole};
 
 use super::detail::FACT_HEADING_KEY;
 use super::facts::{fact_key, status_chip};
-use super::model::{BrainPage, FactAction, FactRow, Place};
+use super::model::{BrainPage, FactAction, FactRow};
+use super::reads::{grid_rows, per_row};
 use super::strings::BrainWords as W;
 use super::{BrainIntent, Dispatch, strings};
 use crate::drive::ago_words;
@@ -24,14 +22,7 @@ use crate::look;
 
 pub const CARDS_KEY: &str = "brain-cards";
 
-const CARD_MIN: f32 = 280.0;
-
-pub(super) fn room(t: &Tokens, page: &BrainPage, size: SizeClass) -> f32 {
-    if page.place == Place::Pane || size.is_compact() {
-        return CARD_MIN;
-    }
-    (-2.0f32).mul_add(gutter(t, PagePlace::Centre, size), PAGE_MAX)
-}
+const CARDS_WIDE: usize = 3;
 
 pub(super) fn cards<S: 'static>(
     t: &Tokens,
@@ -40,24 +31,16 @@ pub(super) fn cards<S: 'static>(
     (size, locale): (SizeClass, Locale),
     send: Dispatch<S>,
 ) -> El {
-    let grid = facts.iter().fold(
-        CardGrid::<S>::new(
-            format!("{CARDS_KEY}-{kind}"),
-            kind.to_owned(),
-            room(t, page, size),
-            CARD_MIN,
-        )
-        .locale(locale)
-        .size_class(size),
-        |grid, fact| {
-            grid.card(GridCard {
-                id: fact.id.0.clone(),
-                label: fact.statement.clone(),
-                body: one(t, page, fact, (size, locale), send),
-            })
-        },
-    );
-    grid.build(t, &DragState::default())
+    let cells = facts
+        .iter()
+        .map(|fact| one(t, page, fact, (size, locale), send))
+        .collect();
+    grid_rows(
+        t,
+        (&format!("{CARDS_KEY}-{kind}"), page.kind_name(kind)),
+        cells,
+        per_row(page, size, CARDS_WIDE),
+    )
 }
 
 fn words<S: 'static>(
@@ -86,15 +69,20 @@ fn words<S: 'static>(
                 .center_y()
                 .child(status_chip(t, fact, (size, locale)))
                 .child(
-                    text(fact.subject.clone())
-                        .key("subject")
-                        .font(look::tabular(TextRole::Meta.style(t, size)))
-                        .color(TextRole::Meta.ink(t))
-                        .max_lines(1)
-                        .grow(1.0)
-                        .shrink()
-                        .min_w(s.none)
-                        .a11y_hidden(),
+                    text(
+                        fact.subject
+                            .split_once(':')
+                            .map_or(fact.subject.as_str(), |(_, id)| id)
+                            .to_owned(),
+                    )
+                    .key("subject")
+                    .font(look::tabular(TextRole::Meta.style(t, size)))
+                    .color(TextRole::Meta.ink(t))
+                    .max_lines(1)
+                    .grow(1.0)
+                    .shrink()
+                    .min_w(s.none)
+                    .a11y_hidden(),
                 ),
         )
         .child(
@@ -227,8 +215,9 @@ fn one<S: 'static>(
     send: Dispatch<S>,
 ) -> El {
     let acting = page.acting_on(&fact.id);
-    let mut card =
-        Card::new(fact_key(fact.id.as_str())).child(words(t, fact, (size, locale), send));
+    let mut card = Card::new(fact_key(fact.id.as_str()))
+        .child(words(t, fact, (size, locale), send))
+        .child(col().key("card-fill").grow(1.0));
     if let Some(failure) = page.refused_on(&fact.id) {
         card = card.child(
             Callout::new(
@@ -253,6 +242,7 @@ fn one<S: 'static>(
         }
     }
     card.build(t)
+        .h_full()
         .role("listitem")
         .label(fact.statement.clone())
         .description(strings::description(

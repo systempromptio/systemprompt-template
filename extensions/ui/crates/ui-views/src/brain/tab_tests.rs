@@ -101,11 +101,14 @@ fn status_chips_are_translated() {
     shown.filters = vec![FilterChip {
         id: RowRef("stale".to_owned()),
         label: "stale".to_owned(),
-        on: false,
+        on: true,
     }];
     shown.locale = Locale::Fr;
     let rt = drawn(shown);
-    assert_eq!(find(&rt, "filter-stale").label.as_deref(), Some("Périmé"));
+    assert_eq!(
+        find(&rt, "filter-stale").label.as_deref(),
+        Some("Périmé, 0")
+    );
 }
 
 #[test]

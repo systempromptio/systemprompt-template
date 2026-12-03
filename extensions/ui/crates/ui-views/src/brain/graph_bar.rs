@@ -47,7 +47,7 @@ fn chip<S: 'static>(
     (send, intent): (Dispatch<S>, BrainIntent),
 ) -> El {
     Chip::new(key, label)
-        .size(ChipSize::Md)
+        .size(ChipSize::Sm)
         .selected(on)
         .size_class(size)
         .on_press(move |state: &mut S| send(state, intent.clone()))

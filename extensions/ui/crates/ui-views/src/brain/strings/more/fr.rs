@@ -15,7 +15,7 @@ pub(super) const fn text(key: MoreWords) -> &'static str {
         MoreWords::OverviewIntro => {
             "Ce que savent les agents de votre équipe et s'ils s'en servent."
         },
-        MoreWords::RecalledRecently => "Rappelés ces 30 derniers jours",
+        MoreWords::RecalledRecently => "Rappelés, 30 jours",
         MoreWords::Disputed => "Contestés",
         MoreWords::ColFacts => "Faits actifs",
         MoreWords::NeverRecalledTitle => "{{kind}} : jamais rappelé",
@@ -44,7 +44,7 @@ pub(super) const fn text(key: MoreWords) -> &'static str {
         MoreWords::GraphCountCut => "{{subjects}}, {{links}} ; les plus reliés sont affichés",
         MoreWords::Unsorted => "Sans type",
         MoreWords::GraphFind => "Trouver un sujet",
-        MoreWords::GraphFindHint => "Nom ou type:id, puis Entrée",
+        MoreWords::GraphFindHint => "Trouver un sujet",
         MoreWords::Depth => "Jusqu'où regarder",
         MoreWords::DepthOne => "Voisins",
         MoreWords::DepthTwo => "Deux pas",
@@ -129,5 +129,7 @@ pub(super) const fn text(key: MoreWords) -> &'static str {
         MoreWords::CmdEditFlag => "Brain : basculer ce champ du fait",
         MoreWords::Today => "Aujourd'hui",
         MoreWords::Yesterday => "Hier",
+        MoreWords::AllStatuses => "Tous",
+        MoreWords::FactsHeldOne => "{{count}} fait",
     }
 }

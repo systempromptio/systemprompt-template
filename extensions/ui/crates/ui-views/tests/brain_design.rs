@@ -25,7 +25,7 @@ fn accent_buttons(
 }
 
 #[test]
-fn filters_are_pressable_chips_without_counts() {
+fn the_status_filter_is_one_counted_choice() {
     let rt = run(
         BrainApp::new(BRAND, false, SizeClass::Regular),
         view,
@@ -34,10 +34,12 @@ fn filters_are_pressable_chips_without_counts() {
     );
     let on = find(&rt, "filter-confirmed");
     assert_eq!(on.role, "button");
-    assert_eq!(
-        on.label.as_deref(),
-        Some("Confirmed"),
-        "no count in the chip"
+    assert!(
+        on.label
+            .as_deref()
+            .is_some_and(|l| l.starts_with("Confirmed")),
+        "{:?}",
+        on.label
     );
     let pill = |key: &str| {
         let root = find(&rt, key).path;
@@ -46,21 +48,26 @@ fn filters_are_pressable_chips_without_counts() {
             .find(|e| e.path.starts_with(&root) && e.key.as_deref() == Some("pill"))
             .map(|e| e.fill)
     };
-    assert_ne!(
-        pill("filter-confirmed"),
-        pill("filter-stale"),
-        "chosen fills"
-    );
+    assert_ne!(pill("filter-confirmed"), pill("filter-all"), "chosen fills");
 }
 
 #[test]
-fn no_decision_wears_the_accent_and_a_held_one_says_so() {
+fn each_tab_has_at_most_one_primary_and_a_held_decision_says_so() {
     for (brand, dark) in matrix() {
         let accent = tokens(brand, dark).kit.c.bg_accent;
-        let mut app = BrainApp::new(brand, dark, SizeClass::Regular);
-        app.page.tab = BrainTab::Review;
-        let rt = run(app, view, REGULAR, dark);
-        assert!(accent_buttons(&rt, accent).is_empty(), "{brand:?}");
+        for tab in BrainTab::ALL {
+            let mut app = BrainApp::new(brand, dark, SizeClass::Regular);
+            app.page.tab = tab;
+            let rt = run(app, view, REGULAR, dark);
+            let primaries = accent_buttons(&rt, accent);
+            assert!(primaries.len() <= 1, "{brand:?} {tab:?}: {primaries:?}");
+            if tab == BrainTab::Facts {
+                assert_eq!(primaries, vec!["brain-add".to_owned()], "{brand:?}");
+            }
+            if tab == BrainTab::Review {
+                assert!(primaries.is_empty(), "decisions stay quiet: {brand:?}");
+            }
+        }
         let mut app = BrainApp::new(brand, dark, SizeClass::Regular);
         app.page.tab = BrainTab::Review;
         app.page.queue.pending = Some((card("p1"), Decision::Approve));

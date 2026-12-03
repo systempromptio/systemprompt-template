@@ -162,7 +162,7 @@ fn buttons<S: 'static>(
         let label = if busy { W::Confirming } else { W::Confirm };
         out.push(small(
             t,
-            ("act-confirm", label.text(locale), ButtonKind::Secondary),
+            ("act-confirm", label.text(locale), ButtonKind::Primary),
             (held, busy),
             size,
             (send, BrainIntent::Confirm(id())),
@@ -204,6 +204,15 @@ fn buttons<S: 'static>(
     out
 }
 
+fn ordered(mut plain: Vec<El>, mut governing: Vec<El>, (removes, erases): (bool, bool)) -> Vec<El> {
+    let erase = erases.then(|| governing.pop()).flatten();
+    let remove = removes.then(|| plain.pop()).flatten();
+    plain.extend(governing);
+    plain.extend(remove);
+    plain.extend(erase);
+    plain
+}
+
 pub(super) fn acts<S: 'static>(
     t: &Tokens,
     acts: &FactActs,
@@ -243,8 +252,11 @@ pub(super) fn acts<S: 'static>(
                 .key("act-row")
                 .gap(t.layout.space.xs)
                 .flex_wrap()
-                .children(buttons(t, fact, acts.acting, (size, locale), send))
-                .children(governing(t, acts, fact, (size, locale), send))
+                .children(ordered(
+                    buttons(t, fact, acts.acting, (size, locale), send),
+                    governing(t, acts, fact, (size, locale), send),
+                    (fact.can_remove, acts.can_erase),
+                ))
         }
     };
     let body = acts

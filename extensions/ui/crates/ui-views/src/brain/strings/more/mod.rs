@@ -110,6 +110,8 @@ systemprompt_ui_components::catalogue_keys! {
         CmdEditFlag,
         Today,
         Yesterday,
+        AllStatuses,
+        FactsHeldOne,
     }
 }
 

@@ -4,9 +4,7 @@
 use systemprompt_screens::brain::Load;
 use systemprompt_ui_components::button::ButtonKind;
 use systemprompt_ui_components::card::Card;
-use systemprompt_ui_components::card_grid::{CardGrid, GridCard};
 use systemprompt_ui_components::chip::{Chip, ChipSize};
-use systemprompt_ui_components::drag_list::DragState;
 use systemprompt_ui_components::locale::{Catalogue, Locale};
 use systemprompt_ui_components::notice::{Callout, CalloutTone};
 use systemprompt_ui_components::page::Empty;
@@ -15,23 +13,19 @@ use systemprompt_ui_components::table::{DataTable, TableColumn};
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, col, row};
 
-use super::cards::room;
 use super::model::{BrainOverview, BrainPage, KindHealth};
-use super::page::{act, intro, read_state};
+use super::page::{act, intro, read_state, tiles};
+use super::reads::{grid_rows, per_row};
 use super::strings::{BrainWords as W, MoreWords as M, number, percent};
 use super::{BrainIntent, Dispatch};
 use crate::transcript::RowRef;
 
 pub(super) const OVERVIEW_KEY: &str = "brain-overview";
-const FIGURE_MIN: f32 = 180.0;
+const FIGURES: usize = 4;
+const NOT_MEASURED: &str = "–";
 const LOADING_ROWS: usize = 4;
 
-fn headlines<S: 'static>(
-    t: &Tokens,
-    page: &BrainPage,
-    view: &BrainOverview,
-    size: SizeClass,
-) -> El {
+fn headlines(t: &Tokens, page: &BrainPage, view: &BrainOverview, size: SizeClass) -> El {
     let locale = page.locale;
     let figures = [
         ("live", W::LiveFacts.text(locale), view.live),
@@ -39,44 +33,32 @@ fn headlines<S: 'static>(
         ("awaiting", W::AwaitingReview.text(locale), view.awaiting),
         ("disputed", M::Disputed.text(locale), view.disputed),
     ];
-    figures
+    let cells = figures
         .into_iter()
-        .fold(
-            CardGrid::<S>::new(
-                format!("{OVERVIEW_KEY}-figures"),
-                W::TabOverview.text(locale),
-                room(t, page, size),
-                FIGURE_MIN,
-            )
-            .locale(locale)
-            .size_class(size),
-            |grid, (key, title, value)| {
-                grid.card(GridCard {
-                    id: key.to_owned(),
-                    label: title.to_owned(),
-                    body: Card::new(format!("figure-{key}"))
-                        .title(title, None)
-                        .figure(number(locale, value))
-                        .build(t),
-                })
-            },
-        )
-        .build(t, &DragState::default())
-}
-
-fn rate(value: Option<f64>, locale: Locale) -> String {
-    value.map_or_else(
-        || W::NotMeasured.text(locale).to_owned(),
-        |r| percent(locale, r),
+        .map(|(key, title, value)| {
+            Card::new(format!("figure-{key}"))
+                .title(title, None)
+                .figure(number(locale, value))
+                .build(t)
+                .h_full()
+        })
+        .collect();
+    grid_rows(
+        t,
+        (
+            &format!("{OVERVIEW_KEY}-figures"),
+            W::TabOverview.text(locale),
+        ),
+        cells,
+        per_row(page, size, FIGURES),
     )
 }
 
+fn rate(value: Option<f64>, locale: Locale) -> String {
+    value.map_or_else(|| NOT_MEASURED.to_owned(), |r| percent(locale, r))
+}
+
 fn kind_row(kind: &KindHealth, locale: Locale) -> Vec<String> {
-    let usage = if kind.never_recalled() {
-        W::NeverRecalled.text(locale)
-    } else {
-        M::InUse.text(locale)
-    };
     vec![
         kind.name.clone(),
         number(locale, kind.facts),
@@ -84,7 +66,6 @@ fn kind_row(kind: &KindHealth, locale: Locale) -> Vec<String> {
         rate(kind.cited, locale),
         rate(kind.corrected, locale),
         number(locale, kind.review_due),
-        usage.to_owned(),
     ]
 }
 
@@ -131,7 +112,6 @@ fn table<S: 'static>(
             column("cited", W::ColCited.text(locale), true),
             column("corrected", W::ColCorrected.text(locale), true),
             column("due", W::ReviewDue.text(locale), true),
-            column("use", W::ColUse.text(locale), false),
         ])
         .rows(view.kinds.iter().map(|k| kind_row(k, locale)).collect())
         .empty(W::OverviewEmpty.text(locale))
@@ -171,6 +151,14 @@ pub(super) fn overview<S: 'static>(
         M::OverviewIntro.text(locale),
         size,
     )];
+    if matches!(page.overview, Load::Idle | Load::Loading) {
+        out.push(tiles(
+            t,
+            page,
+            ("figure-loading", FIGURES, 2, FIGURES),
+            size,
+        ));
+    }
     if let Some(state) = read_state(
         t,
         OVERVIEW_KEY,
@@ -203,7 +191,7 @@ pub(super) fn overview<S: 'static>(
         );
         return out;
     }
-    out.push(headlines::<S>(t, page, view, size));
+    out.push(headlines(t, page, view, size));
     out.extend(
         view.never_recalled()
             .into_iter()

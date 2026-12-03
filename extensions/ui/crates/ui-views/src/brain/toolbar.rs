@@ -12,11 +12,13 @@ use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, TextEdit, col, row};
 
 use super::facts::FACT_SEARCH_KEY;
-use super::model::{BrainLayout, BrainPage, FactState, FilterChip, Place};
-use super::strings::BrainWords as W;
+use super::model::{BrainLayout, BrainPage, FactState, Place};
+use super::strings::{BrainWords as W, MoreWords as M};
 use super::{BrainHost, BrainIntent, Dispatch, strings};
 use crate::drive::touch_target;
 use crate::transcript::RowRef;
+
+pub(super) const ALL_STATUSES: &str = "all";
 
 fn kinds_of(page: &BrainPage) -> Vec<(&str, &str)> {
     if !page.kind_list.is_empty() {
@@ -69,7 +71,7 @@ fn kind_chips<S: 'static>(
             let next = toggled(&page.kinds, kind);
             let on = matches!(&page.kinds, Pick::Some(picked) if picked.iter().any(|k| k == kind));
             Chip::new(format!("kind-filter-{kind}"), name)
-                .size(ChipSize::Md)
+                .size(ChipSize::Sm)
                 .selected(on)
                 .size_class(size)
                 .on_press(move |state: &mut S| send(state, BrainIntent::Kinds(next.clone())))
@@ -90,7 +92,7 @@ fn topic_chips<S: 'static>(
         .map(|topic| {
             let at = RowRef(topic.id.clone());
             Chip::new(format!("topic-filter-{}", topic.id), topic.name.clone())
-                .size(ChipSize::Md)
+                .size(ChipSize::Sm)
                 .selected(page.topic.as_deref() == Some(topic.id.as_str()))
                 .size_class(size)
                 .on_press(move |state: &mut S| send(state, BrainIntent::Topic(at.clone())))
@@ -100,24 +102,64 @@ fn topic_chips<S: 'static>(
         .collect()
 }
 
-fn filter<S: 'static>(
+fn status_count(page: &BrainPage, state: Option<FactState>) -> u32 {
+    let n = page.facts.ready().map_or(0, |facts| {
+        facts
+            .iter()
+            .filter(|f| state.is_none_or(|s| f.status == s))
+            .count()
+    });
+    u32::try_from(n).unwrap_or(u32::MAX)
+}
+
+fn status_group<S: 'static>(
     t: &Tokens,
-    chip: &FilterChip,
+    page: &BrainPage,
     (size, locale): (SizeClass, Locale),
     send: Dispatch<S>,
 ) -> El {
-    let id = chip.id.clone();
-    let label = FactState::from_key(chip.id.as_str()).map_or_else(
-        || chip.label.clone(),
-        |s| strings::status(locale, s).to_owned(),
-    );
-    Chip::new(format!("filter-{}", chip.id.as_str()), label)
-        .size(ChipSize::Md)
-        .selected(chip.on)
+    let none_on = page.filters.iter().all(|c| !c.on);
+    let all = Chip::new("filter-all", M::AllStatuses.text(locale))
+        .size(ChipSize::Sm)
+        .selected(none_on)
+        .count(status_count(page, None))
         .size_class(size)
-        .on_press(move |state: &mut S| send(state, BrainIntent::ToggleFilter(id.clone())))
-        .build(t)
-        .min_h(touch_target(t, size))
+        .on_press(move |state: &mut S| {
+            send(
+                state,
+                BrainIntent::ToggleFilter(RowRef(ALL_STATUSES.to_owned())),
+            )
+        })
+        .build(t);
+    let chips = page.filters.iter().filter_map(|chip| {
+        let state = FactState::from_key(chip.id.as_str())?;
+        let count = status_count(page, Some(state));
+        if count == 0 && !chip.on {
+            return None;
+        }
+        let id = chip.id.clone();
+        Some(
+            Chip::new(
+                format!("filter-{}", chip.id.as_str()),
+                strings::status(locale, state),
+            )
+            .size(ChipSize::Sm)
+            .selected(chip.on)
+            .count(count)
+            .size_class(size)
+            .on_press(move |s: &mut S| send(s, BrainIntent::ToggleFilter(id.clone())))
+            .build(t),
+        )
+    });
+    row()
+        .key("brain-status")
+        .role("radiogroup")
+        .label(W::Status.text(locale))
+        .w_full()
+        .gap(t.layout.space.xs)
+        .flex_wrap()
+        .child(all)
+        .children(chips)
 }
 
 pub(super) fn toolbar<S: 'static>(
@@ -154,10 +196,6 @@ pub(super) fn toolbar<S: 'static>(
                 send(state, BrainIntent::Show(*layout));
             }
         });
-    let statuses = page
-        .filters
-        .iter()
-        .map(|chip| filter(t, chip, (size, locale), send));
     let bar = Toolbar::new("brain-find")
         .search(field)
         .size_class(size)
@@ -174,16 +212,12 @@ pub(super) fn toolbar<S: 'static>(
         .w_full()
         .gap(t.layout.space.xs)
         .flex_wrap()
-        .children(
-            kinds
-                .into_iter()
-                .chain(statuses)
-                .chain(topic_chips(t, page, size, send)),
-        );
+        .children(kinds.into_iter().chain(topic_chips(t, page, size, send)));
     col()
         .key("brain-find-area")
         .w_full()
         .gap(t.layout.space.xs)
         .child(bar)
+        .child(status_group(t, page, (size, locale), send))
         .child(chips)
 }

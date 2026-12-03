@@ -13,7 +13,7 @@ pub(super) const fn text(key: MoreWords) -> &'static str {
             "Je account mag dit deel van het Brain niet zien; een beheerder bepaalt wie het leest."
         },
         MoreWords::OverviewIntro => "Hoeveel de agents van je team weten en of ze het gebruiken.",
-        MoreWords::RecalledRecently => "Opgeroepen in de afgelopen 30 dagen",
+        MoreWords::RecalledRecently => "Opgeroepen, 30 dagen",
         MoreWords::Disputed => "Betwist",
         MoreWords::ColFacts => "Actuele feiten",
         MoreWords::NeverRecalledTitle => "{{kind}}: nooit opgeroepen",
@@ -42,7 +42,7 @@ pub(super) const fn text(key: MoreWords) -> &'static str {
         MoreWords::GraphCountCut => "{{subjects}}, {{links}}; de meest verbonden worden getoond",
         MoreWords::Unsorted => "Geen soort",
         MoreWords::GraphFind => "Een onderwerp zoeken",
-        MoreWords::GraphFindHint => "Naam of soort:id, dan Enter",
+        MoreWords::GraphFindHint => "Een onderwerp zoeken",
         MoreWords::Depth => "Hoe ver te kijken",
         MoreWords::DepthOne => "Buren",
         MoreWords::DepthTwo => "Twee stappen",
@@ -127,5 +127,7 @@ pub(super) const fn text(key: MoreWords) -> &'static str {
         MoreWords::CmdEditFlag => "Brain: dit veld van het feit omzetten",
         MoreWords::Today => "Vandaag",
         MoreWords::Yesterday => "Gisteren",
+        MoreWords::AllStatuses => "Alle",
+        MoreWords::FactsHeldOne => "{{count}} feit",
     }
 }

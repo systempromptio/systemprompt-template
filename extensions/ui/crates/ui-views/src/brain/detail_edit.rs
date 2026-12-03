@@ -125,7 +125,7 @@ pub(super) fn governing<S: 'static>(
         let label = if busy { M::Erasing } else { M::Erase };
         out.push(small(
             t,
-            ("act-erase", label.text(locale), ButtonKind::Ghost),
+            ("act-erase", label.text(locale), ButtonKind::Danger),
             (held, busy),
             size,
             (send, BrainIntent::AskErase(fact.id.clone())),

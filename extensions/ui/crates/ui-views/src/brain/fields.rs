@@ -6,7 +6,8 @@ use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::tabs::segmented::SegmentedProps;
 use systemprompt_ui_components::text_field::TextFieldProps;
 use systemprompt_ui_components::theme::Tokens;
-use systemprompt_ui_components::theme::rune::{El, TextEdit};
+use systemprompt_ui_components::theme::rune::{El, TextEdit, col};
+use systemprompt_ui_components::typography;
 
 use super::model::{FactFieldKind, FieldInput, FieldsForm};
 use super::strings::MoreWords as M;
@@ -67,13 +68,19 @@ fn one<S: 'static>(
             M::Yes.text(locale).to_owned(),
             M::No.text(locale).to_owned(),
         ];
-        return SegmentedProps::new(key, label(field, locale), options)
+        let switch = SegmentedProps::new(key.clone(), label(field, locale), options)
             .selected(Some(usize::from(!now)))
             .view(t, move |state: &mut S, picked: usize| {
                 if (picked == 0) != now {
                     send(state, flag(RowRef(name.clone())));
                 }
             });
+        return col()
+            .key(format!("{key}-field"))
+            .w_full()
+            .gap(t.layout.space.xxs)
+            .child(typography::body(t, size, label(field, locale)).key(format!("{key}-label")))
+            .child(switch);
     }
     let slot = host.slot;
     let mut props = TextFieldProps::new(key, label(field, locale));

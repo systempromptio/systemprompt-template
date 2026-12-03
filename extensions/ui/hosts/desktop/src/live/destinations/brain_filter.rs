@@ -66,11 +66,10 @@ pub(super) fn search(app: &mut LiveApp) {
 }
 
 pub(super) fn toggle(app: &mut LiveApp, at: &RowRef) {
-    let Some(status) = FactStatus::ALL.into_iter().find(|s| s.as_str() == at.0) else {
-        return;
-    };
     let mut filter = app.brain.listing.filter.clone();
-    filter.toggle_status(status);
+    let picked = FactStatus::ALL.into_iter().find(|s| s.as_str() == at.0);
+    let only = picked.filter(|s| filter.statuses.as_slice() != [*s]);
+    filter.statuses = only.into_iter().collect();
     refilter(app, filter);
 }
 

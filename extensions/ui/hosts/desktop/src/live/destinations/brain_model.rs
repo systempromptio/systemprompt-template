@@ -79,9 +79,10 @@ impl BrainState {
 
     fn open_fact(&self, now: DateTime<Utc>) -> Option<FactOpen> {
         let detail = self.detail.as_ref()?;
-        let title = self
-            .known_fact(&detail.id)
-            .map_or_else(|| LABEL.to_owned(), |f| f.subject.to_string());
+        let title = self.known_fact(&detail.id).map_or_else(
+            || LABEL.to_owned(),
+            |f| format!("{} · {}", title(f.kind.as_str()), f.subject.id),
+        );
         Some(FactOpen {
             locale: Locale::En,
             id: row(detail.id.as_str()),

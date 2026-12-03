@@ -3,12 +3,13 @@
 
 use systemprompt_screens::brain::{BrainFailure, Load};
 use systemprompt_ui_components::button::ButtonKind;
+use systemprompt_ui_components::card::Card;
 use systemprompt_ui_components::locale::{Catalogue, Locale};
 use systemprompt_ui_components::page::{failed as page_failed, loading as page_loading, refused};
 use systemprompt_ui_components::size_class::SizeClass;
-use systemprompt_ui_components::skeleton::RowKind;
+use systemprompt_ui_components::skeleton::{RowKind, Skeleton};
 use systemprompt_ui_components::theme::Tokens;
-use systemprompt_ui_components::theme::rune::El;
+use systemprompt_ui_components::theme::rune::{El, col, row};
 use systemprompt_ui_components::typography;
 
 use super::page::act;
@@ -62,4 +63,70 @@ pub(super) fn read_state<T, S: 'static>(
         },
         Load::Ready(_) => None,
     }
+}
+
+pub(super) fn per_row(page: &super::model::BrainPage, size: SizeClass, most: usize) -> usize {
+    let narrow = page.place == super::model::Place::Pane || size.is_compact();
+    match (narrow, size) {
+        (true, _) => most.div_ceil(2).min(2).max(1),
+        (false, SizeClass::Wide) => most,
+        (false, _) if most >= 4 => most,
+        (false, _) => most.min(2),
+    }
+}
+
+pub(super) fn grid_rows(t: &Tokens, (key, label): (&str, &str), cells: Vec<El>, per: usize) -> El {
+    let s = &t.layout.space;
+    let per = per.max(1);
+    let mut rows = Vec::new();
+    let mut cells = cells.into_iter().peekable();
+    while cells.peek().is_some() {
+        let mut line = row()
+            .key(format!("{key}-row-{}", rows.len()))
+            .w_full()
+            .gap(s.md);
+        for _ in 0..per {
+            let slot = col().grow(1.0).min_w(s.none);
+            line = line.child(match cells.next() {
+                Some(cell) => slot.child(cell),
+                None => slot,
+            });
+        }
+        rows.push(line);
+    }
+    col()
+        .key(key.to_owned())
+        .role("list")
+        .label(label.to_owned())
+        .w_full()
+        .gap(s.md)
+        .children(rows)
+}
+
+pub(super) fn tiles(
+    t: &Tokens,
+    page: &super::model::BrainPage,
+    (key, count, lines, most): (&str, usize, usize, usize),
+    size: SizeClass,
+) -> El {
+    let locale = page.locale;
+    let cells = (0..count)
+        .map(|i| {
+            Card::new(format!("{key}-{i}"))
+                .child(
+                    Skeleton::new(format!("{key}-lines-{i}"), W::Loading.text(locale))
+                        .lines(lines)
+                        .build(t),
+                )
+                .build(t)
+                .h_full()
+        })
+        .collect();
+    grid_rows(
+        t,
+        (key, W::Loading.text(locale)),
+        cells,
+        per_row(page, size, most),
+    )
+    .busy(true)
 }

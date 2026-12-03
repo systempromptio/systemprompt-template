@@ -24,7 +24,7 @@ use super::{BrainHost, BrainIntent};
 
 pub const BRAIN_GRAPH_KEY: &str = "brain-graph";
 
-const HUB_GROWTH: f32 = 0.08;
+const HUB_GROWTH: f32 = 0.03;
 const FOLD_AT: usize = 12;
 const LOADING_ROWS: usize = 3;
 
@@ -32,8 +32,7 @@ const fn extent(size: SizeClass, place: Place) -> [f32; 2] {
     match (place, size) {
         (Place::Pane, _) => [288.0, 360.0],
         (Place::Centre, SizeClass::Compact) => [340.0, 420.0],
-        (Place::Centre, SizeClass::Regular) => [640.0, 520.0],
-        (Place::Centre, SizeClass::Wide) => [880.0, 620.0],
+        (Place::Centre, SizeClass::Regular | SizeClass::Wide) => [600.0, 460.0],
     }
 }
 

@@ -424,7 +424,7 @@ fn the_pin_follows_what_the_fact_already_is() {
 #[test]
 fn the_centre_s_layout_is_kept_by_the_window() {
     let mut app = listed("confirmed", false);
-    assert_eq!(app.brain.layout, BrainLayout::Cards);
+    assert_eq!(app.brain.layout, BrainLayout::List);
     brain::intent(&mut app, BrainIntent::Show(BrainLayout::Graph));
     assert_eq!(
         app.brain.model(true, chrono::Utc::now()).layout,

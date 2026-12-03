@@ -13,7 +13,7 @@ pub(super) const fn text(key: MoreWords) -> &'static str {
             "Your account may not see this part of the Brain; an administrator decides who reads it."
         },
         MoreWords::OverviewIntro => "How much your team's agents know and whether they use it.",
-        MoreWords::RecalledRecently => "Recalled in the last 30 days",
+        MoreWords::RecalledRecently => "Recalled, 30 days",
         MoreWords::Disputed => "Disputed",
         MoreWords::ColFacts => "Live facts",
         MoreWords::NeverRecalledTitle => "{{kind}}: never recalled",
@@ -42,7 +42,7 @@ pub(super) const fn text(key: MoreWords) -> &'static str {
         MoreWords::GraphCountCut => "{{subjects}}, {{links}}; showing the most connected",
         MoreWords::Unsorted => "No kind",
         MoreWords::GraphFind => "Find a subject",
-        MoreWords::GraphFindHint => "Name or kind:id, then Enter",
+        MoreWords::GraphFindHint => "Find a subject",
         MoreWords::Depth => "How far to look",
         MoreWords::DepthOne => "Neighbours",
         MoreWords::DepthTwo => "Two steps",
@@ -127,5 +127,7 @@ pub(super) const fn text(key: MoreWords) -> &'static str {
         MoreWords::CmdEditFlag => "Brain: switch this field of the fact",
         MoreWords::Today => "Today",
         MoreWords::Yesterday => "Yesterday",
+        MoreWords::AllStatuses => "All",
+        MoreWords::FactsHeldOne => "{{count}} fact",
     }
 }

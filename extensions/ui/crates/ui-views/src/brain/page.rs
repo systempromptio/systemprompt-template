@@ -15,7 +15,7 @@ use super::activity::activity;
 use super::facts::{facts_tab, frame};
 use super::form::fact_form;
 use super::graph::graph_tab;
-use super::model::{BrainLink, BrainPage, BrainTab, Place};
+use super::model::{BrainLayout, BrainLink, BrainPage, BrainTab, Place};
 use super::overview::overview;
 use super::review::review;
 use super::strings::BrainWords as W;
@@ -27,6 +27,8 @@ pub const BRAIN_KEY: &str = "brain";
 pub const TABS_KEY: &str = "brain-tabs";
 
 const SKELETON_ROWS: usize = 6;
+const CARD_LINES: usize = 3;
+const CARDS_WIDE: usize = 3;
 
 #[must_use]
 pub fn tab_key(tab: BrainTab) -> String {
@@ -71,7 +73,11 @@ pub fn brain_page<S: 'static>(
         scaffold = scaffold.action(act(
             t,
             ("brain-add", W::AddFact.text(locale)),
-            ButtonKind::Secondary,
+            if page.tab == BrainTab::Review {
+                ButtonKind::Secondary
+            } else {
+                ButtonKind::Primary
+            },
             size,
             (host.send, BrainIntent::AddFact),
         ));
@@ -160,7 +166,7 @@ fn tabs<S: 'static>(t: &Tokens, page: &BrainPage, size: SizeClass, send: Dispatc
         })
 }
 
-pub(super) use super::reads::{intro, read_state};
+pub(super) use super::reads::{intro, read_state, tiles};
 
 pub(super) fn act<S: 'static>(
     t: &Tokens,
@@ -225,6 +231,16 @@ pub(super) fn fact_state<S: 'static>(
         next,
     };
     match &page.facts {
+        Load::Idle | Load::Loading
+            if page.layout == BrainLayout::Cards && page.place == Place::Centre =>
+        {
+            Some(tiles(
+                t,
+                page,
+                ("brain-loading", SKELETON_ROWS, CARD_LINES, CARDS_WIDE),
+                size,
+            ))
+        },
         Load::Idle | Load::Loading => Some(loading(t, (size, locale))),
         Load::Failed(BrainFailure::Forbidden) => Some(denied(
             t,

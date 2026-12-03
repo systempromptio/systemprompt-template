@@ -3,9 +3,10 @@
 
 use systemprompt_screens::brain::Load;
 use systemprompt_ui_components::button::ButtonKind;
+use systemprompt_ui_components::card::Card;
 use systemprompt_ui_components::layout::SectionHeader;
 use systemprompt_ui_components::list_row::ListRow;
-use systemprompt_ui_components::locale::{Catalogue, Locale};
+use systemprompt_ui_components::locale::{Catalogue, Locale, Plural};
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, col};
@@ -40,7 +41,7 @@ fn given<S: 'static>(
         outcome(fact.outcome, locale).to_owned()
     } else {
         format!(
-            "{}, {}",
+            "{} · {}",
             page.kind_name(&fact.kind),
             outcome(fact.outcome, locale)
         )
@@ -113,8 +114,15 @@ fn body<S: 'static>(
     }
     out.extend(open.withheld.iter().enumerate().map(|(i, w)| {
         let n = usize::try_from(w.count).unwrap_or(usize::MAX);
-        ListRow::new(format!("held-{i}"), strings::withheld(locale, w.reason))
-            .meta(M::FactsHeld.say(locale, &[("count", &count(locale, n))]))
+        let reason = strings::withheld(locale, w.reason);
+        let mut chars = reason.chars();
+        let said: String = chars
+            .next()
+            .map(|c| c.to_uppercase().chain(chars).collect())
+            .unwrap_or_default();
+        let held = Plural::new(M::FactsHeldOne, M::FactsHeld).key(locale, u64::from(w.count));
+        ListRow::new(format!("held-{i}"), said)
+            .meta(held.say(locale, &[("count", &count(locale, n))]))
             .size_class(size)
             .build(t)
     }));
@@ -128,15 +136,15 @@ pub(super) fn opened<S: 'static>(
     (size, locale): (SizeClass, Locale),
     send: Dispatch<S>,
 ) -> El {
-    let root = col()
-        .key(format!("recall-open-{}", id.as_str()))
-        .w_full()
-        .gap(t.layout.space.xxs);
-    if let Some(state) = read_state(t, "recall-open", open, (size, locale), (LOADING_ROWS, send)) {
-        return root.child(state);
-    }
-    match open {
-        Load::Ready(open) => root.children(body(t, page, open, (size, locale), send)),
-        _ => root,
-    }
+    let inner = col().key("recall-body").w_full().gap(t.layout.space.xxs);
+    let inner = match read_state(t, "recall-open", open, (size, locale), (LOADING_ROWS, send)) {
+        Some(state) => inner.child(state),
+        None => match open {
+            Load::Ready(open) => inner.children(body(t, page, open, (size, locale), send)),
+            _ => inner,
+        },
+    };
+    Card::new(format!("recall-open-{}", id.as_str()))
+        .child(inner)
+        .build(t)
 }

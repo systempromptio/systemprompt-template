@@ -13,7 +13,7 @@ pub(super) const fn text(key: MoreWords) -> &'static str {
             "Tu cuenta no puede ver esta parte del Brain; un administrador decide quién la lee."
         },
         MoreWords::OverviewIntro => "Cuánto saben los agentes de tu equipo y si lo usan.",
-        MoreWords::RecalledRecently => "Recordados en los últimos 30 días",
+        MoreWords::RecalledRecently => "Recordados, 30 días",
         MoreWords::Disputed => "En disputa",
         MoreWords::ColFacts => "Hechos vigentes",
         MoreWords::NeverRecalledTitle => "{{kind}}: nunca recordado",
@@ -42,7 +42,7 @@ pub(super) const fn text(key: MoreWords) -> &'static str {
         MoreWords::GraphCountCut => "{{subjects}}, {{links}}; se muestran los más conectados",
         MoreWords::Unsorted => "Sin tipo",
         MoreWords::GraphFind => "Buscar un tema",
-        MoreWords::GraphFindHint => "Nombre o tipo:id, luego Intro",
+        MoreWords::GraphFindHint => "Buscar un tema",
         MoreWords::Depth => "Hasta dónde mirar",
         MoreWords::DepthOne => "Vecinos",
         MoreWords::DepthTwo => "Dos pasos",
@@ -125,5 +125,7 @@ pub(super) const fn text(key: MoreWords) -> &'static str {
         MoreWords::CmdEditFlag => "Brain: cambiar este campo del hecho",
         MoreWords::Today => "Hoy",
         MoreWords::Yesterday => "Ayer",
+        MoreWords::AllStatuses => "Todos",
+        MoreWords::FactsHeldOne => "{{count}} hecho",
     }
 }

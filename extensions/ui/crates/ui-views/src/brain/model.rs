@@ -64,8 +64,8 @@ pub enum FactAction {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum BrainLayout {
-    #[default]
     Cards,
+    #[default]
     List,
     Graph,
 }
@@ -222,7 +222,7 @@ impl Default for BrainPage {
             locale: Locale::En,
             place: Place::Pane,
             tab: BrainTab::Facts,
-            layout: BrainLayout::Cards,
+            layout: BrainLayout::List,
             acting: None,
             refused: None,
             removing: None,
