@@ -11,6 +11,7 @@ mod brain;
 mod browse;
 pub mod conversation;
 pub mod drive;
+pub mod drive_device;
 pub mod governance;
 mod host;
 mod intent;

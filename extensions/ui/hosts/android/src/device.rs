@@ -178,6 +178,9 @@ const fn haptic(kind: HapticKind) -> Haptic {
         HapticKind::Deny => Haptic::Notify(HapticOutcome::Warning),
         HapticKind::Refused => Haptic::Notify(HapticOutcome::Error),
         HapticKind::Snap => Haptic::Impact(ImpactStrength::Rigid),
+        HapticKind::Select => Haptic::Selection,
+        HapticKind::Light => Haptic::Impact(ImpactStrength::Light),
+        HapticKind::Medium => Haptic::Impact(ImpactStrength::Medium),
     }
 }
 

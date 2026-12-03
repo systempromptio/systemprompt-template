@@ -13,8 +13,10 @@
 //! document page have default bodies that do nothing (or answer that the
 //! host has none), so a host that offers none of them implements only the
 //! rest; what the device answers comes back
-//! through [`crate::PhoneState::dictation`] and
-//! [`crate::PhoneState::push_permission`].
+//! through [`crate::PhoneState::dictation`],
+//! [`crate::PhoneState::push_permission`],
+//! [`crate::PhoneState::file_picked`] and, for a file the device would not
+//! hand over ([`PickRefusal`]), [`crate::PhoneState::file_refused`].
 //!
 //! [`MemoryPlatform`] keeps everything in memory and records each effect,
 //! for tests and pictures.
@@ -31,6 +33,25 @@ pub enum HapticKind {
     Deny,
     Snap,
     Refused,
+    // Why: a choice moved (a picker's row, a segment).
+    Select,
+    // Why: a light tap for something small that went through (text copied).
+    Light,
+    // Why: a firmer tap for a press that takes hold (a row lifted, a sheet
+    // let go past its half).
+    Medium,
+}
+
+// Why: the largest file a pick hands over, the instance's default upload
+// ceiling; a host checks the size before it reads the bytes.
+pub const LARGEST_PICK: usize = 64 * 1024 * 1024;
+
+/// Why the device's picker did not hand over the file that was chosen.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum PickRefusal {
+    // Why: larger than [`LARGEST_PICK`]; its bytes were never read.
+    TooLarge,
+    Unread,
 }
 
 /// The device services the phone shell calls.
@@ -47,7 +68,8 @@ pub trait DevicePlatform: Send + Sync {
     fn open_notification_settings(&self) {}
     // Why: opens the device's file picker. True when one opened; what was
     // picked (or nothing) comes back through
-    // [`crate::PhoneState::file_picked`].
+    // [`crate::PhoneState::file_picked`], a file the device would not hand
+    // over through [`crate::PhoneState::file_refused`].
     fn pick_file(&self) -> bool {
         false
     }
@@ -57,7 +79,7 @@ pub trait DevicePlatform: Send + Sync {
     }
     // Why: whether the host lays a web pane over the Drive's page slot
     // (`systemprompt_ui_views::drive::section::DRIVE_PAGE_FRAME_KEY`) to
-    // show the page [`crate::PhoneState::drive_page`] holds.
+    // show the page [`crate::PhoneState::page_pane`] names.
     fn shows_pages(&self) -> bool {
         false
     }

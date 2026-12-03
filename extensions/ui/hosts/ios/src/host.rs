@@ -9,11 +9,17 @@ use systemprompt_ui_components::theme::rune::embed::{EmbedFrame, LayerHost};
 use systemprompt_ui_components::theme::rune::{
     self, AppSpec, GpuBackend, Runtime, TouchPhase, Waker,
 };
+use systemprompt_ui_phone::state::drive_device::PAGE_FRAME_KEY;
 
 use crate::a11y::{self, Act, Snapshot};
 use crate::focus::{self, Field, Focus, Tracker};
 use crate::keyboard::KeyboardMotion;
+use crate::pane::{Pane, PaneView};
 use crate::text;
+
+// Why: reads the page the web pane shows out of an app's state; an app with
+// no pane (the spike) mounts with none.
+pub type Probe<S> = fn(&S, &mut Pane);
 
 systemprompt_ui_components::opaque_debug!(Config);
 
@@ -68,6 +74,8 @@ pub trait Driver {
     fn accessibility_action(&mut self, index: usize, act: Act) -> bool;
     fn take_haptics(&mut self, max: usize) -> Vec<u8>;
     fn take_urls(&mut self) -> Vec<String>;
+    fn pane(&mut self) -> PaneView;
+    fn pane_document(&self) -> Option<String>;
 }
 
 struct Host<S: 'static> {
@@ -77,6 +85,8 @@ struct Host<S: 'static> {
     // Why: haptic codes past what the shell took in one call, played on the
     // next rather than dropped.
     haptics: Vec<u8>,
+    pane: Pane,
+    probe: Option<Probe<S>>,
 }
 
 impl<S: 'static> Host<S> {
@@ -164,12 +174,30 @@ impl<S: 'static> Driver for Host<S> {
         urls.extend(crate::phone::take_urls());
         urls
     }
+
+    fn pane(&mut self) -> PaneView {
+        let Some(probe) = self.probe else {
+            return PaneView::Absent;
+        };
+        let pane = &mut self.pane;
+        self.layer.runtime_mut().update_if(|state, _| {
+            probe(state, pane);
+            false
+        });
+        let slot = self.layer.runtime().presented(PAGE_FRAME_KEY);
+        self.pane.view(slot)
+    }
+
+    fn pane_document(&self) -> Option<String> {
+        self.pane.document()
+    }
 }
 
 pub(crate) unsafe fn mount<S: 'static>(
     config: Config,
     spec: &AppSpec<S>,
     state: S,
+    probe: Option<Probe<S>>,
 ) -> Result<Box<dyn Driver>, String> {
     // SAFETY: the caller upholds `LayerHost::from_core_animation_layer`'s contract.
     let layer = unsafe {
@@ -188,6 +216,8 @@ pub(crate) unsafe fn mount<S: 'static>(
         focus: Tracker::default(),
         a11y: Snapshot::default(),
         haptics: Vec::new(),
+        pane: Pane::default(),
+        probe,
     };
     host.focus.update(host.layer.runtime());
     Ok(Box::new(host))

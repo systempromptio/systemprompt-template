@@ -28,8 +28,8 @@ pub mod view;
 pub use entry::{TITLE, spec};
 pub use live::Client;
 pub use platform::{
-    DevicePlatform, DictationReport, DictationStop, Effect, HapticKind, MemoryPlatform,
-    PushPermission,
+    DevicePlatform, DictationReport, DictationStop, Effect, HapticKind, LARGEST_PICK,
+    MemoryPlatform, PickRefusal, PushPermission,
 };
 pub use route::{Destination, RouteStack, Screen};
 pub use route_text::parse_route;

@@ -9,6 +9,7 @@ mod bind_tests;
 mod chat_flows;
 mod chat_tests;
 mod clock_tests;
+mod device_tests;
 mod dictation_tests;
 mod drawer_tests;
 mod drive_flows;
