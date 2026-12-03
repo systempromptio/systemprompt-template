@@ -5205,152 +5205,31 @@
           0
         ]
       },
-      "phone-canvas": {
-        "role": "surface.raised"
-      },
-      "phone-grouped-canvas": {
+      "surface-grouped": {
         "role": "surface.hover"
       },
-      "phone-grouped-card": {
-        "role": "surface.raised"
-      },
-      "phone-raised": {
-        "role": "surface.panel"
-      },
-      "phone-sheet": {
-        "role": "surface.raised"
-      },
-      "phone-hairline": {
-        "oklch": [
-          0,
-          0,
-          0
-        ],
-        "alpha": 0.1
-      },
-      "phone-row-divider": {
-        "oklch": [
-          0,
-          0,
-          0
-        ],
-        "alpha": 0.07
-      },
-      "phone-user-bubble": {
-        "role": "surface.hover"
-      },
-      "phone-code-band": {
-        "role": "surface.sunken"
-      },
-      "phone-inline-code": {
-        "oklch": [
-          0,
-          0,
-          0
-        ],
-        "alpha": 0.05
-      },
-      "phone-selected-row": {
-        "oklch": [
-          0,
-          0,
-          0
-        ],
-        "alpha": 0.05
-      },
-      "phone-pressed": {
-        "oklch": [
-          0,
-          0,
-          0
-        ],
-        "alpha": 0.08
-      },
-      "phone-text-strong": {
-        "mix": [
-          {
-            "role": "text.primary"
-          },
-          {
-            "oklch": [
-              0,
-              0,
-              0
-            ]
-          }
-        ],
-        "ratio": 0.6
-      },
-      "phone-text": {
-        "role": "text.primary"
-      },
-      "phone-text-body": {
-        "mix": [
-          {
-            "role": "text.primary"
-          },
-          {
-            "role": "surface.raised"
-          }
-        ],
-        "ratio": 0.92
-      },
-      "phone-text-secondary": {
-        "role": "text.secondary"
-      },
-      "phone-text-tertiary": {
-        "role": "text.muted"
-      },
-      "phone-signal": {
-        "role": "accent.base"
-      },
-      "phone-focus-ring": {
-        "role": "border.focus"
-      },
-      "phone-send-fill": {
-        "role": "accent.fill"
-      },
-      "phone-send-fg": {
-        "role": "text.on_accent"
-      },
-      "phone-send-idle": {
-        "oklch": [
-          0,
-          0,
-          0
-        ],
-        "alpha": 0.08
-      },
-      "phone-scrim": {
-        "oklch": [
-          0,
-          0,
-          0
-        ],
-        "alpha": 0.28
-      },
-      "phone-avatar-0": {
+      "avatar-tint-0": {
         "extra": "avatar-tone-0"
       },
-      "phone-avatar-1": {
+      "avatar-tint-1": {
         "extra": "avatar-tone-2"
       },
-      "phone-avatar-2": {
+      "avatar-tint-2": {
         "extra": "avatar-tone-3"
       },
-      "phone-avatar-3": {
+      "avatar-tint-3": {
         "extra": "avatar-tone-5"
       },
-      "phone-avatar-4": {
+      "avatar-tint-4": {
         "extra": "avatar-tone-6"
       },
-      "phone-avatar-5": {
+      "avatar-tint-5": {
         "extra": "avatar-tone-7"
       },
-      "phone-avatar-6": {
+      "avatar-tint-6": {
         "extra": "avatar-tone-8"
       },
-      "phone-avatar-7": {
+      "avatar-tint-7": {
         "extra": "avatar-tone-10"
       }
     },
@@ -7115,168 +6994,31 @@
           0
         ]
       },
-      "phone-canvas": {
-        "mix": [
-          {
-            "role": "surface.app"
-          },
-          {
-            "oklch": [
-              0,
-              0,
-              0
-            ]
-          }
-        ],
-        "ratio": 0.6
-      },
-      "phone-grouped-canvas": {
-        "extra": "phone-canvas"
-      },
-      "phone-grouped-card": {
+      "surface-grouped": {
         "role": "surface.app"
       },
-      "phone-raised": {
-        "role": "surface.panel"
-      },
-      "phone-sheet": {
-        "role": "surface.panel"
-      },
-      "phone-hairline": {
-        "oklch": [
-          1,
-          0,
-          0
-        ],
-        "alpha": 0.1
-      },
-      "phone-row-divider": {
-        "oklch": [
-          1,
-          0,
-          0
-        ],
-        "alpha": 0.07
-      },
-      "phone-user-bubble": {
-        "role": "surface.raised"
-      },
-      "phone-code-band": {
-        "mix": [
-          {
-            "role": "surface.app"
-          },
-          {
-            "oklch": [
-              0,
-              0,
-              0
-            ]
-          }
-        ],
-        "ratio": 0.8
-      },
-      "phone-inline-code": {
-        "oklch": [
-          1,
-          0,
-          0
-        ],
-        "alpha": 0.08
-      },
-      "phone-selected-row": {
-        "oklch": [
-          1,
-          0,
-          0
-        ],
-        "alpha": 0.07
-      },
-      "phone-pressed": {
-        "oklch": [
-          1,
-          0,
-          0
-        ],
-        "alpha": 0.1
-      },
-      "phone-text-strong": {
-        "oklch": [
-          1,
-          0,
-          0
-        ]
-      },
-      "phone-text": {
-        "role": "text.primary"
-      },
-      "phone-text-body": {
-        "mix": [
-          {
-            "role": "text.primary"
-          },
-          {
-            "role": "surface.app"
-          }
-        ],
-        "ratio": 0.92
-      },
-      "phone-text-secondary": {
-        "role": "text.secondary"
-      },
-      "phone-text-tertiary": {
-        "role": "text.muted"
-      },
-      "phone-signal": {
-        "role": "accent.base"
-      },
-      "phone-focus-ring": {
-        "role": "border.focus"
-      },
-      "phone-send-fill": {
-        "role": "accent.fill"
-      },
-      "phone-send-fg": {
-        "role": "text.on_accent"
-      },
-      "phone-send-idle": {
-        "oklch": [
-          1,
-          0,
-          0
-        ],
-        "alpha": 0.12
-      },
-      "phone-scrim": {
-        "oklch": [
-          0,
-          0,
-          0
-        ],
-        "alpha": 0.55
-      },
-      "phone-avatar-0": {
+      "avatar-tint-0": {
         "extra": "avatar-tone-0"
       },
-      "phone-avatar-1": {
+      "avatar-tint-1": {
         "extra": "avatar-tone-2"
       },
-      "phone-avatar-2": {
+      "avatar-tint-2": {
         "extra": "avatar-tone-3"
       },
-      "phone-avatar-3": {
+      "avatar-tint-3": {
         "extra": "avatar-tone-5"
       },
-      "phone-avatar-4": {
+      "avatar-tint-4": {
         "extra": "avatar-tone-6"
       },
-      "phone-avatar-5": {
+      "avatar-tint-5": {
         "extra": "avatar-tone-7"
       },
-      "phone-avatar-6": {
+      "avatar-tint-6": {
         "extra": "avatar-tone-8"
       },
-      "phone-avatar-7": {
+      "avatar-tint-7": {
         "extra": "avatar-tone-10"
       }
     }

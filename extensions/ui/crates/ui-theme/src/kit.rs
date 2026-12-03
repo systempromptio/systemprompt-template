@@ -62,6 +62,7 @@ pub(crate) fn build(
     let effects = effects(&kit);
     let syntax = syntax(r);
     let chart = chart_colors(&kit, &syntax);
+    let phone = phone_colors(r, &kit.c);
     Tokens {
         kit,
         material,
@@ -83,7 +84,7 @@ pub(crate) fn build(
         },
         corners: r.corners(),
         shapes: shapes(r),
-        phone: phone_colors(r),
+        phone,
     }
 }
 
