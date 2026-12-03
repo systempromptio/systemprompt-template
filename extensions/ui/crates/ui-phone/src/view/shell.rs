@@ -16,7 +16,7 @@ use systemprompt_ui_components::theme::rune::{
 };
 
 use super::chrome::{TOGGLE_KEY, connection, header, strip};
-use super::{Ctx, library, nav, signin, stack};
+use super::{Ctx, nav, preferences, signin, stack};
 use crate::platform::HapticKind;
 use crate::route::Screen;
 use crate::state::PhoneState;
@@ -179,7 +179,7 @@ pub(super) fn frame(c: &Ctx<'_>, s: &PhoneState) -> El {
         return motion::still_root(layered(c, s, signin::sign_in(c, s)));
     }
     let main = body(c, s, &screen);
-    library::open_settings_sheet(c, s);
+    preferences::open_settings_sheet(c, s);
     let frame = if c.size.is_compact() {
         compact(c, s, &screen, main)
     } else {

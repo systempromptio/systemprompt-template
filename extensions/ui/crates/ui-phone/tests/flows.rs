@@ -83,6 +83,14 @@ fn session() -> (ContextId, SessionScript) {
 }
 
 pub(crate) fn phone(instance: &ScriptedInstance) -> (Runtime<PhoneState>, Arc<MemoryPlatform>) {
+    phone_on(instance, Arc::new(MemoryPlatform::default()))
+}
+
+// A phone on a device of the test's choosing.
+pub(crate) fn phone_on(
+    instance: &ScriptedInstance,
+    platform: Arc<MemoryPlatform>,
+) -> (Runtime<PhoneState>, Arc<MemoryPlatform>) {
     systemprompt_ui_phone::entry::install_theme();
     let data = std::env::temp_dir().join(format!(
         "systemprompt-ui-phone-flows-{}-{}",
@@ -102,7 +110,6 @@ pub(crate) fn phone(instance: &ScriptedInstance) -> (Runtime<PhoneState>, Arc<Me
         &data,
     )
     .expect("the app opens");
-    let platform = Arc::new(MemoryPlatform::default());
     let client = Client::new(
         app,
         Arc::<MemoryPlatform>::clone(&platform),
@@ -220,7 +227,10 @@ async fn signs_in_by_the_browser_and_decides_an_approval_once() {
     tap(&mut rt, "allow");
     until(&mut rt, "the recorded decision", |s| {
         s.waiting_approvals() == 0
-            && s.approvals.queue.as_ref().is_some_and(|q| q.recent.len() == 1)
+            && s.approvals
+                .queue
+                .as_ref()
+                .is_some_and(|q| q.recent.len() == 1)
     })
     .await;
     rt.frame(1.0 / 60.0);

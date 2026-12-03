@@ -6,23 +6,23 @@
 
 mod approvals;
 mod chat;
-mod drive;
+pub mod drive;
 mod inbox;
 mod knowledge;
 mod lapse;
-mod library;
+mod preferences;
 mod queue;
 pub(crate) mod remote;
 pub mod scheduled;
 mod talk;
 mod words;
 
-pub use chat::conversation;
 pub(crate) use approvals::hear as hear_approvals;
 pub use approvals::queue;
+pub use chat::conversation;
 pub(crate) use inbox::hear as hear_inbox;
 pub use inbox::{feed, push_standing};
-pub use library::{document, documents, preferences};
+pub use preferences::preferences;
 pub use queue::{run, run_row, runs};
 pub use talk::sign_in_stage;
 pub use words::{error_words, fault_words, phase, sign_in_fault_words};
@@ -69,27 +69,11 @@ pub fn apply(s: &mut PhoneState, update: Update) {
             s.chat = next;
         },
         Update::Inbox(snapshot) => inbox::changed(s, snapshot),
-        Update::Documents(snapshot) => {
-            s.documents = documents(&snapshot);
-            if s.documents.folder.is_none() {
-                s.folders.clear();
-            }
-        },
-        Update::Document(snapshot) => {
-            let next = document(&snapshot);
-            let posted = next.id == s.document.id
-                && next.comments.len() > s.document.comments.len()
-                && next.fault.is_none();
-            if posted {
-                s.comment = TextEdit::new("");
-            }
-            s.document = next;
-        },
+        Update::Drive(heard) => s.heard_drive(*heard),
         Update::Preferences(snapshot) => {
             s.preferences = preferences(&snapshot);
             s.dark = s.preferences.theme.dark();
         },
-        Update::Library(update) => drive::apply(s, update),
         Update::Knowledge(update) => knowledge::apply(s, update),
         Update::SignInUnavailable(cause) => s.signin = SignInStage::Unavailable { cause },
         Update::CleartextRefused(address) => {

@@ -1,103 +1,282 @@
-//! The Library's answers into its state: the listing, the open document with
-//! its comments, a reply, and the requests the phone's client has no call for.
+//! The instance's documents as the Drive section reads them: a listing's
+//! folders and documents as entries, an open document with its comments and
+//! revisions, who holds access, and a failed call as the section's problem.
+//! Instants the Drive serves as text are parsed here; one that does not
+//! parse is left out.
 
-use systemprompt_mobile::{DocumentListSnapshot, DocumentSnapshot, FeaturePhase};
-use systemprompt_models::documents::client::{DriveComments, DriveListing};
+use chrono::{DateTime, Utc};
+use systemprompt_mobile::{
+    AccessLevel, DocumentListSnapshot, DocumentScope, DocumentSnapshot, DriveAccess, DriveGrant,
+    DriveInvite, DrivePublicLink, FeatureFault, FeaturePhase, MobileError,
+};
+use systemprompt_models::documents::client::{
+    DriveComment, DriveDocument, DriveFolder, DrivePerson, DriveRevision,
+};
+use systemprompt_ui_sections::drive::DriveProblem;
+use systemprompt_ui_sections::drive::model::{
+    Access, Comment, Crumb, DocKind, DriveScope, Entry, EntryKind, Listing, Opened, Revision,
+};
+use systemprompt_ui_sections::drive::sharing::{Grant, Invite, Person, PublicLink, Sharing};
+use systemprompt_ui_sections::row::RowRef;
+use systemprompt_ui_sections::scheduled::InstanceFault;
 
-use super::fault_words;
-use crate::live::{LibraryUnoffered, LibraryUpdate};
-use crate::state::PhoneState;
-use crate::state::library::ReaderBody;
-use crate::view::library_not_offered;
+use super::scheduled::instance_fault;
 
-pub(super) fn apply(s: &mut PhoneState, update: LibraryUpdate) {
-    match update {
-        LibraryUpdate::Listed(snapshot) => listed(s, *snapshot),
-        LibraryUpdate::ListFailed(why) => s.library_list_failed(why),
-        LibraryUpdate::Opened(snapshot) => opened(s, *snapshot),
-        LibraryUpdate::OpenFailed(why) => s.library.reader.body = ReaderBody::Failed(why),
-        LibraryUpdate::Replied(refused) => s.library_replied(refused),
-        LibraryUpdate::Unoffered(what) => unoffered(s, what),
+fn at(id: impl ToString) -> RowRef {
+    RowRef(id.to_string())
+}
+
+fn instant(text: &str) -> Option<DateTime<Utc>> {
+    DateTime::parse_from_rfc3339(text)
+        .ok()
+        .map(|at| at.with_timezone(&Utc))
+}
+
+// Why: an access the instance names in a word this build does not know
+// reads as the least, so nothing is offered that may be refused.
+fn access(word: &str) -> Access {
+    match word {
+        "own" | "owner" => Access::Own,
+        "share" => Access::Share,
+        "edit" => Access::Edit,
+        "comment" => Access::Comment,
+        _ => Access::View,
     }
 }
 
-fn tell(s: &mut PhoneState, words: String) {
-    s.announcements.push(words.clone());
-    s.notice = Some(words);
+#[must_use]
+pub const fn level(access: Access) -> AccessLevel {
+    match access {
+        Access::View => AccessLevel::View,
+        Access::Comment => AccessLevel::Comment,
+        Access::Edit => AccessLevel::Edit,
+        Access::Share => AccessLevel::Share,
+        Access::Own => AccessLevel::Own,
+    }
 }
 
-fn listed(s: &mut PhoneState, snapshot: DocumentListSnapshot) {
-    match &snapshot.phase {
-        FeaturePhase::Loading | FeaturePhase::Waiting => return,
-        FeaturePhase::Error { fault } => {
-            s.library_list_failed(fault_words(fault));
-            return;
-        },
-        FeaturePhase::Stale { fault, .. } => tell(s, fault_words(fault)),
-        FeaturePhase::Empty | FeaturePhase::Content => {},
+const fn held(level: AccessLevel) -> Access {
+    match level {
+        AccessLevel::View => Access::View,
+        AccessLevel::Comment => Access::Comment,
+        AccessLevel::Edit => Access::Edit,
+        AccessLevel::Share => Access::Share,
+        AccessLevel::Own => Access::Own,
     }
-    // Why: the slice keeps its own place; the cursor only says more exist.
-    let next_cursor = snapshot
-        .has_next_page
-        .then(|| snapshot.documents.len().to_string());
-    let listing = DriveListing {
-        folders: snapshot.folders,
-        documents: snapshot.documents,
-        next_cursor,
+}
+
+#[must_use]
+pub const fn scope(scope: DriveScope) -> DocumentScope {
+    match scope {
+        DriveScope::Recent => DocumentScope::Recent,
+        DriveScope::Mine => DocumentScope::Mine,
+        DriveScope::Shared => DocumentScope::Shared,
+    }
+}
+
+fn fault(fault: &FeatureFault) -> DriveProblem {
+    match instance_fault(fault) {
+        InstanceFault::Network => DriveProblem::Unreachable,
+        other => DriveProblem::Instance(other),
+    }
+}
+
+// Why: a failed call as the section says it: the network apart (the phone
+// may be offline), every refusal of the instance by its kind.
+#[must_use]
+pub fn problem(error: &MobileError) -> DriveProblem {
+    let instance = match error {
+        MobileError::Network => return DriveProblem::Unreachable,
+        MobileError::Faulted { fault: held } => return fault(held),
+        MobileError::NotFound => InstanceFault::Gone,
+        MobileError::Forbidden => InstanceFault::Forbidden,
+        MobileError::PolicyDenied => InstanceFault::Policy,
+        MobileError::LimitRefused { .. } => InstanceFault::Limit,
+        MobileError::VersionTooOld => InstanceFault::TooOld,
+        MobileError::NotSignedIn | MobileError::CredentialRejected => InstanceFault::SignIn,
+        MobileError::Refused { status } => InstanceFault::Answer(Some(*status)),
+        _ => InstanceFault::Answer(None),
     };
-    s.library_listed(listing, false);
+    DriveProblem::Instance(instance)
 }
 
-fn opened(s: &mut PhoneState, snapshot: DocumentSnapshot) {
-    if s.library.reader.id.as_ref() != Some(&snapshot.id) {
-        return;
-    }
-    let failed = match &snapshot.phase {
-        FeaturePhase::Error { fault } => Some(fault_words(fault)),
+// Why: a listing that failed outright has no rows to show; one gone stale
+// still shows what it held.
+#[must_use]
+pub fn failed(phase: &FeaturePhase) -> Option<DriveProblem> {
+    match phase {
+        FeaturePhase::Error { fault: held } => Some(fault(held)),
         _ => None,
-    };
-    let Some(detail) = snapshot.detail else {
-        if let Some(why) = failed {
-            s.library_comments_failed(why.clone());
-            s.library.reader.body = ReaderBody::Failed(why);
-        }
-        return;
-    };
-    let body = match (snapshot.body, snapshot.body_fault) {
-        (_, Some(fault)) => ReaderBody::Failed(fault_words(&fault)),
-        (Some(body), None) => {
-            let lines: Vec<String> = body
-                .nodes
-                .into_iter()
-                .map(|node| node.text.trim().to_owned())
-                .filter(|text| !text.is_empty())
-                .collect();
-            if lines.is_empty() {
-                ReaderBody::Unreadable
-            } else {
-                ReaderBody::Text(lines)
-            }
-        },
-        (None, None) if matches!(snapshot.phase, FeaturePhase::Loading) => ReaderBody::Loading,
-        (None, None) => ReaderBody::Unreadable,
-    };
-    s.library_opened(detail, body);
-    s.library_comments(DriveComments {
-        comments: snapshot.comments,
-    });
+    }
 }
 
-fn unoffered(s: &mut PhoneState, what: LibraryUnoffered) {
-    let words = library_not_offered(s).to_owned();
-    match what {
-        LibraryUnoffered::Scope => {
-            s.library.folders.clear();
-            s.library.documents.clear();
-            s.library_list_failed(words);
-        },
-        LibraryUnoffered::Thumbnail(id) => s.library_thumbnail(&id, None),
-        LibraryUnoffered::Page(page) => s.library_page(page, None),
-        LibraryUnoffered::Share => s.library_access_failed(words),
-        LibraryUnoffered::CopyLink | LibraryUnoffered::Upload => tell(s, words),
+fn owner(people: &[DrivePerson], id: &str) -> String {
+    people
+        .iter()
+        .find(|person| person.user_id.as_str() == id)
+        .and_then(|person| person.name.clone().or_else(|| person.email.clone()))
+        .unwrap_or_default()
+}
+
+#[must_use]
+pub fn document(document: &DriveDocument, people: &[DrivePerson]) -> Entry {
+    Entry {
+        id: at(&document.id),
+        kind: EntryKind::Document(DocKind::of(&document.format, &document.mime_type)),
+        name: document.name.clone(),
+        owner: owner(people, document.owner_user_id.as_str()),
+        modified: instant(&document.updated_at),
+        size: document.size_bytes,
+        access: document.my_access.as_deref().map_or(Access::View, access),
     }
+}
+
+// Why: a folder carries no access of its own: the person's own folders are
+// theirs, a folder reached through a share is read.
+#[must_use]
+pub fn folder(folder: &DriveFolder, people: &[DrivePerson], mine: bool) -> Entry {
+    Entry {
+        id: at(&folder.id),
+        kind: EntryKind::Folder,
+        name: folder.name.clone(),
+        owner: owner(people, folder.owner_user_id.as_str()),
+        modified: instant(&folder.updated_at),
+        size: None,
+        access: if mine { Access::Own } else { Access::View },
+    }
+}
+
+#[must_use]
+pub fn listing(snapshot: &DocumentListSnapshot) -> Listing {
+    let mine = !matches!(snapshot.scope, Some(DocumentScope::Shared));
+    let people = &snapshot.people;
+    let folders = snapshot.folders.iter().map(|f| folder(f, people, mine));
+    let documents = snapshot.documents.iter().map(|d| document(d, people));
+    Listing {
+        entries: folders.chain(documents).collect(),
+        more: snapshot.has_next_page,
+    }
+}
+
+#[must_use]
+pub fn folders(snapshot: &DocumentListSnapshot) -> Vec<Crumb> {
+    snapshot
+        .folders
+        .iter()
+        .map(|folder| Crumb {
+            id: at(&folder.id),
+            name: folder.name.clone(),
+        })
+        .collect()
+}
+
+#[must_use]
+pub fn opened(snapshot: &DocumentSnapshot) -> Option<Opened> {
+    let detail = snapshot.detail.as_ref()?;
+    let document = &detail.document;
+    Some(Opened {
+        id: at(&document.id),
+        name: document.name.clone(),
+        kind: DocKind::of(&document.format, &document.mime_type),
+        access: access(&detail.my_access),
+        path: detail.folder_path.clone(),
+        head: at(&detail.head.id),
+    })
+}
+
+fn comment(comment: &DriveComment) -> Comment {
+    Comment {
+        id: at(&comment.id),
+        author: comment.author_name.clone().unwrap_or_default(),
+        body: comment.body.clone(),
+        at: instant(&comment.created_at),
+        resolved: comment.resolved_at.is_some(),
+        reply: comment.parent_id.is_some(),
+    }
+}
+
+#[must_use]
+pub fn comments(snapshot: &DocumentSnapshot) -> Vec<Comment> {
+    snapshot.comments.iter().map(comment).collect()
+}
+
+#[must_use]
+pub fn revisions(all: &[DriveRevision], people: &[DrivePerson]) -> Vec<Revision> {
+    all.iter()
+        .map(|revision| Revision {
+            id: at(&revision.id),
+            author: owner(people, revision.author_user_id.as_str()),
+            message: revision.message.clone(),
+            at: instant(&revision.created_at),
+            by_agent: revision.actor_kind == "agent",
+        })
+        .collect()
+}
+
+fn grant(grant: &DriveGrant) -> Grant {
+    Grant {
+        id: at(&grant.grant_id),
+        name: grant
+            .display_name
+            .clone()
+            .unwrap_or_else(|| grant.subject_value.clone()),
+        level: access(&grant.level),
+        inherited_from: grant.inherited_from.as_ref().map(|from| from.name.clone()),
+    }
+}
+
+// Why: revoked links and invites are left out; the sheet lists what
+// still opens the document.
+#[must_use]
+pub fn sharing(
+    access: &DriveAccess,
+    links: &[DrivePublicLink],
+    invites: &[DriveInvite],
+) -> Sharing {
+    Sharing {
+        owner: access.owner.clone(),
+        grants: access
+            .grants
+            .iter()
+            .chain(&access.inherited)
+            .map(grant)
+            .collect(),
+        links: links
+            .iter()
+            .filter(|link| link.revoked_at.is_none())
+            .map(|link| PublicLink {
+                id: at(&link.id),
+                expires: instant(&link.expires_at),
+                opened: u64::try_from(link.open_count).unwrap_or_default(),
+                protected: link.has_password,
+            })
+            .collect(),
+        invites: invites
+            .iter()
+            .filter(|invite| invite.revoked_at.is_none())
+            .map(|invite| Invite {
+                id: at(&invite.id),
+                email: invite.email.clone(),
+                level: held(invite.level),
+                claimed: invite.claimed_at.is_some(),
+            })
+            .collect(),
+    }
+}
+
+#[must_use]
+pub fn people(found: &[DrivePerson]) -> Vec<Person> {
+    found
+        .iter()
+        .map(|person| Person {
+            id: at(&person.user_id),
+            name: person
+                .name
+                .clone()
+                .or_else(|| person.email.clone())
+                .unwrap_or_default(),
+            email: person.email.clone(),
+            access: person.access.as_deref().map(access),
+        })
+        .collect()
 }

@@ -8,9 +8,9 @@
 
 mod actions;
 mod browse;
+pub mod drive;
 mod host;
 pub mod knowledge;
-pub mod library;
 pub mod overlay;
 mod poll;
 pub mod remote;
@@ -35,8 +35,8 @@ use systemprompt_ui_sections::notifications::NotificationsState;
 
 use crate::live::Client;
 use crate::model::{
-    Admitted, ChatModel, Connection, DocumentModel, DocumentsModel, HomeModel, PreferencesModel,
-    RunDetailModel, RunsModel, SessionRow, SignInStage,
+    Admitted, ChatModel, Connection, HomeModel, PreferencesModel, RunDetailModel, RunsModel,
+    SessionRow, SignInStage,
 };
 use crate::platform::{DevicePlatform, MemoryPlatform};
 use crate::route::{RouteStack, Screen};
@@ -80,20 +80,14 @@ pub enum Intent {
     MarkAllRead,
     MoreInbox,
     RevokePush,
-    OpenDocument(String),
-    Comment(String),
     SetTheme(crate::model::ThemeWord),
     SetNotifications(bool),
     PushToken(String),
     SignOut,
     SyncNow,
-    OpenFolder(Option<String>),
-    MoreDocuments,
-    ResolveComment(String),
-    ReopenComment(String),
     FilterHistory(Option<String>),
     MoreHistory,
-    Library(library::LibraryIntent),
+    Drive(Box<crate::live::drive::DriveCall>),
     Knowledge(knowledge::PhoneKnowledgeIntent),
 }
 
@@ -140,11 +134,8 @@ pub struct PhoneState {
     // Why: the inbox as its section holds it; this phone is its host.
     pub notifications: NotificationsState,
     pub(crate) heard: sections::Heard,
-    pub documents: DocumentsModel,
-    // Why: the folders opened from the top (id, name), the last one shown.
-    pub folders: Vec<(String, String)>,
-    pub document: DocumentModel,
-    pub library: library::LibraryState,
+    pub drive: systemprompt_ui_sections::drive::DriveState,
+    pub(crate) drive_picking: Option<drive::Picking>,
     pub knowledge: knowledge::PhoneKnowledgeState,
     pub remote: remote::PhoneRemoteState,
     pub comment: TextEdit,
@@ -215,10 +206,8 @@ impl PhoneState {
             late_words: host::LateWords::Kept,
             notifications: NotificationsState::default(),
             heard: sections::Heard::default(),
-            documents: DocumentsModel::default(),
-            folders: Vec::new(),
-            document: DocumentModel::default(),
-            library: library::LibraryState::default(),
+            drive: systemprompt_ui_sections::drive::DriveState::default(),
+            drive_picking: None,
             knowledge: knowledge::PhoneKnowledgeState::default(),
             remote: remote::PhoneRemoteState::default(),
             comment: TextEdit::new(""),

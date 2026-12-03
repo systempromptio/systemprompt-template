@@ -9,10 +9,9 @@ use std::sync::{Arc, Weak};
 use systemprompt_mobile::{
     AgentDirectoryListener, AgentDirectorySnapshot, ApprovalsListener, ApprovalsSnapshot,
     ChatHistoryListener, ChatHistorySnapshot, ConversationListener, ConversationSnapshot,
-    DocumentListListener, DocumentListSnapshot, DocumentListener, DocumentSnapshot, HomeListener,
-    HomeSnapshot, InboxListener, InboxSnapshot, PreferencesListener, PreferencesSnapshot,
-    RunDetailListener, RunDetailSnapshot, RunListListener, RunListSnapshot, SessionListener,
-    SessionSnapshot, SignInListener, SignInSnapshot, SignInStep,
+    HomeListener, HomeSnapshot, InboxListener, InboxSnapshot, PreferencesListener,
+    PreferencesSnapshot, RunDetailListener, RunDetailSnapshot, RunListListener, RunListSnapshot,
+    SessionListener, SessionSnapshot, SignInListener, SignInSnapshot, SignInStep,
 };
 
 use super::{Inner, Update, open, spawn};
@@ -116,17 +115,6 @@ impl InboxListener for Sink {
     }
 }
 
-impl DocumentListListener for Sink {
-    fn changed(&self, state: DocumentListSnapshot) {
-        self.push(Update::Documents(state));
-    }
-}
-
-impl DocumentListener for Sink {
-    fn changed(&self, state: DocumentSnapshot) {
-        self.push(Update::Document(Box::new(state)));
-    }
-}
 
 impl PreferencesListener for Sink {
     fn changed(&self, state: PreferencesSnapshot) {

@@ -12,9 +12,9 @@ use systemprompt_ui_views::settings::grouped::{
     GroupedHost, settings_page, settings_root, settings_sheet,
 };
 
-use super::super::Ctx;
-use super::super::overlay::Sheet;
-use super::super::states::scroll_page;
+use super::Ctx;
+use super::overlay::Sheet;
+use super::states::scroll_page;
 use crate::state::PhoneState;
 
 const SHEET: &str = "settings";

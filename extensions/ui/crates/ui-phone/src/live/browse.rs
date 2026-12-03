@@ -3,7 +3,7 @@
 
 use std::sync::Arc;
 
-use systemprompt_identifiers::{AgentName, DocumentCommentId, DocumentFolderId};
+use systemprompt_identifiers::AgentName;
 use systemprompt_mobile::MobileError;
 
 use super::Inner;
@@ -13,31 +13,6 @@ use crate::state::Intent;
 pub(super) async fn run(inner: &Arc<Inner>, intent: Intent) -> Result<(), MobileError> {
     match intent {
         Intent::SyncNow => surface(inner, |s| s.session.as_ref())?.sync().await,
-        Intent::OpenFolder(folder) => {
-            let folder = folder
-                .map(|folder| id(DocumentFolderId::try_new(folder)))
-                .transpose()?;
-            surface(inner, |s| s.document_list.as_ref())?
-                .open_folder(folder)
-                .await
-        },
-        Intent::MoreDocuments => {
-            surface(inner, |s| s.document_list.as_ref())?
-                .next_page()
-                .await
-        },
-        Intent::ResolveComment(comment) => {
-            let comment = id(DocumentCommentId::try_new(comment))?;
-            surface(inner, |s| s.document.as_ref())?
-                .resolve_comment(comment)
-                .await
-        },
-        Intent::ReopenComment(comment) => {
-            let comment = id(DocumentCommentId::try_new(comment))?;
-            surface(inner, |s| s.document.as_ref())?
-                .reopen_comment(comment)
-                .await
-        },
         Intent::FilterHistory(agent) => {
             let agent = agent
                 .map(|agent| id(AgentName::try_new(agent)))
