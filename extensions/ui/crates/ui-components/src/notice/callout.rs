@@ -124,7 +124,7 @@ impl Callout {
         // Why: in a row the action keeps its own width rather than the
         // column's.
         if let Some(action) = self.action {
-            block = block.child(row().child(action(t)));
+            block = block.child(row().child(action(t, self.class)));
         }
         block
     }
