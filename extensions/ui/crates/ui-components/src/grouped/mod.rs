@@ -3,7 +3,8 @@
 //! above a card, and a small dot for a row's state.
 //!
 //! A row is a phone row's height (the touch target and the space scale's step),
-//! its title in the body step and its detail in the meta step, and a press is a
+//! its title in the body step and its detail in the meta step, and a pointer
+//! over a pressable row lifts it with the hover overlay while a press is a
 //! tone change in one frame (native bar N2). A navigable row ends in a chevron.
 
 mod card;
@@ -257,7 +258,13 @@ impl GroupedRow {
         };
         let root = crate::motion::pressable(
             t,
-            crate::focus::ring(t, root.role("button").focusable(true).press_fill(p.pressed)),
+            crate::focus::ring(
+                t,
+                root.role("button")
+                    .focusable(true)
+                    .hover(t.kit.c.hover)
+                    .press_fill(p.pressed),
+            ),
         );
         press(root)
     }

@@ -47,12 +47,6 @@ pub(crate) const DRIFT: f32 = 0.3;
 // Why: OpenCode's scrim falloff: the dim is the scrim's alpha times the
 // progress raised to this power, so it stays light early in a drag.
 pub(crate) const DIM_FALLOFF: f32 = 1.3;
-// Why: Fluent's materials (native bar N5). Over Mica Alt the conversation is
-// one layer whose fill the material tints faintly, and a transient surface's
-// fill is a tint over the blur behind it: enough of the fill stays that text
-// keeps its contrast. Dark surfaces let less through, as Windows' own do.
-pub(crate) const MATERIAL_SURFACE_LIGHT: f32 = 0.70;
-pub(crate) const MATERIAL_SURFACE_DARK: f32 = 0.55;
 // Why: a transient surface keeps this much of its fill over the blur, and
 // blurs what lies behind by this sigma in points: enough that no text behind
 // a flyout or a dialog stays legible (NF Acrylic), in either scheme.

@@ -65,6 +65,8 @@ impl CheckboxProps {
         if self.disabled {
             return el;
         }
-        crate::motion::pressable(tokens, crate::focus::ring(tokens, el))
+        // Why: rune-kit rings the box itself in the focus border; a second
+        // ring round the whole row would draw two.
+        crate::motion::pressable(tokens, el)
     }
 }

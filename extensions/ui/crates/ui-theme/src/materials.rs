@@ -7,23 +7,22 @@ use rune_kit::Kit;
 use crate::ext::{Effects, Materials};
 use crate::fixed::{
     GLOW_DARK, GLOW_LIGHT, GLOW_REACH, HALO_DARK, HALO_LIGHT, MATERIAL_BLUR, MATERIAL_OVERLAY_DARK,
-    MATERIAL_OVERLAY_LIGHT, MATERIAL_SURFACE_DARK, MATERIAL_SURFACE_LIGHT, OVERLAY_RADIUS,
-    SHEEN_BAND, SHEEN_DARK, SHEEN_LIGHT, SHEEN_PERIOD, WASH_DARK, WASH_LIGHT,
+    MATERIAL_OVERLAY_LIGHT, OVERLAY_RADIUS, SHEEN_BAND, SHEEN_DARK, SHEEN_LIGHT, SHEEN_PERIOD,
+    WASH_DARK, WASH_LIGHT,
 };
 
 const fn per_scheme(dark: bool, light: f32, dark_value: f32) -> f32 {
     if dark { dark_value } else { light }
 }
 
-pub(crate) fn materials(kit: &Kit) -> Materials {
+// Why: only the chrome and the window ground show the material; content is
+// the opaque app ground, so text on it has a measurable contrast over any
+// wallpaper.
+pub(crate) const fn materials(kit: &Kit) -> Materials {
     let dark = kit.dark;
     Materials {
         ground: Color::TRANSPARENT,
-        surface: kit.c.bg_base.alpha(per_scheme(
-            dark,
-            MATERIAL_SURFACE_LIGHT,
-            MATERIAL_SURFACE_DARK,
-        )),
+        surface: kit.c.bg_base,
         overlay_tint: per_scheme(dark, MATERIAL_OVERLAY_LIGHT, MATERIAL_OVERLAY_DARK),
         overlay_blur: MATERIAL_BLUR,
         overlay_radius: OVERLAY_RADIUS,

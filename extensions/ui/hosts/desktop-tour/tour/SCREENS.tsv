@@ -40,3 +40,43 @@ work-pane	loading	-	2026-12-01 the fixture's pane holds what it was seeded with;
 work-pane	empty	pane-empty	
 work-pane	error	-	2026-12-01 the fixture reads nothing that can fail; a missing artifact or a refused proposal is the live host's (work-artifact-missing, proposal-failed)
 work-pane	offline	-	2026-12-01 the fixture makes no request; the pane's subjects keep their own offline states (the Drive's, the conversation's notice)
+settings	loading	-	2026-12-03 a page picture for the styling review; its loading state is not drawn yet
+settings	empty	-	2026-12-03 a page picture for the styling review; its empty state is not drawn yet
+settings	error	-	2026-12-03 a page picture for the styling review; its error state is not drawn yet
+settings	offline	-	2026-12-03 a page picture for the styling review; its offline state is not drawn yet
+home	loading	-	2026-12-03 a page picture for the styling review; its loading state is not drawn yet
+home	empty	page-home-empty	
+home	error	-	2026-12-03 a page picture for the styling review; its error state is not drawn yet
+home	offline	-	2026-12-03 a page picture for the styling review; its offline state is not drawn yet
+brain	loading	-	2026-12-03 a page picture for the styling review; its loading state is not drawn yet
+brain	empty	-	2026-12-03 a page picture for the styling review; its empty state is not drawn yet
+brain	error	-	2026-12-03 a page picture for the styling review; its error state is not drawn yet
+brain	offline	-	2026-12-03 a page picture for the styling review; its offline state is not drawn yet
+governance	loading	-	2026-12-03 a page picture for the styling review; its loading state is not drawn yet
+governance	empty	page-governance-empty	
+governance	error	-	2026-12-03 a page picture for the styling review; its error state is not drawn yet
+governance	offline	-	2026-12-03 a page picture for the styling review; its offline state is not drawn yet
+inbox	loading	-	2026-12-03 a page picture for the styling review; its loading state is not drawn yet
+inbox	empty	page-inbox-empty	
+inbox	error	-	2026-12-03 a page picture for the styling review; its error state is not drawn yet
+inbox	offline	-	2026-12-03 a page picture for the styling review; its offline state is not drawn yet
+scheduled	loading	-	2026-12-03 a page picture for the styling review; its loading state is not drawn yet
+scheduled	empty	-	2026-12-03 a page picture for the styling review; its empty state is not drawn yet
+scheduled	error	-	2026-12-03 a page picture for the styling review; its error state is not drawn yet
+scheduled	offline	-	2026-12-03 a page picture for the styling review; its offline state is not drawn yet
+knowledge	loading	-	2026-12-03 a page picture for the styling review; its loading state is not drawn yet
+knowledge	empty	page-knowledge	
+knowledge	error	-	2026-12-03 a page picture for the styling review; its error state is not drawn yet
+knowledge	offline	-	2026-12-03 a page picture for the styling review; its offline state is not drawn yet
+remote	loading	-	2026-12-03 a page picture for the styling review; its loading state is not drawn yet
+remote	empty	-	2026-12-03 a page picture for the styling review; its empty state is not drawn yet
+remote	error	-	2026-12-03 a page picture for the styling review; its error state is not drawn yet
+remote	offline	-	2026-12-03 a page picture for the styling review; its offline state is not drawn yet
+accounts	loading	-	2026-12-03 a page picture for the styling review; its loading state is not drawn yet
+accounts	empty	-	2026-12-03 a page picture for the styling review; its empty state is not drawn yet
+accounts	error	-	2026-12-03 a page picture for the styling review; its error state is not drawn yet
+accounts	offline	-	2026-12-03 a page picture for the styling review; its offline state is not drawn yet
+signin	loading	-	2026-12-03 a page picture for the styling review; its loading state is not drawn yet
+signin	empty	-	2026-12-03 a page picture for the styling review; its empty state is not drawn yet
+signin	error	-	2026-12-03 a page picture for the styling review; its error state is not drawn yet
+signin	offline	-	2026-12-03 a page picture for the styling review; its offline state is not drawn yet

@@ -135,11 +135,12 @@ fn the_focus_ring_reaches_non_text_contrast_on_every_surface() {
     }
 }
 
-// NF-48: a field at rest wears the subtle stroke, not a heavy outline.
+// A field at rest is found without focus: its edge reaches 3:1 on its fill.
 #[test]
-fn a_resting_text_fields_edge_is_the_subtle_stroke() {
+fn a_resting_text_fields_edge_reaches_non_text_contrast() {
     for (name, t) in every() {
-        assert_eq!(text_field::edge(t), t.kit.c.border_muted, "{name}");
+        let r = ratio(text_field::edge(t), text_field::fill(t));
+        assert!(r >= contrast::NON_TEXT, "{name}: {r}");
         assert!(
             t.layout.edge <= t.layout.hairline,
             "{name}: the sides are no heavier than the bottom"

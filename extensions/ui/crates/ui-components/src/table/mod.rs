@@ -5,7 +5,10 @@
 //! The header sticks to the top of the nearest vertical scroll viewport around
 //! the table (Rune's sticky top skips the horizontal one), so it stays in view
 //! while a long table scrolls under it. Figures are end aligned in tabular
-//! digits, rows alternate between the surface and the first layer, a caption
+//! digits, rows alternate between the surface and the first layer, a row
+//! under the pointer takes the hover overlay, the selected row the accent
+//! tinted selection ground, the header is set small in the medium weight and
+//! the secondary ink over a hairline, a caption
 //! under the table counts the rows, and a table with no rows says so in one
 //! line under its header. Rune-kit's `Table` is not used: it reads its rows
 //! from the caller's state through accessors and needs a bounded viewport to
@@ -15,20 +18,23 @@
 use crate::empty_state::EmptyState;
 use crate::size_class::SizeClass;
 use crate::theme::Tokens;
-use crate::theme::rune::{El, TextStyle, col, row, text};
+use crate::theme::rune::{El, col, row, text};
 use crate::theme::rune_kit::{ScrollBar, ScrollBarStyle};
 use crate::typography::TextRole;
 
-// Why: OpenType tabular figures, so a column of figures lines up digit by
-// digit.
-const TABULAR: &str = "'tnum' 1";
+mod column;
+mod figures;
+mod grid;
+mod head;
+mod row;
+mod strings;
+#[cfg(test)]
+mod tests;
 
-// Why: a column's width is estimated from its longest text at about this
-// share of the type size per character, then held between the two bounds
-// so one long value neither squeezes nor stretches the table.
-const ADVANCE: f32 = 0.6;
-const COLUMN_MIN: f32 = 72.0;
-const COLUMN_MAX: f32 = 320.0;
+pub use column::{Cell, ColumnPriority, ColumnWidth, SortDirection, ViewColumn, ViewRow};
+use figures::width;
+pub use figures::{figure, tabular};
+pub use grid::TableView;
 
 /// One column of a [`DataTable`]: its key, its heading and whether its
 /// values are figures.
@@ -59,6 +65,7 @@ pub struct DataTable {
     rows: Vec<Vec<String>>,
     caption: Option<String>,
     empty: String,
+    selected: Option<usize>,
 }
 
 impl DataTable {
@@ -70,6 +77,7 @@ impl DataTable {
             rows: Vec::new(),
             caption: None,
             empty: String::new(),
+            selected: None,
         }
     }
 
@@ -92,6 +100,13 @@ impl DataTable {
         self
     }
 
+    // Why: the record the details pane shows, drawn on the selection ground.
+    #[must_use]
+    pub const fn selected(mut self, selected: Option<usize>) -> Self {
+        self.selected = selected;
+        self
+    }
+
     // Why: the one line a table with no rows shows under its header.
     #[must_use]
     pub fn empty(mut self, line: impl Into<String>) -> Self {
@@ -111,7 +126,8 @@ impl DataTable {
             &widths,
         ));
         for (r, cells) in self.rows.iter().enumerate() {
-            grid = grid.child(body_row(t, &self.key, (r, cells), &self.columns, &widths));
+            let line = body_row(t, &self.key, (r, cells), &self.columns, &widths);
+            grid = grid.child(mark(t, line, r, self.selected == Some(r)));
         }
         let scroll = col()
             .key(format!("{}-scroll", self.key))
@@ -150,25 +166,28 @@ impl DataTable {
 }
 
 // Why: the header holds to the pane's top while the rows scroll under it,
-// on a fill so they do not show through, ruled off with the hairline.
+// on the opaque ground so they do not show through, ruled off with the
+// hairline; its words are the small medium step in the secondary ink, a
+// label for the columns rather than a row of data.
 fn header(t: &Tokens, key: &str, columns: &[TableColumn], widths: &[f32]) -> El {
     let c = &t.kit.c;
+    let none = t.layout.space.none;
     let mut head = row()
         .key(format!("{key}-header"))
         .role("row")
         .row_index(0)
         .sticky_top(t.layout.space.none)
-        .fill(c.layer_02)
-        .border_sides([0.0, 0.0, t.layout.hairline, 0.0], c.border_muted);
+        .fill(c.page)
+        .border_sides([none, none, t.layout.hairline, none], c.border_base);
     for (i, column) in columns.iter().enumerate() {
-        let style = TextRole::BodyStrong.style(t, SizeClass::Regular);
+        let style = t.kit.ty.small_medium;
         let words = text(column.label.clone())
             .font(if column.numeric {
                 tabular(style)
             } else {
                 style
             })
-            .color(c.text_base)
+            .color(c.text_muted)
             .truncate()
             .a11y_hidden();
         head = head.child(
@@ -190,14 +209,12 @@ fn body_row(
     widths: &[f32],
 ) -> El {
     let c = &t.kit.c;
+    let none = t.layout.space.none;
     let mut line = row()
         .key(format!("{key}-row-{r}"))
         .role("row")
         .row_index(r + 1)
-        .border_sides([0.0, 0.0, t.layout.hairline, 0.0], c.border_muted);
-    if r % 2 == 1 {
-        line = line.fill(c.layer_01);
-    }
+        .border_sides([none, none, t.layout.hairline, none], c.border_muted);
     for (i, column) in columns.iter().enumerate() {
         let value = cells.get(i).cloned().unwrap_or_default();
         let style = TextRole::Body.style(t, SizeClass::Regular);
@@ -222,6 +239,21 @@ fn body_row(
     line
 }
 
+// Why: a row's ground: the selection ground when selected, else the
+// alternating surface, with the hover overlay over either.
+fn mark(t: &Tokens, line: El, r: usize, selected: bool) -> El {
+    let c = &t.kit.c;
+    let line = if selected {
+        line.fill(t.colors.interaction_selected)
+            .focus_selected(true)
+    } else if r % 2 == 1 {
+        line.fill(c.layer_01)
+    } else {
+        line
+    };
+    line.hover(c.hover)
+}
+
 // Why: one box per cell at its column's width, so header and rows line up;
 // a figure column puts its text at the trailing edge.
 fn cell(t: &Tokens, key: String, width: f32, numeric: bool) -> El {
@@ -234,46 +266,4 @@ fn cell(t: &Tokens, key: String, width: f32, numeric: bool) -> El {
         .py(s.xxs)
         .justify_center();
     if numeric { el.items_end() } else { el }
-}
-
-fn width(t: &Tokens, column: &TableColumn, rows: &[Vec<String>], at: usize) -> f32 {
-    let longest = rows
-        .iter()
-        .filter_map(|r| r.get(at))
-        .map(|v| v.chars().count())
-        .chain(std::iter::once(column.label.chars().count()))
-        .max()
-        .unwrap_or(0);
-    let size = TextRole::Body.style(t, SizeClass::Regular).size;
-    let text = longest as f32 * size * ADVANCE;
-    t.layout
-        .space
-        .sm
-        .mul_add(2.0, text)
-        .clamp(COLUMN_MIN, COLUMN_MAX)
-}
-
-#[must_use]
-pub const fn tabular(style: TextStyle) -> TextStyle {
-    TextStyle {
-        features: TABULAR,
-        ..style
-    }
-}
-
-// Why: a figure as a reader expects it: whole numbers without a fraction,
-// others to at most two places with trailing zeros dropped.
-#[must_use]
-pub fn figure(value: f64) -> String {
-    if !value.is_finite() {
-        return String::new();
-    }
-    if value.fract().abs() < f64::EPSILON && value.abs() < 1e15 {
-        return format!("{value:.0}");
-    }
-    // Why: a half is rounded away from zero, as a person reads a figure;
-    // the formatter alone rounds a half to even.
-    let rounded = (value * 100.0).round() / 100.0;
-    let fixed = format!("{rounded:.2}");
-    fixed.trim_end_matches('0').trim_end_matches('.').to_owned()
 }

@@ -1,8 +1,7 @@
-//! Controls on the window's material (the owner's ruling for the Fluent
-//! glass): a secondary button and an unchosen filter chip take the subtle
-//! control fill, translucent so the texture reads through, never an opaque
-//! box; a quiet chip (a tab on the header) has no fill and no edge until
-//! it is chosen, then the shared selection tint.
+//! Controls on the window's material: a secondary button and an unchosen
+//! filter chip take the opaque control fill on and off the glass, so their
+//! contrast never depends on the wallpaper; a quiet chip (a tab on the header)
+//! has no fill and no edge until it is chosen, then the shared selection tint.
 
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps, control_fill, secondary_fill};
 use systemprompt_ui_components::chip::Chip;
@@ -11,9 +10,6 @@ use systemprompt_ui_components::theme::rune::{Cx, El, col};
 use systemprompt_ui_components::theme::{Embedded, UiTheme};
 
 use crate::{element, runtime, scheme_tokens, settle, tokens_static};
-
-// Why: past this the fill hides the material it stands on.
-const MOST_ALPHA: f32 = 0.2;
 
 fn on_glass() {
     environment::set(Environment::from_system(true, true, false, false, false));
@@ -63,7 +59,7 @@ fn secondary(_: &(), cx: &mut Cx<()>) -> El {
 }
 
 #[test]
-fn the_control_fill_is_translucent_on_the_glass_and_opaque_off_it() {
+fn the_control_fill_is_opaque_on_and_off_the_glass() {
     for brand in Embedded::ALL {
         for dark in [false, true] {
             let t = UiTheme::embedded(brand).tokens(dark);
@@ -71,11 +67,11 @@ fn the_control_fill_is_translucent_on_the_glass_and_opaque_off_it() {
             let glass = control_fill(t);
             off_glass();
             assert!(
-                glass.a <= MOST_ALPHA,
+                (glass.a - 1.0).abs() <= f32::EPSILON,
                 "{} dark={dark}: {glass:?}",
                 brand.id()
             );
-            assert_eq!(control_fill(t), secondary_fill(t));
+            assert_eq!(glass, secondary_fill(t));
         }
     }
 }
@@ -103,19 +99,22 @@ fn a_quiet_chip_is_a_ghost_until_chosen() {
 }
 
 #[test]
-fn filters_and_secondary_buttons_are_no_white_boxes_on_the_glass() {
+fn filters_and_secondary_buttons_are_opaque_on_the_glass() {
     on_glass();
     let mut rt = runtime((), filter);
     settle(&mut rt);
     let pill = element(&rt, "pill");
     assert!(
-        pill.fill.a <= MOST_ALPHA,
-        "the filter chip is opaque: {pill:?}"
+        (pill.fill.a - 1.0).abs() <= f32::EPSILON,
+        "the filter chip is see-through: {pill:?}"
     );
     let mut rt = runtime((), secondary);
     settle(&mut rt);
     let open = element(&rt, "open");
-    assert!(open.fill.a <= MOST_ALPHA, "the button is opaque: {open:?}");
+    assert!(
+        (open.fill.a - 1.0).abs() <= f32::EPSILON,
+        "the button is see-through: {open:?}"
+    );
     assert!(open.border_color.is_none());
     off_glass();
 }
