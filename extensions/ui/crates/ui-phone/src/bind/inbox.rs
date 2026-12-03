@@ -8,17 +8,16 @@ use systemprompt_mobile::{FeatureFault, FeaturePhase, InboxSnapshot, PushState};
 use systemprompt_models::notifications::PushProvider;
 use systemprompt_ui_sections::notifications::model::{Notice, NoticeDay, Subject};
 use systemprompt_ui_sections::notifications::{
-    Asked, Feed, FeedStanding, MarkScope, NoticesProblem, NotificationsAnswer, PushStanding,
-    answer,
+    Asked, Feed, FeedStanding, MarkScope, NoticesProblem, NotificationsAnswer, PushStanding, answer,
 };
 use systemprompt_ui_sections::row::RowRef;
 
-use systemprompt_ui_components::locale::{Catalogue, Locale};
 use super::faults::FaultWords as F;
 use super::words::fault_words;
 use crate::clock::{elapsed, of_system};
 use crate::platform::PushPermission;
 use crate::state::PhoneState;
+use systemprompt_ui_components::locale::{Catalogue, Locale};
 
 const WEEK_DAYS: i64 = 7;
 const MONTH_DAYS: i64 = 30;
@@ -33,8 +32,8 @@ fn problem(locale: Locale, fault: &FeatureFault) -> NoticesProblem {
 
 // Why: the day a notice is listed under, by the phone's own calendar.
 fn day(now: DateTime<Utc>, at: DateTime<Utc>) -> NoticeDay {
-    let days = (now.with_timezone(&Local).date_naive() - at.with_timezone(&Local).date_naive())
-        .num_days();
+    let days =
+        (now.with_timezone(&Local).date_naive() - at.with_timezone(&Local).date_naive()).num_days();
     match days {
         i64::MIN..=0 => NoticeDay::Today,
         1 => NoticeDay::Yesterday,
@@ -113,13 +112,15 @@ pub fn push_standing(
                 ago: elapsed(now, registration.registered_at),
             })
         },
-        (PushPermission::Granted, PushState::Refused { .. }) => {
-            Some(failed(NoticesProblem::Said(F::PushTokenUnusable.text(locale).to_owned())))
-        },
+        (PushPermission::Granted, PushState::Refused { .. }) => Some(failed(NoticesProblem::Said(
+            F::PushTokenUnusable.text(locale).to_owned(),
+        ))),
         (PushPermission::Granted, PushState::Revoked) => {
             Some(PushStanding::Revoked { can_register: true })
         },
-        (PushPermission::Granted, PushState::Failed { fault }) => Some(failed(problem(locale, fault))),
+        (PushPermission::Granted, PushState::Failed { fault }) => {
+            Some(failed(problem(locale, fault)))
+        },
     }
 }
 
@@ -142,7 +143,10 @@ pub(crate) fn hear(s: &mut PhoneState) {
 // carries it; one that names no ids was a mark of everything.
 pub(crate) fn changed(s: &mut PhoneState, snapshot: InboxSnapshot) {
     let was = s.heard.inbox.as_ref().and_then(|h| h.action_fault.clone());
-    let refused = snapshot.action_fault.clone().filter(|f| Some(f) != was.as_ref());
+    let refused = snapshot
+        .action_fault
+        .clone()
+        .filter(|f| Some(f) != was.as_ref());
     s.heard.inbox = Some(snapshot);
     hear(s);
     let Some(refused) = refused else {

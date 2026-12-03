@@ -14,10 +14,10 @@ use systemprompt_ui_sections::approvals::{
 };
 use systemprompt_ui_sections::row::RowRef;
 
-use systemprompt_ui_components::locale::Locale;
 use super::words::fault_words;
 use crate::clock::{elapsed, of_system};
 use crate::state::PhoneState;
+use systemprompt_ui_components::locale::Locale;
 
 const UNNAMED_CALL: &str = "A held call";
 
@@ -122,8 +122,15 @@ pub(crate) fn hear(s: &mut PhoneState) {
 // carries it: the answer that sent it is put back and the reason said. One
 // sent from outside the section (a call held in a conversation) is said too.
 pub(crate) fn changed(s: &mut PhoneState, snapshot: ApprovalsSnapshot) {
-    let was = s.heard.approvals.as_ref().and_then(|h| h.decision_fault.clone());
-    let refused = snapshot.decision_fault.clone().filter(|f| Some(f) != was.as_ref());
+    let was = s
+        .heard
+        .approvals
+        .as_ref()
+        .and_then(|h| h.decision_fault.clone());
+    let refused = snapshot
+        .decision_fault
+        .clone()
+        .filter(|f| Some(f) != was.as_ref());
     s.heard.approvals = Some(snapshot);
     hear(s);
     if let Some(refused) = refused {

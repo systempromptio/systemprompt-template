@@ -29,7 +29,7 @@ use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, TextEdit, col};
 
 use super::model::{ScheduledList, ScheduledLoad};
-use super::strings::{ScheduledWords as W, word};
+use super::strings::{ScheduledWords as W, word, word_at};
 use super::{Dispatch, ScheduledHost};
 use crate::governance::muted_line;
 
@@ -48,7 +48,7 @@ fn table<S: 'static>(
         return empty(t, (size, l), send);
     }
     if shown.is_empty() {
-        return muted_line(t, "scheduled-empty", word(l, W::NoMatch), size);
+        return muted_line(t, "scheduled-empty", word_at(l, size, W::NoMatch), size);
     }
     let mut body = col()
         .key(ROUTINES_TABLE_KEY)
