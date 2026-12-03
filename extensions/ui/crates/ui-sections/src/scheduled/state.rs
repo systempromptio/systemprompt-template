@@ -9,8 +9,8 @@ use systemprompt_ui_components::theme::rune::TextEdit;
 use super::credentials::CredentialsPane;
 use super::form::{CloudFarm, RoutineForm};
 use super::model::{
-    ChangeEntry, DeleteAsk, ListOrder, RoutineRow, RoutineState, RunSummary, ScheduledDetail,
-    ScheduledList, ScheduledLoad, ScheduledTab,
+    ChangeEntry, DeleteAsk, ListOrder, PageChrome, RoutineRow, RoutineState, RunSummary,
+    ScheduledDetail, ScheduledList, ScheduledLoad, ScheduledTab,
 };
 use super::problem::{ScheduledNotice, ScheduledProblem};
 use crate::row::RowRef;
@@ -64,6 +64,7 @@ pub struct RoutineFacts {
 #[derive(Debug, Clone)]
 pub struct ScheduledState {
     pub locale: Locale,
+    pub chrome: PageChrome,
     // Why: `None` until the host's first read answers.
     pub rows: Option<Vec<RoutineRow>>,
     pub facts: Option<RoutineFacts>,
@@ -96,6 +97,7 @@ impl Default for ScheduledState {
     fn default() -> Self {
         Self {
             locale: Locale::default(),
+            chrome: PageChrome::default(),
             rows: None,
             facts: None,
             failed: None,
@@ -194,6 +196,7 @@ impl ScheduledState {
     pub fn list(&self) -> ScheduledList {
         ScheduledList {
             locale: self.locale,
+            chrome: self.chrome,
             load: self.load(),
             tab: self.tab,
             rows: self.shown(),
@@ -220,6 +223,7 @@ impl ScheduledState {
             .unwrap_or_default();
         Some(ScheduledDetail {
             locale: self.locale,
+            chrome: self.chrome,
             load: self.load(),
             routine,
             prompt: facts.prompt,

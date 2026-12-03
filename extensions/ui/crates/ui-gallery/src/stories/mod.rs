@@ -45,6 +45,7 @@ mod file_table;
 mod fluent_effects;
 mod fluent_motion;
 mod grammar;
+mod graph;
 pub(crate) mod kit;
 mod marks;
 mod overlays;
@@ -74,6 +75,7 @@ pub fn all() -> &'static [Story] {
             fluent_motion::STORIES,
             fluent_effects::STORIES,
             artifacts::STORIES,
+            graph::STORIES,
             dynwork_fields::STORIES,
             dynwork_panes::STORIES,
             dynwork_text::STORIES,

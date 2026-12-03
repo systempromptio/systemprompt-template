@@ -2,7 +2,6 @@
 //! links, the invites sent by address, and the people a search found.
 
 use chrono::{DateTime, Utc};
-use systemprompt_ui_components::theme::rune::TextEdit;
 
 use super::model::Access;
 use super::problem::DriveProblem;
@@ -63,7 +62,6 @@ pub struct ShareState {
     // Why: `None` until the host's read answers.
     pub held: Option<Sharing>,
     pub failed: Option<DriveProblem>,
-    pub search: TextEdit,
     // Why: the query the people shown answer.
     pub query: String,
     pub found: Vec<Person>,
@@ -85,8 +83,8 @@ impl ShareState {
 
     // Why: what is typed is an address no person found carries: an invite.
     #[must_use]
-    pub fn invitable(&self) -> Option<&str> {
-        let typed = self.search.text.trim();
+    pub fn invitable<'a>(&self, typed: &'a str) -> Option<&'a str> {
+        let typed = typed.trim();
         let address = typed.split_once('@').is_some_and(|(name, host)| {
             !name.is_empty() && host.contains('.') && !typed.contains(char::is_whitespace)
         });

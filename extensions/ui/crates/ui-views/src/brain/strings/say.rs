@@ -1,5 +1,4 @@
-//! The Brain's sentences built from its catalogue: failures and their way
-//! forward, decisions, counts and the lines that carry a source or a time.
+//! The Brain's sentences built from its catalogue.
 
 use systemprompt_screens::brain::{BrainFailure, Decision};
 use systemprompt_ui_components::locale::{Catalogue, Locale, Plural};
@@ -25,8 +24,6 @@ pub(crate) fn failure(locale: Locale, failure: BrainFailure) -> &'static str {
     };
     key.text(locale)
 }
-
-// Why: the way forward for a failure; only the ones worth retrying say so.
 #[must_use]
 pub(crate) fn next(locale: Locale, failure: BrainFailure) -> &'static str {
     let key = match failure {
@@ -88,9 +85,6 @@ pub(crate) fn saved(locale: Locale, when: &str) -> String {
 pub(crate) fn invalid_search(locale: Locale, cause: &str) -> String {
     W::InvalidSearch.say(locale, &[("cause", cause)])
 }
-
-// Why: a fact row's meta line: its kind, where it came from in words, and
-// when; its subject key and ids stay in the fact's detail.
 #[must_use]
 pub(crate) fn fact_meta(locale: Locale, kind: &str, source: &str, when: &str) -> String {
     W::FactMeta.say(
@@ -123,12 +117,10 @@ pub(crate) fn named(locale: Locale, what: &str, name: &str) -> String {
 pub(crate) fn layout(locale: Locale, layout: BrainLayout) -> &'static str {
     match layout {
         BrainLayout::Cards => W::Cards.text(locale),
+        BrainLayout::List => W::List.text(locale),
         BrainLayout::Graph => W::Graph.text(locale),
     }
 }
-
-// Why: the host builds a fact's source before it takes a language, so this
-// says it in English until it passes one.
 #[must_use]
 pub fn origin(origin: &FactOrigin) -> String {
     origin_in(Locale::En, origin)

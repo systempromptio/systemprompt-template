@@ -49,6 +49,7 @@ pub(crate) fn row_keys(app: &LiveApp) -> Vec<String> {
     if let Some(proposals) = app.brain.inbox.proposals.ready() {
         keys.extend(proposals.iter().map(|p| proposal_key(p.id.as_str())));
     }
+    keys.extend(super::super::destinations::brain::part_keys(app));
     governance_keys(app, &mut keys);
     keys.extend(
         app.drive

@@ -13,7 +13,7 @@ use systemprompt_ui_components::typography;
 
 use super::owners;
 use crate::governance::touch_height;
-use crate::scheduled::model::{ScheduledList, ScheduledTab, StatusFilter};
+use crate::scheduled::model::{PageChrome, ScheduledList, ScheduledTab, StatusFilter};
 use crate::scheduled::strings::{ScheduledWords as W, count, tab_key, word};
 use crate::scheduled::{Dispatch, ScheduledHost, ScheduledIntent};
 
@@ -22,25 +22,45 @@ pub const SCHEDULED_TABS_KEY: &str = "scheduled-tabs";
 
 type Cx = (SizeClass, Locale);
 
-pub(crate) fn title_bar<S: 'static>(t: &Tokens, (size, l): Cx, send: Dispatch<S>) -> El {
-    row()
+// Why: where the host's bar holds the title the page does not say it
+// again, and New task is one row across the page.
+pub(crate) fn title_bar<S: 'static>(
+    t: &Tokens,
+    (size, l): Cx,
+    chrome: PageChrome,
+    send: Dispatch<S>,
+) -> El {
+    let new = ButtonProps::new("scheduled-new", word(l, W::NewTask))
+        .kind(ButtonKind::Primary)
+        .view(t, move |s: &mut S| send(s, ScheduledIntent::NewTask))
+        .min_h(touch_height(t, size));
+    let bar = row()
         .key("scheduled-title-bar")
         .w_full()
         .gap(t.layout.space.sm)
-        .center_y()
-        .child(
-            typography::page_title(t, size, word(l, W::Title))
-                .key("scheduled-title")
-                .role("heading")
-                .grow(1.0)
-                .shrink(),
-        )
-        .child(
-            ButtonProps::new("scheduled-new", word(l, W::NewTask))
-                .kind(ButtonKind::Primary)
-                .view(t, move |s: &mut S| send(s, ScheduledIntent::NewTask))
-                .min_h(touch_height(t, size)),
-        )
+        .center_y();
+    match chrome {
+        PageChrome::Host => bar.child(new.grow(1.0)),
+        PageChrome::InPage => bar
+            .child(
+                typography::page_title(t, size, word(l, W::Title))
+                    .key("scheduled-title")
+                    .role("heading")
+                    .grow(1.0)
+                    .shrink(),
+            )
+            .child(new),
+    }
+}
+
+// Why: a strip of chips wraps where there is room for its lines and is
+// one line that scrolls sideways at Compact.
+fn strip(el: El, size: SizeClass) -> El {
+    if size.is_compact() {
+        el.scroll_x()
+    } else {
+        el.flex_wrap()
+    }
 }
 
 // Why: the tabs are the kit's selectable chips, which keep a touch target
@@ -52,22 +72,21 @@ pub(crate) fn tabs<S: 'static>(
     send: Dispatch<S>,
 ) -> El {
     let l = model.locale;
-    row()
+    let tabs = row()
         .key(SCHEDULED_TABS_KEY)
         .role("tablist")
         .label(word(l, W::TabsLabel))
         .w_full()
-        .gap(t.layout.space.xs)
-        .flex_wrap()
-        .children(ScheduledTab::ALL.into_iter().enumerate().map(|(i, tab)| {
-            Chip::new(format!("scheduled-tab-{i}"), word(l, tab_key(tab)))
-                .size(ChipSize::Md)
-                .selected(tab == model.tab)
-                .size_class(size)
-                .on_press(move |s: &mut S| send(s, ScheduledIntent::ShowTab(tab)))
-                .build(t)
-                .min_h(touch_height(t, size))
-        }))
+        .gap(t.layout.space.xs);
+    strip(tabs, size).children(ScheduledTab::ALL.into_iter().enumerate().map(|(i, tab)| {
+        Chip::new(format!("scheduled-tab-{i}"), word(l, tab_key(tab)))
+            .size(ChipSize::Md)
+            .selected(tab == model.tab)
+            .size_class(size)
+            .on_press(move |s: &mut S| send(s, ScheduledIntent::ShowTab(tab)))
+            .build(t)
+            .min_h(touch_height(t, size))
+    }))
 }
 
 fn state_choices(l: Locale) -> Vec<MultiChoice> {
@@ -104,24 +123,29 @@ fn picker<S: 'static>(
     } else {
         ChipSize::Sm
     };
-    row()
+    let group = row()
         .key(key.to_owned())
         .role("group")
         .label(label.to_owned())
         .gap(t.layout.space.xs)
-        .center_y()
-        .flex_wrap()
-        .children(choices.into_iter().map(|c| {
-            let next = pick.toggled(value, &c.value);
-            let on = *value != Pick::All && pick.is_picked(value, &c.value);
-            Chip::new(format!("{key}-{}", c.value), c.label)
-                .size(chip)
-                .selected(on)
-                .size_class(size)
-                .on_press(move |s: &mut S| send(s, wrap(next.clone())))
-                .build(t)
-                .min_h(touch_height(t, size))
-        }))
+        .center_y();
+    // Why: at Compact the groups share the one strip that scrolls.
+    let group = if size.is_compact() {
+        group
+    } else {
+        group.flex_wrap()
+    };
+    group.children(choices.into_iter().map(|c| {
+        let next = pick.toggled(value, &c.value);
+        let on = *value != Pick::All && pick.is_picked(value, &c.value);
+        Chip::new(format!("{key}-{}", c.value), c.label)
+            .size(chip)
+            .selected(on)
+            .size_class(size)
+            .on_press(move |s: &mut S| send(s, wrap(next.clone())))
+            .build(t)
+            .min_h(touch_height(t, size))
+    }))
 }
 
 pub(crate) fn filters<S: 'static>(
@@ -158,13 +182,15 @@ pub(crate) fn filters<S: 'static>(
         size,
         (ScheduledIntent::PickStates, send),
     );
-    let mut chips = row()
-        .key("scheduled-filters")
-        .w_full()
-        .gap(t.layout.space.md)
-        .center_y()
-        .flex_wrap()
-        .child(states);
+    let mut chips = strip(
+        row()
+            .key("scheduled-filters")
+            .w_full()
+            .gap(t.layout.space.md)
+            .center_y(),
+        size,
+    )
+    .child(states);
     if !owner_choices.is_empty() {
         chips = chips.child(picker(
             t,

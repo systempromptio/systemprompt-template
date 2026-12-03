@@ -124,6 +124,13 @@ fn the_brain_reads_once_the_service_confirms_it_is_enabled() {
 fn a_decision_is_drawn_in_flight_and_a_refusal_stays_on_its_card() {
     let mut app = admitted_and_ready();
     app.on(Event::Brain(BrainEvent::Proposals(Ok(vec![proposal()]))));
+    assert_eq!(
+        brain::entry(&app).and_then(|d| d.count),
+        None,
+        "a member is not asked to decide proposals"
+    );
+    app.on(super::brain_reads::overview("global"));
+    app.take_effects();
     assert_eq!(brain::entry(&app).and_then(|d| d.count), Some(1));
     let card = RowRef(PROPOSAL.to_owned());
     brain::intent(&mut app, BrainIntent::Accept(card.clone()));
@@ -202,14 +209,11 @@ fn the_page_is_offline_while_the_instance_cannot_be_reached_and_asks_for_nothing
     ))));
     let model = app.brain.model(true, chrono::Utc::now());
     assert_eq!(model.link, BrainLink::Offline { saved: None });
-    assert!(!model.ask);
     app.on(Event::Brain(BrainEvent::Proposals(Ok(Vec::new()))));
     assert_eq!(
         app.brain.model(true, chrono::Utc::now()).link,
         BrainLink::Online
     );
-    brain::intent(&mut app, BrainIntent::AskForAccess);
-    assert!(app.take_effects().is_empty());
 }
 
 #[test]
@@ -420,7 +424,7 @@ fn the_pin_follows_what_the_fact_already_is() {
 #[test]
 fn the_centre_s_layout_is_kept_by_the_window() {
     let mut app = listed("confirmed", false);
-    assert_eq!(app.brain.layout, BrainLayout::Cards);
+    assert_eq!(app.brain.layout, BrainLayout::List);
     brain::intent(&mut app, BrainIntent::Show(BrainLayout::Graph));
     assert_eq!(
         app.brain.model(true, chrono::Utc::now()).layout,

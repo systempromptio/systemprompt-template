@@ -25,6 +25,10 @@ const fn graph(app: &mut App) -> &mut systemprompt_ui_components::graph::GraphSt
 
 fn send(_: &mut App, _: BrainIntent) {}
 
+fn slot(app: &mut App, _: usize) -> &mut TextEdit {
+    &mut app.search
+}
+
 fn app(locale: Locale) -> App {
     App {
         page: BrainPage {
@@ -40,6 +44,11 @@ fn view(app: &App, _: &mut Cx<App>) -> El {
         search,
         graph,
         send,
+        subject: search,
+        field: slot,
+        edit_field: slot,
+        note: search,
+        find: search,
     };
     brain_page(
         tokens(Embedded::Systemprompt, false),

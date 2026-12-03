@@ -1,0 +1,133 @@
+//! The Brain's words for its wired reads and governing actions, in English.
+
+use super::MoreWords;
+
+#[expect(
+    clippy::too_many_lines,
+    reason = "one arm per key of the catalogue, read top to bottom"
+)]
+#[must_use]
+pub(super) const fn text(key: MoreWords) -> &'static str {
+    match key {
+        MoreWords::ReadRefused => {
+            "Your account may not see this part of the Brain; an administrator decides who reads it."
+        },
+        MoreWords::OverviewIntro => "How much your team's agents know and whether they use it.",
+        MoreWords::RecalledRecently => "Recalled, 30 days",
+        MoreWords::Disputed => "Disputed",
+        MoreWords::ColFacts => "Live facts",
+        MoreWords::NeverRecalledTitle => "{{kind}}: never recalled",
+        MoreWords::NeverRecalledWhy => {
+            "These facts are live, but no agent session has been given one yet. Recall may be holding them back, or no session asks about their subjects."
+        },
+        MoreWords::NeverRecalledNext => {
+            "Open its facts and read Why it is recalled on one of them."
+        },
+        MoreWords::OpenItsFacts => "Open its facts",
+        MoreWords::InUse => "In use",
+        MoreWords::OverviewEmptyTitle => "Nothing known yet",
+        MoreWords::FactsIntro => "Find a fact, see where it came from and act on it.",
+        MoreWords::GraphIntro => {
+            "The subjects your facts are about, and the links facts draw between them."
+        },
+        MoreWords::GraphEmptyTitle => "No links yet",
+        MoreWords::GraphEmpty => {
+            "Links come from facts whose fields name another subject, such as a decision that names its client. Add or confirm such facts and they appear here."
+        },
+        MoreWords::SubjectsOne => "{{count}} subject",
+        MoreWords::SubjectsOther => "{{count}} subjects",
+        MoreWords::LinksOne => "{{count}} link",
+        MoreWords::LinksOther => "{{count}} links",
+        MoreWords::GraphCount => "{{subjects}}, {{links}}",
+        MoreWords::GraphCountCut => "{{subjects}}, {{links}}; showing the most connected",
+        MoreWords::Unsorted => "No kind",
+        MoreWords::GraphFind => "Find a subject",
+        MoreWords::GraphFindHint => "Find a subject",
+        MoreWords::Depth => "How far to look",
+        MoreWords::DepthOne => "Neighbours",
+        MoreWords::DepthTwo => "Two steps",
+        MoreWords::Layout => "Arrangement",
+        MoreWords::Clustered => "By kind",
+        MoreWords::Radial => "Radial",
+        MoreWords::Fit => "Fit to view",
+        MoreWords::GraphFilters => "Narrow the graph",
+        MoreWords::SubjectFacts => "Facts about this subject",
+        MoreWords::SubjectNone => "No facts you can see are about this subject.",
+        MoreWords::BackToGraph => "Back to the graph",
+        MoreWords::ActivityIntro => {
+            "What the Brain gave each agent session, and what it held back."
+        },
+        MoreWords::CorrectedWord => "The agent corrected it",
+        MoreWords::CitedWord => "The agent cited it",
+        MoreWords::MoreRecalls => "Load earlier recalls",
+        MoreWords::NothingHeld => "Nothing was held back.",
+        MoreWords::NothingGiven => "No facts were given.",
+        MoreWords::FactsHeld => "{{count}} facts",
+        MoreWords::Resolve => "Resolve",
+        MoreWords::ResolveAsk => {
+            "Decide this dispute. Upholding it retires the fact; dismissing it keeps the fact as it is."
+        },
+        MoreWords::ResolveNote => "Note for the record (optional)",
+        MoreWords::Uphold => "Uphold: retire the fact",
+        MoreWords::Dismiss => "Dismiss: the fact stands",
+        MoreWords::Resolving => "Resolving…",
+        MoreWords::Cancel => "Cancel",
+        MoreWords::ResolveRefused => "The dispute was not resolved",
+        MoreWords::DisputeSaid => "{{kind}}: {{reason}}",
+        MoreWords::Replay => "Try on past events",
+        MoreWords::ReplayTitle => "What this proposal would have done",
+        MoreWords::ReplaySaid => {
+            "Over the last 30 days, from {{events}} events, it would have created {{create}} facts, revised {{revise}}, opened {{dispute}} disputes and left {{unchanged}} unchanged."
+        },
+        MoreWords::ReplayFailed => "{{skipped}} events could not be replayed.",
+        MoreWords::Close => "Close",
+        MoreWords::FieldOptional => "{{label}} (optional)",
+        MoreWords::HintDate => "A date, as 2026-12-31",
+        MoreWords::HintNumber => "A number",
+        MoreWords::HintEntity => "Who or what it names, as kind:id",
+        MoreWords::HintChoice => "One of the values this kind declares",
+        MoreWords::Yes => "Yes",
+        MoreWords::No => "No",
+        MoreWords::FixedField => "{{label}} (names the fact, cannot change)",
+        MoreWords::FormSubjectOf => "Which {{subject}} it is about",
+        MoreWords::FormPickKind => "Pick the kind of fact first; its fields follow.",
+        MoreWords::EditFields => "Edit fields",
+        MoreWords::SaveFields => "Save fields",
+        MoreWords::Saving => "Saving…",
+        MoreWords::Erase => "Erase",
+        MoreWords::Erasing => "Erasing…",
+        MoreWords::EraseAsk => {
+            "Erase this fact permanently? It is deleted with its whole history and can never be recorded again. This cannot be undone."
+        },
+        MoreWords::EraseYes => "Erase for good",
+        MoreWords::EditRefused => "The fields were not saved",
+        MoreWords::CmdMoreRecalls => "Brain: load earlier recalls",
+        MoreWords::CmdTopic => "Brain: filter facts by this topic",
+        MoreWords::CmdGraphKind => "Brain graph: show this kind only",
+        MoreWords::CmdGraphTopic => "Brain graph: show this topic only",
+        MoreWords::CmdDepthOne => "Brain graph: neighbours only",
+        MoreWords::CmdDepthTwo => "Brain graph: two steps out",
+        MoreWords::CmdClustered => "Brain graph: arrange by kind",
+        MoreWords::CmdRadial => "Brain graph: arrange radially",
+        MoreWords::CmdGraphFind => "Brain graph: find a subject",
+        MoreWords::CmdGraphFit => "Brain graph: fit to view",
+        MoreWords::CmdCloseSubject => "Brain graph: close the subject",
+        MoreWords::CmdAskResolve => "Brain: resolve this dispute",
+        MoreWords::CmdUphold => "Brain: uphold the dispute and retire the fact",
+        MoreWords::CmdDismiss => "Brain: dismiss the dispute, the fact stands",
+        MoreWords::CmdCancelResolve => "Brain: stop resolving",
+        MoreWords::CmdReplay => "Brain: try this proposal on past events",
+        MoreWords::CmdCloseReplay => "Brain: close the replay",
+        MoreWords::CmdAskErase => "Brain: erase this fact",
+        MoreWords::CmdErase => "Brain: erase this fact for good",
+        MoreWords::CmdEditFields => "Brain: edit this fact's fields",
+        MoreWords::CmdSaveFields => "Brain: save the fields",
+        MoreWords::CmdCancelEdit => "Brain: stop editing fields",
+        MoreWords::CmdFormFlag => "Brain: switch this field of the new fact",
+        MoreWords::CmdEditFlag => "Brain: switch this field of the fact",
+        MoreWords::Today => "Today",
+        MoreWords::Yesterday => "Yesterday",
+        MoreWords::AllStatuses => "All",
+        MoreWords::FactsHeldOne => "{{count}} fact",
+    }
+}

@@ -1,39 +1,49 @@
-//! The Brain page: its heading, then whether the Brain can be used here (not
-//! admitted, not connected or turned off, each with why and what to do about
-//! it, or checking), and when it can, the review queue above the facts.
-//! Offline, the connection strip leads the page.
-//!
-//! In the working pane the facts are one column of rows, since the pane is
-//! narrow. In the centre they are cards or the graph, as the page's own
-//! switch says, in a wider column.
+//! The Brain page on the kit's page scaffold: availability, the tabs and the
+//! panel shown.
 
 use systemprompt_screens::brain::{Availability, BrainFailure, Load};
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps};
+use systemprompt_ui_components::chip::{Chip, ChipSize};
 use systemprompt_ui_components::locale::{Catalogue, Locale};
+use systemprompt_ui_components::page::{Empty, Page, Place as PagePlace};
 use systemprompt_ui_components::size_class::SizeClass;
-use systemprompt_ui_components::tabs::segmented::SegmentedProps;
+use systemprompt_ui_components::tabs::TabsProps;
 use systemprompt_ui_components::theme::Tokens;
-use systemprompt_ui_components::theme::rune::{El, LiveRegion, ScrollSpec, TextEdit, col, row};
-use systemprompt_ui_components::typography;
+use systemprompt_ui_components::theme::rune::{El, TextEdit, col, row};
 
-use super::cards::cards;
-use super::facts::{frame, list, search};
-use super::graph::fact_graph;
-use super::model::{BrainLayout, BrainLink, BrainPage, FactRow, Place};
-use super::proposals::queue;
+use super::activity::activity;
+use super::facts::{facts_tab, frame};
+use super::form::fact_form;
+use super::graph::graph_tab;
+use super::model::{BrainLayout, BrainLink, BrainPage, BrainTab, Place};
+use super::overview::overview;
+use super::review::review;
 use super::strings::BrainWords as W;
 use super::{BrainHost, BrainIntent, Dispatch, strings};
-use crate::drive::states::{StateWords, button, denied, failed, more, offline, placeholder_rows};
-use crate::governance::muted_line;
+use crate::drive::states::{StateWords, button, denied, failed, offline, placeholder_rows};
+use crate::drive::touch_target;
 
 pub const BRAIN_KEY: &str = "brain";
+pub const TABS_KEY: &str = "brain-tabs";
 
 const SKELETON_ROWS: usize = 6;
-// Why: the facts are prose, so the page keeps the reading column's width.
-const MAX_WIDTH: f32 = 820.0;
-// Why: in the centre the facts are cards three or four abreast, or a graph
-// that wants the room, so the column runs wider than prose would.
-const CENTRE_MAX_WIDTH: f32 = 1360.0;
+const CARD_LINES: usize = 3;
+const CARDS_WIDE: usize = 3;
+
+#[must_use]
+pub fn tab_key(tab: BrainTab) -> String {
+    format!("brain-panel-{}", tab_name(tab))
+}
+
+const fn tab_name(tab: BrainTab) -> &'static str {
+    match tab {
+        BrainTab::Overview => "overview",
+        BrainTab::Facts => "facts",
+        BrainTab::Graph => "graph",
+        BrainTab::Activity => "activity",
+        BrainTab::Review => "review",
+    }
+}
 
 pub fn brain_page<S: 'static>(
     t: &Tokens,
@@ -43,49 +53,41 @@ pub fn brain_page<S: 'static>(
     size: SizeClass,
 ) -> El {
     let locale = page.locale;
-    let s = &t.layout.space;
-    // Why: in the narrow working pane the page keeps the compact gutter at
-    // every size; in the centre it takes the page's own.
-    let centre = page.place == Place::Centre;
-    let gutter = if centre && !size.is_compact() {
-        s.lg
-    } else {
-        s.md
+    let place = match page.place {
+        Place::Centre => PagePlace::Centre,
+        Place::Pane => PagePlace::Pane,
     };
-    let max_width = if centre { CENTRE_MAX_WIDTH } else { MAX_WIDTH };
-    let heading = typography::section_title(t, size, W::Brain.text(locale))
-        .key("brain-title")
-        .level(1);
-    let parts = match page.availability {
-        Availability::Ready => ready(t, page, edit, host, size),
-        other => vec![gate(t, other, (size, locale))],
-    };
-    let column = col()
-        .key("brain-column")
-        .w_full()
-        .max_w(max_width)
-        .px(gutter)
-        .pt(s.md)
-        .pb(s.lg)
-        .gap(s.md)
-        .child(heading)
-        .children(parts);
-    let mut region = col()
-        .key(BRAIN_KEY)
-        .role("region")
-        .label(W::Brain.text(locale))
-        .w_full()
-        .h_full()
-        .min_h(s.none)
-        .scroll(ScrollSpec::default())
-        .scroll_edge_fade(s.lg)
-        .items_center();
-    if let (Availability::Ready, BrainLink::Offline { saved }) = (page.availability, &page.link) {
+    let mut scaffold = Page::new(BRAIN_KEY, W::Brain.text(locale))
+        .place(place)
+        .size_class(size)
+        .locale(locale);
+    if page.place == Place::Centre && !size.is_compact() {
+        scaffold = scaffold.description(W::Description.text(locale));
+    }
+    if page.availability != Availability::Ready {
+        return scaffold
+            .child(gate(t, page.availability, (size, locale)))
+            .build(t);
+    }
+    if page.form.is_none() && page.facts.ready().is_some() {
+        scaffold = scaffold.action(act(
+            t,
+            ("brain-add", W::AddFact.text(locale)),
+            if page.tab == BrainTab::Review {
+                ButtonKind::Secondary
+            } else {
+                ButtonKind::Primary
+            },
+            size,
+            (host.send, BrainIntent::AddFact),
+        ));
+    }
+    if let BrainLink::Offline { saved } = &page.link {
         let words = saved.as_deref().map_or_else(
             || W::Offline.text(locale).to_owned(),
             |when| strings::saved(locale, when),
         );
-        region = region.child(offline(
+        scaffold = scaffold.child(offline(
             t,
             "brain-offline",
             W::OfflineTitle.text(locale),
@@ -93,7 +95,88 @@ pub fn brain_page<S: 'static>(
             size,
         ));
     }
-    region.child(column)
+    scaffold = scaffold.child(tabs(t, page, size, host.send));
+    if let Some(form) = &page.form {
+        scaffold = scaffold.child(fact_form(t, form, host, (size, locale)));
+    }
+    let body = match page.tab {
+        BrainTab::Overview => overview(t, page, (size, locale), host.send),
+        BrainTab::Facts => facts_tab(t, page, edit, host, size),
+        BrainTab::Graph => graph_tab(t, page, (size, locale), host),
+        BrainTab::Activity => activity(t, page, (size, locale), host.send),
+        BrainTab::Review => review(t, page, (size, locale), host),
+    };
+    scaffold
+        .child(
+            col()
+                .key(tab_key(page.tab))
+                .role("tabpanel")
+                .label(strings::tab(locale, page.tab))
+                .w_full()
+                .gap(t.layout.space.md)
+                .children(body),
+        )
+        .build(t)
+}
+
+fn narrow_tabs<S: 'static>(t: &Tokens, page: &BrainPage, size: SizeClass, send: Dispatch<S>) -> El {
+    let locale = page.locale;
+    row()
+        .key(TABS_KEY)
+        .role("group")
+        .label(W::Tabs.text(locale))
+        .w_full()
+        .gap(t.layout.space.xs)
+        .flex_wrap()
+        .children(BrainTab::ALL.iter().map(|tab| {
+            let picked = *tab;
+            Chip::new(
+                format!("brain-section-{}", tab_name(picked)),
+                strings::tab(locale, picked),
+            )
+            .size(ChipSize::Md)
+            .selected(picked == page.tab)
+            .size_class(size)
+            .on_press(move |state: &mut S| send(state, BrainIntent::Tab(picked)))
+            .build(t)
+            .min_h(touch_target(t, size))
+        }))
+}
+
+fn tabs<S: 'static>(t: &Tokens, page: &BrainPage, size: SizeClass, send: Dispatch<S>) -> El {
+    let locale = page.locale;
+    if page.place == Place::Pane || size.is_compact() {
+        return narrow_tabs(t, page, size, send);
+    }
+    let names = BrainTab::ALL
+        .iter()
+        .map(|tab| strings::tab(locale, *tab).to_owned())
+        .collect();
+    let at = BrainTab::ALL
+        .iter()
+        .position(|tab| *tab == page.tab)
+        .unwrap_or_default();
+    TabsProps::new(TABS_KEY, W::Tabs.text(locale), names)
+        .selected(at)
+        .panel(tab_key(page.tab))
+        .view(t, move |s: &mut S, index| {
+            if let Some(tab) = BrainTab::ALL.get(index) {
+                send(s, BrainIntent::Tab(*tab));
+            }
+        })
+}
+
+pub(super) use super::reads::{intro, read_state, tiles};
+
+pub(super) fn act<S: 'static>(
+    t: &Tokens,
+    (key, label): (&str, &str),
+    kind: ButtonKind,
+    size: SizeClass,
+    (send, intent): (Dispatch<S>, BrainIntent),
+) -> El {
+    let props = ButtonProps::new(key.to_owned(), label.to_owned()).kind(kind);
+    button(t, &props, size, move |s: &mut S| send(s, intent.clone()))
 }
 
 fn loading(t: &Tokens, (size, locale): (SizeClass, Locale)) -> El {
@@ -106,19 +189,6 @@ fn loading(t: &Tokens, (size, locale): (SizeClass, Locale)) -> El {
     )
 }
 
-fn act<S: 'static>(
-    t: &Tokens,
-    (key, label): (&str, &str),
-    kind: ButtonKind,
-    size: SizeClass,
-    (send, intent): (Dispatch<S>, BrainIntent),
-) -> El {
-    let props = ButtonProps::new(key.to_owned(), label.to_owned()).kind(kind);
-    button(t, &props, size, move |s: &mut S| send(s, intent.clone()))
-}
-
-// Why: a Brain that cannot be used says why and what would change that,
-// as a calm callout; nothing here can change it, so it draws no button.
 fn gate(t: &Tokens, availability: Availability, (size, locale): (SizeClass, Locale)) -> El {
     let (title, cause, next) = match availability {
         Availability::Checking | Availability::Ready => return loading(t, (size, locale)),
@@ -147,40 +217,42 @@ fn gate(t: &Tokens, availability: Availability, (size, locale): (SizeClass, Loca
     denied(t, &words, size, None)
 }
 
-fn facts<S: 'static>(t: &Tokens, page: &BrainPage, size: SizeClass, host: BrainHost<S>) -> El {
-    let send = host.send;
+pub(super) fn fact_state<S: 'static>(
+    t: &Tokens,
+    page: &BrainPage,
+    size: SizeClass,
+    send: Dispatch<S>,
+) -> Option<El> {
+    let locale = page.locale;
     let words = |key, title, cause, next| StateWords {
         key,
         title,
         cause,
         next,
     };
-    let locale = page.locale;
-    let offline_now = matches!(page.link, BrainLink::Offline { .. });
     match &page.facts {
-        Load::Idle | Load::Loading => loading(t, (size, locale)),
-        Load::Failed(BrainFailure::Forbidden) => {
-            let ask = page.ask.then(|| {
-                act(
-                    t,
-                    ("brain-ask", W::AskAccess.text(locale)),
-                    ButtonKind::Secondary,
-                    size,
-                    (send, BrainIntent::AskForAccess),
-                )
-            });
-            denied(
+        Load::Idle | Load::Loading
+            if page.layout == BrainLayout::Cards && page.place == Place::Centre =>
+        {
+            Some(tiles(
                 t,
-                &words(
-                    "brain-denied",
-                    W::DeniedTitle.text(locale),
-                    W::Denied.text(locale),
-                    W::NextDenied.text(locale),
-                ),
+                page,
+                ("brain-loading", SKELETON_ROWS, CARD_LINES, CARDS_WIDE),
                 size,
-                ask,
-            )
+            ))
         },
+        Load::Idle | Load::Loading => Some(loading(t, (size, locale))),
+        Load::Failed(BrainFailure::Forbidden) => Some(denied(
+            t,
+            &words(
+                "brain-denied",
+                W::DeniedTitle.text(locale),
+                W::Denied.text(locale),
+                W::NextDenied.text(locale),
+            ),
+            size,
+            None,
+        )),
         Load::Failed(failure) => {
             let retry = act(
                 t,
@@ -189,12 +261,12 @@ fn facts<S: 'static>(t: &Tokens, page: &BrainPage, size: SizeClass, host: BrainH
                 size,
                 (send, BrainIntent::RetryLoad),
             );
-            let next = if offline_now {
+            let next = if matches!(page.link, BrainLink::Offline { .. }) {
                 W::NextLoad.text(locale)
             } else {
                 strings::next(locale, *failure)
             };
-            failed(
+            Some(failed(
                 t,
                 &words(
                     "brain-failed",
@@ -204,97 +276,16 @@ fn facts<S: 'static>(t: &Tokens, page: &BrainPage, size: SizeClass, host: BrainH
                 ),
                 size,
                 retry,
-            )
+            ))
         },
         Load::Ready(facts) if facts.is_empty() => {
-            let words = if page.searching || page.filters.iter().any(|f| f.on) {
+            let line = if page.searching || page.filters.iter().any(|f| f.on) {
                 W::NoMatches.text(locale)
             } else {
                 W::Empty.text(locale)
             };
-            muted_line(t, "brain-empty", words, size)
+            Some(Empty::new("brain-empty", W::Facts.text(locale), line).build(t, size))
         },
-        Load::Ready(facts) => laid_out(t, page, facts, size, host),
+        Load::Ready(_) => None,
     }
-}
-
-// Why: the same facts as rows in the narrow pane, and in the centre as
-// cards or the graph, whichever the page's switch says.
-fn laid_out<S: 'static>(
-    t: &Tokens,
-    page: &BrainPage,
-    facts: &[FactRow],
-    size: SizeClass,
-    host: BrainHost<S>,
-) -> El {
-    let at = (size, page.locale);
-    match (page.place, page.layout) {
-        (Place::Pane, _) => list(t, facts, page.selected.as_ref(), at, host.send),
-        (Place::Centre, BrainLayout::Cards) => cards(t, page, facts, at, host.send),
-        (Place::Centre, BrainLayout::Graph) => fact_graph(t, page, facts, at, host),
-    }
-}
-
-// Why: the centre's own switch between the cards and the graph.
-fn layouts<S: 'static>(t: &Tokens, page: &BrainPage, send: Dispatch<S>) -> El {
-    let locale = page.locale;
-    let options = BrainLayout::ALL
-        .iter()
-        .map(|layout| strings::layout(locale, *layout).to_owned())
-        .collect();
-    let picked = BrainLayout::ALL.iter().position(|l| *l == page.layout);
-    let control = SegmentedProps::new("brain-layout", W::View.text(locale), options)
-        .selected(picked)
-        .view(t, move |state: &mut S, index: usize| {
-            if let Some(layout) = BrainLayout::ALL.get(index) {
-                send(state, BrainIntent::Show(*layout));
-            }
-        });
-    row().key("brain-layouts").w_full().child(control)
-}
-
-fn ready<S: 'static>(
-    t: &Tokens,
-    page: &BrainPage,
-    edit: &TextEdit,
-    host: BrainHost<S>,
-    size: SizeClass,
-) -> Vec<El> {
-    let send = host.send;
-    let locale = page.locale;
-    let mut list = Vec::new();
-    // Why: the search stands while the facts load, so the first fact lands
-    // where the first placeholder stood.
-    if page.facts.ready().is_some() || page.facts.is_loading() {
-        if page.place == Place::Centre {
-            list.push(layouts(t, page, send));
-        }
-        list.push(search(t, edit, &page.filters, host, (size, locale)));
-    }
-    if let Some(cause) = &page.invalid_search {
-        list.push(
-            muted_line(
-                t,
-                "brain-search-invalid",
-                &strings::invalid_search(locale, cause),
-                size,
-            )
-            .live_region(LiveRegion::Polite),
-        );
-    }
-    list.push(facts(t, page, size, host));
-    if page.more && page.facts.ready().is_some_and(|f| !f.is_empty()) {
-        let load = act(
-            t,
-            ("brain-more", W::LoadMore.text(locale)),
-            ButtonKind::Secondary,
-            size,
-            (send, BrainIntent::LoadMore),
-        );
-        list.push(more(t, "brain-partial", W::MoreToLoad.text(locale), load));
-    }
-    if let Some(queue) = queue(t, &page.queue, (size, locale), send) {
-        list.insert(0, queue);
-    }
-    list
 }

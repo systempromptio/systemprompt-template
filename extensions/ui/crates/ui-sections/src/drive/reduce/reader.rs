@@ -58,10 +58,11 @@ pub(super) fn reread<P: DrivePort>(port: &mut P) {
 }
 
 fn send_comment<P: DrivePort>(port: &mut P) {
-    let Some(reader) = port.drive().reader.as_mut() else {
+    let s = port.drive();
+    let Some(reader) = s.reader.as_mut() else {
         return;
     };
-    let body = reader.comment.text.trim().to_owned();
+    let body = s.commenting.text.trim().to_owned();
     if body.is_empty() || reader.sending {
         return;
     }
@@ -123,9 +124,10 @@ fn restore<P: DrivePort>(port: &mut P) {
 }
 
 pub(super) fn commented<P: DrivePort>(port: &mut P) {
-    if let Some(reader) = port.drive().reader.as_mut() {
+    let s = port.drive();
+    s.commenting = TextEdit::default();
+    if let Some(reader) = s.reader.as_mut() {
         reader.sending = false;
-        reader.comment = TextEdit::default();
     }
     reopen(port);
 }

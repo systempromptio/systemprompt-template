@@ -98,7 +98,7 @@ fn a_body_that_fails_states_why_and_retries() {
 fn a_comment_is_sent_once_and_the_thread_read_again() {
     let mut fake = reading();
     assert!(fake.press(DriveIntent::SendComment).is_empty());
-    fake.state.reader.as_mut().expect("a reader").comment.text = " Ship it ".to_owned();
+    fake.state.commenting.text = " Ship it ".to_owned();
     let asked = fake.press(DriveIntent::SendComment);
     assert_eq!(
         asked,
@@ -111,20 +111,19 @@ fn a_comment_is_sent_once_and_the_thread_read_again() {
     let asked = fake.hear(DriveAnswer::Commented);
     assert_eq!(asked, [DriveRequest::Open(at("notes"))]);
     let reader = fake.state.reader.as_ref().expect("a reader");
-    assert!(reader.comment.text.is_empty() && !reader.sending);
+    assert!(fake.state.commenting.text.is_empty() && !reader.sending);
 }
 
 #[test]
 fn a_refused_comment_keeps_the_draft() {
     let mut fake = reading();
-    fake.state.reader.as_mut().expect("a reader").comment.text = "Ship it".to_owned();
+    fake.state.commenting.text = "Ship it".to_owned();
     fake.press(DriveIntent::SendComment);
     fake.hear(DriveAnswer::Refused {
         asked: Asked::Comment,
         problem: DriveProblem::Unreachable,
     });
-    let reader = fake.state.reader.as_ref().expect("a reader");
-    assert_eq!(reader.comment.text, "Ship it");
+    assert_eq!(fake.state.commenting.text, "Ship it");
     assert_eq!(
         fake.state.notice.map(|n| n.title),
         Some(NoticeTitle::NotCommented)

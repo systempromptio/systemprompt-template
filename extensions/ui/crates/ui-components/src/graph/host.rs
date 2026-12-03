@@ -10,6 +10,10 @@ use super::GraphState;
 pub enum GraphIntent {
     Select(String),
     Clear,
+    Expand(String),
+    Collapse(String),
+    Focus(String),
+    ClearFocus,
 }
 
 type OnIntent<S> = Rc<dyn Fn(&mut S, GraphIntent)>;

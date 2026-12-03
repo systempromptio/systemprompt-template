@@ -1,26 +1,19 @@
-//! The facts as cards, as the centre draws them: each card says what the
-//! fact is, its kind, its subject, where it came from and when, and carries
-//! what a person can do to it where it stands.
-//!
-//! Confirm and Pin act at once and are drawn in flight until the instance
-//! answers. Remove retires the fact for good, so the card asks once more
-//! before it is sent. A refusal stays on the card with why. Pressing the
-//! card's words opens the fact in the detail.
+//! The facts as cards in the kit's card grid, each with what a person can do to
+//! it.
 
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps, ButtonSize};
 use systemprompt_ui_components::card::Card;
-use systemprompt_ui_components::chip::{Chip, ChipSize};
 use systemprompt_ui_components::locale::{Catalogue, Locale};
 use systemprompt_ui_components::notice::{Callout, CalloutTone};
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::Tokens;
-use systemprompt_ui_components::theme::rune::{El, col, icon, row, text};
-use systemprompt_ui_components::theme::rune_kit::glyphs;
+use systemprompt_ui_components::theme::rune::{El, col, row, text};
 use systemprompt_ui_components::typography::{self, TextRole};
 
 use super::detail::FACT_HEADING_KEY;
-use super::facts::fact_key;
+use super::facts::{fact_key, status_chip};
 use super::model::{BrainPage, FactAction, FactRow};
+use super::reads::{grid_rows, per_row};
 use super::strings::BrainWords as W;
 use super::{BrainIntent, Dispatch, strings};
 use crate::drive::ago_words;
@@ -29,68 +22,27 @@ use crate::look;
 
 pub const CARDS_KEY: &str = "brain-cards";
 
-// Why: a card holds a sentence or two at the body size without the line
-// running long, and three stand side by side in the centre of a laptop.
-const CARD_WIDTH: f32 = 320.0;
+const CARDS_WIDE: usize = 3;
 
 pub(super) fn cards<S: 'static>(
     t: &Tokens,
     page: &BrainPage,
-    facts: &[FactRow],
+    (kind, facts): (&str, &[&FactRow]),
     (size, locale): (SizeClass, Locale),
     send: Dispatch<S>,
 ) -> El {
-    row()
-        .key(CARDS_KEY)
-        .role("list")
-        .label(W::Facts.text(locale))
-        .w_full()
-        .gap(t.layout.space.md)
-        .flex_wrap()
-        .focus_group()
-        .children(
-            facts
-                .iter()
-                .map(|fact| one(t, page, fact, (size, locale), send)),
-        )
+    let cells = facts
+        .iter()
+        .map(|fact| one(t, page, fact, (size, locale), send))
+        .collect();
+    grid_rows(
+        t,
+        (&format!("{CARDS_KEY}-{kind}"), page.kind_name(kind)),
+        cells,
+        per_row(page, size, CARDS_WIDE),
+    )
 }
 
-fn head(t: &Tokens, fact: &FactRow, size: SizeClass) -> El {
-    let s = &t.layout.space;
-    let mut head = row()
-        .key("card-head")
-        .w_full()
-        .gap(s.xs)
-        .center_y()
-        .child(
-            Chip::new("kind", fact.kind.clone())
-                .size(ChipSize::Sm)
-                .size_class(size)
-                .build(t),
-        )
-        .child(
-            text(fact.subject.clone())
-                .key("subject")
-                .font(look::tabular(TextRole::Meta.style(t, size)))
-                .color(TextRole::Meta.ink(t))
-                .max_lines(1)
-                .grow(1.0)
-                .shrink()
-                .min_w(s.none)
-                .a11y_hidden(),
-        );
-    if fact.pinned {
-        head = head.child(
-            icon(&glyphs::STAR_FILLED, t.icons.sm)
-                .color(t.kit.c.icon_muted)
-                .a11y_hidden(),
-        );
-    }
-    head
-}
-
-// Why: the card's words are its way in: pressing them opens the fact, as a
-// row of the list does.
 fn words<S: 'static>(
     t: &Tokens,
     fact: &FactRow,
@@ -109,6 +61,30 @@ fn words<S: 'static>(
         .w_full()
         .gap(s.xxs)
         .radius(k.radius.md)
+        .child(
+            row()
+                .key("card-head")
+                .w_full()
+                .gap(s.xs)
+                .center_y()
+                .child(status_chip(t, fact, (size, locale)))
+                .child(
+                    text(
+                        fact.subject
+                            .split_once(':')
+                            .map_or(fact.subject.as_str(), |(_, id)| id)
+                            .to_owned(),
+                    )
+                    .key("subject")
+                    .font(look::tabular(TextRole::Meta.style(t, size)))
+                    .color(TextRole::Meta.ink(t))
+                    .max_lines(1)
+                    .grow(1.0)
+                    .shrink()
+                    .min_w(s.none)
+                    .a11y_hidden(),
+                ),
+        )
         .child(
             text(fact.statement.clone())
                 .key("statement")
@@ -139,7 +115,7 @@ fn words<S: 'static>(
         })
 }
 
-fn act<S: 'static>(
+pub(super) fn small<S: 'static>(
     t: &Tokens,
     (key, label, kind): (&str, &str, ButtonKind),
     (held, busy): (bool, bool),
@@ -158,8 +134,6 @@ fn act<S: 'static>(
     })
 }
 
-// Why: Remove retires the fact for good, so the card asks once more and
-// Keep is the way out.
 fn asking<S: 'static>(
     t: &Tokens,
     fact: &FactRow,
@@ -173,14 +147,14 @@ fn asking<S: 'static>(
         row()
             .key("remove-answer")
             .gap(t.layout.space.xs)
-            .child(act(
+            .child(small(
                 t,
                 ("remove-yes", W::Remove.text(locale), ButtonKind::Danger),
                 (false, false),
                 size,
                 (send, BrainIntent::Remove(fact.id.clone())),
             ))
-            .child(act(
+            .child(small(
                 t,
                 ("remove-no", W::Keep.text(locale), ButtonKind::Ghost),
                 (false, false),
@@ -202,7 +176,7 @@ fn actions<S: 'static>(
     if fact.can_confirm {
         let busy = acting == Some(FactAction::Confirm);
         let label = if busy { W::Confirming } else { W::Confirm };
-        out.push(act(
+        out.push(small(
             t,
             ("confirm", label.text(locale), ButtonKind::Secondary),
             (held, busy),
@@ -213,7 +187,7 @@ fn actions<S: 'static>(
     if fact.can_remove {
         let pin = if fact.pinned { W::Unpin } else { W::Pin };
         let pinning = matches!(acting, Some(FactAction::Pin | FactAction::Unpin));
-        out.push(act(
+        out.push(small(
             t,
             ("pin", pin.text(locale), ButtonKind::Ghost),
             (held, pinning),
@@ -222,7 +196,7 @@ fn actions<S: 'static>(
         ));
         let removing = acting == Some(FactAction::Retract);
         let label = if removing { W::Removing } else { W::Remove };
-        out.push(act(
+        out.push(small(
             t,
             ("remove", label.text(locale), ButtonKind::Ghost),
             (held, removing),
@@ -242,8 +216,8 @@ fn one<S: 'static>(
 ) -> El {
     let acting = page.acting_on(&fact.id);
     let mut card = Card::new(fact_key(fact.id.as_str()))
-        .child(head(t, fact, size))
-        .child(words(t, fact, (size, locale), send));
+        .child(words(t, fact, (size, locale), send))
+        .child(col().key("card-fill").grow(1.0));
     if let Some(failure) = page.refused_on(&fact.id) {
         card = card.child(
             Callout::new(
@@ -258,28 +232,24 @@ fn one<S: 'static>(
         );
     }
     let asked = page.removing.as_ref() == Some(&fact.id) && acting.is_none();
-    let below = if asked {
-        asking(t, fact, (size, locale), send)
+    if asked {
+        for el in asking(t, fact, (size, locale), send) {
+            card = card.child(el);
+        }
     } else {
-        actions(t, fact, acting, (size, locale), send)
-    };
-    for el in below {
-        card = if asked {
-            card.child(el)
-        } else {
-            card.action(el)
-        };
+        for el in actions(t, fact, acting, (size, locale), send) {
+            card = card.action(el);
+        }
     }
-    let ago = fact.when.absolute.clone();
     card.build(t)
-        .w(CARD_WIDTH)
+        .h_full()
         .role("listitem")
         .label(fact.statement.clone())
         .description(strings::description(
             locale,
             fact.pinned,
-            &fact.status,
-            &strings::fact_meta(locale, &fact.kind, &fact.source, &ago),
+            strings::status(locale, fact.status),
+            &strings::fact_meta(locale, &fact.kind, &fact.source, &fact.when.absolute),
         ))
         .busy(acting.is_some())
 }

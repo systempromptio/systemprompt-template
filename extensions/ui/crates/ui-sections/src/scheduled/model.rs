@@ -117,7 +117,8 @@ impl Until {
 /// A routine's last run as the list shows it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct LastRun {
-    pub state: RoutineRunState,
+    // Why: `None` when the host knows when it last ran, not how it ended.
+    pub state: Option<RoutineRunState>,
     pub ago: Elapsed,
 }
 
@@ -138,6 +139,15 @@ pub struct RoutineRow {
     // Why: a local task another device runs, or none does, which this
     // computer may take over.
     pub elsewhere: bool,
+}
+
+/// Who draws a page's title and its way back: the page itself, or a host
+/// whose own bar holds both and presents a row's menu itself.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
+pub enum PageChrome {
+    #[default]
+    InPage,
+    Host,
 }
 
 /// Where the list's or the detail's read stands.
@@ -206,6 +216,7 @@ impl StatusFilter {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ScheduledList {
     pub locale: Locale,
+    pub chrome: PageChrome,
     pub load: ScheduledLoad,
     pub tab: ScheduledTab,
     pub rows: Vec<RoutineRow>,
@@ -251,6 +262,7 @@ pub struct RunSummary {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ScheduledDetail {
     pub locale: Locale,
+    pub chrome: PageChrome,
     pub load: ScheduledLoad,
     pub routine: RoutineRow,
     pub prompt: String,

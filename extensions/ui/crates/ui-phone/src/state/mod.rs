@@ -203,7 +203,11 @@ impl PhoneState {
             steer: TextEdit::new(""),
             confirm_cancel: false,
             start_draft: crate::model::StartDraft::default(),
-            scheduled: systemprompt_ui_sections::scheduled::ScheduledState::default(),
+            // Why: the phone's bar holds each page's title and way back.
+            scheduled: systemprompt_ui_sections::scheduled::ScheduledState {
+                chrome: systemprompt_ui_sections::scheduled::model::PageChrome::Host,
+                ..Default::default()
+            },
             scheduled_source: scheduled::ScheduledSource::default(),
             chat: ChatModel::default(),
             composer: TextEdit::new(""),

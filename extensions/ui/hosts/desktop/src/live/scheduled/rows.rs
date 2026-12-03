@@ -133,7 +133,7 @@ fn row(
             zone: s.timezone.clone(),
         }),
         last: latest.map(|run| LastRun {
-            state: run_state(run.state),
+            state: Some(run_state(run.state)),
             ago: Elapsed::from_seconds(seconds(ran_at(run), now)),
         }),
         next: next_run(&definition, now).map(|at| Until::from_seconds(seconds(now, at))),
