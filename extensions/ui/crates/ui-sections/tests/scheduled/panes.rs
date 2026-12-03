@@ -289,3 +289,26 @@ fn a_grant_names_the_credential_and_the_routine() {
         vec![R::Credentials]
     );
 }
+
+#[test]
+fn a_host_that_refuses_inside_the_request_leaves_nothing_in_flight() {
+    let mut fake = composing(Some("a"));
+    let problem = ScheduledProblem::Withheld {
+        capability: Capability::Edit,
+    };
+    fake.refuses = Some(problem);
+    let asked = press_form(&mut fake, RoutineFormIntent::Save);
+    assert!(matches!(&asked[..], [R::Save { .. }, R::Read]));
+    assert_eq!(fake.state.saving, None);
+    assert_eq!(fake.state.form.as_ref().map(|f| f.saving), Some(false));
+    assert!(fake.state.form.as_ref().is_some_and(|f| f.fault.is_some()));
+    assert_eq!(fake.state.notice, None);
+    fake.press(I::Back);
+    let asked = fake.press(I::Pause(at("a")));
+    assert!(matches!(&asked[..], [R::SetEnabled { .. }, R::Read]));
+    assert_eq!(
+        fake.state_of("a"),
+        Some(systemprompt_ui_sections::scheduled::model::RoutineState::Active)
+    );
+    assert_eq!(fake.state.notice.map(|n| n.problem), Some(problem));
+}

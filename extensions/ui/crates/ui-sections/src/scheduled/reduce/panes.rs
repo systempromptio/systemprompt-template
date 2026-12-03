@@ -111,14 +111,18 @@ pub(super) fn credentials_refused(s: &mut ScheduledState, problem: ScheduledProb
 
 fn form_request<P: ScheduledPort>(port: &mut P, request: RoutineFormRequest) {
     match request {
+        // Why: the save is marked in flight before it is asked, since a host
+        // may refuse it from inside the request.
         RoutineFormRequest::Save(draft) => {
-            let editing = port.scheduled().editing.clone();
-            let ticket = send(port, None, |ticket| ScheduledRequest::Save {
+            let s = port.scheduled();
+            let ticket = s.ticket();
+            s.saving = Some(ticket);
+            let editing = s.editing.clone();
+            port.request(ScheduledRequest::Save {
                 ticket,
                 editing,
                 draft,
             });
-            port.scheduled().saving = Some(ticket);
         },
         RoutineFormRequest::Close => back(port.scheduled()),
         RoutineFormRequest::ManageCredentials => {

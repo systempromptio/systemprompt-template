@@ -10,14 +10,17 @@ mod words;
 use systemprompt_ui_sections::row::RowRef;
 use systemprompt_ui_sections::scheduled::model::{RoutinePlace, RoutineRow, RoutineState};
 use systemprompt_ui_sections::scheduled::{
-    ScheduledAnswer, ScheduledIntent, ScheduledPort, ScheduledRequest, ScheduledState, Ticket,
-    answer, dispatch,
+    Asked, ScheduledAnswer, ScheduledIntent, ScheduledPort, ScheduledProblem, ScheduledRequest,
+    ScheduledState, Ticket, answer, dispatch,
 };
 
 #[derive(Debug, Default)]
 pub(crate) struct Fake {
     pub state: ScheduledState,
     pub asked: Vec<ScheduledRequest>,
+    // A host that refuses every change from inside the request, as one that
+    // cannot serve it does.
+    pub refuses: Option<ScheduledProblem>,
 }
 
 impl ScheduledPort for Fake {
@@ -26,7 +29,17 @@ impl ScheduledPort for Fake {
     }
 
     fn request(&mut self, request: ScheduledRequest) {
+        let refusal = self.refuses.zip(ticket_of(&request));
         self.asked.push(request);
+        if let Some((problem, ticket)) = refusal {
+            answer(
+                self,
+                ScheduledAnswer::Refused {
+                    asked: Asked::Edit(ticket),
+                    problem,
+                },
+            );
+        }
     }
 }
 
