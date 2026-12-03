@@ -106,3 +106,21 @@ fn the_primary_button_paints_the_accent_fill() {
         }
     }
 }
+
+const NON_TEXT: f32 = 3.0;
+
+#[test]
+fn an_on_switch_knob_stands_off_its_accent_track_in_every_scheme() {
+    for brand in Embedded::ALL {
+        for dark in [false, true] {
+            let c = UiTheme::embedded(brand).tokens(dark).kit.c;
+            assert_eq!(c.knob_on, c.text_contrast, "{} dark={dark}", brand.id());
+            let r = ratio(c.knob_on, c.bg_accent);
+            assert!(
+                r >= NON_TEXT,
+                "{} dark={dark}: the on knob reaches {r:.2}:1 of its track",
+                brand.id()
+            );
+        }
+    }
+}

@@ -15,6 +15,7 @@ mod desks;
 mod draw;
 mod keys;
 mod live_frame;
+mod pane;
 mod run;
 mod share;
 mod share_links;
@@ -45,8 +46,9 @@ use super::super::LiveApp;
 
 pub use centre::{document_centre, document_side};
 pub(crate) use desk_live::on_event as desk_heard;
-pub use desks::{Desks, follow as follow_desks};
-pub use draw::{document_body, drive_list};
+pub use desks::{Desks, follow as follow_desks, pixel_ratio as pdf_pixel_ratio};
+pub use draw::drive_list;
+pub use pane::document_body;
 pub use keys::page_key;
 pub use run::{DriveUiEffect, DriveUiEvent, on_event, run};
 pub use slots::{live_frame, pdf_body, thumb_key, thumb_slot};
@@ -103,6 +105,10 @@ pub struct WorkspaceUi {
     // Why: the open document's comments have answered once.
     pub threads_read: bool,
     pub drawer: DrawerTabsState,
+    // Why: in the working pane the drawer is a page the overflow menu's Info
+    // asks for, and `more` is whether that menu is open.
+    pub info: bool,
+    pub more: bool,
 }
 
 impl Default for WorkspaceUi {
@@ -120,6 +126,8 @@ impl Default for WorkspaceUi {
             comment_on: None,
             threads_read: false,
             drawer: DrawerTabsState::from_tokens(current().tokens(false)),
+            info: false,
+            more: false,
         }
     }
 }

@@ -105,5 +105,10 @@ pub(super) const fn text(key: WorkspaceWords) -> &'static str {
         WorkspaceWords::CmdReopen => "Deze opmerking heropenen",
         WorkspaceWords::CmdShowOpen => "Open opmerkingen tonen",
         WorkspaceWords::CmdShowResolved => "Opgeloste opmerkingen tonen",
+        WorkspaceWords::PaneMore => "Meer acties",
+        WorkspaceWords::PaneInfo => "Details, opmerkingen en geschiedenis",
+        WorkspaceWords::OpenInDrive => "Openen in de Drive",
+        WorkspaceWords::CmdOpenInDrive => "Het document openen op de Drive-pagina",
+        WorkspaceWords::CmdMore => "Meer documentacties tonen",
     }
 }

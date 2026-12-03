@@ -170,7 +170,10 @@ fn proposals_read(
     let kept: HashMap<DocumentProposalId, ProposalState> = held
         .cards
         .drain(..)
-        .filter(|c| c.state.busy() || matches!(c.state, ProposalState::Conflict { .. }))
+        .filter(|c| {
+            c.state.busy()
+                || matches!(c.state, ProposalState::Conflict { .. } | ProposalState::Refused)
+        })
         .map(|c| (c.id, c.state))
         .collect();
     held.cards = details
@@ -222,6 +225,12 @@ pub fn work_event(app: &mut LiveApp, event: WorkEvent) {
     match event {
         WorkEvent::Proposals { document, result } => proposals_read(app, &document, result),
         WorkEvent::DocumentLive(event) => live(app, &event),
+        WorkEvent::Reviewed {
+            document,
+            proposal,
+            verdict,
+            result,
+        } => super::review::reviewed(app, (&document, &proposal), verdict, result),
         WorkEvent::Artifacts { session, result } => {
             if app.current() == Some(&session) {
                 match result {

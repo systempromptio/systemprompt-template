@@ -3,8 +3,11 @@
 // preview's heading, Escape closes it and focus goes back to the row; and
 // every intent has a key or a palette entry.
 
+use systemprompt_ui_components::locale::Locale;
 use systemprompt_ui_views::components::theme::rune::Key;
-use systemprompt_ui_views::drive::{DriveIntent, PREVIEW_HEADING_KEY, drive_bindings, entry_key};
+use systemprompt_ui_views::drive::{
+    DriveIntent, PREVIEW_HEADING_KEY, drive_bindings_in, entry_key,
+};
 use systemprompt_ui_views::frame::SizeClass;
 use systemprompt_ui_views::transcript::RowRef;
 
@@ -70,7 +73,7 @@ fn down_moves_through_the_tree_and_enter_opens_a_document() {
 
 #[test]
 fn every_intent_has_a_key_or_a_palette_entry() {
-    let table = drive_bindings();
+    let table = drive_bindings_in(Locale::En);
     let sample = [
         DriveIntent::Open(RowRef("x".to_owned())),
         DriveIntent::ToggleFolder(RowRef("x".to_owned())),
@@ -86,6 +89,8 @@ fn every_intent_has_a_key_or_a_palette_entry() {
         DriveIntent::Resolve(RowRef("x".to_owned())),
         DriveIntent::OpenInBrowser(RowRef("x".to_owned())),
         DriveIntent::ReviewInBrowser(RowRef("x".to_owned())),
+        DriveIntent::AcceptProposal(RowRef("x".to_owned())),
+        DriveIntent::RejectProposal(RowRef("x".to_owned())),
         DriveIntent::AskForAccess,
     ];
     for want in sample {

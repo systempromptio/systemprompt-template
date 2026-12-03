@@ -15,12 +15,13 @@ impl IntoMake<Self> for DriveIntent {
 
 #[must_use]
 pub fn drive_bindings() -> Vec<Binding<DriveIntent>> {
-    bindings(Locale::En)
+    drive_bindings_in(Locale::En)
 }
 
 // Why: the palette names each command in the app's language; the key table
 // is the same in every one.
-fn bindings(locale: Locale) -> Vec<Binding<DriveIntent>> {
+#[must_use]
+pub fn drive_bindings_in(locale: Locale) -> Vec<Binding<DriveIntent>> {
     vec![
         chord(DriveIntent::Open, "Enter"),
         chord(DriveIntent::ToggleFolder, "Right"),
@@ -38,6 +39,8 @@ fn bindings(locale: Locale) -> Vec<Binding<DriveIntent>> {
         palette(DriveIntent::Resolve, W::CmdResolve.text(locale)),
         chord(DriveIntent::OpenInBrowser, "Mod+Alt+O"),
         palette(DriveIntent::ReviewInBrowser, W::CmdReview.text(locale)),
+        palette(DriveIntent::AcceptProposal, W::CmdAccept.text(locale)),
+        palette(DriveIntent::RejectProposal, W::CmdReject.text(locale)),
         palette(DriveIntent::AskForAccess, W::CmdAsk.text(locale)),
         palette(
             DriveIntent::ChooseSyncFolder,

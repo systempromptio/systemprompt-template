@@ -1,9 +1,7 @@
-//! The list's table: a head whose name, next-run and last-run columns sort,
-//! and one row per routine with its selection box, name, status chip, next
+//! The list's rows: one row per routine with its selection box, name, status chip, next
 //! and last run in the locale's relative time, owner and menu. At Compact
 //! the columns fold into one line under the name.
 
-use systemprompt_ui_components::button::{ButtonKind, ButtonProps};
 use systemprompt_ui_components::checkbox::CheckboxProps;
 use systemprompt_ui_components::locale::Locale;
 use systemprompt_ui_components::size_class::SizeClass;
@@ -11,90 +9,17 @@ use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, col, row};
 use systemprompt_ui_components::typography;
 
+use super::head::{NARROW_CELL, WIDE_CELL, cell, edge};
 use super::menu::row_menu;
 use super::status::{routine_status, status_chip, status_key};
 use crate::governance::{touch_height, two_line_height};
-use crate::scheduled::model::{RoutineRow, RoutineSort, ScheduledList};
+use crate::scheduled::model::{RoutineRow, ScheduledList};
 use crate::scheduled::strings::{ScheduledWords as W, one, run_line, until, word};
 use crate::scheduled::{Dispatch, ScheduledIntent};
 
 pub const ROUTINES_TABLE_KEY: &str = "scheduled-table";
 
-// Why: the name takes twice the width of each other column.
-const WIDE_CELL: f32 = 2.0;
-const NARROW_CELL: f32 = 1.0;
-
 type Cx = (SizeClass, Locale);
-
-fn cell(el: El, share: f32, t: &Tokens) -> El {
-    el.grow(share)
-        .shrink()
-        .min_w(t.layout.space.none)
-        .truncate()
-}
-
-fn sorter<S: 'static>(
-    t: &Tokens,
-    model: &ScheduledList,
-    (key, words, by): (&str, W, RoutineSort),
-    send: Dispatch<S>,
-) -> El {
-    let l = model.locale;
-    let column = word(l, words);
-    let name = if model.order.by == by {
-        let w = if model.order.descending {
-            W::SortedDown
-        } else {
-            W::SortedUp
-        };
-        one(l, w, ("column", column))
-    } else {
-        one(l, W::SortBy, ("column", column))
-    };
-    ButtonProps::new(format!("scheduled-col-{key}"), column)
-        .kind(ButtonKind::Ghost)
-        .view(t, move |s: &mut S| send(s, ScheduledIntent::SortBy(by)))
-        .label(name)
-        .role("columnheader")
-}
-
-pub(crate) fn head<S: 'static>(
-    t: &Tokens,
-    model: &ScheduledList,
-    size: SizeClass,
-    send: Dispatch<S>,
-) -> El {
-    let l = model.locale;
-    let plain = |key: &str, words: W| {
-        typography::meta(t, size, word(l, words))
-            .key(format!("scheduled-col-{key}"))
-            .role("columnheader")
-    };
-    row()
-        .key("scheduled-table-head")
-        .role("row")
-        .w_full()
-        .px(t.layout.space.md)
-        .gap(t.layout.space.sm)
-        .center_y()
-        .child(cell(
-            sorter(t, model, ("name", W::ColName, RoutineSort::Name), send),
-            WIDE_CELL,
-            t,
-        ))
-        .child(cell(plain("status", W::ColStatus), NARROW_CELL, t))
-        .child(cell(
-            sorter(t, model, ("next", W::ColNext, RoutineSort::NextRun), send),
-            NARROW_CELL,
-            t,
-        ))
-        .child(cell(
-            sorter(t, model, ("last", W::ColLast, RoutineSort::LastRun), send),
-            NARROW_CELL,
-            t,
-        ))
-        .child(cell(plain("owner", W::ColOwner), NARROW_CELL, t))
-}
 
 #[must_use]
 pub fn next_words(r: &RoutineRow, l: Locale) -> String {
@@ -188,7 +113,7 @@ pub(crate) fn routine_row<S: 'static>(
         .radius(t.layout.control_radius)
         .hover_fill(t.kit.c.hover)
         .on_press(move |s: &mut S| send(s, ScheduledIntent::Open(open_id.clone())))
-        .child(select);
+        .child(edge(t, size, Some(select)));
     if size.is_compact() {
         let line = format!("{} · {}", next_words(r, l), last_words(r, l));
         let stack = col()
@@ -209,9 +134,9 @@ pub(crate) fn routine_row<S: 'static>(
                     .a11y_hidden()
                     .truncate(),
             );
-        return base.child(stack).child(menu);
+        return base.child(stack).child(edge(t, size, Some(menu)));
     }
     base.child(cell(name, WIDE_CELL, t))
         .children(columns(t, r, &key, (size, l)))
-        .child(menu)
+        .child(edge(t, size, Some(menu)))
 }

@@ -16,6 +16,7 @@ mod drawer;
 mod formats;
 mod index;
 mod model;
+mod pane_bar;
 mod popup;
 mod reply;
 mod viewer;
@@ -45,6 +46,10 @@ pub enum WorkspaceIntent {
     ToggleOutline,
     ToggleMarks,
     ToggleDrawer,
+    // Why: the pane's overflow menu opens and closes by this.
+    ToggleMore,
+    // Why: the document held in the working pane moves to the Drive's centre.
+    OpenInDrive,
     GoToHeading(RowRef),
     // Why: the host maps these two to the platform's Present request,
     // which takes the window full screen and gives it back.
@@ -128,7 +133,7 @@ pub fn drive_workspace<S: DrawerTabsHost + 'static>(
     host: WorkspaceHost<S>,
     layer: &mut Vec<El>,
 ) -> El {
-    workspace(t, doc, (parts, true), host, (None, layer))
+    workspace(t, doc, (parts, Place::Beside), host, (None, layer))
 }
 
 // Why: the workspace with its mode switch live; `inline` says whether the
@@ -141,7 +146,8 @@ pub fn drive_workspace_editing<S: DrawerTabsHost + 'static>(
     host: WorkspaceHost<S>,
     (editing, layer): (DocEditing<S>, &mut Vec<El>),
 ) -> El {
-    workspace(t, doc, (parts, inline), host, (Some(editing), layer))
+    let place = if inline { Place::Beside } else { Place::Column };
+    workspace(t, doc, (parts, place), host, (Some(editing), layer))
 }
 
 // Why: the document where it holds the centre column: its drawer is drawn
@@ -154,7 +160,29 @@ pub fn drive_workspace_centre<S: DrawerTabsHost + 'static>(
     host: WorkspaceHost<S>,
     layer: &mut Vec<El>,
 ) -> El {
-    workspace(t, doc, (parts, false), host, (None, layer))
+    workspace(t, doc, (parts, Place::Column), host, (None, layer))
+}
+
+// Why: the document where it holds the working pane, which is narrow: the
+// bar is one compact row (title, Read and Edit, an overflow menu), the
+// contents column stays out of the way, and the drawer is never a column
+// beside the editor but a page over it that the menu's Info opens, so the
+// editor keeps the pane's whole width. `more` says whether the menu is open.
+pub fn drive_workspace_pane<S: DrawerTabsHost + 'static>(
+    t: &Tokens,
+    doc: &WorkspaceDocument,
+    parts: WorkspaceParts<'_>,
+    host: WorkspaceHost<S>,
+    (editing, more): (Option<DocEditing<S>>, bool),
+    layer: &mut Vec<El>,
+) -> El {
+    workspace(
+        t,
+        doc,
+        (parts, Place::Pane { more }),
+        host,
+        (editing, layer),
+    )
 }
 
 // Why: the drawer's details, comments and history as a column of their own.
@@ -167,10 +195,18 @@ pub fn drive_workspace_side<S: 'static>(
     drawer::side(t, doc, parts, host)
 }
 
+// Why: where the workspace is drawn decides its bar and where its drawer goes.
+#[derive(Debug, Clone, Copy)]
+enum Place {
+    Beside,
+    Column,
+    Pane { more: bool },
+}
+
 fn workspace<S: DrawerTabsHost + 'static>(
     t: &Tokens,
     doc: &WorkspaceDocument,
-    (parts, inline): (WorkspaceParts<'_>, bool),
+    (parts, place): (WorkspaceParts<'_>, Place),
     host: WorkspaceHost<S>,
     (editing, layer): (Option<DocEditing<S>>, &mut Vec<El>),
 ) -> El {
@@ -193,6 +229,20 @@ fn workspace<S: DrawerTabsHost + 'static>(
             })
             .child(viewer::presenting(t, doc, parts.size, send));
     }
+    let pane = matches!(place, Place::Pane { .. });
+    let narrowed;
+    let doc = if pane && doc.panes.outline {
+        narrowed = WorkspaceDocument {
+            panes: DocPanes {
+                outline: false,
+                ..doc.panes
+            },
+            ..doc.clone()
+        };
+        &narrowed
+    } else {
+        doc
+    };
     popup::comment_popup(t, doc, parts, host, layer);
     let switch = editing.as_ref().map(|e| bar::Switch {
         can_edit: e.can_edit,
@@ -202,11 +252,14 @@ fn workspace<S: DrawerTabsHost + 'static>(
     let main = editing
         .and_then(|e| e.editor.filter(|_| e.editing))
         .unwrap_or_else(|| viewer::main(t, doc, parts.size, send));
-    let body = if inline && doc.panes.drawer {
-        drawer::drawer(t, doc, parts, host, (layer, main))
+    let head = match place {
+        Place::Pane { more } => pane_bar::bar(t, doc, parts.size, (send, switch, more), layer),
+        Place::Beside | Place::Column => bar::bar(t, doc, parts.size, (send, switch)),
+    };
+    let body = if !matches!(place, Place::Column) && doc.panes.drawer {
+        drawer::drawer(t, doc, parts, host, (layer, main, pane))
     } else {
         main
     };
-    root.child(bar::bar(t, doc, parts.size, (send, switch)))
-        .child(body)
+    root.child(head).child(body)
 }

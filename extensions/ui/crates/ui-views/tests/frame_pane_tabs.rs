@@ -5,7 +5,7 @@
 // and a press on each sends SelectLayer with its key.
 
 use systemprompt_ui_views::components::glyphs as kit_glyphs;
-use systemprompt_ui_views::components::theme::rune::{Cx, El, col, el, row};
+use systemprompt_ui_views::components::theme::rune::{Cx, El, Runtime, col, el, row};
 use systemprompt_ui_views::components::theme::rune_kit::glyphs;
 use systemprompt_ui_views::frame::work::{
     ColumnDrag, Fit, Shown, WorkPane, back_control, close_control, forward_control,
@@ -147,6 +147,51 @@ fn check(view: fn(&Host, &mut Cx<Host>) -> El, pane: f32) {
             "each press selects its tab at pane {pane}"
         );
     });
+}
+
+fn labelled(rt: &Runtime<Host>, key: &str) -> bool {
+    let prefix = format!("layer-{key}");
+    rt.elements()
+        .iter()
+        .any(|e| e.path.contains(&prefix) && e.path.ends_with("label"))
+}
+
+// Every icon-only control in the strip carries a name and a tooltip, and a
+// tab keeps its words whenever the strip has the room for all of them.
+#[test]
+fn a_tab_keeps_its_label_when_there_is_room_and_its_name_when_there_is_not() {
+    let roomy = run(host(), bar::<900>, DESKTOP);
+    for key in KEYS {
+        assert!(
+            labelled(&roomy, key),
+            "{key} lost its label with room to spare"
+        );
+    }
+    let tight = run(host(), bar::<320>, DESKTOP);
+    let names = ["Drive", "Brain", "Governance", "Inbox", "Details"];
+    for (key, name) in KEYS.iter().zip(names) {
+        let tab = find(&tight, &format!("layer-{key}"));
+        let label = tab.label.as_deref().unwrap_or_default();
+        assert!(
+            label.contains(name),
+            "{key} has no accessible name: {label:?}"
+        );
+        if !labelled(&tight, key) {
+            let help = tab.help.as_deref().unwrap_or_default();
+            assert!(help.contains(name), "{key} has no tooltip: {help:?}");
+        }
+    }
+    for key in [
+        "work-close",
+        "open-palette",
+        "sync",
+        "toggle-pane",
+        "toggle-sidebar",
+    ] {
+        let control = find(&tight, key);
+        assert!(control.label.is_some(), "{key} has no accessible name");
+        assert!(control.help.is_some(), "{key} has no tooltip");
+    }
 }
 
 #[test]

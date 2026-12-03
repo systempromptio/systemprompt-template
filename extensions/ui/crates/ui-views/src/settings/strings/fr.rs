@@ -92,6 +92,8 @@ pub(super) const fn text(key: Words) -> &'static str {
         Words::Build => "Build",
         Words::Core => "Cœur",
         Words::Copy => "Copier le diagnostic",
+        Words::Cohort => "Groupe de déploiement",
+        Words::Support => "Assistance",
         Words::CmdSignOut => "Se déconnecter de cette instance",
         Words::CmdModel => "Définir le modèle sélectionné par défaut",
         Words::CmdAgent => "Définir l'agent sélectionné par défaut",
@@ -122,10 +124,6 @@ pub(super) const fn text(key: Words) -> &'static str {
         Words::GroupInbox => "Boîte de réception",
         Words::GroupSignIn => "Connexion",
         Words::GroupApprovals => "Approbations",
-        Words::GroupAgents => "Agents",
-        Words::GroupStartRun => "Lancer une exécution",
-        Words::GroupCancelRun => "Annuler une exécution",
-        Words::GroupSchedules => "Planifications",
         Words::GroupArtifact => "Artefact",
     }
 }

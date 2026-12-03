@@ -90,6 +90,11 @@ systemprompt_ui_components::catalogue_keys! {
         CmdReopen,
         CmdShowOpen,
         CmdShowResolved,
+        PaneMore,
+        PaneInfo,
+        OpenInDrive,
+        CmdOpenInDrive,
+        CmdMore,
     }
 }
 

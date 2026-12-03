@@ -13,8 +13,8 @@ use systemprompt_ui_components::typography::TextRole;
 
 use super::model::Crumb;
 use super::row::height;
+use super::strings;
 use super::strings::DriveWords as W;
-use super::{Dispatch, DriveIntent, strings};
 use crate::transcript::RowRef;
 
 pub(crate) const CRUMBS_KEY: &str = "drive-path";
@@ -56,7 +56,7 @@ pub(super) fn crumbs<S: 'static>(
     t: &Tokens,
     path: &[Crumb],
     (size, locale): (SizeClass, Locale),
-    send: Dispatch<S>,
+    send: impl Fn(&mut S, RowRef) + Copy + 'static,
 ) -> El {
     let k = &t.kit;
     let s = &t.layout.space;
@@ -111,11 +111,16 @@ fn target(t: &Tokens, key: String, label: String, size: SizeClass) -> El {
         .radius(t.layout.control_radius)
 }
 
-fn finish<S: 'static>(t: &Tokens, item: El, id: RowRef, send: Dispatch<S>) -> El {
+fn finish<S: 'static>(
+    t: &Tokens,
+    item: El,
+    id: RowRef,
+    send: impl Fn(&mut S, RowRef) + 'static,
+) -> El {
     let ring = systemprompt_ui_components::focus::ring(t, item.focusable(true));
     t.kit
         .interactive(ring)
-        .on_press(move |state: &mut S| send(state, DriveIntent::OpenCrumb(id.clone())))
+        .on_press(move |state: &mut S| send(state, id.clone()))
 }
 
 // Why: the folders between, as one crumb that opens the nearest of them;
@@ -124,7 +129,7 @@ fn folded<S: 'static>(
     t: &Tokens,
     run: &[Crumb],
     (size, locale): (SizeClass, Locale),
-    send: Dispatch<S>,
+    send: impl Fn(&mut S, RowRef) + Copy + 'static,
 ) -> El {
     let names: Vec<&str> = run.iter().map(|c| c.name.as_str()).collect();
     let nearest = run
@@ -153,7 +158,7 @@ fn one<S: 'static>(
     crumb: &Crumb,
     current: bool,
     size: SizeClass,
-    send: Dispatch<S>,
+    send: impl Fn(&mut S, RowRef) + Copy + 'static,
 ) -> El {
     let k = &t.kit;
     let s = &t.layout.space;

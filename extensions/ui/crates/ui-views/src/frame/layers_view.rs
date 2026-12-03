@@ -23,13 +23,26 @@ const ADVANCE: f32 = 0.6;
 pub(super) struct LayerFit {
     pub history: bool,
     pub label_selected: bool,
+    pub label_all: bool,
 }
 
 impl LayerFit {
     pub(super) const ROOMY: Self = Self {
         history: true,
         label_selected: true,
+        label_all: true,
     };
+
+    // The page's layer sits in the centre, which has no room check of its own.
+    pub(super) const PAGE: Self = Self {
+        history: true,
+        label_selected: true,
+        label_all: false,
+    };
+
+    const fn labels(self, selected: bool) -> bool {
+        self.label_all || (self.label_selected && selected)
+    }
 }
 
 fn words(t: &Tokens, size: SizeClass, chars: usize) -> f32 {
@@ -68,7 +81,7 @@ pub(super) fn tabs_width(t: &Tokens, tabs: &[LayerTab], fit: LayerFit, size: Siz
     let s = &t.layout.space;
     let chips: f32 = tabs
         .iter()
-        .map(|tab| chip_width(t, tab, fit.label_selected && tab.selected, size))
+        .map(|tab| chip_width(t, tab, fit.labels(tab.selected), size))
         .sum();
     let gaps: f32 = (1..tabs.len()).map(|_| s.xxs).sum();
     chips + gaps
@@ -77,13 +90,13 @@ pub(super) fn tabs_width(t: &Tokens, tabs: &[LayerTab], fit: LayerFit, size: Siz
 fn tab<S: 'static>(
     t: &Tokens,
     tab: LayerTab,
-    label_selected: bool,
+    fit: LayerFit,
     (size, send): (SizeClass, Dispatch<S>),
 ) -> El {
     let key = tab.key.clone();
     let intent = FrameIntent::SelectLayer(tab.key.clone());
     let label = tab.label.clone();
-    let alone = !(tab.selected && label_selected) && tab.glyph.is_some();
+    let alone = !fit.labels(tab.selected) && tab.glyph.is_some();
     let mut chip = Chip::new(format!("layer-{}", tab.key), tab.label)
         .selected(tab.selected)
         .quiet(true)
@@ -124,10 +137,7 @@ pub(super) fn layers<S: 'static>(
         .gap(s.xxs)
         .center_y()
         .focus_group()
-        .children(
-            tabs.into_iter()
-                .map(|one| tab(t, one, fit.label_selected, (size, send))),
-        );
+        .children(tabs.into_iter().map(|one| tab(t, one, fit, (size, send))));
     let lead = if fit.history { lead } else { Vec::new() };
     row()
         .key(key)

@@ -2,10 +2,10 @@
 //! session's title, its run state, and the change summary as a button that
 //! opens the session's details in the working pane. Loading draws the title's
 //! slot as one quiet line; a session that is gone says so in one muted line
-//! beside New session. Every state lands at once; while a run is in flight the
-//! title shimmers, the one running indicator the header draws; where the
-//! signature moments are off a run dot pulses in its place. The header sits on
-//! the window's ground: no fill of its own.
+//! beside New session. Every state lands at once; while a run is in flight a
+//! quiet run dot pulses beside the title, the one running indicator the header
+//! draws (Reduce Motion stills it). The header sits on the window's ground: no
+//! fill of its own.
 
 use crate::frame::strings::FrameWords;
 use systemprompt_screens::session_header::{HeaderState, RunPhase, SessionHeader};
@@ -93,51 +93,35 @@ fn ready<S: 'static>(
         .unwrap_or_else(|| FrameWords::Untitled.text(locale));
     // Why: the title arrives from the Home row that opened it (Fluent's
     // connected animation, section 4.1).
-    // Why: while a run is in flight the title carries the thinking shimmer
-    // (S1) where the signature moments run: the one running indicator.
-    let busy = matches!(header.run, RunPhase::Busy);
-    let named = |el: El| {
-        if busy {
-            systemprompt_ui_components::effects::shimmer(t, el)
-        } else {
-            el
-        }
-    };
     let mut line = line.child(systemprompt_ui_components::motion::connected(
         t,
-        named(
-            text(title.to_owned())
-                .key(format!("header-title-{}", session.as_ref()))
-                .role("heading")
-                .level(1)
-                .label(title)
-                .font(TextRole::BodyStrong.style(t, size))
-                .color(k.c.text_base)
-                .shrink()
-                .min_w(title_keeps(t, title, size))
-                .truncate()
-                .help_when_truncated(title),
-        ),
+        text(title.to_owned())
+            .key(format!("header-title-{}", session.as_ref()))
+            .role("heading")
+            .level(1)
+            .label(title)
+            .font(TextRole::BodyStrong.style(t, size))
+            .color(k.c.text_base)
+            .shrink()
+            .min_w(title_keeps(t, title, size))
+            .truncate()
+            .help_when_truncated(title),
         "header",
         session.as_ref(),
     ));
     match header.run {
         RunPhase::Idle => {},
-        // Why: one running indicator per view. Where the signature moments
-        // run it is the title's shimmer and no dot stands beside it; where
-        // they do not (the CPU renderer, reduced transparency) it is this
-        // dot's pulse, which Reduce Motion stills.
+        // Why: one running indicator per view: this dot's pulse, which
+        // Reduce Motion stills; the title itself never animates.
         RunPhase::Busy => {
             line = line
                 .busy(true)
-                .description(FrameWords::Running.text(locale));
-            if !systemprompt_ui_components::effects::on() {
-                line = line.child(
+                .description(FrameWords::Running.text(locale))
+                .child(
                     StatusDot::new("run", Tone::Info, FrameWords::Running.text(locale))
                         .pulse(true)
                         .build(t),
                 );
-            }
         },
         RunPhase::Retry { attempt, .. } => {
             line = line.child(pill(

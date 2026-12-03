@@ -21,7 +21,7 @@ use super::row::Ctx;
 use super::rows::ToolRow;
 use super::strings::errors::ErrorWords as E;
 use super::strings::{self, TranscriptWords as W, explain};
-use super::{RowRef, TranscriptIntent, body};
+use super::{RowRef, TranscriptIntent, body, tool_label};
 use systemprompt_ui_components::locale::{Catalogue, Locale};
 
 use crate::look;
@@ -137,13 +137,7 @@ pub(crate) fn tool<S: 'static>(
     let k = &t.kit;
     let s = &t.layout.space;
     let summary = &call.summary;
-    // Why: the tool's name, then its subject; a title the tool gave is shown
-    // only when it says something the subject does not.
-    let name = match (&summary.title, &summary.subject) {
-        (Some(title), Some(subject)) if title != subject => format!("{} {title}", summary.name),
-        (Some(title), None) => format!("{} {title}", summary.name),
-        _ => summary.name.clone(),
-    };
+    let tool_label::Label { main: name, server } = tool_label::of(call);
     let mut line = row()
         .key("tool-line")
         .w_full()
@@ -157,6 +151,18 @@ pub(crate) fn tool<S: 'static>(
                 .color(k.c.text_base)
                 .a11y_hidden(),
         );
+    if let Some(server) = &server {
+        line = line.child(
+            text(server.clone())
+                .key("tool-server")
+                .font(TextRole::Meta.style(t, size))
+                .color(k.c.text_muted)
+                .shrink()
+                .min_w(s.none)
+                .truncate()
+                .a11y_hidden(),
+        );
+    }
     let failure = outcome(l, &summary.phase);
     let refused = failure
         .as_ref()
@@ -191,11 +197,16 @@ pub(crate) fn tool<S: 'static>(
     };
     line = line.child(icon(glyph, t.icons.sm).color(k.c.icon_muted).a11y_hidden());
     let target = RowRef(key.to_owned());
-    let subject = summary.subject.as_deref().unwrap_or_default();
+    let spoken = [Some(&name), server.as_ref(), summary.subject.as_ref()]
+        .into_iter()
+        .flatten()
+        .map(String::as_str)
+        .collect::<Vec<_>>()
+        .join(" ");
     let header = line
         .key(format!("toggle-{key}"))
         .role("button")
-        .label(strings::toggle(l, &format!("{name} {subject}"), open))
+        .label(strings::toggle(l, &spoken, open))
         .expanded(open)
         .focusable(true)
         .min_h(look::hit(t, size))

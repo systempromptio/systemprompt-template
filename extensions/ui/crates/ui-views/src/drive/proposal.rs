@@ -1,20 +1,18 @@
 //! The changes proposed to the open document: a header with how many wait,
 //! then one card per proposal with who proposed it and when, their message,
-//! the tracked lines in the diff colours the changes panel draws, and one
-//! action, "Review in the browser", with a line saying the edit is accepted
-//! there, where the person is signed in as themselves.
+//! the tracked lines in the diff colours the changes panel draws, and Accept
+//! and Reject; where the server answers that this credential may not review,
+//! the card offers "Review in the browser" and says why instead.
 
-use systemprompt_ui_components::button::{ButtonKind, ButtonProps, ButtonSize};
 use systemprompt_ui_components::locale::{Catalogue, Locale};
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, col, row, text};
 use systemprompt_ui_components::typography::TextRole;
 
-use super::strings::DriveWords as W;
-use super::{Dispatch, DriveIntent, strings};
+use super::Dispatch;
+use super::proposal_review::review;
 use crate::frame::SizeClass;
 use crate::frame::work::strings::{self as words, WorkWords};
-use crate::transcript::RowRef;
 
 pub use super::proposal_model::{ProposalCard, ProposalLine, ProposalLineKind, ProposalState};
 
@@ -83,52 +81,6 @@ fn line_row(
             .wrap()
             .a11y_hidden(),
     )
-}
-
-fn note(t: &Tokens, key: String, line: &'static str, size: SizeClass) -> El {
-    text(line)
-        .key(key)
-        .font(TextRole::Meta.style(t, size))
-        .color(t.kit.c.text_muted)
-        .wrap()
-        .w_full()
-}
-
-// Why: only a person's own browser session may accept or reject an edit
-// (the app's sign-in is classed as an agent), so the pane offers the one
-// place it can be done and says why, never a button that cannot work.
-fn review<S: 'static>(
-    t: &Tokens,
-    card: &ProposalCard,
-    document: &str,
-    (size, locale): (SizeClass, Locale),
-    send: Dispatch<S>,
-) -> El {
-    let s = &t.layout.space;
-    let document = document.to_owned();
-    let key = format!("proposal-review-{}", card.id);
-    let open = ButtonProps::new(key, W::ReviewInBrowser.text(locale))
-        .kind(ButtonKind::Primary)
-        .size(ButtonSize::Small)
-        .view(t, move |state: &mut S| {
-            send(
-                state,
-                DriveIntent::ReviewInBrowser(RowRef(document.clone())),
-            );
-        })
-        .label(strings::review_from(locale, &card.author))
-        .min_h(crate::look::hit(t, size));
-    col()
-        .key("proposal-actions")
-        .w_full()
-        .gap(s.xs)
-        .child(open)
-        .child(note(
-            t,
-            format!("proposal-where-{}", card.id),
-            W::ReviewWhere.text(locale),
-            size,
-        ))
 }
 
 fn card<S: 'static>(

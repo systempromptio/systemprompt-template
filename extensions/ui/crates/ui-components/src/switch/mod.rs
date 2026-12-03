@@ -8,6 +8,8 @@ use systemprompt_ui_theme::rune_kit::{State, Switch};
 
 use crate::button::ButtonSize;
 
+mod settings_row;
+
 /// What a switch shows. The caller owns the on value and flips it in the
 /// toggle handler.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -55,16 +57,32 @@ impl SwitchProps {
     }
 
     pub fn view<S: 'static>(&self, tokens: &Tokens, on_toggle: impl Fn(&mut S) + 'static) -> El {
+        self.build(tokens, on_toggle, false)
+    }
+
+    // `bare` draws the control alone: its name and description stay for
+    // assistive tech, and the caller lays the words out beside it.
+    fn build<S: 'static>(
+        &self,
+        tokens: &Tokens,
+        on_toggle: impl Fn(&mut S) + 'static,
+        bare: bool,
+    ) -> El {
         let mut switch = Switch::new(self.on)
             .label(self.label.clone())
             .control_size(self.size.control())
             .state(self.shown)
             .disabled(self.disabled)
             .on_toggle(on_toggle);
-        if let Some(d) = &self.description {
+        if bare {
+            switch = switch.hide_label();
+        } else if let Some(d) = &self.description {
             switch = switch.description(d.clone());
         }
-        let el = switch.build(&tokens.kit).key(self.key.clone());
+        let mut el = switch.build(&tokens.kit).key(self.key.clone());
+        if bare && let Some(d) = &self.description {
+            el = el.description(d.clone());
+        }
         if self.disabled {
             return el;
         }

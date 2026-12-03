@@ -16,6 +16,9 @@ pub const EMPTY_VALUE: &str = "(empty)";
 pub const YES: &str = "yes";
 pub const NO: &str = "no";
 pub const DETAILS: &str = "Details";
+pub const PROPOSAL_CONFLICT: &str =
+    "The document changed after this edit was proposed, so it no longer applies.";
+pub const PROPOSAL_FAILED: &str = "The answer did not reach the instance. Try again.";
 
 #[must_use]
 pub fn ago(ago: Ago) -> String {

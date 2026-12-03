@@ -71,6 +71,7 @@ pub fn settle(app: &mut LiveApp) {
     super::shell_extras::follow_hero(app);
     let effects = app.take_effects();
     if let Some(link) = link() {
+        crate::platform::appearance::follow(&link.handle, app.settings.theme);
         for effect in effects {
             link.run(effect);
         }

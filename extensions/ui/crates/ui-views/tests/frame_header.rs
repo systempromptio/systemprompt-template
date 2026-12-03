@@ -184,45 +184,43 @@ fn the_title_has_a_title_weight_at_body_size() {
     );
 }
 
-// Where the signature moments run, the title's shimmer is the one running
-// indicator: the header draws no run dot beside the title, and no strip
-// under it.
+// A busy run is one quiet pulsing dot beside the title, whether or not the
+// signature moments run: the title itself never shimmers or loops.
 #[test]
-fn a_busy_run_draws_no_dot_beside_the_title() {
-    systemprompt_ui_components::environment::set(
-        systemprompt_ui_components::environment::Environment {
-            material: false,
-            translucent: true,
-            effects: true,
-            reduced_motion: false,
-        },
-    );
-    let mut host = Host::new(BRAND, false);
-    host.selected = Some(1);
-    host.header = Some(host.ready(1));
-    let mut rt = run(host, header_view, DESKTOP);
-    rt.frame(0.25);
-    assert!(!has(&rt, "run"), "a dot beside the title");
-    let looping = rt
-        .elements()
-        .into_iter()
-        .any(|e| e.loop_phase.is_some() && !e.exiting && e.key.as_deref() != Some("shimmer"));
-    assert!(!looping, "only the shimmer may loop");
-    let header = find(&rt, "session-header");
-    assert_eq!(header.fill.a, 0.0, "the header sits on the ground");
+fn a_busy_run_pulses_one_dot_and_the_title_holds_still() {
+    for effects in [true, false] {
+        systemprompt_ui_components::environment::set(
+            systemprompt_ui_components::environment::Environment {
+                material: false,
+                translucent: true,
+                effects,
+                reduced_motion: false,
+            },
+        );
+        let mut host = Host::new(BRAND, false);
+        host.selected = Some(1);
+        host.header = Some(host.ready(1));
+        let title = format!("header-title-{}", host.ids[1].as_str());
+        let mut rt = run(host, header_view, DESKTOP);
+        rt.frame(0.25);
+        let dot = find(&rt, "run");
+        assert_eq!(dot.label.as_deref(), Some("Running"));
+        assert!(dot.loop_phase.is_some(), "the run dot pulses");
+        let looping = rt
+            .elements()
+            .into_iter()
+            .filter(|e| e.loop_phase.is_some() && !e.exiting)
+            .count();
+        assert_eq!(looping, 1, "one running indicator with effects {effects}");
+        assert!(
+            !has(&rt, "shimmer"),
+            "the title shimmers with effects {effects}"
+        );
+        assert!(find(&rt, &title).loop_phase.is_none());
+        let header = find(&rt, "session-header");
+        assert_eq!(header.fill.a, 0.0, "the header sits on the ground");
+    }
     systemprompt_ui_components::environment::set(
         systemprompt_ui_components::environment::Environment::default(),
     );
-}
-
-// Where the signature moments are off (the CPU renderer, reduced
-// transparency) the run dot is the running indicator in the shimmer's place.
-#[test]
-fn a_busy_run_pulses_a_dot_where_the_shimmer_cannot_run() {
-    let mut host = Host::new(BRAND, false);
-    host.selected = Some(1);
-    host.header = Some(host.ready(1));
-    let mut rt = run(host, header_view, DESKTOP);
-    rt.frame(0.25);
-    assert!(has(&rt, "run"), "no running indicator without the shimmer");
 }

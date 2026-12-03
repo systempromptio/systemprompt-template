@@ -20,6 +20,7 @@ struct Updates {
     auto: bool,
     notes: bool,
     sent: Vec<FrameIntent>,
+    support: u32,
 }
 
 fn frame(s: &mut Updates, intent: FrameIntent) {
@@ -70,6 +71,8 @@ fn view(s: &Updates, _: &mut Cx<Updates>) -> El {
             frame,
             set_auto_download: |s, on| s.auto = on,
             set_release_notes: |s, on| s.notes = on,
+            cohort: Some("early".to_owned()),
+            support: Some(|s| s.support += 1),
             more: Vec::new(),
         }),
         ..SettingsExtras::default()
@@ -93,6 +96,7 @@ fn open(line: UpdateLine) -> Runtime<Updates> {
         auto: true,
         notes: true,
         sent: Vec::new(),
+        support: 0,
     };
     run(state, view, REGULAR, false)
 }
@@ -177,5 +181,65 @@ fn the_button_follows_the_phase() {
         tap(&mut rt, "update-action");
         let sent = read(&mut rt, |s| s.sent.clone());
         assert_eq!(sent.last(), intent.as_ref(), "{line:?}");
+    }
+}
+
+fn rect(rt: &Runtime<Updates>, key: &str) -> [f32; 4] {
+    find(rt, key).rect
+}
+
+#[test]
+fn each_fact_is_drawn_once_and_the_rollout_group_joins_them() {
+    let rt = open(UpdateLine::UpToDate);
+    for key in [
+        "fact-update-version",
+        "fact-update-channel",
+        "fact-update-cohort",
+    ] {
+        let n = rt
+            .elements()
+            .iter()
+            .filter(|e| e.key.as_deref() == Some(key))
+            .count();
+        assert_eq!(n, 1, "{key}");
+    }
+    assert_eq!(
+        find(&rt, "fact-update-cohort").label.as_deref(),
+        Some("Rollout group: early")
+    );
+}
+
+#[test]
+fn support_sits_beside_the_button_at_the_leading_edge() {
+    let mut rt = open(UpdateLine::UpToDate);
+    let (action, support) = (rect(&rt, "update-action"), rect(&rt, "update-support"));
+    assert!(
+        support[0] >= action[0] + action[2],
+        "Support follows the button"
+    );
+    assert!((support[1] - action[1]).abs() < 2.0, "on one line");
+    tap(&mut rt, "update-support");
+    assert_eq!(read(&mut rt, |s| s.support), 1);
+}
+
+#[test]
+fn a_switch_row_reads_label_over_description_with_the_switch_trailing() {
+    let rt = open(UpdateLine::UpToDate);
+    for key in ["update-auto-download", "update-release-notes"] {
+        let words = rect(&rt, &format!("{key}-words"));
+        let description = rect(&rt, &format!("{key}-description"));
+        let (switch, row) = (rect(&rt, key), rect(&rt, &format!("{key}-row")));
+        assert!(
+            description[1] > words[1],
+            "{key}: description under the label"
+        );
+        assert!(
+            switch[0] >= words[0] + words[2],
+            "{key}: switch beside the words"
+        );
+        assert!(
+            ((switch[0] + switch[2]) - (row[0] + row[2])).abs() < 0.5,
+            "{key}: switch at the row edge"
+        );
     }
 }

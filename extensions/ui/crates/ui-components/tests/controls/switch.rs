@@ -1,3 +1,4 @@
+use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::switch::SwitchProps;
 use systemprompt_ui_components::theme::rune::{Cx, El, col};
 
@@ -77,4 +78,54 @@ fn hover_and_focus_follow_input_in_visual_order() {
         ["sync", "beta"]
     );
     assert!(h.focus_visible("beta"));
+}
+
+fn row_view(s: &Settings, cx: &mut Cx<Settings>) -> El {
+    let t = tokens(cx);
+    col().w_full().child(
+        SwitchProps::new("sync", "Sync sessions", s.sync)
+            .description("Keeps your sessions in step")
+            .row(t, SizeClass::Regular, |s: &mut Settings| s.sync = !s.sync),
+    )
+}
+
+fn rect(h: &Harness<Settings>, key: &str) -> [f32; 4] {
+    h.rt.elements()
+        .into_iter()
+        .find(|e| e.key.as_deref() == Some(key) && !e.exiting)
+        .unwrap_or_else(|| panic!("no element {key}"))
+        .rect
+}
+
+#[test]
+fn a_settings_row_puts_the_label_over_the_description_and_the_switch_at_the_edge() {
+    for dark in [false, true] {
+        let h = Harness::new(Settings::default(), row_view, dark);
+        let (words, description) = (rect(&h, "sync-words"), rect(&h, "sync-description"));
+        let (switch, row) = (rect(&h, "sync"), rect(&h, "sync-row"));
+        assert!(
+            description[1] > words[1],
+            "the description is under the label"
+        );
+        assert!(
+            switch[0] >= words[0] + words[2],
+            "the switch is beside the words"
+        );
+        let (switch_end, row_end) = (switch[0] + switch[2], row[0] + row[2]);
+        assert!(
+            (switch_end - row_end).abs() < 0.5,
+            "the switch sits at the row edge"
+        );
+        let sync = h.node("sync");
+        assert_eq!(role(&sync), "switch");
+        assert_eq!(name(&sync), "Sync sessions");
+    }
+}
+
+#[test]
+fn a_settings_row_still_toggles_from_its_switch() {
+    let mut h = Harness::new(Settings::default(), row_view, false);
+    h.click("sync");
+    assert!(h.rt.state.sync);
+    assert!(has_state(&h.node("sync"), "checked"));
 }

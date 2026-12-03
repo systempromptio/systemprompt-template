@@ -9,6 +9,8 @@ use systemprompt_ui_components::locale::{Catalogue, Locale};
 
 use systemprompt_screens::sidebar::{RowNotice, SessionEntry};
 use systemprompt_ui_components::chip::{Chip, ChipTone};
+use systemprompt_ui_components::feedback::Tone;
+use systemprompt_ui_components::indicators::StatusDot;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, Key, KeyEvent, el, icon, row, text};
 use systemprompt_ui_components::typography::TextRole;
@@ -37,8 +39,8 @@ fn frame(t: &Tokens, key: String, depth: u8, size: SizeClass) -> El {
 
 // Why: the mode a session runs in and what it waits on are chips at its
 // trailing edge, a failure in the danger tone; each shrinks before the title
-// does not. A dot means one thing, running: small and in the muted icon ink
-// in both schemes, quieter than the title, so it never reads as a second
+// does not. A dot means one thing, running: the kit's status dot in the
+// neutral tone, quieter than the title, so it never reads as a second
 // selection mark. It holds still: the open session's header carries the
 // window's one running loop (section 4).
 fn with_marks(
@@ -48,7 +50,6 @@ fn with_marks(
     pending: u32,
     (size, locale): (SizeClass, Locale),
 ) -> El {
-    let s = &t.layout.space;
     let mut root = root;
     if let Some(mode) = entry.mode {
         let words = strings::mode(mode.as_str());
@@ -66,12 +67,7 @@ fn with_marks(
     }
     if entry.busy {
         root = root.child(
-            el().key("running")
-                .role("status")
-                .label(FrameWords::Running.text(locale))
-                .size(s.xs, s.xs)
-                .radius(t.layout.radius_full)
-                .fill(t.kit.c.icon_muted),
+            StatusDot::new("running", Tone::Neutral, FrameWords::Running.text(locale)).build(t),
         );
     }
     root

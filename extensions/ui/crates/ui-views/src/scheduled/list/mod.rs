@@ -1,11 +1,12 @@
 //! The Scheduled list as Dynwork draws it.
 //!
-//! The title and New task, the tabs, search and the state and owner filters,
-//! the bulk bar while rows are selected, then the table of routines, or the
-//! state the read is in.
+//! The title and New task, the tabs, search and the state and owner filter
+//! chips (none while there are no tasks), the bulk bar while rows are
+//! selected, then the table of routines, or the state the read is in.
 
 mod bindings;
 mod filter;
+mod head;
 mod menu;
 mod rows;
 mod states;
@@ -16,7 +17,7 @@ pub use bindings::scheduled_list_bindings;
 pub use filter::{in_tab, narrowed, owners, visible};
 pub use menu::{DELETE_DIALOG_KEY, delete_dialog};
 pub use rows::{ROUTINES_TABLE_KEY, last_words, next_words};
-pub(crate) use states::{blocked, loading, offline};
+pub(crate) use states::{blocked, empty, loading, offline};
 pub use status::{RoutineStatus, routine_status, run_tone, status_chip, status_key, status_tone};
 pub use toolbar::{SCHEDULED_SEARCH_KEY, SCHEDULED_TABS_KEY};
 
@@ -40,6 +41,12 @@ fn table<S: 'static>(
 ) -> El {
     let l = model.locale;
     let shown = visible(model);
+    if model.rows.is_empty() {
+        return empty(t, (size, l), send);
+    }
+    if shown.is_empty() {
+        return muted_line(t, "scheduled-empty", word(l, W::NoMatch), size);
+    }
     let mut body = col()
         .key(ROUTINES_TABLE_KEY)
         .role("table")
@@ -47,15 +54,7 @@ fn table<S: 'static>(
         .w_full()
         .gap(t.layout.space.xxs);
     if !size.is_compact() {
-        body = body.child(rows::head(t, model, size, send));
-    }
-    if shown.is_empty() {
-        let words = if model.rows.is_empty() {
-            W::Empty
-        } else {
-            W::NoMatch
-        };
-        return body.child(muted_line(t, "scheduled-empty", word(l, words), size));
+        body = body.child(head::head(t, model, size, send));
     }
     let drawn: Vec<El> = shown
         .into_iter()
@@ -88,6 +87,19 @@ pub fn scheduled_list<S: 'static>(
     size: SizeClass,
     layer: &mut Vec<El>,
 ) -> El {
+    scheduled_list_under(t, model, (edit, host), size, layer, Vec::new())
+}
+
+// The list with the host's own rows, such as the switch to its other pages,
+// drawn right under the title and before the scope chips.
+pub fn scheduled_list_under<S: 'static>(
+    t: &Tokens,
+    model: &ScheduledList,
+    (edit, host): (&TextEdit, ScheduledHost<S>),
+    size: SizeClass,
+    layer: &mut Vec<El>,
+    under_title: Vec<El>,
+) -> El {
     let l = model.locale;
     let s = &t.layout.space;
     let send = host.send;
@@ -96,7 +108,7 @@ pub fn scheduled_list<S: 'static>(
         .w_full()
         .gap(s.md)
         .children(offline(t, &model.load, (size, l)))
-        .child(toolbar::filters(t, model, edit, host, size))
+        .children((!model.rows.is_empty()).then(|| toolbar::filters(t, model, edit, host, size)))
         .children(toolbar::bulk_bar(t, model, size, send))
         .child(content(t, model, size, send, layer));
     menu::list_delete(t, model, send, layer);
@@ -109,6 +121,7 @@ pub fn scheduled_list<S: 'static>(
         .py(s.md)
         .gap(s.md)
         .child(toolbar::title_bar(t, (size, l), send))
+        .children(under_title)
         .child(toolbar::tabs(t, model, size, send))
         .child(panel)
 }

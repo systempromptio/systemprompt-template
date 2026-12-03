@@ -32,13 +32,13 @@
 //!    clear of `Cx::chrome_insets`, and the native frame stays. `menus` are the
 //!    app's commands for the macOS menu bar; other systems reach them from the
 //!    window's own chords and palette.
-//! 4. `tray(app: App<S>, identity, new_session: fn(&mut S, &mut Tx)) ->
-//!    (App<S>, TrayGuard)`: on the main thread, after [`window`] and before
+//! 4. `tray(app: App<S>, (identity, locale), new_session: fn(&mut S, &mut Tx))
+//!    -> (App<S>, TrayGuard)`: on the main thread, after [`window`] and before
 //!    [`run`]; keep the returned guard alive until [`run`] returns. The tray
 //!    (Windows, Linux) or menu-bar item (macOS) with Show, New session and
 //!    Quit, made once the window is ready; a system with no tray logs why and
-//!    the app runs without one. `show_tray(TrayStatus)` from the window's view
-//!    keeps its tooltip and status line current.
+//!    the app runs without one. `show_tray(TrayStatus, Locale)` from the
+//!    window's view keeps its tooltip, status line and language current.
 //! 5. `run(app: App<S>, session: Session) -> Result<(), WindowError>`: in place
 //!    of `App::run`. A Wayland display that fails at start is retried once over
 //!    X11 in a fresh process.
@@ -51,6 +51,7 @@
 //! always `systemprompt_harness_brand::identity()` (the `channel-canary` and
 //! `channel-dev` features pick the channel).
 
+pub mod appearance;
 mod cursor;
 mod display;
 pub mod file_drop;
@@ -63,7 +64,6 @@ pub mod info_plist;
 pub mod keep_awake;
 pub mod keep_running;
 mod logging;
-pub mod notify_click;
 pub mod pdf;
 mod render;
 pub mod save_dialog;
@@ -99,6 +99,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 
 use crate::owned_thread::OwnedThread;
 
+use systemprompt_ui_views::components::locale::Locale;
 use systemprompt_ui_views::components::theme::UiTheme;
 use systemprompt_ui_views::components::theme::rune::{self, App, Cx, MenuItem, Tx};
 
@@ -232,10 +233,10 @@ pub fn window_focused() -> bool {
 
 pub fn tray<S: 'static>(
     app: App<S>,
-    identity: &'static Identity,
+    (identity, locale): (&'static Identity, Locale),
     new_session: fn(&mut S, &mut Tx),
 ) -> (App<S>, TrayGuard) {
-    tray::install(app, identity, new_session)
+    tray::install(app, (identity, locale), new_session)
 }
 
 /// Why the window's event loop did not run, in Rune's words.

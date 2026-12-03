@@ -14,6 +14,10 @@ pub struct ToolRow {
     pub diff: Option<String>,
     pub exit: Option<i64>,
     pub todos: Vec<TodoLine>,
+    // Why: an MCP call's server and the tool's own name, as core keeps them
+    // in the call's metadata; neither exists before the call runs.
+    pub server: Option<String>,
+    pub tool: Option<String>,
 }
 
 /// What one row of the transcript shows.

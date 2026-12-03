@@ -27,7 +27,7 @@ pub(super) fn notifications<S: 'static>(
             let (on, set) = (n.on, n.set);
             SwitchProps::new(PUSH_KEY, Words::Push.text(l), on)
                 .description(Words::PushAbout.text(l))
-                .view(t, move |st: &mut S| set(st, !on))
+                .row(t, size, move |st: &mut S| set(st, !on))
         },
     );
     card(t, "notifications", None, vec![row])

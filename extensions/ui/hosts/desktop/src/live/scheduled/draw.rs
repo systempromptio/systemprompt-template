@@ -9,7 +9,7 @@ use systemprompt_ui_views::frame::SizeClass;
 use systemprompt_ui_views::scheduled::credentials::credentials_pane;
 use systemprompt_ui_views::scheduled::detail::scheduled_detail;
 use systemprompt_ui_views::scheduled::form::routine_form;
-use systemprompt_ui_views::scheduled::list::scheduled_list;
+use systemprompt_ui_views::scheduled::list::scheduled_list_under;
 use systemprompt_ui_views::scheduled::strings::{ScheduledWords, word};
 use systemprompt_ui_views::scheduled::{ScheduledHost, ScheduledIntent};
 
@@ -28,18 +28,17 @@ const HOST: ScheduledHost<LiveApp> = ScheduledHost {
 fn list(app: &LiveApp, t: &Tokens, size: SizeClass, layer: &mut Vec<El>) -> El {
     let mut model = app.scheduled.list();
     model.locale = app.locale;
-    col()
-        .w_full()
-        .gap(t.layout.space.md)
-        .child(desks_draw::heads(t, app))
-        .children(desks_draw::cards(t, app, size))
-        .child(scheduled_list(
-            t,
-            &model,
-            (&app.scheduled.search, HOST),
-            size,
-            layer,
-        ))
+    let under_title = std::iter::once(desks_draw::heads(t, app))
+        .chain(desks_draw::cards(t, app, size))
+        .collect();
+    scheduled_list_under(
+        t,
+        &model,
+        (&app.scheduled.search, HOST),
+        size,
+        layer,
+        under_title,
+    )
 }
 
 fn credentials(app: &LiveApp, t: &Tokens, size: SizeClass, layer: &mut Vec<El>) -> El {

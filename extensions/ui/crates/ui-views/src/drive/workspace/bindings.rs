@@ -45,6 +45,8 @@ pub fn workspace_bindings(locale: Locale) -> Vec<Binding<WorkspaceIntent>> {
         chord(WorkspaceIntent::ExitPresent, "Escape"),
         palette(WorkspaceIntent::ExitPresent, W::CmdExitPresent.text(locale)),
         palette(WorkspaceIntent::Share, W::CmdShare.text(locale)),
+        palette(WorkspaceIntent::ToggleMore, W::CmdMore.text(locale)),
+        palette(WorkspaceIntent::OpenInDrive, W::CmdOpenInDrive.text(locale)),
         palette(WorkspaceIntent::Download, W::CmdDownload.text(locale)),
         chord(WorkspaceIntent::PreviousPage, "PageUp"),
         palette(WorkspaceIntent::PreviousPage, W::CmdPrevious.text(locale)),

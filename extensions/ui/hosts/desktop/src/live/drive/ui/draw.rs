@@ -16,10 +16,11 @@ use systemprompt_ui_views::drive::browser::{
 use systemprompt_ui_views::drive::live_page::live_page;
 use systemprompt_ui_views::drive::share::{ShareFields, ShareHost, share_popover};
 use systemprompt_ui_views::drive::workspace::{
-    WorkspaceHost, WorkspaceParts, drive_workspace, drive_workspace_centre, drive_workspace_editing,
+    WorkspaceHost, WorkspaceParts, drive_workspace_centre, drive_workspace_editing,
+    drive_workspace_pane,
 };
 use systemprompt_ui_views::drive::{
-    DriveHost, DrivePage, ReplyBox, drive_page, drive_preview_replying, proposals,
+    DriveHost, DrivePage, ReplyBox, drive_page, drive_preview_replying,
 };
 use systemprompt_ui_views::frame::SizeClass;
 use systemprompt_ui_views::frame::work::tabs::{TabHost, doc_tabs};
@@ -30,6 +31,7 @@ use super::super::super::destinations::drive;
 use super::super::actions::DriveVerb;
 use super::super::edit;
 use super::workspace::{self, DocFace, document, face};
+use super::pane::Seat;
 use super::{browser, browser_intents, keys, share, tabs, workspace_intents};
 
 const fn drive_read(app: &LiveApp) -> &DrivePage {
@@ -144,7 +146,9 @@ pub fn drive_list(app: &LiveApp, t: &'static Tokens, size: SizeClass, layer: &mu
         ))
 }
 
-pub(super) fn head(
+// Why: the Share popover with the button it opens from; the centre's head
+// shows it, and the pane's overflow menu opens it from a trigger it hides.
+pub(super) fn share_trigger(
     app: &LiveApp,
     t: &'static Tokens,
     (id, name): (&DocumentId, &str),
@@ -160,20 +164,27 @@ pub(super) fn head(
         expiry: &app.drive.ui.share.expiry,
         zones: &zones,
     };
+    share_popover(t, &panel, fields, (size, SHARE_HOST), layer)
+}
+
+pub(super) fn head(
+    app: &LiveApp,
+    t: &'static Tokens,
+    (id, name): (&DocumentId, &str),
+    size: SizeClass,
+    layer: &mut Vec<El>,
+) -> El {
     let mut tabs = app.drive.ui.tabs.clone();
     tabs.locale = app.locale;
+    let strip = doc_tabs(t, &tabs, (width(app), size), TAB_HOST, layer);
+    let share = share_trigger(app, t, (id, name), size, layer);
     row()
         .key("drive-document-head")
         .w_full()
         .gap(t.layout.space.xs)
         .center_y()
-        .child(
-            el().grow(1.0)
-                .shrink()
-                .min_w(t.layout.space.none)
-                .child(doc_tabs(t, &tabs, (width(app), size), TAB_HOST, layer)),
-        )
-        .child(share_popover(t, &panel, fields, (size, SHARE_HOST), layer))
+        .child(el().grow(1.0).shrink().min_w(t.layout.space.none).child(strip))
+        .child(share)
 }
 
 fn live(app: &LiveApp, t: &'static Tokens, (id, name): (&DocumentId, &str), size: SizeClass) -> El {
@@ -224,7 +235,7 @@ pub(super) fn sheet(
     app: &LiveApp,
     t: &'static Tokens,
     (id, name): (&DocumentId, &str),
-    (size, centre): (SizeClass, bool),
+    (size, seat): (SizeClass, Seat),
     layer: &mut Vec<El>,
 ) -> El {
     if withheld(app, id) {
@@ -237,50 +248,14 @@ pub(super) fn sheet(
         return page;
     }
     let mut doc = document(app, id, name);
-    if centre {
-        doc.panes.drawer = super::super::super::work::centre::side_shown(app);
+    seat.settle(app, &mut doc);
+    let (parts, host) = (seat.parts(app, size), WORKSPACE_HOST);
+    match (edit::editing(app, t, (id, size), layer), seat) {
+        (Some(e), Seat::Centre) => drive_workspace_editing(t, &doc, (parts, false), host, (e, layer)),
+        (None, Seat::Centre) => drive_workspace_centre(t, &doc, parts, host, layer),
+        (e, Seat::Pane(_)) => {
+            let more = app.drive.ui.workspace.more;
+            drive_workspace_pane(t, &doc, parts, host, (e, more), layer)
+        },
     }
-    let (parts, host) = (parts(app, size), WORKSPACE_HOST);
-    match edit::editing(app, t, (id, size), layer) {
-        Some(e) => drive_workspace_editing(t, &doc, (parts, !centre), host, (e, layer)),
-        None if centre => drive_workspace_centre(t, &doc, parts, host, layer),
-        None => drive_workspace(t, &doc, parts, host, layer),
-    }
-}
-
-// Why: the open document under its tabs and Share, with the changes waiting
-// on it over it.
-#[must_use]
-pub fn document_body(
-    app: &LiveApp,
-    t: &'static Tokens,
-    (id, size): (&str, SizeClass),
-    layer: &mut Vec<El>,
-) -> El {
-    let Ok(doc_id) = DocumentId::try_new(id.to_owned()) else {
-        return col();
-    };
-    let name = app
-        .drive
-        .open
-        .as_ref()
-        .map(|o| o.name.clone())
-        .unwrap_or_default();
-    let head = head(app, t, (&doc_id, &name), size, layer);
-    let page = sheet(app, t, (&doc_id, &name), (size, false), layer);
-    let cards = app
-        .work
-        .proposals
-        .get(id)
-        .map_or(&[][..], |held| held.cards.as_slice());
-    let mut body = col()
-        .key("work-document")
-        .w_full()
-        .h_full()
-        .gap(t.layout.space.sm)
-        .child(head);
-    if !cards.is_empty() {
-        body = body.child(proposals(t, id, cards, (size, app.locale), drive::intent));
-    }
-    body.child(page)
 }

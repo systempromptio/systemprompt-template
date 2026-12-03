@@ -5,6 +5,7 @@
 //! the page loads, fails or is refused, and at Compact, it is the detail.
 
 use systemprompt_ui_components::chip::{Chip, ChipSize};
+use systemprompt_ui_components::layout::SectionHeader;
 use systemprompt_ui_components::locale::Locale;
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::text_field::TextFieldProps;
@@ -275,6 +276,14 @@ pub fn governance_centre<S: 'static>(
                 .shrink()
                 .min_w(s.none)
                 .gap(s.md)
+                .child(
+                    SectionHeader::new(
+                        "governance-decisions-title",
+                        strings::word(l, W::Decisions),
+                    )
+                    .build(t)
+                    .a11y_hidden(),
+                )
                 .child(find(t, model, edit, host, cx))
                 .child(table(t, model, cx, host.send)),
         );

@@ -8,8 +8,8 @@ mod common;
 use std::sync::Mutex;
 
 use systemprompt_ui_theme::source::{
-    AA_LARGE, AA_TEXT, AccentRole, ContrastPair, PairKind, Role, SchemeName, SurfaceRole, TextRole,
-    measure, validate,
+    AA_LARGE, AA_TEXT, AccentRole, ContrastPair, PairKind, Rgba, Role, SchemeName, SurfaceRole,
+    TextRole, contrast_ratio, measure, validate,
 };
 use systemprompt_ui_theme::{
     BRAND_COLOURS, Embedded, ThemeError, UiTheme, colour_theme, colour_themes, current,
@@ -100,6 +100,67 @@ fn every_colour_theme_clears_contrast() {
             }
         }
     }
+}
+
+// Why: over a live native material the chrome and the conversation draw the
+// theme's material tint (`materials.surface`: the kit's base colour, the
+// panel, at the declared alpha) and the system's material shows through it.
+// The material is not the theme's to name, so the tint is composed over each
+// surface the theme declares for a window, which bounds what a reader sees;
+// a tool row's quiet fill (the hover or active layer) lies on top of that.
+fn composed(theme: &'static UiTheme, scheme: SchemeName) -> Vec<(String, Rgba)> {
+    let tint = f64::from(theme.tokens(scheme == SchemeName::Dark).material.surface.a);
+    let resolved = theme.resolved().scheme(scheme);
+    let surface = |role| resolved.get(Role::Surface(role)).srgb;
+    let tint = Rgba {
+        alpha: tint,
+        ..surface(SurfaceRole::Panel)
+    };
+    let mut grounds = Vec::new();
+    for backdrop in [SurfaceRole::App, SurfaceRole::Panel, SurfaceRole::Raised] {
+        let material = tint.over(surface(backdrop));
+        grounds.push((format!("the material over {backdrop:?}"), material));
+        for row in [SurfaceRole::Hover, SurfaceRole::Active] {
+            grounds.push((
+                format!("a {row:?} tool row on the material over {backdrop:?}"),
+                surface(row).over(material),
+            ));
+        }
+    }
+    grounds
+}
+
+#[test]
+fn text_clears_contrast_on_the_composed_material() {
+    let floors = [
+        (TextRole::Primary, AA_TEXT),
+        (TextRole::Secondary, AA_TEXT),
+        (TextRole::Muted, AA_LARGE),
+    ];
+    let mut failed = Vec::new();
+    for brand in Embedded::ALL {
+        // Why: DynWork ships its spec's colours as declared and records the
+        // pairs under the floor as waivers in its own theme.json.
+        if brand == Embedded::Dynwork {
+            continue;
+        }
+        let theme = UiTheme::embedded(brand);
+        for scheme in [SchemeName::Light, SchemeName::Dark] {
+            let resolved = theme.resolved().scheme(scheme);
+            for (ground, backdrop) in composed(theme, scheme) {
+                for (role, floor) in floors {
+                    let ratio = contrast_ratio(resolved.get(Role::Text(role)).srgb, backdrop);
+                    if ratio < floor {
+                        failed.push(format!(
+                            "{} {scheme}: {role:?} on {ground} is {ratio:.2}, below {floor}",
+                            brand.id()
+                        ));
+                    }
+                }
+            }
+        }
+    }
+    assert!(failed.is_empty(), "{}", failed.join("\n"));
 }
 
 #[test]

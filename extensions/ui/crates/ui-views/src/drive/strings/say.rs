@@ -38,6 +38,16 @@ pub(crate) fn review_from(locale: Locale, author: &str) -> String {
 }
 
 #[must_use]
+pub(crate) fn accept_from(locale: Locale, author: &str) -> String {
+    W::AcceptFrom.say(locale, &[("author", author)])
+}
+
+#[must_use]
+pub(crate) fn reject_from(locale: Locale, author: &str) -> String {
+    W::RejectFrom.say(locale, &[("author", author)])
+}
+
+#[must_use]
 pub(crate) fn syncs_to(locale: Locale, path: &str) -> String {
     W::SyncsTo.say(locale, &[("path", path)])
 }

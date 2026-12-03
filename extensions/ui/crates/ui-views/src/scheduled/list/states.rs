@@ -11,7 +11,7 @@ use systemprompt_ui_components::skeleton::Skeleton;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, col, row};
 
-use crate::governance::{touch_height, two_line_height};
+use crate::governance::{muted_line, touch_height, two_line_height};
 use crate::scheduled::model::ScheduledLoad;
 use crate::scheduled::strings::{ScheduledWords as W, word};
 use crate::scheduled::{Dispatch, ScheduledIntent};
@@ -90,4 +90,26 @@ pub(crate) fn offline(
             .size_class(size)
             .build(t)
     })
+}
+
+// A list with no tasks at all is this line and the way to make the first,
+// with no head over a table that has no rows.
+pub(crate) fn empty<S: 'static>(
+    t: &Tokens,
+    (size, l): (SizeClass, Locale),
+    send: Dispatch<S>,
+) -> El {
+    col()
+        .key("scheduled-empty-state")
+        .w_full()
+        .gap(t.layout.space.sm)
+        .child(muted_line(t, "scheduled-empty", word(l, W::Empty), size))
+        .child(
+            row().child(
+                ButtonProps::new("scheduled-empty-new", word(l, W::NewTask))
+                    .kind(ButtonKind::Secondary)
+                    .view(t, move |s: &mut S| send(s, ScheduledIntent::NewTask))
+                    .min_h(touch_height(t, size)),
+            ),
+        )
 }

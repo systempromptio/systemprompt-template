@@ -92,6 +92,8 @@ pub(super) const fn text(key: Words) -> &'static str {
         Words::Build => "Build",
         Words::Core => "Kern",
         Words::Copy => "Diagnose kopiëren",
+        Words::Cohort => "Uitrolgroep",
+        Words::Support => "Ondersteuning",
         Words::CmdSignOut => "Afmelden bij deze instantie",
         Words::CmdModel => "Het geselecteerde model als standaard instellen",
         Words::CmdAgent => "De geselecteerde agent als standaard instellen",
@@ -120,10 +122,6 @@ pub(super) const fn text(key: Words) -> &'static str {
         Words::GroupInbox => "Inbox",
         Words::GroupSignIn => "Aanmelden",
         Words::GroupApprovals => "Goedkeuringen",
-        Words::GroupAgents => "Agents",
-        Words::GroupStartRun => "Een run starten",
-        Words::GroupCancelRun => "Een run annuleren",
-        Words::GroupSchedules => "Planningen",
         Words::GroupArtifact => "Artefact",
     }
 }

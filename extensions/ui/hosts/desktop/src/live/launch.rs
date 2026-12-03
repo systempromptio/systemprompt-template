@@ -71,6 +71,7 @@ fn unfocused_key(app: &mut LiveApp, ev: &KeyEvent, _: &mut Tx) -> bool {
 }
 
 fn poll(app: &mut LiveApp, _: f64, _: &mut Tx) -> bool {
+    super::scheduled::follow_form(app, chrono::Utc::now());
     settle(app);
     let focused = crate::platform::window_focused();
     if focused && !app.work.focused {
@@ -85,6 +86,9 @@ fn poll(app: &mut LiveApp, _: f64, _: &mut Tx) -> bool {
 // keeps the size it returns to.
 fn geometry(app: &mut LiveApp, g: WindowGeometry, _: &mut Tx) -> bool {
     app.window.maximised = g.maximized;
+    if g.scale_factor > 0.0 {
+        super::drive::ui::pdf_pixel_ratio(app, g.scale_factor);
+    }
     let (w, h) = g.physical_size;
     if g.scale_factor > 0.0 && w > 0 && h > 0 && !g.maximized && !g.full_screen {
         let scale = g.scale_factor;
@@ -237,6 +241,7 @@ pub fn open(
     // Why: a driven copy opens without taking the keyboard from whatever
     // the person at the machine is working in.
     let app = if inactive { app.open_inactive() } else { app };
+    crate::platform::appearance::follow(&app.handle(), prefs.scheme.into());
     let link = runner::connect(services, runtime.handle().clone(), app.handle())?;
     link.follow();
     super::remote::watch(link);

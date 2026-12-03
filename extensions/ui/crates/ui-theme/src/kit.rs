@@ -164,7 +164,7 @@ fn palette(r: &Reader<'_>) -> Palette {
         white: Color::WHITE,
         black: Color::BLACK,
         knob: control(ControlRole::Thumb),
-        knob_on: control(ControlRole::Thumb),
+        knob_on: text(TextRole::OnAccent),
         success: state(r, Tone::Success),
         warning: state(r, Tone::Warning),
         danger: state(r, Tone::Danger),

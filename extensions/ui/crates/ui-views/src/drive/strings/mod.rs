@@ -10,9 +10,9 @@ mod nl;
 mod say;
 
 pub(crate) use say::{
-    FOLDED, ago, comment_label, conflicts, denied, describe, failures, folded, issues_summary,
-    items, moved, not_admitted, problems, review_from, revision, saved, sort_label, sync, syncing,
-    syncs_to,
+    FOLDED, accept_from, ago, comment_label, conflicts, denied, describe, failures, folded,
+    issues_summary, items, moved, not_admitted, problems, reject_from, review_from, revision,
+    saved, sort_label, sync, syncing, syncs_to,
 };
 
 systemprompt_ui_components::catalogue_keys! {
@@ -38,6 +38,10 @@ systemprompt_ui_components::catalogue_keys! {
         ReviewInBrowser,
         ReviewWhere,
         ReviewFrom,
+        Accept,
+        Reject,
+        AcceptFrom,
+        RejectFrom,
         ProposalLanded,
         ProposalDeclined,
         Unavailable,
@@ -134,6 +138,8 @@ systemprompt_ui_components::catalogue_keys! {
         CmdShowIssues,
         CmdResolve,
         CmdReview,
+        CmdAccept,
+        CmdReject,
         CmdAsk,
         CmdChooseFolder,
         CmdStopSync,

@@ -86,6 +86,8 @@ systemprompt_ui_components::catalogue_keys! {
         Build,
         Core,
         Copy,
+        Support,
+        Cohort,
         CmdSignOut,
         CmdModel,
         CmdAgent,
@@ -110,10 +112,6 @@ systemprompt_ui_components::catalogue_keys! {
         GroupInbox,
         GroupSignIn,
         GroupApprovals,
-        GroupAgents,
-        GroupStartRun,
-        GroupCancelRun,
-        GroupSchedules,
         GroupArtifact,
     }
 }

@@ -76,6 +76,13 @@ impl PendingQuestion {
         self.at + 1 >= self.questions.len()
     }
 
+    // Why: a question with no options is answered in the person's own words
+    // alone, whatever the request-wide flag says.
+    #[must_use]
+    pub fn takes_own_words(&self) -> bool {
+        self.free_text || self.current().is_some_and(|q| q.options.is_empty())
+    }
+
     #[must_use]
     pub fn picked(&self, option: usize) -> bool {
         self.chosen

@@ -13,6 +13,7 @@ use systemprompt_ui_views::drive::DriveIntent;
 use systemprompt_ui_views::frame::work::{WorkIntent, WorkSubject};
 use systemprompt_ui_views::transcript::RowRef;
 
+use super::super::work::review::Verdict;
 use super::super::{Effect, LiveApp, work};
 use super::drive::{DriveEffect, admission, admitted, is_open, key_of, sort_of};
 use super::drive_folder::{choose_folder, stop_sync};
@@ -213,6 +214,8 @@ pub fn intent(app: &mut LiveApp, intent: DriveIntent) {
                 app.push(Effect::Drive(DriveEffect::OpenInBrowser(Some(id))));
             }
         },
+        DriveIntent::AcceptProposal(row) => work::review::decide(app, &row, Verdict::Accept),
+        DriveIntent::RejectProposal(row) => work::review::decide(app, &row, Verdict::Reject),
         // Why: the instance offers no access request route, so the page
         // draws no Ask for access and no key reaches it (N13).
         DriveIntent::AskForAccess => {},

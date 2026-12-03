@@ -6,11 +6,13 @@
 // of a reverted session; and the notices, replaced in place, with No
 // connection lowered to one line over the composer so drafting goes on.
 
+use systemprompt_screens::run::Question;
 use systemprompt_ui_views::components::dock_frame::FRAME_KEY;
 use systemprompt_ui_views::components::theme::rune::Haptic;
+use systemprompt_ui_views::components::theme::rune::TextEdit;
 use systemprompt_ui_views::docks::{
     AnswerPhase, Attempt, ComposerSlot, DOCK_KEY, DockFeel, DockIntent, DockNotice, DockRequest,
-    NoticeKind, PendingReview, Rank, SendFailure, composer_slot, option_ref,
+    NoticeKind, PendingQuestion, PendingReview, Rank, SendFailure, composer_slot, option_ref,
 };
 use systemprompt_ui_views::transcript::{ApprovalDecision, ApprovalOutcome, ApprovalPhase, RowRef};
 
@@ -217,6 +219,36 @@ fn a_question_lists_its_options_as_one_group() {
             assert_touch(&rt, "dock-region");
         }
     }
+}
+
+#[test]
+fn a_question_with_no_options_takes_only_the_typed_answer() {
+    let mut host = DpHost::new(BRAND, false, DESKTOP);
+    host.dock.push_question(PendingQuestion::new(
+        "call_q",
+        vec![Question {
+            question: "What should the report be called?".to_owned(),
+            header: "Name".to_owned(),
+            options: Vec::new(),
+            multiple: false,
+            free_text: true,
+        }],
+        true,
+    ));
+    let mut rt = run_at(host, DESKTOP);
+    settle(&mut rt);
+    assert!(has(&rt, "dock-own-call_q"), "the input is shown");
+    assert!(!has(&rt, "dock-options-call_q"), "no empty option group");
+    rt.update(|h, _| {
+        apply_d(h, DockIntent::Answer(RowRef("call_q".to_owned())));
+        let q = h.dock.question("call_q").expect("a question");
+        assert_eq!(q.phase, AnswerPhase::Asking, "nothing typed, nothing sent");
+        *h.dock.text_mut("call_q") = TextEdit::new("Q4 summary");
+        apply_d(h, DockIntent::Answer(RowRef("call_q".to_owned())));
+        let q = h.dock.question("call_q").expect("a question");
+        assert_eq!(q.phase, AnswerPhase::Sending);
+        assert_eq!(q.answers(), vec![vec!["Q4 summary".to_owned()]]);
+    });
 }
 
 #[test]

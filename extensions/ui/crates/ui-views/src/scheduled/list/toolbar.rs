@@ -1,10 +1,10 @@
 //! The bar over the list: the title and New task, the tabs, the search, the
-//! state and owner filters, and the bulk bar while rows are selected.
+//! state and owner filter chips, and the bulk bar while rows are selected.
 
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps};
 use systemprompt_ui_components::chip::{Chip, ChipSize};
 use systemprompt_ui_components::locale::Locale;
-use systemprompt_ui_components::multiselect::{MultiChoice, MultiPick, MultiSelect, Pick};
+use systemprompt_ui_components::multiselect::{MultiChoice, MultiPick, Pick};
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::text_field::TextFieldProps;
 use systemprompt_ui_components::theme::Tokens;
@@ -89,37 +89,33 @@ const fn filter_key(f: StatusFilter) -> W {
     }
 }
 
-// Why: at Compact the kit's multiselect draws its switches under the touch
-// target, so each choice is a selectable chip that toggles the same pick.
+// Why: a filter is a row of the kit's selectable chips, never a block of
+// switches under a heading; no chip selected means every value is shown.
 fn picker<S: 'static>(
     t: &Tokens,
     (key, label, choices): (&str, &str, Vec<MultiChoice>),
     value: &Pick,
-    (size, l): (SizeClass, Locale),
+    size: SizeClass,
     (wrap, send): (fn(Pick) -> ScheduledIntent, Dispatch<S>),
 ) -> El {
-    if !size.is_compact() {
-        return MultiSelect::new(key, label, choices)
-            .all_default(true)
-            .locale(l)
-            .size_class(size)
-            .view(t, value, move |s: &mut S, pick| send(s, wrap(pick)))
-            .grow(1.0)
-            .shrink();
-    }
     let pick = MultiPick::new(choices.iter().map(|c| c.value.clone()).collect(), true);
+    let chip = if size.is_compact() {
+        ChipSize::Md
+    } else {
+        ChipSize::Sm
+    };
     row()
         .key(key.to_owned())
         .role("group")
         .label(label.to_owned())
-        .w_full()
         .gap(t.layout.space.xs)
+        .center_y()
         .flex_wrap()
         .children(choices.into_iter().map(|c| {
             let next = pick.toggled(value, &c.value);
             let on = *value != Pick::All && pick.is_picked(value, &c.value);
             Chip::new(format!("{key}-{}", c.value), c.label)
-                .size(ChipSize::Md)
+                .size(chip)
                 .selected(on)
                 .size_class(size)
                 .on_press(move |s: &mut S| send(s, wrap(next.clone())))
@@ -144,7 +140,7 @@ pub(crate) fn filters<S: 'static>(
             input.on_submit(move |s: &mut S, _| send(s, ScheduledIntent::Search))
         })
         .min_h(touch_height(t, size));
-    let owner_choices = owners(model)
+    let owner_choices: Vec<MultiChoice> = owners(model)
         .into_iter()
         .map(|o| MultiChoice {
             value: o.clone(),
@@ -159,21 +155,29 @@ pub(crate) fn filters<S: 'static>(
             state_choices(l),
         ),
         &model.states,
-        (size, l),
+        size,
         (ScheduledIntent::PickStates, send),
     );
-    let people = picker(
-        t,
-        (
-            "scheduled-filter-owner",
-            word(l, W::FilterOwner),
-            owner_choices,
-        ),
-        &model.owners,
-        (size, l),
-        (ScheduledIntent::PickOwners, send),
-    );
-    let pickers = if size.is_compact() { col() } else { row() };
+    let mut chips = row()
+        .key("scheduled-filters")
+        .w_full()
+        .gap(t.layout.space.md)
+        .center_y()
+        .flex_wrap()
+        .child(states);
+    if !owner_choices.is_empty() {
+        chips = chips.child(picker(
+            t,
+            (
+                "scheduled-filter-owner",
+                word(l, W::FilterOwner),
+                owner_choices,
+            ),
+            &model.owners,
+            size,
+            (ScheduledIntent::PickOwners, send),
+        ));
+    }
     col()
         .key("scheduled-find")
         .role("search")
@@ -181,14 +185,7 @@ pub(crate) fn filters<S: 'static>(
         .w_full()
         .gap(t.layout.space.sm)
         .child(search)
-        .child(
-            pickers
-                .key("scheduled-filters")
-                .w_full()
-                .gap(t.layout.space.md)
-                .child(states)
-                .child(people),
-        )
+        .child(chips)
 }
 
 fn bulk_button<S: 'static>(

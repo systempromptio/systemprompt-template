@@ -94,27 +94,31 @@ fn option_row<S: 'static>(
 fn own_answer<S: 'static>(t: &Tokens, l: Locale, q: &PendingQuestion, host: DockHost<S>) -> El {
     let (lens, send) = (host.state, host.send);
     let (edit_call, key_call) = (q.call.clone(), RowRef(q.call.clone()));
-    TextFieldProps::new(format!("dock-own-{}", q.call), W::OwnAnswer.text(l))
+    let mut field = TextFieldProps::new(format!("dock-own-{}", q.call), W::OwnAnswer.text(l))
         .labelless()
         .placeholder(W::OwnPlaceholder.text(l))
-        .disabled(q.phase.in_flight())
-        .view_with(
-            t,
-            &q.text,
-            move |state: &mut S| lens(state).text_mut(&edit_call),
-            // Why: a held Enter never answers.
-            move |input| {
-                input.on_key(move |state: &mut S, ev: &KeyEvent, tx: &mut Tx| {
-                    if ev.key != Key::Enter {
-                        return false;
-                    }
-                    if !tx.key_repeat() {
-                        send(state, DockIntent::Answer(key_call.clone()));
-                    }
-                    true
-                })
-            },
-        )
+        .disabled(q.phase.in_flight());
+    // Why: with no option to pick, the field is the only thing to act on.
+    if q.current().is_some_and(|x| x.options.is_empty()) {
+        field = field.autofocus();
+    }
+    field.view_with(
+        t,
+        &q.text,
+        move |state: &mut S| lens(state).text_mut(&edit_call),
+        // Why: a held Enter never answers.
+        move |input| {
+            input.on_key(move |state: &mut S, ev: &KeyEvent, tx: &mut Tx| {
+                if ev.key != Key::Enter {
+                    return false;
+                }
+                if !tx.key_repeat() {
+                    send(state, DockIntent::Answer(key_call.clone()));
+                }
+                true
+            })
+        },
+    )
 }
 
 // Why: the in-flight line keeps its place while the question is open, empty
@@ -224,8 +228,10 @@ pub(super) fn held<S: 'static>(
             .wrap()
             .w_full(),
     );
-    held.body.push(options);
-    if q.free_text {
+    if !question.options.is_empty() {
+        held.body.push(options);
+    }
+    if q.takes_own_words() {
         held.body.push(own_answer(t, l, q, host));
     }
     held.body.extend(refused(t, l, q, size));

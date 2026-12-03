@@ -12,12 +12,11 @@ use systemprompt_ui_components::theme::rune::{El, TextEdit, col};
 use systemprompt_ui_components::typography;
 
 use super::crumbs::crumbs;
-use super::folder::folder_line;
 use super::model::{DrivePage, DriveRead};
 use super::row::{frame, height};
 use super::states::{StateWords, button, denied, failed, more, offline, placeholder_rows};
 use super::strings::DriveWords as W;
-use super::sync::{Tray, sync_line};
+use super::sync::{SyncAct, Tray, folder_line, sync_line};
 use super::tree::{toolbar, tree};
 use super::{DriveHost, DriveIntent, strings};
 use crate::governance::muted_line;
@@ -57,7 +56,14 @@ pub fn drive_page<S: 'static>(
                 .key("drive-title")
                 .level(1),
         )
-        .child(crumbs(t, &page.path, (size, locale), send));
+        .child(crumbs(
+            t,
+            &page.path,
+            (size, locale),
+            move |s: &mut S, id| {
+                send(s, DriveIntent::OpenCrumb(id));
+            },
+        ));
     if let Some(why) = strings::not_admitted(locale, page.admission) {
         return region(t, locale).child(column.child(muted_line(
             t,
@@ -91,10 +97,15 @@ pub fn drive_page<S: 'static>(
             open: page.issues_open,
             locale,
         };
-        column = column.child(sync_line(t, &page.sync, tray, size, send));
+        column = column.child(sync_line(t, &page.sync, tray, size, to_intent(send)));
     }
     if content {
-        column = column.child(folder_line(t, &page.folder, (size, locale), send));
+        column = column.child(folder_line(
+            t,
+            &page.folder,
+            (size, locale),
+            to_intent(send),
+        ));
     }
     let mut region = region(t, locale);
     if let DriveRead::Offline { saved } = &page.read {
@@ -111,6 +122,11 @@ pub fn drive_page<S: 'static>(
         ));
     }
     region.child(column)
+}
+
+// Why: the sync line's presses are the page's own intents.
+fn to_intent<S: 'static>(send: super::Dispatch<S>) -> impl Fn(&mut S, SyncAct) + Copy + 'static {
+    move |s, act| send(s, act.into())
 }
 
 fn region(t: &Tokens, locale: Locale) -> El {

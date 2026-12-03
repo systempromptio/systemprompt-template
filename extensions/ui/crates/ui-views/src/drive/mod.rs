@@ -12,8 +12,6 @@
 mod bindings;
 pub mod browser;
 mod crumbs;
-mod folder;
-mod issues;
 mod lines;
 pub mod live_page;
 mod marks;
@@ -22,6 +20,7 @@ mod page;
 mod preview;
 mod proposal;
 mod proposal_model;
+mod proposal_review;
 mod row;
 pub mod share;
 pub(crate) mod states;
@@ -31,8 +30,7 @@ mod threads;
 mod tree;
 pub mod workspace;
 
-pub use bindings::drive_bindings;
-pub use folder::FOLDER_KEY;
+pub use bindings::{drive_bindings, drive_bindings_in};
 pub(crate) use lines::{dated, pair};
 pub use model::{
     CommentLine, Crumb, DriveEntry, DrivePage, DrivePreview, DriveRead, DriveSort, EntryKind,
@@ -45,7 +43,7 @@ pub use proposal::{ProposalCard, ProposalLine, ProposalLineKind, ProposalState, 
 pub use row::{entry_key, height as row_height, target as touch_target};
 pub(crate) use strings::ago as ago_words;
 pub use strings::{PROPOSAL_DECLINED, PROPOSAL_LANDED};
-pub use sync::SYNC_KEY;
+pub use sync::{FOLDER_KEY, SYNC_KEY};
 pub use threads::{REPLY_KEY, ReplyBox, THREADS_KEY, drive_preview_replying};
 pub use tree::TREE_KEY;
 
@@ -72,6 +70,10 @@ pub enum DriveIntent {
     // Why: the row is the document whose proposals the person reviews on
     // the instance's own page, signed in as themselves.
     ReviewInBrowser(RowRef),
+    // Why: the row is the proposal's id; the host knows the document in view
+    // and answers it as the person the host designates for the act.
+    AcceptProposal(RowRef),
+    RejectProposal(RowRef),
     AskForAccess,
     ChooseSyncFolder,
     StopSync,

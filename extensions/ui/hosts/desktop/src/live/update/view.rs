@@ -10,11 +10,11 @@ use systemprompt_ui_views::components::theme::rune::{El, col, row};
 use systemprompt_ui_views::frame::work::{ColumnDrag, Fit};
 use systemprompt_ui_views::frame::{
     AppMenu, BarExtras, HeaderLayers, SizeClass, TitleBarStatus, UpdateBar, UpdateLine, UpdateView,
-    WhatsNewHost, titlebar_updating, whats_new_dialog,
+    WhatsNewHost, titlebar_updating, whats_new_dialog_in,
 };
 use systemprompt_ui_views::settings::UpdatesAccess;
 use systemprompt_ui_views::update::{
-    keep_running_note, keep_running_row, update_about, update_flow, update_pill,
+    UpdateFlowIntent, keep_running_note, keep_running_row, update_flow, update_pill,
 };
 use systemprompt_update::UpdatePhase;
 
@@ -154,7 +154,7 @@ pub fn titlebar(
 pub fn settings_access<'a>(
     app: &LiveApp,
     view: &'a UpdateView,
-    (t, size): (&'static Tokens, SizeClass),
+    (t, _): (&'static Tokens, SizeClass),
 ) -> UpdatesAccess<'a, LiveApp> {
     UpdatesAccess {
         view,
@@ -163,7 +163,9 @@ pub fn settings_access<'a>(
         frame: intents::frame,
         set_auto_download: LiveApp::set_auto_download,
         set_release_notes: LiveApp::set_release_notes,
-        more: vec![settings_rows(app, t, size)],
+        cohort: app.update_about_model().cohort,
+        support: Some(|app: &mut LiveApp| app.update_flow_intent(UpdateFlowIntent::Support)),
+        more: vec![settings_rows(app, t)],
     }
 }
 
@@ -177,7 +179,7 @@ pub fn layer(app: &LiveApp, t: &'static Tokens, layer: &mut Vec<El>) {
         mute: LiveApp::whats_new_mute,
         link_failed,
     };
-    whats_new_dialog(t, app.update.whats_new.as_ref(), host, layer);
+    whats_new_dialog_in(t, app.update.whats_new.as_ref(), host, layer, app.locale);
     let size = SizeClass::from_width(app.window.frame.width);
     update_flow(
         t,
@@ -195,9 +197,10 @@ pub fn layer(app: &LiveApp, t: &'static Tokens, layer: &mut Vec<El>) {
 }
 
 // Why: Settings → Updates beside the switches `settings_access` hands over:
-// the keep-running row and About's version, channel and cohort.
+// the keep-running row. The version, channel and cohort are the section's
+// own facts, so they are not drawn a second time here.
 #[must_use]
-pub fn settings_rows(app: &LiveApp, t: &'static Tokens, size: SizeClass) -> El {
+pub fn settings_rows(app: &LiveApp, t: &'static Tokens) -> El {
     col()
         .w_full()
         .gap(t.layout.space.md)
@@ -205,11 +208,5 @@ pub fn settings_rows(app: &LiveApp, t: &'static Tokens, size: SizeClass) -> El {
             t,
             &app.keep_running_model(),
             LiveApp::update_flow_intent,
-        ))
-        .child(update_about(
-            t,
-            &app.update_about_model(),
-            LiveApp::update_flow_intent,
-            size,
         ))
 }

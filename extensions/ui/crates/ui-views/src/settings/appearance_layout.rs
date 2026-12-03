@@ -79,9 +79,10 @@ fn switch<S: 'static>(
     let set = access.set;
     let next = pref(!on);
     let key = next.key();
-    let el = SwitchProps::new(key, words.0, on)
-        .description(words.1)
-        .view(t, move |st: &mut S| set(st, next.clone()));
+    let el =
+        SwitchProps::new(key, words.0, on)
+            .description(words.1)
+            .row(t, size, move |st: &mut S| set(st, next.clone()));
     control(t, key, el, model, size)
 }
 

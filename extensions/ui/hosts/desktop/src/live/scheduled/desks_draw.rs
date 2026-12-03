@@ -4,6 +4,7 @@
 use systemprompt_ui_views::components::button::{ButtonKind, ButtonProps};
 use systemprompt_ui_views::components::glyphs;
 use systemprompt_ui_views::components::locale::Catalogue;
+use systemprompt_ui_views::components::tabs::segmented::SegmentedProps;
 use systemprompt_ui_views::components::theme::Tokens;
 use systemprompt_ui_views::components::theme::rune::{El, TextEdit, col, row};
 use systemprompt_ui_views::frame::SizeClass;
@@ -33,15 +34,24 @@ fn page(t: &Tokens, key: &'static str, top: El, body: El) -> El {
         .child(body)
 }
 
-// Why: the two pages the list leads to that its own view has no press for.
+const SWITCH_KEY: &str = "scheduled-switch";
+
+// Why: the two pages the list leads to that its own view has no press for;
+// the switch sits under the page title and has no segment selected, since
+// neither page is the one showing.
 pub(super) fn heads(t: &Tokens, app: &LiveApp) -> El {
-    let runs = ButtonProps::new("scheduled-show-runs", W::ShowRuns.text(app.locale))
-        .kind(ButtonKind::Ghost)
-        .view(t, |s: &mut LiveApp| desks::show_runs(s, None));
-    let plans = ButtonProps::new("scheduled-show-plans", W::ShowPlans.text(app.locale))
-        .kind(ButtonKind::Ghost)
-        .view(t, desks::show_plans);
-    row().gap(t.layout.space.sm).child(runs).child(plans)
+    let runs = W::ShowRuns.text(app.locale);
+    let plans = W::ShowPlans.text(app.locale);
+    let label = format!("{runs} / {plans}");
+    row().key("scheduled-switch-row").child(
+        SegmentedProps::new(SWITCH_KEY, label, vec![runs.to_owned(), plans.to_owned()]).view(
+            t,
+            |s: &mut LiveApp, index| match index {
+                0 => desks::show_runs(s, None),
+                _ => desks::show_plans(s),
+            },
+        ),
+    )
 }
 
 const fn name(s: &mut LiveApp) -> &mut TextEdit {

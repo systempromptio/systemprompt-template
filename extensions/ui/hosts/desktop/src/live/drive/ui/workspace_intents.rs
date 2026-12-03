@@ -157,11 +157,33 @@ fn page(app: &mut LiveApp, later: bool) {
     };
 }
 
+// Why: in the working pane the drawer is a page over the editor: Info shows
+// it, and pressing again, or its own scrim, puts it away.
+fn toggle_info(app: &mut LiveApp) {
+    let ui = &mut app.drive.ui.workspace;
+    if ui.info && ui.drawer.page().is_open() {
+        ui.info = false;
+    } else {
+        show_info(app);
+    }
+}
+
+fn show_info(app: &mut LiveApp) {
+    let ui = &mut app.drive.ui.workspace;
+    ui.info = true;
+    ui.drawer.set_open(true);
+}
+
 pub(crate) fn workspace(app: &mut LiveApp, intent: WorkspaceIntent) {
     tracing::debug!(surface = "drive-workspace", intent = ?std::mem::discriminant(&intent), "a press reaches the host");
     let centred = work::centre::document(app).is_some();
+    if !matches!(intent, WorkspaceIntent::ToggleMore) {
+        app.drive.ui.workspace.more = false;
+    }
     let panes = &mut app.drive.ui.workspace.panes;
     match intent {
+        WorkspaceIntent::ToggleMore => app.drive.ui.workspace.more = !app.drive.ui.workspace.more,
+        WorkspaceIntent::OpenInDrive => work::pane_doc::open_in_drive(app),
         WorkspaceIntent::ToggleDrawer if centred => work::centre::toggle_side(app),
         WorkspaceIntent::OpenThread(_) if centred => {
             app.drive.ui.workspace.filter = CommentFilter::Open;
@@ -170,7 +192,7 @@ pub(crate) fn workspace(app: &mut LiveApp, intent: WorkspaceIntent) {
         WorkspaceIntent::Back => drive::intent(app, DriveIntent::ClosePreview),
         WorkspaceIntent::ToggleOutline => panes.outline = !panes.outline,
         WorkspaceIntent::ToggleMarks => panes.marks = !panes.marks,
-        WorkspaceIntent::ToggleDrawer => panes.drawer = !panes.drawer,
+        WorkspaceIntent::ToggleDrawer => toggle_info(app),
         WorkspaceIntent::GoToHeading(row) => go_to(app, &row),
         WorkspaceIntent::Present => present(app, true),
         WorkspaceIntent::ExitPresent => present(app, false),
@@ -185,7 +207,7 @@ pub(crate) fn workspace(app: &mut LiveApp, intent: WorkspaceIntent) {
         WorkspaceIntent::CommentOn(row) => comment_on(app, &row),
         WorkspaceIntent::SendComment => send_comment(app),
         WorkspaceIntent::OpenThread(_) => {
-            panes.drawer = true;
+            show_info(app);
             app.drive.ui.workspace.filter = CommentFilter::Open;
         },
         WorkspaceIntent::ReplyTo(row) => {

@@ -107,5 +107,10 @@ pub(super) const fn text(key: WorkspaceWords) -> &'static str {
         WorkspaceWords::CmdReopen => "Rouvrir ce commentaire",
         WorkspaceWords::CmdShowOpen => "Afficher les commentaires ouverts",
         WorkspaceWords::CmdShowResolved => "Afficher les commentaires résolus",
+        WorkspaceWords::PaneMore => "Plus d'actions",
+        WorkspaceWords::PaneInfo => "Détails, commentaires et historique",
+        WorkspaceWords::OpenInDrive => "Ouvrir dans le Drive",
+        WorkspaceWords::CmdOpenInDrive => "Ouvrir le document dans la page Drive",
+        WorkspaceWords::CmdMore => "Afficher plus d'actions du document",
     }
 }

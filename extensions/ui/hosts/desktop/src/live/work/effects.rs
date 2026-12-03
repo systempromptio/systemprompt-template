@@ -28,10 +28,11 @@ use super::super::destinations::drive::DriveProblem;
 use super::super::effect::Outgoing;
 use super::super::error::LiveError;
 use super::super::runner::ServiceLink;
+use super::review::{ReviewFailure, Verdict, answer, name_all};
 
 // Why: the status the Drive gives a proposal that still waits on a person.
 const OPEN: &str = "open";
-const INVALID: DriveProblem = DriveProblem::Failed(DriveFailure::Invalid);
+pub(super) const INVALID: DriveProblem = DriveProblem::Failed(DriveFailure::Invalid);
 
 /// What the working pane asks the services to do. Documents and proposals
 /// are named by the ids the views hold, parsed when the effect runs.
@@ -45,6 +46,12 @@ pub enum WorkEffect {
     WatchDocument(String),
     Unwatch,
     LoadProposals(String),
+    // Why: the person answers a proposal on a document; ids as the views hold them.
+    Review {
+        document: String,
+        proposal: String,
+        verdict: Verdict,
+    },
     LoadArtifacts(SessionId),
     // Why: a submitted form goes to the session as a message of its own,
     // never through the composer, whose draft it must not clear.
@@ -64,6 +71,12 @@ pub enum WorkEvent {
         result: Result<Vec<DriveProposalDetail>, DriveProblem>,
     },
     DocumentLive(DocumentLiveEvent),
+    Reviewed {
+        document: String,
+        proposal: String,
+        verdict: Verdict,
+        result: Result<(), ReviewFailure>,
+    },
     Artifacts {
         session: SessionId,
         result: Result<Vec<Artifact>, LiveError>,
@@ -104,7 +117,7 @@ fn client(handle: &DriveHandle) -> Result<DriveClient, DriveProblem> {
         .map_err(|DriveWithheld| DriveProblem::Withheld)
 }
 
-fn problem(error: &DriveError) -> DriveProblem {
+pub(super) fn problem(error: &DriveError) -> DriveProblem {
     DriveProblem::Failed(DriveFailure::from(error))
 }
 
@@ -145,6 +158,7 @@ async fn proposals(
         details.push(detail);
     }
     details.sort_by(|a, b| a.proposal.created_at.cmp(&b.proposal.created_at));
+    name_all(&drive, &id, &mut details).await;
     Ok(details)
 }
 
@@ -180,6 +194,19 @@ pub fn run(link: &'static ServiceLink, effect: WorkEffect) {
         WorkEffect::LoadProposals(document) => spawn(link, async move {
             let result = proposals(&s.drive, &document).await;
             WorkEvent::Proposals { document, result }
+        }),
+        WorkEffect::Review {
+            document,
+            proposal,
+            verdict,
+        } => spawn(link, async move {
+            let result = answer(&s.drive, (&document, &proposal), verdict).await;
+            WorkEvent::Reviewed {
+                document,
+                proposal,
+                verdict,
+                result,
+            }
         }),
         // Why: the store reads its file in place; that waits on a blocking
         // thread, not a runtime worker.

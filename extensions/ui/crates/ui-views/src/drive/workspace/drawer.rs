@@ -1,6 +1,7 @@
 //! The workspace's side drawer: the kit's tabbed drawer with Info (the
 //! document's details), Comments and Versions (its history), beside the
-//! document at Regular and Wide and a page over it at Compact.
+//! document at Regular and Wide and a page over it at Compact, or where the
+//! host asks for a page (the working pane, whatever the window).
 
 use systemprompt_ui_components::drawer_tabs::{DrawerTab, DrawerTabs, DrawerTabsHost};
 use systemprompt_ui_components::locale::{Catalogue, Locale};
@@ -25,7 +26,7 @@ pub(super) fn drawer<S: DrawerTabsHost + 'static>(
     doc: &WorkspaceDocument,
     parts: WorkspaceParts<'_>,
     host: WorkspaceHost<S>,
-    (layer, main): (&mut Vec<El>, El),
+    (layer, main, page): (&mut Vec<El>, El, bool),
 ) -> El {
     let cx = (parts.size, doc.locale);
     let inner = match parts.drawer.tab() {
@@ -45,7 +46,7 @@ pub(super) fn drawer<S: DrawerTabsHost + 'static>(
         .tabs(TABS.to_vec())
         .panes(main, body)
         .locale(doc.locale)
-        .size_class(parts.size)
+        .size_class(if page { SizeClass::Compact } else { parts.size })
         .opener("workspace-drawer-toggle")
         .build::<S>(t, parts.drawer, layer)
 }

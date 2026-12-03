@@ -5,22 +5,25 @@
 //! update, Installing, Updates unavailable), as `OpenCode`'s section does.
 
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps};
+use systemprompt_ui_components::locale::{Catalogue, Locale};
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::switch::SwitchProps;
 use systemprompt_ui_components::theme::Tokens;
-use systemprompt_ui_components::theme::rune::{El, LiveRegion, col};
+use systemprompt_ui_components::theme::rune::{El, LiveRegion, col, row};
 use systemprompt_ui_components::typography;
 
 use super::SettingsExtras;
 use super::account::fact;
 use super::layout::card;
+use super::strings::Words;
 use crate::frame::{Dispatch, FrameIntent, UpdateLine, UpdateView, update_strings as words};
 
 /// What the Updates section reads and how its controls reach the host.
 ///
 /// The update as the bar shows it, the two switches' values and their
-/// setters, the frame's handler for the button's intent, and the host's own
-/// rows under the button.
+/// setters, the frame's handler for the button's intent, the rollout group
+/// when the host has one, what Support does when the host offers it, and
+/// the host's own rows under the button.
 pub struct UpdatesAccess<'a, S> {
     pub view: &'a UpdateView,
     pub auto_download: bool,
@@ -28,6 +31,8 @@ pub struct UpdatesAccess<'a, S> {
     pub frame: Dispatch<S>,
     pub set_auto_download: fn(&mut S, bool),
     pub set_release_notes: fn(&mut S, bool),
+    pub cohort: Option<String>,
+    pub support: Option<fn(&mut S)>,
     pub more: Vec<El>,
 }
 
@@ -79,7 +84,7 @@ fn button<S: 'static>(t: &Tokens, access: &UpdatesAccess<'_, S>) -> El {
         })
 }
 
-fn switches<S: 'static>(t: &Tokens, access: &UpdatesAccess<'_, S>) -> [El; 2] {
+fn switches<S: 'static>(t: &Tokens, size: SizeClass, access: &UpdatesAccess<'_, S>) -> [El; 2] {
     let auto = access.auto_download;
     let set_auto = access.set_auto_download;
     let notes = access.release_notes;
@@ -87,11 +92,27 @@ fn switches<S: 'static>(t: &Tokens, access: &UpdatesAccess<'_, S>) -> [El; 2] {
     [
         SwitchProps::new("update-auto-download", words::AUTO_DOWNLOAD, auto)
             .description(words::AUTO_DOWNLOAD_HELP)
-            .view(t, move |st: &mut S| set_auto(st, !auto)),
+            .row(t, size, move |st: &mut S| set_auto(st, !auto)),
         SwitchProps::new("update-release-notes", words::RELEASE_NOTES, notes)
             .description(words::RELEASE_NOTES_HELP)
-            .view(t, move |st: &mut S| set_notes(st, !notes)),
+            .row(t, size, move |st: &mut S| set_notes(st, !notes)),
     ]
+}
+
+// Why: the button and Support sit side by side at the leading edge, each as
+// wide as its words, so neither stretches across the section.
+fn actions<S: 'static>(t: &Tokens, access: &UpdatesAccess<'_, S>, l: Locale) -> El {
+    let support = access.support.map(|open| {
+        ButtonProps::new("update-support", Words::Support.text(l))
+            .kind(ButtonKind::Ghost)
+            .view(t, move |st: &mut S| open(st))
+    });
+    row()
+        .key("update-actions")
+        .gap(t.layout.space.sm)
+        .center_y()
+        .child(button(t, access))
+        .children(support)
 }
 
 pub(super) fn updates<S: 'static>(
@@ -115,28 +136,37 @@ pub(super) fn updates<S: 'static>(
             .key("updates-why")
             .live_region(LiveRegion::Polite)
     });
-    let [auto, notes] = switches(t, access);
-    let rows = vec![
+    let [auto, notes] = switches(t, size, access);
+    let tl = (t, extras.locale);
+    let mut rows = vec![
         fact(
-            (t, extras.locale),
+            tl,
             "fact-update-version",
             words::SETTINGS_VERSION,
             &view.current,
             size,
         ),
         fact(
-            (t, extras.locale),
+            tl,
             "fact-update-channel",
             words::SETTINGS_CHANNEL,
             &view.channel,
             size,
         ),
-        auto,
-        notes,
     ];
+    if let Some(cohort) = &access.cohort {
+        rows.push(fact(
+            tl,
+            "fact-update-cohort",
+            Words::Cohort.text(extras.locale),
+            cohort,
+            size,
+        ));
+    }
+    rows.extend([auto, notes]);
     section
         .child(card(t, "updates", None, rows))
-        .child(button(t, access))
+        .child(actions(t, access, extras.locale))
         .children(why)
         .children(access.more.iter().cloned())
 }

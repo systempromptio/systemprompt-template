@@ -1,9 +1,7 @@
 //! The transcript as rows: core's messages and parts flattened, in order, into
 //! keyed rows, by a pure function the host reruns when the model changes.
 
-use std::collections::hash_map::DefaultHasher;
 use std::collections::{BTreeMap, BTreeSet};
-use std::hash::{Hash, Hasher};
 
 use systemprompt_screens::store::{AssistantMessage, MessageWithParts, PartBody};
 use systemprompt_screens::transcript::{exit_code, metadata_text, output, summarize, todos};
@@ -13,6 +11,7 @@ use super::approval_model::ApprovalRecord;
 const DAY_MS: i64 = 86_400_000;
 
 mod kinds;
+mod version;
 
 pub use kinds::{ReplyFigures, Row, RowKind, ToolRow};
 
@@ -35,7 +34,8 @@ pub struct Source<'a> {
     pub earlier: usize,
 }
 
-/// The rows and a version that changes whenever a key moves or changes.
+/// The rows and a version that changes whenever a key moves or a row's
+/// content changes under its key (a tool call settling, a reply growing).
 ///
 /// `streaming` is true while any reply or thought still streams, wherever
 /// its row sits: records and held calls are appended after the reply.
@@ -50,17 +50,8 @@ impl TranscriptRows {
     #[must_use]
     pub fn build(source: Source<'_>) -> Self {
         let rows = rows_from(source);
-        let mut hasher = DefaultHasher::new();
-        for row in &rows {
-            row.key.hash(&mut hasher);
-        }
-        // Why: a waiting line on a call's row changes that row's height, so
-        // the version moves with the held set as well as with the keys.
-        for call in source.held {
-            call.hash(&mut hasher);
-        }
         Self {
-            version: hasher.finish(),
+            version: version::of(&rows, source.held),
             streaming: rows.iter().any(is_streaming),
             rows,
         }
@@ -278,6 +269,8 @@ fn assistant(
                         diff: metadata_text(state, "diff").map(str::to_owned),
                         exit: exit_code(state),
                         todos: todos(state),
+                        server: metadata_text(state, "server").map(str::to_owned),
+                        tool: metadata_text(state, "tool").map(str::to_owned),
                         call: call.clone(),
                     })),
                 });

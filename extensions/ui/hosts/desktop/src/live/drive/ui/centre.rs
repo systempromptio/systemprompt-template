@@ -12,6 +12,7 @@ use systemprompt_ui_views::frame::SizeClass;
 use super::super::super::destinations::drive;
 use super::super::super::{LiveApp, work};
 use super::draw::{WORKSPACE_HOST, head, parts, sheet};
+use super::pane::Seat;
 use super::workspace::document;
 
 // Why: none while the Drive's centre shows its browser.
@@ -32,7 +33,7 @@ pub fn document_centre(
             .min_h(t.layout.space.none)
             .gap(t.layout.space.sm)
             .child(head(app, t, at, size, layer))
-            .child(sheet(app, t, at, (size, true), layer)),
+            .child(sheet(app, t, at, (size, Seat::Centre), layer)),
     )
 }
 

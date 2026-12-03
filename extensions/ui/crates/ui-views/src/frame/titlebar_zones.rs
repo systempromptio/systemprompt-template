@@ -147,7 +147,7 @@ pub(super) fn centre<S: 'static>(
             t,
             ("page-layers", NavWords::PageLayers.text(locale)),
             page,
-            LayerFit::ROOMY,
+            LayerFit::PAGE,
             (size, send),
         )),
         (None, Some(header)) => held(header),
@@ -196,9 +196,9 @@ pub(super) fn status_controls<S: 'static>(
 const CENTRE_KEEPS: f32 = 10.0;
 
 // Why: the pane's tabs come first in the trail: every admitted tab is
-// drawn whole, glyph alone with its name in its tooltip when the zone is
-// tight; Back and Forward lead them only when they fit beside, and the
-// selected tab keeps its words only when everything fits. `fixed` counts the
+// drawn whole with its label while the zone has room, then only the
+// selected tab keeps its words, then none, glyph alone with its name in its
+// tooltip; Back and Forward lead them only when they fit beside. `fixed` counts the
 // zone's own controls after the layer (search, status, the pane toggle).
 fn pane_fit(
     t: &Tokens,
@@ -223,16 +223,17 @@ fn pane_fit(
         let lead = if fit.history { history } else { s.none };
         tabs_width(t, &pane.tabs, fit, size) + controls + lead
     };
-    let tight = LayerFit {
-        history: false,
-        label_selected: false,
+    let fit = |history, label_selected| LayerFit {
+        history,
+        label_selected,
+        label_all: false,
     };
+    let tight = fit(false, false);
     [
         LayerFit::ROOMY,
-        LayerFit {
-            history: true,
-            label_selected: false,
-        },
+        fit(true, true),
+        fit(true, false),
+        fit(false, true),
     ]
     .into_iter()
     .find(|fit| need(*fit) <= room)
