@@ -6,7 +6,7 @@ use systemprompt_ui_components::theme::rune::TextEdit;
 use super::super::intent::ConversationIntent as I;
 use super::super::port::{ConversationPort, ConversationRequest as R, MessageAct};
 use super::super::problem::{Capability, ConversationProblem};
-use super::super::state::{ComposerSheet, ConversationState, Feel, Follow, Notice};
+use super::super::state::{ComposerSheet, ConversationState, Feel, Follow, PassingWord};
 use super::super::transcript::{Transcript, Turn};
 use super::{refuse, serves};
 
@@ -189,7 +189,7 @@ pub(super) fn message<P: ConversationPort>(port: &mut P, intent: I) {
             close_menus(s);
             let text = s.line_text(line).map(str::to_owned);
             if let Some(text) = text.filter(|_| serves(s, Capability::Copy)) {
-                s.notice = Some(Notice::Copied);
+                s.notice = Some(PassingWord::Copied);
                 port.request(R::Copy { text });
             }
         },

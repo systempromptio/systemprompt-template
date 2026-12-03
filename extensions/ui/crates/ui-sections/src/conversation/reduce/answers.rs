@@ -11,9 +11,9 @@ use super::super::transcript::{Transcript, TranscriptLoad, Turn};
 use super::refuse;
 use crate::row::RowRef;
 
-// Why: a read that answers while a change is in flight still lists what the
-// change removed or renamed; the list keeps showing the change until its
-// own answer comes.
+// Why: a read that answers while a change is in flight still lists the
+// rows as they were before it; the list keeps showing the change until
+// its own answer comes.
 fn heard_sessions(s: &mut ConversationState, heard: SessionsHeard) {
     let SessionsHeard {
         mut rows,
@@ -124,7 +124,10 @@ pub fn answer<P: ConversationPort>(port: &mut P, answer: ConversationAnswer) {
     match answer {
         ConversationAnswer::Sessions(heard) => heard_sessions(s, *heard),
         ConversationAnswer::Agents(agents) => {
-            if s.agent.as_ref().is_some_and(|name| agents.iter().all(|a| &a.name != name)) {
+            if s.agent
+                .as_ref()
+                .is_some_and(|name| agents.iter().all(|a| &a.name != name))
+            {
                 s.agent = None;
             }
             s.agents = agents;

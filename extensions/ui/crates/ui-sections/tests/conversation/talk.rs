@@ -6,7 +6,7 @@ use systemprompt_ui_sections::conversation::model::{Day, Mention, MentionKind};
 use systemprompt_ui_sections::conversation::transcript::Turn;
 use systemprompt_ui_sections::conversation::{
     Capability, ComposerSheet, ConversationAnswer, ConversationIntent as I, ConversationProblem,
-    ConversationRequest as R, Feel, Follow, MessageAct, Notice, Serves,
+    ConversationRequest as R, Feel, Follow, MessageAct, PassingWord, Serves,
 };
 
 use super::{Fake, agent, at, chat, mine, reply, transcript};
@@ -24,7 +24,10 @@ fn talking() -> Fake {
 #[test]
 fn the_first_send_starts_a_conversation_with_the_picked_agent_then_sends() {
     let mut fake = Fake::read(Vec::new());
-    fake.hear(ConversationAnswer::Agents(vec![agent("builder"), agent("writer")]));
+    fake.hear(ConversationAnswer::Agents(vec![
+        agent("builder"),
+        agent("writer"),
+    ]));
     assert_eq!(fake.press(I::Send), [], "an empty draft sends nothing");
     fake.state.draft = TextEdit::new("  Draft the notes ");
     fake.press(I::OpenAgents);
@@ -44,7 +47,10 @@ fn the_first_send_starts_a_conversation_with_the_picked_agent_then_sends() {
     );
     let open = fake.state.open.as_ref().expect("a conversation");
     assert_eq!((open.agent.as_str(), open.turn), ("writer", Turn::Sending));
-    assert_eq!(fake.state.draft.text, "  Draft the notes ", "kept until taken");
+    assert_eq!(
+        fake.state.draft.text, "  Draft the notes ",
+        "kept until taken"
+    );
     assert_eq!(fake.state.take_feels(), [Feel::Commit]);
     assert_eq!(fake.press(I::Send), [], "one send at a time");
 }
@@ -56,7 +62,7 @@ fn a_send_with_no_agent_is_refused_in_words() {
     assert_eq!(fake.press(I::Send), []);
     assert_eq!(
         fake.state.take_notice(),
-        Some(Notice::Refused(ConversationProblem::NoAgent))
+        Some(PassingWord::Refused(ConversationProblem::NoAgent))
     );
     assert!(fake.state.open.is_none());
 }
@@ -67,7 +73,10 @@ fn stop_is_sent_once_while_a_reply_streams() {
     assert_eq!(fake.press(I::Stop), [], "nothing streams");
     fake.state.open.as_mut().expect("open").turn = Turn::Streaming;
     assert_eq!(fake.press(I::Stop), [R::Stop]);
-    assert_eq!(fake.state.open.as_ref().map(|o| o.turn), Some(Turn::Stopping));
+    assert_eq!(
+        fake.state.open.as_ref().map(|o| o.turn),
+        Some(Turn::Stopping)
+    );
     assert_eq!(fake.state.take_feels(), [Feel::Stop]);
     assert_eq!(fake.press(I::Stop), []);
 }
@@ -97,7 +106,11 @@ fn scrolling_up_stops_following_until_the_reader_returns() {
     assert_eq!(fake.state.follow, Follow::Reading { unseen: false });
     fake.hear(ConversationAnswer::Transcript(Box::new(transcript(
         "a",
-        vec![mine("Fix the build"), reply("Fixed.", true), reply("And", false)],
+        vec![
+            mine("Fix the build"),
+            reply("Fixed.", true),
+            reply("And", false),
+        ],
     ))));
     assert_eq!(fake.state.follow, Follow::Reading { unseen: true });
     fake.press(I::JumpToLatest);
@@ -142,12 +155,18 @@ fn what_a_host_withholds_is_never_asked_of_it() {
         Capability::EditResend,
         Capability::Revert,
     ]);
-    for intent in [I::OpenMentions, I::Attach, I::Retry(1), I::EditResend(0), I::Revert(0)] {
+    for intent in [
+        I::OpenMentions,
+        I::Attach,
+        I::Retry(1),
+        I::EditResend(0),
+        I::Revert(0),
+    ] {
         assert_eq!(fake.press(intent.clone()), [], "{intent:?}");
         assert!(
             matches!(
                 fake.state.take_notice(),
-                Some(Notice::Refused(ConversationProblem::Withheld { .. }))
+                Some(PassingWord::Refused(ConversationProblem::Withheld { .. }))
             ),
             "{intent:?}"
         );
@@ -168,7 +187,7 @@ fn a_messages_menu_copies_selects_and_asks_what_the_host_serves() {
         }]
     );
     assert_eq!(fake.state.message_menu, None);
-    assert_eq!(fake.state.take_notice(), Some(Notice::Copied));
+    assert_eq!(fake.state.take_notice(), Some(PassingWord::Copied));
     fake.press(I::SelectText(0));
     assert_eq!(fake.state.selecting, Some(0));
     fake.press(I::CloseSelect);

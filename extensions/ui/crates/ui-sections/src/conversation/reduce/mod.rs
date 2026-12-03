@@ -13,7 +13,7 @@ pub use answers::answer;
 use super::intent::ConversationIntent as I;
 use super::port::{ConversationPort, ConversationRequest};
 use super::problem::{Capability, ConversationProblem};
-use super::state::{ConversationState, Feel, Notice};
+use super::state::{ConversationState, Feel, PassingWord};
 
 // Why: the list came on screen: it speaks the app's language and is read
 // again each time.
@@ -27,7 +27,7 @@ pub fn enter<P: ConversationPort>(port: &mut P, locale: Locale) {
 }
 
 fn refuse(s: &mut ConversationState, problem: ConversationProblem) {
-    s.notice = Some(Notice::Refused(problem));
+    s.notice = Some(PassingWord::Refused(problem));
     s.feels.push(Feel::Refused);
 }
 

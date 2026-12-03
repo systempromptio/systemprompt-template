@@ -6,7 +6,7 @@ use systemprompt_ui_components::theme::rune::TextEdit;
 use systemprompt_ui_sections::conversation::model::{Day, SessionKind};
 use systemprompt_ui_sections::conversation::{
     Capability, ConversationIntent as I, ConversationProblem, ConversationRequest as R, Feel,
-    Notice, Serves, SessionChange, enter,
+    PassingWord, Serves, SessionChange, enter,
 };
 
 use super::{Fake, at, chat, ticket_of};
@@ -56,7 +56,10 @@ fn opening_a_conversation_shows_it_at_once_and_asks_the_host() {
     assert_eq!(fake.press(I::OpenSession(at("a"))), [R::Open(at("a"))]);
     let open = fake.state.open.as_ref().expect("a transcript");
     assert_eq!(open.conversation, Some(at("a")));
-    assert_eq!((open.agent.as_str(), open.heading()), ("builder", "Fix the build"));
+    assert_eq!(
+        (open.agent.as_str(), open.heading()),
+        ("builder", "Fix the build")
+    );
     assert_eq!(fake.state.search.text, "");
     assert_eq!(fake.press(I::OpenSession(at("nowhere"))), []);
 }
@@ -90,7 +93,10 @@ fn a_rename_is_drawn_at_once_and_sent_trimmed() {
         ("a", &SessionChange::Rename("Green build".to_owned()))
     );
     assert_eq!(fake.titles()[0], "Green build");
-    assert_eq!(fake.state.open.as_ref().map(|o| o.heading()), Some("Green build"));
+    assert_eq!(
+        fake.state.open.as_ref().map(|o| o.heading()),
+        Some("Green build")
+    );
     assert!(fake.state.sessions.is_changing(&at("a")));
     assert_eq!(fake.press(I::Archive(at("a"))), [], "one change at a time");
 }
@@ -144,7 +150,7 @@ fn a_refused_change_puts_the_list_back_with_the_reason() {
     );
     assert_eq!(
         fake.state.take_notice(),
-        Some(Notice::Refused(ConversationProblem::Unreachable))
+        Some(PassingWord::Refused(ConversationProblem::Unreachable))
     );
     assert_eq!(fake.state.take_feels(), [Feel::Commit, Feel::Refused]);
     fake.press(I::StartRename(at("a")));
@@ -171,7 +177,7 @@ fn a_host_that_withholds_a_change_is_asked_nothing_and_named() {
     fake.state.serves = Serves::all_but(&[Capability::Rename, Capability::Delete]);
     assert_eq!(fake.press(I::StartRename(at("a"))), []);
     assert!(fake.state.renaming.is_none());
-    let Some(Notice::Refused(problem)) = fake.state.take_notice() else {
+    let Some(PassingWord::Refused(problem)) = fake.state.take_notice() else {
         panic!("the refusal is said");
     };
     assert_eq!(
@@ -184,7 +190,10 @@ fn a_host_that_withholds_a_change_is_asked_nothing_and_named() {
     fake.state.serves =
         Serves::all_but(&[Capability::Rename, Capability::Archive, Capability::Delete]);
     fake.press(I::OpenMenu(at("b")));
-    assert_eq!(fake.state.menu, None, "a menu with nothing in it never opens");
+    assert_eq!(
+        fake.state.menu, None,
+        "a menu with nothing in it never opens"
+    );
 }
 
 #[test]

@@ -34,5 +34,5 @@ pub use port::{
 };
 pub use problem::{Capability, ConversationProblem, Serves};
 pub use reduce::{answer, dispatch, enter};
-pub use state::{ComposerSheet, ConversationState, Feel, Follow, Notice, Ticket};
+pub use state::{ComposerSheet, ConversationState, Feel, Follow, PassingWord, Ticket};
 pub use words::ConversationSay;

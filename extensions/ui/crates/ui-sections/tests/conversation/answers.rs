@@ -2,13 +2,13 @@
 // transcript read again, and each refusal where the page shows it.
 
 use systemprompt_ui_components::theme::rune::TextEdit;
-use systemprompt_ui_sections::conversation::lines::{Entry, fold};
+use systemprompt_ui_sections::conversation::lines::{Heard, fold};
 use systemprompt_ui_sections::conversation::model::{Day, Line, ToolCall, ToolStanding};
 use systemprompt_ui_sections::conversation::sessions::SessionsHeard;
 use systemprompt_ui_sections::conversation::transcript::{TranscriptLoad, Turn};
 use systemprompt_ui_sections::conversation::{
     Asked, ConversationAnswer as A, ConversationIntent as I, ConversationProblem,
-    ConversationRequest as R, Feel, Notice,
+    ConversationRequest as R, Feel, PassingWord,
 };
 
 use super::{Fake, at, chat, mine, reply, ticket_of, transcript};
@@ -75,7 +75,10 @@ fn the_first_read_lands_whole_and_later_lines_enter() {
 #[test]
 fn a_late_read_of_another_conversation_changes_nothing() {
     let mut fake = open();
-    fake.hear(A::Transcript(Box::new(transcript("z", vec![mine("Other")]))));
+    fake.hear(A::Transcript(Box::new(transcript(
+        "z",
+        vec![mine("Other")],
+    ))));
     let shown = fake.state.open.as_ref().expect("open");
     assert_eq!(shown.conversation, Some(at("a")));
     assert_eq!(shown.load, TranscriptLoad::Loading);
@@ -94,7 +97,13 @@ fn a_send_the_host_took_clears_the_draft_and_a_refused_one_keeps_it() {
     named.turn = Turn::Streaming;
     fake.hear(A::Transcript(Box::new(named)));
     assert_eq!(fake.state.draft.text, "");
-    assert_eq!(fake.state.open.as_ref().and_then(|o| o.conversation.clone()), Some(at("n")));
+    assert_eq!(
+        fake.state
+            .open
+            .as_ref()
+            .and_then(|o| o.conversation.clone()),
+        Some(at("n"))
+    );
 
     let mut fake = open();
     fake.state.draft = TextEdit::new("Again");
@@ -110,7 +119,10 @@ fn a_send_the_host_took_clears_the_draft_and_a_refused_one_keeps_it() {
     assert_eq!(fake.state.draft.text, "Again");
     assert_eq!(fake.state.take_feels(), [Feel::Refused]);
     assert_eq!(fake.press(I::RetrySend), [R::RetrySend]);
-    assert_eq!(fake.state.open.as_ref().map(|o| o.turn), Some(Turn::Sending));
+    assert_eq!(
+        fake.state.open.as_ref().map(|o| o.turn),
+        Some(Turn::Sending)
+    );
 }
 
 #[test]
@@ -122,8 +134,14 @@ fn a_refused_stop_keeps_streaming_and_says_why() {
         asked: Asked::Stop,
         problem: ConversationProblem::Said("The session has ended.".to_owned()),
     });
-    assert_eq!(fake.state.open.as_ref().map(|o| o.turn), Some(Turn::Streaming));
-    assert!(matches!(fake.state.take_notice(), Some(Notice::Refused(_))));
+    assert_eq!(
+        fake.state.open.as_ref().map(|o| o.turn),
+        Some(Turn::Streaming)
+    );
+    assert!(matches!(
+        fake.state.take_notice(),
+        Some(PassingWord::Refused(_))
+    ));
 }
 
 #[test]
@@ -156,26 +174,29 @@ fn an_agent_no_longer_listed_is_no_longer_picked() {
     assert_eq!(fake.state.agent.as_deref(), Some("builder"));
     fake.hear(A::Agents(vec![super::agent("writer")]));
     assert_eq!(fake.state.agent, None);
-    assert_eq!(fake.state.starting_agent().map(|a| a.name.as_str()), Some("writer"));
+    assert_eq!(
+        fake.state.starting_agent().map(|a| a.name.as_str()),
+        Some("writer")
+    );
 }
 
 #[test]
 fn consecutive_tool_calls_fold_into_one_line() {
     let call = |name: &str| {
-        Entry::Tool(ToolCall {
+        Heard::Tool(ToolCall {
             name: name.to_owned(),
             detail: String::new(),
             standing: ToolStanding::Done,
         })
     };
     let lines = fold([
-        Entry::Mine {
+        Heard::Mine {
             text: "Why?".to_owned(),
             at: None,
         },
         call("read"),
         call("grep"),
-        Entry::Reply {
+        Heard::Reply {
             text: "Because.".to_owned(),
             complete: true,
         },

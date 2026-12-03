@@ -29,7 +29,9 @@ pub enum Follow {
     #[default]
     Latest,
     // Why: the reader scrolled up; `unseen` once a line arrived since.
-    Reading { unseen: bool },
+    Reading {
+        unseen: bool,
+    },
 }
 
 /// The sheet the composer has open.
@@ -41,7 +43,7 @@ pub enum ComposerSheet {
 
 /// What the page says once, off to the side of what it was about.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub enum Notice {
+pub enum PassingWord {
     Copied,
     Refused(ConversationProblem),
 }
@@ -55,7 +57,7 @@ pub struct ConversationState {
     pub search: TextEdit,
     // Why: the session whose menu is open.
     pub menu: Option<RowRef>,
-    // Why: the session being renamed, and its new title as it is typed.
+    // Why: the session whose title is being edited, and the title as typed.
     pub renaming: Option<RowRef>,
     pub rename: TextEdit,
     // Why: the session whose deletion waits to be confirmed.
@@ -78,7 +80,7 @@ pub struct ConversationState {
     // Why: the line whose menu is open, and the one shown for selecting.
     pub message_menu: Option<usize>,
     pub selecting: Option<usize>,
-    pub notice: Option<Notice>,
+    pub notice: Option<PassingWord>,
     pub feels: Vec<Feel>,
     pub watching: bool,
     pub tickets: u64,
@@ -94,7 +96,7 @@ impl ConversationState {
         std::mem::take(&mut self.feels)
     }
 
-    pub fn take_notice(&mut self) -> Option<Notice> {
+    pub fn take_notice(&mut self) -> Option<PassingWord> {
         self.notice.take()
     }
 
