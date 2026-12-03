@@ -99,6 +99,7 @@ pub struct Chip {
     selected: bool,
     glyph_only: bool,
     quiet: bool,
+    command: bool,
     class: SizeClass,
     press: Option<Attach>,
 }
@@ -115,6 +116,7 @@ impl Chip {
             selected: false,
             glyph_only: false,
             quiet: false,
+            command: false,
             class: SizeClass::Regular,
             press: None,
         }
@@ -168,6 +170,15 @@ impl Chip {
         self
     }
 
+    // Why: a pressable chip that carries out a command (a suggestion) is
+    // not a filter with a chosen and an unchosen look: it keeps its tone's
+    // fill and takes no outline.
+    #[must_use]
+    pub const fn command(mut self, command: bool) -> Self {
+        self.command = command;
+        self
+    }
+
     #[must_use]
     pub const fn size_class(mut self, class: SizeClass) -> Self {
         self.class = class;
@@ -186,7 +197,7 @@ impl Chip {
         let pressable = self.press.is_some();
         // Why: a status chip always wears its tone; a filter chip is quiet
         // until it is chosen, then takes the tone's subtle fill.
-        let filled = !pressable || self.selected;
+        let filled = !pressable || self.selected || self.command;
         // Why: an unchosen filter stands on the opaque control fill with no
         // outline, as every control but the primary does, so it reads on
         // glass; a chosen filter stands off it by the shared selection tint

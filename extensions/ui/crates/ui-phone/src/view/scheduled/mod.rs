@@ -33,6 +33,7 @@ pub(super) fn title(s: &PhoneState, screen: &Screen) -> String {
                 .row(&row_ref(id))
                 .map_or_else(|| W::Schedule.text(s.locale).to_owned(), |r| r.name.clone());
         },
+        Screen::NewSchedule if s.scheduled.editing.is_some() => W::EditSchedule,
         Screen::NewSchedule => W::NewSchedule,
         Screen::ScheduleCredentials => W::Credentials,
         _ => W::Schedules,

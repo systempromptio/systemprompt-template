@@ -10,6 +10,23 @@ use crate::size_class::SizeClass;
 use crate::typography;
 
 impl SwitchProps {
+    // Why: the kit's switch draws under a touch target; at Compact its hit
+    // area grows to the size class's target around the track, which keeps
+    // its drawn size at the row's trailing edge.
+    fn touch<S: 'static>(
+        &self,
+        tokens: &Tokens,
+        size: SizeClass,
+        on_toggle: impl Fn(&mut S) + 'static,
+    ) -> El {
+        let control = self.build(tokens, on_toggle, true);
+        if !size.is_compact() {
+            return control;
+        }
+        let target = size.hit_target(tokens);
+        control.min_w(target).min_h(target).justify_end()
+    }
+
     /// The switch as a row of `size`: its words, label over description,
     /// grow to fill the row and the switch sits at the trailing edge. The
     /// switch keeps the props' key, so it is still what a press and focus
@@ -46,6 +63,6 @@ impl SwitchProps {
             .gap(s.md)
             .center_y()
             .child(words)
-            .child(self.build(tokens, on_toggle, true))
+            .child(self.touch(tokens, size, on_toggle))
     }
 }

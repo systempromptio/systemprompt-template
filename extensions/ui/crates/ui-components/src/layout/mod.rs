@@ -15,6 +15,15 @@ pub const fn edge(t: &Tokens) -> f32 {
 }
 
 #[must_use]
+pub fn hairline_rule(t: &Tokens, key: impl Into<String>) -> El {
+    el().key(key)
+        .w_full()
+        .h(hairline(t))
+        .fill(t.kit.c.border_muted)
+        .a11y_hidden()
+}
+
+#[must_use]
 pub fn edge_rule(t: &Tokens, key: impl Into<String>) -> El {
     el().key(key)
         .w_full()

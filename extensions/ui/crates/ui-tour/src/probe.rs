@@ -78,23 +78,62 @@ pub fn assert_labelled<S: 'static>(rt: &Runtime<S>) {
     }
 }
 
+fn clamped(rect: [f32; 4], to: [f32; 4]) -> [f32; 4] {
+    let clamp = |at: f32, low: f32, span: f32| at.clamp(low, low + span);
+    let [x, y, w, h] = rect;
+    let (left, top) = (clamp(x, to[0], to[2]), clamp(y, to[1], to[3]));
+    let (right, bottom) = (clamp(x + w, to[0], to[2]), clamp(y + h, to[1], to[3]));
+    [left, top, right - left, bottom - top]
+}
+
+// Why: a stop is seen where the boxes that hold it show it: one scrolled
+// out of a scroller sits at that scroller's edge, not at the place its
+// content was laid out at, under whatever is pinned below the scroller.
+// The boxes are the ancestors the two stops do not share, outermost
+// first, each seen inside the one before it.
+fn seen(all: &[ElementInfo], stop: &ElementInfo, other: &ElementInfo) -> [f32; 4] {
+    let inside = |path: &str, holder: &ElementInfo| {
+        path.strip_prefix(holder.path.as_str())
+            .is_some_and(|rest| rest.starts_with('/'))
+    };
+    let mut holders: Vec<&ElementInfo> = all
+        .iter()
+        .filter(|e| !e.exiting && inside(&stop.path, e) && !inside(&other.path, e))
+        .collect();
+    holders.sort_by_key(|e| e.path.len());
+    let bounds = holders
+        .iter()
+        .fold(None, |bounds: Option<[f32; 4]>, holder| {
+            Some(bounds.map_or(holder.rect, |outer| clamped(holder.rect, outer)))
+        });
+    bounds.map_or(stop.rect, |outer| clamped(stop.rect, outer))
+}
+
+fn in_reading_order(a: [f32; 4], b: [f32; 4]) -> bool {
+    let same_line = (a[1] - b[1]).abs() < a[3].min(b[3]) / 2.0;
+    let next_column = b[0] >= a[0] + a[2];
+    if same_line {
+        a[0] <= b[0]
+    } else {
+        next_column || a[1] < b[1]
+    }
+}
+
+// Why: two stops are in order as laid out, or as seen: the second reading
+// only ever admits a pair the first refuses over a stop scrolled away.
 pub fn assert_focus_in_visual_order<S: 'static>(rt: &Runtime<S>) {
+    let all = rt.elements();
     let laid_out: Vec<ElementInfo> = stops(rt)
         .filter(|e| e.rect[2] > 0.0 && e.visible[3] > 0.0)
         .collect();
     for pair in laid_out.windows(2) {
         let (a, b) = (&pair[0], &pair[1]);
-        let same_line = (a.rect[1] - b.rect[1]).abs() < a.rect[3].min(b.rect[3]) / 2.0;
-        let next_column = b.rect[0] >= a.rect[0] + a.rect[2];
-        let in_order = if same_line {
-            a.rect[0] <= b.rect[0]
-        } else {
-            next_column || a.rect[1] < b.rect[1]
-        };
         assert!(
-            in_order,
+            in_reading_order(a.rect, b.rect)
+                || in_reading_order(seen(&all, a, b), seen(&all, b, a)),
             "focus goes from {:?} to {:?} against the reading order",
-            a.key, b.key
+            a.key,
+            b.key
         );
     }
 }

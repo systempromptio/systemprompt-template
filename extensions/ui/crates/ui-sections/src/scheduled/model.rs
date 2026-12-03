@@ -135,6 +135,9 @@ pub struct RoutineRow {
     pub schedule: Option<CronSchedule>,
     pub last: Option<LastRun>,
     pub next: Option<Until>,
+    // Why: the fires in a row that started no run, for a host that counts
+    // them; none otherwise.
+    pub failures: u32,
     pub unread: bool,
     // Why: a local task another device runs, or none does, which this
     // computer may take over.
