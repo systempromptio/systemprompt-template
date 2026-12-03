@@ -8512,6 +8512,44 @@ dependencies = [
 ]
 
 [[package]]
+name = "systemprompt-member-kit"
+version = "0.70.0"
+dependencies = [
+ "async-trait",
+ "axum",
+ "chrono",
+ "rmcp",
+ "serde",
+ "serde_json",
+ "sqlx",
+ "systemprompt",
+ "systemprompt-extension",
+ "tracing",
+]
+
+[[package]]
+name = "systemprompt-messaging"
+version = "0.70.0"
+dependencies = [
+ "async-trait",
+ "axum",
+ "chrono",
+ "futures-util",
+ "reqwest",
+ "rmcp",
+ "schemars 1.2.2",
+ "serde",
+ "sqlx",
+ "systemprompt",
+ "systemprompt-extension",
+ "systemprompt-member-kit",
+ "thiserror 2.0.21",
+ "tokio",
+ "tracing",
+ "uuid",
+]
+
+[[package]]
 name = "systemprompt-models"
 version = "0.87.0"
 source = "git+https://github.com/systempromptio/systemprompt-core?rev=14bc92fd5deb54341df4a949d9951c7a8e778303#14bc92fd5deb54341df4a949d9951c7a8e778303"
@@ -9000,6 +9038,7 @@ version = "0.70.0"
 dependencies = [
  "systemprompt",
  "systemprompt-mcp-agent",
+ "systemprompt-messaging",
  "systemprompt-web-extension",
 ]
 

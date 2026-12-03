@@ -1,0 +1,34 @@
+[package]
+name = "systemprompt-messaging"
+version.workspace = true
+license.workspace = true
+edition.workspace = true
+authors.workspace = true
+description = "Team messaging for the systemprompt.io template: direct messages and channels with realtime delivery across replicas, notifications and document attachments."
+repository.workspace = true
+homepage.workspace = true
+publish = false
+
+[dependencies]
+# Audit: the member surface (extension router, api), the database pool and its
+# LISTEN hub, and the notifications slot this member contributes to.
+systemprompt-member-kit = { workspace = true }
+systemprompt = { workspace = true, features = ["api", "database", "mcp", "notifications"] }
+# The toolset contract (`McpToolset`, `McpToolHandler`) sits behind this crate's `mcp` feature.
+systemprompt-extension = { workspace = true, features = ["mcp"] }
+rmcp = { workspace = true }
+schemars = { workspace = true, features = ["chrono04"] }
+sqlx = { workspace = true }
+axum = { workspace = true }
+tokio = { workspace = true }
+futures-util = { workspace = true }
+reqwest = { workspace = true }
+async-trait = { workspace = true }
+serde = { workspace = true }
+chrono = { workspace = true }
+uuid = { workspace = true }
+thiserror = { workspace = true }
+tracing = { workspace = true }
+
+[lints]
+workspace = true
