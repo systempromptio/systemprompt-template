@@ -5,13 +5,13 @@ use systemprompt_mobile::{
     SignInSnapshot, SignInStep, SyncFault, SyncState, SyncStop,
 };
 
-use systemprompt_ui_components::locale::{Catalogue, Locale};
 use super::faults::FaultWords as F;
 use super::words::{phase, sign_in_fault_words};
 use crate::clock::of_system;
 use crate::model::{Admitted, Connection, SignInProblem, SignInStage, Suggestion};
 use crate::route::{Destination, Screen};
 use crate::state::PhoneState;
+use systemprompt_ui_components::locale::{Catalogue, Locale};
 
 fn problem(locale: Locale, phase: &SignInPhase) -> Option<String> {
     match phase {
@@ -153,31 +153,15 @@ fn first_sync(locale: Locale, sync: &SyncState) -> Option<SignInStage> {
         },
         SyncState::Stopped {
             stop: SyncStop::KeyChanged | SyncStop::ManagedKeyMismatch,
-        }
-        | SyncState::Failed {
-            fault: SyncFault::SignatureInvalid,
-            ..
         } => F::PolicyUnsigned,
-        SyncState::Failed {
-            fault: SyncFault::Unreachable,
-            ..
-        } => F::Unreachable,
-        SyncState::Failed {
-            fault: SyncFault::Incompatible,
-            ..
-        } => F::PolicyUnreadable,
-        SyncState::Failed {
-            fault: SyncFault::Refused,
-            ..
-        } => F::PolicyRefused,
-        SyncState::Failed {
-            fault: SyncFault::Modes { .. },
-            ..
-        } => F::ModesUnknown,
-        SyncState::Failed {
-            fault: SyncFault::PinUnreadable | SyncFault::PinUnwritable,
-            ..
-        } => F::KeyNotKept,
+        SyncState::Failed { fault, .. } => match fault {
+            SyncFault::SignatureInvalid => F::PolicyUnsigned,
+            SyncFault::Unreachable => F::Unreachable,
+            SyncFault::Incompatible => F::PolicyUnreadable,
+            SyncFault::Refused => F::PolicyRefused,
+            SyncFault::Modes { .. } => F::ModesUnknown,
+            SyncFault::PinUnreadable | SyncFault::PinUnwritable => F::KeyNotKept,
+        },
         SyncState::NotStarted
         | SyncState::Syncing
         | SyncState::Synced { .. }
