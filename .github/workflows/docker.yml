@@ -202,6 +202,10 @@ jobs:
       version: ${{ steps.over.outputs.full }}
       release: ${{ steps.over.outputs.set }}
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref || github.ref }}
+          sparse-checkout: .github/actions
       - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
         with:
           path: /tmp/digests
@@ -254,9 +258,10 @@ jobs:
 
       - name: Resolve manifest digest
         id: digest
-        run: |
-          digest=$(docker buildx imagetools inspect "$IMAGE:sha-${{ steps.short.outputs.short }}" --format '{{json .Manifest.Digest}}' | tr -d '"')
-          echo "digest=${digest}" >> "$GITHUB_OUTPUT"
+        uses: ./.github/actions/image-digest
+        with:
+          image: ${{ env.IMAGE }}
+          tags: sha-${{ steps.short.outputs.short }}
 
       - uses: sigstore/cosign-installer@7e8b541eb2e61bf99390e1afd4be13a184e9ebc5 # v3.10.1
 
@@ -360,6 +365,10 @@ jobs:
       contents: read
       packages: write
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref || github.ref }}
+          sparse-checkout: .github/actions
       - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3.12.0
       - uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3.7.0
         with:
@@ -367,6 +376,7 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
       - name: Point :X.Y.Z, :X.Y, :X and :latest at the proven digest
+        id: alias
         env:
           DIGEST: ${{ needs.merge.outputs.digest }}
           VERSION: ${{ needs.merge.outputs.version }}
@@ -377,7 +387,10 @@ jobs:
           args=()
           for t in "${published[@]}"; do args+=(-t "$IMAGE:$t"); done
           docker buildx imagetools create "${args[@]}" "$IMAGE@$DIGEST"
-          for t in "${published[@]}"; do
-            got=$(docker buildx imagetools inspect "$IMAGE:$t" --format '{{json .Manifest.Digest}}' | tr -d '"')
-            [ "$got" = "$DIGEST" ] || { echo "::error::$IMAGE:$t is $got, expected $DIGEST"; exit 1; }
-          done
+          echo "tags=${published[*]}" >> "$GITHUB_OUTPUT"
+      - name: Read the aliases back
+        uses: ./.github/actions/image-digest
+        with:
+          image: ${{ env.IMAGE }}
+          tags: ${{ steps.alias.outputs.tags }}
+          expect: ${{ needs.merge.outputs.digest }}

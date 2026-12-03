@@ -1,0 +1,43 @@
+name: Image digest
+description: >-
+  Resolve each tag of an image to its manifest digest with
+  `docker buildx imagetools inspect`, print every pair, and fail unless all
+  tags resolve to one digest (the `expect` input when given, else the first
+  tag's). The one place the registry read-back lives, so a release, a smoke and
+  the tag promotion check the same way.
+inputs:
+  image:
+    description: Image name without a tag or digest
+    required: true
+  tags:
+    description: Whitespace-separated tags that must all resolve to one digest
+    required: true
+  expect:
+    description: Digest every tag must equal; empty means the first tag's
+    required: false
+    default: ""
+outputs:
+  digest:
+    description: The manifest digest every tag resolved to
+    value: ${{ steps.resolve.outputs.digest }}
+runs:
+  using: composite
+  steps:
+    - name: Resolve manifest digest
+      id: resolve
+      shell: bash
+      env:
+        IMAGE: ${{ inputs.image }}
+        TAGS: ${{ inputs.tags }}
+        EXPECT: ${{ inputs.expect }}
+      run: |
+        set -euo pipefail
+        want="$EXPECT"
+        for tag in $TAGS; do
+          got=$(docker buildx imagetools inspect "$IMAGE:$tag" --format '{{json .Manifest.Digest}}' | tr -d '"')
+          echo "$IMAGE:$tag -> $got"
+          [ -n "$want" ] || want="$got"
+          [ "$got" = "$want" ] || { echo "::error::$IMAGE:$tag is $got, expected $want"; exit 1; }
+        done
+        [ -n "$want" ] || { echo "::error::no tags given"; exit 1; }
+        echo "digest=$want" >> "$GITHUB_OUTPUT"
