@@ -2,28 +2,31 @@
 //! from the messaging member of the signed-in instance over
 //! [`client::MembersClient`].
 //!
-//! Each keeps its own state, answers its page's presses
-//! ([`messages::intent`], [`people::intent`]) and queues what needs the
-//! instance as a [`MemberEffect`]; [`run`] carries it out on the tokio side
-//! and the answer comes back as a [`MemberEvent`] the reducer hands to
-//! [`heard`]. They open in the working pane like Drive and the Brain, listed
-//! for a signed-in window; whether the instance serves the member is learnt
-//! from its routes, and the page says so in place of its content.
+//! Messages keeps its own state, answers its page's presses
+//! ([`messages::intent`]) and queues what needs the instance as a
+//! [`MemberEffect`]; [`run`] carries it out on the tokio side and the answer
+//! comes back as a [`MemberEvent`] the reducer hands to [`heard`]. Members
+//! reads the same directory and acts through Messages' calls
+//! ([`people::intent`]). They open in the working pane like Drive and the
+//! Brain, listed for a signed-in window; whether the instance serves the
+//! member is learnt from its routes, and the page says so in place of its
+//! content.
 
 pub mod client;
 pub mod error;
 pub mod extension;
 pub mod ids;
 pub mod messages;
+pub mod messages_calls;
+pub mod messages_compose;
+pub mod messages_feed;
+pub mod messages_heard;
 pub mod messages_model;
+pub mod messages_names;
 pub mod messages_run;
-pub mod palette;
+pub mod messages_sse;
 pub mod people;
-pub mod people_model;
-pub mod people_run;
 pub mod view;
-pub mod wire_messages;
-pub mod wire_people;
 
 use systemprompt_harness::client::screen::destinations::DestinationAdmission;
 use systemprompt_ui_views::components::glyphs as kit_glyphs;
@@ -38,18 +41,16 @@ pub use extension::{MembersExtension, MembersHandle};
 pub const MESSAGES_ID: &str = "messages";
 pub const MEMBERS_ID: &str = "members";
 
-/// What the Messages and Members destinations ask the instance for.
+/// What the Messages destination asks the instance for.
 #[derive(Debug, Clone)]
 pub enum MemberEffect {
     Messages(messages::MessagesEffect),
-    People(people::PeopleEffect),
 }
 
 /// What comes back from the instance.
 #[derive(Debug, Clone)]
 pub enum MemberEvent {
     Messages(messages::MessagesEvent),
-    People(people::PeopleEvent),
 }
 
 /// The destinations this window holds.
@@ -114,7 +115,7 @@ pub fn entries(app: &LiveApp) -> Vec<Destination> {
         row(
             DestinationView::Messages,
             MESSAGES_ID,
-            &kit_glyphs::CHAT,
+            &kit_glyphs::AGENT,
             (unread > 0).then_some(unread),
         ),
     ]
@@ -123,7 +124,6 @@ pub fn entries(app: &LiveApp) -> Vec<Destination> {
 pub fn heard(app: &mut LiveApp, event: MemberEvent) {
     match event {
         MemberEvent::Messages(event) => messages::heard(app, event),
-        MemberEvent::People(event) => people::heard(app, event),
     }
 }
 
@@ -135,7 +135,6 @@ pub async fn run(handle: MembersHandle, effect: MemberEffect) -> Event {
         MemberEffect::Messages(effect) => {
             MemberEvent::Messages(messages_run::run(&client, effect).await)
         },
-        MemberEffect::People(effect) => MemberEvent::People(people_run::run(&client, effect).await),
     };
     Event::Members(heard)
 }
@@ -145,6 +144,5 @@ fn refused(effect: MemberEffect) -> MemberEvent {
     let no = MembersError::NoInstance;
     match effect {
         MemberEffect::Messages(effect) => MemberEvent::Messages(messages_run::refused(effect, no)),
-        MemberEffect::People(effect) => MemberEvent::People(people_run::refused(effect, no)),
     }
 }

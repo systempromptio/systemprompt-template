@@ -34,6 +34,7 @@ impl PhoneState {
             self.outbox.extend(asked.into_iter().map(Intent::Knowledge));
         }
         changed |= self.poll_remote();
+        changed |= self.overlay.tick(tx);
         if !self.outbox.is_empty() {
             let queued = take(&mut self.outbox);
             match &self.client {

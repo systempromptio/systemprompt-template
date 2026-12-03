@@ -10,18 +10,18 @@ use systemprompt_ui_components::theme::rune::{El, col};
 
 use super::common::action;
 use super::strings::{BizWords as W, say, word};
-use super::{MembersIntent, MembersLoad, MembersModel};
+use super::{MembersIntent, MembersLoad};
 use crate::governance::{Failure, failed_in, muted_line, skeleton_rows_in, two_line_height};
 
 const SKELETON_ROWS: usize = 6;
 
 pub(super) fn state<S: 'static>(
     t: &Tokens,
-    (model, l): (&MembersModel, Locale),
+    (load, l): (&MembersLoad, Locale),
     send: fn(&mut S, MembersIntent),
     size: SizeClass,
 ) -> Option<El> {
-    match &model.load {
+    match load {
         MembersLoad::Loading => Some(skeleton_rows_in(
             t,
             "members-loading",

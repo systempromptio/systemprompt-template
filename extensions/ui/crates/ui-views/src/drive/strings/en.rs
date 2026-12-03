@@ -153,5 +153,6 @@ pub(super) const fn text(key: DriveWords) -> &'static str {
         DriveWords::CmdSendReply => "Send the reply",
         DriveWords::CmdDiscardReply => "Discard the reply",
         DriveWords::CmdResolveThread => "Resolve this thread",
+        DriveWords::CmdOpenReference => "Open the referenced conversation",
     }
 }

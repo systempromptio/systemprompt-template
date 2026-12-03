@@ -1,0 +1,29 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT c.kind AS \"kind!\"\n               FROM msg_conversations c\n               JOIN msg_members m ON m.conversation_id = c.id\n               WHERE c.id = $1 AND m.user_id = $2 AND m.member_kind = 'user'",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "kind!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "msg_conversations",
+            "name": "kind"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "770f8449bad3b71a24f00f39576e2642f67aaf0801a2eb150fbd608ca13acbc5"
+}

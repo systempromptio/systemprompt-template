@@ -1,146 +1,118 @@
-//! The Messages destination: the team's conversations, each with its mode
-//! (person to person, agent and person, agents only) and unread count,
-//! beside the open thread with its composer, which can carry the Drive
-//! document open in the working pane as an attachment.
+//! The Messages destination: a rail of the team's groups, direct messages and
+//! agent conversations with the people and agents directory, beside the open
+//! thread, the public groups to browse or the new-group form. Compact, or in
+//! the pane, it shows one of them at a time.
 
 use systemprompt_ui_components::button::ButtonKind;
-use systemprompt_ui_components::chip::{Chip, ChipTone};
-use systemprompt_ui_components::list_row::ListRow;
-use systemprompt_ui_components::locale::Locale;
+use systemprompt_ui_components::empty_state::EmptyState;
+use systemprompt_ui_components::layout::Divider;
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::Tokens;
-use systemprompt_ui_components::theme::rune::{El, TextEdit, col, row};
+use systemprompt_ui_components::theme::rune::{El, ScrollSpec, col, row};
 use systemprompt_ui_components::typography;
 
-use super::common::{PageFrame, action, load_state, page, pressable, section};
-use super::messages_kinds::mode_chip;
+use super::common::{Flow, PageFrame, action, page};
+use super::messages_browse::browse;
+use super::messages_new::new_group;
+use super::messages_rail::rail;
 use super::messages_thread::thread_view;
 use super::strings::{BizWords as W, say, word};
-use super::{ConversationRow, MessagesHost, MessagesIntent, MessagesModel};
+use super::{MessagesEdits, MessagesHost, MessagesIntent, MessagesModel};
 use crate::frame::work::Place;
-use crate::governance::{muted_line, two_line_height};
+use crate::transcript::RowRef;
 
-fn conversation_row<S: 'static>(
-    t: &Tokens,
-    (c, l): (&ConversationRow, Locale),
-    send: fn(&mut S, MessagesIntent),
-    size: SizeClass,
-) -> El {
-    let key = format!("conversation-{}", c.id.0);
-    let mut cues = vec![mode_chip(
-        t,
-        format!("conversation-mode-{}", c.id.0),
-        c.mode,
-        l,
-    )];
-    let mut entry = ListRow::new(key, c.title.clone()).selected(c.selected);
-    if c.unread > 0 {
-        let count = c.unread.to_string();
-        entry = entry.meta(say(l, W::Unread, &[("count", count.as_str())]));
-        cues.push(
-            Chip::new(
-                format!("conversation-unread-{}", c.id.0),
-                word(l, W::Messages),
-            )
-            .count(c.unread)
-            .tone(ChipTone::AccentSubtle)
-            .build(t),
-        );
-    }
-    let entry = entry.trailing(
-        row()
-            .key(format!("conversation-cues-{}", c.id.0))
-            .gap(t.layout.space.xxs)
-            .center_y()
-            .children(cues),
-    );
-    pressable(entry, size, send, MessagesIntent::Open(c.id.clone()))
-        .build(t)
-        .min_h(two_line_height(t, size))
+fn open_id(model: &MessagesModel) -> Option<RowRef> {
+    [
+        &model.groups,
+        &model.direct,
+        &model.agents,
+        &model.agent_conversations,
+        &model.conversations,
+    ]
+    .into_iter()
+    .flat_map(|rows| rows.iter())
+    .find(|c| c.selected)
+    .map(|c| c.id.clone())
 }
 
-fn conversations<S: 'static>(
+fn detail<S: 'static>(
     t: &Tokens,
     model: &MessagesModel,
-    host: MessagesHost<S>,
-    size: SizeClass,
-) -> El {
+    (edits, host): (MessagesEdits<'_>, MessagesHost<S>),
+    (size, compact): (SizeClass, bool),
+) -> Option<El> {
     let l = model.locale;
-    let send = host.send;
-    let state = load_state(
-        t,
-        ("messages-read", word(l, W::Messages)),
-        &model.load,
-        (size, l),
-        move |s: &mut S| {
-            send(s, MessagesIntent::Retry);
-        },
-    );
-    let rows = model
-        .conversations
-        .iter()
-        .map(|c| conversation_row(t, (c, l), send, size))
-        .collect();
-    state.unwrap_or_else(|| {
-        section(
+    if let Some(form) = &model.compose {
+        return Some(new_group(
             t,
-            ("conversations", word(l, W::Conversations)),
-            rows,
-            (size, word(l, W::NoConversations)),
+            (form, l),
+            ((edits.name, edits.opening), host),
+            size,
+        ));
+    }
+    if let Some(view) = &model.browse {
+        return Some(browse(t, (view, l), host, size));
+    }
+    model.thread.as_ref().map(|thread| {
+        thread_view(
+            t,
+            (thread, l, open_id(model)),
+            (edits.draft, host),
+            (size, compact),
         )
     })
 }
 
-fn wide_body<S: 'static>(
-    t: &Tokens,
-    model: &MessagesModel,
-    (draft, host): (&TextEdit, MessagesHost<S>),
-    size: SizeClass,
-) -> El {
-    let l = model.locale;
-    let s = &t.layout.space;
-    let open = model.thread.as_ref().map_or_else(
-        || muted_line(t, "thread-none", word(l, W::NoMessages), size),
-        |thread| thread_view(t, (thread, l), draft, host, size),
-    );
-    row()
-        .key("messages-wide")
-        .w_full()
-        .gap(s.lg)
-        .child(
-            col()
-                .key("messages-leading")
-                .grow(1.0)
-                .shrink()
-                .min_w(s.none)
-                .child(conversations(t, model, host, size)),
-        )
-        .child(
-            col()
-                .key("messages-trailing")
-                .grow(2.0)
-                .shrink()
-                .min_w(s.none)
-                .child(open),
-        )
-}
-
-// Why: in the centre the conversations and the open thread stand side by
-// side; in the pane and at Compact the thread takes the list's place.
 pub fn messages_page<S: 'static>(
     t: &Tokens,
     model: &MessagesModel,
-    draft: &TextEdit,
+    edits: MessagesEdits<'_>,
     host: MessagesHost<S>,
     size: SizeClass,
 ) -> El {
     let l = model.locale;
     let send = host.send;
+    let s = &t.layout.space;
     let wide = model.place == Place::Centre && !size.is_compact();
-    let body = match &model.thread {
-        _ if wide => wide_body(t, model, (draft, host), size),
-        Some(thread) => thread_view(t, (thread, l), draft, host, size),
-        None => conversations(t, model, host, size),
+    let (flow, body) = if wide {
+        let open = detail(t, model, (edits, host), (size, false)).unwrap_or_else(|| {
+            EmptyState::new("thread-none", word(l, W::PickConversation)).build(t)
+        });
+        let side = t.layout.sidebar_width;
+        let wide_body = row()
+            .key("messages-wide")
+            .w_full()
+            .grow(1.0)
+            .min_h(s.none)
+            .gap(s.md)
+            .child(
+                col()
+                    .key("messages-leading")
+                    .w(side)
+                    .min_w(side)
+                    .h_full()
+                    .min_h(s.none)
+                    .scroll(ScrollSpec::default())
+                    .scroll_edge_fade(s.lg)
+                    .child(rail(t, model, (edits.search, host), size)),
+            )
+            .child(Divider::vertical().build(t))
+            .child(
+                col()
+                    .key("messages-trailing")
+                    .grow(1.0)
+                    .shrink()
+                    .min_w(s.none)
+                    .h_full()
+                    .min_h(s.none)
+                    .child(open),
+            );
+        (Flow::Fill, wide_body)
+    } else {
+        detail(t, model, (edits, host), (size, true)).map_or_else(
+            || (Flow::Scroll, rail(t, model, (edits.search, host), size)),
+            |open| (Flow::Fill, open),
+        )
     };
     let total = model.unread.to_string();
     let trailing = vec![
@@ -160,6 +132,7 @@ pub fn messages_page<S: 'static>(
         title: word(l, W::Messages),
         place: model.place,
         size,
+        flow,
     };
     page(t, &frame, trailing, vec![body])
 }

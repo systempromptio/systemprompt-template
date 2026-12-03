@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE msg_messages SET body = '', deleted_at = CURRENT_TIMESTAMP\n             WHERE conversation_id = $1 AND id = $2 AND author_id = $3 AND author_kind = 'user' AND deleted_at IS NULL",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "d065877a6702c93f0beab4505a225aec83f159c95e217cd7d4c5db673bd90d21"
+}

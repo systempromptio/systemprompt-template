@@ -132,6 +132,9 @@ pub fn transcript(app: &mut LiveApp, intent: TranscriptIntent) {
     {
         app.push(Effect::Load(id));
     }
+    if let TranscriptIntent::OpenReference(reference) = &intent {
+        super::members::messages::open_reference(app, reference.clone());
+    }
     if let TranscriptIntent::Retry(RowRef(reply)) = &intent {
         retry_reply(app, reply);
     }

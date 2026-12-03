@@ -10,6 +10,7 @@ mod home;
 mod knowledge;
 mod library;
 mod nav;
+pub mod overlay;
 pub mod remote;
 mod runs;
 mod schedule;
@@ -35,6 +36,7 @@ pub use chrome::{
 };
 pub use library::SHEET_KEY;
 pub(crate) use library::not_offered as library_not_offered;
+pub use overlay::Overlay;
 pub use shell::DRAWER_KEY;
 pub use stack::{KEYBOARD_LIFT_KEY, layer_key};
 
@@ -71,6 +73,9 @@ pub struct Ctx<'a> {
     // Why: The spring a docked bottom follows the keyboard on (none under
     // reduced motion); [`keyboard_lift`] applies it.
     pub keyboard: Spring,
+    // Why: The layer over the page a screen opens its sheets, dialogs and
+    // menus into; the shell mounts it under the drawer.
+    pub overlay: &'a Overlay,
 }
 
 // Why: The button height for the size class: a touch target at Compact.
@@ -136,6 +141,7 @@ pub fn view(s: &PhoneState, cx: &mut Cx<PhoneState>) -> El {
     let t = tokens::with_hairline(theme.tokens(dark), cx.env().scale);
     let [top, right, bottom, left] = cx.safe_area();
     let reduced = cx.is_reduced_motion();
+    let overlay = Overlay::new();
     let ctx = Ctx {
         t,
         size: SizeClass::from_width(s.viewport.0),
@@ -149,6 +155,7 @@ pub fn view(s: &PhoneState, cx: &mut Cx<PhoneState>) -> El {
             keyboard: cx.keyboard_inset(),
         },
         keyboard: motion::keyboard_spring(t, s.keyboard_motion, reduced),
+        overlay: &overlay,
     };
     shell::frame(&ctx, s).on_layout(|state: &mut PhoneState, rect: [f32; 4]| {
         let size = (rect[2], rect[3]);

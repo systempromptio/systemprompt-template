@@ -47,6 +47,7 @@ pub use sync::{FOLDER_KEY, SYNC_KEY};
 pub use threads::{REPLY_KEY, ReplyBox, THREADS_KEY, drive_preview_replying};
 pub use tree::TREE_KEY;
 
+use systemprompt_ui_components::reference::Reference;
 use systemprompt_ui_components::theme::rune::TextEdit;
 
 use crate::transcript::RowRef;
@@ -81,6 +82,7 @@ pub enum DriveIntent {
     SendReply,
     CancelReply,
     ResolveThread(RowRef),
+    OpenReference(Reference),
 }
 
 /// How a Drive view hands an intent to the host's state.

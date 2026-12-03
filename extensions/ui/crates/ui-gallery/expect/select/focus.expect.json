@@ -1,0 +1,23 @@
+{
+  "story": "select/focus",
+  "purpose": "The focus ring forced on a closed select.",
+  "nodes": [
+    {
+      "key": "model-trigger",
+      "role": "combo-box",
+      "label": "Model",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    }
+  ],
+  "focus": [
+    "model-trigger"
+  ]
+}

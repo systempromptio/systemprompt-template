@@ -14,7 +14,6 @@ pub(super) const fn text(key: NoticeWords) -> &'static str {
         NoticeWords::Retry => "Reintentar",
         NoticeWords::Toasts => "Notificaciones mientras trabajas",
         NoticeWords::Open => "Abrir",
-        NoticeWords::InMessages => "Mensaje nuevo, ábrelo en Mensajes",
         NoticeWords::UnreadRow => "Sin leer: {{title}}",
         NoticeWords::AllRead => "Todo leído",
         NoticeWords::UnreadOne | NoticeWords::UnreadOther => "{{count}} sin leer",
@@ -67,5 +66,6 @@ pub(super) const fn text(key: NoticeWords) -> &'static str {
         NoticeWords::CmdRevokePush => "Desactivar las notificaciones push",
         NoticeWords::CmdRetryMark => "Volver a marcar la notificación como leída",
         NoticeWords::CmdRetryOpening => "Volver a abrir la notificación",
+        NoticeWords::CmdOpenReference => "Abrir la conversación mencionada",
     }
 }

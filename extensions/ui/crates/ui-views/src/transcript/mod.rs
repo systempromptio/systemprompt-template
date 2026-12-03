@@ -56,6 +56,7 @@ pub use rows::{ReplyFigures, Row, RowKind, Source, ToolRow, TranscriptRows, rows
 pub use state::{Load, ShapeKind, ShapeRow, TranscriptState};
 pub use strings::{explain, tokens as tokens_words};
 pub use viewport::{TRANSCRIPT_KEY, transcript};
+use systemprompt_ui_components::reference::Reference;
 
 pub use systemprompt_ui_sections::row::RowRef;
 
@@ -76,6 +77,7 @@ pub enum TranscriptIntent {
     // Why: revert the session to before a user message, by its id; the
     // host asks the person to confirm first.
     RevertTo(RowRef),
+    OpenReference(Reference),
 }
 
 /// How the transcript hands an intent to the host's state.

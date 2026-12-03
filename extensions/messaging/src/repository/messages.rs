@@ -5,10 +5,21 @@ use std::sync::Arc;
 use sqlx::{PgConnection, PgPool};
 use systemprompt::database::DbPool;
 use systemprompt::identifiers::{DocumentId, UserId};
+use systemprompt_messaging_wire::{AuthorKind, Card};
 
 use super::MessageRow;
-use crate::authorship::PostedBy;
 use crate::ids::{ChatMessageId, ConversationId};
+use crate::rules::{author_kind_str, card_kind_str};
+
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct NewMessage<'a> {
+    pub id: &'a ChatMessageId,
+    pub conversation: &'a ConversationId,
+    pub author: &'a str,
+    pub author_kind: AuthorKind,
+    pub body: &'a str,
+    pub card: Option<&'a Card>,
+}
 
 #[derive(Debug, Clone)]
 pub(crate) struct MessageRepository {
@@ -26,32 +37,49 @@ impl MessageRepository {
 
     pub(crate) async fn insert_message(
         conn: &mut PgConnection,
+        id: &ChatMessageId,
+        conversation: &ConversationId,
+        author: &UserId,
+        body: &str,
+    ) -> Result<i64, sqlx::Error> {
+        Self::insert_authored_message(
+            conn,
+            NewMessage {
+                id,
+                conversation,
+                author: author.as_str(),
+                author_kind: AuthorKind::User,
+                body,
+                card: None,
+            },
+        )
+        .await
+    }
+
+    pub(crate) async fn insert_authored_message(
+        conn: &mut PgConnection,
         new: NewMessage<'_>,
     ) -> Result<i64, sqlx::Error> {
-        let NewMessage {
-            id,
-            conversation,
-            author,
-            posted_by,
-            body,
-        } = new;
         let seq = sqlx::query_scalar!(
             r#"UPDATE msg_conversations SET last_seq = last_seq + 1 WHERE id = $1
                RETURNING last_seq AS "seq!""#,
-            conversation.as_str(),
+            new.conversation.as_str(),
         )
         .fetch_one(&mut *conn)
         .await?;
         sqlx::query!(
-            "INSERT INTO msg_messages (id, conversation_id, seq, author_id, body, author_kind, agent_label)
-             VALUES ($1, $2, $3, $4, $5, $6, $7)",
-            id.as_str(),
-            conversation.as_str(),
+            "INSERT INTO msg_messages
+                 (id, conversation_id, seq, author_id, author_kind, body, card_kind, card_id, card_title)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)",
+            new.id.as_str(),
+            new.conversation.as_str(),
             seq,
-            author.as_str(),
-            body,
-            posted_by.kind.as_str(),
-            posted_by.agent_label.as_deref(),
+            new.author,
+            author_kind_str(new.author_kind),
+            new.body,
+            new.card.map(|card| card_kind_str(card.kind)),
+            new.card.map(|card| card.id.as_str()),
+            new.card.map(|card| card.title.as_str()),
         )
         .execute(conn)
         .await?;
@@ -86,12 +114,14 @@ impl MessageRepository {
             r#"SELECT x.id AS "id!: ChatMessageId",
                       x.conversation_id AS "conversation_id!: ConversationId",
                       x.seq AS "seq!",
-                      x.author_id AS "author_id!: UserId",
+                      x.author_id AS "author_id!",
                       x.author_kind AS "author_kind!",
-                      x.agent_label,
                       x.body AS "body!",
                       ARRAY(SELECT a.document_id FROM msg_attachments a
                             WHERE a.message_id = x.id ORDER BY a.document_id) AS "attachments!",
+                      x.card_kind,
+                      x.card_id,
+                      x.card_title,
                       x.created_at AS "created_at!",
                       x.edited_at,
                       x.deleted_at
@@ -122,12 +152,14 @@ impl MessageRepository {
             r#"SELECT x.id AS "id!: ChatMessageId",
                       x.conversation_id AS "conversation_id!: ConversationId",
                       x.seq AS "seq!",
-                      x.author_id AS "author_id!: UserId",
+                      x.author_id AS "author_id!",
                       x.author_kind AS "author_kind!",
-                      x.agent_label,
                       x.body AS "body!",
                       ARRAY(SELECT a.document_id FROM msg_attachments a
                             WHERE a.message_id = x.id ORDER BY a.document_id) AS "attachments!",
+                      x.card_kind,
+                      x.card_id,
+                      x.card_title,
                       x.created_at AS "created_at!",
                       x.edited_at,
                       x.deleted_at
@@ -149,7 +181,7 @@ impl MessageRepository {
     ) -> Result<u64, sqlx::Error> {
         let done = sqlx::query!(
             "UPDATE msg_messages SET body = $4, edited_at = CURRENT_TIMESTAMP
-             WHERE conversation_id = $1 AND id = $2 AND author_id = $3 AND deleted_at IS NULL",
+             WHERE conversation_id = $1 AND id = $2 AND author_id = $3 AND author_kind = 'user' AND deleted_at IS NULL",
             conversation.as_str(),
             message.as_str(),
             author.as_str(),
@@ -168,7 +200,7 @@ impl MessageRepository {
     ) -> Result<u64, sqlx::Error> {
         let done = sqlx::query!(
             "UPDATE msg_messages SET body = '', deleted_at = CURRENT_TIMESTAMP
-             WHERE conversation_id = $1 AND id = $2 AND author_id = $3 AND deleted_at IS NULL",
+             WHERE conversation_id = $1 AND id = $2 AND author_id = $3 AND author_kind = 'user' AND deleted_at IS NULL",
             conversation.as_str(),
             message.as_str(),
             author.as_str(),
@@ -183,22 +215,20 @@ impl MessageRepository {
         conversation: &ConversationId,
     ) -> Result<Vec<DocumentId>, sqlx::Error> {
         sqlx::query_scalar!(
-            r#"SELECT DISTINCT a.document_id AS "document_id!: DocumentId"
-               FROM msg_attachments a
-               JOIN msg_messages x ON x.id = a.message_id
-               WHERE x.conversation_id = $1 AND x.deleted_at IS NULL"#,
+            r#"SELECT DISTINCT d.document_id AS "document_id!: DocumentId"
+               FROM (SELECT a.document_id
+                     FROM msg_attachments a
+                     JOIN msg_messages x ON x.id = a.message_id
+                     WHERE x.conversation_id = $1 AND x.deleted_at IS NULL
+                     UNION
+                     SELECT x.card_id AS document_id
+                     FROM msg_messages x
+                     WHERE x.conversation_id = $1 AND x.deleted_at IS NULL
+                       AND x.card_kind = 'document') d
+               WHERE d.document_id IS NOT NULL"#,
             conversation.as_str(),
         )
         .fetch_all(self.read.as_ref())
         .await
     }
-}
-
-#[derive(Debug, Clone, Copy)]
-pub(crate) struct NewMessage<'a> {
-    pub id: &'a ChatMessageId,
-    pub conversation: &'a ConversationId,
-    pub author: &'a UserId,
-    pub posted_by: &'a PostedBy,
-    pub body: &'a str,
 }

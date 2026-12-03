@@ -142,7 +142,8 @@ impl TranscriptState {
             | TranscriptIntent::Retry(_)
             | TranscriptIntent::LoadEarlier
             | TranscriptIntent::RetryLoad
-            | TranscriptIntent::RevertTo(_) => false,
+            | TranscriptIntent::RevertTo(_)
+            | TranscriptIntent::OpenReference(_) => false,
         }
     }
 

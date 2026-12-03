@@ -4,8 +4,8 @@
 // every intent has its palette entry in every language.
 
 use systemprompt_ui_views::business::{
-    GroupDraft, GroupProblem, MemberKind, MemberRow, MembersEdits, MembersHost, MembersIntent,
-    MembersLoad, MembersModel, members_bindings_in, members_page,
+    DirectoryRow, GroupDraft, MembersEdits, MembersHost, MembersIntent, MembersLoad, MembersModel,
+    PartyKind, members_bindings_in, members_page,
 };
 use systemprompt_ui_views::components::locale::Locale;
 use systemprompt_ui_views::components::theme::rune::{Cx, El, Runtime, TextEdit};
@@ -78,9 +78,9 @@ fn click(rt: &mut Runtime<App>, key: &str) {
     settle(rt);
 }
 
-fn member(id: &str, name: &str, kind: MemberKind, selected: bool) -> MemberRow {
-    MemberRow {
-        id: RowRef(id.to_owned()),
+fn member(id: &str, name: &str, kind: PartyKind, selected: bool) -> DirectoryRow {
+    DirectoryRow {
+        id: RowRef(format!("user:{id}")),
         name: name.to_owned(),
         handle: format!("@{id}"),
         kind,
@@ -92,11 +92,17 @@ fn ready(chosen: u32) -> MembersModel {
     MembersModel {
         place: Place::Pane,
         load: MembersLoad::Ready,
-        members: vec![
-            member("u1", "Ana", MemberKind::Person, chosen > 0),
-            member("u2", "Ben", MemberKind::Person, chosen > 1),
-            member("u3", "Visitor", MemberKind::Anonymous, false),
+        people: vec![
+            member("u1", "Ana", PartyKind::Person, chosen > 0),
+            member("u2", "Ben", PartyKind::Person, chosen > 1),
         ],
+        agents: vec![DirectoryRow {
+            id: RowRef("agent:scribe".to_owned()),
+            name: "Scribe".to_owned(),
+            handle: "scribe".to_owned(),
+            kind: PartyKind::Agent,
+            selected: false,
+        }],
         group: GroupDraft {
             chosen,
             ..GroupDraft::default()
@@ -128,7 +134,7 @@ fn each_state_says_itself_in_place_of_the_rows() {
     ] {
         let rt = app(state(load));
         assert!(has(&rt, key), "{key}");
-        assert!(!has(&rt, "member-u1"));
+        assert!(!has(&rt, "member-user:u1"));
     }
 }
 
@@ -178,28 +184,46 @@ fn the_empty_directory_is_said_in_each_language() {
 }
 
 #[test]
-fn a_member_row_shows_the_kind_as_a_quiet_label_and_hands_the_host_message() {
+fn people_and_agents_are_two_labelled_groups_and_only_agents_wear_the_badge() {
+    let rt = app(ready(0));
+    assert!(has(&rt, "members-people-title") && has(&rt, "members-agents-title"));
+    assert!(has(&rt, "member-user:u1") && has(&rt, "member-agent:scribe"));
+    assert!(has(&rt, "member-agent:scribe-agent"));
+    assert!(!has(&rt, "member-user:u1-agent"));
+}
+
+#[test]
+fn a_group_with_no_rows_says_so_in_its_own_place() {
+    let mut model = ready(0);
+    model.agents.clear();
+    let rt = app(model);
+    assert!(has(&rt, "members-agents-empty") && !has(&rt, "members-people-empty"));
+}
+
+#[test]
+fn a_row_hands_the_host_message_and_names_the_member_on_the_button() {
     let mut rt = app(ready(0));
-    assert_eq!(find(&rt, "member-u1-kind").label.as_deref(), Some("Person"));
-    assert_eq!(find(&rt, "member-u3-kind").label.as_deref(), Some("Guest"));
-    click(&mut rt, "member-message-u2");
+    click(&mut rt, "member-message-user:u2");
+    click(&mut rt, "member-message-agent:scribe");
     assert_eq!(
         rt.state.intents,
-        [MembersIntent::Message(RowRef("u2".to_owned()))]
+        [
+            MembersIntent::Message(RowRef("user:u2".to_owned())),
+            MembersIntent::Message(RowRef("agent:scribe".to_owned()))
+        ]
     );
-    assert!(
-        find(&rt, "member-message-u2")
-            .label
-            .is_some_and(|l| l == "Message Ben")
+    assert_eq!(
+        find(&rt, "member-message-user:u2").label.as_deref(),
+        Some("Message Ben")
     );
 }
 
 #[test]
 fn a_dm_being_opened_holds_the_other_message_buttons() {
     let mut model = ready(0);
-    model.opening = Some(RowRef("u1".to_owned()));
+    model.opening = Some(RowRef("user:u1".to_owned()));
     let mut rt = app(model);
-    click(&mut rt, "member-message-u2");
+    click(&mut rt, "member-message-user:u2");
     assert!(rt.state.intents.is_empty(), "a second open waits");
 }
 
@@ -207,10 +231,10 @@ fn a_dm_being_opened_holds_the_other_message_buttons() {
 fn the_selection_toggles_and_starts_a_group_only_when_something_is_chosen() {
     let mut idle = app(ready(0));
     assert!(!has(&idle, "members-group"));
-    click(&mut idle, "member-u1-select");
+    click(&mut idle, "member-user:u1-select");
     assert_eq!(
         idle.state.intents,
-        [MembersIntent::ToggleSelect(RowRef("u1".to_owned()))]
+        [MembersIntent::ToggleSelect(RowRef("user:u1".to_owned()))]
     );
     let mut rt = app(ready(2));
     assert!(find(&rt, "members-group").label.is_some());
@@ -223,58 +247,29 @@ fn the_selection_toggles_and_starts_a_group_only_when_something_is_chosen() {
 }
 
 #[test]
-fn a_group_that_cannot_start_says_why() {
-    for (problem, words) in [
-        (GroupProblem::BadName, "1 to 40"),
-        (GroupProblem::NeedsMore, "at least two"),
-    ] {
-        let mut model = ready(1);
-        model.group.problem = Some(problem);
-        let rt = app(model);
-        assert!(
-            find(&rt, "members-group-problem")
-                .label
-                .is_some_and(|l| l.contains(words))
-        );
-    }
-}
-
-#[test]
-fn search_refresh_and_load_more_reach_the_host() {
-    let mut model = ready(0);
-    model.more = true;
-    let mut rt = app(model);
-    for key in ["members-search-go", "members-refresh", "members-more"] {
-        click(&mut rt, key);
-    }
-    assert_eq!(
-        rt.state.intents,
-        [
-            MembersIntent::Search,
-            MembersIntent::Refresh,
-            MembersIntent::LoadMore
-        ]
-    );
-}
-
-#[test]
-fn a_quiet_failure_stays_above_the_rows() {
-    let mut model = ready(0);
-    model.failed = Some("not allowed".to_owned());
+fn a_group_name_the_server_would_refuse_says_why() {
+    let mut model = ready(1);
+    model.group.bad_name = true;
     let rt = app(model);
-    assert!(has(&rt, "member-u1"));
     assert!(
-        find(&rt, "members-failed")
+        find(&rt, "members-group-problem")
             .label
-            .is_some_and(|l| l.contains("not allowed"))
+            .is_some_and(|l| l.contains("1 to 40"))
     );
+}
+
+#[test]
+fn refresh_reaches_the_host() {
+    let mut rt = app(ready(0));
+    click(&mut rt, "members-refresh");
+    assert_eq!(rt.state.intents, [MembersIntent::Refresh]);
 }
 
 #[test]
 fn compact_is_one_column() {
     let (class, dims) = sizes()[0];
     let rt = app_at(ready(2), (class, dims), false);
-    let places: Vec<(f32, f32)> = ["member-u1", "member-u2", "member-u3"]
+    let places: Vec<(f32, f32)> = ["member-user:u1", "member-user:u2", "member-agent:scribe"]
         .into_iter()
         .map(|key| {
             rt.find(key)
@@ -306,16 +301,22 @@ fn every_state_passes_the_checks_at_each_size_in_both_schemes() {
 }
 
 #[test]
-fn every_intent_has_a_palette_entry_in_every_language() {
+fn every_intent_is_on_a_key_or_in_the_palette_in_every_language() {
     for locale in [Locale::En, Locale::Es, Locale::Fr, Locale::Nl] {
-        let row = Some(RowRef("u1".to_owned()));
+        let row = Some(RowRef("user:u1".to_owned()));
         let made: Vec<MembersIntent> = members_bindings_in(locale)
             .iter()
-            .inspect(|b| assert!(matches!(b.reach, Reach::Palette(title) if !title.is_empty())))
+            .inspect(|b| {
+                assert!(
+                    !matches!(b.reach, Reach::Palette(title) if title.is_empty()),
+                    "a palette entry is named"
+                );
+            })
             .filter_map(|b| b.intent(row.clone()))
             .collect();
-        assert_eq!(made.len(), 8);
-        assert!(made.contains(&MembersIntent::Message(RowRef("u1".to_owned()))));
-        assert!(made.contains(&MembersIntent::ToggleSelect(RowRef("u1".to_owned()))));
+        assert!(made.contains(&MembersIntent::Message(RowRef("user:u1".to_owned()))));
+        assert!(made.contains(&MembersIntent::ToggleSelect(RowRef("user:u1".to_owned()))));
+        assert!(made.contains(&MembersIntent::Refresh));
+        assert!(made.contains(&MembersIntent::CreateGroup));
     }
 }

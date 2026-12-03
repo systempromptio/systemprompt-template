@@ -9,7 +9,7 @@ use systemprompt_harness::members::notifications::{Notification, NotificationsHa
 use systemprompt_ui_views::frame::FrameIntent;
 use systemprompt_ui_views::frame::work::{DestinationView, WorkSubject};
 use systemprompt_ui_views::notifications::{
-    NOT_STATED, NotificationIntent, NotificationOpening, Subject, closed, notification_bindings,
+    NOT_STATED, NotificationIntent, NotificationOpening, closed, notification_bindings,
 };
 use systemprompt_ui_views::transcript::{Make, RowRef};
 
@@ -285,22 +285,12 @@ fn a_notice_about_a_conversation_opens_its_thread_in_messages() {
 }
 
 #[test]
-fn a_posted_message_is_one_row_pointing_at_the_thread_and_counted_apart_from_messages() {
+fn a_posted_message_counts_for_notifications_and_not_for_messages() {
     let mut app = everything();
     let posted = about("msg_conversation", "k1");
     app.on(Event::Notifications(NoticeEvent::Inbox(inbox_of(vec![
         posted,
     ]))));
-    let today = chrono::Local::now().date_naive();
-    let sessions = &app.sessions;
-    let with = app
-        .notices
-        .model((sessions, true), chrono::Utc::now(), today);
-    assert!(matches!(&with.notices[0].subject, Subject::Conversation(id) if id.0 == "k1"));
-    let without = app
-        .notices
-        .model((sessions, false), chrono::Utc::now(), today);
-    assert_eq!(without.notices[0].subject, Subject::Feed);
     assert_eq!(notifications::entry(&app).and_then(|d| d.count), Some(1));
     let messages = entries(&app).into_iter().find(|d| d.id == MESSAGES_ID);
     assert_eq!(

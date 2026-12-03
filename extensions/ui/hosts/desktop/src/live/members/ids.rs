@@ -1,5 +1,5 @@
-//! The typed ids of the messaging member's records, as its routes name them:
-//! each a plain string on the wire, never mixed with another kind.
+//! The typed ids of the business members' records, as their routes name
+//! them: each a plain string on the wire, never mixed with another kind.
 
 macro_rules! member_id {
     ($($(#[$meta:meta])* $name:ident),+ $(,)?) => {
@@ -31,10 +31,30 @@ macro_rules! member_id {
 }
 
 member_id! {
-    /// A messaging conversation.
-    ConversationId,
-    /// A message in a conversation.
-    ChatMessageId,
-    /// A user of the instance, as messaging names members and authors.
-    MemberUserId,
+    /// A page the page editor can open: `content:<source>/<slug>` or `config:<file>`.
+    PageRef,
+    /// A page draft or proposal.
+    PageDraftId,
+    /// A published page revision.
+    PageRevisionId,
+    /// A site-relative path the SEO member tracks, such as `/guides/x`.
+    SeoPath,
+    /// An SEO issue row.
+    SeoIssueId,
+    /// A CRM contact.
+    ContactId,
+    /// A CRM company.
+    CompanyId,
+    /// A CRM deal.
+    DealId,
+    /// A CRM pipeline stage, by its slug.
+    StageSlug,
+    /// A CRM task.
+    CrmTaskId,
+    /// A CRM email draft.
+    EmailDraftId,
+    /// A CRM interaction.
+    InteractionId,
+    /// A Google Drive file linked by the crm-google member.
+    DriveFileId,
 }

@@ -8,13 +8,13 @@
 use systemprompt_harness::client::screen::brain::FactDetail;
 use systemprompt_harness::members::notifications::{Inbox, Notification, NotificationsHandle};
 use systemprompt_identifiers::BrainFactId;
+use systemprompt_messaging_wire::ConversationId;
 use systemprompt_ui_views::frame::work::{DestinationView, WorkIntent, WorkSubject};
 use systemprompt_ui_views::notifications::{NoticeMark, NotificationIntent};
 use systemprompt_ui_views::transcript::RowRef;
 
 use super::super::error::LiveError;
-use super::super::members::{self, ids::ConversationId};
-use super::super::{Effect, Event, LiveApp, work};
+use super::super::{Effect, Event, LiveApp, members, work};
 use super::brain::BrainEffect;
 use super::notice_rows::{Lead, lead};
 use super::notifications::{NoticeEffect, NoticeEvent, Retry, admitted, row_of};
@@ -89,20 +89,15 @@ fn retry_opening(app: &mut LiveApp) {
 }
 
 // Why: a notice opens its subject where this window keeps it, marked read
-// on the way: its session in the centre, its conversation's thread in
-// Messages, a document, fact or decision in the working pane; one with no
-// page here opens its row's detail.
+// on the way: its session in the centre, a document, fact or decision in
+// the working pane, its conversation's thread in Messages; one with no page
+// here opens its row's detail.
 pub fn open_notice(app: &mut LiveApp, row: &RowRef, notice: &Notification) {
     let title = notice.title.clone();
     let subject = match lead(app, notice) {
         Lead::Session(id) => {
             mark(app, row);
             app.select(id);
-            return;
-        },
-        Lead::Conversation(id) => {
-            mark(app, row);
-            members::messages::open_conversation(app, ConversationId::new(id));
             return;
         },
         Lead::Fact(id) => {
@@ -117,6 +112,11 @@ pub fn open_notice(app: &mut LiveApp, row: &RowRef, notice: &Notification) {
         Lead::Decision(id) => {
             mark(app, row);
             WorkSubject::Decision { id, title }
+        },
+        Lead::Conversation(id) => {
+            mark(app, row);
+            members::messages::open_conversation(app, ConversationId::new(id));
+            return;
         },
         Lead::Detail => WorkSubject::Notice {
             id: row.0.clone(),
@@ -170,6 +170,9 @@ pub fn intent(app: &mut LiveApp, intent: NotificationIntent) {
             None => {},
         },
         NotificationIntent::RetryOpening => retry_opening(app),
+        NotificationIntent::OpenReference(reference) => {
+            members::messages::open_reference(app, reference);
+        },
         NotificationIntent::CloseOpening => {
             app.notices.opening = None;
             work::leave_detail(app, |s| matches!(s, WorkSubject::Notice { .. }));

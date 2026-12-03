@@ -25,6 +25,8 @@
 //! - `<scheme>://signin?instance=<address>` names the instance the sign-in gate
 //!   checks, in place of the build's default; only that address is contacted,
 //!   and signing in still needs the user.
+//! - `<scheme>://conversation?id=<conversation id>` opens that conversation's
+//!   thread in Messages, when the instance admits Messages.
 //! - `<scheme>://prompt?text=<text>` sends `text` in the window's current
 //!   session (a new one when none is open) as if it were typed and sent, with
 //!   the agent, model and delivery the composer would use.
@@ -44,6 +46,7 @@ use serde::{Deserialize, Serialize};
 use systemprompt_engine::store::{IdError, SessionId};
 use systemprompt_harness::extension::ExtensionId;
 use systemprompt_harness_brand::Channel;
+use systemprompt_messaging_wire::ConversationId;
 use url::Url;
 
 pub const MAX_PROMPT_CHARS: usize = 4_000;
@@ -99,6 +102,9 @@ pub enum Link {
     },
     SubmitPrompt {
         text: String,
+    },
+    OpenConversation {
+        id: ConversationId,
     },
 }
 
@@ -178,6 +184,12 @@ pub fn parse(scheme: &str, link: &str) -> Result<Link, LinkError> {
         "picker" => picker_link(&url),
         "revert" => revert_link(&url),
         "signin" => sign_in_link(&url),
+        "conversation" => {
+            let id = query(&url, "id").ok_or(LinkError::MissingParameter { name: "id" })?;
+            Ok(Link::OpenConversation {
+                id: ConversationId::new(id.trim()),
+            })
+        },
         "prompt" => {
             let text = query(&url, "text").ok_or(LinkError::MissingParameter { name: "text" })?;
             if text.chars().count() > MAX_PROMPT_CHARS {

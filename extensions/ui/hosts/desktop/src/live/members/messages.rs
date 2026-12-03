@@ -1,51 +1,30 @@
 //! The Messages destination: the team's conversations from the messaging
-//! member with their unread counts, the open thread (marked read up to its
-//! newest message once shown) and its composer, which can carry the Drive
-//! document open in this window as an attachment.
+//! member in four rail sections (groups, direct messages, agent
+//! conversations, agent-only conversations) with the organisation's people
+//! and agents beside them, the open thread (marked read up to its newest
+//! message once shown) and its composer, the new-group form and the list of
+//! public groups to join. The messaging stream keeps the unread count and
+//! the open thread current while the window follows a signed-in instance.
 
 use systemprompt_identifiers::DocumentId;
-use systemprompt_ui_views::business::MessagesIntent;
+use systemprompt_messaging_wire::{
+    ChannelSummary, ConversationId, ConversationKind, ConversationView, CreateConversation,
+    Directory, MemberKind, MemberRef, MessageView,
+};
+use systemprompt_ui_views::business::{GroupProblem, MessagesIntent};
+use systemprompt_ui_views::components::reference::KnownReferences;
 use systemprompt_ui_views::components::theme::rune::TextEdit;
-use systemprompt_ui_views::governance::PageLoad;
-
 use systemprompt_ui_views::frame::work::DestinationView;
+use systemprompt_ui_views::governance::PageLoad;
 
 use super::super::{Effect, LiveApp, work};
 use super::error::MembersError;
-use super::ids::ConversationId;
-use super::wire_messages::{ConversationView, MessageView};
-use super::{MemberEffect, people, read_failed};
+pub use super::messages_calls::{MessagesEffect, MessagesEvent};
+pub use super::messages_compose::open_reference;
+pub use super::messages_heard::heard;
+use super::messages_names::{directory_people, member_of};
+use super::{MemberEffect, messages_compose as compose};
 
-#[derive(Debug, Clone)]
-pub enum MessagesEffect {
-    List,
-    Thread(ConversationId),
-    Send {
-        id: ConversationId,
-        body: String,
-        attachments: Vec<DocumentId>,
-    },
-    MarkRead {
-        id: ConversationId,
-        seq: i64,
-    },
-}
-
-#[derive(Debug, Clone)]
-pub enum MessagesEvent {
-    Listed(Result<(Vec<ConversationView>, u64), MembersError>),
-    Thread {
-        id: ConversationId,
-        result: Result<Vec<MessageView>, MembersError>,
-    },
-    Sent {
-        id: ConversationId,
-        result: Result<MessageView, MembersError>,
-    },
-    Marked(Result<(), MembersError>),
-}
-
-/// The conversation shown and where its read and last send stand.
 #[derive(Debug, Clone)]
 pub struct OpenThread {
     pub id: ConversationId,
@@ -55,57 +34,150 @@ pub struct OpenThread {
     pub failed: Option<String>,
 }
 
+#[derive(Debug, Clone, Default)]
+pub struct ComposeState {
+    pub public: bool,
+    pub agent_only: bool,
+    pub invitees: Vec<MemberRef>,
+    pub busy: bool,
+    pub problem: Option<GroupProblem>,
+    pub failed: Option<String>,
+}
+
+#[derive(Debug, Clone, Default)]
+pub struct BrowseState {
+    pub load: PageLoad,
+    pub channels: Vec<ChannelSummary>,
+}
+
 #[derive(Debug, Default)]
 pub struct MessagesState {
     pub load: PageLoad,
     pub conversations: Vec<ConversationView>,
     pub unread: u64,
     pub open: Option<OpenThread>,
+    pub directory: Option<Directory>,
+    pub directory_error: Option<MembersError>,
+    pub browse: Option<BrowseState>,
+    pub compose: Option<ComposeState>,
+    pub starting: Option<MemberRef>,
     pub draft: TextEdit,
+    pub group_name: TextEdit,
+    pub opening: TextEdit,
+    pub search: TextEdit,
     pub attachments: Vec<(DocumentId, String)>,
-    pub earlier_shown: bool,
 }
 
-pub fn read(app: &mut LiveApp) {
+pub(super) fn push(app: &mut LiveApp, effect: MessagesEffect) {
+    app.push(Effect::Members(MemberEffect::Messages(effect)));
+}
+
+fn read_with(app: &mut LiveApp, directory: bool) {
     if app.members.messages.conversations.is_empty() {
         app.members.messages.load = PageLoad::Loading;
     }
-    app.push(Effect::Members(MemberEffect::Messages(
-        MessagesEffect::List,
-    )));
-    people::ensure(app);
-}
-
-// Why: a conversation is opened from elsewhere (a member's Message action, a
-// notification) as Messages' own thread, with the list read beside it.
-pub fn open_conversation(app: &mut LiveApp, id: ConversationId) {
-    work::open_destination(app, DestinationView::Messages);
-    open(app, id);
-}
-
-// Why: a conversation the caller just started is listed at once, so its
-// thread has a title before the list is read again.
-pub fn adopt(app: &mut LiveApp, conversation: ConversationView) {
-    let state = &mut app.members.messages;
-    if state.conversations.iter().any(|c| c.id == conversation.id) {
-        return;
+    push(app, MessagesEffect::List);
+    if directory || app.members.messages.directory.is_none() {
+        push(app, MessagesEffect::Directory);
     }
-    state.conversations.insert(0, conversation);
-    state.load = PageLoad::Ready;
 }
 
-fn open(app: &mut LiveApp, id: ConversationId) {
-    app.members.messages.earlier_shown = false;
-    app.members.messages.open = Some(OpenThread {
+pub fn read(app: &mut LiveApp) {
+    read_with(app, false);
+}
+
+pub(super) fn prime(app: &mut LiveApp) {
+    let state = &app.members.messages;
+    let list = state.conversations.is_empty() && state.load != PageLoad::Ready;
+    if state.directory.is_none() {
+        push(app, MessagesEffect::Directory);
+    }
+    if list {
+        push(app, MessagesEffect::List);
+    }
+}
+
+#[must_use]
+pub fn known_references(app: &LiveApp) -> KnownReferences {
+    let state = &app.members.messages;
+    let groups = state
+        .conversations
+        .iter()
+        .filter(|c| c.kind == ConversationKind::Channel)
+        .filter_map(|c| c.name.clone())
+        .filter(|n| !n.is_empty())
+        .collect();
+    let people = state
+        .directory
+        .as_ref()
+        .map(|d| directory_people(d).into_iter().map(|p| p.handle).collect())
+        .unwrap_or_default();
+    KnownReferences { groups, people }
+}
+
+pub(super) fn open(app: &mut LiveApp, id: ConversationId) {
+    let state = &mut app.members.messages;
+    state.compose = None;
+    state.browse = None;
+    state.open = Some(OpenThread {
         id: id.clone(),
         load: PageLoad::Loading,
         messages: Vec::new(),
         sending: false,
         failed: None,
     });
-    app.push(Effect::Members(MemberEffect::Messages(
-        MessagesEffect::Thread(id),
-    )));
+    push(app, MessagesEffect::Thread(id));
+}
+
+pub fn open_conversation(app: &mut LiveApp, id: ConversationId) {
+    work::open_destination(app, DestinationView::Messages);
+    open(app, id);
+}
+
+fn dm_with<'a>(state: &'a MessagesState, member: &MemberRef) -> Option<&'a ConversationView> {
+    let (id, kind) = match member {
+        MemberRef::User(user) => (user.as_str(), MemberKind::User),
+        MemberRef::Agent(name) => (name.as_str(), MemberKind::Agent),
+    };
+    state.conversations.iter().find(|c| {
+        c.kind == ConversationKind::Dm
+            && c.members
+                .iter()
+                .any(|m| m.kind == kind && m.id.as_str() == id)
+    })
+}
+
+pub fn start_dm(app: &mut LiveApp, member: MemberRef) {
+    if !work::shows(app, DestinationView::Messages) {
+        work::open_destination(app, DestinationView::Messages);
+    }
+    if let Some(id) = dm_with(&app.members.messages, &member).map(|c| c.id.clone()) {
+        open(app, id);
+        return;
+    }
+    if app.members.messages.starting.as_ref() == Some(&member) {
+        return;
+    }
+    app.members.messages.starting = Some(member.clone());
+    push(
+        app,
+        MessagesEffect::Create(CreateConversation::Dm { with: member }),
+    );
+}
+
+#[must_use]
+pub fn people(app: &LiveApp) -> Vec<(MemberRef, String)> {
+    app.members
+        .messages
+        .directory
+        .as_ref()
+        .map(|d| {
+            directory_people(d)
+                .into_iter()
+                .map(|p| (p.member, p.name))
+                .collect()
+        })
+        .unwrap_or_default()
 }
 
 fn send(app: &mut LiveApp) {
@@ -123,11 +195,11 @@ fn send(app: &mut LiveApp) {
         id: thread.id.clone(),
         body,
         attachments: state.attachments.iter().map(|(id, _)| id.clone()).collect(),
+        card: None,
     };
-    app.push(Effect::Members(MemberEffect::Messages(effect)));
+    push(app, effect);
 }
 
-// Why: the document open in this window's Drive goes with the next message.
 fn attach(app: &mut LiveApp) {
     let Some(open) = app.drive.open.as_ref() else {
         return;
@@ -142,7 +214,7 @@ fn attach(app: &mut LiveApp) {
 pub fn intent(app: &mut LiveApp, intent: MessagesIntent) {
     tracing::debug!(surface = "messages", intent = ?std::mem::discriminant(&intent), "a press reaches the host");
     match intent {
-        MessagesIntent::Refresh => read(app),
+        MessagesIntent::Refresh => read_with(app, true),
         MessagesIntent::Retry => match app.members.messages.open.as_ref().map(|t| t.id.clone()) {
             Some(id) => open(app, id),
             None => read(app),
@@ -154,89 +226,30 @@ pub fn intent(app: &mut LiveApp, intent: MessagesIntent) {
         },
         MessagesIntent::Send => send(app),
         MessagesIntent::AttachOpenDocument => attach(app),
-        MessagesIntent::ToggleEarlier => {
-            let shown = &mut app.members.messages.earlier_shown;
-            *shown = !*shown;
-        },
         MessagesIntent::RemoveAttachment(row) => {
             app.members
                 .messages
                 .attachments
                 .retain(|(id, _)| id.as_str() != row.0);
         },
-    }
-}
-
-fn opened(app: &mut LiveApp, id: &ConversationId, result: Result<Vec<MessageView>, MembersError>) {
-    let state = &mut app.members.messages;
-    let Some(thread) = state.open.as_mut().filter(|t| t.id == *id) else {
-        return;
-    };
-    match result {
-        Ok(mut messages) => {
-            messages.sort_by_key(|m| m.seq);
-            let newest = messages.last().map(|m| m.seq);
-            thread.load = if messages.is_empty() {
-                PageLoad::Empty
-            } else {
-                PageLoad::Ready
-            };
-            thread.messages = messages;
-            let mut cleared = 0;
-            if let Some(c) = state.conversations.iter_mut().find(|c| c.id == *id) {
-                cleared = u64::try_from(c.unread).unwrap_or(0);
-                c.unread = 0;
-            }
-            state.unread = state.unread.saturating_sub(cleared);
-            if let Some(seq) = newest {
-                let effect = MessagesEffect::MarkRead {
-                    id: id.clone(),
-                    seq,
-                };
-                app.push(Effect::Members(MemberEffect::Messages(effect)));
+        MessagesIntent::OpenReference(reference) => open_reference(app, reference),
+        MessagesIntent::StartDm(row) => {
+            if let Some(member) = member_of(&row) {
+                start_dm(app, member);
             }
         },
-        Err(cause) => thread.load = read_failed(&thread.load, &cause),
-    }
-}
-
-pub fn heard(app: &mut LiveApp, event: MessagesEvent) {
-    match event {
-        MessagesEvent::Listed(Ok((conversations, unread))) => {
-            let state = &mut app.members.messages;
-            state.load = if conversations.is_empty() {
-                PageLoad::Empty
-            } else {
-                PageLoad::Ready
-            };
-            state.conversations = conversations;
-            state.unread = unread;
-        },
-        MessagesEvent::Listed(Err(cause)) => {
-            let state = &mut app.members.messages;
-            state.load = read_failed(&state.load, &cause);
-        },
-        MessagesEvent::Thread { id, result } => opened(app, &id, result),
-        MessagesEvent::Sent { id, result } => {
-            let state = &mut app.members.messages;
-            let Some(thread) = state.open.as_mut().filter(|t| t.id == id) else {
-                return;
-            };
-            thread.sending = false;
-            match result {
-                Ok(message) => {
-                    thread.messages.push(message);
-                    thread.load = PageLoad::Ready;
-                    state.draft.replace_text(String::new());
-                    state.attachments.clear();
-                },
-                Err(cause) => thread.failed = Some(cause.to_string()),
-            }
-        },
-        MessagesEvent::Marked(result) => {
-            if let Err(cause) = result {
-                tracing::debug!(error = %cause, "a conversation was not marked read");
-            }
-        },
+        MessagesIntent::NewGroup => compose::begin(app),
+        MessagesIntent::CancelNew => app.members.messages.compose = None,
+        MessagesIntent::SetVisibility(public) => compose::set_public(app, public),
+        MessagesIntent::SetAgentOnly(on) => compose::set_agent_only(app, on),
+        MessagesIntent::ToggleInvite(row) => compose::toggle(app, &row),
+        MessagesIntent::CreateGroup => compose::create(app),
+        MessagesIntent::Browse => compose::browse(app),
+        MessagesIntent::CloseBrowse => app.members.messages.browse = None,
+        MessagesIntent::Join(row) => compose::join(app, ConversationId::new(row.0)),
+        MessagesIntent::Leave => compose::leave(app),
+        MessagesIntent::AddMember(row) => compose::add_member(app, &row),
+        MessagesIntent::Continue => compose::refill(app),
+        MessagesIntent::OpenCard(row) => compose::open_card(app, &row),
     }
 }

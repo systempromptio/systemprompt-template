@@ -123,5 +123,6 @@ pub(super) const fn text(key: TranscriptWords) -> &'static str {
         TranscriptWords::PaletteReload => "Recharger la conversation",
         TranscriptWords::PaletteCopy => "Copier le message sélectionné",
         TranscriptWords::PaletteRevert => "Revenir au message sélectionné",
+        TranscriptWords::PaletteOpenReference => "Ouvrir la conversation mentionnée",
     }
 }

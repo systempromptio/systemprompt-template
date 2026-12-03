@@ -51,33 +51,64 @@ pub fn typing(text: &str, caret: usize) -> Option<Typing> {
     })
 }
 
-fn word_char(c: char) -> bool {
+pub(crate) fn word_char(c: char) -> bool {
     c.is_alphanumeric() || c == '_'
+}
+
+fn prefix_len(rest: &str, name: &str, fold: bool) -> Option<usize> {
+    let mut chars = rest.char_indices();
+    for wanted in name.chars() {
+        let (_, got) = chars.next()?;
+        let same = if fold {
+            got.to_lowercase().eq(wanted.to_lowercase())
+        } else {
+            got == wanted
+        };
+        if !same {
+            return None;
+        }
+    }
+    Some(chars.next().map_or(rest.len(), |(i, _)| i))
+}
+
+#[must_use]
+pub fn marked(text: &str, sigil: char, names: &[&str], fold: bool) -> Vec<(usize, usize, usize)> {
+    let mut words: Vec<(usize, &str)> = names
+        .iter()
+        .copied()
+        .enumerate()
+        .filter(|(_, n)| !n.is_empty())
+        .collect();
+    words.sort_by_key(|(_, w)| std::cmp::Reverse(w.chars().count()));
+    words.dedup_by(|a, b| a.1 == b.1);
+    let mut found = Vec::new();
+    let mut from = 0;
+    while let Some(rel) = text[from..].find(sigil) {
+        let at = from + rel;
+        let rest = &text[at + sigil.len_utf8()..];
+        let hit = words.iter().find_map(|(i, w)| {
+            prefix_len(rest, w, fold)
+                .filter(|len| !rest[*len..].chars().next().is_some_and(word_char))
+                .map(|len| (*i, len))
+        });
+        match hit {
+            Some((i, len)) => {
+                let end = at + sigil.len_utf8() + len;
+                found.push((at, end, i));
+                from = end;
+            },
+            None => from = at + sigil.len_utf8(),
+        }
+    }
+    found
 }
 
 #[must_use]
 pub fn mentions(text: &str, names: &[&str]) -> Vec<(usize, usize)> {
-    let mut words: Vec<&str> = names.iter().copied().filter(|n| !n.is_empty()).collect();
-    words.sort_by_key(|w| std::cmp::Reverse(w.len()));
-    words.dedup();
-    let mut found = Vec::new();
-    let mut from = 0;
-    while let Some(rel) = text[from..].find('@') {
-        let at = from + rel;
-        let rest = &text[at + 1..];
-        let hit = words.iter().find(|w| {
-            rest.starts_with(**w) && !rest[w.len()..].chars().next().is_some_and(word_char)
-        });
-        match hit {
-            Some(word) => {
-                let end = at + 1 + word.len();
-                found.push((at, end));
-                from = end;
-            },
-            None => from = at + 1,
-        }
-    }
-    found
+    marked(text, '@', names, false)
+        .into_iter()
+        .map(|(start, end, _)| (start, end))
+        .collect()
 }
 
 #[must_use]

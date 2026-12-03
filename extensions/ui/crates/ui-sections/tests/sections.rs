@@ -2,5 +2,7 @@
 // compile once: each section's reducer tests live in their own directory.
 #![cfg(test)]
 
+mod approvals;
+mod notifications;
 mod scheduled;
 mod settings;

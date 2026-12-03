@@ -40,6 +40,8 @@ systemprompt-identifiers = { workspace = true }
 systemprompt-drive = { workspace = true, features = ["collab"] }
 systemprompt-routines = { workspace = true }
 systemprompt-knowledge-wire = { workspace = true }
+# Why: the messaging member's client contract, shared with the instance side.
+systemprompt-messaging-wire = { workspace = true }
 systemprompt-harness-brand = { workspace = true }
 # Why: the self-update's feed, verified download and install; its calls take
 # the reqwest client they run on.

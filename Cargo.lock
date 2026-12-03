@@ -8543,9 +8543,23 @@ dependencies = [
  "systemprompt",
  "systemprompt-extension",
  "systemprompt-member-kit",
+ "systemprompt-messaging-wire",
  "thiserror 2.0.21",
  "tokio",
  "tracing",
+ "uuid",
+]
+
+[[package]]
+name = "systemprompt-messaging-wire"
+version = "0.87.0"
+dependencies = [
+ "chrono",
+ "schemars 1.2.2",
+ "serde",
+ "serde_json",
+ "sqlx",
+ "systemprompt-identifiers",
  "uuid",
 ]
 

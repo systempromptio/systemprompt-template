@@ -4,7 +4,11 @@
 //! among them), one entry per destination (one the instance refuses listed with
 //! its reason, taking no choice), the working pane's Back, Forward and Close
 //! while it holds a subject, the sessions in the list, each Settings section,
-//! the model and project pickers, the colour scheme, signing out and quitting.
+//! the model and project pickers, the colour scheme, signing out and quitting,
+//! and, while Messages is admitted, one entry per conversation (opening its
+//! thread) and one per person or agent in the directory (starting a direct
+//! message), and, while a session, a document or an approval is in front,
+//! one "Share to" entry per conversation this account posts to.
 //!
 //! A choice runs the same handler its own control does.
 
@@ -24,6 +28,7 @@ use systemprompt_ui_views::pickers::{PickerKind, session_items};
 use systemprompt_ui_views::settings::{SettingsSection, ThemeChoice};
 
 use super::intents::{self, MODEL_CHIP};
+use super::palette_messages::{self, messages_entries};
 use super::toasts::words::HostWords;
 use super::{Effect, LiveApp, work};
 
@@ -79,6 +84,9 @@ pub fn entries(app: &LiveApp, offers: FrameOffers, listed: &[Destination]) -> Ve
             .map(|item| PaletteEntry::new(format!("{SESSION}{}", item.id), item.label, item.group)),
     );
     let signed_in = !app.needs_sign_in();
+    if signed_in {
+        all.extend(messages_entries(app));
+    }
     all.extend(update_entries(app));
     let general = say(HostWords::GroupGeneral);
     if signed_in {
@@ -147,7 +155,7 @@ pub fn run(app: &mut LiveApp, id: &str) {
     }
     if super::shell_extras::run_palette(app, id)
         || super::remote::run_palette(app, id)
-        || super::members::palette::run_palette(app, id)
+        || palette_messages::run(app, id)
     {
         return;
     }

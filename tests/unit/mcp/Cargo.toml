@@ -19,6 +19,7 @@ serde = { workspace = true }
 serde_json = { workspace = true }
 tempfile = { workspace = true }
 systemprompt-messaging = { workspace = true }
+systemprompt-messaging-wire = { workspace = true }
 sqlx = { workspace = true }
 uuid = { workspace = true }
 chrono = { workspace = true }

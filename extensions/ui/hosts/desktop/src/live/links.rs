@@ -2,8 +2,9 @@
 //!
 //! What the live app has is opened: a directory as the project, a new
 //! session with an optional draft, a saved session, the sign-in at an
-//! address, the model picker, a prompt and a revert, which opens the session
-//! and asks to confirm as Revert to here does. A link to something this
+//! address, the model picker, a prompt, a conversation's thread in Messages,
+//! and a revert, which opens the session and asks to confirm as Revert to here
+//! does. A link to something this
 //! window does not have (Settings, an extension's screen, the agent picker)
 //! is logged and ignored, never half-opened (N13).
 
@@ -52,6 +53,9 @@ pub fn apply(app: &mut LiveApp, link: Link, submits: bool) {
         } if !app.needs_sign_in() => app.picker.open(PickerKind::Model, MODEL_CHIP),
         Link::SubmitPrompt { text } => prompt(app, &text, submits),
         Link::ConfirmRevert { session, prompt } => app.revert_link(session, prompt),
+        Link::OpenConversation { id } if !app.needs_sign_in() => {
+            super::members::messages::open_conversation(app, id);
+        },
         other => {
             tracing::info!(link = ?other, "a link to something this window does not have was ignored");
         },

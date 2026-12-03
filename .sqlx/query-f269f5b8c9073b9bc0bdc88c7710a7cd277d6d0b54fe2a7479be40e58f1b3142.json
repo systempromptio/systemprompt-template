@@ -1,0 +1,22 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO msg_messages\n                 (id, conversation_id, seq, author_id, author_kind, body, card_kind, card_id, card_title)\n             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Int8",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "f269f5b8c9073b9bc0bdc88c7710a7cd277d6d0b54fe2a7479be40e58f1b3142"
+}
