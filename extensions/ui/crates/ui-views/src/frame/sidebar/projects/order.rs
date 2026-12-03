@@ -55,21 +55,3 @@ pub fn move_project(
     rest.insert(at, id.clone());
     (rest != order).then_some(rest)
 }
-
-// Why: `id` moved one place among the shown projects, past its shown
-// neighbour; none at either end.
-#[must_use]
-pub fn step_project(
-    order: &[ProjectId],
-    shown: &[ProjectId],
-    id: &ProjectId,
-    later: bool,
-) -> Option<Vec<ProjectId>> {
-    let at = shown.iter().position(|p| p == id)?;
-    let (neighbour, place) = if later {
-        (shown.get(at + 1)?, ProjectPlace::After)
-    } else {
-        (shown.get(at.checked_sub(1)?)?, ProjectPlace::Before)
-    };
-    move_project(order, id, neighbour, place)
-}

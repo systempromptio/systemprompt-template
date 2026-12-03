@@ -70,6 +70,7 @@ fn view(s: &Updates, _: &mut Cx<Updates>) -> El {
             frame,
             set_auto_download: |s, on| s.auto = on,
             set_release_notes: |s, on| s.notes = on,
+            more: Vec::new(),
         }),
         ..SettingsExtras::default()
     };

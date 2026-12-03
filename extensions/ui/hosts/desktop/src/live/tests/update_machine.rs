@@ -54,6 +54,7 @@ pub(super) fn manifest(notes: Option<&str>) -> ReleaseManifest {
         size: 2048,
         notes_url: None,
         notes: notes.map(str::to_owned),
+        rollout: None,
     }
 }
 

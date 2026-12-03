@@ -20,8 +20,10 @@ use crate::state::{Intent, PhoneState};
 
 mod holds;
 mod key;
+mod lapse;
 mod steps;
 mod strings;
+mod words;
 
 pub(super) const SIGNIN_KEY: &str = "signin";
 pub(super) const HEADING_KEY: &str = "signin-heading";
@@ -92,7 +94,8 @@ fn step(c: &Ctx<'_>, s: &PhoneState) -> Step {
         | SignInStage::Problem(_)
         | SignInStage::Syncing
         | SignInStage::SyncFailed { .. }
-        | SignInStage::Unavailable { .. } => holds::step(c, s),
+        | SignInStage::Unavailable { .. }
+        | SignInStage::Lapsed { .. } => holds::step(c, s),
     }
 }
 

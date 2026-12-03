@@ -143,6 +143,10 @@ pub enum SignInStage {
     Unavailable {
         cause: String,
     },
+    Lapsed {
+        instance: String,
+        address: String,
+    },
 }
 
 /// A refusal that is its own step: nothing on the address field fixes it.
@@ -151,6 +155,7 @@ pub enum SignInProblem {
     CleartextRefused { address: String },
     CertificateRefused { address: String },
     Incompatible { missing: Vec<String> },
+    Denied { instance: String },
 }
 
 impl Default for SignInStage {
@@ -178,6 +183,7 @@ impl SignInStage {
             Self::Syncing => "syncing",
             Self::SyncFailed { .. } => "sync-failed",
             Self::Unavailable { .. } => "unavailable",
+            Self::Lapsed { .. } => "lapsed",
         }
     }
 }

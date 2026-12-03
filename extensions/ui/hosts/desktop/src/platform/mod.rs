@@ -61,6 +61,7 @@ mod fx;
 mod icon;
 pub mod info_plist;
 pub mod keep_awake;
+pub mod keep_running;
 mod logging;
 pub mod notify_click;
 pub mod pdf;

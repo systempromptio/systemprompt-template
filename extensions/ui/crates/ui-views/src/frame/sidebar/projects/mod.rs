@@ -13,7 +13,7 @@ mod strings;
 mod view;
 
 pub use bindings::project_order_bindings;
-pub use order::{ProjectPlace, added, move_project, sorted, step_project};
+pub use order::{ProjectPlace, added, move_project, sorted};
 pub use view::{PROJECT_LIST_KEY, ProjectHost, project_list};
 
 use systemprompt_identifiers::engine::ProjectId;

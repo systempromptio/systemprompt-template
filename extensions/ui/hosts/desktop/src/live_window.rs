@@ -3,6 +3,7 @@
 use systemprompt_ui_desktop::live::launch as live_app;
 use systemprompt_ui_desktop::live::paths::LivePaths;
 use systemprompt_ui_desktop::live::prefs::Prefs;
+use systemprompt_ui_desktop::live::update::close::{close_request, quit_request};
 use systemprompt_ui_desktop::live::view::title_bar;
 use systemprompt_ui_desktop::platform;
 use systemprompt_ui_views::components::theme::UiTheme;
@@ -47,6 +48,13 @@ pub(crate) fn live(
         systemprompt_ui_desktop::live::menubar::native_items(Prefs::load(&window_file).locale());
     let app = platform::window(app, theme, title_bar(theme), menus);
     let app = platform::window_frame::remember(app, &frames_root, &mut session);
+    // Why: with the tray a close keeps the app running and a quit asks the
+    // update first; a copy on its own root has no tray to come back from.
+    let app = if own_root {
+        app
+    } else {
+        platform::keep_running::keep_running(app, close_request, quit_request)
+    };
     let (app, tray) = if own_root {
         (app, None)
     } else {

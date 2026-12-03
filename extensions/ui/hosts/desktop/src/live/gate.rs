@@ -166,8 +166,12 @@ pub fn apply(app: &mut LiveApp, intent: SignInIntent) {
     match intent {
         SignInIntent::Begin => gate.stage = instance_step(false, None),
         SignInIntent::SubmitAddress => submit(app),
-        SignInIntent::ChooseInstance(RowRef(i)) => {
-            let url = i
+        SignInIntent::ChooseInstance(row) => {
+            if super::accounts::choose_instance(app, &row) {
+                return;
+            }
+            let url = row
+                .0
                 .parse::<usize>()
                 .ok()
                 .and_then(|i| app.accounts.accounts.get(i))
@@ -192,6 +196,11 @@ pub fn apply(app: &mut LiveApp, intent: SignInIntent) {
             }
         },
         SignInIntent::Back | SignInIntent::Cancel => back(app),
+        SignInIntent::Retry
+            if gate.stage == SignInStage::Problem(SignInProblem::AccountsUnavailable) =>
+        {
+            super::accounts::retry_choose(app);
+        },
         // Why: a key that could not be kept is asked for again from its
         // review; a refusal at the address (no harness served) goes back to
         // the address; any other retries the browser step.
@@ -215,13 +224,8 @@ pub fn apply(app: &mut LiveApp, intent: SignInIntent) {
             };
             gate.stage = stage;
         },
-        SignInIntent::Continue => {
-            if matches!(gate.stage, SignInStage::Success { .. }) {
-                app.gate = None;
-                app.signed_in();
-                app.follow_key_offer();
-            }
-        },
+        SignInIntent::Continue => super::accounts::proceed(app),
+        SignInIntent::Finish => super::accounts::finish(app),
         SignInIntent::SignOut => app.sign_out(),
         SignInIntent::TrustKey => app.trust_key(),
         SignInIntent::OpenUpdate => open_update(app),
@@ -233,8 +237,7 @@ pub fn apply(app: &mut LiveApp, intent: SignInIntent) {
         | SignInIntent::ChoosePairing
         | SignInIntent::ScanCode
         | SignInIntent::TypeCode
-        | SignInIntent::SubmitCode
-        | SignInIntent::Finish => {},
+        | SignInIntent::SubmitCode => {},
     }
 }
 
@@ -272,7 +275,7 @@ pub fn ended(app: &mut LiveApp, outcome: SignInOutcome) {
                 .unwrap_or_default(),
         },
         SignInOutcome::Cancelled => browser(gate, false),
-        SignInOutcome::Denied => SignInStage::Problem(SignInProblem::Refused),
+        SignInOutcome::Denied => SignInStage::Problem(SignInProblem::Denied),
         SignInOutcome::Expired => SignInStage::Problem(SignInProblem::CodeExpired),
         SignInOutcome::Failed(f) => SignInStage::Problem(failure(f, address)),
     };

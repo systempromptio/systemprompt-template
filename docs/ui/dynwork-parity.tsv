@@ -513,10 +513,10 @@ contract	dynwork-desktop@main:dynwork/packages/gui/src/accounts/contract.ts	shel
 contract	dynwork-desktop@main:dynwork/packages/gui/src/update-test/contract.ts	shell	6	todo	
 contract	dynwork-desktop@main:dynwork/packages/server-plugin/src/accounts/contract.ts	shell	6	todo	
 contract	dynwork-desktop@main:dynwork/packages/server-plugin/src/contract.ts	shell	6	todo	
-source	dynwork-desktop@main:dynwork/packages/gui/src/about/about.css	shell	6	todo	
-source	dynwork-desktop@main:dynwork/packages/gui/src/about/about.tsx	shell	6	todo	
-source	dynwork-desktop@main:dynwork/packages/gui/src/about/model.ts	shell	6	todo	
-source	dynwork-desktop@main:dynwork/packages/gui/src/about/register.tsx	shell	6	todo	
+source	dynwork-desktop@main:dynwork/packages/gui/src/about/about.css	shell	6	done	extensions/ui/crates/ui-views/src/update/about.rs
+source	dynwork-desktop@main:dynwork/packages/gui/src/about/about.tsx	shell	6	done	extensions/ui/crates/ui-views/src/update/about.rs
+source	dynwork-desktop@main:dynwork/packages/gui/src/about/model.ts	shell	6	done	extensions/ui/hosts/desktop/src/live/update/flow.rs
+source	dynwork-desktop@main:dynwork/packages/gui/src/about/register.tsx	shell	6	done	extensions/ui/hosts/desktop/src/live/update/view.rs
 source	dynwork-desktop@main:dynwork/packages/gui/src/accounts/bridge.ts	shell	6	todo	
 source	dynwork-desktop@main:dynwork/packages/gui/src/accounts/index.ts	shell	6	todo	
 source	dynwork-desktop@main:dynwork/packages/gui/src/accounts/ipc.ts	shell	6	todo	
@@ -524,25 +524,25 @@ source	dynwork-desktop@main:dynwork/packages/gui/src/accounts/main.ts	shell	6	to
 source	dynwork-desktop@main:dynwork/packages/gui/src/accounts/person.ts	shell	6	todo	
 source	dynwork-desktop@main:dynwork/packages/gui/src/accounts/renderer.ts	shell	6	todo	
 source	dynwork-desktop@main:dynwork/packages/gui/src/accounts/ui/accounts.css	shell	6	todo	
-source	dynwork-desktop@main:dynwork/packages/gui/src/accounts/ui/add.tsx	shell	6	todo	
+source	dynwork-desktop@main:dynwork/packages/gui/src/accounts/ui/add.tsx	shell	6	done	extensions/ui/crates/ui-views/src/accounts/add.rs extensions/ui/hosts/desktop/src/live/accounts/add.rs
 source	dynwork-desktop@main:dynwork/packages/gui/src/accounts/ui/controller.ts	shell	6	todo	
-source	dynwork-desktop@main:dynwork/packages/gui/src/accounts/ui/lapse.tsx	shell	6	todo	
+source	dynwork-desktop@main:dynwork/packages/gui/src/accounts/ui/lapse.tsx	shell	6	done	extensions/ui/crates/ui-views/src/accounts/notices.rs extensions/ui/hosts/desktop/src/live/accounts/events.rs
 source	dynwork-desktop@main:dynwork/packages/gui/src/accounts/ui/model.ts	shell	6	todo	
-source	dynwork-desktop@main:dynwork/packages/gui/src/accounts/ui/page.tsx	shell	6	todo	
+source	dynwork-desktop@main:dynwork/packages/gui/src/accounts/ui/page.tsx	shell	6	done	extensions/ui/crates/ui-views/src/accounts/page.rs extensions/ui/hosts/desktop/src/live/accounts/mod.rs
 source	dynwork-desktop@main:dynwork/packages/gui/src/accounts/ui/person.tsx	shell	6	todo	
-source	dynwork-desktop@main:dynwork/packages/gui/src/accounts/ui/pill.tsx	shell	6	todo	
+source	dynwork-desktop@main:dynwork/packages/gui/src/accounts/ui/pill.tsx	shell	6	done	extensions/ui/crates/ui-views/src/accounts/pill.rs extensions/ui/hosts/desktop/src/live/accounts/draw.rs
 source	dynwork-desktop@main:dynwork/packages/gui/src/accounts/ui/register.tsx	shell	6	todo	
-source	dynwork-desktop@main:dynwork/packages/gui/src/accounts/ui/text.ts	shell	6	todo	
+source	dynwork-desktop@main:dynwork/packages/gui/src/accounts/ui/text.ts	shell	6	done	extensions/ui/crates/ui-views/src/accounts/words/mod.rs
 source	dynwork-desktop@main:dynwork/packages/gui/src/accounts/vault.ts	shell	6	todo	
 source	dynwork-desktop@main:dynwork/packages/gui/src/brand.css	shell	6	todo	
 source	dynwork-desktop@main:dynwork/packages/gui/src/linux-install/linux-install.ts	shell	6	todo	
 source	dynwork-desktop@main:dynwork/packages/gui/src/naming/naming.ts	shell	6	todo	
-source	dynwork-desktop@main:dynwork/packages/gui/src/rollout/rollout.ts	shell	6	todo	
+source	dynwork-desktop@main:dynwork/packages/gui/src/rollout/rollout.ts	shell	6	done	extensions/ui/hosts/desktop/src/live/update/rollout.rs extensions/ui/hosts/desktop/src/live/update/install_id.rs
 source	dynwork-desktop@main:dynwork/packages/gui/src/service.ts	shell	6	todo	
 source	dynwork-desktop@main:dynwork/packages/gui/src/signin/accounts.ts	shell	6	todo	
 source	dynwork-desktop@main:dynwork/packages/gui/src/signin/connect.css	shell	6	todo	
 source	dynwork-desktop@main:dynwork/packages/gui/src/signin/connect.tsx	shell	6	todo	
-source	dynwork-desktop@main:dynwork/packages/gui/src/signin/copy.ts	shell	6	todo	
+source	dynwork-desktop@main:dynwork/packages/gui/src/signin/copy.ts	shell	6	done	extensions/ui/crates/ui-views/src/signin/strings
 source	dynwork-desktop@main:dynwork/packages/gui/src/signin/flag.ts	shell	6	todo	
 source	dynwork-desktop@main:dynwork/packages/gui/src/signin/flow.ts	shell	6	todo	
 source	dynwork-desktop@main:dynwork/packages/gui/src/signin/gate.tsx	shell	6	todo	
@@ -552,9 +552,9 @@ source	dynwork-desktop@main:dynwork/packages/gui/src/signin/signin.css	shell	6	t
 source	dynwork-desktop@main:dynwork/packages/gui/src/signin/visibility.ts	shell	6	todo	
 source	dynwork-desktop@main:dynwork/packages/gui/src/sync/bridge.ts	shell	6	todo	
 source	dynwork-desktop@main:dynwork/packages/gui/src/update-test/main-off.ts	shell	6	todo	
-source	dynwork-desktop@main:dynwork/packages/gui/src/update-test/main.ts	shell	6	todo	
+source	dynwork-desktop@main:dynwork/packages/gui/src/update-test/main.ts	shell	6	done	extensions/ui/hosts/desktop/src/live/update/prompt.rs extensions/ui/hosts/desktop/src/live/tests/update_prompt.rs
 source	dynwork-desktop@main:dynwork/packages/gui/src/update-test/renderer-off.ts	shell	6	todo	
-source	dynwork-desktop@main:dynwork/packages/gui/src/update-test/renderer.ts	shell	6	todo	
+source	dynwork-desktop@main:dynwork/packages/gui/src/update-test/renderer.ts	shell	6	done	extensions/ui/hosts/desktop/src/live/update/flow.rs extensions/ui/hosts/desktop/src/live/tests/update_prompt.rs
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/badges.css	shell	6	todo	
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/brand.css	shell	6	todo	
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/brand.tsx	shell	6	todo	
@@ -612,10 +612,10 @@ source	dynwork-desktop@main:dynwork/packages/sp-client/src/person.ts	shell	6	tod
 source	dynwork-desktop@main:dynwork/packages/sp-client/src/plugins.ts	shell	6	todo	
 source	dynwork-desktop@main:dynwork/packages/sp-client/src/schema.ts	shell	6	todo	
 source	dynwork-desktop@main:dynwork/packages/sp-client/src/server.ts	shell	6	todo	
-strings	dynwork-desktop@main:dynwork/packages/gui/src/about/i18n/en.ts	shell	6	todo	
-strings	dynwork-desktop@main:dynwork/packages/gui/src/accounts/i18n/en.ts	shell	6	todo	
+strings	dynwork-desktop@main:dynwork/packages/gui/src/about/i18n/en.ts	shell	6	done	extensions/ui/crates/ui-views/src/update/words
+strings	dynwork-desktop@main:dynwork/packages/gui/src/accounts/i18n/en.ts	shell	6	done	extensions/ui/crates/ui-views/src/accounts/words/en.rs
 strings	dynwork-desktop@main:dynwork/packages/gui/src/views/en.ts	shell	6	todo	
-test	dynwork-desktop@main:dynwork/packages/gui/test/about/model.test.ts	shell	6	todo	
+test	dynwork-desktop@main:dynwork/packages/gui/test/about/model.test.ts	shell	6	done	extensions/ui/crates/ui-views/tests/update_flow.rs
 test	dynwork-desktop@main:dynwork/packages/gui/test/accounts/bridge.test.ts	shell	6	todo	
 test	dynwork-desktop@main:dynwork/packages/gui/test/accounts/client.test.ts	shell	6	todo	
 test	dynwork-desktop@main:dynwork/packages/gui/test/accounts/ipc.test.ts	shell	6	todo	
@@ -623,7 +623,7 @@ test	dynwork-desktop@main:dynwork/packages/gui/test/accounts/person.test.ts	shel
 test	dynwork-desktop@main:dynwork/packages/gui/test/accounts/registration.test.ts	shell	6	todo	
 test	dynwork-desktop@main:dynwork/packages/gui/test/linux-install/linux-install.test.ts	shell	6	todo	
 test	dynwork-desktop@main:dynwork/packages/gui/test/naming/naming.test.ts	shell	6	todo	
-test	dynwork-desktop@main:dynwork/packages/gui/test/rollout/rollout.test.ts	shell	6	todo	
+test	dynwork-desktop@main:dynwork/packages/gui/test/rollout/rollout.test.ts	shell	6	done	extensions/ui/hosts/desktop/src/live/tests/update_prompt.rs
 test	dynwork-desktop@main:dynwork/packages/gui/test/service/service-layout.test.ts	shell	6	todo	
 test	dynwork-desktop@main:dynwork/packages/gui/test/signin/flag.test.ts	shell	6	todo	
 test	dynwork-desktop@main:dynwork/packages/gui/test/signin/flow.test.ts	shell	6	todo	

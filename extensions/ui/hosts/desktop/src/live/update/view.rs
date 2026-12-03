@@ -6,13 +6,16 @@
 
 use systemprompt_harness::client::screen::frame::TitleBarModel;
 use systemprompt_ui_views::components::theme::Tokens;
-use systemprompt_ui_views::components::theme::rune::El;
+use systemprompt_ui_views::components::theme::rune::{El, col, row};
 use systemprompt_ui_views::frame::work::{ColumnDrag, Fit};
 use systemprompt_ui_views::frame::{
     AppMenu, BarExtras, HeaderLayers, SizeClass, TitleBarStatus, UpdateBar, UpdateLine, UpdateView,
     WhatsNewHost, titlebar_updating, whats_new_dialog,
 };
 use systemprompt_ui_views::settings::UpdatesAccess;
+use systemprompt_ui_views::update::{
+    keep_running_note, keep_running_row, update_about, update_flow, update_pill,
+};
 use systemprompt_update::UpdatePhase;
 
 use super::super::{LiveApp, intents};
@@ -102,6 +105,26 @@ pub fn titlebar(
     layer: &mut Vec<El>,
 ) -> El {
     let view = app.update_view();
+    // Why: while the update prompt shows its pill the bar keeps the sync
+    // mark alone, so the update is said once, in the pill.
+    let pill = update_pill(
+        t,
+        &app.update_pill_model(),
+        LiveApp::update_flow_intent,
+        size,
+    );
+    let pill_shown = pill.is_some();
+    let header = match (parts.header, pill) {
+        (Some(header), Some(pill)) => Some(
+            row()
+                .items_center()
+                .gap(t.layout.space.sm)
+                .child(header)
+                .child(pill),
+        ),
+        (header, None) => header,
+        (None, pill) => pill,
+    };
     let bar = UpdateBar {
         view: &view,
         open: app.update.flyout,
@@ -110,7 +133,7 @@ pub fn titlebar(
     };
     let extras = BarExtras {
         menu: parts.menu,
-        update: Some(&bar),
+        update: (!pill_shown).then_some(&bar),
         centre: parts.centre,
         pane: parts.pane,
         fit: parts.fit,
@@ -121,14 +144,18 @@ pub fn titlebar(
     titlebar_updating(
         t,
         (parts.model, parts.status),
-        parts.header,
+        header,
         extras,
         (size, intents::frame),
     )
 }
 
 #[must_use]
-pub fn settings_access<'a>(app: &LiveApp, view: &'a UpdateView) -> UpdatesAccess<'a, LiveApp> {
+pub fn settings_access<'a>(
+    app: &LiveApp,
+    view: &'a UpdateView,
+    (t, size): (&'static Tokens, SizeClass),
+) -> UpdatesAccess<'a, LiveApp> {
     UpdatesAccess {
         view,
         auto_download: app.update.saved.auto_download,
@@ -136,6 +163,7 @@ pub fn settings_access<'a>(app: &LiveApp, view: &'a UpdateView) -> UpdatesAccess
         frame: intents::frame,
         set_auto_download: LiveApp::set_auto_download,
         set_release_notes: LiveApp::set_release_notes,
+        more: vec![settings_rows(app, t, size)],
     }
 }
 
@@ -150,4 +178,38 @@ pub fn layer(app: &LiveApp, t: &'static Tokens, layer: &mut Vec<El>) {
         link_failed,
     };
     whats_new_dialog(t, app.update.whats_new.as_ref(), host, layer);
+    let size = SizeClass::from_width(app.window.frame.width);
+    update_flow(
+        t,
+        &app.update_flow_model(),
+        LiveApp::update_flow_intent,
+        size,
+        layer,
+    );
+    keep_running_note(
+        t,
+        &app.keep_running_model(),
+        LiveApp::update_flow_intent,
+        layer,
+    );
+}
+
+// Why: Settings → Updates beside the switches `settings_access` hands over:
+// the keep-running row and About's version, channel and cohort.
+#[must_use]
+pub fn settings_rows(app: &LiveApp, t: &'static Tokens, size: SizeClass) -> El {
+    col()
+        .w_full()
+        .gap(t.layout.space.md)
+        .child(keep_running_row(
+            t,
+            &app.keep_running_model(),
+            LiveApp::update_flow_intent,
+        ))
+        .child(update_about(
+            t,
+            &app.update_about_model(),
+            LiveApp::update_flow_intent,
+            size,
+        ))
 }

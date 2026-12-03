@@ -13,7 +13,6 @@ use systemprompt_ui_views::frame::SizeClass;
 use systemprompt_ui_views::frame::projects::{
     PROJECT_LIST_KEY, ProjectHost, ProjectLoad, ProjectOrder, ProjectOrderIntent, ProjectPlace,
     SidebarProject, added, move_project, project_list, project_order_bindings, sorted,
-    step_project,
 };
 use systemprompt_ui_views::transcript::RowRef;
 
@@ -167,22 +166,6 @@ fn sidebar_order_moves_and_steps_keep_hidden_projects_in_place() {
         move_project(&all, &all[0], &all[1], ProjectPlace::Before),
         None,
         "no move, no save"
-    );
-    let shown = vec![all[0].clone(), all[2].clone()];
-    let stepped = step_project(&all, &shown, &all[0], true);
-    assert_eq!(
-        stepped,
-        Some(vec![
-            all[1].clone(),
-            all[2].clone(),
-            all[0].clone(),
-            all[3].clone()
-        ])
-    );
-    assert_eq!(
-        step_project(&all, &shown, &all[0], false),
-        None,
-        "the top stays"
     );
 }
 

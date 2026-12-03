@@ -213,7 +213,7 @@ pub fn view(app: &LiveApp, cx: &mut Cx<LiveApp>) -> El {
     let mut parts = finish(app, cx, (t, size), parts, [width, caption_trailing]);
     parts.offers = status.offers();
     parts.layout = app.frame_layout();
-    layer.extend(overlays(app, t, parts.offers, &listed));
+    layer.extend(overlays(app, t, (parts.offers, size), &listed));
     let events = FrameEvents {
         send: intents::frame,
         drawer,
@@ -233,15 +233,20 @@ pub fn view(app: &LiveApp, cx: &mut Cx<LiveApp>) -> El {
         .key("window")
         .w_full()
         .h_full()
-        .on_key(|app: &mut LiveApp, ev: &KeyEvent, _| {
-            super::menubar::key(app, ev)
-                || app.escape_status_flyout(&ev.key)
-                || destinations::page_key(app, ev)
-                || super::platform_requests::escape(app, ev)
-        })
+        .on_key(|app: &mut LiveApp, ev: &KeyEvent, _| window_key(app, ev))
         .child(frame(t, &model, size, parts, events))
         .children(picker(t, &app.picker, pick, P_HOST))
         .children(layer)
+}
+
+// Why: the window's own keys, each taking the key or passing it on.
+fn window_key(app: &mut LiveApp, ev: &KeyEvent) -> bool {
+    super::menubar::key(app, ev)
+        || app.escape_status_flyout(&ev.key)
+        || destinations::page_key(app, ev)
+        || super::accounts::page_key(app, ev)
+        || super::shell_extras::shell_key(app, ev)
+        || super::platform_requests::escape(app, ev)
 }
 
 // Why: what every shell shares: the sign-in gate, the drawers, motion, the safe

@@ -22,7 +22,7 @@ impl LiveApp {
                     self.push(Effect::Update(UpdateEffect::Cancel(cancel)));
                 }
             },
-            FrameIntent::UpdateRestart => self.restart_to_update(),
+            FrameIntent::UpdateRestart => self.restart_now(),
             FrameIntent::UpdateLater => {
                 self.update.snoozed = true;
                 self.update.flyout = false;
@@ -38,14 +38,14 @@ impl LiveApp {
 
     // Why: a ready update installs from its verified download; the notes go
     // to disk first so the launch on the new version can show them.
-    fn restart_to_update(&mut self) {
+    pub(super) fn restart_to_update(&mut self) -> bool {
         let (Some(artifact), Some(manifest)) =
             (self.update.staged.clone(), self.update.manifest.clone())
         else {
-            return;
+            return false;
         };
         if !self.update.phase.can_restart() {
-            return;
+            return false;
         }
         self.update.settled = self.update.phase.clone();
         self.update.error = None;
@@ -54,6 +54,7 @@ impl LiveApp {
             version: manifest.version.clone(),
         };
         self.push(Effect::Update(UpdateEffect::Install { artifact, manifest }));
+        true
     }
 
     fn show_release_notes(&mut self) {

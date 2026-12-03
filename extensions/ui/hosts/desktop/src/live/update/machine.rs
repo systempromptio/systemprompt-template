@@ -17,6 +17,7 @@ use super::super::toasts::words::HostWords;
 use super::super::{Effect, LiveApp};
 use super::{
     CHECK_EVERY, Checked, Disabled, FIRST_CHECK, Failure, Marker, UpdateEffect, UpdateEvent,
+    describe,
 };
 use systemprompt_ui_views::components::locale::Catalogue;
 
@@ -124,7 +125,14 @@ impl LiveApp {
                     &failure,
                     Some(UpdateAction::Restart),
                 );
+                if self.update.flow.quitting {
+                    self.push(Effect::Quit);
+                } else {
+                    self.prompt_restart_failed();
+                }
             },
+            UpdateEvent::InstallId(id) => self.set_install_id(&id),
+            UpdateEvent::Remind(round) => self.prompt_remind(round),
         }
     }
 
@@ -148,6 +156,11 @@ impl LiveApp {
             },
         };
         self.update.error = None;
+        if !self.admitted(&checked) {
+            self.update.phase = self.held_phase();
+            self.update.manifest = Some(checked.manifest);
+            return self.manual_outcome(HostWords::UpToDate.text(self.locale), None, None);
+        }
         let found = UpdatePhase::checked(&checked.status, &checked.manifest);
         self.update.phase = match &checked.staged {
             Some(_) => UpdatePhase::Ready {
@@ -161,7 +174,9 @@ impl LiveApp {
         let version = checked.manifest.version.clone();
         self.update.manifest = Some(checked.manifest);
         match &self.update.phase {
-            UpdatePhase::Available { .. } if self.update.saved.auto_download => {
+            UpdatePhase::Available { .. }
+                if self.update.saved.auto_download || self.update.rollout.required =>
+            {
                 self.start_download();
             },
             UpdatePhase::Available { .. } => {
@@ -211,6 +226,7 @@ impl LiveApp {
     fn ready_outcome(&mut self, version: &str) {
         let words = HostWords::VersionReady.say(self.locale, &[("version", version)]);
         self.manual_outcome(&words, None, Some(UpdateAction::Restart));
+        self.prompt_ready(version);
     }
 
     // Why: a manual check's outcome is news only while the flyout, which
@@ -277,14 +293,5 @@ impl LiveApp {
             self.update.saved.last_seen = Some(running);
             self.push(Effect::SavePrefs(self.prefs()));
         }
-    }
-}
-
-#[must_use]
-pub fn describe(failure: &Failure) -> String {
-    match failure {
-        Failure::Off(why) => why.reason().to_owned(),
-        Failure::Cancelled => String::new(),
-        Failure::Message(cause) => cause.clone(),
     }
 }

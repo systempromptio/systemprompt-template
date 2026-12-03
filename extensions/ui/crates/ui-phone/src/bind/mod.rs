@@ -8,6 +8,7 @@ mod cadence;
 mod chat;
 mod drive;
 mod knowledge;
+mod lapse;
 mod library;
 mod queue;
 mod schedules;

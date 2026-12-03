@@ -6,11 +6,13 @@
 //! and work for the services is an [`Effect`] that `runner` carries out.
 
 pub mod account;
+pub mod accounts;
 pub mod app_commands;
 pub mod approvals;
 pub mod attachments;
 pub mod clipboard;
 pub mod composer;
+mod construct;
 pub mod destinations;
 pub mod drafts;
 pub mod drive;
@@ -61,7 +63,9 @@ pub mod settings_intents;
 pub mod settings_page;
 pub mod settings_servers;
 pub mod shell;
+pub mod shell_extras;
 mod shell_head;
+mod shell_reading;
 pub mod slot;
 pub mod start;
 pub mod stream;
@@ -197,107 +201,8 @@ pub struct LiveApp {
     pub platform: platform_requests::PlatformState,
     // Why: the language every view is drawn in, saved in the window file.
     pub locale: Locale,
+    pub instances: accounts::InstancesDesk,
+    // Why: the welcome over a new session and the sidebar's projects.
+    pub shell_extras: shell_extras::ShellExtras,
     outbox: Vec<Effect>,
-}
-
-impl LiveApp {
-    #[must_use]
-    #[expect(
-        clippy::too_many_lines,
-        reason = "one element tree or match, read top to bottom"
-    )]
-    pub fn new(start: Start) -> Self {
-        let Start {
-            accounts,
-            project,
-            prefs,
-            mut drafts,
-            default_instance,
-            update,
-        } = start;
-        let locale = prefs.locale();
-        let window = prefs.window.clone().unwrap_or_else(prefs::first_window);
-        let work = work::WorkState::restore(&prefs);
-        let restore = window
-            .route
-            .as_deref()
-            .and_then(|r| SessionId::parse(r).ok());
-        let mut drawer = DrawerState::default();
-        if window.sidebar.open {
-            drawer.open();
-        }
-        let address = gate::first_address(&accounts);
-        let opened = prefs
-            .tabs
-            .iter()
-            .filter_map(|id| SessionId::parse(id).ok())
-            .collect();
-        let mut app = Self {
-            gate: None,
-            address: TextEdit::new(address),
-            default_instance,
-            admissions: Admissions::default(),
-            sync: None,
-            sync_wait: sync_wait::SyncWait::default(),
-            project,
-            sessions: SessionList::default(),
-            listing: false,
-            list_failed: None,
-            expanded: HashSet::new(),
-            statuses: HashMap::new(),
-            open: None,
-            transcript: navigation::fresh_transcript(),
-            first_tokens: BTreeMap::new(),
-            composer: ComposerState {
-                model: None,
-                draft: TextEdit::new(drafts.take(None)),
-                ..ComposerState::default()
-            },
-            dock: DockState::default(),
-            picker: PickerState::default(),
-            models: Vec::new(),
-            models_loaded: false,
-            model: prefs.model,
-            recent_models: prefs.recent_models,
-            drawer,
-            search: TextEdit::default(),
-            window,
-            trusting: false,
-            live: false,
-            restore,
-            opened,
-            page: Page::default(),
-            app_menu: false,
-            menubar: None,
-            drafts,
-            confirm_delete: None,
-            settings: SettingsState::with_layout(prefs.scheme.into(), prefs.layout.into())
-                .with_look(prefs.look.into()),
-            notices: destinations::notifications::Notices::default(),
-            brain: destinations::brain::BrainState::default(),
-            governance: destinations::governance::GovernanceState::default(),
-            drive: destinations::drive::DriveState::default(),
-            scheduled: scheduled::ScheduledState::default(),
-            desks: scheduled::desks::ScheduledDesks::default(),
-            knowledge: knowledge::KnowledgeState::default(),
-            palette: PaletteState::default(),
-            recent_projects: prefs.recent_projects,
-            work,
-            account_menu: false,
-            session_menu: None,
-            toasts: toasts::Toasts::default(),
-            composing: composer::Composing::default(),
-            edits: edits::Edits::default(),
-            publishing: publishing::Published::default(),
-            history: history::RouteHistory::default(),
-            update: update::UpdateState::new(update, prefs.update),
-            platform: platform_requests::PlatformState::default(),
-            locale,
-            outbox: Vec::new(),
-            accounts: AccountsSnapshot::default(),
-        };
-        app.on_accounts(accounts);
-        app.spread_locale();
-        app
-    }
 }

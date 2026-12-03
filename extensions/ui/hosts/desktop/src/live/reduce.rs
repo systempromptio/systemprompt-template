@@ -116,6 +116,7 @@ impl LiveApp {
         self.sync_heard(&status);
         self.sync = Some(status);
         self.settle_offline_retry();
+        super::accounts::sync_heard(self);
     }
 
     fn changed(&mut self, changes: &[Change]) {
@@ -177,6 +178,7 @@ impl LiveApp {
         }
         self.follow_key_offer();
         self.publishing_accounts();
+        super::accounts::follow_accounts(self);
     }
 
     pub(super) fn signed_in(&mut self) {
@@ -214,6 +216,7 @@ impl LiveApp {
         self.list_failed = None;
         self.sessions.replace(roots, children);
         self.opened.retain(|id| self.sessions.contains(id));
+        super::shell_extras::follow_projects(self);
         if let Some(id) = self.restore.take().filter(|id| self.sessions.contains(id)) {
             self.select(id);
         }

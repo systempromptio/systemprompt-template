@@ -1,11 +1,11 @@
 //! What the live view hands the frame beside its parts: the title bar's
-//! status and the overlay layers (the palette, dialogs, the update and the
-//! toasts).
+//! status and the overlay layers (the palette, dialogs, the update, the
+//! session's expiry and the toasts).
 
 use systemprompt_harness::client::screen::governance::{InstanceModel, SyncLine};
 use systemprompt_ui_views::components::theme::Tokens;
 use systemprompt_ui_views::components::theme::rune::El;
-use systemprompt_ui_views::frame::{Destination, FrameOffers, TitleBarStatus};
+use systemprompt_ui_views::frame::{Destination, FrameOffers, SizeClass, TitleBarStatus};
 use systemprompt_ui_views::pickers::PickerKind;
 
 use super::{LiveApp, palette};
@@ -35,15 +35,17 @@ pub(super) fn title_status<'a>(
 pub(super) fn overlays(
     app: &LiveApp,
     t: &'static Tokens,
-    offers: FrameOffers,
+    (offers, size): (FrameOffers, SizeClass),
     listed: &[Destination],
 ) -> Vec<El> {
     let mut layer = Vec::new();
-    let entries = palette::entries(app, offers, listed);
+    let mut entries = palette::entries(app, offers, listed);
+    entries.extend(super::shell_extras::palette_entries(app));
     palette::layer(app, t, &entries, &mut layer);
     super::session_menu::delete_confirmation(app, t, &mut layer);
     super::edits::view::dialogs(app, t, &mut layer);
     super::update::view::layer(app, t, &mut layer);
+    super::accounts::expiry_layer(app, t, size, &mut layer);
     layer.extend(super::toasts::region(app, t));
     layer
 }

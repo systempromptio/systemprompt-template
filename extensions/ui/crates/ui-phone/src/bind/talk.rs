@@ -61,7 +61,10 @@ fn refusal(snapshot: &SignInSnapshot) -> Option<SignInStage> {
 // Why: The sign-in machine's step as the card's stage.
 #[must_use]
 pub fn sign_in_stage(snapshot: &SignInSnapshot) -> SignInStage {
-    if let Some(stage) = refusal(snapshot) {
+    if let Some(stage) = refusal(snapshot)
+        .or_else(|| super::lapse::denied(snapshot))
+        .or_else(|| super::lapse::lapsed(snapshot))
+    {
         return stage;
     }
     let instance = snapshot

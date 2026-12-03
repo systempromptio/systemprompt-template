@@ -26,6 +26,8 @@
 
 mod account;
 mod account_menu;
+mod accounts_instances;
+mod accounts_notices;
 mod approvals_drawn;
 mod asks;
 mod brain;
@@ -91,6 +93,8 @@ mod sessions;
 mod settings;
 mod settings_agents;
 mod settings_servers;
+mod shell_join;
+mod signin_stages;
 mod slot;
 mod stream;
 mod sync_wait;
@@ -252,7 +256,7 @@ fn signing_in_names_each_failure_and_ends_signed_in() {
     app.on(Event::SignInEnded(SignInOutcome::Denied));
     assert_eq!(
         app.gate.as_ref().map(|g| g.stage.clone()),
-        Some(SignInStage::Problem(SignInProblem::Refused))
+        Some(SignInStage::Problem(SignInProblem::Denied))
     );
     gate::apply(&mut app, SignInIntent::Retry);
     gate::apply(&mut app, SignInIntent::OpenBrowser);

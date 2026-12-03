@@ -12,10 +12,15 @@
 //! raises the toast and What's New.
 
 pub mod actions;
+pub mod close;
 pub mod floor;
+pub mod flow;
+pub mod install_id;
 pub mod machine;
 pub mod marker;
 pub mod policy;
+pub mod prompt;
+pub mod rollout;
 pub mod run;
 pub mod strings;
 pub mod view;
@@ -26,7 +31,11 @@ use std::time::Duration;
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use systemprompt_ui_views::frame::WhatsNew;
-use systemprompt_update::{Cancel, DownloadProgress, ReleaseManifest, UpdatePhase, UpdateStatus};
+use systemprompt_update::rollout::RolloutBucket;
+use systemprompt_update::{
+    Cancel, DeferralPolicy, DownloadProgress, ReleaseManifest, UpdateInstant, UpdatePhase,
+    UpdatePrompt, UpdateStatus,
+};
 
 pub use marker::Marker;
 pub use policy::{Disabled, UpdatePolicy};
@@ -36,15 +45,21 @@ pub use policy::{Disabled, UpdatePolicy};
 pub const FIRST_CHECK: Duration = Duration::from_secs(5);
 pub const CHECK_EVERY: Duration = Duration::from_mins(10);
 
-/// The update choices the window file keeps: whether a found update
-/// downloads by itself, whether release notes show after an update, and
-/// the version the person last launched.
+/// The update choices the window file keeps.
+///
+/// Whether a found update downloads by itself, whether release notes show
+/// after an update, the version the person last launched, the version the
+/// update flow last announced, whether closing the window keeps the app
+/// running and whether the first close has said so.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct SavedUpdate {
     pub auto_download: bool,
     pub release_notes: bool,
     pub last_seen: Option<String>,
+    pub announced: Option<String>,
+    pub keep_running: bool,
+    pub close_noted: bool,
 }
 
 impl Default for SavedUpdate {
@@ -53,6 +68,9 @@ impl Default for SavedUpdate {
             auto_download: true,
             release_notes: true,
             last_seen: None,
+            announced: None,
+            keep_running: true,
+            close_noted: false,
         }
     }
 }
@@ -106,6 +124,14 @@ pub enum UpdateEffect {
     // Why: the release notes' page, when the feed names one and carries no
     // notes of its own.
     OpenNotes(String),
+    // Why: the update prompt's next moment, by its round, so a re-armed
+    // reminder leaves the earlier one without effect.
+    Remind {
+        round: u64,
+        after: Duration,
+    },
+    // Why: the window goes while the app keeps running.
+    Hide,
 }
 
 #[derive(Debug, Clone)]
@@ -117,6 +143,9 @@ pub enum UpdateEvent {
     Progress(DownloadProgress),
     Downloaded(Result<PathBuf, Failure>),
     Installed(Result<(), Failure>),
+    // Why: the install id, read or made once under the data directory.
+    InstallId(uuid::Uuid),
+    Remind(u64),
 }
 
 /// The updater as the window holds it:
@@ -142,6 +171,43 @@ pub struct UpdateState {
     pub cancel: Option<Cancel>,
     pub whats_new: Option<WhatsNew>,
     pub round: u64,
+    pub rollout: RolloutState,
+    pub prompt: UpdatePrompt,
+    pub prompt_round: u64,
+    pub flow: FlowState,
+    pub clock: fn() -> UpdateInstant,
+}
+
+/// Where the update flow stands beside the prompt.
+///
+/// Whether the flow dialog is open, whether the last restart failed, whether
+/// the app is quitting for an install, and whether the first-close note shows.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct FlowState {
+    pub open: bool,
+    pub restart_failed: bool,
+    pub quitting: bool,
+    pub close_note: bool,
+}
+
+/// What the staged rollout weighs for this install.
+///
+/// The install's bucket, the instance's floor and organization when known,
+/// the version the rollout holds back, and whether the offered release is
+/// required.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct RolloutState {
+    pub bucket: Option<RolloutBucket>,
+    pub floor: Option<String>,
+    pub organization: Option<String>,
+    pub held: Option<String>,
+    pub required: bool,
+}
+
+// Why: the wall clock the prompt reads; tests put a fixed one in its place.
+#[must_use]
+pub fn wall_clock() -> UpdateInstant {
+    UpdateInstant(u64::try_from(Utc::now().timestamp()).unwrap_or(0))
 }
 
 impl UpdateState {
@@ -152,6 +218,7 @@ impl UpdateState {
         } else {
             UpdatePhase::Unknown
         };
+        let prompt = UpdatePrompt::new(DeferralPolicy::default(), saved.announced.clone());
         Self {
             policy,
             saved,
@@ -167,6 +234,20 @@ impl UpdateState {
             cancel: None,
             whats_new: None,
             round: 0,
+            rollout: RolloutState::default(),
+            prompt,
+            prompt_round: 0,
+            flow: FlowState::default(),
+            clock: wall_clock,
         }
+    }
+}
+
+#[must_use]
+pub fn describe(failure: &Failure) -> String {
+    match failure {
+        Failure::Off(why) => why.reason().to_owned(),
+        Failure::Cancelled => String::new(),
+        Failure::Message(cause) => cause.clone(),
     }
 }

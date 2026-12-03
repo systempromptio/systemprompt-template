@@ -13,6 +13,7 @@ mod dictation_tests;
 mod flows;
 mod follow_tests;
 mod knowledge_tests;
+mod lapse_tests;
 mod library_flows;
 mod library_tests;
 mod look_tests;

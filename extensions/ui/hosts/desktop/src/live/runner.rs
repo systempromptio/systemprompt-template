@@ -67,6 +67,7 @@ pub fn link() -> Option<&'static ServiceLink> {
 pub fn settle(app: &mut LiveApp) {
     super::drive::edit::flush(app);
     super::drive::ui::follow_desks(app);
+    super::shell_extras::follow_hero(app);
     let effects = app.take_effects();
     if let Some(link) = link() {
         for effect in effects {
@@ -114,6 +115,7 @@ impl ServiceLink {
             Effect::Scheduled(effect) => self.spawn(super::scheduled::run_on(s, effect)),
             Effect::Desks(effect) => super::scheduled::desks::run(self, effect),
             Effect::Knowledge(effect) => super::knowledge::run(self, effect),
+            Effect::Instances(effect) => super::accounts::run(self, effect),
             Effect::DriveAction(request) => {
                 self.spawn(super::drive::actions::answered(s.drive.clone(), request));
             },

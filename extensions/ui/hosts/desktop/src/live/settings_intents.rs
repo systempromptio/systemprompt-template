@@ -4,24 +4,18 @@
 use systemprompt_ui_views::frame::FrameIntent;
 use systemprompt_ui_views::governance::GovernanceIntent;
 use systemprompt_ui_views::settings::{SaveState, SettingsHost, SettingsIntent, SettingsSection};
-use systemprompt_ui_views::signin::SignInStage;
 use systemprompt_ui_views::transcript::RowRef;
 
 use super::destinations::governance_intents;
 use super::settings::{BRAND_FIXED, BRAND_KEY, installed_brand};
-use super::{Effect, Gate, LiveApp, intents};
+use super::{Effect, LiveApp, intents};
 
 pub fn apply(app: &mut LiveApp, intent: SettingsIntent) {
     tracing::debug!(surface = "settings", intent = ?std::mem::discriminant(&intent), "a press reaches the host");
     match intent {
         SettingsIntent::OpenSection(section) => app.open_settings(Some(section)),
         SettingsIntent::Back => app.back(),
-        SettingsIntent::SwitchInstance => {
-            app.gate = Some(Gate::at(SignInStage::Instance {
-                checking: false,
-                problem: None,
-            }));
-        },
+        SettingsIntent::SwitchInstance => super::accounts::open(app),
         SettingsIntent::SignOut => app.sign_out(),
         SettingsIntent::SetDefaultModel(RowRef(id)) => app.choose_model(id),
         SettingsIntent::SetDefaultAgent(id) => app.choose_agent(&id),

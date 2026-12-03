@@ -142,6 +142,7 @@ fn what_is_saved_reads_back_whole_and_leaves_no_temporary_file() {
             auto_download: false,
             release_notes: false,
             last_seen: Some("0.87.0".to_owned()),
+            ..super::super::update::SavedUpdate::default()
         },
     };
     prefs.save(&path).unwrap_or_else(|e| panic!("{e}"));

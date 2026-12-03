@@ -205,6 +205,13 @@ pub fn run(link: &'static ServiceLink, effect: UpdateEffect) {
             });
         },
         UpdateEffect::Cancel(cancel) => cancel.cancel(),
+        UpdateEffect::Remind { round, after } => {
+            link.runtime.spawn(async move {
+                tokio::time::sleep(after).await;
+                post(link, UpdateEvent::Remind(round));
+            });
+        },
+        UpdateEffect::Hide => link.handle.hide(),
         UpdateEffect::Install { artifact, manifest } => {
             link.runtime.spawn(async move {
                 let result =
@@ -224,6 +231,16 @@ pub fn run(link: &'static ServiceLink, effect: UpdateEffect) {
 
 pub fn start(link: &'static ServiceLink) {
     let root = link.services.paths.root.clone();
+    let id_file = super::install_id::path(&root);
+    link.runtime.spawn(async move {
+        let id =
+            tokio::task::spawn_blocking(move || super::install_id::load_or_make(&id_file)).await;
+        match id {
+            Ok(Ok(id)) => post(link, UpdateEvent::InstallId(id)),
+            Ok(Err(error)) => tracing::warn!(%error, "the install id was not kept"),
+            Err(error) => tracing::warn!(%error, "the install id was not read"),
+        }
+    });
     let running = systemprompt_harness_brand::identity().version().to_owned();
     link.runtime.spawn(async move {
         let marker = tokio::task::spawn_blocking(move || super::marker::take(&root, &running))

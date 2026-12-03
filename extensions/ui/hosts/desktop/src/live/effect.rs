@@ -96,6 +96,8 @@ pub enum Effect {
     Desks(super::scheduled::desks::DesksEffect),
     // Why: the knowledge base page's client calls, file dialog and downloads.
     Knowledge(super::knowledge::KnowledgeEffect),
+    // Why: the instances' ledger, probes, sign-ins again, switch and removal.
+    Instances(super::accounts::InstancesEffect),
     // Why: Settings' read and writes of the permission rules.
     Rules(RulesEffect),
     // Why: Settings' read of the MCP servers the engine runs.

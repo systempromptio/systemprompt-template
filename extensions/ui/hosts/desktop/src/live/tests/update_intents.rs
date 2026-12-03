@@ -8,6 +8,9 @@
 
 use std::path::PathBuf;
 
+#[path = "update_prompt.rs"]
+mod prompt;
+
 use systemprompt_ui_views::frame::{FrameIntent, StatusMark};
 use systemprompt_update::{ReleaseManifest, UpdatePhase};
 

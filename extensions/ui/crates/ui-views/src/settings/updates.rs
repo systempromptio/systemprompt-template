@@ -16,10 +16,11 @@ use super::account::fact;
 use super::layout::card;
 use crate::frame::{Dispatch, FrameIntent, UpdateLine, UpdateView, update_strings as words};
 
-/// What the section reads and how its controls reach the host: the update
-/// as the bar shows it, the two switches' values and their setters, and the
-/// frame's handler for the button's intent.
-#[derive(Debug)]
+/// What the Updates section reads and how its controls reach the host.
+///
+/// The update as the bar shows it, the two switches' values and their
+/// setters, the frame's handler for the button's intent, and the host's own
+/// rows under the button.
 pub struct UpdatesAccess<'a, S> {
     pub view: &'a UpdateView,
     pub auto_download: bool,
@@ -27,7 +28,10 @@ pub struct UpdatesAccess<'a, S> {
     pub frame: Dispatch<S>,
     pub set_auto_download: fn(&mut S, bool),
     pub set_release_notes: fn(&mut S, bool),
+    pub more: Vec<El>,
 }
+
+systemprompt_ui_components::opaque_debug!(UpdatesAccess<'_, S>; S);
 
 // Why: the button's words and the intent it sends; `None` while the phase
 // offers nothing to press.
@@ -134,4 +138,5 @@ pub(super) fn updates<S: 'static>(
         .child(card(t, "updates", None, rows))
         .child(button(t, access))
         .children(why)
+        .children(access.more.iter().cloned())
 }

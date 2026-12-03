@@ -73,7 +73,11 @@ pub fn page(app: &LiveApp, t: &'static Tokens, size: SizeClass, reduced_motion: 
             set: super::layout::set_pref,
             withheld: &WITHHELD,
         }),
-        updates: Some(super::update::view::settings_access(app, &update)),
+        updates: Some(super::update::view::settings_access(
+            app,
+            &update,
+            (t, size),
+        )),
         locale: app.locale,
         ..SettingsExtras::default()
     };

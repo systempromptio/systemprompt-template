@@ -5,6 +5,7 @@
 use systemprompt_ui_components::button::ButtonKind;
 use systemprompt_ui_components::glyphs;
 use systemprompt_ui_components::indicators::Spinner;
+use systemprompt_ui_components::locale::Locale;
 use systemprompt_ui_components::notice::{Callout, CalloutTone};
 use systemprompt_ui_components::theme::rune::{El, col, icon, row};
 use systemprompt_ui_components::typography::{figure, meta};
@@ -102,8 +103,9 @@ fn update(
     }
 }
 
-fn problem(c: &Ctx<'_>, problem: &SignInProblem) -> Step {
+fn problem(c: &Ctx<'_>, locale: Locale, problem: &SignInProblem) -> Step {
     match problem {
+        SignInProblem::Denied { instance } => super::lapse::denied(c, locale, instance),
         SignInProblem::CleartextRefused { address } => Step {
             heading: "This address is not secure".to_owned(),
             body: vec![words(
@@ -183,7 +185,10 @@ pub(super) fn step(c: &Ctx<'_>, s: &PhoneState) -> Step {
             offered,
             pinned.as_ref(),
         ),
-        SignInStage::Problem(refused) => problem(c, refused),
+        SignInStage::Problem(refused) => problem(c, s.locale, refused),
+        SignInStage::Lapsed { instance, address } => {
+            super::lapse::lapsed(c, s.locale, instance, address)
+        },
         SignInStage::SyncFailed { cause } => Step {
             heading: "Your workspace did not load".to_owned(),
             body: vec![
