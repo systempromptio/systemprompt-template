@@ -263,7 +263,11 @@ fn down_with_no_options_walks_into_the_own_words_field() {
     arrive(&mut rt);
     press(&mut rt, Key::Down);
     settle(&mut rt);
-    assert_eq!(focused(&rt).as_deref(), Some("dock-own-call_q"));
+    assert!(
+        focus_path(&rt).contains("dock-own-call_q"),
+        "focus is in the own-words field, not on a missing option: {}",
+        focus_path(&rt)
+    );
 }
 
 #[test]

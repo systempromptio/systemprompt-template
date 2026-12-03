@@ -273,6 +273,7 @@ fn a_change_is_told_with_its_way_back_or_its_cause() {
     trashed.page.notice = Some(BrowserNotice::Trashed {
         items: vec![RowRef("msa".to_owned())],
         name: "Master agreement".to_owned(),
+        skipped: 0,
     });
     let mut rt = run(trashed, view, REGULAR, false);
     let told = find(&rt, "browser-notice").label.unwrap_or_default();
@@ -307,6 +308,7 @@ fn the_whole_browser_draws_at_every_size_brand_and_scheme() {
             full.notice = Some(BrowserNotice::Trashed {
                 items: vec![RowRef("msa".to_owned()), RowRef("plan".to_owned())],
                 name: "Master agreement".to_owned(),
+                skipped: 0,
             });
             let mut host = app(size, full);
             host.brand = brand;

@@ -168,6 +168,8 @@ pub(super) const fn text(key: BrowserWords) -> &'static str {
         BrowserWords::CmdToggleSyncIssues => "Synchronisatieproblemen tonen of verbergen",
         BrowserWords::CmdResolve => "Dit synchronisatieconflict oplossen",
         BrowserWords::NoticeTrashedMany => "{{count}} documenten staan in de prullenbak",
+        BrowserWords::NoticeTrashFolder => "Een map kan hier niet naar de prullenbak worden verplaatst",
+        BrowserWords::NoticeTrashedSkipped => "{{count}} naar de prullenbak verplaatst, {{skipped}} konden niet worden verplaatst",
         BrowserWords::CmdUndoTrash => "Het verplaatsen naar de prullenbak ongedaan maken",
     }
 }

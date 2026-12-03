@@ -4,12 +4,12 @@
 use systemprompt_ui_views::components::button::{ButtonKind, ButtonProps};
 use systemprompt_ui_views::components::glyphs;
 use systemprompt_ui_views::components::locale::Catalogue;
-use systemprompt_ui_views::components::tabs::segmented::SegmentedProps;
 use systemprompt_ui_views::components::theme::Tokens;
-use systemprompt_ui_views::components::theme::rune::{El, TextEdit, col, row};
+use systemprompt_ui_views::components::theme::rune::{El, TextEdit, col};
 use systemprompt_ui_views::frame::SizeClass;
 use systemprompt_ui_views::plans::{PlanDockHost, plan_dock, plans_panel};
 use systemprompt_ui_views::scheduled::ScheduledIntent;
+use systemprompt_ui_views::scheduled::list::{PageLink, page_links};
 use systemprompt_ui_views::scheduled::proposals::{ProposalFields, routine_proposal_card};
 use systemprompt_ui_views::scheduled::runs::{RunViewHost, run_viewer, runs_panel};
 use systemprompt_ui_views::scheduled::strings::{ScheduledWords, word};
@@ -34,23 +34,27 @@ fn page(t: &Tokens, key: &'static str, top: El, body: El) -> El {
         .child(body)
 }
 
-const SWITCH_KEY: &str = "scheduled-switch";
+const SWITCH_KEY: &str = "scheduled-switch-row";
 
 // Why: the two pages the list leads to that its own view has no press for;
-// the switch sits under the page title and has no segment selected, since
-// neither page is the one showing.
-pub(super) fn heads(t: &Tokens, app: &LiveApp) -> El {
-    let runs = W::ShowRuns.text(app.locale);
-    let plans = W::ShowPlans.text(app.locale);
-    let label = format!("{runs} / {plans}");
-    row().key("scheduled-switch-row").child(
-        SegmentedProps::new(SWITCH_KEY, label, vec![runs.to_owned(), plans.to_owned()]).view(
-            t,
-            |s: &mut LiveApp, index| match index {
-                0 => desks::show_runs(s, None),
-                _ => desks::show_plans(s),
-            },
-        ),
+// they sit under the page title as two links, since neither page is the one
+// showing.
+pub(super) fn heads(t: &Tokens, app: &LiveApp, size: SizeClass) -> El {
+    let link = |key, label, press| PageLink { key, label, press };
+    page_links(
+        t,
+        (SWITCH_KEY, W::PagesGroup.text(app.locale)),
+        &[
+            link("scheduled-show-runs", W::ShowRuns.text(app.locale), |s| {
+                desks::show_runs(s, None);
+            }),
+            link(
+                "scheduled-show-plans",
+                W::ShowPlans.text(app.locale),
+                desks::show_plans,
+            ),
+        ],
+        size,
     )
 }
 

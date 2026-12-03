@@ -150,7 +150,7 @@ pub(super) fn rename(app: &mut LiveApp, row: &RowRef) {
     ui.menu = None;
 }
 
-// Why: an empty name keeps the field open, as nothing can be renamed to it;
+// Why: an empty name keeps the field open, as nothing can take it for a name;
 // any other name is asked of the instance and shown at once, and a refusal
 // puts the old name back and says why.
 pub(super) fn save_rename(app: &mut LiveApp) {
@@ -225,12 +225,15 @@ pub(super) fn retry_upload(app: &mut LiveApp, row: &RowRef) {
 }
 
 // Why: a document moved to the trash leaves the listing at once, and the
-// notice offers the one press that brings it back; a folder is not trashed
-// by this window.
+// notice offers the one press that brings it back; the instance has no trash
+// for a folder, so a folder in the press is refused with that said.
 pub(super) fn trash_rows(app: &mut LiveApp, rows: Vec<RowRef>) {
     let mut done = Vec::new();
+    let (mut skipped, mut folders) = (0, false);
     for row in rows {
         let Some(id) = id_of(&row) else {
+            skipped += 1;
+            folders = true;
             continue;
         };
         let name = app
@@ -246,8 +249,8 @@ pub(super) fn trash_rows(app: &mut LiveApp, rows: Vec<RowRef>) {
                 app.push(Effect::DriveAction(request));
                 done.push((row, name));
             },
-            None => refuse(app, NoticeVerb::Trash),
+            None => skipped += 1,
         }
     }
-    trashed(app, done);
+    trashed(app, done, (skipped, folders));
 }

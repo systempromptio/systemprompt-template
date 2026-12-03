@@ -41,6 +41,11 @@ impl Seat {
                 ws.info && ws.drawer.page().is_open()
             },
         };
+        // Why: the pane is too narrow for the contents column, so the pane's
+        // document is built without it rather than narrowed on every frame.
+        if matches!(self, Self::Pane(_)) {
+            doc.panes.outline = false;
+        }
     }
 }
 
@@ -78,7 +83,7 @@ fn share(
         .size(t.layout.space.none, t.layout.space.none)
         .clip_soft(t.layout.space.none)
         .a11y_hidden()
-        .child(share_trigger(app, t, at, size, layer))
+        .child(share_trigger(app, t, at, size, layer).focusable(false))
 }
 
 // Why: the open document with the changes waiting on it over its page.

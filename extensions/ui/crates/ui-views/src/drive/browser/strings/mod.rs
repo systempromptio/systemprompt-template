@@ -159,6 +159,8 @@ systemprompt_ui_components::catalogue_keys! {
         CmdToggleSyncIssues,
         CmdResolve,
         NoticeTrashedMany,
+        NoticeTrashFolder,
+        NoticeTrashedSkipped,
         CmdUndoTrash,
     }
 }

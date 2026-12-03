@@ -170,6 +170,8 @@ pub(super) const fn text(key: BrowserWords) -> &'static str {
         BrowserWords::CmdToggleSyncIssues => "Afficher ou masquer les problèmes de synchronisation",
         BrowserWords::CmdResolve => "Résoudre ce conflit de synchronisation",
         BrowserWords::NoticeTrashedMany => "{{count}} documents sont dans la corbeille",
+        BrowserWords::NoticeTrashFolder => "Un dossier ne peut pas être mis à la corbeille d'ici",
+        BrowserWords::NoticeTrashedSkipped => "{{count}} mis à la corbeille, {{skipped}} n'ont pas pu l'être",
         BrowserWords::CmdUndoTrash => "Annuler le passage à la corbeille",
     }
 }

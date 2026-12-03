@@ -6,6 +6,7 @@
 //! cadence. Nothing here draws; the views read the state.
 
 mod abilities;
+mod answer;
 mod call;
 mod call_documents;
 mod call_share;
@@ -20,9 +21,10 @@ mod upload;
 mod watch;
 
 pub use abilities::{DriveAbilities, DriveAbility};
+pub use answer::DriveAnswer;
 pub use call::call;
 pub use optimism::{OpTicket, Optimism};
-pub use request::{DriveAnswer, DriveRequest};
+pub use request::DriveRequest;
 pub(crate) use run::{answered, uploaded};
 pub use state::{DriveActions, DriveFault, DriveVerb};
 pub use upload::{

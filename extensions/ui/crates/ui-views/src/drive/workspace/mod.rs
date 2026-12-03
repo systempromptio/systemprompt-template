@@ -48,6 +48,9 @@ pub enum WorkspaceIntent {
     ToggleDrawer,
     // Why: the pane's overflow menu opens and closes by this.
     ToggleMore,
+    // Why: Escape or a press outside the menu closes it by this, so a press
+    // on the trigger at the same time cannot reopen it.
+    CloseMore,
     // Why: the document held in the working pane moves to the Drive's centre.
     OpenInDrive,
     GoToHeading(RowRef),
@@ -122,18 +125,6 @@ pub struct WorkspaceParts<'a> {
     pub reply: &'a MentionState,
     pub size: SizeClass,
     pub width: f32,
-}
-
-// Why: overlays (the comment popup, the drawer as a page at Compact) mount
-// in `layer`, the overlay the host places at its root.
-pub fn drive_workspace<S: DrawerTabsHost + 'static>(
-    t: &Tokens,
-    doc: &WorkspaceDocument,
-    parts: WorkspaceParts<'_>,
-    host: WorkspaceHost<S>,
-    layer: &mut Vec<El>,
-) -> El {
-    workspace(t, doc, (parts, Place::Beside), host, (None, layer))
 }
 
 // Why: the workspace with its mode switch live; `inline` says whether the
@@ -230,19 +221,6 @@ fn workspace<S: DrawerTabsHost + 'static>(
             .child(viewer::presenting(t, doc, parts.size, send));
     }
     let pane = matches!(place, Place::Pane { .. });
-    let narrowed;
-    let doc = if pane && doc.panes.outline {
-        narrowed = WorkspaceDocument {
-            panes: DocPanes {
-                outline: false,
-                ..doc.panes
-            },
-            ..doc.clone()
-        };
-        &narrowed
-    } else {
-        doc
-    };
     popup::comment_popup(t, doc, parts, host, layer);
     let switch = editing.as_ref().map(|e| bar::Switch {
         can_edit: e.can_edit,

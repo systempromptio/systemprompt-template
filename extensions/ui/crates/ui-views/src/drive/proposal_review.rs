@@ -14,20 +14,17 @@ use super::{Dispatch, DriveIntent, strings};
 use crate::frame::SizeClass;
 use crate::transcript::RowRef;
 
-fn note(t: &Tokens, key: String, line: &'static str, size: SizeClass) -> El {
-    text(line)
+fn line(
+    t: &Tokens,
+    key: String,
+    words: impl Into<String>,
+    (size, strong): (SizeClass, bool),
+) -> El {
+    let c = &t.kit.c;
+    text(words.into())
         .key(key)
         .font(TextRole::Meta.style(t, size))
-        .color(t.kit.c.text_muted)
-        .wrap()
-        .w_full()
-}
-
-fn reason(t: &Tokens, key: String, line: String, size: SizeClass) -> El {
-    text(line)
-        .key(key)
-        .font(TextRole::Meta.style(t, size))
-        .color(t.kit.c.text_base)
+        .color(if strong { c.text_base } else { c.text_muted })
         .wrap()
         .w_full()
 }
@@ -62,11 +59,11 @@ fn browser<S: 'static>(
         .w_full()
         .gap(s.xs)
         .child(open)
-        .child(note(
+        .child(line(
             t,
             format!("proposal-where-{}", card.id),
             W::ReviewWhere.text(locale),
-            size,
+            (size, false),
         ))
 }
 
@@ -87,8 +84,8 @@ fn answer<S: 'static>(
 }
 
 // Why: Accept and Reject answer the proposal as the person the host
-// designates; a refusal, a conflict and a failure keep both buttons so the
-// person can try again, and a refused credential falls to the browser.
+// designates; a conflict and a failure keep both buttons so the person can
+// try again, and a refused credential swaps them for the browser.
 pub(super) fn review<S: 'static>(
     t: &Tokens,
     card: &ProposalCard,
@@ -141,10 +138,5 @@ pub(super) fn review<S: 'static>(
 }
 
 fn reason_line(t: &Tokens, card: &ProposalCard, why: &str, size: SizeClass) -> El {
-    reason(
-        t,
-        format!("proposal-reason-{}", card.id),
-        why.to_owned(),
-        size,
-    )
+    line(t, format!("proposal-reason-{}", card.id), why, (size, true))
 }

@@ -11,7 +11,7 @@ use systemprompt_ui_components::theme::rune::{El, LiveRegion, col, row};
 use systemprompt_ui_components::theme::rune_kit::glyphs as kit_glyphs;
 use systemprompt_ui_components::typography::{body, caption};
 
-use super::model::{BrowserUpload, UploadState};
+use super::model_edits::{BrowserUpload, UploadState};
 use super::strings::BrowserWords as W;
 use super::{BrowserIntent, Send};
 

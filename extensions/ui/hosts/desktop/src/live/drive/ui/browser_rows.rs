@@ -19,9 +19,7 @@ use super::super::super::destinations::drive::{DriveProblem, words};
 use super::super::super::destinations::drive_folder::sync_folder;
 use super::super::super::destinations::drive_model::{folder_row, when};
 use super::super::super::destinations::drive_preview::progress;
-use super::super::actions::{
-    DriveAbility, DriveActions, UploadFault, UploadStage,
-};
+use super::super::actions::{DriveAbility, DriveActions, UploadFault, UploadStage};
 use super::browser_nav::{folder_of, searching};
 use super::picks;
 
@@ -87,8 +85,8 @@ fn item(app: &LiveApp, doc: &DocumentItem, now: DateTime<Utc>) -> BrowserItem {
     }
 }
 
-// Why: a folder carries its owner and no access level, so it is renamed
-// and moved by its owner only; the instance refuses anyone else.
+// Why: a folder carries its owner and no access level, so its name and
+// place are changed by its owner only; the instance refuses anyone else.
 fn folder_item(app: &LiveApp, folder: &DriveFolder, now: DateTime<Utc>) -> BrowserItem {
     let actions = &app.drive.actions;
     let owner = owner_of(actions, Some(&folder.owner_user_id));
@@ -135,9 +133,11 @@ fn upload(item: &super::super::actions::DriveUploadItem) -> BrowserUpload {
     }
 }
 
-fn read(app: &LiveApp) -> DriveRead {
+// Why: "empty" is about the rows the scope shows, not the folders cached from
+// every level read so far, so Shared and Recent load and are refused on
+// their own.
+fn read(app: &LiveApp, empty: bool) -> DriveRead {
     let actions = &app.drive.actions;
-    let empty = actions.items.is_empty() && actions.folders.is_empty();
     if app.drive.ui.browser.listing && empty {
         return DriveRead::Loading;
     }
@@ -210,7 +210,8 @@ fn path(app: &LiveApp) -> Vec<Crumb> {
 #[must_use]
 pub(crate) fn page(app: &LiveApp, width: f32) -> BrowserPage {
     let ui = &app.drive.ui.browser;
-    let mut page = BrowserPage::new(read(app), width);
+    let items = rows(app, Utc::now());
+    let mut page = BrowserPage::new(read(app, items.is_empty()), width);
     page.locale = app.locale;
     page.scope = ui.scope.clone();
     page.layout = ui.layout;
@@ -222,7 +223,7 @@ pub(crate) fn page(app: &LiveApp, width: f32) -> BrowserPage {
     page.new_open = ui.new_open;
     page.editing = ui.editing.clone();
     page.notice.clone_from(&ui.notice);
-    page.items = rows(app, Utc::now());
+    page.items = items;
     page.path = path(app);
     page.more = app.drive.actions.cursor.is_some();
     page.uploads = app.drive.actions.uploads.items.iter().map(upload).collect();

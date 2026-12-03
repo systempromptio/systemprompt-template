@@ -38,6 +38,7 @@ systemprompt_ui_views::components::catalogue_keys! {
         Copy,
         ShowRuns,
         ShowPlans,
+        PagesGroup,
         NotConnected,
     }
 }

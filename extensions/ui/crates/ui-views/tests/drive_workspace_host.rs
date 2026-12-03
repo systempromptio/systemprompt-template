@@ -12,7 +12,7 @@ use systemprompt_ui_views::components::theme::rune_kit::root;
 use systemprompt_ui_views::components::theme::{Embedded, Tokens};
 use systemprompt_ui_views::drive::workspace::{
     CommentFilter, DocBody, DocHeading, DocPanes, DocPresence, DocThread, DocThreads, ThreadAnchor,
-    WorkspaceDocument, WorkspaceHost, WorkspaceIntent, WorkspaceParts, drive_workspace,
+    WorkspaceDocument, WorkspaceHost, WorkspaceIntent, WorkspaceParts, drive_workspace_centre,
 };
 use systemprompt_ui_views::drive::{CommentLine, RevisionLine, ThreadAct, When};
 use systemprompt_ui_views::frame::SizeClass;
@@ -201,6 +201,6 @@ pub(crate) fn view(app: &WorkspaceApp, _: &mut Cx<WorkspaceApp>) -> El {
         size: app.size,
         width: app.width,
     };
-    let page = drive_workspace(t, &app.doc, parts, HOST, &mut layer);
+    let page = drive_workspace_centre(t, &app.doc, parts, HOST, &mut layer);
     root(page, layer)
 }

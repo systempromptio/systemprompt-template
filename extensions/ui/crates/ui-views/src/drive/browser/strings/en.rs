@@ -164,6 +164,8 @@ pub(super) const fn text(key: BrowserWords) -> &'static str {
         BrowserWords::CmdToggleSyncIssues => "Show or hide the sync problems",
         BrowserWords::CmdResolve => "Resolve this sync conflict",
         BrowserWords::NoticeTrashedMany => "{{count}} documents are in the trash",
+        BrowserWords::NoticeTrashFolder => "A folder cannot be moved to the trash from here",
+        BrowserWords::NoticeTrashedSkipped => "{{count}} moved to the trash, {{skipped}} could not be moved",
         BrowserWords::CmdUndoTrash => "Undo moving to the trash",
     }
 }

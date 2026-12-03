@@ -74,7 +74,7 @@ fn more<S: 'static>(
     }
     Menu::new("workspace-more-menu", label, trigger)
         .open(open)
-        .on_close(move |s: &mut S| send(s, WorkspaceIntent::ToggleMore))
+        .on_close(move |s: &mut S| send(s, WorkspaceIntent::CloseMore))
         .item(item(
             "workspace-more-info",
             W::PaneInfo,

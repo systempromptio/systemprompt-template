@@ -16,7 +16,7 @@ use systemprompt_ui_views::transcript::RowRef;
 
 use super::super::destinations::drive::DriveProblem;
 use super::super::{Effect, LiveApp};
-use super::{WorkEffect, centre, reduce, strings};
+use super::{WorkEffect, reduce, strings};
 
 /// How the person answers a proposed change.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -44,7 +44,7 @@ fn person_client(handle: &DriveHandle) -> Result<DriveClient, DriveWithheld> {
 
 fn failure(error: &DriveError) -> ReviewFailure {
     match error {
-        DriveError::AgentRefused { .. } | DriveError::Forbidden { .. } => ReviewFailure::Refused,
+        DriveError::AgentRefused { .. } => ReviewFailure::Refused,
         DriveError::Conflict { .. } => ReviewFailure::Conflict,
         other => ReviewFailure::Failed(super::effects::problem(other)),
     }
@@ -81,10 +81,19 @@ fn card_mut<'a>(
         .find(|c| c.id.as_str() == proposal)
 }
 
-// Why: the card in view answers for the document in view; a card already in
-// flight is not answered twice.
+// Why: a proposal id belongs to one document, so the card that holds it
+// names the document it is answered for, wherever it is shown (centre or
+// pane); a card already in flight is not answered twice.
+fn document_of(app: &LiveApp, proposal: &str) -> Option<String> {
+    app.work
+        .proposals
+        .iter()
+        .find(|(_, held)| held.cards.iter().any(|c| c.id.as_str() == proposal))
+        .map(|(document, _)| document.clone())
+}
+
 pub fn decide(app: &mut LiveApp, proposal: &RowRef, verdict: Verdict) {
-    let Some(document) = centre::in_view(app) else {
+    let Some(document) = document_of(app, &proposal.0) else {
         return;
     };
     let Some(card) = card_mut(app, &document, &proposal.0) else {
@@ -112,6 +121,9 @@ pub fn reviewed(
 ) {
     let state = match result {
         Ok(()) => {
+            if let Some(card) = card_mut(app, document, proposal) {
+                card.state = ProposalState::Open;
+            }
             if verdict == Verdict::Accept {
                 reduce::reload_preview(app, document);
             }

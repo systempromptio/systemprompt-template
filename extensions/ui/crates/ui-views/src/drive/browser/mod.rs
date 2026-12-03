@@ -14,6 +14,7 @@ mod footer;
 mod items;
 mod menus;
 mod model;
+mod model_edits;
 mod notice;
 mod page;
 mod scopes;
@@ -24,9 +25,11 @@ mod uploads;
 pub use bindings::browser_bindings;
 pub use items::item_key;
 pub use model::{
-    Access, BrowserFilters, BrowserItem, BrowserLayout, BrowserNotice, BrowserPage, BrowserScope,
-    BrowserSort, BrowserUpload, DocType, Editing, FolderChoice, NoticeVerb, Owner, Thumb,
-    UploadState,
+    Access, BrowserFilters, BrowserItem, BrowserLayout, BrowserPage, BrowserScope, BrowserSort,
+    DocType, Owner, Thumb,
+};
+pub use model_edits::{
+    BrowserNotice, BrowserUpload, Editing, FolderChoice, NoticeVerb, UploadState,
 };
 pub use page::{BROWSER_KEY, drive_browser};
 

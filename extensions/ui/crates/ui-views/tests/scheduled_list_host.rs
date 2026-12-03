@@ -8,7 +8,7 @@ use systemprompt_ui_views::components::theme::rune_kit::root;
 use systemprompt_ui_views::components::theme::{Embedded, Tokens};
 use systemprompt_ui_views::frame::SizeClass;
 use systemprompt_ui_views::scheduled::detail::scheduled_detail;
-use systemprompt_ui_views::scheduled::list::scheduled_list;
+use systemprompt_ui_views::scheduled::list::scheduled_list_under;
 use systemprompt_ui_views::scheduled::model::{
     ChangeEntry, CronSchedule, LastRun, ListOrder, RoutineChange, RoutinePlace, RoutineRow,
     RoutineRunState, RoutineState, RunSummary, ScheduledDetail, ScheduledList, ScheduledLoad,
@@ -162,7 +162,14 @@ pub(crate) fn view(app: &ScheduledApp, _: &mut Cx<ScheduledApp>) -> El {
     let page = if app.showing_detail {
         scheduled_detail(t, &app.detail, app.size, apply, &mut layer)
     } else {
-        scheduled_list(t, &app.list, (&app.search, HOST), app.size, &mut layer)
+        scheduled_list_under(
+            t,
+            &app.list,
+            (&app.search, HOST),
+            app.size,
+            &mut layer,
+            Vec::new(),
+        )
     };
     root(page, layer)
 }

@@ -7,6 +7,7 @@ use systemprompt_ui_components::locale::Locale;
 use systemprompt_ui_components::multiselect::Pick;
 
 use super::super::model::{Crumb, DriveRead, SyncFolder, SyncProgress, When};
+use super::model_edits::{BrowserNotice, BrowserUpload, Editing};
 use crate::transcript::RowRef;
 
 /// Which documents the browser lists.
@@ -145,62 +146,6 @@ impl Default for BrowserFilters {
             owners: Pick::All,
         }
     }
-}
-
-/// Where one upload stands.
-#[derive(Debug, Clone, PartialEq)]
-pub enum UploadState {
-    Sending { fraction: f32 },
-    Done,
-    Failed { cause: String },
-}
-
-/// One file on its way to the Drive.
-#[derive(Debug, Clone, PartialEq)]
-pub struct BrowserUpload {
-    pub id: RowRef,
-    pub name: String,
-    pub state: UploadState,
-}
-
-/// A folder the move picker offers, at its depth under the root.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct FolderChoice {
-    pub id: RowRef,
-    pub name: String,
-    pub depth: u32,
-}
-
-/// The edit in progress on the browser, if any.
-#[derive(Debug, Clone, PartialEq, Eq, Default)]
-pub enum Editing {
-    #[default]
-    Idle,
-    Rename(RowRef),
-    Move {
-        items: Vec<RowRef>,
-        folders: Vec<FolderChoice>,
-    },
-}
-
-/// What the browser tells after a change: documents moved to the trash,
-/// which one press brings back (`name` is the first's), or why a change did
-/// not hold.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum BrowserNotice {
-    Trashed { items: Vec<RowRef>, name: String },
-    Failed { verb: NoticeVerb, cause: String },
-}
-
-/// The change a failure met.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum NoticeVerb {
-    Rename,
-    Move,
-    Trash,
-    Restore,
-    Copy,
-    NewFolder,
 }
 
 /// The whole browser as the host hands it to the view.

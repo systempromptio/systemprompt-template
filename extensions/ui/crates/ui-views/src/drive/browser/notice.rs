@@ -10,7 +10,8 @@ use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, row};
 
-use super::model::{BrowserNotice, BrowserPage, NoticeVerb};
+use super::model::BrowserPage;
+use super::model_edits::{BrowserNotice, NoticeVerb};
 use super::strings::BrowserWords as W;
 use super::{BrowserIntent, Send};
 use crate::drive::states::button;
@@ -23,6 +24,7 @@ const fn failed_word(verb: NoticeVerb) -> W {
         NoticeVerb::Restore => W::NoticeRestore,
         NoticeVerb::Copy => W::NoticeCopy,
         NoticeVerb::NewFolder => W::NoticeNewFolder,
+        NoticeVerb::TrashFolder => W::NoticeTrashFolder,
     }
 }
 
@@ -35,8 +37,20 @@ pub(super) fn notice<S: 'static>(
     let locale = page.locale;
     let mut undo = None;
     let told = match page.notice.as_ref()? {
-        BrowserNotice::Trashed { items, name } => {
-            let said = if items.len() == 1 {
+        BrowserNotice::Trashed {
+            items,
+            name,
+            skipped,
+        } => {
+            let said = if *skipped > 0 {
+                W::NoticeTrashedSkipped.say(
+                    locale,
+                    &[
+                        ("count", &items.len().to_string()),
+                        ("skipped", &skipped.to_string()),
+                    ],
+                )
+            } else if items.len() == 1 {
                 W::NoticeTrashed.say(locale, &[("name", name)])
             } else {
                 W::NoticeTrashedMany.say(locale, &[("count", &items.len().to_string())])

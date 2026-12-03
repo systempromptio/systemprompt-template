@@ -35,8 +35,8 @@ impl DriveActions {
         }
     }
 
-    // Why: a folder is renamed by its owner only, and the rename is shown at
-    // once; the level read after the answer settles or puts it back.
+    // Why: a folder takes a new name from its owner only, and the new name is
+    // shown at once; the level read after the answer settles or puts it back.
     pub fn rename_folder(&mut self, id: &DocumentFolderId, name: &str) -> bool {
         let owner = self.find_folder(id).map(|f| f.owner_user_id.clone());
         if name.trim().is_empty() || !owner.is_some_and(|o| self.is_me(&o)) {

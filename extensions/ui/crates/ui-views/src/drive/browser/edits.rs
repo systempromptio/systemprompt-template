@@ -14,7 +14,8 @@ use systemprompt_ui_components::typography::{body_strong, section_title};
 
 use super::super::states::button;
 use super::items::item_key;
-use super::model::{BrowserItem, BrowserPage, FolderChoice};
+use super::model::{BrowserItem, BrowserPage};
+use super::model_edits::FolderChoice;
 use super::strings::BrowserWords as W;
 use super::{BrowserHost, BrowserInput, BrowserIntent, ROOT_ROW};
 use crate::transcript::RowRef;

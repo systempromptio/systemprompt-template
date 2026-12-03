@@ -14,6 +14,7 @@ use super::super::super::{Effect, LiveApp};
 use super::super::actions::{DriveAnswer, DriveRequest};
 use super::browser::id_of;
 use super::browser_nav::refresh_folders;
+use systemprompt_identifiers::DocumentId;
 
 pub(super) fn fail(app: &mut LiveApp, verb: NoticeVerb, problem: DriveProblem) {
     app.drive.ui.browser.notice = Some(BrowserNotice::Failed {
@@ -28,13 +29,44 @@ pub(super) fn refuse(app: &mut LiveApp, verb: NoticeVerb) {
     fail(app, verb, DriveProblem::Failed(DriveFailure::Forbidden));
 }
 
-pub(super) fn trashed(app: &mut LiveApp, done: Vec<(RowRef, String)>) {
+// Why: what one press of Trash did: the documents sent keep the way back
+// even when others in the press were refused (they are counted beside them),
+// and a press that sent none says why, a folder having no trash here.
+pub(super) fn trashed(
+    app: &mut LiveApp,
+    done: Vec<(RowRef, String)>,
+    (skipped, folders): (usize, bool),
+) {
     let Some((_, name)) = done.first() else {
+        if folders {
+            fail(app, NoticeVerb::TrashFolder, DriveProblem::NoOpener);
+        } else if skipped > 0 {
+            refuse(app, NoticeVerb::Trash);
+        }
         return;
     };
     let name = name.clone();
     let items = done.into_iter().map(|(row, _)| row).collect();
-    app.drive.ui.browser.notice = Some(BrowserNotice::Trashed { items, name });
+    app.drive.ui.browser.notice = Some(BrowserNotice::Trashed {
+        items,
+        name,
+        skipped,
+    });
+}
+
+// Why: a document the instance refused to trash, heard after the notice
+// offered the way back: it leaves the way back and is counted, and only when
+// none of the press went to the trash does the failure replace the notice.
+fn trash_failed(app: &mut LiveApp, id: &DocumentId, problem: DriveProblem) {
+    let notice = &mut app.drive.ui.browser.notice;
+    if let Some(BrowserNotice::Trashed { items, skipped, .. }) = notice {
+        items.retain(|row| row.0 != id.as_str());
+        *skipped += 1;
+        if !items.is_empty() {
+            return;
+        }
+    }
+    fail(app, NoticeVerb::Trash, problem);
 }
 
 // Why: the notice's one press asks the instance to bring back every document
@@ -77,9 +109,10 @@ pub(super) fn heard(app: &mut LiveApp, answer: &DriveAnswer) {
             ..
         } => fail(app, NoticeVerb::Move, *problem),
         DriveAnswer::Trashed {
+            id,
             result: Err(problem),
             ..
-        } => fail(app, NoticeVerb::Trash, *problem),
+        } => trash_failed(app, id, *problem),
         DriveAnswer::Untrashed {
             result: Err(problem),
             ..

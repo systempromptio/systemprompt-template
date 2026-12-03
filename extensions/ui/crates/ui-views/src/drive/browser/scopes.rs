@@ -53,6 +53,7 @@ fn scope_buttons<S: 'static>(
                 size,
                 move |s: &mut S| send(s, scope_intent(index)),
             )
+            .checked(index == current)
         }))
 }
 

@@ -177,12 +177,16 @@ fn show_info(app: &mut LiveApp) {
 pub(crate) fn workspace(app: &mut LiveApp, intent: WorkspaceIntent) {
     tracing::debug!(surface = "drive-workspace", intent = ?std::mem::discriminant(&intent), "a press reaches the host");
     let centred = work::centre::document(app).is_some();
-    if !matches!(intent, WorkspaceIntent::ToggleMore) {
+    if !matches!(
+        intent,
+        WorkspaceIntent::ToggleMore | WorkspaceIntent::CloseMore
+    ) {
         app.drive.ui.workspace.more = false;
     }
     let panes = &mut app.drive.ui.workspace.panes;
     match intent {
         WorkspaceIntent::ToggleMore => app.drive.ui.workspace.more = !app.drive.ui.workspace.more,
+        WorkspaceIntent::CloseMore => app.drive.ui.workspace.more = false,
         WorkspaceIntent::OpenInDrive => work::pane_doc::open_in_drive(app),
         WorkspaceIntent::ToggleDrawer if centred => work::centre::toggle_side(app),
         WorkspaceIntent::OpenThread(_) if centred => {

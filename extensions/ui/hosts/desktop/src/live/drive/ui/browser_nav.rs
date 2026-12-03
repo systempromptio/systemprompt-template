@@ -69,11 +69,14 @@ pub(super) fn new_folder(app: &mut LiveApp) {
         },
     };
     let name = untitled_folder(app.locale).to_owned();
-    app.push(Effect::DriveAction(DriveRequest::CreateFolder { name, parent }));
+    app.push(Effect::DriveAction(DriveRequest::CreateFolder {
+        name,
+        parent,
+    }));
 }
 
 // Why: the folders directly in the place shown, read beside its listing so a
-// folder made or renamed elsewhere shows without the person leaving.
+// folder made or given a new name elsewhere shows without the person leaving.
 pub(super) fn refresh_folders(app: &mut LiveApp) {
     if searching(app) {
         return;

@@ -7,8 +7,8 @@ use systemprompt_drive::view::DocumentItem;
 use systemprompt_identifiers::{DocumentCommentId, DocumentId};
 use systemprompt_models::documents::client::{DriveComment, DriveListing};
 
+use super::answer::DriveAnswer;
 use super::optimism::OpTicket;
-use super::request::DriveAnswer;
 use super::state::{DriveActions, DriveVerb};
 use crate::live::destinations::drive::DriveProblem;
 
@@ -148,7 +148,10 @@ impl DriveActions {
                 Err(problem) => self.fault(DriveVerb::Subfolders, problem),
             },
             DriveAnswer::FolderCreated { result } => match result {
-                Ok(folder) => self.add_folder(folder),
+                Ok(folder) => {
+                    self.me = Some(folder.owner_user_id.clone());
+                    self.add_folder(folder);
+                },
                 Err(problem) => self.fault(DriveVerb::CreateFolder, problem),
             },
             DriveAnswer::OwnersNamed { result } => match result {

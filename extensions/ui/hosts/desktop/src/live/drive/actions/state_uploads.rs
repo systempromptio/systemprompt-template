@@ -44,5 +44,4 @@ impl DriveActions {
             Err(problem) => self.fault(DriveVerb::Thumbnail, problem),
         }
     }
-
 }

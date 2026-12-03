@@ -68,6 +68,7 @@ pub(super) const fn text(key: ScheduledHostWords) -> &'static str {
         ScheduledHostWords::Copy => "{{name}} (copia)",
         ScheduledHostWords::ShowRuns => "Ejecuciones",
         ScheduledHostWords::ShowPlans => "Planes",
+        ScheduledHostWords::PagesGroup => "Otras páginas de tareas programadas",
         ScheduledHostWords::NotConnected => {
             "Sin conexión con Cloud. Inicia sesión en una instancia y vuelve a intentarlo."
         },

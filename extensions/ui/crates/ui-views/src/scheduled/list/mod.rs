@@ -7,6 +7,7 @@
 mod bindings;
 mod filter;
 mod head;
+mod links;
 mod menu;
 mod rows;
 mod states;
@@ -15,6 +16,7 @@ mod toolbar;
 
 pub use bindings::scheduled_list_bindings;
 pub use filter::{in_tab, narrowed, owners, visible};
+pub use links::{PageLink, page_links};
 pub use menu::{DELETE_DIALOG_KEY, delete_dialog};
 pub use rows::{ROUTINES_TABLE_KEY, last_words, next_words};
 pub(crate) use states::{blocked, empty, loading, offline};
@@ -78,16 +80,6 @@ fn content<S: 'static>(
         return blocked;
     }
     table(t, model, size, send, layer)
-}
-
-pub fn scheduled_list<S: 'static>(
-    t: &Tokens,
-    model: &ScheduledList,
-    (edit, host): (&TextEdit, ScheduledHost<S>),
-    size: SizeClass,
-    layer: &mut Vec<El>,
-) -> El {
-    scheduled_list_under(t, model, (edit, host), size, layer, Vec::new())
 }
 
 // The list with the host's own rows, such as the switch to its other pages,

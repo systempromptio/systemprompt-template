@@ -95,6 +95,7 @@ systemprompt_ui_components::catalogue_keys! {
         OpenInDrive,
         CmdOpenInDrive,
         CmdMore,
+        CmdCloseMore,
     }
 }
 

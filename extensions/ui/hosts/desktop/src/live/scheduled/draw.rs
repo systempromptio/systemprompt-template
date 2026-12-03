@@ -28,7 +28,7 @@ const HOST: ScheduledHost<LiveApp> = ScheduledHost {
 fn list(app: &LiveApp, t: &Tokens, size: SizeClass, layer: &mut Vec<El>) -> El {
     let mut model = app.scheduled.list();
     model.locale = app.locale;
-    let under_title = std::iter::once(desks_draw::heads(t, app))
+    let under_title = std::iter::once(desks_draw::heads(t, app, size))
         .chain(desks_draw::cards(t, app, size))
         .collect();
     scheduled_list_under(

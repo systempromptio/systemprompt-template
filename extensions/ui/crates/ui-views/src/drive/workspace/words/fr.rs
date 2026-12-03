@@ -112,5 +112,6 @@ pub(super) const fn text(key: WorkspaceWords) -> &'static str {
         WorkspaceWords::OpenInDrive => "Ouvrir dans le Drive",
         WorkspaceWords::CmdOpenInDrive => "Ouvrir le document dans la page Drive",
         WorkspaceWords::CmdMore => "Afficher plus d'actions du document",
+        WorkspaceWords::CmdCloseMore => "Fermer les autres actions du document",
     }
 }
