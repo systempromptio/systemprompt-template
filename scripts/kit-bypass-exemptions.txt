@@ -7,11 +7,6 @@ extensions/ui/crates/ui-phone/src/view/approvals/card.rs:font: predates the kit 
 extensions/ui/crates/ui-phone/src/view/approvals/card.rs:font: predates the kit shell; move it onto the component
 extensions/ui/crates/ui-phone/src/view/approvals/card.rs:font: predates the kit shell; move it onto the component
 extensions/ui/crates/ui-phone/src/view/approvals/card.rs:font: predates the kit shell; move it onto the component
-extensions/ui/crates/ui-phone/src/view/chat/lines.rs:font: predates the kit shell; move it onto the component
-extensions/ui/crates/ui-phone/src/view/chat/lines.rs:font: predates the kit shell; move it onto the component
-extensions/ui/crates/ui-phone/src/view/chat/lines.rs:font: predates the kit shell; move it onto the component
-extensions/ui/crates/ui-phone/src/view/chat/held.rs:font: predates the kit shell; move it onto the component
-extensions/ui/crates/ui-phone/src/view/chat/held.rs:font: predates the kit shell; move it onto the component
 extensions/ui/crates/ui-phone/src/view/library/document.rs:font: predates the kit shell; move it onto the component
 extensions/ui/crates/ui-phone/src/view/library/document.rs:font: predates the kit shell; move it onto the component
 extensions/ui/crates/ui-phone/src/view/library/document.rs:font: predates the kit shell; move it onto the component

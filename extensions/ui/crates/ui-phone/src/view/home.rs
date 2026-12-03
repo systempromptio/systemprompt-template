@@ -15,16 +15,15 @@ use systemprompt_ui_components::scroll::ScrollArea;
 use systemprompt_ui_components::surface::brand_mark;
 use systemprompt_ui_components::theme::rune::{El, Haptic, col};
 use systemprompt_ui_components::typography::page_title;
+use systemprompt_ui_views::conversation::{RowLook, session_row, suggestions};
 
 use super::Ctx;
-use super::chat::composer;
+use super::chat::{composer, send};
 use super::nav::{glyph, glyph_box};
-use super::session_row::session_row;
 use super::words::ShellWords as W;
 use crate::model::Suggestion;
 use crate::route::{Destination, Screen};
 use crate::state::PhoneState;
-use crate::state::sessions;
 
 // Why: How many recent sessions home lists; the drawer holds the rest.
 const RECENT: usize = 3;
@@ -93,20 +92,22 @@ fn needs_you(c: &Ctx<'_>, s: &PhoneState) -> Option<El> {
 fn recents(c: &Ctx<'_>, s: &PhoneState) -> Option<El> {
     let t = c.t;
     let on_top = *s.routes.top() == Screen::Home;
-    let rows: Vec<El> = sessions::listed(s)
-        .into_iter()
+    let listed = s.conversation.sessions.rows.iter().flatten();
+    let rows: Vec<El> = listed
         .take(RECENT)
         .enumerate()
         .map(|(index, row)| {
-            let id = row.id.to_string();
-            let mut item = session_row(c, s, "recent", row, false);
-            if on_top {
-                item = item.connected("row", id);
-            }
+            let look = RowLook {
+                prefix: "recent",
+                selected: false,
+                pulse: false,
+                flight: on_top,
+            };
+            let item = session_row(t, s.locale, row, look, send);
             let slot = col()
                 .key(format!("slot-{index}"))
                 .w_full()
-                .child(motion::still(item.build(t)));
+                .child(motion::still(item));
             motion::staggered(t, slot, index)
         })
         .collect();
@@ -164,6 +165,8 @@ pub(super) fn home(c: &Ctx<'_>, s: &PhoneState) -> El {
     let sp = &t.layout.space;
     let inset = if c.size.is_compact() { sp.md } else { sp.xl };
     let listed: Vec<El> = needs_you(c, s).into_iter().chain(recents(c, s)).collect();
+    // Why: what to ask first, under the greeting, where chat can start.
+    let ideas = suggestions(t, &s.conversation, c.size, send).filter(|_| s.admitted.chat);
     let content = if listed.is_empty() {
         col()
             .key("home-body")
@@ -172,6 +175,7 @@ pub(super) fn home(c: &Ctx<'_>, s: &PhoneState) -> El {
             .px(inset)
             .justify_center()
             .child(hero(c, s))
+            .children(ideas)
     } else {
         let body = col()
             .key("home-body")
@@ -181,7 +185,8 @@ pub(super) fn home(c: &Ctx<'_>, s: &PhoneState) -> El {
             .pb(sp.lg)
             .gap(sp.md)
             .children(listed)
-            .child(hero(c, s));
+            .child(hero(c, s))
+            .children(ideas);
         super::scrolled_under(
             ScrollArea::new("home-scroll")
                 .label(W::NewChat.text(s.locale))

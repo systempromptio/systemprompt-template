@@ -3,15 +3,14 @@
 use std::sync::Arc;
 
 use systemprompt_harness::client::preferences::ThemeChoice;
-use systemprompt_identifiers::{AgentName, DocumentId, NotificationId};
+use systemprompt_identifiers::{AgentName, NotificationId};
 use systemprompt_mobile::{KeyTrust, MobileError, MobilePlatform, SignInPath};
-use systemprompt_models::documents::client::CommentRequest;
 use systemprompt_models::notifications::PushProvider;
 use systemprompt_models::sessions::ApprovalDecision;
 use systemprompt_ui_sections::approvals::Verdict;
 
 use super::detail::{follow_conversation, leave_conversation, open_run};
-use super::{Inner, Sink, Surfaces, Update, locked, open};
+use super::{Inner, Surfaces, Update, locked, open};
 use crate::bind::error_words;
 use crate::model::ThemeWord;
 use crate::route::Screen;
@@ -160,11 +159,11 @@ async fn run(inner: &Arc<Inner>, intent: Intent) -> Result<(), MobileError> {
             super::runs::act(inner, intent).await
         },
         Intent::Schedule(call) => super::scheduled::act(inner, call).await,
-        Intent::Library(intent) => super::library::run(inner, intent).await,
         Intent::Brain(request) => {
             super::brain::run(inner, request).await;
             Ok(())
         },
+        Intent::Drive(call) => super::drive::run(inner, *call).await,
         Intent::Governance(call) => {
             super::governance::run(inner, call).await;
             Ok(())
@@ -186,29 +185,6 @@ async fn library(inner: &Arc<Inner>, intent: Intent) -> Result<(), MobileError> 
         Intent::RevokePush => {
             surface(inner, |s| s.inbox.as_ref())?
                 .revoke_push_token()
-                .await
-        },
-        Intent::OpenDocument(document) => {
-            let document = id(DocumentId::try_new(document))?;
-            let view = surface(inner, |s| s.documents.as_ref())?.open(document)?;
-            let watch = view.watch(Sink::of(inner)).await?;
-            {
-                let mut surfaces = inner.surfaces();
-                surfaces.document = Some(Arc::clone(&view));
-                if let Some(old) = surfaces.detail_watches.document.replace(watch) {
-                    old.cancel();
-                }
-            }
-            view.refresh().await
-        },
-        Intent::Comment(body) => {
-            surface(inner, |s| s.document.as_ref())?
-                .comment(CommentRequest {
-                    body,
-                    anchor: None,
-                    parent_id: None,
-                    mention_options: Vec::new(),
-                })
                 .await
         },
         Intent::SetTheme(theme) => {
@@ -248,18 +224,13 @@ async fn refresh(inner: &Arc<Inner>, screen: &Screen) -> Result<(), MobileError>
             surface(inner, |s| s.schedules.as_ref())?.refresh().await
         },
         Screen::Inbox => surface(inner, |s| s.inbox.as_ref())?.refresh().await,
-        Screen::Documents => {
-            surface(inner, |s| s.document_list.as_ref())?
-                .refresh()
-                .await
-        },
+        Screen::Documents | Screen::Document(_) => super::drive::refresh(inner).await,
         Screen::Home => {
             let listed = open::agents(inner).await;
             surface(inner, |s| s.home.as_ref())?.refresh().await?;
             listed
         },
         Screen::Run(_) => surface(inner, |s| s.run.as_ref())?.refresh().await,
-        Screen::Document(_) => surface(inner, |s| s.document.as_ref())?.refresh().await,
         Screen::Chat => {
             let listed = open::agents(inner).await;
             surface(inner, |s| s.history.as_ref())?.refresh().await?;
@@ -277,8 +248,6 @@ async fn refresh(inner: &Arc<Inner>, screen: &Screen) -> Result<(), MobileError>
         | Screen::Fact(_)
         | Screen::Preferences
         | Screen::Setting(_)
-        | Screen::Library
-        | Screen::LibraryDocument(_)
         | Screen::Knowledge
         | Screen::KnowledgeDocument(_)
         | Screen::Remote => Ok(()),

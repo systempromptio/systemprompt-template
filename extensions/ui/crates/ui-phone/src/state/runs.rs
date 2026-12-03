@@ -25,7 +25,7 @@ impl PhoneState {
     // Why: pushes the start form; a draft backed out of earlier is kept.
     pub fn open_start(&mut self) {
         if self.start_draft.agent.is_none() {
-            self.start_draft.agent = self.chat.agents.first().cloned();
+            self.start_draft.agent = self.agent_names().into_iter().next();
         }
         self.routes.push(Screen::StartRun);
         self.send(Intent::Refresh(Screen::StartRun));

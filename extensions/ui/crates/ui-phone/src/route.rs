@@ -43,8 +43,6 @@ pub enum Screen {
     Fact(String),
     Documents,
     Document(String),
-    Library,
-    LibraryDocument(systemprompt_identifiers::DocumentId),
     Knowledge,
     // Why: one knowledge document, by its id, pushed over the knowledge base.
     KnowledgeDocument(String),
@@ -72,8 +70,6 @@ impl Screen {
                 | Self::ScheduleCredentials
                 | Self::Chat
                 | Self::Document(_)
-                | Self::Library
-                | Self::LibraryDocument(_)
                 | Self::Knowledge
                 | Self::KnowledgeDocument(_)
                 | Self::Setting(_)
@@ -111,8 +107,6 @@ impl Screen {
             Self::Fact(_) => "screen-fact",
             Self::Documents => "screen-documents",
             Self::Document(_) => "screen-document",
-            Self::Library => "screen-library",
-            Self::LibraryDocument(_) => "screen-library-document",
             Self::Knowledge => "screen-knowledge",
             Self::KnowledgeDocument(_) => "screen-knowledge-document",
             Self::Preferences => "screen-preferences",

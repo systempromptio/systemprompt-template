@@ -73,7 +73,13 @@ fn the_toggle_names_what_waits() {
     with_approvals(&mut state, vec![approval("a1", 5), approval("a2", 9)]);
     crate::support::with_inbox(
         &mut state,
-        vec![crate::support::notice("n1", "Run finished", "Done", 3, true)],
+        vec![crate::support::notice(
+            "n1",
+            "Run finished",
+            "Done",
+            3,
+            true,
+        )],
     );
     let rt = run(state, COMPACT, false);
     let label = find(&rt, TOGGLE_KEY).label.unwrap_or_default();
@@ -156,7 +162,7 @@ fn every_root_screen_is_labelled_with_touch_sized_controls_in_both_schemes() {
         ] {
             let (mut state, _) = signed_in(COMPACT);
             with_approvals(&mut state, vec![approval("a1", 5)]);
-            state.chat.agents = vec!["builder".to_owned()];
+            crate::support::with_agents(&mut state, &["builder"]);
             state.routes.reset(screen.clone());
             let rt = run(state, COMPACT, dark);
             assert!(has(&rt, screen.key()), "{screen:?} draws its page");

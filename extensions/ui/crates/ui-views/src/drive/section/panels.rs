@@ -176,7 +176,7 @@ fn revision<P: DrivePort + 'static>(
         .grow(1.0)
         .shrink()
         .min_w(s.none)
-        .child(typography::body(t, size, by.clone()).a11y_hidden());
+        .child(typography::body(t, size, by.clone()).wrap().a11y_hidden());
     if let Some(message) = &held_revision.message {
         copy = copy.child(
             typography::caption(t, size, message.clone())

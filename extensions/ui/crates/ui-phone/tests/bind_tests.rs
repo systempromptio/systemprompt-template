@@ -8,9 +8,8 @@ use systemprompt_client::TransportFailure;
 use systemprompt_identifiers::{AgentName, CallId, ContextId, ScheduledJobId};
 use systemprompt_mobile::{
     ApprovalsSnapshot, DecisionFault, FeatureFault, FeaturePhase, InstanceFacts, PushState,
-    RunDetailSnapshot,
-    SessionEvent, SignInFault, SignInPath, SignInPhase, SignInSnapshot, SignInStep, StreamPhase,
-    UpdateOffer, VersionFloors,
+    RunDetailSnapshot, SessionEvent, SignInFault, SignInPath, SignInPhase, SignInSnapshot,
+    SignInStep, StreamPhase, UpdateOffer, VersionFloors,
 };
 use systemprompt_models::agui::AgUiEventType;
 use systemprompt_models::sessions::{
@@ -18,9 +17,9 @@ use systemprompt_models::sessions::{
 };
 use systemprompt_ui_phone::bind::{phase, push_standing, queue, run, sign_in_stage};
 use systemprompt_ui_phone::model::{Connection, ListPhase, SignInProblem, SignInStage};
+use systemprompt_ui_phone::{PushPermission, Screen, parse_route};
 use systemprompt_ui_sections::approvals::QueueStanding;
 use systemprompt_ui_sections::notifications::PushStanding;
-use systemprompt_ui_phone::{PushPermission, Screen, parse_route};
 
 use crate::support::now;
 
@@ -298,17 +297,17 @@ fn a_run_streams_its_events_in_words() {
 #[test]
 fn a_sign_out_keeps_nothing_of_the_session_on_screen() {
     let (mut state, _) = crate::support::signed_in(crate::support::COMPACT);
-    state.composer.text = "half a thought".to_owned();
-    state.library.query.text = "plans".to_owned();
+    state.conversation.draft.text = "half a thought".to_owned();
+    state.drive.search.text = "plans".to_owned();
     systemprompt_ui_phone::bind::signed_out(&mut state);
     assert_eq!(state.routes.root(), &Screen::SignIn);
     assert_eq!(state.user, None);
     assert_ne!(state.home.greeting, "Hello, Ada");
     assert!(
-        state.composer.text.is_empty(),
+        state.conversation.draft.text.is_empty(),
         "the draft goes with the session"
     );
-    assert_eq!(state.library.query.text, "");
+    assert_eq!(state.drive.search.text, "");
     assert_eq!(
         state.viewport,
         crate::support::COMPACT,

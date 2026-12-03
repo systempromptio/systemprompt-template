@@ -2,20 +2,15 @@
 //! the client snapshots by [`crate::bind`] and from fixtures by tests. No core
 //! type reaches a view.
 
-mod library;
+mod preferences;
 mod queue;
 mod talk;
 
-pub use library::{
-    CommentLine, DocRow, DocumentModel, DocumentsModel, PreferencesModel, ThemeWord,
-};
+pub use preferences::{PreferencesModel, ThemeWord};
 pub use queue::{
     EventLine, RunDetailModel, RunRow, RunScope, RunsModel, StartDraft, StartOutcome, Tone,
 };
-pub use talk::{
-    Camera, ChatLine, ChatModel, HeldCard, HistoryModel, HomeModel, SessionRow, SignInProblem,
-    SignInStage, Suggestion,
-};
+pub use talk::{Camera, HomeModel, SignInProblem, SignInStage, Suggestion};
 
 use chrono::{DateTime, Utc};
 

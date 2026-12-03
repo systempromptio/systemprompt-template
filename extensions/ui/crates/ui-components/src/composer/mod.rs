@@ -6,6 +6,7 @@
 //! is empty, and stops a reply while one streams. Its name is in its label
 //! alone (native bar N3); a press is a tone change (N2).
 
+mod chip;
 pub mod glyphs;
 
 use crate::size_class::SizeClass;
@@ -73,6 +74,7 @@ pub struct Composer {
     label: String,
     placeholder: String,
     agent: Option<String>,
+    controls: Vec<El>,
     state: SendState,
     trailing: Option<El>,
     unavailable: Option<String>,
@@ -87,6 +89,7 @@ impl Composer {
             label: label.into(),
             placeholder: String::new(),
             agent: None,
+            controls: Vec::new(),
             state: SendState::Empty,
             trailing: None,
             unavailable: None,
@@ -103,6 +106,14 @@ impl Composer {
     #[must_use]
     pub fn agent(mut self, agent: impl Into<String>) -> Self {
         self.agent = Some(agent.into());
+        self
+    }
+
+    // Why: a control beside the agent chip (a mention, an attachment), in
+    // the order given.
+    #[must_use]
+    pub fn control(mut self, control: El) -> Self {
+        self.controls.push(control);
         self
     }
 
@@ -170,8 +181,10 @@ impl Composer {
                 .w_full()
         } else {
             if let Some(agent) = &self.agent {
-                controls = controls.child(agent_chip(t, agent, self.flight.as_ref(), on_agent));
+                controls =
+                    controls.child(chip::agent_chip(t, agent, self.flight.as_ref(), on_agent));
             }
+            controls = controls.children(self.controls.iter().cloned());
             auto_grow(
                 text_input(edit, t.kit.ty.body)
                     .key(self.key.clone())
@@ -261,40 +274,4 @@ impl Composer {
             button.on_press(on_send)
         }
     }
-}
-
-fn agent_chip<S: 'static>(
-    t: &Tokens,
-    agent: &str,
-    flight: Option<&(String, String)>,
-    on_agent: impl Fn(&mut S, &mut Tx) + 'static,
-) -> El {
-    let p = &t.phone;
-    let s = &t.layout.space;
-    let name = text(agent.to_owned())
-        .key("agent-name")
-        .font(t.kit.ty.text_small_medium)
-        .color(p.text_secondary)
-        .a11y_hidden();
-    let chip = row()
-        .key(AGENT_KEY)
-        .role("button")
-        .label(format!("Agent: {agent}. Change agent"))
-        .min_h(SizeClass::Compact.hit_target(t))
-        .px(s.xs)
-        .gap(s.xxs)
-        .center_y()
-        .radius(t.layout.control_radius)
-        .focusable(true)
-        .press_fill(p.pressed)
-        .child(match flight {
-            Some((place, id)) => crate::motion::connected(t, name, place, id),
-            None => name,
-        })
-        .child(
-            icon(t.kit.glyph.chevron_down, t.icons.sm)
-                .color(p.text_tertiary)
-                .a11y_hidden(),
-        );
-    crate::motion::pressable(t, crate::focus::ring(t, chip)).on_press_tx(on_agent)
 }

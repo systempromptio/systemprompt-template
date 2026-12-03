@@ -2,38 +2,33 @@
 // sessions grouped Today, Yesterday and Earlier, every admitted destination,
 // and the account line with Settings, all clear of the system's insets.
 
-use chrono::TimeDelta;
 use systemprompt_ui_phone::components::theme::rune::{Haptic, TextEdit};
-use systemprompt_ui_phone::model::{SessionRow, Tone};
-use systemprompt_ui_phone::state::sessions::{Day, grouped, listed, matching};
 use systemprompt_ui_phone::{Destination, Intent, Screen};
+use systemprompt_ui_sections::conversation::model::{Day, SessionRow};
 use systemprompt_ui_views::settings::SettingsSection;
 
 use crate::scenes;
-use crate::support::{COMPACT, context, find, has, now, run, settle, signed_in, tap, words};
+use crate::support::{
+    COMPACT, context, find, has, run, session_row, settle, signed_in, tap, with_sessions, words,
+};
 
 fn session(n: u8, title: &str, hours: i64) -> SessionRow {
-    SessionRow {
-        id: context(n),
-        title: title.to_owned(),
-        mode: "Chat".to_owned(),
-        tone: Tone::Good,
-        run: false,
-        updated_at: now() - TimeDelta::hours(hours),
-        agent: "builder".to_owned(),
-    }
+    session_row(n, title, "builder", hours * 60)
 }
 
 #[test]
 fn sessions_group_by_day_newest_first() {
     let (mut state, _) = signed_in(COMPACT);
-    state.sessions = vec![
-        session(7, "Three weeks back", 24 * 21),
-        session(5, "Last night", 12),
-        session(4, "This morning", 1),
-        session(6, "Two days back", 50),
-    ];
-    let groups = grouped(listed(&state), now());
+    with_sessions(
+        &mut state,
+        vec![
+            session(4, "This morning", 1),
+            session(5, "Last night", 12),
+            session(6, "Two days back", 50),
+            session(7, "Three weeks back", 24 * 21),
+        ],
+    );
+    let groups = state.conversation.sessions.grouped("");
     let days: Vec<(Day, usize)> = groups
         .iter()
         .map(|(day, rows)| (*day, rows.len()))
@@ -54,23 +49,24 @@ fn sessions_group_by_day_newest_first() {
 
 #[test]
 fn the_search_narrows_the_sessions_by_title_or_agent_and_says_when_none_match() {
-    let rows = vec![session(1, "Fix the build", 1), session(2, "Write docs", 2)];
-    assert_eq!(matching(rows.clone(), "  ").len(), 2, "no query keeps all");
-    assert_eq!(matching(rows.clone(), "DOCS").len(), 1);
-    assert_eq!(
-        matching(rows.clone(), "builder").len(),
-        2,
-        "the agent matches"
+    let (mut state, _) = signed_in(COMPACT);
+    with_sessions(
+        &mut state,
+        vec![session(1, "Fix the build", 1), session(2, "Write docs", 2)],
     );
-    assert!(matching(rows, "zzz").is_empty());
+    let list = &state.conversation.sessions;
+    assert_eq!(list.matching("  ").len(), 2, "no query keeps all");
+    assert_eq!(list.matching("DOCS").len(), 1);
+    assert_eq!(list.matching("builder").len(), 2, "the agent matches");
+    assert!(list.matching("zzz").is_empty());
 
     let mut rt = run(scenes::drawer_search(), COMPACT, false);
     settle(&mut rt);
     assert!(has(&rt, &format!("session-{}", context(4))));
     assert!(!has(&rt, &format!("session-{}", context(3))));
-    rt.update(|s, _| s.search = TextEdit::new("zzz"));
+    rt.update(|s, _| s.conversation.search = TextEdit::new("zzz"));
     rt.frame(1.0 / 60.0);
-    assert!(words(&rt).contains("No session matches."));
+    assert!(words(&rt).contains("No conversation matches."));
     assert!(has(&rt, "nav-approvals"), "the destinations stay");
 }
 

@@ -3,13 +3,13 @@
 
 use systemprompt_mobile::{
     AgentDirectorySnapshot, ApprovalsSnapshot, ChatHistorySnapshot, ConversationSnapshot,
-    DocumentListSnapshot, DocumentSnapshot, HomeSnapshot, InboxSnapshot, PreferencesSnapshot,
+    HomeSnapshot, InboxSnapshot, PreferencesSnapshot,
     RunDetailSnapshot, RunListSnapshot, SessionSnapshot, SignInSnapshot,
 };
 use systemprompt_ui_sections::brain::BrainAnswer;
 use systemprompt_ui_sections::governance::GovernanceAnswer;
 
-use super::{KnowledgeUpdate, LibraryUpdate};
+use super::KnowledgeUpdate;
 
 /// One snapshot, or a failed call, on its way to the UI thread.
 #[derive(Debug, Clone)]
@@ -28,10 +28,9 @@ pub enum Update {
     Agents(AgentDirectorySnapshot),
     Conversation(ConversationSnapshot),
     Inbox(InboxSnapshot),
-    Documents(DocumentListSnapshot),
-    Document(Box<DocumentSnapshot>),
     Preferences(PreferencesSnapshot),
-    Library(LibraryUpdate),
+    // Why: what a Drive call answered, as its section hears it.
+    Drive(Box<systemprompt_ui_sections::drive::DriveAnswer>),
     Knowledge(KnowledgeUpdate),
     // Why: what a Governance read answered, as its section hears it.
     Governance(Box<GovernanceAnswer>),

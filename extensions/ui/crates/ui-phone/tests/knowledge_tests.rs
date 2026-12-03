@@ -7,7 +7,6 @@ use systemprompt_knowledge_wire::exchange::{
 };
 use systemprompt_ui_phone::components::theme::rune::{Key, KeyEvent, TextEdit};
 use systemprompt_ui_phone::live::{KnowledgeUpdate, Update};
-use systemprompt_ui_phone::model::ListPhase;
 use systemprompt_ui_phone::state::knowledge::{
     PhoneKnowledgeAnswer, PhoneKnowledgeCall, PhoneKnowledgeHit, PhoneKnowledgeIntent,
     PhoneKnowledgeLoad, PhoneKnowledgeNode, PhoneKnowledgeSpace,
@@ -51,7 +50,6 @@ fn hit(document: &str, title: &str) -> PhoneKnowledgeHit {
 fn documents_opens_the_knowledge_base_and_says_it_is_not_offered() {
     let (mut state, _) = signed_in(COMPACT);
     state.routes.reset(Screen::Documents);
-    state.documents.phase = ListPhase::Empty;
     let mut rt = run(state, COMPACT, false);
     tap(&mut rt, "open-knowledge");
     settle(&mut rt);

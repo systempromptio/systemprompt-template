@@ -8,6 +8,7 @@ pub mod brain;
 pub mod business;
 mod compact;
 pub mod composer;
+pub mod conversation;
 pub mod docks;
 pub mod drive;
 pub mod editor;

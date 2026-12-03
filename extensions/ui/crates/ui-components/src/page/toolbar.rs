@@ -1,7 +1,9 @@
 //! The row under a page's header that narrows or switches what the body
 //! shows: a search field, filter chips, a segmented switch, and the
-//! page's actions on the body at the trailing edge. Every slot is optional;
-//! at the compact size the row wraps instead of squeezing a slot.
+//! page's actions on the body at the trailing edge. Every slot is optional.
+//! When the row runs out of room the chips move to a line of their own and
+//! wrap there, so the search field keeps the least width its caller gave it
+//! and nothing runs past the row's edge.
 
 use super::strings::PageWords;
 use crate::locale::{Catalogue, Locale};
@@ -19,6 +21,7 @@ crate::opaque_debug!(Toolbar);
 pub struct Toolbar {
     key: String,
     search: Option<El>,
+    search_min: Option<f32>,
     filters: Vec<El>,
     segmented: Option<El>,
     actions: Vec<El>,
@@ -31,6 +34,7 @@ impl Toolbar {
         Self {
             key: key.into(),
             search: None,
+            search_min: None,
             filters: Vec::new(),
             segmented: None,
             actions: Vec::new(),
@@ -42,6 +46,14 @@ impl Toolbar {
     #[must_use]
     pub fn search(mut self, field: El) -> Self {
         self.search = Some(field);
+        self
+    }
+
+    // Why: the narrowest the search slot may get; without it the slot
+    // keeps the least width its field asks for.
+    #[must_use]
+    pub const fn search_min_width(mut self, width: f32) -> Self {
+        self.search_min = Some(width);
         self
     }
 
@@ -79,8 +91,13 @@ impl Toolbar {
         let s = &t.layout.space;
         let key = self.key;
         let compact = self.size.is_compact();
+        let search_min = self.search_min;
         let search = self.search.map(|field| {
-            let slot = col().key(format!("{key}-search")).grow(1.0).min_w(s.none);
+            let slot = col().key(format!("{key}-search")).grow(1.0);
+            let slot = match search_min {
+                Some(least) => slot.min_w(least),
+                None => slot,
+            };
             if compact {
                 slot.w_full().child(field)
             } else {
@@ -90,8 +107,10 @@ impl Toolbar {
         let filters = (!self.filters.is_empty()).then(|| {
             row()
                 .key(format!("{key}-filters"))
-                .gap(s.xs)
+                .gaps(s.xs, s.xs)
                 .center_y()
+                .shrink()
+                .min_w(s.none)
                 .flex_wrap()
                 .children(self.filters)
         });

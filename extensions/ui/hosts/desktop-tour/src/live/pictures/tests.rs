@@ -33,6 +33,6 @@ fn the_signed_in_pages_pass_the_gate_and_the_sections_take_the_centre() {
         assert!(app.gate.is_none(), "{} shows the gate", picture.id);
     }
     let brain = super::sections::brain_pane(&o).unwrap_or_else(|e| panic!("{e}"));
-    assert!(brain.page == Page::Session);
+    assert_eq!(brain.page, Page::Session);
     assert!(work::shows(&brain, DestinationView::Brain));
 }

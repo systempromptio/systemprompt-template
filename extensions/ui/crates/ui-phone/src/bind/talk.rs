@@ -295,6 +295,6 @@ pub(super) fn home(s: &mut PhoneState, snapshot: &HomeSnapshot) {
         })
         .collect();
     if let Some(agents) = &snapshot.agents {
-        s.set_agents(agents.iter().map(|agent| agent.name.clone()).collect());
+        super::chat::agents(s, agents, true);
     }
 }

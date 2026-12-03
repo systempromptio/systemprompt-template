@@ -1,6 +1,6 @@
 // The inbox in each state at every size, brand and scheme: day groups,
-// unread markers and the unread count as a label, the empty inbox as one
-// muted line, loading
+// unread markers and the unread count as a label, the empty inbox as the
+// kit's designed empty state, loading
 // at the rows' height, failed and refused; toasts in a polite live
 // region; and the inbox by keyboard.
 
@@ -91,15 +91,82 @@ fn notices_group_by_day_with_unread_marked_and_counted() {
 }
 
 #[test]
-fn an_empty_inbox_is_one_muted_line() {
+fn an_empty_inbox_is_the_designed_empty_state() {
     for (size, window) in sizes() {
         let mut app = InboxApp::new(BRAND, false, size);
         app.model.notices.clear();
         app.model.unread = 0;
         app.model.more = false;
         let rt = run(app, view, window, false);
-        assert!(has(&rt, "inbox-empty") && !has(&rt, "inbox-check"));
+        let empty = find(&rt, "inbox-empty");
+        assert_eq!(empty.role, "status");
+        assert_eq!(empty.label.as_deref(), Some("You are all caught up."));
+        assert!(has(&rt, "inbox-empty-glyph") && has(&rt, "inbox-empty-title"));
+        assert!(has(&rt, "inbox-empty-line"));
         assert!(!has(&rt, "mark-all"));
+    }
+}
+
+#[test]
+fn the_page_has_its_title_line_and_region() {
+    let rt = run(
+        InboxApp::new(BRAND, false, SizeClass::Regular),
+        view,
+        REGULAR,
+        false,
+    );
+    let title = find(&rt, "inbox-title");
+    assert_eq!(title.role, "heading");
+    assert_eq!(title.label.as_deref(), Some("Inbox"));
+    assert!(has(&rt, "inbox-description"));
+    assert_eq!(find(&rt, "inbox-body").role, "region");
+    let actions = find(&rt, "inbox-actions").rect;
+    let mark = find(&rt, "mark-all").rect;
+    assert!(mark[0] >= actions[0] && mark[0] + mark[2] <= actions[0] + actions[2] + 0.5);
+}
+
+#[test]
+fn an_unread_row_is_drawn_apart_from_a_read_one() {
+    let t = tokens(BRAND, false);
+    let rt = run(
+        InboxApp::new(BRAND, false, SizeClass::Regular),
+        view,
+        REGULAR,
+        false,
+    );
+    assert_eq!(find(&rt, "notice-n1-unread").fill, t.kit.c.bg_accent);
+    assert_ne!(find(&rt, "notice-n3-unread").fill, t.kit.c.bg_accent);
+    assert_ne!(
+        find(&rt, "notice-n1-body").text_color,
+        find(&rt, "notice-n3-body").text_color,
+        "a read row's preview is muted"
+    );
+    let title = find(&rt, "notice-n3-title").rect;
+    let heading = find(&rt, "inbox-day-Yesterday-title").rect;
+    let more = find(&rt, "inbox-more").rect;
+    assert!(
+        (title[0] - more[0]).abs() < 0.5,
+        "Show older starts at the titles"
+    );
+    assert!(heading[0] <= title[0] + 0.5);
+    assert!(more[2] < title[2], "Show older keeps its own width");
+}
+
+#[test]
+fn nothing_is_wider_than_a_small_window() {
+    const SMALL: (f32, f32) = (1000.0, 700.0);
+    for load in loads() {
+        let mut app = InboxApp::new(BRAND, false, SizeClass::Regular);
+        app.model = model(load);
+        let rt = run(app, view, SMALL, false);
+        for e in rt.elements().into_iter().filter(|e| !e.exiting) {
+            assert!(
+                e.rect[0] >= -0.5 && e.rect[0] + e.rect[2] <= SMALL.0 + 0.5,
+                "{:?} {:?}",
+                e.key,
+                e.rect
+            );
+        }
     }
 }
 

@@ -89,11 +89,7 @@ pub const fn route(screen: &Screen) -> &'static str {
         Screen::Decision(_) => "decision",
         Screen::Brain => "brain",
         Screen::Fact(_) => "fact",
-        Screen::Documents
-        | Screen::Library
-        | Screen::LibraryDocument(_)
-        | Screen::Knowledge
-        | Screen::KnowledgeDocument(_) => "documents",
+        Screen::Documents | Screen::Knowledge | Screen::KnowledgeDocument(_) => "documents",
         Screen::Document(_) => "document",
         Screen::Preferences | Screen::Setting(_) => "preferences",
         Screen::Remote => "remote",

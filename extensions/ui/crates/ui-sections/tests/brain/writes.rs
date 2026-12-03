@@ -3,8 +3,8 @@
 
 use systemprompt_ui_components::locale::Locale;
 use systemprompt_ui_sections::brain::{
-    BrainAnswer as A, BrainIntent as I, BrainRequest as R, DraftProblem, EnterDraft, FactAct,
-    FieldLine, Over, ProposalState, Ruling, Subject, Write, field_lines, parse_fields,
+    About, BrainAnswer as A, BrainIntent as I, BrainRequest as R, DraftProblem, EnterDraft,
+    FactAct, FieldLine, Over, ProposalState, Ruling, Write, field_lines, parse_fields,
 };
 
 use super::{Fake, at, proposal, three};
@@ -100,7 +100,7 @@ fn a_new_fact_is_read_from_its_form_and_refused_until_it_is_whole() {
     fake.state.fields.text = "statement: Acme invoices quarterly\nterm: 30 days".to_owned();
     let draft = EnterDraft {
         kind: "decision".to_owned(),
-        subject: Subject {
+        subject: About {
             kind: "client".to_owned(),
             id: "acme".to_owned(),
         },

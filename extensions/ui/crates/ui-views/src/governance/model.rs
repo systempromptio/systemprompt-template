@@ -81,9 +81,11 @@ pub struct PolicyRefusal {
 
 pub use systemprompt_ui_sections::governance::DecisionFilter;
 
-/// How the page is drawn where it has the width: where it stands, which
-/// decisions its table lists, whether a search narrows them and which
-/// decision is open in the working pane, drawn on the selection ground.
+/// How the page is drawn where it has the width.
+///
+/// Where it stands, which decisions its table lists, whether a search
+/// narrows them and which decision is open in the working pane, drawn on the
+/// selection ground.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct DecisionsWide {
     pub place: Place,

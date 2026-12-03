@@ -47,6 +47,10 @@ fn approval() -> ApprovalView {
 }
 
 fn session() -> (ContextId, SessionScript) {
+    session_in(SessionState::Running)
+}
+
+pub(crate) fn session_in(state: SessionState) -> (ContextId, SessionScript) {
     let at = Utc::now() - TimeDelta::minutes(1);
     let context = ContextId::generate();
     let summary = SessionSummary {
@@ -55,7 +59,7 @@ fn session() -> (ContextId, SessionScript) {
         agent: agent(),
         mode: ExecutionMode::Remote,
         provenance: SessionProvenance::Instance,
-        state: SessionState::Running,
+        state,
         pending_approvals: 0,
         archived: false,
         created_at: at,
@@ -84,6 +88,14 @@ fn session() -> (ContextId, SessionScript) {
 }
 
 pub(crate) fn phone(instance: &ScriptedInstance) -> (Runtime<PhoneState>, Arc<MemoryPlatform>) {
+    phone_on(instance, Arc::new(MemoryPlatform::default()))
+}
+
+// A phone on a device of the test's choosing.
+pub(crate) fn phone_on(
+    instance: &ScriptedInstance,
+    platform: Arc<MemoryPlatform>,
+) -> (Runtime<PhoneState>, Arc<MemoryPlatform>) {
     systemprompt_ui_phone::entry::install_theme();
     let data = std::env::temp_dir().join(format!(
         "systemprompt-ui-phone-flows-{}-{}",
@@ -103,7 +115,6 @@ pub(crate) fn phone(instance: &ScriptedInstance) -> (Runtime<PhoneState>, Arc<Me
         &data,
     )
     .expect("the app opens");
-    let platform = Arc::new(MemoryPlatform::default());
     let client = Client::new(
         app,
         Arc::<MemoryPlatform>::clone(&platform),
@@ -221,7 +232,10 @@ async fn signs_in_by_the_browser_and_decides_an_approval_once() {
     tap(&mut rt, "allow");
     until(&mut rt, "the recorded decision", |s| {
         s.waiting_approvals() == 0
-            && s.approvals.queue.as_ref().is_some_and(|q| q.recent.len() == 1)
+            && s.approvals
+                .queue
+                .as_ref()
+                .is_some_and(|q| q.recent.len() == 1)
     })
     .await;
     rt.frame(1.0 / 60.0);
@@ -265,8 +279,8 @@ async fn a_recent_session_on_home_opens_when_tapped() {
     .await;
     until(&mut rt, "the session's reply", |s| {
         s.run.events.iter().any(|event| event.text == "Done")
-            || s.chat.lines.iter().any(|line| {
-                matches!(line, systemprompt_ui_phone::model::ChatLine::Agent { text, .. } if text.contains("Done"))
+            || s.conversation.open.iter().flat_map(|open| &open.lines).any(|line| {
+                matches!(line, systemprompt_ui_sections::conversation::model::Line::Reply { text, .. } if text.contains("Done"))
             })
     })
     .await;
