@@ -61,6 +61,27 @@ impl Embedded {
         }
     }
 
+    // Why: the brand a build draws when its host is given no other (the
+    // desktop's `--brand` flag, a phone that has none): a fork names its own
+    // at compile time with SYSTEMPROMPT_UI_BRAND, and a name no brand has
+    // stops the build instead of shipping the house brand.
+    pub const BUILD: Self = Self::built_as(option_env!("SYSTEMPROMPT_UI_BRAND"));
+
+    #[expect(clippy::panic, reason = "a build-time invariant")]
+    const fn built_as(id: Option<&str>) -> Self {
+        let Some(id) = id else {
+            return Self::Systemprompt;
+        };
+        let mut brands = Self::ALL.as_slice();
+        while let [brand, rest @ ..] = brands {
+            if same(brand.id(), id) {
+                return *brand;
+            }
+            brands = rest;
+        }
+        panic!("SYSTEMPROMPT_UI_BRAND names no embedded brand")
+    }
+
     pub fn from_id(id: &str) -> Option<Self> {
         Self::ALL.into_iter().find(|brand| brand.id() == id)
     }
@@ -88,6 +109,19 @@ impl Embedded {
             Self::Dynwork => &DYNWORK,
         }
     }
+}
+
+// Why: `str` equality is not const (Rust 1.9x), and `Embedded::BUILD` is.
+const fn same(a: &str, b: &str) -> bool {
+    let (mut a, mut b) = (a.as_bytes(), b.as_bytes());
+    while let ([x, rest_a @ ..], [y, rest_b @ ..]) = (a, b) {
+        if *x != *y {
+            return false;
+        }
+        a = rest_a;
+        b = rest_b;
+    }
+    a.is_empty() && b.is_empty()
 }
 
 impl Faces {
