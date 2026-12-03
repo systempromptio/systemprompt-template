@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT created_by AS \"created_by!: UserId\"\n               FROM msg_conversations WHERE id = $1",
+  "query": "SELECT created_by AS \"created_by!: UserId\" FROM msg_conversations WHERE id = $1",
   "describe": {
     "columns": [
       {
@@ -24,5 +24,5 @@
       false
     ]
   },
-  "hash": "47d38bad9bd6e24201458d3f9efbe637bb1db65a445ea994753fee0ec78ea3f4"
+  "hash": "33006949b683cd708b231eb3e7b7693c07ace14dee8bc90aad6eabd305543b5d"
 }

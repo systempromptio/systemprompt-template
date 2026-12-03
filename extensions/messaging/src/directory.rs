@@ -46,11 +46,17 @@ pub fn can_see(_viewer: &User, candidate: &User) -> bool {
     messageable(candidate)
 }
 
-#[derive(Debug, Default, Deserialize)]
+#[derive(Debug, Clone, Default, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub(crate) struct PeopleQuery {
+    #[schemars(description = "Words to match against a member's name or username; omit to list everyone")]
+    #[serde(default)]
     pub(crate) query: Option<String>,
+    #[schemars(description = "Members per page, 1 to 100; 50 when omitted")]
+    #[serde(default)]
     pub(crate) limit: Option<i64>,
+    #[schemars(description = "Pass next_cursor from the previous page for the next one")]
+    #[serde(default)]
     pub(crate) cursor: Option<String>,
 }
 
@@ -70,12 +76,13 @@ pub(crate) struct MemberPage {
 }
 
 pub fn parse_cursor(cursor: Option<&str>) -> Result<i64, MessagingError> {
-    match cursor.map(str::trim).filter(|raw| !raw.is_empty()) {
-        None => Ok(0),
-        Some(raw) => raw
-            .parse::<i64>()
-            .ok()
-            .filter(|offset| *offset >= 0)
-            .ok_or(MessagingError::Invalid("cursor is not one this directory returned")),
-    }
+    let Some(raw) = cursor.map(str::trim).filter(|raw| !raw.is_empty()) else {
+        return Ok(0);
+    };
+    raw.parse::<i64>()
+        .ok()
+        .filter(|offset| *offset >= 0)
+        .ok_or(MessagingError::Invalid(
+            "cursor is not one this directory returned",
+        ))
 }

@@ -14,9 +14,7 @@ mod strings;
 
 pub use bindings::messages_bindings_in;
 pub use messages::messages_page;
-pub use model::{
-    AttachmentChip, ConversationRow, MessageLine, MessagesModel, ThreadView,
-};
+pub use model::{AttachmentChip, ConversationRow, MessageLine, MessagesModel, ThreadView};
 
 use systemprompt_ui_components::theme::rune::TextEdit;
 

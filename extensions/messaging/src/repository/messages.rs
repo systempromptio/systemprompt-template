@@ -26,12 +26,15 @@ impl MessageRepository {
 
     pub(crate) async fn insert_message(
         conn: &mut PgConnection,
-        id: &ChatMessageId,
-        conversation: &ConversationId,
-        author: &UserId,
-        posted_by: &PostedBy,
-        body: &str,
+        new: NewMessage<'_>,
     ) -> Result<i64, sqlx::Error> {
+        let NewMessage {
+            id,
+            conversation,
+            author,
+            posted_by,
+            body,
+        } = new;
         let seq = sqlx::query_scalar!(
             r#"UPDATE msg_conversations SET last_seq = last_seq + 1 WHERE id = $1
                RETURNING last_seq AS "seq!""#,
@@ -189,4 +192,13 @@ impl MessageRepository {
         .fetch_all(self.read.as_ref())
         .await
     }
+}
+
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct NewMessage<'a> {
+    pub id: &'a ChatMessageId,
+    pub conversation: &'a ConversationId,
+    pub author: &'a UserId,
+    pub posted_by: &'a PostedBy,
+    pub body: &'a str,
 }

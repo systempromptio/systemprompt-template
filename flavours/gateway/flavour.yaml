@@ -34,6 +34,7 @@ smoke:
     - "/api/v1/brain"
     - "/api/public/connectors"
     - "/api/public/search"
+    - "/api/messaging/unread"
   cli_groups_present:
     - "admin"
     - "analytics"

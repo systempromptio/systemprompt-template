@@ -73,6 +73,7 @@ mod layout;
 mod links;
 mod locale;
 mod look;
+mod members_messages;
 mod menubar;
 mod motion;
 mod navigation_commands;

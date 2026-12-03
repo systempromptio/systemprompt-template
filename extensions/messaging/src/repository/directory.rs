@@ -31,7 +31,10 @@ impl DirectoryRepository {
         Self { read: db.pool() }
     }
 
-    pub(crate) async fn list_dms_by_keys(&self, keys: &[String]) -> Result<Vec<DmKeyRow>, sqlx::Error> {
+    pub(crate) async fn list_dms_by_keys(
+        &self,
+        keys: &[String],
+    ) -> Result<Vec<DmKeyRow>, sqlx::Error> {
         sqlx::query_as!(
             DmKeyRow,
             r#"SELECT dm_key AS "dm_key!", id AS "id!: ConversationId"

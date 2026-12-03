@@ -21,3 +21,4 @@ tempfile = { workspace = true }
 systemprompt-messaging = { workspace = true }
 sqlx = { workspace = true }
 uuid = { workspace = true }
+chrono = { workspace = true }

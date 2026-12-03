@@ -1,0 +1,10 @@
+id: team_messages
+name: Team Messages
+description: "Read, summarise and reply in the team conversations on this instance, and find whom to message, with the messages tools"
+enabled: true
+file: SKILL.md
+tags:
+  - messages
+  - conversations
+  - members
+category: productivity

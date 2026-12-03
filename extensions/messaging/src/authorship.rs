@@ -36,7 +36,11 @@ impl AuthorKind {
 
     #[must_use]
     pub fn from_column(value: &str) -> Self {
-        if value == Self::Agent.as_str() { Self::Agent } else { Self::Person }
+        if value == Self::Agent.as_str() {
+            Self::Agent
+        } else {
+            Self::Person
+        }
     }
 }
 
@@ -83,7 +87,10 @@ pub enum ConversationMode {
 
 #[must_use]
 pub fn conversation_mode(latest_per_author: &[AuthorKind]) -> ConversationMode {
-    let agents = latest_per_author.iter().filter(|kind| **kind == AuthorKind::Agent).count();
+    let agents = latest_per_author
+        .iter()
+        .filter(|kind| **kind == AuthorKind::Agent)
+        .count();
     let people = latest_per_author.len() - agents;
     match (agents, people) {
         (0, _) => ConversationMode::H2h,

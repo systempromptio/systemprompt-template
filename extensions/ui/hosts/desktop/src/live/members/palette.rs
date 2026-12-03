@@ -18,14 +18,14 @@ fn bound(app: &LiveApp, at: usize) -> Option<MessagesIntent> {
     let binding = bindings.get(at)?;
     let held = &app.members.messages;
     match binding.intent(Some(RowRef(String::new())))? {
-        MessagesIntent::Open(_) => binding.intent(
-            held.conversations
-                .first()
-                .map(|c| RowRef(c.id.to_string())),
-        ),
-        MessagesIntent::RemoveAttachment(_) => {
-            binding.intent(held.attachments.first().map(|(id, _)| RowRef(id.to_string())))
+        MessagesIntent::Open(_) => {
+            binding.intent(held.conversations.first().map(|c| RowRef(c.id.to_string())))
         },
+        MessagesIntent::RemoveAttachment(_) => binding.intent(
+            held.attachments
+                .first()
+                .map(|(id, _)| RowRef(id.to_string())),
+        ),
         plain => Some(plain),
     }
 }

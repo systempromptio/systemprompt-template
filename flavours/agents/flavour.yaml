@@ -45,6 +45,7 @@ smoke:
     - "/documentation"
     - "/api/public/links"
     - "/api/public/search"
+    - "/api/messaging/unread"
   cli_groups_present:
     - "admin"
     - "analytics"

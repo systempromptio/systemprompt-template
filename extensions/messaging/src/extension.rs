@@ -1,6 +1,7 @@
 //! [`MessagingExtension`]: the messaging member and its composition root.
 //!
-//! It contributes the four messaging tables, the `#team` seed, the user purge
+//! It contributes the four messaging tables and their migrations under
+//! `schema/migrations/`, the `#team` seed, the user purge
 //! and owner reassignment of every user-keyed column, the `message.posted`
 //! router and `msg_conversation` visibility on the notifications slot, and
 //! the route set and the `messages` MCP toolset. Its provide fn builds the repositories over the kernel's
@@ -23,7 +24,7 @@ use crate::handlers::route_set;
 use crate::mcp;
 use crate::notify::{ConversationVisibility, MessagePostedRouter};
 use crate::realtime::MessagingNotifier;
-use crate::repository::ConversationRepository;
+use crate::repository::{ConversationRepository, MessagingRepositories};
 use crate::service::MessagingService;
 
 const SCHEMAS: &[(&str, &str)] = &[
@@ -53,6 +54,7 @@ impl Extension for MessagingExtension {
         for (table, sql) in SCHEMAS {
             c.schema(SchemaDefinition::new(*table, *sql));
         }
+        c.migrations(extension_migrations!());
         c.seed(Seed::new(
             "messaging_team_channel",
             include_str!("../schema/seeds/team_channel.sql"),
@@ -64,7 +66,7 @@ impl Extension for MessagingExtension {
             let config = r.get::<Arc<ConfigView>>()?;
             let notifier = MessagingNotifier::spawn(r.tasks(), db.notifications());
             Ok(Arc::new(MessagingService::new(
-                &db,
+                MessagingRepositories::new(&db),
                 r.optional::<DynNotificationSink>(),
                 DocumentGrants::new(&config.api_internal_url),
                 notifier,

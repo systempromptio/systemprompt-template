@@ -1,0 +1,31 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT c.id AS \"conversation_id!: ConversationId\",\n                      ARRAY(SELECT DISTINCT ON (r.author_id) r.author_kind\n                            FROM (SELECT x.author_id, x.author_kind, x.seq FROM msg_messages x\n                                  WHERE x.conversation_id = c.id AND x.deleted_at IS NULL\n                                  ORDER BY x.seq DESC LIMIT $2) r\n                            ORDER BY r.author_id, r.seq DESC) AS \"kinds!\"\n               FROM UNNEST($1::text[]) AS c(id)",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "conversation_id!: ConversationId",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "kinds!",
+        "type_info": "TextArray",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "TextArray",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      null,
+      null
+    ]
+  },
+  "hash": "d7649f83d6c7437f3b3cd552553ca0446ecaa8d5d5f616330c0c6cff0e7db50a"
+}

@@ -4,6 +4,7 @@ use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use systemprompt_extension::mcp::McpOutputSchema;
 
+use crate::directory::Member;
 use crate::ids::ConversationId;
 use crate::models::{ConversationSummary, ConversationView, MessageView, Person};
 
@@ -89,6 +90,10 @@ output!(PostedOutput, "messages_message", { message: MessageView });
 output!(MarkedOutput, "messages_read_state", {
     conversation_id: ConversationId,
     last_read_seq: i64,
+});
+output!(PeopleOutput, "messages_people", {
+    members: Vec<Member>,
+    next_cursor: Option<String>,
 });
 output!(StartedOutput, "messages_conversation", {
     conversation: ConversationView,

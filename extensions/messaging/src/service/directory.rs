@@ -32,13 +32,20 @@ impl MessagingService {
             .find_by_id(caller)
             .await?
             .ok_or(MessagingError::Invalid("the caller must be an active user"))?;
-        let limit = query.limit.unwrap_or(DEFAULT_PEOPLE_PAGE).clamp(1, MAX_PEOPLE_PAGE);
-        let search = query.query.as_deref().map(str::trim).filter(|text| !text.is_empty());
+        let limit = query
+            .limit
+            .unwrap_or(DEFAULT_PEOPLE_PAGE)
+            .clamp(1, MAX_PEOPLE_PAGE);
+        let search = query
+            .query
+            .as_deref()
+            .map(str::trim)
+            .filter(|text| !text.is_empty());
         let mut offset = parse_cursor(query.cursor.as_deref())?;
         let mut seen: Vec<User> = Vec::new();
         let next_cursor = loop {
             let batch = self.scan(search, offset).await?;
-            let exhausted = i64::try_from(batch.len()).map_or(true, |count| count < SCAN_BATCH);
+            let exhausted = !i64::try_from(batch.len()).is_ok_and(|count| count >= SCAN_BATCH);
             let mut full = false;
             for user in batch {
                 offset += 1;
@@ -65,7 +72,11 @@ impl MessagingService {
 
     async fn scan(&self, search: Option<&str>, offset: i64) -> Result<Vec<User>, MessagingError> {
         let users = match search {
-            None => self.users.list_including_anonymous(SCAN_BATCH, offset).await?,
+            None => {
+                self.users
+                    .list_including_anonymous(SCAN_BATCH, offset)
+                    .await?
+            },
             Some(text) => {
                 let skip = usize::try_from(offset).unwrap_or(usize::MAX);
                 self.users
@@ -79,16 +90,24 @@ impl MessagingService {
         Ok(users)
     }
 
-    async fn with_dms(&self, caller: &UserId, users: Vec<User>) -> Result<Vec<Member>, MessagingError> {
+    async fn with_dms(
+        &self,
+        caller: &UserId,
+        users: Vec<User>,
+    ) -> Result<Vec<Member>, MessagingError> {
         let keys: Vec<String> = users.iter().map(|user| dm_key(caller, &user.id)).collect();
         let dms = self.directory.list_dms_by_keys(&keys).await?;
         Ok(users
             .into_iter()
             .map(|user| {
                 let key = dm_key(caller, &user.id);
-                let dm_conversation_id = (&user.id != caller)
-                    .then(|| dms.iter().find(|dm| dm.dm_key == key).map(|dm| dm.id.clone()))
-                    .flatten();
+                let dm_conversation_id = if &user.id == caller {
+                    None
+                } else {
+                    dms.iter()
+                        .find(|dm| dm.dm_key == key)
+                        .map(|dm| dm.id.clone())
+                };
                 Member {
                     kind: member_kind(&user),
                     id: user.id,
@@ -104,12 +123,21 @@ impl MessagingService {
         &self,
         mut views: Vec<ConversationView>,
     ) -> Result<Vec<ConversationView>, MessagingError> {
-        let ids: Vec<String> = views.iter().map(|view| view.id.as_str().to_owned()).collect();
-        let rows = self.directory.list_recent_sender_kinds(&ids, RECENT_WINDOW).await?;
+        let ids: Vec<String> = views
+            .iter()
+            .map(|view| view.id.as_str().to_owned())
+            .collect();
+        let rows = self
+            .directory
+            .list_recent_sender_kinds(&ids, RECENT_WINDOW)
+            .await?;
         for view in &mut views {
             if let Some(row) = rows.iter().find(|row| row.conversation_id == view.id) {
-                let kinds: Vec<AuthorKind> =
-                    row.kinds.iter().map(|kind| AuthorKind::from_column(kind)).collect();
+                let kinds: Vec<AuthorKind> = row
+                    .kinds
+                    .iter()
+                    .map(|kind| AuthorKind::from_column(kind))
+                    .collect();
                 view.mode = conversation_mode(&kinds);
             }
         }

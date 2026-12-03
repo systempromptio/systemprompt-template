@@ -1,6 +1,7 @@
 //! Posting, editing, deleting, paging and read state of messages.
 //!
-//! A post allocates the conversation's next `seq`, writes the message and its
+//! A post allocates the conversation's next `seq`, writes the message (with
+//! how it was posted, decided by the caller from the request's actor) and its
 //! attachments, appends one `message.posted` event for its recipients to the
 //! notifications outbox and sends the realtime `NOTIFY`, all in one
 //! transaction. Attached documents are shared with the other members first,
@@ -10,15 +11,23 @@ use systemprompt::identifiers::{DocumentId, JwtToken, UserId};
 
 use super::MessagingService;
 use crate::MessagingError;
+use crate::authorship::PostedBy;
 use crate::ids::{ChatMessageId, ConversationId};
 use crate::models::{
     DEFAULT_PAGE, DM, HistoryQuery, MAX_PAGE, MessagePage, MessageView, PostMessage, ReadState, checked_body,
     mentioned_names,
 };
 use crate::notify::posted_event;
-use crate::repository::{ConversationRepository, MessageRepository};
+use crate::repository::{ConversationRepository, MessageRepository, NewMessage};
 
 const MAX_ATTACHMENTS: usize = 10;
+
+#[derive(Debug, Clone)]
+pub(crate) struct Author<'a> {
+    pub user: &'a UserId,
+    pub posted_by: PostedBy,
+    pub bearer: Option<&'a JwtToken>,
+}
 
 impl MessagingService {
     pub(crate) async fn history(
@@ -40,11 +49,15 @@ impl MessagingService {
 
     pub(crate) async fn post(
         &self,
-        user: &UserId,
-        bearer: Option<&JwtToken>,
+        author: Author<'_>,
         conversation: &ConversationId,
         message: &PostMessage,
     ) -> Result<MessageView, MessagingError> {
+        let Author {
+            user,
+            posted_by,
+            bearer,
+        } = author;
         let kind = self.member_kind(conversation, user).await?;
         let body = checked_body(&message.body)?;
         let documents = parse_documents(&message.attachments)?;
@@ -68,7 +81,17 @@ impl MessagingService {
         };
         let id = ChatMessageId::generate();
         let mut tx = self.conversations.begin().await?;
-        let seq = MessageRepository::insert_message(&mut tx, &id, conversation, user, &body).await?;
+        let seq = MessageRepository::insert_message(
+            &mut tx,
+            NewMessage {
+                id: &id,
+                conversation,
+                author: user,
+                posted_by: &posted_by,
+                body: &body,
+            },
+        )
+        .await?;
         for document in &documents {
             MessageRepository::insert_attachment(&mut tx, &id, document).await?;
         }

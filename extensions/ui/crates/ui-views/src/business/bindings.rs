@@ -23,7 +23,10 @@ pub fn messages_bindings_in(locale: Locale) -> Vec<Binding<MessagesIntent>> {
         palette(MessagesIntent::CloseThread, say(W::BackToConversations)),
         palette(MessagesIntent::Send, say(W::Send)),
         palette(MessagesIntent::AttachOpenDocument, say(W::AttachOpen)),
-        palette(MessagesIntent::remove_attachment, say(W::CmdRemoveAttachment)),
+        palette(
+            MessagesIntent::remove_attachment,
+            say(W::CmdRemoveAttachment),
+        ),
         palette(MessagesIntent::Retry, say(W::Retry)),
     ]
 }

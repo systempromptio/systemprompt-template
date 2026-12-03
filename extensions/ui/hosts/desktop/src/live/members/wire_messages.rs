@@ -43,7 +43,7 @@ pub struct MessagePage {
     pub messages: Vec<MessageView>,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
 pub struct UnreadCounts {
     pub total: i64,
 }

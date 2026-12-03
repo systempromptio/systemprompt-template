@@ -5,11 +5,14 @@ use axum::extract::{Path, Query, State};
 use axum::http::StatusCode;
 use axum::{Extension, Json};
 use systemprompt::models::RequestContext;
+use systemprompt::models::auth::caller_actor;
 
 use super::MessagingState;
 use crate::MessagingError;
+use crate::authorship::posted_by;
 use crate::ids::{ChatMessageId, ConversationId};
 use crate::models::{EditMessage, HistoryQuery, MarkRead, MessagePage, MessageView, PostMessage, ReadState};
+use crate::service::Author;
 
 pub(super) async fn history(
     State(state): State<MessagingState>,
@@ -29,8 +32,11 @@ pub(super) async fn post(
     let message = state
         .service()
         .post(
-            req_ctx.user_id(),
-            req_ctx.auth_token(),
+            Author {
+                user: req_ctx.user_id(),
+                posted_by: posted_by(&caller_actor(&req_ctx)),
+                bearer: req_ctx.auth_token(),
+            },
             &id,
             &body,
         )

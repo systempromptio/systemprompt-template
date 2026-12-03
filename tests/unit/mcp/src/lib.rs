@@ -10,13 +10,18 @@
 //!   place of a stored oversize result, and the trimming fallback
 //! - Gemini declarability of every listed tool's input schema
 //! - `systemprompt-messaging`'s pure rules (DM pair key, body and channel-name
-//!   limits, mentions, excerpts), its error's HTTP status / body and MCP error
-//!   code, and its identifiers
+//!   limits, mentions, excerpts, how a message was posted, conversation modes,
+//!   the members directory's visibility and cursor), its error's HTTP status /
+//!   body and MCP error code, and its identifiers
 
 #[cfg(test)]
 mod filter_hallucinated_args;
 #[cfg(test)]
 mod gemini_schema;
+#[cfg(test)]
+mod messaging_authorship;
+#[cfg(test)]
+mod messaging_directory;
 #[cfg(test)]
 mod messaging_errors;
 #[cfg(test)]

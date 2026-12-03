@@ -3,7 +3,7 @@
 //! (markdown ingestion through core's content domain, orphan pruning), the
 //! documentation enricher, the content-analytics job's rollups, and
 //! construction of the bundled MCP server, and the messaging tables' own
-//! constraints (installed alone on an empty database).
+//! constraints and migrations (installed alone on an empty database).
 //!
 //! Every test runs against its OWN throwaway database created on the server
 //! named by `DATABASE_URL`, with the real extension schema installed, so the
@@ -29,6 +29,8 @@ mod mcp_dispatch;
 mod mcp_report_handler;
 #[cfg(test)]
 mod mcp_server;
+#[cfg(test)]
+mod messaging_authorship;
 #[cfg(test)]
 mod messaging_schema;
 #[cfg(test)]

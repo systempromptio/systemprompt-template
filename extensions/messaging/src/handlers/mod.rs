@@ -6,6 +6,7 @@
 
 mod conversations;
 mod messages;
+mod people;
 mod stream;
 
 use std::sync::Arc;
@@ -78,6 +79,7 @@ pub(crate) fn route_set() -> RouteSet {
         )
         .route(Method::POST, "/conversations/{id}/read", messages::mark_read, USER)
         .route(Method::GET, "/unread", conversations::unread, USER)
+        .route(Method::GET, "/people", people::list, USER)
         .route(Method::GET, "/stream", stream::stream, STREAM)
         .build()
 }

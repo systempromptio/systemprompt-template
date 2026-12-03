@@ -99,7 +99,10 @@ impl ConversationRepository {
         .await
     }
 
-    pub(crate) async fn find_dm(&self, dm_key: &str) -> Result<Option<ConversationId>, sqlx::Error> {
+    pub(crate) async fn find_dm(
+        &self,
+        dm_key: &str,
+    ) -> Result<Option<ConversationId>, sqlx::Error> {
         sqlx::query_scalar!(
             r#"SELECT id AS "id!: ConversationId" FROM msg_conversations WHERE dm_key = $1"#,
             dm_key,

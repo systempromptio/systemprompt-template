@@ -5,15 +5,27 @@
 use rmcp::ErrorData as McpError;
 use systemprompt::identifiers::{McpExecutionId, UserId};
 use systemprompt::models::RequestContext;
+use systemprompt::models::auth::caller_actor;
 use systemprompt_extension::mcp::McpToolHandler;
 
 use super::MessageTools;
 use super::outputs::{
-    ConversationsInput, ConversationsOutput, HistoryOutput, MarkReadInput, MarkedOutput, PostInput,
-    PostedOutput, ReadInput, StartInput, StartedOutput,
+    ConversationsInput, ConversationsOutput, HistoryOutput, MarkReadInput, MarkedOutput,
+    PeopleOutput, PostInput, PostedOutput, ReadInput, StartInput, StartedOutput,
 };
 use crate::MessagingError;
+use crate::authorship::agent_posted_by;
+use crate::directory::PeopleQuery;
+use crate::service::Author;
 use crate::models::{CreateConversation, DEFAULT_PAGE, HistoryQuery, MAX_PAGE, PostMessage, checked_body};
+
+fn agent_author(ctx: &RequestContext) -> Author<'_> {
+    Author {
+        user: ctx.user_id(),
+        posted_by: agent_posted_by(&caller_actor(ctx)),
+        bearer: ctx.auth_token(),
+    }
+}
 
 macro_rules! messages_tool {
     (
@@ -95,14 +107,14 @@ messages_tool!(Read, "messages_read", true,
     });
 
 messages_tool!(Post, "messages_post", false,
-    "Post a text message to a conversation as the caller, who must be a member. The other person in a direct message, or each @username mentioned in a channel, is notified and open apps update at once. Text only: attachments are added in the app.",
+    "Post a text message to a conversation for the caller, who must be a member. It is shown as written by an agent on the caller's behalf. The other person in a direct message, or each @username mentioned in a channel, is notified and open apps update at once. Text only: attachments are added in the app.",
     PostInput => PostedOutput, |svc, input, ctx| {
         let post = PostMessage {
             body: input.body,
             attachments: Vec::new(),
         };
         let message = svc
-            .post(ctx.user_id(), ctx.auth_token(), &input.conversation_id, &post)
+            .post(agent_author(ctx), &input.conversation_id, &post)
             .await?;
         let summary = format!("posted message {} to {}", message.seq, input.conversation_id);
         Ok((PostedOutput { message }, summary))
@@ -152,9 +164,17 @@ messages_tool!(Start, "messages_start", false,
             attachments: Vec::new(),
         };
         let message = svc
-            .post(ctx.user_id(), ctx.auth_token(), &created.id, &post)
+            .post(agent_author(ctx), &created.id, &post)
             .await?;
         let conversation = svc.conversation(ctx.user_id(), &created.id).await?;
         let summary = format!("conversation {} with a first message", conversation.id);
         Ok((StartedOutput { conversation, message: Some(message) }, summary))
+    });
+
+messages_tool!(People, "messages_people", true,
+    "Every member of this instance the caller may message: id, username, display name, kind (person or anonymous) and the id of the caller's direct message with them when one exists. Service accounts are never listed. Filter with query; pass next_cursor as cursor for the next page. Use it to find whom to message before messages_start.",
+    PeopleQuery => PeopleOutput, |svc, query, ctx| {
+        let page = svc.people(ctx.user_id(), &query).await?;
+        let summary = format!("{} members", page.members.len());
+        Ok((PeopleOutput { members: page.members, next_cursor: page.next_cursor }, summary))
     });

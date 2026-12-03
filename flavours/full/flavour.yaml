@@ -45,6 +45,7 @@ smoke:
     - "/admin/login"
     - "/css/admin-bundle.css"
     - "/js/pages/admin-login.js"
+    - "/api/messaging/unread"
   routes_absent:
     - "/__flavour-smoke-absent__"
   cli_groups_present:

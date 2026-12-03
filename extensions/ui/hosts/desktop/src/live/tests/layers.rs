@@ -53,6 +53,7 @@ fn the_pane_layer_lists_the_admitted_destinations_and_details() {
             ("pane.drive".to_owned(), true),
             ("pane.brain".to_owned(), false),
             ("pane.notifications".to_owned(), false),
+            ("pane.messages".to_owned(), false),
             (PANE_DETAILS.to_owned(), false),
         ],
         "governance is not admitted, so it has no tab"

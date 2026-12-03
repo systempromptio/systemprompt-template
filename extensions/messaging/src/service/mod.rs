@@ -12,9 +12,9 @@ mod people;
 mod posting;
 
 pub use members::dm_key;
+pub(crate) use posting::Author;
 
 use systemprompt::extension::DynNotificationSink;
-use systemprompt::database::DbPool;
 use systemprompt::identifiers::UserId;
 use systemprompt::users::UserRepository;
 
@@ -24,7 +24,9 @@ use crate::grants::DocumentGrants;
 use crate::ids::ConversationId;
 use crate::models::{ConversationList, ConversationView, UnreadCounts, UnreadEntry};
 use crate::realtime::MessagingNotifier;
-use crate::repository::{ConversationRepository, DirectoryRepository, MessageRepository};
+use crate::repository::{
+    ConversationRepository, DirectoryRepository, MessageRepository, MessagingRepositories,
+};
 
 #[derive(Clone)]
 pub(crate) struct MessagingService {
@@ -47,16 +49,22 @@ impl std::fmt::Debug for MessagingService {
 
 impl MessagingService {
     pub(crate) fn new(
-        db: &DbPool,
+        repositories: MessagingRepositories,
         sink: Option<DynNotificationSink>,
         grants: DocumentGrants,
         notifier: MessagingNotifier,
     ) -> Self {
+        let MessagingRepositories {
+            conversations,
+            messages,
+            directory,
+            users,
+        } = repositories;
         Self {
-            conversations: ConversationRepository::new(db),
-            messages: MessageRepository::new(db),
-            directory: DirectoryRepository::new(db),
-            users: UserRepository::new(db),
+            conversations,
+            messages,
+            directory,
+            users,
             sink: sink.filter(|sink| sink.is_available()),
             grants,
             notifier,

@@ -11,6 +11,10 @@ mcp_servers:
     display_in_web: true
     removable: false
     description: systemprompt.io MCP Server - team messages for every signed-in member; the CLI for administrators
+    # Open to the `user` scope because the messages toolset is for every
+    # signed-in member: each of its tools acts only as the verified caller, on
+    # conversations they belong to, and lists only the members they may
+    # message. The admin CLI toolset narrows itself back to `admin` below.
     oauth:
       required: true
       scopes:

@@ -37,6 +37,7 @@ plugin:
       - manage_permissions
       - manage_services
       - systemprompt_cli
+      - team_messages
       - use_dangerous_secret
       - who_am_i
     exclude: []
