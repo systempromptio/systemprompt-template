@@ -1,6 +1,6 @@
 //! The callout: a bordered block for a blocking failure or a refusal.
 
-use super::{Action, action};
+use super::{ACTION_KEY, Action, action};
 use crate::button::ButtonKind;
 use crate::feedback::Tone;
 use crate::size_class::SizeClass;
@@ -73,11 +73,24 @@ impl Callout {
 
     #[must_use]
     pub fn action<S: 'static>(
-        mut self,
+        self,
         label: impl Into<String>,
         f: impl Fn(&mut S) + 'static,
     ) -> Self {
-        self.action = Some(action(ButtonKind::Secondary, label.into(), f));
+        self.action_keyed(ACTION_KEY, ButtonKind::Secondary, label, f)
+    }
+
+    // Why: a page with several callouts names each one's action, and the
+    // one thing a page asks for (allow, sign in) is its primary.
+    #[must_use]
+    pub fn action_keyed<S: 'static>(
+        mut self,
+        key: impl Into<String>,
+        kind: ButtonKind,
+        label: impl Into<String>,
+        f: impl Fn(&mut S) + 'static,
+    ) -> Self {
+        self.action = Some(action(kind, (key.into(), label.into()), f));
         self
     }
 

@@ -13,6 +13,7 @@ pub(super) const fn text(key: ShellWords) -> &'static str {
         ShellWords::SearchSessions => "Search sessions",
         ShellWords::Sessions => "Sessions",
         ShellWords::Recent => "Recent",
+        ShellWords::Sections => "Sections",
         ShellWords::Settings => "Settings",
         ShellWords::SignedIn => "Signed in",
         ShellWords::Synced => "Synced",

@@ -7,6 +7,7 @@ use systemprompt_ui_components::empty_state::EmptyState;
 use systemprompt_ui_components::glyphs::CHEVRON_LEFT;
 use systemprompt_ui_components::icon_button::{IconButtonKind, IconButtonProps};
 use systemprompt_ui_components::locale::Catalogue;
+use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::skeleton::{RowKind, skeleton_list};
 use systemprompt_ui_components::text_field::TextFieldProps;
 use systemprompt_ui_components::theme::Tokens;
@@ -154,9 +155,12 @@ fn path<P: DrivePort + 'static>(t: &Tokens, state: &DriveState, cx: Cx<P>) -> Op
     )
 }
 
-fn empty(t: &Tokens, state: &DriveState) -> El {
+// Why: at Compact the list is the page, so its empty state is the headed
+// block; in a pane it stays the one line.
+fn empty(t: &Tokens, state: &DriveState, size: SizeClass) -> El {
     let l = state.locale;
-    let line = if state.is_searching() {
+    let searching = state.is_searching();
+    let line = if searching {
         W::NoMatches.say(l, &[("query", &state.query)])
     } else {
         let words = match state.scope {
@@ -166,7 +170,17 @@ fn empty(t: &Tokens, state: &DriveState) -> El {
         };
         words.text(l).to_owned()
     };
-    EmptyState::new("drive-empty", line).build(t)
+    if !size.is_compact() {
+        return EmptyState::new("drive-empty", line).build(t);
+    }
+    let glyph = if searching {
+        &glyphs::SEARCH
+    } else {
+        &glyphs::FOLDER
+    };
+    EmptyState::new("drive-empty", "")
+        .headed(glyph, line)
+        .build(t)
 }
 
 fn listing<P: DrivePort + 'static>(t: &Tokens, state: &DriveState, cx: Cx<P>) -> Vec<El> {
@@ -198,7 +212,7 @@ fn listing<P: DrivePort + 'static>(t: &Tokens, state: &DriveState, cx: Cx<P>) ->
     let shown = state.shown();
     let mut out: Vec<El> = read_failed("drive-stale").into_iter().collect();
     if shown.is_empty() {
-        out.push(empty(t, state));
+        out.push(empty(t, state, cx.0));
         return out;
     }
     out.push(rows(t, state, &shown, cx));

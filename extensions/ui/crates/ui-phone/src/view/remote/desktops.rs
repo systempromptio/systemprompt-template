@@ -2,7 +2,9 @@
 //! opened with a press, renamed in place, and unpaired after a confirm.
 
 use systemprompt_ui_components::button::ButtonKind;
+use systemprompt_ui_components::empty_state::EmptyState;
 use systemprompt_ui_components::feedback::Tone;
+use systemprompt_ui_components::glyphs::MONITOR;
 use systemprompt_ui_components::grouped::{self, GroupedCard, GroupedRow};
 use systemprompt_ui_components::indicators::StatusDot;
 use systemprompt_ui_components::locale::{Elapsed, ago};
@@ -143,12 +145,11 @@ pub(super) fn desktops<S: PhoneRemoteHost>(c: &Ctx<'_>, r: &PhoneRemoteState) ->
     if let Some(state) = not_ready::<S>(c, r, "desktops", &r.load) {
         children.push(state);
     } else if r.desktops.is_empty() {
-        children.push(status(
-            c,
-            "desktops-empty",
-            word(r, W::NoDesktops).to_owned(),
-            false,
-        ));
+        children.push(
+            EmptyState::new("desktops-empty", "")
+                .headed(&MONITOR, word(r, W::NoDesktops))
+                .build(c.t),
+        );
     } else {
         children.push(grouped::section_label(
             c.t,

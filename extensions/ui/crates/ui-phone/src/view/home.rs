@@ -1,8 +1,8 @@
-//! Home is a new chat: what needs you (only destinations with something
-//! waiting) and the recent sessions at the top, the greeting under the brand
-//! mark as the empty conversation, and the composer always docked at the
-//! foot, whose first send starts a conversation and pushes it. Where chat is
-//! not offered, or no agent is listed, the composer stays and says why.
+//! Home is a new chat: the greeting under the brand mark leads the page,
+//! then what needs you (only destinations with something waiting), the
+//! recent sessions and what to ask first, and the composer always docked at
+//! the foot, whose first send starts a conversation and pushes it. Where chat
+//! is not offered, or no agent is listed, the composer stays and says why.
 //!
 //! On its first showing the mark arrives from the launch page, the greeting
 //! and the card enter, and the recent rows follow one after another.
@@ -128,8 +128,9 @@ fn recents(c: &Ctx<'_>, s: &PhoneState) -> Option<El> {
 }
 
 // Why: the empty conversation: the brand mark, which arrives from the
-// launch page, over the greeting.
-fn hero(c: &Ctx<'_>, s: &PhoneState) -> El {
+// launch page, over the greeting. Alone on the page it stands in the
+// middle with room around it; over the lists it is their heading.
+fn hero(c: &Ctx<'_>, s: &PhoneState, alone: bool) -> El {
     let t = c.t;
     let sp = &t.layout.space;
     let greeting = if s.home.greeting.is_empty() {
@@ -149,7 +150,7 @@ fn hero(c: &Ctx<'_>, s: &PhoneState) -> El {
         .w_full()
         .items_center()
         .gap(sp.md)
-        .py(sp.xl)
+        .py(if alone { sp.xl } else { sp.md })
         .child(mark)
         .child(motion::entrance(
             t,
@@ -174,7 +175,7 @@ pub(super) fn home(c: &Ctx<'_>, s: &PhoneState) -> El {
             .h_full()
             .px(inset)
             .justify_center()
-            .child(hero(c, s))
+            .child(hero(c, s, true))
             .children(ideas)
     } else {
         let body = col()
@@ -184,8 +185,8 @@ pub(super) fn home(c: &Ctx<'_>, s: &PhoneState) -> El {
             .pt(sp.sm)
             .pb(sp.lg)
             .gap(sp.md)
+            .child(hero(c, s, false))
             .children(listed)
-            .child(hero(c, s))
             .children(ideas);
         super::scrolled_under(
             ScrollArea::new("home-scroll")

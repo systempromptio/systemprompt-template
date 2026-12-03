@@ -1,12 +1,13 @@
-//! What every list and detail shares: the scrolling page on the one canvas, and its phase drawn the same way everywhere: a
-//! skeleton card with the rows' geometry, an empty list as one muted line
-//! (N4), stale content with when and why, an error or offline state with a
-//! retry.
+//! What every list and detail shares: the scrolling page on the one canvas, and
+//! its phase drawn the same way everywhere: a skeleton card with the rows'
+//! geometry, an empty list as its glyph over what it is and what fills it,
+//! stale content with when and why, an error or offline state with a retry.
 
+use systemprompt_ui_components::empty_state::EmptyState;
 use systemprompt_ui_components::grouped::{self, GroupedCard};
 use systemprompt_ui_components::notice::{Callout, CalloutTone, InlineNotice};
 use systemprompt_ui_components::scroll::ScrollArea;
-use systemprompt_ui_components::theme::rune::{El, TextStyle, col, el, row, text};
+use systemprompt_ui_components::theme::rune::{El, Icon, TextStyle, col, el, row, text};
 
 use super::Ctx;
 use crate::clock::relative;
@@ -18,6 +19,7 @@ use crate::state::{Intent, PhoneState};
 const SKELETON_ROWS: usize = 6;
 
 pub(super) struct Empty {
+    pub glyph: &'static Icon,
     pub what: &'static str,
     pub title: &'static str,
     pub next: &'static str,
@@ -140,7 +142,11 @@ fn phased(
                         .build(c.t),
                 ),
         ],
-        ListPhase::Empty => vec![empty_line(c, empty)],
+        ListPhase::Empty => vec![
+            EmptyState::new("empty", empty.next)
+                .headed(empty.glyph, empty.title)
+                .build(c.t),
+        ],
         ListPhase::Error { cause, offline } => {
             let (tone, title) = if *offline {
                 (CalloutTone::Warning, "You are offline")

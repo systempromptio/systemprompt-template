@@ -5,6 +5,7 @@
 
 use systemprompt_ui_components::avatar::Avatar;
 use systemprompt_ui_components::feedback::Tone;
+use systemprompt_ui_components::glyphs;
 use systemprompt_ui_components::grouped::{self, GroupedCard, GroupedRow};
 use systemprompt_ui_components::locale::{Catalogue, Locale};
 use systemprompt_ui_components::notice::{Callout, CalloutTone, InlineNotice};
@@ -17,7 +18,7 @@ use super::{
     ApprovalsIntent, ApprovalsModel, Decision, Dispatch, QueueLoad, RecentApproval, RecentOutcome,
     WaitingApproval,
 };
-use crate::compact::{empty_line, skeleton_card};
+use crate::compact::{Nothing, skeleton_card};
 use crate::governance::ago_in;
 use crate::notifications::age;
 
@@ -43,7 +44,10 @@ fn waiting_row<S: 'static>(
     let said = W::RowSaid.say(
         l,
         &[
-            ("title", &strings::waiting_label(l, &request.tool, &request.agent)),
+            (
+                "title",
+                &strings::waiting_label(l, &request.tool, &request.agent),
+            ),
             ("subject", &request.summary),
             ("meta", &meta),
         ],
@@ -106,8 +110,15 @@ fn lists<S: 'static>(t: &Tokens, model: &ApprovalsModel, send: Dispatch<S>) -> V
     let l = model.locale;
     let mut out = Vec::new();
     if model.waiting.is_empty() {
-        let words = format!("{} {}", word(l, W::EmptyTitle), word(l, W::EmptyNext));
-        out.push(empty_line(t, "approvals-empty", words));
+        out.push(
+            Nothing {
+                key: "approvals-empty",
+                glyph: &glyphs::SHIELD_CHECK,
+                title: word(l, W::EmptyTitle),
+                next: word(l, W::EmptyNext),
+            }
+            .build(t),
+        );
     } else {
         let mut waiting: Vec<&WaitingApproval> = model.waiting.iter().collect();
         waiting.sort_by_key(|request| request.lapses_in_ms);

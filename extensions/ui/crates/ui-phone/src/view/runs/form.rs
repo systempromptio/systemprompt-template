@@ -3,6 +3,7 @@
 //! chosen.
 
 use systemprompt_ui_components::avatar::Avatar;
+use systemprompt_ui_components::glyphs as sp_glyphs;
 use systemprompt_ui_components::grouped::{self, GroupedCard, GroupedRow};
 use systemprompt_ui_components::theme::rune::{El, Haptic, icon};
 use systemprompt_ui_components::theme::rune_kit::glyphs as kit_glyphs;
@@ -22,6 +23,7 @@ pub(crate) fn agents(
     let agents = s.agent_names();
     if agents.is_empty() {
         let empty = Empty {
+            glyph: &sp_glyphs::AGENT,
             what: "agents",
             title: "No agent is available.",
             next: "Agents the instance offers appear here.",

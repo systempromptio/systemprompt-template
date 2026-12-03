@@ -8,8 +8,8 @@
 //! reaches the non-text contrast. While the field holds focus that edge is the
 //! focus colour all round and a ring of the focus width lies just outside it
 //! (the danger colour while invalid); the keyboard's own ring is drawn for
-//! keyboard focus alone. Typing, selection and composition are Rune's own field; the caller
-//! owns the `TextEdit` and lends it each frame.
+//! keyboard focus alone. Typing, selection and composition are Rune's own
+//! field; the caller owns the `TextEdit` and lends it each frame.
 
 mod area;
 
@@ -34,6 +34,7 @@ pub struct TextFieldProps {
     shown: State,
     labelled: bool,
     autofocus: bool,
+    soft: bool,
     input_key: Option<String>,
 }
 
@@ -50,6 +51,7 @@ impl TextFieldProps {
             shown: State::Rest,
             labelled: true,
             autofocus: false,
+            soft: false,
             input_key: None,
         }
     }
@@ -92,6 +94,13 @@ impl TextFieldProps {
     // its place names it. The label still names it to a reader.
     pub const fn labelless(mut self) -> Self {
         self.labelled = false;
+        self
+    }
+
+    // Why: a search field on a Compact page rests like the composer, raised
+    // on a hairline, its magnifier naming it; in use it takes the focus edge.
+    pub const fn soft(mut self) -> Self {
+        self.soft = true;
         self
     }
 
@@ -167,6 +176,7 @@ impl TextFieldProps {
             disabled: self.disabled,
             shown: self.shown,
             focused: edit.focused,
+            soft: self.soft,
         };
         if !self.labelled {
             return shell(tokens, self.key.clone(), input, look);
@@ -186,6 +196,7 @@ struct Look {
     disabled: bool,
     shown: State,
     focused: bool,
+    soft: bool,
 }
 
 // Why: the box a field is. rune-kit's boxed input fills with the panel's
@@ -216,6 +227,12 @@ fn shell(t: &Tokens, key: String, input: El, look: Look) -> El {
     };
     let width = crate::focus::width(t);
     let marked = !look.disabled && (look.invalid || focused);
+    let resting = look.soft && !marked && !look.disabled && !hovered;
+    let (stroke, line, ground) = if resting {
+        (l.hairline, t.phone.hairline, t.phone.raised)
+    } else {
+        (l.edge, line, ground)
+    };
     let boxed = col().key(key).w_full().fill(ground);
     let boxed = if look.disabled || marked {
         boxed
@@ -228,7 +245,7 @@ fn shell(t: &Tokens, key: String, input: El, look: Look) -> El {
         .radius(l.control_radius)
         .continuous_corners()
         .clip_rounded(l.control_radius)
-        .border(l.edge, line)
+        .border(stroke, line)
         .child(row().key("field-row").w_full().center_y().child(input));
     // Why: the ring follows any focus inside the box, the pointer's too, so
     // a clicked field shows where typing goes; never at rest.

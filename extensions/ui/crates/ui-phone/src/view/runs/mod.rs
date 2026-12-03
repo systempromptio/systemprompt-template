@@ -11,7 +11,7 @@ mod start;
 use systemprompt_ui_components::avatar::Avatar;
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps};
 use systemprompt_ui_components::feedback::Tone as Status;
-use systemprompt_ui_components::grouped::{self, GroupedRow};
+use systemprompt_ui_components::grouped::{self, GroupedRow, glyphs};
 use systemprompt_ui_components::notice::{Callout, CalloutTone, InlineNotice};
 use systemprompt_ui_components::theme::rune::{El, Haptic, TextStyle, col, row, text};
 
@@ -177,6 +177,7 @@ const fn empty(c: &Ctx<'_>, scope: RunScope) -> Empty {
         },
     };
     Empty {
+        glyph: &glyphs::PLAY,
         what: "runs",
         title,
         next,

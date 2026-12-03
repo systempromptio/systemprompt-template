@@ -71,23 +71,31 @@ fn the_search_narrows_the_sessions_by_title_or_agent_and_says_when_none_match() 
 }
 
 #[test]
-fn the_drawer_lists_new_chat_search_sessions_destinations_then_the_account() {
+fn the_drawer_lists_new_chat_search_sessions_the_sections_then_the_account() {
     let mut rt = run(scenes::drawer(), COMPACT, false);
     settle(&mut rt);
     let order = [
         "new-chat",
         "session-search",
         "sessions",
+        "nav-sections",
         "nav-approvals",
-        "nav-inbox",
         "nav-runs",
-        "nav-schedules",
         "nav-documents",
-        "nav-remote",
         "account",
     ];
     let tops: Vec<f32> = order.iter().map(|key| find(&rt, key).rect[1]).collect();
     assert!(tops.windows(2).all(|pair| pair[0] < pair[1]), "{tops:?}");
+    // Two destinations share a line of the sections group.
+    let (first, second) = (find(&rt, "nav-approvals").rect, find(&rt, "nav-inbox").rect);
+    assert!((first[1] - second[1]).abs() < 1.0, "{first:?} {second:?}");
+    assert!(first[0] + first[2] <= second[0] + 1.0, "side by side");
+    let sessions = find(&rt, "sessions").rect;
+    let sections = find(&rt, "nav-sections").rect;
+    assert!(
+        sessions[3] > sections[3],
+        "the sessions keep more of the drawer than the sections: {sessions:?} {sections:?}"
+    );
     let account = find(&rt, "account").rect;
     let settings = find(&rt, "nav-preferences").rect;
     assert!(

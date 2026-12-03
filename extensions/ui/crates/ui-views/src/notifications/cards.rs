@@ -4,8 +4,9 @@
 //! row with its unread dot, its body and its age.
 
 use systemprompt_ui_components::button::ButtonKind;
+use systemprompt_ui_components::glyphs;
 use systemprompt_ui_components::grouped::{self, GroupedCard, GroupedRow};
-use systemprompt_ui_components::locale::{Catalogue, Locale};
+use systemprompt_ui_components::locale::{Catalogue, Elapsed, Locale, ago_short};
 use systemprompt_ui_components::notice::{Callout, CalloutTone};
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::Tokens;
@@ -16,7 +17,7 @@ use super::strings::{self, NoticeWords as W, word};
 use super::{
     Dispatch, FeedLoad, InboxModel, Notice, NoticeDay, NoticeMark, NotificationIntent, age,
 };
-use crate::compact::{Action, empty_line, skeleton_card};
+use crate::compact::{Action, Nothing, skeleton_card};
 use crate::governance::ago_in;
 
 pub const INBOX_CARDS_KEY: &str = "inbox-cards";
@@ -50,10 +51,20 @@ fn note_row<S: 'static>(
     // the instance still holds it.
     let unread = notice.unread && mark != NoticeMark::Marking;
     let body = notice.body.clone();
-    let when = match mark {
-        NoticeMark::Settled => ago_in(l, age(notice.ago)),
-        NoticeMark::Marking => word(l, W::Marking).to_owned(),
-        NoticeMark::Refused => word(l, W::MarkRefused).to_owned(),
+    // Why: the row says its age in full; its trailing column, beside a
+    // title that wants the width, shows the short form.
+    let (when, shown) = match mark {
+        NoticeMark::Settled => {
+            let ago = age(notice.ago);
+            (ago_in(l, ago), ago_short(l, Elapsed::from_ago(ago)))
+        },
+        NoticeMark::Marking => (word(l, W::Marking).to_owned(), String::new()),
+        NoticeMark::Refused => (word(l, W::MarkRefused).to_owned(), String::new()),
+    };
+    let shown = if shown.is_empty() {
+        when.clone()
+    } else {
+        shown
     };
     let title = strings::row_label(l, &notice.title, unread);
     let said = W::RowSaid.say(l, &[("title", &title), ("body", &body), ("when", &when)]);
@@ -66,7 +77,7 @@ fn note_row<S: 'static>(
     GroupedRow::new(format!("notice-{}", notice.id), notice.title.clone())
         .subtitle(body)
         .leading(unread_slot(t, unread, l))
-        .meta(when)
+        .meta(shown)
         .title_ink(ink)
         .chevron()
         .label(said)
@@ -109,8 +120,15 @@ fn listed<S: 'static>(
 ) -> Vec<El> {
     let l = model.locale;
     if model.notices.is_empty() {
-        let words = format!("{} {}", word(l, W::EmptyTitle), word(l, W::EmptyNext));
-        return vec![empty_line(t, "inbox-empty", words)];
+        return vec![
+            Nothing {
+                key: "inbox-empty",
+                glyph: &glyphs::INBOX,
+                title: word(l, W::EmptyTitle),
+                next: word(l, W::EmptyNext),
+            }
+            .build(t),
+        ];
     }
     let mut out = day_cards(t, model, send);
     if model.more {
