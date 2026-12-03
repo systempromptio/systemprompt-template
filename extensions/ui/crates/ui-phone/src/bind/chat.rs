@@ -1,8 +1,8 @@
 //! Chat: the past conversations and one conversation.
 
 use systemprompt_mobile::{
-    ChatHistorySnapshot, ChatSendFault, ConversationSnapshot, ConversationStatus, StreamPhase,
-    TranscriptItem,
+    AgentDirectorySnapshot, ChatHistorySnapshot, ChatSendFault, ConversationSnapshot,
+    ConversationStatus, StreamPhase, TranscriptItem,
 };
 use systemprompt_models::agui::{AgUiEvent, MessageRole};
 
@@ -20,6 +20,14 @@ const fn status_tone(status: &ConversationStatus) -> Tone {
         ConversationStatus::Idle | ConversationStatus::Offline | ConversationStatus::Cancelled => {
             Tone::Neutral
         },
+    }
+}
+
+// Why: a directory not read yet lists nothing, which is not "no agents":
+// only a read that answered, or one that lists someone, replaces the list.
+pub(super) fn agents(s: &mut PhoneState, snapshot: &AgentDirectorySnapshot) {
+    if snapshot.refreshed_at.is_some() || !snapshot.agents.is_empty() {
+        s.set_agents(snapshot.agents.iter().map(|a| a.name.clone()).collect());
     }
 }
 
@@ -152,6 +160,23 @@ fn ended(snapshot: &ConversationSnapshot, lines: &[ChatLine]) -> Option<String> 
         .then(|| "The session ended without a reply.".to_owned())
 }
 
+// Why: the lines already on screen when `next` replaces `shown`: those of the
+// same conversation (or of the one just started, which the instance names
+// with its first snapshot), and all of them for a conversation newly opened,
+// so only what arrives while it is watched enters.
+pub(super) fn settled(shown: &ChatModel, next: &ChatModel) -> usize {
+    let same = match (&shown.context, &next.context) {
+        (Some(shown), Some(next)) => shown == next,
+        (None, _) => shown.open && shown.session.is_none(),
+        (Some(_), None) => false,
+    };
+    if same {
+        shown.lines.len().min(next.lines.len())
+    } else {
+        next.lines.len()
+    }
+}
+
 #[must_use]
 pub fn conversation(snapshot: &ConversationSnapshot, agents: &[String]) -> ChatModel {
     let lines = lines(snapshot);
@@ -187,6 +212,7 @@ pub fn conversation(snapshot: &ConversationSnapshot, agents: &[String]) -> ChatM
             .and_then(send_fault)
             .or_else(|| snapshot.control_fault.as_ref().map(fault_words)),
         tools_open: Vec::new(),
+        settled: 0,
         session: None,
         context: snapshot.context_id.clone(),
     }

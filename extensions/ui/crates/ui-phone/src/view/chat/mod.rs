@@ -4,30 +4,43 @@
 //! navigation), with the composer docked above the keyboard. Stop replaces
 //! Send while a reply streams, a failed send keeps the draft, and the mic
 //! sits in send's place while the draft is empty. Without an open
-//! conversation the screen lists the agents to start one with.
+//! conversation the screen lists the agents to start one with. The same
+//! composer is home's, where it starts a conversation or says why it cannot.
 
 mod dictate;
+mod held;
 mod history;
 mod lines;
 
 use systemprompt_ui_components::avatar::Avatar;
-use systemprompt_ui_components::button::{ButtonKind, ButtonProps};
 use systemprompt_ui_components::composer::{Composer, ComposerActions, SendState};
 use systemprompt_ui_components::grouped::GroupedRow;
+use systemprompt_ui_components::locale::Catalogue;
 use systemprompt_ui_components::notice::{Callout, CalloutTone};
 use systemprompt_ui_components::scroll::ScrollArea;
-use systemprompt_ui_components::theme::rune::{
-    El, Haptic, LiveRegion, TextStyle, Tx, col, row, text,
-};
+use systemprompt_ui_components::theme::rune::{El, Haptic, LiveRegion, Tx, col};
+use systemprompt_ui_components::typography::body;
 
 use super::Ctx;
+use super::chrome::NEW_CHAT_FLIGHT;
 use super::states::{Empty, carded, page};
-use crate::clock::absolute;
-use crate::model::{HeldCard, ListPhase};
+use super::words::ShellWords as W;
+use crate::model::ListPhase;
 use crate::route::Screen;
 use crate::state::{Intent, PhoneState};
 
 pub(super) const COMPOSER_KEY: &str = "composer";
+
+// Why: why home cannot start a chat now, when it cannot.
+const fn unavailable(s: &PhoneState) -> Option<W> {
+    if !s.admitted.chat {
+        Some(W::ChatNotOffered)
+    } else if s.chat.agents.is_empty() {
+        Some(W::NoAgent)
+    } else {
+        None
+    }
+}
 
 pub(super) fn composer(c: &Ctx<'_>, s: &PhoneState, home: bool) -> El {
     let sp = &c.t.layout.space;
@@ -50,19 +63,23 @@ pub(super) fn composer(c: &Ctx<'_>, s: &PhoneState, home: bool) -> El {
     } else {
         None
     };
-    let placeholder = if s.listening {
-        "Listening"
-    } else {
-        "Ask anything"
-    };
-    let mut props = Composer::new(COMPOSER_KEY, "Message")
-        .placeholder(placeholder)
+    let placeholder = if s.listening { W::Listening } else { W::Ask };
+    let mut props = Composer::new(COMPOSER_KEY, W::Message.text(s.locale))
+        .placeholder(placeholder.text(s.locale))
         .state(state);
     if let Some(agent) = agent.filter(|a| !a.is_empty()) {
         props = props.agent(agent);
     }
-    if dictate::shown(s.listening, state) {
+    // Why: home's composer is always there. Where it cannot start a chat it
+    // says why; while home is the page on top its agent is one end of the
+    // flight to the header of the conversation a send opens.
+    if let Some(reason) = unavailable(s).filter(|_| home) {
+        props = props.unavailable(reason.text(s.locale));
+    } else if dictate::shown(s.listening, state) {
         props = props.trailing(dictate::mic(c, s.listening));
+    }
+    if home && *s.routes.top() == Screen::Home {
+        props = props.connect("row", NEW_CHAT_FLIGHT);
     }
     let capsule = props.view(
         c.t,
@@ -71,7 +88,7 @@ pub(super) fn composer(c: &Ctx<'_>, s: &PhoneState, home: bool) -> El {
         ComposerActions {
             agent: |s: &mut PhoneState, tx: &mut Tx| {
                 tx.haptic(Haptic::Selection);
-                s.new_chat();
+                s.pick_agent();
             },
             send: move |s: &mut PhoneState| {
                 if home {
@@ -92,89 +109,6 @@ pub(super) fn composer(c: &Ctx<'_>, s: &PhoneState, home: bool) -> El {
         .fill(c.t.phone.canvas)
         .child(capsule);
     super::keyboard_lift(dock, c)
-}
-
-fn held(c: &Ctx<'_>, s: &PhoneState, card: &HeldCard) -> El {
-    let t = c.t;
-    let p = &t.phone;
-    let sp = &t.layout.space;
-    let strong = TextStyle {
-        weight: t.headings.title.weight,
-        ..t.kit.ty.body
-    };
-    let mut el = col()
-        .key(format!("held-{}", card.id))
-        .w_full()
-        .padding(sp.md)
-        .gap(sp.sm)
-        .fill(p.grouped_card)
-        .border(t.layout.hairline, p.hairline)
-        .radius(t.kit.radius.md)
-        .role("group")
-        .label(format!(
-            "{} is waiting for a decision: {}. Expires {}.",
-            card.tool,
-            card.summary,
-            absolute(card.expires_at)
-        ))
-        .child(
-            row()
-                .key("held-head")
-                .w_full()
-                .gap(sp.xs)
-                .center_y()
-                .a11y_hidden()
-                .child(text(card.tool.clone()).font(strong).color(p.text_strong))
-                .child(
-                    text(s.chat.agent.clone())
-                        .font(t.kit.ty.text_small)
-                        .color(p.text_tertiary)
-                        .truncate()
-                        .shrink(),
-                ),
-        )
-        .child(
-            text(card.summary.clone())
-                .key("held-summary")
-                .font(t.kit.ty.mono)
-                .color(p.text_secondary)
-                .wrap()
-                .a11y_hidden(),
-        );
-    if s.admitted.approvals {
-        el = el.child(held_actions(c, card));
-    }
-    el
-}
-
-fn held_actions(c: &Ctx<'_>, card: &HeldCard) -> El {
-    let t = c.t;
-    let allow = card.id.clone();
-    let deny = card.id.clone();
-    row()
-        .key("held-actions")
-        .w_full()
-        .gap(t.layout.space.xs)
-        .child(
-            super::touch(
-                ButtonProps::new(format!("held-allow-{}", card.id), "Allow")
-                    .size(super::control(c.size))
-                    .kind(ButtonKind::Primary)
-                    .view(t, move |s: &mut PhoneState| s.decide(allow.clone(), true)),
-                c,
-            )
-            .grow(1.0),
-        )
-        .child(
-            super::touch(
-                ButtonProps::new(format!("held-deny-{}", card.id), "Deny")
-                    .size(super::control(c.size))
-                    .kind(ButtonKind::Secondary)
-                    .view(t, move |s: &mut PhoneState| s.decide(deny.clone(), false)),
-                c,
-            )
-            .grow(1.0),
-        )
 }
 
 fn agents(c: &Ctx<'_>, s: &PhoneState) -> El {
@@ -207,6 +141,26 @@ fn agents(c: &Ctx<'_>, s: &PhoneState) -> El {
     page(c, s, "agents", "Agents", children)
 }
 
+// Why: an open conversation with nothing said yet: the agent it is with,
+// so the page is never blank while its first message is on its way.
+fn empty(c: &Ctx<'_>, s: &PhoneState) -> El {
+    let t = c.t;
+    let agent = s.chat.agent.clone();
+    col()
+        .key("chat-empty")
+        .w_full()
+        .items_center()
+        .gap(t.layout.space.sm)
+        .py(t.layout.space.xl)
+        .label(agent.clone())
+        .child(Avatar::new(agent.clone(), agent.clone()).build(t))
+        .child(
+            body(t, c.size, agent)
+                .color(t.phone.text_tertiary)
+                .a11y_hidden(),
+        )
+}
+
 pub(super) fn chat(c: &Ctx<'_>, s: &PhoneState) -> El {
     let model = &s.chat;
     if !model.open {
@@ -222,7 +176,10 @@ pub(super) fn chat(c: &Ctx<'_>, s: &PhoneState) -> El {
         .gap(sp.md)
         .live_region(LiveRegion::Polite)
         .children(lines::transcript(c, s))
-        .children(model.held.iter().map(|card| held(c, s, card)));
+        .children(model.held.iter().map(|card| held::held(c, s, card)));
+    if model.lines.is_empty() && model.held.is_empty() {
+        transcript = transcript.child(empty(c, s));
+    }
     if let Some(why) = &model.fault {
         transcript = transcript.child(
             Callout::new(

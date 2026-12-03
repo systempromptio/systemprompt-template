@@ -1,7 +1,9 @@
 //! The transcript's lines: my messages as trailing bubbles, the agent's
 //! prose as markdown in the body tier with code on its band, a run of tool
 //! calls folded into one disclosure row, and the one running pulse while a
-//! reply streams.
+//! reply streams (still under reduced motion). A line that arrives while the
+//! conversation is on screen enters once; what was there when it opened
+//! lands with the page.
 
 use systemprompt_ui_components::grouped::{self, glyphs};
 use systemprompt_ui_components::markdown::Markdown;
@@ -16,6 +18,16 @@ use crate::model::ChatLine;
 use crate::state::PhoneState;
 
 const BUBBLE_SHARE: f32 = 0.8;
+
+// Why: only a line newer than the conversation's last snapshot enters; its
+// content lands at once inside it, so a streaming reply never fades.
+fn entering(c: &Ctx<'_>, s: &PhoneState, index: usize, line: El) -> El {
+    if index >= s.chat.settled {
+        motion::entrance(c.t, line)
+    } else {
+        line
+    }
+}
 
 fn prose_style(t: &Tokens) -> MarkdownStyle {
     let p = &t.phone;
@@ -60,7 +72,7 @@ fn mine(
             || format!("You: {words}"),
             |at| format!("You, {}: {words}", absolute(at)),
         ))
-        .child(
+        .child(motion::still(
             col()
                 .key("bubble")
                 .max_w(s.viewport.0 * BUBBLE_SHARE)
@@ -75,7 +87,7 @@ fn mine(
                         .wrap()
                         .a11y_hidden(),
                 ),
-        )
+        ))
 }
 
 fn running(c: &Ctx<'_>) -> El {
@@ -89,7 +101,7 @@ fn running(c: &Ctx<'_>) -> El {
             "pulse",
             "Writing a reply",
             t.phone.text_tertiary,
-            true,
+            !c.reduced,
         ))
 }
 
@@ -100,7 +112,7 @@ fn reply(c: &Ctx<'_>, index: usize, words: &str, complete: bool) -> El {
         .gap(c.t.layout.space.xs)
         .busy(!complete);
     if !words.is_empty() {
-        el = el.child(
+        el = el.child(motion::still(
             KitMarkdown::new(words.to_owned())
                 .style(prose_style(c.t))
                 .streaming(!complete)
@@ -109,10 +121,10 @@ fn reply(c: &Ctx<'_>, index: usize, words: &str, complete: bool) -> El {
                 .build(&c.t.kit)
                 .key("prose")
                 .w_full(),
-        );
+        ));
     }
     if !complete {
-        el = el.child(running(c));
+        el = el.child(motion::still(running(c)));
     }
     el
 }
@@ -195,8 +207,10 @@ pub(super) fn transcript(c: &Ctx<'_>, s: &PhoneState) -> Vec<El> {
     let mut i = 0;
     while i < lines.len() {
         match &lines[i] {
-            ChatLine::Me { text, at } => out.push(mine(c, s, i, text, *at)),
-            ChatLine::Agent { text, complete } => out.push(reply(c, i, text, *complete)),
+            ChatLine::Me { text, at } => out.push(entering(c, s, i, mine(c, s, i, text, *at))),
+            ChatLine::Agent { text, complete } => {
+                out.push(entering(c, s, i, reply(c, i, text, *complete)));
+            },
             ChatLine::Tool { .. } => {
                 let start = i;
                 let mut group = Vec::new();

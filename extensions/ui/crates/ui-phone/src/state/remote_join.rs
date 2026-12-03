@@ -14,6 +14,8 @@ use crate::route::Screen;
 use crate::view::remote::{RemoteKeyIntent, remote_bindings};
 
 impl PhoneRemoteHost for PhoneState {
+    const CHROME: bool = true;
+
     fn remote(&mut self) -> &mut PhoneRemoteState {
         &mut self.remote
     }

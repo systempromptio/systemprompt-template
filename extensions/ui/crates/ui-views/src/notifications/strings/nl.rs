@@ -14,6 +14,7 @@ pub(super) const fn text(key: NoticeWords) -> &'static str {
         NoticeWords::Retry => "Opnieuw proberen",
         NoticeWords::Toasts => "Meldingen terwijl je werkt",
         NoticeWords::Open => "Openen",
+        NoticeWords::InMessages => "Nieuw bericht, open het in Berichten",
         NoticeWords::UnreadRow => "Ongelezen: {{title}}",
         NoticeWords::AllRead => "Alles gelezen",
         NoticeWords::UnreadOne | NoticeWords::UnreadOther => "{{count}} ongelezen",

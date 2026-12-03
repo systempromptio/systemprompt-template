@@ -28,5 +28,6 @@ pub fn messages_bindings_in(locale: Locale) -> Vec<Binding<MessagesIntent>> {
             say(W::CmdRemoveAttachment),
         ),
         palette(MessagesIntent::Retry, say(W::Retry)),
+        palette(MessagesIntent::ToggleEarlier, say(W::CmdToggleEarlier)),
     ]
 }

@@ -1,0 +1,34 @@
+//! The shell's words in English.
+
+use super::ShellWords;
+
+#[must_use]
+pub(super) const fn text(key: ShellWords) -> &'static str {
+    match key {
+        ShellWords::NewChat => "New chat",
+        ShellWords::ChatNotOffered => "Chat is not offered on this instance.",
+        ShellWords::NoAgent => "No agent is available to talk to yet.",
+        ShellWords::Message => "Message",
+        ShellWords::Ask => "Ask anything",
+        ShellWords::Listening => "Listening",
+        ShellWords::Search => "Search",
+        ShellWords::SearchSessions => "Search sessions",
+        ShellWords::Sessions => "Sessions",
+        ShellWords::Today => "Today",
+        ShellWords::Yesterday => "Yesterday",
+        ShellWords::Earlier => "Earlier",
+        ShellWords::Recent => "Recent",
+        ShellWords::NoSessions => "No sessions yet.",
+        ShellWords::NoMatches => "No session matches.",
+        ShellWords::Settings => "Settings",
+        ShellWords::SignedIn => "Signed in",
+        ShellWords::Synced => "Synced",
+        ShellWords::Reconnecting => "Reconnecting",
+        ShellWords::Offline => "Offline",
+        ShellWords::NotSynced => "Not synced",
+        ShellWords::Hello => "Hello",
+        ShellWords::Starting => "Starting",
+        ShellWords::NeedsYou => "Needs you",
+        ShellWords::Waiting => "{{count}} waiting",
+    }
+}

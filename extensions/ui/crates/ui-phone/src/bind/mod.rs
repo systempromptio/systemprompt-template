@@ -60,9 +60,7 @@ pub fn apply(s: &mut PhoneState, update: Update) {
         },
         Update::Run(snapshot) => s.run = run(&snapshot),
         Update::History(snapshot) => chat::history(s, &snapshot),
-        Update::Agents(snapshot) => {
-            s.chat.agents = snapshot.agents.iter().map(|a| a.name.clone()).collect();
-        },
+        Update::Agents(snapshot) => chat::agents(s, &snapshot),
         Update::Conversation(snapshot) => {
             let mut next = conversation(&snapshot, &s.chat.agents);
             if took_send(&s.chat, &next) {
@@ -71,6 +69,7 @@ pub fn apply(s: &mut PhoneState, update: Update) {
             if next.fault.is_some() && next.fault != s.chat.fault {
                 s.platform().haptic(HapticKind::Refused);
             }
+            next.settled = chat::settled(&s.chat, &next);
             next.tools_open = std::mem::take(&mut s.chat.tools_open);
             next.session = s.chat.session.take();
             s.chat = next;

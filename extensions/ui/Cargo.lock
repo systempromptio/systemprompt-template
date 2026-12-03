@@ -7860,6 +7860,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "systemprompt-ui-sections"
+version = "0.87.0"
+dependencies = [
+ "chrono",
+ "chrono-tz",
+ "croner",
+ "systemprompt-ui-components",
+ "thiserror 2.0.21",
+]
+
+[[package]]
 name = "systemprompt-ui-theme"
 version = "0.87.0"
 dependencies = [
@@ -7901,6 +7912,7 @@ dependencies = [
  "systemprompt-identifiers",
  "systemprompt-screens",
  "systemprompt-ui-components",
+ "systemprompt-ui-sections",
  "systemprompt-ui-tour",
 ]
 

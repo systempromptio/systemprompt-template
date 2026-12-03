@@ -15,6 +15,7 @@ mod poll;
 pub mod remote;
 mod remote_join;
 mod runs;
+pub mod sessions;
 pub mod settings;
 
 use std::sync::Arc;
@@ -115,6 +116,8 @@ pub struct PhoneState {
     pub push_permission: Option<crate::platform::PushPermission>,
     pub home: HomeModel,
     pub sessions: Vec<SessionRow>,
+    // Why: the drawer's session search.
+    pub search: TextEdit,
     pub history: crate::model::HistoryModel,
     pub approvals: ApprovalsModel,
     pub confirm_widening: Option<CallId>,
@@ -162,16 +165,6 @@ pub struct PhoneState {
     remote_join: Option<crate::live::RemoteJoin>,
 }
 
-impl std::fmt::Debug for PhoneState {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.debug_struct("PhoneState")
-            .field("viewport", &self.viewport)
-            .field("routes", &self.routes)
-            .field("admitted", &self.admitted)
-            .finish_non_exhaustive()
-    }
-}
-
 impl PhoneState {
     // Why: A phone with no client: it draws what it is given and records the
     // intents a press sends in `Self::sent`.
@@ -196,6 +189,7 @@ impl PhoneState {
             push_permission: None,
             home: HomeModel::default(),
             sessions: Vec::new(),
+            search: TextEdit::new(""),
             history: crate::model::HistoryModel::default(),
             approvals: ApprovalsModel::default(),
             confirm_widening: None,
@@ -239,6 +233,7 @@ impl PhoneState {
     pub fn new(viewport: (f32, f32), client: Client) -> Self {
         let mut state = Self::offline(viewport, client.platform()).with_remote(client.remote());
         client.start();
+        state.signin = SignInStage::Launching;
         state.client = Some(client);
         state
     }
@@ -250,6 +245,7 @@ impl PhoneState {
     pub fn resume(viewport: (f32, f32), client: Client) -> Self {
         let mut state = Self::offline(viewport, client.platform()).with_remote(client.remote());
         client.replay();
+        state.signin = SignInStage::Launching;
         state.client = Some(client);
         state
     }

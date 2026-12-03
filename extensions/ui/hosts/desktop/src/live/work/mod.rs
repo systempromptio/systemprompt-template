@@ -183,6 +183,7 @@ pub fn view_of(id: &str) -> Option<DestinationView> {
         brain::ID => Some(DestinationView::Brain),
         governance::ID => Some(DestinationView::Governance),
         members::MESSAGES_ID => Some(DestinationView::Messages),
+        members::MEMBERS_ID => Some(DestinationView::Members),
         _ => None,
     }
 }
@@ -195,6 +196,7 @@ pub const fn id_of(view: DestinationView) -> &'static str {
         DestinationView::Brain => brain::ID,
         DestinationView::Governance => governance::ID,
         DestinationView::Messages => members::MESSAGES_ID,
+        DestinationView::Members => members::MEMBERS_ID,
     }
 }
 

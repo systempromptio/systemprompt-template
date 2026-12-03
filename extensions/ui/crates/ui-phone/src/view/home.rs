@@ -1,20 +1,34 @@
-//! Home: the page title greeting at the top, a card of what needs you
-//! (only destinations with something waiting), the recent sessions as
-//! avatar rows, and the composer docked at the foot, whose first send
-//! starts a conversation and moves to it.
+//! Home is a new chat: what needs you (only destinations with something
+//! waiting) and the recent sessions at the top, the greeting under the brand
+//! mark as the empty conversation, and the composer always docked at the
+//! foot, whose first send starts a conversation and pushes it. Where chat is
+//! not offered, or no agent is listed, the composer stays and says why.
+//!
+//! On its first showing the mark arrives from the launch page, the greeting
+//! and the card enter, and the recent rows follow one after another.
 
 use systemprompt_ui_components::avatar::Avatar;
 use systemprompt_ui_components::grouped::{self, GroupedCard, GroupedRow};
+use systemprompt_ui_components::locale::Catalogue;
+use systemprompt_ui_components::motion;
 use systemprompt_ui_components::scroll::ScrollArea;
-use systemprompt_ui_components::theme::rune::{El, Haptic, col, text};
+use systemprompt_ui_components::surface::brand_mark;
+use systemprompt_ui_components::theme::rune::{El, Haptic, col};
+use systemprompt_ui_components::typography::page_title;
 
 use super::Ctx;
 use super::chat::composer;
-use super::nav::{glyph, glyph_box, session_row, sessions};
+use super::nav::{glyph, glyph_box};
+use super::session_row::session_row;
+use super::words::ShellWords as W;
+use crate::route::Screen;
 use crate::state::PhoneState;
+use crate::state::sessions;
 
 // Why: How many recent sessions home lists; the drawer holds the rest.
-const RECENT: usize = 5;
+const RECENT: usize = 3;
+pub(super) const GREETING_KEY: &str = "greeting";
+pub(super) const RECENTS_HEADING_KEY: &str = "recents-heading";
 
 fn needs_you(c: &Ctx<'_>, s: &PhoneState) -> Option<El> {
     let rows: Vec<El> = s
@@ -24,15 +38,15 @@ fn needs_you(c: &Ctx<'_>, s: &PhoneState) -> Option<El> {
         .filter(|suggestion| suggestion.count > 0)
         .map(|suggestion| {
             let destination = suggestion.destination;
-            let count = suggestion.count;
+            let waiting = W::Waiting.say(s.locale, &[("count", &suggestion.count.to_string())]);
             GroupedRow::new(
                 format!("suggest-{}", destination.key()),
                 suggestion.label.clone(),
             )
             .leading(glyph_box(c, glyph(destination)))
-            .meta(count.to_string())
+            .meta(suggestion.count.to_string())
             .chevron()
-            .label(format!("{}, {count} waiting", suggestion.label))
+            .label(format!("{}, {waiting}", suggestion.label))
             .on_press_tx(move |s: &mut PhoneState, tx| {
                 tx.haptic(Haptic::Selection);
                 s.go(destination);
@@ -43,56 +57,127 @@ fn needs_you(c: &Ctx<'_>, s: &PhoneState) -> Option<El> {
     if rows.is_empty() {
         return None;
     }
-    Some(
-        GroupedCard::new(
-            "needs-you",
-            grouped::inset(c.t, Some(Avatar::default_side(c.t))),
-        )
-        .rows(rows)
-        .fill(c.t.phone.raised)
-        .build(c.t),
+    let card = GroupedCard::new(
+        "needs-you",
+        grouped::inset(c.t, Some(Avatar::default_side(c.t))),
     )
+    .rows(rows)
+    .fill(c.t.phone.raised)
+    .build(c.t);
+    Some(motion::entrance(
+        c.t,
+        col()
+            .key("needs-you-box")
+            .w_full()
+            .child(motion::still(card)),
+    ))
+}
+
+// Why: the recent rows enter one after another on home's first showing.
+// While home is the page on top, a row's title is one end of the flight to
+// the header of the session it opens; under a pushed page it is not, so the
+// flight has one source.
+fn recents(c: &Ctx<'_>, s: &PhoneState) -> Option<El> {
+    let t = c.t;
+    let on_top = *s.routes.top() == Screen::Home;
+    let rows: Vec<El> = sessions::listed(s)
+        .into_iter()
+        .take(RECENT)
+        .enumerate()
+        .map(|(index, row)| {
+            let id = row.id.to_string();
+            let mut item = session_row(c, s, "recent", row, false);
+            if on_top {
+                item = item.connected("row", id);
+            }
+            let slot = col()
+                .key(format!("slot-{index}"))
+                .w_full()
+                .child(motion::still(item.build(t)));
+            motion::staggered(t, slot, index)
+        })
+        .collect();
+    if rows.is_empty() {
+        return None;
+    }
+    Some(
+        col()
+            .key("recent")
+            .w_full()
+            .child(
+                grouped::section_label(t, RECENTS_HEADING_KEY, W::Recent.text(s.locale))
+                    .pt(t.layout.space.xs)
+                    .pb(t.layout.space.xxs),
+            )
+            .children(rows),
+    )
+}
+
+// Why: the empty conversation: the brand mark, which arrives from the
+// launch page, over the greeting.
+fn hero(c: &Ctx<'_>, s: &PhoneState) -> El {
+    let t = c.t;
+    let sp = &t.layout.space;
+    let greeting = if s.home.greeting.is_empty() {
+        W::Hello.text(s.locale).to_owned()
+    } else {
+        s.home.greeting.clone()
+    };
+    let mark = motion::connected_mark(t, brand_mark(t, "home-mark", t.icons.lg * 2.0), "home");
+    let words = page_title(t, c.size, greeting.clone())
+        .key(GREETING_KEY)
+        .role("heading")
+        .level(2)
+        .label(greeting)
+        .wrap();
+    col()
+        .key("home-hero")
+        .w_full()
+        .items_center()
+        .gap(sp.md)
+        .py(sp.xl)
+        .child(mark)
+        .child(motion::entrance(
+            t,
+            col()
+                .key("greeting-box")
+                .items_center()
+                .child(motion::still(words)),
+        ))
 }
 
 pub(super) fn home(c: &Ctx<'_>, s: &PhoneState) -> El {
     let t = c.t;
     let sp = &t.layout.space;
-    let greeting = if s.home.greeting.is_empty() {
-        "Hello".to_owned()
+    let inset = if c.size.is_compact() { sp.md } else { sp.xl };
+    let listed: Vec<El> = needs_you(c, s).into_iter().chain(recents(c, s)).collect();
+    let content = if listed.is_empty() {
+        col()
+            .key("home-body")
+            .w_full()
+            .h_full()
+            .px(inset)
+            .justify_center()
+            .child(hero(c, s))
     } else {
-        s.home.greeting.clone()
+        let body = col()
+            .key("home-body")
+            .w_full()
+            .px(inset)
+            .pt(sp.sm)
+            .pb(sp.lg)
+            .gap(sp.md)
+            .children(listed)
+            .child(hero(c, s));
+        super::scrolled_under(
+            ScrollArea::new("home-scroll")
+                .label(W::NewChat.text(s.locale))
+                .child(body)
+                .build(t),
+            s,
+        )
     };
-    let mut body = col()
-        .key("home-body")
-        .w_full()
-        .px(if c.size.is_compact() { sp.md } else { sp.xl })
-        .pt(sp.sm)
-        .pb(sp.lg)
-        .gap(sp.md)
-        .child(
-            text(greeting.clone())
-                .key("greeting")
-                .role("heading")
-                .level(2)
-                .label(greeting)
-                .font(t.headings.heading)
-                .color(t.phone.text_strong)
-                .wrap(),
-        );
-    if let Some(card) = needs_you(c, s) {
-        body = body.child(card);
-    }
-    let recent: Vec<El> = sessions(s)
-        .into_iter()
-        .take(RECENT)
-        .map(|row| session_row(c, s, "recent", row, false))
-        .collect();
-    if !recent.is_empty() {
-        body = body
-            .child(grouped::section_label(t, "recent-heading", "Recent").pt(sp.xs))
-            .child(col().key("recent").w_full().children(recent));
-    }
-    let mut column = col()
+    col()
         .key("home")
         .w_full()
         .h_full()
@@ -103,25 +188,7 @@ pub(super) fn home(c: &Ctx<'_>, s: &PhoneState) -> El {
                 .w_full()
                 .grow(1.0)
                 .min_h(sp.none)
-                .child(super::scrolled_under(
-                    ScrollArea::new("home-scroll")
-                        .label("Home")
-                        .child(body)
-                        .build(t),
-                    s,
-                )),
-        );
-    if s.admitted.chat && !s.chat.agents.is_empty() {
-        column = column.child(composer(c, s, true));
-    } else if s.admitted.chat {
-        column = column.child(
-            text("No agent is available to talk to yet.")
-                .key("no-agents")
-                .font(t.kit.ty.ui)
-                .color(t.phone.text_tertiary)
-                .px(sp.md)
-                .pb(c.insets.lift() + sp.md),
-        );
-    }
-    column
+                .child(content),
+        )
+        .child(composer(c, s, true))
 }

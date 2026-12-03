@@ -218,7 +218,8 @@ impl PhoneState {
             Screen::Home | Screen::Remote => true,
             Screen::SignIn => false,
         };
-        if !admitted {
+        let chat = page == Some(Screen::Chat);
+        if !admitted || (chat && !self.admitted.chat) {
             return false;
         }
         self.drawer.close();
@@ -234,6 +235,7 @@ impl PhoneState {
             Some(Screen::Run(id)) => self.open_run(id),
             Some(Screen::Document(id)) => self.open_document(id),
             Some(Screen::Schedule(id)) => self.open_schedule(id),
+            Some(Screen::Chat) => self.pick_agent(),
             _ => {},
         }
         true

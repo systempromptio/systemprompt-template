@@ -5,7 +5,6 @@
 //! selected, then the table of routines, or the state the read is in.
 
 mod bindings;
-mod filter;
 mod head;
 mod links;
 mod menu;
@@ -15,12 +14,14 @@ mod status;
 mod toolbar;
 
 pub use bindings::scheduled_list_bindings;
-pub use filter::{in_tab, narrowed, owners, visible};
 pub use links::{PageLink, page_links};
 pub use menu::{DELETE_DIALOG_KEY, delete_dialog};
 pub use rows::{ROUTINES_TABLE_KEY, last_words, next_words};
 pub(crate) use states::{blocked, empty, loading, offline};
-pub use status::{RoutineStatus, routine_status, run_tone, status_chip, status_key, status_tone};
+pub use status::{run_tone, status_chip, status_key, status_tone};
+pub use systemprompt_ui_sections::scheduled::list::{
+    RoutineStatus, in_tab, narrowed, owners, routine_status, visible,
+};
 pub use toolbar::{SCHEDULED_SEARCH_KEY, SCHEDULED_TABS_KEY};
 
 use systemprompt_ui_components::size_class::SizeClass;

@@ -235,6 +235,46 @@ async fn signs_in_by_the_browser_and_decides_an_approval_once() {
     );
 }
 
+// Home's recent row opens the session it names: tapped on the live phone, it
+// pushes the session's page and the instance's own events arrive on it.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_recent_session_on_home_opens_when_tapped() {
+    let (context, script) = session();
+    let instance = ScriptedInstance::builder()
+        .session(script)
+        .start()
+        .await
+        .expect("the instance starts");
+    let (mut rt, platform) = phone(&instance);
+    sign_in(&mut rt, &platform, &instance).await;
+    let row = format!("recent-{context}");
+    for _ in 0..1000 {
+        rt.frame(1.0 / 60.0);
+        if has(&rt, &row) {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(10)).await;
+    }
+    assert_eq!(rt.state.routes.top(), &Screen::Home);
+    tap(&mut rt, &row);
+    until(&mut rt, "the session's page", |s| {
+        matches!(s.routes.top(), Screen::Run(_) | Screen::Chat)
+    })
+    .await;
+    until(&mut rt, "the session's reply", |s| {
+        s.run.events.iter().any(|event| event.text == "Done")
+            || s.chat.lines.iter().any(|line| {
+                matches!(line, systemprompt_ui_phone::model::ChatLine::Agent { text, .. } if text.contains("Done"))
+            })
+    })
+    .await;
+    assert!(
+        instance.unscripted_requests().is_empty(),
+        "{:?}",
+        instance.unscripted_requests()
+    );
+}
+
 #[tokio::test(flavor = "multi_thread")]
 async fn follows_a_run_to_its_end() {
     let (context, script) = session();
