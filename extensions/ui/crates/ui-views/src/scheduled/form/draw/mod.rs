@@ -12,7 +12,7 @@ mod zone;
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps, ButtonSize};
 use systemprompt_ui_components::locale::{Catalogue, Locale};
 use systemprompt_ui_components::notice::InlineNotice;
-use systemprompt_ui_components::page::{Measure, Page};
+use systemprompt_ui_components::page::{Measure, Page, Place, gutter};
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, LiveRegion, ScrollSpec, col, row};
@@ -24,6 +24,7 @@ use super::schedule::CronFault;
 use super::validate::{FormProblem, Found, shown};
 use super::words::{RoutineFormWords as W, one};
 use crate::governance::touch_height;
+use crate::scheduled::model::PageChrome;
 
 pub const ROUTINE_FORM_KEY: &str = "routine-form";
 pub const ROUTINE_PAGE_KEY: &str = "routine-page";
@@ -191,12 +192,6 @@ pub fn routine_form<S: RoutineFormHost>(
             W::TitleCreate
         },
     );
-    let page = Page::new(ROUTINE_PAGE_KEY, title)
-        .description(say(l, W::Description))
-        .measure(Measure::Form)
-        .size_class(size)
-        .locale(l)
-        .scrolls(false);
     let mut fields = col()
         .key("routine-form-fields")
         .w_full()
@@ -204,19 +199,11 @@ pub fn routine_form<S: RoutineFormHost>(
     if let Some(line) = notice::<S>(t, form, size) {
         fields = fields.child(line);
     }
-    let body = col()
-        .key(ROUTINE_FORM_KEY)
-        .role("form")
-        .label(title)
-        .busy(form.saving)
-        .w_full()
-        .grow(1.0)
-        .min_h(t.layout.space.none);
     if matches!(
         form.load,
         FormLoad::Refused { .. } | FormLoad::Failed { .. }
     ) {
-        return page.child(body.child(fields)).build(t);
+        return framed(t, form, size, (title, fields, None));
     }
     footer::discard::<S>(t, form, layer);
     let found = shown(form);
@@ -227,6 +214,34 @@ pub fn routine_form<S: RoutineFormHost>(
         .child(rest::rows::<S>(t, form, (size, &found)))
         .child(attach::credentials::<S>(t, form, (size, &found)))
         .child(attach::active::<S>(t, form, size));
+    let footer = footer::footer::<S>(t, form, size, &found);
+    framed(t, form, size, (title, fields, Some(footer)))
+}
+
+// Why: on its own page the form's fields scroll under the title and the
+// footer is held below them. Under a host's bar, which titles the page and
+// scrolls it, the form flows: fields, then footer.
+fn framed(
+    t: &Tokens,
+    form: &RoutineForm,
+    size: SizeClass,
+    (title, fields, footer): (&str, El, Option<El>),
+) -> El {
+    let body = col()
+        .key(ROUTINE_FORM_KEY)
+        .role("form")
+        .label(title.to_owned())
+        .busy(form.saving)
+        .w_full();
+    if form.chrome == PageChrome::Host {
+        let edge = gutter(t, Place::Centre, size);
+        return body
+            .px(edge)
+            .py(edge)
+            .gap(t.layout.space.lg)
+            .child(fields)
+            .children(footer);
+    }
     let scroll = col()
         .key("routine-form-scroll")
         .w_full()
@@ -234,9 +249,17 @@ pub fn routine_form<S: RoutineFormHost>(
         .min_h(t.layout.space.none)
         .scroll(ScrollSpec::default())
         .child(fields);
-    page.child(
-        body.child(scroll)
-            .child(footer::footer::<S>(t, form, size, &found)),
-    )
-    .build(t)
+    Page::new(ROUTINE_PAGE_KEY, title.to_owned())
+        .description(say(form.locale, W::Description))
+        .measure(Measure::Form)
+        .size_class(size)
+        .locale(form.locale)
+        .scrolls(false)
+        .child(
+            body.grow(1.0)
+                .min_h(t.layout.space.none)
+                .child(scroll)
+                .children(footer),
+        )
+        .build(t)
 }
