@@ -210,7 +210,12 @@ impl PhoneState {
             | Screen::KnowledgeDocument(_) => self.admitted.documents,
             Screen::Preferences | Screen::Setting(_) => self.admitted.preferences,
             Screen::Chat => self.admitted.chat,
-            Screen::Home | Screen::Remote | Screen::Governance | Screen::Decision(_) => true,
+            Screen::Home
+            | Screen::Remote
+            | Screen::Governance
+            | Screen::Decision(_)
+            | Screen::Brain
+            | Screen::Fact(_) => true,
             Screen::SignIn => false,
         };
         let chat = page == Some(Screen::Chat);
@@ -224,6 +229,7 @@ impl PhoneState {
             Some(Screen::Approval(id)) => self.open_approval(&id),
             Some(Screen::Notice(id)) => self.open_notification(id),
             Some(Screen::Decision(id)) => self.open_decision(id),
+            Some(Screen::Fact(id)) => self.open_fact(id),
             Some(Screen::Run(id)) => self.open_run(id),
             Some(Screen::Document(id)) => self.open_document(id),
             Some(Screen::Schedule(id)) => self.open_schedule(&id),

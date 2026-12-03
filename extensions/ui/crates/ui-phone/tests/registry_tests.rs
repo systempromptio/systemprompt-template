@@ -29,6 +29,8 @@ fn every_screen() -> Vec<Screen> {
         Screen::Notice("n1".to_owned()),
         Screen::Governance,
         Screen::Decision("d1".to_owned()),
+        Screen::Brain,
+        Screen::Fact("f1".to_owned()),
         Screen::Documents,
         Screen::Document("d1".to_owned()),
         Screen::Preferences,

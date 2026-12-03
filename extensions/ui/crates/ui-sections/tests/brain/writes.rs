@@ -3,8 +3,8 @@
 
 use systemprompt_ui_components::locale::Locale;
 use systemprompt_ui_sections::brain::{
-    BrainAnswer as A, BrainIntent as I, BrainRequest as R, DraftProblem, EnterDraft, FactAct,
-    FieldLine, Over, ProposalState, Subject, Verdict, Write, field_lines, parse_fields,
+    About, BrainAnswer as A, BrainIntent as I, BrainRequest as R, DraftProblem, EnterDraft,
+    FactAct, FieldLine, Over, ProposalState, Ruling, Write, field_lines, parse_fields,
 };
 
 use super::{Fake, at, proposal, three};
@@ -100,7 +100,7 @@ fn a_new_fact_is_read_from_its_form_and_refused_until_it_is_whole() {
     fake.state.fields.text = "statement: Acme invoices quarterly\nterm: 30 days".to_owned();
     let draft = EnterDraft {
         kind: "decision".to_owned(),
-        subject: Subject {
+        subject: About {
             kind: "client".to_owned(),
             id: "acme".to_owned(),
         },
@@ -176,10 +176,19 @@ fn only_an_open_proposal_is_decided_and_one_at_a_time() {
     assert_eq!(fake.press(I::Approve(at("p3"))), [], "already decided");
     let sent = R::Decide {
         proposal: at("p1"),
-        verdict: Verdict::Reject,
+        verdict: Ruling::Reject,
     };
     assert_eq!(fake.press(I::Reject(at("p1"))), [sent]);
-    assert_eq!(fake.state.deciding_on(&at("p1")), Some(Verdict::Reject));
+    assert_eq!(fake.state.deciding_on(&at("p1")), Some(Ruling::Reject));
     assert_eq!(fake.state.deciding_on(&at("p2")), None);
     assert_eq!(fake.press(I::Approve(at("p2"))), [], "one is in flight");
+}
+
+#[test]
+fn a_request_names_what_its_refusal_answers() {
+    use systemprompt_ui_sections::brain::{Asked, FactFilter};
+    assert_eq!(R::Narrow(FactFilter::default()).asked(), Some(Asked::Read));
+    assert_eq!(R::Open(at("a")).asked(), Some(Asked::Fact));
+    assert_eq!(R::Erase(at("a")).asked(), Some(Asked::Erase));
+    assert_eq!(R::Close.asked(), None);
 }

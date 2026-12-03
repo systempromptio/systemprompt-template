@@ -272,6 +272,7 @@ pub(super) fn home(s: &mut PhoneState, snapshot: &HomeSnapshot) {
         Destination::Runs => "Runs",
         Destination::Schedules => "Schedules",
         Destination::Governance => "Governance",
+        Destination::Brain => "Brain",
         Destination::Documents => "Documents",
         Destination::Preferences => "Settings",
     };
@@ -279,7 +280,7 @@ pub(super) fn home(s: &mut PhoneState, snapshot: &HomeSnapshot) {
     s.home.suggestions = admitted(&snapshot.admitted)
         .destinations()
         .into_iter()
-        .filter(|d| !matches!(d, Destination::Preferences | Destination::Governance))
+        .filter(|d| d.suggested())
         .map(|destination| Suggestion {
             destination,
             label: words(destination).to_owned(),
@@ -289,8 +290,7 @@ pub(super) fn home(s: &mut PhoneState, snapshot: &HomeSnapshot) {
                 Destination::Inbox => snapshot
                     .unread
                     .map_or(0, |unread| u32::try_from(unread.max(0)).unwrap_or(u32::MAX)),
-                Destination::Documents | Destination::Schedules => 0,
-                Destination::Governance | Destination::Preferences => 0,
+                _ => 0,
             },
         })
         .collect();

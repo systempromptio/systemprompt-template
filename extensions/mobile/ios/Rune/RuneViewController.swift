@@ -20,6 +20,7 @@ final class RuneViewController: UIViewController {
     private(set) var host: RuneHost?
     private(set) lazy var accessibility = RuneAccessibility(controller: self)
     private(set) lazy var platform = RunePlatform(controller: self)
+    private lazy var pagePane = PagePane(controller: self)
     private var link: CADisplayLink?
     // Why: a host that did not start is not tried again on every layout pass.
     private var startFailed = false
@@ -155,8 +156,9 @@ final class RuneViewController: UIViewController {
         step()
     }
 
-    /// One frame, then what it says: focus, haptics, URLs and the device
-    /// requests (RunePlatform), accessibility, and whether the link can sleep.
+    /// One frame, then what it says: focus, haptics, URLs, copied text and
+    /// the device requests (RunePlatform), the web pane over a document's
+    /// page (PagePane), accessibility, and whether the link can sleep.
     func step() {
         guard let host else { return }
         let frame = host.frame()
@@ -168,7 +170,8 @@ final class RuneViewController: UIViewController {
         for code in host.takeHaptics() {
             RuneHaptics.play(code, in: surface)
         }
-        platform.serve(urls: host.takeURLs())
+        platform.serve(urls: host.takeURLs(), copied: host.takeCopy())
+        pagePane.follow(host)
         let settled = wasAnimating && !frame.animating
         wasAnimating = frame.animating
         // A frame drawn because the runtime woke (data from the instance, not

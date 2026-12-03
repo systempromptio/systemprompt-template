@@ -62,7 +62,12 @@ pub(super) fn credentials<S: RoutineFormHost>(t: &Tokens, form: &RoutineForm, at
         (false, false, size),
         |s: &mut S| dispatch(s, I::ManageCredentials),
     );
-    let mut part = section_with(t, ("credentials", say(l, W::Credentials)), size, Some(manage));
+    let mut part = section_with(
+        t,
+        ("credentials", say(l, W::Credentials)),
+        size,
+        Some(manage),
+    );
     if form.choices.credentials.is_empty() {
         part = part.child(
             typography::caption(t, size, say(l, W::CredentialsEmpty))
@@ -85,22 +90,6 @@ pub(super) fn credentials<S: RoutineFormHost>(t: &Tokens, form: &RoutineForm, at
 
 pub(super) fn active<S: RoutineFormHost>(t: &Tokens, form: &RoutineForm, size: SizeClass) -> El {
     let l = form.locale;
-    if size.is_compact() {
-        // Why: the kit's switch is under a touch target at Compact; a chip
-        // that holds its state is the same control at a finger's size.
-        return col()
-            .key("routine-active-group")
-            .gap(t.layout.space.xs)
-            .child(
-                Chip::new("routine-active", say(l, W::Active))
-                    .size(ChipSize::Md)
-                    .size_class(size)
-                    .selected(form.enabled)
-                    .on_press(|s: &mut S| dispatch(s, I::ToggleEnabled))
-                    .build(t),
-            )
-            .child(typography::caption(t, size, say(l, W::ActiveHint)).key("routine-active-hint"));
-    }
     SwitchProps::new("routine-active", say(l, W::Active), form.enabled)
         .description(say(l, W::ActiveHint))
         .disabled(form.saving)

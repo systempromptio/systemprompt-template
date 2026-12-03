@@ -22,11 +22,11 @@ pub mod reduce;
 pub mod state;
 pub mod words;
 
-pub use draft::{DraftProblem, EnterDraft, Subject, field_lines, parse_fields};
+pub use draft::{About, DraftProblem, EnterDraft, field_lines, parse_fields};
 pub use intent::BrainIntent;
 pub use model::{
-    BrainTab, Change, FactAct, FactFilter, FactRow, FactStatus, FactsRead, FieldLine, ProposalKind,
-    ProposalRow, ProposalState, TimelineLine, Verdict,
+    BrainTab, FactAct, FactChange, FactFilter, FactRow, FactStatus, FactsRead, FieldLine, Origin,
+    ProposalKind, ProposalRow, ProposalState, Ruling, TimelineLine,
 };
 pub use port::{Asked, BrainAnswer, BrainPort, BrainRequest, Done, FactRead};
 pub use problem::{BrainProblem, Capability};

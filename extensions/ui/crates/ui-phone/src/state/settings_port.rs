@@ -167,8 +167,12 @@ impl SettingsPort for PhoneState {
             SettingsRequest::SignOut => self.send(Intent::SignOut),
             SettingsRequest::AllowPush => self.platform.request_push_permission(),
             SettingsRequest::NotificationSettings => self.platform.open_notification_settings(),
-            SettingsRequest::Copy(_) => {
-                self.refuse(SettingsAsked::Copy, SettingsCapability::Clipboard);
+            SettingsRequest::Copy(text) => {
+                if self.platform.copy_text(&text) {
+                    answer(self, SettingsAnswer::Copied);
+                } else {
+                    self.refuse(SettingsAsked::Copy, SettingsCapability::Clipboard);
+                }
             },
             SettingsRequest::Licences => {
                 self.refuse(SettingsAsked::Licences, SettingsCapability::Licences);

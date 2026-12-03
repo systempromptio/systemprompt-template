@@ -98,5 +98,5 @@ pub(crate) unsafe extern "C" fn sp_ui_spike_create(
         ..AppSpec::new(TITLE, SIZE, State::default, view)
     };
     // SAFETY: the caller upholds `abi::create`'s contract.
-    unsafe { crate::abi::create(config, &spec, State::default()) }
+    unsafe { crate::abi::create(config, &spec, State::default(), None) }
 }
