@@ -5,7 +5,9 @@
 
 use systemprompt_ui_components::grouped::{self, GroupedCard, GroupedRow};
 use systemprompt_ui_components::locale::{Catalogue, Locale};
+use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::Tokens;
+use systemprompt_ui_components::typography::TextRole;
 use systemprompt_ui_components::theme::rune::{Color, El, Icon, col, icon, text};
 use systemprompt_ui_components::theme::rune_kit::glyphs as kit_glyphs;
 use systemprompt_ui_sections::settings::{
@@ -77,7 +79,7 @@ impl<'a> Group<'a> {
 pub(super) fn footnote(t: &Tokens, key: String, words: String) -> El {
     text(words)
         .key(key)
-        .font(t.kit.ty.text_small)
+        .font(TextRole::Caption.style(t, SizeClass::Compact))
         .color(t.phone.text_tertiary)
         .wrap()
         .w_full()
@@ -171,7 +173,7 @@ pub(super) fn said(t: &Tokens, key: &str, role: &'static str, words: String) -> 
         .child(
             text(words)
                 .key("words")
-                .font(t.kit.ty.ui)
+                .font(TextRole::Body.style(t, SizeClass::Compact))
                 .color(t.phone.text_secondary)
                 .wrap()
                 .grow(1.0)

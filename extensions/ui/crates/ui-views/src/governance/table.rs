@@ -57,7 +57,7 @@ fn head(t: &Tokens, (size, l): Cx) -> El {
             .key(format!("governance-col-{key}"))
             .role("columnheader")
             .label(words.to_owned())
-            .font(t.kit.ty.small_medium)
+            .font(typography::TextRole::Meta.style(t, size))
             .color(c.text_muted)
             .truncate()
     };
