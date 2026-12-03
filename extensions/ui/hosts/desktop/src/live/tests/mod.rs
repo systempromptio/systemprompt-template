@@ -86,6 +86,7 @@ mod notifications;
 mod palette;
 mod pane_drawn;
 mod patches;
+mod person_drive;
 mod pickers;
 mod plans;
 mod platform_requests;

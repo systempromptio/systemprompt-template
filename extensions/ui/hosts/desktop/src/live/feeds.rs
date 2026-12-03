@@ -26,6 +26,7 @@ impl ServiceLink {
     pub fn follow(&'static self) {
         let s = &self.services;
         self.watched(s.accounts.subscribe(), Event::Accounts);
+        self.follow_person();
         self.watched(s.sync.subscribe(), Event::Sync);
         let mut enabled = s.enablement.subscribe();
         self.runtime.spawn(async move {

@@ -123,7 +123,7 @@ impl ServiceLink {
             Effect::Instances(effect) => super::accounts::run(self, effect),
             Effect::Remote(effect) => super::remote::run(self, effect),
             Effect::DriveAction(request) => {
-                self.spawn(super::drive::actions::answered(s.drive.clone(), request));
+                self.spawn(super::drive::actions::answered(s, request));
             },
             Effect::DriveUi(effect) => super::drive::ui::run(self, effect),
             Effect::DriveEdit(effect) => super::drive::edit::run(self, effect),

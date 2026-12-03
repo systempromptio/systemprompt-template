@@ -6,15 +6,19 @@ use super::answer::DriveAnswer;
 use super::request::DriveRequest;
 use super::{call_documents as docs, call_share as share};
 use crate::live::destinations::drive::DriveProblem;
+use crate::live::person::PersonDrive;
 
 #[expect(
     clippy::too_many_lines,
     reason = "one match over every request, read top to bottom"
 )]
-pub async fn call(handle: &DriveHandle, request: DriveRequest) -> DriveAnswer {
-    let owned = handle
-        .client()
-        .map_err(|DriveWithheld| DriveProblem::Withheld);
+pub async fn call(handle: &DriveHandle, person: &PersonDrive, request: DriveRequest) -> DriveAnswer {
+    let client = if request.is_person_act() {
+        person.client(handle)
+    } else {
+        handle.client()
+    };
+    let owned = client.map_err(|DriveWithheld| DriveProblem::Withheld);
     let d = owned.as_ref().map_err(|p| *p);
     match request {
         DriveRequest::List {
