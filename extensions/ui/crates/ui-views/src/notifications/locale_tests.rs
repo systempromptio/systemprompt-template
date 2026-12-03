@@ -42,10 +42,10 @@ fn model(locale: Locale) -> InboxModel {
 #[test]
 fn the_inbox_speaks_each_language() {
     let want = [
-        (Locale::En, "Nothing new."),
-        (Locale::Es, "No hay nada nuevo."),
-        (Locale::Fr, "Rien de nouveau."),
-        (Locale::Nl, "Niets nieuws."),
+        (Locale::En, "You are all caught up."),
+        (Locale::Es, "Estás al día."),
+        (Locale::Fr, "Vous êtes à jour."),
+        (Locale::Nl, "Je bent helemaal bij."),
     ];
     for (locale, empty) in want {
         assert_eq!(label(model(locale), view, "inbox-empty"), empty);

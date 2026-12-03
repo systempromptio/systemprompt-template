@@ -23,8 +23,10 @@ use crate::theme::rune_kit::{ScrollBar, ScrollBarStyle};
 use crate::typography::TextRole;
 
 mod figures;
+mod press;
 
 use figures::width;
+use press::{RowPress, pressable};
 pub use figures::{figure, tabular};
 
 /// One column of a [`DataTable`]: its key, its heading and whether its
@@ -57,6 +59,7 @@ pub struct DataTable {
     caption: Option<String>,
     empty: String,
     selected: Option<usize>,
+    press: Option<RowPress>,
 }
 
 impl DataTable {
@@ -69,6 +72,7 @@ impl DataTable {
             caption: None,
             empty: String::new(),
             selected: None,
+            press: None,
         }
     }
 
@@ -98,6 +102,15 @@ impl DataTable {
         self
     }
 
+    // Why: rows act when pressed: each is a tab stop the arrows rove between,
+    // Enter and Space press it, and `f` hears the row's index; without it the
+    // rows stay inert.
+    #[must_use]
+    pub fn on_row_press<S: 'static>(mut self, f: impl Fn(&mut S, usize) + 'static) -> Self {
+        self.press = Some(RowPress::new(f));
+        self
+    }
+
     // Why: the one line a table with no rows shows under its header.
     #[must_use]
     pub fn empty(mut self, line: impl Into<String>) -> Self {
@@ -110,7 +123,11 @@ impl DataTable {
         let widths: Vec<f32> = (0..self.columns.len())
             .map(|c| width(t, &self.columns[c], &self.rows, c))
             .collect();
-        let mut grid = col().key(format!("{}-grid", self.key)).child(header(
+        let mut grid = col().key(format!("{}-grid", self.key));
+        if self.press.is_some() {
+            grid = grid.focus_group();
+        }
+        grid = grid.child(header(
             t,
             &self.key,
             &self.columns,
@@ -118,7 +135,11 @@ impl DataTable {
         ));
         for (r, cells) in self.rows.iter().enumerate() {
             let line = body_row(t, &self.key, (r, cells), &self.columns, &widths);
-            grid = grid.child(mark(t, line, r, self.selected == Some(r)));
+            let line = mark(t, line, r, self.selected == Some(r));
+            grid = grid.child(match &self.press {
+                Some(press) => pressable(t, line, press, r, format!("{}-row-{r}", self.key)),
+                None => line,
+            });
         }
         let scroll = col()
             .key(format!("{}-scroll", self.key))
