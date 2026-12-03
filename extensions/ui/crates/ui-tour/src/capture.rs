@@ -53,10 +53,23 @@ pub struct Capture {
     pub witness: Witness,
 }
 
+// Why: once a frame leaves nothing moving and no wake asked for, a later
+// frame shows nothing new, so the walk stops after one such frame more (the
+// frame that brought motion to rest still moved, and the witness reads the
+// last frame for loops still running); motion that never rests (a loop)
+// still runs the whole budget. Running the budget
+// every time made a capture cost about 1500 debug frames and the desktop
+// tour's sweeps hours.
 pub fn settle<S: 'static>(rt: &mut Runtime<S>) {
+    let mut was_quiet = false;
     for _ in 0..SETTLE_FRAMES {
-        rt.frame(STEP);
+        let moving = rt.frame(STEP);
         witness::observe(rt);
+        let quiet = !moving && rt.wake_deadline().is_none();
+        if quiet && was_quiet {
+            break;
+        }
+        was_quiet = quiet;
     }
 }
 
