@@ -1,0 +1,38 @@
+{
+  "story": "page-state/refused",
+  "purpose": "The info callout: what the rule blocks and the way to ask.",
+  "nodes": [
+    {
+      "key": "runs-refused",
+      "role": "status",
+      "label": "Not permitted",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    },
+    {
+      "key": "runs",
+      "role": "main",
+      "label": "Runs"
+    },
+    {
+      "key": "runs-title",
+      "role": "heading",
+      "label": "Runs"
+    },
+    {
+      "key": "ask",
+      "role": "button",
+      "label": "Ask for access"
+    }
+  ],
+  "focus": [
+    "ask"
+  ]
+}

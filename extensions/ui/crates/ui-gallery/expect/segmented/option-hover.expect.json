@@ -1,0 +1,41 @@
+{
+  "story": "segmented/option-hover",
+  "purpose": "The hover step forced on an unselected segment beside the selected one.",
+  "nodes": [
+    {
+      "key": "layout",
+      "role": "radio-group",
+      "label": "Layout",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    },
+    {
+      "key": "segment0",
+      "role": "radio-button",
+      "label": "List"
+    },
+    {
+      "key": "segment1",
+      "role": "radio-button",
+      "label": "Grid",
+      "states": {
+        "checked": true
+      }
+    },
+    {
+      "key": "segment2",
+      "role": "radio-button",
+      "label": "Board"
+    }
+  ],
+  "focus": [
+    "segment1"
+  ]
+}

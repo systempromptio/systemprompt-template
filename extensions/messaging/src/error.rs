@@ -19,7 +19,7 @@ pub enum MessagingError {
     MessageNotFound,
     #[error("only the author may change this message")]
     NotAuthor,
-    #[error("only a channel's creator or an administrator may remove another member")]
+    #[error("only a channel's creator may remove another member")]
     NotCreator,
     #[error("direct messages have a fixed pair of members")]
     NotAChannel,
@@ -29,6 +29,10 @@ pub enum MessagingError {
     Invalid(&'static str),
     #[error("no active user matches {0}")]
     UnknownMember(String),
+    #[error("no agent named {0}")]
+    UnknownAgent(String),
+    #[error("join the conversation to do that")]
+    NotAMember,
     #[error("an identifier in the request is malformed")]
     InvalidId(#[from] IdValidationError),
     #[error("the request carries no bearer token to share documents with")]
@@ -62,9 +66,14 @@ impl MessagingError {
             Self::MessageNotFound => (StatusCode::NOT_FOUND, "message_not_found"),
             Self::NotAuthor => (StatusCode::FORBIDDEN, "not_author"),
             Self::NotCreator => (StatusCode::FORBIDDEN, "not_creator"),
+            Self::NotAMember => (StatusCode::FORBIDDEN, "not_a_member"),
             Self::NotAChannel => (StatusCode::CONFLICT, "not_a_channel"),
             Self::ChannelExists => (StatusCode::CONFLICT, "channel_exists"),
-            Self::Invalid(_) | Self::UnknownMember(_) | Self::InvalidId(_) | Self::Kind(_) => {
+            Self::Invalid(_)
+            | Self::UnknownMember(_)
+            | Self::UnknownAgent(_)
+            | Self::InvalidId(_)
+            | Self::Kind(_) => {
                 (StatusCode::BAD_REQUEST, "invalid_params")
             },
             Self::NoBearer | Self::StepUpRequired => (StatusCode::UNAUTHORIZED, "step_up_required"),

@@ -9,13 +9,13 @@ use systemprompt_harness::members::notifications::{Notification, NotificationsHa
 use systemprompt_ui_views::frame::FrameIntent;
 use systemprompt_ui_views::frame::work::{DestinationView, WorkSubject};
 use systemprompt_ui_views::notifications::{
-    NOT_STATED, NotificationIntent, NotificationOpening, Subject, closed, notification_bindings,
+    NOT_STATED, NotificationIntent, NotificationOpening, closed, notification_bindings,
 };
 use systemprompt_ui_views::transcript::{Make, RowRef};
 
 use super::super::destinations::brain::BrainEffect;
 use super::super::destinations::notice_intents::open_notice;
-use super::super::destinations::notice_rows::{Lead, feed, lead, subject};
+use super::super::destinations::notice_rows::{Lead, lead};
 use super::super::destinations::notifications::{self, NoticeEvent};
 use super::super::destinations::{self, drive, unread_count};
 use super::super::effect::Listed;
@@ -285,16 +285,12 @@ fn a_notice_about_a_conversation_opens_its_thread_in_messages() {
 }
 
 #[test]
-fn a_posted_message_is_one_row_pointing_at_the_thread_and_counted_apart_from_messages() {
+fn a_posted_message_counts_for_notifications_and_not_for_messages() {
     let mut app = everything();
     let posted = about("msg_conversation", "k1");
     app.on(Event::Notifications(NoticeEvent::Inbox(inbox_of(vec![
-        posted.clone(),
+        posted,
     ]))));
-    let today = chrono::Local::now().date_naive();
-    let with = feed(&app, chrono::Utc::now(), today).unwrap_or_else(|| panic!("a feed"));
-    assert!(matches!(&with.notices[0].subject, Subject::Conversation(id) if id.0 == "k1"));
-    assert_eq!(subject(&posted, (&app.sessions, false)), Subject::Feed);
     assert_eq!(notifications::entry(&app).and_then(|d| d.count), Some(1));
     let messages = entries(&app).into_iter().find(|d| d.id == MESSAGES_ID);
     assert_eq!(

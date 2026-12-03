@@ -168,6 +168,9 @@ fn search(app: &LiveApp, t: &'static Tokens) -> El {
 pub fn view(app: &LiveApp, cx: &mut Cx<LiveApp>) -> El {
     super::motion::environment(app, cx);
     set_reading(Reading::from(app.layout()));
+    systemprompt_ui_views::components::reference::set_known(
+        super::members::messages::known_references(app),
+    );
     crate::platform::show_tray(app.tray_status(), app.locale);
     let t = current().tokens(app.dark(cx.system_dark()));
     let width = cx

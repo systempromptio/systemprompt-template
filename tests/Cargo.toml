@@ -142,6 +142,7 @@ systemprompt-web-extension = { path = "../extensions/web" }
 systemprompt-web-site = { path = "../extensions/web/site" }
 systemprompt-kit-export = { path = "../extensions/cli/kit-export" }
 systemprompt-messaging = { path = "../extensions/messaging" }
+systemprompt-messaging-wire = { path = "../extensions/ui/crates/messaging-wire" }
 
 # Core facade — DbPool / Database / identifiers for the integration crate.
 # The contract crate additionally enables `full`, which links the core

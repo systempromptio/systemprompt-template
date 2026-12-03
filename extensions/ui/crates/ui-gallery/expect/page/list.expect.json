@@ -1,0 +1,99 @@
+{
+  "story": "page/list",
+  "purpose": "A list under a toolbar of chips, a segmented switch and one action.",
+  "nodes": [
+    {
+      "key": "runs",
+      "role": "main",
+      "label": "Runs",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    },
+    {
+      "key": "runs-title",
+      "role": "heading",
+      "label": "Runs"
+    },
+    {
+      "key": "runs-toolbar",
+      "role": "toolbar",
+      "label": "Toolbar"
+    },
+    {
+      "key": "all",
+      "role": "button",
+      "label": "All",
+      "states": {
+        "checked": true
+      }
+    },
+    {
+      "key": "failed",
+      "role": "button",
+      "label": "Failed"
+    },
+    {
+      "key": "span",
+      "role": "radio-group",
+      "label": "Span"
+    },
+    {
+      "key": "segment0",
+      "role": "radio-button",
+      "label": "Day",
+      "states": {
+        "checked": true
+      }
+    },
+    {
+      "key": "segment1",
+      "role": "radio-button",
+      "label": "Week"
+    },
+    {
+      "key": "new-run",
+      "role": "button",
+      "label": "New run"
+    },
+    {
+      "key": "notice-0",
+      "role": "list-box-option",
+      "label": "Nightly report 0"
+    },
+    {
+      "key": "notice-1",
+      "role": "list-box-option",
+      "label": "Nightly report 1",
+      "states": {
+        "selected": true
+      }
+    },
+    {
+      "key": "notice-2",
+      "role": "list-box-option",
+      "label": "Nightly report 2"
+    },
+    {
+      "key": "notice-3",
+      "role": "list-box-option",
+      "label": "Nightly report 3"
+    }
+  ],
+  "focus": [
+    "all",
+    "failed",
+    "segment0",
+    "new-run",
+    "notice-0",
+    "notice-1",
+    "notice-2",
+    "notice-3"
+  ]
+}

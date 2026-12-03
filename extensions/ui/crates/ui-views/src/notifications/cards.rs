@@ -13,7 +13,6 @@ use systemprompt_ui_components::theme::rune::{El, LiveRegion, col, el};
 
 use super::cards_push::{call, push_line, quiet};
 use super::strings::{self, NoticeWords as W, word};
-use super::toasts::body_of;
 use super::{
     Dispatch, FeedLoad, InboxModel, Notice, NoticeDay, NoticeMark, NotificationIntent, age,
 };
@@ -50,7 +49,7 @@ fn note_row<S: 'static>(
     // Why: a mark in flight is drawn done; a refused one shows the row as
     // the instance still holds it.
     let unread = notice.unread && mark != NoticeMark::Marking;
-    let body = body_of(notice, l);
+    let body = notice.body.clone();
     let when = match mark {
         NoticeMark::Settled => ago_in(l, age(notice.ago)),
         NoticeMark::Marking => word(l, W::Marking).to_owned(),

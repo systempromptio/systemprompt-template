@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT id AS \"id!: ConversationId\" FROM msg_conversations\n               WHERE kind = 'channel' AND lower(name) = lower($1)",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id!: ConversationId",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "msg_conversations",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "174b3dc6b1e88c0994f3e1804751dac741aa4a2a50c7ef93e5179f50a64cb73e"
+}

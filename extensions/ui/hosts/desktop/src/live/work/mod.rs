@@ -152,6 +152,7 @@ pub const fn destination_of(subject: &WorkSubject) -> Option<DestinationView> {
         WorkSubject::Artifact { .. }
         | WorkSubject::Change { .. }
         | WorkSubject::SessionDetails { .. } => None,
+        WorkSubject::Conversation { .. } => Some(DestinationView::Messages),
     }
 }
 

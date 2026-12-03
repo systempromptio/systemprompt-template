@@ -11,6 +11,7 @@ use systemprompt_ui_components::chip::Chip;
 use systemprompt_ui_components::feedback::Tone;
 use systemprompt_ui_components::indicators::StatusDot;
 use systemprompt_ui_components::markdown::Markdown;
+use systemprompt_ui_components::reference::reference_row;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, LiveRegion, col, icon, row, text};
 use systemprompt_ui_components::theme::rune_kit::glyphs;
@@ -40,7 +41,11 @@ pub(crate) fn user<S: 'static>(
     fold: &Fold,
 ) -> El {
     let Ctx {
-        t, locale: l, size, ..
+        t,
+        locale: l,
+        size,
+        send,
+        ..
     } = *ctx;
     let k = &t.kit;
     let s = &t.layout.space;
@@ -73,6 +78,12 @@ pub(crate) fn user<S: 'static>(
         } else {
             bubble = bubble.child(words);
         }
+        bubble = bubble.children(reference_row(
+            t,
+            ("user", text_body),
+            size,
+            (send, TranscriptIntent::OpenReference),
+        ));
     }
     if !files.is_empty() {
         bubble = bubble.child(row().key("user-files").gap(s.xs).flex_wrap().children(

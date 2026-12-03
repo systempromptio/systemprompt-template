@@ -3,13 +3,22 @@
 
 use systemprompt_ui_components::locale::{Catalogue, Locale};
 
+use systemprompt_ui_components::reference::Reference;
+
 use super::DriveIntent;
 use super::strings::DriveWords as W;
-use crate::transcript::{Binding, IntoMake, Make, chord, palette};
+use crate::transcript::{Binding, IntoMake, Make, RowRef, chord, palette};
 
 impl IntoMake<Self> for DriveIntent {
     fn into_make(self) -> Make<Self> {
         Make::Plain(self)
+    }
+}
+
+impl DriveIntent {
+    #[must_use]
+    pub fn open_reference(row: RowRef) -> Self {
+        Self::OpenReference(Reference::from_row(row.as_str()))
     }
 }
 
@@ -53,5 +62,9 @@ pub fn drive_bindings_in(locale: Locale) -> Vec<Binding<DriveIntent>> {
         palette(DriveIntent::SendReply, W::CmdSendReply.text(locale)),
         palette(DriveIntent::CancelReply, W::CmdDiscardReply.text(locale)),
         palette(DriveIntent::ResolveThread, W::CmdResolveThread.text(locale)),
+        palette(
+            DriveIntent::open_reference,
+            W::CmdOpenReference.text(locale),
+        ),
     ]
 }

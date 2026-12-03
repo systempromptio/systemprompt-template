@@ -52,7 +52,7 @@ fn glyph(view: DestinationView) -> &'static Icon {
         DestinationView::Brain => &glyphs::SPARKLE,
         DestinationView::Governance => &kit_glyphs::SHIELD_CHECK,
         DestinationView::Inbox => &kit_glyphs::INBOX,
-        DestinationView::Messages => &kit_glyphs::CHAT,
+        DestinationView::Messages => &kit_glyphs::AGENT,
         DestinationView::Members => &kit_glyphs::PEOPLE,
     }
 }

@@ -1,0 +1,42 @@
+{
+  "story": "page/settings",
+  "purpose": "Title, one line, cards of facts and settings at the form measure.",
+  "nodes": [
+    {
+      "key": "account",
+      "role": "main",
+      "label": "Account",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    },
+    {
+      "key": "account-title",
+      "role": "heading",
+      "label": "Account"
+    },
+    {
+      "key": "sounds",
+      "role": "switch",
+      "label": "Sounds",
+      "states": {
+        "checked": true
+      }
+    },
+    {
+      "key": "digest",
+      "role": "switch",
+      "label": "Daily digest"
+    }
+  ],
+  "focus": [
+    "sounds",
+    "digest"
+  ]
+}

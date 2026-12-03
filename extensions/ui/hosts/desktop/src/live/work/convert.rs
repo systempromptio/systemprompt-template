@@ -255,6 +255,8 @@ pub fn context(subject: &WorkSubject, app: &LiveApp) -> Option<WorkContext> {
             key: super::id_of(*view).to_owned(),
             title: view.name_in(app.work.pane.locale).to_owned(),
         }),
-        WorkSubject::Change { .. } | WorkSubject::SessionDetails { .. } => None,
+        WorkSubject::Change { .. }
+        | WorkSubject::Conversation { .. }
+        | WorkSubject::SessionDetails { .. } => None,
     }
 }

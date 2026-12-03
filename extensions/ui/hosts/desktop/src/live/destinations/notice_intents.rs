@@ -10,6 +10,7 @@ use chrono::{Local, Utc};
 use systemprompt_harness::client::screen::brain::FactDetail;
 use systemprompt_harness::members::notifications::{Notification, NotificationsHandle};
 use systemprompt_identifiers::BrainFactId;
+use systemprompt_messaging_wire::ConversationId;
 use systemprompt_ui_sections::notifications::{
     Asked, MarkScope, NoticesProblem, NotificationsAnswer, Stay, answer, dispatch, enter,
 };
@@ -18,8 +19,7 @@ use systemprompt_ui_views::notifications::NotificationIntent;
 use systemprompt_ui_views::transcript::RowRef;
 
 use super::super::error::LiveError;
-use super::super::members::{self, ids::ConversationId};
-use super::super::{Effect, Event, LiveApp, work};
+use super::super::{Effect, Event, LiveApp, members, work};
 use super::brain::BrainEffect;
 use super::notice_rows::{Lead, feed, lead};
 use super::notifications::{NoticeEffect, NoticeEvent, admitted};

@@ -260,6 +260,7 @@ pub fn pane_body(t: &'static Tokens, app: &LiveApp, size: SizeClass, layer: &mut
         WorkSubject::Change { .. } => super::super::edits::view::page(app, t, size)
             .unwrap_or_else(|| nothing(t, "work-change-none", strings::NO_CHANGE)),
         WorkSubject::SessionDetails { .. } => details_body(app, t, size),
+        WorkSubject::Conversation { .. } => members_view::messages_body(app, t, size, Place::Pane),
     }
 }
 

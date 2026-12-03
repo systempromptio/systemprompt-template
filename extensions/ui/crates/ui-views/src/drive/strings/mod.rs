@@ -147,6 +147,7 @@ systemprompt_ui_components::catalogue_keys! {
         CmdSendReply,
         CmdDiscardReply,
         CmdResolveThread,
+        CmdOpenReference,
     }
 }
 

@@ -2,36 +2,86 @@
 
 use chrono::{DateTime, Utc};
 use systemprompt::identifiers::{DocumentId, UserId};
+use systemprompt_messaging_wire::{
+    Access, ConversationClass, ConversationKind, Member, MemberId, MemberKind,
+};
 
-use crate::authorship::{AuthorKind, ConversationMode};
 use crate::ids::{ChatMessageId, ConversationId};
 use crate::models::{ConversationView, MessageView};
+use crate::rules::{
+    author_kind_of, card_of, conversation_class, effective_visibility, member_kind_of,
+    visibility_of,
+};
 
 #[derive(Debug)]
 pub(crate) struct ConversationRow {
     pub id: ConversationId,
     pub kind: String,
     pub name: Option<String>,
+    pub visibility: String,
+    pub turn_budget: i32,
     pub members: Vec<String>,
+    pub member_kinds: Vec<String>,
     pub last_seq: i64,
     pub last_read_seq: i64,
     pub unread: i64,
+    pub is_member: bool,
     pub created_at: DateTime<Utc>,
 }
 
 impl From<ConversationRow> for ConversationView {
     fn from(row: ConversationRow) -> Self {
+        let kind = ConversationKind::from_stored(&row.kind);
+        let members: Vec<Member> = row
+            .members
+            .into_iter()
+            .zip(row.member_kinds.iter().map(String::as_str).chain(std::iter::repeat("user")))
+            .map(|(id, stored)| Member {
+                id: MemberId::new(id),
+                kind: member_kind_of(stored),
+            })
+            .collect();
+        let kinds: Vec<MemberKind> = members.iter().map(|member| member.kind).collect();
+        let class = conversation_class(kind, &kinds);
         Self {
             id: row.id,
-            kind: row.kind,
+            kind,
+            class,
+            visibility: effective_visibility(class, visibility_of(&row.visibility)),
             name: row.name,
-            members: row.members.into_iter().map(UserId::new).collect(),
+            members,
             last_seq: row.last_seq,
             last_read_seq: row.last_read_seq,
             unread: row.unread,
+            turn_budget: (class == ConversationClass::AgentOnly).then_some(row.turn_budget),
             created_at: row.created_at,
-            mode: ConversationMode::default(),
+            access: if row.is_member { Access::Member } else { Access::Reader },
         }
+    }
+}
+
+#[derive(Debug)]
+pub(crate) struct ConversationHeadRow {
+    pub created_by: UserId,
+}
+
+#[derive(Debug)]
+pub(crate) struct AccessRow {
+    pub kind: String,
+    pub visibility: String,
+    pub is_member: bool,
+    pub member_kinds: Vec<String>,
+}
+
+#[derive(Debug)]
+pub(crate) struct MemberRow {
+    pub id: String,
+    pub kind: String,
+}
+
+impl MemberRow {
+    pub(crate) fn kind(&self) -> MemberKind {
+        member_kind_of(&self.kind)
     }
 }
 
@@ -46,11 +96,13 @@ pub(crate) struct MessageRow {
     pub id: ChatMessageId,
     pub conversation_id: ConversationId,
     pub seq: i64,
-    pub author_id: UserId,
+    pub author_id: String,
     pub author_kind: String,
-    pub agent_label: Option<String>,
     pub body: String,
     pub attachments: Vec<String>,
+    pub card_kind: Option<String>,
+    pub card_id: Option<String>,
+    pub card_title: Option<String>,
     pub created_at: DateTime<Utc>,
     pub edited_at: Option<DateTime<Utc>>,
     pub deleted_at: Option<DateTime<Utc>>,
@@ -62,11 +114,11 @@ impl From<MessageRow> for MessageView {
             id: row.id,
             conversation_id: row.conversation_id,
             seq: row.seq,
-            author_id: row.author_id,
-            author_kind: AuthorKind::from_column(&row.author_kind),
-            agent_label: row.agent_label,
+            author_id: MemberId::new(row.author_id),
+            author_kind: author_kind_of(&row.author_kind),
             body: row.body,
             attachments: row.attachments.into_iter().map(DocumentId::new).collect(),
+            card: card_of(row.card_kind.as_deref(), row.card_id, row.card_title),
             created_at: row.created_at,
             edited_at: row.edited_at,
             deleted_at: row.deleted_at,

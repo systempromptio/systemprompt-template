@@ -11,7 +11,6 @@ use systemprompt_ui_components::typography;
 use systemprompt_ui_sections::row::RowRef;
 
 use super::strings::{self, NoticeWords as W, word};
-use super::toasts::body_of;
 use super::{Dispatch, InboxModel, Notice, NotificationIntent, NotificationOpening, age};
 use crate::governance::ago_in;
 
@@ -41,7 +40,7 @@ fn card(t: &Tokens, notice: &Notice, (size, l): (SizeClass, Locale)) -> El {
                 .wrap(),
         )
         .child(
-            typography::body(t, size, body_of(notice, l))
+            typography::body(t, size, notice.body.clone())
                 .key("notice-body")
                 .wrap(),
         )

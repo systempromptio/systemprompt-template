@@ -1,0 +1,31 @@
+{
+  "story": "page/list-detail-compact",
+  "purpose": "One column: the open detail replaces the list.",
+  "nodes": [
+    {
+      "key": "inbox",
+      "role": "main",
+      "label": "Inbox",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    },
+    {
+      "key": "inbox-title",
+      "role": "heading",
+      "label": "Inbox"
+    },
+    {
+      "key": "inbox-split-detail",
+      "role": "region",
+      "label": "Detail"
+    }
+  ],
+  "focus": []
+}

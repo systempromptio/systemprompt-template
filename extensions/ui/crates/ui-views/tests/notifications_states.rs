@@ -9,7 +9,7 @@ use systemprompt_ui_views::components::theme::rune::Key;
 use systemprompt_ui_views::frame::SizeClass;
 use systemprompt_ui_views::governance::two_line_height;
 use systemprompt_ui_views::notifications::{
-    FeedLoad, INBOX_KEY, Notice, NotificationIntent, Subject, notice_toast_in,
+    FeedLoad, INBOX_KEY, NotificationIntent, notice_toast_in,
 };
 use systemprompt_ui_views::transcript::RowRef;
 
@@ -163,45 +163,4 @@ fn the_inbox_by_keyboard_opens_a_notice() {
     assert!(read(&mut rt, |a| a
         .intents
         .contains(&NotificationIntent::Open(RowRef("n2".to_owned())))));
-}
-
-#[test]
-fn a_posted_message_points_at_its_thread_in_place_of_repeating_it() {
-    let mut app = InboxApp::new(BRAND, false, SizeClass::Regular);
-    let about = |subject| Notice {
-        body: "the words of the message".to_owned(),
-        subject,
-        ..app.model.notices[0].clone()
-    };
-    let posted = Notice {
-        id: RowRef("n9".to_owned()),
-        ..about(Subject::Conversation(RowRef("k1".to_owned())))
-    };
-    let plain = Notice {
-        id: RowRef("n8".to_owned()),
-        ..about(Subject::Feed)
-    };
-    for (locale, line) in [
-        (Locale::En, "New message, open it in Messages"),
-        (Locale::Es, "Mensaje nuevo, ábrelo en Mensajes"),
-        (Locale::Fr, "Nouveau message, ouvrez-le dans Messages"),
-        (Locale::Nl, "Nieuw bericht, open het in Berichten"),
-    ] {
-        app.model.locale = locale;
-        app.model.notices = vec![posted.clone(), plain.clone()];
-        let rt = run(app_clone(&app), view, REGULAR, false);
-        let described = find(&rt, "notice-n9").description.unwrap_or_default();
-        assert!(described.starts_with(line), "{locale:?}: {described}");
-        assert!(!described.contains("the words"));
-        let kept = find(&rt, "notice-n8").description.unwrap_or_default();
-        assert!(kept.contains("the words of the message"));
-        let toast = notice_toast_in(&posted, locale);
-        assert!(format!("{toast:?}").contains(line));
-    }
-}
-
-fn app_clone(app: &InboxApp) -> InboxApp {
-    let mut next = InboxApp::new(app.brand, app.dark, app.size);
-    next.model = app.model.clone();
-    next
 }

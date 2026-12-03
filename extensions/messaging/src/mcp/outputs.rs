@@ -4,7 +4,6 @@ use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use systemprompt_extension::mcp::McpOutputSchema;
 
-use crate::directory::Member;
 use crate::ids::ConversationId;
 use crate::models::{ConversationSummary, ConversationView, MessageView, Person};
 
@@ -48,8 +47,12 @@ pub(crate) struct MarkReadInput {
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub(crate) struct StartInput {
-    #[schemars(description = "The other people, each a user id, a username or an email address. Exactly one for a direct message; any number for a channel")]
+    #[schemars(description = "The other people, each a user id, a username or an email address. With agents, exactly one member in total for a direct message; any number for a channel")]
+    #[serde(default)]
     pub(crate) members: Vec<String>,
+    #[schemars(description = "Agents to include, each an agent name. One agent and no people opens a direct message with that agent; a channel with only agents is an agent-only conversation")]
+    #[serde(default)]
+    pub(crate) agents: Vec<String>,
     #[schemars(description = "Give a name to create a channel: 1 to 40 lowercase letters, digits, '-' or '_'. Omit it for a direct message")]
     #[serde(default)]
     pub(crate) channel_name: Option<String>,
@@ -90,10 +93,6 @@ output!(PostedOutput, "messages_message", { message: MessageView });
 output!(MarkedOutput, "messages_read_state", {
     conversation_id: ConversationId,
     last_read_seq: i64,
-});
-output!(PeopleOutput, "messages_people", {
-    members: Vec<Member>,
-    next_cursor: Option<String>,
 });
 output!(StartedOutput, "messages_conversation", {
     conversation: ConversationView,

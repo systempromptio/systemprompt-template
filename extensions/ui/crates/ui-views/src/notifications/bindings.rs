@@ -38,6 +38,7 @@ pub fn notification_bindings_in(locale: Locale) -> Vec<Binding<NotificationInten
         palette(NotificationIntent::RetryOpening, say(W::CmdRetryOpening)),
         chord(NotificationIntent::CloseOpening, "Escape"),
         palette(NotificationIntent::CloseOpening, say(W::BackToInbox)),
+        palette(NotificationIntent::open_reference, say(W::CmdOpenReference)),
     ]
 }
 

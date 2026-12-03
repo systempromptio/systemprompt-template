@@ -1,7 +1,7 @@
 //! One radio option: the round control and its words.
 
 use systemprompt_ui_theme::Tokens;
-use systemprompt_ui_theme::rune::{Color, El, col, el, row, text};
+use systemprompt_ui_theme::rune::{Color, El, TextStyle, col, el, row, text};
 use systemprompt_ui_theme::rune_kit::State;
 
 use crate::size_class::SizeClass;
@@ -100,6 +100,17 @@ fn control(t: &Tokens, look: Look) -> El {
     }
 }
 
+// Why: a described option stays inside the pointer row height (N9): the
+// description is set in the kit's small step at its own size as the line
+// height, under the label with no gap, as rune-kit's own radio sets it.
+const fn description_style(t: &Tokens) -> TextStyle {
+    let small = t.kit.ty.small;
+    TextStyle {
+        line_height: small.size,
+        ..small
+    }
+}
+
 pub(super) fn build<S: 'static>(
     t: &Tokens,
     (label, description): (&str, Option<&str>),
@@ -113,7 +124,7 @@ pub(super) fn build<S: 'static>(
     } else {
         (c.text_base, TextRole::Meta.ink(t))
     };
-    let mut words = col().key("text").shrink().gap(s.xxs).child(
+    let mut words = col().key("text").shrink().child(
         text(label.to_owned())
             .key("label")
             .font(TextRole::Body.style(t, SizeClass::Regular))
@@ -123,7 +134,7 @@ pub(super) fn build<S: 'static>(
         words = words.child(
             text(d.to_owned())
                 .key("description")
-                .font(TextRole::Meta.style(t, SizeClass::Regular))
+                .font(description_style(t))
                 .color(quiet)
                 .wrap(),
         );

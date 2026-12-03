@@ -11,12 +11,12 @@ use systemprompt_harness::members::notifications::{FeedStatus, Notification, Not
 use systemprompt_identifiers::{BrainFactId, DocumentId};
 use systemprompt_ui_sections::notifications::{Feed, FeedStanding, NoticesProblem};
 use systemprompt_ui_views::components::locale::Elapsed;
+use systemprompt_ui_views::frame::work::DestinationView;
 use systemprompt_ui_views::notifications::{InboxModel, Notice, NoticeDay, Subject};
 use systemprompt_ui_views::transcript::RowRef;
 
 use super::super::LiveApp;
-use super::super::members;
-use super::{brain, drive, governance};
+use super::{brain, drive, governance, refusal};
 
 const SESSION_SUBJECTS: [&str; 2] = ["session", "run"];
 const APPROVAL_SUBJECTS: [&str; 2] = ["approval", "call"];
@@ -25,9 +25,9 @@ const FACT_SUBJECT: &str = "brain_fact";
 const CONVERSATION_SUBJECT: &str = "msg_conversation";
 
 /// Where opening a notification leads: the session in the centre, a
-/// conversation's thread in Messages, a document, fact or decision in the
-/// working pane, or, for a subject this window has no page for, the inbox
-/// row's own detail.
+/// document, fact or decision in the working pane, a conversation's thread in
+/// Messages, or, for a subject this window has no page for, the inbox row's
+/// own detail.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Lead {
     Session(SessionId),
@@ -89,12 +89,10 @@ fn standing(status: FeedStatus, fresh: Option<DateTime<Utc>>, now: DateTime<Utc>
     }
 }
 
-// Why: the inbox the extension holds as the section's feed, each notice
-// pointing at its thread while Messages is admitted. `None` before the
-// extension has published one.
-pub(in super::super) fn feed(app: &LiveApp, now: DateTime<Utc>, today: NaiveDate) -> Option<Feed> {
+// Why: the inbox the extension holds as the section's feed; `None` before
+// the extension has published one.
+pub(super) fn feed(app: &LiveApp, now: DateTime<Utc>, today: NaiveDate) -> Option<Feed> {
     let inbox = app.notices.inbox.as_ref()?;
-    let seen = (&app.sessions, members::admitted(app));
     let notices = inbox
         .items()
         .iter()
@@ -105,7 +103,7 @@ pub(in super::super) fn feed(app: &LiveApp, now: DateTime<Utc>, today: NaiveDate
             day: day(bucket(today, n.created_at.with_timezone(&Local).date_naive())),
             ago: elapsed(ago(n.created_at, now)),
             unread: n.read_at.is_none(),
-            subject: subject(n, seen),
+            subject: subject(n, &app.sessions),
         })
         .collect();
     Some(Feed {
@@ -155,21 +153,11 @@ fn document(notification: &Notification) -> Option<String> {
         .filter(|id| DocumentId::try_new(id.clone()).is_ok())
 }
 
-// Why: what the row draws: a session this window lists, a conversation
-// while Messages is admitted (the row then points at the thread instead of
-// repeating the message), a document, an approval, or the feed itself.
-pub(in super::super) fn subject(
-    notification: &Notification,
-    (sessions, threads): (&SessionList, bool),
-) -> Subject {
+// Why: what the row draws: a session this window lists, a document, an
+// approval, or the feed itself.
+pub(super) fn subject(notification: &Notification, sessions: &SessionList) -> Subject {
     if let Some(session) = listed_session(notification, sessions) {
         return Subject::Session(RowRef(session.to_string()));
-    }
-    if let Some(id) = ids(notification, &[CONVERSATION_SUBJECT])
-        .next()
-        .filter(|_| threads)
-    {
-        return Subject::Conversation(RowRef(id.to_owned()));
     }
     if let Some(id) = document(notification) {
         return Subject::Document(RowRef(id));
@@ -194,26 +182,25 @@ fn decision_held(app: &LiveApp, id: &str) -> bool {
 }
 
 // Why: each subject opens where this window keeps it, and only when its
-// destination is admitted (a conversation in Messages); an approval is
-// answered in its session, else read as the decision governance holds;
-// anything else is the row's detail.
+// destination is admitted; an approval is answered in its session, else
+// read as the decision governance holds; anything else is the row's detail.
 #[must_use]
 pub fn lead(app: &LiveApp, notification: &Notification) -> Lead {
     let approval = ids(notification, &APPROVAL_SUBJECTS).next();
     if let Some(session) = listed_session(notification, &app.sessions) {
         return Lead::Session(session);
     }
-    if let Some(id) = ids(notification, &[CONVERSATION_SUBJECT])
-        .next()
-        .filter(|_| members::admitted(app))
-    {
-        return Lead::Conversation(id.to_owned());
-    }
     if let Some(id) = approval.filter(|id| decision_held(app, id)) {
         return Lead::Decision(id.to_owned());
     }
     if let Some(id) = document(notification).filter(|_| drive::admitted(app)) {
         return Lead::Document(id);
+    }
+    if let Some(id) = ids(notification, &[CONVERSATION_SUBJECT])
+        .find(|id| !id.trim().is_empty())
+        .filter(|_| refusal(app, DestinationView::Messages).is_none())
+    {
+        return Lead::Conversation(id.to_owned());
     }
     ids(notification, &[FACT_SUBJECT])
         .find(|id| BrainFactId::try_new(*id).is_ok())
