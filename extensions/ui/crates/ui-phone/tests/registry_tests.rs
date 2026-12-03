@@ -88,7 +88,7 @@ fn every_drawer_root_opens_by_its_registered_route() {
     let roots = Destination::ALL
         .into_iter()
         .map(Destination::screen)
-        .chain([Screen::Home, Screen::Chat, Screen::Remote]);
+        .chain([Screen::Home, Screen::Remote]);
     for screen in roots {
         assert_eq!(
             parse_route(registry::route(&screen)),
@@ -103,7 +103,7 @@ fn only_a_screen_the_drawer_opens_has_a_drawer_label() {
     let roots: HashSet<Screen> = Destination::ALL
         .into_iter()
         .map(Destination::screen)
-        .chain([Screen::Home, Screen::Chat, Screen::Remote])
+        .chain([Screen::Home, Screen::Remote])
         .collect();
     for screen in every_screen() {
         let label = registry::of_screen(&screen).map(|entry| entry.label);
@@ -133,11 +133,18 @@ fn the_drawer_draws_each_entry_with_its_registered_label() {
             destination.key()
         );
     }
-    for (key, screen) in [("nav-home", Screen::Home), ("new-chat", Screen::Chat)] {
-        assert_eq!(
-            find(&rt, key).label.as_deref(),
-            registry::of_screen(&screen).map(|entry| entry.label),
-            "{key}"
-        );
-    }
+    assert_eq!(
+        find(&rt, "new-chat").label.as_deref(),
+        registry::of_screen(&Screen::Home).map(|entry| entry.label),
+        "home is the new chat"
+    );
+}
+
+#[test]
+fn the_chat_route_names_the_agent_picker_over_home() {
+    assert_eq!(
+        parse_route(registry::route(&Screen::Chat)),
+        Some((Screen::Home, Some(Screen::Chat)))
+    );
+    assert_eq!(parse_route("chat/anything"), None);
 }

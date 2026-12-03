@@ -1,5 +1,6 @@
 // A walk over every page the signed-in phone offers, keeping a screenshot of
-// each: the drawer, each destination in it, the first row of a destination's
+// each: home (and its composer focused), the drawer (and its search), each
+// destination's root, a conversation and the first row of each destination's
 // list opened, and each Settings section. Runs only when TEST_RUNNER_SP_WALK
 // is set, against whatever instance the simulator's app is already signed in
 // to (no `-reset-state`), so it shows a real instance's own data.
@@ -7,8 +8,11 @@
 import XCTest
 
 final class WalkUITests: XCTestCase {
+    /// Home is the new chat: the drawer's first row, and where a launch lands.
+    private static let home = "new-chat"
+
     private static let destinations = [
-        "nav-home", "nav-inbox", "nav-approvals", "nav-runs", "nav-schedules",
+        "nav-inbox", "nav-approvals", "nav-runs", "nav-schedules",
         "nav-documents", "nav-remote", "nav-preferences",
     ]
 
@@ -60,7 +64,7 @@ final class WalkUITests: XCTestCase {
     /// `prefix` and keeps what it opens.
     @MainActor
     private func detail(_ app: XCUIApplication, _ destination: String, _ prefix: String, _ index: Int, _ name: String) {
-        if destination != "nav-home" {
+        if destination != Self.home {
             guard open(app, destination: destination) else { return }
             sleep(3)
         }
@@ -95,15 +99,28 @@ final class WalkUITests: XCTestCase {
     func testWalkEveryPage() throws {
         let app = try launched()
         keep("walk-00-home")
+        let composer = keyed(app, "composer")
+        if composer.exists, composer.isHittable {
+            composer.tap()
+            sleep(2)
+            keep("walk-00-home-composer")
+            relaunch(app)
+        }
         keyed(app, "toggle-drawer").tap()
         sleep(2)
         keep("walk-01-drawer")
         let offered = identifiers(app, prefix: "nav-")
         print("WALK-DRAWER \(offered)")
-        keyed(app, "nav-home").tap()
-        sleep(1)
+        let search = keyed(app, "session-search")
+        if search.exists, search.isHittable {
+            search.tap()
+            search.typeText("a")
+            sleep(2)
+            keep("walk-01-drawer-search")
+        }
+        relaunch(app)
         var step = 2
-        for key in Self.destinations where offered.contains(key) && key != "nav-home" {
+        for key in Self.destinations where offered.contains(key) {
             guard open(app, destination: key) else { continue }
             sleep(4)
             let name = key.replacingOccurrences(of: "nav-", with: "")
@@ -127,7 +144,7 @@ final class WalkUITests: XCTestCase {
     @MainActor
     func testWalkEveryDetail() throws {
         let app = try launched()
-        detail(app, "nav-home", "recent-", 0, "20-conversation")
+        detail(app, Self.home, "recent-", 0, "20-conversation")
         detail(app, "nav-inbox", "note-", 0, "21-inbox-note")
         detail(app, "nav-runs", "filter-active", 0, "22-runs-active")
         detail(app, "nav-runs", "filter-finished", 0, "23-runs-finished")
@@ -149,6 +166,7 @@ final class WalkUITests: XCTestCase {
             tree(app, "32-account")
         }
     }
+
     @MainActor
     private func relaunch(_ app: XCUIApplication) {
         app.terminate()

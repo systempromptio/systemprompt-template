@@ -292,9 +292,7 @@ pub(super) fn home(s: &mut PhoneState, snapshot: &HomeSnapshot) {
             },
         })
         .collect();
-    if let Some(agents) = &snapshot.agents
-        && s.chat.agents.is_empty()
-    {
-        s.chat.agents = agents.iter().map(|agent| agent.name.clone()).collect();
+    if let Some(agents) = &snapshot.agents {
+        s.set_agents(agents.iter().map(|agent| agent.name.clone()).collect());
     }
 }

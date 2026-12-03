@@ -1,4 +1,5 @@
-//! What every remote page shares: the header with its way back, the
+//! What every remote page shares: the header with its way back (drawn only
+//! for a host with no bar of its own; the phone shell's chrome owns both), the
 //! scrolling column, the words, buttons over the remote state, and the
 //! loading, offline, refused and failed states of a listing.
 
@@ -130,14 +131,16 @@ pub(super) fn page<S: PhoneRemoteHost>(
 ) -> El {
     let sp = &c.t.layout.space;
     let inset = if c.size.is_compact() { sp.md } else { sp.xl };
-    let body = col()
+    let mut body = col()
         .key("remote-body")
         .w_full()
         .pt(sp.sm)
         .pb(sp.lg)
-        .gap(sp.md)
-        .child(header::<S>(c, r, back))
-        .children(children);
+        .gap(sp.md);
+    if !S::CHROME {
+        body = body.child(header::<S>(c, r, back));
+    }
+    let body = body.children(children);
     let mut page = col()
         .key(key.to_owned())
         .w_full()

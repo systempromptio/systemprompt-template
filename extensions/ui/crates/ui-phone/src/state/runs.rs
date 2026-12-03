@@ -30,6 +30,7 @@ impl PhoneState {
             self.start_draft.agent = self.chat.agents.first().cloned();
         }
         self.routes.push(Screen::StartRun);
+        self.send(Intent::Refresh(Screen::StartRun));
     }
 
     pub fn pick_start_agent(&mut self, agent: String) {
@@ -75,6 +76,7 @@ impl PhoneState {
             self.schedule_draft.agent = self.chat.agents.first().cloned();
         }
         self.routes.push(Screen::NewSchedule);
+        self.send(Intent::Refresh(Screen::NewSchedule));
     }
 
     pub fn pick_schedule_agent(&mut self, agent: String) {

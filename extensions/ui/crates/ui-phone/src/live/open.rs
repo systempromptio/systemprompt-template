@@ -168,6 +168,18 @@ fn keep(inner: &Arc<Inner>, feature: Feature) -> Result<Opened, MobileError> {
     })
 }
 
+// Why: the agent directory read again, wherever a screen is about to offer
+// agents (home, the picker, a run's or a schedule's form), so the list a
+// person chooses from is the instance's current one. A phone the instance
+// does not admit chat on has no directory to read.
+pub(super) async fn agents(inner: &Arc<Inner>) -> Result<(), MobileError> {
+    let directory = inner.surfaces().agents.clone();
+    match directory {
+        Some(directory) => directory.refresh().await,
+        None => Ok(()),
+    }
+}
+
 async fn follow(inner: &Arc<Inner>, surface: Opened) -> Result<(), MobileError> {
     let sink = Sink::of(inner);
     match surface {
@@ -184,8 +196,9 @@ async fn follow(inner: &Arc<Inner>, surface: Opened) -> Result<(), MobileError> 
         Opened::Chat(history, agents) => {
             inner.hold(history.watch(Arc::<Sink>::clone(&sink)).await?);
             inner.hold(agents.watch(sink).await?);
-            agents.refresh().await?;
-            history.refresh().await
+            let listed = agents.refresh().await;
+            history.refresh().await?;
+            listed
         },
         Opened::Inbox(inbox) => {
             inner.hold(inbox.watch(sink).await?);

@@ -1,7 +1,7 @@
 //! The route stack and the destinations the drawer's foot offers.
 //!
 //! The root of the stack is a destination (home, a queue, a list); a detail
-//! (an approval, a run, a document) or a form (a run to start, a schedule to
+//! (a conversation, an approval, a run, a document) or a form (a run to start, a schedule to
 //! create) is pushed on it. Back pops a pushed page;
 //! at the root it does nothing, and the shell opens the drawer instead, so one
 //! gesture always means "toward where I came from".
@@ -56,6 +56,7 @@ impl Screen {
                 | Self::StartRun
                 | Self::NewSchedule
                 | Self::Schedule(_)
+                | Self::Chat
                 | Self::Document(_)
                 | Self::Library
                 | Self::LibraryDocument(_)
@@ -63,6 +64,13 @@ impl Screen {
                 | Self::KnowledgeDocument(_)
                 | Self::Setting(_)
         )
+    }
+
+    // Why: A pushed page that sits beside its list at Regular. A conversation
+    // takes the page whole: home under it is another composer, not a list.
+    #[must_use]
+    pub const fn beside_its_list(&self) -> bool {
+        self.is_pushed() && !matches!(self, Self::Chat)
     }
 
     // Why: The key the screen's page carries in the tree.
@@ -256,9 +264,12 @@ pub fn parse_route(text: &str) -> Option<(Screen, Option<Screen>)> {
         Some((destination, page)) => (destination, Some(page)),
         None => (text, None),
     };
+    // Why: home is the new chat, so `chat` names the agent picker over it.
+    if destination == "chat" {
+        return page.is_none().then_some((Screen::Home, Some(Screen::Chat)));
+    }
     let root = match destination {
         "home" => Screen::Home,
-        "chat" => Screen::Chat,
         "approvals" => Screen::Approvals,
         "inbox" => Screen::Inbox,
         "runs" => Screen::Runs,

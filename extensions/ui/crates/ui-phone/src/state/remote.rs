@@ -141,6 +141,11 @@ pub struct PhoneRemoteState {
 
 /// A host state that holds the remote pages' state.
 pub trait PhoneRemoteHost: 'static {
+    // Why: a host whose own bar draws the page's title and its way back
+    // (the phone shell's chrome) says so, and the pages then draw neither;
+    // a host with no bar leaves it false and each page heads itself.
+    const CHROME: bool = false;
+
     fn remote(&mut self) -> &mut PhoneRemoteState;
 }
 

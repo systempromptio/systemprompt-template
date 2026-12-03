@@ -1,27 +1,32 @@
-//! The navigation on the plain ground: new chat and home, the sessions
-//! grouped by day (runs and past conversations together) as avatar rows
-//! with a running or waiting mark, the admitted destinations as icon rows
-//! with their counts, and the account line with the live sync state. The
-//! same list is the drawer at Compact and the sidebar at Regular. A
-//! session filter does not exist yet, so there is no search field (N13).
+//! The navigation on the plain ground, top to bottom: New chat, the session
+//! search, the sessions grouped by day (runs and past conversations together)
+//! as avatar rows with a running or waiting mark, the admitted destinations
+//! as icon rows with their counts, and the account line with Settings. It
+//! keeps the system's top and bottom insets clear, and is the drawer at
+//! Compact and the sidebar at Regular.
 
-use chrono::{DateTime, Utc};
-use systemprompt_identifiers::ContextId;
 use systemprompt_ui_components::avatar::Avatar;
-use systemprompt_ui_components::feedback::Tone as Status;
 use systemprompt_ui_components::glyphs as sp_glyphs;
 use systemprompt_ui_components::grouped::{self, GroupedRow, glyphs};
+use systemprompt_ui_components::locale::Catalogue;
 use systemprompt_ui_components::scroll::ScrollArea;
-use systemprompt_ui_components::theme::rune::{El, Haptic, Icon, col, el, icon};
+use systemprompt_ui_components::text_field::TextFieldProps;
+use systemprompt_ui_components::theme::rune::{El, Haptic, Icon, Tx, col, el, icon};
 use systemprompt_ui_components::theme::rune_kit::glyphs as kit_glyphs;
+use systemprompt_ui_components::typography::meta;
 
 use super::Ctx;
-use crate::clock::absolute;
-use crate::model::{SessionRow, Tone};
+use super::session_row::session_row;
+use super::words::ShellWords as W;
+use crate::model::Tone;
 use crate::route::{Destination, Screen};
 use crate::state::PhoneState;
+use crate::state::sessions::{self, Day};
 
-const fn label(destination: Destination) -> &'static str {
+pub(super) const SEARCH_KEY: &str = "session-search";
+
+#[must_use]
+pub(super) const fn label(destination: Destination) -> &'static str {
     match destination {
         Destination::Approvals => "Approvals",
         Destination::Inbox => "Inbox",
@@ -56,41 +61,12 @@ pub(super) const fn count(s: &PhoneState, destination: Destination) -> usize {
     }
 }
 
-fn day(now: DateTime<Utc>, at: DateTime<Utc>) -> &'static str {
-    let days = now
-        .date_naive()
-        .signed_duration_since(at.date_naive())
-        .num_days();
-    match days {
-        ..=0 => "Today",
-        1 => "Yesterday",
-        _ => "Earlier",
+const fn day_words(day: Day) -> W {
+    match day {
+        Day::Today => W::Today,
+        Day::Yesterday => W::Yesterday,
+        Day::Earlier => W::Earlier,
     }
-}
-
-// Why: runs and past conversations, newest first. Every phone chat is a
-// `Remote` session, so it is listed by both; it is shown once, as the
-// conversation, which opens its transcript.
-#[must_use]
-pub(super) fn sessions(s: &PhoneState) -> Vec<SessionRow> {
-    let chats = |id: &ContextId| s.sessions.iter().any(|chat| chat.id == *id);
-    let runs = s
-        .runs
-        .rows
-        .iter()
-        .filter(|run| !chats(&run.id))
-        .map(|run| SessionRow {
-            id: run.id.clone(),
-            title: run.title.clone(),
-            mode: run.mode.clone(),
-            tone: run.tone,
-            run: true,
-            updated_at: run.updated_at,
-            agent: run.agent.clone(),
-        });
-    let mut all: Vec<SessionRow> = runs.chain(s.sessions.iter().cloned()).collect();
-    all.sort_by_key(|row| std::cmp::Reverse(row.updated_at));
-    all
 }
 
 #[must_use]
@@ -101,101 +77,86 @@ pub(super) fn glyph_box(c: &Ctx<'_>, glyph: &'static Icon) -> El {
         .child(icon(glyph, c.t.icons.lg).color(c.t.phone.text_secondary))
 }
 
-// Why: the state a session's mark stands for, which its row also says in
-// words, so the state is never the mark's colour alone.
-const fn state_words(tone: Tone) -> Option<&'static str> {
-    match tone {
-        Tone::Active => Some("Running"),
-        Tone::Waiting => Some("Waiting for you"),
-        Tone::Bad => Some("Failed"),
-        Tone::Neutral | Tone::Good => None,
+// Why: a press that is felt as a selection tick before it navigates.
+fn ticked(act: fn(&mut PhoneState)) -> impl Fn(&mut PhoneState, &mut Tx) + 'static {
+    move |s: &mut PhoneState, tx: &mut Tx| {
+        tx.haptic(Haptic::Selection);
+        act(s);
     }
 }
 
-pub(super) fn session_mark(c: &Ctx<'_>, tone: Tone, pulse: bool) -> Option<El> {
-    let t = c.t;
-    let words = state_words(tone)?;
-    let (color, pulse) = match tone {
-        Tone::Waiting => (Status::Warning.colors(t).solid, false),
-        Tone::Bad => (Status::Danger.colors(t).solid, false),
-        _ => (t.phone.signal, pulse),
-    };
-    Some(grouped::mark(t, "state", words, color, pulse))
-}
-
-#[must_use]
-pub(super) fn is_current(s: &PhoneState, row: &SessionRow) -> bool {
-    match s.routes.top() {
-        Screen::Run(id) => row.run && *id == row.id,
-        Screen::Chat => !row.run && s.chat.session.as_ref() == Some(&row.id),
-        _ => false,
+// Why: New chat is always first. Where the instance does not admit chat it
+// stays in its place, not pressable, with the reason under it.
+fn new_chat(c: &Ctx<'_>, s: &PhoneState) -> El {
+    let words = W::NewChat.text(s.locale);
+    let item = GroupedRow::new("new-chat", words).leading(glyph_box(c, &glyphs::COMPOSE));
+    if !s.admitted.chat {
+        let reason = W::ChatNotOffered.text(s.locale);
+        return item
+            .subtitle(reason)
+            .title_ink(c.t.phone.text_tertiary)
+            .label(format!("{words}. {reason}"))
+            .build(c.t)
+            .disabled(true);
     }
-}
-
-pub(super) fn session_row(
-    c: &Ctx<'_>,
-    s: &PhoneState,
-    prefix: &str,
-    row: SessionRow,
-    pulse: bool,
-) -> El {
-    let (title, agent) = row.heading();
-    let words = match agent {
-        Some(agent) => format!(
-            "{title}, {agent}, {}, updated {}",
-            row.mode,
-            absolute(row.updated_at)
-        ),
-        None => format!(
-            "{title}, {}, updated {}",
-            row.mode,
-            absolute(row.updated_at)
-        ),
-    };
-    let mut item = GroupedRow::new(format!("{prefix}-{}", row.id), title)
-        .leading(Avatar::new(row.id.as_str(), title).build(c.t))
-        .selected(is_current(s, &row))
-        .label(words);
-    let subtitle = match (state_words(row.tone), agent) {
-        (Some(state), Some(agent)) => Some(format!("{state} · {agent}")),
-        (Some(state), None) => Some(state.to_owned()),
-        (None, agent) => agent.map(str::to_owned),
-    };
-    if let Some(subtitle) = subtitle {
-        item = item.subtitle(subtitle);
-    }
-    if let Some(mark) = session_mark(c, row.tone, pulse) {
-        item = item.trailing(mark);
-    }
-    item.on_press(move |s: &mut PhoneState| s.open_session(&row))
+    item.selected(*s.routes.top() == Screen::Home)
+        .on_press_tx(ticked(PhoneState::new_chat))
         .build(c.t)
 }
 
-fn top_rows(c: &Ctx<'_>, s: &PhoneState) -> Vec<El> {
-    let mut out = Vec::new();
-    if s.admitted.chat {
-        out.push(
-            GroupedRow::new("new-chat", "New chat")
-                .leading(glyph_box(c, &glyphs::COMPOSE))
-                .on_press(PhoneState::new_chat)
-                .build(c.t),
+fn search(c: &Ctx<'_>, s: &PhoneState) -> El {
+    let sp = &c.t.layout.space;
+    let field = TextFieldProps::new("session-search-field", W::SearchSessions.text(s.locale))
+        .labelless()
+        .placeholder(W::Search.text(s.locale))
+        .leading_icon(&kit_glyphs::SEARCH)
+        .input_key(SEARCH_KEY)
+        .view(c.t, &s.search, |s: &mut PhoneState| &mut s.search);
+    col()
+        .key("session-search-box")
+        .w_full()
+        .px(sp.md)
+        .py(sp.xs)
+        .child(super::touch(field, c).items_center().justify_center())
+}
+
+fn session_list(c: &Ctx<'_>, s: &PhoneState) -> El {
+    let t = c.t;
+    let sp = &t.layout.space;
+    let all = sessions::listed(s);
+    let none_yet = all.is_empty();
+    let groups = sessions::grouped(sessions::matching(all, &s.search.text), c.now);
+    let mut list = ScrollArea::new("sessions").label(W::Sessions.text(s.locale));
+    if groups.is_empty() {
+        let words = if none_yet {
+            W::NoSessions
+        } else {
+            W::NoMatches
+        };
+        list = list.child(
+            meta(t, c.size, words.text(s.locale))
+                .key("sessions-empty")
+                .role("status")
+                .label(words.text(s.locale))
+                .color(t.phone.text_tertiary)
+                .px(sp.md)
+                .py(sp.sm),
         );
     }
-    out.push(
-        GroupedRow::new("nav-home", "Home")
-            .leading(glyph_box(c, &glyphs::HOME))
-            .selected(*s.routes.top() == Screen::Home)
-            .on_press(PhoneState::go_home)
-            .build(c.t),
-    );
-    out.push(
-        GroupedRow::new("nav-remote", super::remote::remote_nav_label(s.locale))
-            .leading(glyph_box(c, &sp_glyphs::MONITOR))
-            .selected(*s.routes.root() == Screen::Remote)
-            .on_press(PhoneState::open_remote)
-            .build(c.t),
-    );
-    out
+    let mut pulsed = false;
+    for (day, rows) in groups {
+        list = list.child(
+            grouped::section_label(t, day.key(), day_words(day).text(s.locale))
+                .pt(sp.md)
+                .pb(sp.xxs),
+        );
+        for row in rows {
+            let pulse = row.tone == Tone::Active && !pulsed;
+            pulsed |= pulse;
+            list = list.child(session_row(c, s, "session", row, pulse).build(t));
+        }
+    }
+    list.build(t)
 }
 
 fn destination_row(c: &Ctx<'_>, s: &PhoneState, destination: Destination) -> El {
@@ -216,53 +177,53 @@ fn destination_row(c: &Ctx<'_>, s: &PhoneState, destination: Destination) -> El 
         .build(c.t)
 }
 
+fn remote_row(c: &Ctx<'_>, s: &PhoneState) -> El {
+    GroupedRow::new("nav-remote", super::remote::remote_nav_label(s.locale))
+        .leading(glyph_box(c, &sp_glyphs::MONITOR))
+        .selected(*s.routes.root() == Screen::Remote)
+        .on_press_tx(ticked(PhoneState::open_remote))
+        .build(c.t)
+}
+
+fn rule(c: &Ctx<'_>, key: &'static str) -> El {
+    el().key(key)
+        .w_full()
+        .h(c.t.layout.hairline)
+        .fill(c.t.phone.row_divider)
+}
+
 pub(super) fn nav(c: &Ctx<'_>, s: &PhoneState) -> Vec<El> {
     let t = c.t;
     let sp = &t.layout.space;
-    let mut list = ScrollArea::new("sessions").label("Sessions");
-    let mut current = "";
-    let mut pulsed = false;
-    for row in sessions(s) {
-        let group = day(c.now, row.updated_at);
-        if group != current {
-            current = group;
-            list = list.child(
-                grouped::section_label(t, format!("day-{}", group.to_lowercase()), group)
-                    .pt(sp.md)
-                    .pb(sp.xxs),
-            );
-        }
-        let pulse = row.tone == Tone::Active && !pulsed;
-        pulsed |= pulse;
-        list = list.child(session_row(c, s, "session", row, pulse));
-    }
+    // Why: Settings sits on the account line at the foot, not among the rows.
     let destinations = s
         .admitted
         .destinations()
         .into_iter()
+        .filter(|destination| *destination != Destination::Preferences)
         .map(|destination| destination_row(c, s, destination));
     vec![
         col()
             .key("nav-list")
             .w_full()
             .h_full()
+            .pt(c.insets.top + sp.xs)
+            .pb(c.insets.bottom + sp.xs)
             .fill(t.phone.canvas)
-            .children(top_rows(c, s))
+            .child(new_chat(c, s))
+            .child(search(c, s))
             .child(
                 col()
                     .key("sessions-box")
                     .w_full()
                     .grow(1.0)
                     .min_h(sp.none)
-                    .child(list.build(t)),
+                    .child(session_list(c, s)),
             )
+            .child(rule(c, "sessions-rule"))
             .children(destinations)
-            .child(
-                el().key("account-rule")
-                    .w_full()
-                    .h(t.layout.hairline)
-                    .fill(t.phone.row_divider),
-            )
+            .child(remote_row(c, s))
+            .child(rule(c, "account-rule"))
             .child(super::account::account(c, s)),
     ]
 }

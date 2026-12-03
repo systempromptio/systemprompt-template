@@ -11,8 +11,8 @@
 # scripts/mobile/parity.py and the device tour read the same one.
 drawer	Open navigation	
 sign_in	-	sign_in.instance,sign_in.restore,sign_in.options,sign_in.pairing,sign_in.key_trust,sign_in.sync
-home	Home	shell.home
-chat	New chat	chat.agents,chat.conversation,chat.composer,chat.history
+home	New chat	shell.home
+chat	-	chat.agents,chat.conversation,chat.composer,chat.history
 approvals	Approvals	approvals.recent
 approval	-	approvals.request
 inbox	Inbox	inbox.feed,inbox.notification

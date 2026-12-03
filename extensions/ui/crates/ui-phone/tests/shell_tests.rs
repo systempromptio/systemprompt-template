@@ -26,11 +26,13 @@ fn a_root_has_the_drawer_toggle_and_the_drawer_offers_each_admitted_destination(
     assert!(rt.state.drawer.is_open());
     for key in [
         "new-chat",
-        "nav-home",
+        "session-search",
         "nav-approvals",
         "nav-inbox",
         "nav-runs",
+        "nav-schedules",
         "nav-documents",
+        "nav-remote",
         "nav-preferences",
         "account",
     ] {
@@ -54,13 +56,13 @@ fn the_drawer_offers_only_what_the_instance_admits() {
     state.drawer.open();
     let rt = run(state, COMPACT, false);
     assert!(has(&rt, "nav-approvals"));
-    for key in [
-        "new-chat",
-        "nav-inbox",
-        "nav-runs",
-        "nav-documents",
-        "nav-preferences",
-    ] {
+    let new_chat = find(&rt, "new-chat");
+    assert!(!new_chat.focusable, "new chat stays, not pressable");
+    assert!(
+        new_chat.label.unwrap_or_default().contains("not offered"),
+        "and says why"
+    );
+    for key in ["nav-inbox", "nav-runs", "nav-documents", "nav-preferences"] {
         assert!(!has(&rt, key), "{key} is not admitted");
     }
 }

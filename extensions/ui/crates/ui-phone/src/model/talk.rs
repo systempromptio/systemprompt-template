@@ -52,6 +52,9 @@ pub struct ChatModel {
     // Why: set once the session's log says it stopped without finishing.
     pub ended: Option<String>,
     pub tools_open: Vec<usize>,
+    // Why: how many lines the conversation held at its last snapshot; a line
+    // past them arrived since and enters once.
+    pub settled: usize,
     pub session: Option<ContextId>,
     // Why: the conversation this model draws, once the instance has named it
     // (a new one is unnamed until its first send).
@@ -105,6 +108,9 @@ pub struct HomeModel {
 /// The step of the one sign-in card.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum SignInStage {
+    // Why: a live phone's first frames, before the client says whether it
+    // holds a session: the launch page, never a form.
+    Launching,
     Address {
         checking: bool,
         problem: Option<String>,
@@ -174,6 +180,7 @@ impl SignInStage {
     #[must_use]
     pub const fn id(&self) -> &'static str {
         match self {
+            Self::Launching => "launching",
             Self::Address { .. } => "address",
             Self::Managed { .. } => "managed",
             Self::Options { .. } => "options",
