@@ -11,7 +11,7 @@ use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, TextEdit, col, row};
 use systemprompt_ui_components::typography;
 
-use super::filter::owners;
+use super::owners;
 use crate::governance::touch_height;
 use crate::scheduled::model::{ScheduledList, ScheduledTab, StatusFilter};
 use crate::scheduled::strings::{ScheduledWords as W, count, tab_key, word};

@@ -1,3 +1,5 @@
+//! What a credential must be before it is sent.
+//!
 //! What a credential must be before it is sent, said on the field that has
 //! it, with the same rules the cloud farm checks: a name of letters,
 //! digits, dots, dashes and underscores up to 63, and a value by its kind.

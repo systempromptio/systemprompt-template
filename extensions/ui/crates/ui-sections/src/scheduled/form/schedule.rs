@@ -1,3 +1,5 @@
+//! A routine's schedule as the form writes it.
+//!
 //! A routine's schedule as the form writes it: the presets (every day,
 //! weekdays, days of the week, a day of the month), a cadence of minutes
 //! or hours, a hand-written cron and one moment, each turned into a

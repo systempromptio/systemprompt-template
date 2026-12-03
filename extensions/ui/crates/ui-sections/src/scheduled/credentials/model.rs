@@ -7,7 +7,7 @@ use std::fmt;
 use systemprompt_ui_components::locale::Locale;
 use systemprompt_ui_components::theme::rune::TextEdit;
 
-use crate::transcript::RowRef;
+use crate::row::RowRef;
 
 /// The kind of secret a credential holds.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]

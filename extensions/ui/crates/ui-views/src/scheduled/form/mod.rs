@@ -9,13 +9,10 @@
 //! [`RoutineDraft`] and [`FormChoices`]; nothing here reads core.
 
 mod bindings;
-mod convert;
 mod draw;
-mod intent;
-mod model;
-mod schedule;
-mod validate;
 mod words;
+
+use systemprompt_ui_sections::scheduled::form::{intent, model, schedule, validate};
 
 pub use bindings::routine_form_bindings_in;
 pub use draw::{ROUTINE_FORM_KEY, routine_form};

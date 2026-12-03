@@ -152,7 +152,7 @@ pub fn problems(form: &RoutineForm) -> Vec<(RoutineFormField, FormProblem)> {
     found
 }
 
-pub(crate) type Found = [(RoutineFormField, FormProblem)];
+pub type Found = [(RoutineFormField, FormProblem)];
 
 // Why: the problems the fields show now, read once per draw: after a save
 // was tried every field is checked as it changes; before, only the
@@ -167,7 +167,7 @@ pub fn shown(form: &RoutineForm) -> Vec<(RoutineFormField, FormProblem)> {
         .unwrap_or_default()
 }
 
-pub(crate) fn pick(found: &Found, field: RoutineFormField) -> Option<FormProblem> {
+pub fn pick(found: &Found, field: RoutineFormField) -> Option<FormProblem> {
     found
         .iter()
         .find(|(f, _)| *f == field)
