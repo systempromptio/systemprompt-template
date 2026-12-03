@@ -7,47 +7,10 @@ use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::El;
 
-use crate::scheduled::model::{RoutineRow, RoutineRunState, RoutineState};
-use crate::scheduled::strings::{SchedulePreset, ScheduledWords as W, preset_of, word};
+use systemprompt_ui_sections::scheduled::list::{RoutineStatus, routine_status};
 
-/// What a routine's chip says.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum RoutineStatus {
-    Active,
-    Paused,
-    Invalid,
-    Finished,
-    CannotRun,
-    Queued,
-    Running,
-    Failing,
-    Manual,
-}
-
-#[must_use]
-pub fn routine_status(row: &RoutineRow) -> RoutineStatus {
-    let last = row.last.map(|l| l.state);
-    match row.state {
-        RoutineState::Error => return RoutineStatus::CannotRun,
-        RoutineState::Finished => return RoutineStatus::Finished,
-        RoutineState::Paused => return RoutineStatus::Paused,
-        RoutineState::Active => {},
-    }
-    if row
-        .schedule
-        .as_ref()
-        .is_some_and(|s| preset_of(&s.cron) == SchedulePreset::Invalid)
-    {
-        return RoutineStatus::Invalid;
-    }
-    match last {
-        Some(RoutineRunState::Queued) => RoutineStatus::Queued,
-        Some(RoutineRunState::Running) => RoutineStatus::Running,
-        Some(s) if s.is_broken() => RoutineStatus::Failing,
-        _ if row.schedule.is_none() => RoutineStatus::Manual,
-        _ => RoutineStatus::Active,
-    }
-}
+use crate::scheduled::model::{RoutineRow, RoutineRunState};
+use crate::scheduled::strings::{ScheduledWords as W, word};
 
 #[must_use]
 pub const fn status_key(status: RoutineStatus) -> W {

@@ -8,7 +8,7 @@
 # names it.
 #
 # Members, in dependency order: crates/ui-theme -> crates/ui-components ->
-# crates/ui-views and crates/ui-tour -> crates/ui-phone, crates/ui-gallery
+# crates/ui-sections -> crates/ui-views and crates/ui-tour -> crates/ui-phone, crates/ui-gallery
 # and hosts/desktop -> hosts/android, hosts/ios and hosts/desktop-tour ->
 # tools/motion-audit. tools/themegen does not depend on Rune.
 #
@@ -41,6 +41,7 @@ members = [
     "crates/knowledge-wire",
     "crates/ui-theme",
     "crates/ui-components",
+    "crates/ui-sections",
     "crates/ui-views",
     "crates/ui-tour",
     "crates/ui-gallery",
@@ -169,6 +170,7 @@ single_use_lifetimes = "warn"
 [workspace.dependencies]
 systemprompt-ui-theme = { path = "crates/ui-theme" }
 systemprompt-ui-components = { path = "crates/ui-components" }
+systemprompt-ui-sections = { path = "crates/ui-sections" }
 systemprompt-ui-views = { path = "crates/ui-views" }
 systemprompt-ui-tour = { path = "crates/ui-tour" }
 systemprompt-ui-phone = { path = "crates/ui-phone" }

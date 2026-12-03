@@ -1,0 +1,29 @@
+[package]
+name = "systemprompt-ui-sections"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+license.workspace = true
+publish.workspace = true
+# Why: every section's reducer tests are modules of one binary
+# (tests/sections.rs), so the recording port compiles once.
+autotests = false
+
+[[test]]
+name = "sections"
+path = "tests/sections.rs"
+
+# Why: a section is state, intents, a pure reducer and one port. It takes the
+# components for the state they define (text fields, picks, the locale) and
+# nothing that draws a page, runs an engine or belongs to one host
+# (scripts/check-section-closure.sh).
+[dependencies]
+chrono = { workspace = true }
+chrono-tz = { workspace = true }
+croner = { workspace = true }
+systemprompt-ui-components = { workspace = true }
+thiserror = { workspace = true }
+
+[lints]
+workspace = true

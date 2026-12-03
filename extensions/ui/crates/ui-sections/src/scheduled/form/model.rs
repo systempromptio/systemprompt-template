@@ -1,3 +1,5 @@
+//! The routine form's state.
+//!
 //! The routine form's state: what the person edits, the choices the host
 //! lends (agents, models, zones, credentials, the cloud's availability),
 //! and where the form stands (loading, saving, asking to discard).

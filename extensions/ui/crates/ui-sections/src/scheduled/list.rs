@@ -1,15 +1,56 @@
-//! Which routines the list shows and in what order: the tab, the state and
-//! owner filters, the search and the sort, applied in that order.
+//! Which routines the list shows and in what order (the tab, the state and
+//! owner filters, the search and the sort, applied in that order) and what
+//! each one's status chip says.
 
 use std::cmp::Ordering;
 
 use systemprompt_ui_components::multiselect::Pick;
 
-use super::status::{RoutineStatus, routine_status};
-use crate::scheduled::model::{
-    ListOrder, RoutinePlace, RoutineRow, RoutineSort, RoutineState, ScheduledList, ScheduledTab,
-    StatusFilter,
+use super::form::cron_fault;
+use super::model::{
+    ListOrder, RoutinePlace, RoutineRow, RoutineRunState, RoutineSort, RoutineState, ScheduledList,
+    ScheduledTab, StatusFilter,
 };
+
+/// What a routine's chip says.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum RoutineStatus {
+    Active,
+    Paused,
+    Invalid,
+    Finished,
+    CannotRun,
+    Queued,
+    Running,
+    Failing,
+    Manual,
+}
+
+// Why: the first state that applies wins, as Dynwork's `routineStatus`
+// decides it; a cron the form's own check refuses never runs.
+#[must_use]
+pub fn routine_status(row: &RoutineRow) -> RoutineStatus {
+    match row.state {
+        RoutineState::Error => return RoutineStatus::CannotRun,
+        RoutineState::Finished => return RoutineStatus::Finished,
+        RoutineState::Paused => return RoutineStatus::Paused,
+        RoutineState::Active => {},
+    }
+    if row
+        .schedule
+        .as_ref()
+        .is_some_and(|s| cron_fault(&s.cron).is_some())
+    {
+        return RoutineStatus::Invalid;
+    }
+    match row.last.map(|l| l.state) {
+        Some(RoutineRunState::Queued) => RoutineStatus::Queued,
+        Some(RoutineRunState::Running) => RoutineStatus::Running,
+        Some(s) if s.is_broken() => RoutineStatus::Failing,
+        _ if row.schedule.is_none() => RoutineStatus::Manual,
+        _ => RoutineStatus::Active,
+    }
+}
 
 #[must_use]
 pub fn in_tab(tab: ScheduledTab, row: &RoutineRow) -> bool {

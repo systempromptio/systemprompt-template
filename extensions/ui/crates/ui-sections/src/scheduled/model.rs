@@ -8,7 +8,7 @@
 use systemprompt_ui_components::locale::{Elapsed, Locale};
 use systemprompt_ui_components::multiselect::Pick;
 
-use crate::transcript::RowRef;
+use crate::row::RowRef;
 
 /// The list's tabs, as Dynwork draws them.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
