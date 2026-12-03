@@ -19,9 +19,9 @@ enum Act {
 // Why: the overflowed story's width, in steps of the largest space token.
 const NARROW_STEPS: f32 = 4.0;
 
-fn send(_: &mut Gallery, _: Act) {}
+const fn send(_: &mut Gallery, _: Act) {}
 
-fn flag(_: &mut Gallery, _: bool) {}
+const fn flag(_: &mut Gallery, _: bool) {}
 
 fn toolbar(t: &Tokens, fit: Option<(f32, SizeClass)>, open: bool) -> El {
     let mut layer = Vec::new();
@@ -95,7 +95,7 @@ fn bar(t: &Tokens, size: SizeClass) -> El {
             Act::Pressed,
         ))
         .primary("Share", Act::Pressed)
-        .build(t, &mut layer, send, flag, flag);
+        .build(t, &mut layer, send, (flag, flag));
     page_with(t, el, layer)
 }
 

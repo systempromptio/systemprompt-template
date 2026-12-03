@@ -51,7 +51,7 @@ impl Seat {
 
 // Why: the width the pane has, which the frame's fit settles; a window
 // narrow enough to push the pane as a page gives it the whole width.
-fn pane_width(app: &LiveApp) -> f32 {
+pub(super) fn pane_width(app: &LiveApp) -> f32 {
     let window = app.window.frame.width;
     match work::view::fitted(app, window).pane {
         Shown::Docked(width) | Shown::Overlay(width) => width,

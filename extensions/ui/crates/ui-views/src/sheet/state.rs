@@ -159,14 +159,14 @@ impl SheetState {
         }
     }
 
-    pub(crate) fn close_menus(&mut self) {
+    pub(crate) const fn close_menus(&mut self) {
         self.format_menu = false;
         self.rows_menu = false;
         self.columns_menu = false;
         self.more_open = false;
     }
 
-    pub(crate) fn toggle_menu(&mut self, menu: BarMenu) {
+    pub(crate) const fn toggle_menu(&mut self, menu: BarMenu) {
         let open = !self.menu_open(menu);
         self.close_menus();
         match menu {

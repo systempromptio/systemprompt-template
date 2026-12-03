@@ -119,6 +119,6 @@ fn the_sharing_tab_shows_its_body_in_every_language() {
     assert_eq!(DrawerTab::ALL.last(), Some(&DrawerTab::Sharing));
     for locale in [Locale::En, Locale::Es, Locale::Fr, Locale::Nl] {
         let word = super::strings::DrawerWords::Sharing;
-        assert!(!crate::locale::Catalogue::text(word, locale).is_empty());
+        assert_ne!(crate::locale::Catalogue::text(word, locale), "");
     }
 }

@@ -1,11 +1,11 @@
 //! The one menu at the strip's end that lists the tabs it has no room for.
 
+use systemprompt_ui_components::glyphs;
 use systemprompt_ui_components::icon_button::{IconButtonKind, IconButtonProps};
 use systemprompt_ui_components::locale::Catalogue;
 use systemprompt_ui_components::menu::{Menu, MenuItem};
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::El;
-use systemprompt_ui_components::glyphs;
 
 use super::words::TabWords;
 use super::{DocTabs, TabIntent};

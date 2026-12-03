@@ -1,6 +1,7 @@
 //! The sheet's two bars under the document's: the tool row (copy, and the
-//! number format, rows and columns text menus, overflowing into More) and the formula line, the active cell's reference beside
-//! the field that shows its input and edits the same draft as the cell.
+//! number format, rows and columns text menus, overflowing into More) and the
+//! formula line, the active cell's reference beside the field that shows its
+//! input and edits the same draft as the cell.
 
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps};
 use systemprompt_ui_components::layout::edge;
@@ -87,7 +88,11 @@ fn lines<S: SheetHost>(t: &Tokens, s: &SheetState, menu: BarMenu) -> Menu {
             s.columns_menu,
             [
                 ("sheet-column-left", W::CmdColumnLeft, I::InsertColumnLeft),
-                ("sheet-column-right", W::CmdColumnRight, I::InsertColumnRight),
+                (
+                    "sheet-column-right",
+                    W::CmdColumnRight,
+                    I::InsertColumnRight,
+                ),
                 ("sheet-column-delete", W::CmdDeleteColumn, I::DeleteColumn),
             ],
         ),
@@ -119,9 +124,8 @@ fn lines<S: SheetHost>(t: &Tokens, s: &SheetState, menu: BarMenu) -> Menu {
 
 pub(crate) fn tool_row<S: SheetHost>(t: &Tokens, s: &SheetState, layer: &mut Vec<El>) -> El {
     let l = s.locale;
-    let clipboard = ToolGroup::new().tool(
-        Tool::icon("sheet-copy", &COPY, W::CmdCopy.text(l), SheetIntent::Copy).low(),
-    );
+    let clipboard = ToolGroup::new()
+        .tool(Tool::icon("sheet-copy", &COPY, W::CmdCopy.text(l), SheetIntent::Copy).low());
     let width = if s.viewport[0] > 0.0 {
         s.viewport[0] + s.metrics.head
     } else {

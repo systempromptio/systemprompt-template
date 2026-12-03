@@ -77,9 +77,10 @@ fn short(item: &BrowserItem, locale: Locale) -> String {
         return W::Trashed.text(locale).to_owned();
     }
     let when = ago_words(locale, item.modified.ago_ms);
-    owner_name(item, locale).map_or(when.clone(), |owner| {
-        W::MetaLine.say(locale, &[("owner", &owner), ("when", &when)])
-    })
+    match owner_name(item, locale) {
+        Some(owner) => W::MetaLine.say(locale, &[("owner", &owner), ("when", &when)]),
+        None => when,
+    }
 }
 
 // Why: the owner is a person's name or You; a name not read yet is left
@@ -107,7 +108,12 @@ const fn access_word(access: Access) -> W {
 
 // Why: the access level is its own quiet label beside the row, not a part
 // of the owner; the row's description carries it for a screen reader.
-pub(super) fn access(t: &Tokens, item: &BrowserItem, size: SizeClass, locale: Locale) -> Option<El> {
+pub(super) fn access(
+    t: &Tokens,
+    item: &BrowserItem,
+    size: SizeClass,
+    locale: Locale,
+) -> Option<El> {
     let word = access_word(item.access?).text(locale);
     Some(
         caption(t, size, word)

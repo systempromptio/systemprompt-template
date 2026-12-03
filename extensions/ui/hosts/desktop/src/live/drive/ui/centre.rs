@@ -6,12 +6,12 @@ use systemprompt_identifiers::DocumentId;
 use systemprompt_ui_views::components::theme::Tokens;
 use systemprompt_ui_views::components::theme::rune::{El, col};
 use systemprompt_ui_views::drive::proposals;
-use systemprompt_ui_views::drive::workspace::drive_workspace_side_with;
+use systemprompt_ui_views::drive::workspace::drive_workspace_side_shared;
 use systemprompt_ui_views::frame::SizeClass;
 
 use super::super::super::destinations::drive;
 use super::super::super::{LiveApp, work};
-use super::draw::{WORKSPACE_HOST, head, parts, sheet};
+use super::draw::{WORKSPACE_HOST, head, parts, share_card, sheet};
 use super::pane::Seat;
 use super::workspace::document;
 
@@ -56,16 +56,21 @@ pub fn document_side(app: &LiveApp, t: &'static Tokens, (id, size): (&str, SizeC
     let doc = document(app, &doc_id, &name);
     let waiting =
         (!cards.is_empty()).then(|| proposals(t, id, cards, (size, app.locale), drive::intent));
+    // Why: the caller draws the side with no overlay layer, so the share
+    // card's role menus mount in the side column itself.
+    let mut layer = Vec::new();
+    let sharing = share_card(app, t, (&doc_id, &name), size, &mut layer);
     col()
         .key("work-document-side")
         .w_full()
         .h_full()
         .min_h(t.layout.space.none)
-        .child(drive_workspace_side_with(
+        .child(drive_workspace_side_shared(
             t,
             &doc,
             parts(app, size),
             WORKSPACE_HOST,
-            waiting,
+            (waiting, Some(sharing)),
         ))
+        .children(layer)
 }

@@ -43,8 +43,18 @@ fn layout<S: 'static>(t: &Tokens, page: &BrowserPage, host: BrowserHost<S>, size
         .label(W::Layout.text(l))
         .gap(t.layout.space.xxs)
         .center_y()
-        .child(one("browser-layout-list", &glyphs::VIEW_LIST, W::ViewList, BrowserLayout::List))
-        .child(one("browser-layout-grid", &glyphs::VIEW_GRID, W::ViewGrid, BrowserLayout::Grid))
+        .child(one(
+            "browser-layout-list",
+            &glyphs::VIEW_LIST,
+            W::ViewList,
+            BrowserLayout::List,
+        ))
+        .child(one(
+            "browser-layout-grid",
+            &glyphs::VIEW_GRID,
+            W::ViewGrid,
+            BrowserLayout::Grid,
+        ))
 }
 
 fn choices(locale: Locale) -> Vec<MultiChoice> {
@@ -57,17 +67,26 @@ fn choices(locale: Locale) -> Vec<MultiChoice> {
         .collect()
 }
 
-fn filters<S: 'static>(t: &Tokens, page: &BrowserPage, host: BrowserHost<S>, size: SizeClass) -> El {
+fn filters<S: 'static>(
+    t: &Tokens,
+    page: &BrowserPage,
+    host: BrowserHost<S>,
+    size: SizeClass,
+) -> El {
     let locale = page.locale;
     let BrowserHost { send, filters, .. } = host;
-    let types = MultiSelect::new("browser-filter-type", W::FilterType.text(locale), choices(locale))
-        .all_default(true)
-        .locale(locale)
-        .size_class(size)
-        .view(t, &page.filters.types, move |s: &mut S, pick: Pick| {
-            filters(s).types = pick;
-            send(s, BrowserIntent::Refilter);
-        });
+    let types = MultiSelect::new(
+        "browser-filter-type",
+        W::FilterType.text(locale),
+        choices(locale),
+    )
+    .all_default(true)
+    .locale(locale)
+    .size_class(size)
+    .view(t, &page.filters.types, move |s: &mut S, pick: Pick| {
+        filters(s).types = pick;
+        send(s, BrowserIntent::Refilter);
+    });
     let people = page
         .owners
         .iter()
@@ -84,11 +103,15 @@ fn filters<S: 'static>(t: &Tokens, page: &BrowserPage, host: BrowserHost<S>, siz
             filters(s).owners = pick;
             send(s, BrowserIntent::Refilter);
         });
-    if size.is_compact() { col().w_full() } else { row().w_full() }
-        .key("browser-filter-fields")
-        .gap(t.layout.space.md)
-        .child(types.grow(1.0))
-        .child(owners.grow(1.0))
+    if size.is_compact() {
+        col().w_full()
+    } else {
+        row().w_full()
+    }
+    .key("browser-filter-fields")
+    .gap(t.layout.space.md)
+    .child(types.grow(1.0))
+    .child(owners.grow(1.0))
 }
 
 // Why: the filters fold behind one switch, as the web Drive's filter menu
@@ -108,7 +131,7 @@ fn filter_switches<S: 'static>(
             size,
             move |s: &mut S| send(s, BrowserIntent::ToggleFilters),
         )
-        .expanded(page.filters_open),
+        .expanded(page.open.filters),
     ];
     if page.filtered() {
         out.push(button(
@@ -134,9 +157,13 @@ fn bar<S: 'static>(
     }
     let mut bar = Toolbar::new("browser-toolbar")
         .size_class(size)
-        .locale(page.locale)
-        .segmented(scopes(t, page, host, size))
-        .search(search(t, page, (input, host), size));
+        .locale(page.locale);
+    // Why: the scopes are a row of their own over the toolbar, and at
+    // Compact so is the search, so each keeps its line and the reading
+    // order holds however the row wraps.
+    if !size.is_compact() {
+        bar = bar.search(search(t, page, (input, host), size));
+    }
     for switch in filter_switches(t, page, host, size) {
         bar = bar.action(switch);
     }
@@ -157,8 +184,18 @@ pub(super) fn head<S: 'static>(
         .w_full()
         .gap(t.layout.space.sm)
         .children(place(t, page, host, size))
+        .children(page.selected.is_empty().then(|| {
+            row()
+                .key("browser-scopes-line")
+                .w_full()
+                .child(scopes(t, page, host, size))
+        }))
+        .children(
+            (size.is_compact() && page.selected.is_empty())
+                .then(|| search(t, page, (input, host), size)),
+        )
         .child(bar(t, (page, input), host, size, layer));
-    if page.filters_open && page.selected.is_empty() {
+    if page.open.filters && page.selected.is_empty() {
         group = group.child(
             col()
                 .key("browser-filters")

@@ -81,7 +81,10 @@ fn cells_hold_text_and_elements() {
     let rt = runtime(State::default(), view);
     let tree = rt.accessibility_json();
     assert!(element(&rt, "glyph-plan").is_some());
-    assert_eq!(field(node(&tree, "files-cell-plan-0"), "name"), Some("plan"));
+    assert_eq!(
+        field(node(&tree, "files-cell-plan-0"), "name"),
+        Some("plan")
+    );
     assert_eq!(field(node(&tree, "files-cell-plan-2"), "name"), Some("12"));
 }
 
@@ -95,7 +98,7 @@ fn the_checkbox_is_labelled_and_paints_no_words() {
     );
     click(&mut rt, "files-select-plan");
     assert_eq!(rt.state.picked, ["plan"]);
-    assert!(rt.state.opened.is_empty());
+    assert_eq!(rt.state.opened.len(), 0);
     click(&mut rt, "files-select-all");
     assert_eq!(rt.state.all, 1);
 }
@@ -105,7 +108,7 @@ fn a_press_selects_and_a_double_press_or_enter_opens() {
     let mut rt = runtime(State::default(), view);
     click(&mut rt, "files-cell-budget-2");
     assert_eq!(rt.state.picked, ["budget"]);
-    assert!(rt.state.opened.is_empty());
+    assert_eq!(rt.state.opened.len(), 0);
     let (x, y) = rt.find("files-cell-plan-2").expect("plan is laid out");
     rt.pointer_down(x, y);
     rt.pointer_up(x, y);

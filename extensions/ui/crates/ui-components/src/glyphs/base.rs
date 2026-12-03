@@ -1,4 +1,5 @@
-//! The general-purpose glyphs: navigation, status, devices and the shell's own marks.
+//! The general-purpose glyphs: navigation, status, devices and the shell's own
+//! marks.
 
 use crate::theme::rune::Icon;
 

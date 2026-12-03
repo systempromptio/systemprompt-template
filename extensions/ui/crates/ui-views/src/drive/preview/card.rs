@@ -65,17 +65,22 @@ pub(super) fn card<S: 'static>(
     }
     let inner = inner
         .child(typography::meta(t, size, W::NoBody.text(preview.locale)).wrap())
-        .child(
-            row()
-                .pt(s.sm)
-                .gap(s.xs)
-                .child(open_button(t, preview, (ButtonKind::Primary, size), send)),
-        );
+        .child(row().pt(s.sm).gap(s.xs).child(open_button(
+            t,
+            preview,
+            (ButtonKind::Primary, size),
+            send,
+        )));
     let card = Surface::new("preview-none")
         .label(preview.name.clone())
         .child(inner)
         .build(t)
         .w_full()
         .max_w(CARD);
-    row().key("preview-card").w_full().py(s.lg).center().child(card)
+    row()
+        .key("preview-card")
+        .w_full()
+        .py(s.lg)
+        .center()
+        .child(card)
 }

@@ -124,13 +124,16 @@ impl<S: 'static> TableView<S> {
             .collect();
         let selecting = self.select.is_some();
         let picked = self.rows.iter().filter(|r| r.selected).count();
-        let all = (!self.rows.is_empty() && picked == self.rows.len(), picked > 0);
+        let all = (
+            !self.rows.is_empty() && picked == self.rows.len(),
+            picked > 0,
+        );
         let mut grid = col().key(format!("{}-grid", self.key)).w_full().child(head(
             t,
             (self.key.as_str(), self.class, self.locale),
             &shown,
             (selecting, self.select_all.clone(), all),
-            self.sort.clone(),
+            self.sort.as_ref(),
         ));
         let cx = RowCx {
             t,
@@ -183,7 +186,7 @@ pub(super) fn sized(t: &Tokens, key: String, width: ColumnWidth, numeric: bool) 
 
 // Why: the selection column is as wide as the target a pointer or a finger
 // needs to reach its checkbox.
-pub(super) fn selection_width(t: &Tokens, class: SizeClass) -> ColumnWidth {
+pub(super) const fn selection_width(t: &Tokens, class: SizeClass) -> ColumnWidth {
     ColumnWidth::Fixed(class.hit_target(t))
 }
 

@@ -38,7 +38,12 @@ pub(super) fn restore(app: &mut LiveApp, row: &RowRef) {
         .as_ref()
         .and_then(|r| r.detail.as_ref().ok())
         .map(|d| d.head.id.clone());
-    if !app.drive.actions.abilities(&id).allows(DriveAbility::Restore) {
+    if !app
+        .drive
+        .actions
+        .abilities(&id)
+        .allows(DriveAbility::Restore)
+    {
         refuse(app, NoticeVerb::Restore);
         return;
     }

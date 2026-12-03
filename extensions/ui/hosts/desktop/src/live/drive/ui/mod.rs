@@ -63,6 +63,7 @@ pub use watch::{answered, focused, follow, hinted};
 pub(crate) use browser::page as browser_page;
 #[cfg(test)]
 pub(crate) use browser_intents::browser as browser_intent;
+pub(crate) use browser_rows::rows as browser_rows;
 #[cfg(test)]
 pub(crate) use share::{panel as share_panel, share as share_intent};
 #[cfg(test)]

@@ -82,21 +82,7 @@ pub fn drive_page<S: 'static>(
     if content {
         column = column.children(footer(t, page, send, size));
     }
-    let mut region = region(t, locale);
-    if let DriveRead::Offline { saved } = &page.read {
-        let words = saved.as_deref().map_or_else(
-            || W::Offline.text(locale).to_owned(),
-            |when| strings::saved(locale, when),
-        );
-        region = region.child(offline(
-            t,
-            "drive-offline",
-            W::OfflineTitle.text(locale),
-            &words,
-            size,
-        ));
-    }
-    region.child(column)
+    column
 }
 
 // Why: under the tree once it has rows: Load more while the instance holds

@@ -4,6 +4,7 @@
 //! reader may not edit, and shown disabled with why where editing is not
 //! offered on this device at all.
 
+use systemprompt_ui_components::button::{ButtonKind, ButtonProps};
 use systemprompt_ui_components::layout::edge;
 use systemprompt_ui_components::locale::{Catalogue, Locale};
 use systemprompt_ui_components::size_class::SizeClass;
@@ -16,6 +17,7 @@ use systemprompt_ui_components::typography;
 use super::DocModeIntent;
 use super::bar::Switch;
 use super::words::WorkspaceWords as W;
+use crate::drive::states::button;
 
 pub(super) const MODE_KEY: &str = "workspace-mode-group";
 
@@ -61,6 +63,46 @@ pub fn doc_mode_switch<S: 'static>(
     })
 }
 
+// Why: the segmented control draws at a desktop control's height, under
+// the touch minimum, so at Compact Read and Edit are touch-sized buttons in
+// one group under the same key.
+fn switch_at<S: 'static>(
+    t: &Tokens,
+    (locale, size): (Locale, SizeClass),
+    (can_edit, editing): (bool, bool),
+    send: super::ModeSend<S>,
+) -> El {
+    if !size.is_compact() {
+        return doc_mode_switch(t, locale, (can_edit, editing), send);
+    }
+    let picked = if editing { EDIT } else { READ };
+    let buttons = options(locale)
+        .into_iter()
+        .enumerate()
+        .map(|(index, label)| {
+            let kind = if index == picked {
+                ButtonKind::Primary
+            } else {
+                ButtonKind::Ghost
+            };
+            let props = ButtonProps::new(format!("{MODE_KEY}-{index}"), label)
+                .kind(kind)
+                .disabled(index == EDIT && !can_edit);
+            let intent = if index == EDIT {
+                DocModeIntent::Edit
+            } else {
+                DocModeIntent::Read
+            };
+            button(t, &props, size, move |s: &mut S| send(s, intent))
+        });
+    row()
+        .key(MODE_KEY)
+        .role("group")
+        .label(W::Mode.text(locale))
+        .gap(t.layout.space.xs)
+        .children(buttons)
+}
+
 fn strip(t: &Tokens, children: Vec<El>) -> El {
     let s = &t.layout.space;
     row()
@@ -82,7 +124,7 @@ pub(super) fn live<S: 'static>(t: &Tokens, locale: Locale, size: SizeClass, sw: 
     } else {
         reason(t, size, W::EditLevel.text(locale))
     };
-    let switch = doc_mode_switch(t, locale, (sw.can_edit, sw.editing), sw.send);
+    let switch = switch_at(t, (locale, size), (sw.can_edit, sw.editing), sw.send);
     strip(t, vec![lead, switch])
 }
 
@@ -94,7 +136,7 @@ pub(super) fn held<S: 'static>(t: &Tokens, locale: Locale, size: SizeClass) -> E
         t,
         vec![
             reason(t, size, W::EditLater.text(locale)),
-            doc_mode_switch(t, locale, (false, false), off),
+            switch_at(t, (locale, size), (false, false), off),
         ],
     )
 }

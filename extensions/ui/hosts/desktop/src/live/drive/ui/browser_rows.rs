@@ -8,8 +8,8 @@ use systemprompt_harness::client::screen::drive::DriveFailure;
 use systemprompt_models::documents::AccessLevel;
 use systemprompt_models::documents::client::DriveFolder;
 use systemprompt_ui_views::drive::browser::{
-    Access, BrowserItem, BrowserPage, BrowserScope, BrowserSort, BrowserUpload, DocType, Owner,
-    Thumb, UploadState,
+    Access, BrowserItem, BrowserOpen, BrowserPage, BrowserScope, BrowserSort, BrowserUpload,
+    DocType, Owner, Thumb, UploadState,
 };
 use systemprompt_ui_views::drive::{Crumb, DriveRead};
 use systemprompt_ui_views::editor::collab::PresenceMode;
@@ -20,12 +20,10 @@ use super::super::super::destinations::drive::{DriveProblem, words};
 use super::super::super::destinations::drive_folder::sync_folder;
 use super::super::super::destinations::drive_model::{folder_row, when};
 use super::super::super::destinations::drive_preview::progress;
-use super::super::actions::{
-    DriveAbility, DriveActions, UploadFault, UploadStage,
-};
+use super::super::actions::{DriveAbility, DriveActions, UploadFault, UploadStage};
 use super::browser_nav::{folder_of, searching};
-use super::workspace::peers;
 use super::picks;
+use super::workspace::peers;
 
 fn doc_type(item: &DocumentItem) -> DocType {
     let mime = item.mime_type.as_str();
@@ -164,7 +162,7 @@ fn read(app: &LiveApp, empty: bool) -> DriveRead {
 
 // Why: Mine lists a person's documents at the Drive's root and their
 // folders beside them; a search lists its matches flat, folders left out.
-fn rows(app: &LiveApp, now: DateTime<Utc>) -> Vec<BrowserItem> {
+pub(crate) fn rows(app: &LiveApp, now: DateTime<Utc>) -> Vec<BrowserItem> {
     let ui = &app.drive.ui.browser;
     let actions = &app.drive.actions;
     let finding = searching(app);
@@ -227,11 +225,13 @@ pub(crate) fn page(app: &LiveApp, width: f32) -> BrowserPage {
     page.layout = ui.layout;
     page.sort = ui.sort;
     page.filters = ui.filters.clone();
-    page.filters_open = ui.filters_open;
-    page.sort_open = ui.sort_open;
+    page.open = BrowserOpen {
+        filters: ui.filters_open,
+        sort: ui.sort_open,
+        new: ui.new_open,
+    };
     page.selected.clone_from(&ui.selected);
     page.menu.clone_from(&ui.menu);
-    page.new_open = ui.new_open;
     page.editing = ui.editing.clone();
     page.notice.clone_from(&ui.notice);
     page.items = items;

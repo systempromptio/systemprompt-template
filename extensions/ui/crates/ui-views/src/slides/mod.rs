@@ -1,11 +1,12 @@
 //! The deck editor, as the web workspace draws a presentation:
 //!
 //! the tool row of icon groups, the filmstrip rail of slide thumbnails with
-//! a drag-to-reorder list and an add button at its end, the stage where a shape is selected, moved and
-//! resized by its grips with snapping and its text edited in place, the
-//! slide's layout and speaker notes, and Present, the deck full screen one
-//! slide at a time. State arrives as a typed [`SlideDeck`]; an edit leaves
-//! as a typed [`SlideOp`] for the host to write into the live replica.
+//! a drag-to-reorder list and an add button at its end, the stage where a shape
+//! is selected, moved and resized by its grips with snapping and its text
+//! edited in place, the slide's layout and speaker notes, and Present, the deck
+//! full screen one slide at a time. State arrives as a typed [`SlideDeck`]; an
+//! edit leaves as a typed [`SlideOp`] for the host to write into the live
+//! replica.
 
 mod bindings;
 mod filmstrip;

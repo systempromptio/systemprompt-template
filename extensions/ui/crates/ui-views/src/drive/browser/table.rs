@@ -41,12 +41,24 @@ fn columns(t: &Tokens, page: &BrowserPage, size: SizeClass) -> Vec<ViewColumn> {
             .sorted(by(BrowserSort::Name, SortDirection::Ascending)),
         ViewColumn::new("owner", W::ColOwner.text(l), ColumnWidth::Flex(FACT_SHARE))
             .priority(ColumnPriority::Secondary),
-        ViewColumn::new("editing", W::ColEditing.text(l), ColumnWidth::Flex(FACT_SHARE))
-            .priority(ColumnPriority::Secondary),
-        ViewColumn::new(COL_UPDATED, W::ColUpdated.text(l), ColumnWidth::Flex(FACT_SHARE))
-            .priority(ColumnPriority::Secondary)
-            .sorted(by(BrowserSort::Updated, SortDirection::Descending)),
-        ViewColumn::new("more", W::ColActions.text(l), ColumnWidth::Fixed(size.hit_target(t))),
+        ViewColumn::new(
+            "editing",
+            W::ColEditing.text(l),
+            ColumnWidth::Flex(FACT_SHARE),
+        )
+        .priority(ColumnPriority::Secondary),
+        ViewColumn::new(
+            COL_UPDATED,
+            W::ColUpdated.text(l),
+            ColumnWidth::Flex(FACT_SHARE),
+        )
+        .priority(ColumnPriority::Secondary)
+        .sorted(by(BrowserSort::Updated, SortDirection::Descending)),
+        ViewColumn::new(
+            "more",
+            W::ColActions.text(l),
+            ColumnWidth::Fixed(size.hit_target(t)),
+        ),
     ]
 }
 
@@ -87,13 +99,16 @@ fn name_cell(t: &Tokens, page: &BrowserPage, item: &BrowserItem, size: SizeClass
 
 fn owner_cell(t: &Tokens, page: &BrowserPage, item: &BrowserItem, size: SizeClass) -> Cell {
     let key = format!("{}-owner", item_key(item.id.as_str()));
-    match owner_name(item, page.locale) {
-        Some(name) => {
+    owner_name(item, page.locale).map_or_else(
+        || Cell::element(String::new(), row()),
+        |name| {
             let said = W::OwnedBy.say(page.locale, &[("name", &name)]);
-            Cell::element(said, caption(t, size, name).key(key).truncate().a11y_hidden())
+            Cell::element(
+                said,
+                caption(t, size, name).key(key).truncate().a11y_hidden(),
+            )
         },
-        None => Cell::element(String::new(), row()),
-    }
+    )
 }
 
 fn faces_cell(t: &Tokens, page: &BrowserPage, item: &BrowserItem) -> Cell {
@@ -123,7 +138,10 @@ fn updated_cell(t: &Tokens, page: &BrowserPage, item: &BrowserItem, size: SizeCl
     };
     let said = W::Updated.say(l, &[("when", &when)]);
     let key = format!("{}-updated", item_key(item.id.as_str()));
-    Cell::element(said, caption(t, size, when).key(key).truncate().a11y_hidden())
+    Cell::element(
+        said,
+        caption(t, size, when).key(key).truncate().a11y_hidden(),
+    )
 }
 
 pub(super) fn table<S: 'static>(

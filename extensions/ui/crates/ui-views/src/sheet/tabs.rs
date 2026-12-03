@@ -3,11 +3,11 @@
 //! kit field, and a button adds a sheet. Read only, they only switch.
 
 use systemprompt_ui_components::drag_list::{Axis, DragItem, DragList, DragState};
-use systemprompt_ui_components::layout::edge;
 use systemprompt_ui_components::icon_button::{IconButtonKind, IconButtonProps};
+use systemprompt_ui_components::layout::edge;
 use systemprompt_ui_components::locale::Catalogue;
-use systemprompt_ui_components::text_field::TextFieldProps;
 use systemprompt_ui_components::surface::{Elevation, fill};
+use systemprompt_ui_components::text_field::TextFieldProps;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, Key, KeyEvent, TextEdit, Tx, row};
 use systemprompt_ui_components::theme::rune_kit::glyphs;
@@ -75,8 +75,7 @@ fn tab<S: SheetHost>(t: &Tokens, s: &SheetState, i: usize) -> El {
     } else {
         tab
     };
-    tab
-        .on_press(move |s: &mut S| s.sheet().select_sheet(i))
+    tab.on_press(move |s: &mut S| s.sheet().select_sheet(i))
         .on_double_press(move |s: &mut S| s.sheet().start_rename(i))
 }
 
@@ -107,7 +106,12 @@ pub(crate) fn sheet_tabs<S: SheetHost>(t: &Tokens, s: &SheetState, layer: &mut V
         .center_y()
         .fill(fill(t, Elevation::Flat))
         .border_sides(
-            [edge(t), t.layout.space.none, t.layout.space.none, t.layout.space.none],
+            [
+                edge(t),
+                t.layout.space.none,
+                t.layout.space.none,
+                t.layout.space.none,
+            ],
             t.kit.c.border_base,
         )
         .child(strip);

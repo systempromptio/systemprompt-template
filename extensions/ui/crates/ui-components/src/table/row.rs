@@ -50,13 +50,24 @@ pub(super) fn body<S: 'static>(cx: &RowCx<'_, S>, index: usize, record: ViewRow,
         let check = Checkbox::new(record.selected)
             .on_toggle(move |s: &mut S| f(s, &pick))
             .build(&t.kit)
-            .label(format!("{} {}", TableWords::Select.text(cx.locale), record.label))
-            .key(format!("{key}-select-{id}"));
+            .label(format!(
+                "{} {}",
+                TableWords::Select.text(cx.locale),
+                record.label
+            ))
+            .key(format!("{key}-select-{id}"))
+            .min_h(cx.class.hit_target(t))
+            .min_w(cx.class.hit_target(t));
         line = line.child(
-            sized(t, format!("{key}-pick-{id}"), selection_width(t, cx.class), false)
-                .role("cell")
-                .column_index(0)
-                .child(crate::focus::ring(t, check)),
+            sized(
+                t,
+                format!("{key}-pick-{id}"),
+                selection_width(t, cx.class),
+                false,
+            )
+            .role("cell")
+            .column_index(0)
+            .child(crate::focus::ring(t, check)),
         );
     }
     let offset = usize::from(cx.select.is_some());
@@ -75,7 +86,12 @@ pub(super) fn body<S: 'static>(cx: &RowCx<'_, S>, index: usize, record: ViewRow,
         up: nav.up.map(|up| format!("{key}-row-{up}")),
         down: nav.down.map(|down| format!("{key}-row-{down}")),
     };
-    intents(line, (id, own), nav, (cx.select.clone(), cx.activate.clone()))
+    intents(
+        line,
+        (id, own),
+        nav,
+        (cx.select.clone(), cx.activate.clone()),
+    )
 }
 
 // Why: a press selects and a double press opens; with the row itself
@@ -91,14 +107,14 @@ fn intents<S: 'static>(
         Some(f) => {
             let pick = id.clone();
             line.on_press(move |s: &mut S| f(s, &pick))
-        }
+        },
         None => line,
     };
     let line = match activate.clone() {
         Some(f) => {
             let open = id.clone();
             line.on_double_press(move |s: &mut S| f(s, &open))
-        }
+        },
         None => line,
     };
     line.on_key(move |s: &mut S, ev: &KeyEvent, tx: &mut Tx| {
@@ -111,12 +127,13 @@ fn intents<S: 'static>(
                     f(s, &id);
                     true
                 });
-            }
+            },
             Key::Up => nav.up.clone(),
             Key::Down => nav.down.clone(),
             _ => return false,
         };
         if let Some(k) = to {
+            tx.scroll_into_view(k.clone());
             tx.focus(k, true);
         }
         true
@@ -129,9 +146,14 @@ fn cell(
     column: &ViewColumn,
     content: Option<Cell>,
 ) -> El {
-    let slot = sized(t, format!("{key}-cell-{id}-{i}"), column.width, column.numeric)
-        .role("cell")
-        .column_index(at);
+    let slot = sized(
+        t,
+        format!("{key}-cell-{id}-{i}"),
+        column.width,
+        column.numeric,
+    )
+    .role("cell")
+    .column_index(at);
     match content {
         Some(Cell::Element { label, body }) => slot.label(label).child(body),
         Some(Cell::Text(value)) => {
@@ -147,7 +169,7 @@ fn cell(
                 .truncate()
                 .a11y_hidden();
             slot.label(value).child(words)
-        }
+        },
         None => slot,
     }
 }

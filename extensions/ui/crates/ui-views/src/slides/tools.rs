@@ -1,7 +1,6 @@
 //! The deck's tool row: icon groups on the kit toolbar, the slide commands,
 //! then the shapes a slide takes, with Present at the trailing end.
 
-use systemprompt_ui_components::glyphs;
 use systemprompt_ui_components::icon_button::{IconButtonKind, IconButtonProps};
 use systemprompt_ui_components::locale::Catalogue;
 use systemprompt_ui_components::size_class::SizeClass;
@@ -9,7 +8,7 @@ use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, row};
 use systemprompt_ui_components::theme::rune_kit::glyphs as kit_glyphs;
 use systemprompt_ui_components::toolbar::{Tool, ToolGroup, ToolbarProps};
-use systemprompt_ui_components::typography;
+use systemprompt_ui_components::{glyphs, typography};
 
 use super::model::SlideDeck;
 use super::words::SlidesWords as W;
@@ -20,8 +19,13 @@ fn trailing<S: SlidesHost>(t: &Tokens, deck: &SlideDeck, size: SizeClass) -> El 
     let present = IconButtonProps::new("slides-present", &glyphs::PRESENT, W::Present.text(locale))
         .kind(IconButtonKind::Primary)
         .disabled(deck.slides.is_empty())
-        .view(t, |s: &mut S| dispatch(s, &SlidesIntent::Present));
-    let mut end = row().key("slides-trailing").gap(t.layout.space.sm).center_y();
+        .view(t, |s: &mut S| dispatch(s, &SlidesIntent::Present))
+        .min_h(size.hit_target(t))
+        .min_w(size.hit_target(t));
+    let mut end = row()
+        .key("slides-trailing")
+        .gap(t.layout.space.sm)
+        .center_y();
     if !deck.editable {
         end = end.child(
             typography::caption(t, size, W::ReadOnly.text(locale))

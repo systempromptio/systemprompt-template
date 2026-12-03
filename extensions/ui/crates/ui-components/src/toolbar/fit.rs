@@ -113,9 +113,15 @@ impl<I: Clone + 'static> ToolbarProps<I> {
             return Vec::new();
         };
         let s = &t.layout.space;
-        let room = width - s.sm * 2.0;
+        let room = s.sm.mul_add(-2.0, width);
         let divider = s.xs.mul_add(2.0, crate::layout::edge(t));
-        hidden(&self.shape(t, size), room, s.xxs, divider, size.hit_target(t))
+        hidden(
+            &self.shape(t, size),
+            room,
+            s.xxs,
+            divider,
+            size.hit_target(t),
+        )
     }
 }
 
@@ -132,7 +138,7 @@ mod tests {
     #[test]
     fn everything_stays_when_the_row_is_wide_enough() {
         let shape = vec![tools(&[true, true]), tools(&[false])];
-        assert!(hidden(&shape, 100.0, 1.0, 2.0, W).is_empty());
+        assert_eq!(hidden(&shape, 100.0, 1.0, 2.0, W).len(), 0);
     }
 
     #[test]
@@ -145,6 +151,6 @@ mod tests {
     #[test]
     fn high_priority_tools_never_leave() {
         let shape = vec![tools(&[false, false, false])];
-        assert!(hidden(&shape, 5.0, 1.0, 2.0, W).is_empty());
+        assert_eq!(hidden(&shape, 5.0, 1.0, 2.0, W).len(), 0);
     }
 }

@@ -18,7 +18,7 @@ pub(super) fn head<S: 'static>(
     (key, class, locale): (&str, SizeClass, Locale),
     columns: &[(usize, &ViewColumn)],
     (selecting, select_all, (all, some)): (bool, Option<Whole<S>>, (bool, bool)),
-    sort: Option<Pick<S>>,
+    sort: Option<&Pick<S>>,
 ) -> El {
     let c = &t.kit.c;
     let mut line = row()
@@ -31,23 +31,36 @@ pub(super) fn head<S: 'static>(
         .fill(c.layer_02)
         .border_sides([0.0, 0.0, t.layout.hairline, 0.0], c.border_muted);
     if selecting {
-        let mut slot = sized(t, format!("{key}-head-select"), selection_width(t, class), false)
-            .role("columnheader")
-            .column_index(0);
+        let mut slot = sized(
+            t,
+            format!("{key}-head-select"),
+            selection_width(t, class),
+            false,
+        )
+        .role("columnheader")
+        .column_index(0);
         if let Some(f) = select_all {
             let check = Checkbox::new(all)
                 .indeterminate(some && !all)
                 .on_toggle(move |s: &mut S| f(s))
                 .build(&t.kit)
                 .label(TableWords::SelectAll.text(locale))
-                .key(format!("{key}-select-all"));
+                .key(format!("{key}-select-all"))
+                .min_h(class.hit_target(t))
+                .min_w(class.hit_target(t));
             slot = slot.child(crate::focus::ring(t, check));
         }
         line = line.child(slot);
     }
     let offset = usize::from(selecting);
     for (at, (i, column)) in columns.iter().enumerate() {
-        line = line.child(title(t, (key, locale), (*i, at + offset), column, sort.clone()));
+        line = line.child(title(
+            t,
+            (key, locale),
+            (*i, at + offset),
+            column,
+            sort.cloned(),
+        ));
     }
     line
 }
@@ -63,10 +76,10 @@ fn title<S: 'static>(
     let name = match column.sorted {
         Some(SortDirection::Ascending) => {
             format!("{}, {}", column.label, TableWords::Ascending.text(locale))
-        }
+        },
         Some(SortDirection::Descending) => {
             format!("{}, {}", column.label, TableWords::Descending.text(locale))
-        }
+        },
         None => column.label.clone(),
     };
     let ink = if column.sorted.is_some() {
@@ -105,7 +118,7 @@ fn title<S: 'static>(
                 .interactive(cell.focusable(true))
                 .on_press(move |s: &mut S| f(s, &id));
             crate::focus::ring(t, cell)
-        }
+        },
         _ => cell,
     }
 }

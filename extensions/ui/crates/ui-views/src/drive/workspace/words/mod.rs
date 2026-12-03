@@ -89,6 +89,7 @@ systemprompt_ui_components::catalogue_keys! {
         CmdSendReply,
         CmdCancelReply,
         CmdResolve,
+        CmdRestore,
         CmdReopen,
         CmdShowOpen,
         CmdShowResolved,

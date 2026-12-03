@@ -45,8 +45,8 @@ source	dynwork-desktop@main:dynwork/packages/gui/src/views/drive/share-popover.t
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/drive/share.tsx	drive	2	done	extensions/ui/crates/ui-views/src/drive/share/panel.rs
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/drive/spot.ts	drive	2	todo	
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/drive/store.ts	drive	2	done	extensions/ui/hosts/desktop/src/live/drive/actions/state.rs extensions/ui/crates/ui-views/src/drive/browser/model.rs extensions/ui/hosts/desktop/src/live/drive/actions/watch.rs
-source	dynwork-desktop@main:dynwork/packages/gui/src/views/drive/tab-label.tsx	drive	2	done	extensions/ui/crates/ui-views/src/frame/work/tabs.rs
-source	dynwork-desktop@main:dynwork/packages/gui/src/views/drive/tabs.ts	drive	2	done	extensions/ui/crates/ui-views/src/frame/work/tabs.rs
+source	dynwork-desktop@main:dynwork/packages/gui/src/views/drive/tab-label.tsx	drive	2	done	extensions/ui/crates/ui-views/src/frame/work/tabs/mod.rs
+source	dynwork-desktop@main:dynwork/packages/gui/src/views/drive/tabs.ts	drive	2	done	extensions/ui/crates/ui-views/src/frame/work/tabs/mod.rs
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/drive/text-viewer.tsx	drive	2	done	extensions/ui/crates/ui-views/src/drive/workspace/viewer.rs
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/drive/text.ts	drive	2	done	extensions/ui/crates/ui-views/src/drive/workspace/viewer.rs
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/drive/thread-popup.tsx	drive	2	done	extensions/ui/crates/ui-views/src/drive/workspace/reply.rs

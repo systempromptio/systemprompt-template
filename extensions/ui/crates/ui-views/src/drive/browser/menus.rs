@@ -101,7 +101,7 @@ pub(super) fn new_menu<S: 'static>(
     layer: &mut Vec<El>,
 ) -> El {
     let locale = page.locale;
-    let open = page.new_open;
+    let open = page.open.new;
     let trigger = super::super::states::button(
         t,
         &ButtonProps::new("browser-new", W::New.text(locale)).kind(ButtonKind::Primary),
@@ -165,11 +165,11 @@ pub(super) fn sort_menu<S: 'static>(
     let label = W::SortBy.say(l, &[("order", sort_word(page.sort).text(l))]);
     let trigger = IconButtonProps::new("browser-sort", &glyphs::SORT, label.clone())
         .kind(IconButtonKind::Ghost)
-        .pressed(page.sort_open)
+        .pressed(page.open.sort)
         .view(t, move |s: &mut S| send(s, BrowserIntent::ToggleSortMenu));
     let trigger = super::items::touch(t, trigger, size);
     let mut menu = Menu::new("browser-sort-menu", label, trigger)
-        .open(page.sort_open)
+        .open(page.open.sort)
         .row_height(
             size.is_compact()
                 .then(|| super::super::touch_target(t, size)),

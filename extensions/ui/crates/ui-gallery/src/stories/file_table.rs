@@ -116,7 +116,11 @@ fn listing(t: &Tokens, class: SizeClass, selected: Option<&str>) -> El {
                     name(t, id, title, kind),
                 ))
                 .cell(Cell::element(
-                    people.iter().map(|(_, n)| *n).collect::<Vec<_>>().join(", "),
+                    people
+                        .iter()
+                        .map(|(_, n)| *n)
+                        .collect::<Vec<_>>()
+                        .join(", "),
                     faces(t, id, people),
                 ))
                 .cell(*size)

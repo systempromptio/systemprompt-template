@@ -32,13 +32,9 @@ fn tool(
     locale: Locale,
     intent: EditorIntent,
 ) -> Tool<EditorIntent> {
-    let mut tool = Tool::icon(
-        format!("editor-{key}"),
-        icon,
-        word.text(locale),
-        intent.clone(),
-    );
-    if let Some(keys) = shortcut(&intent) {
+    let keys = shortcut(&intent);
+    let mut tool = Tool::icon(format!("editor-{key}"), icon, word.text(locale), intent);
+    if let Some(keys) = keys {
         tool = tool.shortcut(keys);
     }
     tool
@@ -69,8 +65,9 @@ fn styles<S: 'static>(t: &Tokens, c: &EditorChrome, size: SizeClass, send: Send<
         .kind(ButtonKind::Ghost)
         .size(ButtonSize::Small)
         .view(t, move |state: &mut S| {
-            send(state, EditorIntent::ToggleStyles)
-        });
+            send(state, EditorIntent::ToggleStyles);
+        })
+        .min_h(touch_target(t, size));
     let mut menu = Menu::new("editor-style-list", W::Style.text(locale), trigger)
         .open(c.styles_open)
         .row_height(size.is_compact().then(|| touch_target(t, size)))
@@ -175,7 +172,7 @@ systemprompt_ui_components::opaque_debug!(Room<S>; S);
 pub(super) fn toolbar<S: 'static>(
     t: &Tokens,
     c: &EditorChrome,
-    room: Room<S>,
+    room: &Room<S>,
     send: Send<S>,
     layer: &mut Vec<El>,
 ) -> El {
@@ -198,7 +195,7 @@ pub(super) fn toolbar<S: 'static>(
         .group(inserts(c))
         .more_open(c.more_open);
     if let Some((flags, pick)) = room.mode {
-        taken += t.kit.ty.ui.size * MODE_EMS;
+        taken = t.kit.ty.ui.size.mul_add(MODE_EMS, taken);
         props = props.trailing(doc_mode_switch(t, locale, flags, pick));
     }
     props.fit((room.width - taken).max(s.none), size).build(

@@ -141,12 +141,17 @@ fn a_row_prints_no_words_meant_for_a_screen_reader() {
         "no \"Select name\" line: {drawn:?}"
     );
     assert!(
-        !drawn.iter().any(|w| w.starts_with("Owner:") || w.starts_with("Updated ")),
+        !drawn
+            .iter()
+            .any(|w| w.starts_with("Owner:") || w.starts_with("Updated ")),
         "the owner and time lines are labels, not text: {drawn:?}"
     );
     let boxed = find(&rt, "browser-items-select-msa");
     assert!(
-        boxed.label.as_deref().is_some_and(|l| l.contains("Master agreement")),
+        boxed
+            .label
+            .as_deref()
+            .is_some_and(|l| l.contains("Master agreement")),
         "{:?}",
         boxed.label
     );

@@ -8,7 +8,9 @@
 
 mod actions;
 mod bar;
+mod parts;
 mod strings;
 
-pub use bar::{BarParts, WorkspaceBar};
+pub use bar::WorkspaceBar;
+pub use parts::BarParts;
 pub use strings::PageHeadWords;

@@ -1,8 +1,9 @@
 // The open document in the working pane: a narrow pane gives the editor its
 // whole width with the drawer a page behind the menu's Info (never a column
 // beside it), one compact bar carries the title, Read and Edit (left to
-// the editor's toolbar while an editor is live) and an overflow menu with no Back and no side-panel row, and the same document in
-// the centre keeps its drawer as a column.
+// the editor's toolbar while an editor is live) and an overflow menu with no
+// Back and no side-panel row, and the same document in the centre keeps its
+// drawer as a column.
 
 use systemprompt_ui_views::components::theme::rune::{Cx, El, Runtime, el};
 use systemprompt_ui_views::components::theme::rune_kit::root;

@@ -201,8 +201,10 @@ pub(super) fn bar<S: 'static>(
         t,
         layer,
         move |s: &mut S, intent: WorkspaceIntent| send(s, intent),
-        move |s: &mut S, _: bool| send(s, WorkspaceIntent::ToggleNameMenu),
-        move |s: &mut S, _: bool| send(s, WorkspaceIntent::ToggleMore),
+        (
+            move |s: &mut S, _: bool| send(s, WorkspaceIntent::ToggleNameMenu),
+            move |s: &mut S, _: bool| send(s, WorkspaceIntent::ToggleMore),
+        ),
     );
     let mut head = col()
         .key("workspace-head")

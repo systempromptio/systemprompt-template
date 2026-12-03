@@ -29,15 +29,19 @@ pub(super) fn more_menu<S: 'static, I: Clone + 'static>(
     layer: &mut Vec<El>,
     (locale, size, open): (Locale, SizeClass, bool),
     actions: &[Tool<I>],
-    on_intent: impl Fn(&mut S, I) + Clone + 'static,
-    on_more: impl Fn(&mut S, bool) + Clone + 'static,
+    (on_intent, on_more): (
+        impl Fn(&mut S, I) + Clone + 'static,
+        impl Fn(&mut S, bool) + Clone + 'static,
+    ),
 ) -> El {
     let label = PageHeadWords::MoreActions.text(locale);
     let toggle = on_more.clone();
     let trigger = IconButtonProps::new("more", &crate::glyphs::MORE, label)
         .kind(IconButtonKind::Ghost)
         .expanded(open)
-        .view(t, move |st: &mut S| toggle(st, !open));
+        .view(t, move |st: &mut S| toggle(st, !open))
+        .min_h(size.hit_target(t))
+        .min_w(size.hit_target(t));
     let mut menu = Menu::new("more-menu", label, trigger)
         .open(open)
         .row_height(size.is_compact().then(|| size.hit_target(t)))

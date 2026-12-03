@@ -77,7 +77,7 @@ pub fn slides_present<S: SlidesHost>(
         .child(row().grow(1.0))
         .child(exit);
     let page = surface(t, card, Elevation::Raised, Notch::Small);
-    let stage = col()
+    let dialog = col()
         .key(PRESENT_KEY)
         .role("dialog")
         .label(W::Deck.text(locale))
@@ -98,5 +98,5 @@ pub fn slides_present<S: SlidesHost>(
         })
         .child(page)
         .child(foot);
-    content(t, stage)
+    content(t, dialog)
 }

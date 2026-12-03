@@ -160,6 +160,15 @@ pub struct BrowserSync {
     pub issues_open: bool,
 }
 
+/// Which of the head's folds is open: the filters, the sort menu and the
+/// New menu.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct BrowserOpen {
+    pub filters: bool,
+    pub sort: bool,
+    pub new: bool,
+}
+
 /// The whole browser as the host hands it to the view.
 #[derive(Debug, Clone, PartialEq)]
 pub struct BrowserPage {
@@ -171,12 +180,10 @@ pub struct BrowserPage {
     pub layout: BrowserLayout,
     pub sort: BrowserSort,
     pub filters: BrowserFilters,
-    pub filters_open: bool,
-    pub sort_open: bool,
+    pub open: BrowserOpen,
     pub owners: Vec<String>,
     pub selected: Vec<RowRef>,
     pub menu: Option<RowRef>,
-    pub new_open: bool,
     pub uploads: Vec<BrowserUpload>,
     pub editing: Editing,
     pub width: f32,
@@ -201,12 +208,10 @@ impl BrowserPage {
             layout: BrowserLayout::default(),
             sort: BrowserSort::default(),
             filters: BrowserFilters::default(),
-            filters_open: false,
-            sort_open: false,
+            open: BrowserOpen::default(),
             owners: Vec::new(),
             selected: Vec::new(),
             menu: None,
-            new_open: false,
             uploads: Vec::new(),
             editing: Editing::default(),
             width,

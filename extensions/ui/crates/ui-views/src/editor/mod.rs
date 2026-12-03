@@ -101,10 +101,11 @@ impl<S> Clone for EditorHost<S> {
 
 impl<S> Copy for EditorHost<S> {}
 
-/// What the host holds for the chrome's kit parts this frame: the bubble
-/// over the selection, the link popover and its address field, the width
-/// the editor's own pane is laid out in (not the window's), and the read or
-/// edit switch, `(can_edit, editing)`, when the host offers one.
+/// What the host holds for the chrome's kit parts this frame.
+///
+/// The bubble over the selection, the link popover and its address field, the
+/// width the editor's own pane is laid out in (not the window's), and the read
+/// or edit switch, `(can_edit, editing)`, when the host offers one.
 #[derive(Debug, Clone, Copy)]
 pub struct EditorParts<'a> {
     pub bubble: &'a AnchoredState,
@@ -146,15 +147,15 @@ pub fn editor_chrome<S: 'static>(
             send(state, intent);
             true
         });
-    let mode = parts.mode.map(|switch| (switch, host.mode));
+    let offered = parts.mode.map(|flags| (flags, host.mode));
     if chrome.access.editable() && chrome.source.is_none() {
-        let room = toolbar::Room {
+        let bounds = toolbar::Room {
             width: parts.width,
             size,
-            mode,
+            mode: offered,
         };
-        root = root.child(toolbar::toolbar(t, chrome, room, send, layer));
-    } else if let Some((switch, pick)) = mode {
+        root = root.child(toolbar::toolbar(t, chrome, &bounds, send, layer));
+    } else if let Some((switch, pick)) = offered {
         root = root.child(canvas::mode_row(t, (chrome.locale, size), switch, pick));
     }
     if let Some(tools) = table::tools(t, chrome, size, send) {

@@ -104,6 +104,7 @@ pub(super) const fn text(key: WorkspaceWords) -> &'static str {
         WorkspaceWords::CmdSendReply => "Enviar la respuesta",
         WorkspaceWords::CmdCancelReply => "Descartar la respuesta",
         WorkspaceWords::CmdResolve => "Resolver este comentario",
+        WorkspaceWords::CmdRestore => "Restaurar esta versión",
         WorkspaceWords::CmdReopen => "Reabrir este comentario",
         WorkspaceWords::CmdShowOpen => "Mostrar los comentarios abiertos",
         WorkspaceWords::CmdShowResolved => "Mostrar los comentarios resueltos",

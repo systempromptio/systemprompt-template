@@ -17,7 +17,7 @@ use systemprompt_ui_views::drive::live_page::live_page;
 use systemprompt_ui_views::drive::share::{ShareFields, ShareHost, share_popover_anchored};
 use systemprompt_ui_views::drive::workspace::{
     WorkspaceHost, WorkspaceParts, drive_workspace_centre, drive_workspace_editing,
-    drive_workspace_pane,
+    drive_workspace_pane, drive_workspace_sharing,
 };
 use systemprompt_ui_views::drive::{ReplyBox, drive_preview_replying};
 use systemprompt_ui_views::frame::SizeClass;
@@ -111,11 +111,21 @@ pub(super) fn width(app: &LiveApp) -> f32 {
     app.work.side.width.max(app.window.frame.width / 2.0)
 }
 
+// Why: the browser lays itself out for the column it is drawn in: the
+// working pane when the Drive shows there, the centre otherwise.
+fn list_width(app: &LiveApp) -> f32 {
+    if drive::is_open(app) {
+        super::pane::pane_width(app)
+    } else {
+        super::super::super::work::view::fitted(app, app.window.frame.width).chat
+    }
+}
+
 // Why: the browser is the Drive's one list: search, folders and their path,
 // the sync and every verb on a row are drawn and handled there.
 #[must_use]
 pub fn drive_list(app: &LiveApp, t: &'static Tokens, size: SizeClass, layer: &mut Vec<El>) -> El {
-    let page = browser::page(app, width(app));
+    let page = browser::page(app, list_width(app));
     let thumb = |row: &RowRef| super::desks::thumb(app, row);
     let ui = &app.drive.ui.browser;
     let input = BrowserInput {
@@ -145,6 +155,26 @@ pub(super) fn share_trigger(
         zones: &zones,
     };
     share_popover_anchored(t, &panel, fields, (size, SHARE_HOST), layer)
+}
+
+// Why: the same share panel as the drawer's Sharing tab, in its card.
+pub(super) fn share_card(
+    app: &LiveApp,
+    t: &'static Tokens,
+    (id, name): (&DocumentId, &str),
+    size: SizeClass,
+    layer: &mut Vec<El>,
+) -> El {
+    let panel = share::panel(app, id, name);
+    let found = workspace::found(app);
+    let zones = [app.drive.ui.share.expiry.zone.as_str()];
+    let fields = ShareFields {
+        invite: &app.drive.ui.share.invite,
+        found: &found,
+        expiry: &app.drive.ui.share.expiry,
+        zones: &zones,
+    };
+    drive_workspace_sharing(t, &panel, fields, (size, SHARE_HOST), layer)
 }
 
 pub(super) fn head(
@@ -235,8 +265,13 @@ pub(super) fn sheet(
     let mut doc = document(app, id, name);
     seat.settle(app, &mut doc);
     let (parts, host) = (seat.parts(app, size), WORKSPACE_HOST);
-    match (edit::editing_in(app, t, (id, size, parts.width), layer), seat) {
-        (Some(e), Seat::Centre) => drive_workspace_editing(t, &doc, (parts, false), host, (e, layer)),
+    match (
+        edit::editing_in(app, t, (id, size, parts.width), layer),
+        seat,
+    ) {
+        (Some(e), Seat::Centre) => {
+            drive_workspace_editing(t, &doc, (parts, false), host, (e, layer))
+        },
         (None, Seat::Centre) => drive_workspace_centre(t, &doc, parts, host, layer),
         (e, Seat::Pane(_)) => {
             let more = app.drive.ui.workspace.more;

@@ -4,7 +4,6 @@
 //! button at its end.
 
 use systemprompt_ui_components::drag_list::{Axis, DragItem, DragList, DragState};
-use systemprompt_ui_components::focus;
 use systemprompt_ui_components::icon_button::{IconButtonKind, IconButtonProps};
 use systemprompt_ui_components::layout::edge;
 use systemprompt_ui_components::locale::{Catalogue, Locale};
@@ -13,7 +12,7 @@ use systemprompt_ui_components::surface::{Elevation, Notch, shape as surface};
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, ScrollSpec, col, row};
 use systemprompt_ui_components::theme::rune_kit::glyphs as kit_glyphs;
-use systemprompt_ui_components::typography;
+use systemprompt_ui_components::{focus, typography};
 
 use super::geometry::{DeckScale, SLIDE_HEIGHT, SLIDE_WIDTH};
 use super::model::{DeckSlide, SlideDeck};
@@ -86,7 +85,7 @@ pub(super) fn filmstrip<S: SlidesHost>(
         .scroll(ScrollSpec::default())
         .child(list.build(t, &state.film, layer));
     if deck.editable {
-        strip = strip.child(add::<S>(t, deck.locale));
+        strip = strip.child(add::<S>(t, (size, deck.locale)));
     }
     let rule = t.kit.c.border_muted;
     if compact {
@@ -102,10 +101,16 @@ pub(super) fn filmstrip<S: SlidesHost>(
     }
 }
 
-fn add<S: SlidesHost>(t: &Tokens, locale: Locale) -> El {
-    let button = IconButtonProps::new("slides-film-add", &kit_glyphs::PLUS, W::AddSlide.text(locale))
-        .kind(IconButtonKind::Ghost)
-        .view(t, |s: &mut S| dispatch(s, &SlidesIntent::AddSlide));
+fn add<S: SlidesHost>(t: &Tokens, (size, locale): (SizeClass, Locale)) -> El {
+    let button = IconButtonProps::new(
+        "slides-film-add",
+        &kit_glyphs::PLUS,
+        W::AddSlide.text(locale),
+    )
+    .kind(IconButtonKind::Ghost)
+    .view(t, |s: &mut S| dispatch(s, &SlidesIntent::AddSlide))
+    .min_h(size.hit_target(t))
+    .min_w(size.hit_target(t));
     row().key("slides-film-end").w_full().center().child(button)
 }
 

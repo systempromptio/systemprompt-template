@@ -56,7 +56,10 @@ pub fn drive_browser<S: 'static>(
     layer: &mut Vec<El>,
 ) -> El {
     let locale = page.locale;
-    let blocked = matches!(page.read, DriveRead::Failed { .. } | DriveRead::Denied { .. });
+    let blocked = matches!(
+        page.read,
+        DriveRead::Failed { .. } | DriveRead::Denied { .. }
+    );
     let mut sheet = Page::new(BROWSER_KEY, W::Drive.text(locale))
         .place(place_of(page, size))
         .size_class(size)
@@ -160,7 +163,11 @@ fn body<S: 'static>(
             );
             page::failed(
                 t,
-                ("browser-failed", W::Unavailable.text(locale), cause.as_str()),
+                (
+                    "browser-failed",
+                    W::Unavailable.text(locale),
+                    cause.as_str(),
+                ),
                 size,
                 again,
                 locale,

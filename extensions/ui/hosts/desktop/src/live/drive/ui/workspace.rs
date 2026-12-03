@@ -9,7 +9,7 @@ use systemprompt_identifiers::DocumentId;
 use systemprompt_models::documents::client::DriveComment;
 use systemprompt_ui_views::components::mention_field::Person;
 use systemprompt_ui_views::drive::workspace::{
-    BarMenus, DocBody, DocHeading, DocPresence, DocThread, DocThreads, ThreadAnchor,
+    BarMenus, DocBody, DocHeading, DocPanes, DocPresence, DocThread, DocThreads, ThreadAnchor,
     WorkspaceDocument,
 };
 use systemprompt_ui_views::drive::{CommentLine, PreviewBody, ThreadAct};
@@ -209,8 +209,10 @@ pub(crate) fn document(app: &LiveApp, id: &DocumentId, name: &str) -> WorkspaceD
             .collect(),
         facts: preview.map(|p| p.facts.clone()).unwrap_or_default(),
         revisions: preview.map(|p| p.revisions.clone()).unwrap_or_default(),
-        panes: ui.panes,
-        presenting: ui.presenting,
+        panes: DocPanes {
+            presenting: ui.presenting,
+            ..ui.panes
+        },
         format: badge(app, id),
         save: save(app, id),
         menus: BarMenus {

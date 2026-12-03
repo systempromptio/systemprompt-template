@@ -2,6 +2,7 @@
 
 use super::PageHeadWords;
 use super::actions::{action_button, more_menu};
+use super::parts::BarParts;
 use crate::button::{ButtonKind, ButtonProps};
 use crate::chip::Chip;
 use crate::icon_button::{IconButtonKind, IconButtonProps};
@@ -13,26 +14,6 @@ use crate::surface::{Elevation, fill};
 use crate::theme::Tokens;
 use crate::theme::rune::{El, Icon, el, row};
 use crate::toolbar::Tool;
-
-/// Which parts a bar draws at a size class.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct BarParts {
-    pub badge: bool,
-    pub status: bool,
-    pub inline_actions: bool,
-}
-
-impl BarParts {
-    #[must_use]
-    pub const fn at(size: SizeClass) -> Self {
-        let roomy = !size.is_compact();
-        Self {
-            badge: roomy,
-            status: roomy,
-            inline_actions: roomy,
-        }
-    }
-}
 
 /// The element keys of the bar's own parts, so a caller keeps the anchors
 /// its scripted walks and tests address.
@@ -183,8 +164,10 @@ impl<I: Clone + 'static> WorkspaceBar<I> {
         t: &Tokens,
         layer: &mut Vec<El>,
         on_intent: impl Fn(&mut S, I) + Clone + 'static,
-        on_name: impl Fn(&mut S, bool) + Clone + 'static,
-        on_more: impl Fn(&mut S, bool) + Clone + 'static,
+        (on_name, on_more): (
+            impl Fn(&mut S, bool) + Clone + 'static,
+            impl Fn(&mut S, bool) + Clone + 'static,
+        ),
     ) -> El {
         let s = &t.layout.space;
         let parts = BarParts::at(self.size);
@@ -204,7 +187,9 @@ impl<I: Clone + 'static> WorkspaceBar<I> {
             bar = bar.child(
                 IconButtonProps::new(self.keys.back.clone(), icon, label)
                     .kind(IconButtonKind::Ghost)
-                    .view(t, move |st: &mut S| send(st, intent.clone())),
+                    .view(t, move |st: &mut S| send(st, intent.clone()))
+                    .min_h(self.size.hit_target(t))
+                    .min_w(self.size.hit_target(t)),
             );
         }
         bar = bar.child(self.name_button(t, layer, on_name));
@@ -232,7 +217,7 @@ impl<I: Clone + 'static> WorkspaceBar<I> {
             }
         } else if !self.actions.is_empty() {
             let shape = (self.locale, self.size, self.more_open);
-            let more = more_menu(t, layer, shape, &self.actions, on_intent.clone(), on_more);
+            let more = more_menu(t, layer, shape, &self.actions, (on_intent.clone(), on_more));
             bar = bar.child(more);
         }
         if let Some((label, intent)) = self.primary {
@@ -240,7 +225,8 @@ impl<I: Clone + 'static> WorkspaceBar<I> {
                 ButtonProps::new(self.keys.primary.clone(), label)
                     .kind(ButtonKind::Primary)
                     .disabled(self.primary_disabled)
-                    .view(t, move |st: &mut S| on_intent(st, intent.clone())),
+                    .view(t, move |st: &mut S| on_intent(st, intent.clone()))
+                    .min_h(self.size.hit_target(t)),
             );
         }
         bar
@@ -256,7 +242,8 @@ impl<I: Clone + 'static> WorkspaceBar<I> {
         let toggle = on_name.clone();
         let trigger = ButtonProps::new(self.keys.name.clone(), self.name.clone())
             .kind(ButtonKind::Ghost)
-            .view(t, move |st: &mut S| toggle(st, !open));
+            .view(t, move |st: &mut S| toggle(st, !open))
+            .min_h(self.size.hit_target(t));
         let items = std::mem::take(&mut self.name_menu);
         if items.is_empty() {
             return row()

@@ -166,7 +166,10 @@ fn the_rows_menu_opens_inserts_a_row_and_closes() {
     assert!(rt.find("sheet-row-below").is_none());
     press(&mut rt, "sheet-rows");
     assert!(rt.find("sheet-row-below").is_some());
-    assert!(rt.find("sheet-column-right").is_none(), "one menu at a time");
+    assert!(
+        rt.find("sheet-column-right").is_none(),
+        "one menu at a time"
+    );
     press(&mut rt, "sheet-row-below");
     assert!(rt.find("sheet-row-below").is_none());
     let inserted = rt
@@ -182,6 +185,10 @@ fn the_rows_menu_opens_inserts_a_row_and_closes() {
 fn opening_the_columns_menu_closes_the_rows_menu() {
     let mut rt = small();
     press(&mut rt, "sheet-rows");
+    press(&mut rt, "sheet-columns");
+    // Why: an open menu takes the press outside it to close itself, so the
+    // Columns trigger answers the press after that one.
+    assert!(rt.find("sheet-row-above").is_none());
     press(&mut rt, "sheet-columns");
     assert!(rt.find("sheet-column-left").is_some());
     assert!(rt.find("sheet-row-above").is_none());

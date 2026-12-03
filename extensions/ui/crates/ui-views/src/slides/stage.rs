@@ -35,14 +35,24 @@ pub fn slides_view<S: SlidesHost>(
         .w_full()
         .h_full()
         .min_h(space.none)
-        .child(tools::bar::<S>(t, deck, state.more_open, (room.width, room.size), layer));
+        .child(tools::bar::<S>(
+            t,
+            deck,
+            state.more_open,
+            (room.width, room.size),
+            layer,
+        ));
     let Some(slide) = deck.slide(state.current) else {
         let empty = EmptyState::new("slides-empty", W::Empty.text(deck.locale)).build(t);
         return content(t, page.child(empty));
     };
     let compact = room.size == SizeClass::Compact;
     let film = filmstrip::<S>(t, deck, state, room.size, layer);
-    let strip = if compact { space.none } else { t.layout.sidebar_width };
+    let strip = if compact {
+        space.none
+    } else {
+        t.layout.sidebar_width
+    };
     let rows = t.density.desktop.row.mul_add(4.0, room.size.bar_height(t));
     let scale = DeckScale::fit(
         space.md.mul_add(-2.0, room.width - strip),

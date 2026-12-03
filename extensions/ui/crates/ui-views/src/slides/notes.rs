@@ -45,7 +45,10 @@ pub(super) fn about(t: &Tokens, deck: &SlideDeck, slide: &DeckSlide, size: SizeC
         .w_full()
         .gap(space.xs)
         .padding(space.md)
-        .border_sides([edge(t), space.none, space.none, space.none], t.kit.c.border_muted)
+        .border_sides(
+            [edge(t), space.none, space.none, space.none],
+            t.kit.c.border_muted,
+        )
         .child(typography::caption(
             t,
             size,

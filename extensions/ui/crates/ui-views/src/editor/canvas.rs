@@ -1,13 +1,14 @@
 //! The canvas: the document as a page on a raised surface, centred at a
-//! reading measure on the app surface, scrolling on its own; and the mode
-//! switch on a row of its own when the reader may not edit.
+//! reading measure on the app surface, the editor in it scrolling on its
+//! own; and the mode switch on a row of its own when the reader may not
+//! edit.
 
 use systemprompt_ui_components::layout::edge;
 use systemprompt_ui_components::locale::Locale;
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::surface::{Elevation, Surface, content};
 use systemprompt_ui_components::theme::Tokens;
-use systemprompt_ui_components::theme::rune::{El, ScrollSpec, col, el, row};
+use systemprompt_ui_components::theme::rune::{El, col, el, row};
 
 use crate::drive::PREVIEW_MEASURE;
 use crate::drive::workspace::{ModeSend, doc_mode_switch};
@@ -28,6 +29,8 @@ pub(super) fn page(t: &Tokens, size: SizeClass, body: El) -> El {
         .build(t)
         .w_full()
         .max_w(PREVIEW_MEASURE + inset + inset)
+        .grow(1.0)
+        .min_h(s.none)
         .padding(inset);
     content(
         t,
@@ -38,7 +41,6 @@ pub(super) fn page(t: &Tokens, size: SizeClass, body: El) -> El {
             .min_h(s.none)
             .padding(gutter)
             .items_center()
-            .scroll(ScrollSpec::default())
             .child(sheet),
     )
 }

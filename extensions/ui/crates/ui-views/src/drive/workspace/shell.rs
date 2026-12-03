@@ -44,7 +44,7 @@ pub(super) fn workspace<S: DrawerTabsHost + 'static>(
         .w_full()
         .h_full()
         .min_h(t.layout.space.none);
-    if doc.presenting {
+    if doc.panes.presenting {
         return root
             .on_key(move |state: &mut S, ev: &KeyEvent, _| {
                 if ev.key != Key::Escape {
@@ -92,10 +92,10 @@ pub(super) fn workspace<S: DrawerTabsHost + 'static>(
                 .child(viewer::main(t, doc, parts.size, send))
         },
     };
-    let head = match place {
+    let top = match place {
         WorkPlace::Pane { more } => {
-            let switch = switch.filter(|_| !live);
-            pane_bar::bar(t, doc, parts.size, (send, switch, more), layer)
+            let offered = switch.filter(|_| !live);
+            pane_bar::bar(t, doc, parts.size, (send, offered, more), layer)
         },
         WorkPlace::Beside | WorkPlace::Column => bar::bar(t, doc, parts, (send, status), layer),
     };
@@ -104,5 +104,5 @@ pub(super) fn workspace<S: DrawerTabsHost + 'static>(
     } else {
         main
     };
-    root.child(head).child(body)
+    root.child(top).child(body)
 }

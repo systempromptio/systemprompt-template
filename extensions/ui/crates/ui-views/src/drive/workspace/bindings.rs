@@ -88,6 +88,7 @@ pub fn workspace_bindings(locale: Locale) -> Vec<Binding<WorkspaceIntent>> {
         palette(WorkspaceIntent::CancelReply, W::CmdCancelReply.text(locale)),
         palette(WorkspaceIntent::Resolve, W::CmdResolve.text(locale)),
         palette(WorkspaceIntent::Reopen, W::CmdReopen.text(locale)),
+        palette(WorkspaceIntent::Restore, W::CmdRestore.text(locale)),
         palette(
             WorkspaceIntent::ShowOpenComments,
             W::CmdShowOpen.text(locale),

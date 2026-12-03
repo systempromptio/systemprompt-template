@@ -41,7 +41,7 @@ impl<I: Clone + 'static> ToolbarProps<I> {
             .fill(fill(t, Elevation::Flat))
             .border_sides([s.none, s.none, edge(t), s.none], t.kit.c.border_base);
         let mut spill = Vec::new();
-        let mut drawn = 0_usize;
+        let mut drawn = 0usize;
         for (g, group) in self.groups.into_iter().enumerate() {
             let mut cluster = row().key(format!("group-{g}")).gap(s.xxs).center_y();
             let mut any = false;
@@ -49,7 +49,7 @@ impl<I: Clone + 'static> ToolbarProps<I> {
                 match item {
                     ToolItem::Tool(tool) if gone.contains(&(g, i)) => spill.push(tool),
                     ToolItem::Tool(tool) => {
-                        cluster = cluster.child(tool_button(t, &tool, on_intent.clone()));
+                        cluster = cluster.child(tool_button(t, (&tool, size), on_intent.clone()));
                         any = true;
                     },
                     ToolItem::Menu(menu) => {
@@ -74,7 +74,7 @@ impl<I: Clone + 'static> ToolbarProps<I> {
                 open: self.more_open,
                 size,
             };
-            bar = bar.child(more_menu(t, layer, &more, spill, on_intent, on_more));
+            bar = bar.child(more_menu(t, layer, (&more, spill), on_intent, on_more));
         }
         bar = bar.child(el().key("spacer").grow(1.0));
         if let Some(trailing) = self.trailing {
@@ -94,9 +94,10 @@ fn divider(t: &Tokens, group: usize) -> El {
 
 fn tool_button<S: 'static, I: Clone + 'static>(
     t: &Tokens,
-    tool: &Tool<I>,
+    (tool, size): (&Tool<I>, SizeClass),
     on_intent: impl Fn(&mut S, I) + 'static,
 ) -> El {
+    let hit = size.hit_target(t);
     let mut props = IconButtonProps::new(tool.key.clone(), tool.icon, tool.label.clone())
         .kind(IconButtonKind::Ghost)
         .disabled(tool.disabled);
@@ -107,7 +108,10 @@ fn tool_button<S: 'static, I: Clone + 'static>(
         props = props.shortcut(binding.clone());
     }
     let intent = tool.intent.clone();
-    let button = props.view(t, move |s: &mut S| on_intent(s, intent.clone()));
+    let button = props
+        .view(t, move |s: &mut S| on_intent(s, intent.clone()))
+        .min_h(hit)
+        .min_w(hit);
     if tool.toggled == Some(true) {
         button
             .fill(t.colors.interaction_selected)
@@ -120,8 +124,7 @@ fn tool_button<S: 'static, I: Clone + 'static>(
 fn more_menu<S: 'static, I: Clone + 'static>(
     t: &Tokens,
     layer: &mut Vec<El>,
-    more: &More,
-    spill: Vec<Tool<I>>,
+    (more, spill): (&More, Vec<Tool<I>>),
     on_intent: impl Fn(&mut S, I) + Clone + 'static,
     on_more: impl Fn(&mut S, bool) + Clone + 'static,
 ) -> El {
@@ -131,7 +134,9 @@ fn more_menu<S: 'static, I: Clone + 'static>(
     let trigger = IconButtonProps::new(more.key.clone(), &crate::glyphs::MORE, label)
         .kind(IconButtonKind::Ghost)
         .expanded(open)
-        .view(t, move |s: &mut S| toggle(s, !open));
+        .view(t, move |s: &mut S| toggle(s, !open))
+        .min_h(more.size.hit_target(t))
+        .min_w(more.size.hit_target(t));
     let mut menu = Menu::new(format!("{}-menu", more.key), label, trigger)
         .open(open)
         .row_height(more.size.is_compact().then(|| more.size.hit_target(t)))

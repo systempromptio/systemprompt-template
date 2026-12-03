@@ -36,7 +36,6 @@ pub struct WorkspaceDocument {
     pub facts: Vec<(String, String)>,
     pub revisions: Vec<RevisionLine>,
     pub panes: DocPanes,
-    pub presenting: bool,
     // Why: the format's short name the bar's badge shows ("MD", "PDF"),
     // empty where the host does not know it.
     pub format: String,
@@ -74,6 +73,8 @@ pub struct DocPanes {
     pub outline: bool,
     pub drawer: bool,
     pub marks: bool,
+    // Why: the document full screen, one page at a time, with no chrome.
+    pub presenting: bool,
 }
 
 impl Default for DocPanes {
@@ -82,6 +83,7 @@ impl Default for DocPanes {
             outline: true,
             drawer: true,
             marks: true,
+            presenting: false,
         }
     }
 }

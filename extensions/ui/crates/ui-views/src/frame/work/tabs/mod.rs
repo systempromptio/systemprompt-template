@@ -18,7 +18,7 @@ use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, row};
 
-use self::cell::{Place, cell, hairline};
+use self::cell::{TabPlace, cell, hairline};
 use self::overflow::overflow;
 pub(crate) use self::words::TabWords;
 use crate::transcript::{Binding, IntoMake, Make, RowRef, chord, palette};
@@ -149,7 +149,7 @@ pub fn doc_tabs<S: 'static>(
         .shrink()
         .min_w(t.layout.space.none);
     for (index, i) in shown.into_iter().enumerate() {
-        let place = Place { index, len, size };
+        let place = TabPlace { index, len, size };
         strip = strip.child(cell(t, tabs, &tabs.tabs[i], (place, host)));
     }
     let mut bar = row()

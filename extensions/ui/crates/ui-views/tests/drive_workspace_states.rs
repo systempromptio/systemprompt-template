@@ -14,7 +14,7 @@ use systemprompt_ui_views::drive::workspace::{
 use systemprompt_ui_views::frame::SizeClass;
 use systemprompt_ui_views::transcript::RowRef;
 
-use crate::drive_workspace_host::{WorkspaceApp, centre, markdown, view};
+use crate::drive_workspace_host::{WorkspaceApp, markdown, view};
 use crate::views_support::{
     BRAND, REGULAR, assert_state, assert_still, find, has, matrix, run, sizes,
 };

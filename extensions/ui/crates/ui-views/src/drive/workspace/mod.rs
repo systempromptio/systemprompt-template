@@ -21,6 +21,7 @@ mod model;
 mod pane_bar;
 mod popup;
 mod reply;
+mod sharing;
 mod shell;
 mod viewer;
 mod words;
@@ -32,6 +33,7 @@ pub use model::{
     BarMenus, CommentFilter, DocBody, DocHeading, DocPanes, DocPresence, DocThread, DocThreads,
     ThreadAnchor, WorkspaceDocument,
 };
+pub use sharing::drive_workspace_sharing;
 
 use systemprompt_ui_components::anchored_popover::{Access, AnchoredState};
 use systemprompt_ui_components::drawer_tabs::{DrawerTab, DrawerTabsHost, DrawerTabsState};
@@ -148,7 +150,9 @@ pub struct WorkspaceParts<'a> {
 
 // Why: the workspace with its mode switch live; `inline` says whether the
 // drawer is drawn beside the body (false where the host draws it in a
-// column of its own, as [`drive_workspace_centre`] does).
+// column of its own, as [`drive_workspace_centre`] does). Overlays (the
+// comment popup, the drawer as a page at Compact) mount in `layer`, the
+// overlay the host places at its root.
 pub fn drive_workspace_editing<S: DrawerTabsHost + 'static>(
     t: &Tokens,
     doc: &WorkspaceDocument,
@@ -165,8 +169,8 @@ pub fn drive_workspace_editing<S: DrawerTabsHost + 'static>(
 }
 
 // Why: the document where it holds the centre column: its drawer is drawn
-// by the host in the column beside it ([`drive_workspace_side_with`]), and the
-// bar's drawer toggle only says whether that column shows it.
+// by the host in the column beside it ([`drive_workspace_side_shared`]), and
+// the bar's drawer toggle only says whether that column shows it.
 pub fn drive_workspace_centre<S: DrawerTabsHost + 'static>(
     t: &Tokens,
     doc: &WorkspaceDocument,
@@ -198,14 +202,20 @@ pub fn drive_workspace_pane<S: DrawerTabsHost + 'static>(
     )
 }
 
-// Why: the centre's drawer column with the changes waiting on the document
-// as its Proposals tab; the host draws the cards, which answer it directly.
-pub fn drive_workspace_side_with<S: DrawerTabsHost + 'static>(
+// Why: the centre's drawer column: Proposals among its tabs when the host
+// hands the changes waiting on the document, Sharing when it hands the card
+// [`drive_workspace_sharing`] draws.
+pub fn drive_workspace_side_shared<S: DrawerTabsHost + 'static>(
     t: &Tokens,
     doc: &WorkspaceDocument,
     parts: WorkspaceParts<'_>,
     host: WorkspaceHost<S>,
-    proposals: Option<El>,
+    (proposals, sharing): (Option<El>, Option<El>),
 ) -> El {
-    drawer::side(t, doc, (parts, host), proposals)
+    drawer::side(
+        t,
+        doc,
+        (parts, host),
+        drawer::SideCards { proposals, sharing },
+    )
 }
