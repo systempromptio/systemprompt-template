@@ -2,17 +2,19 @@
 //! the phone's size class, each press sent to the section through the
 //! phone's port. The list is the root page; a schedule, the form and the
 //! credentials are pushed over it, and while one is, the list stays drawn
-//! under it. What a page opens (a row's menu, a confirmation, a picker)
-//! goes to the overlay layer.
+//! under it. What a page opens (a confirmation, a picker) goes to the
+//! overlay layer; a row's menu is a bottom sheet there.
 
 pub(crate) mod words;
 
 use systemprompt_ui_components::locale::Catalogue;
 use systemprompt_ui_components::theme::rune::El;
 use systemprompt_ui_sections::scheduled::{ScheduledIntent, ScheduledPage};
+use systemprompt_ui_views::scheduled::list::{row_commands, row_menu_label};
 use systemprompt_ui_views::scheduled::{scheduled_page, scheduled_root};
 
 use self::words::ScheduledPhoneWords as W;
+use super::overlay::Sheet;
 use super::{Ctx, states};
 use crate::live::scheduled::row_ref;
 use crate::route::Screen;
@@ -50,7 +52,38 @@ fn under(c: &Ctx<'_>, s: &PhoneState) -> El {
     )
 }
 
+// Why: a row's menu on the phone is a sheet at the foot of the screen,
+// listing the commands the shared list's menu lists.
+fn row_menu(c: &Ctx<'_>, s: &PhoneState) {
+    let open = s.scheduled.menu.as_ref();
+    let shown = s.scheduled.shown();
+    let Some(row) = open.and_then(|at| shown.iter().find(|row| &row.id == at)) else {
+        return;
+    };
+    let close = |s: &mut PhoneState| send(s, ScheduledIntent::CloseMenu);
+    let mut sheet = Sheet::new(
+        format!("routine-{}-menu", row.id.as_str()),
+        row_menu_label(row, s.locale),
+        close,
+    );
+    for command in row_commands(row, s.locale) {
+        sheet = if command.disabled {
+            sheet.unavailable(c, command.key, command.label)
+        } else {
+            let intent = command.intent;
+            sheet.action(c, command.key, command.label, move |s| {
+                close(s);
+                send(s, intent.clone());
+            })
+        };
+    }
+    c.overlay.sheet(c, s, sheet);
+}
+
 fn top(c: &Ctx<'_>, s: &PhoneState) -> El {
+    if s.scheduled.page == ScheduledPage::List {
+        row_menu(c, s);
+    }
     let drawn = scheduled_page::<PhoneState>(
         c.t,
         &s.scheduled,

@@ -3,14 +3,14 @@
 //! uses, and the switch that turns it on or off.
 
 use systemprompt_ui_components::locale::Locale;
-use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::page::section_card;
+use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::switch::SwitchProps;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, col};
 use systemprompt_ui_components::typography;
 
-use crate::scheduled::list::next_words;
+use crate::scheduled::list::{last_words, next_words};
 use crate::scheduled::model::{RoutineState, ScheduledDetail};
 use crate::scheduled::strings::{ScheduledWords as W, one, place_key, schedule_words, word};
 use crate::scheduled::{Dispatch, ScheduledIntent};
@@ -21,12 +21,7 @@ type Cx = (SizeClass, Locale);
 
 // Why: a fact the host has no value for is left out, not drawn as a
 // label over nothing.
-fn fact(
-    t: &Tokens,
-    key: &str,
-    (label, value): (&str, String),
-    size: SizeClass,
-) -> Option<El> {
+fn fact(t: &Tokens, key: &str, (label, value): (&str, String), size: SizeClass) -> Option<El> {
     if value.trim().is_empty() {
         return None;
     }
@@ -86,6 +81,12 @@ pub(crate) fn facts(t: &Tokens, model: &ScheduledDetail, (size, l): Cx) -> El {
                 word(l, W::Schedule),
                 format!("{schedule}. {next}. {place}."),
             ),
+            size,
+        ))
+        .children(fact(
+            t,
+            "last",
+            (word(l, W::ColLast), last_words(r, l)),
             size,
         ))
         .children(fact(

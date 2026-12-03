@@ -82,6 +82,23 @@ impl Sheet {
         self.child(row)
     }
 
+    // Why: a command the menu lists but cannot carry out now: drawn in
+    // its place, not pressable.
+    #[must_use]
+    pub fn unavailable(
+        self,
+        c: &Ctx<'_>,
+        key: impl Into<String>,
+        label: impl Into<String>,
+    ) -> Self {
+        let row = ListRow::new(key, label)
+            .size_class(c.size)
+            .flush()
+            .disabled(true)
+            .build(c.t);
+        self.child(row)
+    }
+
     fn grabber(&self, c: &Ctx<'_>, travel: f32) -> El {
         let sp = &c.t.layout.space;
         let lookahead = c.t.motion.release_lookahead;
